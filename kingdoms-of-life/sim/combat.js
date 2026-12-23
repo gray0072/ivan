@@ -61,6 +61,8 @@ function battleStack(st, side, id, lead, cond, src) {
     hp: u.hp, att, def: Math.max(0, def), dmg: u.dmg.slice(), speed, shots: u.shots || 0, body, link: u.link, tier: u.tier,
     kingdom: stackKingdom(u, side, lead), traits, notol, price: u.cost.protein + u.cost.sugar,
     retal: 1, acted: false, waited: false, defend: 0, shield: 0, attDown: 0, cyst: false
+    // (session 13b, the Reptiles' instincts, set only when used: bask, tail — the round of a Tail Drop —, boomTo — the
+    // last round of a Boom's −Attack)
   };
 }
 
@@ -82,6 +84,8 @@ function speedOf(B, s) {
   let sp = s.speed > 0 && B.round === 1 && s.side === 'p' && B.lead ? s.speed + (B.lead.speed1 || 0) : s.speed;
   // session 12d, `sail` (Dimetrodon, Edaphosaurus; either side): warmed by the morning sun, faster in the first round
   if (sp > 0 && B.round === 1 && hasTrait(s, 'sail')) sp += SAIL_SPEED;
+  // session 13b, Bask: warmed by the sun until the end of its next turn
+  if (sp > 0 && s.bask) sp += INSTINCTS.bask.speed;
   return sp > 0 && B.web && webbed(B, s) ? Math.max(1, sp - WEB_SLOW) : sp;
 }
 // session 11d, `web` (the root fungus): is an enemy of s with threads next to it (B.web: a battle that has one)
@@ -120,9 +124,11 @@ function hitMults(B, a, t, opts = {}) {
   return out;
 }
 
-// the Attack − Defence factor of a strike (ign: Defence points the strike goes through, `crush`)
+// the Attack − Defence factor of a strike (ign: Defence points the strike goes through, `crush`); session 13b: Bask
+// adds to the Attack, Boom takes from it
+function attackOf(a) { return a.att + (a.bask ? INSTINCTS.bask.att : 0) - (a.boomTo ? INSTINCTS.boom.attDown : 0); }
 function attDefFactor(a, t, ign = 0) {
-  const A = Math.max(0, a.att - a.attDown), D = Math.max(0, t.def - ign) * (1 + (t.defend + t.shield) / 100);
+  const A = Math.max(0, attackOf(a) - a.attDown), D = Math.max(0, t.def - ign) * (1 + (t.defend + t.shield) / 100);
   return clamp(1 + ATT_DEF_STEP * (A - D), ATT_DEF_MIN, ATT_DEF_MAX);
 }
 
@@ -137,6 +143,8 @@ function killsBy(t, dmg) {
 function damage(B, a, t, opts = {}) {
   // a stack in a cyst takes no harm until its next turn (the Cyst instinct): the forecast says so
   if (t.cyst) return { min: 0, max: 0, kills: [0, 0], mult: [{ k: 'cyst', why: 'a cyst cannot be harmed', x: 0 }] };
+  // session 13b, Tail Drop: the next strike on it this round misses
+  if (t.tail && t.tail === B.round) return { min: 0, max: 0, kills: [0, 0], mult: [{ k: 'tail', why: 'it drops its tail: this strike misses', x: 0 }] };
   const mult = hitMults(B, a, t, opts);
   const m = mult.reduce((p, e) => p * e.x, 1);
   let min, max;

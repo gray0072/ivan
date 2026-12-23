@@ -32,6 +32,7 @@
 //   9. (session 11f) chapter 2's goal line on Easy leads the newcomer, step by step (the Gene Vault, the River Silt, the
 //      first air-breathers, the cellulose blueprint, the settlers, the walk), to the first colony on land by day
 //      GOAL_DAYS for each kingdom, and then goes on to its Water; the new stage hints of chapter 2 lead somewhere.
+//  (session 13b) the Reptiles in chapter 4 on the three difficulties: checks 1–6 and 8's realm refusals of days 1–7.
 //  10. (session 12f) chapter 3's goal line starts at the Peat and on Easy leads each of the four kingdoms, step by step (the
 //      Peat, the coal blueprint, the Gene Vault, the egg or the seed: a Nest, its Evolution, the hire), to SETTLE_MIN
 //      creatures of dry land in the capital's garrison before pulse 1 dries the swamp; the stage hints of chapter 3 lead
@@ -509,6 +510,9 @@ for (const chapter of [1, 2]) for (const difficulty of ['medium', 'easy', 'hard'
 for (const difficulty of ['medium', 'easy', 'hard']) RUNS.push({ chapter: 3, difficulty, kingdom: 'flora' });
 // session 12f: chapter 3's goal line on Easy for the other three kingdoms too
 for (const kingdom of ['arthropods', 'sea', 'micro']) RUNS.push({ chapter: 3, difficulty: 'easy', kingdom });
+// session 13b: the Reptiles' first days in chapter 4 (every refusal of days 1–7 has a way out that works, the realm
+// refusals too; chapter 4 has no goal line until 13f)
+for (const difficulty of ['medium', 'easy', 'hard']) RUNS.push({ chapter: 4, difficulty, kingdom: 'reptiles' });
 // --only 2:arthropods:easy runs one of them (a debug aid)
 const ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
 for (const { chapter, difficulty, kingdom } of RUNS) {

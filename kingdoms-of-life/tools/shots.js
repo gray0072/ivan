@@ -44,7 +44,7 @@
 // the first realm refusal, the quest "Found a colony on land" and a question of chapter 2, the atlas cards of chlorophyll and
 // haem side by side and of the water cycle (with an adult, See also); session 12a (a12-*, EN RU SV, 873 × 393 and
 // 740 × 360, by real taps): the Earth screen with chapter 3 open, its start card, its map, a walk to the Peat, the whole
-// map, the Coal Swamp's card; session 13a (a13-*, see a13 below): chapter 4's frame; session 12b (b12-*, see b12 below): Flora's start card, battle and forest; session 12c (c12-*, see c12 below): the air and the carbon of chapter 3; session 12d
+// map, the Coal Swamp's card; session 13a (a13-*, see a13 below): chapter 4's frame; session 13b (b13-*, see b13 below): the Reptiles; session 12b (b12-*, see b12 below): Flora's start card, battle and forest; session 12c (c12-*, see c12 below): the air and the carbon of chapter 3; session 12d
 // (d12-*, see d12 below): flyers over the river and in battle, a creature's card, the Town Hall and the town; session 12e (e12-*, see e12 below): the
 // two pulses of chapter 3; session 12f (f12-*, see f12 below): chapter 3's learning (the goal line, hints, a quest, a question, atlas cards). A steps
 // file for tools/cdp.js
@@ -67,6 +67,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   await page('kingdoms-of-life', 2000);
   if (process.env.SHOTS_PART === 'a12') { await a12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'a13') { await a13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'b13') { await b13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'c12') { await c12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'e11') { await e11({ phone, ev0, sleep, log, tap, shot, want }); return; }
   if (process.env.SHOTS_PART === 'b12') { await b12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
@@ -1081,6 +1082,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   await d12({ phone, ev, ev0, sleep, log, tap, snap });
   await f12({ phone, ev, ev0, sleep, log, tap, snap });
   await a13({ phone, ev, ev0, sleep, log, tap, snap });
+  await b13({ phone, ev, ev0, sleep, log, tap, snap });
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
 };
 
@@ -1700,6 +1702,91 @@ async function f12({ phone, ev, ev0, sleep, log, tap, snap }) {
       await card('fossilLepidodendron', 'f12-fossil-' + t);
       await tapAt('#win [data-act=see]');
       await snap('f12-see-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+}
+
+// session 13b (b13-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter4.md › 14 "13b as built"): the
+// Reptiles. Chapters 1–3 passed → the Earth screen → chapter 4's start card with five kingdoms in one row, the Reptiles
+// tapped (their trait line) → Start → the map with the Reptiles' flag (a scale emblem, a sun behind it); a Reptile
+// army of a level-6 Leader next to the turtles by the capital → a tap on them: the fight card → Fight → on the first
+// turn of ours a tap on Bask and on the acting stack (the sun over it, the panel's line) → a tap on it: its card; the
+// next round Boom on a stack next to the enemy (the waves on the enemies); the Level 3 Nest's card (Euparkeria, its
+// picture and numbers). SHOTS_PART=b13 runs only this part.
+async function b13({ phone, ev, ev0, sleep, log, tap, snap }) {
+  // (a button scrolled out of the battle panel, under a stack's long card on a small phone, is scrolled to first)
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]')) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);
+    if (r) { await tap(r[0], r[1]); await sleep(350); } else log('ERROR no ' + sel);
+  };
+  const tapTile = async (x, y) => { const p = await ev0(`(() => { const p = Camera.toScreen(${x} + 0.5, ${y} + 0.5); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(350); };
+  const tapHex = async (c, r) => { const p = await ev0(`(() => { const p = BattleRender.centre(${c}, ${r}); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(350); };
+  // until a stack of ours acts (the neutrals act by themselves)
+  const ourTurn = async () => {
+    for (let k = 0; k < 40; k++) {
+      const who = await ev0(`(() => { const B = G.battle; if (!B || B.over) return 'over'; const s = stackById(B, B.active); return BattleRender.busy() ? 'busy' : s.side; })()`);
+      if (who === 'p' || who === 'over') return who;
+      await sleep(400);
+    }
+    return 'timeout';
+  };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', false); I18N.set('${lang}');
+        Progress.put({ v: 1, chapters: { 1: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['glucose', 'chitin'] },
+          2: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['water', 'cellulose', 'chlorophyll'] },
+          3: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['cellulose', 'lignin', 'starch'], survivor: { u: 'hylonomus', biome: 'upland3' } } }, atlas: {} });
+        Start.show(); return true; })()`);
+      await sleep(400);
+      await tapAt('#earthBtn');
+      await tapAt('#win [data-act=ch4]');
+      await tapAt('#win [data-act=king][data-k=reptiles]');
+      await snap('b13-start-' + t);
+      await tapAt('#win [data-act=start]');
+      await sleep(900);
+      if (!(await ev0('!!G && G.chapter === 4 && G.kingdom === "reptiles"'))) log('ERROR chapter 4 did not start as the Reptiles');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); const l = selLeader(); Camera.zoom = 1.6; Camera.clamp(); Camera.centerOn(l.x, l.y); Render.reset(); Render.dirty(); return true; })()`);
+      await sleep(500);
+      await snap('b13-map-' + t);
+      // a Reptile army of a level-6 Leader next to the turtles by the capital (gWax)
+      const g = await ev0(`(() => { const n = G.neutrals.find((x) => x.id === 'gWax'), l = selLeader();
+        l.army = [makeStack('megachirella', 20), makeStack('euparkeria', 6), makeStack('rutiodon', 3), makeStack('herrerasaurus', 1)];
+        l.level = 6; l.ins = 2; G.stock.sugar = 60; G.stats.battles = 1;
+        l.x = n.x - 1; l.y = n.y; l.mp = 10; reveal(l.x, l.y, 3); Camera.centerOn(n.x, n.y); Render.reset(); Render.dirty(); HUD.update(); return [n.x, n.y]; })()`);
+      await sleep(400);
+      await tapTile(g[0], g[1]);
+      for (let k = 0; k < 4 && !(await ev0(`!!document.querySelector('#win [data-act=fight]')`)); k++) {
+        await ev(`(() => { Render.reset(); Render.dirty(); return true; })()`); await sleep(700); await tapTile(g[0], g[1]);
+      }
+      await snap('b13-fight-' + t);
+      await tapAt('#win [data-act=fight]');
+      await sleep(800);
+      if (await ourTurn() !== 'p') log('ERROR no turn of ours');
+      await tapAt('#battle [data-act=ins][data-id=bask]');
+      const a0 = await ev0(`(() => { const s = stackById(G.battle, G.battle.active); return [s.c, s.r]; })()`);
+      await tapHex(a0[0], a0[1]);
+      if (!(await ev0(`!!stackById(G.battle, G.battle.active).bask`))) log('ERROR Bask was not used');
+      await sleep(500);
+      await snap('b13-bask-' + t);
+      await tapHex(a0[0], a0[1]);
+      await snap('b13-unit-' + t);
+      // the next round: Boom from a stack with an enemy within 2 hexes
+      await tapAt('#battle [data-act=defend]');
+      for (let k = 0; k < 40; k++) {
+        if (await ourTurn() !== 'p') break;
+        if (await ev0(`G.battle.round >= 2 && canInstinct(G.battle, 'boom').ok`)) break;
+        await tapAt('#battle [data-act=defend]');
+      }
+      await tapAt('#battle [data-act=ins][data-id=boom]');
+      const b0 = await ev0(`(() => { const id = instinctTargets(G.battle, 'boom')[0]; const s = id && stackById(G.battle, id); return s ? [s.c, s.r] : null; })()`);
+      if (b0) await tapHex(b0[0], b0[1]); else log('ERROR no stack for Boom');
+      await sleep(900);
+      await snap('b13-boom-' + t);
+      await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); const c = capital(); c.b.nest3 = 1; c.avail[3] = 5; G.stock.sugar = 200; G.stock.protein = 200; HUD.update(); UI.open('colony', { col: c, card: 'nest3' }); return true; })()`);
+      await snap('b13-nest-' + t);
       await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
     }
   }

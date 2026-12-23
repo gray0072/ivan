@@ -49,6 +49,7 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // session 12a screens: earth-ch3, ch3-start, ch3-map, ch3-swamp (chapter 3's frame)
 // session 13a screens: earth-ch4, ch4-start, ch4-start-bottom, ch4-map, ch4-rift, ch4-desert (chapter 4's frame)
 // session 12b screens: b12-start, b12-rooted, b12-nest, b12-standoff, b12-result (Flora)
+// session 13b screens: b13-start, b13-map, b13-bask, b13-unit, b13-boom, b13-nest (the Reptiles)
 // session 12c screens: ch3-asm-coal, ch3-asm-pinene, ch3-bog, ch3-bog-bottom, ch3-bog-paused, ch3-air, ch3-air-bottom,
 // ch3-fire-warn, ch3-fire-map, ch3-burnt, ch3-charcoal (chapter 3's air and carbon)
 // session 12e screens: e12-hud, e12-warn, e12-home-dry, e12-threat1, e12-threat1-bottom, e12-survival, e12-survival-bottom,
@@ -406,6 +407,33 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
         UI.open('battleResult', { res }); return true; })()`);
       await snap('b12-result');
       await ev(`(() => { UI.closeAll(); G.neutrals = G.neutrals.filter((n) => n.id !== 'gTree'); return true; })()`);
+      // session 13b: the Reptiles — chapter 4's start card with five kingdoms in one row and the Reptiles' trait line, the
+      // map with their flag, a battle turn after Bask (the sun, the stack's card), Boom on the enemies near, the Level 3 Nest
+      await ev(`(() => { UI.closeAll(); Progress.put({ v: 1, chapters: { 1: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['glucose', 'chitin'] },
+        2: { best: { medium: 3 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['water', 'cellulose', 'chlorophyll'] },
+        3: { best: { medium: 3 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['cellulose', 'lignin', 'starch'], survivor: { u: 'hylonomus', biome: 'upland3' } } }, atlas: {} });
+        UI.open('chapterStart', { n: 4, back: 'earth' }); document.querySelector('#win [data-act=king][data-k=reptiles]').click(); return true; })()`);
+      await snap('b13-start');
+      await ev(`(() => { UI.closeAll(); Play.newGame('reptiles', 'medium', 4); UI.closeAll(); UI.clearToasts(); const l = selLeader(); Camera.centerOn(l.x, l.y, true); Render.reset(); HUD.update(); return true; })()`);
+      await snap('b13-map', 900);
+      await ev(`(() => { const l = selLeader(); l.level = 6; l.ins = 2; G.stock.sugar = 60; G.stats.battles = 1;
+        l.army = [makeStack('megachirella', 20), makeStack('euparkeria', 6), makeStack('rutiodon', 3), makeStack('herrerasaurus', 1)];
+        const n = G.neutrals.find((x) => x.id === 'gWax'); l.x = n.x - 1; l.y = n.y; reveal(l.x, l.y, 3); Camera.centerOn(l.x, l.y, true); Render.reset(); BattleUI.begin(n); return true; })()`);
+      for (let k = 0; k < 40; k++) {
+        const who = await ev0(`(() => { const B = G.battle; if (!B || B.over) return 'over'; const s = stackById(B, B.active); return BattleRender.busy() ? 'busy' : s.side; })()`);
+        if (who === 'p' || who === 'over') break;
+        await sleep(400);
+      }
+      await ev(`(() => { const B = G.battle; BattleUI.instinct('bask'); const s = stackById(B, B.active), p = BattleRender.centre(s.c, s.r); BattleUI.tap(p.x, p.y); return !!s.bask; })()`);
+      await snap('b13-bask', 600);
+      await ev(`(() => { const B = G.battle; const s = stackById(B, B.active); const q = BattleRender.centre(s.c, s.r); BattleUI.tap(q.x, q.y); return true; })()`);
+      await snap('b13-unit');
+      await ev(`(() => { const B = G.battle; const n = B.stacks.find((x) => x.side === 'n' && x.n > 0), p = stackById(B, B.active); n.c = p.c + 1; n.r = p.r; B.insRound = 0;
+        act({ t: 'instinct', id: 'boom', target: p.id }); BattleUI.refresh(); Render.dirty(); return true; })()`);
+      await snap('b13-boom', 700);
+      await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); const c = capital(); c.b.nest3 = 1; c.avail[3] = 5; G.stock.sugar = 200; G.stock.protein = 200; HUD.update(); UI.open('colony', { col: c, card: 'nest3' }); return true; })()`);
+      await snap('b13-nest');
+      await ev(`(() => { UI.closeAll(); return true; })()`);
       // session 12c: the coal and pinene blueprints (their "all" buttons, pinene's ready ring), the capital's Peat Bog
       // (its card, its bottom, paused), the air card at 28.6 % (the meter, the fire risk; the CO₂ bar at its bottom), a
       // fire week's pop-up (30.5 % O₂, the end of week 2) and its patch on the map, the Burnt Ground with the Charcoal

@@ -24,9 +24,11 @@ function makeStack(u, n, v = null) { return { u, v, n, hurt: 0 }; }
 // kingdom (a map guard's stack, a hunter of CHAPTERS[n].hunters); the one place the count is read, before the difficulty
 function stackN(s, kingdom) { return s.nFor && s.nFor[kingdom] != null ? s.nFor[kingdom] : s.n; }
 
-// the stack list of a neutral from the map: `alt` when the army holds the player's kingdom; × the difficulty
+// the stack list of a neutral from the map: `alt` when the army holds the player's kingdom or its kin (session 13b: a
+// wild creature with `kin`, the Reptiles' Hyperodapedon and Coelophysis; no guard of chapters 1–3 holds kin and has an
+// `alt`); × the difficulty
 function neutralArmy(spec, kingdom, mult) {
-  const own = spec.army.some((s) => UNITS[s.u].kingdom === kingdom);
+  const own = spec.army.some((s) => UNITS[s.u].kingdom === kingdom || UNITS[s.u].kin === kingdom);
   const list = own && spec.alt ? spec.alt : spec.army;
   return list.map((s) => makeStack(s.u, spec.boss ? s.n : Math.max(1, Math.round(stackN(s, kingdom) * mult))));
 }

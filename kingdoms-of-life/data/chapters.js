@@ -151,8 +151,8 @@ const CHAPTERS = {
   // the Tethys dies, the lake turns sour, the Upland dries, the deep loses its oxygen). `monsoon` (new, read from
   // session 13c): the weather of each week by difficulty, 'wet' or 'dry'. Not yet, as 12a did for chapter 3: the atlas
   // cards of the catastrophe and its pulses (`card`: longRain, endTriassic, session 13f), the shows `rain` and the
-  // picture `fernSpike` (13e; until then the plain front and picture), the Reptiles in `kingdoms` (13b: their line is in
-  // the data, data-check checks its reach), `unitCosts` and `hunterCount` (13g, if the bot asks). The capital stands in
+  // picture `fernSpike` (13e; until then the plain front and picture), `unitCosts` and `hunterCount` (13g, if the bot
+  // asks). Session 13b: the Reptiles are the fifth kingdom of `kingdoms` (chapterKingdoms(4) offers all five). The capital stands in
   // the rift, a meeting place, so both realms of the start army stand there (no `harbour`).
   4: {
     name: 'Dawn of the Reptiles', era: [252, 201], eraName: 'Triassic', map: 'ch4', realms: true,
@@ -186,7 +186,7 @@ const CHAPTERS = {
     boss: 'greatPostosuchus',
     hunters: [{ u: 'hybodus', n: 6, notFor: ['flora'] }, { u: 'cynognathus', n: 6, notFor: ['flora'] },
       { u: 'coelophysis', n: 8, notFor: ['reptiles', 'flora'] }, { u: 'placerias', n: 6, for: ['flora'] }],
-    kingdoms: ['arthropods', 'sea', 'micro', 'flora'],
+    kingdoms: ['arthropods', 'sea', 'micro', 'flora', 'reptiles'],
     start: { stock: { C: 90, N: 25, P: 6, sugar: 35, protein: 30, dna: 2 }, buildings: { centre: 1, garden: 1, meadow: 1, protein: 1, nest1: 1, nest2: 1 }, leaderLevel: 2 },
     legacy: { from: 3, known: ['glucose', 'glycine', 'nucleotide', 'water', 'cellulose', 'lignin', 'starch'], mol: 'cysteine' },
     opens: { incubator: { centre: 1 } },

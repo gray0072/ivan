@@ -74,10 +74,16 @@ const KINGDOMS = {
       4: [['chara', 'moss'], ['pleuromeia', 'isoetites'], ['dictyophyllum', 'dicroidium'], ['voltzia', 'petrifiedTree'], ['ginkgoites', 'bjuvia']]
     } },
   fungi: { name: 'Fungi', chapter: 2, color: '#a1887f', emblem: 'mushroom', trait: { name: 'Decay', text: 'Marine Snow gives twice as many atoms', snowMult: 2 }, instincts: [], leaderNames: [] },
-  // session 13a: the Reptiles' line of chapter 4 is data only (spec/chapter4.md › 6.2): not a kingdom of CHAPTERS[4]
-  // yet, so not on the start card; its Leader names, instincts and emblem come with session 13b. "Scales": every
-  // Reptile tolerates ☀ (`trait.tol`, tools/data-check.js)
-  reptiles: { name: 'Reptiles', chapter: 4, color: '#8bc34a', emblem: 'scale', trait: { name: 'Scales', text: 'tolerate drought', tol: ['drought'] }, instincts: [], leaderNames: [],
+  // session 13a: the Reptiles' line of chapter 4 (spec/chapter4.md › 6.2); session 13b: the fifth kingdom, playable
+  // from chapter 4 on (its `lines` start there). "Scales": every Reptile tolerates ☀ (`trait.tol`, tools/data-check.js),
+  // so the desert is home: no ☀ penalty on the map or in battle. Its Leader is a flag with a scale emblem and a small
+  // sun behind it (art/leaders.js), its names words of the desert and the sun; the flag is teal (Flora is green)
+  reptiles: {
+    name: 'Reptiles', chapter: 4, color: '#3fbfa8', emblem: 'scale',
+    trait: { name: 'Scales', text: 'every Reptile tolerates drought: the desert is home', tol: ['drought'] },
+    style: 'Strong and expensive: few stacks, hard to kill',
+    instincts: ['bask', 'tailDrop', 'boom'],
+    leaderNames: ['Scute', 'Basker', 'Ember', 'Dune', 'Flint', 'Sunback', 'Sandy', 'Ochre'],
     lines: { 4: [['megachirella', 'clevosaurus'], ['icarosaurus', 'eudimorphodon'], ['euparkeria', 'eoraptor'], ['rutiodon', 'mystriosuchus'], ['herrerasaurus', 'plateosaurus']] } },
   warm: { name: 'Warm-blooded', chapter: 6, color: '#ef5350', emblem: 'paw', trait: { name: 'Warm blood', text: 'tolerate severe cold', tol: ['severeCold'] }, instincts: [], leaderNames: [] }
 };
@@ -108,5 +114,14 @@ const INSTINCTS = {
   regrowRoots: { kingdom: 'flora', level: 3, sugar: 4, name: 'Regrow', target: 'own', heal: 20, healPerIns: 6,
     text: 'A stack grows back from its roots: 20 + 6 × Instinct Health.' },
   seedRain: { kingdom: 'flora', level: 6, sugar: 6, name: 'Seed Rain', target: 'own', sprout: 'moss', n: 5, nPerIns: 2,
-    text: 'A new stack of 5 + 2 × Instinct mosses sprouts next to one of your stacks.' }
+    text: 'A new stack of 5 + 2 × Instinct mosses sprouts next to one of your stacks.' },
+  // session 13b: the Reptiles' (spec/chapter4.md › 6.2): Bask (warmed by the sun: + Attack and + Speed until the end of
+  // the stack's next turn), Tail Drop (the next strike on the stack this round misses), Boom (enemy stacks within
+  // `range` hexes of the stack get − Attack for `rounds` rounds); sim/instincts.js, sim/combat.js
+  bask: { kingdom: 'reptiles', level: 1, sugar: 2, name: 'Bask', target: 'own', bask: true, att: 2, speed: 2,
+    text: 'A stack warms up in the sun: +2 Attack and +2 Speed until the end of its next turn.' },
+  tailDrop: { kingdom: 'reptiles', level: 3, sugar: 4, name: 'Tail Drop', target: 'own', dodge: true,
+    text: 'The next strike on a stack this round misses: it leaves its tail behind.' },
+  boom: { kingdom: 'reptiles', level: 6, sugar: 6, name: 'Boom', target: 'own', range: 2, attDown: 2, rounds: 2,
+    text: 'A deep boom: enemy stacks within 2 hexes of a stack get −2 Attack for 2 rounds.' }
 };

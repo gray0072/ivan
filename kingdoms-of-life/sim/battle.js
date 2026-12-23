@@ -154,6 +154,8 @@ function canLunge(B, s) { return hasTrait(s, 'lunge') && B.round % LUNGE_EVERY =
 function beginRound(B) {
   B.round++;
   for (const s of B.stacks) if (s.n > 0) { s.retal = 1; s.acted = false; s.waited = false; s.cheered = false; }
+  // session 13b: a Boom's −Attack is over after its rounds
+  for (const s of B.stacks) if (s.boomTo && s.boomTo < B.round) s.boomTo = 0;
   // Division (Microworld): at the start of a round its small stacks bring back a share of those lost in this battle —
   // a trait of the creatures, so it works with a Leader, in a garrison and on the neutrals' side alike
   if (B.round > 1) {
@@ -289,6 +291,13 @@ function nextTurn(B) {
 // one strike of a on t (kind: 'strike', 'strike2', 'retal', 'shot', 'lunge', 'pierce', 'sweep')
 function strikeOnce(B, a, t, kind, opts = {}) {
   if (t.cyst) { bEmit(B, 'battleHit', { a: a.id, t: t.id, dmg: 0, kills: 0, before: t.n, kind, mult: [], immune: true }); return { dmg: 0, kills: 0 }; }
+  // session 13b, Tail Drop: this strike hits only the tail the stack left behind
+  if (t.tail && t.tail === B.round) {
+    t.tail = 0; B.learned.tail = true;
+    bEmit(B, 'battleHit', { a: a.id, t: t.id, dmg: 0, kills: 0, before: t.n, kind, mult: [], immune: true, tail: true });
+    bEmit(B, 'battleNote', { id: t.id, what: 'tail' });
+    return { dmg: 0, kills: 0 };
+  }
   const r = rollDamage(B, a, t, opts), before = t.n;
   const kills = applyDamage(t, r.dmg);
   for (const m of r.mult) { if (m.k === 'ph') B.learned.ph = m.why; else if (m.k === 'food') B.learned.food = true; else if (m.k === 'virus') B.learned.virus = true; else if (m.k === 'crush') B.learned.crush = true; }
@@ -393,8 +402,9 @@ function bAct(B, a) {
     bEmit(B, 'battleNote', { id: s.id, what: 'defend', n: s.defend });
   } else return bRefuse('Unknown action.');
   // the turn is over (Shoal: a stack may act once more; comfort: a chance of one more action after a move, a strike or
-  // a shot, once a round)
+  // a shot, once a round); session 13b: Bask ends with the turn
   s.acted = true;
+  if (s.bask) s.bask = 0;
   if (s.again && s.n > 0) { s.again = false; s.acted = false; B.queue.unshift(s.id); }
   else if (s.comfort && !s.cheered && s.n > 0 && a.t !== 'defend' && !checkOver(B) && bRand(B) < COMFORT_CHANCE) {
     s.cheered = true; s.acted = false; B.queue.unshift(s.id);

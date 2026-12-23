@@ -30,6 +30,8 @@ function instinctTargets(B, id) {
   if (I.heal) return mine.filter((s) => s.hurt > 0 || s.n < s.n0).map((s) => s.id);
   // session 12b, Seed Rain: a stack with a free hex next to it
   if (I.sprout) return mine.filter((s) => hexAround(s.c, s.r).some((h) => hexFree(B, h.c, h.r))).map((s) => s.id);
+  // session 13b, Boom: a stack with an enemy within its range
+  if (I.range) return mine.filter((s) => B.stacks.some((e) => e.side !== 'p' && e.n > 0 && hexDist(e, s) <= I.range)).map((s) => s.id);
   return mine.map((s) => s.id);
 }
 
@@ -49,6 +51,7 @@ function canInstinct(B, id) {
   if (f) return { ok: false, why: f.why, params: f.params, missing: f.missing, go: f.go };
   if (I.target === 'enemyShooters' && !B.stacks.some((s) => s.side === 'n' && s.n > 0 && s.shots > 0)) return { ok: false, why: 'The enemy has no shooters: the silt cloud would change nothing.' };
   if ((I.target === 'own' || I.target === 'hex') && !instinctTargets(B, id).length) {
+    if (I.range) return { ok: false, why: 'No enemy within {n} hexes of your stacks.', params: { n: I.range } };
     return { ok: false, why: I.tiers ? 'No stack of level 1–2 in your army.' : I.heal ? 'Nobody is wounded.' : I.sprout ? 'No free hex next to your stacks.' : 'No stack can do it now.' };
   }
   return { ok: true, cost };
@@ -104,6 +107,17 @@ function useInstinct(B, id, target, to) {
     B.stacks.push(k);
     note.n = n; note.sprout = k.id;
     bEmit(B, 'battleNote', { id: k.id, what: 'sprout', n });
+  }
+  // session 13b, the Reptiles: Bask warms the stack until the end of its next turn (sim/battle.js bAct ends it); Tail
+  // Drop makes the next strike on it this round miss (sim/battle.js strikeOnce); Boom: −attDown Attack for `rounds`
+  // rounds on every enemy within `range` hexes (sim/combat.js attDefFactor; sim/battle.js beginRound ends it)
+  else if (I.bask) t.bask = 1;
+  else if (I.dodge) t.tail = B.round;
+  else if (I.range) {
+    for (const e of B.stacks) if (e.side !== 'p' && e.n > 0 && hexDist(e, t) <= I.range) {
+      e.boomTo = B.round + I.rounds - 1; note.n++;
+      bEmit(B, 'battleNote', { id: e.id, what: 'boom', n: I.attDown });
+    }
   }
   else if (I.radius) {
     const c = hexOf(target), hexes = [c].concat(hexAround(c.c, c.r));

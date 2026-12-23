@@ -11,10 +11,10 @@
 | **Microworld** (single-celled life) | 1 | Division: at the start of a round, stacks of levels 1–2 bring back 10 % of those lost in this battle | a swarm: cheap, many, no need for planet O₂ |
 | Flora | 3 (session 12b) | Photosynthesis in the Nests: each Nest makes +2 Sugar a day; forest grows round its colonies, where its armies move for 1 | slow and tough, healing, a falling trunk ([chapter3.md](chapter3.md) › 6.5) |
 | Fungi | 2 | Decay: Marine Snow (humus on land) gives twice as many atoms | they return resources |
-| Reptiles | 4 | Scales: tolerate drought | strong and expensive |
+| Reptiles | 4 (session 13b) | Scales: every Reptile tolerates ☀ drought, the desert is home | strong and expensive: few stacks, hard to kill ([chapter4.md](chapter4.md) › 6.2) |
 | Warm-blooded | 6 | Warm blood: tolerate severe cold | team play |
 
-The prototype has the first three; Flora is playable from chapter 3 (session 12b: its Leader is the Spore Wind, a flag with a leaf and a swirl of spores; its line, instincts and traits are in [chapter3.md](chapter3.md) › 6.5 and [battle.md](battle.md) › Flora). The others are listed so that the data structure is built for them from the start.
+The prototype has the first three; Flora is playable from chapter 3 (session 12b: its Leader is the Spore Wind, a flag with a leaf and a swirl of spores; its line, instincts and traits are in [chapter3.md](chapter3.md) › 6.5 and [battle.md](battle.md) › Flora); the Reptiles are playable from chapter 4 (session 13b: a teal flag with a scale emblem and a small sun behind it, names of the desert and the sun; the line and the instincts Bask, Tail Drop, Boom are in [chapter4.md](chapter4.md) › 6.2 and [battle.md](battle.md) › The Reptiles). The others are listed so that the data structure is built for them from the start.
 
 ## Level template
 

@@ -97,7 +97,7 @@ const Sounds = (() => {
       play(a.how === 'shot' ? 'bShot' : 'bHit');
       if (a.after <= 0 && a.before > 0) play('bDeath', { at: 0.12 });
     } else if (a.kind === 'instinct') play('instinct');
-    else if (a.kind === 'note' && (a.what === 'regen' || a.what === 'division' || a.what === 'spawn' || a.what === 'resin' || a.what === 'sprout')) play('trade');
+    else if (a.kind === 'note' && (a.what === 'regen' || a.what === 'division' || a.what === 'spawn' || a.what === 'resin' || a.what === 'sprout' || a.what === 'tail')) play('trade');
   });
 
   // ── results and warnings ──

@@ -524,6 +524,10 @@ sub { font-size: 0.72em; line-height: 0; }
 .kPick { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 12px 4px 6px; border-radius: 22px; border: 2px solid rgba(255,255,255,0.15); background: rgba(6,20,34,0.75); color: #dfe8f0; font-weight: 600; font-size: 15px; }
 .kPick .pic { background: none; }
 .kPick[aria-pressed="true"] { border-color: #ffd54a; background: rgba(40,60,40,0.8); color: #fff; }
+/* session 13b: five kingdoms (chapter 4 on) in one row: the flag over the name, a long name on two lines */
+.chPick.many { flex-wrap: nowrap; align-items: stretch; gap: 5px; }
+.chPick.many .kPick { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 1px; min-height: 62px; padding: 3px 3px 5px; border-radius: 14px; font-size: 13px; line-height: 1.15; text-align: center; }
+.chPick.many .kPick span { max-width: 100%; }
 
 /* ---------- the pop-up, toasts, banner ---------- */
 #pop { position: fixed; left: max(10px, env(safe-area-inset-left)); bottom: 10px; z-index: 15; max-width: min(420px, calc(100vw - 300px)); }

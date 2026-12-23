@@ -259,10 +259,14 @@ const BattleUI = (() => {
     const u = UNITS[s.u];
     const link = Txt.link(s.link);
     return '<b>' + Txt.unit(s.u) + ' ×' + s.n + '</b> · ' + tr('Level {n}', { n: u.tier }) + ' · ' + Txt.role(s.u, s.shots) + '<br><small>' +
-      tr('Attack {a} · Defence {d} · Speed {s}', { a: s.att, d: s.def, s: speedOf(B, s) }) + ' · ' + bodyWord(s.body) + (link ? ' · ' + link : '') +
+      tr('Attack {a} · Defence {d} · Speed {s}', { a: attackOf(s), d: s.def, s: speedOf(B, s) }) + ' · ' + bodyWord(s.body) + (link ? ' · ' + link : '') +
       (s.comfort ? '<br>' + comfortWord(tr('All of one kingdom: sometimes it acts twice.')) : '') +
       // session 11d: caught in a root fungus's threads; the new traits of chapter 2 (Txt.traits)
       (B.web && s.speed > 0 && webbed(B, s) ? '<br><span class="warn">' + tr('Caught in fungus threads: −{n} Speed.', { n: WEB_SLOW }) + '</span>' : '') +
+      // session 13b: the Reptiles' instincts on a stack
+      (s.bask ? '<br><span class="ok">' + tr('Warmed by the sun: +{a} Attack and +{s} Speed until the end of its turn.', { a: INSTINCTS.bask.att, s: INSTINCTS.bask.speed }) + '</span>' : '') +
+      (s.tail && s.tail === B.round ? '<br><span class="ok">' + tr('It will drop its tail: the next strike on it misses.') + '</span>' : '') +
+      (s.boomTo ? '<br><span class="warn">' + tr('Scared by a boom: −{n} Attack until the end of round {r}.', { n: INSTINCTS.boom.attDown, r: s.boomTo }) + '</span>' : '') +
       Txt.traits(s.u).map((t) => '<br>' + t).join('') + '</small>';
   }
   // comfort (session 9b): the green heart with its word (or a line)

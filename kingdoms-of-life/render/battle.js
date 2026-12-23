@@ -83,7 +83,9 @@ const BattleRender = (() => {
       if (!s) return;
       const word = { wait: tr('waits'), defend: tr('defends'), regen: '+' + (a.n || 0), division: '+' + (a.n || 0), spawn: '+' + (a.n || 0), cyst: tr('in a cyst'), comfort: tr('acts again!'),
         // session 12b: Flora — resin, Seed Rain's sprouts, a falling trunk
-        resin: '+' + (a.n || 0), sprout: '+' + (a.n || 0), trunk: tr('the trunk falls!') }[a.what];
+        resin: '+' + (a.n || 0), sprout: '+' + (a.n || 0), trunk: tr('the trunk falls!'),
+        // session 13b: the Reptiles — a dropped tail, a boom's −Attack
+        tail: tr('dropped its tail!'), boom: tr('Attack −{n}', { n: a.n || 0 }) }[a.what];
       const big = a.what === 'comfort' || a.what === 'trunk';
       if (word) { const p = posOf(s); floats.push({ x: p.x, y: p.y - L.R * 0.55, text: word, color: a.what === 'comfort' || a.what === 'resin' || a.what === 'sprout' ? '#a5f3a0' : a.what === 'trunk' ? '#ffcc80' : '#cfe3f1', big, t0: a.t0, dur: big ? 1200 : 900 }); }
     } else if (a.kind === 'instinct') {
@@ -462,6 +464,24 @@ const BattleRender = (() => {
     if (s.cyst) {
       ctx.strokeStyle = 'rgba(200,230,255,0.9)'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.7, 0, Math.PI * 2); ctx.stroke();
+    }
+    // session 13b, the Reptiles' instincts: a small sun over a basking stack, a dashed ring round one that will drop its
+    // tail, sound waves beside an enemy scared by a boom
+    if (s.n > 0 && s.bask) {
+      const sx = p.x, sy = p.y - R * 0.62, sr = R * 0.13;
+      ctx.strokeStyle = '#ffb300'; ctx.lineWidth = 2;
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; ctx.beginPath(); ctx.moveTo(sx + Math.cos(a) * sr * 1.4, sy + Math.sin(a) * sr * 1.4); ctx.lineTo(sx + Math.cos(a) * sr * 2.1, sy + Math.sin(a) * sr * 2.1); ctx.stroke(); }
+      ctx.fillStyle = '#ffd54a'; ctx.strokeStyle = 'rgba(10,15,25,0.9)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    if (s.n > 0 && s.tail && s.tail === B.round) {
+      ctx.strokeStyle = 'rgba(255,224,130,0.95)'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.72, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (s.n > 0 && s.boomTo) {
+      ctx.strokeStyle = '#f3c4ff'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+      for (let k = 1; k <= 3; k++) { ctx.beginPath(); ctx.arc(p.x - R * 0.42, p.y + R * 0.05, R * 0.1 * k, Math.PI * 0.7, Math.PI * 1.3); ctx.stroke(); }
+      ctx.lineCap = 'butt';
     }
     // the pH dot (top left) and the count badge (bottom right)
     const dot = R * 0.17, dx = p.x - R * 0.55, dy = p.y - R * 0.5;

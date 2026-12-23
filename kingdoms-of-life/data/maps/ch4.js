@@ -116,9 +116,9 @@ const MAP_CH4 = {
     { id: 'vent', t: 'fissure', x: 15, y: 20 }
   ],
   // the guards (spec/chapter4.md › 8.3, Medium; × the difficulty; `nFor` per kingdom comes with the bot, session 13g).
-  // `alt` is the army for a kingdom whose own creature the guard is (the Sea Dwellers' conodonts, nautiloids and
-  // ichthyosaurs, Flora's Bjuvia); the Reptiles' kin (Hyperodapedon, Coelophysis) and line (Herrerasaurus) get theirs
-  // when the Reptiles are played (session 13b). The two guards of the salt flat cannot live in a lake: they die at
+  // `alt` is the army for a kingdom whose own creature or kin the guard is (the Sea Dwellers' conodonts, nautiloids and
+  // ichthyosaurs, Flora's Bjuvia, the Reptiles' Herrerasaurus and their kin Hyperodapedon and Coelophysis: session 13b,
+  // sim/state.js neutralArmy). The two guards of the salt flat cannot live in a lake: they die at
   // pulse 1 (session 13e)
   neutrals: [
     // near: weaker than the starting army

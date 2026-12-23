@@ -25,6 +25,13 @@ var Art = typeof Art !== 'undefined' ? Art : {};
       ctx.beginPath(); ctx.moveTo(x - r * 0.9, y + r * 0.6); ctx.quadraticCurveTo(x - r * 0.7, y - r * 0.9, x + r * 0.9, y - r * 0.8);
       ctx.quadraticCurveTo(x + r * 0.6, y + r * 0.7, x - r * 0.9, y + r * 0.6); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(x - r * 0.9, y + r * 0.6); ctx.lineTo(x + r * 0.5, y - r * 0.45); ctx.stroke();
+    } else if (kind === 'scale') {
+      // session 13b, the Reptiles: three rows of overlapping scales, like a lizard's skin
+      ctx.lineWidth = Math.max(1, r * 0.16);
+      for (const [row, n, off] of [[-0.55, 3, 0], [0, 2, 0.5], [0.55, 3, 0]]) for (let k = 0; k < n; k++) {
+        const cx = x + (k - (n - 1) / 2) * r * 0.62 + off * 0, cy = y + row * r;
+        ctx.beginPath(); ctx.arc(cx, cy - r * 0.18, r * 0.33, Math.PI * 0.05, Math.PI * 0.95); ctx.stroke();
+      }
     } else {
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
       ctx.beginPath(); ctx.arc(x - r * 0.15, y + r * 0.05, r * 0.35, 0, Math.PI * 2); ctx.fill();
@@ -45,6 +52,14 @@ var Art = typeof Art !== 'undefined' ? Art : {};
     ctx.beginPath(); ctx.moveTo(px, y + s * 0.26); ctx.lineTo(px, top); ctx.stroke();
     // the cloth, swaying a little
     const w = s * 0.5, h = s * 0.34, sway = Math.sin((o.wave || 0) * Math.PI * 2) * s * 0.03;
+    // session 13b: the Reptiles' flag flies before a small sun (the desert is their home; they bask in it)
+    if (kingdom === 'reptiles') {
+      const sx = px + w * 0.95, sy = top - s * 0.02, sr = s * 0.1;
+      ctx.strokeStyle = '#ffb300'; ctx.lineWidth = Math.max(1, s * 0.03);
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; ctx.beginPath(); ctx.moveTo(sx + Math.cos(a) * sr * 1.25, sy + Math.sin(a) * sr * 1.25); ctx.lineTo(sx + Math.cos(a) * sr * 1.75, sy + Math.sin(a) * sr * 1.75); ctx.stroke(); }
+      ctx.fillStyle = '#ffd54a'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(0.8, s * 0.02);
+      ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
     ctx.beginPath(); ctx.moveTo(px, top);
     ctx.quadraticCurveTo(px + w * 0.5, top - s * 0.05 + sway, px + w, top + sway);
     ctx.lineTo(px + w, top + h + sway);

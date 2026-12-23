@@ -30,6 +30,8 @@
 //      chapter 3's biomes; 2000 random battles of chapter 3's creatures of the four kingdoms and the wild ones that all
 //      end, none by the round limit, nobody on a taken hex; auto = quick on its guards and the boss; the boss and the 29
 //      guards on the map;
+//   5g. session 13b, the Reptiles: the kingdom (chapter 4 only, Scales, the kin guards' alt), Bask, Tail Drop and Boom;
+//      the Reptiles against every guard ring of chapter 4; 2000 random Reptile battles with instincts that all end; auto = quick;
 //   6. the balance of chapter 1: the starting army (Leader level 1, 20 tier-1 + 8 tier-2) against every neutral of
 //      the map on Medium, for the three kingdoms (wins, losses, rounds, the strength word), the weakest guard near the
 //      capital beaten without absurd losses, the guards getting stronger from near to middle to far, and the way to
@@ -961,6 +963,171 @@ for (const d of fuzz4.diff.slice(0, 5)) fail('chapter 3 auto ≠ quick: ' + d);
 ok(fuzz4.boss === 'greatInostrancevia,1,true,35,14', 'chapter 3: the Great Inostrancevia stands in its Lair at 35,14: ' + fuzz4.boss);
 ok(fuzz4.guards === 29, 'chapter 3: the 29 guards of 8.3 stand on the map: ' + fuzz4.guards);
 say(`chapter 3 random battles: ${N} ended (a flyer in ${fuzz4.flights}, a sail in ${fuzz4.sails}), ${fuzz4.wins} won by the player's side, ${fuzz4.stalls} by the round limit; auto = quick ${fuzz4.same} of ${fuzz4.same + fuzz4.diff.length}; the boss ${fuzz4.boss}, ${fuzz4.guards} guards`);
+
+// ── 5g. session 13b: the Reptiles, the fifth kingdom (spec/chapter4.md › 6.2) — the kingdom (chapter 4 only, the start
+// army, Scales: no ☀ penalty, the guards' `alt` for its kin), its instincts (Bask, Tail Drop, Boom: each works, its
+// price and level, it ends when it should); the Reptiles against every guard ring of chapter 4 (none by the round
+// limit); 2000 random battles of Reptile armies with instincts used at random that all end; auto = quick ──
+const rept = run(`(() => {
+  const out = [];
+  const t = (name, a, b) => out.push([name, a, b]);
+  t('a kingdom of chapter 4 only', JSON.stringify([chapterKingdoms(4).includes('reptiles'), [1, 2, 3].some((n) => chapterKingdoms(n).includes('reptiles'))]), '[true,false]');
+  newGame({ kingdom: 'reptiles', difficulty: 'medium', chapter: 3, seed: 5 });
+  t('chapter 3 cannot be played with them', G.kingdom !== 'reptiles', true);
+  newGame({ kingdom: 'reptiles', difficulty: 'medium', chapter: 4, seed: 5 });
+  const L0 = selLeader();
+  t('the start army: the line\\'s base forms', L0.army.map((s) => s.n + ' ' + s.u).join(), '20 megachirella,8 icarosaurus');
+  t('a Leader with a desert name', KINGDOMS.reptiles.leaderNames.includes(L0.name), true);
+  t('every Reptile tolerates ☀', [].concat(...KINGDOMS.reptiles.lines[4]).every((u) => UNITS[u].tol.includes('drought')), true);
+  const inDesert = battleStack({ u: 'euparkeria', v: null, n: 5 }, 'p', 'x', null, ['land', 'drought'], 0), other = battleStack({ u: 'triassoblatta', v: null, n: 5 }, 'p', 'y', null, ['land', 'drought'], 0);
+  t('Scales: no penalty in the desert (a roach has one)', JSON.stringify([inDesert.notol, other.notol]), '[false,true]');
+  const g = (id) => G.neutrals.find((n) => n.id === id).army.map((s) => s.u).join('+');
+  t('kin guards meet the Reptiles with their alt', [g('gHyperDw'), g('gFord1'), g('gUp2'), g('gTreh')].join(), 'proganochelys,cynognathus,coelophysis,desmatosuchus');
+  t('the hunters: no Coelophysis (their kin)', G.neutrals.filter((n) => n.hunter).some((n) => n.army[0].u === 'coelophysis'), false);
+  // the instincts on a battle of the game: a Leader of level 6
+  const L = selLeader(); L.level = 6; L.ins = 2; G.stock.sugar = 100;
+  L.army = [makeStack('euparkeria', 10), makeStack('rutiodon', 3), makeStack('megachirella', 20)];
+  const n0 = G.neutrals.find((n) => n.id === 'gWax');
+  let B = makeBattle(Object.assign(battleOpts(L, n0, 7, true), { lead: Object.assign(leaderBattle(L), { kingdom: 'reptiles', level: 6, ins: 2 }) }));
+  for (let k = 0; k < 20 && stackById(B, B.active).side !== 'p'; k++) bAuto(B);
+  t('three instincts at levels 1, 3, 6 for 2, 4, 6 Sugar', instinctsOf(B).map((x) => x.id + ':' + x.ins.level + ':' + instinctCost(B, x.id)).join(), 'bask:1:2,tailDrop:3:4,boom:6:6');
+  const p = stackById(B, B.active), e = B.stacks.find((s) => s.side === 'n' && s.n > 0);
+  const sp0 = speedOf(B, p), at0 = attackOf(p), s0 = G.stock.sugar;
+  useInstinct(B, 'bask', p.id);
+  t('Bask: +2 Speed and +2 Attack, 2 Sugar', JSON.stringify([speedOf(B, p) - sp0, attackOf(p) - at0, s0 - G.stock.sugar]), '[2,2,2]');
+  t('one instinct a round', canInstinct(B, 'tailDrop').ok, false);
+  bAct(B, { t: 'defend' });
+  t('Bask ends with the stack\\'s turn', JSON.stringify([!!p.bask, speedOf(B, p) - sp0]), '[false,0]');
+  // Tail Drop on a field made by hand: the next strike misses, the one after it lands; over at the next round
+  const mk = (u, n, side, c, r) => { const s = battleStack({ u, v: null, n }, side, side + u + c + r, null, [], 0); s.c = c; s.r = r; return s; };
+  const field = (list, round) => ({ rng: 99, round: round || 2, food: false, lead: { kingdom: 'reptiles', level: 6, ins: 0, id: 'L' }, silt: 0, stacks: list, obstacles: [], learned: {}, silent: true, queue: [], waitQ: [], insUsed: [], insRound: 0, active: null });
+  let me = mk('euparkeria', 10, 'p', 3, 3), foe = mk('cynognathus', 10, 'n', 4, 3), foe2 = mk('cynognathus', 10, 'n', 2, 3);
+  B = field([me, foe, foe2]); B.active = me.id;
+  useInstinct(B, 'tailDrop', me.id);
+  t('Tail Drop: the forecast says the strike misses', JSON.stringify([damage(B, foe, me).max, damage(B, foe, me).mult[0].k]), '[0,"tail"]');
+  const n1 = me.n; strikeOnce(B, foe, me, 'strike');
+  t('the strike hit only the tail', JSON.stringify([me.n, me.hurt, !!B.learned.tail]), JSON.stringify([n1, 0, true]));
+  strikeOnce(B, foe2, me, 'strike');
+  t('the next strike lands', me.n < n1 || me.hurt > 0, true);
+  me = mk('euparkeria', 10, 'p', 3, 3); foe = mk('cynognathus', 10, 'n', 4, 3); B = field([me, foe]); B.active = me.id;
+  useInstinct(B, 'tailDrop', me.id); B.round++;
+  t('Tail Drop is over at the next round', damage(B, foe, me).max > 0, true);
+  // Boom: −2 Attack on the enemies within 2 hexes, not farther, for 2 rounds; refused with nobody near
+  me = mk('rutiodon', 3, 'p', 3, 3); const near1 = mk('cynognathus', 5, 'n', 4, 3), near2 = mk('cynognathus', 5, 'n', 5, 3), far = mk('cynognathus', 5, 'n', 7, 3);
+  B = field([me, near1, near2, far], 1); B.active = me.id;
+  const a1 = attackOf(near1);
+  const ub = useInstinct(B, 'boom', me.id);
+  t('Boom: −2 Attack within 2 hexes, not at 4', JSON.stringify([ub.ok, a1 - attackOf(near1), a1 - attackOf(near2), a1 - attackOf(far)]), '[true,2,2,0]');
+  t('the forecast of a scared enemy is lower', damage(B, near1, me).max < damage(B, far, me).max, true);
+  beginRound(B); t('still scared in the next round', attackOf(near1), a1 - 2);
+  beginRound(B); t('over after 2 rounds', attackOf(near1), a1);
+  me = mk('rutiodon', 3, 'p', 1, 1); B = field([me, mk('cynognathus', 5, 'n', 8, 5)], 1); B.active = me.id;
+  const rb = canInstinct(B, 'boom');
+  t('Boom with nobody near: refused with its figure', JSON.stringify([rb.ok, rb.why, rb.params && rb.params.n]), JSON.stringify([false, 'No enemy within {n} hexes of your stacks.', 2]));
+  // the levels: a Leader of level 2 has Bask only
+  B.lead.level = 2; B.insRound = 0;
+  t('Tail Drop opens at level 3', JSON.stringify(canInstinct(B, 'tailDrop').params), JSON.stringify({ n: 3, m: 2 }));
+  return out;
+})()`);
+for (const [name, got, want] of rept) ok(String(got) === String(want), `Reptiles "${name}": got ${got}, want ${want}`);
+say(`session 13b (the Reptiles: the kingdom, Scales, the kin guards, Bask, Tail Drop, Boom): ${rept.length} checks`);
+
+// the Reptiles against every guard ring of chapter 4: the base forms and the developed ones (combat variants on every
+// second stack), 3 seeds each — every battle ends, never by the round limit
+const reptRings = run(`(() => {
+  const rows = [], bad = [];
+  const armies = {
+    base: [['megachirella', 20], ['icarosaurus', 8], ['euparkeria', 5], ['rutiodon', 2], ['herrerasaurus', 1]],
+    dev: [['clevosaurus', 20], ['eudimorphodon', 8], ['eoraptor', 5], ['mystriosuchus', 2], ['plateosaurus', 1]]
+  };
+  for (const kind of Object.keys(armies)) {
+    newGame({ kingdom: 'reptiles', difficulty: 'medium', chapter: 4, seed: 2 });
+    const l = selLeader();
+    for (const n of G.neutrals.filter((x) => !x.hunter || x.id === 'hunter1')) for (let seed = 1; seed <= 3; seed++) {
+      l.army = armies[kind].map(([u, k], i) => makeStack(u, k, kind === 'dev' && i % 2 ? 'combat' : null));
+      l.x = n.x; l.y = n.y;
+      const B = makeBattle(battleOpts(l, n, seed * 977, true));
+      bRun(B);
+      rows.push({ kind, id: n.id, won: !!B.over.won, stall: !!B.over.stall, rounds: B.round });
+      if (B.over.stall) bad.push(kind + ' vs ' + n.id + ' seed ' + seed + ': ended by the round limit');
+    }
+  }
+  return { rows, bad };
+})()`);
+for (const b of reptRings.bad.slice(0, 5)) fail('Reptiles ' + b);
+{
+  const T = { near: ['gWax', 'gRift', 'gRock', 'gSalt', 'gCoccoDw'], middle: ['gLake', 'gHyperDw', 'gBeetleDw', 'gDes1', 'gDes2', 'gFord1', 'gFord2', 'gCold', 'gBor1', 'gConoDw', 'gDeep1'], boss: ['boss'] };
+  const ring = (id) => Object.keys(T).find((k) => T[k].includes(id)) || (id.startsWith('hunter') ? 'hunter' : 'far');
+  const line = ['base', 'dev'].map((kind) => kind + ': ' + ['near', 'middle', 'far', 'boss', 'hunter'].map((r) => {
+    const x = reptRings.rows.filter((q) => q.kind === kind && ring(q.id) === r);
+    return x.length ? r + ' ' + Math.round(100 * x.filter((q) => q.won).length / x.length) + ' %' : '';
+  }).filter(Boolean).join(', ')).join('; ');
+  ok(reptRings.rows.filter((q) => ring(q.id) === 'near').every((q) => q.won), 'Reptiles: both armies must beat every near guard of chapter 4');
+  say(`the Reptiles against chapter 4's guards (${reptRings.rows.length} battles, none by the round limit): won ${line}`);
+}
+
+// 2000 random battles with a Reptile army (any of its creatures, variants, a Leader of the Reptiles that uses a random
+// open instinct now and then) against chapter 4's creatures in its biomes: all end, none by the round limit, no count out
+// of range; auto = quick for the Reptiles on chapter 4's guards (with a save and a load on the way)
+const fuzz5 = run(`(() => {
+  const mine = [].concat(...KINGDOMS.reptiles.lines[4]);
+  const ids = Object.keys(UNITS).filter((id) => !UNITS[id].boss && UNITS[id].chapter === 4);
+  const biomes = Object.keys(BIOMES).filter((b) => mapBiomesOf('ch4').includes(b) && !BIOMES[b].impassable);
+  function mapBiomesOf(m) { const md = MAPS[m], lg = md.legend || BIOME_BY_LETTER, set = new Set(); for (const row of md.rows) for (const ch of row) if (lg[ch]) set.add(lg[ch]); return [...set]; }
+  const r = (n) => Math.floor(Rng.next() * n);
+  let ended = 0, stalls = 0, bad = [], wins = 0, used = { bask: 0, tailDrop: 0, boom: 0 }, tails = 0;
+  newGame({ kingdom: 'reptiles', difficulty: 'medium', chapter: 4, seed: 4 });
+  for (let k = 0; k < ${N}; k++) {
+    const army = [], enemy = [];
+    for (let i = 0, n = 1 + r(5); i < n; i++) { const u = mine[r(mine.length)], U = UNITS[u]; army.push({ u, v: U.variants && r(3) ? ['env', 'combat'][r(2)] : null, n: 1 + r(30) }); }
+    for (let i = 0, n = 1 + r(2); i < n; i++) enemy.push({ u: ids[r(ids.length)], v: null, n: 1 + r(40) });
+    if (r(20) === 0) enemy.push({ u: 'greatPostosuchus', v: null, n: 1 });
+    const l = { id: 'L', name: 'x', level: 1 + r(8), att: r(5), def: r(5), ins: r(4), skills: { anatomy: r(4), immunity: r(4) }, mol: [] };
+    const biome = biomes[r(biomes.length)];
+    const lead = Object.assign(leaderBattle(l), { kingdom: 'reptiles' });
+    const B = makeBattle({ army, lead, enemy, x: 1, y: 1, biome, cond: BIOMES[biome].cond, food: !!r(2), seed: 1 + k, silent: true });
+    G.stock.sugar = 1000;
+    for (let i = 0; i < 3000 && !B.over; i++) {
+      const s = stackById(B, B.active);
+      if (!s) { bad.push('no active stack, battle ' + k); break; }
+      if (s.side === 'p' && r(3) === 0) {
+        const open = instinctsOf(B).filter((x) => x.open && canInstinct(B, x.id).ok);
+        if (open.length) { const id = open[r(open.length)].id, tg = instinctTargets(B, id); const u = useInstinct(B, id, tg[r(tg.length)]); if (u.ok) used[id]++; else bad.push('battle ' + k + ': ' + id + ' refused: ' + u.why); }
+      }
+      const a = chooseAction(B, s), res = bAct(B, a);
+      if (!res.ok) { bad.push('battle ' + k + ': ' + JSON.stringify(a) + ' refused: ' + res.why); break; }
+      for (const x of B.stacks) if (x.n < 0 || x.n > x.n0 || x.hurt < 0 || (x.n > 0 && x.hurt >= x.hp) || !Number.isFinite(x.n)) { bad.push('battle ' + k + ': bad stack ' + JSON.stringify(x)); break; }
+      if (bad.length > 5) break;
+    }
+    if (B.learned.tail) tails++;
+    if (B.over) { ended++; if (B.over.stall) stalls++; if (B.over.won) wins++; } else bad.push('battle ' + k + ' did not end');
+    if (bad.length > 5) break;
+  }
+  const diff = []; let same = 0;
+  for (const id of ['gWax', 'gRift', 'gDes1', 'gFord1', 'gUp1', 'gTreh', 'gUp2']) for (let seed = 1; seed <= 3; seed++) {
+    newGame({ kingdom: 'reptiles', difficulty: 'medium', chapter: 4, seed });
+    const n = G.neutrals.find((x) => x.id === id); if (!n) continue;
+    const l = selLeader();
+    l.army = [makeStack('clevosaurus', 20), makeStack('eudimorphodon', 8), makeStack('eoraptor', 5), makeStack('mystriosuchus', 2), makeStack('plateosaurus', 1)];
+    l.x = n.x; l.y = n.y;
+    const save0 = JSON.stringify(G);
+    startBattle(l, n); const q = quickResolve();
+    loadGame(JSON.parse(save0));
+    const l2 = selLeader(), n2 = G.neutrals.find((x) => x.id === id);
+    startBattle(l2, n2);
+    let res = null;
+    for (let i = 0; i < 3000 && G.battle; i++) { if (i % 7 === 3) loadGame(JSON.parse(JSON.stringify(G))); const rr = autoTurn(); if (rr.result) res = rr.result; }
+    const a = JSON.stringify([q.won, q.losses, q.exp, q.rounds]), b = res && JSON.stringify([res.won, res.losses, res.exp, res.rounds]);
+    if (a !== b) diff.push(id + ' ' + seed + ': ' + a + ' / ' + b); else same++;
+  }
+  return { ended, stalls, bad, wins, used, tails, same, diff };
+})()`);
+ok(fuzz5.ended === N, `Reptile random battles: ${fuzz5.ended} of ${N} ended`);
+for (const b of fuzz5.bad) fail('Reptiles ' + b);
+ok(fuzz5.stalls === 0, `Reptile random battles: ${fuzz5.stalls} ended by the round limit`);
+ok(fuzz5.used.bask > 0 && fuzz5.used.tailDrop > 0 && fuzz5.used.boom > 0 && fuzz5.tails > 0, 'Reptile random battles: an instinct was never used, or no tail was ever dropped: ' + JSON.stringify(fuzz5.used));
+for (const d of fuzz5.diff.slice(0, 5)) fail('Reptiles auto ≠ quick: ' + d);
+say(`Reptile random battles: ${N} ended, ${fuzz5.wins} won by the Reptiles, ${fuzz5.stalls} by the round limit; instincts used ${JSON.stringify(fuzz5.used)}, a tail dropped in ${fuzz5.tails}; auto = quick ${fuzz5.same} of ${fuzz5.same + fuzz5.diff.length}`);
 
 // ── 6. chapter 1: the starting army against every neutral ──
 const RUNS = 60;

@@ -28,8 +28,8 @@ const ChapterUI = (() => {
   // session 12a: what the chapter is still missing (spec/chapter3.md › 14: each session ends playable)
   const BUILDING = {
     2: 'This chapter is still being built: it can be won and lost, but its balance comes in the next version.',
-    // session 13a: the map, the units and both pulses are in; the Reptiles, the monsoon and the balance are not
-    4: 'This chapter is still being built: you can explore its map and play it to the end, but the Reptiles, the monsoon and the balance come in the next versions.'
+    // session 13a: the map, the units and both pulses are in; session 13b: the Reptiles too; the monsoon and the balance not
+    4: 'This chapter is still being built: you can explore its map and play it to the end with five kingdoms, but the monsoon and the balance come in the next versions.'
     // (session 12e: chapter 3 can be won and lost: its line "… it cannot be won yet" is gone)
   };
 
@@ -44,8 +44,9 @@ const ChapterUI = (() => {
     const busy = Save.has() && (!G || !G.result);   // a saved game still going on would be replaced
     let html = '<h2>' + tr('Chapter {n}: {name}', { n, name: tr(ch.name) }) + '</h2>';
     html += '<p class="grey">' + tr(ch.eraName) + ', ' + tr('{a}–{b} million years ago', { a: ch.era[0], b: ch.era[1] }) + '</p>';
-    // the decision: the kingdom, the difficulty, Start
-    html += '<div class="decide chPick" role="group">' + kings.map((k) => '<button class="kPick" data-act="king" data-k="' + k + '" aria-pressed="' + (k === pick.kingdom) + '">' +
+    // the decision: the kingdom, the difficulty, Start (session 13b: five kingdoms stand in one row of narrower cards, the
+    // flag over the name: `.chPick.many`, spec/chapter4.md › 2 decision 15)
+    html += '<div class="decide chPick' + (kings.length > 4 ? ' many' : '') + '" role="group">' + kings.map((k) => '<button class="kPick" data-act="king" data-k="' + k + '" aria-pressed="' + (k === pick.kingdom) + '">' +
       Cards.pic((c, s) => Art.leader(k, c, s / 2, s / 2 + 1, s * 0.95), 28) + '<span>' + tr(KINGDOMS[k].name) + '</span></button>').join('') + '</div>';
     // session 12b: the picked kingdom's trait in one line (a new kingdom, Flora, is new to everyone)
     html += '<p class="kTraitLine">' + Txt.kingdomTrait(pick.kingdom) + '</p>';

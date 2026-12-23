@@ -34,8 +34,8 @@ var Art = typeof Art !== 'undefined' ? Art : {};
   // chapter 3's creatures borrow the nearest drawn shape; sessions 12b (CH3_PLANTS) and 12d (CH3_ANIMALS) draw them all,
   // so it was empty. Session 13a: chapter 4's creatures borrow the nearest drawn shape again until sessions 13b (the
   // Reptiles) and 13d (the others) draw them (tools/data-check.js: a shape is drawn or borrows a drawn one here)
+  // (session 13b draws the Reptiles' shapes, CH4_REPTILES: glider, pterosaur, archosaur, theropod, phytosaur, prosauropod)
   const SHAPE_LIKE = {
-    glider: 'lizard', pterosaur: 'lizard', archosaur: 'lizard', theropod: 'gorgonopsian', phytosaur: 'tetrapod', prosauropod: 'dicynodont',
     lungfish: 'fish', flatAmphibian: 'tetrapod', nothosaur: 'tetrapod', longNeck: 'tetrapod', ichthyosaur: 'shark', pikeFish: 'eel',
     clamShrimp: 'shrimp', triops: 'horseshoe', beetle: 'roach', lobster: 'crab', titanopteran: 'griffinfly',
     coccolith: 'foram', fungus: 'threads',
@@ -832,6 +832,116 @@ var Art = typeof Art !== 'undefined' ? Art : {};
     }
   };
   Object.assign(SHAPES, CH3_ANIMALS);
+
+  // ── session 13b: the Reptiles of chapter 4 (spec/chapter4.md › 6.2 "Silhouettes"); the lizard is chapter 3's
+  // Hylonomus (Megachirella, Clevosaurus). Facing right, the fill by kingdom (a wild one lilac: Coelophysis) ──
+  // a row of small back plates (osteoderms) along a curve of points
+  function plates(ctx, s, pts, r) {
+    for (const [x, y] of pts) { ctx.beginPath(); ctx.moveTo((x - r) * s, y * s); ctx.lineTo(x * s, (y - r * 1.2) * s); ctx.lineTo((x + r) * s, y * s); ctx.closePath(); body(ctx, s); }
+  }
+  // a leg of a two-legged animal from the side: hip → knee (forward) → ankle (back) → toes; w its width; drawn in the
+  // body's colour with an outline
+  function hindLeg(ctx, s, hx, hy, k, w) {
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const path = () => { ctx.beginPath(); ctx.moveTo(hx * s, hy * s); ctx.lineTo((hx + 0.07 * k) * s, (hy + 0.17 * k) * s); ctx.lineTo((hx - 0.03 * k) * s, (hy + 0.33 * k) * s);
+      ctx.lineTo((hx + 0.07 * k) * s, (hy + 0.35 * k) * s); };
+    ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(3, s * w); path(); ctx.stroke();
+    ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = Math.max(1, s * w - Math.max(2, s * 0.05)); path(); ctx.stroke();
+    ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+  }
+  const CH4_REPTILES = {
+    // Icarosaurus from above: a slim lizard with two half-discs of skin on long ribs at its sides (it glided)
+    glider(ctx, s) {
+      legs(ctx, s, 2, -0.12, 0.14, 0.06, 0.12);
+      for (const d of [-1, 1]) {
+        ctx.save(); ctx.fillStyle = WING;
+        ctx.beginPath(); ctx.moveTo(s * 0.12, d * s * 0.05); ctx.quadraticCurveTo(s * 0.14, d * s * 0.42, -s * 0.06, d * s * 0.42); ctx.quadraticCurveTo(-s * 0.16, d * s * 0.3, -s * 0.12, d * s * 0.05); ctx.closePath(); body(ctx, s);
+        ctx.strokeStyle = WING_LINE; ctx.lineWidth = Math.max(0.8, s * 0.014);
+        for (let k = 0; k < 5; k++) { const x = s * (0.09 - k * 0.05); ctx.beginPath(); ctx.moveTo(x, d * s * 0.06); ctx.lineTo(x + s * (0.03 - k * 0.012), d * s * (0.34 + (k === 0 || k === 4 ? -0.08 : 0.04))); ctx.stroke(); }
+        ctx.restore();
+      }
+      ctx.beginPath(); ctx.moveTo(s * 0.44, 0); ctx.quadraticCurveTo(s * 0.4, -s * 0.06, s * 0.28, -s * 0.05); ctx.quadraticCurveTo(s * 0.1, -s * 0.08, -s * 0.14, -s * 0.05);
+      ctx.quadraticCurveTo(-s * 0.32, -s * 0.02, -s * 0.5, 0); ctx.quadraticCurveTo(-s * 0.32, s * 0.02, -s * 0.14, s * 0.05); ctx.quadraticCurveTo(s * 0.1, s * 0.08, s * 0.28, s * 0.05);
+      ctx.quadraticCurveTo(s * 0.4, s * 0.06, s * 0.44, 0); ctx.closePath(); body(ctx, s);
+      eye(ctx, s, 0.36, -0.035); eye(ctx, s, 0.36, 0.035);
+    },
+    // Eudimorphodon from above: wings of skin held by one long finger, a short body, a long tail with a little vane at
+    // its tip, a long head with teeth
+    pterosaur(ctx, s) {
+      for (const d of [-1, 1]) {
+        ctx.save(); ctx.fillStyle = WING;
+        ctx.beginPath(); ctx.moveTo(s * 0.1, d * s * 0.04); ctx.lineTo(s * 0.16, d * s * 0.2); ctx.quadraticCurveTo(s * 0.1, d * s * 0.36, -s * 0.06, d * s * 0.48);
+        ctx.quadraticCurveTo(-s * 0.08, d * s * 0.26, -s * 0.12, d * s * 0.06); ctx.closePath(); body(ctx, s);
+        ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1.4, s * 0.03); ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(s * 0.1, d * s * 0.04); ctx.lineTo(s * 0.16, d * s * 0.2); ctx.quadraticCurveTo(s * 0.1, d * s * 0.36, -s * 0.06, d * s * 0.48); ctx.stroke();
+        ctx.lineWidth = Math.max(1, s * 0.016);
+        ctx.beginPath(); ctx.moveTo(s * 0.16, d * s * 0.2); ctx.lineTo(s * 0.22, d * s * 0.19); ctx.stroke();
+        ctx.lineCap = 'butt'; ctx.restore();
+      }
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.018);
+      ctx.beginPath(); ctx.moveTo(-s * 0.12, 0); ctx.lineTo(-s * 0.44, 0); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-s * 0.4, 0); ctx.lineTo(-s * 0.45, -s * 0.04); ctx.lineTo(-s * 0.5, 0); ctx.lineTo(-s * 0.45, s * 0.04); ctx.closePath(); body(ctx, s);
+      ctx.beginPath(); ctx.ellipse(-s * 0.01, 0, s * 0.13, s * 0.055, 0, 0, Math.PI * 2); body(ctx, s);
+      ctx.beginPath(); ctx.moveTo(s * 0.1, -s * 0.035); ctx.lineTo(s * 0.17, -s * 0.03); ctx.lineTo(s * 0.4, -s * 0.008); ctx.lineTo(s * 0.4, s * 0.008); ctx.lineTo(s * 0.17, s * 0.03); ctx.lineTo(s * 0.1, s * 0.035); ctx.closePath(); body(ctx, s);
+      ctx.beginPath(); ctx.moveTo(s * 0.14, -s * 0.03); ctx.lineTo(s * 0.06, -s * 0.07); ctx.lineTo(s * 0.12, -s * 0.01); ctx.closePath(); body(ctx, s);
+      eye(ctx, s, 0.2, 0);
+    },
+    // Euparkeria from the side: a small slim hunter on half-upright legs, its hind legs longer, a row of small plates
+    // along its back, a long tail and a pointed head
+    archosaur(ctx, s) {
+      limbs(ctx, s, [[0.14, 1], [-0.12, -1]], 0.02, 0.24, 0.042);
+      ctx.beginPath(); ctx.moveTo(s * 0.47, -s * 0.06); ctx.quadraticCurveTo(s * 0.36, -s * 0.14, s * 0.24, -s * 0.11); ctx.quadraticCurveTo(s * 0.06, -s * 0.12, -s * 0.12, -s * 0.08);
+      ctx.quadraticCurveTo(-s * 0.3, -s * 0.03, -s * 0.5, s * 0.06); ctx.quadraticCurveTo(-s * 0.3, s * 0.03, -s * 0.12, s * 0.05); ctx.quadraticCurveTo(s * 0.06, s * 0.07, s * 0.2, s * 0.03);
+      ctx.quadraticCurveTo(s * 0.34, -s * 0.0, s * 0.47, -s * 0.06); ctx.closePath(); body(ctx, s);
+      plates(ctx, s, [[0.16, -0.115], [0.08, -0.115], [0.0, -0.11], [-0.08, -0.095], [-0.16, -0.075]], 0.022);
+      ctx.lineWidth = Math.max(1, s * 0.018); ctx.beginPath(); ctx.moveTo(s * 0.47, -s * 0.06); ctx.lineTo(s * 0.32, -s * 0.055); ctx.stroke();
+      eye(ctx, s, 0.35, -0.095);
+    },
+    // a two-legged dinosaur from the side (Eoraptor, Herrerasaurus, Coelophysis): long hind legs, a body held level
+    // over the hips by a long tail, small arms with claws, an S-shaped neck and a head with teeth
+    theropod(ctx, s) {
+      const f = ctx.fillStyle;
+      hindLeg(ctx, s, 0.0, 0.0, 1, 0.055);
+      ctx.beginPath(); ctx.moveTo(s * 0.2, -s * 0.14); ctx.quadraticCurveTo(s * 0.02, -s * 0.17, -s * 0.14, -s * 0.1); ctx.quadraticCurveTo(-s * 0.32, -s * 0.06, -s * 0.5, -s * 0.07);
+      ctx.quadraticCurveTo(-s * 0.32, -s * 0.0, -s * 0.12, s * 0.06); ctx.quadraticCurveTo(s * 0.06, s * 0.08, s * 0.2, -s * 0.03); ctx.closePath(); body(ctx, s);
+      ctx.beginPath(); ctx.moveTo(s * 0.13, -s * 0.15); ctx.quadraticCurveTo(s * 0.2, -s * 0.3, s * 0.27, -s * 0.33); ctx.lineTo(s * 0.48, -s * 0.31); ctx.lineTo(s * 0.47, -s * 0.24);
+      ctx.lineTo(s * 0.32, -s * 0.22); ctx.quadraticCurveTo(s * 0.26, -s * 0.12, s * 0.22, -s * 0.02); ctx.closePath(); body(ctx, s);
+      ctx.lineWidth = Math.max(1, s * 0.018); ctx.beginPath(); ctx.moveTo(s * 0.47, -s * 0.27); ctx.lineTo(s * 0.33, -s * 0.265); ctx.stroke();
+      ctx.fillStyle = '#f5f1e6';
+      for (let k = 0; k < 4; k++) { const x = s * (0.45 - k * 0.032); ctx.beginPath(); ctx.moveTo(x, -s * 0.265); ctx.lineTo(x - s * 0.01, -s * 0.24); ctx.lineTo(x - s * 0.02, -s * 0.265); ctx.closePath(); ctx.fill(); }
+      ctx.fillStyle = f; hindLeg(ctx, s, -0.04, 0.0, 1, 0.065);
+      ctx.strokeStyle = OUT; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.4, s * 0.028);
+      ctx.beginPath(); ctx.moveTo(s * 0.18, -s * 0.04); ctx.lineTo(s * 0.25, s * 0.03); ctx.lineTo(s * 0.29, s * 0.02); ctx.stroke(); ctx.lineCap = 'butt';
+      eye(ctx, s, 0.33, -0.29);
+    },
+    // a phytosaur from the side (Rutiodon, Mystriosuchus): a crocodile shape low on sprawling legs, armour along the
+    // back, a very long thin snout, and its nose holes in a bump high up near the eyes, not at the tip
+    phytosaur(ctx, s) {
+      limbs(ctx, s, [[0.12, 1], [-0.14, -1]], 0.06, 0.18, 0.05);
+      ctx.beginPath(); ctx.moveTo(s * 0.5, s * 0.03); ctx.lineTo(s * 0.24, -s * 0.0); ctx.quadraticCurveTo(s * 0.2, -s * 0.07, s * 0.12, -s * 0.07);
+      ctx.quadraticCurveTo(-s * 0.04, -s * 0.11, -s * 0.2, -s * 0.06); ctx.quadraticCurveTo(-s * 0.36, -s * 0.02, -s * 0.5, s * 0.03);
+      ctx.quadraticCurveTo(-s * 0.34, s * 0.06, -s * 0.18, s * 0.09); ctx.quadraticCurveTo(0, s * 0.12, s * 0.14, s * 0.07); ctx.lineTo(s * 0.24, s * 0.05); ctx.lineTo(s * 0.5, s * 0.045); ctx.closePath(); body(ctx, s);
+      plates(ctx, s, [[0.08, -0.08], [0.0, -0.09], [-0.08, -0.085], [-0.16, -0.07], [-0.24, -0.05], [-0.32, -0.025]], 0.025);
+      ctx.beginPath(); ctx.ellipse(s * 0.2, -s * 0.06, s * 0.035, s * 0.025, 0, 0, Math.PI * 2); body(ctx, s);
+      ctx.lineWidth = Math.max(1, s * 0.016); ctx.beginPath(); ctx.moveTo(s * 0.5, s * 0.038); ctx.lineTo(s * 0.18, s * 0.03); ctx.stroke();
+      eye(ctx, s, 0.15, -0.045);
+    },
+    // Plateosaurus from the side: a big body on strong hind legs, shorter arms with a big thumb claw, a long neck to a
+    // small head, a long heavy tail
+    prosauropod(ctx, s) {
+      hindLeg(ctx, s, -0.06, 0.04, 1.0, 0.07);
+      ctx.beginPath(); ctx.moveTo(s * 0.12, -s * 0.12); ctx.quadraticCurveTo(-s * 0.06, -s * 0.2, -s * 0.22, -s * 0.1); ctx.quadraticCurveTo(-s * 0.38, -s * 0.02, -s * 0.5, s * 0.1);
+      ctx.quadraticCurveTo(-s * 0.34, s * 0.08, -s * 0.2, s * 0.1); ctx.quadraticCurveTo(0, s * 0.16, s * 0.14, s * 0.04); ctx.closePath(); body(ctx, s);
+      ctx.beginPath(); ctx.moveTo(s * 0.06, -s * 0.13); ctx.quadraticCurveTo(s * 0.26, -s * 0.22, s * 0.32, -s * 0.38); ctx.quadraticCurveTo(s * 0.36, -s * 0.44, s * 0.44, -s * 0.42);
+      ctx.lineTo(s * 0.48, -s * 0.38); ctx.lineTo(s * 0.37, -s * 0.34); ctx.quadraticCurveTo(s * 0.3, -s * 0.12, s * 0.16, s * 0.02); ctx.closePath(); body(ctx, s);
+      hindLeg(ctx, s, -0.1, 0.04, 1.0, 0.085);
+      ctx.strokeStyle = OUT; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.8, s * 0.04);
+      ctx.beginPath(); ctx.moveTo(s * 0.12, s * 0.0); ctx.lineTo(s * 0.2, s * 0.14); ctx.lineTo(s * 0.17, s * 0.25); ctx.stroke();
+      ctx.lineWidth = Math.max(1.2, s * 0.025); ctx.beginPath(); ctx.moveTo(s * 0.17, s * 0.24); ctx.quadraticCurveTo(s * 0.23, s * 0.22, s * 0.24, s * 0.17); ctx.stroke(); ctx.lineCap = 'butt';
+      eye(ctx, s, 0.42, -0.4);
+    }
+  };
+  Object.assign(SHAPES, CH4_REPTILES);
 
   // opts: { flip: true } faces left; { color } overrides the fill
   Art.unit = function (id, ctx, x, y, s, opts) {
