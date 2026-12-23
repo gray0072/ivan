@@ -1,0 +1,782 @@
+# 16. Chapter 6 "Age of Mammals" (Cenozoic): design
+
+> Part of [SPEC.md](../SPEC.md). A short Russian summary for the owner: [chapter6_RU.md](chapter6_RU.md) (not kept in sync).
+>
+> **Status: a design draft; nothing of it is built.** It is written the way [chapter5.md](chapter5.md) was: concrete enough to build from, and with every decision the owner must make listed with a recommended answer ([Decisions for the owner](#2-decisions-for-the-owner)). All numbers are a first draft for the bot. It is the last chapter of the campaign; the finale "Life on the whole Earth" comes after it (section 15). It is built on top of what chapters 1–5 made: chapters by number (`CHAPTERS[n]`, `MAPS.chN`), lines per chapter (`KINGDOMS[k].lines[n]`), the two hard realms, flyers (`fly`), the catastrophe in pulses (`cat.pulses`, `wilds`, `drowns`, `breathFree`, `deadPassable`, `capitalCounts`, `capitalSafe`, `cat.dead`), a pulse's `co2`, per-kingdom guard numbers (`nFor`), the reshuffle (`shuffle`, `bedSlots`), the fossil map and the fossil bed, the chapter's prices (`prices`, `unitCosts`), the Town Hall, dwellings of other kingdoms and kin (`kin`), the lookout, the carcasses, O₂ and the CO₂ bar, Water a day, the Light chip of chapter 5 (its code, not its rule), the condition with reasons of chapter 5 (🌑 and `darkWhy`), `capital.harbour` of chapter 3, `splitAt` of chapter 5's map. Where something new is needed, the text says **new**. Where this file and an older spec file disagree, the difference is listed as a decision; the older files change only when the owner agrees.
+>
+> **What chapters 4 and 5 taught this draft.** (1) [chapter4.md](chapter4.md) › 14 "13g as built": the good bot of four kingdoms won only 50–63 % of Medium because the **third biome came too late** and **nitrogen was short**: here every kingdom has at least two biomes that stay in the near and middle rings beside the capital (which counts), and the near ring has two nitrogen sources. (2) **A rule that decides no win teaches nothing** (chapter 4's Water fed only the Meadow; the Cycad Garden was never built): here the new condition 🧊 *is* the end check, the cost of warm blood is paid every night by the kingdom that gains from it, and the chapter adds **no new building**. (3) [chapter5.md](chapter5.md) › 14 "14a as built": where the draft broke a rule of `data-check`, the rule won; so the data rules of this chapter are written down here (6.1) before the numbers. (4) "14c as built": Light as a planet number with a chip and a card worked and is cheap to copy: the Temperature chip copies it (9.3). (5) "14f as built": the goal line that asks for "8 creatures of the right kind in the capital's garrison" led every kingdom to a win on Easy: it is reused with 🧊. (6) The owner's play notes ([docs/owner-notes-1.md](../docs/owner-notes-1.md)): big molecules and hidden gestures were hard at the start, so every blueprint here has at most 8 places with its big parts ready, and nothing new needs a long press or a swipe; every refusal names one way out; a Leader is a living creature with the flag (note 5, session 15d), so the new kingdom's Leader is drawn that way from the start.
+
+## How to read this file
+
+Top down. Section 1 is the whole chapter on one page. Section 2 is the decisions. The rest is detail in the order of chapter 5's file: science (with Sweden), the step from chapter 5, world, creatures, chemistry, map, mechanics, catastrophe, difficulty, learning, the bot, the build plan; then the finale and the open questions.
+
+## 1. The chapter on one page
+
+> **After the asteroid the mammals take the empty world. The Earth is hot, then it cools step by step: Antarctica freezes, grass replaces forests, whales go back to the sea, and at the end the ice covers the north. Warm blood is the ticket into the cold, and it costs food every night.**
+
+- **Era:** the whole Cenozoic, 66 million years ago to the last ice age, about 20 000 years ago (decision 6). The chapter starts in the hot Eocene (palms near the Arctic, crocodiles in Canada's far north, the Messel lake forest in Germany) and cools in three steps that the child sees on a **Temperature** chip and the CO₂ bar: Antarctica freezes (34 million years ago), the sea falls when ice sheets grow (the ice age, from 2.6 million years ago), and at the end the ice sheet covers Scandinavia (the Last Glacial Maximum).
+- **The new kingdom: the Warm-blooded, the mammals** (decisions 1–4). Its trait **Warm blood**: every creature lives in the new **🧊 Hard frost** and eats Sugar every night; its play style **team play**: a stack fights better beside its friends ("Together", +1 Attack and +1 Defence for each own stack next to it, at most +2). Its line: Purgatorius → the Norway lemming; the first bat → the northern bat; the Messel horse → the steppe horse; Hyaenodon → the wolf; Paraceratherium (the biggest land mammal ever) → the woolly mammoth. Its Leader is a small furry animal carrying a flag with a paw. **Birds stay with the Reptiles** (they are the dinosaurs that lived on: chapter 5's lesson), and they are warm-blooded too.
+- **The catastrophe: the ice age in three steps** (decision 7): pulse 1 **the Great Cooling** (day 29: Antarctica freezes and dies; the forests of Africa and America turn into dry grassland ☀), pulse 2 **the sea falls** (day 43: water is locked in ice, the sea falls 120 m, the Shallow Shelf becomes land: Doggerland by the capital and **Beringia, the land bridge to America**), the end **the Last Glacial Maximum** (day 50: 🧊 on the north, the ice sheet buries Scandinavia, the coastal sea gets cold). Life lives on where creatures stand the frost or where the warm south stays green. **The capital counts** with 8 creatures that live in 🧊.
+- **Two new rules for the lesson** (decision 8): (1) **🧊 Hard frost** (`severeCold`, a condition like ❄; who lives in 🧊 also lives in ❄): a creature lives in it if it has **fur, feathers or blubber** (warm-blooded), **antifreeze** in its blood, a body **as salty as the sea**, if it **sleeps** as a bud, spore or seed, or hides **in a nest** or **under the snow** (its card says which, as chapter 5's 🌑); (2) **warm blood eats**: every warm-blooded creature of the player (mammals, birds, seals and whales, a beehive) eats a little Sugar every night; with no Sugar it is hungry (−2 Attack), never dead. The **Temperature** chip (27 °C → 20 → 16 → 9; today about 15) and the CO₂ bar move together at each step: they explain, they decide nothing (9.3).
+- **Two HMM3 things:** the **land bridge** that opens when the sea falls (the mirror of chapter 5's High Sea: the map's land joins, a road to America and the Master of the Era) and **Together** in battle (the Warm-blooded's team play).
+- **Biomes (11, with the river):** Lake Forest (the capital), Amber Forest (Scandinavia, under the ice at the end), Steppe, Savanna, Rainforest, Shallow Shelf (sea, then land), Coastal Sea, Polar Sea (north and south), Deep Ocean, Prairie (America, the far side), Antarctica (it freezes at pulse 1).
+- **Chemistry:** the carbon cycle and climate. The CO₂ bar falls with each step (×4 → ×2.5 → ×1.4 → ×0.65 of the air before people burned coal; today ×1.5); the card shows why less CO₂ means colder, and why white ice makes it colder still (albedo). Warm blood burns sugar (respiration gives heat). New blueprints: **glycerol** (the antifreeze of insects: an army walks the frost without harm), **fat** (blubber and the winter's store: warm-blooded creatures of the army eat nothing at night) and the Master's **taurine** (why cats must eat meat). No new building.
+- **Goal:** life in K biomes (2 / 3 / 3) after the Last Glacial Maximum. The capital in the Lake Forest counts with 8 🧊 creatures in its garrison.
+- **The lesson of the catastrophe:** CO₂ falls (new mountains weather, plants bury carbon) → the Earth cools → snow stays through the summer → white snow and ice reflect sunlight → colder still → ice sheets grow and the sea falls → land bridges open, animals and later people walk across → life with fur, feathers, blubber, antifreeze or sleep lives on in the north, the rest moves to the warm south or dies. The ice comes and goes in cycles of about 100 000 years, set by the Earth's path round the sun; CO₂ and temperature go up and down together. **The end of the giants** (mammoths, woolly rhinos, cave bears, giant deer) came when the last ice melted: scientists argue whether the fast warming, the hunting of people, or both killed them. The finale shows it (section 15).
+
+## 2. Decisions for the owner
+
+Each decision has a recommendation. The rest of the file is written as if the recommendation is accepted.
+
+| # | Question | Recommended | Why | The other way |
+|---|---|---|---|---|
+| 1 | The Warm-blooded as the 6th kingdom: mammals only, or mammals and birds together? | **Mammals only.** The kingdom (`KINGDOMS.warm`, it exists as a stub: "Warm blood: tolerate severe cold", the emblem `paw`) is played from chapter 6 with `lines[6]` of mammals. **Its name on the screen: "Mammals"**, with "warm-blooded" in its trait line (the id `warm` and the trait name "Warm blood" stay). The sea mammals (seals, whales) are the Sea Dwellers' ("a team of where you live", chapter 4's decision 1). | School groups the animals with a backbone as mammals, birds, reptiles, amphibians and fish; a child of 10 picks "Mammals" at once. Chapter 5 taught "birds are dinosaurs"; taking the birds away from the Reptiles now would undo it. Warm blood evolved twice (in mammals and in birds): a card says it, and the rule "warm blood eats" applies to both. Linnaeus, a Swede, named the mammals in 1758 (after *mamma*, the milk): the kingdom's first card. | Mammals and birds as one kingdom "Warm-blooded" (true to the trait, but the Reptiles lose their flyers and a 🧊 form, and the start card's name is a word a child must learn). |
+| 2 | Its Leader, its line, its numbers | **A Leader like the others**, drawn as 15d draws them (a living creature with the flag): a small furry animal (the line's level 1) with a red flag and a paw; names of fur and the cold: Whisker, Tusk, Woolly, Snowpaw, Hoof, Muzzle, Bristle, Snug. **The line** (6.2): Purgatorius → Norway lemming; Icaronycteris → northern bat (`fly`); Eurohippus (the Messel horse) → steppe horse; Hyaenodon → grey wolf; Paraceratherium → woolly mammoth. Numbers on the template (6.9); the developed forms' environment variant is mostly Water Saving (☀: the savanna and the prairie). | Each level is a famous step of the mammals' story: the first primate relative (chapter 5's fossil comes alive), the first flyers, the horse from the leaves to the grass, the hunters, the giants. Two of the developed forms live in Sweden today (the lemming, the northern bat), the wolf too. | The sabre-tooth in the line (it is the Master here, decision 12); a primate line up to humans (decision 10 says no). |
+| 3 | The kingdom trait "tolerate severe cold" | **Warm blood**: every Warm-blooded creature tolerates 🧊 (and so ❄) and **eats Sugar every night** (9.2). The start card's line: "Warm blood: lives in 🧊 hard frost, eats Sugar every night, stronger side by side". | The trait and its price in one line: the reason mammals won the ice age, and the reason reptiles still exist (a lizard eats about a tenth of what a mouse of its weight eats). The price is the lesson "warm costs food" (decision 8). | 🧊 only, no price (the kingdom would win the chapter's test for free). |
+| 4 | "Team play": what it means in a battle a child of 10 can see | **Together** (a battle rule of the kingdom, always on): a Warm-blooded stack gets **+1 Attack and +1 Defence for each own stack next to it, at most +2**; the field draws a short warm line between two friends side by side, the panel says "Together: +2 (2 friends beside it)". A kin stack (musk oxen, reindeer in a Warm-blooded army) counts as the kingdom's own. **Instincts** (Leader levels 1, 3, 6): **Huddle** (2 Sugar: a stack and every own stack next to it +2 Defence until their next turn; penguins and musk oxen), **Pack Hunt** (4: an enemy stack −3 Defence until the end of the round; wolves), **Alarm Call** (6: every own stack +1 Speed and +1 Attack this round; a marmot's whistle). | One rule the child sees in the first battle (the lines and the numbers), and it rewards a choice (stand together or spread out). Mammals live in herds, packs and families and care for their young: the card says so. The instincts reuse Roll Up's, Boom's and Bask's code. | Team play only in the instincts (no always-on rule). |
+| 5 | Six kingdoms on the start card at 873 × 393 and 740 × 360 | **One row of six cards**, the chapter window widened for six from 640 px to `min(700px, 100vw − 40px)`, so each card is about 108 × 62 px (chapter 4's five were 110 × 62): the flag over the name, a long name on two lines (RU "Членистоногие", "Морские обитатели"; SV long words). `ui-check` at both sizes and in three languages is the first check of 16b. | The child must see all six at once (chapter 4's decision 15). Six cards of the same size as five needs only 60 px more width, which both screens have. | Two rows of three (the Start button may fall under the fold at 740 × 360); a scroll. |
+| 6 | The time span and the steps | **The whole Cenozoic in one chapter**, as chapter 5 took the Jurassic and the Cretaceous: the start is the hot Eocene (the Paleocene recovery and the PETM heat are the intro and cards), pulse 1 the Great Cooling (34 million years: Antarctica's ice and the grasslands), pulse 2 the sea falls (the ice age from 2.6 million years), the end the Last Glacial Maximum (about 20 000 years ago). Whales going back to the sea, the horses' teeth and C4 grass are the creatures and their cards. | [world.md](world.md) plans one chapter for the Cenozoic. Every step is a cooling the child can follow on the Temperature chip: one story, not five. "In the game a week stands for millions of years" (chapter 5's licence). | Only the ice age (2.6 million years to now): the whales, the horses, the grass and Messel would be lost. |
+| 7 | The catastrophe: one or two pulses; what dies; the capital's fate | **Two pulses and the end, the frame of chapter 5** (29 / 43 / 50; Easy 36 / 57 / 64): the Great Cooling (Antarctica dies under ice; the Savanna and the Prairie get ☀), the sea falls (the Shallow Shelf becomes land; the land bridge opens), the Last Glacial Maximum (🧊 on the Lake Forest, the Steppe, the Shelf and the Polar Sea; ❄ on the Coastal Sea; the Amber Forest of Scandinavia dies under the ice sheet). **What dies:** warm-loving life of the north and the sea life of the shelf; the ice age was not one of the "big five" extinctions. **The megafauna** (mammoth, woolly rhino, cave bear, giant deer, cave lion) lives through the cold (it was built for it) and **dies when the ice melts**: the chain's last step and the finale tell it, with "scientists argue: the fast warming, people's hunting, or both". **The capital counts** (`capitalCounts`) with 8 🧊 creatures in its garrison. | The cold is the test the child can prepare for and see coming (the threat card from day 1). The honest order of events: the mammoths were ice-age animals; they died in the thaw, and why is still argued. A capital that counts with the right garrison was the best-understood goal of chapter 5 (14f's goal line). | The end is the thaw (pulse 2 the ice, the end the melt: the steppe vanishes and the wild megafauna starves as chapter 5's `starve`): truer to the extinction, but the player's own mammoths would die by a rule they cannot prepare for. |
+| 8 | The new rules for the lesson (climate: ice, albedo, CO₂, temperature; warm blood costs food) | **Two rules:** (1) **🧊 Hard frost**, a condition (9.1), with the ice sheet (a biome dies, chapter 1's way) and the sea's fall (a biome turns from water to land, chapter 5's flood the other way) as pulse data; (2) **warm blood eats Sugar every night** (9.2). **Temperature** is a chip like Light that the pulses set, with the CO₂ bar beside it (their numbers come from the pulses' `temp` and `co2`); it explains and decides nothing. Reused: ❄ (🧊 includes it), the Light chip's code, the 🌑 reasons' pattern (`iceWhy`), the CO₂ bar and a pulse's `co2`, water and Water a day unchanged. | The child sees both rules every day (the 🧊 chip on each creature card; the Sugar line's "i" says "Warm blood: −3 a night"). The test of the end is the first rule; the second is paid by those who gain from 🧊. A temperature that the child's gardens could change would make the child the cause of the ice age, which is wrong. | Temperature as a rule (colder = more food for warm blood); warm blood as a higher price only (no nightly food). |
+| 9 | Who tolerates 🧊? | **Eight reasons, each a word on the card** (`iceWhy`): *fur*, *feathers*, *blubber* (the warm-blooded: they eat at night), *antifreeze* (icefish, the mourning cloak butterfly, permafrost bacteria), *salty* (krill: its body is as salty as the sea, so it does not freeze), *dormant* (buds, spores and seeds wait: spruce, mountain avens, peat moss, snow algae), *nest* (wood ants, the beehive), *under snow* (the common lizard, the snow mould: under the snow it is never much colder than 0 °C). **The Warm Fur or Feathers adaptation** (`warmCoat`, already in `data/adaptations.js`) is the environment variant of warm-blooded creatures of other kingdoms that lack 🧊 (the terror bird Titanis). `data-check`: every creature with 🧊 names its reason; a warm one eats. | The reasons are the real ways (DeVries on fish antifreeze; Storey and Storey on freeze-tolerant insects; Pruitt on life under the snow). They are chemistry the child can test at home: salt water freezes colder than fresh water (the salt on Swedish winter roads). | One rule only ("warm-blooded live in 🧊"): simpler, but the frost would look like the Warm-blooded's private place. |
+| 10 | Humans | **A fossil and cards, no human creature.** The Laetoli footprints (3.66 million years, Tanzania) are a fossil on the Savanna; the cards: "Our family" (people are mammals, primates, one kind among millions), "Neanderthals in you" (Svante Pääbo, Nobel Prize 2022), "Painted caves" (Chauvet: people painted cave lions and woolly rhinos), "Did people kill the giants?" (scientists argue), and the finale's "People came after the ice" (reindeer hunters in Skåne; 10 000-year-old chewing gum from Bohuslän). | A game for grades 4–7 must not make people a creature to fight or to hire. The cards say the true and simple version, and the argued one is marked as argued. | A wild group of ice-age hunters on the map; or humans as the mammals' level 5. |
+| 11 | Grasses, whales and seals, insects and the Microworld | **Grass is Flora's level 2** (an early grass → a C4 grass of the savanna: it grows from the bottom, so grazing does not kill it; `regrow`); the **horse's teeth** are the horse's card (leaves → grass with glass bits in it → tall teeth). **The Sea Dwellers get the sea mammals**: the ringed seal of the Baltic (a guest from the ice age), the walking whale Ambulocetus → Basilosaurus, Livyatan → the blue whale; and the cold fish (cod → the Antarctic icefish with antifreeze). **Arthropods:** krill, the mourning cloak (it sleeps the winter as a butterfly with antifreeze), wood ants, army ants, the beehive (the bees shiver to keep it warm and eat honey for it). **Microworld:** the permafrost bacterium, the red snow alga (it melts the snow: albedo), the snow mould, the foraminifer (its shells tell old temperatures), the sea-ice algae (the start of the polar food chain). | Each kingdom carries one piece of the chapter's lesson, and each has a 🧊 form at level 1 or 2 (the data rule of 6.1), so every kingdom can win. | Whales in the Warm-blooded's line (the Sea Dwellers would keep only fish). |
+| 12 | Third star and the Master of the Era | **The fossil bed of Messel** (Germany, UNESCO; 47 million years: a horse with her foal inside, bats with their colours, "Ida" the primate, birds and insects with their shine), on the home side next to the capital (`bedSlots`, three slots in the Lake Forest); or **the Great Smilodon** (the Master: a sabre-toothed cat at the La Brea tar pits in the Prairie). Its reward is **taurine** (7.6). The Master is on the far side: a land army reaches it after the sea falls (day 43) or an army that swims. | Messel holds the chapter's first half in one place and is home side (chapter 5's rule: the bed never needs the far side). The sabre-tooth is the ice-age hunter a child wants to face; La Brea is where most Smilodon fossils come from; the land bridge makes the way there a story. | **La Brea** as the bed (the megafauna in tar) with the Master at Messel; a **Swedish bed** (Sweden has almost no fossils of this age: the ice scraped them away — the card says it). |
+| 13 | The finale "Life on the whole Earth" | **One screen after chapter 6 is passed (★), one session (16i)**: the thaw on chapter 6's map (the ice melts from Sweden, the sea rises over Doggerland, the land rises at Höga Kusten, the giants fade, reindeer and the first people come), then the Earth screen's globe filling with all six colours, the path of life as six pictures (one cell → the coasts → the forests → the deserts → the continents → the poles), the child's own kingdoms and stars per chapter, and the last atlas card "Life on the whole Earth". Buttons: the Atlas, replay a chapter, the Earth screen. Section 15. | [world.md](world.md) promises it. Every part reuses what exists (the pulse show, the chain's pictures, the Earth screen, the atlas); the only new thing is the screen that plays them in order. | A seventh playable "chapter" of today's world (a big new map: not one session). |
+| 14 | The map | **40 × 28, Eurasia in the middle** (8.1): the Lake Forest (Europe) with the capital on the coast (`harbour`), Scandinavia north of it, the Steppe east, Africa south behind a ridge with two passes, **America on the east edge across Beringia**, **Antarctica an island along the bottom**. Before pulse 2 the land is three areas (Eurasia and Africa; America; Antarctica until pulse 1), after it one (**new**: `landAreas` by stage in the map data, 8.1). K never needs America (★★ and the Master do). | The whole Earth and both poles at a size the bot can play (chapter 5's 25 s a game). The bridge that opens is the chapter's map story, the mirror of chapter 5's flood. | 44 × 30 with a real Atlantic and both Americas. |
+| 15 | O₂, CO₂ and Temperature | **O₂ 21 %, level 4 needs 22 %, level 5 23 %** (chapter 5's small gate and numbers; the card: "scientists think the air had about as much oxygen as today"). **CO₂ bar** ×4 at the start, set by the pulses to 2.5, 1.4 and 0.65 (`co2`, as chapter 4's volcanoes). **Temperature** 27 °C, then 20, 16, 9 (**new** `temp`, data and a chip only). No Light rule (`light` absent: 100 %, no chip). | Chapter 5's gate kept levels 4–5 for the second half at no cost to learn. The CO₂ and Temperature numbers are the lesson; they are round numbers inside the scientists' ranges (3.5: to check). | Temperature from the CO₂ bar by a formula (the child's gardens would cool the planet). |
+| 16 | Days | **Pulse 1 on day 29, pulse 2 on day 43, the end on day 50 (Medium, Hard); Easy 36 / 57 / 64**, as chapter 5. | One frame for the bot and the HUD; the last week is the open bridge and the frost coming. | A longer last week. |
+| 17 | The start, the legacy and the Sugar | **Chapter 5's start and buildings, plus 5 Sugar** (40): warm blood eats from day 1. Legacy by the best stars of chapter 5: ★ Leader level 3; ★★ +50 % atoms; ★★★ chapter 5's Master molecule **collagen** in the store. | The 13g lesson (nitrogen) is kept by chapter 5's 30 N; the Sugar covers about a week of the start army's food. | The same Sugar as chapter 5. |
+| 18 | A new building? | **None.** The grasslands are creatures (grass, horses) and a card; the store of food is the fat blueprint (7.6). | The 13g lesson: a building nobody needs teaches nothing. | A Grassland (the Meadow's level 6, a C4 meadow that needs little water). |
+| 19 | The Warm-blooded in chapters 1–5? And the other kingdoms in chapter 6? | **The Warm-blooded only in chapter 6** (`CHAPTERS[6].kingdoms` lists six; replays of 1–5 do not offer them, as chapter 4's decision 17). **All five old kingdoms get `lines[6]`.** | Mammals took over only after the asteroid. | Mammals in chapter 5 replays (as the small ones in burrows). |
+
+## 3. The era: the story and the real science
+
+Every fact goes into an atlas card with its source. Where scientists are not sure, the card says so in a child's words ("scientists still argue"). Facts marked **to check** must be checked before 16f writes the cards; if one is wrong, the card drops it, not the creature.
+
+### 3.1 Time line
+
+| Million years ago | What happened | In the game |
+|---|---|---|
+| 66 | The asteroid (chapter 5). Within a million years mammals grow from mouse size to dog size and bigger; plants come back (Corral Bluffs, Colorado: Lyson et al. 2019). **Purgatorius**, a tiny tree climber, is a relative of the primates. | the intro; Warm-blooded level 1 |
+| 60–58 | **Titanoboa** (Cerrejón, Colombia), a snake about 13 m long: a cold-blooded giant needs heat, so the tropics were hot (Head et al. 2009; how hot is argued). | Reptiles level 5 |
+| 56 | **The PETM** (Paleocene–Eocene Thermal Maximum): in a few thousand years a huge amount of carbon comes into the air (volcanoes of the North Atlantic, maybe methane from the sea floor: argued) and the Earth warms by 5–8 °C; the sea turns more acidic; mammals get smaller for a while (the first horse, Sifrhippus, shrank); the first primates, horses and even-toed hoofed animals spread over the north (McInerney and Wing 2011; Gingerich 2006; Secord et al. 2012). | the intro and card "The great heat"; Temperature 27 °C at the start |
+| 54–48 | The warmest time of the Cenozoic: forests near the poles, crocodiles and turtles on Ellesmere Island in the Arctic (Eberle and Greenwood 2012), palm pollen in Arctic mud (Sluijs et al. 2009, to check). **Baltic amber** forms in the forests of Scandinavia (about 44 million years: to check) with insects, spiders and a gecko inside. | the Amber Forest; Arthropods level 3; Reptiles level 1 |
+| about 52 | **Icaronycteris** (Wyoming), one of the first bats: it could already fly. | Warm-blooded level 2 |
+| about 50–49 | **Pakicetus** (Pakistan), a wolf-sized land animal with a whale's ear bones; its ankle bones show that whales are relatives of hippos (Thewissen et al. 2001; Gingerich et al. 2001). **Ambulocetus**, the "walking whale" (Thewissen et al. 1994). | fossil; Sea Dwellers level 4 |
+| about 49 | **The Azolla event**: a tiny floating fern covers the Arctic Ocean for about 800 000 years and buries much carbon; it may have helped the cooling (Brinkhuis et al. 2006; argued). | Flora level 1; card |
+| 48–47 | **Messel** (near Darmstadt, Germany; UNESCO 1995): a crater lake whose still, oxygen-poor water kept whole animals: the little horse **Eurohippus** with a foal inside (Franzen et al. 2015), bats with moths in their stomachs and the colour of their fur (Colleary et al. 2015), **Darwinius** "Ida" (a primate; scientists argue how close it is to us: most say a relative of lemurs), the hopping **Leptictidium**, birds, beetles with their metal shine (McNamara et al. 2011). | the fossil bed; Warm-blooded level 3; wild |
+| 41–34 | **Basilosaurus**, a whale 18 m long with tiny hind legs (Wadi Al-Hitan, Egypt: "Whale Valley", UNESCO 2005). | Sea Dwellers level 4 |
+| 37 | The giant penguin **Palaeeudyptes klekowskii** of Antarctica, maybe 2 m tall (Acosta Hospitaleche 2014; the size is an estimate). | Reptiles level 2 |
+| 34 (33.9) | **The Great Cooling** (the Eocene–Oligocene transition): CO₂ falls, and an ice sheet covers Antarctica (DeConto and Pollard 2003; the role of the new sea gaps round Antarctica is argued). In Europe many old mammals die out and new ones come from Asia (the "Grande Coupure", Stehlin 1910). The butterfly **Prodryas** is pressed in the ash of Florissant, Colorado. | pulse 1; Arthropods level 2 |
+| 34–23 | **Paraceratherium** (Asia), a hornless rhino about 5 m tall at the shoulder: the biggest land mammal known (its weight is an estimate: 15–20 tonnes). | Warm-blooded level 5 |
+| 30–20 | Grass-rich open land spreads (Strömberg 2011). **Puijila**, a walking seal of the Canadian Arctic (Rybczynski et al. 2009). | Flora level 2; Sea Dwellers level 3 |
+| about 18 | Horses (Merychippus) get tall teeth that last for a life of chewing grass, which has glass bits (silica) in it and grit on it (MacFadden 2005; how much the grit mattered is argued). | the horse's card |
+| 9–8 | **Livyatan**, a sperm whale relative with teeth as long as a ruler, hunts whales (Lambert et al. 2010). C4 grasses spread over the warm grasslands (8–6 million years: Cerling et al. 1997). | Sea Dwellers level 5; Flora level 2 |
+| 7–3 | The human line splits from the chimpanzees' (about 7–6 million years, argued). **Laetoli** (Tanzania, 3.66): footprints of upright walkers in volcanic ash, beside the tracks of three-toed horses (Leakey and Hay 1979). "Lucy" (3.2). | fossil; card "Our family" |
+| about 3 | The **Isthmus of Panama** joins the Americas (O'Dea et al. 2016): the Great American Interchange; the terror bird **Titanis** walks north, armadillos and ground sloths too. | Reptiles level 4; card |
+| 2.58 | **The ice age begins** (the Quaternary): ice sheets come and go in the north, first every 41 000 years, after about 1 million years ago every 100 000 years (Lisiecki and Raymo 2005). The beat is set by the Earth's path round the sun (Milankovitch; Hays, Imbrie and Shackleton 1976); CO₂ and temperature go up and down together (ice cores: Petit et al. 1999; Lüthi et al. 2008, 800 000 years, CO₂ 172–300 parts per million). | pulse 2; card "The ice comes and goes" |
+| 0.8–0.004 | The **woolly mammoth** (from about 400 000 years; the last ones on Wrangel Island about 4 000 years ago: Vartanyan et al. 1993), woolly rhino, cave bear, cave lion, giant deer on the **mammoth steppe**, cold, dry grassland from Spain to Canada. | Warm-blooded level 5; wild |
+| 0.3 | *Homo sapiens* in Africa (Jebel Irhoud, Hublin et al. 2017); Neanderthals in Europe until about 40 000 years ago (Higham et al. 2014). | cards |
+| 0.13–0.115 | The last warm spell before ours (the Eemian): hippos in the Thames; Sweden free of ice. | card "Hippos in London" |
+| 0.115–0.0117 | The **Weichselian** ice age: the ice sheet grows over Scandinavia, at its biggest (the **Last Glacial Maximum**, about 26 000–19 000 years ago: Clark et al. 2009) about 3 km thick over the Gulf of Bothnia (to check); the sea about 120–130 m lower (Lambeck et al. 2014): **Doggerland** joins Britain to Europe, **Beringia** Asia to America; the Earth about 6 °C colder than before people burned coal (Tierney et al. 2020; others say 4–5 °C); CO₂ about 185 parts per million. People paint cave lions and woolly rhinos in Chauvet cave (about 36 000 years). | the end; Lyuba fossil; cards |
+| 0.0129–0.0117 | The last cold snap, the **Younger Dryas**, named after the mountain avens (*Dryas octopetala*, *fjällsippa*), whose leaves are found in the clay of that time (Alfred Nathorst found them in Skåne, 1870: to check). Then the Holocene, our warm time. | Flora level 3; the finale |
+| 0.016–0.010 | The ice melts from Sweden: Skåne about 17 000–16 000 years ago, Stockholm about 11 000, the mountains last about 9 700 (to check all three); **the land rises** where the ice pressed it down; people follow the reindeer into Skåne (to check: about 13 000 years ago). Most giants die out (from about 50 000 to 10 000 years ago, at different times on each continent). | the finale |
+
+### 3.2 The great heat (PETM) and the hot Eocene
+
+- **Known:** about 56 million years ago the Earth warmed by 5–8 °C within a few thousand years and stayed hot for about 150 000 years. Carbon came into the air in amounts like those people release by burning coal, oil and gas, though slower; the ocean took up CO₂ and got more acidic, and many deep-sea forams died (McInerney and Wing 2011; Zachos et al. 2005). Land mammals got smaller in the heat and spread across the north.
+- **Debated:** where the carbon came from (volcanoes of the North Atlantic as Greenland and Europe parted: Gutjahr et al. 2017; methane ice on the sea floor; peat fires), and how fast compared with today (today's release is faster: Zeebe et al. 2016).
+- **The game:** the intro and the card "The great heat" (the warning in a child's words: "Scientists study this old heat to understand the warming of today"); the start's Temperature chip shows 27 °C and the CO₂ bar ×4.
+
+### 3.3 Grass, horses' teeth and the plant eaters
+
+- **Known:** grasses are older than the asteroid (grass bits in dinosaur dung, chapter 5's card), but grasslands spread only from about 30–20 million years ago, and the **C4** grasses of the warm savannas from about 8 million years ago (Cerling et al. 1997). A C4 plant first catches CO₂ in a small acid with four carbons, so it works well in heat, in dry air and when the air has little CO₂. Grass grows from the bottom, so a grazed blade grows back; it carries glass bits (silica) that wear teeth. Horses went from small leaf eaters of the forest (Eurohippus of Messel, as big as a fox) to fast grass eaters with tall teeth and one toe (MacFadden 2005).
+- **Debated:** whether the teeth followed the grass or the grit and dust of the open land (Strömberg 2006; Damuth and Janis 2011).
+- **The game:** Flora's level 2 (an early grass → a C4 grass, `regrow`), the Warm-blooded's level 3 (Eurohippus → the steppe horse), Hipparion (a three-toed horse) on the Savanna, the card pair "Grass grows from the bottom" and "Teeth for grass", the C4 card in Advanced.
+
+### 3.4 Whales and seals: back to the sea
+
+- **Known:** whales come from land mammals related to hippos (Pakicetus, about 50 million years); in about 10 million years they went from the shore (Ambulocetus) to the open sea (Basilosaurus, with tiny hind legs). Their ear bones, ankles and the tiny legs show the way (Thewissen et al. 2001, 2009). Seals came back later (Puijila, about 23 million years, still with feet). Baleen whales filter krill; the blue whale is the biggest animal known (a new fossil whale, *Perucetus*, may have been heavier: argued, Bianucci et al. 2023). **Linnaeus** moved the whales from the fish to the mammals in 1758.
+- **The game:** the Sea Dwellers' levels 3–5; the card "Whales are mammals"; the "whale pump" (whales' dung feeds the plankton at the surface: Roman and McCarthy 2010) as the Polar Sea's source. Chapter 1's Aegirocassis, a giant that filtered the water "like a whale", is linked from the blue whale's card.
+
+### 3.5 Cooling, CO₂ and ice
+
+- **Known:** over 50 million years the CO₂ of the air fell from maybe 1 000–2 000 parts per million in the Eocene to about 280 before people burned coal (Foster et al. 2017; Rae et al. 2021), and the Earth cooled. Rain takes CO₂ out of the air when it weathers rock (new mountains like the Himalayas gave much fresh rock: Raymo and Ruddiman 1992, argued how much), and plants bury carbon. When CO₂ fell below a threshold, Antarctica got its ice sheet (34 million years: DeConto and Pollard 2003). **Svante Arrhenius** of Stockholm computed in 1896 that less CO₂ makes the Earth colder: he wanted to explain the ice ages. **Albedo:** fresh snow reflects about 80–90 % of the sunlight, the sea about 6 %, a forest about 10–15 %: more ice means more light sent back to space and a colder Earth (a "feedback").
+- **The ice-age beat:** the shape of the Earth's path and the tilt of its axis change in cycles (100 000, 41 000 and 23 000 years) and change how much sun the north gets in summer (Milutin Milankovitch); a cool northern summer lets snow stay; then ice, albedo and CO₂ (the cold ocean holds more of it) make the change bigger. Ice cores from Antarctica show CO₂ and temperature moving together for 800 000 years (Lüthi et al. 2008). Today the CO₂ is about 420 parts per million (×1.5), higher than in all that time.
+- **The numbers of the game (to check):** the Earth's average temperature about 27 °C in the early Eocene (Inglis et al. 2020: 10–16 °C warmer than before people burned coal), about 20 °C after the Great Cooling, about 16 °C when the ice age begins (the Pliocene was about 3 °C warmer than before people burned coal), about 9 °C at the Last Glacial Maximum (Tierney et al. 2020: about 6 °C colder); today about 15 °C. The CO₂ bar (× 280 parts per million): ×4, ×2.5, ×1.4, ×0.65.
+- **The game:** the Temperature chip and the CO₂ bar at each step (9.3), the chain of 10.2, the cards "Less CO₂, colder Earth" (Arrhenius), "White ice keeps it cold" (albedo, with the home experiment: black and white paper in the sun), "The ice comes and goes" (Milankovitch), "Ice cores", "CO₂ today" (Bert Bolin of Stockholm was the first chair of the UN's climate panel, the IPCC, in 1988).
+
+### 3.6 Life in the frost
+
+- **Known:** fur, feathers and blubber keep warm-blooded animals warm, and a warm body burns much food: a mammal or bird needs roughly 5–10 times the energy of a reptile of the same weight (to check the number for the card). Fish of the Antarctic (notothenioids) and of the Arctic (Arctic cod) have **antifreeze proteins** in their blood (they evolved twice: Chen, DeVries and Cheng 1997); Antarctic icefish have no red blood at all. Krill and other sea animals without backbones do not need it: their body is about as salty as sea water, so it freezes at the same −1.9 °C. Insects like the mourning cloak make **glycerol** and sugars that keep their cells from freezing; the Arctic woolly bear caterpillar freezes and thaws for years. Under 50 cm of snow the ground stays near 0 °C while the air is −30 °C: lemmings live and breed there all winter (the space under the snow). Plants wait as buds under the snow, mosses and lichens dry out and wait. Wood ants keep their mound warm; honeybees shiver in a cluster and keep it at 20–35 °C, eating honey to do it.
+- **The game:** 🧊 with its reasons (9.1), warm blood eats (9.2), the blueprints glycerol and fat (7.6), the cards "Warm blood costs food", "Antifreeze", "Salt water freezes colder" (with the home try: a glass of salt water and one of tap water in the freezer), "Life under the snow", "A warm hive in winter".
+
+### 3.7 The last ice age and the end of the giants
+
+- **Known:** at the Last Glacial Maximum ice sheets covered Scandinavia, most of Britain, Canada; the sea was 120–130 m lower; between the ice sheets of the north and the Alps, Europe was a cold, dry steppe with mammoths, woolly rhinos, reindeer, musk oxen, horses, cave lions and cave bears. When the ice melted (from about 19 000 years ago, with the cold snap of the Younger Dryas), many big animals died out: in Europe and northern Asia the woolly rhino (about 14 000 years ago), the cave lion, the giant deer (in Siberia about 7 700 years ago: Stuart et al. 2004), the mammoth (on the mainland about 10 000 years ago, on Wrangel Island about 4 000). On other continents the giants died at other times, often soon after people arrived.
+- **Debated:** why. People's hunting ("overkill": Martin 1967; Sandom et al. 2014), the fast change of climate and plants (the mammoth steppe turned into wet tundra and forest: Wang et al. 2021; the woolly rhino: Lord et al. 2020), or both, different for each kind (Barnosky et al. 2004; Lorenzen et al. 2011). Most scientists today think both mattered.
+- **The game:** the chain's last step ("When the ice melted, the giants died out: scientists argue whether the warming, people's hunting, or both"), the cards "The end of the giants" and "Lyuba" (a baby mammoth found frozen in Siberia in 2007, about 42 000 years old: the fossil), and the finale (section 15).
+
+### 3.8 People (decision 10)
+
+- **Known and simple:** people are mammals, primates, one kind among millions. Our family walked upright on two legs 3.66 million years ago (Laetoli); *Homo sapiens* appeared in Africa about 300 000 years ago and spread over the Earth, over Beringia into America during the ice age. Neanderthals lived in Europe until about 40 000 years ago; most people outside Africa carry about 1–2 % Neanderthal DNA (Green et al. 2010): **Svante Pääbo**, a Swede, got the Nobel Prize in 2022 for reading old DNA. People painted the animals of the ice age (Chauvet, Lascaux).
+- **The game:** a fossil (Laetoli) and cards only; no human creature, guard or hunter.
+
+### 3.9 Sweden in the age of mammals and the ice
+
+| Place or person | What | Confidence |
+|---|---|---|
+| **Carl Linnaeus** (Uppsala) | named the mammals (*Mammalia*, 1758) after the milk of the mother, and moved the whales from the fish to the mammals | sure |
+| **Svante Arrhenius** (Stockholm) | 1896: computed that less CO₂ in the air makes the Earth colder and more makes it warmer, to explain the ice ages; Nobel Prize in Chemistry 1903 (for other work) | sure |
+| **Bert Bolin** (Stockholm University) | the first chair of the IPCC, the UN's climate panel (1988–1997) | sure |
+| **The ice sheet over Sweden** | the Weichselian ice sheet, at its biggest about 20 000 years ago, about 3 km thick over the Gulf of Bothnia | the thickness: to check |
+| **The ice melts** | Skåne free of ice about 17 000–16 000 years ago, Stockholm about 11 000, the mountains last about 9 700 | to check all three |
+| **Gerard De Geer** (Stockholm) | counted the yearly layers of clay laid down in front of the melting ice (*varv*: one light summer layer, one dark winter layer); 1910: a time scale of the last 12 000 years, the first exact one; the English word "varve" comes from Swedish | sure; the length of the Swedish Time Scale (about 13 000 years): to check |
+| **Eskers** (*rullstensåsar*) | ridges of gravel and sand left by rivers inside the ice; the Uppsala esker runs through the town (Uppsala Castle and old roads stand on it: to check) | sure for eskers; the castle: to check |
+| **Höga Kusten** (the High Coast, Ångermanland) | the land rose about 286 m since the ice left (the highest such shoreline in the world) and still rises about 8 mm a year; UNESCO 2000 | the numbers: to check |
+| **Erratic boulders** (*flyttblock*) and **giant's kettles** (*jättegrytor*) | stones carried by the ice; holes ground by melt water | sure |
+| **Mammoths in Sweden** | a few dozen finds, most in Skåne; the Pilgrimstad mammoth (Jämtland) from a warm spell inside the ice age | the find and its age: to check |
+| **Baltic amber** | Eocene resin of the forests of Scandinavia and the Baltic, washed up on the beaches of Skåne too | sure for the amber; "Skåne's beaches": to check |
+| **Glacial relicts of the Baltic** | the ringed seal (*vikare*) of the Bothnian Bay, the giant isopod *skorv* (*Saduria entomon*) and the four-horned sculpin (*hornsimpa*) came with the ice and stayed in the cold Baltic; the Arctic char (*röding*) in lakes like Vättern | sure |
+| **The Norway lemming** (*fjällämmel*) | lives under the snow in the Swedish mountains; lemming years; the only mammal found only in Fennoscandia | sure (the endemic claim: to check) |
+| **The northern bat** (*nordfladdermus*) | the bat that lives furthest north; common in Sweden; sleeps the winter | sure |
+| **Musk oxen in Härjedalen** | a small herd walked in from Norway's Dovrefjell in 1971 | sure |
+| **Old Tjikko** (Fulufjället, Dalarna) | a Norway spruce whose roots are about 9 550 years old (Leif Kullman, Umeå University) | sure |
+| **Lennart von Post** (Stockholm) | 1916: counted pollen in bog layers to read the forests of the past (pollen analysis) | sure |
+| **Alfred Nathorst** (Swedish Museum of Natural History) | found leaves of the mountain avens and dwarf birch in Skåne's clay: Skåne had tundra after the ice (1870s) | to check |
+| **Svante Pääbo** | Nobel Prize 2022: the Neanderthal genome | sure |
+| **The first people** | reindeer hunters in Skåne about 13 000 years ago (the Hamburg culture: to check); the chewing gum of birch pitch from **Huseby Klev** (Bohuslän), about 10 000 years old, with the DNA of the children who chewed it (Kashuba et al. 2019) | the gum: sure; the first people's date: to check |
+| **Abisko** (Lapland) | a research station since 1903 (the Royal Swedish Academy of Sciences): climate and permafrost in the Swedish Arctic | sure |
+| **No fossils of the age** | Sweden has almost no fossils of the Cenozoic: the ice scraped the rocks; the Danian limestone of Limhamn (chapter 5) is the youngest common one | sure in general; to check the exceptions |
+
+## 4. From chapter 5 to chapter 6
+
+- **Unlocking.** Chapter 6 opens on the Earth screen when chapter 5 is passed with ★ by any kingdom. The cheat `Shift+6` starts it at once. The Earth screen's locked card (`ERAS[5]`: "Age of Mammals", 🧊, "the poles") becomes a real one, with a teaser before it: "Cenozoic: mammals, grass, whales and the ice".
+- **The start card** puts the decision first, as chapters 4–5 do, with the six kingdom cards (decision 5). The kingdom that last won chapter 5 is pre-selected; the Warm-blooded card has a small "new" badge the first time.
+- **The intro** (three sentences): "The dinosaurs are gone, and small furry animals take the empty world. The Earth is hot now, but it will cool step by step. At the end, ice will cover the north." The survivor line of chapter 5 as chapter 5 has it ("Your Oryctodromeus hid through the dark winter. Their far relatives are here.").
+- **Legacy by the best stars of chapter 5** (`LEGACY_STARS`): ★ the Leader starts at level 3; ★★ and +50 % starting atoms; ★★★ and chapter 5's Master molecule, **collagen**, in the store (`legacy.mol: 'collagen'`).
+- **Known molecules:** glucose, glycine, the DNA link, water, cellulose, lignin, starch and wax (`legacy: { from: 5, known: [...] }`), as chapter 5.
+- **The start** (Medium): 90 C, 30 N, 6 P, **40 Sugar**, 30 Protein, 2 DNA (decision 17); chapter 5's buildings (the Colony Centre, the Algae Garden, the Plant Meadow, the Protein Factory, Nests 1–2); the Incubator open at Colony Centre 1 for 60 C (`prices`); a Leader of level 2 with 20 creatures of level 1 and 8 of level 2. The capital stands in the Lake Forest on the coast; its tile is a harbour (`capital.harbour`, chapter 3), so the Sea Dwellers' start army stands there.
+
+## 5. The world
+
+### 5.1 Conditions
+
+| Condition | Icon | Kind | Who lives in it | New? |
+|---|---|---|---|---|
+| Cold | ❄ | soft | as chapters 1–5, with its own adaptation; and every creature with 🧊 | no (the 🧊 link is new) |
+| **Hard frost** | 🧊 | soft, **includes ❄** | creatures with 🧊 in `tol`; a reason word `iceWhy` on the card (fur, feathers, blubber, antifreeze, salty, dormant, nest, under snow); the adaptation **Warm Fur or Feathers** (`warmCoat`, `tol: 'severeCold'`) for a creature marked `warm` | **new** (`CONDITIONS.severeCold`; the adaptation exists) |
+| Drought | ☀ | soft | as chapter 4 (Water Saving) | no |
+| Depth | ⬇ | soft | as chapter 2 | no |
+| Water, land | 💧 🐾 | hard realms | as chapter 3 | no |
+| Dark | 🌑 | — | not used in this chapter | no |
+
+- **🧊 includes ❄** (**new** habitat rule, one line in the habitat code): a creature that tolerates 🧊 also tolerates ❄. A biome with 🧊 lists only 🧊.
+- The travel penalty is chapter 4's: a stack in a biome it does not tolerate pays ×1.5 move and fights with −1 Speed and −2 Defence. A biome **counts** for the goal only with creatures that live in all its conditions (as in all chapters).
+- **Warm blood eats** is not a condition; it is the rule of 9.2.
+
+### 5.2 Biomes
+
+Eleven biomes plus the river. The letters are the map's (8.1).
+
+| Letter | Biome (id) | Where on the Earth | Start | After pulse 1 (day 29) | After pulse 2 (day 43) | The end (day 50) |
+|---|---|---|---|---|---|---|
+| F, C | **Lake Forest** (`lakeForest`; C the capital) | western Europe, Messel | 🐾 | 🐾 | 🐾 | 🐾 🧊 |
+| N | **Amber Forest** (`scandia`) | Scandinavia and the Baltic | 🐾 | 🐾 ❄ | 🐾 ❄ | **dies** (the ice sheet; impassable) |
+| M | **Steppe** (`steppe`) | Asia; the mammoth steppe | 🐾 | 🐾 | 🐾 | 🐾 🧊 |
+| V | **Savanna** (`savanna`) | Africa | 🐾 | 🐾 ☀ | 🐾 ☀ | 🐾 ☀ |
+| J | **Rainforest** (`rainforest`) | Africa's west, the warm refuge | 🐾 | 🐾 | 🐾 | 🐾 |
+| A | **Antarctica** (`antarctica`) | the south pole | 🐾 ❄ | **dies** (the ice sheet; impassable) | — | — |
+| B | **Shallow Shelf** (`shelf6`) | Doggerland, Beringia | 💧 | 💧 | **🐾** (the sea falls) | 🐾 🧊 |
+| P | **Prairie** (`prairie`) | North America, La Brea (the far side) | 🐾 | 🐾 ☀ | 🐾 ☀ | 🐾 ☀ |
+| K | **Coastal Sea** (`coast6`) | the North Sea, the Baltic | 💧 | 💧 | 💧 ❄ | 💧 ❄ |
+| Q | **Polar Sea** (`polar6`) | the Arctic and the Southern Ocean | 💧 ❄ | 💧 ❄ | 💧 ❄ | 💧 🧊 |
+| O | **Deep Ocean** (`deep6`) | the open oceans | 💧 ⬇ | 💧 ⬇ | 💧 ⬇ | 💧 ⬇ |
+| ~ = | river, ford | the Rhine | as chapter 5 (water; a ford is both) | | | |
+
+- **At the end 9 biomes can hold life**, 8 of them on the home side (all but the Prairie). The Amber Forest and Antarctica die (`deadPassable: false`: the ice sheet is a wall; a stack there at the pulse moves to the nearest living tile, as chapter 5's flood moves it, with the line "The ice pushed your army south").
+- **Two biomes change in a way the child can see coming:** the Shallow Shelf (a sea of 24 tiles becomes land at pulse 2; a water stack on it moves to the nearest water: chapter 5's `drowns` the other way, **new** `dries: true`) and the Amber Forest (its ice front is drawn from pulse 1).
+- **Reach per kingdom at the end** (a kingdom reaches a biome when its line has a form for it at level 1–3 or a common adaptation gives one; "home side" counts the biomes without the Prairie):
+
+| Kingdom | Biomes it can hold at the end with its own line | Home side | K on Hard |
+|---|---|---|---|
+| Warm-blooded | Lake Forest, Steppe, Shelf (🧊: L1 lemming, L2 bat, L3 horse); Savanna (L3 horse ☀); Rainforest; Prairie | 5 | 3 ✓ |
+| Reptiles | Lake Forest, Steppe, Shelf (L1 common lizard 🧊 under snow); Polar Sea (L2 emperor penguin 💧🐾 🧊); Rainforest; Savanna (L3 tortoise ☀) | 6 | 3 ✓ |
+| Sea Dwellers | Polar Sea (L2 icefish 🧊), Coastal Sea, Deep Ocean (L1 herring ❄ ⬇); Lake Forest through the harbour capital (L3 ringed seal 🧊) | 4 | 3 ✓ |
+| Arthropods | Polar Sea, Coastal Sea (L1 krill 🧊 salty); Lake Forest, Steppe, Shelf (L2 mourning cloak 🧊, L3 wood ant 🧊 nest); Savanna (☀ adaptation) | 6 | 3 ✓ |
+| Microworld | Lake Forest, Steppe, Shelf, Coastal Sea, Polar Sea, Deep Ocean (L1 permafrost bacterium 🧊 💧🐾, L2 snow alga 🧊); Rainforest, Savanna (spores ☀) | 8 | 3 ✓ |
+| Flora | Lake Forest, Steppe, Shelf (L1 peat moss 🧊, L3 mountain avens 🧊); Savanna, Prairie (L2 C4 grass ☀); Rainforest | 5 | 3 ✓ |
+
+### 5.3 The goal, K and the stars
+
+- **The goal:** after the Last Glacial Maximum (day 50; Easy 64), the kingdom has life in **K biomes**: Easy 2, Medium 3, Hard 3 (chapter 5's K). A biome counts with a colony of living creatures that live in all its conditions, or with a garrison of 8 such creatures in the capital (`capitalCounts`, `capitalSafeUntilEnd`: the capital is never cut off before the end).
+- **The goal line** (14f's): "Life in 3 places after the ice: 1 ✓ (Lake Forest: 8 creatures that live in 🧊 in the capital)".
+- **`capitalTip`** (as chapter 5's): on the day of pulse 2 and on day 47, if the capital's garrison has fewer than 8 creatures with 🧊: "The ice comes in 7 days. The capital counts if 8 creatures that stand 🧊 guard it."
+- **★** pass the chapter. **★★** ★ and a colony in the Prairie (America) or 5 biomes at the end. **★★★** ★★ and the Messel fossil bed (three finds placed) **or** the Great Smilodon beaten (decision 12).
+- **"Almost"** (chapter 5's rule): a loss with K − 1 biomes is Almost; a loss with no biome is not.
+
+## 6. Kingdoms and creatures
+
+### 6.1 Data rules (written before the numbers: the 14a lesson)
+
+1. Every kingdom has a form with 🧊 at level 1 or 2 (base or developed), so every kingdom can make the capital count.
+2. Every creature with 🧊 in `tol` has `iceWhy` (one of the eight words); `data-check` fails without it.
+3. Every creature with `warm: true` eats Sugar at night (9.2) and shows "warm" on its card; a creature whose `iceWhy` is *fur*, *feathers* or *blubber* must be `warm`.
+4. The `warmCoat` adaptation is offered only to a `warm` creature without 🧊.
+5. The two realms stay hard: a 💧🐾 form (penguin, seal) is `form: 'amphibian'` as in chapter 3.
+6. A developed form of levels 1–4 that lives in Sweden today says so on its card (chapter 5's `sweden` flag).
+
+### 6.2 The Warm-blooded (Mammals): `lines[6]`
+
+| Lvl | Base → developed | Realm | Link | Tolerates | O₂ | Feature | Variant |
+|---|---|---|---|---|---|---|---|
+| 1 | **Purgatorius** → **Norway lemming** | 🐾 | relative | 🧊 (fur; under snow) | — | `breed` (+1 growth on a Nest: lemming years) | env: ☀ Water Saving |
+| 2 | **Icaronycteris** → **Northern bat** | 🐾 fly | relative | 🧊 (fur; hibernates) | — | `fly`; `echo` (its shots ignore the far-target cut: it hears in the dark) | env: ☀ |
+| 3 | **Eurohippus** (the Messel horse) → **steppe horse** (*Equus ferus*) | 🐾 | descendant | 🧊 (fur), ☀ | — | `swift` (+2 Speed on open land: Steppe, Savanna, Prairie) | combat: +1 Def |
+| 4 | **Hyaenodon** → **Grey wolf** | 🐾 | relative (group) | 🧊 (fur) | 22 % | `pack` (Together counts one more friend for wolves: at most +3) | combat: +1 Att |
+| 5 | **Paraceratherium** → **Woolly mammoth** | 🐾 | relative (group) | 🧊 (fur and fat) | 23 % | `crush` (chapter 5's), `tough` (the first hit each battle −50 %) | env: ☀ |
+
+All ten are `warm: true` and eat at night. The base forms come from the hot Eocene and lack 🧊: the line had to grow thick fur for the cold, and the developed form is the reward. The Warm Fur or Feathers adaptation is open to the base forms.
+
+### 6.3 Reptiles (`lines[6]`; birds stay here)
+
+| Lvl | Base → developed | Realm | Link | Tolerates | O₂ | Feature | Variant |
+|---|---|---|---|---|---|---|---|
+| 1 | **Baltic amber gecko** (*Yantarogekko*) → **Common lizard** (*skogsödla*) | 🐾 | relative | gecko ☀; lizard 🧊 (under snow, hibernates) | — | the lizard that lives furthest north; it gives birth to live young (card) | env: ☀ |
+| 2 | **Giant penguin** (*Palaeeudyptes*) → **Emperor penguin** | 💧🐾 | relative | 🧊 (feathers), ⬇ | — | `warm`; `crowd` (+1 Def beside an own stack) | — |
+| 3 | **Stupendemys** (a giant river turtle) → **Aldabra giant tortoise** | 🐾 (base 💧🐾) | relative | ☀ | — | `shell` (chapter 5's) | combat: +1 Def |
+| 4 | **Phorusrhacos** (a terror bird) → **Titanis** | 🐾 | relative | ☀ | 22 % | `warm`; `swift` | env: **Warm Fur or Feathers** (`warmCoat`, 🧊) |
+| 5 | **Titanoboa** → **Megalania** (a giant monitor lizard) | 🐾 | relative | ☀ (developed) | 23 % | `squeeze` (Titanoboa: the stack it holds skips its next turn) | combat: +2 Att |
+
+### 6.4 Sea Dwellers (`lines[6]`; the sea mammals are here)
+
+| Lvl | Base → developed | Realm | Link | Tolerates | O₂ | Feature | Variant |
+|---|---|---|---|---|---|---|---|
+| 1 | **Knightia** (a Green River herring) → **Atlantic herring** (*sill*) | 💧 | relative | ❄, ⬇ | — | `school` (chapter 4's) | env: ⬇ |
+| 2 | **Atlantic cod** → **Antarctic icefish** | 💧 | relative (group) | 🧊 (antifreeze), ⬇ | — | no red blood: −1 HP, +1 Speed in 🧊 | — |
+| 3 | **Puijila** (a walking seal) → **Ringed seal** (*vikare*) | 💧🐾 | relative | 🧊 (blubber) | — | `warm`; stands on land and in water | — |
+| 4 | **Ambulocetus** → **Basilosaurus** | 💧 (base 💧🐾) | relative | developed ❄ | 22 % | `warm`; `bite` (+3 damage on its first hit) | combat: +1 Att |
+| 5 | **Livyatan** → **Blue whale** | 💧 | relative (group) | 🧊 (blubber), ⬇ | 23 % | `warm`; `filter` (heals 2 HP a round in a sea with krill); link 2 | — |
+
+### 6.5 Arthropods (`lines[6]`)
+
+| Lvl | Base → developed | Realm | Link | Tolerates | O₂ | Feature | Variant |
+|---|---|---|---|---|---|---|---|
+| 1 | **Copepod** (*Calanus*) → **Antarctic krill** | 💧 | relative (group) | 🧊 (salty), ⬇ | — | `swarm` (chapter 4's) | — |
+| 2 | **Prodryas** (the Florissant butterfly) → **Mourning cloak** (*sorgmantel*) | 🐾 fly | relative | 🧊 (antifreeze: glycerol) | — | `fly`; it sleeps the winter as a butterfly | env: ☀ |
+| 3 | **Baltic amber ant** → **Red wood ant** (*stackmyra*) | 🐾 | relative | 🧊 (nest) | — | `venom` (formic acid); `nest` (+2 Def if it did not move) | combat: +1 Att |
+| 4 | **Titanomyrma** (a giant Eocene ant) → **army ants** | 🐾 | relative | ☀ (developed) | 22 % | `swarm`; `raid` (+2 Att against a stack that did not move) | env: ☀ |
+| 5 | **Leafcutter colony** → **Honeybee hive** | 🐾 | group | 🧊 (nest: the bees shiver) | 23 % | `warm` (the hive is kept warm, so it eats); immobile in battle; `sting` | — |
+
+Other pairing considered: the amber ant at level 2 and the butterfly at level 3. The draft keeps the flyer at level 2 (as the Warm-blooded's bat), so a 🧊 form comes at level 2 in both kingdoms.
+
+### 6.6 Microworld and Flora (`lines[6]`)
+
+| Kingdom | Lvl | Base → developed | Realm | Link | Tolerates | Feature |
+|---|---|---|---|---|---|---|
+| Microworld | 1 | bacterium → **Permafrost bacterium** | 💧🐾 | D | 🧊 (antifreeze; dormant) | `revive` (chapter 2's): a frozen one wakes after thousands of years (card: to check) |
+| Microworld | 2 | *Chlamydomonas* → **Snow alga** (red snow) | 💧🐾 | relative | 🧊 (dormant: spore) | `spore`; card: red snow melts faster (albedo) |
+| Microworld | 3 | lichen (chapter 2) → **Reindeer lichen** (*renlav*) | 🐾 | relative | 🧊 (dormant) | `dry` (chapter 4's) |
+| Microworld | 4 | *Paramecium* → **planktonic foraminifer** | 💧 | group | ❄, ⬇ | a CaCO₃ shell; card: "its shells are a thermometer" |
+| Microworld | 5 | *Nummulites* (the coin forams in the pyramids' stone) → **Sea-ice algae** | 💧 | group | 🧊 (salty) | `feed` (+1 growth to an own stack beside it) |
+| Flora | 1 | *Azolla* (`fixNitrogen`) → **Peat moss** (*vitmossa*) | 🐾 | relative | 🧊 (dormant) | card: bogs store carbon |
+| Flora | 2 | an early grass → **C4 grass** | 🐾 | group | ☀; 🧊 (dormant roots) | `regrow` (chapter 3's) |
+| Flora | 3 | wild rose → **Mountain avens** (*fjällsippa*, *Dryas*) | 🐾 | relative | 🧊 (dormant) | card: it fixes nitrogen with bacteria; it named the Younger Dryas |
+| Flora | 4 | the amber tree (the resin's source: the species is argued) → **Norway spruce** (*gran*; Old Tjikko) | 🐾 | relative | 🧊 (dormant) | `resinHeal` (chapter 5's) |
+| Flora | 5 | an Eocene palm (*Nypa*) → **Baobab** | 🐾 | relative | ☀ | `dry`: it stores water in its trunk |
+
+### 6.7 Wild creatures and the Master of the Era
+
+- **Land** (kin of the Warm-blooded unless said): Leptictidium (Messel, it hopped), Darwinius "Ida", Hipparion (a three-toed horse), arctic fox, reindeer, musk ox, cave bear, giant deer (*Megaloceros*), Gastornis (kin of the Reptiles), dire wolf, Glyptodon, woolly rhino, cave lion, Homotherium, Megatherium, straight-tusked elephant.
+- **Water:** Arctic char (kin of the Sea Dwellers), walrus, polar bear (💧🐾), orca, Steller's sea cow, Megalodon (kin of the Sea Dwellers), sperm whale. Whales and seals are kin of the Sea Dwellers, birds of the Reptiles.
+- **Hunters** (`hunters`): the cave lion and Homotherium on land, the orca and Megalodon in the sea; for Flora a herd of steppe bison (grazers, `for: 'flora'`).
+- **The Master of the Era: the Great Smilodon** (`boss`), a sabre-toothed cat heavier than a lion, at its lair by the La Brea tar pits (the Prairie, the far side). 🧊 (fur), ☀. Its rule `ambush`: its first strike each battle ignores Defence. Card: "Smilodon's teeth were long but thin: it held its prey with its strong front legs, then bit." Reward: the **taurine** blueprint (7.6). Kin of the Warm-blooded.
+
+### 6.8 Hunger in numbers
+
+Draft food per creature per night: level 1 0.02, level 2 0.04, level 3 0.08, level 4 0.15, level 5 0.4 Sugar. A Warm-blooded army of chapter 5's start size (20 of level 1, 8 of level 2) eats 20 × 0.02 + 8 × 0.04 = **0.7 Sugar a night**; a middle army (40 L1, 20 L2, 10 L3, 4 L4) about 3; a garrison of 8 mammoths 3.2. The Algae Garden and the Plant Meadow give 4–8 Sugar a day at the start, so the cost is felt from the middle of the chapter and is visible on the Sugar line's "i" (15c's Makes / Uses). Fat in the army (7.6) sets it to zero.
+
+### 6.9 Draft numbers (the style of `data/units.js`)
+
+```js
+// Warm-blooded, chapter 6. Numbers on the level template of kingdoms.md; 16g tunes them.
+// warm: true -> eats Sugar at night (9.2). iceWhy: the word on the card for 🧊.
+w6_purgatorius:    { tier:1, form:'small',  era:'Paleocene, 66-63 Ma', link:1, body:'land', tol:[], warm:true,
+                     att:2, def:1, dmg:[1,2], hp:4, speed:5, growth:14, cost:{sugar:2, protein:1},
+                     shape:'shrew', fact:'One of the first relatives of the primates: a tree climber the size of a mouse.' },
+w6_lemming:        { tier:1, form:'small',  base:'w6_purgatorius', rel:'relative', era:'today', link:1, body:'land',
+                     tol:['severeCold'], iceWhy:'fur', warm:true,
+                     att:3, def:2, dmg:[1,2], hp:5, speed:5, growth:16, cost:{sugar:2, protein:1},
+                     traits:['breed'], variants:{ env:'waterSaving' }, sweden:true,
+                     fact:'It lives and has young under the snow all winter, where it is never much colder than 0 °C.' },
+w6_icaronycteris:  { tier:2, form:'small',  era:'Eocene, 52 Ma', link:1, body:'land', fly:true, tol:[], warm:true,
+                     att:4, def:3, dmg:[2,3], hp:8, speed:7, growth:9, cost:{sugar:4, protein:2},
+                     traits:['echo'], shots:4, shotWord:'dives' },
+w6_northernBat:    { tier:2, form:'small',  base:'w6_icaronycteris', rel:'relative', era:'today', link:1, body:'land', fly:true,
+                     tol:['severeCold'], iceWhy:'fur', warm:true,
+                     att:5, def:3, dmg:[2,4], hp:9, speed:8, growth:9, cost:{sugar:4, protein:2},
+                     traits:['echo'], shots:4, shotWord:'dives', variants:{ env:'waterSaving' }, sweden:true },
+w6_eurohippus:     { tier:3, form:'medium', era:'Eocene, 47 Ma (Messel)', link:2, body:'land', tol:[], warm:true,
+                     att:6, def:5, dmg:[3,5], hp:16, speed:6, growth:6, cost:{sugar:6, protein:4, dna:1},
+                     traits:['swift'] },
+w6_steppeHorse:    { tier:3, form:'medium', base:'w6_eurohippus', rel:'descendant', era:'ice age to today', link:2, body:'land',
+                     tol:['severeCold','drought'], iceWhy:'fur', warm:true,
+                     att:7, def:6, dmg:[3,6], hp:18, speed:7, growth:6, cost:{sugar:6, protein:4, dna:1},
+                     traits:['swift'], variants:{ combat:'def1' } },
+w6_hyaenodon:      { tier:4, form:'medium', era:'Eocene to Miocene', link:3, body:'land', tol:[], warm:true, o2:22,
+                     att:10, def:7, dmg:[5,9], hp:30, speed:6, growth:4, cost:{sugar:10, protein:8, dna:2},
+                     traits:['pack'] },
+w6_wolf:           { tier:4, form:'medium', base:'w6_hyaenodon', rel:'group', era:'today', link:3, body:'land',
+                     tol:['severeCold'], iceWhy:'fur', warm:true, o2:22,
+                     att:11, def:8, dmg:[5,10], hp:32, speed:7, growth:4, cost:{sugar:10, protein:8, dna:2},
+                     traits:['pack'], variants:{ combat:'att1' }, sweden:true },
+w6_paraceratherium:{ tier:5, form:'large',  era:'Oligocene, 34-23 Ma', link:4, body:'land', tol:[], warm:true, o2:23,
+                     att:16, def:14, dmg:[14,22], hp:110, speed:4, growth:1, cost:{sugar:20, protein:16, dna:4},
+                     traits:['crush','tough'] },
+w6_mammoth:        { tier:5, form:'large',  base:'w6_paraceratherium', rel:'group', era:'ice age, 400-4 ka', link:4, body:'land',
+                     tol:['severeCold'], iceWhy:'fur', warm:true, o2:23,
+                     att:17, def:15, dmg:[14,24], hp:120, speed:4, growth:1, cost:{sugar:20, protein:16, dna:4},
+                     traits:['crush','tough'], variants:{ env:'waterSaving' } },
+
+// the other kingdoms' new fields (the rest as chapter 5's forms of the same tier)
+r6_commonLizard:   { tier:1, base:'r6_amberGecko',   tol:['severeCold'], iceWhy:'under snow', sweden:true },
+r6_emperor:        { tier:2, base:'r6_giantPenguin', form:'amphibian', tol:['severeCold','depth'], iceWhy:'feathers', warm:true, traits:['crowd'] },
+r6_titanis:        { tier:4, base:'r6_phorusrhacos', tol:['drought'], warm:true, traits:['swift'], variants:{ env:'warmCoat' } },
+s6_icefish:        { tier:2, base:'s6_cod',     tol:['severeCold','depth'], iceWhy:'antifreeze' },
+s6_ringedSeal:     { tier:3, base:'s6_puijila', form:'amphibian', tol:['severeCold'], iceWhy:'blubber', warm:true, sweden:true },
+s6_blueWhale:      { tier:5, base:'s6_livyatan', tol:['severeCold','depth'], iceWhy:'blubber', warm:true, link:2, traits:['filter'] },
+a6_krill:          { tier:1, base:'a6_copepod',  tol:['severeCold','depth'], iceWhy:'salty', traits:['swarm'] },
+a6_mourningCloak:  { tier:2, base:'a6_prodryas', fly:true, tol:['severeCold'], iceWhy:'antifreeze', sweden:true },
+a6_woodAnt:        { tier:3, base:'a6_amberAnt', tol:['severeCold'], iceWhy:'nest', traits:['venom','nest'], sweden:true },
+a6_hive:           { tier:5, base:'a6_leafcutter', tol:['severeCold'], iceWhy:'nest', warm:true, traits:['immobile','sting'] },
+m6_permafrost:     { tier:1, link:'D', tol:['severeCold'], iceWhy:'antifreeze', traits:['revive'] },
+m6_snowAlga:       { tier:2, tol:['severeCold'], iceWhy:'dormant', traits:['spore'] },
+m6_seaIceAlgae:    { tier:5, tol:['severeCold'], iceWhy:'salty', traits:['feed'] },
+f6_peatMoss:       { tier:1, base:'f6_azolla',     tol:['severeCold'], iceWhy:'dormant', sweden:true },
+f6_c4grass:        { tier:2, base:'f6_earlyGrass', tol:['drought','severeCold'], iceWhy:'dormant', traits:['regrow'] },
+f6_dryas:          { tier:3, base:'f6_wildRose',   tol:['severeCold'], iceWhy:'dormant', sweden:true },
+f6_spruce:         { tier:4, base:'f6_amberTree',  tol:['severeCold'], iceWhy:'dormant', traits:['resinHeal'], sweden:true },
+
+// the kingdom: the stub of data/kingdoms.js filled
+KINGDOMS.warm = { name:'Mammals', chapter:6, color:'#ef5350', emblem:'paw',
+  trait:{ name:'Warm blood', text:'lives in 🧊 hard frost; eats Sugar every night; stronger side by side', tol:['severeCold'] },
+  battleRule:'together',                         // 9.4
+  instincts:['huddle','packHunt','alarmCall'],   // Leader levels 1 / 3 / 6, cost 2 / 4 / 6 Sugar
+  leaderNames:['Whisker','Tusk','Woolly','Snowpaw','Hoof','Muzzle','Bristle','Snug'],
+  lines:{ 6:[ ['w6_purgatorius','w6_lemming'], ['w6_icaronycteris','w6_northernBat'], ['w6_eurohippus','w6_steppeHorse'],
+              ['w6_hyaenodon','w6_wolf'], ['w6_paraceratherium','w6_mammoth'] ] } };
+```
+
+The developed forms are about 10 % stronger than the base (chapter 5's rule); 16g tunes the numbers with the bot. The DNA price of developing is chapter 5's.
+
+## 7. Chemistry
+
+### 7.1 Sources
+
+| Source | Id | Biome | Gives a day | Ring | Note |
+|---|---|---|---|---|---|
+| Lake Mud | `srcMud` | Lake Forest | N 8, P 2 | near | the near nitrogen (the 13g lesson) |
+| Leaf Litter | `srcLitter` | Lake Forest | C 15 | near | |
+| Kelp Forest | `srcKelp` | Coastal Sea | C 12 | near | a weak guard (seals) |
+| Herd Dung | `srcDung` | Lake Forest | N 6, P 1 | middle (11 steps) | the second nitrogen; a weak guard (giant deer); card: dung beetles |
+| Amber Resin | `srcAmber` | Amber Forest | C 10 | near | lost at the end (the ice sheet) |
+| Whale Pump | `srcUp` | Polar Sea | N 6, P 2 | middle | card: whales' dung feeds the plankton |
+| Weathered Rock | `srcRock` | Savanna | P 4 | middle | card: rain weathers rock and takes CO₂ |
+| Phosphorite | `srcPhos` | Deep Ocean | P 5 | far | |
+
+### 7.2 The topic: the carbon cycle and climate; warm blood burns sugar
+
+- **The carbon cycle in four arrows** (one card with a picture, opened at the start): plants take CO₂ (photosynthesis, chapter 1) → animals and microbes give it back (respiration) → some carbon is buried (peat, coal, sea-floor shells: Flora's peat moss, the foraminifer) → rain on rock takes CO₂ into the sea (Weathered Rock). Volcanoes bring it back (chapter 4). Less CO₂ in the air keeps less heat in, so the Earth cools.
+- **Warm blood burns sugar:** C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O + energy, which the body keeps as heat (chapter 1's photosynthesis run backwards). The nightly food of 9.2 *is* this equation; its card says "a mouse burns its food fast to stay warm".
+- **Fat stores more:** a gram of fat holds about twice the energy of a gram of sugar ([learning.md](learning.md)'s Lgr22 7–9 row "fat in chapter 6").
+- **Salt makes water freeze colder** (krill, road salt): a home-try card.
+
+### 7.3 O₂ and CO₂
+
+- O₂ as chapter 5: start 21 %; level 4 needs 22 %, level 5 23 %; the Microworld's and Flora's photosynthesis raise it.
+- The CO₂ bar: `co2Start: 4`; each pulse's `co2` sets it to 2.5, 1.4, 0.65 (9.3). The player's photosynthesis lowers it a little, as in chapters 4–5. The chip's card says honestly: "On the real Earth, rocks and buried plants took the CO₂ away over millions of years."
+
+### 7.4 Buildings
+
+Chapter 5's buildings and prices; no new building (decision 18). The Plant Meadow's Sugar matters more here: the Sugar line's "i" (15c) lists "Warm blood: −N a night" under Uses.
+
+### 7.5 Ready parts
+
+Every blueprint follows the owner's note: **at most 8 places for the child**, with the big parts given whole (a chain of 16 carbons as one piece, "a fatty acid chain"; glycerol as one piece once it is known). A wrong place is refused with one way out ("This O needs two bonds: put it between the C and the chain").
+
+### 7.6 Blueprints
+
+| Molecule | Kind | The child places | What it does in nature | Bonus | Costs | Where |
+|---|---|---|---|---|---|---|
+| **Glycerol** C₃H₈O₃ | small, new | 3 C in a row, 3 OH (the H ready): 6 places | the antifreeze of insects (the mourning cloak); a part of fat | artifact `tolerate: 'severeCold'`, "no harm from hard frost": the army walks and fights in 🧊 with no penalty (it does not make a biome count) | 6 C, 3 Sugar | Amber Forest (9,6), near, guarded by amber ants |
+| **Fat** (a triglyceride, tripalmitin, about C₅₁H₉₈O₆) | big, ready parts | glycerol (ready) + 3 fatty acid chains (ready) + the **3 ester O** that join them: 6 places | the blubber of seals and whales, a bear's winter store | artifact: **the army's warm creatures eat nothing at night**, and +1 HP each (blubber) | 20 C, 6 Sugar | Steppe (24,5), far, guarded by cave bears |
+| **Taurine** C₂H₇NO₃S | small, new | 2 C, the N, the S and its 3 O (the H ready): 7 places | cats cannot make enough of it and must eat meat; eyes and the heart need it | artifact: +2 Attack and +2 Defence (the Master's reward) | 4 C, 2 N, 1 P | the Master's lair, La Brea (36,15) |
+| *Lactose* C₁₂H₂₂O₁₁ | card only | — | the sugar of milk: what makes a mammal a mammal | — | — | the atlas: "Sugars of a sugar": sucrose, trehalose and lactose share one formula, built in different ways |
+
+## 8. The map
+
+### 8.1 The grid (40 × 28, checked)
+
+The grid was drawn and checked by a script: tile counts, and realm areas by a four-way flood fill, with the capital and the fords in both realms. Letters as in 5.2; `#` is rock (impassable). Row numbers are y; x counts from 0 at the left `#`.
+
+```
+   x 0         1         2         3
+     0123456789012345678901234567890123456789
+ 0   ########################################
+ 1   #QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ#
+ 2   #QQQQNNNNNNNKKKQQQQQQQQQQQQQQQBBBPPPPPP#
+ 3   #KKKKNNN#NNNKKKMMMMMMMMMMMMMMMBBBPPPPPP#
+ 4   #KKKKNNN#NNNKKKMMMMMMMMMMMMMMMBBBPPPPPP#
+ 5   #KKKKNNNN#NNKKKMMMMMMMMMMMMMMMBBBPPPPPP#
+ 6   #KKKKNNNNNNNKKKMMMMMMMMM#MMMMMBBBPPPPPP#
+ 7   #KBBBNNNNNNNKKKMMMMMMMMM#MMMMMOOOPP#PPP#
+ 8   #KBBBFFFFFFF~FFFFMMMMMMMMMMMMMOOOPP#PPP#
+ 9   #KBBBFFFFFFF~FFFFMMMMMMMMMMMMMOOOPP#PPP#
+10   #KKKKFFFFFFF=FFFFMMM#MMMMMMMMMOOOPPPPPP#
+11   #KKKKCFFFFFF~FFFFMMMMMMMMMMMMMOOOPPPPPP#
+12   #KKKKFFFFFFF=FFFFMMMMMMMMMMMMMOOOPPPPPP#
+13   #KKKKFFFFFFF~FFFFMMMMMMMMMMMMMOOOPPPPPP#
+14   #OOOO####V########V###########OOOPPPPPP#
+15   #OOOOVVVVVVVVVVVVVVVVVOOOOOOOOOOOPPPPPP#
+16   #OOOOVVVVVVVVVVVVVVVVVOOOOOOOOOOOPPPPPP#
+17   #OOOOVVVVVVVVV#VVVVVVVOOOOOOOOOOOPPPPPP#
+18   #OO#OVVVVVVVVVVVVVVVVVOOOOOOOOOOOOOOOOO#
+19   #OOOOVVVVVVVVVVVVVVVVVOOO#OOOOOOOOOOOOO#
+20   #OOOOOOJJJJJJJJJJJOOOOOOOOOOOOOOOOOOOOO#
+21   #OOOOOOJJJJJJJJJJJOOOOOOOOOOOOOOOOOOOOO#
+22   #OOOOOOJJJJJJJJJJJOOOOOOOOOOOOOOOOOOOOO#
+23   #OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO#
+24   #QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ#
+25   #QQQQQAAAAAA#AAAAAAAAAAAAAAAAAAAQQQQQQQ#
+26   #QQQQQAAAAAAAAAAAAAAAAAAAAAAAAAAQQQQQQQ#
+27   ########################################
+```
+
+- **Tile counts:** rock 168; Polar Sea 119; Amber Forest 39; Coastal Sea 53; Shallow Shelf 24; Prairie 93; Steppe 150; Deep Ocean 232; Lake Forest 65 and the capital 1; river 4, ford 2; Savanna 86; Rainforest 33; Antarctica 51.
+- **Realm areas by stage** (four-way flood fill; the capital and the fords count for both):
+
+| Stage | Land areas (tiles) | Water areas (tiles) |
+|---|---|---|
+| start | 376 (Eurasia and Africa), 93 (America), 51 (Antarctica) | 435 (one sea) |
+| after pulse 1 | 376, 93 (Antarctica is ice) | 435 |
+| after pulse 2 | **493** (one land: the Shelf joins Doggerland and Beringia, so America is reached on foot) | 411 |
+| the end | 454 (Scandinavia is under the ice) | 411 |
+
+  The sea is one area at every stage. **New** map field `landAreas: [3, 2, 1, 1]` (land areas at the start, after pulse 1, after pulse 2, at the end), checked by `map-check`; it generalises chapter 5's `splitAt`. Africa is reached on foot through two passes in the ridge of row 14, at (9,14) and (18,14).
+- **Home side** (`homeSide`): everything except the Prairie (the P tiles, x ≥ 32). The bot's "far side" is the Prairie.
+
+### 8.2 Objects
+
+Distances are steps (Manhattan) from the capital (5,11). Rings: near ≤ 9, middle 10–20, far > 20.
+
+| Kind | Id | Tile | Biome | Ring | Note |
+|---|---|---|---|---|---|
+| capital | — | (5,11) | Lake Forest | — | `harbour: true` |
+| source | `srcMud` | (7,12) | Lake Forest | near 3 | N 8, P 2 |
+| source | `srcKelp` | (3,12) | Coastal Sea | near 3 | guard (3,13) |
+| source | `srcLitter` | (8,9) | Lake Forest | near 5 | |
+| source | `srcAmber` | (6,6) | Amber Forest | near 6 | guard (6,7); lost at the end |
+| source | `srcDung` | (15,10) | Lake Forest | middle 11 | guard (16,10) |
+| source | `srcRock` | (12,18) | Savanna | middle 14 | guard (12,17) |
+| source | `srcUp` | (20,2) | Polar Sea | far 24 | guard (21,2) |
+| source | `srcPhos` | (25,22) | Deep Ocean | far 31 | guard (25,21) |
+| blueprint | `bpGlycerol` | (9,6) | Amber Forest | near 9 | guard (10,6) |
+| blueprint | `bpFat` | (24,5) | Steppe | far 25 | guard (25,5): cave bears |
+| site | `siteF` | (10,12) | Lake Forest | near 6 | guard (11,12) |
+| site | `siteB1` | (3,8) | Shallow Shelf | near 5 | guard (2,8); water, then land after pulse 2 |
+| site | `siteN1`, `siteN2` | (7,4), (10,3) | Amber Forest | near 9, middle 13 | guards (7,5), (10,4) |
+| site | `siteK1`, `siteK2` | (2,4), (13,4) | Coastal Sea | middle 10, middle 15 | guards (2,5), (13,5) |
+| site | `siteQ1` | (8,1) | Polar Sea | middle 13 | guard (9,1) |
+| site | `siteV1`, `siteV2` | (8,16), (18,18) | Savanna | near 8, middle 20 | guards (9,16), (18,17) |
+| site | `siteM1`, `siteM2` | (20,8), (26,11) | Steppe | middle 18, far 21 | guards (21,8), (26,10) |
+| site | `siteJ1`, `siteJ2` | (10,21), (15,22) | Rainforest | middle 15, far 21 | guards (10,20), (15,21): strong (the refuge) |
+| site | `siteD1`, `siteD2` | (2,20), (27,20) | Deep Ocean | middle 12, far 31 | guards (2,19), (27,21) |
+| site | `siteQ2` | (20,24) | Polar Sea (south) | far 28 | guard (21,24) |
+| site | `siteA1`, `siteA2` | (10,26), (25,25) | Antarctica | middle 20, far 34 | guards (10,25), (25,26); lost at pulse 1 |
+| site | `siteB2` | (31,4) | Shallow Shelf (Beringia) | far 33 | guard (31,5) |
+| site | `siteP1`, `siteP2` | (36,12), (34,4) | Prairie | far 32, 36 | guards (36,13), (35,4) |
+| dwelling | `dwReindeer` | (18,5) | Steppe | middle 19 | guard (18,6); reindeer, kin of the Warm-blooded |
+| dwelling | `dwGastornis` | (14,12) | Lake Forest | middle 10 | guard (14,13); kin of the Reptiles |
+| dwelling | `dwAmberAnt` | (11,7) | Amber Forest | middle 10 | guard (11,6); Arthropods |
+| dwelling | `dwLichen` | (23,3) | Steppe | far 26 | guard (23,4); Microworld |
+| dwelling | `dwGrass` | (15,16) | Savanna | middle 15 | guard (15,15); Flora |
+| dwelling | `dwSeal` | (14,2) | Polar Sea | middle 18 | guard (15,2); Sea Dwellers |
+| lair, Master | `lair` | (36,15) | Prairie | far 35 | the Great Smilodon at (37,15) |
+| fossil | `fos1` | (8,7) | Amber Forest | near 7 | a gecko in Baltic amber |
+| fossil | `fos2` | (27,8) | Steppe | far 25 | Lyuba, the baby mammoth |
+| fossil | `fos3` | (22,12) | Steppe | middle 18 | Pakicetus |
+| fossil | `fos4` | (6,18) | Savanna | near 8 | the Laetoli footprints |
+| fossil | `fos5` | (6,3) | Amber Forest | near 9 | the Pilgrimstad mammoth (Sweden) |
+| fossil bed | `bedSlots` | (9,10), (14,9), (7,13) | Lake Forest | near 5, middle 11, near 4 | Messel: three finds (decision 12) |
+| spring | `spring1` | (19,11) | Steppe | middle 14 | |
+| lookout | `look1` | (13,10) | Lake Forest | near 9 | beside the ford |
+| carcass | `carcass1` | (28,12) | Steppe | far 24 | a frozen mammoth |
+| carcass | `carcass2` | (30,20) | Deep Ocean | far 34 | a whale fall |
+| hunter spawns | `hunterSpawns` | (28,3), (37,10), (2,22), (30,24) | Steppe, Prairie, Deep Ocean, Polar Sea | far | |
+
+The script checked all 91 objects and guards: each stands on the biome named, and no two share a tile.
+
+### 8.3 Guards
+
+| Ring | Guard | Tile | Army | Guards (`nFor`) | 🧊 |
+|---|---|---|---|---|---|
+| near | Leptictidium | (11,12) siteF | Leptictidium × 12 | 10; Flora 8 | — |
+| near | young seals | (3,13) srcKelp | ringed seal × 6 | 6 | ✓ |
+| near | amber ants | (10,6) bpGlycerol | amber ant × 14 | 12 | — |
+| near | a herring shoal | (2,8) siteB1 | Atlantic herring × 12 (the Shelf is sea at the start) | 10 | — |
+| near | Darwinius | (6,7) srcAmber | Darwinius × 10 | 8 | — |
+| middle | giant deer | (16,10) srcDung | giant deer × 6 | 6 | ✓ |
+| middle | Gastornis | (14,13) | Gastornis × 4 | 4 | — |
+| middle | Hipparion | (9,16), (12,17) | Hipparion × 10 | 8 | — |
+| middle | reindeer, musk ox | (18,6), (21,8) | reindeer × 8; musk ox × 3 | 8; 3 | ✓ |
+| far | walrus | (21,2) srcUp | walrus × 4 | 4 | ✓ |
+| far | cave bears | (25,5) bpFat | cave bear × 5 | 5 | ✓ |
+| far | woolly rhino | (26,10) siteM2 | woolly rhino × 3 | 3 | ✓ |
+| far | the rainforest | (10,20), (15,21) | Megatherium × 2; Darwinius × 10 | 2; 10 | — |
+| far | orca, Megalodon | (27,21), (25,21) | orca × 3; Megalodon × 1 | 3; 1 | — |
+| far | the Prairie | (36,13), (35,4) | dire wolf × 6; Glyptodon × 3 | 6; 3 | ✓; — |
+| Master | the Great Smilodon | (37,15) | Great Smilodon × 1 + Smilodon × 4 | `boss` | ✓ |
+
+The numbers follow chapter 5's rings; the bot sets them in 16g. A guard with ✓ lives in 🧊 and is not touched by the end; the others leave or die with their biome (chapter 5's `wilds`).
+
+## 9. Mechanics
+
+### 9.1 🧊 Hard frost (new condition)
+
+- **Data:** `CONDITIONS.severeCold = { name:'Hard frost', icon:'🧊', adaptation:'warmCoat', what:'frost far below zero, snow for most of the year', includes:['cold'] }`. The adaptation `warmCoat` is already in the data (EN "Warm Fur or Feathers", RU "Тёплый мех или перья", SV "Varm päls eller fjädrar"); it is offered only to `warm` creatures (6.1 rule 4). Other creatures live in 🧊 only by their own line.
+- **The card** of a creature with 🧊 shows the chip and the reason word, as chapter 5's 🌑 (`iceWhy`, the pattern of `darkWhy`): "🧊 fur", "🧊 antifreeze", "🧊 salty", "🧊 sleeps", "🧊 nest", "🧊 under snow", "🧊 feathers", "🧊 blubber". A tap on the word opens its atlas card.
+- **A refusal with one way out:** a stack without 🧊 that moves into 🧊 is not refused (the travel penalty applies, as chapter 4's ☀); a colony in 🧊 is refused with "This biome has 🧊 hard frost. Settle creatures that stand it (🧊 on their card), or develop one."
+
+### 9.2 Warm blood eats (new rule)
+
+- **Each night** (the day's end, after Sugar comes in) every stack of `warm` creatures of the player eats Sugar: count × the level's food (6.8). The army's line in the day log: "Warm blood: −2.4 Sugar".
+- **If Sugar runs out**, the stacks that did not eat are **hungry**: −2 Attack in battle (an icon on the stack, a line on its card "Hungry: no Sugar last night") until the next night they eat. Hunger never kills a stack and never takes creatures (the 15b rule: nothing is lost without the child's choice).
+- **Who eats:** all with `warm: true`, of any kingdom (mammals, birds, seals and whales, the hive). Garrisons and colonies eat too (the capital's 8 mammoths cost 3.2 a night).
+- **Fat** (7.6) in an army: its warm creatures eat nothing. The Sugar line's "i" (15c) lists the cost by army.
+- **Why this rule:** it is the one cost of 🧊 for the kingdom that gains most from it, and the lesson of 7.2 in one number. It decides wins: a Warm-blooded player who builds no Sugar fights hungry at the end.
+
+### 9.3 The Temperature chip (new; copies the Light chip)
+
+- **Data:** `CHAPTERS[6].temp = 27`; each pulse has `temp` (20, 16, 9). `G.temp` is set at a pulse, never by the player. The chip in the HUD beside the CO₂ bar: "🌡 27 °C". Its card: a small chart of the six steps (27 → 20 → 16 → 9, and "today about 15" as a dotted line) and the CO₂ bar's numbers beside them.
+- **It decides nothing.** The pulses change the biomes; the chip tells why ("less CO₂ → colder → snow stays → white ice reflects the sun → colder still"). This is chapter 5's Light code (`lightNow`, the chip, the card) without `lightMult` and `starve`.
+- **The ice-age cycles card** (Advanced): a small chart of temperature and CO₂ for 800 000 years from the Antarctic ice (eight ice ages), drawn from a list of about 20 points in the data.
+
+### 9.4 Together (the Warm-blooded's battle rule) and the instincts
+
+- **Together:** a Warm-blooded stack gets +1 Attack and +1 Defence for each own stack on a neighbouring hex, at most +2 (wolves `pack`: at most +3). Kin stacks in the army count. The battle field draws a short warm line between two friends side by side; the stack panel says "Together: +2 (2 friends beside it)". The bot reads the same number.
+- **Instincts** (as chapter 5's pattern; Leader levels 1, 3, 6; 2 / 4 / 6 Sugar):
+
+| Instinct | Leader level | Sugar | What it does | The animal |
+|---|---|---|---|---|
+| **Huddle** | 1 | 2 | the chosen stack and every own stack beside it get +2 Defence until their next turn | musk oxen in a ring, penguins in the storm |
+| **Pack Hunt** | 3 | 4 | one enemy stack gets −3 Defence until the round ends | wolves |
+| **Alarm Call** | 6 | 6 | every own stack gets +1 Speed and +1 Attack this round | a marmot's whistle |
+
+  The code reuses Roll Up (+Defence until next turn), Boom (an effect on an enemy stack) and Bask (a round-wide bonus).
+
+### 9.5 The land bridge (the HMM3 map story)
+
+- At pulse 2 the Shallow Shelf turns from water to land (`dries: true`); the map's land becomes one area (8.1). The pulse show draws the sea going down and the line "The sea fell 120 m. Now you can walk to America." A land army reaches the Prairie, the Master and ★★ on foot; before that only a swimming or flying army can.
+- **Before pulse 2** the bot and the child see the Shelf with a dotted coast ("land after the sea falls"), as chapter 5 drew the flood's line.
+
+## 10. The catastrophe: the ice age
+
+### 10.1 Pulses by difficulty
+
+| Step | Day (Easy / Medium / Hard) | Name | What changes | Temp, CO₂ |
+|---|---|---|---|---|
+| start | 1 | the hot Eocene | — | 27 °C, ×4 |
+| pulse 1 | 36 / 29 / 29 | **The Great Cooling** | Antarctica dies (ice sheet; its sites are lost); Savanna and Prairie get ☀ (grass replaces forest); Amber Forest gets ❄ | 20 °C, ×2.5 |
+| pulse 2 | 57 / 43 / 43 | **The ice age begins: the sea falls** | Shallow Shelf becomes land (`dries`); Coastal Sea gets ❄; the land bridge opens | 16 °C, ×1.4 |
+| the end | 64 / 50 / 50 | **The Last Glacial Maximum** | 🧊 on Lake Forest, Steppe, Shelf, Polar Sea; Amber Forest dies (the ice sheet over Scandinavia) | 9 °C, ×0.65 |
+
+Hard has the same days with stronger guards and hunters (11). The threat card from day 1 shows all three steps; the next step's day is on the HUD (chapter 5's countdown).
+
+### 10.2 On the map and in the story
+
+- **Pulse 1:** a white edge grows over Antarctica in the show (chapter 5's `show` with `glow: '#e3f2fd'`); grass colour spreads over the Savanna and the Prairie. Wild guards without ☀ in those biomes leave (`wilds`).
+- **Pulse 2:** the sea draws back from the Shelf (the opposite of chapter 5's flood). Water stacks on the Shelf move to the nearest sea tile.
+- **The end:** the ice sheet slides down over Scandinavia, then frost (white tiles with a blue rim) on the north. The end check runs after the show.
+- **The chain** (`chain`, shown on the end screen as chapter 5's): "CO₂ fell → the Earth cooled → snow stayed in summer → white ice sent sunlight back → colder still → ice sheets grew, the sea fell → land bridges opened → fur, feathers, blubber, antifreeze and sleep lived on in the north". `chainNote`: "When the ice melted about 12 000 years ago, the giants (mammoths, woolly rhinos, cave bears) died out. Scientists argue: the fast warming, people's hunting, or both."
+- **The dead words** (`dead`): Antarctica "under the ice sheet", the Amber Forest "under the ice sheet, 3 km thick".
+
+### 10.3 Data (the style of `data/chapters.js`)
+
+```js
+CHAPTERS[6] = {
+  n: 6, name: 'Age of Mammals', era: 'Cenozoic', map: 'ch6',
+  kingdoms: ['microworld','flora','arthropods','sea','reptiles','warm'],
+  K: { easy:2, medium:3, hard:3 },
+  o2Start: 21, o2Need: { 4:22, 5:23 }, co2Start: 4,
+  temp: 27,                                      // new: the Temperature chip (9.3)
+  start: { C:90, N:30, P:6, sugar:40, protein:30, dna:2, leaderLvl:2, army:[[1,20],[2,8]] },
+  legacy: { from:5, known:['glucose','glycine','nucleotide','water','cellulose','lignin','starch','wax'], mol:'collagen' },
+  opens: ['glycerol','fat','taurine'],
+  prices: { incubator: { C:60 } },
+  homeSide: 'notPrairie',
+  capitalCounts: true, capitalSafeUntilEnd: true, deadPassable: false,
+  capitalTip: { days:['pulse2', 47], need:8, cond:'severeCold' },
+  boss: { id:'greatSmilodon', lair:'lair', reward:'taurine' },
+  hunters: [ { id:'caveLion', notFor:['warm'] }, { id:'homotherium' }, { id:'orca', realm:'water' },
+             { id:'megalodon', realm:'water' }, { id:'steppeBison', for:['flora'] } ],
+  cat: {
+    name: 'the ice age', icon: '🧊',
+    pulses: [
+      { days:{ easy:36, medium:29, hard:29 }, banner:'The Great Cooling', card:'greatCooling',
+        changes:{ savanna:['drought'], prairie:['drought'], scandia:['cold'] }, dies:['antarctica'],
+        wilds:true, co2:2.5, temp:20, show:'iceSouth', glow:'#e3f2fd' },
+      { days:{ easy:57, medium:43, hard:43 }, banner:'The ice age begins: the sea falls', card:'seaFalls',
+        changes:{ coast6:['cold'] }, dries:['shelf6'], wilds:true, co2:1.4, temp:16, show:'seaFalls' },
+      { days:{ easy:64, medium:50, hard:50 }, banner:'The Last Glacial Maximum', card:'lgm', end:true,
+        changes:{ lakeForest:['severeCold'], steppe:['severeCold'], shelf6:['severeCold'], polar6:['severeCold'] },
+        dies:['scandia'], wilds:true, co2:0.65, temp:9, show:'iceSheet', from:'north' },
+    ],
+    dead: { antarctica:'under the ice sheet', scandia:'under the ice sheet, 3 km thick' },
+    chain: ['co2Falls','cools','snowStays','albedo','iceSheets','seaFalls','bridges','furLives'],
+    chainNote: 'megafaunaDebate',
+  },
+};
+MAPS.ch6 = { w:40, h:28, rows:[ /* 8.1 */ ], capital:{ x:5, y:11, harbour:true },
+             landAreas:[3,2,1,1], bed:'messel', bedSlots:[[9,10],[14,9],[7,13]],
+             hunterSpawns:[[28,3],[37,10],[2,22],[30,24]], objects:[ /* 8.2 */ ], neutrals:[ /* 8.3 */ ] };
+```
+
+The field names follow chapter 5's data where they exist; `dies`, `dries`, `temp` and `landAreas` are **new**. Where `data-check` and `chapter-check` disagree with this draft, the checks win (the 14a lesson).
+
+## 11. Difficulty
+
+| | Easy | Medium | Hard |
+|---|---|---|---|
+| Days (pulse 1 / pulse 2 / end) | 36 / 57 / 64 | 29 / 43 / 50 | 29 / 43 / 50 |
+| K | 2 | 3 | 3 |
+| Start | +50 % atoms, +10 Sugar | 10.3 | −20 % atoms |
+| Guards | ×0.7 | ×1 | ×1.3 |
+| Hunters | from pulse 2 | from day 20 | from day 12, more often |
+| Warm blood's food | ×0.5 | ×1 | ×1 |
+| Hunger | −1 Attack | −2 Attack | −2 Attack |
+| The bot's target (good profile) | ≥ 95 % | 75–90 % | 50–70 % |
+
+The Medium target is higher than chapter 4's 50–63 %: the capital counts, every kingdom has a 🧊 form at level 1–2, and two nitrogen sources are near (the lessons on the first page).
+
+## 12. Teaching
+
+### 12.1 Lgr22 (grades 4–7)
+
+| Subject, grades | Lgr22 content | In this chapter |
+|---|---|---|
+| Biologi 4–6 | animals' adaptations to their environment; the seasons and how animals survive winter | 🧊 and its eight reasons; hibernation, life under the snow, antifreeze |
+| Biologi 4–6 | the classification of organisms (groups of animals) | the Mammals kingdom; Linnaeus; whales are mammals; birds are dinosaurs (chapter 5) |
+| Biologi 4–6 | photosynthesis and respiration; food chains | warm blood burns sugar; krill → whales; grass → horses → wolves |
+| Biologi 4–6 | the theory of evolution, fossils | horses' teeth, whales back to the sea, Messel, the bed |
+| Fysik 4–6 | weather and climate; how temperature is measured | the Temperature chip; albedo; salt water freezes colder (home try) |
+| Kemi 4–6 | the carbon cycle; air and its gases | the CO₂ bar, the carbon cycle card, Arrhenius |
+| Geografi 4–6 | the ice age shaped the Swedish landscape (eskers, land rise) | Sweden's cards (3.9): De Geer, Höga Kusten, eskers, erratic boulders |
+| Kemi 7–9 (Advanced) | carbohydrates, proteins, fats; energy in food | fat (7.6), glycerol, taurine, lactose |
+| Biologi 7–9 (Advanced) | the climate, the greenhouse effect, human impact | the ice-core card, CO₂ today, Bert Bolin and the IPCC |
+
+### 12.2 Atlas cards (about 50, as chapter 5)
+
+| Card | Opens when | One-line fact |
+|---|---|---|
+| Mammals | the chapter starts | Linnaeus named them in 1758 after the milk mothers feed their young. |
+| Warm blood costs food | the first night | A mouse burns its food about ten times faster than a lizard of its size. (to check) |
+| Together | the first Warm-blooded battle | Wolves hunt in packs, musk oxen stand in a ring, penguins huddle in the storm. |
+| The great heat | the start | 56 million years ago the Earth warmed by 5–8 °C; scientists study it to understand today. |
+| Purgatorius | settled | One of the first relatives of the primates, the size of a mouse. |
+| Norway lemming | developed | It has young under the snow all winter. |
+| Northern bat | developed | The bat that lives furthest north; it sleeps through the winter. |
+| Teeth for grass | the steppe horse | Grass has glass bits in it; horses grew tall teeth that wear down slowly. |
+| Grass grows from the bottom | C4 grass | So a grazed blade grows back. |
+| Whales are mammals | Basilosaurus | Whales came from land animals related to hippos; Basilosaurus still had tiny legs. |
+| The ringed seal | developed | A guest from the ice age that stayed in the cold Baltic. |
+| Antifreeze | the icefish | Its blood has proteins that stop ice crystals from growing. |
+| Salt water freezes colder | krill | Sea water freezes at about −2 °C. Try it in your freezer. |
+| Life under the snow | the first 🧊 creature | Under 50 cm of snow the ground stays near 0 °C. |
+| A warm hive | the honeybee hive | The bees shiver to keep their cluster warm and eat honey to do it. |
+| Messel | the first bed find | A lake in Germany kept a horse with her foal inside, and bats with their colours. |
+| The Great Cooling | pulse 1 | 34 million years ago Antarctica got its ice. |
+| Less CO₂, colder Earth | pulse 1 | Svante Arrhenius of Stockholm worked it out in 1896. |
+| White ice keeps it cold | pulse 1 | Fresh snow sends most of the sunlight back to space. Try black and white paper in the sun. |
+| The sea falls | pulse 2 | So much water froze into ice that the sea fell 120 m. |
+| Doggerland and Beringia | pulse 2 | You could walk from England to Denmark, and from Asia to America. |
+| The ice comes and goes | pulse 2 | The Earth's path round the sun brings an ice age about every 100 000 years. |
+| Ice cores | the CO₂ chip | Bubbles in Antarctic ice hold air 800 000 years old. |
+| The ice over Sweden | the end | About 3 km of ice lay over the Gulf of Bothnia. (to check) |
+| Varves | the end | Gerard De Geer counted the clay's yearly layers; "varve" is a Swedish word. |
+| The land rises | the end | Höga Kusten has risen about 286 m since the ice left, and still rises. (to check) |
+| Eskers | the end | Long ridges of gravel left by rivers inside the ice; Uppsala stands on one. |
+| The end of the giants | the end screen | When the ice melted the mammoths died out; scientists argue why. |
+| Lyuba | the fossil | A baby mammoth found frozen in Siberia in 2007. |
+| The Pilgrimstad mammoth | the fossil | A mammoth found in Jämtland, Sweden. (to check) |
+| Laetoli | the fossil | Footprints of our relatives, 3.66 million years old, in volcanic ash. |
+| Our family | the Laetoli fossil | People are mammals and primates: one kind among millions. |
+| Neanderthals in you | the Advanced row | Svante Pääbo read their DNA and got the Nobel Prize in 2022. |
+| Painted caves | the cave lion is met | People painted cave lions and woolly rhinos 36 000 years ago. |
+| Old Tjikko | the spruce | A spruce in Dalarna whose roots are about 9 550 years old. |
+| The Great Smilodon | the Master is met | Its long teeth were thin: it held its prey first, then bit. |
+| Taurine | the Master is beaten | Cats must eat meat to get it. |
+| Fat | the blueprint | A gram of fat holds about twice the energy of a gram of sugar. |
+| Glycerol | the blueprint | Insects make it to keep their cells from freezing. |
+| Sugars of a sugar | the fat blueprint | Sucrose, trehalose and lactose have the same formula. |
+| … | | about ten more for the wild creatures (cave bear, woolly rhino, giant deer, musk ox in Härjedalen, the reindeer, Paraceratherium, Livyatan, the blue whale, Titanoboa, the Azolla event) |
+
+### 12.3 Tutorial, mentors, quests
+
+- **Tutorial** (`TUTORIAL_CH6`, three steps for the first Warm-blooded game): the Together line in the first battle; the first night's "Warm blood: −0.7 Sugar"; the 🧊 chip on the threat card.
+- **Mentors:** **Otto Oxy** explains warm blood and burning sugar; **Leo Lava** the cooling, CO₂ and albedo; **Mira Micro** the snow alga, the permafrost bacterium and the krill; **Ada Ammon** fat, glycerol and taurine.
+- **Quests** (`quests-check`): `iceReady` (8 creatures with 🧊 in the capital before the end), `bridge` (walk to America after the sea falls), `messel` (three finds in the bed), `warmFed` (end a week with no hungry stack, or make fat).
+- **The goal line** of 5.3 and the `capitalTip`.
+
+## 13. What the bot must learn
+
+- **🧊 at the end:** move or settle creatures with 🧊 into the capital before the end (the chapter 5 `darkHome` rule with `severeCold`); develop the level 1–2 forms with 🧊 early.
+- **Warm blood:** keep Sugar above the nightly food for the next week; build Plant Meadows first as a Warm-blooded player; take fat when it is in reach.
+- **Together:** place Warm-blooded stacks side by side at the battle's start; use Huddle when attacked.
+- **The bridge:** go for the Prairie only after pulse 2 (or with flyers or swimmers).
+- **Profiles** (as chapter 5's, plus three): `noCoat` (never develops; checks the base forms cannot win the end), `hungry` (builds no Meadow; checks hunger never kills and still costs wins), `swedenHome` (holds only the north; checks the ice sheet is fair).
+- **Checks:** `mistakes-check --ch 6` (the child's common mistakes: no 🧊 in the capital, no Sugar, Antarctica at pulse 1); the six kingdoms × profiles with 24 seeds for the slow ones; about +20 % run time for the table.
+
+## 14. Build plan
+
+| Session | What | Checks |
+|---|---|---|
+| **16a** | Data and the frame: `CHAPTERS[6]`, `MAPS.ch6` (the grid of 8.1, objects, neutrals), `severeCold` and "🧊 includes ❄", `iceWhy`, `dies`/`dries`/`landAreas`, `Shift+6`, the Earth screen's card | `data-check` (6.1's rules), `map-check` (`landAreas` by stage), `chapter-check` |
+| **16b** | The Warm-blooded kingdom: `KINGDOMS.warm` filled, the Leader drawn the 15d way, names RU/SV, six start cards (decision 5) | `ui-check` EN/RU/SV at 873 × 393 and 740 × 360 (the first check) |
+| **16c** | Climate and warm blood: the nightly food, hunger, the Temperature chip and its card, the CO₂ bar's pulses, the Sugar "i" lines | `economy-check` (food by army), `sim` tests |
+| **16d** | Creatures, battle and the map's things: `lines[6]` for all six, Together and the three instincts, the new traits (`echo`, `swift`, `pack`, `tough`, `crowd`, `squeeze`, `filter`, `raid`, `feed`), the three blueprints, the Master | `battle-check`, `blueprint-check` (≤ 8 places), `evolution-check` |
+| **16e** | The catastrophe: three pulses, the shows (ice south, sea falls, ice sheet), stacks moved off the dead and dried tiles, the end check with the capital | `chapter-check` days by difficulty, a pulse test per step |
+| **16f** | Learning: about 50 atlas cards with openers, the "to check" facts checked (3.1, 3.9), the chain, mentors, quests, `TUTORIAL_CH6`, ru and sv | `quests-check`, `newbie-check` |
+| **16g** | The bot and balance: the rules of 13, the three profiles, the numbers of 6.9 and 8.3 tuned | the targets of 11, `mistakes-check --ch 6` |
+| **16h** | Playtest and the gallery: the creatures drawn (borrowed shapes until then: `SHAPE_LIKE`), the new biomes' battle fields, screenshots for the owner | `shots`, `ui-check` |
+| **16i** | The finale "Life on the whole Earth" (15.1) | one window at both sizes; `ui-check` |
+
+**Risks:** the six start cards at 740 × 360 in Russian (fallback two rows); the bot's run time with six kingdoms; the nightly food too harsh for the Warm-blooded on Hard (16g tunes the food first, then the guards); too many new trait words (keep each to one line on the card).
+
+## 15. The finale, open questions and sources
+
+### 15.1 The finale "Life on the whole Earth" (one session, 16i)
+
+One window after chapter 6 is passed with ★ (and from the Earth screen later):
+
+1. **The thaw** on chapter 6's map (about 10 s): the ice sheet melts from Skåne to the mountains, the sea rises over Doggerland, Höga Kusten rises, the giants fade, reindeer walk north and the first people follow (a small reindeer-hunter camp, a picture, not a creature). Line: "The ice melted. The giants died out: scientists argue why. People came to Sweden."
+2. **The Earth screen's globe** fills with the six kingdoms' colours, one after another.
+3. **The path of life** as six pictures in a row: one cell → the coasts → the forests → the deserts → the continents → the poles, each with the child's stars and kingdom for that chapter.
+4. **The last atlas card**, "Life on the whole Earth": "From one cell to the whole planet. All life you met is one family, and you are part of it."
+5. Buttons: the Atlas, replay a chapter, the Earth screen (free play stays as [world.md](world.md) plans it).
+
+Everything reuses what exists (the pulse show, the chain's pictures, the Earth screen, the atlas, the stars). The only new code is the window that plays them in order.
+
+### 15.2 Open questions
+
+1. The name on the screen: "Mammals" (recommended) or "Warm-blooded" (decision 1).
+2. The colour #ef5350 beside the Arthropods' orange on a phone; deep red #d32f2f if they look alike.
+3. Is the nightly food a rule the child understands in one game? 16c's first playtest decides; the fallback is a higher Sugar price only (decision 3's other way).
+4. The end at the Last Glacial Maximum, with the giants' death only told (decision 7), or a fourth step "The Thaw"?
+5. The bed: Messel (recommended) or La Brea (decision 12).
+6. All "to check" marks of 3.1, 3.9 and 12.2 must be checked in 16f.
+7. `landAreas` replaces `splitAt` or sits beside it (16a decides with `map-check`).
+
+### 15.3 Sources
+
+PETM: McInerney and Wing 2011 (Annual Review of Earth and Planetary Sciences); Zachos et al. 2005; Gingerich 2006; Secord et al. 2012 (Sifrhippus); Gutjahr et al. 2017; Zeebe et al. 2016. Eocene warmth: Inglis et al. 2020 (Climate of the Past); Eberle and Greenwood 2012; Sluijs et al. 2009. Arctic Azolla: Brinkhuis et al. 2006 (Nature). Recovery after the asteroid: Lyson et al. 2019 (Science). Titanoboa: Head et al. 2009 (Nature). Whales: Thewissen et al. 1994, 2001, 2009; Gingerich et al. 2001; Lambert et al. 2010 (Livyatan); Bianucci et al. 2023 (Perucetus); Roman and McCarthy 2010 (the whale pump). Puijila: Rybczynski et al. 2009. Messel: UNESCO 1995; Franzen et al. 2015; Colleary et al. 2015; McNamara et al. 2011. Penguins: Acosta Hospitaleche 2014. Antarctic ice: DeConto and Pollard 2003 (Nature). CO₂ over the Cenozoic: Foster et al. 2017; Rae et al. 2021. Weathering: Raymo and Ruddiman 1992. Grasslands: Strömberg 2006, 2011; C4 grasses: Cerling et al. 1997 (Nature); horses: MacFadden 2005 (Science); Damuth and Janis 2011. Panama: O'Dea et al. 2016. Ice-age cycles: Hays, Imbrie and Shackleton 1976 (Science); Lisiecki and Raymo 2005. Ice cores: Petit et al. 1999 (Vostok); Lüthi et al. 2008 (EPICA). LGM: Clark et al. 2009 (Science); Tierney et al. 2020 (Nature, about −6 °C); Lambeck et al. 2014 (sea level). Antifreeze: Chen, DeVries and Cheng 1997. Snow algae and albedo: Lutz et al. 2016. The megafauna debate: Martin 1967; Barnosky et al. 2004; Stuart et al. 2004; Lorenzen et al. 2011; Sandom et al. 2014; Lord et al. 2020; Wang et al. 2021. Wrangel Island mammoths: Vartanyan et al. 1993. Humans: Leakey and Hay 1979 (Laetoli); Hublin et al. 2017; Higham et al. 2014; Green et al. 2010; the Nobel Prize 2022 (Pääbo). Sweden: Kashuba et al. 2019 (Huseby Klev); De Geer 1912 (the Swedish Time Scale); UNESCO 2000 (Höga Kusten); Kullman (Old Tjikko); Arrhenius 1896; Linnaeus 1758 (*Systema Naturae*, 10th edition).
