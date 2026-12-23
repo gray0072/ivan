@@ -16,7 +16,7 @@ Ett turordningsbaserat strategispel om hur livet fungerar, i stil med *Heroes of
 
 Du leder ett av tre riken genom jordens första hav, för ungefär 500 miljoner år sedan. Om 42 dagar (56 på Lätt) kommer **nedisningen**: de grunda haven fryser eller torkar ut. Sprid livet till tillräckligt många olika hav före den dagen, så lever ditt rike vidare.
 
-Det här är en **prototyp**: kapitel 1, 2 och 3 av 6 går att spela från början till slut, med enkel schematisk grafik och mjuka syntetiska ljud (ännu ingen musik). **Spelet finns på svenska**, med skolans ord (fotosyntes, cellandning, näringskedja, nedbrytare), och på engelska och ryska: välj språk (**SV**) högst upp på startskärmen. I spelet heter det *Livets riken*.
+Det här är en **prototyp**: kapitel 1, 2, 3 och 4 av 6 går att spela från början till slut, med enkel schematisk grafik och mjuka syntetiska ljud (ännu ingen musik). **Spelet finns på svenska**, med skolans ord (fotosyntes, cellandning, näringskedja, nedbrytare), och på engelska och ryska: välj språk (**SV**) högst upp på startskärmen. I spelet heter det *Livets riken*.
 
 ## Hur man kör
 
@@ -62,6 +62,14 @@ När kapitel 2 är klarat öppnar Jorden kapitel 3: karbon och perm, för 359–
 - **Bort från vattnet.** Mitt i kapitlet torkar träsket ut (**skogen faller sönder**): ditt hem behöver varelser som lever där det är torrt — fröet eller ägget. Senare låter ett **andra hem** och **Rådhuset** en koloni på land också anlita varelser.
 - **Det stora döendet** avslutar kapitlet: vulkaner gör havet varmt och surt (**⚗ surt vatten**), skal löses upp och det mesta livet dör. Livet måste finnas kvar i tillräckligt många biom; resultatet visar kedjan av orsaker.
 
+## Kapitel 4: Reptilernas gryning
+
+När kapitel 3 är klarat öppnar Jorden kapitel 4: trias, för 252–201 miljoner år sedan. Efter det stora döendet är landet en enda stor röd öken, Pangea, och de första dinosaurierna dyker upp.
+
+- **Ett femte rike: Reptilerna.** Fjällen håller kvar vattnet, så alla Reptiler lever i öknen: Megachirella, de första flygödlorna, Euparkeria, fytosaurien Rutiodon, de tidiga dinosaurierna Herrerasaurus och Plateosaurus. I strid **solar de sig** (+2 Anfall och Fart), **tappar svansen** så att nästa slag missar och **dånar** så att fienden blir svagare. Havsdjuren går tillbaka till havet med fisködlor och nothosaurier.
+- **Monsunen.** Våta och torra veckor turas om, och **kalendern** visar dem alla. En torr vecka får öknens Ängar mindre Vatten och **wadierna** torkar till sand som landarméer kan gå över; en våt vecka är de floder. En armé som inte tål torrt land dricker vid ett **vattenhål**. Nya ritningar: vax (det öppnar Kottepalmsträdgården), trehalos, salt och D-vitamin.
+- **Två stötar.** Dag 30 dränker **det långa regnet** saltslätten och gör den till en sjö. I slutet häller **vulkanerna i riftdalen** lava över din huvudstads dal: bygg i tid en **stad** långt från riften. Livet måste finnas kvar i tillräckligt många biom; resultatet visar kedjan av orsaker.
+
 ## Vad spelet lär ut
 
 Spelet följer läroplanen **Lgr22** i kemi och biologi för årskurs 4–7: atomer och molekyler som enkla partikelmodeller, surt och basiskt (pH), luft och syre, fotosyntes och cellandning, näringskedjor och materiens kretslopp (döda varelser sjunker som **havssnö** och deras atomer kommer tillbaka), anpassningar, evolution och biologisk mångfald, celler, bakterier och virus, och namnen på riktiga forntida arter. **Naturvetenskapsläget** i menyn har två nivåer: **Enkel** (bilder och ord, färgade platser när du bygger en molekyl) och **Avancerad** (formler, antal atomer och platser som bara visar sitt antal bindningar).
@@ -78,9 +86,9 @@ Spelet följer läroplanen **Lgr22** i kemi och biologi för årskurs 4–7: ato
 
 Välj den på startskärmen och på resultatskärmen; den sparas.
 
-- **Lätt**: 56 dagar före nedisningen (kapitel 2 och 3: 64 dagar till slutet, första stöten dag 36; inga brandveckor), liv behövs i 2 biom, svagare neutrala (× 0,7), fler atomer från början (× 1,5), en jägare, Ledarens senaste drag kan ångras.
-- **Medel**: 42 dagar (kapitel 2 och 3: 50, första stöten dag 29), 3 biom, två jägare; det senaste draget kan ångras.
-- **Svår**: 42 dagar (kapitel 2 och 3: 50, första stöten dag 29), 3 biom, starkare neutrala (× 1,2), färre atomer från början (× 0,7), två jägare, ingen ångra.
+- **Lätt**: 56 dagar före nedisningen (kapitel 2: 63 dagar till slutet, första stöten dag 36; kapitel 3 och 4: 64 dagar, första stöten dag 37; inga brandveckor; 4 torra veckor av 10 i monsunen), liv behövs i 2 biom, svagare neutrala (× 0,7), fler atomer från början (× 1,5), en jägare, Ledarens senaste drag kan ångras.
+- **Medel**: 42 dagar (kapitel 2: 42, första stöten dag 25; kapitel 3 och 4: 50, första stöten dag 30; 5 torra veckor av 8), 3 biom, två jägare; det senaste draget kan ångras.
+- **Svår**: 42 dagar (kapitel 2: 42, första stöten dag 25; kapitel 3 och 4: 50, första stöten dag 30; 6 torra veckor av 8), 3 biom, starkare neutrala (× 1,2), färre atomer från början (× 0,7), två jägare, ingen ångra.
 
 ## Spara och offline
 

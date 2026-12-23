@@ -36,7 +36,15 @@ const QuestUI = (() => {
     if (q.target) return G.objects.find((o) => o.id === q.target) || G.neutrals.find((n) => n.id === q.target) || null;
     if (q.kind === 'snow') return G.objects.filter((o) => o.t === 'snow').sort((a, b) => questDays(a.x, a.y) - questDays(b.x, b.y))[0] || null;
     // (session 13f: the nearest waterhole a Leader may drink at)
-    if (q.kind === 'drink') { const l = G.leaders.find((x) => waterholesFor(x).length); return l ? waterholesFor(l)[0].o : null; }
+    // (session 13h: none within reach of a path — all in fog, or behind a guard — the nearest waterhole of the selected
+    // Leader that may drink still: the Go draws the path towards it as far as the map is explored)
+    if (q.kind === 'drink') {
+      const l = G.leaders.find((x) => waterholesFor(x).length);
+      if (l) return waterholesFor(l)[0].o;
+      const s = [selLeader(), ...G.leaders].find((x) => x && armyCount(x.army) && canDrink(x));
+      const d = (o) => Math.max(Math.abs(o.x - s.x), Math.abs(o.y - s.y));
+      return s ? G.objects.filter((o) => o.t === 'waterhole' && !G.leaders.some((m) => m.x === o.x && m.y === o.y)).sort((a, b) => d(a) - d(b))[0] || null : null;
+    }
     return null;
   }
   // the way to do it (ui/colony.js ColonyUI.go): the path to the tile, or the screen it is done on

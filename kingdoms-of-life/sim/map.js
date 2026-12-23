@@ -55,3 +55,9 @@ function zoneAt(x, y) {
   for (const n of G.neutrals) if (Math.abs(n.x - x) <= 1 && Math.abs(n.y - y) <= 1) return n;
   return null;
 }
+// session 13h: the wild group (not a hunter) whose zone covers an object's tile, when the object's own guard is gone —
+// stepping on it starts that battle (a settlement site beside a dwelling's guard)
+function siteZone(o) {
+  if (guardOf(o)) return null;
+  return G.neutrals.find((n) => !n.hunter && Math.abs(n.x - o.x) <= 1 && Math.abs(n.y - o.y) <= 1) || null;
+}

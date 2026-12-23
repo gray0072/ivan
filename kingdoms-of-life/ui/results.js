@@ -18,7 +18,7 @@
 // screen and the menu.
 
 const ResultsUI = (() => {
-  const catName = () => tr(chapterData().cat.name).toLowerCase();
+  const catName = () => catLow(tr(chapterData().cat.name));
   // session 11e: "Will survive: 2 of 3 biomes", with the land rule "… · on land: 1"
   const survLine = (sc) => sc.needLand ? tr('Will survive: {n} of {k} biomes · on land: {l}', { n: sc.will, k: sc.needed, l: sc.land }) : tr('Will survive: {n} of {k} biomes', { n: sc.will, k: sc.needed });
   // "Life survived in 3 biomes", with the land rule "…, 1 of them on land"
@@ -142,6 +142,10 @@ const ResultsUI = (() => {
       '<p class="lead">' + tr(p.banner) + '</p></div></div>';
     html += '<div class="decide"><span class="lead">' + (np && !G.result ? tr('The game goes on. {cat} in {n} days.', { cat: tr(np.name), n: np.left }) : '') + '</span>' +
       '<button class="btn primary" data-act="close" data-default>' + tr('Continue') + '</button><button class="btn" data-act="threat">' + tr('Threat map') + '</button></div>';
+    // session 13h (chapter 4, Risk 4): the next pulse takes the capital — said here too, with the survival list's words
+    const capB = biomeAt(capital().x, capital().y), dw = np && np.last && !G.result && deadWords(capB);
+    if (dw) html += '<p class="warn">' + tr('At the end: your capital ({why}).', { why: tr(dw.short) }) + ' ' +
+      (Mentor.homeGo() ? tr('Raise a town far from the {biome}, in a biome that stays.', { biome: Txt.biome(capB) }) : tr('Your town in a biome that stays is your new home.')) + '</p>';
     html += '<ul class="threat">' + Object.keys(cat.changes).filter((b) => threatStep(b, k) === 'red' || threatStep(b, k) === 'yellow').map((b) => {
       const t = threatStep(b, k);
       return '<li class="' + t + '"><span class="sw" style="background:' + BIOMES[b].color + '"></span><b>' + Txt.biome(b) + '</b><span class="what">' +

@@ -211,5 +211,10 @@ function wayToAtom(atom, col) {
   }
   if (G.colonies.some((c) => c.b.exchange)) return { why: 'Trade for {atom} at the Metabolism Exchange.', params: { atom }, go: { kind: 'exchange', get: atom } };
   if (atom === 'C' && col.capital) return { why: 'The Colony Centre gives {n} C every day: end the day to get more.', params: { n: CENTRE_C[(col.b.centre || 1) - 1] }, go: { kind: 'endDay' } };
+  // (session 13h, the chapter 4 playtest: N stayed at 0 for 20 days with 1 300 C in the store, and the mentor's "trade at
+  // the Metabolism Exchange" had no button while the Exchange was not built: its way is to build it)
+  const cap = capital();
+  const plenty = ['C', 'N', 'P'].some((a) => a !== atom && (G.stock[a] || 0) >= EXCHANGE_PLENTY);
+  if (BUILDINGS.exchange && !cap.b.exchange && plenty) return { why: 'Build the Metabolism Exchange: trade the atoms you have plenty of for {atom}.', params: { atom }, go: { kind: 'build', key: 'exchange' } };
   return { why: 'Explore the map to find a source of {atom}.', params: { atom }, go: null };
 }

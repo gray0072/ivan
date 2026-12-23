@@ -94,6 +94,14 @@ function tr(s, params) {
   return out;
 }
 
+// session 13h: a catastrophe's or a pulse's name inside a sentence ("the {cat}") in small letters, but a proper name keeps
+// its capitals in English: "the Triassic extinction", "the Great Dying", "the Long Rain" (12h's playtest: "the great dying")
+const CAT_PROPER = /\b(great dying|long rain|cambrian|ordovician|silurian|devonian|carboniferous|permian|triassic|jurassic|cretaceous)\b/g;
+function catLow(s) {
+  const low = String(s).toLowerCase();
+  return I18N.lang === 'en' ? low.replace(CAT_PROPER, (w) => w.replace(/\b\w/g, (c) => c.toUpperCase())) : low;
+}
+
 // a short English word that means two things: the tables may hold it with its place, "Medium [difficulty]";
 // English, and a table without that entry, show tr(s)
 function trIn(place, s, params) {

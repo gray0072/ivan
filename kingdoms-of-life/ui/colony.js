@@ -588,10 +588,10 @@ const ColonyUI = (() => {
     }
     html += '</div>';
     // session 11e: only where the capital's biome vanishes (chapter 1); in chapter 2 the capital lives on with the right garrison
-    if (col.capital && !G.after && threatOf(biomeAt(col.x, col.y)) === 'red') html += '<p class="warn">' + tr('The capital stands in the Warm Shallows: they will vanish in the {cat}. Spread out!', { cat: tr(chapterData().cat.name).toLowerCase() }) + '</p>';
+    if (col.capital && !G.after && threatOf(biomeAt(col.x, col.y)) === 'red') html += '<p class="warn">' + tr('The capital stands in the Warm Shallows: they will vanish in the {cat}. Spread out!', { cat: catLow(tr(chapterData().cat.name)) }) + '</p>';
     else if (col.capital && !G.after && capitalCounts()) {
       const f = colonyFate(col);
-      html += '<p class="' + (f.survives ? 'ok' : 'warn') + '">' + tr('After the {cat} the capital lives on only with {n} creatures that live in {c} in its garrison: now {m}.', { cat: tr(chapterData().cat.name).toLowerCase(), n: SETTLE_MIN, c: Txt.cond(f.cond), m: f.n }) + '</p>';
+      html += '<p class="' + (f.survives ? 'ok' : 'warn') + '">' + tr('After the {cat} the capital lives on only with {n} creatures that live in {c} in its garrison: now {m}.', { cat: catLow(tr(chapterData().cat.name)), n: SETTLE_MIN, c: Txt.cond(f.cond), m: f.n }) + '</p>';
     }
     return html;
   }
@@ -650,7 +650,9 @@ const ColonyUI = (() => {
       if (next) html += '<div class="decide best"><span class="lead">' + tr('Next: the {b} of the town.', { b: Txt.building(next) }) + '</span><button class="btn primary" data-act="card" data-key="' + next + '">' + tr('Open') + '</button></div>';
     }
     html += '<p class="grey">' + tr('Level 4 and 5 creatures and new Leaders hatch only in the capital.') + '</p>';
-    html += '<p class="fact">' + tr('When the swamp dried, the animals that lived on in drier places were the ones that could lay eggs or seeds on dry ground. A second home far from the swamp is the same idea.') + '</p>';
+    // (session 13h: chapter 4's own fact — the playtest read chapter 3's swamp under a desert town)
+    html += '<p class="fact">' + (G.chapter === 4 ? tr('At the end of the Triassic, lava poured out where Pangaea split apart. Life lived on far from the cracks: in the deserts, the polar forests and the cold seas. A town far from the rift is the same idea.')
+      : tr('When the swamp dried, the animals that lived on in drier places were the ones that could lay eggs or seeds on dry ground. A second home far from the swamp is the same idea.')) + '</p>';
     return html;
   }
 
@@ -667,7 +669,7 @@ const ColonyUI = (() => {
 
   // ── a settlement: will it live through the catastrophe (its advice line) ──
   function settlementTop(col, plan) {
-    const f = colonyFate(col), cat = tr(chapterData().cat.name).toLowerCase();
+    const f = colonyFate(col), cat = catLow(tr(chapterData().cat.name));
     if (G.after) return '<div class="decide best"><span class="lead">' + tr('{n} creatures live here.', { n: f.n }) + '</span></div>';
     // session 11c: its life is safe and its Meadow is short of Water: that is the line
     const dry = f.survives && plan && plan.list.find((x) => x.col === col && x.dry);

@@ -44,7 +44,7 @@ const Mentor = (() => {
   // the params every hint may use, from the data (docs/game-ui.md rule 7)
   function params(extra) {
     const cat = chapterData().cat, cap = capital(), sc = survivalCount();
-    return Object.assign({ cat: tr(cat.name).toLowerCase(), biome: Txt.biome(biomeAt(cap.x, cap.y)), n: daysLeft(), will: sc.will, k: sc.needed }, extra || {});
+    return Object.assign({ cat: catLow(tr(cat.name)), biome: Txt.biome(biomeAt(cap.x, cap.y)), n: daysLeft(), will: sc.will, k: sc.needed }, extra || {});
   }
   function text(hid, extra) { return tr(HINTS[hid].text, params(extra)); }
 
@@ -108,7 +108,8 @@ const Mentor = (() => {
     // waterhole the Leaders see
     if (G.chapter === 4 && G.day === 1) say('welcome4', {}, () => UI.open('monsoon'));
     if (G.chapter === 4 && typeof weatherNow === 'function' && weatherNow() === 'dry') say('dryWeek', {}, () => UI.open('monsoon'));
-    const wh = G.chapter === 4 ? G.objects.find((o) => o.t === 'waterhole' && isSeen(o.x, o.y)) : null;
+    // (session 13h: not on day 1 next to the welcome — one pop-up at a time; the playtest saw both come together)
+    const wh = G.chapter === 4 && (G.day > 1 || G.hints.welcome4) ? G.objects.find((o) => o.t === 'waterhole' && isSeen(o.x, o.y)) : null;
     if (wh) say('waterhole1', { n: waterholeDays() }, () => { UI.closeAll(); Camera.centerOn(wh.x, wh.y, true); Render.dirty(); });
     if (G.chapter === 2 && G.day >= 3 && left > CAT_WARN_DAYS[0]) say('capital2', {}, () => UI.open('threat'));
     // session 12e, chapter 3 (a capital that stands until the end, spec/chapter3.md › 10.1): from day 3 the main thing
@@ -360,23 +361,46 @@ const Mentor = (() => {
   // a hire before a variant), the nearest of them; the realm its Leader walks in, and how many creatures that live there
   // in every stage the selected Leader and the capital's garrison have → { site, biome, cond, tier, kind, u, v, realm,
   // army, garrison, fit } or null
-  function homePlan() {
+  // (session 13h: `skip` — biomes left out: the goal line's last step plans the next biome that has no life yet)
+  function homePlan(skip) {
     const cap = capital(), d = (o) => Math.max(Math.abs(o.x - cap.x), Math.abs(o.y - cap.y));
     let best = null;
     for (const site of G.objects) {
       if (site.t !== 'site' || colonyAt(site.x, site.y) || !stays(site)) continue;
-      const b = biomeAt(site.x, site.y), cond = condAll(b), w = wayToLive(cond);
+      const b = biomeAt(site.x, site.y), cond = condAll(b);
+      if (skip && skip.includes(b)) continue;
+      const w = wayToLive(cond);
       if (!w) continue;
-      const score = w.tier * 100 + (w.kind === 'evolve' ? 50 : 0) + d(site);
+      // (session 13h: a site in another wild group's zone — two battles to found it — after the others of its tier)
+      const zone = G.neutrals.some((n) => !n.hunter && n.guards !== site.id && Math.abs(n.x - site.x) <= 1 && Math.abs(n.y - site.y) <= 1);
+      const score = w.tier * 100 + (w.kind === 'evolve' ? 50 : 0) + d(site) + (zone ? 40 : 0);
       if (!best || score < best.score) best = { site, b, cond, w, score };
     }
     if (!best) return null;
     const fit = (x) => x.n > 0 && canLive(x, best.cond), w = best.w;
+    // (session 13h: the Leader whose army has the most settlers — the playtest's Nest hired them into the second Leader,
+    // hatched beside the capital, while the line counted only the selected one's: "Get 9 settlers" for 5 days with 33)
+    let leader = selLeader(), army = countOf(leader.army, fit);
+    for (const x of G.leaders) { const n = countOf(x.army, fit); if (n > army) { leader = x; army = n; } }
     return { site: best.site, biome: best.b, cond: best.cond, tier: w.tier, kind: w.kind, u: w.u, v: w.v, realm: best.cond.includes('land') ? 'land' : 'water',
-      army: countOf(selLeader().army, fit), garrison: countOf(cap.garrison, fit), fit };
+      army, leader, garrison: countOf(cap.garrison, fit), fit };
   }
   // a stack that may walk with the plan's Leader: it can live in the plan's realm (the others wait in the capital)
   const walker4 = (p) => (x) => x.n <= 0 || canLive(x, [p.realm]);
+  // session 13h: the settlers swapped at home in one tap — the Leader's stacks that cannot walk in the plan's realm go to
+  // the garrison, the garrison's stacks that live in the plan's biome join the army → { out, apply } or null (no room)
+  function swapPlan(p, l, col) {
+    const walks = walker4(p), out = l.army.filter((x) => x.n > 0 && !walks(x)), into = col.garrison.filter((x) => x.n > 0 && p.fit(x));
+    const army = deepCopy(l.army.filter((x) => !out.includes(x))), garr = deepCopy(col.garrison.filter((x) => !into.includes(x)));
+    for (const x of into) if (!addStack(army, deepCopy(x))) return null;
+    for (const x of out) if (!addStack(garr, deepCopy(x))) return null;
+    if (!armyCount(army)) return null;
+    return { out: out.length, apply: () => {
+      l.army.splice(0, l.army.length, ...army);
+      col.garrison.splice(0, col.garrison.length, ...garr);
+      GameEvents.emit('transferred', { colony: col, leader: l, dir: 'toArmy', n: armyCount(into) });
+    } };
+  }
   // the tile to walk to on the way to (tx, ty) when the seen map has no way there yet (the Sea's way to the Deep runs
   // north through the rift, away from the goal at first): the shortest way over every passable tile the army can
   // breathe on, fog or not, and the farthest tile of it the Leader can reach now → { x, y }; or, when the next tile
@@ -397,7 +421,9 @@ const Mentor = (() => {
     }
     const way = [];
     for (let k = end; k >= 0 && prev[k] !== -1; k = prev[k]) way.push({ x: k % w, y: Math.floor(k / w) });
-    for (const t of way) if (!zoneAt(t.x, t.y) && !objectTile(t.x, t.y) && findPath(l, t.x, t.y)) return t;
+    // (session 13h: an object on the way is a way point too — the playtest's Sea Dwellers had a site and a Marine Snow
+    // between them and the way south, and no way point at all)
+    for (const t of way) if (!zoneAt(t.x, t.y) && findPath(l, t.x, t.y)) return t;
     for (let i = way.length - 1; i >= 0; i--) { const z = zoneAt(way[i].x, way[i].y); if (z) return { guard: z }; }
     return null;
   }
@@ -460,7 +486,10 @@ const Mentor = (() => {
     reeds: () => !objectById('srcReeds') || objectById('srcReeds').owner === 'player' || !!homeCol4(),
     mud: () => !objectById('srcMud') || objectById('srcMud').owner === 'player' || !!homeCol4(),
     home4: () => { if (homeCol4()) return true; const p = homePlan(); return !p || p.army + p.garrison >= SETTLE_MIN + 1; },
-    drink: () => (G.stats.drinks || 0) > 0 || !!homeCol4() || !homePlan() || homePlan().realm === 'water',
+    // (session 13h: nor of an army whose every stack tolerates ☀ — the playtest's Reptiles were sent 3 days off their way
+    // to a drink that changes nothing for them)
+    drink: () => (G.stats.drinks || 0) > 0 || !!homeCol4() || !homePlan() || homePlan().realm === 'water' ||
+      (!!selLeader() && selLeader().army.every((s) => s.n <= 0 || canLive(s, ['drought']))),
     settle4: () => !!homeCol4() || !homePlan(),
     town4: () => !!homeTown4() || !homeCol4()
   };
@@ -503,6 +532,10 @@ const Mentor = (() => {
       if (G.chapter === 4 && !findPath(l, to.x, to.y)) {
         const wp = wayPoint(l, to.x, to.y);
         // (a guard the Leader stands next to already: its card, where the battle is chosen)
+        // (session 13h: a guard the seen map has no way to yet — the playtest's Sea Dwellers were sent 8 days to a guard
+        // whose card said "No way there yet" — the Leader explores towards that guard first)
+        const tw = wp && wp.guard && !findPath(l, wp.guard.x, wp.guard.y) ? pathToward(l, wp.guard.x, wp.guard.y) : null;
+        if (tw) return { text: tr('Explore the way to the {biome}', { biome: Txt.biome(biomeAt(to.x, to.y)) }), tile: { x: tw.x, y: tw.y }, go: () => Play.goTo(tw.x, tw.y) };
         if (wp && wp.guard) return Object.assign({ text: tr('Beat the guard that blocks the way'), go: () => UI.open('neutral', { n: wp.guard }) }, findPath(l, wp.guard.x, wp.guard.y) ? { tile: tileOf(wp.guard) } : {});
         if (wp) return { text: text || tr(st.text), tile: wp, go: () => Play.goTo(wp.x, wp.y) };
       }
@@ -529,6 +562,9 @@ const Mentor = (() => {
       if (!r.ok && cap.builtDay === G.day) return { text: tr('One building a day: press End day'), dom: '#endDay', go: () => Play.endDay() };
       return town(tr(st.text), () => ColonyUI.go({ kind: 'build', key }));
     };
+    // (session 13h: "one Leader for the sea, one for the land" is not true of the Reptiles, whose first creatures all walk)
+    const landOnly = G.chapter === 4 && (KINGDOMS[G.kingdom].lines[4] || []).slice(0, 3).every((t) => canLive({ u: t[0] }, ['land']));
+    if (landOnly && (st.id === 'incubator' || st.id === 'leader2')) st = Object.assign({}, st, { text: st.id === 'incubator' ? 'Build the Leader Incubator: two Leaders settle two biomes at once' : 'Hatch the second Leader: two Leaders settle two biomes at once' });
     if (st.id === 'incubator') return build('incubator');
     // session 13f: chapter 4's line
     if (G.chapter === 4) { const t4 = target4(st, l, cap, walk, asm, town, build); if (t4) return t4; }
@@ -674,8 +710,24 @@ const Mentor = (() => {
   }
   // session 13f: where a step of chapter 4's line points (genes, incubator, leader2, acid and more3 as chapter 3's;
   // `settle4` is chapter 2's land step for the realm of the plan: the settlers swapped at home, the guard, the site)
-  function target4(st, l, cap, walk, asm, town, build) {
-    const p = homePlan(), biome = Txt.biome(p ? p.biome : 'desert'), need = SETTLE_MIN + 1;
+  function target4(st, l, cap, walk, asm, town, build, plan) {
+    // session 13h (the playtest: after the town the line said only "Now settle 3 biomes that stay: 1 of 3" and its list
+    // had no way on): the last step plans the next biome that has no life yet as the home was planned — its settlers,
+    // then its colony — with the count in front
+    if (st.id === 'more3' && !plan) {
+      const sc = survivalCount(), p2 = sc.will < sc.needed ? homePlan(survivingBiomes()) : null;
+      if (p2) {
+        const id = p2.army + p2.garrison >= SETTLE_MIN + 1 ? 'settle4' : 'home4';
+        const t = target4(TUTORIAL_CH4.find((x) => x.id === id), l, cap, walk, asm, town, build, p2);
+        if (t) return Object.assign({}, t, { text: tr('{will} of {k} biomes', { will: sc.will, k: sc.needed }) + ': ' + t.text });
+      }
+    }
+    const p = plan || homePlan(), biome = Txt.biome(p ? p.biome : 'desert'), need = SETTLE_MIN + 1;
+    // (session 13h: the settlers are in another Leader's army: that Leader goes, its path drawn to the site)
+    if (p && p.leader !== l && (st.id === 'drink' || st.id === 'settle4')) {
+      const g = { kind: 'pick', l: p.leader.id, name: p.leader.name, tx: p.site.x, ty: p.site.y };
+      return { text: tr('Send {name}: the settlers for the {biome} are in its army', { name: esc(tr(p.leader.name)), biome }), tile: tileOf(p.leader), go: () => ColonyUI.go(g) };
+    }
     if (st.id === 'calendar') return { text: tr(st.text), dom: '#cWx', go: () => UI.open('monsoon') };
     if (st.id === 'reeds') return walk(objectById('srcReeds'));
     if (st.id === 'mud') return walk(objectById('srcMud'));
@@ -692,7 +744,14 @@ const Mentor = (() => {
       const bad = l.army.some((x) => !walks(x));
       if (!bad && p.army >= need) return null;
       if (atHome && !bad && p.army + p.garrison < need) return nestWay(p, tr('Hire {n} settler for the {biome}: {unit}|Hire {n} settlers for the {biome}: {unit}', { n: need - p.army - p.garrison, biome, unit: Txt.stack({ u: p.u, v: p.v }) }), undefined, need - p.army - p.garrison);
-      if (atHome) return town(tr('Leave in the capital the creatures that cannot go to the {biome}, and take the settlers', { biome }), () => UI.open('colony', { col: cap }));
+      // (session 13h: the step acts at once — the playtest's Sea Dwellers stood 12 days at "Leave … and take the
+      // settlers" in a town window with no button for it: the stacks are moved by one tap, as chapter 2's realm ways do)
+      if (atHome) {
+        const sw = swapPlan(p, l, cap);
+        const text = sw && !sw.out ? tr('Take the settlers into the Leader\'s army') + ': ' + Txt.stack({ u: p.u, v: p.v }) : tr('Leave in the capital the creatures that cannot go to the {biome}, and take the settlers', { biome });
+        if (!sw) return town(text, () => UI.open('colony', { col: cap }));
+        return { text, dom: '#townBtn', go: () => { sw.apply(); Save.save(); HUD.update(); UI.open('colony', { col: cap }); } };
+      }
       return walk(cap, tr('Go home: the settlers for the {biome} wait in the capital', { biome }));
     };
     if (st.id === 'drink') return (p && swap()) || walk(waterhole4(l), tr(st.text, { n: waterholeDays() }));
@@ -701,13 +760,18 @@ const Mentor = (() => {
       const sw = swap(), site = p.site, atHome = l.x === cap.x && l.y === cap.y;
       if (sw) return sw;
       // the site's guard is stronger than the army: more settlers first (hired at home: they join the Leader)
-      const g = guardOf(site), est = g && battleEstimate(l, g);
-      if (g && est.wins < est.runs && !fleesFrom(g, l)) {
+      // (session 13h: the playtest's Nest was empty for 5 days while the line said "Hire more settlers": with none to
+      // hire, a guard the army beats at least half the time is fought — its card shows the estimate —, a stronger one
+      // waits for the week's new creatures, with their day)
+      const g = guardOf(site) || siteZone(site), est = g && battleEstimate(l, g), more = (cap.avail[p.tier] || 0) > 0;
+      if (g && est.wins < est.runs && !fleesFrom(g, l) && (more || est.wins * 2 < est.runs)) {
+        if (!more) return { text: tr('The guard of the site is strong: more settlers hatch on day {d}', { d: weekOf(G.day) * DAYS_PER_WEEK + 1 }), dom: '#endDay', go: () => Play.endDay() };
         if (atHome) return nestWay(Object.assign({}, p, { kind: 'hire' }), tr('Hire more settlers: the guard of the site is strong'));
         return walk(cap, tr('Go home and hire more settlers: the guard of the site is strong'));
       }
       if (l.x === site.x && l.y === site.y) return { text: tr('Found the colony here'), tile: tileOf(site), go: () => UI.open('object', { obj: site }) };
-      return walk(site, tr(st.text, { biome }));
+      // (session 13h: the next biome's colony — "it stays when the rift opens" was said of the home)
+      return walk(site, plan ? tr('Found a colony in the {biome}', { biome }) : tr(st.text, { biome }));
     }
     if (st.id === 'town4') {
       const c = homeCol4(), text = tr(st.text, { biome: Txt.biome(biomeAt(c.x, c.y)) }), r = canBuild(c, 'townHall');

@@ -304,7 +304,8 @@ function canHire(col, tier, n, variant, to) {
     return refuse('{unit} cannot live in the {biome}: hire it in the capital.', { unit: u, biome: biomeAt(col.x, col.y) }, { go: { kind: 'colony', id: capital().id }, realm: true });
   }
   const have = col.avail[tier] || 0;
-  if (!have) return refuse('No {unit} left in the Nest: new ones hatch at the start of the week.', { unit: u }, { go: { kind: 'endDay' }, empty: true });
+  // (session 13h: with the day — the playtest waited three days at an empty Nest with no date)
+  if (!have) return refuse('No {unit} left in the Nest: new ones hatch on day {d}, at the start of the week.', { unit: u, d: weekOf(G.day) * DAYS_PER_WEEK + 1 }, { go: { kind: 'endDay' }, empty: true });
   n = n === undefined ? have : Math.min(n, have);
   const cost = unitCost(u, n), missing = shortOf(cost);
   if (missing) {

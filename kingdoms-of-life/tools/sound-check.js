@@ -76,7 +76,19 @@ module.exports = async ({ page, phone, ev: ev0, shot, tap, sleep, log, send }) =
 
   // ── a scripted session: the expected effects fire ──
   await ev(`UI.closeAll(); true`); await since();
-  await ev(`Play.goTo(6, 13); Play.goTo(6, 13); true`); await sleep(1800);
+  // (session 13h: the blueprint is where this game's map put it — since 10e each game reshuffles the map — and the
+  // Leader starts two steps from it)
+  await ev(`(() => { const o = objectById('bpGlycine'), l = selLeader();
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const x = o.x + dx, y = o.y + dy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== 2 || !inMap(x, y) || !passable(x, y) || objectAt(x, y) || colonyAt(x, y) || zoneAt(x, y)) continue;
+      l.x = x; l.y = y; l.mp = leaderMaxMp(l); reveal(l.x, l.y, 3);
+      const p = findPath(l, o.x, o.y);
+      if (p && p.steps.length >= 2 && !p.steps[0].day) break;
+    }
+    Render.reset(); window.__bp = [o.x, o.y]; return [o.x, o.y, l.x, l.y]; })()`);
+  await since();
+  await ev(`Play.goTo(__bp[0], __bp[1]); Play.goTo(__bp[0], __bp[1]); true`); await sleep(1800);
   await expect('a walk to the glycine blueprint', ['step', 'blueprint']);
   await ev(`UI.closeAll(); (() => { const o = G.objects.find((x) => x.t === 'source' && !x.owner && !guardOf(x)) || objectById('srcUp'); const l = selLeader();
     const f = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [o.x + dx, o.y + dy]).find(([x, y]) => passable(x, y) && !objectAt(x, y) && !colonyAt(x, y));

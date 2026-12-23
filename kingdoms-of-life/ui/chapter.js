@@ -61,7 +61,7 @@ const ChapterUI = (() => {
       '<button class="btn danger" data-act="go">' + tr('Start chapter {n}', { n }) + '</button></div>';
     else html += '<button class="btn primary" data-act="start"' + (busy ? '' : ' data-default') + '>' + tr('Start chapter {n}', { n }) + '</button></div>';
     const d = pick.difficulty;
-    const dp = { days: ch.cat.days[d], cat: tr(ch.cat.name).toLowerCase(), k: ch.K[d] };
+    const dp = { days: ch.cat.days[d], cat: catLow(tr(ch.cat.name)), k: ch.K[d] };
     html += '<p class="grey">' + (ch.needLand ? tr('{days} days before the {cat}, life in {k} biomes needed, one of them on land.', dp) : tr('{days} days before the {cat}, life in {k} biomes needed.', dp)) + '</p>';
     if (INTRO[n]) html += '<p>' + tr(INTRO[n]) + '</p>';
     // session 11f: what survived the chapter before (its biggest stack in a settlement that lived, Progress.record)

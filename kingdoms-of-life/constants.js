@@ -82,6 +82,7 @@ const COSTLY_LOSS = 0.25;               // a sure victory that costs more than t
 const CENTRE_C = [60, 100, 140];         // C a day from the water, by the Colony Centre's level
 const SETTLE_C = 10;                    // C a day from a settlement
 const SETTLE_MIN = 8;                   // creatures a settlement needs (and keeps after a catastrophe)
+const EXCHANGE_PLENTY = 200;            // session 13h: atoms of another kind in the store that make "build the Exchange" the way to a missing atom
 const ARM_MS = 900;                    // the town advice's End day wakes up this long after the window is drawn (session 9a: no double-tap ends)
 const SETTLE_SUGAR = 10;                // Sugar to found a settlement
 const SNOW_SHARE = 0.25;                // the share of the dead's C and N that sinks as Marine Snow

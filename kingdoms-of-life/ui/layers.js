@@ -23,7 +23,7 @@ const LayersUI = (() => {
   function html() {
     const m = Layers.mode, f = Layers.facts();
     if (!f) return '';
-    const catName = tr(chapterData().cat.name).toLowerCase();
+    const catName = catLow(tr(chapterData().cat.name));
     let h = '<div class="lkTabs" role="group">' +
       '<button class="lkTab' + (m === 'danger' ? ' on' : '') + '" data-lk="danger" aria-pressed="' + (m === 'danger') + '">⚠ ' + tr('Danger') + '</button>' +
       '<button class="lkTab' + (m === 'life' ? ' on' : '') + '" data-lk="life" aria-pressed="' + (m === 'life') + '">🌱 ' + tr('Life') + '</button>' +

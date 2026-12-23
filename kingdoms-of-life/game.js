@@ -273,7 +273,7 @@ const Play = (() => {
     if (G.result) { showEnd(); return; }
     if (pulse) { showPulse(pulse); return; }
     const np = nextPulse();
-    UI.toast(tr('The wait stopped on day {n}: {cat} in {d} days.', { n: G.day, cat: tr(np ? np.name : chapterData().cat.name).toLowerCase(), d: np ? np.left : daysLeft() }), 'warn');
+    UI.toast(tr('The wait stopped on day {n}: {cat} in {d} days.', { n: G.day, cat: catLow(tr(np ? np.name : chapterData().cat.name)), d: np ? np.left : daysLeft() }), 'warn');
     hunterAttack();
   }
 
@@ -432,7 +432,7 @@ let catLost = 0;
 GameEvents.on('settlementLost', ({ why }) => {
   // session 11e: a pulse before the end (G.after not set yet) says it in its own window, after its show: no toast
   if (why !== 'catastrophe' || !G.after) return;
-  if (!catLost++) setTimeout(() => { UI.toast(tr('The {cat} took {n} settlement.|The {cat} took {n} settlements.', { n: catLost, cat: tr(chapterData().cat.name).toLowerCase() }), 'warn', () => UI.open('catastrophe')); catLost = 0; }, 0);
+  if (!catLost++) setTimeout(() => { UI.toast(tr('The {cat} took {n} settlement.|The {cat} took {n} settlements.', { n: catLost, cat: catLow(tr(chapterData().cat.name)) }), 'warn', () => UI.open('catastrophe')); catLost = 0; }, 0);
 });
 
 // ---------- boot ----------

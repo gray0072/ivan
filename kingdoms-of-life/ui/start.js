@@ -35,7 +35,7 @@ const Start = (() => {
     // the difficulty
     $('diffPick').innerHTML = DIFFICULTIES.map((d) => '<button data-d="' + d + '" aria-pressed="' + (d === difficulty) + '">' + trIn('difficulty', d[0].toUpperCase() + d.slice(1)) + '</button>').join('');
     const ch = CHAPTERS[1];
-    $('diffNote').innerHTML = tr('{days} days before the {cat}, life in {k} biomes needed.', { days: ch.cat.days[difficulty], cat: tr(ch.cat.name).toLowerCase(), k: ch.K[difficulty] }) +
+    $('diffNote').innerHTML = tr('{days} days before the {cat}, life in {k} biomes needed.', { days: ch.cat.days[difficulty], cat: catLow(tr(ch.cat.name)), k: ch.K[difficulty] }) +
       // session 10e: each new game deals the map's things anew (sim/mapgen.js)
       ' ' + tr('A new map every game.');
     const has = Save.has();

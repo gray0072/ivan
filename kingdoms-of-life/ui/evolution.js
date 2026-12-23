@@ -36,7 +36,7 @@ const EvoUI = (() => {
     const c = CONDITIONS[A.tol], p = newPlaces(base, dev, 'env');
     let t = tr('Tolerates {c}.', { c: c.icon + ' ' + tr(c.name).toLowerCase() });
     if (p.now.length) t += ' ' + tr('Can live in: {list}.', { list: p.now.map(Txt.biome).join(', ') });
-    if (p.after.length && !G.after) t += ' ' + tr('Survives the {cat} in: {list}.', { cat: tr(chapterData().cat.name).toLowerCase(), list: p.after.map(Txt.biome).join(', ') });
+    if (p.after.length && !G.after) t += ' ' + tr('Survives the {cat} in: {list}.', { cat: catLow(tr(chapterData().cat.name)), list: p.after.map(Txt.biome).join(', ') });
     return t;
   }
 
@@ -108,7 +108,7 @@ const EvoUI = (() => {
 
   // ── the survival counter: each settlement through the catastrophe ──
   UI.views.survival = () => {
-    const sc = survivalCount(), cat = chapterData().cat, left = daysLeft(), catName = tr(cat.name).toLowerCase();
+    const sc = survivalCount(), cat = chapterData().cat, left = daysLeft(), catName = catLow(tr(cat.name));
     // session 11e: the land rule — the counter says how many are on land, the lead says which biomes are
     let html = '<h2>' + (sc.needLand ? tr('Will survive: {n} of {k} biomes · on land: {l}', { n: sc.will, k: sc.needed, l: sc.land }) : tr('Will survive: {n} of {k} biomes', { n: sc.will, k: sc.needed })) + '</h2>';
     html += '<p class="lead">' + tr('After the {cat} (in {n} days) life must remain in {k} biomes: start settlements there with creatures that can live in them.', { cat: catName, n: left, k: sc.needed }) +
@@ -181,7 +181,8 @@ const EvoUI = (() => {
       btns += '<button class="btn" data-act="evo">🧬 ' + tr('Evolution') + '</button>';
       acts.evo = () => UI.open('evolve', { tier: m.tier });
     }
-    if (out.week === HUNTER_START_WEEK && G.neutrals.some((n) => n.hunter)) html += '<p class="warn">' + tr('Hunters came out! Each night they swim towards your sources and settlements: their way is drawn on the map.') + '</p>' + Mentor.inline('firstHunter');
+    // (session 13h: on land hunters walk: "swim" was chapter 1's word)
+    if (out.week === HUNTER_START_WEEK && G.neutrals.some((n) => n.hunter)) html += '<p class="warn">' + (twoRealms() ? tr('Hunters came out! Each night they move towards your sources and settlements: their way is drawn on the map.') : tr('Hunters came out! Each night they swim towards your sources and settlements: their way is drawn on the map.')) + '</p>' + Mentor.inline('firstHunter');
     html += '<p>' + tr('Neutrals grew stronger.') + (out.breath && out.breath.breath < 0 ? ' ' + tr('Breathing took {n} % of the planet\'s oxygen this week.', { n: fmtDec(-out.breath.breath, 2) }) : '') + '</p>';
     if (m) { const ml = Mentor.inline('firstMutation'); html += ml || '<p class="fact">' + tr('In nature nobody chooses genes: they change by chance, and the environment decides who survives.') + '</p>'; }
     // the mentor's quest and question of the week (ui/quests.js, session 9d)

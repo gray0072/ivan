@@ -16,7 +16,7 @@ A turn-based strategy game about how life works, in the style of *Heroes of Migh
 
 You lead one of three kingdoms through the first seas of the Earth, about 500 million years ago. In 42 days (56 on Easy) the **glaciation** comes: the shallow seas will freeze or dry up. Spread life into enough different seas before that day, and your kingdom lives on.
 
-This is a **prototype**: chapters 1, 2 and 3 of 6 are playable from start to end, with schematic graphics and soft synthesized sounds (no music yet). Playable in English, Russian or Swedish (with the Swedish school words): pick the language at the top of the start screen.
+This is a **prototype**: chapters 1, 2, 3 and 4 of 6 are playable from start to end, with schematic graphics and soft synthesized sounds (no music yet). Playable in English, Russian or Swedish (with the Swedish school words): pick the language at the top of the start screen.
 
 ## How to run
 
@@ -62,6 +62,14 @@ When chapter 2 is passed, the Earth screen opens chapter 3: the Carboniferous an
 - **Away from the water.** At the middle of the chapter the swamp dries (**the forest breaks apart**): your home needs creatures that live where it is dry — the seed or the egg. Later a **second home** and the **Town Hall** let a land colony hire creatures too.
 - **The Great Dying** ends the chapter: volcanoes make the sea warm and sour (**⚗ acidic water**), shells dissolve and most life dies. Life must remain in enough biomes; the result shows the chain of why.
 
+## Chapter 4: Dawn of the Reptiles
+
+When chapter 3 is passed, the Earth screen opens chapter 4: the Triassic, 252–201 million years ago. After the Great Dying the land is one huge red desert, Pangaea, and the first dinosaurs appear.
+
+- **A fifth kingdom: the Reptiles.** Scales keep the water in, so every Reptile lives in the desert: Megachirella, the first pterosaurs, Euparkeria, the phytosaur Rutiodon, the early dinosaurs Herrerasaurus and Plateosaurus. In battle they **Bask** in the sun (+2 Attack and Speed), **drop the tail** so the next strike misses, and **boom** to make the enemy weaker. The Sea Dwellers go back to the sea with ichthyosaurs and nothosaurs.
+- **The monsoon.** Wet and dry weeks take turns, and the **calendar** shows them all. In a dry week the desert's Meadows get less Water and the **wadis** dry into sand that land armies can cross; in a wet week they are rivers. An army that cannot stand dry land drinks at a **waterhole**. New blueprints: wax (it opens the Cycad Garden), trehalose, salt and vitamin D.
+- **Two pulses.** On day 30 the **Long Rain** floods the salt flat and makes it a lake. At the end the **volcanoes of the rift** pour lava over the valley of your capital: raise a **town** far from the rift in time. Life must remain in enough biomes; the result shows the chain of why.
+
 ## What it teaches
 
 The game follows the Swedish school curriculum **Lgr22** in chemistry and biology for grades 4–7: atoms and molecules as simple particle models, acids and bases (pH), air and oxygen, photosynthesis and cellular respiration, food chains and the cycle of matter (dead creatures sink as **Marine Snow**, and their atoms come back), adaptations, evolution and biological diversity, cells, bacteria and viruses, and the names of real ancient species. The **science mode** in the menu has two levels: **Basic** (pictures and words, coloured places when you build a molecule) and **Advanced** (formulas, atom counts and places marked only by their number of bonds).
@@ -78,9 +86,9 @@ The game follows the Swedish school curriculum **Lgr22** in chemistry and biolog
 
 Pick it on the start screen and on the result screen; it is remembered.
 
-- **Easy:** 56 days before the glaciation (chapters 2 and 3: 64 days to the end, the first pulse on day 36; no fire weeks), life needed in 2 biomes, neutrals weaker (× 0.7), more atoms at the start (× 1.5), one hunter, the Leader's last move can be undone.
-- **Medium:** 42 days (chapters 2 and 3: 50, the first pulse on day 29), 3 biomes, two hunters; the last move can be undone.
-- **Hard:** 42 days (chapters 2 and 3: 50, the first pulse on day 29), 3 biomes, neutrals stronger (× 1.2), fewer atoms at the start (× 0.7), two hunters, no undo.
+- **Easy:** 56 days before the glaciation (chapter 2: 63 days to the end, the first pulse on day 36; chapters 3 and 4: 64 days, the first pulse on day 37; no fire weeks; 4 dry weeks of 10 in the monsoon), life needed in 2 biomes, neutrals weaker (× 0.7), more atoms at the start (× 1.5), one hunter, the Leader's last move can be undone.
+- **Medium:** 42 days (chapter 2: 42, the first pulse on day 25; chapters 3 and 4: 50, the first pulse on day 30; 5 dry weeks of 8), 3 biomes, two hunters; the last move can be undone.
+- **Hard:** 42 days (chapter 2: 42, the first pulse on day 25; chapters 3 and 4: 50, the first pulse on day 30; 6 dry weeks of 8), 3 biomes, neutrals stronger (× 1.2), fewer atoms at the start (× 0.7), two hunters, no undo.
 
 ## Saving and offline
 

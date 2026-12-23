@@ -129,7 +129,7 @@ const FossilUI = (() => {
       card: () => UI.open('atlasCard', { id: b.card, back: { name: 'fossilMap', data } })
     };
     if (b.dug) {
-      decide = '<p class="lead ok">' + tr('You found the fossil bed! The third star is yours when life lives through the {cat}.', { cat: tr(chapterData().cat.name).toLowerCase() }) + '</p>' +
+      decide = '<p class="lead ok">' + tr('You found the fossil bed! The third star is yours when life lives through the {cat}.', { cat: catLow(tr(chapterData().cat.name)) }) + '</p>' +
         (ATLAS[b.card] ? '<div class="decide"><button class="btn primary" data-act="card">📖 ' + tr(ATLAS[b.card].title) + '</button></div>' : '');
     } else if (obj) {
       const l = selLeader(), here = l.x === obj.x && l.y === obj.y;
@@ -168,7 +168,7 @@ const FossilUI = (() => {
       if (typeof document === 'undefined' || !G) return;
       const card = ATLAS[G.bed.card] ? G.bed.card : null;   // (session 13e: Ghost Ranch's card comes in 13f)
       UI.queue({ id: 'dug', html: '<h3>⛏ ' + tr('You found a fossil bed!') + '</h3>' + (card ? '<p class="lead">' + esc(tr(ATLAS[card].fact)) + '</p>' : '') +
-        '<p class="ok">★★★ ' + tr('The third star is yours when life lives through the {cat}.', { cat: tr(chapterData().cat.name).toLowerCase() }) + '</p>',
+        '<p class="ok">★★★ ' + tr('The third star is yours when life lives through the {cat}.', { cat: catLow(tr(chapterData().cat.name)) }) + '</p>',
         btns: card ? '<button class="btn" data-act="card">📖 ' + tr('Open the card') + '</button>' : '', actions: { card: () => UI.open('atlasCard', { id: card }) } });
     });
   }

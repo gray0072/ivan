@@ -65,7 +65,9 @@ const Cards = (() => {
     const T = OBJECT_TYPES[obj.t], biome = biomeAt(obj.x, obj.y);
     const p = pic((c, s) => Art.object(obj, c, s / 2, s / 2, s));
     let title = tr(T.name), sub = Txt.biome(biome), body = '';
-    const guard = guardOf(obj);
+    // (session 13h: a site in the zone of another wild group — the playtest's Upland site beside the Cycad Grove's guard —
+    // is guarded by it too: stepping on it starts that battle)
+    const guard = guardOf(obj) || (obj.t === 'site' ? siteZone(obj) : null);
     let decision = guard ? '' : goBlock(obj.x, obj.y);
     if (obj.t === 'source') {
       const k = SOURCE_KINDS[obj.kind];
@@ -121,12 +123,19 @@ const Cards = (() => {
       }
       // what the catastrophe does here, before the creatures are left (a settlement in a vanishing biome is lost)
       if (!col && !G.after) {
-        const cat = tr(chapterData().cat.name).toLowerCase(), kind = threatOf(biome);
+        const cat = catLow(tr(chapterData().cat.name)), kind = threatOf(biome);
         let fate = '';
         // session 11e: a dead biome that stays passable (chapter 2) dies on the day of its pulse
         if (kind === 'red' && chapterData().cat.deadPassable) fate = line(tr('The {biome} dies on day {d} ({cat}): nothing can live there after it. Settle a biome that stays too.', { biome: Txt.biome(biome), d: Txt.deathPulse(biome).day, cat: tr(Txt.deathPulse(biome).name) }), 'warn');
         else if (kind === 'red') fate = line(tr('The {biome} vanishes in the {cat}: nobody survives here. Settle a biome that stays too.', { biome: Txt.biome(biome), cat }), 'warn');
         else if (kind === 'yellow') fate = line(tr('In the {cat} the {biome} becomes {c}: only creatures that tolerate it will live on here.', { cat, biome: Txt.biome(biome), c: Txt.condWords(condAfter(biome)) }), 'warn');
+        // session 13h: a pulse before the end that changes the biome, with its day (chapter 4's salt flat: the Long Rain
+        // floods it on day 30, then the end turns the lake sour)
+        const P = catPulses();
+        for (let k = pulsesDone() + 1; k < P.length; k++) {
+          if (threatStep(biome, k) !== 'yellow') continue;
+          fate = line(tr('On day {d} ({cat}) the {biome} becomes {c}: only creatures that live in it stay here.', { d: pulseDay(k - 1), cat: catLow(tr(P[k - 1].name)), biome: Txt.biome(biome), c: Txt.condWords(condStage(biome, k)) }), 'warn') + fate;
+        }
         if (l.x === obj.x && l.y === obj.y && !guard) decision = fate + decision; else body += fate;
       }
       if (!col) body += line(tr('Conditions here: {c}.', { c: Txt.condWords(cond) }));
@@ -347,9 +356,9 @@ const Cards = (() => {
       body += line(who.length === army.length ? tr('Your whole army can live here.') : who.length ? tr('Can live here: {list}.', { list: who.map((s) => Txt.stack(s)).join(', ') }) : tr('Nobody in your army can live here: crossing costs × {k}.', { k: fmtDec(NOTOL_MOVE_MULT) }), who.length === army.length ? 'ok' : 'warn');
       body += line(tr('Move cost: {n}.', { n: fmtDec(B.move) }) + ' ' + tr(B.gives));
       const cat = chapterData().cat;
-      body += line(after === null ? tr('After the {cat}: vanishes.', { cat: tr(cat.name).toLowerCase() }) :
-        JSON.stringify(after) === JSON.stringify(B.cond) ? tr('After the {cat}: does not change.', { cat: tr(cat.name).toLowerCase() }) :
-          tr('After the {cat}: becomes {c}.', { cat: tr(cat.name).toLowerCase(), c: Txt.condWords(after) }), after === null ? 'warn' : '');
+      body += line(after === null ? tr('After the {cat}: vanishes.', { cat: catLow(tr(cat.name)) }) :
+        JSON.stringify(after) === JSON.stringify(B.cond) ? tr('After the {cat}: does not change.', { cat: catLow(tr(cat.name)) }) :
+          tr('After the {cat}: becomes {c}.', { cat: catLow(tr(cat.name)), c: Txt.condWords(after) }), after === null ? 'warn' : '');
     }
     return { html: head(p, Txt.biome(id), '') + body, onOpen: drawPics };
   };
@@ -412,7 +421,7 @@ const Cards = (() => {
   // the step that kills the Master of the Era says so; the land rule is said under the goal.
   UI.views.threat = (data) => {
     const cat = chapterData().cat, K = chapterData().K[G.difficulty], P = catPulses(), multi = P.length > 1, done = pulsesDone();
-    if (G.result) return { html: '<h2>' + cat.icon + ' ' + tr('The {cat} has come.', { cat: tr(cat.name).toLowerCase() }) + '</h2><div class="decide"><button class="btn primary" data-act="result" data-default>' + tr('Result') + '</button></div>', actions: { result: () => UI.open('result') } };
+    if (G.result) return { html: '<h2>' + cat.icon + ' ' + tr('The {cat} has come.', { cat: catLow(tr(cat.name)) }) + '</h2><div class="decide"><button class="btn primary" data-act="result" data-default>' + tr('Result') + '</button></div>', actions: { result: () => UI.open('result') } };
     const sel = (data && data.step) || 0;   // the pulse shown (1-based), 0: the next one
     const k = clamp(sel > done ? sel : done + 1, done + 1, P.length), p = P[k - 1], day = pulseDay(k - 1), left = Math.max(0, day - G.day);
     const sc = survivalCount(), cap = capital(), capB = biomeAt(cap.x, cap.y), np = nextPulse();
@@ -425,7 +434,7 @@ const Cards = (() => {
       (sc.needLand ? ' ' + tr('At least {l} of them on land: {list}.', { l: sc.needLand, list: biomesAfter().filter(landBiome).map(Txt.biome).join(', ') }) : ''), 'lead');
     const survTxt = sc.needLand ? tr('Will survive: {n} of {k} biomes · on land: {l}', { n: sc.will, k: sc.needed, l: sc.land }) : tr('Will survive: {n} of {k} biomes', { n: sc.will, k: sc.needed });
     html += '<div class="decide"><button class="btn primary" data-act="surv">' + survTxt + ' →</button>' +
-      '<button class="btn" data-act="await">⏩ ' + (multi && np ? tr('Skip to day {d}', { d: np.day }) : tr('Await the {cat}', { cat: tr(cat.name).toLowerCase() })) + '</button></div>';
+      '<button class="btn" data-act="await">⏩ ' + (multi && np ? tr('Skip to day {d}', { d: np.day }) : tr('Await the {cat}', { cat: catLow(tr(cat.name)) })) + '</button></div>';
     if (typeof QuestUI !== 'undefined') html += QuestUI.threatLine();
     if (threatOf(capB) === 'red') html += line(tr('Your capital stands in the {biome}: it will die with it. Life goes on only in settlements in biomes that stay.', { biome: Txt.biome(capB) }), 'warn');
     // session 12e: a capital that stands until the end (chapter 3): at a pulse before it only its wet creatures die
