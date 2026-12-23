@@ -24,6 +24,7 @@ Top down. This file is the overall picture on one page. The files in `spec/` hol
 | 12 | [spec/chapter3.md](spec/chapter3.md) | chapter 3 "Forests and Giants" (Carboniferous – Permian): a design draft with the decisions for the owner (Flora as the 4th kingdom, the Peat Bog and O₂, the Rainforest Collapse and the Great Dying); nothing of it is built |
 | 13 | [spec/chapter4.md](spec/chapter4.md) | chapter 4 "Dawn of the Reptiles" (Triassic): a design draft with the decisions for the owner (the Reptiles as the 5th kingdom, water and the monsoon, waterholes, the Long Rain and the end-Triassic volcanoes); nothing of it is built |
 | 14 | [spec/chapter5.md](spec/chapter5.md) | chapter 5 "Age of Dinosaurs" (Jurassic – Cretaceous): a design draft with the decisions for the owner (no new kingdom: the dinosaurs and birds are the Reptiles', light and the dark winter, two continents and drift rafts, the High Sea and the asteroid); nothing of it is built |
+| 15 | [docs/owner-notes-1.md](docs/owner-notes-1.md) | the owner's play notes of 2026-12-23 (20 notes: map taps and routes, the meeting of Leaders, stacks and cards, colonies and economy, the look of the Leaders and of my things) and the sessions 15a–15d that build them |
 
 ## The picture of the game
 
