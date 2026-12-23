@@ -183,6 +183,7 @@ const Cards = (() => {
       colony: () => UI.open('colony', { col: colonyAt(obj.x, obj.y) }),
       setDec: (b) => { const i = +b.dataset.i; settlePick.n[i] = Math.max(0, (settlePick.n[i] || 0) - 1); UI.refresh(); },
       setInc: (b) => { const i = +b.dataset.i, st = selLeader().army[i]; settlePick.n[i] = Math.min(st.n, (settlePick.n[i] || 0) + 1); UI.refresh(); },
+      setKeep: () => { keepOne(selLeader()); UI.refresh(); },
       setAll: (b) => { const i = +b.dataset.i, st = selLeader().army[i]; settlePick.n[i] = (settlePick.n[i] || 0) < st.n ? st.n : 0; UI.refresh(); },
       settle: () => {
         const r = settle(selLeader(), settleList());
@@ -265,7 +266,7 @@ const Cards = (() => {
   // need), then Found with its price, or the refusal and its way out
   function settleBlock(l, obj, cond) {
     const key = l.id + ':' + obj.id + ':' + l.army.map((s) => s.u + s.v + s.n).join(',');
-    if (settlePick.key !== key) { settlePick = { key, n: {} }; for (const i of defaultSettlers(l)) settlePick.n[i] = l.army[i].n; }
+    if (settlePick.key !== key) { settlePick = { key, n: {} }; for (const i of defaultSettlers(l)) settlePick.n[i] = l.army[i].n; keepOne(l); }
     if (!settlerStacks(l).length) {
       const r = noSettlers(biomeAt(obj.x, obj.y), cond);
       return '<p class="warn">' + Txt.why(r) + '</p>' + (r.go ? '<div class="decide">' + wayBtn(r.go) + '</div>' : '');
@@ -283,8 +284,18 @@ const Cards = (() => {
     html += '</div>';
     const r = canSettle(l, settleList());
     if (r.ok) html += '<div class="decide"><button class="btn primary" data-act="settle">' + tr('Start the settlement') + '</button><span class="cost">' + Txt.atoms(r.cost) + ' · ' + tr('{n} creatures stay', { n: r.n }) + '</span></div>';
+    // (session 11i: the whole army picked — the Leader keeps one: one button leaves one creature with it)
+    else if (r.keep) html += '<div class="decide"><span class="warn">' + Txt.why(r) + '</span><button class="btn primary" data-act="setKeep">' + tr('Keep one with the Leader') + '</button></div>';
     else html += '<div class="decide"><span class="warn">' + Txt.why(r) + '</span>' + (r.go ? wayBtn(r.go) : '') + '</div>';
     return html;
+  }
+  // session 11i (the 11h–11i playtest: a Leader with one stack of 9 lichens on a land site saw "A Leader keeps at least
+  // one creature." and no button — the default picked the whole stack): the biggest picked stack leaves one creature
+  function keepOne(l) {
+    const picked = Object.keys(settlePick.n).map(Number).filter((i) => settlePick.n[i] > 0);
+    if (picked.reduce((a, i) => a + settlePick.n[i], 0) < armyCount(l.army)) return;
+    const big = picked.sort((a, b) => settlePick.n[b] - settlePick.n[a])[0];
+    if (big !== undefined) settlePick.n[big] -= 1;
   }
 
   // ── a neutral ──

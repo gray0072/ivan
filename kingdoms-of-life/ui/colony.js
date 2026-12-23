@@ -76,6 +76,8 @@ const ColonyUI = (() => {
     if (go.kind === 'build' && go.unit) return tr('Hire {unit}', { unit: Txt.unit(go.unit) });
     if (go.kind === 'build' && go.realm) return tr('Build the {b}', { b: Txt.building(go.key) });
     if (go.kind === 'evolve' && go.unit) return tr('Evolution: {unit}', { unit: Txt.unit(go.unit) });
+    // (session 11i: the way names the building — the playtest: "To the building" was vague)
+    if (go.kind === 'build' && BUILDINGS[go.key]) return tr(capital().b[go.key] ? 'Raise the {b}' : 'Build the {b}', { b: Txt.building(go.key) });
     return go.kind === 'tile' ? tr('Show on the map') : go.kind === 'build' ? tr('To the building') : go.kind === 'blueprint' ? tr('Assemble') :
       go.kind === 'exchange' ? tr('To the Exchange') : go.kind === 'endDay' ? tr('End day') : go.kind === 'leader' ? tr('Leader card') :
         go.kind === 'evolve' ? tr('Evolution') : go.kind === 'colony' ? tr('Open') : go.kind === 'fossilMap' ? tr('Fossil map') : tr('Go');
@@ -102,8 +104,64 @@ const ColonyUI = (() => {
   // (session 11c: a level with its own name — the Archaeopteris Grove — is named without a number)
   const bName = (key, lvl) => (BUILDINGS[key].levelNames && BUILDINGS[key].levelNames[lvl] ? esc(tr(BUILDINGS[key].levelNames[lvl])) : Txt.building(key) + (BUILDINGS[key].levels.length > 1 && lvl ? ' ' + lvl : ''));
 
+  // ── session 11i: in chapter 2 the capital's advice follows the goal line (ui/mentor.js Mentor.tutTarget) ──
+  // (the 11h playtest: the town's top line named chapter 1's next step — "Open … for the Deep Basin" — beside the goal
+  // line; a child saw two different "do this" lines.) A step done in the town (build, hatch the second Leader, hire, open
+  // a variant, wait for tomorrow's building) is the advice itself, in the goal line's words, with the button that does
+  // it, or why not and the way out; a step on the map or in the Blueprint Book comes when the town has nothing else to
+  // do, in place of End day; while the goal line plans the land settlers, chapter 1's settler plan (envNeeded,
+  // settlerFor) stays out of the advice. Chapter 1 is as before.
+  const goalStep = (col) => (G.chapter === 2 && col.capital && typeof Mentor !== 'undefined' ? Mentor.tutTarget() : null);
+  function goalAdvice(col, t) {
+    const text = t.text, a = t.act || {};
+    if (t.dom === '#endDay') return { text, btn: tr('End day'), act: 'endDay' };
+    const key = a.build || (t.step === 'incubator' || t.step === 'genes' ? t.step : null);
+    if (key) {
+      const r = canBuild(col, key);
+      if (r.ok) return { text, btn: tr('Build'), act: 'build', key };
+      // (the goal's words are the goal line's own; here the short head, so the reason fits the advice's two lines)
+      if (r.today) return { text: tr('Next: the {b}.', { b: Txt.building(key) }) + ' ' + tr('One building a day: press End day'), btn: tr('End day'), act: 'endDay' };
+      return whyAdvice(col, tr('Next: the {b}.', { b: Txt.building(key) }), r);
+    }
+    if (t.step === 'leader2' && col.b.incubator) {
+      const r = canHireLeader(col);
+      if (r.ok) return { text, btn: tr('Hatch a second Leader'), act: 'leader' };
+      return whyAdvice(col, tr('Next: the {b}.', { b: Txt.building('incubator') }), r);
+    }
+    if (a.evolve) return { text, btn: '🧬 ' + tr('Evolution'), act: 'evolve', tier: a.evolve };
+    // (the goal's variant waits for DNA: what brings it sooner, as the goal line says it — not a hire of another Nest)
+    if (t.wait === 'dna') return goalOut(t);
+    if (a.hire) {
+      const want = a.n > 0 ? a.n : Infinity;
+      let n = Math.min(maxHire(col, a.hire, a.v), want);
+      while (n > 0 && !canHire(col, a.hire, n, a.v, a.to).ok) n--;
+      if (n > 0) return { text, btn: hireLabel(col, a.hire, n), act: 'hire', tier: a.hire, n, v: a.v, to: a.to };
+      return whyAdvice(col, text + '.', canHire(col, a.hire, 1, a.v, a.to));
+    }
+    return null;
+  }
+  // the goal's step cannot be done now: why, and its way out (short of C: a source to capture is named; a way out that
+  // is the night is the advice's own End day, armed as always)
+  function whyAdvice(col, head, r) {
+    const wc = r.missing && r.missing.C ? wayToAtom('C', col) : null;
+    const line = head + ' ' + Txt.why(r) + (wc && wc.go && wc.go.kind === 'tile' ? ' ' + Txt.why(wc) : '');
+    if (r.go && r.go.kind === 'endDay') return { text: line, btn: tr('End day'), act: 'endDay' };
+    return { text: line, btn: r.go ? goLabel(r.go) : null, go: r.go };
+  }
+  // a goal line's step that is not done in the town: its own button (the goal line's tap) → an advice
+  function goalOut(t) {
+    // (a realm fix that acts at once — leave, take or give creatures — says what it does; sending the other Leader
+    // shows it on the map)
+    if (t.fix && t.fix.kind !== 'pick') return { text: t.text, btn: goLabel(t.fix), act: 'goal' };
+    return { text: t.text, btn: t.tile || t.fix ? tr('Show on the map') : t.dom === '#bpBtn' ? tr('Assemble') : tr('Open'), act: 'goal' };
+  }
+
   // ── the best action now ──
   function best(col, plan) {
+    const gt = goalStep(col);
+    if (gt) { const a = goalAdvice(col, gt); if (a) return a; }
+    // (the goal line plans the settlers up to the land colony; its last step, "settle {k} biomes", leaves it to the advice)
+    const goalPlans = !!gt && gt.step !== 'more2';
     const core = ['garden', 'protein', 'genes'];
     // the chain first: the next process building, or the blueprint that opens it, or what it lacks
     for (const k of core) {
@@ -122,7 +180,7 @@ const ColonyUI = (() => {
     // session 8b (tools/mistakes-check.js `advice`: a child who presses this button every morning must not lose the
     // chapter by it): the settlers first — the environment variant they need, then the settlers themselves — then one
     // building of the growth plan a day (as in HMM3: build, then hire), then the rest; the Sugar a settlement needs stays.
-    const need = col.capital ? envNeeded() : null;
+    const need = col.capital && !goalPlans ? envNeeded() : null;
     if (need && canEvolve(need.tier, 'env').ok) {
       return { text: tr('Open {unit} in the Evolution: settlers for {list}.', { unit: Txt.stack({ u: need.u, v: 'env' }), list: need.biomes.map(Txt.biome).join(', ') }), btn: '🧬 ' + tr('Evolution'), act: 'evolve', tier: need.tier };
     }
@@ -135,7 +193,7 @@ const ColonyUI = (() => {
     };
     // (the settlers of the next biome: the creatures that can live there now and after the catastrophe)
     const nx = col.capital ? nextGrowth(col) : null;
-    const st = col.capital ? settlerFor() : null, sh0 = st && hireOf(st.tier, st.v, reserve);
+    const st = col.capital && !goalPlans ? settlerFor() : null, sh0 = st && hireOf(st.tier, st.v, reserve);
     if (sh0) return { text: tr('Hire settlers: {unit} × {n} can live in the {biome}.', { n: sh0.n, unit: Txt.stack({ u: sh0.u, v: sh0.v }), biome: Txt.biome(st.biome) }), btn: hireLabel(col, st.tier, sh0.n), act: 'hire', tier: st.tier, n: sh0.n, v: sh0.v };
     // the mutation of the week, when the DNA is there (a combat one only once the settlers' environment variant is open)
     const m = G.mutation;
@@ -166,6 +224,7 @@ const ColonyUI = (() => {
       const r = canBuild(col, k);
       if (!col.b[k] && r.lock === 'find' && r.go) return { text: tr('Find the {mol} blueprint: it opens the {b}.', { mol: Txt.mol(BUILDINGS[k].opens.mol), b: Txt.building(k) }), btn: goLabel(r.go), go: r.go };
     }
+    if (gt && gt.go) return goalOut(gt);
     return { text: tr('End the day: the colony makes its molecules overnight.'), btn: tr('End day'), act: 'endDay' };
   }
 
@@ -262,7 +321,7 @@ const ColonyUI = (() => {
     const name = key === 'centre' && !col.capital ? tr('Settlement') : B.tier ? Txt.unit(nestUnitId(B.tier)) : Txt.building(key);
     const long = B.tier && name.length > 9 ? ' long' : '';
     return '<button class="bld st-' + s.st + (s.up ? ' up' : '') + '" data-act="card" data-key="' + key + '" data-row="b-' + key + '">' +
-      bldPic(col, key, 40, s.st !== 'built') + lvlBadge + plus + '<span class="tbTxt"><span class="tbName' + long + '">' + name + '</span><span class="tbInfo">' + bInfo(col, key, s, plan) + '</span></span></button>';
+      bldPic(col, key, 40, s.st !== 'built') + lvlBadge + plus + '<span class="tbTxt"><span class="tbName' + long + '">' + Txt.syll(name) + '</span><span class="tbInfo">' + bInfo(col, key, s, plan) + '</span></span></button>';
   }
   function scene(col, plan) {
     let html = '<div class="scene"><canvas class="sceneBg" data-scene="' + biomeAt(col.x, col.y) + '"></canvas>';
@@ -584,7 +643,7 @@ const ColonyUI = (() => {
     // tap on the Hire or Build that stood in its place does not end the day)
     if (b.act === 'endDay') return '<div class="decide best tAdvice toastClear"><span class="lead">' + b.text + '</span><button class="btn endArm" data-act="endDay" data-arm disabled>' + b.btn + '</button></div>';
     return '<div class="decide best tAdvice toastClear"><span class="lead">' + b.text + '</span>' +
-      (b.act ? '<button class="btn primary" data-act="' + b.act + '"' + (b.key ? ' data-key="' + b.key + '"' : '') + (b.tier ? ' data-tier="' + b.tier + '" data-n="' + b.n + '"' : '') + (b.v ? ' data-v="' + b.v + '"' : '') + '>' + b.btn + '</button>'
+      (b.act ? '<button class="btn primary" data-act="' + b.act + '"' + (b.key ? ' data-key="' + b.key + '"' : '') + (b.tier ? ' data-tier="' + b.tier + '" data-n="' + b.n + '"' : '') + (b.v ? ' data-v="' + b.v + '"' : '') + (b.to ? ' data-to="' + b.to + '"' : '') + '>' + b.btn + '</button>'
         : b.go ? goBtn(b.go, b.btn) : '') + '</div>';
   }
 
@@ -627,7 +686,7 @@ const ColonyUI = (() => {
       col: (btn) => UI.open('colony', { col: colonyById(btn.dataset.id) || capital() }),
       leaderCard: () => { const l = visitor(col); if (l) UI.open('leader', { l, back: here }); },
       build: (btn) => { const r = build(col, btn.dataset.key); if (r.ok) UI.toast(tr('Built: {b}', { b: bName(btn.dataset.key, r.level) }), 'good'); else UI.toast(Txt.why(r), 'warn'); refresh(); },
-      hire: (btn) => { maxArmed = null; const r = hire(col, +btn.dataset.tier, +btn.dataset.n, btn.dataset.v || null, card ? hireTo || undefined : undefined); if (!r.ok) UI.toast(Txt.why(r), 'warn'); refresh(); },
+      hire: (btn) => { maxArmed = null; const r = hire(col, +btn.dataset.tier, +btn.dataset.n, btn.dataset.v || null, btn.dataset.to || (card ? hireTo || undefined : undefined)); if (!r.ok) UI.toast(Txt.why(r), 'warn'); refresh(); },
       hDec: () => { maxArmed = null; const h = nestKey(); hireN[h.k] = Math.max(0, (hireN[h.k] || 0) - 1); UI.refresh(); },
       hInc: () => { maxArmed = null; const h = nestKey(); hireN[h.k] = Math.min(h.max, (hireN[h.k] || 0) + 1); UI.refresh(); },
       // Max stops at the settlement's Sugar first; only a second Max in a row spends it too (session 9a)
@@ -647,6 +706,8 @@ const ColonyUI = (() => {
       trade: (btn) => { const r = trade(col, pick.give, pick.get, +btn.dataset.lots); if (!r.ok) UI.toast(Txt.why(r), 'warn'); refresh(); },
       leader: () => { const r = hireLeader(col); if (r.ok) UI.toast(tr('{name} hatched: a second Leader.', { name: esc(tr(r.leader.name)) }), 'good'); else UI.toast(Txt.why(r), 'warn'); refresh(); },
       endDay: () => Play.endDay(),
+      // session 11i: the goal line's step that is not done in the town, as its tap does
+      goal: () => { const t = goalStep(col); if (t && t.go) t.go(); },
       go: (btn) => go(JSON.parse(btn.dataset.go), card ? { name: 'colony', data: { col, card, back: here } } : here)
     });
     return {

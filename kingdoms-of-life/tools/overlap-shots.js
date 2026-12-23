@@ -43,6 +43,7 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // session 11e screens: pulse-threat1, pulse-threat1-bottom, pulse-threat2, pulse-danger, pulse-win, pulse-win-bottom,
 // pulse-garden, ch2-fossil-map, pulse-catastrophe, pulse-catastrophe-bottom, pulse-result, pulse-result-chain, pulse-loss,
 // pulse-loss-chain (chapter 2)
+// session 11i screens: i11-advice, i11-dna, i11-keep (chapter 2 polish)
 // session 11c screens: land-meadow, land-capital, land-dry, land-roots, land-asm-water, land-town, land-asm-chl,
 // land-asm-lig, land-asm-ozone, land-air, land-humus (chapter 2)
 // session 12a screens: earth-ch3, ch3-start, ch3-map, ch3-swamp (chapter 3's frame)
@@ -84,8 +85,11 @@ const MEASURE = `(() => {
   // 3. touch targets (the language switcher's pill is 32 px by the repo's rule, docs/languages.md)
   for (const [e, b] of top) if (Math.min(b.width, b.height) < 40 && !e.closest('#asmMol, .langPick')) out.push('small target (' + Math.round(b.width) + '×' + Math.round(b.height) + '): ' + name(e));
   // 4. buttons over each other (on top ones), toasts over a window's buttons, HUD chips over each other
+  // (session 11i: a button half scrolled out of its box counts only with its visible part — a Build hall cell scrolled
+  // under the window's top strip is not under the close button)
+  const seen = (e, b) => { const s = scroller(e); if (!s) return b; const r = s.getBoundingClientRect(); return { left: Math.max(b.left, r.left), right: Math.min(b.right, r.right), top: Math.max(b.top, r.top), bottom: Math.min(b.bottom, r.bottom) }; };
   for (let i = 0; i < top.length; i++) for (let j = i + 1; j < top.length; j++) {
-    const [a, ab] = top[i], [c, cb] = top[j];
+    const [a, ab0] = top[i], [c, cb0] = top[j], ab = seen(a, ab0), cb = seen(c, cb0);
     if (a.contains(c) || c.contains(a) || a.classList.contains('toast') || c.classList.contains('toast')) continue;
     if (hit(ab, cb, 2)) out.push('buttons over each other: ' + name(a) + ' / ' + name(c));
   }
@@ -503,6 +507,15 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await scroll(4000); await snap('g2-threat-bottom');
       await ev(`(() => { UI.open('survival'); return true; })()`);
       await snap('g2-survival');
+      // session 11i: the capital's advice that follows the goal line (the Incubator short of C), the goal line while the
+      // DNA of the land variant is short (what helps meanwhile), a site card with one stack (one creature stays with the Leader)
+      await ev(`(() => { UI.closeAll(); Settings.set('hints', false); Play.newGame('arthropods', 'medium', 2); UI.closeAll(); UI.clearToasts(); Settings.set('hints', true); G.hints.welcome2 = true; G.hints.capital2 = true; G.stock.C = 60; Mentor.updateTut(); UI.open('colony', { col: capital() }); return true; })()`);
+      await snap('i11-advice');
+      await ev(`(() => { UI.closeAll(); Settings.set('hints', false); Play.newGame('micro', 'medium', 2); UI.closeAll(); UI.clearToasts(); Settings.set('hints', true); G.hints.welcome2 = true; G.hints.capital2 = true;
+        G.tutDone = {}; for (const st of TUTORIAL_CH2) { if (st.id === 'air') break; G.tutDone[st.id] = true; } G.stock.dna = 1; G.evo = {}; build(capital(), 'genes'); capital().builtDay = 0; HUD.update(); Mentor.updateTut(); UI.open('colony', { col: capital() }); return Mentor.tutTarget() && Mentor.tutTarget().step; })()`);
+      await snap('i11-dna');
+      await ev(`(() => { UI.closeAll(); Settings.set('hints', false); const l = selLeader(), s = objectById('siteForest1'); l.army = [makeStack('lichen', 9, 'env')]; G.evo[2] = { env: true }; G.neutrals = G.neutrals.filter((n) => n !== guardOf(s)); l.x = s.x; l.y = s.y; reveal(l.x, l.y, 3); Camera.centerOn(l.x, l.y, true); Render.reset(); HUD.update(); UI.open('object', { obj: s }); return true; })()`);
+      await snap('i11-keep');
       await ev(`(() => { UI.closeAll(); Play.toStart(); Progress.put({ v: 1, chapters: {}, atlas: {} }); return true; })()`);
     }
   }

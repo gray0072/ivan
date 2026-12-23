@@ -446,7 +446,9 @@ function newbie(opt) {
     }
     const lc = Mentor.landCol(), t = Mentor.tutTarget();
     ok(!!lc, K + ': the goal line led to a first colony on land by day ' + GOAL_DAYS + ' (steps seen: ' + stepsSeen.join(' ') + '; now "' + (t && t.text) + '")');
-    if (lc) ok(t && ['water', 'meadow', 'roots', 'home', 'more2'].includes(t.step), K + ': after the land colony the goal line goes on to its Water and the home (' + (t && t.step) + ')');
+    // (session 11i: or the line is over — the chapter's goal is met already, the land colony counted)
+    const sc2 = survivalCount(), met = sc2.will >= sc2.needed && sc2.land >= sc2.needLand;
+    if (lc) ok((t && ['water', 'meadow', 'roots', 'home', 'more2'].includes(t.step)) || (!t && met), K + ': after the land colony the goal line goes on to its Water and the home (' + (t && t.step) + ', biomes ' + sc2.will + ' of ' + sc2.needed + ')');
     land2 = lc ? ', first land colony on day ' + G.day + ' (' + biomeAt(lc.x, lc.y) + '), steps ' + stepsSeen.join(' ') + ', then "' + (t && t.text) + '"' : ', no land colony: "' + (t && t.text) + '"';
   }
   if (CH === 2) out.goal = 'realm refusals met ' + (out.realm || 0) + ', ways out ' + JSON.stringify(out.realmSeen || {}) + ', Leaders ' + G.leaders.length + land2;

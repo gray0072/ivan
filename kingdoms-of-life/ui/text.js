@@ -7,6 +7,30 @@
 // Used by ui/hud.js, ui/cards.js, ui/colony.js, ui/start.js and game.js.
 
 const Txt = {
+  // session 11i (the 11h playtest: "Пневмоде|смус" in a narrow town tile at 740 × 360): soft hyphens between the
+  // syllables of a long word (9 letters or more) of a short label, so a word that does not fit breaks as a school book
+  // does it ("Пневмо-десмус") and never in the middle of a syllable; the simple rule of syllables V-CV, VC-CV, VC-CCV,
+  // and in Russian й ь ъ stay with the letter before; at least 3 letters on each side. Tags in the HTML are left alone.
+  syll(html) {
+    const V = /[aeiouyåäöаеёиоуыэюя]/i, KEEP = /[йьъ]/i, word = /[A-Za-zÅÄÖåäöА-Яа-яЁё]{9,}/g;
+    const one = (w) => {
+      const cut = [];
+      for (let i = 1; i < w.length - 1; i++) {
+        if (!V.test(w[i - 1]) || V.test(w[i])) continue;
+        let j = i; while (j < w.length && !V.test(w[j])) j++;
+        if (j >= w.length) break;
+        const n = j - i;
+        let at = n === 1 ? i : i + 1;
+        while (at < j && KEEP.test(w[at])) at++;
+        if (at >= 3 && w.length - at >= 3) cut.push(at);
+        i = j - 1;
+      }
+      let out = '', from = 0;
+      for (const c of cut) { out += w.slice(from, c) + '\u00AD'; from = c; }
+      return out + w.slice(from);
+    };
+    return String(html).split(/(<[^>]*>|&[a-z#0-9]+;)/i).map((p, k) => (k % 2 ? p : p.replace(word, one))).join('');
+  },
   // 'C6H12O6' → C<sub>6</sub>H<sub>12</sub>O<sub>6</sub>
   formula(f) { return esc(f).replace(/(\d+)/g, '<sub>$1</sub>'); },
   // a formula filling up on the assembly screen: each element bright once all its atoms are in place

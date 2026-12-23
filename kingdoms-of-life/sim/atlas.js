@@ -105,7 +105,7 @@ GameEvents.on('joined', ({ unit }) => atlasMeet2(unit));
 GameEvents.on('dwellingHired', ({ unit }) => atlasMeet2(unit));
 GameEvents.on('evolved', ({ unit }) => atlasMeet2(unit));
 // the first realm refusal (sim/realms.js realmBlock): two worlds
-GameEvents.on('refused', (r) => { if (ch2() && r && r.realm && r.block) atlasOpen('twoWorlds'); });
+GameEvents.on('refused', (r) => { if (ch2() && r && r.realm && r.block && !r.guardBlock) atlasOpen('twoWorlds'); });
 // the first land colony: why land is hard, and the water cycle the day after (one a day)
 GameEvents.on('settled', ({ colony }) => { if (ch2() && onLand(colony)) { atlasOpen('whyLandHard'); if (!G.ch2Cards) G.ch2Cards = {}; if (!G.ch2Cards.water) G.ch2Cards.water = G.day + 1; } });
 GameEvents.on('built', ({ key, level }) => {

@@ -211,6 +211,10 @@ const UI = (() => {
       const clear = [...$('win').querySelectorAll('.toastClear .btn')].map((b) => b.getBoundingClientRect()).filter((b) => b.width && b.top < pr.top + 100);
       const room = clear.length ? Math.min(...clear.map((b) => b.left)) - pr.left - 22 : Infinity;
       box.style.maxWidth = Math.max(200, Math.round(Math.min(pr.width - 80, room))) + 'px';
+      // (session 11i: the window's body scrolled — a result read down to its chain — puts a button under the head: the
+      // toast goes to the window's foot instead, where it covers no button)
+      const under = (y) => [...$('win').querySelectorAll('.panel button')].some((b) => { const r = b.getBoundingClientRect(), t = box.getBoundingClientRect(); return r.width && !b.closest('.cardHead, .x') && r.left < t.right && r.right > t.left && r.top < t.bottom + y && r.bottom > t.top + y; });
+      if (under(0)) { const dy = Math.round(pr.bottom - 8 - box.getBoundingClientRect().bottom); if (!under(dy)) box.style.top = Math.round(pr.top + 8 + dy) + 'px'; }
       return;
     }
     const tools = $('tools'), tb = tools && !tools.hidden ? tools.getBoundingClientRect() : null;

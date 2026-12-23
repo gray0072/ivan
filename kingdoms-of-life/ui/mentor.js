@@ -199,7 +199,8 @@ const Mentor = (() => {
     return null;
   };
   // the Nest that gives the creatures a plan needs: build it, open its variant, or hire them → a target (`hire` text)
-  function nestWay(p, text, to) {
+  // (session 11i: `n` how many of them the step still wants — the town's advice hires that many, ui/colony.js)
+  function nestWay(p, text, to, n) {
     const cap = capital(), key = 'nest' + p.tier;
     if (!cap.b[key]) {
       const r = canBuild(cap, key);
@@ -207,20 +208,44 @@ const Mentor = (() => {
       return { text, dom: '#townBtn', go: () => ColonyUI.go({ kind: 'build', key }), act: { build: key } };
     }
     if (p.kind === 'evolve') {
-      const r = canEvolve(p.tier, p.v), unit = Txt.stack({ u: p.u, v: p.v });
+      const r = canEvolve(p.tier, p.v), unit = Txt.stack({ u: p.u, v: p.v }), evo = { tier: p.tier, kind: p.v };
       const go = () => UI.open('evolve', { tier: p.tier, back: { name: 'colony', data: { col: cap } } });
-      // (DNA still short: the line says how much the Gene Vault has made, and waits)
-      if (!r.ok && r.missing && r.missing.dna && r.cost) return { text: tr('Open {unit} in the Evolution: {have} of {n} DNA', { unit, have: Math.floor(G.stock.dna), n: r.cost.dna }), go, evo: { tier: p.tier, kind: p.v } };
-      return { text: tr('Open {unit} in the Evolution', { unit }), dom: '#townBtn', go, act: { evolve: p.tier, kind: p.v }, evo: { tier: p.tier, kind: p.v } };
+      // (DNA still short: the line says how much the Gene Vault has made, and — session 11i — what helps meanwhile)
+      if (!r.ok && r.missing && r.missing.dna && r.cost) return Object.assign({ evo, wait: 'dna' }, dnaMeanwhile(unit, Math.floor(G.stock.dna), r.cost.dna, go));
+      return { text: tr('Open {unit} in the Evolution', { unit }), dom: '#townBtn', go, act: { evolve: p.tier, kind: p.v }, evo };
     }
-    return { text, dom: '#townBtn', go: () => ColonyUI.go({ kind: 'build', key }), act: { hire: p.tier, v: p.v, to } };
+    return { text, dom: '#townBtn', go: () => ColonyUI.go({ kind: 'build', key }), act: { hire: p.tier, v: p.v, to, n } };
+  }
+  // session 11i (the 11h playtest: after a variant the goal line did not ask for, a child waited about 6 days for DNA
+  // with nothing to do): while the DNA of the goal's variant is short, the line names the one thing that brings it
+  // sooner — raise the Gene Vault when it can be built now; the question of the week or the quest of the week when
+  // they give DNA; the source of the atom the Gene Vault is short of tonight — else how many days the Gene Vault needs
+  // (no rule changes: an opened variant stays open, as in chapter 1) → { text, go, dom | tile, act }
+  function dnaMeanwhile(unit, have, n, evoGo) {
+    const cap = capital(), head = tr('{unit}: {have} of {n} DNA.', { unit, have, n }) + ' ';
+    const r = cap.b.genes ? canBuild(cap, 'genes') : null;
+    if (r && r.ok) return { text: head + tr('Raise the Gene Vault: more DNA every night.'), dom: '#townBtn', go: () => ColonyUI.go({ kind: 'build', key: 'genes' }), act: { build: 'genes' } };
+    const wk = (x) => x && x.week === weekOf(G.day);
+    if (wk(G.quiz) && G.quiz.ans === null && QUIZ_REWARD.dna) return { text: head + tr('Answer the question of the week: +{n} DNA.', { n: QUIZ_REWARD.dna }), go: () => UI.open('quiz', {}) };
+    if (wk(G.quest) && !G.quest.done && G.quest.reward && G.quest.reward.dna) return { text: head + tr('Do the quest of the week: +{n} DNA.', { n: G.quest.reward.dna }), go: () => UI.open('quest') };
+    const { inc } = dailyIncome(), after = Object.assign({}, G.stock);
+    for (const a in inc) after[a] = (after[a] || 0) + inc[a];
+    const e = planProcesses(after).list.find((x) => x.col === cap && x.key === 'genes');
+    if (e && e.short.length) {
+      const way = wayToAtom(e.short[0], cap);
+      if (way.go && way.go.kind === 'tile') return { text: head + Txt.why(way), tile: { x: way.go.x, y: way.go.y }, go: () => ColonyUI.go(way.go) };
+    }
+    const per = e && e.made > 0 ? e.made : 0;
+    if (!per) return { text: tr('Open {unit} in the Evolution: {have} of {n} DNA', { unit, have, n }), go: evoGo };
+    const days = Math.ceil((n - have) / per);
+    return { text: tr('Open {unit} in the Evolution: {have} of {n} DNA, in {d}', { unit, have, n, d: tr('{n} day|{n} days', { n: days }) }), go: evoGo };
   }
   // the air-breathers for the capital's garrison: the lowest Nest built whose creatures breathe air, else the plan's way
   function homeWay(text) {
     const cap = capital();
-    for (let t = 1; t <= 5; t++) if (cap.b['nest' + t]) { const x = nestUnits(t).find((y) => breathesAir({ u: y.u, v: y.v, n: 1 })); if (x) return nestWay({ tier: t, kind: 'hire', u: x.u, v: x.v }, text, 'garrison'); }
+    for (let t = 1; t <= 5; t++) if (cap.b['nest' + t]) { const x = nestUnits(t).find((y) => breathesAir({ u: y.u, v: y.v, n: 1 })); if (x) return nestWay({ tier: t, kind: 'hire', u: x.u, v: x.v }, text, 'garrison', SETTLE_MIN - homeAir()); }
     const w = wayToLive(['land']);
-    return w ? nestWay(w, text, 'garrison') : { text, go: () => UI.open('survival') };
+    return w ? nestWay(w, text, 'garrison', SETTLE_MIN - homeAir()) : { text, go: () => UI.open('survival') };
   }
   // session 11g2: the ways out of the two late warnings of chapter 2, as a Go (ui/colony.js ColonyUI.go; the threat card and
   // the survival list show them as buttons too): the Nest whose creatures breathe air (hire them into the garrison), or
@@ -370,10 +395,10 @@ const Mentor = (() => {
     if (st.id === 'silt') return walk(objectById('srcSilt'));
     if (st.id === 'air') {
       if (!plan) return homeWay(tr(st.text, { unit: Txt.unit(baseUnitOf(G.kingdom, 1)) }));
-      return nestWay(plan, tr(st.text, { unit: Txt.stack({ u: plan.u, v: plan.v }) }));
+      return nestWay(plan, tr(st.text, { unit: Txt.stack({ u: plan.u, v: plan.v }) }), undefined, SETTLE_MIN + 1 - plan.army - plan.garrison);
     }
     if (st.id === 'cellulose') return walk(objectById('bpCellulose'));
-    if (st.id === 'landHire') return nestWay(plan, tr(st.text, { n: SETTLE_MIN + 1, unit: Txt.stack({ u: plan.u, v: plan.v }) }));
+    if (st.id === 'landHire') return nestWay(plan, tr(st.text, { n: SETTLE_MIN + 1, unit: Txt.stack({ u: plan.u, v: plan.v }) }), undefined, SETTLE_MIN + 1 - plan.army - plan.garrison);
     if (st.id === 'land') {
       if (!plan) return walk(null, tr('Found a colony on land'));
       // the Leader for the land: the selected one if its army can walk on land, else another whose army can (the second
@@ -385,7 +410,7 @@ const Mentor = (() => {
       // the settlers wait in the capital, or the army has creatures that cannot walk on land: the Leader swaps at home
       if (bad || plan.army < SETTLE_MIN + 1) {
         // (settlers lost in a battle on the way: hire more first)
-        if (atHome && !bad && plan.army + plan.garrison < SETTLE_MIN + 1) return nestWay(plan, tr('Hire {n} settlers for the land: {unit}', { n: SETTLE_MIN + 1 - plan.army - plan.garrison, unit: Txt.stack({ u: plan.u, v: plan.v }) }));
+        if (atHome && !bad && plan.army + plan.garrison < SETTLE_MIN + 1) return nestWay(plan, tr('Hire {n} settler for the land: {unit}|Hire {n} settlers for the land: {unit}', { n: SETTLE_MIN + 1 - plan.army - plan.garrison, unit: Txt.stack({ u: plan.u, v: plan.v }) }), undefined, SETTLE_MIN + 1 - plan.army - plan.garrison);
         // (session 11h: the town's top line offers the swap as one button — `swap`, ui/colony.js — the playtest: a child
         // did not find the garrison's "Tap a stack to move it.")
         if (atHome) return Object.assign(town(tr('Leave the water creatures in the capital and take the land settlers'), () => UI.open('colony', { col: cap })), { swap: { l: l.id, u: plan.u, v: plan.v } });
@@ -434,7 +459,7 @@ const Mentor = (() => {
   // the tutorial's line now → { step, text, dom | tile, go } or null (tools/newbie-check.js)
   function tutTarget() { const st = tutStep(); return st ? Object.assign({ step: st.id }, target(st)) : null; }
   // ── session 11f: the stage hints of chapter 2, each the first time it happens (one pop-up; data/hints.js) ──
-  GameEvents.on('refused', (r) => { if (G && twoRealms() && r && r.realm && r.block) say('firstRealm', {}, r.go ? () => ColonyUI.go(r.go) : null); });
+  GameEvents.on('refused', (r) => { if (G && twoRealms() && r && r.realm && r.block && !r.guardBlock) say('firstRealm', {}, r.go ? () => ColonyUI.go(r.go) : null); });
   const mixedCheck = () => {
     if (!G || !twoRealms()) return;
     const l = G.leaders.find((x) => armyRealmKey(x.army) === 'mixed');

@@ -2191,4 +2191,15 @@ const TEXT_SV = {
   "You know how to build {list}: the Algae Garden, the Plant Meadow and the Protein Factory stand in your capital from day 1, and Roots and the Grove need no new assembly.": "Du kan redan bygga {list}: Algträdgården, Växtängen och Proteinfabriken står i din huvudstad från dag 1, och Rötterna och Lunden behöver ingen ny sammansättning.",
   "This chapter is still being built: you can walk its map and build in it, but it cannot be won yet.": "Det här kapitlet byggs fortfarande: du kan gå på kartan och bygga, men det går inte att vinna än.",
   "Cheat: chapter 3": "Fusk: kapitel 3",
+  // ── session 11i: chapter 2 polish (the advice, DNA meanwhile, the ways out, the guard's line) ──
+  "Raise the {b}": "Bygg ut {b}",
+  "A guard blocks the way: beat it first, then the army can go on.": "En vakt står i vägen: besegra den först, sedan kan armén gå vidare.",
+  "{unit}: {have} of {n} DNA.": "{unit}: DNA {have} av {n}.",
+  "Raise the Gene Vault: more DNA every night.": "Bygg ut Genvalvet: mer DNA varje natt.",
+  "Answer the question of the week: +{n} DNA.": "Svara på veckans fråga: +{n} DNA.",
+  "Do the quest of the week: +{n} DNA.": "Gör veckans uppdrag: +{n} DNA.",
+  "Open {unit} in the Evolution: {have} of {n} DNA, in {d}": "Öppna {unit} under Evolution: DNA {have} av {n}, om {d}",
+  "The Colony Centre gives {n} C every day: end the day to get more.": "Kolonicentrum ger {n} C varje dag: avsluta dagen för att få mer.",
+  "Keep one with the Leader": "Behåll en hos Ledaren",
+  "Hire {n} settler for the land: {unit}|Hire {n} settlers for the land: {unit}": "Rekrytera {n} nybyggare för land: {unit}|Rekrytera {n} nybyggare för land: {unit}",
 };

@@ -413,6 +413,12 @@ sub { font-size: 0.72em; line-height: 0; }
 .chip.surv b { font-size: 15px; }
 .chip.surv.short b { color: #ffcc80; }
 .chip.surv.done b { color: #8ee69f; }
+/* session 11i: the count and the land count side by side ("1/3 🐾 1"), so the chip keeps two lines in its 40 px */
+.chip.surv .svRow { display: inline-flex; align-items: baseline; gap: 4px; }
+.chip.surv .svLand { font-size: 12px; font-weight: 700; }
+.chip.surv .svLand.up { color: #8ee69f; }
+.chip.surv .svLand.down { color: #ffcc80; }
+#hud.tighter .chip.surv .svRow { gap: 2px; }
 
 /* ---------- the mentor, the tutorial (ui/mentor.js) ---------- */
 .mentor { display: flex; gap: 10px; align-items: flex-start; }

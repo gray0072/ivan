@@ -37,8 +37,9 @@ const HUD = (() => {
       tr('{cat} in {n} days', { cat: pname, n: left }), 'cat' + (left <= CAT_WARN_DAYS[0] ? ' warn' : '')));
     // session 11e: with the land rule the counter says how many of them are on land too ("2/3 · 🐾 1")
     const sc = survivalCount(), ok = sc.will >= sc.needed && sc.land >= sc.needLand;
-    parts.push(chip('cSurv', '<small>' + tr('Will survive') + '</small><b>' + sc.will + '/' + sc.needed + '</b>' +
-      (sc.needLand ? '<small class="' + (sc.land >= sc.needLand ? 'up' : 'down') + '">' + Txt.realmIcon('land') + '&nbsp;' + sc.land + '</small>' : ''),
+    // (session 11i: the count and the land count on one line under the words — three lines were crowded at 740 × 360)
+    parts.push(chip('cSurv', '<small>' + tr('Will survive') + '</small><span class="svRow"><b>' + sc.will + '/' + sc.needed + '</b>' +
+      (sc.needLand ? '<small class="svLand ' + (sc.land >= sc.needLand ? 'up' : 'down') + '">' + Txt.realmIcon('land') + '&nbsp;' + sc.land + '</small>' : '') + '</span>',
       sc.needLand ? tr('Will survive: {n} of {k} biomes · on land: {l}', { n: sc.will, k: sc.needed, l: sc.land }) : tr('Will survive: {n} of {k} biomes', { n: sc.will, k: sc.needed }), 'surv' + (ok ? ' done' : ' short')));
     // the mentor's quest of the week (ui/quests.js, session 9d)
     const qc = typeof QuestUI !== 'undefined' ? QuestUI.chip() : '';

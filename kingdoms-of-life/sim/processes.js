@@ -195,9 +195,12 @@ function wayToAtom(atom, col) {
     return { why: 'Capture the {src}: {n} tile {dir}.|Capture the {src}: {n} tiles {dir}.', params: { src: best.kind, n: bd, dir: dirWord(best.x - col.x, best.y - col.y) },
       go: { kind: 'tile', x: best.x, y: best.y, id: best.id } };
   }
-  if (atom === 'C' && col.capital && (col.b.centre || 1) < BUILDINGS.centre.levels.length) {
+  // (session 11i, the 11h playtest: a way out leads to what can be paid now — the Colony Centre's next level costs C
+  // too, so it is the way only when the stock pays for it; else the capital's own C comes with the night)
+  if (atom === 'C' && col.capital && (col.b.centre || 1) < BUILDINGS.centre.levels.length && !shortOf(buildCost(col, 'centre')) && col.builtDay !== G.day) {
     return { why: 'Raise the Colony Centre: more C from the water.', params: {}, go: { kind: 'build', key: 'centre' } };
   }
   if (G.colonies.some((c) => c.b.exchange)) return { why: 'Trade for {atom} at the Metabolism Exchange.', params: { atom }, go: { kind: 'exchange' } };
+  if (atom === 'C' && col.capital) return { why: 'The Colony Centre gives {n} C every day: end the day to get more.', params: { n: CENTRE_C[(col.b.centre || 1) - 1] }, go: { kind: 'endDay' } };
   return { why: 'Explore the map to find a source of {atom}.', params: { atom }, go: null };
 }

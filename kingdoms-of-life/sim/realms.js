@@ -91,6 +91,10 @@ function realmBlock(leader, tx, ty) {
   const out = refuse(why, params, { realm, stop, block: { x: b.x, y: b.y }, bad, target: { x: tx, y: ty }, path: stop ? findPath(leader, stop.x, stop.y) : null });
   out.go = realmWayOut(leader, out);
   if (out.go) Object.assign(out.go, { tx, ty });
+  // session 11i (the 11h playtest): when the way out is a guard to beat, the guard is the block, not the realm: the line
+  // says so ("cannot swim" was wrong), the red mark stands on the guard (its button draws the path to it), and it is no
+  // realm refusal for the hints and the atlas (`guardBlock`)
+  if (out.go && out.go.guard) Object.assign(out, { why: 'A guard blocks the way: beat it first, then the army can go on.', params: {}, guardBlock: true, block: { x: out.go.x, y: out.go.y }, stop: null, path: null });
   return out;
 }
 

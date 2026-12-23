@@ -471,6 +471,9 @@ GameEvents.on('settlementLost', ({ why }) => {
   BattleUI.init();
   I18N.onChange(() => { if (G) { HUD.update(); Render.dirty(); UI.refresh(); } });
   window.addEventListener('resize', () => { Render.resize(); HUD.fit(); UI.placePop(); UI.placeToasts(); });
+  // session 11i: a window's body scrolled under a toast: the toast finds its place again (ui/windows.js placeToasts)
+  let toastFrame = 0;
+  document.addEventListener('scroll', (e) => { if (toastFrame || !e.target.closest || !e.target.closest('#win') || !document.querySelector('#toast .toast')) return; toastFrame = requestAnimationFrame(() => { toastFrame = 0; UI.placeToasts(); }); }, true);
   // saves and the canvas when the page hides and comes back (docs/mobile.md)
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { if (G && !Start.visible) Save.save(); Render.release(); } else Render.restore();

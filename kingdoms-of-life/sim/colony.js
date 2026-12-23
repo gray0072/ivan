@@ -168,7 +168,8 @@ function canBuild(col, key) {
 }
 
 // where more sugar comes from: the Exchange; the Algae Garden to build, or to raise when the Colony Centre allows it
-// (never for the garden or the centre themselves: that way would lead back); else the night, when the garden makes it.
+// (never for the garden or the centre themselves: that way would lead back; session 11i: raised only when that can be
+// built now); else the night, when the garden makes it.
 // The same for Protein and the Protein Factory. A way out never leads in a circle (tools/newbie-check.js).
 function sugarWay(col, forKey) { return moleculeWay(col, 'garden', forKey); }
 function proteinWay(col, forKey) { return moleculeWay(col, 'protein', forKey); }
@@ -176,7 +177,9 @@ function moleculeWay(col, maker, forKey) {
   if (col.b.exchange) return { kind: 'exchange' };
   if (!col.b[maker]) return { kind: 'build', key: maker };
   const next = (col.b[maker] || 0) + 1;
-  if (forKey !== maker && forKey !== 'centre' && next <= BUILDINGS[maker].levels.length && next <= (col.b.centre || 1)) return { kind: 'build', key: maker };
+  // (session 11i, the 11h playtest: "short of 5 Sugar → To the building" raised the Algae Garden, whose next level costs
+  // Sugar too: the way leads to the next level only when it can be built now, else to the night)
+  if (forKey !== maker && forKey !== 'centre' && next <= BUILDINGS[maker].levels.length && next <= (col.b.centre || 1) && canBuild(col, maker).ok) return { kind: 'build', key: maker };
   return { kind: 'endDay' };
 }
 

@@ -2182,4 +2182,15 @@ const TEXT_RU = {
   "You know how to build {list}: the Algae Garden, the Plant Meadow and the Protein Factory stand in your capital from day 1, and Roots and the Grove need no new assembly.": "Ты уже умеешь собирать: {list}. Сад водорослей, Луг растений и Фабрика белка стоят в столице с первого дня, а Корням и Роще не нужна новая сборка.",
   "This chapter is still being built: you can walk its map and build in it, but it cannot be won yet.": "Эта глава ещё строится: по её карте можно ходить и строить, но выиграть её пока нельзя.",
   "Cheat: chapter 3": "Чит: глава 3",
+  // ── session 11i: chapter 2 polish (the advice, DNA meanwhile, the ways out, the guard's line) ──
+  "Raise the {b}": "Улучшить: {b}",
+  "A guard blocks the way: beat it first, then the army can go on.": "Путь загораживает страж: сначала победи его, тогда армия пройдёт дальше.",
+  "{unit}: {have} of {n} DNA.": "{unit}: ДНК {have} из {n}.",
+  "Raise the Gene Vault: more DNA every night.": "Улучши Хранилище генов: больше ДНК каждую ночь.",
+  "Answer the question of the week: +{n} DNA.": "Ответь на вопрос недели: +{n} ДНК.",
+  "Do the quest of the week: +{n} DNA.": "Выполни задание недели: +{n} ДНК.",
+  "Open {unit} in the Evolution: {have} of {n} DNA, in {d}": "Открой в Эволюции вариант {unit}: ДНК {have} из {n}, ждать: {d}",
+  "The Colony Centre gives {n} C every day: end the day to get more.": "Центр колонии даёт {n} C каждый день: заверши день, чтобы получить ещё.",
+  "Keep one with the Leader": "Оставить одного с Вожаком",
+  "Hire {n} settler for the land: {unit}|Hire {n} settlers for the land: {unit}": "Найми {n} поселенца для суши: {unit}|Найми {n} поселенцев для суши: {unit}|Найми {n} поселенцев для суши: {unit}",
 };
