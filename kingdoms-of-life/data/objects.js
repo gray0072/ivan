@@ -40,7 +40,11 @@ const DWELLING_KINDS = {
   springtail: { name: 'Springtail Litter', fact: 'Springtails live by the million in the dead leaves on the ground. They eat fungi and rotting plants.' },
   cephalaspis: { name: 'Cephalaspis Shoal', fact: 'Jawless fish came to these warm shallows each year to lay their eggs.' },
   // session 10f: a swarm of radiolarians in the plankton of the Cold Sea (they come to the Microworld as kin)
-  radiolarian: { name: 'Radiolarian Swarm', card: 'plankton', divide: true, fact: 'Here the plankton is thick with radiolarians. Each one divides in two, and both halves grow new glass skeletons.' }
+  radiolarian: { name: 'Radiolarian Swarm', card: 'plankton', divide: true, fact: 'Here the plankton is thick with radiolarians. Each one divides in two, and both halves grow new glass skeletons.' },
+  // chapter 3 (session 12a, spec/chapter3.md › 8.2 and decision 13): dwellings of the creatures of other kingdoms
+  archimylacris: { name: 'Roachoid Litter', fact: 'Roachoids crawl by the thousand in the dead leaves of the swamp. They eat what falls from the giant trees.' },
+  fusulinid: { name: 'Fusulinid Shoal', divide: true, fact: 'The warm floor here is covered with fusulinids. Each one divides in two and grows a new limestone shell.' },
+  glossopteris: { name: 'Glossopteris Grove', fact: 'Young Glossopteris trees grow here from seeds that fell from the old ones.' }
 };
 
 const SOURCE_KINDS = {
@@ -55,7 +59,13 @@ const SOURCE_KINDS = {
   plantLitter: { name: 'Plant Litter', atom: 'C', amount: 15, extra: {}, fact: 'Dead leaves and stems: carbon that the plant took from the air.' },
   soilBacteria: { name: 'Soil Bacteria', atom: 'N', amount: 6, extra: {}, fact: 'These bacteria take nitrogen from the air.' },
   swampMud: { name: 'Swamp Mud', atom: 'N', amount: 5, extra: { P: 1 }, fact: 'The mud of a swamp is rich but has little oxygen.' },
-  weatheredRock: { name: 'Weathered Rock', atom: 'P', amount: 4, extra: {}, fact: 'Rain and roots break rock, and its phosphorus becomes free.' }
+  weatheredRock: { name: 'Weathered Rock', atom: 'P', amount: 4, extra: {}, fact: 'Rain and roots break rock, and its phosphorus becomes free.' },
+  // chapter 3 (session 12a, spec/chapter3.md › 7.1); its Shelf, Deep Ocean, Upland and Swamp use `upwelling`,
+  // `phosphorite`, `weatheredRock` and `swampMud`. The Coal Seam and Charcoal come in session 12c.
+  peat: { name: 'Peat', atom: 'C', amount: 15, extra: {}, fact: 'Dead plants in swamp water rot slowly and pile up as peat.' },
+  crinoidLimestone: { name: 'Sea-lily Limestone', atom: 'C', amount: 15, extra: {}, fact: 'The stems of sea lilies make whole layers of limestone.' },
+  coldUpwelling: { name: 'Cold Upwelling', atom: 'N', amount: 6, extra: { P: 1 }, fact: 'Cold water brings food up from the deep.' },
+  glossLitter: { name: 'Glossopteris Litter', atom: 'C', amount: 15, extra: {}, fact: 'Fallen tongue-shaped leaves of Glossopteris trees.' }
 };
 
 // the stats a Gene Spring can raise, by the field of a Leader

@@ -98,7 +98,7 @@ const Render = (() => {
         g.beginPath(); g.arc(cx + P * 0.07, cy - P * 0.05, P * 0.04, 0, Math.PI * 2); g.fill();
       }
     } else if (B.pattern === 'dots') {
-      g.fillStyle = id === 'depths' ? 'rgba(255,255,255,0.10)' : 'rgba(40,30,15,0.28)';
+      g.fillStyle = id === 'depths' || id === 'deepOcean' ? 'rgba(255,255,255,0.10)' : 'rgba(40,30,15,0.28)';
       for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(ox + P * r(60 + i), oy + P * r(70 + i), P * 0.03, 0, Math.PI * 2); g.fill(); }
     } else if (B.pattern === 'chimney') {
       const cx = ox + P * (0.3 + 0.4 * r(80)), cy = oy + P * (0.55 + 0.2 * r(81));
@@ -153,6 +153,40 @@ const Render = (() => {
     } else if (pattern === 'ford') {
       g.fillStyle = 'rgba(200,185,140,0.85)';
       for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(ox + P * (0.2 + 0.2 * i), oy + P * (0.35 + 0.3 * (i % 2)), P * 0.09, P * 0.07, 0, 0, Math.PI * 2); g.fill(); }
+    } else drawLand3(g, pattern, ox, oy, P, r);
+  }
+
+  // session 12a, the schematic patterns of chapter 3's biomes: the Coal Swamp's pools and scale-tree trunks, the
+  // Sea-lily Meadow's stalks, the Southern Forest's Glossopteris crowns with frost, the ice sheet's cracks
+  function drawLand3(g, pattern, ox, oy, P, r) {
+    if (pattern === 'scaleTrees') {
+      g.fillStyle = 'rgba(60,110,120,0.45)';
+      g.beginPath(); g.ellipse(ox + P * (0.3 + 0.4 * r(300)), oy + P * (0.7 + 0.15 * r(301)), P * 0.2, P * 0.08, 0, 0, Math.PI * 2); g.fill();
+      for (let i = 0; i < 2; i++) {
+        const x = ox + P * (0.25 + 0.5 * r(310 + i)), y = oy + P * (0.2 + 0.3 * r(320 + i)), h = P * (0.32 + 0.1 * r(330 + i));
+        g.strokeStyle = 'rgba(40,30,20,0.6)'; g.lineWidth = Math.max(2, P * 0.07); g.lineCap = 'round';
+        g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y); g.stroke();
+        g.fillStyle = 'rgba(140,190,90,0.6)'; g.beginPath(); g.ellipse(x, y, P * 0.12, P * 0.06, 0, 0, Math.PI * 2); g.fill();
+      }
+    } else if (pattern === 'stalks') {
+      g.strokeStyle = 'rgba(255,240,230,0.55)'; g.lineWidth = 1.5; g.lineCap = 'round';
+      for (let i = 0; i < 3; i++) {
+        const x = ox + P * (0.2 + 0.6 * r(340 + i)), y = oy + P * (0.75 + 0.15 * r(350 + i)), t = oy + P * (0.25 + 0.2 * r(360 + i));
+        g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + P * 0.06, (y + t) / 2, x, t); g.stroke();
+        g.beginPath(); g.moveTo(x, t); g.lineTo(x - P * 0.07, t - P * 0.08); g.moveTo(x, t); g.lineTo(x + P * 0.07, t - P * 0.08); g.moveTo(x, t); g.lineTo(x, t - P * 0.1); g.stroke();
+      }
+    } else if (pattern === 'tongueTrees') {
+      for (let i = 0; i < 3; i++) {
+        const x = ox + P * (0.2 + 0.6 * r(370 + i)), y = oy + P * (0.25 + 0.5 * r(380 + i)), s = P * (0.08 + 0.04 * r(390 + i));
+        g.fillStyle = 'rgba(25,50,35,0.5)'; g.beginPath(); g.ellipse(x + s * 0.3, y + s * 0.4, s * 0.8, s * 1.3, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(110,170,120,0.65)'; g.beginPath(); g.ellipse(x, y, s * 0.8, s * 1.3, 0, 0, Math.PI * 2); g.fill();
+      }
+      g.fillStyle = 'rgba(240,250,255,0.55)';
+      for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(ox + P * r(400 + i), oy + P * r(410 + i), P * 0.025, 0, Math.PI * 2); g.fill(); }
+    } else if (pattern === 'ice') {
+      g.strokeStyle = 'rgba(120,160,190,0.45)'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(ox + P * r(420), oy + P * 0.15); g.lineTo(ox + P * (0.3 + 0.4 * r(421)), oy + P * 0.5); g.lineTo(ox + P * r(422), oy + P * 0.85); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.ellipse(ox + P * (0.3 + 0.4 * r(423)), oy + P * (0.3 + 0.4 * r(424)), P * 0.14, P * 0.07, r(425) * 3, 0, Math.PI * 2); g.fill();
     }
   }
 

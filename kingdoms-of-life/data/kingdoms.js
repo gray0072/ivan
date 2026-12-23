@@ -19,7 +19,9 @@ const KINGDOMS = {
     leaderNames: ['Carapax', 'Pincer', 'Antenna', 'Segmenta', 'Chitina', 'Mandible', 'Spiny', 'Clawdia'],
     lines: {
       1: [['trilobite', 'asaphus'], ['chasmataspis', 'lunataspis'], ['seaScorpion', 'megalograptus'], ['anomalocaris', 'aegirocassis'], ['pentecopterus', 'jaekelopterus']],
-      2: [['phacops', 'gerastos'], ['pneumodesmus', 'eoarthropleura'], ['trigonotarbid', 'gondwanascorpio'], ['eurypterus', 'mixopterus'], ['pterygotus', 'jaekelopterus']]
+      2: [['phacops', 'gerastos'], ['pneumodesmus', 'eoarthropleura'], ['trigonotarbid', 'gondwanascorpio'], ['eurypterus', 'mixopterus'], ['pterygotus', 'jaekelopterus']],
+      // chapter 3 (session 12a): the giants of the coal swamps
+      3: [['euproops', 'paleolimulus'], ['archimylacris', 'stenodictya'], ['eophrynus', 'pulmonoscorpius'], ['euphoberia', 'arthropleura'], ['meganeura', 'meganeuropsis']]
     }
   },
   sea: {
@@ -30,7 +32,9 @@ const KINGDOMS = {
     leaderNames: ['Marina', 'Finn', 'Pearl', 'Coral', 'Tentacla', 'Bubbles', 'Nautila', 'Urchin'],
     lines: {
       1: [['pikaia', 'conodont'], ['urchin', 'starfish'], ['arandaspis', 'astraspis'], ['orthoceras', 'actinoceras'], ['endoceras', 'endocerasGiganteum']],
-      2: [['climatius', 'cheirolepis'], ['bactrites', 'goniatite'], ['tiktaalik', 'ichthyostega'], ['coccosteus', 'dunkleosteus'], ['eusthenopteron', 'hyneria']]
+      2: [['climatius', 'cheirolepis'], ['bactrites', 'goniatite'], ['tiktaalik', 'ichthyostega'], ['coccosteus', 'dunkleosteus'], ['eusthenopteron', 'hyneria']],
+      // chapter 3 "Sea Dwellers and four-legged" (session 12a): the shelled egg (Hylonomus) and the sail (Dimetrodon)
+      3: [['akmonistion', 'falcatus'], ['goniatites', 'metacoceras'], ['proterogyrinus', 'hylonomus'], ['ophiacodon', 'dimetrodon'], ['edestus', 'helicoprion']]
     }
   },
   micro: {
@@ -42,11 +46,15 @@ const KINGDOMS = {
     lines: {
       1: [['bacterium', 'sulfurBacterium'], ['chlamydomonas', 'volvox'], ['amoeba', 'arcella'], ['paramecium', 'stentor'], ['cyanoMat', 'stromatolite']],
       // chapter 2 "Microworld and fungi": the soil bacterium, the lichen, the root fungus, Prototaxites
-      2: [['bacterium', 'soilBacterium'], ['chlamydomonas', 'lichen'], ['chytrid', 'rootFungus'], ['paramecium', 'stentor'], ['nematothallus', 'prototaxites']]
+      2: [['bacterium', 'soilBacterium'], ['chlamydomonas', 'lichen'], ['chytrid', 'rootFungus'], ['paramecium', 'stentor'], ['nematothallus', 'prototaxites']],
+      // chapter 3 (session 12a): the green sulfur bacterium and the white-rot fungus (chapter 2's root fungus is the base)
+      3: [['bacterium', 'greenSulfur'], ['chlamydomonas', 'lichen'], ['rootFungus', 'whiteRot'], ['paramecium', 'stentor'], ['cyanoMat', 'stromatolite']]
     }
   },
   // later chapters: listed so the structure is built for them (spec/kingdoms.md)
-  flora: { name: 'Flora', chapter: 2, color: '#66bb6a', emblem: 'leaf', trait: { name: 'Photosynthesis in the Nests', text: 'Nests also give Sugar' }, instincts: [], leaderNames: [] },
+  // session 12a: Flora's line of chapter 3 is data only (spec/chapter3.md › 6.5); it becomes playable in session 12b
+  flora: { name: 'Flora', chapter: 3, color: '#66bb6a', emblem: 'leaf', trait: { name: 'Photosynthesis in the Nests', text: 'Nests also give Sugar' }, instincts: [], leaderNames: [],
+    lines: { 3: [['chara', 'moss'], ['sphenophyllum', 'calamites'], ['psaronius', 'medullosa'], ['sigillaria', 'lepidodendron'], ['cordaites', 'walchia']] } },
   fungi: { name: 'Fungi', chapter: 2, color: '#a1887f', emblem: 'mushroom', trait: { name: 'Decay', text: 'Marine Snow gives twice as many atoms', snowMult: 2 }, instincts: [], leaderNames: [] },
   reptiles: { name: 'Reptiles', chapter: 4, color: '#8bc34a', emblem: 'scale', trait: { name: 'Scales', text: 'tolerate drought', tol: ['drought'] }, instincts: [], leaderNames: [] },
   warm: { name: 'Warm-blooded', chapter: 6, color: '#ef5350', emblem: 'paw', trait: { name: 'Warm blood', text: 'tolerate severe cold', tol: ['severeCold'] }, instincts: [], leaderNames: [] }

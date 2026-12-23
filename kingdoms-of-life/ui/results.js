@@ -330,13 +330,17 @@ const ResultsUI = (() => {
     const inGame = G && !G.result && !(typeof Start !== 'undefined' && Start.visible);
     // session 11a: chapter 2 opens once chapter 1 is passed (its start card: ui/chapter.js)
     const ch2 = passed && !!CHAPTERS[2];
+    // session 12a: chapter 3 opens once chapter 2 is passed (by any kingdom); chapter 2 can still be played again
+    const ch3 = ch2 && !!CHAPTERS[3] && Progress.stars(2).stars > 0;
     let decide;
-    if (ch2) decide = '<span class="lead ok">' + tr('Chapter 1 is passed: life filled the seas. Now lead it onto land.') + '</span>';
+    if (ch3) decide = '<span class="lead ok">' + tr('Chapter 2 is passed: life came onto land. Now lead it into the forests of giants.') + '</span>';
+    else if (ch2) decide = '<span class="lead ok">' + tr('Chapter 1 is passed: life filled the seas. Now lead it onto land.') + '</span>';
     else if (passed) decide = '<span class="lead ok">' + tr('Chapter 1 is passed: life filled the seas. Chapter 2 "Onto Land" comes in a later version.') + '</span>';
     else decide = '<span class="lead">' + tr('Lead life through six eras. Each ends in a catastrophe: survive it to open the next.') + '</span>';
     const ch2Btn = (primary) => '<button class="btn' + (primary ? ' primary' : '') + '" data-act="ch2"' + (primary ? ' data-default' : '') + '>' + tr('Play chapter 2') + '</button>';
-    const play = inGame ? '<button class="btn primary" data-act="close" data-default>' + tr('Back to the game') + '</button>' + (ch2 ? ch2Btn(false) : '')
-      : ch2 ? ch2Btn(true) : '<button class="btn primary" data-act="play" data-default>' + (passed ? tr('Play chapter 1 again') : tr('Play chapter 1')) + '</button>';
+    const ch3Btn = (primary) => '<button class="btn' + (primary ? ' primary' : '') + '" data-act="ch3"' + (primary ? ' data-default' : '') + '>' + tr('Play chapter 3') + '</button>';
+    const play = inGame ? '<button class="btn primary" data-act="close" data-default>' + tr('Back to the game') + '</button>' + (ch3 ? ch3Btn(false) : ch2 ? ch2Btn(false) : '')
+      : ch3 ? ch3Btn(true) + ch2Btn(false) : ch2 ? ch2Btn(true) : '<button class="btn primary" data-act="play" data-default>' + (passed ? tr('Play chapter 1 again') : tr('Play chapter 1')) + '</button>';
     html += '<div class="earth"><div class="globe">' + globe + '<small>' + AtlasUI.counter() + '</small></div><div class="eraCol">' +
       '<div class="decide">' + decide + play + '<button class="btn" data-act="atlas">📖 ' + tr('Atlas of Life') + '</button></div><ol class="eras">';
     for (const e of ERAS) {
@@ -357,6 +361,9 @@ const ResultsUI = (() => {
         // the next era: a locked card with a picture, what it brings and that it comes later
         html += '<span class="eraLater teaserTxt"><b>' + tr('Devonian: life comes onto land') + '</b><small>' + tr('The first plants and animals leave the sea. It comes in a later version.') + '</small></span>' +
           Cards.pic((c, sz) => coast(c, sz), 56);
+      } else if (e.n === 3 && CHAPTERS[3]) {
+        // session 12a: chapter 3 is built but locked: what it brings and how to open it
+        html += '<span class="eraLater teaserTxt"><b>' + tr('Carboniferous: forests and giant insects') + '</b><small>' + tr('Pass chapter {n} to open it.', { n: e.n - 1 }) + '</small></span>';
       } else html += '<span class="grey eraLater">' + tr('comes later') + '</span>';
       html += '</li>';
     }
@@ -366,6 +373,7 @@ const ResultsUI = (() => {
       actions: {
         play: () => { UI.closeAll(); if (G) Play.toStart(); else Start.show(); },
         ch2: () => UI.open('chapterStart', { n: 2, back: { name: 'earth', data } }),
+        ch3: () => UI.open('chapterStart', { n: 3, back: { name: 'earth', data } }),
         atlas: () => UI.open('atlas', { back: { name: 'earth', data } })
       }
     };

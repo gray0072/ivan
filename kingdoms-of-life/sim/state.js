@@ -102,7 +102,9 @@ function chapterLegacy(ch) {
     const b = LEGACY_STARS[s] || {};
     if (b.leaderLevel) out.level = b.leaderLevel;
     if (b.atoms) out.atoms = b.atoms;
-    if (b.mol && MOLECULES[b.mol]) out.mol = b.mol;
+    // session 12a: the chapter may name its own molecule for ★★★ (chapter 3: chapter 2's bone mineral)
+    const mol = b.mol && (L.mol || b.mol);
+    if (mol && MOLECULES[mol]) out.mol = mol;
   }
   if (out.atoms !== 1) for (const a of STOCK_ATOMS) G.stock[a] = Math.round(G.stock[a] * out.atoms);
   if (out.mol) { add(G.bp.known, out.mol); G.bp.store[out.mol] = (G.bp.store[out.mol] || 0) + 1; }
@@ -155,7 +157,8 @@ function newGame({ kingdom, difficulty, chapter = 1, seed, fixedMap = false } = 
   }
   // hunters: the chapter's list without the player's kingdom (nor those that do not hunt it: `notFor`), as many as the
   // difficulty says; they wait until week 2
-  const hunters = ch.hunters.filter((h) => UNITS[h.u].kingdom !== kingdom && !(h.notFor || []).includes(kingdom)).slice(0, D.hunters);
+  // (session 12a: `for` — only for those kingdoms: chapter 3's plant eater hunts Flora)
+  const hunters = ch.hunters.filter((h) => UNITS[h.u].kingdom !== kingdom && !(h.notFor || []).includes(kingdom) && (!h.for || h.for.includes(kingdom))).slice(0, D.hunters);
   // session 11b: on a map with both realms a hunter starts on a free spawn of its own realm (sim/realms.js)
   const used = new Set();
   hunters.forEach((h, i) => {

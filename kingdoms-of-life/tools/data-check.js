@@ -172,9 +172,11 @@ for (const [id, u] of Object.entries(D.UNITS)) {
     const overlap = u.era[0] > ch.era[1] && u.era[1] < ch.era[0], later = u.later && u.later > c;
     if (!overlap && !later && !u.kinEra) err(id + ': era ' + u.era.join('–') + ' Ma is outside its chapter ' + c + ' (' + ch.era.join('–') + ') and not flagged later/kinEra');
     if (later && overlap) err(id + ': flagged later but its era overlaps chapter ' + c);
-    if (u.tier >= 4 && u.kingdom !== 'micro' && u.kingdom !== 'wild' && !later) {
+    // (session 12a: a giant may ask more than its chapter's need — chapter 3's Arthropleura, Meganeura — never less;
+    // plants make their own oxygen: Flora has no need, like the Microworld)
+    if (u.tier >= 4 && u.kingdom !== 'micro' && u.kingdom !== 'flora' && u.kingdom !== 'wild' && !later) {
       const need = (ch.o2Need || ctx.run('O2_NEED'))[u.tier];
-      if (u.o2 !== need) err(id + ': a large creature of tier ' + u.tier + ' needs o2 ' + need + ' in chapter ' + c);
+      if (ch.o2Need && +c >= 3 ? !(u.o2 >= need) : u.o2 !== need) err(id + ': a large creature of tier ' + u.tier + ' needs o2 ' + need + ' in chapter ' + c);
     }
   }
   if (!realmKey(u)) err(id + ': no realm (water or land) in its tol');
@@ -197,7 +199,10 @@ for (const [k, K] of Object.entries(D.KINGDOMS)) {
     line.forEach(([b, d], i) => {
       const B = D.UNITS[b], Dv = D.UNITS[d];
       if (!B || !Dv) { err(k + ' chapter ' + c + ' level ' + (i + 1) + ': unknown creature ' + (B ? d : b)); return; }
-      if (B.form !== 'base' || Dv.form !== 'dev') err(k + ' chapter ' + c + ' level ' + (i + 1) + ': ' + b + ' → ' + d + ' is not base → developed');
+      // (session 12a: a developed form of an earlier chapter may be a later chapter's base — chapter 2's root fungus is
+      // chapter 3's base of the white-rot fungus)
+      const oldDev = B.form === 'dev' && (B.chapter || 1) < +c && Dv.base === b;
+      if ((B.form !== 'base' && !oldDev) || Dv.form !== 'dev') err(k + ' chapter ' + c + ' level ' + (i + 1) + ': ' + b + ' → ' + d + ' is not base → developed');
       for (const u of [B, Dv]) if (u.kingdom !== k || u.tier !== i + 1) err(k + ' chapter ' + c + ': ' + u.name + ' is not a level ' + (i + 1) + ' creature of ' + k);
       // a developed form used again in a later chapter (Jaekelopterus, the Stentor) names its own chapter's base
       if (Dv.base !== b && (Dv.chapter || 1) === +c) err(d + ': its base is ' + Dv.base + ', the line of chapter ' + c + ' says ' + b);
@@ -260,26 +265,43 @@ for (const [n, ch] of Object.entries(D.CHAPTERS)) {
 }
 
 // ── session 11a: chapter 2's reach table (spec/chapter2.md › 5.2) — the biomes that stay after the end, who of each
-// kingdom's line can live there (a base form, a developed form, the developed form with its environment variant) ──
+// kingdom's line can live there (a base form, a developed form, the developed form with its environment variant).
+// Session 12a: every chapter with realms (chapter 3's table: spec/chapter3.md › 5.2). A biome counts when one form lives
+// in its final conditions and in its conditions at some stage before the end (now, or after a pulse: chapter 3's swamp
+// is settled with egg-layers once it is dry); a kingdom of the line that is not a kingdom of the chapter yet (Flora,
+// session 12b) is printed, not checked ──
 const reach = {};
-{
-  const ch2 = D.CHAPTERS[2], Kmax = Math.max(...Object.values(ch2.K));
-  const stay = Object.keys(ch2.cat.changes).filter((b) => ch2.cat.changes[b] !== null);
+for (const [cn, chX] of Object.entries(D.CHAPTERS)) {
+  if (!chX.realms) continue;
+  const Kmax = Math.max(...Object.values(chX.K));
+  const stay = Object.keys(chX.cat.changes).filter((b) => chX.cat.changes[b] !== null);
   const can = (tols, cond) => cond.every((c) => tols.includes(c));
-  for (const k of ch2.kingdoms) {
-    const forms = D.KINGDOMS[k].lines[2].flatMap(([b, d], i) => [{ id: b, tier: i + 1 }, { id: d, tier: i + 1 }]);
+  // the conditions of a biome at each stage before the end: now, then after each pulse but the last
+  const stages = (b) => {
+    const out = [D.BIOMES[b].cond];
+    let cur = D.BIOMES[b].cond;
+    for (const p of (chX.cat.pulses || []).slice(0, -1)) { if (b in p.changes) cur = p.changes[b]; if (cur) out.push(cur); }
+    return out;
+  };
+  const kings = Object.keys(D.KINGDOMS).filter((k) => D.KINGDOMS[k].lines && D.KINGDOMS[k].lines[cn]);
+  const tab = reach[cn] = {};
+  for (const k of kings) {
+    const forms = D.KINGDOMS[k].lines[cn].flatMap(([b, d], i) => [{ id: b, tier: i + 1 }, { id: d, tier: i + 1 }]);
     const row = {};
     for (const b of stay) {
-      const cond = ch2.cat.changes[b], nowCond = D.BIOMES[b].cond;
-      const hit = forms.find((f) => tolsOf(f.id).some((t) => can(t, cond) && can(t, nowCond)));
+      const cond = chX.cat.changes[b], st = stages(b);
+      const hit = forms.find((f) => tolsOf(f.id).some((t) => can(t, cond) && st.some((s) => can(t, s))));
       row[b] = hit ? hit.id : null;
     }
-    reach[k] = row;
+    tab[k] = row;
+    if (!chX.kingdoms.includes(k)) continue;
     const n = Object.values(row).filter(Boolean).length;
-    if (n < Kmax + 1) err('chapter 2: ' + k + ' reaches ' + n + ' of the biomes that stay, K + 1 = ' + (Kmax + 1) + ' needed');
-    const coast = forms.filter((f) => f.tier <= 3).some((f) => tolsOf(f.id).some((t) => can(t, ch2.cat.changes.coast)));
-    if (!coast) err('chapter 2: ' + k + ' has no level 1–3 creature that can live on the Tidal Coast after the end');
-    if (ch2.needLand && !['coast', 'forest', 'upland'].some((b) => row[b])) err('chapter 2: ' + k + ' reaches no land biome');
+    if (n < Kmax + 1) err('chapter ' + cn + ': ' + k + ' reaches ' + n + ' of the biomes that stay, K + 1 = ' + (Kmax + 1) + ' needed');
+    if (+cn === 2) {
+      const coast = forms.filter((f) => f.tier <= 3).some((f) => tolsOf(f.id).some((t) => can(t, chX.cat.changes.coast)));
+      if (!coast) err('chapter 2: ' + k + ' has no level 1–3 creature that can live on the Tidal Coast after the end');
+    }
+    if (chX.needLand && !stay.some((b) => row[b] && chX.cat.changes[b].includes('land'))) err('chapter ' + cn + ': ' + k + ' reaches no land biome');
   }
 }
 
@@ -325,8 +347,11 @@ if (missing.length) {
 const units = Object.keys(D.UNITS).length, mols = Object.keys(D.MOLECULES).length;
 if (errors.length) { for (const e of errors) console.log('FAIL ' + e); console.log(errors.length + ' failure(s)'); process.exit(1); }
 if (!process.argv.includes('--quiet')) {
-  const stay = Object.keys(reach[Object.keys(reach)[0]] || {});
-  console.log('chapter 2 reach (spec/chapter2.md › 5.2): ' + stay.join(' · '));
-  for (const k in reach) console.log('  ' + k.padEnd(11) + stay.map((b) => (reach[k][b] || '—')).join(' · ') + '  → ' + Object.values(reach[k]).filter(Boolean).length);
+  for (const cn in reach) {
+    const tab = reach[cn], stay = Object.keys(tab[Object.keys(tab)[0]] || {});
+    console.log('chapter ' + cn + ' reach (spec/chapter' + cn + '.md › 5.2): ' + stay.join(' · '));
+    for (const k in tab) console.log('  ' + k.padEnd(11) + stay.map((b) => (tab[k][b] || '—')).join(' · ') + '  → ' + Object.values(tab[k]).filter(Boolean).length +
+      (D.CHAPTERS[cn].kingdoms.includes(k) ? '' : '  (not a kingdom of the chapter yet: not checked)'));
+  }
 }
 console.log('data-check: ok — ' + units + ' creatures, ' + mols + ' molecules (' + layouts + ' assembly layouts), ' + equations + ' balanced equations, ' + texts.size + ' texts translated');

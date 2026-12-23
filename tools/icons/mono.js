@@ -49,6 +49,8 @@ module.exports = {
   // kingdoms-of-life: the conditions of a biome — stagnant water (a dotted ring) and depth (a heavy arrow down)
   '◌': { x: '<circle cx="12" cy="12" r="8" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 4.1"/>' },
   '⬇': { f: 'M9 3.5h6v9h4.5L12 21 4.5 12.5H9z' },
+  // acidic water (kingdoms-of-life chapter 3): a drop with "pH" in it, not the alembic of the emoji
+  '⚗': { x: '<path fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round" d="M12 2.5C9.2 6.8 5 10.6 5 14.8a7 7 0 0 0 14 0C19 10.6 14.8 6.8 12 2.5z"/><path fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M8.6 13v6.2M8.6 13h1.5a1.6 1.6 0 0 1 0 3.2H8.6M12.8 12.6v5M16 12.6v5M12.8 15.1H16"/>' },
   '★': { f: 'M12 2.5l2.9 6.1 6.7.8-4.9 4.6 1.3 6.6-6-3.3-6 3.3 1.3-6.6-4.9-4.6 6.7-.8z' },
   '♡': { s: 'M12 20.5S3.5 15.5 3.5 9.2A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 8.5 2.7c0 6.3-8.5 11.3-8.5 11.3z' },
   '☁': { f: 'M7 19a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.5-1.2A5 5 0 0 1 17.5 19z' },

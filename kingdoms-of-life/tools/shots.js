@@ -42,7 +42,9 @@
 // session 11f (f11-*, EN RU SV, 873 × 393 and 740 × 360, by real taps): the start card with
 // what survived chapter 1, the mentor's welcome of chapter 2, the goal line (the Incubator, the land step), the stage hint of
 // the first realm refusal, the quest "Found a colony on land" and a question of chapter 2, the atlas cards of chlorophyll and
-// haem side by side and of the water cycle (with an adult, See also). A steps
+// haem side by side and of the water cycle (with an adult, See also); session 12a (a12-*, EN RU SV, 873 × 393 and
+// 740 × 360, by real taps): the Earth screen with chapter 3 open, its start card, its map, a walk to the Peat, the whole
+// map, the Coal Swamp's card. A steps
 // file for tools/cdp.js
 // (docs/testing.md); it starts from a clean save of this game only (kingdomsOfLife.* keys). Look at every PNG.
 //
@@ -61,6 +63,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   await ev(`Object.keys(localStorage).filter((k) => k.startsWith('kingdomsOfLife.')).forEach((k) => localStorage.removeItem(k)); localStorage.setItem('kingdomsOfLife.lang', 'en');
     localStorage.setItem('kingdomsOfLife.settings.v1', JSON.stringify({ hints: false, mentor: 'ada' })); true`);   // the mentor's hints: only in the session 5b part
   await page('kingdoms-of-life', 2000);
+  if (process.env.SHOTS_PART === 'a12') { await a12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'e11') { await e11({ phone, ev0, sleep, log, tap, shot, want }); return; }
 
   for (const lang of ['en', 'ru']) {
@@ -1064,6 +1067,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   }
   await ev(`(() => { I18N.set('sv'); Play.toStart(); return true; })()`);
   await snap('m10e-start-sv');
+  await a12({ phone, ev, ev0, sleep, log, tap, snap });
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
 };
 
@@ -1167,4 +1171,54 @@ async function e11({ phone, ev0, sleep, log, tap, shot, want }) {
       await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
     }
   }
+}
+
+// session 12a (a12-*, EN RU SV, 873 × 393 and 740 × 360, by real taps): chapters 1 and 2 passed by the Sea Dwellers
+// (the progress: chapter 2 with ★★) → the start screen's Earth button → the Earth screen with chapter 3 open → its
+// start card (the Sea Dwellers picked first, the legacy of chapter 2) → Start → the map of chapter 3 at the capital in
+// the Coal Swamp; a tap on the Peat and a second tap walk there; the whole map seen (the new biomes' patterns, the ice);
+// the Coal Swamp's card
+// SHOTS_PART=a12 runs only this part.
+async function a12({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]')) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);
+    if (r) { await tap(r[0], r[1]); await sleep(350); } else log('ERROR no ' + sel);
+  };
+  const tapTile11 = async (x, y) => { const p = await ev0(`(() => { const p = Camera.toScreen(${x} + 0.5, ${y} + 0.5); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(300); };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', false); I18N.set('${lang}');
+        Progress.put({ v: 1, chapters: { 1: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['glucose', 'chitin'] },
+          2: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['water', 'cellulose', 'chlorophyll'], survivor: { u: 'ichthyostega', biome: 'forest' } } }, atlas: {} });
+        Start.show(); return true; })()`);
+      await sleep(400);
+      await tapAt('#earthBtn');
+      await snap('a12-earth-' + t);
+      await tapAt('#win [data-act=ch3]');
+      await snap('a12-start-' + t);
+      await tapAt('#win [data-act=start]');
+      await sleep(900);
+      if (!(await ev0('!!G && G.chapter === 3 && G.kingdom === "sea" && G.leaders[0].level === 3 && G.bp.known.includes("chlorophyll")'))) log('ERROR chapter 3 did not start as the sea with a level-3 Leader and the legacy');
+      await snap('a12-map-' + t);
+      // (the Peat and the capital in the middle of the view: on the smaller phone the Peat is else under the bottom bar)
+      const peat = await ev0(`(() => { const o = G.objects.find((o) => o.id === 'srcPeat'); Camera.centerOn(o.x, o.y - 1); Render.dirty(); return [o.x, o.y]; })()`);
+      await sleep(300);
+      await tapTile11(peat[0], peat[1]);   // the path and the source's card
+      await ev(`UI.closeAll(); true`);
+      await tapTile11(peat[0], peat[1]);   // the walk
+      await sleep(1500);
+      if (!(await ev0(`selLeader().x === ${peat[0]} && selLeader().y === ${peat[1]}`))) log('ERROR the Leader did not walk to the Peat');
+      await ev(`UI.closeAll(); true`);
+      await snap('a12-walk-' + t);
+      await ev(`(() => { UI.closeAll(); Cheats.revealMap(); Render.reset(); Camera.zoom = 0.32; Camera.centerOn(20, 14); Render.dirty(); return true; })()`);
+      await sleep(500);
+      await snap('a12-mapall-' + t);
+      await ev(`(() => { Camera.zoom = 1; Camera.centerOn(16, 12); Render.dirty(); UI.open('biome', { x: 16, y: 12 }); return true; })()`);
+      await snap('a12-swamp-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+  await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
 }

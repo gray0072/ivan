@@ -45,6 +45,7 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // pulse-loss-chain (chapter 2)
 // session 11c screens: land-meadow, land-capital, land-dry, land-roots, land-asm-water, land-town, land-asm-chl,
 // land-asm-lig, land-asm-ozone, land-air, land-humus (chapter 2)
+// session 12a screens: earth-ch3, ch3-start, ch3-map, ch3-swamp (chapter 3's frame)
 // session 11f screens: f11-start, f11-welcome, f11-goal, f11-realm, f11-goal-land, f11-quest, f11-quiz-wrong, f11-twins,
 // f11-water-end, f11-fossil, f11-pulse-warn (chapter 2's learning)
 // session 11g2 screens: g2-air-home, g2-no-land, g2-threat, g2-threat-bottom, g2-survival (chapter 2's two late warnings)
@@ -336,6 +337,17 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('ch2-map', 900);
       await ev(`(() => { UI.open('biome', { x: 18, y: 13 }); return true; })()`);
       await snap('ch2-river');
+      // session 12a: chapter 2 passed too → the Earth screen with chapter 3 open, its start card (the legacy of chapter 2),
+      // the map of chapter 3 (the capital in the Coal Swamp), the whole map and the Coal Swamp's card
+      await ev(`(() => { UI.closeAll(); Progress.put({ v: 1, chapters: { 1: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['glucose', 'chitin'] },
+        2: { best: { medium: 3 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['water', 'cellulose', 'chlorophyll'], survivor: { u: 'ichthyostega', biome: 'forest' } } }, atlas: {} }); UI.open('earth'); return true; })()`);
+      await snap('earth-ch3');
+      await ev(`(() => { UI.closeAll(); UI.open('chapterStart', { n: 3, back: 'earth' }); return true; })()`);
+      await snap('ch3-start');
+      await ev(`(() => { UI.closeAll(); Play.newGame('sea', 'medium', 3); UI.closeAll(); UI.clearToasts(); return true; })()`);
+      await snap('ch3-map', 900);
+      await ev(`(() => { UI.open('biome', { x: 16, y: 12 }); return true; })()`);
+      await snap('ch3-swamp');
       // session 11b: the realm refusal on the map (its one line and one button, the red mark), a mixed army's refusal,
       // the Leader card of a mixed army, two Leaders side by side, a Nest card with the creature's realm, the Lookout tree
       await ev(`(() => { UI.closeAll(); Play.newGame('arthropods', 'medium', 2); UI.closeAll(); UI.clearToasts(); Play.planTo(16, 15); return true; })()`);

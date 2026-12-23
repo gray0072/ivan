@@ -17,7 +17,10 @@ const CONDITIONS = {
   // (sim/habitat.js twoRealms). Dry (☀) is soft like the others.
   water: { name: 'Water', icon: '💧', realm: true, what: 'under water: breathing with gills' },
   land: { name: 'Land', icon: '🐾', realm: true, what: 'out of water: breathe air and carry your own weight' },
-  drought: { name: 'Dry', icon: '☀', adaptation: 'waterSaving', what: 'far from water the body dries out' }
+  drought: { name: 'Dry', icon: '☀', adaptation: 'waterSaving', what: 'far from water the body dries out' },
+  // session 12a, chapter 3 (spec/chapter3.md › 5.1): Acidic water, soft like ❄ ⬇ ◌; only the Cold Sea gets it, at the
+  // end (the Great Dying). A limestone body never gets Acid Resistance as its variant.
+  acid: { name: 'Acidic water', icon: '⚗', adaptation: 'acidResistance', what: 'the water is sour: shells of limestone dissolve' }
 };
 
 const BIOMES = {
@@ -57,6 +60,26 @@ const BIOMES = {
     gives: 'Open, dry ground. Weathered Rock (P).' },
   ford: { chapter: 2, name: 'Ford', color: '#8fb3a6', pattern: 'ford', cond: [], condAfter: [], move: 1, light: 2, noSite: true,
     gives: 'A shallow place: land armies cross the river here, water armies swim through.' },
+  // ───── chapter 3 "Forests and Giants" (session 12a, spec/chapter3.md › 5.2): no `letter` (data/maps/ch3.js `legend`);
+  // the River and the Ford of chapter 2 come again. `condAfter` is the state at the end (the last pulse); pulse 1 dries
+  // the Coal Swamp (data/chapters.js). The Coal Swamp has no realm condition: both realms meet there, like chapter 2's
+  // Tidal Coast; its `water` counts once it is dry land. The ice sheet is impassable, like rock.
+  coalSwamp: { chapter: 3, name: 'Coal Swamp', color: '#4d6b3c', pattern: 'scaleTrees', cond: ['stagnant'], condAfter: ['land', 'drought'], move: 1.5, light: 2, water: 2,
+    gives: 'Giant trees stand in warm water: both realms meet here. Peat (C) and Swamp Mud (N). The capital is here.' },
+  shelf3: { chapter: 3, name: 'Warm Shelf Sea', color: '#3fa6c2', pattern: 'ripple', cond: ['water'], condAfter: null, move: 1, light: 3,
+    gives: 'Much light: photosynthesis. The Upwelling (N, P).' },
+  crinoids: { chapter: 3, name: 'Sea-lily Meadow', color: '#c99a8a', pattern: 'stalks', cond: ['water'], condAfter: null, move: 1.5, light: 3,
+    gives: 'Sea lilies cover the floor. Their stems make limestone (C).' },
+  deepOcean: { chapter: 3, name: 'Deep Ocean', color: '#263f6c', pattern: 'dots', cond: ['water', 'depth'], condAfter: ['water', 'depth', 'stagnant'], move: 1.5, light: 0,
+    gives: 'Dark, far and deep. Phosphorite (P).' },
+  coldSea: { chapter: 3, name: 'Cold Sea', color: '#86acd6', pattern: 'ripple', cond: ['water', 'cold'], condAfter: ['water', 'acid'], move: 1, light: 2,
+    gives: 'Near the ice of the South Pole. The Cold Upwelling (N, P).' },
+  upland3: { chapter: 3, name: 'Dry Upland', color: '#b89a68', pattern: 'stones', cond: ['land', 'drought'], condAfter: ['land', 'drought'], move: 1.25, light: 3, water: 2,
+    gives: 'Open, dry ground far from the sea. Weathered Rock (P). The Lair of the Master of the Era.' },
+  southForest: { chapter: 3, name: 'Southern Forest', color: '#4f7d68', pattern: 'tongueTrees', cond: ['land', 'cold'], condAfter: ['land', 'drought'], move: 1.5, light: 2, water: 4,
+    gives: 'Cold forests of Glossopteris near the ice. Glossopteris Litter (C).' },
+  ice: { chapter: 3, name: 'Ice sheet', color: '#e9f1f6', pattern: 'ice', cond: [], condAfter: [], move: 0, light: 0, impassable: true,
+    gives: 'The ice of the South Pole. Nobody can cross it.' },
   rock: { letter: '#', name: 'Rocks', color: '#5d5348', pattern: 'rock', cond: [], condAfter: [], move: 0, light: 0, impassable: true,
     gives: 'Nobody can swim through rock.' }
 };

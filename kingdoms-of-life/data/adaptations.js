@@ -22,5 +22,7 @@ const ADAPTATIONS = {
   acidSecretion: { kind: 'combat', chapter: 1, name: 'Acid Secretion', body: 'acidic', text: 'The body becomes acidic.' },
   keenEyes: { kind: 'combat', chapter: 1, name: 'Keen Eyes', speed: 1, text: '+1 Speed.' },
   camouflage: { kind: 'combat', chapter: 1, name: 'Camouflage', hidden: 1, text: 'In the first round it cannot be shot, and neutrals choose it last.' },
-  swiftMovement: { kind: 'combat', chapter: 1, name: 'Swift Movement', speed: 2, text: '+2 Speed.' }
+  swiftMovement: { kind: 'combat', chapter: 1, name: 'Swift Movement', speed: 2, text: '+2 Speed.' },
+  // session 12a: the combat variant of Flora's plants (spec/chapter3.md › 6.5; Flora is played from session 12b)
+  thickBark: { kind: 'combat', chapter: 3, name: 'Thick Bark', def: 3, text: '+3 Defence.' }
 };

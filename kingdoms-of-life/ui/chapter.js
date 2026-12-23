@@ -13,7 +13,19 @@ const ChapterUI = (() => {
 
   // the intro of each later chapter: three sentences (spec/chapter2.md › 4)
   const INTRO = {
-    2: 'The ice went away. For 80 million years your kingdom has lived in the warm seas again. Now something new is happening at the shore: green.'
+    2: 'The ice went away. For 80 million years your kingdom has lived in the warm seas again. Now something new is happening at the shore: green.',
+    // session 12a (spec/chapter3.md › 4)
+    3: 'The dead water is gone. For 20 million years forests have grown in warm swamps, and the air is richer than ever. Something huge is moving in the ferns.'
+  };
+  // session 12a: what the known molecules let the capital have from day 1 (chapter 3: the Plant Meadow too)
+  const KNOWN_LINE = {
+    2: 'You know how to build {list}: the Algae Garden and the Protein Factory stand in your capital from day 1.',
+    3: 'You know how to build {list}: the Algae Garden, the Plant Meadow and the Protein Factory stand in your capital from day 1, and Roots and the Grove need no new assembly.'
+  };
+  // session 12a: what the chapter is still missing (spec/chapter3.md › 14: each session ends playable)
+  const BUILDING = {
+    2: 'This chapter is still being built: it can be won and lost, but its balance comes in the next version.',
+    3: 'This chapter is still being built: you can walk its map and build in it, but it cannot be won yet.'
   };
 
   UI.views.chapterStart = (data) => {
@@ -49,17 +61,17 @@ const ChapterUI = (() => {
       const rows = [
         [1, tr('Your Leader starts at level {n}.', { n: LEGACY_STARS[1].leaderLevel })],
         [2, tr('+{p} % atoms at the start.', { p: Math.round((LEGACY_STARS[2].atoms - 1) * 100) })],
-        [3, tr('The {mol} molecule waits in the store from day 1.', { mol: tr(MOLECULES[LEGACY_STARS[3].mol].name) })]
+        [3, tr('The {mol} molecule waits in the store from day 1.', { mol: tr(MOLECULES[ch.legacy.mol || LEGACY_STARS[3].mol].name) })]
       ];
       html += '<table class="tbl stars3"><tbody>' + rows.map(([s, t]) => '<tr><td>' + ResultsUI.starsHtml(s, s) + '</td><td>' + t + '</td><td class="num">' +
         (st >= s ? '<span class="ok">✓</span>' : '<span class="grey">—</span>') + '</td></tr>').join('') + '</tbody></table>';
       const known = (ch.legacy.known || []).filter((m) => MOLECULES[m]).map((m) => tr(MOLECULES[m].name));
-      html += '<p>' + tr('You know how to build {list}: the Algae Garden and the Protein Factory stand in your capital from day 1.', { list: known.join(', ') }) + '</p>';
+      html += '<p>' + tr(KNOWN_LINE[n] || KNOWN_LINE[2], { list: known.join(', ') }) + '</p>';
       const arts = (prev.mols || []).filter((m) => MOLECULES[m] && MOLECULES[m].kind === 'artifact').map((m) => tr(MOLECULES[m].name));
       if (arts.length) html += '<p>' + tr('Blueprints you assembled before are in the Blueprint Book: {list}.', { list: arts.join(', ') }) + '</p>';
     }
     // session 11e: the chapter can be won and lost now (11f: its atlas cards and goal line are in); its balance comes in 11g
-    html += '<p class="grey">' + tr('This chapter is still being built: it can be won and lost, but its balance comes in the next version.') + '</p>';
+    if (BUILDING[n]) html += '<p class="grey">' + tr(BUILDING[n]) + '</p>';
     const start = () => { const k = pick.kingdom, df = pick.difficulty; pick = null; UI.closeAll(); Play.newGame(k, df, n); };
     return {
       html, cls: 'wide chapterWin', onOpen: Cards.drawPics,

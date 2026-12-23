@@ -13,7 +13,7 @@ var Art = typeof Art !== 'undefined' ? Art : {};
 
 (function () {
   const OUT = 'rgba(15,20,30,0.9)';
-  const FILL = { arthropods: '#e9a86a', sea: '#9fc9e8', micro: '#b7e39a', wild: '#d4a5d8' };
+  const FILL = { arthropods: '#e9a86a', sea: '#9fc9e8', micro: '#b7e39a', wild: '#d4a5d8', flora: '#8ccf7e' };
 
   function body(ctx, s) { ctx.lineWidth = Math.max(1.2, s * 0.05); ctx.strokeStyle = OUT; ctx.fill(); ctx.stroke(); }
   function legs(ctx, s, n, x0, x1, y, len) {
@@ -27,8 +27,15 @@ var Art = typeof Art !== 'undefined' ? Art : {};
   function eye(ctx, s, x, y) { ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x * s, y * s, s * 0.035, 0, Math.PI * 2); ctx.fill(); }
 
   // session 11a mapped the shapes of chapter 2 to the nearest one of chapter 1; session 11d draws them all (CH2_SHAPES
-  // below), so SHAPE_LIKE is only the fallback for a shape a later chapter names before it is drawn
-  const SHAPE_LIKE = {};
+  // below), so SHAPE_LIKE is only the fallback for a shape a later chapter names before it is drawn. Session 12a:
+  // chapter 3's creatures borrow the nearest drawn shape until sessions 12b (the plants) and 12d (the animals) draw them
+  const SHAPE_LIKE = {
+    horseshoe: 'crab', roach: 'springtail', dictyo: 'springtail', griffinfly: 'springtail', arthropleura: 'millipede',
+    nautilus: 'ammonite', lizard: 'tetrapod', synapsid: 'tetrapod', dimetrodon: 'tetrapod', helicoprion: 'shark',
+    eelshark: 'eel', boomerang: 'tetrapod', tully: 'slug', dicynodont: 'tetrapod', gorgonopsian: 'tetrapod', bracket: 'crust',
+    stonewort: 'threads', moss: 'mat', horsetail: 'trunk', calamites: 'trunk', treefern: 'trunk', seedfern: 'trunk',
+    scaletree: 'trunk', cordaites: 'trunk', conifer: 'trunk', glossopteris: 'trunk'
+  };
   const SHAPES = {
     trilobite(ctx, s) {
       ctx.beginPath(); ctx.ellipse(0, 0, s * 0.36, s * 0.24, 0, 0, Math.PI * 2); body(ctx, s);

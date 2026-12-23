@@ -79,11 +79,51 @@ const CHAPTERS = {
     // session 11g2 (the 11h playtest): `prices` — a building's levels at this chapter's price (sim/colony.js buildCost).
     // The Incubator is the goal line's first step, and 120 C waited for days on a start of 80 C (56 on Hard)
     prices: { incubator: [{ sugar: 20, C: 60 }] }
+  },
+  // session 12a (spec/chapter3.md › 10.3, the owner's decisions of section 2 as recommended): the data and the frame.
+  // Two pulses: "The forest breaks apart" (the Carboniferous Rainforest Collapse: the Coal Swamp dries) and "The Great
+  // Dying" (the end-Permian: the warm sea and the Sea-lily Meadow die, the Cold Sea turns sour, the deep loses its
+  // oxygen, the south dries). Played from session 12e: the pulse fields `peatToCoal` (each Peat Bog becomes a Coal
+  // Seam) and `co2` (the CO₂ bar's show), `capitalSafeUntilEnd` (the capital is not lost before the end), and the swamp's
+  // Algae Gardens that stop at pulse 1 are read there. `legacy.mol`: the molecule ★★★ of the chapter before puts in the
+  // store (its Master's: bone mineral; LEGACY_STARS[3].mol when not given). `hunters[].for`: only for those kingdoms
+  // (the plant eater hunts Flora; Flora is a kingdom of this chapter from session 12b). No land rule (decision 16).
+  3: {
+    name: 'Forests and Giants', era: [359, 252], eraName: 'Carboniferous – Permian', map: 'ch3', realms: true,
+    cat: {
+      // (the name goes into "the {cat}" lines; the last pulse's name is the HUD's "The Great Dying in: N days"; the
+      // atlas cards greatDying and rainforestCollapse of the chapter and its pulses come with session 12f)
+      name: 'Great Dying', icon: '🌋', deadPassable: true, capitalCounts: true, capitalSafeUntilEnd: true,
+      days: { easy: 64, medium: 50, hard: 50 },
+      changes: { coalSwamp: ['land', 'drought'], shelf3: null, crinoids: null, deepOcean: ['water', 'depth', 'stagnant'],
+        coldSea: ['water', 'acid'], upland3: ['land', 'drought'], southForest: ['land', 'drought'] },
+      pulses: [
+        { name: 'The forest breaks apart', days: { easy: 36, medium: 29, hard: 29 }, changes: { coalSwamp: ['land', 'drought'] },
+          banner: 'The swamp dries. The great forest breaks into islands.', show: 'dry', peatToCoal: true },
+        { name: 'The Great Dying', days: { easy: 64, medium: 50, hard: 50 },
+          changes: { shelf3: null, crinoids: null, deepOcean: ['water', 'depth', 'stagnant'], coldSea: ['water', 'acid'], southForest: ['land', 'drought'] },
+          banner: 'Volcanoes made the sea hot and sour.', show: 'volcano', co2: 8 }
+      ],
+      chain: [{ pic: 'volcano', text: 'Volcanoes erupt' }, { pic: 'gas', text: 'CO₂ and SO₂ fill the air' }, { pic: 'heat', text: 'Hot climate, acid rain' },
+        { pic: 'sourSea', text: 'The sea gets warm and sour' }, { pic: 'shell', text: 'Shells dissolve, the deep loses its oxygen' }, { pic: 'dying', text: 'Most life dies' }],
+      chainNote: 'Many scientists think this is how it happened. Today CO₂ from burning coal and oil is making the sea a little more sour too.',
+      why: 'The end-Permian extinction: huge volcanoes in Siberia warm the climate and make the sea sour and short of oxygen.',
+      fact: 'In the Great Dying about 8 or 9 of every 10 kinds of sea animals died out: the worst extinction ever.'
+    },
+    K: { easy: 2, medium: 3, hard: 3 },
+    o2Start: 21, o2Need: { 4: 23, 5: 25 }, co2Start: 2,
+    boss: 'greatInostrancevia',
+    hunters: [{ u: 'orthacanthus', n: 6, notFor: ['flora'] }, { u: 'varanops', n: 8, notFor: ['flora'] },
+      { u: 'meganeura', n: 4, notFor: ['micro', 'flora'] }, { u: 'edaphosaurus', n: 6, for: ['flora'] }],
+    kingdoms: ['arthropods', 'sea', 'micro'],
+    start: { stock: { C: 90, N: 25, P: 6, sugar: 30, protein: 30, dna: 2 }, buildings: { centre: 1, garden: 1, meadow: 1, protein: 1, nest1: 1, nest2: 1 }, leaderLevel: 2 },
+    legacy: { from: 2, known: ['glucose', 'glycine', 'nucleotide', 'water', 'cellulose', 'lignin'], mol: 'boneMineral' },
+    opens: { incubator: { centre: 1 } }
   }
 };
 
 // the hand-made maps by id (CHAPTERS[n].map)
-const MAPS = { ch1: MAP_CH1, ch2: MAP_CH2 };
+const MAPS = { ch1: MAP_CH1, ch2: MAP_CH2, ch3: MAP_CH3 };
 
 // the six eras of the campaign for the Earth screen (spec/world.md › Eras): the chapter, its name, the era, the
 // catastrophe at its end and its sign, and what life settles there (the globe fills with it). Only chapter 1 is in

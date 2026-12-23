@@ -23,7 +23,10 @@ function realmsHard() { return twoRealms(); }
 function realmConds(cond) { return (cond || []).filter((c) => CONDITIONS[c] && CONDITIONS[c].realm); }
 // the realm conditions of a tile: [] on a meeting tile, in a chapter with one realm, or off the map. Session 11e: a
 // dead biome (a dead sea, still passable) keeps its realm: dead water is still water
-function tileRealm(x, y) { return realmsHard() && inMap(x, y) ? realmConds(condAt(x, y) || BIOMES[biomeAt(x, y)].cond) : []; }
+function tileRealm(x, y) { return realmsHard() && inMap(x, y) && !harbourAt(x, y) ? realmConds(condAt(x, y) || BIOMES[biomeAt(x, y)].cond) : []; }
+// session 12a: the capital's own tile is a harbour on a map that says so (chapter 3, `capital.harbour`): both realms
+// stand there all chapter, even after a pulse turns its biome into dry land
+function harbourAt(x, y) { const c = mapData().capital; return !!c.harbour && c.x === x && c.y === y; }
 // a tile where both realms meet (a passable tile with no realm condition in a chapter with realms)
 function isMeeting(x, y) { return realmsHard() && passable(x, y) && !tileRealm(x, y).length; }
 // can a stack breathe on (x, y)

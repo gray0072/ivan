@@ -59,17 +59,33 @@ const TIER = {
   far: ['gPhos', 'gDepths1', 'gH2s', 'gSmokers', 'gPeroxide', 'gCreatine', 'gDepths2'],
   equator: ['gEq1', 'gEq2', 'boss']
 };
-const tierOf = (id) => Object.keys(TIER).find((t) => TIER[t].includes(id)) || null;
-const STRONG = TIER.far.concat(TIER.equator);
-// session 10e: what the first days need (no fight but its own guard) and the tutorial's next steps (no strong guard)
-const FIRST = ['srcLime', 'bpGlycine', 'srcUp', 'srcVent'];
-const NEXT = ['bpDna', 'srcNitro'];
+// session 12a: chapter 3's map has its own guard ids (spec/chapter3.md › 8.3: near, middle, far, the boss); a map not
+// named here uses chapter 1's lists (chapter 2's map has no shuffle)
+const TIERS = {
+  ch3: {
+    near: ['gCoal', 'gUp', 'gSwamp1', 'gFusu', 'gRoachDw'],
+    middle: ['gFord1', 'gFord2', 'gMud', 'gSwamp2', 'gLime', 'gMeadow', 'gLimeBp', 'gShelf', 'gColdUp', 'gCold2', 'gSouth1', 'gLitter'],
+    far: ['gDeep1', 'gPhos', 'gDeep2', 'gCold1', 'gFord3', 'gStarch', 'gRock', 'gUp1', 'gUp2', 'gUric', 'gSouth2', 'gPinene'],
+    equator: ['boss']
+  }
+};
+let TIER_NOW = TIER;
+const tierOf = (id) => Object.keys(TIER_NOW).find((t) => TIER_NOW[t].includes(id)) || null;
+let STRONG = TIER.far.concat(TIER.equator);
+// session 10e: what the first days need (no fight but its own guard) and the tutorial's next steps (no strong guard);
+// session 12a: chapter 3's (the Peat by the capital, the Upwelling; then the Swamp Mud)
+const FIRSTS = { ch3: ['srcPeat', 'srcUp'] }, NEXTS = { ch3: ['srcMud'] };
+let FIRST = ['srcLime', 'bpGlycine', 'srcUp', 'srcVent'];
+let NEXT = ['bpDna', 'srcNitro'];
+const FIRST1 = FIRST, NEXT1 = NEXT;
 // the kinds that must stay in their biome when shuffled
 const KEEP_BIOME = ['source', 'site', 'tidepool', 'dwelling'];
 
 for (const ch of Object.keys(D.CHAPTERS)) {
   const chapter = D.CHAPTERS[ch], m = D.MAPS[chapter.map], tag = 'chapter ' + ch + ' (' + chapter.map + ')';
   if (!m) { err(tag + ': no map'); continue; }
+  TIER_NOW = TIERS[chapter.map] || TIER; STRONG = TIER_NOW.far.concat(TIER_NOW.equator);
+  FIRST = FIRSTS[chapter.map] || FIRST1; NEXT = NEXTS[chapter.map] || NEXT1;
   if (m.rows.length !== m.h) err(tag + ': ' + m.rows.length + ' rows, h is ' + m.h);
   m.rows.forEach((r, y) => {
     if (r.length !== m.w) err(tag + ': row ' + y + ' has ' + r.length + ' letters, w is ' + m.w);
@@ -302,9 +318,15 @@ function checkLayout(m, chapter, tag, lay, { biome, pass, cheb, warn }) {
   
   // session 11a: the two realms (spec/chapter2.md › 5.1, 8)
   const realms = Object.keys(D.CONDITIONS).filter((c) => D.CONDITIONS[c].realm && [...onMap].some((b) => D.BIOMES[b].cond.includes(c)));
-  if (realms.length) {
-    const realmOf = (b) => D.BIOMES[b].cond.filter((c) => D.CONDITIONS[c].realm);
-    const inRealm = (x, y, r) => pass(x, y) && (realmOf(biome(x, y)).length === 0 || realmOf(biome(x, y)).includes(r));
+  // session 12a: the realms again after pulse 1 of a chapter with several pulses (chapter 3: the Coal Swamp dries, so
+  // it is land; a dead biome stays in its realm, `deadPassable`); the capital's harbour is both realms at every stage
+  const P = chapter.cat.pulses || [];
+  const stageConds = (k) => (b) => { let c = D.BIOMES[b].cond; for (const p of P.slice(0, k)) if (b in p.changes) c = p.changes[b] || c; return c; };
+  for (const [stage, condOf] of (realms.length ? [[0, stageConds(0)]].concat(P.length > 1 ? [[1, stageConds(1)]] : []) : [])) {
+    const realmOf = (b) => condOf(b).filter((c) => D.CONDITIONS[c].realm);
+    const harbour = (x, y) => !!m.capital.harbour && x === m.capital.x && y === m.capital.y;
+    const inRealm = (x, y, r) => pass(x, y) && (harbour(x, y) || realmOf(biome(x, y)).length === 0 || realmOf(biome(x, y)).includes(r));
+    const sTag = stage ? ' after pulse ' + stage : '';
     const narrow = (x, y) => pass(x, y) && D.BIOMES[biome(x, y)].noSite;
     for (const [what, list] of [['object', objects], ['neutral', neutrals], ['capital', [Object.assign({ id: 'the capital' }, m.capital)]]]) {
       for (const o of list) if (narrow(o.x, o.y)) err(tag + ': ' + what + ' ' + o.id + ' stands on the ' + biome(o.x, o.y) + ' at ' + o.x + ',' + o.y + ' (it would close the road)');
@@ -327,9 +349,10 @@ function checkLayout(m, chapter, tag, lay, { biome, pass, cheb, warn }) {
       reachR[r] = floodRealm(r);
       let total = 0, miss = [];
       for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (inRealm(x, y, r)) { total++; if (!reachR[r].has(x + ',' + y)) miss.push(x + ',' + y); }
-      if (miss.length) err(tag + ': the realm ' + r + ' is not one area: ' + miss.length + ' of its ' + total + ' tiles cannot be reached from the capital (' + miss.slice(0, 6).join(' ') + ')');
-      if (!quiet && warn) console.log(tag + ': realm ' + r + ' — ' + total + ' tiles, one area from the capital');
+      if (miss.length) err(tag + sTag + ': the realm ' + r + ' is not one area: ' + miss.length + ' of its ' + total + ' tiles cannot be reached from the capital (' + miss.slice(0, 6).join(' ') + ')');
+      if (!quiet && warn) console.log(tag + sTag + ': realm ' + r + ' — ' + total + ' tiles, one area from the capital');
     }
+    if (stage) continue;   // the guards at the start (those of a dried swamp die at pulse 1: session 12e)
     // every guard can be fought by the realm of what it guards
     for (const n of neutrals) {
       const o = n.guards && byId[n.guards], rs = o ? realmOf(biome(o.x, o.y)) : [];
@@ -346,6 +369,8 @@ function checkLayout(m, chapter, tag, lay, { biome, pass, cheb, warn }) {
   for (const n of neutrals) {
     if (!n.guards) continue;
     const o = byId[n.guards];
+    // (a blueprint whose molecule is not in the data yet stays off a dealt map; its guard stands: sim/state.js)
+    if (!o && m.objects.some((x) => x.id === n.guards && x.t === 'blueprint' && !D.MOLECULES[x.mol])) continue;
     if (!o) { err(tag + ': neutral ' + n.id + ' guards nothing (' + n.guards + ')'); continue; }
     if (cheb(o, n) !== 1) err(tag + ': neutral ' + n.id + ' does not stand next to ' + o.id);
   }

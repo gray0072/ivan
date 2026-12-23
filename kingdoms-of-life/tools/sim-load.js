@@ -17,7 +17,7 @@ const root = path.resolve(__dirname, '..');
 const FILES = [
   'constants.js',
   'data/atoms.js', 'data/biomes.js', 'data/kingdoms.js', 'data/units.js', 'data/adaptations.js', 'data/skills.js',
-  'data/processes.js', 'data/buildings.js', 'data/molecules.js', 'data/objects.js', 'data/maps/ch1.js', 'data/maps/ch2.js', 'data/chapters.js', 'data/atlas.js',
+  'data/processes.js', 'data/buildings.js', 'data/molecules.js', 'data/objects.js', 'data/maps/ch1.js', 'data/maps/ch2.js', 'data/maps/ch3.js', 'data/chapters.js', 'data/atlas.js',
   'data/mentors.js', 'data/hints.js', 'data/quests.js',
   'data/lang-ru.js', 'data/lang-sv.js',
   'core/utils.js', 'core/rng.js', 'core/events.js', 'core/i18n.js', 'core/storage.js',
