@@ -135,7 +135,7 @@ const Txt = {
   // a molecule of life with its icon and name: "🍬 Sugar"
   molName(k) { return Txt.molIcon(k) + '&nbsp;' + esc(tr(STOCK_MOLECULES[k].name)); },
   // how a creature fights, with its drawn badge (art/units.js; the window or panel draws it with Cards.drawPics):
-  // "◎ shooter, 6 shots" or "claws melee". u: the unit id; shots: those left (a battle stack), else the unit's own
+  // "(bow) shooter, 6 shots" or "(sword) melee" (session 15b). u: the unit id; shots: those left (a battle stack), else the unit's own
   role(u, shots) {
     const all = UNITS[u].shots || 0, n = shots === undefined ? all : shots;
     // the badge stays on the line of the first word
@@ -164,6 +164,24 @@ const Txt = {
     const t = KINGDOMS[k].trait, params = { shot: Math.round((1 - (t.shotDamage || 1)) * 100), move: t.leaderMove || 0, n: t.leaderMove || 0,
       regrow: Math.round((t.regrow || 0) * 100), tiers: (t.regrowTiers || []).join('–'), sugar: t.nestSugar || 0 };
     return '<b>' + esc(tr(t.name)) + ':</b> ' + tr(t.text, params);
+  },
+  // session 15b (owner's note 3, "what does + Instinct give?"): what n points of Instinct add to the kingdom's
+  // instincts (data/kingdoms.js `healPerIns`, `dmgPerIns`, `nPerIns`): "Moult +6 Health, Acid Burst +6 damage"; ''
+  // when none of its instincts grows with it
+  insGain(k, n) {
+    const K = KINGDOMS[k];
+    return (K ? K.instincts : []).map((id) => {
+      const I = INSTINCTS[id], name = tr(I.name);
+      if (I.healPerIns) return tr('{name} +{n} Health', { name, n: I.healPerIns * n });
+      if (I.dmgPerIns) return tr('{name} +{n} damage', { name, n: I.dmgPerIns * n });
+      if (I.nPerIns) return tr('{name} +{n} creatures', { name, n: I.nPerIns * n });
+      return '';
+    }).filter(Boolean).join(', ');
+  },
+  // the line under the Leader's stats: what one point of Instinct gives this kingdom
+  insLine(k) {
+    const g = Txt.insGain(k, 1);
+    return g ? tr('Instinct makes your instincts stronger: each point gives {list}.', { list: g }) : tr('Instinct makes some instincts stronger (healing, acid, seeds); those of your kingdom work the same at any Instinct.');
   },
   // session 11d: the Master of the Era's line on its card and the fight card. Chapter 1 as before; chapter 2 names its
   // biome and that it dies with it (no boss outlives its biome), and its reward when the chapter has one

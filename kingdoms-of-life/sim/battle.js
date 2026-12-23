@@ -652,11 +652,21 @@ function canJoin(neutral, leader) {
   if (Math.max(Math.abs(leader.x - neutral.x), Math.abs(leader.y - neutral.y)) > 1) return { ok: false, why: 'Go next to it first.', go: { kind: 'tile', x: neutral.x, y: neutral.y } };
   const army = deepCopy(leader.army);
   if (!o.stacks.every((s) => addStack(army, deepCopy(s)))) {
-    return { ok: false, why: 'No free slot in the army for {unit}: merge two stacks of the same kind first.', params: { unit: o.stacks[0].u }, go: { kind: 'leader', id: leader.id }, full: true };
+    // session 15b (owner's note 18): a group of two kinds needs two free slots — the old line said "no free slot" to an
+    // army with one; now it counts the slots the group needs and those free (a stack of the same kind merges)
+    const need = joinSlots(leader.army, o.stacks), free = ARMY_SLOTS - leader.army.length;
+    if (need > 1) return { ok: false, why: 'They are {k} kinds and need {k} free slots: your army has {f}. Merge two stacks of the same kind or dismiss one.', params: { k: need, f: free }, go: { kind: 'leader', id: leader.id }, full: true, need, free };
+    return { ok: false, why: 'No free slot in the army for {unit}: merge two stacks of the same kind first.', params: { unit: o.stacks[0].u }, go: { kind: 'leader', id: leader.id }, full: true, need, free };
   }
   const cost = { sugar: o.sugar }, missing = shortOf(cost);
   if (missing) return { ok: false, why: 'Needs {cost}: short of {missing}.', params: { cost, missing }, missing, go: sugarWay(capital(), 'join') };
   return { ok: true, cost, offer: o };
+}
+// the free slots a group needs in an army: one for each of its kinds that does not merge with a stack there (session 15b)
+function joinSlots(army, stacks) {
+  const kinds = [];
+  for (const s of stacks) if (!army.some((a) => a.u === s.u && (a.v || null) === (s.v || null)) && !kinds.some((k) => k.u === s.u && (k.v || null) === (s.v || null))) kinds.push(s);
+  return kinds.length;
 }
 // they join: the Sugar is paid, the stacks go into the army (merged with the same kind), the neutral is gone and what it
 // guarded is free; emits `joined`

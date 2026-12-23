@@ -11,6 +11,13 @@
 // move and returns { ok } or a refusal. The windows draw the creature pictures with Troops.draw(root) and wire the
 // slider with Troops.wire(root). Used by ui/colony.js (the garrison and the visiting Leader) and ui/cards.js (the
 // Leader card on the map).
+// Session 15b (owner's notes 14–16): every slot shows the creature's level (a small digit, bottom left), the signs
+// of the conditions it tolerates (top right, the same rule for every creature: its own tolerance and its variant's,
+// never only a variant's; ⚔ for a combat variant) and a thin bar of its strength (right edge: sim/army.js
+// stackStrength against the strongest stack of the window's rows, `opts.max`). A picked stack gets Info beside Split:
+// the creature card (ui/creature.js; `opts.back` brings the window back), which also holds Dismiss with its confirm
+// where the window gives the stack's owner (sim/army.js dismiss: they go back to the wild). Dismiss is not a third
+// button here: three word buttons do not fit the town's narrow column at 740 × 360 in Russian.
 
 const Troops = (() => {
   // (each carries the game it was made in, g: a new game or a loaded save drops a pick left open)
@@ -32,10 +39,26 @@ const Troops = (() => {
   const dialog = (at) => (dlg && dlg.at === at && dlg.g === G ? dlg : null);
   function reset(at) { if (!at || (sel && sel.at === at)) sel = null; if (!at || (dlg && dlg.at === at)) dlg = null; }
 
+  // session 15b: the signs a stack tolerates (no realm: it has its own mark), ⚔ after them for a combat variant
+  function tolMark(s) {
+    const t = shownConds(tolOf(s)).filter((c) => CONDITIONS[c] && !CONDITIONS[c].realm).map((c) => CONDITIONS[c].icon);
+    if (s.v && s.v !== 'env' && UNITS[s.u].variants) t.push('⚔');
+    return t.slice(0, 3).join('');
+  }
+  // the strongest stack of some rows (the bar's 100 %)
+  function maxStrength(...armies) { return Math.max(1e-9, ...armies.flat().filter(Boolean).map(stackStrength)); }
+  // the level digit, the signs and the strength bar of a slot
+  function marks(s, max) {
+    const m = tolMark(s), k = Math.max(0.06, Math.min(1, stackStrength(s) / max));
+    return '<span class="lv" aria-label="' + tr('Level {n}', { n: UNITS[s.u].tier }) + '">' + UNITS[s.u].tier + '</span>' + (m ? '<span class="vm">' + m + '</span>' : '') +
+      '<span class="pw" title="' + tr('Strength') + '"><i style="height:' + Math.round(k * 100) + '%"></i></span>';
+  }
+
   // a row of slots: opts { cond (a settlement's conditions: a stack that cannot live there is marked), names (the
-  // creature's name under its count: the Leader card) }
+  // creature's name under its count: the Leader card), max (session 15b: the strength of the strongest stack of the
+  // window's rows; default: of this row) }
   function row(at, side, army, opts) {
-    const o = opts || {}, p = picked(at), d = dialog(at);
+    const o = opts || {}, p = picked(at), d = dialog(at), max = o.max || maxStrength(army);
     let html = '<div class="slots" data-side="' + side + '">';
     for (let j = 0; j < ARMY_SLOTS; j++) {
       const s = army[j], on = p && p.side === side && p.i === j, target = d && d.to.side === side && d.to.j === j;
@@ -46,7 +69,7 @@ const Troops = (() => {
       }
       const bad = o.cond && !canLive(s, o.cond);
       html += '<button class="slot' + (on ? ' on' : '') + (bad ? ' bad' : '') + '" data-act="slot" data-side="' + side + '" data-j="' + j + '" aria-pressed="' + !!on + '" title="' + esc(plain(Txt.stack(s))) + '">' +
-        unitPic(s.u, 34) + (o.names ? '<span class="sn"><b>' + s.n + '</b><small>' + Txt.unit(s.u) + '</small></span>' : '<b>' + s.n + '</b>') + (Txt.vmark(s.u, s.v) ? '<span class="vm">' + Txt.vmark(s.u, s.v) + '</span>' : '') +
+        unitPic(s.u, 34) + (o.names ? '<span class="sn"><b>' + s.n + '</b><small>' + Txt.unit(s.u) + '</small></span>' : '<b>' + s.n + '</b>') + marks(s, max) +
         // session 11b: the stack's realm in a chapter with both realms
         (twoRealms() ? '<span class="rm">' + Txt.realmIcon(unitRealmKey(s.u)) + '</span>' : '') + '</button>';
     }
@@ -54,14 +77,16 @@ const Troops = (() => {
   }
   const plain = (h) => String(h).replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ');
 
-  // the line beside the rows: what a tap does now, and the Split button
+  // the line beside the rows: what a tap does now, and the Split button; session 15b: Info (the creature card, with
+  // Dismiss in it)
   function hint(at, armyOf) {
     const p = picked(at);
     if (!p) return '<span class="grey">' + tr('Tap a stack to move it.') + '</span>';
     const s = armyOf(p.side)[p.i];
     if (!s) { sel = null; return '<span class="grey">' + tr('Tap a stack to move it.') + '</span>'; }
-    return '<span>' + tr('{unit} × {n}: tap where it goes.', { unit: Txt.stack(s), n: s.n }) + '</span>' +
-      (s.n > 1 ? '<button class="btn small" data-act="split">' + tr('Split') + '</button>' : '');
+    return '<span>' + tr('{unit} × {n}: tap where it goes.', { unit: Txt.stack(s), n: s.n }) + '</span><span class="tBtns">' +
+      (s.n > 1 ? '<button class="btn small" data-act="split">' + tr('Split') + '</button>' : '') +
+      '<button class="btn small" data-act="info">' + tr('Info') + '</button></span>';
   }
 
   // the most that may move: all of it, but a Leader's last creature stays (the sim refuses it anyway)
@@ -109,11 +134,19 @@ const Troops = (() => {
   }
 
   // the actions of a window with rows: at, armyOf, move(from, to, n) → r, after() redraws, keepOne(side) → a Leader's
-  // side keeps a creature
-  function actions(at, armyOf, move, after, keepOne) {
+  // side keeps a creature; opts (session 15b): back ({ name, data }: the window Info returns to), ownerOf(side) (the
+  // Leader or the colony a stack is dismissed from; none: no Dismiss)
+  function actions(at, armyOf, move, after, keepOne, opts) {
+    const o = opts || {};
     const done = (r) => { if (r && !r.ok) UI.toast(r.text || Txt.why(r), 'warn'); after(); };
     const stackOfDlg = () => dlg && armyOf(dlg.from.side)[dlg.from.i];
     return {
+      // the creature card of the picked stack; with its owner it offers Dismiss (ui/creature.js)
+      info: () => {
+        const p = picked(at), s = p && armyOf(p.side)[p.i];
+        if (!s) { sel = null; return after(); }
+        UI.open('creature', { u: s.u, v: s.v, n: s.n, back: o.back, s, at, owner: o.ownerOf ? o.ownerOf(p.side) : null });
+      },
       slot: (b) => {
         const side = b.dataset.side, j = +b.dataset.j, A = armyOf(side);
         dlg = null;
@@ -153,5 +186,5 @@ const Troops = (() => {
     };
   }
 
-  return { row, hint, draw, wire, actions, dialogHtml, reset, picked, dialog, unitPic };
+  return { row, hint, draw, wire, actions, dialogHtml, reset, picked, dialog, unitPic, maxStrength, tolMark, marks };
 })();

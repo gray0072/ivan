@@ -33,6 +33,24 @@ function defaultSettlers(leader) {
   return list;
 }
 
+// session 15b (owner's note 2): what the site's card picks first — the weakest creatures that can live here, just
+// SETTLE_MIN of them (the weakest kind first, then the next weakest), the rest stays with the Leader → [{ i, n }];
+// with fewer than SETTLE_MIN that can live here, all of them (the refusal then says how many are short). The bot and
+// settle() without a list still use defaultSettlers.
+function minSettlers(leader) {
+  const A = leader.army;
+  const list = settlerStacks(leader).sort((a, b) => unitPower(A[a].u) - unitPower(A[b].u) || A[b].n - A[a].n);
+  const out = [];
+  let left = SETTLE_MIN;
+  for (const i of list) {
+    if (left <= 0) break;
+    const k = Math.min(left, A[i].n);
+    out.push({ i, n: k });
+    left -= k;
+  }
+  return out;
+}
+
 // the refusal when nobody in the army can live here, with the way to a creature that can (hire it or open its variant)
 function noSettlers(biome, cond) {
   const w = wayToLive(cond);

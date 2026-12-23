@@ -352,7 +352,7 @@ function kidKit() {
 }
 
 // the ui files that make the texts and the windows' HTML, over stubs of the DOM and the drawing (tools/newbie-check.js)
-const UI_FILES = ['core/settings.js', 'ui/text.js', 'ui/windows.js', 'ui/mentor.js', 'ui/troops.js', 'ui/cards.js', 'ui/colony.js', 'ui/air.js', 'ui/water.js', 'ui/evolution.js',
+const UI_FILES = ['core/settings.js', 'ui/text.js', 'ui/windows.js', 'ui/mentor.js', 'ui/troops.js', 'ui/cards.js', 'ui/colony.js', 'ui/air.js', 'ui/water.js', 'ui/evolution.js', 'ui/creature.js',
   'ui/blueprints.js', 'ui/assembly.js', 'ui/atlas.js', 'ui/results.js', 'ui/battle.js'];
 function withUi() {
   const ctx = load();

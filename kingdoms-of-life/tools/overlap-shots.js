@@ -50,6 +50,8 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // session 13a screens: earth-ch4, ch4-start, ch4-start-bottom, ch4-map, ch4-rift, ch4-desert (chapter 4's frame)
 // session 14a screens: earth-ch5, ch5-start, ch5-start-bottom, ch5-map, ch5-delta, ch5-gondwana (chapter 5's frame)
 // session 14b screens: b14-start, b14-battle, b14-unit, b14-nest (the dinosaurs, the 🌑 chip)
+// session 15b screens: s15b-settle, s15b-town, s15b-picked, s15b-dismiss, s15b-creature, s15b-signs, s15b-nest-signs,
+// s15b-leader, s15b-skill, s15b-join, s15b-battle (stacks and creature cards)
 // session 14c screens: l14-hud, l14-light, l14-light-bottom, l14-threat, l14-pulse, l14-pulse-bottom, l14-hud-dark, l14-light-dark,
 // l14-light-dark-bottom, l14-starve, l14-surv, l14-surv-bottom, l14-nest, l14-refuse, l14-join, l14-asm-sucrose, l14-asm-melanin,
 // l14-asm-collagen (chapter 5's light and the dark)
@@ -506,6 +508,44 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
         }
         await snap(name, 600);
       }
+      await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); return true; })()`);
+      // session 15b: stacks and creature cards (owner's notes 2, 3, 11, 14–16, 18, 19) — the site card's first offer (the
+      // weakest 8 that can live there), a settlement's rows (the level digits, the signs every creature tolerates, the
+      // strength bars) with a stack picked (Split, Info), the creature card, its signs' fold and its Dismiss asked, a
+      // Nest card with the fold open, the Leader card's Instinct line, the skill pick with Instinct, a group of two kinds
+      // that cannot join an army with one free slot, the battle with the sword and the bow
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Play.newGame('micro', 'medium', 1); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1;
+        const s = objectById('siteCold1'), gd = guardOf(s); if (gd) G.neutrals.splice(G.neutrals.indexOf(gd), 1);
+        const l = selLeader(); l.army = [makeStack('bacterium', 20), makeStack('volvox', 12, 'env'), makeStack('jellyfish', 6), makeStack('sulfurBacterium', 9)];
+        l.x = s.x; l.y = s.y; reveal(l.x, l.y, 3); G.stock.sugar = 200; Camera.centerOn(l.x, l.y, true); Render.reset(); HUD.update(); UI.open('object', { obj: s }); return true; })()`);
+      await toRow('.settlePick'); await snap('s15b-settle');
+      await ev(`(() => { document.querySelector('#win [data-act=settle]').click(); UI.closeAll(); UI.clearToasts(); const l = selLeader(); UI.open('colony', { col: colonyAt(l.x, l.y) }); return true; })()`);
+      await snap('s15b-town');
+      await ev(`(() => { document.querySelector('#win .slot[data-side=army][data-j="0"]').click(); return true; })()`);
+      await snap('s15b-picked');
+      await ev(`(() => { document.querySelector('#win [data-act=info]').click(); return true; })()`);
+      await snap('s15b-creature');
+      await ev(`(() => { document.querySelector('#win details.tolHelp').open = true; return true; })()`);
+      await scroll(4000); await snap('s15b-signs');
+      await ev(`(() => { document.querySelector('#win [data-act=dismiss]').click(); return true; })()`);
+      await scroll(4000); await snap('s15b-dismiss');
+      await ev(`(() => { UI.closeAll(); G.stock.sugar = 200; G.stock.protein = 200; capital().b.nest2 = 1; UI.open('colony', { col: capital(), card: 'nest2' }); const d = document.querySelector('#win details.tolHelp'); if (d) d.open = true; return !!d; })()`);
+      await toRow('details.tolHelp'); await snap('s15b-nest-signs');
+      await ev(`(() => { UI.closeAll(); UI.open('leader', { l: selLeader() }); return true; })()`);
+      await snap('s15b-leader');
+      await ev(`(() => { UI.closeAll(); G.kingdom = 'micro'; const l = selLeader(); l.picks = [['instinct', 'anatomy']]; UI.open('skill', { l }); return true; })()`);
+      await snap('s15b-skill');
+      await ev(`(() => { UI.closeAll(); const l = selLeader(); l.picks = []; const n = G.neutrals.find((x) => x.id === 'gChitin');
+        l.army = [makeStack('volvox', 200), makeStack('bacterium', 300), makeStack('sulfurBacterium', 200), makeStack('chlamydomonas', 100)];
+        l.x = n.x - 1; l.y = n.y; reveal(l.x, l.y, 3); Camera.centerOn(l.x, l.y, true); Render.reset(); HUD.update(); UI.open('fight', { n }); return true; })()`);
+      await snap('s15b-join');
+      await ev(`(() => { UI.closeAll(); const n = G.neutrals.find((x) => x.id === 'gChitin'), l = selLeader(); l.army = [makeStack('volvox', 12), makeStack('bacterium', 20)]; BattleUI.begin(n); return true; })()`);
+      for (let k = 0; k < 40; k++) {
+        const who = await ev0(`(() => { const B = G.battle; if (!B || B.over) return 'over'; const s = stackById(B, B.active); return BattleRender.busy() ? 'busy' : s.side; })()`);
+        if (who === 'p' || who === 'over') break;
+        await sleep(400);
+      }
+      await snap('s15b-battle', 600);
       await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); return true; })()`);
       // session 13c: the monsoon — the HUD chip on a wet week with the wadi a river, the calendar (and its bottom), a
       // waterhole's card, the Leader card after a drink, the week's pop-up of the first dry week, the wadi dry, a desert

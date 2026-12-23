@@ -418,7 +418,8 @@ GameEvents.on('dwellingHired', ({ unit, n }) => UI.toast(tr('Hired {n} {unit}', 
 GameEvents.on('hired', ({ unit, n, to }) => UI.toast(tr('Hired {n} {unit}', { n, unit: Txt.unit(unit) }) + ' — ' + (to.leader ? tr('to the army') : tr('to the garrison')), 'good'));
 
 GameEvents.on('skill', ({ leader, skill, level }) => UI.toast(tr('{name} learned {skill} {lvl}', { name: tr(leader.name), skill: tr(SKILLS[skill].name), lvl: ['I', 'II', 'III'][level - 1] }), 'good'));
-GameEvents.on('levelUp', ({ leader, stat }) => UI.toast(tr('{name} reached level {n}: +1 {stat}', { name: tr(leader.name), n: leader.level, stat: tr(STAT_NAMES[stat]) }), 'good'));
+// (session 15b, owner's note 3: +1 Instinct says what it adds: "Moult +6 Health")
+GameEvents.on('levelUp', ({ leader, stat }) => UI.toast(tr('{name} reached level {n}: +1 {stat}', { name: tr(leader.name), n: leader.level, stat: tr(STAT_NAMES[stat]) }) + (stat === 'ins' && Txt.insGain(G.kingdom, 1) ? ' (' + Txt.insGain(G.kingdom, 1) + ')' : ''), 'good'));
 // a new week: one window (the mutation of the week, the hunters, the neutrals, the breathing)
 GameEvents.on('weekStart', (out) => { if (!Play.skipping) EvoUI.weekPopup(out); });
 GameEvents.on('evolved', ({ tier, unit, kind }) => UI.toast(tr('Evolution! The {b} raises {unit} now.', { b: Txt.building('nest' + tier), unit: Txt.stack({ u: unit, v: kind }) }), 'good'));

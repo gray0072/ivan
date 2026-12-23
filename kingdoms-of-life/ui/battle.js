@@ -15,7 +15,7 @@
 //     it can strike from (the one nearest the tap chosen), a tap on another arrow switches the side (HMM3's attack
 //     direction, made for touch); who shoots and who fights in melee is said by the badges on the field
 //     (render/battle.js), the order bar, the line under who acts and the marks on the enemies (an aim with the shot's
-//     penalty, or a claw); neutrals and the auto battle act by themselves after a short pause (sim/battleai.js);
+//     penalty, or a sword); neutrals and the auto battle act by themselves after a short pause (sim/battleai.js);
 //   - the result window `battleResult` ({ res }): Continue first, who died on both sides, experience, Marine Snow,
 //     the revived, one fact line when pH, the food chain or an instinct mattered; and the skill choice `skill`.
 // Keys: W wait, D defend, I the first instinct, Q auto battle, Esc cancels a choice; Space / Enter never act in battle.
@@ -273,15 +273,15 @@ const BattleUI = (() => {
   }
   // comfort (session 9b): the green heart with its word (or a line)
   function comfortWord(text) { return '<span class="role"><span class="nowrap">' + Cards.pic((c, z) => Art.comfortMark(c, z / 2, z / 2, z * 0.46), 16).replace('class="pic"', 'class="pic ico"') + '</span>' + (text || tr('comfort')) + '</span>'; }
-  // what to do now, by how the stack fights: shoot an aimed enemy, or strike one with a claw mark, or swim
+  // what to do now, by how the stack fights: shoot an aimed enemy, or strike one with a sword mark, or swim
   function leadLine(s) {
     const marks = targetMarks(s, reachOf(B, s)), ids = Object.keys(marks);
     const shoot = ids.some((id) => marks[id].kind === 'shoot'), hit = ids.some((id) => marks[id].kind === 'hit');
     if (shoot) return tr('Tap an enemy with an aim to shoot it.') + (enemyNear(B, s) ? ' ' + tr('An enemy is next to it: its shots do less damage (× {x}).', { x: fmtDec(SHOOT_NEAR_MULT) }) : '');
     if (speedOf(B, s) <= 0) return rootedLine(s);
-    if (flies(s)) return hit ? tr('Tap an enemy with a claw mark to attack it, or a green hex to fly there over anything in the way.') : tr('Tap a green hex to fly closer to the enemy, over anything in the way.');
-    if (walks(s)) return hit ? tr('Tap an enemy with a claw mark to attack it, or a green hex to walk.') : tr('Tap a green hex to walk closer to the enemy.');
-    return hit ? tr('Tap an enemy with a claw mark to attack it, or a green hex to swim.') : tr('Tap a green hex to swim closer to the enemy.');
+    if (flies(s)) return hit ? tr('Tap an enemy with a sword mark to attack it, or a green hex to fly there over anything in the way.') : tr('Tap a green hex to fly closer to the enemy, over anything in the way.');
+    if (walks(s)) return hit ? tr('Tap an enemy with a sword mark to attack it, or a green hex to walk.') : tr('Tap a green hex to walk closer to the enemy.');
+    return hit ? tr('Tap an enemy with a sword mark to attack it, or a green hex to swim.') : tr('Tap a green hex to swim closer to the enemy.');
   }
   // session 12d: a flyer's lines say "fly" (it passes over stacks and obstacles), the others' "swim" as before
   function flies(s) { return hasTrait(s, 'fly'); }
@@ -575,7 +575,9 @@ UI.views.skill = ({ l, back }) => {
   if (!pick) return { html: html + '<p class="grey">' + tr('No skill to choose now.') + '</p>' };
   html += '<div class="skillPick">' + pick.map((k) => {
     const S = SKILLS[k], lvl = (l.skills[k] || 0) + 1;
-    return '<button class="btn skillBtn" data-act="pick" data-k="' + k + '"><b>' + tr(S.name) + ' ' + ['I', 'II', 'III'][lvl - 1] + '</b><small>' + tr(S.text, { n: S.levels[lvl - 1] }) + '</small></button>';
+    // (session 15b, owner's note 3: the Instinct skill says what its points add to the kingdom's instincts)
+    const gain = S.unit === 'ins' ? Txt.insGain(G.kingdom, S.levels[lvl - 1]) : '';
+    return '<button class="btn skillBtn" data-act="pick" data-k="' + k + '"><b>' + tr(S.name) + ' ' + ['I', 'II', 'III'][lvl - 1] + '</b><small>' + tr(S.text, { n: S.levels[lvl - 1] }) + (gain ? ': ' + gain : '') + '</small></button>';
   }).join('') + '</div>';
   html += '<p class="grey">' + tr('You can also choose later on the Leader card.') + '</p>';
   return {

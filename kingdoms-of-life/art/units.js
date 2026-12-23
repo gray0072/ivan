@@ -2171,9 +2171,10 @@ var Art = typeof Art !== 'undefined' ? Art : {};
   Art.tallOf = function (id) { const u = UNITS[id]; return (u && TALL[u.shape]) || 1; };
 
   // the badges of how a creature fights (spec/battle.md › Field), drawn with paths, never a font's glyph; centred at
-  // (x, y) with radius r. A shooter: a target of red and white rings in a dark frame ({ off: true } greys it: no shots
-  // left). A melee fighter: three claw scratches. Used by render/battle.js (the field), ui/text.js (Txt.role: the
-  // panel, the confirm card, the atlas) and ui/battle.js (the order bar).
+  // (x, y) with radius r. Session 15b (owner's note 19: "the target and the claws are not clear — a sword and an
+  // arrow"): a shooter is a bow with its arrow flying right, on blue ({ off: true } greys it: no shots left); a
+  // melee fighter a sword on red, its point up and to the right (never a line across the whole disc: it read as "no"). Used by render/battle.js (the field), ui/text.js (Txt.role: the
+  // panel, the confirm card, the atlas, the creature card) and ui/battle.js (the order bar).
   function frame(ctx, x, y, r, fill, line) {
     ctx.fillStyle = fill; ctx.strokeStyle = line; ctx.lineWidth = Math.max(1, r * 0.14);
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -2181,9 +2182,18 @@ var Art = typeof Art !== 'undefined' ? Art : {};
   Art.shooterMark = function (ctx, x, y, r, opts) {
     const off = opts && opts.off;
     ctx.save();
-    frame(ctx, x, y, r, 'rgba(12,18,28,0.95)', off ? '#8796a5' : '#ffffff');
-    const red = off ? '#7d8790' : '#e53935', white = off ? '#c3cad1' : '#ffffff';
-    for (const [k, c] of [[0.76, red], [0.54, white], [0.32, red]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r * k, 0, Math.PI * 2); ctx.fill(); }
+    frame(ctx, x, y, r, off ? 'rgba(40,46,54,0.95)' : '#1e5aa8', off ? '#8796a5' : '#ffffff');
+    ctx.translate(x, y); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const wood = off ? '#aab2ba' : '#ffcf6e', tip = off ? '#c3cad1' : '#ffffff';
+    // the bow: a thick curve bulging back (left) with its string; the arrow flies to the right
+    ctx.strokeStyle = off ? '#d6dbe0' : '#ffffff'; ctx.lineWidth = Math.max(0.8, r * 0.08);
+    ctx.beginPath(); ctx.moveTo(-r * 0.05, -r * 0.66); ctx.lineTo(-r * 0.05, r * 0.66); ctx.stroke();
+    ctx.strokeStyle = wood; ctx.lineWidth = Math.max(1.6, r * 0.2);
+    ctx.beginPath(); ctx.moveTo(-r * 0.05, -r * 0.66); ctx.quadraticCurveTo(-r * 0.95, 0, -r * 0.05, r * 0.66); ctx.stroke();
+    ctx.strokeStyle = tip; ctx.lineWidth = Math.max(1.2, r * 0.13);
+    ctx.beginPath(); ctx.moveTo(-r * 0.3, 0); ctx.lineTo(r * 0.35, 0); ctx.stroke();
+    ctx.fillStyle = tip;
+    ctx.beginPath(); ctx.moveTo(r * 0.8, 0); ctx.lineTo(r * 0.3, -r * 0.3); ctx.lineTo(r * 0.3, r * 0.3); ctx.closePath(); ctx.fill();
     ctx.restore();
   };
   // comfort (session 9b): a green heart in a dark frame — the stack is of a one-kingdom army and can live here
@@ -2201,11 +2211,12 @@ var Art = typeof Art !== 'undefined' ? Art : {};
   Art.meleeMark = function (ctx, x, y, r) {
     ctx.save();
     frame(ctx, x, y, r, '#c62828', '#ffffff');
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1.2, r * 0.17); ctx.lineCap = 'round';
-    for (let k = -1; k <= 1; k++) {
-      const dx = k * r * 0.34;
-      ctx.beginPath(); ctx.moveTo(x + dx + r * 0.36, y - r * 0.5); ctx.quadraticCurveTo(x + dx + r * 0.08, y - r * 0.02, x + dx - r * 0.34, y + r * 0.5); ctx.stroke();
-    }
+    ctx.translate(x, y); ctx.rotate(Math.PI / 4); ctx.lineJoin = 'round';
+    // a short broad sword, its point up (to the upper right once turned): the blade, the guard, the grip
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgba(60,10,10,0.75)'; ctx.lineWidth = Math.max(0.6, r * 0.06);
+    ctx.beginPath(); ctx.moveTo(-r * 0.17, r * 0.18); ctx.lineTo(-r * 0.17, -r * 0.5); ctx.lineTo(0, -r * 0.8); ctx.lineTo(r * 0.17, -r * 0.5); ctx.lineTo(r * 0.17, r * 0.18); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffd54a'; ctx.beginPath(); ctx.rect(-r * 0.46, r * 0.14, r * 0.92, r * 0.2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.rect(-r * 0.1, r * 0.34, r * 0.2, r * 0.4); ctx.fill(); ctx.stroke();
     ctx.restore();
   };
 })();

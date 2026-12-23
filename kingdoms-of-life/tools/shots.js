@@ -54,6 +54,7 @@
 //
 //   node --experimental-websocket tools/cdp.js kingdoms-of-life/tools/shots.js <out-dir>
 //   SHOTS=start-en,map-en … picks some (the names below); the run prints the page's errors.
+//   Session 15b (s15b-*, see s15b below; SHOTS_PART=s15b): stacks and creature cards (the owner's notes 2, 3, 11, 14–16, 18, 19).
 
 const PICK = process.env.SHOTS ? process.env.SHOTS.split(',') : null;
 
@@ -85,6 +86,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'f12') { await f12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'f13') { await f13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'c15') { await c15({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 's15b') { await s15b({ phone, ev, ev0, sleep, log, tap, snap }); return; }
 
   for (const lang of ['en', 'ru']) {
     await ev(`I18N.set('${lang}'); Play.toStart && G && Play.toStart(); Start.show(); true`);
@@ -2602,4 +2604,79 @@ async function d14({ phone, ev, ev0, sleep, log, tap, snap }) {
     }
   }
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
+}
+// session 15b (s15b-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; owner's notes 2, 3, 11, 14–16, 18, 19): a
+// Microworld Leader on the Cold Sea's site — the card's first offer (the weakest 8 that live there), Start by a tap,
+// the settlement's rows (level digits, ❄ on the jellyfish and the cold Volvox alike, strength bars), a stack tapped
+// (Split, Info), Info → the creature card, its signs' fold tapped open, ← Back, Info → Dismiss → its confirm →
+// Dismiss (the stack gone, back in the town), the Leader card's Instinct line, a mixed group of two kinds tapped on the map (the refusal
+// counts the slots), the battle panel with the sword and the bow. Logs ERROR when a tap target is missing or under 40
+// px, or a step does not do what it should. SHOTS_PART=s15b runs only this part.
+async function s15b({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]')) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (r) { if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high'); await tap(r[0], r[1]); await sleep(350); } else log('ERROR no ' + sel);
+  };
+  const tapTile = async (x, y) => { const p = await ev0(`(() => { const p = Camera.toScreen(${x} + 0.5, ${y} + 0.5); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(350); };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { I18N.set('${lang}'); Settings.set('hints', false); UI.closeAll(); UI.clearToasts(); Play.newGame('micro', 'medium', 1); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1;
+        const s = objectById('siteCold1'), gd = guardOf(s); if (gd) G.neutrals.splice(G.neutrals.indexOf(gd), 1);
+        const l = selLeader(); l.army = [makeStack('bacterium', 20), makeStack('volvox', 12, 'env'), makeStack('jellyfish', 6), makeStack('sulfurBacterium', 9)];
+        l.x = s.x; l.y = s.y; reveal(l.x, l.y, 3); G.stock.sugar = 200; Camera.zoom = 1.6; Camera.clamp(); Camera.centerOn(s.x, s.y, true); Render.reset(); Render.dirty(); HUD.update(); UI.open('object', { obj: s }); return true; })()`);
+      const first = await ev0(`(() => [...document.querySelectorAll('#win .setN')].map((e) => +e.textContent))()`);
+      if (!Array.isArray(first) || first.reduce((a, b) => a + b, 0) !== 8) log('ERROR the first offer is not ' + 8 + ': ' + JSON.stringify(first));
+      await ev(`(() => { const r = document.querySelector('#win .settlePick'); if (r) r.scrollIntoView({ block: 'center' }); return true; })()`);
+      await snap('s15b-settle-' + t);
+      await tapAt('#win [data-act=settle]');
+      if (!(await ev0('G.colonies.length === 2'))) log('ERROR no settlement founded');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); const l = selLeader(); UI.open('colony', { col: colonyAt(l.x, l.y) }); return true; })()`);
+      const marks = await ev0(`(() => [...document.querySelectorAll('#win .slot[data-side=garrison] .vm')].map((e) => e.textContent.length > 0 || !!e.querySelector('svg, img')))()`);
+      if (!Array.isArray(marks) || marks.length !== 2) log('ERROR the garrison stacks do not both carry the cold mark: ' + JSON.stringify(marks));
+      await snap('s15b-town-' + t);
+      await tapAt('#win .slot[data-side=army][data-j="0"]');
+      await snap('s15b-picked-' + t);
+      await tapAt('#win [data-act=info]');
+      if (!(await ev0(`UI.name === 'creature'`))) log('ERROR Info did not open the creature card');
+      await snap('s15b-creature-' + t);
+      await tapAt('#win details.tolHelp summary');
+      if (!(await ev0(`!!document.querySelector('#win details.tolHelp[open]')`))) log('ERROR the signs fold did not open');
+      await ev(`(() => { const b = document.querySelector('#win .body'); b.scrollTop = 4000; return true; })()`);
+      await snap('s15b-signs-' + t);
+      await tapAt('#win [data-act=close].back');
+      if (!(await ev0(`UI.name === 'colony'`))) log('ERROR Back did not return to the town');
+      // (the stack stays picked after Info and Back; a second tap on it would let it go)
+      if (!(await ev0(`!!document.querySelector('#win [data-act=info]')`))) await tapAt('#win .slot[data-side=army][data-j="0"]');
+      await tapAt('#win [data-act=info]');
+      await tapAt('#win [data-act=dismiss]');
+      await ev(`(() => { const b = document.querySelector('#win .body'); b.scrollTop = 4000; return true; })()`);
+      await snap('s15b-dismiss-' + t);
+      const before = await ev0('selLeader().army.length');
+      await tapAt('#win [data-act=disYes]');
+      if (await ev0('selLeader().army.length') !== before - 1) log('ERROR Dismiss did not remove the stack');
+      if (!(await ev0(`UI.name === 'colony'`))) log('ERROR Dismiss did not return to the town');
+      await snap('s15b-dismissed-' + t);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); UI.open('leader', { l: selLeader() }); return true; })()`);
+      await snap('s15b-leader-' + t);
+      const g = await ev0(`(() => { UI.closeAll(); UI.clearToasts(); const l = selLeader(), n = G.neutrals.find((x) => x.id === 'gChitin');
+        l.army = [makeStack('volvox', 200), makeStack('bacterium', 300), makeStack('sulfurBacterium', 200), makeStack('chlamydomonas', 100)];
+        l.x = n.x - 1; l.y = n.y; l.mp = 10; reveal(l.x, l.y, 3); Camera.centerOn(n.x, n.y, true); Render.reset(); Render.dirty(); HUD.update(); return [n.x, n.y]; })()`);
+      await sleep(400);
+      await tapTile(g[0], g[1]);
+      for (let k = 0; k < 4 && !(await ev0(`!!document.querySelector('#win [data-act=letGo]')`)); k++) { await ev(`(() => { Render.reset(); Render.dirty(); return true; })()`); await sleep(700); await tapTile(g[0], g[1]); }
+      if (!(await ev0(`/2/.test((document.querySelector('#win .decide .warn') || {}).textContent || '')`))) log('ERROR the join refusal does not count the slots');
+      await snap('s15b-join-' + t);
+      await ev(`(() => { selLeader().army = [makeStack('volvox', 12), makeStack('bacterium', 20)]; return true; })()`);
+      await tapAt('#win [data-act=fight]');
+      for (let k = 0; k < 40; k++) {
+        const who = await ev0(`(() => { const B = G.battle; if (!B || B.over) return 'over'; const s = stackById(B, B.active); return BattleRender.busy() ? 'busy' : s.side; })()`);
+        if (who === 'p' || who === 'over') break;
+        await sleep(400);
+      }
+      await snap('s15b-battle-' + t);
+      await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); Play.toStart(); return true; })()`);
+    }
+  }
 }

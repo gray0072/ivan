@@ -308,7 +308,8 @@ const Cards = (() => {
   // need), then Found with its price, or the refusal and its way out
   function settleBlock(l, obj, cond) {
     const key = l.id + ':' + obj.id + ':' + l.army.map((s) => s.u + s.v + s.n).join(',');
-    if (settlePick.key !== key) { settlePick = { key, n: {} }; for (const i of defaultSettlers(l)) settlePick.n[i] = l.army[i].n; keepOne(l); }
+    // (session 15b, owner's note 2: the first offer is SETTLE_MIN of the weakest creatures that can live here)
+    if (settlePick.key !== key) { settlePick = { key, n: {} }; for (const e of minSettlers(l)) settlePick.n[e.i] = e.n; keepOne(l); }
     if (!settlerStacks(l).length) {
       const r = noSettlers(biomeAt(obj.x, obj.y), cond);
       return '<p class="warn">' + Txt.why(r) + '</p>' + (r.go ? '<div class="decide">' + wayBtn(r.go) + '</div>' : '');
@@ -405,6 +406,7 @@ const Cards = (() => {
       '<span>' + tr('Move') + ' <b>' + Txt.mp(l.mp) + ' / ' + leaderMaxMp(l) + '</b></span>' +
       (sight ? '<span>' + tr('Sight') + ' <b>' + LEADER_SIGHT + '</b><small class="ok"> +' + sight + '</small></span>' : '') +
       '<span>' + tr('Experience') + ' <b>' + l.exp + ' / ' + (LEADER_EXP[l.level] || '—') + '</b></span></div>';
+    html += '<p class="grey insLine">' + Txt.insLine(G.kingdom) + '</p>';   // session 15b: what Instinct gives (owner's note 3)
     html += WaterUI.leaderLine(l);   // session 13c: a drink at a waterhole, its days left
     const sk = Object.keys(l.skills).filter((k) => l.skills[k]);
     if (sk.length) html += line(tr('Skills: {list}.', { list: sk.map((k) => tr(SKILLS[k].name) + ' ' + ['I', 'II', 'III'][l.skills[k] - 1]).join(', ') }));
@@ -418,14 +420,17 @@ const Cards = (() => {
     if (rk === 'mixed') html += line(tr('A mixed army moves only where water and land meet: the coast and the fords.'), 'warn');
     // session 12d: an army of flyers only (spec/chapter3.md › 9.2) crosses the river anywhere
     else if (twoRealms() && armyFlies(l.army) && rk !== 'both') html += line(tr('Flying army: crosses rivers. It never stops over the water.'), 'ok');
-    html += (l.army.length || m ? '<div class="armySlots">' + Troops.row(at, 'army', l.army, { names: true }) +
-      (m ? '<h3>' + esc(tr(m.name)) + (armyRealmKey(m.army) && m.army.length ? ' <span class="realmTag">' + Txt.realm(armyRealmKey(m.army)) + '</span>' : '') + '</h3>' + Troops.row(at, 'other', m.army, { names: true }) : '') +
+    // (session 15b: a strength bar on each slot against the strongest stack of the rows; Info in the hint)
+    const max = Troops.maxStrength(l.army, m ? m.army : []);
+    html += (l.army.length || m ? '<div class="armySlots">' + Troops.row(at, 'army', l.army, { names: true, max }) +
+      (m ? '<h3>' + esc(tr(m.name)) + (armyRealmKey(m.army) && m.army.length ? ' <span class="realmTag">' + Txt.realm(armyRealmKey(m.army)) + '</span>' : '') + '</h3>' + Troops.row(at, 'other', m.army, { names: true, max }) : '') +
       (Troops.dialog(at) ? Troops.dialogHtml(at, armyOf, { army: m ? esc(tr(l.name)) : tr('Stays'), other: m ? esc(tr(m.name)) : '' }) : '<div class="tActs">' + Troops.hint(at, armyOf) + '</div>') + '</div>'
       : line(tr('No army: hire creatures in the capital.'), 'warn'));
     html += BlueprintUI.leaderMolecules(l);
     if (col && !data.back) html += '<div class="decide"><button class="btn" data-act="capital">' + tr('Open the colony') + '</button></div>';
     const move = (from, to, n) => (from.side !== to.side ? moveBetween(l, m, from, to, n) : rearrange(armyOf(from.side), from.i, to.j, n));
-    const troops = Troops.actions(at, armyOf, move, () => { Save.save(); UI.refresh(); Render.invalidatePath(); }, m ? (side) => side === 'army' || armyCount(m.army) > 0 : () => false);
+    const troops = Troops.actions(at, armyOf, move, () => { Save.save(); UI.refresh(); Render.invalidatePath(); }, m ? (side) => side === 'army' || armyCount(m.army) > 0 : () => false,
+      { back: { name: 'leader', data }, ownerOf: (side) => (side === 'other' ? m : l) });
     return { html, cls: 'wide', actions: Object.assign(troops, { capital: () => UI.open('colony', { col }), skill: () => UI.open('skill', { l, back: { name: 'leader', data } }) }, BlueprintUI.leaderActions(l, data)),
       onOpen: (win) => { drawPics(win); Troops.draw(win); Troops.wire(win); } };
   };

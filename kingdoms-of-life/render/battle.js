@@ -11,10 +11,10 @@
 // a yellow ring, the hexes it can reach, the chosen hex of a move, and the animations of the sim's events: a glide along the path, a strike (a nudge, a flash, the number killed rising), notes
 // (wait, defend, an instinct). The sim has already changed by the time an event is drawn, so a stack is shown where and
 // how many it was until its animation starts. Render.scene points here during a battle (render/adventure.js draws the
-// map otherwise). How a stack fights is seen at a glance: a shooter carries a target badge with its shots left (top
+// map otherwise). How a stack fights is seen at a glance: a shooter carries a bow badge (session 15b) with its shots left (top
 // right; none for melee, so the field stays readable on a small phone, the panel names it); on the player's turn the
 // enemies it can shoot get an aim (a ring with four ticks, the shot's penalty "×0.5" beside it) and those a melee stack
-// can reach a red ring with a claw badge; an attack being chosen draws an arrow into the target on every hex it can
+// can reach a red ring with a sword badge; an attack being chosen draws an arrow into the target on every hex it can
 // strike from, the chosen one bright, the others dim (ui/battle.js: a tap on an arrow switches the side). Used by
 // ui/battle.js (layout, hit test, busy) and game.js. An animation that starts emits battleAnim (ui/sounds.js plays its
 // sound then).
@@ -716,7 +716,7 @@ const BattleRender = (() => {
     roundRect(ctx, bx, by, w, h, h / 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(txt, bx + w / 2, by + h / 2 + 1);
-    // a shooter's target badge with its shots left (top right)
+    // a shooter's bow badge with its shots left (top right)
     if (UNITS[s.u].shots > 0) {
       const r = Math.max(7, R * 0.21), sf = Math.max(10, Math.round(R * 0.32)), st2 = String(s.shots);
       ctx.font = '700 ' + sf + 'px "Segoe UI", Arial, sans-serif';
@@ -727,7 +727,7 @@ const BattleRender = (() => {
       ctx.fillStyle = s.shots > 0 ? '#fff' : '#9aa7b3'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(st2, right - pw + 2 * r + tw / 2 + r * 0.15, cy + 1);
     }
-    // the mark of a target on the player's turn: a claw for a melee strike (bottom left), the shot's penalty for a shot
+    // the mark of a target on the player's turn: a sword for a melee strike (bottom left), the shot's penalty for a shot
     // (left, under the pH dot: "×0.5")
     if (mark && mark.kind === 'hit') Art.meleeMark(ctx, p.x - R * 0.56, p.y + R * 0.5, Math.max(7, R * 0.22));
     else if (s.comfort) Art.comfortMark(ctx, p.x - R * 0.56, p.y + R * 0.5, Math.max(7, R * 0.2));

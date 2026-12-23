@@ -2,7 +2,8 @@
 
 // Kingdoms of Life — armies and their strength: the power of a stack (the estimate's measure of what is left after a
 // battle), the strength word over a neutral (from sim/battle.js battleEstimate), the rough count a neutral shows ("about 20"), merging stacks. Two stacks merge only with
-// the same unit and variant (spec/code.md › Stack). No DOM. Used by render/adventure.js, ui/cards.js and sim/.
+// the same unit and variant (spec/code.md › Stack); session 15b: a stack's strength to compare (stackStrength) and
+// dismissing a stack (canDismiss, dismiss; emits `dismissed`). No DOM. Used by render/adventure.js, ui/ and sim/.
 
 // the fighting value of one creature: Health × average damage × the Attack and Defence it brings
 function unitPower(id, att = 0, def = 0) {
@@ -28,7 +29,7 @@ function aboutCount(n) { return n < 10 ? n : Math.round(n / 5) * 5; }
 
 // adds a stack to an army, merging with one of the same unit and variant; false when no slot is left
 function addStack(army, s) {
-  const same = army.find((a) => a.u === s.u && a.v === s.v);
+  const same = army.find((a) => a.u === s.u && (a.v || null) === (s.v || null));
   if (same) { same.n += s.n; return true; }
   if (army.length >= ARMY_SLOTS) return false;
   army.push(s);
@@ -79,5 +80,34 @@ function rearrange(army, i, j, n) {
   if (!r.ok) return r;
   army.splice(0, army.length, ...r.a);
   GameEvents.emit('rearranged', { army });
+  return r;
+}
+
+// ── session 15b (owner's notes 15, 16): a stack's strength to compare, and dismissing a stack ──
+// the strength of a stack to compare it with the others of a row (the bar beside its slot, ui/troops.js): its creatures
+// × unitPower, with a combat variant's Defence; the Leader's own stats are left out (they help every stack alike)
+function stackStrength(s) {
+  const U = UNITS[s.u], A = s.v && U && U.variants && ADAPTATIONS[U.variants[s.v]];
+  return s.n * unitPower(s.u, 0, (A && A.def) || 0);
+}
+// dismissing a stack, as in HMM3: its creatures go back to the wild (nothing is paid back). owner: a Leader (its army)
+// or a colony (its garrison); a Leader keeps at least one creature, a settlement its SETTLE_MIN that can live there
+// (as a move to the army, sim/colony.js) → { ok, stack } or a refusal
+function canDismiss(owner, i) {
+  const isCol = !!owner.garrison, A = isCol ? owner.garrison : owner.army, s = A && A[i];
+  if (!s) return refuse('Nothing to dismiss.');
+  if (!isCol && armyCount(A) - s.n < 1) return refuse('A Leader keeps at least one creature.', {}, { keep: true });
+  if (isCol && !owner.capital) {
+    const cond = condAt(owner.x, owner.y), left = A.filter((x, k) => k !== i && canLive(x, cond)).reduce((a, x) => a + x.n, 0);
+    if (canLive(s, cond) && left < SETTLE_MIN) return refuse('A settlement keeps at least {n} creatures that can live here.', { n: SETTLE_MIN });
+  }
+  return { ok: true, stack: s };
+}
+function dismiss(owner, i) {
+  const r = canDismiss(owner, i);
+  if (!r.ok) { GameEvents.emit('refused', r); return r; }
+  (owner.garrison || owner.army).splice(i, 1);
+  G.stats.dismissed = (G.stats.dismissed || 0) + r.stack.n;
+  GameEvents.emit('dismissed', { owner, stack: r.stack });
   return r;
 }

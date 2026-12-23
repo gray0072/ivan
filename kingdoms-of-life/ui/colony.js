@@ -434,15 +434,17 @@ const ColonyUI = (() => {
   function rowsHtml(col) {
     const l = visitor(col), at = col.id, cond = col.capital ? null : condAt(col.x, col.y);
     const armyOf = (side) => (side === 'army' ? (l ? l.army : []) : col.garrison);
+    // (session 15b: the strength bars of both rows against the strongest stack of the two)
+    const max = Troops.maxStrength(col.garrison, l ? l.army : []);
     let html = '<div class="tRows">';
     html += '<div class="tWho">' + domePic(col, 34) + '<span><b>' + tr('Garrison') + '</b><small>' + (col.capital ? tr('stays in the colony') : tr('keeps at least {n}', { n: SETTLE_MIN })) + '</small></span></div>';
-    html += l ? Troops.row(at, 'garrison', col.garrison, { cond }) : '<div class="slots">' + col.garrison.map((s) => '<span class="slot ro">' + Troops.unitPic(s.u, 34) + '<b>' + s.n + '</b></span>').join('') + (col.garrison.length ? '' : '<span class="grey slotNote">' + tr('Nobody yet.') + '</span>') + '</div>';
+    html += l ? Troops.row(at, 'garrison', col.garrison, { cond, max }) : '<div class="slots">' + col.garrison.map((s) => '<span class="slot ro">' + Troops.unitPic(s.u, 34) + '<b>' + s.n + '</b>' + Troops.marks(s, max) + '</span>').join('') + (col.garrison.length ? '' : '<span class="grey slotNote">' + tr('Nobody yet.') + '</span>') + '</div>';
     // the hint and Split beside the rows (only with a Leader in the town: without one the line under the garrison takes its
     // place, so the rows keep their two lines and the picture its height)
     if (l) html += '<div class="tActs" data-row="troops">' + Troops.hint(at, armyOf) + '</div>';
     if (l) {
       html += '<button class="tWho lead" data-act="leaderCard">' + pic((c, s) => Art.leader(G.kingdom, c, s / 2, s / 2 + 2, s * 0.95), 34) + '<span><b>' + esc(tr(l.name)) + '</b><small>' + tr('visiting') + '</small></span></button>';
-      html += Troops.row(at, 'army', l.army, { cond });
+      html += Troops.row(at, 'army', l.army, { cond, max });
     } else {
       const sel = selLeader();
       html += '<div class="tWho">' + pic((c, s) => Art.leader(G.kingdom, c, s / 2, s / 2 + 2, s * 0.95), 34).replace('class="pic"', 'class="pic off"') + '<span><b>' + tr('No Leader') + '</b><small>' + tr('in the colony') + '</small></span></div>';
@@ -455,7 +457,9 @@ const ColonyUI = (() => {
     const at = col.id, l = () => visitor(col);
     const armyOf = (side) => (side === 'army' ? (l() ? l().army : []) : col.garrison);
     const move = (from, to, n) => (l() ? moveTroops(col, l(), from, to, n) : { ok: false, why: 'A Leader must stand in the colony.' });
-    return Troops.actions(at, armyOf, move, () => { Save.save(); HUD.update(); UI.refresh(); }, (side) => side === 'army');
+    // (session 15b: Info returns to the town; its card dismisses from the visiting Leader's army or the garrison)
+    return Troops.actions(at, armyOf, move, () => { Save.save(); HUD.update(); UI.refresh(); }, (side) => side === 'army',
+      { back: { name: 'colony', data: { col } }, ownerOf: (side) => (side === 'army' ? l() : col) });
   }
 
   // ── a building's card ──
@@ -583,8 +587,10 @@ const ColonyUI = (() => {
     // session 11b: in a chapter with both realms the realm comes first, as an icon and a word
     return '<p class="stats">' + (twoRealms() ? '<span><b>' + Txt.realm(unitRealmKey(u)) + '</b></span>' : '') + [[tr('Attack'), U.att], [tr('Defence'), n.def], [tr('Damage'), U.dmg[0] + '–' + U.dmg[1]], [tr('Health'), U.hp], [tr('Speed'), n.speed]]
       .map(([k, x]) => '<span>' + k + ' <b>' + x + '</b></span>').join('') +
-      (U.shots ? '<span><b>' + tr('Shoots: {n} shots', { n: U.shots }) + '</b></span>' : '') + (tol.length ? '<span>' + tr('Tolerates') + ' <b>' + Txt.cond(tol) + '</b></span>' : '') +
-      Txt.darkChip(u) + '</p>';   // session 14b: why it lives in 🌑 Dark, in a chapter that has the dark
+      (U.shots ? '<span><b>' + tr('Shoots: {n} shots', { n: U.shots }) + '</b></span>' : '') +
+      // (session 15b, owner's note 11: the conditions in words, and a fold with the signs of this map — ui/creature.js)
+      (tol.length && typeof CreatureUI === 'undefined' ? '<span>' + tr('Tolerates') + ' <b>' + Txt.cond(tol) + '</b></span>' : '') +
+      Txt.darkChip(u) + '</p>' + (typeof CreatureUI !== 'undefined' ? CreatureUI.tolHelp(u, v) : '');   // session 14b: why it lives in 🌑 Dark, in a chapter that has the dark
   }
   // the Evolution button of a Nest (a 🎲 on it while the mutation of the week is this tier's), nothing once both
   // variants are open or the developed form belongs to a later era

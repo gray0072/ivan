@@ -353,7 +353,8 @@ function leadersIn(col) {
   const sel = selLeader();
   return here.includes(sel) ? [sel, ...here.filter((l) => l !== sel)] : here;
 }
-function hasRoom(army, u, v) { return army.some((s) => s.u === u && s.v === v) || army.length < ARMY_SLOTS; }
+// (session 15b, owner's note 18: a variant given as undefined is the stack's null — a full army of the same kind merges)
+function hasRoom(army, u, v) { return army.some((s) => s.u === u && (s.v || null) === (v || null)) || army.length < ARMY_SLOTS; }
 // session 11b: a stack that cannot breathe on the Leader's tile, or that would mix the army's realms, waits in the garrison
 function realmJoins(army, u, v, col) {
   if (!realmsHard() || !armyCount(army)) return true;

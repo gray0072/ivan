@@ -54,7 +54,7 @@ const SEED = +((process.argv[process.argv.indexOf('--seed') + 1]) || 3) || 3;
 const DAYS = 14, REFUSAL_DAYS = 7, DEAD_DAYS = 2, GOAL_DAYS = 35, FIRST_ASM_TAPS = 3;
 
 // the ui files that make the texts and the windows' HTML, over stubs of the DOM and the drawing (no browser)
-const UI_FILES = ['core/settings.js', 'ui/text.js', 'ui/windows.js', 'ui/mentor.js', 'ui/troops.js', 'ui/cards.js', 'ui/colony.js', 'ui/water.js', 'ui/evolution.js',
+const UI_FILES = ['core/settings.js', 'ui/text.js', 'ui/windows.js', 'ui/mentor.js', 'ui/troops.js', 'ui/cards.js', 'ui/colony.js', 'ui/water.js', 'ui/evolution.js', 'ui/creature.js',
   'ui/blueprints.js', 'ui/assembly.js', 'ui/atlas.js', 'ui/fossils.js', 'ui/results.js', 'ui/battle.js'];
 function withUi() {
   const ctx = load();
@@ -583,6 +583,53 @@ for (const { chapter, difficulty, kingdom } of RUNS) {
   for (const f of r.fails) check(false, f);
   if (LOG) for (const l of r.log) console.log('  ' + kingdom + ' ' + l);
   console.log('  ' + r.summary + (r.goal ? '; goal line: ' + r.goal : ''));
+}
+// ── session 15b (owner's notes 3, 11, 15; docs/owner-notes-1.md): the Instinct line of every kingdom names what its
+// points add (or says that none of its instincts grows with it); the creature card renders for every creature of each
+// chapter's Sea game with its signs' fold listing the map's signs; a picked stack's hint has Info; its creature card
+// has Dismiss, which asks first (Cancel is the Space / Enter default) and removes the stack; a Leader's last stack says
+// why it stays ──
+if (!ONLY) {
+  const ctx = withUi();
+  let r;
+  try {
+    r = vm.runInContext(`(() => { const out = []; let n = 0;
+      I18N.set('en');
+      for (const k of Object.keys(KINGDOMS).filter((k) => KINGDOMS[k].instincts.length)) {
+        const line = Txt.insLine(k); n++;
+        if (!line) out.push(k + ': no Instinct line');
+        for (const id of KINGDOMS[k].instincts) if ((INSTINCTS[id].healPerIns || INSTINCTS[id].dmgPerIns || INSTINCTS[id].nPerIns) && !line.includes(INSTINCTS[id].name)) out.push(k + ': the Instinct line misses ' + id);
+      }
+      for (const ch of [1, 2, 3, 4, 5]) {
+        newGame({ kingdom: 'sea', difficulty: 'medium', seed: 1, chapter: ch });
+        const signs = CreatureUI.mapConds();
+        if (!signs.length) out.push('chapter ' + ch + ': no signs on the map');
+        for (const u of Object.keys(UNITS).filter((u) => (UNITS[u].chapter || 1) <= ch && UNITS[u].tier)) {
+          const v = UI.views.creature({ u, n: 5 }); n++;
+          if (!v || !/tolHelp/.test(v.html)) { out.push('chapter ' + ch + ': the creature card of ' + u + ' has no signs fold'); break; }
+          for (const c of signs) if (!v.html.includes(CONDITIONS[c].name)) { out.push('chapter ' + ch + ': the fold of ' + u + ' misses ' + c); break; }
+        }
+      }
+      newGame({ kingdom: 'sea', difficulty: 'medium', seed: 1 });
+      const l = selLeader(); l.army = [makeStack('pikaia', 5), makeStack('urchin', 4)];
+      const armyOf = () => l.army, acts = Troops.actions('nb', armyOf, () => ({ ok: true }), () => {}, () => true, { ownerOf: () => l });
+      acts.slot({ dataset: { side: 'army', j: '0' } });
+      const h = Troops.hint('nb', armyOf); n++;
+      if (!/data-act="info"/.test(h)) out.push('a picked stack has no Info: ' + h);
+      // the creature card of the picked stack: Dismiss, its confirm with Cancel as the default, then the stack is gone
+      const d = { u: 'pikaia', v: null, n: 5, s: l.army[0], owner: l, at: 'nb' };
+      n++; if (!/data-act="dismiss"/.test(UI.views.creature(d).html)) out.push('the creature card of a stack has no Dismiss');
+      const v2 = UI.views.creature(Object.assign({}, d, { ask: true })); n++;
+      if (!/data-act="disNo" data-default/.test(v2.html) || !/data-act="disYes"/.test(v2.html)) out.push('Dismiss does not ask first with Cancel as the default');
+      v2.actions.disYes(); n++;
+      if (l.army.length !== 1 || l.army[0].u !== 'urchin') out.push('the confirmed Dismiss did not remove the stack');
+      const v3 = UI.views.creature({ u: 'urchin', n: 4, s: l.army[0], owner: l, at: 'nb' }); n++;
+      if (/data-act="dismiss"/.test(v3.html) || !/keeps at least one creature/.test(v3.html)) out.push('the last stack of a Leader offers Dismiss or no reason');
+      return { out, n }; })()`, ctx, { filename: 'newbie-15b' });
+  } catch (e) { r = { out: ['session 15b threw: ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' | ')], n: 0 }; }
+  for (const f of r.out) check(false, 'session 15b: ' + f);
+  oks += r.n - r.out.length;
+  console.log('  session 15b: the Instinct lines, the creature cards and their signs, Info and Dismiss — ' + r.n + ' checks');
 }
 console.log('newbie-check: ' + oks + ' ok' + (fails ? ', ' + fails + ' FAILED' : ''));
 process.exit(fails ? 1 : 0);

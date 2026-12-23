@@ -45,6 +45,8 @@
 //     out (End day), the next week it drifts back; a water army and a taken far raft are refused; the crater stays off
 //     the map (`later`); the Lookout of chapter 5 is a monkey puzzle; the five dwellings have their own home pictures,
 //     are taken and hired, own and kin creatures with comfort, a stranger without.
+//   Session 15b: the site card's first offer (the weakest SETTLE_MIN), dismissing a stack and its refusals, a join
+//     offer's slot count (two kinds, one free slot), a hire of a variant given as undefined merging.
 // Usage: node kingdoms-of-life/tools/evolution-check.js [--quiet] [--seeds N]   — exits 1 on any failure.
 
 const load = require('./sim-load');
@@ -779,6 +781,61 @@ function TIDE() { return run('TIDE_BONUS'); }
   })()`);
   for (const [name, got, want] of res) ok(got === want, `session 14d "${name}": got ${got}, want ${want}`);
   say(`session 14d: chapter 5's drift rafts (a land army crosses once a week; refused with one way out), the monkey puzzle Lookout, the crater kept for the impact, five dwellings of other kingdoms — ${res.length} checks`);
+}
+// ── session 15b (owner's notes 2, 14, 15, 18; docs/owner-notes-1.md): the site card's first offer (the weakest
+// SETTLE_MIN that can live there), dismissing a stack (a Leader keeps one creature, a settlement its SETTLE_MIN, the
+// capital's garrison freely), the slot count of a join offer (a group of two kinds and one free slot), a hire of a
+// variant given as undefined merging with its stack ──
+{
+  const res = run(`(() => {
+    const out = [];
+    const t = (name, a, b) => out.push([name, JSON.stringify(a), JSON.stringify(b)]);
+    newGame({ kingdom: 'micro', difficulty: 'medium', seed: 2 });
+    G.stats.battles = 1; G.stock.sugar = 300;
+    const s = objectById('siteCold1'), gd = guardOf(s); if (gd) G.neutrals.splice(G.neutrals.indexOf(gd), 1);
+    const l = selLeader(); l.x = s.x; l.y = s.y;
+    l.army = [makeStack('bacterium', 20), makeStack('volvox', 12, 'env'), makeStack('jellyfish', 6), makeStack('sulfurBacterium', 9)];
+    // the weakest that can live in the Cold Sea first, SETTLE_MIN in all, the strongest kind left with the Leader
+    const pick = minSettlers(l), weak = [1, 2].sort((a, b) => unitPower(l.army[a].u) - unitPower(l.army[b].u));
+    t('the first offer: SETTLE_MIN creatures', pick.reduce((a, e) => a + e.n, 0), SETTLE_MIN);
+    t('the first offer: the weakest kind first, whole', [pick[0].i, pick[0].n], [weak[0], Math.min(SETTLE_MIN, l.army[weak[0]].n)]);
+    t('the first offer: only creatures that live here', pick.every((e) => canLive(l.army[e.i], condAt(s.x, s.y))), true);
+    t('the first offer can be founded', canSettle(l, pick).ok, true);
+    l.army = [makeStack('volvox', 5, 'env'), makeStack('bacterium', 20)];
+    t('fewer than SETTLE_MIN that live here: all of them, the refusal counts them', [minSettlers(l), !!canSettle(l, minSettlers(l)).few], [[{ i: 0, n: 5 }], true]);
+    // the snowflake rule (ui/troops.js tolMark reads tolOf): a jellyfish tolerates ❄ like a cold Volvox
+    t('the jellyfish and the cold Volvox both tolerate the cold', [tolOf(makeStack('jellyfish', 1)).includes('cold'), tolOf(makeStack('volvox', 1, 'env')).includes('cold')], [true, true]);
+    // dismissing: the Leader keeps one creature; a settlement keeps SETTLE_MIN that live there; the capital is free
+    l.army = [makeStack('bacterium', 20), makeStack('volvox', 12, 'env'), makeStack('jellyfish', 6)];
+    t('a Leader dismisses a stack', [dismiss(l, 0).ok, l.army.length, G.stats.dismissed], [true, 2, 20]);
+    const settled = settle(l, [{ i: 0, n: 8 }]);
+    const col = settled.colony;
+    t('a settlement keeps SETTLE_MIN that live there', [canDismiss(col, 0).ok, !!canDismiss(col, 0).why], [false, true]);
+    col.garrison.push(makeStack('bacterium', 7));
+    t('a stack that cannot live there may go', canDismiss(col, 1).ok, true);
+    l.army = [makeStack('jellyfish', 6)];
+    t('the Leader\\'s last stack stays', [canDismiss(l, 0).ok, !!canDismiss(l, 0).keep], [false, true]);
+    capital().garrison = [makeStack('bacterium', 3)];
+    t('the capital\\'s garrison may dismiss its last stack', canDismiss(capital(), 0).ok, true);
+    t('a stack beyond the army: refused', canDismiss(l, 7).ok, false);
+    // the strength bar's measure: more creatures, more strength; a combat variant with Defence counts it
+    t('stackStrength grows with the count', stackStrength(makeStack('volvox', 10)) > stackStrength(makeStack('volvox', 5)), true);
+    // note 18: a group of two kinds and one free slot — the refusal counts the slots, never "no free slot"
+    const n = G.neutrals.find((x) => x.id === 'gChitin');
+    l.army = [makeStack('volvox', 200), makeStack('bacterium', 300), makeStack('sulfurBacterium', 200), makeStack('chlamydomonas', 100)];
+    l.x = n.x - 1; l.y = n.y;
+    const j = canJoin(n, l);
+    t('a group of two kinds, one free slot: they need 2, the army has 1', [j.ok, j.need, j.free, /2 free slots/.test(tr(j.why, j.params))], [false, 2, 1, true]);
+    l.army = l.army.concat([makeStack('jellyfish', 3)]).slice(0, 4);
+    l.army[3] = makeStack('jellyfish', 3);
+    t('a group whose one kind merges needs one slot: it joins', canJoin(n, l).ok, true);
+    // hasRoom: a full army with the same creature (variant null) has room for it given as undefined
+    const A = [makeStack('volvox', 1), makeStack('bacterium', 1), makeStack('sulfurBacterium', 1), makeStack('chlamydomonas', 1), makeStack('jellyfish', 1)];
+    t('a full army merges a hire of the same kind (variant undefined)', [hasRoom(A, 'volvox', undefined), addStack(A, { u: 'volvox', v: undefined, n: 2 }), A[0].n], [true, true, 3]);
+    return out;
+  })()`);
+  for (const [name, got, want] of res) ok(got === want, `session 15b "${name}": got ${got}, want ${want}`);
+  say(`session 15b: stacks — ${res.length} checks`);
 }
 // ── a careful player, weeks 1–6 on Medium ──
 // The Leader walks for real (sim/leader.js moveStep); the day: assemble, build, hire, evolve; the map: one goal at a
