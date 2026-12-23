@@ -2874,4 +2874,11 @@ const TEXT_RU = {
   "{name} drank sea water: the salt glands work.": "{name} попил морской воды: работают солевые железы.",
   "{name} drank at the waterhole.": "{name} попил у водопоя.",
   "No harm from dry land for {n} days.": "Сухая земля не вредит {n} день.|Сухая земля не вредит {n} дня.|Сухая земля не вредит {n} дней.",
+  // ── session 13d: the volcanic fissure, the Lookout tree of chapters 3 and 4, a Master whose biome stays ──
+  "Volcanic fissure": "Вулканическая трещина",
+  "Steam rises from a long crack in the ground. Here Pangaea is starting to split: the rift is opening.": "Из длинной трещины в земле поднимается пар. Здесь Пангея начинает раскалываться: рифт раскрывается.",
+  "A scale tree (Lepidodendron) 40 m tall. From its top your Leader sees {n} tiles around.": "Чешуедрев (лепидодендрон) высотой 40 м. С его верхушки Вожак видит на {n} клетку вокруг.|Чешуедрев (лепидодендрон) высотой 40 м. С его верхушки Вожак видит на {n} клетки вокруг.|Чешуедрев (лепидодендрон) высотой 40 м. С его верхушки Вожак видит на {n} клеток вокруг.",
+  "A conifer of the Petrified Forest, about 60 m tall. Trunks like it turned to stone in Arizona. From its top your Leader sees {n} tiles around.": "Хвойное дерево Окаменелого леса высотой около 60 м. Такие стволы превратились в камень в Аризоне. С его верхушки Вожак видит на {n} клетку вокруг.|Хвойное дерево Окаменелого леса высотой около 60 м. Такие стволы превратились в камень в Аризоне. С его верхушки Вожак видит на {n} клетки вокруг.|Хвойное дерево Окаменелого леса высотой около 60 м. Такие стволы превратились в камень в Аризоне. С его верхушки Вожак видит на {n} клеток вокруг.",
+  "At the end, on day {d}, lava pours out of cracks like this one and covers the whole {biome}. Build homes far from it in time.": "В конце, в день {d}, из таких трещин польётся лава и зальёт весь биом «{biome}». Вовремя построй дома подальше отсюда.",
+  "Its home, the {biome}, stays to the end: you can fight it until the last day.": "Его дом, биом «{biome}», останется до конца: с ним можно сразиться до последнего дня.",
 };

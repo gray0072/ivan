@@ -148,7 +148,11 @@ const Txt = {
   boss(n) {
     if (G.chapter === 1 || !G.chapter) return tr('The Master of the Era. Beat it for the ATP blueprint and a star.');
     const mol = Object.keys(MOLECULES).find((id) => MOLECULES[id].where === 'boss' && (MOLECULES[id].chapter || 1) === G.chapter);
-    return (mol ? tr('The Master of the Era. Beat it for the {mol} blueprint and a star.', { mol: Txt.mol(mol) }) : tr('The Master of the Era. Beat it for a star.')) + ' ' +
+    // session 13d: a Master whose biome stays to the end (chapter 4's Great Postosuchus in the Red Desert) can be fought
+    // until the last day
+    const head = mol ? tr('The Master of the Era. Beat it for the {mol} blueprint and a star.', { mol: Txt.mol(mol) }) : tr('The Master of the Era. Beat it for a star.');
+    if (deathPulse(biomeAt(n.x, n.y)) < 0 && condAfter(biomeAt(n.x, n.y))) return head + ' ' + tr('Its home, the {biome}, stays to the end: you can fight it until the last day.', { biome: Txt.biome(biomeAt(n.x, n.y)) });
+    return head + ' ' +
       tr('It lives only in the {biome}: in the {cat} it dies with it, on day {d}. Beat it before then.', { biome: Txt.biome(biomeAt(n.x, n.y)), cat: tr(Txt.deathPulse(biomeAt(n.x, n.y)).name), d: Txt.deathPulse(biomeAt(n.x, n.y)).day });
   },
   // session 11e: the pulse of the catastrophe that kills a biome → { name, day } (the end when none does)

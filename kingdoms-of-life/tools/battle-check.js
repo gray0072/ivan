@@ -32,6 +32,11 @@
 //      guards on the map;
 //   5g. session 13b, the Reptiles: the kingdom (chapter 4 only, Scales, the kin guards' alt), Bask, Tail Drop and Boom;
 //      the Reptiles against every guard ring of chapter 4; 2000 random Reptile battles with instincts that all end; auto = quick;
+//   5h. session 13d, chapter 4's creatures and fields: no new battle trait (every trait of chapter 4 is one the battle
+//      knows, a stat label or the garrison's waterRoots of 13c), every chapter 4 field with its own obstacles and open;
+//      the four old kingdoms against every guard ring of chapter 4; 2000 random battles of chapter 4's creatures of the
+//      five kingdoms and the wild ones that all end, none by the round limit; auto = quick on its guards and the Great
+//      Postosuchus; the boss in its Lair and the 31 guards on the map;
 //   6. the balance of chapter 1: the starting army (Leader level 1, 20 tier-1 + 8 tier-2) against every neutral of
 //      the map on Medium, for the three kingdoms (wins, losses, rounds, the strength word), the weakest guard near the
 //      capital beaten without absurd losses, the guards getting stronger from near to middle to far, and the way to
@@ -1128,6 +1133,136 @@ ok(fuzz5.stalls === 0, `Reptile random battles: ${fuzz5.stalls} ended by the rou
 ok(fuzz5.used.bask > 0 && fuzz5.used.tailDrop > 0 && fuzz5.used.boom > 0 && fuzz5.tails > 0, 'Reptile random battles: an instinct was never used, or no tail was ever dropped: ' + JSON.stringify(fuzz5.used));
 for (const d of fuzz5.diff.slice(0, 5)) fail('Reptiles auto ≠ quick: ' + d);
 say(`Reptile random battles: ${N} ended, ${fuzz5.wins} won by the Reptiles, ${fuzz5.stalls} by the round limit; instincts used ${JSON.stringify(fuzz5.used)}, a tail dropped in ${fuzz5.tails}; auto = quick ${fuzz5.same} of ${fuzz5.same + fuzz5.diff.length}`);
+
+// ── 5h. session 13d: chapter 4's creatures, battle and fields (spec/chapter4.md › 6.1, 6.7, 8.3) — no new battle trait
+// (6.1's only new one, `waterRoots`, works in a garrison: session 13c), so each trait of chapter 4's creatures is one the
+// battle code knows (sim/ names it, or TRAIT_TEXT has its line) or a stat label (tough, fast, immobile, shooter: the
+// numbers do it); the field of every chapter 4 biome; the old kingdoms against every guard ring of chapter 4 with their
+// chapter 4 lines; 2000 random battles of chapter 4's creatures of the five kingdoms and the wild ones; auto = quick on
+// its guards and the Great Postosuchus; the boss in its Lair at 30,14 and the 31 guards of 8.3 ──
+{
+  const SIM = fs.readdirSync(path.join(load.root, 'sim')).map((x) => fs.readFileSync(path.join(load.root, 'sim', x), 'utf8')).join('\n');
+  const traits = run(`[...new Set([].concat(...Object.values(UNITS).filter((u) => u.chapter === 4).map((u) => u.traits)))]`);
+  const text = run('Object.keys(TRAIT_TEXT)');
+  const LABELS = ['tough', 'fast', 'immobile', 'shooter'], GARRISON = ['waterRoots'];
+  const unknown = traits.filter((t) => !LABELS.includes(t) && !GARRISON.includes(t) && !text.includes(t) && !SIM.includes("'" + t + "'"));
+  ok(unknown.length === 0, 'chapter 4: traits the battle does not know: ' + unknown.join(', '));
+  say(`session 13d: chapter 4's ${traits.length} traits are all known (${traits.filter((t) => !LABELS.includes(t) && !GARRISON.includes(t)).join(', ')}; labels ${LABELS.join(', ')}; the garrison's ${GARRISON.join(', ')}): no new battle trait`);
+}
+const ch4 = run(`(() => {
+  const out = [];
+  const t = (name, a, b) => out.push([name, JSON.stringify(a), JSON.stringify(b)]);
+  newGame({ kingdom: 'sea', difficulty: 'medium', chapter: 4, seed: 3 });
+  const md = MAPS.ch4, lg = md.legend, set = new Set(); for (const row of md.rows) for (const ch of row) if (lg[ch]) set.add(lg[ch]);
+  const biomes = [...set].filter((b) => !BIOMES[b].impassable);
+  const fields = biomes.map((b) => { let n = 0, open = true; for (let k = 0; k < 30; k++) { const X = makeBattle({ army: [makeStack('euparkeria', 5)], lead: null, enemy: [{ u: 'cynognathus', n: 5 }], x: 1, y: 1, biome: b, cond: BIOMES[b].cond, seed: 7 + k, silent: true }); n += X.obstacles.length; open = open && fieldOpen(X); } return b + ':' + (n / 30 >= (BATTLE_OBSTACLES[b] || BATTLE_OBSTACLES.default)[0]) + ':' + open; });
+  t('every chapter 4 field has its obstacles and stays open', fields.filter((x) => !/:true:true$/.test(x)), []);
+  t('… with its own numbers', biomes.filter((b) => !BATTLE_OBSTACLES[b] && b !== 'river' && b !== 'ford'), []);
+  // the Master of the Era: tier 5, crush and lunge, 1150 Health, its line on the card says its desert stays
+  t('the Great Postosuchus: crush and lunge, a boss', [UNITS.greatPostosuchus.boss, UNITS.greatPostosuchus.traits], [true, ['crush', 'lunge']]);
+  return out;
+})()`);
+for (const [name, got, want] of ch4) ok(got === want, `chapter 4 "${name}": got ${got}, want ${want}`);
+say(`session 13d (the fields of chapter 4, the Master of the Era): ${ch4.length} checks`);
+
+// the four old kingdoms against every guard ring of chapter 4: their chapter 4 line's base forms and the developed ones
+// (20, 8, 5, 2, 1 by level; combat variants on every second stack of the developed), 2 seeds each
+const ch4Rings = run(`(() => {
+  const rows = [], bad = [];
+  for (const k of ['arthropods', 'sea', 'micro', 'flora']) for (const kind of ['base', 'dev']) {
+    newGame({ kingdom: k, difficulty: 'medium', chapter: 4, seed: 2 });
+    const l = selLeader(), line = KINGDOMS[k].lines[4];
+    for (const n of G.neutrals.filter((x) => !x.hunter)) for (let seed = 1; seed <= 2; seed++) {
+      l.army = line.map((p, i) => makeStack(kind === 'base' ? p[0] : p[1], [20, 8, 5, 2, 1][i], kind === 'dev' && i % 2 ? 'combat' : null));
+      l.x = n.x; l.y = n.y;
+      const B = makeBattle(battleOpts(l, n, seed * 977, true));
+      bRun(B);
+      rows.push({ k, kind, id: n.id, won: !!B.over.won, stall: !!B.over.stall });
+      if (B.over.stall) bad.push(k + ' ' + kind + ' vs ' + n.id + ' seed ' + seed + ': ended by the round limit');
+    }
+  }
+  return { rows, bad };
+})()`);
+for (const b of ch4Rings.bad.slice(0, 5)) fail('chapter 4 ' + b);
+{
+  const T = { near: ['gWax', 'gRift', 'gRock', 'gSalt', 'gCoccoDw'], middle: ['gLake', 'gHyperDw', 'gBeetleDw', 'gDes1', 'gDes2', 'gFord1', 'gFord2', 'gCold', 'gBor1', 'gConoDw', 'gDeep1'], boss: ['boss'] };
+  const ring = (id) => Object.keys(T).find((k) => T[k].includes(id)) || 'far';
+  for (const k of ['arthropods', 'sea', 'micro', 'flora']) {
+    const line = ['base', 'dev'].map((kind) => kind + ' ' + ['near', 'middle', 'far', 'boss'].map((r) => {
+      const x = ch4Rings.rows.filter((q) => q.k === k && q.kind === kind && ring(q.id) === r);
+      return Math.round(100 * x.filter((q) => q.won).length / x.length) + '%';
+    }).join('/')).join(', ');
+    say(`  ${k.padEnd(10)} against chapter 4's guards (near/middle/far/boss won): ${line}`);
+  }
+  ok(ch4Rings.rows.filter((q) => q.id === 'boss' && q.kind === 'base').every((q) => !q.won), 'chapter 4: the Great Postosuchus falls to a line of base forms');
+  say(`chapter 4's guard rings: ${ch4Rings.rows.length} battles of the old kingdoms, none by the round limit`);
+}
+
+const fuzz6 = run(`(() => {
+  const wild = Object.keys(UNITS).filter((id) => !UNITS[id].boss && UNITS[id].chapter === 4 && UNITS[id].kingdom === 'wild');
+  const md = MAPS.ch4, lg = md.legend, set = new Set(); for (const row of md.rows) for (const ch of row) if (lg[ch]) set.add(lg[ch]);
+  const biomes = [...set].filter((b) => !BIOMES[b].impassable);
+  const r = (n) => Math.floor(Rng.next() * n);
+  let ended = 0, stalls = 0, bad = [], wins = 0, bosses = 0;
+  const ks = ['arthropods', 'sea', 'micro', 'flora', 'reptiles'], lines = {};
+  for (const k of ks) lines[k] = [].concat(...KINGDOMS[k].lines[4]);
+  const all = [].concat(...ks.map((k) => lines[k]), wild);
+  for (let k = 0; k < ${N}; k++) {
+    const kingdom = ks[k % 5];
+    if (k % 250 === 0) newGame({ kingdom, difficulty: 'medium', chapter: 4, seed: 5 + k });
+    const mine = lines[kingdom], army = [], enemy = [];
+    for (let i = 0, n = 1 + r(5); i < n; i++) { const u = r(4) ? mine[r(mine.length)] : all[r(all.length)], U = UNITS[u]; army.push({ u, v: U.variants && r(3) ? ['env', 'combat'][r(2)] : null, n: 1 + r(40) }); }
+    for (let i = 0, n = 1 + r(2); i < n; i++) { const u = r(3) ? wild[r(wild.length)] : all[r(all.length)]; enemy.push({ u, v: null, n: 1 + r(50) }); }
+    if (r(25) === 0) { enemy.push({ u: 'greatPostosuchus', v: null, n: 1 }); bosses++; }
+    const l = { id: 'L', name: 'x', level: 1 + r(8), att: r(5), def: r(5), ins: r(4), skills: { anatomy: r(4), immunity: r(4) }, mol: [], kingdom };
+    const biome = biomes[r(biomes.length)];
+    const B = makeBattle({ army, lead: leaderBattle(l), enemy, x: 1, y: 1, biome, cond: BIOMES[biome].cond, food: !!r(2), seed: 1 + k, silent: true });
+    for (let i = 0; i < 3000 && !B.over; i++) {
+      const s = stackById(B, B.active);
+      if (!s) { bad.push('no active stack, battle ' + k); break; }
+      const a = chooseAction(B, s), res = bAct(B, a);
+      if (!res.ok) { bad.push('battle ' + k + ': ' + JSON.stringify(a) + ' refused: ' + res.why); break; }
+      for (const x of B.stacks) if (x.n < 0 || x.n > x.n0 || x.hurt < 0 || (x.n > 0 && x.hurt >= x.hp) || !Number.isFinite(x.n)) { bad.push('battle ' + k + ': bad stack ' + JSON.stringify(x)); break; }
+      for (const x of B.stacks) if (x.n > 0 && (isObstacle(B, x.c, x.r) || B.stacks.some((y) => y !== x && y.n > 0 && y.c === x.c && y.r === x.r))) { bad.push('battle ' + k + ': two on one hex ' + x.id); break; }
+      if (bad.length > 5) break;
+    }
+    if (B.over) { ended++; if (B.over.stall) stalls++; if (B.over.won) wins++; } else bad.push('battle ' + k + ' did not end');
+    if (bad.length > 5) break;
+  }
+  // auto = quick on chapter 4's guards and the Master of the Era, a developed army of each old kingdom
+  const diff = []; let same = 0;
+  for (const k of ['arthropods', 'sea', 'micro', 'flora']) for (const id of ['gWax', 'gRift', 'gHyperDw', 'gCold', 'gUp1', 'gReef', 'boss']) for (let seed = 1; seed <= 2; seed++) {
+    newGame({ kingdom: k, difficulty: 'medium', chapter: 4, seed });
+    const n = G.neutrals.find((x) => x.id === id); if (!n) continue;
+    const l = selLeader();
+    l.army = KINGDOMS[k].lines[4].map((p, i) => makeStack(p[1], [20, 8, 5, 2, 1][i]));
+    l.x = n.x; l.y = n.y;
+    const save0 = JSON.stringify(G);
+    startBattle(l, n); const q = quickResolve();
+    loadGame(JSON.parse(save0));
+    const l2 = selLeader(), n2 = G.neutrals.find((x) => x.id === id);
+    startBattle(l2, n2);
+    let res = null;
+    for (let i = 0; i < 3000 && G.battle; i++) { if (i % 7 === 3) loadGame(JSON.parse(JSON.stringify(G))); const rr = autoTurn(); if (rr.result) res = rr.result; }
+    const a = JSON.stringify([q.won, q.losses, q.exp, q.rounds]), b = res && JSON.stringify([res.won, res.losses, res.exp, res.rounds]);
+    if (a !== b) diff.push(k + ' ' + id + ' ' + seed + ': ' + a + ' / ' + b); else same++;
+  }
+  // the boss stands in its Lair with its guards (Medium numbers of 8.3)
+  newGame({ kingdom: 'sea', difficulty: 'medium', chapter: 4, seed: 1, fixedMap: true });
+  const boss = G.neutrals.find((x) => x.boss), lair = G.objects.find((o) => o.t === 'lair');
+  const guards = G.neutrals.filter((x) => !x.hunter && !x.boss);
+  const key = (army) => JSON.stringify(army.map((s) => [s.u, s.n]));
+  const off = guards.filter((g) => { const m = MAPS.ch4.neutrals.find((x) => x.id === g.id); return !m || (key(g.army) !== key(m.army) && !(m.alt && key(g.army) === key(m.alt))); }).map((g) => g.id + ' ' + key(g.army));
+  return { ended, stalls, bad, wins, bosses, same, diff, boss: boss && [boss.army[0].u, boss.army[0].n, boss.guards === (lair && lair.id), boss.x, boss.y].join(), guards: guards.length, off };
+})()`);
+ok(fuzz6.ended === N, `chapter 4 random battles: ${fuzz6.ended} of ${N} ended`);
+for (const b of fuzz6.bad) fail('chapter 4 ' + b);
+ok(fuzz6.stalls === 0, `chapter 4 random battles: ${fuzz6.stalls} ended by the round limit`);
+for (const d of fuzz6.diff.slice(0, 5)) fail('chapter 4 auto ≠ quick: ' + d);
+ok(fuzz6.boss === 'greatPostosuchus,1,true,30,14', 'chapter 4: the Great Postosuchus stands in its Lair at 30,14: ' + fuzz6.boss);
+ok(fuzz6.guards === 31, 'chapter 4: the 31 guards of 8.3 stand on the map: ' + fuzz6.guards);
+ok(fuzz6.off.length === 0, 'chapter 4: guards on Medium without the numbers of 8.3 (or their alt): ' + fuzz6.off.join('; '));
+say(`chapter 4 random battles: ${N} ended (the boss in ${fuzz6.bosses}), ${fuzz6.wins} won by the player's side, ${fuzz6.stalls} by the round limit; auto = quick ${fuzz6.same} of ${fuzz6.same + fuzz6.diff.length}; the boss ${fuzz6.boss}, ${fuzz6.guards} guards with the Medium numbers of 8.3`);
 
 // ── 6. chapter 1: the starting army against every neutral ──
 const RUNS = 60;

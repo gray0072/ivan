@@ -4,7 +4,8 @@
 // while ui/battle.js shows one: the hex field filling the screen's height left of the side panel (pointy-top hexes,
 // sim/hex.js), the biome's obstacles (corals on the reef, chimneys at the smokers, stones elsewhere; session 12d: chapter
 // 3's stumps and pools in the Coal Swamp, sea lily stalks, conifers on the Upland, Glossopteris in the south, floes in
-// the cold sea), the stacks as the creatures' silhouettes (a flyer lifted over its shadow, session 12d; art/units.js; the neutrals face left) with a count badge and a pH dot in the colours of the
+// the cold sea; session 13d: chapter 4's lake pools and horsetails in the rift, salt crusts, dunes and red rocks,
+// fallen conifer logs, Dicroidium trees, reefs and floes), the stacks as the creatures' silhouettes (a flyer lifted over its shadow, session 12d; art/units.js; the neutrals face left) with a count badge and a pH dot in the colours of the
 // red cabbage indicator (acidic red, neutral purple, limestone white with purple, alkaline green), the active stack in
 // a yellow ring, the hexes it can reach, the chosen hex of a move, and the animations of the sim's events: a glide along the path, a strike (a nudge, a flash, the number killed rising), notes
 // (wait, defend, an instinct). The sim has already changed by the time an event is drawn, so a stack is shown where and
@@ -250,6 +251,16 @@ const BattleRender = (() => {
     // session 12d, the fields of chapter 3: scale-tree stumps and dark pools in the Coal Swamp, sea-lily stalks on their
     // meadow, rocks and young conifers on the Dry Upland, tongue-leaf trees in the Southern Forest, ice floes in the Cold
     // Sea (the Warm Shelf and the Deep Ocean keep the stones of the sea)
+    // session 13d, the fields of chapter 4: lake pools and horsetail reeds in the rift, salt crusts on the salt flat,
+    // dunes and red rocks in the desert, stones in a wadi, fallen conifer logs and conifers on the Upland, Dicroidium
+    // trees in the Polar Forest, floes in the Boreal Sea (the Tethys has the reef's corals, the deep the sea's stones)
+    if (biome === 'rift') return rnd > 0.5 ? drawPool(ctx, x, y, R, rnd, false) : drawHorsetails(ctx, x, y, R, rnd);
+    if (biome === 'lakeBasin') return drawSalt(ctx, x, y, R, rnd);
+    if (biome === 'desert') return rnd > 0.55 ? drawRock(ctx, x, y, R, rnd, false, '#a65f3e') : drawDune(ctx, x, y, R, rnd);
+    if (biome === 'wadi') return drawRock(ctx, x, y, R, rnd, false, '#8d6a52');
+    if (biome === 'upland4') return rnd > 0.5 ? drawLog(ctx, x, y, R, rnd) : drawConifer(ctx, x, y, R, rnd);
+    if (biome === 'polar4') return drawDicroTree(ctx, x, y, R, rnd);
+    if (biome === 'boreal') return drawFloe(ctx, x, y, R, rnd);
     if (biome === 'coalSwamp') return rnd > 0.6 ? drawPool(ctx, x, y, R, rnd, true) : drawStump(ctx, x, y, R, rnd);
     if (biome === 'crinoids') return drawStalk(ctx, x, y, R, rnd);
     if (biome === 'upland3') return rnd > 0.6 ? drawConifer(ctx, x, y, R, rnd) : drawRock(ctx, x, y, R, rnd, true);
@@ -259,7 +270,7 @@ const BattleRender = (() => {
     if (biome === 'upland' || biome === 'ford' || biome === 'river') return drawRock(ctx, x, y, R, rnd, biome === 'upland');
     if (biome === 'coast' || (biome === 'swamp' && rnd > 0.45)) return drawPool(ctx, x, y, R, rnd, biome === 'swamp');
     if (biome === 'swamp') return drawReeds(ctx, x, y, R, rnd);
-    if (biome === 'reef' || biome === 'greatReef') {
+    if (biome === 'reef' || biome === 'greatReef' || biome === 'tethys') {
       // a coral: branches of round knobs
       const cols = ['#f0786e', '#ffc878', '#f5e6d0'];
       for (let k = 0; k < 7; k++) {
@@ -374,9 +385,9 @@ const BattleRender = (() => {
     ctx.restore();
   }
   // a rock of the upland (with lichen spots) or a river stone
-  function drawRock(ctx, x, y, R, rnd, lichen) {
+  function drawRock(ctx, x, y, R, rnd, lichen, tint) {
     ctx.save();
-    ctx.fillStyle = lichen ? '#8a8073' : '#6d6458'; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1.5;
+    ctx.fillStyle = tint || (lichen ? '#8a8073' : '#6d6458'); ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(x - R * 0.55, y + R * 0.4); ctx.lineTo(x - R * 0.42, y - R * 0.12); ctx.lineTo(x - R * 0.12, y - R * 0.42);
     ctx.lineTo(x + R * 0.3, y - R * 0.36); ctx.lineTo(x + R * 0.55, y + R * 0.02); ctx.lineTo(x + R * 0.48, y + R * 0.4); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = 'rgba(30,25,20,0.55)'; ctx.lineWidth = 1.2;
@@ -386,6 +397,82 @@ const BattleRender = (() => {
     if (lichen) {
       ctx.fillStyle = '#c9d36a';
       for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(x + R * (0.25 - 0.18 * k + rnd * 0.1), y + R * (0.18 - 0.1 * (k % 2)), R * 0.06, 0, Math.PI * 2); ctx.fill(); }
+    }
+    ctx.restore();
+  }
+  // ── session 13d: the obstacles of chapter 4's fields ──
+  // giant horsetails on a lake shore of the rift (Neocalamites): jointed green stems with rings of thin leaves
+  function drawHorsetails(ctx, x, y, R, rnd) {
+    ctx.save(); ctx.lineCap = 'round';
+    for (let k = 0; k < 4; k++) {
+      const bx = x + (k - 1.5) * R * 0.2, h = R * (0.8 + 0.18 * ((k + Math.round(rnd * 3)) % 3)), top = y + R * 0.45 - h;
+      ctx.strokeStyle = '#3f6b3a'; ctx.lineWidth = Math.max(2.5, R * 0.1);
+      ctx.beginPath(); ctx.moveTo(bx, y + R * 0.45); ctx.lineTo(bx, top); ctx.stroke();
+      ctx.strokeStyle = '#8fbf6a'; ctx.lineWidth = Math.max(1.2, R * 0.05);
+      ctx.beginPath(); ctx.moveTo(bx, y + R * 0.45); ctx.lineTo(bx, top); ctx.stroke();
+      ctx.strokeStyle = '#2b4a28'; ctx.lineWidth = 1;
+      for (let yy = top + R * 0.12; yy < y + R * 0.4; yy += R * 0.18) {
+        ctx.beginPath(); ctx.moveTo(bx - R * 0.05, yy); ctx.lineTo(bx + R * 0.05, yy); ctx.stroke();
+        for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(bx, yy); ctx.lineTo(bx + d * R * 0.12, yy + R * 0.08); ctx.stroke(); }
+      }
+    }
+    ctx.restore();
+  }
+  // a crust of white salt on the salt flat: a low mound of crystals with cracks round it
+  function drawSalt(ctx, x, y, R, rnd) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(120,100,80,0.6)'; ctx.lineWidth = 1;
+    for (let k = 0; k < 5; k++) { const a = k * 1.26 + rnd * 3; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * R * 0.3, y + Math.sin(a) * R * 0.2); ctx.lineTo(x + Math.cos(a + 0.2) * R * 0.62, y + Math.sin(a + 0.2) * R * 0.42); ctx.stroke(); }
+    ctx.fillStyle = '#f4f1ea'; ctx.strokeStyle = 'rgba(90,80,70,0.7)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x - R * 0.48, y + R * 0.3);
+    for (let k = 0; k <= 6; k++) { const t = k / 6, xx = x - R * 0.48 + t * R * 0.96, hh = R * (0.18 + 0.22 * Math.sin(t * Math.PI)) * (k % 2 ? 1.25 : 0.8); ctx.lineTo(xx, y + R * 0.3 - hh); }
+    ctx.lineTo(x + R * 0.48, y + R * 0.3); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(180,200,215,0.6)';
+    ctx.beginPath(); ctx.moveTo(x - R * 0.1, y + R * 0.25); ctx.lineTo(x, y - R * 0.1); ctx.lineTo(x + R * 0.08, y + R * 0.25); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  // a red sand dune: a long ridge, its sunny side light, its sharp crest, ripples in the sand
+  function drawDune(ctx, x, y, R, rnd) {
+    ctx.save();
+    const lean = (rnd - 0.5) * R * 0.3;
+    ctx.fillStyle = '#d99464'; ctx.strokeStyle = 'rgba(90,40,20,0.6)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x - R * 0.66, y + R * 0.38); ctx.quadraticCurveTo(x - R * 0.2 + lean, y - R * 0.5, x + R * 0.1 + lean, y - R * 0.32);
+    ctx.quadraticCurveTo(x + R * 0.4, y - R * 0.05, x + R * 0.66, y + R * 0.38); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#b8714a';
+    ctx.beginPath(); ctx.moveTo(x + R * 0.1 + lean, y - R * 0.32); ctx.quadraticCurveTo(x + R * 0.4, y - R * 0.05, x + R * 0.66, y + R * 0.38); ctx.lineTo(x + R * 0.12, y + R * 0.38); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(120,60,30,0.5)'; ctx.lineWidth = 1;
+    for (let k = 0; k < 3; k++) { const yy = y + R * (0.0 + k * 0.12); ctx.beginPath(); ctx.moveTo(x - R * (0.44 - k * 0.04), yy + R * 0.1); ctx.quadraticCurveTo(x - R * 0.2, yy, x + lean * 0.5, yy + R * 0.06); ctx.stroke(); }
+    ctx.restore();
+  }
+  // a fallen conifer log of the Upland (a trunk of the Petrified Forest): a long brown log with its rings at the end
+  function drawLog(ctx, x, y, R, rnd) {
+    ctx.save(); ctx.translate(x, y + R * 0.1); ctx.rotate((rnd - 0.5) * 0.6);
+    ctx.fillStyle = '#7a5a3c'; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.rect(-R * 0.6, -R * 0.17, R * 1.1, R * 0.34); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(40,25,10,0.5)'; ctx.lineWidth = 1;
+    for (const yy of [-0.07, 0.05]) { ctx.beginPath(); ctx.moveTo(-R * 0.55, yy * R); ctx.lineTo(R * 0.45, (yy + 0.02) * R); ctx.stroke(); }
+    // its stubs of branches
+    ctx.strokeStyle = '#5d4630'; ctx.lineWidth = Math.max(2, R * 0.07);
+    for (const xx of [-0.3, 0.1]) { ctx.beginPath(); ctx.moveTo(xx * R, -R * 0.15); ctx.lineTo((xx + 0.08) * R, -R * 0.3); ctx.stroke(); }
+    // the cut end: rings in reddish stone (wood turned to quartz)
+    ctx.fillStyle = '#c98a6a'; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(R * 0.5, 0, R * 0.1, R * 0.17, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(110,40,40,0.7)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(R * 0.5, 0, R * 0.05, R * 0.09, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  // a Dicroidium tree of the Polar Forest: a short trunk and a crown of leaves that fork in two like a Y
+  function drawDicroTree(ctx, x, y, R, rnd) {
+    ctx.save();
+    ctx.fillStyle = '#6b4a2e'; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(x - R * 0.09, y + R * 0.5); ctx.lineTo(x - R * 0.05, y - R * 0.12); ctx.lineTo(x + R * 0.05, y - R * 0.12); ctx.lineTo(x + R * 0.09, y + R * 0.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.lineCap = 'round';
+    const greens = ['#5f9a58', '#4b8550', '#79ad62'];
+    for (let k = 0; k < 5; k++) {
+      const a = -Math.PI / 2 + (k - 2) * 0.55 + (rnd - 0.5) * 0.2, L = R * 0.42, mx = x + Math.cos(a) * L * 0.45, my = y - R * 0.12 + Math.sin(a) * L * 0.45;
+      ctx.strokeStyle = greens[k % 3]; ctx.lineWidth = Math.max(2, R * 0.08);
+      ctx.beginPath(); ctx.moveTo(x, y - R * 0.12); ctx.lineTo(mx, my); ctx.stroke();
+      for (const d of [-0.42, 0.42]) { ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + Math.cos(a + d) * L * 0.6, my + Math.sin(a + d) * L * 0.6); ctx.stroke(); }
     }
     ctx.restore();
   }

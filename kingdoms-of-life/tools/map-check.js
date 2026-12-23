@@ -401,13 +401,13 @@ function checkLayout(m, chapter, tag, lay, { biome, pass, cheb, warn }) {
 // the map as letters, with the capital (@), objects (s source, b blueprint, * site, L lair, ~ current, o whirlpool,
 // + snow/fossil/spring) and neutrals (N) over the biome letters
 function printMap(m, tag, lay) {
-  const SYM = { source: 's', blueprint: 'b', site: '*', lair: 'L', current: '~', whirlpool: 'o', snow: '+', humus: '+', fossil: '+', spring: '+', carcass: 'c', dwelling: 'd', tidepool: 't', lookout: 'k' };
+  const SYM = { source: 's', blueprint: 'b', site: '*', lair: 'L', current: '~', whirlpool: 'o', snow: '+', humus: '+', fossil: '+', spring: '+', carcass: 'c', dwelling: 'd', tidepool: 't', lookout: 'k', fissure: 'v' };
   const grid = m.rows.map((r) => r.split(''));
   for (const o of lay.objects) grid[o.y][o.x] = SYM[o.t] || '?';
   for (const n of lay.neutrals) grid[n.y][n.x] = 'N';
   grid[m.capital.y][m.capital.x] = '@';
   if (lay.bed) grid[lay.bed.y][lay.bed.x] = 'X';
-  console.log(tag + ' ' + m.w + '×' + m.h + '   @ capital  N neutral  s source  b blueprint  * site  L lair  ~ current  o whirlpool  + snow/fossil/spring  c carcass  d dwelling  t tide pool  X the hidden fossil bed');
+  console.log(tag + ' ' + m.w + '×' + m.h + '   @ capital  N neutral  s source  b blueprint  * site  L lair  ~ current  o whirlpool  + snow/fossil/spring  c carcass  d dwelling  t tide pool  k lookout  v fissure  X the hidden fossil bed');
   console.log('    ' + Array.from({ length: m.w }, (_, x) => x % 10).join(''));
   grid.forEach((r, y) => console.log(String(y).padStart(3) + ' ' + r.join('')));
 }

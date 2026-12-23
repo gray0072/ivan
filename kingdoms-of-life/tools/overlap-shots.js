@@ -52,6 +52,7 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // w13-asm-salt, w13-asm-treh (chapter 4's water)
 // session 12b screens: b12-start, b12-rooted, b12-nest, b12-standoff, b12-result (Flora)
 // session 13b screens: b13-start, b13-map, b13-bask, b13-unit, b13-boom, b13-nest (the Reptiles)
+// session 13d screens: d13-dwelling, d13-guard, d13-boss, d13-fissure, d13-lookout, d13-battle, d13-unit (chapter 4's creatures and things)
 // session 12c screens: ch3-asm-coal, ch3-asm-pinene, ch3-bog, ch3-bog-bottom, ch3-bog-paused, ch3-air, ch3-air-bottom,
 // ch3-fire-warn, ch3-fire-map, ch3-burnt, ch3-charcoal (chapter 3's air and carbon)
 // session 12e screens: e12-hud, e12-warn, e12-home-dry, e12-threat1, e12-threat1-bottom, e12-survival, e12-survival-bottom,
@@ -466,6 +467,33 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); const c = capital(); c.b.nest3 = 1; c.avail[3] = 5; G.stock.sugar = 200; G.stock.protein = 200; HUD.update(); UI.open('colony', { col: c, card: 'nest3' }); return true; })()`);
       await snap('b13-nest');
       await ev(`(() => { UI.closeAll(); return true; })()`);
+      // session 13d: chapter 4's creatures and things — a dwelling of another kingdom (the Rhynchosaur Herd) and its guard,
+      // the Great Postosuchus whose desert stays, the rift's volcanic fissure, the Petrified Forest's Lookout tree, a battle
+      // on the Red Desert's field (dunes, red rocks) and an enemy stack's card there
+      await ev(`(() => { UI.closeAll(); Play.newGame('arthropods', 'medium', 4, { fixedMap: true }); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1; G.map.seen.fill(1);
+        Camera.centerOn(9, 7, true); Render.reset(); UI.open('object', { obj: G.objects.find((o) => o.t === 'dwelling' && o.unit === 'hyperodapedon') }); return true; })()`);
+      await snap('d13-dwelling');
+      await ev(`(() => { UI.closeAll(); const d = G.objects.find((o) => o.t === 'dwelling' && o.unit === 'hyperodapedon');
+        UI.open('neutral', { n: guardOf(d) }); return true; })()`);
+      await snap('d13-guard');
+      await ev(`(() => { UI.closeAll(); UI.open('neutral', { n: G.neutrals.find((n) => n.boss) }); return true; })()`);
+      await snap('d13-boss');
+      await ev(`(() => { UI.closeAll(); UI.open('object', { obj: G.objects.find((o) => o.t === 'fissure') }); return true; })()`);
+      await snap('d13-fissure');
+      await ev(`(() => { UI.closeAll(); UI.open('object', { obj: G.objects.find((o) => o.t === 'lookout' && biomeAt(o.x, o.y) === 'upland4') || G.objects.find((o) => o.t === 'lookout') }); return true; })()`);
+      await snap('d13-lookout');
+      await ev(`(() => { UI.closeAll(); const n = G.neutrals.find((x) => x.id === 'gDes2'), l = selLeader();
+        l.army = [makeStack('triassaraneus', 12), makeStack('gigatitan', 2), makeStack('crayfish', 4), makeStack('triamyxa', 10)];
+        l.x = n.x + 1; l.y = n.y; reveal(l.x, l.y, 3); Camera.centerOn(l.x, l.y, true); Render.reset(); BattleUI.begin(n); return true; })()`);
+      for (let k = 0; k < 40; k++) {
+        const who = await ev0(`(() => { const B = G.battle; if (!B || B.over) return 'over'; const s = stackById(B, B.active); return BattleRender.busy() ? 'busy' : s.side; })()`);
+        if (who === 'p' || who === 'over') break;
+        await sleep(400);
+      }
+      await snap('d13-battle', 600);
+      await ev(`(() => { const B = G.battle; const s = B.stacks.find((x) => x.side === 'n' && x.n > 0), q = BattleRender.centre(s.c, s.r); BattleUI.tap(q.x, q.y); return true; })()`);
+      await snap('d13-unit');
+      await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); return true; })()`);
       // session 12c: the coal and pinene blueprints (their "all" buttons, pinene's ready ring), the capital's Peat Bog
       // (its card, its bottom, paused), the air card at 28.6 % (the meter, the fire risk; the CO₂ bar at its bottom), a
       // fire week's pop-up (30.5 % O₂, the end of week 2) and its patch on the map, the Burnt Ground with the Charcoal

@@ -44,7 +44,7 @@
 // the first realm refusal, the quest "Found a colony on land" and a question of chapter 2, the atlas cards of chlorophyll and
 // haem side by side and of the water cycle (with an adult, See also); session 12a (a12-*, EN RU SV, 873 × 393 and
 // 740 × 360, by real taps): the Earth screen with chapter 3 open, its start card, its map, a walk to the Peat, the whole
-// map, the Coal Swamp's card; session 13a (a13-*, see a13 below): chapter 4's frame; session 13c (c13-*, see c13 below): the monsoon, the waterholes, salt and trehalose; session 13b (b13-*, see b13 below): the Reptiles; session 12b (b12-*, see b12 below): Flora's start card, battle and forest; session 12c (c12-*, see c12 below): the air and the carbon of chapter 3; session 12d
+// map, the Coal Swamp's card; session 13a (a13-*, see a13 below): chapter 4's frame; session 13c (c13-*, see c13 below): the monsoon, the waterholes, salt and trehalose; session 13b (b13-*, see b13 below): the Reptiles; session 13d (d13-*, see d13 below): chapter 4's creatures, battle and map things; session 12b (b12-*, see b12 below): Flora's start card, battle and forest; session 12c (c12-*, see c12 below): the air and the carbon of chapter 3; session 12d
 // (d12-*, see d12 below): flyers over the river and in battle, a creature's card, the Town Hall and the town; session 12e (e12-*, see e12 below): the
 // two pulses of chapter 3; session 12f (f12-*, see f12 below): chapter 3's learning (the goal line, hints, a quest, a question, atlas cards). A steps
 // file for tools/cdp.js
@@ -69,6 +69,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'a13') { await a13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'b13') { await b13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'c13') { await c13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'd13') { await d13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'c12') { await c12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'e11') { await e11({ phone, ev0, sleep, log, tap, shot, want }); return; }
   if (process.env.SHOTS_PART === 'b12') { await b12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
@@ -1084,6 +1085,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   await f12({ phone, ev, ev0, sleep, log, tap, snap });
   await a13({ phone, ev, ev0, sleep, log, tap, snap });
   await b13({ phone, ev, ev0, sleep, log, tap, snap });
+  await d13({ phone, ev, ev0, sleep, log, tap, snap });
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
 };
 
@@ -1905,4 +1907,91 @@ async function b13({ phone, ev, ev0, sleep, log, tap, snap }) {
       await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
     }
   }
+}
+
+// session 13d (d13-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter4.md › 14 "13d as built"): chapter
+// 4's creatures, a battle on a new field and the map's things. The Arthropods in chapter 4, the map seen: a tap on the
+// Rhynchosaur Herd (its picture: rhynchosaurs on their ground) → a tap on its guard (Hyperodapedon's card) → a tap on
+// the Great Postosuchus (the boss card: its desert stays) → a tap on the volcanic fissure of the rift (its card warns of
+// the lava) → a tap on the Lookout tree (a Petrified Forest conifer, its chapter 4 text) → an army of the chapter's
+// spiders, titan insects and crayfish next to the aetosaurs of the west desert (gDes2) → a tap on them: the fight card
+// → Fight → our first turn on the desert's field (dunes and red rocks) → a tap on an aetosaur stack: its card → Auto
+// battle. SHOTS_PART=d13 runs only this part.
+async function d13({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]')) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);
+    if (r) { await tap(r[0], r[1]); await sleep(350); } else log('ERROR no ' + sel);
+  };
+  const tapTile = async (x, y) => { const p = await ev0(`(() => { const p = Camera.toScreen(${x} + 0.5, ${y} + 0.5); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(400); };
+  const tapHex = async (c, r) => { const p = await ev0(`(() => { const p = BattleRender.centre(${c}, ${r}); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(350); };
+  // a tap on a tile with the camera centred on it and nothing open; until the window `sel` opens
+  const tapOpen = async (x, y, sel, name) => {
+    await ev(`(() => { UI.closeAll(); UI.clearToasts(); Camera.centerOn(${x}, ${y}, true); Render.reset(); Render.dirty(); return true; })()`);
+    await sleep(500);
+    for (let k = 0; k < 4; k++) {
+      await tapTile(x, y);
+      if (await ev0(`!!document.querySelector('${sel}')`)) return true;
+      await ev(`(() => { UI.closeAll(); Render.reset(); Render.dirty(); return true; })()`); await sleep(600);
+    }
+    log('ERROR ' + name + ': no ' + sel);
+    return false;
+  };
+  const ourTurn = async () => {
+    for (let k = 0; k < 40; k++) {
+      const who = await ev0(`(() => { const B = G.battle; if (!B || B.over) return 'over'; const s = stackById(B, B.active); return BattleRender.busy() ? 'busy' : s.side; })()`);
+      if (who === 'p' || who === 'over') return who;
+      await sleep(400);
+    }
+    return 'timeout';
+  };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', false); I18N.set('${lang}');
+        Play.newGame('arthropods', 'medium', 4, { fixedMap: true }); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1; G.map.seen.fill(1); Render.reset(); Render.dirty(); return true; })()`);
+      await sleep(600);
+      // the Rhynchosaur Herd and its guard
+      if (await tapOpen(9, 7, '#win', 'the Rhynchosaur Herd')) {
+        if (!(await ev0(`document.querySelector('#win').textContent.includes(tr(DWELLING_KINDS.hyperodapedon.name))`))) log('ERROR no Rhynchosaur Herd card');
+        await snap('d13-dwelling-' + t);
+      }
+      if (await tapOpen(9, 8, '#win', 'the herd\'s guard')) await snap('d13-guard-' + t);
+      // the Master of the Era: its desert stays
+      if (await tapOpen(30, 14, '#win', 'the Great Postosuchus')) {
+        if (!(await ev0(`document.querySelector('#win').textContent.includes(Txt.biome('desert'))`))) log('ERROR the boss card does not name its desert');
+        await snap('d13-boss-' + t);
+      }
+      // the volcanic fissure of the rift and the Lookout tree of the Upland
+      if (await tapOpen(15, 20, '#win', 'the fissure')) {
+        if (!(await ev0(`document.querySelector('#win').textContent.includes(tr('Volcanic fissure'))`))) log('ERROR no fissure card');
+        await snap('d13-fissure-' + t);
+      }
+      if (await tapOpen(25, 21, '#win', 'the Lookout tree')) {
+        if (!(await ev0(`document.querySelector('#win').textContent.includes(tr(OBJECT_TYPES.lookout.whatBy[4], { n: LOOKOUT_SIGHT }).slice(0, 12))`))) log('ERROR the Lookout tree has not its chapter 4 text');
+        await snap('d13-lookout-' + t);
+      }
+      // a battle on the desert's field: the chapter's spiders, titan insects and crayfish against the aetosaurs (gDes2)
+      const g = await ev0(`(() => { UI.closeAll(); UI.clearToasts(); const n = G.neutrals.find((x) => x.id === 'gDes2'), l = selLeader();
+        l.army = [makeStack('triassaraneus', 12), makeStack('gigatitan', 2), makeStack('crayfish', 4), makeStack('triamyxa', 10)];
+        l.x = n.x + 1; l.y = n.y; l.mp = 10; Camera.centerOn(n.x, n.y, true); Render.reset(); Render.dirty(); HUD.update(); return [n.x, n.y]; })()`);
+      await sleep(500);
+      await tapTile(g[0], g[1]);
+      for (let k = 0; k < 4 && !(await ev0(`!!document.querySelector('#win [data-act=fight]')`)); k++) {
+        await ev(`(() => { UI.closeAll(); Render.reset(); Render.dirty(); return true; })()`); await sleep(700); await tapTile(g[0], g[1]);
+      }
+      await tapAt('#win [data-act=fight]');
+      await sleep(800);
+      if (await ourTurn() !== 'p') log('ERROR no turn of ours');
+      if (!(await ev0(`G.battle && G.battle.biome === 'desert' && G.battle.obstacles.length >= BATTLE_OBSTACLES.desert[0]`))) log('ERROR no dunes or rocks on the desert field');
+      await sleep(400);
+      await snap('d13-battle-' + t);
+      const e = await ev0(`(() => { const s = G.battle.stacks.find((x) => x.side === 'n' && x.n > 0); return s ? [s.c, s.r] : null; })()`);
+      if (e) { await tapHex(e[0], e[1]); await snap('d13-unit-' + t); } else log('ERROR no enemy stack');
+      await tapAt('#battle [data-act=auto]');
+      for (let k = 0; k < 120 && !(await ev0(`UI.isOpen()`)); k++) await sleep(500);
+      await ev(`(() => { selLeader().picks = []; UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+  await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
 }

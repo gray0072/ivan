@@ -97,8 +97,13 @@ const Cards = (() => {
       // session 13c: HMM3's Oasis (ui/water.js)
       body += WaterUI.waterholeLines(obj, line);
     } else if (obj.t === 'lookout') {
-      // session 11b: the Lookout tree, HMM3's Redwood Observatory
-      body += line(tr(T.what, { n: LOOKOUT_SIGHT }));
+      // session 11b: the Lookout tree, HMM3's Redwood Observatory (session 13d: the tree of the chapter, `whatBy`)
+      body += line(tr((T.whatBy && T.whatBy[G.chapter]) || T.what, { n: LOOKOUT_SIGHT }));
+    } else if (obj.t === 'fissure') {
+      // session 13d: the volcanic fissure of the rift (chapter 4), only a picture until the end; its card warns of the lava
+      const end = Txt.deathPulse(biome);
+      body += line(tr(T.what), 'fact');
+      if (!G.after && threatOf(biome) === 'red') body += line(tr('At the end, on day {d}, lava pours out of cracks like this one and covers the whole {biome}. Build homes far from it in time.', { d: end.day, biome: Txt.biome(biome) }), 'warn');
     } else if (obj.t === 'current') {
       body += line(tr('Carries a Leader to the {b}.', { b: Txt.biome(biomeAt(obj.to.x, obj.to.y)) }));
       body += line(tr(T.what), 'fact');

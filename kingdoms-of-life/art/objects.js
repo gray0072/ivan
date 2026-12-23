@@ -4,7 +4,9 @@
 // schematic). Every drawing is centred at (cx, cy) and fits a tile of size s (CSS px), drawn with simple shapes and
 // strong outlines so it reads at phone size. No font glyphs on the canvas (docs/icons.md): an atom is a ball with its
 // letter. Real art replaces these later behind the same API: Art.object(obj, ctx, cx, cy, s), Art.colony(...),
-// Art.atomBall(...). Used by render/adventure.js and ui/cards.js (the picture of a card).
+// Art.atomBall(...). Used by render/adventure.js and ui/cards.js (the picture of a card). Session 13d: chapter 4's
+// volcanic fissure (a glowing crack with steam), the Lookout conifer of the Petrified Forest, and the dwellings of the
+// other kingdoms drawn as a home of three of their creatures (DWELLING_KINDS[u].look: heap, litter, shoal, grove, herd).
 
 var Art = typeof Art !== 'undefined' ? Art : {};
 
@@ -174,6 +176,8 @@ var Art = typeof Art !== 'undefined' ? Art : {};
   // jellyfish budding off), one young jellyfish swimming away; a pennant once it is the player's
   DRAW.dwelling = function (o, ctx, x, y, s) {
     if (o.unit === 'radiolarian') { swarm(o, ctx, x, y, s); return; }
+    const K = typeof DWELLING_KINDS !== 'undefined' && DWELLING_KINDS[o.unit];
+    if (K && (K.look || K.divide)) { home(o, K.look || 'cells', ctx, x, y, s); return; }
     ctx.fillStyle = '#8a8f99'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.04);
     ctx.beginPath(); ctx.moveTo(x - s * 0.4, y + s * 0.32); ctx.quadraticCurveTo(x - s * 0.36, y + s * 0.05, x - s * 0.1, y + s * 0.08);
     ctx.quadraticCurveTo(x + s * 0.2, y + s * 0.02, x + s * 0.38, y + s * 0.32); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -208,6 +212,59 @@ var Art = typeof Art !== 'undefined' ? Art : {};
     Art.unit('radiolarian', ctx, x + s * 0.3, y + s * 0.24, s * 0.22);
     if (o.owner === 'player') pennant(ctx, x - s * 0.34, y + s * 0.3, s * 0.42, KINGDOMS[G.kingdom].color);
   }
+  // session 13d: the home of other creatures than the polyps (DWELLING_KINDS[].look): the ground of its kind and a few
+  // of its creatures (art/units.js silhouettes, three sizes: the young ones); a pennant once it is the player's
+  function home(o, look, ctx, x, y, s) {
+    const u = o.unit;
+    ctx.save(); ctx.lineWidth = Math.max(1, s * 0.035); ctx.strokeStyle = OUT;
+    if (look === 'shoal' || look === 'cells') {
+      // a soft cloud in the water, specks of plankton
+      const g = ctx.createRadialGradient(x, y, 1, x, y, s * 0.46);
+      g.addColorStop(0, look === 'cells' ? 'rgba(235,245,250,0.6)' : 'rgba(170,220,255,0.5)'); g.addColorStop(1, 'rgba(170,220,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, s * 0.46, s * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(235,250,255,0.8)';
+      for (const [dx, dy] of [[-0.3, -0.2], [0.05, 0.32], [0.34, 0.05], [-0.1, -0.36], [0.24, -0.3], [-0.36, 0.2]]) { ctx.beginPath(); ctx.arc(x + dx * s, y + dy * s, Math.max(0.8, s * 0.018), 0, Math.PI * 2); ctx.fill(); }
+    } else {
+      // the ground: a patch of earth (dead leaves on it in a litter, the grove's soil), a heap of old dung
+      ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(x, y + s * 0.3, s * 0.44, s * 0.12, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = look === 'herd' ? '#c9a27a' : look === 'grove' ? '#6d5236' : '#7a5c3c';
+      ctx.beginPath(); ctx.ellipse(x, y + s * 0.26, s * 0.42, s * 0.13, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (look === 'litter') {
+        for (const [dx, dy, a, c] of [[-0.26, 0.24, 0.4, '#b5893a'], [0.2, 0.28, -0.5, '#8a6a2a'], [-0.02, 0.3, 1.2, '#c79a4a'], [0.3, 0.22, 0.9, '#a5772f']]) {
+          ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x + dx * s, y + dy * s, s * 0.09, s * 0.035, a, 0, Math.PI * 2); ctx.fill(); }
+      }
+      if (look === 'heap') {
+        ctx.fillStyle = '#6b4f33';
+        ctx.beginPath(); ctx.moveTo(x - s * 0.34, y + s * 0.28); ctx.quadraticCurveTo(x - s * 0.3, y - s * 0.12, x - s * 0.02, y - s * 0.16); ctx.quadraticCurveTo(x + s * 0.28, y - s * 0.12, x + s * 0.34, y + s * 0.28); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = 'rgba(40,25,10,0.6)'; ctx.lineWidth = Math.max(1, s * 0.02);
+        for (const yy of [0.02, 0.14]) { ctx.beginPath(); ctx.moveTo(x - s * 0.24, y + yy * s); ctx.quadraticCurveTo(x, y + (yy - 0.05) * s, x + s * 0.24, y + yy * s); ctx.stroke(); }
+      }
+    }
+    ctx.restore();
+    // the creatures: one big, two small (young ones, or cells dividing)
+    const big = look === 'grove' ? 0.62 : 0.5, at = look === 'grove' ? [[-0.12, -0.04, big], [0.24, 0.06, 0.36], [-0.32, 0.1, 0.28]]
+      : look === 'heap' ? [[0.0, -0.22, 0.34], [-0.22, 0.12, 0.28], [0.22, 0.08, 0.3]]
+      : [[-0.08, -0.04, big], [0.24, -0.24, 0.3], [0.22, 0.24, 0.26]];
+    for (const [dx, dy, k] of at) Art.unit(u, ctx, x + dx * s, y + dy * s, s * k);
+    if (o.owner === 'player') pennant(ctx, x - s * 0.34, y + s * 0.3, s * 0.42, KINGDOMS[G.kingdom].color);
+  }
+  // session 13d: the volcanic fissure of the rift (chapter 4): a long jagged crack in dark ground, a red glow deep in
+  // it, puffs of steam over it
+  DRAW.fissure = function (o, ctx, x, y, s) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(40,30,25,0.55)'; ctx.beginPath(); ctx.ellipse(x, y + s * 0.08, s * 0.44, s * 0.22, -0.3, 0, Math.PI * 2); ctx.fill();
+    const pts = [[-0.4, 0.26], [-0.24, 0.16], [-0.16, 0.2], [-0.02, 0.04], [0.08, 0.08], [0.2, -0.06], [0.3, -0.04], [0.42, -0.16]];
+    const crack = (w) => { ctx.beginPath(); pts.forEach(([dx, dy], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, x + dx * s, y + dy * s)); ctx.lineWidth = w; ctx.stroke(); };
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.strokeStyle = OUT; crack(Math.max(4, s * 0.14));
+    ctx.strokeStyle = '#ff7043'; crack(Math.max(2, s * 0.07));
+    ctx.strokeStyle = '#ffd54f'; crack(Math.max(1, s * 0.025));
+    for (const [dx, dy, r] of [[-0.1, -0.12, 0.1], [0.0, -0.26, 0.12], [0.14, -0.36, 0.09], [0.26, -0.2, 0.08]]) {
+      ctx.fillStyle = 'rgba(240,240,240,0.82)'; ctx.strokeStyle = 'rgba(80,80,90,0.6)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(x + dx * s, y + dy * s, r * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  };
   // a Tide Pool: a ring of rocks round bright shallow water with a glint of the sun and a trapped little fish shape
   DRAW.tidepool = function (o, ctx, x, y, s) {
     ctx.fillStyle = '#7b6a58'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.04);
@@ -260,6 +317,7 @@ var Art = typeof Art !== 'undefined' ? Art : {};
   // little lookout platform with a yellow flag at the top (HMM3's Redwood Observatory)
   DRAW.lookout = function (o, ctx, x, y, s) {
     const lw = Math.max(1, s * 0.035);
+    if (typeof G !== 'undefined' && G && G.chapter === 4) { tallConifer(ctx, x, y, s, lw); return; }
     ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(x, y + s * 0.42, s * 0.24, s * 0.06, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#7a5532'; ctx.strokeStyle = OUT; ctx.lineWidth = lw;
     ctx.beginPath(); ctx.moveTo(x - s * 0.06, y + s * 0.42); ctx.lineTo(x - s * 0.035, y - s * 0.3); ctx.lineTo(x + s * 0.035, y - s * 0.3); ctx.lineTo(x + s * 0.06, y + s * 0.42); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -290,6 +348,19 @@ var Art = typeof Art !== 'undefined' ? Art : {};
       ctx.moveTo(x + dx * s, y + s * 0.1); ctx.lineTo(x + (dx + 0.05) * s, y - s * 0.2); ctx.stroke();
     }
   };
+  // session 13d: chapter 4's Lookout tree, a conifer of the Petrified Forest (Agathoxylon, about 60 m): a very tall
+  // straight trunk, short branches only near its top in a round crown, the lookout platform and its flag above it
+  function tallConifer(ctx, x, y, s, lw) {
+    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(x, y + s * 0.42, s * 0.2, s * 0.05, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#8a5a3c'; ctx.strokeStyle = OUT; ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.moveTo(x - s * 0.055, y + s * 0.42); ctx.lineTo(x - s * 0.03, y - s * 0.26); ctx.lineTo(x + s * 0.03, y - s * 0.26); ctx.lineTo(x + s * 0.055, y + s * 0.42); ctx.closePath(); ctx.fill(); ctx.stroke();
+    for (const [dy, w, c] of [[-0.06, 0.22, '#2e6b3a'], [-0.16, 0.26, '#357a42'], [-0.26, 0.18, '#3f8a4a']]) {
+      ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y + dy * s, w * s, s * 0.06, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle = '#a1887f'; ctx.fillRect(x - s * 0.13, y - s * 0.35, s * 0.26, s * 0.05); ctx.strokeRect(x - s * 0.13, y - s * 0.35, s * 0.26, s * 0.05);
+    ctx.beginPath(); ctx.moveTo(x + s * 0.1, y - s * 0.35); ctx.lineTo(x + s * 0.1, y - s * 0.49); ctx.stroke();
+    ctx.fillStyle = '#ffd54f'; ctx.beginPath(); ctx.moveTo(x + s * 0.1, y - s * 0.49); ctx.lineTo(x + s * 0.24, y - s * 0.45); ctx.lineTo(x + s * 0.1, y - s * 0.41); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
   Art.object = function (o, ctx, x, y, s) { const f = DRAW[o.t]; if (f) f(o, ctx, x, y, s); };
 
   // a colony: a reef dome in the kingdom's colour; the capital has a bigger dome and a flag

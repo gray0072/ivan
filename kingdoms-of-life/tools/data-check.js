@@ -30,7 +30,7 @@
 //   - session 13a: the reach table of every chapter with realms counts every kingdom with a line in it (chapter 4: the
 //     Reptiles too, before they are playable); a kingdom's trait tolerance (the Reptiles' Scales: ☀ drought) is in
 //     the `tol` of every creature of the kingdom; a creature's shape is drawn in art/units.js or borrowed from a
-//     drawn one (SHAPE_LIKE, until its own drawing comes);
+//     drawn one (SHAPE_LIKE, until its own drawing comes); session 13d: every shape is drawn again (a borrowed one fails);
 //   - every text of the data tables shown through tr(), and every refusal and way out written in sim/ (refuse('…'),
 //     why: '…', the directions), has an entry in data/lang-ru.js (--list prints the missing ones as lines to paste).
 // Usage: node kingdoms-of-life/tools/data-check.js [--list]   — exits 1 on any failure.
@@ -181,6 +181,8 @@ const borrowed = new Set();
 for (const [id, u] of Object.entries(D.UNITS)) {
   if (u.shape && !ART_SHAPES.has(u.shape) && !ART_SHAPES.has(SHAPE_LIKE[u.shape])) err(id + ': its shape "' + u.shape + '" has no drawing in art/units.js');
   if (u.shape && !ART_SHAPES.has(u.shape) && SHAPE_LIKE[u.shape]) borrowed.add(u.shape);
+  // session 13d: chapter 4's shapes are all drawn, so a borrowed shape is a failure again (as after 12d)
+  if (u.shape && !ART_SHAPES.has(u.shape) && SHAPE_LIKE[u.shape]) err(id + ': its shape "' + u.shape + '" borrows "' + SHAPE_LIKE[u.shape] + '" (art/units.js SHAPE_LIKE): draw it');
   for (const f of FIELDS) if (u[f] === undefined) err(id + ': no ' + f);
   if (u.kingdom !== 'wild' && !D.KINGDOMS[u.kingdom]) err(id + ': unknown kingdom ' + u.kingdom);
   for (const c of u.tol || []) if (!D.CONDITIONS[c]) err(id + ': tolerates unknown ' + c);
@@ -342,7 +344,7 @@ for (const t of [D.ATOMS, D.STOCK_MOLECULES]) for (const a of Object.values(t)) 
 for (const b of Object.values(D.BIOMES)) { add(b.name); add(b.gives); }
 for (const c of Object.values(D.CONDITIONS)) { add(c.name); add(c.what); }
 for (const k of Object.values(D.KINGDOMS)) { add(k.name); add(k.style); add(k.trait.name); add(k.trait.text); k.leaderNames.forEach(add); }
-for (const t of [D.INSTINCTS, D.ADAPTATIONS, D.SKILLS, D.BUILDINGS, D.OBJECT_TYPES, D.SOURCE_KINDS]) for (const x of Object.values(t)) { add(x.name); add(x.text); add(x.what); add(x.fact); }
+for (const t of [D.INSTINCTS, D.ADAPTATIONS, D.SKILLS, D.BUILDINGS, D.OBJECT_TYPES, D.SOURCE_KINDS]) for (const x of Object.values(t)) { add(x.name); add(x.text); add(x.what); add(x.fact); Object.values(x.whatBy || {}).forEach(add); }
 for (const p of Object.values(D.PROCESSES)) { add(p.name); add(p.words); }
 for (const m of Object.values(D.MOLECULES)) { add(m.name); add(m.does); add(m.bonusText); (m.blocks || []).forEach((b) => add(b.name)); }
 for (const u of Object.values(D.UNITS)) { add(u.name); add(u.fact); }

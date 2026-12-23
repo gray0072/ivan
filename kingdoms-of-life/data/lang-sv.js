@@ -2883,4 +2883,11 @@ const TEXT_SV = {
   "{name} drank sea water: the salt glands work.": "{name} drack havsvatten: saltkörtlarna fungerar.",
   "{name} drank at the waterhole.": "{name} drack vid vattenhålet.",
   "No harm from dry land for {n} days.": "Torrt land skadar inte på {n} dag.|Torrt land skadar inte på {n} dagar.",
+  // ── session 13d: the volcanic fissure, the Lookout tree of chapters 3 and 4, a Master whose biome stays ──
+  "Volcanic fissure": "Vulkanisk spricka",
+  "Steam rises from a long crack in the ground. Here Pangaea is starting to split: the rift is opening.": "Ånga stiger ur en lång spricka i marken. Här börjar Pangea dela sig: riftdalen öppnar sig.",
+  "A scale tree (Lepidodendron) 40 m tall. From its top your Leader sees {n} tiles around.": "Ett fjällträd (Lepidodendron), 40 m högt. Från toppen ser din Ledare {n} ruta runt omkring.|Ett fjällträd (Lepidodendron), 40 m högt. Från toppen ser din Ledare {n} rutor runt omkring.",
+  "A conifer of the Petrified Forest, about 60 m tall. Trunks like it turned to stone in Arizona. From its top your Leader sees {n} tiles around.": "Ett barrträd i den förstenade skogen, ungefär 60 m högt. Sådana stammar blev till sten i Arizona. Från toppen ser din Ledare {n} ruta runt omkring.|Ett barrträd i den förstenade skogen, ungefär 60 m högt. Sådana stammar blev till sten i Arizona. Från toppen ser din Ledare {n} rutor runt omkring.",
+  "At the end, on day {d}, lava pours out of cracks like this one and covers the whole {biome}. Build homes far from it in time.": "I slutet, dag {d}, väller lava ut ur sprickor som den här och täcker hela biomet ({biome}). Bygg hem långt härifrån i tid.",
+  "Its home, the {biome}, stays to the end: you can fight it until the last day.": "Dess hem, biomet {biome}, finns kvar till slutet: du kan slåss mot den ända till sista dagen.",
 };

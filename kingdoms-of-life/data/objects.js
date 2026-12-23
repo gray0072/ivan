@@ -27,35 +27,44 @@ const OBJECT_TYPES = {
   carcass: { name: 'Sunken Carcass', glyph: 'carcass', once: true, what: 'A big dead animal sank here. Scavengers and bacteria will feed on it for years.' },
   dwelling: { name: 'Jellyfish Polyps', glyph: 'dwelling', what: 'Young jellyfish bud off these polyps on the sea floor every week.' },
   tidepool: { name: 'Tide Pool', glyph: 'tidepool', what: 'At low tide the sea leaves this pool. Prey is trapped in it, and the water gets hot and salty.' },
+  // session 13d, chapter 4 (spec/chapter4.md › 8.2): the volcanic fissure of the rift, only a picture until the end
+  // (a Leader walks over it); its card warns of the lava (the lava itself is the catastrophe's, session 13e)
+  fissure: { name: 'Volcanic fissure', glyph: 'fissure', what: 'Steam rises from a long crack in the ground. Here Pangaea is starting to split: the rift is opening.' },
   // session 10d, the Grail of HMM3: hidden until the fossil map shows it (sim/fossils.js; the map's `bed`)
   bed: { name: 'Fossil bed', glyph: 'bed', what: 'Here mud buried whole animals long ago. Even their soft bodies may be kept in the stone.' },
   // session 11b, HMM3's Redwood Observatory (chapter 2, spec/chapter2.md › 9.3): a Leader on it sees LOOKOUT_SIGHT tiles round
-  lookout: { name: 'Lookout tree', glyph: 'lookout', what: 'A tall Archaeopteris, one of the first real trees. From its top your Leader sees {n} tiles around.' },
+  lookout: { name: 'Lookout tree', glyph: 'lookout', what: 'A tall Archaeopteris, one of the first real trees. From its top your Leader sees {n} tiles around.',
+    // session 13d: the tree of the chapter (chapter 2's Archaeopteris above), on its card and in its picture (art/objects.js)
+    whatBy: { 3: 'A scale tree (Lepidodendron) 40 m tall. From its top your Leader sees {n} tiles around.',
+      4: 'A conifer of the Petrified Forest, about 60 m tall. Trunks like it turned to stone in Arizona. From its top your Leader sees {n} tiles around.' } },
   // session 13c, HMM3's Oasis (chapter 4, spec/chapter4.md › 9.2; sim/water.js): a spring in the desert that never dries
   waterhole: { name: 'Waterhole', glyph: 'waterhole', what: 'A spring in the desert that never dries. An army that drinks here crosses dry land with no harm for {n} days, once a week. In a dry season animals walk far to a waterhole, and hunters wait there.' }
 };
 
 // session 8a: a creature dwelling on the map, by its creature (OBJECT_TYPES.dwelling; map objects name `unit`) — its
 // name, a short fact for its card, the atlas card that opens when it is taken (sim/atlas.js) and, session 10f,
-// `divide: true` for single cells that divide instead of budding off (the card's and the toast's words, ui/cards.js)
+// `divide: true` for single cells that divide instead of budding off (the card's and the toast's words, ui/cards.js);
+// session 13d, `look`: the picture of a home of other creatures than the polyps (art/objects.js): 'litter' (dead leaves
+// with small animals), 'heap' (a heap of old dung), 'herd' (a few animals on their ground), 'grove' (young plants on a
+// mound of soil), 'shoal' (a cloud of small swimmers); a `divide` one is a cloud of its cells
 const DWELLING_KINDS = {
   jellyfish: { name: 'Jellyfish Polyps', card: 'jellyfishLife', fact: 'A jellyfish starts life as a tiny polyp stuck to the bottom. The polyp buds off young jellyfish, one after another, like a stack of plates.' },
   // chapter 2 (session 11a, spec/chapter2.md › 8.2)
-  springtail: { name: 'Springtail Litter', fact: 'Springtails live by the million in the dead leaves on the ground. They eat fungi and rotting plants.' },
-  cephalaspis: { name: 'Cephalaspis Shoal', fact: 'Jawless fish came to these warm shallows each year to lay their eggs.' },
+  springtail: { name: 'Springtail Litter', look: 'litter', fact: 'Springtails live by the million in the dead leaves on the ground. They eat fungi and rotting plants.' },
+  cephalaspis: { name: 'Cephalaspis Shoal', look: 'shoal', fact: 'Jawless fish came to these warm shallows each year to lay their eggs.' },
   // session 10f: a swarm of radiolarians in the plankton of the Cold Sea (they come to the Microworld as kin)
   radiolarian: { name: 'Radiolarian Swarm', card: 'plankton', divide: true, fact: 'Here the plankton is thick with radiolarians. Each one divides in two, and both halves grow new glass skeletons.' },
   // chapter 3 (session 12a, spec/chapter3.md › 8.2 and decision 13): dwellings of the creatures of other kingdoms
-  archimylacris: { name: 'Roachoid Litter', fact: 'Roachoids crawl by the thousand in the dead leaves of the swamp. They eat what falls from the giant trees.' },
+  archimylacris: { name: 'Roachoid Litter', look: 'litter', fact: 'Roachoids crawl by the thousand in the dead leaves of the swamp. They eat what falls from the giant trees.' },
   fusulinid: { name: 'Fusulinid Shoal', divide: true, fact: 'The warm floor here is covered with fusulinids. Each one divides in two and grows a new limestone shell.' },
-  glossopteris: { name: 'Glossopteris Grove', fact: 'Young Glossopteris trees grow here from seeds that fell from the old ones.' },
-  // chapter 4 (session 13a, spec/chapter4.md › 8.2): dwellings of the creatures of other kingdoms (13d draws them and
-  // sets their growth); the Conodont Shoal holds the last conodonts
-  hyperodapedon: { name: 'Rhynchosaur Herd', fact: 'Rhynchosaurs lived in big herds. Their beaks cut tough seed-fern leaves.' },
-  triassoblatta: { name: 'Coprolite Heap', fact: 'Old dung of big animals lies here. Roaches and tiny beetles feed on it, and some of them got trapped inside.' },
-  bjuvia: { name: 'Cycad Grove', fact: 'Young cycads grow here from big seeds that fell from the old ones.' },
+  glossopteris: { name: 'Glossopteris Grove', look: 'grove', fact: 'Young Glossopteris trees grow here from seeds that fell from the old ones.' },
+  // chapter 4 (session 13a, spec/chapter4.md › 8.2): dwellings of the creatures of other kingdoms (session 13d draws
+  // them; they grow as every dwelling, DWELLING_GROWTH × the creature's growth); the Conodont Shoal holds the last conodonts
+  hyperodapedon: { name: 'Rhynchosaur Herd', look: 'herd', fact: 'Rhynchosaurs lived in big herds. Their beaks cut tough seed-fern leaves.' },
+  triassoblatta: { name: 'Coprolite Heap', look: 'heap', fact: 'Old dung of big animals lies here. Roaches and tiny beetles feed on it, and some of them got trapped inside.' },
+  bjuvia: { name: 'Cycad Grove', look: 'grove', fact: 'Young cycads grow here from big seeds that fell from the old ones.' },
   coccolith: { name: 'Coccolith Bloom', divide: true, fact: 'The water here is milky with coccolithophores. Each one divides in two and grows new chalk plates.' },
-  conodont: { name: 'Conodont Shoal', fact: 'The last conodonts swim here. They lived for 300 million years and died out at the end of the Triassic.' }
+  conodont: { name: 'Conodont Shoal', look: 'shoal', fact: 'The last conodonts swim here. They lived for 300 million years and died out at the end of the Triassic.' }
 };
 
 const SOURCE_KINDS = {

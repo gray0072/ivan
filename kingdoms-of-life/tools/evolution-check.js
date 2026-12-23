@@ -31,6 +31,10 @@
 //     capital harbour takes every army; the Town Hall's refusals and their ways out, the town's Nests 1–3 at full
 //     growth and its hiring, one town only, none before chapter 3; the dwellings of other kingdoms taken and hired, a
 //     stranger without comfort, a water army refused the land roachoids.
+//   - session 13d, chapter 4's things on the map (spec/chapter4.md › 8.2): the volcanic fissure stands in the rift at
+//     15,20, a Leader can walk onto it and nothing happens (no stop, no change); the Lookout tree of chapter 4 shows
+//     LOOKOUT_SIGHT tiles around and has its own text; the five dwellings of other kingdoms are taken and hired, kin
+//     and own creatures with comfort, a stranger without; each grows every week.
 // Usage: node kingdoms-of-life/tools/evolution-check.js [--quiet] [--seeds N]   — exits 1 on any failure.
 
 const load = require('./sim-load');
@@ -581,6 +585,53 @@ function TIDE() { return run('TIDE_BONUS'); }
   say(`session 13c: the monsoon's weeks, a desert crossing with a drink, the path rule at the week's change, Leaders moved off a turned wadi, salt's sea drink, the root-web fungus — ${res.length} checks`);
 }
 
+// ── session 13d (spec/chapter4.md › 8.2): chapter 4's volcanic fissure, Lookout tree and dwellings of other kingdoms ──
+{
+  const res = run(`(() => {
+    const out = [];
+    const t = (name, a, b) => out.push([name, JSON.stringify(a), JSON.stringify(b)]);
+    newGame({ kingdom: 'reptiles', difficulty: 'medium', chapter: 4, seed: 5, fixedMap: true });
+    G.map.seen.fill(1);
+    const v = G.objects.find((o) => o.t === 'fissure');
+    t('the volcanic fissure stands in the rift at 15,20', v && [v.id, v.x, v.y, biomeAt(v.x, v.y)], ['vent', 15, 20, 'rift']);
+    const l = selLeader();
+    G.neutrals = G.neutrals.filter((n) => Math.max(Math.abs(n.x - v.x), Math.abs(n.y - v.y)) > 3);
+    l.x = v.x - 2; l.y = v.y; l.mp = 20; l.plan = null;
+    const p = planPath(l, v.x, v.y), stock0 = JSON.stringify(G.stock), exp0 = l.exp;
+    let r = null; for (let k = 0; k < 10 && l.plan; k++) { r = moveStep(l); if (r.stop) break; }
+    t('a Leader walks onto it: a picture, nothing happens', [!!p, l.x, l.y, r && r.res && r.res.kind, r && r.res && r.res.stop, JSON.stringify(G.stock) === stock0, l.exp === exp0], [true, 15, 20, 'fissure', false, true, true]);
+    t('its card warns: the rift dies at the end', threatOf('rift'), 'red');
+    // the Lookout tree of chapter 4: its own text, LOOKOUT_SIGHT tiles round it
+    newGame({ kingdom: 'reptiles', difficulty: 'medium', chapter: 4, seed: 5, fixedMap: true });
+    const lk = G.objects.find((o) => o.t === 'lookout'), L = selLeader();
+    G.neutrals = G.neutrals.filter((n) => Math.max(Math.abs(n.x - lk.x), Math.abs(n.y - lk.y)) > 2);
+    L.x = lk.x; L.y = lk.y;
+    const lr = visit(L, lk);
+    const far = [[lk.x - LOOKOUT_SIGHT + 1, lk.y], [lk.x, lk.y - LOOKOUT_SIGHT + 1]].every(([x, y]) => !inMap(x, y) || G.map.seen[idx(x, y)]);
+    t('the Lookout tree of chapter 4: a stop, sees far, its own text', [lr.kind, lr.stop, far, !!OBJECT_TYPES.lookout.whatBy[4] && OBJECT_TYPES.lookout.whatBy[4] !== OBJECT_TYPES.lookout.what], ['lookout', true, true, true]);
+    // the five dwellings of other kingdoms: taken, hired; kin and own creatures fight with comfort, a stranger without
+    const armyFor = { reptiles: 'euparkeria', arthropods: 'triassaraneus', flora: 'dicroidium', micro: 'paramecium', sea: 'perleidus' };
+    for (const [k, id, kin, stranger] of [['reptiles', 'dwHyper', true, 'arthropods'], ['arthropods', 'dwBeetle', true, 'reptiles'], ['flora', 'dwCycad', true, 'reptiles'], ['micro', 'dwCocco', true, 'sea'], ['sea', 'dwCono', true, 'micro']]) {
+      for (const [who, want] of [[k, kin], [stranger, false]]) {
+        newGame({ kingdom: who, difficulty: 'medium', chapter: 4, seed: 5, fixedMap: true });
+        G.map.seen.fill(1);
+        const o = G.objects.find((x) => x.id === id), M = selLeader();
+        G.neutrals = G.neutrals.filter((n) => n.guards !== o.id);
+        M.army = [makeStack(armyFor[who], 6)];
+        if (!breathes(M.army[0], o.x, o.y)) M.army = [makeStack(UNITS[o.unit].tol.includes('land') ? 'euparkeria' : 'perleidus', 6)];
+        M.x = o.x; M.y = o.y; visit(M, o);
+        G.stock.sugar = 500; G.stock.protein = 500; o.avail = 10;
+        const hr = hireAt(M, o, 5);
+        const n0 = G.neutrals.find((n) => n.id === 'gWax') || G.neutrals[0];
+        const B = makeBattle(battleOpts(M, n0, 3, true));
+        t(who + ' at ' + id + ': taken, hired, comfort ' + want + ', grows ' + dwellingGrowth(o) + ' a week', [o.owner, hr.ok, !!B.comfort && M.army.every((s) => UNITS[s.u].kingdom === who || UNITS[s.u].kin === who), dwellingGrowth(o) >= 1], ['player', true, want, true]);
+      }
+    }
+    return out;
+  })()`);
+  for (const [name, got, want] of res) ok(got === want, `session 13d "${name}": got ${got}, want ${want}`);
+  say(`session 13d: chapter 4's volcanic fissure, Lookout tree and five dwellings of other kingdoms — ${res.length} checks`);
+}
 // ── a careful player, weeks 1–6 on Medium ──
 // The Leader walks for real (sim/leader.js moveStep); the day: assemble, build, hire, evolve; the map: one goal at a
 // time from GOALS (a guard to beat, a tile to reach); hunters: fought when the estimate wins every try, else avoided.

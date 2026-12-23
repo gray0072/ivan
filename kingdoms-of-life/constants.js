@@ -178,7 +178,11 @@ const BATTLE_OBSTACLES = { reef: [4, 6], smokers: [3, 5], equator: [1, 2], depth
   forest: [3, 5], upland: [2, 4], coast: [1, 3], swamp: [2, 4], river: [1, 2], ford: [1, 2], greatReef: [4, 6], deepBasin: [1, 3], shelf: [0, 2],
   // session 12d, chapter 3: scale-tree stumps and pools in the Coal Swamp, sea-lily stalks, rocks and young conifers on
   // the Upland, Glossopteris trees in the south, ice floes in the Cold Sea
-  coalSwamp: [3, 5], shelf3: [0, 2], crinoids: [4, 6], deepOcean: [1, 3], coldSea: [1, 3], upland3: [2, 4], southForest: [3, 5] };
+  coalSwamp: [3, 5], shelf3: [0, 2], crinoids: [4, 6], deepOcean: [1, 3], coldSea: [1, 3], upland3: [2, 4], southForest: [3, 5],
+  // session 13d, chapter 4: lake pools and horsetail reeds in the rift, salt crusts on the salt flat, dunes and red rocks
+  // in the desert, stones in a wadi, fallen conifer logs and conifers on the Upland, Dicroidium trees in the Polar
+  // Forest, reefs in the Tethys, floes in the Boreal Sea, stones in the deep
+  rift: [2, 4], lakeBasin: [1, 3], desert: [2, 4], wadi: [1, 2], upland4: [2, 4], polar4: [3, 5], tethys: [4, 6], boreal: [1, 3], panthalassa: [1, 3] };
 // session 11d, the new traits of chapter 2 (spec/chapter2.md › 6)
 const CRUSH_DEF = 3;                    // `crush` (Dunkleosteus): its bite ignores this much of the target's Defence
 const WEB_SLOW = 1;                     // `web` (the root fungus): an enemy next to it has − this Speed (at least 1)
