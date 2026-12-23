@@ -32,9 +32,8 @@ var Art = typeof Art !== 'undefined' ? Art : {};
   const SHAPE_LIKE = {
     horseshoe: 'crab', roach: 'springtail', dictyo: 'springtail', griffinfly: 'springtail', arthropleura: 'millipede',
     nautilus: 'ammonite', lizard: 'tetrapod', synapsid: 'tetrapod', dimetrodon: 'tetrapod', helicoprion: 'shark',
-    eelshark: 'eel', boomerang: 'tetrapod', tully: 'slug', dicynodont: 'tetrapod', gorgonopsian: 'tetrapod', bracket: 'crust',
-    stonewort: 'threads', moss: 'mat', horsetail: 'trunk', calamites: 'trunk', treefern: 'trunk', seedfern: 'trunk',
-    scaletree: 'trunk', cordaites: 'trunk', conifer: 'trunk', glossopteris: 'trunk'
+    eelshark: 'eel', boomerang: 'tetrapod', tully: 'slug', dicynodont: 'tetrapod', gorgonopsian: 'tetrapod', bracket: 'crust'
+    // session 12b drew the plants (CH3_PLANTS below)
   };
   const SHAPES = {
     trilobite(ctx, s) {
@@ -461,6 +460,137 @@ var Art = typeof Art !== 'undefined' ? Art : {};
     }
   };
   Object.assign(SHAPES, CH2_SHAPES);
+
+  // ── session 12b: the plants of chapter 3 (Flora's line and Glossopteris), standing upright on the hex's floor:
+  // a brown trunk and a crown in the body's fill (Flora green, a wild one lilac), so the kingdom still shows ──
+  const BARK = '#8a6a4a', BARK_D = '#5d4630', LEAF_D = 'rgba(25,60,25,0.9)';
+  function trunk(ctx, s, yTop, yBot, wTop, wBot) {
+    const f = ctx.fillStyle;
+    ctx.fillStyle = BARK;
+    ctx.beginPath(); ctx.moveTo(-wBot * s, yBot * s); ctx.lineTo(-wTop * s, yTop * s); ctx.lineTo(wTop * s, yTop * s); ctx.lineTo(wBot * s, yBot * s); ctx.closePath(); body(ctx, s);
+    ctx.fillStyle = f;
+  }
+  // roots spreading on the floor (the rooted trees: they never move)
+  function roots(ctx, s, y, w) {
+    ctx.strokeStyle = BARK_D; ctx.lineWidth = Math.max(1.2, s * 0.03);
+    for (const d of [-1, 1]) for (const k of [0.6, 1]) {
+      ctx.beginPath(); ctx.moveTo(d * w * 0.3 * s, (y - 0.04) * s); ctx.quadraticCurveTo(d * w * 0.8 * k * s, (y + 0.02) * s, d * w * 1.3 * k * s, (y + 0.06) * s); ctx.stroke();
+    }
+  }
+  function frond(ctx, s, x0, y0, x1, y1, bend, n) {
+    // a fern leaf: a curved midrib with short leaflets on both sides
+    ctx.strokeStyle = LEAF_D; ctx.lineWidth = Math.max(1.1, s * 0.03);
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 - bend;
+    ctx.beginPath(); ctx.moveTo(x0 * s, y0 * s); ctx.quadraticCurveTo(cx * s, cy * s, x1 * s, y1 * s); ctx.stroke();
+    ctx.lineWidth = Math.max(1, s * 0.02);
+    for (let i = 1; i <= n; i++) {
+      const t = i / (n + 1), u = 1 - t;
+      const px = u * u * x0 + 2 * u * t * cx + t * t * x1, py = u * u * y0 + 2 * u * t * cy + t * t * y1;
+      const tx = 2 * u * (cx - x0) + 2 * t * (x1 - cx), ty = 2 * u * (cy - y0) + 2 * t * (y1 - cy), L = Math.hypot(tx, ty) || 1, len = 0.07 * (1 - t * 0.6);
+      for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(px * s, py * s); ctx.lineTo((px - ty / L * len * d + tx / L * 0.02) * s, (py + tx / L * len * d + ty / L * 0.02) * s); ctx.stroke(); }
+    }
+  }
+  const CH3_PLANTS = {
+    // Chara, a stonewort: a thin stem in the water with whorls of short branches at its joints
+    stonewort(ctx, s) {
+      ctx.strokeStyle = LEAF_D; ctx.lineWidth = Math.max(1.4, s * 0.04);
+      ctx.beginPath(); ctx.moveTo(0, s * 0.44); ctx.quadraticCurveTo(s * 0.05, 0, -s * 0.02, -s * 0.44); ctx.stroke();
+      ctx.lineWidth = Math.max(1, s * 0.028);
+      for (const [y, w] of [[-0.34, 0.14], [-0.12, 0.2], [0.1, 0.24], [0.3, 0.2]]) {
+        for (const d of [-1, 1]) for (const k of [0.55, 1]) {
+          ctx.beginPath(); ctx.moveTo(0, y * s); ctx.quadraticCurveTo(d * w * k * 0.6 * s, (y - 0.06) * s, d * w * k * s, (y + 0.05 * k) * s); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.arc(0, y * s, s * 0.035, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(200,235,255,0.55)';
+      for (const [x, y] of [[0.3, -0.3], [-0.32, -0.05], [0.34, 0.2]]) { ctx.beginPath(); ctx.arc(x * s, y * s, s * 0.03, 0, Math.PI * 2); ctx.fill(); }
+    },
+    // peat moss: a soft cushion of many little stems, each with a round head
+    moss(ctx, s) {
+      ctx.beginPath(); ctx.moveTo(-s * 0.44, s * 0.4); ctx.quadraticCurveTo(-s * 0.4, s * 0.02, 0, s * 0.02); ctx.quadraticCurveTo(s * 0.4, s * 0.02, s * 0.44, s * 0.4); ctx.closePath(); body(ctx, s);
+      ctx.lineWidth = Math.max(1, s * 0.025);
+      for (const [x, h] of [[-0.3, 0.12], [-0.16, 0.24], [0, 0.3], [0.15, 0.22], [0.3, 0.14], [-0.06, 0.16], [0.24, 0.06]]) {
+        ctx.beginPath(); ctx.moveTo(x * s, s * 0.06); ctx.lineTo(x * s, (0.02 - h) * s); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x * s, (0.02 - h) * s, s * 0.055, 0, Math.PI * 2); body(ctx, s);
+      }
+    },
+    // a small horsetail (Sphenophyllum): jointed stems with rings of wedge-shaped leaves
+    horsetail(ctx, s) {
+      for (const [x, top] of [[-0.12, -0.32], [0.14, -0.42]]) {
+        ctx.strokeStyle = LEAF_D; ctx.lineWidth = Math.max(1.4, s * 0.045);
+        ctx.beginPath(); ctx.moveTo(x * s, s * 0.44); ctx.lineTo(x * s, top * s); ctx.stroke();
+        for (let y = top + 0.08; y < 0.4; y += 0.16) {
+          for (const d of [-1, 1]) {
+            ctx.beginPath(); ctx.moveTo(x * s, y * s); ctx.lineTo((x + d * 0.13) * s, (y - 0.06) * s); ctx.lineTo((x + d * 0.15) * s, (y + 0.01) * s); ctx.closePath(); body(ctx, s);
+          }
+        }
+      }
+    },
+    // Calamites: a tall jointed trunk (a giant horsetail) with whorls of needle branches at the joints
+    calamites(ctx, s) {
+      trunk(ctx, s, -0.46, 0.44, 0.05, 0.08);
+      ctx.strokeStyle = BARK_D; ctx.lineWidth = Math.max(1, s * 0.025);
+      for (let y = -0.32; y < 0.4; y += 0.15) { ctx.beginPath(); ctx.moveTo(-s * 0.07, y * s); ctx.lineTo(s * 0.07, y * s); ctx.stroke(); }
+      ctx.strokeStyle = LEAF_D; ctx.lineWidth = Math.max(1, s * 0.022);
+      for (const [y, w] of [[-0.4, 0.12], [-0.25, 0.2], [-0.1, 0.26], [0.05, 0.22]]) {
+        for (const d of [-1, 1]) for (const k of [0.5, 0.8, 1]) { ctx.beginPath(); ctx.moveTo(d * 0.05 * s, y * s); ctx.lineTo(d * w * k * s, (y - 0.02 + 0.06 * k) * s); ctx.stroke(); }
+      }
+    },
+    // the tree fern (Psaronius): a trunk wrapped in roots at its foot and a crown of big arching fronds
+    treefern(ctx, s) {
+      trunk(ctx, s, -0.2, 0.44, 0.05, 0.13);
+      ctx.strokeStyle = BARK_D; ctx.lineWidth = Math.max(1, s * 0.02);
+      for (let x = -0.1; x <= 0.1; x += 0.05) { ctx.beginPath(); ctx.moveTo(x * 0.5 * s, s * 0.1); ctx.lineTo(x * s, s * 0.44); ctx.stroke(); }
+      for (const [x1, y1, b] of [[-0.46, -0.02, 0.2], [0.46, -0.02, 0.2], [-0.3, -0.42, 0.06], [0.3, -0.42, 0.06], [0.02, -0.48, 0]]) frond(ctx, s, 0, -0.2, x1, y1, b, 6);
+      ctx.beginPath(); ctx.arc(0, -s * 0.21, s * 0.06, 0, Math.PI * 2); body(ctx, s);
+    },
+    // Medullosa, a seed fern: fern leaves, but big seeds like plums hang under them
+    seedfern(ctx, s) {
+      trunk(ctx, s, -0.16, 0.44, 0.06, 0.1);
+      for (const [x1, y1, b] of [[-0.46, 0.04, 0.22], [0.46, 0.04, 0.22], [-0.24, -0.44, 0.05], [0.24, -0.44, 0.05]]) frond(ctx, s, 0, -0.16, x1, y1, b, 5);
+      ctx.fillStyle = '#c98a3c';
+      for (const [x, y] of [[-0.3, 0.1], [0.3, 0.1], [-0.18, 0.04], [0.19, 0.05]]) { ctx.beginPath(); ctx.ellipse(x * s, y * s, s * 0.045, s * 0.06, 0, 0, Math.PI * 2); body(ctx, s); }
+    },
+    // a scale tree (Sigillaria, Lepidodendron): a thick trunk patterned with leaf scars, a forked crown with tufts,
+    // and roots spread wide on the floor
+    scaletree(ctx, s) {
+      roots(ctx, s, 0.44, 0.3);
+      trunk(ctx, s, -0.24, 0.44, 0.1, 0.14);
+      ctx.strokeStyle = BARK_D; ctx.lineWidth = Math.max(1, s * 0.018);
+      for (let y = -0.18; y < 0.42; y += 0.09) for (const x of [-0.06, 0.04]) {
+        ctx.beginPath(); ctx.moveTo((x - 0.025) * s, y * s); ctx.lineTo(x * s, (y - 0.035) * s); ctx.lineTo((x + 0.025) * s, y * s); ctx.lineTo(x * s, (y + 0.035) * s); ctx.closePath(); ctx.stroke();
+      }
+      ctx.strokeStyle = BARK; ctx.lineWidth = Math.max(2, s * 0.06);
+      for (const [x, y] of [[-0.24, -0.4], [0.24, -0.4], [-0.08, -0.46], [0.08, -0.46]]) { ctx.beginPath(); ctx.moveTo(0, -0.22 * s); ctx.quadraticCurveTo(x * 0.4 * s, -0.36 * s, x * s, y * s); ctx.stroke(); }
+      for (const [x, y] of [[-0.24, -0.4], [0.24, -0.4], [-0.08, -0.46], [0.08, -0.46]]) { ctx.beginPath(); ctx.ellipse(x * s, y * s, s * 0.08, s * 0.06, 0, 0, Math.PI * 2); body(ctx, s); }
+    },
+    // Cordaites: a tall straight trunk with long strap-shaped leaves at its top
+    cordaites(ctx, s) {
+      trunk(ctx, s, -0.2, 0.44, 0.05, 0.09);
+      for (const a of [-2.5, -2.1, -1.75, -1.4, -1.05, -0.65]) {
+        const x = Math.cos(a) * 0.42, y = -0.22 + Math.sin(a) * 0.3;
+        ctx.beginPath(); ctx.moveTo(0, -0.2 * s); ctx.quadraticCurveTo(x * 0.5 * s, (y - 0.06) * s, x * s, y * s); ctx.quadraticCurveTo(x * 0.55 * s, (y + 0.02) * s, 0, -0.16 * s); ctx.closePath(); body(ctx, s);
+      }
+      ctx.fillStyle = '#c98a3c'; ctx.beginPath(); ctx.ellipse(s * 0.1, -s * 0.12, s * 0.03, s * 0.05, 0.3, 0, Math.PI * 2); body(ctx, s);
+    },
+    // Walchia, one of the first conifers: tiers of level branches, like a small araucaria
+    conifer(ctx, s) {
+      trunk(ctx, s, -0.44, 0.44, 0.03, 0.07);
+      for (const [y, w] of [[-0.38, 0.1], [-0.24, 0.18], [-0.08, 0.26], [0.08, 0.34], [0.22, 0.4]]) {
+        ctx.beginPath(); ctx.moveTo(-w * s, (y + 0.06) * s); ctx.quadraticCurveTo(0, (y - 0.1) * s, w * s, (y + 0.06) * s); ctx.quadraticCurveTo(0, (y + 0.02) * s, -w * s, (y + 0.06) * s); ctx.closePath(); body(ctx, s);
+      }
+    },
+    // Glossopteris: a tree with tongue-shaped leaves
+    glossopteris(ctx, s) {
+      roots(ctx, s, 0.44, 0.22);
+      trunk(ctx, s, -0.1, 0.44, 0.06, 0.1);
+      for (const [x, y, a] of [[-0.24, -0.16, -0.9], [0.24, -0.16, 0.9], [-0.14, -0.34, -0.4], [0.14, -0.34, 0.4], [0, -0.4, 0], [-0.32, 0.0, -1.3], [0.32, 0.0, 1.3]]) {
+        ctx.beginPath(); ctx.ellipse(x * s, y * s, s * 0.06, s * 0.13, a, 0, Math.PI * 2); body(ctx, s);
+        ctx.lineWidth = Math.max(1, s * 0.015); ctx.beginPath(); ctx.moveTo((x - Math.sin(a) * 0.1) * s, (y + Math.cos(a) * 0.1) * s); ctx.lineTo((x + Math.sin(a) * 0.1) * s, (y - Math.cos(a) * 0.1) * s); ctx.stroke();
+      }
+    }
+  };
+  Object.assign(SHAPES, CH3_PLANTS);
 
   // opts: { flip: true } faces left; { color } overrides the fill
   Art.unit = function (id, ctx, x, y, s, opts) {

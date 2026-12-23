@@ -9,12 +9,12 @@
 | **Arthropods** | 1 | Chitin: −20 % damage from shots | tough, a lot of armour |
 | **Sea Dwellers** (molluscs, echinoderms, the first fish) | 1 | Swimmers: +2 Leader movement points a day | fast on the map, limestone shells |
 | **Microworld** (single-celled life) | 1 | Division: at the start of a round, stacks of levels 1–2 bring back 10 % of those lost in this battle | a swarm: cheap, many, no need for planet O₂ |
-| Flora | 2 | Photosynthesis in the Nests: Nests also give Sugar | defence, healing |
+| Flora | 3 (session 12b) | Photosynthesis in the Nests: each Nest makes +2 Sugar a day; forest grows round its colonies, where its armies move for 1 | slow and tough, healing, a falling trunk ([chapter3.md](chapter3.md) › 6.5) |
 | Fungi | 2 | Decay: Marine Snow (humus on land) gives twice as many atoms | they return resources |
 | Reptiles | 4 | Scales: tolerate drought | strong and expensive |
 | Warm-blooded | 6 | Warm blood: tolerate severe cold | team play |
 
-The prototype has the first three. The others are listed so that the data structure is built for them from the start.
+The prototype has the first three; Flora is playable from chapter 3 (session 12b: its Leader is the Spore Wind, a flag with a leaf and a swirl of spores; its line, instincts and traits are in [chapter3.md](chapter3.md) › 6.5 and [battle.md](battle.md) › Flora). The others are listed so that the data structure is built for them from the start.
 
 ## Level template
 

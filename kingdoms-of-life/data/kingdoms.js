@@ -53,7 +53,14 @@ const KINGDOMS = {
   },
   // later chapters: listed so the structure is built for them (spec/kingdoms.md)
   // session 12a: Flora's line of chapter 3 is data only (spec/chapter3.md › 6.5); it becomes playable in session 12b
-  flora: { name: 'Flora', chapter: 3, color: '#66bb6a', emblem: 'leaf', trait: { name: 'Photosynthesis in the Nests', text: 'Nests also give Sugar' }, instincts: [], leaderNames: [],
+  // session 12b: Flora, the fourth kingdom (spec/chapter3.md › 6.5): playable from chapter 3 on (its `lines` start
+  // there); its Leader is the Spore Wind (Art.leader draws spores round the flag), its creatures slow or rooted
+  flora: {
+    name: 'Flora', chapter: 3, color: '#66bb6a', emblem: 'leaf',
+    trait: { name: 'Photosynthesis in the Nests', text: 'each Nest makes +{sugar} Sugar a day; forest grows round its colonies', nestSugar: 2, forest: true },
+    style: 'Slow and tough: they make their own Sugar',
+    instincts: ['thickBark', 'regrowRoots', 'seedRain'],
+    leaderNames: ['Zephyr', 'Mistral', 'Monsoon', 'Sirocco', 'Bora', 'Foehn', 'Breeze', 'Passat'],
     lines: { 3: [['chara', 'moss'], ['sphenophyllum', 'calamites'], ['psaronius', 'medullosa'], ['sigillaria', 'lepidodendron'], ['cordaites', 'walchia']] } },
   fungi: { name: 'Fungi', chapter: 2, color: '#a1887f', emblem: 'mushroom', trait: { name: 'Decay', text: 'Marine Snow gives twice as many atoms', snowMult: 2 }, instincts: [], leaderNames: [] },
   reptiles: { name: 'Reptiles', chapter: 4, color: '#8bc34a', emblem: 'scale', trait: { name: 'Scales', text: 'tolerate drought', tol: ['drought'] }, instincts: [], leaderNames: [] },
@@ -79,5 +86,12 @@ const INSTINCTS = {
   cyst: { kingdom: 'micro', level: 3, sugar: 4, name: 'Cyst', target: 'own', immune: 1,
     text: 'A stack cannot be harmed for 1 round, but does not act.' },
   acidBurst: { kingdom: 'micro', level: 6, sugar: 6, name: 'Acid Burst', target: 'hex', radius: 1, dmg: 15, dmgPerIns: 6, acid: true,
-    text: 'Acid damage to a hex and the six around it: 15 + 6 × Instinct.' }
+    text: 'Acid damage to a hex and the six around it: 15 + 6 × Instinct.' },
+  // session 12b: Flora's (spec/chapter3.md › 6.5)
+  thickBark: { kingdom: 'flora', level: 1, sugar: 2, name: 'Thick Bark', target: 'own', defPct: 100, until: 'ownTurn',
+    text: 'A stack gets +100 % Defence until its own turn.' },
+  regrowRoots: { kingdom: 'flora', level: 3, sugar: 4, name: 'Regrow', target: 'own', heal: 20, healPerIns: 6,
+    text: 'A stack grows back from its roots: 20 + 6 × Instinct Health.' },
+  seedRain: { kingdom: 'flora', level: 6, sugar: 6, name: 'Seed Rain', target: 'own', sprout: 'moss', n: 5, nPerIns: 2,
+    text: 'A new stack of 5 + 2 × Instinct mosses sprouts next to one of your stacks.' }
 };

@@ -53,6 +53,7 @@ function pay(cost) { for (const k in cost) G.stock[k] -= Math.ceil(cost[k] - 1e-
 function sugarFloor() {
   if (!G || G.colonies.some((c) => c.b.garden || c.b.ventBacteria || c.b.exchange)) return 0;
   if (typeof armySugar === 'function' && armySugar() > 0) return 0;
+  if (typeof nestSugar === 'function' && nestSugar() > 0) return 0;   // session 12b: Flora's Nests make Sugar
   return BUILDINGS.garden.levels[0].sugar;
 }
 // a spend of `sugar` that would break the floor → its refusal (the way out: the Algae Garden, or its glucose first), or null
@@ -143,7 +144,12 @@ function canBuild(col, key) {
     return PROCESSES[B.process].realm === 'water' ? refuse('Algae need water: the {biome} is dry land. Build the Plant Meadow here.', { biome: biomeAt(col.x, col.y) }, { go: { kind: 'build', key: 'meadow' } })
       : refuse('Land plants need land: the {biome} is under water. Build the Algae Garden here.', { biome: biomeAt(col.x, col.y) }, { go: { kind: 'build', key: 'garden' } });
   }
-  if (B.land && !isLandColony(col)) return refuse('Roots grow only in a land colony: in the First Forest or the Dry Upland.', {});
+  // session 12b: the way out is the nearest free site on land (chapter 3's capital stands in the swamp)
+  if (B.land && !isLandColony(col)) {
+    const site = G.objects.filter((o) => o.t === 'site' && !colonyAt(o.x, o.y) && (condAt(o.x, o.y) || []).includes('land'))
+      .sort((a, b) => Math.hypot(a.x - col.x, a.y - col.y) - Math.hypot(b.x - col.x, b.y - col.y))[0];
+    return refuse('Roots grow only in a land colony: settle a site on land first.', {}, site ? { go: { kind: 'tile', x: site.x, y: site.y } } : {});
+  }
   if (B.process && !processFits(B.process, col)) {
     const P = PROCESSES[B.process];
     return P.light ? refuse('Needs light: the {biome} is too dark.', { biome: biomeAt(col.x, col.y) })

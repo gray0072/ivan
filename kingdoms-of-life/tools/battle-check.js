@@ -23,6 +23,9 @@
 //   5d. session 11d, chapter 2: crush, web, a Prototaxites' soil bacteria, fixNitrogen and humusDouble, battles between
 //      realms (in the shallows), the boss dying with its biome, the land fields' obstacles; 2000 random battles of
 //      chapter 2's creatures in its biomes that all end, and auto = quick on its guards;
+//   5e. session 12b, Flora: regrow, resin, the falling trunk, rooted stacks and the standoff (never the round limit),
+//      Thick Bark, Regrow and Seed Rain, the Nests' Sugar, the forest and its native terrain; Flora against every guard
+//      ring of chapter 3; 2000 random battles of Flora armies that all end, none by the round limit; auto = quick;
 //   6. the balance of chapter 1: the starting army (Leader level 1, 20 tier-1 + 8 tier-2) against every neutral of
 //      the map on Medium, for the three kingdoms (wins, losses, rounds, the strength word), the weakest guard near the
 //      capital beaten without absurd losses, the guards getting stronger from near to middle to far, and the way to
@@ -667,6 +670,185 @@ ok(fuzz2.stalls <= N * 0.02, `chapter 2 random battles: ${fuzz2.stalls} ended by
 ok(fuzz2.crush > 0 && fuzz2.web > 0, `chapter 2 random battles: crush in ${fuzz2.crush}, threads in ${fuzz2.web}`);
 for (const d of fuzz2.diff.slice(0, 5)) fail('chapter 2 auto ≠ quick: ' + d);
 say(`chapter 2 random battles: ${N} ended (${fuzz2.units} creatures, ${fuzz2.biomes} biomes), ${fuzz2.wins} won by the left side, ${fuzz2.stalls} by the round limit, crush in ${fuzz2.crush}, threads in ${fuzz2.web}, in the shallows ${fuzz2.shore}; auto = quick ${fuzz2.same} of ${fuzz2.same + fuzz2.diff.length}`);
+
+// ── 5e. session 12b: Flora (spec/chapter3.md › 6.5) — its traits (regrow, resinHeal, fallingTrunk, rooted stacks and
+// the standoff), its instincts (Thick Bark, Regrow, Seed Rain), the kingdom trait (the Nests' Sugar, the forest, its
+// native terrain); Flora against every guard ring of chapter 3 (no battle by the round limit); 2000 random battles of
+// Flora armies that all end; auto = quick on chapter 3's guards ──
+const flora = run(`(() => {
+  const out = [];
+  const t = (name, a, b) => out.push([name, a, b]);
+  newGame({ kingdom: 'flora', difficulty: 'medium', chapter: 3, seed: 21 });
+  const mk = (u, n, side, c, r) => { const s = battleStack({ u, v: null, n }, side, side + u + c + r, null, [], 0); s.c = c; s.r = r; return s; };
+  const field = (list) => ({ rng: 99, round: 2, food: false, lead: null, silt: 0, stacks: list, obstacles: [], learned: {}, silent: true, queue: [], waitQ: [], insUsed: [], insRound: 0 });
+  // regrow: Calamites heals REGROW_SHARE of the Health it lost at the start of its turn
+  let c = mk('calamites', 10, 'p', 2, 3), B = field([c, mk('varanops', 5, 'n', 6, 3)]);
+  applyDamage(c, 50); const lostHp = stackHealth0(c) - stackHealth(c);
+  startTurn(B, c); t('regrow heals 10 % of the lost', stackHealth0(c) - stackHealth(c), lostHp - Math.round(REGROW_SHARE * lostHp));
+  // resinHeal: Walchia heals the Flora stacks next to it by RESIN_SHARE of their Health, not an enemy, not itself
+  const w = mk('walchia', 2, 'p', 3, 3), m = mk('moss', 20, 'p', 4, 3), e = mk('varanops', 5, 'n', 2, 3);
+  B = field([w, m, e]); applyDamage(m, 40); applyDamage(e, 30); applyDamage(w, 50);
+  const mh = stackHealth(m), eh = stackHealth(e), wh = stackHealth(w);
+  startTurn(B, w);
+  t('resin heals a plant next to it', stackHealth(m) - mh, Math.round(RESIN_SHARE * stackHealth0(m)));
+  t('resin does not heal an enemy, nor itself', [stackHealth(e) - eh, stackHealth(w) - wh].join(), '0,0');
+  // a rooted stack: Speed 0, it does not move, it strikes an enemy next to it, the AI never asks it to move
+  const tree = mk('lepidodendron', 2, 'p', 3, 3), foe = mk('varanops', 6, 'n', 4, 3);
+  B = field([tree, foe]);
+  t('a rooted tree has Speed 0', speedOf(B, tree), 0);
+  t('it reaches no hex', reachOf(B, tree).dist.filter((d) => d > 0).length, 0);
+  t('it strikes the enemy next to it', JSON.stringify(chooseAction(B, tree)), JSON.stringify({ t: 'attack', target: foe.id, from: hexIdx(3, 3) }));
+  foe.c = 7; t('with nobody next to it it defends', chooseAction(B, tree).t, 'defend');
+  // the falling trunk: the last tree dies → its trunk hits TRUNK_HEXES hexes towards the one that felled it
+  const sg = mk('sigillaria', 1, 'p', 3, 3), a1 = mk('varanops', 50, 'n', 4, 3), a2 = mk('lystrosaurus', 10, 'n', 5, 3), a3 = mk('varanops', 10, 'n', 6, 3);
+  B = field([sg, a1, a2, a3]);
+  const n2 = a2.n, n3 = a3.n;
+  strikeOnce(B, a1, sg, 'strike');
+  t('the tree fell', sg.n, 0);
+  t('its trunk hit the 2 hexes towards its feller', [a1.n < 50, a2.n < n2, a3.n === n3].join(), 'true,true,true');
+  t('the trunk is a flat blow of one tree', JSON.stringify(damage(B, { side: 'p', body: 'neutral', traits: [], link: null, att: 0, attDown: 0, n: 1 }, mk('lystrosaurus', 30, 'n', 5, 5), { flat: UNITS.sigillaria.hp * TRUNK_HP_MULT }).min), String(UNITS.sigillaria.hp * TRUNK_HP_MULT));
+  t('the battle learned it', !!B.learned.trunk, true);
+  // the standoff: rooted trees against rooted guards end at the next round, never by the round limit; the fight card refuses
+  const army = [makeStack('lepidodendron', 3)], gl = [makeStack('glossopteris', 4)];
+  B = makeBattle({ army, lead: null, enemy: gl, x: 1, y: 1, biome: 'southForest', cond: ['land', 'cold'], food: false, seed: 5, silent: true });
+  bRun(B);
+  t('rooted against rooted: a standoff in round 2', JSON.stringify([!!B.over.standoff, !!B.over.stall, B.round]), JSON.stringify([true, false, 2]));
+  const l = selLeader(), gn = G.neutrals.find((n) => n.army.every((s) => UNITS[s.u].speed === 0 && !UNITS[s.u].shots)) ||
+    (G.neutrals.push({ id: 'gTest', x: l.x + 1, y: l.y, army: gl, hunter: false, active: true, guards: null, boss: false, path: [] }), G.neutrals[G.neutrals.length - 1]);
+  l.army = army; l.x = gn.x - 1; l.y = gn.y;
+  const cf = canFight(l, gn);
+  t('the fight card refuses with a way out', JSON.stringify([cf.ok, cf.rooted, cf.go && cf.go.kind]), JSON.stringify([false, true, 'colony']));
+  l.army = [makeStack('lepidodendron', 3), makeStack('medullosa', 5)];
+  t('a shooter in the army: it may fight', canFight(l, gn).ok, true);
+  // a standoff keeps the army and the guard, no experience, the Leader stays
+  l.army = [makeStack('lepidodendron', 3)];
+  G.battle = makeBattle({ army: deepCopy(l.army), lead: leaderBattle(l), enemy: deepCopy(gn.army), x: gn.x, y: gn.y, biome: biomeAt(gn.x, gn.y), cond: [], food: false, seed: 3, silent: true });
+  G.battle.leader = l.id; G.battle.neutral = gn.id; bRun(G.battle);
+  const lx = l.x, res = endBattle();
+  t('a standoff: army kept, guard stays, no experience, the Leader stays', JSON.stringify([res.standoff, armyCount(l.army), G.neutrals.includes(gn), res.exp, l.x === lx]), JSON.stringify([true, 3, true, 0, true]));
+  // the instincts: Thick Bark (+100 % Defence), Regrow (20 + 6 × Instinct), Seed Rain (5 + 2 × Instinct mosses next to a stack)
+  newGame({ kingdom: 'flora', difficulty: 'medium', chapter: 3, seed: 21 });
+  const L = selLeader(); L.level = 6; L.ins = 2; G.stock.sugar = 100;
+  L.army = [makeStack('calamites', 10), makeStack('medullosa', 6)];
+  const n0 = G.neutrals.find((n) => n.id === 'gCoal');
+  B = makeBattle(Object.assign(battleOpts(L, n0, 7, true), { lead: Object.assign(leaderBattle(L), { kingdom: 'flora', level: 6, ins: 2 }) }));
+  for (let k = 0; k < 20 && stackById(B, B.active).side !== 'p'; k++) bAuto(B);
+  t('three instincts', instinctsOf(B).map((x) => x.id).join(), 'thickBark,regrowRoots,seedRain');
+  const p0 = B.stacks.find((s) => s.side === 'p' && s.n > 0);
+  useInstinct(B, 'thickBark', p0.id); t('Thick Bark: +100 % Defence', p0.shield, 100);
+  B.insRound = 0; applyDamage(p0, 30); const h0 = stackHealth(p0);
+  useInstinct(B, 'regrowRoots', p0.id); t('Regrow: 20 + 6 × Instinct', stackHealth(p0) - h0, Math.min(30, 20 + 6 * 2));
+  B.insRound = 0; const before = B.stacks.length;
+  const sr = useInstinct(B, 'seedRain', p0.id), sp = B.stacks[B.stacks.length - 1];
+  t('Seed Rain: a new stack of mosses next to it', JSON.stringify([sr.ok, B.stacks.length - before, sp.u, sp.n, hexDist(sp, p0), sp.side, !!sp.spawnOf]), JSON.stringify([true, 1, 'moss', 5 + 2 * 2, 1, 'p', true]));
+  // the kingdom trait: each Nest makes nestSugar a day; forest grows one tile a week round each colony; native terrain
+  newGame({ kingdom: 'flora', difficulty: 'medium', chapter: 3, seed: 21 });
+  const cap = capital(), s0 = G.stock.sugar;
+  t('Flora\\'s Nests make Sugar', nestSugar(), KINGDOMS.flora.trait.nestSugar * 2);
+  t('no Sugar floor with them', sugarFloor(), 0);
+  for (let d = 0; d < 7; d++) endDay();
+  t('a week: one forest tile next to the capital', JSON.stringify([G.forest.length, G.forest.every((i) => Math.max(Math.abs(i % G.map.w - cap.x), Math.abs(Math.floor(i / G.map.w) - cap.y)) === 1)]), JSON.stringify([1, true]));
+  const fi = G.forest[0], fx = fi % G.map.w, fy = Math.floor(fi / G.map.w), L2 = selLeader();
+  L2.army = [makeStack('calamites', 1)];   // lives in the swamp: no travel penalty
+  t('forest and swamp cost a Flora army 1', JSON.stringify([stepCost(L2, fx, fy), nativeTile(fx, fy)]), JSON.stringify([NATIVE_MOVE, true]));
+  newGame({ kingdom: 'sea', difficulty: 'medium', chapter: 3, seed: 21 });
+  for (let d = 0; d < 7; d++) endDay();
+  t('other kingdoms: no forest, no Nest Sugar', JSON.stringify([G.forest.length, nestSugar()]), '[0,0]');
+  return out;
+})()`);
+for (const [name, got, want] of flora) ok(String(got) === String(want), `Flora "${name}": got ${got}, want ${want}`);
+say(`session 12b (regrow, resin, the falling trunk, rooted stacks and the standoff, the instincts, the Nests' Sugar, the forest): ${flora.length} checks`);
+
+// Flora against every guard ring of chapter 3: two Flora armies (the base forms; the developed ones with a combat
+// variant) and a rooted-only one, 3 seeds each — every battle ends by a side winning or a standoff, never by the
+// round limit
+const floraRings = run(`(() => {
+  const rows = [], bad = [];
+  const armies = {
+    base: [['chara', 30], ['sphenophyllum', 14], ['psaronius', 8], ['sigillaria', 3], ['cordaites', 1]],
+    dev: [['moss', 30], ['calamites', 14], ['medullosa', 8], ['lepidodendron', 3], ['walchia', 1]],
+    rooted: [['lepidodendron', 4]]
+  };
+  for (const kind of Object.keys(armies)) {
+    newGame({ kingdom: 'flora', difficulty: 'medium', chapter: 3, seed: 2 });
+    const l = selLeader();
+    for (const n of G.neutrals.filter((x) => !x.hunter || x.id === 'hunter1')) for (let seed = 1; seed <= 3; seed++) {
+      l.army = armies[kind].map(([u, k], i) => makeStack(u, k, kind === 'dev' && i % 2 ? 'combat' : null));
+      l.x = n.x; l.y = n.y;
+      const B = makeBattle(battleOpts(l, n, seed * 977, true));
+      bRun(B);
+      rows.push({ kind, id: n.id, won: !!B.over.won, stall: !!B.over.stall, standoff: !!B.over.standoff, rounds: B.round });
+      if (B.over.stall) bad.push(kind + ' vs ' + n.id + ' seed ' + seed + ': ended by the round limit');
+    }
+  }
+  return { rows, bad };
+})()`);
+for (const b of floraRings.bad.slice(0, 5)) fail('Flora ' + b);
+{
+  const ring = (id) => { const T = { near: ['gCoal', 'gUp', 'gSwamp1', 'gFusu', 'gRoachDw'], middle: ['gFord1', 'gFord2', 'gMud', 'gSwamp2', 'gLime', 'gMeadow', 'gLimeBp', 'gShelf', 'gColdUp', 'gCold2', 'gSouth1', 'gLitter'], boss: ['boss'] }; return Object.keys(T).find((k) => T[k].includes(id)) || (id.startsWith('hunter') ? 'hunter' : 'far'); };
+  const line = ['base', 'dev', 'rooted'].map((kind) => kind + ': ' + ['near', 'middle', 'far', 'boss', 'hunter'].map((r) => {
+    const x = floraRings.rows.filter((q) => q.kind === kind && ring(q.id) === r);
+    return x.length ? r + ' ' + Math.round(100 * x.filter((q) => q.won).length / x.length) + ' %' : '';
+  }).filter(Boolean).join(', ') + ' (standoffs ' + floraRings.rows.filter((q) => q.kind === kind && q.standoff).length + ')').join('; ');
+  ok(floraRings.rows.filter((q) => q.kind === 'dev' && ring(q.id) === 'near').every((q) => q.won), 'Flora: the developed army must beat every near guard of chapter 3');
+  say(`Flora against chapter 3's guards (${floraRings.rows.length} battles, none by the round limit): won ${line}`);
+}
+
+// 2000 random battles with a Flora army (any of its creatures, variants, a Leader of Flora) against chapter 3's
+// creatures in its biomes: all end, none by the round limit; auto = quick for Flora on chapter 3's guards
+const fuzz3 = run(`(() => {
+  const mine = [].concat(...KINGDOMS.flora.lines[3]);
+  const ids = Object.keys(UNITS).filter((id) => !UNITS[id].boss && UNITS[id].chapter === 3);
+  const biomes = Object.keys(BIOMES).filter((b) => BIOMES[b].chapter === 3 && !BIOMES[b].impassable);
+  const r = (n) => Math.floor(Rng.next() * n);
+  let ended = 0, stalls = 0, standoffs = 0, bad = [], turns = 0, wins = 0, trunks = 0;
+  newGame({ kingdom: 'flora', difficulty: 'medium', chapter: 3, seed: 4 });
+  for (let k = 0; k < ${N}; k++) {
+    const army = [], enemy = [];
+    for (let i = 0, n = 1 + r(5); i < n; i++) { const u = mine[r(mine.length)], U = UNITS[u]; army.push({ u, v: U.variants && r(3) ? ['env', 'combat'][r(2)] : null, n: 1 + r(40) }); }
+    for (let i = 0, n = 1 + r(2); i < n; i++) enemy.push({ u: ids[r(ids.length)], v: null, n: 1 + r(50) });
+    if (r(20) === 0) enemy.push({ u: 'greatInostrancevia', v: null, n: 1 });
+    const l = { id: 'L', name: 'x', level: 1 + r(8), att: r(5), def: r(5), ins: r(4), skills: { anatomy: r(4), immunity: r(4) }, mol: [] };
+    const biome = biomes[r(biomes.length)];
+    const B = makeBattle({ army, lead: leaderBattle(l), enemy, x: 1, y: 1, biome, cond: BIOMES[biome].cond, food: !!r(2), seed: 1 + k, silent: true });
+    for (let i = 0; i < 3000 && !B.over; i++) {
+      const s = stackById(B, B.active);
+      if (!s) { bad.push('no active stack, battle ' + k); break; }
+      const a = chooseAction(B, s), res = bAct(B, a);
+      turns++;
+      if (!res.ok) { bad.push('battle ' + k + ': ' + JSON.stringify(a) + ' refused: ' + res.why); break; }
+      for (const x of B.stacks) if (x.n < 0 || x.n > x.n0 || x.hurt < 0 || (x.n > 0 && x.hurt >= x.hp) || !Number.isFinite(x.n)) { bad.push('battle ' + k + ': bad stack ' + JSON.stringify(x)); break; }
+      if (bad.length > 5) break;
+    }
+    if (B.learned.trunk) trunks++;
+    if (B.over) { ended++; if (B.over.stall) stalls++; if (B.over.standoff) standoffs++; if (B.over.won) wins++; } else bad.push('battle ' + k + ' did not end');
+    if (bad.length > 5) break;
+  }
+  const diff = []; let same = 0;
+  for (const id of ['gCoal', 'gSwamp1', 'gFord1', 'gSouth1', 'gUp1', 'gPinene']) for (let seed = 1; seed <= 3; seed++) {
+    newGame({ kingdom: 'flora', difficulty: 'medium', chapter: 3, seed });
+    const n = G.neutrals.find((x) => x.id === id); if (!n) continue;
+    const l = selLeader();
+    l.army = [makeStack('moss', 25), makeStack('calamites', 10), makeStack('medullosa', 6), makeStack('lepidodendron', 2), makeStack('walchia', 1)];
+    l.x = n.x; l.y = n.y;
+    const save0 = JSON.stringify(G);
+    startBattle(l, n); const q = quickResolve();
+    loadGame(JSON.parse(save0));
+    const l2 = selLeader(), n2 = G.neutrals.find((x) => x.id === id);
+    startBattle(l2, n2);
+    let res = null;
+    for (let k = 0; k < 3000 && G.battle; k++) { if (k % 7 === 3) loadGame(JSON.parse(JSON.stringify(G))); const rr = autoTurn(); if (rr.result) res = rr.result; }
+    const a = JSON.stringify([q.won, q.losses, q.exp, q.rounds]), b = res && JSON.stringify([res.won, res.losses, res.exp, res.rounds]);
+    if (a !== b) diff.push(id + ' ' + seed + ': ' + a + ' / ' + b); else same++;
+  }
+  return { ended, stalls, standoffs, bad, turns, wins, trunks, same, diff };
+})()`);
+ok(fuzz3.ended === N, `Flora random battles: ${fuzz3.ended} of ${N} ended`);
+for (const b of fuzz3.bad) fail('Flora ' + b);
+ok(fuzz3.stalls === 0, `Flora random battles: ${fuzz3.stalls} ended by the round limit (rooted stacks must never stall a battle)`);
+ok(fuzz3.trunks > 0, 'Flora random battles: no trunk ever fell');
+for (const d of fuzz3.diff.slice(0, 5)) fail('Flora auto ≠ quick: ' + d);
+say(`Flora random battles: ${N} ended, ${fuzz3.wins} won by Flora, ${fuzz3.standoffs} standoffs, ${fuzz3.stalls} by the round limit, a trunk fell in ${fuzz3.trunks}; auto = quick ${fuzz3.same} of ${fuzz3.same + fuzz3.diff.length}`);
 
 // ── 6. chapter 1: the starting army against every neutral ──
 const RUNS = 60;

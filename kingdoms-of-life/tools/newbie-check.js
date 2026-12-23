@@ -364,7 +364,8 @@ function newbie(opt) {
   if (b0.act === 'build') ok(canBuild(col, b0.key).ok, K + ': the first best action builds ' + b0.key);
   const t0 = Mentor.tutTarget();
   if (CH === 2) ok(t0 && t0.step === 'incubator', K + ': chapter 2\'s goal line asks first for the Leader Incubator (' + (t0 && t0.step) + ')');
-  else ok(t0 && t0.step === 'glucose', K + ': the tutorial starts with glucose');
+  // (session 12b: chapter 3 has no goal line yet: session 12f writes it)
+  else if (CH === 1) ok(t0 && t0.step === 'glucose', K + ': the tutorial starts with glucose');
   ok(UI.views.blueprint && UI.views.book, K + ': the tutorial\'s windows exist');
   // 7. the first glucose: its ready part, the taps with "all", the buttons on the screen
   if (CH === 1) {
@@ -383,7 +384,7 @@ function newbie(opt) {
     const atStart = canDoSomething();
     if (atStart) dead = 0; else { dead++; deadMax = Math.max(deadMax, dead); say('nothing to do but End day'); }
     if (G.day <= REFUSAL_DAYS) refusals();
-    if (CH === 2 && G.day <= REFUSAL_DAYS) realmRefusals();
+    if (CH >= 2 && G.day <= REFUSAL_DAYS) realmRefusals();
     for (let k = 0; k < 8; k++) {
       const t = tutorialLine();
       let done = false;
@@ -460,6 +461,8 @@ function newbie(opt) {
 // session 11b: chapter 2 too (the realm refusals of days 1–7, the goal line's second Leader), for each kingdom
 const RUNS = [];
 for (const chapter of [1, 2]) for (const difficulty of ['medium', 'easy', 'hard']) for (const kingdom of ['arthropods', 'sea', 'micro']) RUNS.push({ chapter, difficulty, kingdom });
+// session 12b: Flora's first days in chapter 3 (every refusal of days 1–7 has a way out that works, the realm refusals too)
+for (const difficulty of ['medium', 'easy', 'hard']) RUNS.push({ chapter: 3, difficulty, kingdom: 'flora' });
 // --only 2:arthropods:easy runs one of them (a debug aid)
 const ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
 for (const { chapter, difficulty, kingdom } of RUNS) {

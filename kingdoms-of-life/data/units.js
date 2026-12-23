@@ -392,7 +392,7 @@ const UNITS = {
   chara: { chapter: 3, kingdom: 'flora', tier: 1, form: 'base', dev: 'moss', name: 'Chara', era: [420, 0], link: 1, body: 'neutral', tol: ['water', 'cold'], o2: 0,
     att: 2, def: 4, dmg: [1, 2], hp: 6, speed: 3, growth: 14, cost: { protein: 0.8, sugar: 0.8 }, shots: 0, traits: ['cheap'], shape: 'stonewort',
     fact: 'A stonewort: a green alga with rings of branches. Land plants came from algae like it.' },
-  moss: { chapter: 3, kingdom: 'flora', tier: 1, form: 'dev', base: 'chara', rel: 'group', name: 'Peat moss', era: [280, 0], link: 1, body: 'acidic', tol: ['land', 'stagnant'], o2: 0,
+  moss: { chapter: 3, kingdom: 'flora', tier: 1, form: 'dev', base: 'chara', rel: 'group', name: 'Peat moss', era: [280, 0], link: 1, body: 'acidic', tol: ['water', 'land', 'cold', 'stagnant'], o2: 0,
     att: 3, def: 5, dmg: [1, 3], hp: 7, speed: 2, growth: 14, cost: { protein: 1, sugar: 1 }, shots: 0, traits: ['cheap'], shape: 'moss',
     variants: { env: 'acidResistance', combat: 'thickBark' },
     fact: 'Peat moss holds water like a sponge and makes it sour. Dead moss becomes peat, the first step to coal.' },
@@ -404,10 +404,10 @@ const UNITS = {
     variants: { env: 'waterSaving', combat: 'spines' },
     fact: 'A horsetail as tall as a house. It grew back from stems under the ground.' },
   psaronius: { chapter: 3, kingdom: 'flora', tier: 3, form: 'base', dev: 'medullosa', name: 'Tree fern', era: [310, 250], link: 1, body: 'neutral', tol: ['land', 'stagnant'], o2: 0,
-    att: 7, def: 7, dmg: [3, 6], hp: 22, speed: 2, growth: 5, cost: { protein: 3.5, sugar: 3 }, shots: 6, traits: ['shooter'], shape: 'treefern',
+    att: 7, def: 7, dmg: [3, 6], hp: 22, speed: 2, growth: 5, cost: { protein: 3.5, sugar: 3 }, shots: 6, shotWord: 'spores', traits: ['shooter'], shape: 'treefern',
     fact: 'A fern as tall as a tree, with a trunk wrapped in roots. It spread by spores.' },
   medullosa: { chapter: 3, kingdom: 'flora', tier: 3, form: 'dev', base: 'psaronius', rel: 'group', name: 'Medullosa', era: [320, 290], link: 1, body: 'neutral', tol: ['land', 'stagnant', 'drought'], o2: 0,
-    att: 9, def: 9, dmg: [4, 8], hp: 27, speed: 2, growth: 5, cost: { protein: 4.6, sugar: 3.9 }, shots: 6, traits: ['shooter'], shape: 'seedfern',
+    att: 9, def: 9, dmg: [4, 8], hp: 27, speed: 2, growth: 5, cost: { protein: 4.6, sugar: 3.9 }, shots: 6, shotWord: 'seeds', traits: ['shooter'], shape: 'seedfern',
     variants: { env: 'coldTolerance', combat: 'keenEyes' },
     fact: 'A seed fern: leaves like a fern, but seeds as big as a plum. A seed is a baby plant with a packed lunch.' },
   sigillaria: { chapter: 3, kingdom: 'flora', tier: 4, form: 'base', dev: 'lepidodendron', name: 'Sigillaria', era: [330, 270], link: 1, body: 'neutral', tol: ['land', 'stagnant'], o2: 0,
@@ -471,5 +471,10 @@ const TRAIT_TEXT = {
   web: { text: 'Web of threads: an enemy next to it has −{n} Speed.', params: () => ({ n: WEB_SLOW }) },
   fixNitrogen: { text: 'Takes nitrogen from the air: {k} of them in a garrison make +{n} N a day.', params: () => ({ k: FIX_N_MIN, n: FIX_N_DAILY }) },
   humusDouble: { text: 'In the garrison of a land colony: Humus near it gives × {x} atoms.', params: () => ({ x: HUMUS_DOUBLE_MULT }) },
-  spawnBacteria: { text: 'Sends out bacteria next to it in the first {n} rounds.', params: () => ({ n: SPAWN_ROUNDS }) }
+  spawnBacteria: { text: 'Sends out bacteria next to it in the first {n} rounds.', params: () => ({ n: SPAWN_ROUNDS }) },
+  // session 12b: Flora's (spec/chapter3.md › 6.5); `immobile` says why a tree never moves
+  immobile: { text: 'Rooted: it never moves. It strikes enemies next to it and strikes back.', params: () => ({}) },
+  regrow: { text: 'Grows back from its roots: {p} % of the lost Health at the start of its turn.', params: () => ({ p: Math.round(REGROW_SHARE * 100) }) },
+  fallingTrunk: { text: 'Falling trunk: when it dies, its trunk hits the next {n} hexes.', params: () => ({ n: TRUNK_HEXES }) },
+  resinHeal: { text: 'Resin heals the plants next to it by {p} % at the start of its turn.', params: () => ({ p: Math.round(RESIN_SHARE * 100) }) }
 };

@@ -50,7 +50,8 @@ function endDay() {
   if (G.result) return null;   // the chapter is over (sim/chapter.js)
   const { inc } = dailyIncome();
   for (const k in inc) G.stock[k] += inc[k];
-  const sugar = armySugar();
+  // session 12b: Flora's Nests make Sugar too (sim/traits.js nestSugar)
+  const sugar = armySugar() + (typeof nestSugar === 'function' ? nestSugar() : 0);
   if (sugar) G.stock.sugar += sugar;
   const made = typeof runProcesses === 'function' ? runProcesses() : null;
   const hunters = typeof moveHunters === 'function' ? moveHunters() : null;
@@ -87,8 +88,10 @@ function startWeek() {
     }
   }
   const polyps = typeof growDwellings === 'function' ? growDwellings() : 0;
+  // session 12b: forest grows round Flora's colonies (sim/traits.js growForest)
+  const forest = typeof growForest === 'function' ? growForest() : [];
   const mutation = typeof mutationOfWeek === 'function' ? mutationOfWeek() : null;
-  const out = { week, mutation, breath, polyps };
+  const out = { week, mutation, breath, polyps, forest };
   GameEvents.emit('weekStart', out);
   return out;
 }

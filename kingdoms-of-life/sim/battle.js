@@ -196,6 +196,24 @@ function checkOver(B) {
   return !!B.over;
 }
 
+// session 12b, rooted stacks (spec/chapter3.md › 6.5): nobody can ever reach anybody — every stack left is rooted
+// (Speed 0), has no shots, sends out nothing and has no enemy next to it. Checked at the start of a round: the battle
+// ends as a standoff (both sides keep what is left; sim/battle.js endBattle), never by the round limit
+function standoff(B) {
+  const live = B.stacks.filter((s) => s.n > 0);
+  for (const s of live) {
+    if (s.speed > 0 || hasTrait(s, 'lunge') || (hasTrait(s, 'spawnBacteria') && B.round <= SPAWN_ROUNDS)) return false;
+    if (s.shots > 0 && live.some((e) => e.side !== s.side)) return false;
+    if (enemyNear(B, s)) return false;
+  }
+  return live.length > 0;
+}
+// the same before a battle, from the two armies: only rooted creatures without shots on both sides
+function rootedOnly(army) {
+  return army.some((st) => st.n > 0) && army.every((st) => st.n <= 0 ||
+    (UNITS[st.u].speed === 0 && !UNITS[st.u].shots && !UNITS[st.u].traits.some((t) => t === 'spawnBacteria' || t === 'lunge')));
+}
+
 // the start of a stack's turn: Defend and Roll Up end, a cyst passes its turn, a starfish regrows, a Stentor grows
 // back, a stromatolite sends out bacteria
 function startTurn(B, s) {
@@ -205,11 +223,21 @@ function startTurn(B, s) {
     const back = healStack(s, Math.round(REGEN_SHARE * stackHealth0(s)));
     bEmit(B, 'battleNote', { id: s.id, what: 'regen', n: back });
   }
-  if (hasTrait(s, 'shooterRegrow') && (s.hurt > 0 || s.n < s.n0)) {
+  // session 12b: Calamites (`regrow`) grows back the same share from its underground stems
+  if ((hasTrait(s, 'shooterRegrow') || hasTrait(s, 'regrow')) && (s.hurt > 0 || s.n < s.n0)) {
     const back = healStack(s, Math.max(1, Math.round(REGROW_SHARE * (stackHealth0(s) - stackHealth(s)))));
     bEmit(B, 'battleNote', { id: s.id, what: 'regen', n: back });
   }
   if (hasTrait(s, 'spawnBacteria') && B.round <= SPAWN_ROUNDS) spawnBacteria(B, s);
+  // session 12b, `resinHeal` (Walchia): its resin heals the Flora stacks of its side next to it
+  if (hasTrait(s, 'resinHeal')) {
+    for (const h of hexAround(s.c, s.r)) {
+      const o = stackAt(B, h.c, h.r);
+      if (!o || o.side !== s.side || o.kingdom !== 'flora' || !(o.hurt > 0 || o.n < o.n0)) continue;
+      const back = healStack(o, Math.max(1, Math.round(RESIN_SHARE * stackHealth0(o))));
+      bEmit(B, 'battleNote', { id: o.id, what: 'resin', n: back });
+    }
+  }
   B.active = s.id; B.turn++;
   bEmit(B, 'battleTurn', { id: s.id });
   return true;
@@ -243,6 +271,7 @@ function nextTurn(B) {
     if (id === undefined) {
       if (B.round >= BATTLE_MAX_ROUNDS) { B.over = { won: false, stall: true }; return; }
       beginRound(B);
+      if (standoff(B)) { B.over = { won: false, standoff: true }; bEmit(B, 'battleNote', { id: null, what: 'standoff' }); return; }
       continue;
     }
     const s = stackById(B, id);
@@ -262,13 +291,35 @@ function strikeOnce(B, a, t, kind, opts = {}) {
   for (const m of r.mult) { if (m.k === 'ph') B.learned.ph = m.why; else if (m.k === 'food') B.learned.food = true; else if (m.k === 'virus') B.learned.virus = true; else if (m.k === 'crush') B.learned.crush = true; }
   if (hasTrait(a, 'venom') && t.n > 0) t.attDown = Math.max(t.attDown, ADAPTATIONS.venom.attDown);
   bEmit(B, 'battleHit', { a: a.id, t: t.id, dmg: r.dmg, kills, before, kind, mult: r.mult });
+  if (before > 0 && t.n === 0 && hasTrait(t, 'fallingTrunk')) trunkFalls(B, t, a);
   // spines: a melee attacker takes back a share of the damage it dealt
   if (!opts.shot && !opts.lunge && !opts.flat && hasTrait(t, 'spines') && a.n > 0 && r.dmg > 0) {
     const back = Math.max(1, Math.round(r.dmg * ADAPTATIONS.spines.reflect)), b2 = a.n;
     const k2 = applyDamage(a, back);
     bEmit(B, 'battleHit', { a: t.id, t: a.id, dmg: back, kills: k2, before: b2, kind: 'spines', mult: [] });
+    if (a.n === 0 && hasTrait(a, 'fallingTrunk')) trunkFalls(B, a, t);
   }
   return { dmg: r.dmg, kills };
+}
+
+// session 12b, `fallingTrunk` (the scale trees): when the last tree of a stack falls, its trunk hits TRUNK_HEXES hexes
+// in a row — towards the stack that felled it when that one stands next to it, else forward (towards the other side) —
+// each enemy stack there for TRUNK_HP_MULT × one tree's Health, a flat blow (no Attack, no Defence; it can fell
+// another tree, whose trunk falls in turn: each stack dies once, so the chain ends)
+function trunkFalls(B, t, by) {
+  const d = by && by.n !== undefined && hexDist(t, by) === 1 ? hexDirTo(t, by) : (t.side === 'p' ? 0 : 3);
+  const hit = [];
+  let h = { c: t.c, r: t.r };
+  for (let k = 0; k < TRUNK_HEXES; k++) {
+    h = hexStep(h.c, h.r, d);
+    if (!h) break;
+    const e = stackAt(B, h.c, h.r);
+    if (e && e.side !== t.side) hit.push(e);
+  }
+  B.learned.trunk = true;
+  bEmit(B, 'battleNote', { id: t.id, what: 'trunk', n: hit.length, dir: d });
+  const trunk = { id: t.id, side: t.side, body: 'neutral', traits: [], link: null, att: 0, attDown: 0, n: 1 };
+  for (const e of hit) if (e.n > 0) strikeOnce(B, trunk, e, 'trunk', { flat: UNITS[t.u].hp * TRUNK_HP_MULT });
 }
 
 // a melee attack: the strike (and the second target of a piercing or sweeping creature), the retaliation once a
@@ -366,6 +417,10 @@ function canFight(leader, neutral) {
   if (!neutral || !G.neutrals.includes(neutral)) return { ok: false, why: 'Nobody to fight here.' };
   if (!leader.army.some((s) => s.n > 0)) return { ok: false, why: 'Your Leader has no army: hire creatures in the capital.', go: { kind: 'colony', id: 'capital' } };
   if (Math.max(Math.abs(leader.x - neutral.x), Math.abs(leader.y - neutral.y)) > 1) return { ok: false, why: 'Go next to it first.', go: { kind: 'tile', x: neutral.x, y: neutral.y } };
+  // session 12b: rooted trees against rooted guards would only stand and look at each other
+  if (rootedOnly(leader.army) && rootedOnly(neutral.army)) {
+    return { ok: false, why: 'Nobody could reach anybody: your trees are rooted, and so are they. Bring creatures that move or shoot from the capital.', go: { kind: 'colony', id: 'capital' }, rooted: true };
+  }
   return { ok: true };
 }
 
@@ -435,21 +490,22 @@ function endBattle() {
   const B = G.battle;
   if (!B || !B.over) return null;
   const leader = G.leaders.find((l) => l.id === B.leader), neutral = G.neutrals.find((n) => n.id === B.neutral);
-  const won = !!B.over.won;
+  const won = !!B.over.won, standoffEnd = !!B.over.standoff;
   const lost = (side) => {
     const out = {};
     for (const s of B.stacks) if (s.side === side && s.n0 > s.n && !s.spawnOf) out[s.u] = (out[s.u] || 0) + s.n0 - s.n;
     return Object.keys(out).map((u) => ({ u, n: out[u] }));
   };
-  const res = { won, retreat: !!B.over.retreat, stall: !!B.over.stall, leader: B.leader, neutral: B.neutral,
+  const res = { won, retreat: !!B.over.retreat, stall: !!B.over.stall, standoff: standoffEnd, leader: B.leader, neutral: B.neutral,
     unit: (neutral && neutral.army[0] && neutral.army[0].u) || (B.stacks.find((s) => s.side === 'n') || {}).u,
     losses: { p: lost('p'), n: lost('n') }, exp: 0, level: 0, snow: null, revived: 0, learned: Object.assign({}, B.learned),
     rounds: B.round, instincts: B.insUsed.slice(), boss: B.boss, x: B.x, y: B.y };
   if (leader) {
     const before = leader.level;
-    if (won) {
-      // survivors keep their stacks; Hydrogen peroxide brings back a share of the dead
-      const revive = B.lead ? B.lead.revive || 0 : 0;
+    if (won || standoffEnd) {
+      // survivors keep their stacks; Hydrogen peroxide brings back a share of the dead (session 12b: a standoff keeps
+      // the survivors where they stand, with no experience and no revive)
+      const revive = B.lead && won ? B.lead.revive || 0 : 0;
       leader.army = leader.army.map((st, i) => {
         const b = B.stacks.find((s) => s.side === 'p' && s.src === i);
         if (!b) return st;
@@ -457,8 +513,8 @@ function endBattle() {
         res.revived += back;
         return makeStack(st.u, b.n + back, st.v);
       }).filter((st) => st.n > 0);
-      res.exp = Math.round(B.stacks.filter((s) => s.side === 'n').reduce((a, s) => a + s.n0 * s.hp, 0) / EXP_DIV);
-      gainExp(leader, res.exp);
+      res.exp = won ? Math.round(B.stacks.filter((s) => s.side === 'n').reduce((a, s) => a + s.n0 * s.hp, 0) / EXP_DIV) : 0;
+      if (res.exp) gainExp(leader, res.exp);
       res.level = leader.level - before;
     } else {
       // defeat or retreat: the Leader returns to the capital without an army; level, skills and molecules stay
@@ -499,7 +555,7 @@ function endBattle() {
     if (B.learned.food) atlasOpen('foodChains');
     if (B.insUsed.length) atlasOpen('respiration');
   }
-  G.stats[won ? 'won' : 'lost'] = (G.stats[won ? 'won' : 'lost'] || 0) + 1;
+  if (!standoffEnd) G.stats[won ? 'won' : 'lost'] = (G.stats[won ? 'won' : 'lost'] || 0) + 1;
   G.battle = null;
   G.lastBattle = res;
   GameEvents.emit('battleEnd', { result: res, won, losses: res.losses });

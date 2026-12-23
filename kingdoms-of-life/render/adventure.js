@@ -358,6 +358,8 @@ const Render = (() => {
     const vis = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && G.map.seen[idx(x, y)];
     const centre = (x, y) => Camera.toScreen(x + 0.5, y + 0.5);
 
+    // session 12b: the forest grown round Flora's colonies (sim/traits.js growForest): three small trees on the tile
+    if (G.forest && G.forest.length) for (const i of G.forest) { const fx = i % G.map.w, fy = (i - fx) / G.map.w; if (vis(fx, fy)) drawForest(Camera.toScreen(fx, fy), T); }
     // a Leader at home stands beside the dome: the colony moves left, the Leader right (SHARE_SHIFT of a tile)
     for (const c of G.colonies) if (vis(c.x, c.y)) {
       const l = leaderAt(c.x, c.y), p = centre(c.x, c.y), dx = l && leaderPos(l, now).t >= 1 ? -T * SHARE_SHIFT : 0;
@@ -391,6 +393,18 @@ const Render = (() => {
       const p = Camera.toScreen(flash.x, flash.y), k = (now - flash.t0) / 450;
       ctx.strokeStyle = 'rgba(255,255,255,' + (1 - k) + ')'; ctx.lineWidth = 3;
       ctx.strokeRect(p.x + 2, p.y + 2, T - 4, T - 4);
+    }
+  }
+
+  // a forest tile: three young trees (a dark green crown on a short trunk) over the ground, in the tile at o (top-left)
+  function drawForest(o, T) {
+    for (const [fx, fy, k] of [[0.27, 0.42, 0.95], [0.66, 0.3, 1], [0.7, 0.74, 0.85]]) {
+      const x = o.x + fx * T, y = o.y + fy * T, h = T * 0.42 * k;
+      ctx.fillStyle = '#5d4630'; ctx.fillRect(x - T * 0.025, y, T * 0.05, h * 0.3);
+      ctx.fillStyle = '#3e9b48'; ctx.strokeStyle = 'rgba(10,30,12,0.85)'; ctx.lineWidth = Math.max(1, T * 0.022);
+      for (const [t, w] of [[0, 0.36], [-0.28, 0.28]]) {
+        ctx.beginPath(); ctx.moveTo(x, y + (t - 0.55) * h); ctx.lineTo(x + w * h, y + (t + 0.05) * h); ctx.lineTo(x - w * h, y + (t + 0.05) * h); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
     }
   }
 

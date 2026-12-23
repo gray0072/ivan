@@ -167,7 +167,8 @@ const BattleUI = (() => {
       msg = null;
     } else {
       preview = null;
-      msg = isObstacle(B, h.c, h.r) ? { html: tr('Nobody can swim through this.'), tone: 'warn' } :
+      // session 12b: a rooted tree says why it does not go there (not "too far")
+      msg = rooted(s) ? { html: rootedLine(s), tone: 'warn' } : isObstacle(B, h.c, h.r) ? { html: tr('Nobody can swim through this.'), tone: 'warn' } :
         { html: tr('Too far: {unit} swims {n} hexes a turn.', { unit: Txt.unit(s.u), n: speedOf(B, s) }), tone: 'warn' };
     }
     refresh();
@@ -185,7 +186,7 @@ const BattleUI = (() => {
       if (!hexes.length) {
         preview = null;
         msg = { info: true, html: stackLine(t) + '<br><span class="warn">' + (speedOf(B, s) > 0 ? tr('Too far to attack: {unit} swims {n} hexes a turn.', { unit: Txt.unit(s.u), n: speedOf(B, s) }) :
-          tr('It cannot swim: attack an enemy next to it, or defend.')) + '</span>', tone: '' };
+          rootedLine(s)) + '</span>', tone: '' };
         refresh();
         return;
       }
@@ -271,8 +272,14 @@ const BattleUI = (() => {
     const marks = targetMarks(s, reachOf(B, s)), ids = Object.keys(marks);
     const shoot = ids.some((id) => marks[id].kind === 'shoot'), hit = ids.some((id) => marks[id].kind === 'hit');
     if (shoot) return tr('Tap an enemy with an aim to shoot it.') + (enemyNear(B, s) ? ' ' + tr('An enemy is next to it: its shots do less damage (× {x}).', { x: fmtDec(SHOOT_NEAR_MULT) }) : '');
-    if (speedOf(B, s) <= 0) return tr('It cannot swim: attack an enemy next to it, or defend.');
+    if (speedOf(B, s) <= 0) return rootedLine(s);
     return hit ? tr('Tap an enemy with a claw mark to attack it, or a green hex to swim.') : tr('Tap a green hex to swim closer to the enemy.');
+  }
+  // session 12b: a plant that never moves says why — it is rooted (Flora's scale trees, Glossopteris); others as before
+  function rooted(s) { const u = UNITS[s.u]; return s.speed === 0 && (u.kingdom === 'flora' || u.kin === 'flora'); }
+  function rootedLine(s) {
+    return rooted(s) ? tr('{unit} is rooted: a tree cannot move. Attack an enemy next to it, or defend.', { unit: Txt.unit(s.u) }) :
+      tr('It cannot swim: attack an enemy next to it, or defend.');
   }
   function bodyWord(body) {
     return '<span class="phDot" style="background:' + BattleRender.PH_COLOR[body || 'neutral'] + '"></span>' + Txt.body(body);
@@ -321,7 +328,7 @@ const BattleUI = (() => {
     if (s && !B.over) {
       const who = Txt.unit(s.u) + ' ×' + s.n;
       html += '<p class="bWho ' + s.side + '">' + (s.side === 'n' ? tr('{who} is acting…', { who }) : B.auto ? tr('Auto battle: {who}', { who }) : tr('Your turn: {who}', { who })) + '</p>';
-      if (!(mine && preview)) html += '<p class="bRole">' + Txt.role(s.u, s.shots) + (s.comfort ? ' · ' + comfortWord() : '') + '</p>';
+      if (!(mine && preview)) html += '<p class="bRole">' + Txt.role(s.u, s.shots) + (rooted(s) ? ' · <b class="rootedWord">' + tr('rooted') + '</b>' : '') + (s.comfort ? ' · ' + comfortWord() : '') + '</p>';
     }
     if (askRetreat) {
       html += '<p class="warn">' + tr('Retreat? Your Leader swims back to the capital without its army.') + '</p>' +
@@ -509,11 +516,13 @@ const BATTLE_FACTS = {
 };
 UI.views.battleResult = ({ res, quick }) => {
   const lost = (list) => list.length ? list.map((e) => Txt.unit(e.u) + ' ×' + e.n).join(', ') : tr('nobody');
-  const title = res.won ? tr('Victory!') : res.retreat ? tr('You retreated') : tr('Defeat');
+  // session 12b: a standoff — nobody could reach anybody (rooted on both sides): both keep what is left
+  const title = res.won ? tr('Victory!') : res.standoff ? tr('Nobody could reach anybody') : res.retreat ? tr('You retreated') : tr('Defeat');
   let html = '<h2 class="' + (res.won ? 'ok' : 'warn') + '">' + title + (quick ? ' <small class="grey">' + tr('quick battle') + '</small>' : '') + '</h2>';
   html += '<div class="decide"><button class="btn primary" data-act="cont" data-default>' + tr('Continue') + '</button>' +
     (res.won ? '' : '<button class="btn" data-act="capital">' + tr('Open the capital') + '</button>') + '</div>';
-  if (!res.won) html += '<p class="warn">' + tr('Your Leader swam back to the capital without an army. Hire creatures there.') + '</p>';
+  if (res.standoff) html += '<p class="warn">' + tr('Trees do not walk: what was left on both sides stayed rooted. Your Leader keeps its army. Bring creatures that move or shoot.') + '</p>';
+  else if (!res.won) html += '<p class="warn">' + tr('Your Leader swam back to the capital without an army. Hire creatures there.') + '</p>';
   html += '<table class="tbl"><tbody>' +
     '<tr><td>' + tr('You lost') + '</td><td>' + lost(res.losses.p) + '</td></tr>' +
     '<tr><td>' + (res.won ? tr('Beaten') : tr('They lost')) + '</td><td>' + lost(res.losses.n) + '</td></tr>';
@@ -530,7 +539,7 @@ UI.views.battleResult = ({ res, quick }) => {
   const after = () => {
     if (BattleUI.on) BattleUI.leave();
     const l = G.leaders.find((x) => x.id === res.leader);
-    if (!res.won && l) { G.sel = G.leaders.indexOf(l); Camera.centerOn(l.x, l.y, true); }
+    if (!res.won && !res.standoff && l) { G.sel = G.leaders.indexOf(l); Camera.centerOn(l.x, l.y, true); }
     HUD.update(); Render.reset();
     const next = toCapital ? { name: 'colony', data: { col: capital() } } : null;
     if (l && l.picks && l.picks.length) setTimeout(() => UI.open('skill', { l, back: next }), 0);

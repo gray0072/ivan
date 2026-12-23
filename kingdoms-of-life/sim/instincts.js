@@ -28,6 +28,8 @@ function instinctTargets(B, id) {
   if (I.tiers) return mine.filter((s) => I.tiers.includes(s.tier)).map((s) => s.id);
   if (I.actNow) return mine.filter((s) => !s.acted && s.id !== B.active).map((s) => s.id);
   if (I.heal) return mine.filter((s) => s.hurt > 0 || s.n < s.n0).map((s) => s.id);
+  // session 12b, Seed Rain: a stack with a free hex next to it
+  if (I.sprout) return mine.filter((s) => hexAround(s.c, s.r).some((h) => hexFree(B, h.c, h.r))).map((s) => s.id);
   return mine.map((s) => s.id);
 }
 
@@ -47,7 +49,7 @@ function canInstinct(B, id) {
   if (f) return { ok: false, why: f.why, params: f.params, missing: f.missing, go: f.go };
   if (I.target === 'enemyShooters' && !B.stacks.some((s) => s.side === 'n' && s.n > 0 && s.shots > 0)) return { ok: false, why: 'The enemy has no shooters: the silt cloud would change nothing.' };
   if ((I.target === 'own' || I.target === 'hex') && !instinctTargets(B, id).length) {
-    return { ok: false, why: I.tiers ? 'No stack of level 1–2 in your army.' : I.heal ? 'Nobody is wounded.' : 'No stack can do it now.' };
+    return { ok: false, why: I.tiers ? 'No stack of level 1–2 in your army.' : I.heal ? 'Nobody is wounded.' : I.sprout ? 'No free hex next to your stacks.' : 'No stack can do it now.' };
   }
   return { ok: true, cost };
 }
@@ -93,6 +95,16 @@ function useInstinct(B, id, target, to) {
     const add = Math.max(1, Math.round(t.n * I.growPct / 100));
     t.n += add; t.n0 += add; note.n = add;
   } else if (I.immune) t.cyst = true;
+  else if (I.sprout) {
+    // session 12b, Seed Rain: a new stack sprouts on the first free hex next to the target; it acts from the next round
+    // and stays where it sprouted after the battle (`spawnOf`: not part of the army, not counted in its losses)
+    const h = hexAround(t.c, t.r).find((x) => hexFree(B, x.c, x.r)), n = I.n + I.nPerIns * ins;
+    const k = battleStack({ u: I.sprout, v: null, n }, 'p', 'ps' + B.stacks.length, B.lead, B.cond, null);
+    k.c = h.c; k.r = h.r; k.spawnOf = t.id; k.acted = true;
+    B.stacks.push(k);
+    note.n = n; note.sprout = k.id;
+    bEmit(B, 'battleNote', { id: k.id, what: 'sprout', n });
+  }
   else if (I.radius) {
     const c = hexOf(target), hexes = [c].concat(hexAround(c.c, c.r));
     const flat = I.dmg + I.dmgPerIns * ins;

@@ -80,8 +80,11 @@ const BattleRender = (() => {
     } else if (a.kind === 'note') {
       const s = stackById(B, a.id);
       if (!s) return;
-      const word = { wait: tr('waits'), defend: tr('defends'), regen: '+' + (a.n || 0), division: '+' + (a.n || 0), spawn: '+' + (a.n || 0), cyst: tr('in a cyst'), comfort: tr('acts again!') }[a.what];
-      if (word) { const p = posOf(s); floats.push({ x: p.x, y: p.y - L.R * 0.55, text: word, color: a.what === 'comfort' ? '#a5f3a0' : '#cfe3f1', big: a.what === 'comfort', t0: a.t0, dur: a.what === 'comfort' ? 1200 : 900 }); }
+      const word = { wait: tr('waits'), defend: tr('defends'), regen: '+' + (a.n || 0), division: '+' + (a.n || 0), spawn: '+' + (a.n || 0), cyst: tr('in a cyst'), comfort: tr('acts again!'),
+        // session 12b: Flora — resin, Seed Rain's sprouts, a falling trunk
+        resin: '+' + (a.n || 0), sprout: '+' + (a.n || 0), trunk: tr('the trunk falls!') }[a.what];
+      const big = a.what === 'comfort' || a.what === 'trunk';
+      if (word) { const p = posOf(s); floats.push({ x: p.x, y: p.y - L.R * 0.55, text: word, color: a.what === 'comfort' || a.what === 'resin' || a.what === 'sprout' ? '#a5f3a0' : a.what === 'trunk' ? '#ffcc80' : '#cfe3f1', big, t0: a.t0, dur: big ? 1200 : 900 }); }
     } else if (a.kind === 'instinct') {
       const s = typeof a.target === 'string' ? stackById(B, a.target) : null;
       const p = s ? posOf(s) : typeof a.target === 'number' ? centre(hexOf(a.target).c, hexOf(a.target).r) : { x: L.ox + hexFieldSize().w * L.R / 2, y: L.oy + 30 };

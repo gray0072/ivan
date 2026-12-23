@@ -353,7 +353,7 @@ const ResultsUI = (() => {
         if ((Progress.get().chapters[e.n] || {}).bed) html += '<span class="eraBed" title="' + esc(tr('The fossil bed found')) + '">' + Cards.pic((c, sz) => Art.object({ t: 'bed', dug: true }, c, sz / 2, sz / 2, sz * 1.15), 30) + '</span>';
         // the chapter's kingdoms: those that passed it in colour, the others grey (one more way to play it)
         const done = (Progress.get().chapters[e.n] || {}).kingdoms || [];
-        html += '<span class="eraKings">' + CHAPTERS[e.n].kingdoms.filter((k) => PLAYABLE_KINGDOMS.includes(k)).map((k) => {
+        html += '<span class="eraKings">' + chapterKingdoms(e.n).map((k) => {
           const p = Cards.pic((c, s) => Art.leader(k, c, s / 2, s / 2 + 1, s * 0.95), 26);
           return done.includes(k) ? p : '<span class="notYet" title="' + esc(tr('{k}: not passed yet', { k: tr(KINGDOMS[k].name) })) + '">' + p + '</span>';
         }).join('') + '</span>';

@@ -473,6 +473,9 @@ const ColonyUI = (() => {
     else if (!(r.floor && fl)) html += '<p class="' + (r.o2 ? 'warn' : 'grey') + '">' + Txt.why(r) + '</p><div class="decide">' + (r.go && r.go.kind === 'endDay' ? '' : goBtn(r.go)) + evoBtn(t) + '</div>';
     else html += '<div class="decide">' + goBtn(r.go, Txt.building('garden')) + evoBtn(t) + '</div>';
     if (evoLater(t)) html += '<p class="grey">' + Txt.why(canEvolve(t, 'env')) + '</p>';
+    // session 12b: Flora's Nests photosynthesise (KINGDOMS.flora.trait.nestSugar)
+    const ns = KINGDOMS[G.kingdom].trait.nestSugar;
+    if (ns) html += '<p class="ok">' + tr('Photosynthesis: this Nest makes +{n} Sugar a day.', { n: ns }) + '</p>';
     html += statsLine(u, v) + Txt.traits(u).map((x) => '<p>' + x + '</p>').join('') + '<p class="fact">' + tr(U.fact) + '</p>';   // session 11d: Txt.traits
     return html;
   }

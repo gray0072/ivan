@@ -16,12 +16,10 @@ const Start = (() => {
     // the kingdoms
     $('kingdomPick').innerHTML = PLAYABLE_KINGDOMS.map((k) => {
       const K = KINGDOMS[k];
-      const t = K.trait, params = { shot: Math.round((1 - (t.shotDamage || 1)) * 100), move: t.leaderMove || 0, n: t.leaderMove || 0,
-        regrow: Math.round((t.regrow || 0) * 100), tiers: (t.regrowTiers || []).join('–') };
       // one fixed layout for every card: the picture and the name, the trait (two lines at most), the style (one line)
       return '<button class="kCard" data-k="' + k + '" aria-pressed="' + (k === kingdom) + '">' +
         '<span class="kHead"><canvas width="44" height="44" data-k="' + k + '"></canvas><b>' + tr(K.name) + '</b></span>' +
-        '<span class="kTrait"><b>' + tr(t.name) + ':</b> ' + tr(t.text, params) + '</span><small>' + tr(K.style) + '</small></button>';
+        '<span class="kTrait">' + Txt.kingdomTrait(k) + '</span><small>' + tr(K.style) + '</small></button>';
     }).join('');
     $('kingdomPick').querySelectorAll('canvas').forEach((cv) => {
       const d = Math.min(window.devicePixelRatio || 1, MAX_DPR), s = 44, k = cv.dataset.k;

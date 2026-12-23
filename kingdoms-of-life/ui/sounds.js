@@ -97,7 +97,7 @@ const Sounds = (() => {
       play(a.how === 'shot' ? 'bShot' : 'bHit');
       if (a.after <= 0 && a.before > 0) play('bDeath', { at: 0.12 });
     } else if (a.kind === 'instinct') play('instinct');
-    else if (a.kind === 'note' && (a.what === 'regen' || a.what === 'division' || a.what === 'spawn')) play('trade');
+    else if (a.kind === 'note' && (a.what === 'regen' || a.what === 'division' || a.what === 'spawn' || a.what === 'resin' || a.what === 'sprout')) play('trade');
   });
 
   // ── results and warnings ──
@@ -105,7 +105,7 @@ const Sounds = (() => {
     if (refresh) return;
     if (name === 'battleResult' && data && data.res) {
       const r = data.res;
-      play(r.won ? 'victory' : r.retreat ? 'flee' : 'defeat');
+      play(r.won ? 'victory' : r.retreat || r.standoff ? 'flee' : 'defeat');
       if (levelWaits) { levelWaits = false; setTimeout(() => play('levelUp'), 1300); }
     } else if (name === 'result' && typeof G !== 'undefined' && G && G.result) play(G.result.passed ? 'victory' : 'defeat');
   });

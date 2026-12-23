@@ -115,7 +115,7 @@ const CHAPTERS = {
     boss: 'greatInostrancevia',
     hunters: [{ u: 'orthacanthus', n: 6, notFor: ['flora'] }, { u: 'varanops', n: 8, notFor: ['flora'] },
       { u: 'meganeura', n: 4, notFor: ['micro', 'flora'] }, { u: 'edaphosaurus', n: 6, for: ['flora'] }],
-    kingdoms: ['arthropods', 'sea', 'micro'],
+    kingdoms: ['arthropods', 'sea', 'micro', 'flora'],
     start: { stock: { C: 90, N: 25, P: 6, sugar: 30, protein: 30, dna: 2 }, buildings: { centre: 1, garden: 1, meadow: 1, protein: 1, nest1: 1, nest2: 1 }, leaderLevel: 2 },
     legacy: { from: 2, known: ['glucose', 'glycine', 'nucleotide', 'water', 'cellulose', 'lignin'], mol: 'boneMineral' },
     opens: { incubator: { centre: 1 } }

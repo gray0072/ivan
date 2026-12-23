@@ -42,7 +42,7 @@ function atlasOfChapter(ch = 1) {
     const u = UNITS[c.unit];
     if (u.later && u.later > ch) return false;
     if (u.chapter && u.chapter > ch) return false;
-    return u.kingdom === 'wild' || PLAYABLE_KINGDOMS.includes(u.kingdom) || CHAPTERS[ch].hunters.some((h) => h.u === c.unit);
+    return u.kingdom === 'wild' || PLAYABLE_KINGDOMS.includes(u.kingdom) || chapterKingdoms(ch).includes(u.kingdom) || CHAPTERS[ch].hunters.some((h) => h.u === c.unit);
   });
 }
 

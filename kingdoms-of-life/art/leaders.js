@@ -20,6 +20,11 @@ var Art = typeof Art !== 'undefined' ? Art : {};
       ctx.beginPath();
       for (let t = 0; t <= 1.001; t += 0.04) { const a = t * Math.PI * 3.2, rr = r * (0.15 + 0.85 * t); const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr; t ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
       ctx.stroke();
+    } else if (kind === 'leaf') {
+      // session 12b, Flora: a leaf with its midrib and veins
+      ctx.beginPath(); ctx.moveTo(x - r * 0.9, y + r * 0.6); ctx.quadraticCurveTo(x - r * 0.7, y - r * 0.9, x + r * 0.9, y - r * 0.8);
+      ctx.quadraticCurveTo(x + r * 0.6, y + r * 0.7, x - r * 0.9, y + r * 0.6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x - r * 0.9, y + r * 0.6); ctx.lineTo(x + r * 0.5, y - r * 0.45); ctx.stroke();
     } else {
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
       ctx.beginPath(); ctx.arc(x - r * 0.15, y + r * 0.05, r * 0.35, 0, Math.PI * 2); ctx.fill();
@@ -47,6 +52,15 @@ var Art = typeof Art !== 'undefined' ? Art : {};
     ctx.closePath();
     ctx.fillStyle = k.color; ctx.fill(); ctx.lineWidth = Math.max(1.2, s * 0.045); ctx.stroke();
     emblem(k.emblem, ctx, px + w * 0.52, top + h * 0.5 + sway * 0.5, s * 0.11);
+    // session 12b: Flora's Leader is the Spore Wind — a swirl of spores and seeds blows from its flag
+    if (kingdom === 'flora') {
+      ctx.strokeStyle = 'rgba(240,255,235,0.85)'; ctx.lineWidth = Math.max(1, s * 0.025);
+      ctx.beginPath(); ctx.arc(px + w * 1.02, top + h * 0.45 + sway, s * 0.12, -2.2, 0.9); ctx.stroke();
+      ctx.fillStyle = '#e8f5c8'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(0.8, s * 0.015);
+      for (const [dx, dy, rr] of [[1.16, -0.05, 0.035], [1.3, 0.25, 0.03], [1.08, 0.62, 0.028], [1.38, 0.62, 0.024]]) {
+        ctx.beginPath(); ctx.arc(px + w * dx, top + h * dy + sway, s * rr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
     ctx.fillStyle = '#fff'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.03);
     ctx.beginPath(); ctx.arc(px, top, s * 0.05, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   };

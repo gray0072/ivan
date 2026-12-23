@@ -32,16 +32,18 @@ const ChapterUI = (() => {
     const n = data.n, ch = CHAPTERS[n], from = ch.legacy ? ch.legacy.from : n - 1;
     const prev = Progress.get().chapters[from] || {};
     if (!pick || pick.n !== n) {
-      const kings = ch.kingdoms.filter((k) => PLAYABLE_KINGDOMS.includes(k));
+      const kings = chapterKingdoms(n);
       pick = { n, kingdom: kings.includes(prev.last) ? prev.last : Settings.kingdom(), difficulty: Settings.difficulty(), ask: false };
     }
-    const kings = ch.kingdoms.filter((k) => PLAYABLE_KINGDOMS.includes(k));
+    const kings = chapterKingdoms(n);
     const busy = Save.has() && (!G || !G.result);   // a saved game still going on would be replaced
     let html = '<h2>' + tr('Chapter {n}: {name}', { n, name: tr(ch.name) }) + '</h2>';
     html += '<p class="grey">' + tr(ch.eraName) + ', ' + tr('{a}–{b} million years ago', { a: ch.era[0], b: ch.era[1] }) + '</p>';
     // the decision: the kingdom, the difficulty, Start
     html += '<div class="decide chPick" role="group">' + kings.map((k) => '<button class="kPick" data-act="king" data-k="' + k + '" aria-pressed="' + (k === pick.kingdom) + '">' +
       Cards.pic((c, s) => Art.leader(k, c, s / 2, s / 2 + 1, s * 0.95), 28) + '<span>' + tr(KINGDOMS[k].name) + '</span></button>').join('') + '</div>';
+    // session 12b: the picked kingdom's trait in one line (a new kingdom, Flora, is new to everyone)
+    html += '<p class="kTraitLine">' + Txt.kingdomTrait(pick.kingdom) + '</p>';
     html += '<div class="decide"><div class="diffPick" role="group">' + DIFFICULTIES.map((d) => '<button data-act="diff" data-d="' + d + '" aria-pressed="' + (d === pick.difficulty) + '">' +
       trIn('difficulty', d[0].toUpperCase() + d.slice(1)) + '</button>').join('') + '</div>';
     if (pick.ask) html += '</div><div class="decide best warn"><span class="lead">' + tr('The saved game will be lost.') + '</span><button class="btn primary" data-act="cancel" data-default>' + tr('Cancel') + '</button>' +

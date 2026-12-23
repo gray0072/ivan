@@ -101,16 +101,26 @@ const Txt = {
     const out = (draw, text) => { const k = text.indexOf(' '), a = k < 0 ? text : text.slice(0, k), b = k < 0 ? '' : text.slice(k);
       return '<span class="role"><span class="nowrap">' + Cards.pic(draw, 16).replace('class="pic"', 'class="pic ico"') + a + '</span>' + b + '</span>'; };
     if (!all) return out((c, s) => Art.meleeMark(c, s / 2, s / 2, s * 0.46), tr('melee'));
+    // session 12b: Flora's shooters shoot spores (the tree fern) or seeds (Medullosa): UNITS[u].shotWord
+    const sw = UNITS[u].shotWord;
     return out((c, s) => Art.shooterMark(c, s / 2, s / 2, s * 0.46, { off: !n }),
-      n ? tr('shooter, {n} shot|shooter, {n} shots', { n }) : tr('shooter, no shots left: fights up close'));
+      !n ? tr('shooter, no shots left: fights up close') : sw === 'spores' ? tr('shoots spores, {n} shot|shoots spores, {n} shots', { n }) :
+        sw === 'seeds' ? tr('shoots seeds, {n} shot|shoots seeds, {n} shots', { n }) : tr('shooter, {n} shot|shooter, {n} shots', { n }));
   },
 
   // session 11d: the new traits of a chapter 2 creature, one line each (data/units.js TRAIT_TEXT); '' for others, so
   // chapter 1's cards stay as they were
   traits(u) {
     const U = UNITS[u];
-    if (!U || U.chapter !== 2) return [];
+    if (!U || !(U.chapter >= 2)) return [];   // session 12b: chapter 3's creatures too
     return U.traits.filter((t) => TRAIT_TEXT[t]).map((t) => tr(TRAIT_TEXT[t].text, TRAIT_TEXT[t].params()));
+  },
+  // session 12b: a kingdom's trait in one line: "<b>Chitin:</b> −20 % damage from shots" (the start screen's cards,
+  // chapter 3's start card)
+  kingdomTrait(k) {
+    const t = KINGDOMS[k].trait, params = { shot: Math.round((1 - (t.shotDamage || 1)) * 100), move: t.leaderMove || 0, n: t.leaderMove || 0,
+      regrow: Math.round((t.regrow || 0) * 100), tiers: (t.regrowTiers || []).join('–'), sugar: t.nestSugar || 0 };
+    return '<b>' + esc(tr(t.name)) + ':</b> ' + tr(t.text, params);
   },
   // session 11d: the Master of the Era's line on its card and the fight card. Chapter 1 as before; chapter 2 names its
   // biome and that it dies with it (no boss outlives its biome), and its reward when the chapter has one

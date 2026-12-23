@@ -113,6 +113,13 @@ function chapterLegacy(ch) {
   return out;
 }
 
+// the kingdoms a chapter can be played with: chapter 1's three (PLAYABLE_KINGDOMS, the start screen) and a later
+// kingdom from the chapter where its line begins (session 12b: Flora from chapter 3)
+function chapterKingdoms(n) {
+  const ch = CHAPTERS[n];
+  return ch ? ch.kingdoms.filter((k) => KINGDOMS[k] && (PLAYABLE_KINGDOMS.includes(k) || !!(KINGDOMS[k].lines && KINGDOMS[k].lines[n]))) : [];
+}
+
 function newGame({ kingdom, difficulty, chapter = 1, seed, fixedMap = false } = {}) {
   const ch = CHAPTERS[chapter], md = MAPS[ch.map], diff = DIFFICULTY[difficulty] ? difficulty : 'medium', D = DIFFICULTY[diff];
   kingdom = ch.kingdoms.includes(kingdom) ? kingdom : PLAYABLE_KINGDOMS[0];
@@ -129,7 +136,7 @@ function newGame({ kingdom, difficulty, chapter = 1, seed, fixedMap = false } = 
     // session 11c: the CO₂ bar of a chapter that has one (only shown)
     co2: ch.co2Start === undefined ? undefined : ch.co2Start,
     evo: {}, mutation: null, hunterAttack: null, settledN: 0, bp: { known: ['glucose'], assembled: [], store: {} }, bpSeen: {},
-    atlas: {}, atlasNew: {}, hints: {}, mentor: null, battle: null, result: null, fosMap: [], bed: bedOfMap(pm),
+    atlas: {}, atlasNew: {}, hints: {}, mentor: null, battle: null, result: null, fosMap: [], bed: bedOfMap(pm), forest: [],
     cheated: false, stats: { steps: 0, captured: 0, blueprints: 0, snow: 0, battles: 0, won: 0, lost: 0 }
   };
   const legend = md.legend || BIOME_BY_LETTER;   // a map's own letters (chapter 2)
@@ -212,6 +219,7 @@ function loadGame(obj) {
   // session 11e: the pulses of the catastrophe (a save from before: none came, or all of them once it came)
   if (G.pulse === undefined) G.pulse = G.after ? (CHAPTERS[G.chapter].cat.pulses || [0]).length : 0;
   if (!G.pulses) G.pulses = [];
+  if (!G.forest) G.forest = [];   // session 12b: the forest round Flora's colonies
   return G;
 }
 

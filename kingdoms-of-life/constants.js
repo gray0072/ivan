@@ -166,6 +166,12 @@ const FIX_N_MIN = 20;                   // `fixNitrogen` (the soil bacterium): t
 const FIX_N_DAILY = 2;                  // … make + this N a day
 const HUMUS_DOUBLE_MULT = 2;            // `humusDouble` (Prototaxites) in a land colony's garrison: Humus gives × this …
 const HUMUS_DOUBLE_RANGE = 4;           // … when it lies within this many tiles of that colony
+// session 12b, Flora (spec/chapter3.md › 6.5): the traits of its creatures and of the kingdom
+const TRUNK_HEXES = 2;                  // `fallingTrunk`: a dead scale tree's trunk hits this many hexes in a row …
+const TRUNK_HP_MULT = 1;                // … each enemy stack there for this × one tree's Health (a flat blow)
+const RESIN_SHARE = 0.1;                // `resinHeal` (Walchia): heals each Flora stack next to it by this share of its Health
+const FOREST_RING = 2;                  // forest grows round a Flora colony, one tile a week, up to this ring
+const NATIVE_MOVE = 1;                  // a Flora army pays this on forest and swamp tiles (its native terrain)
 const ESTIMATE_RUNS = 3;                // quick battles on other seeds behind the strength word and the confirm card
 const FIRST_BATTLE_NO_FLEE = true;      // the first battle of a game is fought even against a very weak neutral
 const BATTLE_STEP_MS = 260;             // a stack's glide from hex to hex

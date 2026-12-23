@@ -44,7 +44,7 @@
 // the first realm refusal, the quest "Found a colony on land" and a question of chapter 2, the atlas cards of chlorophyll and
 // haem side by side and of the water cycle (with an adult, See also); session 12a (a12-*, EN RU SV, 873 × 393 and
 // 740 × 360, by real taps): the Earth screen with chapter 3 open, its start card, its map, a walk to the Peat, the whole
-// map, the Coal Swamp's card. A steps
+// map, the Coal Swamp's card; session 12b (b12-*, see b12 below): Flora's start card, battle and forest. A steps
 // file for tools/cdp.js
 // (docs/testing.md); it starts from a clean save of this game only (kingdomsOfLife.* keys). Look at every PNG.
 //
@@ -65,6 +65,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   await page('kingdoms-of-life', 2000);
   if (process.env.SHOTS_PART === 'a12') { await a12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'e11') { await e11({ phone, ev0, sleep, log, tap, shot, want }); return; }
+  if (process.env.SHOTS_PART === 'b12') { await b12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
 
   for (const lang of ['en', 'ru']) {
     await ev(`I18N.set('${lang}'); Play.toStart && G && Play.toStart(); Start.show(); true`);
@@ -1068,8 +1069,97 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   await ev(`(() => { I18N.set('sv'); Play.toStart(); return true; })()`);
   await snap('m10e-start-sv');
   await a12({ phone, ev, ev0, sleep, log, tap, snap });
+  await b12({ phone, ev, ev0, sleep, log, tap, snap });
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
 };
+
+// session 12b (b12-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter3.md › 14 "12b as built"): Flora.
+// Chapter 2 passed → the Earth screen → chapter 3's start card with four kingdoms, Flora tapped (its trait line) →
+// Start → the map with the Spore Wind's flag; a Flora army (moss, Calamites, Medullosa, two Lepidodendron) next to the
+// roachoids by the capital → a tap on them: the fight card → Fight → Defend for each of the other stacks until the
+// rooted tree acts: the order bar, "rooted" under who acts and the line why it does not move; a tap on the tree (its card
+// says Rooted); a tap on a far hex (the same line, not "too far"); Auto battle to the end and its result; the Level 4
+// Nest's card (its photosynthesis and the scale tree's traits); a rooted army against a rooted guard (the fight card
+// refuses with its way out); the forest grown round the capital after two weeks. SHOTS_PART=b12 runs only this part.
+async function b12({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]')) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);
+    if (r) { await tap(r[0], r[1]); await sleep(350); } else log('ERROR no ' + sel);
+  };
+  const tapTile = async (x, y) => { const p = await ev0(`(() => { const p = Camera.toScreen(${x} + 0.5, ${y} + 0.5); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(350); };
+  const tapHex = async (c, r) => { const p = await ev0(`(() => { const p = BattleRender.centre(${c}, ${r}); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(350); };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', false); I18N.set('${lang}');
+        Progress.put({ v: 1, chapters: { 1: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['glucose', 'chitin'] },
+          2: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['water', 'cellulose'], survivor: { u: 'ichthyostega', biome: 'forest' } } }, atlas: {} });
+        Start.show(); return true; })()`);
+      await sleep(400);
+      await tapAt('#earthBtn');
+      await tapAt('#win [data-act=ch3]');
+      await tapAt('#win [data-act=king][data-k=flora]');
+      await snap('b12-start-' + t);
+      await tapAt('#win [data-act=start]');
+      await sleep(900);
+      if (!(await ev0('!!G && G.chapter === 3 && G.kingdom === "flora"'))) log('ERROR chapter 3 did not start as Flora');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); return true; })()`);
+      await snap('b12-map-' + t);
+      // a Flora army next to the roachoids by the capital (gCoal)
+      const g = await ev0(`(() => { const n = G.neutrals.find((x) => x.id === 'gCoal'), l = selLeader();
+        l.army = [makeStack('moss', 20), makeStack('calamites', 8), makeStack('medullosa', 6), makeStack('lepidodendron', 2)];
+        l.x = n.x - 1; l.y = n.y; l.mp = 10; reveal(l.x, l.y, 3); Camera.centerOn(n.x, n.y); Render.reset(); Render.dirty(); return [n.x, n.y]; })()`);
+      await sleep(400);
+      await tapTile(g[0], g[1]);
+      // the first run of a fresh page may still be drawing the fog: tap again until the fight card is open
+      for (let k = 0; k < 4 && !(await ev0(`!!document.querySelector('#win [data-act=fight]')`)); k++) {
+        await ev(`(() => { Render.reset(); Render.dirty(); return true; })()`); await sleep(700); await tapTile(g[0], g[1]);
+      }
+      await snap('b12-fight-' + t);
+      await tapAt('#win [data-act=fight]');
+      await sleep(800);
+      // Defend with every other stack of ours until the rooted tree acts (the neutrals act by themselves)
+      for (let k = 0; k < 40; k++) {
+        const who = await ev0(`(() => { const B = G.battle; if (!B || B.over) return 'over'; const s = stackById(B, B.active); return BattleRender.busy() ? 'busy' : s.side === 'n' ? 'n' : s.u; })()`);
+        if (who === 'lepidodendron' || who === 'over') break;
+        if (who === 'busy' || who === 'n') { await sleep(500); continue; }
+        await tapAt('#battle [data-act=defend]');
+        await sleep(300);
+      }
+      if (!(await ev0(`!!G.battle && stackById(G.battle, G.battle.active).u === 'lepidodendron'`))) log('ERROR the tree never got its turn');
+      await sleep(600);
+      await snap('b12-rooted-' + t);
+      const tr0 = await ev0(`(() => { const s = stackById(G.battle, G.battle.active); return [s.c, s.r]; })()`);
+      await tapHex(tr0[0], tr0[1]);
+      await snap('b12-tree-' + t);
+      await tapHex(tr0[0] + 3, tr0[1]);
+      await snap('b12-far-' + t);
+      await tapAt('#battle [data-act=auto]');
+      for (let k = 0; k < 120 && !(await ev0(`UI.isOpen()`)); k++) await sleep(500);
+      await snap('b12-result-' + t);
+      // the Leader may have grown a level in the fight: leave its skill choice for later, so the Nest's card stays on top
+      await ev(`(() => { selLeader().picks = []; UI.closeAll(); return true; })()`);
+      await sleep(300);
+      await ev(`(() => { UI.closeAll(); const c = capital(); c.b.nest3 = 1; c.b.nest4 = 1; c.avail[4] = 3; G.stock.sugar = 200; G.stock.protein = 200; HUD.update(); UI.open('colony', { col: c, card: 'nest4' }); return true; })()`);
+      await snap('b12-nest-' + t);
+      // rooted against rooted: the fight card refuses and names the way out
+      const s0 = await ev0(`(() => { UI.closeAll(); const l = selLeader(); l.army = [makeStack('lepidodendron', 3)];
+        G.neutrals.push({ id: 'gTree', x: l.x + 1, y: l.y + 1, army: [makeStack('glossopteris', 4)], hunter: false, active: true, guards: null, boss: false, path: [] });
+        G.map.seen[idx(l.x + 1, l.y + 1)] = 1; Render.reset(); Render.dirty(); return [l.x + 1, l.y + 1]; })()`);
+      await sleep(300);
+      await tapTile(s0[0], s0[1]);
+      await snap('b12-standoff-' + t);
+      // two weeks: the forest round the capital
+      await ev(`(() => { UI.closeAll(); G.neutrals = G.neutrals.filter((n) => n.id !== 'gTree'); for (let d = 0; d < 14; d++) endDay(); UI.closeAll(); UI.clearToasts();
+        const c = capital(); Camera.centerOn(c.x, c.y); Render.reset(); Render.dirty(); return true; })()`);
+      await sleep(500);
+      await snap('b12-forest-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+  await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
+}
 
 // session 11e (e11-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter2.md › 14 "11e as built"): the
 // catastrophe of chapter 2 in two pulses. The threat card at the start (the step of pulse 1 with what it takes, a real

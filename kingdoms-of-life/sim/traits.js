@@ -35,3 +35,61 @@ function humusMult(x, y) {
 // does a neutral live on after the catastrophe: a hunter or the Master of the Era dies with its biome (in chapter 2 a
 // dead sea stays passable, so it would otherwise wait in dead water); a guard on a vanished tile is gone anyway
 function outlivesBiome(n) { return !(n.boss || n.hunter) || condAt(n.x, n.y) !== null; }
+
+// ── session 12b: Flora's kingdom trait (spec/chapter3.md › 6.5) ──
+// Photosynthesis in the Nests: each Nest of every living colony makes KINGDOMS.flora.trait.nestSugar Sugar a day per
+// level (sim/economy.js endDay adds it to the day's Sugar; sim/colony.js sugarFloor needs no floor then)
+function nestSugar() {
+  const t = G && KINGDOMS[G.kingdom] && KINGDOMS[G.kingdom].trait;
+  if (!t || !t.nestSugar) return 0;
+  let n = 0;
+  for (const c of G.colonies) {
+    if (c.dead) continue;
+    for (const k in c.b) if (BUILDINGS[k] && BUILDINGS[k].tier && c.b[k]) n += t.nestSugar * c.b[k];
+  }
+  return n;
+}
+// the Sugar of one colony's Nests (the colony window's line)
+function colonyNestSugar(col) {
+  const t = G && KINGDOMS[G.kingdom] && KINGDOMS[G.kingdom].trait;
+  if (!t || !t.nestSugar || !col || col.dead) return 0;
+  let n = 0;
+  for (const k in col.b) if (BUILDINGS[k] && BUILDINGS[k].tier && col.b[k]) n += t.nestSugar * col.b[k];
+  return n;
+}
+
+// Forest grows: at the start of each week every living colony of a kingdom with `trait.forest` turns one tile round it
+// into forest (G.forest: tile indices), the nearest first (ring 1, then ring 2 up to FOREST_RING; by row, then column),
+// only tiles where trees can stand: passable, not under water (no 💧), no colony, not the river nor a ford. Forest is
+// drawn over the ground (render/adventure.js); a Flora army moves there for NATIVE_MOVE (sim/path.js stepCost)
+function forestable(x, y) {
+  if (!inMap(x, y) || !passable(x, y) || colonyAt(x, y)) return false;
+  const b = biomeAt(x, y);
+  if (b === 'river' || b === 'ford') return false;
+  const cond = condAt(x, y);
+  return !!cond && !cond.includes('water');
+}
+function isForest(x, y) { return !!(G && G.forest && G.forest.includes(idx(x, y))); }
+function growForest() {
+  const t = G && KINGDOMS[G.kingdom] && KINGDOMS[G.kingdom].trait;
+  if (!t || !t.forest) return [];
+  if (!G.forest) G.forest = [];
+  const grown = [];
+  for (const c of G.colonies) {
+    if (c.dead) continue;
+    let pick = null;
+    for (let r = 1; r <= FOREST_RING && !pick; r++) {
+      for (let y = c.y - r; y <= c.y + r && !pick; y++) for (let x = c.x - r; x <= c.x + r && !pick; x++) {
+        if (Math.max(Math.abs(x - c.x), Math.abs(y - c.y)) !== r) continue;
+        if (forestable(x, y) && !G.forest.includes(idx(x, y))) pick = { x, y };
+      }
+    }
+    if (pick) { G.forest.push(idx(pick.x, pick.y)); grown.push({ x: pick.x, y: pick.y, col: c.id }); }
+  }
+  return grown;
+}
+// native terrain: forest and swamp tiles cost a Flora army NATIVE_MOVE
+function nativeTile(x, y) {
+  const t = G && KINGDOMS[G.kingdom] && KINGDOMS[G.kingdom].trait;
+  return !!(t && t.forest) && (isForest(x, y) || /swamp/i.test(biomeAt(x, y)));
+}

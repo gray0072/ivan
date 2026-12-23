@@ -47,6 +47,7 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // session 11c screens: land-meadow, land-capital, land-dry, land-roots, land-asm-water, land-town, land-asm-chl,
 // land-asm-lig, land-asm-ozone, land-air, land-humus (chapter 2)
 // session 12a screens: earth-ch3, ch3-start, ch3-map, ch3-swamp (chapter 3's frame)
+// session 12b screens: b12-start, b12-rooted, b12-nest, b12-standoff, b12-result (Flora)
 // session 11f screens: f11-start, f11-welcome, f11-goal, f11-realm, f11-goal-land, f11-quest, f11-quiz-wrong, f11-twins,
 // f11-water-end, f11-fossil, f11-pulse-warn (chapter 2's learning)
 // session 11g2 screens: g2-air-home, g2-no-land, g2-threat, g2-threat-bottom, g2-survival (chapter 2's two late warnings)
@@ -352,6 +353,32 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('ch3-map', 900);
       await ev(`(() => { UI.open('biome', { x: 16, y: 12 }); return true; })()`);
       await snap('ch3-swamp');
+      // session 12b: Flora — the start card with four kingdoms and Flora's trait line, a rooted tree's turn in battle, the
+      // Level 4 Nest with its photosynthesis and the scale tree's traits, the fight card that refuses rooted against
+      // rooted, the result of a standoff
+      await ev(`(() => { UI.closeAll(); UI.open('chapterStart', { n: 3, back: 'earth' }); document.querySelector('#win [data-act=king][data-k=flora]').click(); return true; })()`);
+      await snap('b12-start');
+      await ev(`(() => { UI.closeAll(); Play.newGame('flora', 'medium', 3); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1;
+        selLeader().army = [makeStack('moss', 20), makeStack('calamites', 8), makeStack('medullosa', 6), makeStack('lepidodendron', 2)]; return true; })()`);
+      await ev(`(() => { const n = G.neutrals.find((x) => x.id === 'gCoal'), l = selLeader(); l.x = n.x - 1; l.y = n.y; reveal(l.x, l.y, 3); Camera.centerOn(l.x, l.y, true); Render.reset(); BattleUI.begin(n); return true; })()`);
+      for (let k = 0; k < 60; k++) {
+        const who = await ev0(`(() => { const B = G.battle; if (!B || B.over) return 'over'; const s = stackById(B, B.active); return BattleRender.busy() ? 'busy' : s.side === 'n' ? 'n' : s.u; })()`);
+        if (who === 'lepidodendron' || who === 'over') break;
+        if (who === 'busy' || who === 'n') { await sleep(400); continue; }
+        await ev(`(() => { document.querySelector('#battle [data-act=defend]').click(); return true; })()`); await sleep(300);
+      }
+      await snap('b12-rooted', 600);
+      await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); const c = capital(); c.b.nest3 = 1; c.b.nest4 = 1; c.avail[4] = 3; G.stock.sugar = 200; G.stock.protein = 200; HUD.update(); UI.open('colony', { col: c, card: 'nest4' }); return true; })()`);
+      await snap('b12-nest');
+      await ev(`(() => { UI.closeAll(); const l = selLeader(); l.army = [makeStack('lepidodendron', 3)];
+        const n = { id: 'gTree', x: l.x + 1, y: l.y + 1, army: [makeStack('glossopteris', 4)], hunter: false, active: true, guards: null, boss: false, path: [] };
+        G.neutrals.push(n); reveal(l.x, l.y, 3); UI.open('fight', { n }); return true; })()`);
+      await snap('b12-standoff');
+      await ev(`(() => { UI.closeAll(); const l = selLeader(), n = G.neutrals.find((x) => x.id === 'gTree');
+        G.battle = makeBattle(battleOpts(l, n, 5, true)); const res = quickResolve();
+        UI.open('battleResult', { res }); return true; })()`);
+      await snap('b12-result');
+      await ev(`(() => { UI.closeAll(); G.neutrals = G.neutrals.filter((n) => n.id !== 'gTree'); return true; })()`);
       // session 11b: the realm refusal on the map (its one line and one button, the red mark), a mixed army's refusal,
       // the Leader card of a mixed army, two Leaders side by side, a Nest card with the creature's realm, the Lookout tree
       await ev(`(() => { UI.closeAll(); Play.newGame('arthropods', 'medium', 2); UI.closeAll(); UI.clearToasts(); Play.planTo(16, 15); return true; })()`);
