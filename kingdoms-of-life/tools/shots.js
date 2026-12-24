@@ -67,6 +67,8 @@
 //   the lair, the Master, the Lookout, a dwelling, the three blueprints).
 //   Session 14g (g14-*, see g14 below; SHOTS_PART=g14): the key moments of a chapter 5 Medium game (a guard on the way, the
 //   asteroid's warning, the result with its reasons).
+//   Session 14h (h14-*, see h14 below; SHOTS_PART=h14): the tap model and the look of 15a–15d in chapter 5 (the raft, the
+//   meeting, the colonies' names, the crater, the fight card's strength bars).
 
 const PICK = process.env.SHOTS ? process.env.SHOTS.split(',') : null;
 
@@ -108,6 +110,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 's15d') { await s15d({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 's15a') { await s15a({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'g14') { await g14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'h14') { await h14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
 
   for (const lang of ['en', 'ru']) {
     await ev(`I18N.set('${lang}'); Play.toStart && G && Play.toStart(); Start.show(); true`);
@@ -1521,6 +1524,15 @@ async function a12({ phone, ev, ev0, sleep, log, tap, snap }) {
       await ev(`UI.closeAll(); true`);
       await tapTile11(peat[0], peat[1]);   // the walk
       await sleep(1500);
+      // (session 14h, the flaky run of 15a: on the layouts where the Peat is a knight's move from the capital a wild group
+      // can come into view after the first step, and the Leader stops and looks, as it should; the toast says so and a tap
+      // on the path's end goes on, as a child does)
+      if (await ev0(`!!selLeader().plan && !(selLeader().x === ${peat[0]} && selLeader().y === ${peat[1]})`)) {
+        if (!(await ev0(`UI.hasToast('walkSeen')`))) log('ERROR ' + t + ': the Leader stopped on the way to the Peat with no word');
+        await ev(`UI.closeAll(); true`);
+        await tapTile11(peat[0], peat[1]);
+        await sleep(1500);
+      }
       if (!(await ev0(`selLeader().x === ${peat[0]} && selLeader().y === ${peat[1]}`))) log('ERROR the Leader did not walk to the Peat');
       await ev(`UI.closeAll(); true`);
       await snap('a12-walk-' + t);
@@ -3502,6 +3514,92 @@ async function g14({ phone, ev, ev0, sleep, log, tap, snap }) {
       if (!(await ev0(`document.querySelector('#win').textContent.includes(tr('{list} starved in the dark: they need fresh food.').split('{')[1].slice(6, 30))`))) log('ERROR ' + t + ': the result does not say who starved in the dark');
       await snap('g14-result-' + t);
       await ev(bottom); await snap('g14-result-bottom-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+  await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
+}
+
+// session 14h (h14-*, EN RU SV, 873 × 393 and 740 × 360, by real taps on a Medium game of the Reptiles, the hand-made
+// map): the tap model of 15a and the look of 15d in chapter 5. (1) After the High Sea a land army north of the drift
+// raft: the first tap on the raft draws the path and shows its chip (no window), the second walks onto it and it drifts.
+// (2) A second Leader beside the first: a tap on it shows Select, the second tap opens the meeting. (3) The capital and
+// two settlements wear their names on the map. (4) After the asteroid the crater: the first tap shows its chip, Info opens
+// its card. (5) The fight card's rows with their strength bars (the owner's note 16), opened by the second tap beside a
+// guard. Chapter 5 has no waterholes (chapter 4's). Logs ERROR when a step does not do what it should. SHOTS_PART=h14.
+async function h14({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]') || !e.getClientRects().length) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (r) { if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high'); await tap(r[0], r[1]); await sleep(400); return true; }
+    log('ERROR no ' + sel); return false;
+  };
+  const tapTile = async (x, y) => {
+    for (let k = 0; k < 20 && (await ev0(`!!Camera.glide`)); k++) await sleep(150);
+    const p = await ev0(`(() => { const p = Camera.toScreen(${x} + 0.5, ${y} + 0.5); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(450);
+  };
+  const waitFor = async (js, ms) => { for (let t = 0; t < ms; t += 200) { if (await ev0(js) === true) return true; await sleep(200); } log('ERROR timeout: ' + js); return false; };
+  const chip = `(() => { const c = document.getElementById('tapChip'); return !!c && !c.hidden && c.textContent; })()`;
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', false); I18N.set('${lang}');
+        Play.newGame('reptiles', 'medium', 5, { fixedMap: true }); UI.closeAll(); UI.clearToasts(); G.map.seen.fill(1);
+        G.day = pulseDay(0); pulse(1); G.neutrals = G.neutrals.filter((n) => n.guards !== 'raft1' && !n.hunter); const l = selLeader();
+        l.army = [makeStack('oryctodromeus', 12), makeStack('ankylosaurus', 4)]; l.x = 33; l.y = 10; l.mp = 20; l.plan = null;
+        Camera.zoom = 1; Camera.centerOn(33, 12, true); Render.reset(); Render.dirty(); HUD.update(); return true; })()`);
+      await sleep(500);
+      // (1) the raft: the first tap draws the path and shows the chip, the second walks and it drifts
+      await tapTile(33, 12);
+      if (await ev0(`UI.isOpen()`)) log('ERROR ' + t + ': the first tap on the raft opened a window');
+      if (!(await ev0(chip))) log('ERROR ' + t + ': no chip over the raft after the first tap');
+      await snap('h14-raft-chip-' + t);
+      await tapTile(33, 12);
+      for (let k = 0; k < 30 && !(await ev0(`selLeader().y === 16 || UI.isOpen()`)); k++) await sleep(300);
+      if (await ev0(`UI.isOpen() && !!document.querySelector('#win [data-act=go]')`)) { log(t + ': the raft\'s card opened on arrival'); await tapAt('#win [data-act=go]'); for (let k = 0; k < 20 && !(await ev0(`selLeader().y === 16`)); k++) await sleep(300); }
+      await sleep(500);
+      if (!(await ev0(`selLeader().x === 33 && selLeader().y === 16`))) log('ERROR ' + t + ': the raft did not drift after the second tap: ' + await ev0(`JSON.stringify([selLeader().x, selLeader().y, UI.name])`));
+      await ev(`(() => { UI.closeAll(); return true; })()`);
+      await snap('h14-raft-' + t);
+      // (2) a second Leader beside the first: Select on the first tap, the meeting on the second
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); const l = selLeader(); l.mp = 20; const m = newLeader(l.x + 1, l.y, [makeStack('archaeopteryx', 6)]); G.leaders.push(m); G.sel = 0;
+        Camera.centerOn(l.x, l.y, true); Render.reset(); Render.dirty(); HUD.update(); return true; })()`);
+      await sleep(400);
+      await tapTile(34, 16);
+      if (!(await ev0(chip))) log('ERROR ' + t + ': no chip (Select) over the other Leader');
+      await snap('h14-meet-chip-' + t);
+      await tapTile(34, 16);
+      if (!(await waitFor(`UI.name === 'meet'`, 3000))) log('ERROR ' + t + ': the second tap on the Leader beside did not open the meeting');
+      await snap('h14-meet-' + t);
+      // (3) the colonies' names on the map: the capital and two settlements
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); const col = (id, x, y, gar) => G.colonies.push({ id, x, y, capital: false, b: {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });
+        col('hF', 20, 8, [makeStack('oryctodromeus', 10)]); col('hP', 15, 3, [makeStack('oryctodromeus', 10, 'env')]);
+        Camera.zoom = 0.75; Camera.centerOn(16, 7, true); Render.reset(); Render.dirty(); HUD.update(); return true; })()`);
+      await sleep(500);
+      if (!(await ev0(`Camera.tilePx() >= 34 && G.colonies.every((c) => !!colonyName(c))`))) log('ERROR ' + t + ': the colonies\' names are not drawn (tiles under 34 px or no name)');
+      await snap('h14-names-' + t);
+      // (4) the crater after the asteroid: the chip, then Info → its card
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.day = pulseDay(1); pulse(2); const c = G.objects.find((o) => o.t === 'crater'); G.neutrals = G.neutrals.filter((n) => Math.max(Math.abs(n.x - c.x), Math.abs(n.y - c.y)) > 2);
+        const l = selLeader(); Camera.zoom = 1; Camera.centerOn(c.x, c.y, true); Render.reset(); Render.dirty(); HUD.update(); return [c.x, c.y]; })()`);
+      await sleep(500);
+      const c = await ev0(`(() => { const c = G.objects.find((o) => o.t === 'crater'); return [c.x, c.y]; })()`);
+      await tapTile(c[0], c[1]);
+      if (!(await ev0(chip))) log('ERROR ' + t + ': no chip over the crater');
+      await snap('h14-crater-chip-' + t);
+      await tapAt('#tapChip button');
+      if (!(await waitFor(`UI.name === 'object'`, 2000))) log('ERROR ' + t + ': Info did not open the crater card');
+      await snap('h14-crater-' + t);
+      // (5) the fight card by the second tap beside a guard: the two rows with their strength bars
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.pulse = 0; G.day = 3; G.light = 100; const n = G.neutrals.find((x) => x.id === 'gDung') || G.neutrals.find((x) => !x.hunter);
+        const l = selLeader(); l.army = [makeStack('heterodontosaurus', 14), makeStack('archaeopteryx', 6), makeStack('stegosaurus', 3)]; l.x = n.x - 1; l.y = n.y; l.mp = 20; l.plan = null;
+        Camera.centerOn(n.x, n.y, true); Render.reset(); Render.dirty(); HUD.update(); return [n.x, n.y]; })()`);
+      await sleep(400);
+      const n = await ev0(`(() => { const l = selLeader(); return [l.x + 1, l.y]; })()`);
+      await tapTile(n[0], n[1]);
+      await tapTile(n[0], n[1]);
+      if (!(await waitFor(`UI.name === 'fight'`, 3000))) log('ERROR ' + t + ': the second tap beside the guard did not open the fight card');
+      if (!(await ev0(`document.querySelectorAll('#win .fightRows .slot .pw i').length >= 3`))) log('ERROR ' + t + ': the fight card has no strength bars');
+      await snap('h14-fight-' + t);
       await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
     }
   }

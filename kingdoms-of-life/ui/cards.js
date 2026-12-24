@@ -68,7 +68,9 @@ const Cards = (() => {
     let title = tr(T.name), sub = Txt.biome(biome), body = '';
     // (session 13h: a site in the zone of another wild group — the playtest's Upland site beside the Cycad Grove's guard —
     // is guarded by it too: stepping on it starts that battle)
-    const guard = guardOf(obj) || (obj.t === 'site' ? siteZone(obj) : null);
+    // (session 14h: any object, not only a site — the playtest's chlorophyll blueprint lay in the Lowland guard's zone:
+    // its own guard beaten, the walk onto it started a costly battle the card had not named)
+    const guard = guardOf(obj) || (obj.t !== 'raft' && !colonyAt(obj.x, obj.y) ? siteZone(obj) : null);
     let decision = guard ? '' : goBlock(obj.x, obj.y);
     if (obj.t === 'source') {
       const k = SOURCE_KINDS[obj.kind];

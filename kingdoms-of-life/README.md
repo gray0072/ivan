@@ -16,7 +16,7 @@ A turn-based strategy game about how life works, in the style of *Heroes of Migh
 
 You lead one of three kingdoms through the first seas of the Earth, about 500 million years ago. In 42 days (56 on Easy) the **glaciation** comes: the shallow seas will freeze or dry up. Spread life into enough different seas before that day, and your kingdom lives on.
 
-This is a **prototype**: chapters 1, 2, 3 and 4 of 6 are playable from start to end, with schematic graphics and soft synthesized sounds (no music yet). Playable in English, Russian or Swedish (with the Swedish school words): pick the language at the top of the start screen.
+This is a **prototype**: chapters 1, 2, 3, 4 and 5 of 6 are playable from start to end, with schematic graphics and soft synthesized sounds (no music yet). Playable in English, Russian or Swedish (with the Swedish school words): pick the language at the top of the start screen.
 
 ## How to run
 
@@ -70,6 +70,15 @@ When chapter 3 is passed, the Earth screen opens chapter 4: the Triassic, 252–
 - **The monsoon.** Wet and dry weeks take turns, and the **calendar** shows them all. In a dry week the desert's Meadows get less Water and the **wadis** dry into sand that land armies can cross; in a wet week they are rivers. An army that cannot stand dry land drinks at a **waterhole**. New blueprints: wax (it opens the Cycad Garden), trehalose, salt and vitamin D.
 - **Two pulses.** On day 30 the **Long Rain** floods the salt flat and makes it a lake. At the end the **volcanoes of the rift** pour lava over the valley of your capital: raise a **town** far from the rift in time. Life must remain in enough biomes; the result shows the chain of why.
 
+## Chapter 5: Age of Dinosaurs
+
+When chapter 4 is passed, the Earth screen opens chapter 5: the Jurassic and the Cretaceous, 201–66 million years ago. Pangaea breaks apart, giant dinosaurs walk the land, the first birds fly and the first flowers open.
+
+- **Dinosaurs and the first birds.** The Reptiles get small plant-eaters, Archaeopteryx, the stegosaur, the ankylosaur and a sauropod so big that it stands above its hex. The Sea Dwellers get sea reptiles, the Arthropods the pollinators, the Microworld chalk and glass, Flora the monkey puzzle tree and the first flowers.
+- **Light.** The **Light** chip in the top bar shows how much sunlight reaches the ground; gardens, Meadows and plants make Sugar from it. New blueprints: sucrose (nectar), melanin and collagen.
+- **Two continents.** On day 30 the **High Sea** floods the Lowland, the bridge between the continents, and the land splits in two. A **drift raft** carries a land army over the sea, once a week.
+- **The asteroid and the dark.** On day 44 an asteroid hits the sea: dust hides the sun, the Light falls to 5 %, nothing grows, and the wild creatures starve, plant-eaters first. A week later the **dark winter** (🌑) comes: only creatures that eat dead things, sleep as seeds or eggs, or hide underground live on. Put 8 of them into your capital in time. The result shows the chain of why the dinosaurs died.
+
 ## What it teaches
 
 The game follows the Swedish school curriculum **Lgr22** in chemistry and biology for grades 4–7: atoms and molecules as simple particle models, acids and bases (pH), air and oxygen, photosynthesis and cellular respiration, food chains and the cycle of matter (dead creatures sink as **Marine Snow**, and their atoms come back), adaptations, evolution and biological diversity, cells, bacteria and viruses, and the names of real ancient species. The **science mode** in the menu has two levels: **Basic** (pictures and words, coloured places when you build a molecule) and **Advanced** (formulas, atom counts and places marked only by their number of bonds).
@@ -86,9 +95,9 @@ The game follows the Swedish school curriculum **Lgr22** in chemistry and biolog
 
 Pick it on the start screen and on the result screen; it is remembered.
 
-- **Easy:** 56 days before the glaciation (chapter 2: 63 days to the end, the first pulse on day 36; chapters 3 and 4: 64 days, the first pulse on day 37; no fire weeks; 4 dry weeks of 10 in the monsoon), life needed in 2 biomes, neutrals weaker (× 0.7), more atoms at the start (× 1.5), one hunter, the Leader's last move can be undone.
-- **Medium:** 42 days (chapter 2: 42, the first pulse on day 25; chapters 3 and 4: 50, the first pulse on day 30; 5 dry weeks of 8), 3 biomes, two hunters; the last move can be undone.
-- **Hard:** 42 days (chapter 2: 42, the first pulse on day 25; chapters 3 and 4: 50, the first pulse on day 30; 6 dry weeks of 8), 3 biomes, neutrals stronger (× 1.2), fewer atoms at the start (× 0.7), two hunters, no undo.
+- **Easy:** 56 days before the glaciation (chapter 2: 63 days to the end, the first pulse on day 36; chapters 3 and 4: 64 days, the first pulse on day 37; chapter 5: 64 days, the High Sea on day 37, the asteroid on day 58 and the Light down to 10 %; no fire weeks; 4 dry weeks of 10 in the monsoon), life needed in 2 biomes, neutrals weaker (× 0.7), more atoms at the start (× 1.5), one hunter, the Leader's last move can be undone.
+- **Medium:** 42 days (chapter 2: 42, the first pulse on day 25; chapters 3 and 4: 50, the first pulse on day 30; 5 dry weeks of 8; chapter 5: 50, the High Sea on day 30, the asteroid on day 44, the Light down to 5 %), 3 biomes, two hunters; the last move can be undone.
+- **Hard:** 42 days (chapter 2: 42, the first pulse on day 25; chapters 3 and 4: 50, the first pulse on day 30; 6 dry weeks of 8; chapter 5: as Medium, but the Light goes down to 0 %), 3 biomes, neutrals stronger (× 1.2), fewer atoms at the start (× 0.7), two hunters, no undo.
 
 ## Saving and offline
 

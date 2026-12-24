@@ -52,7 +52,7 @@ const GALLERY_LANG = {
     shAlt: 'Sky Hub screenshot',
     shDesc: 'Build an airport from an empty field in one of six countries: a runway, taxiways and domestic, international or low-cost terminals that grow from small to large. Real airlines bring offers; do the tasks by hand, then hire teams and buy systems, from an Airfield to a World hub.',
     klAlt: 'Kingdoms of Life screenshot',
-    klDesc: 'An educational turn-based strategy for kids: life is chemistry. Build molecules of life by hand, evolve creatures, win hex battles. Survive the Ordovician glaciation, go onto land, through coal forests to the Great Dying, then the Triassic desert with the Reptiles, the monsoon and its end. Chapters 1–4 of 6.'
+    klDesc: 'An educational turn-based strategy for kids: life is chemistry. Build molecules of life by hand, evolve creatures, win hex battles. Survive the Ordovician glaciation, go onto land, through coal forests to the Great Dying, the Triassic Reptiles, then the dinosaurs and the asteroid\'s dark. Chapters 1–5 of 6.'
   },
   ru: {
     name: 'Русский',
@@ -98,7 +98,7 @@ const GALLERY_LANG = {
     shAlt: 'Скриншот Sky Hub',
     shDesc: 'Постройте аэропорт с пустого поля в одной из шести стран: полосу, рулёжки и внутренние, международные или лоукост-терминалы, которые растут от малых до больших. Настоящие авиакомпании приходят с предложениями; сначала всё руками, потом команды и системы — от Аэродрома до Мирового хаба.',
     klAlt: 'Скриншот Kingdoms of Life',
-    klDesc: 'Обучающая пошаговая стратегия для детей: жизнь — это химия. Собирай атомы, строй молекулы жизни своими руками, развивай существ, побеждай в боях на шестиугольниках. Переживи ордовикское оледенение, выйди на сушу, пройди угольные леса к Великому вымиранию, а потом триасовую пустыню с Рептилиями, муссоном и концом триаса. Главы 1–4 из 6.'
+    klDesc: 'Обучающая пошаговая стратегия для детей: жизнь — это химия. Собирай атомы, строй молекулы жизни своими руками, развивай существ, побеждай в боях на шестиугольниках. Переживи ордовикское оледенение, выйди на сушу, пройди угольные леса к Великому вымиранию, триас с Рептилиями, а потом эпоху динозавров и тьму после астероида. Главы 1–5 из 6.'
   },
   sv: {
     name: 'Svenska',
@@ -144,6 +144,6 @@ const GALLERY_LANG = {
     shAlt: 'Skärmbild från Sky Hub',
     shDesc: 'Bygg en flygplats från ett tomt fält i ett av sex länder: banan, taxibanorna och inrikes-, utrikes- eller lågpristerminaler som växer från små till stora. Riktiga flygbolag kommer med erbjudanden; gör först allt för hand, anställ sedan team och köp system, och väx från Flygfält till Världsnav.',
     klAlt: 'Skärmbild från Kingdoms of Life',
-    klDesc: 'En lärorik turordningsstrategi för barn: liv är kemi. Samla atomer, bygg livets molekyler för hand, utveckla varelser, vinn strider på sexhörningar. Överlev den ordoviciska nedisningen, gå upp på land, genom kolskogarna till det stora döendet, sedan triasöknen med Reptilerna, monsunen och slutet på trias. Kapitel 1–4 av 6.'
+    klDesc: 'En lärorik turordningsstrategi för barn: liv är kemi. Samla atomer, bygg livets molekyler för hand, utveckla varelser, vinn strider på sexhörningar. Överlev den ordoviciska nedisningen, gå upp på land, genom kolskogarna till det stora döendet, triasöknen med Reptilerna, sedan dinosaurierna och mörkret efter asteroiden. Kapitel 1–5 av 6.'
   }
 };

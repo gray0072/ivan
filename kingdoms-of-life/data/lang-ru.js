@@ -4248,5 +4248,17 @@ const TEXT_RU = {
   "Raids: +{n} Attack on a stack that has not moved in this battle.": "Набег: +{n} к Атаке против отряда, который ещё не двигался в этой битве.",
   "In its nest: +{n} Defence while it has not moved in this battle.": "В своём гнезде: +{n} к Защите, пока он не двигался в этой битве.",
   "Food for the others: each own stack next to it gets back {n} lost creature at the start of its turn.": "Пища для других: в начале его хода каждый твой отряд рядом возвращает {n} потерянное существо.",
-  "Ambush: its first strike in a battle goes through all Defence.": "Засада: его первый удар в битве пробивает всю Защиту."
+  "Ambush: its first strike in a battle goes through all Defence.": "Засада: его первый удар в битве пробивает всю Защиту.",
+  // ── session 14h: the chapter 5 playtest ──
+  "{name} stopped: {unit} came into view. Tap the end of the path to go on.": "{name}: стоп — впереди {unit}. Нажми на конец пути, чтобы идти дальше.",
+  "{name} stopped: something new lies on the way. Tap the end of the path to go on.": "{name}: остановка — на пути что-то новое. Нажми на конец пути, чтобы идти дальше.",
+  "Wild group": "Дикая группа",
+  "Settlers hatch on day {d}. Meanwhile: build the Leader Incubator": "Поселенцы вылупятся на {d}-й день. А пока построй Инкубатор Вожаков",
+  "Settlers hatch on day {d}. Meanwhile: hatch a second Leader": "Поселенцы вылупятся на {d}-й день. А пока выведи второго Вожака",
+  "Go home with the creatures that live in the dark: the capital needs {n} more": "Иди домой с существами, которые живут в темноте: столице нужно ещё {n}",
+  "Send {name} home with the creatures that live in the dark": "Отправь домой {name} с существами, которые живут в темноте",
+  "new ones hatch on day {d}": "новые вылупятся на день {d}",
+  "{name} stands in the colony: move it to the tile beside, so {other} can come in": "{name} стоит в колонии: отведи на соседнюю клетку, чтобы {other} мог войти",
+  "Settlers hatch on day {d}. Meanwhile: {what}": "Поселенцы вылупятся на {d}-й день. А пока: {what}",
+  "The guard of the site is too strong: it starves in the dark on day {d}, then the site is free": "Страж места слишком силён: он умрёт от голода в темноте на день {d}, и место освободится",
 };

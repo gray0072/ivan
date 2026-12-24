@@ -512,6 +512,15 @@ UI.views.fight = ({ n, forced }) => {
     // (session 13f: the Reptiles' first fight card in chapter 4 says what Bask does)
     html += (G.kingdom === 'flora' ? Mentor.inline('floraBattle') : G.kingdom === 'reptiles' ? Mentor.inline('bask1', { att: INSTINCTS.bask.att, speed: INSTINCTS.bask.speed }) : '') || Mentor.inline('firstBattle');
   }
+  // session 14h (the owner's note 16): both sides' stacks with their strength bars against the strongest of the two
+  // rows, as on the Leader card; the wild ones' counts as the map says them ("about")
+  if (l.army.length) {
+    const max = Troops.maxStrength(l.army, n.army);
+    const row = (army, wild) => '<div class="slots">' + army.map((s) => '<span class="slot ro" title="' + esc(String(Txt.stack(s)).replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ')) + '">' + Troops.unitPic(s.u, 26) +
+      '<b>' + (wild && s.n >= 10 ? '≈' + aboutCount(s.n) : s.n) + '</b>' + Troops.marks(s, max) + '</span>').join('') + '</div>';
+    html += '<div class="fightRows"><span class="frT">' + esc(tr(l.name)) + '</span>' + row(l.army, false) +
+      '<span class="frT">' + tr('Wild group') + '</span>' + row(n.army, true) + '</div>';
+  }
   html += '<p>' + '<span class="phDot" style="background:' + BattleRender.PH_COLOR[u.body] + '"></span>' + Txt.body(u.body) +
     (typeof u.link === 'number' ? ' · ' + Txt.link(u.link) : '') + ' · ' + Txt.role(n.army[0].u) + '</p>';
   // session 11d: the new traits of chapter 2; a battle between realms is fought in the shallows
@@ -525,7 +534,7 @@ UI.views.fight = ({ n, forced }) => {
   html += '<p class="fact">' + tr(u.fact) + '</p>';
   // a forced battle cannot be put off: closing its card starts it
   const onClose = forced && can.ok ? () => { if (!st0.started && G.neutrals.includes(n)) { st0.started = true; setTimeout(() => BattleUI.begin(n, false), 0); } } : null;
-  return { html, actions, onOpen: Cards.drawPics, onClose };
+  return { html, actions, onOpen: (w) => { Cards.drawPics(w); Troops.draw(w); }, onClose };
 };
 
 // the estimate's line on the confirm card: a sure victory that costs more than COSTLY_LOSS of the army says so in orange,

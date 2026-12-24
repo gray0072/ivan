@@ -16,7 +16,7 @@
 // e.g. "/ivan/lift-logic/offline.<version>": every app on the shared origin keeps its own and
 // deletes only its own old ones.
 
-const VERSION = "87aadbf051d4";
+const VERSION = "a2571dfe328a";
 // Paths relative to this folder; './' is the page itself, ?v=N as the page links them.
 const FILES = [
   "./",
@@ -52,8 +52,8 @@ const FILES = [
   "data/hints.js?v=15",
   "data/icons.js?v=12",
   "data/kingdoms.js?v=13",
-  "data/lang-ru.js?v=64",
-  "data/lang-sv.js?v=51",
+  "data/lang-ru.js?v=65",
+  "data/lang-sv.js?v=52",
   "data/maps/ch1.js?v=11",
   "data/maps/ch2.js?v=8",
   "data/maps/ch3.js?v=3",
@@ -67,7 +67,7 @@ const FILES = [
   "data/quests.js?v=7",
   "data/skills.js?v=1",
   "data/units.js?v=18",
-  "game.js?v=38",
+  "game.js?v=39",
   "icon-192.png?v=1",
   "icon-512.png?v=1",
   "icon-maskable-512.png?v=1",
@@ -95,7 +95,7 @@ const FILES = [
   "sim/hex.js?v=1",
   "sim/hunters.js?v=6",
   "sim/instincts.js?v=6",
-  "sim/leader.js?v=13",
+  "sim/leader.js?v=14",
   "sim/light.js?v=2",
   "sim/map.js?v=5",
   "sim/mapgen.js?v=2",
@@ -109,13 +109,13 @@ const FILES = [
   "sim/state.js?v=26",
   "sim/traits.js?v=5",
   "sim/water.js?v=2",
-  "styles.css?v=47",
+  "styles.css?v=48",
   "ui/air.js?v=3",
   "ui/assembly.js?v=7",
   "ui/atlas.js?v=18",
-  "ui/battle.js?v=25",
+  "ui/battle.js?v=26",
   "ui/blueprints.js?v=3",
-  "ui/cards.js?v=40",
+  "ui/cards.js?v=41",
   "ui/chapter.js?v=16",
   "ui/climate.js?v=1",
   "ui/colony.js?v=32",
@@ -125,9 +125,9 @@ const FILES = [
   "ui/hud.js?v=18",
   "ui/layers.js?v=4",
   "ui/light.js?v=1",
-  "ui/maptap.js?v=1",
+  "ui/maptap.js?v=2",
   "ui/meet.js?v=1",
-  "ui/mentor.js?v=19",
+  "ui/mentor.js?v=20",
   "ui/quests.js?v=6",
   "ui/results.js?v=21",
   "ui/sounds.js?v=5",
@@ -135,7 +135,7 @@ const FILES = [
   "ui/text.js?v=21",
   "ui/troops.js?v=4",
   "ui/water.js?v=2",
-  "ui/windows.js?v=15",
+  "ui/windows.js?v=16",
 ];
 // false for the root gallery: its scope contains every game's folder, which belong to the games'
 // own workers, so it serves only the files in its list.

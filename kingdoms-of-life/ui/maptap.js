@@ -39,6 +39,8 @@ const MapTap = (() => {
     if (!b) return;
     b.innerHTML = btns.map((q, i) => '<button class="btn small" data-i="' + i + '">' + q.label + '</button>').join('');
     place();
+    // session 14h: a toast on screen moves off the tapped thing and its chip (game.js UI.avoid), so the second tap is the map's
+    UI.placeToasts();
   }
   function clear() { tg = null; if (el) { el.hidden = true; el.innerHTML = ''; } }
   // is the chip's target this tile (the second tap)

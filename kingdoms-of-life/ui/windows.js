@@ -201,7 +201,7 @@ const UI = (() => {
     const box = $('toast');
     if (!box || !box.children.length) return;
     const W = window.innerWidth, H = window.innerHeight;
-    box.classList.remove('top', 'over', 'wait');
+    box.classList.remove('top', 'over', 'wait', 'thru');
     box.style.top = box.style.maxWidth = '';
     box.style.left = '';
     if (current) {
@@ -224,7 +224,8 @@ const UI = (() => {
     box.style.maxWidth = Math.max(220, Math.min(460, (tb ? tb.left : W) - 22)) + 'px';
     const r = box.getBoundingClientRect(), hit = (a) => a && a.left < r.right && a.right > r.left && a.top < r.bottom && a.bottom > r.top;
     const pop = $('pop'), tooLow = tb && (tb.left - 22 < 220);
-    if ((pop && !pop.hidden) || tooLow || (avoid && (avoid() || []).some(hit))) {
+    const keep = avoid ? avoid() || [] : [];
+    if ((pop && !pop.hidden) || tooLow || keep.some(hit)) {
       const bar = $('tutBar'), hud = $('hud');
       const under = bar && !bar.hidden ? bar.getBoundingClientRect().bottom : hud && !hud.hidden ? hud.getBoundingClientRect().bottom : 0;
       box.classList.add('top');
@@ -241,6 +242,10 @@ const UI = (() => {
           if (r2.bottom > pr.top) box.classList.add('wait');
         }
       }
+      // session 14h: under the HUD it still lies over what the map must keep (the thing tapped first, its chip): the
+      // taps go through the toasts to the map, but for a toast's own button (the second tap never opens the toast)
+      const r3 = box.getBoundingClientRect();
+      if (keep.some((a) => a.left < r3.right && a.right > r3.left && a.top < r3.bottom && a.bottom > r3.top)) box.classList.add('thru');
     }
   }
 

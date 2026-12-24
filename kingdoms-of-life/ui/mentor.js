@@ -298,6 +298,8 @@ const Mentor = (() => {
       if (!r.ok && r.missing && r.missing.dna && r.cost) return Object.assign({ evo, wait: 'dna' }, dnaMeanwhile(unit, Math.floor(G.stock.dna), r.cost.dna, go));
       return { text: tr('Open {unit} in the Evolution', { unit }), dom: '#townBtn', go, act: { evolve: p.tier, kind: p.v }, evo };
     }
+    // (session 14h, Flora's playtest: "Hire 9 settlers" stood 6 days over an empty Nest: the line says the day of the hatch)
+    if (!(cap.avail[p.tier] > 0)) text = text + ' — ' + tr('new ones hatch on day {d}', { d: weekOf(G.day) * DAYS_PER_WEEK + 1 });
     return { text, dom: '#townBtn', go: () => ColonyUI.go({ kind: 'build', key }), act: { hire: p.tier, v: p.v, to, n } };
   }
   // session 11i (the 11h playtest: after a variant the goal line did not ask for, a child waited about 6 days for DNA
@@ -453,6 +455,18 @@ const Mentor = (() => {
       GameEvents.emit('transferred', { colony: col, leader: l, dir: 'toArmy', n: armyCount(into) });
     } };
   }
+  // session 14h: the Leader at home gives `need` creatures that pass `ok` to the capital's garrison (onto a stack of the
+  // same kind, else a free slot), keeping at least one creature
+  function give5(l, cap, need, ok) {
+    for (let i = l.army.length - 1; i >= 0 && need > 0; i--) {
+      const s = l.army[i];
+      if (!s || !ok(s)) continue;
+      const n = Math.min(need, armyCount(l.army) > s.n ? s.n : s.n - 1);
+      if (n < 1) continue;
+      const j = cap.garrison.findIndex((x) => x.u === s.u && (x.v || null) === (s.v || null));
+      if (moveTroops(cap, l, { side: 'army', i }, { side: 'garrison', j: j < 0 ? null : j }, n).ok) need -= n;
+    }
+  }
   // the tile to walk to on the way to (tx, ty) when the seen map has no way there yet (the Sea's way to the Deep runs
   // north through the rift, away from the goal at first): the shortest way over every passable tile the army can
   // breathe on, fog or not, and the farthest tile of it the Leader can reach now → { x, y }; or, when the next tile
@@ -548,7 +562,11 @@ const Mentor = (() => {
     light5: () => !!G.lightSeen || !!homeCol5(),
     mud5: () => !objectById('srcMud') || objectById('srcMud').owner === 'player' || !!homeCol5(),
     // (not asked of armies that cannot breathe on its tile: the blueprint lies in the Conifer Forest, on land)
-    chloro5: () => { const bp = objectById('bpChloro'); return G.bp.known.includes('chlorophyll') || !bp || !!homeCol5() || G.leaders.every((x) => notBreathing(x.army, bp.x, bp.y).length > 0); },
+    chloro5: () => { const bp = objectById('bpChloro'); return G.bp.known.includes('chlorophyll') || !bp || !!homeCol5() || G.leaders.every((x) => notBreathing(x.army, bp.x, bp.y).length > 0) ||
+      // (session 14h, Flora's second playtest: the blueprint lay in the zone of the Lowland's guard, about 25, and the line
+      // sent a weak army into it and on, 20 days, with no army left: a guard the army loses to more often than not puts
+      // the blueprint after the colony — it is a bonus, the settlers are not)
+      (() => { const g = guardOf(bp) || siteZone(bp), l = selLeader(); if (!g) return false; if (!l.army.some((x) => x.n > 0)) return true; const e = battleEstimate(l, g); return e.wins * 2 < e.runs; })(); },
     card5: () => !!G.darkSeen || !!homeCol5(),
     home5: () => { if (homeCol5()) return true; const p = homePlan(); return !p || p.army + p.garrison >= SETTLE_MIN + 1; },
     settle5: () => !!homeCol5() || !homePlan(),
@@ -587,7 +605,16 @@ const Mentor = (() => {
       if (l.mp < 1) return endDay;
       // session 11f: the realm refuses the way (a mixed army, a fish and a forest): the line offers the refusal's way out
       // that acts at once (leave or take creatures in a colony, give them to the Leader beside, send the other Leader)
-      const to = guardOf(obj) || obj;
+      // (session 14h: or the wild group whose zone covers it, which a step onto it fights: sim/map.js siteZone)
+      const to = guardOf(obj) || (obj.t && obj.t !== 'raft' && !G.colonies.includes(obj) ? siteZone(obj) : null) || obj;
+      // (session 14h, the chapter 5 playtest: the second Leader, hatched at home, stood on the capital to the end, and the
+      // first one, sent home with the creatures of the dark, could not step in — one Leader a tile: the other steps out
+      // to a free tile beside first)
+      const o = G.colonies.includes(obj) ? leaderAt(obj.x, obj.y) : null;
+      if (o && o !== l && o.mp >= 1) {
+        const free = DIRS8.map(([dx, dy]) => ({ x: obj.x + dx, y: obj.y + dy })).find((t) => inMap(t.x, t.y) && passable(t.x, t.y) && !leaderAt(t.x, t.y) && !neutralAt(t.x, t.y) && findPath(o, t.x, t.y));
+        if (free) return { text: tr('{name} stands in the colony: move it to the tile beside, so {other} can come in', { name: esc(tr(o.name)), other: esc(tr(l.name)) }), aside: { l: o.id, x: free.x, y: free.y }, go: () => { UI.closeAll(); G.sel = G.leaders.indexOf(o); HUD.update(); Play.goTo(free.x, free.y); } };
+      }
       // (session 13f: chapter 4 — no way on the seen map in the army's realm: the Leader walks to the way point that
       // leads there, or beats the guard whose zone closes it; never "take other creatures" while that way exists)
       if (G.chapter >= 4 && !findPath(l, to.x, to.y)) {
@@ -621,6 +648,12 @@ const Mentor = (() => {
     const build = (key) => {
       const r = canBuild(cap, key);
       if (!r.ok && cap.builtDay === G.day) return { text: tr('One building a day: press End day'), dom: '#endDay', go: () => Play.endDay() };
+      // (session 14h, the chapter 5 playtest: "Build the Leader Incubator" opened the town for 15 days while the night's
+      // processes ate the day's C — the line names the way to the atoms it is short of, and leads there)
+      if (!r.ok && r.missing && r.go && r.go.kind !== 'endDay' && !(r.go.kind === 'build' && r.go.key === key)) {
+        const w = r.missing.C && !r.missing.sugar ? wayToAtom('C', cap) : null;
+        return { text: tr(st.text) + ' — ' + (w && w.go ? Txt.why(w) : Txt.why(r)), go: () => ColonyUI.go(w && w.go ? w.go : r.go) };
+      }
       return town(tr(st.text), () => ColonyUI.go({ kind: 'build', key }));
     };
     // (session 13h: "one Leader for the sea, one for the land" is not true of the Reptiles, whose first creatures all walk)
@@ -786,9 +819,19 @@ const Mentor = (() => {
     if (st.id === 'capital5') {
       const have = darkCount(cap.garrison), text = tr(st.text, { n: SETTLE_MIN, have }), dark = (x) => x.n > 0 && canLive(x, ['dark']);
       // the Leader at home with creatures of the dark gives them (a Leader whose whole army lives in the dark keeps one)
-      const give = countOf(l.army, dark) - (l.army.every((x) => x.n <= 0 || dark(x)) ? 1 : 0);
-      if (l.x === cap.x && l.y === cap.y && give > 0) return town(text, () => UI.open('colony', { col: cap }));
-      const w = dryWay(['dark']);
+      const spare = (x) => countOf(x.army, dark) - (x.army.every((s) => s.n <= 0 || dark(s)) ? 1 : 0);
+      // (session 14h, the chapter 5 playtest: Flora stood 5 days at this step — the town window it opened had no button
+      // for it, and its Nest was empty until the week's new creatures: the creatures are given in one tap, as 13h's swap;
+      // with the Nest empty a Leader that has creatures of the dark brings them home, else the Nest's step says when more hatch)
+      if (l.x === cap.x && l.y === cap.y && spare(l) > 0) {
+        return { text, dom: '#townBtn', go: () => { give5(l, cap, SETTLE_MIN - have, dark); Save.save(); HUD.update(); UI.open('colony', { col: cap }); } };
+      }
+      const w = dryWay(['dark']), empty = w && w.kind === 'hire' && cap.b['nest' + w.tier] && !(cap.avail[w.tier] > 0);
+      if (!w || empty) {
+        const c = [l].concat(G.leaders.filter((x) => x !== l)).find((x) => spare(x) > 0 && !(x.x === cap.x && x.y === cap.y));
+        if (c === l) return walk(cap, tr('Go home with the creatures that live in the dark: the capital needs {n} more', { n: SETTLE_MIN - have }));
+        if (c) return { text: tr('Send {name} home with the creatures that live in the dark', { name: esc(tr(c.name)) }), tile: tileOf(c), go: () => ColonyUI.go({ kind: 'pick', l: c.id, name: c.name, tx: cap.x, ty: cap.y }) };
+      }
       return w ? nestWay(w, text, 'garrison', SETTLE_MIN - have) : { text, go: () => UI.open('survival') };
     }
     if (st.id === 'more3') return target4(st, l, cap, walk, asm, town, build);
@@ -851,7 +894,23 @@ const Mentor = (() => {
       // waits for the week's new creatures, with their day)
       const g = guardOf(site) || siteZone(site), est = g && battleEstimate(l, g), more = (cap.avail[p.tier] || 0) > 0;
       if (g && est.wins < est.runs && !fleesFrom(g, l) && (more || est.wins * 2 < est.runs)) {
-        if (!more) return { text: tr('The guard of the site is strong: more settlers hatch on day {d}', { d: weekOf(G.day) * DAYS_PER_WEEK + 1 }), dom: '#endDay', go: () => Play.endDay() };
+        if (!more) {
+          // (session 14h, the chapter 5 playtest: the Reptiles waited 19 days at this line, three weeks of new settlers,
+          // while the Leader Incubator stood unbuilt: the wait offers the second Leader, who can settle another biome)
+          const d = weekOf(G.day) * DAYS_PER_WEEK + 1;
+          if (G.leaders.length < LEADERS_MAX && cap.builtDay !== G.day && (cap.b.incubator ? canHireLeader(cap).ok : canBuild(cap, 'incubator').ok))
+            return town(cap.b.incubator ? tr('Settlers hatch on day {d}. Meanwhile: hatch a second Leader', { d }) : tr('Settlers hatch on day {d}. Meanwhile: build the Leader Incubator', { d }), () => ColonyUI.go({ kind: 'build', key: 'incubator' }));
+          // (session 14h: Flora waited 40 days here and opened the next biome's variant on the last day: the wait opens it)
+          const p2 = homePlan(survivingBiomes().concat(p.biome));
+          if (p2 && p2.kind === 'evolve' && cap.b['nest' + p2.tier] && canEvolve(p2.tier, p2.v).ok) {
+            const t2 = nestWay(p2, '');
+            return Object.assign({}, t2, { text: tr('Settlers hatch on day {d}. Meanwhile: {what}', { d, what: t2.text }) });
+          }
+          // (a guard the army never beats now that starves in the dark week: the line says the day the site is free)
+          const sd = est.wins === 0 && typeof starveDayOf === 'function' ? starveDayOf(g) : null;
+          if (sd && sd > G.day) return { text: tr('The guard of the site is too strong: it starves in the dark on day {d}, then the site is free', { d: sd }), dom: '#endDay', go: () => Play.endDay() };
+          return { text: tr('The guard of the site is strong: more settlers hatch on day {d}', { d }), dom: '#endDay', go: () => Play.endDay() };
+        }
         if (atHome) return nestWay(Object.assign({}, p, { kind: 'hire' }), tr('Hire more settlers: the guard of the site is strong'));
         return walk(cap, tr('Go home and hire more settlers: the guard of the site is strong'));
       }
@@ -876,11 +935,13 @@ const Mentor = (() => {
     document.querySelectorAll('.tutGlow').forEach((e) => e.classList.remove('tutGlow'));
     const st = !$('hud').hidden ? tutStep() : null;
     if (!st) { bar.hidden = true; tutGo = null; if (Render.mark) Render.mark = null; return; }
-    const t = target(st);
+    const t = target(st), h0 = bar.hidden ? 0 : bar.offsetHeight;
     tutGo = t.go;
     bar.innerHTML = face(30) + '<span>' + t.text + '</span><span class="toGo">→</span><span class="tutSkip" title="' + esc(tr('Skip this step')) + '">×</span>';
     faces(bar);
     bar.hidden = false;
+    // (session 14h: a toast placed under the HUD before the line came or grew to two lines would lie under it now)
+    if (bar.offsetHeight !== h0 && UI.placeToasts) UI.placeToasts();
     if (t.dom) { const el = document.querySelector(t.dom); if (el) el.classList.add('tutGlow'); Render.mark = null; } else Render.mark = t.tile || null;
   }
   function init() { const bar = $('tutBar'); if (bar) bar.addEventListener('click', (e) => { if (e.target.closest('.tutSkip')) skip(); else if (tutGo) tutGo(); }); }

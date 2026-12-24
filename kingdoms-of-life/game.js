@@ -116,6 +116,12 @@ const Play = (() => {
       walking = false;
       if (!r.ok && r.tired) UI.toast(tr('No move points left today: press End day.'), 'warn');
       if (r.ok) arrive(l);
+      // session 14h (the playtest): the walk stopped short because something came into view: say so, and that a tap
+      // on the end of the path goes on (a child saw its Leader stop with no word)
+      if (r.ok && r.seen && l.plan && !UI.isOpen()) {
+        UI.toast(r.seen.n ? tr('{name} stopped: {unit} came into view. Tap the end of the path to go on.', { name: tr(l.name), unit: Txt.unit(r.seen.n.army[0].u) })
+          : tr('{name} stopped: something new lies on the way. Tap the end of the path to go on.', { name: tr(l.name) }), '', null, 'walkSeen');
+      }
     }
     Render.invalidatePath();
     HUD.update();
@@ -198,7 +204,7 @@ const Play = (() => {
     if (!passable(t.x, t.y) && !btns.length) { UI.open('biome', { x: t.x, y: t.y }); return; }
     const p = passable(t.x, t.y) ? planPath(l, t.x, t.y, true) : (l.plan = null);
     Render.invalidatePath();
-    if (btns.length) MapTap.show(t.x, t.y, btns);
+    if (btns.length) MapTap.show(t.x, t.y, btns); else UI.placeToasts();   // (session 14h: a toast moves off the path's end)
     if (p) { travelNote(l, p); return; }
     // next to it already: the second tap acts (the fight card, the meeting), nothing to say
     const foe = foeAt(t.x, t.y);
@@ -526,11 +532,17 @@ GameEvents.on('settlementLost', ({ why }) => {
   LayersUI.init();
   $('earthBtn').addEventListener('click', () => UI.open('earth'));
   Mentor.init();
-  // the toasts on the map keep off the selected Leader (ui/windows.js)
+  // the toasts on the map keep off the selected Leader (ui/windows.js); session 14h: and off the thing tapped first and
+  // its chip (on a small phone a toast at the bottom left lay over it, and the second tap opened the toast)
   UI.avoid = () => {
     if (!G || !G.leaders.length) return [];
     const l = selLeader(), p = Camera.toScreen(l.x, l.y), s = Camera.tilePx();
-    return [{ left: p.x - s * 0.25, top: p.y - s * 0.5, right: p.x + s * 1.25, bottom: p.y + s * 1.1 }];
+    const keep = [{ left: p.x - s * 0.25, top: p.y - s * 0.5, right: p.x + s * 1.25, bottom: p.y + s * 1.1 }];
+    const tg = MapTap.target() || (l.plan && { x: l.plan.x, y: l.plan.y });
+    if (tg) { const q = Camera.toScreen(tg.x, tg.y); keep.push({ left: q.x, top: q.y, right: q.x + s, bottom: q.y + s }); }
+    const chip = document.getElementById('tapChip');
+    if (chip && !chip.hidden) { const c = chip.getBoundingClientRect(); if (c.width) keep.push(c); }
+    return keep;
   };
   $('hudChips').addEventListener('click', (e) => {
     const m = e.target.closest('[data-mol]');

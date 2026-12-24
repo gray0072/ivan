@@ -40,21 +40,25 @@ function moveStep(leader) {
   // something new came into view that matters for this walk (session 9a: not every far object — a child walking 4
   // tiles stopped 3 times): an active hunter anywhere in sight, a neutral whose zone touches the rest of the path (or
   // the target), an object on the rest of the path
-  if (!stop && fresh.length && revealStops(leader, fresh)) stop = true;
+  // (session 14h: `seen` is what came into view, so the map can say why the walk stopped)
+  let seen = null;
+  if (!stop && fresh.length && (seen = revealStops(leader, fresh))) stop = true;
   if (stop && leader.plan && leader.x === leader.plan.x && leader.y === leader.plan.y) leader.plan = null;
   if (leader.plan && !currentPath(leader)) leader.plan = null;
-  return { ok: true, stop, res };
+  return { ok: true, stop, res, seen: seen || null };
 }
 
-// does a newly seen tile matter for the rest of the walk → true when the Leader should stop and look
+// does a newly seen tile matter for the rest of the walk → what came into view ({ n } a wild group or a hunter, { obj }
+// an object on the rest of the path) when the Leader should stop and look, else null
 function revealStops(leader, fresh) {
   const rest = currentPath(leader), steps = rest ? rest.steps : [];
   const near = (x, y, d) => steps.some((st) => Math.abs(st.x - x) <= d && Math.abs(st.y - y) <= d) || (leader.plan && Math.abs(leader.plan.x - x) <= d && Math.abs(leader.plan.y - y) <= d);
-  return fresh.some((i) => {
+  for (const i of fresh) {
     const x = i % G.map.w, y = (i - x) / G.map.w, n = neutralAt(x, y);
-    if (n) return (n.hunter && n.active && !n.guards) || near(x, y, 2);
-    return !!objectAt(x, y) && near(x, y, 0);
-  });
+    if (n) { if ((n.hunter && n.active && !n.guards) || near(x, y, 2)) return { n }; continue; }
+    if (objectAt(x, y) && near(x, y, 0)) return { obj: objectAt(x, y) };
+  }
+  return null;
 }
 
 // the Leader stands on an object → { stop, kind, gain, params } and the object's effect

@@ -1465,6 +1465,23 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
         await snap('c15-settop3');
         await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
       }
+      // session 14h (the chapter 5 playtest): the fight card's two rows with their strength bars (the owner's note 16); a
+      // warning toast that moved off the thing tapped first (the Peat at the bottom left, where the toasts stand) and its
+      // chip; the toast of a walk that stopped because a wild group came into view
+      if (['h14-fight', 'h14-toast', 'h14-stop'].some(want)) {
+        await ev(`(() => { UI.closeAll(); Settings.set('hints', false); Play.newGame('reptiles', 'medium', 5, { fixedMap: true }); UI.closeAll(); UI.clearToasts(); G.map.seen.fill(1);
+          const l = selLeader(), n = G.neutrals.find((x) => x.id === 'gDung'); l.army = [makeStack('heterodontosaurus', 14), makeStack('archaeopteryx', 6), makeStack('stegosaurus', 3)]; l.x = n.x - 1; l.y = n.y;
+          Camera.centerOn(n.x, n.y, true); Render.reset(); HUD.update(); UI.open('fight', { n }); return true; })()`);
+        await snap('h14-fight');
+        await ev(`(() => { UI.closeAll(); Play.toStart(); Play.newGame('sea', 'medium', 3, { seed: 4 }); UI.closeAll(); UI.clearToasts();
+          const o = G.objects.find((o) => o.id === 'srcPeat'); Camera.centerOn(o.x + 4, o.y - 2); Render.dirty(); return true; })()`);
+        await sleep(300);
+        await ev(`(() => { const o = G.objects.find((o) => o.id === 'srcPeat'), p = Camera.toScreen(o.x + 0.5, o.y + 0.5); Play.tap(p.x, p.y); return true; })()`);
+        await snap('h14-toast');
+        await ev(`(() => { UI.closeAll(); UI.clearToasts(); MapTap.clear(); const l = selLeader(); UI.toast(tr('{name} stopped: {unit} came into view. Tap the end of the path to go on.', { name: tr(l.name), unit: Txt.unit(G.neutrals[0].army[0].u) }), '', null, 'walkSeen'); return true; })()`);
+        await snap('h14-stop');
+        await ev(`(() => { UI.closeAll(); UI.clearToasts(); Play.toStart(); return true; })()`);
+      }
     }
   }
   log('overlap-shots: ' + problems + ' PROBLEM line(s)');

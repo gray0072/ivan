@@ -568,6 +568,10 @@ sub { font-size: 0.72em; line-height: 0; }
 /* session 11b: a refusal's toast with its one way out as a button (ui/windows.js toast's `btn`) */
 .toast.way { flex-wrap: wrap; row-gap: 6px; column-gap: 10px; }
 .toast.way .toBtn { flex: 0 1 auto; max-width: 100%; min-height: 40px; display: inline-flex; align-items: center; white-space: normal; text-align: left; }
+/* session 14h: toasts over the thing tapped first on the map (ui/windows.js placeToasts): taps go through to the map,
+   only a toast's own button still takes them */
+#toast.thru .toast.tap { pointer-events: none; }
+#toast.thru .toast.tap .toBtn { pointer-events: auto; }
 #banner {
   position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 30; padding: 8px 16px; border-radius: 12px;
   background: #6a1b9a; color: #fff; font-weight: 700; pointer-events: none;
@@ -997,3 +1001,10 @@ body.catShowOn #hud, body.catShowOn #tools, body.catShowOn #toast, body.catShowO
 #hud.tight4 .chip.o2 .pct { display: none; }   /* the last step (ui/hud.js fit): "O₂ 22.5", the air card says the rest */
 #hud.tight4 .chip.temp b { font-size: 11px; }
 #hud.tightest .chip.temp { min-width: 40px; }   /* session 16e: "20 °C" alone stays a 40 px target (chapter 6's countdown and survival chips at 740 px) */
+/* session 14h (the owner's note 16): the fight card's two rows, the Leader's army and the wild group, each slot with its
+   strength bar against the strongest stack of both (ui/battle.js UI.views.fight) */
+.fightRows { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 8px; margin: 6px 0; }
+.fightRows .frT { font-size: 13px; color: #b9cad8; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fightRows .slots, .fightRows .slot { height: 42px; }
+.fightRows .slot { padding: 0 8px 0 2px; gap: 0; }
+.fightRows .slot b { font-size: 13px; letter-spacing: -0.3px; white-space: nowrap; }

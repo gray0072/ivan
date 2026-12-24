@@ -346,6 +346,8 @@ function newbie(opt) {
       if (r && r.ok) say(t.step + ': ' + JSON.stringify(t.act) + (r.n ? ' ' + r.n + ' ' + r.u : ''));
       return !!(r && r.ok);
     }
+    // (session 14h: another Leader stands in the colony the walk goes to: the line's tap walks that one to the tile beside)
+    if (t.aside) { const me = G.sel, i = G.leaders.findIndex((x) => x.id === t.aside.l); if (i < 0) return false; G.sel = i; const w = walkTo(t.aside.x, t.aside.y); G.sel = me; say('moved ' + t.aside.l + ' aside: ' + w); return w === 'there'; }
     // a realm refusal on the way: its fix that acts at once, done (leave, take, give), or the other Leader picked
     if (t.fix) {
       if (t.fix.kind === 'pick') { G.sel = Math.max(0, G.leaders.findIndex((x) => x.id === t.fix.l)); say('picked ' + t.fix.l); return true; }

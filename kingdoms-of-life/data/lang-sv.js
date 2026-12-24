@@ -4257,5 +4257,17 @@ const TEXT_SV = {
   "Raids: +{n} Attack on a stack that has not moved in this battle.": "Räd: +{n} Anfall mot en trupp som inte har flyttat sig i den här striden.",
   "In its nest: +{n} Defence while it has not moved in this battle.": "I sitt bo: +{n} Försvar så länge den inte har flyttat sig i den här striden.",
   "Food for the others: each own stack next to it gets back {n} lost creature at the start of its turn.": "Mat åt de andra: varje egen trupp bredvid får tillbaka {n} förlorad varelse i början av dess drag.",
-  "Ambush: its first strike in a battle goes through all Defence.": "Bakhåll: dess första hugg i en strid går igenom allt Försvar."
+  "Ambush: its first strike in a battle goes through all Defence.": "Bakhåll: dess första hugg i en strid går igenom allt Försvar.",
+  // ── session 14h: the chapter 5 playtest ──
+  "{name} stopped: {unit} came into view. Tap the end of the path to go on.": "{name} stannade: {unit} syns nu. Tryck på slutet av vägen för att gå vidare.",
+  "{name} stopped: something new lies on the way. Tap the end of the path to go on.": "{name} stannade: något nytt ligger på vägen. Tryck på slutet av vägen för att gå vidare.",
+  "Wild group": "Vild grupp",
+  "Settlers hatch on day {d}. Meanwhile: build the Leader Incubator": "Nybyggare kläcks dag {d}. Under tiden: bygg Ledarkläckeriet",
+  "Settlers hatch on day {d}. Meanwhile: hatch a second Leader": "Nybyggare kläcks dag {d}. Under tiden: kläck en andra Ledare",
+  "Go home with the creatures that live in the dark: the capital needs {n} more": "Gå hem med varelserna som lever i mörkret: huvudstaden behöver {n} till",
+  "Send {name} home with the creatures that live in the dark": "Skicka hem {name} med varelserna som lever i mörkret",
+  "new ones hatch on day {d}": "nya kläcks dag {d}",
+  "{name} stands in the colony: move it to the tile beside, so {other} can come in": "{name} står i kolonin: flytta till rutan bredvid, så att {other} kan gå in",
+  "Settlers hatch on day {d}. Meanwhile: {what}": "Nybyggare kläcks dag {d}. Under tiden: {what}",
+  "The guard of the site is too strong: it starves in the dark on day {d}, then the site is free": "Platsens väktare är för stark: den svälter i mörkret dag {d}, sedan är platsen fri",
 };
