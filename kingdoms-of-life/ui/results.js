@@ -173,6 +173,8 @@ const ResultsUI = (() => {
     if (p.drowns && split) html += '<p>' + tr('Land creatures cannot live in the {biome} now: it is sea. Water creatures can settle it.', { biome: Object.keys(p.changes).map(Txt.biome).join(', ') }) + '</p>' +
       '<p class="warn"><b>' + tr('The land is two parts now. The far side is reached only by the drift raft, by water armies and by flyers.') + '</b></p>';
     else if (p.drowns) html += '<p>' + tr('Land creatures cannot live in the lake. Water creatures can settle it now.') + '</p>';
+    // (balance 4-5b: the guards the pulse brought — chapter 5's crocodiles in the flooded Lowland: its site is not free)
+    for (const c of rec.came || []) html += '<p class="warn">' + tr('{unit} came with the sea: they guard the {biome} now. Beat them before you settle there.', { unit: Txt.unit(c.u), biome: Txt.biome(biomeAt(c.x, c.y)) }) + '</p>';
     // session 16e (chapter 6's sea falls): the Shelf is land — who can settle it, and the land joined into one (the map's
     // `landAreas`): America and the Master of the Era on foot
     if (rec.dried && rec.dried.length) {

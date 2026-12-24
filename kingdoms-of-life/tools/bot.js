@@ -101,6 +101,9 @@
 // settled again, with SETTLE_MIN settlers more (lostTo). Profiles: bigGarrison and lateDark (blind to the end's 🧊 until 7
 // days before it; `--opt '{"lateDay":N}'`), noCoat (never develops: no Nest variant, no egg), hungry (no Meadow, no fat)
 // and swedenHome (settles only the north: Scandinavia, blind to its ice sheet, and the sites above the Lake Forest). Profiles play Medium only.
+// Balance 4-5b (chapter 4, good): the Arthropods' water Leader takes the Cold Upwelling as a near goal and waits up to 8
+// days for a sure fight (COLD4; `--opt '{"noCold4":true}'` without it), and the stuck counter counts only the days a
+// Leader is out for its site with the settlers, not the days of side goals (`--opt '{"noReady4":true}'` without it).
 // Balance is tuned in the data (constants.js, data/), never in the rules.
 //
 //   node kingdoms-of-life/tools/bot.js [--seeds N] [--quick] [--md] [--log] [--fights] [--l2] [--only arthropods:medium:good[,sea:hard:good]]
@@ -1125,6 +1128,11 @@ function botGame(opt) {
   // Garden) and the Weathered Rock (P); stayHome only the free two)
   // (chapter 5: the Delta Mud and the Swamp Cypress Litter — free, in the Delta —, then good the Dung Field (N) and the
   // chlorophyll blueprint for a land Leader, the Chalk Ooze for a water one; decent the blueprint or the Ooze only)
+  // (chapter 4, good, balance 4-5b: the Arthropods' water Leader takes the Cold Upwelling (N, P) as a near goal, waiting
+  // for a sure fight as decent does — as a side goal good fought it only when cheap, on day 25, decent on day 7, and
+  // decent won more than good. Only the Arthropods: their water Leader has no site of its own before the lake, and the
+  // Sea Dwellers and the Microworld won 92 % of Hard with it (12 seeds); `--opt '{"noCold4":true}'` plays as before)
+  const COLD4 = CH4 && GOOD && G.kingdom === 'arthropods' && !opt.noCold4;
   // (chapter 6: the Lake Mud (N) and the Leaf Litter (C) — free, by the capital —, then good the Herd Dung (N) and the
   // glycerol blueprint for a land Leader, the Kelp Forest (C) and the Whale Pump (N, P) for a water one; decent the
   // blueprint only)
@@ -1132,7 +1140,7 @@ function botGame(opt) {
     : (GOOD ? near(['gKelp', 'gUp']) : []), [['home']])
     : CH5 ? [['tile', 'srcMud'], ['tile', 'srcCypress']].concat(roleOf(G.leaders[0]) === 'land' ? (GOOD ? near(['gDung', 'gChloro']) : [['guard', 'gChloro']])
     : (GOOD ? near(['gChalk']) : []), [['home']])
-    : CH4 ? [['tile', 'srcReeds'], ['tile', 'srcMud']].concat(SWAMPY ? [] : roleOf(G.leaders[0]) === 'land' ? (GOOD ? near(['gWax', 'gRock']) : [['guard', 'gWax']]) : [], [['home']])
+    : CH4 ? [['tile', 'srcReeds'], ['tile', 'srcMud']].concat(SWAMPY ? [] : roleOf(G.leaders[0]) === 'land' ? (GOOD ? near(['gWax', 'gRock']) : [['guard', 'gWax']]) : COLD4 ? near(['gCold']) : [], [['home']])
     : CH3 ? [['tile', 'srcPeat']].concat(GOOD ? near(['gUp', 'gCoal']) : [['guard', 'gCoal']], [['home']])
     : CH2 ? [['tile', 'srcSilt'], ['guard', 'gCell']].concat(GOOD ? near(['gUp']) : [], [['home']])
     : GOOD ? [['tile', 'bpGlycine'], ['guard', 'gDna']].concat(near(['gUp', 'gNitro', 'gLime']), [['home']])
@@ -1172,7 +1180,8 @@ function botGame(opt) {
       if (CH3P && tileRealm(n.x, n.y).length && !tileRealm(n.x, n.y).includes(roleOf(L()))) { next(); return; }
       // (good: a near goal the army cannot beat yet waits as a side goal instead of keeping the Leader at home; a side
       // goal is fought only when cheap, so the settlers in the army live)
-      if (GOOD && t === GOALS[goal] && !sure(n)) { SIDE.push(t); goal++; return; }
+      // (chapter 4, balance 4-5b: the Cold Upwelling waits for a sure fight as decent does, up to 8 days)
+      if (GOOD && t === GOALS[goal] && !sure(n) && !(COLD4 && t[1] === 'gCold')) { SIDE.push(t); goal++; return; }
       // (chapter 3, 13.2: a guard that dies at pulse 1 by itself — the Swamp Mud's, the coal blueprint's — is fought only
       // when cheap; else it waits at the end of the list: after pulse 1 what it guards is free)
       if (diesAtP1(n) && !cheap(n)) { if (t === GOALS[goal]) { SIDE.push(t); goal++; } else { SIDE.push(SIDE.splice(SIDE.indexOf(t), 1)[0]); home(); } return; }
@@ -1273,7 +1282,10 @@ function botGame(opt) {
     where = k;
     // the same goal for 8 days while the army is ready (a loop between two ways) counts too
     const g = goal + ':' + target;
-    same = g === was && !homeish() ? same + 1 : g === was ? same : 0;
+    // (chapter 4, balance 4-5b: only the days it is out for the site with its settlers — the days of side goals while
+    // the Nests raise them passed the Arthropods' Polar site over a tile before its guard)
+    const ready = !(CH4 && WAY && GOOD) || opt.noReady4 || goal < GOALS.length || out === target;
+    same = g === was && !homeish() && ready ? same + 1 : g === was ? same : 0;
     was = g;
     if (still < 4 && same < 8) return;
     still = 0; same = 0;

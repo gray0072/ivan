@@ -125,6 +125,8 @@ const MAP_CH4 = {
   // Balance 4-5 (docs/balance.md › Balance 4-5; the bot now counts the guards on the way, as chapter 5's): Flora's desert,
   // Upland, Polar and far Boreal guards higher; the Microworld's Upland and Polar guards higher; the Arthropods' and the
   // Reptiles' Upland and Polar guards lower, and the Arthropods' gBor1 (on their way north) lower
+  // Balance 4-5b (docs/balance.md › Balance 4-5b): the Polar Forest's guards a little lower for the Sea Dwellers and the
+  // Reptiles (gUp2's Coelophysis too), a little higher for the Microworld and Flora (gBor2 too): good Hard over 60 %
   neutrals: [
     // near: weaker than the starting army
     { id: 'gWax', x: 17, y: 17, army: [{ u: 'proganochelys', n: 8 }], guards: 'bpWax' },
@@ -147,18 +149,18 @@ const MAP_CH4 = {
     // far: strong
     { id: 'gTreh', x: 30, y: 16, army: [{ u: 'coelophysis', n: 6 }, { u: 'desmatosuchus', n: 3 }], alt: [{ u: 'desmatosuchus', n: 8 }], guards: 'bpTreh' },
     { id: 'gUp1', x: 27, y: 20, army: [{ u: 'placerias', n: 8, nFor: { flora: 22, reptiles: 4, micro: 5, arthropods: 4 } }], guards: 'siteUp1' },
-    { id: 'gUp2', x: 30, y: 21, army: [{ u: 'herrerasaurus', n: 3, nFor: { flora: 5 } }], alt: [{ u: 'coelophysis', n: 10, nFor: { reptiles: 6 } }], guards: 'siteUp2' },
+    { id: 'gUp2', x: 30, y: 21, army: [{ u: 'herrerasaurus', n: 3, nFor: { flora: 5 } }], alt: [{ u: 'coelophysis', n: 10, nFor: { reptiles: 5 } }], guards: 'siteUp2' },
     { id: 'gLitter', x: 24, y: 22, army: [{ u: 'cynognathus', n: 8 }], guards: 'srcLitter' },
     { id: 'gCycadDw', x: 26, y: 22, army: [{ u: 'bjuvia', n: 2 }, { u: 'proganochelys', n: 6 }], alt: [{ u: 'proganochelys', n: 10 }], guards: 'dwCycad' },
     { id: 'gUpw', x: 35, y: 12, army: [{ u: 'placodus', n: 8 }], guards: 'srcUp' },
     { id: 'gReef', x: 34, y: 19, army: [{ u: 'saurichthys', n: 10 }, { u: 'placodus', n: 4 }], guards: 'srcReef' },
     { id: 'gTeth1', x: 33, y: 10, army: [{ u: 'hybodus', n: 6 }], guards: 'siteTeth1' },
     { id: 'gTeth2', x: 36, y: 23, army: [{ u: 'shonisaurus', n: 3 }], alt: [{ u: 'hybodus', n: 8 }], guards: 'siteTeth2' },
-    { id: 'gBor2', x: 14, y: 3, army: [{ u: 'mixosaurus', n: 14, nFor: { sea: 10, flora: 26 } }], guards: 'siteBor2' },
+    { id: 'gBor2', x: 14, y: 3, army: [{ u: 'mixosaurus', n: 14, nFor: { sea: 10, flora: 30 } }], guards: 'siteBor2' },
     { id: 'gPhos', x: 3, y: 21, army: [{ u: 'germanonautilus', n: 10 }], alt: [{ u: 'hybodus', n: 8 }], guards: 'srcPhos' },
     { id: 'gDeep2', x: 3, y: 17, army: [{ u: 'cymbospondylus', n: 3 }], alt: [{ u: 'hybodus', n: 8, nFor: { sea: 6 } }], guards: 'siteDeep2' },
-    { id: 'gPol1', x: 21, y: 2, army: [{ u: 'lystrosaurus', n: 10, nFor: { flora: 20, reptiles: 5, micro: 8, arthropods: 5 } }], guards: 'sitePol1' },
-    { id: 'gPol2', x: 33, y: 5, army: [{ u: 'cynognathus', n: 8, nFor: { flora: 16, reptiles: 5, micro: 7, arthropods: 4 } }, { u: 'thrinaxodon', n: 6, nFor: { flora: 12, reptiles: 3, micro: 5, arthropods: 3 } }], guards: 'sitePol2' },
+    { id: 'gPol1', x: 21, y: 2, army: [{ u: 'lystrosaurus', n: 10, nFor: { flora: 22, reptiles: 4, micro: 9, arthropods: 5, sea: 8 } }], guards: 'sitePol1' },
+    { id: 'gPol2', x: 33, y: 5, army: [{ u: 'cynognathus', n: 8, nFor: { flora: 18, reptiles: 5, micro: 8, arthropods: 4, sea: 6 } }, { u: 'thrinaxodon', n: 6, nFor: { flora: 13, reptiles: 3, micro: 6, arthropods: 3, sea: 5 } }], guards: 'sitePol2' },
     { id: 'gDicro', x: 22, y: 4, army: [{ u: 'cynognathus', n: 8 }], guards: 'srcDicro' },
     // the Master of the Era in its Lair in the Red Desert: the desert does not change, so it can be fought to the last day
     { id: 'boss', x: 30, y: 14, army: [{ u: 'greatPostosuchus', n: 1 }], guards: 'lair', boss: true }

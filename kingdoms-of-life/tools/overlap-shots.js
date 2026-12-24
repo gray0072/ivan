@@ -108,6 +108,7 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // f14-quiz-wrong, f14-light-card, f14-tanis, f14-jehol, f14-sugar, f14-lived, f14-loss0 (chapter 5's learning, a loss with no biome)
 // session 14g screens: g14-way, g14-warn, g14-light, g14-result, g14-result-bottom (the key moments of a chapter 5 game)
 // session 16g screens: g16-fight, g16-warn, g16-threat, g16-result, g16-result-bottom (the key moments of a chapter 6 game)
+// balance 4-5b screens: bal2-sea-win, bal2-sea-win-bottom (the High Sea's window with the crocodiles' line)
 // session 11g2 screens: g2-air-home, g2-no-land, g2-threat, g2-threat-bottom, g2-survival (chapter 2's two late warnings)
 // the measures, in the page → a list of problems
 const MEASURE = `(() => {
@@ -1585,6 +1586,18 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
         await snap('h14-toast');
         await ev(`(() => { UI.closeAll(); UI.clearToasts(); MapTap.clear(); const l = selLeader(); UI.toast(tr('{name} stopped: {unit} came into view. Tap the end of the path to go on.', { name: tr(l.name), unit: Txt.unit(G.neutrals[0].army[0].u) }), '', null, 'walkSeen'); return true; })()`);
         await snap('h14-stop');
+        await ev(`(() => { UI.closeAll(); UI.clearToasts(); Play.toStart(); return true; })()`);
+      }
+      // balance 4-5b: the High Sea's window when no colony stands on the Lowland — the crocodiles (gLowSea) came with the
+      // sea, and a line says they guard the Lowland now (tools/shots.js bal2 plays it by taps)
+      if (['bal2-sea-win', 'bal2-sea-win-bottom'].some(want)) {
+        await ev(`(() => { UI.closeAll(); Settings.set('hints', false); Play.newGame('reptiles', 'medium', 5); UI.closeAll(); UI.clearToasts(); Cheats.revealMap(); G.stats.battles = 1;
+          const l = selLeader(); l.army = [makeStack('megachirella', 10)]; l.x = capital().x; l.y = capital().y; G.neutrals = G.neutrals.filter((n) => !n.hunter); G.day = pulseDay(0) - 5;
+          while (G.day < pulseDay(0) - 1 && !G.result) { G.stock.sugar = Math.max(G.stock.sugar, 300); G.hunterAttack = null; endDay(); }
+          G.neutrals = G.neutrals.filter((n) => !n.hunter); G.hunterAttack = null; UI.closeAll(); UI.clearToasts(); HUD.update(); Play.endDay(); return true; })()`);
+        await waitFor(`UI.name === 'pulse' && !ResultsUI.catShowing`, 10000);
+        await snap('bal2-sea-win');
+        await scroll(4000); await snap('bal2-sea-win-bottom');
         await ev(`(() => { UI.closeAll(); UI.clearToasts(); Play.toStart(); return true; })()`);
       }
     }

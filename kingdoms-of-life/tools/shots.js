@@ -76,6 +76,7 @@
 //   meeting, the colonies' names, the crater, the fight card's strength bars).
 //   Session 16g (g16-*, see g16 below; SHOTS_PART=g16): the key moments of a chapter 6 Medium game of the Mammals (a guard
 //   fight with Together and Huddle, the warning before the Great Cooling, the result of a game that held only the north).
+//   Balance 4-5b (bal2-*, see bal2 below; SHOTS_PART=bal2): the High Sea's window with the crocodiles' line.
 
 const PICK = process.env.SHOTS ? process.env.SHOTS.split(',') : null;
 
@@ -122,6 +123,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'g14') { await g14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'h14') { await h14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'g16') { await g16({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'bal2') { await bal2({ phone, ev0, sleep, log, tap, shot, want }); return; }
 
   for (const lang of ['en', 'ru']) {
     await ev(`I18N.set('${lang}'); Play.toStart && G && Play.toStart(); Start.show(); true`);
@@ -4022,6 +4024,46 @@ async function f16({ phone, ev, ev0, sleep, log, tap, snap }) {
       await card('saltFreeze', 'f16-card-salt-' + t, true);
       await card('iceAgeCard', 'f16-card-iceage-' + t);
       await card('fossilLaetoli', 'f16-card-laetoli-' + t);
+    }
+  }
+}
+
+// balance 4-5b (bal2-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter5.md › 14 "balance 4-5b as built"): a
+// chapter 5 game of the Reptiles on Medium with no colony on the Lowland: on the High Sea's eve a real tap on End day →
+// its show → its window, which names the crocodiles (Deinosuchus, gLowSea) that came with the sea and now guard the
+// Lowland (its top and its bottom) → the map with them in the flooded Lowland. SHOTS_PART=bal2 runs only this part.
+async function bal2({ phone, ev0, sleep, log, tap, shot, want }) {
+  const ev = async (js) => { const r = await ev0(js); if (typeof r === 'string' && r.startsWith('EXC')) log('ERROR ' + r + ' in: ' + js.slice(0, 80)); return r; };
+  const snap = async (n) => { if (want(n)) { await sleep(350); await shot(n); log('shot ' + n); } };
+  const waitFor = async (js, ms) => { for (let t = 0; t < ms; t += 200) { if (await ev0(js) === true) return true; await sleep(200); } log('ERROR timeout: ' + js); return false; };
+  const tapBtn = async (sel) => {
+    const r = await ev0(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || e.closest('[hidden]') || !e.getClientRects().length) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (!r) { log('ERROR no ' + sel); return false; }
+    if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high');
+    await tap(r[0], r[1]); await sleep(350); return true;
+  };
+  const game = (lang) => `(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); Settings.set('hints', false); I18N.set('${lang}');
+    Play.newGame('reptiles', 'medium', 5); UI.closeAll(); UI.clearToasts(); Cheats.revealMap(); G.stats.battles = 1;
+    const l = selLeader(); l.army = [makeStack('megachirella', 10)]; l.x = capital().x; l.y = capital().y;
+    G.neutrals = G.neutrals.filter((n) => !n.hunter); G.day = pulseDay(0) - 5;
+    while (G.day < pulseDay(0) - 1 && !G.result) { G.stock.sugar = Math.max(G.stock.sugar, 300); G.hunterAttack = null; endDay(); }
+    G.neutrals = G.neutrals.filter((n) => !n.hunter); G.hunterAttack = null; UI.closeAll(); UI.clearToasts(); Camera.zoom = 1; Camera.centerOn(capital().x, capital().y, true); Render.reset(); HUD.update(); return G.day; })()`;
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(game(lang));
+      await sleep(400);
+      await tapBtn('#endDay');
+      await waitFor(`UI.name === 'pulse' && !ResultsUI.catShowing`, 10000);
+      if (!(await ev0(`G.pulse === 1 && !!(G.pulses[0].came || []).find((c) => c.id === 'gLowSea') && !!G.neutrals.find((n) => n.id === 'gLowSea')`))) log('ERROR ' + t + ': the crocodiles did not come with the High Sea');
+      if (!(await ev0(`!!document.querySelector('#win .body p.warn') && [...document.querySelectorAll('#win .body p.warn')].some((p) => p.textContent.includes(${JSON.stringify('')}) && p.textContent.includes(Txt.unit('deinosuchus')))`))) log('ERROR ' + t + ': no line about the crocodiles in the window');
+      await snap('bal2-sea-win-' + t);
+      await ev(`(() => { const p = [...document.querySelectorAll('#win .body p.warn')].find((x) => x.textContent.includes(Txt.unit('deinosuchus'))); if (p) p.scrollIntoView({ block: 'center' }); return true; })()`);
+      await snap('bal2-sea-win-croc-' + t);
+      await tapBtn('#win [data-act=close]');
+      await ev(`(() => { UI.clearToasts(); const n = G.neutrals.find((x) => x.id === 'gLowSea'); Camera.zoom = 1; if (n) Camera.centerOn(n.x, n.y, true); Render.dirty(); HUD.update(); return true; })()`);
+      await snap('bal2-sea-map-' + t);
     }
   }
 }
