@@ -510,7 +510,9 @@ UI.views.fight = ({ n, forced }) => {
       '<button class="btn" data-act="close" data-default>' + tr('Back') + '</button></div>';
     // (session 12f: Flora's first battle says how plants fight instead: slow and rooted stacks)
     // (session 13f: the Reptiles' first fight card in chapter 4 says what Bask does)
-    html += (G.kingdom === 'flora' ? Mentor.inline('floraBattle') : G.kingdom === 'reptiles' ? Mentor.inline('bask1', { att: INSTINCTS.bask.att, speed: INSTINCTS.bask.speed }) : '') || Mentor.inline('firstBattle');
+    html += (G.kingdom === 'flora' ? Mentor.inline('floraBattle') : G.kingdom === 'reptiles' ? Mentor.inline('bask1', { att: INSTINCTS.bask.att, speed: INSTINCTS.bask.speed }) :
+      // (session 16f: the Mammals' first battle — Together, spec/chapter6.md › 12.3)
+      G.kingdom === 'warm' ? Mentor.inline('together6', { max: TOGETHER_MAX }) : '') || Mentor.inline('firstBattle');
   }
   // session 14h (the owner's note 16): both sides' stacks with their strength bars against the strongest of the two
   // rows, as on the Leader card; the wild ones' counts as the map says them ("about")

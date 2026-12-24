@@ -91,7 +91,20 @@ function tr(s, params) {
   }
   if (out.indexOf('|') >= 0) out = pluralForm(out.split('|'), pluralCount(params));
   if (params) out = out.replace(/\{(\w+)\}/g, (all, k) => (params[k] !== undefined ? params[k] : all));
+  if (params && I18N.lang === 'en') out = noThe(out);
   return out;
+}
+
+// session 16f: a biome whose English name takes no article (`noThe` in data/biomes.js: Antarctica) put into a template
+// written for "the {biome}" — "the settlement in the Antarctica" reads "the settlement in Antarctica"
+let NO_THE_RE;
+function noThe(s) {
+  if (NO_THE_RE === undefined) {
+    if (typeof BIOMES === 'undefined') return s;   // (not loaded yet: asked again later)
+    const names = Object.values(BIOMES).filter((b) => b.noThe).map((b) => b.name);
+    NO_THE_RE = names.length ? new RegExp('\\b[Tt]he (' + names.join('|') + ')\\b', 'g') : null;
+  }
+  return NO_THE_RE ? s.replace(NO_THE_RE, '$1') : s;
 }
 
 // session 13h: a catastrophe's or a pulse's name inside a sentence ("the {cat}") in small letters, but a proper name keeps

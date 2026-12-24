@@ -55,7 +55,7 @@ const Mentor = (() => {
     const H = HINTS[hid];
     let shownAt = 0;
     pending.add(hid);
-    const greet = hid === 'welcome' || hid === 'welcome2' || hid === 'welcome3' || hid === 'welcome4' || hid === 'welcome5' ? '<p>' + esc(tr(line('greeting'))) + '</p>' : '';
+    const greet = hid === 'welcome' || hid === 'welcome2' || hid === 'welcome3' || hid === 'welcome4' || hid === 'welcome5' || hid === 'welcome6' ? '<p>' + esc(tr(line('greeting'))) + '</p>' : '';
     UI.queue({
       id: 'hint:' + hid,
       html: bubble(greet + '<p>' + text(hid, extra) + '</p>'),
@@ -171,6 +171,8 @@ const Mentor = (() => {
     // a week before the end a capital with fewer than SETTLE_MIN creatures that stand 🧊 (the way: its garrison)
     if (G.chapter === 6) {
       const p6 = nextPulse();
+      // session 16f: the welcome (the Earth will cool) with the Temperature card
+      if (G.day === 1) say('welcome6', {}, () => UI.open('temp'));
       if (G.day >= 3 && left > CAT_WARN_DAYS[0]) say('ice6', {}, () => UI.open('survival'));
       if (p6 && !p6.last) {
         const k6 = p6.i + 1, bad = p6.left > 0 && p6.left <= CAT_WARN_DAYS[0] ? pulseLoss(k6).find((e) => !e.capital && e.lost) : null, col = bad && colonyById(bad.colony);
@@ -399,6 +401,11 @@ const Mentor = (() => {
   // counts at the end: SETTLE_MIN creatures that live in 🌑); a creature of the kingdom's line that lives in the dark
   const homeCol5 = () => G.colonies.find((c) => !c.capital && !c.dead && colonyFate(c, catPulses().length).survives) || null;
   const capitalDark = () => colonyFate(capital(), catPulses().length).survives;
+  // ── session 16f: chapter 6's goal line (data/hints.js TUTORIAL_CH6), chapter 5's with 🧊 for 🌑: the first colony (not
+  // the capital) that lives through the ice age; the capital's garrison that does (SETTLE_MIN creatures that stand 🧊); a
+  // creature of the kingdom's line that stands 🧊 (every kingdom has one at level 1 or 2: the data rule of › 6.1)
+  const homeCol6 = homeCol5, capitalIce = capitalDark;
+  const iceUnit6 = () => { const p = homePlan(); if (p && UNITS[p.u].tol.includes('severeCold')) return p.u; const L = (KINGDOMS[G.kingdom].lines[6] || []).flat(); return L.find((u) => UNITS[u].tol.includes('severeCold')) || L[0]; };
   const darkUnit5 = () => { const p = homePlan(); if (p) return p.u; const L = (KINGDOMS[G.kingdom].lines[5] || []).flat(); return L.find((u) => UNITS[u].tol.includes('dark')) || L[0]; };
   // ── session 13f: chapter 4's goal line (data/hints.js TUTORIAL_CH4) ──
   // a biome that stays (not covered at the end: the rift's lava), the first colony in one, and its town
@@ -570,18 +577,29 @@ const Mentor = (() => {
     card5: () => !!G.darkSeen || !!homeCol5(),
     home5: () => { if (homeCol5()) return true; const p = homePlan(); return !p || p.army + p.garrison >= SETTLE_MIN + 1; },
     settle5: () => !!homeCol5() || !homePlan(),
-    capital5: () => capitalDark()
+    capital5: () => capitalDark(),
+    // session 16f: chapter 6 (each step before the colony that lives through the ice age is done once it stands)
+    temp6: () => !!G.tempSeen || !!homeCol6(),
+    // (not asked of armies that cannot breathe on its tile — the water armies of four kingdoms start in the harbour: their
+    // land creatures wait in the garrison, and the home step swaps them in)
+    mud6: () => { const m = objectById('srcMud'); return !m || m.owner === 'player' || !!homeCol6() || G.leaders.every((x) => notBreathing(x.army, m.x, m.y).length > 0); },
+    // (a kingdom with no land creature at levels 1–2 — the Sea Dwellers — takes its nitrogen from the Whale Pump in the sea)
+    pump6: () => { const u = objectById('srcUp'), land12 = (KINGDOMS[G.kingdom].lines[6] || []).slice(0, 2).flat().some((x) => canLive({ u: x }, ['land'])); if (land12 || !u || u.owner === 'player' || ownedN()) return true; const g = guardOf(u), l = G.leaders[0], est = g && l && G.day > 3 * DAYS_PER_WEEK && battleEstimate(l, g); return !!est && est.wins * 2 < est.runs; },
+    card6: () => !!G.iceSeen || !!homeCol6(),
+    home6: () => { if (homeCol6()) return true; const p = homePlan(); return !p || p.army + p.garrison >= SETTLE_MIN + 1; },
+    settle6: () => !!homeCol6() || !homePlan(),
+    capital6: () => capitalIce()
   };
   function tutStep() {
-    if (!G || !on() || G.result || G.battle || G.after || G.chapter > 5) return null;
+    if (!G || !on() || G.result || G.battle || G.after || G.chapter > 6) return null;
     const skip = G.tutSkip || {}, done = G.tutDone || (G.tutDone = {});
     // a step once done stays done (a source a hunter took back does not bring the line back to it); once a settlement
     // stands only the count of biomes is left
-    const list = G.chapter === 5 ? TUTORIAL_CH5 : G.chapter === 4 ? TUTORIAL_CH4 : G.chapter === 3 ? TUTORIAL_CH3 : G.chapter === 2 ? TUTORIAL_CH2 : settled() ? TUTORIAL.filter((st) => st.id === 'more') : TUTORIAL;
+    const list = G.chapter === 6 ? TUTORIAL_CH6 : G.chapter === 5 ? TUTORIAL_CH5 : G.chapter === 4 ? TUTORIAL_CH4 : G.chapter === 3 ? TUTORIAL_CH3 : G.chapter === 2 ? TUTORIAL_CH2 : settled() ? TUTORIAL.filter((st) => st.id === 'more') : TUTORIAL;
     for (const st of list) {
       if (skip[st.id] || done[st.id]) continue;
       // (the count of biomes and the Cold Sea's acid are checked anew: a later colony may need it)
-      if (DONE[st.id]()) { if (!['more', 'more2', 'more3', 'acid', 'dryHome', 'capital5'].includes(st.id)) done[st.id] = true; continue; }
+      if (DONE[st.id]()) { if (!['more', 'more2', 'more3', 'acid', 'dryHome', 'capital5', 'capital6'].includes(st.id)) done[st.id] = true; continue; }
       return st;
     }
     return null;
@@ -661,6 +679,8 @@ const Mentor = (() => {
     if (landOnly && (st.id === 'incubator' || st.id === 'leader2')) st = Object.assign({}, st, { text: st.id === 'incubator' ? 'Build the Leader Incubator: two Leaders settle two biomes at once' : 'Hatch the second Leader: two Leaders settle two biomes at once' });
     if (st.id === 'incubator') return build('incubator');
     // session 14f: chapter 5's line
+    // session 16f: chapter 6's line
+    if (G.chapter === 6) { const t6 = target6(st, l, cap, walk, asm, town, build); if (t6) return t6; }
     if (G.chapter === 5) { const t5 = target5(st, l, cap, walk, asm, town, build); if (t5) return t5; }
     // session 13f: chapter 4's line
     if (G.chapter === 4) { const t4 = target4(st, l, cap, walk, asm, town, build); if (t4) return t4; }
@@ -837,6 +857,42 @@ const Mentor = (() => {
     if (st.id === 'more3') return target4(st, l, cap, walk, asm, town, build);
     return null;
   }
+  // session 16f: where a step of chapter 6's line points: chapter 5's with 🧊 (genes, incubator, leader2 as before; home6
+  // and settle6 are chapter 4's home4 and settle4 with the home side's plan; more3 as chapter 4's)
+  function target6(st, l, cap, walk, asm, town, build) {
+    if (st.id === 'temp6') return { text: tr(st.text), dom: '#cTemp', go: () => UI.open('temp') };
+    if (st.id === 'mud6') return walk(objectById('srcMud'));
+    if (st.id === 'pump6') {
+      // (the Whale Pump's orca beats a start army that lost creatures on the way: the week's new creatures join first,
+      // as settle4 does with its site's guard; after three weeks the step is left — DONE.pump6)
+      const u = objectById('srcUp'), g = guardOf(u), est = g && battleEstimate(l, g);
+      if (est && est.wins * 2 < est.runs) {
+        const tier = [1, 2].find((t) => cap.b['nest' + t] && (cap.avail[t] || 0) > 0), atHome = l.x === cap.x && l.y === cap.y;
+        if (tier && atHome) return nestWay({ kind: 'hire', tier, v: evoOpened(tier)[0] }, tr('Hire more creatures: the guard of the Whale Pump is strong'));
+        if (tier) return walk(cap, tr('Go home and hire more creatures: the guard of the Whale Pump is strong'));
+        return { text: tr('The guard of the Whale Pump is strong: more creatures hatch on day {d}', { d: weekOf(G.day) * DAYS_PER_WEEK + 1 }), dom: '#endDay', go: () => Play.endDay() };
+      }
+      return walk(u);
+    }
+    if (st.id === 'card6') {
+      const u = iceUnit6();
+      return { text: tr(st.text, { unit: Txt.unit(u) }), go: () => { G.iceSeen = true; Save.save(); UI.open('atlasCard', { id: 'u:' + u }); updateTut(); } };
+    }
+    if (st.id === 'home6') return target4({ id: 'home4', text: st.text }, l, cap, walk, asm, town, build);
+    if (st.id === 'settle6') return target4({ id: 'settle4', text: st.text }, l, cap, walk, asm, town, build);
+    if (st.id === 'capital6') {
+      // (the capital's own conditions at the end — 🐾 and 🧊 —: krill stand the frost but not the land)
+      const cond = condAfter(biomeAt(cap.x, cap.y)) || ['severeCold'], ice = (x) => x.n > 0 && canLive(x, cond);
+      const have = countOf(cap.garrison, ice), text = tr(st.text, { n: SETTLE_MIN, have });
+      // the Leader at home with creatures that stand 🧊 gives them (a Leader whose whole army stands it keeps one)
+      const give = countOf(l.army, ice) - (l.army.every((x) => x.n <= 0 || ice(x)) ? 1 : 0);
+      if (l.x === cap.x && l.y === cap.y && give > 0) return town(text, () => UI.open('colony', { col: cap }));
+      const w = dryWay(cond);
+      return w ? nestWay(w, text, 'garrison', SETTLE_MIN - have) : { text, go: () => UI.open('survival') };
+    }
+    if (st.id === 'more3') return target4(st, l, cap, walk, asm, town, build);
+    return null;
+  }
   // session 13f: where a step of chapter 4's line points (genes, incubator, leader2, acid and more3 as chapter 3's;
   // `settle4` is chapter 2's land step for the realm of the plan: the settlers swapped at home, the guard, the site)
   function target4(st, l, cap, walk, asm, town, build, plan) {
@@ -976,6 +1032,13 @@ const Mentor = (() => {
   // session 14f: chapter 5 — the Light card seen (the goal line's first step); the first starving of the dark week
   GameEvents.on('uiOpen', ({ name }) => { if (G && name === 'light') G.lightSeen = true; });
   GameEvents.on('starve', () => { if (G && G.chapter === 5) say('starve5', {}, () => UI.open('survival')); });
+  // session 16f: chapter 6 — the Temperature card seen (the goal line's first step); the first night the warm-blooded ate
+  // (the way: the Sugar building of the capital, as 16c's warmHungry)
+  GameEvents.on('uiOpen', ({ name }) => { if (G && name === 'temp') G.tempSeen = true; });
+  GameEvents.on('warmFed', (rec) => {
+    if (!G || G.chapter !== 6 || !rec || !rec.used) return;
+    say('warmNight6', { n: fmtNum(rec.used) }, () => { const cap = capital(), key = cap.b.meadow ? 'meadow' : 'garden'; ColonyUI.go({ kind: 'build', key }); });
+  });
   GameEvents.on('fireWarn', (w) => { if (G && G.chapter === 3 && w) say('fireWeek3', {}, () => { UI.closeAll(); Camera.centerOn(w.x, w.y, true); Render.dirty(); }); });
   const flyer = ({ unit }) => { if (G && G.chapter === 3 && UNITS[unit] && (UNITS[unit].traits || []).includes('fly')) say('firstFlyer', { unit: Txt.unit(unit) }, () => UI.open('leader', { l: selLeader() })); };
   for (const ev of ['hired', 'evolved', 'joined', 'dwellingHired']) GameEvents.on(ev, flyer);
@@ -1002,5 +1065,5 @@ const Mentor = (() => {
 
   return { id, pick, faces, face, say, inline, catLine, check, shortage, bubble, updateTut, init, tutStep, tutTarget, skip, line, landWalker,
     plan: () => (G && G.chapter === 2 ? landPlan() : settlers()), landPlan: () => landPlan(), landCol: () => landCol(), homeAir: () => homeAir(), airGo, landGo, landLate, homeGo,
-    homeDry: () => homeDry(), dryWay, homePlan: () => homePlan(), walker4, homeCol4: () => homeCol4(), homeTown4: () => homeTown4(), townCol: () => townCol(), homeCol5: () => homeCol5(), capitalDark: () => capitalDark(), get on() { return on(); } };
+    homeDry: () => homeDry(), dryWay, homePlan: () => homePlan(), walker4, homeCol4: () => homeCol4(), homeTown4: () => homeTown4(), townCol: () => townCol(), homeCol5: () => homeCol5(), capitalDark: () => capitalDark(), homeCol6: () => homeCol6(), capitalIce: () => capitalIce(), get on() { return on(); } };
 })();

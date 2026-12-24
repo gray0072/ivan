@@ -48,6 +48,9 @@ const QuestUI = (() => {
     }
     // (session 14f: the nearest tile of the Gondwana Plain a Leader reaches)
     if (q.kind === 'cross') { const c = crossTarget(); return c ? { x: c.x, y: c.y } : null; }
+    // (session 16f: the nearest tile of the Prairie a Leader reaches; the Messel fossil bed)
+    if (q.kind === 'bridge') { const c = bridgeTarget(); return c ? { x: c.x, y: c.y } : null; }
+    if (q.kind === 'messel') { const o = bedObject(); return o ? { x: o.x, y: o.y } : null; }
     return null;
   }
   // the way to do it (ui/colony.js ColonyUI.go): the path to the tile, or the screen it is done on
@@ -56,7 +59,8 @@ const QuestUI = (() => {
     if (p) return { kind: 'tile', x: p.x, y: p.y };
     // (session 13f: the town's Town Hall, the colony's Meadow)
     if ((q.kind === 'town' || q.kind === 'cycad') && colonyById(q.col)) return { kind: 'colony', id: q.col, card: q.kind === 'town' ? 'townHall' : 'meadow' };
-    return { hire: { kind: 'colony' }, build: { kind: 'colony' }, evolve: { kind: 'colony' }, assemble: { kind: 'book' }, settle: { kind: 'survival' }, darkHome: { kind: 'survival' } }[q.kind] || null;
+    return { hire: { kind: 'colony' }, build: { kind: 'colony' }, evolve: { kind: 'colony' }, assemble: { kind: 'book' }, settle: { kind: 'survival' }, darkHome: { kind: 'survival' },
+      iceReady: { kind: 'survival' }, warmFed: { kind: 'colony' } }[q.kind] || null;
   }
 
   function questBlock(q) {

@@ -153,7 +153,7 @@ const BIOMES = {
     gives: 'The grassland of Africa with lone trees. Weathered Rock (P).' },
   rainforest: { chapter: 6, name: 'Rainforest', color: '#2f7a46', pattern: 'jungle', cond: ['land'], condAfter: ['land'], move: 1.5, light: 3, water: 4,
     gives: 'The warm, wet forest of Africa. It stays green through the ice age.' },
-  antarctica: { chapter: 6, name: 'Antarctica', color: '#c9d9e3', pattern: 'ice', cond: ['land', 'cold'], condAfter: null, move: 1.5, light: 2, water: 2,
+  antarctica: { chapter: 6, name: 'Antarctica', noThe: true, color: '#c9d9e3', pattern: 'ice', cond: ['land', 'cold'], condAfter: null, move: 1.5, light: 2, water: 2,
     gives: 'The land of the South Pole, still with forests. The ice sheet will cover it.' },
   shelf6: { chapter: 6, name: 'Shallow Shelf', color: '#5cb5c2', pattern: 'ripple', cond: ['water'], condAfter: ['land', 'severeCold'], move: 1, light: 3,
     gives: 'A shallow sea between the lands. When the sea falls it becomes land: a bridge to America.' },

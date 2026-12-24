@@ -72,8 +72,21 @@ const AtlasUI = (() => {
     siljan: 'asteroid', raftsCard: 'river', vatteljus: 'shell' });
   Object.assign(FOSSIL_UNIT, { fossilKorsarod: 'osmundaPulchella', fossilFeather: 'archaeopteryx', fossilAnning: 'plesiosaurus', fossilMaiaEgg: 'maiasaura',
     fossilTanis: 'sturgeon' });
+  // session 16f, the cards of chapter 6: a creature, a molecule, a biome or a picture of the chain for each (the Messel bed
+  // shows the dug fossil bed; the sugars of a sugar three molecules side by side)
+  Object.assign(CONCEPT_UNIT, { mammalsName: 'lemming', togetherCard: 'wolf', titanoboaHeat: 'titanoboa', azollaCard: 'azolla', teethGrass: 'steppeHorse',
+    grassBottom: 'c4grass', whalesMammals: 'basilosaurus', biggestAnimal: 'blueWhale', ringedSealRelic: 'ringedSeal', antifreeze: 'icefish', saltFreeze: 'krill',
+    underSnow: 'lemming', warmHive: 'hive', redSnow: 'snowAlga', shellThermometer: 'planktonForam', giantsEnd: 'mammoth', ourFamily: 'darwinius',
+    neanderthals: 'darwinius', paintedCaves: 'caveLion', reindeerPeople: 'reindeer', muskOxSweden: 'muskOx', giantDeerCard: 'giantDeer', panamaBridge: 'titanis',
+    oldTjikko: 'spruce', smilodonCard: 'greatSmilodon' });
+  Object.assign(CONCEPT_MOL, { warmCost: 'glucose', taurineCats: 'taurine', fatStore: 'fat' });
+  Object.assign(CONCEPT_BIOME, { greatHeat: 'rainforest', iceCores: 'antarctica', bolinIpcc: 'steppe', iceSweden: 'scandia', varvesCard: 'lakeForest',
+    landRise: 'coast6', eskersCard: 'steppe', oldGum: 'lakeForest' });
+  Object.assign(CHAIN_PIC, { lessCo2: 'co2Falls', albedoCard: 'albedo', iceCycles: 'cools', bridgesCard: 'bridges', greatCooling: 'cools', seaFallsCard: 'iceSheets',
+    iceAgeCard: 'furLives' });
+  Object.assign(FOSSIL_UNIT, { fossilAmberGecko: 'amberGecko', fossilLyuba: 'mammoth', fossilPakicetus: 'ambulocetus', fossilLaetoli: 'hipparion', fossilPilgrimstad: 'mammoth' });
   const TWINS = { twins: ['chlorophyll', 'haem', 'mol'], seedEgg: ['medullosa', 'hylonomus', 'unit'], starchCellulose: ['starch', 'cellulose', 'mol'] };
-  const TRIPLETS = { threeSugars: ['starch', 'cellulose', 'trehalose'] };
+  const TRIPLETS = { threeSugars: ['starch', 'cellulose', 'trehalose'], milkSugar: ['sucrose', 'trehalose', 'glucose'] };
   function picture(id, size) {
     const c = ATLAS[id];
     if (ICON[id]) return '<span class="atIcon" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.6) + 'px">' + ICON[id] + '</span>';
@@ -87,7 +100,7 @@ const AtlasUI = (() => {
       else if (c.atom || CONCEPT_ATOM[id]) Art.atomBall(c.atom || CONCEPT_ATOM[id], ctx, s / 2, s / 2, s * 0.32);
       else if (c.biome || CONCEPT_BIOME[id]) { const b = c.biome || CONCEPT_BIOME[id]; ctx.fillStyle = BIOMES[b].color; ctx.fillRect(s * 0.1, s * 0.1, s * 0.8, s * 0.8); ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 2; ctx.strokeRect(s * 0.1, s * 0.1, s * 0.8, s * 0.8); }
       else if (id === 'rainforestCollapse') collapse(ctx, s);
-      else if (id === 'fossilBed' || id === 'rhynie' || id === 'joggins' || id === 'ghostRanch' || id === 'jehol') Art.object({ t: 'bed', dug: true }, ctx, s / 2, s / 2, s * 1.15);
+      else if (id === 'fossilBed' || id === 'rhynie' || id === 'joggins' || id === 'ghostRanch' || id === 'jehol' || id === 'messel') Art.object({ t: 'bed', dug: true }, ctx, s / 2, s / 2, s * 1.15);
       // session 11e: the catastrophe of chapter 2 shows a picture of its chain (ui/results.js)
       else if (CHAIN_PIC[id]) ResultsUI.chainArt[CHAIN_PIC[id]](ctx, s);
       else if (c.section === 'fossils') fossil(id, ctx, s);
@@ -158,7 +171,9 @@ const AtlasUI = (() => {
   function params() {
     return { ph: fmtDec(PH_MULT), neutral: fmtDec(PH_NEUTRAL_MULT), food: fmtDec(FOOD_CHAIN_MULT, 2), week: FOOD_CHAIN_WEEK,
       regrow: Math.round(KINGDOMS.micro.trait.regrow * 100), virus: fmtDec(ANTI_MICRO_MULT), decomp: fmtDec(DECOMPOSER_SNOW_MULT), tide: TIDE_BONUS, fos: FOSSIL_MAP_SHOW, fire: FIRE_O2,
-      sail: SAIL_SPEED, fireRisk: FIRE_RISK_O2, drink: WATERHOLE_DAYS[(G && G.difficulty) || 'medium'], wr: WATER_ROOTS, wrMin: WATER_ROOTS_MIN };
+      sail: SAIL_SPEED, fireRisk: FIRE_RISK_O2, drink: WATERHOLE_DAYS[(G && G.difficulty) || 'medium'], wr: WATER_ROOTS, wrMin: WATER_ROOTS_MIN,
+      // (session 16f, chapter 6: hunger, Together, the Temperature at the start and at the end)
+      a: HUNGRY_ATT, max: TOGETHER_MAX, t: CHAPTERS[6].temp, t0: CHAPTERS[6].temp, t1: CHAPTERS[6].cat.pulses[CHAPTERS[6].cat.pulses.length - 1].temp };
   }
 
   // the cards opened (this game and the progress) and those of the chapter

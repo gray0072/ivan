@@ -65,6 +65,7 @@
 //   warnings, the threat card's steps, the end won and lost with the chain).
 //   Session 16d (d16-*, see d16 below; SHOTS_PART=d16): chapter 6's creatures, battle and things (Together, two instincts,
 //   the lair, the Master, the Lookout, a dwelling, the three blueprints).
+//   Session 16f (f16-*, see f16 below; SHOTS_PART=f16): chapter 6's learning (the welcome, the goal line, a quest, a question, atlas cards).
 //   Session 16i (i16-*, see i16 below; SHOTS_PART=i16): the finale "Life on the whole Earth" (each part, its buttons and ways
 //   out, the Earth screen complete) after a real chapter 6 win.
 //   Session 16h (h16-*, see h16 below; SHOTS_PART=h16): chapter 6's drawings (the sheets of every creature, dwelling and
@@ -113,6 +114,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'c15') { await c15({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 's15b') { await s15b({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'f14') { await f14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'f16') { await f16({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 's15d') { await s15d({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 's15a') { await s15a({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'g14') { await g14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
@@ -3843,4 +3845,72 @@ async function h16({ phone, ev, ev0, sleep, log, tap, snap }) {
     }
   }
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
+}
+
+// session 16f (f16-*, EN RU SV, 873 × 393 and 740 × 360, by real taps): chapter 6's learning. A new game of the Mammals in
+// chapter 6 with the hints on → the mentor's welcome of chapter 6 (its greeting: the mentor's line of chapter 6), its
+// button "Temperature" tapped (the Temperature card); the goal line at its first step (the Temperature chip), at the 🧊
+// card step (tapped: the creature's atlas card), at the colony that lives through the ice age and at the capital's
+// garrison of 🧊; the quest "Put 8 creatures that stand 🧊 into the capital's garrison" by a tap on the quest chip, a
+// question of chapter 6 answered by a tap; the atlas cards: salt and the freezing water (its bottom, "with an adult"), the Ice Age,
+// the Laetoli footprints. SHOTS_PART=f16 runs only this part.
+async function f16({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]') || !e.getClientRects().length) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);
+    if (r) { await tap(r[0], r[1]); await sleep(400); return true; }
+    log('ERROR no ' + sel); return false;
+  };
+  const hintOn = (hid) => `[...document.querySelectorAll('.mentor')].some((e) => !!e.offsetParent && e.textContent.includes(tr(HINTS.${hid}.text).split('{')[0].slice(0, 14)))`;
+  const card = async (id, n, end) => {
+    await ev(`(() => { UI.closeAll(); UI.open('atlasCard', { id: '${id}' }); return true; })()`);
+    if (!(await ev0(`UI.name === 'atlasCard' && document.querySelector('#win').textContent.includes(tr(ATLAS_CARDS.${id}.fact).slice(0, 20))`))) log('ERROR no fact on the card ' + id);
+    if (end) await ev(`(() => { const e = [...document.querySelectorAll('#win h3')].pop(); if (e) e.scrollIntoView(); return !!e; })()`);
+    await snap(n);
+  };
+  const step = (id) => `(() => { UI.closeAll(); UI.clearToasts(); G.tutDone = {}; G.tutSkip = {}; for (const st of TUTORIAL_CH6) { if (st.id === '${id}') break; G.tutDone[st.id] = true; } Mentor.updateTut(); return Mentor.tutStep() && Mentor.tutStep().id; })()`;
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', true); I18N.set('${lang}');
+        Play.newGame('warm', 'medium', 6); return true; })()`);
+      await sleep(1200);
+      if (!(await ev0(hintOn('welcome6')))) log('ERROR ' + t + ': no welcome hint of chapter 6');
+      await snap('f16-welcome-' + t);
+      await tapAt('#pop [data-act=go]');
+      await sleep(300);
+      if (!(await ev0(`UI.name === 'temp' && G.tempSeen === true`))) log('ERROR ' + t + ': the welcome button did not open the Temperature card');
+      await snap('f16-temp-' + t);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); for (const k of Object.keys(HINTS)) G.hints[k] = true; G.tempSeen = false; G.tutDone = {}; Mentor.updateTut(); return true; })()`);
+      await sleep(300);
+      if (!(await ev0(`Mentor.tutStep() && Mentor.tutStep().id === 'temp6'`))) log('ERROR ' + t + ': the goal line of chapter 6 does not start at the Temperature chip');
+      await snap('f16-goal-' + t);
+      if ((await ev0(step('card6'))) !== 'card6') log('ERROR ' + t + ': no 🧊 card step');
+      await sleep(300);
+      await snap('f16-goal-card-' + t);
+      await tapAt('#tutBar');
+      await sleep(500);
+      if (!(await ev0(`UI.name === 'atlasCard' && G.iceSeen === true`))) log('ERROR ' + t + ': the 🧊 step did not open a creature card');
+      await snap('f16-goal-card-go-' + t);
+      await ev(step('home6'));
+      await sleep(300);
+      await snap('f16-goal-home-' + t);
+      await ev(step('capital6'));
+      await sleep(300);
+      if (!(await ev0(`Mentor.tutStep() && Mentor.tutStep().id === 'capital6'`))) log('ERROR ' + t + ': no step of the capital\'s garrison');
+      await snap('f16-goal-capital-' + t);
+      await ev(`(() => { UI.closeAll(); G.quest = { week: weekOf(G.day), kind: 'iceReady', target: null, name: null, n: SETTLE_MIN, have: 3, done: false, reward: { sugar: 8 } };
+        G.atlas.mammalsName = 1; G.quiz = { week: weekOf(G.day), id: 'mammals6', ans: null }; HUD.update(); return true; })()`);
+      await tapAt('#cQuest');
+      await snap('f16-quest-' + t);
+      await ev(`(() => { UI.open('quiz'); return true; })()`);
+      await sleep(300);
+      await snap('f16-quiz-ask-' + t);
+      await tapAt('#win [data-act=ans][data-i="0"]');
+      await snap('f16-quiz-' + t);
+      await card('saltFreeze', 'f16-card-salt-' + t, true);
+      await card('iceAgeCard', 'f16-card-iceage-' + t);
+      await card('fossilLaetoli', 'f16-card-laetoli-' + t);
+    }
+  }
 }

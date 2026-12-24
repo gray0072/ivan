@@ -35,7 +35,11 @@ const QUEST_ORDER_CH4 = ['capture', 'town', 'drink', 'hire', 'landColony', 'asse
 // chapter 5's
 // (session 14g: and drift on a raft to the far coast, after the High Sea split the land)
 const QUEST_ORDER_CH5 = ['capture', 'darkHome', 'cross', 'hire', 'feather', 'raft', 'assemble', 'guard', 'evolve', 'humus', 'settle', 'landColony', 'build', 'snow'];
-const questOrder = () => (G.chapter === 5 ? QUEST_ORDER_CH5 : G.chapter === 4 ? QUEST_ORDER_CH4 : G.chapter === 3 ? QUEST_ORDER_CH3 : twoRealms() ? QUEST_ORDER_CH2 : QUEST_ORDER);
+// session 16f, chapter 6 (spec/chapter6.md › 12.3): creatures that stand 🧊 in the capital's garrison (the capital counts
+// at the end), the warm creatures fed night after night, the walk to America over the land bridge (after the sea falls),
+// the Messel fossil bed; chapter 5's darkHome, cross, feather and raft are not chapter 6's
+const QUEST_ORDER_CH6 = ['capture', 'iceReady', 'hire', 'warmFed', 'bridge', 'assemble', 'messel', 'guard', 'evolve', 'humus', 'settle', 'landColony', 'build', 'snow'];
+const questOrder = () => (G.chapter === 6 ? QUEST_ORDER_CH6 : G.chapter === 5 ? QUEST_ORDER_CH5 : G.chapter === 4 ? QUEST_ORDER_CH4 : G.chapter === 3 ? QUEST_ORDER_CH3 : twoRealms() ? QUEST_ORDER_CH2 : QUEST_ORDER);
 // session 13f: the waterholes a Leader that may drink this week reaches within the quest's days (nearest first), and
 // the settlement in a biome that stays that can raise its Town Hall today, or its Plant Meadow to the Cycad Garden
 const waterholesFor = (l) => (canDrink(l) ? G.objects.filter((o) => o.t === 'waterhole').map((o) => ({ o, p: l.x === o.x && l.y === o.y ? null : findPath(l, o.x, o.y) }))
@@ -90,6 +94,28 @@ function raftTarget() {
       if (!to || guardOf(o) || zoneAt(o.x, o.y) || !isSeen(o.x, o.y) || notBreathing(l.army, to.x, to.y).length || leaderAt(o.x, o.y) || leaderAt(to.x, to.y)) continue;
       const p = findPath(l, o.x, o.y);
       if (p && p.days <= questReach() && (!best || p.days < best.days)) best = { l, o, days: p.days };
+    }
+  }
+  return best;
+}
+// session 16f: the creatures of the capital's garrison that stand 🧊 (chapter 6's end); the nearest tile of the Prairie
+// (America) a Leader reaches within the quest's days, out of every neutral's zone → { l, x, y, days } or null; the nights
+// in a row the warm creatures must eat
+// (the capital's own conditions at the end, 🐾 and 🧊: krill stand the frost but not the land)
+const iceLives = (s) => { const c = capital(); return s.n > 0 && canLive(s, (c && condAfter(biomeAt(c.x, c.y))) || ['severeCold']); };
+const iceHomeCount = () => capital().garrison.filter(iceLives).reduce((a, s) => a + s.n, 0);
+const WARM_FED_NIGHTS = 5;
+function bridgeTarget() {
+  let best = null;
+  for (const l of G.leaders) {
+    if (!armyCount(l.army)) continue;
+    const cand = [];
+    for (let y = 0; y < G.map.h; y++) for (let x = 0; x < G.map.w; x++) {
+      if (biomeAt(x, y) === 'prairie' && !zoneAt(x, y) && !objectAt(x, y)) cand.push({ x, y, d: Math.max(Math.abs(x - l.x), Math.abs(y - l.y)) });
+    }
+    for (const c of cand.sort((a, b) => a.d - b.d).slice(0, 6)) {
+      const p = findPath(l, c.x, c.y);
+      if (p && p.days <= questReach() && (!best || p.days < best.days)) best = { l, x: c.x, y: c.y, days: p.days };
     }
   }
   return best;
@@ -312,6 +338,44 @@ const QUEST_TRY = {
     const t = raftTarget();
     return t ? { target: t.o.id, n: 1 } : null;
   },
+  // ── session 16f: the kinds of chapter 6 ──
+  // SETTLE_MIN creatures that stand 🧊 in the capital's garrison, when the Nests and the Leaders have them now
+  iceReady() {
+    if (G.chapter !== 6) return null;
+    const have = iceHomeCount(), cap = capital();
+    if (have >= SETTLE_MIN) return null;
+    let hire = 0;
+    for (let t = 1; t <= 5; t++) if (cap.b['nest' + t]) for (const x of nestUnits(t)) if (iceLives({ u: x.u, v: x.v, n: 1 })) hire = Math.max(hire, maxHire(cap, t, x.v));
+    let can = have + hire;
+    for (const l of G.leaders) {
+      const p = l.x === cap.x && l.y === cap.y ? { days: 0 } : findPath(l, cap.x, cap.y);
+      if (!p || p.days > questReach()) continue;
+      const ice = l.army.filter(iceLives);
+      can += ice.reduce((a, s) => a + s.n, 0);
+      if (ice.length && ice.length === l.army.length && G.leaders.length === 1) can -= Math.min(...ice.map((s) => s.n));
+    }
+    return can >= SETTLE_MIN ? { n: SETTLE_MIN, have } : null;
+  },
+  // the warm creatures fed WARM_FED_NIGHTS nights in a row (fat counts: a free army is fed), when there are warm
+  // creatures and the Sugar for those nights now, and the end is further away
+  warmFed() {
+    if (G.chapter !== 6 || daysLeft() <= WARM_FED_NIGHTS) return null;
+    const w = warmNow();
+    if (!w.stacks.length || (G.stock.sugar || 0) < WARM_FED_NIGHTS * w.food) return null;
+    return { n: WARM_FED_NIGHTS };
+  },
+  // a Leader walks to America (the Prairie) once the sea has fallen and the land is one (the land bridge)
+  bridge() {
+    if (G.chapter !== 6 || pulsesDone() < 2 || G.leaders.some((l) => biomeAt(l.x, l.y) === 'prairie')) return null;
+    return bridgeTarget() ? { n: 1 } : null;
+  },
+  // dig at the Messel fossil bed: it is marked on the map, not dug, and a Leader reaches it within the quest's days
+  messel() {
+    if (G.chapter !== 6 || !G.bed || G.bed.dug) return null;
+    const o = bedObject();
+    if (!o || guardOf(o) || zoneAt(o.x, o.y)) return null;
+    return G.leaders.some((l) => (l.x === o.x && l.y === o.y) || ((findPath(l, o.x, o.y) || { days: Infinity }).days < questReach())) ? { n: 1 } : null;
+  },
   build() {
     const col = capital();
     return Object.keys(BUILDINGS).some((k) => canBuild(col, k).ok) ? { n: 1 } : null;
@@ -466,3 +530,20 @@ GameEvents.on('moved', ({ leader, jump }) => {
   const o = G && G.chapter === 5 && jump && leader ? objectAt(leader.x, leader.y) : null;
   if (o && o.t === 'raft') questCount('raft', 1, o.pair);
 });
+// session 16f: the quests of chapter 6 — the creatures that stand 🧊 in the capital's garrison (counted again whenever
+// creatures move), the warm creatures fed (a hungry night starts the count again), a Leader in America, the bed dug
+function iceReadyCheck() {
+  const q = G && G.quest;
+  if (!q || q.done || q.kind !== 'iceReady') return;
+  const n = iceHomeCount();
+  if (n > q.have) questCount('iceReady', n - q.have);
+}
+for (const ev of ['hired', 'transferred', 'rearranged', 'dayEnd']) GameEvents.on(ev, iceReadyCheck);
+GameEvents.on('warmFed', (rec) => {
+  const q = G && G.quest;
+  if (!q || q.done || q.kind !== 'warmFed' || !rec) return;
+  if (rec.hungry.length) { q.have = 0; return; }
+  if (rec.ate.length || rec.free.length) questCount('warmFed', 1);
+});
+GameEvents.on('moved', ({ leader }) => { if (G && G.chapter === 6 && leader && biomeAt(leader.x, leader.y) === 'prairie') questCount('bridge', 1); });
+GameEvents.on('dug', () => { if (G && G.chapter === 6) questCount('messel', 1); });

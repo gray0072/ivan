@@ -68,6 +68,8 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // session 14c screens: l14-hud, l14-light, l14-light-bottom, l14-threat, l14-pulse, l14-pulse-bottom, l14-hud-dark, l14-light-dark,
 // l14-light-dark-bottom, l14-starve, l14-surv, l14-surv-bottom, l14-nest, l14-refuse, l14-join, l14-asm-sucrose, l14-asm-melanin,
 // l14-asm-collagen (chapter 5's light and the dark)
+// session 16f screens: f16-welcome, f16-goal, f16-goal-card, f16-goal-home, f16-goal-capital, f16-warm-night, f16-together,
+// f16-quest, f16-quiz-wrong, f16-salt, f16-salt-bottom, f16-iceage, f16-laetoli, f16-family, f16-messel (chapter 6's learning)
 // session 16d screens: d16-battle, d16-pack, d16-lair, d16-boss, d16-lookout, d16-dwelling, d16-asm-glycerol, d16-asm-fat,
 // d16-asm-taurine (chapter 6's creatures, battle and things)
 // session 16h screens: h16-nests, h16-antnest, h16-lake, h16-savanna, h16-jungle, h16-fat (chapter 6's drawings: two
@@ -597,6 +599,47 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await ev(`(() => { UI.closeAll(); UI.clearToasts(); Play.newGame('warm', 'medium', 6); UI.closeAll(); UI.clearToasts(); const n = G.neutrals.find((x) => x.boss); UI.open('fight', { n }); return true; })()`);
       await snap('e16-boss-card', 700);
       await ev(`(() => { UI.closeAll(); UI.clearToasts(); return true; })()`);
+      // session 16f: chapter 6's learning — the welcome (the Temperature chip), the goal line at its first step, the 🧊 card
+      // step, the colony and the capital's garrison of 🧊, the warm night's hint, Together's line on the first fight card,
+      // the quest of the 🧊 home, a question of chapter 6 (answered wrong), the atlas cards: salt and freezing (its bottom),
+      // the Ice Age, Laetoli, our family, the Messel pit
+      if (['f16-welcome', 'f16-goal', 'f16-goal-card', 'f16-goal-home', 'f16-goal-capital', 'f16-warm-night', 'f16-together', 'f16-quest', 'f16-quiz-wrong',
+        'f16-salt', 'f16-salt-bottom', 'f16-iceage', 'f16-laetoli', 'f16-family', 'f16-messel'].some(want)) {
+        await ev(`(() => { UI.closeAll(); Play.toStart(); Settings.set('hints', true); Settings.set('science', 'basic'); Play.newGame('warm', 'medium', 6); return true; })()`);
+        await snap('f16-welcome', 900);
+        await ev(`(() => { UI.closeAll(); UI.clearToasts(); for (const h of Object.keys(HINTS)) G.hints[h] = true; G.tempSeen = false; Mentor.updateTut(); return Mentor.tutStep() && Mentor.tutStep().id; })()`);
+        await snap('f16-goal');
+        const f16step = (id) => `(() => { UI.closeAll(); UI.clearToasts(); G.tutDone = {}; G.tutSkip = {}; for (const st of TUTORIAL_CH6) { if (st.id === '${id}') break; G.tutDone[st.id] = true; } Mentor.updateTut(); return Mentor.tutStep() && Mentor.tutStep().id; })()`;
+        await ev(f16step('card6'));
+        await snap('f16-goal-card');
+        await ev(f16step('home6'));
+        await snap('f16-goal-home');
+        await ev(f16step('capital6'));
+        await snap('f16-goal-capital');
+        await ev(`(() => { UI.closeAll(); UI.clearToasts(); delete G.hints.warmNight6; Mentor.say('warmNight6', { n: 6 }, () => {}); return true; })()`);
+        await snap('f16-warm-night', 700);
+        await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.stats.battles = 0; delete G.hints.together6; const n = G.neutrals.find((x) => !x.boss && !x.hunter && x.id === 'gF'); const l = selLeader(); l.x = n.x - 1; l.y = n.y; reveal(l.x, l.y, 3);
+          Camera.centerOn(l.x, l.y, true); Render.reset(); HUD.update(); UI.open('fight', { n }); return true; })()`);
+        await snap('f16-together');
+        await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.quest = { week: weekOf(G.day), kind: 'iceReady', target: null, name: null, n: SETTLE_MIN, have: 3, done: false, reward: { sugar: 8 } };
+          G.atlas.mammalsName = 1; G.quiz = { week: weekOf(G.day), id: 'mammals6', ans: null }; HUD.update(); UI.open('quest'); return true; })()`);
+        await snap('f16-quest');
+        await ev(`(() => { UI.open('quiz'); const i = quizChoices('mammals6').findIndex((c) => !c.right); document.querySelector('#win [data-act=ans][data-i="' + i + '"]').click(); return true; })()`);
+        await snap('f16-quiz-wrong');
+        await ev(`(() => { UI.closeAll(); Settings.set('hints', false); Cheats.atlas(); UI.open('atlasCard', { id: 'saltFreeze' }); return true; })()`);
+        await snap('f16-salt');
+        await ev(`(() => { const e = [...document.querySelectorAll('#win h3')].pop(); if (e) e.scrollIntoView(); return !!e; })()`);
+        await snap('f16-salt-bottom');
+        await ev(`(() => { UI.open('atlasCard', { id: 'iceAgeCard' }); return true; })()`);
+        await snap('f16-iceage');
+        await ev(`(() => { UI.open('atlasCard', { id: 'fossilLaetoli' }); return true; })()`);
+        await snap('f16-laetoli');
+        await ev(`(() => { UI.open('atlasCard', { id: 'ourFamily' }); return true; })()`);
+        await snap('f16-family');
+        await ev(`(() => { UI.open('atlasCard', { id: 'messel' }); return true; })()`);
+        await snap('f16-messel');
+        await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+      }
       // session 14b: the dinosaurs — chapter 5's start card with the Reptiles picked, a battle of a Reptile army of chapter
       // 5 (the sauropod rising above its hex, the ground bird), an Oryctodromeus stack's card with its 🌑 chip, the Level
       // 1 Nest with the developed form open (its 🌑 chip in the numbers' line)

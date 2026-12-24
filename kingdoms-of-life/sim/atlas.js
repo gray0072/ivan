@@ -80,8 +80,9 @@ GameEvents.on('hired', ({ unit }) => atlasMeet(unit));
 GameEvents.on('joined', ({ unit }) => atlasMeet(unit));
 GameEvents.on('dwellingHired', ({ unit }) => atlasMeet(unit));
 GameEvents.on('carcass', () => atlasOpen('foodFall'));
-// (session 14f: chapter 5's dwellings open their cards by DWELLING_CARDS_5, below — data/objects.js is 14d's)
-GameEvents.on('dwellingTaken', ({ obj }) => atlasOpen((DWELLING_KINDS[obj.unit] || {}).card || DWELLING_CARDS_5[obj.unit] || 'jellyfishLife'));
+// (session 14f: chapter 5's dwellings open their cards by DWELLING_CARDS_5, below — data/objects.js is 14d's; session 16f:
+// chapter 6's by DWELLING_CARDS_6, not the polyps' card)
+GameEvents.on('dwellingTaken', ({ obj }) => atlasOpen((DWELLING_KINDS[obj.unit] || {}).card || DWELLING_CARDS_5[obj.unit] || DWELLING_CARDS_6[obj.unit] || 'jellyfishLife'));
 GameEvents.on('trained', () => atlasOpen('tides'));
 // session 10d: the first piece of the fossil map (the fossil bed's card opens when it is dug: sim/fossils.js)
 GameEvents.on('fossilPiece', () => atlasOpen('fossilHunt'));
@@ -352,3 +353,91 @@ GameEvents.on('dayEnd', () => {
 });
 // the end of chapter 5: who lived through the dark, the fern spike, the small mammals after it, the volcanoes of India
 GameEvents.on('chapterEnd', () => { if (ch5()) for (const id of ['darkWinter', 'whoLived', 'chainBottom', 'fernSpike', 'smallHidden', 'deccan']) atlasOpen(id); });
+
+// ── session 16f: the cards of chapter 6 "Age of Mammals" (data/atlas.js, spec/chapter6.md › 12.2), each at its first
+// meeting; only in chapter 6 ──
+const CH6_MEET = {
+  lemming: ['underSnow'], commonLizard: ['underSnow'], wolf: ['togetherCard'], muskOx: ['muskOxSweden', 'togetherCard'], emperorPenguin: ['togetherCard'],
+  titanoboa: ['titanoboaHeat'], azolla: ['azollaCard'], eurohippus: ['teethGrass'], steppeHorse: ['teethGrass'], hipparion: ['teethGrass'],
+  earlyGrass: ['grassBottom'], c4grass: ['grassBottom'], ambulocetus: ['whalesMammals'], basilosaurus: ['whalesMammals'], livyatan: ['whalesMammals'],
+  blueWhale: ['biggestAnimal', 'whalesMammals'], puijila: ['ringedSealRelic'], ringedSeal: ['ringedSealRelic'], icefish: ['antifreeze'],
+  mourningCloak: ['antifreeze'], permafrost: ['antifreeze'], copepod: ['saltFreeze'], krill: ['saltFreeze'], seaIceAlgae: ['saltFreeze'], hive: ['warmHive'],
+  snowAlga: ['redSnow'], planktonForam: ['shellThermometer'], mammoth: ['giantsEnd'], woollyRhino: ['giantsEnd', 'paintedCaves'], caveLion: ['paintedCaves'],
+  darwinius: ['ourFamily'], reindeer: ['reindeerPeople'], dryas: ['reindeerPeople'], giantDeer: ['giantDeerCard'], titanis: ['panamaBridge'],
+  glyptodon: ['panamaBridge'], megatherium: ['panamaBridge'], spruce: ['oldTjikko'], greatSmilodon: ['smilodonCard'], smilodon: ['smilodonCard']
+};
+// the dwellings of chapter 6 (data/maps/ch6.js): the card each opens when it is taken (read by the `dwellingTaken`
+// listener above, after DWELLING_KINDS' own `card`; before 16f they opened the polyps' card of chapter 1)
+const DWELLING_CARDS_6 = { reindeer: 'reindeerPeople', gastornis: 'greatHeat', amberAnt: 'fossilAmberGecko', reindeerLichen: 'reindeerPeople', earlyGrass: 'grassBottom', puijila: 'ringedSealRelic' };
+const ch6 = () => G && G.chapter === 6;
+function atlasMeet6(u) {
+  if (!ch6() || !UNITS[u]) return;
+  for (const id of CH6_MEET[u] || []) atlasOpen(id);
+  // the first Mammal: the mammals' card (and their warm blood)
+  if (UNITS[u].kingdom === 'warm') atlasOpen('mammalsName');
+}
+GameEvents.on('battleStart', ({ battle }) => {
+  if (!ch6()) return;
+  for (const s of battle.stacks) atlasMeet6(s.u);
+  // the first battle of a kingdom with Together (the Mammals): Together
+  if (KINGDOMS[G.kingdom] && KINGDOMS[G.kingdom].battleRule === 'together') atlasOpen('togetherCard');
+});
+for (const ev of ['hired', 'joined', 'dwellingHired', 'evolved']) GameEvents.on(ev, ({ unit }) => atlasMeet6(unit));
+GameEvents.on('assembled', ({ mol }) => {
+  if (!ch6()) return;
+  const card = { glycerol: 'antifreeze', fat: 'fatStore', taurine: 'taurineCats' }[mol];
+  if (card) atlasOpen(card);
+  if (mol === 'fat') atlasOpen('milkSugar');
+});
+// the Master beaten: its blueprint (taurine) and its card
+GameEvents.on('blueprint', ({ mol, boss }) => { if (ch6() && boss) { atlasOpen('smilodonCard'); if (mol === 'taurine') atlasOpen('taurineCats'); } });
+GameEvents.on('visited', ({ obj }) => {
+  if (!ch6() || !obj) return;
+  if (obj.card === 'fossilLaetoli') { atlasOpen('ourFamily'); atlasOpen('neanderthals'); }
+  if (obj.card === 'fossilLyuba') atlasOpen('giantsEnd');
+  if (obj.card === 'fossilPakicetus') atlasOpen('whalesMammals');
+  if (obj.card === 'fossilPilgrimstad') atlasOpen('iceSweden');
+  if (obj.card === 'fossilAmberGecko') atlasOpen('greatHeat');
+  if (obj.t === 'lookout') atlasOpen('eskersCard');
+});
+GameEvents.on('captured', ({ obj }) => {
+  if (!ch6() || !obj) return;
+  if (obj.kind === 'whalePump') atlasOpen('biggestAnimal');
+  if (obj.kind === 'weatheredRock') atlasOpen('lessCo2');
+  if (obj.kind === 'amberResin') atlasOpen('fossilAmberGecko');
+});
+GameEvents.on('moved', ({ leader }) => {
+  if (!ch6() || !leader) return;
+  const b = biomeAt(leader.x, leader.y);
+  if (b === 'scandia') atlasOpen('iceSweden');
+  if (b === 'antarctica') atlasOpen('iceCores');
+  if (b === 'savanna') atlasOpen('grassBottom');
+  if (b === 'prairie') atlasOpen('panamaBridge');
+  // (the Shallow Shelf walked on after the sea fell: the land bridges)
+  if (b === 'shelf6' && (condAt(leader.x, leader.y) || []).includes('land')) atlasOpen('bridgesCard');
+});
+// the Temperature card, first open: the ice comes and goes; the air card (the CO₂ bar): the ice cores
+GameEvents.on('uiOpen', ({ name }) => {
+  if (!ch6()) return;
+  if (name === 'temp') { atlasOpen('iceCycles'); if (G.pulses && G.pulses.length) atlasOpen('bolinIpcc'); }
+  if (name === 'air') atlasOpen('iceCores');
+});
+// the first night the warm-blooded ate: warm blood costs food
+GameEvents.on('warmFed', (rec) => { if (ch6() && rec && (rec.ate.length || rec.hungry.length)) atlasOpen('warmCost'); });
+// the pulses: the Great Cooling (less CO₂, albedo, the red snow), the sea falling (the bridges, the ice cycles)
+GameEvents.on('pulse', (rec) => {
+  if (!ch6() || !rec) return;
+  if (rec.k === 1) { atlasOpen('lessCo2'); atlasOpen('albedoCard'); }
+  if (rec.k === 2) { atlasOpen('bridgesCard'); atlasOpen('iceCycles'); }
+});
+// the days: the great heat after the first day, the mammals on day 2, the less CO₂ on day 8; Sweden under the ice a
+// week before the end
+GameEvents.on('dayEnd', () => {
+  if (!ch6() || G.result) return;
+  atlasOpen('greatHeat');
+  if (G.day >= 2) atlasOpen('mammalsName');
+  if (G.day >= DAYS_PER_WEEK + 1) atlasOpen('lessCo2');
+  if (daysLeft() <= CAT_WARN_DAYS[0]) atlasOpen('iceSweden');
+});
+// the end of chapter 6: Sweden after the ice (the varves, the land rising, the eskers), the giants' end, the first people
+GameEvents.on('chapterEnd', () => { if (ch6()) for (const id of ['iceAgeCard', 'iceSweden', 'varvesCard', 'landRise', 'eskersCard', 'giantsEnd', 'reindeerPeople', 'oldGum']) atlasOpen(id); });

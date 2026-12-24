@@ -48,6 +48,11 @@
 //      live in the dark: a Nest, its Evolution, the hire; the walk, the colony; the second Leader; the capital's garrison),
 //      to a capital with SETTLE_MIN creatures that live in the dark and one more biome that lives through the dark, both
 //      before the asteroid (the capital counts at the end); the stage hints of chapter 5 lead somewhere.
+//  13. (session 16f) chapter 6's goal line starts at the Temperature chip and on Easy leads each of the six kingdoms, step
+//      by step (the Temperature, the Lake Mud, the Gene Vault, the 🧊 on a creature card, the settlers that stand 🧊: a
+//      Nest, its Evolution, the hire; the walk, the colony; the second Leader; the capital's garrison), to a capital with
+//      SETTLE_MIN creatures that stand 🧊 and one more biome that lives through the ice age, both before the end (the
+//      capital counts at the end); the stage hints of chapter 6 lead somewhere.
 // Prints each failure ("FAIL …"), the newcomer's days with --log, a count; exits 1 on a failure.
 //
 //   node kingdoms-of-life/tools/newbie-check.js [--log] [--seed N]
@@ -230,6 +235,8 @@ function newbie(opt) {
     // session 16e, chapter 6: the survival list, the threat map, a colony, the capital and the map are always there
     ice6: () => null, coolWarn6: () => null, coolNear6: () => null, coolRisk6: () => null,
     seaWarn6: () => null, seaNear6: () => null, seaRisk6: () => null, bridge6: () => null, iceHome6: () => null,
+    // session 16f, chapter 6: the Temperature card and the capital's Meadow are always there
+    welcome6: () => null, warmNight6: () => null, warmHungry: () => null,
     // session 13f, chapter 4: the calendar, the map and the town are always there
     welcome4: () => null, dryWeek: () => null, waterhole1: () => null, town4: () => null,
     // session 12f, chapter 3: the air card, a colony, the Leader card and the map are always there
@@ -401,7 +408,20 @@ function newbie(opt) {
       if (moved) say('the creatures of the dark stay home: ' + darkCount(col.garrison));
       if (moved) return true;
     }
-    if (t.step === 'settle4' || t.step === 'drink' || t.step === 'settle5' || t.step === 'home5') {
+    // session 16f: chapter 6 — the Temperature card and a creature card with 🧊 looked at; the capital's creatures that
+    // stand 🧊 given to the garrison at home; the settlers and the colony as chapter 5's
+    if (t.step === 'temp6') { G.tempSeen = true; say('opened the Temperature card'); return true; }
+    if (t.step === 'card6') { G.iceSeen = true; say('looked at ' + t.text); return true; }
+    if (t.step === 'capital6' && l.x === col.x && l.y === col.y) {
+      const ice = (s) => s.n > 0 && canLive(s, condAfter(biomeAt(col.x, col.y)));
+      let moved = false;
+      for (let i = l.army.length - 1; i >= 0; i--) if (ice(l.army[i]) && (l.army.length > 1 || G.leaders.length > 1) && transfer(col, l, 'toGarrison', i).ok) moved = true;
+      const i0 = l.army.findIndex((s) => s.n > 1 && ice(s));
+      if (!moved && i0 >= 0 && moveTroops(col, l, { side: 'army', i: i0 }, { side: 'garrison', j: null }, l.army[i0].n - 1).ok) moved = true;
+      if (moved) say('the creatures that stand hard frost stay home: ' + iceCount(col.garrison));
+      if (moved) return true;
+    }
+    if (t.step === 'settle4' || t.step === 'drink' || t.step === 'settle5' || t.step === 'home5' || t.step === 'settle6' || t.step === 'home6') {
       const p = Mentor.homePlan();
       if (!p) return false;
       const walker = Mentor.walker4(p);
@@ -412,7 +432,7 @@ function newbie(opt) {
         if (moved) say('the settlers join the Leader: ' + l.army.map((s) => s.n + ' ' + s.u).join(', '));
         return moved;
       }
-      if ((t.step === 'settle4' || t.step === 'settle5') && l.x === p.site.x && l.y === p.site.y && !colonyAt(l.x, l.y)) {
+      if ((t.step === 'settle4' || t.step === 'settle5' || t.step === 'settle6') && l.x === p.site.x && l.y === p.site.y && !colonyAt(l.x, l.y)) {
         const live = l.army.map((s, i) => i).filter((i) => p.fit(l.army[i])), big = live.slice().sort((a, b) => l.army[b].n - l.army[a].n)[0];
         const r = settle(l, live.map((i) => (i === big ? { i, n: l.army[i].n - 1 } : i)));
         if (r.ok) say('founded the colony at ' + p.site.id); else say('settle refused: ' + why(r));
@@ -453,6 +473,8 @@ function newbie(opt) {
   else if (CH === 3) ok(t0 && t0.step === 'peat', K + ': chapter 3\'s goal line asks first for the Peat (' + (t0 && t0.step) + ')');
   // (session 13f: chapter 4's goal line starts at the calendar of the monsoon)
   // (session 14f: chapter 5's goal line starts at the Light chip)
+  // (session 16f: chapter 6's goal line starts at the Temperature chip)
+  else if (CH === 6) ok(t0 && t0.step === 'temp6', K + ': chapter 6\'s goal line asks first for the Temperature chip (' + (t0 && t0.step) + ')');
   else if (CH === 5) ok(t0 && t0.step === 'light5', K + ': chapter 5\'s goal line asks first for the Light chip (' + (t0 && t0.step) + ')');
   else if (CH === 4) ok(t0 && t0.step === 'calendar', K + ': chapter 4\'s goal line asks first for the calendar (' + (t0 && t0.step) + ')');
   else if (CH === 1) ok(t0 && t0.step === 'glucose', K + ': the tutorial starts with glucose');
@@ -603,12 +625,34 @@ function newbie(opt) {
     if (done5()) ok(!t || ['incubator', 'leader2', 'capital5', 'more3'].includes(t.step), K + ': after the home and the colony the goal line goes on to the count of biomes (' + (t && t.step) + ')');
     out.goal = 'capital ' + darkCount(col.garrison) + ' of the dark, colony ' + (hc ? 'in the ' + biomeAt(hc.x, hc.y) : 'none') + ' on day ' + G.day + ' (the asteroid on day ' + imp + '), steps ' + stepsSeen.join(' ') + ', then "' + (t && t.text) + '"';
   }
+  // session 16f: on Easy chapter 6's goal line leads the newcomer to a capital with SETTLE_MIN creatures that stand 🧊
+  // and one more biome that lives through the ice age, before the end
+  if (opt.difficulty === 'easy' && CH === 6) {
+    const end = G.catDay, done6 = () => Mentor.capitalIce() && !!Mentor.homeCol6();
+    for (let day = G.day; day < end && !G.result && !done6(); day++) {
+      hintsNow();
+      for (let k = 0; k < 10; k++) {
+        const t = tutorialLine();
+        if (!t || t.dom === '#endDay') break;
+        if (k === 0) say('ice goal ' + t.step + ' "' + t.text + '" [' + G.leaders.map((x) => x.id + '@' + x.x + ',' + x.y + ' ' + x.army.map((s) => s.n + ' ' + s.u).join('+')).join('; ') + '] home ' + colonyFate(col, catPulses().length).n);
+        let done = hands(t);
+        if (!done && t.tile && L().mp >= 1) { const w = walkTo(t.tile.x, t.tile.y); done = w === 'there' || w === 'tired'; }
+        if (!done) break;
+      }
+      endDay();
+    }
+    const hc = Mentor.homeCol6(), t = Mentor.tutTarget();
+    ok(done6() && G.day < end, K + ': the goal line led to a capital with ' + SETTLE_MIN + ' creatures that stand 🧊 (' + colonyFate(col, catPulses().length).n + ') and one more biome (' + (hc ? biomeAt(hc.x, hc.y) : 'none') + ') before the end (day ' + end + '): day ' + G.day + ' (steps seen: ' + stepsSeen.join(' ') + '; now "' + (t && t.text) + '")');
+    if (done6()) ok(!t || ['incubator', 'leader2', 'capital6', 'more3'].includes(t.step), K + ': after the home and the colony the goal line goes on to the count of biomes (' + (t && t.step) + ')');
+    out.goal6 = 'capital ' + colonyFate(col, catPulses().length).n + ' that stand 🧊, colony ' + (hc ? 'in the ' + biomeAt(hc.x, hc.y) : 'none') + ' on day ' + G.day + ' (the end on day ' + end + '), steps ' + stepsSeen.join(' ') + ', then "' + (t && t.text) + '"';
+  }
   // session 16b: a Mammals game of chapter 6 gets going — it builds, hires and moves in its first two weeks (the
   // chapter has no goal line until 16f)
-  if (CH === 6) {
-    const start = Object.keys(CHAPTERS[6].start.buildings).length, built = Object.keys(col.b).filter((k) => col.b[k]).length, hires = out.log.filter((l) => / hired /.test(l)).length;
+  if (CH === 6 && opt.kingdom !== 'warm') out.goal = out.goal6;
+  if (CH === 6 && opt.kingdom === 'warm') {
+    const start = Object.keys(CHAPTERS[6].start.buildings).length, built = Object.keys(col.b).filter((k) => col.b[k]).length, hires = out.log.filter((l) => / hired |"hire":/.test(l)).length;   // (16f: the goal line's hires are logged as its acts)
     ok(built > start && hires > 0 && G.stats.steps > 0, K + ': the game did not get going (buildings ' + start + ' → ' + built + ', hires ' + hires + ', steps ' + G.stats.steps + ')');
-    out.goal = 'buildings ' + start + ' → ' + built + ', hires ' + hires + ', steps ' + G.stats.steps;
+    out.goal = 'buildings ' + start + ' → ' + built + ', hires ' + hires + ', steps ' + G.stats.steps + (out.goal6 ? '; ' + out.goal6 : '');
   }
   if (CH === 2) out.goal = 'realm refusals met ' + (out.realm || 0) + ', ways out ' + JSON.stringify(out.realmSeen || {}) + ', Leaders ' + G.leaders.length + land2;
   out.summary = K + ': day ' + G.day + ', built ' + Object.keys(col.b).filter((k) => col.b[k]).join(' ') + ', blueprints ' + G.bp.assembled.join(' ') +
@@ -633,6 +677,8 @@ for (const kingdom of ['reptiles', 'flora', 'micro', 'arthropods', 'sea']) RUNS.
 // session 16b: the Mammals' first days in chapter 6 on the three difficulties (checks 1–6 and 8's realm refusals of days
 // 1–7; the game gets going: it builds, hires and moves)
 for (const difficulty of ['easy', 'medium', 'hard']) RUNS.push({ chapter: 6, difficulty, kingdom: 'warm' });
+// session 16f: chapter 6's goal line on Easy for the other five kingdoms too (the Mammals' Easy run above has it)
+for (const kingdom of ['reptiles', 'flora', 'micro', 'arthropods', 'sea']) RUNS.push({ chapter: 6, difficulty: 'easy', kingdom });
 // --only 2:arthropods:easy runs one of them (a debug aid)
 const ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
 for (const { chapter, difficulty, kingdom } of RUNS) {

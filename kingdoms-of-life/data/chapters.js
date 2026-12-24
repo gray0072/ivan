@@ -281,7 +281,7 @@ const CHAPTERS = {
     // reach at least three of them
     homeSide: ['lakeForest', 'steppe', 'savanna', 'rainforest', 'shelf6', 'coast6', 'polar6', 'deep6'],
     cat: {
-      name: 'Ice Age', icon: '🧊', deadPassable: false, capitalCounts: true, capitalSafeUntilEnd: true,
+      name: 'Ice Age', icon: '🧊', deadPassable: false, capitalCounts: true, capitalSafeUntilEnd: true, card: 'iceAgeCard',
       dead: { antarctica: { will: 'dies: the ice sheet covers it', did: 'The ice sheet covered it', short: 'ice sheet' },
         scandia: { will: 'dies: the ice sheet covers it', did: 'The ice sheet covered it', short: 'ice sheet' } },
       days: { easy: 64, medium: 50, hard: 50 },
@@ -291,10 +291,10 @@ const CHAPTERS = {
         antarctica: null, shelf6: ['land', 'severeCold'], prairie: ['land', 'drought'], coast6: ['water', 'cold'], polar6: ['water', 'severeCold'], deep6: ['water', 'depth'] },
       pulses: [
         { name: 'The Great Cooling', icon: '❄', days: { easy: 36, medium: 29, hard: 29 }, changes: { savanna: ['land', 'drought'], prairie: ['land', 'drought'], scandia: ['land', 'cold'] },
-          dies: ['antarctica'], wilds: true, co2: 2.5, temp: 20,
+          dies: ['antarctica'], wilds: true, co2: 2.5, temp: 20, card: 'greatCooling',
           banner: 'The Earth cools. Ice covers Antarctica, and grass takes the place of the forests.', show: 'iceSouth', from: { x: 18, y: 25 } },
         { name: 'The sea falls', icon: '🌊', days: { easy: 57, medium: 43, hard: 43 }, changes: { coast6: ['water', 'cold'], shelf6: ['land'] },
-          dries: ['shelf6'], wilds: true, co2: 1.4, temp: 16,
+          dries: ['shelf6'], wilds: true, co2: 1.4, temp: 16, card: 'seaFallsCard',
           banner: 'Water is locked in the ice and the sea falls 120 m. Now you can walk to America.', show: 'seaFalls', from: { x: 31, y: 4 } },
         { name: 'The Last Glacial Maximum', icon: '🧊', days: { easy: 64, medium: 50, hard: 50 },
           changes: { lakeForest: ['land', 'severeCold'], steppe: ['land', 'severeCold'], shelf6: ['land', 'severeCold'], polar6: ['water', 'severeCold'] },

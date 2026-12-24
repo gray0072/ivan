@@ -164,6 +164,15 @@ const HINTS = {
     text: 'The Shallow Shelf is land now: a land bridge to America. The Master of the Era waits there in the Prairie.' },
   iceHome6: { kind: 'pop', btn: 'Open the colony',
     text: 'The ice comes in {n} days. Your capital counts only if {need} creatures that stand 🧊 guard it, and it has {have}.' },
+  // session 16f: chapter 6's welcome (with the Temperature card), the first night the warm-blooded ate and the Mammals'
+  // first battle (inline in the battle's card: Together); spec/chapter6.md › 12.3. The warnings ice6, cool*6, sea*6,
+  // bridge6 and iceHome6 are 16e's above, not repeated.
+  welcome6: { kind: 'pop', btn: 'Temperature',
+    text: 'The Earth is hot now, but it will cool step by step. At the end ice covers the north: watch the Temperature chip.' },
+  warmNight6: { kind: 'pop', btn: 'Show the way',
+    text: 'Warm blood burns Sugar every night to keep the body warm: tonight {n} Sugar. Keep making Sugar, or your warm creatures go hungry.' },
+  together6: { kind: 'inline',
+    text: 'Mammals fight better side by side: each friend beside a stack gives +1 Attack and +1 Defence, up to +{max}.' },
   // session 13f: chapter 4's welcome (with the calendar) and one hint at the first time of each new thing (spec/chapter4.md
   // › 12.3; ui/mentor.js, the Reptiles' battle line in ui/battle.js)
   welcome4: { kind: 'pop', btn: 'Calendar',
@@ -281,5 +290,26 @@ const TUTORIAL_CH5 = [
   { id: 'incubator', text: 'Build the Leader Incubator: two Leaders settle two biomes at once' },
   { id: 'leader2', text: 'Hatch the second Leader: two Leaders settle two biomes at once' },
   { id: 'capital5', text: 'Put {n} creatures that live in the dark into the capital\'s garrison: {have} of {n}' },
+  { id: 'more3', text: 'Now settle {k} biomes that stay: {will} of {k}' }
+];
+
+// session 16f: chapter 6's goal line (spec/chapter6.md › 12.3, 5.3): the Temperature chip, the Lake Mud's nitrogen, the Gene
+// Vault, the creature card's 🧊 (who stands hard frost), settlers that stand it for a biome of the home side and their
+// colony, the second Leader, 8 creatures that stand 🧊 in the capital's garrison (the capital counts at the end) and the
+// count of biomes; a kingdom with no land creature at levels 1–2 (the Sea Dwellers) is sent to the Whale Pump for its
+// nitrogen instead of the Lake Mud on land. The pulses are 16e's warnings, not steps. The ids shared with chapters 1–5 (genes, incubator, leader2,
+// more3) are done the same way; home6 and settle6 are chapter 5's home5 and settle5 with creatures that live in every
+// stage of the biome, the hard frost too.
+const TUTORIAL_CH6 = [
+  { id: 'temp6', text: 'Tap the Temperature chip: the Earth will cool' },
+  { id: 'mud6', text: 'Capture the Lake Mud: nitrogen for DNA' },
+  { id: 'pump6', text: 'Capture the Whale Pump in the Polar Sea: nitrogen for DNA' },
+  { id: 'genes', text: 'Build the Gene Vault' },
+  { id: 'card6', text: 'Who stands the hard frost? See 🧊 on the card of {unit}' },
+  { id: 'home6', text: 'Get {n} settlers that stand 🧊 for the {biome}: {unit}' },
+  { id: 'settle6', text: 'Found a colony in the {biome}: it lives through the ice age' },
+  { id: 'incubator', text: 'Build the Leader Incubator: two Leaders settle two biomes at once' },
+  { id: 'leader2', text: 'Hatch the second Leader: two Leaders settle two biomes at once' },
+  { id: 'capital6', text: 'Put {n} creatures that stand 🧊 into the capital\'s garrison: {have} of {n}' },
   { id: 'more3', text: 'Now settle {k} biomes that stay: {will} of {k}' }
 ];
