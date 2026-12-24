@@ -91,3 +91,15 @@ ATP is the reward of the Master of the Era and the hardest assembly of the chapt
 - each molecule has an atlas card.
 
 `tools/blueprint-check.js` assembles every blueprint in both modes through the same functions as the screen and checks the refusals, the payment and the artifact slots; since session 10a also from the ready part (first and later, both modes: only big molecules have one, never all places, Advanced never more than Basic, "all" fills only what is left) and that day 1's glucose leaves at most 2 kinds and 10 places.
+
+## Chapter 6's blueprints (session 16d)
+
+Each has at most 8 places and a ready part (the owner's rule: a big molecule is partly ready at first). [chapter6.md](chapter6.md) › 7.6 and › 14 "16d as built".
+
+| Molecule | Formula | Ready part / the child places | Bonus to the Leader | Costs | Where |
+|---|---|---|---|---|---|
+| Glycerol | C₃H₈O₃ | the C₃ backbone ready / the 3 O of the OH groups: 3 places | "no harm from hard frost 🧊" (`tolerate: 'severeCold'`; it forgives ❄ too, as 🧊 includes ❄) | 3 C | the Amber Forest, 9,6 |
+| Fat (tripalmitin) | C₅₁H₉₈O₆ | the glycerol block ready / the 3 ester O and 3 fatty acid chain blocks: 6 places | the army's warm creatures eat nothing at night (`warmFree`) and +1 Health each (`warmHp`) | 20 C | the Steppe, 24,5 |
+| Taurine | C₂H₇NO₃S | the sulfonic group HO₃S ready / 2 C and the N: 3 places | +2 Attack, +2 Defence | 2 C, 1 N | the Master's reward |
+
+Sulfur makes six bonds in taurine: a model atom may carry a fifth number, its own bonds (`['S', x, y, charge, 6]`), which data-check accepts only in a ready block. `FAT_CHAIN_MODEL` (data/molecules.js) is one C₁₆H₃₁O chain used three times. `tools/blueprint-check.js` assembles the three in both modes, first and later, and checks the ready part, the places and the bonuses.

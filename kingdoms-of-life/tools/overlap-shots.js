@@ -66,6 +66,8 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // session 14c screens: l14-hud, l14-light, l14-light-bottom, l14-threat, l14-pulse, l14-pulse-bottom, l14-hud-dark, l14-light-dark,
 // l14-light-dark-bottom, l14-starve, l14-surv, l14-surv-bottom, l14-nest, l14-refuse, l14-join, l14-asm-sucrose, l14-asm-melanin,
 // l14-asm-collagen (chapter 5's light and the dark)
+// session 16d screens: d16-battle, d16-pack, d16-lair, d16-boss, d16-lookout, d16-dwelling, d16-asm-glycerol, d16-asm-fat,
+// d16-asm-taurine (chapter 6's creatures, battle and things)
 // session 14d screens: d14-dwelling, d14-boss, d14-lookout, d14-raft, d14-raftno, d14-battle, d14-reef (chapter 5's creatures and things)
 // session 13c screens: w13-hud, w13-cal, w13-cal-bottom, w13-waterhole, w13-leader, w13-week, w13-dry, w13-meadow,
 // w13-asm-salt, w13-asm-treh (chapter 4's water)
@@ -664,6 +666,38 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
         await snap(name, 600);
       }
       await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); return true; })()`);
+      // session 16d: chapter 6's creatures, battle and things — a Mammals battle (Together's lines, Huddle used, the
+      // active stack's line), Pack Hunt on an enemy stack, the lair, the Great Smilodon, the Lookout's dawn redwood, a
+      // dwelling, the three blueprints (fat in Advanced: the biggest)
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Settings.set('hints', false); Play.newGame('warm', 'medium', 6, { fixedMap: true }); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1; G.map.seen.fill(1);
+        const n = G.neutrals.find((x) => x.id === 'gGlycerol'), l = selLeader(); l.army = [makeStack('lemming', 20), makeStack('eurohippus', 8), makeStack('wolf', 5), makeStack('steppeHorse', 4), makeStack('mammoth', 2)];
+        l.level = 6; G.stock.sugar = 60; l.x = n.x - 1; l.y = n.y; Camera.centerOn(l.x, l.y, true); Render.reset(); BattleUI.begin(n); return true; })()`);
+      for (let k = 0; k < 40; k++) {
+        const who = await ev0(`(() => { const B = G.battle; if (!B || B.over) return 'over'; const s = stackById(B, B.active); return BattleRender.busy() ? 'busy' : s.side; })()`);
+        if (who === 'p' || who === 'over') break;
+        await sleep(400);
+      }
+      await ev(`(() => { const B = G.battle; if (!B || B.over) return false; BattleUI.instinct('huddle'); const s = stackById(B, B.active), q = BattleRender.centre(s.c, s.r); BattleUI.tap(q.x, q.y);
+        const m = B.stacks.find((x) => x.side === 'p' && x.u === 'lemming'), p = BattleRender.centre(m.c, m.r); BattleUI.tap(p.x, p.y); return true; })()`);
+      await snap('d16-battle', 700);
+      await ev(`(() => { const B = G.battle; if (!B || B.over) return false; const e = B.stacks.find((s) => s.side === 'n' && s.n > 0); e.packTo = B.round; Render.dirty(); const q = BattleRender.centre(e.c, e.r); BattleUI.tap(q.x, q.y); return true; })()`);
+      await snap('d16-pack', 500);
+      await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); return true; })()`);
+      await ev(`(() => { UI.closeAll(); UI.open('object', { obj: G.objects.find((o) => o.t === 'lair') }); return true; })()`);
+      await snap('d16-lair');
+      await ev(`(() => { UI.closeAll(); UI.open('neutral', { n: G.neutrals.find((n) => n.boss) }); return true; })()`);
+      await snap('d16-boss');
+      await ev(`(() => { UI.closeAll(); UI.open('object', { obj: G.objects.find((o) => o.t === 'lookout') }); return true; })()`);
+      await snap('d16-lookout');
+      await ev(`(() => { UI.closeAll(); UI.open('object', { obj: G.objects.find((o) => o.t === 'dwelling' && o.unit === 'reindeer') }); return true; })()`);
+      await snap('d16-dwelling');
+      await ev(`(() => { UI.closeAll(); for (const m of ['glycerol', 'fat', 'taurine']) if (!G.bp.known.includes(m)) G.bp.known.push(m); G.stock.C = 300; G.stock.N = 50; UI.open('blueprint', { mol: 'glycerol' }); return true; })()`);
+      await snap('d16-asm-glycerol');
+      await ev(`(() => { Settings.set('science', 'advanced'); UI.open('blueprint', { mol: 'fat' }); return true; })()`);
+      await snap('d16-asm-fat');
+      await ev(`(() => { Settings.set('science', 'basic'); UI.open('blueprint', { mol: 'taurine' }); return true; })()`);
+      await snap('d16-asm-taurine');
+      await ev(`(() => { UI.closeAll(); Settings.set('science', 'basic'); return true; })()`);
       // session 15b: stacks and creature cards (owner's notes 2, 3, 11, 14–16, 18, 19) — the site card's first offer (the
       // weakest 8 that can live there), a settlement's rows (the level digits, the signs every creature tolerates, the
       // strength bars) with a stack picked (Split, Info), the creature card, its signs' fold and its Dismiss asked, a

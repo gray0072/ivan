@@ -230,9 +230,10 @@ const BattleUI = (() => {
     // session 9a: what it does and its Sugar, before it is used — said when it waits for a target, or on the first tap
     // of an instinct with no target (the second tap uses it)
     const what = '<b>' + esc(tr(I.name)) + '</b> (' + instinctCost(B, id) + '&nbsp;' + Txt.molIcon('sugar') + '): ' + esc(tr(I.text)) + ' ';
-    if (I.target === 'own' || I.target === 'hex') {
+    if (I.target === 'own' || I.target === 'hex' || I.target === 'enemy') {
       insMode = { id, stack: null };
-      msg = { html: what + (I.target === 'hex' ? tr('Tap a hex.') : tr('Tap one of your stacks.')), tone: '' };
+      // (session 16d: Pack Hunt picks an enemy stack)
+      msg = { html: what + (I.target === 'hex' ? tr('Tap a hex.') : I.target === 'enemy' ? tr('Tap an enemy stack.') : tr('Tap one of your stacks.')), tone: '' };
       refresh();
       return;
     }
@@ -246,7 +247,10 @@ const BattleUI = (() => {
     const I = INSTINCTS[insMode.id];
     if (I.teleport && insMode.stack) { const id = insMode.id, sid = insMode.stack; insMode = null; doAct({ t: 'instinct', id, target: sid, to: i }); return; }
     if (I.target === 'hex') { const id = insMode.id; insMode = null; doAct({ t: 'instinct', id, target: i }); return; }
-    if (!st || !instinctTargets(B, insMode.id).includes(st.id)) { msg = { html: tr('{name}: tap one of your stacks.', { name: tr(I.name) }), tone: 'warn' }; refresh(); return; }
+    if (!st || !instinctTargets(B, insMode.id).includes(st.id)) {
+      msg = { html: I.target === 'enemy' ? tr('{name}: tap an enemy stack.', { name: tr(I.name) }) : tr('{name}: tap one of your stacks.', { name: tr(I.name) }), tone: 'warn' };
+      refresh(); return;
+    }
     if (I.teleport) { insMode.stack = st.id; msg = { html: tr('{name}: now tap a free hex.', { name: tr(I.name) }), tone: '' }; refresh(); return; }
     const id = insMode.id;
     insMode = null;
@@ -259,7 +263,14 @@ const BattleUI = (() => {
     const u = UNITS[s.u];
     const link = Txt.link(s.link);
     return '<b>' + Txt.unit(s.u) + ' ×' + s.n + '</b> · ' + tr('Level {n}', { n: u.tier }) + ' · ' + Txt.role(s.u, s.shots) + '<br><small>' +
-      tr('Attack {a} · Defence {d} · Speed {s}', { a: attackOf(s), d: s.def, s: speedOf(B, s) }) + ' · ' + bodyWord(s.body) + (link ? ' · ' + link : '') +
+      tr('Attack {a} · Defence {d} · Speed {s}', { a: attackOf(s, B), d: defenceOf(s, B), s: speedOf(B, s) }) + ' · ' + bodyWord(s.body) + (link ? ' · ' + link : '') +
+      // session 16d: the Mammals' Together now, and the marks of their instincts and of chapter 6's traits
+      togetherLine(s) +
+      (s.huddle ? '<br><span class="ok">' + tr('Huddled: +{n} Defence until its next turn.', { n: s.huddle }) + '</span>' : '') +
+      (s.packTo ? '<br><span class="warn">' + tr('Surrounded by the pack: −{n} Defence until the end of the round.', { n: INSTINCTS.packHunt.defDown }) + '</span>' : '') +
+      (s.alarmTo ? '<br><span class="ok">' + tr('Warned by the alarm call: +{a} Attack and +{s} Speed this round.', { a: INSTINCTS.alarmCall.att, s: INSTINCTS.alarmCall.speed }) + '</span>' : '') +
+      (s.held ? '<br><span class="warn">' + tr('Held in a coil: it passes its next turn.') + '</span>' : '') +
+      (hasTrait(s, 'swift') && SWIFT_BIOMES.includes(B.biome) ? '<br><span class="ok">' + tr('Open land: +{n} Speed.', { n: SWIFT_SPEED }) + '</span>' : '') +
       (s.comfort ? '<br>' + comfortWord(tr('All of one kingdom: sometimes it acts twice.')) : '') +
       // session 11d: caught in a root fungus's threads; the new traits of chapter 2 (Txt.traits)
       (B.web && s.speed > 0 && webbed(B, s) ? '<br><span class="warn">' + tr('Caught in fungus threads: −{n} Speed.', { n: WEB_SLOW }) + '</span>' : '') +
@@ -271,7 +282,14 @@ const BattleUI = (() => {
       (s.hungry && typeof ClimateUI !== 'undefined' ? ClimateUI.battleLine(s) : '') +
       // session 14b: why it lives in 🌑 Dark (only in a chapter that has the dark)
       (Txt.darkWhy(s.u) ? '<br>' + Txt.darkChip(s.u) : '') +
-      Txt.traits(s.u).map((t) => '<br>' + t).join('') + '</small>';
+      Txt.traits(s.u, true).map((t) => '<br>' + t).join('') + '</small>';
+  }
+  // session 16d: "Together: +2 (2 friends beside it)" for a Mammal stack; the rule itself when no friend stands beside it
+  function togetherLine(s) {
+    if (!hasTogether(s)) return '';
+    const t = togetherOf(B, s);
+    if (!t.n) return '<br>' + tr('Together: no friend beside it. Each own stack next to it gives +{a} Attack and +{a} Defence (at most +{m}).', { a: TOGETHER_STEP, m: t.max });
+    return '<br><span class="ok">' + tr('Together: +{b} ({n} friend beside it)|Together: +{b} ({n} friends beside it)', { b: t.bonus, n: t.n }) + '</span>';
   }
   // comfort (session 9b): the green heart with its word (or a line)
   function comfortWord(text) { return '<span class="role"><span class="nowrap">' + Cards.pic((c, z) => Art.comfortMark(c, z / 2, z / 2, z * 0.46), 16).replace('class="pic"', 'class="pic ico"') + '</span>' + (text || tr('comfort')) + '</span>'; }

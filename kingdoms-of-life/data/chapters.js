@@ -317,8 +317,11 @@ const CHAPTERS = {
     K: { easy: 2, medium: 3, hard: 3 },
     o2Start: 21, o2Need: { 4: 22, 5: 23 }, o2Rot: 0.05, co2Start: 4, co2Min: 0.5, co2PerSugar: 0.0015,
     boss: 'greatSmilodon',
-    hunters: [{ u: 'orca', n: 3, notFor: ['flora'] }, { u: 'caveLion', n: 5, notFor: ['flora'] },
-      { u: 'homotherium', n: 4, notFor: ['micro', 'flora'] }, { u: 'steppeBison', n: 5, for: ['flora'] }],
+    // (session 16d, as 13a kept the Coelophysis hunters off the Reptiles: the cave lion and Homotherium, kin of the
+    // Mammals, do not hunt them (`notFor`); the terror bird Titanis, which came to North America over the Panama bridge
+    // and hunted its mammals, hunts the Mammals instead, so they meet a land hunter as every kingdom does)
+    hunters: [{ u: 'orca', n: 3, notFor: ['flora'] }, { u: 'caveLion', n: 5, notFor: ['flora', 'warm'] },
+      { u: 'homotherium', n: 4, notFor: ['micro', 'flora', 'warm'] }, { u: 'steppeBison', n: 5, for: ['flora'] }, { u: 'titanis', n: 2, for: ['warm'] }],
     // session 16b: the Mammals (`warm`) are the sixth kingdom (chapterKingdoms(6) offers all six; chapters 1–5 do not)
     kingdoms: ['arthropods', 'sea', 'micro', 'flora', 'reptiles', 'warm'],
     // chapter 5's start and buildings plus 5 Sugar (decision 17: warm blood eats from day 1)

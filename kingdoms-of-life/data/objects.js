@@ -38,7 +38,9 @@ const OBJECT_TYPES = {
     whatBy: { 3: 'A scale tree (Lepidodendron) 40 m tall. From its top your Leader sees {n} tiles around.',
       4: 'A conifer of the Petrified Forest, about 60 m tall. Trunks like it turned to stone in Arizona. From its top your Leader sees {n} tiles around.',
       // session 14d: chapter 5's monkey puzzle (Araucaria; its picture in art/objects.js)
-      5: 'A monkey puzzle tree on a hill, about 50 m tall. Its sharp, hard leaves kept the sauropods from eating it. From its top your Leader sees {n} tiles around.' } },
+      5: 'A monkey puzzle tree on a hill, about 50 m tall. Its sharp, hard leaves kept the sauropods from eating it. From its top your Leader sees {n} tiles around.',
+      // session 16d: chapter 6's dawn redwood by the ford (its own picture is session 16h's; chapter 4's tall conifer stands in)
+      6: 'A dawn redwood (Metasequoia), about 40 m tall. In the hot Eocene such forests grew even near the North Pole. From its top your Leader sees {n} tiles around.' } },
   // session 13c, HMM3's Oasis (chapter 4, spec/chapter4.md › 9.2; sim/water.js): a spring in the desert that never dries
   waterhole: { name: 'Waterhole', glyph: 'waterhole', what: 'A spring in the desert that never dries. An army that drinks here crosses dry land with no harm for {n} days, once a week. In a dry season animals walk far to a waterhole, and hunters wait there.' },
   // session 14d, chapter 5 (spec/chapter5.md › 9.3): a drift raft, chapter 1's whirlpool pair on land — a Leader whose

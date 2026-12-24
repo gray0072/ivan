@@ -47,6 +47,10 @@
 //     out (End day), the next week it drifts back; a water army and a taken far raft are refused; the crater stays off
 //     the map (`later`); the Lookout of chapter 5 is a monkey puzzle; the five dwellings have their own home pictures,
 //     are taken and hired, own and kin creatures with comfort, a stranger without.
+//   - session 16d, chapter 6's things on the map (spec/chapter6.md › 6.7, 7.6, 8.2): the glycerol and fat blueprints
+//     behind their guards, glycerol forgives 🧊 and ❄ (battle and way), fat feeds the warm creatures of its army and gives
+//     them +1 Health, taurine from the Great Smilodon, the dawn redwood Lookout, the hunters (the cave lion and
+//     Homotherium keep off the Mammals, Titanis hunts them), the six dwellings with comfort for their own and kin kingdom.
 //   Session 15b: the site card's first offer (the weakest SETTLE_MIN), dismissing a stack and its refusals, a join
 //     offer's slot count (two kinds, one free slot), a hire of a variant given as undefined merging.
 // Usage: node kingdoms-of-life/tools/evolution-check.js [--quiet] [--seeds N]   — exits 1 on any failure.
@@ -860,6 +864,65 @@ function TIDE() { return run('TIDE_BONUS'); }
   })()`);
   for (const [name, got, want] of res) ok(got === want, `session 14d "${name}": got ${got}, want ${want}`);
   say(`session 14d: chapter 5's drift rafts (a land army crosses once a week; refused with one way out), the monkey puzzle Lookout, the crater kept for the impact, five dwellings of other kingdoms — ${res.length} checks`);
+}
+// ── session 16d (spec/chapter6.md › 6.7, 7.6, 8.2): chapter 6's blueprints on the map (glycerol and fat behind their
+// guards) and what they do (glycerol: no harm from 🧊 and ❄ in battle and on the way; fat: the army's warm creatures eat
+// nothing at night and have +1 Health in battle); taurine from the Great Smilodon; the Lookout's dawn redwood; the six
+// dwellings of other kingdoms and kin (comfort for their own and kin kingdom, none for a stranger); the hunters: the cave
+// lion and Homotherium keep off their kin, the Mammals, and Titanis hunts them ──
+{
+  const res = run(`(() => {
+    const out = [];
+    const t = (name, a, b) => out.push([name, JSON.stringify(a), JSON.stringify(b)]);
+    newGame({ kingdom: 'reptiles', difficulty: 'medium', chapter: 6, seed: 5, fixedMap: true });
+    G.map.seen.fill(1);
+    const bg = G.objects.find((o) => o.t === 'blueprint' && o.mol === 'glycerol'), bf = G.objects.find((o) => o.t === 'blueprint' && o.mol === 'fat');
+    t('the glycerol blueprint at 9,6 behind amber ants, fat at 24,5 behind cave bears', [bg && [bg.x, bg.y, biomeAt(bg.x, bg.y), guardOf(bg).army[0].u], bf && [bf.x, bf.y, biomeAt(bf.x, bf.y), guardOf(bf).army[0].u]], [[9, 6, 'scandia', 'amberAnt'], [24, 5, 'steppe', 'caveBear']]);
+    // glycerol: a butterfly without 🧊 fights in 🧊 and in ❄ with no harm while its Leader carries it
+    const l = selLeader();
+    l.army = [makeStack('prodryas', 10)];
+    const st = (mol, cond) => { l.mol = mol; return battleStack(l.army[0], 'p', 'p0', leaderBattle(l), cond, 0).notol; };
+    t('glycerol: no harm in 🧊 nor in ❄; without it the butterfly is harmed', [st([], ['land', 'severeCold']), st(['glycerol'], ['land', 'severeCold']), st([], ['land', 'cold']), st(['glycerol'], ['land', 'cold'])], [true, false, true, false]);
+    t('glycerol: the Leader tolerates 🧊 and ❄ on the way', (() => { l.mol = ['glycerol']; const x = leaderTolerates(l); return [x.includes('severeCold'), x.includes('cold')]; })(), [true, true]);
+    // fat: +1 Health of a warm creature in battle, none for a cold-blooded one; the army eats nothing at night
+    l.mol = ['fat']; l.army = [makeStack('wolf', 6), makeStack('woodAnt', 5)];
+    const B = makeBattle(battleOpts(l, G.neutrals.find((n) => !n.boss && !n.hunter), 5, true));
+    const ws = B.stacks.find((s) => s.u === 'wolf'), as = B.stacks.find((s) => s.u === 'woodAnt');
+    t('fat: +1 Health for each warm wolf, none for the ants', [ws.hp - UNITS.wolf.hp, as.hp - UNITS.woodAnt.hp], [1, 0]);
+    G.stock.sugar = 0; for (const c of G.colonies) c.garrison = [];
+    const r = endDay();
+    t('fat: the army\\'s warm creatures eat nothing and are not hungry with no Sugar', [warmFree(l), l.army.some((s) => s.hungry)], [true, false]);
+    // taurine: the reward of the Great Smilodon
+    G.bp.known = G.bp.known.filter((m) => m !== 'taurine');
+    t('the Great Smilodon gives the taurine blueprint', [bossReward(), G.bp.known.includes('taurine'), MOLECULES.taurine.bonus], ['taurine', true, { att: 2, def: 2 }]);
+    // the Lookout tree of chapter 6: a dawn redwood
+    const lk = G.objects.find((o) => o.t === 'lookout');
+    t('the Lookout tree of chapter 6 is a dawn redwood by the ford', [lk && [lk.x, lk.y], /dawn redwood/.test(OBJECT_TYPES.lookout.whatBy[6])], [[13, 10], true]);
+    // the hunters: the cave lion and Homotherium never hunt their kin the Mammals; Titanis hunts them; the others as before
+    const hunters = (k, d) => { newGame({ kingdom: k, difficulty: d, chapter: 6, seed: 3 }); return G.neutrals.filter((n) => n.hunter).map((n) => n.army[0].u); };
+    t('the Mammals\\' hunters (Medium, Hard): the orca and Titanis, no cave lion nor Homotherium', [hunters('warm', 'medium'), hunters('warm', 'hard')], [['orca', 'titanis'], ['orca', 'titanis']]);
+    t('the Reptiles\\' and the Arthropods\\' hunters are unchanged', [hunters('reptiles', 'medium'), hunters('arthropods', 'medium'), hunters('flora', 'medium')], [['orca', 'caveLion'], ['orca', 'caveLion'], ['steppeBison']]);
+    // the six dwellings of other kingdoms and kin: taken, hired; their own (or kin) kingdom fights with comfort, a stranger not
+    const armyFor = { warm: 'lemming', reptiles: 'commonLizard', arthropods: 'woodAnt', flora: 'peatMoss', micro: 'reindeerLichen', sea: 'herring' };
+    for (const [k, id, stranger] of [['warm', 'dwReindeer', 'arthropods'], ['reptiles', 'dwGastornis', 'warm'], ['arthropods', 'dwAmberAnt', 'reptiles'], ['micro', 'dwLichen', 'warm'], ['flora', 'dwGrass', 'arthropods'], ['sea', 'dwSeal', 'micro']]) {
+      for (const [who, want] of [[k, true], [stranger, false]]) {
+        newGame({ kingdom: who, difficulty: 'medium', chapter: 6, seed: 5, fixedMap: true });
+        G.map.seen.fill(1);
+        const o = G.objects.find((x) => x.id === id), M = selLeader();
+        G.neutrals = G.neutrals.filter((n) => n.guards !== o.id);
+        M.army = [makeStack(armyFor[who], 6)];
+        if (!breathes(M.army[0], o.x, o.y)) M.army = [makeStack(UNITS[o.unit].tol.includes('land') ? 'lemming' : 'herring', 6)];
+        M.x = o.x; M.y = o.y; visit(M, o);
+        G.stock.sugar = 500; G.stock.protein = 500; o.avail = 10;
+        const hr = hireAt(M, o, 5);
+        const B2 = makeBattle(battleOpts(M, G.neutrals.find((n) => !n.boss), 3, true));
+        t(who + ' at ' + id + ' (' + o.unit + '): taken, hired, comfort ' + want, [o.owner, hr.ok, !!B2.comfort && M.army.every((s) => UNITS[s.u].kingdom === who || UNITS[s.u].kin === who), dwellingGrowth(o) >= 1], ['player', true, want, true]);
+      }
+    }
+    return out;
+  })()`);
+  for (const [name, got, want] of res) ok(got === want, `session 16d "${name}": got ${got}, want ${want}`);
+  say(`session 16d: chapter 6's blueprints on the map and their bonuses, taurine from the Master, the dawn redwood Lookout, the hunters' kin rule, six dwellings of other kingdoms and kin — ${res.length} checks`);
 }
 // ── session 15b (owner's notes 2, 14, 15, 18; docs/owner-notes-1.md): the site card's first offer (the weakest
 // SETTLE_MIN that can live there), dismissing a stack (a Leader keeps one creature, a settlement its SETTLE_MIN, the

@@ -80,6 +80,9 @@ const BattleRender = (() => {
       floats.push({ x: p.x, y: p.y - L.R * 0.5, text, color: a.kills > 0 ? '#ff6b5e' : '#ffd8a8', big: a.kills > 0, t0: a.t0, dur: 1000 });
       // session 11d: a crushing bite says so over the target
       if (a.mult && a.mult.some((m) => m.k === 'crush')) floats.push({ x: p.x, y: p.y + L.R * 0.15, text: tr('crushing bite!'), color: '#ffcc80', big: false, t0: a.t0, dur: 1100 });
+      // session 16d: an ambush, a raid, a thick hide
+      const k16 = a.mult && a.mult.find((m) => m.k === 'ambush' || m.k === 'raid' || m.k === 'hide');
+      if (k16) floats.push({ x: p.x, y: p.y + L.R * 0.15, text: { ambush: tr('ambush!'), raid: tr('raid!'), hide: tr('thick hide!') }[k16.k], color: '#ffcc80', big: false, t0: a.t0, dur: 1100 });
     } else if (a.kind === 'note') {
       const s = stackById(B, a.id);
       if (!s) return;
@@ -87,7 +90,11 @@ const BattleRender = (() => {
         // session 12b: Flora — resin, Seed Rain's sprouts, a falling trunk
         resin: '+' + (a.n || 0), sprout: '+' + (a.n || 0), trunk: tr('the trunk falls!'),
         // session 13b: the Reptiles — a dropped tail, a boom's −Attack
-        tail: tr('dropped its tail!'), boom: tr('Attack −{n}', { n: a.n || 0 }) }[a.what];
+        tail: tr('dropped its tail!'), boom: tr('Attack −{n}', { n: a.n || 0 }),
+        // session 16d: chapter 6 — a Titanoboa's coil, the held stack's lost turn, a whale's krill, the sea-ice algae's food,
+        // the Mammals' Huddle and Pack Hunt
+        squeeze: tr('held in a coil!'), held: tr('held: passes'), filter: '+' + (a.n || 0), feed: '+' + (a.n || 0),
+        huddle: tr('Defence +{n}', { n: a.n || 0 }), packHunt: tr('Defence −{n}', { n: a.n || 0 }) }[a.what];
       const big = a.what === 'comfort' || a.what === 'trunk';
       if (word) { const p = posOf(s); floats.push({ x: p.x, y: p.y - L.R * 0.55, text: word, color: a.what === 'comfort' || a.what === 'resin' || a.what === 'sprout' ? '#a5f3a0' : a.what === 'trunk' ? '#ffcc80' : '#cfe3f1', big, t0: a.t0, dur: big ? 1200 : 900 }); }
     } else if (a.kind === 'instinct') {
@@ -131,6 +138,7 @@ const BattleRender = (() => {
       if (B.shore) drawShore(ctx);
       drawField(ctx, biome, st);
       if (B.web && !busy()) drawWebs(ctx);
+      if (!busy()) drawTogether(ctx);
       // session 14b: the pictures first, top rows first (a lower one stands in front), then every badge over them, so
       // a level 5 picture rising above its hex (a sauropod's neck, Art.tallOf) never covers a count
       const shown = B.stacks.filter((s) => countOf(s) > 0 || inAnim(s)).sort((a, b) => posOf(a).y - posOf(b).y);
@@ -244,6 +252,28 @@ const BattleRender = (() => {
         // a small net over the caught stack
         ctx.beginPath(); ctx.arc(q.x, q.y + R * 0.1, R * 0.5, Math.PI * 0.1, Math.PI * 0.9); ctx.stroke();
         ctx.beginPath(); ctx.arc(q.x, q.y + R * 0.1, R * 0.32, Math.PI * 0.1, Math.PI * 0.9); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  // session 16d, Together (the Mammals, sim/combat.js togetherOf): a short warm line between two friends side by side,
+  // under the pictures, for each pair where at least one of them fights Together
+  function drawTogether(ctx) {
+    const R = L.R, live = B.stacks.filter((s) => s.n > 0 && s.c !== undefined);
+    if (!live.some(hasTogether)) return;
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (const s of live) {
+      for (const h of hexAround(s.c, s.r)) {
+        const o = stackAt(B, h.c, h.r);
+        if (!o || o.side !== s.side || hexIdx(o.c, o.r) < hexIdx(s.c, s.r) || !(hasTogether(s) || hasTogether(o))) continue;
+        const p = centre(s.c, s.r), q = centre(o.c, o.r);
+        const a = { x: p.x + (q.x - p.x) * 0.3, y: p.y + (q.y - p.y) * 0.3 + R * 0.35 }, b = { x: p.x + (q.x - p.x) * 0.7, y: p.y + (q.y - p.y) * 0.7 + R * 0.35 };
+        ctx.strokeStyle = 'rgba(40,20,10,0.55)'; ctx.lineWidth = Math.max(3, R * 0.16);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        ctx.strokeStyle = '#ffb74d'; ctx.lineWidth = Math.max(2, R * 0.1);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       }
     }
     ctx.restore();
@@ -655,7 +685,7 @@ const BattleRender = (() => {
       ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.8, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
     }
     // a shield under a defending or rolled-up stack, a bubble round a cyst
-    if (s.defend || s.shield) {
+    if (s.defend || s.shield || s.huddle) {
       ctx.fillStyle = 'rgba(110,166,230,0.28)'; ctx.strokeStyle = 'rgba(160,200,255,0.8)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.ellipse(p.x, p.y + R * 0.3, R * 0.62, R * 0.22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
@@ -690,6 +720,22 @@ const BattleRender = (() => {
     if (s.n > 0 && s.tail && s.tail === B.round) {
       ctx.strokeStyle = 'rgba(255,224,130,0.95)'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 4]);
       ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.72, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    }
+    // session 16d: claw marks on an enemy that the pack surrounds, sound arcs over a stack warned by the alarm call, a
+    // coil round a held stack
+    if (s.n > 0 && s.packTo) {
+      ctx.strokeStyle = '#ff8a65'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+      for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(p.x + R * (0.38 + k * 0.1), p.y - R * 0.45); ctx.lineTo(p.x + R * (0.28 + k * 0.1), p.y - R * 0.15); ctx.stroke(); }
+      ctx.lineCap = 'butt';
+    }
+    if (s.n > 0 && s.alarmTo) {
+      ctx.strokeStyle = '#ffe082'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      for (let k = 1; k <= 2; k++) { ctx.beginPath(); ctx.arc(p.x, p.y - R * 0.55, R * 0.12 * k, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
+      ctx.lineCap = 'butt';
+    }
+    if (s.n > 0 && s.held) {
+      ctx.strokeStyle = 'rgba(150,190,90,0.95)'; ctx.lineWidth = 3;
+      for (const dy of [-0.2, 0.05, 0.3]) { ctx.beginPath(); ctx.ellipse(p.x, p.y + dy * R, R * 0.55, R * 0.12, 0, 0, Math.PI * 2); ctx.stroke(); }
     }
     if (s.n > 0 && s.boomTo) {
       ctx.strokeStyle = '#f3c4ff'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
@@ -799,10 +845,12 @@ const BattleRender = (() => {
       ctx.font = '800 ' + fs + 'px "Segoe UI", Arial, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.globalAlpha = 1 - k * k;
+      // (session 16d: a word over a stack of the first column is kept inside the field's left edge)
+      const x = Math.max(f.x, ctx.measureText(f.text).width / 2 + 4);
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,15,25,0.9)';
-      ctx.strokeText(f.text, f.x, f.y - k * L.R * 0.7);
+      ctx.strokeText(f.text, x, f.y - k * L.R * 0.7);
       ctx.fillStyle = f.color;
-      ctx.fillText(f.text, f.x, f.y - k * L.R * 0.7);
+      ctx.fillText(f.text, x, f.y - k * L.R * 0.7);
       ctx.globalAlpha = 1;
     }
   }

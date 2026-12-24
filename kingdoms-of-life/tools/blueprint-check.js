@@ -327,6 +327,41 @@ const out = ctx.run(`(() => {
     joinsSeen += ', sucrose ' + s + ' (the same formula as trehalose, another join)';
   }
   joinsSeen += '; chapter 5 places (Basic, first): ' + ch5Places.join(', ');
+  // session 16d: chapter 6's blueprints (glycerol, fat, taurine) — at most ASM_MAX_SLOTS_CH2 places in both modes, first
+  // and later; each comes with a ready part (the owner's rule), placed from the start; their atoms apart; the bonuses:
+  // glycerol forgives 🧊 (and ❄, which 🧊 includes), fat sets warmFree and +1 Health of warm creatures, taurine is the
+  // Master's reward of chapter 6
+  const ch6 = Object.keys(MOLECULES).filter((id) => MOLECULES[id].chapter === 6);
+  const ch6Places = [];
+  if (ch6.join() !== 'glycerol,fat,taurine') err('chapter 6 blueprints: ' + ch6.join());
+  for (const id of ch6) {
+    const L = bpLayout(id);
+    if (!L.slots.some((s) => s.ready)) err('chapter 6: ' + id + ' has no ready part');
+    for (const mode of MODES) for (const first of [true, false]) {
+      const ready = asmReady(id, mode, first), left = L.slots.filter((s, i) => s.kind !== 'h' && !ready.includes(i)).length;
+      if (!left || left > ASM_MAX_SLOTS_CH2) err('chapter 6: ' + id + ' ' + mode + ': ' + left + ' places (1 to ' + ASM_MAX_SLOTS_CH2 + ')');
+      if (!L.slots.every((s, i) => !s.ready || ready.includes(i))) err('chapter 6: ' + id + ' ' + mode + ': its ready part does not come placed');
+      if (mode === 'basic' && first) ch6Places.push(id + ' ' + left + ' of ' + L.slots.filter((s) => s.kind !== 'h').length);
+    }
+    const m = MOLECULES[id], all = [];
+    for (const b of m.blocks) for (const [el, x, y] of b.model.atoms) all.push([el, x + b.at[0], y + b.at[1]]);
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+      const d = Math.hypot(all[i][1] - all[j][1], all[i][2] - all[j][2]), hs = (all[i][0] === 'H') + (all[j][0] === 'H');
+      const lim = hs === 2 ? CROWD.HH : hs === 1 ? CROWD.H : CROWD.X;
+      if (d < lim) err(id + ': atoms ' + i + ' (' + all[i][0] + ') and ' + j + ' (' + all[j][0] + ') only ' + d.toFixed(2) + ' apart (at least ' + lim + ')');
+    }
+  }
+  {
+    const l = { mol: ['glycerol'] }, tol = leaderTolerates(l);
+    if (!(tol.includes('severeCold') && tol.includes('cold'))) err('glycerol: the Leader tolerates ' + tol.join(', ') + ', not 🧊 and ❄');
+    const f = { mol: ['fat'] };
+    if (!leaderBonus(f, 'warmFree') || leaderBonus(f, 'warmHp') !== 1) err('fat: no warmFree or +1 Health');
+    if (MOLECULES.fat.blocks.filter((b) => b.id === 'chain').length !== 3 || bpLayout('fat').pieces.find((p) => p.piece === 'chain').n !== 3) err('fat: not three chains in one piece of the tray');
+    newGame({ kingdom: 'warm', difficulty: 'medium', chapter: 6, seed: 2 });
+    if (bossMolecule() !== 'taurine') err('chapter 6: the Master gives ' + bossMolecule() + ', not taurine');
+    newGame({ kingdom: 'arthropods', difficulty: 'medium', seed: 1 });
+  }
+  joinsSeen += '; chapter 6 places (Basic, first): ' + ch6Places.join(', ') + ' (each with its ready part)';
   return { errors, tried, mols: Object.keys(MOLECULES).length, joinsSeen, ch4 };
 })()`);
 

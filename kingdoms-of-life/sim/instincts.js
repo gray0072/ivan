@@ -5,7 +5,8 @@
 // turn of the player's side; each costs Sugar from the store (the energy of muscles comes from cellular respiration;
 // ATP makes it cheaper: leaderBonus 'instinctSugar'); its strength grows with the Leader's Instinct. Using one does not
 // end the stack's turn. canInstinct refuses with the figure and the way out (docs/game-ui.md rule 4). Targets: 'own'
-// (a stack of the player's), 'hex' (a hex of the field), none (Silt Cloud). The auto battle never uses them.
+// (a stack of the player's), 'hex' (a hex of the field), 'enemy' (an enemy stack: session 16d's Pack Hunt), none (Silt
+// Cloud; 'all': Alarm Call). The auto battle never uses them.
 // No DOM. Used by sim/battle.js (bAct), ui/battle.js and tools/battle-check.js.
 
 // the instincts of the Leader's kingdom → [{ id, ins, open }]
@@ -24,6 +25,8 @@ function instinctTargets(B, id) {
     for (let i = 0; i < BATTLE_W * BATTLE_H; i++) { const h = hexOf(i); if (!isObstacle(B, h.c, h.r)) out.push(i); }
     return out;
   }
+  // session 16d, Pack Hunt: an enemy stack
+  if (I.target === 'enemy') return B.stacks.filter((s) => s.side !== 'p' && s.n > 0).map((s) => s.id);
   if (I.target !== 'own') return [];
   if (I.tiers) return mine.filter((s) => I.tiers.includes(s.tier)).map((s) => s.id);
   if (I.actNow) return mine.filter((s) => !s.acted && s.id !== B.active).map((s) => s.id);
@@ -50,7 +53,7 @@ function canInstinct(B, id) {
   const f = G && typeof floorRefusal === 'function' ? floorRefusal(cost) : null;
   if (f) return { ok: false, why: f.why, params: f.params, missing: f.missing, go: f.go };
   if (I.target === 'enemyShooters' && !B.stacks.some((s) => s.side === 'n' && s.n > 0 && s.shots > 0)) return { ok: false, why: 'The enemy has no shooters: the silt cloud would change nothing.' };
-  if ((I.target === 'own' || I.target === 'hex') && !instinctTargets(B, id).length) {
+  if ((I.target === 'own' || I.target === 'hex' || I.target === 'enemy') && !instinctTargets(B, id).length) {
     if (I.range) return { ok: false, why: 'No enemy within {n} hexes of your stacks.', params: { n: I.range } };
     return { ok: false, why: I.tiers ? 'No stack of level 1–2 in your army.' : I.heal ? 'Nobody is wounded.' : I.sprout ? 'No free hex next to your stacks.' : 'No stack can do it now.' };
   }
@@ -65,6 +68,10 @@ function useInstinct(B, id, target, to) {
   let t = null;
   if (I.target === 'own') {
     if (!instinctTargets(B, id).includes(target)) return { ok: false, why: 'Pick one of your stacks for this instinct.' };
+    t = stackById(B, target);
+  }
+  if (I.target === 'enemy') {
+    if (!instinctTargets(B, id).includes(target)) return { ok: false, why: 'Pick an enemy stack for this instinct.' };
     t = stackById(B, target);
   }
   if (I.target === 'hex' && !instinctTargets(B, id).includes(target)) return { ok: false, why: 'Pick a hex of the field.' };
@@ -92,7 +99,7 @@ function useInstinct(B, id, target, to) {
     if (t.acted) { t.acted = false; B.queue.unshift(t.id); } else t.again = true;
   } else if (I.teleport) {
     const h = hexOf(to), from = hexIdx(t.c, t.r);
-    t.c = h.c; t.r = h.r;
+    t.c = h.c; t.r = h.r; t.moved = true;
     bEmit(B, 'battleMove', { id: t.id, from, path: [to], jump: true });
   } else if (I.growPct) {
     const add = Math.max(1, Math.round(t.n * I.growPct / 100));
@@ -118,6 +125,18 @@ function useInstinct(B, id, target, to) {
       e.boomTo = B.round + I.rounds - 1; note.n++;
       bEmit(B, 'battleNote', { id: e.id, what: 'boom', n: I.attDown });
     }
+  }
+  // session 16d, the Mammals: Huddle (+Defence to the stack and every own stack next to it until each one's next turn,
+  // sim/battle.js startTurn ends it), Pack Hunt (−Defence on an enemy stack to the end of the round), Alarm Call (+Attack
+  // and +Speed to every own stack this round; sim/battle.js beginRound ends both; sim/combat.js attackOf, defenceOf, speedOf)
+  else if (I.huddle) {
+    const group = [t].concat(hexAround(t.c, t.r).map((h) => stackAt(B, h.c, h.r)).filter((o) => o && o.side === 'p'));
+    for (const o of group) { o.huddle = I.huddle; bEmit(B, 'battleNote', { id: o.id, what: 'huddle', n: I.huddle }); }
+    note.n = group.length;
+  }
+  else if (I.defDown) { t.packTo = B.round; bEmit(B, 'battleNote', { id: t.id, what: 'packHunt', n: I.defDown }); }
+  else if (I.alarm) {
+    for (const o of B.stacks) if (o.side === 'p' && o.n > 0) { o.alarmTo = B.round; note.n++; }
   }
   else if (I.radius) {
     const c = hexOf(target), hexes = [c].concat(hexAround(c.c, c.r));

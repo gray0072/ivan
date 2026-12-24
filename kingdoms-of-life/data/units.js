@@ -923,8 +923,11 @@ const UNITS = {
   // Sweden today (› 6.1 rule 6, its card says so from 16f). Where the draft broke a rule of data-check, the rule won
   // (spec/chapter6.md › 14 "16a as built"): the Mammals' trait gives every one of them 🧊 (the base forms too, decision
   // 3), every Reptile keeps ☀ (Scales), the Microworld's level 3 is the root fungus → the reindeer lichen (the chapter 2
-  // lichen is a level 2). The new traits of › 6 (echo, swift, pack, crowd, squeeze, filter, raid, feed, breed, nest,
-  // sting, ambush) are session 16d's: until then the nearest trait of the data stands in. The new shapes borrow drawn ones
+  // lichen is a level 2). Session 16d: the battle traits of › 6 work (sim/combat.js, sim/battle.js; TRAIT_TEXT below):
+  // echo (the bats: they shoot "dives", 4 a battle, never cut by an enemy next to them, and find a camouflaged enemy),
+  // swift, pack, crowd, squeeze, filter, raid, nest, feed, ambush (the Great Smilodon) and `thickHide` (the draft's
+  // `tough` of the mammoth and Paraceratherium: `tough` stays a stat label of 150 creatures of chapters 1–5); breed and
+  // sting are not built (left for 16g). The new shapes borrow drawn ones
   // (art/units.js SHAPE_LIKE) until 16h draws them.
   // ───────────── the Mammals (`warm`, decisions 1–3; data only until 16b makes them playable) ─────────────
   purgatorius: { chapter: 6, kingdom: 'warm', tier: 1, form: 'base', dev: 'lemming', name: 'Purgatorius', era: [66, 63], link: 2, body: 'neutral', tol: ['land', 'severeCold'], iceWhy: 'fur', warm: true, o2: 0,
@@ -935,31 +938,31 @@ const UNITS = {
     variants: { env: 'waterSaving', combat: 'camouflage' },
     fact: 'It lives and has its young under the snow all winter, where it is never much colder than 0 °C.' },
   icaronycteris: { chapter: 6, kingdom: 'warm', tier: 2, form: 'base', dev: 'northernBat', name: 'Icaronycteris', era: [53, 51], link: 3, body: 'neutral', tol: ['land', 'severeCold'], iceWhy: 'fur', warm: true, o2: 0,
-    att: 5, def: 4, dmg: [2, 4], hp: 11, speed: 7, growth: 8, cost: { protein: 2, sugar: 2 }, shots: 0, traits: ['fly'], shape: 'bat',
+    att: 5, def: 4, dmg: [2, 4], hp: 11, speed: 7, growth: 8, cost: { protein: 2, sugar: 2 }, shots: 4, shotWord: 'dives', traits: ['fly', 'echo'], shape: 'bat',
     fact: 'One of the first bats, from Wyoming, 52 million years ago. It could already fly.' },
   northernBat: { chapter: 6, kingdom: 'warm', tier: 2, form: 'dev', base: 'icaronycteris', rel: 'relative', name: 'Northern bat', era: [1, 0], link: 3, body: 'neutral', tol: ['land', 'severeCold'], iceWhy: 'fur', warm: true, sweden: true, o2: 0,
-    att: 6, def: 5, dmg: [3, 5], hp: 14, speed: 8, growth: 8, cost: { protein: 2.6, sugar: 2.6 }, shots: 0, traits: ['fly', 'fast'], shape: 'bat',
+    att: 6, def: 5, dmg: [3, 5], hp: 14, speed: 8, growth: 8, cost: { protein: 2.6, sugar: 2.6 }, shots: 4, shotWord: 'dives', traits: ['fly', 'fast', 'echo'], shape: 'bat',
     variants: { env: 'waterSaving', combat: 'keenEyes' },
     fact: 'The bat that lives furthest north. It sleeps through the Swedish winter.' },
   eurohippus: { chapter: 6, kingdom: 'warm', tier: 3, form: 'base', dev: 'steppeHorse', name: 'Eurohippus', era: [48, 46], link: 2, body: 'neutral', tol: ['land', 'severeCold'], iceWhy: 'fur', warm: true, o2: 0,
-    att: 7, def: 8, dmg: [3, 6], hp: 26, speed: 6, growth: 5, cost: { protein: 4, sugar: 3 }, shots: 0, traits: ['fast'], shape: 'horse',
+    att: 7, def: 8, dmg: [3, 6], hp: 26, speed: 6, growth: 5, cost: { protein: 4, sugar: 3 }, shots: 0, traits: ['swift'], shape: 'horse',
     fact: 'A horse as small as a fox, from the Messel lake in Germany. One was found with a foal inside her.' },
   steppeHorse: { chapter: 6, kingdom: 'warm', tier: 3, form: 'dev', base: 'eurohippus', rel: 'descendant', name: 'Steppe horse', era: [1, 0], link: 2, body: 'neutral', tol: ['land', 'drought', 'severeCold'], iceWhy: 'fur', warm: true, o2: 0,
-    att: 9, def: 10, dmg: [4, 7], hp: 32, speed: 7, growth: 5, cost: { protein: 5.2, sugar: 3.9 }, shots: 0, traits: ['fast', 'tough'], shape: 'horse',
+    att: 9, def: 10, dmg: [4, 7], hp: 32, speed: 7, growth: 5, cost: { protein: 5.2, sugar: 3.9 }, shots: 0, traits: ['swift', 'tough'], shape: 'horse',
     variants: { env: 'thriftyBreathing', combat: 'swiftMovement' },
     fact: 'A wild horse of the cold grassland. Its tall teeth wear down slowly on tough grass.' },
   hyaenodon: { chapter: 6, kingdom: 'warm', tier: 4, form: 'base', dev: 'wolf', name: 'Hyaenodon', era: [42, 15], link: 3, body: 'neutral', tol: ['land', 'severeCold'], iceWhy: 'fur', warm: true, o2: 22,
-    att: 12, def: 10, dmg: [8, 14], hp: 55, speed: 7, growth: 3, cost: { protein: 10, sugar: 6 }, shots: 0, traits: ['fast'], shape: 'canid',
+    att: 12, def: 10, dmg: [8, 14], hp: 55, speed: 7, growth: 3, cost: { protein: 10, sugar: 6 }, shots: 0, traits: ['pack'], shape: 'canid',
     fact: 'A hunter with teeth like scissors. It was not a dog: its family died out.' },
   wolf: { chapter: 6, kingdom: 'warm', tier: 4, form: 'dev', base: 'hyaenodon', rel: 'group', name: 'Grey wolf', era: [1, 0], link: 4, body: 'neutral', tol: ['land', 'severeCold'], iceWhy: 'fur', warm: true, sweden: true, o2: 22,
-    att: 15, def: 12, dmg: [10, 17], hp: 68, speed: 7, growth: 3, cost: { protein: 13, sugar: 7.8 }, shots: 0, traits: ['fast', 'doubleStrike'], shape: 'canid',
+    att: 15, def: 12, dmg: [10, 17], hp: 68, speed: 7, growth: 3, cost: { protein: 13, sugar: 7.8 }, shots: 0, traits: ['pack', 'doubleStrike'], shape: 'canid',
     variants: { env: 'waterSaving', combat: 'keenEyes' },
     fact: 'Wolves hunt together in a pack. A few hundred live in the forests of Sweden.' },
   paraceratherium: { chapter: 6, kingdom: 'warm', tier: 5, form: 'base', dev: 'mammoth', name: 'Paraceratherium', era: [34, 23], link: 2, body: 'neutral', tol: ['land', 'severeCold'], iceWhy: 'fur', warm: true, o2: 23,
-    att: 16, def: 17, dmg: [20, 32], hp: 180, speed: 5, growth: 1, cost: { protein: 25, sugar: 15 }, shots: 0, traits: ['tough'], shape: 'rhino',
+    att: 16, def: 17, dmg: [20, 32], hp: 180, speed: 5, growth: 1, cost: { protein: 25, sugar: 15 }, shots: 0, traits: ['crush', 'thickHide'], shape: 'rhino',
     fact: 'A rhino with no horn, 5 m tall at the shoulder: the biggest land mammal known.' },
   mammoth: { chapter: 6, kingdom: 'warm', tier: 5, form: 'dev', base: 'paraceratherium', rel: 'group', name: 'Woolly mammoth', era: [0.4, 0.004], link: 2, body: 'neutral', tol: ['land', 'severeCold'], iceWhy: 'fur', warm: true, o2: 23,
-    att: 20, def: 21, dmg: [24, 38], hp: 225, speed: 5, growth: 1, cost: { protein: 32.5, sugar: 19.5 }, shots: 0, traits: ['tough', 'crush'], shape: 'proboscid',
+    att: 20, def: 21, dmg: [24, 38], hp: 225, speed: 5, growth: 1, cost: { protein: 32.5, sugar: 19.5 }, shots: 0, traits: ['crush', 'thickHide'], shape: 'proboscid',
     variants: { env: 'waterSaving', combat: 'spines' },
     fact: 'An elephant of the ice age with thick fur, small ears and a layer of fat. The last ones lived 4 000 years ago.' },
 
@@ -975,7 +978,7 @@ const UNITS = {
     att: 6, def: 5, dmg: [2, 4], hp: 13, speed: 6, growth: 8, cost: { protein: 2, sugar: 2 }, shots: 0, traits: ['tough'], shape: 'penguin',
     fact: 'A penguin of Antarctica maybe 2 m tall, when Antarctica still had forests.' },
   emperorPenguin: { chapter: 6, kingdom: 'reptiles', tier: 2, form: 'dev', base: 'giantPenguin', rel: 'relative', name: 'Emperor penguin', era: [1, 0], link: 3, body: 'neutral', tol: ['water', 'land', 'drought', 'severeCold', 'depth'], iceWhy: 'feathers', warm: true, o2: 0,
-    att: 7, def: 7, dmg: [3, 5], hp: 16, speed: 6, growth: 8, cost: { protein: 2.6, sugar: 2.6 }, shots: 0, traits: ['tough', 'fast'], shape: 'penguin',
+    att: 7, def: 7, dmg: [3, 5], hp: 16, speed: 6, growth: 8, cost: { protein: 2.6, sugar: 2.6 }, shots: 0, traits: ['crowd', 'tough'], shape: 'penguin',
     variants: { env: 'thriftyBreathing', combat: 'spines' },
     fact: 'Emperor penguins huddle together through the Antarctic winter storms. A bird is a dinosaur that lived on.' },
   stupendemys: { chapter: 6, kingdom: 'reptiles', tier: 3, form: 'base', dev: 'aldabraTortoise', name: 'Stupendemys', era: [13, 7], link: 2, body: 'neutral', tol: ['water', 'land', 'drought'], o2: 0,
@@ -989,11 +992,11 @@ const UNITS = {
     att: 14, def: 10, dmg: [9, 15], hp: 56, speed: 8, growth: 3, cost: { protein: 10, sugar: 6 }, shots: 0, traits: ['fast'], shape: 'terrorBird',
     fact: 'A "terror bird" taller than a man, with a hooked beak. It could not fly but ran fast.' },
   titanis: { chapter: 6, kingdom: 'reptiles', tier: 4, form: 'dev', base: 'phorusrhacos', rel: 'relative', name: 'Titanis', era: [5, 1.8], link: 4, body: 'neutral', tol: ['land', 'drought'], warm: true, o2: 22,
-    att: 17, def: 12, dmg: [11, 18], hp: 68, speed: 8, growth: 3, cost: { protein: 13, sugar: 7.8 }, shots: 0, traits: ['fast', 'lunge'], shape: 'terrorBird',
+    att: 17, def: 12, dmg: [11, 18], hp: 68, speed: 8, growth: 3, cost: { protein: 13, sugar: 7.8 }, shots: 0, traits: ['swift', 'lunge'], shape: 'terrorBird',
     variants: { env: 'warmCoat', combat: 'keenEyes' },
     fact: 'A terror bird that walked from South America to Florida when the two Americas joined.' },
   titanoboa: { chapter: 6, kingdom: 'reptiles', tier: 5, form: 'base', dev: 'megalania', name: 'Titanoboa', era: [60, 58], link: 4, body: 'neutral', tol: ['water', 'land', 'drought'], o2: 23,
-    att: 17, def: 16, dmg: [18, 30], hp: 170, speed: 5, growth: 1, cost: { protein: 25, sugar: 15 }, shots: 0, traits: ['crush'], shape: 'snake',
+    att: 17, def: 16, dmg: [18, 30], hp: 170, speed: 5, growth: 1, cost: { protein: 25, sugar: 15 }, shots: 0, traits: ['crush', 'squeeze'], shape: 'snake',
     fact: 'A snake about 13 m long from Colombia. A cold-blooded giant needs heat: the tropics were hot.' },
   megalania: { chapter: 6, kingdom: 'reptiles', tier: 5, form: 'dev', base: 'titanoboa', rel: 'relative', name: 'Megalania', era: [1.5, 0.05], link: 4, body: 'neutral', tol: ['land', 'drought'], o2: 23,
     att: 21, def: 19, dmg: [22, 36], hp: 210, speed: 6, growth: 1, cost: { protein: 32.5, sugar: 19.5 }, shots: 0, traits: ['crush', 'venom'], shape: 'monitor',
@@ -1033,7 +1036,7 @@ const UNITS = {
     att: 17, def: 15, dmg: [19, 31], hp: 150, speed: 7, growth: 1, cost: { protein: 25, sugar: 15 }, shots: 0, traits: ['crush'], shape: 'whale',
     fact: 'A sperm whale relative with teeth as long as a ruler. It hunted other whales.' },
   blueWhale: { chapter: 6, kingdom: 'sea', tier: 5, form: 'dev', base: 'livyatan', rel: 'group', name: 'Blue whale', era: [1, 0], link: 2, body: 'neutral', tol: ['water', 'severeCold', 'depth'], iceWhy: 'blubber', warm: true, o2: 23,
-    att: 19, def: 20, dmg: [22, 36], hp: 210, speed: 7, growth: 1, cost: { protein: 32.5, sugar: 19.5 }, shots: 0, traits: ['tough'], shape: 'whale',
+    att: 19, def: 20, dmg: [22, 36], hp: 210, speed: 7, growth: 1, cost: { protein: 32.5, sugar: 19.5 }, shots: 0, traits: ['filter', 'tough'], shape: 'whale',
     variants: { env: 'thriftyBreathing', combat: 'spines' },
     fact: 'The biggest animal known, and it eats krill: tiny shrimp, by the tonne.' },
 
@@ -1056,14 +1059,14 @@ const UNITS = {
     att: 7, def: 9, dmg: [4, 7], hp: 26, speed: 5, growth: 5, cost: { protein: 4, sugar: 3 }, shots: 0, traits: ['venom'], shape: 'ant',
     fact: 'Ants caught in Baltic amber 40 million years ago look almost like the ants of today.' },
   woodAnt: { chapter: 6, kingdom: 'arthropods', tier: 3, form: 'dev', base: 'amberAnt', rel: 'relative', name: 'Red wood ant', era: [1, 0], link: 3, body: 'neutral', tol: ['land', 'severeCold'], iceWhy: 'nest', sweden: true, o2: 0,
-    att: 10, def: 11, dmg: [5, 9], hp: 32, speed: 5, growth: 5, cost: { protein: 5.2, sugar: 3.9 }, shots: 0, traits: ['venom', 'tough'], shape: 'ant',
+    att: 10, def: 11, dmg: [5, 9], hp: 32, speed: 5, growth: 5, cost: { protein: 5.2, sugar: 3.9 }, shots: 0, traits: ['venom', 'nest'], shape: 'ant',
     variants: { env: 'waterSaving', combat: 'spines' },
     fact: 'Its big mound of needles keeps the colony warm. It sprays formic acid at enemies.' },
   titanomyrma: { chapter: 6, kingdom: 'arthropods', tier: 4, form: 'base', dev: 'armyAnts', name: 'Titanomyrma', era: [49, 45], link: 4, body: 'neutral', tol: ['land'], o2: 22,
     att: 12, def: 10, dmg: [8, 14], hp: 52, speed: 6, growth: 3, cost: { protein: 10, sugar: 6 }, shots: 0, traits: ['fly'], shape: 'ant',
     fact: 'A giant ant of the hot Eocene: its queens were as big as a small bird.' },
   armyAnts: { chapter: 6, kingdom: 'arthropods', tier: 4, form: 'dev', base: 'titanomyrma', rel: 'relative', name: 'Army ants', era: [1, 0], link: 4, body: 'neutral', tol: ['land', 'drought'], o2: 22,
-    att: 15, def: 13, dmg: [10, 17], hp: 66, speed: 6, growth: 3, cost: { protein: 13, sugar: 7.8 }, shots: 0, traits: ['venom', 'doubleStrike'], shape: 'ant',
+    att: 15, def: 13, dmg: [10, 17], hp: 66, speed: 6, growth: 3, cost: { protein: 13, sugar: 7.8 }, shots: 0, traits: ['raid', 'venom'], shape: 'ant',
     variants: { env: 'coldTolerance', combat: 'keenEyes' },
     fact: 'Millions of ants march together through the warm forest and eat every small animal in their way.' },
   leafcutter: { chapter: 6, kingdom: 'arthropods', tier: 5, form: 'base', dev: 'hive', name: 'Leafcutter colony', era: [20, 0], kinEra: true, link: 2, body: 'neutral', tol: ['land', 'drought'], o2: 23,
@@ -1096,7 +1099,7 @@ const UNITS = {
     att: 14, def: 17, dmg: [15, 25], hp: 160, speed: 2, growth: 1, cost: { protein: 20, sugar: 12 }, shots: 0, traits: ['slow', 'tough'], shape: 'foram',
     fact: 'A single cell as big as a coin. The stones of the pyramids of Egypt are full of them.' },
   seaIceAlgae: { chapter: 6, kingdom: 'micro', tier: 5, form: 'dev', base: 'nummulites', rel: 'group', name: 'Sea-ice algae', era: [30, 0], kinEra: true, link: 1, body: 'neutral', tol: ['water', 'severeCold'], iceWhy: 'salty', o2: 0,
-    att: 17, def: 20, dmg: [19, 31], hp: 200, speed: 2, growth: 1, cost: { protein: 26, sugar: 15.6 }, shots: 0, traits: ['slow', 'tough'], shape: 'diatom',
+    att: 17, def: 20, dmg: [19, 31], hp: 200, speed: 2, growth: 1, cost: { protein: 26, sugar: 15.6 }, shots: 0, traits: ['slow', 'feed'], shape: 'diatom',
     variants: { env: 'deepDwelling', combat: 'camouflage' },
     fact: 'Algae that live in the salty water inside the sea ice. They are the start of the polar food chain.' },
 
@@ -1198,7 +1201,7 @@ const UNITS = {
     att: 14, def: 11, dmg: [9, 16], hp: 60, speed: 7, growth: 3, cost: { protein: 10, sugar: 6 }, shots: 0, traits: ['lunge', 'pierce'], shape: 'cat',
     fact: 'The sabre-toothed cat. Over 2 000 of them were found in the tar pits of La Brea.' },
   greatSmilodon: { chapter: 6, kingdom: 'wild', kin: 'warm', tier: 5, form: 'wild', boss: true, name: 'Great Smilodon', era: [2.5, 0.01], link: 4, body: 'neutral', tol: ['land', 'drought', 'severeCold'], iceWhy: 'fur', warm: true, o2: 0,
-    att: 27, def: 22, dmg: [34, 55], hp: 1200, speed: 8, growth: 0, cost: { protein: 70, sugar: 45 }, shots: 0, traits: ['crush', 'lunge'], shape: 'cat',
+    att: 27, def: 22, dmg: [34, 55], hp: 1200, speed: 8, growth: 0, cost: { protein: 70, sugar: 45 }, shots: 0, traits: ['ambush', 'crush', 'lunge'], shape: 'cat',
     fact: 'The Master of the Era: a sabre-toothed cat heavier than a lion. Its long teeth were thin: it held its prey first, then bit.' }
 };
 
@@ -1217,5 +1220,17 @@ const TRAIT_TEXT = {
   resinHeal: { text: 'Resin heals the plants next to it by {p} % at the start of its turn.', params: () => ({ p: Math.round(RESIN_SHARE * 100) }) },
   // session 12d: the griffinflies and Stenodictya (spec/chapter3.md › 9.2), the sail of Dimetrodon and Edaphosaurus
   fly: { text: 'Flies: it passes over stacks and obstacles in battle. An army of flyers crosses rivers on the map.', params: () => ({}) },
-  sail: { text: 'Sail on its back: +{n} Speed in the first round, warmed by the morning sun (scientists still argue what the sail was for).', params: () => ({ n: SAIL_SPEED }) }
+  sail: { text: 'Sail on its back: +{n} Speed in the first round, warmed by the morning sun (scientists still argue what the sail was for).', params: () => ({ n: SAIL_SPEED }) },
+  // session 16d: chapter 6 (spec/chapter6.md › 6); Together, the Mammals' rule, is Txt.traits' first line for them
+  echo: { text: 'Hears with echoes: an enemy next to it does not spoil its dives, and it finds a hidden enemy.', params: () => ({}) },
+  swift: { text: 'Swift: +{n} Speed in battles on open land (the Steppe, the Savanna, the Prairie).', params: () => ({ n: SWIFT_SPEED }) },
+  pack: { text: 'Hunts in a pack: Together counts up to {n} friends for it.', params: () => ({ n: TOGETHER_MAX + PACK_EXTRA }) },
+  crowd: { text: 'Huddles in a crowd: +{n} Defence with an own stack next to it.', params: () => ({ n: CROWD_DEF }) },
+  thickHide: { text: 'Thick hide: the first strike on it in a battle does half damage.', params: () => ({}) },
+  squeeze: { text: 'Squeezes: the stack it strikes passes its next turn (not the Master of the Era).', params: () => ({}) },
+  filter: { text: 'Filters krill: in a cold sea it gets back {p} % of its Health at the start of its turn.', params: () => ({ p: Math.round(FILTER_SHARE * 100) }) },
+  raid: { text: 'Raids: +{n} Attack on a stack that has not moved in this battle.', params: () => ({ n: RAID_ATT }) },
+  nest: { text: 'In its nest: +{n} Defence while it has not moved in this battle.', params: () => ({ n: NEST_DEF }) },
+  feed: { text: 'Food for the others: each own stack next to it gets back {n} lost creature at the start of its turn.', params: () => ({ n: FEED_N }) },
+  ambush: { text: 'Ambush: its first strike in a battle goes through all Defence.', params: () => ({}) }
 };

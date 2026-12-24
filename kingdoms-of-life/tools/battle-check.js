@@ -45,6 +45,11 @@
 //      with its own obstacles and open, each battle trait of chapter 5's creatures seen at work (the bloom's
 //      coccolithophores, the flashes, pierce, crush, lunge, …), the shooters' words, the Master on its Lair; auto = quick
 //      for the other four kingdoms on the guards of the new fields;
+//   5k. session 16d, chapter 6: Together counted right and capped at +2 (+3 with pack; kin in a Mammal army, never the
+//      wild), a Mammal army starting side by side, each new trait in a small hand-made battle (echo, swift, pack, crowd,
+//      thickHide, squeeze, filter, raid, nest, feed, ambush), Huddle, Pack Hunt and Alarm Call, every chapter 6 trait
+//      known, the Great Smilodon by its Lair; N random battles of chapter 6 (Mammal instincts used) that all end, none by
+//      the round limit; auto = quick for the six kingdoms on chapter 6's guards and the Master;
 //   6. the balance of chapter 1: the starting army (Leader level 1, 20 tier-1 + 8 tier-2) against every neutral of
 //      the map on Medium, for the three kingdoms (wins, losses, rounds, the strength word), the weakest guard near the
 //      capital beaten without absurd losses, the guards getting stronger from near to middle to far, and the way to
@@ -1574,6 +1579,194 @@ const ch5q = run(`(() => {
 })()`);
 for (const d of ch5q.diff.slice(0, 5)) fail('chapter 5 auto ≠ quick: ' + d);
 say(`session 14d: auto = quick ${ch5q.same} of ${ch5q.same + ch5q.diff.length} (the Arthropods, the Sea Dwellers, the Microworld and Flora on the guards of the Delta, the Conifer and Polar Forests, the Chalk Sea, the Gondwana Plain, the Reef Shelf and the Polar Sea)`);
+
+// ── 5k. session 16d: chapter 6's battle (spec/chapter6.md › 6, 6.7, 9.4, 14 "16d as built") — Together counted right
+// and capped at +2 (+3 for a wolf's `pack`), a kin stack fighting Together in a Mammal army, the wild never; a Mammal
+// army starting side by side; each new trait in a small hand-made battle (echo, swift, pack, crowd, thickHide, squeeze,
+// filter, raid, nest, feed, ambush); the three instincts (Huddle, Pack Hunt, Alarm Call: their effect, their end, their
+// Sugar); every trait of chapter 6's creatures known to the battle; the Great Smilodon by its Lair; N random battles of
+// chapter 6's creatures of the six kingdoms and the wild ones (Mammal instincts used), none by the round limit; auto =
+// quick for the six kingdoms on chapter 6's guards and the Master ──
+{
+  const SIM = fs.readdirSync(path.join(load.root, 'sim')).map((x) => fs.readFileSync(path.join(load.root, 'sim', x), 'utf8')).join('\n');
+  const traits = run(`[...new Set([].concat(...Object.values(UNITS).filter((u) => u.chapter === 6).map((u) => u.traits)))]`);
+  const text = run('Object.keys(TRAIT_TEXT)');
+  const LABELS = ['tough', 'fast', 'immobile', 'shooter', 'slow'];
+  const unknown = traits.filter((t) => !LABELS.includes(t) && !text.includes(t) && !SIM.includes("'" + t + "'"));
+  ok(unknown.length === 0, 'chapter 6: traits the battle does not know: ' + unknown.join(', '));
+  const NEW = ['echo', 'swift', 'pack', 'crowd', 'thickHide', 'squeeze', 'filter', 'raid', 'nest', 'feed', 'ambush'];
+  const noText = NEW.filter((t) => !text.includes(t) || !traits.includes(t));
+  ok(noText.length === 0, 'chapter 6: a new trait without its line or without a creature: ' + noText.join(', '));
+  say(`session 16d: chapter 6's ${traits.length} traits are all known; the new ones ${NEW.join(', ')} each with its line and a creature`);
+}
+const ch6b = run(`(() => {
+  const out = [];
+  const t = (name, a, b) => out.push([name, JSON.stringify(a), JSON.stringify(b)]);
+  newGame({ kingdom: 'warm', difficulty: 'medium', chapter: 6, seed: 3 });
+  const lead = Object.assign(leaderBattle(selLeader()), { kingdom: 'warm', level: 6, ins: 0, insSugar: 0 });
+  const mk = (u, n, side, c, r) => Object.assign(battleStack({ u, v: null, n }, side, side + u + c + r, side === 'p' ? lead : null, [], null), { c, r });
+  const fieldOf = (stacks, biome = 'lakeForest') => { const B = makeBattle({ army: [makeStack('purgatorius', 1)], lead, enemy: [{ u: 'leptictidium', n: 1 }], x: 1, y: 1, biome, cond: BIOMES[biome].cond, seed: 3, silent: true }); B.stacks = stacks; B.obstacles = []; B.round = 1; B.insRound = 0; return B; };
+  // Together: 0, 1, 2, 3 friends → +0, +1, +2, +2; a wolf (pack) with 3 → +3; Attack and Defence both
+  const m0 = mk('purgatorius', 10, 'p', 3, 3), e0 = mk('leptictidium', 10, 'n', 8, 3);
+  const fr = [mk('lemming', 5, 'p', 4, 3), mk('lemming', 5, 'p', 2, 3), mk('lemming', 5, 'p', 3, 2)];
+  const tog = [];
+  for (let k = 0; k <= 3; k++) { const B = fieldOf([m0, e0].concat(fr.slice(0, k))); tog.push([togetherOf(B, m0).bonus, attackOf(m0, B) - m0.att, defenceOf(m0, B) - m0.def]); }
+  t('Together: 0–3 friends beside it → +0, +1, +2, +2 Attack and Defence', tog, [[0, 0, 0], [1, 1, 1], [2, 2, 2], [2, 2, 2]]);
+  const w = mk('wolf', 4, 'p', 3, 3), Bw = fieldOf([w, e0].concat(fr));
+  t('pack: a wolf with 3 friends → +3', [togetherOf(Bw, w).bonus, togetherOf(Bw, w).max], [3, 3]);
+  const Bt = fieldOf([m0, e0, fr[0], fr[1]]);
+  const f2 = damage(Bt, m0, e0), f0 = damage(fieldOf([m0, e0]), m0, e0);
+  t('Together makes its strike stronger and the enemy\\'s weaker', [f2.max > f0.max, damage(Bt, e0, m0).max < damage(fieldOf([m0, e0]), e0, m0).max], [true, true]);
+  // a kin stack (reindeer) in a Mammal army fights Together; a wild one (cave lion guards) never; a Mammal on the
+  // neutral side keeps Together (a kingdom rule, not the player's)
+  const kin = mk('reindeer', 5, 'p', 3, 3), Bk = fieldOf([kin, fr[0], e0]);
+  const wl = mk('caveLion', 5, 'n', 6, 3), wl2 = mk('caveLion', 5, 'n', 7, 3), Bl = fieldOf([wl, wl2, m0]);
+  t('kin reindeer in a Mammal army: Together +1; wild cave lions side by side: none', [togetherOf(Bk, kin).bonus, togetherOf(Bl, wl).bonus], [1, 0]);
+  // a Mammal army starts side by side
+  const Bs = makeBattle({ army: KINGDOMS.warm.lines[6].slice(0, 4).map((p) => makeStack(p[0], 5)), lead, enemy: [{ u: 'leptictidium', n: 10 }], x: 1, y: 1, biome: 'lakeForest', cond: BIOMES.lakeForest.cond, seed: 9, silent: true });
+  t('a Mammal army of 4 stacks starts side by side (each has a friend beside it)', Bs.stacks.filter((s) => s.side === 'p').every((s) => togetherOf(Bs, s).n > 0), true);
+  // echo: a bat's dive is not cut by an enemy next to it, and it finds a camouflaged enemy in round 1
+  const bat = mk('northernBat', 8, 'p', 3, 3), cam = mk('lemming', 10, 'n', 4, 3); cam.traits.push('camouflage');
+  const shooter = mk('planktonForam', 4, 'p', 1, 1), Be = fieldOf([bat, cam, shooter]);
+  t('echo: no "near" cut on a bat\\'s dive; it can dive at a camouflaged enemy in round 1, a plain shooter cannot',
+    [hitMults(Be, bat, cam, { shot: true }).some((m) => m.k === 'near'), hitMults(Be, shooter, cam, { shot: true }).some((m) => m.k === 'near'), canShoot(Be, bat, cam), canShoot(Be, shooter, cam), UNITS.northernBat.shotWord === 'dives' && UNITS.northernBat.shots === 4], [false, false, true, false, true]);
+  // swift: +2 Speed on the Steppe, not in the Lake Forest
+  const h = mk('steppeHorse', 5, 'p', 3, 3);
+  t('swift: +2 Speed on the Steppe, the Savanna and the Prairie, not in the Lake Forest', [speedOf(fieldOf([h, e0], 'steppe'), h) - speedOf(fieldOf([h, e0]), h), speedOf(fieldOf([h, e0], 'prairie'), h) - h.speed], [2, 2]);
+  // crowd: the emperor penguin +1 Defence with an own stack beside it
+  const pg = mk('emperorPenguin', 5, 'p', 3, 3), pg2 = mk('giantPenguin', 5, 'p', 4, 3);
+  t('crowd: +1 Defence with a friend beside it, none alone', [defenceOf(pg, fieldOf([pg, pg2, e0])) - pg.def, defenceOf(pg, fieldOf([pg, e0])) - pg.def], [1, 0]);
+  // thickHide: the first strike on a mammoth does half damage, the next one not
+  const mam = mk('mammoth', 2, 'n', 4, 3), hit = mk('wolf', 6, 'p', 3, 3), Bh = fieldOf([mam, hit]);
+  const h1 = hitMults(Bh, hit, mam).some((m) => m.k === 'hide');
+  strikeOnce(Bh, hit, mam, 'strike');
+  t('thickHide: × 0.5 on the first strike, not on the second', [h1, hitMults(Bh, hit, mam).some((m) => m.k === 'hide'), HIDE_MULT], [true, false, 0.5]);
+  // squeeze: a Titanoboa's strike holds its target, which passes its next turn; never the Master
+  const tb = mk('titanoboa', 2, 'p', 3, 3), vic = mk('reindeer', 30, 'n', 4, 3), Bq = fieldOf([tb, vic]);
+  melee(Bq, tb, vic);
+  const held = vic.held, passed = !startTurn(Bq, vic) && vic.acted && !vic.held;
+  const boss = mk('greatSmilodon', 1, 'n', 4, 3), tb2 = mk('titanoboa', 2, 'p', 3, 3), Bq2 = fieldOf([tb2, boss]);
+  melee(Bq2, tb2, boss);
+  t('squeeze: the target is held and passes its next turn; the Master is never held', [held, passed, !!boss.held], [true, true, false]);
+  // filter: a hurt blue whale gets back health in the Polar Sea, not in the Deep Ocean
+  const bw = mk('blueWhale', 2, 'p', 3, 3); bw.hurt = 100;
+  const Bf = fieldOf([bw, mk('orca', 3, 'n', 8, 3)], 'polar6'); startTurn(Bf, bw); const f1h = bw.hurt;
+  const bw2 = mk('blueWhale', 2, 'p', 3, 3); bw2.hurt = 100; startTurn(fieldOf([bw2, mk('orca', 3, 'n', 8, 3)], 'deep6'), bw2);
+  t('filter: heals in a krill sea, not in the deep', [f1h < 100, bw2.hurt], [true, 100]);
+  // raid: army ants +2 Attack on a stack that has not moved; nest: wood ants +2 Defence until they move
+  const ra = mk('armyAnts', 4, 'p', 3, 3), still = mk('woodAnt', 6, 'n', 4, 3), Br = fieldOf([ra, still]);
+  const r1 = hitMults(Br, ra, still).some((m) => m.k === 'raid'), n1 = defenceOf(still, Br) - still.def;
+  still.moved = true;
+  t('raid on a stack that has not moved, none after it moved; nest +2 Defence until it moves', [r1, hitMults(Br, ra, still).some((m) => m.k === 'raid'), n1, defenceOf(still, Br) - still.def], [true, false, 2, 0]);
+  // feed: sea-ice algae give a lost creature back to each own stack next to them
+  const al = mk('seaIceAlgae', 2, 'p', 3, 3), kr = mk('krill', 20, 'p', 4, 3); kr.n = 15;
+  startTurn(fieldOf([al, kr, mk('orca', 2, 'n', 8, 3)], 'polar6'), al);
+  t('feed: +1 creature to an own stack beside it', kr.n, 16);
+  // ambush: the Great Smilodon's first strike goes through all Defence, its second not
+  const gs = mk('greatSmilodon', 1, 'n', 4, 3), def = mk('mammoth', 3, 'p', 3, 3), Ba = fieldOf([gs, def]);
+  const a1 = hitMults(Ba, gs, def).some((m) => m.k === 'ambush');
+  strikeOnce(Ba, gs, def, 'strike');
+  t('ambush: the first strike only', [a1, hitMults(Ba, gs, def).some((m) => m.k === 'ambush'), hitMults(Ba, gs, def).some((m) => m.k === 'crush')], [true, false, true]);
+  // the instincts: Huddle (+2 Defence to the stack and its friends beside it, until each one's own turn; 2 Sugar)
+  G.stock.sugar = 100;
+  const hu = mk('lemming', 5, 'p', 3, 3), hn = mk('lemming', 5, 'p', 4, 3), hf = mk('lemming', 5, 'p', 0, 0), en = mk('muskOx', 5, 'n', 8, 5);
+  const Bi = fieldOf([hu, hn, hf, en]); Bi.active = hu.id;
+  const s0 = G.stock.sugar, u1 = useInstinct(Bi, 'huddle', hu.id);
+  const hd = [defenceOf(hu, Bi) - hu.def - togetherOf(Bi, hu).bonus, defenceOf(hn, Bi) - hn.def - togetherOf(Bi, hn).bonus, defenceOf(hf, Bi) - hf.def];
+  startTurn(Bi, hn);
+  t('Huddle: +2 Defence to the stack and its friend beside it, not one far off; over at its own turn; 2 Sugar', [u1.ok, hd, hn.huddle || 0, hu.huddle, s0 - G.stock.sugar], [true, [2, 2, 0], 0, 2, 2]);
+  // Pack Hunt: an enemy stack −3 Defence until the round ends (4 Sugar); Alarm Call: every own stack +1 Attack +1 Speed (6)
+  Bi.round = 2; Bi.active = hu.id;
+  const s1 = G.stock.sugar, u2 = useInstinct(Bi, 'packHunt', en.id), pd = en.def - defenceOf(en, Bi);
+  const wrong = (() => { Bi.round = 3; return useInstinct(Bi, 'packHunt', hu.id).ok; })();
+  beginRound(Bi);
+  t('Pack Hunt: −3 Defence on an enemy stack, over with the round, refused on an own stack; 4 Sugar', [u2.ok, pd, en.packTo || 0, wrong, s1 - G.stock.sugar], [true, 3, 0, false, 4]);
+  Bi.active = hu.id; Bi.insRound = 0;
+  const s2 = G.stock.sugar, sp0 = speedOf(Bi, hf), at0 = attackOf(hf), u3 = useInstinct(Bi, 'alarmCall');
+  const al1 = [speedOf(Bi, hf) - sp0, attackOf(hf) - at0, attackOf(en) - en.att];
+  beginRound(Bi);
+  t('Alarm Call: every own stack +1 Speed and +1 Attack this round, not the enemy; over next round; 6 Sugar', [u3.ok, al1, attackOf(hf) - at0, s2 - G.stock.sugar], [true, [1, 1, 0], 0, 6]);
+  const low = Object.assign({}, lead, { level: 2 }); Bi.lead = low; Bi.insRound = 0;
+  t('Pack Hunt opens at Leader level 3', [canInstinct(Bi, 'packHunt').ok, canInstinct(Bi, 'huddle').ok], [false, true]);
+  Bi.lead = lead;
+  t('the Mammals know Huddle, Pack Hunt and Alarm Call; their soon line is gone', [KINGDOMS.warm.instincts, !!KINGDOMS.warm.soon], [['huddle', 'packHunt', 'alarmCall'], false]);
+  // the Master of the Era by its Lair
+  const bn = G.neutrals.find((n) => n.boss), lair = G.objects.find((o) => o.t === 'lair');
+  t('the Great Smilodon (ambush, crush, lunge) with 4 Smilodons at 37,15 next to its Lair at 36,15', [bn.army.map((s) => s.u), UNITS.greatSmilodon.traits, bn.x, bn.y, lair.x, lair.y], [['greatSmilodon', 'smilodon'], ['ambush', 'crush', 'lunge'], 37, 15, 36, 15]);
+  return out;
+})()`);
+for (const [name, got, want] of ch6b) ok(got === want, `chapter 6 "${name}": got ${got}, want ${want}`);
+say(`session 16d: ${ch6b.length} hand-made checks of Together, the new traits, the Mammals' instincts and the Master`);
+const fuzz8 = run(`(() => {
+  const wild = Object.keys(UNITS).filter((id) => !UNITS[id].boss && UNITS[id].chapter === 6 && UNITS[id].kingdom === 'wild');
+  const md = MAPS.ch6, lg = md.legend, set = new Set(); for (const row of md.rows) for (const ch of row) if (lg[ch]) set.add(lg[ch]);
+  const biomes = [...set].filter((b) => !BIOMES[b].impassable);
+  const r = (n) => Math.floor(Rng.next() * n);
+  let ended = 0, stalls = 0, bad = [], wins = 0, bosses = 0, warm = 0, together = 0, used = { huddle: 0, packHunt: 0, alarmCall: 0 };
+  const ks = CHAPTERS[6].kingdoms, lines = {};
+  for (const k of ks) lines[k] = [].concat(...KINGDOMS[k].lines[6]);
+  const all = [].concat(...ks.map((k) => lines[k]), wild);
+  for (let k = 0; k < ${N}; k++) {
+    const kingdom = k % 2 ? 'warm' : ks[(k >> 1) % ks.length];
+    if (k % 250 === 0 || G.kingdom !== kingdom) newGame({ kingdom, difficulty: 'medium', chapter: 6, seed: 6 + k });
+    const mine = lines[kingdom], army = [], enemy = [];
+    for (let i = 0, n = 1 + r(5); i < n; i++) { const u = r(4) ? mine[r(mine.length)] : all[r(all.length)], U = UNITS[u]; army.push({ u, v: U.variants && r(3) ? ['env', 'combat'][r(2)] : null, n: 1 + r(40) }); }
+    for (let i = 0, n = 1 + r(2); i < n; i++) { const u = r(3) ? wild[r(wild.length)] : all[r(all.length)]; enemy.push({ u, v: null, n: 1 + r(50) }); }
+    if (r(25) === 0) { enemy.push({ u: 'greatSmilodon', v: null, n: 1 }); bosses++; }
+    const l = { id: 'L', name: 'x', level: 1 + r(8), att: r(5), def: r(5), ins: r(4), skills: { anatomy: r(4), immunity: r(4) }, mol: r(4) ? [] : ['fat'], kingdom };
+    const biome = biomes[r(biomes.length)];
+    const B = makeBattle({ army, lead: Object.assign(leaderBattle(l), { kingdom }), enemy, x: 1, y: 1, biome, cond: BIOMES[biome].cond, food: !!r(2), seed: 1 + k, silent: true });
+    if (kingdom === 'warm') warm++;
+    G.stock.sugar = 1000;
+    let tg = false;
+    for (let i = 0; i < 3000 && !B.over; i++) {
+      const s = stackById(B, B.active);
+      if (!s) { bad.push('no active stack, battle ' + k); break; }
+      if (!tg && s.side === 'p' && togetherOf(B, s).bonus > 0) tg = true;
+      if (kingdom === 'warm' && s.side === 'p' && r(3) === 0) {
+        const open = instinctsOf(B).filter((x) => x.open && canInstinct(B, x.id).ok);
+        if (open.length) { const id = open[r(open.length)].id, tgs = instinctTargets(B, id); const u = useInstinct(B, id, tgs.length ? tgs[r(tgs.length)] : undefined); if (u.ok) used[id] = (used[id] || 0) + 1; else bad.push('battle ' + k + ': ' + id + ' refused: ' + u.why); }
+      }
+      const a = chooseAction(B, s), res = bAct(B, a);
+      if (!res.ok) { bad.push('battle ' + k + ': ' + JSON.stringify(a) + ' refused: ' + res.why); break; }
+      for (const x of B.stacks) if (x.n < 0 || x.n > x.n0 || x.hurt < 0 || (x.n > 0 && x.hurt >= x.hp) || !Number.isFinite(x.n)) { bad.push('battle ' + k + ': bad stack ' + JSON.stringify(x)); break; }
+      for (const x of B.stacks) if (x.n > 0 && (isObstacle(B, x.c, x.r) || B.stacks.some((y) => y !== x && y.n > 0 && y.c === x.c && y.r === x.r))) { bad.push('battle ' + k + ': two on one hex ' + x.id); break; }
+      if (bad.length > 5) break;
+    }
+    if (tg) together++;
+    if (B.over) { ended++; if (B.over.stall) stalls++; if (B.over.won) wins++; } else bad.push('battle ' + k + ' did not end');
+    if (bad.length > 5) break;
+  }
+  // auto = quick for the six kingdoms' developed lines on chapter 6's guards and the Master
+  const diff = []; let same = 0;
+  for (const kg of ks) for (const id of ['gF', 'gGlycerol', 'gDung', 'gKelp', 'gFat', 'gM2', 'gUp', 'boss']) {
+    newGame({ kingdom: kg, difficulty: 'medium', chapter: 6, seed: 2 });
+    const n = G.neutrals.find((x) => x.id === id); if (!n) continue;
+    const l = selLeader();
+    const water = (condAt(n.x, n.y) || []).includes('water');
+    const mine = KINGDOMS[kg].lines[6].map((p, i) => makeStack(p[1], [20, 8, 5, 2, 1][i])).filter((s) => UNITS[s.u].tol.includes(water ? 'water' : 'land'));
+    if (!mine.length) continue;
+    l.army = mine; l.level = 6; l.x = n.x; l.y = n.y;
+    const save0 = JSON.stringify(G);
+    startBattle(l, n); const q = quickResolve();
+    loadGame(JSON.parse(save0));
+    const l2 = selLeader(), n2 = G.neutrals.find((x) => x.id === id);
+    startBattle(l2, n2);
+    let res = null;
+    for (let i = 0; i < 3000 && G.battle; i++) { if (i % 7 === 3) loadGame(JSON.parse(JSON.stringify(G))); const rr = autoTurn(); if (rr.result) res = rr.result; }
+    const a = JSON.stringify([q.won, q.losses, q.exp, q.rounds]), b = res && JSON.stringify([res.won, res.losses, res.exp, res.rounds]);
+    if (a !== b) diff.push(kg + ' ' + id + ': ' + a + ' / ' + b); else same++;
+  }
+  return { ended, stalls, bad, wins, bosses, warm, together, used, same, diff };
+})()`);
+ok(fuzz8.ended === N, `chapter 6 random battles: ${fuzz8.ended} of ${N} ended`);
+for (const b of fuzz8.bad) fail('chapter 6 ' + b);
+ok(fuzz8.stalls === 0, `chapter 6 random battles: ${fuzz8.stalls} ended by the round limit`);
+ok(fuzz8.used.huddle > 0 && fuzz8.used.packHunt > 0 && fuzz8.used.alarmCall > 0, 'chapter 6 random battles: a Mammal instinct was never used: ' + JSON.stringify(fuzz8.used));
+ok(fuzz8.together > 0, 'chapter 6 random battles: Together never counted');
+ok(fuzz8.same >= 30, 'chapter 6: auto = quick tried on too few guards: ' + fuzz8.same);
+for (const d of fuzz8.diff.slice(0, 5)) fail('chapter 6 auto ≠ quick: ' + d);
+say(`chapter 6 random battles: ${N} ended (${fuzz8.warm} of the Mammals, Together counted in ${fuzz8.together}, the boss in ${fuzz8.bosses}), ${fuzz8.wins} won by the player's side, ${fuzz8.stalls} by the round limit; Mammal instincts ${JSON.stringify(fuzz8.used)}; auto = quick ${fuzz8.same} of ${fuzz8.same + fuzz8.diff.length}`);
 
 // ── 6. chapter 1: the starting army against every neutral ──
 const RUNS = 60;

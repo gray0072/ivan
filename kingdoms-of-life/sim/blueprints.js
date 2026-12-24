@@ -405,13 +405,15 @@ function leaderBonus(l, stat) {
   return sum;
 }
 // the bonuses that are a word or a flag, not a number
-const BONUS_FLAGS = ['body', 'firstRoundAcid', 'tolerate', 'seaDrink'];
+const BONUS_FLAGS = ['body', 'firstRoundAcid', 'tolerate', 'seaDrink', 'warmFree'];
 // session 11c: the conditions a Leader's molecules let its army ignore (haem: ◌, urea: ☀) → [condition]
 function leaderTolerates(l) {
   const out = [];
   for (const id of (l && l.mol) || []) { const t = MOLECULES[id] && MOLECULES[id].bonus.tolerate; if (t && !out.includes(t)) out.push(t); }
   // session 13c: a drink at a waterhole forgives ☀ for its days (sim/water.js)
   if (typeof drinkLeft === 'function' && G && drinkLeft(l) > 0 && !out.includes('drought')) out.push('drought');
+  // session 16d: a condition that includes another forgives it too (glycerol's 🧊 Hard frost includes ❄ Cold)
+  for (const c of out.slice()) for (const x of (CONDITIONS[c] && CONDITIONS[c].includes) || []) if (!out.includes(x)) out.push(x);
   return out;
 }
 // a Leader's stat with the bonus of its molecules: leaderStat(l, 'att') → l.att + chitin, creatine, ATP …

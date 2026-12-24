@@ -106,15 +106,15 @@ const KINGDOMS = {
   // blood": every Mammal tolerates 🧊 (`trait.tol`, tools/data-check.js) and eats Sugar every night (the rule is
   // session 16c's, sim/economy.js; the trait line says it). Its Leader is a small furry creature holding a deep red flag
   // with a paw (art/leaders.js: Purgatorius, the second Leader a Norway lemming); the spec's #ef5350 stood too close to
-  // the Arthropods' orange on the map and the start cards, so the flag is #d32f2f. Its battle rule Together and the
-  // instincts Huddle, Pack Hunt and Alarm Call are session 16d's: until then `instincts` is empty and `soon` says on the
-  // start card and the Leader card that they come
+  // the Arthropods' orange on the map and the start cards, so the flag is #d32f2f. Session 16d: its battle rule
+  // Together (`battleRule`, sim/combat.js togetherOf: + Attack and Defence for each own stack next to a Mammal stack)
+  // and the instincts Huddle, Pack Hunt and Alarm Call (16b's `soon` line is gone)
   warm: {
     name: 'Mammals', chapter: 6, color: '#d32f2f', emblem: 'paw',
     trait: { name: 'Warm blood', text: 'warm-blooded: lives in 🧊 hard frost, eats Sugar every night, stronger side by side', tol: ['severeCold'] },
     style: 'Team play: herds, packs and families',
-    soon: 'Coming in a later version: Together (+1 Attack and +1 Defence for each friend beside a stack) and the instincts Huddle, Pack Hunt and Alarm Call.',
-    instincts: [],
+    battleRule: 'together',
+    instincts: ['huddle', 'packHunt', 'alarmCall'],
     leaderNames: ['Whisker', 'Tusk', 'Woolly', 'Snowpaw', 'Hoof', 'Muzzle', 'Bristle', 'Snug'],
     lines: { 6: [['purgatorius', 'lemming'], ['icaronycteris', 'northernBat'], ['eurohippus', 'steppeHorse'], ['hyaenodon', 'wolf'], ['paraceratherium', 'mammoth']] } }
 };
@@ -154,5 +154,14 @@ const INSTINCTS = {
   tailDrop: { kingdom: 'reptiles', level: 3, sugar: 4, name: 'Tail Drop', target: 'own', dodge: true,
     text: 'The next strike on a stack this round misses: it leaves its tail behind.' },
   boom: { kingdom: 'reptiles', level: 6, sugar: 6, name: 'Boom', target: 'own', range: 2, attDown: 2, rounds: 2,
-    text: 'A deep boom: enemy stacks within 2 hexes of a stack get −2 Attack for 2 rounds.' }
+    text: 'A deep boom: enemy stacks within 2 hexes of a stack get −2 Attack for 2 rounds.' },
+  // session 16d: the Mammals' (spec/chapter6.md › 9.4): Huddle (+Defence for a stack and its friends next to it until
+  // each one's next turn: Roll Up's way), Pack Hunt (an enemy stack −Defence until the round ends: Boom's way, on an
+  // enemy: target 'enemy'), Alarm Call (every own stack +Attack and +Speed this round: Bask's way for all; target 'all')
+  huddle: { kingdom: 'warm', level: 1, sugar: 2, name: 'Huddle', target: 'own', huddle: 2,
+    text: 'A stack and every own stack next to it huddle close: +2 Defence until their next turn.' },
+  packHunt: { kingdom: 'warm', level: 3, sugar: 4, name: 'Pack Hunt', target: 'enemy', defDown: 3,
+    text: 'The pack surrounds one enemy stack: −3 Defence until the end of the round.' },
+  alarmCall: { kingdom: 'warm', level: 6, sugar: 6, name: 'Alarm Call', target: 'all', alarm: true, att: 1, speed: 1,
+    text: 'A loud whistle warns the herd: every own stack gets +1 Attack and +1 Speed this round.' }
 };

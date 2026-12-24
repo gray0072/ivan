@@ -212,6 +212,20 @@ const NATIVE_MOVE = 1;                  // a Flora army pays this on forest and 
 // session 12d, chapter 3's creatures and the second town (spec/chapter3.md › 6.6, 9.2, 9.4)
 const SAIL_SPEED = 1;                   // `sail` (Dimetrodon, Edaphosaurus): + this Speed in round 1 (warmed by the morning sun)
 const TOWNS_MAX = 1;                    // settlements a Town Hall may raise to a town (the capital not counted)
+// session 16d, chapter 6 (spec/chapter6.md › 6, 9.4): the Mammals' Together and the new battle traits
+const TOGETHER_STEP = 1;                // Together: + this Attack and Defence for each own stack next to a Mammal stack …
+const TOGETHER_MAX = 2;                 // … at most this; `pack` (the wolves) counts one friend more:
+const PACK_EXTRA = 1;                   // … at most TOGETHER_MAX + PACK_EXTRA
+const DEPLOY_ROWS_TOGETHER = { 1: [3], 2: [2, 3], 3: [2, 3, 4], 4: [1, 2, 3, 4], 5: [1, 2, 3, 4, 5] };   // a Together army starts side by side
+const SWIFT_SPEED = 2;                  // `swift` (the horses, Titanis): + this Speed in a battle on open land …
+const SWIFT_BIOMES = ['steppe', 'savanna', 'prairie'];   // … the Steppe, the Savanna and the Prairie
+const CROWD_DEF = 1;                    // `crowd` (the emperor penguin): + this Defence with an own stack next to it
+const HIDE_MULT = 0.5;                  // `thickHide` (the mammoth): the first strike on it in a battle does × this
+const RAID_ATT = 2;                     // `raid` (army ants): + this Attack on a stack that has not moved in this battle
+const NEST_DEF = 2;                     // `nest` (wood ants): + this Defence while it has not moved in this battle
+const FILTER_SHARE = 0.1;               // `filter` (the blue whale): in a sea with krill it gets back this share of its Health a turn
+const FILTER_BIOMES = ['polar6', 'coast6', 'shelf6'];   // the krill seas of chapter 6
+const FEED_N = 1;                       // `feed` (sea-ice algae): each own stack next to it gets back this many lost creatures a turn
 const ESTIMATE_RUNS = 3;                // quick battles on other seeds behind the strength word and the confirm card
 const FIRST_BATTLE_NO_FLEE = true;      // the first battle of a game is fought even against a very weak neutral
 const BATTLE_STEP_MS = 260;             // a stack's glide from hex to hex

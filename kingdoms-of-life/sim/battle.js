@@ -60,8 +60,10 @@ function makeBattle(o) {
   // session 11d: a battle with a root fungus (`web`) checks the threads in every stack's Speed (sim/combat.js speedOf)
   if (B.stacks.some((s) => hasTrait(s, 'web'))) B.web = true;
   if (o.shore) B.shore = o.shore;
+  // (session 16d: an army whose stacks fight Together starts side by side, so the rule works from the first round)
   for (const side of ['p', 'n']) {
-    const list = B.stacks.filter((s) => s.side === side), rows = DEPLOY_ROWS[Math.min(5, list.length)] || [];
+    const list = B.stacks.filter((s) => s.side === side), together = list.some(hasTogether);
+    const rows = (together ? DEPLOY_ROWS_TOGETHER : DEPLOY_ROWS)[Math.min(5, list.length)] || [];
     list.forEach((s, i) => { s.c = side === 'p' ? 0 : BATTLE_W - 1; s.r = rows[i]; });
   }
   placeObstacles(B);
@@ -146,7 +148,8 @@ function attackHexes(B, s, t, reach) {
   return hexAround(t.c, t.r).map((h) => hexIdx(h.c, h.r)).filter((i) => canStand(B, s, reach, i));
 }
 // can stack s shoot now (a shooter with shots left; a camouflaged target cannot be shot in the first round)
-function canShoot(B, s, t) { return s.shots > 0 && t && t.n > 0 && t.side !== s.side && !(hasTrait(t, 'camouflage') && B.round === 1); }
+// (session 16d: `echo`, the bats, hears a camouflaged enemy)
+function canShoot(B, s, t) { return s.shots > 0 && t && t.n > 0 && t.side !== s.side && !(hasTrait(t, 'camouflage') && B.round === 1 && !hasTrait(s, 'echo')); }
 function canLunge(B, s) { return hasTrait(s, 'lunge') && B.round % LUNGE_EVERY === 0; }
 
 // ── rounds and turns ──
@@ -156,6 +159,8 @@ function beginRound(B) {
   for (const s of B.stacks) if (s.n > 0) { s.retal = 1; s.acted = false; s.waited = false; s.cheered = false; }
   // session 13b: a Boom's −Attack is over after its rounds
   for (const s of B.stacks) if (s.boomTo && s.boomTo < B.round) s.boomTo = 0;
+  // session 16d: Pack Hunt's −Defence and Alarm Call's +Attack +Speed last to the end of their round
+  for (const s of B.stacks) { if (s.packTo && s.packTo < B.round) s.packTo = 0; if (s.alarmTo && s.alarmTo < B.round) s.alarmTo = 0; }
   // Division (Microworld): at the start of a round its small stacks bring back a share of those lost in this battle —
   // a trait of the creatures, so it works with a Leader, in a garrison and on the neutrals' side alike
   if (B.round > 1) {
@@ -223,7 +228,10 @@ function rootedOnly(army) {
 // back, a stromatolite sends out bacteria
 function startTurn(B, s) {
   s.defend = 0; s.shield = 0;
+  // (session 16d: Huddle ends at the stack's own turn, as Roll Up; a stack a Titanoboa holds (`squeeze`) passes this turn)
+  if (s.huddle) s.huddle = 0;
   if (s.cyst) { s.cyst = false; s.acted = true; bEmit(B, 'battleNote', { id: s.id, what: 'cyst' }); return false; }
+  if (s.held) { s.held = false; s.acted = true; B.learned.held = true; bEmit(B, 'battleNote', { id: s.id, what: 'held' }); return false; }
   if (hasTrait(s, 'regen10') && (s.hurt > 0 || s.n < s.n0)) {
     const back = healStack(s, Math.round(REGEN_SHARE * stackHealth0(s)));
     bEmit(B, 'battleNote', { id: s.id, what: 'regen', n: back });
@@ -234,6 +242,21 @@ function startTurn(B, s) {
     bEmit(B, 'battleNote', { id: s.id, what: 'regen', n: back });
   }
   if (hasTrait(s, 'spawnBacteria') && B.round <= SPAWN_ROUNDS) spawnBacteria(B, s);
+  // session 16d, `filter` (the blue whale): in a sea with krill it filters food and gets back FILTER_SHARE of its Health
+  if (hasTrait(s, 'filter') && FILTER_BIOMES.includes(B.biome) && (s.hurt > 0 || s.n < s.n0)) {
+    const back = healStack(s, Math.max(1, Math.round(FILTER_SHARE * stackHealth0(s))));
+    bEmit(B, 'battleNote', { id: s.id, what: 'filter', n: back });
+  }
+  // session 16d, `feed` (sea-ice algae, the start of the polar food chain): each own stack next to it gets back FEED_N
+  // lost creatures (never more than it started with)
+  if (hasTrait(s, 'feed')) {
+    for (const h of hexAround(s.c, s.r)) {
+      const o = stackAt(B, h.c, h.r);
+      if (!o || o.side !== s.side || !(o.hurt > 0 || o.n < o.n0)) continue;
+      const back = healStack(o, FEED_N * o.hp);
+      bEmit(B, 'battleNote', { id: o.id, what: 'feed', n: back });
+    }
+  }
   // session 12b, `resinHeal` (Walchia): its resin heals the Flora stacks of its side next to it
   if (hasTrait(s, 'resinHeal')) {
     for (const h of hexAround(s.c, s.r)) {
@@ -300,6 +323,10 @@ function strikeOnce(B, a, t, kind, opts = {}) {
   }
   const r = rollDamage(B, a, t, opts), before = t.n;
   const kills = applyDamage(t, r.dmg);
+  // session 16d: the Great Smilodon's ambush is its first strike only; a thick hide softens the first strike only
+  if (hasTrait(a, 'ambush')) a.ambushed = true;
+  if (r.mult.some((m) => m.k === 'hide')) t.hideUsed = true;
+  for (const m of r.mult) if (m.k === 'ambush' || m.k === 'raid' || m.k === 'hide') B.learned[m.k] = true;
   for (const m of r.mult) { if (m.k === 'ph') B.learned.ph = m.why; else if (m.k === 'food') B.learned.food = true; else if (m.k === 'virus') B.learned.virus = true; else if (m.k === 'crush') B.learned.crush = true; }
   if (hasTrait(a, 'venom') && t.n > 0) t.attDown = Math.max(t.attDown, ADAPTATIONS.venom.attDown);
   bEmit(B, 'battleHit', { a: a.id, t: t.id, dmg: r.dmg, kills, before, kind, mult: r.mult });
@@ -349,6 +376,8 @@ function melee(B, a, t) {
   }
   if (a.n > 0 && canRetaliate(a, t)) { t.retal--; strikeOnce(B, t, a, 'retal'); }
   if (hasTrait(a, 'doubleStrike') && a.n > 0 && t.n > 0) strikeOnce(B, a, t, 'strike2');
+  // session 16d, `squeeze` (Titanoboa): the stack it coils round passes its next turn (never the Master of the Era)
+  if (hasTrait(a, 'squeeze') && a.n > 0 && t.n > 0 && !UNITS[t.u].boss) { t.held = true; bEmit(B, 'battleNote', { id: t.id, what: 'squeeze' }); }
 }
 
 // ── actions ──
@@ -368,7 +397,7 @@ function bAct(B, a) {
     const reach = reachOf(B, s);
     if (!(reach.dist[a.to] > 0)) return bRefuse('It cannot swim there this turn.');
     const path = pathTo(reach, s, a.to), h = hexOf(a.to), from = hexIdx(s.c, s.r);
-    s.c = h.c; s.r = h.r;
+    s.c = h.c; s.r = h.r; s.moved = true;
     bEmit(B, 'battleMove', { id: s.id, from, path, jump: reach.fly });
   } else if (a.t === 'attack') {
     const t = stackById(B, a.target);
@@ -377,7 +406,7 @@ function bAct(B, a) {
     if (!attackHexes(B, s, t, reach).includes(from)) return bRefuse('It cannot reach that enemy this turn.');
     if (from !== hexIdx(s.c, s.r)) {
       const path = pathTo(reach, s, from), h = hexOf(from), at = hexIdx(s.c, s.r);
-      s.c = h.c; s.r = h.r;
+      s.c = h.c; s.r = h.r; s.moved = true;
       bEmit(B, 'battleMove', { id: s.id, from: at, path, jump: reach.fly });
     }
     melee(B, s, t);

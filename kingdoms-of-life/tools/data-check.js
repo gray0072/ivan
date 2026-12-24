@@ -111,10 +111,13 @@ for (const [id, m] of Object.entries(D.MOLECULES)) {
     deg[a][i] += o; deg[b][j] += o;
   }
   for (const [a, i] of m.ext || []) { if (!parts[a] || !parts[a].model.atoms[i]) err(id + ': free bond ' + [a, i] + ' names no atom'); else deg[a][i] += 1; }
-  parts.forEach((b, bi) => b.model.atoms.forEach(([el, , , ch], i) => {
+  parts.forEach((b, bi) => b.model.atoms.forEach(([el, , , ch, val], i) => {
+    // (session 16d: a fifth number is the bonds of an atom that makes more than its valence — taurine's S makes six —
+    // allowed only in a whole block, which the child never places atom by atom)
+    if (val && b.open) err(id + ' block ' + b.id + ': atom ' + i + ' ' + el + ' has its own bonds in an open block');
     // (session 13c: an ion of the salt crystal has no bonds: its lines are the cube's edges, order 0)
     if (D.ATOMS[el].ion) { if (deg[bi][i]) err(id + ': ion ' + i + ' ' + el + ' has bonds'); return; }
-    if (deg[bi][i] - (ch || 0) !== D.ATOMS[el].valence) err(id + (m.blocks ? ' block ' + b.id : '') + ': atom ' + i + ' ' + el + ' has ' + deg[bi][i] + ' bonds, its valence is ' + D.ATOMS[el].valence);
+    if (deg[bi][i] - (ch || 0) !== (val || D.ATOMS[el].valence)) err(id + (m.blocks ? ' block ' + b.id : '') + ': atom ' + i + ' ' + el + ' has ' + deg[bi][i] + ' bonds, its valence is ' + D.ATOMS[el].valence);
   }));
   // more than one block needs links that join them all
   if (parts.length > 1) {

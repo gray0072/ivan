@@ -20,6 +20,11 @@
 // from the other bonds; the base of DNA turned so it faces its sugar). Used by sim/blueprints.js, art/molecules.js,
 // the Blueprint Book and the assembly screen (ui/blueprints.js, ui/assembly.js), the object cards and the tools.
 
+// session 16d: one fatty-acid chain of fat (palmitic acid less its OH: C=O and 15 carbons with their H), drawn once
+// and placed three times (data/molecules.js fat; laid out by a script, every two atoms apart as blueprint-check asks)
+const FAT_CHAIN_MODEL = { atoms: [['C',1.87,0.5], ['C',2.74,0], ['C',3.61,0.5], ['C',4.48,0], ['C',5.35,0.5], ['C',6.22,0], ['C',7.09,0.5], ['C',7.96,0], ['C',8.83,0.5], ['C',9.7,0], ['C',10.57,0.5], ['C',11.44,0], ['C',12.31,0.5], ['C',13.18,0], ['C',14.05,0.5], ['C',14.92,0], ['O',1.87,1.4], ['H',2.38,-0.62], ['H',3.1,-0.62], ['H',3.25,1.12], ['H',3.97,1.12], ['H',4.12,-0.62], ['H',4.84,-0.62], ['H',4.99,1.12], ['H',5.71,1.12], ['H',5.86,-0.62], ['H',6.58,-0.62], ['H',6.73,1.12], ['H',7.45,1.12], ['H',7.6,-0.62], ['H',8.32,-0.62], ['H',8.47,1.12], ['H',9.19,1.12], ['H',9.34,-0.62], ['H',10.06,-0.62], ['H',10.21,1.12], ['H',10.93,1.12], ['H',11.08,-0.62], ['H',11.8,-0.62], ['H',11.95,1.12], ['H',12.67,1.12], ['H',12.82,-0.62], ['H',13.54,-0.62], ['H',13.69,1.12], ['H',14.41,1.12], ['H',14.56,-0.62], ['H',15.28,-0.62], ['H',15.64,0.15]],
+        bonds: [[0,1,1], [1,2,1], [2,3,1], [3,4,1], [4,5,1], [5,6,1], [6,7,1], [7,8,1], [8,9,1], [9,10,1], [10,11,1], [11,12,1], [12,13,1], [13,14,1], [14,15,1], [0,16,2], [1,17,1], [1,18,1], [2,19,1], [2,20,1], [3,21,1], [3,22,1], [4,23,1], [4,24,1], [5,25,1], [5,26,1], [6,27,1], [6,28,1], [7,29,1], [7,30,1], [8,31,1], [8,32,1], [9,33,1], [9,34,1], [10,35,1], [10,36,1], [11,37,1], [11,38,1], [12,39,1], [12,40,1], [13,41,1], [13,42,1], [14,43,1], [14,44,1], [15,45,1], [15,46,1], [15,47,1]] };
+
 const MOLECULES = {
   // ───────────── building molecules ─────────────
   glucose: { kind: 'building', name: 'Glucose', formula: 'C6H12O6', cost: { C: 6 }, opens: 'garden', where: 'mentor',
@@ -312,5 +317,43 @@ const MOLECULES = {
       { id: 'proHyp', name: 'Proline and hydroxyproline', color: '#ef9a9a', ready: true, formula: 'C10H15N2O4', at: [0, 0], model: { atoms: [['N',2.6,-0.5], ['C',3.46,0], ['C',3.96,0.87], ['O',3.46,1.74], ['N',4.96,0.87], ['C',5.46,0], ['C',5.6,-0.99], ['O',5.25,-1.93], ['O',6.55,-1.3], ['C',4.21,-0.67], ['C',3.8,-1.58], ['C',2.81,-1.48], ['C',6.44,0.21], ['C',6.55,1.2], ['C',5.63,1.61], ['O',7.5,1.5], ['H',2.95,0.51], ['H',4.77,-0.22], ['H',7.27,-1.3], ['H',4.93,-0.73], ['H',3.51,-0.83], ['H',3.99,-2.28], ['H',4.52,-1.64], ['H',2.2,-1.87], ['H',3.0,-2.18], ['H',7.08,-0.12], ['H',6.35,-0.5], ['H',6.58,1.92], ['H',5.41,2.3], ['H',4.93,1.77], ['H',8.22,1.5]],
         bonds: [[0,1,1], [1,2,1], [2,3,2], [2,4,1], [4,5,1], [5,6,1], [6,7,2], [6,8,1], [1,9,1], [9,10,1], [10,11,1], [11,0,1], [5,12,1], [12,13,1], [13,14,1], [14,4,1], [13,15,1], [1,16,1], [5,17,1], [8,18,1], [9,19,1], [9,20,1], [10,21,1], [10,22,1], [11,23,1], [11,24,1], [12,25,1], [12,26,1], [13,27,1], [14,28,1], [14,29,1], [15,30,1]] } }
     ],
-    links: [[0,6,1,0,1]] }
+    links: [[0,6,1,0,1]] },
+  // ───── chapter 6 "Age of Mammals" (session 16d, spec/chapter6.md › 7.5–7.6): the cold. Every screen has at most 8 places
+  // and a ready part (the owner's rule: a big molecule comes partly built): glycerol's chain of carbons, fat's glycerol
+  // (known from the glycerol blueprint) with its three fatty-acid chains as whole pieces, taurine's sulfo group (its S
+  // makes six bonds, more than the two of the S the child knows: the fifth number of an atom is such an atom's bonds,
+  // allowed only in a whole block, tools/data-check.js) ──
+  glycerol: { kind: 'artifact', chapter: 6, name: 'Glycerol', formula: 'C3H8O3', cost: { C: 3 }, where: 'map', bonus: { tolerate: 'severeCold' }, bonusText: 'no harm from hard frost 🧊',
+    does: 'A small sweet molecule: three carbons, each with an OH. Insects like the mourning cloak fill their blood with it in autumn, so they do not freeze in winter. It is also the middle part of every fat.',
+    // (the chain of three carbons ready; the child places the three O, each with its H)
+    blocks: [
+      { id: 'chain', name: 'Carbon chain', color: '#7d8a96', ready: true, formula: 'C3H5', at: [0, 0], model: { atoms: [['C',0,0], ['C',0.87,0.5], ['C',1.73,0], ['H',-0.62,-0.36], ['H',-0.62,0.36], ['H',0.87,-0.22], ['H',2.35,0.36], ['H',2.35,-0.36]],
+        bonds: [[0,1,1], [1,2,1], [0,3,1], [0,4,1], [1,5,1], [2,6,1], [2,7,1]] } },
+      { id: 'groups', open: true, formula: 'H3O3', at: [0, 0], model: { atoms: [['O',0,-1], ['H',-0.62,-1.36], ['O',0.87,1.5], ['H',1.49,1.86], ['O',1.73,-1], ['H',2.35,-1.36]],
+        bonds: [[0,1,1], [2,3,1], [4,5,1]] } }
+    ],
+    links: [[0,0,1,0,1], [0,1,1,2,1], [0,2,1,4,1]] },
+  fat: { kind: 'artifact', chapter: 6, name: 'Fat', formula: 'C51H98O6', cost: { C: 20 }, where: 'map', bonus: { warmFree: true, warmHp: 1 }, bonusText: 'the army\'s warm creatures eat nothing at night, +1 Health each',
+    does: 'A fat is glycerol with three long fatty-acid chains, joined by O. A gram of fat holds about twice the energy of a gram of sugar. Seals and whales keep warm under thick blubber, and a bear lives on its fat all winter.',
+    // (tripalmitin: the glycerol ready; the child places the three O that join it to the chains and the three chains)
+    blocks: [
+      { id: 'glycerol', name: 'Glycerol', color: '#f2c14e', ready: true, formula: 'C3H5', at: [0, 0], model: { atoms: [['C',0,0], ['C',0,2.4], ['C',0,4.8], ['H',-0.62,-0.36], ['H',-0.62,0.36], ['H',-0.72,2.4], ['H',-0.62,4.44], ['H',-0.62,5.16]],
+        bonds: [[0,1,1], [1,2,1], [0,3,1], [0,4,1], [1,5,1], [2,6,1], [2,7,1]] } },
+      { id: 'esterO', open: true, formula: 'O3', at: [0, 0], model: { atoms: [['O',1,0], ['O',1,2.4], ['O',1,4.8]],
+        bonds: [] } },
+      { id: 'chain', name: 'Fatty acid chain', color: '#8d9aa6', formula: 'C16H31O', at: [0, 0], model: FAT_CHAIN_MODEL },
+      { id: 'chain', name: 'Fatty acid chain', color: '#8d9aa6', formula: 'C16H31O', at: [0, 2.4], model: FAT_CHAIN_MODEL },
+      { id: 'chain', name: 'Fatty acid chain', color: '#8d9aa6', formula: 'C16H31O', at: [0, 4.8], model: FAT_CHAIN_MODEL }
+    ],
+    links: [[0,0,1,0,1], [0,1,1,1,1], [0,2,1,2,1], [1,0,2,0,1], [1,1,3,0,1], [1,2,4,0,1]] },
+  taurine: { kind: 'artifact', chapter: 6, name: 'Taurine', formula: 'C2H7NO3S', cost: { C: 2, N: 1 }, where: 'boss', bonus: { att: 2, def: 2 }, bonusText: '+2 Attack, +2 Defence',
+    does: 'Eyes and the heart need taurine. A cat cannot make enough of it, so it must eat meat: the sabre-toothed cats were hunters too.',
+    // (the sulfo group ready; the child places the N and the two carbons with their H)
+    blocks: [
+      { id: 'chainN', open: true, formula: 'C2H6N', at: [0, 0], model: { atoms: [['N',0,0], ['C',0.87,0.5], ['C',1.73,0], ['H',-0.36,-0.62], ['H',-0.62,0.36], ['H',0.51,1.12], ['H',1.23,1.12], ['H',1.37,-0.62], ['H',2.09,-0.62]],
+        bonds: [[0,1,1], [1,2,1], [0,3,1], [0,4,1], [1,5,1], [1,6,1], [2,7,1], [2,8,1]] } },
+      { id: 'sulfo', name: 'Sulfo group', color: '#fdd835', ready: true, formula: 'HO3S', at: [0, 0], model: { atoms: [['S',2.6,0.5,0,6], ['O',2.95,1.44], ['O',2.95,-0.44], ['O',3.6,0.5], ['H',4.22,0.86]],
+        bonds: [[0,1,2], [0,2,2], [0,3,1], [3,4,1]] } }
+    ],
+    links: [[0,2,1,0,1]] }
 };

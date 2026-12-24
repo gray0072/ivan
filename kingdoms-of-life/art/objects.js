@@ -375,7 +375,8 @@ var Art = typeof Art !== 'undefined' ? Art : {};
   // little lookout platform with a yellow flag at the top (HMM3's Redwood Observatory)
   DRAW.lookout = function (o, ctx, x, y, s) {
     const lw = Math.max(1, s * 0.035);
-    if (typeof G !== 'undefined' && G && G.chapter === 4) { tallConifer(ctx, x, y, s, lw); return; }
+    // (session 16d: chapter 6's dawn redwood borrows chapter 4's tall conifer until session 16h draws it)
+    if (typeof G !== 'undefined' && G && (G.chapter === 4 || G.chapter === 6)) { tallConifer(ctx, x, y, s, lw); return; }
     if (typeof G !== 'undefined' && G && G.chapter === 5) { monkeyPuzzle(ctx, x, y, s, lw); return; }
     ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(x, y + s * 0.42, s * 0.24, s * 0.06, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#7a5532'; ctx.strokeStyle = OUT; ctx.lineWidth = lw;

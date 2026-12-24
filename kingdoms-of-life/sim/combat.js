@@ -35,7 +35,9 @@ function leaderBattle(l) {
     // session 11c: the conditions its molecules forgive (haem ◌, urea ☀) and ozone's Defence on land
     tol: leaderTolerates(l), landDef: leaderBonus(l, 'landDef'),
     // session 14c: melanin's Defence in water ("dark on top, hard to see from above")
-    waterDef: leaderBonus(l, 'waterDef')
+    waterDef: leaderBonus(l, 'waterDef'),
+    // session 16d: fat's blubber (+Health for each warm creature of the army)
+    warmHp: leaderBonus(l, 'warmHp')
   };
 }
 
@@ -64,7 +66,7 @@ function battleStack(st, side, id, lead, cond, src) {
   if (hungry) att = Math.max(0, att - HUNGRY_ATT);
   const out = {
     id, side, u: st.u, v: st.v || null, n: st.n, n0: st.n, hurt: st.hurt || 0, c: 0, r: 0, src,
-    hp: u.hp, att, def: Math.max(0, def), dmg: u.dmg.slice(), speed, shots: u.shots || 0, body, link: u.link, tier: u.tier,
+    hp: u.hp + (u.warm && lead && lead.warmHp ? lead.warmHp : 0), att, def: Math.max(0, def), dmg: u.dmg.slice(), speed, shots: u.shots || 0, body, link: u.link, tier: u.tier,
     kingdom: stackKingdom(u, side, lead), traits, notol, price: u.cost.protein + u.cost.sugar,
     retal: 1, acted: false, waited: false, defend: 0, shield: 0, attDown: 0, cyst: false
     // (session 13b, the Reptiles' instincts, set only when used: bask, tail — the round of a Tail Drop —, boomTo — the
@@ -82,6 +84,23 @@ function stackKingdom(u, side, lead) {
   return k === u.kin ? u.kin : u.kingdom;
 }
 
+// ── session 16d: the Mammals' Together (spec/chapter6.md › 9.4) ──
+// a stack of a kingdom whose battle rule is Together (KINGDOMS[k].battleRule; a kin stack in the army fights as the
+// kingdom's own, stackKingdom) gets TOGETHER_STEP Attack and Defence for each own stack on a hex next to it, at most
+// TOGETHER_MAX (`pack`, the wolves: PACK_EXTRA more) → { n: friends beside it, bonus, max }
+function hasTogether(s) { const k = KINGDOMS[s.kingdom]; return !!(k && k.battleRule === 'together'); }
+function friendsBeside(B, s) {
+  if (s.c === undefined) return 0;
+  return hexAround(s.c, s.r).filter((h) => { const o = stackAt(B, h.c, h.r); return o && o !== s && o.side === s.side; }).length;
+}
+function togetherOf(B, s) {
+  if (!B || !B.stacks || !s.traits || s.n <= 0 || !hasTogether(s)) return { n: 0, bonus: 0, max: 0 };
+  const n = friendsBeside(B, s), max = TOGETHER_MAX + (hasTrait(s, 'pack') ? PACK_EXTRA : 0);
+  return { n, bonus: Math.min(max, n * TOGETHER_STEP), max };
+}
+// `crowd` (the emperor penguin): + CROWD_DEF Defence with an own stack next to it
+function crowdOf(B, t) { return B && B.stacks && t.traits && hasTrait(t, 'crowd') && friendsBeside(B, t) > 0 ? CROWD_DEF : 0; }
+
 const alive = (s) => s.n > 0;
 // the stack's Health now and at the start of the battle
 function stackHealth(s) { return Math.max(0, s.n * s.hp - s.hurt); }
@@ -94,6 +113,9 @@ function speedOf(B, s) {
   if (sp > 0 && B.round === 1 && hasTrait(s, 'sail')) sp += SAIL_SPEED;
   // session 13b, Bask: warmed by the sun until the end of its next turn
   if (sp > 0 && s.bask) sp += INSTINCTS.bask.speed;
+  // session 16d: `swift` on open land (the Steppe, the Savanna, the Prairie); Alarm Call this round
+  if (sp > 0 && hasTrait(s, 'swift') && SWIFT_BIOMES.includes(B.biome)) sp += SWIFT_SPEED;
+  if (sp > 0 && s.alarmTo) sp += INSTINCTS.alarmCall.speed;
   return sp > 0 && B.web && webbed(B, s) ? Math.max(1, sp - WEB_SLOW) : sp;
 }
 // session 11d, `web` (the root fungus): is an enemy of s with threads next to it (B.web: a battle that has one)
@@ -118,25 +140,50 @@ function hitMults(B, a, t, opts = {}) {
   if (opts.shot) {
     const tk = KINGDOMS[t.kingdom];
     if (tk && tk.trait && tk.trait.shotDamage) out.push({ k: 'chitin', why: 'chitin armour stops shots', x: tk.trait.shotDamage });
-    if (a && enemyNear(B, a)) out.push({ k: 'near', why: 'an enemy is next to the shooter', x: SHOOT_NEAR_MULT });
+    // (session 16d: `echo`, the bats: it hears its prey, so an enemy next to it does not spoil its dives)
+    if (a && enemyNear(B, a) && !hasTrait(a, 'echo')) out.push({ k: 'near', why: 'an enemy is next to the shooter', x: SHOOT_NEAR_MULT });
     if (a && a.side === 'n' && B.silt >= B.round) out.push({ k: 'silt', why: 'the silt cloud hides the target', x: INSTINCTS.siltCloud.shotMult });
   }
   if (a && hasTrait(a, 'antiMicro') && t.kingdom === 'micro') out.push({ k: 'virus', why: 'a virus attacks cells', x: ANTI_MICRO_MULT });
   if (a && hasTrait(a, 'eatWhole') && stackHealth(t) < stackHealth0(t) / 2) out.push({ k: 'eat', why: 'it swallows weak prey whole', x: EAT_WHOLE_MULT });
   // session 11d, `crush` (Dunkleosteus): jaws of bone blades go through CRUSH_DEF of the target's Defence — counted as
   // the factor it adds, so the forecast names it like any other reason
-  if (a && !opts.flat && hasTrait(a, 'crush') && t.def > 0) {
-    const x = attDefFactor(a, t, CRUSH_DEF) / attDefFactor(a, t);
+  // session 16d, `ambush` (the Great Smilodon): its first strike of a battle goes through all Defence (then no crush)
+  const ambush = a && !opts.flat && hasTrait(a, 'ambush') && !a.ambushed && defenceOf(t, B) > 0;
+  if (ambush) {
+    const x = attDefFactor(a, t, defenceOf(t, B), B) / attDefFactor(a, t, 0, B);
+    if (x > 1.0001) out.push({ k: 'ambush', why: 'an ambush: its first strike goes through all Defence', x: Math.round(x * 1000) / 1000 });
+  }
+  if (a && !ambush && !opts.flat && hasTrait(a, 'crush') && t.def > 0) {
+    const x = attDefFactor(a, t, CRUSH_DEF, B) / attDefFactor(a, t, 0, B);
     if (x > 1.0001) out.push({ k: 'crush', why: 'a crushing bite goes through {n} Defence', params: { n: CRUSH_DEF }, x: Math.round(x * 1000) / 1000 });
   }
+  // session 16d, `raid` (army ants): + RAID_ATT Attack on a stack that has not moved in this battle (counted as its factor)
+  if (a && !opts.flat && hasTrait(a, 'raid') && !t.moved) {
+    const x = attDefFactor(a, t, 0, B, RAID_ATT) / attDefFactor(a, t, 0, B);
+    if (x > 1.0001) out.push({ k: 'raid', why: 'a raid on a stack that has not moved: +{n} Attack', params: { n: RAID_ATT }, x: Math.round(x * 1000) / 1000 });
+  }
+  // session 16d, `thickHide` (the mammoth, Paraceratherium): the first strike on it in a battle does half damage
+  if (hasTrait(t, 'thickHide') && !t.hideUsed) out.push({ k: 'hide', why: 'thick hide: the first strike on it does half damage', x: HIDE_MULT });
   return out;
 }
 
 // the Attack − Defence factor of a strike (ign: Defence points the strike goes through, `crush`); session 13b: Bask
 // adds to the Attack, Boom takes from it
-function attackOf(a) { return a.att + (a.bask ? INSTINCTS.bask.att : 0) - (a.boomTo ? INSTINCTS.boom.attDown : 0); }
-function attDefFactor(a, t, ign = 0) {
-  const A = Math.max(0, attackOf(a) - a.attDown), D = Math.max(0, t.def - ign) * (1 + (t.defend + t.shield) / 100);
+// adds to the Attack, Boom takes from it; session 16d: Alarm Call adds, and with the battle B (the neighbours) Together
+function attackOf(a, B) {
+  return a.att + (a.bask ? INSTINCTS.bask.att : 0) - (a.boomTo ? INSTINCTS.boom.attDown : 0) + (a.alarmTo ? INSTINCTS.alarmCall.att : 0) +
+    (B ? togetherOf(B, a).bonus : 0);
+}
+// session 16d: the Defence of a stack now — Huddle adds, Pack Hunt takes, `nest` adds while it has not moved, and with
+// the battle B (the neighbours) Together and `crowd`
+function defenceOf(t, B) {
+  return Math.max(0, t.def + (t.huddle || 0) - (t.packTo ? INSTINCTS.packHunt.defDown : 0) + (t.traits && hasTrait(t, 'nest') && !t.moved ? NEST_DEF : 0) +
+    (B ? togetherOf(B, t).bonus + crowdOf(B, t) : 0));
+}
+// (addA: Attack points added for this strike — `raid`; B: the battle, for the bonuses of the neighbours)
+function attDefFactor(a, t, ign = 0, B = null, addA = 0) {
+  const A = Math.max(0, attackOf(a, B) + addA - a.attDown), D = Math.max(0, defenceOf(t, B) - ign) * (1 + (t.defend + t.shield) / 100);
   return clamp(1 + ATT_DEF_STEP * (A - D), ATT_DEF_MIN, ATT_DEF_MAX);
 }
 
@@ -157,7 +204,7 @@ function damage(B, a, t, opts = {}) {
   const m = mult.reduce((p, e) => p * e.x, 1);
   let min, max;
   if (opts.flat) { min = max = opts.flat * m; } else {
-    const n = opts.n !== undefined ? opts.n : a.n, f = attDefFactor(a, t) * m;
+    const n = opts.n !== undefined ? opts.n : a.n, f = attDefFactor(a, t, 0, B) * m;
     min = n * a.dmg[0] * f; max = n * a.dmg[1] * f;
   }
   min = atLeast1(min); max = atLeast1(max);
@@ -174,7 +221,7 @@ function rollDamage(B, a, t, opts = {}) {
   const n = a.n, k = Math.min(n, ROLL_SAMPLE);
   let sum = 0;
   for (let i = 0; i < k; i++) sum += bInt(B, a.dmg[0], a.dmg[1]);
-  return { dmg: atLeast1(sum * (n / k) * attDefFactor(a, t) * m), mult };
+  return { dmg: atLeast1(sum * (n / k) * attDefFactor(a, t, 0, B) * m), mult };
 }
 
 // the damage lands: whole creatures die, the rest wounds the top one → the number killed

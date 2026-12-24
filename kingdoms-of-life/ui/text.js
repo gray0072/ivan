@@ -148,15 +148,23 @@ const Txt = {
       !n ? tr('shooter, no shots left: fights up close') : sw === 'spores' ? tr('shoots spores, {n} shot|shoots spores, {n} shots', { n }) :
         sw === 'seeds' ? tr('shoots seeds, {n} shot|shoots seeds, {n} shots', { n }) :
         // session 14d: chapter 5's dinoflagellate (mareld) shoots flashes of light
-        sw === 'flashes' ? tr('shoots flashes of light, {n} shot|shoots flashes of light, {n} shots', { n }) : tr('shooter, {n} shot|shooter, {n} shots', { n }));
+        sw === 'flashes' ? tr('shoots flashes of light, {n} shot|shoots flashes of light, {n} shots', { n }) :
+        // session 16d: chapter 6's bats dive at their prey from the air
+        sw === 'dives' ? tr('dives from the air, {n} dive|dives from the air, {n} dives', { n }) : tr('shooter, {n} shot|shooter, {n} shots', { n }));
   },
 
   // session 11d: the new traits of a chapter 2 creature, one line each (data/units.js TRAIT_TEXT); '' for others, so
   // chapter 1's cards stay as they were
-  traits(u) {
+  traits(u, noRule) {
     const U = UNITS[u];
     if (!U || !(U.chapter >= 2)) return [];   // session 12b: chapter 3's creatures too
-    return U.traits.filter((t) => TRAIT_TEXT[t]).map((t) => tr(TRAIT_TEXT[t].text, TRAIT_TEXT[t].params()));
+    // session 16d: a Mammal's first line is its kingdom's battle rule, Together
+    const k = KINGDOMS[U.kingdom], head = !noRule && k && k.battleRule === 'together' ? [Txt.togetherRule()] : [];
+    return head.concat(U.traits.filter((t) => TRAIT_TEXT[t]).map((t) => tr(TRAIT_TEXT[t].text, TRAIT_TEXT[t].params())));
+  },
+  // session 16d: the Mammals' battle rule in one line (the creature card, the battle panel's "i")
+  togetherRule() {
+    return tr('Together: +{a} Attack and +{a} Defence for each own stack next to it, at most +{m}.', { a: TOGETHER_STEP, m: TOGETHER_MAX });
   },
   // session 12b: a kingdom's trait in one line: "<b>Chitin:</b> −20 % damage from shots" (the start screen's cards,
   // chapter 3's start card)

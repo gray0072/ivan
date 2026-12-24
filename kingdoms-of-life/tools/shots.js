@@ -63,6 +63,8 @@
 //   Session 16b (b16-*, see b16 below; SHOTS_PART=b16): the Mammals (six kingdom cards, both Leaders, the Leader card).
 //   Session 16e (e16-*, see e16 below; SHOTS_PART=e16): chapter 6's catastrophe (each pulse's show, window and map, the
 //   warnings, the threat card's steps, the end won and lost with the chain).
+//   Session 16d (d16-*, see d16 below; SHOTS_PART=d16): chapter 6's creatures, battle and things (Together, two instincts,
+//   the lair, the Master, the Lookout, a dwelling, the three blueprints).
 //   Session 14g (g14-*, see g14 below; SHOTS_PART=g14): the key moments of a chapter 5 Medium game (a guard on the way, the
 //   asteroid's warning, the result with its reasons).
 
@@ -85,6 +87,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'c16') { await c16({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'b13') { await b13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'b16') { await b16({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'd16') { await d16({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'b14') { await b14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'd14') { await d14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'c13') { await c13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
@@ -1824,7 +1827,8 @@ async function b16({ phone, ev, ev0, sleep, log, tap, snap }) {
       const cards = await ev0(`(() => { const bs = [...document.querySelectorAll('#win .kPick')].map((e) => { const b = e.getBoundingClientRect(), s = e.querySelector('span'); return { top: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height), cut: s.scrollWidth > s.clientWidth + 1 || e.scrollWidth > e.clientWidth + 1 }; });
         const st = document.querySelector('#win [data-act=start]').getBoundingClientRect(); return { n: bs.length, rows: new Set(bs.map((b) => b.top)).size, minW: Math.min(...bs.map((b) => b.w)), minH: Math.min(...bs.map((b) => b.h)), cut: bs.filter((b) => b.cut).length, start: st.bottom <= innerHeight }; })()`);
       if (cards.n !== 6 || cards.rows !== 1 || cards.cut || cards.minH < 40 || cards.minW < 40 || !cards.start) log('ERROR the six kingdom cards: ' + JSON.stringify(cards));
-      if (!(await ev0(`!!document.querySelector('#win .kSoon') && document.querySelector('#win .kTraitLine').textContent.includes(tr('Warm blood'))`))) log('ERROR the Mammals\' trait line or the line that their instincts come is missing');
+      // (session 16d: Together and the instincts work now, the line that they come is gone)
+      if (!(await ev0(`!document.querySelector('#win .kSoon') && document.querySelector('#win .kTraitLine').textContent.includes(tr('Warm blood'))`))) log('ERROR the Mammals\' trait line is missing or the line that their instincts come is still there');
       await snap('b16-start-' + t);
       await tapAt('#win [data-act=start]');
       await sleep(900);
@@ -1847,11 +1851,148 @@ async function b16({ phone, ev, ev0, sleep, log, tap, snap }) {
       await sleep(300);
       await snap('b16-walk-' + t);
       await tapTile(to[0], to[1]);   // the Leader: its card
-      if (!(await ev0(`UI.name === 'leader' && document.querySelector('#win .insLine').textContent === tr(KINGDOMS.warm.soon)`))) log('ERROR the tap on the Leader did not open its card with the line that the instincts come');
+      if (!(await ev0(`UI.name === 'leader' && document.querySelector('#win .insLine').textContent === Txt.insLine('warm')`))) log('ERROR the tap on the Leader did not open its card with its Instinct line');
       await snap('b16-leader-' + t);
       await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
     }
   }
+}
+// session 16d (d16-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter6.md › 14 "16d as built"): chapter 6's
+// creatures, battle and the map's things. A Mammals game on Medium, the hand-made map seen: a tap on the Master's lair (its
+// card) → a tap on the Great Smilodon (the boss card, its reward taurine) → a tap on the Lookout (the dawn redwood) → a tap
+// on the Reindeer Grounds (a dwelling) → a battle by taps on the guard of the glycerol and Fight: a Mammal army of five
+// stacks side by side (Together's warm lines between friends), Huddle tapped and the active stack tapped (the shield, the
+// stack's line with Together and Huddle) → Pack Hunt on the next turn, an enemy stack tapped (its claw marks) → the three
+// blueprints of chapter 6 (glycerol, fat, taurine): each assembly empty (its ready part placed) and finished by taps.
+// Logs "ERROR …" when a check fails or a tap target is under 40 px. SHOTS_PART=d16 runs only this part.
+async function d16({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev0(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || e.closest('[hidden]') || !e.getClientRects().length) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (!r) { log('ERROR no ' + sel); return false; }
+    if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high');
+    await tap(r[0], r[1]); await sleep(350); return true;
+  };
+  const tapTile = async (x, y) => {
+    for (let k = 0; k < 20 && (await ev0(`!!Camera.glide`)); k++) await sleep(150);
+    const p = await ev0(`(() => { const p = Camera.toScreen(${x} + 0.5, ${y} + 0.5); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(400);
+  };
+  const tapOpen = async (x, y, sel, name) => {
+    await ev(`(() => { UI.closeAll(); UI.clearToasts(); Camera.zoom = 1.6; Camera.clamp(); Camera.centerOn(${x}, ${y}, true); Render.reset(); Render.dirty(); return true; })()`);
+    await sleep(500);
+    for (let k = 0; k < 4; k++) {
+      await tapTile(x, y);
+      const c = await ev0(`(() => { const e = document.querySelector('#tapChip:not([hidden]) .btn'); if (!e) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);
+      if (c) { await tap(c[0], c[1]); await sleep(350); }
+      if (await ev0(`!!document.querySelector('${sel}')`)) return true;
+      await ev(`(() => { UI.closeAll(); MapTap.clear(); Render.reset(); Render.dirty(); return true; })()`); await sleep(600);
+    }
+    log('ERROR ' + name + ': no ' + sel);
+    return false;
+  };
+  const ourTurn = async () => {
+    for (let k = 0; k < 50; k++) {
+      const who = await ev0(`(() => { const B = G.battle; if (!B || B.over) return 'over'; const s = stackById(B, B.active); return BattleRender.busy() ? 'busy' : s.side; })()`);
+      if (who === 'p' || who === 'over') return who;
+      await sleep(400);
+    }
+    return 'timeout';
+  };
+  const tapStack = async (js) => {
+    const q = await ev0(`(() => { const B = G.battle, s = B && (${js}); if (!s) return null; const p = BattleRender.centre(s.c, s.r); return [p.x, p.y]; })()`);
+    if (!q) { log('ERROR no stack: ' + js); return false; }
+    await tap(q[0], q[1]); await sleep(500); return true;
+  };
+  const tapPieces = async (id, order) => {
+    for (const el of order) {
+      const slots = await ev0(`JSON.stringify(bpLayout('${id}').slots.map((s, i) => [i, s.piece, s.kind]).filter((s) => s[1] === '${el}' && Assembly.state.placed[s[0]] !== '${el}').map((s) => s[0]))`);
+      if (!JSON.parse(slots).length) continue;
+      await tapAt(`#win .piece[data-piece="${el}"]`);
+      for (const i of JSON.parse(slots)) {
+        const p = JSON.parse(await ev0(`JSON.stringify(Assembly.at(${i}))`));
+        if (!p) { log('ERROR no place ' + i + ' of ' + id); continue; }
+        await tap(p.x, p.y); await sleep(200);
+        if (await ev0(`G.bp.assembled.includes('${id}') || !!(Assembly.state && Assembly.state.done)`)) return;
+      }
+    }
+  };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', false); Settings.set('science', 'basic'); I18N.set('${lang}');
+        Play.newGame('warm', 'medium', 6, { fixedMap: true }); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1; G.map.seen.fill(1); Render.reset(); Render.dirty(); return true; })()`);
+      await sleep(600);
+      // the Master's lair and the Master
+      if (await tapOpen(36, 15, '#win', 'the lair')) {
+        if (!(await ev0(`UI.name === 'object'`))) log('ERROR ' + t + ': the lair opened ' + await ev0('UI.name'));
+        await snap('d16-lair-' + t);
+      }
+      if (await tapOpen(37, 15, '#win', 'the Great Smilodon')) {
+        if (!(await ev0(`document.querySelector('#win').textContent.includes(Txt.unit('greatSmilodon')) && document.querySelector('#win').textContent.includes(Txt.mol('taurine'))`))) log('ERROR ' + t + ': the boss card has not the Great Smilodon and taurine');
+        await snap('d16-boss-' + t);
+      }
+      // the Lookout: a dawn redwood
+      if (await tapOpen(13, 10, '#win', 'the Lookout')) {
+        if (!(await ev0(`document.querySelector('#win').textContent.includes(tr(OBJECT_TYPES.lookout.whatBy[6], { n: LOOKOUT_SIGHT }).slice(0, 12))`))) log('ERROR ' + t + ': the Lookout has not its chapter 6 text');
+        await snap('d16-lookout-' + t);
+      }
+      // a dwelling of chapter 6
+      const dw = await ev0(`(() => { const o = G.objects.find((x) => x.t === 'dwelling' && x.unit === 'reindeer') || G.objects.find((x) => x.t === 'dwelling'); return o ? [o.x, o.y] : null; })()`);
+      if (dw && await tapOpen(dw[0], dw[1], '#win', 'a dwelling')) await snap('d16-dwelling-' + t);
+      // a Mammals battle by taps: five stacks side by side, Together's lines, Huddle and Pack Hunt
+      const g = await ev0(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); const n = G.neutrals.find((x) => x.id === 'gGlycerol'), l = selLeader();
+        l.army = [makeStack('lemming', 20), makeStack('eurohippus', 8), makeStack('wolf', 5), makeStack('steppeHorse', 4), makeStack('mammoth', 2)]; l.level = 6; G.stock.sugar = 60;
+        l.x = n.x - 1; l.y = n.y; l.mp = 10; l.plan = null; Camera.zoom = 1.6; Camera.clamp(); Camera.centerOn(n.x, n.y, true); Render.reset(); Render.dirty(); HUD.update(); return [n.x, n.y]; })()`);
+      await sleep(500);
+      await tapTile(g[0], g[1]);
+      for (let k = 0; k < 4 && !(await ev0(`!!document.querySelector('#win [data-act=fight]')`)); k++) {
+        await ev(`(() => { UI.closeAll(); Render.reset(); Render.dirty(); return true; })()`); await sleep(700); await tapTile(g[0], g[1]);
+      }
+      await tapAt('#win [data-act=fight]');
+      await sleep(800);
+      if (await ourTurn() !== 'p') log('ERROR ' + t + ': no turn of ours');
+      if (!(await ev0(`G.battle.stacks.filter((s) => s.side === 'p').some((s) => togetherOf(G.battle, s).n > 0)`))) log('ERROR ' + t + ': no own stack has a friend beside it');
+      await snap('d16-battle-start-' + t);
+      await tapAt('[data-act=ins][data-id=huddle]');
+      await tapStack(`stackById(B, B.active)`);
+      if (!(await ev0(`G.battle.stacks.some((s) => s.side === 'p' && s.huddle > 0)`))) log('ERROR ' + t + ': Huddle did not work');
+      await sleep(300);
+      await snap('d16-battle-huddle-' + t);
+      // a tap on the lemmings: their line with Together and Huddle
+      await tapStack(`B.stacks.find((s) => s.side === 'p' && s.u === 'lemming')`);
+      if (!(await ev0(`(() => { const B = G.battle, s = B.stacks.find((x) => x.side === 'p' && x.u === 'lemming'), g = togetherOf(B, s); return g.n > 0 && document.getElementById('battle').textContent.includes(tr('Together: +{b} ({n} friend beside it)|Together: +{b} ({n} friends beside it)', { b: g.bonus, n: g.n })); })()`))) log('ERROR ' + t + ': the lemmings\' line has not Together');
+      await snap('d16-battle-line-' + t);
+      // the next turn of ours: Pack Hunt on an enemy stack
+      for (let k = 0; k < 6; k++) {
+        if (await ourTurn() !== 'p') break;
+        if (await ev0(`(() => { const B = G.battle; return canInstinct(B, 'packHunt').ok; })()`)) break;
+        await tapAt('[data-act=defend]');
+        await sleep(400);
+      }
+      if (await ourTurn() === 'p') {
+        await tapAt('[data-act=ins][data-id=packHunt]');
+        await tapStack(`B.stacks.find((s) => s.side === 'n' && s.n > 0)`);
+        if (!(await ev0(`G.battle.stacks.some((s) => s.side === 'n' && s.packTo)`))) log('ERROR ' + t + ': Pack Hunt did not work');
+        await sleep(300);
+        await snap('d16-battle-pack-' + t);
+      } else log('ERROR ' + t + ': the battle ended before Pack Hunt');
+      await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); return true; })()`);
+      // the three blueprints: empty (the ready part placed), then finished by taps
+      await ev(`(() => { for (const m of ['glycerol', 'fat', 'taurine']) if (!G.bp.known.includes(m)) G.bp.known.push(m); G.stock.C = 300; G.stock.N = 50; G.stock.sugar = 300; HUD.update(); return true; })()`);
+      for (const m of ['glycerol', 'fat', 'taurine']) {
+        await ev(`(() => { UI.closeAll(); UI.clearToasts(); UI.open('blueprint', { mol: '${m}' }); return true; })()`);
+        await sleep(400);
+        if (!(await ev0(`Assembly.state && Assembly.state.ready.size > 0`))) log('ERROR ' + t + ': ' + m + ' has no ready part');
+        await snap('d16-asm-' + m + '-' + t);
+        await tapPieces(m, await ev0(`JSON.stringify(bpLayout('${m}').pieces.map((p) => p.piece))`).then(JSON.parse));
+        if (!(await ev0(`G.bp.assembled.includes('${m}')`))) log('ERROR ' + t + ': ' + m + ' was not finished by the taps');
+        await sleep(400);
+        await snap('d16-asm-' + m + '-done-' + t);
+      }
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+  await ev(`(() => { I18N.set('en'); Settings.set('hints', true); Settings.set('science', 'basic'); return true; })()`);
 }
 // session 14c (c14-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter5.md › 14 "14c as built"): a chapter 5
 // game of Flora on Medium. The map with the Light chip at 100 %, the chip tapped → the Light card; the threat card of the
