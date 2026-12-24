@@ -36,6 +36,11 @@
 //     deadEater, nest or waits, every kingdom has a 🌑 form at level 1 or 2; a developed form may drop 🌑 in a chapter
 //     without it; chapter 5's reach table also asks three biomes of the home side (`homeSide`) per kingdom; chapter
 //     5's shapes may borrow again (SHAPE_LIKE) until 14b / 14d; session 14d: all drawn, a borrowed shape fails again;
+//   - session 16a: 🧊 Hard frost (spec/chapter6.md › 6.1) — every creature with severeCold in its tol names its reason
+//     (iceWhy), none without; fur, feathers and blubber are warm (`warm: true`); the warmCoat variant only on a warm
+//     creature without 🧊; an environment variant never gives ❄ to a creature with 🧊 (🧊 includes ❄: tolsOf counts
+//     `includes`); in a chapter with 🧊 (chapter 6) every kingdom with a line has a 🧊 form at level 1 or 2; chapter 6's
+//     shapes may borrow (SHAPE_LIKE) until 16h, every other chapter's borrowed shape still fails;
 //   - every text of the data tables shown through tr(), and every refusal and way out written in sim/ (refuse('…'),
 //     why: '…', the directions), has an entry in data/lang-ru.js (--list prints the missing ones as lines to paste).
 // Usage: node kingdoms-of-life/tools/data-check.js [--list]   — exits 1 on any failure.
@@ -189,7 +194,8 @@ for (const [id, u] of Object.entries(D.UNITS)) {
   // session 13d: chapter 4's shapes are all drawn, so a borrowed shape is a failure again (as after 12d). Session 14a:
   // chapter 5's creatures borrowed until 14b / 14d drew them; session 14d: every shape is drawn again (SHAPE_LIKE is
   // empty), so a borrowed shape of any chapter fails (a later chapter that borrows again lets its own chapter through here)
-  if (u.shape && !ART_SHAPES.has(u.shape) && SHAPE_LIKE[u.shape]) err(id + ': its shape "' + u.shape + '" borrows "' + SHAPE_LIKE[u.shape] + '" (art/units.js SHAPE_LIKE): draw it');
+  // (session 16a: chapter 6's creatures borrow again until 16h draws them)
+  if (u.shape && !ART_SHAPES.has(u.shape) && SHAPE_LIKE[u.shape] && u.chapter !== 6) err(id + ': its shape "' + u.shape + '" borrows "' + SHAPE_LIKE[u.shape] + '" (art/units.js SHAPE_LIKE): draw it');
   for (const f of FIELDS) if (u[f] === undefined) err(id + ': no ' + f);
   if (u.kingdom !== 'wild' && !D.KINGDOMS[u.kingdom]) err(id + ': unknown kingdom ' + u.kingdom);
   for (const c of u.tol || []) if (!D.CONDITIONS[c]) err(id + ': tolerates unknown ' + c);
@@ -249,6 +255,29 @@ for (const n of Object.keys(D.CHAPTERS).filter(darkChapter)) {
   for (const id of ids) if (D.UNITS[id] && D.UNITS[id].link === 'D' && !D.UNITS[id].tol.includes('dark')) err('chapter ' + n + ': ' + id + ' eats dead things (link D) but has no 🌑');
 }
 
+// ── session 16a: 🧊 Hard frost (spec/chapter6.md › 6.1, decision 9) — a creature that lives in the hard frost names its
+// reason (`iceWhy`); fur, feathers and blubber keep the body warm, so such a creature is `warm` (it eats at night: 16d);
+// the warmCoat variant is for a warm creature without 🧊; in a chapter with 🧊 every kingdom has a 🧊 form at level 1–2 ──
+const ICE_WHY = ['fur', 'feathers', 'blubber', 'antifreeze', 'salty', 'dormant', 'nest', 'underSnow'];
+const iceChapter = (n) => !!D.CHAPTERS[n] && Object.values(D.CHAPTERS[n].cat.changes).some((c) => c && c.includes('severeCold'));
+if (!D.CONDITIONS.severeCold || !(D.CONDITIONS.severeCold.includes || []).includes('cold')) err('CONDITIONS.severeCold: 🧊 must include ❄ (includes: [\'cold\'])');
+for (const [id, u] of Object.entries(D.UNITS)) {
+  const ice = (u.tol || []).includes('severeCold');
+  if (ice && !ICE_WHY.includes(u.iceWhy)) err(id + ': tolerates 🧊 without a reason (iceWhy: ' + ICE_WHY.join(', ') + ')');
+  if (!ice && u.iceWhy) err(id + ': has an iceWhy but no severeCold in its tol');
+  if (['fur', 'feathers', 'blubber'].includes(u.iceWhy) && !u.warm) err(id + ': keeps warm with ' + u.iceWhy + ' but is not warm (warm: true)');
+  const env = u.variants && D.ADAPTATIONS[u.variants.env];
+  if (u.variants && u.variants.env === 'warmCoat' && (!u.warm || ice)) err(id + ': the warmCoat variant is only for a warm creature without 🧊');
+  if (ice && env && env.tol === 'cold') err(id + ': its environment variant gives ❄, which 🧊 includes already');
+}
+for (const n of Object.keys(D.CHAPTERS).filter(iceChapter)) {
+  for (const [k, K] of Object.entries(D.KINGDOMS)) {
+    const line = K.lines && K.lines[n];
+    if (!line) continue;
+    if (!line.slice(0, 2).flat().some((id) => D.UNITS[id] && D.UNITS[id].tol.includes('severeCold'))) err('chapter ' + n + ': ' + k + ' has no 🧊 form at level 1 or 2');
+  }
+}
+
 // ── session 11a: the lines of every kingdom in every chapter ──
 for (const [k, K] of Object.entries(D.KINGDOMS)) {
   for (const c in K.lines || {}) {
@@ -270,10 +299,12 @@ for (const [k, K] of Object.entries(D.KINGDOMS)) {
 }
 
 // ── every kingdom of chapter 1: tiers 1–2 give cold and depth; a form can get depth + stagnant ──
+// (session 16a: a condition that includes another counts it too — 🧊 includes ❄, as habitat.js tolOf does)
+const withIncludes = (t) => { const out = t.slice(); for (const c of t) for (const x of (D.CONDITIONS[c] && D.CONDITIONS[c].includes) || []) if (!out.includes(x)) out.push(x); return out; };
 function tolsOf(id) {
   const u = D.UNITS[id], out = [u.tol.slice()];
   if (u.variants) out.push([...u.tol, D.ADAPTATIONS[u.variants.env].tol]);
-  return out;
+  return out.map(withIncludes);
 }
 for (const k of ch1.kingdoms) {
   const ids = D.KINGDOMS[k].lines[1].flat();

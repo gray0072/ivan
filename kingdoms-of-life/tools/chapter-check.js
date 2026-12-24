@@ -46,6 +46,11 @@
 //     Reef Shelf's guards gone, the crater placed — not on the map before), the end (the capital lives with SETTLE_MIN
 //     🌑 creatures, dies without), ★★★ with the Jehol bed; the Master of the Era starving on the impact's day + 3
 //     (`starveDayOf`), gone after it with no ★★★ row, its star saying "before the dark"; beaten before it: collagen.
+//   - session 16a, chapter 6 as a frame (spec/chapter6.md › 10, 14): the data of `dies` (null in `changes`) and `dries`
+//     (water to land); for each of the five old kingdoms the three steps on their days (Antarctica dead and a wall of
+//     ice with a Leader moved off it, the Shallow Shelf land with its water settlement lost and the record's `dried`,
+//     the Amber Forest dead at the end), the capital counting with SETTLE_MIN 🧊 creatures and not without, three
+//     biomes passing on Medium.
 // Usage: node kingdoms-of-life/tools/chapter-check.js [--quiet]   — exits 1 on any failure.
 
 const load = require('./sim-load');
@@ -77,6 +82,11 @@ const SETTLE_MIN = load().run('SETTLE_MIN');
       for (let i = 1; i < P.length; i++) ok(P[i].days[d] > P[i - 1].days[d], `chapter ${n} ${d}: pulse ${i + 1} does not come after pulse ${i}`);
     }
     if (cat.pulses) for (const p of cat.pulses) ok(!!p.banner && (!p.card || !!ctx.run(`!!ATLAS[${J(p.card)}]`)), `chapter ${n}: pulse "${p.name}" has no banner or an unknown atlas card`);
+    // session 16a: `dies` is null in the pulse's `changes`; `dries` turns a water biome to land there
+    for (const p of cat.pulses || []) {
+      for (const b of p.dies || []) ok(p.changes[b] === null && cat.changes[b] === null, `chapter ${n}: pulse "${p.name}" says ${b} dies, but its changes or the final state keep it alive`);
+      for (const b of p.dries || []) ok(D.BIOMES[b] && D.BIOMES[b].cond.includes('water') && p.changes[b] && p.changes[b].includes('land') && !p.changes[b].includes('water'), `chapter ${n}: pulse "${p.name}" dries ${b}, but it is not water before and land after`);
+    }
   }
   say('data: the pulses of every chapter give its final state');
 }
@@ -436,6 +446,46 @@ for (const kingdom of ['arthropods', 'sea', 'micro', 'flora', 'reptiles']) {
   }
   say(`ch5 ${kingdom}: the High Sea on day ${p1.day} (the Lowland is sea), the asteroid on day ${p2.day} (the Reef Shelf settlement lost), the dark winter on day ${E.day}: the capital with ${SETTLE_MIN} ${dark} counts for the Delta, with ${light} it does not` +
     (win ? `; ${win.biomes.join('+')} ★${win.stars}` : ''));
+}
+
+// ── session 16a, chapter 6 as a frame (spec/chapter6.md › 10, 14): the three steps of the data on their days for each
+// of the five old kingdoms — the Great Cooling kills Antarctica (a wall of ice: a Leader there moves off), the sea falls
+// (the Shallow Shelf is land, a water settlement there is lost, the record says `dried`), the Last Glacial Maximum puts
+// 🧊 on the north and kills the Amber Forest; the capital counts with SETTLE_MIN creatures that stand 🧊 and not
+// without them; three biomes pass on Medium (K 3). The Warm-blooded, warm blood's food and the shows come in 16b–16e ──
+for (const kingdom of ['arthropods', 'sea', 'micro', 'flora', 'reptiles']) {
+  const ctx = load(), run = ctx.run;
+  run(`newGame({ kingdom: '${kingdom}', difficulty: 'medium', chapter: 6, seed: 3 })`);
+  const P = run('CHAPTERS[6].cat.pulses.map((p) => p.days.medium)');
+  ok(run('pulseDay(0)') === P[0] + 1 && run('pulseDay(1)') === P[1] + 1 && run('G.catDay') === P[2] + 1 && run('capitalCounts()'), `ch6 ${kingdom}: the pulses come on days ${run('pulseDay(0)')}, ${run('pulseDay(1)')}, ${run('G.catDay')}, or the capital does not count`);
+  run(`var find = (end) => { for (const v of [null, 'env']) for (const u of Object.keys(UNITS)) if (UNITS[u].kingdom === '${kingdom}' && canLive(u, v, end)) return [u, v]; return null; };
+    var col = (id, x, y, gar) => G.colonies.push({ id, x, y, capital: false, b: {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });`);
+  const ice = (run(`find(['land', 'severeCold'])`) || [])[0], warmOnly = run(`Object.keys(UNITS).find((u) => UNITS[u].kingdom === '${kingdom}' && !UNITS[u].tol.includes('severeCold'))`);
+  const shelfW = run(`find(['water'])`), rain = run(`find(['land'])`), sav = run(`find(['land', 'drought'])`), coast = run(`find(['water', 'cold'])`), deep = run(`find(['water', 'depth'])`);
+  ok(ice && warmOnly, `ch6 ${kingdom}: no test creatures (${J({ ice, warmOnly })})`);
+  ok(J(run('condAt(15, 26)')) === J(['land', 'cold']) && J(run('condAt(30, 3)')) === J(['water']) && !run('deadAt(15, 26)'), `ch6 ${kingdom}: before pulse 1 Antarctica ${J(run('condAt(15, 26)'))}, the Shelf ${J(run('condAt(30, 3)'))}`);
+  run(`capital().garrison = [makeStack(${J(ice)}, ${SETTLE_MIN})]; G.neutrals = G.neutrals.filter((n) => !n.hunter && Math.max(Math.abs(n.x - 30), Math.abs(n.y - 3)) > 1);
+    ${shelfW ? `col('sShelf', 30, 3, [makeStack(${J(shelfW[0])}, 10, ${J(shelfW[1])})]);` : ''} G.leaders[0].x = 15; G.leaders[0].y = 26;`);
+  const pulse = () => run(`(() => { let r; while (!G.result) { r = endDay(); if (r.pulse) return { day: G.day, k: r.pulse.k, dried: G.pulses[G.pulses.length - 1].dried || null }; } return null; })()`);
+  const p1 = pulse(), L = run('({ x: G.leaders[0].x, y: G.leaders[0].y })');
+  ok(p1 && p1.day === P[0] + 1 && p1.k === 1 && run('deadAt(15, 26)') && !run('passable(15, 26)') && run(`passable(${L.x}, ${L.y}) && !notBreathing(G.leaders[0].army, ${L.x}, ${L.y}).length`) && L.y < 25 && J(run('condAt(12, 16)')) === J(['land', 'drought']),
+    `ch6 ${kingdom}: pulse 1 ${J(p1)}: Antarctica dead ${run('deadAt(15, 26)')}, passable ${run('passable(15, 26)')}, the Leader at ${J(L)}, the Savanna ${J(run('condAt(12, 16)'))}`);
+  const p2 = pulse();
+  const shelfColony = run(`!!colonyById('sShelf')`), shelfBoth = shelfW && run(`canLive(${J(shelfW[0])}, ${J(shelfW[1])}, ['land'])`);
+  ok(p2 && p2.day === P[1] + 1 && p2.k === 2 && J(p2.dried) === J(['shelf6']) && J(run('condAt(30, 3)')) === J(['land']) && J(run('condAt(2, 11)')) === J(['water', 'cold']) && (!shelfW || shelfColony === !!shelfBoth) && !run('G.result'),
+    `ch6 ${kingdom}: pulse 2 ${J(p2)}: the Shelf ${J(run('condAt(30, 3)'))}, its settlement of ${shelfW && shelfW[0]} ${shelfColony ? 'lives' : 'lost'}`);
+  const before = run('JSON.stringify(G)');
+  run(`while (!G.result) endDay();`);
+  const E = run('G.result');
+  ok(E.day === P[2] + 1 && !E.passed && E.biomes.includes('lakeForest') && !run('capital().dead') && J(run('condAt(6, 11)')) === J(['land', 'severeCold']) && run('deadAt(7, 4)') && !run('passable(7, 4)'),
+    `ch6 ${kingdom}: the end with a 🧊 capital: ${J({ day: E.day, passed: E.passed, biomes: E.biomes })}, the Amber Forest dead ${run('deadAt(7, 4)')}`);
+  run(`loadGame(JSON.parse(${J(before)})); capital().garrison = [makeStack(${J(warmOnly)}, 30)]; while (!G.result) endDay();`);
+  ok(!run('G.result').biomes.includes('lakeForest'), `ch6 ${kingdom}: a capital of ${warmOnly} (no 🧊) counted for the Lake Forest`);
+  run(`loadGame(JSON.parse(${J(before)})); ${rain ? `col('sJ', 13, 21, [makeStack(${J(rain[0])}, 10, ${J(rain[1])})]);` : ''} ${sav ? `col('sV', 12, 16, [makeStack(${J(sav[0])}, 10, ${J(sav[1])})]);` : ''}
+    ${coast ? `col('sK', 2, 11, [makeStack(${J(coast[0])}, 10, ${J(coast[1])})]);` : ''} ${deep ? `col('sO', 25, 18, [makeStack(${J(deep[0])}, 10, ${J(deep[1])})]);` : ''} while (!G.result) endDay();`);
+  const win = run('G.result');
+  ok(win.passed && win.stars >= 1 && win.biomes.length >= 3, `ch6 ${kingdom}: the end with ${J({ rain, sav, coast, deep })}: ${J({ passed: win.passed, biomes: win.biomes, stars: win.stars })}`);
+  say(`ch6 ${kingdom}: the Great Cooling on day ${p1.day} (Antarctica a wall of ice, the Leader moved to ${L.x},${L.y}), the sea falls on day ${p2.day} (the Shelf land, a settlement of ${shelfW && shelfW[0]} ${shelfColony ? 'lives' : 'lost'}), the Last Glacial Maximum on day ${E.day}: the capital with ${SETTLE_MIN} ${ice} counts for the Lake Forest, with ${warmOnly} it does not; ${win.biomes.join('+')} ★${win.stars}`);
 }
 
 // ── session 14c, chapter 5's light and the dark (spec/chapter5.md › 9.1–9.2, decisions 8–10; sim/light.js): Light 100

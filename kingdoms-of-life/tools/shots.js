@@ -56,6 +56,7 @@
 //   SHOTS=start-en,map-en … picks some (the names below); the run prints the page's errors.
 //   Session 15b (s15b-*, see s15b below; SHOTS_PART=s15b): stacks and creature cards (the owner's notes 2, 3, 11, 14–16, 18, 19).
 //   Session 15d (s15d-*, see s15d below; SHOTS_PART=s15d): the look of the Leaders and of my things (notes 5, 6, 8, 9, 12, 17).
+//   Session 16a (a16-*, see a16 below; SHOTS_PART=a16): chapter 6's frame (the Earth screen, the start card, the map).
 
 const PICK = process.env.SHOTS ? process.env.SHOTS.split(',') : null;
 
@@ -72,6 +73,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'a12') { await a12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'a13') { await a13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'a14') { await a14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'a16') { await a16({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'b13') { await b13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'b14') { await b14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'd14') { await d14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
@@ -1105,6 +1107,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   await b14({ phone, ev, ev0, sleep, log, tap, snap });
   await d14({ phone, ev, ev0, sleep, log, tap, snap });
   await f14({ phone, ev, ev0, sleep, log, tap, snap });
+  await a16({ phone, ev, ev0, sleep, log, tap, snap });
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
 };
 
@@ -1617,6 +1620,68 @@ async function a14({ phone, ev, ev0, sleep, log, tap, snap }) {
       await snap('a14-delta-' + t);
       await ev(`(() => { UI.closeAll(); Camera.centerOn(16, 19); Render.dirty(); UI.open('biome', { x: 16, y: 19 }); return true; })()`);
       await snap('a14-gondwana-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+  await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
+}
+
+// session 16a (a16-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter6.md › 14 "16a as built"): chapters
+// 1–5 passed → the start screen's Earth button → the Earth screen with chapter 6 open → its Play button → the start
+// card (the legacy of chapter 5, the line that the chapter is still being built; its bottom) → Start → the map of
+// chapter 6 (the capital on the coast of the Lake Forest) → a tap on a tile of the Coastal Sea (the path) and a tap
+// again (the walk: the Sea Dwellers' first army is of the water) → the whole map revealed → the Lake Forest's and the Shallow Shelf's cards (🧊 in their end lines).
+// SHOTS_PART=a16 runs only this part.
+async function a16({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]')) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (r) { if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high'); await tap(r[0], r[1]); await sleep(350); } else log('ERROR no ' + sel);
+  };
+  const tapTile = async (x, y) => { const p = await ev0(`(() => { const p = Camera.toScreen(${x} + 0.5, ${y} + 0.5); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(300); };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', false); I18N.set('${lang}');
+        Progress.put({ v: 1, chapters: { 1: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['glucose', 'chitin'] },
+          2: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['water', 'cellulose', 'chlorophyll'] },
+          3: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['cellulose', 'lignin', 'starch'] },
+          4: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['starch', 'wax'], survivor: { u: 'ceratodus', biome: 'boreal' } },
+          5: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['wax', 'collagen'], survivor: { u: 'sturgeon', biome: 'delta' } } }, atlas: {} });
+        Start.show(); return true; })()`);
+      await sleep(400);
+      await tapAt('#earthBtn');
+      await snap('a16-earth-' + t);
+      await tapAt('#win [data-act=ch6]');
+      await snap('a16-start-' + t);
+      await ev(`(document.querySelector('#win .body')).scrollTop = 4000; true`);
+      await snap('a16-start-bottom-' + t);
+      await ev(`(document.querySelector('#win .body')).scrollTop = 0; true`);
+      await sleep(200);
+      await tapAt('#win [data-act=start]');
+      await sleep(900);
+      if (!(await ev0('!!G && G.chapter === 6 && G.kingdom === "sea" && G.bp.known.includes("wax") && biomeAt(capital().x, capital().y) === "lakeForest"'))) log('ERROR chapter 6 did not start as the sea with the legacy and the capital in the Lake Forest');
+      await snap('a16-map-' + t);
+      // (the Sea Dwellers' first army is of the water, as four kingdoms' are in chapter 6: it swims out of the harbour
+      // into the Coastal Sea; the land stacks wait in the capital's garrison)
+      // (a tile of the Coastal Sea two or three steps away, out of every guard's zone and free of objects: the seed moves the sites)
+      const to = await ev0(`(() => { const c = capital(); for (const [x, y] of [[2, 11], [3, 11], [2, 12], [4, 10], [3, 10], [2, 9]]) {
+        if (biomeAt(x, y) !== 'coast6' || objectAt(x, y) || G.neutrals.some((n) => Math.max(Math.abs(n.x - x), Math.abs(n.y - y)) <= 1)) continue;
+        Camera.centerOn(x + 2, y - 1); Render.dirty(); return [x, y]; } return [c.x - 1, c.y]; })()`);
+      await sleep(300);
+      await tapTile(to[0], to[1]);   // the path
+      await tapTile(to[0], to[1]);   // the walk
+      await sleep(3000);
+      if (!(await ev0(`selLeader().x === ${to[0]} && selLeader().y === ${to[1]}`))) log('ERROR the Leader did not swim to the Coastal Sea');
+      await ev(`UI.closeAll(); true`);
+      await snap('a16-walk-' + t);
+      await ev(`(() => { UI.closeAll(); Cheats.revealMap(); Render.reset(); Camera.zoom = 0.32; Camera.centerOn(20, 14); Render.dirty(); return true; })()`);
+      await sleep(500);
+      await snap('a16-mapall-' + t);
+      await ev(`(() => { Camera.zoom = 1; Camera.centerOn(capital().x, capital().y); Render.dirty(); UI.open('biome', { x: capital().x, y: capital().y }); return true; })()`);
+      await snap('a16-lake-' + t);
+      await ev(`(() => { UI.closeAll(); Camera.centerOn(31, 3); Render.dirty(); UI.open('biome', { x: 30, y: 3 }); return true; })()`);
+      await snap('a16-shelf-' + t);
       await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
     }
   }

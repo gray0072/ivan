@@ -49,6 +49,7 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // session 12a screens: earth-ch3, ch3-start, ch3-map, ch3-swamp (chapter 3's frame)
 // session 13a screens: earth-ch4, ch4-start, ch4-start-bottom, ch4-map, ch4-rift, ch4-desert (chapter 4's frame)
 // session 14a screens: earth-ch5, ch5-start, ch5-start-bottom, ch5-map, ch5-delta, ch5-gondwana (chapter 5's frame)
+// session 16a screens: earth-ch6, ch6-start, ch6-start-bottom, ch6-map, ch6-lake, ch6-shelf (chapter 6's frame)
 // session 14b screens: b14-start, b14-battle, b14-unit, b14-nest (the dinosaurs, the 🌑 chip)
 // session 15b screens: s15b-settle, s15b-town, s15b-picked, s15b-dismiss, s15b-creature, s15b-signs, s15b-nest-signs,
 // s15b-leader, s15b-skill, s15b-join, s15b-battle (stacks and creature cards)
@@ -424,6 +425,24 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('ch5-delta');
       await ev(`(() => { UI.closeAll(); UI.open('biome', { x: 16, y: 19 }); return true; })()`);
       await snap('ch5-gondwana');
+      // session 16a: chapter 5 passed too → the Earth screen with chapter 6 open, its start card (the legacy of chapter 5,
+      // the line that the chapter is still being built), the map of chapter 6 (the capital on the Lake Forest's coast),
+      // the Lake Forest's and the Shallow Shelf's cards
+      await ev(`(() => { UI.closeAll(); Progress.put({ v: 1, chapters: { 1: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['glucose', 'chitin'] },
+        2: { best: { medium: 3 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['water', 'cellulose', 'chlorophyll'] },
+        3: { best: { medium: 3 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['cellulose', 'lignin', 'starch'] },
+        4: { best: { medium: 3 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['starch', 'wax'], survivor: { u: 'ceratodus', biome: 'boreal' } },
+        5: { best: { medium: 3 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['wax', 'collagen'], survivor: { u: 'sturgeon', biome: 'delta' } } }, atlas: {} }); UI.open('earth'); return true; })()`);
+      await snap('earth-ch6');
+      await ev(`(() => { UI.closeAll(); UI.open('chapterStart', { n: 6, back: 'earth' }); return true; })()`);
+      await snap('ch6-start');
+      await scroll(4000); await snap('ch6-start-bottom');
+      await ev(`(() => { UI.closeAll(); Play.newGame('sea', 'medium', 6); UI.closeAll(); UI.clearToasts(); return true; })()`);
+      await snap('ch6-map', 900);
+      await ev(`(() => { UI.open('biome', { x: capital().x, y: capital().y }); return true; })()`);
+      await snap('ch6-lake');
+      await ev(`(() => { UI.closeAll(); UI.open('biome', { x: 30, y: 3 }); return true; })()`);
+      await snap('ch6-shelf');
       // session 14b: the dinosaurs — chapter 5's start card with the Reptiles picked, a battle of a Reptile army of chapter
       // 5 (the sauropod rising above its hex, the ground bird), an Oryctodromeus stack's card with its 🌑 chip, the Level
       // 1 Nest with the developed form open (its 🌑 chip in the numbers' line)

@@ -259,11 +259,76 @@ const CHAPTERS = {
     legacy: { from: 4, known: ['glucose', 'glycine', 'nucleotide', 'water', 'cellulose', 'lignin', 'starch', 'wax'], mol: 'vitaminD' },
     opens: { incubator: { centre: 1 } },
     prices: { incubator: [{ sugar: 20, C: 60 }] }
+  },
+  // session 16a (spec/chapter6.md › 10.3, the owner's decisions of section 2 as recommended): the data and the frame. The
+  // ice age in three steps: pulse 1 "The Great Cooling" (Antarctica dies under its ice sheet, the Savanna and the Prairie
+  // dry, the Amber Forest gets ❄), pulse 2 "The sea falls" (the Shallow Shelf becomes land — the land bridge —, the
+  // Coastal Sea gets ❄) and the end "The Last Glacial Maximum" (🧊 Hard frost on the Lake Forest, the Steppe, the Shelf
+  // and the Polar Sea; the Amber Forest dies under the ice sheet over Scandinavia). New pulse fields: `dies` (the biomes
+  // that die at the pulse: the loop under CHAPTERS writes them into its `changes` as null, so every reader sees a dead
+  // biome as before), `dries` (the biomes it turns from water to land, as `changes` says: water stacks there die or move
+  // off, sim/chapter.js keeps the list in the pulse's record for the window of session 16e) and `temp` (the planet's
+  // Temperature after it, °C, with the chapter's `temp` at the start: data only until the chip of session 16c). A dead
+  // biome is a wall of ice (`deadPassable: false`). The capital counts (`capitalCounts`, `capitalSafeUntilEnd`): the Lake
+  // Forest lives on with SETTLE_MIN creatures of its garrison that tolerate 🧊. The shows `iceSouth`, `seaFalls` and
+  // `iceSheet` fall back to the plain ice front, the chain's pictures to the plain picture, until 16e; the atlas cards of
+  // the catastrophe and its pulses come in 16f; the Mammals (`warm`) join `kingdoms` in 16b; `unitCosts`, `hunterCount`
+  // and `nFor` in 16g if the bot asks. The capital stands on the coast, a harbour (data/maps/ch6.js).
+  6: {
+    name: 'Age of Mammals', era: [66, 0], eraName: 'Cenozoic', map: 'ch6', realms: true,
+    temp: 27,
+    // the biomes of the home side (spec › 5.2: all but the Prairie, the far side); data-check asks every kingdom to
+    // reach at least three of them
+    homeSide: ['lakeForest', 'steppe', 'savanna', 'rainforest', 'shelf6', 'coast6', 'polar6', 'deep6'],
+    cat: {
+      name: 'Ice age', icon: '🧊', deadPassable: false, capitalCounts: true, capitalSafeUntilEnd: true,
+      dead: { antarctica: { will: 'dies: the ice sheet covers it', did: 'The ice sheet covered it', short: 'ice sheet' },
+        scandia: { will: 'dies: the ice sheet covers it', did: 'The ice sheet covered it', short: 'ice sheet' } },
+      days: { easy: 64, medium: 50, hard: 50 },
+      // the final state of every biome where life can be at the end (the 12a / 13a rule), the Rainforest and the Deep
+      // that do not change too (data-check's reach table takes the biomes that stay from its keys)
+      changes: { lakeForest: ['land', 'severeCold'], scandia: null, steppe: ['land', 'severeCold'], savanna: ['land', 'drought'], rainforest: ['land'],
+        antarctica: null, shelf6: ['land', 'severeCold'], prairie: ['land', 'drought'], coast6: ['water', 'cold'], polar6: ['water', 'severeCold'], deep6: ['water', 'depth'] },
+      pulses: [
+        { name: 'The Great Cooling', icon: '❄', days: { easy: 36, medium: 29, hard: 29 }, changes: { savanna: ['land', 'drought'], prairie: ['land', 'drought'], scandia: ['land', 'cold'] },
+          dies: ['antarctica'], wilds: true, co2: 2.5, temp: 20,
+          banner: 'The Earth cools. Ice covers Antarctica, and grass takes the place of the forests.', show: 'iceSouth', from: { x: 18, y: 25 } },
+        { name: 'The sea falls', icon: '🌊', days: { easy: 57, medium: 43, hard: 43 }, changes: { coast6: ['water', 'cold'], shelf6: ['land'] },
+          dries: ['shelf6'], wilds: true, co2: 1.4, temp: 16,
+          banner: 'Water is locked in the ice and the sea falls 120 m. Now you can walk to America.', show: 'seaFalls', from: { x: 31, y: 4 } },
+        { name: 'The Last Glacial Maximum', icon: '🧊', days: { easy: 64, medium: 50, hard: 50 },
+          changes: { lakeForest: ['land', 'severeCold'], steppe: ['land', 'severeCold'], shelf6: ['land', 'severeCold'], polar6: ['water', 'severeCold'] },
+          dies: ['scandia'], co2: 0.65, temp: 9,
+          banner: 'The ice sheet covers Scandinavia. Hard frost lies on the north.', show: 'iceSheet', from: { x: 8, y: 2 } }
+      ],
+      chainTitle: 'Why the ice came',
+      chain: [{ pic: 'co2Falls', text: 'CO₂ in the air falls' }, { pic: 'cools', text: 'The Earth cools' }, { pic: 'snowStays', text: 'Snow stays through the summer' },
+        { pic: 'albedo', text: 'White ice sends the sunlight back' }, { pic: 'iceSheets', text: 'Ice sheets grow, the sea falls' },
+        { pic: 'furLives', text: 'Fur, feathers, blubber, antifreeze and sleep live on in the north' }],
+      chainNote: 'When the ice melted, the giants (mammoths, woolly rhinos, cave bears) died out. Scientists argue why: the fast warming, people\'s hunting, or both.',
+      capitalTip: 'In the hard frost your home kept only creatures that need warmth. Put {n} that stand 🧊 hard frost into its garrison: fur, feathers, blubber, antifreeze or sleep.',
+      why: 'The ice age: the CO₂ in the air fell, the Earth cooled, and ice sheets covered the north.',
+      fact: 'At the coldest time of the last ice age the ice over Sweden was about 3 km thick, and the sea was 120 m lower than today.'
+    },
+    K: { easy: 2, medium: 3, hard: 3 },
+    o2Start: 21, o2Need: { 4: 22, 5: 23 }, o2Rot: 0.05, co2Start: 4, co2Min: 0.5, co2PerSugar: 0.0015,
+    boss: 'greatSmilodon',
+    hunters: [{ u: 'orca', n: 3, notFor: ['flora'] }, { u: 'caveLion', n: 5, notFor: ['flora'] },
+      { u: 'homotherium', n: 4, notFor: ['micro', 'flora'] }, { u: 'steppeBison', n: 5, for: ['flora'] }],
+    kingdoms: ['arthropods', 'sea', 'micro', 'flora', 'reptiles'],
+    // chapter 5's start and buildings plus 5 Sugar (decision 17: warm blood eats from day 1)
+    start: { stock: { C: 90, N: 30, P: 6, sugar: 40, protein: 30, dna: 2 }, buildings: { centre: 1, garden: 1, meadow: 1, protein: 1, nest1: 1, nest2: 1 }, leaderLevel: 2 },
+    legacy: { from: 5, known: ['glucose', 'glycine', 'nucleotide', 'water', 'cellulose', 'lignin', 'starch', 'wax'], mol: 'collagen' },
+    opens: { incubator: { centre: 1 } },
+    prices: { incubator: [{ sugar: 20, C: 60 }] }
   }
 };
+// session 16a: a pulse's `dies` (chapter 6) is written into its `changes` as null (the biome dies there), so the code
+// that reads `changes` (sim/habitat.js condStage, the tools) sees it as every dead biome before
+for (const ch of Object.values(CHAPTERS)) for (const p of ch.cat.pulses || []) for (const b of p.dies || []) p.changes[b] = null;
 
 // the hand-made maps by id (CHAPTERS[n].map)
-const MAPS = { ch1: MAP_CH1, ch2: MAP_CH2, ch3: MAP_CH3, ch4: MAP_CH4, ch5: MAP_CH5 };
+const MAPS = { ch1: MAP_CH1, ch2: MAP_CH2, ch3: MAP_CH3, ch4: MAP_CH4, ch5: MAP_CH5, ch6: MAP_CH6 };
 
 // the six eras of the campaign for the Earth screen (spec/world.md › Eras): the chapter, its name, the era, the
 // catastrophe at its end and its sign, and what life settles there (the globe fills with it). Only chapter 1 is in

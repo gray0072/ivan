@@ -49,8 +49,15 @@ var Art = typeof Art !== 'undefined' ? Art : {};
   // session 13d all the others, CH4_ANIMALS and CH4_PLANTS, so it is empty again). Session 14a: chapter 5's creatures
   // borrow the nearest drawn shape until sessions 14b (the dinosaurs) and 14d (the others) draw them (session 14b draws
   // the Reptiles' line and the start armies' lacewing and bennettite, CH5_DINOS; session 14d all the others, CH5_ANIMALS,
-  // CH5_LINES and CH5_PLANTS, so it is empty again)
-  const SHAPE_LIKE = {};
+  // CH5_LINES and CH5_PLANTS, so it is empty again). Session 16a: chapter 6's creatures borrow the nearest drawn shape
+  // until session 16h draws them (spec/chapter6.md › 10)
+  const SHAPE_LIKE = {
+    shrew: 'multituberculate', bat: 'pterosaur', horse: 'mammal', canid: 'cynodont', rhino: 'dicynodont', proboscid: 'dicynodont',
+    penguin: 'divingBird', tortoise: 'turtle', terrorBird: 'groundBird', snake: 'eel', monitor: 'lizard', seal: 'nothosaur',
+    whale: 'ichthyosaur', butterfly: 'lacewing', ant: 'beetle', hive: 'antColony', grass: 'quillwort', flower: 'waterFlower',
+    palm: 'cycad', baobab: 'ginkgo', primate: 'mammal', deer: 'mammal', bovid: 'mammal', bear: 'mammal', sloth: 'mammal',
+    glyptodont: 'ankylosaur', cat: 'gorgonopsian'
+  };
   const SHAPES = {
     trilobite(ctx, s) {
       ctx.beginPath(); ctx.ellipse(0, 0, s * 0.36, s * 0.24, 0, 0, Math.PI * 2); body(ctx, s);

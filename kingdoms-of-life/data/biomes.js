@@ -24,7 +24,13 @@ const CONDITIONS = {
   // session 14a, chapter 5 (spec/chapter5.md › 5.1, decisions 9–10): Dark, soft like ❄; only at the end of chapter 5 (the
   // dark winter after the asteroid), on every biome with light. No adaptation gives it (`adaptation: null`): a creature
   // tolerates it by its own way of life, `dark` in its `tol` with the reason in `darkWhy` (data/units.js)
-  dark: { name: 'Dark', icon: '🌑', adaptation: null, what: 'no light reaches the ground or the sea: nothing makes fresh food' }
+  dark: { name: 'Dark', icon: '🌑', adaptation: null, what: 'no light reaches the ground or the sea: nothing makes fresh food' },
+  // session 16a, chapter 6 (spec/chapter6.md › 5.1, 9.1, decisions 8–9): Hard frost, soft like ❄; at the end of chapter 6
+  // (the Last Glacial Maximum). It includes ❄ (`includes`): a creature that tolerates 🧊 tolerates ❄ too (sim/habitat.js
+  // tolOf), and a biome with 🧊 lists only 🧊. A creature lives in it by its own way of life, `severeCold` in its `tol`
+  // with the reason in `iceWhy` (data/units.js); the Warm Fur or Feathers adaptation is offered only to a warm-blooded
+  // creature without it
+  severeCold: { name: 'Hard frost', icon: '🧊', adaptation: 'warmCoat', includes: ['cold'], what: 'frost far below zero, snow for most of the year' }
 };
 
 const BIOMES = {
@@ -132,6 +138,33 @@ const BIOMES = {
     gives: 'The richest sea: reefs built by clams shaped like cups. Rudist Reef (C).' },
   deep5: { chapter: 5, name: 'Deep Ocean', color: '#22406e', pattern: 'dots', cond: ['water', 'depth'], condAfter: ['water', 'depth'], move: 1.5, light: 0,
     gives: 'The young Atlantic: dark, cold and deep. Phosphorite (P).' },
+  // ───── chapter 6 "Age of Mammals" (session 16a, spec/chapter6.md › 5.2): no `letter` (data/maps/ch6.js `legend`);
+  // the River and the Ford come again. The Lake Forest is the capital's biome (its tile is a harbour); the Amber Forest
+  // and Antarctica die under the ice sheets (`dies`: impassable then, `deadPassable: false`); the Shallow Shelf is sea
+  // until the sea falls (`dries`), then land; at the end 🧊 lies on the north. `condAfter` is the state at the end
+  // (data/chapters.js `changes`).
+  lakeForest: { chapter: 6, name: 'Lake Forest', color: '#5f9a5a', pattern: 'leafTrees', cond: ['land'], condAfter: ['land', 'severeCold'], move: 1.25, light: 3, water: 4,
+    gives: 'Warm forests round lakes, like Messel in Germany. Lake Mud (N, P) and Leaf Litter (C). The capital is here.' },
+  scandia: { chapter: 6, name: 'Amber Forest', color: '#4b7558', pattern: 'amberTrees', cond: ['land'], condAfter: null, move: 1.25, light: 3, water: 4,
+    gives: 'The forests of Scandinavia, whose resin became Baltic amber. Amber Resin (C). The ice sheet will cover it.' },
+  steppe: { chapter: 6, name: 'Steppe', color: '#a8a466', pattern: 'grassTufts', cond: ['land'], condAfter: ['land', 'severeCold'], move: 1, light: 3, water: 3,
+    gives: 'The wide grassland of Asia, later the cold mammoth steppe. Big herds and their hunters.' },
+  savanna: { chapter: 6, name: 'Savanna', color: '#c4a85c', pattern: 'acacias', cond: ['land'], condAfter: ['land', 'drought'], move: 1, light: 3, water: 2,
+    gives: 'The grassland of Africa with lone trees. Weathered Rock (P).' },
+  rainforest: { chapter: 6, name: 'Rainforest', color: '#2f7a46', pattern: 'jungle', cond: ['land'], condAfter: ['land'], move: 1.5, light: 3, water: 4,
+    gives: 'The warm, wet forest of Africa. It stays green through the ice age.' },
+  antarctica: { chapter: 6, name: 'Antarctica', color: '#c9d9e3', pattern: 'ice', cond: ['land', 'cold'], condAfter: null, move: 1.5, light: 2, water: 2,
+    gives: 'The land of the South Pole, still with forests. The ice sheet will cover it.' },
+  shelf6: { chapter: 6, name: 'Shallow Shelf', color: '#5cb5c2', pattern: 'ripple', cond: ['water'], condAfter: ['land', 'severeCold'], move: 1, light: 3,
+    gives: 'A shallow sea between the lands. When the sea falls it becomes land: a bridge to America.' },
+  prairie: { chapter: 6, name: 'Prairie', color: '#b8ad6a', pattern: 'dryPlain', cond: ['land'], condAfter: ['land', 'drought'], move: 1, light: 3, water: 2,
+    gives: 'The grassland of North America, on the far side. The Lair of the Master of the Era at La Brea.' },
+  coast6: { chapter: 6, name: 'Coastal Sea', color: '#4f9cbd', pattern: 'kelp', cond: ['water'], condAfter: ['water', 'cold'], move: 1, light: 3,
+    gives: 'The North Sea and the Baltic. The Kelp Forest (C).' },
+  polar6: { chapter: 6, name: 'Polar Sea', color: '#7d9ec6', pattern: 'floes', cond: ['water', 'cold'], condAfter: ['water', 'severeCold'], move: 1, light: 2,
+    gives: 'The cold seas of the north and the south. The Whale Pump (N, P).' },
+  deep6: { chapter: 6, name: 'Deep Ocean', color: '#22406e', pattern: 'dots', cond: ['water', 'depth'], condAfter: ['water', 'depth'], move: 1.5, light: 0,
+    gives: 'The open ocean: dark, cold and deep. Phosphorite (P).' },
   rock: { letter: '#', name: 'Rocks', color: '#5d5348', pattern: 'rock', cond: [], condAfter: [], move: 0, light: 0, impassable: true,
     gives: 'Nobody can swim through rock.' }
 };

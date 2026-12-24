@@ -24,7 +24,9 @@ const KINGDOMS = {
       3: [['euproops', 'paleolimulus'], ['archimylacris', 'stenodictya'], ['eophrynus', 'pulmonoscorpius'], ['euphoberia', 'arthropleura'], ['meganeura', 'meganeuropsis']],
       // chapter 4 (session 13a): the survivors of drought (spec/chapter4.md › 6.4)
       4: [['euestheria', 'triops'], ['triassoblatta', 'triamyxa'], ['rosamygale', 'triassaraneus'], ['pemphix', 'crayfish'], ['mesotitan', 'gigatitan']],
-      5: [['eosestheria', 'triops'], ['kalligramma', 'stinglessBee'], ['mesolimulus', 'callichimaera'], ['waterBug', 'lethocerus'], ['termiteMound', 'antColony']]
+      5: [['eosestheria', 'triops'], ['kalligramma', 'stinglessBee'], ['mesolimulus', 'callichimaera'], ['waterBug', 'lethocerus'], ['termiteMound', 'antColony']],
+      // chapter 6 (session 16a, spec/chapter6.md › 6.5): krill, the mourning cloak and the wood ant live in 🧊
+      6: [['copepod', 'krill'], ['prodryas', 'mourningCloak'], ['amberAnt', 'woodAnt'], ['titanomyrma', 'armyAnts'], ['leafcutter', 'hive']]
     }
   },
   sea: {
@@ -41,7 +43,9 @@ const KINGDOMS = {
       // chapter 4 (session 13a): back to the water — fish, nautiloids, the last giant amphibians and the sea reptiles
       // (spec/chapter4.md › 6.3; the land reptiles are the Reptiles' own)
       4: [['perleidus', 'ceratodus'], ['ceratites', 'germanonautilus'], ['gerrothorax', 'mastodonsaurus'], ['nothosaurus', 'tanystropheus'], ['cymbospondylus', 'shonisaurus']],
-      5: [['leptolepis', 'sturgeon'], ['dactylioceras', 'eutrephoceras'], ['santanachelys', 'archelon'], ['plesiosaurus', 'elasmosaurus'], ['tylosaurus', 'mosasaurus']]
+      5: [['leptolepis', 'sturgeon'], ['dactylioceras', 'eutrephoceras'], ['santanachelys', 'archelon'], ['plesiosaurus', 'elasmosaurus'], ['tylosaurus', 'mosasaurus']],
+      // chapter 6 (session 16a, spec/chapter6.md › 6.4): the cold fish and the sea mammals (seals and whales are here)
+      6: [['knightia', 'herring'], ['cod', 'icefish'], ['puijila', 'ringedSeal'], ['ambulocetus', 'basilosaurus'], ['livyatan', 'blueWhale']]
     }
   },
   micro: {
@@ -58,7 +62,10 @@ const KINGDOMS = {
       // chapter 3 (session 12a): the green sulfur bacterium and the white-rot fungus (chapter 2's root fungus is the base)
       3: [['bacterium', 'greenSulfur'], ['chlamydomonas', 'lichen'], ['rootFungus', 'whiteRot'], ['paramecium', 'stentor'], ['cyanoMat', 'stromatolite']],
       // chapter 4 (session 13a): the desert crust, the first coccolithophore, the root-web fungus (spec/chapter4.md › 6.5)
-      4: [['bacterium', 'desertCrust'], ['chlamydomonas', 'coccolith'], ['rootFungus', 'rootWeb'], ['paramecium', 'stentor'], ['cyanoMat', 'stromatolite']]
+      4: [['bacterium', 'desertCrust'], ['chlamydomonas', 'coccolith'], ['rootFungus', 'rootWeb'], ['paramecium', 'stentor'], ['cyanoMat', 'stromatolite']],
+      // chapter 6 (session 16a, spec/chapter6.md › 6.6): life in the frost (the root fungus is the base of the lichen:
+      // chapter 2's lichen is a level 2)
+      6: [['bacterium', 'permafrost'], ['chlamydomonas', 'snowAlga'], ['rootFungus', 'reindeerLichen'], ['paramecium', 'planktonForam'], ['nummulites', 'seaIceAlgae']]
     }
   },
   // later chapters: listed so the structure is built for them (spec/kingdoms.md)
@@ -75,7 +82,9 @@ const KINGDOMS = {
       3: [['chara', 'moss'], ['sphenophyllum', 'calamites'], ['psaronius', 'medullosa'], ['sigillaria', 'lepidodendron'], ['cordaites', 'walchia']],
       // chapter 4 (session 13a): the plants of the recovery and the desert (spec/chapter4.md › 6.6)
       4: [['chara', 'moss'], ['pleuromeia', 'isoetites'], ['dictyophyllum', 'dicroidium'], ['voltzia', 'petrifiedTree'], ['ginkgoites', 'bjuvia']],
-      5: [['osmundaPulchella', 'tempskya'], ['williamsonia', 'archaefructus'], ['araucaria', 'wollemia'], ['archaeanthus', 'magnolia'], ['metasequoia', 'sequoia']]
+      5: [['osmundaPulchella', 'tempskya'], ['williamsonia', 'archaefructus'], ['araucaria', 'wollemia'], ['archaeanthus', 'magnolia'], ['metasequoia', 'sequoia']],
+      // chapter 6 (session 16a, spec/chapter6.md › 6.6): grass, the cold and the warm south
+      6: [['azolla', 'peatMoss'], ['earlyGrass', 'c4grass'], ['wildRose', 'dryas'], ['amberTree', 'spruce'], ['nypa', 'baobab']]
     } },
   fungi: { name: 'Fungi', chapter: 2, color: '#a1887f', emblem: 'mushroom', trait: { name: 'Decay', text: 'Marine Snow gives twice as many atoms', snowMult: 2 }, instincts: [], leaderNames: [] },
   // session 13a: the Reptiles' line of chapter 4 (spec/chapter4.md › 6.2); session 13b: the fifth kingdom, playable
@@ -89,8 +98,14 @@ const KINGDOMS = {
     instincts: ['bask', 'tailDrop', 'boom'],
     leaderNames: ['Scute', 'Basker', 'Ember', 'Dune', 'Flint', 'Sunback', 'Sandy', 'Ochre'],
     lines: { 4: [['megachirella', 'clevosaurus'], ['icarosaurus', 'eudimorphodon'], ['euparkeria', 'eoraptor'], ['rutiodon', 'mystriosuchus'], ['herrerasaurus', 'plateosaurus']],
-      5: [['heterodontosaurus', 'oryctodromeus'], ['archaeopteryx', 'asteriornis'], ['stegosaurus', 'ankylosaurus'], ['allosaurus', 'giganotosaurus'], ['brachiosaurus', 'argentinosaurus']] } },
-  warm: { name: 'Warm-blooded', chapter: 6, color: '#ef5350', emblem: 'paw', trait: { name: 'Warm blood', text: 'tolerate severe cold', tol: ['severeCold'] }, instincts: [], leaderNames: [] }
+      5: [['heterodontosaurus', 'oryctodromeus'], ['archaeopteryx', 'asteriornis'], ['stegosaurus', 'ankylosaurus'], ['allosaurus', 'giganotosaurus'], ['brachiosaurus', 'argentinosaurus']],
+      // chapter 6 (session 16a, spec/chapter6.md › 6.3): the survivors and the birds (birds are dinosaurs: they stay here)
+      6: [['amberGecko', 'commonLizard'], ['giantPenguin', 'emperorPenguin'], ['stupendemys', 'aldabraTortoise'], ['phorusrhacos', 'titanis'], ['titanoboa', 'megalania']] } },
+  // session 16a: the Mammals' line of chapter 6 is data only (spec/chapter6.md › 6.2): CHAPTERS[6].kingdoms does not list
+  // them, so no start card offers them; session 16b fills the kingdom (its name "Mammals", the trait line, the
+  // instincts, the Leader) and makes it playable
+  warm: { name: 'Warm-blooded', chapter: 6, color: '#ef5350', emblem: 'paw', trait: { name: 'Warm blood', text: 'tolerate severe cold', tol: ['severeCold'] }, instincts: [], leaderNames: [],
+    lines: { 6: [['purgatorius', 'lemming'], ['icaronycteris', 'northernBat'], ['eurohippus', 'steppeHorse'], ['hyaenodon', 'wolf'], ['paraceratherium', 'mammoth']] } }
 };
 
 // the Leader's instincts: level = the Leader level it opens at, sugar = its price in battle (spec/battle.md)

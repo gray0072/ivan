@@ -39,6 +39,12 @@
 //     with `splitAt` (chapter 5) has the land as two areas from that pulse on, the capital's and the far one, and a pair
 //     of drift rafts (`raft`, one on each side: session 14d) joins them; a guard of an object whose kind is not in the
 //     data yet (the raft) is not a failure.
+//   - session 16a: a map with `landAreas` (chapter 6: [3, 2, 1, 1]) has that many land areas at the start, after each
+//     pulse and at the end (the stage after the last pulse is checked too); a biome that dies is out of every realm
+//     when the chapter's dead biomes are not passable (`deadPassable: false`, chapter 6's ice sheet); the sea is one
+//     area at every stage; a guard is fought by its realm from the capital at some stage before the end (America is
+//     reached on foot after pulse 2), or else it is printed as reached only by an army that breathes in both realms
+//     (chapter 6's Antarctica, an island lost at pulse 1). `splitAt` stays chapter 5's (its drift rafts).
 // It prints the worst seed: the longest way (steps) from the capital to a first days' need, and its map.
 // Usage: node kingdoms-of-life/tools/map-check.js [--quiet] [--seeds N] [--seed N (print that seed's map)]
 //   — exits 1 on any failure.
@@ -85,6 +91,13 @@ const TIERS = {
     middle: ['gF1', 'gF2', 'gS1', 'gS2', 'gQ1', 'gLow', 'gLitter', 'gUp', 'gMelanin', 'gAmberDw', 'gMareldDw', 'gP1'],
     far: ['gP2', 'gG1', 'gG2', 'gR1', 'gR2', 'gD1', 'gD2', 'gReef', 'gPhos', 'gRock', 'gSucrose', 'gMaiaDw', 'gMagnoliaDw', 'gRaft'],
     equator: ['boss']
+  },
+  // session 16a: chapter 6's (spec/chapter6.md › 8.3)
+  ch6: {
+    near: ['gKelp', 'gAmber', 'gGlycerol', 'gF', 'gB1', 'gN1'],
+    middle: ['gDung', 'gRock', 'gN2', 'gK1', 'gK2', 'gQ1', 'gV1', 'gV2', 'gM1', 'gA1', 'gD1', 'gReindeerDw', 'gGastDw', 'gAntDw', 'gGrassDw', 'gSealDw'],
+    far: ['gUp', 'gPhos', 'gFat', 'gM2', 'gJ1', 'gJ2', 'gD2', 'gQ2', 'gA2', 'gB2', 'gP1', 'gP2', 'gLichenDw'],
+    equator: ['boss']
   }
 };
 let TIER_NOW = TIER;
@@ -94,7 +107,9 @@ let STRONG = TIER.far.concat(TIER.equator);
 // session 12a: chapter 3's (the Peat by the capital, the Upwelling; then the Swamp Mud)
 // session 13a: chapter 4's (the Horsetail Reeds and the wax blueprint by the capital; then the Lake Mud)
 // session 14a: chapter 5's (the Delta Mud and the Cypress Litter by the capital; then the Dung Field and chlorophyll)
-const FIRSTS = { ch3: ['srcPeat', 'srcUp'], ch4: ['srcReeds', 'bpWax'], ch5: ['srcMud', 'srcCypress'] }, NEXTS = { ch3: ['srcMud'], ch4: ['srcMud'], ch5: ['srcDung', 'bpChloro'] };
+// session 16a: chapter 6's (the Lake Mud and the Leaf Litter by the capital; then the Herd Dung and the Kelp Forest)
+const FIRSTS = { ch3: ['srcPeat', 'srcUp'], ch4: ['srcReeds', 'bpWax'], ch5: ['srcMud', 'srcCypress'], ch6: ['srcMud', 'srcLitter'] },
+  NEXTS = { ch3: ['srcMud'], ch4: ['srcMud'], ch5: ['srcDung', 'bpChloro'], ch6: ['srcDung', 'srcKelp'] };
 let FIRST = ['srcLime', 'bpGlycine', 'srcUp', 'srcVent'];
 let NEXT = ['bpDna', 'srcNitro'];
 const FIRST1 = FIRST, NEXT1 = NEXT;
@@ -343,16 +358,21 @@ function checkLayout(m, chapter, tag, lay, { biome, pass, cheb, warn }) {
   const P = chapter.cat.pulses || [];
   // session 13c: in a chapter with a monsoon (chapter 4) every stage twice, in a wet and a dry week: a biome with
   // `byWeek` (the wadi) has the week's conditions — no army may be cut off by the weather
-  const stageConds = (k, w) => (b) => { if (w && D.BIOMES[b].byWeek) return D.BIOMES[b].byWeek[w]; let c = D.BIOMES[b].cond; for (const p of P.slice(0, k)) if (b in p.changes) c = p.changes[b] || c; return c; };
+  // (session 16a: on a map with `landAreas` a biome that dies is out of every realm when dead biomes are not passable)
+  const areas = m.landAreas, deadOut = !!areas && chapter.cat.deadPassable === false;
+  const stageConds = (k, w) => (b) => { if (w && D.BIOMES[b].byWeek) return D.BIOMES[b].byWeek[w]; let c = D.BIOMES[b].cond; for (const p of P.slice(0, k)) if (b in p.changes) c = p.changes[b] || (deadOut ? null : c); return c; };
   const weathers = chapter.monsoon ? ['wet', 'dry'] : [null];
   const stages = [];
-  // (session 14a: every stage before the end — chapter 5 has two pulses before it, the High Sea and the asteroid)
-  if (realms.length) for (let k = 0; k < Math.max(1, P.length); k++) for (const w of weathers) stages.push([k, stageConds(k, w), w]);
+  // (session 14a: every stage before the end — chapter 5 has two pulses before it, the High Sea and the asteroid;
+  // session 16a: with `landAreas` the end too)
+  if (realms.length) for (let k = 0; k < Math.max(1, P.length + (areas ? 1 : 0)); k++) for (const w of weathers) stages.push([k, stageConds(k, w), w]);
+  if (areas && areas.length !== P.length + 1) err(tag + ': landAreas has ' + areas.length + ' numbers, the start and ' + P.length + ' pulses need ' + (P.length + 1));
+  const reachEver = {}, reachBoth = new Set();
   for (const [stage, condOf, weather] of stages) {
-    const realmOf = (b) => condOf(b).filter((c) => D.CONDITIONS[c].realm);
+    const realmOf = (b) => (condOf(b) || []).filter((c) => D.CONDITIONS[c].realm);
     const harbour = (x, y) => !!m.capital.harbour && x === m.capital.x && y === m.capital.y;
-    const inRealm = (x, y, r) => pass(x, y) && (harbour(x, y) || realmOf(biome(x, y)).length === 0 || realmOf(biome(x, y)).includes(r));
-    const sTag = (stage ? ' after pulse ' + stage : '') + (weather ? ' in a ' + weather + ' week' : '');
+    const inRealm = (x, y, r) => pass(x, y) && condOf(biome(x, y)) !== null && (harbour(x, y) || realmOf(biome(x, y)).length === 0 || r === '*' || realmOf(biome(x, y)).includes(r));
+    const sTag = (stage === P.length && areas ? ' at the end' : stage ? ' after pulse ' + stage : '') + (weather ? ' in a ' + weather + ' week' : '');
     const narrow = (x, y) => pass(x, y) && D.BIOMES[biome(x, y)].noSite;
     for (const [what, list] of [['object', objects], ['neutral', neutrals], ['capital', [Object.assign({ id: 'the capital' }, m.capital)]]]) {
       for (const o of list) if (narrow(o.x, o.y)) err(tag + ': ' + what + ' ' + o.id + ' stands on the ' + biome(o.x, o.y) + ' at ' + o.x + ',' + o.y + ' (it would close the road)');
@@ -389,9 +409,24 @@ function checkLayout(m, chapter, tag, lay, { biome, pass, cheb, warn }) {
         if (!quiet && warn) console.log(tag + sTag + ': realm land — two areas, ' + reachR[r].size + ' tiles with the capital and ' + far2.size + ' on the far side, joined only by the drift rafts (session 14d)');
         continue;
       }
+      // session 16a: `landAreas` — the land has that many areas at this stage (the capital's and the others)
+      if (r === 'land' && areas) {
+        let left = miss.slice(), n = 1;
+        const sizes = [reachR[r].size];
+        while (left.length) { const [fx, fy] = left[0].split(',').map(Number), a = floodRealm(r, { x: fx, y: fy }); sizes.push(a.size); left = left.filter((k) => !a.has(k)); n++; }
+        if (n !== areas[stage]) err(tag + sTag + ': the land is ' + n + ' areas (' + sizes.join(', ') + ' tiles), landAreas says ' + areas[stage]);
+        if (!quiet && warn) console.log(tag + (sTag || ' at the start') + ': realm land — ' + n + ' area' + (n > 1 ? 's' : '') + ' (' + sizes.join(', ') + ' tiles), as landAreas says');
+        continue;
+      }
       if (miss.length) err(tag + sTag + ': the realm ' + r + ' is not one area: ' + miss.length + ' of its ' + total + ' tiles cannot be reached from the capital (' + miss.slice(0, 6).join(' ') + ')');
       if (!quiet && warn) console.log(tag + sTag + ': realm ' + r + ' — ' + total + ' tiles, one area from the capital');
     }
+    // (session 16a: what each realm reaches at some stage before the end, and an army that breathes in both)
+    if (areas && stage < P.length) {
+      for (const r of realms) { reachEver[r] = reachEver[r] || new Set(); for (const k of reachR[r]) reachEver[r].add(k); }
+      for (const k of floodRealm('*')) reachBoth.add(k);
+    }
+    if (areas) continue;
     if (stage || weather === 'dry') continue;   // the guards at the start, in week 1 (wet) — the guards at the start (those of a dried swamp die at pulse 1: session 12e)
     // every guard can be fought by the realm of what it guards
     for (const n of neutrals) {
@@ -403,6 +438,23 @@ function checkLayout(m, chapter, tag, lay, { biome, pass, cheb, warn }) {
       }));
       if (!ok) err(tag + ': neutral ' + n.id + ' has no free tile next to it that the ' + need.join(' or ') + ' realm reaches');
     }
+  }
+
+  // session 16a: on a map with `landAreas` every guard is fought by the realm of what it guards at some stage before
+  // the end; a guard reached only by an army that breathes in both realms (an island) is printed, not a failure
+  if (areas) {
+    const realmAt0 = (b) => (D.BIOMES[b].cond || []).filter((c) => D.CONDITIONS[c].realm);
+    const isFree = (k) => !objTile.has(k) && !neutrals.some((q) => q.x + ',' + q.y === k);
+    const both = [];
+    for (const n of neutrals) {
+      const o = n.guards && byId[n.guards], rs = o ? realmAt0(biome(o.x, o.y)) : [];
+      const need = rs.length ? rs : realms;
+      const next = DIRS.map(([dx, dy]) => (n.x + dx) + ',' + (n.y + dy)).filter(isFree);
+      if (need.some((r) => next.some((k) => reachEver[r] && reachEver[r].has(k)))) continue;
+      if (next.some((k) => reachBoth.has(k))) both.push(n.id);
+      else err(tag + ': neutral ' + n.id + ' has no free tile next to it that any army reaches before the end');
+    }
+    if (both.length && warn && !quiet) console.log(tag + ': reached only by an army that breathes in both realms (an island): ' + both.join(', '));
   }
 
   // guards

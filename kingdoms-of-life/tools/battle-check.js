@@ -1463,9 +1463,11 @@ say(`chapter 5 random battles: ${N} ended (${fuzz7.rept} of the Reptiles, the bo
 // the shooters' words; the Master on its Lair; auto = quick for the four other kingdoms on chapter 5's new fields ──
 {
   const ART = fs.readFileSync(path.join(load.root, 'art', 'units.js'), 'utf8');
+  // (session 16a: chapter 6's creatures borrow shapes again until 16h: SHAPE_LIKE lends none of chapter 5's)
   const likeSrc = ART.match(/const SHAPE_LIKE = \{([\s\S]*?)\};/)[1];
-  ok(!/\w+: '\w+'/.test(likeSrc), 'chapter 5: SHAPE_LIKE still lends shapes: ' + likeSrc.trim());
   const shapes = run(`[...new Set(Object.values(UNITS).filter((u) => u.chapter === 5).map((u) => u.shape))]`);
+  const lent = [...likeSrc.matchAll(/(\w+): '\w+'/g)].map((m) => m[1]).filter((s) => shapes.includes(s));
+  ok(lent.length === 0, 'chapter 5: SHAPE_LIKE still lends shapes: ' + lent.join(', '));
   const drawn = (s) => new RegExp('\\n    ' + s + '\\(ctx, s\\) \\{').test(ART);
   ok(shapes.every(drawn), 'chapter 5: shapes without their own drawing: ' + shapes.filter((s) => !drawn(s)).join(', '));
   const RB = fs.readFileSync(path.join(load.root, 'render', 'battle.js'), 'utf8');
@@ -1475,7 +1477,7 @@ say(`chapter 5 random battles: ${N} ended (${fuzz7.rept} of the Reptiles, the bo
   const TX = fs.readFileSync(path.join(load.root, 'ui', 'text.js'), 'utf8');
   const words = run(`[...new Set(Object.values(UNITS).filter((u) => u.chapter === 5 && u.shotWord).map((u) => u.shotWord))]`);
   ok(words.every((w) => TX.includes("sw === '" + w + "'")), 'chapter 5: a shooter word without its line in ui/text.js Txt.role: ' + words.filter((w) => !TX.includes("sw === '" + w + "'")).join(', '));
-  say(`session 14d: chapter 5's ${shapes.length} shapes all drawn (SHAPE_LIKE empty); ${own.length} fields with their own obstacles (${own.join(', ')}; the deep keeps the sea's stones); the shooters' words ${words.join(', ')}`);
+  say(`session 14d: chapter 5's ${shapes.length} shapes all drawn (none borrowed); ${own.length} fields with their own obstacles (${own.join(', ')}; the deep keeps the sea's stones); the shooters' words ${words.join(', ')}`);
 }
 const ch5d = run(`(() => {
   const out = [];

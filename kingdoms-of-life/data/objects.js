@@ -83,7 +83,15 @@ const DWELLING_KINDS = {
   kalligramma: { name: 'Amber Tree', look: 'amber', fact: 'Insects come to this old tree for its sweet drops. Some get stuck in its sticky resin and become amber.' },
   dinoflagellate: { name: 'Mareld Bay', look: 'mareld', divide: true, fact: 'At night the water here glows blue when it moves: dinoflagellates. Each one divides in two.' },
   maiasaura: { name: 'Maiasaura Nests', look: 'nests', fact: 'Maiasaura built nests of mud in big colonies and fed their young in them.' },
-  archaeanthus: { name: 'Magnolia Grove', look: 'blossom', fact: 'Young trees with some of the first big flowers grow here. Beetles crawl inside the flowers.' }
+  archaeanthus: { name: 'Magnolia Grove', look: 'blossom', fact: 'Young trees with some of the first big flowers grow here. Beetles crawl inside the flowers.' },
+  // chapter 6 (session 16a, spec/chapter6.md › 8.2): dwellings of the creatures of other kingdoms and kin, with the looks
+  // of the homes drawn so far (their own pictures are session 16h's)
+  reindeer: { name: 'Reindeer Herd', look: 'herd', fact: 'Reindeer walk in big herds over the steppe and dig for lichen under the snow.' },
+  gastornis: { name: 'Gastornis Nests', look: 'nests', fact: 'Gastornis laid big eggs in nests on the forest floor. Pieces of its eggshell are found in France.' },
+  amberAnt: { name: 'Amber Ant Nest', look: 'amber', fact: 'Ants climb this old tree for its sweet drops. Some get stuck in the resin and become amber.' },
+  reindeerLichen: { name: 'Lichen Heath', look: 'grove', fact: 'Grey reindeer lichen covers the ground here. It grows only a few millimetres a year.' },
+  earlyGrass: { name: 'Grass Tussocks', look: 'grove', fact: 'Young grass grows here between the old tussocks. Grazing does not kill it: it grows from the bottom.' },
+  puijila: { name: 'Seal Rocks', look: 'herd', fact: 'Walking seals rest on these rocks by the cold sea and have their young here.' }
 };
 
 const SOURCE_KINDS = {
@@ -118,7 +126,15 @@ const SOURCE_KINDS = {
   cypressLitter: { name: 'Swamp Cypress Litter', atom: 'C', amount: 15, extra: {}, fact: 'Fallen needles of swamp cypresses. These trees grew at Hell Creek, where Tyrannosaurus lived.' },
   dungField: { name: 'Dung Field', atom: 'N', amount: 6, extra: { P: 1 }, fact: 'A herd of giant plant eaters left tonnes of dung here. Dung beetles buried it in the soil.' },
   chalkOoze: { name: 'Chalk Ooze', atom: 'C', amount: 15, extra: {}, fact: 'The chalk plates of tiny algae pile up on the sea floor. One day they will be white chalk cliffs.' },
-  rudistReef: { name: 'Rudist Reef', atom: 'C', amount: 15, extra: {}, fact: 'In the Cretaceous, reefs were built by clams shaped like cups, not by corals.' }
+  rudistReef: { name: 'Rudist Reef', atom: 'C', amount: 15, extra: {}, fact: 'In the Cretaceous, reefs were built by clams shaped like cups, not by corals.' },
+  // chapter 6 (session 16a, spec/chapter6.md › 7.1): two nitrogen sources by the capital again (the Lake Mud near, the
+  // Herd Dung in the middle ring: the 13g lesson); its Savanna and Deep Ocean use `weatheredRock` and `phosphorite`
+  lakeMud6: { name: 'Lake Mud', atom: 'N', amount: 8, extra: { P: 2 }, fact: 'In a still crater lake like Messel, dead plants and animals sink into the mud and keep there.' },
+  leafLitter: { name: 'Leaf Litter', atom: 'C', amount: 15, extra: {}, fact: 'Fallen leaves of the warm broadleaf forest: carbon that the trees took from the air.' },
+  kelpForest: { name: 'Kelp Forest', atom: 'C', amount: 12, extra: {}, fact: 'Brown seaweeds as tall as trees grow in cold, clear coastal water.' },
+  herdDung: { name: 'Herd Dung', atom: 'N', amount: 6, extra: { P: 1 }, fact: 'Big herds of grazers leave their dung here. Dung beetles roll it into the soil.' },
+  amberResin: { name: 'Amber Resin', atom: 'C', amount: 10, extra: {}, fact: 'Sticky resin runs from the trees of the forest. Buried for millions of years, it becomes amber.' },
+  whalePump: { name: 'Whale Pump', atom: 'N', amount: 6, extra: { P: 2 }, fact: 'Whales dive deep to eat and leave their dung at the surface: it feeds the plankton.' }
 };
 
 // the stats a Gene Spring can raise, by the field of a Leader

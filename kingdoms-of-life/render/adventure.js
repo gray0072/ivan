@@ -81,6 +81,9 @@ const Render = (() => {
     const k = pulsesDone();
     // (session 13e: a dead biome of land, chapter 4's rift, is cooled lava with glowing cracks)
     if (k && !B.impassable && condStage(id, k) === null) return !chapterData().cat.deadPassable ? drawDry(g, x, y, P, id) : B.cond.includes('water') ? drawDeadWater(g, x, y, P) : drawLava(g, x, y, P);
+    // (session 16a: a sea that a pulse `dries` — chapter 6's Shallow Shelf after the sea falls — is bare land with ice in
+    // its hollows; the show of the sea going down is session 16e's)
+    if (k && catPulses().slice(0, k).some((p) => (p.dries || []).includes(id))) return drawDry(g, x, y, P, id);
     // (session 13c: a wadi is blue water in a wet week of the monsoon, pale sand in a dry one)
     const wet = B.byWeek && typeof weatherNow === 'function' ? weatherNow() : null;
     g.fillStyle = shade(wet === 'wet' ? WADI_WET : wet === 'dry' ? WADI_DRY : B.color, 0.94 + h * 0.1);
@@ -304,6 +307,53 @@ const Render = (() => {
       for (let i = 0; i < 3; i++) {
         const x = ox + P * (0.2 + 0.6 * r(780 + i)), y = oy + P * (0.45 + 0.4 * r(785 + i)), s = P * (0.05 + 0.03 * r(790 + i));
         g.beginPath(); g.moveTo(x - s, y - s * 2); g.lineTo(x + s, y - s * 2); g.lineTo(x, y); g.closePath(); g.fill();
+      }
+    } else drawLand6(g, pattern, ox, oy, P, r);
+  }
+
+  // session 16a, the schematic patterns of chapter 6's biomes: the Lake Forest's round leafy crowns, the Amber Forest's
+  // conifers with a drop of golden resin, the Steppe's grass tufts, the Savanna's flat-topped acacias, the Rainforest's
+  // dense dark crowns, the Coastal Sea's kelp fronds (Antarctica, the Shelf, the Prairie, the Polar Sea and the Deep
+  // reuse ice, ripple, dryPlain, floes and dots); their own pictures come in session 16h
+  function drawLand6(g, pattern, ox, oy, P, r) {
+    if (pattern === 'leafTrees') {
+      for (let i = 0; i < 2; i++) {
+        const x = ox + P * (0.25 + 0.5 * r(800 + i)), y = oy + P * (0.7 + 0.1 * r(805 + i)), s = P * (0.12 + 0.04 * r(808 + i));
+        g.strokeStyle = 'rgba(90,60,30,0.7)'; g.lineWidth = Math.max(1.5, P * 0.04);
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - s * 1.3); g.stroke();
+        g.fillStyle = 'rgba(40,100,40,0.7)'; g.beginPath(); g.arc(x, y - s * 1.6, s, 0, Math.PI * 2); g.fill();
+      }
+    } else if (pattern === 'amberTrees') {
+      for (let i = 0; i < 2; i++) {
+        const x = ox + P * (0.25 + 0.5 * r(810 + i)), y = oy + P * (0.78 + 0.1 * r(815 + i)), h = P * (0.38 + 0.1 * r(818 + i));
+        g.fillStyle = 'rgba(30,70,45,0.75)';
+        g.beginPath(); g.moveTo(x, y - h); g.lineTo(x + P * 0.09, y); g.lineTo(x - P * 0.09, y); g.closePath(); g.fill();
+      }
+      g.fillStyle = 'rgba(255,179,0,0.85)';
+      g.beginPath(); g.arc(ox + P * (0.3 + 0.4 * r(820)), oy + P * (0.3 + 0.3 * r(821)), P * 0.04, 0, Math.PI * 2); g.fill();
+    } else if (pattern === 'grassTufts') {
+      g.strokeStyle = 'rgba(110,130,40,0.6)'; g.lineWidth = 1.5; g.lineCap = 'round';
+      for (let i = 0; i < 4; i++) {
+        const x = ox + P * (0.15 + 0.7 * r(830 + i)), y = oy + P * (0.3 + 0.6 * r(835 + i)), h = P * 0.13;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x - P * 0.05, y - h); g.moveTo(x, y); g.lineTo(x + P * 0.01, y - h * 1.1); g.moveTo(x, y); g.lineTo(x + P * 0.06, y - h * 0.9); g.stroke();
+      }
+    } else if (pattern === 'acacias') {
+      const x = ox + P * (0.3 + 0.4 * r(840)), y = oy + P * (0.75 + 0.1 * r(841)), w = P * (0.22 + 0.06 * r(842));
+      g.strokeStyle = 'rgba(90,60,30,0.75)'; g.lineWidth = Math.max(1.5, P * 0.035);
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - P * 0.3); g.stroke();
+      g.fillStyle = 'rgba(70,100,35,0.75)'; g.beginPath(); g.ellipse(x, y - P * 0.34, w, P * 0.06, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(140,110,40,0.5)'; g.lineWidth = 1.2;
+      for (let i = 0; i < 2; i++) { const gx = ox + P * (0.15 + 0.7 * r(845 + i)), gy = oy + P * (0.85 + 0.08 * r(848 + i)); g.beginPath(); g.moveTo(gx, gy); g.lineTo(gx, gy - P * 0.1); g.stroke(); }
+    } else if (pattern === 'jungle') {
+      g.fillStyle = 'rgba(15,60,25,0.7)';
+      for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(ox + P * (0.15 + 0.7 * r(850 + i)), oy + P * (0.2 + 0.6 * r(855 + i)), P * (0.1 + 0.06 * r(860 + i)), 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = 'rgba(120,200,90,0.35)';
+      g.beginPath(); g.arc(ox + P * (0.3 + 0.4 * r(865)), oy + P * (0.3 + 0.4 * r(866)), P * 0.06, 0, Math.PI * 2); g.fill();
+    } else if (pattern === 'kelp') {
+      g.strokeStyle = 'rgba(110,90,30,0.6)'; g.lineWidth = Math.max(1.5, P * 0.035); g.lineCap = 'round';
+      for (let i = 0; i < 2; i++) {
+        const x = ox + P * (0.25 + 0.5 * r(870 + i)), y = oy + P * 0.92, h = P * (0.45 + 0.2 * r(875 + i));
+        g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + P * 0.12, y - h * 0.5, x - P * 0.02, y - h); g.stroke();
       }
     }
   }

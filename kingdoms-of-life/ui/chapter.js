@@ -19,7 +19,9 @@ const ChapterUI = (() => {
     // session 13a (spec/chapter4.md › 4)
     4: 'The Great Dying is over. The land is one huge red desert, and the rain comes only in its season. Something with scales is waiting at the waterhole.',
     // session 14a (spec/chapter5.md › 4)
-    5: 'The volcanoes are quiet and the dinosaurs are everywhere. Pangaea is breaking apart, and warm seas cover the land. Far away, a rock from space is already on its way.'
+    5: 'The volcanoes are quiet and the dinosaurs are everywhere. Pangaea is breaking apart, and warm seas cover the land. Far away, a rock from space is already on its way.',
+    // session 16a (spec/chapter6.md › 4)
+    6: 'The dinosaurs are gone, and small furry animals take the empty world. The Earth is hot now, but it will cool step by step. At the end, ice will cover the north.'
   };
   // session 12a: what the known molecules let the capital have from day 1 (chapter 3: the Plant Meadow too)
   const KNOWN_LINE = {
@@ -29,13 +31,16 @@ const ChapterUI = (() => {
   KNOWN_LINE[4] = KNOWN_LINE[3];   // session 13a: chapter 4 starts with the same buildings
   // session 14a: chapter 5 knows starch and wax too, so every level of the Meadow is open
   KNOWN_LINE[5] = 'You know how to build {list}: the Algae Garden, the Plant Meadow and the Protein Factory stand in your capital from day 1, and Roots, the Grove, the Seed Meadow and the Cycad Garden need no new assembly.';
+  KNOWN_LINE[6] = KNOWN_LINE[5];   // session 16a: chapter 6 starts with chapter 5's buildings
   // session 12a: what the chapter is still missing (spec/chapter3.md › 14: each session ends playable)
   const BUILDING = {
     2: 'This chapter is still being built: it can be won and lost, but its balance comes in the next version.',
     // (session 12e: chapter 3 can be won and lost: its line "… it cannot be won yet" is gone; session 13e: chapter 4's
     // too — "… play it to the end with five kingdoms, but the monsoon and the balance come in the next versions")
     // session 14a: chapter 5 is a frame (spec/chapter5.md › 14): its map, data and pulses, without the rules of 14b–14e
-    5: 'This chapter is still being built: you can explore its map and play it to the end, but its dinosaurs, light and dark, rafts and balance come in the next versions.'
+    5: 'This chapter is still being built: you can explore its map and play it to the end, but its dinosaurs, light and dark, rafts and balance come in the next versions.',
+    // session 16a: chapter 6 is a frame (spec/chapter6.md › 14): its map, data and pulses, without the rules of 16b–16i
+    6: 'This chapter is still being built: you can explore its map and play it to the end, but its mammals, warm blood, the sea falling and the balance come in the next versions.'
   };
 
   UI.views.chapterStart = (data) => {
@@ -48,7 +53,8 @@ const ChapterUI = (() => {
     const kings = chapterKingdoms(n);
     const busy = Save.has() && (!G || !G.result);   // a saved game still going on would be replaced
     let html = '<h2>' + tr('Chapter {n}: {name}', { n, name: tr(ch.name) }) + '</h2>';
-    html += '<p class="grey">' + tr(ch.eraName) + ', ' + tr('{a}–{b} million years ago', { a: ch.era[0], b: ch.era[1] }) + '</p>';
+    // (session 16a: chapter 6 runs up to the last ice age, its era ends at 0)
+    html += '<p class="grey">' + tr(ch.eraName) + ', ' + (ch.era[1] > 0 ? tr('{a}–{b} million years ago', { a: ch.era[0], b: ch.era[1] }) : tr('from {a} million years ago to the last ice age', { a: ch.era[0] })) + '</p>';
     // the decision: the kingdom, the difficulty, Start (session 13b: five kingdoms stand in one row of narrower cards, the
     // flag over the name: `.chPick.many`, spec/chapter4.md › 2 decision 15)
     html += '<div class="decide chPick' + (kings.length > 4 ? ' many' : '') + '" role="group">' + kings.map((k) => '<button class="kPick" data-act="king" data-k="' + k + '" aria-pressed="' + (k === pick.kingdom) + '">' +

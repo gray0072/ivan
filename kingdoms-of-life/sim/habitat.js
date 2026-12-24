@@ -13,8 +13,17 @@ function tolOf(stack, variant) {
   const u = UNITS[id];
   const tol = u.tol.slice();
   if (v === 'env' && u.variants) { const a = ADAPTATIONS[u.variants.env]; if (a && a.tol && !tol.includes(a.tol)) tol.push(a.tol); }
+  // session 16a: a condition that includes another (chapter 6's 🧊 Hard frost includes ❄ Cold: CONDITIONS[c].includes)
+  for (const c of tol.slice()) for (const x of (CONDITIONS[c] && CONDITIONS[c].includes) || []) if (!tol.includes(x)) tol.push(x);
   return tol;
 }
+
+// ── session 16a: 🧊 Hard frost, who lives in it (spec/chapter6.md › 9.1, decision 9) ──
+// A creature lives in the hard frost by its own way of life or its warm coat: `severeCold` in its `tol` with the reason
+// in `iceWhy` (data/units.js; the card's chip and its words are session 16b / 16d's). → the reason's id, or null
+function iceWhyOf(s) { const u = UNITS[typeof s === 'string' ? s : s.u]; return u && u.tol.includes('severeCold') ? u.iceWhy || null : null; }
+// the creatures of an army (a garrison) that live in 🧊 (with Warm Fur or Feathers too)
+function iceCount(army) { return army.reduce((a, s) => a + (tolOf(s).includes('severeCold') ? s.n : 0), 0); }
 
 // can it live with these conditions (cond: a list of condition ids; null — the biome vanished: nobody can).
 // canLive(stack, cond) or canLive(unitId, variant, cond)

@@ -106,8 +106,12 @@ function applyFates(list, k) {
   for (const l of G.leaders) {
     l.plan = null;
     if (!passable(l.x, l.y)) {
-      const t = nearestFree(l.x, l.y);
+      const from = { x: l.x, y: l.y }, t = nearestFree(l.x, l.y);
       if (t) { l.x = t.x; l.y = t.y; }
+      // session 16a: at a pulse (chapter 6's ice sheet, `deadPassable: false`) the Leader also lands where its army
+      // breathes (a land army on Antarctica is not set down in the sea), and the window names the move
+      if (k !== undefined && typeof notBreathing === 'function' && armyCount(l.army) && notBreathing(l.army, l.x, l.y).length) { const b = breathFree(l); if (b) { l.x = b.x; l.y = b.y; } }
+      if (k !== undefined && (l.x !== from.x || l.y !== from.y)) applyFates.moved.push({ id: l.id, from, x: l.x, y: l.y });
       continue;
     }
     if (k !== undefined && typeof notBreathing === 'function' && armyCount(l.army) && notBreathing(l.army, l.x, l.y).length) {
@@ -144,6 +148,9 @@ function pulse(k) {
     const lost = G.objects.filter((o) => o.t === 'blueprint' && drownedAt(o.x, o.y, k));
     if (lost.length) { G.objects = G.objects.filter((o) => !lost.includes(o)); rec.drowned = lost.map((o) => o.mol); }
   }
+  // session 16a: a pulse with `dries` (chapter 6's sea falls) turns those biomes from water to land: its record keeps
+  // them for the window (session 16e); the water stacks there died or moved off above, as on any changed tile
+  if (p.dries) rec.dried = p.dries.slice();
   // session 12e: the capital stands (`capitalSafeUntilEnd`) — its stacks that died are in `list` like any colony's
   if (!G.pulses) G.pulses = [];
   G.pulses.push(rec);
