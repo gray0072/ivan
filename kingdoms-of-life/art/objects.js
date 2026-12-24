@@ -34,8 +34,11 @@ var Art = typeof Art !== 'undefined' ? Art : {};
     ctx.fillText(atom, x, y + r * 0.06);
   };
 
-  // a small pennant in a colour (a captured source, a colony)
+  // a small pennant in a colour (a captured source, a colony); session 15d (the owner's note 9): in the player's own
+  // colour it is the kingdom's flag with its emblem (art/leaders.js Art.flag), the flag the Leaders carry
   function pennant(ctx, x, y, h, color) {
+    const k = typeof G !== 'undefined' && G && G.kingdom;
+    if (k && KINGDOMS[k] && color === KINGDOMS[k].color && Art.flag) { Art.flag(k, ctx, x, y, h * 1.1); return; }
     ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1.2, h * 0.08);
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - h); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x + h * 0.7, y - h * 0.78); ctx.lineTo(x, y - h * 0.56); ctx.closePath();
@@ -144,14 +147,18 @@ var Art = typeof Art !== 'undefined' ? Art : {};
       ctx.beginPath(); ctx.moveTo(x, y - s * 0.22); ctx.lineTo(x + s * 0.2, y - s * 0.15); ctx.lineTo(x, y - s * 0.08); ctx.closePath(); ctx.fill(); ctx.stroke();
     },
     lair(o, ctx, x, y, s) {
-      // a dark cave mouth with red eyes
+      // a dark cave mouth with red eyes; session 15d (the owner's note 17): once the player beat its Master, no eyes but
+      // the kingdom's flag planted before it (sim/chapter.js bossState)
+      const st = typeof bossState === 'function' && typeof G !== 'undefined' && G ? bossState() : 'alive';
       ctx.fillStyle = '#4a3b34'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.04);
       ctx.beginPath(); ctx.moveTo(x - s * 0.44, y + s * 0.34); ctx.quadraticCurveTo(x - s * 0.36, y - s * 0.42, x, y - s * 0.42);
       ctx.quadraticCurveTo(x + s * 0.36, y - s * 0.42, x + s * 0.44, y + s * 0.34); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#120c0a';
       ctx.beginPath(); ctx.ellipse(x, y + s * 0.08, s * 0.24, s * 0.26, 0, Math.PI, 0); ctx.lineTo(x + s * 0.24, y + s * 0.34); ctx.lineTo(x - s * 0.24, y + s * 0.34); ctx.closePath(); ctx.fill();
-      circle(ctx, x - s * 0.08, y + s * 0.02, s * 0.045, '#ff3b30');
-      circle(ctx, x + s * 0.08, y + s * 0.02, s * 0.045, '#ff3b30');
+      if (st === 'alive' || !st) {
+        circle(ctx, x - s * 0.08, y + s * 0.02, s * 0.045, '#ff3b30');
+        circle(ctx, x + s * 0.08, y + s * 0.02, s * 0.045, '#ff3b30');
+      } else if (st === 'beaten') pennant(ctx, x - s * 0.34, y + s * 0.36, s * 0.5, KINGDOMS[G.kingdom].color);
     }
   };
 
@@ -480,9 +487,41 @@ var Art = typeof Art !== 'undefined' ? Art : {};
   };
   Art.object = function (o, ctx, x, y, s) { const f = DRAW[o.t]; if (f) f(o, ctx, x, y, s); };
 
-  // a colony: a reef dome in the kingdom's colour; the capital has a bigger dome and a flag
+  // a colony: a reef dome in the kingdom's colour with the kingdom's flag. Session 15d (the owner's note 9: "settlements
+  // can differ in size"): it grows in three steps (Art.colonySize) — small domes join the main one, the capital's
+  // with its Colony Centre level, a settlement's with what is built in it (a building; then the Town Hall of a town)
   Art.colony = function (col, ctx, x, y, s, color) {
-    const r = s * (col.capital ? 0.42 : 0.34);
+    const n = Art.colonySize(col), r = s * (col.capital ? [0.36, 0.39, 0.42][n - 1] : [0.27, 0.29, 0.31][n - 1]);
+    // the small domes behind the main one: one at step 2, two at step 3
+    if (n >= 2) dome(ctx, x - r * 0.95, y + r * 0.3, r * 0.55, s, color);
+    if (n >= 3) dome(ctx, x + r * 0.95, y + r * 0.3, r * 0.55, s, color);
+    mainDome(col, ctx, x, y, s, color, r);
+    // a town's hall tower (step 3 of a settlement), the capital's spire (step 3)
+    if (n >= 3) {
+      ctx.fillStyle = '#c9a877'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.03);
+      ctx.beginPath(); ctx.rect(x + r * 0.55, y - r * 0.55, r * 0.3, r * 0.75); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#8a6a4a'; ctx.beginPath(); ctx.moveTo(x + r * 0.5, y - r * 0.55); ctx.lineTo(x + r * 0.7, y - r * 0.85); ctx.lineTo(x + r * 0.9, y - r * 0.55); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    // the flag on every colony of the player (a dead one keeps its pole and a grey cloth)
+    pennant(ctx, x - r * 0.05, y - r * 0.85, s * (col.capital ? 0.42 : 0.36), color);
+  };
+  // how big a colony is drawn: 1–3. The capital: its Colony Centre level; a settlement: 1, 2 once it has a building,
+  // 3 once it is a town (its Town Hall)
+  Art.colonySize = function (col) {
+    if (!col) return 1;
+    if (col.capital) return Math.max(1, Math.min(3, (col.b && col.b.centre) || 1));
+    if (col.b && col.b.townHall) return 3;
+    return col.b && Object.keys(col.b).some((k) => col.b[k] > 0) ? 2 : 1;
+  };
+  function dome(ctx, x, y, r, s, color) {
+    const g = ctx.createLinearGradient(x, y - r, x, y + r);
+    g.addColorStop(0, '#fff3e0'); g.addColorStop(1, color);
+    ctx.fillStyle = g; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.035);
+    ctx.beginPath(); ctx.moveTo(x - r, y + r * 0.7); ctx.quadraticCurveTo(x - r, y - r * 0.9, x, y - r * 0.9);
+    ctx.quadraticCurveTo(x + r, y - r * 0.9, x + r, y + r * 0.7); ctx.closePath(); ctx.fill(); ctx.stroke();
+    circle(ctx, x, y + r * 0.25, r * 0.18, 'rgba(40,30,20,0.55)');
+  }
+  function mainDome(col, ctx, x, y, s, color, r) {
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
     ctx.beginPath(); ctx.ellipse(x, y + r * 0.75, r * 1.05, r * 0.32, 0, 0, Math.PI * 2); ctx.fill();
     const g = ctx.createLinearGradient(x, y - r, x, y + r);
@@ -492,6 +531,5 @@ var Art = typeof Art !== 'undefined' ? Art : {};
     ctx.quadraticCurveTo(x + r, y - r * 0.9, x + r, y + r * 0.7); ctx.closePath(); ctx.fill(); ctx.stroke();
     // little round openings
     for (const [dx, dy] of [[-0.45, 0.25], [0.05, 0.05], [0.45, 0.3], [-0.1, 0.45]]) circle(ctx, x + dx * r, y + dy * r, r * 0.12, 'rgba(40,30,20,0.55)');
-    if (col.capital) pennant(ctx, x, y - r * 0.85, s * 0.42, color);
-  };
+  }
 })();

@@ -44,7 +44,7 @@ The assembly screen opens from the Blueprint Book anywhere on the map; the atoms
 
 **As built in the prototype (session 3)** — where it differs from the above:
 
-- The screen also opens from the colony's best action ("Assemble the glucose blueprint"; closing it returns to the colony), from the blueprint pop-up on the map and from the Leader card. The mode (Basic / Advanced) can be switched on the screen itself.
+- The screen also opens from the colony's best action ("Assemble the glucose blueprint"; closing it returns to the colony), from the blueprint pop-up on the map and from the Leader card. The pop-up (session 15d, owner's note 8) has a green **Assemble** and a grey **Later** (Space / Enter press Later); Assemble opens the screen even when atoms are short — it says what is missing there and leads to it. The mode (Basic / Advanced) can be switched on the screen itself.
 - **Hydrogens** are small places: in both modes a second tap on H fills every free bond. In the Advanced mode a second tap on C, N, O, P or S does **not** fill: each heavy atom is placed by its number of bonds (one short line says so). A tap on a place with nothing picked cycles its pieces.
 - A **wrong atom stays** in its place, ringed red, with one short line why ("O makes 2 bonds, but this place has 4."); the molecule is finished when every place holds the right atom. Nothing is paid before that; Space/Enter never spends.
 - **Chitin and Vitamin A** also use a ready-made block: chitin = a whole "sugar ring" + the acetyl group (N, C, C, O) placed atom by atom, with the two free bonds of the chain link drawn as dashed stubs; Vitamin A = a whole "carbon ring" + the chain (11 C and the O) atom by atom. So no screen has more than 16 atom and block places.

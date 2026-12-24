@@ -2,7 +2,7 @@
 
 // Kingdoms of Life — the mentor's quest of the week and the question of the week on screen (session 9d, spec/learning.md
 // › Quest and question of the week; sim/quests.js). QuestUI.chip(): the HUD chip (the quest's icon and its count, ✓ once
-// done; a dot while the question waits); UI.views.quest: the mentor's card — the quest, its count and reward, a Go
+// done; session 15d: a dot only while something is new to read — sim/quests.js questDot); UI.views.quest: the mentor's card — the quest, its count and reward, a Go
 // button to the place when it has one, and the question's button; UI.views.quiz: the question with its three answers
 // (each a 40 px button; a right one gives the reward and the card's fact, a wrong one the right answer and the card's
 // link — nothing is lost; Later closes it, the default button, so Space / Enter never answers);
@@ -22,13 +22,14 @@ const QuestUI = (() => {
   const quiz = () => (G && thisWeek(G.quiz) ? G.quiz : null);
   const quizWaits = () => { const z = quiz(); return !!(z && z.ans === null); };
 
-  // the HUD chip: the quest's icon and count; a dot while the question waits
+  // the HUD chip: the quest's icon and count; a dot while something is new to read (questDot)
   function chip() {
     const q = quest();
     if (!q && !quizWaits()) return '';
     const inner = q ? '<span class="ico">' + QUEST_KINDS[q.kind].icon + '</span><b>' + (q.done ? '✓' : q.have + '/' + q.n) + '</b>' : '<span class="ico">📖</span>';
+    // (session 15d, the owner's note 12: the dot only while something is new to read, sim/quests.js questDot)
     return '<button class="chip quest' + (q && q.done ? ' done' : '') + '" id="cQuest" title="' + esc(tr('Quest of the week')) + '">' + inner +
-      (quizWaits() ? '<span class="qDot"></span>' : '') + '</button>';
+      (questDot() ? '<span class="qDot"></span>' : '') + '</button>';
   }
 
   // where the quest's place is: its source or guard, or the nearest Marine Snow → { x, y }
@@ -68,6 +69,10 @@ const QuestUI = (() => {
 
   UI.views.quest = () => {
     const q = quest(), z = quiz(), go = q && !q.done ? goOf(q) : null;
+    // (session 15d: the card read — the chip's dot goes out; the question's button is in it)
+    if (q) { questSeen('quest'); if (q.done) questSeen('done'); }
+    if (z) questSeen('quiz');
+    setTimeout(() => { if (G && typeof HUD !== 'undefined') HUD.update(); }, 0);
     let html = '<h2>' + tr('Quest of the week') + '</h2>';
     html += '<div class="mentorLine">' + Mentor.bubble(q ? questBlock(q) : '<p>' + tr('No quest this week.') + '</p>', 40) + '</div>';
     let btns = '';
@@ -114,6 +119,9 @@ const QuestUI = (() => {
     let html = '';
     if (q) html += '<p><b>' + QUEST_KINDS[q.kind].icon + ' ' + tr('Quest of the week: {q}.', { q: esc(text(q)) }) + '</b> ' + tr('Reward: {reward}.', { reward: rewardText(q.reward) }) + '</p>';
     if (quizWaits()) html += '<p>📖 ' + tr('And a question of the week from your Atlas of Life.') + '</p>';
+    // (session 15d: the week's window shows them: read, no dot on the chip for them)
+    if (q) questSeen('quest');
+    if (quizWaits()) questSeen('quiz');
     acts.quest = () => UI.open('quest');
     return { html, btns: '<button class="btn" data-act="quest">' + (q ? QUEST_KINDS[q.kind].icon : '📖') + ' ' + tr('Quest of the week') + '</button>' };
   }

@@ -52,6 +52,7 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // session 14b screens: b14-start, b14-battle, b14-unit, b14-nest (the dinosaurs, the 🌑 chip)
 // session 15b screens: s15b-settle, s15b-town, s15b-picked, s15b-dismiss, s15b-creature, s15b-signs, s15b-nest-signs,
 // s15b-leader, s15b-skill, s15b-join, s15b-battle (stacks and creature cards)
+// session 15d screens: s15d-map, s15d-atlas, s15d-bp, s15d-quest, s15d-lair (the look of the Leaders and of my things)
 // session 14c screens: l14-hud, l14-light, l14-light-bottom, l14-threat, l14-pulse, l14-pulse-bottom, l14-hud-dark, l14-light-dark,
 // l14-light-dark-bottom, l14-starve, l14-surv, l14-surv-bottom, l14-nest, l14-refuse, l14-join, l14-asm-sucrose, l14-asm-melanin,
 // l14-asm-collagen (chapter 5's light and the dark)
@@ -549,6 +550,27 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       }
       await snap('s15b-battle', 600);
       await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); return true; })()`);
+      // session 15d: the look of the Leaders and of my things (owner's notes 5, 6, 8, 9, 12, 17) — the map with two
+      // Leaders, settlements of each size with the flag and their names (the Reptiles, chapter 5), the Atlas with a card
+      // that was never listed (chapter 3's River), the new blueprint's Assemble / Later, the quest card of a done quest,
+      // the beaten Master's lair
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Play.newGame('reptiles', 'medium', 5); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1;
+        const cap = capital(); cap.b.centre = 3; const d = (o) => Math.abs(o.x - cap.x) + Math.abs(o.y - cap.y);
+        const sites = G.objects.filter((o) => o.t === 'site').sort((a, b) => d(a) - d(b)).slice(0, 2);
+        sites.forEach((s, i) => { const gd = guardOf(s); if (gd) G.neutrals.splice(G.neutrals.indexOf(gd), 1); G.colonies.push({ id: 'shot' + i, x: s.x, y: s.y, capital: false, site: s.id, b: i ? { nest1: 1 } : {}, avail: {}, garrison: [makeStack(G.leaders[0].army[0].u, 8)], builtDay: 0, day: 1 }); reveal(s.x, s.y, 3); });
+        const l = G.leaders[0], l2 = newLeader(cap.x - 1, cap.y + 1, [makeStack(l.army[0].u, 5)]); G.leaders.push(l2); l.x = cap.x + 1; l.y = cap.y - 1;
+        Camera.zoom = 1.3; Camera.clamp(); Camera.centerOn(cap.x + 1, cap.y, true); Render.reset(); HUD.update(); return true; })()`);
+      await snap('s15d-map', 600);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Play.newGame('sea', 'medium', 3); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1; atlasOpen('b:river'); atlasOpen('u:goniatites'); UI.clearToasts(); UI.open('atlas'); return true; })()`);
+      await snap('s15d-atlas');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Play.newGame('arthropods', 'medium', 1); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1; G.bp.known.push('glycine'); GameEvents.emit('blueprint', { mol: 'glycine' }); return true; })()`);
+      await snap('s15d-bp');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.day = 8; const w = weekOf(G.day); G.quest = { week: w, kind: 'snow', n: 2, have: 2, done: true, reward: { sugar: 6 } }; G.atlas.photosynthesis = 1; G.quiz = { week: w, id: 'photo1', ans: null }; HUD.update(); UI.open('quest'); return true; })()`);
+      await snap('s15d-quest');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); const b = G.neutrals.find((n) => n.boss); G.neutrals.splice(G.neutrals.indexOf(b), 1); bossReward(); UI.closeAll();
+        const o = G.objects.find((x) => x.t === 'lair'); reveal(o.x, o.y, 2); Camera.centerOn(o.x, o.y, true); Render.reset(); UI.open('object', { obj: o }); return true; })()`);
+      await snap('s15d-lair');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); return true; })()`);
       // session 13c: the monsoon — the HUD chip on a wet week with the wadi a river, the calendar (and its bottom), a
       // waterhole's card, the Leader card after a drink, the week's pop-up of the first dry week, the wadi dry, a desert
       // settlement's Meadow with this and next week's Water, the salt crystal in Advanced (its + and − corners, a wrong

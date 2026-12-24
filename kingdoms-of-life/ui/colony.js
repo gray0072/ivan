@@ -443,7 +443,7 @@ const ColonyUI = (() => {
     // place, so the rows keep their two lines and the picture its height)
     if (l) html += '<div class="tActs" data-row="troops">' + Troops.hint(at, armyOf) + '</div>';
     if (l) {
-      html += '<button class="tWho lead" data-act="leaderCard">' + pic((c, s) => Art.leader(G.kingdom, c, s / 2, s / 2 + 2, s * 0.95), 34) + '<span><b>' + esc(tr(l.name)) + '</b><small>' + tr('visiting') + '</small></span></button>';
+      html += '<button class="tWho lead" data-act="leaderCard">' + pic((c, s) => Art.leader(G.kingdom, c, s / 2, s / 2 + 2, s * 0.95, { who: Art.leaderWho(l) }), 34) + '<span><b>' + esc(tr(l.name)) + '</b><small>' + tr('visiting') + '</small></span></button>';
       html += Troops.row(at, 'army', l.army, { cond, max });
     } else {
       const sel = selLeader();

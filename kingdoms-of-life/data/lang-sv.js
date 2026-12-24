@@ -3903,4 +3903,10 @@ const TEXT_SV = {
   "Find the fossil with feathers": "Hitta fossilet med fjädrar",
   "Life held on in no biome: {k} were needed.": "Livet klarade sig inte i något biom: det behövdes {k}.",
   "The Rudist Reef of the Reef Shelf gives carbon.": "Rudistrevet på Revhyllan ger kol.",
+  // session 15d (the owner's notes 6 and 17): the Atlas dot's line, the beaten lair
+  "Lair of the Master of the Era: beaten": "Tidsålderns härskares lya: besegrad",
+  "You beat the Master of the Era here.": "Här besegrade du Tidsålderns härskare.",
+  "Its reward, the {mol} blueprint, is in your Blueprint Book.": "Belöningen, ritningen till {mol}, finns i din Ritningsbok.",
+  "The lair is empty: the Master of the Era died before anyone beat it.": "Lyan är tom: Tidsålderns härskare dog innan någon besegrade den.",
+  "The yellow dot on the Atlas button means new cards. It goes out once you have seen them here; each new card keeps its own dot until you read it.": "Den gula pricken på Atlas-knappen betyder nya kort. Den släcks när du har sett dem här; varje nytt kort har sin egen prick tills du läser det.",
 };

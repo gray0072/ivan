@@ -55,6 +55,7 @@
 //   node --experimental-websocket tools/cdp.js kingdoms-of-life/tools/shots.js <out-dir>
 //   SHOTS=start-en,map-en … picks some (the names below); the run prints the page's errors.
 //   Session 15b (s15b-*, see s15b below; SHOTS_PART=s15b): stacks and creature cards (the owner's notes 2, 3, 11, 14–16, 18, 19).
+//   Session 15d (s15d-*, see s15d below; SHOTS_PART=s15d): the look of the Leaders and of my things (notes 5, 6, 8, 9, 12, 17).
 
 const PICK = process.env.SHOTS ? process.env.SHOTS.split(',') : null;
 
@@ -88,6 +89,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'c15') { await c15({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 's15b') { await s15b({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'f14') { await f14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 's15d') { await s15d({ phone, ev, ev0, sleep, log, tap, snap }); return; }
 
   for (const lang of ['en', 'ru']) {
     await ev(`I18N.set('${lang}'); Play.toStart && G && Play.toStart(); Start.show(); true`);
@@ -2746,6 +2748,87 @@ async function s15b({ phone, ev, ev0, sleep, log, tap, snap }) {
       }
       await snap('s15b-battle-' + t);
       await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); Play.toStart(); return true; })()`);
+    }
+  }
+}
+
+// session 15d (s15d-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; owner's notes 5, 6, 8, 9, 12, 17): the map with
+// two Leaders of a kingdom (two creatures, one flag; each kingdom once: arthropods, flora and reptiles at 873 × 393, sea,
+// micro and reptiles at 740 × 360), the first walked two tiles left by Play.goTo (it must face left after), a settlement of each
+// size, the capital at Centre level 3, an owned source with the flag, the colonies' names; the Atlas with a card that was
+// never listed (chapter 3's River, the cause of the dot that never went out) opened by a real tap on its button (the dot
+// must go out); the new blueprint's pop-up (a green Assemble, a grey Later) and Assemble tapped (the assembly opens); the
+// quest chip's dot on a done quest, the quest card by a real tap (the dot must go out); the beaten Master's lair and its
+// Blueprint Book button tapped. Logs "ERROR …" when a check fails or a tap target is under 40 px. SHOTS_PART=s15d runs
+// only this part.
+async function s15d({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]')) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (r) { if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high'); await tap(r[0], r[1]); await sleep(350); } else log('ERROR no ' + sel);
+  };
+  const KS = { 873: { en: ['arthropods', 1], ru: ['flora', 3], sv: ['reptiles', 5] }, 740: { en: ['sea', 2], ru: ['micro', 4], sv: ['reptiles', 4] } };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w, [k, ch] = KS[w][lang];
+      // ── notes 5 and 9: the Leaders, the flags, the sizes, the names ──
+      const ok = await ev(`(() => { I18N.set('${lang}'); Settings.set('hints', false); UI.closeAll(); UI.clearToasts(); Play.newGame('${k}', 'medium', ${ch}); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1;
+        const cap = capital(); cap.b.centre = 3;
+        const d = (o) => Math.abs(o.x - cap.x) + Math.abs(o.y - cap.y);
+        const free = (o) => { const gd = guardOf(o); if (gd) G.neutrals.splice(G.neutrals.indexOf(gd), 1); };
+        const sites = G.objects.filter((o) => o.t === 'site' && !colonyAt(o.x, o.y)).sort((a, b) => d(a) - d(b)).slice(0, 2);
+        sites.forEach((s, i) => { free(s); G.colonies.push({ id: 'shot' + i, x: s.x, y: s.y, capital: false, site: s.id, b: i ? { nest1: 1 } : {}, avail: {}, garrison: [makeStack(G.leaders[0].army[0].u, 8)], builtDay: 0, day: 1 }); });
+        const src = G.objects.filter((o) => o.t === 'source').sort((a, b) => d(a) - d(b))[0]; free(src); src.owner = 'player';
+        const l = G.leaders[0], l2 = newLeader(cap.x, cap.y, [makeStack(l.army[0].u, 5)]); G.leaders.push(l2);
+        l.x = cap.x + 3; l.y = cap.y - 1; l.mp = leaderMaxMp(l); l2.x = cap.x - 1; l2.y = cap.y + 1;
+        for (const o of [cap, src, ...sites]) reveal(o.x, o.y, 3);
+        Camera.zoom = 1.3; Camera.clamp(); Camera.centerOn(cap.x + 1, cap.y, true); Render.reset(); Render.dirty(); HUD.update();
+        Play.goTo(cap.x + 1, cap.y - 1); return sites.length === 2; })()`);
+      if (!ok) log('ERROR fewer than two free sites near the capital');
+      await sleep(1500);
+      if ((await ev0(`Render.faceOf(G.leaders[0].id)`)) !== -1) log('ERROR the Leader that walked left does not face left');
+      const sizes = await ev0(`G.colonies.map((c) => Art.colonySize(c)).join()`);
+      if (sizes !== '3,1,2') log('ERROR the colonies are not drawn in sizes 3, 1, 2: ' + sizes);
+      await ev(`(() => { const cap = capital(); Camera.centerOn(cap.x + 1, cap.y, true); UI.clearToasts(); Render.dirty(); return true; })()`);
+      await snap('s15d-map-' + t);
+      // ── note 6: the Atlas dot ──
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Play.newGame('sea', 'medium', 3); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1;
+        atlasOpen('b:river'); atlasOpen('u:goniatites'); HUD.update(); return true; })()`);
+      await sleep(1200);
+      await ev(`(() => { UI.clearToasts(); return true; })()`);
+      if (await ev0(`document.getElementById('atlasDot').hidden`)) log('ERROR no dot on the Atlas button with new cards');
+      await tapAt('#atlasBtn');
+      if (!(await ev0(`!!document.querySelector('#win [data-act=card][data-id="b:river"]')`))) log('ERROR the River (a card of chapter 2) is not among the new cards');
+      await snap('s15d-atlas-' + t);
+      await tapAt('#win [data-act=close]');
+      if (!(await ev0(`document.getElementById('atlasDot').hidden`))) log('ERROR the Atlas dot did not go out after the Atlas showed the new cards');
+      // ── note 8: the new blueprint ──
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Play.newGame('arthropods', 'medium', 1); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1;
+        G.stock.C = 0; G.bp.known.push('glycine'); GameEvents.emit('blueprint', { mol: 'glycine' }); return true; })()`);
+      await sleep(300);
+      if (!(await ev0(`!!document.querySelector('#pop [data-act=asm].primary') && !document.querySelector('#pop [data-act=ok]').classList.contains('primary') && document.querySelector('#pop [data-act=ok]').textContent === tr('Later')`))) log('ERROR the new blueprint does not show a green Assemble and a grey Later');
+      await snap('s15d-bp-' + t);
+      await tapAt('#pop [data-act=asm]');
+      if (!(await ev0(`UI.name === 'blueprint'`))) log('ERROR Assemble did not open the assembly');
+      await snap('s15d-bp-asm-' + t);
+      // ── note 12: the quest's dot ──
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.day = 8; const w = weekOf(G.day);
+        G.quest = { week: w, kind: 'snow', n: 2, have: 2, done: true, reward: { sugar: 6 } }; G.atlas.photosynthesis = 1; G.quiz = { week: w, id: 'photo1', ans: null };
+        G.questSeen = { week: w, quest: true }; HUD.update(); return true; })()`);
+      if (!(await ev0(`!!document.querySelector('#cQuest .qDot')`))) log('ERROR no dot on a done quest not read yet');
+      await tapAt('#cQuest');
+      if (!(await ev0(`UI.name === 'quest'`))) log('ERROR the quest chip did not open the quest');
+      await snap('s15d-quest-' + t);
+      await tapAt('#win [data-act=close]');
+      if (await ev0(`!!document.querySelector('#cQuest .qDot')`)) log('ERROR the quest chip keeps its dot after the quest was read');
+      // ── note 17: the beaten Master's lair ──
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); const b = G.neutrals.find((n) => n.boss); G.neutrals.splice(G.neutrals.indexOf(b), 1); bossReward(); UI.closeAll(); UI.closeAll(true);
+        const o = G.objects.find((x) => x.t === 'lair'); reveal(o.x, o.y, 2); Camera.centerOn(o.x, o.y, true); Render.reset(); Render.dirty(); UI.closeAll(); UI.open('object', { obj: o }); return true; })()`);
+      if (!(await ev0(`bossState() === 'beaten' && !!document.querySelector('#win [data-act=book]')`))) log('ERROR the beaten lair does not say so');
+      await snap('s15d-lair-' + t);
+      await tapAt('#win [data-act=book]');
+      if (!(await ev0(`UI.name === 'book'`))) log('ERROR the Blueprint Book button of the lair did not open the book');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Play.toStart(); return true; })()`);
     }
   }
 }

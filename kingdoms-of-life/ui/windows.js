@@ -4,7 +4,7 @@
 // spec/code.md › Screen and windows). UI.open(name, data) closes the open window first and shows the view
 // UI.views[name](data) → { html, actions, cls } in #win (its body scrolls inside the panel, the close button stays in
 // the corner; UI.refresh() keeps the scroll); a [data-act] button calls actions[act](button). UI.queue(p)
-// shows a small card { html, btns, actions, id, onShow, onHide } in #pop when no window is open, else waits (btns:
+// shows a small card { html, btns, actions, id, onShow, onHide, ok } in #pop when no window is open, else waits (btns:
 // buttons beside OK; onShow(box) / onHide(keep) tell a mentor's hint how long it was on screen; one id waits once). UI.toast(text, kind, onTap, key)
 // shows a short line (TOAST_MS), at most TOAST_MAX at once (a routine one goes first when a new one comes); the same text,
 // or the same key (the atlas' one line), only replaces it; with onTap the line is a button that leads to the place it
@@ -92,7 +92,10 @@ const UI = (() => {
   function flush() {
     if (current || currentPop || held || !waiting.length) return;
     const p = waiting.shift(), pop = $('pop');
-    pop.innerHTML = '<div class="popCard"><div class="popBody">' + p.html + '</div><div class="popBtns">' + (p.btns || '') + '<button class="btn primary" data-act="ok" data-default>' + tr('OK') + '</button></div></div>';
+    // (session 15d: `ok: { text, cls }` names the closing button and its look — the new blueprint's grey "Later" beside
+    // its green "Assemble"; Space / Enter still press only this closing button)
+    const ok = p.ok || {};
+    pop.innerHTML = '<div class="popCard"><div class="popBody">' + p.html + '</div><div class="popBtns">' + (p.btns || '') + '<button class="' + (ok.cls || 'btn primary') + '" data-act="ok" data-default>' + (ok.text || tr('OK')) + '</button></div></div>';
     const acts = { ok: () => hidePop() };
     for (const k in p.actions || {}) acts[k] = (b) => { hidePop(); p.actions[k](b); };
     wire(pop, acts);

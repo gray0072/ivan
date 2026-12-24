@@ -174,10 +174,18 @@ const AtlasUI = (() => {
   UI.views.atlas = (data) => {
     const open = openSet(), all = chapterCards();
     const sections = ATLAS_SECTIONS.filter((s) => all.some((id) => ATLAS[id].section === s.id && open[id]));
-    const fresh = all.filter((id) => isNew(id));
+    // (session 15d: every new card, this chapter's first, then any other one still new — it was never listed before)
+    const fresh = all.filter((id) => isNew(id)).concat(Object.keys((G && G.atlasNew) || {}).filter((id) => ATLAS[id] && !all.includes(id)));
     const sec = sections.find((s) => s.id === data.section) || (fresh.length ? null : sections[0]) || sections[0];
     let html = '<h2>📖 ' + tr('Atlas of Life') + ' <small class="grey">' + counter(open) + '</small></h2>';
-    if (fresh.length) html += '<h3>' + tr('New cards') + '</h3><div class="atGrid">' + fresh.map((id) => tile(id)).join('') + '</div>';
+    if (fresh.length) {
+      html += '<h3>' + tr('New cards') + '</h3>';
+      // (session 15d, the owner's note 6: the first time, what the button's dot means; then the Atlas has shown them and
+      // the dot goes out)
+      if (G && !G.atlasTold) html += '<p class="grey">' + tr('The yellow dot on the Atlas button means new cards. It goes out once you have seen them here; each new card keeps its own dot until you read it.') + '</p>';
+      html += '<div class="atGrid">' + fresh.map((id) => tile(id)).join('') + '</div>';
+      if (G) { G.atlasTold = true; atlasLooked(fresh); setTimeout(() => { if (typeof HUD !== 'undefined' && G) HUD.update(); }, 0); }
+    }
     if (sections.length) {
       html += '<div class="atTabs" role="group">' + sections.map((s) => '<button data-act="sec" data-s="' + s.id + '" aria-pressed="' + (sec && s.id === sec.id) + '">' +
         tr(s.name) + ' <small>' + all.filter((id) => ATLAS[id].section === s.id && open[id]).length + '</small></button>').join('') + '</div>';

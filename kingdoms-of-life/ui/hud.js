@@ -85,8 +85,8 @@ const HUD = (() => {
     $('endDay').classList.toggle('pulse', over || l.mp < 1);
     // the Blueprint Book: a dot while a found blueprint can be assembled and never was
     $('bpDot').hidden = !bpReady().length;
-    // the Atlas: a dot while a new card waits to be read
-    $('atlasDot').hidden = !(G.atlasNew && Object.keys(G.atlasNew).length);
+    // the Atlas: a dot while a new card waits that the Atlas has not shown yet (session 15d, sim/atlas.js atlasDot)
+    $('atlasDot').hidden = !atlasDot();
     Mentor.updateTut();
     if (typeof LayersUI !== 'undefined') LayersUI.update();   // the map layer's legend (session 10c)
     drawLeaderIcon();
@@ -94,7 +94,7 @@ const HUD = (() => {
 
   let iconKey = '';
   function drawLeaderIcon() {
-    const cv = $('leaderIcon'), key = G.kingdom + ':' + (window.devicePixelRatio || 1);
+    const cv = $('leaderIcon'), who = Art.leaderWho(selLeader()), key = G.kingdom + ':' + who + ':' + (window.devicePixelRatio || 1);   // (session 15d: the selected Leader's creature)
     if (key === iconKey) return;
     iconKey = key;
     const d = Math.min(window.devicePixelRatio || 1, MAX_DPR), s = 40;
@@ -102,7 +102,7 @@ const HUD = (() => {
     const c = cv.getContext('2d');
     c.setTransform(d, 0, 0, d, 0, 0);
     c.clearRect(0, 0, s, s);
-    Art.leader(G.kingdom, c, s / 2 + 2, s / 2 + 2, s * 0.95);
+    Art.leader(G.kingdom, c, s / 2 + 2, s / 2 + 2, s * 0.95, { who });
     // the Town button: the capital's dome in the kingdom's colour
     const tv = $('townIcon');
     if (!tv) return;

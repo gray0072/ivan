@@ -161,7 +161,18 @@ const Cards = (() => {
     } else if (obj.t === 'lair') {
       // session 11d: chapter 2's Master of the Era has its own reward and dies with its sea (Txt.boss)
       const boss = G.chapter > 1 ? G.neutrals.find((n) => n.boss) : null;
-      body += line(boss ? Txt.boss(boss) : tr(T.what));
+      // session 15d (the owner's note 17): once beaten, the lair says so and where its reward went; once it died with its
+      // biome or starved, that the lair is empty
+      const st = bossState(), mol = bossMolecule();
+      if (st === 'beaten') {
+        title = tr('Lair of the Master of the Era: beaten');
+        body += line('✓ ' + tr('You beat the Master of the Era here.'), 'ok');
+        if (mol) body += line(tr('Its reward, the {mol} blueprint, is in your Blueprint Book.', { mol: Txt.mol(mol) })) + '<div class="decide"><button class="btn" data-act="book">📜 ' + tr('Blueprint Book') + '</button></div>';
+        decision = '';
+      } else if (st === 'gone') {
+        body += line(tr('The lair is empty: the Master of the Era died before anyone beat it.'), 'grey');
+        decision = '';
+      } else body += line(boss ? Txt.boss(boss) : tr(T.what));
     } else if (obj.t === 'bed') {
       // session 10d, the Grail of HMM3: the fossil map marked it; the Leader standing on it digs (ui/fossils.js)
       const l = selLeader();
@@ -229,6 +240,7 @@ const Cards = (() => {
       // session 10d: the fossil bed
       dig: () => FossilUI.digNow(),
       bedCard: () => UI.open('atlasCard', { id: obj.card, back: { name: 'object', data } }),
+      book: () => UI.open('book'),
       fosMap: () => UI.open('fossilMap', { back: { name: 'object', data } }),
       // session 14d: drift from the raft's card (a Leader that stands on it from an earlier week)
       raft: () => {
@@ -396,7 +408,7 @@ const Cards = (() => {
   }
   UI.views.leader = (data) => {
     const l = data.l;
-    const p = pic((c, s) => Art.leader(G.kingdom, c, s / 2, s / 2 + 2, s * 0.95));
+    const p = pic((c, s) => Art.leader(G.kingdom, c, s / 2, s / 2 + 2, s * 0.95, { who: Art.leaderWho(l) }));   // (session 15d: this Leader's own creature)
     const col = colonyAt(l.x, l.y);
     let html = head(p, esc(tr(l.name)), tr('{kingdom} · level {n}', { kingdom: tr(KINGDOMS[G.kingdom].name), n: l.level }));
     if (l.picks && l.picks.length) html += '<div class="decide best"><span class="lead">' + tr('A new level: choose a skill.') + '</span><button class="btn primary" data-act="skill">' + tr('Choose a skill') + '</button></div>';

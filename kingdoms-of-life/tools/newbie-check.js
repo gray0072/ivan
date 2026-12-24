@@ -676,5 +676,51 @@ if (!ONLY) {
   oks += r.n - r.out.length;
   console.log('  session 15b: the Instinct lines, the creature cards and their signs, Info and Dismiss — ' + r.n + ' checks');
 }
+// ── session 15d (owner's notes 6, 12, 17; docs/owner-notes-1.md): the Atlas button's dot goes out once the Atlas has
+// shown the new cards, and a card of another chapter that is new (chapter 3's River) is among them (it was never listed,
+// so its dot never went out); the quest chip's dot shows for a done quest not read yet and goes out when its card is
+// read; the lair of a beaten Master says so and leads to the Blueprint Book (no reward offered again); a Master that died
+// with its sea leaves an empty lair ──
+if (!ONLY) {
+  const ctx = withUi();
+  vm.runInContext(fs.readFileSync(path.join(load.root, 'ui/quests.js'), 'utf8'), ctx, { filename: 'ui/quests.js' });
+  let r;
+  try {
+    r = vm.runInContext(`(() => { const out = []; let n = 0;
+      I18N.set('en');
+      newGame({ kingdom: 'sea', difficulty: 'medium', seed: 1, chapter: 3 });
+      atlasOpen('b:river'); n++;
+      if (!atlasDot()) out.push('no Atlas dot with a new card');
+      const a = UI.views.atlas({}); n++;
+      if (!a.html.includes('data-id="b:river"')) out.push('the new River card (chapter 2) is not among the new cards of chapter 3');
+      n++; if (atlasDot()) out.push('the Atlas dot stays after the Atlas showed the new cards');
+      n++; if (!G.atlasNew['b:river']) out.push('the River card lost its own "new" mark before it was read');
+      UI.views.atlasCard({ id: 'b:river' }); n++;
+      if (G.atlasNew['b:river']) out.push('reading the River card did not clear its mark');
+      newGame({ kingdom: 'arthropods', difficulty: 'medium', seed: 1 });
+      G.day = 8; const w = weekOf(G.day);
+      G.quest = { week: w, kind: 'snow', n: 2, have: 2, done: true, reward: { sugar: 6 } }; G.atlas.photosynthesis = 1; G.quiz = { week: w, id: 'photo1', ans: null };
+      G.questSeen = { week: w, quest: true }; n++;
+      if (!/qDot/.test(QuestUI.chip())) out.push('no dot on a done quest not read yet');
+      UI.views.quest(); n++;
+      if (/qDot/.test(QuestUI.chip())) out.push('the quest chip keeps its dot after the quest card was read');
+      G.day = 15; n++;
+      if (QuestUI.chip() && /qDot/.test(QuestUI.chip())) out.push('a dot for a quest of last week');
+      newGame({ kingdom: 'arthropods', difficulty: 'medium', seed: 1 });
+      const lair = G.objects.find((o) => o.t === 'lair'); n++;
+      if (bossState() !== 'alive') out.push('the Master is not alive at the start: ' + bossState());
+      n++; if (!UI.views.object({ obj: lair }).html.includes(tr(OBJECT_TYPES.lair.what))) out.push('the lair of a living Master does not offer its reward');
+      G.neutrals.splice(G.neutrals.findIndex((x) => x.boss), 1); n++;
+      if (bossState() !== 'beaten') out.push('a Master gone with no pulse nor dark is not beaten: ' + bossState());
+      const v = UI.views.object({ obj: lair }); n++;
+      if (v.html.includes(tr(OBJECT_TYPES.lair.what)) || !v.html.includes('data-act="book"') || !v.html.includes(tr('You beat the Master of the Era here.'))) out.push('the beaten lair still offers its reward or has no way to the Blueprint Book');
+      G.pulses = [{ boss: true }]; n++;
+      if (bossState() !== 'gone' || !UI.views.object({ obj: lair }).html.includes(tr('The lair is empty: the Master of the Era died before anyone beat it.'))) out.push('a Master that died with its sea does not leave an empty lair');
+      return { out, n }; })()`, ctx, { filename: 'newbie-15d' });
+  } catch (e) { r = { out: ['session 15d threw: ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' | ')], n: 0 }; }
+  for (const f of r.out) check(false, 'session 15d: ' + f);
+  oks += r.n - r.out.length;
+  console.log('  session 15d: the Atlas dot, the quest dot, the beaten lair — ' + r.n + ' checks');
+}
 console.log('newbie-check: ' + oks + ' ok' + (fails ? ', ' + fails + ' FAILED' : ''));
 process.exit(fails ? 1 : 0);

@@ -5,7 +5,8 @@
 // the colonies (a settlement hides its site), the objects, the selected Leader's path (green today, grey later, orange
 // through a biome some of its stacks cannot live in, with its cost), the neutrals with a rough count and a strength
 // word, the hunters with a red "Hunter" tag and their way for tomorrow as a red dashed arrow (sim/hunters.js
-// hunterPlan), the Leaders as flags with a gentle step animation, the tutorial's next place (a yellow ring and an
+// hunterPlan), the Leaders as creatures of the kingdom carrying its flag, turned the way they step, walking while a
+// step is drawn (session 15d, art/leaders.js), the tutorial's next place (a yellow ring and an
 // arrow, Render.mark), session 11b: the realm border a refused path stops at (a red dashed step and a red ring with a
 // cross, Render.block); after the catastrophe a vanished biome is drawn as dry land with ice, a biome that became cold
 // with frost, the dead capital grey; Render.catShow plays the catastrophe on the map before its window (session 9c);
@@ -23,6 +24,7 @@ const Render = (() => {
   let pending = 0;               // the requestAnimationFrame id, 0 when none
   let path = null, pathKey = '';
   const anim = {};               // leader id → { fx, fy, t0 } while a step is animated
+  const face = {};               // session 15d: leader id → 1 (right) or −1 (left), the way its last step went
   let onFrame = null;            // game.js: called each frame (the step animation's driver)
   let flash = null;              // { x, y, t0 }: the ring of a tapped tile
   let scene = null;              // a battle (render/battle.js): { draw(ctx, now) → more } replaces the map while set
@@ -556,7 +558,9 @@ const Render = (() => {
         ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = Math.max(2, T * 0.05);
         ctx.beginPath(); ctx.ellipse(p.x, p.y + T * 0.26, T * 0.36, T * 0.14, 0, 0, Math.PI * 2); ctx.stroke();
       }
-      Art.leader(G.kingdom, ctx, p.x, p.y, T, { wave: p0.t < 1 ? p0.t : 0 });
+      // (session 15d, owner's note 5: a creature of the kingdom with its flag, facing the way it last stepped, its legs
+      // moving only while a step is drawn)
+      Art.leader(G.kingdom, ctx, p.x, p.y, T, { who: Art.leaderWho(l), face: face[l.id] || 1, walk: p0.t < 1 ? p0.t : null });
     });
     if (!show) Layers.drawOver(ctx, T);
     // the fog over everything, drawn smoothed from its small cache
@@ -567,6 +571,9 @@ const Render = (() => {
     // the labels keep clear of the panels over the map (placeLabel)
     for (const n of G.neutrals) if (vis(n.x, n.y)) drawNeutralLabel(n, T);
     for (const n of G.neutrals) if (n.hunter && vis(n.x, n.y)) drawHunterTag(n, T);
+    // session 15d: with several colonies each wears its name (session 15c's fun names) under it, when the tiles are big
+    // enough to read it
+    if (!show && T >= NAME_MIN_T && G.colonies.filter((c) => !c.dead).length > 1) for (const c of G.colonies) if (!c.dead && vis(c.x, c.y)) drawColonyName(c, T);
     if (mark) drawMark(mark, T);
     if (flash) {
       const p = Camera.toScreen(flash.x, flash.y), k = (now - flash.t0) / 450;
@@ -745,6 +752,21 @@ const Render = (() => {
 
   // the label under a neutral: its rough count and how strong it is against the selected Leader (above it when a
   // panel would cover it: placeLabel)
+  // session 15d: a colony's name in a dark tag edged with the kingdom's colour, under its tile (above it when a panel is
+  // in the way)
+  const NAME_MIN_T = 34;   // px of a tile: below it the names are left out
+  function drawColonyName(c, T) {
+    const name = tr(colonyName(c));
+    if (!name) return;
+    ctx.font = '600 11px "Segoe UI", Arial, sans-serif';
+    const w = ctx.measureText(name).width + 12, h = 16;
+    const p = placeLabel(Camera.toScreen(c.x + 0.5, c.y + 0.98), w, h, Camera.toScreen(c.x + 0.5, c.y + 0.02));
+    ctx.fillStyle = 'rgba(9,22,36,0.82)'; ctx.strokeStyle = KINGDOMS[G.kingdom].color; ctx.lineWidth = 1.2;
+    roundRect(p.x - w / 2, p.y - h / 2, w, h, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+    ctx.fillText(name, p.x, p.y + 1);
+  }
+
   function drawNeutralLabel(n, T) {
     let p = Camera.toScreen(n.x + 0.5, n.y + 0.92);
     const st = strengthOf(n, selLeader());
@@ -1064,7 +1086,8 @@ const Render = (() => {
   }
 
   // a step of a Leader starts: it is drawn gliding from (fx, fy) to its tile
-  function step(leader, fx, fy) { anim[leader.id] = { fx, fy, t0: performance.now() }; dirty(); }
+  // (session 15d: it turns to the way it steps — a step straight up or down keeps the way it faced)
+  function step(leader, fx, fy) { anim[leader.id] = { fx, fy, t0: performance.now() }; if (leader.x !== fx) face[leader.id] = leader.x > fx ? 1 : -1; dirty(); }
   function stepping() { return Object.keys(anim).length > 0; }
   function tapRing(x, y) { flash = { x, y, t0: performance.now() }; dirty(); }
 
@@ -1095,6 +1118,7 @@ const Render = (() => {
   return {
     init, resize, dirty, reset, release, restore, step, stepping, tapRing, invalidatePath, catShow, catShowEnd,
     get showing() { return !!show; },
+    faceOf: (id) => face[id] || 1,   // session 15d: the way a Leader faces (the tools check it)
     set onFrame(f) { onFrame = f; }, get canvas() { return cv; },
     set scene(s) { scene = s; dirty(); }, get scene() { return scene; },
     set mark(m) { if (JSON.stringify(m) !== JSON.stringify(mark)) { mark = m; dirty(); } }, get mark() { return mark; },

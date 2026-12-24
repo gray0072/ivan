@@ -3894,4 +3894,10 @@ const TEXT_RU = {
   "Find the fossil with feathers": "Найди окаменелость с перьями",
   "Life held on in no biome: {k} were needed.": "Жизнь не уцелела ни в одном биоме, а нужно было {k}.",
   "The Rudist Reef of the Reef Shelf gives carbon.": "Риф рудистов на Рифовом шельфе даёт углерод.",
+  // session 15d (the owner's notes 6 and 17): the Atlas dot's line, the beaten lair
+  "Lair of the Master of the Era: beaten": "Логово хозяина эпохи: он побеждён",
+  "You beat the Master of the Era here.": "Здесь побеждён Хозяин эпохи: это твоя победа.",
+  "Its reward, the {mol} blueprint, is in your Blueprint Book.": "Его награда, чертёж {mol}, — в твоей Книге чертежей.",
+  "The lair is empty: the Master of the Era died before anyone beat it.": "Логово пусто: Хозяин эпохи погиб раньше, чем его кто-то победил.",
+  "The yellow dot on the Atlas button means new cards. It goes out once you have seen them here; each new card keeps its own dot until you read it.": "Жёлтая точка на кнопке Атласа значит: есть новые карточки. Она гаснет, когда ты увидишь их здесь; у каждой новой карточки своя точка, пока ты её не прочтёшь.",
 };

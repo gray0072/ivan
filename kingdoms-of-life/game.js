@@ -388,8 +388,10 @@ GameEvents.on('blueprint', ({ mol, mentor, boss }) => {
     (mentor ? '<p>' + tr('Plants on land need water, and your new colony has little of it.') + '</p>' : '') + '<p>' +
     (m.kind === 'building' ? tr('Assemble it to open the {b}.', { b: Txt.building(m.opens) }) : tr('An artifact for the Leader: {bonus}.', { bonus: tr(m.bonusText) })) + '</p>' +
     (can.ok ? '' : '<p class="warn">' + Txt.why(can) + '</p>') + Mentor.inline('firstBlueprint'),
-    btns: (can.ok ? '<button class="btn" data-act="asm">' + tr('Assemble') + '</button>' : '') + '<button class="btn" data-act="book">📜 ' + tr('Blueprint Book') + '</button>',
-    actions: { asm: () => UI.open('blueprint', { mol }), book: () => UI.open('book') } });
+    // (session 15d, the owner's note 8: the main button is a green Assemble, the closing one a grey Later; Assemble opens
+    // the assembly even when atoms are short — it says what is missing there and leads to it)
+    btns: '<button class="btn primary" data-act="asm">' + tr('Assemble') + '</button>', ok: { text: tr('Later'), cls: 'btn' },
+    actions: { asm: () => UI.open('blueprint', { mol }) } });
   HUD.update();
 });
 GameEvents.on('visited', ({ res }) => {

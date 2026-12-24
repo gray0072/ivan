@@ -225,6 +225,16 @@ function bossReward() {
   return mol;
 }
 
+// session 15d (the owner's note 17: the lair still offered its reward after the win): what became of the Master of the
+// Era → 'alive', 'beaten' (by the player: it is gone, and neither a pulse nor the dark took it), 'gone' (it died with its
+// biome or starved in the dark week), or null in a chapter without one. Read by the lair's card and picture.
+function bossState() {
+  if (!G || !G.neutrals) return null;
+  if (G.neutrals.some((n) => n.boss)) return 'alive';
+  if ((G.pulses || []).some((p) => p.boss) || G.bossStarved) return 'gone';
+  return G.objects.some((o) => o.t === 'lair') ? 'beaten' : null;
+}
+
 // session 14e: does the chapter's Master of the Era starve in a dark week (a pulse with `starve`: chapter 5)
 function starveChapter(ch) { const c = CHAPTERS[ch || G.chapter]; return !!(c && c.cat.pulses && c.cat.pulses.some((p) => p.starve)); }
 // the three stars of a result and what each asks for → [{ ok, text, params }]

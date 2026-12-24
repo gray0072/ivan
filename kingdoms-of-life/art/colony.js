@@ -48,7 +48,8 @@ var Art = typeof Art !== 'undefined' ? Art : {};
   };
 
   const DRAW = {
-    centre(ctx, x, y, s, o) { Art.colony({ capital: o.capital !== false }, ctx, x, y + s * 0.04, s * 1.05, o.color || '#ff8a50'); },
+    // (session 15d: the Colony Centre's picture grows with its level, as the colony does on the map)
+    centre(ctx, x, y, s, o) { Art.colony({ capital: o.capital !== false, b: { centre: o.lvl || 1 } }, ctx, x, y + s * 0.04, s * 1.05, o.color || '#ff8a50'); },
     garden(ctx, x, y, s) {
       mound(ctx, x, y, s);
       // fronds of algae swaying up, a little sun of light over them

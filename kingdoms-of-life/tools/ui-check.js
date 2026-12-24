@@ -19,6 +19,8 @@
 //      literal arrow, symbol or emoji in art/, render/, ui/ (the Icons engine draws them: docs/icons.md);
 //   6. every local <script src> / <link href> of index.html has ?v=N, and the file exists.
 //   7. session 14b: every darkWhy of the data has its words in Txt.darkWhy and the creature cards show the 🌑 chip.
+//   9. session 15d: every kingdom with Leader names has its Leader creature (art/leaders.js), drawn facing its way and
+//      walking only while it steps; the new blueprint's pop-up has a green Assemble and a grey Later.
 //   8. session 14d: every dwelling's look has its own picture in art/objects.js home(); the drift raft's card has its
 //      button (data-act="raft") and its action, the realm refusal's way to the raft its label in ColonyUI.goLabel.
 // Prints each failure ("FAIL …") and a count; exits 1 on any.
@@ -152,6 +154,22 @@ for (const m of html.matchAll(/<(?:script[^>]*\ssrc|link[^>]*\shref)="([^"]+)"/g
   const cards = src['ui/cards.js'];
   check(cards.includes('data-act="raft"') && /\n\s+raft: \(\) => \{/.test(cards), 'ui/cards.js: the drift raft\'s card without its button or its action');
   check(/go\.raft\)?[^\n]*tr\('To the drift raft'\)/.test(src['ui/colony.js']), 'ui/colony.js ColonyUI.goLabel: no label for the way to the drift raft');
+}
+
+// ── 9. session 15d: the Leaders and the new blueprint's buttons ──
+// every kingdom with Leader names has its own Leader creature in art/leaders.js (a drawing and the hand on the pole),
+// render/adventure.js draws them facing the way they step with their walk only while a step is drawn; the new
+// blueprint's pop-up (game.js) has a green Assemble and a grey Later as its closing button (the owner's note 8)
+{
+  const art = src['art/leaders.js'], hands = (art.match(/const HANDS = \{([^}]*)\}/) || [])[1] || '';
+  const kc = {}; vm.createContext(kc); vm.runInContext(src['data/kingdoms.js'] + ';this.K = KINGDOMS;', kc);
+  for (const k of Object.keys(kc.K).filter((k) => kc.K[k].leaderNames.length)) {
+    check(new RegExp('\\n    ' + k + '\\(ctx, u, ph, two, lw\\)').test(art), 'art/leaders.js: no Leader creature for the kingdom ' + k);
+    check(new RegExp('\\b' + k + ': \\[').test(hands), 'art/leaders.js HANDS: no hand on the pole for ' + k);
+  }
+  check(/Art\.leader\(G\.kingdom, ctx, [^\n]*face: face\[l\.id\][^\n]*walk: p0\.t < 1 \? p0\.t : null/.test(src['render/adventure.js']), 'render/adventure.js: the Leaders are not drawn facing their way, walking only while they step');
+  const bp = game.slice(game.indexOf("GameEvents.on('blueprint'"), game.indexOf("GameEvents.on('visited'"));
+  check(/class="btn primary" data-act="asm"/.test(bp) && /ok: \{ text: tr\('Later'\), cls: 'btn' \}/.test(bp), 'game.js: the new blueprint\'s pop-up is not a green Assemble and a grey Later');
 }
 
 console.log('ui-check: ' + oks + ' ok, ' + views.size + ' views, ways out: ' + [...kinds].sort().join(' ') + (fails ? ' — ' + fails + ' FAILED' : ''));

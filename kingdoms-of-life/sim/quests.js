@@ -420,3 +420,19 @@ function darkHomeCheck() {
 for (const ev of ['hired', 'transferred', 'rearranged', 'dayEnd']) GameEvents.on(ev, darkHomeCheck);
 GameEvents.on('moved', ({ leader }) => { if (G && G.chapter === 5 && leader && biomeAt(leader.x, leader.y) === 'gondwana') questCount('cross', 1); });
 GameEvents.on('visited', ({ obj, res }) => { if (G && G.chapter === 5 && obj && obj.card === 'fossilFeather' && res && res.kind === 'fossil') questCount('feather', 1, obj.id); });
+
+// session 15d (the owner's note 12: "the quest keeps its yellow ring after I did it, tapped it and read it"): the quest
+// chip's dot means something new to read — this week's quest or question not seen yet, or the quest done and its card
+// not opened since. The cause was a dot drawn while the question of the week waited, whatever was read.
+// G.questSeen = { week, quest, done, quiz }: questSeen('quest' | 'done' | 'quiz') marks one as read this week.
+function questSeen(what) {
+  const w = weekOf(G.day);
+  if (!G.questSeen || G.questSeen.week !== w) G.questSeen = { week: w };
+  G.questSeen[what] = true;
+}
+function questDot() {
+  if (!G) return false;
+  const w = weekOf(G.day), s = G.questSeen && G.questSeen.week === w ? G.questSeen : {};
+  const q = G.quest && G.quest.week === w ? G.quest : null, z = G.quiz && G.quiz.week === w ? G.quiz : null;
+  return !!((q && !s.quest) || (q && q.done && !s.done) || (z && z.ans === null && !s.quiz));
+}

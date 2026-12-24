@@ -22,6 +22,21 @@ function atlasOpen(id) {
   return true;
 }
 
+// session 15d (the owner's note 6: "the Atlas button glows all the time; why?"): the cause — about 30 cards open in a
+// chapter, one at almost every new thing, and the button's dot stayed until each one was opened by itself, so it was
+// lit nearly all game. Now the dot means "new cards since you last looked": opening the Atlas shows them (each keeps its
+// own "new" mark inside until it is read) and the dot goes out. G.atlasShown { id: true }: the new cards the Atlas
+// has shown. A card that is new and not in this chapter's list is shown among the new ones too (it was never listed,
+// so it could never be read).
+function atlasDot() {
+  if (!G || !G.atlasNew) return false;
+  return Object.keys(G.atlasNew).some((id) => ATLAS[id] && !(G.atlasShown && G.atlasShown[id]));
+}
+function atlasLooked(ids) {
+  if (!G.atlasShown) G.atlasShown = {};
+  for (const id of ids) G.atlasShown[id] = true;
+}
+
 // the cards a new game starts with (not marked new): the starting army, the atoms of the water and the capital
 function atlasStart() {
   const open = (id) => { if (ATLAS[id] && !G.atlas[id]) G.atlas[id] = G.day; };
