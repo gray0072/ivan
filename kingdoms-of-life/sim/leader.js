@@ -9,13 +9,14 @@
 // choice on its card, a creature dwelling is captured; session 14d: a drift raft carried it, or refused). No DOM: emits `moved`, `visited`, `captured`,
 // `blueprint`, `levelUp`, `dwellingTaken`. Used by game.js (the step animation), ui/ and the tools.
 
-// sets the Leader's target (null clears it); returns the path to it or null
-function planPath(leader, tx, ty) {
-  const p = findPath(leader, tx, ty);
-  leader.plan = p ? { x: tx, y: ty } : null;
+// sets the Leader's target (null clears it); returns the path to it or null. meet (session 15a): the player's map path
+// (sim/path.js findPath's `meet`: to another Leader's side, none from beside the target), kept on the plan
+function planPath(leader, tx, ty, meet) {
+  const p = findPath(leader, tx, ty, false, meet);
+  leader.plan = p ? (meet ? { x: tx, y: ty, meet: true } : { x: tx, y: ty }) : null;
   return p;
 }
-function currentPath(leader) { return leader.plan ? findPath(leader, leader.plan.x, leader.plan.y) : null; }
+function currentPath(leader) { return leader.plan ? findPath(leader, leader.plan.x, leader.plan.y, false, leader.plan.meet) : null; }
 
 // one step along the plan → { ok, stop, why, res } (res: what a visited object gave)
 function moveStep(leader) {

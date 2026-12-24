@@ -370,6 +370,26 @@ function unequip(l, id) {
   return { ok: true };
 }
 
+// session 15a (the owner's note 1, HMM3's meeting of heroes): two Leaders side by side hand an artifact molecule from
+// one to the other (ui/meet.js); it moves — the second copy for both is assembled from its blueprint (canAssemble).
+// A meeting costs no move points. → { ok } or a refusal with its way out
+function canGiveMolecule(from, to, id) {
+  if (!from || !to || from === to || Math.max(Math.abs(from.x - to.x), Math.abs(from.y - to.y)) > 1) return refuse('The Leaders must stand side by side.');
+  if (!from.mol.includes(id)) return refuse('{name} does not carry {mol}.', { name: from.name, mol: id });
+  if (to.mol.includes(id)) return refuse('{name} carries {mol} already: a Leader never carries two of the same.', { name: to.name, mol: id });
+  if (to.mol.length >= MOLECULE_SLOTS) return refuse('All {n} molecule slots of {name} are taken: take one off first.', { n: MOLECULE_SLOTS, name: to.name }, { full: true });
+  return { ok: true };
+}
+function giveMolecule(from, to, id) {
+  const r = canGiveMolecule(from, to, id);
+  if (!r.ok) { GameEvents.emit('refused', r); return r; }
+  from.mol.splice(from.mol.indexOf(id), 1);
+  to.mol.push(id);
+  if (MOLECULES[id].bonus.sight) reveal(to.x, to.y, leaderSight(to));
+  GameEvents.emit('equipped', { leader: to, mol: id, from });
+  return { ok: true };
+}
+
 // the bonus of the molecules a Leader carries for one stat (the keys of MOLECULES[…].bonus): a number is summed
 // ('att', 'def', 'ins', 'sight', 'firstRoundSpeed', 'instinctSugar', 'revive'; 0 when none); a word or a flag
 // ('body' → 'alkaline', 'firstRoundAcid' → true) is returned as it is, null when none

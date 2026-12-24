@@ -76,7 +76,7 @@ The game follows the Swedish school curriculum **Lgr22** in chemistry and biolog
 
 ## Controls
 
-**Phone and tablet** (landscape): the game goes fullscreen when you press New game or Continue. Tap a tile to see the path and its cost, tap again to go. Tap a Leader, the capital or an object for its card; hold a finger on a tile to learn about it. Drag to move the map, pinch with two fingers to zoom. In battle, tap a green hex to move there and tap an enemy for the forecast, tap again to strike. To build a molecule, drag the atom balls onto their places, or tap a ball to fill all its places.
+**Phone and tablet** (landscape): the game goes fullscreen when you press New game or Continue. Tap a tile to see the path and its cost, tap again to go. Tap a thing on the map (an object, a wild group, a colony, your other Leader) to see the path to it and a small button under it — Info, Open or Select; tap the thing again to go there. Two Leaders side by side meet and swap creatures and molecules. Tap your Leader for its card; hold a finger on a tile to learn about it. Drag to move the map, pinch with two fingers to zoom. In battle, tap a green hex to move there and tap an enemy for the forecast, tap again to strike. To build a molecule, drag the atom balls onto their places, or tap a ball to fill all its places.
 
 **Computer:** the mouse works as touch, the wheel zooms and the arrow keys move the map. **E** end the day, **H** next Leader, **B** the Blueprint Book, **A** the Atlas, **T** the map layers (off, Danger, Life), **Esc** back or the menu. In battle: **W** wait, **D** defend, **I** an instinct, **Q** auto battle. In a window, Space or Enter presses the safe button.
 

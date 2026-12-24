@@ -336,6 +336,40 @@ function TIDE() { return run('TIDE_BONUS'); }
     const r = run(`realmBlock(G.leaders[0], ${forest.x + 1}, ${forest.y})`);
     ok(r && r.go && (r.go.kind === 'pick' || r.go.kind === 'take'), 'with a land Leader near, the way out sends it (or takes the millipedes): ' + JSON.stringify(r && r.go));
   }
+  // session 15a (the owner's notes 1 and 13): a path to another Leader ends beside it (the meeting); a Leader already
+  // beside a wild group, the guard of an object or the other Leader has no path (the broken line out of the zone and
+  // back in) — both for the player's map paths only (findPath's `meet`): without it, as before (the bot); molecules change hands at a meeting (giveMolecule moves one, never copies; the copy is assembled)
+  run("newGame({ kingdom: 'arthropods', difficulty: 'medium', seed: 1 }); G.map.seen = G.map.seen.map(() => 1); capital().b.incubator = 1; G.stock.protein = 200; G.stock.sugar = 200; hireLeader(capital())");
+  {
+    const c = run('[capital().x, capital().y]');
+    const far = run(`(() => { const l = G.leaders[0]; for (let d = 3; d < 6; d++) for (let y = ${c[1]} - d; y <= ${c[1]} + d; y++) for (let x = ${c[0]} - d; x <= ${c[0]} + d; x++)
+      if (inMap(x, y) && walkable(l, x, y) && !objectTile(x, y) && !zoneAt(x, y) && Math.max(Math.abs(x - ${c[0]}), Math.abs(y - ${c[1]})) === d) return [x, y]; return null; })()`);
+    run(`G.leaders[0].x = ${c[0]}; G.leaders[0].y = ${c[1]}; G.leaders[1].x = ${far[0]}; G.leaders[1].y = ${far[1]}; G.leaders[1].army = [makeStack('trilobite', 5)]`);
+    const p = run(`(() => { const p = findPath(G.leaders[0], ${far[0]}, ${far[1]}, false, true); return p && p.steps[p.steps.length - 1]; })()`);
+    ok(p && Math.max(Math.abs(p.x - far[0]), Math.abs(p.y - far[1])) === 1, '15a: a path to the other Leader ends beside it: ' + JSON.stringify(p));
+    ok(!run(`findPath(G.leaders[0], ${far[0]}, ${far[1]})`), '15a: without `meet` (the bot) no path onto the other Leader, as before');
+    run(`G.leaders[0].x = ${p.x}; G.leaders[0].y = ${p.y}`);
+    ok(!run(`findPath(G.leaders[0], ${far[0]}, ${far[1]}, false, true)`), '15a: beside the other Leader: no path (the meeting is at once)');
+    // the guard of the Limestone Rock: from a tile beside the guard (and the rock) no path, before 15a a way out and back in
+    const g = run("(() => { const o = objectById('srcLime'), n = guardOf(o), l = G.leaders[0]; for (const [dx, dy] of [[1, 1], [0, 1], [1, 0], [-1, 1], [1, -1], [0, -1], [-1, 0], [-1, -1]]) { const x = n.x + dx, y = n.y + dy; if (walkable(l, x, y) && !objectTile(x, y)) { l.x = x; l.y = y; return [o.x, o.y, x, y]; } } return null; })()");
+    ok(g && !run(`findPath(G.leaders[0], ${g[0]}, ${g[1]}, false, true)`) && !run('findPath(G.leaders[0], guardOf(objectById("srcLime")).x, guardOf(objectById("srcLime")).y, false, true)'), '15a: beside the guard: no path to the rock nor to the guard: ' + JSON.stringify(g));
+    ok(g && run(`findPath(G.leaders[0], ${g[0]}, ${g[1]})`), '15a: without `meet` (the bot, quests) the old way from beside the guard stays');
+    run(`planPath(G.leaders[0], ${g[0]}, ${g[1]}, true)`);
+    ok(!run('G.leaders[0].plan'), '15a: beside the guard: no plan is kept (no line drawn)');
+    // molecules at the meeting
+    run(`G.leaders[0].x = ${far[0]} - Math.sign(${far[0]} - ${c[0]}); G.leaders[0].y = ${far[1]}; G.bp.known.push('chitin'); G.bp.store.chitin = 1; equip(G.leaders[0], 'chitin')`);
+    ok(run('leaderBeside(G.leaders[0]) === G.leaders[1]'), '15a: the Leaders stand side by side');
+    const g1 = run("giveMolecule(G.leaders[0], G.leaders[1], 'chitin')");
+    ok(g1.ok && run("G.leaders[1].mol.includes('chitin') && !G.leaders[0].mol.includes('chitin') && artifactCount('chitin') === 1"), '15a: Give moves chitin to the other Leader (one in all): ' + JSON.stringify(g1));
+    ok(!run("giveMolecule(G.leaders[0], G.leaders[1], 'chitin')").ok, '15a: a molecule the Leader does not carry is not given');
+    run('G.stock.C = 999; G.stock.N = 999; G.stock.P = 999; G.stock.sugar = 999; G.stock.protein = 999');
+    const a1 = run("assemble('chitin', null, G.leaders[0])");
+    ok(a1.ok && a1.to === 'leader' && run("G.leaders[0].mol.includes('chitin') && artifactCount('chitin') === 2"), '15a: the copy for the first Leader is assembled at the usual cost: ' + JSON.stringify(a1));
+    const g2 = run("giveMolecule(G.leaders[1], G.leaders[0], 'chitin')");
+    ok(!g2.ok && /never carries two/.test(g2.why), '15a: a Leader never gets a second chitin: ' + JSON.stringify(g2));
+    run("G.leaders[1].x = G.leaders[0].x + 3; G.leaders[1].y = G.leaders[0].y");
+    ok(!run("giveMolecule(G.leaders[0], G.leaders[1], 'chitin')").ok, '15a: no gift when the Leaders do not stand side by side');
+  }
   // amphibious: an army of soil bacteria and Ichthyostega goes everywhere
   for (const [k, u] of [['micro', 'soilBacterium'], ['sea', 'ichthyostega']]) {
     ch2(k);

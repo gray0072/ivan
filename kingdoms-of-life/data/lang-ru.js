@@ -1264,7 +1264,6 @@ const TEXT_RU = {
 
   // ── session 7a: the colony screen (as HMM3's town), splitting stacks, the path round objects ──
   "Capital (C)": "Столица (C)", // context: the tool button that opens the capital's screen; C is its key
-  "The path is drawn: tap the colony again to swim in, or tap here to open it now.": "Путь проложен: нажми на колонию ещё раз, чтобы заплыть в неё, или нажми здесь, чтобы открыть её сейчас.",
   "How many stay": "Сколько останется",
   "All": "Все",
   "None": "Никого",
@@ -4126,4 +4125,16 @@ const TEXT_RU = {
   "Play chapter 6": "Играть главу 6",
   "Cenozoic: mammals, grass, whales and the ice": "Кайнозой: млекопитающие, трава, киты и лёд",
   "Cheat: chapter 6": "Чит: глава 6",
+  // ── session 15a: the map's chip and the meeting of Leaders (ui/maptap.js, ui/meet.js) ──
+  "Meet {name}": "Встреча: {name}",
+  "Stacks and molecules change hands. A meeting costs no move points.": "Отряды и молекулы переходят от одного Вожака к другому. Встреча не тратит очков хода.",
+  "{name} carries no molecules.": "{name}: молекул нет.",
+  "{name} carries one too.": "{name}: такая уже есть.",
+  "Give to {name}": "Отдать: {name}",
+  "Assemble one for {name}": "Собрать ещё одну: {name}",
+  "{a} meets {b}": "Встреча: {a} и {b}",
+  "Select {name}": "Выбрать: {name}",
+  "Select": "Выбрать", // context: the button over another Leader on the map: makes it the selected Leader
+  "{name} carries {mol} now: {bonus}": "{name} теперь несёт {mol}: {bonus}",
+  "All {n} molecule slots of {name} are taken: take one off first.": "Все {n} ячейки для молекул у Вожака {name} заняты: сначала сними одну.",
 };

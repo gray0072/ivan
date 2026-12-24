@@ -57,6 +57,7 @@
 //   Session 15b (s15b-*, see s15b below; SHOTS_PART=s15b): stacks and creature cards (the owner's notes 2, 3, 11, 14–16, 18, 19).
 //   Session 15d (s15d-*, see s15d below; SHOTS_PART=s15d): the look of the Leaders and of my things (notes 5, 6, 8, 9, 12, 17).
 //   Session 16a (a16-*, see a16 below; SHOTS_PART=a16): chapter 6's frame (the Earth screen, the start card, the map).
+//   Session 15a (s15a-*, see s15a below; SHOTS_PART=s15a): the map's one tap model and the meeting of Leaders (the owner's notes 1, 13).
 
 const PICK = process.env.SHOTS ? process.env.SHOTS.split(',') : null;
 
@@ -92,6 +93,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 's15b') { await s15b({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'f14') { await f14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 's15d') { await s15d({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 's15a') { await s15a({ phone, ev, ev0, sleep, log, tap, snap }); return; }
 
   for (const lang of ['en', 'ru']) {
     await ev(`I18N.set('${lang}'); Play.toStart && G && Play.toStart(); Start.show(); true`);
@@ -1278,6 +1280,7 @@ async function b12({ phone, ev, ev0, sleep, log, tap, snap }) {
         G.map.seen[idx(l.x + 1, l.y + 1)] = 1; Render.reset(); Render.dirty(); return [l.x + 1, l.y + 1]; })()`);
       await sleep(300);
       await tapTile(s0[0], s0[1]);
+      await tapTile(s0[0], s0[1]);   // (session 15a: a wild group beside the Leader: the first tap shows the chip, the second the fight card)
       await snap('b12-standoff-' + t);
       // two weeks: the forest round the capital
       await ev(`(() => { UI.closeAll(); G.neutrals = G.neutrals.filter((n) => n.id !== 'gTree'); for (let d = 0; d < 14; d++) endDay(); UI.closeAll(); UI.clearToasts();
@@ -1966,7 +1969,8 @@ async function c13({ phone, ev, ev0, sleep, log, tap, snap }) {
       await ev(`(() => { UI.closeAll(); UI.clearToasts(); const l = selLeader(); l.plan = null; Render.invalidatePath && Render.invalidatePath(); return true; })()`);
       // the drink at the waterhole wh1 (20,12): a tap shows the way and the card, a second tap walks
       await tapTile(20, 12);
-      await ev(`(() => { UI.closeAll(); return true; })()`);
+      // (session 15a: the first tap shows the chip and the travel warning toast, which covers the waterhole at 740 × 360)
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); return true; })()`);
       await tapTile(20, 12);
       await waitFor(`selLeader().x === 20 && selLeader().y === 12`, 4000);
       await sleep(300);
@@ -2428,8 +2432,11 @@ async function d13({ phone, ev, ev0, sleep, log, tap, snap }) {
     await sleep(500);
     for (let k = 0; k < 4; k++) {
       await tapTile(x, y);
+      // (session 15a: the first tap draws the path and shows the chip over the thing: its first button opens the card)
+      const c = await ev0(`(() => { const e = document.querySelector('#tapChip:not([hidden]) .btn'); if (!e) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);
+      if (c) { await tap(c[0], c[1]); await sleep(350); }
       if (await ev0(`!!document.querySelector('${sel}')`)) return true;
-      await ev(`(() => { UI.closeAll(); Render.reset(); Render.dirty(); return true; })()`); await sleep(600);
+      await ev(`(() => { UI.closeAll(); MapTap.clear(); Render.reset(); Render.dirty(); return true; })()`); await sleep(600);
     }
     log('ERROR ' + name + ': no ' + sel);
     return false;
@@ -2650,8 +2657,11 @@ async function d14({ phone, ev, ev0, sleep, log, tap, snap }) {
     await sleep(500);
     for (let k = 0; k < 4; k++) {
       await tapTile(x, y);
+      // (session 15a: the first tap draws the path and shows the chip over the thing: its first button opens the card)
+      const c = await ev0(`(() => { const e = document.querySelector('#tapChip:not([hidden]) .btn'); if (!e) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);
+      if (c) { await tap(c[0], c[1]); await sleep(350); }
       if (await ev0(`!!document.querySelector('${sel}')`)) return true;
-      await ev(`(() => { UI.closeAll(); Render.reset(); Render.dirty(); return true; })()`); await sleep(600);
+      await ev(`(() => { UI.closeAll(); MapTap.clear(); Render.reset(); Render.dirty(); return true; })()`); await sleep(600);
     }
     log('ERROR ' + name + ': no ' + sel);
     return false;
@@ -2723,7 +2733,8 @@ async function d14({ phone, ev, ev0, sleep, log, tap, snap }) {
       await ev(`(() => { UI.closeAll(); UI.clearToasts(); const l = selLeader(); l.y = 17; l.mp = 20; l.plan = null; Camera.centerOn(33, 16, true); Render.reset(); Render.dirty(); HUD.update(); return true; })()`);
       await sleep(400);
       await tapTile(33, 16);
-      if (await ev0(`!!document.querySelector('#win')`)) await tapAt('#win [data-act=go]');
+      // (session 15a: the first tap draws the path and shows the chip, the second walks)
+      if (await ev0(`UI.isOpen() && !!document.querySelector('#win [data-act=go]')`)) await tapAt('#win [data-act=go]'); else await tapTile(33, 16);
       for (let k = 0; k < 20 && !(await ev0(`selLeader().y === 16`)); k++) await sleep(300);
       await sleep(500);
       if (!(await ev0(`[...document.querySelectorAll('.toast')].some((e) => e.textContent.includes(tr('End day')))`))) log('ERROR the raft did not refuse with End day');
@@ -2894,6 +2905,96 @@ async function s15d({ phone, ev, ev0, sleep, log, tap, snap }) {
       await tapAt('#win [data-act=book]');
       if (!(await ev0(`UI.name === 'book'`))) log('ERROR the Blueprint Book button of the lair did not open the book');
       await ev(`(() => { UI.closeAll(); UI.clearToasts(); Play.toStart(); return true; })()`);
+    }
+  }
+}
+// session 15a (the owner's notes 1 and 13), by real taps, EN RU SV, 873 × 393 and 740 × 360: the first tap on a blueprint
+// draws the path and shows the chip "Info" under it (40 px, the card opens from it), the second tap walks onto it; the
+// Leader beside the guard of the Limestone Rock: a tap on the rock draws no path (no broken line) and shows the chip, the
+// second tap opens the guard's fight card; another Leader three tiles away: the first tap draws the path to beside it and
+// shows "Select" (it selects that Leader), the second tap walks there and opens the meeting; in the meeting a stack
+// moved to the other Leader by two taps, a molecule given, "Assemble one for …" opens the blueprint for that Leader;
+// the capital tapped from afar: the path and "Open".
+async function s15a({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]')) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (r) { if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high'); await tap(r[0], r[1]); await sleep(350); } else log('ERROR no ' + sel);
+  };
+  const tapTile = async (x, y) => {
+    for (let k = 0; k < 20 && (await ev0(`!!Camera.glide`)); k++) await sleep(150);
+    const p = await ev0(`(() => { const p = Camera.toScreen(${x} + 0.5, ${y} + 0.5); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(400);
+  };
+  const chip = () => ev0(`(() => { const e = document.getElementById('tapChip'); return e && !e.hidden ? e.textContent : null; })()`);
+  const waitFor = async (js, ms) => { for (let t = 0; t < ms; t += 250) { if (await ev0(js) === true) return true; await sleep(250); } return false; };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      // a blueprint: tap 1 the path and the chip, the chip opens the card, tap 2 walks onto it
+      const bp = await ev0(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', false); I18N.set('${lang}');
+        Play.newGame('arthropods', 'medium', 1); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1; Cheats.revealMap();
+        const l = selLeader(), o = G.objects.filter((o) => o.t === 'blueprint' && !guardOf(o) && findPath(l, o.x, o.y)).sort((a, b) => findPath(l, a.x, a.y).total - findPath(l, b.x, b.y).total)[0];
+        Camera.zoom = 1.3; Camera.clamp(); Camera.centerOn(o.x, o.y); Render.reset(); Render.dirty(); return [o.x, o.y, o.id]; })()`);
+      await sleep(500);
+      await tapTile(bp[0], bp[1]);
+      if (!(await chip()) || !(await ev0(`!!selLeader().plan && !UI.name`))) log('ERROR ' + t + ': the first tap on the blueprint did not draw the path with the chip: ' + await chip());
+      await snap('s15a-chip-' + t);
+      await tapAt('#tapChip .btn');
+      if (await ev0('UI.name') !== 'object') log('ERROR ' + t + ': the chip did not open the card');
+      await snap('s15a-card-' + t);
+      await ev(`(() => { UI.closeAll(); return true; })()`);
+      await tapTile(bp[0], bp[1]);
+      if (!(await waitFor(`!objectById('${bp[2]}')`, 5000))) log('ERROR ' + t + ': the second tap did not walk onto the blueprint');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); return true; })()`);
+      // beside the guard of the Limestone Rock: no path, the chip; the second tap: the guard's fight card
+      const g = await ev0(`(() => { const o = objectById('srcLime'), n = guardOf(o), l = selLeader(); l.mp = 12; l.plan = null;
+        for (const [dx, dy] of [[1, 1], [0, 1], [1, 0], [-1, 1], [1, -1], [-1, 0]]) { const x = n.x + dx, y = n.y + dy; if (walkable(l, x, y) && !objectTile(x, y)) { l.x = x; l.y = y; break; } }
+        Camera.centerOn(o.x, o.y); Render.reset(); Render.dirty(); return [o.x, o.y]; })()`);
+      await sleep(400);
+      await tapTile(g[0], g[1]);
+      if (!(await chip()) || (await ev0(`!!selLeader().plan`))) log('ERROR ' + t + ': beside the guard a tap drew a path or no chip');
+      await snap('s15a-beside-' + t);
+      await tapTile(g[0], g[1]);
+      if (await ev0('UI.name') !== 'fight') log('ERROR ' + t + ': the second tap beside the guard did not open its fight card: ' + await ev0('UI.name'));
+      await snap('s15a-fight-' + t);
+      // another Leader: Select, then the walk and the meeting
+      const m = await ev0(`(() => { UI.closeAll(); UI.clearToasts(); const c = capital(); c.b.incubator = 1; G.stock.sugar = 300; G.stock.protein = 300; hireLeader(c); const m = G.leaders[1], l = selLeader(); l.x = c.x; l.y = c.y; l.mp = 12; l.plan = null;
+        const t = []; for (let y = c.y - 4; y <= c.y + 4; y++) for (let x = c.x - 4; x <= c.x + 4; x++) if (inMap(x, y) && walkable(l, x, y) && !objectTile(x, y) && !zoneAt(x, y) && Math.max(Math.abs(x - c.x), Math.abs(y - c.y)) === 3) t.push([x, y]);
+        m.x = t[0][0]; m.y = t[0][1]; m.army = [makeStack('trilobite', 6)]; G.bp.known.push('chitin'); G.bp.store.chitin = 1; equip(l, 'chitin');
+        Camera.centerOn((l.x + m.x) / 2, (l.y + m.y) / 2); Render.reset(); Render.dirty(); HUD.update(); return [m.x, m.y]; })()`);
+      await sleep(400);
+      await tapTile(m[0], m[1]);
+      if (!/\S/.test((await chip()) || '') || !(await ev0(`!!selLeader().plan`))) log('ERROR ' + t + ': the first tap on the other Leader drew no path or no chip');
+      await snap('s15a-select-' + t);
+      await tapAt('#tapChip .btn');
+      if (await ev0('G.sel') !== 1) log('ERROR ' + t + ': Select did not select the other Leader');
+      await ev(`(() => { G.sel = 0; HUD.update(); Render.invalidatePath(); return true; })()`);
+      await tapTile(m[0], m[1]);
+      await tapTile(m[0], m[1]);
+      if (!(await waitFor(`UI.name === 'meet'`, 5000))) log('ERROR ' + t + ': the walk to the other Leader did not open the meeting: ' + await ev0('UI.name'));
+      const mp = await ev0('selLeader().mp');
+      await snap('s15a-meet-' + t);
+      await tapAt('#win .slot[data-side=army][data-j="0"]');
+      await tapAt('#win .slot[data-side=other][data-j="1"]');
+      if (await ev0('UI.name') === 'meet' && (await ev0('!!document.querySelector("#win .splitDlg")'))) { await tapAt('#win [data-act=sOk]'); }
+      if (!(await ev0(`G.leaders[1].army.length === 2 && G.leaders[1].army[1].u === G.leaders[0].army[0].u`))) log('ERROR ' + t + ': no stack moved to the other Leader');
+      if (await ev0('selLeader().mp') !== mp) log('ERROR ' + t + ': the meeting cost move points');
+      await snap('s15a-moved-' + t);
+      await tapAt('#win [data-act=give]');
+      if (!(await ev0(`G.leaders[1].mol.includes('chitin') && !G.leaders[0].mol.includes('chitin')`))) log('ERROR ' + t + ': Give did not move the chitin');
+      await ev(`(() => { const b = document.querySelector('#win .body'); b.scrollTop = 4000; return true; })()`);
+      await snap('s15a-mols-' + t);
+      await tapAt('#win [data-act=copy]');
+      if (!(await ev0(`UI.name === 'blueprint'`))) log('ERROR ' + t + ': "Assemble one for" did not open the blueprint');
+      await snap('s15a-copy-' + t);
+      // the capital from afar: the path and Open
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); MapTap.clear(); const c = capital(); Camera.centerOn(c.x, c.y); Render.reset(); Render.dirty(); return true; })()`);
+      const c = await ev0('[capital().x, capital().y]');
+      await sleep(400);
+      await tapTile(c[0], c[1]);
+      if (!(await chip()) || !(await ev0(`!!selLeader().plan`))) log('ERROR ' + t + ': the capital from afar: no path or no chip');
+      await snap('s15a-town-' + t);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); MapTap.clear(); Play.toStart(); return true; })()`);
     }
   }
 }

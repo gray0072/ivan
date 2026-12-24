@@ -423,27 +423,29 @@ const Cards = (() => {
     const sk = Object.keys(l.skills).filter((k) => l.skills[k]);
     if (sk.length) html += line(tr('Skills: {list}.', { list: sk.map((k) => tr(SKILLS[k].name) + ' ' + ['I', 'II', 'III'][l.skills[k] - 1]).join(', ') }));
     // the army as HMM3's slots: split a stack into a free slot, merge two of the same kind, swap (ui/troops.js)
-    // session 11b, two realms: the army's realm as one icon (a mixed army moves only where the realms meet), and the
-    // other Leader standing beside it: a second row, stacks swap between the two (sim/realms.js moveBetween)
-    const m = twoRealms() ? leaderBeside(l) : null;
-    const at = 'leader:' + l.id + (m ? '+' + m.id : ''), armyOf = (side) => (side === 'other' ? m.army : l.army);
+    // session 11b, two realms: the army's realm as one icon (a mixed army moves only where the realms meet). Session 15a
+    // (the owner's note 1): another Leader standing beside it — Meet opens the meeting window (ui/meet.js: both armies and
+    // their molecules), in every chapter; the card keeps this Leader's own row (11b showed a second row here)
+    const mb = leaderBeside(l);
+    if (mb) html += '<div class="decide"><button class="btn primary" data-act="meet">' + tr('Meet {name}', { name: esc(tr(mb.name)) }) + '</button>' +
+      '<span class="grey">' + tr('Stacks and molecules change hands. A meeting costs no move points.') + '</span></div>';
+    const at = 'leader:' + l.id, armyOf = () => l.army;
     const rk = armyRealmKey(l.army);
     html += '<h3>' + tr('Army') + (rk && l.army.length ? ' <span class="realmTag">' + Txt.realm(rk) + '</span>' : '') + '</h3>';
     if (rk === 'mixed') html += line(tr('A mixed army moves only where water and land meet: the coast and the fords.'), 'warn');
     // session 12d: an army of flyers only (spec/chapter3.md › 9.2) crosses the river anywhere
     else if (twoRealms() && armyFlies(l.army) && rk !== 'both') html += line(tr('Flying army: crosses rivers. It never stops over the water.'), 'ok');
     // (session 15b: a strength bar on each slot against the strongest stack of the rows; Info in the hint)
-    const max = Troops.maxStrength(l.army, m ? m.army : []);
-    html += (l.army.length || m ? '<div class="armySlots">' + Troops.row(at, 'army', l.army, { names: true, max }) +
-      (m ? '<h3>' + esc(tr(m.name)) + (armyRealmKey(m.army) && m.army.length ? ' <span class="realmTag">' + Txt.realm(armyRealmKey(m.army)) + '</span>' : '') + '</h3>' + Troops.row(at, 'other', m.army, { names: true, max }) : '') +
-      (Troops.dialog(at) ? Troops.dialogHtml(at, armyOf, { army: m ? esc(tr(l.name)) : tr('Stays'), other: m ? esc(tr(m.name)) : '' }) : '<div class="tActs">' + Troops.hint(at, armyOf) + '</div>') + '</div>'
+    const max = Troops.maxStrength(l.army);
+    html += (l.army.length ? '<div class="armySlots">' + Troops.row(at, 'army', l.army, { names: true, max }) +
+      (Troops.dialog(at) ? Troops.dialogHtml(at, armyOf, { army: tr('Stays') }) : '<div class="tActs">' + Troops.hint(at, armyOf) + '</div>') + '</div>'
       : line(tr('No army: hire creatures in the capital.'), 'warn'));
     html += BlueprintUI.leaderMolecules(l);
     if (col && !data.back) html += '<div class="decide"><button class="btn" data-act="capital">' + tr('Open the colony') + '</button></div>';
-    const move = (from, to, n) => (from.side !== to.side ? moveBetween(l, m, from, to, n) : rearrange(armyOf(from.side), from.i, to.j, n));
-    const troops = Troops.actions(at, armyOf, move, () => { Save.save(); UI.refresh(); Render.invalidatePath(); }, m ? (side) => side === 'army' || armyCount(m.army) > 0 : () => false,
-      { back: { name: 'leader', data }, ownerOf: (side) => (side === 'other' ? m : l) });
-    return { html, cls: 'wide', actions: Object.assign(troops, { capital: () => UI.open('colony', { col }), skill: () => UI.open('skill', { l, back: { name: 'leader', data } }) }, BlueprintUI.leaderActions(l, data)),
+    const move = (from, to, n) => rearrange(l.army, from.i, to.j, n);
+    const troops = Troops.actions(at, armyOf, move, () => { Save.save(); UI.refresh(); Render.invalidatePath(); }, () => false,
+      { back: { name: 'leader', data }, ownerOf: () => l });
+    return { html, cls: 'wide', actions: Object.assign(troops, { meet: () => UI.open('meet', { l, m: mb }), capital: () => UI.open('colony', { col }), skill: () => UI.open('skill', { l, back: { name: 'leader', data } }) }, BlueprintUI.leaderActions(l, data)),
       onOpen: (win) => { drawPics(win); Troops.draw(win); Troops.wire(win); } };
   };
 

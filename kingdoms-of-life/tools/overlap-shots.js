@@ -54,6 +54,8 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // session 15b screens: s15b-settle, s15b-town, s15b-picked, s15b-dismiss, s15b-creature, s15b-signs, s15b-nest-signs,
 // s15b-leader, s15b-skill, s15b-join, s15b-battle (stacks and creature cards)
 // session 15d screens: s15d-map, s15d-atlas, s15d-bp, s15d-quest, s15d-lair (the look of the Leaders and of my things)
+// session 15a screens: s15a-chip, s15a-beside, s15a-select, s15a-leader-meet, s15a-meet, s15a-meet-picked, s15a-meet-mols
+// (the map's tap model and the meeting of Leaders)
 // session 14c screens: l14-hud, l14-light, l14-light-bottom, l14-threat, l14-pulse, l14-pulse-bottom, l14-hud-dark, l14-light-dark,
 // l14-light-dark-bottom, l14-starve, l14-surv, l14-surv-bottom, l14-nest, l14-refuse, l14-join, l14-asm-sucrose, l14-asm-melanin,
 // l14-asm-collagen (chapter 5's light and the dark)
@@ -590,6 +592,31 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
         const o = G.objects.find((x) => x.t === 'lair'); reveal(o.x, o.y, 2); Camera.centerOn(o.x, o.y, true); Render.reset(); UI.open('object', { obj: o }); return true; })()`);
       await snap('s15d-lair');
       await ev(`(() => { UI.closeAll(); UI.clearToasts(); return true; })()`);
+      // session 15a (the owner's notes 1 and 13): the chip over a tapped blueprint with its path, the chip over a rock
+      // whose guard the Leader stands beside (no path), the chip Select over the other Leader with the path to it, the
+      // Leader card with Meet, the meeting window (its rows, a stack picked, its molecules)
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Play.newGame('arthropods', 'medium', 1); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1; Cheats.revealMap();
+        const l = selLeader(), o = G.objects.filter((o) => o.t === 'blueprint' && !guardOf(o) && findPath(l, o.x, o.y)).sort((a, b) => findPath(l, a.x, a.y).total - findPath(l, b.x, b.y).total)[0];
+        Camera.zoom = 1.3; Camera.clamp(); Camera.centerOn(o.x, o.y); Render.reset(); Play.planTo(o.x, o.y); return true; })()`);
+      await snap('s15a-chip');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); const o = objectById('srcLime'), n = guardOf(o), l = selLeader();
+        for (const [dx, dy] of [[1, 1], [0, 1], [1, 0], [-1, 1]]) { const x = n.x + dx, y = n.y + dy; if (walkable(l, x, y) && !objectTile(x, y)) { l.x = x; l.y = y; break; } }
+        Camera.centerOn(o.x, o.y); Render.reset(); Play.planTo(o.x, o.y); return true; })()`);
+      await snap('s15a-beside');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); const c = capital(); c.b.incubator = 1; G.stock.sugar = 300; G.stock.protein = 300; hireLeader(c); const m = G.leaders[1], l = selLeader(); l.x = c.x; l.y = c.y; l.mp = 12;
+        const t = []; for (let y = c.y - 4; y <= c.y + 4; y++) for (let x = c.x - 4; x <= c.x + 4; x++) if (inMap(x, y) && walkable(l, x, y) && !objectTile(x, y) && !zoneAt(x, y) && Math.max(Math.abs(x - c.x), Math.abs(y - c.y)) === 3) t.push([x, y]);
+        m.x = t[0][0]; m.y = t[0][1]; m.army = [makeStack('trilobite', 6)]; G.bp.known.push('chitin', 'formicAcid'); G.bp.store.chitin = 1; G.bp.store.formicAcid = 1; equip(l, 'chitin'); equip(m, 'formicAcid');
+        Camera.centerOn((l.x + m.x) / 2, (l.y + m.y) / 2); Render.reset(); Play.planTo(m.x, m.y); return true; })()`);
+      await snap('s15a-select');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); MapTap.clear(); const l = selLeader(), m = G.leaders[1]; l.x = m.x + (m.x > 1 ? -1 : 1); l.y = m.y; l.plan = null; Render.reset(); UI.open('leader', { l }); return !!leaderBeside(l); })()`);
+      await snap('s15a-leader-meet');
+      await ev(`(() => { document.querySelector('#win [data-act=meet]').click(); return UI.name; })()`);
+      await snap('s15a-meet');
+      await ev(`(() => { document.querySelector('#win .slot[data-side=army][data-j="0"]').click(); return true; })()`);
+      await snap('s15a-meet-picked');
+      await ev(`(() => { document.querySelector('#win .slot[data-side=army][data-j="0"]').click(); return true; })()`);
+      await scroll(4000); await snap('s15a-meet-mols');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); MapTap.clear(); return true; })()`);
       // session 13c: the monsoon — the HUD chip on a wet week with the wadi a river, the calendar (and its bottom), a
       // waterhole's card, the Leader card after a drink, the week's pop-up of the first dry week, the wadi dry, a desert
       // settlement's Meadow with this and next week's Water, the salt crystal in Advanced (its + and − corners, a wrong

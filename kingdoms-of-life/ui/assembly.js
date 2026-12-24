@@ -19,6 +19,8 @@
 //   - The last right piece assembles the molecule (sim/blueprints.js assemble: the atoms are paid, an artifact goes
 //     on the selected Leader or to the store); the screen then shows the whole molecule, what it does, the atoms paid
 //     and the way on (the building's row in the capital, the Leader card).
+//   - Session 15a: `for` (a Leader's id, the meeting window's "Assemble one for …", ui/meet.js): the artifact goes on that
+//     Leader instead of the selected one.
 //   - Space / Enter never spend: the view has no default button, so they go back (ui/windows.js). Closing returns to
 //     where the screen was opened from (data.back).
 // The placement in progress stays while the game runs (reopening the same blueprint goes on with it). A piece put in
@@ -175,6 +177,7 @@ const Assembly = (() => {
     const id = data.mol;
     if (!MOLECULES[id]) return null;
     if (!A || A.mol !== id || A.game !== G) reset(id);
+    A.for = (data.for && G.leaders.find((l) => l.id === data.for)) || null;   // session 15a: the meeting's copy for that Leader
     const { state, can } = stateOf(), md = mode();
     let html = '<div class="asm ' + md + '" data-state="' + state + '">';
     html += '<div class="asmHead"><h2>' + Txt.mol(id) + '</h2><span id="asmInfo" class="asmInfo">' + headInfo(state) + '</span>' +
@@ -189,7 +192,7 @@ const Assembly = (() => {
       // a mode switch before the first piece: the ready part of the new mode
       sci: (b) => { Settings.set('science', b.dataset.v); if (!A.hist.length && !A.done) reset(id); A.msg = null; A.bad = null; UI.refresh(); },
       toBuilding: () => ColonyUI.go({ kind: 'build', key: MOLECULES[id].opens }),
-      leader: () => UI.open('leader', { l: selLeader() }),
+      leader: () => UI.open('leader', { l: A.for || selLeader() }),
       again: () => { reset(id); UI.refresh(); },
       go: (b) => ColonyUI.go(JSON.parse(b.dataset.go), { name: 'blueprint', data })
     };
@@ -416,7 +419,7 @@ const Assembly = (() => {
     update();
   }
   function finish() {
-    const r = assemble(A.mol, A.placed, selLeader());
+    const r = assemble(A.mol, A.placed, A.for || selLeader());
     if (!r.ok) { A.msg = Txt.why(r); update(); return; }
     A.done = r; A.sel = null; A.msg = null; A.bad = null;
     Save.save(); HUD.update(); Render.dirty();

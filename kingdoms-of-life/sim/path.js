@@ -6,7 +6,10 @@
 // over seen tiles; a neutral's tile is never entered; a neutral's zone may be entered, but the move ends there (and
 // from inside a zone a Leader can only step out of it). Each step is marked with the day it is walked: day 0 is today
 // (the Leader's move points left), then a full day's points each. An object a neutral guards is not entered until the
-// guard is beaten in battle (sim/battle.js): a path to it, like a path to a neutral, ends next to the guard.
+// guard is beaten in battle (sim/battle.js): a path to it, like a path to a neutral, ends next to the guard. Session 15a,
+// for the player's map taps only (`meet`, the plan's flag; the bot, quests and the mentor ask without it, as before):
+// a path to another Leader of the player's ends next to it (the meeting); a Leader already next to the neutral or the
+// Leader it goes to has no path (null), never a way out of the zone and back in.
 // Objects block the way as in HMM3 (session 7a): a tile with an object or a colony (a source, a blueprint, Marine Snow,
 // a fossil, a spring, a site, a current, a whirlpool, the Lair, the capital, a settlement) is entered only as the path's
 // last tile, its target, never passed through — so an object's effect fires only where the player sent the Leader
@@ -56,10 +59,16 @@ function objectTile(x, y) { return !!(objectAt(x, y) || colonyAt(x, y)); }
 
 // the cheapest path to (tx, ty) → { steps: [{ x, y, cost, day, today }], total, days, target } or null.
 // A neutral's tile as the target: the path ends on the best tile next to it. anyRealm: the realm rule off (session 11b).
-function findPath(leader, tx, ty, anyRealm) {
+// meet (session 15a): the player's map path — another Leader's tile as a target too, none from beside the target.
+function findPath(leader, tx, ty, anyRealm, meet) {
   if (!inMap(tx, ty) || (tx === leader.x && ty === leader.y)) return null;
-  // a neutral, or an object it guards: the path ends next to the neutral
-  const goalNeutral = neutralAt(tx, ty) || (isSeen(tx, ty) ? guardOf(objectAt(tx, ty)) : null);
+  // a neutral, or an object it guards: the path ends next to the neutral; session 15a: another Leader of the player's
+  // (a meeting, ui/meet.js): the path ends next to it too
+  const other = meet && isSeen(tx, ty) ? leaderAt(tx, ty) : null;
+  const goalNeutral = neutralAt(tx, ty) || (isSeen(tx, ty) ? guardOf(objectAt(tx, ty)) : null) || (other && other !== leader ? other : null);
+  // session 15a (the owner's note 13): a Leader already next to it needs no path — the search went out of the
+  // neutral's zone and back in to another tile beside it, a broken line drawn beside the thing
+  if (meet && goalNeutral && Math.max(Math.abs(goalNeutral.x - leader.x), Math.abs(goalNeutral.y - leader.y)) <= 1) return null;
   if (!goalNeutral && !walkable(leader, tx, ty, anyRealm)) return null;
   const gx = goalNeutral ? goalNeutral.x : tx, gy = goalNeutral ? goalNeutral.y : ty;
   const w = G.map.w, n = w * G.map.h;

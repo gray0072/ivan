@@ -10,7 +10,9 @@
 // arrow, Render.mark), session 11b: the realm border a refused path stops at (a red dashed step and a red ring with a
 // cross, Render.block); after the catastrophe a vanished biome is drawn as dry land with ice, a biome that became cold
 // with frost, the dead capital grey; Render.catShow plays the catastrophe on the map before its window (session 9c);
-// the Danger / Life map layer (session 10c, render/layers.js: Layers.drawUnder after the ground, drawOver before the fog).
+// the Danger / Life map layer (session 10c, render/layers.js: Layers.drawUnder after the ground, drawOver before the fog);
+// session 15a: the path of a Leader at home starts at its flag beside the dome; each frame places the chip over a tapped
+// thing (ui/maptap.js MapTap.place).
 // The ground is cached in an
 // offscreen canvas (GROUND_CACHE_PX a tile) and the fog in a small one (FOG_CACHE_PX a tile, drawn smoothed); a frame
 // is drawn only when something changed (Render.dirty()), never at rest. The device pixel ratio is at most MAX_DPR. On
@@ -630,6 +632,8 @@ const Render = (() => {
       ctx.strokeStyle = 'rgba(255,255,255,' + (1 - k) + ')'; ctx.lineWidth = 3;
       ctx.strokeRect(p.x + 2, p.y + 2, T - 4, T - 4);
     }
+    // session 15a: the chip over a tapped thing follows the map (ui/maptap.js)
+    if (typeof MapTap !== 'undefined') MapTap.place();
   }
 
   // a forest tile: three young trees (a dark green crown on a short trunk) over the ground, in the tile at o (top-left)
@@ -694,6 +698,8 @@ const Render = (() => {
     if (!p) return;
     const l = selLeader();
     let prev = Camera.toScreen(l.x + 0.5, l.y + 0.5);
+    // session 15a: a Leader at home is drawn beside the dome (SHARE_SHIFT): the path starts at its flag, not between
+    if (colonyAt(l.x, l.y) && leaderPos(l, performance.now()).t >= 1) prev.x += T * SHARE_SHIFT;
     ctx.lineCap = 'round';
     p.steps.forEach((st, i) => {
       const c = Camera.toScreen(st.x + 0.5, st.y + 0.5);

@@ -955,3 +955,16 @@ body.catShowOn #hud, body.catShowOn #tools, body.catShowOn #toast, body.catShowO
 .tolHelp ul { margin: 4px 0; padding-left: 18px; }
 .tolHelp li { margin: 3px 0; line-height: 1.3; }
 .creatureWin .cardHead .pic { background: none; }
+
+/* ---------- session 15a: the chip over a tapped thing on the map (ui/maptap.js), the meeting of Leaders (ui/meet.js) ---------- */
+#tapChip { position: fixed; z-index: 8; display: flex; gap: 6px; pointer-events: none; }
+#tapChip .btn { pointer-events: auto; background: rgb(12,27,43); border-color: #6ea6e6; box-shadow: 0 2px 8px rgba(0,0,0,0.45); white-space: nowrap; }
+#tapChip .btn:hover { background: rgb(24,46,70); }
+.meetWin .cardHead .pic { background: none; }
+.meetArmies h3 { margin: 2px 0 0; font-size: 15px; }
+.meetMols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.meetMols h4 { margin: 0 0 4px; font-size: 14px; color: #b9cad8; }
+.meetMol { flex-wrap: wrap; }
+.meetMol .mBtns { display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 100%; }
+.meetMol .mBtns .btn { white-space: normal; text-align: left; }
+@media (max-width: 760px) { .meetMols { grid-template-columns: minmax(0, 1fr); } }

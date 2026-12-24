@@ -21,6 +21,12 @@
 // Session 11b: a tap the realm rule refuses (sim/realms.js) draws the path to where the army stops with a red mark at
 // the border and says why in one line with one button that fixes it (a second tap walks to the stop); the Lookout
 // tree's toast.
+// Session 15a (the owner's notes 1 and 13): one tap model for every thing on the map — the first tap draws the path to
+// it and shows a small button under it (ui/maptap.js: Info, Open, Select), the second tap on it goes; with no way to
+// walk (the Leader is next to it already) the second tap acts: the fight card of a wild group or its guard, the
+// meeting of two Leaders (ui/meet.js), else the chip's first button. A walk that ends next to the other Leader it was
+// sent to opens the meeting. A tap on the selected Leader itself opens its town, the object it stands on with a
+// choice, or its card, as before.
 // The rules live in sim/, the screens in ui/. There is no frame loop at rest: render/adventure.js draws on demand.
 
 const CHEATS_ON = /[?&]cheats(=|&|$)/.test(location.search);
@@ -76,8 +82,14 @@ const Play = (() => {
   // ── walking ──
   function goTo(x, y) {
     const l = selLeader();
-    Render.block = null; realmTap = null;
-    const p = planPath(l, x, y);
+    Render.block = null; realmTap = null; MapTap.clear();
+    // session 15a: a walk to another Leader ends in the meeting (arrive)
+    const other = leaderAt(x, y);
+    meetWith = other && other !== l ? other.id : null;
+    // next to the wild group, its guard or the other Leader already: no walk (a card's Go), its fight card or the meeting
+    const foe = foeAt(x, y);
+    if (foe && beside(l, foe)) { l.plan = null; Render.invalidatePath(); UI.open(G.leaders.includes(foe) ? 'meet' : 'fight', G.leaders.includes(foe) ? { l, m: foe } : { n: foe }); return; }
+    const p = planPath(l, x, y, true);
     Render.invalidatePath();
     if (!p) { UI.toast(tr('No way there')); return; }
     if (!p.steps[0].today) { UI.toast(tr('No move points left today: press End day.'), 'warn'); HUD.update(); return; }
@@ -85,6 +97,7 @@ const Play = (() => {
     Render.dirty();
   }
   function stopWalk() { walking = false; }
+  let meetWith = null;   // session 15a: the id of the Leader a walk goes to meet
   // called by the renderer each frame: one step every STEP_MS
   function onFrame(now) {
     if (BattleUI.on) return BattleUI.onFrame(now);
@@ -116,6 +129,10 @@ const Play = (() => {
   function arrive(l) {
     const n = zoneAt(l.x, l.y);
     const site = siteAt(l.x, l.y), col = colonyAt(l.x, l.y);
+    // session 15a: the walk went to meet another Leader and ended beside it: the meeting (no move points)
+    const m = meetWith && G.leaders.find((o) => o.id === meetWith);
+    meetWith = null;
+    if (!n && m && beside(l, m)) { UI.open('meet', { l, m }); return; }
     if (!n && col) { UI.open('colony', { col }); return; }
     if (!n && site && !colonyAt(l.x, l.y)) { UI.open('object', { obj: site }); return; }
     // session 8a: a carcass, a tide pool or a creature dwelling the walk ended on: its card with the choice or the hiring
@@ -143,24 +160,27 @@ const Play = (() => {
     const t = Camera.toTile(x, y);
     if (!inMap(t.x, t.y)) return;
     Render.tapRing(t.x, t.y);
-    if (!isSeen(t.x, t.y)) { UI.toast(tr('Unexplored waters: come closer to see them.')); return; }
+    if (!isSeen(t.x, t.y)) { MapTap.clear(); UI.toast(tr('Unexplored waters: come closer to see them.')); return; }
     const l = selLeader();
+    // session 11b: a second tap on a tile the realm refused walks to where the path stops (before the chip: an object
+    // the realm refused keeps this walk)
+    if (realmTap && realmTap.l === l.id && realmTap.x === t.x && realmTap.y === t.y && realmTap.stop && l.plan) { const s = realmTap.stop, b = realmTap.block; goTo(s.x, s.y); Render.block = b; return; }   // (goTo clears realmTap)
+    // session 15a: a second tap on the thing the chip is over goes, or acts (second)
+    if (MapTap.is(t.x, t.y)) { second(t.x, t.y); return; }
     const lh = leaderAt(t.x, t.y);
-    if (lh) {
-      if (lh !== l) { G.sel = G.leaders.indexOf(lh); HUD.update(); Render.invalidatePath(); return; }
+    if (lh === l) {
+      MapTap.clear();
       // the Leader in a town: the town screen, the Leader visiting (its card is a tap on its portrait there); on an
-      // object with a choice or a hiring (session 8a) or a free settlement site: that object's card
+      // object with a choice or a hiring (session 8a), a free settlement site or a drift raft (session 15a: its Drift):
+      // that object's card
       const at = colonyAt(t.x, t.y), ob = objectAt(t.x, t.y);
-      if (!at && ob && (CHOICE_OBJECTS.includes(ob.t) && !(ob.t === 'tidepool' && ob.used.includes(l.id)) || ob.t === 'site')) { UI.open('object', { obj: ob }); return; }
+      if (!at && ob && (CHOICE_OBJECTS.includes(ob.t) && !(ob.t === 'tidepool' && ob.used.includes(l.id)) || ob.t === 'site' || ob.t === 'raft')) { UI.open('object', { obj: ob }); return; }
       UI.open(at ? 'colony' : 'leader', at ? { col: at } : { l });
       return;
     }
-    const n = neutralAt(t.x, t.y);
-    if (n) { UI.open(Math.max(Math.abs(l.x - n.x), Math.abs(l.y - n.y)) <= 1 ? 'fight' : 'neutral', { n }); return; }
-    const again = l.plan && l.plan.x === t.x && l.plan.y === t.y;
+    // a path drawn by a card's Go or a goal's button: a tap on its end goes
+    const again = !lh && l.plan && l.plan.x === t.x && l.plan.y === t.y;
     if (again) { goTo(t.x, t.y); return; }
-    // session 11b: a second tap on a tile the realm refused walks to where the path stops
-    if (realmTap && realmTap.l === l.id && realmTap.x === t.x && realmTap.y === t.y && realmTap.stop && l.plan) { const s = realmTap.stop, b = realmTap.block; goTo(s.x, s.y); Render.block = b; return; }   // (goTo clears realmTap)
     planTo(t.x, t.y);
   }
   // plans the selected Leader's path to a tile and says what matters about it (a tap, or a realm refusal's way out
@@ -171,23 +191,56 @@ const Play = (() => {
   function planTo(x, y) {
     const l = selLeader(), t = { x, y };
     Render.block = null; realmTap = null;
+    if (typeof MapTap !== 'undefined') MapTap.clear();
     if (!G || !inMap(x, y) || !isSeen(x, y)) return;
-    const obj = objectAt(t.x, t.y), col = colonyAt(t.x, t.y);
-    if (!passable(t.x, t.y)) { UI.open('biome', { x: t.x, y: t.y }); return; }
-    const p = planPath(l, t.x, t.y);
+    // session 15a (the owner's note 13): a thing on the tile gets the chip with what it offers besides the walk
+    const btns = chipFor(l, t.x, t.y);
+    if (!passable(t.x, t.y) && !btns.length) { UI.open('biome', { x: t.x, y: t.y }); return; }
+    const p = passable(t.x, t.y) ? planPath(l, t.x, t.y, true) : (l.plan = null);
     Render.invalidatePath();
-    // a colony elsewhere: the path there (a second tap swims in and opens the town); the town itself is the Town button
-    if (col) {
-      if (!p) { UI.open('colony', { col }); return; }
-      UI.toast(tr('The path is drawn: tap the colony again to swim in, or tap here to open it now.'), '', () => UI.open('colony', { col }), 'townPath');
-      travelNote(l, p);
+    if (btns.length) MapTap.show(t.x, t.y, btns);
+    if (p) { travelNote(l, p); return; }
+    // next to it already: the second tap acts (the fight card, the meeting), nothing to say
+    const foe = foeAt(t.x, t.y);
+    if (foe && beside(l, foe)) return;
+    const rb = passable(t.x, t.y) && realmBlock(l, t.x, t.y);
+    if (rb) { realmNote(l, rb); return; }
+    if (!btns.length) UI.toast(tr('No way there'));
+    else if (passable(t.x, t.y) && !(colonyAt(t.x, t.y) && l.x === t.x && l.y === t.y)) UI.toast(tr('No way there yet: explore the map to find a way.'));
+  }
+  // session 15a: the chip's buttons for what stands on (x, y): another Leader (Select; in a colony also Open), a wild
+  // group or a hunter (Info: its card), a colony (Open: its town), an object (Info: its card); a plain tile: none
+  function chipFor(l, x, y) {
+    const other = leaderAt(x, y), n = neutralAt(x, y), col = colonyAt(x, y), obj = objectAt(x, y);
+    const open = () => UI.open('colony', { col }), info = (view, data) => () => UI.open(view, data);
+    if (other && other !== l) return [{ label: tr('Select'), fn: () => pickLeader(other) }].concat(col ? [{ label: tr('Open'), fn: open }] : []);
+    if (n) return [{ label: tr('Info'), fn: info('neutral', { n }) }];
+    if (col) return [{ label: tr('Open'), fn: open }];
+    if (obj) return [{ label: tr('Info'), fn: info('object', { obj }) }];
+    return [];
+  }
+  // the wild group on (x, y) or the guard of the object there, the other Leader there
+  function foeAt(x, y) { return neutralAt(x, y) || (objectAt(x, y) && guardOf(objectAt(x, y))) || (leaderAt(x, y) !== selLeader() ? leaderAt(x, y) : null); }
+  const beside = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) <= 1;
+  // the other Leader becomes the selected one
+  function pickLeader(m) {
+    MapTap.clear();
+    G.sel = G.leaders.indexOf(m);
+    HUD.update(); Render.invalidatePath();
+  }
+  // session 15a: the second tap on the thing the chip is over: the walk when there is a way; next to a wild group (or
+  // the guard of the object) its fight card, next to the other Leader the meeting (no move points); else the chip's
+  // first button (the card, the town: a thing with no way to it)
+  function second(x, y) {
+    const l = selLeader();
+    if (l.plan && l.plan.x === x && l.plan.y === y && currentPath(l)) { goTo(x, y); return; }
+    const foe = foeAt(x, y);
+    if (foe && beside(l, foe)) {
+      MapTap.clear();
+      if (G.leaders.includes(foe)) UI.open('meet', { l, m: foe }); else UI.open('fight', { n: foe });
       return;
     }
-    if (obj) { UI.open('object', { obj }); return; }
-    const rb = !p && realmBlock(l, t.x, t.y);
-    if (rb) { realmNote(l, rb); return; }
-    if (!p) UI.toast(tr('No way there'));
-    else travelNote(l, p);
+    MapTap.press(0);
   }
   // the realm refusal on the map: the path to where the army stops, the red end mark, the line and its one button
   function realmNote(l, rb) {
@@ -311,6 +364,7 @@ const Play = (() => {
 
   function nextLeaderBtn() {
     if (!G) return;
+    MapTap.clear();
     const l = G.leaders.length > 1 ? nextLeader() : selLeader();
     Camera.centerOn(l.x, l.y, true);
     HUD.update(); Render.invalidatePath();
@@ -326,7 +380,8 @@ const Play = (() => {
     }
     if (BattleUI.on && BattleUI.key(e)) { e.preventDefault(); return; }
     if (e.code === 'Escape') {
-      if (UI.isOpen()) UI.back(); else if (G && !Start.visible) UI.open('menu');
+      // (session 15a: Esc drops the chip over a tapped thing first)
+      if (UI.isOpen()) UI.back(); else if (G && !Start.visible && MapTap.target()) MapTap.clear(); else if (G && !Start.visible) UI.open('menu');
       return;
     }
     if (!G || Start.visible) return;

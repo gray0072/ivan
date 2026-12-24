@@ -1273,7 +1273,6 @@ const TEXT_SV = {
 
   // ── session 7a: the colony screen (as HMM3's town), splitting stacks, the path round objects ──
   "Capital (C)": "Huvudstad (C)", // context: the tool button that opens the capital's screen; C is its key
-  "The path is drawn: tap the colony again to swim in, or tap here to open it now.": "Vägen är ritad: tryck på kolonin igen för att simma in, eller tryck här för att öppna den nu.",
   "How many stay": "Hur många stannar",
   "All": "Alla",
   "None": "Ingen",
@@ -4135,4 +4134,16 @@ const TEXT_SV = {
   "Play chapter 6": "Spela kapitel 6",
   "Cenozoic: mammals, grass, whales and the ice": "Kenozoikum: däggdjur, gräs, valar och isen",
   "Cheat: chapter 6": "Fusk: kapitel 6",
+  // ── session 15a: the map's chip and the meeting of Leaders (ui/maptap.js, ui/meet.js) ──
+  "Meet {name}": "Möt {name}",
+  "Stacks and molecules change hands. A meeting costs no move points.": "Trupper och molekyler byter ägare. Ett möte kostar inga rörelsepoäng.",
+  "{name} carries no molecules.": "{name} bär inga molekyler.",
+  "{name} carries one too.": "{name} bär en också.",
+  "Give to {name}": "Ge till {name}",
+  "Assemble one for {name}": "Bygg ihop en till åt {name}",
+  "{a} meets {b}": "{a} möter {b}",
+  "Select {name}": "Välj {name}",
+  "Select": "Välj", // context: the button over another Leader on the map: makes it the selected Leader
+  "{name} carries {mol} now: {bonus}": "{name} bär {mol} nu: {bonus}",
+  "All {n} molecule slots of {name} are taken: take one off first.": "Den enda molekylplatsen hos {name} är upptagen: ta av molekylen först.|Alla {n} molekylplatser hos {name} är upptagna: ta av en först.",
 };
