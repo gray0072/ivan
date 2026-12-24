@@ -174,8 +174,12 @@ function newGame({ kingdom, difficulty, chapter = 1, seed, fixedMap = false } = 
     G.objects.push(obj);
   }
   for (const n of pm.neutrals) {
-    G.neutrals.push({ id: n.id, x: n.x, y: n.y, army: neutralArmy(n, kingdom, D.neutral, diff), hunter: false, active: true,
-      guards: n.guards || null, boss: !!n.boss, path: [] });
+    const g = { id: n.id, x: n.x, y: n.y, army: neutralArmy(n, kingdom, D.neutral, diff), hunter: false, active: true,
+      guards: n.guards || null, boss: !!n.boss, path: [] };
+    // balance 4-5: a guard with `from: k` waits off the map until pulse k brings it (sim/chapter.js guardsCome: chapter
+    // 5's crocodiles of the flooded Lowland); its army is the kingdom's and the difficulty's from the start
+    if (n.from) { (G.laterGuards || (G.laterGuards = [])).push(Object.assign(g, { from: n.from })); continue; }
+    G.neutrals.push(g);
   }
   // hunters: the chapter's list without the player's kingdom (nor those that do not hunt it: `notFor`), as many as the
   // difficulty says; they wait until week 2

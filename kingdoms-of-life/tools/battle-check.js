@@ -1362,7 +1362,7 @@ say(`chapter 4 random battles: ${N} ended (the boss in ${fuzz6.bosses}), ${fuzz6
 // (20, 8, 5, 2, 1 by level; combat variants on every second stack of the developed), 2 seeds each
 const T5 = {
   near: ['gChalk', 'gDung', 'gChloro', 'gDelta', 'gAmmoDw'],
-  middle: ['gF1', 'gF2', 'gS1', 'gS2', 'gQ1', 'gLow', 'gLitter', 'gUp', 'gMelanin', 'gAmberDw', 'gMareldDw', 'gP1'],
+  middle: ['gF1', 'gF2', 'gS1', 'gS2', 'gQ1', 'gLow', 'gLowSea', 'gLitter', 'gUp', 'gMelanin', 'gAmberDw', 'gMareldDw', 'gP1'],
   far: ['gP2', 'gG1', 'gG2', 'gR1', 'gR2', 'gD1', 'gD2', 'gReef', 'gPhos', 'gRock', 'gSucrose', 'gMaiaDw', 'gMagnoliaDw', 'gRaft'],
   boss: ['boss']
 };   // tools/map-check.js TIERS.ch5 (keep the lists alike)

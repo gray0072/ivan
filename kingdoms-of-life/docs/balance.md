@@ -677,40 +677,40 @@ Where 12h left it (the 12h bot and data, 48 seeds; Arthropods / Sea Dwellers / M
 
 ## The bot: chapter 4 to its end
 
-Written by `node kingdoms-of-life/tools/bot.js --ch 4 --md` (24 seeds a row; each seed plays its own reshuffled map of chapter 4). Five kingdoms (the Reptiles too). The profiles are chapter 3's, with the rules of chapter 4 (spec/chapter4.md › 13): the capital in the rift dies at the end and does not count, so no Nest is built for its garrison; the Reptiles' first Leader takes the land sites (their start army is of the land); the near goals are the Reeds and the Lake Mud (free, in the rift), the land Leader's the wax blueprint and the Weathered Rock; a site whose biome pulse 1 turns (the salt flat) is settled before it only with creatures that live there now, after the Long Rain and at the end; an army with a stack without ☀ drinks at a waterhole on a short detour when its way crosses dry land; trehalose goes on the land Leaders, salt on every Leader; spare phosphorus is traded at the Exchange; a land colony gets Roots before a dry week, and once wax is known the Meadow of a dry colony grows to the Cycad Garden. good raises its first land settlement that lives on to a town at once (it keeps the Town Hall's price until then) and settles with 12 creatures that live there, the lowest levels first. lazy never evolves; passive never settles; thirsty plays as decent but never drinks, never builds Roots nor the Cycad Garden and equips no trehalose; stayHome (chapter 3's swampy) never leaves the rift and never evolves (it must lose). The days are the average of the games that reached them (in brackets how many did, when not all).
+Written by `node kingdoms-of-life/tools/bot.js --ch 4 --md` (24 seeds a row; the Flora rows run again after the last change of gBor1, balance 4-5; each seed plays its own reshuffled map of chapter 4). Five kingdoms (the Reptiles too). The profiles are chapter 3's, with the rules of chapter 4 (spec/chapter4.md › 13): the capital in the rift dies at the end and does not count, so no Nest is built for its garrison; the Reptiles' first Leader takes the land sites (their start army is of the land); the near goals are the Reeds and the Lake Mud (free, in the rift), the land Leader's the wax blueprint and the Weathered Rock; a site whose biome pulse 1 turns (the salt flat) is settled before it only with creatures that live there now, after the Long Rain and at the end; an army with a stack without ☀ drinks at a waterhole on a short detour when its way crosses dry land; trehalose goes on the land Leaders, salt on every Leader; spare phosphorus is traded at the Exchange; a land colony gets Roots before a dry week, and once wax is known the Meadow of a dry colony grows to the Cycad Garden. good raises its first land settlement that lives on to a town at once (it keeps the Town Hall's price until then) and settles with 12 creatures that live there, the lowest levels first. lazy never evolves; passive never settles; thirsty plays as decent but never drinks, never builds Roots nor the Cycad Garden and equips no trehalose; stayHome (chapter 3's swampy) never leaves the rift and never evolves (it must lose). The days are the average of the games that reached them (in brackets how many did, when not all).
 
 | profile | kingdom | difficulty | win | stars | biomes / K | second Leader, day | first land colony, day | town, day | drinks | Roots built | Cycad Garden, day | top O₂ | settled (lost to hunters) | battles won / lost | the catastrophe left life in |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| good | arthropods | easy | 100 % | 2 | 3.3 / 2 | 10 | 26.1 | — | 9 | 0 | — | 27.5 | 3.3 (0) | 10.8 / 0 | desert+lakeBasin+upland4 ×6, desert+lakeBasin+polar4 ×6 |
-| good | arthropods | medium | 54 % | 0.7 | 2.7 / 3 | 14 | 35.8 | 38.8 (4) | 4.5 | 0 | — | 24.1 | 2.7 (0) | 8.7 / 0 | lakeBasin+desert ×11, lakeBasin+desert+upland4 ×9 |
-| good | arthropods | hard | 21 % | 0.2 | 2.2 / 3 | 15 | 37 | 46 (3) | 1.7 | 0 | — | 23.8 | 2.2 (0) | 5.6 / 0 | lakeBasin+desert ×18, lakeBasin+desert+upland4 ×4 |
-| good | sea | easy | 100 % | 2 | 3 / 2 | 9 | 27.8 | 52 (1) | 5.3 | 0 | — | 27.4 | 3 (0) | 9.6 / 0 | polar4+panthalassa+lakeBasin ×9, polar4+lakeBasin+panthalassa ×6 |
-| good | sea | medium | 54 % | 0.6 | 2.6 / 3 | 15 | 34.3 | 38.3 (6) | 5.5 | 0 | — | 24.3 | 3 (0.2) | 8.8 / 0 | lakeBasin+polar4+panthalassa ×7, lakeBasin+polar4 ×4 |
-| good | sea | hard | 58 % | 0.6 | 2.5 / 3 | 16 | 41.3 (19) | 48 (1) | 5.6 | 0 | — | 24.2 | 2.9 (0.3) | 9.6 / 0 | lakeBasin+panthalassa ×3, lakeBasin+panthalassa+polar4 ×3 |
-| good | micro | easy | 100 % | 2 | 3 / 2 | 7 | 22.3 | 38.8 (6) | 1.7 | 0.1 | — | 27.9 | 3 (0) | 8.8 / 0 | boreal+polar4+desert ×10, polar4+boreal+desert ×9 |
-| good | micro | medium | 67 % | 0.9 | 2.9 / 3 | 11 | 29.1 | 39.5 (2) | 1.6 | 0 | — | 25 | 3 (0) | 9.4 / 0.1 | boreal+desert ×8, boreal+polar4+desert ×3 |
-| good | micro | hard | 63 % | 0.7 | 2.7 / 3 | 12.8 | 30.1 | — | 1.3 | 0 | — | 25 | 2.9 (0.2) | 7.8 / 0 | boreal+desert ×9, boreal+polar4+desert ×7 |
-| good | flora | easy | 100 % | 2 | 3.3 / 2 | 6 | 15.5 | 31.7 (14) | 4.7 | 0.3 | — | 28.8 | 3.3 (0) | 10.9 / 0 | desert+boreal+upland4 ×9, desert+boreal+lakeBasin ×5 |
-| good | flora | medium | 100 % | 1.9 | 3.9 / 3 | 11 | 27.2 | 32.2 (13) | 7.3 | 0 | — | 25.5 | 3.9 (0) | 9.8 / 0 | boreal+desert+lakeBasin+upland4 ×9, boreal+desert+lakeBasin+polar4 ×6 |
-| good | flora | hard | 96 % | 1.5 | 3.5 / 3 | 11 | 27.3 | 42.8 (13) | 5.8 | 0 | — | 24.4 | 3.5 (0) | 10.4 / 0 | desert+lakeBasin+upland4 ×9, desert+lakeBasin+upland4+boreal ×5 |
-| good | reptiles | easy | 100 % | 2 | 3 / 2 | 8 | 11.4 | 18.1 (18) | 2.9 | 0 | — | 29.8 | 3 (0) | 7.9 / 0 | desert+upland4+polar4 ×13, desert+polar4+upland4 ×11 |
-| good | reptiles | medium | 75 % | 0.8 | 2.8 / 3 | 15.8 | 9.1 | 23.8 (13) | 2.3 | 0 | — | 26.1 | 3 (0.3) | 7.2 / 0 | desert+upland4+polar4 ×10, desert+polar4+upland4 ×8 |
-| good | reptiles | hard | 42 % | 0.4 | 2.3 / 3 | 17.2 (18) | 12.8 | 28.2 (15) | 1.8 | 0 | — | 25.5 | 2.8 (0.5) | 6.3 / 0 | desert+upland4 ×7, desert+polar4+upland4 ×6 |
-| decent | arthropods | easy | 100 % | 1.9 | 3.1 / 2 | 12 | 34.5 | — | 11.1 | 0.2 | — | 27.7 | 3.1 (0) | 14.2 / 0 | desert+polar4+upland4 ×5, desert+upland4+polar4 ×3 |
-| decent | arthropods | medium | 42 % | 0.5 | 2.3 / 3 | 17 | 34.8 | — | 6.3 | 0 | — | 24.3 | 2.4 (0) | 9.1 / 0.1 | lakeBasin+desert ×8, lakeBasin+desert+polar4 ×4 |
-| decent | arthropods | hard | 33 % | 0.3 | 2.3 / 3 | 16 | 38.3 (23) | — | 0.9 | 0 | — | 24.1 | 2.4 (0.1) | 4.7 / 0 | lakeBasin+desert ×5, desert+lakeBasin+polar4 ×5 |
-| decent | sea | easy | 100 % | 2 | 3 / 2 | 8 | 29 (22) | — | 5.4 | 0 | — | 27.7 | 3 (0) | 10.7 / 0 | polar4+panthalassa+lakeBasin ×11, polar4+lakeBasin+panthalassa ×8 |
-| decent | sea | medium | 46 % | 0.5 | 2.4 / 3 | 13.6 | 33.7 (23) | — | 5.8 | 0 | — | 24.6 | 2.5 (0) | 9.8 / 0.2 | polar4+lakeBasin ×6, lakeBasin+polar4+boreal ×3 |
-| decent | sea | hard | 42 % | 0.5 | 2.3 / 3 | 14.1 | 38.4 (21) | — | 4.7 | 0 | — | 24.1 | 2.7 (0.3) | 9.3 / 0 | lakeBasin ×3, lakeBasin+boreal ×3 |
-| decent | micro | easy | 100 % | 2 | 3 / 2 | 8 | 37.5 | — | 3.6 | 0.3 | — | 28.4 | 3 (0) | 11.5 / 0.1 | boreal+desert+polar4 ×16, boreal+desert+upland4 ×6 |
-| decent | micro | medium | 21 % | 0.2 | 2.2 / 3 | 13.2 | 43.7 (23) | — | 1.4 | 0 | — | 24.4 | 2.2 (0) | 10.1 / 0 | boreal+desert ×17, boreal+polar4+upland4 ×2 |
-| decent | micro | hard | 29 % | 0.3 | 2.3 / 3 | 13.1 | 41.7 (23) | — | 1.6 | 0 | — | 24.4 | 2.3 (0) | 9.4 / 0 | boreal+desert ×16, boreal+desert+upland4 ×3 |
-| decent | flora | easy | 100 % | 2 | 3.3 / 2 | 7 | 23.4 | — | 7.4 | 0.2 | — | 28.1 | 3.3 (0) | 10.5 / 0 | desert+lakeBasin+upland4 ×5, desert+lakeBasin+boreal ×4 |
-| decent | flora | medium | 25 % | 0.3 | 2.3 / 3 | 15 | 26.6 | — | 0.6 | 0 | — | 25.6 | 2.3 (0) | 5.2 / 0 | desert+lakeBasin ×18, desert+lakeBasin+boreal ×4 |
-| decent | flora | hard | 0 % | 0 | 2 / 3 | 16 | 34.6 | — | 0.5 | 0 | — | 24 | 2 (0) | 3 / 0 | lakeBasin+desert ×24 |
-| decent | reptiles | easy | 100 % | 2 | 3 / 2 | 10 | 7 | — | 0 | 0 | — | 29.5 | 3 (0) | 6.5 / 0 | desert+polar4+upland4 ×20, desert+upland4+polar4 ×3 |
-| decent | reptiles | medium | 33 % | 0.3 | 2.3 / 3 | 16.5 | 8.9 | — | 0 | 0 | — | 25.6 | 2.5 (0.2) | 6.2 / 0 | desert+polar4+upland4 ×8, desert+upland4 ×7 |
-| decent | reptiles | hard | 8 % | 0.1 | 1.8 / 3 | 17 | 28.3 | — | 0.1 | 0 | — | 24.5 | 1.9 (0.1) | 5.7 / 0 | desert+polar4 ×8, desert ×7 |
+| good | arthropods | easy | 100 % | 2 | 3.3 / 2 | 10 | 26.3 | 38.2 (5) | 8 | 0 | — | 27.4 | 3.3 (0) | 11 / 0 | desert+polar4+lakeBasin ×9, desert+lakeBasin+polar4 ×4 |
+| good | arthropods | medium | 50 % | 0.6 | 2.6 / 3 | 14 | 34.1 | 41.9 (7) | 3.9 | 0 | — | 24.1 | 2.7 (0) | 7.5 / 0 | lakeBasin+desert ×9, lakeBasin+desert+polar4 ×6 |
+| good | arthropods | hard | 50 % | 0.5 | 2.5 / 3 | 15 | 37.2 | 43 (3) | 1.8 | 0 | — | 24 | 2.5 (0) | 5.9 / 0 | lakeBasin+desert ×12, lakeBasin+desert+polar4 ×9 |
+| good | sea | easy | 100 % | 2 | 3 / 2 | 9 | 31.1 | 52 (1) | 5.9 | 0 | — | 27.2 | 3 (0) | 10.8 / 0 | polar4+panthalassa+lakeBasin ×6, polar4+lakeBasin+panthalassa ×5 |
+| good | sea | medium | 63 % | 0.6 | 2.6 / 3 | 15 | 36.3 (22) | 38.2 (5) | 5.3 | 0 | — | 24.2 | 2.8 (0) | 8.6 / 0 | lakeBasin+polar4+boreal ×7, lakeBasin+polar4+panthalassa ×6 |
+| good | sea | hard | 50 % | 0.6 | 2.6 / 3 | 16 | 41.8 (16) | — | 4.5 | 0 | — | 24 | 2.7 (0.1) | 8.3 / 0 | lakeBasin+panthalassa ×4, lakeBasin+boreal+panthalassa ×3 |
+| good | micro | easy | 100 % | 2 | 3 / 2 | 7 | 21.5 | 25.8 (4) | 4 | 0 | — | 27.9 | 3 (0) | 9.8 / 0 | desert+boreal+polar4 ×8, boreal+desert+polar4 ×8 |
+| good | micro | medium | 83 % | 1 | 3 / 3 | 11 | 27.6 | 44 (1) | 2.8 | 0 | — | 25.5 | 3.1 (0.1) | 8.9 / 0.1 | boreal+desert+polar4 ×11, boreal+desert ×4 |
+| good | micro | hard | 71 % | 0.8 | 2.8 / 3 | 12.8 | 32.5 | 42 (1) | 1.3 | 0 | — | 25.1 | 2.8 (0) | 8 / 0 | boreal+desert ×7, boreal+desert+polar4 ×7 |
+| good | flora | easy | 100 % | 2 | 3.2 / 2 | 6 | 18.3 | 34.3 (12) | 4.4 | 0.3 | — | 28.3 | 3.2 (0) | 10.4 / 0 | desert+boreal+lakeBasin ×12, desert+boreal+upland4 ×4 |
+| good | flora | medium | 88 % | 1.4 | 3.4 / 3 | 11 | 26.2 | 39.4 (12) | 6.5 | 0 | — | 24.8 | 3.4 (0) | 9.6 / 0 | boreal+desert+lakeBasin+polar4 ×7, lakeBasin+desert+boreal ×4 |
+| good | flora | hard | 63 % | 0.8 | 2.8 / 3 | 11 | 28.4 | 42 (8) | 4.2 | 0 | — | 24.3 | 2.8 (0) | 8.5 / 0 | lakeBasin+desert ×5, lakeBasin+desert+boreal ×5 |
+| good | reptiles | easy | 100 % | 1.9 | 2.9 / 2 | 8 | 11.5 | 17.3 (18) | 3.3 | 0 | — | 29.8 | 2.9 (0) | 8.6 / 0 | desert+polar4+upland4 ×13, desert+upland4+polar4 ×7 |
+| good | reptiles | medium | 67 % | 0.7 | 2.6 / 3 | 16.1 | 9.1 | 22.6 (14) | 2.8 | 0 | — | 26 | 3 (0.4) | 7 / 0 | desert+upland4+polar4 ×9, desert+polar4+upland4 ×7 |
+| good | reptiles | hard | 42 % | 0.4 | 2.3 / 3 | 18.2 (20) | 10.8 | 24.1 (19) | 2.5 | 0.1 | — | 25.6 | 2.7 (0.4) | 6.5 / 0 | desert+upland4 ×8, desert+polar4+upland4 ×5 |
+| decent | arthropods | easy | 100 % | 1.9 | 3 / 2 | 12 | 32.2 | — | 10.5 | 0.2 | — | 27.7 | 3 (0) | 14.5 / 0 | desert+polar4+lakeBasin ×4, desert+lakeBasin+polar4 ×3 |
+| decent | arthropods | medium | 67 % | 0.8 | 2.7 / 3 | 17 | 33.8 | — | 6.1 | 0 | — | 24.5 | 2.9 (0) | 8.1 / 0 | desert+lakeBasin ×6, desert+lakeBasin+polar4 ×6 |
+| decent | arthropods | hard | 17 % | 0.2 | 1.9 / 3 | 16 | 35.5 | — | 0.6 | 0 | — | 24.2 | 2 (0.1) | 4.1 / 0 | desert+polar4 ×12, desert ×6 |
+| decent | sea | easy | 100 % | 1.9 | 2.9 / 2 | 8 | 29.5 (23) | — | 5.5 | 0 | — | 27.6 | 2.9 (0) | 10.5 / 0 | polar4+panthalassa+lakeBasin ×9, polar4+lakeBasin+panthalassa ×8 |
+| decent | sea | medium | 46 % | 0.5 | 2.3 / 3 | 13.6 | 32.8 (23) | — | 5.5 | 0 | — | 24.5 | 2.5 (0) | 9.4 / 0.2 | polar4+lakeBasin ×5, polar4+lakeBasin+panthalassa ×2 |
+| decent | sea | hard | 38 % | 0.5 | 2.3 / 3 | 14.1 | 38.3 (22) | — | 4.5 | 0 | — | 24.1 | 2.7 (0.4) | 9.3 / 0 | lakeBasin+boreal ×4, boreal+lakeBasin+polar4+panthalassa ×3 |
+| decent | micro | easy | 100 % | 2 | 3 / 2 | 8 | 43.2 | — | 4.3 | 0.4 | — | 27.9 | 3 (0) | 13.6 / 0.1 | boreal+desert+polar4 ×14, boreal+polar4+desert ×5 |
+| decent | micro | medium | 46 % | 0.5 | 2.3 / 3 | 13.2 | 40.1 (22) | — | 2 | 0 | — | 24.5 | 2.4 (0) | 9.6 / 0 | boreal+desert ×10, boreal+desert+polar4 ×6 |
+| decent | micro | hard | 71 % | 0.8 | 2.7 / 3 | 13.1 | 39.5 (23) | — | 1.3 | 0 | — | 24.4 | 2.7 (0) | 8.7 / 0 | boreal+desert+polar4 ×8, polar4+boreal+desert ×4 |
+| decent | flora | easy | 100 % | 1.5 | 2.6 / 2 | 7 | 23.7 | — | 6 | 0.1 | — | 27.8 | 2.6 (0) | 9.8 / 0.1 | desert+lakeBasin ×11, desert+lakeBasin+upland4 ×4 |
+| decent | flora | medium | 0 % | 0 | 2 / 3 | 15 | 27 | — | 0.9 | 0 | — | 24.5 | 2 (0) | 4.5 / 0.1 | desert+lakeBasin ×24 |
+| decent | flora | hard | 8 % | 0.1 | 1.6 / 3 | 16 | 35.3 (13) | — | 3.8 | 0 | — | 23.8 | 1.6 (0) | 5.4 / 0.1 | lakeBasin ×11, lakeBasin+desert ×11 |
+| decent | reptiles | easy | 100 % | 1.9 | 2.9 / 2 | 10 | 7 | — | 0 | 0.5 | — | 30.7 | 2.9 (0) | 7.2 / 0 | desert+polar4+upland4 ×12, desert+upland4+polar4 ×9 |
+| decent | reptiles | medium | 25 % | 0.3 | 2.1 / 3 | 16.6 | 8.9 | — | 0 | 0 | — | 25.7 | 2.2 (0.1) | 5.3 / 0 | desert+upland4 ×11, desert ×4 |
+| decent | reptiles | hard | 33 % | 0.3 | 2.3 / 3 | 17.6 | 29 | — | 0 | 0.1 | — | 24.8 | 2.4 (0.1) | 6 / 0 | upland4+desert ×6, desert+upland4 ×3 |
 | lazy | arthropods | easy | 0 % | 0 | 0 / 2 | 11 | — | — | 0 | 0 | — | 26.9 | 0 (0) | 0 / 0 | none ×24 |
 | lazy | arthropods | medium | 0 % | 0 | 0 / 3 | 14 | — | — | 0 | 0 | — | 24.8 | 0 (0) | 0 / 0 | none ×24 |
 | lazy | arthropods | hard | 0 % | 0 | 0 / 3 | 14 | — | — | 0 | 0 | — | 24.8 | 0 (0) | 0 / 0 | none ×24 |
@@ -720,12 +720,12 @@ Written by `node kingdoms-of-life/tools/bot.js --ch 4 --md` (24 seeds a row; eac
 | lazy | micro | easy | 0 % | 0 | 0 / 2 | 8 | — | — | 0 | 0 | — | 26.7 | 0 (0) | 0 / 0 | none ×24 |
 | lazy | micro | medium | 0 % | 0 | 0 / 3 | 16 | — | — | 0 | 0 | — | 24.5 | 0 (0) | 0 / 0 | none ×24 |
 | lazy | micro | hard | 0 % | 0 | 0 / 3 | 16 | — | — | 0 | 0 | — | 24.5 | 0 (0) | 0 / 0 | none ×24 |
-| lazy | flora | easy | 100 % | 1 | 2 / 2 | 6 | 17.5 | — | 0 | 0 | — | 27.9 | 2 (0) | 2 / 0 | desert+boreal ×24 |
-| lazy | flora | medium | 0 % | 0 | 2 / 3 | 13 | 27 | — | 0 | 0 | — | 25.4 | 2 (0) | 2.1 / 0 | desert+boreal ×24 |
-| lazy | flora | hard | 0 % | 0 | 2 / 3 | 16 | 25 | — | 0 | 0 | — | 24.6 | 2 (0) | 3 / 0 | desert+boreal ×24 |
-| lazy | reptiles | easy | 100 % | 1 | 2 / 2 | 10 | 7 | — | 0 | 0 | — | 28.9 | 2 (0) | 4 / 0 | desert+upland4 ×24 |
-| lazy | reptiles | medium | 0 % | 0 | 2 / 3 | 32 (1) | 7 | — | 0 | 0.3 | — | 24.7 | 2 (0) | 3 / 0 | desert+upland4 ×24 |
-| lazy | reptiles | hard | 0 % | 0 | 2 / 3 | 29.4 (21) | 8.5 | — | 0 | 0 | — | 25.1 | 2 (0) | 4.3 / 0 | desert+upland4 ×23, desert ×1 |
+| lazy | flora | easy | 100 % | 1 | 2 / 2 | 6 | 18 | — | 0 | 0 | — | 27.2 | 2 (0) | 2 / 0 | desert+boreal ×24 |
+| lazy | flora | medium | 0 % | 0 | 2 / 3 | 13 | 31.6 | — | 0 | 0 | — | 25.2 | 2 (0) | 3.5 / 0 | desert+boreal ×23, desert ×1 |
+| lazy | flora | hard | 0 % | 0 | 1.9 / 3 | 16 | 39.3 | — | 0 | 0 | — | 24 | 1.9 (0) | 2.5 / 0.1 | desert+boreal ×21, desert ×3 |
+| lazy | reptiles | easy | 100 % | 1 | 2 / 2 | 10 | 7 | — | 0 | 0 | — | 29 | 2 (0) | 3.8 / 0.1 | desert+upland4 ×24 |
+| lazy | reptiles | medium | 0 % | 0 | 2 / 3 | 28.8 (4) | 7 | — | 0 | 0.2 | — | 24.8 | 2 (0) | 3.9 / 0 | desert+upland4 ×23, desert ×1 |
+| lazy | reptiles | hard | 0 % | 0 | 2 / 3 | 24.2 (16) | 8.5 | — | 0 | 0.2 | — | 25.1 | 2 (0) | 3.8 / 0.1 | desert+upland4 ×24 |
 | passive | arthropods | easy | 0 % | 0 | 0 / 2 | — | — | — | 0 | 0 | — | 27.1 | 0 (0) | 0 / 0 | none ×24 |
 | passive | arthropods | medium | 0 % | 0 | 0 / 3 | — | — | — | 0 | 0 | — | 24.8 | 0 (0) | 0 / 0 | none ×24 |
 | passive | arthropods | hard | 0 % | 0 | 0 / 3 | — | — | — | 0 | 0 | — | 24.8 | 0 (0) | 0 / 0 | none ×24 |
@@ -741,21 +741,21 @@ Written by `node kingdoms-of-life/tools/bot.js --ch 4 --md` (24 seeds a row; eac
 | passive | reptiles | easy | 0 % | 0 | 0 / 2 | — | — | — | 0 | 0 | — | 27.1 | 0 (0) | 1 / 0 | none ×24 |
 | passive | reptiles | medium | 0 % | 0 | 0 / 3 | — | — | — | 0 | 0 | — | 24.7 | 0 (0) | 1 / 0 | none ×24 |
 | passive | reptiles | hard | 0 % | 0 | 0 / 3 | — | — | — | 0 | 0 | — | 24.9 | 0 (0) | 1 / 0 | none ×24 |
-| thirsty | arthropods | easy | 100 % | 2 | 3.3 / 2 | 12 | 35.4 | — | 0 | 0 | — | 27.4 | 3.3 (0) | 14.5 / 0.1 | desert+lakeBasin+polar4+boreal ×3, desert+polar4+lakeBasin ×3 |
-| thirsty | arthropods | medium | 42 % | 0.5 | 2.3 / 3 | 17 | 35.4 | — | 0 | 0 | — | 24.2 | 2.3 (0) | 9 / 0.1 | lakeBasin+desert ×5, lakeBasin+desert+polar4 ×4 |
-| thirsty | arthropods | hard | 33 % | 0.3 | 2.3 / 3 | 16 | 38.3 (23) | — | 0 | 0 | — | 24 | 2.4 (0.1) | 4.7 / 0 | lakeBasin+desert ×7, desert+lakeBasin ×4 |
-| thirsty | sea | easy | 100 % | 2 | 3 / 2 | 8 | 28.9 (22) | — | 0 | 0 | — | 27.7 | 3 (0) | 10.4 / 0 | polar4+panthalassa+lakeBasin ×11, polar4+lakeBasin+panthalassa ×9 |
-| thirsty | sea | medium | 46 % | 0.5 | 2.4 / 3 | 13.6 | 34.2 | — | 0 | 0 | — | 24.6 | 2.5 (0.1) | 9.8 / 0.2 | polar4+lakeBasin ×5, polar4+panthalassa+lakeBasin ×3 |
-| thirsty | sea | hard | 42 % | 0.5 | 2.3 / 3 | 14.1 | 38.1 (20) | — | 0 | 0 | — | 24.1 | 2.7 (0.3) | 9 / 0.1 | lakeBasin ×4, lakeBasin+boreal ×3 |
-| thirsty | micro | easy | 100 % | 2 | 3 / 2 | 8 | 37.9 | — | 0 | 0 | — | 28.2 | 3 (0) | 11.5 / 0.1 | boreal+desert+polar4 ×13, boreal+desert+upland4 ×7 |
-| thirsty | micro | medium | 13 % | 0.1 | 2.1 / 3 | 13.2 | 44.1 (23) | — | 0 | 0 | — | 24.3 | 2.1 (0) | 10.2 / 0 | boreal+desert ×18, boreal+polar4 ×2 |
-| thirsty | micro | hard | 13 % | 0.1 | 2.1 / 3 | 13.1 | 43.4 (23) | — | 0 | 0 | — | 24.4 | 2.1 (0) | 9.1 / 0 | boreal+desert ×20, boreal+desert+upland4 ×1 |
-| thirsty | flora | easy | 100 % | 1.9 | 3.1 / 2 | 7 | 21.9 | — | 0 | 0 | — | 28.2 | 3.1 (0) | 9.3 / 0 | desert+lakeBasin+upland4 ×9, desert+lakeBasin+polar4 ×4 |
-| thirsty | flora | medium | 25 % | 0.3 | 2.3 / 3 | 15 | 26.6 | — | 0 | 0 | — | 25.6 | 2.3 (0) | 5.1 / 0.1 | desert+lakeBasin ×18, desert+lakeBasin+boreal ×4 |
-| thirsty | flora | hard | 0 % | 0 | 2 / 3 | 16 | 34.6 | — | 0 | 0 | — | 24 | 2 (0) | 3 / 0 | lakeBasin+desert ×24 |
-| thirsty | reptiles | easy | 100 % | 2 | 3 / 2 | 10 | 7 | — | 0 | 0 | — | 29.5 | 3 (0) | 6.5 / 0 | desert+polar4+upland4 ×20, desert+upland4+polar4 ×3 |
-| thirsty | reptiles | medium | 33 % | 0.3 | 2.3 / 3 | 16.5 | 8.9 | — | 0 | 0 | — | 25.6 | 2.5 (0.2) | 6.2 / 0 | desert+polar4+upland4 ×8, desert+upland4 ×7 |
-| thirsty | reptiles | hard | 8 % | 0.1 | 1.8 / 3 | 17 | 28.3 | — | 0.1 | 0 | — | 24.5 | 1.9 (0.1) | 5.7 / 0 | desert+polar4 ×8, desert ×7 |
+| thirsty | arthropods | easy | 100 % | 1.8 | 3 / 2 | 12 | 32 (23) | — | 0 | 0 | — | 27.3 | 3 (0) | 14 / 0.1 | desert+lakeBasin+polar4 ×5, desert+polar4+lakeBasin ×5 |
+| thirsty | arthropods | medium | 75 % | 0.8 | 2.7 / 3 | 17 | 34.2 | — | 0 | 0 | — | 24.5 | 2.8 (0) | 8 / 0 | desert+lakeBasin+polar4 ×11, desert+lakeBasin ×3 |
+| thirsty | arthropods | hard | 17 % | 0.2 | 1.9 / 3 | 16 | 36.1 | — | 0 | 0 | — | 24.2 | 2.1 (0.2) | 3.9 / 0 | desert+polar4 ×10, desert ×6 |
+| thirsty | sea | easy | 100 % | 2 | 3 / 2 | 8 | 29 (23) | — | 0 | 0 | — | 27.6 | 3 (0) | 10.3 / 0 | polar4+lakeBasin+panthalassa ×9, polar4+panthalassa+lakeBasin ×9 |
+| thirsty | sea | medium | 50 % | 0.5 | 2.4 / 3 | 13.6 | 33.4 | — | 0 | 0 | — | 24.5 | 2.6 (0) | 9.5 / 0.2 | polar4+lakeBasin ×4, polar4+lakeBasin+panthalassa ×3 |
+| thirsty | sea | hard | 38 % | 0.5 | 2.3 / 3 | 14.1 | 38.2 (21) | — | 0 | 0 | — | 24.1 | 2.7 (0.3) | 9.2 / 0.1 | lakeBasin+boreal ×5, boreal+lakeBasin+polar4+panthalassa ×3 |
+| thirsty | micro | easy | 100 % | 2 | 3 / 2 | 8 | 43.8 | — | 0 | 0 | — | 27.8 | 3 (0) | 13.2 / 0.1 | boreal+desert+polar4 ×13, boreal+desert+upland4 ×6 |
+| thirsty | micro | medium | 42 % | 0.4 | 2.3 / 3 | 13.2 | 40.4 (21) | — | 0 | 0 | — | 24.5 | 2.3 (0) | 9.3 / 0 | boreal+desert ×10, boreal ×4 |
+| thirsty | micro | hard | 58 % | 0.6 | 2.5 / 3 | 13.1 | 40.3 (23) | — | 0 | 0 | — | 24.4 | 2.5 (0) | 8.5 / 0 | boreal+desert ×7, boreal+desert+polar4 ×6 |
+| thirsty | flora | easy | 100 % | 1.7 | 2.8 / 2 | 7 | 20.9 | — | 0 | 0 | — | 28 | 2.8 (0) | 9 / 0.2 | desert+lakeBasin ×8, desert+lakeBasin+polar4 ×5 |
+| thirsty | flora | medium | 0 % | 0 | 2 / 3 | 15 | 27 | — | 0 | 0 | — | 24.5 | 2 (0) | 4.4 / 0 | desert+lakeBasin ×24 |
+| thirsty | flora | hard | 8 % | 0.1 | 1.9 / 3 | 16 | 37.2 (19) | — | 0 | 0 | — | 23.8 | 1.9 (0) | 5.4 / 0.1 | lakeBasin+desert ×16, lakeBasin ×5 |
+| thirsty | reptiles | easy | 100 % | 1.8 | 2.8 / 2 | 9.8 | 7 | — | 0 | 0 | — | 30.5 | 2.8 (0) | 7.1 / 0 | desert+upland4+polar4 ×9, desert+polar4+upland4 ×9 |
+| thirsty | reptiles | medium | 25 % | 0.3 | 2.1 / 3 | 16.3 | 8.9 | — | 0 | 0 | — | 25.7 | 2.2 (0.1) | 5.3 / 0 | desert+upland4 ×11, desert ×4 |
+| thirsty | reptiles | hard | 25 % | 0.3 | 2.2 / 3 | 17.2 | 29 | — | 0 | 0 | — | 24.7 | 2.3 (0.1) | 5.9 / 0 | upland4+desert ×6, desert+polar4 ×4 |
 | stayHome | arthropods | easy | 0 % | 0 | 0 / 2 | — | — | — | 0 | 0 | — | 31.4 | 1 (0) | 1 / 0 | none ×24 |
 | stayHome | arthropods | medium | 0 % | 0 | 0 / 3 | — | — | — | 0 | 0 | — | 26.5 | 1 (0) | 1 / 0 | none ×24 |
 | stayHome | arthropods | hard | 0 % | 0 | 0 / 3 | — | — | — | 0 | 0 | — | 24.7 | 1 (0) | 1 / 0 | none ×24 |
@@ -772,17 +772,21 @@ Written by `node kingdoms-of-life/tools/bot.js --ch 4 --md` (24 seeds a row; eac
 | stayHome | reptiles | medium | 0 % | 0 | 0 / 3 | — | — | — | 0 | 0 | — | 26.5 | 1 (0) | 1 / 0 | none ×24 |
 | stayHome | reptiles | hard | 0 % | 0 | 0 / 3 | — | — | — | 0 | 0 | — | 26.2 | 1 (0) | 1 / 0 | none ×24 |
 
-- Out of its range: good arthropods medium: win 54 % (the goal: 65 %–90 %)
-- Out of its range: good sea medium: win 54 % (the goal: 65 %–90 %)
-- Out of its range: good micro hard: win 63 % (the goal: 15 %–60 %)
-- Out of its range: good flora medium: win 100 % (the goal: 65 %–90 %)
-- Out of its range: good flora hard: win 96 % (the goal: 15 %–60 %)
+- Out of its range: good arthropods medium: win 50 % (the goal: 70 %–90 %)
+- Out of its range: good arthropods hard: win 50 % (the goal: below good Medium, 50 %)
+- Out of its range: good sea medium: win 63 % (the goal: 70 %–90 %)
+- Out of its range: good micro hard: win 71 % (the goal: 30 %–60 %)
+- Out of its range: good flora hard: win 63 % (the goal: 30 %–60 %)
+- Out of its range: good reptiles medium: win 67 % (the goal: 70 %–90 %)
+- Out of its range: decent arthropods medium: win 67 % (the goal: 20 %–50 %)
+- Out of its range: decent arthropods medium: win 67 % (the goal: below good Medium, 50 %)
+- Out of its range: decent flora medium: win 0 % (the goal: 20 %–50 %)
 - Out of its range: lazy flora easy: win 100 % (Easy: K 2, its base forms live in two biomes that stay)
 - Out of its range: lazy reptiles easy: win 100 % (Easy: K 2, its base forms live in two biomes that stay)
-- Out of its range: thirsty arthropods medium: win 42 % (the goal: 0 %–20 %)
-- Out of its range: thirsty sea medium: win 46 % (the goal: 0 %–20 %)
-- Out of its range: thirsty flora medium: win 25 % (the goal: 0 %–20 %)
-- Out of its range: thirsty reptiles medium: win 33 % (the goal: 0 %–20 %)
+- Out of its range: thirsty arthropods medium: win 75 % (the goal: 0 %–20 %)
+- Out of its range: thirsty sea medium: win 50 % (the goal: 0 %–20 %)
+- Out of its range: thirsty micro medium: win 42 % (the goal: 0 %–20 %)
+- Out of its range: thirsty reptiles medium: win 25 % (the goal: 0 %–20 %)
 
 <!-- bot ch4 end -->
 
@@ -843,59 +847,63 @@ Where 13a–13e left chapter 4: the bot played it only through the chapter 3 blo
 
 The table above is `bot.js --ch 4 --md` again (24 seeds a row) after 13h's fixes; nothing of the balance was tuned. Rows that moved against the table 13g left in this file (one game is 4 points): good Arthropods Medium 67 → 54 %, good Microworld Medium 75 → 67 %, good Reptiles Medium 63 → 75 %, good Arthropods Hard 17 → 21 %, good Microworld Hard 58 → 63 %, good Flora Hard 88 → 96 %, good Reptiles Hard 33 → 42 %, decent Arthropods Medium 50 → 42 %, decent Reptiles Medium 29 → 33 % (the others within a game). **Why: not 13h.** 13h changed the goal line, the cards and texts (the bot reads none of them) and three sim functions whose results the bot does not act on (`wayToAtom`'s Exchange way, `canHire`'s text, the new `siteZone`). The rows good Arthropods Medium and good Reptiles Medium were run on 13g's committed code and on 13h's: the same 54 % and 75 % on both. So the table 13g wrote into this file was run before 13g's last change; its text above quotes the final 48-seed numbers (good Medium 50 / 50 / 63 / 100 / 63 %), which the new 24-seed rows match within two or three games. The goals still not reached are 13g's (the NOTE lines): good Medium under 65 % for the Arthropods and the Sea Dwellers, Flora above 90 %, thirsty as decent.
 
+### Balance 4-5
+
+The table above is run after the balance session "balance 4-5" (the Flora rows once more after its last change); what changed and why is in "Balance 4-5: chapters 4 and 5" after chapter 5's part.
+
 <!-- bot ch5 -->
 
 ## The bot: chapter 5 to its end
 
-Written by `node kingdoms-of-life/tools/bot.js --ch 5 --md` (24 seeds a row; each seed plays its own reshuffled map of chapter 5). Five kingdoms. The profiles are chapter 4's, with the rules of chapter 5 (spec/chapter5.md › 13): the capital in the Delta counts when 8 creatures of its garrison live in the dark (🌑), so its first 🌑 creature is hired into the garrison first (its variant before any other); a settlement is founded with creatures that live there now and in the dark at the end; the Lowland, land now and sea after the High Sea, is settled before it only with creatures of both realms that live in the dark; a land army whose site lies on the far side after the High Sea drifts on the raft (its guard first); the plan weighs the guards on the way to a site and hires the settlers they will cost on top, and a Leader that set out goes on while it has 8 settlers; chlorophyll, melanin and sucrose go on the Leaders; from the asteroid's warning good builds nothing after the core. No town (the capital lives). lazy never evolves; passive never settles; bigGarrison plays as good but never sees the 🌑 of the end (the biggest creatures in the garrisons); lateDark plays as good but sees the 🌑 only from the asteroid's warning, a week before it. "🌑 at home": the day the capital's garrison had 8 creatures that live in the dark. The days are the average of the games that reached them (in brackets how many did, when not all).
+Written by `node kingdoms-of-life/tools/bot.js --ch 5 --md` (24 seeds a row; each seed plays its own reshuffled map of chapter 5). Five kingdoms. The profiles are chapter 4's, with the rules of chapter 5 (spec/chapter5.md › 13): the capital in the Delta counts when 8 creatures of its garrison live in the dark (🌑), so its first 🌑 creature is hired into the garrison first (its variant before any other); a settlement is founded with creatures that live there now and in the dark at the end; the Lowland, land now and sea after the High Sea, is settled before it only with creatures of both realms that live in the dark; a land army whose site lies on the far side after the High Sea drifts on the raft (its guard first); the plan weighs the guards on the way to a site and hires the settlers they will cost on top, and a Leader that set out goes on while it has 8 settlers; chlorophyll, melanin and sucrose go on the Leaders; from the asteroid's warning good builds nothing after the core. No town (the capital lives). lazy never evolves; passive never settles; bigGarrison plays as good but never sees the 🌑 of the end (the biggest creatures in the garrisons); lateDark plays as good but sees the 🌑 only from the impact (spec/chapter5.md › 13.7; 14g used the asteroid's warning, a week before it). "🌑 at home": the day the capital's garrison had 8 creatures that live in the dark. The days are the average of the games that reached them (in brackets how many did, when not all).
 
 | profile | kingdom | difficulty | win | stars | biomes / K | 🌑 at home, day | second Leader, day | first land colony, day | raft drifts | settled (lost to hunters) | battles won / lost | the catastrophe left life in |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| good | arthropods | easy | 100 % | 2 | 3 / 2 | 1 | 7.4 | — | 0 | 2 (0) | 8.5 / 0 | delta+chalkSea+lowland ×24 |
-| good | arthropods | medium | 83 % | 0.8 | 2.8 / 3 | 2 | 12.6 | — | 0 | 1.8 (0) | 4.8 / 0.1 | delta+lowland+chalkSea ×11, delta+chalkSea+lowland ×9 |
-| good | arthropods | hard | 92 % | 0.9 | 2.9 / 3 | 3 | 16 | — | 0 | 1.9 (0) | 4.1 / 0 | delta+lowland+chalkSea ×22, delta+lowland ×2 |
-| good | sea | easy | 100 % | 2 | 3 / 2 | 1 | 10.6 | — | 0 | 2 (0) | 3.5 / 0 | delta+chalkSea+polarSea ×24 |
-| good | sea | medium | 96 % | 1.4 | 3.4 / 3 | 2 | 12.5 | — | 0 | 2.5 (0.1) | 3.2 / 0.1 | delta+lowland+chalkSea ×12, delta+lowland+chalkSea+polarSea ×8 |
-| good | sea | hard | 79 % | 1.2 | 3.2 / 3 | 3 | 14.3 | — | 0 | 2.3 (0.1) | 2.3 / 0 | delta+lowland+chalkSea+polarSea ×10, delta+lowland+chalkSea ×7 |
-| good | micro | easy | 100 % | 2 | 3.4 / 2 | 1 | 11.3 | 19.1 (15) | 0 | 2.4 (0) | 4.7 / 0 | delta+chalkSea+polarSea ×9, delta+chalkSea+lowland+polarSea ×6 |
-| good | micro | medium | 100 % | 2 | 4.5 / 3 | 1 | 12.6 | 39.1 (23) | 0 | 3.5 (0) | 8.2 / 0 | delta+chalkSea+lowland+polar5 ×4, delta+lowland+polar5+chalkSea ×2 |
-| good | micro | hard | 100 % | 1.9 | 4.1 / 3 | 1 | 14.3 | 39.6 | 0 | 3.1 (0) | 6 / 0 | delta+lowland+polar5+chalkSea ×6, delta+lowland+chalkSea+polar5 ×4 |
-| good | flora | easy | 100 % | 2 | 3.1 / 2 | 1 | 8.3 | 14.9 | 0 | 2.1 (0) | 5 / 0 | delta+lowland+conifer5 ×13, delta+conifer5+lowland ×5 |
-| good | flora | medium | 79 % | 0.9 | 2.9 / 3 | 1 | 14 | 41.2 | 0 | 1.9 (0) | 3.9 / 0 | delta+polar5+conifer5 ×10, delta+conifer5+polar5 ×4 |
-| good | flora | hard | 38 % | 0.4 | 2.3 / 3 | 1 | 18.5 | 46.2 (22) | 0 | 1.3 (0) | 3.5 / 0 | delta+polar5 ×8, delta+polar5+conifer5 ×7 |
-| good | reptiles | easy | 100 % | 2 | 3.5 / 2 | 1 | 9 | 24 | 0 | 2.5 (0) | 7.2 / 0 | delta+polar5+gondwana+conifer5 ×6, delta+conifer5+polar5 ×6 |
-| good | reptiles | medium | 79 % | 0.9 | 2.9 / 3 | 2 | 18.2 | 27.8 | 0 | 1.9 (0) | 5.8 / 0 | delta+polar5+conifer5 ×5, delta+gondwana+polar5 ×4 |
-| good | reptiles | hard | 67 % | 0.7 | 2.7 / 3 | 3 | 19.5 | 31.3 | 0 | 1.7 (0) | 5 / 0 | delta+gondwana+polar5 ×8, delta+conifer5 ×5 |
-| decent | arthropods | easy | 100 % | 2 | 3 / 2 | 1 | 9 | — | 0 | 2 (0) | 6.2 / 0 | delta+chalkSea+lowland ×22, delta+chalkSea+deep5 ×2 |
-| decent | arthropods | medium | 100 % | 1.2 | 3.2 / 3 | 2 | 13.3 | — | 0 | 2.2 (0) | 6.7 / 0.1 | delta+chalkSea+lowland ×17, delta+chalkSea+lowland+deep5 ×4 |
-| decent | arthropods | hard | 83 % | 0.8 | 2.8 / 3 | 3 | 19 | — | 0 | 1.8 (0) | 5.9 / 0.1 | delta+chalkSea+lowland ×20, delta+chalkSea ×3 |
-| decent | sea | easy | 100 % | 2 | 3 / 2 | 1 | 9.2 | — | 0 | 2 (0) | 4.9 / 0 | delta+chalkSea+polarSea ×18, delta+polarSea+chalkSea ×6 |
-| decent | sea | medium | 71 % | 0.8 | 2.8 / 3 | 2 | 12.2 | — | 0 | 1.8 (0) | 3.3 / 0.1 | delta+lowland+polarSea ×9, delta+lowland ×7 |
-| decent | sea | hard | 71 % | 0.8 | 2.8 / 3 | 3 | 14.3 | — | 0 | 1.8 (0) | 1.7 / 0.1 | delta+lowland+polarSea ×16, delta+lowland ×7 |
-| decent | micro | easy | 100 % | 2 | 3.4 / 2 | 1 | 10.1 | 21.6 (16) | 0 | 2.4 (0) | 8.1 / 0 | delta+chalkSea+polarSea+lowland ×9, delta+chalkSea+polarSea ×8 |
-| decent | micro | medium | 100 % | 1.9 | 4.1 / 3 | 1 | 15 | 46.4 (22) | 0 | 3.1 (0) | 5.1 / 0 | delta+polarSea+chalkSea+polar5 ×8, delta+polarSea+polar5+lowland+conifer5 ×3 |
-| decent | micro | hard | 71 % | 1.1 | 3.1 / 3 | 1 | 19 | 47.1 (17) | 0 | 2.1 (0) | 4.3 / 0 | delta+chalkSea ×7, delta+chalkSea+conifer5+lowland ×5 |
-| decent | flora | easy | 100 % | 2 | 3 / 2 | 1 | 10.9 | 20.2 | 0 | 2 (0) | 4.1 / 0.1 | delta+lowland+conifer5 ×19, delta+lowland+polar5 ×2 |
-| decent | flora | medium | 54 % | 0.8 | 2.8 / 3 | 1 | 13.9 | 37.6 | 0 | 1.8 (0) | 3.3 / 0.2 | delta+conifer5 ×7, delta+lowland+polar5+conifer5 ×3 |
-| decent | flora | hard | 17 % | 0.2 | 2.2 / 3 | 1 | 19.5 | 46.1 | 0 | 1.2 (0) | 2.4 / 0 | delta+conifer5 ×17, delta+polar5+conifer5 ×3 |
-| decent | reptiles | easy | 100 % | 2 | 3.3 / 2 | 1 | 9 | 22.8 | 0 | 2.3 (0) | 6.7 / 0 | delta+gondwana+conifer5 ×8, delta+conifer5+polar5 ×6 |
-| decent | reptiles | medium | 58 % | 0.7 | 2.7 / 3 | 2 | 18.3 | 35.3 (23) | 0 | 1.7 (0) | 5.8 / 0.2 | delta+polar5+conifer5 ×6, delta+conifer5+polar5 ×5 |
-| decent | reptiles | hard | 38 % | 0.4 | 2.3 / 3 | 3 | 20.9 | 42.7 (23) | 0 | 1.3 (0) | 4.8 / 0.2 | delta+conifer5 ×8, delta+polar5 ×6 |
+| good | arthropods | easy | 100 % | 2 | 3 / 2 | 1 | 7.3 | — | 0 | 2 (0) | 9 / 0 | delta+chalkSea+lowland ×24 |
+| good | arthropods | medium | 100 % | 1 | 3 / 3 | 2 | 12.6 | — | 0 | 2 (0) | 6.2 / 0.1 | delta+chalkSea+lowland ×17, delta+lowland+chalkSea ×7 |
+| good | arthropods | hard | 67 % | 0.7 | 2.7 / 3 | 3 | 16 | — | 0 | 1.7 (0) | 5.2 / 0 | delta+chalkSea+lowland ×14, delta+chalkSea ×7 |
+| good | sea | easy | 100 % | 2 | 3 / 2 | 1 | 10.7 | — | 0 | 2 (0) | 3.5 / 0 | delta+chalkSea+polarSea ×24 |
+| good | sea | medium | 88 % | 0.9 | 2.9 / 3 | 2 | 12.5 | — | 0 | 2 (0.1) | 3.4 / 0.1 | delta+lowland+polarSea ×13, delta+lowland+chalkSea ×5 |
+| good | sea | hard | 50 % | 0.5 | 2.5 / 3 | 3 | 14.3 | — | 0 | 1.5 (0) | 2.8 / 0 | delta+lowland ×10, delta+lowland+chalkSea ×8 |
+| good | micro | easy | 100 % | 2 | 3.3 / 2 | 1 | 11 | 19.5 (13) | 0 | 2.3 (0) | 4.7 / 0 | delta+chalkSea+polarSea ×11, delta+lowland+chalkSea ×5 |
+| good | micro | medium | 92 % | 1.6 | 3.7 / 3 | 1 | 12.6 | 41.9 (21) | 0 | 2.7 (0) | 7.9 / 0 | delta+lowland+conifer5+chalkSea ×6, delta+lowland+conifer5 ×4 |
+| good | micro | hard | 79 % | 1 | 3 / 3 | 1 | 14.3 | 45 | 0 | 2 (0) | 7 / 0 | delta+lowland+polar5 ×6, delta+polar5 ×5 |
+| good | flora | easy | 100 % | 2 | 3.1 / 2 | 1 | 8.3 | 15 | 0 | 2.1 (0) | 5.1 / 0 | delta+lowland+conifer5 ×10, delta+lowland+polar5 ×7 |
+| good | flora | medium | 58 % | 0.7 | 2.7 / 3 | 1 | 14 | 39.4 | 0 | 1.7 (0) | 4.5 / 0 | delta+polar5 ×8, delta+polar5+conifer5 ×6 |
+| good | flora | hard | 25 % | 0.3 | 2.3 / 3 | 1 | 18.5 | 46.8 | 0 | 1.3 (0) | 3.8 / 0 | delta+polar5 ×10, delta+conifer5 ×8 |
+| good | reptiles | easy | 100 % | 2 | 3.4 / 2 | 1 | 9 | 25.9 | 0 | 2.4 (0) | 7.2 / 0 | delta+conifer5+gondwana+polar5 ×5, delta+conifer5+gondwana ×3 |
+| good | reptiles | medium | 63 % | 0.7 | 2.7 / 3 | 2 | 18.2 | 29.2 | 0 | 1.7 (0) | 7 / 0 | delta+gondwana+polar5 ×5, delta+conifer5 ×4 |
+| good | reptiles | hard | 46 % | 0.5 | 2.4 / 3 | 3 | 19.6 | 29.3 (23) | 0 | 1.4 (0) | 6.6 / 0 | delta+gondwana+polar5 ×7, delta+conifer5 ×6 |
+| decent | arthropods | easy | 100 % | 2 | 3 / 2 | 1 | 9 | — | 0 | 2 (0) | 6.3 / 0 | delta+chalkSea+lowland ×22, delta+chalkSea+deep5 ×2 |
+| decent | arthropods | medium | 100 % | 1.1 | 3.1 / 3 | 2 | 13.3 | — | 0 | 2.1 (0) | 7.3 / 0.1 | delta+chalkSea+lowland ×22, delta+chalkSea+lowland+deep5 ×2 |
+| decent | arthropods | hard | 88 % | 0.9 | 2.9 / 3 | 3 | 19 | — | 0 | 1.9 (0) | 6.7 / 0.1 | delta+chalkSea+lowland ×21, delta+chalkSea ×3 |
+| decent | sea | easy | 100 % | 2 | 3 / 2 | 1 | 9.2 | — | 0 | 2 (0) | 5 / 0 | delta+chalkSea+polarSea ×21, delta+polarSea+chalkSea ×3 |
+| decent | sea | medium | 50 % | 0.6 | 2.6 / 3 | 2 | 12.2 | — | 0 | 1.6 (0) | 4.5 / 0 | delta+chalkSea ×9, delta+chalkSea+lowland ×7 |
+| decent | sea | hard | 8 % | 0.1 | 2 / 3 | 3 | 14.3 | — | 0 | 1 (0) | 2.5 / 0 | delta+polarSea ×8, delta+chalkSea ×6 |
+| decent | micro | easy | 100 % | 2 | 3.5 / 2 | 1 | 10.1 | 21.5 (17) | 0 | 2.5 (0) | 7.5 / 0 | delta+chalkSea+polarSea+lowland ×8, delta+chalkSea+polarSea ×7 |
+| decent | micro | medium | 96 % | 1.2 | 3.2 / 3 | 1 | 15 | 46.6 (23) | 0 | 2.2 (0) | 6.6 / 0 | delta+lowland+conifer5 ×12, delta+polarSea+polar5+lowland ×6 |
+| decent | micro | hard | 58 % | 0.6 | 2.6 / 3 | 1 | 19 | 47 (15) | 0 | 1.6 (0) | 5.1 / 0 | delta+chalkSea ×9, delta+lowland+polar5 ×6 |
+| decent | flora | easy | 100 % | 2 | 3 / 2 | 1 | 10.9 | 21.9 | 0 | 2 (0) | 4.3 / 0 | delta+lowland+conifer5 ×15, delta+lowland+polar5 ×4 |
+| decent | flora | medium | 83 % | 0.8 | 2.8 / 3 | 1 | 13.9 | 28.9 | 0 | 1.8 (0) | 4.6 / 0.2 | delta+lowland+conifer5 ×18, delta+lowland+polar5 ×2 |
+| decent | flora | hard | 17 % | 0.2 | 2.2 / 3 | 1 | 19.2 | 46.8 | 0 | 1.2 (0) | 3 / 0 | delta+conifer5 ×17, delta+polar5+conifer5 ×4 |
+| decent | reptiles | easy | 100 % | 2 | 3.1 / 2 | 1 | 9 | 23.3 | 0 | 2.1 (0) | 6.5 / 0 | delta+gondwana+conifer5 ×9, delta+conifer5+polar5 ×7 |
+| decent | reptiles | medium | 54 % | 0.6 | 2.6 / 3 | 2 | 18.3 | 35.9 | 0 | 1.6 (0) | 6.7 / 0 | delta+gondwana+polar5 ×6, delta+conifer5 ×5 |
+| decent | reptiles | hard | 38 % | 0.4 | 2.2 / 3 | 3 | 20.9 | 45.7 (20) | 0 | 1.2 (0) | 5.9 / 0.2 | delta+polar5 ×7, delta+conifer5+polar5 ×5 |
 | lazy | arthropods | easy | 0 % | 0 | 0 / 2 | — | 9 | — | 0 | 0 (0) | 4.3 / 0 | none ×24 |
 | lazy | arthropods | medium | 0 % | 0 | 0 / 3 | — | 14 | — | 0 | 0 (0) | 3.3 / 0.5 | none ×24 |
-| lazy | arthropods | hard | 0 % | 0 | 0 / 3 | — | 20 | — | 0 | 0 (0) | 4.3 / 0 | none ×24 |
+| lazy | arthropods | hard | 0 % | 0 | 0 / 3 | — | 20 | — | 0 | 0 (0) | 4.6 / 0 | none ×24 |
 | lazy | sea | easy | 0 % | 0 | 0 / 2 | — | 9 | — | 0 | 0 (0) | 0.3 / 0 | none ×24 |
 | lazy | sea | medium | 0 % | 0 | 0 / 3 | — | 14 | — | 0 | 0 (0) | 0 / 0 | none ×24 |
 | lazy | sea | hard | 0 % | 0 | 0 / 3 | — | 20 | — | 0 | 0 (0) | 0 / 0 | none ×24 |
-| lazy | micro | easy | 100 % | 2 | 3 / 2 | 1 | 11.4 | — | 0 | 2 (0) | 1.3 / 0 | delta+chalkSea+lowland ×24 |
-| lazy | micro | medium | 100 % | 1 | 3 / 3 | 1 | 17 | — | 0 | 2 (0) | 2.8 / 0 | delta+lowland+chalkSea ×24 |
-| lazy | micro | hard | 83 % | 0.8 | 2.8 / 3 | 1 | 19.3 | — | 0 | 1.8 (0) | 2.4 / 0 | delta+lowland+chalkSea ×20, delta+lowland ×4 |
-| lazy | flora | easy | 100 % | 1 | 2 / 2 | 1 | 8 | 55.9 | 0 | 1 (0) | 3.2 / 0 | delta+conifer5 ×24 |
-| lazy | flora | medium | 0 % | 0 | 2 / 3 | 1 | 13 | 46.5 | 0 | 1 (0) | 2.4 / 0.1 | delta+conifer5 ×24 |
-| lazy | flora | hard | 0 % | 0 | 2 / 3 | 1 | 19 | 46.5 | 0 | 1 (0) | 2.3 / 0 | delta+conifer5 ×24 |
+| lazy | micro | easy | 100 % | 2 | 3 / 2 | 1 | 11.5 | — | 0 | 2 (0) | 1.5 / 0 | delta+chalkSea+lowland ×24 |
+| lazy | micro | medium | 0 % | 0 | 2 / 3 | 1 | 17 | — | 0 | 1 (0) | 4 / 0 | delta+lowland ×24 |
+| lazy | micro | hard | 0 % | 0 | 2 / 3 | 1 | 19.3 | — | 0 | 1 (0) | 3.1 / 0 | delta+lowland ×24 |
+| lazy | flora | easy | 96 % | 1 | 2 / 2 | 1 | 8 | 56.9 (23) | 0 | 1 (0) | 3.3 / 0.1 | delta+conifer5 ×23, delta ×1 |
+| lazy | flora | medium | 0 % | 0 | 2 / 3 | 1 | 13 | 47.2 | 0 | 1 (0) | 3.9 / 0 | delta+conifer5 ×24 |
+| lazy | flora | hard | 0 % | 0 | 2 / 3 | 1 | 19 | 47.3 | 0 | 1 (0) | 3.9 / 0 | delta+conifer5 ×24 |
 | lazy | reptiles | easy | 0 % | 0 | 0 / 2 | — | 9 | — | 0 | 0 (0) | 1.5 / 0 | none ×24 |
 | lazy | reptiles | medium | 0 % | 0 | 0 / 3 | — | 17 | — | 0 | 0 (0) | 1.1 / 0 | none ×24 |
-| lazy | reptiles | hard | 0 % | 0 | 0 / 3 | — | 21 | — | 0 | 0 (0) | 1 / 0 | none ×24 |
+| lazy | reptiles | hard | 0 % | 0 | 0 / 3 | — | 21 | — | 0 | 0 (0) | 1.1 / 0 | none ×24 |
 | passive | arthropods | easy | 0 % | 0 | 0 / 2 | — | — | — | 0 | 0 (0) | 0.1 / 0 | none ×24 |
 | passive | arthropods | medium | 0 % | 0 | 0 / 3 | — | — | — | 0 | 0 (0) | 0 / 0 | none ×24 |
 | passive | arthropods | hard | 0 % | 0 | 0 / 3 | — | — | — | 0 | 0 (0) | 0 / 0 | none ×24 |
@@ -906,60 +914,60 @@ Written by `node kingdoms-of-life/tools/bot.js --ch 5 --md` (24 seeds a row; eac
 | passive | micro | medium | 0 % | 0 | 1 / 3 | 1 | — | — | 0 | 0 (0) | 0 / 0 | delta ×24 |
 | passive | micro | hard | 0 % | 0 | 1 / 3 | 1 | — | — | 0 | 0 (0) | 0 / 0 | delta ×24 |
 | passive | flora | easy | 0 % | 0 | 1 / 2 | 1 | — | — | 0 | 0 (0) | 1.5 / 0 | delta ×24 |
-| passive | flora | medium | 0 % | 0 | 1 / 3 | 1 | — | — | 0 | 0 (0) | 1.1 / 0.1 | delta ×24 |
-| passive | flora | hard | 0 % | 0 | 1 / 3 | 1 | — | — | 0 | 0 (0) | 1 / 0 | delta ×24 |
+| passive | flora | medium | 0 % | 0 | 1 / 3 | 1 | — | — | 0 | 0 (0) | 1.1 / 0 | delta ×24 |
+| passive | flora | hard | 0 % | 0 | 1 / 3 | 1 | — | — | 0 | 0 (0) | 1.1 / 0 | delta ×24 |
 | passive | reptiles | easy | 0 % | 0 | 0 / 2 | — | — | — | 0 | 0 (0) | 1.5 / 0 | none ×24 |
 | passive | reptiles | medium | 0 % | 0 | 0 / 3 | — | — | — | 0 | 0 (0) | 1.1 / 0 | none ×24 |
-| passive | reptiles | hard | 0 % | 0 | 0 / 3 | — | — | — | 0 | 0 (0) | 1 / 0 | none ×24 |
-| bigGarrison | arthropods | easy | 0 % | 0 | 0 / 2 | 44.7 (20) | 8 | 24.3 | 0 | 2.1 (0) | 7.9 / 0 | none ×24 |
-| bigGarrison | arthropods | medium | 0 % | 0 | 0 / 3 | 44.7 | 10 | 35.2 | 0 | 3 (0) | 5.4 / 0 | none ×24 |
-| bigGarrison | arthropods | hard | 0 % | 0 | 0 / 3 | — | 19.8 | 45.9 | 0 | 3.4 (0) | 4.4 / 0 | none ×24 |
-| bigGarrison | sea | easy | 4 % | 0 | 0.9 / 2 | 3.3 | 10.6 | 24 (9) | 0 | 2.4 (0) | 6.2 / 0 | polarSea ×19, none ×4 |
-| bigGarrison | sea | medium | 8 % | 0.1 | 1 / 3 | 4 | 11.8 | 43 (22) | 0 | 3.3 (0) | 6.7 / 0 | none ×8, delta ×5 |
-| bigGarrison | sea | hard | 17 % | 0.2 | 1.3 / 3 | 17.1 | 14.3 | 45.9 (23) | 0 | 3.3 (0) | 5.4 / 0 | none ×7, delta+lowland+deep5 ×4 |
-| bigGarrison | micro | easy | 100 % | 1.5 | 2.5 / 2 | 3 | 11.3 | 19.3 (15) | 0 | 2.5 (0) | 4.6 / 0 | delta+lowland+polarSea ×10, delta+polarSea ×9 |
-| bigGarrison | micro | medium | 92 % | 1.5 | 3.6 / 3 | 4 | 12.1 | 29.1 (23) | 0 | 3.3 (0) | 8 / 0 | delta+lowland+polar5 ×2, delta+lowland+polarSea ×2 |
-| bigGarrison | micro | hard | 88 % | 1.3 | 3.5 / 3 | 5 | 14.3 | 41.1 | 0 | 3.4 (0) | 5.8 / 0 | delta+polar5+conifer5+polarSea ×2, chalkSea+conifer5 ×2 |
-| bigGarrison | flora | easy | 63 % | 0.6 | 1.6 / 2 | 2.9 | 8.3 | 13.2 | 0 | 2 (0) | 5.3 / 0 | lowland ×9, lowland+polar5 ×8 |
-| bigGarrison | flora | medium | 4 % | 0 | 1.6 / 3 | 4 | 23.3 | 44.9 | 0 | 2 (0) | 3.9 / 0 | polar5+conifer5 ×10, polar5 ×6 |
-| bigGarrison | flora | hard | 4 % | 0 | 1.5 / 3 | 4.6 | 23.8 | 45.9 | 0 | 1.8 (0) | 3.6 / 0 | polar5 ×8, polar5+conifer5 ×7 |
-| bigGarrison | reptiles | easy | 4 % | 0 | 1 / 2 | 3.5 | 9 | 15.9 | 0 | 2.6 (0) | 7.1 / 0 | polar5 ×23, polar5+conifer5 ×1 |
-| bigGarrison | reptiles | medium | 4 % | 0 | 0.9 / 3 | 5.1 | 22.1 | 20.2 | 0 | 2.3 (0) | 5.7 / 0 | none ×9, polar5 ×9 |
-| bigGarrison | reptiles | hard | 8 % | 0.1 | 1 / 3 | 6 | 20 (23) | 30.3 (23) | 0 | 1.8 (0) | 4.5 / 0 | polar5 ×10, none ×6 |
-| lateDark | arthropods | easy | 92 % | 1.6 | 2.6 / 2 | 44.6 | 8 | 24.3 | 0 | 4.2 (0) | 9.7 / 0 | delta+chalkSea+lowland ×16, delta+chalkSea ×6 |
-| lateDark | arthropods | medium | 0 % | 0 | 1 / 3 | 37 | 10 | 26.2 (13) | 0 | 2.5 (0) | 6.7 / 0 | delta ×24 |
-| lateDark | arthropods | hard | 8 % | 0.1 | 1.7 / 3 | 37 | 19.8 | — | 0 | 2 (0) | 4.6 / 0 | delta+lowland ×9, delta ×9 |
-| lateDark | sea | easy | 100 % | 2 | 3 / 2 | 1 | 10.5 | 26.3 (14) | 0 | 3.8 (0) | 7 / 0 | delta+polarSea+chalkSea ×22, delta+chalkSea+deep5 ×1 |
-| lateDark | sea | medium | 71 % | 1 | 2.9 / 3 | 18.3 | 12.4 | 29 (1) | 0 | 2.5 (0) | 7 / 0 | delta+chalkSea+lowland ×5, delta+chalkSea+lowland+polarSea ×4 |
-| lateDark | sea | hard | 75 % | 1 | 3 / 3 | 19.3 | 14.3 | — | 0 | 2.4 (0) | 5.7 / 0 | delta+chalkSea+polarSea ×4, delta+lowland+chalkSea ×4 |
-| lateDark | micro | easy | 100 % | 2 | 3.5 / 2 | 1 | 11.2 | 19.6 (17) | 0 | 2.7 (0) | 4.8 / 0 | delta+chalkSea+lowland+polarSea ×7, delta+chalkSea+polarSea ×7 |
-| lateDark | micro | medium | 96 % | 1.8 | 4 / 3 | 1 | 12.6 | 35.7 (19) | 0 | 3.3 (0) | 7.9 / 0 | delta+lowland+conifer5+chalkSea ×2, delta+chalkSea+lowland+polar5 ×2 |
-| lateDark | micro | hard | 100 % | 1.8 | 3.9 / 3 | 1 | 14.3 | 34.5 (21) | 0 | 2.9 (0) | 6.3 / 0 | delta+lowland+chalkSea ×6, delta+lowland+polar5+chalkSea ×5 |
-| lateDark | flora | easy | 100 % | 2 | 3.2 / 2 | 1 | 8.3 | 16.1 | 0 | 3.3 (0) | 5.5 / 0 | delta+lowland+polar5 ×9, delta+lowland+conifer5 ×7 |
-| lateDark | flora | medium | 83 % | 0.8 | 2.8 / 3 | 1 | 23.5 | 45.9 | 0 | 2.3 (0) | 3.8 / 0 | delta+polar5+conifer5 ×11, delta+conifer5+polar5 ×9 |
-| lateDark | flora | hard | 71 % | 0.7 | 2.7 / 3 | 1 | 25 | 46.3 | 0 | 2.1 (0) | 3.9 / 0 | delta+conifer5+polar5 ×9, delta+polar5+conifer5 ×8 |
-| lateDark | reptiles | easy | 100 % | 1.9 | 2.9 / 2 | 1 | 9 | 14 | 0 | 3.1 (0) | 7.8 / 0 | delta+conifer5+polar5 ×10, delta+polar5+conifer5 ×9 |
-| lateDark | reptiles | medium | 63 % | 0.6 | 2.6 / 3 | 20 | 35.3 | 12.3 | 0 | 3.3 (0) | 4.9 / 0 | delta+polar5+conifer5 ×10, delta+conifer5 ×5 |
-| lateDark | reptiles | hard | 46 % | 0.5 | 2.4 / 3 | 26.8 | 30 (21) | 20.9 | 0 | 2.7 (0) | 4.6 / 0 | delta+conifer5 ×9, delta+polar5+conifer5 ×7 |
+| passive | reptiles | hard | 0 % | 0 | 0 / 3 | — | — | — | 0 | 0 (0) | 1.1 / 0 | none ×24 |
+| bigGarrison | arthropods | easy | 0 % | 0 | 0 / 2 | 45.4 (21) | 8 | 25.1 | 0 | 2 (0) | 7.2 / 0 | none ×23, delta ×1 |
+| bigGarrison | arthropods | medium | 0 % | 0 | 0 / 3 | 45.6 (22) | 10 | 31.4 (23) | 0 | 3 (0) | 6.8 / 0 | none ×24 |
+| bigGarrison | arthropods | hard | 0 % | 0 | 0 / 3 | — | 18.8 | 46.4 | 0 | 3 (0) | 7.2 / 0 | none ×24 |
+| bigGarrison | sea | easy | 0 % | 0 | 0.8 / 2 | 3.3 | 10.7 | 23 (7) | 0 | 2.3 (0) | 4.8 / 0 | polarSea ×17, none ×6 |
+| bigGarrison | sea | medium | 0 % | 0 | 0.7 / 3 | 4 | 11.8 | 44 (19) | 0 | 3.3 (0) | 8 / 0 | none ×9, polarSea ×7 |
+| bigGarrison | sea | hard | 4 % | 0 | 0.5 / 3 | 16.5 | 14.3 | 46.3 (21) | 0 | 3 (0.1) | 6.3 / 0 | none ×14, delta ×6 |
+| bigGarrison | micro | easy | 100 % | 1.1 | 2.1 / 2 | 3 | 10.5 | 25 (3) | 0 | 2.1 (0) | 3.6 / 0 | delta+polarSea ×21, delta+polarSea+lowland ×3 |
+| bigGarrison | micro | medium | 75 % | 1.2 | 3.1 / 3 | 4 | 13.1 | 46.1 (20) | 0 | 2.6 (0) | 8 / 0 | delta+chalkSea+lowland+conifer5 ×3, chalkSea+lowland+polar5 ×2 |
+| bigGarrison | micro | hard | 46 % | 0.5 | 2.4 / 3 | 5 | 14.3 | 46.8 (21) | 0 | 2 (0) | 6.7 / 0 | delta+lowland+conifer5 ×6, delta+conifer5 ×5 |
+| bigGarrison | flora | easy | 88 % | 0.9 | 1.9 / 2 | 2.9 | 8.3 | 13.2 | 0 | 2 (0) | 5.5 / 0 | lowland+conifer5 ×11, lowland+polar5 ×9 |
+| bigGarrison | flora | medium | 0 % | 0 | 1.1 / 3 | 4 | 23.3 | 47 | 0 | 1.2 (0) | 4.2 / 0 | conifer5 ×11, polar5 ×9 |
+| bigGarrison | flora | hard | 4 % | 0 | 1.1 / 3 | 5 | 23.8 | 46.9 | 0 | 1.2 (0) | 4.5 / 0 | polar5 ×10, conifer5 ×5 |
+| bigGarrison | reptiles | easy | 4 % | 0 | 0.9 / 2 | 3.5 | 9 | 17.4 | 0 | 2.4 (0) | 7.1 / 0 | polar5 ×18, none ×4 |
+| bigGarrison | reptiles | medium | 4 % | 0 | 1.3 / 3 | 5 | 22 | 16.9 | 0 | 2.4 (0) | 6.9 / 0 | polar5 ×9, gondwana ×6 |
+| bigGarrison | reptiles | hard | 4 % | 0 | 1.4 / 3 | 6 | 20 (23) | 30.8 | 0 | 1.9 (0) | 6.6 / 0 | polar5 ×6, gondwana ×3 |
+| lateDark | arthropods | easy | 100 % | 1.9 | 2.9 / 2 | 46.5 | 8 | 25.1 | 0 | 4.5 (0) | 8.2 / 0 | delta+chalkSea+lowland ×22, delta+chalkSea ×2 |
+| lateDark | arthropods | medium | 0 % | 0 | 1 / 3 | 44.8 | 10 | 26.1 (17) | 0 | 3 (0) | 7 / 0 | delta ×24 |
+| lateDark | arthropods | hard | 0 % | 0 | 1.4 / 3 | 44 | 18.8 | — | 0 | 2 (0) | 6 / 0 | delta ×15, delta+lowland ×9 |
+| lateDark | sea | easy | 100 % | 2 | 3 / 2 | 1 | 10.4 | 26.4 (17) | 0 | 4.2 (0) | 7.2 / 0 | delta+polarSea+chalkSea ×23, delta+chalkSea ×1 |
+| lateDark | sea | medium | 46 % | 0.5 | 2.3 / 3 | 18.7 | 12.4 | 29 (1) | 0 | 2.6 (0) | 6.9 / 0 | delta+chalkSea ×5, delta+polarSea ×4 |
+| lateDark | sea | hard | 29 % | 0.3 | 2.3 / 3 | 19.3 | 14.3 | — | 0 | 1.9 (0) | 5.7 / 0 | delta+chalkSea ×17, delta+chalkSea+lowland ×5 |
+| lateDark | micro | easy | 100 % | 2 | 3.5 / 2 | 1 | 11 | 20 (15) | 0 | 2.6 (0) | 4.8 / 0 | delta+chalkSea+polarSea ×9, delta+chalkSea+polarSea+lowland ×6 |
+| lateDark | micro | medium | 92 % | 1.4 | 3.5 / 3 | 1 | 12.2 | 39.5 (21) | 0 | 2.5 (0) | 7.8 / 0 | delta+lowland+polar5+chalkSea ×6, delta+lowland+chalkSea ×5 |
+| lateDark | micro | hard | 88 % | 1.1 | 3.1 / 3 | 1 | 14.3 | 43.9 (21) | 0 | 2.1 (0) | 6.8 / 0 | delta+lowland+conifer5 ×8, delta+lowland+polar5 ×5 |
+| lateDark | flora | easy | 100 % | 2 | 3.5 / 2 | 1 | 8.3 | 16.6 | 0 | 3.6 (0) | 6.1 / 0 | delta+lowland+polar5+conifer5 ×8, delta+lowland+conifer5+polar5 ×5 |
+| lateDark | flora | medium | 4 % | 0 | 2 / 3 | 1 | 23.5 | 47.5 (23) | 0 | 2 (0) | 4.9 / 0 | delta+polar5 ×17, delta+conifer5 ×5 |
+| lateDark | flora | hard | 17 % | 0.2 | 2.2 / 3 | 1 | 25 | 47.1 | 0 | 2.2 (0) | 5.6 / 0 | delta+polar5 ×17, delta+conifer5+polar5 ×3 |
+| lateDark | reptiles | easy | 100 % | 1.8 | 2.9 / 2 | 1 | 9 | 15.2 | 0 | 3.4 (0) | 7.8 / 0 | delta+polar5+conifer5 ×11, delta+conifer5+polar5 ×6 |
+| lateDark | reptiles | medium | 33 % | 0.3 | 2.3 / 3 | 21.9 | 36.9 | 13 | 0 | 3.2 (0) | 6.8 / 0 | delta+polar5 ×9, delta+conifer5 ×6 |
+| lateDark | reptiles | hard | 38 % | 0.4 | 2.3 / 3 | 29.6 | 23.5 (17) | 21.9 (23) | 0 | 2.6 (0) | 6.4 / 0 | delta+conifer5 ×7, delta+conifer5+polar5 ×6 |
 
-- Out of its range: good arthropods hard: win 92 % (the goal: 30 %–60 %)
-- Out of its range: good sea medium: win 96 % (the goal: 70 %–90 %)
-- Out of its range: good sea hard: win 79 % (the goal: 30 %–60 %)
-- Out of its range: good micro medium: win 100 % (the goal: 70 %–90 %)
-- Out of its range: good micro hard: win 100 % (the goal: 30 %–60 %)
-- Out of its range: good reptiles hard: win 67 % (the goal: 30 %–60 %)
+- Out of its range: good arthropods medium: win 100 % (the goal: 70 %–90 %)
+- Out of its range: good arthropods hard: win 67 % (the goal: 30 %–60 %)
+- Out of its range: good micro medium: win 92 % (the goal: 70 %–90 %)
+- Out of its range: good micro hard: win 79 % (the goal: 30 %–60 %)
+- Out of its range: good flora medium: win 58 % (the goal: 70 %–90 %)
+- Out of its range: good flora hard: win 25 % (the goal: 30 %–60 %)
+- Out of its range: good reptiles medium: win 63 % (the goal: 70 %–90 %)
 - Out of its range: decent arthropods medium: win 100 % (the goal: 20 %–50 %)
-- Out of its range: decent sea medium: win 71 % (the goal: 20 %–50 %)
-- Out of its range: decent micro medium: win 100 % (the goal: 20 %–50 %)
-- Out of its range: decent flora medium: win 54 % (the goal: 20 %–50 %)
-- Out of its range: decent reptiles medium: win 58 % (the goal: 20 %–50 %)
+- Out of its range: decent arthropods medium: win 100 % (the goal: below good Medium, 100 %)
+- Out of its range: decent micro medium: win 96 % (the goal: 20 %–50 %)
+- Out of its range: decent micro medium: win 96 % (the goal: below good Medium, 92 %)
+- Out of its range: decent flora medium: win 83 % (the goal: 20 %–50 %)
+- Out of its range: decent flora medium: win 83 % (the goal: below good Medium, 58 %)
+- Out of its range: decent reptiles medium: win 54 % (the goal: 20 %–50 %)
 - Out of its range: lazy micro easy: win 100 % (Easy: K 2, its base forms live in two biomes that stay)
-- Out of its range: lazy flora easy: win 100 % (Easy: K 2, its base forms live in two biomes that stay)
-- Out of its range: bigGarrison micro medium: win 92 % (the goal: 0 %–20 %)
-- Out of its range: lateDark sea medium: win 71 % (the goal: under 50 %)
-- Out of its range: lateDark micro medium: win 96 % (the goal: under 50 %)
-- Out of its range: lateDark flora medium: win 83 % (the goal: under 50 %)
-- Out of its range: lateDark reptiles medium: win 63 % (the goal: under 50 %)
+- Out of its range: lazy flora easy: win 96 % (Easy: K 2, its base forms live in two biomes that stay)
+- Out of its range: bigGarrison micro medium: win 75 % (the goal: 0 %–20 %)
+- Out of its range: lateDark micro medium: win 92 % (the goal: under 50 %)
 
 <!-- bot ch5 end -->
 
@@ -1011,6 +1019,62 @@ Where 14a–14f left chapter 5: the bot played it only through the chapter 2 blo
 - **Run time**: a chapter 5 game takes 20–60 s on one core; the 24-seed table (2160 games) ran 112 minutes on 22 threads shared with other sessions.
 
 **The mistakes of chapter 5** (`mistakes-check.js --ch 5`, the part "Mistakes of chapter 5" below; 6 seeds a cell). Every mistake is won on Easy by most kingdoms; where it is not (bigGarrison: Arthropods 0 %, Sea Dwellers 17 %, Reptiles 0 %; shelfOnly: Arthropods and Sea Dwellers 0 %), the game said so in time: the threat card from day 15 ("At the end your capital in the Delta lives on only with 8 creatures that live in 🌑 in its garrison: now 0."), the hint capital5 in week 5, the Reef Shelf's site card ("The Reef Shelf dies on day 44 (The asteroid): nothing can live there after it. Settle a biome that stays too.") and the hint impactRisk5. **lowlandLand** is a big loss for the Reptiles (33 % on Medium) after the site card's warning and the hint pulseRisk5; the others win it back. **spendAll** costs nothing: the Sugar of the dark week did not decide a game. **noRaft** costs at most a game in 6 (Flora): the bot's sites lie on the home side.
+
+### Balance 4-5: chapters 4 and 5
+
+The owner's rule: good Medium about 70 % (70–90 %), raised or lowered through the wild groups of the middle of the chapter; good Hard 30–60 % and below good Medium; decent Medium below good Medium; lazy and passive near 0 % on Medium and Hard; Easy almost always won. Rows are Arthropods / Sea Dwellers / Microworld / Flora / Reptiles, 24 seeds a row (one game is 4 points).
+
+| row | chapter 4 before (13h) | chapter 4 after | chapter 5 before (14g) | chapter 5 after |
+|---|---|---|---|---|
+| good Easy | 100 everywhere | 100 everywhere | 100 everywhere | 100 everywhere |
+| good Medium | 54 / 54 / 67 / 100 / 75 | 50 / 63 / 83 / 88 / 67 | 83 / 96 / 100 / 79 / 79 | 100 / 88 / 92 / 58 / 63 |
+| good Hard | 21 / 58 / 63 / 96 / 42 | 50 / 50 / 71 / 63 / 42 | 92 / 79 / 100 / 38 / 67 | 67 / 50 / 79 / 25 / 46 |
+| decent Easy | 100 everywhere | 100 everywhere | 100 everywhere | 100 everywhere |
+| decent Medium | 42 / 46 / 21 / 25 / 33 | 67 / 46 / 46 / 0 / 25 | 100 / 71 / 100 / 54 / 58 | 100 / 50 / 96 / 83 / 54 |
+| decent Hard | 33 / 42 / 29 / 0 / 8 | 17 / 38 / 71 / 8 / 33 | 83 / 71 / 71 / 17 / 38 | 88 / 8 / 58 / 17 / 38 |
+| lazy Medium / Hard | 0 everywhere | 0 everywhere | 0 but the Microworld 100 / 83 (a FAIL) | 0 everywhere |
+| lazy Easy | Flora, Reptiles 100 (a NOTE) | the same | Microworld, Flora 100 (a NOTE) | Microworld 100, Flora 96 (a NOTE) |
+| passive, stayHome | 0 everywhere | 0 everywhere | 0 everywhere | 0 everywhere |
+| thirsty Medium (ch. 4) | 42 / 46 / 13 / 25 / 33 | 75 / 50 / 42 / 0 / 25 | | |
+| bigGarrison Medium (ch. 5) | | | 0 / 8 / 92 / 4 / 4 | 0 / 0 / 75 / 0 / 4 |
+| lateDark Medium (ch. 5) | | | 0 / 71 / 96 / 83 / 63 (from the warning) | 0 / 46 / 92 / 4 / 33 (from the impact) |
+
+**Chapter 4, first the bot.** The table of 13h was run again before any change (good and decent, Medium and Hard): the same numbers to the game. 14g's two bot fixes — the guards on the way counted in the plan and their losses hired on top, and no coming home "to hire more" (a Leader that set out goes on while it has 8 settlers) — ran in chapter 5 only; they now run in chapter 4 too (`WAY` in tools/bot.js; `--opt '{"noWay4":true}'` plays as before). With them alone (12 seeds) good Medium was 58 / 67 / 100 / 100 / 67 % and good Hard 25 / 50 / 75 / 83 / 33 %: the Microworld and the Sea Dwellers gained most.
+
+**Chapter 4, the data** (`nFor` in data/maps/ch4.js; spec/chapter4.md › 8.3 lists them):
+
+| Guard | 13g `nFor` | New `nFor` | Why |
+|---|---|---|---|
+| gDes1, gDes2 (the Red Desert) | Flora 11; 9 | Flora 13; 11 | Flora won 100 % of Medium and 96 % of Hard |
+| gUp1 (Conifer Upland) | Flora 17 · Reptiles 5 · Microworld 4 · Arthropods 6 | Flora 22 · Reptiles 4 · Microworld 5 · Arthropods 4 | the same for Flora; the Microworld won 100 % with the new bot; the Arthropods and the Reptiles end with two biomes without the Upland or the Polar Forest |
+| gPol1 (Polar Forest) | Flora 15 · Reptiles 6 · Microworld 6 · Arthropods 8 | Flora 20 · Reptiles 5 · Microworld 8 · Arthropods 5 | as gUp1 |
+| gPol2 | Flora 12 + 9 · Reptiles 5 + 3 · Microworld 5 + 4 · Arthropods 6 + 5 | Flora 16 + 12 · Reptiles 5 + 3 · Microworld 7 + 5 · Arthropods 4 + 3 | as gUp1 |
+| gBor1 (Boreal site 1) | Sea 4 + 4 · Flora 11 + 11 | Arthropods 4 + 4 too | the Arthropods' land Leader crosses its zone on the way north and lost 21–23 of 27–29 creatures there (seeds 1–4) |
+| gBor2 | Sea 10 · Flora 21 | Flora 26 | Flora |
+
+gBor1 was also tried at 14 + 14 for Flora: newbie-check failed (Flora's goal line on Easy goes to the Boreal Sea, and its tutorial said "the guard is strong" on day 2 while the act could be done), so it stays 11 + 11; the Flora rows of the table were run again after that.
+
+**Chapter 5, the data** (the decision of spec/chapter5.md › 15, taken; data/maps/ch5.js, › 8.3):
+
+| Guard | 14g | New | Why |
+|---|---|---|---|
+| gS1 (Chalk Sea site 1) | 18 Stenopterygius (Sea Dwellers, Microworld 42; Reptiles 12) | 5 Squalicorax (Sea Dwellers 15, Microworld 24, Reptiles 3; Easy 2) | Squalicorax eats dead things: it lives through the dark week, so the site does not open for 🌑 settlers then (gS2 was Squalicorax already) |
+| gQ1 (the Polar Sea's site) | 24 Stenopterygius (56; 16) | 7 Squalicorax (Sea Dwellers 20, Microworld 30, Reptiles 5; Easy 2) | the same |
+| gLowSea (new: the Lowland after the High Sea) | — (the Lowland was free) | 4 Deinosuchus (Arthropods 3, Sea Dwellers 9, Microworld 14; Easy 2), `from: 1` | the crocodiles move in when the High Sea floods the Lowland (sim/chapter.js `guardsCome`; not when the site is settled); they wait out the dark |
+| gLow (the Lowland before the High Sea) | 12 Leptoceratops (Reptiles 12, Flora 24) | Microworld 24 too | the Microworld's bacteria live in both realms and in the dark: it took the Lowland on day 22–24, before the flood, past the land guard |
+| gF1, gF2, gP1, gP2 (the forest sites) | Edmontosaurus, Triceratops (Microworld 24, 20, 24) | Microworld 32, 27, 32; + 3 Repenomamus (Microworld 12, Flora 4, Reptiles 2; Easy 1) | the Microworld won 100 % of Hard by settling the forest sites on day 46–49, after their guards starved in the dark week; Repenomamus burrows and lives through the dark, so a site there needs a fight even then. It also stops lateDark (Flora 83 → 4 %, the Reptiles 63 → 33 %) |
+
+The tries (6 seeds; good Medium / good Hard unless said): the three 🌑 guards with the first numbers (Sea Dwellers, Microworld × 2.4 of the base): Sea Dwellers 100 / 100, Microworld 100 / 100, lazy Microworld 100 / 100 (it beat gS1 with 93 bacteria and lost 40, and gLowSea with 46 and lost 22); Sea Dwellers and Microworld × 4: Sea Dwellers 50 / 0, lazy Microworld 0 / 0, good Microworld still 100 / 100 (the forest sites in the dark week); the Sea Dwellers back to × 3: 83 / 50; + the Repenomamus with Flora 6 and the Reptiles 5: Flora 67 / 33, the Reptiles 33 / 33 (6 seeds), so Flora 4 and the Reptiles 2 in the table. `lateDark` sees the 🌑 only from the impact now, as spec › 13.7 says (`--opt '{"lateDay":7}'`: 14g's warning). `nEasy` stays on every stack 14g gave it and on the new ones, so Easy and the newcomer's goal line work (newbie-check ok).
+
+**Where it is in range now.** Chapter 4: good Medium for the Microworld (83 %) and Flora (88 %); good Hard for the Arthropods, the Sea Dwellers and the Reptiles. Chapter 5: good Medium for the Sea Dwellers (88 %); good Hard for the Sea Dwellers (50 %) and the Reptiles (46 %); Hard is below Medium for every kingdom (the Arthropods 100 → 67 %; 14g had 92 % on Hard against 83 % on Medium); the lazy Microworld loses Medium and Hard (the FAIL is gone); lateDark loses Medium for four kingdoms (the goal: under 50 %); bigGarrison for four.
+
+**Still out, and why.**
+- **Chapter 4, the Arthropods: good Medium 50 %, and decent wins more (67 %).** Their losses end with the lake and the desert; the third biome (the Polar Forest) comes late. Lower Upland and Polar guards (4–5 Placerias, 5 Lystrosaurus) did not lift good: the good bot spends its days on side goals (wax, rock, salt, two litters) before the second site, which decent does not take. The next lever is the good bot's order (fewer side goals for the land Leader in chapter 4), not a guard.
+- **Chapter 4: the Sea Dwellers 63 % and the Reptiles 67 % on Medium** (75 % before for the Reptiles: their Hard 42 % is in range); **the Microworld's Hard 71 %** and **Flora's Hard 63 %** a few games over 60 %; **decent Flora 0 %** (its decent plan meets Flora's higher guards first: 13g's lever, a Flora-only cost in the economy, still holds); **thirsty as decent** (› 15 of chapter4.md: Water decides no win).
+- **Chapter 5, the Arthropods win Medium 100 % (decent too).** Their three biomes are the Delta, the Chalk Sea and the Lowland, and the Arthropods' guards there are low (5 Squalicorax, 3 Deinosuchus): with more, Hard fell to 17 % on 6 seeds while Medium stayed 100 %. Medium and Hard differ in Light (5 / 0 %) and the start (× 1 / × 0.7) as much as in the guards, so a number that cuts Medium cuts Hard more. A next try: 4 Deinosuchus for the Arthropods with a dearer 🌑 form (`unitCosts`, Medium and Hard alike).
+- **Chapter 5, the Microworld 92 / 79 %, decent 96 %, bigGarrison 75 %, lateDark 92 %**: its bacteria (level 1) live in the water, on land and in the dark, so its usual army is already the end's army; every guard number that stops it stops the lazy Microworld first (now 0 %). `unitCosts` for the bacterium (14g's third lever) is the next step.
+- **Chapter 5, Flora 58 / 25 % and the Reptiles 63 / 46 % on good Medium** (79 % before): the Repenomamus on the forest sites cost them more than the 6 seeds showed; decent Flora wins more than good (83 %: decent's games end with delta+lowland+conifer5 — the Lowland settled with its fern —, good's mostly with delta+polar5, without the Lowland; not read further in this session). Flora's and the Reptiles' Repenomamus could go to 1, at the price of lateDark winning again.
+- **Run time**: the chapter 4 table (2160 games) ran 48 minutes, the chapter 5 table 127 minutes, on a machine shared with other sessions.
 
 <!-- mistakes -->
 
@@ -1083,12 +1147,12 @@ Written by `node kingdoms-of-life/tools/mistakes-check.js --ch 4 --md` (6 seeds 
 
 | mistake | arthropods | sea | micro | flora | reptiles | recoverable | the game before it | after it |
 |---|---|---|---|---|---|---|---|---|
-| none: no mistake: the good bot as it is | 83 % / 100 % | 50 % / 100 % | 67 % / 100 % | 100 % / 100 % | 50 % / 100 % |  | — | hint midCheck |
-| noTown: raises no town before the end (no Town Hall: the capital in the rift is its only home) | 83 % (83 %) / 100 % | 50 % (50 %) / 100 % | 67 % (67 %) / 100 % | 100 % (100 %) / 100 % | 100 % (50 %) / 100 % | yes | day 15 threat card: Your capital stands in the Rift Valley: it will die with it. Life goes on only in settlements in biomes that stay. · day 35 threat card: Your capital stands in the Rift Valley: it will die with it. Life goes on only in settlements in biomes that stay. | hint midCheck |
-| dryColony: its land colonies never get Roots nor the Cycad Garden (their Meadows dry in dry weeks); its Leaders never drink | 83 % (83 %) / 100 % | 67 % (50 %) / 100 % | 50 % (67 %) / 100 % | 100 % (100 %) / 100 % | 50 % (50 %) / 100 % | yes | Meadow card (dry week): Plant Meadow 2 makes 4 of 8: short of Water. Build Roots. / Needs 35 🍬 | hint midCheck |
-| saltFlat: founds a settlement on the salt flat with its land creatures before the Long Rain (they drown at pulse 1) | 83 % (83 %) / 100 % | 50 % (50 %) / 100 % | 67 % (67 %) / 100 % | 100 % (100 %) / 100 % | 17 % (50 %) / 100 % | yes, a big loss on Medium | site card: In the triassic extinction the Lake Basin becomes 💧 Water, ⚗ Acidic water: only creatures that tolerate it will live on here. / needs ☀ · site card: In the triassic extinction the Lake Basin becomes 💧 Water, ⚗ Acidic water: only creatures that tolerate it will live on here. | settled day 26 · settled day 15 |
-| noAcidLake: founds a settlement in the lake after the Long Rain with creatures without ⚗ Acid Resistance (it dies at the end) | 0 % (83 %) / 100 % | 0 % (50 %) / 100 % | 33 % (67 %) / 100 % | 100 % (100 %) / 100 % | 50 % (50 %) / 100 % | yes, a big loss on Medium | site card: In the triassic extinction the Lake Basin becomes 💧 Water, ⚗ Acidic water: only creatures that tolerate it will live on here. | settled day 30 · settled day 37 |
-| wadiWait: its land Leaders stand still in every wet week (it waits for the wadis to dry instead of going round) | 0 % (83 %) / 100 % | 50 % (50 %) / 100 % | 33 % (67 %) / 100 % | 100 % (100 %) / 100 % | 0 % (50 %) / 100 % | yes, a big loss on Medium | the weather chip: dry in 7 d · the weather chip: dry in 14 d | hint midCheck |
+| none: no mistake: the good bot as it is | 50 % / 100 % | 67 % / 100 % | 83 % / 100 % | 83 % / 100 % | 67 % / 100 % |  | — | hint midCheck |
+| noTown: raises no town before the end (no Town Hall: the capital in the rift is its only home) | 50 % (50 %) / 100 % | 67 % (67 %) / 100 % | 100 % (83 %) / 100 % | 83 % (83 %) / 100 % | 83 % (67 %) / 100 % | yes | day 15 threat card: Your capital stands in the Rift Valley: it will die with it. Life goes on only in settlements in biomes that stay. · day 35 threat card: Your capital stands in the Rift Valley: it will die with it. Life goes on only in settlements in biomes that stay. | hint midCheck |
+| dryColony: its land colonies never get Roots nor the Cycad Garden (their Meadows dry in dry weeks); its Leaders never drink | 50 % (50 %) / 100 % | 67 % (67 %) / 100 % | 83 % (83 %) / 100 % | 83 % (83 %) / 100 % | 67 % (67 %) / 100 % | yes | Meadow card (dry week): Plant Meadow 2 makes 4 of 8: short of Water. Build Roots. / Needs 35 🍬 · Meadow card (wet week): Plant Meadow 2 makes 6 of 8: short of Water. Build Roots. / Needs 35 🍬 | hint midCheck |
+| saltFlat: founds a settlement on the salt flat with its land creatures before the Long Rain (they drown at pulse 1) | 50 % (50 %) / 100 % | 67 % (67 %) / 100 % | 50 % (83 %) / 100 % | 83 % (83 %) / 100 % | 33 % (67 %) / 100 % | yes | site card: On day 37 (the Long Rain) the Lake Basin becomes 💧 Water: only creatures that live in it stay here. / In the Triassic extinction the Lake Basin becomes 💧 Water, ⚗ Acidic water: only creatures that tolerate it will live on here. · site card: On day 37 (the Long Rain) the Lake Basin becomes 💧 Water: only creatures that live in it stay here. / In the Triassic extinction the Lake Basin becomes 💧 Water, ⚗ Acidic water: only creatures that tolerate it will live on here. / needs ☀ / needs ☀ | settled day 20 · settled day 22 |
+| noAcidLake: founds a settlement in the lake after the Long Rain with creatures without ⚗ Acid Resistance (it dies at the end) | 17 % (50 %) / 100 % | 0 % (67 %) / 100 % | 83 % (83 %) / 100 % | 83 % (83 %) / 100 % | 67 % (67 %) / 100 % | yes, a big loss on Medium | site card: In the Triassic extinction the Lake Basin becomes 💧 Water, ⚗ Acidic water: only creatures that tolerate it will live on here. | settled day 30 · settled day 37 |
+| wadiWait: its land Leaders stand still in every wet week (it waits for the wadis to dry instead of going round) | 50 % (50 %) / 100 % | 33 % (67 %) / 100 % | 67 % (83 %) / 100 % | 83 % (83 %) / 100 % | 33 % (67 %) / 100 % | yes | the weather chip: dry in 7 d · the weather chip: dry in 14 d | hint midCheck |
 
 <!-- mistakes ch4 end -->
 
@@ -1100,11 +1164,11 @@ Written by `node kingdoms-of-life/tools/mistakes-check.js --ch 5 --md` (6 seeds 
 
 | mistake | arthropods | sea | micro | flora | reptiles | recoverable | the game before it | after it |
 |---|---|---|---|---|---|---|---|---|
-| none: no mistake: the good bot as it is | 67 % / 100 % | 100 % / 100 % | 100 % / 100 % | 100 % / 100 % | 83 % / 100 % |  | — | hint dark5 · hint impactWarn5 |
-| bigGarrison: fills its garrisons with its biggest creatures and never hires a 🌑 form on purpose (they starve in the dark winter) | 0 % (67 %) / 0 % | 0 % (100 %) / 17 % | 100 % (100 %) / 100 % | 17 % (100 %) / 67 % | 17 % (83 %) / 0 % | **no: soft-lock** | day 15 threat card: At the end your capital in the Delta lives on only with 8 creatures that live in 🌑 in its garrison: now 0. · day 35 threat card: At the end your capital in the Delta lives on only with 8 creatures that live in 🌑 in its garrison: now 0. | hint capital5 · hint centre |
-| lowlandLand: founds a settlement on the Lowland with its land creatures before the High Sea (they drown at pulse 1) | 100 % (67 %) / 100 % | 100 % (100 %) / 100 % | 100 % (100 %) / 100 % | 67 % (100 %) / 100 % | 33 % (83 %) / 100 % | yes, a big loss on Medium | site card: On day 37 (the high sea) the Lowland becomes 💧 Water: only creatures that live in it stay here. / In the Cretaceous extinction the Lowland becomes 💧 Water, 🌑 Dark: only creatures that tolerate it will live on here. · site card: On day 30 (the high sea) the Lowland becomes 💧 Water: only creatures that live in it stay here. / In the Cretaceous extinction the Lowland becomes 💧 Water, 🌑 Dark: only creatures that tolerate it will live on here. | hint pulseRisk5 · settled day 5 |
-| shelfOnly: its water Leader settles only the Reef Shelf (the asteroid falls there) | 0 % (67 %) / 0 % | 0 % (100 %) / 0 % | 83 % (100 %) / 100 % | 83 % (100 %) / 100 % | 83 % (83 %) / 100 % | **no: soft-lock** | site card: The Reef Shelf dies on day 58 (The asteroid): nothing can live there after it. Settle a biome that stays too. · site card: The Reef Shelf dies on day 44 (The asteroid): nothing can live there after it. Settle a biome that stays too. | hint impactRisk5 · settled day 9 |
-| spendAll: spends all its Sugar on creatures and buildings the day before the asteroid (none is left for the dark week) | 100 % (67 %) / 100 % | 100 % (100 %) / 100 % | 100 % (100 %) / 100 % | 100 % (100 %) / 100 % | 83 % (83 %) / 100 % | yes | nest4 card: It cannot live there. / It cannot live there. / It cannot live there. / It cannot live there. · refused: No free slot for Tempskya: merge two stacks of the same kind first. | Sugar 337 → 0 on day 57 · Sugar 152 → 0 on day 43 |
-| noRaft: never drifts on a raft after the High Sea (the far side only before it) | 67 % (67 %) / 100 % | 100 % (100 %) / 100 % | 100 % (100 %) / 100 % | 67 % (100 %) / 100 % | 100 % (83 %) / 100 % | yes | the High Sea's hint: The Lowland is sea now: water creatures can settle it. The far south is reached only by the drift raft, by water or by flyers. | hint dark5 · hint impactWarn5 |
+| none: no mistake: the good bot as it is | 100 % / 100 % | 83 % / 100 % | 83 % / 100 % | 67 % / 100 % | 33 % / 100 % |  | — | hint dark5 · hint impactWarn5 |
+| bigGarrison: fills its garrisons with its biggest creatures and never hires a 🌑 form on purpose (they starve in the dark winter) | 0 % (100 %) / 0 % | 0 % (83 %) / 0 % | 67 % (83 %) / 100 % | 0 % (67 %) / 67 % | 17 % (33 %) / 0 % | **no: soft-lock** | day 15 threat card: At the end your capital in the Delta lives on only with 8 creatures that live in 🌑 in its garrison: now 0. · day 35 threat card: At the end your capital in the Delta lives on only with 8 creatures that live in 🌑 in its garrison: now 0. / The Master of the Era starves on day 47, 3 days after the asteroid: beat it before the dark. | hint capital5 · hint centre |
+| lowlandLand: founds a settlement on the Lowland with its land creatures before the High Sea (they drown at pulse 1) | 50 % (100 %) / 100 % | 83 % (83 %) / 100 % | 83 % (83 %) / 100 % | 50 % (67 %) / 100 % | 33 % (33 %) / 100 % | yes | site card: On day 37 (the high sea) the Lowland becomes 💧 Water: only creatures that live in it stay here. / In the Cretaceous extinction the Lowland becomes 💧 Water, 🌑 Dark: only creatures that tolerate it will live on here. · site card: On day 30 (the high sea) the Lowland becomes 💧 Water: only creatures that live in it stay here. / In the Cretaceous extinction the Lowland becomes 💧 Water, 🌑 Dark: only creatures that tolerate it will live on here. | hint pulseRisk5 · settled day 5 |
+| shelfOnly: its water Leader settles only the Reef Shelf (the asteroid falls there) | 0 % (100 %) / 0 % | 0 % (83 %) / 0 % | 33 % (83 %) / 100 % | 17 % (67 %) / 100 % | 33 % (33 %) / 100 % | **no: soft-lock** | site card: The Reef Shelf dies on day 58 (The asteroid): nothing can live there after it. Settle a biome that stays too. · site card: The Reef Shelf dies on day 44 (The asteroid): nothing can live there after it. Settle a biome that stays too. | hint impactRisk5 · settled day 9 |
+| spendAll: spends all its Sugar on creatures and buildings the day before the asteroid (none is left for the dark week) | 100 % (100 %) / 100 % | 83 % (83 %) / 100 % | 100 % (83 %) / 100 % | 67 % (67 %) / 100 % | 50 % (33 %) / 100 % | yes | nest4 card: It cannot live there. / It cannot live there. / It cannot live there. / It cannot live there. · refused: No free slot for Tempskya: merge two stacks of the same kind first. | Sugar 33 → 1 on day 57 · Sugar 150 → 1 on day 43 |
+| noRaft: never drifts on a raft after the High Sea (the far side only before it) | 100 % (100 %) / 100 % | 50 % (83 %) / 100 % | 83 % (83 %) / 100 % | 83 % (67 %) / 100 % | 33 % (33 %) / 100 % | yes | the High Sea's hint: The Lowland is sea now: water creatures can settle it. The far south is reached only by the drift raft, by water or by flyers. | hint dark5 · hint impactWarn5 |
 
 <!-- mistakes ch5 end -->

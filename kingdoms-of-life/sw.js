@@ -16,7 +16,7 @@
 // e.g. "/ivan/lift-logic/offline.<version>": every app on the shared origin keeps its own and
 // deletes only its own old ones.
 
-const VERSION = "f88c84f10dc5";
+const VERSION = "b77c0889d98f";
 // Paths relative to this folder; './' is the page itself, ?v=N as the page links them.
 const FILES = [
   "./",
@@ -57,8 +57,8 @@ const FILES = [
   "data/maps/ch1.js?v=11",
   "data/maps/ch2.js?v=8",
   "data/maps/ch3.js?v=3",
-  "data/maps/ch4.js?v=5",
-  "data/maps/ch5.js?v=3",
+  "data/maps/ch4.js?v=6",
+  "data/maps/ch5.js?v=4",
   "data/maps/ch6.js?v=2",
   "data/mentors.js?v=6",
   "data/molecules.js?v=11",
@@ -83,7 +83,7 @@ const FILES = [
   "sim/battle.js?v=19",
   "sim/battleai.js?v=2",
   "sim/blueprints.js?v=7",
-  "sim/chapter.js?v=12",
+  "sim/chapter.js?v=13",
   "sim/cheats.js?v=8",
   "sim/climate.js?v=1",
   "sim/colony.js?v=22",
@@ -106,7 +106,7 @@ const FILES = [
   "sim/realms.js?v=10",
   "sim/save.js?v=6",
   "sim/settlement.js?v=5",
-  "sim/state.js?v=26",
+  "sim/state.js?v=27",
   "sim/traits.js?v=5",
   "sim/water.js?v=2",
   "styles.css?v=49",

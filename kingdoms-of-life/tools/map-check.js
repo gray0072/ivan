@@ -91,7 +91,7 @@ const TIERS = {
   // session 14a: chapter 5's (spec/chapter5.md › 8.3)
   ch5: {
     near: ['gChalk', 'gDung', 'gChloro', 'gDelta', 'gAmmoDw'],
-    middle: ['gF1', 'gF2', 'gS1', 'gS2', 'gQ1', 'gLow', 'gLitter', 'gUp', 'gMelanin', 'gAmberDw', 'gMareldDw', 'gP1'],
+    middle: ['gF1', 'gF2', 'gS1', 'gS2', 'gQ1', 'gLow', 'gLowSea', 'gLitter', 'gUp', 'gMelanin', 'gAmberDw', 'gMareldDw', 'gP1'],
     far: ['gP2', 'gG1', 'gG2', 'gR1', 'gR2', 'gD1', 'gD2', 'gReef', 'gPhos', 'gRock', 'gSucrose', 'gMaiaDw', 'gMagnoliaDw', 'gRaft'],
     equator: ['boss']
   },
@@ -155,6 +155,14 @@ for (const ch of Object.keys(D.CHAPTERS)) {
   // the layouts: the fixed one, then the seeds' (each through newGame for the three kingdoms)
   const results = [];
   const fixed = ctx.run(`placeMap(MAPS.${chapter.map}, 0, true)`);
+  // balance 4-5: a guard that a pulse brings (`from: k`, sim/chapter.js guardsCome: chapter 5's crocodiles of the flooded
+  // Lowland) is not on the map at the start: checked on its own — next to what it guards, on a tile that pulse turns
+  fixed.neutrals = fixed.neutrals.filter((n) => !n.from);
+  for (const n of m.neutrals.filter((x) => x.from)) {
+    const o = m.objects.find((x) => x.id === n.guards), p = ((chapter.cat || {}).pulses || [])[n.from - 1];
+    if (!o || cheb(o, n) !== 1) err(tag + ': the guard ' + n.id + ' (from pulse ' + n.from + ') does not stand next to ' + n.guards);
+    if (!p || !p.changes || !p.changes[biome(n.x, n.y)]) err(tag + ': the guard ' + n.id + ' comes at pulse ' + n.from + ', which does not turn its tile (' + biome(n.x, n.y) + ')');
+  }
   results.push(checkLayout(m, chapter, tag + ' fixed', fixed, { biome, pass, cheb, warn: true }));
   if (m.shuffle) for (let seed = 1; seed <= SEEDS; seed++) {
     const lays = KINGDOMS.map((k) => ctx.run(`(() => { newGame({ kingdom: '${k}', difficulty: 'medium', chapter: ${ch}, seed: ${seed} });

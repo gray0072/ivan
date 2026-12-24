@@ -162,8 +162,30 @@ function pulse(k) {
   // session 14e: the impact leaves its crater on the map (chapter 5's asteroid, `show: 'impact'`)
   const cr = p.show === 'impact' ? placeCrater() : null;
   if (cr) rec.crater = { x: cr.x, y: cr.y };
+  // balance 4-5: the guards this pulse brings (`from`: chapter 5's crocodiles of the flooded Lowland)
+  const came = guardsCome(k);
+  if (came.length) rec.came = came;
   GameEvents.emit('pulse', rec);
   return rec;
+}
+
+// balance 4-5 (spec/chapter5.md › 8.3): a guard of the map with `from: k` stands off the map (G.laterGuards, sim/state.js
+// newGame) until pulse k puts it on its tile — chapter 5's Deinosuchus move into the Lowland when the High Sea floods it,
+// so the site is not free after its land guard drowned. It does not come when its site was settled or its tile is taken
+// → [{ id, x, y, u }] of the guards that came
+function guardsCome(k) {
+  const out = [];
+  if (!G.laterGuards || !G.laterGuards.length) return out;
+  G.laterGuards = G.laterGuards.filter((g) => {
+    if (g.from !== k) return true;
+    const site = g.guards ? objectById(g.guards) : null;
+    if (site && colonyAt(site.x, site.y) || neutralAt(g.x, g.y) || leaderAt(g.x, g.y) || colonyAt(g.x, g.y) || !passable(g.x, g.y)) return false;
+    const n = Object.assign({}, g); delete n.from;
+    G.neutrals.push(n);
+    out.push({ id: n.id, x: n.x, y: n.y, u: n.army[0] && n.army[0].u });
+    return false;
+  });
+  return out;
 }
 
 // session 14e (spec/chapter5.md › 8.2, 10.1): the crater of the impact — the map's object of kind `crater` stays off the

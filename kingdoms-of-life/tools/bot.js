@@ -89,7 +89,7 @@
 // chapter 5 only: the plan weighs the guards on the way (wayGuards: the zones the way crosses, in the site's score and in
 // the settlers hired on top) and a Leader that set out goes on while SETTLE_MIN settlers are left (no "home to hire
 // more" and back). Profiles bigGarrison (good, blind to the end's 🌑: its garrisons get its biggest creatures) and
-// lateDark (good, sees the 🌑 only from the asteroid's warning).
+// lateDark (good, sees the 🌑 only from the asteroid's warning; balance 4-5: only from the impact, spec › 13.7).
 // Balance is tuned in the data (constants.js, data/), never in the rules.
 //
 //   node kingdoms-of-life/tools/bot.js [--seeds N] [--quick] [--md] [--log] [--fights] [--l2] [--only arthropods:medium:good[,sea:hard:good]]
@@ -149,13 +149,17 @@ function botGame(opt) {
   // that are not about the swamp, the water, the town or the doomed capital run there too (CH3P, CH4P). The capital in
   // the Delta counts with SETTLE_MIN 🌑 creatures in its garrison (chapter 2's air-breathers rule, with the end's 🌑).
   // `bigGarrison` plays as good but never sees the 🌑 of the end (it fills the garrisons with its biggest creatures and
-  // hires no 🌑 form on purpose); `lateDark` plays as good but sees the 🌑 only from the impact's warning (a week before)
+  // hires no 🌑 form on purpose); `lateDark` plays as good but sees the 🌑 only from the impact (balance 4-5; 14g: its warning)
   const CH5 = G.chapter === 5, CH3P = CH3 || CH4 || CH5, CH4P = CH4 || CH5;
+  // (balance 4-5: 14g's two fixes — the guards on the way, no coming home "to hire more" — in chapter 4 too: WAY;
+  // `--opt '{"noWay4":true}'` plays chapter 4 without them, as 13g–14g did)
+  const WAY = CH5 || CH4 && !opt.noWay4;
   const BIGG = opt.profile === 'bigGarrison', LATE = opt.profile === 'lateDark';
-  // (chapter 5: the day of the impact's warning — the asteroid's day − 7 — from which lateDark sees the 🌑)
+  // (chapter 5: the day of the impact's warning — the asteroid's day − 7)
   const WARN5 = CH5 ? pulseDay(1) - 7 : 0;
-  // (`--opt '{"lateDay":0}'`: lateDark sees it only on the asteroid's day)
-  const LATE5 = CH5 ? pulseDay(1) - (opt.lateDay != null ? opt.lateDay : 7) : 0;
+  // (balance 4-5: lateDark sees it only on the asteroid's day, spec/chapter5.md › 13.7 "nothing about the dark until the
+  // impact"; 14g's table used the warning: `--opt '{"lateDay":7}'`)
+  const LATE5 = CH5 ? pulseDay(1) - (opt.lateDay != null ? opt.lateDay : 0) : 0;
   const blind = () => CH5 && (BIGG || LATE && G.day < LATE5);
   // the conditions of a biome at the end as this player sees them (bigGarrison and lateDark before the warning: no 🌑)
   const condAfterB = (b) => { const c = condAfter(b); return c && blind() ? c.filter((x) => x !== 'dark') : c; };
@@ -601,9 +605,9 @@ function botGame(opt) {
       // (chapter 5, session 14g: the guards on the way count as the site's guard does; a site the Leader's army has no way
       // to — the far side of the sea after pulse 1 — is reached by the drift raft (a day on it) or not at all)
       let way = 0;
-      if (CH5) {
+      if (WAY) {
         const wg = wayGuards(id);
-        if (wg.none) { if (opt.noRaft || !raftWay(L(), o)) return; way += 4; }
+        if (wg.none) { if (!CH5 || opt.noRaft || !raftWay(L(), o)) return; way += 4; }
         for (const z of wg) { const ez = hasArmy(L()) ? battleEstimate(L(), z) : null; if (ez && ez.wins < ez.runs) way += 2 + 3 * ez.ratio; }
       }
       const score = 0.6 * farOf(id) / mp + (needOf(id).two ? 2 : 0) + (e && e.wins < e.runs ? 2 + 3 * e.ratio : 0) + later + wait1 + way;
@@ -615,7 +619,7 @@ function botGame(opt) {
   // (chapter 5, session 14g: and the guards on its way — the settlers they will likely kill are hired on top, so one trip
   // is enough)
   const guardLoss = (id) => { const gd = guardOf(objectById(id)); return (gd && hasArmy(L()) ? battleEstimate(L(), gd).lossN : 0)
-    + (CH5 && hasArmy(L()) ? wayGuards(id).reduce((a, z) => a + battleEstimate(L(), z).lossN, 0) : 0); };
+    + (WAY && hasArmy(L()) ? wayGuards(id).reduce((a, z) => a + battleEstimate(L(), z).lossN, 0) : 0); };
   // open the variants a site needs when the DNA allows (the env variant of the tier whose creature lives there)
   function evolveFor(id) {
     if (!EVOLVES) return;
@@ -1105,7 +1109,7 @@ function botGame(opt) {
     // (chapter 5, good, session 14g: once it set out with enough settlers the Leader goes on while SETTLE_MIN of them are
     // left — the estimate of a battle moves from day to day, and chapter 4's Leader went home "to hire more" and came out
     // again the next day (13h's playtest); a site with too few left after its battles sends it home)
-    if (CH5 && GOOD) {
+    if (WAY && GOOD) {
       if (enough) out = id;
       else if (out === id && keepN >= SETTLE_MIN && foundN >= SETTLE_MIN && L().army.length > (need.two ? 2 : 1)) enough = true;
       else out = null;
@@ -1370,8 +1374,12 @@ for (const r of rows) {
   if (r.profile === 'lateDark' && r.difficulty === 'medium' && r.win >= 0.5) note(tag + ' (the goal: under 50 %)');
   if (r.profile === 'good' && r.difficulty === 'easy' && r.win < 0.9) fail(tag + ' — Easy should be won almost always');
   // (chapter 5, session 14g: the owner's rule — good Medium 70–90 %, good Hard 30–60 %)
-  const range = (CH === 5 ? { 'good medium': [0.7, 0.9], 'good hard': [0.3, 0.6], 'decent medium': [0.2, 0.5] } : { 'good medium': [0.65, 0.9], 'good hard': [0.15, 0.6], 'decent medium': [0.2, 0.5] })[r.profile + ' ' + r.difficulty];
+  // (balance 4-5: the same goals for chapter 4)
+  const range = (CH >= 4 ? { 'good medium': [0.7, 0.9], 'good hard': [0.3, 0.6], 'decent medium': [0.2, 0.5] } : { 'good medium': [0.65, 0.9], 'good hard': [0.15, 0.6], 'decent medium': [0.2, 0.5] })[r.profile + ' ' + r.difficulty];
   if (range && (r.win < range[0] || r.win > range[1])) note(tag + ` (the goal: ${pct(range[0])}–${pct(range[1])})`);
+  // (balance 4-5, chapters 4–5: good Hard below good Medium, decent Medium below good Medium, for each kingdom)
+  const gm = rows.find((q) => q.profile === 'good' && q.difficulty === 'medium' && q.kingdom === r.kingdom);
+  if (CH >= 4 && gm && (r.profile === 'good' && r.difficulty === 'hard' || r.profile === 'decent' && r.difficulty === 'medium') && r.win >= gm.win && r.win > 0) note(tag + ` (the goal: below good Medium, ${pct(gm.win)})`);
 }
 
 if (MD && !ONLY && !ONLY_K && CH === 5) {
@@ -1380,7 +1388,7 @@ if (MD && !ONLY && !ONLY_K && CH === 5) {
   const old = fs.readFileSync(out, 'utf8');
   const a = old.indexOf('\n<!-- bot ch5 -->'), b = old.indexOf('\n<!-- bot ch5 end -->');
   const sec = '\n<!-- bot ch5 -->\n\n## The bot: chapter 5 to its end\n\nWritten by `node kingdoms-of-life/tools/bot.js --ch 5 --md` (' + SEEDS +
-    ' seeds a row; each seed plays its own reshuffled map of chapter 5). Five kingdoms. The profiles are chapter 4\'s, with the rules of chapter 5 (spec/chapter5.md › 13): the capital in the Delta counts when 8 creatures of its garrison live in the dark (🌑), so its first 🌑 creature is hired into the garrison first (its variant before any other); a settlement is founded with creatures that live there now and in the dark at the end; the Lowland, land now and sea after the High Sea, is settled before it only with creatures of both realms that live in the dark; a land army whose site lies on the far side after the High Sea drifts on the raft (its guard first); the plan weighs the guards on the way to a site and hires the settlers they will cost on top, and a Leader that set out goes on while it has 8 settlers; chlorophyll, melanin and sucrose go on the Leaders; from the asteroid\'s warning good builds nothing after the core. No town (the capital lives). lazy never evolves; passive never settles; bigGarrison plays as good but never sees the 🌑 of the end (the biggest creatures in the garrisons); lateDark plays as good but sees the 🌑 only from the asteroid\'s warning, a week before it. "🌑 at home": the day the capital\'s garrison had 8 creatures that live in the dark. The days are the average of the games that reached them (in brackets how many did, when not all).\n\n' +
+    ' seeds a row; each seed plays its own reshuffled map of chapter 5). Five kingdoms. The profiles are chapter 4\'s, with the rules of chapter 5 (spec/chapter5.md › 13): the capital in the Delta counts when 8 creatures of its garrison live in the dark (🌑), so its first 🌑 creature is hired into the garrison first (its variant before any other); a settlement is founded with creatures that live there now and in the dark at the end; the Lowland, land now and sea after the High Sea, is settled before it only with creatures of both realms that live in the dark; a land army whose site lies on the far side after the High Sea drifts on the raft (its guard first); the plan weighs the guards on the way to a site and hires the settlers they will cost on top, and a Leader that set out goes on while it has 8 settlers; chlorophyll, melanin and sucrose go on the Leaders; from the asteroid\'s warning good builds nothing after the core. No town (the capital lives). lazy never evolves; passive never settles; bigGarrison plays as good but never sees the 🌑 of the end (the biggest creatures in the garrisons); lateDark plays as good but sees the 🌑 only from the impact (spec/chapter5.md › 13.7; 14g used the asteroid\'s warning, a week before it). "🌑 at home": the day the capital\'s garrison had 8 creatures that live in the dark. The days are the average of the games that reached them (in brackets how many did, when not all).\n\n' +
     lines.join('\n') + '\n' + (noteLines.length ? '\n' + noteLines.map(t => '- Out of its range: ' + t).join('\n') + '\n' : '') + '\n<!-- bot ch5 end -->';
   const m = old.indexOf('\n<!-- mistakes -->');
   const text = a >= 0 && b >= 0 ? old.slice(0, a) + sec + old.slice(b + '\n<!-- bot ch5 end -->'.length)

@@ -128,6 +128,13 @@ const MAP_CH5 = {
   // Polar site's × 2), with `nFor` per kingdom: the Reptiles × 2, Flora × 4 on the land sites, the Sea Dwellers and the
   // Microworld × 7 on the Chalk Sea and Polar Sea sites (the Microworld × 4 on the land ones). `nEasy` keeps 8.3's draft
   // number on Easy (sim/state.js neutralArmy): the goal line of the newcomer (TUTORIAL_CH5, newbie-check) was made with it
+  // Balance 4-5 (docs/balance.md › Balance 4-5; spec/chapter5.md › 15, the question 14g left): the water kingdoms' third
+  // biome was free — the Lowland after the High Sea (its land guard drowns) and the Chalk Sea's and Polar Sea's sites in
+  // the dark week (their Stenopterygius starve). Now the Chalk Sea's site 1 and the Polar Sea's site are guarded by
+  // Squalicorax (it eats dead things: it lives through the dark, as gS2's did), and Deinosuchus (it waits out the dark)
+  // move into the Lowland when the High Sea floods it (`from: 1`, sim/chapter.js guardsCome), with `nFor` per kingdom
+  // — and the forest sites keep 3 Repenomamus (they burrow: they live through the dark) with the Microworld's numbers
+  // higher there and on gLow: its bacteria live in both realms and in the dark, and took those sites when they opened
   neutrals: [
     // near: weaker than the starting army
     { id: 'gChalk', x: 5, y: 12, army: [{ u: 'hesperornis', n: 8 }], guards: 'srcChalk' },
@@ -136,20 +143,22 @@ const MAP_CH5 = {
     { id: 'gDelta', x: 12, y: 7, army: [{ u: 'leptoceratops', n: 6 }], guards: 'siteDelta' },
     { id: 'gAmmoDw', x: 2, y: 7, army: [{ u: 'hoploscaphites', n: 12 }], guards: 'dwAmmo' },
     // the middle: hard for the starting army, easy after two weeks of Nests
-    { id: 'gF1', x: 21, y: 8, army: [{ u: 'edmontosaurus', n: 18, nFor: { reptiles: 12, micro: 24, flora: 24 }, nEasy: 6 }], guards: 'siteF1' },
-    { id: 'gF2', x: 26, y: 11, army: [{ u: 'triceratops', n: 15, nFor: { reptiles: 10, micro: 20, flora: 20 }, nEasy: 5 }], guards: 'siteF2' },
-    { id: 'gS1', x: 4, y: 8, army: [{ u: 'stenopterygius', n: 18, nFor: { reptiles: 12, sea: 42, micro: 42 }, nEasy: 6 }], guards: 'siteS1' },
+    { id: 'gF1', x: 21, y: 8, army: [{ u: 'edmontosaurus', n: 18, nFor: { reptiles: 12, micro: 32, flora: 24 }, nEasy: 6 }, { u: 'repenomamus', n: 3, nFor: { micro: 12, flora: 4, reptiles: 2 }, nEasy: 1 }], guards: 'siteF1' },
+    { id: 'gF2', x: 26, y: 11, army: [{ u: 'triceratops', n: 15, nFor: { reptiles: 10, micro: 27, flora: 20 }, nEasy: 5 }, { u: 'repenomamus', n: 3, nFor: { micro: 12, flora: 4, reptiles: 2 }, nEasy: 1 }], guards: 'siteF2' },
+    { id: 'gS1', x: 4, y: 8, army: [{ u: 'squalicorax', n: 5, nFor: { reptiles: 3, sea: 15, micro: 24 }, nEasy: 2 }], guards: 'siteS1' },
     { id: 'gS2', x: 6, y: 14, army: [{ u: 'squalicorax', n: 24, nFor: { reptiles: 16, sea: 56, micro: 56 }, nEasy: 8 }], guards: 'siteS2' },
-    { id: 'gQ1', x: 5, y: 3, army: [{ u: 'stenopterygius', n: 24, nFor: { reptiles: 16, sea: 56, micro: 56 }, nEasy: 8 }], guards: 'siteQ1' },
-    { id: 'gLow', x: 18, y: 13, army: [{ u: 'leptoceratops', n: 12, nFor: { reptiles: 12, flora: 24 }, nEasy: 6 }], guards: 'siteLow' },
+    { id: 'gQ1', x: 5, y: 3, army: [{ u: 'squalicorax', n: 7, nFor: { reptiles: 5, sea: 20, micro: 30 }, nEasy: 2 }], guards: 'siteQ1' },
+    { id: 'gLow', x: 18, y: 13, army: [{ u: 'leptoceratops', n: 12, nFor: { reptiles: 12, flora: 24, micro: 24 }, nEasy: 6 }], guards: 'siteLow' },
+    // (balance 4-5: the crocodiles of the flooded Lowland: off the map until the High Sea, on gLow's tile)
+    { id: 'gLowSea', x: 18, y: 13, from: 1, army: [{ u: 'deinosuchus', n: 4, nFor: { arthropods: 3, sea: 9, micro: 14 }, nEasy: 2 }], guards: 'siteLow' },
     { id: 'gLitter', x: 24, y: 9, army: [{ u: 'compsognathus', n: 8 }, { u: 'velociraptor', n: 4 }], guards: 'srcLitter' },
     { id: 'gUp', x: 3, y: 4, army: [{ u: 'hybodus', n: 6 }], guards: 'srcUp' },
     { id: 'gMelanin', x: 3, y: 13, army: [{ u: 'tylosaurus', n: 3 }], alt: [{ u: 'cretoxyrhina', n: 8 }], guards: 'bpMelanin' },
     { id: 'gAmberDw', x: 22, y: 12, army: [{ u: 'rhamphorhynchus', n: 10 }], guards: 'dwAmber' },
     { id: 'gMareldDw', x: 7, y: 2, army: [{ u: 'cretoxyrhina', n: 6 }], guards: 'dwMareld' },
-    { id: 'gP1', x: 15, y: 4, army: [{ u: 'edmontosaurus', n: 18, nFor: { reptiles: 12, micro: 24, flora: 24 }, nEasy: 6 }], guards: 'siteP1' },
+    { id: 'gP1', x: 15, y: 4, army: [{ u: 'edmontosaurus', n: 18, nFor: { reptiles: 12, micro: 32, flora: 24 }, nEasy: 6 }, { u: 'repenomamus', n: 3, nFor: { micro: 12, flora: 4, reptiles: 2 }, nEasy: 1 }], guards: 'siteP1' },
     // far: strong
-    { id: 'gP2', x: 30, y: 3, army: [{ u: 'velociraptor', n: 8, nFor: { reptiles: 8, flora: 16 }, nEasy: 4 }, { u: 'edmontosaurus', n: 8, nFor: { reptiles: 8, flora: 16 }, nEasy: 4 }], guards: 'siteP2' },
+    { id: 'gP2', x: 30, y: 3, army: [{ u: 'velociraptor', n: 8, nFor: { reptiles: 8, flora: 16 }, nEasy: 4 }, { u: 'edmontosaurus', n: 8, nFor: { reptiles: 8, flora: 16 }, nEasy: 4 }, { u: 'repenomamus', n: 3, nFor: { micro: 12, flora: 4, reptiles: 2 }, nEasy: 1 }], guards: 'siteP2' },
     { id: 'gG1', x: 13, y: 17, army: [{ u: 'velociraptor', n: 6 }], guards: 'siteG1' },
     { id: 'gG2', x: 27, y: 18, army: [{ u: 'spinosaurus', n: 2 }], alt: [{ u: 'velociraptor', n: 8 }], guards: 'siteG2' },
     { id: 'gR1', x: 5, y: 19, army: [{ u: 'cretoxyrhina', n: 8 }], guards: 'siteR1' },
