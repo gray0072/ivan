@@ -39,7 +39,7 @@ const OBJECT_TYPES = {
       4: 'A conifer of the Petrified Forest, about 60 m tall. Trunks like it turned to stone in Arizona. From its top your Leader sees {n} tiles around.',
       // session 14d: chapter 5's monkey puzzle (Araucaria; its picture in art/objects.js)
       5: 'A monkey puzzle tree on a hill, about 50 m tall. Its sharp, hard leaves kept the sauropods from eating it. From its top your Leader sees {n} tiles around.',
-      // session 16d: chapter 6's dawn redwood by the ford (its own picture is session 16h's; chapter 4's tall conifer stands in)
+      // session 16d: chapter 6's dawn redwood by the ford (session 16h: its own picture, art/objects.js dawnRedwood)
       6: 'A dawn redwood (Metasequoia), about 40 m tall. In the hot Eocene such forests grew even near the North Pole. From its top your Leader sees {n} tiles around.' } },
   // session 13c, HMM3's Oasis (chapter 4, spec/chapter4.md › 9.2; sim/water.js): a spring in the desert that never dries
   waterhole: { name: 'Waterhole', glyph: 'waterhole', what: 'A spring in the desert that never dries. An army that drinks here crosses dry land with no harm for {n} days, once a week. In a dry season animals walk far to a waterhole, and hunters wait there.' },
@@ -87,13 +87,13 @@ const DWELLING_KINDS = {
   maiasaura: { name: 'Maiasaura Nests', look: 'nests', fact: 'Maiasaura built nests of mud in big colonies and fed their young in them.' },
   archaeanthus: { name: 'Magnolia Grove', look: 'blossom', fact: 'Young trees with some of the first big flowers grow here. Beetles crawl inside the flowers.' },
   // chapter 6 (session 16a, spec/chapter6.md › 8.2): dwellings of the creatures of other kingdoms and kin, with the looks
-  // of the homes drawn so far (their own pictures are session 16h's)
-  reindeer: { name: 'Reindeer Herd', look: 'herd', fact: 'Reindeer walk in big herds over the steppe and dig for lichen under the snow.' },
-  gastornis: { name: 'Gastornis Nests', look: 'nests', fact: 'Gastornis laid big eggs in nests on the forest floor. Pieces of its eggshell are found in France.' },
-  amberAnt: { name: 'Amber Ant Nest', look: 'amber', fact: 'Ants climb this old tree for its sweet drops. Some get stuck in the resin and become amber.' },
-  reindeerLichen: { name: 'Lichen Heath', look: 'grove', fact: 'Grey reindeer lichen covers the ground here. It grows only a few millimetres a year.' },
-  earlyGrass: { name: 'Grass Tussocks', look: 'grove', fact: 'Young grass grows here between the old tussocks. Grazing does not kill it: it grows from the bottom.' },
-  puijila: { name: 'Seal Rocks', look: 'herd', fact: 'Walking seals rest on these rocks by the cold sea and have their young here.' }
+  // of the homes drawn so far (session 16h: each its own picture)
+  reindeer: { name: 'Reindeer Herd', look: 'snowHerd', fact: 'Reindeer walk in big herds over the steppe and dig for lichen under the snow.' },
+  gastornis: { name: 'Gastornis Nests', look: 'bigEggs', fact: 'Gastornis laid big eggs in nests on the forest floor. Pieces of its eggshell are found in France.' },
+  amberAnt: { name: 'Amber Ant Nest', look: 'antTree', fact: 'Ants climb this old tree for its sweet drops. Some get stuck in the resin and become amber.' },
+  reindeerLichen: { name: 'Lichen Heath', look: 'heath', fact: 'Grey reindeer lichen covers the ground here. It grows only a few millimetres a year.' },
+  earlyGrass: { name: 'Grass Tussocks', look: 'tussocks', fact: 'Young grass grows here between the old tussocks. Grazing does not kill it: it grows from the bottom.' },
+  puijila: { name: 'Seal Rocks', look: 'sealRocks', fact: 'Walking seals rest on these rocks by the cold sea and have their young here.' }
 };
 
 const SOURCE_KINDS = {

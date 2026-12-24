@@ -16,7 +16,7 @@
 // e.g. "/ivan/lift-logic/offline.<version>": every app on the shared origin keeps its own and
 // deletes only its own old ones.
 
-const VERSION = "c000f94adb84";
+const VERSION = "5a2ec433cd90";
 // Paths relative to this folder; './' is the page itself, ?v=N as the page links them.
 const FILES = [
   "./",
@@ -28,9 +28,9 @@ const FILES = [
   "art/leaders.js?v=5",
   "art/mentors.js?v=2",
   "art/molecules.js?v=2",
-  "art/objects.js?v=12",
-  "art/units.js?v=18",
-  "constants.js?v=33",
+  "art/objects.js?v=13",
+  "art/units.js?v=19",
+  "constants.js?v=34",
   "core/audio.js?v=1",
   "core/cursor.js?v=1",
   "core/events.js?v=1",
@@ -59,14 +59,14 @@ const FILES = [
   "data/maps/ch3.js?v=3",
   "data/maps/ch4.js?v=5",
   "data/maps/ch5.js?v=3",
-  "data/maps/ch6.js?v=1",
+  "data/maps/ch6.js?v=2",
   "data/mentors.js?v=5",
-  "data/molecules.js?v=10",
-  "data/objects.js?v=19",
+  "data/molecules.js?v=11",
+  "data/objects.js?v=20",
   "data/processes.js?v=5",
   "data/quests.js?v=7",
   "data/skills.js?v=1",
-  "data/units.js?v=18",
+  "data/units.js?v=19",
   "game.js?v=39",
   "icon-192.png?v=1",
   "icon-512.png?v=1",
@@ -74,7 +74,7 @@ const FILES = [
   "icon.svg?v=1",
   "manifest.webmanifest?v=1",
   "render/adventure.js?v=25",
-  "render/battle.js?v=15",
+  "render/battle.js?v=16",
   "render/camera.js?v=2",
   "render/layers.js?v=3",
   "sim/air.js?v=2",

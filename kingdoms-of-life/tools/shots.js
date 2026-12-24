@@ -67,6 +67,8 @@
 //   the lair, the Master, the Lookout, a dwelling, the three blueprints).
 //   Session 16i (i16-*, see i16 below; SHOTS_PART=i16): the finale "Life on the whole Earth" (each part, its buttons and ways
 //   out, the Earth screen complete) after a real chapter 6 win.
+//   Session 16h (h16-*, see h16 below; SHOTS_PART=h16): chapter 6's drawings (the sheets of every creature, dwelling and
+//   the Lookout, two dwellings' cards, battles on three new fields, the empty fat assembly).
 //   Session 14g (g14-*, see g14 below; SHOTS_PART=g14): the key moments of a chapter 5 Medium game (a guard on the way, the
 //   asteroid's warning, the result with its reasons).
 //   Session 14h (h14-*, see h14 below; SHOTS_PART=h14): the tap model and the look of 15a–15d in chapter 5 (the raft, the
@@ -98,6 +100,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'c14') { await c14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'e14') { await e14({ phone, ev0, sleep, log, tap, shot, want }); return; }
   if (process.env.SHOTS_PART === 'e16') { await e16({ phone, ev0, sleep, log, tap, shot, want }); return; }
+  if (process.env.SHOTS_PART === 'h16') { await h16({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'i16') { await i16({ phone, ev0, sleep, log, tap, shot, want }); return; }
   if (process.env.SHOTS_PART === 'd13') { await d13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'c12') { await c12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
@@ -3718,3 +3721,126 @@ async function i16({ phone, ev0, sleep, log, tap, shot, want }) {
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
 }
 const ERAS_MS = 5200;   // the globe filled: the six eras one after another (FINALE_GLOBE_STEP_MS × 6), before it goes on
+
+// session 16h (h16-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter6.md › 14 "16h drawings as built"):
+// chapter 6's drawings. First (EN, once) the sheets drawn by Art.unit and Art.object as the game draws them: one tile
+// per chapter 6 shape at 110 px with its 32 px picture beside it (h16-sheet-shapes), all 76 creatures at 64 and 32 px
+// (h16-sheet-all), the six dwellings and the dawn redwood Lookout at 110, 48 and 32 px (h16-sheet-things). Then a
+// Mammals game on Medium, the hand-made map seen: a tap on the Gastornis Nests and on the Amber Ant Nest (two dwellings'
+// cards, their own pictures) → three battles by taps on a guard and Fight, each on its own new field: the Lake Forest
+// (birches and lake pools), the Savanna (acacias and termite mounds), the Rainforest (jungle trees), a Mammal army with
+// the woolly mammoth rising above its hex → the empty fat assembly (its three chains apart).
+// Logs "ERROR …" when a check fails or a tap target is under 40 px. SHOTS_PART=h16 runs only this part.
+async function h16({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev0(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || e.closest('[hidden]') || !e.getClientRects().length) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (!r) { log('ERROR no ' + sel); return false; }
+    if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high');
+    await tap(r[0], r[1]); await sleep(350); return true;
+  };
+  const tapTile = async (x, y) => {
+    for (let k = 0; k < 20 && (await ev0(`!!Camera.glide`)); k++) await sleep(150);
+    const p = await ev0(`(() => { const p = Camera.toScreen(${x} + 0.5, ${y} + 0.5); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(400);
+  };
+  const tapOpen = async (x, y, sel, name) => {
+    await ev(`(() => { UI.closeAll(); UI.clearToasts(); Camera.centerOn(${x}, ${y}, true); Render.reset(); Render.dirty(); return true; })()`);
+    await sleep(500);
+    for (let k = 0; k < 4; k++) {
+      await tapTile(x, y);
+      const c = await ev0(`(() => { const e = document.querySelector('#tapChip:not([hidden]) .btn'); if (!e) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);
+      if (c) { await tap(c[0], c[1]); await sleep(350); }
+      if (await ev0(`!!document.querySelector('${sel}')`)) return true;
+      await ev(`(() => { UI.closeAll(); MapTap.clear(); Render.reset(); Render.dirty(); return true; })()`); await sleep(600);
+    }
+    log('ERROR ' + name + ': no ' + sel);
+    return false;
+  };
+  const ourTurn = async () => {
+    for (let k = 0; k < 40; k++) {
+      const who = await ev0(`(() => { const B = G.battle; if (!B || B.over) return 'over'; const s = stackById(B, B.active); return BattleRender.busy() ? 'busy' : s.side; })()`);
+      if (who === 'p' || who === 'over') return who;
+      await sleep(400);
+    }
+    return 'timeout';
+  };
+  // a battle by taps: the army on a land tile next to the guard, a tap on it, Fight, our first turn on the field of `biome`
+  const fight = async (gid, army, biome, name) => {
+    const g = await ev0(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); const n = G.neutrals.find((x) => x.id === '${gid}'), l = selLeader();
+      const side = [[-1, 0], [1, 0], [0, 1], [0, -1]].find(([dx, dy]) => { const x = n.x + dx, y = n.y + dy, b = BIOMES[biomeAt(x, y)]; return b && !b.impassable && b.cond.includes('land') && !G.neutrals.some((m) => m.x === x && m.y === y) && !G.objects.some((o) => o.x === x && o.y === y); });
+      l.army = ${army}; l.x = n.x + side[0]; l.y = n.y + side[1]; l.mp = 10; l.plan = null; Camera.zoom = 1.6; Camera.clamp(); Camera.centerOn(n.x, n.y, true); Render.reset(); Render.dirty(); HUD.update(); return [n.x, n.y]; })()`);
+    await sleep(500);
+    await tapTile(g[0], g[1]);
+    for (let k = 0; k < 4 && !(await ev0(`!!document.querySelector('#win [data-act=fight]')`)); k++) {
+      await ev(`(() => { UI.closeAll(); Render.reset(); Render.dirty(); return true; })()`); await sleep(700); await tapTile(g[0], g[1]);
+    }
+    await tapAt('#win [data-act=fight]');
+    await sleep(800);
+    if (await ourTurn() !== 'p') log('ERROR ' + name + ': no turn of ours');
+    if (!(await ev0(`G.battle && G.battle.biome === '${biome}' && G.battle.obstacles.length >= BATTLE_OBSTACLES['${biome}'][0]`))) log('ERROR ' + name + ': not on the ${biome} field with its obstacles');
+    await sleep(400);
+  };
+  // the sheets (EN, once)
+  await phone(873, 393);
+  await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', false); I18N.set('en');
+    Play.newGame('warm', 'medium', 6, { fixedMap: true }); UI.closeAll(); UI.clearToasts(); return true; })()`);
+  await sleep(500);
+  const sheet = async (name, js) => {
+    const r = await ev(`(() => { const W = 873, H = 393, dpr = 2, c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr; c.id = 'h16sheet';
+      c.style.cssText = 'position:fixed;left:0;top:0;width:' + W + 'px;height:' + H + 'px;z-index:99999'; document.body.appendChild(c);
+      const ctx = c.getContext('2d'); ctx.scale(dpr, dpr); ctx.fillStyle = '#2c3e36'; ctx.fillRect(0, 0, W, H); ${js} })()`);
+    await snap(name);
+    await ev(`(() => { document.getElementById('h16sheet').remove(); return true; })()`);
+    return r;
+  };
+  const shapes = await sheet('h16-sheet-shapes', `const seen = new Set(), one = [];
+    for (const k of Object.keys(UNITS)) { const u = UNITS[k]; if (u.chapter !== 6) continue; const sh = u.shape + (u.boss ? 'B' : ''); if (!seen.has(sh)) { seen.add(sh); one.push(k); } }
+    const cols = 11, w = W / cols, h = H / Math.ceil(one.length / cols);
+    one.forEach((id, i) => { const x = (i % cols) * w, y = Math.floor(i / cols) * h; ctx.fillStyle = (i + Math.floor(i / cols)) % 2 ? '#34483f' : '#2f423a'; ctx.fillRect(x, y, w, h);
+      Art.unit(id, ctx, x + w * 0.42, y + h * 0.42, h * 0.62, { tall: true }); Art.unit(id, ctx, x + w * 0.82, y + h * 0.7, 32);
+      ctx.fillStyle = '#fff'; ctx.font = '9px sans-serif'; ctx.fillText(Txt.unit(id).slice(0, 15), x + 3, y + h - 4); });
+    return one.length;`);
+  log('h16: ' + shapes + ' chapter 6 shapes on the sheet');
+  await sheet('h16-sheet-all', `const ids = Object.keys(UNITS).filter((k) => UNITS[k].chapter === 6), cols = 13, w = W / cols, h = H / Math.ceil(ids.length / cols);
+    ids.forEach((id, i) => { const x = (i % cols) * w, y = Math.floor(i / cols) * h; Art.unit(id, ctx, x + w * 0.4, y + h * 0.42, h * 0.66); Art.unit(id, ctx, x + w * 0.8, y + h * 0.62, 24, { flip: true });
+      ctx.fillStyle = '#fff'; ctx.font = '8px sans-serif'; ctx.fillText(Txt.unit(id).slice(0, 14), x + 2, y + h - 3); });
+    return ids.length;`);
+  await sheet('h16-sheet-things', `ctx.fillStyle = '#4d6b4a'; ctx.fillRect(0, 0, W, H);
+    const items = ['reindeer', 'gastornis', 'amberAnt', 'reindeerLichen', 'earlyGrass', 'puijila'].map((u) => ({ t: 'dwelling', unit: u })).concat([{ t: 'lookout' }]);
+    items.forEach((o, i) => { const x = 62 + i * 122; Art.object(o, ctx, x, 110, 110); Art.object(o, ctx, x - 20, 250, 32); Art.object(o, ctx, x + 25, 250, 48);
+      ctx.fillStyle = '#fff'; ctx.font = '12px sans-serif'; ctx.fillText(o.unit ? tr(DWELLING_KINDS[o.unit].name) : tr(OBJECT_TYPES.lookout.name), x - 52, 330); });
+    return items.length;`);
+  const ARMY = "[makeStack('lemming', 20), makeStack('northernBat', 8), makeStack('steppeHorse', 5), makeStack('wolf', 3), makeStack('mammoth', 1)]";   // (an army holds five stacks)
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', false); Settings.set('science', 'basic'); I18N.set('${lang}');
+        Play.newGame('warm', 'medium', 6, { fixedMap: true }); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1; G.map.seen.fill(1); Render.reset(); Render.dirty(); return true; })()`);
+      await sleep(600);
+      // two dwellings of chapter 6, each with its own picture: the Gastornis Nests, the Amber Ant Nest
+      for (const [u, n] of [['gastornis', 'nests'], ['amberAnt', 'antnest']]) {
+        const dw = await ev0(`(() => { const o = G.objects.find((x) => x.t === 'dwelling' && x.unit === '${u}'); return o ? [o.x, o.y] : null; })()`);
+        if (!dw) { log('ERROR ' + t + ': no dwelling ' + u); continue; }
+        if (await tapOpen(dw[0], dw[1], '#win', 'the dwelling ' + u)) {
+          if (!(await ev0(`document.querySelector('#win').textContent.includes(tr(DWELLING_KINDS.${u}.name))`))) log('ERROR ' + t + ': the card is not the ' + u + ' dwelling');
+          await snap('h16-' + n + '-' + t);
+        }
+      }
+      // three battles on new fields
+      await fight('gF', ARMY, 'lakeForest', 'the Lake Forest');
+      if (!(await ev0(`G.battle.stacks.some((s) => s.side === 'p' && s.u === 'mammoth') && Art.tallOf('mammoth') > 1`))) log('ERROR ' + t + ': no tall mammoth on the field');
+      await snap('h16-lake-' + t);
+      await fight('gV1', ARMY, 'savanna', 'the Savanna');
+      await snap('h16-savanna-' + t);
+      await fight('gJ1', ARMY, 'rainforest', 'the Rainforest');
+      await snap('h16-jungle-' + t);
+      await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); return true; })()`);
+      // the empty fat assembly: its three fatty acid chains apart
+      await ev(`(() => { if (!G.bp.known.includes('fat')) G.bp.known.push('fat'); G.stock.C = 300; HUD.update(); UI.open('blueprint', { mol: 'fat' }); return true; })()`);
+      await sleep(500);
+      await snap('h16-fat-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+  await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
+}

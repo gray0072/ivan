@@ -290,6 +290,21 @@ const BattleRender = (() => {
     // Forest, polar trees in their autumn gold, dry rocks and dinosaur egg mounds on the Gondwana Plain, reeds and ferns
     // on the Lowland, chalk mounds in the Chalk Sea's shallows, the rudists' reef on the Reef Shelf, floes in the Polar
     // Sea (the deep keeps the sea's stones)
+    // session 16h, the fields of chapter 6: birches and lake pools in the Lake Forest, amber pines with resin and fallen
+    // logs in the Amber Forest, grass tussocks and boulders left by the ice on the Steppe, flat-topped acacias and
+    // termite mounds on the Savanna, buttress-root giants in the Rainforest, blocks of ice in Antarctica, rocks with
+    // seaweed on the Shallow Shelf, dry tufts and rocks on the Prairie, kelp in the Coastal Sea, floes in the Polar Sea
+    // (the deep keeps the sea's stones)
+    if (biome === 'lakeForest') return rnd > 0.6 ? drawPool(ctx, x, y, R, rnd, false, true) : drawBirch(ctx, x, y, R, rnd);
+    if (biome === 'scandia') return rnd > 0.6 ? drawLog(ctx, x, y, R, rnd) : drawAmberPine(ctx, x, y, R, rnd);
+    if (biome === 'steppe') return rnd > 0.5 ? drawRock(ctx, x, y, R, rnd, true, '#9a968c') : drawTussock(ctx, x, y, R, rnd, false);
+    if (biome === 'savanna') return rnd > 0.5 ? drawTermiteMound(ctx, x, y, R, rnd) : drawAcacia(ctx, x, y, R, rnd);
+    if (biome === 'rainforest') return drawJungleTree(ctx, x, y, R, rnd);
+    if (biome === 'antarctica') return drawIceBlock(ctx, x, y, R, rnd);
+    if (biome === 'shelf6') return drawWeedRock(ctx, x, y, R, rnd);
+    if (biome === 'prairie') return rnd > 0.55 ? drawRock(ctx, x, y, R, rnd, false, '#a08868') : drawTussock(ctx, x, y, R, rnd, true);
+    if (biome === 'coast6') return drawKelp(ctx, x, y, R, rnd);
+    if (biome === 'polar6') return drawFloe(ctx, x, y, R, rnd);
     if (biome === 'delta') return rnd > 0.5 ? drawCypressLog(ctx, x, y, R, rnd) : drawReeds(ctx, x, y, R, rnd);
     if (biome === 'conifer5') return rnd > 0.5 ? drawFerns(ctx, x, y, R, rnd) : drawConifer(ctx, x, y, R, rnd);
     if (biome === 'polar5') return drawPolarTree(ctx, x, y, R, rnd);
@@ -521,14 +536,21 @@ const BattleRender = (() => {
     ctx.restore();
   }
   // a tide pool on the coast, a dark pool in the swamp: water in a rim of sand or mud, a ripple ring
-  function drawPool(ctx, x, y, R, rnd, swamp) {
+  // (session 16h: `lake` — a forest lake of the Lake Forest: a grassy rim, dark water and two water-lily pads)
+  function drawPool(ctx, x, y, R, rnd, swamp, lake) {
     ctx.save();
-    ctx.fillStyle = swamp ? '#5b5033' : '#d9c48e';
+    ctx.fillStyle = lake ? '#4f7f3f' : swamp ? '#5b5033' : '#d9c48e';
     ctx.beginPath(); ctx.ellipse(x, y + R * 0.05, R * 0.66, R * 0.46, rnd, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = swamp ? '#2f5a4a' : '#3f9fc4';
+    if (lake) { ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 1.2; ctx.stroke(); }
+    ctx.fillStyle = lake ? '#2f6f96' : swamp ? '#2f5a4a' : '#3f9fc4';
     ctx.beginPath(); ctx.ellipse(x, y + R * 0.05, R * 0.52, R * 0.34, rnd, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = 'rgba(230,248,255,0.7)'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.ellipse(x - R * 0.08, y, R * 0.22, R * 0.12, rnd, 0, Math.PI * 2); ctx.stroke();
+    if (lake) {
+      ctx.fillStyle = '#6fae4a'; ctx.strokeStyle = 'rgba(20,50,20,0.7)'; ctx.lineWidth = 1;
+      for (const [dx, dy, r] of [[0.2, 0.14, 0.1], [-0.24, 0.18, 0.08]]) { ctx.beginPath(); ctx.moveTo(x + dx * R, y + dy * R); ctx.arc(x + dx * R, y + dy * R, r * R, 0.4, Math.PI * 2 - 0.1); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      ctx.fillStyle = '#f4f0e8'; ctx.beginPath(); ctx.arc(x + R * 0.22, y + R * 0.12, R * 0.04, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.restore();
   }
   // reeds of the swamp: a tuft of stems with brown heads
@@ -648,6 +670,164 @@ const BattleRender = (() => {
       ctx.strokeStyle = 'rgba(80,60,40,0.7)';
       ctx.fillStyle = '#b79b6a'; ctx.beginPath(); ctx.ellipse(bx, top, w, R * 0.045, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     });
+    ctx.restore();
+  }
+
+  // ── session 16h: the obstacles of chapter 6's fields ──
+  // a birch of the Lake Forest: a white trunk with black marks, thin branches and a light round crown of small leaves
+  function drawBirch(ctx, x, y, R, rnd) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(x, y + R * 0.5, R * 0.3, R * 0.08, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f1eee6'; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1.2;
+    const lean = (rnd - 0.5) * R * 0.12;
+    ctx.beginPath(); ctx.moveTo(x - R * 0.08, y + R * 0.5); ctx.lineTo(x - R * 0.04 + lean, y - R * 0.2); ctx.lineTo(x + R * 0.04 + lean, y - R * 0.2); ctx.lineTo(x + R * 0.08, y + R * 0.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#2a2a2a';
+    for (const [t, d] of [[0.15, -1], [0.35, 1], [0.55, -1], [0.75, 1]]) { const yy = y + R * 0.5 - t * R * 0.7; ctx.fillRect(x + lean * t + (d < 0 ? -R * 0.06 : R * 0.0), yy, R * 0.06, Math.max(1, R * 0.035)); }
+    ctx.strokeStyle = '#5d4630'; ctx.lineWidth = Math.max(1, R * 0.03); ctx.lineCap = 'round';
+    for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + lean * 0.8, y - R * 0.05); ctx.lineTo(x + lean + d * R * 0.2, y - R * 0.25); ctx.stroke(); }
+    const greens = ['#8cc15a', '#a9d26a', '#6fa648'];
+    ctx.strokeStyle = 'rgba(30,60,20,0.5)'; ctx.lineWidth = 1;
+    for (let k = 0; k < 7; k++) {
+      const a = k * 0.9 + rnd * 5, d = R * (0.08 + 0.2 * ((k * 3) % 5) / 4);
+      ctx.fillStyle = greens[k % 3];
+      ctx.beginPath(); ctx.arc(x + lean + Math.cos(a) * d * 1.2, y - R * 0.36 + Math.sin(a) * d * 0.9, R * 0.18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // a pine of the Amber Forest: a brown trunk, a dark narrow crown, and golden drops of resin running down the bark
+  function drawAmberPine(ctx, x, y, R, rnd) {
+    ctx.save();
+    ctx.fillStyle = '#7a5532'; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(x - R * 0.1, y + R * 0.52); ctx.lineTo(x - R * 0.05, y - R * 0.1); ctx.lineTo(x + R * 0.05, y - R * 0.1); ctx.lineTo(x + R * 0.1, y + R * 0.52); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#3f7a4a';
+    for (let k = 0; k < 3; k++) {
+      const top = y - R * 0.7 + k * R * 0.22, w = R * (0.24 + k * 0.1), bot = top + R * 0.4;
+      ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x + w, bot); ctx.lineTo(x - w, bot); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle = '#f0a830'; ctx.strokeStyle = 'rgba(90,50,10,0.8)'; ctx.lineWidth = 1;
+    for (const [dx, dy, r] of [[0.06, 0.12, 0.06], [-0.05, 0.3, 0.05]]) {
+      ctx.beginPath(); ctx.ellipse(x + dx * R, y + dy * R, r * R * 0.75, r * R * 1.1, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255,240,180,0.9)'; ctx.beginPath(); ctx.arc(x + R * 0.045, y + R * 0.1, R * 0.018, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  // a tussock of grass on the Steppe (green-grey) or the dry Prairie (straw): a dense tuft of blades from one clump
+  function drawTussock(ctx, x, y, R, rnd, dry) {
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.fillStyle = dry ? '#8f7a4a' : '#6b7444'; ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.ellipse(x, y + R * 0.36, R * 0.4, R * 0.14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    const cols = dry ? ['#d8c27a', '#c4a85c', '#e6d394'] : ['#9aa85e', '#b7bf72', '#7f914c'];
+    for (let k = 0; k < 11; k++) {
+      const t = k / 10, bx = x + (t - 0.5) * R * 0.6, a = -Math.PI / 2 + (t - 0.5) * 1.6 + Math.sin(k * 7 + rnd * 9) * 0.12, L = R * (0.5 + 0.2 * Math.sin(k * 2.1 + rnd * 5) + 0.15 * (1 - Math.abs(t - 0.5) * 2));
+      ctx.strokeStyle = 'rgba(40,40,20,0.55)'; ctx.lineWidth = Math.max(2.2, R * 0.08);
+      ctx.beginPath(); ctx.moveTo(bx, y + R * 0.36); ctx.quadraticCurveTo(bx + Math.cos(a) * L * 0.4, y + R * 0.36 + Math.sin(a) * L * 0.7, bx + Math.cos(a) * L, y + R * 0.36 + Math.sin(a) * L * 0.85); ctx.stroke();
+      ctx.strokeStyle = cols[k % 3]; ctx.lineWidth = Math.max(1.2, R * 0.045);
+      ctx.beginPath(); ctx.moveTo(bx, y + R * 0.36); ctx.quadraticCurveTo(bx + Math.cos(a) * L * 0.4, y + R * 0.36 + Math.sin(a) * L * 0.7, bx + Math.cos(a) * L, y + R * 0.36 + Math.sin(a) * L * 0.85); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // an acacia of the Savanna: a thin forked trunk and a wide flat crown like an umbrella
+  function drawAcacia(ctx, x, y, R, rnd) {
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(x, y + R * 0.48, R * 0.5, R * 0.09, 0, 0, Math.PI * 2); ctx.fill();
+    const top = y - R * 0.28;
+    for (const [w, c] of [[Math.max(3.5, R * 0.12), 'rgba(0,0,0,0.6)'], [Math.max(2, R * 0.075), '#6b4a2e']]) {
+      ctx.strokeStyle = c; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(x, y + R * 0.48); ctx.lineTo(x, y + R * 0.05); ctx.lineTo(x - R * 0.28, top + R * 0.04); ctx.moveTo(x, y + R * 0.05); ctx.lineTo(x + R * 0.26, top + R * 0.02); ctx.moveTo(x, y - R * 0.02); ctx.lineTo(x + R * 0.02, top); ctx.stroke();
+    }
+    ctx.fillStyle = '#7f9a3e'; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(x - R * 0.62, top + R * 0.06); ctx.quadraticCurveTo(x - R * 0.5, top - R * 0.2, x - R * 0.1, top - R * 0.24); ctx.quadraticCurveTo(x + R * 0.4, top - R * 0.24, x + R * 0.62, top + R * 0.04);
+    ctx.quadraticCurveTo(x, top + R * 0.12, x - R * 0.62, top + R * 0.06); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(200,220,120,0.5)'; ctx.beginPath(); ctx.ellipse(x - R * 0.1 + rnd * R * 0.1, top - R * 0.12, R * 0.3, R * 0.05, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  // a termite mound of the Savanna: a tall red-brown tower of mud with a few knobby towers round it
+  function drawTermiteMound(ctx, x, y, R, rnd) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(x, y + R * 0.46, R * 0.42, R * 0.1, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#b06a3e'; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(x - R * 0.36, y + R * 0.46); ctx.quadraticCurveTo(x - R * 0.28, y + R * 0.1, x - R * 0.16, y + R * 0.0); ctx.quadraticCurveTo(x - R * 0.14, y - R * 0.5, x - R * 0.02, y - R * 0.62);
+    ctx.quadraticCurveTo(x + R * 0.1, y - R * 0.5, x + R * 0.08, y - R * 0.2); ctx.quadraticCurveTo(x + R * 0.2, y - R * 0.3, x + R * 0.22, y - R * 0.12); ctx.quadraticCurveTo(x + R * 0.26, y + R * 0.1, x + R * 0.38, y + R * 0.46); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(80,35,15,0.55)'; ctx.lineWidth = 1;
+    for (const [x0, y0, x1, y1] of [[-0.06, -0.45, -0.1, 0.1], [0.04, -0.2, 0.0, 0.3], [-0.22, 0.1, -0.2, 0.4]]) { ctx.beginPath(); ctx.moveTo(x + x0 * R, y + y0 * R); ctx.lineTo(x + x1 * R, y + y1 * R); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(255,220,180,0.2)'; ctx.beginPath(); ctx.ellipse(x - R * 0.12, y - R * 0.1, R * 0.05, R * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  // a giant of the Rainforest: a trunk on wide buttress roots, a tall dense crown of dark and bright greens, a liana
+  function drawJungleTree(ctx, x, y, R, rnd) {
+    ctx.save();
+    ctx.fillStyle = '#6b5236'; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(x - R * 0.42, y + R * 0.52); ctx.quadraticCurveTo(x - R * 0.12, y + R * 0.4, x - R * 0.08, y - R * 0.1); ctx.lineTo(x + R * 0.08, y - R * 0.1);
+    ctx.quadraticCurveTo(x + R * 0.12, y + R * 0.4, x + R * 0.42, y + R * 0.52); ctx.lineTo(x + R * 0.14, y + R * 0.5); ctx.lineTo(x, y + R * 0.38); ctx.lineTo(x - R * 0.14, y + R * 0.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    const greens = ['#1f6a3a', '#2f8a46', '#17552e', '#45a050'];
+    ctx.strokeStyle = 'rgba(0,30,10,0.55)'; ctx.lineWidth = 1;
+    for (let k = 0; k < 9; k++) {
+      const a = k * 0.7 + rnd * 6, d = R * (0.05 + 0.26 * ((k * 4) % 7) / 6);
+      ctx.fillStyle = greens[k % 4];
+      ctx.beginPath(); ctx.arc(x + Math.cos(a) * d * 1.2, y - R * 0.34 + Math.sin(a) * d * 0.7, R * (0.15 + 0.04 * (k % 2)), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    // a liana hanging from the crown
+    ctx.strokeStyle = '#4f7f2a'; ctx.lineWidth = Math.max(1.2, R * 0.04); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x + R * 0.3, y - R * 0.2); ctx.quadraticCurveTo(x + R * 0.4, y + R * 0.05, x + R * 0.32, y + R * 0.3); ctx.stroke();
+    ctx.fillStyle = '#6fbf4a';
+    for (const t of [0.35, 0.7]) { ctx.beginPath(); ctx.ellipse(x + R * (0.36 + 0.02 * t), y + R * (-0.2 + 0.5 * t), R * 0.05, R * 0.025, 0.6, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  }
+  // blocks of ice in Antarctica: tilted white slabs with blue shadow sides and a crack, snow drifted at their foot
+  function drawIceBlock(ctx, x, y, R, rnd) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.ellipse(x, y + R * 0.4, R * 0.58, R * 0.14, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(50,90,130,0.8)'; ctx.lineWidth = 1.4;
+    const slab = (bx, h, w, lean) => {
+      ctx.fillStyle = '#f4fafd';
+      ctx.beginPath(); ctx.moveTo(bx - w, y + R * 0.4); ctx.lineTo(bx - w * 0.7 + lean, y + R * 0.4 - h); ctx.lineTo(bx + w * 0.4 + lean, y + R * 0.4 - h * 1.08); ctx.lineTo(bx + w * 0.5, y + R * 0.4); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#9cc4e0';
+      ctx.beginPath(); ctx.moveTo(bx + w * 0.4 + lean, y + R * 0.4 - h * 1.08); ctx.lineTo(bx + w, y + R * 0.4 - h * 0.8); ctx.lineTo(bx + w, y + R * 0.4); ctx.lineTo(bx + w * 0.5, y + R * 0.4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    };
+    slab(x - R * 0.22, R * (0.55 + rnd * 0.15), R * 0.22, R * 0.05);
+    slab(x + R * 0.2, R * 0.75, R * 0.24, -R * 0.04);
+    ctx.strokeStyle = 'rgba(70,120,170,0.7)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x + R * 0.12, y - R * 0.3); ctx.lineTo(x + R * 0.18, y - R * 0.1); ctx.lineTo(x + R * 0.12, y + R * 0.1); ctx.stroke();
+    ctx.restore();
+  }
+  // a rock on the Shallow Shelf: a dark stone in the clear water with brown seaweed waving from it and a ripple ring
+  function drawWeedRock(ctx, x, y, R, rnd) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(220,245,255,0.5)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.ellipse(x, y + R * 0.22, R * 0.64, R * 0.28, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 4; k++) {
+      const bx = x + (k - 1.5) * R * 0.16, h = R * (0.45 + 0.12 * ((k + Math.round(rnd * 3)) % 3)), sw = (k % 2 ? 1 : -1) * R * 0.1;
+      ctx.strokeStyle = 'rgba(40,30,10,0.55)'; ctx.lineWidth = Math.max(2.5, R * 0.09);
+      ctx.beginPath(); ctx.moveTo(bx, y); ctx.bezierCurveTo(bx + sw, y - h * 0.4, bx - sw, y - h * 0.7, bx + sw * 0.5, y - h); ctx.stroke();
+      ctx.strokeStyle = '#a0862e'; ctx.lineWidth = Math.max(1.4, R * 0.05);
+      ctx.beginPath(); ctx.moveTo(bx, y); ctx.bezierCurveTo(bx + sw, y - h * 0.4, bx - sw, y - h * 0.7, bx + sw * 0.5, y - h); ctx.stroke();
+    }
+    ctx.fillStyle = '#5f6670'; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.ellipse(x, y + R * 0.14, R * 0.46, R * 0.28, rnd * 0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.beginPath(); ctx.ellipse(x - R * 0.14, y + R * 0.04, R * 0.18, R * 0.08, 0, 0, Math.PI * 2); ctx.fill();
+    // a few barnacles
+    ctx.fillStyle = '#e8e2d4';
+    for (const [dx, dy] of [[0.16, 0.2], [0.24, 0.12], [-0.2, 0.26]]) { ctx.beginPath(); ctx.arc(x + dx * R, y + dy * R, R * 0.035, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  }
+  // kelp of the Coastal Sea: tall brown-olive stalks with long blades and round floats, rising from the sea floor
+  function drawKelp(ctx, x, y, R, rnd) {
+    ctx.save(); ctx.lineCap = 'round';
+    for (let k = 0; k < 3; k++) {
+      const bx = x + (k - 1) * R * 0.24, h = R * (0.95 + 0.15 * ((k + Math.round(rnd * 2)) % 2)), sw = (k % 2 ? 1 : -1) * R * 0.12;
+      const px = (t) => bx + Math.sin(t * Math.PI * 1.5 + k) * sw, py = (t) => y + R * 0.5 - t * h;
+      ctx.strokeStyle = 'rgba(30,25,5,0.6)'; ctx.lineWidth = Math.max(2.5, R * 0.08);
+      ctx.beginPath(); for (let t = 0; t <= 1.001; t += 0.1) (t ? ctx.lineTo : ctx.moveTo).call(ctx, px(t), py(t)); ctx.stroke();
+      ctx.strokeStyle = '#7a6a28'; ctx.lineWidth = Math.max(1.4, R * 0.045);
+      ctx.beginPath(); for (let t = 0; t <= 1.001; t += 0.1) (t ? ctx.lineTo : ctx.moveTo).call(ctx, px(t), py(t)); ctx.stroke();
+      for (const t of [0.3, 0.55, 0.8]) {
+        const d = (Math.round(t * 10) % 2 ? 1 : -1);
+        ctx.fillStyle = '#9a8a34'; ctx.strokeStyle = 'rgba(30,25,5,0.6)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.ellipse(px(t) + d * R * 0.1, py(t) - R * 0.03, R * 0.12, R * 0.04, d * -0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#c4a84a'; ctx.beginPath(); ctx.arc(px(t), py(t), R * 0.035, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
     ctx.restore();
   }
 

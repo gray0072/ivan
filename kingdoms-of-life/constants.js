@@ -195,7 +195,13 @@ const BATTLE_OBSTACLES = { reef: [4, 6], smokers: [3, 5], equator: [1, 2], depth
   // and ferns in the Conifer Forest, polar trees in the Polar Forest, rocks and egg mounds on the Gondwana Plain, reeds
   // and ferns on the Lowland, the rudists' reef on the Reef Shelf, floes in the Polar Sea, chalk mounds in the Chalk
   // Sea, stones in the deep
-  delta: [2, 4], conifer5: [2, 4], polar5: [3, 5], gondwana: [2, 4], lowland: [1, 3], shelf5: [4, 6], polarSea: [1, 3], chalkSea: [0, 2], deep5: [1, 3] };
+  delta: [2, 4], conifer5: [2, 4], polar5: [3, 5], gondwana: [2, 4], lowland: [1, 3], shelf5: [4, 6], polarSea: [1, 3], chalkSea: [0, 2], deep5: [1, 3],
+  // session 16h, chapter 6 (render/battle.js): birches and lake pools in the Lake Forest, amber pines and fallen logs in
+  // the Amber Forest, grass tussocks and boulders the ice left on the Steppe, acacias and termite mounds on the Savanna,
+  // buttress-root trees in the Rainforest, ice blocks in Antarctica, weedy rocks on the Shallow Shelf, dry tufts and
+  // rocks on the Prairie, kelp in the Coastal Sea, floes in the Polar Sea, stones in the deep
+  lakeForest: [2, 4], scandia: [3, 5], steppe: [1, 3], savanna: [2, 4], rainforest: [3, 5], antarctica: [2, 4], shelf6: [1, 3], prairie: [1, 3],
+  coast6: [3, 5], polar6: [1, 3], deep6: [1, 3] };
 // session 11d, the new traits of chapter 2 (spec/chapter2.md › 6)
 const CRUSH_DEF = 3;                    // `crush` (Dunkleosteus): its bite ignores this much of the target's Defence
 const WEB_SLOW = 1;                     // `web` (the root fungus): an enemy next to it has − this Speed (at least 1)

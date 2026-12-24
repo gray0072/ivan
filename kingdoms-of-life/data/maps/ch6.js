@@ -98,7 +98,7 @@ const MAP_CH6 = {
     { id: 'siteP2', t: 'site', x: 34, y: 4 },
     // the Master of the Era's Lair by the tar pits of La Brea (the Prairie, the far side)
     { id: 'lair', t: 'lair', x: 36, y: 15 },
-    // the dwellings of other kingdoms and kin (their own pictures come in session 16h): reindeer (kin of the Mammals),
+    // the dwellings of other kingdoms and kin (each with its own picture since session 16h): reindeer (kin of the Mammals),
     // Gastornis (kin of the Reptiles), the amber ants (the Arthropods'), the lichen (the Microworld's), the grass
     // (Flora's), the walking seals (the Sea Dwellers')
     { id: 'dwReindeer', t: 'dwelling', unit: 'reindeer', x: 18, y: 5 },

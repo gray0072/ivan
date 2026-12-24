@@ -50,6 +50,9 @@
 //      thickHide, squeeze, filter, raid, nest, feed, ambush), Huddle, Pack Hunt and Alarm Call, every chapter 6 trait
 //      known, the Great Smilodon by its Lair; N random battles of chapter 6 (Mammal instincts used) that all end, none by
 //      the round limit; auto = quick for the six kingdoms on chapter 6's guards and the Master;
+//   5l. session 16h, chapter 6's drawings: every field of chapter 6 with its own obstacle picture and numbers, open
+//      from side to side in 30 seeds (the deep keeps the sea's stones); every chapter 6 creature with its own drawing
+//      (SHAPE_LIKE empty), Paraceratherium and the mammoth TALL;
 //   6. the balance of chapter 1: the starting army (Leader level 1, 20 tier-1 + 8 tier-2) against every neutral of
 //      the map on Medium, for the three kingdoms (wins, losses, rounds, the strength word), the weakest guard near the
 //      capital beaten without absurd losses, the guards getting stronger from near to middle to far, and the way to
@@ -1767,6 +1770,45 @@ ok(fuzz8.together > 0, 'chapter 6 random battles: Together never counted');
 ok(fuzz8.same >= 30, 'chapter 6: auto = quick tried on too few guards: ' + fuzz8.same);
 for (const d of fuzz8.diff.slice(0, 5)) fail('chapter 6 auto ≠ quick: ' + d);
 say(`chapter 6 random battles: ${N} ended (${fuzz8.warm} of the Mammals, Together counted in ${fuzz8.together}, the boss in ${fuzz8.bosses}), ${fuzz8.wins} won by the player's side, ${fuzz8.stalls} by the round limit; Mammal instincts ${JSON.stringify(fuzz8.used)}; auto = quick ${fuzz8.same} of ${fuzz8.same + fuzz8.diff.length}`);
+
+// ── 5l. session 16h: chapter 6's fields (spec/chapter6.md › 14 "16h drawings as built") — the field of every chapter 6
+// biome with its own obstacle picture (render/battle.js drawObstacle names each; the deep keeps the sea's stones) and
+// its own numbers (BATTLE_OBSTACLES), at least the lower number on average and open from side to side in 30 seeds ──
+{
+  const RB = fs.readFileSync(path.join(load.root, 'render', 'battle.js'), 'utf8');
+  const own = run(`(() => { const md = MAPS.ch6, lg = md.legend, set = new Set(); for (const row of md.rows) for (const ch of row) if (lg[ch]) set.add(lg[ch]); return [...set].filter((b) => BIOMES[b] && !BIOMES[b].impassable && b !== 'river' && b !== 'ford' && b !== 'deep6'); })()`);
+  const noPic = own.filter((b) => !new RegExp("biome === '" + b + "'\\) return [^;\\n]*draw").test(RB));
+  ok(own.length >= 10, 'chapter 6: too few field biomes found on MAPS.ch6: ' + own.join(', '));
+  ok(noPic.length === 0, 'chapter 6: fields without their own obstacle picture (render/battle.js drawObstacle): ' + noPic.join(', '));
+  const f6 = run(`(() => {
+    const md = MAPS.ch6, lg = md.legend, set = new Set(); for (const row of md.rows) for (const ch of row) if (lg[ch]) set.add(lg[ch]);
+    const biomes = [...set].filter((b) => BIOMES[b] && !BIOMES[b].impassable && b !== 'river' && b !== 'ford');
+    const bad = [], avg = [];
+    for (const b of biomes) {
+      if (!BATTLE_OBSTACLES[b]) { bad.push(b + ': no numbers of its own'); continue; }
+      const land = BIOMES[b].cond.includes('land');
+      let n = 0, open = true;
+      for (let k = 0; k < 30; k++) { const X = makeBattle({ army: [makeStack(land ? 'purgatorius' : 'knightia', 5)], lead: null, enemy: [{ u: land ? 'leptictidium' : 'herring', n: 5 }], x: 1, y: 1, biome: b, cond: BIOMES[b].cond, seed: 7 + k, silent: true }); n += X.obstacles.length; open = open && fieldOpen(X); }
+      if (n / 30 < BATTLE_OBSTACLES[b][0]) bad.push(b + ': ' + (n / 30).toFixed(1) + ' obstacles on average, under ' + BATTLE_OBSTACLES[b][0]);
+      if (!open) bad.push(b + ': a field shut from side to side');
+      avg.push(b + ' ' + (n / 30).toFixed(1));
+    }
+    return { bad, avg };
+  })()`);
+  for (const b of f6.bad) fail('chapter 6 field ' + b);
+  say(`session 16h: ${own.length} chapter 6 fields with their own obstacles (${own.join(', ')}; the deep keeps the sea's stones); obstacles on average in 30 seeds: ${f6.avg.join(', ')}`);
+  // every creature of chapter 6 with its own drawing (SHAPE_LIKE empty again, none lent to any chapter), the big ones
+  // (Paraceratherium, the mammoth) rising above their box (TALL), the lemming apart from Purgatorius
+  const ART = fs.readFileSync(path.join(load.root, 'art', 'units.js'), 'utf8');
+  const likeSrc = ART.match(/const SHAPE_LIKE = \{([\s\S]*?)\};/)[1];
+  ok(!/\w+: '\w+'/.test(likeSrc), 'SHAPE_LIKE still lends shapes: ' + likeSrc.trim());
+  const shapes6 = run(`[...new Set(Object.values(UNITS).filter((u) => u.chapter === 6).map((u) => u.shape))]`);
+  const drawn6 = (sh) => new RegExp('\\n    ' + sh + '\\(ctx, s\\) \\{').test(ART);
+  ok(shapes6.every(drawn6), 'chapter 6: shapes without their own drawing: ' + shapes6.filter((sh) => !drawn6(sh)).join(', '));
+  const tall6 = run(`[Art.tallOf('paraceratherium'), Art.tallOf('mammoth'), Art.tallOf('wolf'), UNITS.lemming.shape !== UNITS.purgatorius.shape]`);
+  ok(tall6[0] > 1 && tall6[1] > 1 && tall6[2] === 1 && tall6[3], 'chapter 6: Paraceratherium and the mammoth TALL, the wolf not, the lemming its own shape: got ' + JSON.stringify(tall6));
+  say(`session 16h: chapter 6's ${shapes6.length} shapes all drawn (SHAPE_LIKE empty); TALL Paraceratherium ${tall6[0]}, the mammoth ${tall6[1]}`);
+}
 
 // ── 6. chapter 1: the starting army against every neutral ──
 const RUNS = 60;

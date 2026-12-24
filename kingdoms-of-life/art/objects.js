@@ -8,7 +8,8 @@
 // volcanic fissure (a glowing crack with steam), the Lookout conifer of the Petrified Forest, and the dwellings of the
 // other kingdoms drawn as a home of three of their creatures (DWELLING_KINDS[u].look: heap, litter, shoal, grove, herd).
 // Session 14d, chapter 5: the drift raft (floating trunks with a green crown), the asteroid's crater, the Lookout's
-// monkey puzzle, and the homes shells, amber, mareld, nests and blossom.
+// monkey puzzle, and the homes shells, amber, mareld, nests and blossom. Session 16h, chapter 6: the Lookout's dawn
+// redwood and the homes snowHerd, bigEggs, antTree, heath, tussocks and sealRocks (home6).
 
 var Art = typeof Art !== 'undefined' ? Art : {};
 
@@ -267,6 +268,8 @@ var Art = typeof Art !== 'undefined' ? Art : {};
         ctx.fillStyle = 'rgba(255,240,180,0.8)'; ctx.beginPath(); ctx.arc(x + (dx - 0.02) * s, y + (dy - 0.025) * s, r * s * 0.25, 0, Math.PI * 2); ctx.fill();
       }
       ctx.fillStyle = 'rgba(60,30,10,0.85)'; ctx.beginPath(); ctx.ellipse(x + s * 0.06, y + s * 0.065, s * 0.03, s * 0.012, 0.4, 0, Math.PI * 2); ctx.fill();
+    } else if (look === 'snowHerd' || look === 'bigEggs' || look === 'antTree' || look === 'heath' || look === 'tussocks' || look === 'sealRocks') {
+      home6(look, ctx, x, y, s);
     } else {
       // the ground: a patch of earth (dead leaves on it in a litter, the grove's soil), a heap of old dung
       ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(x, y + s * 0.3, s * 0.44, s * 0.12, 0, 0, Math.PI * 2); ctx.fill();
@@ -298,13 +301,109 @@ var Art = typeof Art !== 'undefined' ? Art : {};
     }
     ctx.restore();
     // the creatures: one big, two small (young ones, or cells dividing)
-    const big = look === 'grove' || look === 'blossom' ? 0.62 : 0.5, at = look === 'grove' || look === 'blossom' ? [[-0.12, -0.04, big], [0.24, 0.06, 0.36], [-0.32, 0.1, 0.28]]
+    const plant = look === 'grove' || look === 'blossom' || look === 'heath' || look === 'tussocks';
+    const big = plant ? 0.62 : 0.5, at = look === 'heath' ? [[0.02, -0.1, 0.5], [0.3, 0.02, 0.3], [-0.3, -0.02, 0.28]]
+      : look === 'tussocks' ? [[0.0, -0.12, 0.56], [0.3, -0.02, 0.32], [-0.3, -0.02, 0.3]]
+      : plant ? [[-0.12, -0.04, big], [0.24, 0.06, 0.36], [-0.32, 0.1, 0.28]]
+      : look === 'antTree' ? [[0.28, -0.24, 0.3], [-0.29, -0.04, 0.28], [0.29, 0.14, 0.26]]
+      : look === 'bigEggs' ? [[0.0, -0.16, 0.5], [-0.3, 0.06, 0.24], [0.31, 0.08, 0.22]]
+      : look === 'sealRocks' ? [[-0.06, -0.12, 0.48], [0.26, -0.3, 0.28], [0.27, 0.06, 0.26]]
+      : look === 'snowHerd' ? [[-0.06, -0.08, 0.52], [0.27, -0.26, 0.28], [0.28, 0.1, 0.26]]
       : look === 'amber' ? [[0.27, -0.22, 0.34], [-0.28, -0.02, 0.3], [0.28, 0.16, 0.26]]
       : look === 'nests' ? [[0.0, -0.1, 0.52], [-0.26, 0.14, 0.24], [0.27, 0.16, 0.22]]
       : look === 'heap' ? [[0.0, -0.22, 0.34], [-0.22, 0.12, 0.28], [0.22, 0.08, 0.3]]
       : [[-0.08, -0.04, big], [0.24, -0.24, 0.3], [0.22, 0.24, 0.26]];
     for (const [dx, dy, k] of at) Art.unit(u, ctx, x + dx * s, y + dy * s, s * k);
     if (o.owner === 'player') pennant(ctx, x - s * 0.34, y + s * 0.3, s * 0.42, KINGDOMS[G.kingdom].color);
+  }
+  // session 16h: the ground of chapter 6's homes (home() draws the creatures on it): the Reindeer Herd's snow with
+  // holes dug down to the lichen and hoof prints; the Gastornis Nests — a nest of twigs on the forest floor with two
+  // huge eggs and a fern; the Amber Ant Nest — a resin-dripping pine with a trail of ants up its bark and a mound of
+  // needles at its foot; the Lichen Heath — grey stones with pale cushions of branched lichen; the Grass Tussocks —
+  // soil with round tussocks of grass; the Seal Rocks — dark rocks at the edge of cold grey-blue water
+  function home6(look, ctx, x, y, s) {
+    const lw = Math.max(1, s * 0.035);
+    ctx.lineWidth = lw; ctx.strokeStyle = OUT;
+    const shadow = () => { ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(x, y + s * 0.3, s * 0.44, s * 0.12, 0, 0, Math.PI * 2); ctx.fill(); };
+    const ground = (c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y + s * 0.26, s * 0.42, s * 0.13, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); };
+    if (look === 'snowHerd') {
+      shadow(); ground('#eef5fa');
+      ctx.fillStyle = '#9aa68a'; ctx.lineWidth = Math.max(1, s * 0.02);
+      for (const [dx, dy, w] of [[-0.24, 0.27, 0.09], [0.2, 0.3, 0.07]]) {
+        ctx.beginPath(); ctx.ellipse(x + dx * s, y + dy * s, w * s, w * 0.45 * s, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#c9d0b8'; for (const e of [-0.4, 0, 0.4]) { ctx.beginPath(); ctx.arc(x + (dx + e * w) * s, y + (dy - 0.01) * s, Math.max(0.8, s * 0.014), 0, Math.PI * 2); ctx.fill(); } ctx.fillStyle = '#9aa68a';
+      }
+      ctx.fillStyle = 'rgba(90,120,150,0.6)';
+      for (const [dx, dy] of [[-0.02, 0.33], [0.05, 0.31], [0.32, 0.22], [-0.36, 0.2]]) { for (const e of [-0.012, 0.012]) { ctx.beginPath(); ctx.ellipse(x + (dx + e) * s, y + dy * s, s * 0.009, s * 0.016, 0, 0, Math.PI * 2); ctx.fill(); } }
+    } else if (look === 'bigEggs') {
+      shadow(); ground('#5a4630');
+      // a fern beside the nest
+      ctx.strokeStyle = '#3f7a35'; ctx.lineWidth = Math.max(1, s * 0.022); ctx.lineCap = 'round';
+      for (const a of [-2.3, -1.9, -1.5]) { ctx.beginPath(); ctx.moveTo(x - s * 0.32, y + s * 0.3); ctx.quadraticCurveTo(x - s * 0.32 + Math.cos(a) * s * 0.12, y + s * 0.3 + Math.sin(a) * s * 0.2, x - s * 0.32 + Math.cos(a) * s * 0.22, y + s * 0.3 + Math.sin(a) * s * 0.14); ctx.stroke(); }
+      ctx.strokeStyle = OUT; ctx.lineWidth = lw;
+      // the nest: a ring of twigs
+      ctx.fillStyle = '#8a6a44'; ctx.beginPath(); ctx.ellipse(x + s * 0.06, y + s * 0.26, s * 0.24, s * 0.09, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(50,30,10,0.7)'; ctx.lineWidth = Math.max(0.8, s * 0.014);
+      for (let k = 0; k < 7; k++) { const a = k * 0.9; ctx.beginPath(); ctx.moveTo(x + s * (0.06 + Math.cos(a) * 0.2), y + s * (0.26 + Math.sin(a) * 0.07)); ctx.lineTo(x + s * (0.06 + Math.cos(a + 0.5) * 0.23), y + s * (0.26 + Math.sin(a + 0.5) * 0.08)); ctx.stroke(); }
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.025);
+      for (const dx of [-0.02, 0.14]) {
+        ctx.fillStyle = '#f2ecdc'; ctx.beginPath(); ctx.ellipse(x + dx * s, y + s * 0.22, s * 0.065, s * 0.085, dx > 0 ? 0.25 : -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(x + (dx - 0.02) * s, y + s * 0.19, s * 0.018, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (look === 'antTree') {
+      shadow();
+      // a mound of pine needles at the foot, the trunk, drops of resin, a trail of ants up the bark
+      ctx.fillStyle = '#9a7040'; ctx.beginPath(); ctx.moveTo(x - s * 0.36, y + s * 0.34); ctx.quadraticCurveTo(x, y + s * 0.02, x + s * 0.36, y + s * 0.34); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(60,40,15,0.6)'; ctx.lineWidth = Math.max(0.8, s * 0.012);
+      for (const [dx, dy, a] of [[-0.2, 0.28, 0.5], [0.18, 0.27, -0.6], [-0.06, 0.24, 1.3], [0.26, 0.31, 0.2], [-0.28, 0.32, -0.3]]) { ctx.beginPath(); ctx.moveTo(x + dx * s, y + dy * s); ctx.lineTo(x + (dx + Math.cos(a) * 0.06) * s, y + (dy + Math.sin(a) * 0.03) * s); ctx.stroke(); }
+      ctx.strokeStyle = OUT; ctx.lineWidth = lw;
+      ctx.fillStyle = '#6b4a2e';
+      ctx.beginPath(); ctx.moveTo(x - s * 0.12, y + s * 0.22); ctx.lineTo(x - s * 0.07, y - s * 0.44); ctx.lineTo(x + s * 0.07, y - s * 0.44); ctx.lineTo(x + s * 0.12, y + s * 0.22); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(30,18,6,0.6)'; ctx.lineWidth = Math.max(0.8, s * 0.014);
+      for (const [y0, y1] of [[-0.36, -0.2], [-0.1, 0.06], [0.0, 0.18]]) { ctx.beginPath(); ctx.moveTo(x - s * 0.035, y + y0 * s); ctx.lineTo(x - s * 0.045, y + y1 * s); ctx.stroke(); }
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.022);
+      for (const [dx, dy, r] of [[0.05, -0.28, 0.045], [-0.04, 0.0, 0.055]]) {
+        ctx.fillStyle = '#f0a830'; ctx.beginPath(); ctx.ellipse(x + dx * s, y + dy * s, r * s * 0.75, r * s, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,240,180,0.85)'; ctx.beginPath(); ctx.arc(x + (dx - 0.012) * s, y + (dy - 0.02) * s, r * s * 0.25, 0, Math.PI * 2); ctx.fill();
+      }
+      // the ant trail: small dark dots in pairs climbing the trunk in a wave
+      ctx.fillStyle = '#1e140c';
+      for (let k = 0; k < 7; k++) { const t = k / 6, ax = x + (0.04 + Math.sin(t * 6) * 0.02) * s, ay = y + (0.2 - t * 0.58) * s; ctx.beginPath(); ctx.arc(ax, ay, Math.max(0.8, s * 0.014), 0, Math.PI * 2); ctx.arc(ax, ay - s * 0.022, Math.max(0.7, s * 0.01), 0, Math.PI * 2); ctx.fill(); }
+    } else if (look === 'heath') {
+      shadow(); ground('#7d7a62');
+      ctx.lineWidth = Math.max(1, s * 0.025);
+      for (const [dx, dy, w, h] of [[-0.24, 0.24, 0.12, 0.08], [0.22, 0.26, 0.1, 0.07]]) {
+        ctx.fillStyle = '#8f9096'; ctx.beginPath(); ctx.ellipse(x + dx * s, y + dy * s, w * s, h * s, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      // cushions of pale branched lichen
+      for (const [dx, dy] of [[-0.06, 0.3], [0.34, 0.22], [-0.36, 0.28], [0.1, 0.32]]) {
+        ctx.fillStyle = '#d4dcc4'; ctx.lineWidth = Math.max(0.8, s * 0.015);
+        for (const e of [-0.03, 0, 0.03]) { ctx.beginPath(); ctx.arc(x + (dx + e) * s, y + (dy - Math.abs(e) * 0.3 - 0.01) * s, s * 0.028, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      }
+    } else if (look === 'tussocks') {
+      shadow(); ground('#6d5236');
+      ctx.lineCap = 'round';
+      for (const [dx, dy, k] of [[-0.24, 0.28, 1], [0.24, 0.29, 0.9], [0.0, 0.33, 0.8]]) {
+        const bx = x + dx * s, by = y + dy * s;
+        for (let j = 0; j < 7; j++) {
+          const a = -Math.PI / 2 + (j - 3) * 0.32, L = s * 0.13 * k * (1 - Math.abs(j - 3) * 0.08);
+          ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(2, s * 0.03);
+          ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(a) * L, by + Math.sin(a) * L); ctx.stroke();
+          ctx.strokeStyle = j % 2 ? '#a9c46a' : '#86a850'; ctx.lineWidth = Math.max(1, s * 0.016);
+          ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(a) * L, by + Math.sin(a) * L); ctx.stroke();
+        }
+      }
+    } else if (look === 'sealRocks') {
+      // the cold sea below, a shelf of dark rocks above it with a white line of surf
+      ctx.fillStyle = 'rgba(70,110,150,0.85)'; ctx.beginPath(); ctx.ellipse(x, y + s * 0.3, s * 0.46, s * 0.14, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#5d6168';
+      ctx.beginPath(); ctx.moveTo(x - s * 0.42, y + s * 0.26); ctx.lineTo(x - s * 0.34, y + s * 0.08); ctx.lineTo(x - s * 0.12, y + s * 0.02); ctx.lineTo(x + s * 0.1, y + s * 0.06);
+      ctx.lineTo(x + s * 0.3, y + s * 0.02); ctx.lineTo(x + s * 0.42, y + s * 0.2); ctx.lineTo(x + s * 0.3, y + s * 0.28); ctx.lineTo(x - s * 0.3, y + s * 0.3); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(20,25,30,0.6)'; ctx.lineWidth = Math.max(0.8, s * 0.015);
+      ctx.beginPath(); ctx.moveTo(x - s * 0.12, y + s * 0.03); ctx.lineTo(x - s * 0.06, y + s * 0.18); ctx.moveTo(x + s * 0.18, y + s * 0.05); ctx.lineTo(x + s * 0.22, y + s * 0.2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(240,250,255,0.9)'; ctx.lineWidth = Math.max(1, s * 0.022); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x - s * 0.3, y + s * 0.34); ctx.quadraticCurveTo(x - s * 0.1, y + s * 0.38, x + s * 0.08, y + s * 0.34); ctx.quadraticCurveTo(x + s * 0.22, y + s * 0.31, x + s * 0.34, y + s * 0.33); ctx.stroke();
+    }
   }
   // session 13d: the volcanic fissure of the rift (chapter 4): a long jagged crack in dark ground, a red glow deep in
   // it, puffs of steam over it
@@ -375,8 +474,8 @@ var Art = typeof Art !== 'undefined' ? Art : {};
   // little lookout platform with a yellow flag at the top (HMM3's Redwood Observatory)
   DRAW.lookout = function (o, ctx, x, y, s) {
     const lw = Math.max(1, s * 0.035);
-    // (session 16d: chapter 6's dawn redwood borrows chapter 4's tall conifer until session 16h draws it)
-    if (typeof G !== 'undefined' && G && (G.chapter === 4 || G.chapter === 6)) { tallConifer(ctx, x, y, s, lw); return; }
+    if (typeof G !== 'undefined' && G && G.chapter === 4) { tallConifer(ctx, x, y, s, lw); return; }
+    if (typeof G !== 'undefined' && G && G.chapter === 6) { dawnRedwood(ctx, x, y, s, lw); return; }
     if (typeof G !== 'undefined' && G && G.chapter === 5) { monkeyPuzzle(ctx, x, y, s, lw); return; }
     ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(x, y + s * 0.42, s * 0.24, s * 0.06, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#7a5532'; ctx.strokeStyle = OUT; ctx.lineWidth = lw;
@@ -419,6 +518,33 @@ var Art = typeof Art !== 'undefined' ? Art : {};
     }
     ctx.fillStyle = '#a1887f'; ctx.fillRect(x - s * 0.13, y - s * 0.35, s * 0.26, s * 0.05); ctx.strokeRect(x - s * 0.13, y - s * 0.35, s * 0.26, s * 0.05);
     ctx.beginPath(); ctx.moveTo(x + s * 0.1, y - s * 0.35); ctx.lineTo(x + s * 0.1, y - s * 0.49); ctx.stroke();
+    ctx.fillStyle = '#ffd54f'; ctx.beginPath(); ctx.moveTo(x + s * 0.1, y - s * 0.49); ctx.lineTo(x + s * 0.24, y - s * 0.45); ctx.lineTo(x + s * 0.1, y - s * 0.41); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  // session 16h: chapter 6's Lookout tree, a dawn redwood (Metasequoia, about 40 m): a fluted reddish trunk that is wide
+  // at its foot, a tall narrow cone of soft feathery branches in light green tiers; the lookout platform and its flag
+  function dawnRedwood(ctx, x, y, s, lw) {
+    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(x, y + s * 0.42, s * 0.22, s * 0.05, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#a0523a'; ctx.strokeStyle = OUT; ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.moveTo(x - s * 0.12, y + s * 0.42); ctx.quadraticCurveTo(x - s * 0.06, y + s * 0.36, x - s * 0.05, y + s * 0.2); ctx.lineTo(x - s * 0.025, y - s * 0.3);
+    ctx.lineTo(x + s * 0.025, y - s * 0.3); ctx.lineTo(x + s * 0.05, y + s * 0.2); ctx.quadraticCurveTo(x + s * 0.06, y + s * 0.36, x + s * 0.12, y + s * 0.42); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(70,30,15,0.7)'; ctx.lineWidth = Math.max(0.8, s * 0.012);
+    for (const dx of [-0.025, 0, 0.025]) { ctx.beginPath(); ctx.moveTo(x + dx * 2.4 * s, y + s * 0.41); ctx.lineTo(x + dx * s, y + s * 0.16); ctx.stroke(); }
+    // the cone of soft branches: tiers that droop at their tips, narrower up to the top
+    ctx.strokeStyle = OUT; ctx.lineWidth = lw;
+    const greens = ['#6aa84f', '#7cb85a', '#5c9a46', '#86c264', '#6aa84f'];
+    [[0.16, 0.26], [0.06, 0.22], [-0.04, 0.18], [-0.13, 0.14], [-0.21, 0.1]].forEach(([dy, w], k) => {
+      const yy = y + dy * s;
+      ctx.fillStyle = greens[k];
+      ctx.beginPath(); ctx.moveTo(x, yy - s * 0.1); ctx.quadraticCurveTo(x + w * 0.6 * s, yy - s * 0.04, x + w * s, yy + s * 0.05);
+      ctx.quadraticCurveTo(x + w * 0.5 * s, yy + s * 0.03, x, yy + s * 0.04); ctx.quadraticCurveTo(x - w * 0.5 * s, yy + s * 0.03, x - w * s, yy + s * 0.05);
+      ctx.quadraticCurveTo(x - w * 0.6 * s, yy - s * 0.04, x, yy - s * 0.1); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // soft needles: short strokes hanging from the tier
+      ctx.strokeStyle = 'rgba(30,70,25,0.7)'; ctx.lineWidth = Math.max(0.8, s * 0.012);
+      for (const d of [-0.6, -0.25, 0.25, 0.6]) { ctx.beginPath(); ctx.moveTo(x + d * w * s, yy + s * 0.0); ctx.lineTo(x + d * w * 1.08 * s, yy + s * 0.035); ctx.stroke(); }
+      ctx.strokeStyle = OUT; ctx.lineWidth = lw;
+    });
+    ctx.fillStyle = '#a1887f'; ctx.fillRect(x - s * 0.13, y - s * 0.37, s * 0.26, s * 0.05); ctx.strokeRect(x - s * 0.13, y - s * 0.37, s * 0.26, s * 0.05);
+    ctx.beginPath(); ctx.moveTo(x + s * 0.1, y - s * 0.37); ctx.lineTo(x + s * 0.1, y - s * 0.49); ctx.stroke();
     ctx.fillStyle = '#ffd54f'; ctx.beginPath(); ctx.moveTo(x + s * 0.1, y - s * 0.49); ctx.lineTo(x + s * 0.24, y - s * 0.45); ctx.lineTo(x + s * 0.1, y - s * 0.41); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
   // session 14d: chapter 5's Lookout tree, a monkey puzzle (Araucaria): a tall straight trunk, branches in whorls that

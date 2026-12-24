@@ -70,6 +70,8 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // l14-asm-collagen (chapter 5's light and the dark)
 // session 16d screens: d16-battle, d16-pack, d16-lair, d16-boss, d16-lookout, d16-dwelling, d16-asm-glycerol, d16-asm-fat,
 // d16-asm-taurine (chapter 6's creatures, battle and things)
+// session 16h screens: h16-nests, h16-antnest, h16-lake, h16-savanna, h16-jungle, h16-fat (chapter 6's drawings: two
+// dwellings, battles on three new fields with the tall mammoth, the empty fat assembly)
 // session 14d screens: d14-dwelling, d14-boss, d14-lookout, d14-raft, d14-raftno, d14-battle, d14-reef (chapter 5's creatures and things)
 // session 13c screens: w13-hud, w13-cal, w13-cal-bottom, w13-waterhole, w13-leader, w13-week, w13-dry, w13-meadow,
 // w13-asm-salt, w13-asm-treh (chapter 4's water)
@@ -715,6 +717,27 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await ev(`(() => { Settings.set('science', 'basic'); UI.open('blueprint', { mol: 'taurine' }); return true; })()`);
       await snap('d16-asm-taurine');
       await ev(`(() => { UI.closeAll(); Settings.set('science', 'basic'); return true; })()`);
+      // session 16h: chapter 6's drawings — two dwellings' cards (the Gastornis Nests, the Amber Ant Nest), battles on the
+      // Lake Forest, the Savanna and the Rainforest (the mammoth rising above its hex), the empty fat
+      // assembly in Basic (its three chains apart)
+      for (const [u, name] of [['gastornis', 'h16-nests'], ['amberAnt', 'h16-antnest']]) {
+        await ev(`(() => { UI.closeAll(); UI.clearToasts(); UI.open('object', { obj: G.objects.find((o) => o.t === 'dwelling' && o.unit === '${u}') }); return true; })()`);
+        await snap(name);
+      }
+      for (const [id, name] of [['gF', 'h16-lake'], ['gV1', 'h16-savanna'], ['gJ1', 'h16-jungle']]) {
+        await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); const n = G.neutrals.find((x) => x.id === '${id}'), l = selLeader();
+          l.army = [makeStack('lemming', 20), makeStack('northernBat', 8), makeStack('steppeHorse', 5), makeStack('wolf', 3), makeStack('mammoth', 1)];
+          l.x = n.x - 1; l.y = n.y; Camera.centerOn(l.x, l.y, true); Render.reset(); BattleUI.begin(n); return true; })()`);
+        for (let k = 0; k < 40; k++) {
+          const who = await ev0(`(() => { const B = G.battle; if (!B || B.over) return 'over'; const s = stackById(B, B.active); return BattleRender.busy() ? 'busy' : s.side; })()`);
+          if (who === 'p' || who === 'over') break;
+          await sleep(400);
+        }
+        await snap(name, 600);
+      }
+      await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); UI.open('blueprint', { mol: 'fat' }); return true; })()`);
+      await snap('h16-fat');
+      await ev(`(() => { UI.closeAll(); return true; })()`);
       // session 15b: stacks and creature cards (owner's notes 2, 3, 11, 14–16, 18, 19) — the site card's first offer (the
       // weakest 8 that can live there), a settlement's rows (the level digits, the signs every creature tolerates, the
       // strength bars) with a stack picked (Split, Info), the creature card, its signs' fold and its Dismiss asked, a

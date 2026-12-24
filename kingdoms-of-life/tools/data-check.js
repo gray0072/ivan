@@ -40,7 +40,8 @@
 //     (iceWhy), none without; fur, feathers and blubber are warm (`warm: true`); the warmCoat variant only on a warm
 //     creature without 🧊; an environment variant never gives ❄ to a creature with 🧊 (🧊 includes ❄: tolsOf counts
 //     `includes`); in a chapter with 🧊 (chapter 6) every kingdom with a line has a 🧊 form at level 1 or 2; chapter 6's
-//     shapes may borrow (SHAPE_LIKE) until 16h, every other chapter's borrowed shape still fails;
+//     shapes may borrow (SHAPE_LIKE) until 16h, every other chapter's borrowed shape still fails; session 16h: all
+//     drawn, a borrowed shape of any chapter fails again;
 //   - session 16b: every playable kingdom (one of a chapter's `kingdoms`, the six of chapter 6) has its instincts (its
 //     own), or none and a `soon` line that says they come (the Mammals until 16d); at least two Leader names, all
 //     different; a style, a trait name and text; a flag colour and an emblem no other playable kingdom has; a kingdom
@@ -202,7 +203,8 @@ for (const [id, u] of Object.entries(D.UNITS)) {
   // chapter 5's creatures borrowed until 14b / 14d drew them; session 14d: every shape is drawn again (SHAPE_LIKE is
   // empty), so a borrowed shape of any chapter fails (a later chapter that borrows again lets its own chapter through here)
   // (session 16a: chapter 6's creatures borrow again until 16h draws them)
-  if (u.shape && !ART_SHAPES.has(u.shape) && SHAPE_LIKE[u.shape] && u.chapter !== 6) err(id + ': its shape "' + u.shape + '" borrows "' + SHAPE_LIKE[u.shape] + '" (art/units.js SHAPE_LIKE): draw it');
+  // (session 16h: chapter 6's are drawn too, so a borrowed shape of any chapter fails again)
+  if (u.shape && !ART_SHAPES.has(u.shape) && SHAPE_LIKE[u.shape]) err(id + ': its shape "' + u.shape + '" borrows "' + SHAPE_LIKE[u.shape] + '" (art/units.js SHAPE_LIKE): draw it');
   for (const f of FIELDS) if (u[f] === undefined) err(id + ': no ' + f);
   if (u.kingdom !== 'wild' && !D.KINGDOMS[u.kingdom]) err(id + ': unknown kingdom ' + u.kingdom);
   for (const c of u.tol || []) if (!D.CONDITIONS[c]) err(id + ': tolerates unknown ' + c);

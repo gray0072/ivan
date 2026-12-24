@@ -335,15 +335,16 @@ const MOLECULES = {
     links: [[0,0,1,0,1], [0,1,1,2,1], [0,2,1,4,1]] },
   fat: { kind: 'artifact', chapter: 6, name: 'Fat', formula: 'C51H98O6', cost: { C: 20 }, where: 'map', bonus: { warmFree: true, warmHp: 1 }, bonusText: 'the army\'s warm creatures eat nothing at night, +1 Health each',
     does: 'A fat is glycerol with three long fatty-acid chains, joined by O. A gram of fat holds about twice the energy of a gram of sugar. Seals and whales keep warm under thick blubber, and a bear lives on its fat all winter.',
-    // (tripalmitin: the glycerol ready; the child places the three O that join it to the chains and the three chains)
+    // (tripalmitin: the glycerol ready; the child places the three O that join it to the chains and the three chains;
+    // session 16h: the rows 2.9 apart, so the three chains' outlines do not overlap)
     blocks: [
-      { id: 'glycerol', name: 'Glycerol', color: '#f2c14e', ready: true, formula: 'C3H5', at: [0, 0], model: { atoms: [['C',0,0], ['C',0,2.4], ['C',0,4.8], ['H',-0.62,-0.36], ['H',-0.62,0.36], ['H',-0.72,2.4], ['H',-0.62,4.44], ['H',-0.62,5.16]],
+      { id: 'glycerol', name: 'Glycerol', color: '#f2c14e', ready: true, formula: 'C3H5', at: [0, 0], model: { atoms: [['C',0,0], ['C',0,2.9], ['C',0,5.8], ['H',-0.62,-0.36], ['H',-0.62,0.36], ['H',-0.72,2.9], ['H',-0.62,5.44], ['H',-0.62,6.16]],
         bonds: [[0,1,1], [1,2,1], [0,3,1], [0,4,1], [1,5,1], [2,6,1], [2,7,1]] } },
-      { id: 'esterO', open: true, formula: 'O3', at: [0, 0], model: { atoms: [['O',1,0], ['O',1,2.4], ['O',1,4.8]],
+      { id: 'esterO', open: true, formula: 'O3', at: [0, 0], model: { atoms: [['O',1,0], ['O',1,2.9], ['O',1,5.8]],
         bonds: [] } },
       { id: 'chain', name: 'Fatty acid chain', color: '#8d9aa6', formula: 'C16H31O', at: [0, 0], model: FAT_CHAIN_MODEL },
-      { id: 'chain', name: 'Fatty acid chain', color: '#8d9aa6', formula: 'C16H31O', at: [0, 2.4], model: FAT_CHAIN_MODEL },
-      { id: 'chain', name: 'Fatty acid chain', color: '#8d9aa6', formula: 'C16H31O', at: [0, 4.8], model: FAT_CHAIN_MODEL }
+      { id: 'chain', name: 'Fatty acid chain', color: '#8d9aa6', formula: 'C16H31O', at: [0, 2.9], model: FAT_CHAIN_MODEL },
+      { id: 'chain', name: 'Fatty acid chain', color: '#8d9aa6', formula: 'C16H31O', at: [0, 5.8], model: FAT_CHAIN_MODEL }
     ],
     links: [[0,0,1,0,1], [0,1,1,1,1], [0,2,1,2,1], [1,0,2,0,1], [1,1,3,0,1], [1,2,4,0,1]] },
   taurine: { kind: 'artifact', chapter: 6, name: 'Taurine', formula: 'C2H7NO3S', cost: { C: 2, N: 1 }, where: 'boss', bonus: { att: 2, def: 2 }, bonusText: '+2 Attack, +2 Defence',
