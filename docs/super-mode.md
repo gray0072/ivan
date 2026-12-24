@@ -36,7 +36,7 @@ What has to be in place (the coordinator checks it first and asks only for what 
 From the repo root, for a branch `worktree-agent-<id>` of a project folder `<dir>`:
 
 ```bash
-git merge --no-commit --no-ff worktree-agent-<id>
+git merge --squash worktree-agent-<id>               # the owner wants a linear history: one commit per session, no merge commits
 git diff --name-only --diff-filter=U                  # the conflicts
 ```
 
@@ -59,12 +59,13 @@ bash tools/super/bump.sh <dir> worktree-agent-<id>      # bumps ?v of every file
 # add the session's line to the main status line of <dir>/SPEC.md (a small Python replace)
 git add <dir> (and the root files the session changed: README*.md, assets/gallery-lang.js, index.html)
 bash <dir>/tools/run-order.sh > <scratchpad>/chk.txt 2>&1     # in the background; read every line
-git commit -m "<Project>: merge session <id> - <what>"
+git commit -m "<Project>: session <id> - <what>"      # one subject line: what the session built
 git push
 git worktree remove .claude/worktrees/agent-<id> --force
 git branch -D worktree-agent-<id>
 ```
 
+- **Linear history.** Merge with `--squash`, never with a merge commit. While `bash <dir>/tools/run-order.sh` still runs in the main tree, do the next merge in a second worktree (`git worktree add ../<repo>-merge HEAD --detach`, merge, check, commit there, then `git merge --ff-only <sha>` in the main tree), so the checks never read half-merged files. If merge commits got in anyway, `tools/super/linear.py <base> <head>` turns the first-parent history after `<base>` into one plain commit per merge with the same trees; keep a `backup/…` branch and push with `--force-with-lease` only when the owner asks.
 - **Never `git add -A`.** Stage the project folder and the named root files only; files of other people stay untracked.
 - When a root file the gallery loads changes (`assets/gallery-lang.js`), bump its `?v` in the root `index.html`.
 - **Two sessions changed the bot or a rule:** run the bot's quick table on the merged code and on each branch alone (`git archive <commit> <dir> tools | tar -x -C <scratchpad>/base`, run both, diff the tables) to see which change moved which row.
