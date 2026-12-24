@@ -227,6 +227,9 @@ function newbie(opt) {
     impactWarn5: () => null, impactNear5: () => null, impactRisk5: () => null,
     // session 14f, chapter 5: the Light card and the survival list are always there; the home's way is the goal line's own
     welcome5: () => null, starve5: () => null, capital5: () => null,
+    // session 16e, chapter 6: the survival list, the threat map, a colony, the capital and the map are always there
+    ice6: () => null, coolWarn6: () => null, coolNear6: () => null, coolRisk6: () => null,
+    seaWarn6: () => null, seaNear6: () => null, seaRisk6: () => null, bridge6: () => null, iceHome6: () => null,
     // session 13f, chapter 4: the calendar, the map and the town are always there
     welcome4: () => null, dryWeek: () => null, waterhole1: () => null, town4: () => null,
     // session 12f, chapter 3: the air card, a colony, the Leader card and the map are always there

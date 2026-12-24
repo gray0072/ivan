@@ -53,6 +53,10 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // session 16c screens: t16-hud, t16-temp, t16-temp-bottom, t16-stock, t16-hint, t16-hungry, t16-slot, t16-creature, t16-battle,
 // t16-pulse (chapter 6's climate and warm blood)
 // session 16b screens: b16-start, b16-map, b16-leader (the Mammals: six kingdom cards, both Leaders, the Leader card)
+// session 16e screens: e16-hud, e16-warn-ice, e16-cool-warn, e16-cool-near, e16-cool-risk, e16-threat1, e16-threat1-bottom,
+// e16-banner1, e16-pulse1, e16-pulse1-bottom, e16-sea-warn, e16-sea-near, e16-sea-risk, e16-threat2, e16-threat2-bottom,
+// e16-banner2, e16-pulse2, e16-pulse2-bottom, e16-bridge-hint, e16-ice-home, e16-banner3, e16-cat, e16-cat-bottom,
+// e16-result, e16-result-chain, e16-result-bottom, e16-loss, e16-loss-chain, e16-boss-card (chapter 6's catastrophe)
 // session 14b screens: b14-start, b14-battle, b14-unit, b14-nest (the dinosaurs, the 🌑 chip)
 // session 15b screens: s15b-settle, s15b-town, s15b-picked, s15b-dismiss, s15b-creature, s15b-signs, s15b-nest-signs,
 // s15b-leader, s15b-skill, s15b-join, s15b-battle (stacks and creature cards)
@@ -495,6 +499,83 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await ev(`(() => { UI.open('leader', { l: G.leaders[0] }); return true; })()`);
       await snap('b16-leader');
       await ev(`(() => { UI.closeAll(); return true; })()`);
+      // session 16e: chapter 6's catastrophe — the HUD (❄), the mentor's warnings (the hard frost on day 3, the Great
+      // Cooling a week and a day before, a colony on Antarctica at risk), the threat card, the Great Cooling's banner and
+      // window, the sea's warnings (a week, a day, a colony on the Shelf), the threat card's step 2 (the Shelf becomes land),
+      // the sea's banner and window (the land is one), the land bridge's hint, the capital short of 🧊 a week before the end,
+      // the ice sheet's banner, the catastrophe, the result and its chain, a loss and its chain, the Master's card
+      const e16game = `(() => { UI.closeAll(); Settings.set('hints', false); Play.newGame('warm', 'medium', 6); UI.closeAll(); UI.clearToasts(); Cheats.revealMap(); G.stats.battles = 1;
+        const col = (id, x, y, gar) => G.colonies.push({ id, x, y, capital: false, b: {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });
+        const find = (c, not) => { for (const v of [null, 'env']) for (const u of Object.keys(UNITS)) if (UNITS[u].kingdom !== 'wild' && !(UNITS[u].traits || []).includes('fly') && canLive(u, v, c) && !(not && canLive(u, v, not))) return [u, v]; };
+        const ant = find(['land', 'cold']), sea = find(['water'], ['land']), sav = find(['land', 'drought']), deep = find(['water', 'depth']);
+        capital().garrison = [makeStack('purgatorius', SETTLE_MIN + 2)];
+        col('sJ', 13, 21, [makeStack('purgatorius', 10)]); col('sV', 12, 16, [makeStack(sav[0], 10, sav[1])]); col('sO', 25, 18, [makeStack(deep[0], 10, deep[1])]);
+        col('sAnt', 14, 26, [makeStack(ant[0], 10, ant[1])]); col('sShelf', 30, 3, [makeStack(sea[0], 10, sea[1])]);
+        const l = selLeader(); l.army = [makeStack('purgatorius', 12)]; l.x = 15; l.y = 26;
+        G.neutrals = G.neutrals.filter((n) => !n.hunter); G.day = 3; G.stock.sugar = 300; Camera.centerOn(capital().x, capital().y, true); Render.reset(); HUD.update(); return true; })()`;
+      const e16to = (day) => `(() => { UI.closeAll(); while (G.day < ${day} - 1 && !G.result) { G.stock.sugar = Math.max(G.stock.sugar, 300); G.hunterAttack = null; endDay(); }
+        G.neutrals = G.neutrals.filter((n) => !n.hunter); G.hunterAttack = null; UI.closeAll(); UI.clearToasts(); Camera.centerOn(capital().x, capital().y, true); Render.reset(); HUD.update(); return G.day; })()`;
+      const e16hint = (id, day) => `(() => { UI.closeAll(); UI.clearToasts(); ${day ? 'G.day = ' + day + '; HUD.update();' : ''} Settings.set('hints', true); for (const h of Object.keys(HINTS)) G.hints[h] = true; delete G.hints.${id}; Mentor.check(); return true; })()`;
+      await ev(e16game);
+      await snap('e16-hud');
+      await ev(e16hint('ice6'));
+      await snap('e16-warn-ice', 900);
+      await ev(e16hint('coolWarn6', 'pulseDay(0) - 7'));
+      await snap('e16-cool-warn', 900);
+      await ev(e16hint('coolNear6', 'pulseDay(0) - 1'));
+      await snap('e16-cool-near', 900);
+      await ev(e16hint('coolRisk6'));
+      await snap('e16-cool-risk', 900);
+      await ev(`(() => { UI.closeAll(); Settings.set('hints', false); UI.open('threat'); return true; })()`);
+      await snap('e16-threat1');
+      await scroll(4000); await snap('e16-threat1-bottom');
+      await ev(`(() => { UI.closeAll(); HUD.update(); Play.endDay(); return true; })()`);
+      await snap('e16-banner1', 1100);
+      await waitFor(`UI.name === 'pulse' && !ResultsUI.catShowing`, 8000);
+      await snap('e16-pulse1');
+      await scroll(4000); await snap('e16-pulse1-bottom');
+      await ev(e16to('pulseDay(1) - 6'));
+      await ev(e16hint('seaWarn6'));
+      await snap('e16-sea-warn', 900);
+      await ev(e16to('pulseDay(1)'));
+      await ev(e16hint('seaNear6'));
+      await snap('e16-sea-near', 900);
+      await ev(e16hint('seaRisk6'));
+      await snap('e16-sea-risk', 900);
+      await ev(`(() => { UI.closeAll(); Settings.set('hints', false); UI.open('threat'); return true; })()`);
+      await snap('e16-threat2');
+      await scroll(4000); await snap('e16-threat2-bottom');
+      await ev(`(() => { UI.closeAll(); HUD.update(); Play.endDay(); return true; })()`);
+      await snap('e16-banner2', 1100);
+      await waitFor(`UI.name === 'pulse' && !ResultsUI.catShowing`, 8000);
+      await snap('e16-pulse2');
+      await scroll(4000); await snap('e16-pulse2-bottom');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Settings.set('hints', true); for (const h of Object.keys(HINTS)) G.hints[h] = true; delete G.hints.bridge6; GameEvents.emit('pulse', { k: 2, dried: ['shelf6'] }); return true; })()`);
+      await snap('e16-bridge-hint', 900);
+      await ev(e16to('G.catDay - 4'));
+      await ev(`(() => { capital().garrison = [makeStack('purgatorius', 3)]; return true; })()`);
+      await ev(e16hint('iceHome6'));
+      await snap('e16-ice-home', 900);
+      await ev(`(() => { UI.closeAll(); Settings.set('hints', false); capital().garrison = [makeStack('purgatorius', SETTLE_MIN + 2)]; return true; })()`);
+      await ev(e16to('G.catDay'));
+      await ev(`(() => { window.__e16 = JSON.stringify(G); HUD.update(); Play.endDay(); return true; })()`);
+      await snap('e16-banner3', 1500);
+      await waitFor(`UI.name === 'catastrophe' && !ResultsUI.catShowing`, 10000);
+      await ev(`(() => { UI.clearToasts(); return true; })()`);
+      await snap('e16-cat');
+      await scroll(4000); await snap('e16-cat-bottom');
+      await ev(`UI.open('result'); true`);
+      await snap('e16-result', 900);
+      await toRow('.chain'); await snap('e16-result-chain');
+      await scroll(4000); await snap('e16-result-bottom');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); loadGame(JSON.parse(window.__e16)); G.colonies = G.colonies.filter((c) => c.capital);
+        const u = Object.keys(UNITS).find((x) => UNITS[x].chapter === 6 && UNITS[x].kingdom !== 'wild' && UNITS[x].tol.includes('land') && !UNITS[x].tol.includes('severeCold'));
+        capital().garrison = [makeStack(u, 30)]; endDay(); Play.showEnd(); ResultsUI.skipCat(); UI.clearToasts(); UI.open('result'); return true; })()`);
+      await snap('e16-loss', 900);
+      await toRow('.chain'); await snap('e16-loss-chain');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Play.newGame('warm', 'medium', 6); UI.closeAll(); UI.clearToasts(); const n = G.neutrals.find((x) => x.boss); UI.open('fight', { n }); return true; })()`);
+      await snap('e16-boss-card', 700);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); return true; })()`);
       // session 14b: the dinosaurs — chapter 5's start card with the Reptiles picked, a battle of a Reptile army of chapter
       // 5 (the sauropod rising above its hex, the ground bird), an Oryctodromeus stack's card with its 🌑 chip, the Level
       // 1 Nest with the developed form open (its 🌑 chip in the numbers' line)

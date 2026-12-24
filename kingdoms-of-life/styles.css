@@ -996,3 +996,4 @@ body.catShowOn #hud, body.catShowOn #tools, body.catShowOn #toast, body.catShowO
 #hud.tightest .chip.temp .ico { display: none; }   /* a crowded HUD (a quest, the fossil map, big numbers at 740 px): "20 °C" alone */
 #hud.tight4 .chip.o2 .pct { display: none; }   /* the last step (ui/hud.js fit): "O₂ 22.5", the air card says the rest */
 #hud.tight4 .chip.temp b { font-size: 11px; }
+#hud.tightest .chip.temp { min-width: 40px; }   /* session 16e: "20 °C" alone stays a 40 px target (chapter 6's countdown and survival chips at 740 px) */

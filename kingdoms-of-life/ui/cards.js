@@ -503,6 +503,12 @@ const Cards = (() => {
     else if (bsd && G.starve && bsd > G.day) html += line(tr('The Master of the Era starves in the dark on day {d}: beat it before then.', { d: bsd }), 'warn');
     // session 14c: a step that brings 🌑 or the fall of the Light says so (ui/light.js)
     if (typeof LightUI !== 'undefined') html += LightUI.threatLines(k);
+    // session 16e: chapter 6's sea falls — the Shelf becomes land, the land joins (the map's `landAreas`): America on foot
+    if (multi && p.dries && p.dries.length) {
+      const LA = (MAPS[chapterData().map] || {}).landAreas;
+      html += line(tr('The sea falls 120 m: the {biome} becomes land. Sea creatures there lose their home.', { biome: p.dries.map(Txt.biome).join(', ') }) +
+        (LA && LA[k] === 1 && LA[k - 1] > 1 ? ' ' + tr('Then a land army can walk to America.') : ''), 'warn');
+    }
     html += '<ul class="threat">';
     for (const id in cat.changes) {
       const B = BIOMES[id], after = condStage(id, k);

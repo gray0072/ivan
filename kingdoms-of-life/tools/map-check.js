@@ -45,6 +45,9 @@
 //     area at every stage; a guard is fought by its realm from the capital at some stage before the end (America is
 //     reached on foot after pulse 2), or else it is printed as reached only by an army that breathes in both realms
 //     (chapter 6's Antarctica, an island lost at pulse 1). `splitAt` stays chapter 5's (its drift rafts).
+//   - session 16e: the same map played in the sim through its real pulses (endDay): the land an army can walk at the
+//     start, after each pulse and at the end has as many areas as `landAreas` says (chapter 6: 376 + 93 + 51 tiles →
+//     376 + 93 → 493 → 454).
 // It prints the worst seed: the longest way (steps) from the capital to a first days' need, and its map.
 // Usage: node kingdoms-of-life/tools/map-check.js [--quiet] [--seeds N] [--seed N (print that seed's map)]
 //   — exits 1 on any failure.
@@ -491,6 +494,43 @@ function printMap(m, tag, lay) {
   console.log(tag + ' ' + m.w + '×' + m.h + '   @ capital  N neutral  s source  b blueprint  * site  L lair  ~ current  o whirlpool  + snow/fossil/spring  c carcass  d dwelling  t tide pool  k lookout  v fissure  r raft  x crater  X the hidden fossil bed');
   console.log('    ' + Array.from({ length: m.w }, (_, x) => x % 10).join(''));
   grid.forEach((r, y) => console.log(String(y).padStart(3) + ' ' + r.join('')));
+}
+
+// session 16e: a map with `landAreas` (chapter 6) is played through its real pulses in the sim (endDay to each pulse and
+// to the end): at each stage the land the sim lets an army walk (passable, not dead, 🐾 in condAt, the capital's
+// harbour too) has as many areas as `landAreas` says — the check above reads the data, this one the game after it
+for (const ch of Object.keys(D.CHAPTERS)) {
+  const C = D.CHAPTERS[ch], m = D.MAPS[C.map];
+  if (!m || !m.landAreas) continue;
+  const run = ctx.run, tag = 'chapter ' + ch + ' played';
+  run(`newGame({ kingdom: 'micro', difficulty: 'medium', chapter: ${ch}, seed: 3 }); G.neutrals = G.neutrals.filter((n) => !n.hunter);`);
+  const areasNow = () => run(`(() => {
+    const W = G.map.w, H = G.map.h, cap = capital();
+    const land = (x, y) => inMap(x, y) && passable(x, y) && !deadAt(x, y) && ((x === cap.x && y === cap.y) || ((condAt(x, y) || []).includes('land')) || !(condAt(x, y) || []).some((c) => CONDITIONS[c].realm));
+    const seen = new Uint8Array(W * H), sizes = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (seen[y * W + x] || !land(x, y)) continue;
+      let n = 0; const q = [[x, y]]; seen[y * W + x] = 1;
+      while (q.length) {
+        const [cx, cy] = q.pop(); n++;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+          const nx = cx + dx, ny = cy + dy;
+          if (!inMap(nx, ny) || seen[ny * W + nx] || !land(nx, ny)) continue;
+          if (dx && dy && (!passable(cx + dx, cy) || !passable(cx, cy + dy))) continue;
+          seen[ny * W + nx] = 1; q.push([nx, ny]);
+        }
+      }
+      sizes.push(n);
+    }
+    return sizes.sort((a, b) => b - a);
+  })()`);
+  const got = [areasNow()];
+  for (let k = 1; k < m.landAreas.length; k++) {
+    run(`(() => { while (!G.result) { G.stock.sugar = 9999; const r = endDay(); if (r.pulse && r.pulse.k === ${k}) return; } })()`);
+    got.push(areasNow());
+  }
+  got.forEach((sizes, k) => { if (sizes.length !== m.landAreas[k]) err(tag + (k ? (k === m.landAreas.length - 1 ? ' to the end' : ' to pulse ' + k) : ' at the start') + ': the land is ' + sizes.length + ' areas (' + sizes.join(', ') + ' tiles), landAreas says ' + m.landAreas[k]); });
+  if (!quiet) console.log(tag + ': the land in the sim at the start and after each real pulse — ' + got.map((s) => s.length + ' (' + s.join(' + ') + ')').join(' → ') + ', as landAreas says ' + JSON.stringify(m.landAreas));
 }
 
 for (const w of warnings) console.log('warning: ' + w);

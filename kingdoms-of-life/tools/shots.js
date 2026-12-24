@@ -61,6 +61,8 @@
 //   Session 16c (c16-*, see c16 below; SHOTS_PART=c16): chapter 6's climate and warm blood (the Temperature chip and card,
 //   the stock card's Warm blood, the hint, a hungry stack on its slot, its card and in battle, the pulse's temperature).
 //   Session 16b (b16-*, see b16 below; SHOTS_PART=b16): the Mammals (six kingdom cards, both Leaders, the Leader card).
+//   Session 16e (e16-*, see e16 below; SHOTS_PART=e16): chapter 6's catastrophe (each pulse's show, window and map, the
+//   warnings, the threat card's steps, the end won and lost with the chain).
 //   Session 14g (g14-*, see g14 below; SHOTS_PART=g14): the key moments of a chapter 5 Medium game (a guard on the way, the
 //   asteroid's warning, the result with its reasons).
 
@@ -88,6 +90,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'c13') { await c13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'c14') { await c14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'e14') { await e14({ phone, ev0, sleep, log, tap, shot, want }); return; }
+  if (process.env.SHOTS_PART === 'e16') { await e16({ phone, ev0, sleep, log, tap, shot, want }); return; }
   if (process.env.SHOTS_PART === 'd13') { await d13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'c12') { await c12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'e11') { await e11({ phone, ev0, sleep, log, tap, shot, want }); return; }
@@ -2067,6 +2070,128 @@ async function e14({ phone, ev0, sleep, log, tap, shot, want }) {
       await snap('e14-lost-' + t);
       await ev(`(() => { const b = document.querySelector('#win .body'); const c = document.querySelector('#win .chain'); if (b && c) b.scrollTop = c.offsetTop - 40; return true; })()`);
       await snap('e14-lost-chain-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+  await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
+}
+
+// session 16e (e16-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter6.md › 14 "16e as built"): a chapter 6
+// game of the Mammals on Medium with a capital of Purgatorius (🧊 fur), settlements in the Rainforest, the Savanna and
+// the Deep, a colony on Antarctica and a sea one on the Shallow Shelf, the Leader on Antarctica. The threat card; the
+// warning a week before the Great Cooling (only that hint on); a tap on End day on its eve → the show (mid-way) → its
+// window → the map after it (the ice sheet, the grass). The warning before the sea falls, the threat card's step 2 →
+// End day → the show → the window (the Shelf is land, the land is one) → the map with the land bridge. The end's eve →
+// End day → the ice sheet's show → the catastrophe → the result won with the chain → the map under the ice; then lost
+// (a capital without 🧊). E16=en-873,ru-740 picks some. SHOTS_PART=e16 runs only this part.
+async function e16({ phone, ev0, sleep, log, tap, shot, want }) {
+  const ev = async (js) => { const r = await ev0(js); if (typeof r === 'string' && r.startsWith('EXC')) log('ERROR ' + r + ' in: ' + js.slice(0, 80)); return r; };
+  const snap = async (n) => { if (want(n)) { await sleep(350); await shot(n); log('shot ' + n); } };
+  const waitFor = async (js, ms) => { for (let t = 0; t < ms; t += 200) { if (await ev0(js) === true) return true; await sleep(200); } log('ERROR timeout: ' + js); return false; };
+  const tapBtn = async (sel) => {
+    const r = await ev0(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || e.closest('[hidden]') || !e.getClientRects().length) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (!r) { log('ERROR no ' + sel); return false; }
+    if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high');
+    await tap(r[0], r[1]); await sleep(350); return true;
+  };
+  const bottom = `(() => { const b = document.querySelector('#win .body'); if (b) b.scrollTop = 4000; return true; })()`;
+  const chain = `(() => { const b = document.querySelector('#win .body'); const c = document.querySelector('#win .chain'); if (b && c) b.scrollTop = c.offsetTop - 40; return true; })()`;
+  const game = (lang) => `(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); Settings.set('hints', false); I18N.set('${lang}');
+    Play.newGame('warm', 'medium', 6); UI.closeAll(); UI.clearToasts(); Cheats.revealMap(); G.stats.battles = 1;
+    const col = (id, x, y, gar) => G.colonies.push({ id, x, y, capital: false, b: {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });
+    const find = (c, not) => { for (const v of [null, 'env']) for (const u of Object.keys(UNITS)) if (UNITS[u].kingdom !== 'wild' && !(UNITS[u].traits || []).includes('fly') && canLive(u, v, c) && !(not && canLive(u, v, not))) return [u, v]; };
+    const ant = find(['land', 'cold']), sea = find(['water'], ['land']), sav = find(['land', 'drought']), deep = find(['water', 'depth']);
+    capital().garrison = [makeStack('purgatorius', SETTLE_MIN + 2)];
+    col('sJ', 13, 21, [makeStack('purgatorius', 10)]); col('sV', 12, 16, [makeStack(sav[0], 10, sav[1])]); col('sO', 25, 18, [makeStack(deep[0], 10, deep[1])]);
+    col('sAnt', 14, 26, [makeStack(ant[0], 10, ant[1])]); col('sShelf', 30, 3, [makeStack(sea[0], 10, sea[1])]);
+    const l = selLeader(); l.army = [makeStack('purgatorius', 12)]; l.x = 15; l.y = 26;
+    G.neutrals = G.neutrals.filter((n) => !n.hunter); G.day = pulseDay(0) - 6; G.stock.sugar = 300; Camera.zoom = 1; Camera.centerOn(capital().x, capital().y, true); Render.reset(); HUD.update(); return true; })()`;
+  // to the eve of a day (the sim's days, the Sugar kept, no hunter's attack waiting)
+  const eve = (day) => `(() => { UI.closeAll(); while (G.day < ${day} - 1 && !G.result) { G.stock.sugar = Math.max(G.stock.sugar, 300); G.hunterAttack = null; endDay(); }
+    G.neutrals = G.neutrals.filter((n) => !n.hunter); G.hunterAttack = null; UI.closeAll(); UI.clearToasts(); Camera.zoom = 1; Camera.centerOn(capital().x, capital().y, true); Render.reset(); HUD.update(); return G.day; })()`;
+  // one warning of the mentor (every other hint marked as said), then the hints off again
+  const warn = async (id, n) => {
+    await ev(`(() => { UI.closeAll(); UI.clearToasts(); for (const k in HINTS) G.hints[k] = true; delete G.hints.${id}; Settings.set('hints', true); Mentor.check(); return true; })()`);
+    await sleep(700);
+    if (!(await ev0(`!!document.querySelector('.hint, #hintPop, .mentorPop') || !!document.body.innerText.length`))) log('ERROR no hint ' + id);
+    await snap(n);
+    await ev(`(() => { Settings.set('hints', false); UI.closeAll(); UI.clearToasts(); for (const k in HINTS) G.hints[k] = true; return true; })()`);
+    await sleep(300);
+  };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      if (process.env.E16 && !process.env.E16.split(',').includes(t)) continue;
+      await ev(game(lang));
+      await sleep(400);
+      await tapBtn('#cCat');
+      await waitFor(`UI.name === 'threat'`, 2000);
+      await snap('e16-threat1-' + t);
+      await ev(`UI.closeAll(); true`);
+      await warn('coolWarn6', 'e16-warn-cool-' + t);
+      // the Great Cooling: a real tap on End day on its eve → the show (mid-way) → its window → the map after it
+      await ev(eve('pulseDay(0)'));
+      await tapBtn('#endDay');
+      await sleep(900);
+      if (await ev0(`ResultsUI.catShowing`)) await snap('e16-cool-show-' + t); else log('ERROR ' + t + ': no show of the Great Cooling');
+      await waitFor(`UI.name === 'pulse' && !ResultsUI.catShowing`, 8000);
+      if (!(await ev0(`G.pulse === 1 && !colonyById('sAnt') && deadAt(15, 26) && !deadAt(selLeader().x, selLeader().y)`))) log('ERROR ' + t + ': the Great Cooling did not play as 10 says');
+      await snap('e16-cool-win-' + t);
+      await ev(bottom); await snap('e16-cool-win-bottom-' + t);
+      await tapBtn('#win [data-act=close]');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Camera.zoom = ZOOM_MIN; Camera.centerOn(18, 20, true); Render.dirty(); HUD.update(); return true; })()`);
+      await snap('e16-cool-map-' + t);
+      // the sea falls: the warning a week before, the threat card's step, End day on its eve → the show → the window
+      await ev(`(() => { UI.closeAll(); while (G.day < pulseDay(1) - 6) { G.stock.sugar = Math.max(G.stock.sugar, 300); G.hunterAttack = null; endDay(); } G.neutrals = G.neutrals.filter((n) => !n.hunter); UI.closeAll(); UI.clearToasts(); return true; })()`);
+      await warn('seaWarn6', 'e16-warn-sea-' + t);
+      await ev(eve('pulseDay(1)'));
+      await tapBtn('#cCat');
+      await waitFor(`UI.name === 'threat'`, 2000);
+      await snap('e16-threat2-' + t);
+      await ev(`UI.closeAll(); true`);
+      await ev(`(() => { Camera.zoom = ZOOM_MIN; Camera.centerOn(18, 6, true); Render.reset(); return true; })()`);
+      await snap('e16-shelf-before-' + t);
+      await tapBtn('#endDay');
+      await sleep(900);
+      if (await ev0(`ResultsUI.catShowing`)) await snap('e16-sea-show-' + t); else log('ERROR ' + t + ': no show of the sea falling');
+      await waitFor(`UI.name === 'pulse' && !ResultsUI.catShowing`, 8000);
+      if (!(await ev0(`G.pulse === 2 && !colonyById('sShelf') && JSON.stringify(condAt(30, 3)) === '["land"]'`))) log('ERROR ' + t + ': the sea falling did not play as 10 says');
+      await snap('e16-sea-win-' + t);
+      await ev(bottom); await snap('e16-sea-win-bottom-' + t);
+      await tapBtn('#win [data-act=close]');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Camera.zoom = ZOOM_MIN; Camera.centerOn(18, 6, true); Render.dirty(); HUD.update(); return true; })()`);
+      await snap('e16-sea-map-' + t);
+      // the Last Glacial Maximum: End day on the end's eve → the ice sheet's show → the catastrophe → the result
+      await ev(eve('G.catDay'));
+      const save = await ev0(`JSON.stringify(G)`);
+      await tapBtn('#endDay');
+      await sleep(1500);
+      if (await ev0(`ResultsUI.catShowing`)) await snap('e16-ice-show-' + t); else log('ERROR ' + t + ': no show of the ice sheet');
+      await waitFor(`UI.name === 'catastrophe' && !ResultsUI.catShowing`, 10000);
+      await ev(`UI.clearToasts(); true`);
+      await snap('e16-cat-' + t);
+      await tapBtn('#win [data-act=result]');
+      await waitFor(`UI.name === 'result'`, 2000);
+      await sleep(1200);
+      if (!(await ev0(`G.result.passed && G.result.biomes.includes('lakeForest')`))) log('ERROR ' + t + ': the result is not a win with the capital: ' + await ev0('JSON.stringify({ s: G.result.stars, b: G.result.biomes })'));
+      await snap('e16-win-' + t);
+      await ev(chain); await snap('e16-win-chain-' + t);
+      await ev(bottom); await snap('e16-win-bottom-' + t);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Camera.zoom = ZOOM_MIN; Camera.centerOn(14, 8, true); Render.dirty(); return true; })()`);
+      await snap('e16-ice-map-' + t);
+      // lost: the same eve, a capital of creatures without 🧊 and no settlements
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); loadGame(JSON.parse(${JSON.stringify(save)})); G.colonies = G.colonies.filter((c) => c.capital);
+        const u = Object.keys(UNITS).find((x) => UNITS[x].chapter === 6 && UNITS[x].kingdom !== 'wild' && UNITS[x].tol.includes('land') && !UNITS[x].tol.includes('severeCold'));
+        capital().garrison = [makeStack(u, 30)]; Camera.zoom = 1; Camera.centerOn(capital().x, capital().y, true); Render.reset(); HUD.update(); return true; })()`);
+      await tapBtn('#endDay');
+      await waitFor(`UI.name === 'catastrophe' && !ResultsUI.catShowing`, 10000);
+      await tapBtn('#win [data-act=result]');
+      await waitFor(`UI.name === 'result'`, 2000);
+      await sleep(1200);
+      if (!(await ev0(`!G.result.passed && !G.result.biomes.length`))) log('ERROR ' + t + ': the result is not a loss: ' + await ev0('JSON.stringify({ s: G.result.stars, b: G.result.biomes })'));
+      await snap('e16-lost-' + t);
+      await ev(chain); await snap('e16-lost-chain-' + t);
       await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
     }
   }

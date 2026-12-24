@@ -172,7 +172,21 @@ const ResultsUI = (() => {
     if (p.drowns && split) html += '<p>' + tr('Land creatures cannot live in the {biome} now: it is sea. Water creatures can settle it.', { biome: Object.keys(p.changes).map(Txt.biome).join(', ') }) + '</p>' +
       '<p class="warn"><b>' + tr('The land is two parts now. The far side is reached only by the drift raft, by water armies and by flyers.') + '</b></p>';
     else if (p.drowns) html += '<p>' + tr('Land creatures cannot live in the lake. Water creatures can settle it now.') + '</p>';
-    if (rec.moved && rec.moved.length) html += '<p>' + tr('{n} Leader could not breathe where it stood and moved to the nearest tile it can.|{n} Leaders could not breathe where they stood and moved to the nearest tiles they can.', { n: rec.moved.length }) + '</p>';
+    // session 16e (chapter 6's sea falls): the Shelf is land — who can settle it, and the land joined into one (the map's
+    // `landAreas`): America and the Master of the Era on foot
+    if (rec.dried && rec.dried.length) {
+      html += '<p>' + tr('The sea fell 120 m: the {biome} is land now. Land creatures can settle it; sea creatures cannot live there any more.', { biome: rec.dried.map(Txt.biome).join(', ') }) + '</p>';
+      const LA = (MAPS[chapterData().map] || {}).landAreas;
+      if (LA && LA[k] === 1 && LA[k - 1] > 1) {
+        html += '<p class="ok"><b>' + tr('The land is one now: a land army can walk to America.') + '</b></p>';
+        const bn = G.neutrals.find((n) => n.boss);
+        if (bn) html += '<p>' + tr('The Master of the Era in the {biome} can be reached on foot now.', { biome: Txt.biome(biomeAt(bn.x, bn.y)) }) + '</p>';
+      }
+    }
+    // (session 16e: chapter 6's ice sheet pushed a Leader off the biome it buried)
+    const iced = chapterData().cat.deadLook === 'ice' && rec.moved ? rec.moved.filter((m) => condStage(biomeAt(m.from.x, m.from.y), k) === null) : [];
+    if (iced.length) html += '<p>' + tr('The ice sheet pushed {n} Leader to the nearest tile where its army can live.|The ice sheet pushed {n} Leaders to the nearest tiles where their armies can live.', { n: iced.length }) + '</p>';
+    if (rec.moved && rec.moved.length > iced.length) html += '<p>' + tr('{n} Leader could not breathe where it stood and moved to the nearest tile it can.|{n} Leaders could not breathe where they stood and moved to the nearest tiles they can.', { n: rec.moved.length - iced.length }) + '</p>';
     // session 14c: the impact darkens the sky — Light was → now, the colonies whose Sugar stopped (ui/light.js)
     // session 14e: the impact's crater, and the Master of the Era that starves in the dark week
     if (rec.crater) html += '<p>' + tr('The asteroid fell into the {biome} and left a huge crater there.', { biome: Txt.biome(biomeAt(rec.crater.x, rec.crater.y)) }) + '</p>';
@@ -368,6 +382,105 @@ const ResultsUI = (() => {
       c.fillStyle = '#d8b65a'; c.beginPath(); c.ellipse(s * 0.84, s * 0.54, s * 0.045, s * 0.03, 0.5, 0, Math.PI * 2); c.fill();
       c.fillStyle = '#e8e0d0'; c.fillRect(s * 0.76, s * 0.26, s * 0.03, s * 0.09);
       c.fillStyle = '#c0583a'; c.beginPath(); c.arc(s * 0.775, s * 0.27, s * 0.07, Math.PI, 0); c.fill();
+    },
+    // session 16e: chapter 6's chain (the ice age, spec/chapter6.md › 10.2): less CO₂ → colder → snow stays → white ice
+    // sends the light back → colder still → ice sheets, the sea falls → land bridges → fur, feathers, fat, antifreeze and
+    // sleep live on
+    co2Falls(c, s) {
+      c.fillStyle = '#bfe0f2'; c.fillRect(0, 0, s, s);
+      c.fillStyle = '#6a8a4a'; c.fillRect(0, s * 0.8, s, s * 0.2);
+      // mountains that weather (grey peaks) and a CO₂ bar going down beside them
+      c.fillStyle = '#8a8f98'; c.beginPath(); c.moveTo(0, s * 0.8); c.lineTo(s * 0.22, s * 0.4); c.lineTo(s * 0.42, s * 0.8); c.closePath(); c.fill();
+      c.fillStyle = '#9aa0a8'; c.beginPath(); c.moveTo(s * 0.2, s * 0.8); c.lineTo(s * 0.4, s * 0.52); c.lineTo(s * 0.6, s * 0.8); c.closePath(); c.fill();
+      c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(s * 0.16, s * 0.48); c.lineTo(s * 0.22, s * 0.4); c.lineTo(s * 0.28, s * 0.48); c.closePath(); c.fill();
+      c.strokeStyle = '#3a4656'; c.lineWidth = s * 0.03; c.strokeRect(s * 0.7, s * 0.14, s * 0.16, s * 0.6);
+      c.fillStyle = '#7a8796'; c.fillRect(s * 0.72, s * 0.52, s * 0.12, s * 0.2);
+      c.strokeStyle = '#2f6fb0'; c.lineWidth = s * 0.06; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(s * 0.78, s * 0.2); c.lineTo(s * 0.78, s * 0.42); c.moveTo(s * 0.7, s * 0.34); c.lineTo(s * 0.78, s * 0.44); c.lineTo(s * 0.86, s * 0.34); c.stroke();
+    },
+    cools(c, s) {
+      c.fillStyle = '#dceaf4'; c.fillRect(0, 0, s, s);
+      // a thermometer with a low blue column, and a pale sun
+      c.fillStyle = 'rgba(255,214,110,0.6)'; c.beginPath(); c.arc(s * 0.26, s * 0.28, s * 0.13, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#ffffff'; c.strokeStyle = '#4a5a6c'; c.lineWidth = s * 0.03;
+      c.beginPath(); c.roundRect ? c.roundRect(s * 0.56, s * 0.12, s * 0.14, s * 0.6, s * 0.07) : c.rect(s * 0.56, s * 0.12, s * 0.14, s * 0.6); c.fill(); c.stroke();
+      c.beginPath(); c.arc(s * 0.63, s * 0.78, s * 0.12, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#2f7fd0'; c.beginPath(); c.arc(s * 0.63, s * 0.78, s * 0.085, 0, Math.PI * 2); c.fill();
+      c.fillRect(s * 0.6, s * 0.52, s * 0.06, s * 0.24);
+      c.strokeStyle = '#4a5a6c'; c.lineWidth = s * 0.02;
+      for (const y of [0.24, 0.36, 0.48, 0.6]) { c.beginPath(); c.moveTo(s * 0.72, s * y); c.lineTo(s * 0.8, s * y); c.stroke(); }
+    },
+    snowStays(c, s) {
+      c.fillStyle = '#9fd0ef'; c.fillRect(0, 0, s, s);
+      c.fillStyle = '#5f8f4a'; c.fillRect(0, s * 0.62, s, s * 0.38);
+      // a summer sun over a hill whose snow does not melt
+      c.fillStyle = '#ffd25a'; c.beginPath(); c.arc(s * 0.78, s * 0.22, s * 0.11, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#f4f9ff'; c.beginPath(); c.moveTo(0, s * 0.7); c.quadraticCurveTo(s * 0.35, s * 0.3, s * 0.7, s * 0.7); c.closePath(); c.fill();
+      c.strokeStyle = '#a8c4dc'; c.lineWidth = s * 0.025; c.beginPath(); c.moveTo(s * 0.06, s * 0.68); c.quadraticCurveTo(s * 0.35, s * 0.32, s * 0.66, s * 0.68); c.stroke();
+      c.fillStyle = '#3f7a3a'; c.beginPath(); c.moveTo(s * 0.82, s * 0.78); c.lineTo(s * 0.88, s * 0.58); c.lineTo(s * 0.94, s * 0.78); c.closePath(); c.fill();
+    },
+    albedo(c, s) {
+      c.fillStyle = '#1e3550'; c.fillRect(0, 0, s, s);
+      c.fillStyle = '#eef6fc'; c.fillRect(0, s * 0.68, s, s * 0.32);
+      // sunlight comes down and bounces back up from the white ice
+      c.fillStyle = '#ffd25a'; c.beginPath(); c.arc(s * 0.14, s * 0.14, s * 0.1, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#ffd25a'; c.lineWidth = s * 0.045; c.lineCap = 'round';
+      for (const x of [0.3, 0.5]) {
+        c.beginPath(); c.moveTo(s * (x - 0.1), s * 0.22); c.lineTo(s * (x + 0.08), s * 0.66); c.lineTo(s * (x + 0.26), s * 0.22); c.stroke();
+        c.beginPath(); c.moveTo(s * (x + 0.26), s * 0.22); c.lineTo(s * (x + 0.18), s * 0.26); c.moveTo(s * (x + 0.26), s * 0.22); c.lineTo(s * (x + 0.27), s * 0.31); c.stroke();
+      }
+    },
+    colder(c, s) {
+      c.fillStyle = '#dceaf4'; c.fillRect(0, 0, s, s);
+      // a loop of two arrows round a snowflake: the colder, the more ice; the more ice, the colder
+      c.strokeStyle = '#2f7fd0'; c.lineWidth = s * 0.06; c.lineCap = 'round';
+      c.beginPath(); c.arc(s * 0.5, s * 0.5, s * 0.32, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
+      c.beginPath(); c.arc(s * 0.5, s * 0.5, s * 0.32, Math.PI * 0.1, Math.PI * 0.9); c.stroke();
+      // (an arrow's head at the end of each arc, pointing along it)
+      const head = (a) => {
+        const x = s * 0.5 + Math.cos(a) * s * 0.32, y = s * 0.5 + Math.sin(a) * s * 0.32, dx = -Math.sin(a), dy = Math.cos(a), L = s * 0.11, Wd = s * 0.08;
+        c.beginPath(); c.moveTo(x - dx * L - dy * Wd, y - dy * L + dx * Wd); c.lineTo(x, y); c.lineTo(x - dx * L + dy * Wd, y - dy * L - dx * Wd); c.stroke();
+      };
+      head(Math.PI * 1.9); head(Math.PI * 0.9);
+      c.strokeStyle = '#5a9ad8'; c.lineWidth = s * 0.04;
+      for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; c.beginPath(); c.moveTo(s * 0.5 - Math.cos(a) * s * 0.15, s * 0.5 - Math.sin(a) * s * 0.15); c.lineTo(s * 0.5 + Math.cos(a) * s * 0.15, s * 0.5 + Math.sin(a) * s * 0.15); c.stroke(); }
+    },
+    iceSheets(c, s) {
+      c.fillStyle = '#bfe0f2'; c.fillRect(0, 0, s, s);
+      // a thick ice sheet over the land, and the sea's old line high above the water now
+      c.fillStyle = '#2f6f9f'; c.fillRect(s * 0.55, s * 0.62, s * 0.45, s * 0.38);
+      c.fillStyle = '#8a7a5a'; c.beginPath(); c.moveTo(0, s); c.lineTo(0, s * 0.62); c.lineTo(s * 0.55, s * 0.62); c.lineTo(s * 0.62, s * 0.78); c.lineTo(s * 0.62, s); c.closePath(); c.fill();
+      c.fillStyle = '#f4f9ff'; c.beginPath(); c.moveTo(0, s * 0.62); c.lineTo(0, s * 0.3); c.quadraticCurveTo(s * 0.3, s * 0.22, s * 0.5, s * 0.62); c.closePath(); c.fill();
+      c.strokeStyle = '#9ab8d4'; c.lineWidth = s * 0.02; c.beginPath(); c.moveTo(s * 0.04, s * 0.5); c.lineTo(s * 0.3, s * 0.46); c.stroke();
+      c.strokeStyle = '#ffffff'; c.setLineDash([s * 0.05, s * 0.04]); c.lineWidth = s * 0.025;
+      c.beginPath(); c.moveTo(s * 0.55, s * 0.5); c.lineTo(s, s * 0.5); c.stroke(); c.setLineDash([]);
+      c.strokeStyle = '#1e3550'; c.lineWidth = s * 0.04; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(s * 0.8, s * 0.52); c.lineTo(s * 0.8, s * 0.6); c.moveTo(s * 0.75, s * 0.56); c.lineTo(s * 0.8, s * 0.61); c.lineTo(s * 0.85, s * 0.56); c.stroke();
+    },
+    bridges(c, s) {
+      c.fillStyle = '#2f6f9f'; c.fillRect(0, 0, s, s);
+      // two continents joined by a new strip of land, a mammoth's tracks crossing it
+      c.fillStyle = '#8f9a5a'; c.fillRect(0, s * 0.2, s * 0.32, s * 0.62); c.fillRect(s * 0.68, s * 0.18, s * 0.32, s * 0.62);
+      c.fillStyle = '#cdb88a'; c.fillRect(s * 0.3, s * 0.42, s * 0.4, s * 0.2);
+      c.fillStyle = '#4a3a2a';
+      for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(s * (0.36 + i * 0.09), s * (0.48 + (i % 2) * 0.08), s * 0.025, 0, Math.PI * 2); c.fill(); }
+    },
+    furLives(c, s) {
+      c.fillStyle = '#dceaf4'; c.fillRect(0, 0, s, s);
+      c.fillStyle = '#f4f9ff'; c.fillRect(0, s * 0.72, s, s * 0.28);
+      // a woolly mammoth in the snow: a round furry body, a domed head, a curled tusk
+      c.fillStyle = '#7a4a2a';
+      c.beginPath(); c.ellipse(s * 0.48, s * 0.5, s * 0.26, s * 0.18, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(s * 0.74, s * 0.42, s * 0.13, 0, Math.PI * 2); c.fill();
+      for (const x of [0.3, 0.42, 0.56, 0.66]) c.fillRect(s * x, s * 0.58, s * 0.07, s * 0.16);
+      c.strokeStyle = '#7a4a2a'; c.lineWidth = s * 0.06; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(s * 0.84, s * 0.46); c.quadraticCurveTo(s * 0.9, s * 0.62, s * 0.84, s * 0.72); c.stroke();
+      c.strokeStyle = '#f2ead8'; c.lineWidth = s * 0.035;
+      c.beginPath(); c.moveTo(s * 0.78, s * 0.5); c.quadraticCurveTo(s * 0.96, s * 0.56, s * 0.9, s * 0.36); c.stroke();
+      c.strokeStyle = '#5a3420'; c.lineWidth = s * 0.02;
+      for (let i = 0; i < 6; i++) { const x = s * (0.28 + i * 0.07); c.beginPath(); c.moveTo(x, s * 0.6); c.lineTo(x + s * 0.01, s * 0.7); c.stroke(); }
+      c.fillStyle = '#ffffff';
+      for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(s * ((i * 29) % 97) / 97, s * (0.06 + ((i * 41) % 31) / 100), s * 0.018, 0, Math.PI * 2); c.fill(); }
     }
   };
   function chainHtml() {

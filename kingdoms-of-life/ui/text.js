@@ -196,6 +196,11 @@ const Txt = {
     // session 14e: chapter 5's Great Tyrannosaurus starves in the dark week, three days after the asteroid
     const sd = typeof starveDayOf === 'function' ? starveDayOf(n) : null;
     if (sd) return head + ' ' + tr('In the dark after the asteroid it starves, on day {d}: beat it before the dark.', { d: sd });
+    // (session 16e: chapter 6's Great Smilodon lives through the ice age in the Prairie, on the far side: a land army walks
+    // there once the sea falls — the map's `landAreas` say when the land joins)
+    const LA = (MAPS[chapterData().map] || {}).landAreas, joinK = LA ? LA.findIndex((a) => a === 1) : -1;
+    if (deathPulse(biomeAt(n.x, n.y)) < 0 && condAfter(biomeAt(n.x, n.y)) && joinK > 0 && pulsesDone() < joinK)
+      return head + ' ' + tr('Its home, the {biome}, stays to the end. A land army can walk there after the sea falls on day {d}.', { biome: Txt.biome(biomeAt(n.x, n.y)), d: pulseDay(joinK - 1) });
     if (deathPulse(biomeAt(n.x, n.y)) < 0 && condAfter(biomeAt(n.x, n.y))) return head + ' ' + tr('Its home, the {biome}, stays to the end: you can fight it until the last day.', { biome: Txt.biome(biomeAt(n.x, n.y)) });
     return head + ' ' +
       tr('It lives only in the {biome}: in the {cat} it dies with it, on day {d}. Beat it before then.', { biome: Txt.biome(biomeAt(n.x, n.y)), cat: tr(Txt.deathPulse(biomeAt(n.x, n.y)).name), d: Txt.deathPulse(biomeAt(n.x, n.y)).day });

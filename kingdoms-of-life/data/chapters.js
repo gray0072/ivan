@@ -281,7 +281,7 @@ const CHAPTERS = {
     // reach at least three of them
     homeSide: ['lakeForest', 'steppe', 'savanna', 'rainforest', 'shelf6', 'coast6', 'polar6', 'deep6'],
     cat: {
-      name: 'Ice age', icon: '🧊', deadPassable: false, capitalCounts: true, capitalSafeUntilEnd: true,
+      name: 'Ice Age', icon: '🧊', deadPassable: false, capitalCounts: true, capitalSafeUntilEnd: true,
       dead: { antarctica: { will: 'dies: the ice sheet covers it', did: 'The ice sheet covered it', short: 'ice sheet' },
         scandia: { will: 'dies: the ice sheet covers it', did: 'The ice sheet covered it', short: 'ice sheet' } },
       days: { easy: 64, medium: 50, hard: 50 },
@@ -301,11 +301,15 @@ const CHAPTERS = {
           dies: ['scandia'], co2: 0.65, temp: 9,
           banner: 'The ice sheet covers Scandinavia. Hard frost lies on the north.', show: 'iceSheet', from: { x: 8, y: 2 } }
       ],
+      // (session 16e: the dead biomes are drawn as an ice sheet, render/adventure.js; the chain has eight pictures in
+      // CHAIN_ART, ui/results.js: the feedback "colder still" and the land bridges, spec › 10.2)
+      deadLook: 'ice',
       chainTitle: 'Why the ice came',
       chain: [{ pic: 'co2Falls', text: 'CO₂ in the air falls' }, { pic: 'cools', text: 'The Earth cools' }, { pic: 'snowStays', text: 'Snow stays through the summer' },
-        { pic: 'albedo', text: 'White ice sends the sunlight back' }, { pic: 'iceSheets', text: 'Ice sheets grow, the sea falls' },
-        { pic: 'furLives', text: 'Fur, feathers, blubber, antifreeze and sleep live on in the north' }],
-      chainNote: 'When the ice melted, the giants (mammoths, woolly rhinos, cave bears) died out. Scientists argue why: the fast warming, people\'s hunting, or both.',
+        { pic: 'albedo', text: 'White ice sends the sunlight back' }, { pic: 'colder', text: 'So it gets colder still' }, { pic: 'iceSheets', text: 'Ice sheets grow, the sea falls' },
+        { pic: 'bridges', text: 'Land bridges open between the continents' },
+        { pic: 'furLives', text: 'Fur, feathers, fat, antifreeze and sleep live on in the north' }],
+      chainNote: 'The giants (mammoths, woolly rhinos, cave bears) lived through the cold. They died out when the ice melted. Scientists argue why: the fast warming, people\'s hunting, or both.',
       capitalTip: 'In the hard frost your home kept only creatures that need warmth. Put {n} that stand 🧊 hard frost into its garrison: fur, feathers, blubber, antifreeze or sleep.',
       why: 'The ice age: the CO₂ in the air fell, the Earth cooled, and ice sheets covered the north.',
       fact: 'At the coldest time of the last ice age the ice over Sweden was about 3 km thick, and the sea was 120 m lower than today.'

@@ -68,6 +68,25 @@ const Render = (() => {
       if (y + 1 < H && biomeAt(x, y + 1) !== b) { g.moveTo(x * P, (y + 1) * P); g.lineTo((x + 1) * P, (y + 1) * P); }
     }
     g.stroke();
+    // session 16e (chapter 6, spec › 9.5): a sea that a later pulse `dries` (the Shallow Shelf) has a dotted sandy coast
+    // inside its edge until then: "land after the sea falls"
+    const k = pulsesDone(), drySoon = new Set();
+    catPulses().forEach((p, i) => { if (i >= k && !G.after) for (const b of p.dries || []) drySoon.add(b); });
+    if (drySoon.size) {
+      g.strokeStyle = 'rgba(240,220,160,0.85)'; g.lineWidth = Math.max(2, P * 0.06); g.setLineDash([P * 0.14, P * 0.12]);
+      g.beginPath();
+      const ins = P * 0.16;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const b = biomeAt(x, y);
+        if (!drySoon.has(b)) continue;
+        const other = (tx, ty) => inMap(tx, ty) && biomeAt(tx, ty) !== b;
+        if (other(x - 1, y)) { g.moveTo(x * P + ins, y * P); g.lineTo(x * P + ins, (y + 1) * P); }
+        if (other(x + 1, y)) { g.moveTo((x + 1) * P - ins, y * P); g.lineTo((x + 1) * P - ins, (y + 1) * P); }
+        if (other(x, y - 1)) { g.moveTo(x * P, y * P + ins); g.lineTo((x + 1) * P, y * P + ins); }
+        if (other(x, y + 1)) { g.moveTo(x * P, (y + 1) * P - ins); g.lineTo((x + 1) * P, (y + 1) * P - ins); }
+      }
+      g.stroke(); g.setLineDash([]);
+    }
   }
 
   function shade(hex, f) {
@@ -82,7 +101,8 @@ const Render = (() => {
     // after the catastrophe (session 11e: or a pulse of it) a dead biome: dry land with ice, or dead water where it stays passable
     const k = pulsesDone();
     // (session 13e: a dead biome of land, chapter 4's rift, is cooled lava with glowing cracks)
-    if (k && !B.impassable && condStage(id, k) === null) return !chapterData().cat.deadPassable ? drawDry(g, x, y, P, id) : B.cond.includes('water') ? drawDeadWater(g, x, y, P) : drawLava(g, x, y, P);
+    // (session 16e: chapter 6's dead biomes are under an ice sheet, `cat.deadLook: 'ice'`)
+    if (k && !B.impassable && condStage(id, k) === null) return chapterData().cat.deadLook === 'ice' ? drawIceSheet(g, x, y, P) : !chapterData().cat.deadPassable ? drawDry(g, x, y, P, id) : B.cond.includes('water') ? drawDeadWater(g, x, y, P) : drawLava(g, x, y, P);
     // (session 16a: a sea that a pulse `dries` — chapter 6's Shallow Shelf after the sea falls — is bare land with ice in
     // its hollows; the show of the sea going down is session 16e's)
     if (k && catPulses().slice(0, k).some((p) => (p.dries || []).includes(id))) return drawDry(g, x, y, P, id);
@@ -407,6 +427,10 @@ const Render = (() => {
     if (dk && !add.length) { darkened(g, x, y, P, B.cond.includes('water')); return; }
     // session 13e (chapter 4): the salt flat the Long Rain filled is a lake, sour at the end
     if (add.includes('water')) { flooded(g, x, y, P); if (add.includes('acid')) sour(g, x, y, P); if (dk) darkened(g, x, y, P, true); return; }
+    // session 16e (chapter 6's Last Glacial Maximum): 🧊 hard frost — snow with a blue rim on land, sea ice on water
+    if (add.includes('severeCold')) { hardFrost(g, x, y, P, now.includes('water')); return; }
+    // (session 16e: chapter 6's grass replacing the forests, ☀ — dry straw-coloured grass)
+    if (add.includes('drought') && chapterData().cat.deadLook === 'ice' && !add.includes('land')) { grassland(g, x, y, P); return; }
     if (!chapterData().cat.pulses || add.includes('cold')) frost(g, x, y, P);
     else if (add.includes('stagnant')) murk(g, x, y, P);
     else if (add.includes('land')) { parched(g, x, y, P); if (add.includes('drought')) fallen(g, x, y, P); }
@@ -455,6 +479,56 @@ const Render = (() => {
     g.fillStyle = 'rgba(8,10,24,0.32)'; g.fillRect(ox, oy, P, P);
     g.fillStyle = water ? 'rgba(200,215,235,0.35)' : 'rgba(235,245,255,0.75)';
     for (let i = 0; i < (water ? 2 : 4); i++) { g.beginPath(); g.arc(ox + P * (0.1 + 0.8 * r(190 + i)), oy + P * (0.1 + 0.8 * r(195 + i)), P * (water ? 0.025 : 0.03), 0, Math.PI * 2); g.fill(); }
+  }
+  // session 16e (chapter 6): a biome under the ice sheet — white-blue ice, a pale ridge, blue crevasses (a wall: the
+  // tile is impassable, `deadPassable: false`)
+  function drawIceSheet(g, x, y, P) {
+    const ox = x * P, oy = y * P, r = (k) => hash2(x, y, k);
+    g.fillStyle = shade('#e6f0f8', 0.95 + r(1) * 0.06); g.fillRect(ox, oy, P, P);
+    // a soft blue shadow across the tile (the ice's swell)
+    const sh = g.createLinearGradient(ox, oy, ox + P, oy + P);
+    sh.addColorStop(0, 'rgba(255,255,255,0.5)'); sh.addColorStop(1, 'rgba(150,185,215,0.28)');
+    g.fillStyle = sh; g.fillRect(ox, oy, P, P);
+    g.strokeStyle = 'rgba(90,140,190,0.55)'; g.lineWidth = Math.max(1.5, P * 0.035); g.lineCap = 'round';
+    g.beginPath();
+    const n = r(2) < 0.5 ? 1 : 2;
+    for (let i = 0; i < n; i++) {
+      const cy = oy + P * (0.25 + 0.5 * r(3 + i)), a = (r(5 + i) - 0.5) * 0.6;
+      g.moveTo(ox + P * 0.12, cy - a * P * 0.3); g.lineTo(ox + P * 0.5, cy + a * P * 0.1); g.lineTo(ox + P * 0.88, cy + a * P * 0.3);
+    }
+    g.stroke(); g.lineCap = 'butt';
+    g.fillStyle = 'rgba(255,255,255,0.85)';
+    g.beginPath(); g.ellipse(ox + P * (0.3 + 0.4 * r(8)), oy + P * (0.2 + 0.2 * r(9)), P * 0.16, P * 0.05, -0.3, 0, Math.PI * 2); g.fill();
+  }
+  // session 16e (chapter 6): 🧊 hard frost — on land a snow cover with a blue rim and snow specks, on water sea ice (white
+  // floes with blue edges between dark leads)
+  function hardFrost(g, x, y, P, water) {
+    const ox = x * P, oy = y * P, r = (k) => hash2(x, y, k);
+    if (water) {
+      for (let i = 0; i < 3; i++) {
+        const cx = ox + P * (0.2 + 0.6 * r(210 + i)), cy = oy + P * (0.2 + 0.6 * r(215 + i)), s = P * (0.13 + 0.08 * r(220 + i));
+        g.fillStyle = 'rgba(245,250,255,0.9)'; g.strokeStyle = 'rgba(110,160,210,0.8)'; g.lineWidth = Math.max(1, P * 0.025);
+        g.beginPath(); g.moveTo(cx - s, cy - s * 0.4); g.lineTo(cx - s * 0.2, cy - s); g.lineTo(cx + s, cy - s * 0.5); g.lineTo(cx + s * 0.7, cy + s * 0.7); g.lineTo(cx - s * 0.5, cy + s * 0.8); g.closePath(); g.fill(); g.stroke();
+      }
+      return;
+    }
+    g.fillStyle = 'rgba(244,249,255,0.62)'; g.fillRect(ox, oy, P, P);
+    g.strokeStyle = 'rgba(110,160,215,0.6)'; g.lineWidth = Math.max(1.5, P * 0.05);
+    g.strokeRect(ox + P * 0.06, oy + P * 0.06, P * 0.88, P * 0.88);
+    g.fillStyle = 'rgba(255,255,255,0.95)';
+    for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(ox + P * (0.15 + 0.7 * r(225 + i)), oy + P * (0.15 + 0.7 * r(230 + i)), P * 0.035, 0, Math.PI * 2); g.fill(); }
+  }
+  // session 16e (chapter 6's Great Cooling): grass takes the place of the forest — a straw-coloured wash with dry blades
+  function grassland(g, x, y, P) {
+    const ox = x * P, oy = y * P, r = (k) => hash2(x, y, k);
+    g.fillStyle = 'rgba(222,196,110,0.34)'; g.fillRect(ox, oy, P, P);
+    g.strokeStyle = 'rgba(150,120,40,0.6)'; g.lineWidth = Math.max(1, P * 0.03); g.lineCap = 'round';
+    g.beginPath();
+    for (let i = 0; i < 3; i++) {
+      const bx = ox + P * (0.15 + 0.7 * r(240 + i)), by = oy + P * (0.3 + 0.55 * r(245 + i)), h = P * 0.14;
+      g.moveTo(bx, by); g.lineTo(bx - h * 0.4, by - h); g.moveTo(bx, by); g.lineTo(bx + h * 0.1, by - h * 1.1); g.moveTo(bx, by); g.lineTo(bx + h * 0.5, by - h * 0.8);
+    }
+    g.stroke(); g.lineCap = 'butt';
   }
   // after the catastrophe: a biome that became cold gets frost
   function frost(g, x, y, P) {
@@ -932,8 +1006,47 @@ const Render = (() => {
       impact: o.tint === 'impact' && !!from, dark: o.tint === 'dark' };
     // (session 14e: the impact's tiles turn after the streak and the flash, the ring of water spreading from `from`)
     if (show.impact) for (let i = 0; i < thr.length; i++) if (thr[i] >= 0) thr[i] = clamp(IMPACT_HIT + 0.08 + thr[i] * 0.5, 0, 0.98);
+    if (ICE_SHOWS.includes(o.tint)) iceAgeShow(o.tint, k);
     dirty();
     return true;
+  }
+  // session 16e (chapter 6, the ice age; spec/chapter6.md › 10.2): three shows of a pulse.
+  //   'iceSouth' (the Great Cooling): a white sheet of ice rises from the south edge over Antarctica, then the grass's
+  //     straw colour runs north over the Savanna and the Prairie (the tiles turn from the south up);
+  //   'seaFalls' (the sea falls 120 m): the water draws back from the Shallow Shelf — its tiles dry from their coasts
+  //     outwards, sand-coloured, with ripples running off them — while the Coastal Sea gets its frost;
+  //   'iceSheet' (the Last Glacial Maximum): the ice sheet slides down from the north edge over Scandinavia, snow falls
+  //     over the whole map and the north turns white (🧊) behind it.
+  // Each tile flashes the colour of what it becomes (ice, straw grass, sand, frost); the camera follows the front.
+  const ICE_SHOWS = ['iceSouth', 'seaFalls', 'iceSheet'];
+  const ICE_TINT = { dead: '240,248,255', grass: '222,190,96', sand: '204,176,124', frost: '228,240,252', hard: '250,253,255' };
+  function iceAgeShow(kind, k) {
+    const W = G.map.w, H = G.map.h, thr = show.thr;
+    show.kind = kind;
+    let top = H, bottom = -1;
+    for (let i = 0; i < thr.length; i++) {
+      if (thr[i] < 0) continue;
+      const x = i % W, y = (i - x) / W, id = biomeAt(x, y), was = condStage(id, k - 1), now = condStage(id, k);
+      const dried = !!was && !!now && was.includes('water') && !now.includes('water');
+      const add = now && was ? now.filter((c) => !was.includes(c)) : [];
+      show.lava[i] = now === null ? ICE_TINT.dead : dried ? ICE_TINT.sand : add.includes('severeCold') ? ICE_TINT.hard : add.includes('drought') ? ICE_TINT.grass : ICE_TINT.frost;
+      if (now === null) { top = Math.min(top, y); bottom = Math.max(bottom, y); }
+      const j = hash2(x, y, 9) * 0.1;
+      if (kind === 'iceSouth') thr[i] = clamp(now === null ? 0.05 + (H - 1 - y) / H * 0.25 + j : 0.32 + (H - 1 - y) / H * 0.5 + j, 0, 0.98);
+      else if (kind === 'iceSheet') thr[i] = clamp(now === null ? 0.05 + y / H * 0.3 + j : 0.3 + y / H * 0.55 + j, 0, 0.98);
+      else if (kind === 'seaFalls') {
+        // the shelf dries from its coasts (the tiles beside land before the pulse) outwards; the cold coast later
+        let d = 6;
+        if (dried) for (let r = 1; r < 6 && d === 6; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !inMap(x + dx, y + dy)) continue;
+          const c = condStage(biomeAt(x + dx, y + dy), k - 1);
+          if (c && !c.includes('water') && !BIOMES[biomeAt(x + dx, y + dy)].impassable) { d = r; break; }
+        }
+        thr[i] = clamp(dried ? 0.12 + (d - 1) * 0.12 + j : 0.55 + j * 3, 0, 0.98);
+      }
+    }
+    // the ice sheet's reach: from the map's edge to the far side of the dying biome
+    show.iceEdge = kind === 'iceSouth' ? (bottom >= 0 ? top : H) : kind === 'iceSheet' ? (bottom >= 0 ? bottom + 1 : 0) : null;
   }
   function catShowEnd() {
     if (!show) return;
@@ -988,6 +1101,7 @@ const Render = (() => {
     else if (show.glow) showGlow(now, T, k, fade);
     if (show.rain) showRain(now, T, k, fade);
     if (show.dark) showDark(now, T, k, fade);
+    if (show.kind) showIceAge(now, T, k, fade);
     for (let i = 0; i < show.thr.length; i++) {
       const d = k - show.thr[i];
       if (show.thr[i] < 0 || d < 0 || d > 0.16) continue;
@@ -1102,6 +1216,55 @@ const Render = (() => {
       if (q.x < 0 || q.y < 0 || q.x > Camera.W || q.y > Camera.H) continue;
       const rs = Math.max(1.5, T * 0.05) * (tw1 - 0.4) * fade;
       ctx.fillRect(q.x - rs, q.y - 0.5, rs * 2, 1); ctx.fillRect(q.x - 0.5, q.y - rs, 1, rs * 2);
+    }
+  }
+  // session 16e (chapter 6, iceAgeShow): the overlays of the ice age's three shows
+  function showIceAge(now, T, k, fade) {
+    const W = G.map.w, H = G.map.h, left = Camera.toScreen(0, 0).x, right = Camera.toScreen(W, 0).x;
+    if (show.kind === 'iceSouth' || show.kind === 'iceSheet') {
+      // the ice sheet: a white sheet from the map's edge to its reach, its front glinting (in the first part of the show)
+      const e = smoothstep(clamp(k / 0.4, 0, 1)), south = show.kind === 'iceSouth';
+      const edge = south ? lerp(H, show.iceEdge, e) : lerp(0, show.iceEdge, e);
+      const y0 = Camera.toScreen(0, south ? edge : 0).y, y1 = Camera.toScreen(0, south ? H : edge).y;
+      if (y1 > y0) {
+        ctx.fillStyle = 'rgba(240,248,255,' + (0.42 * fade) + ')'; ctx.fillRect(left, y0, right - left, y1 - y0);
+        const fy = south ? y0 : y1, band = T * 1.2;
+        const g = ctx.createLinearGradient(0, fy - band, 0, fy + band);
+        g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,' + (0.85 * fade) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g; ctx.fillRect(left, fy - band, right - left, band * 2);
+      }
+    }
+    if (show.kind === 'iceSheet') {
+      // snow falling over the whole map
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.85 * fade) + ')';
+      const t = (now - show.t0) / 1000;
+      for (let i = 0; i < 140; i++) {
+        const sx = (hash2(i, 3, 41) * Camera.W + Math.sin(t * 1.3 + i) * T * 0.3), sy = ((hash2(i, 5, 43) + t * (0.12 + 0.1 * hash2(i, 7, 47))) % 1) * Camera.H;
+        ctx.beginPath(); ctx.arc(sx, sy, Math.max(1.2, T * 0.05), 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    if (show.kind === 'seaFalls') {
+      // the water going down: ripples run outwards over the shelf's tiles that have not dried yet, and every sea tile
+      // grows a little paler for a moment (shallower)
+      const ph = ((now - show.t0) / 600) % 1;
+      ctx.strokeStyle = 'rgba(235,245,255,' + (0.7 * fade) + ')'; ctx.lineWidth = Math.max(1.5, T * 0.06);
+      for (let i = 0; i < show.thr.length; i++) {
+        if (show.thr[i] < 0 || show.turned[i] || show.lava[i] !== ICE_TINT.sand) continue;
+        const x = i % W, y = (i - x) / W, q = Camera.toScreen(x + 0.5, y + 0.5);
+        if (q.x < -T || q.y < -T || q.x > Camera.W + T || q.y > Camera.H + T) continue;
+        ctx.beginPath(); ctx.arc(q.x, q.y, T * (0.15 + 0.4 * ((ph + hash2(x, y, 51)) % 1)), 0, Math.PI * 2); ctx.stroke();
+      }
+      const pale = Math.sin(clamp(k / 0.7, 0, 1) * Math.PI) * 0.16 * fade;
+      if (pale > 0) {
+        ctx.fillStyle = 'rgba(210,230,245,' + pale + ')';
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          const b = biomeAt(x, y), c = condAt(x, y);
+          if (BIOMES[b].impassable || !c || !c.includes('water')) continue;
+          const q = Camera.toScreen(x, y);
+          if (q.x > Camera.W || q.y > Camera.H || q.x + T < 0 || q.y + T < 0) continue;
+          ctx.fillRect(q.x, q.y, T, T);
+        }
+      }
     }
   }
   // the settlements: a gold ring for those that live on, a fading dome and a dark mark for those that died

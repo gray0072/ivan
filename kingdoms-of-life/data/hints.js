@@ -142,6 +142,28 @@ const HINTS = {
   // building of the capital, else the stock card)
   warmHungry: { kind: 'pop', btn: 'Show the way',
     text: 'Warm blood burns Sugar every night, and tonight there is not enough for {list}. Hungry creatures fight with −{a} Attack: make more Sugar.' },
+  // session 16e: chapter 6's warnings (spec/chapter6.md › 10.1, 5.3; ui/mentor.js), as 14e's: from day 3 the hard frost
+  // of the end; a week and a day before the Great Cooling (Antarctica freezes) and a colony it takes; a week and a day
+  // before the sea falls (the Shallow Shelf becomes land) and a colony it takes; after it the land bridge; a week before
+  // the end a capital short of 🧊 creatures
+  ice6: { kind: 'pop', btn: 'Will survive',
+    text: 'At the end the ice age comes: hard frost 🧊 on the north, and an ice sheet over Scandinavia. Only creatures with 🧊 on their card live there: fur, feathers, fat, antifreeze or sleep.' },
+  coolWarn6: { kind: 'pop', btn: 'Threat map',
+    text: 'In {n} days the Earth cools and ice covers Antarctica: nothing will live there. Take your armies and settlers away from it.' },
+  coolNear6: { kind: 'pop', btn: 'Threat map',
+    text: 'Tomorrow ice covers Antarctica! An army there will be pushed off, and a colony there dies.' },
+  coolRisk6: { kind: 'pop', btn: 'Open the colony',
+    text: 'Your colony in the {biome} will not live through the Great Cooling: the ice covers it. Settle somewhere else.' },
+  seaWarn6: { kind: 'pop', btn: 'Threat map',
+    text: 'In {n} days the sea falls 120 m and the Shallow Shelf becomes land. Sea creatures there will lose their home, and then a land army can walk to America.' },
+  seaNear6: { kind: 'pop', btn: 'Threat map',
+    text: 'Tomorrow the sea falls! The Shallow Shelf becomes land.' },
+  seaRisk6: { kind: 'pop', btn: 'Open the colony',
+    text: 'Your colony in the {biome} will not live when the sea falls: it becomes land. Bring land creatures to it, or settle somewhere else.' },
+  bridge6: { kind: 'pop', btn: 'Show on the map',
+    text: 'The Shallow Shelf is land now: a land bridge to America. The Master of the Era waits there in the Prairie.' },
+  iceHome6: { kind: 'pop', btn: 'Open the colony',
+    text: 'The ice comes in {n} days. Your capital counts only if {need} creatures that stand 🧊 guard it, and it has {have}.' },
   // session 13f: chapter 4's welcome (with the calendar) and one hint at the first time of each new thing (spec/chapter4.md
   // › 12.3; ui/mentor.js, the Reptiles' battle line in ui/battle.js)
   welcome4: { kind: 'pop', btn: 'Calendar',

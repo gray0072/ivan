@@ -41,7 +41,9 @@ const ChapterUI = (() => {
     // versions"; session 14g: they are all in, the balance too, so its line is gone)
     // session 16a: chapter 6 is a frame (spec/chapter6.md › 14): its map, data and pulses, without the rules of 16b–16i;
     // session 16b: the Mammals are in (six kingdoms), their creatures' rules, warm blood's food and the balance are not
-    6: 'This chapter is still being built: you can explore its map and play it to the end with six kingdoms, but warm blood\'s food, the mammals\' battle rules, the sea falling and the balance come in the next versions.'
+    // (session 16e: warm blood's food (16c) and the whole ice age are in; the battle rules come with 16d, so the line
+    // names only what is left after both: the balance, the Mammals' own drawings, the lessons)
+    6: 'This chapter is still being built: you can play it to the end with six kingdoms, warm blood and the whole ice age, but the balance, the mammals\' own pictures and the lessons come in the next versions.'
   };
 
   UI.views.chapterStart = (data) => {

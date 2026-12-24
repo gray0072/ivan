@@ -166,6 +166,22 @@ const Mentor = (() => {
         }
       }
     }
+    // session 16e, chapter 6 (spec/chapter6.md › 10.1, 5.3, decision 7): from day 3 the hard frost of the end (the way:
+    // the survival list); 7 days and 1 day before the Great Cooling and before the sea falls, and a colony each takes;
+    // a week before the end a capital with fewer than SETTLE_MIN creatures that stand 🧊 (the way: its garrison)
+    if (G.chapter === 6) {
+      const p6 = nextPulse();
+      if (G.day >= 3 && left > CAT_WARN_DAYS[0]) say('ice6', {}, () => UI.open('survival'));
+      if (p6 && !p6.last) {
+        const k6 = p6.i + 1, bad = p6.left > 0 && p6.left <= CAT_WARN_DAYS[0] ? pulseLoss(k6).find((e) => !e.capital && e.lost) : null, col = bad && colonyById(bad.colony);
+        const ids = p6.i === 0 ? ['coolWarn6', 'coolNear6', 'coolRisk6'] : ['seaWarn6', 'seaNear6', 'seaRisk6'];
+        if (p6.left > CAT_WARN_DAYS[1] && p6.left <= CAT_WARN_DAYS[0]) say(ids[0], { n: p6.left }, () => UI.open('threat', { step: k6 }));
+        if (p6.left > 0 && p6.left <= CAT_WARN_DAYS[1]) say(ids[1], {}, () => UI.open('threat', { step: k6 }));
+        if (col) say(ids[2], { biome: Txt.biome(bad.biome) }, () => UI.open('colony', { col }));
+      }
+      const fate = left > 0 && left <= CAT_WARN_DAYS[0] && capitalCounts() ? colonyFate(cap, catPulses().length) : null;
+      if (fate && !fate.survives) say('iceHome6', { n: left, need: SETTLE_MIN, have: fate.n }, () => UI.open('colony', { col: cap }));
+    }
     // session 11f: a week before the first pulse of chapter 2, and a colony it kills
     const np = G.chapter === 2 && typeof nextPulse === 'function' ? nextPulse() : null;
     if (np && np.i === 0 && !np.last && np.left > 0 && np.left <= CAT_WARN_DAYS[0]) {
@@ -911,6 +927,16 @@ const Mentor = (() => {
   GameEvents.on('pulse', (rec) => { if (G && G.chapter === 4 && rec && rec.k === 1) say('pulse1Rain4', {}, () => UI.open('threat')); });
   // session 14e: chapter 5's High Sea came — the Lowland is sea, the far side only by raft
   GameEvents.on('pulse', (rec) => { if (G && G.chapter === 5 && rec && rec.k === 1) say('pulse1Sea5', {}, () => UI.open('threat')); });
+  // session 16e: chapter 6's sea fell — the land bridge to America and the Master of the Era there (the way: the bridge
+  // on the map, the first tile that dried nearest to the Master)
+  GameEvents.on('pulse', (rec) => {
+    if (!G || G.chapter !== 6 || !rec || !rec.dried || !rec.dried.length) return;
+    const bn = G.neutrals.find((n) => n.boss);
+    if (!bn) return;
+    let best = null;
+    for (let y = 0; y < G.map.h; y++) for (let x = 0; x < G.map.w; x++) if (rec.dried.includes(biomeAt(x, y))) { const d = Math.abs(x - bn.x) + Math.abs(y - bn.y); if (!best || d < best.d) best = { x, y, d }; }
+    say('bridge6', {}, () => { UI.closeAll(); if (best) Camera.centerOn(best.x, best.y, true); Render.dirty(); });
+  });
   GameEvents.on('pulse', (rec) => { if (G && G.chapter === 3 && rec && rec.k === 1 && capitalSafe(1)) say('pulse1Dry', { n: SETTLE_MIN }, () => ColonyUI.go(airGo(condAfter(biomeAt(capital().x, capital().y))))); });
 
   return { id, pick, faces, face, say, inline, catLine, check, shortage, bubble, updateTut, init, tutStep, tutTarget, skip, line, landWalker,

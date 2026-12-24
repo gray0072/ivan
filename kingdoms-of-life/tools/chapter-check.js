@@ -55,6 +55,13 @@
 //     Leader's army of the line's two first base forms on land, nothing waiting in the garrison, the chapter's Leader
 //     level, names from the kingdom's list, the second Leader another name); the three steps and the end of 16a for them
 //     too (every Mammal stands 🧊, so the capital without 🧊 is tried with another kingdom's creature).
+//   - session 16e, chapter 6's catastrophe (spec/chapter6.md › 10, decision 7): the pulse days by difficulty (Easy 37 /
+//     58 / 65, Medium and Hard 30 / 44 / 51) and their signs, the chain of eight pictures; for each of the six kingdoms
+//     the Great Cooling (a colony on Antarctica lost, its guards gone, a Leader pushed off the ice to where its army
+//     lives, the Savanna and the Prairie ☀, the Master alive), the sea falling (`dried`, a water settlement on the Shelf
+//     lost and a both-realm one living, its sea guards gone, a water Leader moved to the water, America reached on foot
+//     after it and not before), the end (the capital with SETTLE_MIN 🧊 creatures counts and without them not, the Amber
+//     Forest a wall of ice, no ★★★ by the living Master; ★★★ with the Messel bed and with the Master beaten).
 // Usage: node kingdoms-of-life/tools/chapter-check.js [--quiet]   — exits 1 on any failure.
 
 const load = require('./sim-load');
@@ -646,6 +653,87 @@ for (const kingdom of ['arthropods', 'sea', 'micro', 'flora', 'reptiles']) {
   ok(won && won.known && won.boss && won.mol === 'collagen', `chapter 5: the Master of the Era beaten does not give the collagen blueprint (${J(won)})`);
   ok(run('bossStarveDay()') === null, `chapter 5: a beaten Master of the Era still starves on day ${run('bossStarveDay()')}`);
   say(`chapter 5: the Jehol bed at ${b.x},${b.y} reached by a land army in ${reach} day(s); the Master of the Era beaten before the dark gives the collagen blueprint`);
+}
+
+// ── session 16e, chapter 6's catastrophe (spec/chapter6.md › 10, decision 7; sim/chapter.js): the pulse days by
+// difficulty and their signs; for each of the six kingdoms — the Great Cooling: a colony on Antarctica lost, its guards
+// gone, a Leader on it pushed off to a tile where its army lives, the Savanna ☀, the Master of the Era alive; the sea
+// falls: the record's `dried`, a water settlement on the Shelf lost and a both-realm one living, the Shelf's guard gone,
+// a Leader with a water army on the Shelf moved to the water, a land army that reaches America after it and not
+// before (the map's `landAreas`); the end: the capital with SETTLE_MIN 🧊 creatures counts and without them not, the
+// Amber Forest a wall of ice, the Master alive (no ★★★ row by it), ★★★ with the Messel bed and with the Master beaten ──
+{
+  const ctx = load(), run = ctx.run;
+  for (const d of ['easy', 'medium', 'hard']) {
+    run(`newGame({ kingdom: 'warm', difficulty: '${d}', chapter: 6, seed: 3 })`);
+    const days = [run('pulseDay(0)'), run('pulseDay(1)'), run('G.catDay')], want = { easy: [37, 58, 65], medium: [30, 44, 51], hard: [30, 44, 51] }[d];
+    ok(J(days) === J(want), `ch6 ${d}: the pulses come on days ${J(days)}, not ${J(want)}`);
+    say(`ch6 ${d}: the Great Cooling on day ${days[0]}, the sea falls on day ${days[1]}, the Last Glacial Maximum on day ${days[2]}`);
+  }
+  ok(J(run('nextPulse()')) === J({ i: 0, day: 30, left: 29, name: 'The Great Cooling', last: false }) && run('pulseIcon(0)') === '❄' && run('pulseIcon(1)') === '🌊' && run('pulseIcon(2)') === '🧊',
+    `ch6: the next pulse on day 1 is ${J(run('nextPulse()'))}, its signs ${run('pulseIcon(0)')} ${run('pulseIcon(1)')} ${run('pulseIcon(2)')}`);
+  ok(run('CHAPTERS[6].cat.chain.length') === 8 && run('CHAPTERS[6].cat.deadLook') === 'ice' && run(`CHAPTERS[6].cat.chainNote`).includes('argue'), 'ch6: the chain is not eight pictures, the dead look not ice, or the giants\' note does not say scientists argue');
+}
+for (const kingdom of ['arthropods', 'sea', 'micro', 'flora', 'reptiles', 'warm']) {
+  const ctx = load(), run = ctx.run, tag = `ch6 cat ${kingdom}`;
+  run(`newGame({ kingdom: '${kingdom}', difficulty: 'medium', chapter: 6, seed: 7 }); for (let i = 0; i < G.map.seen.length; i++) G.map.seen[i] = 1;`);
+  const P = run('CHAPTERS[6].cat.pulses.map((p) => p.days.medium)');
+  run(`var find = (now, end) => { for (const v of [null, 'env']) for (const u of Object.keys(UNITS)) if (UNITS[u].kingdom !== 'wild' && !(UNITS[u].traits || []).includes('fly') && canLive(u, v, now) && (!end || canLive(u, v, end))) return [u, v]; return null; };
+    var only = (now, not) => { for (const v of [null, 'env']) for (const u of Object.keys(UNITS)) if (UNITS[u].kingdom !== 'wild' && !(UNITS[u].traits || []).includes('fly') && canLive(u, v, now) && !canLive(u, v, not)) return [u, v]; return null; };
+    var col = (id, x, y, gar) => G.colonies.push({ id, x, y, capital: false, b: {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });`);
+  const ant = run(`find(['land', 'cold'])`), water = run(`only(['water'], ['land'])`), both = run(`find(['water'], ['land'])`), land = run(`only(['land'], ['water'])`);
+  const ice = run(`Object.keys(UNITS).find((u) => UNITS[u].kingdom === '${kingdom}' && canLive(u, null, ['land', 'severeCold']))`) || run(`Object.keys(UNITS).find((u) => UNITS[u].kingdom !== 'wild' && canLive(u, null, ['land', 'severeCold']))`);
+  const warmOnly = run(`Object.keys(UNITS).find((u) => UNITS[u].chapter === 6 && UNITS[u].kingdom !== 'wild' && UNITS[u].tol.includes('land') && !UNITS[u].tol.includes('severeCold'))`);
+  ok(ant && water && both && land && ice && warmOnly, `${tag}: no test creatures (${J({ ant, water, both, land, ice, warmOnly })})`);
+  // (the Shelf's guards: the sea ones die when it dries, those that live on land too — the Sea Dwellers' walruses — stay)
+  const antGuards = run(`G.neutrals.filter((n) => biomeAt(n.x, n.y) === 'antarctica').map((n) => n.id)`), shelfGuards = run(`G.neutrals.filter((n) => biomeAt(n.x, n.y) === 'shelf6' && !n.army.every((s) => canLive(s, ['land']))).map((n) => n.id)`);
+  const shelfStay = run(`G.neutrals.filter((n) => biomeAt(n.x, n.y) === 'shelf6' && n.army.every((s) => canLive(s, ['land']))).map((n) => n.id)`);
+  ok(antGuards.length >= 2 && shelfGuards.length + shelfStay.length >= 2, `${tag}: no guards on Antarctica or the Shelf to test (${J({ antGuards, shelfGuards, shelfStay })})`);
+  // a land army reaches America (the Prairie) from the capital: not before the sea falls
+  const reach = () => run(`(() => { const l = Object.assign(JSON.parse(JSON.stringify(G.leaders[0])), { id: 'Lt', x: capital().x, y: capital().y, army: [makeStack(${J(land[0])}, 5, ${J(land[1])})] }); const keep = G.neutrals; G.neutrals = []; const p = findPath(l, 35, 11); G.neutrals = keep; return p ? p.days : -1; })()`);
+  const r0 = reach();
+  ok(r0 === -1, `${tag}: a land army reaches America before the sea falls (${r0} days)`);
+  run(`G.neutrals = G.neutrals.filter((n) => !n.hunter); capital().garrison = [makeStack(${J(ice)}, ${SETTLE_MIN})];
+    col('sAnt', 14, 26, [makeStack(${J(ant[0])}, 10, ${J(ant[1])})]);
+    var L1 = G.leaders[0]; L1.x = 15; L1.y = 26; L1.army = [makeStack(${J(ant[0])}, 10, ${J(ant[1])})];`);
+  const pulse = () => run(`(() => { let r; while (!G.result) { G.stock.sugar = 9999; r = endDay(); if (r.pulse) { const p = G.pulses[G.pulses.length - 1]; return { day: G.day, k: r.pulse.k, gone: r.pulse.gone.map((n) => n.id), moved: (r.pulse.moved || []).map((m) => m.id), dried: p.dried || null }; } } return null; })()`);
+  const p1 = pulse(), L = run('({ x: G.leaders[0].x, y: G.leaders[0].y })');
+  ok(p1 && p1.day === P[0] + 1 && p1.k === 1 && !run('G.result'), `${tag}: pulse 1 ${J(p1)}`);
+  ok(!run(`!!colonyById('sAnt')`) && antGuards.every((id) => p1.gone.includes(id)), `${tag}: the Great Cooling: the colony on Antarctica ${run(`!!colonyById('sAnt')`) ? 'lives' : 'lost'}, its guards gone ${J(p1.gone)}`);
+  ok(p1.moved.includes('L1') && !run('deadAt(G.leaders[0].x, G.leaders[0].y)') && run(`passable(${L.x}, ${L.y}) && !notBreathing(G.leaders[0].army, ${L.x}, ${L.y}).length`), `${tag}: the Leader on Antarctica: moved ${J(p1.moved)} to ${J(L)}`);
+  ok(J(run('condAt(12, 16)')) === J(['land', 'drought']) && J(run('condAt(36, 12)')) === J(['land', 'drought']) && run(`G.neutrals.some((n) => n.boss)`), `${tag}: after the Great Cooling the Savanna ${J(run('condAt(12, 16)'))}, the Prairie ${J(run('condAt(36, 12)'))}, the Master ${run(`G.neutrals.some((n) => n.boss)`)}`);
+  // the sea falls: a water settlement on the Shelf lost, a both-realm one lives; a water army on it moves to the water
+  run(`col('sShelfW', 30, 3, [makeStack(${J(water[0])}, 10, ${J(water[1])})]); col('sShelfB', 30, 6, [makeStack(${J(both[0])}, 10, ${J(both[1])})]);
+    L1.x = 3; L1.y = 9; L1.army = [makeStack(${J(water[0])}, 10, ${J(water[1])})];`);
+  const p2 = pulse(), L2 = run('({ x: G.leaders[0].x, y: G.leaders[0].y })');
+  ok(p2 && p2.day === P[1] + 1 && p2.k === 2 && J(p2.dried) === J(['shelf6']) && J(run('condAt(3, 9)')) === J(['land']), `${tag}: pulse 2 ${J(p2)}, the Shelf ${J(run('condAt(3, 9)'))}`);
+  ok(!run(`!!colonyById('sShelfW')`) && run(`!!colonyById('sShelfB')`), `${tag}: the sea falls: the water settlement on the Shelf ${run(`!!colonyById('sShelfW')`) ? 'lives' : 'lost'}, the both-realm one ${run(`!!colonyById('sShelfB')`) ? 'lives' : 'lost'}`);
+  ok(shelfGuards.every((id) => p2.gone.includes(id)) && !shelfStay.some((id) => p2.gone.includes(id)), `${tag}: the Shelf's guards at the sea falling: gone ${J(p2.gone)}, the sea ones ${J(shelfGuards)}, those of land and water ${J(shelfStay)}`);
+  ok(p2.moved.includes('L1') && (run(`condAt(${L2.x}, ${L2.y})`) || []).includes('water') && !run(`notBreathing(G.leaders[0].army, ${L2.x}, ${L2.y}).length`), `${tag}: the water Leader on the Shelf: moved ${J(p2.moved)} to ${J(L2)}`);
+  const r1 = reach();
+  ok(r1 > 0, `${tag}: a land army cannot reach America after the sea falls (${r1})`);
+  ok(run(`G.neutrals.some((n) => n.boss)`), `${tag}: the Master of the Era died before the end`);
+  const before = run('JSON.stringify(G)');
+  // the end: the capital with SETTLE_MIN 🧊 creatures counts; settlements for K (the Rainforest, the Savanna, the sea)
+  const rain = run(`find(['land'], ['land'])`), sav = run(`find(['land', 'drought'], ['land', 'drought'])`), deep = run(`find(['water', 'depth'], ['water', 'depth'])`);
+  const setK = `col('sJ', 13, 21, [makeStack(${J(rain[0])}, 10, ${J(rain[1])})]); col('sV', 12, 16, [makeStack(${J(sav[0])}, 10, ${J(sav[1])})]); ${deep ? `col('sO', 25, 18, [makeStack(${J(deep[0])}, 10, ${J(deep[1])})]);` : ''}`;
+  run(`${setK} while (!G.result) { G.stock.sugar = 9999; endDay(); }`);
+  const W = run('G.result'), rows = run('starsOf(G.result)');
+  ok(W.day === P[2] + 1 && W.passed && W.biomes.includes('lakeForest') && W.list.some((e) => e.capital && e.survives) && run('deadAt(7, 4)') && !run('passable(7, 4)'),
+    `${tag}: the end with ${SETTLE_MIN} ${ice} in the capital: ${J({ day: W.day, passed: W.passed, biomes: W.biomes })}, the Amber Forest a wall ${run('deadAt(7, 4)') && !run('passable(7, 4)')}`);
+  ok(!W.boss && !W.bed && W.stars < 3 && rows[2].text === 'The fossil bed found or the Master of the Era beaten' && run(`G.neutrals.some((n) => n.boss)`), `${tag}: the Master of the Era at the end: ${J({ boss: W.boss, stars: W.stars, row: rows[2].text })}`);
+  run(`loadGame(JSON.parse(${J(before)})); capital().garrison = [makeStack(${J(warmOnly)}, 30)]; ${setK} while (!G.result) { G.stock.sugar = 9999; endDay(); }`);
+  ok(!run('G.result').biomes.includes('lakeForest') && run('G.result').list.some((e) => e.capital && !e.survives), `${tag}: a capital of ${warmOnly} (no 🧊) counted for the Lake Forest`);
+  // the Messel bed: ★★★
+  run(`loadGame(JSON.parse(${J(before)})); ${setK} G.bed.dug = G.day; while (!G.result) { G.stock.sugar = 9999; endDay(); }`);
+  const S = run('G.result');
+  ok(S.passed && S.bed && S.stars === 3 && run(`starsOf(G.result)[2].text`) === 'The fossil bed found' && run('G.bed.card') === 'messel', `${tag}: the end with the Messel bed: ${J({ passed: S.passed, biomes: S.biomes, stars: S.stars })}`);
+  // the Master beaten after the sea falls: ★★★
+  const won = run(`(() => { loadGame(JSON.parse(${J(before)})); ${setK} const n = G.neutrals.find((x) => x.boss), l = G.leaders[0]; l.army = [makeStack('smilodon', 300)]; l.x = n.x - 1; l.y = n.y;
+    const r = startBattle(l, n); if (!r.ok) return 'refused: ' + r.why; Cheats.winBattle(); while (!G.result) { G.stock.sugar = 9999; endDay(); } return { boss: G.result.boss, stars: G.result.stars }; })()`);
+  ok(won && won.boss && won.stars === 3, `${tag}: the Master of the Era beaten: ${J(won)}`);
+  say(`${tag}: the Great Cooling on day ${p1.day} (Antarctica's ${ant[0]} lost, gone ${p1.gone.join(' ')}, L1 pushed off to ${L.x},${L.y}); the sea falls on day ${p2.day} (the Shelf's ${water[0]} lost, ${both[0]} lives, gone ${p2.gone.join(' ')}, the water Leader to ${L2.x},${L2.y}, America ${r1} day(s) on foot, cut off before); ` +
+    `the end ★${W.stars} with ${W.biomes.join('+')} (${SETTLE_MIN} ${ice} in the capital), without 🧊 the capital lost, with Messel ★${S.stars}, the Master beaten ★${won.stars}`);
 }
 
 // ── chapter 1 unchanged ──
