@@ -78,6 +78,8 @@ const AtlasUI = (() => {
     const c = ATLAS[id];
     if (ICON[id]) return '<span class="atIcon" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.6) + 'px">' + ICON[id] + '</span>';
     return Cards.pic((ctx, s) => {
+      // (session 16i: the finale's card "Life on the whole Earth" — the globe filled with all six kingdoms' colours)
+      if (c.globe) { Art.globe(ctx, s / 2, s / 2, s / 2 - 2, { fill: [1, 1, 1, 1, 1, 1] }); return; }
       if (TRIPLETS[id]) { TRIPLETS[id].forEach((m, i) => Art.molecule(m, ctx, s * (0.2 + 0.3 * i), s / 2, s * 0.34)); return; }
       if (TWINS[id]) { const [a, b, k] = TWINS[id], f = k === 'unit' ? Art.unit : Art.molecule; f(a, ctx, s * 0.28, s / 2, s * 0.52); f(b, ctx, s * 0.74, s / 2, s * 0.46); return; }
       if (c.unit || CONCEPT_UNIT[id]) Art.unit(c.unit || CONCEPT_UNIT[id], ctx, s / 2, s / 2, s * 0.9);

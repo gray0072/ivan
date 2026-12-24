@@ -4,8 +4,9 @@
 // › The goal of the game), schematic like the rest of art/: Art.mentor(id, ctx, x, y, s) — a round badge with a face,
 // hair, glasses and a lab coat (data/mentors.js `look`) and the sign of the mentor's science in the corner (a fossil
 // shell, a flask, a cell, a volcano); Art.globe(ctx, x, y, r, opts) — the Earth with the Ordovician continents as
-// simple shapes and the seas coloured with life once chapter 1 is passed (`life`: 0–1). No font glyphs (docs/icons.md).
-// Used by ui/mentor.js, ui/results.js and the menu.
+// simple shapes and the seas coloured with life once chapter 1 is passed (`life`: 0–1); session 16i: `fill` — the six
+// eras' places (seas, coasts, forests, deserts, continents, poles) in their kingdoms' colours. No font glyphs (docs/icons.md).
+// Used by ui/mentor.js, ui/results.js, ui/finale.js, ui/atlas.js and the menu.
 
 var Art = typeof Art !== 'undefined' ? Art : {};
 
@@ -120,6 +121,7 @@ var Art = typeof Art !== 'undefined' ? Art : {};
       ctx.beginPath(); ctx.ellipse(x + cx * r, y + cy * r, rx * r, ry * r, rot, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
     if (o.ice) { ctx.fillStyle = 'rgba(240,250,255,0.92)'; ctx.beginPath(); ctx.ellipse(x - r * 0.1, y + r * 0.85, r * 0.55, r * 0.3, 0, 0, Math.PI * 2); ctx.fill(); }
+    if (o.fill) globeFill(ctx, x, y, r, o.fill, o.colors || GLOBE_COLORS());
     // the shading of a sphere
     const sh = ctx.createRadialGradient(x - r * 0.4, y - r * 0.4, r * 0.2, x, y, r * 1.05);
     sh.addColorStop(0, 'rgba(255,255,255,0.12)'); sh.addColorStop(0.7, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,0.45)');
@@ -127,4 +129,39 @@ var Art = typeof Art !== 'undefined' ? Art : {};
     ctx.restore();
     circle(ctx, x, y, r, null, 'rgba(255,255,255,0.35)', Math.max(1, r * 0.02));
   };
+  // session 16i (the finale "Life on the whole Earth", spec/chapter6.md › 15.1; the Earth screen, spec/world.md › The goal
+  // of the game): life fills the globe era by era — opts.fill: six shares 0–1, one per chapter (the seas, the coasts, the
+  // forests, the deserts, the continents, the poles), each in its colour (opts.colors; by default each era's `globe`
+  // kingdom, data/chapters.js ERAS). Drawn inside the globe's clip, under its shading.
+  const GLOBE_COLORS = () => (typeof ERAS !== 'undefined' ? ERAS : []).map((e) => (KINGDOMS[e.globe] || {}).color || '#5fe0a0');
+  const FORESTS = [[-0.42, 0.42, 0.16, 0.08, -0.2], [-0.45, -0.14, 0.09, 0.06, 0.3], [0.1, -0.06, 0.07, 0.05, -0.5], [0.4, 0.22, 0.08, 0.05, 0.4]];
+  const DESERTS = [[-0.05, 0.6, 0.2, 0.1, -0.2], [0.44, -0.4, 0.08, 0.05, 0.2]];
+  function globeFill(ctx, x, y, r, fill, colors) {
+    const a = (i) => Math.max(0, Math.min(1, fill[i] || 0));
+    const blob = (list, grow) => { ctx.beginPath(); for (const [cx, cy, rx, ry, rot] of list) { ctx.moveTo(x + cx * r + (rx + grow) * r, y + cy * r); ctx.ellipse(x + cx * r, y + cy * r, (rx + grow) * r, (ry + grow) * r, rot, 0, Math.PI * 2); } };
+    // the seas: a glow of life round every coast and plankton specks over the open water
+    if (a(0)) {
+      ctx.globalAlpha = a(0) * 0.55; ctx.fillStyle = colors[0]; blob(LANDS, 0.13); ctx.fill();
+      ctx.globalAlpha = a(0) * 0.9;
+      for (let i = 0; i < 22; i++) { const px = x + r * (((i * 37) % 100) / 50 - 1), py = y + r * (((i * 61) % 100) / 50 - 1); if (Math.hypot(px - x, py - y) < r * 0.95) { ctx.beginPath(); ctx.arc(px, py, Math.max(1, r * 0.022), 0, Math.PI * 2); ctx.fill(); } }
+    }
+    // the continents: the whole land tinted
+    if (a(4)) { ctx.globalAlpha = a(4) * 0.5; ctx.fillStyle = colors[4]; blob(LANDS, 0); ctx.fill(); }
+    // the forests and the deserts: patches inside the land
+    if (a(2)) { ctx.globalAlpha = a(2) * 0.95; ctx.fillStyle = colors[2]; blob(FORESTS, 0); ctx.fill(); }
+    if (a(3)) { ctx.globalAlpha = a(3) * 0.95; ctx.fillStyle = colors[3]; blob(DESERTS, 0); ctx.fill(); }
+    // the coasts: a band along every shore
+    if (a(1)) { ctx.globalAlpha = a(1); ctx.strokeStyle = colors[1]; ctx.lineWidth = Math.max(1.5, r * 0.045); for (const [cx, cy, rx, ry, rot] of LANDS) { ctx.beginPath(); ctx.ellipse(x + cx * r, y + cy * r, rx * r, ry * r, rot, 0, Math.PI * 2); ctx.stroke(); } }
+    // the poles: both ice caps, ringed with life
+    if (a(5)) {
+      ctx.globalAlpha = a(5);
+      for (const [py, ry] of [[-0.92, 0.22], [0.9, 0.26]]) {
+        ctx.fillStyle = 'rgba(240,250,255,0.95)'; ctx.beginPath(); ctx.ellipse(x, y + py * r, r * 0.5, r * ry, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = colors[5]; ctx.lineWidth = Math.max(1.5, r * 0.04); ctx.stroke();
+        ctx.fillStyle = colors[5];
+        for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.arc(x + i * r * 0.14, y + py * r + (py < 0 ? r * 0.1 : -r * 0.1), Math.max(1.2, r * 0.025), 0, Math.PI * 2); ctx.fill(); }
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
 })();

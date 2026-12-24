@@ -4129,7 +4129,6 @@ const TEXT_SV = {
   "The dinosaurs are gone, and small furry animals take the empty world. The Earth is hot now, but it will cool step by step. At the end, ice will cover the north.": "Dinosaurierna är borta, och små pälsdjur tar den tomma världen. Jorden är het nu, men den svalnar steg för steg. Till slut täcker isen norr.",
   "This chapter is still being built: you can play it to the end with six kingdoms, warm blood and the whole ice age, but the balance, the mammals' own pictures and the lessons come in the next versions.": "Det här kapitlet byggs fortfarande: du kan spela det till slutet med sex riken, varmt blod och hela istiden, men balansen, däggdjurens egna bilder och lektionerna kommer i nästa versioner.",
   "from {a} million years ago to the last ice age": "från {a} miljoner år sedan till den senaste istiden",
-  "Chapter 6 is passed: life lived through the ice age. The finale \"Life on the whole Earth\" comes in a later version.": "Kapitel 6 är klart: livet tog sig igenom istiden. Finalen \"Liv på hela jorden\" kommer i en senare version.",
   "Chapter 5 is passed: life lived through the asteroid and the dark winter. Now lead it into the age of mammals.": "Kapitel 5 är klart: livet tog sig igenom asteroiden och den mörka vintern. Led det nu in i däggdjurens tid.",
   "Play chapter 6": "Spela kapitel 6",
   "Cenozoic: mammals, grass, whales and the ice": "Kenozoikum: däggdjur, gräs, valar och isen",
@@ -4270,4 +4269,34 @@ const TEXT_SV = {
   "{name} stands in the colony: move it to the tile beside, so {other} can come in": "{name} står i kolonin: flytta till rutan bredvid, så att {other} kan gå in",
   "Settlers hatch on day {d}. Meanwhile: {what}": "Nybyggare kläcks dag {d}. Under tiden: {what}",
   "The guard of the site is too strong: it starves in the dark on day {d}, then the site is free": "Platsens väktare är för stark: den svälter i mörkret dag {d}, sedan är platsen fri",
+  // ── session 16i: the finale "Life on the whole Earth" (ui/finale.js), the Earth screen's complete campaign (ui/results.js) ──
+  "Life on the whole Earth": "Liv på hela jorden",
+  "Continue: Life on the whole Earth": "Fortsätt: Liv på hela jorden",
+  "The campaign is complete: life lived through all six eras and filled the whole Earth.": "Kampanjen är klar: livet tog sig igenom alla sex tidsåldrar och fyllde hela jorden.",
+  "Complete": "Klar", // context: the badge beside the Earth screen's title once every chapter has a star
+  "Skåne": "Skåne",
+  "Doggerland": "Doggerland",
+  "Höga Kusten": "Höga kusten", // context: the High Coast of Sweden, a place name on the finale's map
+  "The ice melts, from Skåne to the mountains.": "Isen smälter, från Skåne upp till fjällen.",
+  "The giants fade away.": "Jättarna försvinner.",
+  "The sea covers Doggerland.": "Havet täcker Doggerland.",
+  "Höga Kusten rises: the land the ice pressed down comes up again.": "Höga kusten höjer sig: landet som isen tryckte ner kommer upp igen.",
+  "Reindeer go north, and people follow them.": "Renarna drar norrut, och människorna följer efter.",
+  "The ice melted. The giants died out: scientists argue why. People came to Sweden.": "Isen smälte. Jättarna dog ut: forskarna är oense om varför. Människor kom till Sverige.",
+  "Life filled the Earth, era after era: six kingdoms, one planet.": "Livet fyllde jorden, tidsålder efter tidsålder: sex riken, en planet.",
+  "One cell": "En cell",
+  "The seas": "Haven",
+  "The coasts": "Kusterna",
+  "The forests": "Skogarna",
+  "The deserts": "Öknarna",
+  "The continents": "Kontinenterna",
+  "The poles": "Polerna",
+  "Your path of life, chapter by chapter:": "Din resa med livet, kapitel för kapitel:",
+  "The last atlas card": "Atlasens sista kort",
+  "Replay a chapter": "Spela ett kapitel igen",
+  "Tap to continue": "Tryck för att fortsätta",
+  "Next": "Nästa", // context: the button that goes on to the next part of the finale
+  "From one cell to the whole planet. All life you met is one family, and you are part of it.": "Från en enda cell till hela planeten. Allt liv du har mött är en familj, och du är en del av den.",
+  "Every living thing keeps its genes in DNA, written with the same four letters and read the same way. That is how scientists know that all life comes from one first cell, almost 4 billion years ago. A mammoth, a moss, a bacterium and you are far cousins.": "Allt levande har sina gener i DNA, skrivet med samma fyra bokstäver och läst på samma sätt. Därför vet forskarna att allt liv kommer från en första cell, för nästan 4 miljarder år sedan. En mammut, en mossa, en bakterie och du är avlägsna släktingar.",
+  "The finale after chapter 6. It plays again from the Earth screen.": "Finalen efter kapitel 6. Du kan se den igen från Jorden."
 };

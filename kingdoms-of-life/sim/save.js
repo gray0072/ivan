@@ -49,10 +49,13 @@ const Save = {
 };
 
 // what carries over between games: { v, chapters: { n: { best: { easy, medium, hard }, passed, kingdoms: [] } }, atlas }
+// (session 16i: `finale` — the finale "Life on the whole Earth" was shown after the last chapter was passed)
 const Progress = {
   get() {
     const p = Store.getJSON(STORE_KEYS.progress, {});
-    return { v: 1, chapters: p.chapters && typeof p.chapters === 'object' ? p.chapters : {}, atlas: p.atlas && typeof p.atlas === 'object' ? p.atlas : {} };
+    const out = { v: 1, chapters: p.chapters && typeof p.chapters === 'object' ? p.chapters : {}, atlas: p.atlas && typeof p.atlas === 'object' ? p.atlas : {} };
+    if (p.finale) out.finale = true;
+    return out;
   },
   put(p) { Store.setJSON(STORE_KEYS.progress, p); },
   // the chapter's result (not of a cheated game): the best stars on its difficulty, passed, the kingdom
@@ -94,7 +97,20 @@ const Progress = {
     return added;
   },
   // every card opened in any game, with the current one's (shown even in a cheated game; only saved from a fair one)
-  atlas() { const a = Object.assign({}, this.get().atlas); if (G) for (const id in G.atlas) a[id] = 1; return a; }
+  atlas() { const a = Object.assign({}, this.get().atlas); if (G) for (const id in G.atlas) a[id] = 1; return a; },
+  // session 16i, the finale "Life on the whole Earth" (spec/chapter6.md › 15.1, decision 13): every chapter of the
+  // campaign (ERAS) has a star → the campaign is complete (the Earth screen says so and offers the finale)
+  campaignDone() { return ERAS.every((e) => !!CHAPTERS[e.n] && this.stars(e.n).stars > 0); },
+  // the result of a game opens the finale: the last chapter passed (★ or more) and the finale not shown yet; a cheated
+  // game shows it every time (its pass is not kept, so it does not mark the finale as seen either: markFinale)
+  finaleDue(res) { return !!res && !!res.passed && res.chapter === ERAS[ERAS.length - 1].n && (!!res.cheated || !this.get().finale); },
+  markFinale(res) {
+    if (res && res.cheated) return false;
+    const p = this.get();
+    if (p.finale) return false;
+    p.finale = true; this.put(p);
+    return true;
+  }
 };
 
 // a new week is a checkpoint; the chapter's end goes into the progress

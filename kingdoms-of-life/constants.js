@@ -272,3 +272,9 @@ const SOUND_STEP_EVERY = 2;             // a quiet step sound on every Nth step 
 const FOSSIL_MAP_SHOW = 3;              // fossils studied (different ones, by any Leader) that mark the fossil bed on the map
 const FOSSIL_MAP_COLS = 4, FOSSIL_MAP_ROWS = 3;   // the fossil map's pieces: columns × rows (each fossil uncovers its share)
 const FOSSIL_PIECE_TILES = 3;           // map tiles across one piece: the picture shows 12 × 9 tiles around the bed
+
+// ── the finale "Life on the whole Earth" (session 16i: ui/finale.js; spec/chapter6.md › 15.1) ──
+const FINALE_THAW_MS = 10000;           // part 1: the thaw plays on chapter 6's map this long
+const FINALE_GLOBE_STEP_MS = 800;       // part 2: each era's place fills the globe with its colour in this long, one after another
+const FINALE_PATH_STEP_MS = 450;        // part 3: the six pictures of the path of life come one after another, this far apart
+const FINALE_HOLD_MS = [2500, 2500, 4500, 4500];   // parts 1–4: how long a part stays once it is done, then the next comes by itself

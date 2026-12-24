@@ -25,6 +25,12 @@
 //      in art/leaders.js and its creatures' colour in art/units.js (FILL); a chapter of six kingdoms gets the wider
 //      window (`.six` in ui/chapter.js and its rule in styles.css). The cards' fit is measured in the browser
 //      (overlap-shots `b16-start`, `ch6-start`).
+//  11. session 16i: the finale "Life on the whole Earth" (ui/finale.js): its five parts (the thaw on chapter 6's map with
+//      the map's tile drawings, the globe filling, the path of life, the last atlas card, the buttons), a tap on the stage
+//      and Next going on (Space / Enter: Next, then the Earth screen), every button with its action and every way out
+//      (the ✕ back to the Earth screen — every UI.open('finale' names its back —, the Earth screen, the Atlas and back,
+//      a chapter's start card and back); the result opens it when Progress.finaleDue, the Earth screen once the campaign
+//      is complete; the last atlas card with the spec's words; the script loaded after ui/results.js.
 //   8. session 14d: every dwelling's look has its own picture in art/objects.js home(); the drift raft's card has its
 //      button (data-act="raft") and its action, the realm refusal's way to the raft its label in ColonyUI.goLabel.
 // Prints each failure ("FAIL …") and a count; exits 1 on any.
@@ -98,7 +104,7 @@ for (const f of code) {
 
 // ── 4. Space / Enter ──
 // the acts a [data-default] button may have: none of them spends or cannot be undone
-const SAFE_DEFAULTS = new Set(['close', 'ok', 'cont', 'result', 'earth', 'play', 'sCancel', 'cancel', 'disNo']);   // disNo: "Dismiss?" → Cancel (session 15b)
+const SAFE_DEFAULTS = new Set(['close', 'ok', 'cont', 'result', 'earth', 'play', 'sCancel', 'cancel', 'disNo', 'finale']);   // disNo: "Dismiss?" → Cancel (session 15b); finale: the finale plays (session 16i)
 // allowed with a reason: the forced battle of a hunter (closing its card starts it anyway); restarting a chapter that is
 // lost and has no checkpoint (nothing is left to lose)
 const ALLOWED = { fight: /forced/, restart: /No checkpoint yet/ };
@@ -193,6 +199,36 @@ for (const m of html.matchAll(/<(?:script[^>]*\ssrc|link[^>]*\shref)="([^"]+)"/g
     check(/kings\.length > 5 \? ' six' : ''/.test(src['ui/chapter.js']), 'ui/chapter.js: six kingdoms without the wider window (.six)');
     check(/\.win\.chapterWin\.six \.panel \{ width: min\(700px, calc\(100vw - 40px\)\); \}/.test(css), 'styles.css: no wider chapter window for six kingdoms');
   }
+}
+
+// ── 11. session 16i: the finale ──
+{
+  const f = src['ui/finale.js'] || '', res = src['ui/results.js'];
+  check(/UI\.views\.finale = /.test(f), 'ui/finale.js: no view finale');
+  for (const n of [1, 2, 3, 4]) check(new RegExp('part === ' + n + '\\b').test(f), 'ui/finale.js: no part ' + n);
+  check(/part: 5/.test(f) && /partHtml\(5, data\)/.test(f), 'ui/finale.js: no part 5 (the buttons)');
+  // the parts: the thaw with 16e's ice sheet and hard frost, the globe's fill, the six pictures, the atlas card
+  check(/A\.iceSheet\(/.test(f) && /A\.hardFrost\(/.test(f) && /tileArt: \{ paint: paintTile, iceSheet: drawIceSheet, hardFrost/.test(src['render/adventure.js']), 'ui/finale.js: the thaw does not draw with the map\'s tiles (Render.tileArt)');
+  check(/Art\.globe\([^\n]*fill/.test(f) && /function globeFill/.test(src['art/mentors.js']), 'ui/finale.js: the globe does not fill (Art.globe fill)');
+  check(/PATH_ART = \[/.test(f) && (f.match(/\n    \(c, s\) =>/g) || []).length === 6, 'ui/finale.js: the path of life is not six pictures');
+  check(/AtlasUI\.picture\('wholeEarth'/.test(f) && /addAtlas\(\{ wholeEarth: 1 \}\)/.test(f), 'ui/finale.js: the last atlas card is not shown or not opened');
+  // a tap on the stage and Next go on; Space / Enter press Next in parts 1–4 and the Earth screen in part 5
+  check(/class="fnStage" data-act="cont"/.test(f) && /data-act="cont" data-default/.test(f) && /data-act="earth" data-default/.test(f), 'ui/finale.js: the stage tap, Next or the Earth screen is not the default');
+  // every button has its action, every action a button
+  const acts = new Set([...f.matchAll(/data-act="(\w+)"/g)].map((m) => m[1]));
+  const body = f.slice(f.indexOf('actions: {'), f.indexOf('\n      }\n', f.indexOf('actions: {')));
+  for (const a of acts) check(new RegExp('\\n\\s+' + a + ': ').test(body), "ui/finale.js: the button data-act=\"" + a + "\" has no action");
+  for (const a of ['cont', 'earth', 'atlas', 'pick', 'ch']) check(acts.has(a), 'ui/finale.js: no button ' + a);
+  // the ways out come back: the Atlas and a chapter's start card to part 5, the ✕ and the Earth screen to data.back
+  check(/UI\.open\('atlas', \{ back: \{ name: 'finale', data: \{ part: 5/.test(f) && /UI\.open\('chapterStart', \{ n: \+b\.dataset\.n, back: \{ name: 'finale'/.test(f) && /UI\.open\(back\.name, back\.data\)/.test(f),
+    'ui/finale.js: the Atlas, a chapter or the Earth screen does not lead back');
+  for (const file of code) for (const m of src[file].matchAll(/UI\.open\('finale', \{([^\n]*)/g)) check(/\bback\b/.test(m[1]), where(file, src[file], m.index) + " UI.open('finale') without its back (the ✕ must lead to the Earth screen)");
+  // who opens it: the result once (Progress.finaleDue / markFinale), the Earth screen once the campaign is complete
+  check(/Progress\.finaleDue\(R\) \? '<button class="btn primary" data-act="finale" data-default>/.test(res) && /Progress\.markFinale\(R\)/.test(res), 'ui/results.js: the result does not open the finale when it is due');
+  check(/done = Progress\.campaignDone\(\)/.test(res) && /done \? finBtn\(true\)/.test(res) && /The campaign is complete/.test(res), 'ui/results.js: the Earth screen does not show the campaign complete with the finale');
+  check(/finaleDue\(res\)/.test(src['sim/save.js']) && /campaignDone\(\)/.test(src['sim/save.js']), 'sim/save.js: no Progress.finaleDue or campaignDone');
+  check(/wholeEarth: \{[^\n]*title: 'Life on the whole Earth'/.test(src['data/atlas.js']) && src['data/atlas.js'].includes("fact: 'From one cell to the whole planet. All life you met is one family, and you are part of it.'"), 'data/atlas.js: the last card "Life on the whole Earth" is not the spec\'s');
+  check(html.indexOf('ui/finale.js') > html.indexOf('ui/results.js') && html.indexOf('ui/finale.js') > html.indexOf('ui/atlas.js'), 'index.html: ui/finale.js not loaded after ui/results.js and ui/atlas.js');
 }
 
 console.log('ui-check: ' + oks + ' ok, ' + views.size + ' views, ways out: ' + [...kinds].sort().join(' ') + (fails ? ' — ' + fails + ' FAILED' : ''));

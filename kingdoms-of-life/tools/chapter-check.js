@@ -62,6 +62,11 @@
 //     lost and a both-realm one living, its sea guards gone, a water Leader moved to the water, America reached on foot
 //     after it and not before), the end (the capital with SETTLE_MIN 🧊 creatures counts and without them not, the Amber
 //     Forest a wall of ice, no ★★★ by the living Master; ★★★ with the Messel bed and with the Master beaten).
+//   - session 16i, the finale "Life on the whole Earth" (spec/chapter6.md › 15.1, decision 13; sim/save.js Progress): a
+//     chapter 6 game of the Mammals passed with ★ (a real end: the capital with SETTLE_MIN 🧊 creatures and three
+//     settlements) makes the finale due and the campaign complete (chapters 1–5 starred in the progress); once shown
+//     (markFinale) a replay of chapter 6 passed again does not make it due; a lost chapter 6 and a passed chapter 5 never
+//     do; a cheated pass shows it every time and does not mark it; the progress keeps the mark through a later record.
 // Usage: node kingdoms-of-life/tools/chapter-check.js [--quiet]   — exits 1 on any failure.
 
 const load = require('./sim-load');
@@ -734,6 +739,39 @@ for (const kingdom of ['arthropods', 'sea', 'micro', 'flora', 'reptiles', 'warm'
   ok(won && won.boss && won.stars === 3, `${tag}: the Master of the Era beaten: ${J(won)}`);
   say(`${tag}: the Great Cooling on day ${p1.day} (Antarctica's ${ant[0]} lost, gone ${p1.gone.join(' ')}, L1 pushed off to ${L.x},${L.y}); the sea falls on day ${p2.day} (the Shelf's ${water[0]} lost, ${both[0]} lives, gone ${p2.gone.join(' ')}, the water Leader to ${L2.x},${L2.y}, America ${r1} day(s) on foot, cut off before); ` +
     `the end ★${W.stars} with ${W.biomes.join('+')} (${SETTLE_MIN} ${ice} in the capital), without 🧊 the capital lost, with Messel ★${S.stars}, the Master beaten ★${won.stars}`);
+}
+
+// ── session 16i, the finale (spec/chapter6.md › 15.1, decision 13; sim/save.js Progress.finaleDue, markFinale, campaignDone) ──
+{
+  const ctx = load(), run = ctx.run;
+  // chapters 1–5 starred in the progress (as a child who played them), chapter 6 not yet
+  run(`Progress.put({ v: 1, chapters: Object.fromEntries([1, 2, 3, 4, 5].map((n) => [n, { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea' }])), atlas: {} })`);
+  // a chapter 6 game of the Mammals to its end: the capital with SETTLE_MIN + 2 Purgatorius (🧊) and three settlements
+  const end = (opts) => run(`(() => { newGame({ kingdom: 'warm', difficulty: 'medium', chapter: 6, seed: 5 });
+    var find = (c) => { for (const v of [null, 'env']) for (const u of Object.keys(UNITS)) if (UNITS[u].kingdom === 'warm' && canLive(u, v, c)) return [u, v]; return null; };
+    var col = (id, x, y, gar) => G.colonies.push({ id, x, y, capital: false, b: {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });
+    capital().garrison = [makeStack('purgatorius', ${opts.lose ? 0 : 'SETTLE_MIN + 2'})]; if (!capital().garrison[0].n) capital().garrison = [];
+    ${opts.lose ? '' : `const rain = find(['land']), sav = find(['land', 'drought']), deep = find(['water', 'depth']);
+    if (rain) col('sJ', 13, 21, [makeStack(rain[0], 10, rain[1])]); if (sav) col('sV', 12, 16, [makeStack(sav[0], 10, sav[1])]); if (deep) col('sO', 25, 18, [makeStack(deep[0], 10, deep[1])]);`}
+    ${opts.cheat ? 'G.cheated = true;' : ''} G.neutrals = G.neutrals.filter((n) => !n.hunter);
+    while (!G.result) { G.stock.sugar = Math.max(G.stock.sugar, 300); G.hunterAttack = null; endDay(); }
+    return { passed: G.result.passed, stars: G.result.stars, chapter: G.result.chapter, cheated: !!G.result.cheated, due: Progress.finaleDue(G.result), done: Progress.campaignDone() }; })()`);
+  ok(!run('Progress.campaignDone()') && !run('Progress.get().finale'), `finale: the campaign complete before chapter 6 (${J(run('Progress.get()'))})`);
+  const lost = end({ lose: true });
+  ok(lost.chapter === 6 && !lost.passed && !lost.due && !lost.done, `finale: a lost chapter 6 makes it due or the campaign complete: ${J(lost)}`);
+  const won = end({});
+  ok(won.chapter === 6 && won.passed && won.stars >= 1 && won.due && won.done, `finale: chapter 6 passed with ★ does not make the finale due and the campaign complete: ${J(won)}`);
+  ok(run('Progress.markFinale(G.result)') && run('Progress.get().finale') === true && !run('Progress.finaleDue(G.result)'), 'finale: shown once, it is still due');
+  const again = end({});
+  ok(again.passed && !again.due && again.done && run('Progress.get().finale') === true, `finale: a replay of chapter 6 passed again makes it due (or the record dropped the mark): ${J(again)}`);
+  const cheat = end({ cheat: true });
+  ok(cheat.passed && cheat.cheated && cheat.due && !run('Progress.markFinale(G.result)'), `finale: a cheated pass does not show it, or marks it: ${J(cheat)}`);
+  run(`newGame({ kingdom: 'sea', difficulty: 'medium', chapter: 5, seed: 5 })`);
+  ok(!run(`Progress.finaleDue({ passed: true, stars: 3, chapter: 5 })`), 'finale: a passed chapter 5 makes it due');
+  // a fresh progress: due again only for a first pass
+  run(`Progress.put({ v: 1, chapters: {}, atlas: {} })`);
+  ok(run(`Progress.finaleDue({ passed: true, stars: 1, chapter: 6 })`) && !run('Progress.campaignDone()'), 'finale: a fresh progress does not make a chapter 6 pass due, or calls the campaign complete');
+  say(`finale: chapter 6 lost — not due; passed ★${won.stars} — due, the campaign complete; marked, a replay passed ★${again.stars} — not due; a cheated pass — due every time, never marked; chapter 5 — never`);
 }
 
 // ── chapter 1 unchanged ──

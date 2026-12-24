@@ -1153,6 +1153,14 @@ const ATLAS_CARDS = {
     more: 'It fell about 380 million years ago, long before the dinosaurs. It is the biggest crater known in Europe. The crater of the dinosaurs\' asteroid in Mexico is about four times wider.',
     see: ['asteroidCard', 'iridium'],
     src: 'Siljan impact structure ~377–380 Ma, ~52 km (Holm-Alwmark et al. 2017); Chicxulub ~180 km' },
+  // session 16i: the last card of the campaign, opened by the finale "Life on the whole Earth" (ui/finale.js; spec/chapter6.md
+  // › 15.1); its picture is the Earth screen's globe filled with all six kingdoms' colours (`globe`, ui/atlas.js)
+  wholeEarth: { section: 'concepts', chapter: 6, title: 'Life on the whole Earth', era: [3800, 0], globe: true,
+    fact: 'From one cell to the whole planet. All life you met is one family, and you are part of it.',
+    more: 'Every living thing keeps its genes in DNA, written with the same four letters and read the same way. That is how scientists know that all life comes from one first cell, almost 4 billion years ago. A mammoth, a moss, a bacterium and you are far cousins.',
+    game: 'The finale after chapter 6. It plays again from the Earth screen.',
+    see: ['cells', 'mutations'],
+    src: 'Universal genetic code; the last universal common ancestor ~4.2–3.8 Ga (Weiss et al. 2016, Nature Microbiology 1; Moody et al. 2024, Nature Ecology & Evolution 8); Lgr22 biologi 4–6: evolution' },
   // the three steps of chapter 5's catastrophe (data/chapters.js `card` of the pulses and of the catastrophe)
   highSea: { section: 'catastrophes', title: 'The sea rose', era: [100, 90], chapter: 5,
     fact: 'With no ice on the poles the sea stood much higher, and covered most of Europe.',

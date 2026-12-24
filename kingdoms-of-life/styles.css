@@ -1008,3 +1008,45 @@ body.catShowOn #hud, body.catShowOn #tools, body.catShowOn #toast, body.catShowO
 .fightRows .slots, .fightRows .slot { height: 42px; }
 .fightRows .slot { padding: 0 8px 0 2px; gap: 0; }
 .fightRows .slot b { font-size: 13px; letter-spacing: -0.3px; white-space: nowrap; }
+
+/* ---------- session 16i: the finale "Life on the whole Earth" (ui/finale.js): five parts played in order in one window —
+   the thaw on chapter 6's map, the globe filling, the path of life, the last atlas card, the buttons ---------- */
+.win.finaleWin .panel { width: min(820px, calc(100vw - 16px)); }
+.fnDots { display: inline-flex; gap: 4px; margin-left: 8px; vertical-align: middle; }
+.fnDots i { width: 8px; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.22); }
+.fnDots i.on { background: #5fd69b; }
+.fnStage { cursor: pointer; -webkit-user-select: none; user-select: none; }
+.fnFoot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 6px; }
+.fnThaw, .fnGlobe { display: flex; gap: 12px; align-items: flex-start; }
+.fnMap { flex: 0 0 auto; border-radius: 10px; box-shadow: 0 0 0 1px rgba(255,255,255,0.18); }
+.fnSide { flex: 1 1 auto; min-width: 0; }
+.fnSide p { margin: 0 0 6px; }
+.fnSteps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 14px; line-height: 1.25; }
+.fnSteps li { padding-left: 10px; border-left: 3px solid #88c9f9; }
+.fnSteps li, .fnLine, .fnLayers li, .fnStep, .fnPath .chArrow { opacity: 0; animation: fnIn 0.5s ease forwards; }
+.fnLine { margin-top: 10px !important; font-weight: 700; font-size: 15px; line-height: 1.3; color: #ffe08a; }
+@keyframes fnIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+.fnLayers { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.fnLayers li { display: flex; align-items: center; gap: 8px; }
+.fnLayers li i { flex: 0 0 auto; width: 14px; height: 14px; border-radius: 7px; background: var(--c); box-shadow: 0 0 0 2px rgba(255,255,255,0.25); }
+.fnLayers li small { color: #a9bccd; font-size: 13px; }
+.fnPath { display: flex; align-items: flex-start; justify-content: center; gap: 1px; margin-top: 4px; }
+.fnStep { flex: 0 1 98px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px 6px; text-align: center;
+  border-radius: 10px; background: rgba(255,255,255,0.05); border-top: 3px solid var(--c); }
+.fnStep .pic { border-radius: 8px; }
+.fnStep b { font-size: 13px; line-height: 1.15; overflow-wrap: anywhere; }
+.fnStep .stars { font-size: 13px; }
+.fnKing { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 12px; line-height: 1.1; overflow-wrap: anywhere; }
+.fnKing .pic { background: none; }
+.fnPath .chArrow { align-self: flex-start; margin-top: 30px; }
+.fnCard { display: flex; gap: 14px; align-items: center; padding: 10px 14px; border-radius: 14px; background: rgba(95,214,155,0.1); border: 1px solid rgba(95,214,155,0.35); animation: fnIn 0.6s ease both; }
+.fnCard .pic { flex: 0 0 auto; background: none; }
+.win .fnCard h3 { margin: 2px 0 4px; font-size: 19px; text-transform: none; letter-spacing: 0; color: #fff; }
+.fnCard p { margin: 0; font-size: 15px; line-height: 1.35; }
+.fnPick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 4px; }
+.fnPick .btn { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 10px; text-align: left; }
+.fnPick .btn span { flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 1.15; }
+.earthDone { margin-left: 6px; font-size: 14px; font-weight: 600; }
+@media (max-height: 400px) { .fnSteps { font-size: 13px; gap: 3px; } .fnLine { font-size: 14px; } .fnCard p { font-size: 14px; } .fnFoot { margin-top: 2px; } }
+@media (max-width: 800px) { .fnPick { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .fnSteps li, .fnLine, .fnLayers li, .fnStep, .fnPath .chArrow, .fnCard { animation: none; opacity: 1; } }

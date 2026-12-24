@@ -341,11 +341,14 @@ const MAPS = { ch1: MAP_CH1, ch2: MAP_CH2, ch3: MAP_CH3, ch4: MAP_CH4, ch5: MAP_
 // the six eras of the campaign for the Earth screen (spec/world.md › Eras): the chapter, its name, the era, the
 // catastrophe at its end and its sign, and what life settles there (the globe fills with it). Only chapter 1 is in
 // the prototype (CHAPTERS above); the others are shown as grey one-liners "comes later".
+// (session 16i: `globe` — the kingdom whose colour fills this era's place on the globe, so the whole globe shows all six
+// kingdoms: the seas the Sea Dwellers, the coasts the first land animals (Arthropods), the forests Flora, the deserts the
+// Microworld's desert crust, the continents the dinosaurs (Reptiles), the poles the Mammals; ui/finale.js, ui/results.js)
 const ERAS = [
-  { n: 1, name: 'First Seas', era: 'Cambrian – Ordovician', cat: 'Ordovician glaciation', icon: '❄', life: 'the seas' },
-  { n: 2, name: 'Onto Land', era: 'Silurian – Devonian', cat: 'Late Devonian extinction', icon: '🌊', life: 'the coasts' },
-  { n: 3, name: 'Forests and Giants', era: 'Carboniferous – Permian', cat: 'Permian extinction', icon: '🌋', life: 'the forests' },
-  { n: 4, name: 'Dawn of the Reptiles', era: 'Triassic', cat: 'Triassic extinction', icon: '🔥', life: 'the deserts' },
-  { n: 5, name: 'Age of Dinosaurs', era: 'Jurassic – Cretaceous', cat: 'the asteroid', icon: '💥', life: 'the continents' },
-  { n: 6, name: 'Age of Mammals', era: 'Cenozoic', cat: 'the ice age', icon: '🧊', life: 'the poles' }
+  { n: 1, name: 'First Seas', era: 'Cambrian – Ordovician', cat: 'Ordovician glaciation', icon: '❄', life: 'the seas', globe: 'sea' },
+  { n: 2, name: 'Onto Land', era: 'Silurian – Devonian', cat: 'Late Devonian extinction', icon: '🌊', life: 'the coasts', globe: 'arthropods' },
+  { n: 3, name: 'Forests and Giants', era: 'Carboniferous – Permian', cat: 'Permian extinction', icon: '🌋', life: 'the forests', globe: 'flora' },
+  { n: 4, name: 'Dawn of the Reptiles', era: 'Triassic', cat: 'Triassic extinction', icon: '🔥', life: 'the deserts', globe: 'micro' },
+  { n: 5, name: 'Age of Dinosaurs', era: 'Jurassic – Cretaceous', cat: 'the asteroid', icon: '💥', life: 'the continents', globe: 'reptiles' },
+  { n: 6, name: 'Age of Mammals', era: 'Cenozoic', cat: 'the ice age', icon: '🧊', life: 'the poles', globe: 'warm' }
 ];

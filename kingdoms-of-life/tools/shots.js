@@ -65,6 +65,8 @@
 //   warnings, the threat card's steps, the end won and lost with the chain).
 //   Session 16d (d16-*, see d16 below; SHOTS_PART=d16): chapter 6's creatures, battle and things (Together, two instincts,
 //   the lair, the Master, the Lookout, a dwelling, the three blueprints).
+//   Session 16i (i16-*, see i16 below; SHOTS_PART=i16): the finale "Life on the whole Earth" (each part, its buttons and ways
+//   out, the Earth screen complete) after a real chapter 6 win.
 //   Session 14g (g14-*, see g14 below; SHOTS_PART=g14): the key moments of a chapter 5 Medium game (a guard on the way, the
 //   asteroid's warning, the result with its reasons).
 //   Session 14h (h14-*, see h14 below; SHOTS_PART=h14): the tap model and the look of 15a–15d in chapter 5 (the raft, the
@@ -96,6 +98,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'c14') { await c14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'e14') { await e14({ phone, ev0, sleep, log, tap, shot, want }); return; }
   if (process.env.SHOTS_PART === 'e16') { await e16({ phone, ev0, sleep, log, tap, shot, want }); return; }
+  if (process.env.SHOTS_PART === 'i16') { await i16({ phone, ev0, sleep, log, tap, shot, want }); return; }
   if (process.env.SHOTS_PART === 'd13') { await d13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'c12') { await c12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'e11') { await e11({ phone, ev0, sleep, log, tap, shot, want }); return; }
@@ -3605,3 +3608,113 @@ async function h14({ phone, ev, ev0, sleep, log, tap, snap }) {
   }
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
 }
+
+// session 16i (i16-*, EN RU SV, 873 × 393, 740 × 360 and 1024 × 600, by real taps; spec/chapter6.md › 14 "16i as built"): a
+// chapter 6 game of the Mammals won for real (16e's setup: the capital with SETTLE_MIN + 2 Purgatorius, three settlements;
+// End day tapped on the end's eve, the show, the catastrophe, the result) with chapters 1–5 starred in the progress → the
+// result's first button "Continue: Life on the whole Earth" → the thaw mid-way → a tap on the stage → the globe filled →
+// a tap → the path of life → a tap → the last atlas card → a tap → the buttons; Replay a chapter (the six chapters), a
+// chapter's start card and back, the Atlas and back, the Earth screen complete; the result again offers the Earth screen
+// (shown once); the finale again from the Earth screen and its ✕ back there. I16=en-873,ru-740 picks some.
+// SHOTS_PART=i16 runs only this part.
+async function i16({ phone, ev0, sleep, log, tap, shot, want }) {
+  const ev = async (js) => { const r = await ev0(js); if (typeof r === 'string' && r.startsWith('EXC')) log('ERROR ' + r + ' in: ' + js.slice(0, 80)); return r; };
+  const snap = async (n) => { if (want(n)) { await shot(n); log('shot ' + n); } };
+  const waitFor = async (js, ms) => { for (let t = 0; t < ms; t += 200) { if (await ev0(js) === true) return true; await sleep(200); } log('ERROR timeout: ' + js); return false; };
+  const tapBtn = async (sel) => {
+    const r = await ev0(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || e.closest('[hidden]') || !e.getClientRects().length) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height, b.width]; })()`);
+    if (!r) { log('ERROR no ' + sel); return false; }
+    if (Math.min(r[2], r[3]) < 40) log('ERROR ' + sel + ' is ' + Math.round(Math.min(r[2], r[3])) + ' px');
+    await tap(r[0], r[1]); await sleep(250); return true;
+  };
+  const part = (n) => `UI.name === 'finale' && document.querySelector('#win').classList.contains('finale${n}')`;
+  // the end's eve of a chapter 6 game that will pass (no cheat: its pass goes into the progress), chapters 1–5 starred
+  const game = (lang) => `(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); Settings.set('hints', false); I18N.set('${lang}');
+    Progress.put({ v: 1, chapters: Object.fromEntries([['sea', 3], ['arthropods', 2], ['flora', 1], ['reptiles', 2], ['micro', 3]].map(([k, s], i) => [i + 1, { best: { medium: s }, passed: true, kingdoms: [k], last: k }])), atlas: {} });
+    Play.newGame('warm', 'medium', 6); UI.closeAll(); UI.clearToasts(); G.map.seen.fill(1); G.stats.battles = 1;
+    const col = (id, x, y, gar) => G.colonies.push({ id, x, y, capital: false, b: {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });
+    const find = (c) => { for (const v of [null, 'env']) for (const u of Object.keys(UNITS)) if (UNITS[u].kingdom === 'warm' && canLive(u, v, c)) return [u, v]; };
+    const rain = find(['land']), sav = find(['land', 'drought']), deep = find(['water', 'depth']);
+    capital().garrison = [makeStack('purgatorius', SETTLE_MIN + 2)];
+    if (rain) col('sJ', 13, 21, [makeStack(rain[0], 10, rain[1])]); if (sav) col('sV', 12, 16, [makeStack(sav[0], 10, sav[1])]); if (deep) col('sO', 25, 18, [makeStack(deep[0], 10, deep[1])]);
+    G.neutrals = G.neutrals.filter((n) => !n.hunter);
+    while (G.day < G.catDay - 1 && !G.result) { G.stock.sugar = Math.max(G.stock.sugar, 300); G.hunterAttack = null; endDay(); }
+    G.neutrals = G.neutrals.filter((n) => !n.hunter); G.hunterAttack = null; UI.closeAll(); UI.clearToasts(); Camera.zoom = 1; Camera.centerOn(capital().x, capital().y, true); Render.reset(); HUD.update(); return G.day; })()`;
+  for (const [w, h] of [[873, 393], [740, 360], [1024, 600]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      if (process.env.I16 && !process.env.I16.split(',').includes(t)) continue;
+      await ev(game(lang));
+      await sleep(300);
+      await tapBtn('#endDay');
+      await waitFor(`UI.name === 'catastrophe' && !ResultsUI.catShowing`, 12000);
+      await tapBtn('#win [data-act=result]');
+      await waitFor(`UI.name === 'result'`, 2000);
+      await sleep(1300);
+      if (!(await ev0(`G.result.passed && !G.result.cheated && Progress.finaleDue(G.result) && !!document.querySelector('#win [data-act=finale][data-default]')`))) log('ERROR ' + t + ': the result of a passed chapter 6 does not lead to the finale: ' + await ev0('JSON.stringify({ s: G.result.stars, b: G.result.biomes })'));
+      await ev(`UI.clearToasts(); true`);
+      await snap('i16-result-' + t);
+      // 1. the thaw
+      await tapBtn('#win [data-act=finale]');
+      await waitFor(part(1), 2000);
+      await sleep(5600);
+      if (!(await ev0(`Progress.get().finale === true`))) log('ERROR ' + t + ': the finale is not marked as shown');
+      await snap('i16-thaw-' + t);
+      // 2. the globe: a tap on the stage
+      await tapBtn('#win .fnMap');
+      await waitFor(part(2), 2000);
+      await sleep(ERAS_MS);
+      await snap('i16-globe-' + t);
+      // 3. the path of life
+      await tapBtn('#win .fnGlobeCv');
+      await waitFor(part(3), 2000);
+      await sleep(3100);
+      await snap('i16-path-' + t);
+      // 4. the last atlas card (Next)
+      await tapBtn('#win [data-act=cont]');
+      await waitFor(part(4), 2000);
+      await sleep(900);
+      if (!(await ev0(`!!Progress.get().atlas.wholeEarth && !!G.atlas.wholeEarth`))) log('ERROR ' + t + ': the last atlas card is not opened');
+      await snap('i16-card-' + t);
+      // 5. the buttons
+      await tapBtn('#win .fnCard');
+      await waitFor(part(5), 2000);
+      await sleep(500);
+      await snap('i16-end-' + t);
+      await tapBtn('#win [data-act=pick]');
+      await sleep(300);
+      await snap('i16-pick-' + t);
+      await tapBtn('#win [data-act=ch][data-n="3"]');
+      await waitFor(`UI.name === 'chapterStart'`, 2000);
+      await snap('i16-replay-' + t);
+      await tapBtn('#win .x');
+      if (!(await waitFor(part(5) + ` && !!document.querySelector('#win .fnPick')`, 2000))) log('ERROR ' + t + ': the start card did not lead back to the finale');
+      await tapBtn('#win [data-act=atlas]');
+      await waitFor(`UI.name === 'atlas'`, 2000);
+      await snap('i16-atlas-' + t);
+      await tapBtn('#win .x');
+      if (!(await waitFor(part(5), 2000))) log('ERROR ' + t + ': the Atlas did not lead back to the finale');
+      await tapBtn('#win [data-act=earth]');
+      await waitFor(`UI.name === 'earth'`, 2000);
+      await sleep(400);
+      if (!(await ev0(`Progress.campaignDone() && !!document.querySelector('#win .earthDone') && !!document.querySelector('#win [data-act=finale]')`))) log('ERROR ' + t + ': the Earth screen does not show the campaign complete');
+      await snap('i16-earth-' + t);
+      // the result again: shown once, its Continue leads to the Earth screen; the finale again from the Earth screen
+      await tapBtn('#win .x');
+      await waitFor(`UI.name === 'result'`, 2000);
+      if (!(await ev0(`!document.querySelector('#win [data-act=finale]') && !!document.querySelector('#win [data-act=earth][data-default]')`))) log('ERROR ' + t + ': the result offers the finale again');
+      await tapBtn('#win [data-act=earth]');
+      await waitFor(`UI.name === 'earth'`, 2000);
+      await tapBtn('#win [data-act=finale]');
+      await waitFor(part(1), 2000);
+      await sleep(1500);
+      await snap('i16-again-' + t);
+      await tapBtn('#win .x');
+      if (!(await waitFor(`UI.name === 'earth'`, 2000))) log('ERROR ' + t + ': the finale\'s ✕ does not lead to the Earth screen');
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+  await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
+}
+const ERAS_MS = 5200;   // the globe filled: the six eras one after another (FINALE_GLOBE_STEP_MS × 6), before it goes on

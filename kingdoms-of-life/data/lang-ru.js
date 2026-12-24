@@ -4120,7 +4120,6 @@ const TEXT_RU = {
   "The dinosaurs are gone, and small furry animals take the empty world. The Earth is hot now, but it will cool step by step. At the end, ice will cover the north.": "Динозавров больше нет, и маленькие пушистые звери занимают пустой мир. Сейчас Земля жаркая, но она будет остывать шаг за шагом. В конце лёд покроет север.",
   "This chapter is still being built: you can play it to the end with six kingdoms, warm blood and the whole ice age, but the balance, the mammals' own pictures and the lessons come in the next versions.": "Эта глава ещё строится: её можно пройти до конца с шестью царствами, тёплой кровью и всем ледниковым периодом, но баланс, собственные рисунки млекопитающих и уроки появятся в следующих версиях.",
   "from {a} million years ago to the last ice age": "с {a} миллионов лет назад до последнего ледникового периода",
-  "Chapter 6 is passed: life lived through the ice age. The finale \"Life on the whole Earth\" comes in a later version.": "Глава 6 пройдена: жизнь пережила ледниковый период. Финал «Жизнь на всей Земле» появится в следующей версии.",
   "Chapter 5 is passed: life lived through the asteroid and the dark winter. Now lead it into the age of mammals.": "Глава 5 пройдена: жизнь пережила астероид и тёмную зиму. Теперь веди её в эпоху млекопитающих.",
   "Play chapter 6": "Играть главу 6",
   "Cenozoic: mammals, grass, whales and the ice": "Кайнозой: млекопитающие, трава, киты и лёд",
@@ -4261,4 +4260,34 @@ const TEXT_RU = {
   "{name} stands in the colony: move it to the tile beside, so {other} can come in": "{name} стоит в колонии: отведи на соседнюю клетку, чтобы {other} мог войти",
   "Settlers hatch on day {d}. Meanwhile: {what}": "Поселенцы вылупятся на {d}-й день. А пока: {what}",
   "The guard of the site is too strong: it starves in the dark on day {d}, then the site is free": "Страж места слишком силён: он умрёт от голода в темноте на день {d}, и место освободится",
+  // ── session 16i: the finale "Life on the whole Earth" (ui/finale.js), the Earth screen's complete campaign (ui/results.js) ──
+  "Life on the whole Earth": "Жизнь на всей Земле",
+  "Continue: Life on the whole Earth": "Дальше: Жизнь на всей Земле",
+  "The campaign is complete: life lived through all six eras and filled the whole Earth.": "Кампания пройдена: жизнь прошла через все шесть эпох и заселила всю Землю.",
+  "Complete": "Пройдено", // context: the badge beside the Earth screen's title once every chapter has a star
+  "Skåne": "Сконе",
+  "Doggerland": "Доггерленд",
+  "Höga Kusten": "Высокий Берег", // context: the High Coast of Sweden, a place name on the finale's map
+  "The ice melts, from Skåne to the mountains.": "Лёд тает: от Сконе до самых гор.",
+  "The giants fade away.": "Гиганты исчезают.",
+  "The sea covers Doggerland.": "Море заливает Доггерленд.",
+  "Höga Kusten rises: the land the ice pressed down comes up again.": "Высокий Берег поднимается: земля, которую придавил лёд, снова идёт вверх.",
+  "Reindeer go north, and people follow them.": "Северные олени уходят на север, а за ними идут люди.",
+  "The ice melted. The giants died out: scientists argue why. People came to Sweden.": "Лёд растаял. Гиганты вымерли: учёные спорят почему. В Швецию пришли люди.",
+  "Life filled the Earth, era after era: six kingdoms, one planet.": "Жизнь заполнила Землю, эпоху за эпохой: шесть царств, одна планета.",
+  "One cell": "Одна клетка",
+  "The seas": "Моря",
+  "The coasts": "Берега",
+  "The forests": "Леса",
+  "The deserts": "Пустыни",
+  "The continents": "Материки",
+  "The poles": "Полюса",
+  "Your path of life, chapter by chapter:": "Твой путь жизни, глава за главой:",
+  "The last atlas card": "Последняя карточка атласа",
+  "Replay a chapter": "Сыграть главу снова",
+  "Tap to continue": "Нажми, чтобы продолжить",
+  "Next": "Дальше", // context: the button that goes on to the next part of the finale
+  "From one cell to the whole planet. All life you met is one family, and you are part of it.": "От одной клетки до всей планеты. Вся жизнь, что встречалась тебе, — одна семья, и ты — её часть.",
+  "Every living thing keeps its genes in DNA, written with the same four letters and read the same way. That is how scientists know that all life comes from one first cell, almost 4 billion years ago. A mammoth, a moss, a bacterium and you are far cousins.": "Всё живое хранит свои гены в ДНК, записанные теми же четырьмя буквами и прочитанные одинаково. Поэтому учёные знают: вся жизнь произошла от одной первой клетки почти 4 миллиарда лет назад. Мамонт, мох, бактерия и ты — дальние родственники.",
+  "The finale after chapter 6. It plays again from the Earth screen.": "Финал после главы 6. Его можно посмотреть снова на экране Земли."
 };

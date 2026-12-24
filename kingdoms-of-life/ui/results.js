@@ -11,7 +11,8 @@
 //     week (the checkpoints, sim/save.js) — then the stars and what each asks for (a table), why a loss happened and
 //     what to do next time (each biome that stays without life and the way to a creature that can live there), the
 //     new atlas cards, and Restart the chapter with the difficulty (preselected);
-//   - `earth` ({ back }): the Earth screen — the globe (the seas glow with life once chapter 1 is passed) and the
+//   - `earth` ({ back }): the Earth screen — the globe (session 16i: each passed chapter fills its era's place with its
+//     kingdom's colour; the campaign complete once all six have a star, the finale "Life on the whole Earth" offered) and the
 //     ribbon of the six eras: chapter 1 with its stars and its kingdoms (those that passed it in colour, the rest
 //     grey), the others grey "comes later"; the atlas counter. Works from the start screen too (no game).
 // Used by game.js (the catastrophe, the result, the End day button once the chapter is over), ui/hud.js, the start
@@ -568,6 +569,8 @@ const ResultsUI = (() => {
       : tr('Almost! Life held on in {n} of {k} biomes.', { n: R.biomes.length, k: R.K })) + '</p>';
     const acts = {
       earth: () => UI.open('earth', { back: { name: 'result' } }),
+      // session 16i: the last chapter passed — the finale first (once; a cheated game every time), the Earth screen after it
+      finale: () => { Progress.markFinale(R); UI.open('finale', { part: 1, back: { name: 'earth', data: { back: { name: 'result' } } } }); },
       fates: () => UI.open('catastrophe'),
       atlas: () => UI.open('atlas', { back: { name: 'result' } }),
       card: (b) => UI.open('atlasCard', { id: b.dataset.id, back: { name: 'result' } }),
@@ -577,7 +580,8 @@ const ResultsUI = (() => {
     };
     const cpBtn = (c, primary) => '<button class="btn' + (primary ? ' primary' : '') + '" data-act="cp" data-w="' + c.week + '">↩ ' + tr('Week {n} (day {d})', { n: c.week, d: c.day }) + '</button>';
     if (R.passed) {
-      html += '<div class="decide"><button class="btn primary" data-act="earth" data-default>🌍 ' + tr('Continue to the Earth screen') + '</button>' +
+      html += '<div class="decide">' + (Progress.finaleDue(R) ? '<button class="btn primary" data-act="finale" data-default>🌍 ' + tr('Continue: Life on the whole Earth') + '</button>'
+        : '<button class="btn primary" data-act="earth" data-default>🌍 ' + tr('Continue to the Earth screen') + '</button>') +
         '<button class="btn" data-act="fates">' + tr('Who survived') + '</button></div>';
       html += '<table class="tbl stars3"><tbody>' + starsOf(R).map((s, i) => '<tr><td>' + starsHtml(i + 1, i + 1) + '</td><td>' + tr(s.text, s.params) +
         '</td><td class="num">' + (s.ok ? '<span class="ok">✓</span>' : '<span class="grey">—</span>') + '</td></tr>').join('') + '</tbody></table>';
@@ -633,8 +637,11 @@ const ResultsUI = (() => {
   // ── the Earth screen ──
   UI.views.earth = (data) => {
     const p1 = Progress.stars(1), passed = p1.stars > 0, prog = Progress.get().chapters[1] || { kingdoms: [] };
-    const globe = Cards.pic((c, s) => Art.globe(c, s / 2, s / 2, s / 2 - 3, { life: passed ? 1 : 0, ice: passed }), 132);
-    let html = '<h2>🌍 ' + tr('The Earth: the path of life') + '</h2>';
+    // (session 16i, spec/world.md › The goal of the game: each passed chapter fills its era's place on the globe with its
+    // kingdom's colour — the seas, the coasts, the forests, the deserts, the continents, the poles)
+    const fill = ERAS.map((e) => (CHAPTERS[e.n] && Progress.stars(e.n).stars > 0 ? 1 : 0)), done = Progress.campaignDone();
+    const globe = Cards.pic((c, s) => Art.globe(c, s / 2, s / 2, s / 2 - 3, { ice: passed, fill }), 132);
+    let html = '<h2>🌍 ' + tr('The Earth: the path of life') + (done ? ' <span class="ok earthDone">' + tr('Complete') + '</span>' : '') + '</h2>';
     const inGame = G && !G.result && !(typeof Start !== 'undefined' && Start.visible);
     // session 11a: chapter 2 opens once chapter 1 is passed (its start card: ui/chapter.js)
     const ch2 = passed && !!CHAPTERS[2];
@@ -648,11 +655,11 @@ const ResultsUI = (() => {
     // session 14a: chapter 5 opens once chapter 4 is passed; once it is passed too, chapter 6 comes in a later version
     const ch5 = ch4done && !!CHAPTERS[5];
     const ch5done = ch5 && Progress.stars(5).stars > 0;
-    // session 16a: chapter 6 opens once chapter 5 is passed; once it is passed too, the finale comes in a later version
+    // session 16a: chapter 6 opens once chapter 5 is passed (session 16i: once it is passed too, every chapter has a star:
+    // the campaign is complete — `done` above — and its finale plays again from here)
     const ch6 = ch5done && !!CHAPTERS[6];
-    const ch6done = ch6 && Progress.stars(6).stars > 0;
     let decide;
-    if (ch6done) decide = '<span class="lead ok">' + tr('Chapter 6 is passed: life lived through the ice age. The finale "Life on the whole Earth" comes in a later version.') + '</span>';
+    if (done) decide = '<span class="lead ok">' + tr('The campaign is complete: life lived through all six eras and filled the whole Earth.') + '</span>';
     else if (ch6) decide = '<span class="lead ok">' + tr('Chapter 5 is passed: life lived through the asteroid and the dark winter. Now lead it into the age of mammals.') + '</span>';
     else if (ch5done) decide = '<span class="lead ok">' + tr('Chapter 5 is passed: life lived through the asteroid and the dark winter. Chapter 6 "Age of Mammals" comes in a later version.') + '</span>';
     else if (ch5) decide = '<span class="lead ok">' + tr('Chapter 4 is passed: life lived through the volcanoes of the rift. Now lead it into the age of dinosaurs.') + '</span>';
@@ -668,8 +675,9 @@ const ResultsUI = (() => {
     const ch4Btn = (primary) => '<button class="btn' + (primary ? ' primary' : '') + '" data-act="ch4"' + (primary ? ' data-default' : '') + '>' + tr('Play chapter 4') + '</button>';
     const ch5Btn = (primary) => '<button class="btn' + (primary ? ' primary' : '') + '" data-act="ch5"' + (primary ? ' data-default' : '') + '>' + tr('Play chapter 5') + '</button>';
     const ch6Btn = (primary) => '<button class="btn' + (primary ? ' primary' : '') + '" data-act="ch6"' + (primary ? ' data-default' : '') + '>' + tr('Play chapter 6') + '</button>';
-    const play = inGame ? '<button class="btn primary" data-act="close" data-default>' + tr('Back to the game') + '</button>' + (ch6 ? ch6Btn(false) : ch5 ? ch5Btn(false) : ch4 ? ch4Btn(false) : ch3 ? ch3Btn(false) : ch2 ? ch2Btn(false) : '')
-      : ch6 ? ch6Btn(true) + ch5Btn(false) : ch5 ? ch5Btn(true) + ch4Btn(false) : ch4 ? ch4Btn(true) + ch3Btn(false) : ch3 ? ch3Btn(true) + ch2Btn(false) : ch2 ? ch2Btn(true) : '<button class="btn primary" data-act="play" data-default>' + (passed ? tr('Play chapter 1 again') : tr('Play chapter 1')) + '</button>';
+    const finBtn = (primary) => '<button class="btn' + (primary ? ' primary' : '') + '" data-act="finale"' + (primary ? ' data-default' : '') + '>🌍 ' + tr('Life on the whole Earth') + '</button>';
+    const play = inGame ? '<button class="btn primary" data-act="close" data-default>' + tr('Back to the game') + '</button>' + (done ? finBtn(false) : ch6 ? ch6Btn(false) : ch5 ? ch5Btn(false) : ch4 ? ch4Btn(false) : ch3 ? ch3Btn(false) : ch2 ? ch2Btn(false) : '')
+      : done ? finBtn(true) + ch6Btn(false) : ch6 ? ch6Btn(true) + ch5Btn(false) : ch5 ? ch5Btn(true) + ch4Btn(false) : ch4 ? ch4Btn(true) + ch3Btn(false) : ch3 ? ch3Btn(true) + ch2Btn(false) : ch2 ? ch2Btn(true) : '<button class="btn primary" data-act="play" data-default>' + (passed ? tr('Play chapter 1 again') : tr('Play chapter 1')) + '</button>';
     html += '<div class="earth"><div class="globe">' + globe + '<small>' + AtlasUI.counter() + '</small></div><div class="eraCol">' +
       '<div class="decide">' + decide + play + '<button class="btn" data-act="atlas">📖 ' + tr('Atlas of Life') + '</button></div><ol class="eras">';
     for (const e of ERAS) {
@@ -715,7 +723,9 @@ const ResultsUI = (() => {
         ch4: () => UI.open('chapterStart', { n: 4, back: { name: 'earth', data } }),
         ch5: () => UI.open('chapterStart', { n: 5, back: { name: 'earth', data } }),
         ch6: () => UI.open('chapterStart', { n: 6, back: { name: 'earth', data } }),
-        atlas: () => UI.open('atlas', { back: { name: 'earth', data } })
+        atlas: () => UI.open('atlas', { back: { name: 'earth', data } }),
+        // session 16i: the finale again (its ✕ and its Earth screen button come back here)
+        finale: () => UI.open('finale', { part: 1, back: { name: 'earth', data } })
       }
     };
   };

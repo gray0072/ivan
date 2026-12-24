@@ -96,8 +96,7 @@ const Render = (() => {
   }
 
   function drawTile(g, x, y, P) {
-    const id = biomeAt(x, y), B = BIOMES[id], h = hash2(x, y, 7);
-    const ox = x * P, oy = y * P;
+    const id = biomeAt(x, y), B = BIOMES[id];
     // after the catastrophe (session 11e: or a pulse of it) a dead biome: dry land with ice, or dead water where it stays passable
     const k = pulsesDone();
     // (session 13e: a dead biome of land, chapter 4's rift, is cooled lava with glowing cracks)
@@ -106,6 +105,12 @@ const Render = (() => {
     // (session 16a: a sea that a pulse `dries` — chapter 6's Shallow Shelf after the sea falls — is bare land with ice in
     // its hollows; the show of the sea going down is session 16e's)
     if (k && catPulses().slice(0, k).some((p) => (p.dries || []).includes(id))) return drawDry(g, x, y, P, id);
+    paintTile(g, id, x, y, P);
+  }
+  // the living look of a biome's tile (its colour and pattern), without the catastrophe's changes; session 16i: also
+  // drawn by the finale's thaw (ui/finale.js, Render.tileArt) on a map of its own
+  function paintTile(g, id, x, y, P) {
+    const B = BIOMES[id], h = hash2(x, y, 7), ox = x * P, oy = y * P;
     // (session 13c: a wadi is blue water in a wet week of the monsoon, pale sand in a dry one)
     const wet = B.byWeek && typeof weatherNow === 'function' ? weatherNow() : null;
     g.fillStyle = shade(wet === 'wet' ? WADI_WET : wet === 'dry' ? WADI_DRY : B.color, 0.94 + h * 0.1);
@@ -1337,6 +1342,9 @@ const Render = (() => {
   return {
     init, resize, dirty, reset, release, restore, step, stepping, tapRing, invalidatePath, catShow, catShowEnd,
     get showing() { return !!show; },
+    // session 16i: the tile drawings of the map, each (g, x, y, P …) at x * P, y * P, for the finale's thaw (ui/finale.js):
+    // a biome's living look, 16e's ice sheet and hard frost, the bare sea floor, the frost of a colder biome
+    tileArt: { paint: paintTile, iceSheet: drawIceSheet, hardFrost, dry: drawDry, frost },
     faceOf: (id) => face[id] || 1,   // session 15d: the way a Leader faces (the tools check it)
     set onFrame(f) { onFrame = f; }, get canvas() { return cv; },
     set scene(s) { scene = s; dirty(); }, get scene() { return scene; },

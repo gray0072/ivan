@@ -57,6 +57,8 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // e16-banner1, e16-pulse1, e16-pulse1-bottom, e16-sea-warn, e16-sea-near, e16-sea-risk, e16-threat2, e16-threat2-bottom,
 // e16-banner2, e16-pulse2, e16-pulse2-bottom, e16-bridge-hint, e16-ice-home, e16-banner3, e16-cat, e16-cat-bottom,
 // e16-result, e16-result-chain, e16-result-bottom, e16-loss, e16-loss-chain, e16-boss-card (chapter 6's catastrophe)
+// session 16i screens: i16-result, i16-thaw, i16-globe, i16-path, i16-card, i16-end, i16-pick, i16-earth (the finale "Life on
+// the whole Earth" after chapter 6's win, the Earth screen complete)
 // session 14b screens: b14-start, b14-battle, b14-unit, b14-nest (the dinosaurs, the 🌑 chip)
 // session 15b screens: s15b-settle, s15b-town, s15b-picked, s15b-dismiss, s15b-creature, s15b-signs, s15b-nest-signs,
 // s15b-leader, s15b-skill, s15b-join, s15b-battle (stacks and creature cards)
@@ -570,6 +572,21 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('e16-result', 900);
       await toRow('.chain'); await snap('e16-result-chain');
       await scroll(4000); await snap('e16-result-bottom');
+      // session 16i: the finale "Life on the whole Earth" after this win (every chapter starred in the progress, the finale
+      // not shown yet): the result's first button, each part (the thaw mid-way, the globe filled, the path of life, the last
+      // atlas card, the buttons), the six chapters to replay, the Earth screen complete
+      await ev(`(() => { const p = Progress.get(); [['sea', 3], ['arthropods', 2], ['flora', 1], ['reptiles', 2], ['micro', 3], ['warm', 1]].forEach(([k, s], i) => { p.chapters[i + 1] = { best: { medium: s }, passed: true, kingdoms: [k], last: k }; });
+        delete p.finale; Progress.put(p); UI.clearToasts(); UI.open('result'); return true; })()`);
+      await snap('i16-result', 900);
+      const fin = (sel) => ev(`(() => { const e = document.querySelector('#win ${sel}'); if (e) e.click(); return !!e; })()`);
+      await fin('[data-act=finale]'); await snap('i16-thaw', 5200);
+      await fin('.fnStage'); await snap('i16-globe', 5200);
+      await fin('.fnStage'); await snap('i16-path', 3100);
+      await fin('.fnStage'); await snap('i16-card', 900);
+      await fin('.fnStage'); await snap('i16-end', 500);
+      await fin('[data-act=pick]'); await snap('i16-pick');
+      await fin('[data-act=earth]'); await snap('i16-earth', 600);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); return true; })()`);
       await ev(`(() => { UI.closeAll(); UI.clearToasts(); loadGame(JSON.parse(window.__e16)); G.colonies = G.colonies.filter((c) => c.capital);
         const u = Object.keys(UNITS).find((x) => UNITS[x].chapter === 6 && UNITS[x].kingdom !== 'wild' && UNITS[x].tol.includes('land') && !UNITS[x].tol.includes('severeCold'));
         capital().garrison = [makeStack(u, 30)]; endDay(); Play.showEnd(); ResultsUI.skipCat(); UI.clearToasts(); UI.open('result'); return true; })()`);
