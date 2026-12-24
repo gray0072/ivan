@@ -39,8 +39,9 @@ const ChapterUI = (() => {
     // too — "… play it to the end with five kingdoms, but the monsoon and the balance come in the next versions")
     // session 14a: chapter 5 is a frame (spec/chapter5.md › 14): its map, data and pulses, without the rules of 14b–14e
     5: 'This chapter is still being built: you can explore its map and play it to the end, but its dinosaurs, light and dark, rafts and balance come in the next versions.',
-    // session 16a: chapter 6 is a frame (spec/chapter6.md › 14): its map, data and pulses, without the rules of 16b–16i
-    6: 'This chapter is still being built: you can explore its map and play it to the end, but its mammals, warm blood, the sea falling and the balance come in the next versions.'
+    // session 16a: chapter 6 is a frame (spec/chapter6.md › 14): its map, data and pulses, without the rules of 16b–16i;
+    // session 16b: the Mammals are in (six kingdoms), their creatures' rules, warm blood's food and the balance are not
+    6: 'This chapter is still being built: you can explore its map and play it to the end with six kingdoms, but warm blood\'s food, the mammals\' battle rules, the sea falling and the balance come in the next versions.'
   };
 
   UI.views.chapterStart = (data) => {
@@ -56,8 +57,9 @@ const ChapterUI = (() => {
     // (session 16a: chapter 6 runs up to the last ice age, its era ends at 0)
     html += '<p class="grey">' + tr(ch.eraName) + ', ' + (ch.era[1] > 0 ? tr('{a}–{b} million years ago', { a: ch.era[0], b: ch.era[1] }) : tr('from {a} million years ago to the last ice age', { a: ch.era[0] })) + '</p>';
     // the decision: the kingdom, the difficulty, Start (session 13b: five kingdoms stand in one row of narrower cards, the
-    // flag over the name: `.chPick.many`, spec/chapter4.md › 2 decision 15)
-    html += '<div class="decide chPick' + (kings.length > 4 ? ' many' : '') + '" role="group">' + kings.map((k) => '<button class="kPick" data-act="king" data-k="' + k + '" aria-pressed="' + (k === pick.kingdom) + '">' +
+    // flag over the name: `.chPick.many`, spec/chapter4.md › 2 decision 15; session 16b: six in chapter 6, the window
+    // wider for them, `.six`, spec/chapter6.md › 2 decision 5)
+    html += '<div class="decide chPick' + (kings.length > 4 ? ' many' : '') + (kings.length > 5 ? ' six' : '') + '" role="group">' + kings.map((k) => '<button class="kPick" data-act="king" data-k="' + k + '" aria-pressed="' + (k === pick.kingdom) + '">' +
       Cards.pic((c, s) => Art.leader(k, c, s / 2, s / 2 + 1, s * 0.95), 28) + '<span>' + tr(KINGDOMS[k].name) + '</span></button>').join('') + '</div>';
     // session 12b: the picked kingdom's trait in one line (a new kingdom, Flora, is new to everyone)
     html += '<p class="kTraitLine">' + Txt.kingdomTrait(pick.kingdom) + '</p>';
@@ -69,6 +71,9 @@ const ChapterUI = (() => {
     const d = pick.difficulty;
     const dp = { days: ch.cat.days[d], cat: catLow(tr(ch.cat.name)), k: ch.K[d] };
     html += '<p class="grey">' + (ch.needLand ? tr('{days} days before the {cat}, life in {k} biomes needed, one of them on land.', dp) : tr('{days} days before the {cat}, life in {k} biomes needed.', dp)) + '</p>';
+    // session 16b: what of a new kingdom comes later (the Mammals' Together and instincts, session 16d), under the
+    // decision so Start stays in sight
+    if (KINGDOMS[pick.kingdom].soon) html += '<p class="grey kSoon">' + tr(KINGDOMS[pick.kingdom].soon) + '</p>';
     if (INTRO[n]) html += '<p>' + tr(INTRO[n]) + '</p>';
     // session 11f: what survived the chapter before (its biggest stack in a settlement that lived, Progress.record)
     const sv = prev.survivor;
@@ -93,7 +98,7 @@ const ChapterUI = (() => {
     if (BUILDING[n]) html += '<p class="grey">' + tr(BUILDING[n]) + '</p>';
     const start = () => { const k = pick.kingdom, df = pick.difficulty; pick = null; UI.closeAll(); Play.newGame(k, df, n); };
     return {
-      html, cls: 'wide chapterWin', onOpen: Cards.drawPics,
+      html, cls: 'wide chapterWin' + (kings.length > 5 ? ' six' : ''), onOpen: Cards.drawPics,
       actions: {
         king: (b) => { pick.kingdom = b.dataset.k; pick.ask = false; UI.refresh(); },
         diff: (b) => { pick.difficulty = b.dataset.d; Settings.setDifficulty(pick.difficulty); pick.ask = false; UI.refresh(); },

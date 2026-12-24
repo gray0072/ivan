@@ -6,10 +6,11 @@
 // coiled shell (the second an Orthoceras in a straight one); Microworld: an amoeba on its pseudopods (the second a
 // paramecium with its cilia); Flora: a walking fern sprout with a fiddlehead, spores blowing behind it — the Spore Wind
 // (the second a horsetail with a cone); Reptiles: a little two-legged dinosaur (the second a green one with back
-// plates). Every creature is drawn side-on with paths (no font glyphs, docs/icons.md), facing right; `face: -1` mirrors
+// plates); Mammals (session 16b): a small furry Purgatorius with a long tail (the second a round Norway lemming, black
+// and golden). Every creature is drawn side-on with paths (no font glyphs, docs/icons.md), facing right; `face: -1` mirrors
 // it (the way it walks); `walk` (0–1, a stride) moves its legs, tentacles, pseudopods or roots and bobs it — only while
 // a step is drawn, so a Leader at rest costs no frames. The flag is the kingdom's colour with its emblem (a trilobite,
-// a shell, a cell, a leaf, scales): Art.flag draws it for the Leader and, small, on everything the player owns
+// a shell, a cell, a leaf, scales, a paw): Art.flag draws it for the Leader and, small, on everything the player owns
 // (art/objects.js: a colony, a settlement, a captured source or dwelling, the beaten Master's lair). Centred at (cx, cy),
 // fitting a tile of size s, the feet near cy + 0.29 s (render/adventure.js draws the selection ring there).
 // API: Art.leader(kingdom, ctx, cx, cy, s, { who, face, walk, wave }), Art.flag(kingdom, ctx, x, y, h, { sway, dir }).
@@ -42,6 +43,10 @@ var Art = typeof Art !== 'undefined' ? Art : {};
         const cx = x + (k - (n - 1) / 2) * r * 0.62, cy = y + row * r;
         ctx.beginPath(); ctx.arc(cx, cy - r * 0.18, r * 0.33, Math.PI * 0.05, Math.PI * 0.95); ctx.stroke();
       }
+    } else if (kind === 'paw') {
+      // session 16b, the Mammals: a paw print — the big pad and four toes above it
+      ctx.beginPath(); ctx.ellipse(x, y + r * 0.32, r * 0.46, r * 0.38, 0, 0, TAU); ctx.fill();
+      for (const [dx, dy] of [[-0.62, -0.18], [-0.22, -0.56], [0.22, -0.56], [0.62, -0.18]]) { ctx.beginPath(); ctx.ellipse(x + dx * r, y + dy * r, r * 0.2, r * 0.25, dx * 0.5, 0, TAU); ctx.fill(); }
     } else {
       ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
       ctx.beginPath(); ctx.arc(x - r * 0.15, y + r * 0.05, r * 0.35, 0, TAU); ctx.fill();
@@ -272,6 +277,74 @@ var Art = typeof Art !== 'undefined' ? Art : {};
       // the little arm on the pole
       ctx.lineWidth = Math.max(1.4, u * 0.035); ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(0.1 * u, -0.02 * u); ctx.lineTo(0.17 * u, 0.0); ctx.lineTo(0.2 * u, -0.03 * u); ctx.stroke();
+    },
+    // session 16b, the Mammals: a small furry Purgatorius (the line's level 1: the first primate relative) on four legs,
+    // its long tail out behind, its whiskers twitching, a front paw raised to the pole; the second a round Norway lemming,
+    // black on the head and the back, golden on the sides, with a stub of a tail
+    warm(ctx, u, ph, two, lw) {
+      const fur = two ? '#d9a45a' : '#9c6b43', far = two ? '#a87a3a' : '#74492b', belly = two ? '#f0d29a' : '#e2c49a';
+      // a leg: a short furry stroke from the body to a paw on the ground, swinging with the stride
+      const leg = (x0, k, col) => {
+        const sw = Math.sin(ph * TAU + k * Math.PI) * u * 0.05;
+        for (const [c, w] of [[OUT, Math.max(3, u * 0.075)], [col, Math.max(1.6, u * 0.045)]]) {
+          ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(x0 * u, 0.16 * u); ctx.lineTo(x0 * u + sw, G0 * u - 0.015 * u); ctx.stroke();
+        }
+      };
+      if (!two) {
+        // the long tail, curving up behind (it swings a little while it walks)
+        const tw = Math.sin(ph * TAU) * u * 0.03;
+        for (const [c, w] of [[OUT, Math.max(3, u * 0.07)], [fur, Math.max(1.6, u * 0.04)]]) {
+          ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(-0.18 * u, 0.1 * u); ctx.bezierCurveTo(-0.36 * u, 0.16 * u, -0.46 * u, 0.02 * u + tw, -0.4 * u, -0.1 * u + tw); ctx.stroke();
+        }
+      }
+      // the far legs (darker), then the body
+      leg(two ? -0.12 : -0.14, 1, far); leg(two ? 0.08 : 0.1, 0, far);
+      if (two) {
+        // the lemming: one round body with the head in front
+        ctx.beginPath(); ctx.ellipse(-0.01 * u, 0.12 * u, 0.21 * u, 0.15 * u, 0, 0, TAU); fillStroke(ctx, fur, lw);
+        ctx.beginPath(); ctx.ellipse(0.16 * u, 0.09 * u, 0.1 * u, 0.09 * u, 0.2, 0, TAU); fillStroke(ctx, fur, lw);
+        // the black cap over the head and the back
+        ctx.save(); ctx.beginPath(); ctx.ellipse(-0.01 * u, 0.12 * u, 0.21 * u, 0.15 * u, 0, 0, TAU); ctx.ellipse(0.16 * u, 0.09 * u, 0.1 * u, 0.09 * u, 0.2, 0, TAU); ctx.clip();
+        ctx.fillStyle = '#2b2320'; ctx.beginPath(); ctx.ellipse(0.02 * u, -0.02 * u, 0.26 * u, 0.1 * u, 0.12, 0, TAU); ctx.fill();
+        ctx.restore();
+        ctx.beginPath(); ctx.ellipse(0.16 * u, 0.09 * u, 0.1 * u, 0.09 * u, 0.2, 0, TAU); ctx.lineWidth = lw; ctx.strokeStyle = OUT; ctx.stroke();
+        // the tiny ear and the stub of a tail
+        ctx.beginPath(); ctx.arc(0.1 * u, 0.01 * u, 0.03 * u, 0, TAU); fillStroke(ctx, '#3a2e28', Math.max(0.8, lw * 0.7));
+        ctx.beginPath(); ctx.ellipse(-0.22 * u, 0.12 * u, 0.035 * u, 0.025 * u, 0.3, 0, TAU); fillStroke(ctx, fur, Math.max(0.8, lw * 0.7));
+        eye(ctx, 0.19 * u, 0.06 * u, u * 0.03);
+        ctx.fillStyle = '#3a2420'; ctx.beginPath(); ctx.arc(0.255 * u, 0.1 * u, 0.018 * u, 0, TAU); ctx.fill();
+      } else {
+        // Purgatorius: a long low body, a pointed snout, a round ear, a pale belly
+        ctx.beginPath(); ctx.ellipse(-0.03 * u, 0.12 * u, 0.19 * u, 0.1 * u, 0, 0, TAU); fillStroke(ctx, fur, lw);
+        ctx.save(); ctx.beginPath(); ctx.ellipse(-0.03 * u, 0.12 * u, 0.19 * u, 0.1 * u, 0, 0, TAU); ctx.clip();
+        ctx.fillStyle = belly; ctx.beginPath(); ctx.ellipse(-0.01 * u, 0.22 * u, 0.17 * u, 0.06 * u, 0, 0, TAU); ctx.fill();
+        ctx.restore();
+        ctx.beginPath(); ctx.ellipse(-0.03 * u, 0.12 * u, 0.19 * u, 0.1 * u, 0, 0, TAU); ctx.lineWidth = lw; ctx.strokeStyle = OUT; ctx.stroke();
+        // the fur on the back: short tufts
+        ctx.strokeStyle = 'rgba(60,35,15,0.6)'; ctx.lineWidth = Math.max(0.8, u * 0.018);
+        for (const sx of [-0.15, -0.07, 0.01]) { ctx.beginPath(); ctx.moveTo(sx * u, 0.04 * u); ctx.lineTo((sx - 0.025) * u, 0.0); ctx.stroke(); }
+        // the head with its snout
+        ctx.beginPath(); ctx.moveTo(0.09 * u, 0.02 * u);
+        ctx.quadraticCurveTo(0.2 * u, -0.04 * u, 0.33 * u, 0.07 * u);
+        ctx.quadraticCurveTo(0.22 * u, 0.15 * u, 0.1 * u, 0.15 * u); ctx.closePath(); fillStroke(ctx, fur, lw);
+        ctx.beginPath(); ctx.arc(0.14 * u, -0.01 * u, 0.045 * u, 0, TAU); fillStroke(ctx, '#c08a5e', Math.max(0.8, lw * 0.8));
+        eye(ctx, 0.2 * u, 0.04 * u, u * 0.03);
+        ctx.fillStyle = '#2b1a12'; ctx.beginPath(); ctx.arc(0.325 * u, 0.07 * u, 0.02 * u, 0, TAU); ctx.fill();
+        // the whiskers (they twitch while it walks)
+        const wk = Math.sin(ph * TAU * 2) * u * 0.01;
+        ctx.strokeStyle = 'rgba(20,15,10,0.7)'; ctx.lineWidth = Math.max(0.6, u * 0.01);
+        for (const dy of [-0.02, 0.01]) { ctx.beginPath(); ctx.moveTo(0.29 * u, 0.08 * u); ctx.lineTo(0.38 * u, (0.08 + dy) * u + wk); ctx.stroke(); }
+      }
+      // the near hind leg; the near front paw is raised to the pole (the lemming holds it up over its head)
+      leg(two ? -0.08 : -0.1, 0, fur);
+      for (const [c, w] of [[OUT, Math.max(3, u * 0.07)], [fur, Math.max(1.6, u * 0.04)]]) {
+        ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round';
+        ctx.beginPath();
+        if (two) { ctx.moveTo(0.05 * u, 0.06 * u); ctx.quadraticCurveTo(0.09 * u, -0.03 * u, 0.15 * u, -0.04 * u); } else { ctx.moveTo(0.06 * u, 0.15 * u); ctx.quadraticCurveTo(0.12 * u, 0.14 * u, 0.15 * u, 0.06 * u); }
+        ctx.stroke();
+      }
     }
   };
 
@@ -303,5 +376,5 @@ var Art = typeof Art !== 'undefined' ? Art : {};
   // which Leader it is, from its id ('L1' the first, 'L2' the second): its look stays when the other one is gone
   Art.leaderWho = function (l) { return l && l.id ? Math.max(0, (parseInt(String(l.id).slice(1), 10) || 1) - 1) : 0; };
   // where each creature's hand is (as its drawing returns): the pole stands there
-  const HANDS = { arthropods: [0.2, 0.0], sea: [0.24, 0.0], micro: [0.24, -0.04], flora: [0.2, 0.0], reptiles: [0.2, -0.02] };
+  const HANDS = { arthropods: [0.2, 0.0], sea: [0.24, 0.0], micro: [0.24, -0.04], flora: [0.2, 0.0], reptiles: [0.2, -0.02], warm: [0.15, 0.04] };
 })();

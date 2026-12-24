@@ -4118,7 +4118,7 @@ const TEXT_RU = {
   "Why the ice came": "Почему пришёл лёд",
   "In the hard frost your home kept only creatures that need warmth. Put {n} that stand 🧊 hard frost into its garrison: fur, feathers, blubber, antifreeze or sleep.": "В сильный мороз в твоём доме остались только существа, которым нужно тепло. Поставь в его гарнизон {n}, кто выносит 🧊 сильный мороз: мех, перья, жир, антифриз или спячка.",
   "The dinosaurs are gone, and small furry animals take the empty world. The Earth is hot now, but it will cool step by step. At the end, ice will cover the north.": "Динозавров больше нет, и маленькие пушистые звери занимают пустой мир. Сейчас Земля жаркая, но она будет остывать шаг за шагом. В конце лёд покроет север.",
-  "This chapter is still being built: you can explore its map and play it to the end, but its mammals, warm blood, the sea falling and the balance come in the next versions.": "Эта глава ещё строится: можно исследовать её карту и пройти её до конца, но её млекопитающие, тёплая кровь, падение моря и баланс появятся в следующих версиях.",
+  "This chapter is still being built: you can explore its map and play it to the end with six kingdoms, but warm blood's food, the mammals' battle rules, the sea falling and the balance come in the next versions.": "Эта глава ещё строится: можно исследовать её карту и пройти её до конца с шестью царствами, но еда тёплой крови, боевые правила млекопитающих, падение моря и баланс появятся в следующих версиях.",
   "from {a} million years ago to the last ice age": "с {a} миллионов лет назад до последнего ледникового периода",
   "Chapter 6 is passed: life lived through the ice age. The finale \"Life on the whole Earth\" comes in a later version.": "Глава 6 пройдена: жизнь пережила ледниковый период. Финал «Жизнь на всей Земле» появится в следующей версии.",
   "Chapter 5 is passed: life lived through the asteroid and the dark winter. Now lead it into the age of mammals.": "Глава 5 пройдена: жизнь пережила астероид и тёмную зиму. Теперь веди её в эпоху млекопитающих.",
@@ -4164,4 +4164,17 @@ const TEXT_RU = {
   "Warm blood ate {n} Sugar tonight: {list}.": "Тёплая кровь съела за ночь сахар: {n} ({list}).",
   "No Sugar for {list}: they are hungry, −{n} Attack until a night they eat.": "Нет сахара для: {list}. Они голодны, −{n} к атаке, пока не поедят ночью.",
   "Warm blood burns Sugar every night, and tonight there is not enough for {list}. Hungry creatures fight with −{a} Attack: make more Sugar.": "Тёплая кровь сжигает сахар каждую ночь, а этой ночью его не хватит для: {list}. Голодные существа бьются с −{a} к атаке: сделай больше сахара.",
+  // session 16b: the Mammals, the sixth kingdom (data/kingdoms.js warm, ui/chapter.js)
+  "Mammals": "Млеко\u00ADпитающие", // context: the sixth kingdom's name; a soft hyphen lets it break on the narrow start card of six kingdoms
+  "warm-blooded: lives in 🧊 hard frost, eats Sugar every night, stronger side by side": "теплокровные: живут в 🧊 сильном морозе, каждую ночь едят Сахар, вместе сильнее",
+  "Team play: herds, packs and families": "Командная игра: стада, стаи и семьи",
+  "Coming in a later version: Together (+1 Attack and +1 Defence for each friend beside a stack) and the instincts Huddle, Pack Hunt and Alarm Call.": "В следующей версии: «Вместе» (+1 к Атаке и +1 к Защите за каждого друга рядом с отрядом) и инстинкты «Тесный круг», «Охота стаей» и «Сигнал тревоги».",
+  "Whisker": "Усик",
+  "Tusk": "Бивень",
+  "Woolly": "Пушок",
+  "Snowpaw": "Снеголап",
+  "Hoof": "Копытце",
+  "Muzzle": "Мордашка",
+  "Bristle": "Щетинка",
+  "Snug": "Тёплыш",
 };

@@ -52,6 +52,7 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // session 16a screens: earth-ch6, ch6-start, ch6-start-bottom, ch6-map, ch6-lake, ch6-shelf (chapter 6's frame)
 // session 16c screens: t16-hud, t16-temp, t16-temp-bottom, t16-stock, t16-hint, t16-hungry, t16-slot, t16-creature, t16-battle,
 // t16-pulse (chapter 6's climate and warm blood)
+// session 16b screens: b16-start, b16-map, b16-leader (the Mammals: six kingdom cards, both Leaders, the Leader card)
 // session 14b screens: b14-start, b14-battle, b14-unit, b14-nest (the dinosaurs, the 🌑 chip)
 // session 15b screens: s15b-settle, s15b-town, s15b-picked, s15b-dismiss, s15b-creature, s15b-signs, s15b-nest-signs,
 // s15b-leader, s15b-skill, s15b-join, s15b-battle (stacks and creature cards)
@@ -482,6 +483,17 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await waitFor(`UI.name === 'pulse' && !ResultsUI.catShowing`, 15000);
       await snap('t16-pulse');
       await ev(`(() => { UI.closeAll(); UI.clearToasts(); return true; })()`);
+      // session 16b: the Mammals — chapter 6's start card with six kingdoms in one row and the Mammals picked (their trait
+      // line, the line that Together and the instincts come), a Mammals game's map with both Leaders beside the capital,
+      // the Leader card
+      await ev(`(() => { UI.closeAll(); UI.open('chapterStart', { n: 6, back: 'earth' }); document.querySelector('#win [data-act=king][data-k=warm]').click(); return true; })()`);
+      await snap('b16-start');
+      await ev(`(() => { UI.closeAll(); Play.newGame('warm', 'medium', 6); UI.closeAll(); UI.clearToasts(); const c = capital();
+        G.leaders.push(newLeader(c.x + 1, c.y + 1, [makeStack('lemming', 6)])); Camera.centerOn(c.x, c.y, true); Render.reset(); HUD.update(); return true; })()`);
+      await snap('b16-map', 900);
+      await ev(`(() => { UI.open('leader', { l: G.leaders[0] }); return true; })()`);
+      await snap('b16-leader');
+      await ev(`(() => { UI.closeAll(); return true; })()`);
       // session 14b: the dinosaurs — chapter 5's start card with the Reptiles picked, a battle of a Reptile army of chapter
       // 5 (the sauropod rising above its hex, the ground bird), an Oryctodromeus stack's card with its 🌑 chip, the Level
       // 1 Nest with the developed form open (its 🌑 chip in the numbers' line)

@@ -315,7 +315,8 @@ const CHAPTERS = {
     boss: 'greatSmilodon',
     hunters: [{ u: 'orca', n: 3, notFor: ['flora'] }, { u: 'caveLion', n: 5, notFor: ['flora'] },
       { u: 'homotherium', n: 4, notFor: ['micro', 'flora'] }, { u: 'steppeBison', n: 5, for: ['flora'] }],
-    kingdoms: ['arthropods', 'sea', 'micro', 'flora', 'reptiles'],
+    // session 16b: the Mammals (`warm`) are the sixth kingdom (chapterKingdoms(6) offers all six; chapters 1–5 do not)
+    kingdoms: ['arthropods', 'sea', 'micro', 'flora', 'reptiles', 'warm'],
     // chapter 5's start and buildings plus 5 Sugar (decision 17: warm blood eats from day 1)
     start: { stock: { C: 90, N: 30, P: 6, sugar: 40, protein: 30, dna: 2 }, buildings: { centre: 1, garden: 1, meadow: 1, protein: 1, nest1: 1, nest2: 1 }, leaderLevel: 2 },
     legacy: { from: 5, known: ['glucose', 'glycine', 'nucleotide', 'water', 'cellulose', 'lignin', 'starch', 'wax'], mol: 'collagen' },

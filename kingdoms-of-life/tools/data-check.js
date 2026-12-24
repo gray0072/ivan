@@ -41,6 +41,10 @@
 //     creature without 🧊; an environment variant never gives ❄ to a creature with 🧊 (🧊 includes ❄: tolsOf counts
 //     `includes`); in a chapter with 🧊 (chapter 6) every kingdom with a line has a 🧊 form at level 1 or 2; chapter 6's
 //     shapes may borrow (SHAPE_LIKE) until 16h, every other chapter's borrowed shape still fails;
+//   - session 16b: every playable kingdom (one of a chapter's `kingdoms`, the six of chapter 6) has its instincts (its
+//     own), or none and a `soon` line that says they come (the Mammals until 16d); at least two Leader names, all
+//     different; a style, a trait name and text; a flag colour and an emblem no other playable kingdom has; a kingdom
+//     whose trait is 🧊 (Warm blood) has only warm creatures (`warm: true`: they eat at night);
 //   - every text of the data tables shown through tr(), and every refusal and way out written in sim/ (refuse('…'),
 //     why: '…', the directions), has an entry in data/lang-ru.js (--list prints the missing ones as lines to paste).
 // Usage: node kingdoms-of-life/tools/data-check.js [--list]   — exits 1 on any failure.
@@ -316,6 +320,28 @@ for (const k of ch1.kingdoms) {
   if (!D.KINGDOMS[k].leaderNames.length) err(k + ': no Leader names');
 }
 
+// ── session 16b: every playable kingdom (the six of chapter 6): instincts or `soon`, two Leaders' names, a style and a
+// trait, its own colour and emblem; Warm blood's creatures are all warm ──
+{
+  const playable = [...new Set(Object.values(D.CHAPTERS).flatMap((c) => c.kingdoms))];
+  const seen = { color: {}, emblem: {} };
+  for (const k of playable) {
+    const K = D.KINGDOMS[k];
+    if (!K) { err('a chapter lists the unknown kingdom ' + k); continue; }
+    for (const i of K.instincts) if (!D.INSTINCTS[i] || D.INSTINCTS[i].kingdom !== k) err(k + ': instinct ' + i + ' missing');
+    if (!K.instincts.length && !K.soon) err(k + ': no instincts and no `soon` line that says when they come');
+    if (K.leaderNames.length < 2 || new Set(K.leaderNames).size !== K.leaderNames.length) err(k + ': needs at least two different Leader names');
+    if (!K.style || !K.trait || !K.trait.name || !K.trait.text) err(k + ': no style or trait text');
+    for (const f of ['color', 'emblem']) {
+      const v = String(K[f] || '').toLowerCase();
+      if (!v) err(k + ': no ' + f);
+      else if (seen[f][v]) err(k + ': the ' + f + ' ' + v + ' is ' + seen[f][v] + '\'s too');
+      else seen[f][v] = k;
+    }
+    if ((K.trait.tol || []).includes('severeCold')) for (const [id, u] of Object.entries(D.UNITS)) if (u.kingdom === k && !u.warm) err(id + ': a creature of ' + k + ' (Warm blood) must be warm');
+  }
+}
+
 // ── evolution (spec/evolution.md): the DNA prices, the developed form's price and tolerances ──
 {
   const EVO = ctx.run('EVO_COST'), MULT = ctx.run('DEV_COST_MULT');
@@ -412,7 +438,7 @@ const add = (s) => { if (typeof s === 'string' && s) texts.add(s); };
 for (const t of [D.ATOMS, D.STOCK_MOLECULES]) for (const a of Object.values(t)) { add(a.name); add(a.fact); add(a.role); }
 for (const b of Object.values(D.BIOMES)) { add(b.name); add(b.gives); }
 for (const c of Object.values(D.CONDITIONS)) { add(c.name); add(c.what); }
-for (const k of Object.values(D.KINGDOMS)) { add(k.name); add(k.style); add(k.trait.name); add(k.trait.text); k.leaderNames.forEach(add); }
+for (const k of Object.values(D.KINGDOMS)) { add(k.name); add(k.style); add(k.trait.name); add(k.trait.text); add(k.soon); k.leaderNames.forEach(add); }
 for (const t of [D.INSTINCTS, D.ADAPTATIONS, D.SKILLS, D.BUILDINGS, D.OBJECT_TYPES, D.SOURCE_KINDS]) for (const x of Object.values(t)) { add(x.name); add(x.text); add(x.what); add(x.fact); Object.values(x.whatBy || {}).forEach(add); }
 for (const p of Object.values(D.PROCESSES)) { add(p.name); add(p.words); }
 for (const m of Object.values(D.MOLECULES)) { add(m.name); add(m.does); add(m.bonusText); (m.blocks || []).forEach((b) => add(b.name)); }

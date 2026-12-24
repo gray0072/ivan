@@ -101,10 +101,21 @@ const KINGDOMS = {
       5: [['heterodontosaurus', 'oryctodromeus'], ['archaeopteryx', 'asteriornis'], ['stegosaurus', 'ankylosaurus'], ['allosaurus', 'giganotosaurus'], ['brachiosaurus', 'argentinosaurus']],
       // chapter 6 (session 16a, spec/chapter6.md › 6.3): the survivors and the birds (birds are dinosaurs: they stay here)
       6: [['amberGecko', 'commonLizard'], ['giantPenguin', 'emperorPenguin'], ['stupendemys', 'aldabraTortoise'], ['phorusrhacos', 'titanis'], ['titanoboa', 'megalania']] } },
-  // session 16a: the Mammals' line of chapter 6 is data only (spec/chapter6.md › 6.2): CHAPTERS[6].kingdoms does not list
-  // them, so no start card offers them; session 16b fills the kingdom (its name "Mammals", the trait line, the
-  // instincts, the Leader) and makes it playable
-  warm: { name: 'Warm-blooded', chapter: 6, color: '#ef5350', emblem: 'paw', trait: { name: 'Warm blood', text: 'tolerate severe cold', tol: ['severeCold'] }, instincts: [], leaderNames: [],
+  // session 16a: the Mammals' line of chapter 6 (spec/chapter6.md › 6.2); session 16b: the sixth kingdom, playable in
+  // chapter 6 (CHAPTERS[6].kingdoms; decisions 1–5). The id stays `warm`, the name on the screen is "Mammals". "Warm
+  // blood": every Mammal tolerates 🧊 (`trait.tol`, tools/data-check.js) and eats Sugar every night (the rule is
+  // session 16c's, sim/economy.js; the trait line says it). Its Leader is a small furry creature holding a deep red flag
+  // with a paw (art/leaders.js: Purgatorius, the second Leader a Norway lemming); the spec's #ef5350 stood too close to
+  // the Arthropods' orange on the map and the start cards, so the flag is #d32f2f. Its battle rule Together and the
+  // instincts Huddle, Pack Hunt and Alarm Call are session 16d's: until then `instincts` is empty and `soon` says on the
+  // start card and the Leader card that they come
+  warm: {
+    name: 'Mammals', chapter: 6, color: '#d32f2f', emblem: 'paw',
+    trait: { name: 'Warm blood', text: 'warm-blooded: lives in 🧊 hard frost, eats Sugar every night, stronger side by side', tol: ['severeCold'] },
+    style: 'Team play: herds, packs and families',
+    soon: 'Coming in a later version: Together (+1 Attack and +1 Defence for each friend beside a stack) and the instincts Huddle, Pack Hunt and Alarm Call.',
+    instincts: [],
+    leaderNames: ['Whisker', 'Tusk', 'Woolly', 'Snowpaw', 'Hoof', 'Muzzle', 'Bristle', 'Snug'],
     lines: { 6: [['purgatorius', 'lemming'], ['icaronycteris', 'northernBat'], ['eurohippus', 'steppeHorse'], ['hyaenodon', 'wolf'], ['paraceratherium', 'mammoth']] } }
 };
 

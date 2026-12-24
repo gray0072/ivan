@@ -27,7 +27,7 @@ var Art = typeof Art !== 'undefined' ? Art : {};
 
 (function () {
   const OUT = 'rgba(15,20,30,0.9)';
-  const FILL = { arthropods: '#e9a86a', sea: '#9fc9e8', micro: '#b7e39a', wild: '#d4a5d8', flora: '#8ccf7e', reptiles: '#d9cf7a' };
+  const FILL = { arthropods: '#e9a86a', sea: '#9fc9e8', micro: '#b7e39a', wild: '#d4a5d8', flora: '#8ccf7e', reptiles: '#d9cf7a', warm: '#c9a27e' };   // (session 16b: the Mammals' fur)
 
   function body(ctx, s) { ctx.lineWidth = Math.max(1.2, s * 0.05); ctx.strokeStyle = OUT; ctx.fill(); ctx.stroke(); }
   function legs(ctx, s, n, x0, x1, y, len) {

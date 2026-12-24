@@ -60,6 +60,7 @@
 //   Session 15a (s15a-*, see s15a below; SHOTS_PART=s15a): the map's one tap model and the meeting of Leaders (the owner's notes 1, 13).
 //   Session 16c (c16-*, see c16 below; SHOTS_PART=c16): chapter 6's climate and warm blood (the Temperature chip and card,
 //   the stock card's Warm blood, the hint, a hungry stack on its slot, its card and in battle, the pulse's temperature).
+//   Session 16b (b16-*, see b16 below; SHOTS_PART=b16): the Mammals (six kingdom cards, both Leaders, the Leader card).
 
 const PICK = process.env.SHOTS ? process.env.SHOTS.split(',') : null;
 
@@ -79,6 +80,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'a16') { await a16({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'c16') { await c16({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'b13') { await b13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'b16') { await b16({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'b14') { await b14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'd14') { await d14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'c13') { await c13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
@@ -1113,6 +1115,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   await d14({ phone, ev, ev0, sleep, log, tap, snap });
   await f14({ phone, ev, ev0, sleep, log, tap, snap });
   await a16({ phone, ev, ev0, sleep, log, tap, snap });
+  await b16({ phone, ev, ev0, sleep, log, tap, snap });
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
 };
 
@@ -1780,6 +1783,70 @@ async function c16({ phone, ev, ev0, sleep, log, tap, snap }) {
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); Settings.set('science', 'basic'); return true; })()`);
 }
 
+// session 16b (b16-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter6.md › 14 "16b as built"): the
+// Mammals. Chapters 1–5 passed → the start screen's Earth button → the Earth screen (chapter 6's row with six kingdoms) →
+// Play chapter 6 → the start card with six kingdom cards in one row (each card checked: one row, no name cut, 40 px and
+// more) → the Mammals' card tapped (their trait line, the line that Together and the instincts come) → Start → the map:
+// the Mammals' Leader (Purgatorius with the red paw flag) and a second Leader put beside the capital (a Norway lemming
+// under the same flag) → a tap on a free tile of the Lake Forest and a tap again (the walk) → a tap on the Leader: the
+// Leader card (Mammals, the line that the instincts come later). Logs "ERROR …" when a check fails. SHOTS_PART=b16 runs
+// only this part.
+async function b16({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]')) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (r) { if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high'); await tap(r[0], r[1]); await sleep(350); } else log('ERROR no ' + sel);
+  };
+  const tapTile = async (x, y) => { const p = await ev0(`(() => { const p = Camera.toScreen(${x} + 0.5, ${y} + 0.5); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(350); };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', false); I18N.set('${lang}');
+        Progress.put({ v: 1, chapters: { 1: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['glucose', 'chitin'] },
+          2: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['water', 'cellulose', 'chlorophyll'] },
+          3: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['cellulose', 'lignin', 'starch'] },
+          4: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['starch', 'wax'] },
+          5: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['wax', 'collagen'], survivor: { u: 'sturgeon', biome: 'delta' } } }, atlas: {} });
+        Start.show(); return true; })()`);
+      await sleep(400);
+      await tapAt('#earthBtn');
+      if ((await ev0(`document.querySelectorAll('#win .eras li')[5].querySelectorAll('.eraKings .pic').length`)) !== 6) log('ERROR the Earth screen does not show six kingdoms for chapter 6');
+      await snap('b16-earth-' + t);
+      await tapAt('#win [data-act=ch6]');
+      await tapAt('#win [data-act=king][data-k=warm]');
+      // the six cards: one row, the window wide enough, no name cut, every card a full tap target
+      const cards = await ev0(`(() => { const bs = [...document.querySelectorAll('#win .kPick')].map((e) => { const b = e.getBoundingClientRect(), s = e.querySelector('span'); return { top: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height), cut: s.scrollWidth > s.clientWidth + 1 || e.scrollWidth > e.clientWidth + 1 }; });
+        const st = document.querySelector('#win [data-act=start]').getBoundingClientRect(); return { n: bs.length, rows: new Set(bs.map((b) => b.top)).size, minW: Math.min(...bs.map((b) => b.w)), minH: Math.min(...bs.map((b) => b.h)), cut: bs.filter((b) => b.cut).length, start: st.bottom <= innerHeight }; })()`);
+      if (cards.n !== 6 || cards.rows !== 1 || cards.cut || cards.minH < 40 || cards.minW < 40 || !cards.start) log('ERROR the six kingdom cards: ' + JSON.stringify(cards));
+      if (!(await ev0(`!!document.querySelector('#win .kSoon') && document.querySelector('#win .kTraitLine').textContent.includes(tr('Warm blood'))`))) log('ERROR the Mammals\' trait line or the line that their instincts come is missing');
+      await snap('b16-start-' + t);
+      await tapAt('#win [data-act=start]');
+      await sleep(900);
+      if (!(await ev0('!!G && G.chapter === 6 && G.kingdom === "warm" && selLeader().army.map((s) => s.u).join() === "purgatorius,icaronycteris"'))) log('ERROR chapter 6 did not start as the Mammals with Purgatorius and Icaronycteris');
+      // the second Leader beside the capital (in a game it comes from the Leader Incubator), the first walks to a free tile
+      const to = await ev0(`(() => { UI.closeAll(); UI.clearToasts(); const c = capital(), free = (x, y) => biomeAt(x, y) === 'lakeForest' && !objectAt(x, y) && !colonyAt(x, y) && !leaderAt(x, y) && !G.neutrals.some((n) => Math.max(Math.abs(n.x - x), Math.abs(n.y - y)) <= 1);
+        const spots = [[1, 0], [1, 1], [0, 1], [1, -1], [2, 0], [2, 1], [0, -1], [2, -1]].map(([dx, dy]) => [c.x + dx, c.y + dy]).filter(([x, y]) => free(x, y));
+        if (spots.length < 2) return null;
+        G.leaders.push(newLeader(spots[1][0], spots[1][1], [makeStack('lemming', 6)]));
+        Camera.zoom = 1.6; Camera.clamp(); Camera.centerOn(c.x + 1, c.y, true); Render.reset(); Render.dirty(); HUD.update(); return spots[0]; })()`);
+      if (!to) { log('ERROR no two free tiles beside the capital'); continue; }
+      if (!(await ev0(`G.leaders.every((l) => KINGDOMS.warm.leaderNames.includes(l.name)) && G.leaders[0].name !== G.leaders[1].name`))) log('ERROR the Leaders\' names are not two different Mammal names');
+      await sleep(400);
+      await snap('b16-map-' + t);
+      await tapTile(to[0], to[1]);   // the path
+      await tapTile(to[0], to[1]);   // the walk
+      await sleep(1500);
+      if (!(await ev0(`selLeader().x === ${to[0]} && selLeader().y === ${to[1]}`))) log('ERROR the Leader did not walk to ' + to);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Render.dirty(); return true; })()`);
+      await sleep(300);
+      await snap('b16-walk-' + t);
+      await tapTile(to[0], to[1]);   // the Leader: its card
+      if (!(await ev0(`UI.name === 'leader' && document.querySelector('#win .insLine').textContent === tr(KINGDOMS.warm.soon)`))) log('ERROR the tap on the Leader did not open its card with the line that the instincts come');
+      await snap('b16-leader-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+}
 // session 14c (c14-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter5.md › 14 "14c as built"): a chapter 5
 // game of Flora on Medium. The map with the Light chip at 100 %, the chip tapped → the Light card; the threat card of the
 // asteroid (its Light and 🌑 lines); the game run to the eve of the impact, a real tap on End day → the pulse's window

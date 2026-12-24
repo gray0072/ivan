@@ -33,6 +33,8 @@
 //      first air-breathers, the cellulose blueprint, the settlers, the walk), to the first colony on land by day
 //      GOAL_DAYS for each kingdom, and then goes on to its Water; the new stage hints of chapter 2 lead somewhere.
 //  (session 13b) the Reptiles in chapter 4 on the three difficulties: checks 1–6 and 8's realm refusals of days 1–7.
+//  (session 16b) the Mammals in chapter 6 on the three difficulties: checks 1–6 and 8's realm refusals of days 1–7, and
+//      the game gets going in its first two weeks (it builds, hires and moves).
 //  10. (session 12f) chapter 3's goal line starts at the Peat and on Easy leads each of the four kingdoms, step by step (the
 //      Peat, the coal blueprint, the Gene Vault, the egg or the seed: a Nest, its Evolution, the hire), to SETTLE_MIN
 //      creatures of dry land in the capital's garrison before pulse 1 dries the swamp; the stage hints of chapter 3 lead
@@ -596,6 +598,13 @@ function newbie(opt) {
     if (done5()) ok(!t || ['incubator', 'leader2', 'capital5', 'more3'].includes(t.step), K + ': after the home and the colony the goal line goes on to the count of biomes (' + (t && t.step) + ')');
     out.goal = 'capital ' + darkCount(col.garrison) + ' of the dark, colony ' + (hc ? 'in the ' + biomeAt(hc.x, hc.y) : 'none') + ' on day ' + G.day + ' (the asteroid on day ' + imp + '), steps ' + stepsSeen.join(' ') + ', then "' + (t && t.text) + '"';
   }
+  // session 16b: a Mammals game of chapter 6 gets going — it builds, hires and moves in its first two weeks (the
+  // chapter has no goal line until 16f)
+  if (CH === 6) {
+    const start = Object.keys(CHAPTERS[6].start.buildings).length, built = Object.keys(col.b).filter((k) => col.b[k]).length, hires = out.log.filter((l) => / hired /.test(l)).length;
+    ok(built > start && hires > 0 && G.stats.steps > 0, K + ': the game did not get going (buildings ' + start + ' → ' + built + ', hires ' + hires + ', steps ' + G.stats.steps + ')');
+    out.goal = 'buildings ' + start + ' → ' + built + ', hires ' + hires + ', steps ' + G.stats.steps;
+  }
   if (CH === 2) out.goal = 'realm refusals met ' + (out.realm || 0) + ', ways out ' + JSON.stringify(out.realmSeen || {}) + ', Leaders ' + G.leaders.length + land2;
   out.summary = K + ': day ' + G.day + ', built ' + Object.keys(col.b).filter((k) => col.b[k]).join(' ') + ', blueprints ' + G.bp.assembled.join(' ') +
     ', sources ' + G.objects.filter((o) => o.t === 'source' && o.owner === 'player').length + ', army ' + armyCount(L().army) + ', most days with nothing to do ' + deadMax + ', hints ' + [...hintsSeen].join(' ');
@@ -616,6 +625,9 @@ for (const difficulty of ['medium', 'easy', 'hard']) RUNS.push({ chapter: 4, dif
 for (const kingdom of ['flora', 'micro', 'arthropods', 'sea']) RUNS.push({ chapter: 4, difficulty: 'easy', kingdom });
 // session 14f: chapter 5's goal line on Easy for the five kingdoms
 for (const kingdom of ['reptiles', 'flora', 'micro', 'arthropods', 'sea']) RUNS.push({ chapter: 5, difficulty: 'easy', kingdom });
+// session 16b: the Mammals' first days in chapter 6 on the three difficulties (checks 1–6 and 8's realm refusals of days
+// 1–7; the game gets going: it builds, hires and moves)
+for (const difficulty of ['easy', 'medium', 'hard']) RUNS.push({ chapter: 6, difficulty, kingdom: 'warm' });
 // --only 2:arthropods:easy runs one of them (a debug aid)
 const ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
 for (const { chapter, difficulty, kingdom } of RUNS) {
@@ -645,6 +657,8 @@ if (!ONLY) {
         if (!line) out.push(k + ': no Instinct line');
         for (const id of KINGDOMS[k].instincts) if ((INSTINCTS[id].healPerIns || INSTINCTS[id].dmgPerIns || INSTINCTS[id].nPerIns) && !line.includes(INSTINCTS[id].name)) out.push(k + ': the Instinct line misses ' + id);
       }
+      // (session 16b: a playable kingdom whose instincts come later, the Mammals, says so in its Instinct line)
+      for (const k of Object.keys(KINGDOMS).filter((k) => !KINGDOMS[k].instincts.length && KINGDOMS[k].leaderNames.length)) { n++; if (Txt.insLine(k) !== KINGDOMS[k].soon) out.push(k + ': its Instinct line does not say its instincts come later'); }
       for (const ch of [1, 2, 3, 4, 5]) {
         newGame({ kingdom: 'sea', difficulty: 'medium', seed: 1, chapter: ch });
         const signs = CreatureUI.mapConds();

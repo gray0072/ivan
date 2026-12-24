@@ -21,6 +21,10 @@
 //   7. session 14b: every darkWhy of the data has its words in Txt.darkWhy and the creature cards show the 🌑 chip.
 //   9. session 15d: every kingdom with Leader names has its Leader creature (art/leaders.js), drawn facing its way and
 //      walking only while it steps; the new blueprint's pop-up has a green Assemble and a grey Later.
+//  10. session 16b: every playable kingdom (one of a chapter's `kingdoms` in data/chapters.js) has its flag's emblem drawn
+//      in art/leaders.js and its creatures' colour in art/units.js (FILL); a chapter of six kingdoms gets the wider
+//      window (`.six` in ui/chapter.js and its rule in styles.css). The cards' fit is measured in the browser
+//      (overlap-shots `b16-start`, `ch6-start`).
 //   8. session 14d: every dwelling's look has its own picture in art/objects.js home(); the drift raft's card has its
 //      button (data-act="raft") and its action, the realm refusal's way to the raft its label in ColonyUI.goLabel.
 // Prints each failure ("FAIL …") and a count; exits 1 on any.
@@ -170,6 +174,25 @@ for (const m of html.matchAll(/<(?:script[^>]*\ssrc|link[^>]*\shref)="([^"]+)"/g
   check(/Art\.leader\(G\.kingdom, ctx, [^\n]*face: face\[l\.id\][^\n]*walk: p0\.t < 1 \? p0\.t : null/.test(src['render/adventure.js']), 'render/adventure.js: the Leaders are not drawn facing their way, walking only while they step');
   const bp = game.slice(game.indexOf("GameEvents.on('blueprint'"), game.indexOf("GameEvents.on('visited'"));
   check(/class="btn primary" data-act="asm"/.test(bp) && /ok: \{ text: tr\('Later'\), cls: 'btn' \}/.test(bp), 'game.js: the new blueprint\'s pop-up is not a green Assemble and a grey Later');
+}
+
+// ── 10. session 16b: the six kingdoms: each playable one's emblem and creature colour; the wider window for six ──
+{
+  const kc = {}; vm.createContext(kc); vm.runInContext(src['data/kingdoms.js'] + ';this.K = KINGDOMS;', kc);
+  const lists = [...src['data/chapters.js'].matchAll(/\n\s+kingdoms: \[([^\]]*)\]/g)].map((m) => m[1].match(/'(\w+)'/g).map((q) => q.slice(1, -1)));
+  const playable = [...new Set(lists.flat())], art = src['art/leaders.js'], fill = (src['art/units.js'].match(/const FILL = \{([^}]*)\}/) || [])[1] || '';
+  check(playable.length >= 6, 'data/chapters.js: fewer than six playable kingdoms (' + playable.join(', ') + ')');
+  for (const k of playable) {
+    const K = kc.K[k];
+    if (!K) { check(false, 'data/chapters.js names the unknown kingdom ' + k); continue; }
+    // (the Microworld's cell is the emblem's last branch, drawn for any other kind)
+    check(art.includes("kind === '" + K.emblem + "'") || K.emblem === 'cell', 'art/leaders.js emblem(): the flag emblem \'' + K.emblem + '\' of ' + k + ' is not drawn');
+    check(new RegExp('\\b' + k + ": '#").test(fill), 'art/units.js FILL: no creature colour for ' + k);
+  }
+  if (lists.some((l) => l.length > 5)) {
+    check(/kings\.length > 5 \? ' six' : ''/.test(src['ui/chapter.js']), 'ui/chapter.js: six kingdoms without the wider window (.six)');
+    check(/\.win\.chapterWin\.six \.panel \{ width: min\(700px, calc\(100vw - 40px\)\); \}/.test(css), 'styles.css: no wider chapter window for six kingdoms');
+  }
 }
 
 console.log('ui-check: ' + oks + ' ok, ' + views.size + ' views, ways out: ' + [...kinds].sort().join(' ') + (fails ? ' — ' + fails + ' FAILED' : ''));

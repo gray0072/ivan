@@ -180,6 +180,8 @@ const Txt = {
   },
   // the line under the Leader's stats: what one point of Instinct gives this kingdom
   insLine(k) {
+    // (session 16b: a kingdom whose instincts come later, the Mammals until 16d, says so)
+    if (KINGDOMS[k] && !KINGDOMS[k].instincts.length && KINGDOMS[k].soon) return tr(KINGDOMS[k].soon);
     const g = Txt.insGain(k, 1);
     return g ? tr('Instinct makes your instincts stronger: each point gives {list}.', { list: g }) : tr('Instinct makes some instincts stronger (healing, acid, seeds); those of your kingdom work the same at any Instinct.');
   },
