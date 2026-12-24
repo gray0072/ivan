@@ -111,6 +111,10 @@ const WATER_ROOTS_MIN = 8, WATER_ROOTS = 4;   // `waterRoots` (the root-web fung
 // session 14c, chapter 5's light and the dark (spec/chapter5.md › 9.1–9.2; sim/light.js)
 const LIGHT_LOW = 50;                   // % planet Light under which Flora's forest stops growing and no new garden or Meadow is built
 const SUCROSE_JOIN = 0.5;               // sucrose's "Nectar" (`joinMult`): a wild group joins for this × its usual Sugar (HMM3's Diplomacy)
+// session 16c, chapter 6's climate and warm blood (spec/chapter6.md › 6.8, 9.2–9.3; sim/climate.js)
+const WARM_FOOD = [0.02, 0.04, 0.08, 0.15, 0.4];   // Sugar a night one warm-blooded creature eats, by its level 1–5
+const HUNGRY_ATT = 2;                   // a hungry warm stack (no Sugar last night) fights with this much less Attack
+const TEMP_TODAY = 15;                  // °C, the Earth's mean temperature today (the Temperature card's dotted line)
 const CO2_PER_SUGAR = 0.01;             // the CO₂ bar (× today's air, chapter's `co2Start`) falls this much for each Sugar of photosynthesis
 const CO2_MIN = 2;                      // … but never below this
 const FIRE_O2 = 16;                     // % planet O₂ from which the air card tells the fire fact (the first charcoal)

@@ -21,10 +21,12 @@ const HUD = (() => {
   function fit() {
     const hud = $('hud'), box = $('hudChips');
     if (!hud || hud.hidden) return;
-    hud.classList.remove('tight', 'tighter', 'tightest');
+    hud.classList.remove('tight', 'tighter', 'tightest', 'tight4');
     if (box.scrollWidth > box.clientWidth + 1) hud.classList.add('tight');
     if (box.scrollWidth > box.clientWidth + 1) hud.classList.add('tighter');
     if (box.scrollWidth > box.clientWidth + 1) hud.classList.add('tightest');
+    // (session 16c: chapter 6's Temperature chip with a quest, the fossil map and big numbers at 740 px: O₂ without its %)
+    if (box.scrollWidth > box.clientWidth + 1) hud.classList.add('tight4');
   }
 
   function update() {
@@ -66,11 +68,14 @@ const HUD = (() => {
     // when no photosynthesis adds oxygen, the chip shows it falling, as it does)
     const rot = typeof lightOn === 'function' && lightOn() && typeof rotOfWeek === 'function' ? rotOfWeek() : 0;
     const w = G.o2Week || { photo: 0, breath: 0 }, bal = Math.round((w.photo - breathingOfWeek() - rot) * 100) / 100;
-    parts.push(chip('cO2', '<b>O<sub>2</sub>&nbsp;' + fmtDec(G.o2) + '&nbsp;%</b>' + (bal ? '<small class="' + (bal > 0 ? 'up' : 'down') + '">' + (bal > 0 ? '+' : '') + fmtDec(bal, 2) + '</small>' : ''),
+    parts.push(chip('cO2', '<b>O<sub>2</sub>&nbsp;' + fmtDec(G.o2) + '<span class="pct">&nbsp;%</span></b>' + (bal ? '<small class="' + (bal > 0 ? 'up' : 'down') + '">' + (bal > 0 ? '+' : '') + fmtDec(bal, 2) + '</small>' : ''),
       tr('Planet oxygen'), 'o2'));
     // session 14c: the planet's Light beside O₂ (chapter 5, ui/light.js)
     const lc = typeof LightUI !== 'undefined' ? LightUI.chip() : '';
     if (lc) parts.push(lc);
+    // session 16c: the planet's Temperature (chapter 6, ui/climate.js)
+    const tc = typeof ClimateUI !== 'undefined' ? ClimateUI.chip() : '';
+    if (tc) parts.push(tc);
     $('hudChips').innerHTML = parts.join('');
     fit();
 

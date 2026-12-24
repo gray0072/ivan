@@ -4146,4 +4146,31 @@ const TEXT_SV = {
   "Select": "Välj", // context: the button over another Leader on the map: makes it the selected Leader
   "{name} carries {mol} now: {bonus}": "{name} bär {mol} nu: {bonus}",
   "All {n} molecule slots of {name} are taken: take one off first.": "Den enda molekylplatsen hos {name} är upptagen: ta av molekylen först.|Alla {n} molekylplatser hos {name} är upptagna: ta av en först.",
+  // ── session 16c: chapter 6's climate and warm blood (ui/climate.js, data/hints.js warmHungry) ──
+  "Carbon dioxide: less than today (× {n})": "Koldioxid: mindre än i dag (× {n})",
+  "In the age of mammals the CO₂ fell step by step, and the Earth cooled from {a} °C to {b} °C: the Temperature chip shows it.": "Under däggdjurens tid sjönk koldioxiden steg för steg, och jorden svalnade från {a} °C till {b} °C: tryck på Temperatur och se.",
+  "Temperature: {n} °C": "Temperatur: {n} °C",
+  "Day": "Dag", // context: the column of the day in the Temperature card's table
+  "Temperature": "Temperatur",
+  "At the start": "I början", // context: the first row of the Temperature card: the chapter's start
+  "Today, for comparison": "I dag, som jämförelse",
+  "The mean temperature of the whole Earth. It falls step by step, as the carbon dioxide in the air falls.": "Hela jordens medeltemperatur. Den sjunker steg för steg när koldioxiden i luften minskar.",
+  "On day {d}: {name}. The Earth cools to {n} °C.": "Dag {d}: {name}. Jorden svalnar till {n} °C.",
+  "Less CO₂ → colder → snow stays all summer → white ice sends the sunlight back → colder still.": "Mindre CO₂ → kallare → snön ligger kvar hela sommaren → den vita isen skickar tillbaka solljuset → ännu kallare.",
+  "The temperature only tells why: the steps of the ice age change the biomes (the threat map). Your plants take a little CO₂ out of the air, but they cannot cool the planet.": "Temperaturen berättar bara varför: istidens steg ändrar biomerna (hotkartan). Dina växter tar lite CO₂ ur luften, men de kan inte kyla planeten.",
+  "Your warm-blooded creatures burn {n} Sugar a night to stay warm, in any frost.": "Dina varmblodiga varelser förbränner {n} socker per natt för att hålla värmen, i vilken kyla som helst.",
+  "Warm-blooded creatures (mammals and birds) stay warm in any frost, but they burn Sugar every night.": "Varmblodiga varelser (däggdjur och fåglar) håller värmen i vilken kyla som helst, men de förbränner socker varje natt.",
+  "heat": "värme", // context: the product of respiration in the equation: sugar + oxygen → CO₂ + water + heat
+  "On the real Earth, rocks and buried plants took the CO₂ out of the air over millions of years.": "På den riktiga jorden tog stenar och begravda växter CO₂ ur luften under miljoner år.",
+  "Temperature {a} °C → {b} °C": "Temperatur {a} °C → {b} °C",
+  "Hungry: −{n} Attack": "Hungrig: −{n} Anfall",
+  "Hungry: no Sugar last night, −{n} Attack.": "Hungrig: inget socker förra natten, −{n} Anfall.",
+  "Warm blood: it eats {f} Sugar a night to stay warm.": "Varmt blod: den äter {f} socker per natt för att hålla värmen.",
+  "This stack of {n}: {t} a night.": "Den här truppen på {n}: {t} per natt.",
+  "Hungry: no Sugar last night. −{n} Attack until a night it eats.": "Hungrig: inget socker förra natten. −{n} Anfall tills den får äta en natt.",
+  "Warm blood: {name}": "Varmt blod: {name}",
+  "Tonight the Sugar will not feed {list}: they will be hungry, −{n} Attack.": "I natt räcker sockret inte till {list}: de blir hungriga, −{n} Anfall.",
+  "Warm blood ate {n} Sugar tonight: {list}.": "Varmt blod åt {n} socker i natt: {list}.",
+  "No Sugar for {list}: they are hungry, −{n} Attack until a night they eat.": "Inget socker till {list}: de är hungriga, −{n} Anfall tills de får äta en natt.",
+  "Warm blood burns Sugar every night, and tonight there is not enough for {list}. Hungry creatures fight with −{a} Attack: make more Sugar.": "Varmt blod förbränner socker varje natt, och i natt räcker det inte till {list}. Hungriga varelser slåss med −{a} Anfall: gör mer socker.",
 };

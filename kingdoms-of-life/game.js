@@ -295,6 +295,8 @@ const Play = (() => {
       UI.toast(tr('{b} was short of {atoms}.', { b: Txt.building(s0.key), atoms: s0.atoms.map((a) => Txt.atom(a)).join(' ') }) +
         (r.made.short.length > 1 ? ' ' + tr('And {n} more.', { n: r.made.short.length - 1 }) : ''), 'warn');
     }
+    // session 16c: warm blood's night food — who ate, who is hungry (ui/climate.js)
+    if (r.warm && typeof ClimateUI !== 'undefined') ClimateUI.dayToast(r.warm);
     HUD.update();
     Render.invalidatePath();
     if (!hunterAttack()) { if (r.made && r.made.short.length) Mentor.shortage(r.made.short[0]); Mentor.check(); }

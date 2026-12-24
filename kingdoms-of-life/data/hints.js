@@ -138,6 +138,10 @@ const HINTS = {
     text: 'The food chain falls from the bottom: no light, no plants, no plant eaters. The wild groups that starve leave their places free.' },
   capital5: { kind: 'pop', btn: 'Show the way',
     text: 'Your home has only {have} of {n} creatures that live in the dark. In the dark winter it dies without them: look for 🌑.' },
+  // session 16c: tonight's Sugar will not feed the warm-blooded creatures (ui/climate.js hintCheck; the way: the Sugar
+  // building of the capital, else the stock card)
+  warmHungry: { kind: 'pop', btn: 'Show the way',
+    text: 'Warm blood burns Sugar every night, and tonight there is not enough for {list}. Hungry creatures fight with −{a} Attack: make more Sugar.' },
   // session 13f: chapter 4's welcome (with the calendar) and one hint at the first time of each new thing (spec/chapter4.md
   // › 12.3; ui/mentor.js, the Reptiles' battle line in ui/battle.js)
   welcome4: { kind: 'pop', btn: 'Calendar',

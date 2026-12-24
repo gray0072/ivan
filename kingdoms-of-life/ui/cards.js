@@ -523,6 +523,8 @@ const Cards = (() => {
   // much where, each from the biggest
   let flowOpen = null;
   function flowWho(e) {
+    // (session 16c: warm blood's night food, "Warm blood: <colony or Leader>", ui/climate.js)
+    if (e.warm && typeof ClimateUI !== 'undefined') return ClimateUI.flowWho(e);
     if (e.col) { const c = colonyById(e.col); return '<b>' + (c ? esc(tr(colonyName(c))) : '') + '</b> · ' + (e.who === 'Colony Centre' && c && !c.capital ? tr('Settlement') : esc(tr(e.who))); }
     if (e.leader) return '<b>' + esc(tr(e.who)) + '</b> · ' + tr('army');
     return '<b>' + esc(tr(e.who)) + '</b>';
@@ -554,11 +556,13 @@ const Cards = (() => {
       if (flowOpen === k && f) html += flowRow(k, f, true);
     }
     html += '</tbody></table>';
+    // session 16c: the warm creatures that tonight's Sugar will not feed, with the way to Sugar (ui/climate.js)
+    if (typeof ClimateUI !== 'undefined') html += ClimateUI.stockLine(flows);
     // session 11d, `fixNitrogen`: the colonies whose soil bacteria take nitrogen from the air (sim/traits.js)
     for (const c of G.colonies) { const n = typeof colonyFixN === 'function' ? colonyFixN(c) : 0; if (n) html += line(tr('Soil bacteria in a garrison ({name}) take nitrogen from the air: +{n} N a day.', { name: c.capital ? tr('Capital') : Txt.biome(biomeAt(c.x, c.y)), n }), 'ok'); }
     if (!G.objects.some((o) => o.t === 'source' && o.owner === 'player')) html += line(tr('Capture atom sources on the map: stand on a rock with an atom ball.'), 'lead');
     html += line(tr('Life is built from atoms: carbon makes the skeleton of every molecule, nitrogen is in proteins and DNA, phosphorus in DNA.'), 'fact');
-    return { html, cls: 'stockWin', actions: { mol: (b) => UI.open('molecule', { k: b.dataset.k }), flow: (b) => { flowOpen = flowOpen === b.dataset.k ? null : b.dataset.k; UI.refresh(); } } };
+    return { html, cls: 'stockWin', actions: { go: (b) => ColonyUI.go(JSON.parse(b.dataset.go), { name: 'stock' }), mol: (b) => UI.open('molecule', { k: b.dataset.k }), flow: (b) => { flowOpen = flowOpen === b.dataset.k ? null : b.dataset.k; UI.refresh(); } } };
   };
 
   // ── planet O₂: the air, the week's balance, what big creatures need ──
@@ -609,10 +613,13 @@ const Cards = (() => {
       html += line(tr('In the Carboniferous, scientists think, the air had about 30 % oxygen at its peak. The game starts at {n} %, as today.', { n: fmtDec(chapterData().o2Start) }), 'fact');
     } else if (typeof G.co2 === 'number' && chapterData().co2Start) {
       const start = chapterData().co2Start, pct = Math.round(100 * G.co2 / start);
-      html += '<h3>' + tr('Carbon dioxide: {n} times more than today', { n: fmtDec(G.co2, 1) }) + '</h3>' +
+      // (session 16c: chapter 6's last step has less CO₂ than today: × 0.65)
+      html += '<h3>' + (G.co2 < 1 ? tr('Carbon dioxide: less than today (× {n})', { n: fmtDec(G.co2, 2) }) : tr('Carbon dioxide: {n} times more than today', { n: fmtDec(G.co2, 1) })) + '</h3>' +
         '<div class="co2Bar"><span class="co2Fill" style="width:' + pct + '%"></span><span class="co2Now" style="left:' + Math.round(100 / start) + '%">' + tr('today') + '</span></div>' +
         line(tr('Plants take carbon dioxide out of the air. Less of it means a cooler climate.'), 'fact');
-      html += line(tr('In the Devonian, scientists think, the air had about 15 to 25 % oxygen. The game starts at {n} %.', { n: fmtDec(chapterData().o2Start) }), 'fact');
+      // (session 16c: chapter 6 — the CO₂ bar falls at each step of the ice age, the Temperature chip shows the cold it brings)
+      if (typeof tempOn === 'function' && tempOn()) html += line(tr('In the age of mammals the CO₂ fell step by step, and the Earth cooled from {a} °C to {b} °C: the Temperature chip shows it.', { a: chapterData().temp, b: tempSteps().slice(-1)[0].temp }), 'fact');
+      else html += line(tr('In the Devonian, scientists think, the air had about 15 to 25 % oxygen. The game starts at {n} %.', { n: fmtDec(chapterData().o2Start) }), 'fact');
       if (G.o2 >= FIRE_O2) html += line(tr('Fire needs oxygen: the oldest charcoal is 420 million years old. From then on the air had enough oxygen for wildfires.'), 'fact');
     } else html += line(tr('Today the air is 78 % nitrogen, 21 % oxygen and 1 % other gases. In the Ordovician there was only about {n} % oxygen.', { n: fmtDec(chapterData().o2Start) }), 'fact');
     html += line(tr('Photosynthesis adds oxygen, breathing uses it. Big creatures need more oxygen.'), 'fact');

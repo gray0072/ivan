@@ -968,3 +968,28 @@ body.catShowOn #hud, body.catShowOn #tools, body.catShowOn #toast, body.catShowO
 .meetMol .mBtns { display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 100%; }
 .meetMol .mBtns .btn { white-space: normal; text-align: left; }
 @media (max-width: 760px) { .meetMols { grid-template-columns: minmax(0, 1fr); } }
+/* session 16c: chapter 6's Temperature chip and card, warm blood's hunger (ui/climate.js) */
+.chip.temp { gap: 4px; min-width: 40px; justify-content: center; }
+.chip.temp b { font-size: 14px; white-space: nowrap; }
+.chip.temp.cold { border-color: #64b5f6; }
+.tempIco, .bowlIco { vertical-align: -0.2em; }
+#hud.tightest .chip.temp b { font-size: 12px; }
+.tempTbl td, .tempTbl th { padding-top: 3px; padding-bottom: 3px; }
+.tempTbl tr.now td { font-weight: 700; background: rgba(255,213,74,0.12); }
+.tempTbl tr.next td { color: #b8c4cf; }
+.tempTbl tr.today td { color: #b8c4cf; font-style: italic; }
+.tempTbl .nowTag { color: #ffd54a; font-weight: 700; }
+.tempTbl .tBar { display: inline-block; width: 70px; height: 9px; margin-right: 6px; border-radius: 5px; background: rgba(255,255,255,0.1); vertical-align: middle; overflow: hidden; }
+.tempTbl .tBar i { display: block; height: 100%; border-radius: 5px; }
+.tempTbl .tBar i.warm { background: linear-gradient(90deg, #ffb74d, #ef5350); }
+.tempTbl .tBar i.cold { background: linear-gradient(90deg, #90caf9, #42a5f5); }
+.tempTbl .tBar i.dot { background: none; border-top: 3px dotted #cfd8dc; height: 0; margin-top: 3px; border-radius: 0; }
+.slot .hg { position: absolute; right: 9px; bottom: 2px; display: flex; align-items: center; gap: 1px; height: 14px; padding: 0 3px; border-radius: 7px;
+  background: rgba(120,30,20,0.9); color: #ffccbc; font-size: 10px; font-weight: 700; line-height: 1; pointer-events: none; }
+.slot .hg .bowlIco { width: 10px; height: 10px; }
+.tempTbl td:nth-child(3) { white-space: nowrap; }
+.slot .sn ~ .hg { top: auto; bottom: 3px; right: auto; left: 18px; padding: 0 2px; font-size: 0; }   /* a wide slot with the name (the Leader card): the bowl alone, under the picture beside the level, off the number and the name (the title and the creature card say "−2 Attack") */
+#hud.tighter .chip.temp { gap: 2px; min-width: 0; }
+#hud.tightest .chip.temp .ico { display: none; }   /* a crowded HUD (a quest, the fossil map, big numbers at 740 px): "20 °C" alone */
+#hud.tight4 .chip.o2 .pct { display: none; }   /* the last step (ui/hud.js fit): "O₂ 22.5", the air card says the rest */
+#hud.tight4 .chip.temp b { font-size: 11px; }

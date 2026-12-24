@@ -58,6 +58,8 @@
 //   Session 15d (s15d-*, see s15d below; SHOTS_PART=s15d): the look of the Leaders and of my things (notes 5, 6, 8, 9, 12, 17).
 //   Session 16a (a16-*, see a16 below; SHOTS_PART=a16): chapter 6's frame (the Earth screen, the start card, the map).
 //   Session 15a (s15a-*, see s15a below; SHOTS_PART=s15a): the map's one tap model and the meeting of Leaders (the owner's notes 1, 13).
+//   Session 16c (c16-*, see c16 below; SHOTS_PART=c16): chapter 6's climate and warm blood (the Temperature chip and card,
+//   the stock card's Warm blood, the hint, a hungry stack on its slot, its card and in battle, the pulse's temperature).
 
 const PICK = process.env.SHOTS ? process.env.SHOTS.split(',') : null;
 
@@ -75,6 +77,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'a13') { await a13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'a14') { await a14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'a16') { await a16({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'c16') { await c16({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'b13') { await b13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'b14') { await b14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'd14') { await d14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
@@ -1689,6 +1692,92 @@ async function a16({ phone, ev, ev0, sleep, log, tap, snap }) {
     }
   }
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
+}
+
+// session 16c (c16-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter6.md › 14 "16c as built"): a chapter 6
+// game of the Arthropods on Medium whose Leader got warm creatures (20 lemmings, 8 northern bats; 16b adds the Mammals'
+// kingdom) and whose capital got 8 mammoths. The map with the Temperature chip (27 °C), the chip tapped → the Temperature
+// card (its steps and CO₂, its bottom); the stock chip tapped → its Sugar "i" tapped (Uses: "Warm blood: …"); no Sugar and
+// no garden → the mentor's hint (tonight the Sugar will not feed them) and its button tapped (the way to Sugar); End day
+// tapped → the toast of the hungry; the Leader card with the hungry slots (the bowl and −2), a slot and Info tapped → the
+// creature card (what it eats, hungry); a battle with the hungry stack tapped (its line, Attack −2); the game run to the
+// eve of the Great Cooling and End day tapped → the pulse window (Temperature 27 → 20 °C, CO₂ × 4 → × 2.5).
+// SHOTS_PART=c16 runs only this part.
+async function c16({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev0(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || e.closest('[hidden]') || !e.getClientRects().length) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (!r) { log('ERROR no ' + sel); return false; }
+    if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high');
+    await tap(r[0], r[1]); await sleep(350); return true;
+  };
+  const waitFor = async (js, ms) => { for (let t = 0; t < ms; t += 200) { if (await ev0(js) === true) return true; await sleep(200); } log('ERROR timeout: ' + js); return false; };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); Settings.set('hints', false); Settings.set('science', 'basic'); I18N.set('${lang}');
+        Play.newGame('arthropods', 'medium', 6); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1;
+        const l = selLeader(); l.army = [makeStack('lemming', 20), makeStack('northernBat', 8)].concat(l.army.slice(0, 2)); capital().garrison.push(makeStack('mammoth', 8));
+        Camera.zoom = 1; Camera.centerOn(capital().x, capital().y, true); Render.reset(); HUD.update(); return true; })()`);
+      await sleep(500);
+      if (await ev0('tempNow()') !== 27) log('ERROR ' + t + ': the Temperature is not 27 at the start');
+      await snap('c16-map-' + t);
+      await tapAt('#cTemp');
+      if (await ev0('UI.name') !== 'temp') log('ERROR ' + t + ': the Temperature chip opened ' + await ev0('UI.name'));
+      await snap('c16-temp-' + t);
+      await ev(`(document.querySelector('#win .body') || {}).scrollTop = 4000; true`);
+      await snap('c16-temp-bottom-' + t);
+      await ev(`(() => { UI.closeAll(); return true; })()`);
+      await tapAt('#cStock');
+      // (the open line is kept between games: tap it only when it is closed)
+      if (await ev0(`(document.querySelector('#win [data-act=flow][data-k=sugar]') || {}).getAttribute && document.querySelector('#win [data-act=flow][data-k=sugar]').getAttribute('aria-expanded') !== 'true'`)) await tapAt('#win [data-act=flow][data-k=sugar]');
+      if (!(await ev0(`!!document.querySelector('#win [data-row=flow-sugar]') && /Warm|Тёпл|Varmt/.test(document.querySelector('#win [data-row=flow-sugar]').textContent)`))) log('ERROR ' + t + ': the Sugar "i" has no Warm blood line');
+      await snap('c16-stock-' + t);
+      // no Sugar, no garden: tonight the warm creatures go hungry — the hint and its way
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.stock.sugar = 1; delete capital().b.garden; delete capital().b.meadow; G.hints = {}; Settings.set('hints', true); HUD.update(); ClimateUI.hintCheck(); return true; })()`);
+      await waitFor(`!!document.querySelector('#pop .mentor') && !document.getElementById('pop').hidden`, 4000);
+      await snap('c16-hint-' + t);
+      await tapAt('#pop [data-act=go]');
+      await snap('c16-hint-way-' + t);
+      await ev(`(() => { UI.closeAll(); Settings.set('hints', false); UI.clearToasts(); G.hunterAttack = null; G.stock.sugar = 0; HUD.update(); return true; })()`);
+      await tapAt('#endDay');
+      await sleep(600);
+      if (!(await ev0(`selLeader().army.some((s) => s.hungry) && capital().garrison.some((s) => s.hungry)`))) log('ERROR ' + t + ': nobody is hungry after End day with no Sugar');
+      await ev(`(() => { if (UI.name) UI.closeAll(); return true; })()`);
+      await snap('c16-hungry-toast-' + t);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); UI.open('leader', { l: selLeader() }); return true; })()`);
+      await snap('c16-slot-' + t);
+      await tapAt('#win .slot[data-side=army][data-j="0"]');
+      await tapAt('#win [data-act=info]');
+      await snap('c16-creature-' + t);
+      // a battle with the hungry lemmings: tap them on the field
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); const l = selLeader(), n = G.neutrals.filter((x) => !x.hunter && !x.boss && x.army.length).sort((a, b) => Math.hypot(a.x - l.x, a.y - l.y) - Math.hypot(b.x - l.x, b.y - l.y))[0];
+        l.x = n.x - 1; l.y = n.y; reveal(l.x, l.y, 3); Camera.centerOn(l.x, l.y, true); Render.reset(); BattleUI.begin(n); return n.id; })()`);
+      for (let k = 0; k < 40; k++) {
+        const who = await ev0(`(() => { const B = G.battle; if (!B || B.over) return 'over'; const s = stackById(B, B.active); return BattleRender.busy() ? 'busy' : s.side; })()`);
+        if (who === 'p' || who === 'over') break;
+        await sleep(400);
+      }
+      const q = await ev0(`(() => { const B = G.battle; const s = B && B.stacks.find((x) => x.side === 'p' && x.u === 'lemming'); if (!s) return null; const p = BattleRender.centre(s.c, s.r); return [p.x, p.y, s.att, UNITS.lemming.att + (B.lead ? B.lead.att : 0)]; })()`);
+      if (!q) log('ERROR ' + t + ': no lemmings on the field');
+      else { if (q[3] - q[2] !== 2) log('ERROR ' + t + ': the hungry lemmings\' Attack ' + q[2] + ', full ' + q[3]); await tap(q[0], q[1]); await sleep(400); }
+      await snap('c16-battle-' + t);
+      await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); return true; })()`);
+      // the eve of the Great Cooling, End day tapped: the pulse window says the Temperature and the CO₂
+      await ev(`(() => { const P = pulseDay(0); while (G.day < P - 1 && !G.result) { G.stock.sugar = Math.max(G.stock.sugar, 300); endDay(); }
+        UI.closeAll(); UI.clearToasts(); G.hunterAttack = null; Camera.centerOn(capital().x, capital().y, true); Render.reset(); HUD.update(); return G.day; })()`);
+      await tapAt('#endDay');
+      await waitFor(`UI.name === 'pulse'`, 20000);
+      await sleep(400);
+      if (await ev0('tempNow()') !== 20) log('ERROR ' + t + ': the Temperature is ' + await ev0('tempNow()') + ' after the Great Cooling');
+      await snap('c16-pulse-' + t);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Render.reset(); HUD.update(); return true; })()`);
+      await sleep(300);
+      await snap('c16-map-cool-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+  await ev(`(() => { I18N.set('en'); Settings.set('hints', true); Settings.set('science', 'basic'); return true; })()`);
 }
 
 // session 14c (c14-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter5.md › 14 "14c as built"): a chapter 5

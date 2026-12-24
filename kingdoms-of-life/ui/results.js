@@ -178,6 +178,8 @@ const ResultsUI = (() => {
     if (rec.crater) html += '<p>' + tr('The asteroid fell into the {biome} and left a huge crater there.', { biome: Txt.biome(biomeAt(rec.crater.x, rec.crater.y)) }) + '</p>';
     const bossN = rec.light && G.neutrals.find((n) => n.boss), bsd = bossN && typeof starveDayOf === 'function' ? starveDayOf(bossN) : null;
     if (bsd) html += '<p class="warn">' + tr('The Master of the Era starves in the dark on day {d}: beat it before then.', { d: bsd }) + '</p>';
+    // session 16c: the Temperature and the CO₂ of this step (chapter 6, ui/climate.js)
+    if (typeof ClimateUI !== 'undefined') html += ClimateUI.pulseHtml(k);
     if (rec.light && typeof LightUI !== 'undefined') html += LightUI.pulseHtml(rec.light) + '<div class="decide"><button class="btn" data-act="light">' + LightUI.icon(true) + ' ' + tr('Light') + '</button></div>';
     if (p.card && ATLAS[p.card]) html += '<div class="decide"><button class="btn" data-act="card">📖 ' + tr(ATLAS[p.card].title) + '</button></div>';
     return { html, cls: 'wide catWin pulseWin', actions: { light: () => UI.open('light'), threat: () => UI.open('threat'), card: () => UI.open('atlasCard', { id: p.card, back: { name: 'pulse', data: { k } } }) } };

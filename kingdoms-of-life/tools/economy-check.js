@@ -58,6 +58,10 @@
 // what endDay adds to each atom and molecule, day by day, in a game of each chapter 1–5; a settlement's building at level
 // 1 says "Top level for a settlement." and none asks for "the Colony Centre to level N"; a town's asks for the capital's
 // Centre; a settlement's Economy line (colonyFlows) is its SETTLE_C and it has a name of its own (colonyName).
+// Session 16c (spec/chapter6.md › 6.8, 9.2), every run: chapter 6 with warm creatures — the stock card's net with their
+// night food is what endDay changes (fed, and with the Sugar running out), each army and garrison pays its food over
+// 14 nights, the stock card names them ("Warm blood"), with no Sugar they are hungry and nobody dies, fed again they are
+// not, fat on the Leader (`warmFree`) feeds its army, chapters 1–5 have no warm creature.
 // Run: node kingdoms-of-life/tools/economy-check.js [--lime] [--quiet] [--ch1 | --ch2 | --ch3 | --ch4 | --ch5]
 
 const load = require('./sim-load');
@@ -433,6 +437,11 @@ var FIRE_RISK_O2;
     play('ch3', () => { newGame({ kingdom: 'flora', difficulty: 'medium', chapter: 3, seed: 9 }); Cheats.allBlueprints(); Cheats.assembleKnown(); Cheats.resources(); Cheats.buildAll(); }, 8);
     play('ch4', () => { newGame({ kingdom: 'reptiles', difficulty: 'medium', chapter: 4, seed: 11 }); Cheats.allBlueprints(); Cheats.assembleKnown(); Cheats.resources(); Cheats.buildAll(); }, 8);
     play('ch5', () => { newGame({ kingdom: 'sea', difficulty: 'medium', chapter: 5, seed: 13 }); Cheats.allBlueprints(); Cheats.assembleKnown(); Cheats.resources(); Cheats.buildAll(); }, 8);
+    // session 16c: chapter 6 with warm creatures in an army and a garrison (their night food is in the net), once fed and
+    // once with the Sugar running out (the hungry eat nothing: the net says so too)
+    const warm6 = () => { const l = selLeader(); l.army = [makeStack('lemming', 20), makeStack('northernBat', 8)]; capital().garrison.push(makeStack('mammoth', 8)); };
+    play('ch6', () => { newGame({ kingdom: 'arthropods', difficulty: 'medium', chapter: 6, seed: 15 }); warm6(); }, 10);
+    play('ch6-hungry', () => { newGame({ kingdom: 'reptiles', difficulty: 'medium', chapter: 6, seed: 17 }); warm6(); G.stock.sugar = 6; for (const c of G.colonies) { delete c.b.garden; delete c.b.meadow; } }, 6);
     // (b) a settlement on chapter 1's cold site, its Algae Garden at level 1
     newGame({ kingdom: 'arthropods', difficulty: 'medium', seed: 3 }); Cheats.resources(); G.bp.known.push('glucose'); Cheats.assembleKnown();
     const site = objectById('siteCold1'), g = guardOf(site); if (g) G.neutrals.splice(G.neutrals.indexOf(g), 1);
@@ -460,6 +469,62 @@ var FIRE_RISK_O2;
     return JSON.stringify({ bad, games, tops });
   })()`));
   console.log('\n== session 15c: the stock card\'s net a day = the stock\'s move (' + res.games.join(', ') + ' lines checked); a settlement\'s buildings: ' + res.tops.join(' '));
+  for (const b of res.bad) { console.log('FAIL ' + b); failed = true; }
+}
+
+// ── session 16c (spec/chapter6.md › 6.8, 9.2): warm blood eats Sugar every night ──
+// Chapter 6 on Medium, a Leader with chapter 5's start army of Mammals (20 lemmings, 8 northern bats: 0.7 Sugar a night)
+// and the capital's garrison of 8 mammoths (3.2): for 14 nights each army and garrison pays its food (round(food × 14)
+// ± 1, the stock stays whole); the stock card's "Warm blood" lines name each of them; with no Sugar and no plants
+// both are hungry, nobody dies, and once Sugar is back they eat and are hungry no more; a Leader with fat (the flag
+// `warmFree`) eats nothing; chapters 1–5 have no warm creature, so no night food.
+{
+  const ctx = load();
+  const res = JSON.parse(ctx.run(`(() => {
+    const bad = [], info = [];
+    newGame({ kingdom: 'arthropods', difficulty: 'medium', chapter: 6, seed: 21 });
+    const l = selLeader(), cap = capital();
+    l.army = [makeStack('lemming', 20), makeStack('northernBat', 8)];
+    cap.garrison.push(makeStack('mammoth', 8));
+    const paid = { army: 0, cap: 0 }, foodA = armyFood(l.army), foodC = armyFood(cap.garrison);
+    const f0 = dayFlows(), lines = f0.sugar.use.filter((e) => e.warm).map((e) => (e.leader ? 'army' : 'garrison') + ' ' + e.n);
+    if (!f0.sugar.use.some((e) => e.warm && e.col === cap.id) || !f0.sugar.use.some((e) => e.warm && e.leader === l.id)) bad.push('the stock card has no Warm blood line for both: ' + JSON.stringify(f0.sugar.use));
+    for (let d = 0; d < 14; d++) {
+      G.stock.sugar = 500;
+      const r = endDay();
+      for (const e of (r.warm && r.warm.ate) || []) { if (e.leader) paid.army += e.n; else paid.cap += e.n; }
+      if (r.warm && r.warm.hungry.length) bad.push('day ' + G.day + ': hungry with 500 Sugar');
+    }
+    const want = { army: Math.round(foodA * 14), cap: Math.round(foodC * 14) };
+    info.push('food a night: army ' + foodA + ', garrison ' + foodC + '; paid in 14 nights: army ' + paid.army + ' (food × 14 = ' + want.army + '), garrison ' + paid.cap + ' (' + want.cap + '); lines on the first night: ' + lines.join(', '));
+    if (Math.abs(paid.army - want.army) > 1 || Math.abs(paid.cap - want.cap) > 1) bad.push('the paid food is not the food of › 6.8: ' + JSON.stringify({ paid, want }));
+    if (Math.abs(foodA - 0.72) > 1e-9 || Math.abs(foodC - 3.2) > 1e-9) bad.push('the food a night: army ' + foodA + ' (want 0.72), garrison ' + foodC + ' (want 3.2)');
+    // no Sugar and no plants: hungry, nobody dies
+    G.stock.sugar = 0; G.stock.C = 0;
+    for (const c of G.colonies) { delete c.b.garden; delete c.b.meadow; }
+    for (const o of G.objects) if (o.t === 'source' && o.owner === 'player') o.owner = null;
+    const n0 = l.army.map((s) => s.n).concat(cap.garrison.map((s) => s.n)).join(',');
+    let hungryDays = 0;
+    for (let d = 0; d < 3; d++) { const r = endDay(); if (r.warm && r.warm.hungry.length) hungryDays++; }
+    const n1 = l.army.map((s) => s.n).concat(cap.garrison.map((s) => s.n)).join(',');
+    if (!cap.garrison.some((s) => s.u === 'mammoth' && s.hungry)) bad.push('the mammoths are not hungry with no Sugar');
+    if (n0 !== n1) bad.push('hunger took creatures: ' + n0 + ' → ' + n1);
+    if (!hungryDays) bad.push('nobody was hungry in 3 nights with no Sugar');
+    // Sugar back: they eat, nobody is hungry
+    G.stock.sugar = 100; endDay();
+    if (l.army.some((s) => s.hungry) || cap.garrison.some((s) => s.hungry)) bad.push('still hungry after a night with Sugar');
+    info.push('no Sugar: hungry on ' + hungryDays + ' of 3 nights, creatures ' + n0 + ' → ' + n1 + '; fed again: hungry ' + (l.army.concat(cap.garrison).some((s) => s.hungry)));
+    // fat on the Leader (the flag 16d's blueprint sets): its army eats nothing
+    MOLECULES.__fatTest = { bonus: { warmFree: true } }; l.mol = (l.mol || []).concat('__fatTest');
+    const wf = dayFlows().sugar.use.filter((e) => e.warm && e.leader);
+    G.stock.sugar = 0; const rf = endDay();
+    if (wf.length || l.army.some((s) => s.hungry) || !(rf.warm && rf.warm.free.length)) bad.push('fat: the army still eats ' + JSON.stringify(wf));
+    l.mol = l.mol.filter((m) => m !== '__fatTest'); delete MOLECULES.__fatTest;
+    // chapters 1–5: no warm creature in any line
+    for (let ch = 1; ch <= 5; ch++) for (const k of CHAPTERS[ch].kingdoms) for (const u of (KINGDOMS[k].lines[ch] || []).flat()) if (UNITS[u] && UNITS[u].warm) bad.push('chapter ' + ch + ' has a warm creature: ' + u);
+    return JSON.stringify({ bad, info });
+  })()`));
+  console.log('\n== session 16c: warm blood eats — ' + res.info.join('; '));
   for (const b of res.bad) { console.log('FAIL ' + b); failed = true; }
 }
 

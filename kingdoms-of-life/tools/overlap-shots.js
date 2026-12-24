@@ -50,6 +50,8 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // session 13a screens: earth-ch4, ch4-start, ch4-start-bottom, ch4-map, ch4-rift, ch4-desert (chapter 4's frame)
 // session 14a screens: earth-ch5, ch5-start, ch5-start-bottom, ch5-map, ch5-delta, ch5-gondwana (chapter 5's frame)
 // session 16a screens: earth-ch6, ch6-start, ch6-start-bottom, ch6-map, ch6-lake, ch6-shelf (chapter 6's frame)
+// session 16c screens: t16-hud, t16-temp, t16-temp-bottom, t16-stock, t16-hint, t16-hungry, t16-slot, t16-creature, t16-battle,
+// t16-pulse (chapter 6's climate and warm blood)
 // session 14b screens: b14-start, b14-battle, b14-unit, b14-nest (the dinosaurs, the 🌑 chip)
 // session 15b screens: s15b-settle, s15b-town, s15b-picked, s15b-dismiss, s15b-creature, s15b-signs, s15b-nest-signs,
 // s15b-leader, s15b-skill, s15b-join, s15b-battle (stacks and creature cards)
@@ -445,6 +447,41 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('ch6-lake');
       await ev(`(() => { UI.closeAll(); UI.open('biome', { x: 30, y: 3 }); return true; })()`);
       await snap('ch6-shelf');
+      // session 16c: chapter 6's climate and warm blood — the HUD with the Temperature chip, its card (and bottom), the
+      // stock card with the Sugar "i" open (Warm blood), the hint when tonight's Sugar will not feed them, the hungry
+      // toast after End day, the Leader card with the hungry slots, a hungry creature's card, a battle with the hungry
+      // stack picked, the Great Cooling's pulse window (Temperature and CO₂)
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Play.newGame('arthropods', 'medium', 6); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1;
+        const l = selLeader(); l.army = [makeStack('lemming', 20), makeStack('northernBat', 8)].concat(l.army.slice(0, 2)); capital().garrison.push(makeStack('mammoth', 8)); HUD.update(); return true; })()`);
+      await snap('t16-hud', 600);
+      await ev(`(() => { UI.open('temp'); return true; })()`);
+      await snap('t16-temp');
+      await scroll(4000); await snap('t16-temp-bottom');
+      await ev(`(() => { UI.closeAll(); UI.open('stock'); const b = document.querySelector('#win [data-act=flow][data-k=sugar]'); if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); return true; })()`);
+      await snap('t16-stock');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.stock.sugar = 1; delete capital().b.garden; delete capital().b.meadow; G.hints = {}; Settings.set('hints', true); ClimateUI.hintCheck(); return true; })()`);
+      await waitFor(`!!document.querySelector('#pop .mentor') && !document.getElementById('pop').hidden`, 4000);
+      await snap('t16-hint');
+      await ev(`(() => { UI.closeAll(); Settings.set('hints', false); G.hints.warmHungry = true; UI.clearToasts(); G.stock.sugar = 0; G.hunterAttack = null; Play.endDay(); return true; })()`);
+      await snap('t16-hungry', 600);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); UI.open('leader', { l: selLeader() }); return true; })()`);
+      await snap('t16-slot');
+      await ev(`(() => { document.querySelector('#win .slot[data-side=army][data-j="0"]').click(); document.querySelector('#win [data-act=info]').click(); return true; })()`);
+      await snap('t16-creature');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); const l = selLeader(), n = G.neutrals.filter((x) => !x.hunter && !x.boss && x.army.length).sort((a, b) => Math.hypot(a.x - l.x, a.y - l.y) - Math.hypot(b.x - l.x, b.y - l.y))[0];
+        l.x = n.x - 1; l.y = n.y; reveal(l.x, l.y, 3); Camera.centerOn(l.x, l.y, true); Render.reset(); BattleUI.begin(n); return true; })()`);
+      for (let k = 0; k < 40; k++) {
+        const who = await ev0(`(() => { const B = G.battle; if (!B || B.over) return 'over'; const s = stackById(B, B.active); return BattleRender.busy() ? 'busy' : s.side; })()`);
+        if (who === 'p' || who === 'over') break;
+        await sleep(400);
+      }
+      await ev(`(() => { const B = G.battle; const s = B && B.stacks.find((x) => x.side === 'p' && x.u === 'lemming'); if (s) { const q = BattleRender.centre(s.c, s.r); BattleUI.tap(q.x, q.y); } return true; })()`);
+      await snap('t16-battle', 500);
+      await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); const P = pulseDay(0); while (G.day < P - 1 && !G.result) { G.stock.sugar = Math.max(G.stock.sugar, 300); endDay(); }
+        UI.closeAll(); UI.clearToasts(); G.hunterAttack = null; HUD.update(); Play.endDay(); return true; })()`);
+      await waitFor(`UI.name === 'pulse' && !ResultsUI.catShowing`, 15000);
+      await snap('t16-pulse');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); return true; })()`);
       // session 14b: the dinosaurs — chapter 5's start card with the Reptiles picked, a battle of a Reptile army of chapter
       // 5 (the sauropod rising above its hex, the ground bird), an Oryctodromeus stack's card with its 🌑 chip, the Level
       // 1 Nest with the developed form open (its 🌑 chip in the numbers' line)

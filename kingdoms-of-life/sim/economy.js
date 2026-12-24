@@ -62,6 +62,8 @@ function endDay() {
   const made = typeof runProcesses === 'function' ? runProcesses() : null;
   // session 12c: the Peat Bogs bury what carbon they take after the night's molecules (sim/air.js)
   const bog = typeof runBogs === 'function' ? runBogs() : null;
+  // session 16c: warm blood eats Sugar at night, from what the day and the night's molecules left (sim/climate.js)
+  const warm = typeof feedWarm === 'function' ? feedWarm() : null;
   const hunters = typeof moveHunters === 'function' ? moveHunters() : null;
   G.day++;
   for (const l of G.leaders) l.mp = leaderMaxMp(l);
@@ -76,6 +78,7 @@ function endDay() {
   // made: runProcesses() → { made, o2, short }; hunters: moveHunters() → what they did ({ kind: 'source' | 'raid' | 'attack' … })
   const out = { day: G.day, inc, sugar, made, week, hunters, pulse };
   if (bog) out.bog = bog;
+  if (warm) out.warm = warm;
   if (starve) out.starve = starve;
   GameEvents.emit('dayEnd', out);
   return out;
@@ -121,6 +124,8 @@ function startWeek() {
 // English key for tr() (a building's name at its level, a source's name, 'Colony Centre', 'Soil bacteria' …), `col` a
 // colony id, `src` an object id, `leader` a Leader id; each list from the biggest. No change to G.
 // tools/economy-check.js checks that `net` is what endDay adds to the stock.
+// (session 16c: the warm creatures' night food is a `sugar` use `{ who, warm: true, leader | col, n }`; `sugar.hungry`
+// lists the armies and garrisons tonight's Sugar will not feed, `sugar.warmFood` their food a night: sim/climate.js)
 function dayFlows() {
   const out = {};
   for (const k of ['C', 'N', 'P', 'sugar', 'protein', 'dna']) out[k] = { make: [], use: [], net: 0 };
@@ -192,6 +197,14 @@ function dayFlows() {
       left -= n;
       add('C', 'use', { who: buildingName('peatBog', c.b.peatBog), col: c.id, key: 'peatBog', n });
     }
+  }
+  // session 16c: warm blood eats Sugar at night, after the molecules, from the Sugar the night leaves (sim/climate.js
+  // warmPlan): a line "Warm blood" for each army and garrison that eats tonight; those that will be hungry in `hungry`
+  if (typeof warmPlan === 'function') {
+    const wp = warmPlan((G.stock.sugar || 0) + out.sugar.net);
+    for (const e of wp.list) if (e.ate && e.pay > 0) add('sugar', 'use', e.leader ? { who: e.who, warm: true, leader: e.leader, n: e.pay } : { who: e.who, warm: true, col: e.col, n: e.pay });
+    if (wp.hungry.length) out.sugar.hungry = wp.hungry.map((e) => (e.leader ? { who: e.who, leader: e.leader, n: e.pay } : { who: e.who, col: e.col, n: e.pay }));
+    if (wp.list.length) out.sugar.warmFood = wp.food;
   }
   for (const k in out) { out[k].make.sort((a, b) => b.n - a.n); out[k].use.sort((a, b) => b.n - a.n); }
   return out;

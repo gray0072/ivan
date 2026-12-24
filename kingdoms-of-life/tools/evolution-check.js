@@ -39,6 +39,8 @@
 //     in words, a garrison's 🌑 count, Light 5 × the garden's Sugar and no forest, a garden refused in the dark (the way
 //     out: the survival list), the starving order (links 1–2 on day +1, none on +2, 3–4 on +3, each step once), a
 //     player's stack never removed by `starve`, sucrose's Nectar (half the Sugar), melanin's +2 Defence in water only.
+//   - session 16c, chapter 6's warm blood (spec/chapter6.md › 9.2): a hungry stack fights with −HUNGRY_ATT Attack in a
+//     battle (wild stacks never hungry), stays hungry after it, hunger takes no creature, a night with Sugar ends it.
 //   - session 14d, chapter 5's things on the map (spec/chapter5.md › 9.3, 8.2): the drift rafts stand on the two coasts
 //     as a pair; after the High Sea a land army has no way south and the refusal leads to the raft (its guard first);
 //     it walks onto the raft and drifts to the far coast (its day over), the same week the raft refuses with one way
@@ -742,6 +744,49 @@ function TIDE() { return run('TIDE_BONUS'); }
   })()`);
   for (const [name, got, want] of res) ok(got === want, `session 14c "${name}": got ${got}, want ${want}`);
   say(`session 14c: chapter 5's light and the dark — ${res.length} checks`);
+}
+// ── session 16c (spec/chapter6.md › 9.2): warm blood eats — a hungry stack fights with −HUNGRY_ATT Attack in a real
+// battle (its other numbers and a cold-blooded stack beside it unchanged, a wild stack never hungry), the battle keeps
+// it hungry, hunger never takes a creature at night, a night with Sugar makes it full again ──
+{
+  const res = run(`(() => {
+    const out = [], t = (name, got, want) => out.push([name, JSON.stringify(got), JSON.stringify(want)]);
+    newGame({ kingdom: 'arthropods', difficulty: 'medium', chapter: 6, seed: 4 });
+    const l = selLeader();
+    l.army = [makeStack('wolf', 6), makeStack(l.army[0].u, 10)];
+    const n = G.neutrals.find((x) => !x.boss && !x.hunter);
+    const stacksOf = () => makeBattle(battleOpts(l, n, 77, true)).stacks;
+    const full = stacksOf();
+    l.army[0].hungry = true; l.army[1].hungry = true;
+    const hung = stacksOf();
+    const w0 = full.find((s) => s.u === 'wolf'), w1 = hung.find((s) => s.u === 'wolf');
+    const c0 = full.find((s) => s.side === 'p' && s.u !== 'wolf'), c1 = hung.find((s) => s.side === 'p' && s.u !== 'wolf');
+    t('a hungry wolf: −HUNGRY_ATT Attack, the same Defence and Speed', [w0.att - w1.att, w1.def === w0.def, w1.speed === w0.speed, !!w1.hungry], [HUNGRY_ATT, true, true, true]);
+    // (the flag stands only on warm stacks: feedWarm sets it; a cold stack with it set by hand is hungry too, as data)
+    t('the wild stacks are never hungry', hung.filter((s) => s.side === 'n').some((s) => s.hungry), false);
+    delete l.army[1].hungry;
+    // a battle with the hungry wolf: it stays hungry after it (until a night it eats)
+    const can = startBattle(l, n);
+    if (can.ok) { quickResolve(); }
+    const wolf = l.army.find((s) => s.u === 'wolf');
+    t('after the battle the wolf (if alive) is still hungry', wolf ? !!wolf.hungry : true, true);
+    // hunger at night takes no creature; Sugar back: full again
+    newGame({ kingdom: 'arthropods', difficulty: 'medium', chapter: 6, seed: 4 });
+    const L = selLeader(); L.army = [makeStack('wolf', 6), makeStack('steppeHorse', 9)];
+    G.stock.sugar = 0; G.stock.C = 0;
+    for (const c of G.colonies) { delete c.b.garden; delete c.b.meadow; }
+    for (const o of G.objects) if (o.t === 'source' && o.owner === 'player') o.owner = null;
+    const before = L.army.map((s) => s.n).join(',');
+    const r = endDay();
+    t('no Sugar: both warm stacks hungry, nobody lost', [L.army.map((s) => !!s.hungry), L.army.map((s) => s.n).join(','), r.warm.hungry.length], [[true, true], before, 1]);
+    t('the food of a wolf (level 4) and a horse (level 3) a night', [warmFoodOf('wolf'), warmFoodOf('steppeHorse'), armyFood(L.army)], [WARM_FOOD[3], WARM_FOOD[2], Math.round((6 * WARM_FOOD[3] + 9 * WARM_FOOD[2]) * 1000) / 1000]);
+    G.stock.sugar = 50; endDay();
+    t('a night with Sugar: full again', L.army.map((s) => !!s.hungry), [false, false]);
+    t('a cold-blooded creature eats nothing', [warmFoodOf('trilobite'), isWarm('trilobite'), isWarm('wolf')], [0, false, true]);
+    return out;
+  })()`);
+  for (const [name, got, want] of res) ok(got === want, `session 16c "${name}": got ${got}, want ${want}`);
+  say(`session 16c: warm blood and hunger — ${res.length} checks`);
 }
 // ── session 14d (spec/chapter5.md › 9.3, 8.2): chapter 5's drift rafts, the Lookout's monkey puzzle, the crater and the
 // dwellings of other kingdoms ──

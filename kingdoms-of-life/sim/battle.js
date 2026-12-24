@@ -524,7 +524,10 @@ function endBattle() {
         if (!b) return st;
         const back = revive ? Math.round((b.n0 - b.n) * revive) : 0;
         res.revived += back;
-        return makeStack(st.u, b.n + back, st.v);
+        // (session 16c: a hungry stack stays hungry until a night it eats, sim/climate.js)
+        const ns = makeStack(st.u, b.n + back, st.v);
+        if (st.hungry) ns.hungry = true;
+        return ns;
       }).filter((st) => st.n > 0);
       res.exp = won ? Math.round(B.stacks.filter((s) => s.side === 'n').reduce((a, s) => a + s.n0 * s.hp, 0) / EXP_DIV) : 0;
       if (res.exp) gainExp(leader, res.exp);

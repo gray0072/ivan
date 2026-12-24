@@ -71,7 +71,9 @@ const Troops = (() => {
       html += '<button class="slot' + (on ? ' on' : '') + (bad ? ' bad' : '') + '" data-act="slot" data-side="' + side + '" data-j="' + j + '" aria-pressed="' + !!on + '" title="' + esc(plain(Txt.stack(s))) + '">' +
         unitPic(s.u, 34) + (o.names ? '<span class="sn"><b>' + s.n + '</b><small>' + Txt.unit(s.u) + '</small></span>' : '<b>' + s.n + '</b>') + marks(s, max) +
         // session 11b: the stack's realm in a chapter with both realms
-        (twoRealms() ? '<span class="rm">' + Txt.realmIcon(unitRealmKey(s.u)) + '</span>' : '') + '</button>';
+        (twoRealms() ? '<span class="rm">' + Txt.realmIcon(unitRealmKey(s.u)) + '</span>' : '') +
+        // session 16c: a hungry warm stack (no Sugar last night: −Attack, ui/climate.js)
+        (s.hungry && typeof ClimateUI !== 'undefined' ? ClimateUI.slotMark(s) : '') + '</button>';
     }
     return html + '</div>';
   }

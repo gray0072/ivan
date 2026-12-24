@@ -4137,4 +4137,31 @@ const TEXT_RU = {
   "Select": "Выбрать", // context: the button over another Leader on the map: makes it the selected Leader
   "{name} carries {mol} now: {bonus}": "{name} теперь несёт {mol}: {bonus}",
   "All {n} molecule slots of {name} are taken: take one off first.": "Все {n} ячейки для молекул у Вожака {name} заняты: сначала сними одну.",
+  // ── session 16c: chapter 6's climate and warm blood (ui/climate.js, data/hints.js warmHungry) ──
+  "Carbon dioxide: less than today (× {n})": "Углекислый газ: меньше, чем сегодня (× {n})",
+  "In the age of mammals the CO₂ fell step by step, and the Earth cooled from {a} °C to {b} °C: the Temperature chip shows it.": "В эпоху млекопитающих CO₂ падал шаг за шагом, и Земля остыла с {a} °C до {b} °C: это видно на значке Температуры.",
+  "Temperature: {n} °C": "Температура: {n} °C",
+  "Day": "День", // context: the column of the day in the Temperature card's table
+  "Temperature": "Температура",
+  "At the start": "В начале", // context: the first row of the Temperature card: the chapter's start
+  "Today, for comparison": "Сегодня, для сравнения",
+  "The mean temperature of the whole Earth. It falls step by step, as the carbon dioxide in the air falls.": "Средняя температура всей Земли. Она падает шаг за шагом, когда в воздухе становится меньше углекислого газа.",
+  "On day {d}: {name}. The Earth cools to {n} °C.": "В день {d}: {name}. Земля остынет до {n} °C.",
+  "Less CO₂ → colder → snow stays all summer → white ice sends the sunlight back → colder still.": "Меньше CO₂ → холоднее → снег не тает всё лето → белый лёд отражает солнечный свет → ещё холоднее.",
+  "The temperature only tells why: the steps of the ice age change the biomes (the threat map). Your plants take a little CO₂ out of the air, but they cannot cool the planet.": "Температура только объясняет почему: биомы меняют шаги ледникового периода (карта угрозы). Твои растения забирают из воздуха немного CO₂, но остудить планету они не могут.",
+  "Your warm-blooded creatures burn {n} Sugar a night to stay warm, in any frost.": "Твои теплокровные сжигают за ночь {n} сахара, чтобы не замёрзнуть в любой мороз.",
+  "Warm-blooded creatures (mammals and birds) stay warm in any frost, but they burn Sugar every night.": "Теплокровные (млекопитающие и птицы) не мёрзнут в любой мороз, но каждую ночь сжигают сахар.",
+  "heat": "тепло", // context: the product of respiration in the equation: sugar + oxygen → CO₂ + water + heat
+  "On the real Earth, rocks and buried plants took the CO₂ out of the air over millions of years.": "На настоящей Земле камни и погребённые растения забирали CO₂ из воздуха миллионы лет.",
+  "Temperature {a} °C → {b} °C": "Температура {a} °C → {b} °C",
+  "Hungry: −{n} Attack": "Голоден: −{n} к атаке",
+  "Hungry: no Sugar last night, −{n} Attack.": "Голоден: прошлой ночью не было сахара, −{n} к атаке.",
+  "Warm blood: it eats {f} Sugar a night to stay warm.": "Тёплая кровь: съедает за ночь {f} сахара, чтобы согреться.",
+  "This stack of {n}: {t} a night.": "Этот отряд из {n}: {t} за ночь.",
+  "Hungry: no Sugar last night. −{n} Attack until a night it eats.": "Голоден: прошлой ночью не было сахара. −{n} к атаке, пока не поест ночью.",
+  "Warm blood: {name}": "Тёплая кровь: {name}",
+  "Tonight the Sugar will not feed {list}: they will be hungry, −{n} Attack.": "Этой ночью сахара не хватит для: {list}. Они будут голодны, −{n} к атаке.",
+  "Warm blood ate {n} Sugar tonight: {list}.": "Тёплая кровь съела за ночь сахар: {n} ({list}).",
+  "No Sugar for {list}: they are hungry, −{n} Attack until a night they eat.": "Нет сахара для: {list}. Они голодны, −{n} к атаке, пока не поедят ночью.",
+  "Warm blood burns Sugar every night, and tonight there is not enough for {list}. Hungry creatures fight with −{a} Attack: make more Sugar.": "Тёплая кровь сжигает сахар каждую ночь, а этой ночью его не хватит для: {list}. Голодные существа бьются с −{a} к атаке: сделай больше сахара.",
 };

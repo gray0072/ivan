@@ -51,6 +51,8 @@ const CreatureUI = (() => {
     html += '<p><span class="phDot" style="background:' + BattleRender.PH_COLOR[U.body] + '"></span>' + Txt.body(U.body) + (typeof U.link === 'number' ? ' · ' + Txt.link(U.link) : '') + '</p>';
     for (const t of Txt.traits(u)) html += '<p>' + t + '</p>';
     if (typeof LightUI !== 'undefined') html += LightUI.darkLine(u, v);
+    // session 16c: warm blood — what it eats a night, and its hunger (ui/climate.js)
+    if (typeof ClimateUI !== 'undefined') html += ClimateUI.creatureLines(u, data.s);
     html += '<p class="fact">' + tr(U.fact) + '</p>';
     // Dismiss, last: a stack of a Leader or a colony that is still where it was
     const own = data.owner && data.s, arr = own ? (data.owner.garrison || data.owner.army) : null, i = arr ? arr.indexOf(data.s) : -1;

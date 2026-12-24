@@ -59,7 +59,10 @@ function battleStack(st, side, id, lead, cond, src) {
   if (lead && lead.landDef && cond && cond.includes('land')) def += lead.landDef;
   if (lead && lead.waterDef && cond && cond.includes('water')) def += lead.waterDef;
   if (u.speed > 0) speed = Math.max(1, speed); else speed = 0;
-  return {
+  // session 16c: a warm stack of the player that found no Sugar last night is hungry (sim/climate.js feedWarm)
+  const hungry = side === 'p' && !!st.hungry;
+  if (hungry) att = Math.max(0, att - HUNGRY_ATT);
+  const out = {
     id, side, u: st.u, v: st.v || null, n: st.n, n0: st.n, hurt: st.hurt || 0, c: 0, r: 0, src,
     hp: u.hp, att, def: Math.max(0, def), dmg: u.dmg.slice(), speed, shots: u.shots || 0, body, link: u.link, tier: u.tier,
     kingdom: stackKingdom(u, side, lead), traits, notol, price: u.cost.protein + u.cost.sugar,
@@ -67,6 +70,8 @@ function battleStack(st, side, id, lead, cond, src) {
     // (session 13b, the Reptiles' instincts, set only when used: bask, tail — the round of a Tail Drop —, boomTo — the
     // last round of a Boom's −Attack)
   };
+  if (hungry) out.hungry = true;
+  return out;
 }
 
 // the kingdom a stack fights as: a wild one with `kin` (session 10f: foraminifera, radiolarians) is the player's own
