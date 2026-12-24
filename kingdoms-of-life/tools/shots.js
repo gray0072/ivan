@@ -74,6 +74,8 @@
 //   asteroid's warning, the result with its reasons).
 //   Session 14h (h14-*, see h14 below; SHOTS_PART=h14): the tap model and the look of 15a–15d in chapter 5 (the raft, the
 //   meeting, the colonies' names, the crater, the fight card's strength bars).
+//   Session 16g (g16-*, see g16 below; SHOTS_PART=g16): the key moments of a chapter 6 Medium game of the Mammals (a guard
+//   fight with Together and Huddle, the warning before the Great Cooling, the result of a game that held only the north).
 
 const PICK = process.env.SHOTS ? process.env.SHOTS.split(',') : null;
 
@@ -119,6 +121,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 's15a') { await s15a({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'g14') { await g14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'h14') { await h14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'g16') { await g16({ phone, ev, ev0, sleep, log, tap, snap }); return; }
 
   for (const lang of ['en', 'ru']) {
     await ev(`I18N.set('${lang}'); Play.toStart && G && Play.toStart(); Start.show(); true`);
@@ -3522,6 +3525,114 @@ async function g14({ phone, ev, ev0, sleep, log, tap, snap }) {
       if (!(await ev0(`document.querySelector('#win').textContent.includes(tr('{list} starved in the dark: they need fresh food.').split('{')[1].slice(6, 30))`))) log('ERROR ' + t + ': the result does not say who starved in the dark');
       await snap('g14-result-' + t);
       await ev(bottom); await snap('g14-result-bottom-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+  await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
+}
+
+// session 16g (g16-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter6.md › 14 "16g as built"): the key
+// moments of a chapter 6 game of the Mammals on Medium (the hand-made map). (1) A guard fight with Together: the Leader
+// west of the Herd Dung's giant deer, a tap beside the guard draws the path, a second tap walks it and the fight card
+// opens; Fight → the battle with the stacks side by side and Together's lines; Huddle on the stack the deer will reach
+// (the bot's rule "Huddle when attacked"), then Auto → the result. (2) A warning before a pulse: hints on, End day by a
+// tap on the eve of "7 days before the Great Cooling" → the mentor's warning; its Threat map button → the threat card of
+// that step. (3) The result of a game that held only the north (as the bot's swedenHome): the capital with 8 lemmings,
+// an Amber Forest settlement and a Steppe one — End day on the end's eve → the ice age → the result (lost, 2 of 3
+// biomes: the ice sheet covered the Amber Forest) with its reasons. Logs ERROR when a tap target is missing or
+// under 40 px, or a step does not do what it should. SHOTS_PART=g16 runs only this part.
+async function g16({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]') || !e.getClientRects().length) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (r) { if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high'); await tap(r[0], r[1]); await sleep(400); return true; }
+    log('ERROR no ' + sel); return false;
+  };
+  const tapTile = async (x, y) => {
+    for (let k = 0; k < 20 && (await ev0(`!!Camera.glide`)); k++) await sleep(150);
+    const p = await ev0(`(() => { const p = Camera.toScreen(${x} + 0.5, ${y} + 0.5); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(450);
+  };
+  const waitFor = async (js, ms) => { for (let t = 0; t < ms; t += 200) { if (await ev0(js) === true) return true; await sleep(200); } log('ERROR timeout: ' + js); return false; };
+  const hintOn = (hid) => `[...document.querySelectorAll('.mentor')].some((e) => !!e.offsetParent && e.textContent.includes(tr(HINTS.${hid}.text).split('{')[0].slice(0, 14)))`;
+  const bottom = `(() => { const b = document.querySelector('#win .body'); if (b) b.scrollTop = 4000; return true; })()`;
+  const ourTurn = async () => {
+    for (let k = 0; k < 50; k++) {
+      const who = await ev0(`(() => { const B = G.battle; if (!B || B.over) return 'over'; const s = stackById(B, B.active); return BattleRender.busy() ? 'busy' : s.side; })()`);
+      if (who === 'p' || who === 'over') return who;
+      await sleep(400);
+    }
+    return 'timeout';
+  };
+  const tapStack = async (js) => {
+    const q = await ev0(`(() => { const B = G.battle, s = B && (${js}); if (!s) return null; const p = BattleRender.centre(s.c, s.r); return [p.x, p.y]; })()`);
+    if (!q) { log('ERROR no stack: ' + js); return false; }
+    await tap(q[0], q[1]); await sleep(500); return true;
+  };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', false); I18N.set('${lang}');
+        Play.newGame('warm', 'medium', 6, { fixedMap: true }); UI.closeAll(); UI.clearToasts(); G.map.seen.fill(1); G.stats.battles = 1;
+        const n = G.neutrals.find((x) => x.id === 'gDung'), l = selLeader(); l.x = n.x - 3; l.y = n.y; l.mp = 20; l.plan = null; l.level = 3; G.stock.sugar = 60;
+        l.army = [makeStack('lemming', 20, 'env'), makeStack('purgatorius', 16), makeStack('eurohippus', 8), makeStack('icaronycteris', 8)];
+        G.neutrals = G.neutrals.filter((x) => !x.hunter); Camera.zoom = 1.4; Camera.clamp(); Camera.centerOn(n.x, n.y, true); Render.reset(); Render.dirty(); HUD.update(); return true; })()`);
+      await sleep(600);
+      // (1) the fight with the giant deer of the Herd Dung: the first tap beside it draws the path into its zone, the second walks it
+      const g = await ev0(`(() => { const n = G.neutrals.find((x) => x.id === 'gDung'); return [n.x - 1, n.y]; })()`);
+      await tapTile(g[0], g[1]);
+      if (!(await ev0(`!!selLeader().plan && !!currentPath(selLeader())`))) log('ERROR ' + t + ': no path to the Herd Dung\'s guard');
+      await tapTile(g[0], g[1]);
+      await waitFor(`UI.name === 'fight'`, 8000);
+      await snap('g16-fight-' + t);
+      await tapAt('#win [data-act=fight]');
+      await sleep(900);
+      if (await ourTurn() !== 'p') log('ERROR ' + t + ': no turn of ours');
+      if (!(await ev0(`G.battle.stacks.filter((s) => s.side === 'p').every((s) => togetherOf(G.battle, s).n > 0)`))) log('ERROR ' + t + ': a stack stands with no friend beside it at the start');
+      await snap('g16-battle-' + t);
+      // Huddle on the stack nearest to the deer (the one they will strike first), as the bot does
+      await tapAt('[data-act=ins][data-id=huddle]');
+      await tapStack(`B.stacks.filter((s) => s.side === 'p' && s.n > 0).sort((a, b) => Math.min(...B.stacks.filter((e) => e.side === 'n').map((e) => hexDist(e, a))) - Math.min(...B.stacks.filter((e) => e.side === 'n').map((e) => hexDist(e, b))))[0]`);
+      if (!(await ev0(`G.battle.stacks.some((s) => s.side === 'p' && s.huddle > 0)`))) log('ERROR ' + t + ': Huddle did not work');
+      await sleep(300);
+      await snap('g16-huddle-' + t);
+      await tapAt('[data-act=auto]');
+      await waitFor(`UI.name === 'battleResult'`, 30000);
+      if (!(await ev0(`!!G.lastBattle && G.lastBattle.won`))) log('ERROR ' + t + ': the fight with the giant deer was lost');
+      await snap('g16-won-' + t);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); selLeader().picks = []; return true; })()`);
+      // (2) the warning a week before the Great Cooling
+      await ev(`(() => { UI.closeAll(); UI.clearToasts();
+        while (G.day < pulseDay(0) - 8 && !G.result) { G.stock.sugar = Math.max(G.stock.sugar, 100); G.hunterAttack = null; endDay(); }
+        Settings.set('hints', true); G.tutDone = Object.fromEntries(TUTORIAL_CH6.map((st) => [st.id, true])); Mentor.updateTut();
+        Object.assign(G.hints, { welcome6: true, ice6: true, warmNight6: true, warmHungry: true, iceHome6: true });
+        UI.closeAll(); UI.clearToasts(); G.neutrals = G.neutrals.filter((n) => !n.hunter); G.stock.sugar = 200; G.hunterAttack = null; capital().garrison = [makeStack('lemming', 10, 'env')];
+        Camera.zoom = 1; Camera.centerOn(capital().x, capital().y); Render.reset(); Render.dirty(); HUD.update(); return true; })()`);
+      await sleep(400);
+      await tapAt('#endDay');
+      await sleep(1200);
+      for (let k = 0; k < 6 && !(await ev0(hintOn('coolWarn6'))); k++) { await ev(`(() => { const b = document.querySelector('#pop [data-act=ok]') || document.querySelector('#win [data-act=close]'); if (b && b.offsetParent) b.click(); return true; })()`); await sleep(600); }
+      if (!(await ev0(hintOn('coolWarn6')))) log('ERROR ' + t + ': no warning of the Great Cooling on day ' + await ev0('G.day'));
+      await snap('g16-warn-' + t);
+      if (await ev0(`!!document.querySelector('#pop [data-act=go]')`)) { await tapAt('#pop [data-act=go]'); await waitFor(`UI.name === 'threat'`, 3000); await snap('g16-threat-' + t); }
+      else log('ERROR ' + t + ': the warning has no Threat map button');
+      // (3) the end of a game that held only the north: the capital with 8 lemmings, the Amber Forest and the Steppe settled
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Settings.set('hints', false);
+        while (G.day < G.catDay - 1 && !G.result) { G.stock.sugar = Math.max(G.stock.sugar, 100); G.hunterAttack = null; endDay(); }
+        G.neutrals = G.neutrals.filter((n) => !n.hunter); G.hunterAttack = null; UI.closeAll(); UI.clearToasts();
+        const col = (id, x, y, gar) => G.colonies.push({ id, x, y, capital: false, b: {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });
+        capital().garrison = [makeStack('lemming', 8, 'env'), makeStack('eurohippus', 4)];
+        col('gN', 7, 4, [makeStack('lemming', 12, 'env')]); col('gM', 20, 8, [makeStack('steppeHorse', 10, 'env')]);
+        Camera.zoom = 1; Camera.centerOn(capital().x, capital().y); Render.reset(); HUD.update(); return G.day; })()`);
+      await tapAt('#endDay');
+      await waitFor(`UI.name === 'catastrophe' && !ResultsUI.catShowing`, 14000);
+      await ev(`UI.clearToasts(); true`);
+      await snap('g16-cat-' + t);
+      await tapAt('#win [data-act=result]');
+      await waitFor(`UI.name === 'result'`, 2000);
+      await sleep(1200);
+      if (!(await ev0(`!G.result.passed && G.result.biomes.length === 2`))) log('ERROR ' + t + ': the result is not a loss with 2 biomes: ' + await ev0('JSON.stringify({ s: G.result.stars, b: G.result.biomes })'));
+      await snap('g16-result-' + t);
+      await ev(bottom); await snap('g16-result-bottom-' + t);
       await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
     }
   }

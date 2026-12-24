@@ -29,6 +29,8 @@
 //   --ch 5     the mistakes of chapter 5 (session 14g, MISTAKES_CH5: big creatures and no 🌑 in the garrisons, land
 //              settlers on the Lowland before the High Sea, the water Leader only on the Reef Shelf, no Sugar left on the
 //              asteroid's day, no drift raft after the High Sea); --md writes <!-- mistakes ch5 -->
+//   --ch 6     the mistakes of chapter 6 (session 16g, MISTAKES_CH6: no 🧊 in the capital, no Sugar for warm blood, a
+//              settlement in Antarctica before pulse 1, the Prairie before the bridge; six kingdoms); <!-- mistakes ch6 -->
 // Run it after changing a price, the start, a refusal, the advice line or the warnings of the town and the cards.
 
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -284,6 +286,31 @@ const MISTAKES_CH5 = [
     hook() { if (G.pulse >= 1 && !MK.seen.p1) { MK.seen.p1 = true; MK.before.push('the High Sea\'s hint: ' + HINTS.pulse1Sea5.text); } } }
 ];
 
+// session 16g, chapter 6 (`--ch 6`, spec/chapter6.md › 13): the child's common mistakes of the ice age; six kingdoms
+const MISTAKES_CH6 = [
+  { id: 'none', what: 'no mistake: the good bot as it is', hook: null },
+  { id: 'noIceHome', what: 'keeps no creatures that stand 🧊 in the capital (they all go with the Leaders)', opt: { noAir: true },
+    hook() { if (G.day === 15 || G.day === 35) { const w = warnsOf(UI.views.threat({}).html); MK.before.push('day ' + G.day + ' threat card: ' + (w.join(' / ') || 'no warning')); } } },
+  { id: 'noSugar', what: 'builds no Plant Meadow and keeps no Sugar for the warm creatures\' nights (they go hungry)', opt: { profile: 'hungry' },
+    hook() {
+      // (what the Sugar card says about tonight's meal — the stock card's line under its table, sim/economy.js dayFlows)
+      const h = dayFlows().sugar.hungry || [];
+      if (h.length && !MK.seen.hungry) { MK.seen.hungry = true; MK.before.push('day ' + G.day + ' the Sugar card: tonight\'s Sugar will not feed ' + h.map((e) => e.who).join(', ')); }
+    } },
+  { id: 'antarctica', what: 'founds a settlement in Antarctica before the Great Cooling (it is lost at pulse 1)',
+    hook() { kidSettleAt(['siteA1', 'siteA2'], (s, x) => !!s && canLive(x, condAt(s.x, s.y)), pulseDay(0) - 2); } },
+  { id: 'prairieEarly', what: 'sends its land Leader to the Prairie in the first weeks, before the sea falls (no way on foot yet)',
+    hook() {
+      if (G.day < 4 || G.day > 18 || (G.pulse || 0) >= 2) return;
+      const l = G.leaders.find((x) => armyRealms(x.army).includes('land') && !armyRealms(x.army).includes('water'));
+      if (!l) return;
+      G.sel = G.leaders.indexOf(l);
+      const s = objectById('siteP1');
+      if (!MK.seen.p) { MK.seen.p = true; const r = realmBlock(l, s.x, s.y); MK.before.push(r ? 'refused: ' + plain(Txt.why(r)) : findPath(l, s.x, s.y) ? 'the path goes there' : 'no path: the tap on the Prairie plans no way'); }
+      kidWalk(s.x, s.y);
+    } }
+];
+
 // the child's hands and eyes, defined in the game's context before the run
 function kidKit() {
   /* eslint-disable no-global-assign */
@@ -292,7 +319,10 @@ function kidKit() {
   // (session 11g2: and the two late warnings of chapter 2)
   // (session 14g: and chapter 5's — the dark, the home short of 🌑 creatures, the asteroid's warning, the colonies the
   // High Sea and the asteroid take)
-  const EXPLAIN = ['assembleBp', 'centre', 'sugarFloor', 'midCheck', 'firstShortage', 'airHome', 'noLand', 'dark5', 'capital5', 'impactWarn5', 'pulseRisk5', 'impactRisk5'];
+  // (session 16g: and chapter 6's — the end's 🧊, the home short of 🧊 creatures, the pulses' warnings and risks, the
+  // bridge, the hungry warm creatures)
+  const EXPLAIN = ['assembleBp', 'centre', 'sugarFloor', 'midCheck', 'firstShortage', 'airHome', 'noLand', 'dark5', 'capital5', 'impactWarn5', 'pulseRisk5', 'impactRisk5',
+    'ice6', 'iceHome6', 'coolRisk6', 'seaRisk6', 'bridge6', 'warmHungry', 'warmNight6'];
   UI.queue = (o) => { const id = String(o.id || '').replace(/^hint:/, ''); if (EXPLAIN.includes(id)) MK.after.push('hint ' + id); };
   globalThis.plain = (h) => String(h || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   globalThis.adviceNow = () => 'advice: ' + plain(ColonyUI.best(capital()).text);
@@ -408,7 +438,7 @@ function withUi() {
 // ── one game in a worker ──
 if (!isMainThread) {
   const { kingdom, seed, id, difficulty, nofix, chapter } = workerData;
-  const M = (chapter === 5 ? MISTAKES_CH5 : chapter === 4 ? MISTAKES_CH4 : chapter === 3 ? MISTAKES_CH3 : chapter === 2 ? MISTAKES_CH2 : MISTAKES).find((m) => m.id === id);
+  const M = (chapter === 6 ? MISTAKES_CH6 : chapter === 5 ? MISTAKES_CH5 : chapter === 4 ? MISTAKES_CH4 : chapter === 3 ? MISTAKES_CH3 : chapter === 2 ? MISTAKES_CH2 : MISTAKES).find((m) => m.id === id);
   const ctx = withUi();
   ctx.run(`I18N.set('en'); Settings.set('hints', true); newGame({ kingdom: '${kingdom}', difficulty: '${difficulty}', seed: ${seed}, chapter: ${chapter || 1} }); G.mentor = 'ada';`);
   ctx.run('(' + kidKit.toString() + ')()');
@@ -430,9 +460,9 @@ if (!isMainThread) {
 const SEEDS = +arg('--seeds', 6), ONLY = arg('--only', null), ONLY_K = arg('--kingdom', null);
 const NOFIX = process.argv.includes('--nofix');
 const LOG = process.argv.includes('--log'), MD = process.argv.includes('--md'), STORY = process.argv.includes('--story');
-const CH = +arg('--ch', 1);   // session 11g: the chapter (1, 2, 3, 4 or 5)
-const KINGDOMS = ['arthropods', 'sea', 'micro'].concat(CH >= 3 ? ['flora'] : [], CH >= 4 ? ['reptiles'] : []).filter((k) => !ONLY_K || k === ONLY_K);
-const LIST = (CH === 5 ? MISTAKES_CH5 : CH === 4 ? MISTAKES_CH4 : CH === 3 ? MISTAKES_CH3 : CH === 2 ? MISTAKES_CH2 : MISTAKES).filter((m) => m.id === 'none' || !ONLY || ONLY.split(',').includes(m.id));
+const CH = +arg('--ch', 1);   // session 11g: the chapter (1 to 6)
+const KINGDOMS = ['arthropods', 'sea', 'micro'].concat(CH >= 3 ? ['flora'] : [], CH >= 4 ? ['reptiles'] : [], CH >= 6 ? ['warm'] : []).filter((k) => !ONLY_K || k === ONLY_K);
+const LIST = (CH === 6 ? MISTAKES_CH6 : CH === 5 ? MISTAKES_CH5 : CH === 4 ? MISTAKES_CH4 : CH === 3 ? MISTAKES_CH3 : CH === 2 ? MISTAKES_CH2 : MISTAKES).filter((m) => m.id === 'none' || !ONLY || ONLY.split(',').includes(m.id));
 // Medium: the cost of the mistake; Easy (14 more days, K 2): can the game be won after it at all
 const DIFFS = ['medium', 'easy'];
 

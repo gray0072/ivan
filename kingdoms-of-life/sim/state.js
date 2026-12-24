@@ -174,6 +174,9 @@ function newGame({ kingdom, difficulty, chapter = 1, seed, fixedMap = false } = 
     G.objects.push(obj);
   }
   for (const n of pm.neutrals) {
+    // session 16g: `notFor` — a guard not placed for those kingdoms (chapter 6's musk oxen that come onto the dry Shelf
+    // at pulse 2: Flora's settlers there cannot fight them; the hunters' `notFor` below)
+    if ((n.notFor || []).includes(kingdom)) continue;
     const g = { id: n.id, x: n.x, y: n.y, army: neutralArmy(n, kingdom, D.neutral, diff), hunter: false, active: true,
       guards: n.guards || null, boss: !!n.boss, path: [] };
     // balance 4-5: a guard with `from: k` waits off the map until pulse k brings it (sim/chapter.js guardsCome: chapter

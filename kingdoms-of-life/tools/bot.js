@@ -90,6 +90,17 @@
 // the settlers hired on top) and a Leader that set out goes on while SETTLE_MIN settlers are left (no "home to hire
 // more" and back). Profiles bigGarrison (good, blind to the end's 🌑: its garrisons get its biggest creatures) and
 // lateDark (good, sees the 🌑 only from the asteroid's warning; balance 4-5: only from the impact, spec › 13.7).
+// Session 16g (chapter 6, spec/chapter6.md › 13; `--ch 6`): the blocks marked "chapter 6" (CH6, with CH56 for the rules
+// chapter 5 and 6 share; chapters 1–5 play as before). Six kingdoms (the Mammals: warm). The capital in the Lake Forest
+// counts with SETTLE_MIN 🧊 creatures (chapter 5's 🌑 rule with severeCold; HOME6: the Nest of the first tier with a 🧊
+// form is built first); the plan keeps the warm blood's food for a week above the settlers' Sugar (warmKeep; the Meadow
+// first for the Mammals); fat is assembled when in reach (warmFree) and glycerol for every kingdom; a Together kingdom
+// fights its battles itself (battle6/ins6: Alarm Call in round 1, Pack Hunt on the strongest enemy in reach, Huddle on the
+// stack most beset, only with Sugar to spare; `--opt '{"noIns":true}'` lets the auto battle fight, to compare); a site the
+// Shelf dries at pulse 2 is settled before it only by creatures of both stages; a site lost to hunters is the next one
+// settled again, with SETTLE_MIN settlers more (lostTo). Profiles: bigGarrison and lateDark (blind to the end's 🧊 until 7
+// days before it; `--opt '{"lateDay":N}'`), noCoat (never develops: no Nest variant, no egg), hungry (no Meadow, no fat)
+// and swedenHome (settles only the north: Scandinavia, blind to its ice sheet, and the sites above the Lake Forest). Profiles play Medium only.
 // Balance is tuned in the data (constants.js, data/), never in the rules.
 //
 //   node kingdoms-of-life/tools/bot.js [--seeds N] [--quick] [--md] [--log] [--fights] [--l2] [--only arthropods:medium:good[,sea:hard:good]]
@@ -105,6 +116,8 @@
 //   --ch 4   chapter 4 (session 13g: five kingdoms, the profiles thirsty and stayHome; its own section with --md)
 //   --ch 5   chapter 5 (session 14g: five kingdoms, the profiles bigGarrison and lateDark; its own section with --md;
 //            --opt '{"noRaft":true}' never drifts)
+//   --ch 6   chapter 6 (session 16g: six kingdoms, the profiles bigGarrison, lateDark, noCoat, hungry, swedenHome; its
+//            own section with --md); --alldiffs plays the profiles on every difficulty too
 //   --from N the first seed (session 13g: --from 25 --seeds 24 plays seeds 25–48); --opt '{"noTown":true}' passes
 //            options to the bot itself (noTown, leaveAll: to compare)
 //   --leave N  the good bot settles with N creatures of its founders (the biggest stacks first; the rest of a split
@@ -132,7 +145,9 @@ function botGame(opt) {
   // the Leader whose turn it is (a second one hatches in the Leader Incubator)
   let cur = null;
   // (chapter 5: bigGarrison and lateDark are good players in everything but the dark)
-  const GOOD = opt.profile === 'good' || opt.profile === 'bigGarrison' || opt.profile === 'lateDark', EVOLVES = GOOD || opt.profile === 'decent' || opt.profile === 'thirsty';
+  // (chapter 6, session 16g: noCoat, hungry and swedenHome are good players too, each with one flaw)
+  const NOCOAT = opt.profile === 'noCoat', HUNGRY = opt.profile === 'hungry', SWEDEN = opt.profile === 'swedenHome';
+  const GOOD = opt.profile === 'good' || opt.profile === 'bigGarrison' || opt.profile === 'lateDark' || NOCOAT || HUNGRY || SWEDEN, EVOLVES = GOOD && !NOCOAT || opt.profile === 'decent' || opt.profile === 'thirsty';
   // (--l2: the good bot hatches a second Leader in the Incubator; it settles towards another biome in parallel)
   const L2 = GOOD && !!opt.l2;
   // session 11g: chapter 2 (two realms; spec/chapter2.md › 13) — its own blocks below, each marked "chapter 2"; with
@@ -150,24 +165,35 @@ function botGame(opt) {
   // the Delta counts with SETTLE_MIN 🌑 creatures in its garrison (chapter 2's air-breathers rule, with the end's 🌑).
   // `bigGarrison` plays as good but never sees the 🌑 of the end (it fills the garrisons with its biggest creatures and
   // hires no 🌑 form on purpose); `lateDark` plays as good but sees the 🌑 only from the impact (balance 4-5; 14g: its warning)
-  const CH5 = G.chapter === 5, CH3P = CH3 || CH4 || CH5, CH4P = CH4 || CH5;
+  // session 16g: chapter 6 (spec/chapter6.md › 13) — its own blocks, each marked "chapter 6"; chapter 5's rules run there
+  // too (CH56: the capital lives and counts with SETTLE_MIN creatures of the end's conditions — 🧊 instead of 🌑 —, the
+  // guards on the way, no town), with the warm blood's Sugar, the Shelf that the sea's fall turns to land, the bridge
+  // to the Prairie only after pulse 2, fat and glycerol, the Mammals' instincts
+  const CH5 = G.chapter === 5, CH6 = G.chapter === 6, CH56 = CH5 || CH6, CH3P = CH3 || CH4 || CH56, CH4P = CH4 || CH56;
   // (balance 4-5: 14g's two fixes — the guards on the way, no coming home "to hire more" — in chapter 4 too: WAY;
   // `--opt '{"noWay4":true}'` plays chapter 4 without them, as 13g–14g did)
-  const WAY = CH5 || CH4 && !opt.noWay4;
+  const WAY = CH56 || CH4 && !opt.noWay4;
   const BIGG = opt.profile === 'bigGarrison', LATE = opt.profile === 'lateDark';
   // (chapter 5: the day of the impact's warning — the asteroid's day − 7)
   const WARN5 = CH5 ? pulseDay(1) - 7 : 0;
   // (balance 4-5: lateDark sees it only on the asteroid's day, spec/chapter5.md › 13.7 "nothing about the dark until the
   // impact"; 14g's table used the warning: `--opt '{"lateDay":7}'`)
   const LATE5 = CH5 ? pulseDay(1) - (opt.lateDay != null ? opt.lateDay : 0) : 0;
-  const blind = () => CH5 && (BIGG || LATE && G.day < LATE5);
+  // (chapter 6, session 16g: "late 🧊" — lateDark sees the end's 🧊 only from the last warning, a week before the end:
+  // the hint iceHome6; `--opt '{"lateDay":0}'`: only on the end's day)
+  const LATE6 = CH6 ? G.catDay - (opt.lateDay != null ? opt.lateDay : 7) : 0;
+  const blind = () => CH5 && (BIGG || LATE && G.day < LATE5) || CH6 && (BIGG || LATE && G.day < LATE6);
   // the conditions of a biome at the end as this player sees them (bigGarrison and lateDark before the warning: no 🌑)
-  const condAfterB = (b) => { const c = condAfter(b); return c && blind() ? c.filter((x) => x !== 'dark') : c; };
+  // (chapter 6: no 🧊)
+  // (chapter 6: swedenHome does not see the ice sheet over the Amber Forest — Scandinavia lives for it, as after pulse 1)
+  const condAfterB = (b) => { if (CH6 && SWEDEN && b === 'scandia') return condStage(b, 2); const c = condAfter(b); return c && blind() ? c.filter((x) => x !== (CH6 ? 'severeCold' : 'dark')) : c; };
   const HATCH = L2 || CH2 && opt.profile !== 'passive' && opt.profile !== 'wet' && !SWAMPY;
   const col = capital(), L = () => cur || selLeader(), log = [];
   const S = { won: 0, lost: 0, hunterWins: 0, hunterLosses: 0, settled: 0, lostSettl: 0, firstDna: null, evolved: [], joined: 0, carcass: 0, walls: 0, bed: 0,
     airDay: null, landDay: null, leader2: null, bogDay: null, o2Max: G.o2, fireMoves: 0, fires: 0, town: null, drinks: 0, cycad: null, roots: 0,
-    darkDay: null, rafts: 0 };
+    darkDay: null, rafts: 0, hungry: 0, fat: null, glycerol: null, ins: 0 };
+  // (chapter 6: the nights some warm creature of the player went hungry)
+  if (CH6) GameEvents.on('warmFed', (e) => { if (e.hungry.length) S.hungry++; });
   // (chapter 5: the drifts of the player's Leaders on a raft)
   if (CH5) GameEvents.on('moved', (e) => { if (e.jump && objectAt(e.leader.x, e.leader.y) && objectAt(e.leader.x, e.leader.y).t === 'raft') { S.rafts++; log.push('d' + G.day + ' raft ' + e.leader.id); } });
   // (chapter 4: the drinks of the player's Leaders at a waterhole or by the sea)
@@ -178,7 +204,9 @@ function botGame(opt) {
   const diesAtP1 = (n) => CH3P && !SWAMPY && !n.hunter && !n.boss && (G.pulse || 0) < 1 && !G.after && threatStep(biomeAt(n.x, n.y), 1) === 'yellow'
     && n.army.every((s) => !canLive(s, condStage(biomeAt(n.x, n.y), 1)));
   if (CH3) GameEvents.on('fire', () => { S.fires++; });
-  GameEvents.on('settlementLost', (e) => { if (e.why !== 'catastrophe') { S.lostSettl++; log.push('d' + G.day + ' lost ' + e.colony.site); } });
+  // (chapter 6: the sites a hunter took — the next settlement there gets every founder of the army, below)
+  const lostTo = {};
+  GameEvents.on('settlementLost', (e) => { if (e.why !== 'catastrophe') { S.lostSettl++; log.push('d' + G.day + ' lost ' + e.colony.site); if (e.colony.site) lostTo[e.colony.site] = (lostTo[e.colony.site] || 0) + 1; } });
   const lostSrc = [];
   GameEvents.on('sourceLost', (e) => lostSrc.push(e.obj.id));
   // the guards of the placed map (session 10e: the things of the map are dealt by the seed) and what they guard
@@ -225,7 +253,7 @@ function botGame(opt) {
   // carbon and short of nitrogen, the Exchange turns one into the other —; the Plant Meadow before the Algae Garden,
   // whose swamp stops at pulse 1)
   // (chapter 5: the capital's Delta becomes 🌑 at the end — the Nest of its first 🌑 creature)
-  const AIR_COND = CH3 || CH5 ? condAfter(biomeAt(col.x, col.y)) : ['land'];
+  const AIR_COND = CH3 || CH56 ? condAfter(biomeAt(col.x, col.y)) : ['land'];
   const AIR_TIER = CH2 ? [1, 2, 3, 4, 5].find((t) => canLive(baseUnitOf(G.kingdom, t), null, AIR_COND) || canLive(devUnitOf(G.kingdom, t), 'env', AIR_COND)) : 0;
   const CORE = CH2 ? 7 : L2 ? 8 : 7;
   // (chapter 4, 13.4: the capital in the rift dies at the end, so no Nest is built for its garrison; the Gene Vault, the
@@ -233,7 +261,13 @@ function botGame(opt) {
   // garden, the factory and Nests 1–2)
   // (chapter 5, 13.1–13.2: chapter 4's order — every kingdom's first 🌑 creature is of the Level 1 Nest, which stands at
   // the start; the Gene Vault opens its variant)
-  const PLAN = CH4P
+  // (chapter 6, 13: chapter 5's order with the Nest of the capital's first 🧊 creature early — the Sea Dwellers' ringed
+  // seal is of Nest 3 —; the Mammals build the Plant Meadow first (warm blood eats Sugar every night); hungry never
+  // builds a Meadow)
+  const HOME6 = CH6 ? [1, 2, 3, 4, 5].find((t) => canLive(baseUnitOf(G.kingdom, t), null, AIR_COND) || canLive(devUnitOf(G.kingdom, t), 'env', AIR_COND)) || 1 : 0;
+  const PLAN6 = (G.kingdom === 'warm' ? [['meadow', 2]] : []).concat([['genes', 1], ['nest' + HOME6, 1], ['centre', 2], ['exchange', 1], ['incubator', 1], ['nest3', 1], ['meadow', 2], ['protein', 2], ['garden', 2],
+    ['genes', 2], ['centre', 3], ['protein', 3], ['meadow', 3], ['nest4', 1], ['genes', 3], ['nest5', 1]]).filter((e) => !(HUNGRY && e[0] === 'meadow'));
+  const PLAN = CH6 ? PLAN6 : CH4P
     ? [['genes', 1], ['centre', 2], ['exchange', 1], ['incubator', 1], ['nest3', 1], ['meadow', 2], ['protein', 2], ['garden', 2],
       ['genes', 2], ['centre', 3], ['protein', 3], ['meadow', 3], ['nest4', 1], ['genes', 3], ['nest5', 1]]
     : CH3
@@ -252,11 +286,45 @@ function botGame(opt) {
   const fight = (n, why) => {
     const hunter = n.hunter, before = armyCount(L().army), e = battleEstimate(L(), n), r = startBattle(L(), n);
     if (!r.ok) return null;
-    const res = quickResolve();
+    // (chapter 6: the Mammals use their instincts; --opt '{"noIns":true}' fights as the auto battle)
+    const res = CH6 && KINGDOMS[G.kingdom].battleRule === 'together' && !opt.noIns ? battle6() : quickResolve();
     if (res.won) { S.won++; if (hunter) S.hunterWins++; } else { S.lost++; if (hunter) S.hunterLosses++; }
     log.push('d' + G.day + ' ' + (res.won ? 'beat ' : 'LOST to ') + n.id + (why ? ' (' + why + ')' : '') + (LOGFIGHTS ? ' [est ' + e.ratio.toFixed(2) + ' lost ' + (before - armyCount(L().army)) + '/' + before + ']' : ''));
     return res;
   };
+  // (chapter 6, 13: the Mammals' instincts in a battle — the auto battle never uses them, sim/instincts.js: Alarm Call in
+  // round 1, Pack Hunt on the strongest enemy stack the acting stack can reach, else Huddle on the stack with the most
+  // enemies beside it ("when attacked"); one a round, only with the Sugar of the next week's nights kept (and 4).
+  // Side by side at the start is the deploy rule already, DEPLOY_ROWS_TOGETHER)
+  function battle6() {
+    const B = G.battle;
+    B.silent = true;
+    for (let i = 0; i < 2000 && !B.over; i++) {
+      const s = stackById(B, B.active);
+      if (s && s.side === 'p' && B.insRound !== B.round) ins6(B, s);
+      if (B.over) break;
+      if (!bAuto(B).ok) { B.over = { won: false, stall: true }; break; }
+    }
+    B.silent = false;
+    return endBattle();
+  }
+  function ins6(B, s) {
+    const spare = G.stock.sugar - 4 - Math.ceil(7 * warmNow().food);
+    const ok = (id) => KINGDOMS[G.kingdom].instincts.includes(id) && canInstinct(B, id).ok && instinctCost(B, id) <= spare;
+    const foes = B.stacks.filter((e) => e.side !== 'p' && e.n > 0), mine = B.stacks.filter((e) => e.side === 'p' && e.n > 0);
+    let a = null;
+    if (B.round === 1 && ok('alarmCall')) a = { t: 'instinct', id: 'alarmCall' };
+    else if (ok('packHunt')) {
+      const t = foes.filter((e) => hexDist(e, s) <= speedOf(B, s) + 1).sort((x, y) => y.n * y.hp - x.n * x.hp)[0];
+      if (t) a = { t: 'instinct', id: 'packHunt', target: t.id };
+    }
+    if (!a && ok('huddle')) {
+      const near = (m) => foes.filter((e) => hexDist(e, m) <= 1).length;
+      const t = mine.filter((m) => near(m) > 0).sort((x, y) => near(y) - near(x))[0];
+      if (t) a = { t: 'instinct', id: 'huddle', target: t.id };
+    }
+    if (a && bAct(B, a).ok) S.ins++;
+  }
   // session 8a: a neutral that offers to join (HMM3) is taken into the army when the Sugar allows, with the Sugar of a
   // settlement and a margin kept (a child takes the free creatures); else it is fought as before (passive: always fought)
   const meet = (n, why) => {
@@ -512,7 +580,7 @@ function botGame(opt) {
       // (chapter 2: the guard that closes the way is fought when sure)
       // (chapter 3, 13.2: a guard that dies at pulse 1 by itself is fought on the way only when cheap)
       // (chapter 5, good, session 14g: a guard on the way to its target — counted in its settlers — when sure with a margin)
-      if (z) { if (z.x === x && z.y === y) return 'there'; if (diesAtP1(z) ? cheap(z) : GOOD ? (z.hunter ? safe(z) : cheap(z) || z === gate && sure(z) || CH5 && !!target && sureCh2(z)) : sure(z)) meet(z, z === gate ? 'the way' : 'on the way'); else return 'blocked'; }
+      if (z) { if (z.x === x && z.y === y) return 'there'; if (diesAtP1(z) ? cheap(z) : GOOD ? (z.hunter ? safe(z) : cheap(z) || z === gate && sure(z) || CH56 && !!target && sureCh2(z)) : sure(z)) meet(z, z === gate ? 'the way' : 'on the way'); else return 'blocked'; }
     }
     return 'tired';
   };
@@ -542,10 +610,13 @@ function botGame(opt) {
   // with creatures that live there now, after pulse 1 and at the end: its conditions are all three together; after
   // pulse 1 a site's conditions now are its tile's)
   const p1Turns = (id) => CH4P && !SWAMPY && !G.pulse && !G.after && threatStep(biomeAt(objectById(id).x, objectById(id).y), 1) === 'yellow';
-  const allStages = (b) => [...new Set([...BIOMES[b].cond, ...(condStage(b, 1) || []), ...(condAfterB(b) || [])])];
-  const condNow = (id) => { const o = objectById(id), b = biomeAt(o.x, o.y); return p1Turns(id) ? allStages(b) : CH4P ? condAt(o.x, o.y) : BIOMES[b].cond; };
+  // (chapter 6: the Shallow Shelf, sea now and land after the sea falls at pulse 2, the same way before pulse 2: its
+  // settlers live in both realms and in the end's 🧊 — the seals, the penguins, the permafrost bacteria)
+  const p2Dries = (id) => CH6 && pulsesDone() < 2 && (catPulses()[1].dries || []).includes(biomeAt(objectById(id).x, objectById(id).y));
+  const allStages = (b) => [...new Set([...BIOMES[b].cond, ...(condStage(b, 1) || []), ...(CH6 ? condStage(b, 2) || [] : []), ...(condAfterB(b) || [])])];
+  const condNow = (id) => { const o = objectById(id), b = biomeAt(o.x, o.y); return p1Turns(id) || p2Dries(id) ? allStages(b) : CH4P ? condAt(o.x, o.y) : BIOMES[b].cond; };
   // (chapter 5: bigGarrison, and lateDark before the warning, do not see the end's 🌑)
-  const condThen = (id) => { const o = objectById(id), b = biomeAt(o.x, o.y); return p1Turns(id) ? allStages(b) : condAfterB(b); };
+  const condThen = (id) => { const o = objectById(id), b = biomeAt(o.x, o.y); return p1Turns(id) || p2Dries(id) ? allStages(b) : condAfterB(b); };
   // the open nest creatures that live in a condition set → [{ tier, u, v }]
   const livers = (cond) => {
     const out = []; for (let t = 1; t <= 5; t++) if (G.colonies.some((c) => c.b['nest' + t])) for (const x of nestUnits(t)) if (canLive(x.u, x.v, cond)) out.push({ tier: t, u: x.u, v: x.v });
@@ -565,8 +636,10 @@ function botGame(opt) {
   };
   const inArmy = (list) => L().army.filter((s) => list.some((k) => k.u === s.u && k.v === s.v)).reduce((a, s) => a + s.n, 0);
   // (chapter 5: bigGarrison, and lateDark before the warning, count a settlement as the end would find it without 🌑)
-  const covered = () => (!blind() ? survivingBiomes() : [...new Set(G.colonies.filter((c) => !c.dead && (!c.capital || capitalCounts())
-    && c.garrison.filter((s) => canLive(s, condAfterB(biomeAt(c.x, c.y)))).reduce((a, s) => a + s.n, 0) >= SETTLE_MIN).map((c) => biomeAt(c.x, c.y)))]);
+  // (chapter 6: swedenHome counts its Amber Forest settlement as one that lives)
+  const swedenHas = () => (CH6 && SWEDEN ? G.colonies.filter((c) => !c.dead && !c.capital && biomeAt(c.x, c.y) === 'scandia' && c.garrison.reduce((a, s) => a + s.n, 0) >= SETTLE_MIN).map(() => 'scandia') : []);
+  const covered = () => [...new Set((!blind() ? survivingBiomes() : [...new Set(G.colonies.filter((c) => !c.dead && (!c.capital || capitalCounts())
+    && c.garrison.filter((s) => canLive(s, condAfterB(biomeAt(c.x, c.y)))).reduce((a, s) => a + s.n, 0) >= SETTLE_MIN).map((c) => biomeAt(c.x, c.y)))]).concat(swedenHas()))];
   const skip = {};
   const want = () => Math.min(chapterData().K[G.difficulty] + 1, biomesAfter().length);
   let target = null;
@@ -583,7 +656,10 @@ function botGame(opt) {
     SITES.forEach((id) => {
       const o = objectById(id);
       // (chapter 4: stayHome settles the rift, its home, though it dies at the end)
-      if (!o || !stays(id) && !(CH4 && SWAMPY) || colonyAt(o.x, o.y) || (skip[id] || 0) > G.day) return;
+      if (!o || !stays(id) && !(CH4 && SWAMPY) && !(CH6 && SWEDEN && biomeAt(o.x, o.y) === 'scandia') || colonyAt(o.x, o.y) || (skip[id] || 0) > G.day) return;
+      // (chapter 6: swedenHome holds only the north — Europe, Scandinavia, the Steppe and the northern seas, the rows above
+      // the ridge of Africa)
+      if (CH6 && SWEDEN && o.y > 13) return;
       // (chapter 3: no colony in a marked fire patch that week; swampy settles only the swamp, with what lives there now)
       if (CH3 && G.fire && firePatchAt(o.x, o.y)) return;
       if (SWAMPY) { if (biomeAt(o.x, o.y) !== biomeAt(col.x, col.y) || !wayToLive(condNow(id)) || wayToLive(condNow(id)).kind !== 'hire') return; }
@@ -596,7 +672,7 @@ function botGame(opt) {
       const then = condThen(id), now = condNow(id);
       const w1 = SWAMPY ? wayToLive(now) : wayToLive(then), w0 = wayToLive(now);
       if (!w1 || !w0) return;
-      if (opt.profile === 'lazy' && (w1.kind === 'evolve' || w0.kind === 'evolve')) return;
+      if ((opt.profile === 'lazy' || NOCOAT) && (w1.kind === 'evolve' || w0.kind === 'evolve')) return;
       const gd = guardOf(o), e = gd && hasArmy(L()) ? battleEstimate(L(), gd) : null;
       // (chapter 2: a site whose settlers' Nest is not built yet, or wants more O₂, waits behind the others)
       const later = CH2 && [w0, w1].some((w) => !col.b['nest' + w.tier] || UNITS[w.u].o2 > G.o2) ? 4 : 0;
@@ -610,7 +686,9 @@ function botGame(opt) {
         if (wg.none) { if (!CH5 || opt.noRaft || !raftWay(L(), o)) return; way += 4; }
         for (const z of wg) { const ez = hasArmy(L()) ? battleEstimate(L(), z) : null; if (ez && ez.wins < ez.runs) way += 2 + 3 * ez.ratio; }
       }
-      const score = 0.6 * farOf(id) / mp + (needOf(id).two ? 2 : 0) + (e && e.wins < e.runs ? 2 + 3 * e.ratio : 0) + later + wait1 + way;
+      // (chapter 6: swedenHome settles Scandinavia first)
+      const sw = CH6 && SWEDEN && biomeAt(o.x, o.y) === 'scandia' ? -3 : 0;
+      const score = 0.6 * farOf(id) / mp + (needOf(id).two ? 2 : 0) + (e && e.wins < e.runs ? 2 + 3 * e.ratio : 0) + later + wait1 + way + sw;
       if (score < bs) { bs = score; best = id; }
     });
     return best;
@@ -687,13 +765,15 @@ function botGame(opt) {
     if (S.airDay === null && airOf(col.garrison) >= SETTLE_MIN) S.airDay = G.day;
     // (chapter 5: the day the capital's garrison had SETTLE_MIN 🌑 creatures — what the end really asks)
     if (CH5 && S.darkDay === null && darkCount(col.garrison) >= SETTLE_MIN) S.darkDay = G.day;
+    // (chapter 6: the day it had SETTLE_MIN creatures that stand the end's 🧊)
+    if (CH6 && S.darkDay === null && col.garrison.filter((s) => canLive(s, AIR_COND)).reduce((a, s) => a + s.n, 0) >= SETTLE_MIN) S.darkDay = G.day;
     if (!need || GOOD && roleOf(L()) === 'water' && hasArmy(L()) && landWaits()) return;
     const spare = (s) => (canLive(s, capAfter()) ? Math.max(0, Math.min(s.n, airOf(col.garrison) - SETTLE_MIN)) : s.n);
     for (const group of need.two ? [need.found, need.keep] : [need.keep]) {
       const k = group.find((g) => !g.had);
       if (!k || !col.b['nest' + k.tier]) continue;
       const have = inArmy(group) + col.garrison.filter((s) => group.some((g) => g.u === s.u && g.v === s.v)).reduce((a, s) => a + spare(s), 0);
-      hireN(k.tier, k.v, SETTLE_MIN + 4 + (GOOD ? guardLoss(plan) : 0) - have, keep, keepP);
+      hireN(k.tier, k.v, SETTLE_MIN + 4 + (GOOD ? guardLoss(plan) : 0) + (CH6 && GOOD && lostTo[plan] ? SETTLE_MIN : 0) - have, keep, keepP);
     }
   }
   // at home the Leader takes the garrison's stacks of its realm (the water Leader a creature that also lives on land only
@@ -775,7 +855,7 @@ function botGame(opt) {
       // (chapter 4, 13.4: the capital dies at the end — the first land settlement that lives on becomes the town at once)
       if (CH3 && !homeLostWet()) return null;
       // (chapter 5: the capital lives on — with its 🌑 garrison — so no town is raised)
-      if (CH5) return null;
+      if (CH56) return null;
       const c = settlements().filter((x) => isLandColony(x) && survivesAfter(x)).sort((a, b) => a.day - b.day)[0];
       if (!c) return null;
       const r = canBuild(c, 'townHall');
@@ -820,12 +900,15 @@ function botGame(opt) {
     // never thirsty)
     // (chapter 5: chlorophyll — Sugar a night while there is light — on each Leader, melanin — Defence in water — on the
     // water Leaders, sucrose — wild groups join for half the Sugar — on each Leader)
-    if (CH4P && EVOLVES && !THIRSTY) for (const id of CH5 ? ['chlorophyll', 'melanin', 'sucrose'] : ['trehalose', 'salt']) {
+    // (chapter 6, 13: fat — the army's warm creatures eat nothing at night — on each Leader with warm creatures (hungry
+    // never: it does not mind the food), glycerol — no harm from ❄ and 🧊 — on each Leader)
+    if (CH4P && (EVOLVES || CH6 && NOCOAT) && !THIRSTY) for (const id of CH6 ? (HUNGRY ? ['glycerol'] : ['fat', 'glycerol']) : CH5 ? ['chlorophyll', 'melanin', 'sucrose'] : ['trehalose', 'salt']) {
       if (!G.bp.known.includes(id)) continue;
       for (const l of G.leaders) {
         if (l.mol.includes(id) || l.mol.length >= MOLECULE_SLOTS || id === 'trehalose' && roleOf(l) !== 'land' || id === 'melanin' && roleOf(l) !== 'water') continue;
+        if (id === 'fat' && !l.army.some((s) => s.n > 0 && isWarm(s))) continue;
         if (G.bp.store[id]) equip(l, id);
-        else if (!shortOf(MOLECULES[id].cost) && canAssemble(id).ok && assemble(id, asmSolve(id), l).ok) log.push('d' + G.day + ' ' + id + ' on ' + l.id);
+        else if (!shortOf(MOLECULES[id].cost) && canAssemble(id).ok && assemble(id, asmSolve(id), l).ok) { log.push('d' + G.day + ' ' + id + ' on ' + l.id); if (CH6 && S[id] === null) S[id] = G.day; }
       }
     }
     // the next settlement, even while the near goals last; a guard too strong for the army: creatures before buildings
@@ -893,8 +976,8 @@ function botGame(opt) {
     // (chapter 5, 13.1: the capital's first 🌑 creature the same way — its variant first; not seen by bigGarrison, nor by
     // lateDark before the warning)
     let homeDna = false;
-    if ((CH3 || CH5) && EVOLVES) {
-      const HC = CH5 ? capAfter() : AIR_COND;
+    if ((CH3 || CH56) && EVOLVES) {
+      const HC = CH56 ? capAfter() : AIR_COND;
       const w = wayToLive(HC);
       if (w && w.kind === 'evolve' && canEvolve(w.tier, w.v).ok) { evolve(w.tier, w.v); S.evolved.push('d' + G.day + ':' + w.tier + w.v); log.push('d' + G.day + ' evolve ' + w.tier + w.v + ' (home)'); }
       const w2 = wayToLive(HC);
@@ -922,7 +1005,9 @@ function botGame(opt) {
     // hire: first what the next settlement lacks (its founders, its keepers, a spare stack on the Muddy Floor), then
     // the strongest; the Sugar to found the settlement stays in the stock
     const need = plan ? needOf(plan) : null;
-    const reserve = plan ? SETTLE_SUGAR : 0;
+    // (chapter 6, 13: the Sugar of the warm creatures' nights for the next week stays in the stock — not hungry)
+    const warmKeep = CH6 && !HUNGRY ? Math.ceil(7 * warmNow().food) : 0;
+    const reserve = (plan ? SETTLE_SUGAR : 0) + warmKeep;
     const hireN = (tier, v, want, keep = reserve + (core ? nextCost : 0), keepP = 0) => {
       const u = nestUnit(tier, v).u, n = Math.min(want, maxHire(col, tier, v), Math.floor((G.stock.sugar - keep + 1e-9) / unitPrice(u).sugar),
         Math.floor((G.stock.protein - keepP + 1e-9) / unitPrice(u).protein));
@@ -1040,7 +1125,12 @@ function botGame(opt) {
   // Garden) and the Weathered Rock (P); stayHome only the free two)
   // (chapter 5: the Delta Mud and the Swamp Cypress Litter — free, in the Delta —, then good the Dung Field (N) and the
   // chlorophyll blueprint for a land Leader, the Chalk Ooze for a water one; decent the blueprint or the Ooze only)
-  const GOALS = CH5 ? [['tile', 'srcMud'], ['tile', 'srcCypress']].concat(roleOf(G.leaders[0]) === 'land' ? (GOOD ? near(['gDung', 'gChloro']) : [['guard', 'gChloro']])
+  // (chapter 6: the Lake Mud (N) and the Leaf Litter (C) — free, by the capital —, then good the Herd Dung (N) and the
+  // glycerol blueprint for a land Leader, the Kelp Forest (C) and the Whale Pump (N, P) for a water one; decent the
+  // blueprint only)
+  const GOALS = CH6 ? [['tile', 'srcMud'], ['tile', 'srcLitter']].concat(roleOf(G.leaders[0]) === 'land' ? (GOOD ? near(['gDung', 'gGlycerol']) : [['guard', 'gGlycerol']])
+    : (GOOD ? near(['gKelp', 'gUp']) : []), [['home']])
+    : CH5 ? [['tile', 'srcMud'], ['tile', 'srcCypress']].concat(roleOf(G.leaders[0]) === 'land' ? (GOOD ? near(['gDung', 'gChloro']) : [['guard', 'gChloro']])
     : (GOOD ? near(['gChalk']) : []), [['home']])
     : CH4 ? [['tile', 'srcReeds'], ['tile', 'srcMud']].concat(SWAMPY ? [] : roleOf(G.leaders[0]) === 'land' ? (GOOD ? near(['gWax', 'gRock']) : [['guard', 'gWax']]) : [], [['home']])
     : CH3 ? [['tile', 'srcPeat']].concat(GOOD ? near(['gUp', 'gCoal']) : [['guard', 'gCoal']], [['home']])
@@ -1056,7 +1146,11 @@ function botGame(opt) {
   // Leader the wax, the Weathered Rock, the salt (before pulse 1), trehalose and the two litters)
   // (chapter 5: the water Leader the Chalk Ooze (C, P), the Polar Upwelling (N, P), the melanin blueprint and the Rudist
   // Reef (dies at the impact); the land Leader the Dung Field (N), chlorophyll and the Conifer Litter)
-  const SIDES = CH5 ? { water: [['guard', 'gChalk'], ['guard', 'gUp'], ['guard', 'gMelanin'], ['guard', 'gReef']],
+  // (chapter 6: the water Leader the Kelp Forest, the Whale Pump and the Phosphorite; the land Leader the Herd Dung,
+  // glycerol, the Amber Resin and the Weathered Rock, and good the fat blueprint far in the Steppe)
+  const SIDES = CH6 ? { water: [['guard', 'gKelp'], ['guard', 'gUp'], ['guard', 'gPhos']],
+    land: [['guard', 'gDung'], ['guard', 'gGlycerol'], ['guard', 'gAmber'], ['guard', 'gRock']].concat(GOOD && !HUNGRY ? [['guard', 'gFat']] : []) }
+    : CH5 ? { water: [['guard', 'gChalk'], ['guard', 'gUp'], ['guard', 'gMelanin'], ['guard', 'gReef']],
     land: [['guard', 'gDung'], ['guard', 'gChloro'], ['guard', 'gLitter']] }
     : CH4 ? (SWAMPY ? { water: [], land: [] }
     : { water: [['guard', 'gCold'], ['guard', 'gPhos'], ['guard', 'gUpw'], ['guard', 'gReef']],
@@ -1151,6 +1245,9 @@ function botGame(opt) {
       let left = SETTLE_MIN + 4;
       pick = idx.slice().sort((a, b) => (BIGG ? -1 : 1) * (UNITS[L().army[a].u].tier - UNITS[L().army[b].u].tier)).map((i) => { const n = Math.min(L().army[i].n, left); left -= n; return { i, n }; }).filter((e) => e.n > 0);
       if (left > 0) pick = idx;
+      // (chapter 6, session 16g: a site a hunter took once is settled with every founder the army has — the Mammals'
+      // settlements of 12 fell to Titanis 2 times a game and Flora's Steppe site to the bison again and again)
+      if (CH6 && lostTo[id]) pick = idx;
     }
     // (chapter 2: an army of settlers only — the land Leader's — leaves its biggest stack's last creature with the Leader)
     if (CH2 && pick.length === L().army.length && pick.every((e) => typeof e === 'number')) {
@@ -1219,7 +1316,7 @@ function botGame(opt) {
     economy();
     stepAside();
     // (opt.trace: a debugging line a Leader's turn — its realm, place, near goal or target)
-    if (opt.trace) console.log('  d' + G.day + ' ' + L().id + ' ' + roleOf(L()) + ' @' + L().x + ',' + L().y + ' goal ' + (goal < GOALS.length ? GOALS[goal].join(':') : '-') + ' target ' + target + ' side ' + (SIDE[0] || []).join(':'));
+    if (opt.trace) console.log('  d' + G.day + ' ' + L().id + ' ' + roleOf(L()) + ' @' + L().x + ',' + L().y + ' goal ' + (goal < GOALS.length ? GOALS[goal].join(':') : '-') + ' target ' + target + ' side ' + (SIDE[0] || []).join(':') + (CH6 ? ' sugar ' + Math.round(G.stock.sugar) + ' protein ' + Math.round(G.stock.protein) + ' army ' + L().army.map((x) => x.u + (x.v ? '/' + x.v : '') + 'x' + x.n).join(',') + ' gar ' + col.garrison.map((x) => x.u + (x.v ? '/' + x.v : '') + 'x' + x.n).join(',') : ''));
     // (chapter 3, 13.4: a Leader in a marked fire patch steps out of it — unless it stands in a colony, a firebreak)
     if (CH3 && G.fire && firePatchAt(L().x, L().y) && !colonyAt(L().x, L().y) && !opt.noFireEscape) {
       const p = fireEscape(L(), G.fire.tiles);
@@ -1270,9 +1367,14 @@ if (require.main !== module) { /* a module of another tool */ } else if (!isMain
 
 // (session 12g: chapter 3 has Flora and the swampy profile)
 // (session 13g: chapter 4 has the Reptiles too, and the profiles thirsty and stayHome)
-const KINGDOMS = ['arthropods', 'sea', 'micro'].concat(CH >= 3 ? ['flora'] : [], CH >= 4 ? ['reptiles'] : []).filter((k) => !ONLY_K || k === ONLY_K), DIFFS = ['easy', 'medium', 'hard'];
+// (session 16g: chapter 6 has the Mammals, `warm`)
+const KINGDOMS = ['arthropods', 'sea', 'micro'].concat(CH >= 3 ? ['flora'] : [], CH >= 4 ? ['reptiles'] : [], CH >= 6 ? ['warm'] : []).filter((k) => !ONLY_K || k === ONLY_K), DIFFS = ['easy', 'medium', 'hard'];
 // (session 14g: chapter 5 has the profiles bigGarrison and lateDark, spec/chapter5.md › 13.7)
-const PROFILES = ['good', 'decent', 'lazy', 'passive'].concat(CH === 3 ? ['swampy'] : [], CH === 4 ? ['thirsty', 'stayHome'] : [], CH === 5 ? ['bigGarrison', 'lateDark'] : []);
+// (session 16g: chapter 6 has chapter 5's two and noCoat, hungry and swedenHome, spec/chapter6.md › 13; the profiles past
+// good and decent play Medium only — the run time of six kingdoms —, `--alldiffs` plays them on every difficulty)
+const PROFILES = ['good', 'decent', 'lazy', 'passive'].concat(CH === 3 ? ['swampy'] : [], CH === 4 ? ['thirsty', 'stayHome'] : [], CH === 5 || CH === 6 ? ['bigGarrison', 'lateDark'] : [], CH === 6 ? ['noCoat', 'hungry', 'swedenHome'] : []);
+const ALLDIFFS = process.argv.includes('--alldiffs');
+const plays = (profile, difficulty) => CH !== 6 || ALLDIFFS || profile === 'good' || profile === 'decent' || difficulty === 'medium';
 const rows = [];
 let failures = 0;
 const fail = (m) => { failures++; console.log('FAIL ' + m); };
@@ -1282,6 +1384,7 @@ async function main() {
   const jobs = [];
   for (const profile of PROFILES) for (const kingdom of KINGDOMS) for (const difficulty of DIFFS) {
     if (ONLY && !ONLY.split(',').includes(kingdom + ':' + difficulty + ':' + profile)) continue;   // (session 11g: a list, comma-separated)
+    if (!ONLY && !plays(profile, difficulty)) continue;
     for (let seed = FROM; seed < FROM + SEEDS; seed++) jobs.push({ kingdom, difficulty, profile, seed, tweak: TWEAK, fights: FIGHTS, l2: L2, leave: LEAVE, nofos: NOFOS, fixed: FIXED, chapter: CH, extra: OPT });
   }
   const results = new Array(jobs.length);
@@ -1320,6 +1423,8 @@ async function main() {
       drinks: avg((g) => g.drinks || 0), roots: avg((g) => g.roots || 0), cycad: when(games, 'cycad'),
       // (chapter 5, session 14g: the day the capital had 8 🌑 creatures, the raft drifts)
       dark: when(games, 'darkDay'), rafts: avg((g) => g.rafts || 0),
+      // (chapter 6, session 16g: the hungry nights, fat's and glycerol's day, the instincts used)
+      hungry: avg((g) => g.hungry || 0), fat: when(games, 'fat'), glycerol: when(games, 'glycerol'), ins: avg((g) => g.ins || 0),
       outcome: (() => { const c = {}; for (const g of games) { const k = g.biomes.length ? g.biomes.join('+') : 'none'; c[k] = (c[k] || 0) + 1; } return Object.entries(c).sort((x, y) => y[1] - x[1]).slice(0, 2).map(([k, v]) => k + ' ×' + v).join(', '); })()
     });
   }
@@ -1333,13 +1438,16 @@ const pct = (x) => Math.round(x * 100) + ' %', f1 = (x) => x === null ? '—' : 
 // (chapter 2, session 11g: the first DNA column gives way to the days of the capital's air-breathers, the second Leader
 // and the first land colony — "day (games that reached it)" — and the last column adds the losses by the land rule)
 const wd = (w, n) => (w ? f1(w.day) + (w.n < n ? ' (' + w.n + ')' : '') : '—');
-const head = CH === 5 ? '| profile | kingdom | difficulty | win | stars | biomes / K | 🌑 at home, day | second Leader, day | first land colony, day | raft drifts | settled (lost to hunters) | battles won / lost | the catastrophe left life in |'
+const head = CH === 6 ? '| profile | kingdom | difficulty | win | stars | biomes / K | 🧊 at home, day | second Leader, day | first land colony, day | fat, day | hungry nights | instincts | settled (lost to hunters) | battles won / lost | the catastrophe left life in |'
+  : CH === 5 ? '| profile | kingdom | difficulty | win | stars | biomes / K | 🌑 at home, day | second Leader, day | first land colony, day | raft drifts | settled (lost to hunters) | battles won / lost | the catastrophe left life in |'
   : CH === 4 ? '| profile | kingdom | difficulty | win | stars | biomes / K | second Leader, day | first land colony, day | town, day | drinks | Roots built | Cycad Garden, day | top O₂ | settled (lost to hunters) | battles won / lost | the catastrophe left life in |'
   : CH === 3 ? '| profile | kingdom | difficulty | win | stars | biomes / K | 🐾 ☀ at home, day | second Leader, day | first land colony, day | Peat Bog, day | top O₂ (highest) | settled (lost to hunters) | battles won / lost | the catastrophe left life in |'
   : CH === 2 ? '| profile | kingdom | difficulty | win | stars | biomes / K | air-breathers at home, day | second Leader, day | first land colony, day | settled (lost to hunters) | battles won / lost | the catastrophe left life in |'
   : '| profile | kingdom | difficulty | win | stars | biomes / K | first DNA day | settled (lost to hunters) | battles won / lost | the catastrophe left life in |';
-const lines = [head, CH === 5 ? '|---|---|---|---|---|---|---|---|---|---|---|---|---|' : CH === 4 ? '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|' : CH === 3 ? '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|' : CH === 2 ? '|---|---|---|---|---|---|---|---|---|---|---|---|' : '|---|---|---|---|---|---|---|---|---|---|'];
-for (const r of rows) lines.push(CH === 5
+const lines = [head, CH === 6 ? '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|' : CH === 5 ? '|---|---|---|---|---|---|---|---|---|---|---|---|---|' : CH === 4 ? '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|' : CH === 3 ? '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|' : CH === 2 ? '|---|---|---|---|---|---|---|---|---|---|---|---|' : '|---|---|---|---|---|---|---|---|---|---|'];
+for (const r of rows) lines.push(CH === 6
+  ? `| ${r.profile} | ${r.kingdom} | ${r.difficulty} | ${pct(r.win)} | ${f1(r.stars)} | ${f1(r.biomes)} / ${r.K} | ${wd(r.dark, r.n)} | ${wd(r.lead2, r.n)} | ${wd(r.land, r.n)} | ${wd(r.fat, r.n)} | ${f1(r.hungry)} | ${f1(r.ins)} | ${f1(r.settled)} (${f1(r.lostSettl)}) | ${f1(r.won)} / ${f1(r.lost)} | ${r.outcome} |`
+  : CH === 5
   ? `| ${r.profile} | ${r.kingdom} | ${r.difficulty} | ${pct(r.win)} | ${f1(r.stars)} | ${f1(r.biomes)} / ${r.K} | ${wd(r.dark, r.n)} | ${wd(r.lead2, r.n)} | ${wd(r.land, r.n)} | ${f1(r.rafts)} | ${f1(r.settled)} (${f1(r.lostSettl)}) | ${f1(r.won)} / ${f1(r.lost)} | ${r.outcome} |`
   : CH === 4
   ? `| ${r.profile} | ${r.kingdom} | ${r.difficulty} | ${pct(r.win)} | ${f1(r.stars)} | ${f1(r.biomes)} / ${r.K} | ${wd(r.lead2, r.n)} | ${wd(r.land, r.n)} | ${wd(r.town, r.n)} | ${f1(r.drinks)} | ${f1(r.roots)} | ${wd(r.cycad, r.n)} | ${f1(r.o2Max)} | ${f1(r.settled)} (${f1(r.lostSettl)}) | ${f1(r.won)} / ${f1(r.lost)} | ${r.outcome} |`
@@ -1364,25 +1472,54 @@ for (const r of rows) {
   // stay — the desert and the boreal coast or the Upland —, so lazy wins Easy there: a NOTE, docs/balance.md › Session 13g)
   // (chapter 5, session 14g: the same for Flora and the Microworld — their base forms of level 1 live in the dark already
   // (the Korsaröd fern's spores, the bacterium eats dead things), docs/balance.md › Session 14g)
-  const lazyEasy4 = (CH === 4 && (r.kingdom === 'flora' || r.kingdom === 'reptiles') || CH === 5 && (r.kingdom === 'flora' || r.kingdom === 'micro')) && r.profile === 'lazy' && r.difficulty === 'easy';
+  // (chapter 6, session 16g: the Mammals — every Mammal stands 🧊, their base forms too, spec/chapter6.md › 16a as built)
+  const lazyEasy4 = (CH === 4 && (r.kingdom === 'flora' || r.kingdom === 'reptiles') || CH === 5 && (r.kingdom === 'flora' || r.kingdom === 'micro') || CH === 6 && r.kingdom === 'warm') && r.profile === 'lazy' && r.difficulty === 'easy';
+  // (chapter 6, session 16g: on Medium too — a lazy Mammal player is a decent one, its creatures need no evolving to
+  // stand the end; a NOTE, the owner's question in docs/balance.md › Session 16g)
+  const lazyWarm6 = CH === 6 && r.kingdom === 'warm' && r.profile === 'lazy' && r.difficulty !== 'easy';
   if (lazyEasy4 && r.win > 0) note(tag + ' (Easy: K 2, its base forms live in two biomes that stay)');
+  else if (lazyWarm6 && r.win > 0) note(tag + ' (every Mammal stands 🧊: a lazy Mammal player plays as decent)');
   else if ((r.profile === 'passive' || r.profile === 'lazy' || r.profile === 'swampy' || r.profile === 'stayHome') && r.win > 0) fail(tag + ' — a ' + r.profile + ' player must lose');
   // (chapter 4, 13.8: thirsty wins clearly less than good on Medium: 0–20 %)
   if (r.profile === 'thirsty' && r.difficulty === 'medium' && r.win > 0.2) note(tag + ' (the goal: 0 %–20 %)');
   // (chapter 5, 13.7: bigGarrison 0–20 % on Medium; lateDark mostly loses Medium)
-  if (r.profile === 'bigGarrison' && r.difficulty === 'medium' && r.win > 0.2) note(tag + ' (the goal: 0 %–20 %)');
-  if (r.profile === 'lateDark' && r.difficulty === 'medium' && r.win >= 0.5) note(tag + ' (the goal: under 50 %)');
+  // (chapter 6, session 16g: not for the Mammals — every Mammal stands 🧊, so the end's 🧊 cannot catch them out; they play
+  // as good there, docs/balance.md › Session 16g)
+  const warm6 = CH === 6 && r.kingdom === 'warm';
+  if (r.profile === 'bigGarrison' && r.difficulty === 'medium' && r.win > 0.2 && !warm6) note(tag + ' (the goal: 0 %–20 %)');
+  if (r.profile === 'lateDark' && r.difficulty === 'medium' && r.win >= 0.5 && !warm6) note(tag + ' (the goal: under 50 %)');
+  // (chapter 6, 13: noCoat never develops — the base forms of the five old kingdoms do not stand 🧊: 0–20 %; hungry builds
+  // no Meadow — the Mammals win clearly less than good (15 points or more) but not 0 %; swedenHome holds only the north —
+  // fair: 20–80 %, the Amber Forest's settlement is lost after the warnings and the north has four biomes that live)
+  const gm6 = CH === 6 && rows.find((q) => q.profile === 'good' && q.difficulty === r.difficulty && q.kingdom === r.kingdom);
+  if (CH === 6 && r.profile === 'noCoat' && r.difficulty === 'medium' && r.win > 0.2 && !warm6) note(tag + ' (the goal: 0 %–20 %)');
+  if (CH === 6 && r.profile === 'hungry' && r.difficulty === 'medium' && warm6 && gm6 && (r.win > gm6.win - 0.15 || r.win === 0)) note(tag + ` (the goal: above 0 % and 15 points or more below good, ${pct(gm6.win)})`);
+  if (CH === 6 && r.profile === 'swedenHome' && r.difficulty === 'medium' && (r.win < 0.2 || r.win > 0.8)) note(tag + ' (the goal: 20 %–80 %)');
+  if (CH === 6 && r.profile === 'good' && r.difficulty === 'easy' && r.win < 0.95) note(tag + ' (the goal: 95 % or more)');
   if (r.profile === 'good' && r.difficulty === 'easy' && r.win < 0.9) fail(tag + ' — Easy should be won almost always');
   // (chapter 5, session 14g: the owner's rule — good Medium 70–90 %, good Hard 30–60 %)
   // (balance 4-5: the same goals for chapter 4)
-  const range = (CH >= 4 ? { 'good medium': [0.7, 0.9], 'good hard': [0.3, 0.6], 'decent medium': [0.2, 0.5] } : { 'good medium': [0.65, 0.9], 'good hard': [0.15, 0.6], 'decent medium': [0.2, 0.5] })[r.profile + ' ' + r.difficulty];
+  const range = (CH >= 6 ? { 'good medium': [0.75, 0.9], 'good hard': [0.5, 0.7] } : CH >= 4 ? { 'good medium': [0.7, 0.9], 'good hard': [0.3, 0.6], 'decent medium': [0.2, 0.5] } : { 'good medium': [0.65, 0.9], 'good hard': [0.15, 0.6], 'decent medium': [0.2, 0.5] })[r.profile + ' ' + r.difficulty];
   if (range && (r.win < range[0] || r.win > range[1])) note(tag + ` (the goal: ${pct(range[0])}–${pct(range[1])})`);
   // (balance 4-5, chapters 4–5: good Hard below good Medium, decent Medium below good Medium, for each kingdom)
   const gm = rows.find((q) => q.profile === 'good' && q.difficulty === 'medium' && q.kingdom === r.kingdom);
   if (CH >= 4 && gm && (r.profile === 'good' && r.difficulty === 'hard' || r.profile === 'decent' && r.difficulty === 'medium') && r.win >= gm.win && r.win > 0) note(tag + ` (the goal: below good Medium, ${pct(gm.win)})`);
 }
 
-if (MD && !ONLY && !ONLY_K && CH === 5) {
+if (MD && !ONLY && !ONLY_K && CH === 6) {
+  // session 16g: chapter 6's table has its own part of docs/balance.md, between its two markers (before the mistakes)
+  const out = path.join(load.root, 'docs', 'balance.md');
+  const old = fs.readFileSync(out, 'utf8');
+  const a = old.indexOf('\n<!-- bot ch6 -->'), b = old.indexOf('\n<!-- bot ch6 end -->');
+  const sec = '\n<!-- bot ch6 -->\n\n## The bot: chapter 6 to its end\n\nWritten by `node kingdoms-of-life/tools/bot.js --ch 6 --md` (' + SEEDS +
+    ' seeds a row; each seed plays its own reshuffled map of chapter 6). Six kingdoms (the Mammals too). The profiles are chapter 5\'s, with the rules of chapter 6 (spec/chapter6.md › 13): the capital in the Lake Forest counts when 8 creatures of its garrison stand the end\'s hard frost (🧊), so the Nest of its first 🧊 creature is built early and its variant opened before any other; a settlement is founded with creatures that live there now and in the end\'s conditions; the Shallow Shelf, sea now and land after the sea falls, is settled before it only with creatures of both realms that stand 🧊; the Prairie is reached on foot only after the sea falls; the plan weighs the guards on the way; the Sugar of the warm creatures\' nights for the next week is kept, the Mammals build the Plant Meadow first; fat goes on each Leader with warm creatures and glycerol on each Leader; the Mammals use Alarm Call, Pack Hunt and Huddle in battle. No town (the capital lives). The profiles past good and decent play Medium only. lazy never evolves; passive never settles; bigGarrison never sees the end\'s 🧊 (the biggest creatures in the garrisons); lateDark ("late 🧊") sees it only from the last warning, a week before the end; noCoat plays as good but never develops; hungry plays as good but builds no Meadow and keeps no Sugar for the nights; swedenHome plays as good but holds only the north and does not see the ice sheet over the Amber Forest (it settles it first). "🧊 at home": the day the capital\'s garrison had 8 creatures that stand 🧊. "hungry nights": the nights some warm creature of the player went hungry. "instincts": the Mammals\' instincts used in a game. The days are the average of the games that reached them (in brackets how many did, when not all).\n\n' +
+    lines.join('\n') + '\n' + (noteLines.length ? '\n' + noteLines.map(t => '- Out of its range: ' + t).join('\n') + '\n' : '') + '\n<!-- bot ch6 end -->';
+  const m = old.indexOf('\n<!-- mistakes -->');
+  const text = a >= 0 && b >= 0 ? old.slice(0, a) + sec + old.slice(b + '\n<!-- bot ch6 end -->'.length)
+    : m >= 0 ? old.slice(0, m) + sec + '\n' + old.slice(m) : old.replace(/\n*$/, '\n') + sec + '\n';
+  fs.writeFileSync(out, text);
+  console.log('wrote ' + out);
+} else if (MD && !ONLY && !ONLY_K && CH === 5) {
   // session 14g: chapter 5's table has its own part of docs/balance.md, between its two markers (before the mistakes)
   const out = path.join(load.root, 'docs', 'balance.md');
   const old = fs.readFileSync(out, 'utf8');

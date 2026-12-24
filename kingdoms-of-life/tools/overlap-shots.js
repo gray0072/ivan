@@ -107,6 +107,7 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // session 14f screens: f14-welcome, f14-light, f14-goal, f14-goal-card, f14-goal-capital, f14-capital, f14-starve, f14-quest,
 // f14-quiz-wrong, f14-light-card, f14-tanis, f14-jehol, f14-sugar, f14-lived, f14-loss0 (chapter 5's learning, a loss with no biome)
 // session 14g screens: g14-way, g14-warn, g14-light, g14-result, g14-result-bottom (the key moments of a chapter 5 game)
+// session 16g screens: g16-fight, g16-warn, g16-threat, g16-result, g16-result-bottom (the key moments of a chapter 6 game)
 // session 11g2 screens: g2-air-home, g2-no-land, g2-threat, g2-threat-bottom, g2-survival (chapter 2's two late warnings)
 // the measures, in the page → a list of problems
 const MEASURE = `(() => {
@@ -1513,6 +1514,27 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
           catastrophe(); Play.showEnd(); ResultsUI.skipCat(); UI.clearToasts(); UI.open('result'); return !!G.result; })()`);
         await snap('g14-result', 900);
         await scroll(4000); await snap('g14-result-bottom');
+        await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+      }
+      // session 16g: the key moments of a chapter 6 Medium game of the Mammals (tools/shots.js g16 plays them by taps) — the
+      // fight card of the Herd Dung's giant deer, the warning a week before the Great Cooling and its threat card, the result
+      // of a game that held only the north (the ice sheet took the Amber Forest), with its bottom
+      if (['g16-fight', 'g16-warn', 'g16-threat', 'g16-result', 'g16-result-bottom'].some(want)) {
+        await ev(`(() => { UI.closeAll(); Settings.set('hints', false); Play.newGame('warm', 'medium', 6, { fixedMap: true }); UI.closeAll(); UI.clearToasts(); G.map.seen.fill(1); G.stats.battles = 1;
+          const l = selLeader(), n = G.neutrals.find((x) => x.id === 'gDung'); l.army = [makeStack('lemming', 20, 'env'), makeStack('purgatorius', 16), makeStack('eurohippus', 8), makeStack('icaronycteris', 8)]; l.x = n.x - 1; l.y = n.y;
+          Camera.centerOn(n.x, n.y, true); Render.reset(); HUD.update(); UI.open('fight', { n }); return true; })()`);
+        await snap('g16-fight');
+        await ev(`(() => { UI.closeAll(); UI.clearToasts(); Settings.set('hints', true); G.day = pulseDay(0) - 7; delete G.hints.coolWarn6; Mentor.say('coolWarn6', { n: 7 }, () => UI.open('threat', { step: 1 })); return true; })()`);
+        await snap('g16-warn', 700);
+        await ev(`(() => { UI.closeAll(); UI.clearToasts(); Settings.set('hints', false); UI.open('threat', { step: 1 }); return true; })()`);
+        await snap('g16-threat');
+        await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.day = G.catDay; G.neutrals = G.neutrals.filter((n) => !n.hunter);
+          const col = (id, x, y, gar) => G.colonies.push({ id, x, y, capital: false, b: {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });
+          capital().garrison = [makeStack('lemming', 8, 'env'), makeStack('eurohippus', 4)];
+          col('gN', 7, 4, [makeStack('lemming', 12, 'env')]); col('gM', 20, 8, [makeStack('steppeHorse', 10, 'env')]);
+          catastrophe(); Play.showEnd(); ResultsUI.skipCat(); UI.clearToasts(); UI.open('result'); return !!G.result; })()`);
+        await snap('g16-result', 900);
+        await scroll(4000); await snap('g16-result-bottom');
         await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
       }
       // session 15c (the owner's notes 4, 7, 10, 20): a building just raised (its "★ Level 2!" line), a settlement's

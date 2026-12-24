@@ -1076,6 +1076,187 @@ The tries (6 seeds; good Medium / good Hard unless said): the three 🌑 guards 
 - **Chapter 5, Flora 58 / 25 % and the Reptiles 63 / 46 % on good Medium** (79 % before): the Repenomamus on the forest sites cost them more than the 6 seeds showed; decent Flora wins more than good (83 %: decent's games end with delta+lowland+conifer5 — the Lowland settled with its fern —, good's mostly with delta+polar5, without the Lowland; not read further in this session). Flora's and the Reptiles' Repenomamus could go to 1, at the price of lateDark winning again.
 - **Run time**: the chapter 4 table (2160 games) ran 48 minutes, the chapter 5 table 127 minutes, on a machine shared with other sessions.
 
+### Session 16g: the targets of chapter 6, written before the runs
+
+spec/chapter6.md › 11 and › 13 and the owner's rule ("Medium for a good player should be about 70 %, raised through the strength of the wild groups in the middle of the chapter"), for each of the six kingdoms (the Arthropods, the Sea Dwellers, the Microworld, Flora, the Reptiles, the Mammals) on its own:
+
+| profile | Easy | Medium | Hard | why |
+|---|---|---|---|---|
+| good | 95 % or more | 75–90 % | 50–70 %, below Medium | › 11: the capital counts, every kingdom has a 🧊 form at level 1–2, two nitrogen sources are near |
+| decent | won mostly | below good Medium | below good Medium | a thinking child without the good bot's care |
+| lazy, passive | — | 0 % (a FAIL when won) | — | never evolves / never settles; the lazy Mammals may win Easy (all their base forms stand 🧊: a NOTE, as chapter 5's lazy Microworld) |
+| bigGarrison | — | 0–20 % | — | never sees the end's 🧊: its biggest creatures fill the capital. Not for the Mammals: every Mammal stands 🧊, so they play as good |
+| lateDark ("late 🧊") | — | under 50 % | — | starts the capital's 🧊 garrison only after the last warning (the hint `iceHome6`, a week before the end). Not for the Mammals (as bigGarrison) |
+| noCoat | — | 0–20 % | — | never develops: the base forms of the five old kingdoms do not stand 🧊, so the capital cannot count. The Mammals' base forms stand 🧊 (16a's data rule), so noCoat Mammals may win, not above good |
+| hungry | — | the Mammals: above 0 % and 15 points or more below good Medium; no creature ever lost to hunger | — | builds no Meadow and keeps no Sugar for the nights: hunger costs Attack (−2) and battles, never creatures (16c's rule) |
+| swedenHome | — | 20–80 % | — | holds only the north (Europe, Scandinavia, the Steppe, the northern seas) and settles the Amber Forest first, blind to its ice sheet: fair when the game warns before the end and the north keeps four biomes that live (the Lake Forest, the Steppe, the Coastal Sea, the Polar Sea, and the Shelf after pulse 2) |
+
+`mistakes-check --ch 6`: no 🧊 in the capital, no Sugar for warm blood, a settlement in Antarctica before pulse 1, the Prairie before the bridge — each won on Easy, or the game warns before it is too late.
+
+### Session 16g: what changed and where it landed
+
+Runs: the draft (8.3's guards, the new bot) with `--quick`, then the guards tried with `--tweak` files (6 seeds a row, good and decent of the kingdoms in question), the profiles with `--quick`, and the table below on 24 seeds (`--ch 6 --md`, 4042 s on 22 threads). Flora's rows were played again on 24 seeds (`--ch 6 --kingdom flora`, 588 s) after its last change (the musk oxen not for Flora) and put into the table by hand; the other kingdoms do not meet that guard's change.
+
+**The draft** (6 seeds, good Easy / Medium / Hard): the Arthropods 100 / 100 / 100 %, the Sea Dwellers 100 / 67 / 0 %, the Microworld 100 / 100 / 100 %, Flora 83 / 83 / 100 %, the Reptiles 100 / 100 / 100 %, the Mammals 100 / 100 / 100 %: too easy for five kingdoms (the middle guards fall to the first army), Flora's Easy a FAIL (its Savanna site lost to the hunters again and again), the Sea Dwellers short of nitrogen (the Whale Pump's 4 walruses and the orca beat them; they waited at home days 8–37).
+
+**What changed in the bot** (spec/chapter6.md › 14 "16g as built" (1)–(2)): the rules of › 13 (the capital's 🧊 creatures first, the Shelf before pulse 2 only with creatures of both stages, a week of warm blood's food kept, the Meadow first for the Mammals, fat and glycerol, Together's instincts in the bot's own battles, the Prairie only after pulse 2); a site lost to hunters is settled again next with 8 settlers more (Flora's and the Mammals' lost sites); the profiles noCoat, hungry, swedenHome.
+
+**What changed in the data** (`data/maps/ch6.js`, Medium; × 0.7 Easy, × 1.3 Hard; Easy keeps the draft's numbers, `nEasy`):
+
+| guard (site) | draft | 16g | `nFor` | why |
+|---|---|---|---|---|
+| gV1 (Savanna, far) | hipparion 10 | 20 | Flora 15, Microworld 22, Mammals 16 | the middle ring, the owner's rule; the Microworld's land army is strong |
+| gV2 (Savanna, near) | gastornis 5 | 10 | Flora 8, Microworld 13 | the same |
+| gK1, gQ1 (Coastal Sea, near Polar site) | walrus 3 | 5 | Sea Dwellers 2, Arthropods 4, Microworld 5 | the water ring; the Sea Dwellers are kin of the walrus and weak early |
+| gK2 (Coastal Sea, far) | ringed seal 6 | 9 (alt walrus 2) | Arthropods 7 | the same |
+| gB1 (near Shelf) | herring 12 | 24 (alt walrus 2) | Flora 12 | the same; Flora's third biome is this Shelf |
+| gB1L (near Shelf, new, `from: 2`) | — | musk ox 3 | Arthropods 2; not for Flora (`notFor`) | the herring leave when the sea falls: the site is not free after pulse 2. Flora's settlers there could not beat even one musk ox (good Medium 17 %, 63 % without them) |
+| gM1 (Steppe, near) | musk ox 3 | 6 | Mammals 4 | the middle ring |
+| gJ1 (Rainforest, near) | megatherium 2 | 4 | Mammals 2 | the middle ring; the Mammals' goal line goes here first on Medium (newbie-check: the line said "wait" while the army could win) |
+| gJ2 (Rainforest, far) | Darwinius 10 + megatherium 1 | 15 + 2 | — | the middle ring |
+| gUp (Whale Pump) | walrus 4 + orca 1 | — (alt walrus 2, Easy 1) | — | the Sea Dwellers' only nitrogen: their kin's army there is smaller |
+
+Not changed: the days, the prices, `unitCosts`, the hunters, the warm food (`WARM_FOOD`), hunger's Attack, the creatures.
+
+**Where it landed** (24 seeds; Arthropods / Sea Dwellers / Microworld / Flora / Reptiles / Mammals):
+
+| | Arthropods | Sea | Micro | Flora | Reptiles | Mammals | target |
+|---|---|---|---|---|---|---|---|
+| good Easy | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 95 % or more |
+| good Medium | 75 % | 79 % | 88 % | 63 % | 83 % | 83 % | 75–90 % |
+| good Hard | 33 % | 67 % | 25 % | 54 % | 67 % | 71 % | 50–70 % |
+| decent Medium | 13 % | 8 % | 8 % | 0 % | 100 % | 83 % | below good Medium |
+| bigGarrison Medium | 33 % | 0 % | 88 % | 46 % | 8 % | (83 %) | 0–20 % |
+| lateDark Medium | 46 % | 58 % | 88 % | 71 % | 79 % | (83 %) | under 50 % |
+| noCoat Medium | 0 % | 0 % | 0 % | 0 % | 0 % | 42 % | 0–20 % (the Mammals: below good) |
+| hungry Medium | 54 % | 75 % | 71 % | 79 % | 96 % | 88 % | the Mammals: 15 points below good |
+| swedenHome Medium | 83 % | 83 % | 88 % | 17 % | 42 % | 25 % | 20–80 % |
+| lazy / passive Medium | 0 / 0 % | 0 / 0 % | 0 / 0 % | 0 / 0 % | 0 / 0 % | 50 / 0 % | 0 % |
+
+**Still out of range** (questions for the owner in the session's report):
+
+- **Hard for the Arthropods (33 %) and the Microworld (25 %)**: the × 1.3 of the doubled middle guards is a cliff for them (Medium 75 % and 88 %); a guard's `nFor` is the same on Medium and Hard, so Hard needs either a lower Hard multiplier for chapter 6 or the Hard start (−20 % atoms) softer. Flora's Medium 63 % is under 75 % (its Savanna and Shelf come late, day 40).
+- **decent above good for the Reptiles (100 % against 83 %) and equal for the Mammals (83 %)**: the Reptiles' base forms live in the Savanna and the Rainforest (decent settles them early, day 11); good likely spends its first weeks on the side goals. The Mammals: decent and good play alike (no evolving is needed).
+- **The Mammals and the 🧊 profiles**: every Mammal stands 🧊 (16a's data), so bigGarrison, lateDark and noCoat play almost as good (83 / 83 / 42 %), and **lazy wins 50 %** (a NOTE now, not a FAIL: a lazy Mammal player is a decent one). The hungry Mammals win 88 % (good 83 %): hunger costs −2 Attack on 2.5 nights a game, not enough to lose; the warm food is low next to the Garden's Sugar. A rule question: should the Mammals' base forms not stand 🧊 (as the old kingdoms'), or the warm food be higher?
+- **bigGarrison and lateDark of the Microworld (88 %)**: its 🧊 form is the level 1 base form (permafrost bacteria), so a blind garrison holds 🧊 creatures anyway (chapter 5's "lateDark wins where the 🌑 form is a base form", the same here); the Reptiles' lateDark 79 % and Flora's 71 %: their 🧊 forms hatch in a week.
+- **swedenHome**: the north is generous for the water kingdoms (the Coastal Sea and the Polar Sea live; 83–88 %), too poor for Flora (17 %).
+- **Fat is never assembled** (the column "fat" is empty): its blueprint lies far east behind 5 cave bears, and the side goal is never sure enough. The Whale Pump's nitrogen for the Sea Dwellers works (79 % Medium).
+
+`mistakes-check --ch 6` (6 seeds; its Flora column was played before Flora's last change): every mistake is won on Easy (Flora 83 % after noIceHome and noSugar); noIceHome is warned by the threat card and the hint `iceHome6`, antarctica by the site card and the hint `coolRisk6`, prairieEarly finds no path (the tap plans no way); noSugar shows no line before it (the Sugar card's "tonight" line was not caught by the check's hook), only the hints after it.
+
+Chapters 1–5: the bot's tables of chapters 1–3 (`--quick`) are the same as before the session line for line, and chapters 4–5 in the rows tried (`--quick --only`: 4 rows of chapter 4, 5 of chapter 5, the profiles bigGarrison and lateDark among them); every change of the bot is behind `CH6`.
+
+Run time: a chapter 6 game takes 20–80 s on one core; the 24-seed table (1440 games) about 70 minutes on 22 threads, `--quick` about 15 minutes; `mistakes-check --ch 6` about 25 minutes.
+
+<!-- bot ch6 -->
+
+## The bot: chapter 6 to its end
+
+Written by `node kingdoms-of-life/tools/bot.js --ch 6 --md` (24 seeds a row; each seed plays its own reshuffled map of chapter 6). Six kingdoms (the Mammals too). The profiles are chapter 5's, with the rules of chapter 6 (spec/chapter6.md › 13): the capital in the Lake Forest counts when 8 creatures of its garrison stand the end's hard frost (🧊), so the Nest of its first 🧊 creature is built early and its variant opened before any other; a settlement is founded with creatures that live there now and in the end's conditions; the Shallow Shelf, sea now and land after the sea falls, is settled before it only with creatures of both realms that stand 🧊; the Prairie is reached on foot only after the sea falls; the plan weighs the guards on the way; the Sugar of the warm creatures' nights for the next week is kept, the Mammals build the Plant Meadow first; fat goes on each Leader with warm creatures and glycerol on each Leader; the Mammals use Alarm Call, Pack Hunt and Huddle in battle. No town (the capital lives). The profiles past good and decent play Medium only. lazy never evolves; passive never settles; bigGarrison never sees the end's 🧊 (the biggest creatures in the garrisons); lateDark ("late 🧊") sees it only from the last warning, a week before the end; noCoat plays as good but never develops; hungry plays as good but builds no Meadow and keeps no Sugar for the nights; swedenHome plays as good but holds only the north and does not see the ice sheet over the Amber Forest (it settles it first). "🧊 at home": the day the capital's garrison had 8 creatures that stand 🧊. "hungry nights": the nights some warm creature of the player went hungry. "instincts": the Mammals' instincts used in a game. The days are the average of the games that reached them (in brackets how many did, when not all).
+
+| profile | kingdom | difficulty | win | stars | biomes / K | 🧊 at home, day | second Leader, day | first land colony, day | fat, day | hungry nights | instincts | settled (lost to hunters) | battles won / lost | the catastrophe left life in |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| good | arthropods | easy | 100 % | 2 | 3.9 / 2 | 3 | 15 | 38.7 (23) | — | 0 | 0 | 2.9 (0) | 7.6 / 0 | lakeForest+coast6+polar6+savanna ×13, lakeForest+coast6+savanna+polar6 ×4 |
+| good | arthropods | medium | 75 % | 1.2 | 3.2 / 3 | 4 | 19.1 | 33.9 (23) | — | 0 | 0 | 2.2 (0) | 4.1 / 0.1 | lakeForest+savanna+coast6+shelf6 ×9, lakeForest+savanna ×5 |
+| good | arthropods | hard | 33 % | 0.4 | 2.4 / 3 | 13.9 | 21.6 | 36.3 (23) | — | 0 | 0 | 1.4 (0) | 1.9 / 0 | lakeForest+savanna ×15, lakeForest+savanna+shelf6 ×6 |
+| good | sea | easy | 100 % | 2 | 3.2 / 2 | 11 | 19.1 | 39.8 (22) | — | 0 | 0 | 2.2 (0) | 12.3 / 0 | lakeForest+coast6+rainforest ×12, lakeForest+coast6+steppe ×5 |
+| good | sea | medium | 79 % | 1 | 3 / 3 | 13.8 | 19.5 | 45.7 (12) | — | 0 | 0 | 2.1 (0.1) | 7.8 / 0.1 | lakeForest+coast6+polar6 ×7, lakeForest+coast6+polar6+shelf6 ×6 |
+| good | sea | hard | 67 % | 1.1 | 3.1 / 3 | 15.5 | 21.6 | 46.4 (13) | — | 0 | 0 | 2.1 (0) | 5.5 / 0 | lakeForest+coast6 ×8, lakeForest+coast6+polar6+shelf6 ×5 |
+| good | micro | easy | 100 % | 2.1 | 3.6 / 2 | 1 | 12.2 | 25.9 (20) | — | 0 | 0 | 2.6 (0) | 6.5 / 0 | lakeForest+shelf6+coast6 ×4, lakeForest+shelf6+savanna+coast6 ×4 |
+| good | micro | medium | 88 % | 1.4 | 3.4 / 3 | 2 | 17 | 39.4 (21) | — | 0 | 0 | 3 (0.5) | 4.3 / 0 | lakeForest+savanna+shelf6 ×2, lakeForest+coast6+shelf6 ×2 |
+| good | micro | hard | 25 % | 0.3 | 2.1 / 3 | 3 | 18 | 43.8 (21) | — | 0 | 0 | 1.3 (0.2) | 2.4 / 0.1 | lakeForest+savanna ×10, lakeForest+shelf6 ×3 |
+| good | flora | easy | 100 % | 1.9 | 2.9 / 2 | 1 | 5 | 20.6 | — | 0 | 0 | 2.3 (0.4) | 5.9 / 0 | lakeForest+savanna+shelf6 ×20, lakeForest+savanna ×2 |
+| good | flora | medium | 63 % | 0.6 | 2.6 / 3 | 9 | 10 | 40.1 (23) | — | 0 | 0 | 1.6 (0) | 4.5 / 0 | lakeForest+savanna+shelf6 ×14, lakeForest+shelf6 ×8 |
+| good | flora | hard | 54 % | 0.5 | 2.5 / 3 | 8 | 13 | 39.8 | — | 0 | 0 | 1.5 (0) | 3.7 / 0 | lakeForest+savanna+shelf6 ×11, lakeForest+shelf6 ×10 |
+| good | reptiles | easy | 100 % | 2 | 3.6 / 2 | 1 | 11 | 13 | — | 0 | 0 | 2.6 (0) | 9 / 0 | lakeForest+savanna+steppe+rainforest ×6, lakeForest+savanna+rainforest+steppe ×6 |
+| good | reptiles | medium | 83 % | 1.3 | 3.3 / 3 | 2 | 11.8 | 19.1 | — | 0 | 0 | 2.4 (0.1) | 10 / 0.2 | lakeForest+savanna+rainforest ×6, lakeForest+savanna+rainforest+steppe ×3 |
+| good | reptiles | hard | 67 % | 0.8 | 2.8 / 3 | 3 | 14.8 | 20.8 | — | 0 | 0 | 2 (0.1) | 8.1 / 0 | lakeForest+savanna ×8, lakeForest+savanna+rainforest ×7 |
+| good | warm | easy | 100 % | 2 | 3.1 / 2 | 1 | 12 | 17.5 | — | 0 | 8.8 | 2.1 (0) | 8.2 / 0 | lakeForest+savanna+steppe ×17, lakeForest+savanna+rainforest ×4 |
+| good | warm | medium | 83 % | 1.1 | 3.1 / 3 | 1 | 13.3 | 23.3 | — | 0 | 9.8 | 3.7 (1.5) | 7.9 / 0 | lakeForest+savanna+steppe ×9, lakeForest+savanna ×4 |
+| good | warm | hard | 71 % | 0.9 | 2.9 / 3 | 1 | 16.1 | 20.8 | — | 0 | 7.1 | 3.3 (1.3) | 6.5 / 0 | lakeForest+savanna+shelf6 ×7, lakeForest+savanna ×6 |
+| decent | arthropods | easy | 100 % | 2 | 3 / 2 | 9 | 17 | 46.3 | — | 0 | 0 | 2 (0) | 9.4 / 0 | lakeForest+steppe+savanna ×12, lakeForest+savanna+rainforest ×9 |
+| decent | arthropods | medium | 13 % | 0.1 | 1.6 / 3 | 9 | 19 | 47.8 (14) | — | 0 | 0 | 0.7 (0) | 2.5 / 0 | lakeForest ×12, lakeForest+savanna ×5 |
+| decent | arthropods | hard | 17 % | 0.2 | 1.5 / 3 | 14.2 | 21 | 46.8 (12) | — | 0 | 0 | 0.7 (0.1) | 2.2 / 0 | lakeForest ×16, lakeForest+shelf6 ×4 |
+| decent | sea | easy | 100 % | 2 | 3.1 / 2 | 15.4 | 18.1 | 58 (2) | — | 0 | 0 | 2.1 (0) | 4.5 / 0.1 | lakeForest+coast6+shelf6 ×14, lakeForest+coast6+polar6 ×8 |
+| decent | sea | medium | 8 % | 0.1 | 2.1 / 3 | 16.9 | 23.6 | — | — | 0 | 0 | 1.1 (0) | 2.7 / 0 | lakeForest+coast6 ×22, lakeForest+coast6+polar6 ×2 |
+| decent | sea | hard | 0 % | 0 | 2 / 3 | 22.5 | 18.8 | — | — | 0 | 0 | 1 (0) | 1.5 / 0 | lakeForest+coast6 ×24 |
+| decent | micro | easy | 100 % | 2 | 3.2 / 2 | 1 | 13.7 | 42.2 (5) | — | 0 | 0 | 2.2 (0) | 4 / 0.2 | lakeForest+shelf6+coast6 ×15, lakeForest+shelf6+polar6 ×4 |
+| decent | micro | medium | 8 % | 0.1 | 2.1 / 3 | 2 | 16 | 50 (1) | — | 0 | 0 | 1.1 (0) | 1.3 / 0 | lakeForest+polar6 ×9, lakeForest+shelf6 ×7 |
+| decent | micro | hard | 0 % | 0 | 2 / 3 | 3 | 18 | — | — | 0 | 0 | 1 (0) | 1 / 0 | lakeForest+polar6 ×21, lakeForest+coast6 ×3 |
+| decent | flora | easy | 100 % | 2 | 3 / 2 | 1 | 9 | 34.6 | — | 0 | 0 | 2 (0) | 1.1 / 0 | lakeForest+savanna+shelf6 ×24 |
+| decent | flora | medium | 0 % | 0 | 2 / 3 | 2 | 12 | 47 | — | 0 | 0 | 1 (0) | 0.1 / 0 | lakeForest+shelf6 ×22, lakeForest+savanna ×2 |
+| decent | flora | hard | 0 % | 0 | 2 / 3 | 3 | 11 | 44 | — | 0 | 0 | 1 (0) | 0 / 0 | lakeForest+shelf6 ×24 |
+| decent | reptiles | easy | 100 % | 2 | 3.5 / 2 | 1 | 12 | 7 | — | 0 | 0 | 2.5 (0) | 6.9 / 0 | lakeForest+savanna+steppe+rainforest ×12, lakeForest+savanna+steppe ×11 |
+| decent | reptiles | medium | 100 % | 1.2 | 3.2 / 3 | 2 | 12.8 | 11.9 | — | 0 | 0 | 2.2 (0) | 4.9 / 0 | lakeForest+savanna+rainforest ×15, lakeForest+savanna+rainforest+shelf6 ×4 |
+| decent | reptiles | hard | 67 % | 0.8 | 2.7 / 3 | 3 | 14 | 33.6 (23) | — | 0 | 0 | 1.8 (0) | 6.6 / 0.1 | lakeForest+savanna+rainforest ×9, lakeForest+savanna ×7 |
+| decent | warm | easy | 100 % | 2 | 3 / 2 | 1 | 12.7 | 22.8 | — | 0 | 10.3 | 2 (0) | 9 / 0 | lakeForest+savanna+steppe ×15, lakeForest+savanna+rainforest ×6 |
+| decent | warm | medium | 83 % | 1 | 3 / 3 | 1 | 13.6 | 28 | — | 0 | 9.3 | 3.3 (1.2) | 6.7 / 0 | lakeForest+savanna+shelf6 ×10, lakeForest+savanna ×4 |
+| decent | warm | hard | 54 % | 0.5 | 2.5 / 3 | 1 | 14 | 31.6 | — | 0 | 7.2 | 2.6 (1.1) | 6.4 / 0 | lakeForest+savanna ×9, lakeForest+savanna+shelf6 ×6 |
+| lazy | arthropods | medium | 0 % | 0 | 0 / 3 | — | 19 | — | — | 0 | 0 | 0 (0) | 2 / 0.2 | none ×24 |
+| lazy | sea | medium | 0 % | 0 | 0.2 / 3 | — | 17 | 49.3 (4) | — | 0 | 0 | 0.2 (0) | 2.7 / 0.2 | none ×20, rainforest ×4 |
+| lazy | micro | medium | 0 % | 0 | 0 / 3 | — | 19 | — | — | 0 | 0 | 0 (0) | 0 / 0 | none ×24 |
+| lazy | flora | medium | 0 % | 0 | 0 / 3 | — | 10 | — | — | 0 | 0 | 0 (0) | 0 / 0 | none ×24 |
+| lazy | reptiles | medium | 0 % | 0 | 2 / 3 | — | 12.3 | 10.6 | — | 0 | 0 | 2 (0) | 2.5 / 0 | savanna+rainforest ×23, savanna ×1 |
+| lazy | warm | medium | 50 % | 0.5 | 2.5 / 3 | 1 | 13.5 | 31.1 | — | 0 | 11 | 2.5 (1) | 6.3 / 0 | lakeForest+rainforest+shelf6 ×8, lakeForest+rainforest ×6 |
+| passive | arthropods | medium | 0 % | 0 | 0 / 3 | — | — | — | — | 0 | 0 | 0 (0) | 0 / 0 | none ×24 |
+| passive | sea | medium | 0 % | 0 | 0 / 3 | — | — | — | — | 0 | 0 | 0 (0) | 0 / 0 | none ×24 |
+| passive | micro | medium | 0 % | 0 | 0 / 3 | — | — | — | — | 0 | 0 | 0 (0) | 0 / 0 | none ×24 |
+| passive | flora | medium | 0 % | 0 | 0 / 3 | — | — | — | — | 0 | 0 | 0 (0) | 0 / 0 | none ×24 |
+| passive | reptiles | medium | 0 % | 0 | 0 / 3 | — | — | — | — | 0 | 0 | 0 (0) | 1 / 0 | none ×24 |
+| passive | warm | medium | 0 % | 0 | 1 / 3 | 1 | — | — | — | 0 | 0 | 0 (0) | 0 / 0 | lakeForest ×24 |
+| bigGarrison | arthropods | medium | 33 % | 0.3 | 2 / 3 | 37.5 (6) | 17 | 37 (17) | — | 0 | 0 | 2 (0) | 3.3 / 0 | savanna+coast6+shelf6 ×5, polar6 ×5 |
+| bigGarrison | sea | medium | 0 % | 0 | 1.5 / 3 | — | 21.2 | 45.1 (16) | — | 0 | 0 | 2.4 (0) | 7.5 / 0.2 | coast6+shelf6 ×9, coast6 ×7 |
+| bigGarrison | micro | medium | 88 % | 1.3 | 3.3 / 3 | 2 | 17 | 39.5 (21) | — | 0 | 0 | 2.8 (0.5) | 4.2 / 0 | lakeForest+coast6+shelf6 ×3, lakeForest+savanna+shelf6 ×2 |
+| bigGarrison | flora | medium | 46 % | 0.5 | 2.4 / 3 | 16 | 8 | 31.8 (23) | — | 0 | 0 | 1.6 (0) | 3.8 / 0 | lakeForest+savanna+shelf6 ×10, lakeForest+shelf6 ×6 |
+| bigGarrison | reptiles | medium | 8 % | 0.1 | 1.5 / 3 | 34.1 (22) | 12.5 | 20.7 | — | 0 | 0 | 2.8 (0.2) | 9.8 / 0 | savanna ×12, savanna+rainforest ×7 |
+| bigGarrison | warm | medium | 83 % | 1 | 3 / 3 | 1 | 15.6 | 21 | — | 0 | 8 | 3.4 (1.4) | 7.8 / 0 | lakeForest+savanna+steppe ×6, lakeForest+savanna+shelf6 ×5 |
+| lateDark | arthropods | medium | 46 % | 0.6 | 2.6 / 3 | 44.9 | 17 | 38.3 (20) | — | 0 | 0 | 1.9 (0) | 3.2 / 0 | lakeForest+savanna ×6, lakeForest+polar6 ×6 |
+| lateDark | sea | medium | 58 % | 0.6 | 2.4 / 3 | 47.3 (23) | 21.2 | 45.8 (18) | — | 0 | 0 | 2.3 (0) | 7.3 / 0.2 | lakeForest+coast6+shelf6 ×9, lakeForest+coast6 ×3 |
+| lateDark | micro | medium | 88 % | 1.4 | 3.4 / 3 | 2 | 17 | 39.4 (21) | — | 0 | 0 | 3 (0.5) | 4.3 / 0 | lakeForest+savanna+shelf6 ×2, lakeForest+coast6+shelf6 ×2 |
+| lateDark | flora | medium | 71 % | 0.7 | 2.7 / 3 | 16 | 8 | 31.8 (23) | — | 0 | 0 | 1.7 (0) | 3.8 / 0 | lakeForest+savanna+shelf6 ×16, lakeForest+shelf6 ×6 |
+| lateDark | reptiles | medium | 79 % | 1.1 | 3.1 / 3 | 34.6 | 12.5 | 20.7 | — | 0 | 0 | 2.9 (0.2) | 10.4 / 0 | lakeForest+savanna+rainforest ×6, lakeForest+savanna+shelf6 ×5 |
+| lateDark | warm | medium | 83 % | 1.1 | 3.1 / 3 | 1 | 13.3 | 23.3 | — | 0 | 9.8 | 3.7 (1.5) | 7.9 / 0 | lakeForest+savanna+steppe ×9, lakeForest+savanna ×4 |
+| noCoat | arthropods | medium | 0 % | 0 | 0.8 / 3 | — | 17 | 48 (19) | — | 0 | 0 | 0.8 (0) | 7.8 / 0 | rainforest ×19, none ×5 |
+| noCoat | sea | medium | 0 % | 0 | 0.8 / 3 | — | 14.3 | 40.9 (18) | — | 0 | 0 | 0.8 (0) | 10.3 / 0 | rainforest ×18, none ×6 |
+| noCoat | micro | medium | 0 % | 0 | 0 / 3 | — | 17.8 | — | — | 0 | 0 | 0 (0) | 0.8 / 0 | none ×24 |
+| noCoat | flora | medium | 0 % | 0 | 0 / 3 | — | 8 | — | — | 0 | 0 | 0 (0) | 0 / 0 | none ×24 |
+| noCoat | reptiles | medium | 0 % | 0 | 1.7 / 3 | — | 11.4 | 24.5 | — | 0 | 0 | 1.8 (0.1) | 7.9 / 0.1 | savanna+rainforest ×16, savanna ×7 |
+| noCoat | warm | medium | 42 % | 0.5 | 2.4 / 3 | 1 | 14.3 | 22.4 | — | 0 | 10.3 | 3.8 (2.5) | 8.2 / 0.1 | lakeForest+steppe ×8, lakeForest+rainforest+shelf6 ×4 |
+| hungry | arthropods | medium | 54 % | 0.8 | 2.8 / 3 | 4 | 19.1 | 35.9 (22) | — | 0 | 0 | 1.8 (0) | 2.5 / 0 | lakeForest+savanna ×10, lakeForest+savanna+coast6+shelf6 ×5 |
+| hungry | sea | medium | 75 % | 1.2 | 3.2 / 3 | 13.8 | 19.5 | 44.4 (14) | — | 0 | 0 | 2.3 (0) | 7.5 / 0.1 | lakeForest+coast6+polar6+shelf6 ×6, lakeForest+coast6+polar6 ×6 |
+| hungry | micro | medium | 71 % | 0.8 | 2.8 / 3 | 2 | 17 | 45.8 (18) | — | 0 | 0 | 1.8 (0) | 3.3 / 0 | lakeForest+shelf6+savanna ×5, lakeForest+coast6+shelf6 ×3 |
+| hungry | flora | medium | 79 % | 0.8 | 2.8 / 3 | 9 | 10 | 36.9 | — | 0 | 0 | 1.8 (0) | 4.2 / 0 | lakeForest+savanna+shelf6 ×18, lakeForest+savanna ×4 |
+| hungry | reptiles | medium | 96 % | 1.5 | 3.6 / 3 | 2 | 12.7 | 17.5 | — | 0 | 0 | 2.8 (0.2) | 9.9 / 0.1 | lakeForest+savanna+rainforest+steppe ×6, lakeForest+savanna+rainforest ×4 |
+| hungry | warm | medium | 88 % | 1.5 | 3.5 / 3 | 1 | 13.6 | 24.5 | — | 0 | 2.5 | 3.7 (1.2) | 8.9 / 0.1 | lakeForest+savanna+steppe+shelf6 ×5, lakeForest+savanna+shelf6+steppe ×3 |
+| swedenHome | arthropods | medium | 83 % | 1 | 3 / 3 | 4 | 19.1 | 43.5 | — | 0 | 0 | 3 (0) | 2.4 / 0 | lakeForest+coast6+polar6 ×10, lakeForest+polar6+coast6 ×6 |
+| swedenHome | sea | medium | 83 % | 1 | 3 / 3 | 13.8 | 19.5 | 42.4 (7) | — | 0 | 0 | 2.3 (0) | 6 / 0.1 | lakeForest+coast6+polar6 ×11, lakeForest+coast6+polar6+shelf6 ×5 |
+| swedenHome | micro | medium | 88 % | 0.9 | 2.9 / 3 | 2 | 17 | 29.1 | — | 0 | 0 | 3.1 (0.2) | 3.4 / 0 | lakeForest+coast6+shelf6 ×7, lakeForest+shelf6+coast6 ×6 |
+| swedenHome | flora | medium | 17 % | 0.2 | 2.2 / 3 | 9 | 10 | 18 | — | 0 | 0 | 2.2 (0) | 2.1 / 0 | lakeForest+shelf6 ×20, lakeForest+shelf6+steppe ×4 |
+| swedenHome | reptiles | medium | 42 % | 0.4 | 2.3 / 3 | 2 | 11.2 | 21.9 | — | 0 | 0 | 2.3 (0) | 9.5 / 0.1 | lakeForest+steppe ×8, lakeForest+steppe+shelf6 ×8 |
+| swedenHome | warm | medium | 25 % | 0.3 | 2 / 3 | 1 | 14 | 11.4 | — | 0 | 8.3 | 3.8 (1.8) | 6.5 / 0 | lakeForest+shelf6 ×7, lakeForest ×6 |
+
+- Out of its range: good arthropods hard: win 33 % (the goal: 50 %–70 %)
+- Out of its range: good micro hard: win 25 % (the goal: 50 %–70 %)
+- Out of its range: good warm hard: win 71 % (the goal: 50 %–70 %)
+- Out of its range: decent reptiles medium: win 100 % (the goal: below good Medium, 83 %)
+- Out of its range: decent warm medium: win 83 % (the goal: below good Medium, 83 %)
+- Out of its range: lazy warm medium: win 50 % (every Mammal stands 🧊: a lazy Mammal player plays as decent)
+- Out of its range: bigGarrison arthropods medium: win 33 % (the goal: 0 %–20 %)
+- Out of its range: bigGarrison micro medium: win 88 % (the goal: 0 %–20 %)
+- Out of its range: lateDark sea medium: win 58 % (the goal: under 50 %)
+- Out of its range: lateDark micro medium: win 88 % (the goal: under 50 %)
+- Out of its range: lateDark reptiles medium: win 79 % (the goal: under 50 %)
+- Out of its range: hungry warm medium: win 88 % (the goal: above 0 % and 15 points or more below good, 83 %)
+- Out of its range: swedenHome arthropods medium: win 83 % (the goal: 20 %–80 %)
+- Out of its range: swedenHome sea medium: win 83 % (the goal: 20 %–80 %)
+- Out of its range: swedenHome micro medium: win 88 % (the goal: 20 %–80 %)
+- Out of its range: good flora medium: win 63 % (the goal: 75 %–90 %)
+- Out of its range: bigGarrison flora medium: win 46 % (the goal: 0 %–20 %)
+- Out of its range: lateDark flora medium: win 71 % (the goal: under 50 %)
+- Out of its range: swedenHome flora medium: win 17 % (the goal: 20 %–80 %)
+
+<!-- bot ch6 end -->
+
 <!-- mistakes -->
 
 ## Mistakes: can a child still win after them
@@ -1172,3 +1353,19 @@ Written by `node kingdoms-of-life/tools/mistakes-check.js --ch 5 --md` (6 seeds 
 | noRaft: never drifts on a raft after the High Sea (the far side only before it) | 100 % (100 %) / 100 % | 50 % (83 %) / 100 % | 83 % (83 %) / 100 % | 83 % (67 %) / 100 % | 33 % (33 %) / 100 % | yes | the High Sea's hint: The Lowland is sea now: water creatures can settle it. The far south is reached only by the drift raft, by water or by flyers. | hint dark5 · hint impactWarn5 |
 
 <!-- mistakes ch5 end -->
+
+<!-- mistakes ch6 -->
+
+## Mistakes of chapter 6: can a child still win after them
+
+Written by `node kingdoms-of-life/tools/mistakes-check.js --ch 6 --md` (6 seeds a cell): the good bot plays the chapter while the child's mistake is made each morning (or the bot is kept from what the child does not do). A cell is the win rate after the mistake on Medium (in brackets without it) / on Easy. Recoverable: no when not even Easy is won after it (a soft-lock); "a big loss" when Medium falls below half. "The game before it" is what the game said at the moment of the mistake (a refusal, a warning line), "after it" the advice line or the mentor's hint met later.
+
+| mistake | arthropods | sea | micro | flora | reptiles | warm | recoverable | the game before it | after it |
+|---|---|---|---|---|---|---|---|---|---|
+| none: no mistake: the good bot as it is | 83 % / 100 % | 83 % / 100 % | 100 % / 100 % | 17 % / 100 % | 83 % / 100 % | 83 % / 100 % |  | — | hint ice6 · hint bridge6 |
+| noIceHome: keeps no creatures that stand 🧊 in the capital (they all go with the Leaders) | 67 % (83 %) / 100 % | 67 % (83 %) / 100 % | 83 % (100 %) / 100 % | 0 % (17 %) / 83 % | 83 % (83 %) / 100 % | 83 % (83 %) / 100 % | yes, a big loss on Medium | day 15 threat card: At the end your capital in the Lake Forest lives on only with 8 creatures that live in 🐾 🧊 in its garrison: now 0. · day 35 threat card: At the end your capital in the Lake Forest lives on only with 8 creatures that live in 🐾 🧊 in its garrison: now 0. / The sea falls 120 m: the Shallow Shelf becomes land. Sea creatures there lose their home. Then a land army can walk to America. | hint iceHome6 · hint ice6 |
+| noSugar: builds no Plant Meadow and keeps no Sugar for the warm creatures' nights (they go hungry) | 83 % (83 %) / 100 % | 83 % (83 %) / 100 % | 67 % (100 %) / 100 % | 33 % (17 %) / 83 % | 100 % (83 %) / 100 % | 100 % (83 %) / 100 % | yes | — | hint ice6 · hint bridge6 |
+| antarctica: founds a settlement in Antarctica before the Great Cooling (it is lost at pulse 1) | 83 % (83 %) / 100 % | 83 % (83 %) / 100 % | 100 % (100 %) / 100 % | 0 % (17 %) / 100 % | 100 % (83 %) / 100 % | 50 % (83 %) / 100 % | yes, a big loss on Medium | site card: Antarctica vanishes in the ice age: nobody survives here. Settle a biome that stays too. | hint coolRisk6 · settled day 33 |
+| prairieEarly: sends its land Leader to the Prairie in the first weeks, before the sea falls (no way on foot yet) | 83 % (83 %) / 100 % | 83 % (83 %) / 100 % | 100 % (100 %) / 100 % | 17 % (17 %) / 100 % | 83 % (83 %) / 100 % | 67 % (83 %) / 100 % | yes | no path: the tap on the Prairie plans no way | hint ice6 · hint bridge6 |
+
+<!-- mistakes ch6 end -->

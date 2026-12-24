@@ -124,24 +124,33 @@ const MAP_CH6 = {
   // the guards (spec/chapter6.md › 8.3, Medium; × the difficulty; `nFor` per kingdom is session 16g's). `alt`: the army for
   // a kingdom whose own creature or kin the guard is (sim/state.js neutralArmy). A guard that lives in 🧊 lives through
   // the end; the others leave or die with their biome (`wilds`): the Shelf's herring at pulse 2, Antarctica's at pulse 1
+  // Session 16g (the bot and the balance; docs/balance.md › Session 16g): the middle sites' guards — the Savanna's, the
+  // Coastal Sea's, the near Polar site's, the Steppe's first, the Rainforest's, the near Shelf's — about × 2 of 8.3's draft
+  // on Medium (the owner's rule: Medium for a good player about 70 %, raised through the wild groups of the middle), with
+  // `nFor` per kingdom; on Easy each keeps its draft number (`nEasy`: the newcomer's goal line, TUTORIAL_CH6, was made with
+  // it); the Sea Dwellers meet 2 walruses at the Whale Pump (`alt`: the orca and the walrus are their kin), their only
+  // nitrogen; musk oxen move onto the near Shelf site when the sea falls (`from: 2`), so it is not free after pulse 2
   neutrals: [
     // near: weaker than the starting army
     { id: 'gKelp', x: 3, y: 13, army: [{ u: 'ringedSeal', n: 6 }], alt: [{ u: 'walrus', n: 4 }], guards: 'srcKelp' },
     { id: 'gAmber', x: 6, y: 7, army: [{ u: 'darwinius', n: 10 }], guards: 'srcAmber' },
     { id: 'gGlycerol', x: 10, y: 6, army: [{ u: 'amberAnt', n: 6 }], alt: [{ u: 'leptictidium', n: 12 }], guards: 'bpGlycerol' },
     { id: 'gF', x: 11, y: 12, army: [{ u: 'leptictidium', n: 12 }], guards: 'siteF' },
-    { id: 'gB1', x: 2, y: 8, army: [{ u: 'herring', n: 12 }], alt: [{ u: 'walrus', n: 3 }], guards: 'siteB1' },
+    { id: 'gB1', x: 2, y: 8, army: [{ u: 'herring', n: 24, nFor: { flora: 12 }, nEasy: 12 }], alt: [{ u: 'walrus', n: 2, nEasy: 3 }], guards: 'siteB1' },
+    // (session 16g: the musk oxen walk onto the dry Shelf when the sea falls — sim/chapter.js guardsCome; not for Flora,
+    // whose third biome is this Shelf and whose settlers there could not beat even one: `notFor`, sim/state.js newGame)
+    { id: 'gB1L', x: 2, y: 8, from: 2, notFor: ['flora'], army: [{ u: 'muskOx', n: 3, nFor: { arthropods: 2 }, nEasy: 2 }], guards: 'siteB1' },
     { id: 'gN1', x: 7, y: 5, army: [{ u: 'darwinius', n: 8 }], guards: 'siteN1' },
     // the middle: hard for the starting army, easy after two weeks of Nests
     { id: 'gDung', x: 16, y: 10, army: [{ u: 'giantDeer', n: 6 }], guards: 'srcDung' },
     { id: 'gRock', x: 12, y: 17, army: [{ u: 'hipparion', n: 10 }], guards: 'srcRock' },
     { id: 'gN2', x: 10, y: 4, army: [{ u: 'gastornis', n: 5 }], guards: 'siteN2' },
-    { id: 'gK1', x: 2, y: 5, army: [{ u: 'walrus', n: 3 }], guards: 'siteK1' },
-    { id: 'gK2', x: 13, y: 5, army: [{ u: 'ringedSeal', n: 6 }], alt: [{ u: 'walrus', n: 3 }], guards: 'siteK2' },
-    { id: 'gQ1', x: 3, y: 1, army: [{ u: 'walrus', n: 3 }], guards: 'siteQ1' },
-    { id: 'gV1', x: 9, y: 16, army: [{ u: 'hipparion', n: 10 }], guards: 'siteV1' },
-    { id: 'gV2', x: 18, y: 17, army: [{ u: 'gastornis', n: 5 }], guards: 'siteV2' },
-    { id: 'gM1', x: 21, y: 8, army: [{ u: 'muskOx', n: 3 }], guards: 'siteM1' },
+    { id: 'gK1', x: 2, y: 5, army: [{ u: 'walrus', n: 5, nFor: { sea: 2, arthropods: 4, micro: 5 }, nEasy: 3 }], guards: 'siteK1' },
+    { id: 'gK2', x: 13, y: 5, army: [{ u: 'ringedSeal', n: 9, nFor: { arthropods: 7 }, nEasy: 6 }], alt: [{ u: 'walrus', n: 2, nEasy: 3 }], guards: 'siteK2' },
+    { id: 'gQ1', x: 3, y: 1, army: [{ u: 'walrus', n: 5, nFor: { sea: 2, arthropods: 4, micro: 5 }, nEasy: 3 }], guards: 'siteQ1' },
+    { id: 'gV1', x: 9, y: 16, army: [{ u: 'hipparion', n: 20, nFor: { flora: 15, micro: 22, warm: 16 }, nEasy: 10 }], guards: 'siteV1' },
+    { id: 'gV2', x: 18, y: 17, army: [{ u: 'gastornis', n: 10, nFor: { flora: 8, micro: 13 }, nEasy: 5 }], guards: 'siteV2' },
+    { id: 'gM1', x: 21, y: 8, army: [{ u: 'muskOx', n: 6, nFor: { warm: 4 }, nEasy: 3 }], guards: 'siteM1' },
     { id: 'gA1', x: 10, y: 25, army: [{ u: 'muskOx', n: 3 }], guards: 'siteA1' },
     { id: 'gD1', x: 2, y: 19, army: [{ u: 'orca', n: 2 }], guards: 'siteD1' },
     { id: 'gReindeerDw', x: 18, y: 6, army: [{ u: 'reindeer', n: 8 }], guards: 'dwReindeer' },
@@ -150,12 +159,12 @@ const MAP_CH6 = {
     { id: 'gGrassDw', x: 15, y: 15, army: [{ u: 'hipparion', n: 8 }], guards: 'dwGrass' },
     { id: 'gSealDw', x: 15, y: 2, army: [{ u: 'walrus', n: 3 }], guards: 'dwSeal' },
     // far: strong
-    { id: 'gUp', x: 21, y: 2, army: [{ u: 'walrus', n: 4 }, { u: 'orca', n: 1 }], guards: 'srcUp' },
+    { id: 'gUp', x: 21, y: 2, army: [{ u: 'walrus', n: 4 }, { u: 'orca', n: 1 }], alt: [{ u: 'walrus', n: 2, nEasy: 1 }], guards: 'srcUp' },
     { id: 'gPhos', x: 25, y: 21, army: [{ u: 'megalodon', n: 1 }], guards: 'srcPhos' },
     { id: 'gFat', x: 25, y: 5, army: [{ u: 'caveBear', n: 5 }], guards: 'bpFat' },
     { id: 'gM2', x: 26, y: 10, army: [{ u: 'woollyRhino', n: 3 }], guards: 'siteM2' },
-    { id: 'gJ1', x: 10, y: 20, army: [{ u: 'megatherium', n: 2 }], guards: 'siteJ1' },
-    { id: 'gJ2', x: 15, y: 21, army: [{ u: 'darwinius', n: 10 }, { u: 'megatherium', n: 1 }], guards: 'siteJ2' },
+    { id: 'gJ1', x: 10, y: 20, army: [{ u: 'megatherium', n: 4, nFor: { warm: 2 }, nEasy: 2 }], guards: 'siteJ1' },
+    { id: 'gJ2', x: 15, y: 21, army: [{ u: 'darwinius', n: 15, nEasy: 10 }, { u: 'megatherium', n: 2, nEasy: 1 }], guards: 'siteJ2' },
     { id: 'gD2', x: 27, y: 21, army: [{ u: 'orca', n: 3 }], guards: 'siteD2' },
     { id: 'gQ2', x: 21, y: 24, army: [{ u: 'walrus', n: 5 }], guards: 'siteQ2' },
     { id: 'gA2', x: 25, y: 26, army: [{ u: 'caveBear', n: 3 }], guards: 'siteA2' },
