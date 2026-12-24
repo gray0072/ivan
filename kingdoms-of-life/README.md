@@ -16,7 +16,7 @@ A turn-based strategy game about how life works, in the style of *Heroes of Migh
 
 You lead one of three kingdoms through the first seas of the Earth, about 500 million years ago. In 42 days (56 on Easy) the **glaciation** comes: the shallow seas will freeze or dry up. Spread life into enough different seas before that day, and your kingdom lives on.
 
-This is a **prototype**: chapters 1, 2, 3, 4 and 5 of 6 are playable from start to end, with schematic graphics and soft synthesized sounds (no music yet). Playable in English, Russian or Swedish (with the Swedish school words): pick the language at the top of the start screen.
+This is a **prototype**, and the campaign is complete: all six chapters (chapters 1–6) and the finale are playable from start to end, with schematic graphics and soft synthesized sounds (no music yet). Playable in English, Russian or Swedish (with the Swedish school words): pick the language at the top of the start screen.
 
 ## How to run
 
@@ -79,6 +79,15 @@ When chapter 4 is passed, the Earth screen opens chapter 5: the Jurassic and the
 - **Two continents.** On day 30 the **High Sea** floods the Lowland, the bridge between the continents, and the land splits in two. A **drift raft** carries a land army over the sea, once a week.
 - **The asteroid and the dark.** On day 44 an asteroid hits the sea: dust hides the sun, the Light falls to 5 %, nothing grows, and the wild creatures starve, plant-eaters first. A week later the **dark winter** (🌑) comes: only creatures that eat dead things, sleep as seeds or eggs, or hide underground live on. Put 8 of them into your capital in time. The result shows the chain of why the dinosaurs died.
 
+## Chapter 6: Age of Mammals
+
+When chapter 5 is passed, the Earth screen opens chapter 6, the last one: the Cenozoic, from 66 million years ago to the last ice age. After the asteroid the mammals take the empty world. The Earth is hot at first, then it cools step by step.
+
+- **A sixth kingdom: the Mammals.** Warm blood: every Mammal lives in the new **🧊 hard frost**, and every warm-blooded creature eats a little Sugar every night (with no Sugar it is hungry, never dead). Their line goes from Purgatorius, the first bat, the Messel horse and Hyaenodon to the lemming, the wolf and the woolly mammoth. In battle they fight **Together** (+1 Attack and Defence for each friend beside them) and have three instincts: **Alarm Call**, **Pack Hunt** and **Huddle**. The other kingdoms get whales and seals, the ice-age insects, grass and the dawn redwood.
+- **Temperature.** The **Temperature** chip in the top bar and the CO₂ bar fall together, from 27 °C to 9 °C: less CO₂ makes the Earth colder, and white ice makes it colder still. New blueprints: glycerol (antifreeze), fat (the winter's store) and taurine.
+- **The ice age in three steps.** On day 29 the **Great Cooling** freezes Antarctica and turns forests into grassland. On day 43 **the sea falls**: the Shallow Shelf becomes land, and a **land bridge** opens to America and the Master of the Era. On day 50 comes the **Last Glacial Maximum**: hard frost on the north and an ice sheet over Scandinavia. Put 8 creatures that live in 🧊 into your capital in time. The result shows the chain of why the ice came.
+- **The finale "Life on the whole Earth".** After chapter 6 is passed, the ice melts over Sweden, the globe fills with life era by era, and the path of life is shown from one cell to the poles. Later it plays again from the Earth screen.
+
 ## What it teaches
 
 The game follows the Swedish school curriculum **Lgr22** in chemistry and biology for grades 4–7: atoms and molecules as simple particle models, acids and bases (pH), air and oxygen, photosynthesis and cellular respiration, food chains and the cycle of matter (dead creatures sink as **Marine Snow**, and their atoms come back), adaptations, evolution and biological diversity, cells, bacteria and viruses, and the names of real ancient species. The **science mode** in the menu has two levels: **Basic** (pictures and words, coloured places when you build a molecule) and **Advanced** (formulas, atom counts and places marked only by their number of bonds).
@@ -95,9 +104,9 @@ The game follows the Swedish school curriculum **Lgr22** in chemistry and biolog
 
 Pick it on the start screen and on the result screen; it is remembered.
 
-- **Easy:** 56 days before the glaciation (chapter 2: 63 days to the end, the first pulse on day 36; chapters 3 and 4: 64 days, the first pulse on day 37; chapter 5: 64 days, the High Sea on day 37, the asteroid on day 58 and the Light down to 10 %; no fire weeks; 4 dry weeks of 10 in the monsoon), life needed in 2 biomes, neutrals weaker (× 0.7), more atoms at the start (× 1.5), one hunter, the Leader's last move can be undone.
-- **Medium:** 42 days (chapter 2: 42, the first pulse on day 25; chapters 3 and 4: 50, the first pulse on day 30; 5 dry weeks of 8; chapter 5: 50, the High Sea on day 30, the asteroid on day 44, the Light down to 5 %), 3 biomes, two hunters; the last move can be undone.
-- **Hard:** 42 days (chapter 2: 42, the first pulse on day 25; chapters 3 and 4: 50, the first pulse on day 30; 6 dry weeks of 8; chapter 5: as Medium, but the Light goes down to 0 %), 3 biomes, neutrals stronger (× 1.2), fewer atoms at the start (× 0.7), two hunters, no undo.
+- **Easy:** 56 days before the glaciation (chapter 2: 63 days to the end, the first pulse on day 36; chapters 3 and 4: 64 days, the first pulse on day 37; chapter 5: 64 days, the High Sea on day 37, the asteroid on day 58 and the Light down to 10 %; chapter 6: 64 days, the Great Cooling on day 36, the sea falls on day 57; no fire weeks; 4 dry weeks of 10 in the monsoon), life needed in 2 biomes, neutrals weaker (× 0.7), more atoms at the start (× 1.5), one hunter, the Leader's last move can be undone.
+- **Medium:** 42 days (chapter 2: 42, the first pulse on day 25; chapters 3 and 4: 50, the first pulse on day 30; 5 dry weeks of 8; chapter 5: 50, the High Sea on day 30, the asteroid on day 44, the Light down to 5 %; chapter 6: 50, the Great Cooling on day 29, the sea falls on day 43), 3 biomes, two hunters; the last move can be undone.
+- **Hard:** 42 days (chapter 2: 42, the first pulse on day 25; chapters 3 and 4: 50, the first pulse on day 30; 6 dry weeks of 8; chapter 5: as Medium, but the Light goes down to 0 %; chapter 6: as Medium), 3 biomes, neutrals stronger (× 1.2), fewer atoms at the start (× 0.7), two hunters, no undo.
 
 ## Saving and offline
 

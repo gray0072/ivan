@@ -16,7 +16,7 @@ Ett turordningsbaserat strategispel om hur livet fungerar, i stil med *Heroes of
 
 Du leder ett av tre riken genom jordens första hav, för ungefär 500 miljoner år sedan. Om 42 dagar (56 på Lätt) kommer **nedisningen**: de grunda haven fryser eller torkar ut. Sprid livet till tillräckligt många olika hav före den dagen, så lever ditt rike vidare.
 
-Det här är en **prototyp**: kapitel 1, 2, 3, 4 och 5 av 6 går att spela från början till slut, med enkel schematisk grafik och mjuka syntetiska ljud (ännu ingen musik). **Spelet finns på svenska**, med skolans ord (fotosyntes, cellandning, näringskedja, nedbrytare), och på engelska och ryska: välj språk (**SV**) högst upp på startskärmen. I spelet heter det *Livets riken*.
+Det här är en **prototyp**, och kampanjen är klar: alla sex kapitel (kapitel 1–6) och finalen går att spela från början till slut, med enkel schematisk grafik och mjuka syntetiska ljud (ännu ingen musik). **Spelet finns på svenska**, med skolans ord (fotosyntes, cellandning, näringskedja, nedbrytare), och på engelska och ryska: välj språk (**SV**) högst upp på startskärmen. I spelet heter det *Livets riken*.
 
 ## Hur man kör
 
@@ -79,6 +79,15 @@ När kapitel 4 är klarat öppnar Jorden kapitel 5: jura och krita, för 201–6
 - **Två kontinenter.** Dag 30 dränker **Högvattnet** Låglandet, bron mellan kontinenterna, och landet delas i två. En **drivflotte** bär en landarmé över havet en gång i veckan.
 - **Asteroiden och mörkret.** Dag 44 slår en asteroid ner i havet: damm döljer solen, Ljuset sjunker till 5 %, ingenting växer och de vilda djuren svälter, växtätarna först. En vecka senare kommer **den mörka vintern** (🌑): bara de som äter döda saker, sover som frön eller ägg eller gömmer sig under jorden lever vidare. Sätt i tid 8 sådana i huvudstadens garnison. Resultatet visar kedjan av orsaker till att dinosaurierna dog ut.
 
+## Kapitel 6: Däggdjurens tid
+
+När kapitel 5 är klarat öppnar Jorden kapitel 6, det sista: kenozoikum, från 66 miljoner år sedan till den senaste istiden. Efter asteroiden tar däggdjuren över den tomma världen. Först är jorden varm, sedan kyls den steg för steg.
+
+- **Ett sjätte rike: Däggdjuren.** Varmt blod: varje Däggdjur lever i den nya **🧊 stränga kylan**, och varje varmblodig varelse äter lite Socker varje natt (utan Socker blir den hungrig, men dör aldrig). Deras linje går från Purgatorius, den första fladdermusen, Messelhästen och Hyaenodon till fjällämmeln, vargen och den ullhåriga mammuten. I strid kämpar de **Tillsammans** (+1 Anfall och Försvar för varje vän bredvid) och har tre instinkter: **Varningsrop**, **Flockjakt** och **Tätt ihop**. De andra rikena får valar och sälar, istidens insekter, gräs och urtidssequoian.
+- **Temperatur.** **Temperatur**-brickan i den övre raden och CO₂-stapeln sjunker tillsammans, från 27 °C till 9 °C: mindre CO₂ gör jorden kallare, och vit is gör den ännu kallare. Nya ritningar: glycerol (frostskydd), fett (vinterns förråd) och taurin.
+- **Istiden i tre steg.** Dag 29 fryser **den stora avkylningen** Antarktis och gör skogar till gräsmarker. Dag 43 **sjunker havet**: Grunda hyllan blir land, och en **landbro** öppnas till Amerika och Tidsålderns härskare. Dag 50 kommer **det senaste glaciala maximumet**: sträng kyla i norr och en inlandsis över Skandinavien. Sätt i tid 8 varelser som lever i 🧊 i huvudstadens garnison. Resultatet visar kedjan av orsaker till att isen kom.
+- **Finalen ”Liv på hela jorden”.** När kapitel 6 är klarat smälter isen över Sverige, jordklotet fylls med liv tidsålder för tidsålder, och livets väg visas från en cell till polerna. Senare kan den spelas igen från Jorden.
+
 ## Vad spelet lär ut
 
 Spelet följer läroplanen **Lgr22** i kemi och biologi för årskurs 4–7: atomer och molekyler som enkla partikelmodeller, surt och basiskt (pH), luft och syre, fotosyntes och cellandning, näringskedjor och materiens kretslopp (döda varelser sjunker som **havssnö** och deras atomer kommer tillbaka), anpassningar, evolution och biologisk mångfald, celler, bakterier och virus, och namnen på riktiga forntida arter. **Naturvetenskapsläget** i menyn har två nivåer: **Enkel** (bilder och ord, färgade platser när du bygger en molekyl) och **Avancerad** (formler, antal atomer och platser som bara visar sitt antal bindningar).
@@ -95,9 +104,9 @@ Spelet följer läroplanen **Lgr22** i kemi och biologi för årskurs 4–7: ato
 
 Välj den på startskärmen och på resultatskärmen; den sparas.
 
-- **Lätt**: 56 dagar före nedisningen (kapitel 2: 63 dagar till slutet, första stöten dag 36; kapitel 3 och 4: 64 dagar, första stöten dag 37; kapitel 5: 64 dagar, Högvattnet dag 37, asteroiden dag 58 och Ljuset ner till 10 %; inga brandveckor; 4 torra veckor av 10 i monsunen), liv behövs i 2 biom, svagare neutrala (× 0,7), fler atomer från början (× 1,5), en jägare, Ledarens senaste drag kan ångras.
-- **Medel**: 42 dagar (kapitel 2: 42, första stöten dag 25; kapitel 3 och 4: 50, första stöten dag 30; 5 torra veckor av 8; kapitel 5: 50, Högvattnet dag 30, asteroiden dag 44, Ljuset ner till 5 %), 3 biom, två jägare; det senaste draget kan ångras.
-- **Svår**: 42 dagar (kapitel 2: 42, första stöten dag 25; kapitel 3 och 4: 50, första stöten dag 30; 6 torra veckor av 8; kapitel 5: som Medel, men Ljuset sjunker till 0 %), 3 biom, starkare neutrala (× 1,2), färre atomer från början (× 0,7), två jägare, ingen ångra.
+- **Lätt**: 56 dagar före nedisningen (kapitel 2: 63 dagar till slutet, första stöten dag 36; kapitel 3 och 4: 64 dagar, första stöten dag 37; kapitel 5: 64 dagar, Högvattnet dag 37, asteroiden dag 58 och Ljuset ner till 10 %; kapitel 6: 64 dagar, den stora avkylningen dag 36, havet sjunker dag 57; inga brandveckor; 4 torra veckor av 10 i monsunen), liv behövs i 2 biom, svagare neutrala (× 0,7), fler atomer från början (× 1,5), en jägare, Ledarens senaste drag kan ångras.
+- **Medel**: 42 dagar (kapitel 2: 42, första stöten dag 25; kapitel 3 och 4: 50, första stöten dag 30; 5 torra veckor av 8; kapitel 5: 50, Högvattnet dag 30, asteroiden dag 44, Ljuset ner till 5 %; kapitel 6: 50, den stora avkylningen dag 29, havet sjunker dag 43), 3 biom, två jägare; det senaste draget kan ångras.
+- **Svår**: 42 dagar (kapitel 2: 42, första stöten dag 25; kapitel 3 och 4: 50, första stöten dag 30; 6 torra veckor av 8; kapitel 5: som Medel, men Ljuset sjunker till 0 %; kapitel 6: som Medel), 3 biom, starkare neutrala (× 1,2), färre atomer från början (× 0,7), två jägare, ingen ångra.
 
 ## Spara och offline
 

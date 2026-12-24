@@ -4601,5 +4601,8 @@ const TEXT_RU = {
   "Capture the Whale Pump in the Polar Sea: nitrogen for DNA": "Захвати Китовый насос в Полярном море: азот для ДНК",
   "Hire more creatures: the guard of the Whale Pump is strong": "Найми ещё существ: страж Китового насоса силён",
   "Go home and hire more creatures: the guard of the Whale Pump is strong": "Иди домой и найми ещё существ: страж Китового насоса силён",
-  "The guard of the Whale Pump is strong: more creatures hatch on day {d}": "Страж Китового насоса силён: новые существа вылупятся на день {d}"
+  "The guard of the Whale Pump is strong: more creatures hatch on day {d}": "Страж Китового насоса силён: новые существа вылупятся на день {d}",
+  // ── session 16h playtest: chapter 6 ──
+  "The guard of the site is too strong. On day {d} the sea falls and the Shallow Shelf becomes land: settle it then": "Страж места слишком силён. На {d}-й день море опустится, и Мелкий шельф станет сушей: тогда основай там колонию",
+  "The sea falls on day {d}. Meanwhile: {what}": "Море опустится на {d}-й день. А пока: {what}"
 };

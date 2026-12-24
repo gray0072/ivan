@@ -413,7 +413,8 @@ const Mentor = (() => {
   const homeCol4 = () => G.colonies.find((c) => !c.capital && !c.dead && stays(c)) || null;
   const homeTown4 = () => towns().find(stays) || null;
   // every condition a tile's biome has from now to the end (the salt flat is dry land, then a lake, then a sour lake)
-  const condAll = (b) => { const c = new Set(BIOMES[b].cond); for (let k = 1; k <= catPulses().length; k++) for (const x of condStage(b, k) || []) c.add(x); return [...c]; };
+  // (session 16h: from now — after chapter 6's sea fell the Shallow Shelf is land, and its sites are planned as land)
+  const condAll = (b) => { const k0 = pulsesDone(), c = new Set(condStage(b, k0) || BIOMES[b].cond); for (let k = k0 + 1; k <= catPulses().length; k++) for (const x of condStage(b, k) || []) c.add(x); return [...c]; };
   // the plan of the home that stays: the free site in a biome that stays whose creatures come cheapest (the lowest Nest,
   // a hire before a variant), the nearest of them; the realm its Leader walks in, and how many creatures that live there
   // in every stage the selected Leader and the capital's garrison have → { site, biome, cond, tier, kind, u, v, realm,
@@ -430,11 +431,19 @@ const Mentor = (() => {
       // capital's own: the capital counts for its biome already)
       const side = chapterData().homeSide;
       if (side && (!side.includes(b) || b === biomeAt(cap.x, cap.y))) continue;
+      // (session 16h, chapter 6: the capital counts for its biome already — the Lake Forest's site adds no biome)
+      if (G.chapter === 6 && b === biomeAt(cap.x, cap.y)) continue;
       const w = wayToLive(cond);
       if (!w) continue;
       // (session 13h: a site in another wild group's zone — two battles to found it — after the others of its tier)
       const zone = G.neutrals.some((n) => !n.hunter && n.guards !== site.id && Math.abs(n.x - site.x) <= 1 && Math.abs(n.y - site.y) <= 1);
-      const score = w.tier * 100 + (w.kind === 'evolve' ? 50 : 0) + d(site) + (zone ? 40 : 0);
+      // (session 16h, the chapter 6 playtest: the Mammals' line chose the Rainforest behind two megatheria, which their
+      // Purgatorius never beat — the guard grew to 9 by week 7 — and waited at "more settlers hatch" for 4 weeks while
+      // the Steppe's musk oxen, beaten 3 times of 3, stood 4 tiles further: a site whose guard beats the army more often
+      // than not comes after the others of its tier)
+      const g = G.chapter === 6 ? guardOf(site) || siteZone(site) : null, e = g && selLeader().army.some((x) => x.n > 0) ? battleEstimate(selLeader(), g) : null;
+      const strong = e && e.wins * 2 < e.runs;
+      const score = w.tier * 100 + (w.kind === 'evolve' ? 50 : 0) + d(site) + (zone ? 40 : 0) + (strong ? 60 : 0);
       if (!best || score < best.score) best = { site, b, cond, w, score };
     }
     if (!best) return null;
@@ -444,15 +453,37 @@ const Mentor = (() => {
     let leader = selLeader(), army = countOf(leader.army, fit);
     for (const x of G.leaders) { const n = countOf(x.army, fit); if (n > army) { leader = x; army = n; } }
     return { site: best.site, biome: best.b, cond: best.cond, tier: w.tier, kind: w.kind, u: w.u, v: w.v, realm: best.cond.includes('land') ? 'land' : 'water',
-      army, leader, garrison: countOf(cap.garrison, fit), fit };
+      army, leader, garrison: countOf(cap.garrison, fit) - capKeep(cap, fit), fit };
+  }
+  // session 16h (the chapter 6 playtest: Flora's line took the capital's 8 peat mosses ☀ that stand 🧊 into the army as
+  // settlers for the Steppe, then asked for 8 creatures that stand 🧊 at home again): where the capital counts at the end
+  // (chapters 5 and 6), the settlers that also live there at the end stay in its garrison as far as it needs them —
+  // → how many of the garrison's creatures that pass `fit` stay
+  function capKeep(col, fit) {
+    if (!col.capital || !capitalCounts()) return 0;
+    const cond = condAfter(biomeAt(col.x, col.y));
+    if (!cond) return 0;
+    const other = countOf(col.garrison, (x) => x.n > 0 && !fit(x) && canLive(x, cond));
+    return Math.min(Math.max(0, SETTLE_MIN - other), countOf(col.garrison, (x) => x.n > 0 && fit(x) && canLive(x, cond)));
   }
   // a stack that may walk with the plan's Leader: it can live in the plan's realm (the others wait in the capital)
   const walker4 = (p) => (x) => x.n <= 0 || canLive(x, [p.realm]);
   // session 13h: the settlers swapped at home in one tap — the Leader's stacks that cannot walk in the plan's realm go to
   // the garrison, the garrison's stacks that live in the plan's biome join the army → { out, apply } or null (no room)
   function swapPlan(p, l, col) {
-    const walks = walker4(p), out = l.army.filter((x) => x.n > 0 && !walks(x)), into = col.garrison.filter((x) => x.n > 0 && p.fit(x));
-    const army = deepCopy(l.army.filter((x) => !out.includes(x))), garr = deepCopy(col.garrison.filter((x) => !into.includes(x)));
+    const walks = walker4(p), out = l.army.filter((x) => x.n > 0 && !walks(x));
+    // (session 16h: the capital keeps the creatures it counts with at the end, capKeep)
+    const cond = col.capital && capitalCounts() ? condAfter(biomeAt(col.x, col.y)) : null;
+    let keep = capKeep(col, p.fit);
+    const into = [], garr = [];
+    for (const x of col.garrison) {
+      if (!(x.n > 0 && p.fit(x))) { garr.push(deepCopy(x)); continue; }
+      const k = keep > 0 && cond && canLive(x, cond) ? Math.min(keep, x.n) : 0;
+      keep -= k;
+      if (k) garr.push(Object.assign(deepCopy(x), { n: k }));
+      if (x.n > k) into.push(Object.assign(deepCopy(x), { n: x.n - k }));
+    }
+    const army = deepCopy(l.army.filter((x) => !out.includes(x)));
     for (const x of into) if (!addStack(army, deepCopy(x))) return null;
     for (const x of out) if (!addStack(garr, deepCopy(x))) return null;
     if (!armyCount(army)) return null;
@@ -672,6 +703,9 @@ const Mentor = (() => {
         const w = r.missing.C && !r.missing.sugar ? wayToAtom('C', cap) : null;
         return { text: tr(st.text) + ' — ' + (w && w.go ? Txt.why(w) : Txt.why(r)), go: () => ColonyUI.go(w && w.go ? w.go : r.go) };
       }
+      // (session 16h, the chapter 6 playtest: "Build the Leader Incubator" opened the town for 6 days while the Mammals'
+      // warm blood ate most of the day's Sugar — the shortage comes back by itself: the line says it; the card has End day)
+      if (!r.ok && r.missing && r.go && r.go.kind === 'endDay') return town(tr(st.text) + ' — ' + Txt.why(r), () => ColonyUI.go({ kind: 'build', key }));
       return town(tr(st.text), () => ColonyUI.go({ kind: 'build', key }));
     };
     // (session 13h: "one Leader for the sea, one for the land" is not true of the Reptiles, whose first creatures all walk)
@@ -688,7 +722,12 @@ const Mentor = (() => {
     if (G.chapter === 3) { const t3 = target3(st, l, cap, walk, asm, town, build); if (t3) return t3; }
     // session 11f: chapter 2's line after the second Leader
     if (G.chapter === 2) { const t2 = target2(st, l, cap, walk, asm, town, build); if (t2) return t2; }
-    if (st.id === 'leader2') return town(tr(st.text), () => ColonyUI.go({ kind: 'build', key: 'incubator' }));
+    if (st.id === 'leader2') {
+      // (session 16h: the same for the hatch, short of Sugar or Protein)
+      const r = canHireLeader(cap);
+      if (!r.ok && r.missing && r.go && r.go.kind === 'endDay') return town(tr(st.text) + ' — ' + Txt.why(r), () => ColonyUI.go({ kind: 'build', key: 'incubator' }));
+      return town(tr(st.text), () => ColonyUI.go({ kind: 'build', key: 'incubator' }));
+    }
     if (st.id === 'glucose') return asm('glucose');
     if (st.id === 'garden') return build('garden');
     if (st.id === 'lime') return walk(srcLime());
@@ -878,15 +917,33 @@ const Mentor = (() => {
       const u = iceUnit6();
       return { text: tr(st.text, { unit: Txt.unit(u) }), go: () => { G.iceSeen = true; Save.save(); UI.open('atlasCard', { id: 'u:' + u }); updateTut(); } };
     }
-    if (st.id === 'home6') return target4({ id: 'home4', text: st.text }, l, cap, walk, asm, town, build);
-    if (st.id === 'settle6') return target4({ id: 'settle4', text: st.text }, l, cap, walk, asm, town, build);
+    // (session 16h, the chapter 6 playtest: the Mammals' line stood at the colony to the end and never asked for the
+    // capital's 🧊 garrison, which their base forms all give: in the last week, or while the line waits for the week's
+    // new settlers, the capital comes first when it can be filled)
+    if (st.id === 'home6' || st.id === 'settle6' || st.id === 'more3') {
+      const c6 = TUTORIAL_CH6.find((x) => x.id === 'capital6'), late = G.catDay - G.day <= 7;
+      if (late && !capitalIce()) return target6(c6, l, cap, walk, asm, town, build);
+      const t = target4(st.id === 'more3' ? st : { id: st.id === 'home6' ? 'home4' : 'settle4', text: st.text }, l, cap, walk, asm, town, build);
+      if (t && (t.dom === '#endDay' || t.seaWait) && !capitalIce()) {
+        const t2 = target6(c6, l, cap, walk, asm, town, build);
+        if (t2 && t2.dom !== '#endDay' && !/hatch on day/.test(t2.text)) {
+          const what = t2.text;
+          return Object.assign({}, t2, { text: t.seaWait ? tr('The sea falls on day {d}. Meanwhile: {what}', { d: pulseDay(1), what }) : tr('Settlers hatch on day {d}. Meanwhile: {what}', { d: weekOf(G.day) * DAYS_PER_WEEK + 1, what }) });
+        }
+      }
+      return t;
+    }
     if (st.id === 'capital6') {
       // (the capital's own conditions at the end — 🐾 and 🧊 —: krill stand the frost but not the land)
       const cond = condAfter(biomeAt(cap.x, cap.y)) || ['severeCold'], ice = (x) => x.n > 0 && canLive(x, cond);
       const have = countOf(cap.garrison, ice), text = tr(st.text, { n: SETTLE_MIN, have });
       // the Leader at home with creatures that stand 🧊 gives them (a Leader whose whole army stands it keeps one)
-      const give = countOf(l.army, ice) - (l.army.every((x) => x.n <= 0 || ice(x)) ? 1 : 0);
-      if (l.x === cap.x && l.y === cap.y && give > 0) return town(text, () => UI.open('colony', { col: cap }));
+      const spare = (x) => countOf(x.army, ice) - (x.army.every((y) => y.n <= 0 || ice(y)) ? 1 : 0);
+      // (session 16h, the chapter 6 playtest: the town window it opened had no button for the step, and the Nest's hires
+      // went into the army of the second Leader standing at home — 34 Purgatorius that stand 🧊 — while the line asked for
+      // Sugar to hire more: a Leader at home, the selected one or the other, gives them in one tap, as 14h's give5)
+      const giver = [l].concat(G.leaders.filter((x) => x !== l)).find((x) => x.x === cap.x && x.y === cap.y && spare(x) > 0);
+      if (giver) return { text, dom: '#townBtn', go: () => { give5(giver, cap, SETTLE_MIN - have, ice); Save.save(); HUD.update(); UI.open('colony', { col: cap }); } };
       const w = dryWay(cond);
       return w ? nestWay(w, text, 'garrison', SETTLE_MIN - have) : { text, go: () => UI.open('survival') };
     }
@@ -949,6 +1006,13 @@ const Mentor = (() => {
       // hire, a guard the army beats at least half the time is fought — its card shows the estimate —, a stronger one
       // waits for the week's new creatures, with their day)
       const g = guardOf(site) || siteZone(site), est = g && battleEstimate(l, g), more = (cap.avail[p.tier] || 0) > 0;
+      // (session 16h, the chapter 6 playtest: Flora hired settlers for 22 days against a Rainforest guard it never beat —
+      // every guard of its land grew faster than its plants — while its way, as the 16g bot's, was the Shallow Shelf that
+      // the falling sea makes land: a guard never beaten before the sea falls points there, with the day)
+      if (G.chapter === 6 && g && est.wins === 0 && pulsesDone() < 2) {
+        const after = condStage('shelf6', 2) || [], shelf = G.objects.find((o) => o.t === 'site' && biomeAt(o.x, o.y) === 'shelf6' && !colonyAt(o.x, o.y) && after.includes('land') && wayToLive(condAfter('shelf6') || after));
+        if (shelf) return { text: tr('The guard of the site is too strong. On day {d} the sea falls and the Shallow Shelf becomes land: settle it then', { d: pulseDay(1) }), go: () => UI.open('threat', { step: 2 }), seaWait: true };
+      }
       if (g && est.wins < est.runs && !fleesFrom(g, l) && (more || est.wins * 2 < est.runs)) {
         if (!more) {
           // (session 14h, the chapter 5 playtest: the Reptiles waited 19 days at this line, three weeks of new settlers,
@@ -970,7 +1034,13 @@ const Mentor = (() => {
         if (atHome) return nestWay(Object.assign({}, p, { kind: 'hire' }), tr('Hire more settlers: the guard of the site is strong'));
         return walk(cap, tr('Go home and hire more settlers: the guard of the site is strong'));
       }
-      if (l.x === site.x && l.y === site.y) return { text: tr('Found the colony here'), tile: tileOf(site), go: () => UI.open('object', { obj: site }) };
+      if (l.x === site.x && l.y === site.y) {
+        // (session 16h, the chapter 6 playtest: "Found the colony here" while the card said "Needs 10 🍬: short of 2" —
+        // warm blood had eaten the Sugar: the line says the shortage and leads to its way)
+        const r = canSettle(l, minSettlers(l));
+        if (!r.ok && r.missing) return { text: tr('Found the colony here') + ' — ' + Txt.why(r), tile: tileOf(site), go: () => (r.go ? ColonyUI.go(r.go) : UI.open('object', { obj: site })) };
+        return { text: tr('Found the colony here'), tile: tileOf(site), go: () => UI.open('object', { obj: site }) };
+      }
       // (session 13h: the next biome's colony — "it stays when the rift opens" was said of the home)
       return walk(site, plan ? tr('Found a colony in the {biome}', { biome }) : tr(st.text, { biome }));
     }

@@ -4610,5 +4610,8 @@ const TEXT_SV = {
   "Capture the Whale Pump in the Polar Sea: nitrogen for DNA": "Ta Valpumpen i Polarhavet: kväve till DNA",
   "Hire more creatures: the guard of the Whale Pump is strong": "Rekrytera fler varelser: Valpumpens vakt är stark",
   "Go home and hire more creatures: the guard of the Whale Pump is strong": "Gå hem och rekrytera fler varelser: Valpumpens vakt är stark",
-  "The guard of the Whale Pump is strong: more creatures hatch on day {d}": "Valpumpens vakt är stark: fler varelser kläcks dag {d}"
+  "The guard of the Whale Pump is strong: more creatures hatch on day {d}": "Valpumpens vakt är stark: fler varelser kläcks dag {d}",
+  // ── session 16h playtest: chapter 6 ──
+  "The guard of the site is too strong. On day {d} the sea falls and the Shallow Shelf becomes land: settle it then": "Platsens väktare är för stark. Dag {d} sjunker havet och Grunda hyllan blir land: grunda en koloni där då",
+  "The sea falls on day {d}. Meanwhile: {what}": "Havet sjunker dag {d}. Under tiden: {what}"
 };

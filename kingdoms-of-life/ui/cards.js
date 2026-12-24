@@ -321,7 +321,9 @@ const Cards = (() => {
   // the founding of a settlement: the stacks to leave (toggles: those that can live here; the others say what they
   // need), then Found with its price, or the refusal and its way out
   function settleBlock(l, obj, cond) {
-    const key = l.id + ':' + obj.id + ':' + l.army.map((s) => s.u + s.v + s.n).join(',');
+    // (session 16h: the conditions are in the key — a pick made before a pulse kept creatures that can no longer live here,
+    // and the card refused with no way out)
+    const key = l.id + ':' + obj.id + ':' + cond.join('+') + ':' + l.army.map((s) => s.u + s.v + s.n).join(',');
     // (session 15b, owner's note 2: the first offer is SETTLE_MIN of the weakest creatures that can live here)
     if (settlePick.key !== key) { settlePick = { key, n: {} }; for (const e of minSettlers(l)) settlePick.n[e.i] = e.n; keepOne(l); }
     if (!settlerStacks(l).length) {

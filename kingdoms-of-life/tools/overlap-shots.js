@@ -108,6 +108,8 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // f14-quiz-wrong, f14-light-card, f14-tanis, f14-jehol, f14-sugar, f14-lived, f14-loss0 (chapter 5's learning, a loss with no biome)
 // session 14g screens: g14-way, g14-warn, g14-light, g14-result, g14-result-bottom (the key moments of a chapter 5 game)
 // session 16g screens: g16-fight, g16-warn, g16-threat, g16-result, g16-result-bottom (the key moments of a chapter 6 game)
+// session 16h playtest screens: p16-goal-sugar, p16-goal-wait, p16-settle (the goal line's new ways in chapter 6, the site's
+// card on the eve of the Great Cooling)
 // balance 4-5b screens: bal2-sea-win, bal2-sea-win-bottom (the High Sea's window with the crocodiles' line)
 // session 11g2 screens: g2-air-home, g2-no-land, g2-threat, g2-threat-bottom, g2-survival (chapter 2's two late warnings)
 // the measures, in the page → a list of problems
@@ -1587,6 +1589,29 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
         await ev(`(() => { UI.closeAll(); UI.clearToasts(); MapTap.clear(); const l = selLeader(); UI.toast(tr('{name} stopped: {unit} came into view. Tap the end of the path to go on.', { name: tr(l.name), unit: Txt.unit(G.neutrals[0].army[0].u) }), '', null, 'walkSeen'); return true; })()`);
         await snap('h14-stop');
         await ev(`(() => { UI.closeAll(); UI.clearToasts(); Play.toStart(); return true; })()`);
+      }
+      // session 16h (the chapter 6 playtest): the goal line at a site whose card refuses for Sugar (warm blood ate it); the
+      // goal line that waits for the week's settlers and meanwhile fills the capital's 🧊 garrison; the site's card on the
+      // eve of the Great Cooling, its first offer the lemmings ☀ that live there after it
+      if (['p16-goal-sugar', 'p16-goal-wait', 'p16-settle'].some(want)) {
+        const p16game = `(() => { UI.closeAll(); Settings.set('hints', true); Play.newGame('warm', 'medium', 6, { fixedMap: true }); UI.closeAll(); UI.clearToasts(); G.map.seen.fill(1); G.stats.battles = 1;
+          for (const h of Object.keys(HINTS)) G.hints[h] = true; G.tempSeen = true; G.iceSeen = true; G.tutDone = { temp6: true, mud6: true, pump6: true, genes: true, card6: true };
+          G.neutrals = G.neutrals.filter((n) => !n.hunter); return true; })()`;
+        await ev(p16game);
+        await ev(`(() => { const l = selLeader(); l.army = [makeStack('purgatorius', 20), makeStack('lemming', 14, 'env')]; const p = Mentor.homePlan(), s = p.site, g = guardOf(s) || siteZone(s);
+          if (g) G.neutrals.splice(G.neutrals.indexOf(g), 1); G.neutrals = G.neutrals.filter((n) => Math.max(Math.abs(n.x - s.x), Math.abs(n.y - s.y)) > 1);
+          l.x = s.x; l.y = s.y; G.stock.sugar = 5; Camera.centerOn(s.x, s.y, true); Render.reset(); HUD.update(); Mentor.updateTut(); return true; })()`);
+        await snap('p16-goal-sugar');
+        await ev(p16game);
+        await ev(`(() => { const l = selLeader(), c = capital(); l.army = [makeStack('purgatorius', 12)]; l.x = c.x; l.y = c.y; c.avail = {}; c.builtDay = G.day; G.stock.dna = 0;
+          for (const n of G.neutrals) if (n.guards && !n.boss) n.army[0].n *= 10; Camera.centerOn(c.x, c.y, true); Render.reset(); HUD.update(); Mentor.updateTut(); return true; })()`);
+        await snap('p16-goal-wait');
+        await ev(p16game);
+        await ev(`(() => { Settings.set('hints', false); const l = selLeader(), s = objectById('siteV1'), g = guardOf(s) || siteZone(s); if (g) G.neutrals.splice(G.neutrals.indexOf(g), 1);
+          G.day = pulseDay(0) - 1; l.army = [makeStack('purgatorius', 30), makeStack('lemming', 14, 'env')]; l.x = s.x; l.y = s.y; G.stock.sugar = 40;
+          Camera.centerOn(s.x, s.y, true); Render.reset(); HUD.update(); UI.open('object', { obj: s }); return true; })()`);
+        await snap('p16-settle');
+        await ev(`(() => { UI.closeAll(); UI.clearToasts(); Settings.set('hints', false); Play.toStart(); return true; })()`);
       }
       // balance 4-5b: the High Sea's window when no colony stands on the Lowland — the crocodiles (gLowSea) came with the
       // sea, and a line says they guard the Lowland now (tools/shots.js bal2 plays it by taps)

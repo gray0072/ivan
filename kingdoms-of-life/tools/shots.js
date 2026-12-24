@@ -77,6 +77,8 @@
 //   Session 16g (g16-*, see g16 below; SHOTS_PART=g16): the key moments of a chapter 6 Medium game of the Mammals (a guard
 //   fight with Together and Huddle, the warning before the Great Cooling, the result of a game that held only the north).
 //   Balance 4-5b (bal2-*, see bal2 below; SHOTS_PART=bal2): the High Sea's window with the crocodiles' line.
+//   Session 16h playtest (p16-*, see p16 below; SHOTS_PART=p16): the tap model and the look of 15a–15d in chapter 6 (the
+//   meeting, the colonies' names, the fight card's strength bars, the land bridge after the sea falls, the Lookout).
 
 const PICK = process.env.SHOTS ? process.env.SHOTS.split(',') : null;
 
@@ -123,6 +125,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'g14') { await g14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'h14') { await h14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'g16') { await g16({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'p16') { await p16({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'bal2') { await bal2({ phone, ev0, sleep, log, tap, shot, want }); return; }
 
   for (const lang of ['en', 'ru']) {
@@ -3721,6 +3724,109 @@ async function h14({ phone, ev, ev0, sleep, log, tap, snap }) {
       if (!(await waitFor(`UI.name === 'fight'`, 3000))) log('ERROR ' + t + ': the second tap beside the guard did not open the fight card');
       if (!(await ev0(`document.querySelectorAll('#win .fightRows .slot .pw i').length >= 3`))) log('ERROR ' + t + ': the fight card has no strength bars');
       await snap('h14-fight-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+  await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
+}
+
+// session 16h playtest (p16-*, EN RU SV, 873 × 393 and 740 × 360, by real taps on a Medium game of the Mammals, the
+// hand-made map; spec/chapter6.md › 14 "16h playtest as built"): the tap model of 15a and the look of 15d in chapter 6.
+// (1) A second Leader beside the first: a tap on it shows Select, the second tap opens the meeting. (2) The capital and two
+// settlements wear their names on the map. (3) The fight card's rows with their strength bars, opened by the second tap
+// beside a guard. (4) The land bridge: before the sea falls a tap on the Prairie behind the Shallow Shelf draws no path
+// to it; after pulse 2 the first tap draws the path over the dried Shelf, the second walks the Leader onto it. (5) The
+// Lookout: the first tap shows its chip, the second walks onto it and the fog lifts round it (its toast). Logs ERROR when
+// a step does not do what it should. SHOTS_PART=p16.
+async function p16({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]') || !e.getClientRects().length) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (r) { if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high'); await tap(r[0], r[1]); await sleep(400); return true; }
+    log('ERROR no ' + sel); return false;
+  };
+  const tapTile = async (x, y) => {
+    for (let k = 0; k < 20 && (await ev0(`!!Camera.glide`)); k++) await sleep(150);
+    const p = await ev0(`(() => { const p = Camera.toScreen(${x} + 0.5, ${y} + 0.5); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(450);
+  };
+  const waitFor = async (js, ms) => { for (let t = 0; t < ms; t += 200) { if (await ev0(js) === true) return true; await sleep(200); } log('ERROR timeout: ' + js); return false; };
+  const chip = `(() => { const c = document.getElementById('tapChip'); return !!c && !c.hidden && c.textContent; })()`;
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', false); I18N.set('${lang}');
+        Play.newGame('warm', 'medium', 6, { fixedMap: true }); UI.closeAll(); UI.clearToasts(); G.map.seen.fill(1); G.stats.battles = 1;
+        G.neutrals = G.neutrals.filter((n) => !n.hunter); const l = selLeader(), c = capital();
+        l.army = [makeStack('lemming', 20), makeStack('eurohippus', 8), makeStack('hyaenodon', 4)]; l.x = c.x + 1; l.y = c.y; l.mp = 20; l.plan = null;
+        G.neutrals = G.neutrals.filter((n) => Math.max(Math.abs(n.x - l.x), Math.abs(n.y - l.y)) > 3);
+        Camera.zoom = 1; Camera.centerOn(l.x, l.y, true); Render.reset(); Render.dirty(); HUD.update(); return true; })()`);
+      await sleep(500);
+      // (1) a second Leader beside the first: Select on the first tap, the meeting on the second
+      await ev(`(() => { const l = selLeader(); const m = newLeader(l.x + 1, l.y, [makeStack('icaronycteris', 6)]); G.leaders.push(m); G.sel = 0; Render.reset(); Render.dirty(); HUD.update(); return true; })()`);
+      await sleep(400);
+      const m = await ev0(`(() => { const l = selLeader(); return [l.x + 1, l.y]; })()`);
+      await tapTile(m[0], m[1]);
+      if (!(await ev0(chip))) log('ERROR ' + t + ': no chip (Select) over the other Leader');
+      await snap('p16-meet-chip-' + t);
+      await tapTile(m[0], m[1]);
+      if (!(await waitFor(`UI.name === 'meet'`, 3000))) log('ERROR ' + t + ': the second tap on the Leader beside did not open the meeting');
+      await snap('p16-meet-' + t);
+      // (2) the colonies' names on the map: the capital and two settlements
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.leaders.length = 1; const col = (id, x, y, gar) => G.colonies.push({ id, x, y, capital: false, b: {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });
+        col('pS', 9, 5, [makeStack('lemming', 10)]); col('pM', 16, 9, [makeStack('lemming', 10)]);
+        Camera.zoom = 0.75; Camera.centerOn(10, 8, true); Render.reset(); Render.dirty(); HUD.update(); return true; })()`);
+      await sleep(500);
+      if (!(await ev0(`Camera.tilePx() >= 34 && G.colonies.every((c) => !!colonyName(c))`))) log('ERROR ' + t + ': the colonies\' names are not drawn (tiles under 34 px or no name)');
+      await snap('p16-names-' + t);
+      // (3) the fight card by the second tap beside a guard: the two rows with their strength bars
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.colonies = G.colonies.filter((c) => c.capital); const n = MAP_CH6.neutrals.find((x) => x.id === 'gGlycerol') ? G.neutrals.find((x) => x.id === 'gGlycerol') : null;
+        const g = n || G.neutrals.find((x) => !x.boss && !x.hunter && biomeAt(x.x - 1, x.y) !== 'rock' && canLive({ u: 'lemming' }, condAt(x.x - 1, x.y)));
+        const l = selLeader(); l.x = g.x - 1; l.y = g.y; l.mp = 20; l.plan = null; Camera.zoom = 1; Camera.centerOn(g.x, g.y, true); Render.reset(); Render.dirty(); HUD.update(); return [g.x, g.y]; })()`);
+      await sleep(400);
+      const n = await ev0(`(() => { const l = selLeader(); return [l.x + 1, l.y]; })()`);
+      await tapTile(n[0], n[1]);
+      await tapTile(n[0], n[1]);
+      if (!(await waitFor(`UI.name === 'fight'`, 3000))) log('ERROR ' + t + ': the second tap beside the guard did not open the fight card');
+      if (!(await ev0(`document.querySelectorAll('#win .fightRows .slot .pw i').length >= 3`))) log('ERROR ' + t + ': the fight card has no strength bars');
+      await snap('p16-fight-' + t);
+      // (4) the land bridge: no way to the Prairie before the sea falls; after it the path runs over the dried Shelf
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); MapTap.clear(); G.neutrals = G.neutrals.filter((n) => n.boss || n.x < 24 || n.y > 9); const l = selLeader(); l.x = 27; l.y = 5; l.mp = 30; l.plan = null;
+        Camera.zoom = 1; Camera.centerOn(31, 5, true); Render.reset(); Render.dirty(); HUD.update(); return true; })()`);
+      await sleep(400);
+      await tapTile(34, 6);
+      if (await ev0(`!!selLeader().plan && selLeader().plan.x === 34`)) log('ERROR ' + t + ': a path to the Prairie before the sea fell');
+      await snap('p16-bridge-before-' + t);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); MapTap.clear(); G.day = pulseDay(0); pulse(1); G.day = pulseDay(1); pulse(2); UI.closeAll(); UI.clearToasts();
+        G.neutrals = G.neutrals.filter((n) => n.boss || n.x < 24 || n.y > 9); const l = selLeader(); l.x = 27; l.y = 5; l.mp = 30; l.plan = null;
+        Camera.zoom = 1; Camera.centerOn(31, 5, true); Render.reset(); Render.dirty(); HUD.update(); return true; })()`);
+      await sleep(500);
+      if (await ev0(`biomeAt(31, 5) !== 'shelf6' || !condAt(31, 5).includes('land')`)) log('ERROR ' + t + ': the Shallow Shelf is not land after pulse 2');
+      await tapTile(34, 6);
+      if (!(await ev0(`!!selLeader().plan`))) log('ERROR ' + t + ': no path over the land bridge after the sea fell');
+      await snap('p16-bridge-path-' + t);
+      await tapTile(34, 6);
+      for (let k = 0; k < 30 && !(await ev0(`selLeader().x >= 33 || UI.isOpen()`)); k++) await sleep(300);
+      await sleep(400);
+      if (!(await ev0(`selLeader().x >= 31`))) log('ERROR ' + t + ': the Leader did not walk over the land bridge: ' + await ev0(`JSON.stringify([selLeader().x, selLeader().y, UI.name])`));
+      await ev(`(() => { UI.closeAll(); return true; })()`);
+      await snap('p16-bridge-' + t);
+      // (5) the Lookout: the chip on the first tap, the walk on the second, the fog lifted round it
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); MapTap.clear(); const o = objectById('look1'); G.map.seen.fill(0); const l = selLeader(); l.x = o.x - 2; l.y = o.y; l.mp = 20; l.plan = null;
+        for (let y = l.y - 2; y <= l.y + 2; y++) for (let x = l.x - 2; x <= l.x + 2; x++) if (x >= 0 && y >= 0 && x < G.map.w && y < G.map.h) G.map.seen[y * G.map.w + x] = 1;
+        G.neutrals = G.neutrals.filter((n) => Math.max(Math.abs(n.x - o.x), Math.abs(n.y - o.y)) > 3); Camera.zoom = 1; Camera.centerOn(o.x, o.y, true); Render.reset(); Render.dirty(); HUD.update(); return true; })()`);
+      await sleep(400);
+      const seen0 = await ev0(`G.map.seen.reduce((a, b) => a + b, 0)`);
+      await tapTile(13, 10);
+      if (await ev0(`UI.isOpen()`)) log('ERROR ' + t + ': the first tap on the Lookout opened a window');
+      if (!(await ev0(chip))) log('ERROR ' + t + ': no chip over the Lookout after the first tap');
+      await snap('p16-lookout-chip-' + t);
+      await tapTile(13, 10);
+      for (let k = 0; k < 30 && !(await ev0(`selLeader().x === 13 && selLeader().y === 10 && !Play.walking`)); k++) await sleep(300);
+      await sleep(500);
+      const seen1 = await ev0(`G.map.seen.reduce((a, b) => a + b, 0)`);
+      if (!(await ev0(`selLeader().x === 13 && selLeader().y === 10`))) log('ERROR ' + t + ': the Leader did not walk onto the Lookout');
+      if (!(seen1 > seen0 + 40)) log('ERROR ' + t + ': the Lookout lifted no fog (' + seen0 + ' → ' + seen1 + ')');
+      await snap('p16-lookout-' + t);
       await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
     }
   }

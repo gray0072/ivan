@@ -37,9 +37,17 @@ function defaultSettlers(leader) {
 // SETTLE_MIN of them (the weakest kind first, then the next weakest), the rest stays with the Leader → [{ i, n }];
 // with fewer than SETTLE_MIN that can live here, all of them (the refusal then says how many are short). The bot and
 // settle() without a list still use defaultSettlers.
+// Session 16h (the chapter 6 playtest: on the eve of the Great Cooling the Savanna's card offered 8 Purgatorius, who
+// die there the next day, and left the 14 lemmings ☀ the goal line had hired for it at 0): the creatures that live
+// through the pulses still to come in this biome are offered first (`lastsAt`), the weakest of them first.
+function lastsAt(s, biome) {
+  const P = catPulses();
+  for (let k = pulsesDone() + 1; k <= P.length; k++) { const c = condStage(biome, k); if (c && !canLive(s, c)) return false; }
+  return true;
+}
 function minSettlers(leader) {
-  const A = leader.army;
-  const list = settlerStacks(leader).sort((a, b) => unitPower(A[a].u) - unitPower(A[b].u) || A[b].n - A[a].n);
+  const A = leader.army, biome = biomeAt(leader.x, leader.y), last = (i) => (lastsAt(A[i], biome) ? 0 : 1);
+  const list = settlerStacks(leader).sort((a, b) => last(a) - last(b) || unitPower(A[a].u) - unitPower(A[b].u) || A[b].n - A[a].n);
   const out = [];
   let left = SETTLE_MIN;
   for (const i of list) {
