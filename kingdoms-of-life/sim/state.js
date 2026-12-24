@@ -26,11 +26,13 @@ function stackN(s, kingdom) { return s.nFor && s.nFor[kingdom] != null ? s.nFor[
 
 // the stack list of a neutral from the map: `alt` when the army holds the player's kingdom or its kin (session 13b: a
 // wild creature with `kin`, the Reptiles' Hyperodapedon and Coelophysis; no guard of chapters 1–3 holds kin and has an
-// `alt`); × the difficulty
-function neutralArmy(spec, kingdom, mult) {
+// `alt`); × the difficulty. Session 14g: a stack's `nEasy` is its number on Easy in place of `n` and `nFor` (chapter 5's
+// middle guards keep their draft numbers there: the newcomer's goal line was made with them)
+function neutralArmy(spec, kingdom, mult, diff) {
   const own = spec.army.some((s) => UNITS[s.u].kingdom === kingdom || UNITS[s.u].kin === kingdom);
   const list = own && spec.alt ? spec.alt : spec.army;
-  return list.map((s) => makeStack(s.u, spec.boss ? s.n : Math.max(1, Math.round(stackN(s, kingdom) * mult))));
+  const nOf = (s) => (diff === 'easy' && s.nEasy != null ? s.nEasy : stackN(s, kingdom));
+  return list.map((s) => makeStack(s.u, spec.boss ? s.n : Math.max(1, Math.round(nOf(s) * mult))));
 }
 
 // the move points a Leader gets each day: LEADER_MOVE, the kingdom's trait (Swimmers), Ecology III
@@ -172,7 +174,7 @@ function newGame({ kingdom, difficulty, chapter = 1, seed, fixedMap = false } = 
     G.objects.push(obj);
   }
   for (const n of pm.neutrals) {
-    G.neutrals.push({ id: n.id, x: n.x, y: n.y, army: neutralArmy(n, kingdom, D.neutral), hunter: false, active: true,
+    G.neutrals.push({ id: n.id, x: n.x, y: n.y, army: neutralArmy(n, kingdom, D.neutral, diff), hunter: false, active: true,
       guards: n.guards || null, boss: !!n.boss, path: [] });
   }
   // hunters: the chapter's list without the player's kingdom (nor those that do not hunt it: `notFor`), as many as the

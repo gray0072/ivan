@@ -34,10 +34,11 @@ const QUEST_KINDS = {
   town: { text: 'Raise a town far from the rift', icon: '🌍', reward: { sugar: 10 }, ch4: true },
   cycad: { text: 'Build the Cycad Garden', icon: '🌱', reward: { sugar: 8 }, ch4: true },
   // session 14f, chapter 5 (spec/chapter5.md › 12.3): offered only in chapter 5 (sim/quests.js QUEST_ORDER_CH5). The raft
-  // ("Drift on a raft") waits for session 14d's drift rafts.
+  // ("Drift on a raft") waited for session 14d's drift rafts: session 14g added it.
   darkHome: { text: 'Put {n} creatures that live in the dark into the capital\'s garrison', icon: '🌑', reward: { sugar: 8 }, ch5: true },
   cross: { text: 'Cross to Gondwana before the sea rises', icon: '🐾', reward: { exp: 80 }, ch5: true },
-  feather: { text: 'Find the fossil with feathers', icon: '🧩', reward: { exp: 60 }, ch5: true }
+  feather: { text: 'Find the fossil with feathers', icon: '🧩', reward: { exp: 60 }, ch5: true },
+  raft: { text: 'Drift on a raft to the far coast', icon: '🌊', reward: { exp: 80 }, ch5: true }
 };
 
 // the reward of a right answer: DNA once it matters, else Sugar

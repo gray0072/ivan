@@ -37,8 +37,8 @@ const ChapterUI = (() => {
     2: 'This chapter is still being built: it can be won and lost, but its balance comes in the next version.',
     // (session 12e: chapter 3 can be won and lost: its line "… it cannot be won yet" is gone; session 13e: chapter 4's
     // too — "… play it to the end with five kingdoms, but the monsoon and the balance come in the next versions")
-    // session 14a: chapter 5 is a frame (spec/chapter5.md › 14): its map, data and pulses, without the rules of 14b–14e
-    5: 'This chapter is still being built: you can explore its map and play it to the end, but its dinosaurs, light and dark, rafts and balance come in the next versions.',
+    // (session 14a: chapter 5 was a frame — "… but its dinosaurs, light and dark, rafts and balance come in the next
+    // versions"; session 14g: they are all in, the balance too, so its line is gone)
     // session 16a: chapter 6 is a frame (spec/chapter6.md › 14): its map, data and pulses, without the rules of 16b–16i;
     // session 16b: the Mammals are in (six kingdoms), their creatures' rules, warm blood's food and the balance are not
     6: 'This chapter is still being built: you can explore its map and play it to the end with six kingdoms, but warm blood\'s food, the mammals\' battle rules, the sea falling and the balance come in the next versions.'

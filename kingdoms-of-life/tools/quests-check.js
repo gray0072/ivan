@@ -237,6 +237,12 @@ function questDo() {
     if (o) walk(o.x, o.y, leaderFor(o.x, o.y));
     why = o ? 'the fossil at ' + o.x + ',' + o.y + ' by day ' + G.day : 'no fossil';
   }
+  // (session 14g: the drift raft — the Leader the quest was offered for walks onto it and drifts)
+  if (q.kind === 'raft') {
+    const t = raftTarget(), o = G.objects.find((x) => x.id === q.target), l = t ? t.l : o && leaderFor(o.x, o.y);
+    if (o) walk(o.x, o.y, l);
+    why = o ? 'the raft ' + o.id + ' at ' + o.x + ',' + o.y + ' by day ' + G.day + ' (' + l.id + ' at ' + l.x + ',' + l.y + ')' : 'no raft';
+  }
   if (q.kind === 'town' || q.kind === 'cycad') {
     const c = colonyById(q.col), key = q.kind === 'town' ? 'townHall' : 'meadow';
     const r = c ? build(c, key) : { ok: false, why: 'no colony' };
@@ -394,7 +400,7 @@ if (CH2) for (const kingdom of ['arthropods', 'sea', 'micro']) {
 // ── 6. chapter 3 (session 12f): the simple player of 5 makes the weeks, the doer finishes each quest ──
 function ch3Try(kingdom, difficulty, seed, ch) {
   ch = ch || 3;
-  const NEW = ch === 5 ? "['darkHome', 'cross', 'feather']" : ch === 4 ? "['drink', 'town', 'cycad']" : "['peat', 'fly', 'forest', 'dryHome']", tag = 'ch' + ch;
+  const NEW = ch === 5 ? "['darkHome', 'cross', 'feather', 'raft']" : ch === 4 ? "['drink', 'town', 'cycad']" : "['peat', 'fly', 'forest', 'dryHome']", tag = 'ch' + ch;
   const ctx = load();
   ctx.run(`newGame({ kingdom: '${kingdom}', difficulty: '${difficulty}', seed: ${seed}, chapter: ${ch} });
     globalThis.QSNAP = []; globalThis.QWEEKS = [];
@@ -486,8 +492,9 @@ if (CH5) for (const kingdom of ['reptiles', 'flora', 'arthropods', 'sea', 'micro
   ch3Try(kingdom, difficulty, seed, 5);
 }
 // (chapter 5) the new kinds in a set scene: the Reptiles' Leader at home with Oryctodromeus (the dark); the Leader on the
-// Lowland two tiles from the Gondwana Plain (the crossing); the Leader beside the fossil with feathers
-if (CH5) for (const kind of ['darkHome', 'cross', 'feather']) {
+// Lowland two tiles from the Gondwana Plain (the crossing); the Leader beside the fossil with feathers; (session 14g) after
+// the High Sea, the Leader in the Conifer Forest three tiles from the north raft
+if (CH5) for (const kind of ['darkHome', 'cross', 'feather', 'raft']) {
   if (ONLY && !ONLY.startsWith('reptiles:')) continue;
   const ctx = load();
   const r = ctx.run(`(() => { newGame({ kingdom: 'reptiles', difficulty: 'medium', seed: 1, chapter: 5 }); G.day = 8; G.stock.sugar += 60;
@@ -497,6 +504,7 @@ if (CH5) for (const kind of ['darkHome', 'cross', 'feather']) {
     if ('${kind}' === 'darkHome') { l.x = cap.x; l.y = cap.y; l.army = [makeStack('oryctodromeus', 12), makeStack('heterodontosaurus', 10)]; }
     if ('${kind}' === 'cross') { l.x = 18; l.y = 14; reveal(l.x, l.y, 5); }
     if ('${kind}' === 'feather') { const f = G.objects.find((o) => o.card === 'fossilFeather'); l.x = f.x - 2; l.y = f.y; reveal(f.x, f.y, 4); }
+    if ('${kind}' === 'raft') { G.day = 31; G.pulse = 1; const r = objectById('raft1'); l.x = r.x - 3; l.y = r.y; reveal(r.x, r.y, 5); }
     const q = QUEST_TRY.${kind}(); if (!q) return { offered: false, why: JSON.stringify({ at: [l.x, l.y], biome: biomeAt(l.x, l.y) }) };
     G.quest = Object.assign({ week: weekOf(G.day), kind: '${kind}', target: null, name: null, have: 0, done: false, reward: questReward('${kind}') }, q);
     return Object.assign({ offered: true }, (${questDo.toString()})()); })()`);

@@ -4177,4 +4177,6 @@ const TEXT_RU = {
   "Muzzle": "Мордашка",
   "Bristle": "Щетинка",
   "Snug": "Тёплыш",
+  // ── session 14g: the raft quest of chapter 5 ──
+  "Drift on a raft to the far coast": "Переплыви на плавучем плоту к дальнему берегу",
 };

@@ -26,6 +26,9 @@
 //   --ch 4     the mistakes of chapter 4 (session 13g, MISTAKES_CH4: no town before the end, dry colonies and no drink,
 //              land creatures on the salt flat at pulse 1, the lake without ⚗, a land Leader that waits out wet weeks);
 //              the five kingdoms (the Reptiles too); --md writes <!-- mistakes ch4 -->
+//   --ch 5     the mistakes of chapter 5 (session 14g, MISTAKES_CH5: big creatures and no 🌑 in the garrisons, land
+//              settlers on the Lowland before the High Sea, the water Leader only on the Reef Shelf, no Sugar left on the
+//              asteroid's day, no drift raft after the High Sea); --md writes <!-- mistakes ch5 -->
 // Run it after changing a price, the start, a refusal, the advice line or the warnings of the town and the cards.
 
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -252,13 +255,44 @@ const MISTAKES_CH4 = [
     } }
 ];
 
+// session 14g, chapter 5 (`--ch 5`, spec/chapter5.md › 13.8): the mistakes of the dark, the High Sea and the asteroid;
+// five kingdoms
+const MISTAKES_CH5 = [
+  { id: 'none', what: 'no mistake: the good bot as it is', hook: null },
+  { id: 'bigGarrison', what: 'fills its garrisons with its biggest creatures and never hires a 🌑 form on purpose (they starve in the dark winter)', opt: { profile: 'bigGarrison' },
+    hook() {
+      if (G.day === 15 || G.day === 35) { const w = warnsOf(UI.views.threat({}).html); MK.before.push('day ' + G.day + ' threat card: ' + (w.join(' / ') || 'no warning')); }
+      // (the card of the biggest creature in the capital's garrison: its 🌑 chip or "needs fresh food")
+      if (G.day === 20) { const s = capital().garrison.slice().sort((a, b) => UNITS[b.u].tier - UNITS[a.u].tier)[0]; if (s) MK.before.push('the Nest card of ' + UNITS[s.u].name + ': ' + (darkWhyOf(s) ? 'Lives through the dark winter: ' + DARK_WHY_WORDS[darkWhyOf(s)] + '.' : 'Dies in the dark winter: it needs fresh food.')); }
+    } },
+  { id: 'lowlandLand', what: 'founds a settlement on the Lowland with its land creatures before the High Sea (they drown at pulse 1)',
+    hook() { kidSettleAt(['siteLow'], (s, x) => !!s && canLive(x, condAt(s.x, s.y)) && !canLive(x, condStage('lowland', 1)), 27); } },
+  { id: 'shelfOnly', what: 'its water Leader settles only the Reef Shelf (the asteroid falls there)',
+    setup() { kidBlock('settle', (l) => armyRealms(l.army).includes('water') && !armyRealms(l.army).includes('land') && biomeAt(l.x, l.y) !== 'shelf5'); },
+    hook() { kidSettleAt(['siteR1', 'siteR2'], (s, x) => !!s && canLive(x, condAt(s.x, s.y)), 40); } },
+  { id: 'spendAll', what: 'spends all its Sugar on creatures and buildings the day before the asteroid (none is left for the dark week)',
+    hook() {
+      if (G.day !== pulseDay(1) - 1 || MK.done) return;
+      MK.done = true;
+      const col = capital(), before = G.stock.sugar;
+      for (let t = 5; t >= 1; t--) if (col.b['nest' + t]) kidHireMax(col, t, true);
+      for (const k of Object.keys(BUILDINGS)) if (G.stock.sugar > 5) kidBuild(col, k);
+      if (col.b.exchange) for (let i = 0; i < 200 && G.stock.sugar >= 2; i++) if (!trade(col, 'sugar', 'protein', 1).ok) break;
+      MK.after.push('Sugar ' + Math.round(before) + ' → ' + Math.round(G.stock.sugar) + ' on day ' + G.day);
+    } },
+  { id: 'noRaft', what: 'never drifts on a raft after the High Sea (the far side only before it)', opt: { noRaft: true },
+    hook() { if (G.pulse >= 1 && !MK.seen.p1) { MK.seen.p1 = true; MK.before.push('the High Sea\'s hint: ' + HINTS.pulse1Sea5.text); } } }
+];
+
 // the child's hands and eyes, defined in the game's context before the run
 function kidKit() {
   /* eslint-disable no-global-assign */
   globalThis.MK = { before: [], after: [], seen: {} };
   // the mentor's hints queued (ui/mentor.js say → UI.queue): those that explain a mistake are noted
   // (session 11g2: and the two late warnings of chapter 2)
-  const EXPLAIN = ['assembleBp', 'centre', 'sugarFloor', 'midCheck', 'firstShortage', 'airHome', 'noLand'];
+  // (session 14g: and chapter 5's — the dark, the home short of 🌑 creatures, the asteroid's warning, the colonies the
+  // High Sea and the asteroid take)
+  const EXPLAIN = ['assembleBp', 'centre', 'sugarFloor', 'midCheck', 'firstShortage', 'airHome', 'noLand', 'dark5', 'capital5', 'impactWarn5', 'pulseRisk5', 'impactRisk5'];
   UI.queue = (o) => { const id = String(o.id || '').replace(/^hint:/, ''); if (EXPLAIN.includes(id)) MK.after.push('hint ' + id); };
   globalThis.plain = (h) => String(h || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   globalThis.adviceNow = () => 'advice: ' + plain(ColonyUI.best(capital()).text);
@@ -374,7 +408,7 @@ function withUi() {
 // ── one game in a worker ──
 if (!isMainThread) {
   const { kingdom, seed, id, difficulty, nofix, chapter } = workerData;
-  const M = (chapter === 4 ? MISTAKES_CH4 : chapter === 3 ? MISTAKES_CH3 : chapter === 2 ? MISTAKES_CH2 : MISTAKES).find((m) => m.id === id);
+  const M = (chapter === 5 ? MISTAKES_CH5 : chapter === 4 ? MISTAKES_CH4 : chapter === 3 ? MISTAKES_CH3 : chapter === 2 ? MISTAKES_CH2 : MISTAKES).find((m) => m.id === id);
   const ctx = withUi();
   ctx.run(`I18N.set('en'); Settings.set('hints', true); newGame({ kingdom: '${kingdom}', difficulty: '${difficulty}', seed: ${seed}, chapter: ${chapter || 1} }); G.mentor = 'ada';`);
   ctx.run('(' + kidKit.toString() + ')()');
@@ -396,9 +430,9 @@ if (!isMainThread) {
 const SEEDS = +arg('--seeds', 6), ONLY = arg('--only', null), ONLY_K = arg('--kingdom', null);
 const NOFIX = process.argv.includes('--nofix');
 const LOG = process.argv.includes('--log'), MD = process.argv.includes('--md'), STORY = process.argv.includes('--story');
-const CH = +arg('--ch', 1);   // session 11g: the chapter (1, 2, 3 or 4)
+const CH = +arg('--ch', 1);   // session 11g: the chapter (1, 2, 3, 4 or 5)
 const KINGDOMS = ['arthropods', 'sea', 'micro'].concat(CH >= 3 ? ['flora'] : [], CH >= 4 ? ['reptiles'] : []).filter((k) => !ONLY_K || k === ONLY_K);
-const LIST = (CH === 4 ? MISTAKES_CH4 : CH === 3 ? MISTAKES_CH3 : CH === 2 ? MISTAKES_CH2 : MISTAKES).filter((m) => m.id === 'none' || !ONLY || ONLY.split(',').includes(m.id));
+const LIST = (CH === 5 ? MISTAKES_CH5 : CH === 4 ? MISTAKES_CH4 : CH === 3 ? MISTAKES_CH3 : CH === 2 ? MISTAKES_CH2 : MISTAKES).filter((m) => m.id === 'none' || !ONLY || ONLY.split(',').includes(m.id));
 // Medium: the cost of the mistake; Easy (14 more days, K 2): can the game be won after it at all
 const DIFFS = ['medium', 'easy'];
 

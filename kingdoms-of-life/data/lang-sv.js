@@ -4186,4 +4186,6 @@ const TEXT_SV = {
   "Muzzle": "Nosis",
   "Bristle": "Borst",
   "Snug": "Gosig",
+  // ── session 14g: the raft quest of chapter 5 ──
+  "Drift on a raft to the far coast": "Driv med drivflotten till andra kusten",
 };

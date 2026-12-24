@@ -33,7 +33,8 @@ const QUEST_ORDER_CH4 = ['capture', 'town', 'drink', 'hire', 'landColony', 'asse
 // session 14f, chapter 5 (spec/chapter5.md › 12.3): creatures that live in the dark in the capital's garrison (the capital
 // counts at the end), cross to Gondwana before the High Sea, the fossil with feathers; chapter 4's town and drink are not
 // chapter 5's
-const QUEST_ORDER_CH5 = ['capture', 'darkHome', 'cross', 'hire', 'feather', 'assemble', 'guard', 'evolve', 'humus', 'settle', 'landColony', 'build', 'snow'];
+// (session 14g: and drift on a raft to the far coast, after the High Sea split the land)
+const QUEST_ORDER_CH5 = ['capture', 'darkHome', 'cross', 'hire', 'feather', 'raft', 'assemble', 'guard', 'evolve', 'humus', 'settle', 'landColony', 'build', 'snow'];
 const questOrder = () => (G.chapter === 5 ? QUEST_ORDER_CH5 : G.chapter === 4 ? QUEST_ORDER_CH4 : G.chapter === 3 ? QUEST_ORDER_CH3 : twoRealms() ? QUEST_ORDER_CH2 : QUEST_ORDER);
 // session 13f: the waterholes a Leader that may drink this week reaches within the quest's days (nearest first), and
 // the settlement in a biome that stays that can raise its Town Hall today, or its Plant Meadow to the Cycad Garden
@@ -74,6 +75,21 @@ function crossTarget() {
     for (const c of cand.sort((a, b) => a.d - b.d).slice(0, 6)) {
       const p = findPath(l, c.x, c.y);
       if (p && p.days <= questReach() && (!best || p.days < best.days)) best = { l, x: c.x, y: c.y, days: p.days };
+    }
+  }
+  return best;
+}
+// session 14g: the drift raft a Leader reaches within the quest's days (the nearest; no guard on it, seen, the Leader has
+// not drifted this week, its army lives on the far coast and no Leader stands there) → { l, o, days } or null
+function raftTarget() {
+  let best = null;
+  for (const l of G.leaders) {
+    if (!armyCount(l.army) || l.raftWeek === weekOf(G.day)) continue;
+    for (const o of G.objects) {
+      const to = o.t === 'raft' ? objectById(o.pair) : null;
+      if (!to || guardOf(o) || zoneAt(o.x, o.y) || !isSeen(o.x, o.y) || notBreathing(l.army, to.x, to.y).length || leaderAt(o.x, o.y) || leaderAt(to.x, to.y)) continue;
+      const p = findPath(l, o.x, o.y);
+      if (p && p.days <= questReach() && (!best || p.days < best.days)) best = { l, o, days: p.days };
     }
   }
   return best;
@@ -289,6 +305,13 @@ const QUEST_TRY = {
     const e = nearest(G.objects.filter((o) => o.t === 'fossil' && o.card === 'fossilFeather' && !guardOf(o) && !zoneAt(o.x, o.y)))[0];
     return e ? { target: e.o.id, n: 1 } : null;
   },
+  // ── session 14g: the last kind of chapter 5 ──
+  // a drift on a raft to the far coast, once the High Sea has split the land (the map's `splitAt` pulse is behind)
+  raft() {
+    if (G.chapter !== 5 || pulsesDone() < (mapData().splitAt || 1)) return null;
+    const t = raftTarget();
+    return t ? { target: t.o.id, n: 1 } : null;
+  },
   build() {
     const col = capital();
     return Object.keys(BUILDINGS).some((k) => canBuild(col, k).ok) ? { n: 1 } : null;
@@ -436,3 +459,10 @@ function questDot() {
   const q = G.quest && G.quest.week === w ? G.quest : null, z = G.quiz && G.quiz.week === w ? G.quiz : null;
   return !!((q && !s.quest) || (q && q.done && !s.done) || (z && z.ans === null && !s.quiz));
 }
+
+// session 14g: a drift on a raft (sim/leader.js raftDrift: a jump that ends on the far raft; the quest's target is the
+// raft it starts from)
+GameEvents.on('moved', ({ leader, jump }) => {
+  const o = G && G.chapter === 5 && jump && leader ? objectAt(leader.x, leader.y) : null;
+  if (o && o.t === 'raft') questCount('raft', 1, o.pair);
+});

@@ -61,6 +61,8 @@
 //   Session 16c (c16-*, see c16 below; SHOTS_PART=c16): chapter 6's climate and warm blood (the Temperature chip and card,
 //   the stock card's Warm blood, the hint, a hungry stack on its slot, its card and in battle, the pulse's temperature).
 //   Session 16b (b16-*, see b16 below; SHOTS_PART=b16): the Mammals (six kingdom cards, both Leaders, the Leader card).
+//   Session 14g (g14-*, see g14 below; SHOTS_PART=g14): the key moments of a chapter 5 Medium game (a guard on the way, the
+//   asteroid's warning, the result with its reasons).
 
 const PICK = process.env.SHOTS ? process.env.SHOTS.split(',') : null;
 
@@ -99,6 +101,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'f14') { await f14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 's15d') { await s15d({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 's15a') { await s15a({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'g14') { await g14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
 
   for (const lang of ['en', 'ru']) {
     await ev(`I18N.set('${lang}'); Play.toStart && G && Play.toStart(); Start.show(); true`);
@@ -3153,4 +3156,88 @@ async function s15a({ phone, ev, ev0, sleep, log, tap, snap }) {
       await ev(`(() => { UI.closeAll(); UI.clearToasts(); MapTap.clear(); Play.toStart(); return true; })()`);
     }
   }
+}
+// session 14g (g14-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter5.md › 14 "14g as built"): the key
+// moments of a chapter 5 game of the Reptiles on Medium (the hand-made map). (1) A guard on the way: the Leader in the
+// Delta, a tap on a Conifer Forest tile behind the Dung Field's guard (its zone closes the way between the ridge and the
+// river) draws the path, a second tap walks it; the walk ends in the guard's zone and the fight card opens; Quick battle
+// → the result. (2) The asteroid's warning: hints on, End day by a tap on the eve of "7 days before the asteroid" → the
+// mentor's warning (keep Sugar for creatures that live in the dark); its Light button → the Light card. (3) The end of a
+// game that saw the dark too late (as the bot's lateDark): the capital and a Conifer settlement hold creatures without
+// 🌑, a Polar settlement Oryctodromeus; End day on the end's eve → the catastrophe → the result (lost, 1 of 3 biomes) with
+// its reasons (who starved in the dark and why, the capital's tip). Logs ERROR when a tap target is missing or under
+// 40 px, or a step does not do what it should. SHOTS_PART=g14 runs only this part.
+async function g14({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]') || !e.getClientRects().length) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (r) { if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high'); await tap(r[0], r[1]); await sleep(400); return true; }
+    log('ERROR no ' + sel); return false;
+  };
+  const tapTile = async (x, y) => {
+    for (let k = 0; k < 20 && (await ev0(`!!Camera.glide`)); k++) await sleep(150);
+    const p = await ev0(`(() => { const p = Camera.toScreen(${x} + 0.5, ${y} + 0.5); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(450);
+  };
+  const waitFor = async (js, ms) => { for (let t = 0; t < ms; t += 200) { if (await ev0(js) === true) return true; await sleep(200); } log('ERROR timeout: ' + js); return false; };
+  const hintOn = (hid) => `[...document.querySelectorAll('.mentor')].some((e) => !!e.offsetParent && e.textContent.includes(tr(HINTS.${hid}.text).split('{')[0].slice(0, 14)))`;
+  const bottom = `(() => { const b = document.querySelector('#win .body'); if (b) b.scrollTop = 4000; return true; })()`;
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', false); I18N.set('${lang}');
+        Play.newGame('reptiles', 'medium', 5, { fixedMap: true }); UI.closeAll(); UI.clearToasts(); G.map.seen.fill(1); G.stats.battles = 0;
+        const l = selLeader(); l.x = 13; l.y = 8; l.mp = 20; l.plan = null; l.army = [makeStack('heterodontosaurus', 14), makeStack('archaeopteryx', 6)];
+        G.neutrals = G.neutrals.filter((n) => !n.hunter); Camera.zoom = 1; Camera.centerOn(16, 8); Render.reset(); Render.dirty(); HUD.update(); return true; })()`);
+      await sleep(600);
+      // (1) a guard on the way to the Dung Field: the first tap next to the guard draws the path into its zone, the second walks it
+      await tapTile(15, 9);
+      if (!(await ev0(`!!selLeader().plan && !!currentPath(selLeader()) && currentPath(selLeader()).steps.some((s) => zoneAt(s.x, s.y) && zoneAt(s.x, s.y).id === 'gDung')`))) log('ERROR ' + t + ': the path does not reach the guard of the Dung Field');
+      await snap('g14-way-path-' + t);
+      await tapTile(15, 9);
+      await waitFor(`UI.name === 'fight'`, 8000);
+      if (!(await ev0(`!!zoneAt(selLeader().x, selLeader().y) && zoneAt(selLeader().x, selLeader().y).id === 'gDung'`))) log('ERROR ' + t + ': the walk did not stop in the guard\'s zone');
+      await snap('g14-way-fight-' + t);
+      await tapAt('#win [data-act=quick]');
+      await waitFor(`UI.name === 'battleResult'`, 8000);
+      await snap('g14-way-won-' + t);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); selLeader().picks = []; return true; })()`);
+      // (2) the asteroid's warning, a week before it
+      await ev(`(() => { UI.closeAll(); UI.clearToasts();
+        while (G.day < pulseDay(1) - 8 && !G.result) { G.stock.sugar = Math.max(G.stock.sugar, 100); G.hunterAttack = null; endDay(); }
+        Settings.set('hints', true); G.tutDone = Object.fromEntries(TUTORIAL_CH5.map((st) => [st.id, true])); Mentor.updateTut();
+        Object.assign(G.hints, { welcome5: true, dark5: true, bridge5: true, pulseNear5: true, pulse1Sea5: true, capital5: true, starve5: true });
+        UI.closeAll(); UI.clearToasts(); G.neutrals = G.neutrals.filter((n) => !n.hunter); G.stock.sugar = 200; G.hunterAttack = null; capital().garrison = [makeStack('oryctodromeus', 10)];
+        Camera.zoom = 1; Camera.centerOn(capital().x, capital().y); Render.reset(); Render.dirty(); HUD.update(); return true; })()`);
+      await sleep(400);
+      await tapAt('#endDay');
+      await sleep(1200);
+      // (another pop-up or window first — the week's — is closed by its OK)
+      for (let k = 0; k < 6 && !(await ev0(hintOn('impactWarn5'))); k++) { await ev(`(() => { const b = document.querySelector('#pop [data-act=ok]') || document.querySelector('#win [data-act=close]'); if (b && b.offsetParent) b.click(); return true; })()`); await sleep(600); }
+      if (!(await ev0(hintOn('impactWarn5')))) log('ERROR ' + t + ': no warning of the asteroid on day ' + await ev0('G.day'));
+      await snap('g14-warn-' + t);
+      if (await ev0(`!!document.querySelector('#pop [data-act=go]')`)) { await tapAt('#pop [data-act=go]'); await waitFor(`UI.name === 'light'`, 3000); await snap('g14-light-' + t); await ev(bottom); await snap('g14-light-bottom-' + t); }
+      else log('ERROR ' + t + ': the warning has no Light button');
+      // (3) the end of a game that saw the dark too late: the capital and the Conifer settlement without 🌑, the Polar one with it
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Settings.set('hints', false);
+        while (G.day < G.catDay - 1 && !G.result) { G.stock.sugar = Math.max(G.stock.sugar, 100); G.hunterAttack = null; endDay(); }
+        G.neutrals = G.neutrals.filter((n) => !n.hunter); G.hunterAttack = null; UI.closeAll(); UI.clearToasts();
+        const col = (id, x, y, gar) => G.colonies.push({ id, x, y, capital: false, b: {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });
+        capital().garrison = [makeStack('heterodontosaurus', 12), makeStack('stegosaurus', 4)];
+        col('gF', 20, 8, [makeStack('heterodontosaurus', 10), makeStack('archaeopteryx', 4)]); col('gP', 15, 3, [makeStack('oryctodromeus', 10, 'env')]);
+        Camera.zoom = 1; Camera.centerOn(capital().x, capital().y); Render.reset(); HUD.update(); return G.day; })()`);
+      await tapAt('#endDay');
+      await waitFor(`UI.name === 'catastrophe' && !ResultsUI.catShowing`, 12000);
+      await ev(`UI.clearToasts(); true`);
+      await snap('g14-cat-' + t);
+      await tapAt('#win [data-act=result]');
+      await waitFor(`UI.name === 'result'`, 2000);
+      await sleep(1200);
+      if (!(await ev0(`!G.result.passed && G.result.biomes.length === 1 && G.result.biomes[0] === 'polar5'`))) log('ERROR ' + t + ': the result is not a loss with the Polar Forest only: ' + await ev0('JSON.stringify({ s: G.result.stars, b: G.result.biomes })'));
+      if (!(await ev0(`document.querySelector('#win').textContent.includes(tr('{list} starved in the dark: they need fresh food.').split('{')[1].slice(6, 30))`))) log('ERROR ' + t + ': the result does not say who starved in the dark');
+      await snap('g14-result-' + t);
+      await ev(bottom); await snap('g14-result-bottom-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+  await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
 }

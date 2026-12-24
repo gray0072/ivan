@@ -94,6 +94,7 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // card's makers and users, the colonies list with its tabs and names)
 // session 14f screens: f14-welcome, f14-light, f14-goal, f14-goal-card, f14-goal-capital, f14-capital, f14-starve, f14-quest,
 // f14-quiz-wrong, f14-light-card, f14-tanis, f14-jehol, f14-sugar, f14-lived, f14-loss0 (chapter 5's learning, a loss with no biome)
+// session 14g screens: g14-way, g14-warn, g14-light, g14-result, g14-result-bottom (the key moments of a chapter 5 game)
 // session 11g2 screens: g2-air-home, g2-no-land, g2-threat, g2-threat-bottom, g2-survival (chapter 2's two late warnings)
 // the measures, in the page → a list of problems
 const MEASURE = `(() => {
@@ -1295,6 +1296,27 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
         capital().garrison = []; G.catDay = G.day; catastrophe(); Play.showEnd(); ResultsUI.skipCat(); UI.clearToasts(); UI.open('result'); return !!G.result; })()`);
       await snap('f14-loss0', 900);
       await ev(`(() => { UI.closeAll(); Play.toStart(); Progress.put({ v: 1, chapters: {}, atlas: {} }); return true; })()`);
+      // session 14g: the key moments of a chapter 5 Medium game (tools/shots.js g14 plays them by taps) — the fight card of a
+      // guard met on the way, the asteroid's warning a week before it and its Light card, the result of a game that saw
+      // the dark too late (who starved and why), with its bottom
+      if (['g14-way', 'g14-warn', 'g14-light', 'g14-result', 'g14-result-bottom'].some(want)) {
+        await ev(`(() => { UI.closeAll(); Settings.set('hints', false); Play.newGame('reptiles', 'medium', 5, { fixedMap: true }); UI.closeAll(); UI.clearToasts(); G.map.seen.fill(1); G.stats.battles = 0;
+          const l = selLeader(), n = G.neutrals.find((x) => x.id === 'gDung'); l.army = [makeStack('heterodontosaurus', 14), makeStack('archaeopteryx', 6)]; l.x = n.x - 1; l.y = n.y;
+          Camera.centerOn(n.x, n.y, true); Render.reset(); HUD.update(); UI.open('fight', { n }); return true; })()`);
+        await snap('g14-way');
+        await ev(`(() => { UI.closeAll(); UI.clearToasts(); Settings.set('hints', true); G.day = pulseDay(1) - 7; delete G.hints.impactWarn5; Mentor.say('impactWarn5', { n: 7 }, () => UI.open('light')); return true; })()`);
+        await snap('g14-warn', 700);
+        await ev(`(() => { UI.closeAll(); UI.clearToasts(); Settings.set('hints', false); UI.open('light'); return true; })()`);
+        await snap('g14-light');
+        await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.day = G.catDay; G.neutrals = G.neutrals.filter((n) => !n.hunter);
+          const col = (id, x, y, gar) => G.colonies.push({ id, x, y, capital: false, b: {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });
+          capital().garrison = [makeStack('heterodontosaurus', 12), makeStack('stegosaurus', 4)];
+          col('gF', 20, 8, [makeStack('heterodontosaurus', 10), makeStack('archaeopteryx', 4)]); col('gP', 15, 3, [makeStack('oryctodromeus', 10, 'env')]);
+          catastrophe(); Play.showEnd(); ResultsUI.skipCat(); UI.clearToasts(); UI.open('result'); return !!G.result; })()`);
+        await snap('g14-result', 900);
+        await scroll(4000); await snap('g14-result-bottom');
+        await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+      }
       // session 15c (the owner's notes 4, 7, 10, 20): a building just raised (its "★ Level 2!" line), a settlement's
       // garden at its top and its hall, chapter 3's settlement with the Town Hall's way, the colonies list's three tabs
       // (a window of its own, and the card inside the town), the stock card with Carbon's and Sugar's lines opened
