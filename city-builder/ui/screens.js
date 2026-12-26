@@ -1,6 +1,6 @@
 'use strict';
 
-// City Builder — the screens over the map: the start menu (continue, difficulty, sound, how to
+// City Builder — the screens over the map: the start menu (continue, difficulty, the kind of map, sound, how to
 // play, records), the pause dialog, the milestone dialog, the end of the game (the headline over the city that has become the
 // Capital, then what became of it) and the "new city?" question; plus the date and duration texts the HUD shares. game.js wires their buttons to the
 // flow; arrow keys move the focus between the visible buttons (moveFocus / pressDefault).
@@ -10,6 +10,15 @@ const DIFFICULTY_TEXT = {
   easy: 'More money at the start, more newcomers, higher taxes, cheaper upkeep, and disasters are rare. After {n} months in debt the region helps.',
   medium: 'A normal city: some fires and floods. After {n} months in debt the region helps.',
   hard: 'Little money, fewer newcomers, lower taxes, costly upkeep, frequent disasters. After {n} months in debt the region helps, but only a little.'
+};
+const MAP_NAMES = { random: 'Random', river: 'River', lakes: 'Lakes', forest: 'Forest', plain: 'Plain' };
+// what each kind of map asks of the player: under the row on the start screen, and in the first steps of a new city
+const MAP_TEXT = {
+  random: 'Another land every time.',
+  river: 'Homes by the water are happier, but in spring it floods. A bridge leads to the other bank.',
+  lakes: 'Shores everywhere: happy homes by the water, and walls to build against floods.',
+  forest: 'Homes among trees are happier: keep some groves between the streets.',
+  plain: 'Free land, but no free happiness: parks and shops from the first street on.'
 };
 const DIFFICULTY_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 
@@ -35,6 +44,7 @@ const Screens = (() => {
   };
   let current = null;
   let difficulty = Storage.difficulty();
+  let mapKind = Storage.mapKind();
 
   function show(name) {
     overlay.style.display = 'flex';
@@ -73,6 +83,19 @@ const Screens = (() => {
       '<button class="btn toggle' + (d === difficulty ? ' on' : '') + '" data-diff="' + d + '">' + tr(DIFFICULTY_NAMES[d]) + '</button>').join('');
     if (textEl) textEl.textContent = tr(DIFFICULTY_TEXT[difficulty], { n: DIFFICULTY[difficulty].debtMonths });
   }
+  // … and one of the kinds of map
+  function mapRow(id) {
+    document.getElementById(id).innerHTML = ['random', ...MAP_KINDS].map((k) =>
+      '<button class="btn toggle' + (k === mapKind ? ' on' : '') + '" data-map="' + k + '">' + tr(MAP_NAMES[k]) + '</button>').join('');
+    document.getElementById(id + 'Text').textContent = tr(MAP_TEXT[mapKind]);
+  }
+  function pickMap(k) {
+    mapKind = k;
+    Storage.setMapKind(k);
+    mapRow('menuMap');
+    mapRow('confirmMap');
+    Screens.onMap(k);
+  }
   function pickDifficulty(d) {
     difficulty = d;
     Storage.setDifficulty(d);
@@ -82,6 +105,8 @@ const Screens = (() => {
   overlay.addEventListener('click', (e) => {
     const b = e.target.closest('[data-diff]');
     if (b) pickDifficulty(b.dataset.diff);
+    const m = e.target.closest('[data-map]');
+    if (m) pickMap(m.dataset.map);
     const s = e.target.closest('[data-sound]');
     if (s) { setSound(s.dataset.sound === 'on'); syncSound(); }
   });
@@ -96,10 +121,11 @@ const Screens = (() => {
     if (saved) {
       const pop = saved.stats ? saved.stats.population : 0;
       document.getElementById('saveInfo').textContent = tr('{name} · {pop} residents · {date} · {difficulty}',
-        { name: saved.name, pop: number(pop), date: dateText(saved.month), difficulty: tr(DIFFICULTY_NAMES[saved.difficulty]) }) + (saved.rescues ? ' · ' + tr('🤝 helped by the region: {n}', { n: saved.rescues }) : '');
+        { name: saved.name, pop: number(pop), date: dateText(saved.month), difficulty: tr(DIFFICULTY_NAMES[saved.difficulty]) }) + ' · ' + tr(MAP_NAMES[saved.mapKind]) + (saved.rescues ? ' · ' + tr('🤝 helped by the region: {n}', { n: saved.rescues }) : '');
     }
     document.getElementById('newBtn').classList.toggle('default', !saved);
     diffRow(document.getElementById('menuDiff'), document.getElementById('menuDiffText'));
+    mapRow('menuMap');
     renderRecords();
   }
 
@@ -120,7 +146,7 @@ const Screens = (() => {
     const m = MILESTONES[e.index];
     document.getElementById('msBigIcon').textContent = m.icon;
     document.getElementById('msTitle').textContent = tr('{name} is now a {title}!', { name: city.name, title: tr(m.name) });
-    const [opened, ups] = Title.opens(e.index);
+    const [built, ups] = Title.opens(e.index), opened = built.concat(Object.values(TOOL_INFO).filter((d) => d.unlock === e.index));      // Plant trees is a tool, not a building
     const lines = [];
     if (opened.length) lines.push(tr('New: {list}', { list: '<b>' + opened.map((d) => tr(d.name)).join(', ') + '</b>' }));
     if (ups.length) lines.push(tr('Upgrades: {list}', { list: '<b>' + ups.map((l) => tr(l.name)).join(', ') + '</b>' }), tr('Tap a building to upgrade it.'));
@@ -179,6 +205,7 @@ const Screens = (() => {
   function confirmNew(saved) {
     document.getElementById('confirmText').textContent = tr('Your saved city {name} will be lost.', { name: saved.name });
     diffRow(document.getElementById('confirmDiff'));
+    mapRow('confirmMap');
     show('confirm');
   }
 
@@ -213,5 +240,5 @@ const Screens = (() => {
   }
 
   return { show, hide, showMilestone, showCapital, confirmNew, renderMenu, moveFocus, pressDefault, syncSound,
-    get current() { return current; }, get difficulty() { return difficulty; } };
+    get current() { return current; }, get difficulty() { return difficulty; }, get mapKind() { return mapKind; }, onMap: () => {} };
 })();

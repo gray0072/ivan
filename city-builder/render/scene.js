@@ -34,10 +34,10 @@ const Scene = (() => {
   }
 
   // an object: x, y, w, h tiles; its picture's bounds in world px (x0 … y1); ord: its place in the drawing order;
-  // b: the building (null: a forest tile, `variant`) with the level, up and ruin it is drawn with, wet: the flooded tiles of its lot, heli: one waits on its pad,
+  // b: the building (null: a forest tile, `variant`, `young`: a planted tree that has not grown yet) with the level, up and ruin it is drawn with, wet: the flooded tiles of its lot, heli: one waits on its pad,
   // closed: it is grey and has a sign, patch: the dark patch of a damaged one, image, base: its pictures (render/render.js)
   function object(x, y, w, h, height, b) {
-    return { x, y, w, h, b, level: 0, up: 0, ruin: false, height, ord: 0, mark: 0, variant: 0, wet: null, heli: false, closed: false, patch: false, image: null, base: null,
+    return { x, y, w, h, b, level: 0, up: 0, ruin: false, height, ord: 0, mark: 0, variant: 0, wet: null, heli: false, closed: false, patch: false, young: false, image: null, base: null,
       x0: (x - y - h) * TILE_HW - PAD, x1: (x + w - y) * TILE_HW + PAD, y0: (x + y) * TILE_HH - height - PAD, y1: (x + w + y + h) * TILE_HH + PAD };
   }
   function buildingObject(b, old) {
@@ -73,7 +73,7 @@ const Scene = (() => {
     if (ter === T_WATER) g = WATER + (hash2(x, y) < 0.5 ? 0 : 1) + (road ? BRIDGE : 0);
     else if (road) g = ROAD;
     else if (ter === T_FOREST) g = FOREST_FLOOR;
-    else if (!run.occ[i] && shore[i]) g = SAND;
+    else if (!run.occ[i] && shore[i] && ter !== T_YOUNG) g = SAND;
     else g = GRASS + Math.floor(hash2(x, y) * 3);
     if (road) for (let k = 0; k < 4; k++) if (isRoad(x + DIRS[k][0], y + DIRS[k][1]) || (k === 2 && x === 0 && isHighway(x, y))) g += LINK << k;
     if (city.flood && !run.occ[i] && isFlooded(x, y)) g += WET;
@@ -114,11 +114,13 @@ const Scene = (() => {
   const area = (o) => [o.x0, o.y0, o.x1, o.y1];
   function put(o, on) { for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) at[idx(x, y)] = on; }
   function newTree(x, y) {
-    const o = object(x, y, 1, 1, SPRITE_HEIGHT.forest, null);
+    const young = city.terrain[idx(x, y)] === T_YOUNG, o = object(x, y, 1, 1, young ? SPRITE_HEIGHT.sapling : SPRITE_HEIGHT.forest, null);
+    o.young = young;
     o.variant = Math.floor(hash2(x, y, 7) * 8);
     return o;
   }
-  const isTree = (i) => city.terrain[i] === T_FOREST && !run.occ[i] && !city.road[i];
+  const isTree = (i) => city.terrain[i] >= T_FOREST && !run.occ[i] && !city.road[i];      // grown or young
+  const sameTree = (o, i) => o.young === (city.terrain[i] === T_YOUNG);
   function newGround(x, y, i, dirty) {
     const g = groundCode(x, y, i);
     if (g === ground[i]) return;
@@ -130,7 +132,7 @@ const Scene = (() => {
     for (const i of changed) {
       const o = at[i], x = i % MAP_SIZE, y = Math.floor(i / MAP_SIZE);
       seenOcc[i] = run.occ[i]; seenRoad[i] = city.road[i]; seenTerrain[i] = city.terrain[i];
-      if (o && (o.b || !isTree(i))) { dirty.push(area(o)); put(o, null); }
+      if (o && (o.b || !isTree(i) || !sameTree(o, i))) { dirty.push(area(o)); put(o, null); }
       if (!at[i] && isTree(i)) { at[i] = newTree(x, y); dirty.push(area(at[i])); }
       newGround(x, y, i, dirty);
       for (const [dx, dy] of DIRS) if (inMap(x + dx, y + dy)) newGround(x + dx, y + dy, idx(x + dx, y + dy), dirty);
@@ -154,7 +156,7 @@ const Scene = (() => {
   function see(b) {
     if ((def(b).smoke || b.type === 'airport') && isWorking(b)) sky.push(b);
     if (b.type === 'house') houses.push(b);
-    if (!b.ruin && b.type !== 'embankment' && (b.damaged || (!b.connected && b.type !== 'park') || unwanted(b))) marked.push(b);
+    if (!b.ruin && b.type !== 'embankment' && (b.damaged || (!b.connected && needsRoad(b)) || unwanted(b))) marked.push(b);
   }
   // all of the map looked at again: every tile's ground and object; what differs goes into `dirty`
   function everyTile(dirty) {
@@ -169,7 +171,7 @@ const Scene = (() => {
     }
     for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
       const i = idx(x, y);
-      if (isTree(i)) at[i] = was[i] && !was[i].b ? was[i] : newTree(x, y);
+      if (isTree(i)) at[i] = was[i] && !was[i].b && sameTree(was[i], i) ? was[i] : newTree(x, y);
       newGround(x, y, i, dirty);
       const a = was[i], b = at[i];
       if (a !== b) {

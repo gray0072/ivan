@@ -3,7 +3,7 @@
 // City Builder — fires and floods. A fire burns a building down unless a fire station's truck,
 // driving along the roads, or the helicopter of an upgraded station, flying straight, gets there
 // first; it may jump to the neighbours. A spring flood spreads from the water over the shore (an
-// embankment stops it) and damages what it reaches.
+// embankment stops it) and damages what it reaches; it is announced a month before.
 // Used by sim/city.js (monthDisasters, disastersUpdate) and the cheats in game.js.
 
 function rectGap(a, b) {
@@ -19,7 +19,10 @@ function monthDisasters() {
   if (city.milestone < DISASTER_MILESTONE) return;
   const dif = DIFFICULTY[city.difficulty];
   if (Math.random() < 1 / dif.fireMonths) startFire();
-  if (!city.flood && SPRING_MONTHS.includes(cityDate().month) && Math.random() < 1 / (dif.floodYears * SPRING_MONTHS.length)) startFlood();
+  // a flood is announced a month before it comes: the player has that month for his walls
+  const next = city.floodNext;
+  if (next && city.month >= next.month) { delete city.floodNext; startFlood(next.reach); }
+  if (!city.flood && !city.floodNext && SPRING_MONTHS.includes((city.month + 1) % MONTHS_PER_YEAR) && Math.random() < 1 / (dif.floodYears * SPRING_MONTHS.length)) announceFlood();
 }
 
 // sets a random building (factories more often) or `b` on fire
@@ -201,8 +204,22 @@ function floodDist(reach, walls) {
   return dist;
 }
 
-function startFlood() {
-  const reach = randInt(FLOOD_REACH_MIN, FLOOD_REACH_MAX), dist = floodDist(reach);
+// the water will rise next month, and it is known how far
+function announceFlood() {
+  city.floodNext = { month: city.month + 1, reach: randInt(FLOOD_REACH_MIN, FLOOD_REACH_MAX) };
+  GameEvents.emit('floodNext', { n: inDanger().length });
+}
+const floodable = (b) => !b.ruin && b.type !== 'embankment' && !def(b).dry;
+function reachesBuilding(dist, b) { const d = def(b); for (let y = b.y; y < b.y + d.h; y++) for (let x = b.x; x < b.x + d.w; x++) if (dist[idx(x, y)] >= 0) return true; return false; }
+// the buildings the announced flood would damage as the shore is now; none is announced: an empty list
+function inDanger() {
+  if (!city.floodNext) return [];
+  const dist = floodDist(city.floodNext.reach);
+  return city.buildings.filter((b) => floodable(b) && !b.damaged && reachesBuilding(dist, b));
+}
+
+function startFlood(reach = randInt(FLOOD_REACH_MIN, FLOOD_REACH_MAX)) {
+  const dist = floodDist(reach);
   city.flood = { reach, level: 0, phase: 'rise', t: 0, dist, hit: 0 };
   GameEvents.emit('flood', {});
 }
@@ -215,7 +232,7 @@ function floodUpdate(dt) {
     f.level = f.reach * Math.min(1, f.t / FLOOD_RISE_TIME);
     let hit = 0;
     for (const b of city.buildings) {
-      if (b.damaged || b.ruin || b.type === 'embankment' || def(b).dry) continue;
+      if (b.damaged || !floodable(b)) continue;
       const d = def(b);
       let wet = false;
       for (let y = b.y; y < b.y + d.h && !wet; y++) for (let x = b.x; x < b.x + d.w && !wet; x++) wet = isFlooded(x, y);

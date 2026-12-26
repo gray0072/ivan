@@ -3,7 +3,7 @@
 // City Builder — building, upgrading, demolishing and repairing: where each thing may stand, what it
 // costs, and the lines of road, embankment or bulldozer drawn with a drag; and what puts a mistake right: undo in the
 // month it was built, move, close and open again, rebuild a ruin, repair in part. Every change is reported
-// as a game event (built, upgraded, roadBuilt, bulldozed, moved, closed, opened, rebuilt, repaired, cantBuild). Used by
+// as a game event (built, upgraded, roadBuilt, planted, bulldozed, moved, closed, opened, rebuilt, repaired, cantBuild). Used by
 // game.js, ui/info.js and sim/wayout.js.
 
 function isFlooded(x, y) {
@@ -55,9 +55,11 @@ function placeBuilding(type, x, y) {
     happy: 50, happyMonths: 0, sadMonths: 0, damaged: false, fire: 0, ruin: false, connected: false,
     variant: Math.floor(Math.random() * 8), up: 0, builtAt: city.month
   };
+  if (type === 'beach') b.variant = beachLook(x, y);
   for (let ty = y; ty < y + d.h; ty++) for (let tx = x; tx < x + d.w; tx++) {
     const i = idx(tx, ty);
     if (city.terrain[i] === T_FOREST) (b.cut = b.cut || []).push(i);
+    else if (city.terrain[i] === T_YOUNG) (b.dug = b.dug || []).push(i);
     city.terrain[i] = T_GRASS;
     run.occ[i] = b.id;
   }
@@ -69,6 +71,9 @@ function placeBuilding(type, x, y) {
   return b;
 }
 
+// a beach is drawn with the water where it is on this tile; every second one has another umbrella
+function beachLook(x, y) { return waterSides(x, y) + ((x + y) % 2) * 16; }
+
 function removeBuilding(b) {
   const d = def(b);
   for (let ty = b.y; ty < b.y + d.h; ty++) for (let tx = b.x; tx < b.x + d.w; tx++) run.occ[idx(tx, ty)] = 0;
@@ -79,7 +84,7 @@ function removeBuilding(b) {
   run.linksDirty = true;
 }
 
-// ---------- lines: road, embankment, bulldozer ----------
+// ---------- lines: road, embankment, trees, bulldozer ----------
 
 // the tiles from (x0, y0) to (x1, y1): first along the longer side, then the shorter one (an L)
 function lineTiles(x0, y0, x1, y1) {
@@ -107,6 +112,7 @@ function demolishCost(b) {
 // off the map; an undo puts back the trees that were cut for it
 function takeAway(b) {
   if (isNew(b) && b.cut) for (const i of b.cut) city.terrain[i] = T_FOREST;
+  if (isNew(b) && b.dug) for (const i of b.dug) city.terrain[i] = T_YOUNG;     // city.planted still knows when they were planted
   removeBuilding(b);
 }
 
@@ -125,11 +131,16 @@ function lineTileCost(tool, x, y) {
     const c = placeCheck('embankment', x, y);
     return { ok: c.ok || c.reason === 'Not enough money', cost: c.cost };
   }
+  if (tool === 'trees') {
+    if (city.terrain[i] !== T_GRASS || run.occ[i] || city.road[i] || isFlooded(x, y)) return { ok: false, cost: 0, have: city.terrain[i] === T_FOREST || city.terrain[i] === T_YOUNG };
+    return { ok: unlocked('trees'), cost: TREE_PRICE };
+  }
   // bulldozer
   const b = buildingAt(x, y);
   if (b) return { ok: true, cost: demolishCost(b), b };
   if (city.road[i] && !isHighway(x, y)) return { ok: true, cost: -Math.round((city.terrain[i] === T_WATER ? BRIDGE_PRICE : ROAD_PRICE) * ROAD_REFUND) };
   if (city.terrain[i] === T_FOREST) return { ok: true, cost: FOREST_CLEAR_PRICE };
+  if (city.terrain[i] === T_YOUNG) return { ok: true, cost: plantedNow(i) ? -TREE_PRICE : 0 };
   return { ok: false, cost: 0 };
 }
 
@@ -156,7 +167,10 @@ function applyLine(tool, tiles) {
     const i = idx(s.x, s.y);
     if (tool === 'road') {
       city.road[i] = 1;
-      if (city.terrain[i] === T_FOREST) city.terrain[i] = T_GRASS;
+      if (city.terrain[i] !== T_WATER) city.terrain[i] = T_GRASS;
+      city.money -= s.cost;
+    } else if (tool === 'trees') {
+      plantTree(i);
       city.money -= s.cost;
     } else if (tool === 'embankment') {
       if (!placeBuilding('embankment', s.x, s.y)) continue;
@@ -172,10 +186,11 @@ function applyLine(tool, tiles) {
   if (done) {
     run.linksDirty = true;
     if (tool === 'road') GameEvents.emit('roadBuilt', { count: done, cost: spent });
+    else if (tool === 'trees') GameEvents.emit('planted', { count: done, cost: spent });
     else if (tool === 'bulldoze') GameEvents.emit('bulldozed', { count: done, cost: spent });
   }
   if (short) refuse(tooDear(plan.cost - spent));
-  else if (!done && tool !== 'embankment') GameEvents.emit('cantBuild', { reason: tool === 'bulldoze' ? 'Nothing to remove here' : 'Can\'t build a road here' });
+  else if (!done && tool !== 'embankment') GameEvents.emit('cantBuild', { reason: tool === 'bulldoze' ? 'Nothing to remove here' : tool === 'trees' ? 'Trees need a free tile of grass' : 'Can\'t build a road here' });
   return done;
 }
 
@@ -316,6 +331,8 @@ function moveBuilding(b, x, y) {
   b.x = x; b.y = y;
   each((i) => { run.occ[i] = b.id; city.terrain[i] = T_GRASS; });
   delete b.cut;                                // the trees of its first place stay cut
+  delete b.dug;
+  if (b.type === 'beach') b.variant = beachLook(x, y);
   city.money -= c.cost;
   run.linksDirty = true;
   GameEvents.emit('moved', { b, cost: c.cost });

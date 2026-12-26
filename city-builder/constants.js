@@ -5,7 +5,7 @@
 
 // counts up when the rules change so much that the months of older cities cannot be compared with new ones:
 // only a city started under this version sets records (core/storage.js)
-const RULES_VERSION = 5;
+const RULES_VERSION = 6;
 
 // ---------- the map and the camera ----------
 const MAP_SIZE = 48;            // tiles per side
@@ -22,7 +22,7 @@ const HIGHWAY_LEN = 7;          // the road the residents arrive by, tiles in fr
 const MONTH_SECONDS = 10;       // one in-game month at ▶
 const SPEEDS = [0, 1, 2, 4];    // ⏸ ▶ ▶▶ ▶▶▶
 const MONTHS_PER_YEAR = 12;
-const SPRING_MONTHS = [2, 3, 4];   // March, April, May: when the river may flood
+const SPRING_MONTHS = [2, 3, 4];   // March, April, May: when the water may flood the shore
 
 // ---------- money ----------
 const TAX_DEFAULT = 9;          // %
@@ -117,11 +117,23 @@ const CROWD_SIGNS = 6;           // … on so many at most, the fullest: one put
 const CROWD_TELL = 4;           // … and the People card names the crowd when it takes this many points of the average happiness
 
 // ---------- what the city lives on (session E1): guests and hotels, desks and universities (sim/economy.js) ----------
-const NATURE_SIGHTS = 2;        // the river and the forest: every map has them, and guests come to see them
+const FOREST_SIGHT = 120;       // so many tiles of grown trees are a sight of the city by themselves (a beach is one too)
 const GUESTS_PER_SIGHT = 25;    // guests every sight of the city brings …
 const HOTEL_ROOMS = 50;         // … shared alike among the hotels, up to this many in one …
 const HOTELS_SHARE = 2;         // … but never among fewer than this many: a second hotel takes nothing from the first
 const DESKS_ALONE = 0.5;        // the share of an office's jobs that is filled with no university nearby
+
+// ---------- the land (session S3): water, trees and the kinds of map (sim/nature.js, sim/mapgen.js) ----------
+const NATURE_WATER = 8;         // points of happiness for a house with water within …
+const NATURE_WATER_REACH = 3;   // … this many tiles: just out of a flood's usual reach, or behind a wall
+const NATURE_TREES = 6;         // points for a house with at least …
+const NATURE_TREES_MIN = 4;     // … this many grown trees in the 5 × 5 tiles round it
+const TREE_PRICE = 20;          // $ to plant a young tree …
+const TREE_GROWS = 12;          // … which counts as forest after this many months
+const TINT_GOOD = 75;           // the House tool's tint: a house would have this much happiness here, or at least …
+const TINT_FAIR = 60;           // … this much; below it yellow, and red below MOVE_IN_HAPPINESS
+const LAKE_NEAR_MIN = 8.2, LAKE_NEAR_MAX = 8.7;   // the lakes' map: from the open field's middle to the middle of the nearest lake, tiles
+const MAP_KINDS = ['river', 'lakes', 'forest', 'plain'];
 
 // ---------- disasters ----------
 const DISASTER_MILESTONE = 1;   // disasters start once the city is a Village
@@ -136,7 +148,7 @@ const HELI_SPEED = 8;           // tiles per second (game time): the fire helico
 const HELI_ALT = 110;           // px up it flies at
 const HELI_CLIMB = 70;          // px per second it rises from its pad and comes down to it
 const HELI_PAD = { u: 1.15, v: 0.9, z: 27 };   // where it stands on its station: tiles from the station's corner, px up
-const FLOOD_REACH_MIN = 2;      // tiles the water spreads from the river
+const FLOOD_REACH_MIN = 2;      // tiles the water spreads over the shore
 const FLOOD_REACH_MAX = 3;
 const FLOOD_RISE_TIME = 6;      // s for the water to come up (and to go down)
 const FLOOD_HOLD = 10;          // s it stays (one month)

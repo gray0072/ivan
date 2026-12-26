@@ -5,6 +5,8 @@
 // upgrades, repairs, moves, closes, opens, rebuilds and changes the tax, with fires and floods, and a debt now and then. After every step of the clock the caches are compared
 // with the same thing worked out the slow way:
 //   happiness   sim/city.js's effect maps against asking every building for every house, the crowds of the services too
+//   land        the water and the trees near a house, the tint of the House tool (every lot, and a house really built on some), a
+//               tree planted, grown up and cut (sim/nature.js)
 //   stats       population, jobs and workers against a full count; the newcomers against their rule
 //   picture     render/scene.js: nothing on the map may look different without run.rev (or a flood's step) having changed
 //   scene       … and what it keeps from one change to the next is what it would be, made from nothing: ground, looks, order
@@ -21,14 +23,14 @@ const store = {};
 const ctx = vm.createContext({ console, performance, window: { devicePixelRatio: 1 }, document: { getElementById: () => null },
   localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } } });
 for (const f of ['constants.js', 'data/buildings.js', 'data/milestones.js', 'core/utils.js', 'core/events.js', 'core/storage.js', 'sim/state.js', 'sim/mapgen.js', 'sim/roads.js',
-  'sim/build.js', 'sim/titles.js', 'sim/city.js', 'sim/economy.js', 'sim/disasters.js', 'sim/wayout.js', 'sim/wishes.js', 'sim/traffic.js', 'render/sprites.js', 'render/scene.js']) vm.runInContext(fs.readFileSync(path.join(G, f), 'utf8'), ctx, { filename: f });
+  'sim/build.js', 'sim/titles.js', 'sim/nature.js', 'sim/city.js', 'sim/economy.js', 'sim/disasters.js', 'sim/wayout.js', 'sim/wishes.js', 'sim/traffic.js', 'render/sprites.js', 'render/scene.js']) vm.runInContext(fs.readFileSync(path.join(G, f), 'utf8'), ctx, { filename: f });
 vm.runInContext(SOURCE, ctx);
 // freshScene(): a scene that remembers nothing yet
 const scene = fs.readFileSync(path.join(G, 'render/scene.js'), 'utf8');
 vm.runInContext(scene.replace('const Scene = (() => {', 'const freshScene = (() => {').replace(/\}\)\(\);\s*$/, '});'), ctx, { filename: 'render/scene.js (fresh)' });
 
 vm.runInContext(`var check = (() => {
-  const bad = { happiness: 0, stats: 0, picture: 0, scene: 0, order: 0, 'ways out': 0 }, done = { happiness: 0, stats: 0, picture: 0, scene: 0, order: 0, 'ways out': 0 };
+  const bad = { happiness: 0, land: 0, stats: 0, picture: 0, scene: 0, order: 0, 'ways out': 0 }, done = { happiness: 0, land: 0, stats: 0, picture: 0, scene: 0, order: 0, 'ways out': 0 };
   const fail = (what, text) => { if (bad[what]++ < 3) console.log('FAIL ' + what + ': month ' + city.month + ', ' + text); };
 
   // what a service gives, every house and every service of its kind asked: the residents shared by places, and with more
@@ -45,6 +47,38 @@ vm.runInContext(`var check = (() => {
     for (const b of all) { const v = out.get(b), n = def(b).serves; out.set(b, v > n ? Math.max(1, Math.round(def(b).effect.happy * n / v - 1e-6)) : def(b).effect.happy); }
     return out;
   }
+  // the water within 3 tiles, the grown trees in the 5 x 5 round it but its own: every tile asked
+  function slowLand(x, y) {
+    let water = false, trees = 0;
+    for (let v = y - 4; v <= y + 4; v++) for (let u = x - 4; u <= x + 4; u++) {
+      if (!inMap(u, v)) continue;
+      const t = city.terrain[idx(u, v)];
+      if (t === 1 && distToRect(x + 0.5, y + 0.5, u, v, 1, 1) <= 3) water = true;
+      if (t === 2 && Math.abs(u - x) <= 2 && Math.abs(v - y) <= 2 && (u !== x || v !== y)) trees++;
+    }
+    return (water ? NATURE_WATER : 0) + (trees >= 4 ? NATURE_TREES : 0);
+  }
+  // the tint of the House tool: which lots, and that a house built on one is as happy as the tip says
+  function land() {
+    const lots = homeLots(), open = [];
+    for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) if (city.terrain[idx(x, y)] !== T_WATER && !run.occ[idx(x, y)] && !isRoad(x, y) && DIRS.some(([dx, dy]) => inMap(x + dx, y + dy) && run.linked[idx(x + dx, y + dy)])) open.push(x + ',' + y);
+    done.land++;
+    if (lots.map((l) => l[0] + ',' + l[1]).join(' ') !== open.join(' ')) fail('land', 'the lots tinted for a house are out of date');
+    if (forestTiles() !== city.terrain.reduce((n, t) => n + (t === 2), 0)) fail('land', 'the forest is counted wrong');
+    city.money = Math.max(city.money, 5000);
+    for (let k = 0; k < 3 && lots.length; k++) {
+      const [x, y, level, v] = lots[(k * 7919 + city.month) % lots.length], was = city.terrain[idx(x, y)];
+      if (isFlooded(x, y)) continue;
+      if (lotHappiness(x, y).value !== v || level !== (v >= 75 ? 0 : v >= 60 ? 1 : v >= MOVE_IN_HAPPINESS ? 2 : 3)) fail('land', 'the tip and the tint of ' + x + ',' + y + ' differ');
+      const b = placeBuilding('house', x, y);
+      if (!b) continue;
+      refreshStats();
+      if (b.happy !== v) fail('land', 'a house at ' + x + ',' + y + ' has ' + b.happy + ', the tint said ' + v);
+      demolish(b);
+      refreshStats();
+      if (city.terrain[idx(x, y)] !== was) fail('land', 'an undo did not give the tree back');
+    }
+  }
   let gives = null;
   // the rules of a house's happiness, every building asked
   function slowHappiness(h) {
@@ -60,6 +94,7 @@ vm.runInContext(`var check = (() => {
     }
     for (const t in best) sum += t === 'factory' ? Math.max(-HAPPY_FACTORY_MAX, best[t] - (factories - 1) * HAPPY_EXTRA_FACTORY) : best[t];
     if (covered) sum += HAPPY_FIRE_COVER;
+    sum += slowLand(h.x, h.y);
     sum += Math.max(0, ...city.buildings.filter((b) => def(b).everyHouse && isWorking(b)).map((b) => def(b).everyHouse));      // the TV tower
     if (city.stats.unemployment > 0.02) sum -= Math.round(city.stats.unemployment * HAPPY_UNEMPLOYMENT);
     sum += (TAX_DEFAULT - city.tax) * HAPPY_TAX;
@@ -100,7 +135,7 @@ vm.runInContext(`var check = (() => {
   function slowEarned() {
     const on = city.buildings.filter(isWorking), of = (t) => on.filter((b) => b.type === t);
     const goods = of('factory').reduce((n, b) => n + (b.up || 0) + 1, 0), hotels = of('hotel');
-    const sights = 2 + ['stadium', 'amusement', 'zoo', 'tvTower'].filter((t) => of(t).length).length + (of('hall').some((b) => b.up === 2) ? 1 : 0);
+    const sights = (city.terrain.reduce((n, t) => n + (t === 2), 0) >= 120 ? 1 : 0) + ['beach', 'stadium', 'amusement', 'zoo', 'tvTower'].filter((t) => of(t).length).length + (of('hall').some((b) => b.up === 2) ? 1 : 0);
     const guests = Math.min(50, Math.floor(sights * 25 / Math.max(2, hotels.length)));
     return of('harbour').reduce((n, b) => n + goods * (b.up ? 35 : 15), 0) + hotels.reduce((n, b) => n + guests * (b.up ? 24 : 8), 0);
   }
@@ -143,7 +178,7 @@ vm.runInContext(`var check = (() => {
     const late = Scene.update();
     if (late) fail('picture', late.length + ' parts of the map changed without run.rev, the first at ' + late[0]);
   }
-  const lookOf = (o) => [o.x, o.y, o.w, o.h, o.height, o.b ? o.b.id + Scene.lookOf(o.b) : 'tree', o.level, o.up, o.variant, o.patch, o.heli, o.closed, o.wet && o.wet.join('/')].join();
+  const lookOf = (o) => [o.x, o.y, o.w, o.h, o.height, o.b ? o.b.id + Scene.lookOf(o.b) : o.young ? 'young' : 'tree', o.level, o.up, o.variant, o.patch, o.heli, o.closed, o.wet && o.wet.join('/')].join();
   function scene() {
     done.scene++;
     const fresh = freshScene();
@@ -175,6 +210,8 @@ vm.runInContext(`var check = (() => {
     else if (r < 0.42) { for (let k = 0; b && k < 30; k++) if (moveCheck(b, randInt(1, 46), randInt(1, 46)).ok) { const q = [randInt(1, 46), randInt(1, 46)]; if (moveCheck(b, q[0], q[1]).ok) { moveBuilding(b, q[0], q[1]); break; } } }
     else if (r < 0.5) applyLine('road', lineTiles(x, y, clamp(x + randInt(-6, 6), 0, 47), y));
     else if (r < 0.6) applyLine('bulldoze', lineTiles(x, y, clamp(x + randInt(-3, 3), 0, 47), y));
+    else if (r < 0.66) applyLine('trees', lineTiles(x, y, x, clamp(y + randInt(-3, 3), 0, 47)));
+    else if (r < 0.67) { for (const p of city.planted || []) p[1] -= 12; }      // they grow up at the month's end
     else if (r < 0.75) { if (b && upgradeCheck(b)) upgrade(b); }
     else if (r < 0.8) { if (b) demolish(b); }
     else if (r < 0.87) repairAll();
@@ -193,6 +230,7 @@ vm.runInContext(`var check = (() => {
     let near = goodTiles('harbour')[0];
     if (near && placeCheck('harbour', ...near).ok) placeBuilding('harbour', ...near); else try1('harbour', 1);
     for (const h of city.buildings.filter((b) => b.type === 'harbour')) for (let x = h.x; x >= 0 && !isRoad(x, h.y - 1); x--) if (inMap(x, h.y - 1) && !run.occ[idx(x, h.y - 1)]) applyLine('road', [[x, h.y - 1]]);
+    for (const [x, y] of goodTiles('beach').filter((_, k) => k % 9 === 0).slice(0, 4)) placeBuilding('beach', x, y);
     const offices = try1('office', 14), hotels = try1('hotel', 4), uni = city.buildings.find((b) => b.type === 'school' && isWorking(b));
     for (const b of offices.concat(hotels)) if (b.id % 2) upgrade(b);
     const ask = () => { refreshStats(); stats(); return offices.map((b) => jobsOf(b)).join(); };
@@ -220,6 +258,7 @@ vm.runInContext(`var check = (() => {
       stats(); picture();
       if (k % 3 === 0) scene();
       if (k % 10 === 0) happiness();
+      if (k % 15 === 0) land();
       if (k % 80 === 0) order();
       if (k % 12 === 0) waysOut();
       if (k === 100 && kind === 'town') { city.money = -900; regionHelps(); refreshStats(); }

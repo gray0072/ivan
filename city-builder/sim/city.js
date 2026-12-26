@@ -30,7 +30,7 @@ function coveringStation(x, y) { const l = coveringStations(x, y); return l.leng
 // each kind counts), how many factories reach it, and whether a fire station covers it. Looking a house up in them
 // takes the same short time in any city, where asking every building for every house does not.
 const EFFECT_LABELS = { shop: 'Shop nearby', park: 'Park nearby', school: 'School nearby', stadium: 'Stadium nearby',
-  amusement: 'Amusement park nearby', zoo: 'Zoo nearby', factory: 'Factory smoke', airport: 'Airport noise' };
+  amusement: 'Amusement park nearby', zoo: 'Zoo nearby', beach: 'Beach nearby', factory: 'Factory smoke', airport: 'Airport noise' };
 const effectMaps = {};                                        // type → Int8Array, points
 for (const t in EFFECT_LABELS) effectMaps[t] = new Int8Array(MAP_SIZE * MAP_SIZE);
 const smokeMap = new Uint8Array(MAP_SIZE * MAP_SIZE);         // factories whose smoke reaches the tile
@@ -84,6 +84,7 @@ const sameList = (a, b) => { if (a.length !== b.length) return false; for (let i
 // makes the maps again when other buildings stand, work or have another level than the last time (it compares the list),
 // and shares the visitors out again when that or the residents of a home changed
 function updateEffects() {
+  updateNature();                              // sim/nature.js
   const now = [], tiles = [], people = [];
   for (const b of city.buildings) {
     if (b.type === 'house') { tiles.push(idx(b.x, b.y)); people.push(b.residents); continue; }
@@ -222,19 +223,23 @@ function crowdSigns() {
 }
 
 // a house's happiness by the maps as they are (updateEffects first), at a tax of `tax` %; `parts` (or null) gets
-// what it is made of (crowded: the service a part comes from is too full and gives less than it could)
-function happinessOf(h, parts, tax = city.tax) {
+// what it is made of (crowded: the service a part comes from is too full and gives less than it could). `at`: the maps to
+// look in, for a house that is not there yet (lotEffects in sim/nature.js)
+function happinessOf(h, parts, tax = city.tax, at = effectMaps) {
   const i = idx(h.x, h.y);
   let sum = HAPPY_BASE;
   const add = (text, delta, crowded) => { sum += delta; if (parts) parts.push(crowded ? { text, delta, crowded } : { text, delta }); };
   for (const type in effectMaps) {
-    let delta = effectMaps[type][i];
+    let delta = at[type][i];
     if (!delta) continue;
     // every factory after the first adds a little more smoke
     if (type === 'factory') delta -= Math.min(HAPPY_FACTORY_MAX + delta, (smokeMap[i] - 1) * HAPPY_EXTRA_FACTORY);
     const s = parts && placesMaps[type] ? servedBy(type, i) : null;
     add(EFFECT_LABELS[type], delta, s && s.gives < s.happy ? s.b : null);
   }
+  // the land: it costs nothing and is never crowded
+  if (byWater[i]) add('By the water', NATURE_WATER);
+  if (treesRound(i) >= NATURE_TREES_MIN) add('Trees nearby', NATURE_TREES);
   if (city.stats.everyHouse) add('TV tower', city.stats.everyHouse);
   if (coverMap[i]) add('Fire station nearby', HAPPY_FIRE_COVER);
   if (HOUSE_EXPECTS[h.level]) add('Big home wants more', HOUSE_EXPECTS[h.level]);
@@ -462,6 +467,7 @@ function monthStep() {
   for (const b of city.buildings) {
     if (b.type === 'house') houseMonth(b);
     if (b.cut) delete b.cut;                   // what was built this month can no longer be undone
+    if (b.dug) delete b.dug;
   }
   run.happyDirty = true;
   refreshStats();
@@ -487,6 +493,7 @@ function monthStep() {
   }
   if (Storage.counts(city)) Storage.recordPopulation(city.difficulty, st.population, city.rescues);
 
+  growTrees();                                 // sim/nature.js
   countTroubles();
   wishMonth();
   monthDisasters();

@@ -41,7 +41,7 @@ var perfCity = (() => {
   }
   // ---------- the capital ----------
   // the looks that wait for their session: type, size, how many levels more
-  const STAND_INS = [['hall', 2, 2], ['clinic', 2, 1], ['office', 1, 2], ['harbour', 2, 1], ['hotel', 1, 1], ['amusement', 3, 0], ['zoo', 3, 0], ['tvTower', 1, 0], ['beach', 1, 0], ['sapling', 1, 0]];
+  const STAND_INS = [['hall', 2, 2], ['clinic', 2, 1], ['office', 1, 2], ['harbour', 2, 1], ['hotel', 1, 1], ['amusement', 3, 0], ['zoo', 3, 0], ['tvTower', 1, 0], ['beach', 1, 0], ...(typeof T_YOUNG === 'undefined' ? [['sapling', 1, 0]] : [])];
   function standIns() {
     const nothing = (name) => ({ name, price: 0, upkeep: 0, unlock: 0, desc: '', standIn: true });
     for (const [type, size, more] of STAND_INS) if (!BUILDINGS[type]) {
@@ -75,7 +75,8 @@ var perfCity = (() => {
     byRoad('beach', 12, nextToWater);
     for (const b of city.buildings) if (b.type === 'beach') b.variant = DIRS.reduce((m, [dx, dy], k) => m + (water(b.x + dx, b.y + dy) ? 1 << k : 0), 0) + 16 * (b.id % 2);
     byRoad('embankment', 12, nextToWater);
-    byRoad('sapling', 9, () => true);
+    if (typeof T_YOUNG === 'undefined') byRoad('sapling', 9, () => true);
+    else for (let y = 1, n = 9; y < MAP_SIZE - 1; y++) for (let x = 1; x < MAP_SIZE - 1 && n > 0; x++) if (!((x * 7 + y * 5) % 3) && city.terrain[idx(x, y)] === T_GRASS && DIRS.some(([dx, dy]) => isRoad(x + dx, y + dy)) && applyLine('trees', [[x, y]])) n--;
     scatter('house', 420, ...A);
     city.milestone = MILESTONES.length - 1;
   }

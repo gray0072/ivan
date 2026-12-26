@@ -1,7 +1,7 @@
 'use strict';
 
-// City Builder — the first steps of a new city: a chip of three lines that tick themselves (a road, houses along it,
-// work for the people). A tap on a line picks its tool. It is there in every new city until all three are done, the city
+// City Builder — the first steps of a new city: what this kind of map asks for, and a chip of three lines that tick
+// themselves (a road, houses along it, work for the people). A tap on a line picks its tool. It is there in every new city until all three are done, the city
 // has its first title or the player closes it with ✖ (city.stepsDone, saved with the city; an older saved city that is past
 // the steps never shows them). After them the same place holds one line while the next title's project is missing: what the
 // city saves for and how much of it is there, or that a project waits to be chosen; a tap opens the Next title card
@@ -43,7 +43,7 @@ const Steps = (() => {
   function render({ done, houses }) {
     const now = done.indexOf(false);
     const row = (k, body) => '<li class="' + (done[k] ? 'done' : k === now ? 'now' : '') + '"><i>' + (done[k] ? '✔' : k + 1) + '</i>' + body + '</li>';
-    const next = '<button class="x" data-act="close" title="' + tr('Close') + '" aria-label="' + tr('Close') + '">✖</button><ol>' +
+    const next = '<button class="x" data-act="close" title="' + tr('Close') + '" aria-label="' + tr('Close') + '">✖</button><p class="land"><b>' + tr(MAP_NAMES[city.mapKind]) + '.</b> ' + tr(MAP_TEXT[city.mapKind]) + '</p><ol>' +
       row(0, '<button data-tool="road">' + tr('Draw a road from the highway') + '</button>') +
       row(1, '<button data-tool="house">' + tr('Build houses along it') + ' <span>' + Math.min(houses, STEP_HOUSES) + ' / ' + STEP_HOUSES + '</span></button>') +
       row(2, '<div><span>' + tr('Give them work:') + '</span><div class="pair"><button data-tool="shop">' + tr('Shop') + '</button>' +

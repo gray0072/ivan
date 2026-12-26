@@ -14,7 +14,7 @@ const WayOut = (() => {
 
   // ---------- the troubles, worked out again only when the city has changed ----------
   let listKey = '', list = [];
-  const cityKey = () => [city.seed, run.rev, city.month, city.money, city.tax, city.debtMonths, city.flood ? 1 : 0].join();
+  const cityKey = () => [city.seed, run.rev, city.month, city.money, city.tax, city.debtMonths, city.flood ? 1 : 0, city.floodNext ? 1 : 0].join();
   function current() {
     const now = cityKey();
     if (now !== listKey) { listKey = now; list = troubles(); }
@@ -40,6 +40,7 @@ const WayOut = (() => {
       return t.left === 1 ? tr('In debt! The region acts next month') : tr('In debt! The region acts in {n} months', { n: t.left });
     }
     if (t.kind === 'loss') return tr('The city loses {cost} a month', { cost: money(-t.balance) });
+    if (t.kind === 'rising') return tr('A flood next month! In danger: {n}', { n: t.n });
     if (t.kind === 'burned') return tr('Burnt down: {n}', { n: t.n });
     if (t.kind === 'damaged') return t.wet ? tr('Damaged by the flood: {n}', { n: t.n }) : tr('Damaged: {n}', { n: t.n });
     if (t.kind === 'leaving') return tr('People are leaving');
@@ -59,6 +60,8 @@ const WayOut = (() => {
       case 'loss': return [tr('The city spends more than it earns'), monthly(t.balance) + ' · ' + tr('{cost} in hand', { cost: money(t.money) }),
         (t.months === 1 ? tr('It is in debt next month.') : tr('It is in debt in {n} months.', { n: t.months })) + ' ' +
         tr('After {n} months in debt the region steps in: it closes buildings for you, and fewer people come for a while.', { n: debtAllowed() })];
+      case 'rising': return [tr('A flood comes next month'), tr('Buildings the water would reach: {n}. Repairing them: {cost}.', { n: t.n, cost: money(t.cost) }),
+        (t.homes ? tr('Homes among them: {n}. Their people wait for the repair, and leave if it takes too long.', { n: t.homes }) + ' ' : '') + (t.wall ? tr('A wall on the shore keeps the water out for good.') : tr('There is no room for a wall before them.'))];
       case 'burned': return [tr('Burnt down: {n}', { n: t.n }), waiting, tr('Rebuild them for half the price. A home comes back one level lower.')];
       case 'damaged': return [t.wet ? tr('Damaged by the flood: {n}', { n: t.n }) : tr('Damaged: {n}', { n: t.n }), waiting, tr('What is damaged does not work until it is repaired.')];
       case 'leaving': return [tr('People are leaving'), tr('Residents not long ago: {was}. Now: {now}.', { was: number(t.was), now: number(t.now) }), tr('Fewer residents pay fewer taxes. This helps the most:')];
@@ -95,7 +98,8 @@ const WayOut = (() => {
       case 'place': return [tr('Build a fire station here'), [...pay, tr('it covers {n} of {all}', { n: w.n, all: w.all })]];
       case 'move': return [tr('Move: {name}', { name: tr(def(w.b).name) }), [...pay, tr('houses in its smoke: {n}', { n: w.n })]];
       case 'upgrade': return [tr('{name} → {next}', { name: tr(def(w.b).name), next: tr(nextLevelOf(w.b).name) }), [...pay, w.why === 'desks' ? tr('desks it fills in the offices: {n}', { n: number(w.n) }) : crowd(w), ...(w.short ? [] : gains(w.gain))]];
-      default: if (w.why === 'crowd') return [tr('One more: {name}', { name: tr(BUILDINGS[w.type].name) }), [...pay, crowd(w)]];
+      default: if (w.why === 'wall') return [tr('Build the wall by hand'), [tr('{cost} a tile', { cost: money(w.cost) }), tr('go to the place')]];
+        if (w.why === 'crowd') return [tr('One more: {name}', { name: tr(BUILDINGS[w.type].name) }), [...pay, crowd(w)]];
         return [w.type === 'road' ? tr('Draw a road') : w.type === 'park' ? tr('Build a park') : w.type === 'shop' ? tr('Build a shop') : tr('Build a factory'),
         [...pay, w.why === 'road' ? tr('homes without a road: {n}', { n: w.n }) : w.why === 'work' ? tr('residents without work: {n}', { n: w.n }) : w.why === 'bare' ? tr('homes without a park: {n}', { n: w.n }) : tr('homes without a shop: {n}', { n: w.n })]];
     }
@@ -115,7 +119,7 @@ const WayOut = (() => {
         (w.short ? '<span class="short">' + tr('You need {cost} more.', { cost: money(w.short) }) + '</span>' : '') + '</button>';
     });
     if (!ways.length) rows.push('<p class="fine">' + tr('Nothing to do now: wait a month.') + '</p>');
-    const html = '<h2><span>⚠️ ' + title + '</span><button class="x" data-act="close" tabindex="-1" aria-label="' + tr('Close') + '">✖</button></h2>' +
+    const html = '<h2><span>' + (t.kind === 'rising' ? '🌊 ' : '⚠️ ') + title + '</span><button class="x" data-act="close" tabindex="-1" aria-label="' + tr('Close') + '">✖</button></h2>' +
       '<div class="wrong">' + (figures ? '<p class="lead">' + figures.replace(/−\$/g, '−\u2060$') + '</p>' : '') + '<p>' + then + '</p>' + (run.speed ? '' : '<p class="fine">' + tr('Time stands still while you decide.') + '</p>') + '</div>' +
       '<div class="ways">' + rows.join('') + '</div>';
     if (html !== shown) card.innerHTML = shown = html;
@@ -160,9 +164,11 @@ const WayOut = (() => {
     for (const t of rescued ? now.filter((x) => x.kind === 'helped') : now) {
       const damage = t.kind === 'burned' || t.kind === 'damaged', old = told[t.kind];
       if (!damage && !due) continue;
+      if (t.kind === 'rising' && !t.wall) continue;        // nothing to decide: its chip is enough
       if (t.kind === 'debt' && t.balance >= 0) continue;
       if (t.kind === 'leaving' && now.some((x) => x.kind === 'helped')) continue;       // it has just been told what comes
-      if (old && (old.on || city.month < old.at + (damage && t.n >= BIG_DAMAGE ? 0 : TOLD_AGAIN))) continue;
+      // every flood is told; the others not again within a year, unless the damage is big
+      if (old && (old.on || city.month < old.at + (t.kind === 'rising' || damage && t.n >= BIG_DAMAGE ? 0 : TOLD_AGAIN))) continue;
       told[t.kind] = { at: city.month, on: true };
       rescued = false;
       open(t.kind);

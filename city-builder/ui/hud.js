@@ -25,7 +25,7 @@ const Hud = (() => {
   let shown = '';
   function update() {
     const st = city.stats;
-    const now = [city.seed, run.rev, city.money, city.month, city.milestone, city.debtMonths, city.tax, run.speed, city.flood ? 1 : 0, WayOut.isOpen].join();
+    const now = [city.seed, run.rev, city.money, city.month, city.milestone, city.debtMonths, city.tax, run.speed, city.flood ? 1 : 0, city.floodNext ? 1 : 0, WayOut.isOpen].join();
     if (now === shown) return;
     shown = now;
     set('money', money(city.money));
@@ -61,9 +61,11 @@ const Hud = (() => {
     const fires = city.buildings.filter((b) => b.fire);
     const items = [];
     if (fires.length) items.push({ cls: 'fire', text: tr('🔥 Fire! {n} burning', { n: fires.length }), btn: tr('Show me'), act: 'fire' });
-    if (city.flood) items.push({ cls: 'flood', text: tr('🌊 The river is flooding!') });
+    if (city.flood) items.push({ cls: 'flood', text: tr('🌊 The water is over the shore!') });
+    // a flood that is announced and would hurt something has its chip below
+    else if (city.floodNext && !inDanger().length) items.push({ cls: 'flood', text: tr('🌊 The water rises next month. Nothing is in its way.') });
     // the way-out card stands for its chip, and the others wait until it is closed
-    if (!WayOut.isOpen) for (const t of WayOut.current().slice(0, 2)) items.push({ cls: t.kind === 'debt' ? 'debt' : '', chip: '⚠️ ' + WayOut.chip(t), act: 'way:' + t.kind });
+    if (!WayOut.isOpen) for (const t of WayOut.current().slice(0, 2)) items.push({ cls: t.kind === 'debt' ? 'debt' : '', chip: (t.kind === 'rising' ? '🌊 ' : '⚠️ ') + WayOut.chip(t), act: 'way:' + t.kind });
     const key = JSON.stringify(items);
     if (key === alertKey) return;
     alertKey = key;

@@ -22,8 +22,8 @@ function countIn(e, d, type, by) {
   if (d.sight) e.sights[type] = (e.sights[type] || 0) + by;
   if (d.perGuest) { if (by > 0) e.hotels.push(d.perGuest); else e.hotels.splice(e.hotels.indexOf(d.perGuest), 1); }
 }
-// how many sights the guests come for: the river and the forest, and one of each kind that is built
-function sightsOf(e) { return NATURE_SIGHTS + Object.values(e.sights).filter((n) => n > 0).length; }
+// how many sights the guests come for: a big forest, and one of each kind that is built (a beach among them)
+function sightsOf(e) { return (forestTiles() >= FOREST_SIGHT ? 1 : 0) + Object.values(e.sights).filter((n) => n > 0).length; }
 // the guests of each hotel: all of the city's shared alike, as far as there are rooms
 function guestsOf(e) { return Math.min(HOTEL_ROOMS, Math.floor(sightsOf(e) * GUESTS_PER_SIGHT / Math.max(HOTELS_SHARE, e.hotels.length))); }
 // $ a month: { harbour, hotels }

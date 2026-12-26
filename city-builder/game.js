@@ -45,15 +45,35 @@ function currentView() {
       ghost = ghostAt(tool, hoverAt.u, hoverAt.v);
     }
   }
-  return { tool: moving ? 'move' : tool, hover: lastTouch || state !== 'playing' ? null : hover, ghost, line, selected: Info.building, overlay: overlayOn, asks: state === 'menu' ? null : Wishes.signs(moving ? null : tool) };
+  const smoked = ghost && ghost.type === 'factory' && ghost.ok ? smokedHouses(ghost.x, ghost.y) : null;
+  return { smoked, tool: moving ? 'move' : tool, hover: lastTouch || state !== 'playing' ? null : hover, ghost, line, selected: Info.building, overlay: overlayOn, asks: state === 'menu' ? null : Wishes.signs(moving ? null : tool) };
 }
 
 // the houses the smoke of a factory standing at (x, y) would reach
-function smokeReaches(x, y) {
-  const d = BUILDINGS.factory;
-  let n = 0;
-  eachInReach({ x, y }, d, d.effect.radius, (i) => { const b = run.byId.get(run.occ[i]); if (b && b.type === 'house' && !b.ruin) n++; });
-  return n;
+function smokedHouses(x, y) {
+  const d = moving ? def(moving) : BUILDINGS.factory, list = [];
+  if (d.effect.happy) eachInReach({ x, y }, d, d.effect.radius, (i) => { const b = run.byId.get(run.occ[i]); if (b && b.type === 'house' && !b.ruin) list.push(b); });
+  return list;
+}
+
+// how happy a new house would be here: the figure and the two things that count the most, a line each
+function happyHere(g) {
+  const h = lotHappiness(g.x, g.y);
+  const parts = h.parts.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).slice(0, 2).map((p) => tr(p.text) + ' ' + (p.delta > 0 ? '+' : '−') + Math.abs(p.delta));
+  return { text: tr('Happiness of a house here: {n}', { n: h.value }) + (parts.length ? '\n' + parts.join(', ') : ''), wet: floodMayReach(g.x, g.y), level: tintLevel(h.value) };
+}
+// what the colours of the map mean while a tool is in the hand (tintOf): the strip over the toolbar, for a finger as for a mouse
+let legendShown = '';
+function updateLegend(v) {
+  const type = v.ghost ? v.ghost.type : v.tool, tint = type && !pending && !moving ? tintOf(type) : null;
+  const now = tint ? type + I18N.lang : '';
+  if (now === legendShown) return;
+  legendShown = now;
+  const e = $('legend');
+  e.hidden = !tint;
+  if (!tint) return;
+  const texts = type === 'house' ? [tr('A house here: very happy'), tr('happy'), tr('it does not grow'), tr('nobody moves in')] : [BUILDINGS[type].wantsUni ? tr('A university is near') : tr('It can stand here, on the shore')];
+  e.innerHTML = texts.map((t, k) => '<span><i class="tint' + k + '"></i>' + t + '</span>').join('');
 }
 
 // how full a service would be where its ghost stands: 'Visitors here: 60 / 100'
@@ -88,9 +108,12 @@ function updateTip(v) {
   } else if (v.ghost) {
     text = v.ghost.ok ? money(v.ghost.cost) : v.ghost.reason;
     bad = !v.ghost.ok;
-    const smoked = v.ghost.type === 'factory' && v.ghost.ok ? smokeReaches(v.ghost.x, v.ghost.y) : 0;
+    const smoked = v.smoked ? v.smoked.length : 0;
     if (smoked) warn = tr('Smoke would reach {n} houses', { n: smoked });
     note = v.ghost.ok ? visitorsHere(v.ghost) : '';
+    if (v.ghost.type === 'house' && v.ghost.ok) { const h = happyHere(v.ghost); if (h.level > 1) warn = h.text; else note = h.text; if (h.wet) warn += (warn ? '\n' : '') + tr('A flood can reach it'); }
+    const bare = v.ghost.ok ? treesLost(v.ghost.x, v.ghost.y, BUILDINGS[v.ghost.type].w, BUILDINGS[v.ghost.type].h) : 0;
+    if (bare) warn += (warn ? '\n' : '') + tr('Houses that would lose their trees: {n}', { n: bare });
     if (v.ghost.ok || pending) { const e = earnsHere(v.ghost); warn = warn || e.warn || ''; note = note || e.note || ''; }
   }
   if (text && pending) {
@@ -169,7 +192,7 @@ Object.assign(Input.handlers, {
       if (b) { Info.open(b); Sfx.click(); }
       return;
     }
-    if (tool === 'road' || tool === 'bulldoze') { applyLine(tool, [[t.x, t.y]]); return; }
+    if (tool === 'road' || tool === 'trees' || tool === 'bulldoze') { applyLine(tool, [[t.x, t.y]]); return; }
     const d = BUILDINGS[tool];
     const m = Renderer.screenToMap(x, y);
     const g = ghostAt(tool, m.u, m.v);
@@ -306,7 +329,7 @@ function closeCards() { Info.close(); Budget.close(); People.close(); WayOut.clo
 function setPlayingUi(on) {
   Hud.setVisible(on);
   Toolbar.visible = on;
-  if (!on) { closeCards(); clearPlacing(); updateTip({}); Steps.hide(); Wishes.hide(); }
+  if (!on) { closeCards(); clearPlacing(); updateTip({}); updateLegend({}); Steps.hide(); Wishes.hide(); }
 }
 function startPlaying() {
   state = 'playing';
@@ -327,7 +350,7 @@ function newGame(from) {
   reallyNew();
 }
 function reallyNew() {
-  newCity(Screens.difficulty);
+  newCity(Screens.difficulty, undefined, Screens.mapKind);
   preview = false;
   run.speed = 1;
   overlayOn = false;
@@ -420,7 +443,8 @@ GameEvents.on('fire', () => Hud.showBanner(tr('🔥 A fire broke out!')));
 GameEvents.on('burnedDown', () => Hud.showBanner(tr('A building burned down. Build a fire station nearby!')));
 GameEvents.on('extinguished', (e) => Hud.showBanner(e.kind === 'heli' ? tr('🚁 The fire helicopter put the fire out!') : tr('🚒 The firefighters put the fire out!')));
 GameEvents.on('upgraded', (e) => Hud.showBanner(tr('{name} is ready!', { name: tr(def(e.b).name) })));
-GameEvents.on('flood', () => Hud.showBanner(tr('🌊 Spring flood! The river is rising.')));
+GameEvents.on('flood', () => Hud.showBanner(tr('🌊 Spring flood! The water is rising.')));
+GameEvents.on('floodNext', () => Hud.showBanner(tr('🌊 The water is rising: a flood next month.')));
 GameEvents.on('floodOver', (e) => Hud.showBanner(e.hit ? tr('The water has gone down. Repair the damaged buildings.') : tr('The water has gone down. Nothing was damaged!')));
 GameEvents.on('houseGrew', (e) => { if (e.b.level === 3) Hud.showBanner(tr('🏢 A house grew into an apartment block!')); });
 GameEvents.on('milestone', (e) => {
@@ -473,6 +497,7 @@ function loop(now) {
   const v = currentView();
   Renderer.draw(v);
   updateTip(state === 'playing' ? v : {});
+  updateLegend(state === 'playing' ? v : {});
 }
 
 // how far down the HUD and how far up the toolbar reach (both wrap by the screen and the language): the alerts, the
@@ -484,6 +509,10 @@ const edges = new ResizeObserver(() => {
 });
 edges.observe($('hud'));
 edges.observe($('toolbar'));
+
+// the land behind the menu while there is no saved city: of the kind that is picked there
+function previewCity(kind) { newCity('medium', 7, kind === 'random' ? 'river' : kind); preview = true; }
+Screens.onMap = (kind) => { if (preview) { previewCity(kind); refreshStats(); focusCamera(); } };
 
 function boot() {
   I18N.load();
@@ -498,8 +527,7 @@ function boot() {
     city = Object.assign({ cheatUnlockAll: false, flood: null, debtMonths: 0 }, saved);
     reindex();
   } else {
-    newCity('medium', 7);
-    preview = true;
+    previewCity(Screens.mapKind);
   }
   refreshStats();
   focusCamera();

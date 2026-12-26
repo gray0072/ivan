@@ -5,18 +5,19 @@
 // connected roads) plus what lives only while the page is open (game speed, trucks, cars, planes).
 // Every sim/ file reads and changes these; render/ and ui/ only read them.
 
-const T_GRASS = 0, T_WATER = 1, T_FOREST = 2;
+const T_GRASS = 0, T_WATER = 1, T_FOREST = 2, T_YOUNG = 3;   // T_YOUNG: a tree the player planted, not grown yet
 
 // city = {
-//   name, seed, difficulty, money, tax, month (whole months since the start), tick (s into the month),
+//   name, seed, difficulty, mapKind (one of MAP_KINDS: what the land is like), money, tax, month (whole months since the start), tick (s into the month),
 //   rules (RULES_VERSION it was started under; a city without it is older and sets no records),
 //   terrain: Uint8Array (T_*), road: Uint8Array (1 = road / bridge), highwayY,
 //   buildings: [{ id, type, x, y, level, residents, workers, happy, happyMonths, sadMonths,
 //                 damaged, fire (s burning, 0 = none), ruin, connected, variant, up (how many levels it was given: 0, 1, 2 …),
 //                 and only when they mean something (absent = no): closed (no upkeep, no work, no effect), openedAt (the
-//                 month it was opened again), builtAt (the month it was built: until its end it can be undone), cut (the
-//                 forest tiles cut for it, for the undo), was (a burnt house's level), away and awayTill (its residents
+//                 month it was opened again), builtAt (the month it was built: until its end it can be undone), cut, dug (the
+//                 forest tiles cut and the young trees dug up for it, for the undo), was (a burnt house's level), away and awayTill (its residents
 //                 who wait for the repair, and the month they stop waiting), wet (damaged by a flood) }],
+//   planted (the young trees: [[tile, the month it was planted]], or absent), floodNext (a flood that is announced: { month, reach }, or absent),
 //   nextId, milestone (index into MILESTONES), titledAt (the month of each title it won), goal (the project the player saves
 //   for: { type, up }, or absent: sim/titles.js), cheated, debtMonths (in debt with a month that loses money), stepsDone (the first steps are over),
 //   rescues (how often the region helped), helpUntil (the month its news is forgotten), helped (what the last rescue

@@ -114,6 +114,12 @@ const BUILDINGS = {
       desc: 'New residents come to study here. Many jobs, and houses in a wide area are happier and can grow into apartment blocks.'
     }]
   },
+  // ----- S3: the beach -----
+  beach: {
+    name: 'Beach', w: 1, h: 1, price: 150, upkeep: 10, unlock: 2, shore: true, dry: true, sight: true, key: 'w',
+    effect: { radius: 4, happy: 6 }, serves: 150,
+    desc: 'Sand by the water: happier houses nearby. A flood does it no harm, and it stops no flood. It needs no road.'
+  },
   // ----- E1: the hotel -----
   hotel: {
     name: 'Hotel', w: 1, h: 1, price: 3000, upkeep: 80, jobs: 15, unlock: 3, burns: true, key: 'g', perGuest: 8,
@@ -180,14 +186,15 @@ const BUILDINGS = {
 // The toolbar, left to right; 'road' and 'bulldoze' are tools, not buildings, and stand at its two ends for good. Between
 // them the parts, a thin line between two: homes and work, leisure, services, the city's own. The order never changes, so
 // a tool keeps its place among the others when a new one opens.
-const TOOL_PARTS = [['house', 'shop', 'factory', 'office', 'harbour'], ['park', 'hotel', 'stadium'], ['school', 'fireStation', 'embankment'], ['hall', 'amusement', 'zoo', 'tvTower', 'airport']];
+const TOOL_PARTS = [['house', 'shop', 'factory', 'office', 'harbour'], ['park', 'beach', 'trees', 'hotel', 'stadium'], ['school', 'fireStation', 'embankment'], ['hall', 'amusement', 'zoo', 'tvTower', 'airport']];
 const TOOLS = ['road', ...TOOL_PARTS.flat(), 'bulldoze'];
 const TOOL_INFO = {
-  road: { name: 'Road', key: 'r', unlock: 0, desc: 'Drag to draw a road. Every building but a park needs one. Over water it is a bridge.' },
+  road: { name: 'Road', key: 'r', unlock: 0, desc: 'Drag to draw a road. Every building but a park and a beach needs one. Over water it is a bridge.' },
+  trees: { name: 'Plant trees', key: 'n', unlock: 1, price: TREE_PRICE, desc: 'Young trees on free grass, drawn as a line. In a year they are forest: four of them within two tiles make a house happier.' },
   bulldoze: { name: 'Bulldozer', key: 'b', unlock: 0, desc: 'Removes buildings, roads, ruins and trees. A road gives its price back, a building half of it.' }
 };
 // tools drawn as a line from where the drag starts to where it ends
-const LINE_TOOLS = ['road', 'embankment', 'bulldoze'];
+const LINE_TOOLS = ['road', 'embankment', 'trees', 'bulldoze'];
 
 // how a house of each level is called in the info panel
 const HOUSE_LEVEL_NAMES = ['', 'Cottage', 'House', 'Apartment block'];

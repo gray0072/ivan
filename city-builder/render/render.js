@@ -309,7 +309,7 @@ const Renderer = (() => {
   // the image of an object that stands still, at a step
   function lookImage(o, s) {
     const b = o.b, k = o.variant;
-    return b ? buildingSprite(b.type, b.level, b.variant, b.ruin, b.up, o.closed, o.heli, s) : sprite('forest:' + k, 1, 1, SPRITE_HEIGHT.forest, (q) => drawForest(q, k), s);
+    return b ? buildingSprite(b.type, b.level, b.variant, b.ruin, b.up, o.closed, o.heli, s) : o.young ? sprite('sapling:' + k % 3, 1, 1, SPRITE_HEIGHT.sapling, (q) => drawSapling(q, k % 3), s) : sprite('forest:' + k, 1, 1, SPRITE_HEIGHT.forest, (q) => drawForest(q, k), s);
   }
   // … at the step of now, kept with it (a new look makes a new object, render/scene.js)
   const hasImage = (o) => !!o.image && !o.image.gone && o.image.s === spriteStep;
@@ -781,12 +781,18 @@ const Renderer = (() => {
     e.used = clock;
     c.drawImage(e.img, Math.round(x * screen.k + screen.tx) - r, Math.round(y * screen.k + screen.ty) - r, r * 2, r * 2);
   }
+  // the houses that the factory in the hand would smoke on
+  function drawSmoked(list) {
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    for (const b of list) icon(b, '🏭', '#fb8c00');
+    c.setTransform(screen.k, 0, 0, screen.k, screen.tx, screen.ty);
+  }
   function drawIcons(view) {
     if (!Scene.marked.length && !Scene.full.length && !view.overlay && !view.asks) return;
     c.setTransform(1, 0, 0, 1, 0, 0);
     for (const b of Scene.marked) {
       if (b.fire) continue;
-      if (!b.connected && b.type !== 'park') icon(b, '🚧', '#e53935');
+      if (!b.connected && needsRoad(b)) icon(b, '🚧', '#e53935');
       else if (b.damaged) icon(b, '🔧', '#fb8c00');
       else if (!view.overlay) icon(b, '☹️', '#e53935');      // nobody moves in: the same face as the overlay's
     }
@@ -839,14 +845,17 @@ const Renderer = (() => {
   let waiting = false;                                  // the next frame must be drawn whatever else (an icon loading, a zoom going on, parts to paint)
   let drawnCity = null, drawnMonth = -1;
 
-  let goodList = null, goodPath = null;          // the tiles where the tool in the hand does well, as one path
+  // the tiles where the tool in the hand does well (tintOf, sim/nature.js), a path for each colour: the first says "it does well
+  // here" for every tool; the House tool has a paler one for a good lot, yellow where a home will not grow, red where nobody moves in
+  const TINTS = ['rgba(90,230,255,0.46)', 'rgba(215,250,255,0.36)', 'rgba(255,205,40,0.42)', 'rgba(255,50,45,0.6)'];
+  let tintNow = null, tintPaths = [];
   // everything the picture depends on but the time: equal keys give equal pictures
   function viewKey(v) {
     const g = v.ghost, l = v.line, h = v.hover;
     return [cam.x, cam.y, cam.zoom, cv.width, cv.height, run.rev, v.tool, v.overlay, v.selected ? v.selected.id : '', h ? h.x + ',' + h.y : '',
       g ? (g.b ? g.b.id : '') + g.type + ',' + g.x + ',' + g.y + ',' + g.ok : '', l ? l.tool + ',' + l.tiles[0] + ',' + l.tiles[l.tiles.length - 1] + ',' + l.tiles.length + ',' + l.steps.length : '', v.asks ? v.asks.key : ''].join();
   }
-  // view: { tool, hover {x,y}, ghost {type, x, y, ok, b: the building being moved}, line {tool, tiles, steps}, selected, overlay, asks {key, list of [building, face]} }
+  // view: { tool, hover {x,y}, ghost {type, x, y, ok, b: the building being moved}, line {tool, tiles, steps}, smoked: the houses in the smoke of a factory's ghost, selected, overlay, asks {key, list of [building, face]} }
   // Draws the map when it would look different from what is on the canvas; returns false when there was nothing to do.
   function draw(view) {
     const now = performance.now();
@@ -882,10 +891,10 @@ const Renderer = (() => {
       drawReach(d, view.selected.x, view.selected.y);
       outline(view.selected.x, view.selected.y, d.w, d.h, '#ffeb3b', 2.5);
     }
-    // where the tool in the hand does well: the shore for a harbour, a university's reach for an office
-    const good = goodTiles(view.ghost ? view.ghost.type : view.tool);
-    if (good !== goodList) { goodList = good; goodPath = new Path2D(); for (const [x, y] of good || []) diamond(goodPath, x, y); }
-    if (good) { c.fillStyle = 'rgba(120,235,255,0.35)'; c.fill(goodPath); }
+    // where the tool in the hand does well: the shore for a harbour, a university's reach for an office, how happy a house would be
+    const tint = tintOf(view.ghost ? view.ghost.type : view.tool);
+    if (tint !== tintNow) { tintNow = tint; tintPaths = (tint || []).map((tiles) => { const p = new Path2D(); for (const [x, y] of tiles) diamond(p, x, y); return p; }); }
+    tintPaths.forEach((p, k) => { c.fillStyle = TINTS[k]; c.fill(p); });
     if (view.ghost) {
       const from = view.ghost.b, d = from ? def(from) : BUILDINGS[view.ghost.type];
       if (from) outline(from.x, from.y, d.w, d.h, '#ffeb3b', 2.5);
@@ -907,11 +916,12 @@ const Renderer = (() => {
     drawMovers();
     drawSky();
     drawIcons(view);
+    if (view.smoked) drawSmoked(view.smoked);
     if (cheers) drawCheers(now);
     if (view.ghost) {
       const g = view.ghost;
       c.globalAlpha = g.ok ? 0.75 : 0.45;
-      drawSprite(c, g.b ? buildingSprite(g.type, g.b.level, g.b.variant, false, g.b.up, g.b.closed) : buildingSprite(g.type, 1, 0, false), g.x, g.y);
+      drawSprite(c, g.b ? buildingSprite(g.type, g.b.level, g.b.variant, false, g.b.up, g.b.closed) : buildingSprite(g.type, 1, g.type === 'beach' ? beachLook(g.x, g.y) : 0, false), g.x, g.y);
       c.globalAlpha = 1;
     }
     restMs += (performance.now() - now - painted - restMs) * 0.1;
@@ -930,7 +940,8 @@ const Renderer = (() => {
       return img;
     }
     let w = 1, h = 1, height = 14;
-    if (tool !== 'road') { const d = BUILDINGS[tool]; w = d.w; h = d.h; height = spriteHeight(tool, tool === 'house' ? 2 : 0); }
+    if (tool === 'trees') height = SPRITE_HEIGHT.sapling;
+    else if (tool !== 'road') { const d = BUILDINGS[tool]; w = d.w; h = d.h; height = spriteHeight(tool, tool === 'house' ? 2 : 0); }
     const bw = (w + h) * TILE_HW, bh = (w + h) * TILE_HH + height;
     const s = img.width * 0.92 / Math.max(bw, bh);
     g.setTransform(s, 0, 0, s, (img.width - bw * s) / 2 + h * TILE_HW * s, (img.height - bh * s) / 2 + height * s);
@@ -939,7 +950,8 @@ const Renderer = (() => {
       g.fillStyle = ROAD; g.fill(p);
       g.strokeStyle = '#fff'; g.lineWidth = 2; g.setLineDash([4, 4]);
       g.beginPath(); g.moveTo(...P(0, 0.5)); g.lineTo(...P(1, 0.5)); g.stroke();
-    } else {
+    } else if (tool === 'trees') drawSapling(g, 0);
+    else {
       drawBuildingSprite(g, tool, tool === 'house' ? 2 : 0, 0, w, h);
     }
     return img;

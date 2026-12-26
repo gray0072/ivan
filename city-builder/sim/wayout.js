@@ -28,7 +28,7 @@ function manyEmpty(empty, homes) { return empty >= EMPTY_HOMES || (empty >= EMPT
 function forget(n) { if (n && city.pops) city.pops = city.pops.map((p) => p - n); }
 
 // ---------- what is wrong now ----------
-// The troubles, the most pressing first: { kind, … its figures }. Kinds: debt, loss, burned, damaged, leaving, empty, helped
+// The troubles, the most pressing first: { kind, … its figures }. Kinds: debt, loss, rising (a flood is announced), burned, damaged, leaving, empty, helped
 function troubles() {
   const out = [], m = moneyAt(city.tax), balance = m.income - m.expense;
   if (city.money < 0) {
@@ -40,6 +40,9 @@ function troubles() {
     const months = Math.floor(city.money / -balance) + 1;
     if (balance + coming < 0 && months < LOSS_MONTHS) out.push({ kind: 'loss', money: city.money, balance, months });
   }
+  // a flood is announced: what it would damage, the repairs and the people who would have to wait for them
+  const wet = city.floodNext ? inDanger() : [];
+  if (wet.length) out.push({ kind: 'rising', n: wet.length, homes: wet.filter((b) => b.type === 'house').length, cost: wet.reduce((s, b) => s + repairCost(b), 0), wall: !!wallWay(wet, city.floodNext.reach) });
   const burnt = ruins();
   if (burnt.length) out.push({ kind: 'burned', n: burnt.length, wait: longestWait(burnt) });
   const hurt = damagedBuildings();
@@ -274,7 +277,9 @@ function peopleWays() {
   const pickTool = (type, more) => way('tool', Object.assign({ type, cost: BUILDINGS[type] ? BUILDINGS[type].price : 0 }, more));
 
   const cut = homes.filter((b) => !b.connected);
-  if (cut.length) add(share(cut) * 100, pickTool('road', { why: 'road', n: cut.length, at: cut[0], cost: 0 }));
+  // … and work nobody gets to: the road brings both back before anything new is built
+  const cutWork = city.buildings.some((b) => !b.connected && !b.ruin && !b.damaged && def(b).jobs);
+  if (cut.length) add(share(cut) * 100 + (cutWork ? 60 : 0), pickTool('road', { why: 'road', n: cut.length, at: cut[0], cost: 0 }));
   if (city.tax > TAX_DEFAULT) add((city.tax - TAX_DEFAULT) * HAPPY_TAX, way('tax', { tax: TAX_DEFAULT, gain: whatIf(setTax(TAX_DEFAULT)) }));
   // work: what is closed opens again before anything new is built
   const idle = st.workforce - st.employed, poor = st.population < 10 && !st.jobs;
@@ -380,21 +385,26 @@ function damagedWays() {
   return ways;
 }
 // embankments on the free shore tiles the water came over to these buildings; n: how many of them a flood would still reach
-function wallWay(wet) {
+function wallWay(wet, reach = FLOOD_REACH_MAX) {
   if (!wet.length || !unlocked('embankment') || city.flood) return null;
-  const reaches = (dist, b) => { const d = def(b); for (let y = b.y; y < b.y + d.h; y++) for (let x = b.x; x < b.x + d.w; x++) if (dist[idx(x, y)] >= 0) return true; return false; };
-  const now = floodDist(FLOOD_REACH_MAX), tiles = [];
+  const now = floodDist(reach), tiles = [];
   for (let i = 0; i < now.length; i++) {
     if (now[i] !== 0) continue;
     const x = i % MAP_SIZE, y = (i / MAP_SIZE) | 0;
-    if (!wet.some((b) => { const d = def(b); return Math.max(b.x - x, 0, x - b.x - d.w + 1) + Math.max(b.y - y, 0, y - b.y - d.h + 1) < FLOOD_REACH_MAX; })) continue;
+    if (!wet.some((b) => { const d = def(b); return Math.max(b.x - x, 0, x - b.x - d.w + 1) + Math.max(b.y - y, 0, y - b.y - d.h + 1) < reach; })) continue;
     const c = placeCheck('embankment', x, y);
     if (c.ok || c.short) tiles.push(i);
   }
   if (!tiles.length) return null;
-  const then = floodDist(FLOOD_REACH_MAX, new Set(tiles)), n = wet.filter((b) => reaches(then, b)).length;
+  const then = floodDist(reach, new Set(tiles)), n = wet.filter((b) => reachesBuilding(then, b)).length;
   if (n >= wet.length) return null;
   return way('wall', { tiles, n, all: wet.length, cost: tiles.reduce((s, i) => s + BUILDINGS.embankment.price + (city.terrain[i] === T_FOREST ? FOREST_CLEAR_PRICE : 0), 0) });
+}
+// before a flood: a wall on this shore, or the tool to build it by hand; what stands at the very water has no room for one before it
+function risingWays() {
+  const wet = inDanger(), wall = wallWay(wet, city.floodNext.reach), at = wet.find((b) => b.type === 'house') || wet[0];
+  const hand = at && wall ? [way('tool', { type: 'embankment', why: 'wall', n: wet.length, at, cost: BUILDINGS.embankment.price })] : [];
+  return wall ? [wall, ...hand] : hand;
 }
 // after a rescue: what was closed opens again, the most missed for its upkeep first, when the month can carry it
 function helpedWays() {
@@ -413,10 +423,15 @@ function wayOut(t) {
   const ways = t.kind === 'debt' || t.kind === 'loss' ? moneyWays(t.balance)
     : t.kind === 'burned' ? burnedWays()
     : t.kind === 'damaged' ? damagedWays()
+    : t.kind === 'rising' ? risingWays()
     : t.kind === 'leaving' ? peopleWays()
     : t.kind === 'empty' ? [...peopleWays().filter((w) => !w.short).slice(0, 2), sellHomes()].filter(Boolean)
     : helpedWays();
-  return ways.slice().sort((a, b) => (a.short > 0) - (b.short > 0)).slice(0, 3);
+  const list = ways.slice().sort((a, b) => (a.short > 0) - (b.short > 0)), three = list.slice(0, 3);
+  // the strongest cause of people leaving is always named, also when the money does not reach yet: small things must not hide it
+  const main = t.kind === 'leaving' ? list.reduce((a, b) => (a && a.score >= b.score ? a : b), null) : null;
+  if (main && !three.includes(main)) three[2] = main;
+  return three;
 }
 
 // does a way; false for those that need the player's hand on the map (the card starts them)

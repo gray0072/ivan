@@ -23,14 +23,16 @@
 // reach, the schools and the fire stations, the harbour, the hotels and the offices, buys the projects of the titles, the hall and
 // the landmarks; it repairs, and takes the first way out of a debt.
 //
-// It stands on the game as sessions S1, R1, S2, T1 and E1 left it (the newcomers' flow, tight money; the region's help, close and
+// It stands on the game as sessions S1, R1, S2, T1, E1 and S3 left it (the newcomers' flow, tight money; the region's help, close and
 // open again, move, rebuild; crowded services, the levels of a building, big homes that expect more; the seven
 // titles, their projects, the hall, the landmarks; the harbour, the hotels, the offices
 // and the clean factory: the cases with a mistake, the answers to a crowd and noSave, noHall,
 // oneSight, thrifty, stageT1, industry, offices, tourism, noEarn, noOffice are profiles of tools/bot.js now; stageT1 is its `careful`) and carries its own copy of plan 1's
 // rule that is not built yet: fires that grow with the city (S5).
-// Not modelled, so not proven: the beach, nature's bonus, the wishes, the kinds of
-// map, the trees planted.
+// The land (S3) is the game's own and played on river maps: the cases of the beach, of nature's bonus, of planted trees and
+// of the kinds of map are the profiles beach, nature, inland, planter and --map of tools/bot.js. This file's own month knows
+// no announced flood and grows no trees; its cases plant none.
+// Not modelled, so not proven: the wishes.
 // The session that builds one of these rules into the game deletes that rule here, the last one the whole file.
 
 /* eslint-disable no-undef, no-var */

@@ -28,13 +28,15 @@ function open(save, titles) {
   const ctx = load(), g = ctx.api;
   ctx.seed(9);
   // … and no title won in between: it brings newcomers that no button speaks of
-  ctx.run('monthDisasters = () => {};');
+  ctx.run('var realDisasters = monthDisasters; monthDisasters = () => {};');
   // … no wish that comes or is granted by itself (tools/wishes-check.js)
   ctx.run('wishMonth = () => {};');
   if (!titles) ctx.run('titleReached = () => false;');
   ctx.run('localStorage.setItem(SAVE_KEY, ' + JSON.stringify(save) + '); city = Storage.loadCity(); city.flood = null; for (const b of city.buildings) { b.fire = 0; b.damaged = false; } reindex(); refreshStats();');
   g.month = (n = 1) => { for (let i = 0; i < n; i++) ctx.run('monthStep(); refreshStats();'); };
   g.balance = () => { g.refreshStats(); const m = g.moneyAt(g.city.tax); return m.income - m.expense; };
+  // S3: the game's own fires and floods of a month's end, with the luck that brings both; the fire is put out
+  g.disasters = () => ctx.run('{ const luck = Math.random; Math.random = () => 0; realDisasters(); Math.random = luck; for (const b of city.buildings) b.fire = 0; run.trucks = []; refreshStats(); }');
   // near: only where that school would reach it as a university
   g.put = (type, near) => {
     const d = g.BUILDINGS[type];
@@ -54,18 +56,27 @@ function open(save, titles) {
 // E1: the city's harbour, or a new one; and a tax low enough for a loss when the map has no lot left for one more station
 const harbour = (g) => g.of('harbour')[0] || load.placeHarbour(g);
 const lose = (g) => { while (g.balance() > -420 && g.city.tax > 0) { g.city.tax--; g.run.happyDirty = true; } };
+// n homes near the free shore, close together, with the shore itself left free: a wall fits there
+function shoreHomes(g, n) {
+  const N = g.MAP_SIZE, list = [], wet = g.floodDist(3);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (wet[g.idx(x, y)] === 1 && g.placeCheck('house', x, y).ok) list.push([x, y]);
+  const [cx, cy] = list[Math.floor(list.length / 2)];
+  return list.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy)).slice(0, n).map(([x, y]) => g.placeBuilding('house', x, y));
+}
 const TROUBLES = {
   loss: (g) => { g.city.money = 1e6; for (const t of ['stadium', 'school', 'airport', 'amusement', 'zoo', 'tvTower']) if (g.balance() > -420 && !g.taken(t)) g.put(t); while (g.balance() > -420 && g.put('fireStation')); lose(g); g.city.money = 500; },
   debt: (g) => { TROUBLES.loss(g); g.city.money = -640; g.city.debtMonths = 1; },
   burned: (g) => { g.of('house').slice(0, 9).forEach(g.burnDown); g.city.money = 400; },
   damaged: (g) => { g.city.buildings.slice(0, 14).forEach((b) => { b.damaged = b.wet = true; }); g.run.happyDirty = true; g.city.money = 700; },
+  // session S3: homes on the shore and a flood that is announced
+  rising: (g) => { g.city.money = 50000; shoreHomes(g, 8); g.city.floodNext = { month: g.city.month + 1, reach: 3 }; },
   leaving: (g) => { g.city.tax = 13; g.of('factory').filter((b, i) => i % 2).forEach((b) => { b.closed = true; }); g.run.happyDirty = true; g.refreshStats(); const n = g.city.stats.population; g.city.pops = [n + 160, n + 90, n + 50, n]; g.city.money = 5000; },
   // one park and one shop for a whole town: the crowd is what drives the people away
   crowd: (g) => { for (const t of ['park', 'shop']) g.of(t).slice(1).forEach(g.demolish); g.city.money = 1e6; while (g.city.stats.jobs < g.city.stats.workforce && g.put('factory')) g.refreshStats(); g.run.happyDirty = true; g.refreshStats(); const n = g.city.stats.population; g.city.pops = [n + 160, n + 90, n + 50, n]; g.city.money = 5000; },
   empty: (g) => { g.city.money = 1e6; for (let k = 0; k < 14; k++) g.put('house'); g.of('park').slice(2).forEach(g.demolish); g.city.emptyMonths = 7; g.city.money = 2500; },
   // session E1: more grand hotels than guests, a port closed while its city needs the money, offices with no university
   hotels: (g) => { g.city.money = 1e7; let b; while (g.balance() > -420 && (b = g.put('hotel'))) while (g.upgrade(b)); lose(g); g.city.money = 500; },
-  port: (g) => { g.city.money = 1e6; const h = harbour(g); g.upgrade(h); for (const f of g.of('factory')) g.upgrade(f); g.closeBuilding(h); while (g.balance() > -420 && g.put('fireStation')); lose(g); g.city.money = 5000; },
+  port: (g) => { g.city.money = 1e6; const h = harbour(g); g.upgrade(h); for (const f of g.of('factory')) g.upgrade(f); g.closeBuilding(h); while (g.balance() > -420 && g.put('fireStation')); lose(g); g.city.money = 4500; },
   desks: (g) => { g.city.money = 1e6; g.city.tax = 9; g.of('factory').forEach(g.demolish); for (const u of g.of('school').slice(1)) g.demolish(u); const s = g.of('school')[0]; if (s && s.up) s.up = 0; g.refreshStats(); while (g.city.stats.jobs < g.city.stats.workforce * 0.75 && g.put('office', s)) g.refreshStats(); g.run.happyDirty = true; g.refreshStats(); const n = g.city.stats.population; g.city.pops = [n + 160, n + 90, n + 50, n]; g.city.money = 9000; }
 };
 // the chip a made trouble comes up as
@@ -261,10 +272,83 @@ for (const level of ['easy', 'medium', 'hard']) {
   ok(to && g.onShore(g.def(h), ...to) && g.moveBuilding(h, ...to) && h.up === 1, level + ': a port moves along the shore with its level');
 }
 
+// ---------- S3: the announced flood, the beach, the trees ----------
+for (const level of ['easy', 'medium', 'hard']) {
+  const g = open(cityAt(level, 70));
+  g.city.money = 1e6;
+  g.city.cheatUnlockAll = true;
+  const homes = shoreHomes(g, 8), at = homes[0], N = g.MAP_SIZE;
+  let beach = null;
+  for (let y = 0; y < N && !beach; y++) for (let x = 0; x < N && !beach; x++) if (Math.hypot(x - at.x, y - at.y) < 12 && g.placeCheck('beach', x, y).ok) beach = g.placeBuilding('beach', x, y);
+  g.city.month = 73; g.city.buildings.forEach((b) => { b.builtAt = 0; });          // February: the next month may bring a flood
+  g.disasters();
+  ok(g.city.floodNext && !g.city.flood && g.city.floodNext.month === 74, level + ': a flood is announced a month before it comes');
+  const said = g.troubles().find((t) => t.kind === 'rising'), list = g.inDanger().map((b) => b.id);
+  ok(said && said.n === list.length && homes.every((h) => list.includes(h.id) || g.floodDist(3)[g.idx(h.x, h.y)] > 1), level + ': the card counts the buildings in its reach: ' + (said && said.n));
+  const twin = open(copy(g));
+  const flood = (q) => { q.city.month = 74; q.disasters(); ok(q.city.flood && !q.city.floodNext, level + ': and it comes'); q.city.buildings.forEach((b) => { b.fire = 0; }); for (let i = 0; i < 30; i++) q.cityUpdate(0.25); return q.city.buildings.filter((b) => b.wet).map((b) => b.id); };
+  const hit = flood(g);
+  ok(hit.sort().join() === list.sort().join(), level + ': it damages just those it said: ' + hit.length + ' of ' + list.length);
+  ok(!g.city.buildings.find((b) => b.id === beach.id).damaged, level + ': and not the beach');
+  const w = twin.wayOut(twin.troubles().find((t) => t.kind === 'rising')).find((q) => q.act === 'wall');
+  ok(w && twin.takeWay(w), level + ': the card builds the wall');
+  if (w) { const left = flood(twin); ok(left.length === w.n, level + ': behind it ' + left.length + ' buildings are damaged, the button said ' + w.n); }
+}
+{
+  // the beach stops no water: the tiles behind it are reached as before
+  const g = open(cityAt('medium', 70));
+  g.city.money = 1e6; g.city.cheatUnlockAll = true;
+  const before = g.floodDist(3).join();
+  for (const [x, y] of g.goodTiles('beach').filter((_, k) => k % 3 === 0)) g.placeBuilding('beach', x, y);
+  ok(g.of('beach').length > 5 && g.floodDist(3).join() === before, 'a flood goes over ' + g.of('beach').length + ' beaches as over bare sand');
+}
+{
+  // trees: planted and taken away in their month costs nothing, later nothing comes back; the bonus needs a year and the land under them
+  const g = open(cityAt('medium', 70)), N = g.MAP_SIZE;
+  g.city.money = 50000;
+  let h = null, spot = null;
+  for (const b of g.of('house')) {
+    if (h || g.treesNear[g.idx(b.x, b.y)] > 0) continue;
+    const free = [];
+    for (let y = b.y - 2; y <= b.y + 2; y++) for (let x = b.x - 2; x <= b.x + 2; x++) if (g.inMap(x, y) && g.city.terrain[g.idx(x, y)] === g.T_GRASS && g.placeCheck('house', x, y).ok) free.push([x, y]);
+    if (free.length >= 4) { h = b; spot = free.slice(0, 4); }
+  }
+  if (!h) fail('no house with four free tiles round it'); else {
+    const nature = () => { const p = g.houseHappiness(h).parts.find((q) => q.text === 'Trees nearby'); return p ? p.delta : 0; };
+    const clean = copy(g), m = g.city.money;
+    g.applyLine('trees', spot);
+    ok(g.city.money === m - 4 * g.TREE_PRICE && nature() === 0, 'four trees cost $' + (m - g.city.money) + ' and bring nothing while they are young');
+    // a house built over a young tree and undone puts it back
+    const over = g.placeBuilding('house', ...spot[0]);
+    g.demolish(over);
+    ok(g.city.terrain[g.idx(...spot[0])] === g.T_YOUNG, 'an undo gives the young tree back');
+    g.applyLine('bulldoze', spot);
+    ok(g.city.money === m, 'taken away in their month: all the money is back');
+    g.month();
+    ok(!g.city.planted && clean.length > 0, 'and nothing of them is left');
+    g.applyLine('trees', spot);
+    g.month();
+    const m1 = g.city.money;
+    g.applyLine('bulldoze', [spot[3]]);
+    ok(g.city.money === m1, 'a month later nothing comes back');
+    g.applyLine('trees', [spot[3]]);
+    g.month(11);
+    g.refreshStats();
+    ok(nature() === 0, 'three trees of four are grown: no bonus yet');
+    g.month(1);
+    g.refreshStats();
+    ok(nature() === g.NATURE_TREES, 'all four are grown: the house has its ' + g.NATURE_TREES + ' points');
+    const m2 = g.city.money;
+    g.applyLine('bulldoze', [spot[0]]);
+    g.refreshStats();
+    ok(nature() === 0 && g.city.money === m2 - g.FOREST_CLEAR_PRICE, 'one is cut: the points are gone, and it cost $' + g.FOREST_CLEAR_PRICE);
+  }
+}
+
 // ---------- a city saved before these rules ----------
 {
   const c = JSON.parse(cityAt('medium', 70)), old = c.city || c;
-  for (const k of ['rescues', 'helpUntil', 'helped', 'pops', 'emptyMonths', 'told']) delete old[k];
+  for (const k of ['mapKind', 'planted', 'floodNext', 'rescues', 'helpUntil', 'helped', 'pops', 'emptyMonths', 'told']) delete old[k];
   // the second level was a yes or no
   for (const b of old.buildings) if (b.type !== 'house' && b.type !== 'embankment') b.up = b.id % 2 === 0; else b.up = false;
   for (const b of old.buildings) for (const k of ['closed', 'openedAt', 'builtAt', 'cut', 'was', 'away', 'awayTill', 'wet']) delete b[k];

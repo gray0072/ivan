@@ -10,10 +10,12 @@
 // A steps file for tools/cdp.js — run it from the repo's root and read every PNG:
 //
 //   node --experimental-websocket tools/cdp.js city-builder/tools/stage-shots.js <out-dir> --port 9341 --limit 240
-//   SETS=desktop,phone,small,portrait,troubles,ways,titles,earn,wishes …    (only some of the groups)
+//   SETS=desktop,phone,small,portrait,troubles,ways,titles,earn,wishes,land …    (only some of the groups)
 //   tools: every tool of the bar is pressed in a new city and in a late one, by mouse and by finger, and must be in the hand
 //   earn (session E1): the cards of a harbour, a hotel, an office and a factory in every state, the ghosts with what they would earn, the
 //   shore and a university's reach tinted, the budget with its two rows; and by hand: a harbour from its tool to the money
+//   land (session S3): the row of maps in the menu and in the question, each kind of map as a new city and as a late one, the House
+//   tool with its tint, the shore for a beach, the announced flood; and by hand: a flood walled off from its card, trees planted
 //   titles: the Next title card at every stage and in every state of a project, the dialog of a title, the end of the game, the
 //   toolbar with every tool and after a title, in EN, RU and SV at 740 × 360 and 390 × 844; and by hand: one window at a time,
 //   a project started from the card, a key builds nothing, the new tools
@@ -35,7 +37,7 @@ const { saveAt } = require('./bot');
 const { placeHarbour } = require('./sim-load');
 
 const STAGES = [['village', 7], ['town', 40], ['city', 100], ['bigcity', 170], ['metropolis', 245], ['late', 285]];
-const SETS = (process.env.SETS || 'tools,desktop,phone,small,portrait,troubles,ways,titles,earn,wishes').split(',');
+const SETS = (process.env.SETS || 'tools,desktop,phone,small,portrait,troubles,ways,titles,earn,wishes,land').split(',');
 const LANGS = (process.env.LANGS || 'en,ru,sv').split(',');
 const MIN_TARGET = 40;
 const ONLY_FAILS = process.env.SHOTS === 'fails';
@@ -59,7 +61,7 @@ const AUDIT = `(() => {
   }
   const cut = [];
   for (const e of document.querySelectorAll('button, .row, .row span, li span, td, h2, p, .chip, .alert, .alert span, #banner, #tip, .tool .name, .tool .price')) if (shown(e) && getComputedStyle(e).display !== 'inline' && (e.scrollWidth > e.clientWidth + 1 || (e.tagName === 'BUTTON' && e.scrollHeight > e.clientHeight + 6))) cut.push((e.textContent || '').trim().slice(0, 30));
-  const boxes = ['hud', 'alerts', 'toolbar', 'info', 'budget', 'people', 'wayout', 'title', 'steps', 'wish', 'confirmBar'].map((id) => document.getElementById(id)).filter((e) => e && shown(e) && e.childElementCount);
+  const boxes = ['hud', 'alerts', 'toolbar', 'info', 'budget', 'people', 'wayout', 'title', 'steps', 'wish', 'confirmBar', 'legend'].map((id) => document.getElementById(id)).filter((e) => e && shown(e) && e.childElementCount);
   const rect = (e) => e.getBoundingClientRect(), off = [], over = [];
   for (const e of boxes) { const r = rect(e); if (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.top < -1) off.push(e.id); }
   for (const a of boxes) for (const b of boxes) { if (a.id >= b.id) continue; const p = rect(a), q = rect(b); if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) over.push(a.id + ' / ' + b.id); }
@@ -541,6 +543,111 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
   };
   if (part('tools/mouse')) await everyTool(false);
   if (part('tools/touch')) await everyTool(true);
+  // ----- session S3: the land -----
+  const KINDS = ['river', 'lakes', 'forest', 'plain'];
+  const newLand = async (kind, lang) => {
+    await ev(`localStorage.setItem('cityBuilder.map', '${kind}')`);
+    await menu(lang);
+    await ev(`newCity('medium', 6, '${kind}'); preview = false; focusCamera(); refreshStats(); startPlaying(); run.speed = 0`);
+    await sleep(500);
+  };
+  // a first street with a shop and a factory, and the House tool in the hand
+  const firstStreet = `(() => { const y = city.highwayY; applyLine('road', lineTiles(7, y, 17, y)); applyLine('road', lineTiles(12, y - 6, 12, y + 6)); placeBuilding('shop', 11, y - 1); placeBuilding('factory', 13, y + 5); refreshStats(); })()`;
+  const inDangerNow = `(() => { city.flood = null; const d = floodDist(3); city.money = 9000; city.cheatUnlockAll = true; let n = 0; for (let y = 0; y < MAP_SIZE && n < 9; y++) for (let x = 0; x < MAP_SIZE && n < 9; x++) if (d[idx(x, y)] === 1 && placeCheck('house', x, y).ok && placeBuilding('house', x, y)) n++;
+    for (const b of city.buildings) b.builtAt = 0; city.told = {}; city.floodNext = { month: city.month + 1, reach: 3 }; refreshStats(); })()`;
+  const landAt = async (p, w, h, lang, late) => {
+    if (w > 1000) await desktop(w, h); else await phone(w, h);
+    await newLand('lakes', lang);
+    await ev(`Screens.show('menu'); state = 'menu'`);
+    await sleep(300);
+    await take(p + '-menu');
+    await ev(`document.getElementById('menu').scrollIntoView({ block: 'end' }); document.getElementById('newBtn').click()`);
+    await ev(`Storage.saveCity(city); newGame('menu')`);
+    await sleep(300);
+    await take(p + '-question');
+    for (const kind of late ? KINDS : ['forest']) {
+      await newLand(kind, lang);
+      await take(p + '-new-' + kind);
+      await ev(firstStreet);
+      await ev(`Toolbar.pick('house')`);
+      if (w > 1000) await ev(`Input.handlers.hover(innerWidth / 2 + 40, innerHeight / 2 - 60)`);
+      await sleep(400);
+      await take(p + '-house-' + kind);
+      if (!late) continue;
+      if (!saves['late-' + kind]) saves['late-' + kind] = saveAt('careful', 'medium', 6, 285, kind).save;
+      await open('late-' + kind, lang);
+      await ev(`city.told = { rising: { at: 1e6, on: true } }; closeCards(); Renderer.centerOn(24, 24, ${w > 1000 ? 0.5 : 0.3})`);
+      await sleep(1500);
+      await take(p + '-late-' + kind);
+    }
+    await open('city', lang);
+    await ev(`city.told = Object.fromEntries(['debt', 'loss', 'burned', 'damaged', 'leaving', 'empty', 'helped', 'rising'].map((k) => [k, { at: 1e6, on: true }])); closeCards(); city.flood = null; city.money = 9000; Toolbar.pick('beach')`);
+    await ev(`(() => { const l = goodTiles('beach'); l.slice(0, 8).forEach(([x, y]) => placeBuilding('beach', x, y)); const t = l[12]; applyLine('trees', lineTiles(t[0] - 3, t[1] - 3, t[0] + 1, t[1] - 3)); refreshStats(); Renderer.centerOn(l[4][0], l[4][1], 1); })()`);
+    await sleep(700);
+    await take(p + '-beach');
+    await ev(`Toolbar.pick(null); Info.open(city.buildings.find((b) => b.type === 'beach'))`);
+    await sleep(300);
+    await take(p + '-beach-card', { fits: true });
+    await ev(`closeCards(); ${inDangerNow}`);
+    await ev(`WayOut.close(); Hud.update()`);
+    await sleep(400);
+    await take(p + '-rising-chip');
+    await ev(`Hud.onTrouble('rising')`);
+    await sleep(400);
+    await take(p + '-rising', { fits: true });
+    await ev(`closeCards(); city.buildings.filter((b) => floodable(b) && inDanger().includes(b)).forEach(removeBuilding); refreshStats()`);
+    await sleep(400);
+    await take(p + '-flood-harmless');
+    await ev(`city.milestone = 1; Screens.showMilestone({ index: 1, months: 9, record: null })`);
+    await sleep(300);
+    await take(p + '-village');
+  };
+  // by hand: the card opens by itself, a tap builds the wall, the flood comes and nothing is wet; trees with a drag; the kind is remembered
+  const landByHand = async (finger) => {
+    if (finger) await phone(390, 844); else { await desktop(1366, 800); await send('Emulation.setEmitTouchEventsForMouse', { enabled: false }); }
+    const press = finger ? tap : click, name = finger ? 'finger' : 'mouse';
+    const is = async (text, js) => { const r = await ev(js); if (r === true) log(name + ': ' + text); else fail(name + ': ' + text + ' (' + JSON.stringify(r) + ')'); };
+    const on = async (css) => { const at = await ev(`(() => { const e = document.querySelector(${JSON.stringify(css)}); if (!e) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`); if (!at) { fail(name + ': no ' + css); return; } await press(at[0], at[1]); await sleep(400); };
+    await menu('en');
+    await on('#menuMap [data-map="forest"]');
+    await is('the kind of map is picked and remembered', `Storage.mapKind() === 'forest' && document.querySelector('#menuMap .on').dataset.map === 'forest' && city.mapKind === 'forest'`);
+    await on('#newBtn');
+    await is('a new city stands on it, and its first steps say so', `city.mapKind === 'forest' && !preview && /Forest/.test(document.querySelector('#steps .land').textContent)`);
+    await open('city', 'en');
+    await ev(`${inDangerNow}; WayOut.close(); run.speed = 1; GameEvents.emit('month', { income: 0, expense: 0 })`);
+    await sleep(900);
+    await is('the card of the announced flood opens by itself, once, and the time stands still', `WayOut.kind === 'rising' && run.speed === 0`);
+    const homes = `city.buildings.filter((b) => b.wet).length`;
+    // what stands at the very water has no room for a wall before it: the button says how many
+    const left = await ev(`wayOut(troubles().find((t) => t.kind === 'rising'))[0].n`);
+    await is('the wall keeps most of them dry', `${left} < inDanger().length / 2`);
+    await on('#wayout [data-way="0"]');
+    await is('its first button builds the wall', `city.buildings.some((b) => b.type === 'embankment') && inDanger().length === ${left} && WayOut.isOpen === ${left > 0}`);
+    await ev(`monthDisasters = () => {}; startFlood(3); delete city.floodNext; for (let k = 0; k < 40; k++) cityUpdate(0.25)`);
+    await is('the flood comes, and only those the button named get wet', `!!city.flood && ${homes} === ${left}`);
+    await ev(`city.flood = null; city.told = {}; closeCards(); city.money = 9000; run.happyDirty = true; Toolbar.pick('trees'); var plantAt = (() => { for (let y = 8; y < 40; y++) for (let x = 8; x < 36; x++) if ([0, 1, 2, 3].every((k) => lineTileCost('trees', x + k, y).ok)) return [x, y]; })(); Renderer.centerOn(plantAt[0] + 2, plantAt[1], 1)`);
+    await sleep(300);
+    const [a, b] = [await ev(`Renderer.mapToScreen(plantAt[0] + 0.5, plantAt[1] + 0.5)`), await ev(`Renderer.mapToScreen(plantAt[0] + 3.5, plantAt[1] + 0.5)`)];
+    await ev(`Input.handlers.dragStart(${a[0]}, ${a[1]}, ${finger}); Input.handlers.dragMove(${b[0]}, ${b[1]}); Input.handlers.dragEnd()`);
+    await sleep(500);
+    await is('a drag plants a line of four trees for $80', `city.planted && city.planted.length === 4 && city.money === 8920`);
+    await take('h-' + name + '-trees');
+    // the figure of the tip is the happiness of the house
+    await ev(`Toolbar.pick('house'); var lotAt = homeLots().find((l) => placeCheck('house', l[0], l[1]).ok); Renderer.centerOn(lotAt[0] + 0.5, lotAt[1] + 0.5, 1.2)`);
+    await sleep(200);
+    const c = await ev(`Renderer.mapToScreen(lotAt[0] + 0.5, lotAt[1] + 0.5)`);
+    if (!finger) { await ev(`Input.handlers.hover(${c[0]}, ${c[1]})`); await sleep(300); await take('h-tip'); await is('the tip says the happiness of the lot', `document.getElementById('tip').textContent.includes(tr('Happiness of a house here: {n}', { n: lotAt[3] }))`); }
+    await press(c[0], c[1]);
+    await sleep(400);
+    await is('and the house built there has it', `(() => { const b = buildingAt(lotAt[0], lotAt[1]); return !!b && b.type === 'house' && b.happy === lotAt[3]; })()`);
+  };
+  if (part('land/n-en')) await landAt('n-en', 1366, 800, 'en', true);
+  if (part('land/m-en')) await landAt('m-en', 390, 844, 'en', true);
+  if (part('land/m-ru')) await landAt('m-ru', 390, 844, 'ru', false);
+  if (part('land/o-ru')) await landAt('o-ru', 740, 360, 'ru', false);
+  if (part('land/o-sv')) await landAt('o-sv', 740, 360, 'sv', false);
+  if (part('land/mouse')) await landByHand(false);
+  if (part('land/touch')) await landByHand(true);
 
   if (SETS.includes('desktop')) {
     await desktop(1366, 800);
@@ -782,7 +889,8 @@ const JOBS = {
   ways: ['mouse', 'touch'],
   titles: ['mouse', 'touch', ...LANGS.flatMap((l) => (l === 'en' ? ['a-en', 'b-en', 'c-en'] : ['a-' + l, 'b-' + l]))],
   earn: [...(process.env.ONLY ? [] : ['mouse', 'touch']), ...LANGS.flatMap((l) => (l === 'en' ? ['e-en', 'f-en', 'g-en'] : ['e-' + l, 'f-' + l]))],
-  wishes: ['mouse', 'touch', ...LANGS.flatMap((l) => ['x-' + l, 'y-' + l]), ...(process.env.LANGS ? [] : ['z-ru', 'd-en'])]
+  wishes: ['mouse', 'touch', ...LANGS.flatMap((l) => ['x-' + l, 'y-' + l]), ...(process.env.LANGS ? [] : ['z-ru', 'd-en'])],
+  land: ['n-en', 'm-en', 'm-ru', 'o-ru', 'o-sv', 'mouse', 'touch']
 };
 
 module.exports = async (api) => {

@@ -32,7 +32,8 @@ function put(s, type, n, far, by) {
   let done = 0;
   for (; done < n; done++) {
     g.updateLinks();
-    if (g.city.money < d.price + s.reserve) break;
+    // (a home costs nothing a month: with a balance above 0 it needs no reserve)
+    if (g.city.money < d.price + (type === 'house' && g.city.stats.income > g.city.stats.expense ? 0 : s.reserve)) break;
     let best = null, bestD = Infinity;
     for (let y = 0; y + d.h <= N; y++) for (let x = 0; x + d.w <= N; x++) {
       if (!g.placeCheck(type, x, y).ok || !g.roadsAround({ type, x, y }).some((i) => g.run.linked[i])) continue;
@@ -118,6 +119,8 @@ function newStreet(s) {
 function advice(s) {
   const g = s.g, st = g.city.stats;
   g.refreshStats();
+  // people want to come, there is no money for a home and most of the work stands empty: the factory that smokes on the most homes goes
+  if (g.homesShort() && g.city.money < g.BUILDINGS.house.price * 2 && st.jobs > st.workforce * 3 + 60) away(s, of(g, 'factory').sort((a, b) => g.homesInReach(b).length - g.homesInReach(a).length).slice(0, 1));
   if (g.homesShort() && !put(s, 'house', 4) && g.city.money > g.BUILDINGS.house.price * 4 + s.reserve) { newStreet(s); put(s, 'house', 4); }
   if (st.jobs - st.workforce < 8 && !put(s, 'factory', 1, true) && !put(s, 'shop', 1)) {
     // no money for a shop: the empty homes give theirs back
@@ -174,6 +177,12 @@ const CASES = [
     wrong: (s) => { s.g.city.cheatUnlockAll = true; s.g.city.money = 1e6; const h = load.placeHarbour(s.g); if (h) s.g.upgrade(h); put(s, 'fireStation', 6); s.g.refreshStats(); if (h) s.g.closeBuilding(h); s.g.city.money = 0; } },
   { name: 'skyscrapers and clean plants a town cannot keep', town: true, months: 12, built: 'office',
     wrong: (s) => { s.g.city.cheatUnlockAll = true; s.g.city.money = 1e6; put(s, 'office', 3); for (const b of [...of(s.g, 'office'), ...of(s.g, 'factory')]) while (s.g.upgrade(b)); s.g.city.money = 0; } },
+  // ----- session S3: the land -----
+  { name: 'every tree of the map cut', town: true, months: 12,
+    wrong: (s) => { const g = s.g, N = g.MAP_SIZE; g.city.money = 1e6; for (let y = 0; y < N; y++) g.applyLine('bulldoze', g.lineTiles(0, y, N - 1, y).filter(([x]) => g.city.terrain[g.idx(x, y)] === g.T_FOREST)); g.city.money = 300; } },
+  { name: 'a street on the shore with no wall, and the flood', town: true, months: 4, built: 'house',
+    wrong: (s) => { const g = s.g, N = g.MAP_SIZE, shore = []; g.city.money = 1e6; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (g.nextToWater(x, y) && g.placeCheck('house', x, y).ok) shore.push([x, y]);
+      for (const [x, y] of shore.slice(0, 25)) { const b = g.placeBuilding('house', x, y); if (b) b.damaged = b.wet = true; } g.city.money = 0; g.run.happyDirty = true; } },
   // nobody does anything: the region has to help, and the city goes on
   { name: 'doing nothing: a town of stations nobody can pay', town: true, months: 30, wait: true,
     wrong: (s) => { s.g.city.money = 25000; put(s, 'fireStation', 20); s.g.city.money = 0; } }

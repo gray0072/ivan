@@ -45,7 +45,7 @@ const Toolbar = (() => {
   function price(t) {
     if (t === 'road') return money(ROAD_PRICE);
     if (t === 'bulldoze') return '+' + Math.round(DEMOLISH_REFUND * 100) + ' %';     // what a building gives back
-    return money(BUILDINGS[t].price);
+    return money(info(t).price);
   }
 
   function build() {
@@ -98,7 +98,7 @@ const Toolbar = (() => {
     if (tool && taken(tool)) { pick(null); return; }        // it has just been built
     for (const t of TOOLS) {
       const b = buttons[t], d = info(t);
-      const locked = !unlocked(t), later = locked && d.unlock > city.milestone + 1 || taken(t), poor = !locked && t !== 'bulldoze' && (BUILDINGS[t] ? BUILDINGS[t].price : 0) > city.money;
+      const locked = !unlocked(t), later = locked && d.unlock > city.milestone + 1 || taken(t), poor = !locked && t !== 'bulldoze' && (info(t).price || 0) > city.money;
       const full = !later && !!BUILDINGS[t] && noShore(t);      // no place for it: said before the player saves for it
       const now = [tool === t, locked, later, poor, full, tr(d.name), tr(d.desc)].join();
       if (shown[t] === now) continue;
@@ -125,7 +125,7 @@ const Toolbar = (() => {
   // after a title: the bar goes to the first tool it opened, and the new ones pulse for a while
   function showNew() {
     refresh();
-    const fresh = TOOL_PARTS.flat().filter((t) => BUILDINGS[t].unlock === city.milestone && !taken(t));
+    const fresh = TOOL_PARTS.flat().filter((t) => info(t).unlock === city.milestone && !taken(t));
     for (const e of bar.children) e.classList.remove('fresh');
     if (!fresh.length) return;
     void bar.offsetWidth;                                    // the pulse starts again

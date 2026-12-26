@@ -1,6 +1,6 @@
 # City Builder — plan 2: enough to buy, an hour of play, no dead end
 
-> **Status:** written in session D2 as the answer to [the owner's notes 1](../docs/owner-notes-1.md). Built: A1 (the looks of § 3.3, drawn), R1, S2, T1, P2 (a city of 12 000 on a phone), E1 and W1. In work: H1, S3. Not built yet: F1, S5, S6. It stands on the game as sessions S1 and U1 left it ([plan 1](plan-1.md), "As built") and replaces the sessions S2–S6 of plan 1 with the table of § 9. Its numbers were tried in the bot (`tools/whatif/plan2.js`, § 8); what the bot could not try is marked **not proven**.
+> **Status:** written in session D2 as the answer to [the owner's notes 1](../docs/owner-notes-1.md). Built: A1 (the looks of § 3.3, drawn), R1, S2, T1, P2 (a city of 12 000 on a phone), E1, W1 and S3. In work: H1, R2. Not built yet: F1, S5, S6. It stands on the game as sessions S1 and U1 left it ([plan 1](plan-1.md), "As built") and replaces the sessions S2–S6 of plan 1 with the table of § 9. Its numbers were tried in the bot (`tools/whatif/plan2.js`, § 8); what the bot could not try is marked **not proven**.
 
 Read [analysis.md](analysis.md) and [plan-1.md](plan-1.md) first. As there, every number is a **start value**: the session that builds a rule tunes it with the bot until the **bot targets** of its row in § 9 hold, and writes the final numbers into `SPEC.md`.
 
@@ -148,6 +148,37 @@ The bot, 5 seeds a level: the month of Metropolis · of the Capital, and what it
 - **Three ways, met:** on medium 2 % apart at Metropolis and 3 % at the Capital; on hard 6 % and 11 %, the offices last. Industry is the richest, tourism the first; offices need the least land (on one bank they and industry hold about 11 200 residents, `careful` and `tourism` 9 500).
 - **`noEarn` still loses little: not met.** 0–3 % later at the Capital on easy and medium, not 8–15 %; on hard 7 % later than today's `careful` (338 → 362), which itself gained as much from E1's buildings, so under 1 % later than `careful` before E1 (360). It is poorer (a fifth of the money at the Capital), but **money does not buy time**: a city grows by its newcomers, and from the Town on its homes are always ahead of them. Tried: the Container Port and the Grand Hotel with 2 and 3 newcomers of their own moved the Capital by two months, a hotel or an International Airport opened a title earlier by about the same. Nothing was forced: a hidden rule that makes a poor city slow would be worse than a choice that pays in things to buy. What the money buys is H1's towers and more room, or a thing that turns money into newcomers again and again (a festival): W1's.
 - **Months with nothing sensible to do,** the longest in any of the five cities of `careful` on medium, as Village / Town / City / Big City / Metropolis: 1 / 11 / 10 / 13 / 14 before, 1 / 10 / 9 / 9 / 12 now; hard 1 / 4 / 6 / 9 / 14, now 1 / 4 / 7 / 9 / 8; easy 2 / 6 / 4 / 8 / 8, now 2 / 6 / 6 / 6 / 19. The harbour (month 64) and the two hotels (month 81) stand in the middle of the gap of months 66–99 but do not close it; in months 91–99 the player still only saves for the landmark. The Grand Hotel at City for $12 000–15 000 made City's longest wait 4 months instead of 9, but made tourism the richest *and* the fastest and the money at Metropolis 24–31 months of the balance: not taken. **The money still piles up:** 19 months of the balance in hand at Metropolis (14 before). H1 looks at both with the Hospital.
+
+#### As built (S3)
+
+[Plan 1 § 3.3](plan-1.md) with the Beach, Plant trees and the sights of the land is in the game; the rules with their numbers are in `SPEC.md` (The map, The land, Disasters). What differs, or was decided on the way:
+
+- **The numbers are the start values:** by the water +8 (reach 3), trees nearby +6 (4 in 5×5), a young tree $20 and 12 months, the beach $150, $10, +6 (reach 4), 150 visitors. More would only have made every city easier: see the targets.
+- **Four kinds of map, a row on the start screen and in the question before a new city,** with one line on what to do there; the same line heads the first steps. Random (at first) takes the kind from the seed. River maps are the old ones to the tile. The Lakes have the nearest shore about eight tiles from the open field, so that the first streets can use it. `tools/map-check.js`: 200 maps of each kind have the field, the airport's lot and five of 3×3, a harbour's lot on a shore a road reaches, and at least 1 800 tiles of land for the Capital (the bot's cities use 1 464 to 1 711).
+- **One meaning of the colours for every tool:** cyan = it does well here, as E1 had it. The House tool alone has pale, yellow and red as well. The legend is **one strip over the toolbar,** not a line in the tip: a finger has no tip, and it is there before the first tap. The tip has the figure and the two strongest parts.
+- **The announced flood is one story:** the way-out card of R1 with a trouble `rising` (how many buildings, what the repair would cost, a wall with one button), its chip, and in the flood itself the alert that was there. The card opens by itself only when a wall can still help. Homes on the first row of the shore cannot be walled, there is no tile before them: the card says so. With nothing in danger there is only an alert.
+- **A beach takes no harm** and is no wall, like the harbour. It is a sight of the city, and so is a forest of 120 trees; the river itself is none any more, so on a Plain without a beach the hotels start two sights poorer than before.
+- **Planting is no loop:** a tree is paid back only in the month it was planted, a felled one never; building on a grove costs $20 a tile as in every forest. A grove takes four tiles for less than half of a park's points.
+- **A road before a new shop.** `recover-check` found that the way-out card offered more work to a city whose workplaces were cut off from the road; the road comes first now.
+- **Records are v6.**
+
+The bot, 5 seeds a level, the month of Metropolis · of the Capital:
+
+| Profile | easy | medium | hard | Minutes, medium | What it did on medium at the end |
+|---|---|---|---|---|---|
+| `careful` before S3 | 184 · 238 | 214 · 272 | 267 · 338 | 57 | — |
+| `careful`, River | 184 · 238 | 214 · 273 | 261 · 329 | 59 | 49 parks |
+| `careful`, Lakes | 183 · 238 | 213 · 271 | 263 · 330 | 59 | 46 parks |
+| `careful`, Forest | 182 · 235 | 209 · 268 | 256 · 324 | 58 | 44 parks |
+| `careful`, Plain | 183 · 237 | 210 · 269 | 260 · 328 | 57 | 44 parks |
+| `nature` (homes where the tint is best, walled) | — | 217 · 276 | 274 · 351 | 59 | 42 parks, 83 walls |
+| `inland` (as `careful`, which keeps off the shore) | — | 214 · 273 | 261 · 329 | 59 | 49 parks |
+| `riverside` / `embanked` / `beach` (one bank) | — | 222 / 227 / 225 | 295 / 287 / 284 | — | a flood damaged 429 / 107 / 605 buildings per city |
+| `planter` | — | 214 · 273 | 260 · 329 | 58 | a grove in every quarter |
+
+- **Met:** the four kinds within ±20 % (they are within 3 %); the Capital in 5 of 5 cities on every kind and level; `beach` and the wall within ±10 % (1 %); the hour (57–59 minutes on medium).
+- **Not met, and left so: `nature` is not 5–15 % sooner than `inland`** (it is 1 % later on medium, 5 % on hard, where the walls and the floods cost more than the parks it saves), and it builds 14 % fewer parks, not a third. `riverside` without walls is 2 % later than `nature` on medium and 8 % on hard, not 15 %. **Plain is not the latest.** The reason is the one E1 found: a city grows by its newcomers, and a careful city has enough happiness on any land, so happiness that costs nothing saves parks and money but no time. The points it would take to make nature the faster city would make every city easier, and the bot's streets are a fixed grid: it cannot build round a grove or along a shore as a player can. What the kinds do change is where the first streets go, when the bridges come, and what a flood costs.
+- **Months with nothing sensible to do,** the longest in any city of `careful` on medium as Village / Town / City / Big City / Metropolis: 1 / 10 / 9 / 9 / 12 before; now River 1 / 16 / 7 / 13 / 10, Lakes 2 / 13 / 4 / 5 / 12, Forest 1 / 11 / 4 / 9 / 5, Plain 2 / 12 / 8 / 11 / 5.
 
 ### 3.3 Each new building: its card line and its look
 

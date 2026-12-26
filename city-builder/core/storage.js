@@ -1,12 +1,13 @@
 'use strict';
 
-// City Builder — what the browser remembers: the saved city, the records and the difficulty last
-// picked. Every key starts with "cityBuilder." (the origin is shared with the other games).
+// City Builder — what the browser remembers: the saved city, the records, the difficulty and
+// the kind of map last picked. Every key starts with "cityBuilder." (the origin is shared with the other games).
 // Used by game.js (save, continue), sim/city.js (records on a milestone) and ui/screens.js.
 
 const SAVE_KEY = 'cityBuilder.save.v1';
-const RECORDS_KEY = 'cityBuilder.records.v5';    // v1 … v4: months under older rules (no newcomers; no crowds; five titles; no harbour, hotels, offices, wishes), left in the browser
+const RECORDS_KEY = 'cityBuilder.records.v6';    // v1 … v5: months under older rules (no newcomers; no crowds; five titles; no harbour, hotels, offices, wishes; one kind of map, no word about nature), left in the browser
 const DIFFICULTY_KEY = 'cityBuilder.difficulty';
+const MAP_KEY = 'cityBuilder.map';
 
 const Storage = {
   get(key) { try { return localStorage.getItem(key); } catch (e) { return null; } },
@@ -36,6 +37,7 @@ const Storage = {
       for (const b of d.buildings) b.up = Number(b.up) || 0;                 // … or while a building had one upgrade: true is 1
       // a city of the five titles: the last of them, Metropolis, has kept its name and is the sixth of seven now
       if (!d.titledAt) { d.titledAt = []; if (d.milestone === 4) d.milestone = MILESTONES.findIndex((m) => m.id === 'metropolis'); }
+      if (!MAP_KINDS.includes(d.mapKind)) d.mapKind = 'river';                // the only kind there was
       if (d.flood) d.flood.dist = Int8Array.from(d.flood.dist.split(','), (v) => +v);
       return d;
     } catch (e) {
@@ -51,6 +53,13 @@ const Storage = {
     return DIFFICULTY[d] ? d : 'medium';
   },
   setDifficulty(d) { this.set(DIFFICULTY_KEY, d); },
+
+  // ---------- the kind of map last picked: one of MAP_KINDS or 'random' ----------
+  mapKind() {
+    const k = this.get(MAP_KEY);
+    return MAP_KINDS.includes(k) ? k : 'random';
+  },
+  setMapKind(k) { this.set(MAP_KEY, k); },
 
   // ---------- records: per difficulty, the fewest months to each milestone and the biggest population ----------
   records() {
