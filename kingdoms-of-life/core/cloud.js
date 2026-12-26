@@ -84,7 +84,14 @@ const Cloud = {
     // signed in on this device: the session is kept (it may be out of date and the network away: the account stays
     // signed in and syncs once it can)
     if (acct && acct.user && Store.get(STORE_KEYS.auth)) this.userId = acct.user;
-    this.back = new URLSearchParams(location.search).has('code') && !!Store.get(STORE_KEYS.auth + '-code-verifier');
+    const q = new URLSearchParams(location.search), asked = !!Store.get(STORE_KEYS.auth + '-code-verifier');
+    this.back = q.has('code') && asked;
+    // Google's page was cancelled or refused (?error=…): say so, and the address without it
+    if (q.has('error') && asked) {
+      this.notice = 'signInFailed';
+      Store.remove(STORE_KEYS.auth + '-code-verifier');
+      history.replaceState(null, '', location.pathname);
+    }
     if (acct || this.back || Store.get(STORE_KEYS.auth)) this.start();
     Store.onWrite = () => this.schedule();
     // back in the foreground: the other devices' games come in; going away: what waits is sent

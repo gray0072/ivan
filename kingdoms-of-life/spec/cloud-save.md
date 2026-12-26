@@ -42,7 +42,7 @@ The start screen's top bar has the account button; a row under the title, in pla
 | playing on with this device's progress | **Not synced** | the window says it syncs once the network is back |
 | a later sync failed | **Not synced** | the window: it tries again later |
 | the session is gone | **Sign in** | "Signed out — sign in again to sync" |
-| sign-in without a network, or not finished | **Sign in** | one line |
+| sign-in without a network, cancelled on Google's page or not finished | **Sign in** | one line |
 | opened from a file, no library | no button | — |
 
 ## Setting it up (once, by the owner)

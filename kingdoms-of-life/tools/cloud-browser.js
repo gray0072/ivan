@@ -150,6 +150,10 @@ module.exports = async ({ page, phone, ev, shot, sleep, log, send }) => {
     await page(URL, 1800);
     await click('#cloudBtn'); await click('#win [data-act="cloudOut"]'); await sleep(1000);
     check(await status() === 'off' && !(await ev(`localStorage.getItem('kingdomsOfLife.cloud') || localStorage.getItem('kingdomsOfLife.auth')`)) && await ev('Games.list().length') === 4, 'signed out: the account forgotten, the games stay');
+    // cancelled on Google's page: the server sends the player back with ?error=… (seen on the real project)
+    await ev(`localStorage.setItem('kingdomsOfLife.auth-code-verifier', '"x"'); 1`);
+    await page(URL + '?error=access_denied&error_description=test#error=access_denied&error_description=test&sb=', 1500);
+    check(await status() === 'off' && /sign-in did not finish/.test(await text('cloudRow')) && await ev('location.search + location.hash') === '', 'a cancelled sign-in: one line says so, the address is clean');
     const errs = await ev('__errs');
     check(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   } finally {
