@@ -6,13 +6,13 @@
 // on a desktop (English), phones in landscape (844 × 390 and 740 × 360, Russian and Swedish) and in portrait (390 × 844),
 // with the cards of a house and of buildings to upgrade and the budget and People cards open. The group `troubles` makes
 // every trouble of spec/plan-2.md § 7.2 in a city and opens its way-out card, and the cards of a building that is closed,
-// burnt, flooded, smoking or new, in EN, RU and SV at 740 × 360 and 390 × 844.
+// burnt, flooded, smoking, new or crowded, a house and the People card that name the crowd, in EN, RU and SV at 740 × 360 and 390 × 844.
 // A steps file for tools/cdp.js — run it from the repo's root and read every PNG:
 //
 //   node --experimental-websocket tools/cdp.js city-builder/tools/stage-shots.js <out-dir> --port 9341 --limit 240
 //   SETS=desktop,phone,small,portrait,troubles,ways …    (only some of the groups)
 //   ways: the way-out card by hand, with a mouse and with a finger: it opens by itself once and over nothing, a key spends
-//   nothing, a tap does what the button says; a building is moved, undone, closed
+//   nothing, a tap does what the button says; a building is moved, undone, closed; Show it leads to the crowded service
 //   SHOTS=fails …    every screen is checked, but only one that breaks a rule is saved as a picture: a picture takes Chrome
 //                    over a second here, its check 70 ms. For a merge; all of them (over two minutes) when you change a screen
 //
@@ -122,6 +122,9 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
     const houses = () => near(city.buildings.filter((b) => b.type === 'house'));
     city.cheatUnlockAll = true; closeCards(); city.flood = null; city.told = Object.fromEntries(['debt', 'loss', 'burned', 'damaged', 'leaving', 'empty', 'helped'].map((k) => [k, { at: 1e6, on: true }]));
     for (const b of city.buildings.slice()) { b.fire = 0; b.damaged = false; if (b.ruin) removeBuilding(b); } refreshStats();`;
+  // one park and one shop for a whole city, and work for everybody: the crowd is the strongest cause
+  const CROWDED = `city.money = 1e6; for (const t of ['park', 'shop', 'school']) near(city.buildings.filter((q) => q.type === t)).slice(1).forEach(removeBuilding); near(city.buildings.filter((q) => q.type === 'factory')).slice(0, 6).forEach(removeBuilding); updateLinks(); for (let k = 0; k < 40; k++) { refreshStats(); if (city.stats.jobs >= city.stats.workforce) break; const c = [[0, 0], [MAP_SIZE - 2, 0], [0, MAP_SIZE - 2], [MAP_SIZE - 2, MAP_SIZE - 2]]; const f = city.buildings.find((q) => q.type === 'factory' && q.up === 0); if (f) f.up = 1; else if (!put('factory')) break; run.happyDirty = true; } for (const q of city.buildings) q.builtAt = 0; run.happyDirty = true; refreshStats();`;
+  const kindOf = (name) => (name === 'crowd' ? 'leaving' : name.replace('Poor', ''));
   const TROUBLES = {
     loss: `city.money = 1e6; put('stadium'); put('school'); put('airport'); while (moneyAt(city.tax).income > moneyAt(city.tax).expense - 90) if (!put('fireStation')) break; for (const b of city.buildings) b.builtAt = 0; city.money = 740;`,
     debt: `city.money = 1e6; put('airport'); refreshStats(); put('stadium'); while (moneyAt(city.tax).income > moneyAt(city.tax).expense - 90) if (!put('fireStation')) break; for (const b of city.buildings) b.builtAt = 0; city.money = -640; city.debtMonths = 1;`,
@@ -129,6 +132,7 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
     burnedPoor: `houses().slice(0, 9).forEach(burnDown); city.money = 180;`,
     damaged: `near(city.buildings.slice()).slice(0, 22).forEach((b) => { b.damaged = b.wet = true; }); city.money = 900;`,
     leaving: `city.tax = 13; run.happyDirty = true; refreshStats(); const n = city.stats.population; city.pops = [n + 160, n + 100, n + 60, n]; city.money = 3000;`,
+    crowd: `${CROWDED} const n = city.stats.population; city.pops = [n + 160, n + 100, n + 60, n]; city.money = 3000;`,
     empty: `city.money = 1e6; for (let k = 0; k < 14; k++) put('house'); city.buildings.filter((b) => b.type === 'park' || b.type === 'shop').slice(3).forEach(removeBuilding); city.tax = 11; city.emptyMonths = 7; city.money = 2600;`,
     helped: `city.money = 1e6; put('airport'); put('stadium'); while (moneyAt(city.tax).income > moneyAt(city.tax).expense - 90) if (!put('fireStation')) break; refreshStats(); city.money = -2400; regionHelps();`
   };
@@ -140,6 +144,12 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
     grownBack: [`const b = houses().find((q) => q.level === 3 || q.level === 2); b.residents = HOUSE_CAPACITY[b.level]; burnDown(b); rebuild([b]); monthDisasters = () => {}; monthStep(); refreshStats();`, 'b'],
     smoke: [`const h = houses()[0]; let b = null; near(city.buildings.filter((q) => q.type === 'house')).slice(6, 30).forEach(removeBuilding); updateLinks(); for (let r = 1; !b && r < 9; r++) for (let y = h.y - r; y <= h.y + r && !b; y++) for (let x = h.x - r; x <= h.x + r && !b; x++) if (placeCheck('factory', x, y).ok && roadsAround({ type: 'factory', x, y }).some((i) => run.linked[i])) b = placeBuilding('factory', x, y); b.builtAt = 0;`, 'b'],
     fresh: [`const b = put('school');`, 'b'],
+    crowdPark: [`${CROWDED} const b = city.buildings.find((q) => q.type === 'park'); b.up = 0; run.happyDirty = true; city.money = 6000;`, 'b'],
+    crowdPoor: [`${CROWDED} const b = city.buildings.find((q) => q.type === 'shop'); b.up = 0; run.happyDirty = true; city.money = 90;`, 'b'],
+    crowdTop: [`${CROWDED} const b = city.buildings.find((q) => q.type === 'school'); b.up = 1; run.happyDirty = true; city.money = 9000;`, 'b'],
+    crowdHouse: [`${CROWDED} city.buildings.find((q) => q.type === 'park').up = 0; run.happyDirty = true; refreshStats(); const b = houses().filter((q) => houseHappiness(q).parts.some((r) => r.crowded)).sort((p, q) => q.level - p.level || q.residents - p.residents)[0]; b.happy = houseHappiness(b).value; city.money = 6000;`, 'b'],
+    crowdPeople: [`${CROWDED} const b = houses()[0]; city.money = 6000;`, 'b); closeCards(); People.open('],
+    third: [`const b = put('park'); b.up = 2; b.builtAt = 0; run.happyDirty = true;`, 'b'],
     lonelyPark: [`let b = null; for (let y = 1; y < MAP_SIZE && !b; y++) for (let x = MAP_SIZE - 2; x > 0 && !b; x--) if (placeCheck('park', x, y).ok) b = placeBuilding('park', x, y); b.builtAt = 0;`, 'b']
   };
   const troublesAt = async (p, w, h, lang, only) => {
@@ -148,8 +158,8 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
     for (const name in TROUBLES) {
       if (only && !only.includes(name)) continue;
       await open('city', lang);
-      const kind = await ev(`(() => { ${PUT} ${TROUBLES[name]} refreshStats(); const k = '${name.replace('Poor', '')}'; const t = troubles().map((x) => x.kind); return t.includes(k) ? k : 'none of ' + t.join(); })()`);
-      if (kind !== name.replace('Poor', '')) { fail(p + '-' + name + ': the trouble did not come up (' + kind + ')'); continue; }
+      const kind = await ev(`(() => { ${PUT} ${TROUBLES[name]} refreshStats(); const k = '${kindOf(name)}'; const t = troubles().map((x) => x.kind); return t.includes(k) ? k : 'none of ' + t.join(); })()`);
+      if (kind !== kindOf(name)) { fail(p + '-' + name + ': the trouble did not come up (' + kind + ')'); continue; }
       await ev(`Hud.update()`);
       if (name === 'loss') { await sleep(300); await take(p + '-' + name + '-chip'); }
       await ev(`Hud.onTrouble('${kind}')`);
@@ -159,10 +169,10 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
     for (const name in CARDS) {
       if (only && !only.includes(name)) continue;
       await open('city', lang);
-      const r = await ev(`(() => { city.money = 6000; ${PUT} ${CARDS[name][0]} refreshStats(); Info.open(${CARDS[name][1]}); return b.type; })()`);
+      const r = await ev(`(() => { city.money = 6000; ${PUT} ${CARDS[name][0]} refreshStats(); Info.open(${CARDS[name][1]}); Hud.update(); return b.type; })()`);
       if (typeof r !== 'string' || /Error/.test(r)) fail(p + '-' + name + ': ' + r);
       await sleep(400);
-      await take(p + '-' + name, { fits: true });
+      await take(p + '-' + name, { fits: name !== 'crowdPeople' });      // a list to scroll: what is wrong and its button are on top
     }
   };
   if (SETS.includes('troubles')) {
@@ -224,6 +234,22 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
     if (touch) await on('#placeOk'); else { await press(mx, my); await sleep(200); }
     await is('it stands in its new place, paid', `T.x + ',' + T.y === '${xy}' && !moving && city.money === 5000 - COST`);
     await take(p + '-moved');
+    // a crowded service: the house leads to it, the People card too; a new one says how full it would be
+    await ev(`(() => { ${PUT} ${CROWDED} city.money = 9000; const h = houses().find((q) => q.residents && !q.away && houseHappiness(q).value < (GROW_AT[q.level] || UNHAPPY_CITY) && houseHappiness(q).parts.some((r) => r.crowded)); Info.open(h); })()`);
+    await sleep(500);
+    await is('the house names the crowded service', `!!document.querySelector('#info [data-act="crowd"]')`);
+    await on('#info [data-act="crowd"]');
+    await is('Show it opens the crowded one', `!!Info.building && !!crowdOf(Info.building) && crowdOf(Info.building).crowded`);
+    await take(p + '-crowded');
+    await ev(`closeCards(); city.stats.turnedAway = 0; People.open()`);
+    await sleep(300);
+    await is('the People card names the crowd', `!!document.querySelector('#people [data-act="crowd"]')`);
+    await on('#people [data-act="crowd"]');
+    await is('and leads to it', `!!Info.building && crowdOf(Info.building).crowded`);
+    const plus = await ev(`(() => { closeCards(); Toolbar.pick('park'); const h = city.buildings.filter((q) => q.type === 'house' && q.residents > 10)[0]; for (let r = 1; r < 6; r++) for (let y = h.y - r; y <= h.y + r; y++) for (let x = h.x - r; x <= h.x + r; x++) if (placeCheck('park', x, y).ok) { Renderer.centerOn(x, y); return [x, y]; } })()`);
+    await sleep(300);
+    if (!touch) { await ev(`(() => { const [x, y] = Renderer.mapToScreen(${plus[0]} + 0.5, ${plus[1]} + 0.5); Input.handlers.hover(x, y); })()`); await sleep(300); await is('a new park says how full it would be', `/Visitors here: \\d/.test(document.getElementById('tip').textContent)`); await take(p + '-visitors-tip'); }
+    await ev(`Toolbar.pick(null)`);
     // undone
     await ev(`(() => { ${PUT} closeCards(); city.money = 3000; window.T = put('school'); Info.open(T); })()`);
     await sleep(500);

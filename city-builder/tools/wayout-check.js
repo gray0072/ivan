@@ -50,8 +50,12 @@ const TROUBLES = {
   burned: (g) => { g.of('house').slice(0, 9).forEach(g.burnDown); g.city.money = 400; },
   damaged: (g) => { g.city.buildings.slice(0, 14).forEach((b) => { b.damaged = b.wet = true; }); g.run.happyDirty = true; g.city.money = 700; },
   leaving: (g) => { g.city.tax = 13; g.of('factory').filter((b, i) => i % 2).forEach((b) => { b.closed = true; }); g.run.happyDirty = true; g.refreshStats(); const n = g.city.stats.population; g.city.pops = [n + 160, n + 90, n + 50, n]; g.city.money = 5000; },
+  // one park and one shop for a whole town: the crowd is what drives the people away
+  crowd: (g) => { for (const t of ['park', 'shop']) g.of(t).slice(1).forEach(g.demolish); g.city.money = 1e6; while (g.city.stats.jobs < g.city.stats.workforce && g.put('factory')) g.refreshStats(); g.run.happyDirty = true; g.refreshStats(); const n = g.city.stats.population; g.city.pops = [n + 160, n + 90, n + 50, n]; g.city.money = 5000; },
   empty: (g) => { g.city.money = 1e6; for (let k = 0; k < 14; k++) g.put('house'); g.of('park').slice(2).forEach(g.demolish); g.city.emptyMonths = 7; g.city.money = 2500; }
 };
+// the chip a made trouble comes up as
+const chipOf = (kind) => (kind === 'crowd' ? 'leaving' : kind);
 // the city as it stands, saved and opened again: the same month can be played with and without a way
 const copy = (g) => JSON.stringify(g.city, (k, v) => (ArrayBuffer.isView(v) ? [...v] : v));
 
@@ -59,15 +63,20 @@ for (const level of ['easy', 'medium', 'hard']) for (const kind in TROUBLES) {
   const g = open(cityAt(level, 70));
   TROUBLES[kind](g);
   g.refreshStats();
-  const t = g.troubles().find((x) => x.kind === kind);
+  const t = g.troubles().find((x) => x.kind === chipOf(kind));
   if (!t) { fail(level + ': ' + kind + ' did not come up'); continue; }
   const n = g.wayOut(t).length;
   if (!n) fail(level + ': no way out of ' + kind);
+  if (kind === 'crowd') {
+    const list = g.wayOut(t).filter((w) => w.why === 'crowd');
+    ok(list.some((w) => w.act === 'upgrade'), level + ': the card names the crowd, with the next level as a way out (' + g.wayOut(t).map((w) => w.act + ' ' + (w.type || '') + ' ' + (w.why || '')).join(', ') + ')');
+    for (const w of list) { const c = g.crowdOf(w.b); ok(c.crowded && c.visitors === w.n && c.serves === w.all, level + ': ' + w.act + ' says how many visitors ' + w.b.type + ' has: ' + w.n + ' / ' + w.all); }
+  }
   for (let k = 0; k < n; k++) {
     // the same city twice: the second one takes the way
     const a = open(cityAt(level, 70)), b = open(cityAt(level, 70));
     for (const q of [a, b]) { TROUBLES[kind](q); q.refreshStats(); }
-    const w = b.wayOut(b.troubles().find((x) => x.kind === kind))[k], name = level + ' ' + kind + ': ' + w.act + (w.what ? ' ' + w.what : '') + (w.type ? ' ' + w.type : '');
+    const w = b.wayOut(b.troubles().find((x) => x.kind === chipOf(kind)))[k], name = level + ' ' + kind + ': ' + w.act + (w.what ? ' ' + w.what : '') + (w.type ? ' ' + w.type : '');
     ways++;
     const was = { month: b.balance(), draw: b.city.stats.draw, money: b.city.money, jobs: b.city.stats.employed };
     if (w.short || !b.takeWay(w)) { if (LIST) console.log('  ' + name + ', $' + w.cost + (w.short ? ' (too dear)' : ', the player\'s hand')); continue; }
@@ -174,16 +183,44 @@ for (const level of ['easy', 'medium', 'hard']) {
   ok(g.city.money <= m, 'a ruin rebuilt and sold brings nothing');
 }
 
+{
+  // the levels: built, given every level and undone in its month costs nothing; a month later half of all that was paid
+  // comes back; burnt, it is rebuilt with its levels for half of it, moved for a fifth, closed and opened with them
+  const g = open(cityAt('medium', 70));
+  g.city.money = 1e6;
+  for (const type of ['park', 'shop', 'factory', 'school']) {
+    const top = g.BUILDINGS[type].levels.length, paid = g.BUILDINGS[type].price + g.BUILDINGS[type].levels.reduce((n, l) => n + l.price, 0), m = g.city.money;
+    const a = g.put(type);
+    while (g.upgrade(a));
+    ok(a.up === top && m - g.city.money - paid >= 0 && m - g.city.money - paid < 100, type + ': every level is bought, one after the other, for $' + paid);
+    g.demolish(a);
+    ok(g.city.money === m, type + ': undone with its levels in its month, all the money is back');
+    const b = g.put(type);
+    while (g.upgrade(b));
+    g.month();
+    g.burnDown(b);
+    const cost = g.rebuildCost(b);
+    g.rebuild([b]);
+    ok(!b.ruin && b.up === top && cost === Math.round(paid / 2), type + ': rebuilt with its levels for $' + cost);
+    if (g.closeBuilding(b)) { g.openBuilding(b); ok(b.up === top && !b.closed, type + ': closed and opened with its levels'); }
+    ok(g.moveCost(b) === Math.round(paid / 5) && g.demolishCost(b) === -Math.round(paid / 2), type + ': moving costs $' + g.moveCost(b) + ', pulling it down brings $' + -g.demolishCost(b));
+    g.demolish(b);
+  }
+}
+
 // ---------- a city saved before these rules ----------
 {
   const c = JSON.parse(cityAt('medium', 70)), old = c.city || c;
   for (const k of ['rescues', 'helpUntil', 'helped', 'pops', 'emptyMonths', 'told']) delete old[k];
+  // the second level was a yes or no
+  for (const b of old.buildings) if (b.type !== 'house' && b.type !== 'embankment') b.up = b.id % 2 === 0; else b.up = false;
   for (const b of old.buildings) for (const k of ['closed', 'openedAt', 'builtAt', 'cut', 'was', 'away', 'awayTill', 'wet']) delete b[k];
   if (old.stats) delete old.stats.thin;
   old.money = -300; old.debtMonths = 2;
   const g = open(JSON.stringify(c));
   g.city.cheatUnlockAll = false;
   for (let k = 0; k < 24; k++) { for (const t of g.troubles()) g.wayOut(t); g.month(); }
+  ok(g.city.buildings.every((b) => Number.isInteger(b.up) && g.def(b)) && g.city.buildings.some((b) => b.up === 1), 'an old save\'s upgraded buildings are of the second level');
   const bad = [g.city.money, g.city.stats.population, g.city.stats.draw, g.balance()].some((v) => !Number.isFinite(v)) || g.city.buildings.some((b) => !Number.isFinite(b.happy) || !Number.isFinite(b.residents));
   ok(!bad && g.city.stats.population > 0, 'an old save plays on for two years: ' + g.city.stats.population + ' residents, $' + Math.round(g.city.money));
 }

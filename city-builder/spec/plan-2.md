@@ -1,6 +1,6 @@
 # City Builder — plan 2: enough to buy, an hour of play, no dead end
 
-> **Status:** written in session D2 as the answer to [the owner's notes 1](../docs/owner-notes-1.md). Built: A1 (the looks of § 3.3, drawn but not yet in the game) and R1. In work: S2. Not built yet: T1, H1, E1, S3, W1, S5, S6. It stands on the game as sessions S1 and U1 left it ([plan 1](plan-1.md), "As built") and replaces the sessions S2–S6 of plan 1 with the table of § 9. Its numbers were tried in the bot (`tools/whatif/plan2.js`, § 8); what the bot could not try is marked **not proven**.
+> **Status:** written in session D2 as the answer to [the owner's notes 1](../docs/owner-notes-1.md). Built: A1 (the looks of § 3.3, drawn), R1 and S2. In work: T1. Not built yet: H1, E1, S3, W1, S5, S6. It stands on the game as sessions S1 and U1 left it ([plan 1](plan-1.md), "As built") and replaces the sessions S2–S6 of plan 1 with the table of § 9. Its numbers were tried in the bot (`tools/whatif/plan2.js`, § 8); what the bot could not try is marked **not proven**.
 
 Read [analysis.md](analysis.md) and [plan-1.md](plan-1.md) first. As there, every number is a **start value**: the session that builds a rule tunes it with the bot until the **bot targets** of its row in § 9 hold, and writes the final numbers into `SPEC.md`.
 
@@ -84,6 +84,42 @@ Prices that change for what the game has: **Arena** $8 000 → $30 000 and from 
 - **A big home expects more.** A house of level 2, 3 and 4 counts −10, −20 and −30 happiness ("A big home expects more" on its card). Without it a full centre sits at 100 whatever the tax and the crowd, and nothing the player does there shows. Tried harder too (−12 / −27 / −45): the cities were 2–5 % slower and nothing else changed, so the milder numbers stay.
 - **A tax point costs 5 points of happiness**, not 3 (`HAPPY_TAX`). With more to buy, money is worth more: at 3 the city with a 14 % tax was the fastest (10 % sooner at Metropolis) *and* the richest ($280 000 in hand), so the tax was no choice. At 5 it is the richest and 5 % later, the 5 % tax is the poorest and 13 % later, and 9 % is the middle.
 - **Crowded services share by places**, not one share per service as plan 1 § 3.2 has it: the residents of a house are spread over the services of a kind that reach it in proportion to their `serves`. With equal shares a small park next to a City Garden counted as half of the visitors and both looked crowded; the bot answered with parks without end.
+
+#### As built (S2)
+
+Crowded services, the levels as a list, the Department Store, the City Garden, the big homes and the tax point are in the game; the rules with their numbers are in `SPEC.md` (Levels, Crowded services). What differs, or was decided on the way:
+
+- **Room for visitors, final:** shop 100 / 400 / 1 200, park 100 / 250 / 700, school 300 / 900, stadium 1 500 / 4 000: about ¾ of the start values. **Upkeep, final:** shop $10 / $60 / $200, park $15 / $40 / $120, school $150 / $400.
+- **`GROW_AT[2]` stays 75.** At 80 every profile slowed down alike and `crowded` lost less against careful, not more.
+- **The tax point is 5.** In today's game `highTax` was no longer the fastest at 3 once the crowds were in (5–8 % later than careful), but in the whole of this plan (`plan2.js`) it still is at 3 and at 4 (10–11 % sooner, with ten times the money). At 5 two of its three cities stay at Big City there: **T1 looks at it again.**
+- **The sign stands on six services at most**, the fullest: one put right makes room for the next. Without that limit a metropolis of the old rules showed twelve.
+- **The table of the next level says what the houses really get**, now and after, with the people who live there (+1 → +6 for a shop with 828 visitors), not what an empty building gives.
+- **Data for T1, H1 and E1:** a level is one more entry of `levels`, no code. The Department Store opens at City until T1 has the Big City. The records are v3 now, so T1's are v4.
+- **Old saves** go on: five cities saved before (324 to 6 539 residents) all kept growing for three years with nobody at the controls, 1–17 % behind the old rules. They become less happy at once and the signs say where.
+
+What each lever did, the bot on medium, 5 seeds; Metropolis in month (later than careful) and careful's money there:
+
+| Switched on, one after the other | careful | `tall` | `wide` | `crowded` | `highTax` | careful's money · upkeep's share |
+|---|---|---|---|---|---|---|
+| nothing (R1's game) | 146 | 146 | 156 | 146 | 166 | $281 000 · 28 % |
+| the crowds | 145 | 143 | 160 | 163 (+12 %) | 148 | $280 000 · 28 % |
+| a big home wants more | 154 | 158 | 174 | 185 (+20 %) | 166 | $257 000 · 35 % |
+| the tax point at 5 | 154 | 158 | 174 | 185 (+20 %) | 186 | $257 000 · 35 % |
+| the third levels | 151 | 156 | 174 | 185 (+23 %) | 186 | $243 000 · 33 % |
+| the upkeep | 152 | 158 | 175 | 187 (+23 %) | 178 | $223 000 · 38 % |
+
+| Target of § 9 | Came out |
+|---|---|
+| `tall` and `wide` within ±20 % of careful | +4 %, +15 % |
+| `crowded` 35 % later, or stuck below 3 000 | **not met: 23 % later.** Room at half the start values gave 21 %, stricter homes (−15 / −30) 14 %, both together 24 % and a careful city that is 11 months slower; it always loses, but nobody who overlooks a sign loses his city |
+| careful's upkeep 35–55 % of its income from Town to Metropolis | 38 % (easy 27 %, hard 61 %) |
+| careful's money at Metropolis under a year of income | **not met:** $223 000, about four years of its balance (before: $281 000). The crowds take a fifth; what is left needs something to buy: the projects and landmarks of T1. `attract`, which buys what there is today, has $49 000 |
+| careful at Metropolis in month 150–210 | 152 (easy 134, hard 175) |
+| careful buys a third level before Metropolis in every city | 5 of 5 on each level |
+| `highTax` the richest, not the fastest | the richest of the ordinary profiles ($379 000), 17 % later |
+| a month's step at most 1.5 × | a phone's metropolis 16.4 → 21.1 ms (1.3 ×), a desktop's 19.2 → 23.1 ms (1.2 ×); Chrome's CPU slowed 4 times, the mean of three runs |
+
+The longest time with nothing sensible to do for careful: 2 months on easy and medium, 4 on hard. `reckless` still never needs the region, but it pays now: Metropolis in month 306 on medium (before 223), and on hard in 2 cities of 5 (before 5).
 
 ### 3.3 Each new building: its card line and its look
 
@@ -384,7 +420,7 @@ The bot, medium unless said, 5 seeds, against careful of the same seed (careful 
 
 ## 8. Tried in the bot
 
-`tools/whatif/plan2.js` is the whole of this plan as a what-if on the game of S1 + U1: one file that is the rules when the bot loads it with `--eval` and the runner when Node runs it. The bot's profiles (`careful`, `slow`, `greedy`, …) lay the streets and build the homes, the factories, the shops, parks, schools and stations as before; a "mayor" in the file buys what the bot does not know (the new buildings, the levels, the projects), once a month, under the policy of a case, or makes a mistake first and repairs it. It carries its own copy of plan 1's rules that are not built yet (crowded services, a title's project, fires that grow).
+`tools/whatif/plan2.js` is the whole of this plan as a what-if on the game of S1 + U1: one file that is the rules when the bot loads it with `--eval` and the runner when Node runs it. The bot's profiles (`careful`, `slow`, `greedy`, …) lay the streets and build the homes, the factories, the shops, parks, schools and stations as before; a "mayor" in the file buys what the bot does not know (the new buildings, the levels, the projects), once a month, under the policy of a case, or makes a mistake first and repairs it. It carries its own copy of plan 1's rules that are not built yet (a title's project, fires that grow); the crowds, the levels and the big homes left it with S2, and the answers to a crowd are the bot's profiles `tall`, `wide` and `crowded`.
 
 ```
 node city-builder/tools/whatif/plan2.js                    every case, medium, 3 seeds (about 6 minutes)

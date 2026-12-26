@@ -340,5 +340,29 @@ const TEXT_RU = {
   'homes without a park: {n}': 'домов без парка рядом: {n}',
   'homes without a shop: {n}': 'домов без магазина рядом: {n}',
   'Nothing to do now: wait a month.': 'Сейчас делать нечего: подожди месяц.',
-  'Time stands still while you decide.': 'Пока ты решаешь, время стоит.'
+  'Time stands still while you decide.': 'Пока ты решаешь, время стоит.',
+
+  // ---------- crowded services and third levels ----------
+  'Department Store': 'Универмаг',
+  'City Garden': 'Городской сад',
+  'Everything under one roof: room for very many visitors, and a very wide reach.': 'Всё под одной крышей: хватит места очень многим, и ездят сюда издалека.',
+  'A big fountain, flowers and a pavilion: the best park, with room for a whole district.': 'Большой фонтан, цветы и беседка: лучший парк, в котором хватит места целому району.',
+  'Big home wants more': 'Большому дому мало',   // context: a minus in the list of what a house's happiness is made of
+  'Room for visitors': 'Вместимость',
+  'Visitors': 'Посетители',
+  'Visitors {n} / {m}: too crowded.': 'Посетителей {n} / {m}: слишком тесно.',
+  'Upgrade it, or build one more nearby.': 'Улучши здание или построй рядом ещё одно.',
+  'Build one more nearby.': 'Построй рядом ещё одно.',
+  'The houses get {a} instead of {b}.': 'Дома получают {a} вместо {b}.',   // context: points of happiness
+  'One more': 'Построить ещё',   // context: a button with the price after it: builds another park, shop, school or stadium
+  'Show it': 'Показать',   // context: a button: goes to the crowded building on the map
+  'Too crowded: {name}': 'Слишком тесно: {name}',
+  'Too crowded.': 'Слишком тесно.',
+  '{name}: visitors {n} / {m}.': '{name}: посетителей {n} / {m}.',
+  'Too crowded to make people happy.': 'Слишком тесно: жителям мало радости.',
+  '{name} → {next}': '{name} → {next}',   // context: an upgrade: the building now and its next level
+  'One more: {name}': 'Построить ещё: {name}',
+  '👥 {n} / {m}: too crowded': '👥 {n} / {m}: слишком тесно',
+  'Visitors here: {n} / {m}': 'Посетителей тут: {n} / {m}',
+  '<b>Crowds:</b> a park, a shop, a school and a stadium have room for only so many visitors. A 👥 sign over one says that it is too crowded and makes people less happy than it could: upgrade it, or build one more nearby. People in big houses expect more than those in cottages.': '<b>Теснота:</b> в парке, магазине, школе и на стадионе хватает места не всем. Знак 👥 над зданием говорит, что там слишком тесно и оно радует людей меньше, чем могло бы: улучши его или построй рядом ещё одно. Жители больших домов хотят большего, чем жители домиков.'
 };

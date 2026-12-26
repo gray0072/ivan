@@ -4,7 +4,7 @@
 // run by run-order.sh). Seeded cities (tools/perf-city.js) live for some years while a careless player builds, bulldozes,
 // upgrades, repairs, moves, closes, opens, rebuilds and changes the tax, with fires and floods, and a debt now and then. After every step of the clock the caches are compared
 // with the same thing worked out the slow way:
-//   happiness   sim/city.js's effect maps against asking every building for every house
+//   happiness   sim/city.js's effect maps against asking every building for every house, the crowds of the services too
 //   stats       population, jobs and workers against a full count; the newcomers against their rule
 //   picture     render/scene.js: nothing on the map may look different without run.rev (or a flood's step) having changed
 //   ways out    asking for the troubles and their ways (sim/wayout.js) leaves the city as it was
@@ -27,6 +27,21 @@ vm.runInContext(`var check = (() => {
   const bad = { happiness: 0, stats: 0, picture: 0, order: 0, 'ways out': 0 }, done = { happiness: 0, stats: 0, picture: 0, order: 0, 'ways out': 0 };
   const fail = (what, text) => { if (bad[what]++ < 3) console.log('FAIL ' + what + ': month ' + city.month + ', ' + text); };
 
+  // what a service gives, every house and every service of its kind asked: the residents shared by places, and with more
+  // visitors than places the same share less of its happiness
+  function slowGives() {
+    const out = new Map(), homes = city.buildings.filter((b) => b.type === 'house' && b.residents);
+    const reaches = (b, h) => distToRect(h.x + 0.5, h.y + 0.5, b.x, b.y, def(b).w, def(b).h) <= def(b).effect.radius;
+    const all = city.buildings.filter((b) => def(b).serves && isWorking(b));
+    for (const b of all) out.set(b, 0);
+    for (const h of homes) for (const type of new Set(all.map((b) => b.type))) {
+      const near = all.filter((b) => b.type === type && reaches(b, h)), places = near.reduce((n, b) => n + def(b).serves, 0);
+      for (const b of near) out.set(b, out.get(b) + h.residents * def(b).serves / places);
+    }
+    for (const b of all) { const v = out.get(b), n = def(b).serves; out.set(b, v > n ? Math.max(1, Math.round(def(b).effect.happy * n / v - 1e-6)) : def(b).effect.happy); }
+    return out;
+  }
+  let gives = null;
   // the rules of a house's happiness, every building asked
   function slowHappiness(h) {
     const cx = h.x + 0.5, cy = h.y + 0.5, best = {};
@@ -36,16 +51,20 @@ vm.runInContext(`var check = (() => {
       if (d.cover && !b.ruin && !b.closed && gap <= d.cover) covered = true;
       if (!d.effect || !isWorking(b) || gap > d.effect.radius) continue;
       if (b.type === 'factory') factories++;
-      if (!best[b.type] || Math.abs(d.effect.happy) > Math.abs(best[b.type])) best[b.type] = d.effect.happy;
+      const n = gives.has(b) ? gives.get(b) : d.effect.happy;
+      if (!best[b.type] || Math.abs(n) > Math.abs(best[b.type])) best[b.type] = n;
     }
     for (const t in best) sum += t === 'factory' ? Math.max(-HAPPY_FACTORY_MAX, best[t] - (factories - 1) * HAPPY_EXTRA_FACTORY) : best[t];
     if (covered) sum += HAPPY_FIRE_COVER;
     if (city.stats.unemployment > 0.02) sum -= Math.round(city.stats.unemployment * HAPPY_UNEMPLOYMENT);
     sum += (TAX_DEFAULT - city.tax) * HAPPY_TAX;
+    if (h.level === 2) sum -= 10;                  // a big home expects more (HOUSE_EXPECTS)
+    if (h.level === 3) sum -= 20;
     if (h.damaged) sum -= 100;
     return clamp(sum, 0, 100);
   }
   function happiness() {
+    gives = slowGives();
     for (const h of city.buildings) if (h.type === 'house') {
       done.happiness++;
       const p = houseHappiness(h), v = slowHappiness(h);

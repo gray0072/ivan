@@ -76,6 +76,7 @@ const WayOut = (() => {
     if (g.jobs) out.push(tr('jobs {n}', { n: points(g.jobs) }));
     return out;
   }
+  const crowd = (w) => tr('👥 {n} / {m}: too crowded', { n: number(w.n), m: number(w.all) });
   // a way: [what the button does, its figures]
   function words(w) {
     const pay = w.cost > 0 ? [money(w.cost)] : [];
@@ -93,7 +94,9 @@ const WayOut = (() => {
       case 'wall': return [tr('Build a wall on this shore'), [...pay, w.n ? tr('still in the water\'s reach: {n} of {all}', { n: w.n, all: w.all }) : tr('no flood gets past it')]];
       case 'place': return [tr('Build a fire station here'), [...pay, tr('it covers {n} of {all}', { n: w.n, all: w.all })]];
       case 'move': return [tr('Move: {name}', { name: tr(def(w.b).name) }), [...pay, tr('houses in its smoke: {n}', { n: w.n })]];
-      default: return [w.type === 'road' ? tr('Draw a road') : w.type === 'park' ? tr('Build a park') : w.type === 'shop' ? tr('Build a shop') : tr('Build a factory'),
+      case 'upgrade': return [tr('{name} → {next}', { name: tr(def(w.b).name), next: tr(nextLevelOf(w.b).name) }), [...pay, crowd(w), ...(w.short ? [] : gains(w.gain))]];
+      default: if (w.why === 'crowd') return [tr('One more: {name}', { name: tr(BUILDINGS[w.type].name) }), [...pay, crowd(w)]];
+        return [w.type === 'road' ? tr('Draw a road') : w.type === 'park' ? tr('Build a park') : w.type === 'shop' ? tr('Build a shop') : tr('Build a factory'),
         [...pay, w.why === 'road' ? tr('homes without a road: {n}', { n: w.n }) : w.why === 'work' ? tr('residents without work: {n}', { n: w.n }) : w.why === 'bare' ? tr('homes without a park: {n}', { n: w.n }) : tr('homes without a shop: {n}', { n: w.n })]];
     }
   }

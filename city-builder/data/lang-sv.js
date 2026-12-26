@@ -340,5 +340,29 @@ const TEXT_SV = {
   'homes without a park: {n}': 'hus utan park i närheten: {n}',
   'homes without a shop: {n}': 'hus utan affär i närheten: {n}',
   'Nothing to do now: wait a month.': 'Inget att göra nu: vänta en månad.',
-  'Time stands still while you decide.': 'Tiden står still medan du bestämmer dig.'
+  'Time stands still while you decide.': 'Tiden står still medan du bestämmer dig.',
+
+  // ---------- crowded services and third levels ----------
+  'Department Store': 'Varuhus',
+  'City Garden': 'Stadsträdgård',
+  'Everything under one roof: room for very many visitors, and a very wide reach.': 'Allt under ett tak: plats för väldigt många besökare och mycket lång räckvidd.',
+  'A big fountain, flowers and a pavilion: the best park, with room for a whole district.': 'En stor fontän, blommor och en paviljong: den bästa parken, med plats för en hel stadsdel.',
+  'Big home wants more': 'Stort hus vill ha mer',   // context: a minus in the list of what a house's happiness is made of
+  'Room for visitors': 'Plats för besökare',
+  'Visitors': 'Besökare',
+  'Visitors {n} / {m}: too crowded.': 'Besökare {n} / {m}: för trångt.',
+  'Upgrade it, or build one more nearby.': 'Uppgradera, eller bygg en till i närheten.',
+  'Build one more nearby.': 'Bygg en till i närheten.',
+  'The houses get {a} instead of {b}.': 'Husen får {a} i stället för {b}.',   // context: points of happiness
+  'One more': 'Bygg en till',   // context: a button with the price after it: builds another park, shop, school or stadium
+  'Show it': 'Visa',   // context: a button: goes to the crowded building on the map
+  'Too crowded: {name}': 'För trångt: {name}',
+  'Too crowded.': 'För trångt.',
+  '{name}: visitors {n} / {m}.': '{name}: besökare {n} / {m}.',
+  'Too crowded to make people happy.': 'För trångt för att göra folk glada.',
+  '{name} → {next}': '{name} → {next}',   // context: an upgrade: the building now and its next level
+  'One more: {name}': 'Bygg en till: {name}',
+  '👥 {n} / {m}: too crowded': '👥 {n} / {m}: för trångt',
+  'Visitors here: {n} / {m}': 'Besökare här: {n} / {m}',
+  '<b>Crowds:</b> a park, a shop, a school and a stadium have room for only so many visitors. A 👥 sign over one says that it is too crowded and makes people less happy than it could: upgrade it, or build one more nearby. People in big houses expect more than those in cottages.': '<b>Trängsel:</b> en park, en affär, en skola och en arena har bara plats för ett visst antal besökare. Skylten 👥 över en av dem betyder att det är för trångt och att den gör folk mindre glada än den kunde: uppgradera den, eller bygg en till i närheten. De som bor i stora hus vill ha mer än de som bor i stugor.'
 };

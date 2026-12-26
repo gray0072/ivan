@@ -5,7 +5,7 @@
 
 // counts up when the rules change so much that the months of older cities cannot be compared with new ones:
 // only a city started under this version sets records (core/storage.js)
-const RULES_VERSION = 2;
+const RULES_VERSION = 3;
 
 // ---------- the map and the camera ----------
 const MAP_SIZE = 48;            // tiles per side
@@ -60,6 +60,7 @@ const BIG_DAMAGE = 3;           // this many buildings burnt or damaged at once 
 
 // ---------- residents and jobs ----------
 const HOUSE_CAPACITY = [0, 4, 12, 40];   // residents per house level 1..3
+const HOUSE_TOP = HOUSE_CAPACITY.length - 1;   // the last level a house grows to
 const WORKER_SHARE = 0.35;      // share of the residents who work (the rest are kids and pensioners)
 const MOVE_IN_HAPPINESS = 25;   // nobody moves into a house less happy than this
 const LEAVE_HAPPINESS = 20;     // below this, a fifth of the residents leave every month
@@ -81,10 +82,16 @@ const UNHAPPY_CITY = 60;        // below this average the People card says that 
 // ---------- happiness (0..100 per house) ----------
 const HAPPY_BASE = 50;
 const HAPPY_UNEMPLOYMENT = 30;  // points lost at 100 % unemployment
-const HAPPY_TAX = 3;            // points per tax % above (lost) or below (won) TAX_DEFAULT
+const HAPPY_TAX = 5;            // points per tax % above (lost) or below (won) TAX_DEFAULT
 const HAPPY_FIRE_COVER = 5;     // inside a fire station's cover
 const HAPPY_EXTRA_FACTORY = 5;  // every factory nearby after the first, up to HAPPY_FACTORY_MAX
 const HAPPY_FACTORY_MAX = 40;
+const HOUSE_EXPECTS = [0, 0, -10, -20];   // a big home expects more: points by the house's level
+// Crowded services (`serves` in data/buildings.js): with more visitors than places a service gives its happiness × places / visitors.
+const CROWD_SIGN = 0.7;         // a sign stands over a service that gives this share of its happiness or less …
+const CROWD_SIGN_HOMES = 4;     // … and so keeps this many homes near it from growing, or unhappy
+const CROWD_SIGNS = 6;           // … on so many at most, the fullest: one put right makes room for the next
+const CROWD_TELL = 4;           // … and the People card names the crowd when it takes this many points of the average happiness
 
 // ---------- disasters ----------
 const DISASTER_MILESTONE = 1;   // disasters start once the city is a Village

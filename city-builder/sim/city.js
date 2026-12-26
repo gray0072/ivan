@@ -34,8 +34,22 @@ const effectMaps = {};                                        // type → Int8Ar
 for (const t in EFFECT_LABELS) effectMaps[t] = new Int8Array(MAP_SIZE * MAP_SIZE);
 const smokeMap = new Uint8Array(MAP_SIZE * MAP_SIZE);         // factories whose smoke reaches the tile
 const coverMap = new Uint8Array(MAP_SIZE * MAP_SIZE);         // 1: covered by a fire station
-const S_UP = 1, S_EFFECT = 2, S_COVER = 4;
-let effectSources = [], effectCity = null;                    // what the maps were made from: a building and its S_ flags and place, by turns
+
+// ---------- crowded services ----------
+// A service with `serves` is enough for that many visitors. The residents of a house are shared among the services of a
+// kind that reach it, by their places (a City Garden takes seven times a park's share), and a service with more visitors
+// than places gives each house places / visitors of its happiness.
+const placesMaps = {};                                        // type → the places of the working services reaching the tile
+let services = [];                                            // the working ones: { b, happy, serves, tiles, homes (those of its
+                                                              // tiles with a house), visitors, gives (points) }
+const fromMaps = {};                                          // type → which of `services` (+ 1) gives the tile its effect
+const serviceOf = new Map();                                  // building → its entry of `services`
+const visitLoad = new Float64Array(MAP_SIZE * MAP_SIZE);      // while sharing out: the visitors of a tile for one place
+
+const S_EFFECT = 1, S_COVER = 2;
+let effectSources = [], effectCity = null;                    // what the maps were made from: a building and its S_ flags, level and place, by turns
+let homeTiles = [], homePeople = [];                          // … the tile of every house, and its residents
+const homeAt = new Uint8Array(MAP_SIZE * MAP_SIZE);           // 1: a house stands there
 
 // the tiles whose middle is within `radius` of a w × h building at (0, 0), as [dx, dy, dx, dy, …]
 const reachShapes = {};
@@ -54,52 +68,178 @@ function eachInReach(b, d, radius, fn) {
     if (x >= 0 && y >= 0 && x < MAP_SIZE && y < MAP_SIZE) fn(y * MAP_SIZE + x);
   }
 }
-// makes the maps again when other buildings stand, work or are upgraded than the last time (it compares the list)
+const reachTiles = new WeakMap();                             // building → { at, tiles }: the tiles in its reach, until it moves or gets a level
+function tilesOf(b, d) {
+  const at = idx(b.x, b.y) * 8 + (b.up || 0), had = reachTiles.get(b);
+  if (had && had.at === at) return had.tiles;
+  const tiles = [];
+  eachInReach(b, d, d.effect.radius, (i) => { tiles.push(i); });
+  reachTiles.set(b, { at, tiles });
+  return tiles;
+}
+const sameList = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
+
+// makes the maps again when other buildings stand, work or have another level than the last time (it compares the list),
+// and shares the visitors out again when that or the residents of a home changed
 function updateEffects() {
-  const now = [];
+  const now = [], tiles = [], people = [];
   for (const b of city.buildings) {
-    const d = def(b), flags = (d.effect && isWorking(b) ? S_EFFECT : 0) + (d.cover && !b.ruin && !b.closed ? S_COVER : 0);
-    if (flags) now.push(b, flags + (b.up ? S_UP : 0) + idx(b.x, b.y) * 8);
+    if (b.type === 'house') { tiles.push(idx(b.x, b.y)); people.push(b.residents); continue; }
+    const d = def(b), flags = (d.effect && d.effect.happy && isWorking(b) ? S_EFFECT : 0) + (d.cover && !b.ruin && !b.closed ? S_COVER : 0);
+    if (flags) now.push(b, flags + (b.up || 0) * 4 + idx(b.x, b.y) * 64);
   }
-  if (city === effectCity && now.length === effectSources.length && now.every((v, i) => v === effectSources[i])) return;
-  effectSources = now;
-  effectCity = city;
+  const same = city === effectCity && sameList(now, effectSources), stay = same && sameList(tiles, homeTiles);
+  if (stay && sameList(people, homePeople)) return;
+  homePeople = people;
+  if (!same) {
+    effectSources = now;
+    effectCity = city;
+    mapSources(now);
+  }
+  if (!stay) {
+    homeTiles = tiles;
+    homeAt.fill(0);
+    for (const i of tiles) homeAt[i] = 1;
+    for (const s of services) s.homes = s.tiles.filter((i) => homeAt[i]);
+  }
+  shareVisitors(!stay);
+}
+// the maps that do not ask how many people live there: smoke, noise, cover, and the places of the services
+function mapSources(now) {
   for (const t in effectMaps) effectMaps[t].fill(0);
+  for (const t in placesMaps) placesMaps[t].fill(0);
   smokeMap.fill(0);
   coverMap.fill(0);
+  services = [];
+  serviceOf.clear();
   for (let k = 0; k < now.length; k += 2) {
     const b = now[k], d = def(b);
     if (now[k + 1] & S_COVER) eachInReach(b, d, d.cover, (i) => { coverMap[i] = 1; });
     if (!(now[k + 1] & S_EFFECT)) continue;
-    const map = effectMaps[b.type], happy = d.effect.happy, smokes = b.type === 'factory';
-    eachInReach(b, d, d.effect.radius, (i) => {
+    const map = effectMaps[b.type], happy = d.effect.happy, tiles = tilesOf(b, d);
+    if (d.serves) {
+      const places = placesMaps[b.type] || (fromMaps[b.type] = new Uint16Array(MAP_SIZE * MAP_SIZE), placesMaps[b.type] = new Uint32Array(MAP_SIZE * MAP_SIZE));
+      for (const i of tiles) places[i] += d.serves;
+      const s = { b, happy, serves: d.serves, tiles, homes: [], visitors: 0, gives: 0 };
+      services.push(s);
+      serviceOf.set(b, s);
+      continue;
+    }
+    const smokes = b.type === 'factory';
+    for (const i of tiles) {
       if (Math.abs(happy) > Math.abs(map[i])) map[i] = happy;
       if (smokes) smokeMap[i]++;
-    });
+    }
   }
+}
+// the visitors of every service and what it gives with so many; a kind's map is written again only when one of them
+// gives something else than before (or `all`). These maps are filled in where a house stands, nobody asks elsewhere
+function shareVisitors(all) {
+  for (const type in placesMaps) {
+    const places = placesMaps[type];
+    for (let k = 0; k < homeTiles.length; k++) { const i = homeTiles[k]; visitLoad[i] = places[i] ? homePeople[k] / places[i] : 0; }
+    let changed = all;
+    for (const s of services) {
+      if (s.b.type !== type) continue;
+      let sum = 0;
+      for (const i of s.homes) sum += visitLoad[i];
+      s.visitors = sum * s.serves;
+      // a half goes down, whatever the order of the sum left in its last digits
+      const gives = sum > 1 ? Math.max(1, Math.round(s.happy / sum - 1e-6)) : s.happy;
+      if (gives !== s.gives) { s.gives = gives; changed = true; }
+    }
+    if (!changed) continue;
+    const map = effectMaps[type], from = fromMaps[type];
+    for (const i of homeTiles) map[i] = from[i] = 0;
+    services.forEach((s, k) => { if (s.b.type === type) for (const i of s.homes) if (s.gives > map[i]) { map[i] = s.gives; from[i] = k + 1; } });
+  }
+}
+// a service as the crowd leaves it: { visitors, serves, gives, happy (what it gives with room for all), crowded }; null for
+// what serves nobody or does not work now
+function crowdOf(b) {
+  updateEffects();
+  const s = serviceOf.get(b);
+  return s ? { visitors: Math.round(s.visitors), serves: s.serves, gives: s.gives, happy: s.happy, crowded: s.gives < s.happy } : null;
+}
+// the visitors a service of numbers d would have at (x, y); `moving`: the building that is moved there
+function visitorsAt(type, d, x, y, moving) {
+  updateEffects();
+  const places = placesMaps[type], from = moving && serviceOf.get(moving), own = from && new Set(from.tiles);
+  let sum = 0;
+  eachInReach({ x, y }, d, d.effect.radius, (i) => {
+    const h = run.occ[i] && run.byId.get(run.occ[i]);
+    if (h && h.type === 'house' && h.residents) sum += h.residents * d.serves / ((places ? places[i] : 0) - (own && own.has(i) ? from.serves : 0) + d.serves);
+  });
+  return Math.round(sum);
+}
+// the service a tile's effect of a kind comes from
+function servedBy(type, i) { return effectMaps[type][i] ? services[fromMaps[type][i] - 1] || null : null; }
+// What the crowds take: { points: of the average resident's happiness, worst: the building that takes the most }. A
+// home that is at 100 anyway loses nothing.
+function crowdLoss() {
+  updateEffects();
+  let worst = null, most = 0, sum = 0;
+  const st = city.stats, by = new Map();
+  if (services.some((s) => s.gives < s.happy)) for (const h of city.buildings) {
+    if (h.type !== 'house' || !h.residents || h.happy >= 100) continue;
+    const i = idx(h.x, h.y);
+    let left = 100 - h.happy;
+    for (const type in placesMaps) {
+      const s = servedBy(type, i), lost = s && left ? Math.min(left, s.happy - s.gives) * h.residents : 0;
+      if (!lost) continue;
+      left -= lost / h.residents;
+      sum += lost;
+      by.set(s.b, (by.get(s.b) || 0) + lost);
+    }
+  }
+  for (const [b, v] of by) if (v > most) { most = v; worst = b; }
+  return { points: sum / Math.max(1, st.population), worst };
+}
+// The services that get a sign on the map: so crowded that they give CROWD_SIGN of their happiness or less, and that
+// CROWD_SIGN_HOMES homes in their reach wait for more of it; of several of a kind near each other only the fullest, and
+// CROWD_SIGNS at most.
+function crowdSigns() {
+  updateEffects();
+  const list = [];
+  for (const s of services) {
+    if (s.gives > s.happy * CROWD_SIGN) continue;
+    const map = effectMaps[s.b.type];
+    let n = 0;
+    for (const i of s.homes) {
+      const h = map[i] === s.gives && run.occ[i] ? run.byId.get(run.occ[i]) : null;
+      if (h && h.type === 'house' && h.residents && h.happy < (GROW_AT[h.level] || UNHAPPY_CITY)) n++;
+    }
+    if (n >= CROWD_SIGN_HOMES) list.push(s);
+  }
+  list.sort((p, q) => q.visitors / q.serves - p.visitors / p.serves || p.b.id - q.b.id);
+  const out = [];
+  for (const s of list) if (out.length < CROWD_SIGNS && !out.some((o) => o.b.type === s.b.type && o.tiles.includes(idx(s.b.x, s.b.y)))) out.push(s);
+  return out.map((s) => s.b);
 }
 
 // a house's happiness by the maps as they are (updateEffects first), at a tax of `tax` %; `parts` (or null) gets
-// what it is made of
+// what it is made of (crowded: the service a part comes from is too full and gives less than it could)
 function happinessOf(h, parts, tax = city.tax) {
   const i = idx(h.x, h.y);
   let sum = HAPPY_BASE;
-  const add = (text, delta) => { sum += delta; if (parts) parts.push({ text, delta }); };
+  const add = (text, delta, crowded) => { sum += delta; if (parts) parts.push(crowded ? { text, delta, crowded } : { text, delta }); };
   for (const type in effectMaps) {
     let delta = effectMaps[type][i];
     if (!delta) continue;
     // every factory after the first adds a little more smoke
     if (type === 'factory') delta -= Math.min(HAPPY_FACTORY_MAX + delta, (smokeMap[i] - 1) * HAPPY_EXTRA_FACTORY);
-    add(EFFECT_LABELS[type], delta);
+    const s = parts && placesMaps[type] ? servedBy(type, i) : null;
+    add(EFFECT_LABELS[type], delta, s && s.gives < s.happy ? s.b : null);
   }
   if (coverMap[i]) add('Fire station nearby', HAPPY_FIRE_COVER);
+  if (HOUSE_EXPECTS[h.level]) add('Big home wants more', HOUSE_EXPECTS[h.level]);
   const u = city.stats.unemployment;
   if (u > 0.02) add('Not enough jobs', -Math.round(u * HAPPY_UNEMPLOYMENT));
   if (tax !== TAX_DEFAULT) add(tax > TAX_DEFAULT ? 'High taxes' : 'Low taxes', (TAX_DEFAULT - tax) * HAPPY_TAX);
   if (h.damaged) add('Damaged', -100);
   return clamp(sum, 0, 100);
 }
-// a house's happiness and what it is made of: { value, parts: [{ text, delta }] }
+// a house's happiness and what it is made of: { value, parts: [{ text, delta, crowded }] }
 function houseHappiness(h) {
   updateEffects();
   const parts = [];
@@ -254,10 +394,10 @@ function houseMonth(h) {
   }
   const cap = HOUSE_CAPACITY[h.level];
   if (h.happy < LEAVE_HAPPINESS) h.residents -= Math.ceil(h.residents * 0.2);
-  if (h.level < 3 && h.residents >= cap && h.happy >= GROW_AT[h.level]) h.happyMonths++;
+  if (h.level < HOUSE_TOP && h.residents >= cap && h.happy >= GROW_AT[h.level]) h.happyMonths++;
   else h.happyMonths = 0;
   h.sadMonths = h.happy < SHRINK_HAPPINESS ? h.sadMonths + 1 : 0;
-  if (h.level < 3 && h.happyMonths >= GROW_AFTER[h.level] && city.stats.unemployment <= GROW_MAX_UNEMPLOYMENT && (h.level < 2 || effectMaps.school[idx(h.x, h.y)] > 0)) {
+  if (h.level < HOUSE_TOP && h.happyMonths >= GROW_AFTER[h.level] && city.stats.unemployment <= GROW_MAX_UNEMPLOYMENT && (h.level < 2 || effectMaps.school[idx(h.x, h.y)] > 0)) {
     h.level++;
     h.happyMonths = 0;
     GameEvents.emit('houseGrew', { b: h });
@@ -319,12 +459,14 @@ function monthStep() {
   Object.assign(st, moneyAt(city.tax));
   city.money += st.income - st.expense;
   city.month++;
+  if (city.month === city.helpUntil) run.statsDirty = true;        // the region's help has worn off: more newcomers again
   GameEvents.emit('month', { income: st.income, expense: st.expense });
   debtMonth(st.income - st.expense);
 
   // milestones
   while (city.milestone + 1 < MILESTONES.length && st.population >= MILESTONES[city.milestone + 1].pop) {
     city.milestone++;
+    run.statsDirty = true;                     // a bigger title draws more people
     const m = MILESTONES[city.milestone];
     const record = !Storage.counts(city) ? null : Storage.recordMilestone(city.difficulty, m.id, city.month, city.rescues);
     GameEvents.emit('milestone', { index: city.milestone, months: city.month, record });

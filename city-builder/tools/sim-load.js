@@ -32,10 +32,10 @@ function files() {
 }
 
 // the names the tools reach through ctx.api (a name the game does not have is left out)
-const API = ['MAP_SIZE', 'T_GRASS', 'T_WATER', 'T_FOREST', 'BUILDINGS', 'UPGRADED', 'MILESTONES', 'DIFFICULTY', 'DIFFICULTY_ORDER',
+const API = ['MAP_SIZE', 'T_GRASS', 'T_WATER', 'T_FOREST', 'BUILDINGS', 'LEVELS', 'MILESTONES', 'DIFFICULTY', 'DIFFICULTY_ORDER',
   'HOUSE_CAPACITY', 'WORKER_SHARE', 'MONTH_SECONDS', 'TAX_DEFAULT', 'TAX_MAX', 'TAX_PER_RESIDENT', 'TAX_PER_WORKER', 'HAPPY_TAX',
   'HAPPY_BASE', 'DRAW_JOBS_PER', 'DRAW_JOBS_MAX', 'DRAW_HAPPY_PER', 'GROW_AT', 'GROW_AFTER', 'MOVE_IN_HAPPINESS', 'ROAD_PRICE', 'BRIDGE_PRICE', 'FOREST_CLEAR_PRICE', 'BULLDOZE_PRICE', 'HIGHWAY_LEN',
-  'GameEvents', 'Storage', 'newCity', 'reindex', 'def', 'idx', 'inMap', 'isRoad', 'buildingAt', 'unlocked', 'upgradeUnlocked',
+  'GameEvents', 'Storage', 'newCity', 'reindex', 'def', 'idx', 'inMap', 'isRoad', 'buildingAt', 'unlocked', 'nextLevelOf', 'levelOpen', 'crowdOf', 'crowdLoss', 'crowdSigns', 'visitorsAt', 'worstCause', 'HOUSE_TOP', 'HOUSE_EXPECTS',
   'placeCheck', 'placeBuilding', 'lineTiles', 'linePlan', 'applyLine', 'upgradeCheck', 'upgrade', 'repair', 'repairAll', 'repairAllCost',
   'damagedBuildings', 'demolish', 'demolishCost', 'removeBuilding', 'isFlooded', 'updateLinks', 'roadsAround', 'refreshStats', 'updateEffects', 'effectMaps', 'houseHappiness',
   'coveringStation', 'coveringStations', 'isWorking', 'jobsOf', 'cityDraw', 'averageHappiness', 'freeHomes', 'homesShort', 'UNHAPPY_CITY', 'monthStep', 'cityUpdate', 'cityDate', 'trafficUpdate',
@@ -70,8 +70,7 @@ function load(opts = {}) {
   ctx.run = (code) => vm.runInContext(code, ctx);
   if (opts.eval) {
     ctx.run(opts.eval);
-    // the upgraded buildings' numbers are made from BUILDINGS when sim/state.js loads: make them again
-    ctx.run('for (const t in BUILDINGS) { const d = BUILDINGS[t]; if (d.upgrade) UPGRADED[t] = Object.assign({}, d, d.upgrade, { price: d.price + d.upgrade.price, upgrade: null }); }');
+    ctx.run('makeLevels()');      // the levels' numbers are made from BUILDINGS when sim/state.js loads: make them again
   }
   ctx.files = list;
   // Math.random of the context becomes a seeded generator; the game's own maps are seeded by newCity's seed

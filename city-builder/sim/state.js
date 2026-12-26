@@ -12,7 +12,7 @@ const T_GRASS = 0, T_WATER = 1, T_FOREST = 2;
 //   rules (RULES_VERSION it was started under; a city without it is older and sets no records),
 //   terrain: Uint8Array (T_*), road: Uint8Array (1 = road / bridge), highwayY,
 //   buildings: [{ id, type, x, y, level, residents, workers, happy, happyMonths, sadMonths,
-//                 damaged, fire (s burning, 0 = none), ruin, connected, variant, up (upgraded),
+//                 damaged, fire (s burning, 0 = none), ruin, connected, variant, up (how many levels it was given: 0, 1, 2 …),
 //                 and only when they mean something (absent = no): closed (no upkeep, no work, no effect), openedAt (the
 //                 month it was opened again), builtAt (the month it was built: until its end it can be undone), cut (the
 //                 forest tiles cut for it, for the undo), was (a burnt house's level), away and awayTill (its residents
@@ -49,14 +49,19 @@ function idx(x, y) { return y * MAP_SIZE + x; }
 function inMap(x, y) { return x >= 0 && y >= 0 && x < MAP_SIZE && y < MAP_SIZE; }
 function buildingAt(x, y) { return inMap(x, y) ? run.byId.get(run.occ[idx(x, y)]) || null : null; }
 function isRoad(x, y) { return inMap(x, y) && city.road[idx(x, y)] === 1; }
-// an upgraded building's numbers: its first version's, with what the upgrade changes put over them
-// (the price is the whole price paid, so a repair costs half of it)
-const UPGRADED = {};
-for (const t in BUILDINGS) {
-  const d = BUILDINGS[t];
-  if (d.upgrade) UPGRADED[t] = Object.assign({}, d, d.upgrade, { price: d.price + d.upgrade.price, upgrade: null });
+// a building's numbers by its level: LEVELS[type][0] is its first version, each next one the numbers before it with what
+// that level changes put over them (the price is the whole price paid, so a repair costs half of it)
+const LEVELS = {};
+function makeLevels() {
+  for (const t in BUILDINGS) {
+    const list = LEVELS[t] = [BUILDINGS[t]];
+    for (const l of BUILDINGS[t].levels || []) { const d = list[list.length - 1]; list.push(Object.assign({}, d, l, { price: d.price + l.price })); }
+  }
 }
-function def(b) { return b.up ? UPGRADED[b.type] : BUILDINGS[b.type]; }
+makeLevels();
+function def(b) { return LEVELS[b.type][b.up || 0]; }
+// the level a building can be given next, as data/buildings.js has it (price: this step's), or null
+function nextLevelOf(b) { return (BUILDINGS[b.type].levels || [])[b.up || 0] || null; }
 
 // rebuilds the tile index from the building list (after a load or a new map)
 function reindex() {
@@ -78,7 +83,5 @@ function unlocked(type) {
   const d = BUILDINGS[type] || TOOL_INFO[type];
   return !!d && (city.cheatUnlockAll || d.unlock <= city.milestone);
 }
-function upgradeUnlocked(type) {
-  const up = BUILDINGS[type] && BUILDINGS[type].upgrade;
-  return !!up && (city.cheatUnlockAll || up.unlock <= city.milestone);
-}
+// may a level (nextLevelOf) be bought in a city of this title?
+function levelOpen(l) { return !!l && (!!city.cheatUnlockAll || l.unlock <= city.milestone); }

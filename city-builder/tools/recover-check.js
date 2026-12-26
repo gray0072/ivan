@@ -24,11 +24,11 @@ const TRACE = process.argv.includes('--trace');
 // ----- the helpers of the cases: s is { g (the game), y (the highway's row), town (a city that stands already) } -----
 const of = (g, type) => g.city.buildings.filter((b) => b.type === type && !b.ruin);
 const road = (s, x0, x1, dy = 0) => s.g.applyLine('road', s.g.lineTiles(x0, s.y + dy, x1, s.y + dy));
-// builds up to n of a kind on free lots by a road, the nearest to (or the farthest from) the homes; as far as the money goes,
+// builds up to n of a kind on free lots by a road, the nearest to (or the farthest from) the homes, or to a building `by`; as far as the money goes,
 // down to the reserve a player keeps once he knows better
-function put(s, type, n, far) {
+function put(s, type, n, far, by) {
   const g = s.g, N = g.MAP_SIZE, d = g.BUILDINGS[type], hs = of(g, 'house');
-  const cx = hs.length ? hs.reduce((a, h) => a + h.x, 0) / hs.length : 12, cy = hs.length ? hs.reduce((a, h) => a + h.y, 0) / hs.length : s.y;
+  const cx = by ? by.x : hs.length ? hs.reduce((a, h) => a + h.x, 0) / hs.length : 12, cy = by ? by.y : hs.length ? hs.reduce((a, h) => a + h.y, 0) / hs.length : s.y;
   let done = 0;
   for (; done < n; done++) {
     g.updateLinks();
@@ -75,7 +75,7 @@ function firstRow(s) {
     while (x < g.MAP_SIZE && !g.isRoad(x, s.y)) x++;
     return g.applyLine('road', g.lineTiles(from, s.y, x - 1, s.y)) ? 2 : 0;
   }
-  return put(s, w.type, 1, w.type === 'factory') ? 2 : 0;
+  return put(s, w.type, 1, w.type === 'factory', w.why === 'crowd' ? w.b : null) ? 2 : 0;
 }
 // no chip: the trouble line on a building's own card. A factory whose smoke reaches homes: Move; a closed building: Open again
 function cardRow(s) {
@@ -114,7 +114,7 @@ function newStreet(s) {
 }
 
 // one month of a player who reads the People card: homes when people drive on, work when there is too little, a park when
-// the residents are not happy; with no money for work, empty homes are pulled down for half their price
+// the residents are not happy (or the crowded service it names); with no money for work, empty homes are pulled down for half their price
 function advice(s) {
   const g = s.g, st = g.city.stats;
   g.refreshStats();
@@ -124,7 +124,11 @@ function advice(s) {
     away(s, of(g, 'house').filter((h) => !h.residents).slice(-Math.ceil((g.BUILDINGS.shop.price + 100 - g.city.money) / 50)));
     put(s, 'shop', 1);
   }
-  if (g.averageHappiness() < g.UNHAPPY_CITY) put(s, 'park', 1);
+  if (g.averageHappiness() < g.UNHAPPY_CITY) {
+    // the card names the crowd when it is the strongest cause and shows the service: its card has both ways
+    const w = g.worstCause();
+    if (w && w.why === 'crowd') { s.rows.push('People card: crowd'); const c = g.upgradeCheck(w.b); if (c && c.ok && g.city.money >= c.cost + s.reserve) g.upgrade(w.b); else put(s, w.b.type, 1, false, w.b); } else put(s, 'park', 1);
+  }
 }
 
 // ----- the mistakes: what is done wrong, for how long, and what puts it right -----
@@ -155,6 +159,10 @@ const CASES = [
     wrong: (s) => { s.g.applyLine('bulldoze', [[7, s.y], [8, s.y]]); } },
   { name: 'everything closed that can be closed, and the work gone', town: true, months: 10,
     wrong: (s) => { s.g.city.money = 2000; away(s, of(s.g, 'shop')); s.g.city.buildings.filter(s.g.canClose).forEach(s.g.closeBuilding); } },
+  { name: 'one park and one shop for a whole town', town: true, months: 12,
+    wrong: (s) => { away(s, [...of(s.g, 'park').slice(1), ...of(s.g, 'shop').slice(1)]); put(s, 'factory', 3, true); s.g.city.money = 600; } },
+  { name: 'third levels a town cannot keep', town: true, months: 12,
+    wrong: (s) => { s.g.city.cheatUnlockAll = true; s.g.city.money = 1e6; for (const b of [...of(s.g, 'park'), ...of(s.g, 'shop')]) while (s.g.upgrade(b)); s.g.city.money = 0; } },
   // nobody does anything: the region has to help, and the city goes on
   { name: 'doing nothing: a town of stations nobody can pay', town: true, months: 30, wait: true,
     wrong: (s) => { s.g.city.money = 25000; put(s, 'fireStation', 20); s.g.city.money = 0; } }

@@ -100,14 +100,14 @@ const Screens = (() => {
     document.getElementById('msBigIcon').textContent = m.icon;
     document.getElementById('msTitle').textContent = tr('{name} is now a {title}!', { name: city.name, title: tr(m.name) });
     const opened = [...Object.keys(BUILDINGS), ...Object.keys(TOOL_INFO)].filter((k) => (BUILDINGS[k] || TOOL_INFO[k]).unlock === e.index);
-    const ups = Object.keys(BUILDINGS).filter((k) => BUILDINGS[k].upgrade && BUILDINGS[k].upgrade.unlock === e.index);
+    const ups = Object.keys(BUILDINGS).flatMap((k) => (BUILDINGS[k].levels || []).filter((l) => l.unlock === e.index));
     const lines = [];
     if (opened.length) lines.push(tr('New: {list}', { list: '<b>' + opened.map((k) => tr((BUILDINGS[k] || TOOL_INFO[k]).name)).join(', ') + '</b>' }));
-    if (ups.length) lines.push(tr('Upgrades: {list}', { list: '<b>' + ups.map((k) => tr(BUILDINGS[k].upgrade.name)).join(', ') + '</b>' }), tr('Tap a building to upgrade it.'));
+    if (ups.length) lines.push(tr('Upgrades: {list}', { list: '<b>' + ups.map((l) => tr(l.name)).join(', ') + '</b>' }), tr('Tap a building to upgrade it.'));
     // what draws people from now on: the title itself, and the attractions it opened
     lines.push(tr('A {title} is better known: {n} more newcomers every month.', { title: tr(m.name), n: DRAW_FAME[e.index] - DRAW_FAME[e.index - 1] }));
     const draws = opened.filter((k) => BUILDINGS[k] && BUILDINGS[k].draw).map((k) => BUILDINGS[k])
-      .concat(ups.filter((k) => BUILDINGS[k].upgrade.draw).map((k) => BUILDINGS[k].upgrade));
+      .concat(ups.filter((l) => l.draw));
     if (draws.length) lines.push(tr('New people will also come for: {list}', { list: draws.map((d) => tr(d.name) + ' +' + d.draw).join(', ') }));
     document.getElementById('msUnlocks').innerHTML = lines.join('<br>');
     document.getElementById('msTime').textContent = durationText(e.months);

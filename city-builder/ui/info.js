@@ -1,11 +1,11 @@
 'use strict';
 
 // City Builder — the card about the building picked on the map. From the top: what is wrong with it and the button that
-// helps (no road, damaged, closed, its smoke reaches houses, nobody wants to live here), its figures (a house: residents, happiness and what it is made of,
-// when it grows; others: workers, upkeep), the upgrade as a now → after table with its button (or when it opens),
+// helps (no road, damaged, closed, its smoke reaches houses, more visitors than places, nobody wants to live here), its figures (a house: residents, happiness and what it is made of,
+// when it grows; others: workers, visitors, upkeep), the next level as a now → after table with its button (or when it opens),
 // what can be done with it at any time, each with its figure (Close, Move, Demolish, or Undo in the month it was built),
 // and what the building is, last. A ruin: Rebuild. game.js opens it on a tap, refreshes it while it is open and gives it
-// onMove.
+// onMove and onShow.
 
 const Info = (() => {
   const card = document.getElementById('info');
@@ -21,11 +21,20 @@ const Info = (() => {
   const upkeepAt = (d) => Math.round(d.upkeep * DIFFICULTY[city.difficulty].upkeepMul);
   const box = (text, more = '') => '<div class="trouble"><div><p>' + text + '</p></div>' + more + '</div>';
 
+  // what a service gives now and would give at its next level, with the people who live round it: [now, then] or null.
+  // Asked again only when the city changed
+  let crowdKey = '', crowdPair = null;
+  function crowdNext() {
+    const key = [b.id, b.up, run.rev].join();
+    if (key !== crowdKey) { const c = crowdOf(b), z = c && crowdAt(b, b.up + 1); crowdKey = key; crowdPair = z ? [c.gives, z.gives] : null; }
+    return crowdPair;
+  }
+
   // the next level of a building: its numbers now and then, its name, text and title that opens it, and whether it can be
   // bought now; null when it has none. The only place here that knows how the levels are kept (data/buildings.js, sim/state.js)
   function nextLevel() {
-    const check = upgradeCheck(b), up = BUILDINGS[b.type].upgrade;
-    return check && { now: def(b), then: UPGRADED[b.type], name: up.name, desc: up.desc, unlock: up.unlock, open: upgradeUnlocked(b.type), cost: check.cost, ok: check.ok };
+    const check = upgradeCheck(b), up = nextLevelOf(b);
+    return check && { now: def(b), crowd: crowdNext(), then: LEVELS[b.type][b.up + 1], name: up.name, desc: up.desc, unlock: up.unlock, open: levelOpen(up), cost: check.cost, ok: check.ok };
   }
 
   // the lines of the next level's table: the figure of a building's numbers d, how it is written and which way is better.
@@ -34,14 +43,15 @@ const Info = (() => {
   const UPGRADE_ROWS = [
     { name: () => tr('Jobs'), of: (d) => d.jobs || 0, text: number, better: () => 1 },
     { name: () => tr('Reach, tiles'), of: reachOf, text: number, better: (d) => (d.effect && d.effect.happy < 0 ? -1 : 1) },
-    { name: () => tr('Happiness of the houses'), of: (d) => (d.effect ? d.effect.happy : 0), text: signed, better: () => 1 },
+    { name: () => tr('Happiness of the houses'), crowd: true, of: (d) => (d.effect ? d.effect.happy : 0), text: signed, better: () => 1 },
+    { name: () => tr('Room for visitors'), of: (d) => d.serves || 0, text: number, better: () => 1 },
     { name: () => tr('Newcomers a month'), of: (d) => d.draw || 0, text: signed, better: () => 1 },
     { name: () => tr('Upkeep a month'), of: upkeepAt, text: money, better: () => -1 }
   ];
-  function levelTable({ now, then }) {
+  function levelTable({ now, then, crowd }) {
     let html = '<table><tr><th></th><th>' + tr('Now') + '</th><th>' + tr('After') + '</th></tr>';
     for (const r of UPGRADE_ROWS) {
-      const a = r.of(now), z = r.of(then);
+      const [a, z] = r.crowd && crowd ? crowd : [r.of(now), r.of(then)];
       if (a === z) continue;
       html += '<tr><td>' + r.name() + '</td><td>' + r.text(a) + '</td><td class="' + ((z - a) * r.better(now) > 0 ? 'plus' : 'minus') + '">' + r.text(z) + '</td></tr>';
     }
@@ -60,7 +70,14 @@ const Info = (() => {
     else if (worst && worst.text === 'Not enough jobs') html += button('tool:shop', tr('Build a shop'), 'default');
     else if (!has('Park nearby')) html += button('tool:park', tr('Build a park'), 'default');
     else if (!has('Shop nearby')) html += button('tool:shop', tr('Build a shop'), 'default');
+    else if (fullest(hp)) html += button('crowd', tr('Show it') + ': ' + tr(def(fullest(hp)).name), 'default');
     return html + '</div>';
+  }
+  // the crowded service that takes the most from this house, or null
+  function fullest(hp) {
+    const lost = (p) => { const c = crowdOf(p.crowded); return c ? c.happy - c.gives : 0; };
+    const p = hp.parts.filter((q) => q.crowded).sort((p, q) => lost(q) - lost(p))[0];
+    return p ? p.crowded : null;
   }
   // the factories whose smoke reaches this house and that can be moved, the cheapest move first
   function smokers() {
@@ -84,8 +101,16 @@ const Info = (() => {
     eachInReach(b, d, r, (i) => { if (run.occ[i] && run.occ[i] !== b.id) near = true; });
     return near ? '' : tr('Nothing in its reach: it protects nobody.');
   }
+  // one more of the kind of a crowded service
+  const oneMore = (cls) => { const price = BUILDINGS[b.type].price; return button('tool:' + b.type, tr('One more') + ' · ' + money(price), price > city.money ? 'secondary' : cls); };
+  // more visitors than places: how many and what the houses lose by it, with one more of its kind as the way out (when the
+  // next level can be bought, both buttons stand under that level's table)
+  function crowdBox(c, canUp) {
+    const n = { n: number(c.visitors), m: number(c.serves) };
+    return box('👥 ' + tr('Visitors {n} / {m}: too crowded.', n) + ' <span class="how">' + tr('The houses get {a} instead of {b}.', { a: signed(c.gives), b: signed(c.happy) }) + ' ' + (canUp ? tr('Upgrade it, or build one more nearby.') : tr('Build one more nearby.')) + '</span>', canUp ? '' : oneMore('default'));
+  }
   // what is wrong with the building, with the way out
-  function trouble(hp) {
+  function trouble(hp, canUp) {
     if (b.fire) return box('🔥 ' + tr('On fire!'));
     if (b.damaged) return box('🔧 ' + tr('Damaged: it does not work until it is repaired.') + waiting(), button('repair', tr('Repair') + ' · ' + money(repairCost(b)), 'default') + short(repairCost(b)));
     if (b.closed) return box('🚫 ' + tr('Closed: no upkeep, no jobs, no effect.'), button('open', tr('Open again') + ' · ' + money(openCost(b)), openCost(b) > city.money ? 'secondary' : 'default') + short(openCost(b)));
@@ -93,18 +118,23 @@ const Info = (() => {
     if (d0().cover && crewAway(b)) return box('🚒 ' + tr('Its firefighters are on their way back. Months left: {n}.', { n: b.openedAt + CREW_MONTHS - city.month }));
     if (hp && Scene.unwanted(b)) return unwanted(hp);
     const wrong = misplaced();
-    return wrong && box(wrong);
+    if (wrong) return box(wrong);
+    const c = crowdOf(b);
+    return c && c.crowded ? crowdBox(c, canUp) : '';
   }
   const d0 = () => BUILDINGS[b.type];
   function growth(hp) {
     if (b.away && b.connected && !b.damaged) return '<p class="grow">' + (b.level < b.was ? tr('Residents who wait until it has grown back: {n}. Months left: {m}.', { n: b.away, m: waitMonths(b) }) : tr('Coming home this month: {n}.', { n: b.away })) + '</p>';
     const need = GROW_AT[b.level];
-    if (b.level >= 3 || b.damaged || !b.connected || Scene.unwanted(b)) return '';
+    if (b.damaged || !b.connected || Scene.unwanted(b)) return '';
+    // a service nearby that is too full keeps it from growing, or its people sad: which one, and the way to it
+    const full = hp.value < (need || UNHAPPY_CITY) && fullest(hp), way = full ? '<div class="full"><span>👥 ' + tr('Too crowded: {name}', { name: tr(def(full).name) }) + '</span>' + button('crowd', tr('Show it')) + '</div>' : '';
+    if (b.level >= HOUSE_TOP) return way;
     const text = b.level === 2 && !hp.parts.some((p) => p.text === 'School nearby') ? tr('Needs a school nearby to become an apartment block.')
       : hp.value < need || b.residents < HOUSE_CAPACITY[b.level] ? tr('It grows when it is full and its happiness is {n}.', { n: need })
       : city.stats.unemployment > GROW_MAX_UNEMPLOYMENT ? tr('It will grow when the city has work for everyone.')
       : tr('Happy and full — it will grow soon!');
-    return '<p class="grow">' + text + '</p>';
+    return '<p class="grow">' + text + '</p>' + way;
   }
 
   // what can always be done with it: what it does, its figure under it. A building in the wrong place has Move in orange
@@ -127,6 +157,7 @@ const Info = (() => {
     // what is wrong comes first; only a factory's next level is a way out itself (less smoke)
     const next = nextLevel(), canUp = next && next.open && works && (!wrong || b.type === 'factory');
     const head = (name, small) => '<h2><span>' + name + (small ? ' <small>' + small + '</small>' : '') + '</span><button class="x" data-act="close" tabindex="-1" aria-label="' + tr('Close') + '">✖</button></h2>';
+    const c = works && crowdOf(b);
     let html;
     if (b.ruin) {
       const cost = rebuildCost(b);
@@ -134,17 +165,18 @@ const Info = (() => {
         '<p class="fine">' + (house ? tr('It comes back as: {name}.', { name: tr(HOUSE_LEVEL_NAMES[rebuildLevel(b)]) }) : tr('It comes back as it was, for half the price.')) + '</p>';
     } else if (house) {
       const hp = houseHappiness(b);
-      html = head(tr(HOUSE_LEVEL_NAMES[b.level]), tr('Level') + ' ' + b.level + ' / 3') + trouble(hp) +
+      html = head(tr(HOUSE_LEVEL_NAMES[b.level]), tr('Level') + ' ' + b.level + ' / ' + HOUSE_TOP) + trouble(hp) +
         (works ? '<div class="pairs">' + row(tr('Residents'), b.residents + ' / ' + HOUSE_CAPACITY[b.level]) + row(tr('Happiness'), Math.round(hp.value)) + '</div>' +
         '<div class="happyBar"><div style="width:' + hp.value + '%;background:' + happyColor(hp.value) + '"></div></div>' +
-        '<ul class="parts">' + hp.parts.map((p) => '<li><span>' + tr(p.text) + '</span><b class="' + (p.delta >= 0 ? 'plus' : 'minus') + '">' + signed(p.delta) + '</b></li>').join('') + '</ul>' + growth(hp) : '');
+        '<ul class="parts">' + hp.parts.map((p) => '<li><span>' + tr(p.text) + (p.crowded ? ' 👥' : '') + '</span><b class="' + (p.delta >= 0 ? 'plus' : 'minus') + '">' + signed(p.delta) + '</b></li>').join('') + '</ul>' + growth(hp) : '');
     } else {
+      const visitors = c && !c.crowded ? row(tr('Visitors'), number(c.visitors) + ' / ' + number(c.serves)) : '';
       // the upkeep is a line of the upgrade's table when there is one
-      html = head(tr(d.name), d.jobs && works ? tr('Workers') + ' ' + b.workers + ' / ' + jobsOf(b) : '') + trouble(null) +
+      html = head(tr(d.name), d.jobs && works ? tr('Workers') + ' ' + b.workers + ' / ' + jobsOf(b) : '') + trouble(null, canUp) + visitors +
         (d.upkeep && !canUp && !b.closed ? row(tr('Upkeep a month'), money(upkeepAt(d))) : '');
     }
     if (canUp) html += '<div class="upgrade"><b>' + tr(next.name) + '</b>' + levelTable(next) + '<p class="desc">' + tr(next.desc) + '</p>' +
-      button('upgrade', tr('Upgrade') + ' · ' + money(next.cost), next.ok ? 'default' : 'secondary') + short(next.cost) + '</div>';
+      button('upgrade', tr('Upgrade') + ' · ' + money(next.cost), next.ok ? 'default' : 'secondary') + (c && c.crowded && (next.ok || city.money >= BUILDINGS[b.type].price) ? oneMore(next.ok ? 'secondary' : 'default') : '') + short(next.cost) + '</div>';
     html += deeds(wrong);
     if (isNew(b)) html += '<p class="fine undo">' + tr('Built this month: Undo gives the whole price back.') + '</p>';
     if (next && !next.open) html += '<p class="fine">🔒 ' + tr('{tool} opens when the city becomes a {title}', { tool: tr(next.name), title: tr(MILESTONES[next.unlock].name) }) + '</p>';
@@ -165,6 +197,7 @@ const Info = (() => {
     else if (act === 'open') { openBuilding(b); render(); }
     else if (act === 'demolish') { if (demolish(b)) close(); }
     else if (act === 'move' || act === 'moveSmoker') { const m = act === 'move' ? b : smokers()[0]; if (m) { close(); Info.onMove(m); } }
+    else if (act === 'crowd') { const full = fullest(houseHappiness(b)); if (full) Info.onShow(full); }
     else if (act === 'budget') { close(); Budget.open(); }
     else if (act.startsWith('tool:')) Toolbar.pick(act.slice(5), true);          // the pick closes the card
   });
@@ -177,5 +210,5 @@ const Info = (() => {
     render();
   }
 
-  return { open, close, refresh, onClose: () => {}, onMove: () => {}, get building() { return b; } };
+  return { open, close, refresh, onClose: () => {}, onMove: () => {}, onShow: () => {}, get building() { return b; } };
 })();

@@ -92,6 +92,9 @@ function whatIf(change) {
   return out;
 }
 const setClosed = (list, on) => () => { const was = list.map((b) => b.closed); for (const b of list) b.closed = on; return () => list.forEach((b, i) => { b.closed = was[i]; }); };
+const setLevel = (b, up) => () => { const was = b.up; b.up = up; return () => { b.up = was; }; };
+// a service's crowd (crowdOf) if it had `up` levels
+function crowdAt(b, up) { const back = setLevel(b, up)(), c = crowdOf(b); back(); updateEffects(); return c; }
 const setTax = (t) => () => { const was = city.tax; city.tax = t; return () => { city.tax = was; }; };
 // sold: gone from the count as a closed building is; the roads leave the upkeep
 const setSold = (list, roads) => () => {
@@ -119,23 +122,30 @@ const roadValue = (i) => Math.round((city.terrain[i] === T_WATER ? BRIDGE_PRICE 
 
 // ---------- which building the city can best do without ----------
 // What closing b costs the city, in newcomers a month: the happiness only it brings to the houses round it, the people
-// who come for it, the work. `n`: per type, how many working buildings of it reach each tile.
+// who come for it, the work. `n`: per type, the places (serves) of its working buildings that reach each tile; a station,
+// which is never crowded, counts as one place that is enough for all.
+const placesOf = (d) => d.serves || 1;
 function reachCounts() {
   const n = {};
   for (const b of city.buildings) {
     const d = def(b), r = d.cover || (d.effect && d.effect.radius);
     if (!r || b.closed || b.ruin) continue;
-    const map = n[b.type] || (n[b.type] = new Uint8Array(MAP_SIZE * MAP_SIZE));
-    eachInReach(b, d, r, (i) => { map[i]++; });
+    const map = n[b.type] || (n[b.type] = new Uint32Array(MAP_SIZE * MAP_SIZE));
+    eachInReach(b, d, r, (i) => { map[i] += placesOf(d); });
   }
   return n;
 }
 function lossOf(b, n) {
   const d = def(b), st = city.stats, r = d.cover || (d.effect && d.effect.radius), happy = d.cover ? HAPPY_FIRE_COVER : d.effect ? d.effect.happy : 0;
   let points = 0;
+  // the visitors for one place now; without b's places the others are that much fuller
+  const c = d.serves ? crowdOf(b) : null, load = c ? c.visitors / c.serves : 0, places = placesMaps[b.type];
+  const share = (left, need) => (left <= 0 ? 0 : need > left ? left / need : 1);
   if (r) eachInReach(b, d, r, (i) => {
     const h = run.occ[i] && run.byId.get(run.occ[i]);
-    if (h && h.type === 'house' && h.residents && (happy < 0 || n[b.type][i] === 1)) points += h.residents * happy;
+    if (!h || h.type !== 'house' || !h.residents) return;
+    const have = n[b.type][i], need = load * (places ? places[i] : 0);
+    points += h.residents * happy * (happy < 0 ? 1 : share(have, need) - share(have - placesOf(d), need));
   });
   const only = d.draw && !city.buildings.some((o) => o !== b && o.type === b.type && isWorking(o) && def(o).draw >= d.draw);
   return points / Math.max(1, st.population) / DRAW_HAPPY_PER + (only ? d.draw : 0) + Math.max(0, jobsOf(b) - Math.max(0, st.jobs - st.workforce)) / DRAW_JOBS_PER;
@@ -152,7 +162,7 @@ function closeList(deficit) {
     const b = left.splice(best, 1)[0], d = def(b), r = d.cover || (d.effect && d.effect.radius);
     list.push(b);
     need -= upkeepOf(b);
-    if (r) eachInReach(b, d, r, (i) => { n[b.type][i]--; });
+    if (r) eachInReach(b, d, r, (i) => { n[b.type][i] -= placesOf(d); });
   }
   // the ones that turned out not to be needed: the most missed first
   for (const b of list.slice().sort((p, q) => lossOf(q, n) - lossOf(p, n))) if (need + upkeepOf(b) <= 0) { list.splice(list.indexOf(b), 1); need += upkeepOf(b); }
@@ -214,7 +224,9 @@ function sellWays() {
     // its work must not be needed, nor that of the others in the list
     if (jobsOf(b) > free) continue;
     free -= jobsOf(b);
-    (idle[b.type + (b.up ? '2' : '')] = idle[b.type + (b.up ? '2' : '')] || []).push(b);
+    (idle[b.type + b.up] = idle[b.type + b.up] || []).push(b);
+    const d = def(b), r = d.cover || (d.effect && d.effect.radius);
+    if (r && !b.closed) eachInReach(b, d, r, (i) => { n[b.type][i] -= placesOf(d); });      // the next one is asked about without it
   }
   const roads = unusedRoads();
   if (roads.length >= 10) out.push(sellWay([], roads, 'roads'));
@@ -279,6 +291,14 @@ function peopleWays() {
   if (bare.length) add(share(bare) * BUILDINGS.park.effect.happy, pickTool('park', { why: 'bare', n: bare.length, at: crowded(bare) }));
   const noShop = homes.filter((h) => !effectMaps.shop[idx(h.x, h.y)] && h.happy < UNHAPPY_CITY);
   if (noShop.length) add(share(noShop) * BUILDINGS.shop.effect.happy, pickTool('shop', { why: 'noShop', n: noShop.length, at: crowded(noShop) }));
+  // services with more visitors than places: the next level of the one that costs the people the most, or one more near it
+  const crowd = crowdLoss();
+  if (crowd.points >= 1) {
+    const b = crowd.worst, c = crowdOf(b), up = nextLevelOf(b), more = { n: c.visitors, all: c.serves, b, why: 'crowd' };
+    if (levelOpen(up) && upgradeCheck(b)) add(crowd.points, way('upgrade', Object.assign({ cost: up.price, gain: whatIf(setLevel(b, b.up + 1)) }, more)));
+    // homes with none of its kind near them ask for one already: the same button once
+    if (!out.some((w) => w.act === 'tool' && w.type === b.type)) add(crowd.points * 0.9, pickTool(b.type, Object.assign({ at: b }, more)));
+  }
   // services that were closed
   const shut = city.buildings.filter((b) => b.closed && !b.ruin && !def(b).jobs && openCost(b) <= city.money);
   if (shut.length) add(5, way('open', { list: shut.slice(0, 1), cost: openCost(shut[0]), gain: whatIf(setClosed(shut.slice(0, 1), false)) }));
@@ -361,6 +381,8 @@ function helpedWays() {
     .filter((w) => w.gain.balance >= 0 || m.income < m.expense);
 }
 
+// what weighs the most on the residents now, whatever it costs to help: the strongest cause of peopleWays (the People card)
+function worstCause() { return peopleWays().reduce((a, b) => (a && a.score >= b.score ? a : b), null); }
 // The ways out of a trouble, the first the one to try first: at most three; what the money does not cover comes last
 function wayOut(t) {
   refreshStats();
@@ -378,6 +400,7 @@ function takeWay(w) {
   if (w.act === 'close') w.list.forEach(closeBuilding);
   else if (w.act === 'open') w.list.forEach(openBuilding);
   else if (w.act === 'tax') { city.tax = w.tax; run.happyDirty = true; }
+  else if (w.act === 'upgrade') upgrade(w.b);
   else if (w.act === 'rebuild') rebuild(w.list);
   else if (w.act === 'repair') repairAll();
   else if (w.act === 'wall') { for (const i of w.tiles) if (!placeBuilding('embankment', i % MAP_SIZE, (i / MAP_SIZE) | 0)) break; }

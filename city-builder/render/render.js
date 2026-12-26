@@ -91,7 +91,7 @@ const Renderer = (() => {
   }
   function buildingSprite(type, level, variant, ruin, up, closed) {
     const d = BUILDINGS[type];
-    const look = ruin ? 'ruins' : up ? type + '2' : type;
+    const look = ruin ? 'ruins' : up ? type + (up + 1) : type;
     const n = SPRITE_VARIANTS[look] || 1;
     const lv = look === 'house' ? level : 0;
     return sprite(look + ':' + lv + ':' + (variant % n) + ':' + d.w + 'x' + d.h + (closed ? ':closed' : ''), d.w, d.h, spriteHeight(look, lv),
@@ -456,12 +456,13 @@ const Renderer = (() => {
   function drawSky() {
     const t = run.time;
     for (const b of Scene.sky) {
-      if (b.type === 'factory' && isWorking(b)) {
+      const smoke = def(b).smoke;
+      if (smoke && isWorking(b)) {
         // a modern factory's filter lets out only a little white steam
-        const n = b.up ? 3 : 6;
+        const steam = smoke === 'steam', n = steam ? 3 : 6;
         for (let k = 0; k < n; k++) {
           const ph = (t * 0.3 + k / n + b.id * 0.13) % 1;
-          if (b.up) puff(b.x + 1.75 + ph * 0.6, b.y + 0.5 - ph * 0.3, 74 + ph * 30, 3 + ph * 6, 0.35 * (1 - ph), '#fafafa');
+          if (steam) puff(b.x + 1.75 + ph * 0.6, b.y + 0.5 - ph * 0.3, 74 + ph * 30, 3 + ph * 6, 0.35 * (1 - ph), '#fafafa');
           else puff(b.x + 1.75 + ph * 0.9, b.y + 0.5 - ph * 0.5, 74 + ph * 50, 4 + ph * 11, 0.4 * (1 - ph), '#c8c8c8');
         }
       }
@@ -527,7 +528,7 @@ const Renderer = (() => {
     c.drawImage(e.img, Math.round(x * screen.k + screen.tx) - r, Math.round(y * screen.k + screen.ty) - r);
   }
   function drawIcons(view) {
-    if (!Scene.marked.length && !view.overlay) return;
+    if (!Scene.marked.length && !Scene.full.length && !view.overlay) return;
     c.setTransform(1, 0, 0, 1, 0, 0);
     for (const b of Scene.marked) {
       if (b.fire) continue;
@@ -540,6 +541,8 @@ const Renderer = (() => {
       const h = b.happy;
       icon(b, h >= 70 ? '😀' : h >= 50 ? '🙂' : h >= MOVE_IN_HAPPINESS ? '😐' : '☹️', h >= 70 ? '#43a047' : h >= 50 ? '#9ccc65' : h >= MOVE_IN_HAPPINESS ? '#fdd835' : '#e53935');
     }
+    // a service with far more visitors than places: also with the faces, it is why they are sad
+    for (const b of Scene.full) if (!b.fire && !b.damaged && !b.ruin) icon(b, '👥', '#fb8c00');
     c.setTransform(screen.k, 0, 0, screen.k, screen.tx, screen.ty);
   }
 

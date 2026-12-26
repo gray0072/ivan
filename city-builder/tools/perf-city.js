@@ -62,7 +62,7 @@ var perfCity = (() => {
     updateLinks();
     for (const b of city.buildings) {
       if (b.type === 'house') { b.level = kind === 'town' ? randInt(1, 2) : randInt(1, 3); b.residents = Math.floor(HOUSE_CAPACITY[b.level] * rand(0.6, 1)); }
-      else if (BUILDINGS[b.type].upgrade && Math.random() < 0.33) b.up = true;
+      else if (BUILDINGS[b.type].levels && Math.random() < 0.33) b.up = b.id % 3 ? 1 : BUILDINGS[b.type].levels.length;
     }
     city.money = 50000;
     run.linksDirty = true;
@@ -75,7 +75,7 @@ var perfCity = (() => {
   function digest() {
     let h = 0;
     const mix = (v) => { h = Math.imul(h ^ (v | 0), 16777619) >>> 0; };
-    for (const b of city.buildings) { mix(b.id); mix(b.level); mix(b.residents); mix(Math.round(b.happy * 100)); mix(b.workers); mix(b.damaged ? 1 : 0); mix(b.ruin ? 1 : 0); mix(b.connected ? 1 : 0); mix(b.up ? 1 : 0); }
+    for (const b of city.buildings) { mix(b.id); mix(b.level); mix(b.residents); mix(Math.round(b.happy * 100)); mix(b.workers); mix(b.damaged ? 1 : 0); mix(b.ruin ? 1 : 0); mix(b.connected ? 1 : 0); mix(b.up); }
     const st = city.stats;
     return { month: city.month, money: Math.round(city.money), population: st.population, jobs: st.jobs, employed: st.employed, income: st.income, expense: st.expense,
       buildings: city.buildings.length, title: city.milestone, happy: h.toString(16) };

@@ -44,7 +44,7 @@ function placeBuilding(type, x, y) {
   const b = {
     id: city.nextId++, type, x, y, level: type === 'house' ? 1 : 0, residents: 0, workers: 0,
     happy: 50, happyMonths: 0, sadMonths: 0, damaged: false, fire: 0, ruin: false, connected: false,
-    variant: Math.floor(Math.random() * 8), up: false, builtAt: city.month
+    variant: Math.floor(Math.random() * 8), up: 0, builtAt: city.month
   };
   for (let ty = y; ty < y + d.h; ty++) for (let tx = x; tx < x + d.w; tx++) {
     const i = idx(tx, ty);
@@ -172,12 +172,12 @@ function applyLine(tool, tiles) {
 
 // ---------- the info panel's buttons ----------
 
-// can b be upgraded to its second version now? → { ok, cost, reason } (null: it has none)
+// can b be given its next level now? → { ok, cost, reason } (null: it has none)
 function upgradeCheck(b) {
-  const up = BUILDINGS[b.type].upgrade;
-  if (!up || b.up || b.ruin) return null;
+  const up = nextLevelOf(b);
+  if (!up || b.ruin) return null;
   const cost = up.price;
-  if (!upgradeUnlocked(b.type)) return { ok: false, cost, reason: 'Not unlocked yet' };
+  if (!levelOpen(up)) return { ok: false, cost, reason: 'Not unlocked yet' };
   if (b.fire || b.damaged) return { ok: false, cost, reason: 'Repair it first' };
   if (b.closed) return { ok: false, cost, reason: 'Open it first' };
   if (city.money < cost) return tooDear(cost);
@@ -188,7 +188,7 @@ function upgrade(b) {
   if (!c) return false;
   if (!c.ok) { refuse(c); return false; }
   city.money -= c.cost;
-  b.up = true;
+  b.up++;
   run.happyDirty = true;
   GameEvents.emit('upgraded', { b, cost: c.cost });
   return true;

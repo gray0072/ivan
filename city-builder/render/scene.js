@@ -18,11 +18,11 @@ const Scene = (() => {
   let list = [];                                   // the objects, back to front
   let waves = [];                                  // the water tiles with a ripple: [x, y, hash]
   let shore = null, terrain = null;                // the land tiles next to water (the water never changes in a city)
-  let sky = [], marked = [], houses = [];          // buildings with smoke or planes; with a 🚧, a 🔧 or a ☹️; the houses
+  let sky = [], marked = [], houses = [], full = [];   // buildings with smoke or planes; with a 🚧, a 🔧 or a ☹️; the houses; the crowded services
   let seenRev = -1, seenFlood = -1, seenCity = null;
 
-  // the look of a building as it stands now: its type, "2" when upgraded, or the ruins
-  function lookOf(b) { return b.ruin ? 'ruins' : b.up ? b.type + '2' : b.type; }
+  // the look of a building as it stands now: its type (+ 2, 3 … with a level, by b.up), or the ruins
+  function lookOf(b) { return b.ruin ? 'ruins' : b.up ? b.type + (b.up + 1) : b.type; }
   function heightOf(b) { return spriteHeight(lookOf(b), b.level); }
   // a house with room that nobody moves into: it is not happy enough
   function unwanted(b) {
@@ -111,7 +111,7 @@ const Scene = (() => {
     for (const b of city.buildings) {
       const o = buildingObject(b, was[idx(b.x, b.y)]);
       for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) at[idx(x, y)] = o;
-      if ((b.type === 'factory' || b.type === 'airport') && isWorking(b)) sky.push(b);
+      if ((def(b).smoke || b.type === 'airport') && isWorking(b)) sky.push(b);
       if (b.type === 'house') houses.push(b);
       if (!b.ruin && b.type !== 'embankment' && (b.damaged || (!b.connected && b.type !== 'park') || unwanted(b))) marked.push(b);
     }
@@ -133,6 +133,7 @@ const Scene = (() => {
         if (b && b.x === x && b.y === y) dirty.push([b.x0, b.y0, b.x1, b.y1]);
       }
     }
+    full = crowdSigns();
     setOrder();
     return dirty.length ? dirty : null;
   }
@@ -160,5 +161,5 @@ const Scene = (() => {
   const MAX_HEIGHT = Math.max(...Object.values(SPRITE_HEIGHT).flat()) + PAD;
 
   return { COLOUR, BRIDGE, WET, LINK, PAD, ground, lookOf, heightOf, unwanted, update, inFront,
-    get list() { return list; }, get waves() { return waves; }, get sky() { return sky; }, get marked() { return marked; }, get houses() { return houses; } };
+    get list() { return list; }, get waves() { return waves; }, get sky() { return sky; }, get marked() { return marked; }, get houses() { return houses; }, get full() { return full; } };
 })();

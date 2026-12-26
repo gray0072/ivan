@@ -2,11 +2,25 @@
 
 // City Builder — the People card (a tap on the population): how many people want to move in every month
 // and why (cityDraw in sim/city.js), with the one thing to do about it first; and the banner, at most once
-// a year, when they find no home or hardly anybody comes. game.js opens it and gives it onPick and onShowFaces.
+// a year, when they find no home or hardly anybody comes. game.js opens it and gives it onPick, onShowFaces and onShow.
 
 const People = (() => {
   const card = document.getElementById('people');
   let lastHtml = '';
+
+  // the crowded service that weighs the most on the residents: the strongest cause (cause) or not. Worked out again only
+  // when the city changed
+  let crowdKey = '', crowd = null;
+  function crowded() {
+    const key = [city.seed, run.rev, city.month, city.tax].join();
+    if (key !== crowdKey) {
+      crowdKey = key;
+      const loss = crowdLoss();
+      crowd = loss.points >= 1 ? { b: loss.worst, points: loss.points, cause: (worstCause() || {}).why === 'crowd' } : null;
+    }
+    return crowd;
+  }
+  const crowdText = (b) => { const c = crowdOf(b); return tr('{name}: visitors {n} / {m}.', { name: tr(def(b).name), n: number(c.visitors), m: number(c.serves) }); };
 
   // the first thing that keeps people away: { text, buttons: [[action, label]] }, or null when all is well
   function trouble() {
@@ -19,7 +33,9 @@ const People = (() => {
     const idle = st.workforce - st.employed;
     if (idle > 0) return { text: tr('No work for {n} of your residents.', { n: number(idle) }), buttons: [['factory', tr('Build a factory')], ['shop', tr('Build a shop')]] };
     const happy = averageHappiness();
-    if (st.population && happy < UNHAPPY_CITY) return { text: tr('The residents are not happy: {n} of 100.', { n: Math.floor(happy) }), buttons: [['faces', tr('Show the faces')]] };
+    const full = st.population && happy < UNHAPPY_CITY && crowded();
+    if (full && full.cause) return { text: tr('Too crowded to make people happy.') + ' ' + crowdText(full.b), buttons: [['crowd', tr('Show it')]] };
+    if (st.population && happy < UNHAPPY_CITY) return { text: tr('The residents are not happy: {n} of 100.', { n: Math.floor(happy) }), buttons: [['faces', tr('Show the faces')]], sad: true };
     return null;
   }
 
@@ -27,11 +43,21 @@ const People = (() => {
   function ideas() {
     const out = [];
     for (const t in BUILDINGS) {
-      const d = BUILDINGS[t], up = d.upgrade, own = city.buildings.filter((b) => b.type === t && !b.ruin);
+      const d = BUILDINGS[t], own = city.buildings.filter((b) => b.type === t && !b.ruin);
       if (d.draw && !own.length) { if (unlocked(t)) out.push(tr(d.name) + '\u00a0+' + d.draw); }
-      else if (up && up.draw && own.length && !own.some((b) => b.up) && upgradeUnlocked(t)) out.push(tr(up.name) + '\u00a0+' + (up.draw - (d.draw || 0)));
+      else if (own.length) {
+        // the best one's next level, when it brings more people than that one does
+        const best = own.reduce((a, b) => (b.up > a.up ? b : a)), up = nextLevelOf(best), had = def(best).draw || 0;
+        if (levelOpen(up) && up.draw > had) out.push(tr(up.name) + '\u00a0+' + (up.draw - had));
+      }
     }
     return out.length ? '<p class="more">' + tr('Would bring more people: {list}', { list: '<b>' + out.join(', ') + '</b>' }) + '</p>' : '';
+  }
+
+  // a service that is too full, when it is not the first trouble
+  function fuller() {
+    const full = crowded();
+    return full && full.points >= CROWD_TELL ? '<div class="full"><span>👥 ' + tr('Too crowded.') + ' ' + crowdText(full.b) + '</span><button class="btn secondary" data-act="crowd">' + tr('Show it') + '</button></div>' : '';
   }
 
   function signed(v) { return '<b class="' + (v > 0 ? 'plus' : 'minus') + '">' + (v < 0 ? '−' : '+') + Math.abs(v) + '</b>'; }
@@ -40,8 +66,8 @@ const People = (() => {
     const total = tr('Newcomers: {n} a month', { n: draw.total ? '+' + number(draw.total) : '0' });
     let html = '<h2>👥 ' + tr('People') + '<button class="x" data-act="close" aria-label="Close">✖</button></h2>';
     html += '<p class="lead' + (bad ? ' bad' : '') + '">' + (bad ? bad.text : total) + '</p>';
-    if (bad) html += '<div class="btnRow">' + bad.buttons.map(([act, text]) => '<button class="btn" data-act="' + act + '">' + text + '</button>').join('') + '</div><p class="sum">' + total + '</p>';
-    else html += ideas();
+    if (bad) html += '<div class="btnRow">' + bad.buttons.map(([act, text]) => '<button class="btn" data-act="' + act + '">' + text + '</button>').join('') + '</div>' + (bad.sad ? fuller() : '') + '<p class="sum">' + total + '</p>';
+    else html += fuller() + ideas();
     html += '<ul class="parts">' + draw.parts.map((p) => '<li><span>' + tr(p.text) + '</span>' + signed(p.delta) + '</li>').join('') + '</ul>';
     const homes = freeHomes();
     html += '<div class="places"><div class="row total"><span>' + tr('Free homes') + '</span><b>' + tr('{n} places', { n: number(homes.open) }) + '</b></div>';
@@ -55,6 +81,7 @@ const People = (() => {
     if (!b) return;
     close();
     if (b.dataset.act === 'faces') People.onShowFaces();
+    else if (b.dataset.act === 'crowd') { if (crowded()) People.onShow(crowded().b); }
     else if (b.dataset.act !== 'close') People.onPick(b.dataset.act);
   });
 
@@ -78,5 +105,5 @@ const People = (() => {
   function close() { card.hidden = true; }
   function refresh() { if (!card.hidden) render(); }
 
-  return { open, close, refresh, onPick: () => {}, onShowFaces: () => {}, get isOpen() { return !card.hidden; } };
+  return { open, close, refresh, onPick: () => {}, onShowFaces: () => {}, onShow: () => {}, get isOpen() { return !card.hidden; } };
 })();

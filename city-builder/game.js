@@ -56,11 +56,18 @@ function smokeReaches(x, y) {
   return n;
 }
 
-// the price (or why not) next to the pointer, or above a ghost waiting for ✔; a second line warns of a factory's smoke
+// how full a service would be where its ghost stands: 'Visitors here: 60 / 100'
+function visitorsHere(g) {
+  const d = moving ? def(moving) : BUILDINGS[g.type];
+  const n = d.serves ? visitorsAt(g.type, d, g.x, g.y, moving) : 0;
+  return n ? tr('Visitors here: {n} / {m}', { n: number(n), m: number(d.serves) }) : '';
+}
+
+// the price (or why not) next to the pointer, or above a ghost waiting for ✔; a second line warns of a factory's smoke or says how full a service would be
 let tipShown = '';        // the tip as it stands: it is touched only when it changes
 function updateTip(v) {
   const tip = $('tip');
-  let text = '', warn = '', bad = false, x = 0, y = 0;
+  let text = '', warn = '', note = '', bad = false, x = 0, y = 0;
   if (v.line && v.line.steps.length) {
     text = (v.line.tool === 'bulldoze' ? '🚜 ' : '') + costText(v.line.cost);
     bad = v.line.cost > 0 && v.line.cost > city.money;
@@ -70,20 +77,22 @@ function updateTip(v) {
     bad = !v.ghost.ok;
     const smoked = v.ghost.type === 'factory' && v.ghost.ok ? smokeReaches(v.ghost.x, v.ghost.y) : 0;
     if (smoked) warn = tr('Smoke would reach {n} houses', { n: smoked });
+    note = v.ghost.ok ? visitorsHere(v.ghost) : '';
   }
   if (text && pending) {
     const d = BUILDINGS[pending.type];
     [x, y] = Renderer.mapToScreen(pending.x + d.w / 2, pending.y + d.h / 2, spriteHeight(pending.type, 1) + 20);
-    x = Math.max(4, x - 30); if (warn) y -= 18;
+    x = Math.max(4, x - 30); if (warn || note) y -= 18;
   } else if (text && pointer) {
     x = pointer.x + 18; y = pointer.y + 14;
   } else text = '';
-  const now = text && text + warn + bad + x + ',' + y + ',' + window.innerWidth;
+  const now = text && text + warn + note + bad + x + ',' + y + ',' + window.innerWidth;
   if (now === tipShown) return;
   tipShown = now;
   if (!text) { tip.style.display = 'none'; return; }
   tip.textContent = text;
   if (warn) { const w = document.createElement('div'); w.className = 'warn'; w.textContent = warn; tip.appendChild(w); }
+  if (note) { const n = document.createElement('div'); n.className = 'note'; n.textContent = note; tip.appendChild(n); }
   tip.classList.toggle('bad', bad);
   tip.style.display = 'block';
   tip.style.left = Math.round(Math.min(x, window.innerWidth - tip.offsetWidth - 4)) + 'px';
@@ -241,10 +250,10 @@ function cheat(n) {
     startFlood();
     text = tr('Cheat: a flood');
   } else if (n === 8) {
-    for (const h of city.buildings) if (h.type === 'house' && !h.ruin) { h.level = Math.min(3, h.level + 1); h.residents = HOUSE_CAPACITY[h.level]; }
+    for (const h of city.buildings) if (h.type === 'house' && !h.ruin) { h.level = Math.min(HOUSE_TOP, h.level + 1); h.residents = HOUSE_CAPACITY[h.level]; }
     text = tr('Cheat: every house grows');
   } else if (n === 9) {
-    for (const b of city.buildings) if (BUILDINGS[b.type].upgrade && !b.ruin) b.up = true;
+    for (const b of city.buildings) if (!b.ruin) b.up = LEVELS[b.type].length - 1;
     text = tr('Cheat: every building upgraded');
   } else if (n === 0) {
     city.cheatUnlockAll = true;
@@ -358,6 +367,7 @@ $('placeNo').addEventListener('click', () => { const once = pending && pending.o
 mouseOnly($('confirmBar'));
 Toolbar.onPick = (t) => { clearPlacing(); if (t) closeCards(); };
 Info.onMove = WayOut.onMove = startMove;
+Info.onShow = People.onShow = (b) => { const d = def(b); closeCards(); Renderer.centerOn(b.x + d.w / 2, b.y + d.h / 2); Info.open(b); };
 WayOut.onPlace = (w) => propose(w.type, w.x, w.y);
 WayOut.onTool = (w) => { Toolbar.pick(w.type, true); if (w.at) Renderer.centerOn(w.at.x + 0.5, w.at.y + 0.5); };
 Hud.onTrouble = (kind) => { Toolbar.pick(null); clearPlacing(); closeCards(); WayOut.open(kind); };

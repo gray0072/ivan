@@ -8,24 +8,24 @@
 //   node city-builder/tools/whatif/plan2.js --case builder,thrifty --difficulty easy,medium,hard --seeds 5 --months 700
 //   node city-builder/tools/whatif/plan2.js --timeline builder     what is bought in every ten real minutes of one city
 //   node city-builder/tools/whatif/plan2.js --tune "M[5].pop = 9000; B.zoo.price = 20000"     other numbers for a run
-//   node city-builder/tools/whatif/plan2.js --set HAPPY_TAX=5 --act 5     a constant of the game for a run; the seconds a build takes
+//   node city-builder/tools/whatif/plan2.js --set HAPPY_BASE=45 --act 5    a constant of the game for a run; the seconds a build takes
 //   node city-builder/tools/whatif/plan2.js --list          the cases and what each one does
 //
 //   node city-builder/tools/bot.js --profile careful --difficulty medium --seeds 3 --months 600 \
-//        --set FIRE_SPREAD_GAP=0,FIRE_SPREAD_CHANCE=0.25,HAPPY_TAX=5 --eval @city-builder/tools/whatif/plan2.js
+//        --set FIRE_SPREAD_GAP=0,FIRE_SPREAD_CHANCE=0.25 --eval @city-builder/tools/whatif/plan2.js
 //                                                          the same rules under the bot's own table (the case "builder")
 //
 // How it works. Run by Node it is the runner: it loads tools/bot.js with this very file as its --eval and plays the
-// cases in six processes. Run inside the game's context (by --eval) it is the rules: it replaces monthStep, the effect
-// maps and the fire roll, adds the buildings to BUILDINGS, and adds a "mayor" that buys what the bot does not know
+// cases in six processes. Run inside the game's context (by --eval) it is the rules: it replaces monthStep and
+// the fire roll, adds the buildings to BUILDINGS, and adds a "mayor" that buys what the bot does not know
 // (the new buildings, the levels, the projects of a title) once a month under the policy of a case. The bot itself
 // (profile careful, slow, greedy …) still lays the streets and builds the homes, the factories, the shops and parks by
 // reach, the schools and the fire stations; it repairs, and takes the first way out of a debt.
 //
-// It stands on the game as sessions S1 and R1 left it (the newcomers' flow, tight money; the region's help, close and
-// open again, move, residents who wait, rebuild: the cases with a mistake are profiles of tools/bot.js now)
-// and carries its own copy of plan 1's rules that are not built yet: crowded services (S2), a title's project (S4), fires
-// that grow with the city (S5).
+// It stands on the game as sessions S1, R1 and S2 left it (the newcomers' flow, tight money; the region's help, close and
+// open again, move, rebuild; crowded services, the levels of a building, big homes that expect more: the cases with a
+// mistake and the answers to a crowd are profiles of tools/bot.js now) and carries its own copy of plan 1's rules that are
+// not built yet: a title's project (S4), fires that grow with the city (S5).
 // Not modelled, so not proven: the shore (a harbour, a hotel and a beach stand anywhere here; a hotel's sights are
 // counted from the city's buildings, with two taken for the nature round it), nature's bonus, the wishes, the kinds of
 // map, the trees planted.
@@ -40,7 +40,7 @@ if (typeof BUILDINGS !== 'undefined') {
   var P2 = {
     fame: [0, 2, 4, 7, 9, 12, 15],                // newcomers a month for the title (DRAW_FAME, seven titles)
     growAt: [0, 60, 75, 85], growAfter: [0, 3, 6, 9],   // a full house grows at this happiness after this many months
-    expects: [0, 0, -10, -20, -30],                // a bigger home expects more: points of happiness by the house's level
+    expects4: -30,                                // what a tower expects more: points of happiness (HOUSE_EXPECTS has the others)
     fireBuildings: { easy: 900, medium: 500, hard: 300 },
     harbourPer: [0, 15, 40],                      // $ a month per level of every working factory: a harbour, a container port
     hotelPer: [0, 80, 220]                        // $ a month per sight: a hotel, a grand hotel
@@ -55,37 +55,32 @@ if (typeof BUILDINGS !== 'undefined') {
     { id: 'bigcity', name: 'Big City', pop: 4000, needs: [['amuse', 0], ['zoo', 0], ['tvTower', 0]] },
     { id: 'metropolis', name: 'Metropolis', pop: 8000, needs: [['airport', 0], ['stadium', 1]] },
     // the last title asks for all of these: the City Hall and the three landmarks
-    { id: 'capital', name: 'Capital', pop: 12000, all: [['hall', 3], ['amuse', 0], ['zoo', 0], ['tvTower', 0]] }
+    { id: 'capital', name: 'Capital', pop: 12000, all: [['hall', 2], ['amuse', 0], ['zoo', 0], ['tvTower', 0]] }
   ].forEach(function (m) { MILESTONES.push(m); });
 
-  // ---------- the buildings: plan 1's numbers that are not in the game yet (S2, S4), then plan 2's ----------
-  HOUSE_CAPACITY[4] = 100;                        // the fourth level: a tower
+  // ---------- the buildings: what changes for the ones the game has, then plan 2's new ones ----------
+  HOUSE_CAPACITY[4] = 100; HOUSE_EXPECTS[4] = P2.expects4;   // the fourth level: a tower
   var B = BUILDINGS;
-  B.shop.serves = 120;
-  Object.assign(B.shop.upgrade, { serves: 500,
-    up3: { name: 'Department Store', price: 12000, unlock: 4, upkeep: 150, jobs: 80, effect: { radius: 12, happy: 18 }, serves: 1500 } });
-  B.factory.upgrade.up3 = { name: 'High-Tech Plant', price: 7000, unlock: 4, upkeep: 160, jobs: 130, effect: { radius: 0, happy: 0 } };   // no smoke at all
-  B.park.serves = 100;
-  Object.assign(B.park.upgrade, { serves: 300,
-    up3: { name: 'City Garden', price: 5000, unlock: 3, upkeep: 80, effect: { radius: 8, happy: 24 }, serves: 900 } });
-  B.school.unlock = 1; B.school.serves = 400; B.school.upgrade.serves = 1200;
-  B.stadium.serves = 2000; B.stadium.sight = true;
-  Object.assign(B.stadium.upgrade, { serves: 5000, unlock: 3, price: 30000 });
+  B.shop.levels[1].unlock = 4;                    // the Department Store opens at Big City
+  B.factory.levels.push({ name: 'High-Tech Plant', price: 7000, unlock: 4, upkeep: 160, jobs: 130, effect: { radius: 0, happy: 0 } });   // no smoke at all
+  B.school.unlock = 1;
+  B.stadium.sight = true;
+  Object.assign(B.stadium.levels[0], { unlock: 3, price: 30000 });
   B.airport.price = 60000;
-  Object.assign(B.airport.upgrade, { unlock: 5, price: 100000 });
+  Object.assign(B.airport.levels[0], { unlock: 5, price: 100000 });
   // new
   B.hall = { name: 'Village Hall', w: 2, h: 2, price: 800, upkeep: 30, jobs: 5, unlock: 1, burns: true, draw: 2,
-    upgrade: { name: 'Town Hall', price: 3500, unlock: 2, upkeep: 100, jobs: 15, draw: 4,
-      up3: { name: 'City Hall', price: 100000, unlock: 5, upkeep: 500, jobs: 40, draw: 7 } } };
+    levels: [{ name: 'Town Hall', price: 3500, unlock: 2, upkeep: 100, jobs: 15, draw: 4 },
+      { name: 'City Hall', price: 100000, unlock: 5, upkeep: 500, jobs: 40, draw: 7 }] };
   B.clinic = { name: 'Clinic', w: 2, h: 2, price: 3000, upkeep: 150, jobs: 15, unlock: 2, burns: true, effect: { radius: 8, happy: 5 }, serves: 600,
-    upgrade: { name: 'Hospital', price: 20000, unlock: 3, upkeep: 450, jobs: 60, effect: { radius: 12, happy: 8 }, serves: 2500, towers: true } };
+    levels: [{ name: 'Hospital', price: 20000, unlock: 3, upkeep: 450, jobs: 60, effect: { radius: 12, happy: 8 }, serves: 2500, towers: true }] };
   B.office = { name: 'Office', w: 1, h: 1, price: 2000, upkeep: 60, jobs: 40, unlock: 3, burns: true, wantsUni: true,
-    upgrade: { name: 'Office Tower', price: 8000, unlock: 4, upkeep: 200, jobs: 120,
-      up3: { name: 'Skyscraper', price: 30000, unlock: 5, upkeep: 600, jobs: 300, draw: 2 } } };
+    levels: [{ name: 'Office Tower', price: 8000, unlock: 4, upkeep: 200, jobs: 120 },
+      { name: 'Skyscraper', price: 30000, unlock: 5, upkeep: 600, jobs: 300, draw: 2 }] };
   B.harbour = { name: 'Harbour', w: 2, h: 2, price: 4000, upkeep: 100, jobs: 50, unlock: 2, burns: true, trade: 1,
-    upgrade: { name: 'Container Port', price: 25000, unlock: 4, upkeep: 300, jobs: 120, trade: 2 } };
+    levels: [{ name: 'Container Port', price: 25000, unlock: 4, upkeep: 300, jobs: 120, trade: 2 }] };
   B.hotel = { name: 'Hotel', w: 1, h: 1, price: 3000, upkeep: 80, jobs: 15, unlock: 3, burns: true, guests: 1,
-    upgrade: { name: 'Grand Hotel', price: 20000, unlock: 4, upkeep: 250, jobs: 40, guests: 2 } };
+    levels: [{ name: 'Grand Hotel', price: 20000, unlock: 4, upkeep: 250, jobs: 40, guests: 2 }] };
   B.amuse = { name: 'Amusement Park', w: 3, h: 3, price: 60000, upkeep: 500, jobs: 40, unlock: 3, burns: true, draw: 6, effect: { radius: 10, happy: 6 }, serves: 4000, sight: true };
   B.zoo = { name: 'Zoo', w: 3, h: 3, price: 45000, upkeep: 400, jobs: 30, unlock: 3, burns: true, draw: 3, effect: { radius: 12, happy: 10 }, serves: 4000, sight: true };
   B.tvTower = { name: 'TV Tower', w: 1, h: 1, price: 50000, upkeep: 450, jobs: 10, unlock: 3, burns: true, draw: 2, everyHouse: 3, sight: true };
@@ -100,77 +95,32 @@ if (typeof BUILDINGS !== 'undefined') {
   ['clinic', 'amuse', 'zoo'].forEach(function (t) { effectMaps[t] = new Int8Array(NN * NN); });
   EFFECT_LABELS.clinic = 'Clinic nearby'; EFFECT_LABELS.amuse = 'Amusement park'; EFFECT_LABELS.zoo = 'Zoo nearby';
 
-  // ---------- levels: b.up is false, true (the second) or 3 ----------
-  var p2Up3 = {};
-  def = function (b) {
-    if (!b.up) return BUILDINGS[b.type];
-    var u = UPGRADED[b.type];
-    if (b.up !== 3) return u;
-    return p2Up3[b.type] || (p2Up3[b.type] = Object.assign({}, u, u.up3, { price: u.price + u.up3.price, up3: null }));
-  };
-  // ---------- crowded services (plan 1, S2) in the effect maps ----------
-  var p2Count = {};                               // type -> the places (serves) of the working services of the type that reach a tile:
-                                                  // the people of a house are shared among them by their places, not one share each
-  var p2Res = new Uint16Array(NN * NN);           // residents on a tile
+  // ---------- what the game's effect maps do not know: a hospital's towers, a university's offices, the TV tower ----------
+  makeLevels();
   var p2Hosp = new Uint8Array(NN * NN);           // a hospital reaches the tile
   var p2Uni = new Uint8Array(NN * NN);            // a university reaches the tile
   var p2Every = 0;                                // the TV tower: points for every house
+  var p2Effects = updateEffects;
   updateEffects = function () {
-    var t, k, b, d, list = [];
-    for (t in effectMaps) effectMaps[t].fill(0);
-    for (t in p2Count) p2Count[t].fill(0);
-    smokeMap.fill(0); coverMap.fill(0); p2Res.fill(0); p2Hosp.fill(0); p2Uni.fill(0); p2Every = 0;
-    for (k = 0; k < city.buildings.length; k++) {
-      b = city.buildings[k]; d = def(b);
-      if (b.type === 'house') { p2Res[idx(b.x, b.y)] = b.residents; continue; }
-      if (d.cover && !b.ruin && !b.closed) eachInReach(b, d, d.cover, function (i) { coverMap[i] = 1; });
-      if (!isWorking(b)) continue;
-      if (d.everyHouse) p2Every = Math.max(p2Every, d.everyHouse);
-      if (d.effect && d.effect.happy) list.push(b);
-    }
-    list.forEach(function (b) {
+    p2Effects();
+    p2Hosp.fill(0); p2Uni.fill(0); p2Every = 0;
+    city.buildings.forEach(function (b) {
       var d = def(b);
-      if (!d.serves) return;
-      var c = p2Count[b.type] || (p2Count[b.type] = new Uint32Array(NN * NN));
-      eachInReach(b, d, d.effect.radius, function (i) { c[i] += d.serves; });
+      if ((!d.towers && !d.everyHouse && !(b.type === 'school' && b.up)) || !isWorking(b)) return;
+      if (d.everyHouse) p2Every = Math.max(p2Every, d.everyHouse);
       if (d.towers) eachInReach(b, d, d.effect.radius, function (i) { p2Hosp[i] = 1; });
-      if (b.type === 'school' && b.up) eachInReach(b, d, d.effect.radius, function (i) { p2Uni[i] = 1; });
-    });
-    list.forEach(function (b) {
-      var d = def(b), f = 1;
-      if (d.serves) {
-        var v = 0, c = p2Count[b.type];
-        eachInReach(b, d, d.effect.radius, function (i) { if (p2Res[i]) v += p2Res[i] * d.serves / c[i]; });
-        b.visitors = Math.round(v);
-        if (v > d.serves) f = d.serves / v;
-      }
-      var happy = Math.round(d.effect.happy * f) || (d.effect.happy > 0 ? 1 : -1), map = effectMaps[b.type], smokes = b.type === 'factory';
-      eachInReach(b, d, d.effect.radius, function (i) {
-        if (Math.abs(happy) > Math.abs(map[i])) map[i] = happy;
-        if (smokes) smokeMap[i]++;
-      });
+      if (b.type === 'school') eachInReach(b, d, d.effect.radius, function (i) { p2Uni[i] = 1; });
     });
   };
+  // the TV tower's points are put into the parts before the sum is cut to 0 … 100
+  var p2Happiness = happinessOf;
   happinessOf = function (h, parts, tax) {
-    if (tax === undefined) tax = city.tax;
-    var i = idx(h.x, h.y), sum = HAPPY_BASE;
-    var add = function (text, delta) { sum += delta; if (parts) parts.push({ text: text, delta: delta }); };
-    for (var type in effectMaps) {
-      var delta = effectMaps[type][i];
-      if (!delta) continue;
-      if (type === 'factory') delta -= Math.min(HAPPY_FACTORY_MAX + delta, (smokeMap[i] - 1) * HAPPY_EXTRA_FACTORY);
-      add(EFFECT_LABELS[type], delta);
-    }
-    if (coverMap[i]) add('Fire station nearby', HAPPY_FIRE_COVER);
-    if (p2Every) add('TV tower', p2Every);
-    if (P2.expects[h.level]) add('A big home expects more', P2.expects[h.level]);
-    var u = city.stats.unemployment;
-    if (u > 0.02) add('Not enough jobs', -Math.round(u * HAPPY_UNEMPLOYMENT));
-    if (tax !== TAX_DEFAULT) add(tax > TAX_DEFAULT ? 'High taxes' : 'Low taxes', (TAX_DEFAULT - tax) * HAPPY_TAX);
-    if (h.damaged) add('Damaged', -100);
-    return clamp(sum, 0, 100);
+    if (!p2Every) return p2Happiness(h, parts, tax);
+    var l = parts || [];
+    p2Happiness(h, l, tax);
+    l.push({ text: 'TV tower', delta: p2Every });
+    return clamp(l.reduce(function (s, p) { return s + p.delta; }, HAPPY_BASE), 0, 100);
   };
-  houseHappiness = function (h) { updateEffects(); var parts = []; return { value: happinessOf(h, parts), parts: parts }; };
   // an office far from every university fills only half of its desks
   jobsOf = function (b) {
     if (!isWorking(b)) return 0;
@@ -215,9 +165,9 @@ if (typeof BUILDINGS !== 'undefined') {
     for (i = 0; i < city.buildings.length; i++) {
       var b = city.buildings[i], d = def(b);
       if (!isWorking(b)) continue;
-      if (b.type === 'factory') fac += b.up === 3 ? 3 : b.up ? 2 : 1;
+      if (b.type === 'factory') fac += (b.up || 0) + 1;
       if (d.guests) hotels++;
-      if ((d.sight || (b.type === 'hall' && b.up === 3)) && !seenSight[b.type]) { seenSight[b.type] = 1; sights++; }
+      if ((d.sight || (b.type === 'hall' && b.up === 2)) && !seenSight[b.type]) { seenSight[b.type] = 1; sights++; }
     }
     for (i = 0; i < city.buildings.length; i++) earned += p2Income(city.buildings[i], fac, sights, hotels);
     return earned;
@@ -247,7 +197,7 @@ if (typeof BUILDINGS !== 'undefined') {
       var cap = HOUSE_CAPACITY[g.level], at = idx(g.x, g.y);
       if (g.level < 4 && g.residents >= cap && g.happy >= GROW_AT[g.level]) g.happyMonths++; else g.happyMonths = 0;
       g.sadMonths = g.happy < SHRINK_HAPPINESS ? g.sadMonths + 1 : 0;
-      var gate = g.level < 2 || (g.level === 2 ? !!p2Count.school && p2Count.school[at] > 0 : p2Hosp[at] === 1);
+      var gate = g.level < 2 || (g.level === 2 ? effectMaps.school[at] > 0 : p2Hosp[at] === 1);
       if (g.level < 4 && g.happyMonths >= GROW_AFTER[g.level] && st.unemployment <= GROW_MAX_UNEMPLOYMENT && gate) {
         g.level++; g.happyMonths = 0;
         GameEvents.emit('houseGrew', { b: g });
@@ -285,11 +235,11 @@ if (typeof BUILDINGS !== 'undefined') {
     p2.cur = { acts: 0, buys: [], short: false };
   };
 
-  // does the city have one of the alternatives of a title's project: [[type, level 0 | 1 | 3], …]
+  // does the city have one of the alternatives of a title's project: [[type, levels bought 0 | 1 | 2], …]
   p2Has = function (needs) {
     if (!needs) return true;
     return needs.some(function (n) {
-      return city.buildings.some(function (b) { return b.type === n[0] && !b.ruin && (n[1] === 0 || (n[1] === 1 ? !!b.up : b.up === 3)); });
+      return city.buildings.some(function (b) { return b.type === n[0] && !b.ruin && (b.up || 0) >= n[1]; });
     });
   };
 
@@ -309,7 +259,7 @@ if (typeof BUILDINGS !== 'undefined') {
     var reserve = Math.max(300, st.expense * 0.5);
     var goalHold = 0, holdAll = false;             // holdAll: the residents are there, only the project is missing: every dollar is kept for it
     var all = city.buildings, houses = all.filter(function (b) { return b.type === 'house' && !b.ruin; });
-    var count = function (t, lvl) { var n = 0; for (var i = 0; i < all.length; i++) if (all[i].type === t && !all[i].ruin && (!lvl || (lvl === 1 ? all[i].up : all[i].up === 3))) n++; return n; };
+    var count = function (t, lvl) { var n = 0; for (var i = 0; i < all.length; i++) if (all[i].type === t && !all[i].ruin && (!lvl || all[i].up >= lvl)) n++; return n; };
     var cx = 0, cy = 0;
     houses.forEach(function (h) { cx += h.x; cy += h.y; });
     if (houses.length) { cx /= houses.length; cy /= houses.length; } else { cx = HIGHWAY_LEN + 5; cy = hy; }
@@ -365,7 +315,7 @@ if (typeof BUILDINGS !== 'undefined') {
       return b;
     }
     function nextLevel(b) {
-      var d = BUILDINGS[b.type], nx = !b.up ? d.upgrade : (b.up !== 3 ? d.upgrade && d.upgrade.up3 : null);
+      var nx = nextLevelOf(b);
       return nx && nx.unlock <= city.milestone && !b.damaged && !b.fire && !b.ruin && !b.closed ? nx : null;
     }
     function levelUp(b, optional, force) {
@@ -375,7 +325,7 @@ if (typeof BUILDINGS !== 'undefined') {
       if (!force && !can(nx.price, more, optional)) return false;
       if (city.money < nx.price) return false;
       city.money -= nx.price;
-      b.up = b.up ? 3 : true;
+      b.up = (b.up || 0) + 1;
       run.happyDirty = true;
       note(nx.name, nx.price, more);
       return true;
@@ -411,10 +361,10 @@ if (typeof BUILDINGS !== 'undefined') {
       });
       var price = function (alt) {
         var base = all.find(function (b) { return b.type === alt[0] && !b.ruin && !b.up; });
-        return alt[1] ? (base ? BUILDINGS[alt[0]].upgrade.price : BUILDINGS[alt[0]].price + BUILDINGS[alt[0]].upgrade.price) : BUILDINGS[alt[0]].price;
+        return alt[1] ? (base ? BUILDINGS[alt[0]].levels[0].price : BUILDINGS[alt[0]].price + BUILDINGS[alt[0]].levels[0].price) : BUILDINGS[alt[0]].price;
       };
       var progress = clamp((st.population / next.pop - 0.4) / 0.5, 0, 1);
-      p2.goal = alts[0][1] ? BUILDINGS[alts[0][0]].upgrade.name : BUILDINGS[alts[0][0]].name;
+      p2.goal = alts[0][1] ? BUILDINGS[alts[0][0]].levels[0].name : BUILDINGS[alts[0][0]].name;
       if (pol.save !== false) goalHold = price(alts[0]) * progress;
       if (st.population >= next.pop * (pol.projectAt || 0.5)) {
         var must = st.population >= next.pop;
@@ -446,34 +396,14 @@ if (typeof BUILDINGS !== 'undefined') {
     }
     if (pol.only === 'projects') return;
 
-    // ----- 2. crowded services: a level more (tall) or one more of them (wide), where a house still wants more -----
-    // a house wants more while it could grow and is not happy enough for it, or is not happy at all
-    var wants = function (h) { return h.residents > 0 && (h.happy < (pol.happyAim || 70) || (h.level < 4 && h.happy < GROW_AT[h.level] + 2 && (h.level < 3 || p2Hosp[idx(h.x, h.y)]))); };
-    if (pol.crowd !== 'none') {
-      var needy = houses.filter(wants);
-      var crowded = all.filter(function (b) {
-        var d = def(b);
-        if (!d.serves || !isWorking(b) || b.visitors <= d.serves * 1.05) return false;
-        return needy.some(function (h) { return distToRect(h.x + 0.5, h.y + 0.5, b.x, b.y, d.w, d.h) <= d.effect.radius; });
-      }).sort(function (a, b) { return b.visitors / def(b).serves - a.visitors / def(a).serves; });
-      var places = {};
-      all.forEach(function (b) { var d = def(b); if (d.serves && !b.ruin) places[b.type] = (places[b.type] || 0) + d.serves; });
-      for (var c = 0, fixes = 0; c < crowded.length && fixes < (pol.fixes || 2); c++) {
-        var s = crowded[c], small = s.type === 'park' || s.type === 'shop';
-        if (places[s.type] > st.population * 1.4) continue;      // places enough in the city: one more here would not be used
-        if (pol.crowd !== 'wide' && nextLevel(s)) { if (levelUp(s, false)) fixes++; continue; }
-        if (def(s).w <= 2 && (small || s.visitors > def(s).serves * 1.5)) { if (place(s.type, 'res', near(s.x, s.y), false)) fixes++; }
-      }
-    }
-
-    // ----- 3. the town hall and its levels -----
+    // ----- 2. the town hall and its levels -----
     if (pol.hall !== false) {
       var hall = all.find(function (b) { return b.type === 'hall' && !b.ruin; });
       if (!hall) place('hall', 'res', near(cx, cy), true);
       else levelUp(hall, true);
     }
 
-    // ----- 4. a clinic, then a hospital: homes in its reach may grow into towers -----
+    // ----- 3. a clinic, then a hospital: homes in its reach may grow into towers -----
     if (pol.clinic !== false && unlocked('clinic')) {
       var noHosp = houses.filter(function (h) { return h.level >= 3 && !p2Hosp[idx(h.x, h.y)]; });
       var cl = all.filter(function (b) { return b.type === 'clinic' && !b.ruin; });
@@ -487,7 +417,7 @@ if (typeof BUILDINGS !== 'undefined') {
       }
     }
 
-    // ----- 5. what brings people: the attractions a title did not ask for, the landmarks -----
+    // ----- 4. what brings people: the attractions a title did not ask for, the landmarks -----
     if (pol.attract !== false) {
       if (unlocked('stadium') && !count('stadium')) place('stadium', 'any', near(cx, cy), true);
       var sch = all.find(function (b) { return b.type === 'school' && !b.up && !b.ruin; });
@@ -502,21 +432,21 @@ if (typeof BUILDINGS !== 'undefined') {
       return !!place(t, t === 'tvTower' ? 'res' : 'any', near(cx, cy), true);
     });
 
-    // ----- 6. what earns: a harbour for a city of factories, hotels for a city with sights -----
+    // ----- 5. what earns: a harbour for a city of factories, hotels for a city with sights -----
     if (pol.harbour !== false && unlocked('harbour')) {
       var hb = all.find(function (b) { return b.type === 'harbour' && !b.ruin; });
       if (!hb) { if (count('factory') >= 5) place('harbour', 'any', near(cx, cy), true); }
       else levelUp(hb, true);
     }
     if (pol.hotel !== false && unlocked('hotel')) {
-      var sightN = 2 + ['stadium', 'amuse', 'zoo', 'tvTower'].filter(function (t) { return count(t) > 0; }).length + (count('hall', 3) ? 1 : 0);
+      var sightN = 2 + ['stadium', 'amuse', 'zoo', 'tvTower'].filter(function (t) { return count(t) > 0; }).length + (count('hall', 2) ? 1 : 0);
       var hotels = all.filter(function (b) { return b.type === 'hotel' && !b.ruin; });
       var plainH = hotels.find(function (b) { return nextLevel(b); });
       if (hotels.length < Math.floor(sightN / 2)) place('hotel', 'res', near(cx, cy), true);
       else if (plainH) levelUp(plainH, true);
     }
 
-    // ----- 7. work: offices near a university, or more levels for the factories, ahead of the bot's new factories -----
+    // ----- 6. work: offices near a university, or more levels for the factories, ahead of the bot's new factories -----
     var capAll = houses.reduce(function (s, h) { return s + HOUSE_CAPACITY[h.level]; }, 0);
     // 'late': only when the bot has no room left for a new factory (it keeps 25 % above the workers); else ahead of it.
     // From Big City on the land is worth more than the money: levels and offices first for everybody.
@@ -539,16 +469,6 @@ if (typeof BUILDINGS !== 'undefined') {
         if (!done) break;
       }
     }
-
-    // ----- 8. the levels nobody is waiting for: wider reach, more happiness -----
-    if (pol.levels !== false) {
-      var skip = { hall: 1, harbour: 1, hotel: 1, stadium: 1, airport: 1, factory: 1, office: 1, clinic: 1 };
-      for (var m = 0, spare = 0; m < all.length && spare < 2; m++) {
-        var bb = all[m], nx = nextLevel(bb);
-        if (!nx || skip[bb.type] || city.money - goalHold < nx.price * 2.5) continue;
-        if (levelUp(bb, true)) spare++;
-      }
-    }
   };
 } else {
   // =====================================================================================================
@@ -560,17 +480,15 @@ if (typeof BUILDINGS !== 'undefined') {
   const args = process.argv.slice(2);
   const flag = (n) => args.includes(n);
   const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 && args[i + 1] !== undefined ? args[i + 1] : d; };
-  // plan 1, S5: a fire jumps only to a building that touches. Plan 2: a tax point costs 5 points of happiness, not 3 (with
-  // more to buy, money is worth more, and at 3 the city of a 14 % tax was the fastest and the richest). --set adds to these.
-  const SETS = 'FIRE_SPREAD_GAP=0,FIRE_SPREAD_CHANCE=0.25,HAPPY_TAX=5' + (opt('--set') ? ',' + opt('--set') : '');
+  // plan 1, S5: a fire jumps only to a building that touches. --set adds to these.
+  const SETS = 'FIRE_SPREAD_GAP=0,FIRE_SPREAD_CHANCE=0.25' + (opt('--set') ? ',' + opt('--set') : '');
   const ACT = +opt('--act', 3);                   // s a build (tools/bot.js counts 3)
 
   // a case: the bot's profile that lays the city out, and the mayor's policy for what the bot does not know
   const CASES = {
-    builder:   { bot: 'careful', note: 'buys everything as it opens and answers a crowd with a level: the halls, the levels of the services, clinics, a harbour, hotels, all three landmarks, every attraction; work from new factories while there is room, then from levels and offices', policy: { jobs: 'mix', jobsLate: true } },
-    thrifty:   { bot: 'bridges', note: 'wide: only what a title asks for, one more park, shop or school where they are crowded, no level, no tower; streets over the river when the near bank is full', policy: { hall: false, crowd: 'wide', clinic: false, harbour: false, hotel: false, landmarks: ['zoo'], attract: false, levels: false } },
-    plan1:     { bot: 'careful', note: 'ignores plan 2 and the crowds: the projects of the titles only', policy: { only: 'projects', crowd: 'none', landmarks: ['zoo'] } },
-    wide:      { bot: 'careful', note: 'builder that answers a crowd with one more park or shop, and buys no level it does not need', policy: { jobs: 'mix', jobsLate: true, crowd: 'wide', levels: false } },
+    builder:   { bot: 'careful', note: 'buys everything as it opens (the bot answers a crowd with a level or one more service): the halls, clinics, a harbour, hotels, all three landmarks, every attraction; work from new factories while there is room, then from levels and offices', policy: { jobs: 'mix', jobsLate: true } },
+    thrifty:   { bot: 'bridgesWide', note: 'only what a title asks for, one more park or shop where they are crowded, no level, no tower; streets over the river when the near bank is full', policy: { hall: false, clinic: false, harbour: false, hotel: false, landmarks: ['zoo'], attract: false } },
+    plan1:     { bot: 'crowded', note: 'ignores plan 2 and the crowds: the projects of the titles only', policy: { only: 'projects', landmarks: ['zoo'] } },
     industry:  { bot: 'careful', note: 'a city of factories: their levels, a harbour and a port; no office, no hotel; the amusement park, the stadium and the arena', policy: { jobs: 'factory', hotel: false, landmarks: ['amuse'], project: 'sport' } },
     offices:   { bot: 'careful', note: 'a city of offices round its universities; no harbour, no hotel; the TV tower, the university and the airport', policy: { jobs: 'office', harbour: false, hotel: false, landmarks: ['tvTower'], project: 'science' } },
     tourism:   { bot: 'careful', note: 'a city of sights: all three landmarks early, hotels, the stadium and the arena; no harbour; work from levels and offices', policy: { jobs: 'mix', harbour: false, landmarks: ['zoo', 'amuse', 'tvTower'], project: 'sport' } },
@@ -597,6 +515,7 @@ if (typeof BUILDINGS !== 'undefined') {
     if (TUNE) console.__p2tune = new Function('P2', 'B', 'M', 'D', TUNE);
     const bot = require('../bot.js');
     bot.PROFILES.bridges = { note: 'careful, and its streets may cross the water', bridges: true };
+    bot.PROFILES.bridgesWide = { note: 'bridges that answers a crowd with one more park or shop, never a level', bridges: true, crowd: 'more' };
     process.on('message', (msg) => {
       const j = msg.job, c = CASES[j.name];
       console.__p2cfg = { policy: c.policy, rules: c.rules || {} };
