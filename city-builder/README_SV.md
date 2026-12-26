@@ -46,6 +46,7 @@ Spelet finns på engelska, ryska och svenska: välj språk högst upp på starts
   | **Huvudstad** | 12 000 | Stadshuset, Nöjesparken, Djurparken och Tv-tornet | fyrverkerier! |
 
   Huvudstaden är spelets slut, ungefär en timme bort; efter den kan du bygga vidare. Den snabbaste tiden till varje titel blir ett rekord.
+- **Önskningar:** ibland ber en familj om något litet (”Mina barn har ingenstans att leka!”). Tryck på önskan så visar spelet platsen och ger dig rätt verktyg. När den går i uppfyllelse stiger hjärtan över husen, du får lite pengar, och i ett år kommer fler människor. Du måste inte: en önskan försvinner av sig själv, och ✖ lägger den åt sidan.
 - **En per stad:** bystugan, hamnen, nöjesparken, djurparken, tv-tornet och flygplatsen kan bara byggas en gång. Nöjesparken, djurparken och tv-tornet kostar mycket men lockar folk långt ifrån, så spara plats åt dem.
 - **Bränder:** en byggnad kan börja brinna, oftast en fabrik, och elden kan sprida sig till grannarna. Brandbilen från en brandstation kör längs vägarna och släcker bränder i sitt område. Helikoptern från en uppgraderad station flyger raka vägen dit, över allt, och når dubbelt så långt. Utan hjälp brinner byggnaden ner till ruiner. **Bygg upp** den igen från dess kort för halva priset; ett hus kommer tillbaka en nivå lägre.
 - **Översvämningar:** på våren kan floden svämma över stranden. En **vall** på stranden stoppar vattnet. Översvämmade byggnader skadas, alla utom hamnen.

@@ -10,13 +10,15 @@
 // A steps file for tools/cdp.js — run it from the repo's root and read every PNG:
 //
 //   node --experimental-websocket tools/cdp.js city-builder/tools/stage-shots.js <out-dir> --port 9341 --limit 240
-//   SETS=desktop,phone,small,portrait,troubles,ways,titles,earn …    (only some of the groups)
+//   SETS=desktop,phone,small,portrait,troubles,ways,titles,earn,wishes …    (only some of the groups)
 //   tools: every tool of the bar is pressed in a new city and in a late one, by mouse and by finger, and must be in the hand
 //   earn (session E1): the cards of a harbour, a hotel, an office and a factory in every state, the ghosts with what they would earn, the
 //   shore and a university's reach tinted, the budget with its two rows; and by hand: a harbour from its tool to the money
 //   titles: the Next title card at every stage and in every state of a project, the dialog of a title, the end of the game, the
 //   toolbar with every tool and after a title, in EN, RU and SV at 740 × 360 and 390 × 844; and by hand: one window at a time,
 //   a project started from the card, a key builds nothing, the new tools
+//   wishes: the residents' wish beside two ⚠ signs, the goal and a message, folded, with the tool in the hand, met and thanked, every text of it, in
+//   EN, RU and SV at 740 × 360 and 390 × 844; and by hand: no key presses it, a tap leads to the place, the card, the ghost
 //   ways: the way-out card by hand, with a mouse and with a finger: it opens by itself once and over nothing, a key spends
 //   nothing, a tap does what the button says; a building is moved, undone, closed; Show it leads to the crowded service
 //   TABS=6 …         so many tabs of the one Chrome check the parts of the groups at the same time (1: one after the other)
@@ -33,7 +35,7 @@ const { saveAt } = require('./bot');
 const { placeHarbour } = require('./sim-load');
 
 const STAGES = [['village', 7], ['town', 40], ['city', 100], ['bigcity', 170], ['metropolis', 245], ['late', 285]];
-const SETS = (process.env.SETS || 'tools,desktop,phone,small,portrait,troubles,ways,titles,earn').split(',');
+const SETS = (process.env.SETS || 'tools,desktop,phone,small,portrait,troubles,ways,titles,earn,wishes').split(',');
 const LANGS = (process.env.LANGS || 'en,ru,sv').split(',');
 const MIN_TARGET = 40;
 const ONLY_FAILS = process.env.SHOTS === 'fails';
@@ -57,7 +59,7 @@ const AUDIT = `(() => {
   }
   const cut = [];
   for (const e of document.querySelectorAll('button, .row, .row span, li span, td, h2, p, .chip, .alert, .alert span, #banner, #tip, .tool .name, .tool .price')) if (shown(e) && getComputedStyle(e).display !== 'inline' && (e.scrollWidth > e.clientWidth + 1 || (e.tagName === 'BUTTON' && e.scrollHeight > e.clientHeight + 6))) cut.push((e.textContent || '').trim().slice(0, 30));
-  const boxes = ['hud', 'alerts', 'toolbar', 'info', 'budget', 'people', 'wayout', 'title', 'steps', 'confirmBar'].map((id) => document.getElementById(id)).filter((e) => e && shown(e) && e.childElementCount);
+  const boxes = ['hud', 'alerts', 'toolbar', 'info', 'budget', 'people', 'wayout', 'title', 'steps', 'wish', 'confirmBar'].map((id) => document.getElementById(id)).filter((e) => e && shown(e) && e.childElementCount);
   const rect = (e) => e.getBoundingClientRect(), off = [], over = [];
   for (const e of boxes) { const r = rect(e); if (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.top < -1) off.push(e.id); }
   for (const a of boxes) for (const b of boxes) { if (a.id >= b.id) continue; const p = rect(a), q = rect(b); if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) over.push(a.id + ' / ' + b.id); }
@@ -73,10 +75,11 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
   let fails = 0;
   const fail = (text) => { fails++; log('FAIL ' + text); };
 
-  const take = async (name, { fits = false } = {}) => {
-    if (!ONLY_FAILS) await shot(name);
+  const take = async (name, { fits = false, quiet = false } = {}) => {      // quiet: a picture only of a fail
+    const few = ONLY_FAILS || quiet;
+    if (!few) await shot(name);
     const r = await ev(AUDIT);
-    if (typeof r === 'string') { fail(name + ': ' + r); if (ONLY_FAILS) await shot(name); return; }
+    if (typeof r === 'string') { fail(name + ': ' + r); if (few) await shot(name); return; }
     const bad = [];
     if (r.min < MIN_TARGET) bad.push('a target of ' + r.min + ' px (' + r.who + ')');
     if (r.cut.length) bad.push('cut: ' + r.cut.join(' | '));
@@ -85,7 +88,7 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
     if (r.over.length) bad.push('covers: ' + r.over.join(', '));
     if (fits && r.scroll > 0) bad.push('the card is ' + r.scroll + ' px too long');
     const text = name + ': smallest target ' + (r.min > 60 ? '60+' : r.min) + ' px (' + r.who + ')' + (r.scroll ? '; the card scrolls ' + r.scroll + ' px' : '');
-    if (bad.length) { fail(text + ' — ' + bad.join('; ')); if (ONLY_FAILS) await shot(name); } else log(text + ', nothing cut');
+    if (bad.length) { fail(text + ' — ' + bad.join('; ')); if (few) await shot(name); } else if (!quiet) log(text + ', nothing cut');
   };
   // the page opened again and ready: its scripts have run and it has drawn (no fixed wait)
   const load = async () => {
@@ -136,7 +139,7 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
   const CROWDED = `city.money = 1e6; city.buildings.filter((q) => ['stadium', 'amusement', 'zoo', 'tvTower'].includes(q.type)).forEach(removeBuilding); for (const t of ['park', 'shop', 'school']) near(city.buildings.filter((q) => q.type === t)).slice(1).forEach(removeBuilding); near(city.buildings.filter((q) => q.type === 'factory')).slice(0, 6).forEach(removeBuilding); updateLinks(); for (let k = 0; k < 40; k++) { refreshStats(); if (city.stats.jobs >= city.stats.workforce) break; const c = [[0, 0], [MAP_SIZE - 2, 0], [0, MAP_SIZE - 2], [MAP_SIZE - 2, MAP_SIZE - 2]]; const f = city.buildings.find((q) => q.type === 'factory' && q.up === 0); if (f) f.up = 1; else if (!put('factory')) break; run.happyDirty = true; } for (const q of city.buildings) q.builtAt = 0; run.happyDirty = true; refreshStats();`;
   const kindOf = (name) => (name === 'crowd' || name === 'desks' ? 'leaving' : name === 'hotels' || name === 'port' ? 'loss' : name.replace('Poor', ''));
   const TROUBLES = {
-    loss: `city.money = 1e6; for (const t of ["stadium", "school", "airport"]) if (!taken(t)) put(t); while (moneyAt(city.tax).income > moneyAt(city.tax).expense - 420) if (!put('fireStation')) break; for (const b of city.buildings) b.builtAt = 0; city.money = 740;`,
+    loss: `city.money = 1e6; for (const t of ["stadium", "school", "airport"]) if (!taken(t)) put(t); while (moneyAt(city.tax).income > moneyAt(city.tax).expense - 420) if (!put('fireStation')) break; for (const b of city.buildings) if (b.type === 'fireStation' && moneyAt(city.tax).income > moneyAt(city.tax).expense - 420) b.up = 1; for (const b of city.buildings) b.builtAt = 0; city.money = 740;`,
     debt: `city.money = 1e6; put('airport'); refreshStats(); put('stadium'); while (moneyAt(city.tax).income > moneyAt(city.tax).expense - 90) if (!put('fireStation')) break; for (const b of city.buildings) b.builtAt = 0; city.money = -640; city.debtMonths = 1;`,
     burned: `houses().slice(0, 9).forEach(burnDown); burnDown(city.buildings.find((b) => b.type === 'shop')); city.money = 4000;`,
     burnedPoor: `houses().slice(0, 9).forEach(burnDown); city.money = 180;`,
@@ -641,6 +644,134 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
       await take(p + '-city-people');
     }
   }
+  // ----- the wishes: the chip with everything that can stand beside it, every text of it, the hearts; and by hand -----
+  // a city whose houses have never had a park, saving for its zoo, with a wish of that kind (and two troubles)
+  const WISH = (troubles) => `${PUT} city.told = {}; monthDisasters = () => {}; for (const q of city.buildings.filter((b) => ['amusement', 'zoo', 'tvTower', 'park'].includes(b.type))) removeBuilding(q); setGoal({ type: 'zoo', up: 0 });
+    for (const b of city.buildings) { delete b.had; b.builtAt = 0; } city.money = 31000; city.pops = []; city.emptyMonths = 0; city.debtMonths = 0; run.happyDirty = true; refreshStats(); updateLinks(); wishState().now = null; city.wishes.last = 'smoke'; city.wishes.next = 1e9; troubles = () => []; askWish(); troubles = TROUBLES0;
+    ${troubles ? `near(city.buildings.slice()).slice(0, 6).forEach((b) => { b.damaged = b.wet = true; }); city.money = -640; city.debtMonths = 1; city.told = Object.fromEntries(['debt', 'loss', 'burned', 'damaged', 'leaving', 'empty', 'helped'].map((k) => [k, { at: 1e6, on: true }])); refreshStats();` : ''}`;
+  const wishCity = async (lang, troubles) => { await open('city', lang); await ev(`(() => { window.TROUBLES0 = troubles; ${WISH(troubles)} Renderer.centerOn(...((w) => [w.x, w.y])(city.wishes.now || { x: 20, y: 20 })); })()`); await sleep(700); if (await ev(`!city.wishes.now || city.wishes.now.kind !== 'park' || document.getElementById('wish').hidden`)) fail('no wish for a park to show'); };
+  const wishesAt = async (p, w, h, lang) => {
+    if (w > 1000) await desktop(w, h); else await phone(w, h);
+    await menu(lang);
+    await wishCity(lang, true);
+    await take(p + '-troubles');
+    if (await ev(`document.querySelectorAll('.wayChip').length < 2 || !document.querySelector('#steps .goal')`)) fail(p + ': two signs, the goal and the wish are not all there');
+    await ev(`Hud.showBanner(tr('The water has gone down. Nothing was damaged!'))`);
+    await sleep(500);
+    if (await ev(`(() => { const a = document.getElementById('banner').getBoundingClientRect(); return ['wish', 'steps', 'alerts'].some((id) => { const b = document.getElementById(id).getBoundingClientRect(); return b.width && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }); })()`)) fail(p + ': the banner covers something');
+    await take(p + '-banner');
+    await wishCity(lang, false);
+    await take(p + '-wish');
+    await ev(`city.wishes.now.shut = true`);
+    await sleep(400);
+    await take(p + '-folded');
+    await ev(`delete city.wishes.now.shut`);
+    await sleep(400);
+    await ev(`document.querySelector('#wish .ask').click()`);
+    await sleep(600);
+    if (await ev(`Toolbar.tool !== 'park'`)) fail(p + ': the tap does not pick the park');
+    await take(p + '-tool');
+    await ev(`(() => { const w = city.wishes.now, at = wishSpot('park', wishLeft(w)); placeBuilding('park', at.x, at.y); Toolbar.pick(null); for (const b of wishLeft(w)) if (!effectMaps.park[idx(b.x, b.y)]) { const q = wishSpot('park', [b]); if (q) placeBuilding('park', q.x, q.y); } refreshStats(); })()`);
+    await sleep(500);
+    await take(p + '-met');
+    await ev(`(() => { monthStep(); refreshStats(); })()`);
+    await sleep(900);
+    await take(p + '-thanks');
+    await ev(`closeCards(); People.open()`);
+    await sleep(300);
+    await ev(`document.getElementById('people').scrollTop = 1e4`);
+    if (await ev(`!document.getElementById('people').textContent.includes(tr('Good news travels'))`)) fail(p + ': no good news on the People card');
+    await take(p + '-people');
+    // every wish there is, its words and its thanks
+    await ev(`closeCards()`);
+    const all = await ev(`(() => { const out = []; for (const k of WISHES) { const t = typeof k.face === 'object' ? Object.keys(k.face) : [{ fire: 'fireStation', smoke: 'factory' }[k.id] || k.id];
+      for (const q of t) { const type = q.replace(/\\d$/, ''), up = /\\d$/.test(q) ? +q.slice(-1) : k.id === 'full' ? 1 : 0; out.push([k.id, type, up]); } } return out; })()`);
+    for (const [kind, type, up] of all) {
+      await ev(`(() => { const b = city.buildings.find((q) => q.type === '${type}'); city.wishes.now = { kind: '${kind}', type: '${type}', up: ${up}, b: '${kind}' === 'big' || !b ? 0 : b.id, from: city.buildings.filter((q) => q.type === 'house').slice(0, 12).map((q) => q.id), at: city.month, pay: 1000, x: 20, y: 20 }; window.LAST = city.wishes.now; })()`);
+      await sleep(330);
+      await take(p + '-say-' + kind + '-' + type + up, { quiet: true });
+      await ev(`GameEvents.emit('wishDone', { wish: LAST, pay: 1000, homes: [] }); city.wishes.now = null`);
+      await sleep(330);
+      await take(p + '-thanks-' + kind + '-' + type + up, { quiet: true });
+      await ev(`document.querySelector('#wish .x').click()`);
+    }
+  };
+  const wishesByHand = async (touch) => {
+    const press = touch ? tap : click, p = touch ? 'q-touch' : 'q-mouse';
+    if (touch) await phone(740, 360); else { await desktop(1366, 800); await send('Emulation.setEmitTouchEventsForMouse', { enabled: false }); }
+    await menu('en');
+    await wishCity('en', false);
+    const is = async (what, js, want = true) => { const got = await ev(js); if (got !== want) fail(p + ': ' + what + ' (' + JSON.stringify(got) + ')'); else log(p + ': ' + what); };
+    const on = async (sel) => { await press(...await ev(`(() => { const r = document.querySelector('${sel}').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`)); await sleep(350); };
+    const spent = `JSON.stringify([city.money, city.tax, city.buildings.length, Toolbar.tool])`;
+    await is('one house asks on the map', `(Wishes.signs(null) || { list: [] }).list.length === 1`);
+    await on('#wish .x');
+    await is('✖ folds it', `!!document.querySelector('#wish .fold') && city.wishes.now.shut === true && !Wishes.signs(null)`);
+    const was = await ev(spent);
+    await key('Enter', 'Enter');
+    await sleep(200);
+    await is('Enter does not press it', `!!document.querySelector('#wish .fold')`);
+    await on('#wish .fold');
+    await is('a tap brings it back', `!!document.querySelector('#wish .ask')`);
+    await key(' ', 'Space'); await key('Enter', 'Enter'); await key(' ', 'Space');
+    await ev(`run.speed = 0`);
+    await sleep(200);
+    await is('Enter and Space spend nothing and pick nothing', spent, was);
+    await on('#wish .ask');
+    await is('a tap on it picks the park and goes to the place', `Toolbar.tool === 'park' && Math.abs(Renderer.screenToMap(innerWidth / 2, innerHeight / 2).u - wishSpot('park', wishLeft(city.wishes.now)).x) < 6`);
+    await is('and marks every house that waits', `Wishes.signs('park').list.length === wishLeft(city.wishes.now).length`);
+    const xy = await ev(`(() => { const s = wishSpot('park', wishLeft(city.wishes.now)); return Renderer.mapToScreen(s.x + 0.5, s.y + 0.5); })()`);
+    const n = await ev(`wishLeft(city.wishes.now).length`);
+    if (!touch) await ev(`Input.handlers.hover(${xy[0]}, ${xy[1]})`);
+    await press(xy[0], xy[1]);
+    await sleep(500);
+    await is('a park there helps', `wishLeft(city.wishes.now).length < ${n}`);
+    await ev(`(() => { for (const b of wishLeft(city.wishes.now)) if (!effectMaps.park[idx(b.x, b.y)]) { const q = wishSpot('park', [b]); if (q) placeBuilding('park', q.x, q.y); } Toolbar.pick(null); refreshStats(); window.HAD = city.money; window.PAY = city.wishes.now.pay; })()`);
+    await sleep(400);
+    await is('the chip says that it is done', `document.getElementById('wish').classList.contains('met')`);
+    await ev(`(() => { window.PAID = 0; GameEvents.on('wishDone', (e) => { PAID = e.pay; }); monthStep(); refreshStats(); })()`);
+    await sleep(500);
+    await is('the month ends: the thanks and the money', `PAID === PAY && document.getElementById('wish').classList.contains('done') && !city.wishes.now`);
+    await take(p + '-hearts');
+    await ev(`Info.open(city.buildings[0])`);
+    await sleep(300);
+    await is('a card hides it', `getComputedStyle(document.getElementById('wish')).display === 'none'`);
+    await ev(`closeCards()`);
+    await sleep(8200);
+    await is('and later it goes', `document.getElementById('wish').hidden`);
+    // the other ways a tap leads: a building's card, a ghost, the Next title card
+    const wish = (js) => ev(`(() => { wishState().now = Object.assign({ from: city.buildings.filter((q) => q.type === 'house').slice(0, 8).map((q) => q.id), at: city.month, pay: 100, x: 9, y: 9, b: 0, up: 0 }, (${js})); })()`);
+    await wish(`((b) => ({ kind: 'nicer', type: 'shop', up: 1, b: b.id }))(window.T = city.buildings.find((q) => q.type === 'shop' && !q.up))`);
+    await sleep(400);
+    await on('#wish .ask');
+    await is('a better shop: its card', `Info.building === T`);
+    await ev(`closeCards(); city.money = 1e6; const h0 = standing('hall'); if (h0) removeBuilding(h0)`);
+    await wish(`{ kind: 'big', type: 'hall', up: 0 }`);
+    await sleep(400);
+    await on('#wish .ask');
+    await is('a hall: its ghost waits for ✔', `!!pending && pending.type === 'hall' && !taken('hall')`);
+    await take(p + '-ghost');
+    await on('#placeNo');
+    await ev(`city.money = 500; delete city.goal; if (city.milestone > 3) city.milestone = 3`);
+    await wish(`{ kind: 'big', type: 'zoo', up: 0 }`);
+    await sleep(400);
+    await on('#wish .ask');
+    await is('a zoo that is too dear: the Next title card', `Title.isOpen`);
+    await ev(`closeCards(); pauseGame()`);
+    await sleep(300);
+    await is('a dialog hides it', `getComputedStyle(document.getElementById('wish')).visibility === 'hidden'`);
+    await ev(`resume(); run.speed = 0`);
+  };
+  if (SETS.includes('wishes')) {
+    for (const lang of LANGS) {
+      if (part('wishes/x-' + lang)) await wishesAt('x-' + lang, 740, 360, lang);
+      if (part('wishes/y-' + lang)) await wishesAt('y-' + lang, 390, 844, lang);
+    }
+    if (part('wishes/z-ru')) await wishesAt('z-ru', 844, 390, 'ru');
+    if (part('wishes/d-en')) await wishesAt('d-en', 1366, 800, 'en');
+    if (part('wishes/mouse')) await wishesByHand(false);
+    if (part('wishes/touch')) await wishesByHand(true);
+  }
   return fails;
 };
 
@@ -650,7 +781,8 @@ const JOBS = {
   troubles: LANGS.flatMap((l) => ['t-' + l, 'u-' + l]),
   ways: ['mouse', 'touch'],
   titles: ['mouse', 'touch', ...LANGS.flatMap((l) => (l === 'en' ? ['a-en', 'b-en', 'c-en'] : ['a-' + l, 'b-' + l]))],
-  earn: [...(process.env.ONLY ? [] : ['mouse', 'touch']), ...LANGS.flatMap((l) => (l === 'en' ? ['e-en', 'f-en', 'g-en'] : ['e-' + l, 'f-' + l]))]
+  earn: [...(process.env.ONLY ? [] : ['mouse', 'touch']), ...LANGS.flatMap((l) => (l === 'en' ? ['e-en', 'f-en', 'g-en'] : ['e-' + l, 'f-' + l]))],
+  wishes: ['mouse', 'touch', ...LANGS.flatMap((l) => ['x-' + l, 'y-' + l]), ...(process.env.LANGS ? [] : ['z-ru', 'd-en'])]
 };
 
 module.exports = async (api) => {
@@ -660,7 +792,7 @@ module.exports = async (api) => {
   const all = jobs.length;
   let fails = 0, done = 0;
   const worker = async (t) => {
-    for (let job; (job = jobs.shift());) { fails += await run(t, saves, job); done++; }
+    for (let job; (job = jobs.shift());) { const n = await run(t, saves, job); fails += n; done++; }     // not `fails += await`: that adds to the sum of before the wait, and another tab's fails are lost
   };
   const tabs = [api];
   while (tabs.length < Math.min(+(process.env.TABS || 6), all)) tabs.push(await api.tab());

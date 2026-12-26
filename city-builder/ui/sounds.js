@@ -35,4 +35,6 @@
   GameEvents.on('rebuilt', () => once('build', Sfx.bigBuild));
   GameEvents.on('closed', () => once('close', Sfx.shut));
   GameEvents.on('opened', () => once('open', Sfx.open));
+  GameEvents.on('wish', () => once('wish', Sfx.wish));
+  GameEvents.on('wishDone', () => once('thanks', Sfx.thanks));
 })();

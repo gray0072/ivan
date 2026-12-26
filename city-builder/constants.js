@@ -80,6 +80,28 @@ const DRAW_HAPPY_EMPTY = 60;    // the average happiness a city with no resident
 const DRAW_FAME = [0, 2, 4, 7, 9, 12, 15];   // by the city's title
 const UNHAPPY_CITY = 60;        // below this average the People card says that the residents are not happy
 
+// ---------- wishes: what the residents ask for, one at a time (sim/wishes.js) ----------
+const WISH_FIRST = 4;           // months after the first title until the first wish
+const WISH_EVERY = 8;           // months from the end of a wish to the next one …
+const WISH_QUIET = 2;           // … and when nothing was built for this many months it comes
+const WISH_SOON = 4;            // this many months earlier: something to do between two big purchases
+const WISH_MONTHS = 12;         // a wish waits this long, then it goes away
+const WISH_DRAW = 4;            // newcomers a month a granted wish brings …
+const WISH_NEWS = 12;           // … for this many months …
+const WISH_NEWS_MAX = 3;        // … and this many of them at most at the same time
+const WISH_PAY = 0.2;           // the share of the price of what was asked for that comes back …
+const WISH_PAY_MAX = 1000;      // … up to this many $
+const WISH_SAVE = 3;            // only what the city can pay now or with this many months of its balance is asked for (something big: WISH_MONTHS)
+const WISH_SMALL = 2;           // … and a wish is small: at most so many months of the balance …
+const WISH_HALL = 4;            // … the hall so many; a project of the next title may cost what it costs
+const WISH_CARRY = 0.4;         // … and only if its upkeep is at most this part of the month's balance
+const WISH_HOMES = 6;           // this many houses ask for a park, a shop, a school, a better one, or something big
+const WISH_FULL = 4;            // … for more room in a crowded one
+const WISH_SMOKE = 4;           // … to be rid of a factory's smoke
+const WISH_FIRE = 12;           // this many buildings ask for a fire station
+const WISH_LEFT = 1;            // granted when at most so many of them still lack it (a fire station: twice as many)
+const WISH_CROWD = 12;          // so many of the fullest houses speak for the whole city
+
 // ---------- happiness (0..100 per house) ----------
 const HAPPY_BASE = 50;
 const HAPPY_UNEMPLOYMENT = 30;  // points lost at 100 % unemployment

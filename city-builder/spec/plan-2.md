@@ -1,6 +1,6 @@
 # City Builder — plan 2: enough to buy, an hour of play, no dead end
 
-> **Status:** written in session D2 as the answer to [the owner's notes 1](../docs/owner-notes-1.md). Built: A1 (the looks of § 3.3, drawn), R1, S2, T1, P2 (a city of 12 000 on a phone) and E1. In work: H1, W1. Not built yet: F1, S3, S5, S6. It stands on the game as sessions S1 and U1 left it ([plan 1](plan-1.md), "As built") and replaces the sessions S2–S6 of plan 1 with the table of § 9. Its numbers were tried in the bot (`tools/whatif/plan2.js`, § 8); what the bot could not try is marked **not proven**.
+> **Status:** written in session D2 as the answer to [the owner's notes 1](../docs/owner-notes-1.md). Built: A1 (the looks of § 3.3, drawn), R1, S2, T1, P2 (a city of 12 000 on a phone), E1 and W1. In work: H1, S3. Not built yet: F1, S5, S6. It stands on the game as sessions S1 and U1 left it ([plan 1](plan-1.md), "As built") and replaces the sessions S2–S6 of plan 1 with the table of § 9. Its numbers were tried in the bot (`tools/whatif/plan2.js`, § 8); what the bot could not try is marked **not proven**.
 
 Read [analysis.md](analysis.md) and [plan-1.md](plan-1.md) first. As there, every number is a **start value**: the session that builds a rule tunes it with the bot until the **bot targets** of its row in § 9 hold, and writes the final numbers into `SPEC.md`.
 
@@ -288,6 +288,36 @@ The bot, 5 seeds (month of Metropolis · of the Capital · its minutes at ▶ ·
 | `sport` / `science` within ±15 % | 0.5 % |
 
 **Waiting.** Careful's longest run of months with nothing sensible to buy or build is 9 on medium (easy 5, hard 4), and 4 after Metropolis; it lies between Town and City or while the TV Tower is being saved for (months 66–99, once 217). That is a minute and a half at ▶ and twenty seconds at ▶▶▶, but it is the thinnest place of the game: E1's harbour, offices and H1's clinic open exactly there.
+
+#### As built (W1)
+
+The residents' wishes of plan 1 § 3.4 are in the game (`sim/wishes.js`, `ui/wishes.js`); the rules with their numbers are in `SPEC.md` (Wishes). What differs from the plan, or was decided on the way:
+
+- **People speak, the figure stands under them.** "My children have nowhere to play!", then "Houses with no park nearby: 8", which goes down while the player builds, then the reward. The one who speaks is on the map with the same face; hearts rise from the houses that asked.
+- **Two of the seven kinds are left out: "jobs" and "homes".** The first line of the People card already says exactly that, with the button for it. So the hospital has no wish "homes" to be named in: it comes as one more kind (H1; the comment over the table shows the entry).
+- **Three kinds are new**, because after City a careful city has parks, shops and schools everywhere and nothing of the plan's list was left to ask: `nicer` (the next level of a small park or shop with many houses round it), `full` (a service that is getting crowded, before the sign says so) and `big` (the hall; a project of the next title while the player has not chosen one).
+- **A gap is asked for only by houses that never had the thing.** That closes the loop sell, wish, build again without a timer. The other loops (undo in the month, a neighbour closed or sold, a factory in and out, the hall sold) are played by `tools/wishes-check.js`; the thanks are always under half of what a sale loses.
+- **+4 newcomers, not +2.** With +2 `noWishes` reached Metropolis in the same month as careful: what the wishes cost ate what they brought.
+- **A wish is a small thing** (new): at most two months of the balance, four for the hall, with an upkeep the month can carry. Without it a Village was asked for a $500 park with $200 a month, and Town came three months later.
+- **It comes earlier when nothing was built for two months** (4 months instead of 8 after the last one): that is the wait it is for.
+
+Measured with E1 in the game (`tools/bot.js`, 5 seeds; the months of Metropolis · of the Capital, minutes to the Capital):
+
+| | easy | medium | hard |
+|---|---|---|---|
+| `careful` before W1 | 184 · 238 | 214 · 272, 57 min | 267 · 338 |
+| `careful` | 167 · 217, 50 min | 194 · 249, 55 min | 251 · 319, 66 min |
+| `noWishes` | 181 · 234, 54 min | 209 · 268, 58 min | 262 · 329, 68 min |
+| `noWishes` later at Metropolis | 8 % | 8 % | 4 % |
+| the longest wait of `careful` with nothing sensible to do, as Village / Town / City / Big City / Metropolis: before W1 | 2 / 6 / 6 / 6 / 19 | 1 / 10 / 9 / 9 / 12 | 1 / 4 / 7 / 9 / 8 |
+| … now | 1 / 2 / 4 / 4 / 7 | 1 / 3 / 4 / 4 / 4 | 3 / 3 / 4 / 6 / 6 |
+
+- **The empty months 66–99 are gone:** the longest wait of a City is 4 months. Careful is asked for 22 to 30 wishes on the way to the Capital and grants nearly all, mostly by the next month: one in a Village, four or five in a Town, five to nine in each later title.
+- **The hour holds, at its lower edge** (55 minutes on medium). +3 newcomers instead of +4 leaves the 55 minutes as they are and takes a point from the figure of `noWishes`, so it stays at 4. H1 brings more newcomers: the hour has to be measured again with it.
+- **On hard `noWishes` loses only 4 %** (12 % before E1): it has its harbour and gets by. More newcomers for hard alone would be a rule nobody sees. Left as it is.
+- **The money piles up less:** 14 months of the balance in hand at Metropolis on medium, 20 without the wishes.
+
+`tools/recover-check.js` takes its town from `noWishes` now: a town that answered its wishes has fewer and bigger houses, and "a quarter of it", 25 houses, was all of them.
 
 ### 4.2 The hour, counted
 

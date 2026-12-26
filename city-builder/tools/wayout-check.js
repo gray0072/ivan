@@ -29,6 +29,8 @@ function open(save, titles) {
   ctx.seed(9);
   // … and no title won in between: it brings newcomers that no button speaks of
   ctx.run('monthDisasters = () => {};');
+  // … no wish that comes or is granted by itself (tools/wishes-check.js)
+  ctx.run('wishMonth = () => {};');
   if (!titles) ctx.run('titleReached = () => false;');
   ctx.run('localStorage.setItem(SAVE_KEY, ' + JSON.stringify(save) + '); city = Storage.loadCity(); city.flood = null; for (const b of city.buildings) { b.fire = 0; b.damaged = false; } reindex(); refreshStats();');
   g.month = (n = 1) => { for (let i = 0; i < n; i++) ctx.run('monthStep(); refreshStats();'); };

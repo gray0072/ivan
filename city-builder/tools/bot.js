@@ -38,6 +38,7 @@
 //   upk%    the upkeep's share of the income from Town to Metropolis;  3rd  cities with a building of the third level before Metropolis
 //   land    share of the map's land under buildings and roads at Metropolis (or at the end)
 //   burnt / flooded   buildings burned down / damaged by a flood, per city
+//   (the wishes have a table of their own, printWishes)
 //   built   what stood at the end (H houses by level, S shops, F factories, P parks, E fire stations, C schools,
 //           M stadiums, A airports, T the hall's level, L landmarks, O offices, B the harbour's level, G hotels, ^ upgrades bought, R road tiles)
 // The second table is about the titles and what they are saved for; its columns are explained over it. A profile with
@@ -116,6 +117,7 @@ const DEFAULTS = {
                        // university; 'factory' only factories and their levels; 'office' offices first, and more universities for them
   harbour: true,       // a harbour and its port when they pay back in PAYBACK months (their road is built to the shore)
   hotels: true,        // hotels and grand hotels, as many as pay back in PAYBACK months
+  wishes: true,        // answers the residents' wishes: what is asked for, where it is asked for
   capital: false,      // played on to the Capital (else two years after Metropolis)
   learns: true,        // in debt with a month that loses money it takes the first way of the way-out card
   mistake: ''          // one of MISTAKES below, made at its moment
@@ -129,8 +131,9 @@ const PROFILES = {
   science:    { note: 'careful, a university for the City and an airport for the Metropolis', capital: true, prefer: ['school', 'airport'] },
   noSave:     { note: 'careful that never saves: it looks at a project only when the residents are there', capital: true, projects: 'late' },
   noHall:     { note: 'careful without a hall until the Capital asks for it', capital: true, hall: false },
+  noWishes:   { note: 'careful that never looks at a wish (one is granted only when it happens to build just that)', capital: true, wishes: false },
   oneSight:   { note: 'careful with one landmark until the Capital asks for the others', capital: true, sights: false },
-  thrifty:    { note: 'only what a title asks for: no hall, no other landmark, no level where a neighbour will do', capital: true, hall: false, sights: false, crowd: 'more', stack: false, polish: false },
+  thrifty:    { note: 'only what a title asks for: no hall, no other landmark, no level where a neighbour will do, no wish', capital: true, wishes: false, hall: false, sights: false, crowd: 'more', stack: false, polish: false },
   // session E1: what the city lives on
   industry:   { note: 'lives on factories: their levels before new land, a harbour and a port; no office, no hotel; a stadium and an arena', capital: true, prefer: ['stadium'], work: 'factory', stackFrom: 2, hotels: false },
   offices:    { note: 'lives on offices round its universities; no harbour, no hotel; a university and an airport', capital: true, prefer: ['school', 'airport'], work: 'office', stackFrom: 3, harbour: false, hotels: false },
@@ -212,6 +215,8 @@ function distToRect(px, py, x, y, w, h) {
 }
 g.GameEvents.on('milestone', (e) => { if (live) live.titles[e.index] = g.city.month; });
 const METRO = g.MILESTONES.findIndex((m) => m.id === 'metropolis'), CAPITAL = g.MILESTONES.length - 1;
+g.GameEvents.on('wish', (e) => { if (live) live.wishes.push({ kind: e.wish.kind + ':' + e.wish.type + e.wish.up, at: e.wish.at, done: null }); });
+g.GameEvents.on('wishDone', () => { if (live) live.wishes[live.wishes.length - 1].done = g.city.month; });
 g.GameEvents.on('rescued', () => { if (live) live.rescues.push(g.city.month); });
 g.GameEvents.on('burnedDown', () => { if (live) live.burnt++; });
 g.GameEvents.on('fire', () => { if (live) live.fires++; });
@@ -227,7 +232,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
   const city = g.city, run = g.run;
   const dif = g.DIFFICULTY[difficulty];
   const hy = city.highwayY, ex = g.HIGHWAY_LEN;      // the first tile after the highway
-  const stats = live = { titles: [0], rescues: [], debt: 0, error: null, burnt: 0, fires: 0, flooded: 0, floods: 0, actions: 0, idle: 0, months: [], acts: {}, lastShort: 0, buys: [], wait: 0, dead: 0, levels: {}, income: 0, expense: 0, held: 0, heldMost: 0, pile: [], quiet: [] };
+  const stats = live = { titles: [0], rescues: [], debt: 0, error: null, burnt: 0, fires: 0, flooded: 0, floods: 0, actions: 0, idle: 0, months: [], acts: {}, lastShort: 0, buys: [], wait: 0, dead: 0, levels: {}, income: 0, expense: 0, held: 0, heldMost: 0, pile: [], wishes: [], quiet: [] };
   const rng = g.seededRandom(seed * 31 + 5);
 
   // distance of every tile to the water (a flood's reach), and the side with more room for the factories
@@ -620,6 +625,23 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
     }
     return P.work === 'office' && stackFactory();
   }
+  // the open wish: what the chip leads to, done as soon as the money is there (a card's Upgrade, Move, or a tool)
+  function answerWish() {
+    const w = city.wishes && city.wishes.now;
+    if (!w || g.wishMet(w)) return;
+    const b = w.b && run.byId.get(w.b), d = b ? null : g.BUILDINGS[w.type];
+    if (w.kind === 'smoke') {
+      const l = b && !g.moveBlocked(b) && city.money >= g.moveCost(b) + 100 && findLot(2, 2, 'ind', A, (q) => -dist(q, A), (q) => !harms(q.x, q.y));
+      if (l && g.moveBuilding(b, l.x, l.y)) { act('wish'); maskKey = ''; g.updateLinks(); }
+    } else if (b) {
+      const up = g.nextLevelOf(b);
+      if (city.money >= up.price + 100 && carries(step(b).upkeep) && g.upgrade(b)) act('wish');
+    } else if (city.money >= d.price + 100 && carries(d.upkeep)) {
+      const at = w.kind === 'big' ? null : g.wishSpot(w.type, w.from.map((id) => run.byId.get(id)).filter(Boolean));
+      if (w.kind === 'big' ? placeBig(w.type) : at && build(w.type, at)) act('wish');
+    }
+    g.refreshStats();
+  }
   const must0 = (next) => !!next && P.projects !== 'none' && city.stats.population >= next.pop && !g.projectDone(next);
 
   // the next level of a factory, for more work on the same land
@@ -662,6 +684,11 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
   // its upkeep carried, that is needed (a home for the newcomers) or brings OFFER_DRAW newcomers a month or more: work, an
   // attraction, a service or an upgrade that makes the houses in its reach happier
   function offer() {
+    const wish = P.wishes && city.wishes && city.wishes.now;
+    if (wish && !g.wishMet(wish)) {
+      const b = wish.b && run.byId.get(wish.b);
+      if (city.money >= (wish.kind === 'smoke' && b ? g.moveCost(b) : b ? g.nextLevelOf(b).price : g.BUILDINGS[wish.type].price)) return 'wish';
+    }
     const st = city.stats, can = (d) => city.money >= d.price && net() >= (d.upkeep || 0) * dif.upkeepMul;
     if (can(g.BUILDINGS.house) && g.freeHomes().open < st.draw * 2) return 'homes';
     if (can(g.BUILDINGS.factory) && st.jobs - st.workforce <= g.DRAW_JOBS_PER * (g.DRAW_JOBS_MAX - OFFER_DRAW)) return 'jobs';
@@ -791,6 +818,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
     const repairActs = monthActs;      // the repairs do not count as growth (see the stall rule)
     if (P.plans && !landKept && city.milestone >= 1) keepLand();
     bigThings();
+    if (P.wishes) answerWish();
 
     // 2. homes
     const hs = houses();
@@ -968,7 +996,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
     built: { h1: count('house', (b) => b.level === 1), h2: count('house', (b) => b.level === 2), h3: count('house', (b) => b.level === 3),
       shop: count('shop'), factory: count('factory'), park: count('park'), fire: count('fireStation'), school: count('school'),
       stadium: count('stadium'), airport: count('airport'), hall: count('hall', (b) => b.up > 1) ? 3 : count('hall', (b) => b.up) ? 2 : count('hall'), sights: count('amusement') + count('zoo') + count('tvTower'), wall: count('embankment'), office: count('office'), harbour: count('harbour', (b) => b.up) ? 2 : count('harbour'), hotel: count('hotel'), up: city.buildings.reduce((s, b) => s + (b.up || 0), 0), third: city.buildings.filter((b) => b.up > 1).length, roads },
-    months: stats.months
+    wishes: stats.wishes, months: stats.months
   };
 }
 
@@ -1020,6 +1048,32 @@ function printTitles(rows) {
   console.log('profile      level   Metro   Cap    n   min first   gap  held   pile Vil/Town/City/Big/Metro/Cap   $@Cap   $/mo  late   earn%  quiet');
   for (const r of rows) console.log(r.profile.padEnd(12) + ' ' + r.difficulty.padEnd(6) + cell(r.metro, 7) + cell(r.wholeGame ? r.capital : '', 6) + cell(r.wholeGame ? r.capitals + '/' + r.seeds : '', 5) + cell(r.minCapital === null ? '-' : Math.round(r.minCapital), 6) + cell(r.minFirst === null ? '-' : r.minFirst.toFixed(1), 6) + cell(Math.round(r.gap), 6) + cell(r.held, 6) +
     cell(r.pile.map((v) => (v === null ? '-' : Math.round(v))).join('/'), 33) + cell(kmoney(r.moneyAtCapital), 8) + cell(kmoney(r.netAtCapital), 7) + cell(r.idleTail === null ? '-' : r.deadLate + ' ' + Math.round(r.idleTail * 100) + '%', 9) + cell(r.earn === null ? '-' : Math.round(r.earn * 100), 6) + cell(r.quiet.join('/'), 14));
+}
+
+// the wishes: how many were asked and granted, how soon, in which part of the game, and of which kinds
+function printWishes(results) {
+  const seen = new Set();
+  console.log('\nthe wishes (per city): asked / granted before the last title played for; wait: months from the wish to the thanks (median); by title: granted / asked as a Village, Town, City, Big City, Metropolis; months without an open wish: the longest run from the first one on');
+  console.log('profile      level   asked granted  wait  by title                       longest without  kinds (granted/asked, all cities)');
+  for (const r0 of results) {
+    const key = r0.profile + r0.difficulty;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const list = results.filter((r) => r.profile === r0.profile && r.difficulty === r0.difficulty), n = list.length, all = list.flatMap((r) => r.wishes), kinds = {};
+    const part = (r, m) => r.titles.filter((t) => t !== undefined && t <= m).length - 1, by = [1, 2, 3, 4, 5].map(() => [0, 0]);
+    let longest = 0;
+    for (const r of list) for (const [i, w] of r.wishes.entries()) {
+      const p = by[part(r, w.at) - 1], k = kinds[w.kind] = kinds[w.kind] || [0, 0];
+      if (p) { p[1]++; if (w.done !== null) p[0]++; }
+      k[1]++;
+      if (w.done !== null) k[0]++;
+      const next = r.wishes[i + 1];
+      if (next) longest = Math.max(longest, next.at - (w.done === null ? w.at + 12 : w.done));
+    }
+    const f = (v) => (v / n).toFixed(1);
+    console.log(r0.profile.padEnd(12) + ' ' + r0.difficulty.padEnd(6) + cell(f(all.length), 7) + cell(f(all.filter((w) => w.done !== null).length), 8) + cell(median(all.map((w) => (w.done === null ? null : w.done - w.at))), 6) + '  ' +
+      by.map((p) => f(p[0]) + '/' + f(p[1])).join('  ').padEnd(40) + cell(longest, 6) + '  ' + Object.keys(kinds).sort((a, b) => kinds[b][1] - kinds[a][1]).map((k) => k + ' ' + kinds[k].join('/')).join(', '));
+  }
 }
 
 // the profiles with a mistake: what it cost, each city against careful with the same seed and level
@@ -1120,6 +1174,7 @@ async function main() {
   printTable(rows);
   printTitles(rows);
   printMistakes(results);
+  printWishes(results);
   if (flag('--buys')) for (const r of results) console.log(r.profile, r.difficulty, r.seed, 'titles', r.titles.slice(1).join(' '), r.buys.join(', ') + '; the longest stretch with nothing to do ended in month ' + r.deadAt);
   console.log(`\n${rows.length * seeds.length} cities in ${((Date.now() - t0) / 1000).toFixed(1)} s. Columns and profiles: the header of tools/bot.js, --list.`);
 }

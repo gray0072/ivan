@@ -185,7 +185,8 @@ function play(c, level) {
   ctx.seed(5);
   ctx.run('monthDisasters = () => {};');
   if (c.town) {
-    const save = saves[level] = saves[level] || saveAt('careful', level, 2, 30).save;
+    // the town of a player who leaves the wishes alone: many small houses, so that the 25 of a case are a quarter of it
+    const save = saves[level] = saves[level] || saveAt('noWishes', level, 2, 30).save;
     ctx.run('localStorage.setItem(SAVE_KEY, ' + JSON.stringify(save) + '); city = Storage.loadCity(); city.flood = null; for (const b of city.buildings) b.fire = 0; reindex(); refreshStats();');
     g.repairAll();
   } else g.newCity(level, 3);

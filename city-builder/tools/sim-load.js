@@ -42,7 +42,8 @@ const API = ['MAP_SIZE', 'T_GRASS', 'T_WATER', 'T_FOREST', 'BUILDINGS', 'LEVELS'
   'startFire', 'startFlood', 'burnDown', 'troubles', 'wayOut', 'takeWay', 'whatIf', 'moneyAt', 'debtAllowed', 'waitMonths', 'homesInReach', 'highwayShare', 'recount', 'ruins', 'rebuild', 'rebuildCost', 'affordable',
   'closeBuilding', 'openBuilding', 'openCost', 'upkeepOf', 'canClose', 'moveCheck', 'moveBlocked', 'moveCost', 'moveBuilding', 'isNew', 'floodDist', 'happinessOf', 'RETURN_MONTHS', 'LOSS_MONTHS', 'REOPEN_MONTHS',
   'distToRect', 'seededRandom', 'nextTitle', 'needsOf', 'needMet', 'projectDone', 'titleReached', 'projects', 'projectState', 'savingFor', 'setGoal', 'bestLot', 'hasLot', 'taken', 'standing', 'monthBalance',
-  'earners', 'earnings', 'earnsMore', 'earnsLess', 'earnsOf', 'savedBy', 'sightsOf', 'guestsOf', 'desksOf', 'desksAt', 'schoolFor', 'goodTiles', 'onShore', 'NATURE_SIGHTS'];     // E1
+  'earners', 'earnings', 'earnsMore', 'earnsLess', 'earnsOf', 'savedBy', 'sightsOf', 'guestsOf', 'desksOf', 'desksAt', 'schoolFor', 'goodTiles', 'onShore', 'NATURE_SIGHTS',     // E1
+  'WISHES', 'wishMonth', 'askWish', 'wishMet', 'wishDraw', 'wishState', 'wishText', 'wishSpot'];
 
 // opts.set: { NAME: value } replaces top-level numbers of constants.js before it runs ("what if DRAW_BASE were 4");
 // opts.eval: a line of JS run in the context after loading, for the tables ("BUILDINGS.park.upkeep = 15;

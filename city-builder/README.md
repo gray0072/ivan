@@ -46,6 +46,7 @@ Open [index.html](index.html) in a browser. There is no build step and no server
   | **Capital** | 12 000 | the City Hall, the Amusement Park, the Zoo and the TV Tower | fireworks! |
 
   The Capital is the end of the game, about an hour away; after it you can go on building. The fastest time to each title is a record.
+- **Wishes:** now and then a family asks for one small thing ("My children have nowhere to play!"). Tap the wish: the game takes you to the place with the right tool. When it comes true, hearts rise over the houses, you get a little money, and for a year more people come. You don't have to do it: a wish goes away by itself, and ✖ puts it aside.
 - **One per city:** the Village Hall, the Harbour, the Amusement Park, the Zoo, the TV Tower and the Airport can be built only once. The three big sights cost a lot and bring people from far away, so keep some land free for them.
 - **Fires:** a building can catch fire, factories most often, and the fire may jump to its neighbours. A fire station's truck drives along the roads and puts out fires in its area. The helicopter of an upgraded station flies straight there, over everything, and covers twice as far. Without them, the building burns down to ruins. **Rebuild** it from its card for half the price; a house comes back one level lower.
 - **Floods:** in spring the river may flood the shore. An **embankment** on the shore stops the water. Flooded buildings are damaged, all but the harbour.

@@ -102,6 +102,9 @@ const Sfx = {
   // the last title: a longer fanfare over a deep chord
   capital() { notes([392, 392, 523, 659, 523, 659, 784, 1047, 784, 1047, 1319, 1568], 'triangle', 0.12, 0.16, 0.45); notes([131, 196, 262], 'sine', 0.12, 0.64, 1.6); },
   rescue() { notes([262, 330, 392, 330, 523], 'triangle', 0.1, 0.18, 0.35); },
+  // a wish: a soft knock at the door; granted: a small, warm tune
+  wish() { tone(660, 660, 0.09, 'sine', 0.05); tone(880, 880, 0.16, 'sine', 0.05, 0.11); },
+  thanks() { notes([523, 659, 784, 1047, 1319], 'triangle', 0.08, 0.1, 0.3); },
   shut() { tone(520, 260, 0.16, 'triangle', 0.08); noise(0.08, 0.1, 'lowpass', 500, 200, 0.12); },
   open() { tone(260, 520, 0.16, 'triangle', 0.08); tone(784, 784, 0.12, 'triangle', 0.05, 0.14); },
   debt() { tone(300, 300, 0.15, 'triangle', 0.08); tone(240, 240, 0.25, 'triangle', 0.08, 0.16); },

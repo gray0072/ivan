@@ -763,3 +763,46 @@ body.inScreen #alerts, body.inScreen #steps, body.inScreen #banner { visibility:
 
 /* the fireworks go on behind the panel, so its words can be read */
 body:has(#capitalPanel:not([hidden])) #fx { z-index: 19; }
+
+/* ---------- the residents' wish: a face and its words, under the line that says what the city saves for ---------- */
+#wish {
+  position: fixed;
+  top: calc(var(--hud, 48px) + 8px);
+  right: calc(8px + env(safe-area-inset-right));
+  max-width: min(300px, calc(100vw - 16px));
+  display: flex;
+  align-items: flex-start;
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 20px;
+  background: rgba(13, 27, 42, 0.86);
+  box-sizing: border-box;
+  z-index: 9;
+}
+#wish[hidden], .card:not([hidden]) ~ #wish { display: none; }
+#steps:not([hidden]) ~ #wish { top: calc(var(--hud, 48px) + 54px); }
+#wish button { border: 0; background: none; color: #fff; font: 600 13px/1.25 'Segoe UI', Arial, sans-serif; cursor: pointer; }
+#wish .ask { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 5px 0 5px 8px; text-align: left; }
+#wish .who { flex: none; font-size: 28px; line-height: 1; font-style: normal; }
+#wish .ask > span { display: block; }
+#wish b, #wish small { display: block; }
+#wish small { margin-top: 1px; color: #c8d6e3; font-size: 12px; font-weight: 400; }
+#wish em { display: block; margin-top: 1px; color: #ffd54f; font-size: 12px; font-style: normal; font-variant-numeric: tabular-nums; }
+#wish em span { margin-right: 8px; white-space: nowrap; }
+#wish .x { flex: none; width: 40px; height: 40px; padding: 0; color: #9fb0c3; }
+#wish .fold { width: 40px; height: 40px; padding: 0; font-size: 20px; }
+#wish.met { border-color: #9ccc65; }
+#wish.met small { color: #c5e1a5; }
+#wish.done { border-color: #ff80ab; background: rgba(74, 20, 50, 0.92); }
+/* a screen held upright: over that line, which stands over the toolbar */
+@media (min-height: 501px) and (max-width: 860px) {
+  #wish, #steps:not([hidden]) ~ #wish { top: auto; bottom: calc(var(--bar, 80px) + 8px); }
+  #steps:not([hidden]) ~ #wish:has(button) { bottom: calc(var(--bar, 80px) + 54px); }
+  body:has(#wish:not([hidden])) #banner, body:has(#steps:not([hidden]) .goal):has(#wish:not([hidden])) #banner { bottom: calc(var(--bar, 80px) + 58px + var(--wish, 0px)); }
+  body:has(#confirmBar:not([hidden])) #wish { visibility: hidden; }
+}
+/* a low screen */
+@media (max-height: 500px) {
+  #wish .ask { min-height: 42px; padding: 4px 0 6px 8px; }
+  #wish .who { font-size: 24px; }
+}
+body.inScreen #wish { visibility: hidden; }

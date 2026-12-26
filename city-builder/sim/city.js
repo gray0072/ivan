@@ -321,6 +321,7 @@ function cityDraw(tax = city.tax) {
   for (const b of city.buildings) if (def(b).draw && isWorking(b) && !(best[b.type] && def(best[b.type]).draw >= def(b).draw)) best[b.type] = b;
   for (const type in best) add(def(best[type]).name, def(best[type]).draw);
   if (city.helpUntil > city.month) add('The region had to help', -DIFFICULTY[city.difficulty].rescue.fewer);
+  add('Good news travels', wishDraw());         // the wishes that were granted (sim/wishes.js)
   const sum = parts.reduce((s, p) => s + p.delta, 0), thin = sum < highwayShare();
   if (thin) add('Some always come by the highway', highwayShare() - sum);
   return { total: Math.max(highwayShare(), sum), parts, thin };
@@ -487,6 +488,7 @@ function monthStep() {
   if (Storage.counts(city)) Storage.recordPopulation(city.difficulty, st.population, city.rescues);
 
   countTroubles();
+  wishMonth();
   monthDisasters();
 }
 

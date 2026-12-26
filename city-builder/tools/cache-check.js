@@ -21,7 +21,7 @@ const store = {};
 const ctx = vm.createContext({ console, performance, window: { devicePixelRatio: 1 }, document: { getElementById: () => null },
   localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } } });
 for (const f of ['constants.js', 'data/buildings.js', 'data/milestones.js', 'core/utils.js', 'core/events.js', 'core/storage.js', 'sim/state.js', 'sim/mapgen.js', 'sim/roads.js',
-  'sim/build.js', 'sim/titles.js', 'sim/city.js', 'sim/economy.js', 'sim/disasters.js', 'sim/wayout.js', 'sim/traffic.js', 'render/sprites.js', 'render/scene.js']) vm.runInContext(fs.readFileSync(path.join(G, f), 'utf8'), ctx, { filename: f });
+  'sim/build.js', 'sim/titles.js', 'sim/city.js', 'sim/economy.js', 'sim/disasters.js', 'sim/wayout.js', 'sim/wishes.js', 'sim/traffic.js', 'render/sprites.js', 'render/scene.js']) vm.runInContext(fs.readFileSync(path.join(G, f), 'utf8'), ctx, { filename: f });
 vm.runInContext(SOURCE, ctx);
 // freshScene(): a scene that remembers nothing yet
 const scene = fs.readFileSync(path.join(G, 'render/scene.js'), 'utf8');
@@ -87,6 +87,7 @@ vm.runInContext(`var check = (() => {
     sum += clamp(Math.round((st.jobs - st.workforce) / DRAW_JOBS_PER), -DRAW_JOBS_MAX, DRAW_JOBS_MAX) + Math.round((happy - HAPPY_BASE) / DRAW_HAPPY_PER);
     for (const t in BUILDINGS) sum += Math.max(0, ...city.buildings.filter((b) => b.type === t && isWorking(b)).map((b) => def(b).draw || 0));
     if (city.helpUntil > city.month) sum -= DIFFICULTY[city.difficulty].rescue.fewer;
+    sum += Math.min(WISH_NEWS_MAX, (city.wishes ? city.wishes.news : []).filter((m) => m > city.month).length) * WISH_DRAW;      // granted wishes
     return Math.max(DRAW_BASE + DIFFICULTY[city.difficulty].draw, sum);      // the highway never stops
   }
   // what the city lives on (sim/economy.js), every building asked: an office's desks by the universities round it, the

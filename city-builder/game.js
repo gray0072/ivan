@@ -45,7 +45,7 @@ function currentView() {
       ghost = ghostAt(tool, hoverAt.u, hoverAt.v);
     }
   }
-  return { tool: moving ? 'move' : tool, hover: lastTouch || state !== 'playing' ? null : hover, ghost, line, selected: Info.building, overlay: overlayOn };
+  return { tool: moving ? 'move' : tool, hover: lastTouch || state !== 'playing' ? null : hover, ghost, line, selected: Info.building, overlay: overlayOn, asks: state === 'menu' ? null : Wishes.signs(moving ? null : tool) };
 }
 
 // the houses the smoke of a factory standing at (x, y) would reach
@@ -258,6 +258,11 @@ function cheat(n) {
     delete city.goal;
     if (n === 3) { city.cheated = true; run.happyDirty = true; refreshStats(); GameEvents.emit('milestone', { index: last, months: city.month, record: null }); return; }
     text = tr('Cheat: the city is a {title}', { title: tr(MILESTONES[city.milestone].name) });
+  } else if (n === 4) {
+    // another wish instead of the open one
+    wishState().now = null;
+    if (!askWish()) return;
+    text = tr('Cheat: a wish');
   } else if (n === 5) {
     city.money += 10000;
     text = tr('Cheat: +$10 000');
@@ -301,7 +306,7 @@ function closeCards() { Info.close(); Budget.close(); People.close(); WayOut.clo
 function setPlayingUi(on) {
   Hud.setVisible(on);
   Toolbar.visible = on;
-  if (!on) { closeCards(); clearPlacing(); updateTip({}); Steps.hide(); }
+  if (!on) { closeCards(); clearPlacing(); updateTip({}); Steps.hide(); Wishes.hide(); }
 }
 function startPlaying() {
   state = 'playing';
@@ -392,6 +397,10 @@ Info.onMove = WayOut.onMove = startMove;
 Info.onShow = People.onShow = Title.onShow = (b) => { const d = def(b); closeCards(); Renderer.centerOn(b.x + d.w / 2, b.y + d.h / 2); Info.open(b); };
 WayOut.onPlace = Title.onPlace = (w) => propose(w.type, w.x, w.y);
 WayOut.onTool = (w) => { Toolbar.pick(w.type, true); if (w.at) Renderer.centerOn(w.at.x + 0.5, w.at.y + 0.5); };
+Wishes.onTool = (type, x, y) => { Toolbar.pick(type, true); Renderer.centerOn(x + BUILDINGS[type].w / 2, y + BUILDINGS[type].h / 2); };
+Wishes.onShow = Info.onShow;
+Wishes.onPlace = (w) => { closeCards(); propose(w.type, w.x, w.y); };
+Wishes.onTitle = openTitle;
 Hud.onTrouble = (kind) => { Toolbar.pick(null); clearPlacing(); closeCards(); WayOut.open(kind); };
 Hud.onShowMe = () => {
   const b = city.buildings.find((x) => x.fire);
@@ -456,7 +465,7 @@ function loop(now) {
     Ambience.set(city.stats.population / 2000);
     Hud.update();
     uiT += dt;
-    if (uiT > 0.25) { uiT = 0; Toolbar.refresh(); Info.refresh(); Budget.refresh(); People.refresh(); WayOut.refresh(); Title.refresh(); Steps.refresh(); }
+    if (uiT > 0.25) { uiT = 0; Toolbar.refresh(); Info.refresh(); Budget.refresh(); People.refresh(); WayOut.refresh(); Title.refresh(); Steps.refresh(); Wishes.refresh(); }
     // burnt, sold or on fire while it was in the hand
     if (moving && (!run.byId.has(moving.id) || moveBlocked(moving))) clearPlacing();
     if (state === 'playing' && uiT === 0) WayOut.watch(!cardOpen() && !Toolbar.tool && !pending && !moving && !lineDrag);
@@ -480,7 +489,7 @@ function boot() {
   I18N.load();
   I18N.buildPickers();
   I18N.onChange(() => {
-    Toolbar.refresh(); Hud.refresh(); Info.refresh(); Budget.relabel(); People.refresh(); WayOut.refresh(); Title.refresh(); Steps.refresh();
+    Toolbar.refresh(); Hud.refresh(); Info.refresh(); Budget.relabel(); People.refresh(); WayOut.refresh(); Title.refresh(); Steps.refresh(); Wishes.refresh();
     if (Screens.current === 'menu') Screens.renderMenu();
   });
   Input.attach($('game'));

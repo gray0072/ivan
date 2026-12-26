@@ -782,7 +782,7 @@ const Renderer = (() => {
     c.drawImage(e.img, Math.round(x * screen.k + screen.tx) - r, Math.round(y * screen.k + screen.ty) - r, r * 2, r * 2);
   }
   function drawIcons(view) {
-    if (!Scene.marked.length && !Scene.full.length && !view.overlay) return;
+    if (!Scene.marked.length && !Scene.full.length && !view.overlay && !view.asks) return;
     c.setTransform(1, 0, 0, 1, 0, 0);
     for (const b of Scene.marked) {
       if (b.fire) continue;
@@ -795,9 +795,39 @@ const Renderer = (() => {
       const h = b.happy;
       icon(b, h >= 70 ? '😀' : h >= 50 ? '🙂' : h >= MOVE_IN_HAPPINESS ? '😐' : '☹️', h >= 70 ? '#43a047' : h >= 50 ? '#9ccc65' : h >= MOVE_IN_HAPPINESS ? '#fdd835' : '#e53935');
     }
+    // the residents who wish for something (ui/wishes.js)
+    if (view.asks && !view.overlay) for (const [b, face] of view.asks.list) if (!b.fire && !b.damaged && !b.ruin) icon(b, face, '#ec407a');
     // a service with far more visitors than places: also with the faces, it is why they are sad
     for (const b of Scene.full) if (!b.fire && !b.damaged && !b.ruin) icon(b, '👥', '#fb8c00');
     c.setTransform(screen.k, 0, 0, screen.k, screen.tx, screen.ty);
+  }
+
+  // a granted wish: hearts rise from the houses that asked, a few seconds and by the clock, not the city's time
+  const CHEER_MS = 3000, CHEER_MAX = 24, HEART = new Path2D('M0 3.4C-5-.6-3.6-4.6-1.5-4.6-.6-4.6 0-3.9 0-3.2 0-3.9.6-4.6 1.5-4.6 3.6-4.6 5-.6 0 3.4Z');
+  let cheers = null;                                    // { list, from: when the first frame showed them }
+  function cheer(list) { cheers = { list: list.slice(0, CHEER_MAX), from: 0 }; waiting = true; }
+  function drawCheers(now) {
+    cheers.from = cheers.from || now;
+    const t = (now - cheers.from) / CHEER_MS;
+    if (t >= 1) { cheers = null; return; }
+    waiting = true;
+    const s = clamp(1.6 / cam.zoom, 1, 4);
+    c.fillStyle = '#ff4081'; c.strokeStyle = '#fff'; c.lineWidth = 0.9;
+    for (const b of cheers.list) {
+      const d = def(b), [X, Y] = P(b.x + d.w / 2, b.y + d.h / 2, Scene.heightOf(b) + 6);
+      if (!inView(X - 60, Y - 110, X + 60, Y + 20)) continue;
+      for (let n = 0; n < 3; n++) {
+        const ph = t * 1.5 - n * 0.2 - (b.id % 5) * 0.02;
+        if (ph <= 0 || ph >= 1) continue;
+        const q = s * Math.min(1, ph * 6);
+        c.save();
+        c.globalAlpha = Math.min(1, (1 - ph) * 2.5);
+        c.translate(X + (n - 1) * 9 * s + Math.sin(ph * 7 + n + b.id) * 3 * s, Y - ph * 34 * s);
+        c.scale(q, q);
+        c.stroke(HEART); c.fill(HEART);
+        c.restore();
+      }
+    }
   }
 
   // ---------- a frame ----------
@@ -814,9 +844,9 @@ const Renderer = (() => {
   function viewKey(v) {
     const g = v.ghost, l = v.line, h = v.hover;
     return [cam.x, cam.y, cam.zoom, cv.width, cv.height, run.rev, v.tool, v.overlay, v.selected ? v.selected.id : '', h ? h.x + ',' + h.y : '',
-      g ? (g.b ? g.b.id : '') + g.type + ',' + g.x + ',' + g.y + ',' + g.ok : '', l ? l.tool + ',' + l.tiles[0] + ',' + l.tiles[l.tiles.length - 1] + ',' + l.tiles.length + ',' + l.steps.length : ''].join();
+      g ? (g.b ? g.b.id : '') + g.type + ',' + g.x + ',' + g.y + ',' + g.ok : '', l ? l.tool + ',' + l.tiles[0] + ',' + l.tiles[l.tiles.length - 1] + ',' + l.tiles.length + ',' + l.steps.length : '', v.asks ? v.asks.key : ''].join();
   }
-  // view: { tool, hover {x,y}, ghost {type, x, y, ok, b: the building being moved}, line {tool, tiles, steps}, selected, overlay }
+  // view: { tool, hover {x,y}, ghost {type, x, y, ok, b: the building being moved}, line {tool, tiles, steps}, selected, overlay, asks {key, list of [building, face]} }
   // Draws the map when it would look different from what is on the canvas; returns false when there was nothing to do.
   function draw(view) {
     const now = performance.now();
@@ -877,6 +907,7 @@ const Renderer = (() => {
     drawMovers();
     drawSky();
     drawIcons(view);
+    if (cheers) drawCheers(now);
     if (view.ghost) {
       const g = view.ghost;
       c.globalAlpha = g.ok ? 0.75 : 0.45;
@@ -922,5 +953,5 @@ const Renderer = (() => {
   // the screen point of a map point (for the price tip next to a ghost)
   function mapToScreen(u, v, z = 0) { const [X, Y] = P(u, v, z); return toScreen(X, Y); }
 
-  return { cam, resize, draw, tileAt, screenToMap, mapToScreen, panBy, zoomAt, centerOn, toolIcon, get width() { return W; }, get height() { return H; } };
+  return { cam, resize, draw, cheer, tileAt, screenToMap, mapToScreen, panBy, zoomAt, centerOn, toolIcon, get width() { return W; }, get height() { return H; } };
 })();
