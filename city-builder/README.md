@@ -29,11 +29,13 @@ Open [index.html](index.html) in a browser. There is no build step and no server
 - **Upgrades:** tap a building to open its card. Once the city is big enough, most buildings can be upgraded there to a second, better version on the same spot: a shop into a **Shopping Mall** (many more jobs), a factory into a **Modern Factory** (twice the jobs, much less smoke), a park into a **Big Park**, a fire station into a **Helicopter Fire Station**, a school into a **University**, a stadium into an **Arena** and an airport into an **International Airport**.
 - A full house with happy residents grows: a cottage into a house after three months, a house into an apartment block after six months. For that its residents must be happier still, and it needs a school nearby.
 - **Money:** every month residents and businesses pay taxes and you pay upkeep for roads, parks and services. Tap the money to open the budget and move the tax slider: it shows the money, the happiness and the newcomers each tax brings. Higher taxes bring more money but make people less happy.
-- **Debt:** you can drop below $0, but after a few months in debt the city goes bankrupt and the game is over. A mistake can be put right: the bulldozer gives back the price of a road and half the price of a building, also when you are in debt.
+- **When something goes wrong** (the money runs out, people leave, homes burn down or stand empty), a ⚠ sign appears under the top bar and a card shows the ways out, each with what it costs and what it brings. Time stands still while you decide.
+- **Debt:** you can drop below $0. If the city stays in debt and still loses money, the region steps in after a few months: it pays the debt, closes your dearest buildings, and for a while fewer people come. The game goes on, but the records show that the city had help, and the help gets smaller every time.
+- **Mistakes can be put right.** On a building's card you can **Close** it (no upkeep until you open it again), **Move** it for a fifth of its price, or **Demolish** it and get half the price back. In the month you built it, **Undo** gives everything back. The bulldozer gives back the whole price of a road.
 - **Titles:** at 50 residents your city becomes a Village (unlocks the Fire Station, the Embankment and the Big Park), at 250 a Town (School, Stadium, University, Shopping Mall, Modern Factory, Helicopter Fire Station), at 1 000 a City (Airport) and at 3 000 a Metropolis (Arena, International Airport, and fireworks!). The fastest time to each title is a record.
-- **Fires:** a building can catch fire, factories most often, and the fire may jump to its neighbours. A fire station's truck drives along the roads and puts out fires in its area. The helicopter of an upgraded station flies straight there, over everything, and covers twice as far. Without them, the building burns down to ruins.
+- **Fires:** a building can catch fire, factories most often, and the fire may jump to its neighbours. A fire station's truck drives along the roads and puts out fires in its area. The helicopter of an upgraded station flies straight there, over everything, and covers twice as far. Without them, the building burns down to ruins. **Rebuild** it from its card for half the price; a house comes back one level lower.
 - **Floods:** in spring the river may flood the shore. An **embankment** on the shore stops the water. Flooded buildings are damaged.
-- **Damaged** buildings don't work until you repair them, either from the building's card or with *Repair all*.
+- **Damaged** buildings don't work until you repair them, either from the building's card or all at once from the ⚠ card. The residents of a damaged or burnt home wait six months for it.
 - The city saves itself, so you can come back later and press **Continue**.
 
 ## Controls
@@ -48,15 +50,15 @@ Open [index.html](index.html) in a browser. There is no build step and no server
 - **Space** stops and restarts time; **+** / **−** change the speed (⏸ ▶ ▶▶ ▶▶▶). You can build while time is stopped.
 - **Esc** drops the tool or closes a card; with nothing open it pauses the game.
 
-**Phone and tablet:** the game goes fullscreen when you start. **Tap** to build or to open a building's card. **Drag with one finger** to move the map, or to draw a line with the Road, Embankment or Bulldozer tool. **Pinch with two fingers** to zoom (two fingers always move the map). Buildings bigger than one tile show a ghost first, and you build them with the **✔** button.
+**Phone and tablet:** the game goes fullscreen when you start. **Tap** to build or to open a building's card. **Drag with one finger** to move the map, or to draw a line with the Road, Embankment or Bulldozer tool. **Pinch with two fingers** to zoom (two fingers always move the map). Buildings bigger than one tile show a ghost first, and you build them with the **✔** button. The same button moves a building.
 
 ## Difficulty
 
-Pick a difficulty on the start screen and on the bankruptcy screen. It is remembered, and a saved city keeps its own.
+Pick a difficulty on the start screen or when you start a new city. It is remembered, and a saved city keeps its own.
 
-- **Easy**: $8 000 to start, more newcomers, taxes bring 20 % more, upkeep costs 20 % less, a fire about every two years and a flood about every four. You have six months to get out of debt.
-- **Medium**: $5 000 to start, a fire about every year and a flood about every two years. You have four months to get out of debt.
-- **Hard**: $3 500 to start, fewer newcomers, taxes bring 15 % less, upkeep costs 20 % more, a fire about every six months and a flood almost every spring. You have only three months to get out of debt.
+- **Easy**: $8 000 to start, more newcomers, taxes bring 20 % more, upkeep costs 20 % less, a fire about every two years and a flood about every four. The region helps after six months in debt and leaves $3 000.
+- **Medium**: $5 000 to start, a fire about every year and a flood about every two years. The region helps after four months in debt and leaves $1 500.
+- **Hard**: $3 500 to start, fewer newcomers, taxes bring 15 % less, upkeep costs 20 % more, a fire about every six months and a flood almost every spring. The region helps after three months in debt, but leaves only $500, and for two years fewer people come.
 
 Fires and floods start only once the city is a Village.
 
@@ -66,4 +68,4 @@ All sounds are made by the game itself: building, roads, the bulldozer, coins ev
 
 ## Records
 
-The start screen keeps, for each difficulty, the fastest time (in game years and months) to each title and the biggest population. The rules have changed a lot, so the records of the first version are not shown, and a city started then no longer sets new ones.
+The start screen keeps, for each difficulty, the fastest time (in game years and months) to each title and the biggest population. A 🤝 marks a record set with the region's help. The rules have changed a lot, so the records of the first version are not shown, and a city started then no longer sets new ones.

@@ -31,9 +31,9 @@ const Scene = (() => {
 
   // an object: x, y, w, h tiles; its picture's bounds in world px (x0 … y1); ord: its place in the drawing order;
   // b: the building (null: a forest tile, `variant`), wet: the flooded tiles of its lot, heli: one waits on its pad,
-  // patch: the dark patch of a damaged one, image: its picture (render/render.js)
+  // closed: it is grey and has a sign, patch: the dark patch of a damaged one, image: its picture (render/render.js)
   function object(x, y, w, h, height, b, sig) {
-    return { x, y, w, h, b, sig, height, ord: 0, mark: 0, variant: 0, wet: null, heli: false, patch: false, image: null,
+    return { x, y, w, h, b, sig, height, ord: 0, mark: 0, variant: 0, wet: null, heli: false, closed: false, patch: false, image: null,
       x0: (x - y - h) * TILE_HW - PAD, x1: (x + w - y) * TILE_HW + PAD, y0: (x + y) * TILE_HH - height - PAD, y1: (x + w + y + h) * TILE_HH + PAD };
   }
   function buildingObject(b, old) {
@@ -41,11 +41,12 @@ const Scene = (() => {
     let wet = null;
     if (city.flood) for (let y = b.y; y < b.y + d.h; y++) for (let x = b.x; x < b.x + d.w; x++) if (isFlooded(x, y)) (wet = wet || []).push([x, y]);
     const patch = b.damaged && !b.fire;
-    const heli = !!d.heli && !b.ruin && !run.trucks.some((t) => t.kind === 'heli' && t.station === b);
-    const sig = look + b.level + (patch ? 'd' : '') + (heli ? 'h' : '') + (wet ? wet.join() : '');
-    if (old && old.b === b && old.sig === sig) return old;
+    const closed = !!b.closed && !b.ruin;
+    const heli = !!d.heli && !b.ruin && !closed && !run.trucks.some((t) => t.kind === 'heli' && t.station === b);
+    const sig = look + b.level + (patch ? 'd' : '') + (heli ? 'h' : '') + (closed ? 'c' : '') + (wet ? wet.join() : '');
+    if (old && old.b === b && old.x === b.x && old.y === b.y && old.sig === sig) return old;   // a moved building stands elsewhere
     const o = object(b.x, b.y, d.w, d.h, spriteHeight(look, b.level), b, sig);
-    o.wet = wet; o.patch = patch; o.heli = heli;
+    o.wet = wet; o.patch = patch; o.heli = heli; o.closed = closed;
     return o;
   }
 

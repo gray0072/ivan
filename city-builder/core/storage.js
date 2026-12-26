@@ -56,18 +56,23 @@ const Storage = {
   // returns { best, isNew } for the milestone just reached
   // may this city set records? not a cheated one, nor one started under older rules
   counts(c) { return !c.cheated && c.rules === RULES_VERSION; },
-  recordMilestone(difficulty, id, months) {
+  // `helped`: how often the region had to help the city; kept beside the figures (r.helped), whose form stays the same
+  recordMilestone(difficulty, id, months, helped) {
     const all = this.records();
     const r = all[difficulty] = all[difficulty] || {};
     const best = r[id];
     const isNew = best === undefined || months < best;
-    if (isNew) { r[id] = months; this.set(RECORDS_KEY, JSON.stringify(all)); }
+    if (isNew) { r[id] = months; this.markHelped(r, id, helped); this.set(RECORDS_KEY, JSON.stringify(all)); }
     return { best: isNew ? months : best, isNew };
   },
-  recordPopulation(difficulty, pop) {
+  markHelped(r, id, helped) {
+    if (helped) (r.helped = r.helped || {})[id] = helped;
+    else if (r.helped) delete r.helped[id];
+  },
+  recordPopulation(difficulty, pop, helped) {
     const all = this.records();
     const r = all[difficulty] = all[difficulty] || {};
-    if (!(r.maxPop >= pop)) { r.maxPop = pop; this.set(RECORDS_KEY, JSON.stringify(all)); }
+    if (!(r.maxPop >= pop)) { r.maxPop = pop; this.markHelped(r, 'maxPop', helped); this.set(RECORDS_KEY, JSON.stringify(all)); }
   },
   clearRecords() { this.remove(RECORDS_KEY); }
 };

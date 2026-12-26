@@ -12,10 +12,17 @@ const T_GRASS = 0, T_WATER = 1, T_FOREST = 2;
 //   rules (RULES_VERSION it was started under; a city without it is older and sets no records),
 //   terrain: Uint8Array (T_*), road: Uint8Array (1 = road / bridge), highwayY,
 //   buildings: [{ id, type, x, y, level, residents, workers, happy, happyMonths, sadMonths,
-//                 damaged, fire (s burning, 0 = none), ruin, connected, variant, up (upgraded) }],
-//   nextId, milestone, cheated, debtMonths, debtWarned, stepsDone (the first steps are over),
+//                 damaged, fire (s burning, 0 = none), ruin, connected, variant, up (upgraded),
+//                 and only when they mean something (absent = no): closed (no upkeep, no work, no effect), openedAt (the
+//                 month it was opened again), builtAt (the month it was built: until its end it can be undone), cut (the
+//                 forest tiles cut for it, for the undo), was (a burnt house's level), away and awayTill (its residents
+//                 who wait for the repair, and the month they stop waiting), wet (damaged by a flood) }],
+//   nextId, milestone, cheated, debtMonths (in debt with a month that loses money), stepsDone (the first steps are over),
+//   rescues (how often the region helped), helpUntil (the month its news is forgotten), helped (what the last rescue
+//   did, for its card), pops (the residents at the last month ends), emptyMonths, told (trouble → { at: the month its card
+//   opened by itself, on: it still goes on }),
 //   stats: { population, jobs, workforce, employed, unemployment, draw (newcomers a month as things stand),
-//            turnedAway (people who found no home last month), income, expense, taxRes, taxBiz,
+//            turnedAway (people who found no home last month), thin (only the highway's own share comes), income, expense, taxRes, taxBiz,
 //            upkeepRoads, upkeepBuildings },
 //   flood: null | { reach, level, phase: 'rise' | 'hold' | 'fall', t, dist: Int8Array }
 // }

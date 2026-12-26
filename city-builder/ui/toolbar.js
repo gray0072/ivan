@@ -35,7 +35,7 @@ const Toolbar = (() => {
   function info(t) { return BUILDINGS[t] || TOOL_INFO[t]; }
   function price(t) {
     if (t === 'road') return money(ROAD_PRICE);
-    if (t === 'bulldoze') return money(BULLDOZE_PRICE);
+    if (t === 'bulldoze') return '+' + Math.round(DEMOLISH_REFUND * 100) + ' %';     // what a building gives back
     return money(BUILDINGS[t].price);
   }
 
@@ -74,7 +74,7 @@ const Toolbar = (() => {
     let changed = false;
     for (const t of TOOLS) {
       const b = buttons[t], d = info(t);
-      const locked = !unlocked(t), later = locked && d.unlock > city.milestone + 1, poor = !locked && (BUILDINGS[t] ? BUILDINGS[t].price : 0) > city.money;
+      const locked = !unlocked(t), later = locked && d.unlock > city.milestone + 1, poor = !locked && t !== 'bulldoze' && (BUILDINGS[t] ? BUILDINGS[t].price : 0) > city.money;
       const now = [tool === t, locked, later, poor, tr(d.name), tr(d.desc)].join();
       if (shown[t] === now) continue;
       shown[t] = now;

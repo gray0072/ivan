@@ -38,6 +38,25 @@ const FOREST_CLEAR_PRICE = 20;  // added for every forest tile a building, a roa
 const REPAIR_SHARE = 0.5;       // repairing costs this share of the price
 const DEMOLISH_REFUND = 0.5;    // share of the price given back for a building in good order: a mistake can be put right
 const ROAD_REFUND = 1;          // … and for a road or a bridge (the trees cut for it are not paid back)
+const MOVE_SHARE = 0.2;         // moving a building costs this share of its price (nothing in the month it was built)
+const REBUILD_SHARE = 0.5;      // a ruin is rebuilt as it was for this share of its price (a house one level lower)
+const REOPEN_MONTHS = 3;        // opening a closed building again costs this many months of its upkeep …
+const CREW_MONTHS = 2;          // … and the firefighters of a station opened again are back in this many months: a closed
+                                // station opened when it burns must not be cheaper than one that is kept
+const RETURN_MONTHS = 6;        // the residents of a damaged, burnt or cut-off house wait this many months for it
+const DEBT_MONTHS_MIN = 2;      // the region steps in a month sooner after each rescue, but never sooner than this: fewer
+                                // months of unpaid upkeep than REOPEN_MONTHS, so living on rescues does not pay
+
+// ---------- troubles: when the ⚠ chip and the way-out card speak up (sim/wayout.js) ----------
+const LOSS_MONTHS = 12;         // the city loses money every month and what it has lasts fewer months than this
+const LEAVING_MONTHS = 3;       // fewer residents than this many months ago …
+const LEAVING_SHARE = 0.04;     // … by this share of them (and by LEAVING_MIN people)
+const LEAVING_MIN = 3;
+const EMPTY_HOMES = 10;         // this many empty homes, or EMPTY_HOMES_SMALL that are half of all homes …
+const EMPTY_HOMES_SMALL = 4;
+const EMPTY_MONTHS = 6;         // … for this many months
+const TOLD_AGAIN = 12;          // months until the card opens by itself again for the same trouble
+const BIG_DAMAGE = 3;           // this many buildings burnt or damaged at once open the card every time
 
 // ---------- residents and jobs ----------
 const HOUSE_CAPACITY = [0, 4, 12, 40];   // residents per house level 1..3
@@ -94,10 +113,12 @@ const PLANE_EVERY_BIG = 7;      // … at an international airport
 
 // ---------- difficulty ----------
 // draw: people a month the highway brings more (or fewer) than DRAW_BASE
+// debtMonths: months in debt with a month that still loses money before the region steps in; rescue: the money it leaves
+// (half as much each further time), and how many newcomers fewer come for how many months
 const DIFFICULTY = {
-  easy:   { startMoney: 8000, draw: 2,  taxMul: 1.2,  upkeepMul: 0.8, fireMonths: 24, floodYears: 4, debtMonths: 6 },
-  medium: { startMoney: 5000, draw: 0,  taxMul: 1.0,  upkeepMul: 1.0, fireMonths: 12, floodYears: 2, debtMonths: 4 },
-  hard:   { startMoney: 3500, draw: -1, taxMul: 0.85, upkeepMul: 1.2, fireMonths: 6,  floodYears: 1, debtMonths: 3 }
+  easy:   { startMoney: 8000, draw: 2,  taxMul: 1.2,  upkeepMul: 0.8, fireMonths: 24, floodYears: 4, debtMonths: 6, rescue: { grant: 3000, fewer: 2, months: 6 } },
+  medium: { startMoney: 5000, draw: 0,  taxMul: 1.0,  upkeepMul: 1.0, fireMonths: 12, floodYears: 2, debtMonths: 4, rescue: { grant: 1500, fewer: 4, months: 12 } },
+  hard:   { startMoney: 3500, draw: -1, taxMul: 0.85, upkeepMul: 1.2, fireMonths: 6,  floodYears: 1, debtMonths: 3, rescue: { grant: 500, fewer: 6, months: 24 } }
 };
 const DIFFICULTY_ORDER = ['easy', 'medium', 'hard'];
 

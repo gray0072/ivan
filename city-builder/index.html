@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
 <meta name="theme-color" content="#2b3f4f">
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -50,6 +50,7 @@
 <div id="info" class="card" hidden></div>
 <div id="budget" class="card" hidden></div>
 <div id="people" class="card" hidden></div>
+<div id="wayout" class="card" hidden></div>
 
 <div id="toolbar" hidden></div>
 
@@ -84,7 +85,8 @@
       <p data-i18n>Residents move into <b>houses</b>, work in <b>shops</b> and <b>factories</b> and pay taxes every month. Parks, shops and schools make them happy; factory smoke and too few jobs make them sad. Happy full houses grow bigger.</p>
       <p data-i18n><b>Newcomers:</b> the number next to the population says how many people want to move in every month. Free jobs, happy residents, a bigger title and attractions (a stadium, a university, an airport) draw more of them; without a free home they drive on. Tap it to see what to do next.</p>
       <p data-i18n>Tap a building to open its card. Once the city is big enough, most buildings can be <b>upgraded</b> there: a shop into a shopping mall, a fire station into one with a helicopter, a school into a university, and more.</p>
-      <p data-i18n>As the city grows it becomes a Village, a Town, a City and a Metropolis, and new buildings open up. Watch out for <b>fires</b> (build fire stations) and spring <b>floods</b> (build embankments on the shore). Don't stay in debt too long — the city would go bankrupt!</p>
+      <p data-i18n>As the city grows it becomes a Village, a Town, a City and a Metropolis, and new buildings open up. Watch out for <b>fires</b> (build fire stations) and spring <b>floods</b> (build embankments on the shore).</p>
+      <p data-i18n><b>When something goes wrong</b>, a ⚠ sign under the top bar says what, and a tap on it shows the ways out. Almost every mistake can be put right: a building can be closed and opened again, moved, or undone in the month it was built; what burnt down is rebuilt for half the price, and its residents wait for it. If the debt lasts too long, the region helps.</p>
       <p data-i18n><b>Mouse:</b> left click builds, drag draws roads, right drag or the arrow keys move the map, the wheel zooms. Keys: R road, H house, S shop, F factory, P park, B bulldozer, Space stops time, Esc pause.</p>
       <p data-i18n><b>Phone and tablet:</b> the game goes fullscreen. Tap to build, drag with one finger to move the map (or to draw a road with the road tool), pinch with two fingers to zoom. Big buildings ask for a ✔ before they are built.</p>
     </div>
@@ -95,6 +97,7 @@
         <tbody></tbody>
       </table>
       <p class="fine" data-i18n>The fewest years and months to each title, and the biggest population.</p>
+      <p class="fine" id="recordsHelp" hidden data-i18n>🤝 With the region's help.</p>
     </div>
   </div>
 
@@ -122,26 +125,17 @@
       <div class="stat"><span id="msBestLabel"></span><b id="msBest"></b></div>
     </div>
     <div class="record" id="msRecord" hidden data-i18n>🏆 New record!</div>
+    <p class="fine" id="msHelped" hidden></p>
     <p class="fine" id="msCheat" hidden data-i18n>Cheats were used — this city doesn't count for the records.</p>
     <p class="fine" id="msOld" hidden data-i18n>This city was started under the old rules, so it doesn't count for the records.</p>
     <div class="btnRow"><button class="btn default" id="msContinue" data-i18n>Continue</button></div>
   </div>
 
-  <div id="gameOverPanel" class="panel" hidden>
-    <div class="msBig">💸</div>
-    <h1 data-i18n>The city is bankrupt!</h1>
-    <p id="gameOverText"></p>
-    <p class="label" data-i18n>Difficulty</p>
-    <div class="btnRow" id="overDiff"></div>
-    <div class="btnRow">
-      <button class="btn default" id="againBtn" data-i18n>Play Again</button>
-      <button class="btn secondary" id="overMenuBtn" data-i18n>Main Menu</button>
-    </div>
-  </div>
-
   <div id="confirmPanel" class="panel" hidden>
     <h1 data-i18n>Start a new city?</h1>
     <p id="confirmText"></p>
+    <p class="label" data-i18n>Difficulty</p>
+    <div class="btnRow" id="confirmDiff"></div>
     <div class="btnRow">
       <button class="btn default" id="confirmYes" data-i18n>Yes, a new city</button>
       <button class="btn secondary" id="confirmNo" data-i18n>Cancel</button>
@@ -151,41 +145,43 @@
 
 <canvas id="fx"></canvas>
 
-<script src="data/icons.js?v=2"></script>
+<script src="data/icons.js?v=3"></script>
 <script src="core/icons.js?v=1"></script>
-<script src="constants.js?v=3"></script>
+<script src="constants.js?v=4"></script>
 <script src="data/buildings.js?v=3"></script>
 <script src="data/milestones.js?v=1"></script>
-<script src="data/lang-ru.js?v=4"></script>
-<script src="data/lang-sv.js?v=4"></script>
+<script src="data/lang-ru.js?v=5"></script>
+<script src="data/lang-sv.js?v=5"></script>
 <script src="core/i18n.js?v=1"></script>
 <script src="core/utils.js?v=2"></script>
 <script src="core/events.js?v=1"></script>
-<script src="core/audio.js?v=3"></script>
+<script src="core/audio.js?v=4"></script>
 <script src="core/input.js?v=1"></script>
-<script src="core/storage.js?v=2"></script>
+<script src="core/storage.js?v=3"></script>
 <script src="core/cursor.js?v=1"></script>
 <script src="core/update.js?v=2"></script>
-<script src="sim/state.js?v=5"></script>
+<script src="sim/state.js?v=6"></script>
 <script src="sim/mapgen.js?v=2"></script>
 <script src="sim/roads.js?v=1"></script>
-<script src="sim/build.js?v=3"></script>
-<script src="sim/city.js?v=5"></script>
-<script src="sim/disasters.js?v=3"></script>
+<script src="sim/build.js?v=4"></script>
+<script src="sim/city.js?v=6"></script>
+<script src="sim/disasters.js?v=4"></script>
+<script src="sim/wayout.js?v=1"></script>
 <script src="sim/traffic.js?v=1"></script>
 <script src="render/sprites.js?v=3"></script>
 <script src="render/sprites-city.js?v=1"></script>
-<script src="render/scene.js?v=2"></script>
-<script src="render/render.js?v=5"></script>
-<script src="ui/screens.js?v=3"></script>
-<script src="ui/hud.js?v=4"></script>
-<script src="ui/toolbar.js?v=3"></script>
-<script src="ui/info.js?v=4"></script>
-<script src="ui/budget.js?v=2"></script>
-<script src="ui/people.js?v=1"></script>
+<script src="render/scene.js?v=3"></script>
+<script src="render/render.js?v=6"></script>
+<script src="ui/screens.js?v=4"></script>
+<script src="ui/hud.js?v=5"></script>
+<script src="ui/wayout.js?v=1"></script>
+<script src="ui/toolbar.js?v=4"></script>
+<script src="ui/info.js?v=5"></script>
+<script src="ui/budget.js?v=3"></script>
+<script src="ui/people.js?v=2"></script>
 <script src="ui/steps.js?v=1"></script>
-<script src="ui/sounds.js?v=2"></script>
+<script src="ui/sounds.js?v=3"></script>
 <script src="ui/fireworks.js?v=1"></script>
-<script src="game.js?v=5"></script>
+<script src="game.js?v=6"></script>
 </body>
 </html>

@@ -1,0 +1,192 @@
+#!/usr/bin/env node
+'use strict';
+
+// City Builder — the way-out card keeps its word, and no way back from a mistake wins anything (plain Node, run by
+// run-order.sh). In cities played by the bot, on the three levels, every trouble of spec/plan-2.md § 7.2 is made:
+//   promise   what a way's button says it brings a month (money, newcomers, happiness, work) is what the city then has, and what the next
+//             month brings against the same month without it
+//   loops     what a clever player would try: build and undo, move to and fro, closed for the month's end only, stations
+//             opened when it burns, living on the region's help, a ruin rebuilt and sold: none of them may pay
+//   old save  a city saved before these rules (without their fields) loads, plays on and has its troubles and ways
+// That asking for the ways changes nothing is in cache-check.js; that they save a city in recover-check.js.
+//
+//   node city-builder/tools/wayout-check.js            (about 10 s)
+//   node city-builder/tools/wayout-check.js --list     every way with its figures
+
+const load = require('./sim-load');
+const { saveAt } = require('./bot');
+const LIST = process.argv.includes('--list');
+let failed = 0, ways = 0;
+const fail = (text) => { failed++; console.log('FAIL ' + text); };
+const ok = (yes, text) => { if (!yes) fail(text); else if (LIST) console.log('  ok: ' + text); };
+
+const saves = {};
+const cityAt = (level, months) => saves[level + months] = saves[level + months] || saveAt('careful', level, 2, months).save;
+// a city of its own, with no fires and floods of chance; before: a line of JS run on the saved text's object first
+function open(save) {
+  const ctx = load(), g = ctx.api;
+  ctx.seed(9);
+  ctx.run('monthDisasters = () => {};');
+  ctx.run('localStorage.setItem(SAVE_KEY, ' + JSON.stringify(save) + '); city = Storage.loadCity(); city.flood = null; for (const b of city.buildings) { b.fire = 0; b.damaged = false; } reindex(); refreshStats();');
+  g.month = (n = 1) => { for (let i = 0; i < n; i++) ctx.run('monthStep(); refreshStats();'); };
+  g.balance = () => { g.refreshStats(); const m = g.moneyAt(g.city.tax); return m.income - m.expense; };
+  g.put = (type) => {
+    const d = g.BUILDINGS[type];
+    g.updateLinks();
+    for (let y = 0; y + d.h <= g.MAP_SIZE; y++) for (let x = 0; x + d.w <= g.MAP_SIZE; x++) {
+      if (g.placeCheck(type, x, y).ok && (type === 'airport' || g.roadsAround({ type, x, y }).some((i) => g.run.linked[i]))) return g.placeBuilding(type, x, y);
+    }
+    return null;
+  };
+  g.of = (type) => g.city.buildings.filter((b) => b.type === type && !b.ruin);
+  g.city.cheatUnlockAll = true;
+  return g;
+}
+
+// ---------- the troubles, made ----------
+const TROUBLES = {
+  loss: (g) => { g.city.money = 1e6; g.put('stadium'); g.put('school'); while (g.balance() > 700 && g.put('airport')); while (g.balance() > -420 && (g.put('fireStation') || g.put('airport'))); g.city.money = 500; },
+  debt: (g) => { TROUBLES.loss(g); g.city.money = -640; g.city.debtMonths = 1; },
+  burned: (g) => { g.of('house').slice(0, 9).forEach(g.burnDown); g.city.money = 400; },
+  damaged: (g) => { g.city.buildings.slice(0, 14).forEach((b) => { b.damaged = b.wet = true; }); g.run.happyDirty = true; g.city.money = 700; },
+  leaving: (g) => { g.city.tax = 13; g.of('factory').filter((b, i) => i % 2).forEach((b) => { b.closed = true; }); g.run.happyDirty = true; g.refreshStats(); const n = g.city.stats.population; g.city.pops = [n + 160, n + 90, n + 50, n]; g.city.money = 5000; },
+  empty: (g) => { g.city.money = 1e6; for (let k = 0; k < 14; k++) g.put('house'); g.of('park').slice(2).forEach(g.demolish); g.city.emptyMonths = 7; g.city.money = 2500; }
+};
+// the city as it stands, saved and opened again: the same month can be played with and without a way
+const copy = (g) => JSON.stringify(g.city, (k, v) => (ArrayBuffer.isView(v) ? [...v] : v));
+
+for (const level of ['easy', 'medium', 'hard']) for (const kind in TROUBLES) {
+  const g = open(cityAt(level, 70));
+  TROUBLES[kind](g);
+  g.refreshStats();
+  const t = g.troubles().find((x) => x.kind === kind);
+  if (!t) { fail(level + ': ' + kind + ' did not come up'); continue; }
+  const n = g.wayOut(t).length;
+  if (!n) fail(level + ': no way out of ' + kind);
+  for (let k = 0; k < n; k++) {
+    // the same city twice: the second one takes the way
+    const a = open(cityAt(level, 70)), b = open(cityAt(level, 70));
+    for (const q of [a, b]) { TROUBLES[kind](q); q.refreshStats(); }
+    const w = b.wayOut(b.troubles().find((x) => x.kind === kind))[k], name = level + ' ' + kind + ': ' + w.act + (w.what ? ' ' + w.what : '') + (w.type ? ' ' + w.type : '');
+    ways++;
+    const was = { month: b.balance(), draw: b.city.stats.draw, money: b.city.money, jobs: b.city.stats.employed };
+    if (w.short || !b.takeWay(w)) { if (LIST) console.log('  ' + name + ', $' + w.cost + (w.short ? ' (too dear)' : ', the player\'s hand')); continue; }
+    if (b.city.money !== was.money - w.cost) fail(name + ': it says $' + w.cost + ' and took $' + (was.money - b.city.money));
+    if (!w.gain) { if (LIST) console.log('  ' + name + ', $' + w.cost); continue; }
+    const now = { month: b.balance() - was.month, draw: b.city.stats.draw - was.draw, jobs: b.city.stats.employed - was.jobs };
+    for (const f in now) if (Math.abs(now[f] - w.gain[f]) > 1) fail(name + ': ' + f + ' ' + now[f] + ', the button said ' + w.gain[f]);
+    a.month(); b.month();
+    // the money of the month that follows, against the same month without it: the people who came or left in it apart
+    const net = (q) => q.city.stats.income - q.city.stats.expense, people = Math.abs(b.city.stats.population - a.city.stats.population);
+    const brought = net(b) - net(a), slack = 2 + people * b.city.tax / 100 * 45 + Math.abs(w.gain.month) * 0.04;
+    if (Math.abs(brought - w.gain.month) > slack) fail(name + ': the next month brought $' + brought + ', the button said $' + w.gain.month);
+    if (LIST) console.log('  ' + name + ': says $' + w.gain.month + ' a month, brought $' + brought + ' (' + people + ' people differ); newcomers ' + w.gain.draw + ' / ' + now.draw);
+  }
+}
+
+// ---------- the loops ----------
+{
+  // build and undo: the money and the trees are as they were
+  const g = open(cityAt('medium', 70));
+  g.city.money = 50000;
+  const before = copy(g).replace(/"nextId":\d+/, '');
+  const N = g.MAP_SIZE;
+  let tried = 0;
+  for (const type of ['house', 'park', 'factory', 'school', 'stadium']) for (let i = 0; i < N * N && tried < 40; i += 37) if (g.placeCheck(type, i % N, (i / N) | 0).ok) { g.demolish(g.placeBuilding(type, i % N, (i / N) | 0)); tried++; }
+  g.refreshStats();
+  ok(copy(g).replace(/"nextId":\d+/, '') === before, 'build and undo leaves the city as it was (' + tried + ' times)');
+  const b = g.put('park'), money = g.city.money;
+  g.month();
+  ok(g.demolishCost(b) === -Math.round(g.def(b).price / 2), 'a month later half the price comes back');
+  const m = g.city.money; void money;
+  g.demolish(b);
+  ok(g.city.money === m + g.BUILDINGS.park.price / 2, 'and that is what is paid');
+}
+{
+  // a new station that has sent its truck can't be undone
+  const g = open(cityAt('medium', 70));
+  g.city.money = 9000;
+  g.of('fireStation').forEach(g.demolish);
+  const s = g.put('fireStation');
+  g.refreshStats();
+  const h = g.homesInReach(s)[0] || g.city.buildings.find((q) => q.type !== 'fireStation' && Math.hypot(q.x - s.x, q.y - s.y) < g.def(s).cover - 1 && q.connected);
+  g.startFire(h);
+  for (let i = 0; i < 12; i++) g.cityUpdate(0.25);
+  ok(g.run.trucks.length > 0 && !g.isNew(s) && g.demolishCost(s) > -g.def(s).price, 'a station that has helped is not undone for its whole price');
+}
+{
+  // an attraction moved to and fro every month: never counted twice, and it costs more than nothing
+  const g = open(cityAt('medium', 70));
+  g.city.money = 1e6;
+  const s = g.put('stadium');
+  g.month();
+  const at = [s.x, s.y], draw = g.city.stats.draw;
+  const spot = () => { for (let y = 0; y < 45; y++) for (let x = 0; x < 45; x++) if (g.moveCheck(s, x, y).ok && Math.hypot(x - s.x, y - s.y) > 8) return [x, y]; };
+  const p = spot(), money = g.city.money;
+  g.moveBuilding(s, p[0], p[1]);
+  g.moveBuilding(s, at[0], at[1]);
+  g.refreshStats();
+  ok(g.city.stats.draw === draw && money - g.city.money >= 2 * g.moveCost(s), 'moving to and fro brings nothing and costs a fifth each time');
+}
+{
+  // closed for the month's end, opened after it; and closed for good
+  const run = (what) => { const g = open(cityAt('medium', 70)); g.city.money = 20000; const list = g.city.buildings.filter(g.canClose); const m0 = g.city.money; for (let k = 0; k < 12; k++) { if (what || !k) { if (what) list.forEach(g.closeBuilding); } g.month(); if (what === 'flip') list.forEach(g.openBuilding); } return { won: g.city.money - m0, pop: g.city.stats.population }; };
+  const kept = run(''), flip = run('flip');
+  ok(flip.won < kept.won, 'closing for the month\'s end and opening after it loses money ($' + Math.round(flip.won) + ' a year, $' + Math.round(kept.won) + ' with everything open)');
+}
+{
+  // the stations closed until it burns
+  const g = open(cityAt('medium', 70));
+  g.city.money = 20000;
+  const all = g.of('fireStation');
+  all.forEach(g.closeBuilding);
+  g.refreshStats();
+  const h = g.city.buildings.find((b) => b.type === 'house' && b.connected && all.some((s) => Math.hypot(b.x - s.x, b.y - s.y) < g.def(s).cover - 1));
+  g.startFire(h);
+  all.forEach(g.openBuilding);
+  for (let i = 0; i < 40; i++) g.cityUpdate(0.25);
+  ok(!g.run.trucks.length && (h.fire > 0 || h.ruin), 'a station opened when it burns does not help at this fire');
+}
+for (const level of ['easy', 'medium', 'hard']) {
+  // living on the region's help: every debt left to it and everything opened again, against a player who closes what he can't pay
+  const run = (lives) => {
+    const g = open(cityAt(level, 70));
+    TROUBLES.debt(g);
+    let help = 0;
+    for (let k = 0; k < 120; k++) {
+      if (lives) g.city.buildings.filter((b) => b.closed).forEach((b) => { if (g.city.money > g.openCost(b)) g.openBuilding(b); });
+      else if (g.city.money < 0 && g.balance() < 0) { const w = g.wayOut(g.troubles()[0])[0]; if (w) g.takeWay(w); }
+      const r = g.city.rescues || 0;
+      g.month();
+      if ((g.city.rescues || 0) > r) help += g.city.helped.debt + g.city.helped.grant;
+    }
+    return { money: Math.round(g.city.money), pop: g.city.stats.population, rescues: g.city.rescues || 0, help: Math.round(help) };
+  };
+  const lives = run(true), pays = run(false);
+  ok(lives.money < pays.money, level + ': ten years on the region\'s help ($' + lives.money + ', ' + lives.pop + ' residents, helped ' + lives.rescues + ' x with $' + lives.help + ') are poorer than ten years of closing what is too dear ($' + pays.money + ', ' + pays.pop + ' residents, helped ' + pays.rescues + ' x)');
+}
+{
+  // a ruin rebuilt and sold, a damaged building repaired and sold: no money made
+  const g = open(cityAt('medium', 70));
+  g.city.money = 50000;
+  const m = g.city.money, list = [g.of('school')[0], g.of('factory')[0], g.of('house')[0], g.of('park')[0]].filter(Boolean);
+  for (const b of list) { g.burnDown(b); g.rebuild([b]); g.demolish(b); }
+  ok(g.city.money <= m, 'a ruin rebuilt and sold brings nothing');
+}
+
+// ---------- a city saved before these rules ----------
+{
+  const c = JSON.parse(cityAt('medium', 70)), old = c.city || c;
+  for (const k of ['rescues', 'helpUntil', 'helped', 'pops', 'emptyMonths', 'told']) delete old[k];
+  for (const b of old.buildings) for (const k of ['closed', 'openedAt', 'builtAt', 'cut', 'was', 'away', 'awayTill', 'wet']) delete b[k];
+  if (old.stats) delete old.stats.thin;
+  old.money = -300; old.debtMonths = 2;
+  const g = open(JSON.stringify(c));
+  g.city.cheatUnlockAll = false;
+  for (let k = 0; k < 24; k++) { for (const t of g.troubles()) g.wayOut(t); g.month(); }
+  const bad = [g.city.money, g.city.stats.population, g.city.stats.draw, g.balance()].some((v) => !Number.isFinite(v)) || g.city.buildings.some((b) => !Number.isFinite(b.happy) || !Number.isFinite(b.residents));
+  ok(!bad && g.city.stats.population > 0, 'an old save plays on for two years: ' + g.city.stats.population + ' residents, $' + Math.round(g.city.money));
+}
+
+console.log(failed ? 'FAIL: ' + failed + ' promises broken or loops open' : 'ok: ' + ways + ' ways keep what they promise, no loop pays, an old save plays on');
+process.exit(failed ? 1 : 0);

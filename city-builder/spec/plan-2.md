@@ -1,6 +1,6 @@
 # City Builder — plan 2: enough to buy, an hour of play, no dead end
 
-> **Status:** written in session D2 as the answer to [the owner's notes 1](../docs/owner-notes-1.md). Built: A1 (the looks of § 3.3, drawn but not yet in the game). In work: R1. Not built yet: S2, T1, H1, E1, S3, W1, S5, S6. It stands on the game as sessions S1 and U1 left it ([plan 1](plan-1.md), "As built") and replaces the sessions S2–S6 of plan 1 with the table of § 9. Its numbers were tried in the bot (`tools/whatif/plan2.js`, § 8); what the bot could not try is marked **not proven**.
+> **Status:** written in session D2 as the answer to [the owner's notes 1](../docs/owner-notes-1.md). Built: A1 (the looks of § 3.3, drawn but not yet in the game) and R1. In work: S2. Not built yet: T1, H1, E1, S3, W1, S5, S6. It stands on the game as sessions S1 and U1 left it ([plan 1](plan-1.md), "As built") and replaces the sessions S2–S6 of plan 1 with the table of § 9. Its numbers were tried in the bot (`tools/whatif/plan2.js`, § 8); what the bot could not try is marked **not proven**.
 
 Read [analysis.md](analysis.md) and [plan-1.md](plan-1.md) first. As there, every number is a **start value**: the session that builds a rule tunes it with the bot until the **bot targets** of its row in § 9 hold, and writes the final numbers into `SPEC.md`.
 
@@ -352,6 +352,35 @@ Medium, 5 seeds, each against `careful` of the same seed; today's game where Met
 - `flood`: the residents back within 6 months of the repair; at most 6 % later (today's rule: 46 months, 24 %).
 - `burnt`: the residents back within 20 months; at most 8 % later (today's rule: 26 months, 18 %).
 - On hard, `reckless` is rescued in 20–50 % of its cities and in under 10 % on easy (plan 1 asked this of bankruptcies).
+
+### 7.6 As built (R1)
+
+All of § 7. The rules with their final numbers are in `SPEC.md` (Rules, Troubles and the ways out). What differs, or was decided on the way:
+
+- **The numbers of § 7.3 are the final ones.** New beside them: `REOPEN_MONTHS` 3, `MOVE_SHARE` 0.2, `REBUILD_SHARE` 0.5, `RETURN_MONTHS` 6, `LOSS_MONTHS` 12, `EMPTY_HOMES` 10 (or 4 that are half of all homes) for `EMPTY_MONTHS` 6.
+- **Loops that paid, closed.** *Living on rescues:* the region leaves half as much each further time and comes a month sooner, never under 2 months: fewer unpaid months than an opening costs. *A fire station closed until it burns:* its crew is back 2 months after it opens. *Undo of a station that has just put out a fire,* and *of a building rebuilt from its ruins in the same month:* no undo. *Moving out of a flood's reach* (a fifth of the price against half for the repair): not while the water is there. *Closing over the month's end:* 3 months to open again against one month saved.
+- **Burnt homes come back sooner than planned.** A rebuilt house one level lower cannot hold all who wait for it. With the plan's rule `burnt` was 12–17 % later and full again after 20–24 months, over the target. So those who don't fit go on waiting (6 months in all) and the house grows back in half the time. The mistake now costs half the price, a level and some months of taxes.
+- **A road cut off** counts like damage: the people wait 6 months, the trouble "People are leaving" names it at once and the way is "Draw a road".
+- **A new street is no trouble.** A negative month counts only when the newcomers on their way into free homes do not turn it.
+- **In a town nobody lives in** the money troubles put the tax back first: closing the last services there saves money and brings nobody.
+- **The card stops the clock** while it is open, says so, and gives the speed back. By itself it comes once for a trouble, never over a card, a tool, a fire or a flood.
+- **Undo and Demolish are one button**, by the month; the closed sign is `drawClosed` in `render/render.js`.
+- **Records keep their form** (`RULES_VERSION` stays); a title or a population reached after a rescue is marked 🤝.
+
+The bot, medium unless said, 5 seeds, against careful of the same seed (careful itself: Metropolis in month 131 / 146 / 160 on easy / medium / hard, before R1 132 / 149 / 168; no month without something sensible to do for longer than 2 months):
+
+| Target of § 7.5 | Came out |
+|---|---|
+| no city ends; the first row repairs each mistake | 450 cities, none ended; `recover-check.js`: 14 mistakes × 3 levels by the first row alone |
+| `early`, `taxShock`, `smoke` at most 5 % later | −19 %, +4 %, +1 % |
+| `broke`: no rescue, no resident lost, out of debt within the level's months | no rescue, none lost, 3 / 4 / 5 months in debt: on hard two more than its 3, but the month is positive and the region leaves it alone |
+| `brokeWait`: one rescue on medium and hard, none on easy; at most 10 % later | one rescue in 5 of 5 cities on medium and hard, and in 4 of 5 on easy; not later (16 % sooner) |
+| `exodus`: back within 36 months, at most 18 % later | back within 10 months, 7 % later |
+| `flood`: back within 6 months, at most 6 % later | back after 1 month, 1 % later |
+| `burnt`: back within 20 months, at most 8 % later | back after 4 months, not later |
+| `reckless` rescued in 20–50 % of its cities on hard, under 10 % on easy | **not met: none on any level.** The bot's reckless city still has $111 000 at Metropolis on hard; the money is too plentiful until S5 and S2 take it. A harsher debt rule would only hurt a beginner |
+
+`early`, `broke` and `brokeWait` are sooner than careful because the test hands them buildings they did not pay for (as § 8 says); so the rescue on easy is not a fault either: the test sets the city's money to 0, where an easy city would pay the deficit out of its balance. How often real players need the rescue is **not proven**.
 
 ## 8. Tried in the bot
 

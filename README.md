@@ -82,7 +82,7 @@
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/city-builder/"><img src="city-builder/screenshot.png" alt="City Builder screenshot"></a>
       <h3><img src="city-builder/icon.svg" alt="" width="28" height="28" align="center"> City Builder</h3>
-      <p>A city-building game: lay roads, build houses, shops and factories, keep the residents happy and watch cottages grow into apartment blocks. Grow a hamlet into a Metropolis, put out fires, hold back spring floods and don't go bankrupt.</p>
+      <p>A city-building game: lay roads, build houses, shops and factories, keep the residents happy and watch cottages grow into apartment blocks. Grow a hamlet into a Metropolis, put out fires, hold back spring floods and find the way out of every mistake.</p>
       <p><code>Strategy</code> <code>Building</code></p>
       <p><a href="https://gray0072.github.io/ivan/city-builder/"><b>▶ Play</b></a> · <a href="city-builder/">Source</a> · <sub>2026-10-24</sub></p>
     </td>

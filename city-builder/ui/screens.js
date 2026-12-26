@@ -1,15 +1,14 @@
 'use strict';
 
 // City Builder — the screens over the map: the start menu (continue, difficulty, sound, how to
-// play, records), the pause dialog, the milestone dialog, the bankruptcy screen and the "new city?"
-// question; plus the date and duration texts the HUD shares. game.js wires their buttons to the
+// play, records), the pause dialog, the milestone dialog and the "new city?" question; plus the date and duration texts the HUD shares. game.js wires their buttons to the
 // flow; arrow keys move the focus between the visible buttons (moveFocus / pressDefault).
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DIFFICULTY_TEXT = {
-  easy: 'More money at the start, more newcomers, higher taxes, cheaper upkeep, rare disasters and six months to get out of debt.',
-  medium: 'A normal city: some fires and floods, four months to get out of debt.',
-  hard: 'Little money, fewer newcomers, lower taxes, costly upkeep, frequent disasters and only three months in debt.'
+  easy: 'More money at the start, more newcomers, higher taxes, cheaper upkeep, and disasters are rare. After {n} months in debt the region helps.',
+  medium: 'A normal city: some fires and floods. After {n} months in debt the region helps.',
+  hard: 'Little money, fewer newcomers, lower taxes, costly upkeep, frequent disasters. After {n} months in debt the region helps, but only a little.'
 };
 const DIFFICULTY_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 
@@ -27,7 +26,6 @@ const Screens = (() => {
     menu: document.getElementById('menu'),
     pause: document.getElementById('pausePanel'),
     milestone: document.getElementById('milestonePanel'),
-    gameOver: document.getElementById('gameOverPanel'),
     confirm: document.getElementById('confirmPanel')
   };
   let current = null;
@@ -51,13 +49,13 @@ const Screens = (() => {
   function diffRow(el, textEl) {
     el.innerHTML = DIFFICULTY_ORDER.map((d) =>
       '<button class="btn toggle' + (d === difficulty ? ' on' : '') + '" data-diff="' + d + '">' + tr(DIFFICULTY_NAMES[d]) + '</button>').join('');
-    if (textEl) textEl.textContent = tr(DIFFICULTY_TEXT[difficulty]);
+    if (textEl) textEl.textContent = tr(DIFFICULTY_TEXT[difficulty], { n: DIFFICULTY[difficulty].debtMonths });
   }
   function pickDifficulty(d) {
     difficulty = d;
     Storage.setDifficulty(d);
     diffRow(document.getElementById('menuDiff'), document.getElementById('menuDiffText'));
-    diffRow(document.getElementById('overDiff'));
+    diffRow(document.getElementById('confirmDiff'));
   }
   overlay.addEventListener('click', (e) => {
     const b = e.target.closest('[data-diff]');
@@ -76,7 +74,7 @@ const Screens = (() => {
     if (saved) {
       const pop = saved.stats ? saved.stats.population : 0;
       document.getElementById('saveInfo').textContent = tr('{name} · {pop} residents · {date} · {difficulty}',
-        { name: saved.name, pop: number(pop), date: dateText(saved.month), difficulty: tr(DIFFICULTY_NAMES[saved.difficulty]) });
+        { name: saved.name, pop: number(pop), date: dateText(saved.month), difficulty: tr(DIFFICULTY_NAMES[saved.difficulty]) }) + (saved.rescues ? ' · ' + tr('🤝 helped by the region: {n}', { n: saved.rescues }) : '');
     }
     document.getElementById('newBtn').classList.toggle('default', !saved);
     diffRow(document.getElementById('menuDiff'), document.getElementById('menuDiffText'));
@@ -87,10 +85,13 @@ const Screens = (() => {
     const all = Storage.records();
     const rows = DIFFICULTY_ORDER.filter((d) => all[d] && Object.keys(all[d]).length);
     document.getElementById('records').hidden = !rows.length;
+    // a record of a city the region had to help
+    const help = (r, id) => (r.helped && r.helped[id] ? ' 🤝' : '');
+    document.getElementById('recordsHelp').hidden = !rows.some((d) => all[d].helped && Object.keys(all[d].helped).length);
     document.querySelector('#records tbody').innerHTML = rows.map((d) => {
       const r = all[d];
-      const cells = MILESTONES.slice(1).map((m) => '<td>' + (r[m.id] !== undefined ? durationText(r[m.id]) : '—') + '</td>').join('');
-      return '<tr><td>' + tr(DIFFICULTY_NAMES[d]) + '</td>' + cells + '<td>' + (r.maxPop ? number(r.maxPop) : '—') + '</td></tr>';
+      const cells = MILESTONES.slice(1).map((m) => '<td>' + (r[m.id] !== undefined ? durationText(r[m.id]) + help(r, m.id) : '—') + '</td>').join('');
+      return '<tr><td>' + tr(DIFFICULTY_NAMES[d]) + '</td>' + cells + '<td>' + (r.maxPop ? number(r.maxPop) + help(r, 'maxPop') : '—') + '</td></tr>';
     }).join('');
   }
 
@@ -113,20 +114,16 @@ const Screens = (() => {
     document.getElementById('msBestLabel').textContent = tr('Best ({difficulty})', { difficulty: tr(DIFFICULTY_NAMES[city.difficulty]) });
     document.getElementById('msBest').textContent = e.record ? durationText(e.record.best) : '—';
     document.getElementById('msRecord').hidden = !(e.record && e.record.isNew);
+    document.getElementById('msHelped').hidden = !city.rescues;
+    document.getElementById('msHelped').textContent = tr('🤝 With the region\'s help: {n}', { n: city.rescues || 0 });
     document.getElementById('msCheat').hidden = !city.cheated;
     document.getElementById('msOld').hidden = city.cheated || Storage.counts(city);
     show('milestone');
   }
 
-  function showGameOver() {
-    document.getElementById('gameOverText').textContent = tr('{name} ran out of money after {time}. It had {pop} residents.',
-      { name: city.name, time: durationText(city.month), pop: number(city.stats.population) });
-    diffRow(document.getElementById('overDiff'));
-    show('gameOver');
-  }
-
   function confirmNew(saved) {
     document.getElementById('confirmText').textContent = tr('Your saved city {name} will be lost.', { name: saved.name });
+    diffRow(document.getElementById('confirmDiff'));
     show('confirm');
   }
 
@@ -159,6 +156,6 @@ const Screens = (() => {
     if (b) b.click();
   }
 
-  return { show, hide, showMilestone, showGameOver, confirmNew, renderMenu, moveFocus, pressDefault, syncSound,
+  return { show, hide, showMilestone, confirmNew, renderMenu, moveFocus, pressDefault, syncSound,
     get current() { return current; }, get difficulty() { return difficulty; } };
 })();

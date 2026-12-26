@@ -1,9 +1,11 @@
 'use strict';
 
 // City Builder — the card about the building picked on the map. From the top: what is wrong with it and the button that
-// helps (nobody wants to live here, no road, damaged), its figures (a house: residents, happiness and what it is made of,
+// helps (no road, damaged, closed, its smoke reaches houses, nobody wants to live here), its figures (a house: residents, happiness and what it is made of,
 // when it grows; others: workers, upkeep), the upgrade as a now → after table with its button (or when it opens),
-// Demolish, and what the building is, last. game.js opens it on a tap and refreshes it while it is open.
+// what can be done with it at any time, each with its figure (Close, Move, Demolish, or Undo in the month it was built),
+// and what the building is, last. A ruin: Rebuild. game.js opens it on a tap, refreshes it while it is open and gives it
+// onMove.
 
 const Info = (() => {
   const card = document.getElementById('info');
@@ -12,11 +14,12 @@ const Info = (() => {
 
   function happyColor(h) { return h >= 70 ? '#66bb6a' : h >= 50 ? '#c0ca33' : h >= MOVE_IN_HAPPINESS ? '#fdd835' : '#ef5350'; }
   const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
-  const button = (act, text, cls = 'secondary') => '<button class="btn ' + cls + '" data-act="' + act + '">' + text + '</button>';
+  const button = (act, text, cls = 'secondary') => '<button class="btn ' + cls + '" data-act="' + act + '" tabindex="-1">' + text + '</button>';
   const row = (label, value) => '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
   // under a button the money does not cover
   const short = (cost) => (city.money < cost ? '<p class="short">' + tr('You need {cost} more.', { cost: money(cost - city.money) }) + '</p>' : '');
-  const upkeepOf = (d) => Math.round(d.upkeep * DIFFICULTY[city.difficulty].upkeepMul);
+  const upkeepAt = (d) => Math.round(d.upkeep * DIFFICULTY[city.difficulty].upkeepMul);
+  const box = (text, more = '') => '<div class="trouble"><div><p>' + text + '</p></div>' + more + '</div>';
 
   // the next level of a building: its numbers now and then, its name, text and title that opens it, and whether it can be
   // bought now; null when it has none. The only place here that knows how the levels are kept (data/buildings.js, sim/state.js)
@@ -33,7 +36,7 @@ const Info = (() => {
     { name: () => tr('Reach, tiles'), of: reachOf, text: number, better: (d) => (d.effect && d.effect.happy < 0 ? -1 : 1) },
     { name: () => tr('Happiness of the houses'), of: (d) => (d.effect ? d.effect.happy : 0), text: signed, better: () => 1 },
     { name: () => tr('Newcomers a month'), of: (d) => d.draw || 0, text: signed, better: () => 1 },
-    { name: () => tr('Upkeep a month'), of: upkeepOf, text: money, better: () => -1 }
+    { name: () => tr('Upkeep a month'), of: upkeepAt, text: money, better: () => -1 }
   ];
   function levelTable({ now, then }) {
     let html = '<table><tr><th></th><th>' + tr('Now') + '</th><th>' + tr('After') + '</th></tr>';
@@ -49,22 +52,52 @@ const Info = (() => {
   function unwanted(hp) {
     const worst = hp.parts.filter((p) => p.delta < 0).sort((p, q) => p.delta - q.delta)[0];
     const has = (text) => hp.parts.some((p) => p.text === text);
+    const smoker = worst && worst.text === 'Factory smoke' && smokers()[0];
     let html = '<div class="trouble"><div><p>☹️ ' + (worst ? tr('Nobody wants to live here: {reason} {n}.', { reason: tr(worst.text), n: signed(worst.delta) }) : tr('Nobody wants to live here.')) + '</p>' +
       '<p class="need">' + tr('It needs happiness {n}.', { n: MOVE_IN_HAPPINESS }) + '</p></div>';
-    if (worst && worst.text === 'High taxes') html += button('budget', tr('Lower the tax'), 'default');
+    if (smoker) html += button('moveSmoker', tr('Move the factory') + ' · ' + money(moveCost(smoker)), 'default');
+    else if (worst && worst.text === 'High taxes') html += button('budget', tr('Lower the tax'), 'default');
     else if (worst && worst.text === 'Not enough jobs') html += button('tool:shop', tr('Build a shop'), 'default');
     else if (!has('Park nearby')) html += button('tool:park', tr('Build a park'), 'default');
     else if (!has('Shop nearby')) html += button('tool:shop', tr('Build a shop'), 'default');
     return html + '</div>';
   }
+  // the factories whose smoke reaches this house and that can be moved, the cheapest move first
+  function smokers() {
+    return city.buildings.filter((f) => f.type === 'factory' && isWorking(f) && !moveBlocked(f) && homesInReach(f).includes(b)).sort((p, q) => moveCost(p) - moveCost(q));
+  }
+  // the people of a house who are away until it is whole again
+  function waiting() {
+    if (!waitMonths(b)) return '';
+    const n = { n: b.away, m: waitMonths(b) };
+    return ' ' + (b.ruin ? tr('Residents who wait for it: {n}. Months left: {m}.', n) : b.damaged ? tr('Residents who wait for the repair: {n}. Months left: {m}.', n) : tr('Residents who wait for a road: {n}. Months left: {m}.', n));
+  }
+  const canMove = () => !moveBlocked(b);
+  // a building that stands in the wrong place: its smoke or noise reaches houses, or its good reaches none
+  function misplaced() {
+    const d = def(b), r = d.cover || (d.effect && d.effect.radius);
+    if (!r || !isWorking(b) || !canMove()) return '';
+    const homes = homesInReach(b).length;
+    if (d.effect && d.effect.happy < 0) return !homes ? '' : b.type === 'factory' ? '🏭 ' + tr('Houses in its smoke: {n}.', { n: homes }) : '🔊 ' + tr('Houses in its noise: {n}.', { n: homes });
+    if (d.effect) return homes ? '' : tr('No house in its reach: nobody is happier for it.');
+    let near = false;
+    eachInReach(b, d, r, (i) => { if (run.occ[i] && run.occ[i] !== b.id) near = true; });
+    return near ? '' : tr('Nothing in its reach: it protects nobody.');
+  }
   // what is wrong with the building, with the way out
   function trouble(hp) {
-    if (b.fire) return '<div class="trouble"><div><p>🔥 ' + tr('On fire!') + '</p></div></div>';
-    if (b.damaged) return '<div class="trouble"><div><p>🔧 ' + tr('Damaged: it does not work until it is repaired.') + '</p></div>' + button('repair', tr('Repair') + ' · ' + money(repairCost(b)), 'default') + short(repairCost(b)) + '</div>';
-    if (!b.connected && b.type !== 'embankment' && b.type !== 'park') return '<div class="trouble"><div><p>🚧 ' + tr('No road to the highway: nobody can get here.') + '</p></div>' + button('tool:road', tr('Draw a road'), 'default') + '</div>';
-    return hp && Scene.unwanted(b) ? unwanted(hp) : '';
+    if (b.fire) return box('🔥 ' + tr('On fire!'));
+    if (b.damaged) return box('🔧 ' + tr('Damaged: it does not work until it is repaired.') + waiting(), button('repair', tr('Repair') + ' · ' + money(repairCost(b)), 'default') + short(repairCost(b)));
+    if (b.closed) return box('🚫 ' + tr('Closed: no upkeep, no jobs, no effect.'), button('open', tr('Open again') + ' · ' + money(openCost(b)), openCost(b) > city.money ? 'secondary' : 'default') + short(openCost(b)));
+    if (needsRoad(b) && !b.connected) return box('🚧 ' + tr('No road to the highway: nobody can get here.') + waiting(), button('tool:road', tr('Draw a road'), 'default'));
+    if (d0().cover && crewAway(b)) return box('🚒 ' + tr('Its firefighters are on their way back. Months left: {n}.', { n: b.openedAt + CREW_MONTHS - city.month }));
+    if (hp && Scene.unwanted(b)) return unwanted(hp);
+    const wrong = misplaced();
+    return wrong && box(wrong);
   }
+  const d0 = () => BUILDINGS[b.type];
   function growth(hp) {
+    if (b.away && b.connected && !b.damaged) return '<p class="grow">' + (b.level < b.was ? tr('Residents who wait until it has grown back: {n}. Months left: {m}.', { n: b.away, m: waitMonths(b) }) : tr('Coming home this month: {n}.', { n: b.away })) + '</p>';
     const need = GROW_AT[b.level];
     if (b.level >= 3 || b.damaged || !b.connected || Scene.unwanted(b)) return '';
     const text = b.level === 2 && !hp.parts.some((p) => p.text === 'School nearby') ? tr('Needs a school nearby to become an apartment block.')
@@ -74,43 +107,64 @@ const Info = (() => {
     return '<p class="grow">' + text + '</p>';
   }
 
+  // what can always be done with it: what it does, its figure under it. A building in the wrong place has Move in orange
+  function deeds(wrong) {
+    const deed = (act, name, figure, cls, off) => '<button class="btn deed ' + (cls || 'secondary') + '" data-act="' + act + '" tabindex="-1"' + (off ? ' disabled' : '') + '><b>' + name + '</b><span>' + figure + '</span></button>';
+    const out = [], back = demolishCost(b), price = def(b).price;
+    if (b.ruin) return '<div class="deeds">' + deed('demolish', tr('Clear'), costText(back)) + '</div>';
+    if (canClose(b) && !b.damaged && !b.fire) out.push(deed('shut', tr('Close'), tr('{cost} a month', { cost: '+' + money(upkeepOf(b)) })));
+    if (canMove()) { const cost = moveCost(b); out.push(deed('move', tr('Move'), cost > city.money ? tr('{cost} more needed', { cost: money(cost - city.money) }) : money(cost), wrong ? 'default' : '', cost > city.money)); }
+    // what comes back, out of what was paid: the rest is lost
+    if (isNew(b)) out.push(deed('demolish', tr('Undo'), costText(back)));
+    else out.push(deed('demolish', tr('Demolish'), back < 0 ? tr('{back} of {price}', { back: costText(back), price: money(price) }) : money(back)));
+    return '<div class="deeds">' + out.join('') + '</div>';
+  }
+
   function render() {
     if (!b) return;
     const d = def(b), house = b.type === 'house';
-    const next = nextLevel(), canUp = next && next.open;
-    const head = (name, small) => '<h2><span>' + name + (small ? ' <small>' + small + '</small>' : '') + '</span><button class="x" data-act="close" aria-label="' + tr('Close') + '">✖</button></h2>';
+    const works = !b.damaged && !b.fire && !b.closed && (b.connected || !needsRoad(b)), wrong = !house && !b.ruin && works && !!misplaced();
+    // what is wrong comes first; only a factory's next level is a way out itself (less smoke)
+    const next = nextLevel(), canUp = next && next.open && works && (!wrong || b.type === 'factory');
+    const head = (name, small) => '<h2><span>' + name + (small ? ' <small>' + small + '</small>' : '') + '</span><button class="x" data-act="close" tabindex="-1" aria-label="' + tr('Close') + '">✖</button></h2>';
     let html;
     if (b.ruin) {
-      html = head(tr('Ruins')) + '<p>' + tr('Burnt down. Clear it with the bulldozer.') + '</p>';
+      const cost = rebuildCost(b);
+      html = head(tr('Ruins'), tr(house ? HOUSE_LEVEL_NAMES[b.was || 1] : d.name)) + box('🔥 ' + tr('Burnt down.') + waiting(), button('rebuild', tr('Rebuild') + ' · ' + money(cost), cost > city.money ? 'secondary' : 'default') + short(cost)) +
+        '<p class="fine">' + (house ? tr('It comes back as: {name}.', { name: tr(HOUSE_LEVEL_NAMES[rebuildLevel(b)]) }) : tr('It comes back as it was, for half the price.')) + '</p>';
     } else if (house) {
       const hp = houseHappiness(b);
       html = head(tr(HOUSE_LEVEL_NAMES[b.level]), tr('Level') + ' ' + b.level + ' / 3') + trouble(hp) +
-        '<div class="pairs">' + row(tr('Residents'), b.residents + ' / ' + HOUSE_CAPACITY[b.level]) + row(tr('Happiness'), Math.round(hp.value)) + '</div>' +
+        (works ? '<div class="pairs">' + row(tr('Residents'), b.residents + ' / ' + HOUSE_CAPACITY[b.level]) + row(tr('Happiness'), Math.round(hp.value)) + '</div>' +
         '<div class="happyBar"><div style="width:' + hp.value + '%;background:' + happyColor(hp.value) + '"></div></div>' +
-        '<ul class="parts">' + hp.parts.map((p) => '<li><span>' + tr(p.text) + '</span><b class="' + (p.delta >= 0 ? 'plus' : 'minus') + '">' + signed(p.delta) + '</b></li>').join('') + '</ul>' + growth(hp);
+        '<ul class="parts">' + hp.parts.map((p) => '<li><span>' + tr(p.text) + '</span><b class="' + (p.delta >= 0 ? 'plus' : 'minus') + '">' + signed(p.delta) + '</b></li>').join('') + '</ul>' + growth(hp) : '');
     } else {
       // the upkeep is a line of the upgrade's table when there is one
-      html = head(tr(d.name)) + trouble(null) + (d.jobs ? row(tr('Workers'), b.workers + ' / ' + jobsOf(b)) : '') +
-        (d.upkeep && !canUp ? row(tr('Upkeep a month'), money(upkeepOf(d))) : '');
+      html = head(tr(d.name), d.jobs && works ? tr('Workers') + ' ' + b.workers + ' / ' + jobsOf(b) : '') + trouble(null) +
+        (d.upkeep && !canUp && !b.closed ? row(tr('Upkeep a month'), money(upkeepAt(d))) : '');
     }
     if (canUp) html += '<div class="upgrade"><b>' + tr(next.name) + '</b>' + levelTable(next) + '<p class="desc">' + tr(next.desc) + '</p>' +
-      button('upgrade', tr('Upgrade') + ' · ' + money(next.cost), b.damaged || b.fire || !next.ok ? 'secondary' : 'default') +
-      (b.damaged || b.fire ? '<p class="short">' + tr('Repair it first') + '</p>' : short(next.cost)) + '</div>';
-    html += '<div class="btnRow">' + button('demolish', (b.ruin ? tr('Clear') : tr('Demolish')) + ' · ' + costText(demolishCost(b)), b.ruin ? 'default' : 'secondary') + '</div>';
-    if (next && !canUp) html += '<p class="fine">🔒 ' + tr('{tool} opens when the city becomes a {title}', { tool: tr(next.name), title: tr(MILESTONES[next.unlock].name) }) + '</p>';
-    if (!b.ruin) html += '<p class="fine' + (house ? ' home' : '') + '">' + tr(d.desc) + '</p>';
-    if (html !== lastHtml) { card.innerHTML = html; lastHtml = html; }
+      button('upgrade', tr('Upgrade') + ' · ' + money(next.cost), next.ok ? 'default' : 'secondary') + short(next.cost) + '</div>';
+    html += deeds(wrong);
+    if (isNew(b)) html += '<p class="fine undo">' + tr('Built this month: Undo gives the whole price back.') + '</p>';
+    if (next && !next.open) html += '<p class="fine">🔒 ' + tr('{tool} opens when the city becomes a {title}', { tool: tr(next.name), title: tr(MILESTONES[next.unlock].name) }) + '</p>';
+    if (!b.ruin) html += '<p class="fine' + (house ? ' home' : ' known') + '">' + tr(d.desc) + '</p>';
+    if (html !== lastHtml) { card.innerHTML = html; lastHtml = html; card.classList.toggle('wide', !!canUp); }
   }
 
-  card.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });   // no focus: Enter must not buy a second time
+  mouseOnly(card);
   card.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-act]');
     if (!btn || !b) return;
     const act = btn.dataset.act;
     if (act === 'close') close();
     else if (act === 'repair') { repair(b); render(); }
+    else if (act === 'rebuild') { rebuild([b]); refreshStats(); render(); }
     else if (act === 'upgrade') { upgrade(b); render(); }
+    else if (act === 'shut') { closeBuilding(b); render(); }
+    else if (act === 'open') { openBuilding(b); render(); }
     else if (act === 'demolish') { if (demolish(b)) close(); }
+    else if (act === 'move' || act === 'moveSmoker') { const m = act === 'move' ? b : smokers()[0]; if (m) { close(); Info.onMove(m); } }
     else if (act === 'budget') { close(); Budget.open(); }
     else if (act.startsWith('tool:')) Toolbar.pick(act.slice(5), true);          // the pick closes the card
   });
@@ -123,5 +177,5 @@ const Info = (() => {
     render();
   }
 
-  return { open, close, refresh, onClose: () => {}, get building() { return b; } };
+  return { open, close, refresh, onClose: () => {}, onMove: () => {}, get building() { return b; } };
 })();

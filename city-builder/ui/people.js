@@ -2,7 +2,7 @@
 
 // City Builder — the People card (a tap on the population): how many people want to move in every month
 // and why (cityDraw in sim/city.js), with the one thing to do about it first; and the banner, at most once
-// a year, when they find no home or nobody comes at all. game.js opens it and gives it onPick and onShowFaces.
+// a year, when they find no home or hardly anybody comes. game.js opens it and gives it onPick and onShowFaces.
 
 const People = (() => {
   const card = document.getElementById('people');
@@ -71,13 +71,12 @@ const People = (() => {
     const idle = city.stats.workforce > city.stats.employed;
     if (homesShort() && !freeHomes().sad) tell('full', tr('People want to move in, but every home is full.'));
     else if (homesShort()) tell('none', tr('Nobody wants to live in the free homes: they are too unhappy.'));
-    else if (!city.stats.draw) tell('none', idle ? tr('Nobody moves in: there is no work. Build a shop or a factory.') : tr('Nobody moves in: the residents are not happy.'));
+    else if (city.stats.thin) tell('none', idle ? tr('Hardly anybody moves in: there is no work. Build a shop or a factory.') : tr('Hardly anybody moves in: the residents are not happy.'));
   });
 
   function open() { lastHtml = ''; card.hidden = false; render(); }
   function close() { card.hidden = true; }
-  function toggle() { if (card.hidden) open(); else close(); }
   function refresh() { if (!card.hidden) render(); }
 
-  return { open, close, toggle, refresh, onPick: () => {}, onShowFaces: () => {}, get isOpen() { return !card.hidden; } };
+  return { open, close, refresh, onPick: () => {}, onShowFaces: () => {}, get isOpen() { return !card.hidden; } };
 })();

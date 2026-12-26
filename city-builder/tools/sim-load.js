@@ -39,7 +39,9 @@ const API = ['MAP_SIZE', 'T_GRASS', 'T_WATER', 'T_FOREST', 'BUILDINGS', 'UPGRADE
   'placeCheck', 'placeBuilding', 'lineTiles', 'linePlan', 'applyLine', 'upgradeCheck', 'upgrade', 'repair', 'repairAll', 'repairAllCost',
   'damagedBuildings', 'demolish', 'demolishCost', 'removeBuilding', 'isFlooded', 'updateLinks', 'roadsAround', 'refreshStats', 'updateEffects', 'effectMaps', 'houseHappiness',
   'coveringStation', 'coveringStations', 'isWorking', 'jobsOf', 'cityDraw', 'averageHappiness', 'freeHomes', 'homesShort', 'UNHAPPY_CITY', 'monthStep', 'cityUpdate', 'cityDate', 'trafficUpdate',
-  'startFire', 'startFlood', 'distToRect', 'seededRandom'];
+  'startFire', 'startFlood', 'burnDown', 'troubles', 'wayOut', 'takeWay', 'whatIf', 'moneyAt', 'debtAllowed', 'waitMonths', 'homesInReach', 'highwayShare', 'recount', 'ruins', 'rebuild', 'rebuildCost', 'affordable',
+  'closeBuilding', 'openBuilding', 'openCost', 'upkeepOf', 'canClose', 'moveCheck', 'moveBlocked', 'moveCost', 'moveBuilding', 'isNew', 'floodDist', 'happinessOf', 'RETURN_MONTHS', 'LOSS_MONTHS', 'REOPEN_MONTHS',
+  'distToRect', 'seededRandom'];
 
 // opts.set: { NAME: value } replaces top-level numbers of constants.js before it runs ("what if DRAW_BASE were 4");
 // opts.eval: a line of JS run in the context after loading, for the tables ("BUILDINGS.park.upkeep = 15;

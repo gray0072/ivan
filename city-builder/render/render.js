@@ -89,13 +89,29 @@ const Renderer = (() => {
   function drawSprite(g, e, u, v) {
     g.drawImage(e.img, (u - v) * TILE_HW - e.ox, (u + v) * TILE_HH - e.oy, e.img.width / e.s, e.img.height / e.s);
   }
-  function buildingSprite(type, level, variant, ruin, up) {
+  function buildingSprite(type, level, variant, ruin, up, closed) {
     const d = BUILDINGS[type];
     const look = ruin ? 'ruins' : up ? type + '2' : type;
     const n = SPRITE_VARIANTS[look] || 1;
     const lv = look === 'house' ? level : 0;
-    return sprite(look + ':' + lv + ':' + (variant % n) + ':' + d.w + 'x' + d.h, d.w, d.h, spriteHeight(look, lv),
-      (g) => drawBuildingSprite(g, look, lv, variant % n, d.w, d.h));
+    return sprite(look + ':' + lv + ':' + (variant % n) + ':' + d.w + 'x' + d.h + (closed ? ':closed' : ''), d.w, d.h, spriteHeight(look, lv),
+      (g) => { drawBuildingSprite(g, look, lv, variant % n, d.w, d.h); if (closed) drawClosed(g, d.w, d.h); });
+  }
+  // over a building that is closed: grey, and a no-entry board in front of it
+  function drawClosed(g, w, h) {
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = 'rgba(128,134,142,0.62)';
+    g.fillRect(-4000, -4000, 8000, 8000);
+    g.globalCompositeOperation = 'source-over';
+    const [x, y] = P(w - 0.22, h - 0.22), s = 1 + (Math.min(w, h) - 1) * 0.35;
+    g.fillStyle = '#5b6168';
+    g.fillRect(x - 1.2 * s, y - 14 * s, 2.4 * s, 14 * s);
+    g.fillStyle = '#eceff1'; g.strokeStyle = '#5b6168'; g.lineWidth = 1.2 * s;
+    g.beginPath(); g.rect(x - 10 * s, y - 31 * s, 20 * s, 18 * s); g.fill(); g.stroke();
+    g.fillStyle = '#e53935';
+    g.beginPath(); g.arc(x, y - 22 * s, 7 * s, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff';
+    g.fillRect(x - 4.6 * s, y - 23.4 * s, 9.2 * s, 2.8 * s);
   }
 
   // ---------- the ground ----------
@@ -241,7 +257,7 @@ const Renderer = (() => {
   function objectSprite(o) {
     if (o.image && o.image.s === spriteStep) return o.image;
     const b = o.b, k = o.variant;
-    return o.image = b ? buildingSprite(b.type, b.level, b.variant, b.ruin, b.up) : sprite('forest:' + k, 1, 1, SPRITE_HEIGHT.forest, (q) => drawForest(q, k));
+    return o.image = b ? buildingSprite(b.type, b.level, b.variant, b.ruin, b.up, o.closed) : sprite('forest:' + k, 1, 1, SPRITE_HEIGHT.forest, (q) => drawForest(q, k));
   }
   // a forest tile, or a building with what lies on it
   function drawObject(g, o) {
@@ -538,9 +554,9 @@ const Renderer = (() => {
   function viewKey(v) {
     const g = v.ghost, l = v.line, h = v.hover;
     return [cam.x, cam.y, cam.zoom, cv.width, cv.height, run.rev, v.tool, v.overlay, v.selected ? v.selected.id : '', h ? h.x + ',' + h.y : '',
-      g ? g.type + ',' + g.x + ',' + g.y + ',' + g.ok : '', l ? l.tool + ',' + l.tiles[0] + ',' + l.tiles[l.tiles.length - 1] + ',' + l.tiles.length + ',' + l.steps.length : ''].join();
+      g ? (g.b ? g.b.id : '') + g.type + ',' + g.x + ',' + g.y + ',' + g.ok : '', l ? l.tool + ',' + l.tiles[0] + ',' + l.tiles[l.tiles.length - 1] + ',' + l.tiles.length + ',' + l.steps.length : ''].join();
   }
-  // view: { tool, hover {x,y}, ghost {type, x, y, ok}, line {tool, tiles, steps}, selected, overlay }
+  // view: { tool, hover {x,y}, ghost {type, x, y, ok, b: the building being moved}, line {tool, tiles, steps}, selected, overlay }
   // Draws the map when it would look different from what is on the canvas; returns false when there was nothing to do.
   function draw(view) {
     const now = performance.now();
@@ -567,7 +583,8 @@ const Renderer = (() => {
       outline(view.selected.x, view.selected.y, d.w, d.h, '#ffeb3b', 2.5);
     }
     if (view.ghost) {
-      const d = BUILDINGS[view.ghost.type];
+      const from = view.ghost.b, d = from ? def(from) : BUILDINGS[view.ghost.type];
+      if (from) outline(from.x, from.y, d.w, d.h, '#ffeb3b', 2.5);
       drawReach(d, view.ghost.x, view.ghost.y);
       const tiles = [];
       for (let y = view.ghost.y; y < view.ghost.y + d.h; y++) for (let x = view.ghost.x; x < view.ghost.x + d.w; x++) tiles.push([x, y]);
@@ -589,7 +606,7 @@ const Renderer = (() => {
     if (view.ghost) {
       const g = view.ghost;
       c.globalAlpha = g.ok ? 0.75 : 0.45;
-      drawSprite(c, buildingSprite(g.type, 1, 0, false), g.x, g.y);
+      drawSprite(c, g.b ? buildingSprite(g.type, g.b.level, g.b.variant, false, g.b.up, g.b.closed) : buildingSprite(g.type, 1, 0, false), g.x, g.y);
       c.globalAlpha = 1;
     }
     return true;

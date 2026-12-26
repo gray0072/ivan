@@ -1,9 +1,10 @@
 'use strict';
 
 // City Builder — building, upgrading, demolishing and repairing: where each thing may stand, what it
-// costs, and the lines of road, embankment or bulldozer drawn with a drag. Every change is reported
-// as a game event (built, upgraded, roadBuilt, bulldozed, repaired, cantBuild). Used by game.js and
-// ui/info.js.
+// costs, and the lines of road, embankment or bulldozer drawn with a drag; and what puts a mistake right: undo in the
+// month it was built, move, close and open again, rebuild a ruin, repair in part. Every change is reported
+// as a game event (built, upgraded, roadBuilt, bulldozed, moved, closed, opened, rebuilt, repaired, cantBuild). Used by
+// game.js, ui/info.js and sim/wayout.js.
 
 function isFlooded(x, y) {
   const f = city.flood;
@@ -14,35 +15,40 @@ function nextToWater(x, y) {
   return DIRS.some(([dx, dy]) => inMap(x + dx, y + dy) && city.terrain[idx(x + dx, y + dy)] === T_WATER);
 }
 
-// can `type` stand with its top corner on (x, y)? → { ok, cost, reason }
-function placeCheck(type, x, y) {
+// a refusal for want of money: how much is missing goes with it, so every text can say it
+function tooDear(cost) { return { ok: false, cost, reason: 'Not enough money', short: cost - city.money }; }
+function refuse(c) { GameEvents.emit('cantBuild', { reason: c.reason, short: c.short }); }
+
+// can `type` stand with its top corner on (x, y)? → { ok, cost, reason, short }. moving: the building that is moved there
+function placeCheck(type, x, y, moving) {
   const d = BUILDINGS[type];
-  if (!unlocked(type)) return { ok: false, cost: d.price, reason: 'Not unlocked yet' };
-  let cost = d.price;
+  if (!moving && !unlocked(type)) return { ok: false, cost: d.price, reason: 'Not unlocked yet' };
+  let cost = moving ? moveCost(moving) : d.price;
   for (let ty = y; ty < y + d.h; ty++) for (let tx = x; tx < x + d.w; tx++) {
     if (!inMap(tx, ty)) return { ok: false, cost, reason: 'Outside the map' };
     const i = idx(tx, ty);
     if (city.terrain[i] === T_WATER) return { ok: false, cost, reason: 'Can\'t build on water' };
-    if (run.occ[i] || city.road[i]) return { ok: false, cost, reason: 'Something is already here' };
+    if ((run.occ[i] && !(moving && run.occ[i] === moving.id)) || city.road[i]) return { ok: false, cost, reason: 'Something is already here' };
     if (isFlooded(tx, ty)) return { ok: false, cost, reason: 'Flooded' };
     if (city.terrain[i] === T_FOREST) cost += FOREST_CLEAR_PRICE;
   }
   if (d.shore && !nextToWater(x, y)) return { ok: false, cost, reason: 'Only on the shore, next to water' };
-  if (city.money < cost) return { ok: false, cost, reason: 'Not enough money' };
+  if (cost > 0 && city.money < cost) return tooDear(cost);
   return { ok: true, cost };
 }
 
 function placeBuilding(type, x, y) {
   const c = placeCheck(type, x, y);
-  if (!c.ok) { GameEvents.emit('cantBuild', { reason: c.reason }); return null; }
+  if (!c.ok) { refuse(c); return null; }
   const d = BUILDINGS[type];
   const b = {
     id: city.nextId++, type, x, y, level: type === 'house' ? 1 : 0, residents: 0, workers: 0,
     happy: 50, happyMonths: 0, sadMonths: 0, damaged: false, fire: 0, ruin: false, connected: false,
-    variant: Math.floor(Math.random() * 8), up: false
+    variant: Math.floor(Math.random() * 8), up: false, builtAt: city.month
   };
   for (let ty = y; ty < y + d.h; ty++) for (let tx = x; tx < x + d.w; tx++) {
     const i = idx(tx, ty);
+    if (city.terrain[i] === T_FOREST) (b.cut = b.cut || []).push(i);
     city.terrain[i] = T_GRASS;
     run.occ[i] = b.id;
   }
@@ -59,6 +65,7 @@ function removeBuilding(b) {
   for (let ty = b.y; ty < b.y + d.h; ty++) for (let tx = b.x; tx < b.x + d.w; tx++) run.occ[idx(tx, ty)] = 0;
   city.buildings.splice(city.buildings.indexOf(b), 1);
   run.byId.delete(b.id);
+  forget((b.residents || 0) + (b.away || 0));
   run.trucks = run.trucks.filter((t) => t.target !== b && t.station !== b);
   run.linksDirty = true;
 }
@@ -78,8 +85,21 @@ function lineTiles(x0, y0, x1, y1) {
   return out;
 }
 
+// built this month and nothing won by it yet: taking it away undoes it, for the whole price. All that counts (jobs,
+// happiness, money, titles) is counted at the month's end; a fire station that has sent help is no longer new
+// (dispatch in sim/disasters.js), and a rebuilt or repaired ruin never is.
+function isNew(b) { return b.builtAt === city.month && !b.ruin && !b.damaged && !b.fire; }
 // what it costs to take a building away: less than 0 is what comes back
-function demolishCost(b) { return b.ruin || b.damaged || b.fire ? BULLDOZE_PRICE : -Math.round(def(b).price * DEMOLISH_REFUND); }
+function demolishCost(b) {
+  if (b.ruin || b.damaged || b.fire) return BULLDOZE_PRICE;
+  if (isNew(b)) return -(def(b).price + (b.cut ? b.cut.length * FOREST_CLEAR_PRICE : 0));
+  return -Math.round(def(b).price * DEMOLISH_REFUND);
+}
+// off the map; an undo puts back the trees that were cut for it
+function takeAway(b) {
+  if (isNew(b) && b.cut) for (const i of b.cut) city.terrain[i] = T_FOREST;
+  removeBuilding(b);
+}
 
 // what one tile of a line costs (less than 0: money back): { cost, ok } (ok = false: this tile is skipped)
 function lineTileCost(tool, x, y) {
@@ -132,7 +152,7 @@ function applyLine(tool, tiles) {
     } else if (tool === 'embankment') {
       if (!placeBuilding('embankment', s.x, s.y)) continue;
     } else {
-      if (s.b) removeBuilding(s.b);
+      if (s.b) takeAway(s.b);
       else if (city.road[i]) city.road[i] = 0;
       else city.terrain[i] = T_GRASS;
       city.money -= s.cost;
@@ -145,7 +165,7 @@ function applyLine(tool, tiles) {
     if (tool === 'road') GameEvents.emit('roadBuilt', { count: done, cost: spent });
     else if (tool === 'bulldoze') GameEvents.emit('bulldozed', { count: done, cost: spent });
   }
-  if (short) GameEvents.emit('cantBuild', { reason: 'Not enough money' });
+  if (short) refuse(tooDear(plan.cost - spent));
   else if (!done && tool !== 'embankment') GameEvents.emit('cantBuild', { reason: tool === 'bulldoze' ? 'Nothing to remove here' : 'Can\'t build a road here' });
   return done;
 }
@@ -159,13 +179,14 @@ function upgradeCheck(b) {
   const cost = up.price;
   if (!upgradeUnlocked(b.type)) return { ok: false, cost, reason: 'Not unlocked yet' };
   if (b.fire || b.damaged) return { ok: false, cost, reason: 'Repair it first' };
-  if (city.money < cost) return { ok: false, cost, reason: 'Not enough money' };
+  if (b.closed) return { ok: false, cost, reason: 'Open it first' };
+  if (city.money < cost) return tooDear(cost);
   return { ok: true, cost };
 }
 function upgrade(b) {
   const c = upgradeCheck(b);
   if (!c) return false;
-  if (!c.ok) { GameEvents.emit('cantBuild', { reason: c.reason }); return false; }
+  if (!c.ok) { refuse(c); return false; }
   city.money -= c.cost;
   b.up = true;
   run.happyDirty = true;
@@ -174,35 +195,120 @@ function upgrade(b) {
 }
 
 function repairCost(b) { return Math.round(def(b).price * REPAIR_SHARE); }
+function mend(b) { b.damaged = false; b.wet = false; }
 function repair(b) {
   if (!b.damaged || b.fire) return false;
   const cost = repairCost(b);
-  if (city.money < cost) { GameEvents.emit('cantBuild', { reason: 'Not enough money' }); return false; }
+  if (city.money < cost) { refuse(tooDear(cost)); return false; }
   city.money -= cost;
-  b.damaged = false;
+  mend(b);
   run.happyDirty = true;
   GameEvents.emit('repaired', { b, cost });
   return true;
 }
 function damagedBuildings() { return city.buildings.filter((b) => b.damaged && !b.fire && !b.ruin); }
 function repairAllCost() { return damagedBuildings().reduce((s, b) => s + repairCost(b), 0); }
+// what the money covers of a list of works: the homes first, the cheapest first → { list, cost, all, rest ($ for the others) }
+function affordable(list, costOf, money = city.money) {
+  const order = list.slice().sort((a, b) => (b.type === 'house') - (a.type === 'house') || costOf(a) - costOf(b) || a.id - b.id);
+  const out = [];
+  let cost = 0, rest = 0;
+  for (const b of order) { const c = costOf(b); if (!rest && cost + c <= money) { cost += c; out.push(b); } else rest += c; }
+  return { list: out, cost, all: list.length, rest };
+}
+// repairs as many as the money allows; the event says how many are left and what they need
 function repairAll() {
-  let n = 0;
-  for (const b of damagedBuildings()) {
-    if (city.money < repairCost(b)) { GameEvents.emit('cantBuild', { reason: 'Not enough money' }); break; }
-    city.money -= repairCost(b);
-    b.damaged = false;
-    n++;
-  }
-  if (n) { run.happyDirty = true; GameEvents.emit('repaired', { count: n }); }
-  return n;
+  const p = affordable(damagedBuildings(), repairCost);
+  for (const b of p.list) mend(b);
+  city.money -= p.cost;
+  if (p.list.length) {
+    run.happyDirty = true;
+    GameEvents.emit('repaired', { count: p.list.length, all: p.all, rest: p.rest && p.rest - city.money });
+  } else if (p.all) refuse(tooDear(p.rest));
+  return p.list.length;
 }
 function demolish(b) {
   const cost = demolishCost(b);
   // something that gives money back can always go: in debt it is the way out
-  if (cost > 0 && city.money < cost) { GameEvents.emit('cantBuild', { reason: 'Not enough money' }); return false; }
+  if (cost > 0 && city.money < cost) { refuse(tooDear(cost)); return false; }
   city.money -= cost;
-  removeBuilding(b);
+  takeAway(b);
   GameEvents.emit('bulldozed', { count: 1, cost });
+  return true;
+}
+
+// ---------- ruins: rebuilt as they were, a house one level lower and empty (its residents may still be waiting) ----------
+function rebuildCost(b) { return Math.round(def(b).price * REBUILD_SHARE); }
+function rebuildLevel(b) { return b.type === 'house' ? Math.max(1, (b.was || 1) - 1) : b.level; }
+function ruins() { return city.buildings.filter((b) => b.ruin); }
+function rebuild(list) {
+  const p = affordable(list.filter((b) => b.ruin), rebuildCost);
+  for (const b of p.list) {
+    b.level = rebuildLevel(b);
+    b.ruin = b.closed = false;
+    b.sadMonths = 0;
+    b.happyMonths = b.type === 'house' ? Math.floor(GROW_AFTER[b.level] / 2) : 0;   // it grows back sooner than a new one
+    b.builtAt = -1;                            // half the price was paid: an undo must not give the whole price
+  }
+  city.money -= p.cost;
+  if (p.list.length) {
+    run.linksDirty = true;
+    GameEvents.emit('rebuilt', { count: p.list.length, all: p.all, rest: p.rest && p.rest - city.money });
+  } else if (p.all) refuse(tooDear(p.rest));
+  return p.list.length;
+}
+
+// ---------- closed: no upkeep, no jobs, no effect; nothing paid for it is lost ----------
+function upkeepOf(b) { return Math.round(def(b).upkeep * DIFFICULTY[city.difficulty].upkeepMul); }
+function canClose(b) { return def(b).upkeep > 0 && b.type !== 'embankment' && !b.ruin && !b.closed; }
+function openCost(b) { return upkeepOf(b) * REOPEN_MONTHS; }
+function closeBuilding(b) {
+  if (!canClose(b)) return false;
+  b.closed = true;
+  run.happyDirty = true;
+  GameEvents.emit('closed', { b });
+  return true;
+}
+function openBuilding(b) {
+  if (!b.closed || b.ruin) return false;
+  const cost = openCost(b);
+  if (city.money < cost) { refuse(tooDear(cost)); return false; }
+  city.money -= cost;
+  b.closed = false;
+  b.openedAt = city.month;
+  run.happyDirty = true;
+  GameEvents.emit('opened', { b, cost });
+  return true;
+}
+
+// ---------- moving: the building with its levels to another place, for a fifth of its price ----------
+function moveCost(b) { return isNew(b) ? 0 : Math.round(def(b).price * MOVE_SHARE); }
+// why it can't be moved now, or '' (a house: its people would have to follow, and a cottage is cheap)
+function moveBlocked(b) {
+  if (b.type === 'house' || b.ruin) return 'It can\'t be moved';
+  if (b.fire || b.damaged) return 'Repair it first';
+  if (run.trucks.some((t) => t.station === b)) return 'Its firefighters are out at a fire';
+  const d = def(b), f = city.flood;            // moving out of the water's way would be cheaper than the repair
+  if (f) for (let y = b.y; y < b.y + d.h; y++) for (let x = b.x; x < b.x + d.w; x++) if (f.dist[idx(x, y)] >= 0) return 'Wait until the water has gone down';
+  return '';
+}
+function moveCheck(b, x, y) {
+  const no = moveBlocked(b);
+  if (no) return { ok: false, cost: moveCost(b), reason: no };
+  if (x === b.x && y === b.y) return { ok: false, cost: moveCost(b), reason: 'Pick a new place' };
+  return placeCheck(b.type, x, y, b);
+}
+function moveBuilding(b, x, y) {
+  const c = moveCheck(b, x, y);
+  if (!c.ok) { refuse(c); return false; }
+  const d = def(b);
+  const each = (fn) => { for (let ty = b.y; ty < b.y + d.h; ty++) for (let tx = b.x; tx < b.x + d.w; tx++) fn(idx(tx, ty)); };
+  each((i) => { run.occ[i] = 0; });
+  b.x = x; b.y = y;
+  each((i) => { run.occ[i] = b.id; city.terrain[i] = T_GRASS; });
+  delete b.cut;                                // the trees of its first place stay cut
+  city.money -= c.cost;
+  run.linksDirty = true;
+  GameEvents.emit('moved', { b, cost: c.cost });
   return true;
 }

@@ -82,7 +82,7 @@
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/city-builder/"><img src="city-builder/screenshot.png" alt="Skärmbild från City Builder"></a>
       <h3><img src="city-builder/icon.svg" alt="" width="28" height="28" align="center"> City Builder</h3>
-      <p>Ett stadsbyggarspel: bygg vägar, hus, affärer och fabriker, håll invånarna glada och se stugorna växa till höghus. Låt ett torp bli en Metropol, släck bränder, stoppa vårfloden och gå inte i konkurs.</p>
+      <p>Ett stadsbyggarspel: bygg vägar, hus, affärer och fabriker, håll invånarna glada och se stugorna växa till höghus. Låt ett torp bli en Metropol, släck bränder, stoppa vårfloden och hitta vägen ut ur varje misstag.</p>
       <p><code>Strategi</code> <code>Bygga</code></p>
       <p><a href="https://gray0072.github.io/ivan/city-builder/"><b>▶ Spela</b></a> · <a href="city-builder/">Källkod</a> · <sub>2026-10-24</sub></p>
     </td>

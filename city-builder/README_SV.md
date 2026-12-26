@@ -29,11 +29,13 @@ Spelet finns på engelska, ryska och svenska: välj språk högst upp på starts
 - **Uppgraderingar:** tryck på en byggnad för att öppna dess kort. När staden har vuxit kan de flesta byggnader uppgraderas där till en andra, bättre version på samma plats: en affär till ett **köpcentrum** (många fler jobb), en fabrik till en **modern fabrik** (dubbelt så många jobb och mycket mindre rök), en park till en **stor park**, en brandstation till en **brandstation med helikopter**, en skola till ett **universitet**, en arena till en **inomhusarena** och en flygplats till en **internationell flygplats**.
 - Ett fullt hus med glada invånare växer: en stuga blir ett hus efter tre månader, ett hus blir ett höghus efter sex. Då måste invånarna vara ännu gladare, och huset behöver en skola i närheten.
 - **Pengar:** varje månad betalar invånare och företag skatt, och du betalar underhåll för vägar, parker och tjänster. Tryck på pengarna för att öppna budgeten och flytta skattereglaget: det visar hur mycket pengar och glädje och hur många nyinflyttade varje skatt ger. Högre skatt ger mer pengar men gör invånarna mindre glada.
-- **Skulder:** pengarna får gå under $0, men efter några månader med skulder går staden i konkurs och spelet är slut. Ett misstag går att rätta till: bulldozern ger tillbaka hela priset för en väg och halva priset för en byggnad, även när staden har skulder.
+- **När något går fel** (pengarna tar slut, folk flyttar, hem brinner ner eller står tomma) visas en ⚠-skylt under listen högst upp, och ett kort visar vägarna ut, var och en med vad den kostar och vad den ger. Tiden står still medan du bestämmer dig.
+- **Skulder:** pengarna får gå under $0. Om staden är kvar i skuld och fortfarande förlorar pengar griper regionen in efter några månader: den betalar skulden, stänger dina dyraste byggnader, och en tid kommer färre människor. Spelet fortsätter, men rekorden visar att staden fick hjälp, och hjälpen blir mindre för varje gång.
+- **Misstag går att rätta till.** På en byggnads kort kan du **stänga** den (inget underhåll förrän du öppnar den igen), **flytta** den för en femtedel av priset eller **riva** den och få tillbaka halva priset. Samma månad som du byggde den ger **Ångra** tillbaka allt. Bulldozern ger tillbaka hela priset för en väg.
 - **Titlar:** vid 50 invånare blir staden en By (Brandstation, Vall och Stor park blir tillgängliga), vid 250 en Småstad (Skola, Arena, Universitet, Köpcentrum, Modern fabrik, Brandstation med helikopter), vid 1 000 en Stad (Flygplats) och vid 3 000 en Metropol (Inomhusarena, Internationell flygplats, och fyrverkerier!). Den snabbaste tiden till varje titel blir ett rekord.
-- **Bränder:** en byggnad kan börja brinna, oftast en fabrik, och elden kan sprida sig till grannarna. Brandbilen från en brandstation kör längs vägarna och släcker bränder i sitt område. Helikoptern från en uppgraderad station flyger raka vägen dit, över allt, och når dubbelt så långt. Utan hjälp brinner byggnaden ner till ruiner.
+- **Bränder:** en byggnad kan börja brinna, oftast en fabrik, och elden kan sprida sig till grannarna. Brandbilen från en brandstation kör längs vägarna och släcker bränder i sitt område. Helikoptern från en uppgraderad station flyger raka vägen dit, över allt, och når dubbelt så långt. Utan hjälp brinner byggnaden ner till ruiner. **Bygg upp** den igen från dess kort för halva priset; ett hus kommer tillbaka en nivå lägre.
 - **Översvämningar:** på våren kan floden svämma över stranden. En **vall** på stranden stoppar vattnet. Översvämmade byggnader skadas.
-- **Skadade** byggnader fungerar inte förrän du lagar dem, på byggnadens kort eller med *Laga allt*.
+- **Skadade** byggnader fungerar inte förrän du lagar dem, på byggnadens kort eller alla på en gång från ⚠-kortet. De som bor i ett skadat eller nerbrunnet hem väntar på det i sex månader.
 - Staden sparas av sig själv, så du kan komma tillbaka senare och trycka på **Fortsätt**.
 
 ## Kontroller
@@ -48,15 +50,15 @@ Spelet finns på engelska, ryska och svenska: välj språk högst upp på starts
 - **Mellanslag** stoppar och startar tiden, **+** / **−** ändrar farten (⏸ ▶ ▶▶ ▶▶▶). Du kan bygga medan tiden står still.
 - **Esc** släpper verktyget eller stänger ett kort; om inget är öppet pausar det spelet.
 
-**Mobil och surfplatta:** spelet går över till helskärm när du startar. **Tryck** för att bygga eller öppna en byggnads kort. **Dra med ett finger** för att flytta kartan, eller för att rita en linje med Väg, Vall eller Bulldozer. **Nyp med två fingrar** för att zooma (med två fingrar flyttas kartan alltid). Byggnader som är större än en ruta visas först som en skuggbild och byggs med knappen **✔**.
+**Mobil och surfplatta:** spelet går över till helskärm när du startar. **Tryck** för att bygga eller öppna en byggnads kort. **Dra med ett finger** för att flytta kartan, eller för att rita en linje med Väg, Vall eller Bulldozer. **Nyp med två fingrar** för att zooma (med två fingrar flyttas kartan alltid). Byggnader som är större än en ruta visas först som en skuggbild och byggs med knappen **✔**. Samma knapp flyttar en byggnad.
 
 ## Svårighetsgrad
 
-Välj svårighetsgrad på startskärmen och på konkursskärmen. Valet sparas, och en sparad stad behåller sin egen.
+Välj svårighetsgrad på startskärmen eller när du börjar en ny stad. Valet sparas, och en sparad stad behåller sin egen.
 
-- **Lätt**: $8 000 från början, fler nyinflyttade, skatterna ger 20 % mer, underhållet kostar 20 % mindre, en brand ungefär vartannat år och en översvämning ungefär vart fjärde. Du har sex månader på dig att ta dig ur skulderna.
-- **Medel**: $5 000 från början, en brand ungefär varje år och en översvämning ungefär vartannat år. Du har fyra månader på dig att ta dig ur skulderna.
-- **Svår**: $3 500 från början, färre nyinflyttade, skatterna ger 15 % mindre, underhållet kostar 20 % mer, en brand ungefär varje halvår och en översvämning nästan varje vår. Du har bara tre månader på dig att ta dig ur skulderna.
+- **Lätt**: $8 000 från början, fler nyinflyttade, skatterna ger 20 % mer, underhållet kostar 20 % mindre, en brand ungefär vartannat år och en översvämning ungefär vart fjärde. Regionen hjälper till efter sex månader i skuld och lämnar $3 000.
+- **Medel**: $5 000 från början, en brand ungefär varje år och en översvämning ungefär vartannat år. Regionen hjälper till efter fyra månader i skuld och lämnar $1 500.
+- **Svår**: $3 500 från början, färre nyinflyttade, skatterna ger 15 % mindre, underhållet kostar 20 % mer, en brand ungefär varje halvår och en översvämning nästan varje vår. Regionen hjälper till efter tre månader i skuld men lämnar bara $500, och i två år kommer färre människor.
 
 Bränder och översvämningar börjar först när staden har blivit en By.
 
@@ -66,4 +68,4 @@ Spelet skapar alla ljud själv: bygge, vägar, bulldozern, mynt varje månad, br
 
 ## Rekord
 
-Startskärmen sparar för varje svårighetsgrad den snabbaste tiden (i spelets år och månader) till varje titel och den största befolkningen. Reglerna har ändrats mycket, så rekorden från den första versionen visas inte, och en stad som började då sätter inga nya.
+Startskärmen sparar för varje svårighetsgrad den snabbaste tiden (i spelets år och månader) till varje titel och den största befolkningen. Ett 🤝 märker ett rekord som sattes med regionens hjälp. Reglerna har ändrats mycket, så rekorden från den första versionen visas inte, och en stad som började då sätter inga nya.

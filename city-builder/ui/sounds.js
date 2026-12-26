@@ -28,5 +28,9 @@
   GameEvents.on('flood', () => Sfx.flood());
   GameEvents.on('milestone', () => Sfx.milestone());
   GameEvents.on('debt', () => Sfx.debt());
-  GameEvents.on('bankrupt', () => Sfx.bankrupt());
+  GameEvents.on('rescued', () => Sfx.rescue());
+  GameEvents.on('moved', () => once('build', Sfx.build));
+  GameEvents.on('rebuilt', () => once('build', Sfx.bigBuild));
+  GameEvents.on('closed', () => once('close', Sfx.shut));
+  GameEvents.on('opened', () => once('open', Sfx.open));
 })();

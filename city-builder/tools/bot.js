@@ -23,7 +23,8 @@
 //   min     real minutes to Metropolis for a player at ▶ who stops the time when a month's builds take longer than the
 //           month (BOT_ACTION_SECONDS per build) / for one who always builds under ⏸ and lets the months run at ▶▶▶;
 //           acts = the builds, upgrades and tax changes up to Metropolis
-//   bust    cities that went bankrupt
+//   resc    cities the region had to help (no city ends: debt closes its dearest buildings, sim/city.js regionHelps)
+//   debt    months with money below zero before Metropolis
 //   $last   the last month before Metropolis in which the bot wanted to build and the money said no: from then on
 //           money decides nothing
 //   $@M     money at Metropolis;  $/mo  the monthly balance then;  +24  money two years later (does money still matter?)
@@ -36,6 +37,9 @@
 //   burnt / flooded   buildings burned down / damaged by a flood, per city
 //   built   what stood at the end (H houses by level, S shops, F factories, P parks, E fire stations, C schools,
 //           M stadiums, A airports, ^ upgrades bought, R road tiles)
+// Profiles with a `mistake` make one at its moment and put it right as the card does (wayOut, takeWay, Move, Rebuild all);
+// a second table says what it cost: later (Metropolis against careful with the same seed), the residents lost at the worst,
+// and the months until as many were back after the repair (spec/plan-2.md § 7.5 has the targets).
 //
 // A profile is a plain object in PROFILES below: copy one, change the fields, give it a name and a `note`. The fields
 // are explained at DEFAULTS. Add a profile whenever the game gets a new choice: one that takes each side of it, and one
@@ -85,7 +89,9 @@ const DEFAULTS = {
   repair: true,        // repair damage and rebuild ruins
   guard: true,         // a building with upkeep only when the monthly balance carries it
   riverside: false,    // the homes go towards the river instead of round the highway's end
-  bridges: false       // streets may cross the water (a bridge costs 5 roads)
+  bridges: false,      // streets may cross the water (a bridge costs 5 roads)
+  learns: true,        // in debt with a month that loses money it takes the first way of the way-out card
+  mistake: ''          // one of MISTAKES below, made at its moment
 };
 const PROFILES = {
   careful:    { note: 'the textbook city: homes with a park and a shop, factories apart, schools, fire stations, tax 9 %' },
@@ -107,9 +113,17 @@ const PROFILES = {
   luxury:     { note: 'upgrader with the squeeze tax: happiness turned into money', upgrades: ['park', 'shop', 'school', 'stadium'], stadium: true, tax: 'squeeze' },
   riverside:  { note: 'careful, but builds at the river with no gap and no walls (what do floods cost?)', riverside: true, waterGap: 0 },
   embanked:   { note: 'riverside with embankments along the built shore', riverside: true, waterGap: 0, embank: true },
-  reckless:   { note: 'spends every dollar at once, services before the taxes can carry them (can a city go bankrupt?)', guard: false, reserve: 0, expand: 12, fill: 0, stadium: true, upgrades: ['park', 'fireStation', 'school', 'stadium'] },
+  reckless:   { note: 'spends every dollar at once, services before the taxes can carry them, and does nothing about a debt (when does the region step in?)', guard: false, learns: false, reserve: 0, expand: 12, fill: 0, stadium: true, upgrades: ['park', 'fireStation', 'school', 'stadium'] },
   attract:    { note: 'careful + what draws people: a stadium, a university, an airport', stadium: true, airport: true, upgrades: ['school', 'stadium'] },
-  noRepair:   { note: 'careful, never repairs or rebuilds, no fire stations', repair: false, fire: false }
+  noRepair:   { note: 'careful, never repairs or rebuilds, no fire stations', repair: false, fire: false },
+  early:      { note: 'MISTAKE dear things too early: a stadium, a university, a second school and four fire stations at Town, whatever they cost a month', mistake: 'early' },
+  taxShock:   { note: 'MISTAKE a 17 % tax from month 30 to 54, then back to 9 %', mistake: 'taxShock' },
+  smoke:      { note: 'MISTAKE three factories among the first homes in month 10, moved away in month 34', mistake: 'smoke' },
+  broke:      { note: 'MISTAKE upkeep above income: half a year after City the money is gone on an airport and upgrades the city cannot keep; it takes the first way of the card', mistake: 'broke' },
+  brokeWait:  { note: '... the same, and the player does nothing about it: the region steps in', mistake: 'broke', learns: false },
+  exodus:     { note: 'MISTAKE everybody leaves: at City a 20 % tax and four fifths of the work closed for ten months, then put right', mistake: 'exodus' },
+  burnt:      { note: 'MISTAKE a quarter of 25 homes burns down a year after City; Rebuild all', mistake: 'burnt' },
+  flood:      { note: 'MISTAKE 45 buildings flooded a year after City, noticed after three months; Repair all', mistake: 'flood' }
 };
 
 // ---------- one city ----------
@@ -134,7 +148,7 @@ function distToRect(px, py, x, y, w, h) {
   return Math.hypot(dx, dy);
 }
 g.GameEvents.on('milestone', (e) => { if (live) live.titles[e.index] = g.city.month; });
-g.GameEvents.on('bankrupt', () => { if (live) live.bust = g.city.month; });
+g.GameEvents.on('rescued', () => { if (live) live.rescues.push(g.city.month); });
 g.GameEvents.on('burnedDown', () => { if (live) live.burnt++; });
 g.GameEvents.on('fire', () => { if (live) live.fires++; });
 g.GameEvents.on('fireSpread', () => { if (live) live.fires++; });
@@ -149,7 +163,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
   const city = g.city, run = g.run;
   const dif = g.DIFFICULTY[difficulty];
   const hy = city.highwayY, ex = g.HIGHWAY_LEN;      // the first tile after the highway
-  const stats = live = { titles: [0], bust: null, burnt: 0, fires: 0, flooded: 0, floods: 0, actions: 0, idle: 0, months: [], acts: {}, lastShort: 0, wait: 0, dead: 0 };
+  const stats = live = { titles: [0], rescues: [], debt: 0, error: null, burnt: 0, fires: 0, flooded: 0, floods: 0, actions: 0, idle: 0, months: [], acts: {}, lastShort: 0, wait: 0, dead: 0 };
   const rng = g.seededRandom(seed * 31 + 5);
 
   // distance of every tile to the water (a flood's reach), and the side with more room for the factories
@@ -398,6 +412,84 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
   }
   let waiting = 0, dead = 0;
 
+  // ----- a mistake, made at its moment and put right later -----
+  let lockedTax = null, blindTill = -1;           // blindTill: the player has not seen the damage yet
+  const mark = (fixed) => { stats.error = { month: city.month, pop: city.stats.population, fixed: city.month + fixed }; };
+  function nearLot(type) {
+    const d = g.BUILDINGS[type];
+    let best = null, bestS = Infinity;
+    for (const l of lots(d.w, d.h, d.w > 2)) { const q = dist(l, R); if (q < bestS) { bestS = q; best = l; } }
+    return best;
+  }
+  const force = (type) => { const l = nearLot(type); return l && build(type, l); };
+  function mistake() {
+    const m = city.month, at = (title) => stats.titles[title], e = stats.error;
+    if (P.mistake === 'early' && at(2) !== undefined && !(e && e.done)) {
+      if (!e) mark(0);
+      const n = (type) => city.buildings.filter((b) => b.type === type && !b.ruin).length;
+      const school = city.buildings.find((b) => b.type === 'school' && !b.up && !b.ruin);
+      if (!n('stadium')) force('stadium');
+      if (n('school') < 2) force('school');
+      if (school && !city.buildings.some((b) => b.type === 'school' && b.up) && g.upgrade(school)) act('upgrade');
+      if (n('fireStation') < 4) force('fireStation');
+      if (n('stadium') && n('school') > 1 && n('fireStation') >= 4 && city.buildings.some((b) => b.type === 'school' && b.up)) stats.error.done = true;
+    }
+    if (P.mistake === 'taxShock') {
+      if (m === 30) { mark(24); lockedTax = 17; }
+      if (m === 54) lockedTax = null;
+    }
+    if (P.mistake === 'smoke') {
+      if (m === 10) { mark(24); for (let k = 0; k < 3; k++) { const f = force('factory'); if (f) f.wrong = true; } }
+      if (m === 34) for (const f of city.buildings.filter((b) => b.wrong)) {
+        const l = findLot(2, 2, 'ind', A, (q) => -dist(q, A), (q) => !harms(q.x, q.y));
+        if (l && g.moveBuilding(f, l.x, l.y)) { act('move'); maskKey = ''; g.updateLinks(); }
+      }
+    }
+    if (P.mistake === 'broke' && at(3) !== undefined && m === at(3) + 6) {
+      mark(0);
+      const short = () => { g.refreshStats(); const q = g.moneyAt(city.tax); return q.income - q.expense <= -0.33 * q.income; };
+      city.money = 1e6;
+      force('airport');
+      for (const b of city.buildings.slice()) { if (short()) break; if (b.type !== 'house' && !b.up && g.upgradeCheck(b) && g.upgradeCheck(b).ok) g.upgrade(b); }
+      for (let k = 0; k < 6 && !short(); k++) if (!force('stadium')) break;
+      city.money = 0;
+    }
+    if (P.mistake === 'exodus' && at(3) !== undefined) {
+      if (!e) {
+        mark(10);
+        lockedTax = 20;
+        city.buildings.filter((b) => !b.ruin && g.def(b).jobs).forEach((b, i) => { if (i % 5) b.closed = b.wrong = true; });
+        run.happyDirty = true;
+      } else if (m === e.fixed) lockedTax = null;
+      // opened again as far as the money goes: the work first
+      if (e && m >= e.fixed) for (const b of city.buildings.filter((q) => q.wrong && q.closed).sort((p, q) => g.openCost(p) / g.def(p).jobs - g.openCost(q) / g.def(q).jobs)) if (g.openCost(b) <= city.money && g.openBuilding(b)) b.wrong = false;
+    }
+    if ((P.mistake === 'burnt' || P.mistake === 'flood') && at(3) !== undefined && m === at(3) + 12) {
+      const top = houses().sort((a, b) => b.residents - a.residents)[0], burnt = P.mistake === 'burnt';
+      mark(burnt ? 0 : 3);
+      const hit = (burnt ? houses() : city.buildings.filter((b) => !b.ruin && b.type !== 'embankment'))
+        .sort((a, b) => Math.hypot(a.x - top.x, a.y - top.y) - Math.hypot(b.x - top.x, b.y - top.y)).slice(0, burnt ? 25 : 45);
+      for (const b of hit) if (burnt) g.burnDown(b); else { b.damaged = b.wet = true; b.fire = 0; }
+      if (!burnt) blindTill = m + 3;
+      run.happyDirty = true;
+    }
+  }
+  // the ways of the way-out card this player takes by himself: out of a debt, and closed buildings opened again when the
+  // month can carry them
+  function putRight() {
+    const st = city.stats;
+    if (P.learns && city.money < 0 && net() < 0) {
+      const t = g.troubles()[0], w = t && g.wayOut(t)[0];
+      if (w && g.takeWay(w)) { act('wayOut'); g.refreshStats(); }
+    }
+    for (const b of city.buildings) {
+      if (!b.closed || b.wrong || b.ruin) continue;
+      const up = g.upkeepOf(b), m = g.moneyAt(city.tax);
+      if (spare() < g.openCost(b) || (P.guard && m.income - m.expense - up < 0.1 * st.income)) continue;
+      if (g.openBuilding(b)) { act('open'); g.refreshStats(); }
+    }
+  }
+
   // ----- one turn of the bot: called at the start of every month, the game stopped -----
   function turn() {
     monthActs = 0;
@@ -407,15 +499,13 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
     g.refreshStats();
     const st = city.stats;
 
-    // 1. repairs: fix what is damaged, clear and rebuild what burned down
-    if (P.repair) {
-      if (g.damagedBuildings().length && city.money >= g.repairAllCost()) { g.repairAll(); act('repair'); }
-      for (const b of city.buildings.filter((x) => x.ruin)) {
-        const type = b.type, x = b.x, y = b.y;
-        if (city.money < g.BUILDINGS[type].price + g.BULLDOZE_PRICE) continue;
-        if (g.demolish(b)) { g.updateLinks(); build(type, { x, y }); }
-      }
+    // 1. the mistake of the profile, repairs (as many as the money allows, the homes first), what is closed
+    if (P.mistake) { mistake(); g.refreshStats(); }
+    if (P.repair && city.month >= blindTill) {
+      if (g.damagedBuildings().length && g.repairAll()) act('repair');
+      if (g.ruins().length && g.rebuild(g.ruins())) { act('rebuild'); g.updateLinks(); }
     }
+    putRight();
 
     const repairActs = monthActs;      // the repairs do not count as growth (see the stall rule)
 
@@ -433,14 +523,14 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
     // 3. jobs for the homes there are
     const cap = houses().reduce((s, h) => s + g.HOUSE_CAPACITY[h.level], 0);
     const needJobs = Math.ceil(cap * g.WORKER_SHARE * (1 + P.jobMargin));
-    let potential = city.buildings.reduce((s, b) => s + (b.ruin ? 0 : g.def(b).jobs || 0), 0);
+    let potential = city.buildings.reduce((s, b) => s + (b.ruin || (b.closed && !b.wrong) ? 0 : g.def(b).jobs || 0), 0);
     for (let k = 0; k < 12 && potential < needJobs; k++) {
       // an upgrade is the cheaper way to more jobs for a profile that buys it
       const up = city.buildings.find((b) => !b.up && !b.ruin && P.upgrades.includes(b.type) && (b.type === 'shop' || b.type === 'factory') &&
         g.upgradeUnlocked(b.type) && !b.damaged && !b.fire && (P.jobs === 'shop' ? b.type === 'shop' : true));
       if (up && afford(up.type, g.BUILDINGS[up.type].upgrade) && g.upgrade(up)) { act('upgrade'); }
       else if (!addJobBuilding()) break;
-      potential = city.buildings.reduce((s, b) => s + (b.ruin ? 0 : g.def(b).jobs || 0), 0);
+      potential = city.buildings.reduce((s, b) => s + (b.ruin || (b.closed && !b.wrong) ? 0 : g.def(b).jobs || 0), 0);
     }
 
     // 4. what the houses lack
@@ -492,7 +582,8 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
 
     // 6. the tax
     const all = houses();
-    if (typeof P.tax === 'number') setTax(P.tax);
+    if (lockedTax !== null) setTax(lockedTax);
+    else if (typeof P.tax === 'number') setTax(city.tax > P.tax && city.money < 0 ? city.tax : P.tax);
     else if (all.length) {
       const growing = all.filter((h) => h.level < 3 && !(h.level === 2 && lacks(h, 'school') && !P.school));
       const keep = (list, floor) => { const v = list.map((h) => rawHappy(h) - floor(h)).sort((a, b) => a - b); return g.TAX_DEFAULT + v[Math.floor(v.length * 0.2)] / g.HAPPY_TAX; };
@@ -521,10 +612,11 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
       happy: hs.length ? Math.round(hs.reduce((s, h) => s + h.happy, 0) / hs.length) : 0, houses: hs.length, acts: monthActs, jobs: city.stats.jobs,
       unemp: Math.round(city.stats.unemployment * 100) };
   };
-  while (city.month < end && stats.bust === null) {
+  while (city.month < end) {
     turn();
     for (let i = 0; i < steps; i++) g.cityUpdate(SIM_DT);
     stats.months.push(snap());
+    if (city.money < 0 && stats.titles[last] === undefined) stats.debt++;
     if (stats.titles[last] !== undefined && idleAtMetro === null) {
       idleAtMetro = stats.idle; actionsAtMetro = stats.actions;
       stats.atMetro = snap();
@@ -543,13 +635,23 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
   }
   live = null;
 
+  // a mistake: the worst loss of residents after it (%), and the months from the repair until as many were back
+  function wayBack() {
+    const e = stats.error;
+    if (!e) return null;
+    const after = stats.months.filter((m) => m.month > e.month);
+    const low = Math.min(e.pop, ...after.slice(0, 60).map((m) => m.pop)), from = after.findIndex((m) => m.pop <= low && low < e.pop);
+    const back = low < e.pop ? after.slice(from).find((m) => m.pop >= e.pop && m.month >= e.fixed) : { month: e.fixed };
+    return { month: e.month, fall: Math.round((1 - low / Math.max(1, e.pop)) * 100), back: back ? back.month - e.fixed : null };
+  }
+
   const count = (t, f) => city.buildings.filter((b) => b.type === t && !b.ruin && (!f || f(b))).length;
   let roads = 0;
   for (let i = 0; i < N * N; i++) roads += city.road[i];
   const metro = stats.titles[last];
   const fin = stats.months[stats.months.length - 1];
   return {
-    profile: name, difficulty, seed, titles: stats.titles, metro: metro === undefined ? null : metro, bust: stats.bust,
+    profile: name, difficulty, seed, titles: stats.titles, metro: metro === undefined ? null : metro, rescues: stats.rescues, debt: stats.debt, error: wayBack(),
     moneyAtMetro: stats.atMetro ? stats.atMetro.money : null, netAtMetro: stats.atMetro ? stats.atMetro.net : null,
     land: stats.atMetro ? stats.atMetro.land : landUsed(), lastShort: stats.atMetro ? stats.atMetro.short : stats.lastShort,
     moneyAfter: stats.atMetro ? fin.money : null, moneyEnd: fin.money, netEnd: fin.net, popEnd: fin.pop, happy: fin.happy, tax: fin.tax,
@@ -582,7 +684,7 @@ function row(results, seconds) {
     village: t(1), town: t(2), city: t(3), metro: reached.length * 2 > n ? m : null, reached: reached.length,
     minPlay: reached.length * 2 > n ? Math.round(median(reached.map((r) => r.minPlay))) : null, minFast: reached.length * 2 > n ? Math.round(median(reached.map((r) => r.minFast))) : null,
     actions: Math.round(median(results.map((r) => r.actionsToMetro))),
-    bust: results.filter((r) => r.bust !== null).length, lastShort: median(results.map((r) => r.lastShort)), land: Math.round(avg(results.map((r) => r.land)) * 100),
+    resc: results.filter((r) => r.rescues.length).length, rescMost: Math.max(...results.map((r) => r.rescues.length)), debt: median(results.map((r) => r.debt)), lastShort: median(results.map((r) => r.lastShort)), land: Math.round(avg(results.map((r) => r.land)) * 100),
     moneyAtMetro: median(reached.map((r) => r.moneyAtMetro)), netAtMetro: median(reached.map((r) => r.netAtMetro)), moneyAfter: median(reached.map((r) => r.moneyAfter)),
     popEnd: Math.round(median(results.map((r) => r.popEnd))), moneyEnd: median(results.map((r) => r.moneyEnd)),
     happy: Math.round(avg(results.map((r) => r.happy))), idle: Math.round(avg(results.map((r) => r.idle)) * 100),
@@ -591,14 +693,34 @@ function row(results, seconds) {
   };
 }
 function printTable(rows) {
-  console.log('profile      level   Vil Town City Metro  n/N  min ▶/⏸  acts  bust $last    $@M   $/mo    +24   pop  happy idle%  wait land% burnt flood  built');
+  console.log('profile      level   Vil Town City Metro  n/N  min ▶/⏸  acts  resc debt $last    $@M   $/mo    +24   pop  happy idle%  wait land% burnt flood  built');
   let lastP = '';
   for (const r of rows) {
     if (lastP && lastP !== r.profile) console.log('');
     lastP = r.profile;
     console.log(r.profile.padEnd(12) + ' ' + r.difficulty.padEnd(6) + cell(r.village, 5) + cell(r.town, 5) + cell(r.city, 5) + cell(r.metro, 6) +
-      cell(r.reached + '/' + r.seeds, 5) + cell(r.minPlay === null ? '-' : r.minPlay + '/' + r.minFast, 9) + cell(r.actions, 6) + cell(r.bust, 6) + cell(r.lastShort, 6) + cell(kmoney(r.moneyAtMetro), 7) +
+      cell(r.reached + '/' + r.seeds, 5) + cell(r.minPlay === null ? '-' : r.minPlay + '/' + r.minFast, 9) + cell(r.actions, 6) + cell(r.resc + '/' + r.seeds, 6) + cell(r.debt, 5) + cell(r.lastShort, 6) + cell(kmoney(r.moneyAtMetro), 7) +
       cell(kmoney(r.netAtMetro), 7) + cell(kmoney(r.moneyAfter), 7) + cell(r.popEnd, 6) + cell(r.happy, 6) + cell(r.idle, 6) + cell(r.wait + '/' + r.dead, 6) + cell(r.land, 6) + cell(r.burnt, 6) + cell(r.flooded, 6) + '  ' + r.built);
+  }
+}
+
+// the profiles with a mistake: what it cost, each city against careful with the same seed and level
+function printMistakes(results) {
+  const wrong = results.filter((r) => r.error || PROFILES[r.profile].mistake);
+  if (!wrong.length) return;
+  console.log('\nthe ways back (medians; later: Metropolis against careful of the same seed; back: months from the repair until as many residents as before)');
+  console.log('profile      level   Metro  later%   lost%  back  most  rescued  most rescues  months in debt');
+  const seen = new Set();
+  for (const w of wrong) {
+    const key = w.profile + w.difficulty;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const list = wrong.filter((r) => r.profile === w.profile && r.difficulty === w.difficulty);
+    const late = list.map((r) => { const c = results.find((q) => q.profile === 'careful' && q.difficulty === r.difficulty && q.seed === r.seed); return c && c.metro && r.metro ? (r.metro / c.metro - 1) * 100 : null; });
+    const errs = list.map((r) => r.error).filter(Boolean), backs = errs.map((e) => e.back), m = median(late);
+    console.log(w.profile.padEnd(12) + ' ' + w.difficulty.padEnd(6) + cell(median(list.map((r) => r.metro)), 7) + cell(m === null ? '-' : m.toFixed(1), 8) + cell(median(errs.map((e) => e.fall)), 8) +
+      cell(median(backs), 6) + cell(backs.includes(null) ? 'never' : Math.max(...backs), 6) + cell(list.filter((r) => r.rescues.length).length + '/' + list.length, 9) +
+      cell(Math.max(...list.map((r) => r.rescues.length)), 14) + cell(median(list.map((r) => r.debt)), 16));
   }
 }
 
@@ -660,7 +782,7 @@ async function main() {
     for (const d of difficulties.length === 3 ? ['medium'] : difficulties) {
       console.log(`${names[0]}, ${d}, seed ${seeds[0]}: ${PROFILES[names[0]].note}`);
       const r = playCity(names[0], d, seeds[0], maxMonths, true);
-      console.log('  titles at months ' + r.titles.slice(1).join(', ') + (r.bust !== null ? '; bankrupt in month ' + r.bust : '') + '; actions ' + JSON.stringify(r.acts));
+      console.log('  titles at months ' + r.titles.slice(1).join(', ') + (r.rescues.length ? '; helped by the region in month ' + r.rescues.join(', ') : '') + (r.error ? '; the mistake ' + JSON.stringify(r.error) : '') + '; actions ' + JSON.stringify(r.acts));
       console.log('  built ' + JSON.stringify(r.built) + '; burnt ' + r.burnt + ', flooded ' + r.flooded);
     }
     return;
@@ -678,6 +800,7 @@ async function main() {
   if (opt('--set') || opt('--eval')) console.log('WHAT IF: ' + [opt('--set', ''), opt('--eval', '')].filter(Boolean).join(' | '));
   console.log(`City Builder bot: ${names.length} profiles x ${difficulties.length} difficulties x ${seeds.length} seeds, up to ${maxMonths} months (${Math.round(maxMonths * g.MONTH_SECONDS / 60)} min at ▶)`);
   printTable(rows);
+  printMistakes(results);
   console.log(`\n${rows.length * seeds.length} cities in ${((Date.now() - t0) / 1000).toFixed(1)} s. Columns and profiles: the header of tools/bot.js, --list.`);
 }
 

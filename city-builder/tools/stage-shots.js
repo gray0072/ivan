@@ -4,11 +4,15 @@
 // steps, a street nobody wants to live in, then a village, a town, a city and a metropolis played by the bot (tools/bot.js,
 // the `careful` profile, medium, seed 3) and put into the page as a saved game, so the pictures show a real game, not a cheat:
 // on a desktop (English), phones in landscape (844 × 390 and 740 × 360, Russian and Swedish) and in portrait (390 × 844),
-// with the cards of a house and of buildings to upgrade and the budget and People cards open.
+// with the cards of a house and of buildings to upgrade and the budget and People cards open. The group `troubles` makes
+// every trouble of spec/plan-2.md § 7.2 in a city and opens its way-out card, and the cards of a building that is closed,
+// burnt, flooded, smoking or new, in EN, RU and SV at 740 × 360 and 390 × 844.
 // A steps file for tools/cdp.js — run it from the repo's root and read every PNG:
 //
 //   node --experimental-websocket tools/cdp.js city-builder/tools/stage-shots.js <out-dir> --port 9341 --limit 240
-//   SETS=desktop,phone,small,portrait …    (only some of the groups)
+//   SETS=desktop,phone,small,portrait,troubles,ways …    (only some of the groups)
+//   ways: the way-out card by hand, with a mouse and with a finger: it opens by itself once and over nothing, a key spends
+//   nothing, a tap does what the button says; a building is moved, undone, closed
 //   SHOTS=fails …    every screen is checked, but only one that breaks a rule is saved as a picture: a picture takes Chrome
 //                    over a second here, its check 70 ms. For a merge; all of them (over two minutes) when you change a screen
 //
@@ -21,7 +25,7 @@
 const { saveAt } = require('./bot');
 
 const STAGES = [['village', 7], ['town', 24], ['city', 66], ['metropolis', 155], ['late', 175]];
-const SETS = (process.env.SETS || 'desktop,phone,small,portrait').split(',');
+const SETS = (process.env.SETS || 'desktop,phone,small,portrait,troubles,ways').split(',');
 const MIN_TARGET = 40;
 const ONLY_FAILS = process.env.SHOTS === 'fails';
 
@@ -46,7 +50,7 @@ const AUDIT = `(() => {
   }
   const cut = [];
   for (const e of document.querySelectorAll('button, .row, .row span, li span, td, h2, p, .chip, .alert, .alert span, #banner, #tip, .tool .name, .tool .price')) if (shown(e) && getComputedStyle(e).display !== 'inline' && (e.scrollWidth > e.clientWidth + 1 || (e.tagName === 'BUTTON' && e.scrollHeight > e.clientHeight + 6))) cut.push((e.textContent || '').trim().slice(0, 30));
-  const boxes = ['hud', 'alerts', 'toolbar', 'info', 'budget', 'people', 'steps', 'confirmBar'].map((id) => document.getElementById(id)).filter((e) => e && shown(e) && e.childElementCount);
+  const boxes = ['hud', 'alerts', 'toolbar', 'info', 'budget', 'people', 'wayout', 'steps', 'confirmBar'].map((id) => document.getElementById(id)).filter((e) => e && shown(e) && e.childElementCount);
   const rect = (e) => e.getBoundingClientRect(), off = [], over = [];
   for (const e of boxes) { const r = rect(e); if (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.top < -1) off.push(e.id); }
   for (const a of boxes) for (const b of boxes) { if (a.id >= b.id) continue; const p = rect(a), q = rect(b); if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) over.push(a.id + ' / ' + b.id); }
@@ -54,7 +58,7 @@ const AUDIT = `(() => {
   return { min: Math.round(min), who, cut: cut.slice(0, 6), off, over, scroll: card ? Math.max(0, card.scrollHeight - card.clientHeight) : 0 };
 })()`;
 
-module.exports = async ({ page, phone, desktop, ev, shot, tap, sleep, log }) => {
+module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log, send }) => {
   const saves = {};
   for (const [name, months] of STAGES) saves[name] = saveAt('careful', 'medium', 3, months).save;
   let fails = 0;
@@ -99,9 +103,9 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, sleep, log }) => 
     await sleep(500);
   };
   const house = `city.buildings.filter((b) => b.type === 'house').sort((a, b) => b.level - a.level)[0]`;
-  const card = async (what) => { await ev(`Budget.close(); People.close(); Info.open(${what})`); await sleep(300); };
-  const people = async () => { await ev(`Info.close(); Budget.close(); People.open()`); await sleep(300); };
-  const budget = async () => { await ev(`Info.close(); People.close(); Budget.open()`); await sleep(300); };
+  const card = async (what) => { await ev(`closeCards(); Info.open(${what})`); await sleep(300); };
+  const people = async () => { await ev(`closeCards(); People.open()`); await sleep(300); };
+  const budget = async () => { await ev(`closeCards(); Budget.open()`); await sleep(300); };
   // the first building of a kind not upgraded yet; with money enough and every title, so its table and button show
   const toUpgrade = (type) => `(city.cheatUnlockAll = true, city.buildings.find((b) => b.type === '${type}' && !b.up) || ${house})`;
   // a street as a beginner builds it: six houses with three factories across the road; nobody comes
@@ -111,6 +115,133 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, sleep, log }) => 
       for (const k of [0, 2, 4]) placeBuilding('factory', x + k, y + 1); refreshStats(); })()`);
     await sleep(500);
   };
+
+  // ----- the troubles: what is done to a city, and the kind whose card opens (or the building whose card does) -----
+  const PUT = `const put = (type) => { const d = BUILDINGS[type]; updateLinks(); for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) if (placeCheck(type, x, y).ok && (type === 'airport' || roadsAround({ type, x, y }).some((i) => run.linked[i]))) return placeBuilding(type, x, y); };
+    const near = (list) => { const c = city.buildings.filter((b) => b.type === 'house').sort((a, b) => b.residents - a.residents)[0]; return list.sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y)); };
+    const houses = () => near(city.buildings.filter((b) => b.type === 'house'));
+    city.cheatUnlockAll = true; closeCards(); city.flood = null; city.told = Object.fromEntries(['debt', 'loss', 'burned', 'damaged', 'leaving', 'empty', 'helped'].map((k) => [k, { at: 1e6, on: true }]));
+    for (const b of city.buildings.slice()) { b.fire = 0; b.damaged = false; if (b.ruin) removeBuilding(b); } refreshStats();`;
+  const TROUBLES = {
+    loss: `city.money = 1e6; put('stadium'); put('school'); put('airport'); while (moneyAt(city.tax).income > moneyAt(city.tax).expense - 90) if (!put('fireStation')) break; for (const b of city.buildings) b.builtAt = 0; city.money = 740;`,
+    debt: `city.money = 1e6; put('airport'); refreshStats(); put('stadium'); while (moneyAt(city.tax).income > moneyAt(city.tax).expense - 90) if (!put('fireStation')) break; for (const b of city.buildings) b.builtAt = 0; city.money = -640; city.debtMonths = 1;`,
+    burned: `houses().slice(0, 9).forEach(burnDown); burnDown(city.buildings.find((b) => b.type === 'shop')); city.money = 4000;`,
+    burnedPoor: `houses().slice(0, 9).forEach(burnDown); city.money = 180;`,
+    damaged: `near(city.buildings.slice()).slice(0, 22).forEach((b) => { b.damaged = b.wet = true; }); city.money = 900;`,
+    leaving: `city.tax = 13; run.happyDirty = true; refreshStats(); const n = city.stats.population; city.pops = [n + 160, n + 100, n + 60, n]; city.money = 3000;`,
+    empty: `city.money = 1e6; for (let k = 0; k < 14; k++) put('house'); city.buildings.filter((b) => b.type === 'park' || b.type === 'shop').slice(3).forEach(removeBuilding); city.tax = 11; city.emptyMonths = 7; city.money = 2600;`,
+    helped: `city.money = 1e6; put('airport'); put('stadium'); while (moneyAt(city.tax).income > moneyAt(city.tax).expense - 90) if (!put('fireStation')) break; refreshStats(); city.money = -2400; regionHelps();`
+  };
+  // the cards of single buildings: [what is done, the building]
+  const CARDS = {
+    closed: [`const b = city.buildings.find((q) => q.type === 'fireStation'); closeBuilding(b);`, 'b'],
+    ruin: [`const b = houses().find((q) => q.level > 1); burnDown(b);`, 'b'],
+    wetHouse: [`const b = houses()[0]; b.damaged = b.wet = true; monthDisasters = () => {}; monthStep();`, 'b'],
+    grownBack: [`const b = houses().find((q) => q.level === 3 || q.level === 2); b.residents = HOUSE_CAPACITY[b.level]; burnDown(b); rebuild([b]); monthDisasters = () => {}; monthStep(); refreshStats();`, 'b'],
+    smoke: [`const h = houses()[0]; let b = null; near(city.buildings.filter((q) => q.type === 'house')).slice(6, 30).forEach(removeBuilding); updateLinks(); for (let r = 1; !b && r < 9; r++) for (let y = h.y - r; y <= h.y + r && !b; y++) for (let x = h.x - r; x <= h.x + r && !b; x++) if (placeCheck('factory', x, y).ok && roadsAround({ type: 'factory', x, y }).some((i) => run.linked[i])) b = placeBuilding('factory', x, y); b.builtAt = 0;`, 'b'],
+    fresh: [`const b = put('school');`, 'b'],
+    lonelyPark: [`let b = null; for (let y = 1; y < MAP_SIZE && !b; y++) for (let x = MAP_SIZE - 2; x > 0 && !b; x--) if (placeCheck('park', x, y).ok) b = placeBuilding('park', x, y); b.builtAt = 0;`, 'b']
+  };
+  const troublesAt = async (p, w, h, lang, only) => {
+    await phone(w, h);
+    await menu(lang);
+    for (const name in TROUBLES) {
+      if (only && !only.includes(name)) continue;
+      await open('city', lang);
+      const kind = await ev(`(() => { ${PUT} ${TROUBLES[name]} refreshStats(); const k = '${name.replace('Poor', '')}'; const t = troubles().map((x) => x.kind); return t.includes(k) ? k : 'none of ' + t.join(); })()`);
+      if (kind !== name.replace('Poor', '')) { fail(p + '-' + name + ': the trouble did not come up (' + kind + ')'); continue; }
+      await ev(`Hud.update()`);
+      if (name === 'loss') { await sleep(300); await take(p + '-' + name + '-chip'); }
+      await ev(`Hud.onTrouble('${kind}')`);
+      await sleep(400);
+      await take(p + '-' + name, { fits: true });
+    }
+    for (const name in CARDS) {
+      if (only && !only.includes(name)) continue;
+      await open('city', lang);
+      const r = await ev(`(() => { city.money = 6000; ${PUT} ${CARDS[name][0]} refreshStats(); Info.open(${CARDS[name][1]}); return b.type; })()`);
+      if (typeof r !== 'string' || /Error/.test(r)) fail(p + '-' + name + ': ' + r);
+      await sleep(400);
+      await take(p + '-' + name, { fits: true });
+    }
+  };
+  if (SETS.includes('troubles')) {
+    const only = process.env.ONLY && process.env.ONLY.split(',');
+    for (const lang of (process.env.LANGS || 'en,ru,sv').split(',')) {
+      await troublesAt('t-' + lang, 740, 360, lang, only);
+      await troublesAt('u-' + lang, 390, 844, lang, only);
+    }
+  }
+
+  // ----- the way out by hand: it opens by itself once, a key never presses a way, a tap does; a building is moved -----
+  const waysByHand = async (touch) => {
+    const press = touch ? tap : click, p = touch ? 'w-touch' : 'w-mouse';
+    if (touch) await phone(740, 360); else { await desktop(1366, 800); await send('Emulation.setEmitTouchEventsForMouse', { enabled: false }); }      // a click after a phone's pictures is a click
+    await menu('en');
+    await open('city', 'en');
+    const is = async (what, js, want = true) => { const got = await ev(js); if (got !== want) fail(p + ': ' + what + ' (' + JSON.stringify(got) + ')'); else log(p + ': ' + what); };
+    const at = (sel) => ev(`(() => { const r = document.querySelector('${sel}').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+    const on = async (sel) => { await press(...await at(sel)); await sleep(200); };
+    const spent = `JSON.stringify([city.money, city.tax, city.buildings.map((b) => [b.x, b.y, b.closed, b.ruin])])`;
+    await ev(`(() => { ${PUT} ${TROUBLES.burned} city.told = {}; refreshStats(); run.speed = 1; Info.open(city.buildings[0]); monthDisasters = () => {}; })()`);
+    await sleep(900);
+    await is('the card does not come over an open one', `!WayOut.isOpen && !!Info.building`);
+    await ev(`closeCards(); Toolbar.pick('park')`);
+    await sleep(700);
+    await is('nor while something is being built', `!WayOut.isOpen && Toolbar.tool === 'park'`);
+    await ev(`Toolbar.pick(null)`);
+    await sleep(700);
+    await is('it opens by itself, and time stands still', `WayOut.isOpen && run.speed === 0`);
+    await is('and it says so', `/Time stands still/.test(document.getElementById('wayout').textContent)`);
+    await take(p + '-burned');
+    const was = await ev(spent);
+    await key('Enter', 'Enter');
+    await key(' ', 'Space');
+    await sleep(200);
+    await is('Enter and Space spend nothing', spent, was);
+    await key(' ', 'Space');
+    await ev(`run.speed = 0; WayOut.close(); run.speed = 1`);
+    await sleep(900);
+    await is('once told, it does not open again', `!WayOut.isOpen && document.querySelectorAll('.wayChip').length === 1`);
+    await on('.wayChip');
+    await is('a tap on the sign opens it', `WayOut.isOpen && run.speed === 0`);
+    await on('#wayout .way.first');
+    await sleep(400);
+    await is('its first way rebuilds them all, the card goes and time runs again', `!ruins().length && !WayOut.isOpen && run.speed === 1`);
+    // a building is moved
+    await ev(`(() => { run.speed = 0; city.money = 5000; const b = window.T = city.buildings.find((q) => q.type === 'school' && !moveBlocked(q)); b.builtAt = 0; Info.open(b); })()`);
+    await sleep(500);
+    await on('#info [data-act="move"]');
+    await is('Move: the card goes, the building is in the hand', `moving === T && !Info.building`);
+    const spot = `(() => { for (let r = 3; r < 16; r++) for (let y = T.y - r; y <= T.y + r; y++) for (let x = T.x - r; x <= T.x + r; x++) if (moveCheck(T, x, y).ok) return [x, y]; })()`;
+    const xy = await ev(`(() => { const s = window.SPOT = ${spot}; window.COST = moveCheck(T, s[0], s[1]).cost; Renderer.centerOn(s[0] + 1, s[1] + 1); return s; })()`);
+    await sleep(300);
+    const [mx, my] = await ev(`Renderer.mapToScreen(SPOT[0] + BUILDINGS.school.w / 2, SPOT[1] + BUILDINGS.school.h / 2)`);
+    if (!touch) await ev(`Input.handlers.hover(${mx}, ${my})`);
+    if (touch) { await press(mx, my); await sleep(200); await is('a finger picks the place, it is not moved yet', `!!pending && T.x + ',' + T.y !== SPOT.join()`); }
+    await sleep(200);
+    await take(p + '-move');
+    if (touch) await on('#placeOk'); else { await press(mx, my); await sleep(200); }
+    await is('it stands in its new place, paid', `T.x + ',' + T.y === '${xy}' && !moving && city.money === 5000 - COST`);
+    await take(p + '-moved');
+    // undone
+    await ev(`(() => { ${PUT} closeCards(); city.money = 3000; window.T = put('school'); Info.open(T); })()`);
+    await sleep(500);
+    await on('#info [data-act="demolish"]');
+    await is('Undo gives the whole price back', `city.money === 3000 && !run.byId.has(T.id)`);
+    await ev(`(() => { closeCards(); window.T = city.buildings.find((q) => q.type === 'fireStation'); T.builtAt = 0; T.wait = 0; Info.open(T); })()`);
+    await sleep(500);
+    await on('#info [data-act="shut"]');
+    await is('Close: the building is closed and its card says so', `T.closed && /Closed/.test(document.getElementById('info').textContent)`);
+    await ev(`closeCards(); Renderer.centerOn(T.x + 1, T.y + 1)`);
+    await sleep(300);
+    await take(p + '-closed-map');
+    await ev(`overlayOn = true; Renderer.centerOn(T.x + 1, T.y + 1, 0.42)`);
+    await sleep(400);
+    await take(p + '-closed-far');
+    await ev(`overlayOn = false`);
+  };
+  if (SETS.includes('ways')) { await waysByHand(false); await waysByHand(true); }
 
   if (SETS.includes('desktop')) {
     await desktop(1366, 800);
@@ -172,7 +303,7 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, sleep, log }) => 
       await take(p + '-' + stage);
       await card(house);
       await take(p + '-' + stage + '-house', { fits: true });
-      for (const type of ['fireStation', 'factory', 'park']) { await card(toUpgrade(type)); await take(p + '-' + stage + '-' + type); }
+      for (const type of ['fireStation', 'factory', 'park']) { await card(toUpgrade(type)); await take(p + '-' + stage + '-' + type, { fits: true }); }
       await budget();
       await take(p + '-' + stage + '-budget');
       await people();

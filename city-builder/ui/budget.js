@@ -61,9 +61,8 @@ const Budget = (() => {
 
   function open() { card.hidden = false; card.scrollTop = 0; build(); }
   function close() { card.hidden = true; }
-  function toggle() { if (card.hidden) open(); else close(); }
   function refresh() { if (!card.hidden) render(); }
   function relabel() { if (!card.hidden) build(); }          // another language
 
-  return { open, close, toggle, refresh, relabel, get isOpen() { return !card.hidden; } };
+  return { open, close, refresh, relabel, get isOpen() { return !card.hidden; } };
 })();

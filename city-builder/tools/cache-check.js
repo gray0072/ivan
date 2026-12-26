@@ -2,11 +2,12 @@
 
 // City Builder — what the game remembers instead of working it out every frame must never be out of date (plain Node,
 // run by run-order.sh). Seeded cities (tools/perf-city.js) live for some years while a careless player builds, bulldozes,
-// upgrades, repairs and changes the tax, with fires and floods. After every step of the clock the caches are compared
+// upgrades, repairs, moves, closes, opens, rebuilds and changes the tax, with fires and floods, and a debt now and then. After every step of the clock the caches are compared
 // with the same thing worked out the slow way:
 //   happiness   sim/city.js's effect maps against asking every building for every house
 //   stats       population, jobs and workers against a full count; the newcomers against their rule
 //   picture     render/scene.js: nothing on the map may look different without run.rev (or a flood's step) having changed
+//   ways out    asking for the troubles and their ways (sim/wayout.js) leaves the city as it was
 //   order       a building or a tree is drawn after everything behind it (every pair whose pictures touch)
 // A failure here after a new rule usually means: the rule changed the city without setting run.linksDirty, happyDirty
 // or statsDirty (sim/state.js), or it is missing from slowHappiness below.
@@ -19,11 +20,11 @@ const store = {};
 const ctx = vm.createContext({ console, performance, window: { devicePixelRatio: 1 }, document: { getElementById: () => null },
   localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } } });
 for (const f of ['constants.js', 'data/buildings.js', 'data/milestones.js', 'core/utils.js', 'core/events.js', 'core/storage.js', 'sim/state.js', 'sim/mapgen.js', 'sim/roads.js',
-  'sim/build.js', 'sim/city.js', 'sim/disasters.js', 'sim/traffic.js', 'render/sprites.js', 'render/scene.js']) vm.runInContext(fs.readFileSync(path.join(G, f), 'utf8'), ctx, { filename: f });
+  'sim/build.js', 'sim/city.js', 'sim/disasters.js', 'sim/wayout.js', 'sim/traffic.js', 'render/sprites.js', 'render/scene.js']) vm.runInContext(fs.readFileSync(path.join(G, f), 'utf8'), ctx, { filename: f });
 vm.runInContext(SOURCE, ctx);
 
 vm.runInContext(`var check = (() => {
-  const bad = { happiness: 0, stats: 0, picture: 0, order: 0 }, done = { happiness: 0, stats: 0, picture: 0, order: 0 };
+  const bad = { happiness: 0, stats: 0, picture: 0, order: 0, 'ways out': 0 }, done = { happiness: 0, stats: 0, picture: 0, order: 0, 'ways out': 0 };
   const fail = (what, text) => { if (bad[what]++ < 3) console.log('FAIL ' + what + ': month ' + city.month + ', ' + text); };
 
   // the rules of a house's happiness, every building asked
@@ -32,7 +33,7 @@ vm.runInContext(`var check = (() => {
     let factories = 0, covered = false, sum = HAPPY_BASE;
     for (const b of city.buildings) {
       const d = def(b), gap = distToRect(cx, cy, b.x, b.y, d.w, d.h);
-      if (d.cover && !b.ruin && gap <= d.cover) covered = true;
+      if (d.cover && !b.ruin && !b.closed && gap <= d.cover) covered = true;
       if (!d.effect || !isWorking(b) || gap > d.effect.radius) continue;
       if (b.type === 'factory') factories++;
       if (!best[b.type] || Math.abs(d.effect.happy) > Math.abs(best[b.type])) best[b.type] = d.effect.happy;
@@ -60,7 +61,8 @@ vm.runInContext(`var check = (() => {
     let sum = DRAW_BASE + DIFFICULTY[city.difficulty].draw + DRAW_FAME[city.milestone];
     sum += clamp(Math.round((st.jobs - st.workforce) / DRAW_JOBS_PER), -DRAW_JOBS_MAX, DRAW_JOBS_MAX) + Math.round((happy - HAPPY_BASE) / DRAW_HAPPY_PER);
     for (const t in BUILDINGS) sum += Math.max(0, ...city.buildings.filter((b) => b.type === t && isWorking(b)).map((b) => def(b).draw || 0));
-    return Math.max(0, sum);
+    if (city.helpUntil > city.month) sum -= DIFFICULTY[city.difficulty].rescue.fewer;
+    return Math.max(DRAW_BASE + DIFFICULTY[city.difficulty].draw, sum);      // the highway never stops
   }
   function stats() {
     done.stats++;
@@ -73,6 +75,14 @@ vm.runInContext(`var check = (() => {
     for (const b of city.buildings) { if (b.type === 'house') pop += b.residents; jobs += jobsOf(b); }
     const st = city.stats, employed = Math.min(Math.round(pop * WORKER_SHARE), jobs);
     if (st.population !== pop || st.jobs !== jobs || st.employed !== employed) fail('stats', JSON.stringify([st.population, st.jobs, st.employed]) + ', should be ' + JSON.stringify([pop, jobs, employed]));
+  }
+  // the whole city and what is remembered of it, as one text
+  const digest = () => JSON.stringify([city, [...run.linked], [...run.occ], run.rev, run.linksDirty, run.happyDirty, run.statsDirty, Object.values(effectMaps).map((m) => m.join())], (k, v) => (ArrayBuffer.isView(v) ? v.join() : v));
+  function waysOut() {
+    refreshStats();
+    updateEffects();
+    const was = digest(), all = troubles();
+    for (const t of all) { done['ways out']++; wayOut(t); if (digest() !== was) fail('ways out', 'asking for the ways out of ' + t.kind + ' changed the city'); }
   }
   function picture() {
     done.picture++;
@@ -95,16 +105,21 @@ vm.runInContext(`var check = (() => {
   // one careless action
   function act() {
     const x = randInt(1, 46), y = randInt(1, 46), b = city.buildings[randInt(0, city.buildings.length - 1)], r = Math.random();
-    if (r < 0.35) placeBuilding(pick(Object.keys(BUILDINGS)), x, y);
+    city.money = 1e6;
+    if (r < 0.3) placeBuilding(pick(Object.keys(BUILDINGS)), x, y);
+    else if (r < 0.34) { if (b && canClose(b)) closeBuilding(b); }
+    else if (r < 0.36) { if (b && b.closed) openBuilding(b); }
+    else if (r < 0.42) { for (let k = 0; b && k < 30; k++) if (moveCheck(b, randInt(1, 46), randInt(1, 46)).ok) { const q = [randInt(1, 46), randInt(1, 46)]; if (moveCheck(b, q[0], q[1]).ok) { moveBuilding(b, q[0], q[1]); break; } } }
     else if (r < 0.5) applyLine('road', lineTiles(x, y, clamp(x + randInt(-6, 6), 0, 47), y));
     else if (r < 0.6) applyLine('bulldoze', lineTiles(x, y, clamp(x + randInt(-3, 3), 0, 47), y));
     else if (r < 0.75) { if (b && upgradeCheck(b)) upgrade(b); }
     else if (r < 0.8) { if (b) demolish(b); }
-    else if (r < 0.9) repairAll();
+    else if (r < 0.87) repairAll();
+    else if (r < 0.9) rebuild(ruins());
     else if (r < 0.95) { city.tax = randInt(5, 14); run.happyDirty = true; }
     else if (r < 0.98) startFire();
     else if (!city.flood) startFlood();
-    city.money = 1e6;
+    if (Math.random() < 0.04) city.money = -500;               // until the next action: the troubles of a debt
   }
   function live(kind, seed, years) {
     perfCity(kind, seed);
@@ -117,6 +132,8 @@ vm.runInContext(`var check = (() => {
       stats(); picture();
       if (k % 10 === 0) happiness();
       if (k % 80 === 0) order();
+      if (k % 12 === 0) waysOut();
+      if (k === 100 && kind === 'town') { city.money = -900; regionHelps(); refreshStats(); }
     }
     order();
   }

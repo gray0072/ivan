@@ -41,13 +41,15 @@ function startFire(b) {
 function burnDown(b) {
   b.fire = 0;
   b.ruin = true;
-  b.damaged = false;
-  b.residents = 0;
+  mend(b);
+  if (b.type === 'house') { leaveHome(b); b.was = b.level; }    // they wait for it to be rebuilt
   b.level = Math.min(b.level, 1);
   run.happyDirty = true;
   GameEvents.emit('burnedDown', { b });
 }
 
+// a station opened again: its firefighters are still on their way back
+function crewAway(st) { return st.openedAt !== undefined && city.month < st.openedAt + CREW_MONTHS; }
 function busy(st, kind) { return run.trucks.some((t) => t.station === st && t.kind === kind); }
 // the map point over a building's middle, and a station's helicopter pad
 function middle(b) { const d = def(b); return { u: b.x + d.w / 2, v: b.y + d.h / 2 }; }
@@ -58,10 +60,11 @@ function padOf(st) { return { u: st.x + HELI_PAD.u, v: st.y + HELI_PAD.v }; }
 function dispatch(b) {
   if (run.trucks.some((t) => t.target === b)) return;
   for (const { s: st, d } of coveringStations(b.x, b.y)) {
-    if (st.damaged || st.fire) continue;
+    if (st.damaged || st.fire || crewAway(st)) continue;
     if (def(st).heli && !busy(st, 'heli')) {
       const from = padOf(st), to = middle(b);
       run.trucks.push({ kind: 'heli', station: st, target: b, from, to, len: Math.hypot(to.u - from.u, to.v - from.v), pos: 0, z: HELI_PAD.z, state: 'up', t: 0 });
+      st.builtAt = -1;   // it has helped: no longer new, so it can't be undone (isNew in sim/build.js)
       run.rev++;   // its pad is empty now
       GameEvents.emit('heliOut', { b });
       return;
@@ -69,6 +72,7 @@ function dispatch(b) {
     if (d <= BUILDINGS.fireStation.cover && !busy(st, 'truck')) {
       const path = roadPath(roadsAround(st), roadsAround(b));
       if (path) {
+        st.builtAt = -1;
         run.trucks.push({ kind: 'truck', station: st, target: b, path, pos: 0, state: 'go', t: 0 });
         GameEvents.emit('truckOut', { b });
         return;
@@ -168,11 +172,12 @@ function fireUpdate(dt) {
 
 // ---------- floods ----------
 
-function startFlood() {
+// how far the water would come over the land: per tile the steps from the water, −1 where it does not get to within
+// `reach` steps. An embankment stops it, and so would one on the tiles of `walls` (a Set, or none)
+function floodDist(reach, walls) {
   const N = MAP_SIZE * MAP_SIZE;
-  const reach = randInt(FLOOD_REACH_MIN, FLOOD_REACH_MAX);
   const dist = new Int8Array(N).fill(-1);
-  const blocked = (i) => { const b = run.byId.get(run.occ[i]); return b && b.type === 'embankment'; };
+  const blocked = (i) => { const b = run.byId.get(run.occ[i]); return (b && b.type === 'embankment') || (walls && walls.has(i)); };
   let ring = [];
   for (let i = 0; i < N; i++) if (city.terrain[i] === T_WATER) ring.push(i);
   const seen = new Uint8Array(N);
@@ -193,6 +198,11 @@ function startFlood() {
     }
     ring = next;
   }
+  return dist;
+}
+
+function startFlood() {
+  const reach = randInt(FLOOD_REACH_MIN, FLOOD_REACH_MAX), dist = floodDist(reach);
   city.flood = { reach, level: 0, phase: 'rise', t: 0, dist, hit: 0 };
   GameEvents.emit('flood', {});
 }
@@ -209,7 +219,7 @@ function floodUpdate(dt) {
       const d = def(b);
       let wet = false;
       for (let y = b.y; y < b.y + d.h && !wet; y++) for (let x = b.x; x < b.x + d.w && !wet; x++) wet = isFlooded(x, y);
-      if (wet) { b.damaged = true; b.fire = 0; hit++; }
+      if (wet) { b.damaged = b.wet = true; b.fire = 0; hit++; }
     }
     if (hit) { f.hit += hit; run.happyDirty = true; GameEvents.emit('floodDamage', { count: hit }); }
     if (f.t >= FLOOD_RISE_TIME) { f.phase = 'hold'; f.t = 0; }
