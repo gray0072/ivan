@@ -14,6 +14,11 @@ function isHighway(x, y) { return y === city.highwayY && x < HIGHWAY_LEN; }
 function nextToWater(x, y) {
   return DIRS.some(([dx, dy]) => inMap(x + dx, y + dy) && city.terrain[idx(x + dx, y + dy)] === T_WATER);
 }
+// a lot on the shore: one of its tiles at least touches water
+function onShore(d, x, y) {
+  for (let ty = y; ty < y + d.h; ty++) for (let tx = x; tx < x + d.w; tx++) if (nextToWater(tx, ty)) return true;
+  return false;
+}
 
 // a refusal for want of money: how much is missing goes with it, so every text can say it
 function tooDear(cost) { return { ok: false, cost, reason: 'Not enough money', short: cost - city.money }; }
@@ -33,7 +38,7 @@ function placeCheck(type, x, y, moving) {
     if (isFlooded(tx, ty)) return { ok: false, cost, reason: 'Flooded' };
     if (city.terrain[i] === T_FOREST) cost += FOREST_CLEAR_PRICE;
   }
-  if (d.shore && !nextToWater(x, y)) return { ok: false, cost, reason: 'Only on the shore, next to water' };
+  if (d.shore && !onShore(d, x, y)) return { ok: false, cost, reason: 'Only on the shore, next to water' };
   if (cost > 0 && city.money < cost) return tooDear(cost);
   return { ok: true, cost };
 }

@@ -39,7 +39,7 @@
 //   land    share of the map's land under buildings and roads at Metropolis (or at the end)
 //   burnt / flooded   buildings burned down / damaged by a flood, per city
 //   built   what stood at the end (H houses by level, S shops, F factories, P parks, E fire stations, C schools,
-//           M stadiums, A airports, T the hall's level, L landmarks, ^ upgrades bought, R road tiles)
+//           M stadiums, A airports, T the hall's level, L landmarks, O offices, B the harbour's level, G hotels, ^ upgrades bought, R road tiles)
 // The second table is about the titles and what they are saved for; its columns are explained over it. A profile with
 // `capital` plays on to the last title, the others two years after Metropolis.
 // Profiles with a `mistake` make one at its moment and put it right as the card does (wayOut, takeWay, Move, Rebuild all);
@@ -69,6 +69,8 @@ const opt = (name, d) => { const i = args.indexOf(name); return i >= 0 && args[i
 const BOT_ACTION_SECONDS = 3;     // a build, an upgrade or a tax change by a player who knows what to do
 const SIM_DT = 0.25;              // s of game time per cityUpdate call (fires and trucks need small steps)
 const OFFER_DRAW = 2;             // a thing on offer counts as sensible when it brings this many newcomers a month (offer())
+const PAYBACK = 36;               // months in which a harbour or a hotel must have earned its price (its upkeep taken off) to be bought …
+const PAYBACK_SOON = 12;          // … and in which it is bought before the money is put by for a project
 const STREET_EVERY = 3;           // a street every 3rd row: two rows of lots between two streets
 const CROSS_EVERY = 10;           // a cross street every 10th column
 
@@ -108,6 +110,12 @@ const DEFAULTS = {
   plans: true,         // keeps land for the big buildings from the Village on
   polish: true,        // money nothing waits for goes into happier services: the crowded ones up to a happiness of 90
   stack: true,         // from Big City on, or when there is no lot left, more work comes from the factories' next level
+  // session E1: what the city lives on
+  stackFrom: 4,        // … from this title on (stack)
+  work: 'mix',         // what that work is: 'mix' the cheapest for its jobs, a factory's or an office's next level or a new office near a
+                       // university; 'factory' only factories and their levels; 'office' offices first, and more universities for them
+  harbour: true,       // a harbour and its port when they pay back in PAYBACK months (their road is built to the shore)
+  hotels: true,        // hotels and grand hotels, as many as pay back in PAYBACK months
   capital: false,      // played on to the Capital (else two years after Metropolis)
   learns: true,        // in debt with a month that loses money it takes the first way of the way-out card
   mistake: ''          // one of MISTAKES below, made at its moment
@@ -123,6 +131,13 @@ const PROFILES = {
   noHall:     { note: 'careful without a hall until the Capital asks for it', capital: true, hall: false },
   oneSight:   { note: 'careful with one landmark until the Capital asks for the others', capital: true, sights: false },
   thrifty:    { note: 'only what a title asks for: no hall, no other landmark, no level where a neighbour will do', capital: true, hall: false, sights: false, crowd: 'more', stack: false, polish: false },
+  // session E1: what the city lives on
+  industry:   { note: 'lives on factories: their levels before new land, a harbour and a port; no office, no hotel; a stadium and an arena', capital: true, prefer: ['stadium'], work: 'factory', stackFrom: 2, hotels: false },
+  offices:    { note: 'lives on offices round its universities; no harbour, no hotel; a university and an airport', capital: true, prefer: ['school', 'airport'], work: 'office', stackFrom: 3, harbour: false, hotels: false },
+  tourism:    { note: 'lives on its sights: hotels, a landmark before anything else that is dear, an amusement park first; no harbour', capital: true, prefer: ['amusement'], harbour: false },
+  noEarn:     { note: 'careful without a harbour and without hotels: taxes are its only income', capital: true, harbour: false, hotels: false },
+  noOffice:   { note: 'careful whose work comes from factories and their levels only', capital: true, work: 'factory' },
+  noE1:       { note: 'careful that ignores everything of session E1: no harbour, hotel, office or high-tech plant', capital: true, harbour: false, hotels: false, work: 'old' },
   noProject:  { note: 'careful that buys no project, no hall and no landmark: a City by the schools it builds anyway, and never more', projects: 'none', hall: false, sights: false, plans: false },
   greedy:     { note: 'careful, but builds homes as fast as the money comes, without waiting for them to fill', expand: 12, fill: 0, reserve: 300 },
   slow:       { note: 'careful, one home a month', expand: 1, start: 3 },
@@ -212,7 +227,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
   const city = g.city, run = g.run;
   const dif = g.DIFFICULTY[difficulty];
   const hy = city.highwayY, ex = g.HIGHWAY_LEN;      // the first tile after the highway
-  const stats = live = { titles: [0], rescues: [], debt: 0, error: null, burnt: 0, fires: 0, flooded: 0, floods: 0, actions: 0, idle: 0, months: [], acts: {}, lastShort: 0, buys: [], wait: 0, dead: 0, levels: {}, income: 0, expense: 0, held: 0, heldMost: 0, pile: [] };
+  const stats = live = { titles: [0], rescues: [], debt: 0, error: null, burnt: 0, fires: 0, flooded: 0, floods: 0, actions: 0, idle: 0, months: [], acts: {}, lastShort: 0, buys: [], wait: 0, dead: 0, levels: {}, income: 0, expense: 0, held: 0, heldMost: 0, pile: [], quiet: [] };
   const rng = g.seededRandom(seed * 31 + 5);
 
   // distance of every tile to the water (a flood's reach), and the side with more room for the factories
@@ -451,6 +466,8 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
       const s = (noisy ? -housesNear(l.x, l.y, d.w, d.h, d.effect.radius + 1).length * 100 : 0) - Math.hypot(l.x - c.x, l.y - c.y);
       if (s > bestS) { bestS = s; best = l; }
     }
+    // no lot left for a small one: a new street has some (E1)
+    if (!best && d.w <= 2) best = findLot(d.w, d.h, 'res', c, (l) => -dist(l, c));
     return best ? build(type, best) : null;
   }
   // the next buy of a project as the card has it: the building itself, or its next level; must: at any upkeep
@@ -484,11 +501,18 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
       }
       if (!g.projectDone(next)) { const left = g.projects().filter((p) => !p.done).sort((a, b) => (next.any ? rank(a) - rank(b) : a.cost - b.cost)); hold = left[0].cost * (must ? 1 : saves); }
     }
+    buyEarners();                                          // what pays back soon helps to save for it
     if (must0(next)) return;                               // the residents are there: every dollar is for the project
     if (P.hall && g.unlocked('hall')) {
       const b = g.standing('hall');
       if (!b) { if (extra(g.BUILDINGS.hall)) { if (placeBig('hall')) bought('Village Hall'); } }
       else if (!b.ruin && !b.damaged && !b.fire && !b.closed && g.levelOpen(g.nextLevelOf(b)) && extra(step(b)) && g.upgrade(b)) { act('upgrade'); bought(g.def(b).name); }
+    }
+    // E1: a skyscraper is seen from far: one office on its way up, when the others are there
+    if (P.sights && P.work !== 'old' && P.work !== 'factory' && city.milestone >= 5) {
+      const all = city.buildings.filter((b) => b.type === 'office' && !b.ruin && !b.damaged && !b.fire && !b.closed).sort((a, b) => b.up - a.up), top = all[0];
+      if (!top) { if (extra(g.BUILDINGS.office)) placeOffice(); }
+      else if (g.nextLevelOf(top) && extra(step(top)) && g.upgrade(top)) { act('upgrade'); bought(g.def(top).name); }
     }
     // what draws people, a title's project or not: the best for its price first, and their next levels
     if (P.sights) for (const t of ['school', 'stadium', 'airport', 'amusement', 'zoo', 'tvTower']) {
@@ -497,11 +521,110 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
       else if (!b.ruin && !b.damaged && !b.fire && !b.closed && g.levelOpen(g.nextLevelOf(b)) && extra(step(b)) && g.upgrade(b)) { act('upgrade'); bought(g.def(b).name); }
     }
   }
+  // ----- E1: what earns, and offices -----
+  // $ a month a building of numbers d would earn more than it costs; from: the level it has now
+  function pays(type, d, from) {
+    const e = g.earners(), up = ((d.upkeep || 0) - (from ? from.upkeep || 0 : 0)) * dif.upkeepMul;
+    return (from ? g.earnsOf(d, e) - g.earnsOf(from, e) : g.earnsMore(d, type, e)) - up;
+  }
+  // a harbour, hotels and their next levels, the one that pays back first; soon: only what is worth more than the project's savings
+  function buyEarners() {
+    for (let k = 0; k < 3; k++) {
+      const list = [];
+      for (const type of ['harbour', 'hotel']) {
+        if (!(type === 'harbour' ? P.harbour : P.hotels) || !g.unlocked(type)) continue;
+        const d = g.BUILDINGS[type];
+        if (!g.taken(type)) list.push({ type, price: d.price, upkeep: d.upkeep, win: pays(type, d) });
+        for (const b of city.buildings) if (b.type === type && !b.ruin && !b.damaged && !b.fire && !b.closed && g.levelOpen(g.nextLevelOf(b))) { const s = step(b); list.push({ type, b, price: s.price, upkeep: s.upkeep, win: pays(type, g.LEVELS[type][b.up + 1], g.def(b)) }); break; }
+      }
+      const best = list.filter((o) => o.win > 0 && o.price / o.win <= PAYBACK).sort((a, b) => a.price / a.win - b.price / b.win)[0];
+      if (!best) return;
+      if (spare() - (best.price / best.win <= PAYBACK_SOON ? 0 : hold) < best.price + 60) { short = true; return; }
+      if (best.b) { if (!g.upgrade(best.b)) return; act('upgrade'); bought(g.def(best.b).name); }
+      else { const b = best.type === 'harbour' ? placeHarbour() : placeBig(best.type); if (!b) return; bought(g.def(b).name); }
+      g.refreshStats();
+    }
+  }
+  // the lot on the shore with the shortest new road to it, and that road
+  function placeHarbour() {
+    const d = g.BUILDINGS.harbour, cost = new Float64Array(N * N).fill(Infinity), from = new Int32Array(N * N).fill(-1), done = new Uint8Array(N * N), open = [];
+    for (let i = 0; i < N * N; i++) if (run.linked[i]) { cost[i] = 0; open.push(i); }
+    while (open.length) {
+      let k = 0;
+      for (let j = 1; j < open.length; j++) if (cost[open[j]] < cost[open[k]]) k = j;
+      const i = open.splice(k, 1)[0], x = i % N, y = (i / N) | 0;
+      if (done[i]) continue;
+      done[i] = 1;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy, j = idx(nx, ny);
+        if (!inMap(nx, ny) || done[j] || (!freeTile(nx, ny) && !city.road[j])) continue;
+        const c = cost[i] + (city.road[j] ? 0.01 : isStreet(nx, ny) ? 1 : 1.6);
+        if (c < cost[j]) { cost[j] = c; from[j] = i; open.push(j); }
+      }
+    }
+    let best = null, bestC = Infinity;
+    for (let y = 0; y + 2 <= N; y++) for (let x = 0; x + 2 <= N; x++) {
+      if (!freeTile(x, y) || !freeTile(x + 1, y) || !freeTile(x, y + 1) || !freeTile(x + 1, y + 1) || !g.onShore(d, x, y)) continue;
+      for (const [ax, ay] of [[x, y - 1], [x + 1, y - 1], [x, y + 2], [x + 1, y + 2], [x - 1, y], [x - 1, y + 1], [x + 2, y], [x + 2, y + 1]]) {
+        const i = inMap(ax, ay) ? idx(ax, ay) : -1;
+        if (i < 0 || cost[i] >= bestC) continue;
+        let through = false;
+        for (let k = i; k >= 0 && !through; k = from[k]) { const kx = k % N, ky = (k / N) | 0; through = kx >= x && kx < x + 2 && ky >= y && ky < y + 2; }
+        if (!through) { bestC = cost[i]; best = { x, y, i }; }
+      }
+    }
+    if (!best) return null;
+    const path = [];
+    for (let k = best.i; k >= 0; k = from[k]) if (!city.road[k]) path.unshift([k % N, (k / N) | 0]);
+    if (city.money < g.linePlan('road', path).cost + d.price + 60) { short = true; return null; }
+    if (path.length) { g.applyLine('road', path); act('road'); g.updateLinks(); }
+    return build('harbour', best);
+  }
+  // an office where a university reaches it, the nearest to that university
+  function placeOffice() {
+    const near = g.goodTiles('office'), unis = city.buildings.filter((b) => b.type === 'school' && b.up && g.isWorking(b));
+    let best = null, bestS = Infinity;
+    for (const [x, y] of near) {
+      if (!lotOk(x, y, 1, 1, false) || (P.zoned && zoneOf(x, y, 1) === 'ind')) continue;
+      const s = Math.min(...unis.map((u) => Math.hypot(u.x - x, u.y - y)));
+      if (s < bestS) { bestS = s; best = { x, y }; }
+    }
+    return best ? build('office', best) : null;
+  }
+  // more work without new land for a factory: what costs the least for its jobs in two years (its price and upkeep, less what the
+  // harbour pays for the goods)
+  function stackWork() {
+    if (P.work === 'old') return stackFactory();
+    const list = [], e = g.earners(), seen = {};
+    const add = (type, b, d, from, price) => {
+      const jobs = d.jobs - (from ? from.jobs : 0), upkeep = (d.upkeep || 0) - (from ? from.upkeep || 0 : 0);
+      list.push({ type, b, price, upkeep, v: (price + 24 * (upkeep * dif.upkeepMul - g.earnsOf(d, e) + (from ? g.earnsOf(from, e) : 0))) / jobs });
+    };
+    for (const b of city.buildings) {
+      if ((b.type !== 'factory' && b.type !== 'office') || seen[b.type + b.up] || b.ruin || b.damaged || b.fire || b.closed || !g.levelOpen(g.nextLevelOf(b))) continue;
+      seen[b.type + b.up] = true;
+      if (b.type === 'office' ? P.work !== 'factory' : P.work !== 'office' || !g.unlocked('office')) add(b.type, b, g.LEVELS[b.type][b.up + 1], g.def(b), g.nextLevelOf(b).price);
+    }
+    if (P.work !== 'factory' && g.unlocked('office') && !noLot.office) add('office', null, g.BUILDINGS.office, null, g.BUILDINGS.office.price);
+    // a city of offices grows them upwards from the Big City on: its land is for the homes
+    const tall = P.work === 'office' && city.milestone >= 4;
+    list.sort((a, b) => (tall ? !a.b - !b.b : 0) || a.v - b.v);
+    for (const o of list) {
+      if (!afford(o.type, { price: o.price, upkeep: o.upkeep })) continue;
+      if (o.b) { if (!g.upgrade(o.b)) continue; act('upgrade'); if (o.b.up > 1) bought(g.def(o.b).name); return true; }
+      if (placeOffice()) return true;
+      noLot.office = true;
+      // no desk is left in a university's reach: one more university, where a school stands without
+      const s = P.work === 'office' && city.buildings.find((b) => b.type === 'school' && !b.up && g.isWorking(b) && g.levelOpen(g.nextLevelOf(b)));
+      if (s && afford('school', step(s)) && g.upgrade(s)) { act('upgrade'); noLot.office = false; if (placeOffice()) return true; }
+    }
+    return P.work === 'office' && stackFactory();
+  }
   const must0 = (next) => !!next && P.projects !== 'none' && city.stats.population >= next.pop && !g.projectDone(next);
 
   // the next level of a factory, for more work on the same land
   function stackFactory() {
-    const f = city.buildings.find((b) => b.type === 'factory' && !b.ruin && !b.damaged && !b.fire && !b.closed && g.levelOpen(g.nextLevelOf(b)));
+    const f = city.buildings.find((b) => b.type === 'factory' && !b.ruin && !b.damaged && !b.fire && !b.closed && g.levelOpen(g.nextLevelOf(b)) && (P.work !== 'old' || !b.up));
     if (!f || !afford('factory', step(f)) || !g.upgrade(f)) return false;
     act('upgrade');
     return true;
@@ -555,11 +678,14 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
       const d = g.BUILDINGS[t];
       const have = city.buildings.filter((b) => b.type === t && !b.ruin), happy = d.effect && d.effect.happy > 0;
       if (g.unlocked(t) && can(d) && (have.length ? 0 : d.draw || 0) + (happy ? gain(t, d, () => true) : 0) >= OFFER_DRAW) return t;
+      // E1: a harbour or a hotel that pays back
+      if ((d.trade || d.perGuest) && g.unlocked(t) && !g.taken(t) && can(d)) { const win = pays(t, d); if (win > 0 && d.price / win <= PAYBACK) return t; }
       const best = Math.max(0, ...have.map((b) => g.def(b).draw || 0));
       for (const b of have) {
         const up = g.nextLevelOf(b);
         if (!g.levelOpen(up) || !can({ price: up.price, upkeep: up.upkeep - g.def(b).upkeep })) continue;
         const then = g.LEVELS[t][b.up + 1];
+        if (up.perGuest || up.trade) { const win = pays(t, then, g.def(b)); if (win > 0 && up.price / win <= PAYBACK) return t + '^'; }
         if (Math.max(0, (up.draw || 0) - best) + (happy ? gain(t, then, (h) => distToRect(h.x + 0.5, h.y + 0.5, b.x, b.y, d.w, d.h) <= then.effect.radius) : 0) >= OFFER_DRAW) return t + '^';
       }
     }
@@ -686,8 +812,8 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
       const up = city.buildings.find((b) => !b.up && !b.ruin && P.upgrades.includes(b.type) && (b.type === 'shop' || b.type === 'factory') &&
         g.levelOpen(g.nextLevelOf(b)) && !b.damaged && !b.fire && !b.closed && (P.jobs === 'shop' ? b.type === 'shop' : true));
       if (up && afford(up.type, step(up)) && g.upgrade(up)) { act('upgrade'); }
-      else if (P.stack && city.milestone >= 4 && stackFactory()) { /* the land is worth more than the money now */ }
-      else if (!addJobBuilding() && !(P.stack && stackFactory())) break;
+      else if (P.stack && city.milestone >= P.stackFrom && stackWork()) { /* the land is worth more than the money now */ }
+      else if (!addJobBuilding() && !(P.stack && stackWork())) break;
       potential = city.buildings.reduce((s, b) => s + (b.ruin || (b.closed && !b.wrong) ? 0 : g.def(b).jobs || 0), 0);
     }
 
@@ -762,6 +888,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
     grew = monthActs > repairActs;
     waiting = grew ? 0 : waiting + 1;
     dead = grew || offer() ? 0 : dead + 1;
+    stats.quiet[city.milestone] = Math.max(stats.quiet[city.milestone] || 0, dead);
     if (stats.titles[last] === undefined) { stats.wait = Math.max(stats.wait, waiting); if (dead > stats.dead) { stats.dead = dead; stats.deadAt = city.month; } }
     else if (stats.titles[goalAt] === undefined) stats.deadLate = Math.max(stats.deadLate || 0, dead);
     // months at the residents of a title with only its project missing
@@ -781,7 +908,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
     const hs = houses();
     return { month: city.month, pop: city.stats.population, money: Math.round(city.money), net: net(), title: city.milestone, tax: city.tax,
       happy: hs.length ? Math.round(hs.reduce((s, h) => s + h.happy, 0) / hs.length) : 0, houses: hs.length, acts: monthActs, jobs: city.stats.jobs,
-      unemp: Math.round(city.stats.unemployment * 100) };
+      dead, open: g.freeHomes().open, draw: city.stats.draw, earn: (city.stats.earnHarbour + city.stats.earnHotels) / Math.max(1, city.stats.income), unemp: Math.round(city.stats.unemployment * 100) };
   };
   while (city.month < end) {
     turn();
@@ -830,7 +957,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
     profile: name, difficulty, seed, titles: stats.titles, metro: metro === undefined ? null : metro, rescues: stats.rescues, debt: stats.debt, error: wayBack(),
     moneyAtMetro: stats.atMetro ? stats.atMetro.money : null, netAtMetro: stats.atMetro ? stats.atMetro.net : null,
     land: stats.atMetro ? stats.atMetro.land : landUsed(), lastShort: stats.atMetro ? stats.atMetro.short : stats.lastShort,
-    capital: cap === undefined ? null : cap, minCapital: cap === undefined ? null : minutesTo(cap), moneyAtCapital: stats.atCapital ? stats.atCapital.money : null, netAtCapital: stats.atCapital ? stats.atCapital.net : null, pile: stats.pile, held: stats.heldMost, deadLate: stats.deadLate || 0,
+    earn: stats.atMetro ? stats.atMetro.earn : null, quiet: stats.quiet, capital: cap === undefined ? null : cap, minCapital: cap === undefined ? null : minutesTo(cap), moneyAtCapital: stats.atCapital ? stats.atCapital.money : null, netAtCapital: stats.atCapital ? stats.atCapital.net : null, pile: stats.pile, held: stats.heldMost, deadLate: stats.deadLate || 0,
     minFirst: minAt[1] === undefined ? null : minAt[1], gap: Math.max(0, ...minAt.slice(1).map((m, i) => (m === null || minAt[i] === null ? 0 : m - minAt[i]))), buys: stats.buys, idleTail: cap === undefined || metro === undefined ? null : stats.months.slice(metro, cap).filter((m) => !m.acts).length / Math.max(1, cap - metro),
     moneyAfter: stats.atMetro ? (stats.months[stats.titles[last] + 23] || fin).money : null, moneyEnd: fin.money, netEnd: fin.net, popEnd: fin.pop, happy: fin.happy, tax: fin.tax,
     idle: metro === undefined ? stats.idle / Math.max(1, city.month) : idleAtMetro / Math.max(1, metro),
@@ -840,7 +967,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
     wait: stats.wait, dead: stats.dead, deadAt: stats.deadAt, third: stats.levels[2] || null, share: stats.income ? stats.expense / stats.income : null, lastMonth: city.month, burnt: stats.burnt, fires: stats.fires, flooded: stats.flooded, floods: stats.floods,
     built: { h1: count('house', (b) => b.level === 1), h2: count('house', (b) => b.level === 2), h3: count('house', (b) => b.level === 3),
       shop: count('shop'), factory: count('factory'), park: count('park'), fire: count('fireStation'), school: count('school'),
-      stadium: count('stadium'), airport: count('airport'), hall: count('hall', (b) => b.up > 1) ? 3 : count('hall', (b) => b.up) ? 2 : count('hall'), sights: count('amusement') + count('zoo') + count('tvTower'), wall: count('embankment'), up: city.buildings.reduce((s, b) => s + (b.up || 0), 0), third: city.buildings.filter((b) => b.up > 1).length, roads },
+      stadium: count('stadium'), airport: count('airport'), hall: count('hall', (b) => b.up > 1) ? 3 : count('hall', (b) => b.up) ? 2 : count('hall'), sights: count('amusement') + count('zoo') + count('tvTower'), wall: count('embankment'), office: count('office'), harbour: count('harbour', (b) => b.up) ? 2 : count('harbour'), hotel: count('hotel'), up: city.buildings.reduce((s, b) => s + (b.up || 0), 0), third: city.buildings.filter((b) => b.up > 1).length, roads },
     months: stats.months
   };
 }
@@ -860,6 +987,7 @@ function row(results, seconds) {
   return {
     profile: results[0].profile, difficulty: results[0].difficulty, seeds: n,
     village: t(1), town: t(2), city: t(3), big: t(4), capital: t(CAPITAL), capitals: results.filter((r) => r.capital !== null).length, minCapital: median(results.map((r) => r.minCapital)), pile: [1, 2, 3, 4, 5, 6].map((i) => median(results.map((r) => r.pile[i]))),
+    earn: median(reached.map((r) => r.earn)), quiet: [1, 2, 3, 4, 5].map((i) => Math.max(0, ...results.map((r) => r.quiet[i] || 0))),
     held: Math.max(...results.map((r) => r.held)), gap: median(results.map((r) => r.gap)), minFirst: median(results.map((r) => r.minFirst)), deadLate: median(results.map((r) => r.deadLate)), idleTail: median(results.map((r) => r.idleTail)), moneyAtCapital: median(results.map((r) => r.moneyAtCapital)), netAtCapital: median(results.map((r) => r.netAtCapital)), wholeGame: !!PROFILES[results[0].profile].capital, metro: reached.length * 2 > n ? m : null, reached: reached.length,
     minPlay: reached.length * 2 > n ? Math.round(median(reached.map((r) => r.minPlay))) : null, minFast: reached.length * 2 > n ? Math.round(median(reached.map((r) => r.minFast))) : null,
     actions: Math.round(median(results.map((r) => r.actionsToMetro))),
@@ -869,7 +997,7 @@ function row(results, seconds) {
     happy: Math.round(avg(results.map((r) => r.happy))), idle: Math.round(avg(results.map((r) => r.idle)) * 100),
     third: median(reached.map((r) => (r.third === null || r.third > r.metro ? null : r.third))), thirdIn: reached.filter((r) => r.third !== null && r.third <= r.metro).length, share: Math.round(median(results.map((r) => r.share)) * 100),
     wait: median(results.map((r) => r.wait)), dead: median(results.map((r) => r.dead)), burnt: +avg(results.map((r) => r.burnt)).toFixed(1), flooded: +avg(results.map((r) => r.flooded)).toFixed(1),
-    built: `H${b('h1')}/${b('h2')}/${b('h3')} S${b('shop')} F${b('factory')} P${b('park')} E${b('fire')} C${b('school')} M${b('stadium')} A${b('airport')} T${b('hall')} L${b('sights')} ^${b('up')} (3rd ${b('third')}) R${b('roads')}`
+    built: `H${b('h1')}/${b('h2')}/${b('h3')} S${b('shop')} F${b('factory')} P${b('park')} E${b('fire')} C${b('school')} M${b('stadium')} A${b('airport')} T${b('hall')} L${b('sights')} O${b('office')} B${b('harbour')} G${b('hotel')} ^${b('up')} (3rd ${b('third')}) R${b('roads')}`
   };
 }
 function printTable(rows) {
@@ -887,10 +1015,11 @@ function printTable(rows) {
 // the titles and what they are saved for: the way to the Capital, the money in hand at each title
 function printTitles(rows) {
   console.log('\nthe titles (medians): Cap: the month of the Capital, n: in how many cities; min: its real minutes at ▶; first / gap: minutes to the first title, the longest stretch between two;');
-  console.log('held: the most months in any city at a title\'s residents with only the project missing; pile: the money in hand at each title in months of the balance; late: from Metropolis to the Capital, the longest run of months with nothing sensible on offer, the share of months without a build');
-  console.log('profile      level   Metro   Cap    n   min first   gap  held   pile Vil/Town/City/Big/Metro/Cap   $@Cap   $/mo  late');
+  console.log('held: the most months in any city at a title\'s residents with only the project missing; pile: the money in hand at each title in months of the balance; late: from Metropolis to the Capital, the longest run of months with nothing sensible on offer, the share of months without a build;');
+  console.log('earn%: the harbour\'s and the hotels\' share of the income at Metropolis; quiet: the longest run of months with nothing sensible on offer in any city, as a Village/Town/City/Big City/Metropolis');
+  console.log('profile      level   Metro   Cap    n   min first   gap  held   pile Vil/Town/City/Big/Metro/Cap   $@Cap   $/mo  late   earn%  quiet');
   for (const r of rows) console.log(r.profile.padEnd(12) + ' ' + r.difficulty.padEnd(6) + cell(r.metro, 7) + cell(r.wholeGame ? r.capital : '', 6) + cell(r.wholeGame ? r.capitals + '/' + r.seeds : '', 5) + cell(r.minCapital === null ? '-' : Math.round(r.minCapital), 6) + cell(r.minFirst === null ? '-' : r.minFirst.toFixed(1), 6) + cell(Math.round(r.gap), 6) + cell(r.held, 6) +
-    cell(r.pile.map((v) => (v === null ? '-' : Math.round(v))).join('/'), 33) + cell(kmoney(r.moneyAtCapital), 8) + cell(kmoney(r.netAtCapital), 7) + cell(r.idleTail === null ? '-' : r.deadLate + ' ' + Math.round(r.idleTail * 100) + '%', 9));
+    cell(r.pile.map((v) => (v === null ? '-' : Math.round(v))).join('/'), 33) + cell(kmoney(r.moneyAtCapital), 8) + cell(kmoney(r.netAtCapital), 7) + cell(r.idleTail === null ? '-' : r.deadLate + ' ' + Math.round(r.idleTail * 100) + '%', 9) + cell(r.earn === null ? '-' : Math.round(r.earn * 100), 6) + cell(r.quiet.join('/'), 14));
 }
 
 // the profiles with a mistake: what it cost, each city against careful with the same seed and level

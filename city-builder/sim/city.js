@@ -9,7 +9,8 @@
 // people come to it: they live, work or set off from there. A park works without a road.
 function needsRoad(b) { const d = def(b); return b.type === 'house' || !!d.jobs || !!d.cover; }
 function isWorking(b) { return (b.connected || !needsRoad(b)) && !b.damaged && !b.ruin && !b.fire && !b.closed; }
-function jobsOf(b) { return isWorking(b) ? def(b).jobs || 0 : 0; }
+// (an office far from every university fills only a part of its desks: sim/economy.js)
+function jobsOf(b) { return !isWorking(b) ? 0 : def(b).wantsUni ? desksOf(b) : def(b).jobs || 0; }
 
 // the fire stations covering a tile, the nearest first: [{ s, d (tiles) }]
 function coveringStations(x, y) {
@@ -34,6 +35,7 @@ const effectMaps = {};                                        // type → Int8Ar
 for (const t in EFFECT_LABELS) effectMaps[t] = new Int8Array(MAP_SIZE * MAP_SIZE);
 const smokeMap = new Uint8Array(MAP_SIZE * MAP_SIZE);         // factories whose smoke reaches the tile
 const coverMap = new Uint8Array(MAP_SIZE * MAP_SIZE);         // 1: covered by a fire station
+const uniMap = new Uint8Array(MAP_SIZE * MAP_SIZE);           // universities (`teaches`) whose reach the tile is in: the offices' desks
 
 // ---------- crowded services ----------
 // A service with `serves` is enough for that many visitors. The residents of a house are shared among the services of a
@@ -110,6 +112,7 @@ function mapSources(now) {
   for (const t in placesMaps) placesMaps[t].fill(0);
   smokeMap.fill(0);
   coverMap.fill(0);
+  uniMap.fill(0);
   services = [];
   serviceOf.clear();
   for (let k = 0; k < now.length; k += 2) {
@@ -117,6 +120,7 @@ function mapSources(now) {
     if (now[k + 1] & S_COVER) eachInReach(b, d, d.cover, (i) => { coverMap[i] = 1; });
     if (!(now[k + 1] & S_EFFECT)) continue;
     const map = effectMaps[b.type], happy = d.effect.happy, tiles = tilesOf(b, d);
+    if (d.teaches) for (const i of tiles) uniMap[i]++;
     if (d.serves) {
       const places = placesMaps[b.type] || (fromMaps[b.type] = new Uint16Array(MAP_SIZE * MAP_SIZE), placesMaps[b.type] = new Uint32Array(MAP_SIZE * MAP_SIZE));
       for (const i of tiles) places[i] += d.serves;
@@ -263,6 +267,7 @@ function refreshStats() {
 function recount(happy) {
   const st = city.stats;
   let pop = 0, jobs = 0, every = 0;
+  updateEffects();                             // the offices ask which university reaches them
   for (const b of city.buildings) {
     if (b.type === 'house') { pop += b.residents; continue; }
     jobs += jobsOf(b);
@@ -277,7 +282,6 @@ function recount(happy) {
   st.unemployment = st.workforce > 0 ? (st.workforce - st.employed) / st.workforce : 0;
   for (const b of city.buildings) b.workers = jobs > 0 ? Math.round(jobsOf(b) * st.employed / jobs) : 0;
   if (happy) {
-    updateEffects();
     for (const b of city.buildings) if (b.type === 'house') b.happy = happinessOf(b, null);
   }
   const draw = cityDraw();
@@ -346,7 +350,8 @@ function moneyAt(tax) {
   for (let i = 0; i < city.road.length; i++) if (city.road[i]) roads += city.terrain[i] === T_WATER ? BRIDGE_UPKEEP : ROAD_UPKEEP;
   const upkeepRoads = Math.round(roads * dif.upkeepMul);
   const upkeepBuildings = Math.round(city.buildings.reduce((s, b) => s + (b.ruin || b.closed ? 0 : def(b).upkeep), 0) * dif.upkeepMul);
-  return { taxRes, taxBiz, upkeepRoads, upkeepBuildings, income: taxRes + taxBiz, expense: upkeepRoads + upkeepBuildings };
+  const { harbour, hotels } = earnings();      // sim/economy.js
+  return { taxRes, taxBiz, earnHarbour: harbour, earnHotels: hotels, upkeepRoads, upkeepBuildings, income: taxRes + taxBiz + harbour + hotels, expense: upkeepRoads + upkeepBuildings };
 }
 
 // ---------- the month ----------
@@ -437,6 +442,7 @@ function regionHelps() {
   for (const b of city.buildings.filter(canClose).sort((a, b) => def(b).upkeep - def(a).upkeep || a.id - b.id)) {
     const m = moneyAt(city.tax);
     if (m.income >= m.expense) break;
+    if (savedBy(b) <= 0) continue;             // it earns more than it costs
     b.closed = true;
     closed.push(b.id);
     recount(false);                            // its workers are out of work: their taxes go too

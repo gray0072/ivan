@@ -438,6 +438,45 @@ const TEXT_RU = {
   'People at work': 'Работают',   // context: a figure of the finished city: how many residents have a job
   'Go on building': 'Строить дальше',
 
+  // ---------- E1: what the city lives on ----------
+  'Office': 'Офис',
+  'Office Tower': 'Офисная башня',
+  'Skyscraper': 'Небоскрёб',
+  'Harbour': 'Порт',
+  'Container Port': 'Контейнерный порт',
+  'Hotel': 'Гостиница',   // context: one hotel
+  'Hotels': 'Гостиницы',   // context: a line of the budget: what all the hotels earn
+  'Grand Hotel': 'Гранд-отель',
+  'High-Tech Plant': 'Чистая фабрика',   // context: the third level of a factory: no smoke
+  'Many clean jobs and no smoke at all: homes may stand next to it.': 'Много чистой работы и совсем нет дыма: дома могут стоять рядом.',
+  'Many clean jobs on one tile. Far from a university only half of its desks are filled.': 'Много чистой работы на одной клетке. Вдали от университета занята только половина столов.',
+  'Three times the desks on the same tile.': 'Втрое больше столов на той же клетке.',
+  'The skyline is seen from far away: new residents come for it, and one tile gives work to a whole district.': 'Его видно издалека: ради него приезжают новые жители, а одна клетка даёт работу целому району.',
+  'Ships take what the factories make: the more factories and the higher their level, the more money. It stands on the shore, and a flood does it no harm.': 'Корабли увозят то, что делают фабрики: чем больше фабрик и чем выше их уровень, тем больше денег. Порт стоит на берегу, и наводнение ему не вредит.',
+  'Big ships and a tall crane: much more money for everything the factories make.': 'Большие корабли и высокий кран: гораздо больше денег за всё, что делают фабрики.',
+  'Guests pay to see the city. More sights bring more guests; more hotels share them.': 'Гости платят, чтобы увидеть город. Больше достопримечательностей — больше гостей; гостиницы делят их между собой.',
+  'Suites with a view: every guest pays three times as much.': 'Номера с видом на город: каждый гость платит втрое больше.',
+  'Desks {n} / {m}: no university nearby.': 'Занято столов {n} / {m}: рядом нет университета.',   // context: an office: how many of its jobs are filled
+  'Desks {n} / {m}: a university is near.': 'Занято столов {n} / {m}: университет рядом.',
+  'Build a school here and make it a university.': 'Построй тут школу и сделай её университетом.',
+  'Build a school': 'Построить школу',
+  'It would earn {cost} a month': 'Принесёт в месяц: {cost}',   // context: it: the harbour or the hotel in the hand
+  'One more hotel: {cost} more a month from all hotels': 'Ещё одна гостиница: все вместе дадут в месяц больше на {cost}',
+  'Its upkeep is {cost}.': 'Содержание: {cost}.',
+  'The harbour pays': 'Порт платит',   // context: a line of a factory's table, then $ a month
+  'Earns a month': 'Приносит в месяц',
+  'No factory works: the ships have nothing to take.': 'Ни одна фабрика не работает: кораблям нечего везти.',
+  'Too few guests to pay for it. Hotels: {n}. Sights: {m}.': 'Гостей мало, она не окупается. Гостиниц: {n}. Достопримечательностей: {m}.',
+  'Close or sell a hotel, or build a new sight.': 'Закрой или снеси одну гостиницу или построй новую достопримечательность.',
+  'A new sight brings more guests.': 'Новая достопримечательность приведёт больше гостей.',
+  'Goods of the factories': 'Товары фабрик',   // context: a harbour's card: how much the factories make, one for every level
+  'Rooms taken': 'Занято номеров',
+  'Sights of the city': 'Достопримечательности',   // context: a hotel's card: how many there are
+  'No free place {w} × {h} on the shore: move or sell something there.': 'На берегу нет места {w} × {h}: что-нибудь там передвинь или снеси.',
+  'no place': 'нет места',   // context: under a tool in place of its price: nowhere to build it
+  'desks it fills in the offices: {n}': 'займёт столов в офисах: {n}',   // context: a school that becomes a university
+  '<b>What the city lives on:</b> taxes are not everything. A harbour on the shore sells what the factories make. Hotels live on guests, and guests come for sights: a stadium, a zoo, a TV tower … Offices give many clean jobs on one tile, but only near a university are all their desks filled.': '<b>На что живёт город:</b> не только на налоги. Порт на берегу продаёт то, что делают фабрики. Гостиницы живут на гостей, а гости едут к достопримечательностям: стадиону, зоопарку, телебашне … В офисах много чистой работы на одной клетке, но все столы заняты только рядом с университетом.',
+
   // ---------- how to play ----------
   '<b>Titles:</b> the hamlet becomes a Village, a Town, a City, a Big City, a Metropolis and at last the Capital. Each title opens new buildings. From the Town on it asks not only for residents but also for a project: a school, a stadium, a zoo … Tap the title in the top bar to see what it costs and when you will have the money.': '<b>Звания:</b> хутор становится деревней, посёлком, городом, большим городом, мегаполисом и наконец столицей. Каждое звание открывает новые здания. Начиная с посёлка нужны не только жители, но и проект: школа, стадион, зоопарк … Нажми на звание в верхней строке: там видно, сколько это стоит и когда хватит денег.',
   'Watch out for <b>fires</b> (build fire stations) and spring <b>floods</b> (build embankments on the shore).': 'Берегись <b>пожаров</b> (строй пожарные части) и весенних <b>наводнений</b> (строй дамбы на берегу).',

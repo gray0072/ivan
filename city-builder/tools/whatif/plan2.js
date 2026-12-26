@@ -5,7 +5,7 @@
 //
 //   node city-builder/tools/whatif/plan2.js                 every case below x medium x 3 seeds, up to 600 months (about 8 minutes)
 //   node city-builder/tools/whatif/plan2.js --quick         2 seeds, the main cases only (about 2 minutes)
-//   node city-builder/tools/whatif/plan2.js --case builder,industry --difficulty easy,medium,hard --seeds 5 --months 700
+//   node city-builder/tools/whatif/plan2.js --case builder,noTowers --difficulty easy,medium,hard --seeds 5 --months 700
 //   node city-builder/tools/whatif/plan2.js --timeline builder     what is bought in every ten real minutes of one city
 //   node city-builder/tools/whatif/plan2.js --tune "M[5].pop = 9000; B.clinic.price = 2000"     other numbers for a run
 //   node city-builder/tools/whatif/plan2.js --set HAPPY_BASE=45 --act 5    a constant of the game for a run; the seconds a build takes
@@ -18,18 +18,18 @@
 // How it works. Run by Node it is the runner: it loads tools/bot.js with this very file as its --eval and plays the
 // cases in six processes. Run inside the game's context (by --eval) it is the rules: it replaces monthStep and
 // the fire roll, adds the buildings to BUILDINGS, and adds a "mayor" that buys what the bot does not know
-// (the new buildings and their levels) once a month under the policy of a case. The bot itself
+// (a clinic and its hospital) once a month under the policy of a case. The bot itself
 // (profile careful, sport, greedy …) still lays the streets and builds the homes, the factories, the shops and parks by
-// reach, the schools and the fire stations, buys the projects of the titles, the hall and the landmarks; it repairs, and takes
-// the first way out of a debt.
+// reach, the schools and the fire stations, the harbour, the hotels and the offices, buys the projects of the titles, the hall and
+// the landmarks; it repairs, and takes the first way out of a debt.
 //
-// It stands on the game as sessions S1, R1, S2 and T1 left it (the newcomers' flow, tight money; the region's help, close and
+// It stands on the game as sessions S1, R1, S2, T1 and E1 left it (the newcomers' flow, tight money; the region's help, close and
 // open again, move, rebuild; crowded services, the levels of a building, big homes that expect more; the seven
-// titles, their projects, the hall, the landmarks: the cases with a mistake, the answers to a crowd and noSave, noHall,
-// oneSight, thrifty, stageT1 are profiles of tools/bot.js now; stageT1 is its `careful`) and carries its own copy of plan 1's
+// titles, their projects, the hall, the landmarks; the harbour, the hotels, the offices
+// and the clean factory: the cases with a mistake, the answers to a crowd and noSave, noHall,
+// oneSight, thrifty, stageT1, industry, offices, tourism, noEarn, noOffice are profiles of tools/bot.js now; stageT1 is its `careful`) and carries its own copy of plan 1's
 // rule that is not built yet: fires that grow with the city (S5).
-// Not modelled, so not proven: the shore (a harbour, a hotel and a beach stand anywhere here; a hotel's sights are
-// counted from the city's buildings, with two taken for the nature round it), nature's bonus, the wishes, the kinds of
+// Not modelled, so not proven: the beach, nature's bonus, the wishes, the kinds of
 // map, the trees planted.
 // The session that builds one of these rules into the game deletes that rule here, the last one the whole file.
 
@@ -42,53 +42,31 @@ if (typeof BUILDINGS !== 'undefined') {
   var P2 = {
     growAt: [0, 60, 75, 85], growAfter: [0, 3, 6, 9],   // a full house grows at this happiness after this many months
     expects4: -30,                                // what a tower expects more: points of happiness (HOUSE_EXPECTS has the others)
-    fireBuildings: { easy: 900, medium: 500, hard: 300 },
-    harbourPer: [0, 15, 40],                      // $ a month per level of every working factory: a harbour, a container port
-    hotelPer: [0, 80, 220]                        // $ a month per sight: a hotel, a grand hotel
+    fireBuildings: { easy: 900, medium: 500, hard: 300 }
   };
 
-  // ---------- the buildings: what changes for the ones the game has, then plan 2's new ones ----------
+  // ---------- plan 2's new buildings ----------
   HOUSE_CAPACITY[4] = 100; HOUSE_EXPECTS[4] = P2.expects4;   // the fourth level: a tower
   var B = BUILDINGS;
-  B.factory.levels.push({ name: 'High-Tech Plant', price: 7000, unlock: 4, upkeep: 160, jobs: 130, effect: { radius: 0, happy: 0 } });   // no smoke at all
-  B.stadium.sight = true;
-  // new
   B.clinic = { name: 'Clinic', w: 2, h: 2, price: 3000, upkeep: 150, jobs: 15, unlock: 2, burns: true, effect: { radius: 8, happy: 5 }, serves: 600,
     levels: [{ name: 'Hospital', price: 20000, unlock: 3, upkeep: 450, jobs: 60, effect: { radius: 12, happy: 8 }, serves: 2500, towers: true }] };
-  B.office = { name: 'Office', w: 1, h: 1, price: 2000, upkeep: 60, jobs: 40, unlock: 3, burns: true, wantsUni: true,
-    levels: [{ name: 'Office Tower', price: 8000, unlock: 4, upkeep: 200, jobs: 120 },
-      { name: 'Skyscraper', price: 30000, unlock: 5, upkeep: 600, jobs: 300, draw: 2 }] };
-  B.harbour = { name: 'Harbour', w: 2, h: 2, price: 4000, upkeep: 100, jobs: 50, unlock: 2, burns: true, trade: 1,
-    levels: [{ name: 'Container Port', price: 25000, unlock: 4, upkeep: 300, jobs: 120, trade: 2 }] };
-  B.hotel = { name: 'Hotel', w: 1, h: 1, price: 3000, upkeep: 80, jobs: 15, unlock: 3, burns: true, guests: 1,
-    levels: [{ name: 'Grand Hotel', price: 20000, unlock: 4, upkeep: 250, jobs: 40, guests: 2 }] };
-  B.amusement.sight = B.zoo.sight = B.tvTower.sight = true;
   if (typeof console !== 'undefined' && console.__p2tune) console.__p2tune(P2, B, MILESTONES, DIFFICULTY);   // the runner's --tune
   P2.growAt.forEach(function (v, i) { GROW_AT[i] = v; GROW_AFTER[i] = P2.growAfter[i]; });
 
   effectMaps.clinic = new Int8Array(NN * NN);
   EFFECT_LABELS.clinic = 'Clinic nearby';
 
-  // ---------- what the game's effect maps do not know: a hospital's towers, a university's offices ----------
+  // ---------- what the game's effect maps do not know: a hospital's towers ----------
   makeLevels();
   var p2Hosp = new Uint8Array(NN * NN);           // a hospital reaches the tile
-  var p2Uni = new Uint8Array(NN * NN);            // a university reaches the tile
   var p2Effects = updateEffects;
   updateEffects = function () {
     p2Effects();
-    p2Hosp.fill(0); p2Uni.fill(0);
+    p2Hosp.fill(0);
     city.buildings.forEach(function (b) {
       var d = def(b);
-      if ((!d.towers && !(b.type === 'school' && b.up)) || !isWorking(b)) return;
-      if (d.towers) eachInReach(b, d, d.effect.radius, function (i) { p2Hosp[i] = 1; });
-      if (b.type === 'school') eachInReach(b, d, d.effect.radius, function (i) { p2Uni[i] = 1; });
+      if (d.towers && isWorking(b)) eachInReach(b, d, d.effect.radius, function (i) { p2Hosp[i] = 1; });
     });
-  };
-  // an office far from every university fills only half of its desks
-  jobsOf = function (b) {
-    if (!isWorking(b)) return 0;
-    var d = def(b), j = d.jobs || 0;
-    return d.wantsUni && !p2Uni[idx(b.x, b.y)] ? Math.round(j / 2) : j;
   };
 
   // ---------- fires that grow with the city (plan 1, S5) ----------
@@ -113,32 +91,7 @@ if (typeof BUILDINGS !== 'undefined') {
     if (typeof console !== 'undefined') console.__p2last = city.p2;
   };
 
-  // what a building brings in a month besides taxes
-  p2Income = function (b, facLevels, sights, hotels) {
-    var d = def(b);
-    if (!isWorking(b)) return 0;
-    if (d.trade) return P2.harbourPer[d.trade] * facLevels;
-    if (d.guests) return Math.round(P2.hotelPer[d.guests] * Math.min(5, sights * 2 / Math.max(2, hotels)));
-    return 0;
-  };
-
-  // what the harbours and hotels bring in a month, and the game's moneyAt with it
-  p2Earned = function () {
-    var fac = 0, sights = 2, hotels = 0, earned = 0, seenSight = {}, i;
-    for (i = 0; i < city.buildings.length; i++) {
-      var b = city.buildings[i], d = def(b);
-      if (!isWorking(b)) continue;
-      if (b.type === 'factory') fac += (b.up || 0) + 1;
-      if (d.guests) hotels++;
-      if ((d.sight || (b.type === 'hall' && b.up === 2)) && !seenSight[b.type]) { seenSight[b.type] = 1; sights++; }
-    }
-    for (i = 0; i < city.buildings.length; i++) earned += p2Income(city.buildings[i], fac, sights, hotels);
-    return earned;
-  };
-  var p2MoneyAt = moneyAt;
-  moneyAt = function (tax) { var m = p2MoneyAt(tax); m.income += p2Earned(); return m; };
-
-  // the game's monthStep (S1, R1) with a fourth house level behind a hospital, the money of harbours and hotels
+  // the game's monthStep (S1, R1) with a fourth house level behind a hospital
   monthStep = function () {
     if (!city.p2) p2Init();
     var p2 = city.p2, st = city.stats, i, h;
@@ -170,8 +123,7 @@ if (typeof BUILDINGS !== 'undefined') {
     run.happyDirty = true;
     refreshStats();
 
-    // money: the taxes, what the harbours and hotels bring, the upkeep of what is open
-    var earned = p2Earned();
+    // money: the taxes, what the harbour and the hotels bring, the upkeep of what is open
     Object.assign(st, moneyAt(city.tax));
     city.money += st.income - st.expense;
     city.month++;
@@ -193,7 +145,7 @@ if (typeof BUILDINGS !== 'undefined') {
 
     // the month's line for the runner
     var c = p2.cur;
-    p2.log.push({ m: city.month, pop: st.population, money: Math.round(city.money), inc: st.income, exp: st.expense, earned: earned, title: city.milestone, flow: st.draw,
+    p2.log.push({ m: city.month, pop: st.population, money: Math.round(city.money), inc: st.income, exp: st.expense, earned: st.earnHarbour + st.earnHotels, title: city.milestone, flow: st.draw,
       away: st.turnedAway, acts: c.acts, buys: c.buys, short: c.short, goal: p2.goal, happy: Math.round(averageHappiness()), debt: city.money < 0 ? 1 : 0, bld: city.buildings.length });
     p2.cur = { acts: 0, buys: [], short: false };
   };
@@ -212,7 +164,6 @@ if (typeof BUILDINGS !== 'undefined') {
     var reserve = Math.max(300, st.expense * 0.5);
     var goalHold = 0, holdAll = false;             // holdAll: the residents are there, only the project is missing: every dollar is kept for it
     var all = city.buildings, houses = all.filter(function (b) { return b.type === 'house' && !b.ruin; });
-    var count = function (t, lvl) { var n = 0; for (var i = 0; i < all.length; i++) if (all[i].type === t && !all[i].ruin && (!lvl || all[i].up >= lvl)) n++; return n; };
     var cx = 0, cy = 0;
     houses.forEach(function (h) { cx += h.x; cy += h.y; });
     if (houses.length) { cx /= houses.length; cy /= houses.length; } else { cx = HIGHWAY_LEN + 5; cy = hy; }
@@ -307,43 +258,6 @@ if (typeof BUILDINGS !== 'undefined') {
       }
     }
 
-    // ----- 3. what earns: a harbour for a city of factories, hotels for a city with sights -----
-    if (pol.harbour !== false && unlocked('harbour')) {
-      var hb = all.find(function (b) { return b.type === 'harbour' && !b.ruin; });
-      if (!hb) { if (count('factory') >= 5) place('harbour', 'any', near(cx, cy), true); }
-      else levelUp(hb, true);
-    }
-    if (pol.hotel !== false && unlocked('hotel')) {
-      var sightN = 2 + ['stadium', 'amusement', 'zoo', 'tvTower'].filter(function (t) { return count(t) > 0; }).length + (count('hall', 2) ? 1 : 0);
-      var hotels = all.filter(function (b) { return b.type === 'hotel' && !b.ruin; });
-      var plainH = hotels.find(function (b) { return nextLevel(b); });
-      if (hotels.length < Math.floor(sightN / 2)) place('hotel', 'res', near(cx, cy), true);
-      else if (plainH) levelUp(plainH, true);
-    }
-
-    // ----- 4. work: offices near a university, or more levels for the factories, ahead of the bot's new factories -----
-    var capAll = houses.reduce(function (s, h) { return s + HOUSE_CAPACITY[h.level]; }, 0);
-    // 'late': only when the bot has no room left for a new factory (it keeps 25 % above the workers); else ahead of it.
-    // From Big City on the land is worth more than the money: levels and offices first for everybody.
-    var needJobs = Math.ceil(capAll * WORKER_SHARE * (pol.jobsLate && city.milestone < 4 ? 1.12 : 1.25 * 1.06));
-    var potential = function () { return city.buildings.reduce(function (s, b) { return s + (b.ruin ? 0 : def(b).jobs || 0); }, 0); };
-    if (pol.jobs && city.milestone >= 2) {
-      for (var j = 0; j < 4 && potential() < needJobs; j++) {
-        var done = false;
-        if (pol.jobs === 'office' || pol.jobs === 'mix') {
-          var uni = all.find(function (b) { return b.type === 'school' && b.up && !b.ruin; });
-          var off = all.find(function (b) { return b.type === 'office' && nextLevel(b); });
-          if (off && city.money > 3 * nextLevel(off).price) done = levelUp(off, false);
-          if (!done && unlocked('office') && uni) done = !!place('office', 'res', near(uni.x, uni.y), false);
-          if (!done && off) done = levelUp(off, false);
-        }
-        if (!done && (pol.jobs === 'factory' || pol.jobs === 'mix')) {
-          var fu = all.find(function (b) { return b.type === 'factory' && !b.up && nextLevel(b); }) || all.find(function (b) { return b.type === 'factory' && nextLevel(b); });
-          if (fu) done = levelUp(fu, false);
-        }
-        if (!done) break;
-      }
-    }
   };
 } else {
   // =====================================================================================================
@@ -361,22 +275,17 @@ if (typeof BUILDINGS !== 'undefined') {
 
   // a case: the bot's profile that lays the city out, and the mayor's policy for what the bot does not know
   const CASES = {
-    builder:   { bot: 'careful', note: 'the bot\'s careful (the projects, the hall, the landmarks, every attraction) and everything else as it opens: clinics, a harbour, hotels; work from new factories while there is room, then from levels and offices', policy: { jobs: 'mix', jobsLate: true } },
-    oneBank:   { bot: 'oneBank', note: 'builder that never crosses the river', policy: { jobs: 'mix', jobsLate: true } },
-    industry:  { bot: 'sport', note: 'a city of factories: their levels, a harbour and a port; no office, no hotel; the stadium and the arena', policy: { jobs: 'factory', hotel: false } },
-    offices:   { bot: 'science', note: 'a city of offices round its universities; no harbour, no hotel; the university and the airport', policy: { jobs: 'office', harbour: false, hotel: false } },
-    tourism:   { bot: 'zooFirst', note: 'a city of sights: the landmarks early, hotels; no harbour; work from levels and offices', policy: { jobs: 'mix', harbour: false } },
-    slow:      { bot: 'slow', note: 'builder on the bot that builds one home a month', policy: { jobs: 'mix', jobsLate: true } },
-    greedy:    { bot: 'greedy', note: 'builder on the bot that builds homes as fast as the money comes', policy: { jobs: 'mix', jobsLate: true } },
-    lowTax:    { bot: 'lowTax', note: 'builder at a 5 % tax', policy: { jobs: 'mix', jobsLate: true } },
-    highTax:   { bot: 'highTax', note: 'builder at a 14 % tax', policy: { jobs: 'mix', jobsLate: true } },
+    builder:   { bot: 'careful', note: 'the bot\'s careful (the projects, the hall, the landmarks, every attraction, a harbour, hotels, offices) and clinics and hospitals as they open', policy: {} },
+    oneBank:   { bot: 'oneBank', note: 'builder that never crosses the river', policy: {} },
+    slow:      { bot: 'slow', note: 'builder on the bot that builds one home a month', policy: {} },
+    greedy:    { bot: 'greedy', note: 'builder on the bot that builds homes as fast as the money comes', policy: {} },
+    lowTax:    { bot: 'lowTax', note: 'builder at a 5 % tax', policy: {} },
+    highTax:   { bot: 'highTax', note: 'builder at a 14 % tax', policy: {} },
     // builder without one thing of plan 2: what does ignoring it lose?
-    noTowers:  { bot: 'careful', note: 'builder without a clinic or a hospital: no home grows into a tower', policy: { jobs: 'mix', jobsLate: true, clinic: false } },
-    noEarn:    { bot: 'careful', note: 'builder without a harbour and without hotels: taxes are the only income', policy: { jobs: 'mix', jobsLate: true, harbour: false, hotel: false } },
-    noOffice:  { bot: 'careful', note: 'builder whose work comes from factories and their levels only', policy: { jobs: 'factory', jobsLate: true } },
-    spender:   { bot: 'reckless', note: 'never learns: every dollar spent at once, no look at the upkeep, nothing closed: the region has to step in', policy: { jobs: 'mix', jobsLate: true, guard: false, save: false } }
+    noTowers:  { bot: 'careful', note: 'builder without a clinic or a hospital: no home grows into a tower', policy: { clinic: false } },
+    spender:   { bot: 'reckless', note: 'never learns: every dollar spent at once, no look at the upkeep, nothing closed: the region has to step in', policy: { guard: false, save: false } }
   };
-  const MAIN = ['builder', 'oneBank', 'industry', 'offices', 'tourism', 'noTowers', 'highTax'];
+  const MAIN = ['builder', 'oneBank', 'noTowers', 'highTax'];
   const TUNE = opt('--tune', '');
 
   if (flag('--worker')) {

@@ -21,7 +21,7 @@ const store = {};
 const ctx = vm.createContext({ console, performance, window: { devicePixelRatio: 1 }, document: { getElementById: () => null },
   localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } } });
 for (const f of ['constants.js', 'data/buildings.js', 'data/milestones.js', 'core/utils.js', 'core/events.js', 'core/storage.js', 'sim/state.js', 'sim/mapgen.js', 'sim/roads.js',
-  'sim/build.js', 'sim/titles.js', 'sim/city.js', 'sim/disasters.js', 'sim/wayout.js', 'sim/traffic.js', 'render/sprites.js', 'render/scene.js']) vm.runInContext(fs.readFileSync(path.join(G, f), 'utf8'), ctx, { filename: f });
+  'sim/build.js', 'sim/titles.js', 'sim/city.js', 'sim/economy.js', 'sim/disasters.js', 'sim/wayout.js', 'sim/traffic.js', 'render/sprites.js', 'render/scene.js']) vm.runInContext(fs.readFileSync(path.join(G, f), 'utf8'), ctx, { filename: f });
 vm.runInContext(SOURCE, ctx);
 // freshScene(): a scene that remembers nothing yet
 const scene = fs.readFileSync(path.join(G, 'render/scene.js'), 'utf8');
@@ -89,15 +89,40 @@ vm.runInContext(`var check = (() => {
     if (city.helpUntil > city.month) sum -= DIFFICULTY[city.difficulty].rescue.fewer;
     return Math.max(DRAW_BASE + DIFFICULTY[city.difficulty].draw, sum);      // the highway never stops
   }
+  // what the city lives on (sim/economy.js), every building asked: an office's desks by the universities round it, the
+  // harbour's and the hotels' money
+  function slowJobs(b) {
+    const d = def(b), n = isWorking(b) ? d.jobs || 0 : 0;
+    if (!d.wantsUni) return n;
+    return city.buildings.some((u) => u.type === 'school' && u.up && isWorking(u) && distToRect(b.x + 0.5, b.y + 0.5, u.x, u.y, 2, 2) <= def(u).effect.radius) ? n : Math.round(n / 2);
+  }
+  function slowEarned() {
+    const on = city.buildings.filter(isWorking), of = (t) => on.filter((b) => b.type === t);
+    const goods = of('factory').reduce((n, b) => n + (b.up || 0) + 1, 0), hotels = of('hotel');
+    const sights = 2 + ['stadium', 'amusement', 'zoo', 'tvTower'].filter((t) => of(t).length).length + (of('hall').some((b) => b.up === 2) ? 1 : 0);
+    const guests = Math.min(50, Math.floor(sights * 25 / Math.max(2, hotels.length)));
+    return of('harbour').reduce((n, b) => n + goods * (b.up ? 35 : 15), 0) + hotels.reduce((n, b) => n + guests * (b.up ? 24 : 8), 0);
+  }
+  // the tinted tiles of a tool (goodTiles): every tile asked by itself
+  function slowGood(type) {
+    const open = (x, y) => inMap(x, y) && city.terrain[idx(x, y)] !== T_WATER && !run.occ[idx(x, y)] && !isRoad(x, y), out = [];
+    const lot = (x, y) => [0, 1, 2, 3].every((k) => open(x + k % 2, y + (k >> 1))) && [0, 1, 2, 3].some((k) => nextToWater(x + k % 2, y + (k >> 1)));
+    for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) if (open(x, y) && (type === 'office' ? slowJobs({ type, up: 0, x, y, connected: true }) === 40 : lot(x, y) || lot(x - 1, y) || lot(x, y - 1) || lot(x - 1, y - 1))) out.push([x, y]);
+    return out.join(' ');
+  }
   function stats() {
     done.stats++;
+    if (done.stats % 4 === 0) for (const type of ['harbour', 'office']) if (goodTiles(type).join(' ') !== slowGood(type)) fail('stats', 'the tiles tinted for ' + type + ' are out of date');
+    const m = moneyAt(city.tax), more = m.income - m.taxRes - m.taxBiz;
+    if (more !== slowEarned() || m.earnHarbour + m.earnHotels !== more) fail('stats', 'the harbour and the hotels earn ' + more + ', should be ' + slowEarned());
+    for (const b of city.buildings) if (def(b).wantsUni && jobsOf(b) !== slowJobs(b)) fail('stats', 'the office at ' + b.x + ',' + b.y + ' has ' + jobsOf(b) + ' jobs, should be ' + slowJobs(b));
     const was = JSON.stringify(city.stats) + run.rev, now = cityDraw(), slow = slowDraw();
     if (now.total !== slow || city.stats.draw !== slow) fail('stats', 'newcomers ' + city.stats.draw + ' / ' + now.total + ', should be ' + slow);
     if (Math.max(0, now.parts.reduce((s, p) => s + p.delta, 0)) !== now.total) fail('stats', 'the parts of the newcomers do not add up');
     cityDraw(city.tax + 3); freeHomes(); homesShort();
     if (JSON.stringify(city.stats) + run.rev !== was) fail('stats', 'asking for the newcomers changed the city');
     let pop = 0, jobs = 0;
-    for (const b of city.buildings) { if (b.type === 'house') pop += b.residents; jobs += jobsOf(b); }
+    for (const b of city.buildings) { if (b.type === 'house') pop += b.residents; jobs += slowJobs(b); }
     const st = city.stats, employed = Math.min(Math.round(pop * WORKER_SHARE), jobs);
     if (st.population !== pop || st.jobs !== jobs || st.employed !== employed) fail('stats', JSON.stringify([st.population, st.jobs, st.employed]) + ', should be ' + JSON.stringify([pop, jobs, employed]));
   }
@@ -158,8 +183,33 @@ vm.runInContext(`var check = (() => {
     else if (!city.flood) startFlood();
     if (Math.random() < 0.04) city.money = -500;               // until the next action: the troubles of a debt
   }
+  // what the city lives on (E1): offices in and out of a university's reach, hotels and a harbour, some with a level; then the university
+  // is closed, opened, moved away and sold, and after each the desks are asked for
+  function trades() {
+    city.cheatUnlockAll = true;
+    city.money = 1e7;
+    const try1 = (type, n) => { const out = []; for (let k = 0; k < 6000 && out.length < n; k++) { const x = randInt(1, 45), y = randInt(1, 45); if (placeCheck(type, x, y).ok) { const b = placeBuilding(type, x, y); updateLinks(); if (b.connected || type === 'harbour') out.push(b); else demolish(b); } } return out; };
+    let near = goodTiles('harbour')[0];
+    if (near && placeCheck('harbour', ...near).ok) placeBuilding('harbour', ...near); else try1('harbour', 1);
+    for (const h of city.buildings.filter((b) => b.type === 'harbour')) for (let x = h.x; x >= 0 && !isRoad(x, h.y - 1); x--) if (inMap(x, h.y - 1) && !run.occ[idx(x, h.y - 1)]) applyLine('road', [[x, h.y - 1]]);
+    const offices = try1('office', 14), hotels = try1('hotel', 4), uni = city.buildings.find((b) => b.type === 'school' && isWorking(b));
+    for (const b of offices.concat(hotels)) if (b.id % 2) upgrade(b);
+    const ask = () => { refreshStats(); stats(); return offices.map((b) => jobsOf(b)).join(); };
+    const seen = new Set([ask()]);
+    if (uni) {
+      while (nextLevelOf(uni) && upgrade(uni));
+      for (const [x, y] of goodTiles('office').slice(0, 3)) { const b = placeBuilding('office', x, y); if (b) offices.push(b); }
+      seen.add(ask());
+      closeBuilding(uni); seen.add(ask());
+      openBuilding(uni); seen.add(ask());
+      startFire(uni); seen.add(ask());
+      uni.fire = 0; run.happyDirty = true; seen.add(ask());
+    }
+    if (uni && seen.size < 2) fail('stats', 'the desks of the offices did not follow the university');
+  }
   function live(kind, seed, years) {
     perfCity(kind, seed);
+    trades();
     perfCity.disasters = true;
     for (let k = 0; k < years * 12 * 20; k++) {
       if (k % 3 === 0) act();

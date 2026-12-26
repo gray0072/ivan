@@ -5,7 +5,7 @@
 // Used by game.js (save, continue), sim/city.js (records on a milestone) and ui/screens.js.
 
 const SAVE_KEY = 'cityBuilder.save.v1';
-const RECORDS_KEY = 'cityBuilder.records.v4';    // v1 … v3: months under older rules (no newcomers; no crowds; five titles), left in the browser
+const RECORDS_KEY = 'cityBuilder.records.v5';    // v1 … v4: months under older rules (no newcomers; no crowds; five titles; no harbour, hotels, offices), left in the browser
 const DIFFICULTY_KEY = 'cityBuilder.difficulty';
 
 const Storage = {

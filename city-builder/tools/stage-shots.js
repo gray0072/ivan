@@ -10,7 +10,9 @@
 // A steps file for tools/cdp.js — run it from the repo's root and read every PNG:
 //
 //   node --experimental-websocket tools/cdp.js city-builder/tools/stage-shots.js <out-dir> --port 9341 --limit 240
-//   SETS=desktop,phone,small,portrait,troubles,ways,titles …    (only some of the groups)
+//   SETS=desktop,phone,small,portrait,troubles,ways,titles,earn …    (only some of the groups)
+//   earn (session E1): the cards of a harbour, a hotel, an office and a factory in every state, the ghosts with what they would earn, the
+//   shore and a university's reach tinted, the budget with its two rows; and by hand: a harbour from its tool to the money
 //   titles: the Next title card at every stage and in every state of a project, the dialog of a title, the end of the game, the
 //   toolbar with every tool and after a title, in EN, RU and SV at 740 × 360 and 390 × 844; and by hand: one window at a time,
 //   a project started from the card, a key builds nothing, the new tools
@@ -26,9 +28,10 @@
 // the game works out (sim/city.js).
 
 const { saveAt } = require('./bot');
+const { placeHarbour } = require('./sim-load');
 
 const STAGES = [['village', 7], ['town', 40], ['city', 100], ['bigcity', 170], ['metropolis', 245], ['late', 285]];
-const SETS = (process.env.SETS || 'desktop,phone,small,portrait,troubles,ways,titles').split(',');
+const SETS = (process.env.SETS || 'desktop,phone,small,portrait,troubles,ways,titles,earn').split(',');
 const MIN_TARGET = 40;
 const ONLY_FAILS = process.env.SHOTS === 'fails';
 
@@ -56,7 +59,9 @@ const AUDIT = `(() => {
   for (const e of boxes) { const r = rect(e); if (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.top < -1) off.push(e.id); }
   for (const a of boxes) for (const b of boxes) { if (a.id >= b.id) continue; const p = rect(a), q = rect(b); if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) over.push(a.id + ' / ' + b.id); }
   const card = document.querySelector('.card:not([hidden])');
-  return { min: Math.round(min), who, cut: cut.slice(0, 6), off, over, scroll: card ? Math.max(0, card.scrollHeight - card.clientHeight) : 0 };
+  // a greyed tool says why (🔒 and a title, or no place): with a price on it, it can be built and must not look closed
+  const grey = [...document.querySelectorAll('.tool.locked')].filter((e) => shown(e) && e.querySelector('.price').textContent.includes('$')).map((e) => e.dataset.tool || e.textContent.trim().slice(0, 20));
+  return { min: Math.round(min), who, grey: grey.slice(0, 6), cut: cut.slice(0, 6), off, over, scroll: card ? Math.max(0, card.scrollHeight - card.clientHeight) : 0 };
 })()`;
 
 module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log, send }) => {
@@ -72,6 +77,7 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
     const bad = [];
     if (r.min < MIN_TARGET) bad.push('a target of ' + r.min + ' px (' + r.who + ')');
     if (r.cut.length) bad.push('cut: ' + r.cut.join(' | '));
+    if (r.grey.length) bad.push('greyed though it can be built: ' + r.grey.join(', '));
     if (r.off.length) bad.push('off screen: ' + r.off.join(', '));
     if (r.over.length) bad.push('covers: ' + r.over.join(', '));
     if (fits && r.scroll > 0) bad.push('the card is ' + r.scroll + ' px too long');
@@ -125,7 +131,7 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
     for (const b of city.buildings.slice()) { b.fire = 0; b.damaged = false; if (b.ruin) removeBuilding(b); } refreshStats();`;
   // one park and one shop for a whole city, no big sight, and work for everybody: the crowd is the strongest cause
   const CROWDED = `city.money = 1e6; city.buildings.filter((q) => ['stadium', 'amusement', 'zoo', 'tvTower'].includes(q.type)).forEach(removeBuilding); for (const t of ['park', 'shop', 'school']) near(city.buildings.filter((q) => q.type === t)).slice(1).forEach(removeBuilding); near(city.buildings.filter((q) => q.type === 'factory')).slice(0, 6).forEach(removeBuilding); updateLinks(); for (let k = 0; k < 40; k++) { refreshStats(); if (city.stats.jobs >= city.stats.workforce) break; const c = [[0, 0], [MAP_SIZE - 2, 0], [0, MAP_SIZE - 2], [MAP_SIZE - 2, MAP_SIZE - 2]]; const f = city.buildings.find((q) => q.type === 'factory' && q.up === 0); if (f) f.up = 1; else if (!put('factory')) break; run.happyDirty = true; } for (const q of city.buildings) q.builtAt = 0; run.happyDirty = true; refreshStats();`;
-  const kindOf = (name) => (name === 'crowd' ? 'leaving' : name.replace('Poor', ''));
+  const kindOf = (name) => (name === 'crowd' || name === 'desks' ? 'leaving' : name === 'hotels' || name === 'port' ? 'loss' : name.replace('Poor', ''));
   const TROUBLES = {
     loss: `city.money = 1e6; for (const t of ["stadium", "school", "airport"]) if (!taken(t)) put(t); while (moneyAt(city.tax).income > moneyAt(city.tax).expense - 420) if (!put('fireStation')) break; for (const b of city.buildings) b.builtAt = 0; city.money = 740;`,
     debt: `city.money = 1e6; put('airport'); refreshStats(); put('stadium'); while (moneyAt(city.tax).income > moneyAt(city.tax).expense - 90) if (!put('fireStation')) break; for (const b of city.buildings) b.builtAt = 0; city.money = -640; city.debtMonths = 1;`,
@@ -135,7 +141,11 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
     leaving: `city.tax = 13; run.happyDirty = true; refreshStats(); const n = city.stats.population; city.pops = [n + 160, n + 100, n + 60, n]; city.money = 3000;`,
     crowd: `${CROWDED} const n = city.stats.population; city.pops = [n + 160, n + 100, n + 60, n]; city.money = 3000;`,
     empty: `city.money = 1e6; for (let k = 0; k < 14; k++) put('house'); city.buildings.filter((b) => b.type === 'park' || b.type === 'shop').slice(3).forEach(removeBuilding); city.tax = 11; city.emptyMonths = 7; city.money = 2600;`,
-    helped: `city.money = 1e6; put('airport'); put('stadium'); while (moneyAt(city.tax).income > moneyAt(city.tax).expense - 90) if (!put('fireStation')) break; refreshStats(); city.money = -2400; regionHelps();`
+    helped: `city.money = 1e6; put('airport'); put('stadium'); while (moneyAt(city.tax).income > moneyAt(city.tax).expense - 90) if (!put('fireStation')) break; refreshStats(); city.money = -2400; regionHelps();`,
+    // session E1: offices with no university, more grand hotels than guests, a port closed while the city loses money
+    desks: `city.money = 1e6; city.tax = 9; city.buildings.filter((q) => q.type === 'factory').forEach(removeBuilding); const s = near(city.buildings.filter((q) => q.type === 'school'))[0]; for (const q of city.buildings) if (q.type === 'school') q.up = 0; updateLinks(); refreshStats(); for (let y = s.y - 9; y < s.y + 11; y++) for (let x = s.x - 9; x < s.x + 11 && city.stats.jobs < city.stats.workforce * 0.75; x++) if (inMap(x, y) && placeCheck('office', x, y).ok && roadsAround({ type: 'office', x, y }).some((i) => run.linked[i])) { const o = placeBuilding('office', x, y); o.up = 1; o.builtAt = 0; refreshStats(); } run.happyDirty = true; refreshStats(); const n = city.stats.population; city.pops = [n + 160, n + 100, n + 60, n]; city.money = 9000;`,
+    hotels: `city.money = 1e7; let q; while (moneyAt(city.tax).income > moneyAt(city.tax).expense - 420 && (q = put('hotel'))) { q.up = 1; q.builtAt = 0; refreshStats(); } while (moneyAt(city.tax).income > moneyAt(city.tax).expense - 420 && city.tax) city.tax--; run.happyDirty = true; city.money = 900;`,
+    port: `city.money = 1e6; const h = city.buildings.find((q) => q.type === 'harbour'); h.up = 1; h.closed = true; run.happyDirty = true; refreshStats(); while (moneyAt(city.tax).income > moneyAt(city.tax).expense - 420) if (!put('fireStation')) break; while (moneyAt(city.tax).income > moneyAt(city.tax).expense - 420 && city.tax) city.tax--; for (const b of city.buildings) b.builtAt = 0; city.money = 3000;`
   };
   // the cards of single buildings: [what is done, the building]
   const CARDS = {
@@ -401,6 +411,104 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
     }
     await titlesByHand(false);
     await titlesByHand(true);
+  }
+
+  // ----- session E1: what the city lives on -----
+  const EARN = `const harbour = () => city.buildings.find((q) => q.type === 'harbour') || (${placeHarbour})({ MAP_SIZE, BUILDINGS, run, city, updateLinks, isRoad, placeCheck, applyLine, placeBuilding });
+    const all = (type) => city.buildings.filter((q) => q.type === type); const old = () => { for (const q of city.buildings) q.builtAt = 0; run.happyDirty = true; refreshStats(); };
+    const far = () => { all('school').forEach((q) => { q.up = 0; }); return put('office'); }; city.money = 1e6;`;
+  // [what is done, the building whose card opens]
+  const EARNERS = {
+    harbour: `const b = harbour(); b.up = 0; old(); city.money = 60000;`,
+    harbourIdle: `const b = harbour(); b.up = 0; all('factory').forEach((q) => { q.closed = true; }); old(); city.money = 60000;`,
+    port: `const b = harbour(); b.up = 1; old(); city.money = 60000;`,
+    hotel: `all('hotel').forEach(removeBuilding); const b = put('hotel'); old(); city.money = 9000;`,
+    hotelsMany: `all('hotel').forEach(removeBuilding); let b; for (let k = 0; k < 10; k++) b = put('hotel'); for (const t of ['stadium', 'amusement', 'zoo', 'tvTower']) all(t).forEach(removeBuilding); old(); city.money = 90000;`,
+    grand: `all('hotel').forEach(removeBuilding); const b = put('hotel'); b.up = 1; old(); city.money = 9000;`,
+    office: `const b = far(); old(); city.money = 9000;`,
+    officeNone: `all('school').forEach(removeBuilding); const b = put('office'); old(); city.money = 9000;`,
+    officeNear: `const s = all('school')[0]; s.up = 1; s.closed = false; updateEffects(); const at = goodTiles('office').find(([x, y]) => placeCheck('office', x, y).ok && roadsAround({ type: 'office', x, y }).some((i) => run.linked[i])); const b = placeBuilding('office', at[0], at[1]); b.up = 1; old(); city.money = 9000;`,
+    skyscraper: `const s = all('school')[0]; s.up = 1; updateEffects(); const at = goodTiles('office').find(([x, y]) => placeCheck('office', x, y).ok && roadsAround({ type: 'office', x, y }).some((i) => run.linked[i])); const b = placeBuilding('office', at[0], at[1]); b.up = 2; old();`,
+    factory: `harbour(); const b = all('factory')[0]; b.up = 0; old(); city.money = 9000;`,
+    modern: `harbour().up = 1; const b = all('factory')[0]; b.up = 1; old(); city.money = 9000;`,
+    plant: `harbour(); const b = all('factory')[0]; b.up = 2; old();`,
+    school: `all('school').forEach((q) => { q.up = 0; }); const b = all('school')[0]; for (let y = b.y - 5, n = 0; y < b.y + 7; y++) for (let x = b.x - 5; x < b.x + 7 && n < 8; x++) if (placeCheck('office', x, y).ok && roadsAround({ type: 'office', x, y }).some((i) => run.linked[i])) { placeBuilding('office', x, y); n++; } old(); city.money = 9000;`
+  };
+  // the ghost of a tool waiting on a phone, or under the mouse
+  const GHOSTS = {
+    hotelFirst: `all('hotel').forEach(removeBuilding); const at = bestLot('hotel'), type = 'hotel';`,
+    hotelMore: `for (let k = 0; k < 6; k++) put('hotel'); const at = bestLot('hotel'), type = 'hotel';`,
+    officeFar: `all('school').forEach((q) => { q.up = 0; }); run.happyDirty = true; const at = bestLot('office'), type = 'office';`,
+    officeGood: `const s = all('school')[0]; s.up = 1; run.happyDirty = true; updateEffects(); const l = goodTiles('office').find(([x, y]) => placeCheck('office', x, y).ok), at = { x: l[0], y: l[1] }, type = 'office';`,
+    harbourShore: `const q = harbour(), at = { x: q.x, y: q.y }, type = 'harbour'; removeBuilding(q); updateLinks();`,
+    harbourInland: `const q = all('harbour')[0]; if (q) removeBuilding(q); updateLinks(); let at = null; const type = 'harbour'; for (let y = 2; y < MAP_SIZE - 2 && !at; y++) for (let x = 2; x < MAP_SIZE - 2 && !at; x++) if (placeCheck('factory', x, y).ok && !onShore(BUILDINGS.harbour, x, y)) at = { x, y };`
+  };
+  const earnAt = async (p, w, h, lang) => {
+    if (w > 1000) await desktop(w, h); else await phone(w, h);
+    await menu(lang);
+    const only = process.env.ONLY && process.env.ONLY.split(',');
+    for (const name in EARNERS) {
+      if (only && !only.includes(name)) continue;
+      await open('city', lang);
+      const r = await ev(`(() => { ${PUT} ${EARN} ${EARNERS[name]} refreshStats(); Info.open(b); Hud.update(); Renderer.centerOn(b.x, b.y); return b.type; })()`);
+      if (typeof r !== 'string' || /Error/.test(r)) fail(p + '-' + name + ': ' + r);
+      await sleep(400);
+      await take(p + '-' + name, { fits: true });
+    }
+    for (const name in GHOSTS) {
+      if (only && !only.includes(name)) continue;
+      await open('city', lang);
+      const r = await ev(`(() => { ${PUT} ${EARN} ${GHOSTS[name]} refreshStats(); city.money = 60000; closeCards(); Toolbar.pick(type); Renderer.centerOn(at.x, at.y); if (${w > 1000}) { const [x, y] = Renderer.mapToScreen(at.x + 0.5, at.y + 0.5); setTimeout(() => Input.handlers.hover(x, y), 100); } else pending = { type, x: at.x, y: at.y }; Hud.update(); return type; })()`);
+      if (typeof r !== 'string' || /Error/.test(r)) fail(p + '-' + name + ': ' + r);
+      await sleep(500);
+      await take(p + '-' + name);
+    }
+    if (only && !only.includes('budget')) return;
+    await open('city', lang);
+    await ev(`(() => { ${PUT} ${EARN} harbour(); if (!all('hotel').length) { put('hotel'); put('hotel'); } old(); monthDisasters = () => {}; monthStep(); refreshStats(); })()`);
+    await budget();
+    await take(p + '-budget');
+    // a map whose shore is full: the tool says so before anybody saves for it
+    await ev(`(() => { closeCards(); for (const q of city.buildings.filter((b) => b.type === 'harbour')) removeBuilding(q); for (const [x, y] of goodTiles('harbour')) city.road[idx(x, y)] = 1; run.linksDirty = true; run.rev++; updateLinks(); Toolbar.refresh(); document.querySelector('[data-tool="harbour"]').scrollIntoView({ inline: 'center' }); Toolbar.pick('harbour'); })()`);
+    await sleep(500);
+    await take(p + '-noshore');
+  };
+  // by hand: the tool, a lot on the shore, the money of the month
+  const harbourByHand = async (touch) => {
+    const press = touch ? tap : click, p = touch ? 'h-touch' : 'h-mouse';
+    if (touch) await phone(740, 360); else { await desktop(1366, 800); await send('Emulation.setEmitTouchEventsForMouse', { enabled: false }); }
+    await menu('en');
+    await open('city', 'en');
+    const is = async (what, js, want = true) => { const got = await ev(js); if (got !== want) fail(p + ': ' + what + ' (' + JSON.stringify(got) + ')'); else log(p + ': ' + what); };
+    const on = async (sel) => { await press(...await ev(`(() => { const e = document.querySelector('${sel}'); if (e.closest('#tools')) e.scrollIntoView({ inline: 'center' }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`)); await sleep(300); };
+    await ev(`(() => { ${PUT} ${EARN} const q = harbour(); window.AT = [q.x, q.y]; removeBuilding(q); updateLinks(); refreshStats(); city.money = 9000; monthDisasters = () => {}; run.speed = 0; Toolbar.refresh(); Renderer.centerOn(AT[0] + 1, AT[1] + 1); })()`);
+    await sleep(500);
+    await on('[data-tool="harbour"]');
+    await is('the harbour is in the hand and the shore is tinted', `Toolbar.tool === 'harbour' && goodTiles('harbour').length > 0`);
+    await ev(`window.SAYS = earnsMore(BUILDINGS.harbour, 'harbour')`);
+    const [x, y] = await ev(`Renderer.mapToScreen(AT[0] + 1, AT[1] + 1)`);
+    if (!touch) { await ev(`Input.handlers.hover(${x}, ${y})`); await sleep(200); await is('its ghost says what it would earn', `document.getElementById('tip').textContent.includes(money(SAYS))`); await take(p + '-tip'); }
+    await press(x, y);
+    await sleep(300);
+    if (touch) { await is('the ghost waits, and says what it would earn', `!!pending && document.getElementById('tip').textContent.includes(money(SAYS))`); await take(p + '-tip'); await on('#placeOk'); }
+    await is('it stands on the shore', `!!standing('harbour') && !Toolbar.tool`);
+    await ev(`refreshStats(); monthStep(); Budget.open()`);
+    await sleep(300);
+    await is('the month brings what the ghost said', `city.stats.earnHarbour === earnings().harbour && city.stats.earnHarbour === SAYS && document.getElementById('budget').textContent.includes(money(SAYS))`);
+    // an office with empty desks leads to its school
+    await ev(`(() => { ${PUT} ${EARN} const s = all('school')[0]; all('school').forEach((q) => { q.up = 0; }); refreshStats(); let b = null; for (let r = 1; !b && r < 9; r++) for (let j = s.y - r; j <= s.y + r && !b; j++) for (let i = s.x - r; i <= s.x + r && !b; i++) if (placeCheck('office', i, j).ok) b = placeBuilding('office', i, j); refreshStats(); closeCards(); Info.open(b); })()`);
+    await sleep(500);
+    await on('#info [data-act="uni"]');
+    await is('Show it: from the office to the school that can be its university', `!!Info.building && Info.building.type === 'school' && /University/.test(document.getElementById('info').textContent)`);
+    await take(p + '-school');
+  };
+  if (SETS.includes('earn')) {
+    for (const lang of (process.env.LANGS || 'en,ru,sv').split(',')) {
+      await earnAt('e-' + lang, 740, 360, lang);
+      await earnAt('f-' + lang, 390, 844, lang);
+      if (lang === 'en') await earnAt('g-' + lang, 1366, 800, lang);
+    }
+    if (!process.env.ONLY) { await harbourByHand(false); await harbourByHand(true); }
   }
 
   if (SETS.includes('desktop')) {

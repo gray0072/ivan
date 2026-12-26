@@ -33,10 +33,12 @@ function open(save, titles) {
   ctx.run('localStorage.setItem(SAVE_KEY, ' + JSON.stringify(save) + '); city = Storage.loadCity(); city.flood = null; for (const b of city.buildings) { b.fire = 0; b.damaged = false; } reindex(); refreshStats();');
   g.month = (n = 1) => { for (let i = 0; i < n; i++) ctx.run('monthStep(); refreshStats();'); };
   g.balance = () => { g.refreshStats(); const m = g.moneyAt(g.city.tax); return m.income - m.expense; };
-  g.put = (type) => {
+  // near: only where that school would reach it as a university
+  g.put = (type, near) => {
     const d = g.BUILDINGS[type];
     g.updateLinks();
     for (let y = 0; y + d.h <= g.MAP_SIZE; y++) for (let x = 0; x + d.w <= g.MAP_SIZE; x++) {
+      if (near && g.distToRect(x + 0.5, y + 0.5, near.x, near.y, 2, 2) > g.LEVELS.school[1].effect.radius) continue;
       if (g.placeCheck(type, x, y).ok && (type === 'airport' || g.roadsAround({ type, x, y }).some((i) => g.run.linked[i]))) return g.placeBuilding(type, x, y);
     }
     return null;
@@ -47,18 +49,25 @@ function open(save, titles) {
 }
 
 // ---------- the troubles, made ----------
+// E1: the city's harbour, or a new one; and a tax low enough for a loss when the map has no lot left for one more station
+const harbour = (g) => g.of('harbour')[0] || load.placeHarbour(g);
+const lose = (g) => { while (g.balance() > -420 && g.city.tax > 0) { g.city.tax--; g.run.happyDirty = true; } };
 const TROUBLES = {
-  loss: (g) => { g.city.money = 1e6; for (const t of ['stadium', 'school', 'airport', 'amusement', 'zoo', 'tvTower']) if (g.balance() > -420 && !g.taken(t)) g.put(t); while (g.balance() > -420 && g.put('fireStation')); g.city.money = 500; },
+  loss: (g) => { g.city.money = 1e6; for (const t of ['stadium', 'school', 'airport', 'amusement', 'zoo', 'tvTower']) if (g.balance() > -420 && !g.taken(t)) g.put(t); while (g.balance() > -420 && g.put('fireStation')); lose(g); g.city.money = 500; },
   debt: (g) => { TROUBLES.loss(g); g.city.money = -640; g.city.debtMonths = 1; },
   burned: (g) => { g.of('house').slice(0, 9).forEach(g.burnDown); g.city.money = 400; },
   damaged: (g) => { g.city.buildings.slice(0, 14).forEach((b) => { b.damaged = b.wet = true; }); g.run.happyDirty = true; g.city.money = 700; },
   leaving: (g) => { g.city.tax = 13; g.of('factory').filter((b, i) => i % 2).forEach((b) => { b.closed = true; }); g.run.happyDirty = true; g.refreshStats(); const n = g.city.stats.population; g.city.pops = [n + 160, n + 90, n + 50, n]; g.city.money = 5000; },
   // one park and one shop for a whole town: the crowd is what drives the people away
   crowd: (g) => { for (const t of ['park', 'shop']) g.of(t).slice(1).forEach(g.demolish); g.city.money = 1e6; while (g.city.stats.jobs < g.city.stats.workforce && g.put('factory')) g.refreshStats(); g.run.happyDirty = true; g.refreshStats(); const n = g.city.stats.population; g.city.pops = [n + 160, n + 90, n + 50, n]; g.city.money = 5000; },
-  empty: (g) => { g.city.money = 1e6; for (let k = 0; k < 14; k++) g.put('house'); g.of('park').slice(2).forEach(g.demolish); g.city.emptyMonths = 7; g.city.money = 2500; }
+  empty: (g) => { g.city.money = 1e6; for (let k = 0; k < 14; k++) g.put('house'); g.of('park').slice(2).forEach(g.demolish); g.city.emptyMonths = 7; g.city.money = 2500; },
+  // session E1: more grand hotels than guests, a port closed while its city needs the money, offices with no university
+  hotels: (g) => { g.city.money = 1e7; let b; while (g.balance() > -420 && (b = g.put('hotel'))) while (g.upgrade(b)); lose(g); g.city.money = 500; },
+  port: (g) => { g.city.money = 1e6; const h = harbour(g); g.upgrade(h); for (const f of g.of('factory')) g.upgrade(f); g.closeBuilding(h); while (g.balance() > -420 && g.put('fireStation')); lose(g); g.city.money = 5000; },
+  desks: (g) => { g.city.money = 1e6; g.city.tax = 9; g.of('factory').forEach(g.demolish); for (const u of g.of('school').slice(1)) g.demolish(u); const s = g.of('school')[0]; if (s && s.up) s.up = 0; g.refreshStats(); while (g.city.stats.jobs < g.city.stats.workforce * 0.75 && g.put('office', s)) g.refreshStats(); g.run.happyDirty = true; g.refreshStats(); const n = g.city.stats.population; g.city.pops = [n + 160, n + 90, n + 50, n]; g.city.money = 9000; }
 };
 // the chip a made trouble comes up as
-const chipOf = (kind) => (kind === 'crowd' ? 'leaving' : kind);
+const chipOf = (kind) => ({ crowd: 'leaving', desks: 'leaving', hotels: 'loss', port: 'loss' }[kind] || kind);
 // the city as it stands, saved and opened again: the same month can be played with and without a way
 const copy = (g) => JSON.stringify(g.city, (k, v) => (ArrayBuffer.isView(v) ? [...v] : v));
 
@@ -75,6 +84,11 @@ for (const level of ['easy', 'medium', 'hard']) for (const kind in TROUBLES) {
     ok(list.some((w) => w.act === 'upgrade'), level + ': the card names the crowd, with the next level as a way out (' + g.wayOut(t).map((w) => w.act + ' ' + (w.type || '') + ' ' + (w.why || '')).join(', ') + ')');
     for (const w of list) { const c = g.crowdOf(w.b); ok(c.crowded && c.visitors === w.n && c.serves === w.all, level + ': ' + w.act + ' says how many visitors ' + w.b.type + ' has: ' + w.n + ' / ' + w.all); }
   }
+  // E1: the first row names what is wrong
+  const acts = g.wayOut(t).map((w) => w.act + ' ' + (w.type || (w.b && w.b.type) || (w.list && w.list[0].type) || '') + ' ' + (w.why || '')).join(', ');
+  if (kind === 'hotels') ok(g.wayOut(t).some((w) => w.act === 'close' && w.list.some((b) => b.type === 'hotel')), level + ': the way out of too many hotels closes some of them (' + acts + ')');
+  if (kind === 'port') ok(/^open harbour/.test(acts), level + ': the first way opens the closed port again (' + acts + ')');
+  if (kind === 'desks') ok(/upgrade school desks/.test(acts), level + ': offices with empty desks: a school becomes a university (' + acts + ')');
   for (let k = 0; k < n; k++) {
     // the same city twice: the second one takes the way
     const a = open(cityAt(level, 70)), b = open(cityAt(level, 70));
@@ -191,14 +205,17 @@ for (const level of ['easy', 'medium', 'hard']) {
   // comes back; burnt, it is rebuilt with its levels for half of it, moved for a fifth, closed and opened with them
   const g = open(cityAt('medium', 70));
   g.city.money = 1e6;
-  for (const type of ['park', 'shop', 'factory', 'school']) {
+  const port = harbour(g), lot = [port.x, port.y];
+  g.demolish(port);
+  const put = (type) => (type === 'harbour' ? g.placeBuilding(type, ...lot) : g.put(type));
+  for (const type of ['park', 'shop', 'factory', 'school', 'office', 'hotel', 'harbour']) {
     const top = g.BUILDINGS[type].levels.length, paid = g.BUILDINGS[type].price + g.BUILDINGS[type].levels.reduce((n, l) => n + l.price, 0), m = g.city.money;
-    const a = g.put(type);
+    const a = put(type);
     while (g.upgrade(a));
     ok(a.up === top && m - g.city.money - paid >= 0 && m - g.city.money - paid < 100, type + ': every level is bought, one after the other, for $' + paid);
     g.demolish(a);
     ok(g.city.money === m, type + ': undone with its levels in its month, all the money is back');
-    const b = g.put(type);
+    const b = put(type);
     while (g.upgrade(b));
     g.month();
     g.burnDown(b);
@@ -209,6 +226,37 @@ for (const level of ['easy', 'medium', 'hard']) {
     ok(g.moveCost(b) === Math.round(paid / 5) && g.demolishCost(b) === -Math.round(paid / 2), type + ': moving costs $' + g.moveCost(b) + ', pulling it down brings $' + -g.demolishCost(b));
     g.demolish(b);
   }
+}
+
+// ---------- E1: what the city lives on ----------
+for (const level of ['easy', 'medium', 'hard']) {
+  // the figure of a ghost and of a card is what the budget then has, and what the month brings
+  const g = open(cityAt(level, 70));
+  g.city.money = 1e6;
+  const earned = () => { g.refreshStats(); const m = g.moneyAt(g.city.tax); return m.earnHarbour + m.earnHotels; };
+  const step = (what, says, make) => { const was = earned(); says = says(); make(); ok(earned() - was === says, level + ': ' + what + ' was to earn $' + says + ' more a month and earns $' + (earned() - was)); };
+  let h = null;
+  const spare = harbour(g), at = [spare.x, spare.y];
+  g.demolish(spare);
+  step('a harbour', () => g.earnsMore(g.BUILDINGS.harbour, 'harbour'), () => { h = g.placeBuilding('harbour', ...at); });
+  for (let k = 0; k < 5; k++) step('hotel ' + (k + 1), () => g.earnsMore(g.BUILDINGS.hotel, 'hotel'), () => g.put('hotel'));
+  step('a stadium for the hotels', () => (g.taken('stadium') ? 0 : g.earnsMore(g.BUILDINGS.stadium, 'stadium')), () => { if (!g.taken('stadium')) g.put('stadium'); });
+  step('a factory for the harbour', () => g.earnsMore(g.BUILDINGS.factory, 'factory'), () => g.put('factory'));
+  step('the port', () => g.earnsOf(g.LEVELS.harbour[1]) - g.earnsOf(g.LEVELS.harbour[0]), () => g.upgrade(h));
+  const hotel = g.of('hotel')[0];
+  step('a grand hotel', () => g.earnsOf(g.LEVELS.hotel[1]) - g.earnsOf(g.LEVELS.hotel[0]), () => g.upgrade(hotel));
+  step('a hotel closed', () => -g.earnsLess(hotel), () => g.closeBuilding(hotel));
+  g.openBuilding(hotel);
+  const m = g.moneyAt(g.city.tax);
+  ok(m.taxRes + m.taxBiz + m.earnHarbour + m.earnHotels === m.income, level + ': the rows of the budget add up to the income of $' + m.income);
+  // a flood leaves the harbour as it is
+  g.startFlood();
+  for (let i = 0; i < 200 && g.city.flood; i++) g.cityUpdate(0.25);
+  ok(!h.damaged && !h.ruin, level + ': a flood does the harbour no harm');
+  // moved along the shore it keeps its level and works as before
+  let to = null;
+  for (let y = 0; y < g.MAP_SIZE && !to; y++) for (let x = 0; x < g.MAP_SIZE && !to; x++) if (g.moveCheck(h, x, y).ok && (Math.abs(x - h.x) > 2 || Math.abs(y - h.y) > 2)) to = [x, y];
+  ok(to && g.onShore(g.def(h), ...to) && g.moveBuilding(h, ...to) && h.up === 1, level + ': a port moves along the shore with its level');
 }
 
 // ---------- a city saved before these rules ----------

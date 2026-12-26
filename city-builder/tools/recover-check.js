@@ -163,6 +163,17 @@ const CASES = [
     wrong: (s) => { away(s, [...of(s.g, 'park').slice(1), ...of(s.g, 'shop').slice(1)]); put(s, 'factory', 3, true); s.g.city.money = 600; } },
   { name: 'third levels a town cannot keep', town: true, months: 12,
     wrong: (s) => { s.g.city.cheatUnlockAll = true; s.g.city.money = 1e6; for (const b of [...of(s.g, 'park'), ...of(s.g, 'shop')]) while (s.g.upgrade(b)); s.g.city.money = 0; } },
+  // ----- session E1: what the city lives on -----
+  { name: 'ten hotels that share the guests of a few sights', town: true, months: 12, built: 'hotel',
+    wrong: (s) => { s.g.city.cheatUnlockAll = true; s.g.city.money = 1e6; put(s, 'hotel', 10); s.g.city.money = 0; } },
+  { name: 'all the work in offices, with no university', town: true, months: 12, built: 'office',
+    wrong: (s) => { s.g.city.cheatUnlockAll = true; s.g.city.money = 1e6; away(s, [...of(s.g, 'factory'), ...of(s.g, 'shop'), ...of(s.g, 'school')]); put(s, 'office', 3); s.g.city.money = 300; } },
+  { name: 'a port, and no factory for it', town: true, months: 12, built: 'harbour',
+    wrong: (s) => { s.g.city.cheatUnlockAll = true; s.g.city.money = 1e6; const h = load.placeHarbour(s.g); if (h) s.g.upgrade(h); away(s, of(s.g, 'factory')); s.g.city.money = 300; } },
+  { name: 'the port that carried the town closed', town: true, months: 12, built: 'harbour',
+    wrong: (s) => { s.g.city.cheatUnlockAll = true; s.g.city.money = 1e6; const h = load.placeHarbour(s.g); if (h) s.g.upgrade(h); put(s, 'fireStation', 6); s.g.refreshStats(); if (h) s.g.closeBuilding(h); s.g.city.money = 0; } },
+  { name: 'skyscrapers and clean plants a town cannot keep', town: true, months: 12, built: 'office',
+    wrong: (s) => { s.g.city.cheatUnlockAll = true; s.g.city.money = 1e6; put(s, 'office', 3); for (const b of [...of(s.g, 'office'), ...of(s.g, 'factory')]) while (s.g.upgrade(b)); s.g.city.money = 0; } },
   // nobody does anything: the region has to help, and the city goes on
   { name: 'doing nothing: a town of stations nobody can pay', town: true, months: 30, wait: true,
     wrong: (s) => { s.g.city.money = 25000; put(s, 'fireStation', 20); s.g.city.money = 0; } }
@@ -183,6 +194,7 @@ function play(c, level) {
   const month = () => { for (let i = 0; i < 40; i++) g.cityUpdate(0.25); if (TRACE && g.city.month % 3 === 0) log.push(st().population + '/$' + Math.round(g.city.money)); };
   const before = c.town ? st().population : 40;
   c.wrong(s);
+  if (c.built && !of(g, c.built).length) throw new Error(c.name + ', ' + level + ': there is no ' + c.built);
   let ran = 0;
   if (TRACE) log.push('start $' + Math.round(g.city.money));
   while (ran < c.months && (c.wait || g.city.debtMonths < 2)) { month(); ran++; }

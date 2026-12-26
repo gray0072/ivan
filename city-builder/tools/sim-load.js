@@ -41,7 +41,8 @@ const API = ['MAP_SIZE', 'T_GRASS', 'T_WATER', 'T_FOREST', 'BUILDINGS', 'LEVELS'
   'coveringStation', 'coveringStations', 'isWorking', 'jobsOf', 'cityDraw', 'averageHappiness', 'freeHomes', 'homesShort', 'UNHAPPY_CITY', 'monthStep', 'cityUpdate', 'cityDate', 'trafficUpdate',
   'startFire', 'startFlood', 'burnDown', 'troubles', 'wayOut', 'takeWay', 'whatIf', 'moneyAt', 'debtAllowed', 'waitMonths', 'homesInReach', 'highwayShare', 'recount', 'ruins', 'rebuild', 'rebuildCost', 'affordable',
   'closeBuilding', 'openBuilding', 'openCost', 'upkeepOf', 'canClose', 'moveCheck', 'moveBlocked', 'moveCost', 'moveBuilding', 'isNew', 'floodDist', 'happinessOf', 'RETURN_MONTHS', 'LOSS_MONTHS', 'REOPEN_MONTHS',
-  'distToRect', 'seededRandom', 'nextTitle', 'needsOf', 'needMet', 'projectDone', 'titleReached', 'projects', 'projectState', 'savingFor', 'setGoal', 'bestLot', 'hasLot', 'taken', 'standing', 'monthBalance'];
+  'distToRect', 'seededRandom', 'nextTitle', 'needsOf', 'needMet', 'projectDone', 'titleReached', 'projects', 'projectState', 'savingFor', 'setGoal', 'bestLot', 'hasLot', 'taken', 'standing', 'monthBalance',
+  'earners', 'earnings', 'earnsMore', 'earnsLess', 'earnsOf', 'savedBy', 'sightsOf', 'guestsOf', 'desksOf', 'desksAt', 'schoolFor', 'goodTiles', 'onShore', 'NATURE_SIGHTS'];     // E1
 
 // opts.set: { NAME: value } replaces top-level numbers of constants.js before it runs ("what if DRAW_BASE were 4");
 // opts.eval: a line of JS run in the context after loading, for the tables ("BUILDINGS.park.upkeep = 15;
@@ -81,6 +82,28 @@ function load(opts = {}) {
   return ctx;
 }
 
+// E1, for the checks: a harbour on the shore lot nearest to a linked road, with the new road it needs; null: there is no way to one
+function placeHarbour(g) {
+  const N = g.MAP_SIZE, d = g.BUILDINGS.harbour, from = new Map(), queue = [];
+  g.updateLinks();
+  const free = (x, y) => x >= 0 && y >= 0 && x < N && y < N && !g.isRoad(x, y) && g.placeCheck('house', x, y).ok;
+  for (let i = 0; i < N * N; i++) if (g.run.linked[i]) { from.set(i, -1); queue.push(i); }
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q], x = i % N, y = (i / N) | 0, path = [];
+    for (let k = i; from.get(k) !== -1; k = from.get(k)) path.unshift([k % N, (k / N) | 0]);
+    for (const [lx, ly] of [[x + 1, y], [x + 1, y - 1], [x - 2, y], [x - 2, y - 1], [x, y + 1], [x - 1, y + 1], [x, y - 2], [x - 1, y - 2]]) {
+      if (!g.placeCheck('harbour', lx, ly).ok || path.some(([px, py]) => px >= lx && px < lx + d.w && py >= ly && py < ly + d.h)) continue;
+      if (path.length) g.applyLine('road', path);
+      const b = g.placeBuilding('harbour', lx, ly);
+      g.updateLinks();
+      return b;
+    }
+    for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) if (free(nx, ny) && !from.has(ny * N + nx)) { from.set(ny * N + nx, i); queue.push(ny * N + nx); }
+  }
+  return null;
+}
+
 module.exports = load;
+module.exports.placeHarbour = placeHarbour;
 module.exports.root = root;
 module.exports.files = files;

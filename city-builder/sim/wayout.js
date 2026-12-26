@@ -148,24 +148,29 @@ function lossOf(b, n) {
     points += h.residents * happy * (happy < 0 ? 1 : share(have, need) - share(have - placesOf(d), need));
   });
   const only = d.draw && !city.buildings.some((o) => o !== b && o.type === b.type && isWorking(o) && def(o).draw >= d.draw);
-  return points / Math.max(1, st.population) / DRAW_HAPPY_PER + (only ? d.draw : 0) + Math.max(0, jobsOf(b) - Math.max(0, st.jobs - st.workforce)) / DRAW_JOBS_PER;
+  // the work it gives, and that of the offices only this university fills
+  return points / Math.max(1, st.population) / DRAW_HAPPY_PER + (only ? d.draw : 0) + Math.max(0, jobsOf(b) + desksBy(b) - Math.max(0, st.jobs - st.workforce)) / DRAW_JOBS_PER;
 }
 // The buildings to close so that the month no longer loses money, those the city misses least for their upkeep first; all
-// that can be closed when even that is not enough
+// that can be closed when even that is not enough. What earns more than it costs (savedBy, sim/economy.js) stays open
 function closeList(deficit) {
-  const list = [], left = city.buildings.filter((b) => canClose(b));
+  const list = [], earn = earners(), left = city.buildings.filter((b) => canClose(b) && savedBy(b, earn) > 0), saved = new Map();
   const n = reachCounts();
   let need = deficit;
   while (need > 0 && left.length) {
     let best = 0, bestV = Infinity;
-    left.forEach((b, i) => { const v = Math.max(0, lossOf(b, n)) / Math.min(upkeepOf(b), need); if (v < bestV || (v === bestV && upkeepOf(b) > upkeepOf(left[best]))) { bestV = v; best = i; } });
+    const wins = left.map((b) => savedBy(b, earn));
+    left.forEach((b, i) => { if (wins[i] <= 0) return; const v = Math.max(0, lossOf(b, n)) / Math.min(wins[i], need); if (v < bestV || (v === bestV && wins[i] > wins[best])) { bestV = v; best = i; } });
+    if (bestV === Infinity) break;
     const b = left.splice(best, 1)[0], d = def(b), r = d.cover || (d.effect && d.effect.radius);
     list.push(b);
-    need -= upkeepOf(b);
+    saved.set(b, wins[best]);
+    need -= wins[best];
+    if (isEarner(d) && isWorking(b)) countIn(earn, d, b.type, -1);
     if (r) eachInReach(b, d, r, (i) => { n[b.type][i] -= placesOf(d); });
   }
   // the ones that turned out not to be needed: the most missed first
-  for (const b of list.slice().sort((p, q) => lossOf(q, n) - lossOf(p, n))) if (need + upkeepOf(b) <= 0) { list.splice(list.indexOf(b), 1); need += upkeepOf(b); }
+  for (const b of list.slice().sort((p, q) => lossOf(q, n) - lossOf(p, n))) if (need + saved.get(b) <= 0) { list.splice(list.indexOf(b), 1); need += saved.get(b); }
   return list;
 }
 
@@ -217,15 +222,16 @@ function sellHomes() {
 // that costs the most
 function sellWays() {
   const out = [], idle = {}, n = reachCounts(), all = city.buildings.filter((b) => !b.ruin && !b.damaged && !b.fire && b.type !== 'house' && b.type !== 'embankment');
-  const st = city.stats;
+  const st = city.stats, earn = earners();
   let free = Math.max(0, st.jobs - st.workforce);
   for (const b of all) {
-    if (def(b).upkeep === 0 || (!b.closed && lossOf(b, n) > 0)) continue;
+    if (def(b).upkeep === 0 || (!b.closed && (savedBy(b, earn) <= 0 || lossOf(b, n) > 0))) continue;
     // its work must not be needed, nor that of the others in the list
     if (jobsOf(b) > free) continue;
     free -= jobsOf(b);
     (idle[b.type + b.up] = idle[b.type + b.up] || []).push(b);
     const d = def(b), r = d.cover || (d.effect && d.effect.radius);
+    if (isEarner(d) && isWorking(b)) countIn(earn, d, b.type, -1);
     if (r && !b.closed) eachInReach(b, d, r, (i) => { n[b.type][i] -= placesOf(d); });      // the next one is asked about without it
   }
   const roads = unusedRoads();
@@ -234,7 +240,7 @@ function sellWays() {
   out.push(sellHomes());
   const year = (w) => -w.cost + w.gain.month * 12;
   out.sort((a, b) => (b ? year(b) : -1) - (a ? year(a) : -1));
-  const dear = all.filter((b) => def(b).upkeep > 0).sort((a, b) => def(b).upkeep - def(a).upkeep || a.id - b.id)[0];
+  const dear = all.filter((b) => def(b).upkeep > 0 && savedBy(b) > 0).sort((a, b) => def(b).upkeep - def(a).upkeep || a.id - b.id)[0];
   if (dear && !Object.values(idle).some((l) => l.includes(dear))) out.push(sellWay([dear], [], 'dear'));
   return out.filter(Boolean);
 }
@@ -242,6 +248,9 @@ function moneyWays(balance) {
   const st = city.stats, ways = [], turns = (w) => w && w.gain.balance >= 0;
   if (balance < 0) {
     const close = closeWay(balance), tax = taxWay(), sell = sellWays();
+    // a harbour or a hotel that is closed and would earn more than it costs
+    const earner = city.buildings.filter((b) => b.closed && !b.ruin && !b.damaged && (def(b).trade || def(b).perGuest) && earnsMore(def(b), b.type) > upkeepOf(b)).sort((a, b) => earnsMore(def(b), b.type) - upkeepOf(b) - earnsMore(def(a), a.type) + upkeepOf(a))[0];
+    if (earner) { const w = way('open', { list: [earner], cost: openCost(earner), gain: whatIf(setClosed([earner], false)) }); if (w.gain.month > 0) ways.push(w); }
     if (turns(close)) ways.push(close);
     if (tax) ways.push(tax);
     ways.push(...sell.slice(0, turns(close) || tax ? 1 : 3));
@@ -275,7 +284,10 @@ function peopleWays() {
     let more = 0, cost = 0;
     for (const b of jobs) if (more < Math.max(1, idle) && cost + openCost(b) <= Math.max(0, city.money)) { list.push(b); more += def(b).jobs; cost += openCost(b); }
     const score = Math.max(st.unemployment * HAPPY_UNEMPLOYMENT, 12) + DRAW_HAPPY_PER * Math.min(DRAW_JOBS_MAX, idle / DRAW_JOBS_PER);
+    // offices with empty desks: the school that becomes their university, when that finds work for half of these people
+    const uni = deskWay();
     if (list.length) add(score, way('open', { list, cost, gain: whatIf(setClosed(list, false)) }));
+    else if (uni && uni.gain.jobs * 2 >= idle) add(score, uni);
     else add(score, pickTool(city.money >= BUILDINGS.factory.price && idle > BUILDINGS.shop.jobs ? 'factory' : 'shop', { why: 'work', n: idle }));
   }
   // smoke: the factory that spoils the most homes, to another place
@@ -295,7 +307,8 @@ function peopleWays() {
   const crowd = crowdLoss();
   if (crowd.points >= 1) {
     const b = crowd.worst, c = crowdOf(b), up = nextLevelOf(b), more = { n: c.visitors, all: c.serves, b, why: 'crowd' };
-    if (levelOpen(up) && upgradeCheck(b)) add(crowd.points, way('upgrade', Object.assign({ cost: up.price, gain: whatIf(setLevel(b, b.up + 1)) }, more)));
+    // (a school that becomes a university for the offices' desks is in the list already)
+    if (levelOpen(up) && upgradeCheck(b) && !out.some((w) => w.act === 'upgrade' && w.b === b)) add(crowd.points, way('upgrade', Object.assign({ cost: up.price, gain: whatIf(setLevel(b, b.up + 1)) }, more)));
     // homes with none of its kind near them ask for one already: the same button once
     if (!out.some((w) => w.act === 'tool' && w.type === b.type)) add(crowd.points * 0.9, pickTool(b.type, Object.assign({ at: b }, more)));
   }
@@ -304,6 +317,17 @@ function peopleWays() {
   if (shut.length) add(5, way('open', { list: shut.slice(0, 1), cost: openCost(shut[0]), gain: whatIf(setClosed(shut.slice(0, 1), false)) }));
   // without a road nothing else helps
   return (share(cut) > 0.3 ? out.slice(0, 1) : out).sort((a, b) => (a.short > 0) - (b.short > 0) || b.score - a.score);
+}
+// a school that becomes a university and so fills the desks of the most offices, or null
+function deskWay() {
+  const empty = new Map();
+  for (const o of city.buildings) {
+    if (!def(o).wantsUni || !isWorking(o) || uniMap[idx(o.x, o.y)]) continue;
+    const s = schoolFor(o), up = s && nextLevelOf(s);
+    if (up && up.teaches && isWorking(s) && levelOpen(up)) empty.set(s, (empty.get(s) || 0) + def(o).jobs - desksOf(o));
+  }
+  const best = [...empty].sort((a, b) => b[1] - a[1] || a[0].id - b[0].id)[0];
+  return best ? way('upgrade', { b: best[0], why: 'desks', n: best[1], cost: nextLevelOf(best[0]).price, gain: whatIf(setLevel(best[0], best[0].up + 1)) }) : null;
 }
 // the house of a list with the most of the others round it: where a park helps the most
 function crowded(list) {

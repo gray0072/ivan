@@ -78,6 +78,12 @@ const Toolbar = (() => {
       Sfx.error();
       return;
     }
+    if (t && city && noShore(t)) {
+      const { w, h } = BUILDINGS[t];
+      Hud.showBanner(tr('No free place {w} × {h} on the shore: move or sell something there.', { w, h }));
+      Sfx.error();
+      return;
+    }
     tool = t;
     refresh();
     if (t) buttons[t].scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -93,16 +99,17 @@ const Toolbar = (() => {
     for (const t of TOOLS) {
       const b = buttons[t], d = info(t);
       const locked = !unlocked(t), later = locked && d.unlock > city.milestone + 1 || taken(t), poor = !locked && t !== 'bulldoze' && (BUILDINGS[t] ? BUILDINGS[t].price : 0) > city.money;
-      const now = [tool === t, locked, later, poor, tr(d.name), tr(d.desc)].join();
+      const full = !later && !!BUILDINGS[t] && noShore(t);      // no place for it: said before the player saves for it
+      const now = [tool === t, locked, later, poor, full, tr(d.name), tr(d.desc)].join();
       if (shown[t] === now) continue;
       shown[t] = now;
       changed = true;
       b.hidden = later;
       b.classList.toggle('on', tool === t);
-      b.classList.toggle('locked', locked);
       b.classList.toggle('poor', poor);
+      b.classList.toggle('locked', locked || full);      // greyed
       b.querySelector('.name').textContent = tr(d.name);
-      b.querySelector('.price').textContent = locked ? '🔒 ' + MILESTONES[d.unlock].icon : price(t);
+      b.querySelector('.price').textContent = locked ? '🔒 ' + MILESTONES[d.unlock].icon : full ? tr('no place') : price(t);
       b.title = tr(d.name) + ' — ' + tr(d.desc) + (locked ? ' (' + tr('opens at {title}', { title: tr(MILESTONES[d.unlock].name) }) + ')' : '');
     }
     if (!changed) return;

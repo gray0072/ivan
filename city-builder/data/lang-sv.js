@@ -438,6 +438,45 @@ const TEXT_SV = {
   'People at work': 'I arbete',   // context: a figure of the finished city: how many residents have a job
   'Go on building': 'Bygg vidare',
 
+  // ---------- E1: what the city lives on ----------
+  'Office': 'Kontor',
+  'Office Tower': 'Kontorstorn',
+  'Skyscraper': 'Skyskrapa',
+  'Harbour': 'Hamn',
+  'Container Port': 'Containerhamn',
+  'Hotel': 'Hotell',   // context: one hotel
+  'Hotels': 'Hotell',   // context: a line of the budget: what all the hotels earn
+  'Grand Hotel': 'Grand Hotel',
+  'High-Tech Plant': 'Högteknologisk fabrik',   // context: the third level of a factory: no smoke
+  'Many clean jobs and no smoke at all: homes may stand next to it.': 'Många rena jobb och ingen rök alls: hus kan stå alldeles intill.',
+  'Many clean jobs on one tile. Far from a university only half of its desks are filled.': 'Många rena jobb på en ruta. Långt från ett universitet är bara hälften av skrivborden bemannade.',
+  'Three times the desks on the same tile.': 'Tre gånger så många skrivbord på samma ruta.',
+  'The skyline is seen from far away: new residents come for it, and one tile gives work to a whole district.': 'Den syns på långt håll: nya invånare flyttar hit för den, och en enda ruta ger jobb åt en hel stadsdel.',
+  'Ships take what the factories make: the more factories and the higher their level, the more money. It stands on the shore, and a flood does it no harm.': 'Fartygen tar det som fabrikerna gör: ju fler fabriker och ju högre nivå, desto mer pengar. Hamnen ligger vid vattnet, och en översvämning skadar den inte.',
+  'Big ships and a tall crane: much more money for everything the factories make.': 'Stora fartyg och en hög kran: mycket mer pengar för allt som fabrikerna gör.',
+  'Guests pay to see the city. More sights bring more guests; more hotels share them.': 'Gäster betalar för att se staden. Fler sevärdheter ger fler gäster; fler hotell delar på dem.',
+  'Suites with a view: every guest pays three times as much.': 'Sviter med utsikt: varje gäst betalar tre gånger så mycket.',
+  'Desks {n} / {m}: no university nearby.': 'Skrivbord {n} / {m}: inget universitet i närheten.',   // context: an office: how many of its jobs are filled
+  'Desks {n} / {m}: a university is near.': 'Skrivbord {n} / {m}: ett universitet ligger nära.',
+  'Build a school here and make it a university.': 'Bygg en skola här och gör den till universitet.',
+  'Build a school': 'Bygg en skola',
+  'It would earn {cost} a month': 'Den skulle tjäna {cost} i månaden',   // context: it: the harbour or the hotel in the hand
+  'One more hotel: {cost} more a month from all hotels': 'Ett hotell till: {cost} mer i månaden från alla hotell',
+  'Its upkeep is {cost}.': 'Underhållet är {cost}.',
+  'The harbour pays': 'Hamnen betalar',   // context: a line of a factory's table, then $ a month
+  'Earns a month': 'Tjänar per månad',
+  'No factory works: the ships have nothing to take.': 'Ingen fabrik är igång: fartygen har inget att hämta.',
+  'Too few guests to pay for it. Hotels: {n}. Sights: {m}.': 'För få gäster för att betala det. Hotell: {n}. Sevärdheter: {m}.',
+  'Close or sell a hotel, or build a new sight.': 'Stäng eller sälj ett hotell, eller bygg en ny sevärdhet.',
+  'A new sight brings more guests.': 'En ny sevärdhet ger fler gäster.',
+  'Goods of the factories': 'Fabrikernas varor',   // context: a harbour's card: how much the factories make, one for every level
+  'Rooms taken': 'Upptagna rum',
+  'Sights of the city': 'Stadens sevärdheter',   // context: a hotel's card: how many there are
+  'No free place {w} × {h} on the shore: move or sell something there.': 'Ingen ledig plats {w} × {h} vid vattnet: flytta eller sälj något där.',
+  'no place': 'ingen plats',   // context: under a tool in place of its price: nowhere to build it
+  'desks it fills in the offices: {n}': 'skrivbord den bemannar på kontoren: {n}',   // context: a school that becomes a university
+  '<b>What the city lives on:</b> taxes are not everything. A harbour on the shore sells what the factories make. Hotels live on guests, and guests come for sights: a stadium, a zoo, a TV tower … Offices give many clean jobs on one tile, but only near a university are all their desks filled.': '<b>Vad staden lever på:</b> inte bara skatter. En hamn vid vattnet säljer det som fabrikerna gör. Hotell lever på gäster, och gästerna kommer för sevärdheterna: en arena, en djurpark, ett tv-torn … Kontor ger många rena jobb på en ruta, men bara nära ett universitet är alla skrivbord bemannade.',
+
   // ---------- how to play ----------
   '<b>Titles:</b> the hamlet becomes a Village, a Town, a City, a Big City, a Metropolis and at last the Capital. Each title opens new buildings. From the Town on it asks not only for residents but also for a project: a school, a stadium, a zoo … Tap the title in the top bar to see what it costs and when you will have the money.': '<b>Titlar:</b> torpet blir en by, en småstad, en stad, en storstad, en metropol och till sist huvudstaden. Varje titel öppnar nya byggnader. Från småstaden krävs inte bara invånare utan också ett projekt: en skola, en arena, en djurpark … Tryck på titeln i översta raden för att se vad det kostar och när pengarna räcker.',
   'Watch out for <b>fires</b> (build fire stations) and spring <b>floods</b> (build embankments on the shore).': 'Se upp för <b>bränder</b> (bygg brandstationer) och <b>översvämningar</b> på våren (bygg vallar vid stranden).',

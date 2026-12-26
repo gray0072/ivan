@@ -5,7 +5,7 @@
 
 // counts up when the rules change so much that the months of older cities cannot be compared with new ones:
 // only a city started under this version sets records (core/storage.js)
-const RULES_VERSION = 4;
+const RULES_VERSION = 5;
 
 // ---------- the map and the camera ----------
 const MAP_SIZE = 48;            // tiles per side
@@ -93,6 +93,13 @@ const CROWD_SIGN = 0.7;         // a sign stands over a service that gives this 
 const CROWD_SIGN_HOMES = 4;     // … and so keeps this many homes near it from growing, or unhappy
 const CROWD_SIGNS = 6;           // … on so many at most, the fullest: one put right makes room for the next
 const CROWD_TELL = 4;           // … and the People card names the crowd when it takes this many points of the average happiness
+
+// ---------- what the city lives on (session E1): guests and hotels, desks and universities (sim/economy.js) ----------
+const NATURE_SIGHTS = 2;        // the river and the forest: every map has them, and guests come to see them
+const GUESTS_PER_SIGHT = 25;    // guests every sight of the city brings …
+const HOTEL_ROOMS = 50;         // … shared alike among the hotels, up to this many in one …
+const HOTELS_SHARE = 2;         // … but never among fewer than this many: a second hotel takes nothing from the first
+const DESKS_ALONE = 0.5;        // the share of an office's jobs that is filled with no university nearby
 
 // ---------- disasters ----------
 const DISASTER_MILESTONE = 1;   // disasters start once the city is a Village

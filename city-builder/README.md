@@ -26,10 +26,11 @@ Open [index.html](index.html) in a browser. There is no build step and no server
 - **Newcomers:** the number next to the population says how many people want to move in every month. Free jobs, happy residents, a bigger title and attractions (the town hall, a stadium, a university, a zoo, an airport) bring more of them. Tap it to see why they come and what to do next. Build homes for them: without a free one they drive on.
 - **Houses** fill up with residents, the happiest houses first. About a third of them work in **shops**, **factories** and the city's services. Too few jobs make everyone unhappy.
 - **Happiness:** parks, shops, schools, a stadium, a zoo, an amusement park and a fire station nearby make a house happier, and a TV tower every house of the city. Factory smoke, airport noise, unemployment and high taxes make it sadder. Tap a house to see what its happiness is made of, or press 😊 to see a face over every house. A ☹️ over a house means that nobody wants to move in: its card says why and what helps.
-- **Upgrades:** tap a building to open its card. Once the city is big enough, most buildings can be upgraded there to better versions on the same spot: a shop into a **Shopping Mall** (many more jobs) and then a **Department Store**, a factory into a **Modern Factory** (twice the jobs, much less smoke), a park into a **Big Park** and a **City Garden**, a fire station into a **Helicopter Fire Station**, a school into a **University**, a stadium into an **Arena** an airport into an **International Airport**, and the Village Hall into the **Town Hall** and the **City Hall**.
+- **Upgrades:** tap a building to open its card. Once the city is big enough, most buildings can be upgraded there to better versions on the same spot: a shop into a **Shopping Mall** (many more jobs) and then a **Department Store**, a factory into a **Modern Factory** (twice the jobs, much less smoke) and a **High-Tech Plant** (no smoke at all), an office into an **Office Tower** and a **Skyscraper**, the harbour into a **Container Port**, a hotel into a **Grand Hotel**, a park into a **Big Park** and a **City Garden**, a fire station into a **Helicopter Fire Station**, a school into a **University**, a stadium into an **Arena** an airport into an **International Airport**, and the Village Hall into the **Town Hall** and the **City Hall**.
 - **Crowds:** a park, a shop, a school and a stadium have room for only so many visitors. When a 👥 sign stands over one, it is too crowded and makes people less happy than it could: upgrade it, or build one more nearby. People in big houses expect more than those in cottages.
 - A full house with happy residents grows: a cottage into a house after three months, a house into an apartment block after six months. For that its residents must be happier still, and it needs a school nearby.
 - **Money:** every month residents and businesses pay taxes and you pay upkeep for roads, parks and services. Tap the money to open the budget and move the tax slider: it shows the money, the happiness and the newcomers each tax brings. Higher taxes bring more money but make people less happy.
+- **What the city lives on:** taxes are not everything, and you choose the rest. A **harbour** on the shore sells what your factories make: the more of them and the higher their level, the more it earns. **Hotels** live on guests who come for the sights: a stadium, a zoo, an amusement park, a TV tower. Too many hotels share the same guests. **Offices** give many clean jobs on one tile, but only near a **university** are all their desks filled. While one of them is in your hand, the map shows the good places, and the ghost says what it would earn.
 - **When something goes wrong** (the money runs out, people leave, homes burn down or stand empty), a ⚠ sign appears under the top bar and a card shows the ways out, each with what it costs and what it brings. Time stands still while you decide.
 - **Debt:** you can drop below $0. If the city stays in debt and still loses money, the region steps in after a few months: it pays the debt, closes your dearest buildings, and for a while fewer people come. The game goes on, but the records show that the city had help, and the help gets smaller every time.
 - **Mistakes can be put right.** On a building's card you can **Close** it (no upkeep until you open it again), **Move** it for a fifth of its price, or **Demolish** it and get half the price back. In the month you built it, **Undo** gives everything back. The bulldozer gives back the whole price of a road.
@@ -38,16 +39,16 @@ Open [index.html](index.html) in a browser. There is no build step and no server
   | Title | Residents | Project | Opens |
   |---|---|---|---|
   | Village | 50 | — | Village Hall, School, Fire Station, Embankment, Big Park |
-  | Town | 300 | a School | Stadium, University, Town Hall, Shopping Mall, Modern Factory, Helicopter Fire Station |
-  | City | 1 500 | a Stadium or a University | Amusement Park, Zoo, TV Tower, Airport, Arena, City Garden |
-  | Big City | 4 000 | an Amusement Park, a Zoo or a TV Tower | Department Store |
-  | Metropolis | 8 000 | an Airport or an Arena | City Hall, International Airport |
+  | Town | 300 | a School | Harbour, Stadium, University, Town Hall, Shopping Mall, Modern Factory, Helicopter Fire Station |
+  | City | 1 500 | a Stadium or a University | Office, Hotel, Amusement Park, Zoo, TV Tower, Airport, Arena, City Garden |
+  | Big City | 4 000 | an Amusement Park, a Zoo or a TV Tower | Office Tower, High-Tech Plant, Container Port, Grand Hotel, Department Store |
+  | Metropolis | 8 000 | an Airport or an Arena | City Hall, Skyscraper, International Airport |
   | **Capital** | 12 000 | the City Hall, the Amusement Park, the Zoo and the TV Tower | fireworks! |
 
   The Capital is the end of the game, about an hour away; after it you can go on building. The fastest time to each title is a record.
-- **One per city:** the Village Hall, the Amusement Park, the Zoo, the TV Tower and the Airport can be built only once. The three big sights cost a lot and bring people from far away, so keep some land free for them.
+- **One per city:** the Village Hall, the Harbour, the Amusement Park, the Zoo, the TV Tower and the Airport can be built only once. The three big sights cost a lot and bring people from far away, so keep some land free for them.
 - **Fires:** a building can catch fire, factories most often, and the fire may jump to its neighbours. A fire station's truck drives along the roads and puts out fires in its area. The helicopter of an upgraded station flies straight there, over everything, and covers twice as far. Without them, the building burns down to ruins. **Rebuild** it from its card for half the price; a house comes back one level lower.
-- **Floods:** in spring the river may flood the shore. An **embankment** on the shore stops the water. Flooded buildings are damaged.
+- **Floods:** in spring the river may flood the shore. An **embankment** on the shore stops the water. Flooded buildings are damaged, all but the harbour.
 - **Damaged** buildings don't work until you repair them, either from the building's card or all at once from the ⚠ card. The residents of a damaged or burnt home wait six months for it.
 - The city saves itself, so you can come back later and press **Continue**.
 
@@ -59,7 +60,7 @@ Open [index.html](index.html) in a browser. There is no build step and no server
 - **Drag** with the Road, Embankment or Bulldozer tool to draw a whole line.
 - With no tool, **click** a building to see its card. **Drag** the map to move it.
 - **Right drag** or the **arrow keys** move the map; the **mouse wheel** zooms.
-- Keys: **R** road, **H** house, **S** shop, **F** factory, **P** park, **E** fire station, **K** embankment, **C** school, **M** stadium, **T** village hall, **U** amusement park, **Z** zoo, **V** TV tower, **A** airport, **B** bulldozer.
+- Keys: **R** road, **H** house, **S** shop, **F** factory, **O** office, **D** harbour, **P** park, **G** hotel, **E** fire station, **K** embankment, **C** school, **M** stadium, **T** village hall, **U** amusement park, **Z** zoo, **V** TV tower, **A** airport, **B** bulldozer.
 - **Space** stops and restarts time; **+** / **−** change the speed (⏸ ▶ ▶▶ ▶▶▶). You can build while time is stopped.
 - **Esc** drops the tool or closes a card; with nothing open it pauses the game.
 

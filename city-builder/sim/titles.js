@@ -61,8 +61,8 @@ function lotFree(x, y, w, h) {
   return true;
 }
 function hasLot(type) {
-  const { w, h } = BUILDINGS[type];
-  for (let y = 0; y + h <= MAP_SIZE; y++) for (let x = 0; x + w <= MAP_SIZE; x++) if (lotFree(x, y, w, h)) return true;
+  const d = BUILDINGS[type], { w, h } = d;
+  for (let y = 0; y + h <= MAP_SIZE; y++) for (let x = 0; x + w <= MAP_SIZE; x++) if (lotFree(x, y, w, h) && (!d.shore || onShore(d, x, y))) return true;
   return false;
 }
 // The free lot a building does the most good on: by a road that leads to the highway if there is one, with the most residents
@@ -73,7 +73,7 @@ function bestLot(type) {
   const n = Math.max(1, homes.length), cx = homes.reduce((s, b) => s + b.x, 0) / n, cy = homes.reduce((s, b) => s + b.y, 0) / n;
   let best = null, bestV = -Infinity;
   for (let y = 0; y + d.h <= MAP_SIZE; y++) for (let x = 0; x + d.w <= MAP_SIZE; x++) {
-    if (!lotFree(x, y, d.w, d.h)) continue;
+    if (!lotFree(x, y, d.w, d.h) || (d.shore && !onShore(d, x, y))) continue;
     const road = roadsAround({ type, x, y }).some((i) => run.linked[i]);
     let v = (road ? 1e6 : 0) - Math.hypot(x + d.w / 2 - cx, y + d.h / 2 - cy) * (road ? 1 : 100);
     if (d.effect && (road || !best)) for (const h of homes) if (distToRect(h.x + 0.5, h.y + 0.5, x, y, d.w, d.h) <= d.effect.radius) v += Math.sign(d.effect.happy) * (h.residents + 1);

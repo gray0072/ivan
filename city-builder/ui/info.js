@@ -46,6 +46,7 @@ const Info = (() => {
     { name: () => tr('Happiness of the houses'), crowd: true, of: (d) => (d.effect ? d.effect.happy : 0), text: signed, better: () => 1 },
     { name: () => tr('Room for visitors'), of: (d) => d.serves || 0, text: number, better: () => 1 },
     { name: () => tr('Newcomers a month'), of: (d) => d.draw || 0, text: signed, better: () => 1 },
+    { name: () => (b.type === 'factory' ? tr('The harbour pays') : tr('Earns a month')), of: (d) => earnsOf(d), text: money, better: () => 1 },
     { name: () => tr('Upkeep a month'), of: upkeepAt, text: money, better: () => -1 }
   ];
   function levelTable({ now, then, crowd }) {
@@ -109,6 +110,30 @@ const Info = (() => {
     const n = { n: number(c.visitors), m: number(c.serves) };
     return box('👥 ' + tr('Visitors {n} / {m}: too crowded.', n) + ' <span class="how">' + tr('The houses get {a} instead of {b}.', { a: signed(c.gives), b: signed(c.happy) }) + ' ' + (canUp ? tr('Upgrade it, or build one more nearby.') : tr('Build one more nearby.')) + '</span>', canUp ? '' : oneMore('default'));
   }
+  // ----- E1: what the city lives on -----
+  // an office with empty desks, a harbour with no goods, a hotel the guests do not pay for
+  function earnTrouble() {
+    const d = def(b);
+    if (d.wantsUni && desksOf(b) < d.jobs) {
+      const s = schoolFor(b);
+      return box('🎓 ' + tr('Desks {n} / {m}: no university nearby.', { n: desksOf(b), m: d.jobs }) + (s ? '' : ' <span class="how">' + tr('Build a school here and make it a university.') + '</span>'),
+        s ? button('uni', tr('Show it') + ': ' + tr(def(s).name), 'default') : button('tool:school', tr('Build a school'), 'default'));
+    }
+    const e = earners();
+    if (d.trade && !e.goods) return box('🏭 ' + tr('No factory works: the ships have nothing to take.'), button('tool:factory', tr('Build a factory'), 'default'));
+    if (d.perGuest && earnsOf(d, e) < upkeepAt(d)) return box('🛏️ ' + tr('Too few guests to pay for it. Hotels: {n}. Sights: {m}.', { n: e.hotels.length, m: sightsOf(e) }) + ' <span class="how">' + (savedBy(b, e) > 0 ? tr('Close or sell a hotel, or build a new sight.') : tr('A new sight brings more guests.')) + '</span>');
+    return '';
+  }
+  // the lines of what earns: a harbour, a hotel
+  function earnRows(canUp) {
+    const d = def(b), e = earners();
+    if (!d.trade && !d.perGuest) return '';
+    const rows = d.trade ? row(tr('Goods of the factories'), number(e.goods)) : row(tr('Rooms taken'), guestsOf(e) + ' / ' + HOTEL_ROOMS) + row(tr('Sights of the city'), sightsOf(e));
+    return rows + (canUp ? '' : row(tr('Earns a month'), money(earnsOf(d, e))));       // else it is a line of the table
+  }
+  // what closing brings a month: the upkeep, less what the city would no longer earn
+  const closeFigure = () => { const v = savedBy(b); return tr('{cost} a month', { cost: (v < 0 ? '' : '+') + money(v) }); };
+
   // what is wrong with the building, with the way out
   function trouble(hp, canUp) {
     if (b.fire) return box('🔥 ' + tr('On fire!'));
@@ -119,6 +144,8 @@ const Info = (() => {
     if (hp && Scene.unwanted(b)) return unwanted(hp);
     const wrong = misplaced();
     if (wrong) return box(wrong);
+    const poor = earnTrouble();
+    if (poor) return poor;
     const c = crowdOf(b);
     return c && c.crowded ? crowdBox(c, canUp) : '';
   }
@@ -142,7 +169,7 @@ const Info = (() => {
     const deed = (act, name, figure, cls, off) => '<button class="btn deed ' + (cls || 'secondary') + '" data-act="' + act + '" tabindex="-1"' + (off ? ' disabled' : '') + '><b>' + name + '</b><span>' + figure + '</span></button>';
     const out = [], back = demolishCost(b), price = def(b).price;
     if (b.ruin) return '<div class="deeds">' + deed('demolish', tr('Clear'), costText(back)) + '</div>';
-    if (canClose(b) && !b.damaged && !b.fire) out.push(deed('shut', tr('Close'), tr('{cost} a month', { cost: '+' + money(upkeepOf(b)) })));
+    if (canClose(b) && !b.damaged && !b.fire) out.push(deed('shut', tr('Close'), closeFigure()));
     if (canMove()) { const cost = moveCost(b); out.push(deed('move', tr('Move'), cost > city.money ? tr('{cost} more needed', { cost: money(cost - city.money) }) : money(cost), wrong ? 'default' : '', cost > city.money)); }
     // what comes back, out of what was paid: the rest is lost
     if (isNew(b)) out.push(deed('demolish', tr('Undo'), costText(back)));
@@ -172,7 +199,7 @@ const Info = (() => {
     } else {
       const visitors = c && !c.crowded ? row(tr('Visitors'), number(c.visitors) + ' / ' + number(c.serves)) : '';
       // the upkeep is a line of the upgrade's table when there is one
-      html = head(tr(d.name), d.jobs && works ? tr('Workers') + ' ' + b.workers + ' / ' + jobsOf(b) : '') + trouble(null, canUp) + visitors +
+      html = head(tr(d.name), d.jobs && works ? tr('Workers') + ' ' + b.workers + ' / ' + jobsOf(b) : '') + trouble(null, canUp) + visitors + (works ? earnRows(canUp) : '') +
         (d.upkeep && !canUp && !b.closed ? row(tr('Upkeep a month'), money(upkeepAt(d))) : '');
     }
     if (canUp) html += '<div class="upgrade"><b>' + tr(next.name) + '</b>' + levelTable(next) + '<p class="desc">' + tr(next.desc) + '</p>' +
@@ -198,6 +225,7 @@ const Info = (() => {
     else if (act === 'demolish') { if (demolish(b)) close(); }
     else if (act === 'move' || act === 'moveSmoker') { const m = act === 'move' ? b : smokers()[0]; if (m) { close(); Info.onMove(m); } }
     else if (act === 'crowd') { const full = fullest(houseHappiness(b)); if (full) Info.onShow(full); }
+    else if (act === 'uni') { const s = schoolFor(b); if (s) Info.onShow(s); }
     else if (act === 'budget') { close(); Budget.open(); }
     else if (act.startsWith('tool:')) Toolbar.pick(act.slice(5), true);          // the pick closes the card
   });

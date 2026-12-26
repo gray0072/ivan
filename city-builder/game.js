@@ -63,6 +63,19 @@ function visitorsHere(g) {
   return n ? tr('Visitors here: {n} / {m}', { n: number(n), m: number(d.serves) }) : '';
 }
 
+// what an office, a harbour or a hotel would do where its ghost stands: { note, warn }
+function earnsHere(g) {
+  const d = moving ? def(moving) : BUILDINGS[g.type];
+  if (d.wantsUni) {
+    const n = desksAt(d, g.x, g.y);
+    return n < d.jobs ? { warn: tr('Desks {n} / {m}: no university nearby.', { n, m: d.jobs }) } : { note: tr('Desks {n} / {m}: a university is near.', { n, m: d.jobs }) };
+  }
+  if (moving || !(d.trade || d.perGuest)) return {};
+  const e = earners(), more = earnsMore(d, g.type, e), cost = Math.round(d.upkeep * DIFFICULTY[city.difficulty].upkeepMul);
+  const text = d.trade ? tr('It would earn {cost} a month', { cost: money(more) }) : e.hotels.length ? tr('One more hotel: {cost} more a month from all hotels', { cost: money(more) }) : tr('It would earn {cost} a month', { cost: money(more) });
+  return more > cost ? { note: text } : { warn: text + '. ' + tr('Its upkeep is {cost}.', { cost: money(cost) }) };
+}
+
 // the price (or why not) next to the pointer, or above a ghost waiting for ✔; a second line warns of a factory's smoke or says how full a service would be
 let tipShown = '';        // the tip as it stands: it is touched only when it changes
 function updateTip(v) {
@@ -78,6 +91,7 @@ function updateTip(v) {
     const smoked = v.ghost.type === 'factory' && v.ghost.ok ? smokeReaches(v.ghost.x, v.ghost.y) : 0;
     if (smoked) warn = tr('Smoke would reach {n} houses', { n: smoked });
     note = v.ghost.ok ? visitorsHere(v.ghost) : '';
+    if (v.ghost.ok || pending) { const e = earnsHere(v.ghost); warn = warn || e.warn || ''; note = note || e.note || ''; }
   }
   if (text && pending) {
     const d = BUILDINGS[pending.type];

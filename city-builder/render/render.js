@@ -809,6 +809,7 @@ const Renderer = (() => {
   let waiting = false;                                  // the next frame must be drawn whatever else (an icon loading, a zoom going on, parts to paint)
   let drawnCity = null, drawnMonth = -1;
 
+  let goodList = null, goodPath = null;          // the tiles where the tool in the hand does well, as one path
   // everything the picture depends on but the time: equal keys give equal pictures
   function viewKey(v) {
     const g = v.ghost, l = v.line, h = v.hover;
@@ -851,6 +852,10 @@ const Renderer = (() => {
       drawReach(d, view.selected.x, view.selected.y);
       outline(view.selected.x, view.selected.y, d.w, d.h, '#ffeb3b', 2.5);
     }
+    // where the tool in the hand does well: the shore for a harbour, a university's reach for an office
+    const good = goodTiles(view.ghost ? view.ghost.type : view.tool);
+    if (good !== goodList) { goodList = good; goodPath = new Path2D(); for (const [x, y] of good || []) diamond(goodPath, x, y); }
+    if (good) { c.fillStyle = 'rgba(120,235,255,0.35)'; c.fill(goodPath); }
     if (view.ghost) {
       const from = view.ghost.b, d = from ? def(from) : BUILDINGS[view.ghost.type];
       if (from) outline(from.x, from.y, d.w, d.h, '#ffeb3b', 2.5);

@@ -23,7 +23,7 @@ const T_GRASS = 0, T_WATER = 1, T_FOREST = 2;
 //   did, for its card), pops (the residents at the last month ends), emptyMonths, told (trouble → { at: the month its card
 //   opened by itself, on: it still goes on }),
 //   stats: { population, jobs, workforce, employed, unemployment, draw (newcomers a month as things stand),
-//            everyHouse (points of happiness for every house: the TV tower), turnedAway (people who found no home last month), thin (only the highway's own share comes), income, expense, taxRes, taxBiz,
+//            everyHouse (points of happiness for every house: the TV tower), turnedAway (people who found no home last month), thin (only the highway's own share comes), income, expense, taxRes, taxBiz, earnHarbour, earnHotels,
 //            upkeepRoads, upkeepBuildings },
 //   flood: null | { reach, level, phase: 'rise' | 'hold' | 'fall', t, dist: Int8Array }
 // }

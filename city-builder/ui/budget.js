@@ -35,6 +35,8 @@ const Budget = (() => {
     put('lastMonth', !city.month ? '' : '<p class="sub">' + tr('Last month') + '</p>' +
       row(tr('Taxes from residents'), st.taxRes) +
       row(tr('Taxes from businesses'), st.taxBiz) +
+      (st.earnHarbour ? row(tr('Harbour'), st.earnHarbour) : '') +
+      (st.earnHotels ? row(tr('Hotels'), st.earnHotels) : '') +
       row(tr('Roads and bridges'), -st.upkeepRoads) +
       row(tr('Parks and services'), -st.upkeepBuildings) +
       row(tr('Left over'), st.income - st.expense, 'total') +

@@ -23,6 +23,11 @@
 //             for this step, unlock = the milestone that allows it; any of upkeep, jobs, effect, serves, cover, heli,
 //             draw, smoke), its name and desc. Its look is the type + 2, 3 … (render/sprites.js).
 //             heli: the station keeps a helicopter that flies straight to the fires in its cover
+// What the city lives on (session E1, sim/economy.js):
+//   goods     what a factory makes, one for every level; trade: $ a month a harbour gets for each of them
+//   sight     guests come to see it (one of each kind counts); perGuest: $ a month a hotel gets for each of its guests
+//   wantsUni  outside the reach of every university only half of its jobs are filled; teaches: this level is a university
+//   dry       a flood does it no harm (and is not stopped by it); shore on a big lot: one of its tiles at least touches water
 
 const BUILDINGS = {
   house: {
@@ -43,11 +48,34 @@ const BUILDINGS = {
   },
   factory: {
     name: 'Factory', w: 2, h: 2, price: 400, upkeep: 0, jobs: 30, unlock: 0, burns: true, key: 'f',
-    effect: { radius: 4, happy: -20 }, smoke: 'dark',
+    effect: { radius: 4, happy: -20 }, smoke: 'dark', goods: 1,
     desc: 'Gives many jobs, but its smoke makes houses nearby unhappy.',
     levels: [{
-      name: 'Modern Factory', price: 1500, unlock: 2, upkeep: 40, jobs: 60, effect: { radius: 3, happy: -12 }, smoke: 'steam',
+      name: 'Modern Factory', price: 1500, unlock: 2, upkeep: 40, jobs: 60, effect: { radius: 3, happy: -12 }, smoke: 'steam', goods: 2,
       desc: 'Twice the jobs, and a filter on the chimney: much less smoke.'
+    }, {
+      name: 'High-Tech Plant', price: 7000, unlock: 4, upkeep: 160, jobs: 130, effect: { radius: 0, happy: 0 }, smoke: '', goods: 3,
+      desc: 'Many clean jobs and no smoke at all: homes may stand next to it.'
+    }]
+  },
+  // ----- E1: the office and the harbour -----
+  office: {
+    name: 'Office', w: 1, h: 1, price: 2000, upkeep: 40, jobs: 40, unlock: 3, burns: true, key: 'o', wantsUni: true,
+    desc: 'Many clean jobs on one tile. Far from a university only half of its desks are filled.',
+    levels: [{
+      name: 'Office Tower', price: 8000, unlock: 4, upkeep: 150, jobs: 120,
+      desc: 'Three times the desks on the same tile.'
+    }, {
+      name: 'Skyscraper', price: 30000, unlock: 5, upkeep: 450, jobs: 300, draw: 2,
+      desc: 'The skyline is seen from far away: new residents come for it, and one tile gives work to a whole district.'
+    }]
+  },
+  harbour: {
+    name: 'Harbour', w: 2, h: 2, price: 4000, upkeep: 100, jobs: 50, unlock: 2, burns: true, shore: true, one: true, dry: true, key: 'd', trade: 15,
+    desc: 'Ships take what the factories make: the more factories and the higher their level, the more money. It stands on the shore, and a flood does it no harm.',
+    levels: [{
+      name: 'Container Port', price: 40000, unlock: 4, upkeep: 300, jobs: 120, trade: 35,
+      desc: 'Big ships and a tall crane: much more money for everything the factories make.'
     }]
   },
   park: {
@@ -81,13 +109,22 @@ const BUILDINGS = {
     desc: 'Houses nearby can grow into apartment blocks.',
     choice: 'Houses near it may grow into apartment blocks.',
     levels: [{
-      name: 'University', price: 4000, unlock: 2, upkeep: 400, jobs: 50, effect: { radius: 12, happy: 15 }, serves: 900, draw: 3,
+      name: 'University', price: 4000, unlock: 2, upkeep: 400, jobs: 50, effect: { radius: 12, happy: 15 }, serves: 900, draw: 3, teaches: true,
       choice: 'No new land: a school becomes one. {draw} newcomers a month.',
       desc: 'New residents come to study here. Many jobs, and houses in a wide area are happier and can grow into apartment blocks.'
     }]
   },
+  // ----- E1: the hotel -----
+  hotel: {
+    name: 'Hotel', w: 1, h: 1, price: 3000, upkeep: 80, jobs: 15, unlock: 3, burns: true, key: 'g', perGuest: 8,
+    desc: 'Guests pay to see the city. More sights bring more guests; more hotels share them.',
+    levels: [{
+      name: 'Grand Hotel', price: 25000, unlock: 4, upkeep: 250, jobs: 40, perGuest: 24,
+      desc: 'Suites with a view: every guest pays three times as much.'
+    }]
+  },
   stadium: {
-    name: 'Stadium', w: 3, h: 3, price: 5000, upkeep: 300, jobs: 30, unlock: 2, burns: true, key: 'm',
+    name: 'Stadium', w: 3, h: 3, price: 5000, upkeep: 300, jobs: 30, unlock: 2, burns: true, key: 'm', sight: true,
     effect: { radius: 10, happy: 15 }, serves: 1500, draw: 3,
     choice: 'Happier houses in a wide area: {happy}. {draw} newcomers a month.',
     desc: 'Football matches! A big happiness bonus for a large area, and new residents come for it.',
@@ -115,25 +152,25 @@ const BUILDINGS = {
       name: 'Town Hall', price: 3500, unlock: 2, upkeep: 100, jobs: 15, draw: 4,
       desc: 'A clock tower over the roofs: even more newcomers.'
     }, {
-      name: 'City Hall', price: 150000, unlock: 5, upkeep: 1000, jobs: 40, draw: 7,
+      name: 'City Hall', price: 150000, unlock: 5, upkeep: 1000, jobs: 40, draw: 7, sight: true,
       desc: 'Columns, a green dome and a golden spike: a Capital needs it.',
       choice: 'The hall gets its dome. {draw} newcomers a month.'
     }]
   },
   amusement: {
-    name: 'Amusement Park', w: 3, h: 3, price: 80000, upkeep: 800, jobs: 40, unlock: 3, burns: true, one: true, key: 'u',
+    name: 'Amusement Park', w: 3, h: 3, price: 80000, upkeep: 800, jobs: 40, unlock: 3, burns: true, one: true, sight: true, key: 'u',
     effect: { radius: 10, happy: 6 }, draw: 6,
     desc: 'Families move here for the big wheel: the most newcomers, and happier houses around.',
     choice: 'The most newcomers: {draw} a month.'
   },
   zoo: {
-    name: 'Zoo', w: 3, h: 3, price: 60000, upkeep: 600, jobs: 30, unlock: 3, burns: true, one: true, key: 'z',
+    name: 'Zoo', w: 3, h: 3, price: 60000, upkeep: 600, jobs: 30, unlock: 3, burns: true, one: true, sight: true, key: 'z',
     effect: { radius: 12, happy: 10 }, draw: 3,
     desc: 'The happiest neighbourhood: a big bonus for the houses in a wide area, and new residents come for it.',
     choice: 'The happiest houses: {happy} for {radius} tiles around.'
   },
   tvTower: {
-    name: 'TV Tower', w: 1, h: 1, price: 70000, upkeep: 600, jobs: 10, unlock: 3, burns: true, one: true, key: 'v',
+    name: 'TV Tower', w: 1, h: 1, price: 70000, upkeep: 600, jobs: 10, unlock: 3, burns: true, one: true, sight: true, key: 'v',
     everyHouse: 3, draw: 2,
     desc: 'Every house in the city is a little happier, wherever it stands. It takes only one tile.',
     choice: 'Every house of the city: {every}. It takes only one tile.'
@@ -143,7 +180,7 @@ const BUILDINGS = {
 // The toolbar, left to right; 'road' and 'bulldoze' are tools, not buildings, and stand at its two ends for good. Between
 // them the parts, a thin line between two: homes and work, leisure, services, the city's own. The order never changes, so
 // a tool keeps its place among the others when a new one opens.
-const TOOL_PARTS = [['house', 'shop', 'factory'], ['park', 'stadium'], ['school', 'fireStation', 'embankment'], ['hall', 'amusement', 'zoo', 'tvTower', 'airport']];
+const TOOL_PARTS = [['house', 'shop', 'factory', 'office', 'harbour'], ['park', 'hotel', 'stadium'], ['school', 'fireStation', 'embankment'], ['hall', 'amusement', 'zoo', 'tvTower', 'airport']];
 const TOOLS = ['road', ...TOOL_PARTS.flat(), 'bulldoze'];
 const TOOL_INFO = {
   road: { name: 'Road', key: 'r', unlock: 0, desc: 'Drag to draw a road. Every building but a park needs one. Over water it is a bridge.' },

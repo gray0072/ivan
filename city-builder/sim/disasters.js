@@ -215,7 +215,7 @@ function floodUpdate(dt) {
     f.level = f.reach * Math.min(1, f.t / FLOOD_RISE_TIME);
     let hit = 0;
     for (const b of city.buildings) {
-      if (b.damaged || b.ruin || b.type === 'embankment') continue;
+      if (b.damaged || b.ruin || b.type === 'embankment' || def(b).dry) continue;
       const d = def(b);
       let wet = false;
       for (let y = b.y; y < b.y + d.h && !wet; y++) for (let x = b.x; x < b.x + d.w && !wet; x++) wet = isFlooded(x, y);
