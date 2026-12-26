@@ -16,7 +16,7 @@
 // e.g. "/ivan/lift-logic/offline.<version>": every app on the shared origin keeps its own and
 // deletes only its own old ones.
 
-const VERSION = "05b8284fb62c";
+const VERSION = "790c577e206e";
 // Paths relative to this folder; './' is the page itself, ?v=N as the page links them.
 const FILES = [
   "./",
@@ -24,7 +24,7 @@ const FILES = [
   "art/flag-gb.svg",
   "art/flag-ru.svg",
   "art/flag-se.svg",
-  "constants.js?v=10",
+  "constants.js?v=11",
   "core/audio.js?v=6",
   "core/cursor.js?v=1",
   "core/events.js?v=1",
@@ -36,8 +36,8 @@ const FILES = [
   "core/utils.js?v=2",
   "data/buildings.js?v=8",
   "data/icons.js?v=6",
-  "data/lang-ru.js?v=11",
-  "data/lang-sv.js?v=11",
+  "data/lang-ru.js?v=12",
+  "data/lang-sv.js?v=12",
   "data/milestones.js?v=2",
   "game.js?v=13",
   "icon-192.png?v=1",
@@ -49,7 +49,7 @@ const FILES = [
   "render/scene.js?v=6",
   "render/sprites-city.js?v=1",
   "render/sprites.js?v=3",
-  "sim/build.js?v=9",
+  "sim/build.js?v=10",
   "sim/city.js?v=12",
   "sim/disasters.js?v=6",
   "sim/economy.js?v=3",
@@ -60,9 +60,9 @@ const FILES = [
   "sim/titles.js?v=2",
   "sim/towers.js?v=1",
   "sim/traffic.js?v=1",
-  "sim/wayout.js?v=5",
+  "sim/wayout.js?v=6",
   "sim/wishes.js?v=2",
-  "styles.css?v=11",
+  "styles.css?v=12",
   "ui/budget.js?v=4",
   "ui/fireworks.js?v=2",
   "ui/hud.js?v=7",
@@ -73,7 +73,7 @@ const FILES = [
   "ui/steps.js?v=3",
   "ui/title.js?v=1",
   "ui/toolbar.js?v=7",
-  "ui/wayout.js?v=4",
+  "ui/wayout.js?v=5",
   "ui/wishes.js?v=1",
 ];
 // false for the root gallery: its scope contains every game's folder, which belong to the games'

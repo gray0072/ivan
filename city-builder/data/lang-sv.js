@@ -321,6 +321,11 @@ const TEXT_SV = {
   'Rebuild the homes: {n}': 'Bygg upp husen igen: {n}',
   'Rebuild all: {n}': 'Bygg upp allt igen: {n}',
   'Repair {n} of {all}': 'Reparera {n} av {all}',
+  'Repair on credit: {n} of {all}': 'Reparera på kredit: {n} av {all}',
+  'Rebuild on credit: {n} of {all}': 'Bygg upp på kredit: {n} av {all}',
+  'debt: {cost}': 'skuld: {cost}',   // context: the debt the city has after it
+  'their people come home: {n}': 'invånare som kommer hem: {n}',
+  'months to pay it back: {n}': 'månader att betala tillbaka: {n}',
   'Repair all: {n}': 'Reparera alla: {n}',
   'Build a wall on this shore': 'Bygg en vall vid den här stranden',
   'still in the water\'s reach: {n} of {all}': 'vattnet når ändå {n} av {all}',

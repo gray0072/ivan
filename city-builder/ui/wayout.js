@@ -94,6 +94,8 @@ const WayOut = (() => {
       }
       case 'rebuild': return [w.n < w.all ? tr('Rebuild {n} of {all}', { n: w.n, all: w.all }) : w.what === 'homes' ? tr('Rebuild the homes: {n}', { n: w.n }) : tr('Rebuild all: {n}', { n: w.n }), pay];
       case 'repair': return [w.n < w.all ? tr('Repair {n} of {all}', { n: w.n, all: w.all }) : tr('Repair all: {n}', { n: w.n }), pay];
+      case 'credit': return [kind === 'burned' ? tr('Rebuild on credit: {n} of {all}', { n: w.n, all: w.all }) : tr('Repair on credit: {n} of {all}', { n: w.n, all: w.all }),
+        [tr('debt: {cost}', { cost: money(w.debt) }), tr('their people come home: {n}', { n: number(w.people) }), ...(w.gain.month > 0 ? [tr('{cost} a month', { cost: signed(w.gain.month) })] : []), tr('months to pay it back: {n}', { n: w.back })]];
       case 'wall': return [tr('Build a wall on this shore'), [...pay, w.n ? tr('still in the water\'s reach: {n} of {all}', { n: w.n, all: w.all }) : tr('no flood gets past it')]];
       case 'place': return [tr('Build a fire station here'), [...pay, tr('it covers {n} of {all}', { n: w.n, all: w.all })]];
       case 'move': return [tr('Move: {name}', { name: tr(def(w.b).name) }), [...pay, tr('houses in its smoke: {n}', { n: w.n })]];
@@ -165,7 +167,7 @@ const WayOut = (() => {
       const damage = t.kind === 'burned' || t.kind === 'damaged', old = told[t.kind];
       if (!damage && !due) continue;
       if (t.kind === 'rising' && !t.wall) continue;        // nothing to decide: its chip is enough
-      if (t.kind === 'debt' && t.balance >= 0) continue;
+      if (t.kind === 'debt' && t.balance >= 0 && !t.slow) continue;
       if (t.kind === 'leaving' && now.some((x) => x.kind === 'helped')) continue;       // it has just been told what comes
       // every flood is told; the others not again within a year, unless the damage is big
       if (old && (old.on || city.month < old.at + (t.kind === 'rising' || damage && t.n >= BIG_DAMAGE ? 0 : TOLD_AGAIN))) continue;

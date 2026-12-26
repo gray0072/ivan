@@ -63,11 +63,17 @@ function shoreHomes(g, n) {
   const [cx, cy] = list[Math.floor(list.length / 2)];
   return list.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy)).slice(0, n).map(([x, y]) => g.placeBuilding('house', x, y));
 }
+// R2: nine full homes and a factory are hit, their people wait already, and there are $10
+function broken(g, hit) { const list = [...g.of('house').sort((a, b) => b.residents - a.residents).slice(0, 9), ...g.of('factory').slice(0, 1)]; list.forEach(hit); g.run.happyDirty = g.run.linksDirty = true; g.month(); g.city.money = 10; }
 const TROUBLES = {
   loss: (g) => { g.city.money = 1e6; for (const t of ['stadium', 'school', 'airport', 'amusement', 'zoo', 'tvTower']) if (g.balance() > -420 && !g.taken(t)) g.put(t); while (g.balance() > -420 && g.put('fireStation')); lose(g); g.city.money = 500; },
   debt: (g) => { TROUBLES.loss(g); g.city.money = -640; g.city.debtMonths = 1; },
   burned: (g) => { g.of('house').slice(0, 9).forEach(g.burnDown); g.city.money = 400; },
   damaged: (g) => { g.city.buildings.slice(0, 14).forEach((b) => { b.damaged = b.wet = true; }); g.run.happyDirty = true; g.city.money = 700; },
+  // session R2: homes people wait for and no money to repair one; a debt that would take years
+  credit: (g) => { broken(g, (b) => { b.damaged = b.wet = true; }); },
+  creditBurnt: (g) => { broken(g, g.burnDown); },
+  slow: (g) => { while (g.balance() > 60 && g.put('fireStation')); while (g.balance() > 0 && g.city.tax > 0) { g.city.tax--; g.run.happyDirty = true; } if (g.balance() <= 0) g.city.tax++; g.run.happyDirty = true; g.city.money = -(g.balance() * 14); },
   // session S3: homes on the shore and a flood that is announced
   rising: (g) => { g.city.money = 50000; shoreHomes(g, 8); g.city.floodNext = { month: g.city.month + 1, reach: 3 }; },
   leaving: (g) => { g.city.tax = 13; g.of('factory').filter((b, i) => i % 2).forEach((b) => { b.closed = true; }); g.run.happyDirty = true; g.refreshStats(); const n = g.city.stats.population; g.city.pops = [n + 160, n + 90, n + 50, n]; g.city.money = 5000; },
@@ -80,7 +86,7 @@ const TROUBLES = {
   desks: (g) => { g.city.money = 1e6; g.city.tax = 9; g.of('factory').forEach(g.demolish); for (const u of g.of('school').slice(1)) g.demolish(u); const s = g.of('school')[0]; if (s && s.up) s.up = 0; g.refreshStats(); while (g.city.stats.jobs < g.city.stats.workforce * 0.75 && g.put('office', s)) g.refreshStats(); g.run.happyDirty = true; g.refreshStats(); const n = g.city.stats.population; g.city.pops = [n + 160, n + 90, n + 50, n]; g.city.money = 9000; }
 };
 // the chip a made trouble comes up as
-const chipOf = (kind) => ({ crowd: 'leaving', desks: 'leaving', hotels: 'loss', port: 'loss' }[kind] || kind);
+const chipOf = (kind) => ({ crowd: 'leaving', desks: 'leaving', hotels: 'loss', port: 'loss', credit: 'damaged', creditBurnt: 'burned', slow: 'debt' }[kind] || kind);
 // the city as it stands, saved and opened again: the same month can be played with and without a way
 const copy = (g) => JSON.stringify(g.city, (k, v) => (ArrayBuffer.isView(v) ? [...v] : v));
 
@@ -97,6 +103,8 @@ for (const level of ['easy', 'medium', 'hard']) for (const kind in TROUBLES) {
     ok(list.some((w) => w.act === 'upgrade'), level + ': the card names the crowd, with the next level as a way out (' + g.wayOut(t).map((w) => w.act + ' ' + (w.type || '') + ' ' + (w.why || '')).join(', ') + ')');
     for (const w of list) { const c = g.crowdOf(w.b); ok(c.crowded && c.visitors === w.n && c.serves === w.all, level + ': ' + w.act + ' says how many visitors ' + w.b.type + ' has: ' + w.n + ' / ' + w.all); }
   }
+  if (/^credit/.test(kind)) ok(g.wayOut(t)[0].act === 'credit' && g.troubles()[0].kind === t.kind, level + ': ' + kind + ': the first chip and its first row put the homes right on credit (' + g.troubles().map((x) => x.kind) + '; ' + g.wayOut(t).map((w) => w.act) + ')');
+  if (kind === 'slow') ok(t.slow && g.wayOut(t)[0].act === 'sell' && -g.wayOut(t)[0].cost >= -g.city.money, level + ': a debt of ' + t.back + ' months: the first way pays it at once ($' + -g.wayOut(t)[0].cost + ' for $' + -g.city.money + ')');
   // E1: the first row names what is wrong
   const acts = g.wayOut(t).map((w) => w.act + ' ' + (w.type || (w.b && w.b.type) || (w.list && w.list[0].type) || '') + ' ' + (w.why || '')).join(', ');
   if (kind === 'hotels') ok(g.wayOut(t).some((w) => w.act === 'close' && w.list.some((b) => b.type === 'hotel')), level + ': the way out of too many hotels closes some of them (' + acts + ')');
@@ -113,7 +121,8 @@ for (const level of ['easy', 'medium', 'hard']) for (const kind in TROUBLES) {
     if (b.city.money !== was.money - w.cost) fail(name + ': it says $' + w.cost + ' and took $' + (was.money - b.city.money));
     if (!w.gain) { if (LIST) console.log('  ' + name + ', $' + w.cost); continue; }
     const now = { month: b.balance() - was.month, draw: b.city.stats.draw - was.draw, jobs: b.city.stats.employed - was.jobs };
-    for (const f in now) if (Math.abs(now[f] - w.gain[f]) > 1) fail(name + ': ' + f + ' ' + now[f] + ', the button said ' + w.gain[f]);
+    // (on credit: the people come home with the month's end)
+    if (w.act !== 'credit') for (const f in now) if (Math.abs(now[f] - w.gain[f]) > 1) fail(name + ': ' + f + ' ' + now[f] + ', the button said ' + w.gain[f]);
     a.month(); b.month();
     // the money of the month that follows, against the same month without it: the people who came or left in it apart
     const net = (q) => q.city.stats.income - q.city.stats.expense, people = Math.abs(b.city.stats.population - a.city.stats.population);
@@ -185,6 +194,33 @@ for (const level of ['easy', 'medium', 'hard']) for (const kind in TROUBLES) {
   all.forEach(g.openBuilding);
   for (let i = 0; i < 40; i++) g.cityUpdate(0.25);
   ok(!g.run.trucks.length && (h.fire > 0 || h.ruin), 'a station opened when it burns does not help at this fire');
+}
+for (const level of ['easy', 'medium', 'hard']) {
+  // R2: a repair on credit is a loan, to the dollar: the same city that had the money for it has that much more in the end
+  const paid = open(cityAt(level, 70)), owes = open(cityAt(level, 70));
+  for (const q of [paid, owes]) { TROUBLES.credit(q); q.refreshStats(); }
+  const w = owes.wayOut(owes.troubles().find((t) => t.kind === 'damaged'))[0], ids = w.list.map((b) => b.id);
+  paid.city.money += 5000;
+  ok(!paid.wayOut(paid.troubles().find((t) => t.kind === 'damaged')).some((q) => q.act === 'credit'), level + ': who can pay is lent nothing');
+  owes.takeWay(w);
+  for (const b of paid.city.buildings) if (ids.includes(b.id)) paid.repair(b);
+  let back = 0;
+  for (let k = 0; k < 24; k++) { if (owes.city.money < 0) back = k + 1; for (const q of [paid, owes]) q.month(); }
+  ok(Math.round(paid.city.money - owes.city.money) === 5000 && paid.city.stats.population === owes.city.stats.population && !owes.city.rescues, level + ': two years later the city that borrowed $' + w.debt + ' is as large, and the money apart is what the other one was given');
+  ok(back <= w.back + 1, level + ': the debt is paid after ' + back + ' months, the button said ' + w.back);
+  // borrowing and leaving the debt to the region (no tax until it steps in): never better than paying it back
+  const leaves = open(cityAt(level, 70));
+  TROUBLES.credit(leaves);
+  leaves.refreshStats();
+  leaves.takeWay(leaves.wayOut(leaves.troubles().find((t) => t.kind === 'damaged'))[0]);
+  const pays = open(copy(leaves));
+  leaves.city.tax = 0;
+  let months = 0;
+  while (!leaves.city.rescues && months < 24) { leaves.month(); months++; }
+  leaves.city.tax = 9;
+  leaves.city.helped.closed.forEach((id) => pays.closeBuilding(pays.city.buildings.find((b) => b.id === id)));
+  pays.month(36); leaves.month(36 - months);
+  ok(leaves.city.rescues === 1 && leaves.city.money < pays.city.money, level + ': three years later the city that left its debt to the region has $' + leaves.city.money + ' and ' + leaves.city.stats.population + ' residents, the one that closed the same buildings and paid it back $' + pays.city.money + ' and ' + pays.city.stats.population);
 }
 for (const level of ['easy', 'medium', 'hard']) {
   // living on the region's help: every debt left to it and everything opened again, against a player who closes what he can't

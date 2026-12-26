@@ -321,6 +321,11 @@ const TEXT_RU = {
   'Rebuild the homes: {n}': 'Восстановить дома: {n}',
   'Rebuild all: {n}': 'Восстановить всё: {n}',
   'Repair {n} of {all}': 'Починить {n} из {all}',
+  'Repair on credit: {n} of {all}': 'Починить в долг: {n} из {all}',
+  'Rebuild on credit: {n} of {all}': 'Восстановить в долг: {n} из {all}',
+  'debt: {cost}': 'долг: {cost}',   // context: the debt the city has after it
+  'their people come home: {n}': 'жителей вернётся домой: {n}',
+  'months to pay it back: {n}': 'месяцев, чтобы вернуть долг: {n}',
   'Repair all: {n}': 'Починить всё: {n}',
   'Build a wall on this shore': 'Построить дамбу на этом берегу',
   'still in the water\'s reach: {n} of {all}': 'вода всё ещё дойдёт до {n} из {all}',

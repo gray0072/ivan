@@ -28,12 +28,14 @@ function manyEmpty(empty, homes) { return empty >= EMPTY_HOMES || (empty >= EMPT
 function forget(n) { if (n && city.pops) city.pops = city.pops.map((p) => p - n); }
 
 // ---------- what is wrong now ----------
+// Order: people who wait for their home come first as soon as one home can be repaired: they pay the taxes that end every other
+// trouble, and they do not wait long. Damage nobody waits for comes after what drives the people away.
 // The troubles, the most pressing first: { kind, … its figures }. Kinds: debt, loss, rising (a flood is announced), burned, damaged, leaving, empty, helped
 function troubles() {
-  const out = [], m = moneyAt(city.tax), balance = m.income - m.expense;
+  const out = [], later = [], m = moneyAt(city.tax), balance = m.income - m.expense;
   if (city.money < 0) {
     out.push(balance < 0 ? { kind: 'debt', money: city.money, balance, left: Math.max(1, debtAllowed() - city.debtMonths) }
-      : { kind: 'debt', money: city.money, balance, back: balance > 0 ? Math.ceil(-city.money / balance) : 0 });
+      : { kind: 'debt', money: city.money, balance, back: balance > 0 ? Math.ceil(-city.money / balance) : 0, slow: savesFor(-city.money) > SLOW_MONTHS });
   } else if (balance < 0) {
     // the people on their way into free homes count: a new street costs money before it brings any
     const coming = Math.min(freeHomes().open, city.stats.draw * 3) * city.tax / 100 * TAX_PER_RESIDENT * DIFFICULTY[city.difficulty].taxMul;
@@ -43,10 +45,16 @@ function troubles() {
   // a flood is announced: what it would damage, the repairs and the people who would have to wait for them
   const wet = city.floodNext ? inDanger() : [];
   if (wet.length) out.push({ kind: 'rising', n: wet.length, homes: wet.filter((b) => b.type === 'house').length, cost: wet.reduce((s, b) => s + repairCost(b), 0), wall: !!wallWay(wet, city.floodNext.reach) });
+  const harm = (list, costOf, t) => {
+    if (!list.length) return;
+    t.wait = longestWait(list);
+    const now = t.wait && (list.some((b) => peopleOf(b) && costOf(b) <= city.money) || creditWay(list));
+    if (now) out.unshift(t); else (t.wait ? out : later).push(t);
+  };
   const burnt = ruins();
-  if (burnt.length) out.push({ kind: 'burned', n: burnt.length, wait: longestWait(burnt) });
+  harm(burnt, rebuildCost, { kind: 'burned', n: burnt.length });
   const hurt = damagedBuildings();
-  if (hurt.length) out.push({ kind: 'damaged', n: hurt.length, wet: hurt.some((b) => b.wet), wait: longestWait(hurt) });
+  harm(hurt, repairCost, { kind: 'damaged', n: hurt.length, wet: hurt.some((b) => b.wet) });
   // fewer people than three months ago, or homes without a road whose people still wait for one
   const pops = city.pops || [], cut = city.buildings.reduce((n, b) => n + (b.connected || b.ruin || b.damaged ? 0 : b.away || 0), 0);
   let now = city.stats.population, was = now + cut;
@@ -56,6 +64,7 @@ function troubles() {
     const n = city.buildings.filter(isEmptyHome).length;
     if (n) out.push({ kind: 'empty', n });
   }
+  out.push(...later);
   if (city.helped && city.helpUntil > city.month) {
     const closed = city.helped.closed.filter((id) => run.byId.has(id) && run.byId.get(id).closed).length;
     const { debt, grant, fewer, months } = city.helped, left = city.helpUntil - city.month;
@@ -98,6 +107,16 @@ const setClosed = (list, on) => () => { const was = list.map((b) => b.closed); f
 const setLevel = (b, up) => () => { const was = b.up; b.up = up; return () => { b.up = was; }; };
 // a service's crowd (crowdOf) if it had `up` levels
 function crowdAt(b, up) { const back = setLevel(b, up)(), c = crowdOf(b); back(); updateEffects(); return c; }
+// damaged and burnt buildings whole again, and their people back in them
+const setWhole = (list) => () => {
+  const was = list.map((b) => [b.damaged, b.ruin, b.closed, b.level, b.residents]);
+  for (const b of list) {
+    if (b.ruin) { b.level = rebuildLevel(b); b.ruin = b.closed = false; }
+    b.damaged = false;
+    if (b.type === 'house') b.residents = Math.min(b.residents + (b.away || 0), HOUSE_CAPACITY[b.level]);
+  }
+  return () => list.forEach((b, i) => { [b.damaged, b.ruin, b.closed, b.level, b.residents] = was[i]; });
+};
 const setTax = (t) => () => { const was = city.tax; city.tax = t; return () => { city.tax = was; }; };
 // sold: gone from the count as a closed building is; the roads leave the upkeep
 const setSold = (list, roads) => () => {
@@ -138,21 +157,28 @@ function reachCounts() {
   }
   return n;
 }
+// (the people who wait for their home count: they need the park and the work when they are back)
+const peopleOf = (b) => (b.type === 'house' ? b.residents + (b.away || 0) : 0);
+function waitingPeople() { return city.buildings.reduce((s, b) => s + (b.away || 0), 0); }
+// jobs nobody of the city needs, also when all who wait are back
+function spareJobs() { return Math.max(0, city.stats.jobs - city.stats.workforce - Math.round(waitingPeople() * WORKER_SHARE)); }
 function lossOf(b, n) {
-  const d = def(b), st = city.stats, r = d.cover || (d.effect && d.effect.radius), happy = d.cover ? HAPPY_FIRE_COVER : d.effect ? d.effect.happy : 0;
-  let points = d.everyHouse ? d.everyHouse * st.population : 0;
+  const d = def(b), all = city.stats.population + waitingPeople(), r = d.cover || (d.effect && d.effect.radius), happy = d.cover ? HAPPY_FIRE_COVER : d.effect ? d.effect.happy : 0;
+  let points = d.everyHouse ? d.everyHouse * all : 0;
   // the visitors for one place now; without b's places the others are that much fuller
-  const c = d.serves ? crowdOf(b) : null, load = c ? c.visitors / c.serves : 0, places = placesMaps[b.type];
+  const places = placesMaps[b.type];
+  let load = 0;
+  if (d.serves && isWorking(b)) eachInReach(b, d, r, (i) => { const h = run.occ[i] && run.byId.get(run.occ[i]); if (h && places && places[i]) load += peopleOf(h) / places[i]; });
   const share = (left, need) => (left <= 0 ? 0 : need > left ? left / need : 1);
   if (r) eachInReach(b, d, r, (i) => {
     const h = run.occ[i] && run.byId.get(run.occ[i]);
-    if (!h || h.type !== 'house' || !h.residents) return;
+    if (!h || !peopleOf(h)) return;
     const have = n[b.type][i], need = load * (places ? places[i] : 0);
-    points += h.residents * happy * (happy < 0 ? 1 : share(have, need) - share(have - placesOf(d), need));
+    points += peopleOf(h) * happy * (happy < 0 ? 1 : share(have, need) - share(have - placesOf(d), need));
   });
   const only = d.draw && !city.buildings.some((o) => o !== b && o.type === b.type && isWorking(o) && def(o).draw >= d.draw);
   // the work it gives, and that of the offices only this university fills
-  return points / Math.max(1, st.population) / DRAW_HAPPY_PER + (only ? d.draw : 0) + Math.max(0, jobsOf(b) + desksBy(b) - Math.max(0, st.jobs - st.workforce)) / DRAW_JOBS_PER;
+  return points / Math.max(1, all) / DRAW_HAPPY_PER + (only ? d.draw : 0) + Math.max(0, jobsOf(b) + desksBy(b) - spareJobs()) / DRAW_JOBS_PER;
 }
 // The buildings to close so that the month no longer loses money, those the city misses least for their upkeep first; all
 // that can be closed when even that is not enough. What earns more than it costs (savedBy, sim/economy.js) stays open
@@ -196,14 +222,15 @@ function closeWay(balance) {
   }
   return way('close', { list, gain, reopen: list.reduce((s, b) => s + openCost(b), 0) });
 }
-// the lowest tax that turns the month, as long as it does not drive the people away
+// the lowest tax that turns the month, as long as it neither drives the people away nor keeps the newcomers out
 function taxWay() {
   for (let t = city.tax + 1; t <= TAX_MAX; t++) {
     const m = moneyAt(t);
     if (m.income < m.expense) continue;
-    let pop = 0, gone = 0;
-    for (const h of city.buildings) if (h.type === 'house' && h.residents) { pop += h.residents; if (h.happy >= LEAVE_HAPPINESS && happinessOf(h, null, t) < LEAVE_HAPPINESS) gone += h.residents; }
-    return gone * 10 > pop ? null : way('tax', { tax: t, gain: whatIf(setTax(t)) });
+    // (a home under MOVE_IN_HAPPINESS takes no newcomers: a town that cannot grow does not get out of its trouble)
+    let all = 0, gone = 0;
+    for (const h of city.buildings) if (h.type === 'house' && h.connected && !h.damaged && !h.ruin) { const n = HOUSE_CAPACITY[h.level]; all += n; if (h.happy >= MOVE_IN_HAPPINESS && happinessOf(h, null, t) < MOVE_IN_HAPPINESS) gone += n; }
+    return gone * 10 > all ? null : way('tax', { tax: t, gain: whatIf(setTax(t)) });
   }
   return null;
 }
@@ -212,11 +239,11 @@ function sellWay(list, roads, what) {
   const cost = list.reduce((s, b) => s + demolishCost(b), 0) - roads.reduce((s, i) => s + roadValue(i), 0);
   return way('sell', { what, list, roads, cost, gain: whatIf(setSold(list, roads)) });
 }
-// the empty homes the next months' newcomers will not fill, the least happy first, and the roads that led only to them
+// the empty homes the newcomers of a year will not fill (those who come once what keeps them away is put right), the least happy first, and the roads that led only to them
 function sellHomes() {
   const empty = city.buildings.filter(isEmptyHome).sort((a, b) => (a.connected - b.connected) || a.happy - b.happy || b.id - a.id);
-  const keep = Math.ceil(city.stats.draw * 2 / HOUSE_CAPACITY[1]);
-  const list = empty.slice(0, Math.max(0, empty.length - Math.max(2, Math.min(keep, Math.floor(empty.length / 2)))));
+  const keep = Math.ceil(Math.max(city.stats.draw, highwayShare() + DRAW_FAME[city.milestone]) * MONTHS_PER_YEAR / HOUSE_CAPACITY[1]);
+  const list = empty.slice(0, Math.max(0, empty.length - keep));
   if (!list.length) return null;
   const before = new Set(unusedRoads());
   return sellWay(list, unusedRoads(new Set(list)).filter((i) => !before.has(i)), 'homes');
@@ -225,8 +252,8 @@ function sellHomes() {
 // that costs the most
 function sellWays() {
   const out = [], idle = {}, n = reachCounts(), all = city.buildings.filter((b) => !b.ruin && !b.damaged && !b.fire && b.type !== 'house' && b.type !== 'embankment');
-  const st = city.stats, earn = earners();
-  let free = Math.max(0, st.jobs - st.workforce);
+  const earn = earners();
+  let free = spareJobs();
   for (const b of all) {
     if (def(b).upkeep === 0 || (!b.closed && (savedBy(b, earn) <= 0 || lossOf(b, n) > 0))) continue;
     // its work must not be needed, nor that of the others in the list
@@ -247,6 +274,23 @@ function sellWays() {
   if (dear && !Object.values(idle).some((l) => l.includes(dear))) out.push(sellWay([dear], [], 'dear'));
   return out.filter(Boolean);
 }
+// Money at once, for a town that would save for years: the roads nobody needs, or the building it misses least that brings
+// `least` $ or more (one that brings `all` $ first; what is closed is not missed at all); null: nothing brings that much
+function cashWay(least, all) {
+  const n = reachCounts(), st = city.stats, spare = spareJobs(), roads = unusedRoads(), paths = roads.reduce((s, i) => s + roadValue(i), 0);
+  if (paths >= all) return sellWay([], roads, 'roads');
+  const list = city.buildings.filter((b) => b.type !== 'house' && b.type !== 'embankment' && !b.ruin && !b.damaged && !b.fire && jobsOf(b) <= spare && !(def(b).trade && isWorking(b)))
+    .map((b) => ({ b, v: -demolishCost(b), loss: b.closed ? 0 : Math.max(0, lossOf(b, n)) }));
+  const one = list.filter((c) => c.v >= least).sort((p, q) => (p.loss > 1) - (q.loss > 1) || (q.v >= all) - (p.v >= all) || p.loss - q.loss || p.v - q.v || p.b.id - q.b.id)[0];
+  if (one && one.loss <= 1) return sellWay([one.b], [], 'cash');
+  // … or several small ones nobody misses, or one that is missed
+  const some = [];
+  let sum = paths;
+  for (const c of list.filter((c) => !c.loss).sort((p, q) => q.v - p.v || p.b.id - q.b.id)) if (sum < least) { some.push(c.b); sum += c.v; }
+  return sum >= least ? sellWay(some, roads, 'cash') : one && one.loss <= st.draw / 2 ? sellWay([one.b], [], 'cash') : null;
+}
+// the months a town would save for $ v at today's balance
+function savesFor(v) { const m = moneyAt(city.tax), left = m.income - m.expense; return left > 0 ? Math.ceil(v / left) : Infinity; }
 function moneyWays(balance) {
   const st = city.stats, ways = [], turns = (w) => w && w.gain.balance >= 0;
   if (balance < 0) {
@@ -258,7 +302,10 @@ function moneyWays(balance) {
     if (tax) ways.push(tax);
     ways.push(...sell.slice(0, turns(close) || tax ? 1 : 3));
     if (close && !turns(close)) ways.push(close);
-  } else ways.push(...sellWays().slice(0, 1));
+  } else {
+    const cash = savesFor(-city.money) > SLOW_MONTHS ? cashWay(-city.money, -city.money * 2) : null;
+    ways.push(...[cash, ...sellWays().slice(0, 1)].filter(Boolean));
+  }
   // a town nobody lives in earns nothing at any tax: what keeps the people away comes first, when that costs no money
   if (balance < 0 && st.population < freeHomes().sad) {
     const why = peopleWays().filter((w) => w.act === 'tax');
@@ -348,11 +395,26 @@ function homesInReach(b) {
 }
 
 // ----- after a fire, after a flood -----
+// The region lends a town that cannot pay for one home its people wait for: these homes and the work these people had are put right now, and
+// the city is in debt. Only as much as the taxes of those who come home pay back within CREDIT_MONTHS, so it is never a gift; null: there is no such work
+function creditWay(all) {
+  const homes = all.filter((b) => b.away);
+  if (!homes.length || homes.some((b) => workCost(b) <= city.money)) return null;
+  let list = workOrder(all, workCost);
+  // up to the last home somebody waits for
+  list = list.slice(0, list.reduce((n, b, i) => (b.away ? i + 1 : n), 0));
+  for (; list.length; list = list.slice(0, Math.floor(list.length / 2))) {
+    if (!list.some((b) => b.away)) return null;
+    const cost = list.reduce((s, b) => s + workCost(b), 0), gain = whatIf(setWhole(list)), debt = cost - city.money, back = gain.balance > 0 ? Math.ceil(debt / gain.balance) : Infinity;
+    if (back <= CREDIT_MONTHS) return Object.assign(way('credit', { list, n: list.length, all: all.length, back, gain, debt, people: list.reduce((s, b) => s + (b.away || 0), 0) }), { cost });
+  }
+  return null;
+}
 function burnedWays() {
-  const all = ruins(), homes = all.filter((b) => b.type === 'house'), ways = [];
+  const all = ruins(), homes = all.filter((b) => b.type === 'house'), credit = creditWay(all), ways = credit ? [credit] : [];
   const some = (list, what) => {
     const p = affordable(list, rebuildCost), none = !p.list.length;
-    ways.push(way('rebuild', { what, list, n: none ? list.length : p.list.length, all: list.length, cost: none ? rebuildCost(affordable(list, rebuildCost, 1e12).list[0]) : p.cost }));
+    ways.push(way('rebuild', { what, list, n: none ? 1 : p.list.length, all: list.length, cost: none ? rebuildCost(affordable(list, rebuildCost, 1e12).list[0]) : p.cost }));
   };
   some(all, 'all');
   if (homes.length && homes.length < all.length) some(homes, 'homes');
@@ -379,7 +441,9 @@ function bestStation(list) {
 }
 function damagedWays() {
   const hurt = damagedBuildings(), p = affordable(hurt, repairCost), none = !p.list.length;
-  const ways = [way('repair', { n: none ? hurt.length : p.list.length, all: hurt.length, cost: none ? Math.min(...hurt.map(repairCost)) : p.cost })];
+  const ways = [way('repair', { n: none ? 1 : p.list.length, all: hurt.length, cost: none ? Math.min(...hurt.map(repairCost)) : p.cost })];
+  const credit = creditWay(hurt);
+  if (credit) ways.unshift(credit);
   const wall = wallWay(hurt.filter((b) => b.wet));
   if (wall) ways.push(wall);
   return ways;
@@ -427,12 +491,21 @@ function wayOut(t) {
     : t.kind === 'leaving' ? peopleWays()
     : t.kind === 'empty' ? [...peopleWays().filter((w) => !w.short).slice(0, 2), sellHomes()].filter(Boolean)
     : helpedWays();
+  // nothing of it can be paid for a long time: what brings the money, before the people who wait are gone
+  if (ways.length && ways.every((w) => w.short) && t.kind !== 'rising' && t.kind !== 'helped') {
+    const least = Math.min(...ways.map((w) => w.short)), all = t.wait ? workOf(t).reduce((s, b) => s + workCost(b), 0) : least;
+    const cash = savesFor(least) > (t.wait ? 1 : SLOW_MONTHS) ? cashWay(least, all) : null;
+    if (cash) ways.push(cash);
+  }
   const list = ways.slice().sort((a, b) => (a.short > 0) - (b.short > 0)), three = list.slice(0, 3);
   // the strongest cause of people leaving is always named, also when the money does not reach yet: small things must not hide it
   const main = t.kind === 'leaving' ? list.reduce((a, b) => (a && a.score >= b.score ? a : b), null) : null;
   if (main && !three.includes(main)) three[2] = main;
   return three;
 }
+
+// what a fire or a flood has left to do
+function workOf(t) { return t.kind === 'burned' ? ruins() : damagedBuildings(); }
 
 // does a way; false for those that need the player's hand on the map (the card starts them)
 function takeWay(w) {
@@ -442,6 +515,7 @@ function takeWay(w) {
   else if (w.act === 'upgrade') upgrade(w.b);
   else if (w.act === 'rebuild') rebuild(w.list);
   else if (w.act === 'repair') repairAll();
+  else if (w.act === 'credit') workOnCredit(w.list);
   else if (w.act === 'wall') { for (const i of w.tiles) if (!placeBuilding('embankment', i % MAP_SIZE, (i / MAP_SIZE) | 0)) break; }
   else if (w.act === 'sell') {
     city.money -= w.cost;

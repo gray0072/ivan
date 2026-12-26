@@ -24,7 +24,7 @@
 //   wishes: the residents' wish beside two ⚠ signs, the goal and a message, folded, with the tool in the hand, met and thanked, every text of it, in
 //   EN, RU and SV at 740 × 360 and 390 × 844; and by hand: no key presses it, a tap leads to the place, the card, the ghost
 //   ways: the way-out card by hand, with a mouse and with a finger: it opens by itself once and over nothing, a key spends
-//   nothing, a tap does what the button says; a building is moved, undone, closed; Show it leads to the crowded service
+//   nothing, a tap does what the button says, also on credit; a building is moved, undone, closed; Show it leads to the crowded service
 //   TABS=6 …         so many tabs of the one Chrome check the parts of the groups at the same time (1: one after the other)
 //   SHOTS=fails …    every screen is checked, but only one that breaks a rule is saved as a picture: a picture takes Chrome
 //                    over a second here, its check 70 ms. For a merge; all of them (over two minutes) when you change a screen
@@ -68,6 +68,10 @@ const AUDIT = `(() => {
   for (const e of boxes) { const r = rect(e); if (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.top < -1) off.push(e.id); }
   for (const a of boxes) for (const b of boxes) { if (a.id >= b.id) continue; const p = rect(a), q = rect(b); if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) over.push(a.id + ' / ' + b.id); }
   const card = document.querySelector('.card:not([hidden])');
+  // the message: as high as its words, and not under or over a card
+  const banner = document.getElementById('banner'), said = banner && shown(banner) && getComputedStyle(banner).opacity !== '0' && banner.textContent.trim() ? rect(banner) : null;
+  if (said && said.height > 150) over.push('the banner is ' + Math.round(said.height) + ' px high');
+  if (said && card) { const q = rect(card); if (said.left < q.right - 1 && q.left < said.right - 1 && said.top < q.bottom - 1 && q.top < said.bottom - 1) over.push('banner / ' + card.id); }
   // a greyed tool says why (🔒 and a title, or no place): with a price on it, it can be built and must not look closed
   const grey = [...document.querySelectorAll('.tool.locked')].filter((e) => shown(e) && e.querySelector('.price').textContent.includes('$')).map((e) => e.dataset.tool || e.textContent.trim().slice(0, 20));
   return { min: Math.round(min), who, grey: grey.slice(0, 6), cut: cut.slice(0, 6), off, over, scroll: card ? Math.max(0, card.scrollHeight - card.clientHeight) : 0 };
@@ -141,13 +145,16 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
     for (const b of city.buildings.slice()) { b.fire = 0; b.damaged = false; if (b.ruin) removeBuilding(b); } refreshStats();`;
   // one park and one shop for a whole city, no big sight, and work for everybody: the crowd is the strongest cause
   const CROWDED = `city.money = 1e6; city.buildings.filter((q) => ['stadium', 'amusement', 'zoo', 'tvTower'].includes(q.type)).forEach(removeBuilding); for (const t of ['park', 'shop', 'school']) near(city.buildings.filter((q) => q.type === t)).slice(1).forEach(removeBuilding); near(city.buildings.filter((q) => q.type === 'factory')).slice(0, 6).forEach(removeBuilding); updateLinks(); for (let k = 0; k < 40; k++) { refreshStats(); if (city.stats.jobs >= city.stats.workforce) break; const c = [[0, 0], [MAP_SIZE - 2, 0], [0, MAP_SIZE - 2], [MAP_SIZE - 2, MAP_SIZE - 2]]; const f = city.buildings.find((q) => q.type === 'factory' && q.up === 0); if (f) f.up = 1; else if (!put('factory')) break; run.happyDirty = true; } for (const q of city.buildings) q.builtAt = 0; run.happyDirty = true; refreshStats();`;
-  const kindOf = (name) => (name === 'crowd' || name === 'desks' ? 'leaving' : name === 'hotels' || name === 'port' ? 'loss' : name.replace('Poor', ''));
+  const kindOf = (name) => (name === 'crowd' || name === 'desks' ? 'leaving' : name === 'hotels' || name === 'port' ? 'loss' : name.replace(/Poor|Credit/, ''));
   const TROUBLES = {
     loss: `city.money = 1e6; for (const t of ["stadium", "school", "airport"]) if (!taken(t)) put(t); while (moneyAt(city.tax).income > moneyAt(city.tax).expense - 420) if (!put('fireStation')) break; for (const b of city.buildings) if (b.type === 'fireStation' && moneyAt(city.tax).income > moneyAt(city.tax).expense - 420) b.up = 1; for (const b of city.buildings) b.builtAt = 0; city.money = 740;`,
     debt: `city.money = 1e6; put('airport'); refreshStats(); put('stadium'); while (moneyAt(city.tax).income > moneyAt(city.tax).expense - 90) if (!put('fireStation')) break; for (const b of city.buildings) b.builtAt = 0; city.money = -640; city.debtMonths = 1;`,
     burned: `houses().slice(0, 9).forEach(burnDown); burnDown(city.buildings.find((b) => b.type === 'shop')); city.money = 4000;`,
     burnedPoor: `houses().slice(0, 9).forEach(burnDown); city.money = 180;`,
     damaged: `near(city.buildings.slice()).slice(0, 22).forEach((b) => { b.damaged = b.wet = true; }); city.money = 900;`,
+    // session R2: nobody can pay for one home, and the people wait
+    damagedCredit: `const hit = near(city.buildings.slice()).slice(0, 22); hit.forEach((b) => { b.damaged = b.wet = true; }); run.happyDirty = true; monthDisasters = () => {}; monthStep(); city.money = 20;`,
+    burnedCredit: `houses().slice(0, 9).forEach(burnDown); monthDisasters = () => {}; monthStep(); city.money = 20;`,
     leaving: `city.tax = 13; run.happyDirty = true; refreshStats(); const n = city.stats.population; city.pops = [n + 160, n + 100, n + 60, n]; city.money = 3000;`,
     crowd: `${CROWDED} const n = city.stats.population; city.pops = [n + 160, n + 100, n + 60, n]; city.money = 3000;`,
     empty: `city.money = 1e6; for (let k = 0; k < 14; k++) put('house'); city.buildings.filter((b) => b.type === 'park' || b.type === 'shop').slice(3).forEach(removeBuilding); city.tax = 11; city.emptyMonths = 7; city.money = 2600;`,
@@ -239,6 +246,14 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
     await on('#wayout .way.first');
     await sleep(400);
     await is('its first way rebuilds them all, the card goes and time runs again', `!ruins().length && !WayOut.isOpen && run.speed === 1`);
+    // session R2: no money for one home: its people come home on credit, and the city is in debt until they have paid it
+    await ev(`(() => { ${PUT} ${TROUBLES.damagedCredit} refreshStats(); window.WET = city.buildings.filter((b) => b.damaged && b.away); window.OWES = 20 - wayOut(troubles().find((t) => t.kind === 'damaged'))[0].cost; run.speed = 0; Hud.update(); })()`);
+    await on('.wayChip');
+    await is('nothing in hand: the first sign is the homes people wait for, its first way is on credit', `WayOut.kind === 'damaged' && /on credit/.test(document.querySelector('#wayout .way.first').textContent)`);
+    await on('#wayout .way.first');
+    await is('a tap repairs them, and the city owes it', `city.money === OWES && city.money < 0 && !city.buildings.some((b) => b.away && b.damaged)`);
+    await ev(`monthStep(); refreshStats(); WayOut.close()`);
+    await is('a month later they are home', `WET.length > 5 && WET.every((b) => b.residents > 0 && (!b.away || b.level < b.was))`);      // a house that burnt before is a level lower: the rest of its people wait until it grows
     // a building is moved
     await ev(`(() => { run.speed = 0; city.money = 5000; const b = window.T = city.buildings.find((q) => q.type === 'school' && !moveBlocked(q)); b.builtAt = 0; Info.open(b); })()`);
     await sleep(500);

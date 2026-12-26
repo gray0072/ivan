@@ -232,12 +232,25 @@ function repair(b) {
 }
 function damagedBuildings() { return city.buildings.filter((b) => b.damaged && !b.fire && !b.ruin); }
 function repairAllCost() { return damagedBuildings().reduce((s, b) => s + repairCost(b), 0); }
-// what the money covers of a list of works: the homes first, the cheapest first → { list, cost, all, rest ($ for the others) }
+// The order in which a list of works is done when the money does not cover all: the homes with the most people waiting for them
+// first, and with them the work these people had, the cheapest a job first (who comes home to no work leaves again); then the rest,
+// the homes first and the cheapest first
+function workOrder(list, costOf) {
+  const order = list.slice().sort((a, b) => (b.type === 'house') - (a.type === 'house') || (b.away || 0) - (a.away || 0) || costOf(a) - costOf(b) || a.id - b.id);
+  const work = order.filter((b) => def(b).jobs).sort((a, b) => costOf(a) / def(a).jobs - costOf(b) / def(b).jobs), out = new Set();
+  let people = city.stats.population, jobs = city.stats.jobs;
+  for (const b of order) {
+    if (b.away) for (people += b.away; work.length && people * WORKER_SHARE > jobs; jobs += def(work[0]).jobs, out.add(work.shift()));
+    out.add(b);
+  }
+  return [...out];
+}
+// what the money covers of a list of works, in that order (what is too dear is left out, not all that comes after it) → { list, cost, all, rest ($ for the others) }
 function affordable(list, costOf, money = city.money) {
-  const order = list.slice().sort((a, b) => (b.type === 'house') - (a.type === 'house') || costOf(a) - costOf(b) || a.id - b.id);
+  const order = workOrder(list, costOf);
   const out = [];
   let cost = 0, rest = 0;
-  for (const b of order) { const c = costOf(b); if (!rest && cost + c <= money) { cost += c; out.push(b); } else rest += c; }
+  for (const b of order) { const c = costOf(b); if (cost + c <= money) { cost += c; out.push(b); } else rest += c; }
   return { list: out, cost, all: list.length, rest };
 }
 // repairs as many as the money allows; the event says how many are left and what they need
@@ -265,21 +278,33 @@ function demolish(b) {
 function rebuildCost(b) { return Math.round(def(b).price * REBUILD_SHARE); }
 function rebuildLevel(b) { return b.type === 'house' ? Math.max(1, (b.was || 1) - 1) : b.level; }
 function ruins() { return city.buildings.filter((b) => b.ruin); }
+function raise(b) {
+  b.level = rebuildLevel(b);
+  b.ruin = b.closed = false;
+  b.sadMonths = 0;
+  b.happyMonths = b.type === 'house' ? Math.max(Math.floor(GROW_AFTER[b.level] / 2), GROW_AFTER[b.level] - 3) : 0;   // it grows back sooner than a new one, within RETURN_MONTHS
+  b.builtAt = -1;                              // half the price was paid: an undo must not give the whole price
+}
 function rebuild(list) {
   const p = affordable(list.filter((b) => b.ruin), rebuildCost);
-  for (const b of p.list) {
-    b.level = rebuildLevel(b);
-    b.ruin = b.closed = false;
-    b.sadMonths = 0;
-    b.happyMonths = b.type === 'house' ? Math.max(Math.floor(GROW_AFTER[b.level] / 2), GROW_AFTER[b.level] - 3) : 0;   // it grows back sooner than a new one, within RETURN_MONTHS
-    b.builtAt = -1;                            // half the price was paid: an undo must not give the whole price
-  }
+  p.list.forEach(raise);
   city.money -= p.cost;
   if (p.list.length) {
     run.linksDirty = true;
     GameEvents.emit('rebuilt', { count: p.list.length, all: p.all, rest: p.rest && p.rest - city.money });
   } else if (p.all) refuse(tooDear(p.rest));
   return p.list.length;
+}
+
+// Ruins and damaged buildings put right on credit: the money goes below zero for it. Only the way-out card offers it, and only for
+// what pays it back soon (creditWay in sim/wayout.js)
+function workCost(b) { return b.ruin ? rebuildCost(b) : repairCost(b); }
+function workOnCredit(list) {
+  const burnt = list.some((b) => b.ruin), cost = list.reduce((s, b) => s + workCost(b), 0);
+  for (const b of list) if (b.ruin) raise(b); else mend(b);
+  city.money -= cost;
+  run.linksDirty = true;
+  GameEvents.emit(burnt ? 'rebuilt' : 'repaired', { count: list.length, all: list.length, rest: 0 });
 }
 
 // ---------- closed: no upkeep, no jobs, no effect; nothing paid for it is lost ----------

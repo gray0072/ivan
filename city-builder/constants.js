@@ -44,12 +44,14 @@ const REOPEN_MONTHS = 3;        // opening a closed building again costs this ma
 const CREW_MONTHS = 2;          // … and the firefighters of a station opened again are back in this many months: a closed
                                 // station opened when it burns must not be cheaper than one that is kept
 const RETURN_MONTHS = 6;        // the residents of a damaged, burnt or cut-off house wait this many months for it
+const CREDIT_MONTHS = 24;       // homes their people wait for are repaired on credit when these people pay it back in this many months
 const RESCUE_EMPTY = 600;       // $ the region leaves a city with no residents at least: a shop and three houses, so it can always start again
 const DEBT_MONTHS_MIN = 2;      // the region steps in a month sooner after each rescue, but never sooner than this: fewer
                                 // months of unpaid upkeep than REOPEN_MONTHS, so living on rescues does not pay
 
 // ---------- troubles: when the ⚠ chip and the way-out card speak up (sim/wayout.js) ----------
 const LOSS_MONTHS = 12;         // the city loses money every month and what it has lasts fewer months than this
+const SLOW_MONTHS = 12;         // saving for the way out, or paying the debt back, would take longer than this: the card says what brings money at once
 const LEAVING_MONTHS = 3;       // fewer residents than this many months ago …
 const LEAVING_SHARE = 0.04;     // … by this share of them (and by LEAVING_MIN people)
 const LEAVING_MIN = 3;

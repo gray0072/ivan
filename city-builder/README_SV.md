@@ -52,7 +52,7 @@ Spelet finns på engelska, ryska och svenska: välj språk högst upp på starts
 - **En per stad:** bystugan, hamnen, nöjesparken, djurparken, tv-tornet och flygplatsen kan bara byggas en gång. Nöjesparken, djurparken och tv-tornet kostar mycket men lockar folk långt ifrån, så spara plats åt dem.
 - **Bränder:** en byggnad kan börja brinna, oftast en fabrik, och elden kan sprida sig till grannarna. Brandbilen från en brandstation kör längs vägarna och släcker bränder i sitt område. Helikoptern från en uppgraderad station flyger raka vägen dit, över allt, och når dubbelt så långt. Utan hjälp brinner byggnaden ner till ruiner. **Bygg upp** den igen från dess kort för halva priset; ett hus kommer tillbaka en nivå lägre.
 - **Översvämningar:** på våren kan vattnet svämma över stranden. Spelet säger till en månad före, så du hinner bygga en mur: en **vall** på stranden stoppar vattnet. Översvämmade byggnader skadas, alla utom hamnen och stranden.
-- **Skadade** byggnader fungerar inte förrän du lagar dem, på byggnadens kort eller alla på en gång från ⚠-kortet. De som bor i ett skadat eller nerbrunnet hem väntar på det i sex månader.
+- **Skadade** byggnader fungerar inte förrän du lagar dem, på byggnadens kort eller alla på en gång från ⚠-kortet. De som bor i ett skadat eller nerbrunnet hem väntar på det i sex månader. Inga pengar alls? ⚠-kortet reparerar deras hem på kredit, och deras skatter betalar tillbaka.
 - Staden sparas av sig själv, så du kan komma tillbaka senare och trycka på **Fortsätt**.
 
 ## Kontroller

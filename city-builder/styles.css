@@ -661,7 +661,8 @@ body:has(#confirmBar:not([hidden])) #banner { bottom: calc(var(--bar, 100px) + 8
 }
 @media (max-width: 700px) and (min-height: 501px) {
   /* the card fills the bottom of the screen: a message goes to the top */
-  body:has(.card:not([hidden])) #banner { bottom: auto; top: calc(var(--hud, 96px) + 54px); }
+  /* (!important: the wish, the goal and the strip lift the message with stronger selectors, and with both a top and a bottom it is stretched) */
+  body:has(.card:not([hidden])) #banner { bottom: auto !important; top: calc(var(--hud, 96px) + 54px); }
 }
 
 /* ---------- a crowded service, named in the card of a house and of the people ---------- */

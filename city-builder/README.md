@@ -52,7 +52,7 @@ Open [index.html](index.html) in a browser. There is no build step and no server
 - **One per city:** the Village Hall, the Harbour, the Amusement Park, the Zoo, the TV Tower and the Airport can be built only once. The three big sights cost a lot and bring people from far away, so keep some land free for them.
 - **Fires:** a building can catch fire, factories most often, and the fire may jump to its neighbours. A fire station's truck drives along the roads and puts out fires in its area. The helicopter of an upgraded station flies straight there, over everything, and covers twice as far. Without them, the building burns down to ruins. **Rebuild** it from its card for half the price; a house comes back one level lower.
 - **Floods:** in spring the water may flood the shore. The game tells you a month before, so you have time to build a wall: an **embankment** on the shore stops the water. Flooded buildings are damaged, all but the harbour and the beach.
-- **Damaged** buildings don't work until you repair them, either from the building's card or all at once from the ⚠ card. The residents of a damaged or burnt home wait six months for it.
+- **Damaged** buildings don't work until you repair them, either from the building's card or all at once from the ⚠ card. The residents of a damaged or burnt home wait six months for it. No money at all? The ⚠ card repairs their homes on credit, and their taxes pay it back.
 - The city saves itself, so you can come back later and press **Continue**.
 
 ## Controls

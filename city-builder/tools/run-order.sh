@@ -20,6 +20,7 @@ run(){ # starts a check in the background, waiting for a free place first
 for f in $G/tools/*-check.js; do
   [ -e "$f" ] || continue
   grep -q 'module.exports = async ({' "$f" && continue
+  [ "$f" = $G/tools/recover-check.js ] && continue
   run "$f"
 done
 run tools/i18n-check.js $G
@@ -28,6 +29,9 @@ run tools/icons-build.js $G --check
 run tools/readme-games.js --check
 echo "== syntax"
 node -e "const fs=require('fs'),vm=require('vm');let n=0;for(const f of process.argv.slice(1)){const s=fs.readFileSync(f,'utf8').replace(/^#!.*/,'');try{new vm.Script('(async function(){'+s+'\n})',{filename:f})}catch(e){console.log('FAIL: syntax '+f+': '+e.message)}n++}console.log('syntax: '+n+' files')" $(find $G -name '*.js')
+wait
+# the towns of recover-check.js are played in JOBS processes of its own: after the others, so there are never more
+run $G/tools/recover-check.js --jobs "$JOBS"
 wait
 for f in "$T"/*.name; do
   o="${f%.name}"; read -r c s < "$o.code"
