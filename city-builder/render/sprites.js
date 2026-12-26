@@ -136,6 +136,8 @@ function drawHouse(c, level, variant) {
     onLeft(c, 0.821, 0.42, 0.54, 0, 10, '#6d4c41');
     gableV(c, 0.1, 0.14, 0.9, 0.86, 28, 16, roof, wall);
     box(c, 0.25, 0.3, 0.33, 0.38, 34, 46, '#8d6e63');
+  } else if (level === 4) {
+    drawHouseTower(c, variant);
   } else {
     const t = TOWER[variant % TOWER.length];
     flat(c, 0.05, 0.05, 0.95, 0.95, 0, '#b8bcc0');
@@ -522,18 +524,22 @@ function drawRuins(c, w, h) {
 }
 
 // how tall each drawing can get (px), for the image cache's bounds and the fires on top
-// (a look: the building's type, with "2" for its upgraded version)
+// (a look: the building's type, with "2" for its upgraded version and "3" for the third one; the looks of
+// render/sprites-city.js are the last four lines)
 const SPRITE_HEIGHT = {
-  house: [0, 30, 50, 82], shop: 32, factory: 76, park: 30, fireStation: 64, embankment: 10,
+  house: [0, 30, 50, 82, 120], shop: 32, factory: 76, park: 30, fireStation: 64, embankment: 10,
   school: 58, stadium: 66, airport: 80, ruins: 20, forest: 46,
-  shop2: 44, factory2: 76, park2: 36, fireStation2: 64, school2: 76, stadium2: 58, airport2: 102
+  shop2: 44, factory2: 76, park2: 36, fireStation2: 64, school2: 76, stadium2: 58, airport2: 102,
+  hall: 48, hall2: 87, hall3: 102, clinic: 20, clinic2: 66, office: 77, office2: 119, office3: 172,
+  harbour: 32, harbour2: 63, hotel: 60, hotel2: 106, amusement: 71, zoo: 50, tvTower: 192,
+  beach: 24, sapling: 24, shop3: 66, park3: 19, factory3: 60
 };
 function spriteHeight(type, level) {
   const h = SPRITE_HEIGHT[type];
   return Array.isArray(h) ? h[level] : h;
 }
 // how many looks each kind has (the cache keeps one image per look)
-const SPRITE_VARIANTS = { house: 8, shop: 4, factory: 2, park: 2, shop2: 4, park2: 2 };
+const SPRITE_VARIANTS = { house: 8, shop: 4, factory: 2, park: 2, shop2: 4, park2: 2, office: 3, office2: 3, office3: 3, hotel: 2, hotel2: 2, beach: 32, sapling: 3, shop3: 4, park3: 2 };
 
 // draws a building's look into c, its top corner at (0, 0)
 function drawBuildingSprite(c, type, level, variant, w, h) {
@@ -555,6 +561,27 @@ function drawBuildingSprite(c, type, level, variant, w, h) {
     case 'stadium2': return drawArena(c);
     case 'airport2': return drawIntlAirport(c);
     case 'ruins': return drawRuins(c, w, h);
+    // render/sprites-city.js
+    case 'shop3': return drawDepartmentStore(c, variant);
+    case 'park3': return drawCityGarden(c, variant);
+    case 'factory3': return drawHighTech(c);
+    case 'hall': return drawHall(c, 1);
+    case 'hall2': return drawHall(c, 2);
+    case 'hall3': return drawHall(c, 3);
+    case 'clinic': return drawClinic(c, 1);
+    case 'clinic2': return drawClinic(c, 2);
+    case 'office': return drawOffice(c, 1, variant);
+    case 'office2': return drawOffice(c, 2, variant);
+    case 'office3': return drawOffice(c, 3, variant);
+    case 'harbour': return drawHarbour(c, 1);
+    case 'harbour2': return drawHarbour(c, 2);
+    case 'hotel': return drawHotel(c, 1, variant);
+    case 'hotel2': return drawHotel(c, 2, variant);
+    case 'amusement': return drawAmusement(c);
+    case 'zoo': return drawZoo(c);
+    case 'tvTower': return drawTvTower(c);
+    case 'beach': return drawBeach(c, variant);
+    case 'sapling': return drawSapling(c, variant);
   }
 }
 

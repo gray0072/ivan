@@ -1,6 +1,6 @@
 # City Builder — plan 2: enough to buy, an hour of play, no dead end
 
-> **Status:** written in session D2 as the answer to [the owner's notes 1](../docs/owner-notes-1.md). Nothing of it is built. It stands on the game as sessions S1 and U1 left it ([plan 1](plan-1.md), "As built") and replaces the sessions S2–S6 of plan 1 with the table of § 9. Its numbers were tried in the bot (`tools/whatif/plan2.js`, § 8); what the bot could not try is marked **not proven**.
+> **Status:** written in session D2 as the answer to [the owner's notes 1](../docs/owner-notes-1.md). Built: A1 (the looks of § 3.3, drawn but not yet in the game). In work: R1. Not built yet: S2, T1, H1, E1, S3, W1, S5, S6. It stands on the game as sessions S1 and U1 left it ([plan 1](plan-1.md), "As built") and replaces the sessions S2–S6 of plan 1 with the table of § 9. Its numbers were tried in the bot (`tools/whatif/plan2.js`, § 8); what the bot could not try is marked **not proven**.
 
 Read [analysis.md](analysis.md) and [plan-1.md](plan-1.md) first. As there, every number is a **start value**: the session that builds a rule tunes it with the bot until the **bot targets** of its row in § 9 hold, and writes the final numbers into `SPEC.md`.
 
@@ -113,6 +113,29 @@ The look is given for `render/sprites.js` as it draws today (`box`, `gableU` / `
 | High-Tech Plant | "130 jobs and no smoke: homes may stand next to it." | The modern factory's hall in white with a blue glass band, dark blue solar panels in rows on the roof, a dish; **no chimney and no smoke puff**. | ~20 lines |
 
 About 350 lines of drawing in all, spread over five sessions (§ 9); the toolbar icons come from the same functions (`Renderer.toolIcon`).
+
+**As built (session A1).** All of the table is drawn, in `render/sprites-city.js`; nothing of it can be built in the game yet. The later sessions wire the rules and give `BUILDINGS` the same keys. `drawBuildingSprite`, `SPRITE_HEIGHT` and `SPRITE_VARIANTS` of `render/sprites.js` know these looks (the type, with 2 or 3 for its level, as `shop2` today):
+
+| Look | Function | Variants |
+|---|---|---|
+| `hall`, `hall2`, `hall3` | `drawHall(c, level)` | 1 |
+| `clinic`, `clinic2` | `drawClinic(c, level)` | 1 |
+| `office`, `office2`, `office3` | `drawOffice(c, level, variant)` | 3: blue, green, violet glass |
+| `harbour`, `harbour2` | `drawHarbour(c, level)` | 1 |
+| `hotel`, `hotel2` | `drawHotel(c, level, variant)` | 2: pink, orange |
+| `amusement`, `zoo`, `tvTower` | `drawAmusement(c)`, `drawZoo(c)`, `drawTvTower(c)` | 1 |
+| `beach` | `drawBeach(c, variant)` | 32, **not random**: see below |
+| `sapling` (Plant trees) | `drawSapling(c, variant)` | 3 |
+| `house`, level 4 | `drawHouseTower(c, variant)`, called by `drawHouse` | 8, the colours of level 3 |
+| `shop3`, `park3`, `factory3` | `drawDepartmentStore(c, variant)`, `drawCityGarden(c, variant)`, `drawHighTech(c)` | 4, 2, 1 |
+
+- **To wire (none of it is done):** `Scene.lookOf` and `buildingSprite` of `render/render.js` name only the second version; with `b.up` a number the look is the type + (`b.up` + 1). `Scene.update` and `drawSky` let a `factory` smoke whatever its level: `factory3` must not. `toolIcon` asks `BUILDINGS` for the size, so the tool Plant trees needs a line of its own there (look `sapling`, 1 × 1).
+- **The beach** needs its variant from the map, not from chance: the sides with water as bits in the order of `DIRS` (1: +x, 2: +y, 4: −x, 8: −y), + 16 for the second umbrella. 0 (an icon, a ghost) shows the water on +y.
+- **The harbour** is drawn one way, as planned: its dock lies on the +y side (front-left), so it looks best where the water is there; the dock has its own water, so it is whole on any shore.
+- **Different from the table, so that a child tells them apart when they are small:** the hotel is pink or orange with stars on its sign (a cream house with a red roof is the hall and half of the houses), its balconies are light; the City Hall keeps red roofs on its wings (the University has a dome too); the container port keeps one crane, blue, in place of the yellow one; the zoo has a bear and flamingos as well; the department store has a shopping bag for its sign and a round glass corner.
+- **The big wheel stands still.** The hook: `drawBigWheel(c, u, v, z, r, angle)` with `WHEEL`; leave the call out of the sprite and draw it every frame with `run.time` as the angle and `drawInFront` after it, as the flames are. The tent stands before the wheel, so it would be drawn again too.
+- **Heights** (px over the ground): tower 130, office tower 134, skyscraper 184, TV tower 205; the highest before was the International Airport's control tower with 100.
+- **Cost:** all 130 looks at the largest zoom of a phone (pixel ratio 3, which the game caps at 2.5) are 257 MB of images, before 133 MB for 57; only what has been on the screen is kept, and at the normal zoom all of them are 23 MB. The slowest new drawing takes 4 ms there, once.
 
 ### 3.4 Left out again, and why
 

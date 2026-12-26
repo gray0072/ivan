@@ -201,6 +201,7 @@ The save takes 2–7 ms (147 KB) once a month and is left as it was.
 - The way out of a mistake (`tools/recover-check.js`, plain Node, 6 s, run by `run-order.sh`): nine mistakes on three levels (all the money into homes or roads, factories among the homes, a 20 % tax, no work, stations the city cannot keep, everybody gone), each repaired with the city's own money, and the months until the city is well again. A new rule a player can get wrong gets a case.
 - The logic in Node (`tools/sim-load.js`): `require('./sim-load')()` loads `constants.js`, the data tables and `sim/` in the order of `index.html` into a `vm` context with a seeded `Math.random` and an in-memory `localStorage`; `ctx.api` has the game's functions and `city` / `run`, `ctx.run('…')` evaluates in it.
 - The stages on the screen (`tools/stage-shots.js`, a steps file for `tools/cdp.js`): the menu, a new city with its first steps, a street nobody wants, and the bot's city as a Village, a Town, a City, a Metropolis and two years later, put into the page as a saved game, on a desktop (EN), phones in landscape (844 × 390 RU, 740 × 360 SV) and in portrait (390 × 844 SV and RU), with the cards of a house and of buildings to upgrade, the budget, every alert at once and a toolbar of twice as many tools. It audits every picture: the smallest tap target as a finger finds it, cut texts, parts off the screen, panels that cover each other, a house's card that needs scrolling, and that the budget's sum is what the month brings; `FAIL` lines and their number at the end. `node --experimental-websocket tools/cdp.js city-builder/tools/stage-shots.js <out-dir> --port 9341 --limit 300` (about 2.5 minutes), `SETS=desktop,phone,small,portrait` picks groups. `saveAt(profile, level, seed, months)` of `tools/bot.js` gives such a saved city to any other steps file. The page saves its city when it is left: set `state = 'menu'; preview = true` before a reload that should keep what was put into `localStorage`.
+- The drawings: `node --experimental-websocket tools/cdp.js city-builder/tools/look-sheet.js <out-dir> --port 9342` (half a minute) after a change of `render/sprites.js` or `render/sprites-city.js`: sheets of every look (building, level, variant) on its lot at zoom 2, 0.8 and 0.22, all toolbar icons, all looks at the smallest zoom, and a street and a shore drawn by the game's renderer. It fails when a drawing touches the edge of its image (`SPRITE_HEIGHT` too low, or outside its lot), is empty, has more than 12 px of nothing over it, takes over 8 ms, or is not in the tool's `LOOKS`; it prints the memory of all the images. `ONLY=hall,clinic NEAR=4` draws a few of them bigger, `PICTURES=0` only checks.
 - The speed: `tools/perf-check.js` (→ Performance). `perfCity('town' | 'metropolis', seed)` of `tools/perf-city.js` puts a page or a `vm` context into a repeatable city at once; `perfCity.digest()` is its numbers in one line, to compare before and after a change that should not touch the rules.
 
 ## Files
@@ -243,6 +244,8 @@ city-builder/
 │   └── flag-gb.svg, flag-ru.svg, flag-se.svg   the language switcher's flags
 ├── render/
 │   ├── sprites.js      procedural isometric drawings: buildings and their upgrades, ruins, trees, cars, trucks, the helicopter, planes
+│   ├── sprites-city.js  the buildings of plan 2, one function each with its level as a parameter: hall, clinic, office, harbour,
+│   │                   hotel, amusement park, zoo, TV tower, beach, young tree, the third shop, park and factory, the tower house
 │   ├── scene.js        what stands still: the ground's codes, the objects and their drawing order, what of them changed
 │   └── render.js       the canvas, camera, image cache, the painted layers, what moves, effects, ghost, tool icons
 ├── ui/
@@ -261,6 +264,8 @@ city-builder/
 │   ├── bot.js          a bot that plays whole cities under profiles: the balance table
 │   ├── recover-check.js  mistakes made and repaired: no dead ends (Node)
 │   ├── stage-shots.js  pictures of the bot's city at every title, with an audit of tap targets and cut texts (cdp.js)
+│   ├── look-sheet.js   every building, level and variant side by side at the game's zooms and as tool icons, and a mocked street;
+│   │                   finds a drawing cut by its image, an empty or a slow one (cdp.js)
 │   ├── cache-check.js  the caches and the drawing order against the slow way (Node)
 │   ├── perf-check.js   what a frame, a month and a save cost (a steps file for tools/cdp.js)
 │   └── perf-city.js    the seeded cities of the two
