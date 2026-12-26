@@ -28,7 +28,16 @@ const People = (() => {
     if (homesShort()) {
       const homes = freeHomes();
       if (!homes.open && homes.sad) return { text: tr('The free homes are too unhappy to live in: last month {n} of the newcomers drove on.', { n: number(st.turnedAway) }), buttons: [['faces', tr('Show the faces')]] };
-      return { text: tr('Not enough homes: last month {n} of the newcomers drove on.', { n: number(st.turnedAway) }), buttons: [['house', tr('Build houses')]] };
+      const text = tr('Not enough homes: last month {n} of the newcomers drove on.', { n: number(st.turnedAway) }), full = outOfRoom();
+      if (full && (full.tall || full.wide)) {
+        // the land is used up: taller, or over the water
+        const buttons = [];
+        if (full.tall && unlocked('clinic')) buttons.push(full.clinic ? ['clinicShow', tr('Show the clinic')] : ['clinic', tr('Build a clinic')]);
+        if (full.wide) buttons.push(['road', tr('Build a bridge')]);
+        const lot = full.tall && !full.clinic && !hasLot('clinic') ? ' ⚠️ ' + tr('No free lot {w} × {h}: move or sell something.', { w: BUILDINGS.clinic.w, h: BUILDINGS.clinic.h }) : '';
+        if (buttons.length) return { text: text + ' ' + (buttons.length > 1 ? tr('The land here is almost full: grow taller with a hospital, or cross the river.') : full.wide ? tr('The land here is almost full: cross the river.') : tr('The land here is almost full: grow taller with a hospital.')) + lot, buttons };
+      }
+      return { text, buttons: [['house', tr('Build houses')]] };
     }
     const idle = st.workforce - st.employed;
     if (idle > 0) return { text: tr('No work for {n} of your residents.', { n: number(idle) }), buttons: [['factory', tr('Build a factory')], ['shop', tr('Build a shop')]] };
@@ -82,6 +91,7 @@ const People = (() => {
     close();
     if (b.dataset.act === 'faces') People.onShowFaces();
     else if (b.dataset.act === 'crowd') { if (crowded()) People.onShow(crowded().b); }
+    else if (b.dataset.act === 'clinicShow') { const full = outOfRoom(); if (full && full.clinic) People.onShow(full.clinic); }
     else if (b.dataset.act !== 'close') People.onPick(b.dataset.act);
   });
 

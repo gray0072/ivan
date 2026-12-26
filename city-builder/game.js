@@ -96,11 +96,19 @@ function earnsHere(g) {
   return more > cost ? { note: text } : { warn: text + '. ' + tr('Its upkeep is {cost}.', { cost: money(cost) }) };
 }
 
+// what the place is worth as a centre: the apartment blocks a hospital there would let grow into towers. For the clinic in the
+// hand, whose next level it is, and for one that is moved; from the title on that has a hospital ahead
+function towersHere(g) {
+  if (g.type !== 'clinic' || !city.buildings.some((b) => b.type === 'house' && b.level === BLOCK_LEVEL)) return '';
+  const t = towersAt(g.x, g.y, moving);
+  return t.homes ? tr('A hospital here: {n} apartment blocks may become towers, +{m} residents', { n: t.homes, m: number(t.people) }) : tr('A hospital here: no apartment block to become a tower');
+}
+
 // the price (or why not) next to the pointer, or above a ghost waiting for ✔; a second line warns of a factory's smoke or says how full a service would be
 let tipShown = '';        // the tip as it stands: it is touched only when it changes
 function updateTip(v) {
   const tip = $('tip');
-  let text = '', warn = '', note = '', bad = false, x = 0, y = 0;
+  let text = '', warn = '', note = '', tall = '', bad = false, x = 0, y = 0;
   if (v.line && v.line.steps.length) {
     text = (v.line.tool === 'bulldoze' ? '🚜 ' : '') + costText(v.line.cost);
     bad = v.line.cost > 0 && v.line.cost > city.money;
@@ -115,25 +123,28 @@ function updateTip(v) {
     const bare = v.ghost.ok ? treesLost(v.ghost.x, v.ghost.y, BUILDINGS[v.ghost.type].w, BUILDINGS[v.ghost.type].h) : 0;
     if (bare) warn += (warn ? '\n' : '') + tr('Houses that would lose their trees: {n}', { n: bare });
     if (v.ghost.ok || pending) { const e = earnsHere(v.ghost); warn = warn || e.warn || ''; note = note || e.note || ''; }
+    tall = v.ghost.ok ? towersHere(v.ghost) : '';
   }
   if (text && pending) {
     const d = BUILDINGS[pending.type];
     [x, y] = Renderer.mapToScreen(pending.x + d.w / 2, pending.y + d.h / 2, spriteHeight(pending.type, 1) + 20);
-    x = Math.max(4, x - 30); if (warn || note) y -= 18;
+    x = Math.max(4, x - 30); y -= warn || note ? 18 : 0;
   } else if (text && pointer) {
     x = pointer.x + 18; y = pointer.y + 14;
   } else text = '';
-  const now = text && text + warn + note + bad + x + ',' + y + ',' + window.innerWidth;
+  const now = text && text + warn + note + tall + bad + x + ',' + y + ',' + window.innerWidth;
   if (now === tipShown) return;
   tipShown = now;
   if (!text) { tip.style.display = 'none'; return; }
   tip.textContent = text;
   if (warn) { const w = document.createElement('div'); w.className = 'warn'; w.textContent = warn; tip.appendChild(w); }
   if (note) { const n = document.createElement('div'); n.className = 'note'; n.textContent = note; tip.appendChild(n); }
+  if (tall) { const n = document.createElement('div'); n.className = 'note tall'; n.textContent = tall; tip.appendChild(n); }
   tip.classList.toggle('bad', bad);
   tip.style.display = 'block';
-  tip.style.left = Math.round(Math.min(x, window.innerWidth - tip.offsetWidth - 4)) + 'px';
-  tip.style.top = Math.round(y) + 'px';
+  tip.style.left = Math.round(Math.max(4, Math.min(x, window.innerWidth - tip.offsetWidth - 4))) + 'px';
+  // above a ghost that waits, the lines about the towers go up, not over it
+  tip.style.top = Math.round(tall && pending ? y - tip.lastChild.offsetHeight : y) + 'px';
 }
 
 function clearPlacing() {
@@ -446,7 +457,10 @@ GameEvents.on('upgraded', (e) => Hud.showBanner(tr('{name} is ready!', { name: t
 GameEvents.on('flood', () => Hud.showBanner(tr('🌊 Spring flood! The water is rising.')));
 GameEvents.on('floodNext', () => Hud.showBanner(tr('🌊 The water is rising: a flood next month.')));
 GameEvents.on('floodOver', (e) => Hud.showBanner(e.hit ? tr('The water has gone down. Repair the damaged buildings.') : tr('The water has gone down. Nothing was damaged!')));
-GameEvents.on('houseGrew', (e) => { if (e.b.level === 3) Hud.showBanner(tr('🏢 A house grew into an apartment block!')); });
+GameEvents.on('houseGrew', (e) => {
+  if (e.b.level === 3) Hud.showBanner(tr('🏢 A house grew into an apartment block!'));
+  else if (e.b.level === 4) Hud.showBanner(tr('🏙️ An apartment block grew into a tower!'));
+});
 GameEvents.on('milestone', (e) => {
   state = 'milestone';
   // one window at a time: what is open goes, and what waits (the ⚠ card, the chips) comes after the dialog

@@ -69,7 +69,7 @@ const smoky = (g) => {
 // ---------- what is asked for can be done ----------
 let kinds = new Set();
 for (const level of ['easy', 'medium', 'hard']) for (const months of [35, 80, 140]) {
-  for (const type of ['', 'park', 'shop', 'school', 'fireStation', 'smoke']) {
+  for (const type of ['', 'park', 'shop', 'school', 'clinic', 'fireStation', 'smoke']) {
     const g = open(cityAt(level, months));
     if (type === 'smoke') smoky(g); else if (type) bare(g, type);
     for (const k of g.WISHES) {
@@ -104,7 +104,7 @@ function answer(g, w) {
   const at = w.kind === 'big' ? g.bestLot(w.type) : w;
   return g.placeBuilding(w.type, at.x, at.y);
 }
-for (const [id, months, type] of [['park', 80, 'park'], ['shop', 80, 'shop'], ['school', 80, 'school'], ['fire', 80, 'fireStation'], ['nicer', 35, ''], ['big', 35, 'hall']]) {
+for (const [id, months, type] of [['park', 80, 'park'], ['shop', 80, 'shop'], ['school', 80, 'school'], ['clinic', 80, 'clinic'], ['fire', 80, 'fireStation'], ['nicer', 40, ''], ['big', 35, 'hall']]) {
   const g = open(cityAt('medium', months));
   if (type) bare(g, type);
   const w = g.ask(id);
@@ -135,7 +135,7 @@ for (const [id, months, type] of [['park', 80, 'park'], ['shop', 80, 'shop'], ['
 }
 
 // ---------- the loops ----------
-for (const [id, type] of [['park', 'park'], ['shop', 'shop'], ['school', 'school'], ['fire', 'fireStation']]) {
+for (const [id, type] of [['park', 'park'], ['shop', 'shop'], ['school', 'school'], ['clinic', 'clinic'], ['fire', 'fireStation']]) {
   const g = open(cityAt('easy', 80));
   g.month();
   const all = g.of(type).map((b) => ({ x: b.x, y: b.y }));
@@ -162,7 +162,7 @@ for (const [id, type] of [['park', 'park'], ['shop', 'shop'], ['school', 'school
 }
 {
   // a level: the same building does not ask for it twice, though it is granted once
-  const g = open(cityAt('medium', 35)), w = g.ask('nicer');
+  const g = open(cityAt('medium', 40)), w = g.ask('nicer');
   const b = g.run.byId.get(w.b);
   g.upgrade(b); g.month();
   ok(g.events.length === 1 && b.asked === w.up, 'a level is thanked for once');
@@ -219,7 +219,7 @@ for (const [id, type] of [['park', 'park'], ['shop', 'shop'], ['school', 'school
   const ru = table('ru'), sv = table('sv');
   const next = (t) => (g.BUILDINGS[t].levels || []).map((l, k) => ({ type: t, up: k + 1 }));
   const all = {
-    park: [{ type: 'park', up: 0 }], shop: [{ type: 'shop', up: 0 }], school: [{ type: 'school', up: 0 }], fire: [{ type: 'fireStation', up: 0 }], smoke: [{ type: 'factory', up: 0 }, { type: 'factory', up: 1 }],
+    park: [{ type: 'park', up: 0 }], shop: [{ type: 'shop', up: 0 }], school: [{ type: 'school', up: 0 }], clinic: [{ type: 'clinic', up: 0 }], fire: [{ type: 'fireStation', up: 0 }], smoke: [{ type: 'factory', up: 0 }, { type: 'factory', up: 1 }],
     nicer: [...next('park'), ...next('shop')],
     full: Object.keys(g.BUILDINGS).filter((t) => g.BUILDINGS[t].serves).flatMap(next),
     big: [{ type: 'hall', up: 0 }, { type: 'hall', up: 1 }, ...g.MILESTONES.filter((t) => t.any && t.any.length > 1).flatMap((t) => t.any)]

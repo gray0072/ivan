@@ -1,5 +1,5 @@
-// City Builder — plan 2 (spec/plan-2.md) tried in the bot before it is built: the new buildings and levels
-// that are not in the game yet, and the money they cost and bring. Not game code.
+// City Builder — plan 2 (spec/plan-2.md) tried in the bot before it is built: the rules that are not in the game yet. All its
+// buildings and levels are in the game now; what is left are the fires that grow with the city. Not game code.
 //
 // One file, two uses:
 //
@@ -7,7 +7,7 @@
 //   node city-builder/tools/whatif/plan2.js --quick         2 seeds, the main cases only (about 2 minutes)
 //   node city-builder/tools/whatif/plan2.js --case builder,noTowers --difficulty easy,medium,hard --seeds 5 --months 700
 //   node city-builder/tools/whatif/plan2.js --timeline builder     what is bought in every ten real minutes of one city
-//   node city-builder/tools/whatif/plan2.js --tune "M[5].pop = 9000; B.clinic.price = 2000"     other numbers for a run
+//   node city-builder/tools/whatif/plan2.js --tune "M[5].pop = 9000; B.zoo.price = 30000"     other numbers for a run
 //   node city-builder/tools/whatif/plan2.js --set HAPPY_BASE=45 --act 5    a constant of the game for a run; the seconds a build takes
 //   node city-builder/tools/whatif/plan2.js --list          the cases and what each one does
 //
@@ -16,18 +16,14 @@
 //                                                          the same rules under the bot's own table (the case "builder")
 //
 // How it works. Run by Node it is the runner: it loads tools/bot.js with this very file as its --eval and plays the
-// cases in six processes. Run inside the game's context (by --eval) it is the rules: it replaces monthStep and
-// the fire roll, adds the buildings to BUILDINGS, and adds a "mayor" that buys what the bot does not know
-// (a clinic and its hospital) once a month under the policy of a case. The bot itself
-// (profile careful, sport, greedy …) still lays the streets and builds the homes, the factories, the shops and parks by
-// reach, the schools and the fire stations, the harbour, the hotels and the offices, buys the projects of the titles, the hall and
-// the landmarks; it repairs, and takes the first way out of a debt.
+// cases in six processes. Run inside the game's context (by --eval) it is the rules: it replaces monthStep (the
+// game's own steps, and a line for the runner) and the fire roll. The bot (profile careful, greedy …) builds the whole city.
 //
-// It stands on the game as sessions S1, R1, S2, T1, E1 and S3 left it (the newcomers' flow, tight money; the region's help, close and
+// It stands on the game as sessions S1, R1, S2, T1, E1, H1 and S3 left it (the newcomers' flow, tight money; the region's help, close and
 // open again, move, rebuild; crowded services, the levels of a building, big homes that expect more; the seven
 // titles, their projects, the hall, the landmarks; the harbour, the hotels, the offices
-// and the clean factory: the cases with a mistake, the answers to a crowd and noSave, noHall,
-// oneSight, thrifty, stageT1, industry, offices, tourism, noEarn, noOffice are profiles of tools/bot.js now; stageT1 is its `careful`) and carries its own copy of plan 1's
+// and the clean factory; the clinic, the hospital and the towers: the cases with a mistake, the answers to a crowd and noSave, noHall,
+// oneSight, thrifty, noTowers, tall, across, stageT1, industry, offices, tourism, noEarn, noOffice are profiles of tools/bot.js now; stageT1 is its `careful`) and carries its own copy of plan 1's
 // rule that is not built yet: fires that grow with the city (S5).
 // The land (S3) is the game's own and played on river maps: the cases of the beach, of nature's bonus, of planted trees and
 // of the kinds of map are the profiles beach, nature, inland, planter and --map of tools/bot.js. This file's own month knows
@@ -42,34 +38,12 @@ if (typeof BUILDINGS !== 'undefined') {
   // =====================================================================================================
   var NN = MAP_SIZE;
   var P2 = {
-    growAt: [0, 60, 75, 85], growAfter: [0, 3, 6, 9],   // a full house grows at this happiness after this many months
-    expects4: -30,                                // what a tower expects more: points of happiness (HOUSE_EXPECTS has the others)
     fireBuildings: { easy: 900, medium: 500, hard: 300 }
   };
 
-  // ---------- plan 2's new buildings ----------
-  HOUSE_CAPACITY[4] = 100; HOUSE_EXPECTS[4] = P2.expects4;   // the fourth level: a tower
   var B = BUILDINGS;
-  B.clinic = { name: 'Clinic', w: 2, h: 2, price: 3000, upkeep: 150, jobs: 15, unlock: 2, burns: true, effect: { radius: 8, happy: 5 }, serves: 600,
-    levels: [{ name: 'Hospital', price: 20000, unlock: 3, upkeep: 450, jobs: 60, effect: { radius: 12, happy: 8 }, serves: 2500, towers: true }] };
   if (typeof console !== 'undefined' && console.__p2tune) console.__p2tune(P2, B, MILESTONES, DIFFICULTY);   // the runner's --tune
-  P2.growAt.forEach(function (v, i) { GROW_AT[i] = v; GROW_AFTER[i] = P2.growAfter[i]; });
-
-  effectMaps.clinic = new Int8Array(NN * NN);
-  EFFECT_LABELS.clinic = 'Clinic nearby';
-
-  // ---------- what the game's effect maps do not know: a hospital's towers ----------
   makeLevels();
-  var p2Hosp = new Uint8Array(NN * NN);           // a hospital reaches the tile
-  var p2Effects = updateEffects;
-  updateEffects = function () {
-    p2Effects();
-    p2Hosp.fill(0);
-    city.buildings.forEach(function (b) {
-      var d = def(b);
-      if (d.towers && isWorking(b)) eachInReach(b, d, d.effect.radius, function (i) { p2Hosp[i] = 1; });
-    });
-  };
 
   // ---------- fires that grow with the city (plan 1, S5) ----------
   monthDisasters = function () {
@@ -83,45 +57,22 @@ if (typeof BUILDINGS !== 'undefined') {
   // ---------- the state of the what-if, kept on the city ----------
   p2Init = function () {
     var cfg = (typeof console !== 'undefined' && console.__p2cfg) || {};
-    var water = new Uint8Array(NN * NN);
-    for (var y = 0; y < NN; y++) for (var x = 0; x < NN; x++) {
-      for (var dy = -3; dy <= 3 && !water[idx(x, y)]; dy++) for (var dx = -3; dx <= 3; dx++)
-        if (inMap(x + dx, y + dy) && city.terrain[idx(x + dx, y + dy)] === T_WATER) { water[idx(x, y)] = 1; break; }
-    }
-    city.p2 = { cfg: cfg, pol: cfg.policy || {}, rules: cfg.rules || {}, log: [], cur: { acts: 0, buys: [], short: false },
-      debtAll: 0, water: water, titles: [0], flags: {}, built: {}, goal: '' };
+    city.p2 = { cfg: cfg, log: [], debtAll: 0, titles: [0], goal: '' };
     if (typeof console !== 'undefined') console.__p2last = city.p2;
   };
 
-  // the game's monthStep (S1, R1) with a fourth house level behind a hospital
+  // the game's monthStep with a line for the runner
   monthStep = function () {
     if (!city.p2) p2Init();
-    var p2 = city.p2, st = city.stats, i, h;
+    var p2 = city.p2, st = city.stats, i;
     run.happyDirty = true;
     refreshStats();
     var houses = city.buildings.filter(function (b) { return b.type === 'house'; });
     var pool = st.draw;
     comeHome();
     moveIn(pool);
-    // who leaves, which grow; level 3 wants a school in reach, level 4 a hospital
-    for (i = 0; i < houses.length; i++) {
-      var g = houses[i];
-      if (!g.connected || g.damaged || g.ruin) {
-        if (g.residents) { leaveHome(g); g.awayTill++; }
-        continue;
-      }
-      if (g.happy < LEAVE_HAPPINESS) g.residents -= Math.ceil(g.residents * 0.2);
-      var cap = HOUSE_CAPACITY[g.level], at = idx(g.x, g.y);
-      if (g.level < 4 && g.residents >= cap && g.happy >= GROW_AT[g.level]) g.happyMonths++; else g.happyMonths = 0;
-      g.sadMonths = g.happy < SHRINK_HAPPINESS ? g.sadMonths + 1 : 0;
-      var gate = g.level < 2 || (g.level === 2 ? effectMaps.school[at] > 0 : p2Hosp[at] === 1);
-      if (g.level < 4 && g.happyMonths >= GROW_AFTER[g.level] && st.unemployment <= GROW_MAX_UNEMPLOYMENT && gate) {
-        g.level++; g.happyMonths = 0;
-        GameEvents.emit('houseGrew', { b: g });
-      } else if (g.sadMonths >= SHRINK_MONTHS && g.level > 1) {
-        g.level--; g.sadMonths = 0; g.residents = Math.min(g.residents, HOUSE_CAPACITY[g.level]);
-      }
-    }
+    houses.forEach(houseMonth);
+    raiseTowers();
     run.happyDirty = true;
     refreshStats();
 
@@ -142,125 +93,16 @@ if (typeof BUILDINGS !== 'undefined') {
       GameEvents.emit('milestone', { index: city.milestone, months: city.month, record: null });
     }
     monthDisasters();
-    p2Mayor();
+    // the project the city saves for
+    var next = nextTitle(), left = next && !projectDone(next) ? projects().filter(function (p) { return !p.done; }).sort(function (a, b) { return a.cost - b.cost; }) : [];
+    p2.goal = left.length ? left[0].name : '';
     refreshStats();
 
     // the month's line for the runner
-    var c = p2.cur;
     p2.log.push({ m: city.month, pop: st.population, money: Math.round(city.money), inc: st.income, exp: st.expense, earned: st.earnHarbour + st.earnHotels, title: city.milestone, flow: st.draw,
-      away: st.turnedAway, acts: c.acts, buys: c.buys, short: c.short, goal: p2.goal, happy: Math.round(averageHappiness()), debt: city.money < 0 ? 1 : 0, bld: city.buildings.length });
-    p2.cur = { acts: 0, buys: [], short: false };
+      away: st.turnedAway, acts: 0, buys: [], short: false, goal: p2.goal, happy: Math.round(averageHappiness()), debt: city.money < 0 ? 1 : 0, bld: city.buildings.length });
   };
 
-  // =====================================================================================================
-  // the mayor: buys what the bot does not know, once a month, under the policy of the case
-  // =====================================================================================================
-  p2Mayor = function () {
-    var p2 = city.p2, pol = p2.pol, st = city.stats, dif = DIFFICULTY[city.difficulty], cur = p2.cur;
-    if (pol.none) return;
-    var hy = city.highwayY, side = hy >= NN / 2 ? -1 : 1;
-    var mod = function (a, m) { return ((a % m) + m) % m; };
-    var street = function (x, y) { return mod(y - hy, 3) === 0 || mod(x - HIGHWAY_LEN, 10) === 0; };   // the bot's street plan
-    var rel = function (y) { return (y - hy) * side; };
-    var netNow = st.income - st.expense;
-    var reserve = Math.max(300, st.expense * 0.5);
-    var goalHold = 0, holdAll = false;             // holdAll: the residents are there, only the project is missing: every dollar is kept for it
-    var all = city.buildings, houses = all.filter(function (b) { return b.type === 'house' && !b.ruin; });
-    var cx = 0, cy = 0;
-    houses.forEach(function (h) { cx += h.x; cy += h.y; });
-    if (houses.length) { cx /= houses.length; cy /= houses.length; } else { cx = HIGHWAY_LEN + 5; cy = hy; }
-
-    function note(name, price, upkeep) {
-      cur.acts++; cur.buys.push([name, Math.round(price)]);
-      netNow -= (upkeep || 0) * dif.upkeepMul;
-      p2.built[name] = (p2.built[name] || 0) + 1;
-    }
-    // optional: something the city can do without; money being saved for a title's project is not touched for it
-    function can(price, upkeep, optional) {
-      upkeep = (upkeep || 0) * dif.upkeepMul;
-      if (city.money - reserve - (optional || holdAll ? goalHold : 0) < price) { cur.short = true; return false; }
-      if (pol.guard === false || upkeep <= 0) return true;
-      if (netNow - upkeep >= 0.05 * st.income) return true;
-      cur.short = true;
-      return false;
-    }
-    // the best free lot of w x h next to a connected road. zone: 'res' (among the homes), 'ind' (the factories' side), 'any'
-    function lot(w, h, zone, score) {
-      var best = null, bs = -1e9;
-      for (var y = 0; y + h <= NN; y++) for (var x = 0; x + w <= NN; x++) {
-        var ok = true, road = false, tx, ty;
-        for (ty = y; ty < y + h && ok; ty++) for (tx = x; tx < x + w; tx++) {
-          var i = idx(tx, ty);
-          if (city.terrain[i] === T_WATER || run.occ[i] || city.road[i] || p2.water[i] || (w <= 2 && street(tx, ty))) { ok = false; break; }
-        }
-        if (!ok) continue;
-        if (zone === 'res' && !(rel(y) <= 5 && rel(y + h - 1) <= 5)) continue;
-        if (zone === 'ind' && !(rel(y) >= 10 && rel(y + h - 1) >= 10)) continue;
-        for (tx = x; tx < x + w && !road; tx++) road = (inMap(tx, y - 1) && run.linked[idx(tx, y - 1)] === 1) || (inMap(tx, y + h) && run.linked[idx(tx, y + h)] === 1);
-        for (ty = y; ty < y + h && !road; ty++) road = (inMap(x - 1, ty) && run.linked[idx(x - 1, ty)] === 1) || (inMap(x + w, ty) && run.linked[idx(x + w, ty)] === 1);
-        if (!road) continue;
-        var s = score(x, y);
-        if (s > bs) { bs = s; best = { x: x, y: y }; }
-      }
-      return best;
-    }
-    var near = function (px, py) { return function (x, y) { return -Math.hypot(x - px, y - py); }; };
-    function place(type, zone, score, optional, force) {
-      var d = BUILDINGS[type];
-      if (!unlocked(type)) return null;
-      if (!force && !can(d.price + 60, d.upkeep, optional)) return null;
-      if (city.money < d.price + 60) return null;
-      var l = lot(d.w, d.h, zone, score) || (zone !== 'any' ? lot(d.w, d.h, 'any', score) : null);
-      if (!l) return null;
-      var before = city.money, b = placeBuilding(type, l.x, l.y);
-      if (!b) return null;
-      updateLinks();
-      note(d.name, before - city.money, d.upkeep);
-      return b;
-    }
-    function nextLevel(b) {
-      var nx = nextLevelOf(b);
-      return nx && nx.unlock <= city.milestone && !b.damaged && !b.fire && !b.ruin && !b.closed ? nx : null;
-    }
-    function levelUp(b, optional, force) {
-      var nx = nextLevel(b);
-      if (!nx) return false;
-      var more = (nx.upkeep || 0) - (def(b).upkeep || 0);
-      if (!force && !can(nx.price, more, optional)) return false;
-      if (city.money < nx.price) return false;
-      city.money -= nx.price;
-      b.up = (b.up || 0) + 1;
-      run.happyDirty = true;
-      note(nx.name, nx.price, more);
-      return true;
-    }
-    if (city.money < 0) { p2.goal = ''; return; }
-
-    // ----- 1. what the bot saves for (it buys the projects, the hall and the landmarks itself) is left alone -----
-    var next = nextTitle();
-    p2.goal = '';
-    if (next && !projectDone(next)) {
-      var left = projects().filter(function (p) { return !p.done; }).sort(function (a, b) { return a.cost - b.cost; });
-      p2.goal = left[0].name;
-      holdAll = st.population >= next.pop;
-      if (pol.save !== false) goalHold = left[0].cost * (holdAll ? 1 : clamp((st.population / next.pop - 0.4) / 0.5, 0, 1));
-    }
-
-    // ----- 2. a clinic, then a hospital: homes in its reach may grow into towers -----
-    if (pol.clinic !== false && unlocked('clinic')) {
-      var noHosp = houses.filter(function (h) { return h.level >= 3 && !p2Hosp[idx(h.x, h.y)]; });
-      var cl = all.filter(function (b) { return b.type === 'clinic' && !b.ruin; });
-      var plain = cl.find(function (b) { return !b.up; });
-      if (!cl.length) { if (st.population >= 500) place('clinic', 'res', near(cx, cy), true); }
-      else if (plain && nextLevel(plain)) levelUp(plain, true);
-      else if (noHosp.length >= 12 && !plain && cl.length < Math.ceil(st.population / 1500) + 1) {
-        var hx = 0, hy2 = 0;
-        noHosp.forEach(function (h) { hx += h.x; hy2 += h.y; });
-        place('clinic', 'res', near(hx / noHosp.length, hy2 / noHosp.length), true);
-      }
-    }
-
-  };
 } else {
   // =====================================================================================================
   // the runner (Node)
@@ -275,17 +117,18 @@ if (typeof BUILDINGS !== 'undefined') {
   const SETS = 'FIRE_SPREAD_GAP=0,FIRE_SPREAD_CHANCE=0.25' + (opt('--set') ? ',' + opt('--set') : '');
   const ACT = +opt('--act', 3);                   // s a build (tools/bot.js counts 3)
 
-  // a case: the bot's profile that lays the city out, and the mayor's policy for what the bot does not know
+  // a case: the bot's profile that builds the city
   const CASES = {
-    builder:   { bot: 'careful', note: 'the bot\'s careful (the projects, the hall, the landmarks, every attraction, a harbour, hotels, offices) and clinics and hospitals as they open', policy: {} },
-    oneBank:   { bot: 'oneBank', note: 'builder that never crosses the river', policy: {} },
-    slow:      { bot: 'slow', note: 'builder on the bot that builds one home a month', policy: {} },
-    greedy:    { bot: 'greedy', note: 'builder on the bot that builds homes as fast as the money comes', policy: {} },
-    lowTax:    { bot: 'lowTax', note: 'builder at a 5 % tax', policy: {} },
-    highTax:   { bot: 'highTax', note: 'builder at a 14 % tax', policy: {} },
+    builder:   { bot: 'careful', note: 'the bot\'s careful (the projects, the hall, the landmarks, every attraction, a harbour, hotels, offices, a clinic and hospitals)' },
+    oneBank:   { bot: 'oneBank', note: 'builder that never crosses the river' },
+    slow:      { bot: 'slow', note: 'builder on the bot that builds one home a month' },
+    greedy:    { bot: 'greedy', note: 'builder on the bot that builds homes as fast as the money comes' },
+    lowTax:    { bot: 'lowTax', note: 'builder at a 5 % tax' },
+    highTax:   { bot: 'highTax', note: 'builder at a 14 % tax' },
     // builder without one thing of plan 2: what does ignoring it lose?
-    noTowers:  { bot: 'careful', note: 'builder without a clinic or a hospital: no home grows into a tower', policy: { clinic: false } },
-    spender:   { bot: 'reckless', note: 'never learns: every dollar spent at once, no look at the upkeep, nothing closed: the region has to step in', policy: { guard: false, save: false } }
+    tall:      { bot: 'tall', note: 'one bank and towers' },
+    noTowers:  { bot: 'across', note: 'builder without a clinic or a hospital: no home grows into a tower' },
+    spender:   { bot: 'reckless', note: 'never learns: every dollar spent at once, no look at the upkeep, nothing closed: the region has to step in' }
   };
   const MAIN = ['builder', 'oneBank', 'noTowers', 'highTax'];
   const TUNE = opt('--tune', '');
@@ -297,12 +140,12 @@ if (typeof BUILDINGS !== 'undefined') {
     for (const n in CASES) bot.PROFILES[CASES[n].bot].capital = true;      // every case is played on to the last title
     process.on('message', (msg) => {
       const j = msg.job, c = CASES[j.name];
-      console.__p2cfg = { policy: c.policy, rules: c.rules || {} };
+      console.__p2cfg = {};
       const r = bot.playCity(c.bot, j.difficulty, j.seed, j.maxMonths, false);
       const p2 = console.__p2last;
       const log = p2.log.map((l, i) => Object.assign({}, l, { bot: r.months[i] ? r.months[i].acts : 0 }));
       process.send({ i: msg.i, result: { name: j.name, difficulty: j.difficulty, seed: j.seed, titles: p2.titles, log, rescues: r.rescues.length, debtAll: p2.debtAll,
-        builtNew: p2.built, built: r.built, land: r.land, burnt: r.burnt, flooded: r.flooded, stalled: r.stalled, popEnd: r.popEnd } });
+        builtNew: {}, built: r.built, land: r.land, burnt: r.burnt, flooded: r.flooded, stalled: r.stalled, popEnd: r.popEnd } });
     });
   } else {
     const median = (list) => { const v = list.filter((x) => x !== null && x !== undefined && !Number.isNaN(x)).sort((a, b) => a - b); return v.length ? v[Math.floor((v.length - 1) / 2)] : null; };
@@ -378,7 +221,7 @@ if (typeof BUILDINGS !== 'undefined') {
       }
       console.log('\nCap, n, min: the month of the last title, Capital, the cities that reached it, and its real minutes at ▶. The other figures are counted up to Metropolis.');
       console.log('min ▶/⏸: real minutes to Metropolis at ▶ (a month is 10 s, or its builds at ' + ACT + ' s each when they take longer) / building under ⏸ and the months at ▶▶▶.');
-      console.log('acts: the builds of the bot and the mayor; buys: the mayor\'s (what plan 2 still adds); kinds: different things bought; wait: the longest run of months with nothing built or bought;');
+      console.log('acts: the builds of the bot; wait: the longest run of months with nothing built or bought;');
       console.log('$last: the last month something wanted was too dear; upk%: upkeep / income at Metropolis; earn%: harbours and hotels / income;');
       console.log('pile: the money in hand in months of the balance at Village/Town/City/Big City/Metropolis; resc: the most rescues in one city; debt: months in debt; the last figure: Metropolis against builder.');
     }

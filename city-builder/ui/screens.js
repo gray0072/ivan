@@ -190,11 +190,11 @@ const Screens = (() => {
   function capitalPanel() {
     clearTimeout(endingT);
     if (current !== 'headline') return;
-    const st = city.stats, homes = city.buildings.filter((b) => b.type === 'house' && !b.ruin).length;
+    const st = city.stats, homes = city.buildings.filter((b) => b.type === 'house' && !b.ruin).length, towers = city.buildings.filter((b) => b.type === 'house' && !b.ruin && b.level === TOWER_LEVEL).length;
     document.getElementById('capTitle').textContent = tr('{name} is the Capital!', { name: city.name });
     document.getElementById('capText').textContent = tr('It began with a road from the highway. Today {n} people live here.', { n: number(st.population) });
     const box = (name, value) => '<div class="stat"><span>' + name + '</span><b>' + value + '</b></div>';
-    document.getElementById('capCity').innerHTML = box(tr('Homes'), number(homes)) + box(tr('Other buildings'), number(city.buildings.filter((b) => !b.ruin).length - homes)) +
+    document.getElementById('capCity').innerHTML = box(tr('Homes'), number(homes)) + (towers ? box(tr('Towers'), number(towers)) : '') + box(tr('Other buildings'), number(city.buildings.filter((b) => !b.ruin).length - homes)) +
       box(tr('People at work'), number(st.employed)) + box(tr('Happiness'), Math.round(averageHappiness()));
     document.getElementById('capTitles').innerHTML = Title.strip();
     figures(document.getElementById('capitalPanel'), ending);

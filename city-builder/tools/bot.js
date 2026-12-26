@@ -40,7 +40,7 @@
 //   land    share of the map's land under buildings and roads at Metropolis (or at the end)
 //   burnt / flooded   buildings burned down / damaged by a flood, per city
 //   (the wishes have a table of their own, printWishes)
-//   built   what stood at the end (H houses by level, S shops, F factories, P parks, E fire stations, C schools,
+//   built   what stood at the end (H houses by level, I clinics and hospitals, S shops, F factories, P parks, E fire stations, C schools,
 //           M stadiums, A airports, T the hall's level, L landmarks, O offices, B the harbour's level, G hotels, W walls, b beaches, ^ upgrades bought, R road tiles)
 // The second table is about the titles and what they are saved for; its columns are explained over it. A profile with
 // `capital` plays on to the last title, the others two years after Metropolis.
@@ -85,6 +85,7 @@ const DEFAULTS = {
   reserve: 1500,       // $ never spent on growth
   jobs: 'mix',         // where the jobs come from: 'factory', 'shop' or 'mix' (shops where houses lack one, else factories)
   jobMargin: 0.25,     // jobs kept above the workers the homes can hold
+  ahead: 0,            // … or above those of the newcomers of so many months, however many homes stand empty (0: every home counts)
   zoned: true,         // factories in their own district, out of smoke's reach of the homes
   parks: true,         // a park for every house ('need': only for those that do not grow without one)
   shops: true,         // a shop in reach of every house (happiness)
@@ -110,6 +111,9 @@ const DEFAULTS = {
   hall: true,          // the hall and its levels as soon as they can be paid
   sights: true,        // the landmarks a title did not ask for, as the money allows (false: only when the Capital asks)
   plans: true,         // keeps land for the big buildings from the Village on
+  clinic: true,        // H1: a clinic among the homes at Town, its hospital at City, more of them where apartment blocks wait for one (towers)
+  beautify: false,     // H1: … and then into the next level of the services that make the homes round them happier
+  centre: false,       // H1: hospitals as early as they can be paid, for a city that has only its own bank (false: when homes get scarce)
   polish: true,        // money nothing waits for goes into happier services: the crowded ones up to a happiness of 90
   stack: true,         // from Big City on, or when there is no lot left, more work comes from the factories' next level
   // session E1: what the city lives on
@@ -129,7 +133,9 @@ const DEFAULTS = {
 };
 const PROFILES = {
   careful:    { note: 'the textbook city: homes with a park and a shop, factories apart, schools, fire stations, tax 9 %; saves for the titles\' projects, the hall, the landmarks; its streets cross the river when its bank is full', capital: true },
-  oneBank:    { note: 'careful that never crosses the river', bridges: false, capital: true },
+  oneBank:    { note: 'careful that never crosses the river: its towers are all the room it gets', bridges: false, centre: true, capital: true },
+  across:     { note: 'careful without a clinic: three house levels and both banks (wide)', clinic: false, capital: true },
+  noTowers:   { note: 'across that never crosses the river: neither tall nor wide', clinic: false, bridges: false, capital: true },
   zooFirst:   { note: 'careful, the zoo is its first landmark', capital: true, prefer: ['zoo'] },
   towerFirst: { note: 'careful, the TV tower is its first landmark', capital: true, prefer: ['tvTower'] },
   sport:      { note: 'careful, a stadium for the City and an arena for the Metropolis', capital: true, prefer: ['stadium'] },
@@ -138,7 +144,7 @@ const PROFILES = {
   noHall:     { note: 'careful without a hall until the Capital asks for it', capital: true, hall: false },
   noWishes:   { note: 'careful that never looks at a wish (one is granted only when it happens to build just that)', capital: true, wishes: false },
   oneSight:   { note: 'careful with one landmark until the Capital asks for the others', capital: true, sights: false },
-  thrifty:    { note: 'only what a title asks for: no hall, no other landmark, no level where a neighbour will do, no wish', capital: true, wishes: false, hall: false, sights: false, crowd: 'more', stack: false, polish: false },
+  thrifty:    { note: 'only what a title asks for: no hall, no other landmark, no level where a neighbour will do, no wish', capital: true, wishes: false, clinic: false, hall: false, sights: false, crowd: 'more', stack: false, polish: false },
   // session E1: what the city lives on
   industry:   { note: 'lives on factories: their levels before new land, a harbour and a port; no office, no hotel; a stadium and an arena', capital: true, prefer: ['stadium'], work: 'factory', stackFrom: 2, hotels: false },
   offices:    { note: 'lives on offices round its universities; no harbour, no hotel; a university and an airport', capital: true, prefer: ['school', 'airport'], work: 'office', stackFrom: 3, harbour: false, hotels: false },
@@ -171,7 +177,7 @@ const PROFILES = {
   beach:      { note: 'riverside with beaches on the shore in the place of walls: it repairs what a flood damages', riverside: true, waterGap: 0, beaches: true },
   planter:    { note: 'careful that plants a grove of four trees beside its homes instead of a new park', capital: true, groves: true, parks: 'need' },
   reckless:   { note: 'spends every dollar at once, services before the taxes can carry them, and does nothing about a debt (when does the region step in?)', guard: false, learns: false, reserve: 0, expand: 12, fill: 0, stadium: true, upgrades: ['park', 'fireStation', 'school', 'stadium'] },
-  tall:       { note: 'levels instead of land: a crowded service gets its next level, never a neighbour while it has one; work from factory levels', crowd: 'level', upgrades: ['factory'] },
+  tall:       { note: 'levels instead of land: hospitals and towers on one bank, a crowded service gets its next level, work from factory levels', crowd: 'level', upgrades: ['factory'], ahead: 8, beautify: true, centre: true, bridges: false, capital: true },
   wide:       { note: 'land instead of levels: no level and no school, one more park or shop where they are crowded, more land', crowd: 'more', school: false, expand: 6 },
   crowded:    { note: 'careful that ignores the crowds: one service in reach of every house, as before session S2', crowd: 'none' },
   attract:    { note: 'careful + what draws people: a stadium, a university, an airport', stadium: true, airport: true, upgrades: ['school', 'stadium'] },
@@ -207,7 +213,7 @@ const crowdedNow = ctx.run(`((aim) => {
     const need = [];
     for (const i of s.tiles) {
       const h = run.occ[i] && fromMaps[s.b.type][i] === k + 1 ? run.byId.get(run.occ[i]) : null;
-      if (h && h.type === 'house' && h.residents && h.happy < (h.level < HOUSE_TOP ? GROW_AT[h.level] + 2 : aim)) need.push(h);
+      if (h && h.type === 'house' && h.residents && h.happy < (h.level < HOUSE_TOP && placeLetsGrow(h) ? GROW_AT[h.level] + 2 : aim)) need.push(h);
     }
     if (need.length) out.push({ b: s.b, need, load: s.visitors / s.serves });
   });
@@ -467,6 +473,19 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
     else if (small < 4) keep(3, 3, 4 + small * 3);
     if (sites.length >= 5) landKept = true;
   }
+  // H1: a lot among the homes for the first clinic, before the streets are full
+  let clinicSite = null;
+  function keepClinic() {
+    const c = middle();
+    let best = null, bestS = Infinity;
+    for (const l of lots(2, 2, false)) {
+      const s = Math.hypot(l.x - c.x, l.y - c.y);
+      if (s < bestS && !(P.zoned && zoneOf(l.x, l.y, 2) === 'ind')) { bestS = s; best = l; }
+    }
+    if (!best) return;
+    clinicSite = best;
+    for (let k = 0; k < 4; k++) keptAt[idx(best.x + (k & 1), best.y + (k >> 1))] = 1;
+  }
   let landKept = false;
   const middle = () => { const hs = houses(), n = Math.max(1, hs.length); return hs.length ? { x: hs.reduce((s, h) => s + h.x, 0) / n, y: hs.reduce((s, h) => s + h.y, 0) / n } : R; };
   // a big building on its kept site, or on the best free lot
@@ -489,6 +508,26 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
     if (!best && d.w <= 2) best = findLot(d.w, d.h, 'res', c, (l) => -dist(l, c));
     return best ? build(type, best) : null;
   }
+  // H1: the bank is full to the last lot, as a tall city's is: homes, parks and shops that hold the fewest people make way for a
+  // building near (cx, cy), the city's project or the clinic its blocks wait for
+  function clearLot(type, c) {
+    const d = g.BUILDINGS[type];
+    let best = null, bestS = Infinity;
+    for (let y = 0; y + d.h <= N; y++) for (let x = 0; x + d.w <= N; x++) {
+      let s = Math.hypot(x - c.x, y - c.y) * 10, ok = true;
+      const there = new Set();
+      for (let k = 0; k < d.w * d.h && ok; k++) {
+        const i = idx(x + (k % d.w), y + ((k / d.w) | 0)), b = run.occ[i] && run.byId.get(run.occ[i]);
+        ok = city.terrain[i] !== g.T_WATER && !city.road[i] && !keptAt[i] && (!b || (['house', 'park', 'shop'].includes(b.type) && !(b.up > 1) && b.level !== g.TOWER_LEVEL));
+        if (ok && b && !there.has(b)) { there.add(b); s += 30 + (b.residents || 0) + (b.up ? 60 : 0); }
+      }
+      if (ok && s < bestS && touchesRoad(x, y, d.w, d.h)) { bestS = s; best = { x, y, there }; }
+    }
+    if (!best) return null;
+    for (const b of best.there) { g.demolish(b); act('demolish'); }
+    g.updateLinks();
+    return build(type, best);
+  }
   // the next buy of a project as the card has it: the building itself, or its next level; must: at any upkeep
   function buyStep(p, must) {
     const b = p.b;
@@ -496,7 +535,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
     const d = b ? step(b) : g.BUILDINGS[p.type];
     if (city.money < d.price + 60 || (!must && !carries(d.upkeep))) { short = true; return false; }
     if (b) { if (!g.levelOpen(g.nextLevelOf(b)) || !g.upgrade(b)) return false; act('upgrade'); bought(g.def(b).name); return true; }
-    const made = placeBig(p.type);
+    const made = placeBig(p.type) || (must && P.clinic ? clearLot(p.type, middle()) : null);
     if (made) bought(g.def(made).name);
     return !!made;
   }
@@ -527,6 +566,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
       if (!b) { if (extra(g.BUILDINGS.hall)) { if (placeBig('hall')) bought('Village Hall'); } }
       else if (!b.ruin && !b.damaged && !b.fire && !b.closed && g.levelOpen(g.nextLevelOf(b)) && extra(step(b)) && g.upgrade(b)) { act('upgrade'); bought(g.def(b).name); }
     }
+    clinics();
     // E1: a skyscraper is seen from far: one office on its way up, when the others are there
     if (P.sights && P.work !== 'old' && P.work !== 'factory' && city.milestone >= 5) {
       const all = city.buildings.filter((b) => b.type === 'office' && !b.ruin && !b.damaged && !b.fire && !b.closed).sort((a, b) => b.up - a.up), top = all[0];
@@ -642,7 +682,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
   // the open wish: what the chip leads to, done as soon as the money is there (a card's Upgrade, Move, or a tool)
   function answerWish() {
     const w = city.wishes && city.wishes.now;
-    if (!w || g.wishMet(w)) return;
+    if (!w || g.wishMet(w) || (w.type === 'clinic' && !P.clinic)) return;
     const b = w.b && run.byId.get(w.b), d = b ? null : g.BUILDINGS[w.type];
     if (w.kind === 'smoke') {
       const l = b && !g.moveBlocked(b) && city.money >= g.moveCost(b) + 100 && findLot(2, 2, 'ind', A, (q) => -dist(q, A), (q) => !harms(q.x, q.y));
@@ -656,7 +696,49 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
     }
     g.refreshStats();
   }
+
+  // H1: where the centre is. A clinic where the most big homes stand, its hospital once some of them are apartment blocks,
+  // one more where enough of those are out of reach of every hospital
+  function clinics() {
+    if (!P.clinic || !g.unlocked('clinic')) return;
+    // room for a year of newcomers stands empty: a hospital can wait
+    const room = P.centre || g.freeHomes().open < 12 * city.stats.draw;
+    const list = city.buildings.filter((b) => b.type === 'clinic' && !b.ruin), plain = list.find((b) => !b.up);
+    if (plain) {
+      if (room && g.levelOpen(g.nextLevelOf(plain)) && !plain.damaged && !plain.fire && !plain.closed && g.towersAt(plain.x, plain.y, plain).homes >= 6 && extra(step(plain)) && g.upgrade(plain)) { act('upgrade'); bought('Hospital'); }
+      return;
+    }
+    if (!list.length ? city.stats.population < 500 : !room || houses().filter((h) => h.level === 3 && !g.placeLetsGrow(h)).length < 12) return;
+    if (!extra(g.BUILDINGS.clinic)) return;
+    if (!list.length && clinicSite) {
+      const s = clinicSite;
+      for (let k = 0; k < 4; k++) keptAt[idx(s.x + (k & 1), s.y + (k >> 1))] = 0;
+      if (touchesRoad(s.x, s.y, 2, 2) && build('clinic', s)) { bought('Clinic'); return; }
+    }
+    const r = g.LEVELS.clinic[1].effect.radius, need = houses().filter((h) => h.level > (list.length ? 2 : 1) && !g.towerMap[idx(h.x, h.y)]);
+    const c = middle(), l = placeService('clinic', need.length ? need : houses(), r) ? null : findLot(2, 2, 'res', R, (q) => -Math.hypot(q.x - c.x, q.y - c.y));
+    if (city.buildings.some((b) => b.type === 'clinic' && !b.up && !b.ruin) || (l && build('clinic', l)) || (need.length >= 12 && g.homesShort() && clearLot('clinic', { x: need.reduce((s, h) => s + h.x, 0) / need.length, y: need.reduce((s, h) => s + h.y, 0) / need.length }))) bought('Clinic');
+  }
   const must0 = (next) => !!next && P.projects !== 'none' && city.stats.population >= next.pop && !g.projectDone(next);
+
+  // the next level of a park or shop that gives the most happiness to the homes it reaches, for its price
+  function beautify() {
+    g.updateEffects();
+    const hs = houses().filter((h) => h.residents);
+    let best = null, bestS = 0;
+    for (const b of city.buildings) {
+      if (!['park', 'shop'].includes(b.type) || b.ruin || b.damaged || b.fire || b.closed || !g.levelOpen(g.nextLevelOf(b))) continue;
+      const then = g.LEVELS[b.type][b.up + 1], d = g.BUILDINGS[b.type];
+      if (!afford(b.type, step(b)) || net() - step(b).upkeep * dif.upkeepMul < 0.3 * city.stats.income) continue;
+      let sum = 0;
+      for (const h of hs) if (distToRect(h.x + 0.5, h.y + 0.5, b.x, b.y, d.w, d.h) <= then.effect.radius) sum += h.residents * Math.max(0, Math.min(100 - h.happy, then.effect.happy - g.effectMaps[b.type][idx(h.x, h.y)]));
+      if (sum / step(b).price > bestS) { bestS = sum / step(b).price; best = b; }
+    }
+    if (!best || !g.upgrade(best)) return false;
+    act('upgrade');
+    g.refreshStats();
+    return true;
+  }
 
   // the next level of a factory, for more work on the same land
   function stackFactory() {
@@ -865,6 +947,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
 
     const repairActs = monthActs;      // the repairs do not count as growth (see the stall rule)
     if (P.plans && !landKept && city.milestone >= 1) keepLand();
+    if (P.plans && P.clinic && !clinicSite && city.milestone >= 1) keepClinic();
     bigThings();
     if (P.wishes) answerWish();
 
@@ -880,7 +963,8 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
     }
 
     // 3. jobs for the homes there are
-    const cap = houses().reduce((s, h) => s + g.HOUSE_CAPACITY[h.level], 0);
+    // (H1: a tower counts as an apartment block until it has more people than that: its other places fill over years)
+    const cap = Math.min(houses().reduce((s, h) => s + Math.max(h.residents, g.HOUSE_CAPACITY[Math.min(h.level, g.BLOCK_LEVEL)]), 0), P.ahead ? st.population + Math.max(400, P.ahead * st.draw) : Infinity);
     const needJobs = Math.ceil(cap * g.WORKER_SHARE * (1 + P.jobMargin));
     let potential = city.buildings.reduce((s, b) => s + (b.ruin || (b.closed && !b.wrong) ? 0 : g.def(b).jobs || 0), 0);
     for (let k = 0; k < 12 && potential < needJobs; k++) {
@@ -942,6 +1026,9 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
       if (t === 'stadium' || !afford(t)) continue;
       placeService(t, c.need, g.BUILDINGS[t].effect.radius);
     }
+
+    // H1: with money nothing waits for, a tall city makes its least happy homes happier (as the button on a house's card does)
+    if (rich && P.beautify) for (let k = 0; k < 2 && spare() - hold > 4 * Math.max(0, net()); k++) if (!beautify()) break;
 
     // 6. the other upgrades
     for (const b of city.buildings) {
@@ -1025,6 +1112,19 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
     return { month: e.month, fall: Math.round((1 - low / Math.max(1, e.pop)) * 100), back: back ? back.month - e.fixed : null };
   }
 
+  // the thinnest ten minutes of play at ▶ up to the last title (or as far as the city got): the share of months without a
+  // build, and the month they began
+  const thinnest = () => {
+    const list = stats.months.slice(0, stats.titles[goalAt] === undefined ? undefined : stats.titles[goalAt]), secs = (m) => Math.max(g.MONTH_SECONDS, m.acts * BOT_ACTION_SECONDS);
+    let from = 0, sum = 0, idle = 0, worst = { share: 0, at: 0 };
+    list.forEach((m) => {
+      sum += secs(m); idle += m.acts ? 0 : 1;
+      while (sum - secs(list[from]) >= 600) { sum -= secs(list[from]); idle -= list[from].acts ? 0 : 1; from++; }
+      const n = list.indexOf(m) - from + 1;
+      if (sum >= 600 && idle / n > worst.share) worst = { share: idle / n, at: list[from].month };
+    });
+    return worst;
+  };
   const count = (t, f) => city.buildings.filter((b) => b.type === t && !b.ruin && (!f || f(b))).length;
   let roads = 0;
   for (let i = 0; i < N * N; i++) roads += city.road[i];
@@ -1036,6 +1136,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
     moneyAtMetro: stats.atMetro ? stats.atMetro.money : null, netAtMetro: stats.atMetro ? stats.atMetro.net : null,
     land: stats.atMetro ? stats.atMetro.land : landUsed(), lastShort: stats.atMetro ? stats.atMetro.short : stats.lastShort,
     earn: stats.atMetro ? stats.atMetro.earn : null, quiet: stats.quiet, capital: cap === undefined ? null : cap, minCapital: cap === undefined ? null : minutesTo(cap), moneyAtCapital: stats.atCapital ? stats.atCapital.money : null, netAtCapital: stats.atCapital ? stats.atCapital.net : null, pile: stats.pile, held: stats.heldMost, deadLate: stats.deadLate || 0,
+    thin: thinnest(), actsCapital: cap === undefined ? null : stats.months.slice(0, cap).reduce((s, m) => s + m.acts, 0),
     minFirst: minAt[1] === undefined ? null : minAt[1], gap: Math.max(0, ...minAt.slice(1).map((m, i) => (m === null || minAt[i] === null ? 0 : m - minAt[i]))), buys: stats.buys, idleTail: cap === undefined || metro === undefined ? null : stats.months.slice(metro, cap).filter((m) => !m.acts).length / Math.max(1, cap - metro),
     moneyAfter: stats.atMetro ? (stats.months[stats.titles[last] + 23] || fin).money : null, moneyEnd: fin.money, netEnd: fin.net, popEnd: fin.pop, happy: fin.happy, tax: fin.tax,
     idle: metro === undefined ? stats.idle / Math.max(1, city.month) : idleAtMetro / Math.max(1, metro),
@@ -1043,7 +1144,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
     minPlay: metro === undefined ? null : stats.months.slice(0, metro).reduce((s, m) => s + Math.max(g.MONTH_SECONDS, m.acts * BOT_ACTION_SECONDS), 0) / 60,
     minFast: metro === undefined ? null : stats.months.slice(0, metro).reduce((s, m) => s + g.MONTH_SECONDS / 4 + m.acts * BOT_ACTION_SECONDS, 0) / 60,
     wait: stats.wait, dead: stats.dead, deadAt: stats.deadAt, third: stats.levels[2] || null, share: stats.income ? stats.expense / stats.income : null, lastMonth: city.month, burnt: stats.burnt, fires: stats.fires, flooded: stats.flooded, floods: stats.floods,
-    built: { h1: count('house', (b) => b.level === 1), h2: count('house', (b) => b.level === 2), h3: count('house', (b) => b.level === 3),
+    built: { h1: count('house', (b) => b.level === 1), h2: count('house', (b) => b.level === 2), h3: count('house', (b) => b.level === 3), h4: count('house', (b) => b.level === 4), clinic: count('clinic'),
       shop: count('shop'), factory: count('factory'), park: count('park'), fire: count('fireStation'), school: count('school'),
       stadium: count('stadium'), airport: count('airport'), hall: count('hall', (b) => b.up > 1) ? 3 : count('hall', (b) => b.up) ? 2 : count('hall'), sights: count('amusement') + count('zoo') + count('tvTower'), wall: count('embankment'), beach: count('beach'), office: count('office'), harbour: count('harbour', (b) => b.up) ? 2 : count('harbour'), hotel: count('hotel'), up: city.buildings.reduce((s, b) => s + (b.up || 0), 0), third: city.buildings.filter((b) => b.up > 1).length, roads },
     wishes: stats.wishes, months: stats.months
@@ -1066,7 +1167,7 @@ function row(results, seconds) {
     profile: results[0].profile, difficulty: results[0].difficulty, kind: results[0].kind, seeds: n,
     village: t(1), town: t(2), city: t(3), big: t(4), capital: t(CAPITAL), capitals: results.filter((r) => r.capital !== null).length, minCapital: median(results.map((r) => r.minCapital)), pile: [1, 2, 3, 4, 5, 6].map((i) => median(results.map((r) => r.pile[i]))),
     earn: median(reached.map((r) => r.earn)), quiet: [1, 2, 3, 4, 5].map((i) => Math.max(0, ...results.map((r) => r.quiet[i] || 0))),
-    held: Math.max(...results.map((r) => r.held)), gap: median(results.map((r) => r.gap)), minFirst: median(results.map((r) => r.minFirst)), deadLate: median(results.map((r) => r.deadLate)), idleTail: median(results.map((r) => r.idleTail)), moneyAtCapital: median(results.map((r) => r.moneyAtCapital)), netAtCapital: median(results.map((r) => r.netAtCapital)), wholeGame: !!PROFILES[results[0].profile].capital, metro: reached.length * 2 > n ? m : null, reached: reached.length,
+    held: Math.max(...results.map((r) => r.held)), gap: median(results.map((r) => r.gap)), minFirst: median(results.map((r) => r.minFirst)), deadLate: median(results.map((r) => r.deadLate)), idleTail: median(results.map((r) => r.idleTail)), thin: Math.round(median(results.map((r) => r.thin.share)) * 100), thinAt: median(results.map((r) => r.thin.at)), actsCapital: median(results.map((r) => r.actsCapital)), moneyAtCapital: median(results.map((r) => r.moneyAtCapital)), netAtCapital: median(results.map((r) => r.netAtCapital)), wholeGame: !!PROFILES[results[0].profile].capital, metro: reached.length * 2 > n ? m : null, reached: reached.length,
     minPlay: reached.length * 2 > n ? Math.round(median(reached.map((r) => r.minPlay))) : null, minFast: reached.length * 2 > n ? Math.round(median(reached.map((r) => r.minFast))) : null,
     actions: Math.round(median(results.map((r) => r.actionsToMetro))),
     resc: results.filter((r) => r.rescues.length).length, rescMost: Math.max(...results.map((r) => r.rescues.length)), debt: median(results.map((r) => r.debt)), lastShort: median(results.map((r) => r.lastShort)), land: Math.round(avg(results.map((r) => r.land)) * 100),
@@ -1075,7 +1176,7 @@ function row(results, seconds) {
     happy: Math.round(avg(results.map((r) => r.happy))), idle: Math.round(avg(results.map((r) => r.idle)) * 100),
     third: median(reached.map((r) => (r.third === null || r.third > r.metro ? null : r.third))), thirdIn: reached.filter((r) => r.third !== null && r.third <= r.metro).length, share: Math.round(median(results.map((r) => r.share)) * 100),
     wait: median(results.map((r) => r.wait)), dead: median(results.map((r) => r.dead)), burnt: +avg(results.map((r) => r.burnt)).toFixed(1), flooded: +avg(results.map((r) => r.flooded)).toFixed(1),
-    built: `H${b('h1')}/${b('h2')}/${b('h3')} S${b('shop')} F${b('factory')} P${b('park')} E${b('fire')} C${b('school')} M${b('stadium')} A${b('airport')} T${b('hall')} L${b('sights')} O${b('office')} B${b('harbour')} G${b('hotel')} W${b('wall')} b${b('beach')} ^${b('up')} (3rd ${b('third')}) R${b('roads')}`
+    built: `H${b('h1')}/${b('h2')}/${b('h3')}/${b('h4')} I${b('clinic')} S${b('shop')} F${b('factory')} P${b('park')} E${b('fire')} C${b('school')} M${b('stadium')} A${b('airport')} T${b('hall')} L${b('sights')} O${b('office')} B${b('harbour')} G${b('hotel')} W${b('wall')} b${b('beach')} ^${b('up')} (3rd ${b('third')}) R${b('roads')}`
   };
 }
 function printTable(rows) {
@@ -1093,11 +1194,11 @@ function printTable(rows) {
 // the titles and what they are saved for: the way to the Capital, the money in hand at each title
 function printTitles(rows) {
   console.log('\nthe titles (medians): Cap: the month of the Capital, n: in how many cities; min: its real minutes at ▶; first / gap: minutes to the first title, the longest stretch between two;');
-  console.log('held: the most months in any city at a title\'s residents with only the project missing; pile: the money in hand at each title in months of the balance; late: from Metropolis to the Capital, the longest run of months with nothing sensible on offer, the share of months without a build;');
+  console.log('held: the most months in any city at a title\'s residents with only the project missing; pile: the money in hand at each title in months of the balance; late: from Metropolis to the Capital, the longest run of months with nothing sensible on offer, the share of months without a build; 10 min: the ten minutes of play with the most months without a build up to the last title (their share, and the month they begin); builds: up to the Capital;');
   console.log('earn%: the harbour\'s and the hotels\' share of the income at Metropolis; quiet: the longest run of months with nothing sensible on offer in any city, as a Village/Town/City/Big City/Metropolis');
-  console.log('profile        level   Metro   Cap    n   min first   gap  held   pile Vil/Town/City/Big/Metro/Cap   $@Cap   $/mo  late   earn%  quiet');
+  console.log('profile        level   Metro   Cap    n   min first   gap  held   pile Vil/Town/City/Big/Metro/Cap   $@Cap   $/mo  late   earn%  quiet             10 min  builds');
   for (const r of rows) console.log(r.profile.padEnd(14) + ' ' + r.difficulty.padEnd(6) + cell(r.metro, 7) + cell(r.wholeGame ? r.capital : '', 6) + cell(r.wholeGame ? r.capitals + '/' + r.seeds : '', 5) + cell(r.minCapital === null ? '-' : Math.round(r.minCapital), 6) + cell(r.minFirst === null ? '-' : r.minFirst.toFixed(1), 6) + cell(Math.round(r.gap), 6) + cell(r.held, 6) +
-    cell(r.pile.map((v) => (v === null ? '-' : Math.round(v))).join('/'), 33) + cell(kmoney(r.moneyAtCapital), 8) + cell(kmoney(r.netAtCapital), 7) + cell(r.idleTail === null ? '-' : r.deadLate + ' ' + Math.round(r.idleTail * 100) + '%', 9) + cell(r.earn === null ? '-' : Math.round(r.earn * 100), 6) + cell(r.quiet.join('/'), 14));
+    cell(r.pile.map((v) => (v === null ? '-' : Math.round(v))).join('/'), 33) + cell(kmoney(r.moneyAtCapital), 8) + cell(kmoney(r.netAtCapital), 7) + cell(r.idleTail === null ? '-' : r.deadLate + ' ' + Math.round(r.idleTail * 100) + '%', 9) + cell(r.earn === null ? '-' : Math.round(r.earn * 100), 6) + cell(r.quiet.join('/'), 14) + cell(r.thin + '% ' + r.thinAt, 12) + cell(r.actsCapital, 8));
 }
 
 // the wishes: how many were asked and granted, how soon, in which part of the game, and of which kinds

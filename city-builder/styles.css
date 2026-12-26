@@ -483,6 +483,7 @@ button.chip:hover { background: rgba(30, 50, 70, 0.92); }
 #tip { white-space: pre; }
 #tip .warn { color: #ffb74d; }
 #tip .note { color: #c8d6e3; font-size: 13px; }
+#tip .tall { width: max-content; max-width: min(270px, calc(100vw - 26px)); white-space: normal; line-height: 1.25; }
 #banner { bottom: calc(var(--bar, 100px) + 12px); width: max-content; max-width: 90vw; box-sizing: border-box; }
 #confirmBar { bottom: calc(var(--bar, 100px) + 12px); }
 body:has(#confirmBar:not([hidden])) #banner { bottom: calc(var(--bar, 100px) + 80px); }
@@ -632,6 +633,7 @@ body:has(#confirmBar:not([hidden])) #banner { bottom: calc(var(--bar, 100px) + 8
   .card > .fine { margin-top: 5px; }
   #info { padding: 4px 12px; }
   #info .trouble ~ .known, #info .trouble ~ .undo { display: none; }
+  #info:not(.wide) .trouble ~ .row { margin: 0; padding: 1px 0; line-height: 1.25; }
   /* the upgrade: its figures on the left, what it is and the button on the right, so nothing scrolls */
   #info.wide { width: 440px; }
   #info.wide .upgrade { margin-top: 3px; display: grid; grid-template-columns: 1.15fr 1fr; grid-template-rows: auto 1fr auto; gap: 0 14px; padding: 2px 10px; }
@@ -666,12 +668,24 @@ body:has(#confirmBar:not([hidden])) #banner { bottom: calc(var(--bar, 100px) + 8
 .card .full { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 0; padding: 4px 4px 4px 10px; border-radius: 10px; background: rgba(255, 152, 0, 0.16); font-size: 13px; line-height: 1.3; }
 .card .full .btn { flex: none; padding: 0 12px; font-size: 14px; }
 .card .upgrade .btn + .btn { margin-top: 8px; }
+/* a home that grows (session H1): what it lacks on the left, its one deed on the right */
+@media (max-height: 500px) {
+  #info.home { width: 440px; }
+  #info .foot { display: flex; align-items: center; gap: 10px; }
+  #info .foot > div:first-child { flex: 1; }
+  #info .foot .deeds { flex: 0 0 88px; }
+  #info .foot .full { gap: 6px; font-size: 12.5px; line-height: 1.2; }
+  #info .foot .grow { line-height: 1.2; }
+  #info .deeds + .fine { margin-top: 4px; line-height: 1.2; }
+  #info.wide .upgrade { grid-template-columns: 1.4fr 1fr; }
+  #info.wide .trouble + .upgrade table.tall tr:nth-child(2) { display: none; }      /* its longest table and a crowd: the jobs make room */
+}
 @media (max-height: 500px) {
   #info .trouble .how { display: none; }
   #info .full { margin-top: 2px; padding: 0 0 0 10px; }
   /* the figure over it says the same: it makes room for a full card */
-  #info .happyBar:has(~ .full), #info .happyBar:has(+ .parts li:nth-child(5)) { display: none; }
-  #info .parts li { padding: 0; }
+  #info .happyBar:has(~ .foot .full), #info .happyBar:has(+ .parts li:nth-child(5)) { display: none; }
+  #info .parts li { padding: 0; line-height: 1.15; }
   #info.wide .trouble + .upgrade { margin-top: 0; padding: 0 10px; }
   #info.wide .trouble + .upgrade table { line-height: 1.05; }
   #info.wide .trouble + .upgrade + .deeds { margin-top: 2px; }
@@ -714,6 +728,7 @@ ul.titles b { margin-left: auto; font-variant-numeric: tabular-nums; }
   #title h2 { font-size: 14px; gap: 6px; }
   #title .asks { font-size: 13px; }
   #title .asks p { line-height: 1.25; }
+  #title .asks .gives { font-size: 12px; line-height: 1.2; margin-top: 3px; }      /* Town opens seven things */
   #title .ways { grid-column: 2; grid-row: 1 / 3; margin: 0; gap: 4px; }
   #title .proj { padding: 3px 10px; flex-shrink: 0; }
   #title .proj span { font-size: 12px; line-height: 1.15; }
@@ -749,6 +764,7 @@ body.inScreen #alerts, body.inScreen #steps, body.inScreen #banner { visibility:
 @keyframes headline { from { transform: scale(0.4); opacity: 0; } }
 #capitalPanel ul.titles { max-width: 340px; margin: 4px auto; text-align: left; font-size: 14px; }
 #capitalPanel p { margin: 4px 0 8px; color: #c8d6e3; }
+#capCity { flex-wrap: wrap; gap: 8px 26px; }
 #capCity .stat b { font-size: 24px; color: #ffd54f; }
 #records td:first-child { white-space: nowrap; }
 @media (max-height: 500px) {

@@ -28,9 +28,8 @@
 //   face, say, thanks: who says it, and the words (English, through tr()); an object where it depends on what is asked for: by
 //          type + level ('park1')
 //   fact   the figure under the words: {n} those who ask, {name} what it is about
-// To add one ("a hospital nearby" when session H1 has built it, "trees" with S3): one more entry with the next free bit.
-// For a service that houses need in reach it is, whole:
-//   { id: 'clinic', bit: 64, find: () => gapWish('clinic', 6), met: gapMet, left: gapLeft, face: '👵', say: '…', fact: '…', thanks: '…' }
+// To add one ("trees" with S3): one more entry with the next free bit. For a service that houses need in reach it is 'clinic' below,
+// with its bit in rememberServed()
 // and its words in data/lang-ru.js and data/lang-sv.js (tools/wishes-check.js finds a missing one).
 const WISHES = [
   { id: 'park', bit: 1, find: () => gapWish('park', WISH_HOMES), met: gapMet, left: gapLeft, face: '👩',
@@ -43,9 +42,11 @@ const WISHES = [
     fact: 'They wish for: {name}', thanks: { park1: 'I will play here every day!', park2: 'Smell the roses! Thank you!', shop1: 'So many shops! See you there on Saturday!', shop2: 'I went in for a hat and stayed all day!' } },
   { id: 'school', bit: 4, find: () => gapWish('school', WISH_HOMES, 2), met: gapMet, left: gapLeft, face: '👦',
     say: 'I ride the bus to school for an hour!', fact: 'Houses with no school nearby: {n}', thanks: 'Now I walk to school with my friends!' },
-  { id: 'full', bit: 0, find: fullWish, met: fullMet, face: { park: '👦', shop: '👵', school: '👧', stadium: '👨' },
-    say: { park: 'There is a queue for every swing!', shop: 'I stood in line for milk for an hour!', school: 'Three of us sit at one desk!', stadium: 'We never get tickets for the match!' },
-    fact: 'Too full: {name}', thanks: { park: 'Now there is a swing for everyone!', shop: 'No more queues! Thank you!', school: 'I have a desk of my own!', stadium: 'We have tickets! See you at the match!' } },
+  { id: 'clinic', bit: 64, find: () => gapWish('clinic', WISH_HOMES), met: gapMet, left: gapLeft, face: '👴',
+    say: 'My knees hurt, and the doctor is so far away!', fact: 'Houses with no clinic nearby: {n}', thanks: 'The doctor cured my knees. I can dance again!' },
+  { id: 'full', bit: 0, find: fullWish, met: fullMet, face: { park: '👦', shop: '👵', school: '👧', clinic: '👩', stadium: '👨' },
+    say: { park: 'There is a queue for every swing!', shop: 'I stood in line for milk for an hour!', school: 'Three of us sit at one desk!', clinic: 'The waiting room is full of people who sneeze!', stadium: 'We never get tickets for the match!' },
+    fact: 'Too full: {name}', thanks: { park: 'Now there is a swing for everyone!', shop: 'No more queues! Thank you!', school: 'I have a desk of my own!', clinic: 'The doctor saw us at once! Thank you!', stadium: 'We have tickets! See you at the match!' } },
   { id: 'fire', bit: 8, find: fireWish, met: fireMet, left: fireLeft, face: '👨',
     say: 'If our kitchen catches fire, who will come?', fact: 'Buildings with no fire station nearby: {n}', thanks: 'Now we sleep well. Thank you!' },
   { id: 'big', bit: 0, find: bigWish, met: bigMet, face: { hall0: '👩', hall1: '👴', school1: '👧', stadium0: '👦', stadium1: '👨', amusement0: '👧', zoo0: '👦', tvTower0: '👴', airport0: '👵' },
@@ -245,7 +246,7 @@ function rememberServed() {
   for (const b of city.buildings) {
     const i = idx(b.x, b.y);
     let had = b.had || 0;
-    if (b.type === 'house') had |= (effectMaps.park[i] ? 1 : 0) | (effectMaps.shop[i] ? 2 : 0) | (effectMaps.school[i] ? 4 : 0);
+    if (b.type === 'house') had |= (effectMaps.park[i] ? 1 : 0) | (effectMaps.shop[i] ? 2 : 0) | (effectMaps.school[i] ? 4 : 0) | (effectMaps.clinic[i] ? 64 : 0);
     if (coverMap[i]) had |= 8;
     if (had !== (b.had || 0)) b.had = had;
   }

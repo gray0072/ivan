@@ -183,6 +183,13 @@ const CASES = [
   { name: 'a street on the shore with no wall, and the flood', town: true, months: 4, built: 'house',
     wrong: (s) => { const g = s.g, N = g.MAP_SIZE, shore = []; g.city.money = 1e6; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (g.nextToWater(x, y) && g.placeCheck('house', x, y).ok) shore.push([x, y]);
       for (const [x, y] of shore.slice(0, 25)) { const b = g.placeBuilding('house', x, y); if (b) b.damaged = b.wet = true; } g.city.money = 0; g.run.happyDirty = true; } },
+  // H1: clinics and hospitals; a city of towers
+  { name: 'four hospitals a town cannot keep', town: true, months: 12,
+    wrong: (s) => { s.g.city.cheatUnlockAll = true; s.g.city.money = 2e5; put(s, 'clinic', 4); of(s.g, 'clinic').forEach((b) => s.g.upgrade(b)); s.g.city.money = 0; } },
+  { name: 'towers burnt down, and their hospital', town: true, at: 300, months: 2,
+    wrong: (s) => { const h = of(s.g, 'clinic').find((b) => b.up); s.g.city.money = 3000; for (const b of [...s.g.homesInReach(h).sort((a, b) => b.level - a.level).slice(0, 25), h]) s.g.burnDown(b); s.g.refreshStats(); } },
+  { name: 'every hospital of a city of towers sold', town: true, at: 300, months: 12,
+    wrong: (s) => { away(s, of(s.g, 'clinic')); s.g.city.money = 1000; } },
   // nobody does anything: the region has to help, and the city goes on
   { name: 'doing nothing: a town of stations nobody can pay', town: true, months: 30, wait: true,
     wrong: (s) => { s.g.city.money = 25000; put(s, 'fireStation', 20); s.g.city.money = 0; } }
@@ -195,7 +202,7 @@ function play(c, level) {
   ctx.run('monthDisasters = () => {};');
   if (c.town) {
     // the town of a player who leaves the wishes alone: many small houses, so that the 25 of a case are a quarter of it
-    const save = saves[level] = saves[level] || saveAt('noWishes', level, 2, 30).save;
+    const save = saves[level + c.at] = saves[level + c.at] || saveAt(c.at ? 'tall' : 'noWishes', level, 2, c.at || 30).save;
     ctx.run('localStorage.setItem(SAVE_KEY, ' + JSON.stringify(save) + '); city = Storage.loadCity(); city.flood = null; for (const b of city.buildings) b.fire = 0; reindex(); refreshStats();');
     g.repairAll();
   } else g.newCity(level, 3);

@@ -76,7 +76,7 @@ const TROUBLES = {
   empty: (g) => { g.city.money = 1e6; for (let k = 0; k < 14; k++) g.put('house'); g.of('park').slice(2).forEach(g.demolish); g.city.emptyMonths = 7; g.city.money = 2500; },
   // session E1: more grand hotels than guests, a port closed while its city needs the money, offices with no university
   hotels: (g) => { g.city.money = 1e7; let b; while (g.balance() > -420 && (b = g.put('hotel'))) while (g.upgrade(b)); lose(g); g.city.money = 500; },
-  port: (g) => { g.city.money = 1e6; const h = harbour(g); g.upgrade(h); for (const f of g.of('factory')) g.upgrade(f); g.closeBuilding(h); while (g.balance() > -420 && g.put('fireStation')); lose(g); g.city.money = 4500; },
+  port: (g) => { g.city.money = 1e6; const h = harbour(g); g.upgrade(h); for (const f of g.of('factory')) g.upgrade(f); g.closeBuilding(h); while (g.balance() > -420 && g.put('fireStation')); lose(g); g.city.money = 4000; },
   desks: (g) => { g.city.money = 1e6; g.city.tax = 9; g.of('factory').forEach(g.demolish); for (const u of g.of('school').slice(1)) g.demolish(u); const s = g.of('school')[0]; if (s && s.up) s.up = 0; g.refreshStats(); while (g.city.stats.jobs < g.city.stats.workforce * 0.75 && g.put('office', s)) g.refreshStats(); g.run.happyDirty = true; g.refreshStats(); const n = g.city.stats.population; g.city.pops = [n + 160, n + 90, n + 50, n]; g.city.money = 9000; }
 };
 // the chip a made trouble comes up as
@@ -187,21 +187,23 @@ for (const level of ['easy', 'medium', 'hard']) for (const kind in TROUBLES) {
   ok(!g.run.trucks.length && (h.fire > 0 || h.ruin), 'a station opened when it burns does not help at this fire');
 }
 for (const level of ['easy', 'medium', 'hard']) {
-  // living on the region's help: every debt left to it and everything opened again, against a player who closes what he can't pay
-  const run = (lives) => {
+  // living on the region's help: every debt left to it and everything opened again, against a player who closes what he can't
+  // pay, and leaves it so or opens it again once the city can carry it: the better of the two
+  const run = (lives, opens) => {
     const g = open(cityAt(level, 70));
     TROUBLES.debt(g);
     let help = 0;
     for (let k = 0; k < 120; k++) {
       if (lives) g.city.buildings.filter((b) => b.closed).forEach((b) => { if (g.city.money > g.openCost(b)) g.openBuilding(b); });
       else if (g.city.money < 0 && g.balance() < 0) { const w = g.wayOut(g.troubles()[0])[0]; if (w) g.takeWay(w); }
+      else if (opens) g.city.buildings.filter((b) => b.closed).forEach((b) => { if (g.city.money > g.openCost(b) && g.balance() > g.def(b).upkeep * g.DIFFICULTY[level].upkeepMul) g.openBuilding(b); });
       const r = g.city.rescues || 0;
       g.month();
       if ((g.city.rescues || 0) > r) help += g.city.helped.debt + g.city.helped.grant;
     }
     return { money: Math.round(g.city.money), pop: g.city.stats.population, rescues: g.city.rescues || 0, help: Math.round(help) };
   };
-  const lives = run(true), pays = run(false);
+  const lives = run(true), pays = [run(false), run(false, true)].sort((a, b) => b.money - a.money)[0];
   ok(lives.money < pays.money, level + ': ten years on the region\'s help ($' + lives.money + ', ' + lives.pop + ' residents, helped ' + lives.rescues + ' x with $' + lives.help + ') are poorer than ten years of closing what is too dear ($' + pays.money + ', ' + pays.pop + ' residents, helped ' + pays.rescues + ' x)');
 }
 {
@@ -221,7 +223,7 @@ for (const level of ['easy', 'medium', 'hard']) {
   const port = harbour(g), lot = [port.x, port.y];
   g.demolish(port);
   const put = (type) => (type === 'harbour' ? g.placeBuilding(type, ...lot) : g.put(type));
-  for (const type of ['park', 'shop', 'factory', 'school', 'office', 'hotel', 'harbour']) {
+  for (const type of ['park', 'shop', 'factory', 'school', 'clinic', 'office', 'hotel', 'harbour']) {
     const top = g.BUILDINGS[type].levels.length, paid = g.BUILDINGS[type].price + g.BUILDINGS[type].levels.reduce((n, l) => n + l.price, 0), m = g.city.money;
     const a = put(type);
     while (g.upgrade(a));
@@ -343,6 +345,41 @@ for (const level of ['easy', 'medium', 'hard']) {
     g.refreshStats();
     ok(nature() === 0 && g.city.money === m2 - g.FOREST_CLEAR_PRICE, 'one is cut: the points are gone, and it cost $' + g.FOREST_CLEAR_PRICE);
   }
+}
+// ---------- towers (session H1) ----------
+{
+  const g = open(cityAt('medium', 130));
+  g.city.money = 1e6;
+  g.repairAll();
+  const towers = () => g.of('house').filter((h) => h.level === g.TOWER_LEVEL), hospitals = () => g.of('clinic').filter((b) => g.def(b).towers);
+  if (!hospitals().length) g.upgrade(g.of('clinic')[0] || g.put('clinic'));
+  const one = hospitals()[0], at = g.towersAt(one.x, one.y, one).homes, had = towers().length;
+  g.month(24);
+  const grew = towers().length - had;
+  ok(grew > 0 && grew <= 24 / g.TOWER_MONTHS * hospitals().length, 'two years with ' + hospitals().length + ' hospital(s) bring ' + grew + ' towers, one every ' + g.TOWER_MONTHS + ' months each (' + at + ' blocks near the first)');
+  // a burnt tower: rebuilt as a block, a tower again while its people wait
+  const t = towers().filter((h) => h.residents > 80)[0], people = t.residents;
+  g.burnDown(t);
+  g.month();
+  g.rebuild([t]);
+  ok(t.level === g.BLOCK_LEVEL && t.away === people, 'a burnt tower is rebuilt as an apartment block, ' + t.away + ' residents wait');
+  let months = 1;
+  while (t.level < g.TOWER_LEVEL && months < 12) { g.month(); months++; }
+  g.month();
+  ok(months <= 6 && t.residents >= people, '… and is a tower with its ' + people + ' residents again after ' + months + ' months');
+  // without a hospital: a tower stays one, nothing new grows, and the blocks' card shows the one that does not work
+  const list = towers(), n = list.length;
+  hospitals().forEach(g.closeBuilding);
+  g.month(12);
+  ok(towers().length === n && list.every((h) => h.level === g.TOWER_LEVEL), 'with the hospitals closed the ' + n + ' towers stay towers and no other grows');
+  const block = g.homesInReach(one).find((h) => h.level === g.BLOCK_LEVEL);
+  if (block) ok(!g.placeLetsGrow(block) && g.hospitalNear(block).stop === 'broken', '… and a block nearby knows which hospital to open');
+  g.city.buildings.filter((b) => b.type === 'clinic').forEach(g.openBuilding);
+  // moved away and sold: the towers stay as well
+  hospitals().forEach((b) => { for (let y = 0, moved = false; y < 44 && !moved; y++) for (let x = 0; x < 44 && !moved; x++) if (Math.hypot(x - b.x, y - b.y) > 6 && g.moveCheck(b, x, y).ok) moved = g.moveBuilding(b, x, y); });
+  g.of('clinic').forEach(g.demolish);
+  g.month(3);
+  ok(towers().length === n, '… moved or sold: the towers stay too');
 }
 
 // ---------- a city saved before these rules ----------

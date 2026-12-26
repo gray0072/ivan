@@ -278,6 +278,11 @@ const Renderer = (() => {
       for (let tx = Math.max(0, Math.floor(x - r)); tx <= Math.min(MAP_SIZE - 1, x + d.w + r); tx++)
         if (distToRect(tx + 0.5, ty + 0.5, x, y, d.w, d.h) <= r) tiles.push([tx, ty]);
     fillTiles(tiles, good ? 'rgba(255,255,255,0.18)' : 'rgba(255,90,60,0.2)');
+    // a clinic: round it, in yellow, how far its hospital would let towers grow
+    const up = !d.towers && d.levels && d.levels.find((l) => l.towers), far = [];
+    if (!up) return;
+    eachInReach({ x, y }, d, up.effect.radius, (i) => { const tx = i % MAP_SIZE, ty = (i / MAP_SIZE) | 0; if (distToRect(tx + 0.5, ty + 0.5, x, y, d.w, d.h) > r) far.push([tx, ty]); });
+    fillTiles(far, 'rgba(255,224,130,0.2)');
   }
 
   function outline(x, y, w, h, color, width) {

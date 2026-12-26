@@ -60,16 +60,21 @@ const TOLD_AGAIN = 12;          // months until the card opens by itself again f
 const BIG_DAMAGE = 3;           // this many buildings burnt or damaged at once open the card every time
 
 // ---------- residents and jobs ----------
-const HOUSE_CAPACITY = [0, 4, 12, 40];   // residents per house level 1..3
+const HOUSE_CAPACITY = [0, 4, 12, 40, 100];   // residents per house level 1..4: cottage, house, apartment block, tower
 const HOUSE_TOP = HOUSE_CAPACITY.length - 1;   // the last level a house grows to
 const WORKER_SHARE = 0.35;      // share of the residents who work (the rest are kids and pensioners)
 const MOVE_IN_HAPPINESS = 25;   // nobody moves into a house less happy than this
 const LEAVE_HAPPINESS = 20;     // below this, a fifth of the residents leave every month
-const GROW_AT = [0, 60, 75];    // a full house of level 1, 2 this happy …
-const GROW_AFTER = [0, 3, 6];   // … for this many months in a row grows a level
+const GROW_AT = [0, 60, 75, 85];    // a full house of level 1, 2, 3 this happy …
+const GROW_AFTER = [0, 3, 6, 9];   // … for this many months in a row grows a level (level 2 needs a school in reach, level 3 a hospital)
 const SHRINK_HAPPINESS = 25;    // a house this unhappy for SHRINK_MONTHS goes down a level
 const SHRINK_MONTHS = 3;
+const TOWER_MONTHS = 4;          // every so many months each hospital lets one apartment block grow into a tower
 const GROW_MAX_UNEMPLOYMENT = 0.1;   // houses grow only while the city has jobs for (almost) everyone
+
+// ---------- towers and the land (sim/towers.js) ----------
+const LAND_FULL = 0.35;         // the land the city has reached counts as used up with this share of it, or less still free …
+const LAND_OVER = 150;          // … and a bridge is worth it for this many tiles of land over the water
 
 // ---------- newcomers: people a month who want to move in (cityDraw in sim/city.js) ----------
 const DRAW_BASE = 2;            // by the highway, + the level's `draw`
@@ -109,7 +114,7 @@ const HAPPY_TAX = 5;            // points per tax % above (lost) or below (won) 
 const HAPPY_FIRE_COVER = 5;     // inside a fire station's cover
 const HAPPY_EXTRA_FACTORY = 5;  // every factory nearby after the first, up to HAPPY_FACTORY_MAX
 const HAPPY_FACTORY_MAX = 40;
-const HOUSE_EXPECTS = [0, 0, -10, -20];   // a big home expects more: points by the house's level
+const HOUSE_EXPECTS = [0, 0, -10, -20, -30];   // a big home expects more: points by the house's level
 // Crowded services (`serves` in data/buildings.js): with more visitors than places a service gives its happiness × places / visitors.
 const CROWD_SIGN = 0.7;         // a sign stands over a service that gives this share of its happiness or less …
 const CROWD_SIGN_HOMES = 4;     // … and so keeps this many homes near it from growing, or unhappy

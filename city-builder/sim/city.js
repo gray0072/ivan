@@ -29,13 +29,14 @@ function coveringStation(x, y) { const l = coveringStations(x, y); return l.leng
 // One map of the tiles per kind of building with an effect: the strongest effect of a working one there (one of
 // each kind counts), how many factories reach it, and whether a fire station covers it. Looking a house up in them
 // takes the same short time in any city, where asking every building for every house does not.
-const EFFECT_LABELS = { shop: 'Shop nearby', park: 'Park nearby', school: 'School nearby', stadium: 'Stadium nearby',
+const EFFECT_LABELS = { shop: 'Shop nearby', park: 'Park nearby', school: 'School nearby', clinic: 'Doctor nearby', stadium: 'Stadium nearby',
   amusement: 'Amusement park nearby', zoo: 'Zoo nearby', beach: 'Beach nearby', factory: 'Factory smoke', airport: 'Airport noise' };
 const effectMaps = {};                                        // type → Int8Array, points
 for (const t in EFFECT_LABELS) effectMaps[t] = new Int8Array(MAP_SIZE * MAP_SIZE);
 const smokeMap = new Uint8Array(MAP_SIZE * MAP_SIZE);         // factories whose smoke reaches the tile
 const coverMap = new Uint8Array(MAP_SIZE * MAP_SIZE);         // 1: covered by a fire station
 const uniMap = new Uint8Array(MAP_SIZE * MAP_SIZE);           // universities (`teaches`) whose reach the tile is in: the offices' desks
+const towerMap = new Uint8Array(MAP_SIZE * MAP_SIZE);         // 1: a working hospital reaches it: apartment blocks may grow into towers there (sim/towers.js)
 
 // ---------- crowded services ----------
 // A service with `serves` is enough for that many visitors. The residents of a house are shared among the services of a
@@ -114,6 +115,7 @@ function mapSources(now) {
   smokeMap.fill(0);
   coverMap.fill(0);
   uniMap.fill(0);
+  towerMap.fill(0);
   services = [];
   serviceOf.clear();
   for (let k = 0; k < now.length; k += 2) {
@@ -122,6 +124,7 @@ function mapSources(now) {
     if (!(now[k + 1] & S_EFFECT)) continue;
     const map = effectMaps[b.type], happy = d.effect.happy, tiles = tilesOf(b, d);
     if (d.teaches) for (const i of tiles) uniMap[i]++;
+    if (d.towers) for (const i of tiles) towerMap[i] = 1;
     if (d.serves) {
       const places = placesMaps[b.type] || (fromMaps[b.type] = new Uint16Array(MAP_SIZE * MAP_SIZE), placesMaps[b.type] = new Uint32Array(MAP_SIZE * MAP_SIZE));
       for (const i of tiles) places[i] += d.serves;
@@ -212,7 +215,7 @@ function crowdSigns() {
     let n = 0;
     for (const i of s.homes) {
       const h = map[i] === s.gives && run.occ[i] ? run.byId.get(run.occ[i]) : null;
-      if (h && h.type === 'house' && h.residents && h.happy < (GROW_AT[h.level] || UNHAPPY_CITY)) n++;
+      if (h && h.type === 'house' && h.residents && h.happy < wantsHappy(h)) n++;
     }
     if (n >= CROWD_SIGN_HOMES) list.push(s);
   }
@@ -402,6 +405,11 @@ function moveIn(pool) {
 }
 
 // the houses: who leaves, which grow a level or go down one
+function growHouse(h) {
+  h.level++;
+  h.happyMonths = 0;
+  GameEvents.emit('houseGrew', { b: h });
+}
 function houseMonth(h) {
   if (!h.connected || h.damaged || h.ruin) {
     if (h.residents) { leaveHome(h); h.awayTill++; }   // counted from the month that begins now
@@ -412,11 +420,8 @@ function houseMonth(h) {
   if (h.level < HOUSE_TOP && h.residents >= cap && h.happy >= GROW_AT[h.level]) h.happyMonths++;
   else h.happyMonths = 0;
   h.sadMonths = h.happy < SHRINK_HAPPINESS ? h.sadMonths + 1 : 0;
-  if (h.level < HOUSE_TOP && h.happyMonths >= GROW_AFTER[h.level] && city.stats.unemployment <= GROW_MAX_UNEMPLOYMENT && (h.level < 2 || effectMaps.school[idx(h.x, h.y)] > 0)) {
-    h.level++;
-    h.happyMonths = 0;
-    GameEvents.emit('houseGrew', { b: h });
-  } else if (h.sadMonths >= SHRINK_MONTHS && h.level > 1) {
+  if (h.level < BLOCK_LEVEL && h.happyMonths >= GROW_AFTER[h.level] && city.stats.unemployment <= GROW_MAX_UNEMPLOYMENT && placeLetsGrow(h)) growHouse(h);
+  else if (h.sadMonths >= SHRINK_MONTHS && h.level > 1) {
     h.level--;
     h.sadMonths = 0;
     h.residents = Math.min(h.residents, HOUSE_CAPACITY[h.level]);
@@ -469,6 +474,7 @@ function monthStep() {
     if (b.cut) delete b.cut;                   // what was built this month can no longer be undone
     if (b.dug) delete b.dug;
   }
+  raiseTowers();                               // sim/towers.js: one for each hospital
   run.happyDirty = true;
   refreshStats();
   GameEvents.emit('newcomers', { turnedAway: st.turnedAway });

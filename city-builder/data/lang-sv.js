@@ -61,7 +61,6 @@ const TEXT_SV = {
   'Stadium': 'Arena',
   'Airport': 'Flygplats',
   'Bulldozer': 'Bulldozer',
-  'Home for residents. Grows into a bigger house and an apartment block when its people are happy.': 'Ett hem för invånare. Växer till ett större hus och ett höghus när de som bor där är glada.',
   'Gives jobs. Houses nearby are happier.': 'Ger jobb. Husen i närheten blir gladare.',
   'Gives many jobs, but its smoke makes houses nearby unhappy.': 'Ger många jobb, men röken gör husen i närheten ledsna.',
   'Houses nearby are happier. It needs no road.': 'Husen i närheten blir gladare. Den behöver ingen väg.',
@@ -485,17 +484,20 @@ const TEXT_SV = {
   'Houses with no park nearby: {n}': 'Hus utan park i närheten: {n}',
   'Houses with no shop nearby: {n}': 'Hus utan affär i närheten: {n}',
   'Houses with no school nearby: {n}': 'Hus utan skola i närheten: {n}',
+  'Houses with no clinic nearby: {n}': 'Hus utan vårdcentral i närheten: {n}',
   'Buildings with no fire station nearby: {n}': 'Byggnader utan brandstation i närheten: {n}',
   'Houses in factory smoke: {n}': 'Hus i fabriksrök: {n}',
   'They wish for: {name}': 'De önskar sig: {name}',
   'Too full: {name}': 'För fullt: {name}',
-  // a park, a shop, a school, a fire station nearby; smoke: the words and the thanks
+  // a park, a shop, a school, a clinic, a fire station nearby; smoke: the words and the thanks
   'My children have nowhere to play!': 'Mina barn har ingenstans att leka!',
   'Hooray, a park of our own! Thank you!': 'Hurra, en egen park! Tack!',
   'I walk for half an hour to buy bread!': 'Jag går en halvtimme för att köpa bröd!',
   'Fresh bread just round the corner! Thank you!': 'Färskt bröd runt hörnet! Tack!',
   'I ride the bus to school for an hour!': 'Jag åker buss en timme till skolan!',
   'Now I walk to school with my friends!': 'Nu går jag till skolan med mina vänner!',
+  'My knees hurt, and the doctor is so far away!': 'Jag har ont i knäna, och det är så långt till doktorn!',
+  'The doctor cured my knees. I can dance again!': 'Doktorn botade mina knän. Nu kan jag dansa igen!',
   'If our kitchen catches fire, who will come?': 'Om det brinner i köket, vem kommer då?',
   'Now we sleep well. Thank you!': 'Nu sover vi gott. Tack!',
   'I hang out white sheets and take in grey ones!': 'Jag hänger ut vita lakan och tar in grå!',
@@ -515,6 +517,8 @@ const TEXT_SV = {
   'No more queues! Thank you!': 'Inga köer längre! Tack!',
   'Three of us sit at one desk!': 'Vi sitter tre vid samma bänk!',
   'I have a desk of my own!': 'Jag har en egen bänk!',
+  'The waiting room is full of people who sneeze!': 'Väntrummet är fullt av folk som nyser!',
+  'The doctor saw us at once! Thank you!': 'Doktorn tog emot oss direkt! Tack!',
   'We never get tickets for the match!': 'Vi får aldrig biljetter till matchen!',
   'We have tickets! See you at the match!': 'Vi har biljetter! Vi ses på matchen!',
   // something big for the whole city
@@ -578,4 +582,34 @@ const TEXT_SV = {
   'Drag to draw a road. Every building but a park and a beach needs one. Over water it is a bridge.': 'Dra för att rita en väg. Varje byggnad utom en park och en strand behöver en. Över vatten blir den en bro.',
   '<b>The land:</b> homes by the water and homes among trees are happier, and it costs nothing. With the house tool in your hand the map shows how happy a home would be on every free lot. The kind of map you pick decides how much water and forest there is; from the first title on you can plant trees yourself.': '<b>Landet:</b> hem vid vattnet och hem bland träd är lyckligare, och det kostar inget. Med husverktyget i handen visar kartan hur lyckligt ett hem skulle bli på varje fri tomt. Vilken sorts karta du väljer avgör hur mycket vatten och skog det finns; från den första titeln kan du plantera träd själv.',
   'Watch out for <b>fires</b> (build fire stations) and spring <b>floods</b>: they are announced a month before, and an embankment on the shore keeps the water out.': 'Se upp för <b>bränder</b> (bygg brandstationer) och <b>översvämningar</b> på våren: de aviseras en månad i förväg, och en vall vid stranden håller vattnet ute.',
+  'Watch out for <b>fires</b> (build fire stations) and spring <b>floods</b> (build embankments on the shore).': 'Se upp för <b>bränder</b> (bygg brandstationer) och <b>översvämningar</b> på våren (bygg vallar vid stranden).',
+
+  // ---------- H1: clinics, hospitals, towers ----------
+  'Home for residents. Grows into a bigger house, an apartment block and, near a hospital, a tower when its people are happy.': 'Ett hem för invånare. När de som bor där är glada växer det till ett större hus, ett höghus och, nära ett sjukhus, ett bostadstorn.',
+  'Clinic': 'Vårdcentral',
+  'Hospital': 'Sjukhus',
+  'Tower': 'Bostadstorn',   // context: a house of the fourth level, a very tall block of flats; not the TV tower
+  'Doctor nearby': 'Läkare i närheten',   // context: a line of a house's happiness: a clinic or a hospital is near
+  'A doctor nearby: happier houses. It can become a hospital, and towers grow only near one.': 'En läkare i närheten: gladare hus. Den kan bli ett sjukhus, och bostadstorn växer bara nära ett sådant.',
+  'Every four months an apartment block in its reach grows into a tower with 100 residents.': 'Var fjärde månad växer ett höghus i närheten till ett bostadstorn med 100 invånare.',
+  'Happy and full. The hospital lets one tower grow every {m} months. Before this one: {n}.': 'Glatt och fullt. Sjukhuset låter ett bostadstorn växa var {m}:e månad. Före detta: {n}.',   // context: a card of an apartment block; {n} is how many blocks grow before it
+  'Room in towers': 'Plats i torn',   // context: a line of the clinic's upgrade table: how many more residents the towers round the hospital will hold
+  'Towers in its reach': 'Torn i närheten',
+  'Apartment blocks that may grow': 'Höghus som kan växa',   // context: a figure of the hospital's card: apartment blocks near it that may become towers
+  'A hospital here: {n} apartment blocks may become towers, +{m} residents': 'Ett sjukhus här: {n} höghus kan bli bostadstorn, +{m} invånare',
+  'A hospital here: no apartment block to become a tower': 'Ett sjukhus här: inget höghus som kan bli ett bostadstorn',
+  'The hospital nearby does not work: no tower can grow here.': 'Sjukhuset i närheten fungerar inte: inget bostadstorn kan växa här.',
+  'Needs a hospital nearby to become a tower.': 'Behöver ett sjukhus i närheten för att bli ett bostadstorn.',
+  'Needs a hospital nearby to become a tower: the clinic can become one.': 'Behöver ett sjukhus i närheten för att bli ett bostadstorn: vårdcentralen kan bli ett.',
+  'Build a clinic': 'Bygg en vårdcentral',
+  'Show the clinic': 'Visa vårdcentralen',
+  'Build a bridge': 'Bygg en bro',
+  'Build a stadium': 'Bygg en arena',
+  'Upgrade: {name}': 'Uppgradera: {name}',   // context: a button on a house's card that opens the card of a service near it: a park, a shop …
+  '🏙️ An apartment block grew into a tower!': '🏙️ Ett höghus växte till ett bostadstorn!',
+  'The land here is almost full: grow taller with a hospital, or cross the river.': 'Marken här är nästan full: väx på höjden med ett sjukhus, eller gå över floden.',
+  'The land here is almost full: cross the river.': 'Marken här är nästan full: gå över floden.',
+  'The land here is almost full: grow taller with a hospital.': 'Marken här är nästan full: väx på höjden med ett sjukhus.',
+  'Towers': 'Bostadstorn',   // context: a figure of the finished city: how many towers of flats it has
+  '<b>Tall or wide:</b> where a hospital reaches, happy apartment blocks grow into towers with 100 residents each. Put it where the centre of your city should be. Or build bridges and a second town over the river: both ways lead to the Capital.': '<b>På höjden eller på bredden:</b> nära ett sjukhus växer glada höghus till bostadstorn med 100 invånare var. Ställ det där stadens centrum ska ligga. Eller bygg broar och en andra stad på andra sidan floden: båda vägarna leder till huvudstaden.',
 };

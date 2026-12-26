@@ -271,7 +271,7 @@ function rebuild(list) {
     b.level = rebuildLevel(b);
     b.ruin = b.closed = false;
     b.sadMonths = 0;
-    b.happyMonths = b.type === 'house' ? Math.floor(GROW_AFTER[b.level] / 2) : 0;   // it grows back sooner than a new one
+    b.happyMonths = b.type === 'house' ? Math.max(Math.floor(GROW_AFTER[b.level] / 2), GROW_AFTER[b.level] - 3) : 0;   // it grows back sooner than a new one, within RETURN_MONTHS
     b.builtAt = -1;                            // half the price was paid: an undo must not give the whole price
   }
   city.money -= p.cost;

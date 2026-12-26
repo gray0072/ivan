@@ -18,10 +18,11 @@
 //   key       the keyboard shortcut; desc: the toolbar tooltip and the info panel
 //   serves    the residents its effect is enough for; with more of them it is crowded and gives less (sim/city.js)
 //   smoke     what leaves the chimney on the map: 'dark', 'steam' (a little, white) or nothing (only a picture)
+//   towers    apartment blocks in its reach may grow into towers (sim/towers.js)
 //   levels    the building's better versions, the second, the third …, bought one after the other from its card on
 //             the same tiles (b.up says how many it has): each says what it changes against the one before (price = $
 //             for this step, unlock = the milestone that allows it; any of upkeep, jobs, effect, serves, cover, heli,
-//             draw, smoke), its name and desc. Its look is the type + 2, 3 … (render/sprites.js).
+//             draw, smoke, towers), its name and desc. Its look is the type + 2, 3 … (render/sprites.js).
 //             heli: the station keeps a helicopter that flies straight to the fires in its cover
 // What the city lives on (session E1, sim/economy.js):
 //   goods     what a factory makes, one for every level; trade: $ a month a harbour gets for each of them
@@ -32,7 +33,7 @@
 const BUILDINGS = {
   house: {
     name: 'House', w: 1, h: 1, price: 100, upkeep: 0, unlock: 0, burns: true, key: 'h',
-    desc: 'Home for residents. Grows into a bigger house and an apartment block when its people are happy.'
+    desc: 'Home for residents. Grows into a bigger house, an apartment block and, near a hospital, a tower when its people are happy.'
   },
   shop: {
     name: 'Shop', w: 1, h: 1, price: 250, upkeep: 10, jobs: 8, unlock: 0, burns: true, key: 's',
@@ -129,6 +130,16 @@ const BUILDINGS = {
       desc: 'Suites with a view: every guest pays three times as much.'
     }]
   },
+  // H1: the clinic pleases a few houses; what it is bought for is its hospital, round which apartment blocks grow into towers
+  clinic: {
+    name: 'Clinic', w: 2, h: 2, price: 3000, upkeep: 150, jobs: 15, unlock: 2, burns: true, key: 'i',
+    effect: { radius: 8, happy: 5 }, serves: 600,
+    desc: 'A doctor nearby: happier houses. It can become a hospital, and towers grow only near one.',
+    levels: [{
+      name: 'Hospital', price: 20000, unlock: 3, upkeep: 450, jobs: 60, effect: { radius: 12, happy: 8 }, serves: 4000, towers: true,
+      desc: 'Every four months an apartment block in its reach grows into a tower with 100 residents.'
+    }]
+  },
   stadium: {
     name: 'Stadium', w: 3, h: 3, price: 5000, upkeep: 300, jobs: 30, unlock: 2, burns: true, key: 'm', sight: true,
     effect: { radius: 10, happy: 15 }, serves: 1500, draw: 3,
@@ -186,7 +197,7 @@ const BUILDINGS = {
 // The toolbar, left to right; 'road' and 'bulldoze' are tools, not buildings, and stand at its two ends for good. Between
 // them the parts, a thin line between two: homes and work, leisure, services, the city's own. The order never changes, so
 // a tool keeps its place among the others when a new one opens.
-const TOOL_PARTS = [['house', 'shop', 'factory', 'office', 'harbour'], ['park', 'beach', 'trees', 'hotel', 'stadium'], ['school', 'fireStation', 'embankment'], ['hall', 'amusement', 'zoo', 'tvTower', 'airport']];
+const TOOL_PARTS = [['house', 'shop', 'factory', 'office', 'harbour'], ['park', 'beach', 'trees', 'hotel', 'stadium'], ['school', 'clinic', 'fireStation', 'embankment'], ['hall', 'amusement', 'zoo', 'tvTower', 'airport']];
 const TOOLS = ['road', ...TOOL_PARTS.flat(), 'bulldoze'];
 const TOOL_INFO = {
   road: { name: 'Road', key: 'r', unlock: 0, desc: 'Drag to draw a road. Every building but a park and a beach needs one. Over water it is a bridge.' },
@@ -197,4 +208,4 @@ const TOOL_INFO = {
 const LINE_TOOLS = ['road', 'embankment', 'trees', 'bulldoze'];
 
 // how a house of each level is called in the info panel
-const HOUSE_LEVEL_NAMES = ['', 'Cottage', 'House', 'Apartment block'];
+const HOUSE_LEVEL_NAMES = ['', 'Cottage', 'House', 'Apartment block', 'Tower'];

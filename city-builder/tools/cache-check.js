@@ -23,7 +23,7 @@ const store = {};
 const ctx = vm.createContext({ console, performance, window: { devicePixelRatio: 1 }, document: { getElementById: () => null },
   localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } } });
 for (const f of ['constants.js', 'data/buildings.js', 'data/milestones.js', 'core/utils.js', 'core/events.js', 'core/storage.js', 'sim/state.js', 'sim/mapgen.js', 'sim/roads.js',
-  'sim/build.js', 'sim/titles.js', 'sim/nature.js', 'sim/city.js', 'sim/economy.js', 'sim/disasters.js', 'sim/wayout.js', 'sim/wishes.js', 'sim/traffic.js', 'render/sprites.js', 'render/scene.js']) vm.runInContext(fs.readFileSync(path.join(G, f), 'utf8'), ctx, { filename: f });
+  'sim/build.js', 'sim/titles.js', 'sim/nature.js', 'sim/city.js', 'sim/economy.js', 'sim/towers.js', 'sim/disasters.js', 'sim/wayout.js', 'sim/wishes.js', 'sim/traffic.js', 'render/sprites.js', 'render/scene.js']) vm.runInContext(fs.readFileSync(path.join(G, f), 'utf8'), ctx, { filename: f });
 vm.runInContext(SOURCE, ctx);
 // freshScene(): a scene that remembers nothing yet
 const scene = fs.readFileSync(path.join(G, 'render/scene.js'), 'utf8');
@@ -100,7 +100,7 @@ vm.runInContext(`var check = (() => {
     sum += (TAX_DEFAULT - city.tax) * HAPPY_TAX;
     if (h.level === 2) sum -= 10;                  // a big home expects more (HOUSE_EXPECTS)
     if (h.level === 3) sum -= 20;
-    if (h.level === 4 && perfCity.towers === false) sum -= 20;     // the capital's stand-in for a tower
+    if (h.level === 4) sum -= 30;
     if (h.damaged) sum -= 100;
     return clamp(sum, 0, 100);
   }
@@ -108,6 +108,7 @@ vm.runInContext(`var check = (() => {
     gives = slowGives();
     for (const h of city.buildings) if (h.type === 'house') {
       done.happiness++;
+      if ((towerMap[idx(h.x, h.y)] === 1) !== city.buildings.some((b) => def(b).towers && isWorking(b) && distToRect(h.x + 0.5, h.y + 0.5, b.x, b.y, def(b).w, def(b).h) <= def(b).effect.radius)) fail('happiness', 'house ' + h.x + ',' + h.y + ': a hospital reaches it or not, the map of the towers is wrong');
       const p = houseHappiness(h), v = slowHappiness(h);
       if (p.value !== v) fail('happiness', 'house ' + h.x + ',' + h.y + ': ' + p.value + ', should be ' + v);
       if (clamp(HAPPY_BASE + p.parts.reduce((s, q) => s + q.delta, 0), 0, 100) !== v) fail('happiness', 'the parts of house ' + h.x + ',' + h.y + ' do not add up');

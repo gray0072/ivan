@@ -1,6 +1,6 @@
 # City Builder — plan 2: enough to buy, an hour of play, no dead end
 
-> **Status:** written in session D2 as the answer to [the owner's notes 1](../docs/owner-notes-1.md). Built: A1 (the looks of § 3.3, drawn), R1, S2, T1, P2 (a city of 12 000 on a phone), E1, W1 and S3. In work: H1, R2. Not built yet: F1, S5, S6. It stands on the game as sessions S1 and U1 left it ([plan 1](plan-1.md), "As built") and replaces the sessions S2–S6 of plan 1 with the table of § 9. Its numbers were tried in the bot (`tools/whatif/plan2.js`, § 8); what the bot could not try is marked **not proven**.
+> **Status:** written in session D2 as the answer to [the owner's notes 1](../docs/owner-notes-1.md). Built: A1 (the looks of § 3.3, drawn), R1, S2, T1, P2 (a city of 12 000 on a phone), E1, W1, S3 and H1. In work: R2. Not built yet: F1, S5, S6. It stands on the game as sessions S1 and U1 left it ([plan 1](plan-1.md), "As built") and replaces the sessions S2–S6 of plan 1 with the table of § 9. Its numbers were tried in the bot (`tools/whatif/plan2.js`, § 8); what the bot could not try is marked **not proven**.
 
 Read [analysis.md](analysis.md) and [plan-1.md](plan-1.md) first. As there, every number is a **start value**: the session that builds a rule tunes it with the bot until the **bot targets** of its row in § 9 hold, and writes the final numbers into `SPEC.md`.
 
@@ -179,6 +179,68 @@ The bot, 5 seeds a level, the month of Metropolis · of the Capital:
 - **Met:** the four kinds within ±20 % (they are within 3 %); the Capital in 5 of 5 cities on every kind and level; `beach` and the wall within ±10 % (1 %); the hour (57–59 minutes on medium).
 - **Not met, and left so: `nature` is not 5–15 % sooner than `inland`** (it is 1 % later on medium, 5 % on hard, where the walls and the floods cost more than the parks it saves), and it builds 14 % fewer parks, not a third. `riverside` without walls is 2 % later than `nature` on medium and 8 % on hard, not 15 %. **Plain is not the latest.** The reason is the one E1 found: a city grows by its newcomers, and a careful city has enough happiness on any land, so happiness that costs nothing saves parks and money but no time. The points it would take to make nature the faster city would make every city easier, and the bot's streets are a fixed grid: it cannot build round a grove or along a shore as a player can. What the kinds do change is where the first streets go, when the bridges come, and what a flood costs.
 - **Months with nothing sensible to do,** the longest in any city of `careful` on medium as Village / Town / City / Big City / Metropolis: 1 / 10 / 9 / 9 / 12 before; now River 1 / 16 / 7 / 13 / 10, Lakes 2 / 13 / 4 / 5 / 12, Forest 1 / 11 / 4 / 9 / 5, Plain 2 / 12 / 8 / 11 / 5.
+
+#### As built (H1)
+
+The Clinic, the Hospital and the Tower are in the game; the rules with their numbers are in `SPEC.md` (Towers, Crowded services, Happiness). What differs, or was decided on the way:
+
+- **Towers rise one at a time.** Every four months (`TOWER_MONTHS`) each working hospital lets one ready block in its reach grow, the nearest first. As planned (every ready block at once) one hospital made 4 000 empty places in a month: nobody needed a new home for a hundred months, and half of the last ten minutes was waiting. H1 alone had one in two months; with E1's income a tall city was then a Capital after 53 minutes and `careful` after 54, so it is four now: more homes are built by hand, a second hospital is worth its price, and it means less waiting too (months 150–290 with nothing sensible to do: `careful` 37 → 32, `tall` 65 → 53). A block that is ready says how many are before it. A burnt tower grows back beside this line as soon as its people are home again.
+- **The Hospital serves 4 000 residents**, not 2 500: towers fill its reach by its own work, and at 2 500 the sign "too few hospitals" never left from month 228 on.
+- **"Where is my centre":** the ghost of the Clinic says what a hospital there would bring: "72 apartment blocks may become towers, +4 320 residents". The clinic's own card says the same for the place where it stands. The card of an apartment block lists what a tower needs, each line with its own state, and one button for what is missing: improve the clinic, open the hospital, or show the way to more happiness.
+- **When the land is full** the People card names both ways, tall and wide, with a button for each (`LAND_FULL`, `LAND_OVER`); the bridge only where there is land over the water.
+- **The clinic pays for itself at Town:** +5 happiness for some thousand people is about one newcomer a month more, its $150 are back after about ten months. It is no duty: `across` never buys one and is the fastest at the Capital.
+- **Nothing is stored for it.** Old saves load and play on, no house is a tower until a hospital stands. The records are v5.
+- **The bot:** `tall` (hospitals early, no bridge, work in levels, gardens and department stores for the towers), `across` (no clinic, a bridge), `oneBank` (careful with hospitals and no bridge), `noTowers` (one bank, no hospital); `careful` buys a clinic at Town and a hospital when homes run short. Two new columns: the share of idle months in the thinnest ten minutes, and the builds up to the Capital.
+- **In Russian the clinic is "Клиника"**: "Поликлиника" does not fit the toolbar of an upright phone.
+
+The bot with E1 and H1 together, **before W1's wishes** (with them: below), 5 seeds; Metropolis / Capital in month, minutes at ▶ with 3 s a build (all 5 cities a Capital where nothing else is said):
+
+| Profile | easy | medium | hard | builds, medium | in hand at the Capital, medium |
+|---|---|---|---|---|---|
+| `across` (wide, no clinic; E1's `careful`) | 184 / 238, 54 min | 214 / 272, 57 min | 267 / 338, 69 min | 822 | $334 000 |
+| `careful` (both ways) | 186 / 240, 50 min | 216 / 275, 58 min | 269 / 339, 69 min | 764 | $353 000 |
+| `tall` | 192 / 246, 49 min | 236 / 297, 55 min | 290 / 361, 67 min | 544 | $104 000 |
+| `industry` | 190 / 246, 50 min | 222 / 285, 56 min | 283 / 360, 71 min | 704 | $206 000 |
+| `offices` | 190 / 246, 48 min | 229 / 294, 58 min | 293 / 404, 78 min | 690 | $119 000 |
+| `tourism` | 187 / 241, 50 min | 218 / 277, 55 min | 279 / 353, 71 min | 692 | $231 000 |
+| `oneBank` | 187 / 240, 47 min (4 of 5) | 216 / 274, 53 min (4 of 5) | 292 / 342, 64 min (4 of 5) | 589 | $297 000 |
+| `noTowers` | 183 / never | 213 / never | no Metropolis in most | – | – |
+
+| Target | Came out |
+|---|---|
+| the six ways (`tall`, `careful`, `across`, `industry`, `offices`, `tourism`) a Capital in 4 of 5 on medium, within 10 % of each other | 5 of 5 on every level; month 272–297 on medium, 9 % apart |
+| the fastest of them on medium after 55–65 minutes | 55–58. `oneBank`, `careful` that never crosses the river, takes 53 in 4 cities of 5 |
+| `offices` on hard not worse than with E1 alone | month 404 in 5 of 5 cities (399 in 4 of 5) |
+| `tall` with a fifth fewer builds than `across` | a third fewer |
+| Metropolis in month 225–250 for both | `tall` 236; **`across` 214**: slower only by making its waits longer |
+| `noTowers` never a Capital | never |
+| `thrifty` 20–35 % later at Metropolis | 38 % (month 297) |
+| no ten minutes of `tall` with more than a third of the months idle | **not met:** 62 % in the ten minutes from month 209 on, while the City Hall and the International Airport are saved for (this plan's prototype: 48 % at the end); `across` 45 % at month 57 |
+
+**Waiting.** Months with nothing sensible to do in `careful`'s city on medium, against E1 alone: months 150–220 got shorter (19 → 15), 80–110 and 220–290 longer (8 → 11, 8 → 17: a hospital brings homes enough for a while), and **Town to City stayed as it was** (10 of the 25 months 55–80). **The money piles up further:** 21 months of the balance in hand at the Capital for `careful`. The festivals look at both.
+
+**Not done, for the owner:** a tower raised by a tap for a price. It would give the tall city something to do in its thin minutes, but it is against "a house grows by itself", and a child would have to tap a hundred houses.
+
+**For S5:** a 14 % tax is a Capital in month 281 on medium, level with `careful`, and with $1.6 million instead of $353 000 in hand (in 3 of 5 cities; the others stop short of the Capital). The tax is no real choice late in the game.
+
+**With W1's wishes** (which came to the game just before H1; the bot answers them, 5 seeds):
+
+| Profile | easy | medium | hard |
+|---|---|---|---|
+| `across` | 173 / 225, 51 min | 200 / 257, 56 min | 255 / 325, 67 min |
+| `careful` | 171 / 220, 46 min | 198 / 253, 52 min | 251 / 336, 67 min |
+| `tall` | 180 / 231, 46 min | 214 / 273, 52 min | 271 / 368, 69 min |
+| `industry` | 173 / 226, 46 min | 206 / 266, 56 min | 259 / 365, 73 min |
+| `offices` | 176 / 228, 45 min | 211 / 282, 59 min | 262 / 372, 73 min (4 of 5) |
+| `tourism` | 171 / 221, 46 min | 198 / 256, 53 min | 253 / 338, 69 min |
+| `oneBank` | 170 / 220, 44 min | 195 / 249, 49 min | 256 / 323, 62 min |
+| `noWishes` | 183 / 237, 49 min | 212 / 273, 55 min | 265 / 333, 68 min |
+
+All are a Capital in 5 of 5 but the one marked; `noTowers` never is. The idle months are fewer (`tall`'s thinnest ten minutes 48 % instead of 62 %, `careful`'s 33 %). **The hour is too short now: not met.** `careful` takes 52 minutes on medium (55 with W1 alone), `tall` 52, `tourism` 53, and `offices` is 11 % behind `careful`. The towers' pace does not mend it: one in 5, 6 or 8 months gives `careful` 52–53 minutes and `tall` 52–53. What shortens the hour is the wishes' newcomers on top of E1's money, so it stays at four; the next session that sets the balance looks at `WISH_DRAW` or at the titles' numbers.
+
+A clinic is a wish too ("My knees hurt, and the doctor is so far away!"), and so is a hospital for a clinic that is too full: about five of the 27 wishes of `careful`'s city.
+
+Cost: `perfCity('capital')` with the real towers has 15 600 residents and meets every target of `perf-check --quick` on a slowed phone in two runs of three (the fires with a flood are at the edge, 52.5 to 56.4 frames a second); its month's step takes 12 ms.
 
 ### 3.3 Each new building: its card line and its look
 
@@ -391,7 +453,7 @@ Easy : medium : hard is 0.82 : 1 : 1.24 to Metropolis (plan 1 aimed at 0.85 : 1 
 
 ## 5. What is bought when: the timeline
 
-One city of the bot (`industry`, medium, the seed with the median month; `node city-builder/tools/whatif/plan2.js --timeline industry`), in windows of ten real minutes. "Balance" is the month's income less its upkeep; the dearest buy is given in months of that balance, which is how long it was saved for.
+One city of the bot (`industry`, medium, the seed with the median month; `plan2.js --timeline` when `industry` was still a case there), in windows of ten real minutes. "Balance" is the month's income less its upkeep; the dearest buy is given in months of that balance, which is how long it was saved for.
 
 | Minutes | Months | Title | Residents | Balance a month | Builds (months without one) | Bought, with the dearest in months of the balance |
 |---|---|---|---|---|---|---|
@@ -558,7 +620,7 @@ The bot, medium unless said, 5 seeds, against careful of the same seed (careful 
 ```
 node city-builder/tools/whatif/plan2.js                    every case, medium, 3 seeds (about 6 minutes)
 node city-builder/tools/whatif/plan2.js --quick            the main cases, 2 seeds
-node city-builder/tools/whatif/plan2.js --timeline industry      § 5's table
+node city-builder/tools/whatif/plan2.js --timeline builder   a table like § 5's
 node city-builder/tools/whatif/plan2.js --case builder,highTax --set HAPPY_TAX=3 --tune "B.zoo.price = 30000"
 node city-builder/tools/whatif/plan2.js --list             the cases
 ```

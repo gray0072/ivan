@@ -61,7 +61,6 @@ const TEXT_RU = {
   'Stadium': 'Стадион',
   'Airport': 'Аэропорт',
   'Bulldozer': 'Бульдозер',
-  'Home for residents. Grows into a bigger house and an apartment block when its people are happy.': 'Дом для жителей. Когда они счастливы, он вырастает в большой дом, а потом в многоэтажку.',
   'Gives jobs. Houses nearby are happier.': 'Даёт работу. Жителям домов рядом веселее.',
   'Gives many jobs, but its smoke makes houses nearby unhappy.': 'Даёт много работы, но её дым огорчает жителей домов рядом.',
   'Houses nearby are happier. It needs no road.': 'Жителям домов рядом веселее. Дорога ему не нужна.',
@@ -86,7 +85,7 @@ const TEXT_RU = {
   'New residents come to study here. Many jobs, and houses in a wide area are happier and can grow into apartment blocks.': 'Сюда приезжают учиться новые жители. Много работы, а дома в большом районе счастливее и могут вырасти в многоэтажки.',
   'A covered arena with matches and concerts all year: even happier houses in a huge area, and even more new residents.': 'Крытая арена с матчами и концертами круглый год: ещё больше радости для огромного района и ещё больше новых жителей.',
   'Big planes from all over the world: even more new residents and many more jobs.': 'Большие самолёты со всего мира: ещё больше новых жителей и намного больше работы.',
-  '{tool} opens when the city becomes a {title}': '{tool} откроется, когда город получит звание «{title}»',
+  '{tool} opens when the city becomes a {title}': '{tool} откроется со званием «{title}»',
   'opens at {title}': 'откроется на звании «{title}»',
 
   // ---------- building: why not ----------
@@ -485,17 +484,20 @@ const TEXT_RU = {
   'Houses with no park nearby: {n}': 'Домов без парка рядом: {n}',
   'Houses with no shop nearby: {n}': 'Домов без магазина рядом: {n}',
   'Houses with no school nearby: {n}': 'Домов без школы рядом: {n}',
+  'Houses with no clinic nearby: {n}': 'Домов без клиники рядом: {n}',
   'Buildings with no fire station nearby: {n}': 'Зданий без пожарной части рядом: {n}',
   'Houses in factory smoke: {n}': 'Домов в дыму фабрики: {n}',
   'They wish for: {name}': 'Мечта: {name}',
   'Too full: {name}': 'Тесно: {name}',
-  // a park, a shop, a school, a fire station nearby; smoke: the words and the thanks
+  // a park, a shop, a school, a clinic, a fire station nearby; smoke: the words and the thanks
   'My children have nowhere to play!': 'Моим детям негде играть!',
   'Hooray, a park of our own! Thank you!': 'Ура, у нас свой парк! Спасибо!',
   'I walk for half an hour to buy bread!': 'За хлебом хожу по полчаса!',
   'Fresh bread just round the corner! Thank you!': 'Свежий хлеб прямо за углом! Спасибо!',
   'I ride the bus to school for an hour!': 'Я еду в школу целый час!',
   'Now I walk to school with my friends!': 'Теперь я хожу в школу с друзьями!',
+  'My knees hurt, and the doctor is so far away!': 'Колени болят, а до врача так далеко!',
+  'The doctor cured my knees. I can dance again!': 'Врач вылечил мне колени. Я снова танцую!',
   'If our kitchen catches fire, who will come?': 'А загорится кухня — кто приедет?',
   'Now we sleep well. Thank you!': 'Теперь мы спим спокойно. Спасибо!',
   'I hang out white sheets and take in grey ones!': 'Вешаю бельё белым, а снимаю серым!',
@@ -515,6 +517,8 @@ const TEXT_RU = {
   'No more queues! Thank you!': 'Больше никаких очередей! Спасибо!',
   'Three of us sit at one desk!': 'Мы сидим втроём за одной партой!',
   'I have a desk of my own!': 'У меня своя парта!',
+  'The waiting room is full of people who sneeze!': 'У врача полно народу, и все чихают!',
+  'The doctor saw us at once! Thank you!': 'Врач принял нас сразу! Спасибо!',
   'We never get tickets for the match!': 'На матч никогда нет билетов!',
   'We have tickets! See you at the match!': 'Билеты есть! Увидимся на матче!',
   // something big for the whole city
@@ -578,4 +582,34 @@ const TEXT_RU = {
   'Drag to draw a road. Every building but a park and a beach needs one. Over water it is a bridge.': 'Перетаскивай, чтобы нарисовать дорогу. Она нужна каждому зданию, кроме парка и пляжа. Над водой это мост.',
   '<b>The land:</b> homes by the water and homes among trees are happier, and it costs nothing. With the house tool in your hand the map shows how happy a home would be on every free lot. The kind of map you pick decides how much water and forest there is; from the first title on you can plant trees yourself.': '<b>Земля:</b> дома у воды и дома среди деревьев счастливее, и это ничего не стоит. Когда в руке дом, карта показывает, насколько счастлив он был бы на каждом свободном месте. Сколько на карте воды и леса, решает её вид, который ты выбираешь; с первого звания деревья можно сажать и самому.',
   'Watch out for <b>fires</b> (build fire stations) and spring <b>floods</b>: they are announced a month before, and an embankment on the shore keeps the water out.': 'Берегись <b>пожаров</b> (строй пожарные части) и весенних <b>наводнений</b>: о них предупреждают за месяц, а дамба на берегу не пускает воду.',
+  'Watch out for <b>fires</b> (build fire stations) and spring <b>floods</b> (build embankments on the shore).': 'Берегись <b>пожаров</b> (строй пожарные части) и весенних <b>наводнений</b> (строй дамбы на берегу).',
+
+  // ---------- H1: clinics, hospitals, towers ----------
+  'Home for residents. Grows into a bigger house, an apartment block and, near a hospital, a tower when its people are happy.': 'Дом для жителей. Когда они счастливы, он вырастает в большой дом, потом в многоэтажку, а рядом с больницей — в высотку.',
+  'Clinic': 'Клиника',
+  'Hospital': 'Больница',
+  'Tower': 'Высотка',   // context: a house of the fourth level, a very tall block of flats; not the TV tower
+  'Doctor nearby': 'Врач рядом',   // context: a line of a house's happiness: a clinic or a hospital is near
+  'A doctor nearby: happier houses. It can become a hospital, and towers grow only near one.': 'Врач рядом: жителям домов веселее. Она может стать больницей, а высотки растут только рядом с больницей.',
+  'Every four months an apartment block in its reach grows into a tower with 100 residents.': 'Раз в 4 месяца многоэтажка рядом вырастает в высотку на 100 жителей.',
+  'Happy and full. The hospital lets one tower grow every {m} months. Before this one: {n}.': 'Все счастливы и мест нет. Раз в {m} месяца больница даёт вырасти одной высотке. Перед этой: {n}.',   // context: a card of an apartment block; {n} is how many blocks grow before it
+  'Room in towers': 'Мест в высотках',   // context: a line of the clinic's upgrade table: how many more residents the towers round the hospital will hold
+  'Towers in its reach': 'Высоток рядом',
+  'Apartment blocks that may grow': 'Многоэтажек могут вырасти',   // context: a figure of the hospital's card: apartment blocks near it that may become towers
+  'A hospital here: {n} apartment blocks may become towers, +{m} residents': 'Больница здесь: новых высоток — {n}, жителей +{m}',
+  'A hospital here: no apartment block to become a tower': 'Больница здесь: многоэтажек рядом нет, высоткам расти не из чего',
+  'The hospital nearby does not work: no tower can grow here.': 'Больница рядом не работает: высотка здесь не вырастет.',
+  'Needs a hospital nearby to become a tower.': 'Чтобы стать высоткой, нужна больница рядом.',
+  'Needs a hospital nearby to become a tower: the clinic can become one.': 'Чтобы стать высоткой, нужна больница рядом: ею может стать клиника.',
+  'Build a clinic': 'Построить клинику',
+  'Show the clinic': 'Показать клинику',
+  'Build a bridge': 'Построить мост',
+  'Build a stadium': 'Построить стадион',
+  'Upgrade: {name}': 'Улучшить: {name}',   // context: a button on a house's card that opens the card of a service near it: a park, a shop …
+  '🏙️ An apartment block grew into a tower!': '🏙️ Многоэтажка выросла в высотку!',
+  'The land here is almost full: grow taller with a hospital, or cross the river.': 'Земля здесь почти кончилась: расти вверх с больницей или иди за реку.',
+  'The land here is almost full: cross the river.': 'Земля здесь почти кончилась: иди за реку.',
+  'The land here is almost full: grow taller with a hospital.': 'Земля здесь почти кончилась: расти вверх с больницей.',
+  'Towers': 'Высотки',   // context: a figure of the finished city: how many towers of flats it has
+  '<b>Tall or wide:</b> where a hospital reaches, happy apartment blocks grow into towers with 100 residents each. Put it where the centre of your city should be. Or build bridges and a second town over the river: both ways lead to the Capital.': '<b>Вверх или вширь:</b> рядом с больницей счастливые многоэтажки вырастают в высотки, по 100 жителей в каждой. Ставь её там, где будет центр города. Или строй мосты и второй город за рекой: к столице ведут оба пути.',
 };

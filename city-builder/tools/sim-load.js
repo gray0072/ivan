@@ -41,6 +41,7 @@ const API = ['MAP_SIZE', 'T_GRASS', 'T_WATER', 'T_FOREST', 'BUILDINGS', 'LEVELS'
   'coveringStation', 'coveringStations', 'isWorking', 'jobsOf', 'cityDraw', 'averageHappiness', 'freeHomes', 'homesShort', 'UNHAPPY_CITY', 'monthStep', 'cityUpdate', 'cityDate', 'trafficUpdate',
   'startFire', 'startFlood', 'burnDown', 'troubles', 'wayOut', 'takeWay', 'whatIf', 'moneyAt', 'debtAllowed', 'waitMonths', 'homesInReach', 'highwayShare', 'recount', 'ruins', 'rebuild', 'rebuildCost', 'affordable',
   'closeBuilding', 'openBuilding', 'openCost', 'upkeepOf', 'canClose', 'moveCheck', 'moveBlocked', 'moveCost', 'moveBuilding', 'isNew', 'floodDist', 'happinessOf', 'RETURN_MONTHS', 'LOSS_MONTHS', 'REOPEN_MONTHS',
+  'BLOCK_LEVEL', 'TOWER_LEVEL', 'TOWER_MONTHS', 'towerMap', 'towerQueue', 'blocksBefore', 'placeLetsGrow', 'wantsHappy', 'towersAt', 'towersOf', 'hospitalNear', 'landLeft', 'outOfRoom',
   'distToRect', 'seededRandom', 'nextTitle', 'needsOf', 'needMet', 'projectDone', 'titleReached', 'projects', 'projectState', 'savingFor', 'setGoal', 'bestLot', 'hasLot', 'taken', 'standing', 'monthBalance',
   'earners', 'earnings', 'earnsMore', 'earnsLess', 'earnsOf', 'savedBy', 'sightsOf', 'guestsOf', 'desksOf', 'desksAt', 'schoolFor', 'goodTiles', 'onShore', 'FOREST_SIGHT',     // E1
   'WISHES', 'wishMonth', 'askWish', 'wishMet', 'wishDraw', 'wishState', 'wishText', 'wishSpot',     // W1
