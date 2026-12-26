@@ -8,7 +8,7 @@
 - **Real minutes** are worked out from the bot's months and builds: a month is 10 s at ▶, a build 3 s (an assumption: a player who knows what to do). "▶" = the player lets the time run and stops it only when a month's builds take longer than the month; "⏸" = builds under pause, months at ▶▶▶.
 - **By hand in Node** (`tools/sim-load.js`): single cases (a first street, a park with no road, the price of a month).
 - **By eye** (`tools/stage-shots.js`, headless Chrome): the bot's city at each title on a desktop (EN), a phone in landscape (RU) and portrait (SV), 24 pictures, judged by `docs/game-ui.md`.
-- **A what-if** (`tools/whatif/arrivals.js`, `bot.js --set / --eval`): other numbers and one planned mechanic tried in the bot without touching the game.
+- **A what-if** (`bot.js --set / --eval`; the file `tools/whatif/arrivals.js` was the prototype of S1 and went when S1 was built): other numbers and one planned mechanic tried in the bot without touching the game.
 
 ## The table (medium, medians of 5 seeds; all three levels in `node city-builder/tools/bot.js`)
 

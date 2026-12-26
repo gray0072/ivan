@@ -10,16 +10,17 @@ Developer/agent spec for the `city-builder` project. Repo-wide conventions live 
 
 ## Idea
 
-A small city-building game for kids, in the spirit of SimCity but much simpler. The player lays roads and places houses, shops, factories and parks on a map with a river, a lake and forests. Residents move into the houses, work in the shops and factories and pay taxes; happy residents make their houses grow from small cottages into big apartment blocks. The city passes milestones (Village → Town → City → Metropolis) that unlock new buildings and their upgraded versions (a shopping mall, a fire station with a helicopter, a university…), bought from a building's card. Fires and floods can hit the city; fire stations and embankments protect it. The city is saved in the browser and can be continued later.
+A small city-building game for kids, in the spirit of SimCity but much simpler. The player lays roads and places houses, shops, factories and parks on a map with a river, a lake and forests. People come to the city for its jobs, its happy residents, its title and its attractions, move into the houses, work in the shops and factories and pay taxes; happy residents make their houses grow from small cottages into big apartment blocks. The city passes milestones (Village → Town → City → Metropolis) that unlock new buildings and their upgraded versions (a shopping mall, a fire station with a helicopter, a university…), bought from a building's card. Fires and floods can hit the city; fire stations and embankments protect it. The city is saved in the browser and can be continued later.
 
 ## Screens
 
 - **Start screen:** the language switcher (EN · RU · SV) at the top, the title, **Continue** (only when a saved city exists, with its name, population, date and difficulty under it; the default button then), the difficulty (Easy / Medium / Hard toggles with a line on what the level changes), **New City** (a new random map; asks first when a saved city would be replaced), Sound On / Off, a **How to play** toggle and the records table. Behind it the saved city is drawn (or, with none, a fixed preview map that is never saved).
-- **Game:** the map fills the screen. HUD at the top: money (a button: opens the budget; red and blinking in debt), population, date (month and year), the current title with a progress bar to the next one (its tooltip says how many residents that takes), the speed buttons ⏸ / ▶ / ▶▶ / ▶▶▶, the 😊 happiness overlay toggle and the pause button. Under it the alerts: a fire (with **Show me**, which centres the map on it), the flood, the damaged buildings (with **Repair all · $…**) and the debt (months left before bankruptcy). The build toolbar at the bottom: one button per tool (its picture drawn by the renderer, name, price, keyboard key); locked ones greyed out with 🔒 and the icon of the title that opens them, tapping one says which title that is; prices out of reach turn red. A tip next to the pointer (or above a ghost waiting for ✔) shows the price, or why it can't be built there. A short banner at the bottom shows messages.
+- **Game:** the map fills the screen. HUD at the top: money (a button: opens the budget; red and blinking in debt), population with the newcomers a month as things stand ("1 240 **+18**"; a button: opens the People card; orange while they find no home, red at 0), date (month and year), the current title with the figures of the next one and a bar ("Town · 824 / 1 000"), the speed buttons ⏸ / ▶ / ▶▶ / ▶▶▶, the 😊 happiness overlay toggle and the pause button. A phone held upright puts the money and the speeds in the first line and the rest in the second. Right under the bar, however many lines it takes, the alerts: a fire (with **Show me**, which centres the map on it), the flood, the damaged buildings (with **Repair all · $…**) and the debt (months left before bankruptcy). The build toolbar at the bottom: one button per tool (its picture drawn by the renderer, name, price, keyboard key); locked ones greyed out with 🔒 and the icon of the title that opens them, tapping one says which title that is; prices out of reach turn red. A tip next to the pointer (or above a ghost waiting for ✔) shows the price, or why it can't be built there. A short banner at the bottom shows messages.
 - **Building card** (tap a building with no tool in hand): the name (a house by its level: Cottage / House / Apartment block; Ruins), what it does, residents and level, happiness with a bar and its parts (each +/− with its reason), hints (it will grow soon / needs a school), workers, upkeep, the "no road" / on fire / damaged warnings, what its upgrade gives (or 🔒 and the title that opens it), and the Upgrade · $… / Repair · $… / Demolish · $5 (Clear for ruins) buttons; an upgraded building shows its new name and description. The building's area of effect is tinted on the map and the building outlined while the card is open.
 - **Budget card** (tap the money, or Budget in the pause dialog): last month's taxes from residents and businesses, upkeep of roads and bridges and of parks and services, the monthly total, jobs filled / jobs, unemployment, and the tax slider (0–20 %, default 9 %).
+- **People card** (`ui/people.js`; tap the population): the one thing to do first — too few homes ("Not enough homes: last month 14 of the newcomers drove on." **Build houses**), free homes nobody wants or an average happiness under `UNHAPPY_CITY` 60 (**Show the faces** switches the 😊 overlay on), residents without work (**Build a factory** · **Build a shop**) — or, when nothing is wrong, "Newcomers: +18 a month". Then the parts of the flow with their +/−, the free homes and jobs, and the attractions that may be built now with what they would bring. Its buttons only pick a tool or switch the overlay; nothing in it spends, so no key can. Only one of the building, budget and People cards is open at a time. A banner says at most once a year each that every home is full, or that nobody comes and why.
 - **Pause dialog:** Continue (default), Budget, New City (asks to confirm), Main Menu (the city is saved first), Sound On / Off.
-- **Milestone dialog:** the title's icon, "<name> is now a <title>!", what it unlocked (the new buildings, then the upgrades and "Tap a building to upgrade it."), the in-game time it took and the best time for this difficulty, "New record!" when beaten, a note when cheats were used; fireworks at Metropolis. Continue keeps playing.
+- **Milestone dialog:** the title's icon, "<name> is now a <title>!", what it unlocked (the new buildings, then the upgrades and "Tap a building to upgrade it."), the newcomers the title and the new attractions bring, the in-game time it took and the best time for this difficulty, "New record!" when beaten, a note when cheats were used or the city is older than today's rules; fireworks at Metropolis. Continue keeps playing.
 - **Game over (bankrupt):** the population and the age of the city, the difficulty toggles (pre-selected to the current level), Play Again (a new city at that level) / Main Menu. The saved city is deleted.
 
 ## The map
@@ -34,47 +35,58 @@ A small city-building game for kids, in the spirit of SimCity but much simpler. 
 
 | Tool | Key | Size | Price | Upkeep / month | Jobs | Unlocked at | What it does |
 |---|---|---|---|---|---|---|---|
-| Road | R | 1×1 | $10 ($50 over water: a bridge) | $1 ($3 a bridge) | — | start | Connects buildings; drag to draw a line. Every building must touch a road connected to the highway. |
+| Road | R | 1×1 | $10 ($50 over water: a bridge) | $1 ($3 a bridge) | — | start | Connects buildings; drag to draw a line. Every building but a park must touch a road connected to the highway. |
 | House | H | 1×1 | $100 | — | — | start | Home for residents. Grows on its own: level 1 cottage (4 people) → level 2 house (12) → level 3 apartment block (40). |
 | Shop | S | 1×1 | $250 | — | 8 | start | Houses within 6 tiles +10 happiness. |
-| Factory | F | 2×2 | $400 | — | 30 | start | Houses within 4 tiles −25 (each more factory −5, down to −40). |
-| Park | P | 1×1 | $150 | $5 | — | start | Houses within 4 tiles +15. |
-| Fire Station | E | 2×2 | $1 000 | $50 | 10 | Village | Covers 8 tiles: fires there are put out by its truck; houses in it +5. |
+| Factory | F | 2×2 | $400 | — | 30 | start | Houses within 4 tiles −20 (each more factory −5, down to −40). |
+| Park | P | 1×1 | $150 | $10 | — | start | Houses within 4 tiles +15. Needs no road. |
+| Fire Station | E | 2×2 | $1 000 | $80 | 10 | Village | Covers 8 tiles: fires there are put out by its truck; houses in it +5. |
 | Embankment | K | 1×1 | $50 | $1 | — | Village | Only on a land tile next to water; a flood does not spread past it. Drag to draw a line. |
-| School | C | 2×2 | $1 500 | $80 | 20 | Town | Houses within 8 tiles +10, and they may grow to level 3. |
-| Stadium | M | 3×3 | $5 000 | $150 | 30 | City | Houses within 10 tiles +15. |
-| Airport | A | 4×8 | $20 000 | $300 | 150 | Metropolis | Doubles the new residents' draw (+1 to the demand per airport); houses within 6 tiles −15 (noise). |
-| Bulldozer | B | — | $5 (a forest tile $20) | — | — | start | Removes a building, a road, ruins or trees; drag to clear a line. |
+| School | C | 2×2 | $1 500 | $120 | 20 | Town | Houses within 8 tiles +10, and they may grow to level 3. |
+| Stadium | M | 3×3 | $5 000 | $300 | 30 | Town | Houses within 10 tiles +15; 3 newcomers a month. |
+| Airport | A | 4×8 | $20 000 | $1 000 | 150 | City | 8 newcomers a month; houses within 6 tiles −15 (noise). |
+| Bulldozer | B | — | $5 (a forest tile $20) | — | — | start | Removes a building (half its price comes back), a road (its whole price), ruins or trees; drag to clear a line. |
 
 ### Upgrades
 
-Every building but the house (it grows by itself) and the embankment has a second version. It is bought from the building's card (**Upgrade · $…**) once the city has the title, on the same tiles: the building keeps its residents' effects area, gets the new numbers below and a new look. Not while it is damaged or burning ("Repair it first"); one upgrade per building. A repair then costs half of both prices together; demolishing gives nothing back. Upgrades live in `data/buildings.js` (`upgrade` of each building); `def(b)` gives an upgraded building's numbers.
+Every building but the house (it grows by itself) and the embankment has a second version. It is bought from the building's card (**Upgrade · $…**) once the city has the title, on the same tiles: the building keeps its residents' effects area, gets the new numbers below and a new look. Not while it is damaged or burning ("Repair it first"); one upgrade per building. A repair then costs half of both prices together, and demolishing gives half of both back. Upgrades live in `data/buildings.js` (`upgrade` of each building); `def(b)` gives an upgraded building's numbers.
 
 | Building | Upgrade | Price | Upkeep / month | Jobs | Unlocked at | What changes |
 |---|---|---|---|---|---|---|
-| Shop | Shopping Mall | $1 200 | $20 | 30 | Town | Houses within 9 tiles +15. |
-| Factory | Modern Factory | $1 500 | $30 | 60 | Town | A filter on the chimney: houses within 3 tiles only −12. |
-| Park | Big Park | $500 | $12 | — | Village | A fountain and a playground: houses within 6 tiles +20. |
-| Fire Station | Helicopter Fire Station | $3 000 | $120 | 20 | Town | Covers 16 tiles (the +5 too); its helicopter flies straight to the fires there, no road needed; its truck still drives to those within 8. |
-| School | University | $4 000 | $200 | 50 | City | Houses within 12 tiles +15, and they may grow to level 3. |
-| Stadium | Arena | $8 000 | $300 | 60 | Metropolis | Houses within 14 tiles +22. |
-| Airport | International Airport | $30 000 | $600 | 300 | Metropolis | +2 to the demand instead of +1; the same noise. |
+| Shop | Shopping Mall | $1 200 | $40 | 30 | Town | Houses within 9 tiles +15. |
+| Factory | Modern Factory | $1 500 | $40 | 60 | Town | A filter on the chimney: houses within 3 tiles only −12. |
+| Park | Big Park | $500 | $25 | — | Village | A fountain and a playground: houses within 6 tiles +20. |
+| Fire Station | Helicopter Fire Station | $3 000 | $200 | 20 | Town | Covers 16 tiles (the +5 too); its helicopter flies straight to the fires there, no road needed; its truck still drives to those within 8. |
+| School | University | $4 000 | $320 | 50 | Town | Houses within 12 tiles +15, and they may grow to level 3; 3 newcomers a month. |
+| Stadium | Arena | $8 000 | $600 | 60 | Metropolis | Houses within 14 tiles +22; 6 newcomers a month instead of 3. |
+| Airport | International Airport | $30 000 | $2 000 | 300 | Metropolis | 16 newcomers a month instead of 8; the same noise. |
 
 - Building on forest clears it for `FOREST_CLEAR_PRICE` ($20) a tile, added to the price. Nothing can be built on water, on a road, on another building, outside the map or on a flooded tile.
 - A line (drag) goes from the first tile along the longer side, then the shorter one (an L); tiles that can't change are skipped; it is built as far as the money goes. The price of the whole line shows while dragging.
-- Demolishing gives nothing back. Repairing costs half the price (`REPAIR_SHARE`).
+- Demolishing a building in good order gives half its price back (`DEMOLISH_REFUND`), a road or a bridge its whole price (`ROAD_REFUND`; not what the trees cost), also in debt: a mistake can be put right. Ruins and a damaged or burning building cost `BULLDOZE_PRICE` $5 to clear (`demolishCost`). Repairing costs half the price (`REPAIR_SHARE`).
 - Upkeep is × the difficulty's `upkeepMul`. Prices, sizes and effects live in `data/buildings.js`, every other number in `constants.js`.
 
 ## Rules
 
 - **Time:** one in-game month lasts `MONTH_SECONDS` (10 s) at ▶; ▶▶ is ×2, ▶▶▶ ×4, ⏸ stops it. Building is allowed while time is stopped. The month and everything in it (fires, trucks, floods, cars) run on game time.
-- **Connection:** the road tiles connected to the highway's first tile are found by a flood fill whenever a road or a building changes; a building works only if one of them touches its side.
+- **Connection:** the road tiles connected to the highway's first tile are found by a flood fill whenever a road or a building changes; a building works only if one of them touches its side. A park needs none (`needsRoad`: only what people live or work in, or what covers others, does).
 - **Jobs:** `WORKER_SHARE` (35 %) of the residents work. They fill the jobs of the working buildings (connected, not damaged, not burning, not ruins); unemployment = workers without a job / workers.
 - **Happiness** (0–100 per house, `houseHappiness`): `HAPPY_BASE` 50 + the effects of the buildings around it (one of each kind counts, the strongest; factories add `HAPPY_EXTRA_FACTORY` per extra one) + 5 in a fire station's cover − unemployment × `HAPPY_UNEMPLOYMENT` (30) ± `HAPPY_TAX` (3) per tax % away from 9 % − 100 when damaged. Recomputed when something is built or removed, the tax changes, and every month.
-- **Residents** (every month): a house with no road, damaged or in ruins empties. Below `LEAVE_HAPPINESS` (20) a fifth of its residents leave. At `MOVE_IN_HAPPINESS` (30) or more, its free room fills by free × `ARRIVE_RATE` (0.5) × demand × (0.5 + happiness / 100), at least one. Demand = 0.5 + (jobs − workers) / max(8, workers / 4), clamped to 0.15 … 1.5, +1 per working airport.
-- **House growth:** a full house with happiness ≥ `GROW_HAPPINESS` (70) for `GROW_MONTHS` (3) months in a row grows a level, while unemployment is ≤ 10 %; level 3 also needs a working school within its radius. A house below `SHRINK_HAPPINESS` (25) for 3 months goes down a level.
-- **Money:** every month taxes come in — residents × tax % × `TAX_PER_RESIDENT` ($40) and employed × tax % × `TAX_PER_WORKER` ($40), × the difficulty's `taxMul` — and the upkeep of roads, bridges and buildings (not ruins) goes out.
-- **Bankruptcy:** money may drop below zero; after `debtMonths` months in a row in debt (Easy 6, Medium 4, Hard 3) the city is bankrupt and the game is over. A banner and a sound warn every month in debt; the HUD shows how many months are left.
+- **Newcomers** (`cityDraw` in `sim/city.js`): the people who want to move in are one flow for the whole city, never below 0, worked out whenever the city changes (`stats.draw`):
+
+  | Part | People a month | Constants |
+  |---|---|---|
+  | The highway | 2, on Easy 4, on Hard 1 | `DRAW_BASE`, the level's `draw` |
+  | Free jobs / not enough jobs | (jobs − workers) / 5, from −6 to +6 | `DRAW_JOBS_PER`, `DRAW_JOBS_MAX` |
+  | Happy / unhappy residents | (average happiness − 50) / 5; every resident counts once, an empty city as 60 | `DRAW_HAPPY_PER`, `DRAW_HAPPY_EMPTY` |
+  | The title | Village 2, Town 4, City 7, Metropolis 10 | `DRAW_FAME` |
+  | Attractions | a stadium 3 (arena 6), a university 3, an airport 8 (international 16): the strongest working one of each kind | `draw` in `data/buildings.js` |
+
+  `cityDraw(tax)` and `averageHappiness(tax)` give the same for another tax rate; they change nothing. Every month the newcomers fill the free places of the homes that are on the road, whole and at `MOVE_IN_HAPPINESS` (25) or more, the happiest first (of two alike the older one). Who finds none drives on (`stats.turnedAway`). So homes built ahead of the flow stay empty, and with no work the first street stops at a few residents: the People card and a banner say so.
+- **Leaving:** a house with no road, damaged or in ruins empties. Below `LEAVE_HAPPINESS` (20) a fifth of its residents leave every month.
+- **House growth:** a full house grows to level 2 after 3 months in a row at a happiness of 60, to level 3 after 6 months at 75 with a working school in reach (`GROW_AT`, `GROW_AFTER`), while unemployment is ≤ 10 %. A house below `SHRINK_HAPPINESS` (25) for 3 months goes down a level.
+- **Money:** every month taxes come in — residents × tax % × `TAX_PER_RESIDENT` ($20) and employed × tax % × `TAX_PER_WORKER` ($20), × the difficulty's `taxMul` — and the upkeep of roads, bridges and buildings (not ruins) goes out.
+- **Bankruptcy:** money may drop below zero; after `debtMonths` months in a row in debt (Easy 6, Medium 4, Hard 3) the city is bankrupt and the game is over. A banner and a sound warn every month in debt; the HUD shows how many months are left. Every mistake the rules allow can be put right with the city's own money before that: `tools/recover-check.js` makes nine of them and repairs them.
 - **Milestones** (`data/milestones.js`): Village at 50 residents, Town at 250, City at 1 000, Metropolis at 3 000, checked at the end of the month. Each unlocks new buildings (see the table). Metropolis is the "win": fireworks and a record, and the game goes on.
 
 ## Disasters
@@ -89,7 +101,8 @@ Disasters start once the city is a Village (`DISASTER_MILESTONE`); how often dep
 
 | | Easy | Medium | Hard |
 |---|---|---|---|
-| Starting money | $20 000 | $12 000 | $8 000 |
+| Starting money | $8 000 | $5 000 | $3 500 |
+| Newcomers by the highway | 4 a month | 2 | 1 |
 | Taxes | ×1.2 | ×1.0 | ×0.85 |
 | Upkeep | ×0.8 | ×1.0 | ×1.2 |
 | A fire, on average | every 24 months | every 12 months | every 6 months |
@@ -109,11 +122,12 @@ The difficulty is picked on the start screen and on the game-over screen, and re
 ## Save and records
 
 - The city is saved to `localStorage` (`cityBuilder.save.v1`: the city object with the terrain and roads as digit strings) every in-game month, on pause, on a milestone, on Main Menu and when the page is hidden. One saved city at a time; New City asks before overwriting it; bankruptcy deletes it.
-- Records (`cityBuilder.records.v1`): per difficulty, the fewest in-game months to each milestone and the biggest population. A cheated city never updates them.
+- A save of an older version loads and goes on: missing `stats.draw` and `stats.turnedAway` are filled with 0 (`Storage.loadCity`). `city.rules` (`RULES_VERSION`) is the version of the rules a city was started under; raise it when old and new months cannot be compared.
+- Records (`cityBuilder.records.v2`; `v1`, from the rules before the newcomers, is left in the browser and not shown): per difficulty, the fewest in-game months to each milestone and the biggest population. A cheated city, or one started under older rules, never updates them (`Storage.counts`).
 
 ## Languages
 
-English (default), Russian and Swedish, like `world-aviation`: every text goes through `tr()` (`core/i18n.js`), the static texts of `index.html` carry `data-i18n` (their inner HTML is the key) or `data-i18n-title`, and the translations live in `data/lang-ru.js` / `data/lang-sv.js`. Texts passed to `tr()` through a variable: the building and tool names and descriptions, house level names, milestone names (`data/`), month names and difficulty texts (`ui/screens.js`), the reasons a thing can't be built (`sim/build.js`) and the happiness parts (`sim/city.js`). The choice is remembered as `cityBuilder.lang` (first visit: the gallery's choice, then the browser's language, then English). City names are place names, the same in every language.
+English (default), Russian and Swedish, like `world-aviation`: every text goes through `tr()` (`core/i18n.js`), the static texts of `index.html` carry `data-i18n` (their inner HTML is the key) or `data-i18n-title`, and the translations live in `data/lang-ru.js` / `data/lang-sv.js`. Texts passed to `tr()` through a variable: the building and tool names and descriptions, house level names, milestone names (`data/`), month names and difficulty texts (`ui/screens.js`), the reasons a thing can't be built (`sim/build.js`), the happiness parts and the parts of the newcomers (`sim/city.js`). The choice is remembered as `cityBuilder.lang` (first visit: the gallery's choice, then the browser's language, then English). City names are place names, the same in every language.
 
 ## Sound
 
@@ -141,7 +155,7 @@ The aim: a full Metropolis (700 buildings, 60 cars) at 60 frames a second on a m
 |---|---|---|
 | `run.linksDirty` | a road, a building or a tree is built or removed | the connected roads, then all of the next line |
 | `run.happyDirty` | a building's state (damaged, burning, in ruins, upgraded), a house's level or residents, or the tax changes; every month | the effect maps, every house's happiness, then the next line |
-| `run.statsDirty` | only who works changes (a fire jumping to a neighbour) | population, jobs, unemployment, workers; `run.rev` + 1 |
+| `run.statsDirty` | only who works changes (a fire jumping to a neighbour) | population, jobs, unemployment, workers, the newcomers; `run.rev` + 1 |
 
 **A new rule that changes the city must set one of them** (or, for something only the picture shows, like a helicopter leaving its pad, count `run.rev` up itself). `tools/cache-check.js` finds a forgotten one.
 
@@ -179,8 +193,9 @@ The save takes 2–7 ms (147 KB) once a month and is left as it was.
 - Headless logic: load `constants.js`, `data/buildings.js`, `data/milestones.js`, `core/utils.js`, `core/events.js`, `core/storage.js` (with a `localStorage` stub) and every `sim/` file into a `vm` context, then `newCity('medium', seed)`, `applyLine('road', lineTiles(...))`, `placeBuilding(type, x, y)`, `upgrade(b)` and call `cityUpdate(0.1)` / `trafficUpdate(0.1)` in a loop (100 calls = one month).
 - In the browser (`tools/cdp.js`): `localStorage.clear(); I18N.set('en'); document.getElementById('newBtn').click()` starts a city; the same functions build it; `city.cheatUnlockAll = true; city.money = 1e6` opens everything; `Renderer.centerOn(u, v, zoom)` moves the camera; `startFire(b)` / `startFlood()` start a disaster.
 
-- The caches (`tools/cache-check.js`, plain Node, run by `run-order.sh`): seeded cities live for some months under a careless player, fires and floods, and after each step the happiness, the stats and the map's picture are compared with the same thing worked out the slow way, and the drawing order is checked pair by pair. Run it after a change of a rule that touches happiness, of `sim/` state or of `render/`.
-- The balance (`tools/bot.js`, plain Node, run by hand): a bot plays whole cities through the game's own functions under some twenty profiles that take different sides of the game's choices (careful, greedy, no parks, no fire stations, a 5 % or a 14 % tax, shops only, every upgrade …), each × 3 levels × 5 seeds in six worker processes, and prints per profile and level the month of each title, the real minutes, the money, the bankruptcies and what was built. `node city-builder/tools/bot.js` takes about 75 s, `--quick` (2 seeds, 240 months) about 30 s; `--profile a,b`, `--difficulty`, `--seeds`, `--months` narrow it; `--trace <profile>` prints one city year by year, `--timeline <profile>` the city at minutes 1, 5, 15, 30 of play; `--list` the profiles; `--json` the rows for a diff. **Run it before and after every change of a rule or a number, and put both tables into the report.** A profile is one line of `PROFILES`: add one for each side of a new choice and one that ignores the new rule (it must lose something). `--set NAME=value` (a number of `constants.js`) and `--eval "BUILDINGS.park.upkeep = 15"` or `--eval @file.js` play a what-if without touching the game's files; `tools/whatif/arrivals.js` is the first session of `spec/plan-1.md` tried that way.
+- The caches (`tools/cache-check.js`, plain Node, run by `run-order.sh`): seeded cities live for some months under a careless player, fires and floods, and after each step the happiness, the stats (with the newcomers) and the map's picture are compared with the same thing worked out the slow way, and the drawing order is checked pair by pair. Run it after a change of a rule that touches happiness, of `sim/` state or of `render/`.
+- The balance (`tools/bot.js`, plain Node, run by hand): a bot plays whole cities through the game's own functions under some twenty profiles that take different sides of the game's choices (careful, greedy, no parks, no fire stations, a 5 % or a 14 % tax, shops only, every upgrade …), each × 3 levels × 5 seeds in six worker processes, and prints per profile and level the month of each title, the real minutes, the money, the bankruptcies and what was built. `node city-builder/tools/bot.js` takes about 2 minutes, `--quick` (2 seeds, 240 months) about a minute; `--profile a,b`, `--difficulty`, `--seeds`, `--months` narrow it; `--trace <profile>` prints one city year by year, `--timeline <profile>` the city at minutes 1, 5, 15, 30 of play; `--list` the profiles; `--json` the rows for a diff. **Run it before and after every change of a rule or a number, and put both tables into the report.** A profile is one line of `PROFILES`: add one for each side of a new choice and one that ignores the new rule (it must lose something). `--set NAME=value` (a number of `constants.js`) and `--eval "BUILDINGS.park.upkeep = 15"` or `--eval @file.js` play a what-if without touching the game's files. The column `wait` is the longest run of months in which the profile had nothing to build / in which nothing sensible was on offer to any player (`offer()`): a long second figure is a fault of the game.
+- The way out of a mistake (`tools/recover-check.js`, plain Node, 6 s, run by `run-order.sh`): nine mistakes on three levels (all the money into homes or roads, factories among the homes, a 20 % tax, no work, stations the city cannot keep, everybody gone), each repaired with the city's own money, and the months until the city is well again. A new rule a player can get wrong gets a case.
 - The logic in Node (`tools/sim-load.js`): `require('./sim-load')()` loads `constants.js`, the data tables and `sim/` in the order of `index.html` into a `vm` context with a seeded `Math.random` and an in-memory `localStorage`; `ctx.api` has the game's functions and `city` / `run`, `ctx.run('…')` evaluates in it.
 - The stages on the screen (`tools/stage-shots.js`, a steps file for `tools/cdp.js`): the bot's city as a Village, a Town, a City, a Metropolis and two years later, put into the page as a saved game, on a desktop (EN), a phone in landscape (RU) and in portrait (SV), with a house's card and the budget; it prints the smallest tap target and the cut texts of every picture. `node --experimental-websocket tools/cdp.js city-builder/tools/stage-shots.js <out-dir> --port 9341 --limit 240`. `saveAt(profile, level, seed, months)` of `tools/bot.js` gives such a saved city to any other steps file. The page saves its city when it is left: set `state = 'menu'; preview = true` before a reload that should keep what was put into `localStorage`.
 - The speed: `tools/perf-check.js` (→ Performance). `perfCity('town' | 'metropolis', seed)` of `tools/perf-city.js` puts a page or a `vm` context into a repeatable city at once; `perfCity.digest()` is its numbers in one line, to compare before and after a change that should not touch the rules.
@@ -217,7 +232,7 @@ city-builder/
 │   ├── mapgen.js       the random map: river, lake, forests, highway; newCity
 │   ├── roads.js        connection to the highway, roads around a building, road paths
 │   ├── build.js        placing, lines, upgrading, demolishing, repairing; checks and prices
-│   ├── city.js         happiness, the monthly update (residents, growth, taxes, debt, milestones), the clock
+│   ├── city.js         happiness, the newcomers (cityDraw), the monthly update (moving in and out, growth, taxes, debt, milestones), the clock
 │   ├── disasters.js    fires (spread, trucks, helicopters) and floods
 │   └── traffic.js      decorative cars on the connected roads
 ├── art/
@@ -228,17 +243,18 @@ city-builder/
 │   └── render.js       the canvas, camera, image cache, the painted layers, what moves, effects, ghost, tool icons
 ├── ui/
 │   ├── screens.js      start menu, pause, milestone, game over, "new city?", records; date texts; menu keys
-│   ├── hud.js          money, population, date, title bar, speed buttons, alerts, banner
+│   ├── hud.js          money, population and newcomers, date, title and its figures, speed buttons, alerts, banner
 │   ├── toolbar.js      the build tools
 │   ├── info.js         the building card
 │   ├── budget.js       the budget card and the tax slider
+│   ├── people.js       the People card: the newcomers, why they come and what to do; its yearly banners
 │   ├── sounds.js       game events → sounds
 │   └── fireworks.js    the fireworks at Metropolis
 ├── tools/              for development, not part of the game
 │   ├── run-order.sh    every check in one go
 │   ├── sim-load.js     the logic in a vm context for the Node tools (seeded, what-if numbers)
 │   ├── bot.js          a bot that plays whole cities under profiles: the balance table
-│   ├── whatif/         mechanics of the plan tried in the bot before they are built (arrivals.js: plan-1 › S1)
+│   ├── recover-check.js  mistakes made and repaired: no dead ends (Node)
 │   ├── stage-shots.js  pictures of the bot's city at every title, with an audit of tap targets and cut texts (cdp.js)
 │   ├── cache-check.js  the caches and the drawing order against the slow way (Node)
 │   ├── perf-check.js   what a frame, a month and a save cost (a steps file for tools/cdp.js)

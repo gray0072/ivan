@@ -22,14 +22,15 @@ Open [index.html](index.html) in a browser. There is no build step and no server
 
 ## How to play
 
-- Every building needs a **road** that leads to the **highway** on the left edge of the map. A building without one shows a 🚧 sign. Over water a road becomes a bridge.
-- **Houses** fill up with residents. About a third of them work in **shops**, **factories** and the city's services. Too few jobs make everyone unhappy.
+- Every building but a park needs a **road** that leads to the **highway** on the left edge of the map. A building without one shows a 🚧 sign. Over water a road becomes a bridge.
+- **Newcomers:** the number next to the population says how many people want to move in every month. Free jobs, happy residents, a bigger title and attractions (a stadium, a university, an airport) bring more of them. Tap it to see why they come and what to do next. Build homes for them: without a free one they drive on.
+- **Houses** fill up with residents, the happiest houses first. About a third of them work in **shops**, **factories** and the city's services. Too few jobs make everyone unhappy.
 - **Happiness:** parks, shops, schools, a stadium and a fire station nearby make a house happier. Factory smoke, airport noise, unemployment and high taxes make it sadder. Tap a house to see what its happiness is made of, or press 😊 to see a face over every house.
 - **Upgrades:** tap a building to open its card. Once the city is big enough, most buildings can be upgraded there to a second, better version on the same spot: a shop into a **Shopping Mall** (many more jobs), a factory into a **Modern Factory** (twice the jobs, much less smoke), a park into a **Big Park**, a fire station into a **Helicopter Fire Station**, a school into a **University**, a stadium into an **Arena** and an airport into an **International Airport**.
-- A full house that has been happy for three months grows: cottage → house → apartment block. An apartment block also needs a school nearby.
+- A full house with happy residents grows: a cottage into a house after three months, a house into an apartment block after six months. For that its residents must be happier still, and it needs a school nearby.
 - **Money:** every month residents and businesses pay taxes and you pay upkeep for roads, parks and services. Tap the money to open the budget and move the tax slider. Higher taxes bring more money but make people less happy.
-- **Debt:** you can drop below $0, but after a few months in debt the city goes bankrupt and the game is over.
-- **Titles:** at 50 residents your city becomes a Village (unlocks the Fire Station, the Embankment and the Big Park), at 250 a Town (School, Shopping Mall, Modern Factory, Helicopter Fire Station), at 1 000 a City (Stadium, University) and at 3 000 a Metropolis (Airport, Arena, International Airport, and fireworks!). The fastest time to each title is a record.
+- **Debt:** you can drop below $0, but after a few months in debt the city goes bankrupt and the game is over. A mistake can be put right: the bulldozer gives back the price of a road and half the price of a building, also when you are in debt.
+- **Titles:** at 50 residents your city becomes a Village (unlocks the Fire Station, the Embankment and the Big Park), at 250 a Town (School, Stadium, University, Shopping Mall, Modern Factory, Helicopter Fire Station), at 1 000 a City (Airport) and at 3 000 a Metropolis (Arena, International Airport, and fireworks!). The fastest time to each title is a record.
 - **Fires:** a building can catch fire, factories most often, and the fire may jump to its neighbours. A fire station's truck drives along the roads and puts out fires in its area. The helicopter of an upgraded station flies straight there, over everything, and covers twice as far. Without them, the building burns down to ruins.
 - **Floods:** in spring the river may flood the shore. An **embankment** on the shore stops the water. Flooded buildings are damaged.
 - **Damaged** buildings don't work until you repair them, either from the building's card or with *Repair all*.
@@ -53,9 +54,9 @@ Open [index.html](index.html) in a browser. There is no build step and no server
 
 Pick a difficulty on the start screen and on the bankruptcy screen. It is remembered, and a saved city keeps its own.
 
-- **Easy**: $20 000 to start, taxes bring 20 % more, upkeep costs 20 % less, a fire about every two years and a flood about every four. You have six months to get out of debt.
-- **Medium**: $12 000 to start, a fire about every year and a flood about every two years. You have four months to get out of debt.
-- **Hard**: $8 000 to start, taxes bring 15 % less, upkeep costs 20 % more, a fire about every six months and a flood almost every spring. You have only three months to get out of debt.
+- **Easy**: $8 000 to start, more newcomers, taxes bring 20 % more, upkeep costs 20 % less, a fire about every two years and a flood about every four. You have six months to get out of debt.
+- **Medium**: $5 000 to start, a fire about every year and a flood about every two years. You have four months to get out of debt.
+- **Hard**: $3 500 to start, fewer newcomers, taxes bring 15 % less, upkeep costs 20 % more, a fire about every six months and a flood almost every spring. You have only three months to get out of debt.
 
 Fires and floods start only once the city is a Village.
 
@@ -65,4 +66,4 @@ All sounds are made by the game itself: building, roads, the bulldozer, coins ev
 
 ## Records
 
-The start screen keeps, for each difficulty, the fastest time (in game years and months) to each title and the biggest population.
+The start screen keeps, for each difficulty, the fastest time (in game years and months) to each title and the biggest population. The rules have changed a lot, so the records of the first version are not shown, and a city started then no longer sets new ones.

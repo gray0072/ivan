@@ -420,3 +420,48 @@ button.chip:hover { background: rgba(30, 50, 70, 0.92); }
   .card { top: calc(48px + env(safe-area-inset-top)); bottom: auto; max-height: calc(100vh - 150px); }
   #alerts { top: calc(48px + env(safe-area-inset-top)); }
 }
+
+/* ---------- the newcomers: the population button, the People card ---------- */
+.chip, button.chip { height: 40px; border-radius: 20px; }
+#draw { color: #9ccc65; }
+#draw.full { color: #ffb74d; }
+#draw.none { color: #ff6b5e; }
+#people .lead { margin: 2px 0 8px; font-size: 16px; font-weight: 600; line-height: 1.35; }
+#people .lead.bad { color: #ffcc80; }
+#people .btnRow { margin: 0 0 12px; }
+#people .btnRow .btn { padding: 0 14px; }
+#people .sum { margin: 0; font-weight: 600; }
+#people .more { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: rgba(255,179,0,0.13); font-size: 13px; line-height: 1.35; }
+#people .more b { color: #ffd54f; font-weight: 600; }
+#people .parts { margin-bottom: 6px; }
+#people .x { width: 40px; height: 40px; margin: -6px -8px -6px auto; }
+@media (max-width: 760px) { #msIcon { display: none; } }
+@media (max-width: 700px), (max-height: 500px) { .chip, button.chip { padding: 0 9px; } }
+/* a phone held upright: the money and the speeds in the first line, the rest in the second */
+@media (max-width: 500px) {
+  #hud { flex-wrap: wrap; justify-content: flex-start; align-items: center; }
+  .hudRow { display: contents; }
+  #hud .chip { order: 5; }
+  #hud .chip.money { order: 1; }
+  .speeds { order: 2; margin-left: auto; }
+  .round { order: 3; }
+}
+/* a phone in landscape: a short, wide card, and the alerts beside it */
+@media (max-height: 500px) {
+  .card { top: calc(54px + env(safe-area-inset-top)); }
+  #people { width: 350px; max-height: calc(100vh - 146px); padding: 10px 14px; }
+  #people .parts { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; }
+  #people .places .row { border: 0; margin: 0; padding: 3px 0; }
+  #people .btnRow { margin-bottom: 8px; }
+  #people .btnRow .btn { padding: 0 10px; font-size: 14px; }
+  /* the new title: its button on the screen without scrolling */
+  #milestonePanel { width: 600px; padding: 10px 16px; }
+  #milestonePanel .msBig { font-size: 34px; }
+  #milestonePanel h1 { margin: 0 0 4px; font-size: 21px; }
+  #milestonePanel p { margin: 4px 0; font-size: 14px; line-height: 1.35; }
+  #milestonePanel .fine { font-size: 12px; }
+  #milestonePanel .stats { margin: 6px 0; }
+  #milestonePanel .record { margin: 2px 0; font-size: 15px; }
+  #milestonePanel .btnRow { margin-top: 6px; }
+  #alerts:has(~ .card:not([hidden])) { left: calc(8px + env(safe-area-inset-left)); transform: none; align-items: flex-start; }
+}

@@ -5,7 +5,7 @@
 // Used by game.js (save, continue), sim/city.js (records on a milestone) and ui/screens.js.
 
 const SAVE_KEY = 'cityBuilder.save.v1';
-const RECORDS_KEY = 'cityBuilder.records.v1';
+const RECORDS_KEY = 'cityBuilder.records.v2';    // v1: months under the rules before the newcomers, left in the browser
 const DIFFICULTY_KEY = 'cityBuilder.difficulty';
 
 const Storage = {
@@ -32,6 +32,7 @@ const Storage = {
       if (!d.terrain || d.terrain.length !== n) return null;
       d.terrain = Uint8Array.from(d.terrain, (ch) => +ch);
       d.road = Uint8Array.from(d.road, (ch) => +ch);
+      d.stats = Object.assign({ population: 0, draw: 0, turnedAway: 0 }, d.stats);   // a city saved before the newcomers
       if (d.flood) d.flood.dist = Int8Array.from(d.flood.dist.split(','), (v) => +v);
       return d;
     } catch (e) {
@@ -53,6 +54,8 @@ const Storage = {
     try { return JSON.parse(this.get(RECORDS_KEY)) || {}; } catch (e) { return {}; }
   },
   // returns { best, isNew } for the milestone just reached
+  // may this city set records? not a cheated one, nor one started under older rules
+  counts(c) { return !c.cheated && c.rules === RULES_VERSION; },
   recordMilestone(difficulty, id, months) {
     const all = this.records();
     const r = all[difficulty] = all[difficulty] || {};

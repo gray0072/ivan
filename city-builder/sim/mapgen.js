@@ -78,12 +78,12 @@ function newCity(difficulty, seed) {
     seed, difficulty,
     money: DIFFICULTY[difficulty].startMoney,
     tax: TAX_DEFAULT,
-    month: 0, tick: 0,
+    month: 0, tick: 0, rules: RULES_VERSION,
     terrain: map.terrain, road: map.road, highwayY: map.highwayY,
     buildings: [], nextId: 1,
     milestone: 0, cheated: false, cheatUnlockAll: false,
     debtMonths: 0,
-    stats: { population: 0, jobs: 0, workforce: 0, employed: 0, unemployment: 0, income: 0, expense: 0,
+    stats: { population: 0, jobs: 0, workforce: 0, employed: 0, unemployment: 0, draw: 0, turnedAway: 0, income: 0, expense: 0,
       taxRes: 0, taxBiz: 0, upkeepRoads: 0, upkeepBuildings: 0 },
     flood: null
   };

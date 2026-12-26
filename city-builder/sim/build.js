@@ -78,7 +78,10 @@ function lineTiles(x0, y0, x1, y1) {
   return out;
 }
 
-// what one tile of a line costs: { cost, ok } (ok = false: this tile is skipped)
+// what it costs to take a building away: less than 0 is what comes back
+function demolishCost(b) { return b.ruin || b.damaged || b.fire ? BULLDOZE_PRICE : -Math.round(def(b).price * DEMOLISH_REFUND); }
+
+// what one tile of a line costs (less than 0: money back): { cost, ok } (ok = false: this tile is skipped)
 function lineTileCost(tool, x, y) {
   const i = idx(x, y);
   if (tool === 'road') {
@@ -95,8 +98,8 @@ function lineTileCost(tool, x, y) {
   }
   // bulldozer
   const b = buildingAt(x, y);
-  if (b) return { ok: true, cost: BULLDOZE_PRICE, b };
-  if (city.road[i] && !isHighway(x, y)) return { ok: true, cost: BULLDOZE_PRICE };
+  if (b) return { ok: true, cost: demolishCost(b), b };
+  if (city.road[i] && !isHighway(x, y)) return { ok: true, cost: -Math.round((city.terrain[i] === T_WATER ? BRIDGE_PRICE : ROAD_PRICE) * ROAD_REFUND) };
   if (city.terrain[i] === T_FOREST) return { ok: true, cost: FOREST_CLEAR_PRICE };
   return { ok: false, cost: 0 };
 }
@@ -120,7 +123,7 @@ function applyLine(tool, tiles) {
   const plan = linePlan(tool, tiles);
   let done = 0, spent = 0, short = false;
   for (const s of plan.steps) {
-    if (city.money < s.cost) { short = true; break; }
+    if (s.cost > 0 && city.money < s.cost) { short = true; break; }
     const i = idx(s.x, s.y);
     if (tool === 'road') {
       city.road[i] = 1;
@@ -195,9 +198,11 @@ function repairAll() {
   return n;
 }
 function demolish(b) {
-  if (city.money < BULLDOZE_PRICE) { GameEvents.emit('cantBuild', { reason: 'Not enough money' }); return false; }
-  city.money -= BULLDOZE_PRICE - Math.round(def(b).price * DEMOLISH_REFUND);
+  const cost = demolishCost(b);
+  // something that gives money back can always go: in debt it is the way out
+  if (cost > 0 && city.money < cost) { GameEvents.emit('cantBuild', { reason: 'Not enough money' }); return false; }
+  city.money -= cost;
   removeBuilding(b);
-  GameEvents.emit('bulldozed', { count: 1, cost: BULLDOZE_PRICE });
+  GameEvents.emit('bulldozed', { count: 1, cost });
   return true;
 }

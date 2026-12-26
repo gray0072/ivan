@@ -7,9 +7,9 @@
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DIFFICULTY_TEXT = {
-  easy: 'More money at the start, higher taxes, cheaper upkeep, rare disasters and six months to get out of debt.',
+  easy: 'More money at the start, more newcomers, higher taxes, cheaper upkeep, rare disasters and six months to get out of debt.',
   medium: 'A normal city: some fires and floods, four months to get out of debt.',
-  hard: 'Little money, lower taxes, costly upkeep, frequent disasters and only three months in debt.'
+  hard: 'Little money, fewer newcomers, lower taxes, costly upkeep, frequent disasters and only three months in debt.'
 };
 const DIFFICULTY_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 
@@ -103,12 +103,18 @@ const Screens = (() => {
     const lines = [];
     if (opened.length) lines.push(tr('New: {list}', { list: '<b>' + opened.map((k) => tr((BUILDINGS[k] || TOOL_INFO[k]).name)).join(', ') + '</b>' }));
     if (ups.length) lines.push(tr('Upgrades: {list}', { list: '<b>' + ups.map((k) => tr(BUILDINGS[k].upgrade.name)).join(', ') + '</b>' }), tr('Tap a building to upgrade it.'));
-    document.getElementById('msUnlocks').innerHTML = lines.length ? lines.join('<br>') : tr('Your residents are proud of their city!');
+    // what draws people from now on: the title itself, and the attractions it opened
+    lines.push(tr('A {title} is better known: {n} more newcomers every month.', { title: tr(m.name), n: DRAW_FAME[e.index] - DRAW_FAME[e.index - 1] }));
+    const draws = opened.filter((k) => BUILDINGS[k] && BUILDINGS[k].draw).map((k) => BUILDINGS[k])
+      .concat(ups.filter((k) => BUILDINGS[k].upgrade.draw).map((k) => BUILDINGS[k].upgrade));
+    if (draws.length) lines.push(tr('New people will also come for: {list}', { list: draws.map((d) => tr(d.name) + ' +' + d.draw).join(', ') }));
+    document.getElementById('msUnlocks').innerHTML = lines.join('<br>');
     document.getElementById('msTime').textContent = durationText(e.months);
     document.getElementById('msBestLabel').textContent = tr('Best ({difficulty})', { difficulty: tr(DIFFICULTY_NAMES[city.difficulty]) });
     document.getElementById('msBest').textContent = e.record ? durationText(e.record.best) : '—';
     document.getElementById('msRecord').hidden = !(e.record && e.record.isNew);
     document.getElementById('msCheat').hidden = !city.cheated;
+    document.getElementById('msOld').hidden = city.cheated || Storage.counts(city);
     show('milestone');
   }
 

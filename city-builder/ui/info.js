@@ -26,8 +26,8 @@ const Info = (() => {
         html += '<div class="happyBar"><div style="width:' + hp.value + '%;background:' + happyColor(hp.value) + '"></div></div>';
         html += '<ul class="parts">' + hp.parts.map((p) => '<li><span>' + tr(p.text) + '</span><b class="' + (p.delta >= 0 ? 'plus' : 'minus') + '">' +
           (p.delta >= 0 ? '+' : '−') + Math.abs(p.delta) + '</b></li>').join('') + '</ul>';
-        if (b.level < 3 && b.residents >= HOUSE_CAPACITY[b.level] && hp.value >= GROW_HAPPINESS) html += '<p class="warn">' + tr('Happy and full — it will grow soon!') + '</p>';
-        if (b.level === 2 && hp.value >= GROW_HAPPINESS && !hp.parts.some((p) => p.text === 'School nearby')) html += '<p class="warn">' + tr('Needs a school nearby to become an apartment block.') + '</p>';
+        if (b.level < 3 && b.residents >= HOUSE_CAPACITY[b.level] && hp.value >= GROW_AT[b.level]) html += '<p class="warn">' + tr('Happy and full — it will grow soon!') + '</p>';
+        if (b.level === 2 && hp.value >= GROW_AT[2] && !hp.parts.some((p) => p.text === 'School nearby')) html += '<p class="warn">' + tr('Needs a school nearby to become an apartment block.') + '</p>';
       }
       if (d.jobs) html += '<div class="row"><span>' + tr('Workers') + '</span><b>' + b.workers + ' / ' + jobsOf(b) + '</b></div>';
       if (d.upkeep) html += '<div class="row"><span>' + tr('Upkeep') + '</span><b>' + money(Math.round(d.upkeep * DIFFICULTY[city.difficulty].upkeepMul)) + ' ' + tr('a month') + '</b></div>';
@@ -42,7 +42,7 @@ const Info = (() => {
     html += '<div class="btnRow">';
     if (b.damaged && !b.fire) html += '<button class="btn default" data-act="repair">' + tr('Repair') + ' · ' + money(repairCost(b)) + '</button>';
     if (canUp) html += '<button class="btn ' + (b.damaged || b.fire ? 'secondary' : 'default') + '" data-act="upgrade">' + tr('Upgrade') + ' · ' + money(upc.cost) + '</button>';
-    html += '<button class="btn secondary" data-act="demolish">' + (b.ruin ? tr('Clear') : tr('Demolish')) + ' · ' + money(BULLDOZE_PRICE) + '</button>';
+    html += '<button class="btn secondary" data-act="demolish">' + (b.ruin ? tr('Clear') : tr('Demolish')) + ' · ' + costText(demolishCost(b)) + '</button>';
     html += '</div>';
     if (html !== lastHtml) { card.innerHTML = html; lastHtml = html; }
   }

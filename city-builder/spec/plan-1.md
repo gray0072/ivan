@@ -1,6 +1,6 @@
 # City Builder — plan 1: a city worth building
 
-> **Status:** written in session 0; the owner likes all of it, with three changes ([owner's notes 1](../docs/owner-notes-1.md)): new buildings and levels are welcome (D9), about 60 minutes in the fastest successful play (D1), no mistake is fatal (D3). `spec/plan-2.md` works them in and says how S2–S6 change. In work: S1 and U1. Not built yet: S2–S6.
+> **Status:** written in session 0; the owner likes all of it, with three changes ([owner's notes 1](../docs/owner-notes-1.md)): new buildings and levels are welcome (D9), about 60 minutes in the fastest successful play (D1), no mistake is fatal (D3). `spec/plan-2.md` works them in and says how S2–S6 change. Built: S1. In work: U1 and the design of plan 2. Not built yet: S2–S6.
 
 The design and the build plan that answer [analysis.md](analysis.md). Read the analysis first (ten findings, one page). Every number here is a **start value**: the session that builds a rule tunes it with the bot (`tools/bot.js`) until the **bot targets** of its section hold, and writes the final numbers into `SPEC.md`.
 
@@ -97,6 +97,31 @@ An idea went in only with an answer to each of these: **what does the player dec
 It already gives the length, three levels that differ, a tax that is a trade and attractions worth saving for. It does not yet make money matter after City for a player who buys nothing (careful: $294k) — that is what S2's upkeep per resident and S4's projects are for.
 
 **Bot targets for S1** (medium, 5 seeds, unless said): careful — Village ≤ 8, Town 18–30, City 55–80, Metropolis 140–200; easy 10–15 % sooner and hard 10–20 % later than medium; `attract` 15–30 % sooner than careful with under $80k at Metropolis; `greedy` at least 50 % later than careful; `lowTax` not later than `highTax`, `highTax` with at least twice the money; careful and slow never bankrupt in 15 cities; the last month money was short ≥ 40 for careful. Delete `tools/whatif/arrivals.js` in the same change.
+
+**As built (S1).** The numbers above are the final ones, but for these differences:
+
+- **No half-a-house limit** (`ARRIVE_RATE` is gone): the newcomers fill the happiest home, then the next. Someone drives on only when every home people would live in is full, so the card never says "no homes" beside free ones. The months are the prototype's.
+- **Stadium and University open at Town** (as S4's table has it, taken forward): between months 45 and 60 a careful player had 15 months in a row with nothing sensible to buy; now 2.
+- **The HUD's number is the flow as things stand now**, not last month's: a factory built moves it at once. Orange while people find no home, red at 0.
+- **The People card** asks for homes only while there are too few for the next month's newcomers, has a case of its own for free homes nobody wants, and names the attractions that may be built now. A second yearly banner says that nobody comes, and why.
+- **A mistake can be put right** (the owner's note N3): demolishing gives back half of a building's price (`DEMOLISH_REFUND` 0.5) and the whole price of a road (`ROAD_REFUND` 1), also in debt. Without it all the money spent on homes with no work, or on roads, was a certain bankruptcy. `tools/recover-check.js` makes nine mistakes on three levels and repairs them: 1–12 months for most, 15–20 for a town at a 20 % tax with no parks and shops left, 28–47 for a town everybody has left.
+- **Cities of older saves set no records** (`city.rules`): their months were won under the old rules.
+- `cityDraw(tax)` and `averageHappiness(tax)` answer for another tax rate, for the budget card.
+- Six homes with no work at all still stop at 3–6 residents, on purpose; now the HUD, the card and a banner say why.
+
+The bot, 5 seeds (the month of each title; `wait` = the longest run of months with nothing to build for the profile / with nothing sensible on offer to any player):
+
+| Profile | Level | Village | Town | City | Metropolis | Real min | Money at Metropolis | Money last short | wait |
+|---|---|---|---|---|---|---|---|---|---|
+| careful | easy | 4 | 16 | 52 | 132 | 28 | $381k | 22 | 13 / 2 |
+| careful | medium | 5 | 20 | 61 | 149 | 31 | $294k | 44 | 28 / 2 |
+| careful | hard | 5 | 27 | 74 | 168 | 34 | $208k | 62 | 33 / 2 |
+| attract | medium | 5 | 20 | 58 | 115 | 24 | $40k | 80 | 12 / 11 |
+| slow | medium | 7 | 26 | 68 | 156 | 28 | $365k | 36 | 13 / 3 |
+| greedy | medium | 5 | 24 | 112 | 401 | 83 | $946k | 97 | 309 / 1 |
+| lowTax / highTax | medium | 4 / 6 | 22 / 22 | 69 / 69 | 153 / 172 | 30 / 35 | $90k / $665k | 100 / 31 | 41 / 2, 31 / 2 |
+
+No careful, slow or attract city went bankrupt on any level. Left for the later sessions: money piles up after City for a player who buys no attraction, and `attract` has 11 months with nothing to buy once it owns all three.
 
 ### 3.2 Crowded services — tall or wide (session S2)
 

@@ -40,6 +40,8 @@ function money(v) {
   const s = Math.abs(Math.round(v)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   return (v < 0 ? '−$' : '$') + s;
 }
+// a cost on a button or a tip: below 0 it is money that comes back
+function costText(v) { return v < 0 ? '+' + money(-v) : money(v); }
 function number(v) { return Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
 
 // amt < 0 darkens toward black, amt > 0 lightens toward white

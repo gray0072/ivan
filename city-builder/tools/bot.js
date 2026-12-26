@@ -5,16 +5,16 @@
 // applyLine, upgrade, repairAll, cityUpdate), under profiles that take different sides of the game's choices. It is the
 // balance meter of the game: a rule or a number changes -> run it before and after and compare the tables.
 //
-//   node city-builder/tools/bot.js                       every profile x 3 difficulties x 5 seeds (about 75 s)
-//   node city-builder/tools/bot.js --quick               2 seeds, 240 months at most (about 30 s)
+//   node city-builder/tools/bot.js                       every profile x 3 difficulties x 5 seeds (about 2 min)
+//   node city-builder/tools/bot.js --quick               2 seeds, 240 months at most (about a minute)
 //   node city-builder/tools/bot.js --profile careful,noParks --difficulty hard --seeds 8 --months 480
 //   node city-builder/tools/bot.js --trace careful --difficulty medium --seed 3     one city, a line every year
 //   node city-builder/tools/bot.js --timeline careful    what the player does at minutes 1, 5, 15, 30 (medium)
 //   node city-builder/tools/bot.js --json                the rows as JSON (for a diff between two versions)
 //   node city-builder/tools/bot.js --list                the profiles and what each one does
-//   --set TAX_PER_RESIDENT=20,GROW_MONTHS=5     a what-if: other numbers for constants.js (nothing is written)
+//   --set TAX_PER_RESIDENT=15,DRAW_BASE=3     a what-if: other numbers for constants.js (nothing is written)
 //   --eval "BUILDINGS.park.upkeep = 15; DIFFICULTY.medium.startMoney = 6000"   … and for the data tables
-//   --eval @city-builder/tools/whatif/arrivals.js    … or a file of JS run in the game's context (a mechanic tried out)
+//   --eval @some/file.js    … or a file of JS run in the game's context (a mechanic tried out)
 //   --times     the twelve slowest cities
 //   --jobs N    cities played at once, each in its own process (default 6, the rule of docs/super-mode-rules.md)
 //
@@ -29,6 +29,9 @@
 //   $@M     money at Metropolis;  $/mo  the monthly balance then;  +24  money two years later (does money still matter?)
 //   happy   average happiness of the houses at the end
 //   idle    share of the months before Metropolis in which the bot found nothing to do but wait
+//   wait    the longest run of months before Metropolis with nothing to build for this profile / with nothing at all: no
+//           sensible thing on offer to any player (offer() below: no home, job, service, upgrade or attraction that is
+//           needed, open and affordable). The first is the profile's patience, the second the game's fault
 //   land    share of the map's land under buildings and roads at Metropolis (or at the end)
 //   burnt / flooded   buildings burned down / damaged by a flood, per city
 //   built   what stood at the end (H houses by level, S shops, F factories, P parks, E fire stations, C schools,
@@ -54,6 +57,7 @@ const opt = (name, d) => { const i = args.indexOf(name); return i >= 0 && args[i
 
 const BOT_ACTION_SECONDS = 3;     // a build, an upgrade or a tax change by a player who knows what to do
 const SIM_DT = 0.25;              // s of game time per cityUpdate call (fires and trucks need small steps)
+const OFFER_DRAW = 2;             // a thing on offer counts as sensible when it brings this many newcomers a month (offer())
 const STREET_EVERY = 3;           // a street every 3rd row: two rows of lots between two streets
 const CROSS_EVERY = 10;           // a cross street every 10th column
 
@@ -114,7 +118,7 @@ const WHATIF = {
   set: Object.fromEntries((opt('--set', '') || '').split(',').filter(Boolean).map((p) => p.split('='))),
   eval: opt('--eval', '')
 };
-// --eval @file: the JS of a file (tools/whatif/*.js are mechanics of the plan tried before they are built)
+// --eval @file: the JS of a file: a mechanic of the plan tried before it is built
 if (WHATIF.eval[0] === '@') WHATIF.eval = require('fs').readFileSync(WHATIF.eval.slice(1), 'utf8');
 const ctx = load(WHATIF);
 const g = ctx.api;
@@ -145,7 +149,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
   const city = g.city, run = g.run;
   const dif = g.DIFFICULTY[difficulty];
   const hy = city.highwayY, ex = g.HIGHWAY_LEN;      // the first tile after the highway
-  const stats = live = { titles: [0], bust: null, burnt: 0, fires: 0, flooded: 0, floods: 0, actions: 0, idle: 0, months: [], acts: {}, lastShort: 0 };
+  const stats = live = { titles: [0], bust: null, burnt: 0, fires: 0, flooded: 0, floods: 0, actions: 0, idle: 0, months: [], acts: {}, lastShort: 0, wait: 0, dead: 0 };
   const rng = g.seededRandom(seed * 31 + 5);
 
   // distance of every tile to the water (a flood's reach), and the side with more room for the factories
@@ -194,6 +198,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
   const segMid = (s) => ({ x: (s[0][0] + s[s.length - 1][0]) / 2, y: (s[0][1] + s[s.length - 1][1]) / 2 });
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
+  const last = g.MILESTONES.length - 1;                // the last title: Metropolis
   function act(kind) { stats.actions++; stats.acts[kind] = (stats.acts[kind] || 0) + 1; monthActs++; }
   let monthActs = 0, grew = false, short = false;   // short: the bot wanted something this month and the money said no
 
@@ -316,9 +321,13 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
     if (!ok) short = true;
     return ok;
   }
-  // does a house lack a working building of a type in its reach (as houseHappiness counts it, without the cost of it)
-  const lacks = (h, type) => !city.buildings.some((b) => b.type === type && g.isWorking(b) &&
-    distToRect(h.x + 0.5, h.y + 0.5, b.x, b.y, g.def(b).w, g.def(b).h) <= g.def(b).effect.radius);
+  // does a house lack a working building of a type in its reach: a look into the game's effect maps, brought up to date
+  // after every build of this turn
+  let mapsAt = -1;
+  function lacks(h, type) {
+    if (mapsAt !== stats.actions) { mapsAt = stats.actions; g.updateLinks(); g.updateEffects(); }
+    return g.effectMaps[type][idx(h.x, h.y)] === 0;
+  }
 
   // a service where the most houses lack it
   function placeService(type, needers, radius) {
@@ -366,11 +375,35 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
   // a house's happiness with the tax part taken out
   function rawHappy(h) { return g.HAPPY_BASE + g.houseHappiness(h).parts.reduce((s, p) => s + (/taxes/.test(p.text) ? 0 : p.delta), 0); }
 
+  // is there a sensible thing any player could do now, whatever this profile does? Something open and paid for, with
+  // its upkeep carried, that is needed (a home for the newcomers) or brings OFFER_DRAW newcomers a month or more: work, an
+  // attraction, a service or an upgrade that makes the houses in its reach happier
+  function offer() {
+    const st = city.stats, can = (d) => city.money >= d.price && net() >= (d.upkeep || 0) * dif.upkeepMul;
+    if (can(g.BUILDINGS.house) && g.freeHomes().open < st.draw * 2) return 'homes';
+    if (can(g.BUILDINGS.factory) && st.jobs - st.workforce <= g.DRAW_JOBS_PER * (g.DRAW_JOBS_MAX - OFFER_DRAW)) return 'jobs';
+    const hs = houses().filter((h) => h.residents), pop = Math.max(1, st.population);
+    // newcomers for `more` points of happiness in the houses that pass `near`
+    const gain = (more, near) => hs.reduce((s, h) => s + (near(h) ? Math.min(more, 100 - h.happy) * h.residents : 0), 0) / pop / g.DRAW_HAPPY_PER;
+    for (const t in g.BUILDINGS) {
+      const d = g.BUILDINGS[t], up = d.upgrade;
+      const have = city.buildings.filter((b) => b.type === t && !b.ruin), happy = d.effect && d.effect.happy > 0;
+      if (g.unlocked(t) && can(d) && (have.length ? 0 : d.draw || 0) + (happy ? gain(d.effect.happy, (h) => lacks(h, t)) : 0) >= OFFER_DRAW) return t;
+      if (!up || !g.upgradeUnlocked(t) || !can(up) || !have.some((b) => !b.up)) continue;
+      const fame = up.draw && !have.some((b) => b.up) ? up.draw - (d.draw || 0) : 0;
+      const lift = happy ? Math.max(...have.filter((b) => !b.up).map((b) => gain(up.effect.happy - d.effect.happy, (h) => distToRect(h.x + 0.5, h.y + 0.5, b.x, b.y, d.w, d.h) <= up.effect.radius))) : 0;
+      if (fame + lift >= OFFER_DRAW) return t + '^';
+    }
+    return null;
+  }
+  let waiting = 0, dead = 0;
+
   // ----- one turn of the bot: called at the start of every month, the game stopped -----
   function turn() {
     monthActs = 0;
     short = false;
     noLot = {};
+    mapsAt = -1;
     g.refreshStats();
     const st = city.stats;
 
@@ -462,17 +495,19 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
     if (typeof P.tax === 'number') setTax(P.tax);
     else if (all.length) {
       const growing = all.filter((h) => h.level < 3 && !(h.level === 2 && lacks(h, 'school') && !P.school));
-      const keep = (list, floor) => { const v = list.map(rawHappy).sort((a, b) => a - b); return g.TAX_DEFAULT + (v[Math.floor(v.length * 0.2)] - floor) / g.HAPPY_TAX; };
-      if (P.tax === 'squeeze') setTax(Math.floor(growing.length >= all.length * 0.25 ? keep(growing, g.GROW_HAPPINESS) : keep(all, g.MOVE_IN_HAPPINESS + 2)));
+      const keep = (list, floor) => { const v = list.map((h) => rawHappy(h) - floor(h)).sort((a, b) => a - b); return g.TAX_DEFAULT + v[Math.floor(v.length * 0.2)] / g.HAPPY_TAX; };
+      if (P.tax === 'squeeze') setTax(Math.floor(growing.length >= all.length * 0.25 ? keep(growing, (h) => g.GROW_AT[h.level]) : keep(all, () => g.MOVE_IN_HAPPINESS + 2)));
       else if (P.tax === 'late') setTax(city.milestone >= g.MILESTONES.length - 1 ? Math.floor(g.TAX_DEFAULT + (Math.min(...all.map(rawHappy)) - g.MOVE_IN_HAPPINESS - 2) / g.HAPPY_TAX) : g.TAX_DEFAULT);
     }
     if (!monthActs) stats.idle++;
     if (short) stats.lastShort = city.month + 1;
     grew = monthActs > repairActs;
+    waiting = grew ? 0 : waiting + 1;
+    dead = grew || offer() ? 0 : dead + 1;
+    if (stats.titles[last] === undefined) { stats.wait = Math.max(stats.wait, waiting); stats.dead = Math.max(stats.dead, dead); }
   }
 
   // ----- the game -----
-  const last = g.MILESTONES.length - 1;
   const steps = Math.round(g.MONTH_SECONDS / SIM_DT);
   let end = maxMonths, idleAtMetro = null, actionsAtMetro = null, lastAct = 0, peak = 0, peakAt = 0;
   const landUsed = () => {
@@ -522,7 +557,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact) {
     actionsToMetro: metro === undefined ? stats.actions : actionsAtMetro, actions: stats.actions, acts: stats.acts, stalled: stats.stalled || null,
     minPlay: metro === undefined ? null : stats.months.slice(0, metro).reduce((s, m) => s + Math.max(g.MONTH_SECONDS, m.acts * BOT_ACTION_SECONDS), 0) / 60,
     minFast: metro === undefined ? null : stats.months.slice(0, metro).reduce((s, m) => s + g.MONTH_SECONDS / 4 + m.acts * BOT_ACTION_SECONDS, 0) / 60,
-    lastMonth: city.month, burnt: stats.burnt, fires: stats.fires, flooded: stats.flooded, floods: stats.floods,
+    wait: stats.wait, dead: stats.dead, lastMonth: city.month, burnt: stats.burnt, fires: stats.fires, flooded: stats.flooded, floods: stats.floods,
     built: { h1: count('house', (b) => b.level === 1), h2: count('house', (b) => b.level === 2), h3: count('house', (b) => b.level === 3),
       shop: count('shop'), factory: count('factory'), park: count('park'), fire: count('fireStation'), school: count('school'),
       stadium: count('stadium'), airport: count('airport'), wall: count('embankment'), up: city.buildings.filter((b) => b.up).length, roads },
@@ -551,19 +586,19 @@ function row(results, seconds) {
     moneyAtMetro: median(reached.map((r) => r.moneyAtMetro)), netAtMetro: median(reached.map((r) => r.netAtMetro)), moneyAfter: median(reached.map((r) => r.moneyAfter)),
     popEnd: Math.round(median(results.map((r) => r.popEnd))), moneyEnd: median(results.map((r) => r.moneyEnd)),
     happy: Math.round(avg(results.map((r) => r.happy))), idle: Math.round(avg(results.map((r) => r.idle)) * 100),
-    burnt: +avg(results.map((r) => r.burnt)).toFixed(1), flooded: +avg(results.map((r) => r.flooded)).toFixed(1),
+    wait: median(results.map((r) => r.wait)), dead: median(results.map((r) => r.dead)), burnt: +avg(results.map((r) => r.burnt)).toFixed(1), flooded: +avg(results.map((r) => r.flooded)).toFixed(1),
     built: `H${b('h1')}/${b('h2')}/${b('h3')} S${b('shop')} F${b('factory')} P${b('park')} E${b('fire')} C${b('school')} M${b('stadium')} A${b('airport')} ^${b('up')} R${b('roads')}`
   };
 }
 function printTable(rows) {
-  console.log('profile      level   Vil Town City Metro  n/N  min ▶/⏸  acts  bust $last    $@M   $/mo    +24   pop  happy idle% land% burnt flood  built');
+  console.log('profile      level   Vil Town City Metro  n/N  min ▶/⏸  acts  bust $last    $@M   $/mo    +24   pop  happy idle%  wait land% burnt flood  built');
   let lastP = '';
   for (const r of rows) {
     if (lastP && lastP !== r.profile) console.log('');
     lastP = r.profile;
     console.log(r.profile.padEnd(12) + ' ' + r.difficulty.padEnd(6) + cell(r.village, 5) + cell(r.town, 5) + cell(r.city, 5) + cell(r.metro, 6) +
       cell(r.reached + '/' + r.seeds, 5) + cell(r.minPlay === null ? '-' : r.minPlay + '/' + r.minFast, 9) + cell(r.actions, 6) + cell(r.bust, 6) + cell(r.lastShort, 6) + cell(kmoney(r.moneyAtMetro), 7) +
-      cell(kmoney(r.netAtMetro), 7) + cell(kmoney(r.moneyAfter), 7) + cell(r.popEnd, 6) + cell(r.happy, 6) + cell(r.idle, 6) + cell(r.land, 6) + cell(r.burnt, 6) + cell(r.flooded, 6) + '  ' + r.built);
+      cell(kmoney(r.netAtMetro), 7) + cell(kmoney(r.moneyAfter), 7) + cell(r.popEnd, 6) + cell(r.happy, 6) + cell(r.idle, 6) + cell(r.wait + '/' + r.dead, 6) + cell(r.land, 6) + cell(r.burnt, 6) + cell(r.flooded, 6) + '  ' + r.built);
   }
 }
 

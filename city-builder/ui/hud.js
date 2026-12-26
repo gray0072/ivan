@@ -1,7 +1,7 @@
 'use strict';
 
-// City Builder — the bar at the top (money, population, date, the milestone and its progress, the
-// speed buttons) and the alerts under it (a fire with "Show me", the flood, the damaged buildings
+// City Builder — the bar at the top (money, population and newcomers, date, the title with the figures
+// of the next one, the speed buttons) and the alerts under it (a fire with "Show me", the flood, the damaged buildings
 // with "Repair all", the debt). game.js calls Hud.update every frame and fills Hud.onShowMe.
 
 const Hud = (() => {
@@ -11,6 +11,9 @@ const Hud = (() => {
   const last = {};                    // what each part shows now
   let alertKey = '';
   const set = (id, text) => { if (last[id] !== text) { last[id] = text; el(id).textContent = text; } };
+
+  // the alerts stand right under the bar, however many lines it takes on this screen
+  new ResizeObserver(() => { alerts.style.top = root.offsetTop + root.offsetHeight + 6 + 'px'; }).observe(root);
 
   // what the bar and the alerts show, as one line: while it stays the same nothing is touched
   // (fires, damage and residents all count run.rev up)
@@ -24,10 +27,14 @@ const Hud = (() => {
     const debt = city.money < 0;
     if (last.debt !== debt) { last.debt = debt; el('moneyBtn').classList.toggle('debt', debt); }
     set('pop', number(st.population));
+    set('draw', st.draw ? '+' + number(st.draw) : '0');
+    // red: nobody wants to come; orange: they come and find no home
+    const flow = !st.draw ? 'none' : homesShort() ? 'full' : '';
+    if (last.flow !== flow) { last.flow = flow; el('draw').className = flow; }
     set('date', dateText(city.month));
     const m = MILESTONES[city.milestone], next = MILESTONES[city.milestone + 1];
     set('msIcon', m.icon);
-    set('msName', tr(m.name));
+    set('msName', tr(m.name) + (next ? ' · ' + number(st.population) + ' / ' + number(next.pop) : ''));
     const p = next ? clamp((st.population - m.pop) / (next.pop - m.pop), 0, 1) : 1;
     const width = (p * 100).toFixed(1) + '%', title = next ? tr('{pop} residents to become a {title}', { pop: number(next.pop), title: tr(next.name) }) : '';
     if (last.fill !== width) el('msFill').style.width = last.fill = width;

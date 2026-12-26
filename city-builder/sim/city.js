@@ -1,11 +1,13 @@
 'use strict';
 
-// City Builder — the city's life, month by month: jobs, happiness, residents moving in and out,
-// houses growing, taxes and upkeep, debt and bankruptcy, the milestones. Also the clock that turns
+// City Builder — the city's life, month by month: jobs, happiness, the newcomers (cityDraw) and the
+// homes they find, houses growing, taxes and upkeep, debt and bankruptcy, the milestones. Also the clock that turns
 // game seconds into months. Used by game.js (cityUpdate each frame) and the info / budget panels
-// (houseHappiness, the stats).
+// (houseHappiness, the stats) and the People card (cityDraw, averageHappiness, freeHomes, homesShort).
 
-function isWorking(b) { return b.connected && !b.damaged && !b.ruin && !b.fire; }
+// people come to it: they live, work or set off from there. A park works without a road.
+function needsRoad(b) { const d = def(b); return b.type === 'house' || !!d.jobs || !!d.cover; }
+function isWorking(b) { return (b.connected || !needsRoad(b)) && !b.damaged && !b.ruin && !b.fire; }
 function jobsOf(b) { return isWorking(b) ? def(b).jobs || 0 : 0; }
 
 // the fire stations covering a tile, the nearest first: [{ s, d (tiles) }]
@@ -76,8 +78,9 @@ function updateEffects() {
   }
 }
 
-// a house's happiness by the maps as they are (updateEffects first); `parts` (or null) gets what it is made of
-function happinessOf(h, parts) {
+// a house's happiness by the maps as they are (updateEffects first), at a tax of `tax` %; `parts` (or null) gets
+// what it is made of
+function happinessOf(h, parts, tax = city.tax) {
   const i = idx(h.x, h.y);
   let sum = HAPPY_BASE;
   const add = (text, delta) => { sum += delta; if (parts) parts.push({ text, delta }); };
@@ -91,7 +94,7 @@ function happinessOf(h, parts) {
   if (coverMap[i]) add('Fire station nearby', HAPPY_FIRE_COVER);
   const u = city.stats.unemployment;
   if (u > 0.02) add('Not enough jobs', -Math.round(u * HAPPY_UNEMPLOYMENT));
-  if (city.tax !== TAX_DEFAULT) add(city.tax > TAX_DEFAULT ? 'High taxes' : 'Low taxes', (TAX_DEFAULT - city.tax) * HAPPY_TAX);
+  if (tax !== TAX_DEFAULT) add(tax > TAX_DEFAULT ? 'High taxes' : 'Low taxes', (TAX_DEFAULT - tax) * HAPPY_TAX);
   if (h.damaged) add('Damaged', -100);
   return clamp(sum, 0, 100);
 }
@@ -127,40 +130,83 @@ function refreshStats() {
     updateEffects();
     for (const b of city.buildings) if (b.type === 'house') b.happy = happinessOf(b, null);
   }
+  st.draw = cityDraw().total;
 }
 
-// how strongly new residents are drawn in: free jobs pull them, unemployment holds them back
-function demand() {
-  const st = city.stats;
-  const free = st.jobs - st.workforce;
-  const planes = city.buildings.reduce((s, b) => s + (b.type === 'airport' && isWorking(b) ? def(b).arrivals - 1 : 0), 0);
-  return clamp(0.5 + free / Math.max(8, st.workforce * 0.25), DEMAND_MIN, DEMAND_MAX) + planes;
+// ---------- newcomers ----------
+// The city draws people as a whole; the homes only share them out (monthStep). Both functions below change nothing.
+
+// the average happiness, every resident counted once; at a tax of `tax` % if one is given
+function averageHappiness(tax = city.tax) {
+  let sum = 0, n = 0;
+  for (const h of city.buildings) {
+    if (h.type !== 'house' || !h.residents) continue;
+    sum += (tax === city.tax ? h.happy : happinessOf(h, null, tax)) * h.residents;
+    n += h.residents;
+  }
+  return n ? sum / n : DRAW_HAPPY_EMPTY;
 }
+// how many people want to move in a month as things stand, and why: { total, parts: [{ text, delta }] }.
+// `tax`: the same at another tax rate, for a card that shows what a tax would do
+function cityDraw(tax = city.tax) {
+  const st = city.stats, parts = [];
+  const add = (text, delta) => { if (delta) parts.push({ text, delta }); };
+  add('The highway', DRAW_BASE + DIFFICULTY[city.difficulty].draw);
+  const free = st.jobs - st.workforce;
+  add(free >= 0 ? 'Free jobs' : 'Not enough jobs', clamp(Math.round(free / DRAW_JOBS_PER), -DRAW_JOBS_MAX, DRAW_JOBS_MAX));
+  const happy = averageHappiness(tax);
+  add(happy >= HAPPY_BASE ? 'Happy residents' : 'Unhappy residents', Math.round((happy - HAPPY_BASE) / DRAW_HAPPY_PER));
+  add(MILESTONES[city.milestone].name, DRAW_FAME[city.milestone]);
+  // the attractions: the strongest working one of each kind
+  const best = {};
+  for (const b of city.buildings) if (def(b).draw && isWorking(b) && !(best[b.type] && def(best[b.type]).draw >= def(b).draw)) best[b.type] = b;
+  for (const type in best) add(def(best[type]).name, def(best[type]).draw);
+  return { total: Math.max(0, parts.reduce((s, p) => s + p.delta, 0)), parts };
+}
+// a home that takes newcomers: on the road, whole, and happy enough
+function isOpenHome(b) { return b.type === 'house' && b.connected && !b.damaged && !b.ruin && !b.fire && b.happy >= MOVE_IN_HAPPINESS; }
+// the free places: { open: in homes people move into, sad: in homes nobody wants }
+function freeHomes() {
+  let open = 0, sad = 0;
+  for (const b of city.buildings) {
+    if (b.type !== 'house' || !b.connected || b.damaged || b.ruin) continue;
+    const room = Math.max(0, HOUSE_CAPACITY[b.level] - b.residents);
+    if (isOpenHome(b)) open += room; else sad += room;
+  }
+  return { open, sad };
+}
+
+// people drove on last month and there are still too few places for the next ones
+function homesShort() { return city.stats.turnedAway > 0 && freeHomes().open < city.stats.draw; }
 
 function monthStep() {
   run.happyDirty = true;
   refreshStats();
   const st = city.stats;
-  const dem = demand();
   const schoolNear = (h) => effectMaps.school[idx(h.x, h.y)] > 0;
 
-  // residents and houses
+  // the newcomers go to the happiest homes with room (the older one of two alike); who finds none drives on
+  let pool = st.draw;
+  const homes = city.buildings.filter((b) => isOpenHome(b) && b.residents < HOUSE_CAPACITY[b.level]).sort((a, b) => b.happy - a.happy || a.id - b.id);
+  for (const h of homes) {
+    if (!pool) break;
+    const n = Math.min(pool, HOUSE_CAPACITY[h.level] - h.residents);
+    h.residents += n;
+    pool -= n;
+  }
+  st.turnedAway = pool;
+
+  // the houses: who leaves, which grow
   for (const h of city.buildings) {
     if (h.type !== 'house') continue;
     const cap = HOUSE_CAPACITY[h.level];
     if (!h.connected || h.damaged || h.ruin) { h.residents = 0; continue; }
-    if (h.happy < LEAVE_HAPPINESS) {
-      h.residents -= Math.ceil(h.residents * 0.2);
-    } else if (h.happy >= MOVE_IN_HAPPINESS && h.residents < cap) {
-      const free = cap - h.residents;
-      const want = free * ARRIVE_RATE * dem * (0.5 + h.happy / 100);
-      h.residents = Math.min(cap, h.residents + Math.max(1, Math.floor(want + Math.random())));
-    }
+    if (h.happy < LEAVE_HAPPINESS) h.residents -= Math.ceil(h.residents * 0.2);
     // growing up a level, or down
-    if (h.residents >= cap && h.happy >= GROW_HAPPINESS) h.happyMonths++;
+    if (h.level < 3 && h.residents >= cap && h.happy >= GROW_AT[h.level]) h.happyMonths++;
     else h.happyMonths = 0;
     h.sadMonths = h.happy < SHRINK_HAPPINESS ? h.sadMonths + 1 : 0;
-    if (h.happyMonths >= GROW_MONTHS && h.level < 3 && st.unemployment <= GROW_MAX_UNEMPLOYMENT && (h.level < 2 || schoolNear(h))) {
+    if (h.level < 3 && h.happyMonths >= GROW_AFTER[h.level] && st.unemployment <= GROW_MAX_UNEMPLOYMENT && (h.level < 2 || schoolNear(h))) {
       h.level++;
       h.happyMonths = 0;
       GameEvents.emit('houseGrew', { b: h });
@@ -172,6 +218,7 @@ function monthStep() {
   }
   run.happyDirty = true;
   refreshStats();
+  GameEvents.emit('newcomers', { turnedAway: st.turnedAway });
 
   // money
   const dif = DIFFICULTY[city.difficulty];
@@ -200,10 +247,10 @@ function monthStep() {
   while (city.milestone + 1 < MILESTONES.length && st.population >= MILESTONES[city.milestone + 1].pop) {
     city.milestone++;
     const m = MILESTONES[city.milestone];
-    const record = city.cheated ? null : Storage.recordMilestone(city.difficulty, m.id, city.month);
+    const record = !Storage.counts(city) ? null : Storage.recordMilestone(city.difficulty, m.id, city.month);
     GameEvents.emit('milestone', { index: city.milestone, months: city.month, record });
   }
-  if (!city.cheated) Storage.recordPopulation(city.difficulty, st.population);
+  if (Storage.counts(city)) Storage.recordPopulation(city.difficulty, st.population);
 
   monthDisasters();
 }

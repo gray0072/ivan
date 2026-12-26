@@ -34,14 +34,14 @@ function files() {
 // the names the tools reach through ctx.api (a name the game does not have is left out)
 const API = ['MAP_SIZE', 'T_GRASS', 'T_WATER', 'T_FOREST', 'BUILDINGS', 'UPGRADED', 'MILESTONES', 'DIFFICULTY', 'DIFFICULTY_ORDER',
   'HOUSE_CAPACITY', 'WORKER_SHARE', 'MONTH_SECONDS', 'TAX_DEFAULT', 'TAX_MAX', 'TAX_PER_RESIDENT', 'TAX_PER_WORKER', 'HAPPY_TAX',
-  'HAPPY_BASE', 'GROW_HAPPINESS', 'MOVE_IN_HAPPINESS', 'ROAD_PRICE', 'BRIDGE_PRICE', 'FOREST_CLEAR_PRICE', 'BULLDOZE_PRICE', 'HIGHWAY_LEN',
+  'HAPPY_BASE', 'DRAW_JOBS_PER', 'DRAW_JOBS_MAX', 'DRAW_HAPPY_PER', 'GROW_AT', 'GROW_AFTER', 'MOVE_IN_HAPPINESS', 'ROAD_PRICE', 'BRIDGE_PRICE', 'FOREST_CLEAR_PRICE', 'BULLDOZE_PRICE', 'HIGHWAY_LEN',
   'GameEvents', 'Storage', 'newCity', 'reindex', 'def', 'idx', 'inMap', 'isRoad', 'buildingAt', 'unlocked', 'upgradeUnlocked',
   'placeCheck', 'placeBuilding', 'lineTiles', 'linePlan', 'applyLine', 'upgradeCheck', 'upgrade', 'repair', 'repairAll', 'repairAllCost',
-  'damagedBuildings', 'demolish', 'removeBuilding', 'isFlooded', 'updateLinks', 'roadsAround', 'refreshStats', 'houseHappiness',
-  'coveringStation', 'coveringStations', 'isWorking', 'jobsOf', 'demand', 'monthStep', 'cityUpdate', 'cityDate', 'trafficUpdate',
+  'damagedBuildings', 'demolish', 'demolishCost', 'removeBuilding', 'isFlooded', 'updateLinks', 'roadsAround', 'refreshStats', 'updateEffects', 'effectMaps', 'houseHappiness',
+  'coveringStation', 'coveringStations', 'isWorking', 'jobsOf', 'cityDraw', 'averageHappiness', 'freeHomes', 'homesShort', 'UNHAPPY_CITY', 'monthStep', 'cityUpdate', 'cityDate', 'trafficUpdate',
   'startFire', 'startFlood', 'distToRect', 'seededRandom'];
 
-// opts.set: { NAME: value } replaces top-level numbers of constants.js before it runs ("what if GROW_MONTHS were 6");
+// opts.set: { NAME: value } replaces top-level numbers of constants.js before it runs ("what if DRAW_BASE were 4");
 // opts.eval: a line of JS run in the context after loading, for the tables ("BUILDINGS.park.upkeep = 15;
 // DIFFICULTY.hard.startMoney = 5000"). Nothing is written to the game's files.
 function load(opts = {}) {

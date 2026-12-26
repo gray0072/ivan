@@ -9,11 +9,13 @@ const T_GRASS = 0, T_WATER = 1, T_FOREST = 2;
 
 // city = {
 //   name, seed, difficulty, money, tax, month (whole months since the start), tick (s into the month),
+//   rules (RULES_VERSION it was started under; a city without it is older and sets no records),
 //   terrain: Uint8Array (T_*), road: Uint8Array (1 = road / bridge), highwayY,
 //   buildings: [{ id, type, x, y, level, residents, workers, happy, happyMonths, sadMonths,
 //                 damaged, fire (s burning, 0 = none), ruin, connected, variant, up (upgraded) }],
 //   nextId, milestone, cheated, debtMonths, debtWarned,
-//   stats: { population, jobs, workforce, employed, unemployment, income, expense, taxRes, taxBiz,
+//   stats: { population, jobs, workforce, employed, unemployment, draw (newcomers a month as things stand),
+//            turnedAway (people who found no home last month), income, expense, taxRes, taxBiz,
 //            upkeepRoads, upkeepBuildings },
 //   flood: null | { reach, level, phase: 'rise' | 'hold' | 'fall', t, dist: Int8Array }
 // }

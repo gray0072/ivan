@@ -5,7 +5,7 @@
 // upgrades, repairs and changes the tax, with fires and floods. After every step of the clock the caches are compared
 // with the same thing worked out the slow way:
 //   happiness   sim/city.js's effect maps against asking every building for every house
-//   stats       population, jobs and workers against a full count
+//   stats       population, jobs and workers against a full count; the newcomers against their rule
 //   picture     render/scene.js: nothing on the map may look different without run.rev (or a flood's step) having changed
 //   order       a building or a tree is drawn after everything behind it (every pair whose pictures touch)
 // A failure here after a new rule usually means: the rule changed the city without setting run.linksDirty, happyDirty
@@ -52,8 +52,23 @@ vm.runInContext(`var check = (() => {
       if (clamp(HAPPY_BASE + p.parts.reduce((s, q) => s + q.delta, 0), 0, 100) !== v) fail('happiness', 'the parts of house ' + h.x + ',' + h.y + ' do not add up');
     }
   }
+  // the newcomers by their rule, asked the slow way
+  function slowDraw() {
+    const st = city.stats, people = city.buildings.filter((b) => b.type === 'house' && b.residents > 0);
+    const n = people.reduce((s, h) => s + h.residents, 0);
+    const happy = n ? people.reduce((s, h) => s + h.happy * h.residents, 0) / n : DRAW_HAPPY_EMPTY;
+    let sum = DRAW_BASE + DIFFICULTY[city.difficulty].draw + DRAW_FAME[city.milestone];
+    sum += clamp(Math.round((st.jobs - st.workforce) / DRAW_JOBS_PER), -DRAW_JOBS_MAX, DRAW_JOBS_MAX) + Math.round((happy - HAPPY_BASE) / DRAW_HAPPY_PER);
+    for (const t in BUILDINGS) sum += Math.max(0, ...city.buildings.filter((b) => b.type === t && isWorking(b)).map((b) => def(b).draw || 0));
+    return Math.max(0, sum);
+  }
   function stats() {
     done.stats++;
+    const was = JSON.stringify(city.stats) + run.rev, now = cityDraw(), slow = slowDraw();
+    if (now.total !== slow || city.stats.draw !== slow) fail('stats', 'newcomers ' + city.stats.draw + ' / ' + now.total + ', should be ' + slow);
+    if (Math.max(0, now.parts.reduce((s, p) => s + p.delta, 0)) !== now.total) fail('stats', 'the parts of the newcomers do not add up');
+    cityDraw(city.tax + 3); freeHomes(); homesShort();
+    if (JSON.stringify(city.stats) + run.rev !== was) fail('stats', 'asking for the newcomers changed the city');
     let pop = 0, jobs = 0;
     for (const b of city.buildings) { if (b.type === 'house') pop += b.residents; jobs += jobsOf(b); }
     const st = city.stats, employed = Math.min(Math.round(pop * WORKER_SHARE), jobs);

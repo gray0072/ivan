@@ -22,14 +22,15 @@ Spelet finns på engelska, ryska och svenska: välj språk högst upp på starts
 
 ## Så spelar du
 
-- Varje byggnad behöver en **väg** som leder till **motorvägen** vid kartans vänstra kant. En byggnad utan väg visar en 🚧-skylt. Över vatten blir vägen en bro.
-- **Hus** fylls med invånare. Ungefär en tredjedel av dem jobbar i **affärer**, **fabriker** och stadens tjänster. För få jobb gör alla ledsna.
+- Varje byggnad utom en park behöver en **väg** som leder till **motorvägen** vid kartans vänstra kant. En byggnad utan väg visar en 🚧-skylt. Över vatten blir vägen en bro.
+- **Nyinflyttade:** siffran bredvid folkmängden visar hur många som vill flytta in varje månad. Lediga jobb, glada invånare, en finare titel och sevärdheter (en arena, ett universitet, en flygplats) lockar fler. Tryck på den för att se varför de kommer och vad du kan göra. Bygg hem åt dem: utan ett ledigt hem åker de vidare.
+- **Hus** fylls med invånare, de gladaste husen först. Ungefär en tredjedel av dem jobbar i **affärer**, **fabriker** och stadens tjänster. För få jobb gör alla ledsna.
 - **Glädje:** parker, affärer, skolor, en arena och en brandstation i närheten gör ett hus gladare. Fabriksrök, flygbuller, arbetslöshet och höga skatter gör det ledsnare. Tryck på ett hus för att se vad glädjen består av, eller tryck på 😊 för att se ett ansikte över varje hus.
 - **Uppgraderingar:** tryck på en byggnad för att öppna dess kort. När staden har vuxit kan de flesta byggnader uppgraderas där till en andra, bättre version på samma plats: en affär till ett **köpcentrum** (många fler jobb), en fabrik till en **modern fabrik** (dubbelt så många jobb och mycket mindre rök), en park till en **stor park**, en brandstation till en **brandstation med helikopter**, en skola till ett **universitet**, en arena till en **inomhusarena** och en flygplats till en **internationell flygplats**.
-- Ett fullt hus som har varit glatt i tre månader växer: stuga → hus → höghus. Ett höghus behöver också en skola i närheten.
+- Ett fullt hus med glada invånare växer: en stuga blir ett hus efter tre månader, ett hus blir ett höghus efter sex. Då måste invånarna vara ännu gladare, och huset behöver en skola i närheten.
 - **Pengar:** varje månad betalar invånare och företag skatt, och du betalar underhåll för vägar, parker och tjänster. Tryck på pengarna för att öppna budgeten och flytta skattereglaget. Högre skatt ger mer pengar men gör invånarna mindre glada.
-- **Skulder:** pengarna får gå under $0, men efter några månader med skulder går staden i konkurs och spelet är slut.
-- **Titlar:** vid 50 invånare blir staden en By (Brandstation, Vall och Stor park blir tillgängliga), vid 250 en Småstad (Skola, Köpcentrum, Modern fabrik, Brandstation med helikopter), vid 1 000 en Stad (Arena, Universitet) och vid 3 000 en Metropol (Flygplats, Inomhusarena, Internationell flygplats, och fyrverkerier!). Den snabbaste tiden till varje titel blir ett rekord.
+- **Skulder:** pengarna får gå under $0, men efter några månader med skulder går staden i konkurs och spelet är slut. Ett misstag går att rätta till: bulldozern ger tillbaka hela priset för en väg och halva priset för en byggnad, även när staden har skulder.
+- **Titlar:** vid 50 invånare blir staden en By (Brandstation, Vall och Stor park blir tillgängliga), vid 250 en Småstad (Skola, Arena, Universitet, Köpcentrum, Modern fabrik, Brandstation med helikopter), vid 1 000 en Stad (Flygplats) och vid 3 000 en Metropol (Inomhusarena, Internationell flygplats, och fyrverkerier!). Den snabbaste tiden till varje titel blir ett rekord.
 - **Bränder:** en byggnad kan börja brinna, oftast en fabrik, och elden kan sprida sig till grannarna. Brandbilen från en brandstation kör längs vägarna och släcker bränder i sitt område. Helikoptern från en uppgraderad station flyger raka vägen dit, över allt, och når dubbelt så långt. Utan hjälp brinner byggnaden ner till ruiner.
 - **Översvämningar:** på våren kan floden svämma över stranden. En **vall** på stranden stoppar vattnet. Översvämmade byggnader skadas.
 - **Skadade** byggnader fungerar inte förrän du lagar dem, på byggnadens kort eller med *Laga allt*.
@@ -53,9 +54,9 @@ Spelet finns på engelska, ryska och svenska: välj språk högst upp på starts
 
 Välj svårighetsgrad på startskärmen och på konkursskärmen. Valet sparas, och en sparad stad behåller sin egen.
 
-- **Lätt**: $20 000 från början, skatterna ger 20 % mer, underhållet kostar 20 % mindre, en brand ungefär vartannat år och en översvämning ungefär vart fjärde. Du har sex månader på dig att ta dig ur skulderna.
-- **Medel**: $12 000 från början, en brand ungefär varje år och en översvämning ungefär vartannat år. Du har fyra månader på dig att ta dig ur skulderna.
-- **Svår**: $8 000 från början, skatterna ger 15 % mindre, underhållet kostar 20 % mer, en brand ungefär varje halvår och en översvämning nästan varje vår. Du har bara tre månader på dig att ta dig ur skulderna.
+- **Lätt**: $8 000 från början, fler nyinflyttade, skatterna ger 20 % mer, underhållet kostar 20 % mindre, en brand ungefär vartannat år och en översvämning ungefär vart fjärde. Du har sex månader på dig att ta dig ur skulderna.
+- **Medel**: $5 000 från början, en brand ungefär varje år och en översvämning ungefär vartannat år. Du har fyra månader på dig att ta dig ur skulderna.
+- **Svår**: $3 500 från början, färre nyinflyttade, skatterna ger 15 % mindre, underhållet kostar 20 % mer, en brand ungefär varje halvår och en översvämning nästan varje vår. Du har bara tre månader på dig att ta dig ur skulderna.
 
 Bränder och översvämningar börjar först när staden har blivit en By.
 
@@ -65,4 +66,4 @@ Spelet skapar alla ljud själv: bygge, vägar, bulldozern, mynt varje månad, br
 
 ## Rekord
 
-Startskärmen sparar för varje svårighetsgrad den snabbaste tiden (i spelets år och månader) till varje titel och den största befolkningen.
+Startskärmen sparar för varje svårighetsgrad den snabbaste tiden (i spelets år och månader) till varje titel och den största befolkningen. Reglerna har ändrats mycket, så rekorden från den första versionen visas inte, och en stad som började då sätter inga nya.

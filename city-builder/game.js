@@ -50,8 +50,8 @@ function updateTip(v) {
   const tip = $('tip');
   let text = '', bad = false, x = 0, y = 0;
   if (v.line && v.line.steps.length) {
-    text = (v.line.tool === 'bulldoze' ? '🚜 ' : '') + money(v.line.cost);
-    bad = v.line.cost > city.money;
+    text = (v.line.tool === 'bulldoze' ? '🚜 ' : '') + costText(v.line.cost);
+    bad = v.line.cost > 0 && v.line.cost > city.money;
   } else if (v.ghost) {
     text = v.ghost.ok ? money(v.ghost.cost) : tr(v.ghost.reason);
     bad = !v.ghost.ok;
@@ -101,7 +101,7 @@ Object.assign(Input.handlers, {
     const tool = Toolbar.tool;
     if (!tool) {
       const b = buildingAt(t.x, t.y);
-      if (b) { Info.open(b); Budget.close(); Sfx.click(); } else Info.close();
+      if (b) { Info.open(b); Budget.close(); People.close(); Sfx.click(); } else Info.close();
       return;
     }
     if (tool === 'road' || tool === 'bulldoze') { applyLine(tool, [[t.x, t.y]]); return; }
@@ -159,6 +159,7 @@ function onKey(e) {
     else if (Toolbar.tool) Toolbar.pick(null);
     else if (Info.building) Info.close();
     else if (Budget.isOpen) Budget.close();
+    else if (People.isOpen) People.close();
     else pauseGame();
     return;
   }
@@ -228,7 +229,7 @@ function focusCamera() {
 function setPlayingUi(on) {
   Hud.setVisible(on);
   Toolbar.visible = on;
-  if (!on) { Info.close(); Budget.close(); clearPlacing(); updateTip({}); }
+  if (!on) { Info.close(); Budget.close(); People.close(); clearPlacing(); updateTip({}); }
 }
 function startPlaying() {
   state = 'playing';
@@ -289,7 +290,7 @@ $('continueBtn').addEventListener('click', continueGame);
 $('newBtn').addEventListener('click', () => newGame('menu'));
 $('helpBtn').addEventListener('click', () => { $('help').hidden = !$('help').hidden; });
 $('resumeBtn').addEventListener('click', resume);
-$('pauseBudgetBtn').addEventListener('click', () => { resume(); Budget.open(); });
+$('pauseBudgetBtn').addEventListener('click', () => { resume(); People.close(); Budget.open(); });
 $('pauseNewBtn').addEventListener('click', () => newGame('pause'));
 $('pauseMenuBtn').addEventListener('click', toMenu);
 $('confirmYes').addEventListener('click', reallyNew);
@@ -297,7 +298,10 @@ $('confirmNo').addEventListener('click', () => Screens.show(confirmFrom));
 $('msContinue').addEventListener('click', () => { fireworks.stop(); resume(); });
 $('againBtn').addEventListener('click', reallyNew);
 $('overMenuBtn').addEventListener('click', () => { state = 'menu'; Screens.show('menu'); });
-$('moneyBtn').addEventListener('click', () => { Info.close(); Budget.toggle(); });
+$('moneyBtn').addEventListener('click', () => { Info.close(); People.close(); Budget.toggle(); });
+$('popBtn').addEventListener('click', () => { Info.close(); Budget.close(); People.toggle(); });
+People.onPick = (t) => { if (Toolbar.tool !== t) Toolbar.pick(t); };
+People.onShowFaces = () => { if (!overlayOn) $('overlayBtn').click(); };
 $('pauseBtn').addEventListener('click', pauseGame);
 $('overlayBtn').addEventListener('click', () => { overlayOn = !overlayOn; $('overlayBtn').classList.toggle('on', overlayOn); });
 document.querySelectorAll('.speeds button').forEach((b) => b.addEventListener('click', () => { run.speed = +b.dataset.speed; if (run.speed) lastSpeed = run.speed; }));
@@ -306,7 +310,7 @@ $('placeOk').addEventListener('click', () => {
   clearPlacing();
 });
 $('placeNo').addEventListener('click', clearPlacing);
-Toolbar.onPick = (t) => { clearPlacing(); if (t) { Info.close(); Budget.close(); } };
+Toolbar.onPick = (t) => { clearPlacing(); if (t) { Info.close(); Budget.close(); People.close(); } };
 Hud.onShowMe = () => {
   const b = city.buildings.find((x) => x.fire);
   if (b) { const d = def(b); Renderer.centerOn(b.x + d.w / 2, b.y + d.h / 2); }
@@ -365,7 +369,7 @@ function loop(now) {
     Ambience.set(city.stats.population / 2000);
     Hud.update();
     uiT += dt;
-    if (uiT > 0.25) { uiT = 0; Toolbar.refresh(); Info.refresh(); Budget.refresh(); }
+    if (uiT > 0.25) { uiT = 0; Toolbar.refresh(); Info.refresh(); Budget.refresh(); People.refresh(); }
   }
   const v = currentView();
   Renderer.draw(v);
@@ -376,7 +380,7 @@ function boot() {
   I18N.load();
   I18N.buildPickers();
   I18N.onChange(() => {
-    Toolbar.refresh(); Hud.refresh(); Info.refresh(); Budget.refresh();
+    Toolbar.refresh(); Hud.refresh(); Info.refresh(); Budget.refresh(); People.refresh();
     if (Screens.current === 'menu') Screens.renderMenu();
   });
   Input.attach($('game'));
