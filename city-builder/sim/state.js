@@ -24,8 +24,12 @@ const run = {
   occ: new Int32Array(MAP_SIZE * MAP_SIZE),       // building id on each tile, 0 = none
   byId: new Map(),
   linked: new Uint8Array(MAP_SIZE * MAP_SIZE),    // road tiles connected to the highway
-  linksDirty: true,                               // roads or buildings changed: recompute `linked`
-  happyDirty: true,                               // something that changes happiness was built or removed
+  // What makes the caches dirty (SPEC.md › Performance). A change of the city sets one of the first three;
+  // refreshStats() (sim/city.js) is the one place that takes them back, and it counts `rev` up.
+  linksDirty: true,                               // roads, buildings or trees were built or removed: `linked`, then all below
+  happyDirty: true,                               // a building's state, a level or the tax changed: the houses' happiness, then the stats
+  statsDirty: true,                               // only who works changed (a fire jumped): the stats
+  rev: 0,                                         // goes up when the city looks different or has other numbers: the map and the HUD follow it
   trucks: [],                                     // fire trucks and helicopters on the way: { kind, station, target, state, t, … }
   cars: [],                                       // decorative traffic
   planes: [],                                     // decorative planes at the airports

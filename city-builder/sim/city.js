@@ -21,40 +21,95 @@ function coveringStations(x, y) {
 }
 function coveringStation(x, y) { const l = coveringStations(x, y); return l.length ? l[0].s : null; }
 
+// ---------- what reaches each tile ----------
+// One map of the tiles per kind of building with an effect: the strongest effect of a working one there (one of
+// each kind counts), how many factories reach it, and whether a fire station covers it. Looking a house up in them
+// takes the same short time in any city, where asking every building for every house does not.
+const EFFECT_LABELS = { shop: 'Shop nearby', park: 'Park nearby', school: 'School nearby', stadium: 'Stadium nearby',
+  factory: 'Factory smoke', airport: 'Airport noise' };
+const effectMaps = {};                                        // type → Int8Array, points
+for (const t in EFFECT_LABELS) effectMaps[t] = new Int8Array(MAP_SIZE * MAP_SIZE);
+const smokeMap = new Uint8Array(MAP_SIZE * MAP_SIZE);         // factories whose smoke reaches the tile
+const coverMap = new Uint8Array(MAP_SIZE * MAP_SIZE);         // 1: covered by a fire station
+const S_UP = 1, S_EFFECT = 2, S_COVER = 4;
+let effectSources = [], effectCity = null;                    // what the maps were made from: a building and its S_ flags, by turns
+
+// the tiles whose middle is within `radius` of a w × h building at (0, 0), as [dx, dy, dx, dy, …]
+const reachShapes = {};
+function reachShape(w, h, radius) {
+  const key = w + ',' + h + ',' + radius;
+  if (reachShapes[key]) return reachShapes[key];
+  const out = [];
+  for (let y = -Math.ceil(radius); y < h + radius; y++) for (let x = -Math.ceil(radius); x < w + radius; x++)
+    if (distToRect(x + 0.5, y + 0.5, 0, 0, w, h) <= radius) out.push(x, y);
+  return reachShapes[key] = out;
+}
+function eachInReach(b, d, radius, fn) {
+  const shape = reachShape(d.w, d.h, radius);
+  for (let j = 0; j < shape.length; j += 2) {
+    const x = b.x + shape[j], y = b.y + shape[j + 1];
+    if (x >= 0 && y >= 0 && x < MAP_SIZE && y < MAP_SIZE) fn(y * MAP_SIZE + x);
+  }
+}
+// makes the maps again when other buildings stand, work or are upgraded than the last time (it compares the list)
+function updateEffects() {
+  const now = [];
+  for (const b of city.buildings) {
+    const d = def(b), flags = (d.effect && isWorking(b) ? S_EFFECT : 0) + (d.cover && !b.ruin ? S_COVER : 0);
+    if (flags) now.push(b, flags + (b.up ? S_UP : 0));
+  }
+  if (city === effectCity && now.length === effectSources.length && now.every((v, i) => v === effectSources[i])) return;
+  effectSources = now;
+  effectCity = city;
+  for (const t in effectMaps) effectMaps[t].fill(0);
+  smokeMap.fill(0);
+  coverMap.fill(0);
+  for (let k = 0; k < now.length; k += 2) {
+    const b = now[k], d = def(b);
+    if (now[k + 1] & S_COVER) eachInReach(b, d, d.cover, (i) => { coverMap[i] = 1; });
+    if (!(now[k + 1] & S_EFFECT)) continue;
+    const map = effectMaps[b.type], happy = d.effect.happy, smokes = b.type === 'factory';
+    eachInReach(b, d, d.effect.radius, (i) => {
+      if (Math.abs(happy) > Math.abs(map[i])) map[i] = happy;
+      if (smokes) smokeMap[i]++;
+    });
+  }
+}
+
+// a house's happiness by the maps as they are (updateEffects first); `parts` (or null) gets what it is made of
+function happinessOf(h, parts) {
+  const i = idx(h.x, h.y);
+  let sum = HAPPY_BASE;
+  const add = (text, delta) => { sum += delta; if (parts) parts.push({ text, delta }); };
+  for (const type in effectMaps) {
+    let delta = effectMaps[type][i];
+    if (!delta) continue;
+    // every factory after the first adds a little more smoke
+    if (type === 'factory') delta -= Math.min(HAPPY_FACTORY_MAX + delta, (smokeMap[i] - 1) * HAPPY_EXTRA_FACTORY);
+    add(EFFECT_LABELS[type], delta);
+  }
+  if (coverMap[i]) add('Fire station nearby', HAPPY_FIRE_COVER);
+  const u = city.stats.unemployment;
+  if (u > 0.02) add('Not enough jobs', -Math.round(u * HAPPY_UNEMPLOYMENT));
+  if (city.tax !== TAX_DEFAULT) add(city.tax > TAX_DEFAULT ? 'High taxes' : 'Low taxes', (TAX_DEFAULT - city.tax) * HAPPY_TAX);
+  if (h.damaged) add('Damaged', -100);
+  return clamp(sum, 0, 100);
+}
 // a house's happiness and what it is made of: { value, parts: [{ text, delta }] }
 function houseHappiness(h) {
+  updateEffects();
   const parts = [];
-  const cx = h.x + 0.5, cy = h.y + 0.5;
-  // one of each kind counts (the strongest); every factory after the first adds a little more smoke
-  const best = {};
-  let factories = 0;
-  for (const b of city.buildings) {
-    const d = def(b);
-    if (!d.effect || !isWorking(b)) continue;
-    if (distToRect(cx, cy, b.x, b.y, d.w, d.h) > d.effect.radius) continue;
-    if (b.type === 'factory') factories++;
-    if (!best[b.type] || Math.abs(d.effect.happy) > Math.abs(best[b.type])) best[b.type] = d.effect.happy;
-  }
-  const label = { shop: 'Shop nearby', park: 'Park nearby', school: 'School nearby', stadium: 'Stadium nearby',
-    factory: 'Factory smoke', airport: 'Airport noise' };
-  for (const type in best) {
-    let delta = best[type];
-    if (type === 'factory') delta -= Math.min(HAPPY_FACTORY_MAX + delta, (factories - 1) * HAPPY_EXTRA_FACTORY);
-    parts.push({ text: label[type], delta });
-  }
-  if (coveringStation(h.x, h.y)) parts.push({ text: 'Fire station nearby', delta: HAPPY_FIRE_COVER });
-  const u = city.stats.unemployment;
-  if (u > 0.02) parts.push({ text: 'Not enough jobs', delta: -Math.round(u * HAPPY_UNEMPLOYMENT) });
-  if (city.tax !== TAX_DEFAULT) parts.push({ text: city.tax > TAX_DEFAULT ? 'High taxes' : 'Low taxes', delta: (TAX_DEFAULT - city.tax) * HAPPY_TAX });
-  if (h.damaged) parts.push({ text: 'Damaged', delta: -100 });
-  const value = clamp(HAPPY_BASE + parts.reduce((s, p) => s + p.delta, 0), 0, 100);
-  return { value, parts };
+  return { value: happinessOf(h, parts), parts };
 }
 
 // population, jobs and happiness from the buildings as they are now (also between the months,
-// so the HUD and the overlay follow what is built at once)
+// so the HUD and the overlay follow what is built at once). Called every frame: it does nothing until
+// something is dirty (sim/state.js), and it is the only place that counts run.rev up for a change of the city.
 function refreshStats() {
   updateLinks();
+  if (!run.happyDirty && !run.statsDirty) return;
+  run.statsDirty = false;
+  run.rev++;
   const st = city.stats;
   let pop = 0, jobs = 0;
   for (const b of city.buildings) {
@@ -69,7 +124,8 @@ function refreshStats() {
   for (const b of city.buildings) b.workers = jobs > 0 ? Math.round(jobsOf(b) * st.employed / jobs) : 0;
   if (run.happyDirty) {
     run.happyDirty = false;
-    for (const b of city.buildings) if (b.type === 'house') b.happy = houseHappiness(b).value;
+    updateEffects();
+    for (const b of city.buildings) if (b.type === 'house') b.happy = happinessOf(b, null);
   }
 }
 
@@ -86,8 +142,7 @@ function monthStep() {
   refreshStats();
   const st = city.stats;
   const dem = demand();
-  const schoolNear = (h) => city.buildings.some((s) => s.type === 'school' && isWorking(s) &&
-    distToRect(h.x + 0.5, h.y + 0.5, s.x, s.y, def(s).w, def(s).h) <= def(s).effect.radius);
+  const schoolNear = (h) => effectMaps.school[idx(h.x, h.y)] > 0;
 
   // residents and houses
   for (const h of city.buildings) {

@@ -45,6 +45,7 @@ function currentView() {
 }
 
 // the price (or why not) next to the pointer, or above a ghost waiting for ✔
+let tipShown = '';        // the tip as it stands: it is touched only when it changes
 function updateTip(v) {
   const tip = $('tip');
   let text = '', bad = false, x = 0, y = 0;
@@ -62,6 +63,9 @@ function updateTip(v) {
   } else if (text && pointer) {
     x = pointer.x + 18; y = pointer.y + 14;
   } else text = '';
+  const now = text && text + bad + x + ',' + y + ',' + window.innerWidth;
+  if (now === tipShown) return;
+  tipShown = now;
   if (!text) { tip.style.display = 'none'; return; }
   tip.textContent = text;
   tip.classList.toggle('bad', bad);
@@ -224,7 +228,7 @@ function focusCamera() {
 function setPlayingUi(on) {
   Hud.setVisible(on);
   Toolbar.visible = on;
-  if (!on) { Info.close(); Budget.close(); clearPlacing(); $('tip').style.display = 'none'; }
+  if (!on) { Info.close(); Budget.close(); clearPlacing(); updateTip({}); }
 }
 function startPlaying() {
   state = 'playing';

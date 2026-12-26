@@ -62,6 +62,7 @@ function dispatch(b) {
     if (def(st).heli && !busy(st, 'heli')) {
       const from = padOf(st), to = middle(b);
       run.trucks.push({ kind: 'heli', station: st, target: b, from, to, len: Math.hypot(to.u - from.u, to.v - from.v), pos: 0, z: HELI_PAD.z, state: 'up', t: 0 });
+      run.rev++;   // its pad is empty now
       GameEvents.emit('heliOut', { b });
       return;
     }
@@ -131,14 +132,14 @@ function fireUpdate(dt) {
       b.spreadT = 0;
       if (Math.random() < FIRE_SPREAD_CHANCE) {
         const near = city.buildings.filter((n) => n !== b && canBurn(n) && rectGap(b, n) <= FIRE_SPREAD_GAP);
-        if (near.length) { const n = pick(near); n.fire = 0.001; n.spreadT = 0; GameEvents.emit('fireSpread', { b: n }); }
+        if (near.length) { const n = pick(near); n.fire = 0.001; n.spreadT = 0; run.statsDirty = true; GameEvents.emit('fireSpread', { b: n }); }
       }
     }
     if (b.fire >= FIRE_BURN_TIME) burnDown(b);
   }
   for (let i = run.trucks.length - 1; i >= 0; i--) {
     const t = run.trucks[i];
-    if (t.kind === 'heli') { if (heliUpdate(t, dt)) run.trucks.splice(i, 1); continue; }
+    if (t.kind === 'heli') { if (heliUpdate(t, dt)) { run.trucks.splice(i, 1); run.rev++; } continue; }
     if (t.state === 'go' && !t.target.fire) {
       // burnt down (or out) before the truck got there: turn back
       t.path = t.path.slice(0, Math.floor(t.pos) + 1).reverse();

@@ -21,7 +21,7 @@ A small city-building game for kids, in the spirit of SimCity but much simpler. 
 - A square grid of `MAP_SIZE` × `MAP_SIZE` tiles (48 × 48), drawn **isometric** (2:1 diamond tiles, `TILE_HW` × `TILE_HH` = 32 × 16 px at zoom 1) with Canvas 2D on a board with earth sides; all graphics procedural (no image files).
 - Generated from a random seed for every new city (`sim/mapgen.js`): a river 2–3 tiles wide meandering from the top edge to the bottom one on the right part of the map (x 26–42), a lake away from the highway, forest patches (smooth noise) and small groves. The city starts empty except for the **highway**: `HIGHWAY_LEN` (7) road tiles coming in from the left edge (they can't be bulldozed), drawn fading out beyond the map; the field where it ends is cleared of forest. Land next to water is drawn as sand.
 - Camera: pan and zoom (`ZOOM_MIN` 0.22 … `ZOOM_MAX` 2.6, starting at 1.1, 0.8 on a coarse pointer), clamped to the map; it starts centred on the houses (or the highway's end).
-- Rendering (`render/render.js`): the ground is batched into one path per colour; buildings and forest tiles are drawn once into cached images per look and zoom step (2^¼ apart) by `render/sprites.js`; objects are sorted front to back (a is behind b when it lies wholly on the far side of b along u or v, else by the centre sum). While a tool is in hand a light grid shows; the ghost of a building is tinted green / red with its area of effect.
+- Rendering (`render/render.js`, `render/scene.js`): what stands still is painted once into two pictures, the ground and the objects, and a frame copies them and draws only what moves (→ [Performance](#performance)); buildings and forest tiles are images of their own per look and zoom step (2^¼ apart) by `render/sprites.js`; the objects are drawn back to front, each after everything on the far side of it along u or v (`Scene`'s order, one that holds for any mix of sizes). While a tool is in hand a light grid shows; the ghost of a building is tinted green / red with its area of effect.
 - Decorative life: cars drive the connected roads (one per `CAR_PER_RESIDENTS` 25 residents, up to `CARS_MAX` 60), factories smoke (a modern factory lets out only a little white steam), planes take off from an airport every `PLANE_EVERY` 14 s (an international airport every `PLANE_EVERY_BIG` 7 s, bigger planes), fire trucks drive to a fire along the roads and spray it, a fire helicopter waits on its station's roof pad, flies to a fire and pours water on it, burning buildings flame and smoke, water ripples. Icons over buildings: 🚧 no road, 🔧 damaged, and with the 😊 overlay a face per house (green ≥ 70, light green ≥ 50, yellow ≥ 30, red below).
 
 ## Buildings and tools
@@ -125,10 +125,56 @@ Each shows a banner and marks the city as cheated (no records):
 - `9` — every building is upgraded (free)
 - `0` — unlock every building
 
+## Performance
+
+The aim: a full Metropolis (700 buildings, 60 cars) at 60 frames a second on a mid-range phone with room to spare, and next to no work when nothing moves.
+
+**What is remembered, and what makes it out of date.** A change of the city sets one of three flags in `run` (`sim/state.js`); `refreshStats()` (`sim/city.js`, called every frame) is the one place that takes them back, and then it counts `run.rev` up. Everything that is drawn or shown follows `run.rev`.
+
+| Flag | Set it when | What is worked out again |
+|---|---|---|
+| `run.linksDirty` | a road, a building or a tree is built or removed | the connected roads, then all of the next line |
+| `run.happyDirty` | a building's state (damaged, burning, in ruins, upgraded), a house's level or residents, or the tax changes; every month | the effect maps, every house's happiness, then the next line |
+| `run.statsDirty` | only who works changes (a fire jumping to a neighbour) | population, jobs, unemployment, workers; `run.rev` + 1 |
+
+**A new rule that changes the city must set one of them** (or, for something only the picture shows, like a helicopter leaving its pad, count `run.rev` up itself). `tools/cache-check.js` finds a forgotten one.
+
+- **Effect maps** (`sim/city.js`, `updateEffects`): per kind of building the strongest effect on each tile, the number of factories reaching it and the fire stations' cover. A house's happiness (`happinessOf`) is a few look-ups instead of a question to every building. They are made again only when the list of working buildings with an effect differs from the last one. A new effect on houses belongs here, not in a loop over `city.buildings` per house.
+- **The scene** (`render/scene.js`): the code of every ground tile, the objects with their bounds and the drawing order. Made again when `run.rev` or the flood's step changes; it compares with the last one and returns the rectangles that look different.
+- **The painted layers** (`render/render.js`): two canvases with a margin of 96 px round the screen, the ground (with the flood and a tool's grid) and the objects, so a reach, an outline or a ghost's tiles come between them. Out of date: the scene's rectangles (only those are painted), the map moved past the margin (the canvases are shifted and the strips painted), another zoom (stretched while it changes, painted sharp 140 ms after), a tool taken or put away (the ground, for its grid), a resize or the page coming back from the background (all).
+- **What moves** (cars, fire trucks, flames) is drawn over the objects, and then the objects standing in front of it are drawn again over its small rectangle (`Scene.inFront`). Ripples, smoke, planes, helicopters and icons are drawn live. Buildings, trees, cars (per colour and heading) and icons are cached images.
+- **A frame is skipped** when nothing it depends on changed (`viewKey` and `run.time` in `Renderer.draw`): time stopped, the menu, the pause. A city where only the water moves is drawn 20 times a second.
+- **The page:** the HUD, the toolbar, the price tip and the cards write to the page only what differs from what they show.
+
+**Measuring.** `node --experimental-websocket tools/cdp.js city-builder/tools/perf-check.js <out-dir> --port <port> --limit 300` builds the seeded cities of `tools/perf-city.js` and prints per case the frames a second, JavaScript ms a frame (average / 95th percentile / worst), its parts and the cost of a month, a build and a save; `CASES=metropolis/phone/1x` picks cases, `PARTS=1` adds a profile by function, `GAME=<index.html of an older copy>` measures another version. Compare runs on one machine only.
+
+The figures of 2026-12-26, Chrome's CPU slowed 4 times (average JS ms a frame · frames a second), before → after this section's caches:
+
+| Metropolis, a phone (844 × 390 @2) | Before | After |
+|---|---|---|
+| ▶ | 30.8 · 25 | 4.5 · 60 |
+| ▶▶▶ | 31.9 · 25 | 4.2 · 60 |
+| zoomed right out | 72.6 · 12 | 7.6 · 59 |
+| zoomed in | 13.5 · 53 | 2.7 · 60 |
+| the happiness faces | 52.5 · 16 | 6.4 · 60 |
+| dragging the map | 23.1 · 33 | 4.1 · 60 |
+| pinching | 18.5 · 40 | 3.7 · 60 |
+| a tool in hand | 46.8 · 18 | 4.8 · 60 |
+| six fires and a flood | 30.0 · 24 | 6.7 · 56 |
+| time stopped / the pause menu | 29.2 / 31.4, drawn every frame | 0.3 / 0.2, not drawn |
+| the month's step (worst) | 217 ms (223) | 9 ms (16) |
+| something built (the stats after it) | 107 ms | 4 ms |
+| Desktop (1366 × 800): ▶ / zoomed out | 40.0 · 21 / 64.5 · 13 | 5.3 · 60 / 7.4 · 60 |
+
+The save takes 2–7 ms (147 KB) once a month and is left as it was.
+
 ## Testing recipes
 
 - Headless logic: load `constants.js`, `data/buildings.js`, `data/milestones.js`, `core/utils.js`, `core/events.js`, `core/storage.js` (with a `localStorage` stub) and every `sim/` file into a `vm` context, then `newCity('medium', seed)`, `applyLine('road', lineTiles(...))`, `placeBuilding(type, x, y)`, `upgrade(b)` and call `cityUpdate(0.1)` / `trafficUpdate(0.1)` in a loop (100 calls = one month).
 - In the browser (`tools/cdp.js`): `localStorage.clear(); I18N.set('en'); document.getElementById('newBtn').click()` starts a city; the same functions build it; `city.cheatUnlockAll = true; city.money = 1e6` opens everything; `Renderer.centerOn(u, v, zoom)` moves the camera; `startFire(b)` / `startFlood()` start a disaster.
+
+- The caches (`tools/cache-check.js`, plain Node, run by `run-order.sh`): seeded cities live for some months under a careless player, fires and floods, and after each step the happiness, the stats and the map's picture are compared with the same thing worked out the slow way, and the drawing order is checked pair by pair. Run it after a change of a rule that touches happiness, of `sim/` state or of `render/`.
+- The speed: `tools/perf-check.js` (→ Performance). `perfCity('town' | 'metropolis', seed)` of `tools/perf-city.js` puts a page or a `vm` context into a repeatable city at once; `perfCity.digest()` is its numbers in one line, to compare before and after a change that should not touch the rules.
 
 ## Files
 
@@ -166,7 +212,8 @@ city-builder/
 │   └── flag-gb.svg, flag-ru.svg, flag-se.svg   the language switcher's flags
 ├── render/
 │   ├── sprites.js      procedural isometric drawings: buildings and their upgrades, ruins, trees, cars, trucks, the helicopter, planes
-│   └── render.js       the canvas, camera, image cache, ground, depth-sorted objects, effects, ghost, tool icons
+│   ├── scene.js        what stands still: the ground's codes, the objects and their drawing order, what of them changed
+│   └── render.js       the canvas, camera, image cache, the painted layers, what moves, effects, ghost, tool icons
 ├── ui/
 │   ├── screens.js      start menu, pause, milestone, game over, "new city?", records; date texts; menu keys
 │   ├── hud.js          money, population, date, title bar, speed buttons, alerts, banner
@@ -175,6 +222,11 @@ city-builder/
 │   ├── budget.js       the budget card and the tax slider
 │   ├── sounds.js       game events → sounds
 │   └── fireworks.js    the fireworks at Metropolis
+├── tools/              for development, not part of the game
+│   ├── run-order.sh    every check in one go
+│   ├── cache-check.js  the caches and the drawing order against the slow way (Node)
+│   ├── perf-check.js   what a frame, a month and a save cost (a steps file for tools/cdp.js)
+│   └── perf-city.js    the seeded cities of the two
 ├── README.md / README_RU.md / README_SV.md
 ├── icon.svg / icon-maskable.svg
 ├── icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png

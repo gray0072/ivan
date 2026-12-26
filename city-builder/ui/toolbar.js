@@ -7,6 +7,7 @@
 const Toolbar = (() => {
   const bar = document.getElementById('toolbar');
   const buttons = {};
+  const shown = {};       // tool → what its button shows now
   let tool = null;
   let built = false;
 
@@ -44,15 +45,19 @@ const Toolbar = (() => {
     Toolbar.onPick(t, fromClick);
   }
 
-  // the names (language), the locks and which prices are out of reach
+  // the names (language), the locks and which prices are out of reach; a button is touched only when what it
+  // shows changes (each text written makes the page swap its icons and lay the bar out again)
   function refresh() {
     if (!built || !city) return;
     for (const t of TOOLS) {
       const b = buttons[t], d = info(t);
-      const locked = !unlocked(t);
+      const locked = !unlocked(t), poor = !locked && (BUILDINGS[t] ? BUILDINGS[t].price : 0) > city.money;
+      const now = [tool === t, locked, poor, tr(d.name), tr(d.desc)].join();
+      if (shown[t] === now) continue;
+      shown[t] = now;
       b.classList.toggle('on', tool === t);
       b.classList.toggle('locked', locked);
-      b.classList.toggle('poor', !locked && (BUILDINGS[t] ? BUILDINGS[t].price : 0) > city.money);
+      b.classList.toggle('poor', poor);
       b.querySelector('.name').textContent = tr(d.name);
       b.querySelector('.price').textContent = locked ? '🔒 ' + MILESTONES[d.unlock].icon : price(t);
       b.title = tr(d.name) + ' — ' + tr(d.desc) + (locked ? ' (' + tr('opens at {title}', { title: tr(MILESTONES[d.unlock].name) }) + ')' : '');

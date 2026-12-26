@@ -107,7 +107,7 @@ const Sfx = {
 
 // the city's hum while the game runs: filtered noise, louder the bigger the city
 const Ambience = (() => {
-  let src = null, gain = null;
+  let src = null, gain = null, heard = -1;
   function start() {
     if (!audioCtx || src) return;
     src = audioCtx.createBufferSource();
@@ -118,6 +118,7 @@ const Ambience = (() => {
     f.frequency.value = 380;
     gain = audioCtx.createGain();
     gain.gain.value = 0;
+    heard = -1;
     src.connect(f).connect(gain).connect(audioOut);
     src.start();
   }
@@ -126,9 +127,11 @@ const Ambience = (() => {
     try { src.stop(); } catch (e) { /* already stopped */ }
     src = null; gain = null;
   }
-  // level 0..1
+  // level 0..1 (asked for every frame; the sound engine is told only of a change)
   function set(level) {
-    if (gain) gain.gain.setTargetAtTime(0.05 * clamp(level, 0, 1), audioCtx.currentTime, 0.5);
+    if (!gain || level === heard) return;
+    heard = level;
+    gain.gain.setTargetAtTime(0.05 * clamp(level, 0, 1), audioCtx.currentTime, 0.5);
   }
   return { start, stop, set };
 })();
