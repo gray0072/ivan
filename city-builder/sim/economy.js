@@ -103,4 +103,4 @@ function goodTiles(type) {
   return list;
 }
 // a building of the shore with no lot left there
-function noShore(type) { return !!BUILDINGS[type].shore && BUILDINGS[type].w > 1 && !goodTiles(type).length; }
+function noShore(type) { const d = BUILDINGS[type]; return !!d && !!d.shore && d.w > 1 && !goodTiles(type).length; }
