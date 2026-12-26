@@ -19,7 +19,7 @@
 //   a project started from the card, a key builds nothing, the new tools
 //   ways: the way-out card by hand, with a mouse and with a finger: it opens by itself once and over nothing, a key spends
 //   nothing, a tap does what the button says; a building is moved, undone, closed; Show it leads to the crowded service
-//   TABS=4 …         so many tabs of the one Chrome check the parts of the groups at the same time (1: one after the other)
+//   TABS=6 …         so many tabs of the one Chrome check the parts of the groups at the same time (1: one after the other)
 //   SHOTS=fails …    every screen is checked, but only one that breaks a rule is saved as a picture: a picture takes Chrome
 //                    over a second here, its check 70 ms. For a merge; all of them (over two minutes) when you change a screen
 //
@@ -663,9 +663,10 @@ module.exports = async (api) => {
     for (let job; (job = jobs.shift());) { fails += await run(t, saves, job); done++; }
   };
   const tabs = [api];
-  while (tabs.length < Math.min(+(process.env.TABS || 4), all)) tabs.push(await api.tab());
+  while (tabs.length < Math.min(+(process.env.TABS || 6), all)) tabs.push(await api.tab());
   await Promise.all(tabs.map(worker));
   if (done !== all) { fails++; api.log('FAIL only ' + done + ' of ' + all + ' parts were checked'); }
   api.log(all + ' parts in ' + tabs.length + ' tabs, ' + Math.round((Date.now() - t0) / 1000) + ' s');
-  api.log(fails ? 'FAIL: ' + fails + ' pictures break the rules' : 'ok: every target is ' + MIN_TARGET + ' px or more, nothing cut, nothing covered');
+  if (fails) throw new Error('FAIL: ' + fails + ' pictures or taps break the rules');      // tools/cdp.js then ends with exit code 1
+  api.log('ok: every target is ' + MIN_TARGET + ' px or more, nothing cut, nothing covered');
 };
