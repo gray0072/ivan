@@ -1,6 +1,6 @@
 # City Builder — plan 1: a city worth building
 
-> **Status:** written in session 0; the owner's decisions are taken as recommended (section 7) until the owner says otherwise. In work: S1 and U1. Not built yet: S2–S6.
+> **Status:** written in session 0; the owner likes all of it, with three changes ([owner's notes 1](../docs/owner-notes-1.md)): new buildings and levels are welcome (D9), about 60 minutes in the fastest successful play (D1), no mistake is fatal (D3). `spec/plan-2.md` works them in and says how S2–S6 change. In work: S1 and U1. Not built yet: S2–S6.
 
 The design and the build plan that answer [analysis.md](analysis.md). Read the analysis first (ten findings, one page). Every number here is a **start value**: the session that builds a rule tunes it with the bot (`tools/bot.js`) until the **bot targets** of its section hold, and writes the final numbers into `SPEC.md`.
 
@@ -274,12 +274,12 @@ Each with the recommended answer; the sessions go on with it unless the owner sa
 
 | # | Question | Recommended |
 |---|---|---|
-| D1 | How long is a game? | Metropolis in 30–45 real minutes for a careful player (month 150–200), the first title within two minutes. |
+| D1 | How long is a game? | **Owner: about 60 real minutes for the fastest successful play**, the first title still within two minutes. (Was recommended: 30–45 minutes for a careful player.) |
 | D2 | The old records (months under today's rules, 13 months to Metropolis is possible) | A new records table from S1 on; the old one is left in the browser and not shown. |
-| D3 | Can a child go bankrupt once money is tight? | Yes, as today (6 / 4 / 3 months of warning). The bot must show that a careful and a slow player never do; if S5's table says otherwise, Easy gets one rescue ("the region helps: back to $2 000, once"). |
+| D3 | Can a child go bankrupt once money is tight? | **Owner: mistakes must not be fatal, the player can always put things right.** (Was recommended: yes, as today, 6 / 4 / 3 months of warning.) The bot must show that a careful and a slow player never do; if S5's table says otherwise, Easy gets one rescue ("the region helps: back to $2 000, once"). |
 | D4 | Must a park touch a road? Today it must, and says nothing when it does not. | No: a park works anywhere (a yard between houses is a nice find for a child, and one silent failure less). |
 | D5 | Kinds of map | Four (River, Lakes, Forest, Plain), "Random" by default. |
 | D6 | Titles need a project besides residents | Yes: Town a School; City a Stadium or a University; Metropolis an Airport or an Arena. |
 | D7 | A sixth title after Metropolis | Yes: Capital, 6 000 residents, an International Airport and three stars. |
 | D8 | The tax: a slider of 0–20 % or three buttons | The slider stays; the card shows what the value under the finger does. |
-| D9 | New buildings | None in this plan: every project is a building the game already draws. |
+| D9 | New buildings | **Owner: new buildings and levels are welcome, enough to buy for the whole game, balanced.** (Was recommended: none.) |
