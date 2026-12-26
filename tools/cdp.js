@@ -35,6 +35,9 @@
 //   key(key, code, modifiers)         a key press, e.g. key('Enter', 'Enter'), key('6', 'Digit6', 1) = Alt+6
 //   sleep(ms), log(...)               a pause, and a line on the output
 //   send(method, params)              any raw DevTools command
+//   tab()                             these helpers again for a new tab of the same Chrome, with a storage of its own, so
+//                                     independent parts of a run go at the same time (three or four, not for measurements):
+//                                     const b = await tab(); await Promise.all([partOne(api), partTwo(b)]);
 
 const { spawn } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
@@ -123,7 +126,21 @@ process.on('SIGTERM', () => stop(143));
   }
   const tab = tabs && tabs.find((t) => t.type === 'page');
   if (!tab) { console.error('Chrome did not start (port ' + port + ' busy?)'); stop(1); return; }
-  const ws = new WebSocket(tab.webSocketDebuggerUrl);
+  const sockets = [];
+  // a command to Chrome itself, not to a page
+  const browser = async (method, params = {}) => {
+    const ws = new WebSocket((await (await fetch('http://127.0.0.1:' + port + '/json/version')).json()).webSocketDebuggerUrl);
+    sockets.push(ws);      // kept open: a browser context lives as long as the connection that made it
+    await new Promise((r) => { ws.onopen = r; });
+    const answer = new Promise((r) => { ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id === 1) r(d); }; });
+    ws.send(JSON.stringify({ id: 1, method, params }));
+    const d = await answer;
+    if (d.error) throw new Error(method + ': ' + d.error.message);
+    return d.result;
+  };
+  const connect = async (url) => {
+  const ws = new WebSocket(url);
+  sockets.push(ws);
   await new Promise((r) => { ws.onopen = r; });
   let id = 0;
   const pending = {};
@@ -185,12 +202,23 @@ process.on('SIGTERM', () => stop(143));
     key: async (key, code, modifiers = 0) => {
       await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, modifiers });
       await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, modifiers });
+    },
+    // a window of its own, so that it is drawn as if it were the only one, and a context of its own: localStorage is not shared
+    tab: async () => {
+      const { browserContextId } = await browser('Target.createBrowserContext');
+      const { targetId } = await browser('Target.createTarget', { url: 'about:blank', browserContextId, newWindow: true });
+      const b = await connect('ws://127.0.0.1:' + port + '/devtools/page/' + targetId);
+      await b.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+      return b;
     }
   };
+  return api;
+  };
+  const api = await connect(tab.webSocketDebuggerUrl);
 
   let code = 0;
   try { await steps(api); } catch (e) { console.log('STEPS FAILED ' + (e && e.stack || e)); code = 1; }
   console.log('screenshots: ' + out);
-  ws.close();
+  for (const ws of sockets) ws.close();
   stop(code);
 })();

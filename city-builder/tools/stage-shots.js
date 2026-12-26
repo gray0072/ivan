@@ -11,6 +11,7 @@
 //
 //   node --experimental-websocket tools/cdp.js city-builder/tools/stage-shots.js <out-dir> --port 9341 --limit 240
 //   SETS=desktop,phone,small,portrait,troubles,ways,titles,earn …    (only some of the groups)
+//   tools: every tool of the bar is pressed in a new city and in a late one, by mouse and by finger, and must be in the hand
 //   earn (session E1): the cards of a harbour, a hotel, an office and a factory in every state, the ghosts with what they would earn, the
 //   shore and a university's reach tinted, the budget with its two rows; and by hand: a harbour from its tool to the money
 //   titles: the Next title card at every stage and in every state of a project, the dialog of a title, the end of the game, the
@@ -18,6 +19,7 @@
 //   a project started from the card, a key builds nothing, the new tools
 //   ways: the way-out card by hand, with a mouse and with a finger: it opens by itself once and over nothing, a key spends
 //   nothing, a tap does what the button says; a building is moved, undone, closed; Show it leads to the crowded service
+//   TABS=4 …         so many tabs of the one Chrome check the parts of the groups at the same time (1: one after the other)
 //   SHOTS=fails …    every screen is checked, but only one that breaks a rule is saved as a picture: a picture takes Chrome
 //                    over a second here, its check 70 ms. For a merge; all of them (over two minutes) when you change a screen
 //
@@ -31,7 +33,8 @@ const { saveAt } = require('./bot');
 const { placeHarbour } = require('./sim-load');
 
 const STAGES = [['village', 7], ['town', 40], ['city', 100], ['bigcity', 170], ['metropolis', 245], ['late', 285]];
-const SETS = (process.env.SETS || 'desktop,phone,small,portrait,troubles,ways,titles,earn').split(',');
+const SETS = (process.env.SETS || 'tools,desktop,phone,small,portrait,troubles,ways,titles,earn').split(',');
+const LANGS = (process.env.LANGS || 'en,ru,sv').split(',');
 const MIN_TARGET = 40;
 const ONLY_FAILS = process.env.SHOTS === 'fails';
 
@@ -64,9 +67,9 @@ const AUDIT = `(() => {
   return { min: Math.round(min), who, grey: grey.slice(0, 6), cut: cut.slice(0, 6), off, over, scroll: card ? Math.max(0, card.scrollHeight - card.clientHeight) : 0 };
 })()`;
 
-module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log, send }) => {
-  const saves = {};
-  for (const [name, months] of STAGES) saves[name] = saveAt('careful', 'medium', 3, months).save;
+// one job (a group, or a part of one) in one tab; the number of its fails
+const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log, send }, saves, job) => {
+  const SETS = [job.split('/')[0]], part = (name) => job === name;
   let fails = 0;
   const fail = (text) => { fails++; log('FAIL ' + text); };
 
@@ -188,9 +191,9 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
   };
   if (SETS.includes('troubles')) {
     const only = process.env.ONLY && process.env.ONLY.split(',');
-    for (const lang of (process.env.LANGS || 'en,ru,sv').split(',')) {
-      await troublesAt('t-' + lang, 740, 360, lang, only);
-      await troublesAt('u-' + lang, 390, 844, lang, only);
+    for (const lang of LANGS) {
+      if (part('troubles/t-' + lang)) await troublesAt('t-' + lang, 740, 360, lang, only);
+      if (part('troubles/u-' + lang)) await troublesAt('u-' + lang, 390, 844, lang, only);
     }
   }
 
@@ -278,7 +281,8 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
     await take(p + '-closed-far');
     await ev(`overlayOn = false`);
   };
-  if (SETS.includes('ways')) { await waysByHand(false); await waysByHand(true); }
+  if (part('ways/mouse')) await waysByHand(false);
+  if (part('ways/touch')) await waysByHand(true);
 
   // ----- the titles: what the next one asks for, its dialog, the last one, the bar -----
   // [stage, what is done to the city]: every state a project's button can be in
@@ -404,13 +408,13 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
     await is('and the city goes on', `state === 'playing' && !Screens.current`);
   };
   if (SETS.includes('titles')) {
-    for (const lang of (process.env.LANGS || 'en,ru,sv').split(',')) {
-      await titlesAt('a-' + lang, 740, 360, lang);
-      await titlesAt('b-' + lang, 390, 844, lang);
-      if (lang === 'en') await titlesAt('c-' + lang, 1366, 800, lang);
+    for (const lang of LANGS) {
+      if (part('titles/a-' + lang)) await titlesAt('a-' + lang, 740, 360, lang);
+      if (part('titles/b-' + lang)) await titlesAt('b-' + lang, 390, 844, lang);
+      if (part('titles/c-' + lang)) await titlesAt('c-' + lang, 1366, 800, lang);
     }
-    await titlesByHand(false);
-    await titlesByHand(true);
+    if (part('titles/mouse')) await titlesByHand(false);
+    if (part('titles/touch')) await titlesByHand(true);
   }
 
   // ----- session E1: what the city lives on -----
@@ -503,13 +507,37 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
     await take(p + '-school');
   };
   if (SETS.includes('earn')) {
-    for (const lang of (process.env.LANGS || 'en,ru,sv').split(',')) {
-      await earnAt('e-' + lang, 740, 360, lang);
-      await earnAt('f-' + lang, 390, 844, lang);
-      if (lang === 'en') await earnAt('g-' + lang, 1366, 800, lang);
+    for (const lang of LANGS) {
+      if (part('earn/e-' + lang)) await earnAt('e-' + lang, 740, 360, lang);
+      if (part('earn/f-' + lang)) await earnAt('f-' + lang, 390, 844, lang);
+      if (part('earn/g-' + lang)) await earnAt('g-' + lang, 1366, 800, lang);
     }
-    if (!process.env.ONLY) { await harbourByHand(false); await harbourByHand(true); }
+    if (part('earn/mouse')) await harbourByHand(false);
+    if (part('earn/touch')) await harbourByHand(true);
   }
+
+  // every tool of the bar, pressed as a player does: it is in the hand after it (or says that there is no place for it)
+  const everyTool = async (touch) => {
+    const p = 'x-' + (touch ? 'finger' : 'mouse');
+    if (touch) await phone(844, 390); else await desktop(1366, 800);
+    for (const stage of ['new', 'late']) {
+      if (stage === 'new') await start('en'); else await open(stage, 'en');
+      const tools = await ev(`TOOLS.filter((t) => unlocked(t) && !taken(t) && !(BUILDINGS[t] && noShore(t)))`);
+      if (!Array.isArray(tools) || !tools.includes('road') || !tools.includes('bulldoze')) { fail(p + '-' + stage + ': the tools cannot be read: ' + tools); continue; }
+      const bad = [];
+      for (const t of tools) {
+        await ev(`Toolbar.pick(null); document.querySelector('.tool[data-tool="${t}"]').scrollIntoView({ inline: 'center', block: 'nearest' })`);
+        await sleep(60);
+        const [x, y] = await ev(`(() => { const r = document.querySelector('.tool[data-tool="${t}"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+        if (touch) await tap(x, y); else await click(x, y);
+        await sleep(60);
+        if (await ev(`Toolbar.tool`) !== t) bad.push(t);
+      }
+      if (bad.length) fail(p + '-' + stage + ': pressed, but not in the hand: ' + bad.join(', ')); else log(p + '-' + stage + ': all ' + tools.length + ' tools can be picked');
+    }
+  };
+  if (part('tools/mouse')) await everyTool(false);
+  if (part('tools/touch')) await everyTool(true);
 
   if (SETS.includes('desktop')) {
     await desktop(1366, 800);
@@ -613,5 +641,31 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
       await take(p + '-city-people');
     }
   }
-  log(fails ? 'FAIL: ' + fails + ' pictures break the rules' : 'ok: every target is ' + MIN_TARGET + ' px or more, nothing cut, nothing covered');
+  return fails;
+};
+
+// what each group is made of. A new group is one more line here; `part()` in run() asks for the pieces.
+const JOBS = {
+  tools: ['mouse', 'touch'],
+  troubles: LANGS.flatMap((l) => ['t-' + l, 'u-' + l]),
+  ways: ['mouse', 'touch'],
+  titles: ['mouse', 'touch', ...LANGS.flatMap((l) => (l === 'en' ? ['a-en', 'b-en', 'c-en'] : ['a-' + l, 'b-' + l]))],
+  earn: [...(process.env.ONLY ? [] : ['mouse', 'touch']), ...LANGS.flatMap((l) => (l === 'en' ? ['e-en', 'f-en', 'g-en'] : ['e-' + l, 'f-' + l]))]
+};
+
+module.exports = async (api) => {
+  const saves = {}, t0 = Date.now();
+  for (const [name, months] of STAGES) saves[name] = saveAt('careful', 'medium', 3, months).save;
+  const jobs = SETS.flatMap((set) => (JOBS[set] ? JOBS[set].map((j) => set + '/' + j) : [set]));
+  const all = jobs.length;
+  let fails = 0, done = 0;
+  const worker = async (t) => {
+    for (let job; (job = jobs.shift());) { fails += await run(t, saves, job); done++; }
+  };
+  const tabs = [api];
+  while (tabs.length < Math.min(+(process.env.TABS || 4), all)) tabs.push(await api.tab());
+  await Promise.all(tabs.map(worker));
+  if (done !== all) { fails++; api.log('FAIL only ' + done + ' of ' + all + ' parts were checked'); }
+  api.log(all + ' parts in ' + tabs.length + ' tabs, ' + Math.round((Date.now() - t0) / 1000) + ' s');
+  api.log(fails ? 'FAIL: ' + fails + ' pictures break the rules' : 'ok: every target is ' + MIN_TARGET + ' px or more, nothing cut, nothing covered');
 };
