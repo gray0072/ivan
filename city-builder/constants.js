@@ -5,7 +5,7 @@
 
 // counts up when the rules change so much that the months of older cities cannot be compared with new ones:
 // only a city started under this version sets records (core/storage.js)
-const RULES_VERSION = 6;
+const RULES_VERSION = 7;
 
 // ---------- the map and the camera ----------
 const MAP_SIZE = 48;            // tiles per side
@@ -27,6 +27,8 @@ const SPRING_MONTHS = [2, 3, 4];   // March, April, May: when the water may floo
 // ---------- money ----------
 const TAX_DEFAULT = 9;          // %
 const TAX_MAX = 20;             // %
+const TAX_ALL_PAY = 1500;       // so many residents pay the whole tax …
+const TAX_OVER_SHARE = 0.5;     // … of the others only this part of every percent over TAX_DEFAULT comes in: no gold mine for a big city
 const TAX_PER_RESIDENT = 20;    // $ a resident pays a month at a 100 % rate (9 % → $1.80)
 const TAX_PER_WORKER = 20;      // $ a business pays a month per worker at a 100 % rate
 const ROAD_PRICE = 10;
@@ -108,6 +110,10 @@ const WISH_SMOKE = 4;           // … to be rid of a factory's smoke
 const WISH_FIRE = 12;           // this many buildings ask for a fire station
 const WISH_LEFT = 1;            // granted when at most so many of them still lack it (a fire station: twice as many)
 const WISH_CROWD = 12;          // so many of the fullest houses speak for the whole city
+
+// ---------- festivals of the hall (data/festivals.js, sim/festival.js) ----------
+const FEST_MONTHS = 4;          // a festival goes on for so many months …
+const FEST_REST = 4;            // … and the city rests for so many before the next one
 
 // ---------- happiness (0..100 per house) ----------
 const HAPPY_BASE = 50;

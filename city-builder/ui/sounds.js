@@ -36,5 +36,7 @@
   GameEvents.on('closed', () => once('close', Sfx.shut));
   GameEvents.on('opened', () => once('open', Sfx.open));
   GameEvents.on('wish', () => once('wish', Sfx.wish));
+  GameEvents.on('festival', () => once('festival', Sfx.festival));
+  GameEvents.on('festivalOver', () => once('thanks', Sfx.thanks));
   GameEvents.on('wishDone', () => once('thanks', Sfx.thanks));
 })();

@@ -108,8 +108,9 @@ const START = (kind) => `(() => {
   preview = false; run.speed = 1; overlayOn = false; focusCamera(); startPlaying();
   return city.buildings.length + ' buildings, ' + city.stats.population + ' residents, ' + run.cars.length + ' cars';
 })()`;
-const NORMAL = `if (state === 'paused') resume(); if (state === 'milestone') resume(); Toolbar.pick(null); clearPlacing(); closeCards(); overlayOn = false; hover = null; Perf.each = null; run.speed = 1;
+const NORMAL = `if (state === 'paused') resume(); if (state === 'milestone') resume(); Toolbar.pick(null); clearPlacing(); closeCards(); overlayOn = false; hover = null; Perf.each = null; run.speed = 1; if (city.festival) { city.festival = null; run.statsDirty = true; }
   if (city.buildings.length > 100) Renderer.centerOn(24, 24, isCoarsePointer ? ZOOM_START_PHONE : ZOOM_START); else focusCamera();`;
+const FESTIVAL = (id) => `if (typeof FESTIVALS !== 'undefined') { const b = festivalAt(festivalKind('${id}')); city.festival = { kind: '${id}', b: b.id, from: city.month, came: 0 }; Renderer.centerOn(b.x + 1, b.y + 1, Renderer.cam.zoom); }`;
 const CASES = {
   '1x': '',
   '2x': 'run.speed = 2;',
@@ -130,6 +131,10 @@ const CASES = {
   stopped: 'run.speed = 0;',
   'stopped-tool': `run.speed = 0; Toolbar.pick('park'); Input.handlers.hover(innerWidth / 2, innerHeight / 2);`,
   paused: 'pauseGame();',
+  // a festival that goes on, its place in the middle: the stalls and people of the fair, the lights of a concert, fireworks
+  fair: FESTIVAL('fair'),
+  concert: FESTIVAL('concert'),
+  cityDay: FESTIVAL('cityDay'),
   disaster: `startFlood(); city.buildings.filter((b) => b.type === 'house').slice(0, 6).forEach((b) => startFire(b)); Hud.onShowMe();`
 };
 const LONG = { zooms: 5.7 };                     // s: a case that takes longer than SEC to go through
@@ -138,12 +143,12 @@ const TICK = 'if (run.speed) city.tick = MONTH_SECONDS - 1.2 * SPEEDS[run.speed]
 const PLANS = {
   quick: { 'capital/phone': ['4x', 'fling', 'zooms', 'disaster'] },
   usual: {
-    'capital/phone': ['1x', '4x', 'far', 'faces', 'fling', 'zooms', 'tool', 'build', 'disaster'],
+    'capital/phone': ['1x', '4x', 'far', 'faces', 'fling', 'zooms', 'tool', 'build', 'cityDay', 'disaster'],
     'capital/desktop': ['4x', 'zooms'],
     'town/phone': ['1x', 'stopped']
   },
   all: {
-    'capital/phone': ['1x', '2x', '4x', 'far', 'near', 'faces', 'drag', 'fling', 'pinch', 'zooms', 'tool', 'build', 'stopped', 'stopped-tool', 'paused', 'disaster'],
+    'capital/phone': ['1x', '2x', '4x', 'far', 'near', 'faces', 'drag', 'fling', 'pinch', 'zooms', 'tool', 'build', 'stopped', 'stopped-tool', 'paused', 'fair', 'concert', 'cityDay', 'disaster'],
     'capital/desktop': ['1x', '4x', 'far', 'drag', 'zooms', 'tool', 'stopped'],
     'metropolis/phone': ['1x', '4x', 'far', 'near', 'faces', 'drag', 'pinch', 'tool', 'stopped', 'stopped-tool', 'paused', 'disaster'],
     'metropolis/desktop': ['1x', 'far', 'drag', 'tool', 'stopped'],

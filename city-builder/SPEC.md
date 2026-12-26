@@ -41,7 +41,7 @@ A small city-building game for kids, in the spirit of SimCity but much simpler. 
   | Forest | about half of the land is forest, a narrow river | cheap happiness between the groves; every tree cut costs $20 |
   | Plain | open grass, one pond far off, a few groves | room for everything, but happiness has to be built and planted |
 
-  Every map of every kind has the open field at the highway's end, a lot for the airport and five of 3×3 on its bank, a harbour's lot on a shore a road can reach, and land for the 12 000 of the Capital; `tools/map-check.js` proves it on 200 maps of each. A river map of a seed is the same as in every older version.
+  Every map of every kind has the open field at the highway's end, a lot for the airport and five of 3×3 on its bank, a harbour's lot on a shore a road can reach, and land for the 14 500 of the Capital (the bot's careful city uses 1 300 to 1 750 tiles); `tools/map-check.js` proves it on 200 maps of each. A river map of a seed is the same as in every older version.
 - The city starts empty except for the **highway**: `HIGHWAY_LEN` (7) road tiles coming in from the left edge (they can't be bulldozed), drawn fading out beyond the map; the field where it ends is cleared of forest. Land next to water is drawn as sand.
 - Camera: pan and zoom (`ZOOM_MIN` 0.22 … `ZOOM_MAX` 2.6, starting at 1.1, 0.8 on a coarse pointer), clamped to the map; it starts centred on the houses (or the highway's end).
 - Rendering (`render/render.js`, `render/scene.js`): what stands still is painted once into two pictures, the ground and the objects, and a frame copies them and draws only what moves (→ [Performance](#performance)); buildings and forest tiles are images of their own per look and zoom step (2^¼ apart) by `render/sprites.js`; the objects are drawn back to front, each after everything on the far side of it along u or v (`Scene`'s order, one that holds for any mix of sizes). While a tool is in hand a light grid shows; the ghost of a building is tinted green / red with its area of effect.
@@ -162,12 +162,13 @@ What the map gives a house for nothing (`sim/nature.js`, `lotEffects`); building
   | The title | Village 2, Town 4, City 7, Big City 9, Metropolis 12, Capital 15 | `DRAW_FAME` |
   | Attractions | a stadium 3 (arena 6), a university 3, an airport 8 (international 16), the hall 2 / 4 / 7, an amusement park 6, a zoo 3, a TV tower 2, a skyscraper 2: the strongest working one of each kind | `draw` in `data/buildings.js` |
   | Good news travels | 4 for each [wish](#wishes) granted in the last 12 months, three at most | `WISH_DRAW`, `WISH_NEWS`, `WISH_NEWS_MAX` |
+  | A festival | 8 / 16 / 25 while a [festival](#festivals) goes on | `draw` in `data/festivals.js` |
 
   `cityDraw(tax)` and `averageHappiness(tax)` give the same for another tax rate; they change nothing. Every month the newcomers fill the free places of the homes that are on the road, whole and at `MOVE_IN_HAPPINESS` (25) or more, the happiest first (of two alike the older one). Who finds none drives on (`stats.turnedAway`). So homes built ahead of the flow stay empty, and with no work the first street stops at a few residents: the People card and a banner say so.
 - **Leaving:** below `LEAVE_HAPPINESS` (20) a fifth of a house's residents leave every month. The residents of a house that has no road, is damaged or in ruins **wait** for it (`b.away`) for `RETURN_MONTHS` 6 months and come home in the month after it is whole again, before any newcomer. Those who don't fit into a rebuilt house, one level lower, wait on until it has grown back, and it grows back sooner (`rebuild`: 2 or 3 months are missing, not all); after the 6 months they are gone.
 - **The highway never stops:** the newcomers are never fewer than the highway's own share (4 / 2 / 1 by the difficulty), whatever the parts take away (`stats.thin`).
 - **House growth:** a full house grows to level 2 after 3 months in a row at a happiness of 60, to level 3 after 6 months at 75 with a working school in reach (`GROW_AT`, `GROW_AFTER`), to a tower as below, while unemployment is ≤ 10 %. A house below `SHRINK_HAPPINESS` (25) for 3 months goes down a level.
-- **Money:** every month taxes come in — residents × tax % × `TAX_PER_RESIDENT` ($20) and employed × tax % × `TAX_PER_WORKER` ($20), × the difficulty's `taxMul` — what the harbour and the hotels earn is added ([What the city lives on](#what-the-city-lives-on)), and the upkeep of roads, bridges and buildings (not ruins, not closed ones) goes out.
+- **Money:** every month taxes come in — residents × tax % × `TAX_PER_RESIDENT` ($20) and employed × tax % × `TAX_PER_WORKER` ($20), × the difficulty's `taxMul` (of every percent over `TAX_DEFAULT` 9 % the first `TAX_ALL_PAY` 1 500 residents pay all, those above that number `TAX_OVER_SHARE`, half: `paidTax`; so a high tax helps a small town in need and is no gold mine for a big city, and the budget card says so) — what the harbour and the hotels earn is added ([What the city lives on](#what-the-city-lives-on)), and the upkeep of roads, bridges and buildings (not ruins, not closed ones) goes out.
 - **Debt and the region's help** (`regionHelps`): money may drop below zero, and no city ends. After `debtMonths` months in debt in a row whose month still lost money (Easy 6, Medium 4, Hard 3; one fewer after each rescue, never under `DEBT_MONTHS_MIN` 2) the region pays the debt, leaves the level's `grant` (half as much each further time, but a city with nobody left in it at least `RESCUE_EMPTY` $600: a shop and three homes), closes the buildings with the highest upkeep until the month is not negative (never a home, a road or a wall), and fewer newcomers come for some months. A city in debt whose month is positive is paying back and is left alone. `city.rescues` counts the rescues; the city's records are marked with them.
 
 ### Towers
@@ -178,7 +179,7 @@ What the map gives a house for nothing (`sim/nature.js`, `lotEffects`); building
 - **A tower stays one** when its hospital is closed, moved, burnt or sold; only no new ones grow. A burnt tower is rebuilt as an apartment block, a sad one shrinks as every house does.
 - **Before it is built:** a clinic in the hand (or moved) says "A hospital here: 14 apartment blocks may become towers, +840 residents" (`towersAt`; blocks another hospital reaches do not count), and both reaches are drawn, the hospital's in yellow. The clinic's card has the same figure in its table as "Room in towers", the hospital's card the towers round it and the blocks that may still grow.
 - **An apartment block's card** says the first thing it lacks: a clinic nearby (**Build a clinic**), its hospital (**Show it**; 🔒 until the City), a hospital that works again (**Show it**), happiness (the button for what would help its people most: a lower tax, a park, a shop, the next level of one nearby), or only its turn ("Before this one: 3").
-- **Tall or wide:** the first bank holds about 8 700 residents in three levels. The Capital's 12 000 need towers there or bridges and a second town. A tall city makes about a third fewer builds and needs better services (−30 for a tower), a wide one is there about 6 % sooner. When people find no home and no more than `LAND_FULL` 35 % of the land reached is free (what is left are strips and corners), the People card names both ways; the bridge only with `LAND_OVER` 150 tiles over the water.
+- **Tall or wide:** the first bank holds about 8 700 residents in three levels. The Capital's 14 500 need towers there or bridges and a second town. A tall city makes about a third fewer builds and needs better services (−30 for a tower), a wide one is there about 6 % sooner. When people find no home and no more than `LAND_FULL` 35 % of the land reached is free (what is left are strips and corners), the People card names both ways; the bridge only with `LAND_OVER` 150 tiles over the water.
 
 ### Troubles and the ways out
 
@@ -211,9 +212,9 @@ What the map gives a house for nothing (`sim/nature.js`, `lotEffects`); building
 | Village | 50 | — | |
 | Town | 300 | a School | |
 | City | 1 500 | a Stadium **or** a University | the Stadium makes a wide area happier; the University takes no new land |
-| Big City | 4 000 | an Amusement Park, a Zoo **or** a TV Tower | the most newcomers; the happiest houses; every house a little and only one tile |
-| Metropolis | 8 000 | an Airport **or** an Arena | the most newcomers, but loud and 4 × 8; the Arena takes no new land and makes no noise |
-| Capital | 12 000 | the City Hall **and** all three landmarks | |
+| Big City | 4 500 | an Amusement Park, a Zoo **or** a TV Tower | the most newcomers; the happiest houses; every house a little and only one tile |
+| Metropolis | 9 500 | an Airport **or** an Arena | the most newcomers, but loud and 4 × 8; the Arena takes no new land and makes no noise |
+| Capital | 14 500 | the City Hall **and** all three landmarks | |
 
 Every title but the last has a project that needs no big lot, so a full map stops nobody. A title once won is kept.
 
@@ -231,12 +232,30 @@ Every title but the last has a project that needs no big lot, so a full map stop
 | `nicer` | a park or a shop with 6 houses round it can have its next level | it has it |
 | `full` | a service has more visitors than places, but not yet so many that a 👥 sign or the People card says so | its next level, or one more nearby takes the crowd away |
 | `big` | the hall and its clock tower; one of the next title's projects while the player has not chosen | it stands and works (or another project of that title) |
+| `festival` | the hall works, a street fair could begin today and the city has never had a festival: once in a city | a festival is held |
 | `smoke` | 4 houses in the smoke of one factory, and there is a place where it would reach nobody | at most 1 of them is left in smoke |
 
 - **Only what can be done.** The tool is open, there is a lot by a road, the money is there or will be in `WISH_SAVE` 3 months. A wish is small: at most `WISH_SMALL` 2 months of the balance (the hall `WISH_HALL` 4), with an upkeep of at most `WISH_CARRY` 40 % of it.
 - **The thanks** come when the month ends: `WISH_DRAW` 4 newcomers a month for a year and a fifth of the price of what was asked for (`WISH_PAY`, $1 000 at most; for a crowd the price of one more of its kind). A wish left alone goes away after `WISH_MONTHS` 12 months and costs nothing.
 - **It cannot be farmed** (`tools/wishes-check.js` plays the loops): a building keeps in `had` what has ever reached it, so what is sold, closed or moved is never missed in a wish; a level is thanked for once per building (`b.asked`), something big once per city (`gone`); at least half of those who asked must still stand; what is undone in its month grants nothing; and a sale loses half of a price, the thanks bring a fifth.
 - **One more kind** is one entry of `WISHES` with its texts in the two language tables; a service that houses need in reach is the entry `clinic` over again, with its bit in `rememberServed`.
+
+### Festivals
+
+`sim/festival.js` (no DOM), the table in `data/festivals.js`. Money turned into newcomers, for a while: held from the hall's card.
+
+| Festival | Held at | Newcomers a month | Price |
+|---|---|---|---|
+| Street Fair 🎪 | the hall | 8 | $1.5 a resident, $1 000 at least |
+| Concert 🎵 | a Stadium | 16 | $3 a resident, $4 000 at least |
+| City Day 🎆 | the Amusement Park, the Zoo or the TV Tower, in turn | 25 | $4 a resident, $15 000 at least |
+
+- **The choice.** One at a time, for `FEST_MONTHS` 4 months, then the city rests for `FEST_REST` 4, whichever it was. So a fair today is a concert that cannot be held for eight months, and either is money the next title's project waits for. A dearer festival brings more people for the same rest and a little less for each dollar. What the player has built decides what he can hold. The price has two figures and follows the residents (`festivalPrice`).
+- **Why not** (`festivalStop`): no hall that works, one goes on, the rest, a flood, no place that works, no money. The card says it in this order.
+- **No endless button** (`tools/festival-check.js` plays the loops): the rest is counted from the day the festival would have ended, whatever happens to the hall or the place; nothing is paid back; a place that is closed, burnt or damaged brings nobody while it lasts, one that is sold or undone ends it. What the newcomers pay in taxes before the next one can begin is less than it cost. On Hard it hardly pays at all: money is short there and the land is not.
+- **Where it is found.** The hall's card has a button for each, with the newcomers and the price on it, and says what one of them still needs ("A concert needs a stadium."); while one goes on, or in the rest, how many months are left. On a low screen the hall's card has one button **Festivals** among its deeds, and they get the card for themselves (`Info`, `fests`). The People card has a line "A festival brings more people: Concert +16 a month." with **Show it** when homes stand free for twice the newcomers of a month and one could begin today (`Festivals.hint`). It never opens by itself. A button takes no focus, so Space and Enter never spend.
+- **What is seen** (`render/festival.js`): stalls, people and bunting on the free ground round the place; balloons over a fair, moving lights and notes over a stadium, fireworks over a landmark. Holding one closes the card and moves the map there. All of it is drawn with the things that move, so nothing is painted again and nothing runs when there is no festival; zoomed out the lights grow, so that they can be seen. A banner tells the beginning and the end with the residents it brought ("New residents: 52."), and hearts rise from the houses.
+- **One more kind** is one entry of `FESTIVALS` with its texts, and a look in `render/festival.js` if it needs its own.
 
 ## Disasters
 
@@ -273,8 +292,8 @@ The difficulty is picked on the start screen and in the "New city?" question, an
 ## Save and records
 
 - The city is saved to `localStorage` (`cityBuilder.save.v1`: the city object with the terrain and roads as digit strings) every in-game month, on pause, on a milestone, on Main Menu and when the page is hidden. One saved city at a time; New City asks before overwriting it.
-- A save of an older version loads and goes on: a building's `up` of `true` or `false` becomes 1 or 0, missing `stats.draw` and `stats.turnedAway` are filled with 0 (`Storage.loadCity`); the fields of a building that is closed, new, or waited for, and those of the rescues, are absent and mean no. The records of a level have `helped` beside the old fields: the titles (and the population) reached with the region's help, marked 🤝. The titles' fields: `city.titledAt` (the month of each) and `city.goal`; the wishes': `city.wishes` (the open one, when the next may come, the good news) and `had` and `asked` of a building, all absent in an older save, which learns in its first month what its houses have. The land: `city.mapKind` (a save without it is `river`; its terrain is never touched), `city.planted` (the young trees with their month), `city.floodNext`. The picked kind is `cityBuilder.map` (`random` at first). `city.rules` (`RULES_VERSION`) is the version of the rules a city was started under; raise it when old and new months cannot be compared.
-- Records (`cityBuilder.records.v6`; `v1` … `v5`, from the rules before the newcomers, the crowds, the seven titles, what the city lives on, the wishes, the towers and the land, are left in the browser and not shown): per difficulty, the fewest in-game months to each title and the biggest population; on the start screen a line per title and a column per difficulty. A cheated city, or one started under older rules, never updates them (`Storage.counts`).
+- A save of an older version loads and goes on: a building's `up` of `true` or `false` becomes 1 or 0, missing `stats.draw` and `stats.turnedAway` are filled with 0 (`Storage.loadCity`); the fields of a building that is closed, new, or waited for, and those of the rescues, are absent and mean no. The records of a level have `helped` beside the old fields: the titles (and the population) reached with the region's help, marked 🤝. The titles' fields: `city.titledAt` (the month of each) and `city.goal`; the wishes': `city.wishes` (the open one, when the next may come, the good news) and `had` and `asked` of a building, all absent in an older save, which learns in its first month what its houses have. The last festival: `city.festival` (its kind, its building, the month it began, whom it brought, whether it is over), absent before the first one. The land: `city.mapKind` (a save without it is `river`; its terrain is never touched), `city.planted` (the young trees with their month), `city.floodNext`. The picked kind is `cityBuilder.map` (`random` at first). `city.rules` (`RULES_VERSION`) is the version of the rules a city was started under; raise it when old and new months cannot be compared.
+- Records (`cityBuilder.records.v7`; `v1` … `v6`, from the rules before the newcomers, the crowds, the seven titles, what the city lives on, the wishes, the towers and the land, the festivals and the bigger titles, are left in the browser and not shown): per difficulty, the fewest in-game months to each title and the biggest population; on the start screen a line per title and a column per difficulty. A cheated city, or one started under older rules, never updates them (`Storage.counts`).
 
 ## Languages
 
@@ -282,7 +301,7 @@ English (default), Russian and Swedish, like `world-aviation`: every text goes t
 
 ## Sound
 
-Synthesized with Web Audio (`core/audio.js`, played only by `ui/sounds.js`): build thunk (bigger for big buildings), road click, bulldozer, error buzz, coins at the monthly tax, a chime when a house grows, fire alarm, burning down, the water spray, flood rush, repair, milestone fanfare and a longer one for the Capital, an upgrade (a thunk and a rising chord), the helicopter's rotor when it takes off, debt warning, the region's help, closing and opening a building, a soft knock for a new wish and a small tune when it is granted, fireworks, and a soft city hum while playing that grows with the population. Sound On / Off on the start screen and in the pause dialog (`cityBuilder.sound`), through one master gain.
+Synthesized with Web Audio (`core/audio.js`, played only by `ui/sounds.js`): build thunk (bigger for big buildings), road click, bulldozer, error buzz, coins at the monthly tax, a chime when a house grows, fire alarm, burning down, the water spray, flood rush, repair, milestone fanfare and a longer one for the Capital, an upgrade (a thunk and a rising chord), the helicopter's rotor when it takes off, debt warning, the region's help, closing and opening a building, a soft knock for a new wish and a small tune when it is granted, a march for a festival, fireworks, and a soft city hum while playing that grows with the population. Sound On / Off on the start screen and in the pause dialog (`cityBuilder.sound`), through one master gain.
 
 ## Cheats (keyboard only, for testing)
 
@@ -299,7 +318,7 @@ Each shows a banner and marks the city as cheated (no records):
 
 ## Performance
 
-The aim: a city of 12 000 residents (650 to 700 buildings of every kind and level, 60 cars) stays smooth on a mid-range phone, and next to no work is done when nothing moves. **The targets**, on a phone's screen (844 × 390 at pixel ratio 2.5) with Chrome's CPU slowed 4 times: 55 frames a second or more in every case, no frame's JavaScript over 50 ms (the month's step included), under 120 MB in canvases at any moment.
+The aim: a city of 14 500 residents (650 to 700 buildings of every kind and level, 60 cars) stays smooth on a mid-range phone, and next to no work is done when nothing moves. **The targets**, on a phone's screen (844 × 390 at pixel ratio 2.5) with Chrome's CPU slowed 4 times: 55 frames a second or more in every case, no frame's JavaScript over 50 ms (the month's step included), under 120 MB in canvases at any moment.
 
 **What is remembered, and what makes it out of date.** A change of the city sets one of three flags in `run` (`sim/state.js`); `refreshStats()` (`sim/city.js`, called every frame) is the one place that takes them back, and then it counts `run.rev` up. Everything that is drawn or shown follows `run.rev`.
 
@@ -349,6 +368,8 @@ With E1's buildings and the towers and hospitals of session H1 the same capital 
 
 The land (S3): with the House tool in the hand, a colour on every free lot, the capital on a phone runs at 59.7 frames a second, 5.4 ms a frame and 31 ms at worst (before: 58.9 · 6.6 · 39), the metropolis at 58.9 · 6.0 · 43 (57.8 · 8.5 · 44). The tint is worked out once for every change of the city, about 1 ms on this machine; the maps of the water and the trees follow a changed tile alone, and a month in which trees grow up costs no more than another. All cases measured meet the targets.
 
+The festivals (F1): without one a frame costs what it did (two runs, the capital on a phone at ▶ 4.7 → 4.7 ms, zoomed out 9.0 → 8.9, the month's step 13.5 → 13.4 ms). With one in the middle of the screen the capital's frame takes 2 to 4 ms more and the frames hold: a street fair 58.2 frames a second · 9.3 ms, a concert 58.1 · 7.4, City Day 58.5 · 8.7. The fires with a flood stay at the edge (55.1 before, 51.7 to 55.5 after).
+
 **Known and not done:**
 
 - *The first month after the page is opened* took 70 to 100 ms: its sounds (`ui/sounds.js`) and the save (`game.js`) ran for the first time in the frame of the month's step. Both wait for the next task now (`setTimeout`).
@@ -364,6 +385,7 @@ The land (S3): with the House tool in the hand, a colour on every free lot, the 
 - The way out of a mistake (`tools/recover-check.js`, plain Node, about a minute in 6 processes, run by `run-order.sh` after the others): twenty-eight mistakes on three levels, each in twelve towns of the bot (`careful` and `noWishes`, seeds 1–6), six new cities or six cities of towers, about 900 in all (all the money into homes or roads, factories among the homes, a 20 % tax, no work, stations the city cannot keep, a quarter burnt or flooded, the road cut, everybody gone, one park for a whole town, levels and hospitals a town cannot keep, a centre of towers burnt down, every hospital sold, ten hotels for a few sights, offices with no university, a port with no factory or closed …; and one where the player does nothing), each repaired only through the first row of the way-out card (`takeWay(wayOut(troubles()[0])[0])`) or the first button of a building's own card, or what the People card asks for, and the months until the city is well again: money in hand, a balance above 0, and as many residents as before, or 85 % of them and still growing (why: the head of the file). `--table` has the months of each mistake, `--trace --case … --town "careful 3" --level hard` one city month by month, `--seeds 7,8,9` other towns. A new rule a player can get wrong gets a case.
 - What the ways promise (`tools/wayout-check.js`, plain Node, about 45 s, run by `run-order.sh`): every trouble on three levels, every way against what the next month brings; the loops that must not pay (build and undo, moving to and fro, closing over the month's end, opening a station when it burns, living on the region's help, a repair on credit whose debt is left to the region, selling what was rebuilt); what a building with levels costs to undo, rebuild, move and sell; that a harbour, a hotel and their levels bring what the ghost and the card said, and the budget's rows add up; the towers' pace, a burnt tower and its people, a city that loses its hospitals; an old save played on.
 - The wishes (`tools/wishes-check.js`, plain Node, about 10 s, run by `run-order.sh`): what is asked for can be done, doing it grants it, left alone it goes away for nothing, no loop pays, every text is in the three languages, an old save plays on. Add a case for every new kind.
+- The festivals (`tools/festival-check.js`, plain Node, about 15 s, run by `run-order.sh`): each kind brings what its button says and no more, when it is refused, the loops that must not pay (the place undone, the hall sold and built again, a save loaded in the middle), the tax over 9 %, the texts, a save without one. `CASES=capital/phone/fair,capital/phone/concert,capital/phone/cityDay` of `perf-check.js` measures them, the group `festivals` of `stage-shots.js` shows them.
 - The maps (`tools/map-check.js`, plain Node, about 9 s, run by `run-order.sh`): 200 maps of each kind have the highway's field, the lots for the airport, the landmarks and the harbour, land for the Capital, and the water and the forest their name says; a river map is still the old one. `--draw lakes 12` prints one as text. The bot plays them with `--map river,lakes,forest,plain`; its profiles `nature` and `inland` seek and shun the land's bonus, `riverside` / `embanked` / `beach` are the shore bare, walled and with beaches, `planter` plants a grove in every quarter.
 - The logic in Node (`tools/sim-load.js`): `require('./sim-load')()` loads `constants.js`, the data tables and `sim/` in the order of `index.html` into a `vm` context with a seeded `Math.random` and an in-memory `localStorage`; `ctx.api` has the game's functions and `city` / `run`, `ctx.run('…')` evaluates in it.
 - The stages on the screen (`tools/stage-shots.js`, a steps file for `tools/cdp.js`): the menu, a new city with its first steps, a street nobody wants, and the bot's city as a Village, a Town, a City, a Big City, a Metropolis and near the Capital, put into the page as a saved game, on a desktop (EN), phones in landscape (844 × 390 RU, 740 × 360 SV) and in portrait (390 × 844 SV and RU), with the cards of a house and of buildings to upgrade, the budget, every alert at once and the toolbar with every tool open. It audits every picture: the smallest tap target as a finger finds it, cut texts, parts off the screen, panels that cover each other, a building's or a way-out card that needs scrolling, and that the budget's sum is what the month brings; `FAIL` lines and their number at the end. `node --experimental-websocket tools/cdp.js city-builder/tools/stage-shots.js <out-dir> --port 9341 --limit 500`: the parts of its groups go at the same time in `TABS` 6 tabs of the one Chrome, some 550 pictures checked in 2 to 3 minutes with `SHOTS=fails`; a last line with "ok" means that every part was checked, a fault gives exit code 1. `SETS=tools,desktop,phone,small,portrait,titles,troubles,ways,earn,tall,wishes` picks groups. `tools`: every tool of the bar pressed by mouse and by finger, in a new city and in a late one. `earn`: the cards of a harbour, a hotel, an office and a factory in every state, their ghosts, the tinted shore, the budget with its rows, and a harbour built by hand. `tall`: an apartment block in every state on its way to a tower, a tower, the clinic and the hospital, a clinic's ghost and the People card of a city without land, and the block's buttons by hand. `wishes`: the wish beside two ⚠ chips, the goal line and a banner, folded, with the tool in the hand, met and thanked, every text of it, in three languages at both phone sizes, and by hand. `titles`: the Next title card in every state (saving, ready, no lot, landmarks, never, after the Capital), the title dialogs, the Capital's end and the ends of the toolbar in three languages at both phone sizes, and the way from the card to a building by hand. `troubles`: every trouble's card and the cards of a closed, burnt, flooded, smoking, new, crowded or useless building in EN, RU and SV at 740 × 360 and 390 × 844 (`LANGS`, `ONLY` narrow it); `ways`: the card and the deeds by hand, with a mouse and a finger. `saveAt(profile, level, seed, months)` of `tools/bot.js` gives such a saved city to any other steps file. The page saves its city when it is left: set `state = 'menu'; preview = true` before a reload that should keep what was put into `localStorage`.
@@ -387,6 +409,7 @@ city-builder/
 ├── data/
 │   ├── buildings.js    the buildings and tools: size, price, upkeep, jobs, effects, unlock, key, texts, the levels, the room for visitors
 │   ├── milestones.js   the titles: population, project, name, icon; the city names
+│   ├── festivals.js    the festivals: where, how many newcomers, the price, the texts
 │   └── lang-ru.js, lang-sv.js   translations
 ├── core/
 │   ├── i18n.js         tr(), the language switcher
@@ -411,6 +434,7 @@ city-builder/
 │   ├── titles.js       the next title: its projects, what they cost from here and when they can be paid, the goal, a free lot
 │   ├── wayout.js       the troubles of a city and the ways out of them, with their figures
 │   ├── wishes.js       the residents' wishes: the table of the kinds, when one comes, when it is granted
+│   ├── festival.js     the festivals of the hall: price, rest, why not, the newcomers they bring
 │   └── traffic.js      decorative cars on the connected roads
 ├── art/
 │   └── flag-gb.svg, flag-ru.svg, flag-se.svg   the language switcher's flags
@@ -419,6 +443,7 @@ city-builder/
 │   ├── sprites-city.js  the buildings of plan 2, one function each with its level as a parameter: hall, clinic, office, harbour,
 │   │                   hotel, amusement park, zoo, TV tower, beach, young tree, the third shop, park and factory, the tower house
 │   ├── scene.js        what stands still: the ground's codes, the objects and their drawing order, what of them changed
+│   ├── festival.js     what a festival looks like: stalls, people, bunting, balloons, lights, fireworks
 │   └── render.js       the canvas, camera, image cache, the painted layers, what moves, effects, ghost, tool icons
 ├── ui/
 │   ├── screens.js      start menu, pause, milestone, the Capital's end, "new city?", records; date texts; menu keys
@@ -431,6 +456,7 @@ city-builder/
 │   ├── steps.js        the first steps of a new city, then the goal line
 │   ├── people.js       the People card: the newcomers, why they come and what to do; its yearly banners
 │   ├── wishes.js       the chip of the residents' wish, and who is marked on the map
+│   ├── festivals.js    the festivals on the hall's card, the People card's line, their banners
 │   ├── sounds.js       game events → sounds
 │   └── fireworks.js    the fireworks at the Capital
 ├── tools/              for development, not part of the game
@@ -440,6 +466,7 @@ city-builder/
 │   ├── recover-check.js  mistakes made and repaired: no dead ends (Node)
 │   ├── wayout-check.js   what the ways promise against the next month, and loops that must not pay (Node)
 │   ├── wishes-check.js   a wish can be met, is thanked for once and cannot be farmed (Node)
+│   ├── festival-check.js  a festival brings what it says and is not an endless button (Node)
 │   ├── map-check.js    every kind of map has room for a whole city (Node)
 │   ├── stage-shots.js  pictures of the bot's city at every title, with an audit of tap targets and cut texts (cdp.js)
 │   ├── look-sheet.js   every building, level and variant side by side at the game's zooms and as tool icons, and a mocked street;

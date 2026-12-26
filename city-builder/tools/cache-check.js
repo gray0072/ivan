@@ -22,8 +22,8 @@ const G = path.join(__dirname, '..');
 const store = {};
 const ctx = vm.createContext({ console, performance, window: { devicePixelRatio: 1 }, document: { getElementById: () => null },
   localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } } });
-for (const f of ['constants.js', 'data/buildings.js', 'data/milestones.js', 'core/utils.js', 'core/events.js', 'core/storage.js', 'sim/state.js', 'sim/mapgen.js', 'sim/roads.js',
-  'sim/build.js', 'sim/titles.js', 'sim/nature.js', 'sim/city.js', 'sim/economy.js', 'sim/towers.js', 'sim/disasters.js', 'sim/wayout.js', 'sim/wishes.js', 'sim/traffic.js', 'render/sprites.js', 'render/scene.js']) vm.runInContext(fs.readFileSync(path.join(G, f), 'utf8'), ctx, { filename: f });
+for (const f of ['constants.js', 'data/buildings.js', 'data/milestones.js', 'data/festivals.js', 'core/utils.js', 'core/events.js', 'core/storage.js', 'sim/state.js', 'sim/mapgen.js', 'sim/roads.js',
+  'sim/build.js', 'sim/titles.js', 'sim/nature.js', 'sim/city.js', 'sim/economy.js', 'sim/towers.js', 'sim/disasters.js', 'sim/wayout.js', 'sim/wishes.js', 'sim/festival.js', 'sim/traffic.js', 'render/sprites.js', 'render/scene.js']) vm.runInContext(fs.readFileSync(path.join(G, f), 'utf8'), ctx, { filename: f });
 vm.runInContext(SOURCE, ctx);
 // freshScene(): a scene that remembers nothing yet
 const scene = fs.readFileSync(path.join(G, 'render/scene.js'), 'utf8');
@@ -124,6 +124,8 @@ vm.runInContext(`var check = (() => {
     for (const t in BUILDINGS) sum += Math.max(0, ...city.buildings.filter((b) => b.type === t && isWorking(b)).map((b) => def(b).draw || 0));
     if (city.helpUntil > city.month) sum -= DIFFICULTY[city.difficulty].rescue.fewer;
     sum += Math.min(WISH_NEWS_MAX, (city.wishes ? city.wishes.news : []).filter((m) => m > city.month).length) * WISH_DRAW;      // granted wishes
+    const fest = city.festival, held = fest && !fest.over && city.buildings.find((b) => b.id === fest.b);
+    if (held && isWorking(held)) sum += FESTIVALS.find((k) => k.id === fest.kind).draw;
     return Math.max(DRAW_BASE + DIFFICULTY[city.difficulty].draw, sum);      // the highway never stops
   }
   // what the city lives on (sim/economy.js), every building asked: an office's desks by the universities round it, the
@@ -220,6 +222,8 @@ vm.runInContext(`var check = (() => {
     else if (r < 0.95) { city.tax = randInt(5, 14); run.happyDirty = true; }
     else if (r < 0.98) startFire();
     else if (!city.flood) startFlood();
+    // a festival where one could be: the city begins one, or the clock of its rest is put back
+    if (r > 0.3 && r < 0.4) { if (!holdFestival(FESTIVALS[randInt(0, FESTIVALS.length - 1)].id) && city.festival && city.festival.over) city.festival.from -= 4; }
     if (Math.random() < 0.04) city.money = -500;               // until the next action: the troubles of a debt
   }
   // what the city lives on (E1): offices in and out of a university's reach, hotels and a harbour, some with a level; then the university

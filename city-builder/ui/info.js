@@ -212,10 +212,12 @@ const Info = (() => {
   }
 
   // what can always be done with it: what it does, its figure under it. A building in the wrong place has Move in orange
+  let fests = false;                           // a low screen: the hall's card shows its festivals instead of its other deeds
   function deeds(wrong) {
     const deed = (act, name, figure, cls, off) => '<button class="btn deed ' + (cls || 'secondary') + '" data-act="' + act + '" tabindex="-1"' + (off ? ' disabled' : '') + '><b>' + name + '</b><span>' + figure + '</span></button>';
     const out = [], back = demolishCost(b), price = def(b).price;
     if (b.ruin) return '<div class="deeds">' + deed('demolish', tr('Clear'), costText(back)) + '</div>';
+    if (b.type === 'hall' && isWorking(b)) out.push(Festivals.opener());
     if (canClose(b) && !b.damaged && !b.fire) out.push(deed('shut', tr('Close'), closeFigure()));
     if (canMove()) { const cost = moveCost(b); out.push(deed('move', tr('Move'), cost > city.money ? tr('{cost} more needed', { cost: money(cost - city.money) }) : money(cost), wrong ? 'default' : '', cost > city.money)); }
     // what comes back, out of what was paid: the rest is lost
@@ -253,11 +255,13 @@ const Info = (() => {
     }
     if (canUp) html += '<div class="upgrade"><b>' + tr(next.name) + '</b>' + levelTable(next) + '<p class="desc">' + tr(next.desc) + '</p>' +
       button('upgrade', tr('Upgrade') + ' · ' + money(next.cost), next.ok ? 'default' : 'secondary') + (c && c.crowded && (next.ok || city.money >= BUILDINGS[b.type].price) ? oneMore(next.ok ? 'secondary' : 'default') : '') + short(next.cost) + '</div>';
+    if (b.type === 'hall' && works) html += Festivals.block();      // F1
     // on a low screen what a home needs to grow and its one deed stand side by side (styles.css, .foot)
     html += foot ? '<div class="foot"><div>' + foot + '</div>' + deeds(wrong) + '</div>' : deeds(wrong);
     if (isNew(b)) html += '<p class="fine undo">' + tr('Built this month: Undo gives the whole price back.') + '</p>';
     if (next && !next.open) html += '<p class="fine">🔒 ' + tr('{tool} opens when the city becomes a {title}', { tool: tr(next.name), title: tr(MILESTONES[next.unlock].name) }) + '</p>';
     if (!b.ruin) html += '<p class="fine' + (house ? ' home' : ' known') + '">' + tr(d.desc) + '</p>';
+    card.classList.toggle('fests', fests && b.type === 'hall' && works);
     if (html !== lastHtml) { card.innerHTML = html; lastHtml = html; card.classList.toggle('wide', !!canUp); card.classList.toggle('home', house && !!foot); }
   }
 
@@ -270,6 +274,8 @@ const Info = (() => {
     else if (act === 'repair') { repair(b); render(); }
     else if (act === 'rebuild') { rebuild([b]); refreshStats(); render(); }
     else if (act === 'upgrade') { upgrade(b); render(); }
+    else if (act === 'fests') { fests = !fests; render(); }
+    else if (act.startsWith('fest:')) { if (holdFestival(act.slice(5))) refreshStats(); if (b) render(); }
     else if (act === 'shut') { closeBuilding(b); render(); }
     else if (act === 'open') { openBuilding(b); render(); }
     else if (act === 'demolish') { if (demolish(b)) close(); }
@@ -282,7 +288,7 @@ const Info = (() => {
     else if (act.startsWith('tool:')) Toolbar.pick(act.slice(5), true);          // the pick closes the card
   });
 
-  function open(building) { b = building; lastHtml = ''; card.hidden = false; card.scrollTop = 0; render(); }
+  function open(building, festivals = false) { b = building; fests = festivals; lastHtml = ''; card.hidden = false; card.scrollTop = 0; render(); }
   function close() { b = null; card.hidden = true; Info.onClose(); }
   function refresh() {
     if (!b) return;

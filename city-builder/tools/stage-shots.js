@@ -10,7 +10,7 @@
 // A steps file for tools/cdp.js — run it from the repo's root and read every PNG:
 //
 //   node --experimental-websocket tools/cdp.js city-builder/tools/stage-shots.js <out-dir> --port 9341 --limit 240
-//   SETS=desktop,phone,small,portrait,troubles,ways,titles,earn,tall,wishes,land …    (only some of the groups)
+//   SETS=desktop,phone,small,portrait,troubles,ways,titles,earn,tall,wishes,land,festivals …    (only some of the groups)
 //   tools: every tool of the bar is pressed in a new city and in a late one, by mouse and by finger, and must be in the hand
 //   earn (session E1): the cards of a harbour, a hotel, an office and a factory in every state, the ghosts with what they would earn, the
 //   shore and a university's reach tinted, the budget with its two rows; and by hand: a harbour from its tool to the money
@@ -23,6 +23,8 @@
 //   a project started from the card, a key builds nothing, the new tools
 //   wishes: the residents' wish beside two ⚠ signs, the goal and a message, folded, with the tool in the hand, met and thanked, every text of it, in
 //   EN, RU and SV at 740 × 360 and 390 × 844; and by hand: no key presses it, a tap leads to the place, the card, the ghost
+//   festivals (session F1): the hall's card in every state of a festival, each of the three on the map, the People card that tells of them, in
+//   EN, RU and SV at 740 × 360 and 390 × 844; and by hand: no key holds one, one tap does, and the map goes to its place
 //   ways: the way-out card by hand, with a mouse and with a finger: it opens by itself once and over nothing, a key spends
 //   nothing, a tap does what the button says, also on credit; a building is moved, undone, closed; Show it leads to the crowded service
 //   TABS=6 …         so many tabs of the one Chrome check the parts of the groups at the same time (1: one after the other)
@@ -39,7 +41,7 @@ const { saveAt } = require('./bot');
 const { placeHarbour } = require('./sim-load');
 
 const STAGES = [['village', 7], ['town', 40], ['city', 100], ['bigcity', 170], ['metropolis', 245], ['late', 285]];
-const SETS = (process.env.SETS || 'tools,desktop,phone,small,portrait,troubles,ways,titles,earn,tall,wishes,land').split(',');
+const SETS = (process.env.SETS || 'tools,desktop,phone,small,portrait,troubles,ways,titles,earn,tall,wishes,land,festivals').split(',');
 const LANGS = (process.env.LANGS || 'en,ru,sv').split(',');
 const MIN_TARGET = 40;
 const ONLY_FAILS = process.env.SHOTS === 'fails';
@@ -570,7 +572,7 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
   };
   // a first street with a shop and a factory, and the House tool in the hand
   const firstStreet = `(() => { const y = city.highwayY; applyLine('road', lineTiles(7, y, 17, y)); applyLine('road', lineTiles(12, y - 6, 12, y + 6)); placeBuilding('shop', 11, y - 1); placeBuilding('factory', 13, y + 5); refreshStats(); })()`;
-  const inDangerNow = `(() => { city.flood = null; const d = floodDist(3); city.money = 9000; city.cheatUnlockAll = true; let n = 0; for (let y = 0; y < MAP_SIZE && n < 9; y++) for (let x = 0; x < MAP_SIZE && n < 9; x++) if (d[idx(x, y)] === 1 && placeCheck('house', x, y).ok && placeBuilding('house', x, y)) n++;
+  const inDangerNow = `(() => { city.flood = null; for (const b of city.buildings) b.damaged = b.wet = false; const d = floodDist(3); city.money = 9000; city.cheatUnlockAll = true; let n = 0; for (let y = 0; y < MAP_SIZE && n < 9; y++) for (let x = 0; x < MAP_SIZE && n < 9; x++) if (d[idx(x, y)] === 1 && placeCheck('house', x, y).ok && placeBuilding('house', x, y)) n++;
     for (const b of city.buildings) b.builtAt = 0; city.told = {}; city.floodNext = { month: city.month + 1, reach: 3 }; refreshStats(); })()`;
   const landAt = async (p, w, h, lang, late) => {
     if (w > 1000) await desktop(w, h); else await phone(w, h);
@@ -890,7 +892,7 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
     await take(p + '-people');
     // every wish there is, its words and its thanks
     await ev(`closeCards()`);
-    const all = await ev(`(() => { const out = []; for (const k of WISHES) { const t = typeof k.face === 'object' ? Object.keys(k.face) : [{ fire: 'fireStation', smoke: 'factory' }[k.id] || k.id];
+    const all = await ev(`(() => { const out = []; for (const k of WISHES) { const t = typeof k.face === 'object' ? Object.keys(k.face) : [{ fire: 'fireStation', smoke: 'factory', festival: 'hall' }[k.id] || k.id];
       for (const q of t) { const type = q.replace(/\\d$/, ''), up = /\\d$/.test(q) ? +q.slice(-1) : k.id === 'full' ? 1 : 0; out.push([k.id, type, up]); } } return out; })()`);
     for (const [kind, type, up] of all) {
       await ev(`(() => { const b = city.buildings.find((q) => q.type === '${type}'); city.wishes.now = { kind: '${kind}', type: '${type}', up: ${up}, b: '${kind}' === 'big' || !b ? 0 : b.id, from: city.buildings.filter((q) => q.type === 'house').slice(0, 12).map((q) => q.id), at: city.month, pay: 1000, x: 20, y: 20 }; window.LAST = city.wishes.now; })()`);
@@ -978,6 +980,77 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
     if (part('wishes/mouse')) await wishesByHand(false);
     if (part('wishes/touch')) await wishesByHand(true);
   }
+
+  // ----- the festivals: the hall's card in every state, the three on the map, the People card; and by hand -----
+  const FEST = `city.told = {}; monthDisasters = () => {}; delete city.festival; city.floodNext = null; for (const b of city.buildings) { b.fire = 0; b.damaged = false; b.closed = false; } wishState().now = null; city.wishes.next = 1e9; city.money = 2e5; run.happyDirty = true; refreshStats();`;
+  const festivalsAt = async (p, w, h, lang) => {
+    await phone(w, h);
+    await menu(lang);
+    const hall = async (name, js) => { await ev(`(() => { closeCards(); ${js} refreshStats(); Info.open(standing('hall')); })()`); await sleep(350); await take(p + '-' + name, { fits: true });
+      if (h < 500) { await ev(`document.querySelector('#info .festBtn').click()`); await sleep(250); await take(p + '-' + name + '-fests', { fits: true }); } };
+    await open('town', lang);
+    await ev(`(() => { ${FEST} })()`);
+    await hall('town', '');
+    await hall('town-poor', 'city.money = 400;');
+    // the hall with its longest table: the next level of it in a Metropolis
+    await open('metropolis', lang);
+    await ev(`(() => { ${FEST} standing('hall').up = 1; run.happyDirty = true; })()`);
+    await hall('metropolis', '');
+    await hall('metropolis-poor', 'city.money = 9000;');
+    await hall('rest', "city.festival = { kind: 'fair', b: standing('hall').id, from: city.month - FEST_MONTHS, came: 9, over: true };");
+    await ev(`delete city.festival; city.money = 2e5; closeCards(); People.open()`);
+    await sleep(300);
+    if (await ev(`freeHomes().open >= 2 * city.stats.draw && !document.querySelector('#people [data-act="hall"]') && !document.querySelector('#people .lead.bad')`)) fail(p + ': the People card does not tell of a festival');
+    await take(p + '-people');
+    for (const id of ['fair', 'concert', 'cityDay']) {
+      await ev(`(() => { delete city.festival; city.money = 2e5; closeCards(); holdFestival('${id}'); Renderer.cam.zoom = 1.1; Festivals.onHeld(run.byId.get(city.festival.b)); run.time += 7.4; })()`);
+      await sleep(500);
+      await take(p + '-map-' + id);
+      if (id === 'cityDay') await hall('now', '');
+    }
+    await ev(`(() => { closeCards(); city.month += FEST_MONTHS; festivalMonth(120); refreshStats(); })()`);
+    await sleep(900);
+    await take(p + '-over');
+  };
+  const festivalsByHand = async (touch) => {
+    const press = touch ? tap : click, p = touch ? 'l-touch' : 'l-mouse';
+    if (touch) await phone(740, 360); else { await desktop(1366, 800); await send('Emulation.setEmitTouchEventsForMouse', { enabled: false }); }
+    await menu('en');
+    await open('metropolis', 'en');
+    await ev(`(() => { ${FEST} })()`);
+    const is = async (what, js, want = true) => { const got = await ev(js); if (got !== want) fail(p + ': ' + what + ' (' + JSON.stringify(got) + ')'); else log(p + ': ' + what); };
+    const on = async (sel) => { await press(...await ev(`(() => { const r = document.querySelector('${sel}').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`)); await sleep(400); };
+    await ev(`People.open()`);
+    await sleep(300);
+    await on('#people [data-act="hall"]');
+    await is('the People card leads to the hall', `!!Info.building && Info.building.type === 'hall'`);
+    const was = await ev(`JSON.stringify([city.money, city.festival || null])`);
+    await key(' ', 'Space'); await key('Enter', 'Enter'); await key(' ', 'Space');
+    await ev(`run.speed = 0`);
+    await sleep(200);
+    await is('Space and Enter hold no festival', `JSON.stringify([city.money, city.festival || null])`, was);
+    if (await ev(`Info.building === null`)) await ev(`Info.open(standing('hall'))`);
+    const cost = await ev(`festivalPrice(FESTIVALS[1])`), had = await ev(`city.money`), drew = await ev(`city.stats.draw`);
+    await on('#info [data-act="fest:concert"]');
+    await is('one tap holds the concert', `!!festivalNow() && city.festival.kind === 'concert' && city.money === ${had - cost}`);
+    await is('it brings more people', `city.stats.draw === ${drew} + FESTIVALS[1].draw`);
+    await is('the map goes to the stadium, the card makes room', `(() => { const b = run.byId.get(city.festival.b), c = Renderer.screenToMap(innerWidth / 2, innerHeight / 2); return b.type === 'stadium' && Math.hypot(c.u - b.x - 1.5, c.v - b.y - 1.5) < 3 && Info.building === null; })()`);
+    await take(p + '-concert');
+    await ev(`Info.open(standing('hall'), true)`);
+    await sleep(300);
+    await is('no second one beside it', `!document.querySelector('#info [data-act^="fest:"]')`);
+    await ev(`(() => { for (let k = 0; k < FEST_MONTHS; k++) monthStep(); refreshStats(); Info.refresh(); })()`);
+    await sleep(400);
+    await is('after its months the city rests', `!festivalNow() && [...document.querySelectorAll('#info [data-act^="fest:"]')].every((b) => b.disabled)`);
+  };
+  if (SETS.includes('festivals')) {
+    for (const lang of LANGS) {
+      if (part('festivals/j-' + lang)) await festivalsAt('j-' + lang, 740, 360, lang);
+      if (part('festivals/k-' + lang)) await festivalsAt('k-' + lang, 390, 844, lang);
+    }
+    if (part('festivals/mouse')) await festivalsByHand(false);
+    if (part('festivals/touch')) await festivalsByHand(true);
+  }
   return fails;
 };
 
@@ -990,6 +1063,7 @@ const JOBS = {
   earn: [...(process.env.ONLY ? [] : ['mouse', 'touch']), ...LANGS.flatMap((l) => (l === 'en' ? ['e-en', 'f-en', 'g-en'] : ['e-' + l, 'f-' + l]))],
   tall: [...(process.env.ONLY ? [] : ['hand']), ...LANGS.flatMap((l) => ['h-' + l, 'i-' + l])],
   wishes: ['mouse', 'touch', ...LANGS.flatMap((l) => ['x-' + l, 'y-' + l]), ...(process.env.LANGS ? [] : ['z-ru', 'd-en'])],
+  festivals: ['mouse', 'touch', ...LANGS.flatMap((l) => ['j-' + l, 'k-' + l])],
   land: ['n-en', 'm-en', 'm-ru', 'o-ru', 'o-sv', 'mouse', 'touch']
 };
 

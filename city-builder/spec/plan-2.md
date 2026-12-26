@@ -1,6 +1,6 @@
 # City Builder — plan 2: enough to buy, an hour of play, no dead end
 
-> **Status:** written in session D2 as the answer to [the owner's notes 1](../docs/owner-notes-1.md). Built: A1 (the looks of § 3.3, drawn), R1, S2, T1, P2 (a city of 12 000 on a phone), E1, W1, S3, H1 and R2. In work: F1, S5. Not built yet: S6. It stands on the game as sessions S1 and U1 left it ([plan 1](plan-1.md), "As built") and replaces the sessions S2–S6 of plan 1 with the table of § 9. Its numbers were tried in the bot (`tools/whatif/plan2.js`, § 8); what the bot could not try is marked **not proven**.
+> **Status:** written in session D2 as the answer to [the owner's notes 1](../docs/owner-notes-1.md). Built: A1 (the looks of § 3.3, drawn), R1, S2, T1, P2 (a city of 12 000 on a phone), E1, W1, S3, H1, R2 and F1. In work: S5. Not built yet: S6. It stands on the game as sessions S1 and U1 left it ([plan 1](plan-1.md), "As built") and replaces the sessions S2–S6 of plan 1 with the table of § 9. Its numbers were tried in the bot (`tools/whatif/plan2.js`, § 8); what the bot could not try is marked **not proven**.
 
 Read [analysis.md](analysis.md) and [plan-1.md](plan-1.md) first. As there, every number is a **start value**: the session that builds a rule tunes it with the bot until the **bot targets** of its row in § 9 hold, and writes the final numbers into `SPEC.md`.
 
@@ -411,6 +411,49 @@ Measured with E1 in the game (`tools/bot.js`, 5 seeds; the months of Metropolis 
 - **The money piles up less:** 14 months of the balance in hand at Metropolis on medium, 20 without the wishes.
 
 `tools/recover-check.js` takes its town from `noWishes` now: a town that answered its wishes has fewer and bigger houses, and "a quarter of it", 25 houses, was all of them.
+
+#### As built (F1)
+
+The festivals are in the game (`sim/festival.js`, `data/festivals.js`, `ui/festivals.js`, `render/festival.js`), and the hour was set again. The rules with their numbers are in `SPEC.md` (Festivals, Titles, Money). What was decided on the way:
+
+- **Three kinds:** a Street Fair at the hall (+8 newcomers a month, $1.5 a resident), a Concert in the Stadium (+16, $3), a City Day at a landmark (+25, $4). Four months, then four of rest, whichever it was: the rest is what the kinds share, so the dearer one is the better use of it and the dearer one to wait for.
+- **The rest is four months.** With 6 + 6, the first try, `noFestival` lost nothing; with 3 + 3 the thinnest minutes of `tall` fall to 35 %, but the hall's button wants a tap every sixth month, which is the endless button the plan warns of.
+- **On a low phone screen** the hall's card has no room for three more buttons: one button among its deeds opens the festivals in the same card.
+- **The last three titles ask for more people, not for more money:** Big City 4 500 (4 000), Metropolis 9 500 (8 000), Capital 14 500 (12 000). There is land for it on every kind of map and on one bank. Dearer projects would only make the saving longer, and that is the idle part of the game already, so their prices stay; fewer newcomers for the titles (`DRAW_FAME`) did not move the minutes at all.
+- **In a big city not everybody pays a high tax:** of every percent over 9 % the first 1 500 residents pay all (`TAX_ALL_PAY`), the others half (`TAX_OVER_SHARE`), and the budget card says so. `highTax` had $1 285 000 in hand at the Capital. With the half for everybody, the first try, `recover-check` (R2) found four towns of 180 to 217 residents on hard that could no longer get over a forgotten tax of 20 %; a small town gets every dollar.
+- **The wish** "When did we last dance in the street?" comes once in a city that has a hall and has never held a festival.
+- **The bot** holds the best festival it can pay for when it can spare the money (`festivals: 'spare'`); `noFestival` never does, `onlyFestivals` holds them before it saves. It also uses the shore and the strips along the water when its land is used up: before, a city on one bank stopped at 13 000 with land left.
+- **Records are v7.**
+
+The bot, 5 seeds; Metropolis / Capital in month, minutes at ▶ (all 5 cities a Capital):
+
+| Profile | easy | medium | hard | medium before F1 |
+|---|---|---|---|---|
+| `careful` | 174 / 229, 52 min | 205 / 267, 58 min | 272 / 356, 76 min | 196 / 254, 52 min |
+| `across` | 178 / 234, 56 min | 206 / 270, 61 min | 260 / 342, 72 min | 200 / 259, 55 min |
+| `tall` | 189 / 244, 50 min | 226 / 293, 57 min | 297 / 387, 74 min | 217 / 277, 52 min |
+| `oneBank` | 180 / 235, 50 min | 217 / 287, 59 min | 278 / 368, 69 min | 203 / 258, 49 min |
+| `industry` | 180 / 237, 53 min | 218 / 286, 61 min | 287 / 385, 77 min | 207 / 268, 55 min |
+| `offices` | 183 / 241, 51 min | 225 / 304, 63 min | 308 / 435, 86 min | 209 / 278, 58 min |
+| `tourism` | 176 / 231, 51 min | 210 / 276, 61 min | 277 / 370, 77 min | 197 / 256, 52 min |
+| `noFestival` | 199 / 263, 55 min | 224 / 291, 61 min | 284 / 359, 75 min | – |
+| `onlyFestivals` | 177 / 233, 52 min | 220 / 281, 59 min | 275 / 387, 81 min | – |
+| `noEarn` | 176 / 232, 51 min | 207 / 275, 62 min | 285 / 380, 79 min | 200 / 258, 56 min |
+| `highTax` | 173 / 230, 57 min | 203 / 262, 61 min | 264 / 335, 73 min | 199 / 252, 56 min |
+| `noWishes` | 188 / 246, 53 min | 224 / 287, 65 min | 273 / 365, 75 min | 211 / 271, 56 min |
+
+`careful` on medium by the map: River 267, 58 min · Lakes 271, 59 · Forest 262, 57 · Plain 267, 56 (before: 52, 55, 50, 51 minutes).
+
+| Target | Came out |
+|---|---|
+| the shortest way on medium 55 minutes or more, `careful` 57–63 | 57 (`tall`), `careful` 58. On the other maps too, but for `oneBank` in the Forest: 53 (4 of 5) |
+| `noFestival` 5–12 % later at the Capital | medium 9 %, easy 15 %; **hard 1 %**: no money to spare there |
+| `onlyFestivals` later too | 2 / 5 / 9 % |
+| `noEarn` 5 % or more later | **not met on easy and medium: 1 / 3 / 7 %.** A dollar buys people now, but a festival is cheap enough for a city without a harbour or a hotel to hold it too |
+| money in hand at Metropolis under 10 months of the balance | 7 on medium (9 before), 3 on hard; easy 17 (24 before) |
+| `careful`'s longest quiet run under 6 months from City on | 3 / 5 / 4 months |
+| the ten thinnest minutes under a third | `careful` 25 % (33), `across` 23, `oneBank` 36 (40; 32 with 8 seeds), **`tall` 47 (47; 43 with 8 seeds): not met.** About month 190 it has some 2 000 free places, work for everybody and nothing too crowded, and saves for the airport, $70 000 at $9 000 a month; never more than 4 such months in a row |
+| `highTax` does not swim in money | $553 000 at the Capital on medium ($1 285 000), $1 805 000 on easy ($2 304 000). It is still a Capital a little sooner than `careful`: 2 % on medium, 6 % on hard (1 and 8 before) |
 
 ### 4.2 The hour, counted
 

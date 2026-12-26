@@ -54,6 +54,8 @@ const WISHES = [
       stadium0: 'We play football in the street!', stadium1: 'A concert in the rain? We need a roof!', amusement0: 'I want to ride a big wheel!', zoo0: 'I want to see a real giraffe!',
       tvTower0: 'My TV shows nothing but snow!', airport0: 'My grandson lives far away. If only he could fly here!' },
     fact: 'They wish for: {name}', thanks: 'The whole city came to see it. Thank you!' },
+  { id: 'festival', bit: 32, find: festivalWish, met: (w) => !!city.festival && city.festival.from >= w.at, face: '👧',
+    say: 'When did we last dance in the street?', fact: '{name}: the place for a festival', thanks: 'We danced all night! Thank you!' },
   { id: 'smoke', bit: 16, find: smokeWish, met: smokeMet, left: smokeLeft, face: '👵',
     say: 'I hang out white sheets and take in grey ones!', fact: 'Houses in factory smoke: {n}', thanks: 'The air is clean! I open all the windows!' }
 ];
@@ -195,6 +197,14 @@ function bigWish() {
 }
 // another project of the same title does as well: the title is what the city looks forward to
 function bigMet(w) { return needMet(w) || MILESTONES.some((t) => t.any && t.any.some((n) => n.type === w.type && n.up === w.up) && projectDone(t)); }
+
+// ----- the first festival of the city (F1): one wish, while the hall has never held any, and one that begins after it -----
+function festivalWish() {
+  const k = FESTIVALS[0], hall = standing('hall');
+  if (city.festival || festivalStop(k) || !canPay(festivalPrice(k))) return null;
+  const from = city.buildings.filter((b) => isHome(b) && !hadIt(b, 32)).sort((a, b) => b.residents - a.residents || a.id - b.id).slice(0, WISH_CROWD);
+  return from.length < WISH_HOMES ? null : { type: 'hall', up: hall.up || 0, b: hall.id, from, pay: wishPay(festivalPrice(k)), x: hall.x, y: hall.y };
+}
 
 // ----- houses in factory smoke: the factory that spoils the most of them, to another place -----
 const smokesOn = (f, b) => { const d = def(f), e = d.effect; return !!e && e.happy < 0 && distToRect(b.x + 0.5, b.y + 0.5, f.x, f.y, d.w, d.h) <= e.radius; };

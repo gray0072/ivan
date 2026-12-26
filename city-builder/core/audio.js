@@ -104,6 +104,8 @@ const Sfx = {
   rescue() { notes([262, 330, 392, 330, 523], 'triangle', 0.1, 0.18, 0.35); },
   // a wish: a soft knock at the door; granted: a small, warm tune
   wish() { tone(660, 660, 0.09, 'sine', 0.05); tone(880, 880, 0.16, 'sine', 0.05, 0.11); },
+  // a festival begins: a march with a drum
+  festival() { notes([523, 523, 659, 784, 659, 784, 1047, 1047], 'triangle', 0.09, 0.11, 0.25); for (let i = 0; i < 4; i++) tone(120, 60, 0.12, 'sine', 0.12, i * 0.22); },
   thanks() { notes([523, 659, 784, 1047, 1319], 'triangle', 0.08, 0.1, 0.3); },
   shut() { tone(520, 260, 0.16, 'triangle', 0.08); noise(0.08, 0.1, 'lowpass', 500, 200, 0.12); },
   open() { tone(260, 520, 0.16, 'triangle', 0.08); tone(784, 784, 0.12, 'triangle', 0.05, 0.14); },

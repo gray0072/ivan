@@ -330,6 +330,7 @@ function cityDraw(tax = city.tax) {
   for (const type in best) add(def(best[type]).name, def(best[type]).draw);
   if (city.helpUntil > city.month) add('The region had to help', -DIFFICULTY[city.difficulty].rescue.fewer);
   add('Good news travels', wishDraw());         // the wishes that were granted (sim/wishes.js)
+  if (festivalNow()) add(festivalKind(city.festival.kind).name, festivalDraw());     // sim/festival.js
   const sum = parts.reduce((s, p) => s + p.delta, 0), thin = sum < highwayShare();
   if (thin) add('Some always come by the highway', highwayShare() - sum);
   return { total: Math.max(highwayShare(), sum), parts, thin };
@@ -350,11 +351,18 @@ function freeHomes() {
 // people drove on last month and there are still too few places for the next ones
 function homesShort() { return city.stats.turnedAway > 0 && freeHomes().open < city.stats.draw; }
 
+// the part of a tax rate that is really paid. Of every percent over TAX_DEFAULT all comes in from the first TAX_ALL_PAY residents, from
+// the others only TAX_OVER_SHARE: in a big city people find ways not to pay. A small town in need gets every dollar
+function paidTax(tax) {
+  if (tax <= TAX_DEFAULT) return tax;
+  const all = Math.min(1, TAX_ALL_PAY / Math.max(1, city.stats.population));
+  return TAX_DEFAULT + (tax - TAX_DEFAULT) * (all + (1 - all) * TAX_OVER_SHARE);
+}
 // what a month brings and costs at a tax of `tax` % with the people and buildings of now (the parts of city.stats); changes nothing
 function moneyAt(tax) {
-  const st = city.stats, dif = DIFFICULTY[city.difficulty];
-  const taxRes = Math.round(st.population * tax / 100 * TAX_PER_RESIDENT * dif.taxMul);
-  const taxBiz = Math.round(st.employed * tax / 100 * TAX_PER_WORKER * dif.taxMul);
+  const st = city.stats, dif = DIFFICULTY[city.difficulty], paid = paidTax(tax);
+  const taxRes = Math.round(st.population * paid / 100 * TAX_PER_RESIDENT * dif.taxMul);
+  const taxBiz = Math.round(st.employed * paid / 100 * TAX_PER_WORKER * dif.taxMul);
   let roads = 0;
   for (let i = 0; i < city.road.length; i++) if (city.road[i]) roads += city.terrain[i] === T_WATER ? BRIDGE_UPKEEP : ROAD_UPKEEP;
   const upkeepRoads = Math.round(roads * dif.upkeepMul);
@@ -466,7 +474,7 @@ function regionHelps() {
 function monthStep() {
   run.happyDirty = true;
   refreshStats();
-  const st = city.stats, pool = st.draw;
+  const st = city.stats, pool = st.draw, guests = festivalDraw();
   comeHome();
   moveIn(pool);
   for (const b of city.buildings) {
@@ -502,6 +510,7 @@ function monthStep() {
   growTrees();                                 // sim/nature.js
   countTroubles();
   wishMonth();
+  festivalMonth(guests);                       // sim/festival.js
   monthDisasters();
 }
 

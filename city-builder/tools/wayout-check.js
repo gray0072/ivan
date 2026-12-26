@@ -77,8 +77,8 @@ const TROUBLES = {
   // session S3: homes on the shore and a flood that is announced
   rising: (g) => { g.city.money = 50000; shoreHomes(g, 8); g.city.floodNext = { month: g.city.month + 1, reach: 3 }; },
   leaving: (g) => { g.city.tax = 13; g.of('factory').filter((b, i) => i % 2).forEach((b) => { b.closed = true; }); g.run.happyDirty = true; g.refreshStats(); const n = g.city.stats.population; g.city.pops = [n + 160, n + 90, n + 50, n]; g.city.money = 5000; },
-  // one park and one shop for a whole town: the crowd is what drives the people away
-  crowd: (g) => { for (const t of ['park', 'shop']) g.of(t).slice(1).forEach(g.demolish); g.city.money = 1e6; while (g.city.stats.jobs < g.city.stats.workforce && g.put('factory')) g.refreshStats(); g.run.happyDirty = true; g.refreshStats(); const n = g.city.stats.population; g.city.pops = [n + 160, n + 90, n + 50, n]; g.city.money = 5000; },
+  // one park and one shop, with a level to come, for a whole town: the crowd is what drives the people away
+  crowd: (g) => { for (const t of ['park', 'shop']) { g.of(t).slice(1).forEach(g.demolish); const b = g.of(t)[0]; if (!g.nextLevelOf(b)) b.up--; } g.city.money = 1e6; while (g.city.stats.jobs < g.city.stats.workforce && g.put('factory')) g.refreshStats(); g.run.happyDirty = true; g.refreshStats(); const n = g.city.stats.population; g.city.pops = [n + 160, n + 90, n + 50, n]; g.city.money = 5000; },
   empty: (g) => { g.city.money = 1e6; for (let k = 0; k < 14; k++) g.put('house'); g.of('park').slice(2).forEach(g.demolish); g.city.emptyMonths = 7; g.city.money = 2500; },
   // session E1: more grand hotels than guests, a port closed while its city needs the money, offices with no university
   hotels: (g) => { g.city.money = 1e7; let b; while (g.balance() > -420 && (b = g.put('hotel'))) while (g.upgrade(b)); lose(g); g.city.money = 500; },
@@ -447,7 +447,7 @@ for (const level of ['easy', 'medium', 'hard']) {
   const name = (g) => g.MILESTONES[g.city.milestone].name;
   // Metropolis was the title of 3 000 residents: far fewer than it asks for today
   const m = old(150, 4), pop = m.city.stats.population;
-  ok(name(m) === 'Metropolis' && pop < 8000, 'an old Metropolis of ' + pop + ' residents is a Metropolis still');
+  ok(name(m) === 'Metropolis' && pop < m.MILESTONES[m.city.milestone].pop, 'an old Metropolis of ' + pop + ' residents is a Metropolis still');
   ok(['airport', 'stadium', 'zoo'].every((t) => m.unlocked(t)) && m.levelOpen(m.BUILDINGS.shop.levels[1]) && m.levelOpen(m.BUILDINGS.stadium.levels[0]), '… and nothing it had is locked');
   m.month(36);
   ok(name(m) === 'Metropolis' && m.city.stats.population > 0.9 * pop, '… three years later too, with ' + m.city.stats.population + ' residents');

@@ -48,7 +48,7 @@ const Budget = (() => {
     card.innerHTML = '<h2>💰 ' + tr('Budget') + '<button class="x" data-act="close" aria-label="' + tr('Close') + '">✖</button></h2>' +
       '<div class="taxRow"><span>' + tr('Tax') + '</span><input type="range" id="taxSlider" aria-label="' + tr('Tax') + '" min="0" max="' + TAX_MAX + '" step="1" value="' + city.tax + '"><b class="taxValue"></b></div>' +
       '<div class="taxEffect"></div><div class="lastMonth"></div>' +
-      '<p class="fine">' + tr('Higher taxes bring more money, but the residents get less happy. Normal is {n} %.', { n: TAX_DEFAULT }) + '</p>';
+      '<p class="fine">' + tr('Normal is {n} %. Every percent more makes the residents less happy, and in a big city some of them do not pay it.', { n: TAX_DEFAULT }) + '</p>';
     render();
   }
   card.addEventListener('input', (e) => {

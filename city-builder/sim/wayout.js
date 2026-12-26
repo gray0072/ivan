@@ -38,7 +38,7 @@ function troubles() {
       : { kind: 'debt', money: city.money, balance, back: balance > 0 ? Math.ceil(-city.money / balance) : 0, slow: savesFor(-city.money) > SLOW_MONTHS });
   } else if (balance < 0) {
     // the people on their way into free homes count: a new street costs money before it brings any
-    const coming = Math.min(freeHomes().open, city.stats.draw * 3) * city.tax / 100 * TAX_PER_RESIDENT * DIFFICULTY[city.difficulty].taxMul;
+    const coming = Math.min(freeHomes().open, city.stats.draw * 3) * paidTax(city.tax) / 100 * TAX_PER_RESIDENT * DIFFICULTY[city.difficulty].taxMul;
     const months = Math.floor(city.money / -balance) + 1;
     if (balance + coming < 0 && months < LOSS_MONTHS) out.push({ kind: 'loss', money: city.money, balance, months });
   }

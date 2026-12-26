@@ -869,3 +869,30 @@ body:has(#legend:not([hidden])) #banner { bottom: calc(var(--bar, 100px) + 62px)
 @media (min-height: 501px) and (max-width: 860px) { body:has(#legend:not([hidden])) #steps:has(.goal) { visibility: hidden; } }
 /* a screen held upright: the strip and the wish would stand in one place; while the strip is there, the map comes first */
 @media (min-height: 501px) and (max-width: 860px) { body:has(#legend:not([hidden])) #wish { visibility: hidden; } }
+
+/* the festivals on the hall's card (session F1, ui/festivals.js): one button each, side by side */
+.card .fest { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: rgba(171, 71, 188, 0.2); font-size: 13px; line-height: 1.3; }
+.card .fest > b { color: #f3b8ff; }
+.card .fest > p { margin: 6px 0 0; color: #c8d6e3; }
+#info .fest .deeds { margin-top: 6px; }
+#info .fest .deed i { display: block; font-style: normal; font-size: 16px; }
+#info .fest .deed em { font-style: normal; font-weight: 700; font-size: 13px; color: #9ccc65; }
+.festBtn { display: none; }
+@media (max-height: 500px) {
+  /* a button among the hall's deeds opens the festivals, and they have the card for themselves */
+  #info .festBtn { display: block; }
+  #info .fest { display: none; }
+  #info:has(.festBtn) { width: 470px; }
+  body:has(#info:not([hidden]) .festBtn) #banner { max-width: calc(100vw - 510px); }      /* the message beside this wider card */
+  #info .deeds:has(.festBtn) span { font-size: 11.5px; white-space: nowrap; }
+  #info:has(.festBtn) .upgrade table { line-height: 1.05; }
+  #info:has(.festBtn) .deeds { margin-top: 2px; }
+  #info.fests { width: 440px; }
+  #info.fests .fest { display: block; margin-top: 0; padding: 4px 10px; }
+  #info.fests > :not(h2):not(.fest) { display: none; }
+  #info.fests .fest .deeds { margin-top: 2px; }
+  #info.fests .fest > p { margin-top: 3px; }
+  /* three ways out with two lines of figures each: two schools for two reasons */
+  #wayout { padding-bottom: 5px; }
+  #wayout .ways { gap: 3px; }
+}

@@ -73,6 +73,7 @@ const SIM_DT = 0.25;              // s of game time per cityUpdate call (fires a
 const OFFER_DRAW = 2;             // a thing on offer counts as sensible when it brings this many newcomers a month (offer())
 const PAYBACK = 36;               // months in which a harbour or a hotel must have earned its price (its upkeep taken off) to be bought …
 const PAYBACK_SOON = 12;          // … and in which it is bought before the money is put by for a project
+const FEST_SMALL = 1.8;           // a festival for at most so many months of the balance is held even while the money is put by for a project
 const STREET_EVERY = 3;           // a street every 3rd row: two rows of lots between two streets
 const CROSS_EVERY = 10;           // a cross street every 10th column
 
@@ -123,6 +124,8 @@ const DEFAULTS = {
   harbour: true,       // a harbour and its port when they pay back in PAYBACK months (their road is built to the shore)
   hotels: true,        // hotels and grand hotels, as many as pay back in PAYBACK months
   wishes: true,        // answers the residents' wishes: what is asked for, where it is asked for
+  festivals: 'spare',  // F1: the hall's festivals: 'spare' the dearest there is money for when nothing else waits for it, 'first' as soon as
+                       // there is money for any, before the projects and everything else that is dear, 'none' never
   // session S3: the land
   nature: 0,           // a home's lot is worth this many tiles of way for every point of happiness its water and trees give
   beaches: false,      // beaches on the free shore near the homes, where they are not at 100 yet
@@ -144,7 +147,9 @@ const PROFILES = {
   noHall:     { note: 'careful without a hall until the Capital asks for it', capital: true, hall: false },
   noWishes:   { note: 'careful that never looks at a wish (one is granted only when it happens to build just that)', capital: true, wishes: false },
   oneSight:   { note: 'careful with one landmark until the Capital asks for the others', capital: true, sights: false },
-  thrifty:    { note: 'only what a title asks for: no hall, no other landmark, no level where a neighbour will do, no wish', capital: true, wishes: false, clinic: false, hall: false, sights: false, crowd: 'more', stack: false, polish: false },
+  thrifty:    { note: 'only what a title asks for: no hall, no other landmark, no level where a neighbour will do, no wish, no festival', capital: true, wishes: false, festivals: 'none', clinic: false, hall: false, sights: false, crowd: 'more', stack: false, polish: false },
+  noFestival: { note: 'careful that never holds a festival', capital: true, festivals: 'none' },
+  onlyFestivals: { note: 'careful that holds a festival whenever it can pay for one, the dearest first, and never saves for a title', capital: true, festivals: 'first', projects: 'late' },
   // session E1: what the city lives on
   industry:   { note: 'lives on factories: their levels before new land, a harbour and a port; no office, no hotel; a stadium and an arena', capital: true, prefer: ['stadium'], work: 'factory', stackFrom: 2, hotels: false },
   offices:    { note: 'lives on offices round its universities; no harbour, no hotel; a university and an airport', capital: true, prefer: ['school', 'airport'], work: 'office', stackFrom: 3, harbour: false, hotels: false },
@@ -298,6 +303,15 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
     const y0 = mod(hy, STREET_EVERY);
     if (y0 > 0) segments.push(g.lineTiles(x, 0, x, y0));
   }
+  // F1: a player who builds no bridge ends his street at the water: the parts of a segment on each side of it
+  if (!P.bridges) for (const s of segments.splice(0)) {
+    let part = [];
+    for (const t of [...s, null]) {
+      if (t && city.terrain[idx(t[0], t[1])] !== g.T_WATER) { part.push(t); continue; }
+      if (part.length > 1) segments.push(part);
+      part = [];
+    }
+  }
   const segMid = (s) => ({ x: (s[0][0] + s[s.length - 1][0]) / 2, y: (s[0][1] + s[s.length - 1][1]) / 2 });
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -314,12 +328,13 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
     for (let j = y; j < y + h; j++) if (linkedAt(x - 1, j) || linkedAt(x + w, j)) return true;
     return false;
   }
+  let gap = P.waterGap;
   // a lot: free land of w x h next to a connected street, off the planned streets (unless `anywhere`)
   function lotOk(x, y, w, h, anywhere) {
     for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) {
       if (!freeTile(i, j) || isFlooded(i, j)) return false;
       if (!anywhere && isStreet(i, j)) return false;
-      if (waterDist[idx(i, j)] < P.waterGap) return false;
+      if (waterDist[idx(i, j)] < gap) return false;
     }
     return touchesRoad(x, y, w, h);
   }
@@ -371,7 +386,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
         if (linkedAt(x + 1, y) || linkedAt(x - 1, y) || linkedAt(x, y + 1) || linkedAt(x, y - 1)) touch = true;
         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
           const lx = x + dx, ly = y + dy;
-          if (!freeTile(lx, ly) || isStreet(lx, ly) || waterDist[idx(lx, ly)] < P.waterGap) continue;
+          if (!freeTile(lx, ly) || isStreet(lx, ly) || waterDist[idx(lx, ly)] < gap) continue;
           const z = zoneOf(lx, ly, 1);
           if (zone === 'res' ? (z === 'res' || z === 'any') && !(P.zoned && smoky(lx, ly)) : zone === 'ind' ? z === 'ind' || z === 'any' : true) yieldLots++;
         }
@@ -398,6 +413,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
         const z = zoneOf(l.x, l.y, h);
         if (zone === 'res' && !(z === 'res' || z === 'any')) continue;
         if (zone === 'ind' && !(z === 'ind' || z === 'any')) continue;
+        if (zone === 'edge' && z === 'ind') continue;
         if (filter && !filter(l)) continue;
         const s = score(l);
         if (s > bestS) { bestS = s; best = l; }
@@ -541,9 +557,21 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
   }
   // the big things with the month of each and the money left
   const bought = (name) => stats.buys.push(name + ' ' + city.month + ' $' + Math.round(city.money / 1000) + 'k');
+  // F1: the festivals. One that is there and dearer is waited for when it can be paid within a rest's months
+  function festival() {
+    const list = g.FESTIVALS.filter((k) => ['', 'money'].includes(g.festivalStop(k)));
+    for (let k = list.length - 1; k >= 0; k--) {
+      const price = g.festivalPrice(list[k]), first = P.festivals === 'first';
+      // a small one does not wait for the project: it costs less than two months of the savings
+      const small = net() > 0 && price <= FEST_SMALL * net() && spare() >= price;
+      if (first ? city.money >= price : small || extra({ price, upkeep: 0 })) { if (g.holdFestival(list[k].id)) { act('festival'); bought(list[k].name); } return; }
+      if (!first && net() > 0 && (price + hold - spare()) / net() <= g.FEST_REST / 2) return;
+    }
+  }
   function bigThings() {
     const next = g.nextTitle(), pop = city.stats.population;
     hold = 0;
+    if (P.festivals === 'first') festival();
     if (next && P.projects !== 'none' && !g.projectDone(next)) {
       const list = g.projects().filter((p) => !p.done), must = pop >= next.pop;
       const rank = (p) => { const k = P.prefer.indexOf(p.type); return k < 0 ? 99 : k; };
@@ -579,6 +607,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
       if (!b) { if (g.unlocked(t) && extra(g.BUILDINGS[t]) && placeBig(t)) bought(g.BUILDINGS[t].name); }
       else if (!b.ruin && !b.damaged && !b.fire && !b.closed && g.levelOpen(g.nextLevelOf(b)) && extra(step(b)) && g.upgrade(b)) { act('upgrade'); bought(g.def(b).name); }
     }
+    if (P.festivals === 'spare') festival();
   }
   // ----- E1: what earns, and offices -----
   // $ a month a building of numbers d would earn more than it costs; from: the level it has now
@@ -684,7 +713,9 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
     const w = city.wishes && city.wishes.now;
     if (!w || g.wishMet(w) || (w.type === 'clinic' && !P.clinic)) return;
     const b = w.b && run.byId.get(w.b), d = b ? null : g.BUILDINGS[w.type];
-    if (w.kind === 'smoke') {
+    if (w.kind === 'festival') {
+      if (P.festivals !== 'none' && spare() >= g.festivalPrice(g.FESTIVALS[0]) && g.holdFestival(g.FESTIVALS[0].id)) { act('wish'); bought(g.FESTIVALS[0].name); }
+    } else if (w.kind === 'smoke') {
       const l = b && !g.moveBlocked(b) && city.money >= g.moveCost(b) + 100 && findLot(2, 2, 'ind', A, (q) => -dist(q, A), (q) => !harms(q.x, q.y));
       if (l && g.moveBuilding(b, l.x, l.y)) { act('wish'); maskKey = ''; g.updateLinks(); }
     } else if (b) {
@@ -799,7 +830,10 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
   }
 
   function addHouse() {
-    const l = findLot(1, 1, 'res', R, (q) => -dist(q, R) + (P.nature ? P.nature * landHappy(q.x, q.y) : 0), P.zoned ? (q) => !smoky(q.x, q.y) : null);
+    const score = (q) => -dist(q, R) + (P.nature ? P.nature * landHappy(q.x, q.y) : 0), clean = P.zoned ? (q) => !smoky(q.x, q.y) : null;
+    let l = findLot(1, 1, 'res', R, score, clean);
+    // F1: with no lot left among the homes, the land between them and the factories where no smoke reaches, and the shore a flood reaches
+    if (!l && P.zoned && city.milestone >= 4) { gap = Math.min(gap, 1); l = findLot(1, 1, 'edge', R, score, clean); gap = P.waterGap; }
     return l ? build('house', l) : null;
   }
 
@@ -817,8 +851,10 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
     const wish = P.wishes && city.wishes && city.wishes.now;
     if (wish && !g.wishMet(wish)) {
       const b = wish.b && run.byId.get(wish.b);
-      if (city.money >= (wish.kind === 'smoke' && b ? g.moveCost(b) : b ? g.nextLevelOf(b).price : g.BUILDINGS[wish.type].price)) return 'wish';
+      if (city.money >= (wish.kind === 'festival' ? g.festivalPrice(g.FESTIVALS[0]) : wish.kind === 'smoke' && b ? g.moveCost(b) : b ? g.nextLevelOf(b).price : g.BUILDINGS[wish.type].price)) return 'wish';
     }
+    const fest = P.festivals !== 'none' && g.festivalReady();      // F1
+    if (fest && fest.draw >= OFFER_DRAW) return 'festival';
     const st = city.stats, can = (d) => city.money >= d.price && net() >= (d.upkeep || 0) * dif.upkeepMul;
     if (can(g.BUILDINGS.house) && g.freeHomes().open < st.draw * 2) return 'homes';
     if (can(g.BUILDINGS.factory) && st.jobs - st.workforce <= g.DRAW_JOBS_PER * (g.DRAW_JOBS_MAX - OFFER_DRAW)) return 'jobs';

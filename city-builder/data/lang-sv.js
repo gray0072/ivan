@@ -137,7 +137,7 @@ const TEXT_SV = {
   'Jobs': 'Jobb',
   'Without a job': 'Utan jobb',
   'Tax': 'Skatt',
-  'Higher taxes bring more money, but the residents get less happy. Normal is {n} %.': 'Högre skatt ger mer pengar, men invånarna blir mindre glada. Normalt är {n} %.',
+  'Normal is {n} %. Every percent more makes the residents less happy, and in a big city some of them do not pay it.': 'Normalt är {n} %. Varje procent till gör invånarna mindre glada, och i en stor stad betalar inte alla den.',
 
   // ---------- the dialogs ----------
   '⏸ Paused': '⏸ Paus',
@@ -617,4 +617,32 @@ const TEXT_SV = {
   'The land here is almost full: grow taller with a hospital.': 'Marken här är nästan full: väx på höjden med ett sjukhus.',
   'Towers': 'Bostadstorn',   // context: a figure of the finished city: how many towers of flats it has
   '<b>Tall or wide:</b> where a hospital reaches, happy apartment blocks grow into towers with 100 residents each. Put it where the centre of your city should be. Or build bridges and a second town over the river: both ways lead to the Capital.': '<b>På höjden eller på bredden:</b> nära ett sjukhus växer glada höghus till bostadstorn med 100 invånare var. Ställ det där stadens centrum ska ligga. Eller bygg broar och en andra stad på andra sidan floden: båda vägarna leder till huvudstaden.',
+
+  // ---------- F1: festivals ----------
+  'Festivals': 'Fester',   // context: the head of the block on the hall's card
+  'Street Fair': 'Gatufest',   // context: a festival at the hall: stalls and dancing; a button with little room
+  'Concert': 'Konsert',   // context: a festival at the stadium; a button with little room
+  'City Day': 'Stadens dag',   // context: a festival at a landmark, with fireworks; a button with little room
+  '{name}: months left {n}': '{name}: {n} månader kvar',   // context: a festival that goes on
+  'Newcomers more a month: {n}.': 'Fler nyinflyttade i månaden: {n}.',
+  'Its place does not work: nobody comes.': 'Platsen fungerar inte: ingen kommer.',
+  'The city rests. Months until the next festival: {n}.': 'Staden vilar. Månader till nästa fest: {n}.',
+  'Not during a flood.': 'Inte under en översvämning.',
+  'It lasts {n} months, then the city rests for {m}.': 'Den varar i {n} månader, sedan vilar staden i {m}.',   // context: a festival; {n} and {m} are 4
+  'A concert needs a stadium.': 'En konsert kräver en arena.',
+  'City Day needs an amusement park, a zoo or a TV tower.': 'Stadens dag kräver en nöjespark, en djurpark eller ett tv-torn.',
+  'The street fair begins! Cakes, balloons and music!': 'Gatufesten börjar! Kakor, ballonger och musik!',
+  'The concerts begin! The whole stadium sings!': 'Konserterna börjar! Hela arenan sjunger!',
+  'City Day begins! Look at the sky!': 'Stadens dag börjar! Titta mot himlen!',
+  'The street fair is over. The cakes are all eaten!': 'Gatufesten är slut. Alla kakor är uppätna!',
+  'The last song is over. Everybody still hums it!': 'Den sista låten är slut. Alla nynnar fortfarande på den!',
+  'City Day is over. People talk of nothing else!': 'Stadens dag är slut. Ingen pratar om något annat!',
+  'The festival is over: its place is gone.': 'Festen är slut: platsen finns inte längre.',
+  'New residents: {n}.': 'Nya invånare: {n}.',   // context: how many people a festival brought
+  'A festival brings more people: {name} +{n} a month.': 'En fest lockar fler: {name} +{n} i månaden.',
+  'When did we last dance in the street?': 'När dansade vi på gatan senast?',
+  '{name}: the place for a festival': '{name}: här kan man ordna en fest',
+  'We danced all night! Thank you!': 'Vi dansade hela natten! Tack!',
+  'In {n} months': 'Om {n} månader',   // context: the hall's button of the festivals: when the next one may begin
+  '<b>Festivals:</b> on the card of the hall you can hold a street fair, a concert (it needs a stadium) or a City Day (it needs an amusement park, a zoo or a TV tower). For some months more people come, then the city rests. A festival now, a bigger one later, or save for the next title: you choose.': '<b>Fester:</b> på bystugans eller rådhusets kort kan du ordna en gatufest, en konsert (den kräver en arena) eller Stadens dag (den kräver en nöjespark, en djurpark eller ett tv-torn). I några månader kommer fler människor, sedan vilar staden. En fest nu, en större senare eller pengar till nästa titel: du väljer.',
 };

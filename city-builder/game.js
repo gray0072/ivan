@@ -428,13 +428,14 @@ $('placeNo').addEventListener('click', () => { const once = pending && pending.o
 mouseOnly($('confirmBar'));
 Toolbar.onPick = (t) => { clearPlacing(); if (t) closeCards(); };
 Info.onMove = WayOut.onMove = startMove;
-Info.onShow = People.onShow = Title.onShow = (b) => { const d = def(b); closeCards(); Renderer.centerOn(b.x + d.w / 2, b.y + d.h / 2); Info.open(b); };
+Info.onShow = People.onShow = Title.onShow = (b, festivals) => { const d = def(b); closeCards(); Renderer.centerOn(b.x + d.w / 2, b.y + d.h / 2); Info.open(b, festivals); };
 WayOut.onPlace = Title.onPlace = (w) => propose(w.type, w.x, w.y);
 WayOut.onTool = (w) => { Toolbar.pick(w.type, true); if (w.at) Renderer.centerOn(w.at.x + 0.5, w.at.y + 0.5); };
 Wishes.onTool = (type, x, y) => { Toolbar.pick(type, true); Renderer.centerOn(x + BUILDINGS[type].w / 2, y + BUILDINGS[type].h / 2); };
 Wishes.onShow = Info.onShow;
 Wishes.onPlace = (w) => { closeCards(); propose(w.type, w.x, w.y); };
 Wishes.onTitle = openTitle;
+Festivals.onHeld = (b) => { const d = def(b); closeCards(); Renderer.centerOn(b.x + d.w / 2, b.y + d.h / 2); };      // it is seen at once
 Hud.onTrouble = (kind) => { Toolbar.pick(null); clearPlacing(); closeCards(); WayOut.open(kind); };
 Hud.onShowMe = () => {
   const b = city.buildings.find((x) => x.fire);

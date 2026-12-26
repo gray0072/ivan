@@ -646,6 +646,13 @@ const Renderer = (() => {
     return list[i] = sprite('car:' + color + dx + dy, 0.5, 0.5, 14, (g) => drawCar(g, 0.25, 0.25, dx, dy, color));
   }
   const movers = [];
+  // the festival that goes on where it is held, or null: { b, d, look, box }
+  function festivalShown() {
+    const f = festivalNow(), b = f && festivalPlace(f);
+    if (!b || !isWorking(b)) return null;
+    const d = def(b), m = clamp(1.1 / cam.zoom, 1, 2.6);
+    return { b, d, m, look: festivalKind(f.kind).look, box: FestivalLook.boxOf(b, d, Scene.heightOf(b), m) };
+  }
   function drawMovers() {
     movers.length = 0;
     newCar = false;
@@ -663,6 +670,9 @@ const Renderer = (() => {
       movers.push({ s: p.u + p.v, p, x: (p.u - p.v) * TILE_HW, y: (p.u + p.v) * TILE_HH, tr });
     }
     for (const b of city.buildings) if (b.fire) { const d = def(b); movers.push({ s: b.x + b.y + (d.w + d.h) / 2, b, d }); }
+    // the festival's people and stalls, at the near edges of its lot (render/festival.js)
+    const fest = festivalShown();
+    if (fest && inView(...fest.box.ground)) movers.push({ s: fest.b.x + fest.b.y + fest.d.w + fest.d.h, fest });
     movers.sort((a, b) => a.s - b.s);
     for (const m of movers) {
       if (m.car) {
@@ -678,6 +688,10 @@ const Renderer = (() => {
         let r = [x - 16, y - 18, x + 16, y + 10];
         if (tr.state === 'work') r = spray(p, tr.target, r);
         drawInFront(Math.floor(p.u - 0.2), Math.floor(p.v - 0.2), ...r);
+      } else if (m.fest) {
+        const { b, d, look, box } = m.fest;
+        FestivalLook.ground(c, b, d, look, run.time, cam.zoom < 0.4);
+        drawInFront(b.x, b.y, ...box.ground, b);
       } else {
         const { b, d } = m, size = Math.min(1.6, 0.7 + d.w * 0.3), z = Scene.heightOf(b) * 0.55;
         const [x, y] = P(b.x + d.w / 2, b.y + d.h / 2, z);
@@ -743,6 +757,8 @@ const Renderer = (() => {
         puff(b.x + d.w / 2 + ph * 1.2, b.y + d.h / 2 - ph * 0.6, z + ph * 70, 6 + ph * 16, 0.55 * (1 - ph), '#3c3732');
       }
     }
+    const fest = festivalShown();
+    if (fest && inView(...fest.box.sky)) FestivalLook.sky(c, fest.b, fest.d, fest.look, run.time, Scene.heightOf(fest.b), fest.m);
     c.globalAlpha = 1;
     // the fire helicopters in the air, and the water they pour on a fire
     for (const h of run.trucks) {

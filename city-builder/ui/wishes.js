@@ -84,7 +84,7 @@ const Wishes = (() => {
       return;
     }
     const b = run.byId.get(w.b);
-    if (b) { Wishes.onShow(b); return; }
+    if (b) { Wishes.onShow(b, w.kind === 'festival'); return; }
     // the lot of the day it was asked may be taken by now
     const at = wishSpot(w.type, marks) || w;
     Wishes.onTool(w.type, at.x, at.y);

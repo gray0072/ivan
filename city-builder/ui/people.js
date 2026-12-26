@@ -76,7 +76,7 @@ const People = (() => {
     let html = '<h2>👥 ' + tr('People') + '<button class="x" data-act="close" aria-label="Close">✖</button></h2>';
     html += '<p class="lead' + (bad ? ' bad' : '') + '">' + (bad ? bad.text : total) + '</p>';
     if (bad) html += '<div class="btnRow">' + bad.buttons.map(([act, text]) => '<button class="btn" data-act="' + act + '">' + text + '</button>').join('') + '</div>' + (bad.sad ? fuller() : '') + '<p class="sum">' + total + '</p>';
-    else html += fuller() + ideas();
+    else html += Festivals.hint() + fuller() + ideas();
     html += '<ul class="parts">' + draw.parts.map((p) => '<li><span>' + tr(p.text) + '</span>' + signed(p.delta) + '</li>').join('') + '</ul>';
     const homes = freeHomes();
     html += '<div class="places"><div class="row total"><span>' + tr('Free homes') + '</span><b>' + tr('{n} places', { n: number(homes.open) }) + '</b></div>';
@@ -92,6 +92,7 @@ const People = (() => {
     if (b.dataset.act === 'faces') People.onShowFaces();
     else if (b.dataset.act === 'crowd') { if (crowded()) People.onShow(crowded().b); }
     else if (b.dataset.act === 'clinicShow') { const full = outOfRoom(); if (full && full.clinic) People.onShow(full.clinic); }
+    else if (b.dataset.act === 'hall') { if (standing('hall')) People.onShow(standing('hall'), true); }
     else if (b.dataset.act !== 'close') People.onPick(b.dataset.act);
   });
 

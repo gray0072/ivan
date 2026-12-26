@@ -137,7 +137,7 @@ const TEXT_RU = {
   'Jobs': 'Рабочие места',
   'Without a job': 'Без работы',
   'Tax': 'Налог',
-  'Higher taxes bring more money, but the residents get less happy. Normal is {n} %.': 'Высокие налоги приносят больше денег, но жители становятся грустнее. Обычный налог — {n} %.',
+  'Normal is {n} %. Every percent more makes the residents less happy, and in a big city some of them do not pay it.': 'Обычный налог — {n} %. Каждый процент сверху огорчает жителей, а в большом городе его платят не все.',
 
   // ---------- the dialogs ----------
   '⏸ Paused': '⏸ Пауза',
@@ -617,4 +617,32 @@ const TEXT_RU = {
   'The land here is almost full: grow taller with a hospital.': 'Земля здесь почти кончилась: расти вверх с больницей.',
   'Towers': 'Высотки',   // context: a figure of the finished city: how many towers of flats it has
   '<b>Tall or wide:</b> where a hospital reaches, happy apartment blocks grow into towers with 100 residents each. Put it where the centre of your city should be. Or build bridges and a second town over the river: both ways lead to the Capital.': '<b>Вверх или вширь:</b> рядом с больницей счастливые многоэтажки вырастают в высотки, по 100 жителей в каждой. Ставь её там, где будет центр города. Или строй мосты и второй город за рекой: к столице ведут оба пути.',
+
+  // ---------- F1: festivals ----------
+  'Festivals': 'Праздники',   // context: the head of the block on the hall's card
+  'Street Fair': 'Ярмарка',   // context: a festival at the hall: stalls and dancing; a button with little room
+  'Concert': 'Концерт',   // context: a festival at the stadium; a button with little room
+  'City Day': 'День города',   // context: a festival at a landmark, with fireworks; a button with little room
+  '{name}: months left {n}': '{name}: осталось месяцев — {n}',   // context: a festival that goes on
+  'Newcomers more a month: {n}.': 'Новых жителей в месяц больше на {n}.',
+  'Its place does not work: nobody comes.': 'Место праздника не работает: никто не едет.',
+  'The city rests. Months until the next festival: {n}.': 'Город отдыхает. Месяцев до следующего праздника: {n}.',
+  'Not during a flood.': 'Не во время наводнения.',
+  'It lasts {n} months, then the city rests for {m}.': 'Праздник идёт {n} месяца, потом город отдыхает {m} месяца.',   // context: a festival; {n} and {m} are 4
+  'A concert needs a stadium.': 'Для концерта нужен стадион.',
+  'City Day needs an amusement park, a zoo or a TV tower.': 'Для Дня города нужен луна-парк, зоопарк или телебашня.',
+  'The street fair begins! Cakes, balloons and music!': 'Ярмарка началась! Пироги, шары и музыка!',
+  'The concerts begin! The whole stadium sings!': 'Концерты начались! Поёт весь стадион!',
+  'City Day begins! Look at the sky!': 'День города начался! Смотри в небо!',
+  'The street fair is over. The cakes are all eaten!': 'Ярмарка закончилась. Все пироги съедены!',
+  'The last song is over. Everybody still hums it!': 'Последняя песня спета. Её до сих пор напевают все!',
+  'City Day is over. People talk of nothing else!': 'День города закончился. Все только о нём и говорят!',
+  'The festival is over: its place is gone.': 'Праздник закончился: его места больше нет.',
+  'New residents: {n}.': 'Новых жителей: {n}.',   // context: how many people a festival brought
+  'A festival brings more people: {name} +{n} a month.': 'Праздник привлечёт людей: {name} +{n} в месяц.',
+  'When did we last dance in the street?': 'Когда мы в последний раз танцевали на улице?',
+  '{name}: the place for a festival': '{name}: здесь можно устроить праздник',
+  'We danced all night! Thank you!': 'Мы танцевали всю ночь! Спасибо!',
+  'In {n} months': 'Через {n} мес.',   // context: the hall's button of the festivals: when the next one may begin
+  '<b>Festivals:</b> on the card of the hall you can hold a street fair, a concert (it needs a stadium) or a City Day (it needs an amusement park, a zoo or a TV tower). For some months more people come, then the city rests. A festival now, a bigger one later, or save for the next title: you choose.': '<b>Праздники:</b> в карточке сельского совета или ратуши можно устроить ярмарку, концерт (для него нужен стадион) или День города (нужны луна-парк, зоопарк или телебашня). Несколько месяцев в город едет больше людей, потом он отдыхает. Праздник сейчас, праздник побольше позже или деньги на следующее звание — выбирать тебе.',
 };

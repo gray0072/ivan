@@ -13,9 +13,9 @@ const MILESTONES = [
   { id: 'village',    name: 'Village',    pop: 50,   icon: '🏘️' },
   { id: 'town',       name: 'Town',       pop: 300,  icon: '🏙️', any: [{ type: 'school', up: 0 }] },
   { id: 'city',       name: 'City',       pop: 1500, icon: '🌆', any: [{ type: 'stadium', up: 0 }, { type: 'school', up: 1 }] },
-  { id: 'bigcity',    name: 'Big City',   pop: 4000, icon: '🌇', any: [{ type: 'amusement', up: 0 }, { type: 'zoo', up: 0 }, { type: 'tvTower', up: 0 }] },
-  { id: 'metropolis', name: 'Metropolis', pop: 8000, icon: '🌃', any: [{ type: 'airport', up: 0 }, { type: 'stadium', up: 1 }] },
-  { id: 'capital',    name: 'Capital',    pop: 12000, icon: '🏛️', all: [{ type: 'hall', up: 2 }, { type: 'amusement', up: 0 }, { type: 'zoo', up: 0 }, { type: 'tvTower', up: 0 }] }
+  { id: 'bigcity',    name: 'Big City',   pop: 4500, icon: '🌇', any: [{ type: 'amusement', up: 0 }, { type: 'zoo', up: 0 }, { type: 'tvTower', up: 0 }] },
+  { id: 'metropolis', name: 'Metropolis', pop: 9500, icon: '🌃', any: [{ type: 'airport', up: 0 }, { type: 'stadium', up: 1 }] },
+  { id: 'capital',    name: 'Capital',    pop: 14500, icon: '🏛️', all: [{ type: 'hall', up: 2 }, { type: 'amusement', up: 0 }, { type: 'zoo', up: 0 }, { type: 'tvTower', up: 0 }] }
 ];
 
 // a new city is called one of these (a place name: the same in every language)

@@ -7,7 +7,7 @@
 //   kind      it is what its name says: its water and its forest, and the lake near the highway on the map of lakes
 //   airport   a lot of 4 x 8, and five lots of 3 x 3 beside it, on the highway's own bank
 //   harbour   a lot of 2 x 2 on the shore that a road can reach
-//   capital   land for 12 000 residents: CAPITAL_LAND tiles, what the bot's careful city uses at the Capital (about 1700) and some more
+//   capital   land for 14 500 residents: CAPITAL_LAND tiles, the most that the bot's careful city uses at the Capital (1300 to 1750) and some more
 // River maps are the ones every older city stands on: the same seed gives the same land for ever (RIVERS: a sum over the first ones).
 //
 //   node city-builder/tools/map-check.js           (a few seconds)

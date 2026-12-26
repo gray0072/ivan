@@ -69,16 +69,16 @@ const smoky = (g) => {
 // ---------- what is asked for can be done ----------
 let kinds = new Set();
 for (const level of ['easy', 'medium', 'hard']) for (const months of [35, 80, 140]) {
-  for (const type of ['', 'park', 'shop', 'school', 'clinic', 'fireStation', 'smoke']) {
+  for (const type of ['', 'park', 'shop', 'school', 'clinic', 'fireStation', 'smoke', 'hall']) {
     const g = open(cityAt(level, months));
-    if (type === 'smoke') smoky(g); else if (type) bare(g, type);
+    if (type === 'smoke') smoky(g); else if (type === 'hall') { delete g.city.festival; if (!g.of('hall').length) { const at = g.bestLot('hall'); if (at) g.placeBuilding('hall', at.x, at.y); g.refreshStats(); } } else if (type) bare(g, type);
     for (const k of g.WISHES) {
       const w = g.find(k.id), at = level + ' ' + months + (type ? ' (' + type + ')' : '') + ': ' + k.id;
       if (!w) continue;
       kinds.add(k.id);
       ok(w.from.length >= 4 && w.from.every((b) => g.run.byId.has(b.id)), at + ' is asked by ' + w.from.length + ' that stand');
       ok(w.pay > 0 && w.pay <= 1000, at + ' pays $' + w.pay);
-      if (w.b) ok(w.kind === 'smoke' || k.id === 'smoke' || k.id === 'big' || g.levelOpen(g.nextLevelOf(g.run.byId.get(w.b))), at + ': the level is open');
+      if (w.b) ok(w.kind === 'smoke' || ['smoke', 'big', 'festival'].includes(k.id) || g.levelOpen(g.nextLevelOf(g.run.byId.get(w.b))), at + ': the level is open');
       else if (k.id !== 'big') ok(g.placeCheck(w.type, w.x, w.y).ok, at + ': the lot can be built on');
       else ok(g.unlocked(w.type) && g.hasLot(w.type), at + ': there is a lot');
     }
@@ -220,7 +220,7 @@ for (const [id, type] of [['park', 'park'], ['shop', 'shop'], ['school', 'school
   const next = (t) => (g.BUILDINGS[t].levels || []).map((l, k) => ({ type: t, up: k + 1 }));
   const all = {
     park: [{ type: 'park', up: 0 }], shop: [{ type: 'shop', up: 0 }], school: [{ type: 'school', up: 0 }], clinic: [{ type: 'clinic', up: 0 }], fire: [{ type: 'fireStation', up: 0 }], smoke: [{ type: 'factory', up: 0 }, { type: 'factory', up: 1 }],
-    nicer: [...next('park'), ...next('shop')],
+    nicer: [...next('park'), ...next('shop')], festival: [{ type: 'hall', up: 0 }],
     full: Object.keys(g.BUILDINGS).filter((t) => g.BUILDINGS[t].serves).flatMap(next),
     big: [{ type: 'hall', up: 0 }, { type: 'hall', up: 1 }, ...g.MILESTONES.filter((t) => t.any && t.any.length > 1).flatMap((t) => t.any)]
   };
