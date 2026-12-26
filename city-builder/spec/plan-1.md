@@ -1,6 +1,6 @@
 # City Builder — plan 1: a city worth building
 
-> **Status:** written in session 0; the owner likes all of it, with three changes ([owner's notes 1](../docs/owner-notes-1.md)): new buildings and levels are welcome (D9), about 60 minutes in the fastest successful play (D1), no mistake is fatal (D3). `spec/plan-2.md` works them in and says how S2–S6 change. Built: S1 and U1. In work: the design of plan 2. Not built yet: S2–S6.
+> **Status:** written in session 0; the owner likes all of it, with three changes ([owner's notes 1](../docs/owner-notes-1.md)): new buildings and levels are welcome (D9), about 60 minutes in the fastest successful play (D1), no mistake is fatal (D3). [plan-2.md](plan-2.md) works them in. Built: S1 and U1. **The sessions S2–S6 of § 6 are replaced by the table of plan 2 § 9**, which says what of §§ 3.2–3.6 stays as written.
 
 The design and the build plan that answer [analysis.md](analysis.md). Read the analysis first (ten findings, one page). Every number here is a **start value**: the session that builds a rule tunes it with the bot (`tools/bot.js`) until the **bot targets** of its section hold, and writes the final numbers into `SPEC.md`.
 

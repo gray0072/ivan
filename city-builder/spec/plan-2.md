@@ -1,0 +1,458 @@
+# City Builder — plan 2: enough to buy, an hour of play, no dead end
+
+> **Status:** written in session D2 as the answer to [the owner's notes 1](../docs/owner-notes-1.md). Nothing of it is built. It stands on the game as sessions S1 and U1 left it ([plan 1](plan-1.md), "As built") and replaces the sessions S2–S6 of plan 1 with the table of § 9. Its numbers were tried in the bot (`tools/whatif/plan2.js`, § 8); what the bot could not try is marked **not proven**.
+
+Read [analysis.md](analysis.md) and [plan-1.md](plan-1.md) first. As there, every number is a **start value**: the session that builds a rule tunes it with the bot until the **bot targets** of its row in § 9 hold, and writes the final numbers into `SPEC.md`.
+
+## 1. What changes, in one page
+
+After S1 the game is 24–31 real minutes long, a careful city has everything it can buy by the City title, and $40 000–294 000 lie unused at Metropolis. The owner asks for three things: enough to buy during the whole game (N1), about an hour in the fastest successful play (N2), and no mistake that ends the game (N3). The plan:
+
+- **Seven titles in place of five**: Hamlet, Village (50), Town (300), City (1 500), **Big City (4 000)**, Metropolis (8 000) and, as the end of the game, **Capital (12 000)**. Every title from Town on asks for a project the player chooses, and the last one asks for the City Hall and all three landmarks.
+- **Nine new buildings and one new tool**, each because a decision was missing (§ 2): a **Town Hall** that grows with the city, a **Clinic** that becomes a **Hospital**, an **Office**, a **Harbour**, a **Hotel**, and three landmarks of which a Big City needs one: an **Amusement Park**, a **Zoo**, a **TV Tower**. With session S3 a **Beach** and the tool **Plant trees**.
+- **More levels**: a fourth house level, the **Tower** (100 residents, only in a hospital's reach); a third level for the shop (**Department Store**), the park (**City Garden**), the factory (**High-Tech Plant**, no smoke) and the office (**Skyscraper**); a third level of the hall (**City Hall**).
+- **Three ways to live**, where today there is one: factories with a harbour that sells what they make; offices round a university, which take a quarter of the land; sights with hotels that earn from them. They can be mixed, and the bot's three pure cities end within a few per cent of each other.
+- **Land becomes the last question.** The highway's bank holds about 8 700 residents in houses of three levels when every service is at its best level. The Capital's 12 000 need towers on one bank or the bridge and a second town over the river, and "tall or wide" is asked to the last minute: the bot reaches the Capital both ways.
+- **No game over.** Debt ends with a rescue by the region, not with the end of the city. A building can be **closed** (no upkeep, no effect) and opened again, **moved** for a fifth of its price, sold for half, or taken back for the whole price in the month it was built. Flooded and burnt homes keep their residents when they are repaired or rebuilt in time; a burnt quarter is rebuilt as it was with one tap. Every trouble opens **one card** that says what is wrong, what happens if nothing is done, and up to three ways out with their figures.
+- **Length, measured by the bot at 3 s a build:** the first title after about a minute, Metropolis after 44–49 minutes, the Capital after 57–61 minutes in the fastest play; a player who needs 5 s for a build is at Metropolis after an hour. The longest stretch with nothing to build or buy is 5 months (50 s). The last ten minutes are the thinnest (§ 4.2).
+
+It is still a small game: one resource (money), one network (the road), and every new building is one line on a card.
+
+**The honest limits, up front:** the hour is at the last title, not at Metropolis; the last ten minutes of a city of towers on one bank are thin; the harbour and the hotels bring money that the bot does not turn into time; the shore, the kinds of map and every screen are not tried (§ 8).
+
+## 2. The decisions that were missing, and what asks them
+
+Plan 1 gave the game six decisions (what to raise next, growth or reserve, tall or wide, where the homes go, which project, protect or rebuild). The bot's cities after S1 show what is still not decided by anybody: the money has one source, the work has one kind, the end of the game has no goal, the centre cannot grow past the third level, and nothing is ever given up. Each new thing went in only with the answers plan 1 § 2 asks for.
+
+| Decision | What asks it | Good answers, and when | Seen as | Bot profile that ignores it → what it loses (§ 8) |
+|---|---|---|---|---|
+| **What does my city live on?** | Harbour, Office, Hotel | Factories + a harbour: cheap, most money, takes land and smokes. Offices by a university: a quarter of the land, no smoke, dear upkeep. Sights + hotels: the landmarks pay twice. | Budget card rows "Harbour +$2 400", "Hotels +$640"; a hotel's card "Rooms 4 / 5 full" | `noEarn` (taxes only) → the same month at Metropolis with 40 % less money a month ($7 700 against $13 000). **Not proven that the money buys time:** E1's target asks for it. `industry`, `offices`, `tourism` reach Metropolis within 4 % of each other and the Capital within 7 % |
+| **What is my city known for?** | Amusement Park, Zoo, TV Tower: a Big City needs one | The park brings the most people (+6 a month); the zoo makes the widest area happy (+10, good under towers); the tower helps every house a little (+3) and takes one lot (a full bank) | The Next title card: three rows with a button each | `oneSight` (the other two only when the Capital asks) → nothing at Metropolis (+0 %): the second and third are for the Capital. Which one first was **not** tried apart from the three economies |
+| **Where is my centre?** | Clinic → Hospital, and the Tower level it allows | A hospital in the old centre (homes there are level 3 already) and a city of towers on one bank; no hospital, a bridge and a second town of three levels (the same title 10 % later, with twice the streets); both | The hospital's reach drawn as today's reach rings; a level 3 house's card "A tower needs a hospital nearby" | `noTowers` on one bank → Metropolis 6 % sooner (no hospital to pay), then full at 8 700: no Capital. `stageT1` (no towers, both banks) → the Capital in 66 minutes against 57–61. `thrifty` (no towers, no levels) → Metropolis 27 % later, no Capital |
+| **New land or one more level?** | Department Store, City Garden, High-Tech Plant, Office Tower, Skyscraper | A level: money, no land, keeps the street as it is. One more building: cheap, a lot, a road. The bridge: land for half a city, $50 a tile and a second set of services | The now → after table of U1 on every card | `builder` (new factories while there is room) is full at about 11 000 on its bank and is a Capital in 1 city of 3; `industry` (levels first) in 3 of 3 on the same bank |
+| **Is it worth its upkeep now?** | Close and open again (N3) | Close a stadium for a hard year; sell what will never be needed; keep it and raise the tax | "Closed" sign on the building; the way-out card's rows | `brokeWait` (does nothing in debt) → rescued by the region, a year of fewer newcomers; `broke` (closes what it cannot keep) → out of debt in 3 months, no rescue |
+| **What do I save for next?** | The hall's levels, the dear last levels, the Capital's list | The next title's project first (the title brings newcomers); a level that pays back (a port) before one that only pleases | The Next title card; the first-steps chip of U1 goes on as "Saving for: Zoo $31 000 / $45 000" | `noSave` (looks at the project only when the residents are there) → no loss in the bot (−2 %); `noHall` → 5 % later at Metropolis and the Capital in 1 city of 3 |
+| **What do I do with the shore?** (with S3) | Beach, Harbour, Embankment | A wall where homes stand low; a beach where they stand back (happiness, nothing to repair); the harbour where the factories are | Shore tiles tinted while one of the three tools is held | **not proven** (the bot has no shore) |
+
+What a new thing must **not** be: one more building that every house wants in reach. A clinic is close to that (plan 1 left the hospital out for this reason), so it gives little happiness (+5) and is bought for what its second level opens: the towers.
+
+## 3. The new buildings and levels
+
+### 3.1 All of them in one table
+
+Upkeep is a month's. "Reach" is the effect's radius in tiles. Jobs in brackets are an office far from every university.
+
+| Building | Lot | Price | Upkeep | Jobs | What it does | Opens at |
+|---|---|---|---|---|---|---|
+| **Village Hall** | 2 × 2, one per city | $800 | $30 | 5 | +2 newcomers a month | Village |
+| → Town Hall | | +$3 500 | $100 | 15 | +4 newcomers | Town |
+| → City Hall | | +$100 000 | $500 | 40 | +7 newcomers; a sight for the hotels; the Capital needs it | Metropolis |
+| **Clinic** | 2 × 2 | $3 000 | $150 | 15 | +5 happiness, reach 8, for 600 residents | Town |
+| → Hospital | | +$20 000 | $450 | 60 | +8, reach 12, for 2 500; level 3 houses in its reach may grow into towers | City |
+| **Office** | 1 × 1 | $2 000 | $60 | 40 (20) | clean work on one lot | City |
+| → Office Tower | | +$8 000 | $200 | 120 (60) | | Big City |
+| → Skyscraper | | +$30 000 | $600 | 300 (150) | +2 newcomers (the best one of the city counts) | Metropolis |
+| **Harbour** | 2 × 2 on the shore, one per city | $4 000 | $100 | 50 | earns $15 a month for every factory level in the city | Town |
+| → Container Port | | +$25 000 | $300 | 120 | earns $40 for every factory level | Big City |
+| **Hotel** | 1 × 1 | $3 000 | $80 | 15 | earns up to $400 a month from the city's sights | City |
+| → Grand Hotel | | +$20 000 | $250 | 40 | earns up to $1 100 | Big City |
+| **Amusement Park** | 3 × 3, one per city | $60 000 | $500 | 40 | +6 newcomers; +6 happiness, reach 10, for 4 000 | City |
+| **Zoo** | 3 × 3, one per city | $45 000 | $400 | 30 | +3 newcomers; +10 happiness, reach 12, for 4 000 | City |
+| **TV Tower** | 1 × 1, one per city | $50 000 | $450 | 10 | +3 happiness for every house of the city; +2 newcomers | City |
+| **Beach** (S3) | 1 × 1, a shore tile | $150 | $10 | — | +6 happiness, reach 4, for 150; a flood does it no harm and it stops no flood | Town |
+| **Plant trees** (S3, a tool) | 1 × 1 | $20 | — | — | a young tree; counts as forest after 12 months | Village |
+
+New levels of what the game has:
+
+| Building | New level | Price | Upkeep | What it brings | Opens at |
+|---|---|---|---|---|---|
+| House | level 4, **Tower** | grows by itself | — | 100 residents (a level 3 has 40). Grows from a full level 3 house that was at 85 happiness for 9 months, with a hospital in reach | with the first Hospital (City) |
+| Shop → Shopping Mall | **Department Store** | +$12 000 | $150 | for 1 500 residents (a mall: 500), +18, reach 12, 80 jobs | Big City |
+| Park → Big Park | **City Garden** | +$5 000 | $80 | for 900 residents (a big park: 300), +24, reach 8 | City |
+| Factory → Modern Factory | **High-Tech Plant** | +$7 000 | $160 | 130 jobs (a modern factory: 60), no smoke at all | Big City |
+
+Prices that change for what the game has: **Arena** $8 000 → $30 000 and from City on; **Airport** $20 000 → $60 000; **International Airport** $30 000 → $100 000 and from Metropolis on. The **School** opens at Village (Town needs one). `serves` for the levels the game has is plan 1's (§ 3.2): park 100 / 300, shop 120 / 500, school 400 / 1 200, stadium 2 000 / 5 000.
+
+### 3.2 The rules that come with them
+
+- **One per city.** The hall, the harbour and the three landmarks can be built once; their tool leaves the bar when they stand (§ 6) and comes back when they are gone.
+- **The best one counts for newcomers**, as S1 built it for the attractions: the hall's level, one skyscraper, each landmark once.
+- **An office wants a university.** An office outside the reach of every University (12 tiles) fills half of its desks. Its card says "Desks 20 / 40: no university nearby" with a button that shows the nearest school. This ties the office economy to a place: offices gather round the universities, as factories gather away from the homes.
+- **The harbour sells what the factories make.** Its income is its level's rate × the levels of all working factories (a factory 1, a modern one 2, a high-tech plant 3). It stands on the shore: at least one of its tiles touches water. With 60 factory levels a harbour earns $900 and a port $2 400 a month; a city of offices earns nothing from it.
+- **A hotel sells the city's sights.** A sight is: the river, the forest (both there from the start on today's map; S3 ties them to the kind of map), a Stadium, each landmark, the City Hall. Every sight fills two fifths of a hotel; the guests are shared between the hotels, never fewer than between two. A full hotel earns $400, a full Grand Hotel $1 100. Card: "Rooms 4 / 5 full · $320 a month. More sights bring more guests; more hotels share them." The river and the forest alone fill two fifths of a hotel ($160, twice its upkeep); a Capital with all seven sights fills nearly three.
+- **A tower needs a hospital.** A level 3 house grows on only where a working Hospital reaches it (as level 3 needs a school today), so the player draws the centre with the hospital's place. A tower that loses its hospital stays a tower.
+- **A big home expects more.** A house of level 2, 3 and 4 counts −10, −20 and −30 happiness ("A big home expects more" on its card). Without it a full centre sits at 100 whatever the tax and the crowd, and nothing the player does there shows. Tried harder too (−12 / −27 / −45): the cities were 2–5 % slower and nothing else changed, so the milder numbers stay.
+- **A tax point costs 5 points of happiness**, not 3 (`HAPPY_TAX`). With more to buy, money is worth more: at 3 the city with a 14 % tax was the fastest (10 % sooner at Metropolis) *and* the richest ($280 000 in hand), so the tax was no choice. At 5 it is the richest and 5 % later, the 5 % tax is the poorest and 13 % later, and 9 % is the middle.
+- **Crowded services share by places**, not one share per service as plan 1 § 3.2 has it: the residents of a house are spread over the services of a kind that reach it in proportion to their `serves`. With equal shares a small park next to a City Garden counted as half of the visitors and both looked crowded; the bot answered with parks without end.
+
+### 3.3 Each new building: its card line and its look
+
+The look is given for `render/sprites.js` as it draws today (`box`, `gableU` / `gableV`, `cylinder`, `flat`, `windowsLeft` / `windowsRight`, `groundEllipse`, `tree`, `lot`; one `drawX` of 20–45 lines per look). A level is the same drawing grown, so a child sees the same building get bigger.
+
+| Building | Card, one line | Look | Art |
+|---|---|---|---|
+| Village Hall | "The heart of the city: 2 more newcomers a month. It grows with the city." | A wide cream `box`, one floor, a red `gableU` roof; in the middle of the roof a small square turret with a white clock disc; a flag pole with a red flag at the door; a paved `lot`. | 1 drawing, ~35 lines for the three levels |
+| Town Hall | "4 more newcomers a month." | The same body one floor higher (two rows of windows), the turret now a clock tower with a pointed roof, light steps to the door. | level |
+| City Hall | "7 more newcomers, and a sight for the hotels' guests. A Capital needs it." | A stone body with a row of thin light columns on the front, the tower replaced by a green dome (a `cylinder` with a half ellipse) and a gold spike, two small `tree`s. | level |
+| Clinic | "A doctor nearby: happier houses, for 600 residents." | A white `box`, one floor, a flat roof with a red cross (two `flat` bars) on it and one on the front wall; a small white van with a red stripe on the lot. | ~30 lines for both |
+| Hospital | "For 2 500 residents, a wider area, and big houses nearby may grow into towers." | Three floors and a lower side wing; on the roof a round landing pad with an H; the cross on the wall. | level |
+| Office | "40 clean jobs on one lot. Far from a university only half of the desks are filled." | A slim `box` 2.2 tiles high with blue-grey glass (dense window rows), a flat roof with an aerial. | ~25 lines for the three |
+| Office Tower | "120 jobs on the same lot." | 3.5 tiles high: two stacked `box`es, the upper one narrower, darker glass. | level |
+| Skyscraper | "300 jobs on one lot, and 2 more newcomers: the skyline is seen from far." | 4.5 tiles high, three steps back, a spire and a red light. The builder checks the sprite box of a 1 × 1 building for this height; the tap target stays the lot. | level |
+| Harbour | "Ships take what the factories make: $15 a month for every factory level in the city." | A grey quay over the whole lot; a brown shed with a `gableV` roof on the land side; a yellow crane (two thin legs and a boom) on the water side; three small containers (red, blue, green). | ~40 lines for both |
+| Container Port | "$40 a month for every factory level." | A second, taller blue gantry crane; containers stacked three high in rows; a ship: a long dark low `box` with a white bridge at the quay. | level |
+| Hotel | "Guests pay to see the city. More sights bring more guests; more hotels share them." | A cream `box` 1.8 high with a red `gableU` roof, a dark balcony bar under each window row, a striped awning over the door, a sign on the roof. | ~25 lines for both |
+| Grand Hotel | "A full Grand Hotel earns $1 100 a month." | 3 high, a dark mansard floor set in a little, two tiny corner turrets with cone tops, a gold sign and a flag. | level |
+| Amusement Park | "Families move here for it: 6 more newcomers a month, and happier houses around." | A green fenced lot; a big wheel (a ring, eight spokes, a coloured dot at each end, on two legs); a red and white striped tent (a low `cylinder` and a cone); a coaster hump on thin posts; two `tree`s. The wheel may turn with the frame clock, as a fire flickers. | ~45 lines, the dearest drawing |
+| Zoo | "The happiest neighbourhood: a big bonus in a wide area, and 3 more newcomers." | A green lot cut into four pens by sand paths and low fences; an arch with a sign at the road; a blue pond, a grey rock, a giraffe (a thin yellow `box` with brown dots) and an elephant (a grey `box` with a small head); four `tree`s. | ~40 lines |
+| TV Tower | "Every house in the city is a little happier (+3), wherever it stands." | A thin concrete shaft 5 tiles high (two `cylinder`s, the upper thinner), a wider pod with a window band at two thirds, a red and white striped mast. | ~20 lines |
+| Beach | "Sand by the water: happier houses nearby. A flood does it no harm, and it stops no flood." | Sand `flat` over the tile with a light foam edge on the water side, a striped umbrella, a blue towel; drawn per tile like the embankment. | ~15 lines |
+| Tower (house) | "100 residents. Grows from a very happy full house, with a hospital nearby." | The level 3 block 3.4 tiles high with its balconies, a flat roof with a water tank and a green roof garden; the houses' three colours kept. | ~20 lines |
+| Department Store | "For 1 500 residents, a wide reach." | The mall one floor higher, a glass corner over two floors, a big roof sign, an awning along the whole front. | ~15 lines |
+| City Garden | "A fountain and flowers: the best park, for 900 residents." | The big park's lawn with a round fountain (a low basin and white jets), a ring of coloured dots, a small round pavilion, three `tree`s. | ~20 lines |
+| High-Tech Plant | "130 jobs and no smoke: homes may stand next to it." | The modern factory's hall in white with a blue glass band, dark blue solar panels in rows on the roof, a dish; **no chimney and no smoke puff**. | ~20 lines |
+
+About 350 lines of drawing in all, spread over five sessions (§ 9); the toolbar icons come from the same functions (`Renderer.toolIcon`).
+
+### 3.4 Left out again, and why
+
+Plan 1 § 5 left out "a fourth house level" (stretches the same rule) and "new buildings (town hall, hospital, harbour)" (new art is a plan of its own). The owner turned that round (D9). The answers to the reasons given: the fourth level does not stretch "tall or wide", it adds a condition with a place (the hospital), and the hospital is not a third cover building, because its happiness is small and its point is the towers.
+
+| Idea | Why not, again |
+|---|---|
+| Farm | It asks the shop's question (cheap work at the start) and takes the land the first homes need. |
+| Train or bus station | Where it stands would not matter without trips, and trips are the traffic plan 1 left out. |
+| Power plant, water tower | A second network that is the road again. |
+| Police | Plays like the fire station without the fire: a cover building with nothing to see. |
+| Museum, theatre, cathedral | More landmarks of the same kind: three already make a choice, a fourth makes a list. They are the easy way to add content later. |
+| Loans | The rescue of § 7 is the loan a child cannot misuse. |
+| Turning a building | The harbour is 2 × 2 so that nothing needs to be turned. |
+
+## 4. The titles and the hour (N2)
+
+### 4.1 Seven titles
+
+| Title | Residents | Also needs | Opens | Newcomers for the title |
+|---|---|---|---|---|
+| Hamlet | 0 | — | Road, House, Shop, Factory, Park, Bulldozer | 0 |
+| Village | 50 | — | Village Hall, Fire Station, Embankment, Big Park, School, Plant trees | +2 |
+| Town | 300 | a School | Town Hall, Shopping Mall, Modern Factory, Helicopter Fire Station, Stadium, University, Clinic, Harbour, Beach | +4 |
+| City | 1 500 | a Stadium **or** a University | Hospital and with it the towers, City Garden, Office, Hotel, Arena, Airport, the three landmarks | +7 |
+| **Big City** | 4 000 | an Amusement Park, a Zoo **or** a TV Tower | Department Store, High-Tech Plant, Office Tower, Container Port, Grand Hotel | +9 |
+| Metropolis | 8 000 | an Airport **or** an Arena | City Hall, International Airport, Skyscraper | +12 |
+| **Capital** | 12 000 | the City Hall **and** all three landmarks | the stars (S6) | +15 |
+
+Town was 250, City 1 000, Metropolis 3 000 (plan 1 § 3.4). Each title has one project that needs no new land (the University, the TV Tower, the Arena are a level or one lot), so a full map never blocks a title. The Capital asks for two more 3 × 3 lots: a player who did not keep them moves or sells something (§ 7).
+
+**The 48 × 48 map holds them**, in the bot's street plan on the River map (residents when the run ended; a city that reached the Capital was stopped two years after it):
+
+| How the city is built | Residents | Seen in |
+|---|---|---|
+| Three house levels, the highway's bank, the crowds ignored | full at about 5 000 | `plan1` |
+| Three levels, the highway's bank, every service at its best level | full at about 8 700 | `noTowers`: Metropolis in 3 of 3 cities, never a Capital |
+| Three levels, both banks, no level of a service | full at about 9 400, 85 % of the land used | `thrifty` |
+| Three levels, both banks, well served | 13 800 and growing, 63 % of the land used | `stageT1`: the Capital in 3 of 3 |
+| Towers, the highway's bank, work from new factories | full at about 11 300 | `builder`: the Capital in 1 of 3 |
+| Towers, the highway's bank, work from levels and offices | 13 400–13 800 and growing, 48 % of the land used | `industry`, `offices`, `tourism`: the Capital in 3 of 3 |
+| Towers, both banks | 13 900 and growing, 55 % of the land used | `across`: the Capital in 3 of 3 |
+
+So Metropolis is reached on one bank with or without towers, and the Capital in three ways: tall on one bank with the work stacked in levels, wide over the river without one tower, or both. A city that neither stacks nor crosses stops short of it and is told why (the People card: "64 families found no home"). No kind of map but River was tried (**not proven**; S3's kinds of map must hold 12 000 too, or the Capital's number is set by kind).
+
+### 4.2 The hour, counted
+
+The bot counts a month at ▶ as 10 s, or as its builds × 3 s when they take longer (`tools/bot.js`), so a busy month is longer than a quiet one and nothing is counted for thinking. Medium, 3 seeds, the median:
+
+| Profile | Village | Town | City | Big City | Metropolis | Capital | Builds to Metropolis |
+|---|---|---|---|---|---|---|---|
+| `builder`: buys everything as it opens, one bank | 5 · 1 min | 26 · 5 | 75 · 14 | 146 · 32 | **233 · 46 min** | 307 · 59 (1 city of 3) | 530 |
+| `industry`: factories, their levels, a port; towers | 5 · 1 | 26 · 5 | 79 · 15 | 151 · 32 | 239 · 47 | **300 · 57 min** (3 of 3) | 516 |
+| `across`: builder that crosses the river | 5 · 1 | 26 · 5 | 77 · 14 | 147 · 31 | 238 · 47 | 299 · 60 (3 of 3) | 539 |
+| `offices`: offices round universities; towers | 5 · 1 | 26 · 5 | 75 · 14 | 148 · 30 | 247 · 49 | 320 · 61 (3 of 3) | 574 |
+| `tourism`: landmarks early, hotels; towers | 5 · 1 | 26 · 5 | 79 · 15 | 152 · 30 | 248 · 49 | 321 · 64 (3 of 3) | 547 |
+| `stageT1`: no towers, both banks | 5 · 1 | 26 · 5 | 76 · 14 | 143 · 30 | 237 · 49 | 301 · 66 (3 of 3) | 650 |
+| `noTowers`: no towers, one bank | 5 · 1 | 26 · 5 | 75 · 14 | 141 · 30 | 219 · 44 | never | 567 |
+| `thrifty`: only what a title asks, no level | 5 · 1 | 26 · 5 | 90 · 17 | 180 · 37 | 295 · 64 | never | 900 |
+
+(month · real minutes)
+
+**What this says, plainly.**
+
+- The fastest successful play reaches **Metropolis in 44–49 minutes** and the **last title, Capital, in 57–61 minutes**. The hour the owner asks for is the whole game to its last title. It is not Metropolis: to put Metropolis itself at 60 minutes with 3 s builds, it would need about 11 000 residents, and the last ten minutes of that would be the same streets again (the first prototype had Metropolis at 10 000: every landmark bought by month 150 and $120 000–230 000 unused at the end).
+- Up to Metropolis the time is made of builds and purchases, not of waiting: a city makes 520–570 builds on the way to Metropolis (one every 5 seconds of play on average, in bursts), 145–180 of them purchases of this plan's kinds, of 22–28 different kinds; and 100–190 more in the 60–75 months from Metropolis to the Capital. The longest run of months with nothing built or bought is 5 months (50 s); a quarter of the months pass without a build (58–70 of about 240), spread thin.
+- **The last ten minutes are the thinnest, and for one kind of city they are waiting.** A city of towers on one bank that has bought everything by Metropolis has two purchases of $100 000 left and waits for its towers to fill: in § 5's city 21 of the last 44 months have no build and $282 000 lie unused at the Capital. The city that builds its second town over the river is busy to the end (177 builds, 6 idle months of 61). So the content carries about 50 minutes densely for every city and the full hour for the wide one; H1's target asks for more to do in the tall city's last stretch (the lever: a dearer City Hall, or a fourth thing on the Capital's list that a tall city lacks, such as a Skyscraper).
+- Thinking is not in these figures. At 5 s a build, which is nearer to a child with a finger, Metropolis comes after 59–60 minutes and the Capital after 71–77 (**a guess about people, not a measurement**; the first real players will tell).
+- The first title, Village, comes in month 5: 1.3 minutes. Town in month 26 (5 minutes), City in month 75–80 (14–15 minutes), Big City about month 150 (30–32 minutes). No stretch between two titles is longer than 17 minutes.
+- If the owner wants Metropolis to be the last word of the game, the names can move down by one (… City, Big City, **Capital**, **Metropolis**) with nothing else changed. It is question D10 of § 10.
+
+### 4.3 The levels
+
+| | Easy | Medium | Hard |
+|---|---|---|---|
+| `builder`: Metropolis, month · minutes | 192 · 40 | 233 · 46 | 289 · 56 |
+| `across`: Metropolis | 196 · 41 | 238 · 47 | 285 · 59 |
+| `across`: the Capital (3 of 3 on each level) | 249 · 54 | 299 · 60 | 369 · 76 |
+| `industry`: the Capital | 252 · 51 (3 of 3) | 300 · 57 (3 of 3) | 410 · 79 (1 of 3) |
+| Upkeep's share of the income at Metropolis (`builder`) | 37 % | 49 % | 85 % |
+| Money in hand at Metropolis (`builder`) | $332 000 | $31 000 | $14 000 |
+
+Easy : medium : hard is 0.82 : 1 : 1.24 to Metropolis (plan 1 aimed at 0.85 : 1 : 1.2). On hard the upkeep takes 70–90 % of the income to the end and the Capital is sure only for the city that crosses the river: hard enough without an end of the game (§ 7.3). **On easy the money piles up from Big City on** ($320 000–415 000 at Metropolis, 18 months of the balance): the lever is easy's tax factor (1.2 → 1.1), for the session that sets the levels (S5).
+
+## 5. What is bought when: the timeline
+
+One city of the bot (`industry`, medium, the seed with the median month; `node city-builder/tools/whatif/plan2.js --timeline industry`), in windows of ten real minutes. "Balance" is the month's income less its upkeep; the dearest buy is given in months of that balance, which is how long it was saved for.
+
+| Minutes | Months | Title | Residents | Balance a month | Builds (months without one) | Bought, with the dearest in months of the balance |
+|---|---|---|---|---|---|---|
+| 0–10 | 1–54 | Hamlet → Town | 10 → 846 | −$9 → $1 000 | 84 (24 of 54) | Village Hall $800, School $1 500 (4.9 months), 8 Modern Factories, 2 Shopping Malls, 3 Big Parks |
+| 10–20 | 55–101 | Town → City | 865 → 2 256 | $1 000 → $2 800 | 140 (12 of 47) | Stadium $5 000 (4.4 months), Harbour $4 000, University $4 000, Town Hall $3 500, Clinic $3 000, a Helicopter Fire Station, 12 Shopping Malls; $22 000 put by for a landmark |
+| 20–30 | 102–144 | City | 2 290 → 3 764 | $2 900 → $4 100 | 132 (9 of 43) | **Zoo $45 000 (11.7 months)**, Hospital $20 000, 7 City Gardens $35 000, 14 Modern Factories $21 000, 3 Universities |
+| 30–40 | 145–200 | City → Big City | 3 801 → 6 098 | $4 300 → $9 400 | 93 (14 of 56) | 16 Department Stores $192 000, Arena $30 000 (6 months), Container Port $25 000, a second Hospital, 26 Modern Factories $39 000 |
+| 40–50 | 201–256 | Big City → Metropolis | 6 141 → 9 015 | $9 400 → $8 800 | 91 (16 of 56) | Airport $60 000 (6.4 months), Amusement Park $60 000, TV Tower $50 000, 7 Hospitals $140 000, 8 Clinics, 6 Universities, 6 City Gardens |
+| 50–57 | 257–300 | Metropolis → Capital | 9 077 → 12 021 | $8 800 → $14 000 | 31 (21 of 44) | **City Hall $100 000 (10.2 months)**, International Airport $100 000, a Hospital, a Department Store; $282 000 unused at the end |
+
+**Read as a player:**
+
+- **0–10 minutes.** Cheap things every month or two. The hall is the first thing saved for (two months of the balance), the School the first project (five). Nothing here costs more than half a year.
+- **10–20 minutes.** The widest choice of the game: five different buildings of $3 000–5 000 open at Town, and the balance pays for one every three or four months. From minute 15 the city puts money by for its first landmark.
+- **20–30 minutes.** The first big purchase: a landmark is a year of the balance, and the hospital, half a year, wants the same money. Between them the City Gardens answer the crowds.
+- **30–40 minutes.** The balance doubles (the port, the towers' taxes) and the third levels soak it up: 16 Department Stores in ten minutes. This window has no single big decision in the bot's city; a player would put the second landmark here.
+- **40–50 minutes.** The three biggest things of the game so far in one window ($170 000), and the hospitals that turn the centre into towers.
+- **50–57 minutes.** Two purchases of $100 000 and little else: the thin end of § 4.2.
+
+Nothing is saved for longer than a year of the balance, and the three long savings (the first landmark, the Metropolis' project, the City Hall) are the three things the Next title card names.
+
+**Which purchases compete** (the same money, both wanted):
+
+| When | The money | Wanted at once | What decides |
+|---|---|---|---|
+| Village | $300–600 a month | the Village Hall ($800), a School ($1 500, the Town's project), the first Big Park | the hall first: +2 newcomers is a fifth of the flow there |
+| Town | $1 000–2 500 | Town Hall $3 500, Stadium $5 000 or University $4 000 (the City's project), Clinic $3 000, Harbour $4 000, the malls and modern factories | the project fixes the City's month; the harbour pays back in about a year with 10 factories |
+| City | $2 500–4 500 | the first landmark ($45 000–60 000, a year of balance), Hospital $20 000 (towers), City Garden $5 000 each, Offices, Hotels, Arena $30 000 | landmark first = title first; hospital first = more homes on the same land. The bot's cities split on this by seed |
+| Big City | $4 500–8 000 | Airport $60 000 or Arena (the Metropolis' project), Department Stores $12 000 each, Container Port $25 000, Grand Hotels $20 000, High-Tech Plants, a second landmark | the port and the hotels pay back, the stores keep the towers happy, the landmark is for later |
+| Metropolis | $8 000–10 000 | City Hall $100 000, the missing landmarks ($45 000–60 000 each), International Airport $100 000, Skyscrapers $30 000, more hospitals | the Capital's list against what makes the last 4 000 residents fit |
+
+**Does money pile up?** In hand at each title, in months of the balance (Village / Town / City / Big City / Metropolis): 19 / 2 / 2 / 1 / 5 for `builder`, and under 7 from Town on for every profile that buys (at Village it is the start money). The $294 000 of today's careful city at Metropolis is gone: `builder` has $31 000 there, the three economies $28 000–36 000. It comes back in the last stretch of a tall city (§ 4.2) and on easy (§ 4.3). The city that refuses to buy (`thrifty`) piles up $900 000: that is its choice, and it costs it a quarter of the time and the Capital. The city with a 14 % tax has $548 000 at Metropolis and is 5 % later.
+
+## 6. The toolbar with twenty-one tools
+
+Today the bar has 11 tools; with plan 2 it has 21 (Road, House, Shop, Factory, Office, Harbour, Park, Beach, Plant trees, School, Clinic, Fire Station, Embankment, Hotel, Stadium, Village Hall, Amusement Park, Zoo, TV Tower, Airport, Bulldozer). U1's bar shows what the city has and, greyed, what the next title opens, and scrolls with an arrow; it was tried with 22 tools on 740 × 360.
+
+**That is enough; no groups.** A second row of group buttons costs a row of a 360 px screen for ever, and a group hides the one thing a child is looking for behind a word. Four small rules keep the scrolling bar short and in order:
+
+1. **Road and Bulldozer are pinned** at the bar's two ends and do not scroll: they are used between any two other tools.
+2. **A fixed order in four parts** with a thin line between them, so a tool never moves when a new one opens: homes and work (House, Shop, Factory, Office, Harbour) · leisure (Park, Beach, Plant trees, Hotel, Stadium) · services (School, Clinic, Fire Station, Embankment) · the city's own (the hall, the three landmarks, Airport).
+3. **A one-per-city building leaves the bar when it stands** (the hall, the harbour, each landmark, the airport) and comes back if it is gone. Its levels are on its card. At the Capital the bar is 15 tools long.
+4. **The levels are never tools.** Twelve of the purchases of § 3 are a button on a card ("Upgrade · $12 000" with U1's now → after table), found by tapping the building; the first-steps chip names the next one worth a look ("A Shopping Mall is crowded: tap it").
+
+When a title opens tools, the bar scrolls to the first new one once and it pulses, as U1 does for the greyed ones. On a 740 px screen ten tools are in sight (a tool is 63 px and a 4 px gap there): the two pinned ones and eight others; from City on the rest is one swipe away. **Not proven:** this is a judgement from U1's pictures, not a test with a child.
+
+## 7. No dead ends (N3)
+
+S1 already keeps its own rules free of dead ends (a road gives its whole price back, a building half, also in debt; `tools/recover-check.js` repairs nine mistakes by script). What is left: the game still ends in bankruptcy, a wrong place costs half the price, a flood or a fire takes away months of growth with no way to get them back, and the way out is in no one place. A script that knows the repair is not a child who finds it.
+
+### 7.1 Seven rules
+
+1. **The region steps in; the game does not end.** After the level's months in debt *with a month that still loses money* the region pays the debt, leaves a little money, closes the dearest buildings until the month is not negative any more, and the news costs newcomers for a while (§ 7.3). There is no game-over screen in the game any more. A city in debt whose month is positive is paying back and is left alone: without this the bot's city that closed its dear buildings at once was still "rescued" in the fourth month.
+2. **Close and open again.** Every building with upkeep has a **Close** button on its card: no upkeep, no effect, no jobs, a "closed" sign on the map (a grey board over the door; with 😊 on it is drawn pale). **Open again** costs 3 months of its upkeep. Closing is free, so it is the first way out of a month in the red, and it loses nothing that was paid for.
+3. **Move.** A building's card has **Move · $X** (a fifth of what it and its levels cost): the ghost follows the finger as for a new building, the levels and the visitors' count go with it. Houses do not move (a cottage is $100 and its people would have to follow), roads do not need to (they give their price back). Not while it burns or is damaged.
+4. **Undo.** A building demolished in the month it was built gives its whole price back. A wrong tap costs nothing. (Nothing can be won by it: happiness, jobs and money are counted at the month's end.)
+5. **People wait for their home.** The residents of a damaged or burnt house are not lost at once: when the house is repaired or rebuilt within 6 months they come back in the next month (as many as the house then holds). After that they are gone and the house fills with newcomers, as today. The house's card says "Its 40 residents wait 4 more months for the repair".
+6. **Rebuild as it was.** A ruin's card, and the banner after a fire, has **Rebuild · $X**: half the building's price, the building back with its levels but a house one level lower and empty. "Rebuild all 5 · $1 100" does a burnt quarter in one tap. Clearing a ruin costs $5, as today.
+7. **The highway never stops.** The newcomers of a month are never fewer than the highway's own share (4 / 2 / 1 on easy / medium / hard), whatever the jobs, the happiness and the region's bad news take away. A city that everybody left is slow, not dead; S1's "nobody moves into a house under 25" still says where they can go, and the People card says which homes those are.
+
+Repairs can be paid in part: **Repair all** on the flood banner repairs as many as the money allows, the homes first and the cheapest first, and says "7 of 12 repaired; $1 800 more for the rest". Disaster relief (money from nowhere after a flood) is left out: rule 5 does the same without a gift.
+
+### 7.2 One card for a trouble: the way out
+
+A trouble shows as one chip under the HUD (⚠ with a line, the place the alerts have today); a tap opens **the way-out card** (`ui/wayout.js`), and the card opens by itself once when the trouble starts. It has the same four parts for every trouble: what is wrong, what happens if nothing is done and when, up to three ways out, each a button with its figures, and the cheapest way first. The figures come from the sim without changing anything (`moneyAt(tax)` of S1, and a new `wayOut()` next to it that lists what could be closed or sold and what each brings).
+
+```
+⚠ The city spends more than it earns
+  −$420 a month · $1 150 in hand · in debt in 3 months.
+  In debt for 4 months, the region steps in: it closes buildings for you
+  and fewer people come for a year.
+
+  [ Close the Stadium ]     +$300 a month · nobody loses a home · open it again for $900
+  [ Tax 9 % → 11 % ]        +$510 a month · happiness −10 · 2 fewer newcomers
+  [ Sell the Airport ]      +$30 000 now and +$1 000 a month · it brought 8 newcomers a month
+```
+
+| Trouble (the chip) | When | The card's ways out, in this order |
+|---|---|---|
+| "The city spends more than it earns" | the month's balance is negative and the money lasts under 12 months | close the building whose loss hurts the fewest houses; the lowest tax that turns the month; sell the dearest thing nobody uses |
+| "In debt: the region steps in in N months" | money below zero | the same three, and the line of what the region will do |
+| "People are leaving" | fewer residents than three months ago | the largest cause from the People card with its button: "Tax back to 9 %", "Open the factories again", "12 houses have nothing nearby: show me" |
+| "N buildings burned down" | after a fire | Rebuild all · $X; rebuild the homes only · $Y; a fire station here · $1 000 (its cover drawn) |
+| "N buildings are flooded" | after a flood | Repair all · $X (or as many as the money allows); "Their residents wait 6 months"; wall this shore · $Z |
+| "Homes stand empty" | 10 or more empty homes for 6 months | the People card's cause; "Sell 14 empty homes and their dead-end roads: +$1 900" |
+
+A building that is itself the trouble says so on its own card, as U1 built it (the card opens with what is wrong and one button): a factory near homes "Its smoke reaches 9 houses" with **Move · $80**; a park "Visitors 0 / 100: nobody lives in its reach" with **Move · $30**; a closed building "Closed. It would cost $300 a month" with **Open again · $900**.
+
+### 7.3 What bankruptcy becomes
+
+| | Easy | Medium | Hard |
+|---|---|---|---|
+| Months in debt and losing money before the region steps in (today: months in debt before the end) | 6 | 4 | 3 |
+| It pays the debt and leaves | $3 000 | $1 500 | $500 |
+| It closes | the buildings with the highest upkeep, one by one, until the month is not negative (never a home, a road or a wall) | the same | the same |
+| Fewer newcomers after it | 2 a month for 6 months | 4 for 12 months | 6 for 24 months |
+| The city's record | marked "with the region's help" and how often | the same | the same, and no Fast or Rich star (S6) |
+
+**Hard is still hard**, by time and not by an end: its city is 30 % slower than medium's to Metropolis as it is (§ 4.3), its upkeep takes four fifths of the income, a rescue there leaves $500 and two years with the highway's one newcomer a month, and opening the closed buildings again costs three months of their upkeep each. What a hard game cannot do any more is throw an hour away.
+
+**What demolishing gives back:** as S1 built it (a building half, a road all, also in debt), plus the undo of rule 4. Not more: at 100 % always, every purchase could be tried and taken back, and saving for a landmark would decide nothing.
+
+### 7.4 Mistake by mistake
+
+| The mistake | What it does today | The way back | What it costs | In the bot (medium) |
+|---|---|---|---|---|
+| All the money spent | nothing can be bought | wait a month; undo this month's buildings; sell (half, a road all) | time | `noSave`: no loss (2 % sooner) |
+| The tax too high | happiness and newcomers fall; under 20 a fifth leave each month | the slider back; the card's first row is "Tax back to 9 %" | the people who left come back as newcomers | `taxShock` (17 % for two years): no resident lost, Metropolis in the same month |
+| Upkeep above income | debt, then the end of the game | close, tax, sell from the card; or the region does the closing | a closed building gives nothing; 3 months of upkeep to open it; after a rescue fewer newcomers | `broke` (closes at once): 3 months in debt, no rescue, no resident lost · `brokeWait`: 4 months in debt, one rescue, a year of 4 fewer newcomers, no resident lost |
+| Factories among the homes | −20 for the houses in the smoke | Move · $80 (a modern factory $380); late in the game a High-Tech Plant has no smoke | a fifth of the price | `smoke` (three factories among the first homes, moved two years later): Metropolis in the same month |
+| A service in the wrong place | upkeep for nothing | Move, or undo in the same month, or close | a fifth of the price | **not in the bot** |
+| Dear things too early | the upkeep eats the balance | Close; open again when the city can carry it | 3 months of its upkeep | `early` (a stadium, a university, a clinic and four fire stations at Town): no month in debt, 2 % later |
+| A burnt quarter | ruins; the houses start again as cottages | Rebuild all, one level lower, for half the price | half the price, one level of growth | `burnt` (25 homes): 31 % of the residents gone, back after 17 months, 5 % later (today's rule: 48 %, 26 months, 18 % later) |
+| A flooded quarter | every flooded home loses its residents | repair within 6 months and they come home; repair in part when money is short | the repairs, as today | `flood` (45 buildings, noticed after 3 months): 63 % gone while they wait, all back 3 months after the repair, 3 % later (today's rule: back after 46 months, 24 % later) |
+| Everybody leaving | newcomers can fall to zero | the highway's share always comes; the People card's cause | time | `exodus` (a 20 % tax and four fifths of the work closed for ten months): 63 % gone, back after 33 months, 15 % later |
+| Homes far ahead of the people | empty streets and their upkeep | sell the empty homes and the roads | half the homes' price | `greedy`: 50 % later, Metropolis in 2 of 3 cities · `spender` (every dollar at once, no look at the upkeep, never learns): 52 % later, Metropolis in 2 of 3 cities, never in debt |
+| No lot left for a big building | a title cannot be had | each title has a project without new land (§ 4.1); Move makes room | a fifth of what is moved | **not in the bot** (it keeps lots free) |
+
+### 7.5 Bot targets for the ways back
+
+Medium, 5 seeds, each against `careful` of the same seed; today's game where Metropolis is still 3 000 residents, so these are **start values** taken from the prototype's larger city:
+
+- No city of any profile on any level ends. `recover-check.js` repairs each mistake with the first row of the card alone.
+- `early`, `taxShock`, `smoke`: Metropolis at most 5 % later.
+- `broke`: out of debt within the level's months in every city, no resident lost, no rescue. `brokeWait`: exactly one rescue on medium and hard, none on easy (its city pays the deficit out of its balance), Metropolis at most 10 % later.
+- `exodus`: the residents back within 36 months of the repair; at most 18 % later (a 20 % tax empties a city at 5 points a tax point: the dearest mistake of all, and still no end).
+- `flood`: the residents back within 6 months of the repair; at most 6 % later (today's rule: 46 months, 24 %).
+- `burnt`: the residents back within 20 months; at most 8 % later (today's rule: 26 months, 18 %).
+- On hard, `reckless` is rescued in 20–50 % of its cities and in under 10 % on easy (plan 1 asked this of bankruptcies).
+
+## 8. Tried in the bot
+
+`tools/whatif/plan2.js` is the whole of this plan as a what-if on the game of S1 + U1: one file that is the rules when the bot loads it with `--eval` and the runner when Node runs it. The bot's profiles (`careful`, `slow`, `greedy`, …) lay the streets and build the homes, the factories, the shops, parks, schools and stations as before; a "mayor" in the file buys what the bot does not know (the new buildings, the levels, the projects), once a month, under the policy of a case, or makes a mistake first and repairs it. It carries its own copy of plan 1's rules that are not built yet (crowded services, a title's project, fires that grow).
+
+```
+node city-builder/tools/whatif/plan2.js                    every case, medium, 3 seeds (about 6 minutes)
+node city-builder/tools/whatif/plan2.js --quick            the main cases, 2 seeds
+node city-builder/tools/whatif/plan2.js --timeline industry      § 5's table
+node city-builder/tools/whatif/plan2.js --case builder,highTax --set HAPPY_TAX=3 --tune "B.zoo.price = 30000"
+node city-builder/tools/whatif/plan2.js --list             the cases
+```
+
+Medium, 3 seeds, up to 600 months; the median. Months of each title; "min" is real minutes at ▶ with 3 s a build; n is how many of the 3 cities got there; "wait" the longest run of months with nothing built or bought; "$ at M" the money in hand at Metropolis; "upkeep" its share of the income there; "earned" the harbour's and the hotels' share of the income.
+
+| Case | What it does | City | Big City | Metropolis · min | Capital · min (n of 3) | Builds | $ at M | Balance | Upkeep | Earned | Metropolis against `builder` |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `builder` | buys everything as it opens, a crowd is answered with a level; one bank; work from new factories while there is room | 75 | 146 | 233 · 46 | 307 · 59 (1) | 530 | $31k | $13k | 49 % | 23 % | — |
+| `across` | builder whose streets cross the river when the bank is full | 77 | 147 | 238 · 47 | 299 · 60 (3) | 539 | $29k | $8.6k | 64 % | 19 % | +2 % |
+| `industry` | factories, their levels, a harbour and a port; no office, no hotel | 79 | 151 | 239 · 47 | 300 · 57 (3) | 516 | $32k | $8.7k | 62 % | 17 % | +3 % |
+| `offices` | offices round its universities; no harbour, no hotel | 75 | 148 | 247 · 49 | 320 · 61 (3) | 574 | $36k | $6.2k | 68 % | 0 % | +6 % |
+| `tourism` | the three landmarks early, hotels; no harbour | 79 | 152 | 248 · 49 | 321 · 64 (3) | 547 | $28k | $7.6k | 64 % | 8 % | +6 % |
+| `stageT1` | the game after session T1: no clinic, tower, office, harbour or hotel; both banks | 76 | 143 | 237 · 49 | 301 · 66 (3) | 650 | $44k | $7.1k | 64 % | 0 % | +2 % |
+| `slow` | builder on the bot that builds one home a month | 82 | 154 | 248 · 46 | 284 · 53 (2) | 481 | $37k | $9.0k | 62 % | 19 % | +6 % |
+| `noSave` | builder that never saves for a project | 80 | 150 | 228 · 44 | 281 · 53 (2) | 490 | $94k | $13k | 51 % | 23 % | −2 % |
+| `noTowers` | builder without a clinic or a hospital | 75 | 141 | 219 · 44 | never: full at 8 700 | 567 | $81k | $12k | 50 % | 19 % | −6 % |
+| `noHall` | builder without a hall (bought only for the Capital) | 80 | 159 | 245 · 48 | 340 · 65 (1) | 520 | $158k | $12k | 53 % | 22 % | +5 % |
+| `noEarn` | builder without a harbour or hotels | 75 | 148 | 235 · 46 | 321 · 61 (1) | 509 | $28k | $7.7k | 60 % | 0 % | +1 % |
+| `oneSight` | builder with one landmark until the Capital asks | 75 | 146 | 233 · 46 | 307 · 59 (1) | 531 | $31k | $13k | 47 % | 21 % | 0 % |
+| `noOffice` | builder whose work is factories and their levels | 75 | 146 | 228 · 46 | 289 · 57 (1) | 529 | $61k | $13k | 49 % | 24 % | −2 % |
+| `highTax` | builder at a 14 % tax | 103 | 175 | 244 · 48 | not in 600 months | 518 | $548k | $22k | 38 % | 15 % | +5 % |
+| `lowTax` | builder at a 5 % tax | 98 | 180 | 263 · 51 (2 of 3) | not in 600 months | 577 | $5.5k | $2.4k | 78 % | 14 % | +13 % |
+| `thrifty` | only what a title asks for, one more park or shop where they are crowded, no level; both banks | 90 | 180 | 295 · 64 | never: full at 9 400 | 900 | $900k | $11k | 41 % | 0 % | +27 % |
+| `wide` | builder that answers a crowd with one more park or shop; one bank | 80 | 152 | 1 city of 3 | never: full at 7 400–8 400 | 576 | — | — | — | — | — |
+| `greedy` | builder on the bot that builds homes as fast as the money comes | 162 | 246 | 349 · 85 (2 of 3) | not in 600 months | 1 494 | $15k | $5.1k | 58 % | 2 % | +50 % |
+| `plan1` | only the titles' projects; the crowds ignored | 98 | 204 | never: full at 5 000 | never | 440 | — | — | — | — | — |
+
+On easy and hard: § 4.3.
+
+**What the table shows.**
+
+- **The length holds.** Metropolis in month 219–248 (44–49 minutes) for every city that buys; the Capital in month 281–321 (53–64 minutes) for those that have the room, in 3 cities of 3 for `industry`, `offices`, `tourism`, `across` and `stageT1`.
+- **Three economies, one result.** `industry`, `offices` and `tourism` are within 4 % of each other at Metropolis and 7 % at the Capital, with different cities: 272, 341 and 396 buildings, an upkeep of 62–68 % of the income, and an earned share of 17 %, 0 % and 8 %. The offices' city is the poorest (a balance of $6 200 a month) and uses the least land for work.
+- **The land decides the end.** `builder` puts its work into new factories and is a Capital in 1 city of 3; the cities that stack their work or cross the river are in 3 of 3. This is the decision "new land or one more level" paid out, and a player must be told in time: the People card's "families found no home" line.
+- **Money stays short to the end, then is not.** Something wanted was too dear until month 216–248 in every buying city (the column behind "$ at M" in the runner). The upkeep is 47–68 % of the income. After Metropolis the tall cities pile up (§ 4.2).
+- **What ignoring costs.** The crowds and the levels (`plan1`): never a Metropolis. Levels (`thrifty`): 27 % later, never a Capital. The hall: 5 % later and the Capital in 1 city of 3. Homes ahead of the people (`greedy`): 50 % later.
+- **What ignoring does not cost, so it is not proven to be a decision:** the harbour and the hotels (`noEarn`: the same month, a balance 40 % lower), the second and third landmark before the Capital (`oneSight`: the same month), saving ahead for a project (`noSave`: 2 % sooner), offices (`noOffice`: 2 % sooner). In each the money or the land is spared and nothing is won *in time* by it. The targets of T1 and E1 ask for a loss; the first lever is the Capital's list (it is what the spare money is for), the second the earners' rates.
+- **Towers cost before they pay.** `noTowers` is at Metropolis 6 % sooner than `builder`: it does not pay $20 000 and $450 a month for each hospital. The towers pay back only on the way to the Capital. That is a fair trade for a choice, and H1 should keep it visible ("A hospital here: 14 houses may grow into towers, +840 residents").
+- **The tax is a choice again** with 5 points of happiness for a tax point: 14 % is the richest city and 5 % later, 5 % the poorest and 13 % later.
+
+**The ways back** (the mistake is made once, at the moment the case names; "fall" is the worst loss of residents after it, "back" the months until 98 % of them were there again, "later" Metropolis against `builder`):
+
+| Case | The mistake and the repair | Fall | Back | Months in debt | Rescues | Later |
+|---|---|---|---|---|---|---|
+| `early` | a stadium, a university, a clinic and four fire stations at Town, whatever they cost a month | 0 % | — | 0 | 0 | +2 % |
+| `taxShock` | a 17 % tax from month 30 to 54 | 0 % | — | 0 | 0 | 0 % |
+| `smoke` | three factories among the first homes in month 10, moved in month 34 for a fifth of their price | 0 % | — | 0 | 0 | 0 % |
+| `broke` | half a year after City the money is gone on an airport, clinics and levels: the month ends a third of the income short. It closes the dearest buildings when the debt comes | 0 % | — | 3 | 0 | (−9 %) |
+| `brokeWait` | the same, and nothing is done about it | 0 % | — | 4 | 1 | (−4 %) |
+| `exodus` | at City a 20 % tax and four fifths of the work closed for ten months | 63 % | 33 months | 0 | 0 | +15 % |
+| `burnt` | 25 homes burn down a year after City; rebuilt one level lower for half the price, the people come home | 31 % | 17 months | 0 | 0 | +5 % |
+| `burntOld` | the same fire under today's rules | 48 % | 26 months | 0 | 0 | +18 % |
+| `flood` | 45 buildings flooded a year after City, repaired three months later | 63 % | 3 months | 0 | 0 | +3 % |
+| `floodOld` | the same flood under today's rules | 69 % | 46 months | 2 | 0 | +24 % |
+| `spender` | every dollar spent at once, no look at the upkeep, never learns (the bot's `reckless`) | — | — | 0 | 0 | +52 %, Metropolis in 2 cities of 3 |
+
+The figures in brackets are not a fair "later": the test hands the city an airport and levels it did not pay for. On hard `brokeWait` is rescued once after 3 months and reaches Metropolis in the month of hard's `builder`; `broke` on hard is 5 months in debt with no rescue, and one of its three cities stood at Big City with 7 160 residents and $824 a month when the bot gave up (its own rule: three years without a build) — alive, not in debt, and slow. On easy neither comes into debt at all.
+
+**Not proven.** The prototype is a what-if, not the game:
+
+- **The shore.** A harbour, a hotel and a beach stand anywhere in the bot; the rule "on the shore" and the beach were not played. Nature's bonus, the kinds of map and the wishes of plan 1 are not in it at all.
+- **The bot's street plan.** It lays one grid and never pulls a building down, so "the highway's bank holds 10 000" is this grid's figure; a player who replaces factories by homes gets more. The land for the big buildings is kept free for it from the Village on, as a player who plans would.
+- **Moving and undo.** Only the three factories of `smoke` are moved; a service in the wrong place and the undo of a wrong tap are not played.
+- **The rescue** is played only by force (`broke`: the city is given an airport and levels it could not have paid for): in 330 cities of S1's rules one went bankrupt, and in the cases here no city came into debt by itself. So the rescue is shown to work, not shown to be needed often; "how much later" is not a fair figure for it, because the test hands the city buildings.
+- **The way-out card**, the toolbar and every look are designs on paper: no picture, no child.
+- **Each session's own state.** Only the whole plan was played, and the game as it is after T1 (`stageT1`). The targets of § 9 for R1 and S2 are start values.
+- **Three seeds.** The medians move by a few per cent between runs of 2 and 3 seeds; the sessions run 5.
+- **Performance.** The what-if adds three effect maps and one pass over the services; a month step was not timed. S2's row asks `tools/perf-check.js` for it.
+
+## 9. The build plan
+
+This table replaces the rows S2–S6 of plan 1 § 6; S1 and U1 are built. The coordinator needs only this table and the sections it names. What plan 1 says for every session still holds: read `docs/super-mode-rules.md`; show the bot's table before and after; add the profiles the row names (one that takes each side, one that ignores the rule); keep the dirty flags of `SPEC.md` › Performance (`tools/cache-check.js`); run `tools/perf-check.js` when `render/` or the per-frame path is touched; write the rule into `SPEC.md` and, where a player notices, the three READMEs; end with `bash city-builder/tools/run-order.sh` and its own pictures. New for plan 2: **a session that builds a rule of `tools/whatif/plan2.js` into the game deletes that rule from the file** and moves its case into `tools/bot.js` as a profile; the last one deletes the file. **Old saves load after every session** (the row says how).
+
+| Session | What to build | Files | Checks (bot: medium, 5 seeds unless said) | Depends on | Can run beside |
+|---|---|---|---|---|---|
+| **R1 No dead ends** | § 7 whole: the rescue in place of bankruptcy (no game-over screen), close / open again, move, undo in the month, residents who wait for a repair, rebuild as it was, repairs in part, the highway's floor, the ⚠ chip and the way-out card, the trouble lines on the building cards. Old saves: the new fields (`closed`, `away`, `was`, the rescues' count) are absent and mean "no"; a saved city in debt goes on. | `sim/city.js` (`monthStep`, `isWorking`, `cityDraw`, new `wayOut`), `sim/build.js`, `sim/disasters.js`, `sim/state.js`, `core/storage.js`, `constants.js`, new `ui/wayout.js`, `ui/info.js`, `ui/hud.js`, `ui/screens.js`, `render/` (the closed sign, the moved building's ghost), `index.html`, `styles.css`, language tables, `tools/bot.js` (profiles `early`, `taxShock`, `broke`, `brokeWait`, `exodus`, `smoke`, `burnt`, `flood`), `tools/recover-check.js` | the targets of § 7.5; the card on 740 × 360 in EN / RU / SV, nothing under 40 px, one window at a time; cache-check (a closed or moved building sets the flags); perf-check (the sign) | — | — |
+| **S2 Crowded services and a third level** | plan 1 § 3.2 with three changes: the visitors are shared **by places** (§ 3.2 here); a building has a list of levels in the data and `b.up` is a number (an old save's `true` is 1); the **Department Store** and the **City Garden** with their looks; "a big home expects more" (−10 / −20 for levels 2 / 3); the tax point at 5 happiness if `highTax` is still the fastest. Profiles `tall`, `wide`, `crowded`. | `sim/city.js`, `sim/build.js` (`upgrade`), `data/buildings.js`, `constants.js`, `ui/info.js`, `render/sprites.js`, `render/` (the crowd sign), `core/storage.js`, language tables, `tools/bot.js`, `tools/cache-check.js`, `tools/whatif/plan2.js` | plan 1's S2 targets, which stay (Metropolis is still 3 000 here): `tall` and `wide` within ±20 % of careful, `crowded` 35 % later or stuck, upkeep 35–55 % of the income from Town on, careful at Metropolis in month 150–210. New: careful buys a third level before Metropolis in every city; `highTax` is the richest and not the fastest. perf-check: a month step in a metropolis not above 1.5 × today's | R1 | — |
+| **T1 Seven titles, their projects, the hall, the landmarks** | § 4.1 whole: the seven titles (an old save's title keeps its name: today's Metropolis becomes the new Metropolis, and the unlock numbers in the data move with it), `needs` of a title (one of, or all of) and the **Next title** card of plan 1 § 3.4 (its first half; the wishes are W1); the **Village Hall**, **Town Hall** and **City Hall**; the three landmarks; the Arena, the airports and the School as § 3.1 has them; "one per city"; the toolbar's four rules (§ 6); the saving line on the first-steps chip; the Capital's fireworks as the end of the game; records v3 (the titles changed). Profiles `sport`, `science`, `noSave`, `noHall`, `oneSight`, one per landmark first, `across` (the bot's streets over the river). | `data/milestones.js`, `data/buildings.js`, `sim/city.js` (the title loop, `cityDraw`), `sim/build.js` (one per city), new `ui/title.js`, `ui/toolbar.js`, `ui/steps.js`, `ui/hud.js`, `ui/screens.js`, `ui/fireworks.js`, `core/storage.js`, `render/sprites.js` (four drawings, six looks), `index.html`, `styles.css`, language tables, `tools/bot.js`, `tools/stage-shots.js`, `tools/perf-city.js`, `tools/whatif/plan2.js` | as `stageT1` played it: `across` reaches Metropolis in month 225–250 (46–52 min) and the Capital in month 290–320 (60–70 min) in at least 4 cities of 5; the first title within 2 minutes and no two titles more than 18 minutes apart; no profile waits more than 24 months at a title's residents for its project; the money in hand at a title is under 8 months of the balance for the profile that buys; `noHall` 5–12 % later; `oneSight` loses something (not met in the prototype: § 8); the landmark-first profiles within ±8 %; old saves at each of today's titles load and go on; the bar on 740 × 360 with every tool open; a city of 12 000 keeps `perf-check`'s frame and month-step limits | S2 | — |
+| **H1 Towers and hospitals** | the **Clinic** and the **Hospital**; the fourth house level behind a hospital (−30 for it) with its look; the hospital's ghost says how many houses may grow under it. Old saves: nothing stored; no house is a tower until a hospital stands. Profiles `tall` (towers, one bank, work in levels), `noTowers`, `thrifty`. | `data/buildings.js`, `constants.js` (`HOUSE_CAPACITY`, `GROW_AT`, `GROW_AFTER`), `sim/city.js`, `ui/info.js`, `game.js` (the ghost's tip), `render/sprites.js` (the tower, the clinic's two looks), language tables, `tools/bot.js`, `tools/perf-city.js`, `tools/whatif/plan2.js` | `tall` reaches the Capital on one bank in at least 4 cities of 5, within ±10 % of `across`' month and with a fifth fewer builds; Metropolis in month 225–250 for both; `noTowers` on one bank never reaches the Capital; `thrifty` 20–35 % later at Metropolis; **no ten minutes of a `tall` city with more than a third of its months idle** (not met in the prototype: its last window has 21 of 44; § 4.2 names the levers); perf-check with 100 towers | T1 | E1, if the coordinator takes the merges in `data/buildings.js`, `render/sprites.js` and `tools/bot.js` (both only add there) |
+| **E1 What the city lives on** | the **Harbour** and **Container Port** (on the shore: the embankment's shore test for a 2 × 2), the **Hotel** and **Grand Hotel** with the sights, the **Office**, **Office Tower** and **Skyscraper** with the university rule, the **High-Tech Plant**; the budget card's rows for what they earn. Profiles `industry`, `offices`, `tourism`, `noEarn`. | `data/buildings.js`, `sim/city.js` (the month's money, `jobsOf`), `sim/build.js` (the shore), `ui/budget.js`, `ui/info.js`, `render/sprites.js` (nine looks in four drawings), language tables, `tools/bot.js`, `tools/whatif/plan2.js` | `industry`, `offices` and `tourism` reach Metropolis within ±8 % of each other and the Capital within ±10 %; `noEarn` reaches the Capital 8–15 % later (not met in the prototype: § 8); what the harbour and the hotels earn is 10–25 % of the income at Metropolis; no one of the three is the richest *and* the fastest | T1 | H1 (see there) |
+| **S3 The map matters** | plan 1 § 3.3 as written, and: the **Beach**; the tool **Plant trees**; the river and the forest count as sights only where the map has them (a beach, 120 forest tiles); the Capital's 12 000 checked on each kind of map. | plan 1's S3 files, and `data/buildings.js`, `render/sprites.js` (the beach, the young tree), `ui/toolbar.js` | plan 1's S3 targets, which stay; the Capital is reached on each kind of map by the profile that suits it (if Plain or Lakes cannot hold 12 000, the Capital's number is set by kind); `beach` and `wall` profiles within ±10 % | H1, E1 | W1 |
+| **W1 Wishes** | plan 1 § 3.4, its second half, as written (`sim/wishes.js`, the chip). The wish "homes" also names a hospital when level 3 houses are full and happy. | plan 1's S4 files without the milestones | `noWishes` 5–12 % later than careful; one window at a time (the wish chip, the ⚠ chip, the cards) | T1 | S3 |
+| **S5 Fires that grow** | plan 1 § 3.5 as written. The "Rebuild all" of R1 is its other half: with it a burnt row costs money and a level, not a year. | plan 1's S5 files | plan 1's S5 targets with one change: where it says "bankrupt" read "rescued" (`reckless` rescued in 20–50 % of its cities on hard, under 10 % on easy; careful and slow never). Easy : medium : hard to Metropolis about 0.85 : 1 : 1.25 | S3, W1 | — |
+| **S6 Stars and records** | plan 1 § 3.6 without the Capital (it is T1's): the stars, shown from Metropolis on, with the limits of Fast set to this plan's months (Metropolis within 205 / 250 / 310 months on easy / medium / hard); records by kind of map; the showcase and the READMEs' pictures; `tools/whatif/plan2.js` is deleted if anything is left of it. | plan 1's S6 files | careful wins 2–3 stars on medium; `stars` wins five 20–30 % later; a whole game by the bot to the Capital on each kind of map | S5 | — |
+
+**What stays, what moves, what changes in plan 1.**
+
+- **Stays as written:** § 3.3 (nature, the flood announced, the tint, the kinds of map), the wishes of § 3.4, § 3.5 (fires), the stars and the records of § 3.6, § 5's list but for the two lines § 3.4 here answers.
+- **Moves:** the titles' projects from S4 to T1 (they carry the new buildings, so they come early); the wishes from S4 to W1; the Capital from S6 to T1 (it is the end of the game now, not an extra).
+- **Changes:** § 3.2's sharing (by places); the titles' table (§ 4.1 here replaces § 3.4's); the Capital (12 000, the City Hall and the three landmarks, in place of 6 000, an International Airport and three stars); the prices of the Arena and the airports; bankruptcy (§ 7.3 here replaces the last row of § 3.5's table of levels).
+
+**Targets of plan 1 that are replaced.**
+
+| Plan 1 | Replaced by |
+|---|---|
+| "Length aimed at: Metropolis in 30–45 real minutes" (§ 1) | Metropolis in 44–50 minutes, the Capital in 55–65, for the fastest profile at 3 s a build (T1 wide, H1 tall) |
+| S4: "careful's money at Metropolis under $60k" | the money in hand at each title under 8 months of the balance (T1) |
+| S4: "`sport` and `science` within ±15 %" | stays, and the same for the three landmarks (±8 %) |
+| S5: "careful and slow never bankrupt; `reckless` bankrupt in 20–50 % on hard" | the same figures for rescues; no city ends (R1, S5) |
+| S5: easy : medium : hard about 0.85 : 1 : 1.2 | 0.85 : 1 : 1.25 (measured here: 0.82 : 1 : 1.24) |
+| S6: "`capital` reaches 6 000 in 1.6–2.2 × its Metropolis month" | the Capital (12 000) in 1.2–1.4 × the Metropolis month (T1) |
+| S6: Fast star within 150 / 180 / 220 months | within 205 / 250 / 310 months (S6) |
+
+**If the work stops early:** after R1 no game can be lost; after S2 two cities differ; after T1 the game is twice as long, has something to save for at every title, and has its end and its hour (the wide way); after H1 the same end can be reached tall. E1 makes three kinds of city, S3 four kinds of map. Each is whole without the next.
+
+## 10. Decisions for the owner
+
+Each with the answer this plan goes on with unless the owner says otherwise. D1, D3 and D9 of plan 1 are answered by the whole plan.
+
+| # | Question | Recommended |
+|---|---|---|
+| D10 | Where is the hour: at Metropolis, or at the game's last title? | **At the last title.** Seven titles; Metropolis after about 45 minutes, the Capital after about an hour (57–61 in the bot, more with thinking). If the last title should be called Metropolis, the two names change places. |
+| D11 | Is there still a way to lose? | **No.** The region's rescue on every level; Hard is slower and poorer, and a rescue there costs two years of newcomers and two stars. |
+| D12 | Selling gives half back. Should it be all? | **Half, and all in the month it was built** (a wrong tap is free; a change of mind costs). Moving costs a fifth. |
+| D13 | The Capital needs all three landmarks. Too much? | **Keep it.** The choice at Big City is which one comes 15 minutes before the others; the Capital gives the last 15 minutes a list to save for. The lighter answer is "the City Hall and two of three". |
+| D14 | A second row of groups in the toolbar? | **No**: one scrolling row with Road and Bulldozer pinned (§ 6). To check with a child on a phone after T1. |
+| D15 | The order: no dead ends first, then crowded services, then the new titles and buildings. | **Yes.** If more to buy should be seen first, T1 can go before S2, but its numbers were tried with the crowds on and would have to be tuned twice. |

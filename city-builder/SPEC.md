@@ -5,7 +5,8 @@ Developer/agent spec for the `city-builder` project. Repo-wide conventions live 
 | Working on… | Read |
 |---|---|
 | the balance, a rule or a number of the sim, what is fun and what is not | [spec/analysis.md](spec/analysis.md): the game as measured by the bot, ten findings with their figures |
-| a session of the plan (newcomers, crowded services, nature and the kinds of map, projects and wishes, fires, stars) | [spec/plan-1.md](spec/plan-1.md): the design with exact rules and start values, the bot's targets, the sessions and the owner's decisions |
+| a session of the plan; a new building or level, the seven titles and the hour, the way out of a mistake | [spec/plan-2.md](spec/plan-2.md): the design that answers the owner's notes 1, tried in the bot; **its § 9 is the table of the sessions** after S1 and U1, § 10 the owner's decisions |
+| the rules plan 2 takes over (crowded services, nature and the kinds of map, wishes, fires, stars) | [spec/plan-1.md](spec/plan-1.md): the first design with exact rules and start values, and how S1 and U1 were built |
 | a session of the super mode | [docs/super-mode-rules.md](docs/super-mode-rules.md) |
 
 ## Idea
@@ -209,7 +210,8 @@ city-builder/
 ├── SPEC.md
 ├── spec/
 │   ├── analysis.md     the game as it is, measured: ten findings with figures (session 0)
-│   └── plan-1.md       the design and the build plan that answer it
+│   ├── plan-1.md       the design that answers it; S1 and U1 are built from it
+│   └── plan-2.md       more to buy, an hour of play, no dead ends: the build plan in use
 ├── index.html          markup only, versioned <link>/<script> tags
 ├── styles.css
 ├── constants.js        tuning: map, camera, time, money, residents, happiness, disasters, decoration, difficulty table
