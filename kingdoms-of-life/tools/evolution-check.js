@@ -979,6 +979,51 @@ function TIDE() { return run('TIDE_BONUS'); }
   for (const [name, got, want] of res) ok(got === want, `session 15b "${name}": got ${got}, want ${want}`);
   say(`session 15b: stacks — ${res.length} checks`);
 }
+// ── the door of a site and of a dwelling (sim/leader.js doorStep): with Sugar short the Leader stays beside it, founding
+// or hiring steps it in; chapter 2's Microworld settles the Deep Basin and its water army reaches both deep sites ──
+{
+  const res = run(`(() => {
+    const out = [];
+    const t = (name, a, b) => out.push([name, JSON.stringify(a), JSON.stringify(b)]);
+    const clear = () => { G.neutrals.length = 0; for (let y = 0; y < G.map.h; y++) for (let x = 0; x < G.map.w; x++) reveal(x, y, 1); };
+    // the tile next to (x, y) from which the step in can be made
+    const beside = (l, o) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; l.x = o.x + dx; l.y = o.y + dy; if (inMap(l.x, l.y) && walkable(l, l.x, l.y) && !objectAt(l.x, l.y) && doorStep(l, o)) return true; } return false; };
+    newGame({ kingdom: 'micro', difficulty: 'medium', chapter: 2, seed: 2 });
+    clear();
+    const l = selLeader();
+    for (const id of ['siteDeep1', 'siteDeep2']) {
+      const s = objectById(id), cap = capital();
+      l.x = cap.x; l.y = cap.y; l.army = [makeStack('chytrid', 14), makeStack('bacterium', 5)];
+      t('the way from the capital to ' + id, !!findPath(l, s.x, s.y), true);
+    }
+    const s = objectById('siteDeep1');
+    t('the chytrid lives in the Deep Basin, now and after', [canLive('chytrid', null, BIOMES.deepBasin.cond), canLive('chytrid', null, condAfter('deepBasin'))], [true, true]);
+    l.mp = 20; G.stock.sugar = 0;
+    t('a tile at the door of the site', beside(l, s), true);
+    const at = { x: l.x, y: l.y }, mp = l.mp;
+    const no = settle(l, [{ i: 0, n: 10 }], s);
+    t('Sugar short: refused, the Leader stays at the door', [no.ok, l.x, l.y, l.mp], [false, at.x, at.y, mp]);
+    t('without the door it must stand on the site', canSettle(l, [{ i: 0, n: 10 }]).ok, false);
+    G.stock.sugar = 300;
+    const yes = settle(l, [{ i: 0, n: 10 }], s);
+    t('founded from the door: the Leader stepped in and paid the way', [yes.ok, l.x, l.y, l.mp < mp, !!colonyAt(s.x, s.y)], [true, s.x, s.y, true, true]);
+    // a dwelling: taken from the door for nothing, hired from the door, the hire steps in
+    newGame({ kingdom: 'sea', difficulty: 'medium', seed: 2 });
+    clear();
+    const k = selLeader(), d = G.objects.find((o) => o.t === 'dwelling' && (k.mp = 20, beside(k, o)));
+    t('a dwelling with a door', !!d, true);
+    const dt = { x: k.x, y: k.y };
+    visitDoor(k, d);
+    t('taken from the door, the Leader stays there', [d.owner, k.x, k.y], ['player', dt.x, dt.y]);
+    d.avail = 5; G.stock.sugar = 0; G.stock.protein = 0; k.army = k.army.slice(0, 1);
+    t('nothing to pay with: refused, stays at the door', [hireAt(k, d, 2, true).ok, k.x, k.y], [false, dt.x, dt.y]);
+    G.stock.sugar = 300; G.stock.protein = 300;
+    t('hired from the door: the Leader stepped in', [hireAt(k, d, 2, true).ok, k.x, k.y, d.avail], [true, d.x, d.y, 3]);
+    return out;
+  })()`);
+  for (const [name, got, want] of res) ok(got === want, `the door "${name}": got ${got}, want ${want}`);
+  say(`the door of a site and a dwelling, the Microworld's Deep Basin — ${res.length} checks`);
+}
 // ── a careful player, weeks 1–6 on Medium ──
 // The Leader walks for real (sim/leader.js moveStep); the day: assemble, build, hire, evolve; the map: one goal at a
 // time from GOALS (a guard to beat, a tile to reach); hunters: fought when the estimate wins every try, else avoided.

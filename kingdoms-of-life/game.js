@@ -40,6 +40,7 @@ const Play = (() => {
     Start.hide();
     UI.closeAll();
     Render.reset();
+    sentTo = null;
     const l = selLeader();
     Camera.zoom = isCoarsePointer ? ZOOM_START_PHONE : ZOOM_START;
     Camera.centerOn(l.x, l.y);
@@ -83,6 +84,7 @@ const Play = (() => {
   function goTo(x, y) {
     const l = selLeader();
     Render.block = null; realmTap = null; MapTap.clear();
+    sendTo(l, x, y);
     // session 15a: a walk to another Leader ends in the meeting (arrive)
     const other = leaderAt(x, y);
     meetWith = other && other !== l ? other.id : null;
@@ -98,12 +100,37 @@ const Play = (() => {
   }
   function stopWalk() { walking = false; }
   let meetWith = null;   // session 15a: the id of the Leader a walk goes to meet
+  // the owner's note of 2026-12-26: a Leader enters the tile of a settlement site, of a dwelling or of a wild group only when
+  // it got the thing. At a site or a dwelling the walk stops at the door and the card opens there (sim/leader.js doorStep:
+  // founding or hiring steps in); a dwelling not yet the player's is taken from the door → true when it stopped
+  function atDoor(l) {
+    const obj = l.plan && objectAt(l.plan.x, l.plan.y);
+    if (!obj || !doorStep(l, obj)) return false;
+    walking = false; meetWith = null;
+    visitDoor(l, obj);
+    UI.open('object', { obj });
+    return true;
+  }
+  // a wild group beaten, joined or gone: the Leader steps onto its tile (and gathers what the battle left there) when it was
+  // sent to that very tile and the step can be made today; never into another group's zone or onto another object
+  let sentTo = null;     // the wild group the player last sent a Leader to { l, n, x, y } (ids), or null
+  function sendTo(l, x, y) { const n = neutralAt(x, y); sentTo = n ? { l: l.id, n: n.id, x, y } : null; }
+  function claim(id) {
+    const l = selLeader();
+    if (!sentTo || sentTo.l !== l.id || sentTo.n !== id || neutralAt(sentTo.x, sentTo.y) || G.battle || G.result) return;
+    const { x, y } = sentTo, o = objectAt(x, y);
+    sentTo = null;
+    if (!beside(l, { x, y }) || (o && o.t !== 'snow' && o.t !== 'humus') || colonyAt(x, y) || zoneAt(x, y)) return;
+    const p = findPath(l, x, y);
+    if (p && p.steps.length === 1 && p.steps[0].today) goTo(x, y);
+  }
   // called by the renderer each frame: one step every STEP_MS
   function onFrame(now) {
     if (BattleUI.on) return BattleUI.onFrame(now);
     if (!walking || !G) return false;
     if (now < nextStepAt) return true;
     const l = selLeader(), fx = l.x, fy = l.y;
+    if (atDoor(l)) { Render.invalidatePath(); HUD.update(); return false; }
     const r = moveStep(l);
     if (r.ok) {
       const jump = r.res && (r.res.kind === 'current' || r.res.kind === 'whirlpool' || (r.res.kind === 'raft' && !!r.res.to));
@@ -152,6 +179,7 @@ const Play = (() => {
       UI.toast(tr('{unit} swam away: your army is much stronger.', { unit: Txt.unit(n.army[0].u) }), 'good');
       Save.save();
       Render.invalidatePath();
+      claim(n.id);
       return;
     }
     UI.open('fight', { n });
@@ -243,6 +271,7 @@ const Play = (() => {
     const foe = foeAt(x, y);
     if (foe && beside(l, foe)) {
       MapTap.clear();
+      sendTo(l, x, y);
       if (G.leaders.includes(foe)) UI.open('meet', { l, m: foe }); else UI.open('fight', { n: foe });
       return;
     }
@@ -434,7 +463,7 @@ const Play = (() => {
     else if (f === 'catastrophe' && (G.pulses || []).length > pulsesSeen) showPulse(G.pulses[G.pulses.length - 1]);
   }
 
-  return { start, newGame, continueGame, toStart, goTo, tap, longPress, endDay, awaitCat, showEnd, showPulse, nextLeaderBtn, openTown, key, onFrame, arrive, showTile, hunterAttack, planTo,
+  return { start, newGame, continueGame, toStart, goTo, tap, longPress, endDay, awaitCat, claim, showEnd, showPulse, nextLeaderBtn, openTown, key, onFrame, arrive, showTile, hunterAttack, planTo,
     get walking() { return walking; }, get skipping() { return skipping; } };
 })();
 

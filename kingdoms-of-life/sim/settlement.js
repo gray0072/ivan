@@ -16,15 +16,15 @@ function siteAt(x, y) { const o = G.objects.find((s) => s.t === 'site' && s.x ==
 // the settlements (colonies that are not the capital)
 function settlements() { return G.colonies.filter((c) => !c.capital); }
 
-// the stacks of a Leader's army that can live on its tile → their indices
-function settlerStacks(leader) {
-  const cond = condAt(leader.x, leader.y);
+// the stacks of a Leader's army that can live on its tile (`at`: on that place instead, from its door) → their indices
+function settlerStacks(leader, at = leader) {
+  const cond = condAt(at.x, at.y);
   return leader.army.map((s, i) => i).filter((i) => canLive(leader.army[i], cond));
 }
 // the stacks to leave by default: every one that can live here, but the Leader keeps one (the smallest goes back
 // to it when the rest are still enough)
-function defaultSettlers(leader) {
-  const list = settlerStacks(leader);
+function defaultSettlers(leader, at) {
+  const list = settlerStacks(leader, at);
   if (list.length && list.length === leader.army.length) {
     const small = list.slice().sort((a, b) => leader.army[a].n - leader.army[b].n)[0];
     const rest = list.filter((i) => i !== small);
@@ -45,9 +45,9 @@ function lastsAt(s, biome) {
   for (let k = pulsesDone() + 1; k <= P.length; k++) { const c = condStage(biome, k); if (c && !canLive(s, c)) return false; }
   return true;
 }
-function minSettlers(leader) {
-  const A = leader.army, biome = biomeAt(leader.x, leader.y), last = (i) => (lastsAt(A[i], biome) ? 0 : 1);
-  const list = settlerStacks(leader).sort((a, b) => last(a) - last(b) || unitPower(A[a].u) - unitPower(A[b].u) || A[b].n - A[a].n);
+function minSettlers(leader, at = leader) {
+  const A = leader.army, biome = biomeAt(at.x, at.y), last = (i) => (lastsAt(A[i], biome) ? 0 : 1);
+  const list = settlerStacks(leader, at).sort((a, b) => last(a) - last(b) || unitPower(A[a].u) - unitPower(A[b].u) || A[b].n - A[a].n);
   const out = [];
   let left = SETTLE_MIN;
   for (const i of list) {
@@ -84,14 +84,15 @@ function settleCounts(leader, idx) {
 }
 
 // can the Leader found a settlement here leaving the stacks `idx` (indices of its army, or { i, n } for part of a
-// stack; default: defaultSettlers) → { ok, site, stacks, counts, n, cost } or a refusal
-function canSettle(leader, idx) {
-  const site = siteAt(leader.x, leader.y);
+// stack; default: defaultSettlers) → { ok, site, stacks, counts, n, cost } or a refusal. `door`: the site the Leader stands
+// beside (sim/leader.js doorStep): it founds from there and steps in as it does
+function canSettle(leader, idx, door) {
+  const site = door && doorStep(leader, door) ? door : siteAt(leader.x, leader.y);
   if (!site) return refuse('Stand on a settlement site to start a settlement.');
   if (colonyAt(site.x, site.y)) return refuse('There is a settlement here already.', {}, { done: true });
   const biome = biomeAt(site.x, site.y), cond = condAt(site.x, site.y);
-  if (!settlerStacks(leader).length) return noSettlers(biome, cond);
-  const counts = settleCounts(leader, idx === undefined ? defaultSettlers(leader) : idx);
+  if (!settlerStacks(leader, site).length) return noSettlers(biome, cond);
+  const counts = settleCounts(leader, idx === undefined ? defaultSettlers(leader, site) : idx);
   idx = Object.keys(counts).map(Number);
   for (const i of idx) {
     if (!canLive(leader.army[i], cond)) return refuse('{unit} cannot live in the {biome}: it needs {cond}.', { unit: leader.army[i].u, biome, cond });
@@ -111,9 +112,10 @@ function canSettle(leader, idx) {
 }
 
 // founds the settlement: the stacks leave the army for its garrison, the Sugar is paid
-function settle(leader, idx) {
-  const r = canSettle(leader, idx);
+function settle(leader, idx, door) {
+  const r = canSettle(leader, idx, door);
   if (!r.ok) { GameEvents.emit('refused', r); return r; }
+  if (door) stepIn(leader, door);
   pay(r.cost);
   G.settledN = (G.settledN || 0) + 1;
   const col = { id: 'set' + G.settledN, x: r.site.x, y: r.site.y, capital: false, site: r.site.id, b: {}, avail: {}, garrison: [], builtDay: 0, day: G.day };

@@ -93,6 +93,7 @@ const TRADE_RATE = 2;                   // the Metabolism Exchange gives this ma
 // the value of one of each thing at the Metabolism Exchange, in carbon atoms: an atom by its rarity, a molecule by the
 // atoms of its recipe (data/processes.js: sugar 6 C, protein 2 C + 1 N, DNA 10 C + 5 N + 1 P)
 const TRADE_VALUE = { C: 1, N: 2, P: 6, sugar: 6, protein: 4, dna: 26 };
+const TRADE_STEP = 10;                  // the Exchange's middle button gets at least this many units at once
 const TRADE_GOODS = ['C', 'N', 'P', 'sugar', 'protein'];   // what the Exchange trades (DNA is not traded)
 const PROCESS_SHARE = true;             // short of atoms, each process gets its share of the capacity (spec/life.md)
 const BIOCHEM_BONUS = [0, 0.15, 0.3, 0.5];   // the Biochemistry skill's level (0–3): processes where its Leader stands × (1 + this)

@@ -132,7 +132,7 @@ const Cards = (() => {
       if (col) {
         title = tr('Settlement');
         decision = '<div class="decide"><button class="btn primary" data-act="colony">' + tr('Open') + '</button></div>';
-      } else if (l.x === obj.x && l.y === obj.y && !guard) {
+      } else if (atPlace(l, obj) && !guard) {   // (on it, or at its door: sim/leader.js doorStep)
         title = tr('Start a settlement');
         decision = settleBlock(l, obj, cond);
       }
@@ -151,10 +151,10 @@ const Cards = (() => {
           if (threatStep(biome, k) !== 'yellow') continue;
           fate = line(tr('On day {d} ({cat}) the {biome} becomes {c}: only creatures that live in it stay here.', { d: pulseDay(k - 1), cat: catLow(tr(P[k - 1].name)), biome: Txt.biome(biome), c: Txt.condWords(condStage(biome, k)) }), 'warn') + fate;
         }
-        if (l.x === obj.x && l.y === obj.y && !guard) decision = fate + decision; else body += fate;
+        if (atPlace(l, obj) && !guard) decision = fate + decision; else body += fate;
       }
       if (!col) body += line(tr('Conditions here: {c}.', { c: Txt.condWords(cond) }));
-      if (!col && !(l.x === obj.x && l.y === obj.y)) {
+      if (!col && (guard || !atPlace(l, obj))) {
         body += line(who.length ? tr('Can live here: {list}.', { list: who.map((s) => Txt.stack(s)).join(', ') }) : tr('Nobody in the army can live here yet.'), who.length ? 'ok' : 'warn');
         if (!who.length) { const r = noSettlers(biome, cond); body += line(Txt.why(r), 'grey') + (r.go ? '<div class="decide">' + wayBtn(r.go) + '</div>' : ''); }
       }
@@ -208,7 +208,7 @@ const Cards = (() => {
       title = tr(K.name);
       if (obj.owner === 'player') {
         body += line(K.divide ? tr('Yours: {n} wait here, the cells divide into {g} more every week.', { n: obj.avail || 0, g }) : tr('Yours: {n} wait here, {g} more bud off every week.', { n: obj.avail || 0, g }), 'ok');
-        if (l.x === obj.x && l.y === obj.y) decision = dwellingBlock(l, obj);
+        if (atPlace(l, obj)) decision = dwellingBlock(l, obj);
         else body += line(tr('A Leader standing on it hires them into its army.'), 'grey');
       } else body += line(K.divide ? tr('Stand a Leader on it to make it yours: then the cells divide into {g} new {unit} every week, to hire for Protein and Sugar.', { g, unit: Txt.unit(u) })
         : tr('Stand a Leader on it to make it yours: then {g} {unit} bud off every week, to hire for Protein and Sugar.', { g, unit: Txt.unit(u) }));
@@ -232,7 +232,7 @@ const Cards = (() => {
       setKeep: () => { keepOne(selLeader()); UI.refresh(); },
       setAll: (b) => { const i = +b.dataset.i, st = selLeader().army[i]; settlePick.n[i] = (settlePick.n[i] || 0) < st.n ? st.n : 0; UI.refresh(); },
       settle: () => {
-        const r = settle(selLeader(), settleList());
+        const r = settle(selLeader(), settleList(), obj);
         if (!r.ok) { UI.toast(Txt.why(r), 'warn'); return; }
         settlePick = { key: '', n: {} };
         Save.save(); HUD.update(); Render.reset();
@@ -268,10 +268,10 @@ const Cards = (() => {
       dwInc: () => { dwPick.n = Math.min(maxHireAt(obj), dwPick.n + 1); UI.refresh(); },
       dwMax: () => { dwPick.n = maxHireAt(obj); UI.refresh(); },
       dwHire: () => {
-        const r = hireAt(selLeader(), obj, dwPick.n);
+        const r = hireAt(selLeader(), obj, dwPick.n, true);
         if (!r.ok) { UI.toast(Txt.why(r), 'warn'); return; }
         dwPick = { key: '', n: 0 };
-        Save.save(); HUD.update(); UI.refresh();
+        Save.save(); HUD.update(); Render.invalidatePath(); UI.refresh();
       }
     });
     return { html: head(p, title, sub) + decision + body, cls: obj.t === 'site' || obj.t === 'dwelling' ? 'wide' : '', actions: acts, onOpen: (win) => { drawPics(win); Troops.draw(win); wireSettle(win); wireDwelling(win, obj); } };
@@ -283,7 +283,7 @@ const Cards = (() => {
     const u = obj.unit, max = maxHireAt(obj), key = l.id + ':' + obj.id + ':' + (obj.avail || 0);
     if (dwPick.key !== key) dwPick = { key, n: max };
     dwPick.n = Math.max(max ? 1 : 0, Math.min(max, dwPick.n));
-    const n = dwPick.n, r = canHireAt(l, obj, Math.max(1, n));
+    const n = dwPick.n, r = canHireAt(l, obj, Math.max(1, n), true);
     let html = '<div class="hireBox">' + Troops.unitPic(u, 56) + '<div class="hMain">';
     html += '<div class="hTop"><span>' + tr('Here: {n}', { n: obj.avail || 0 }) + '</span><span>' + tr('each {cost}', { cost: Txt.atoms(unitPrice(u)) }) + '</span></div>';
     if (max > 0) {
@@ -325,8 +325,8 @@ const Cards = (() => {
     // and the card refused with no way out)
     const key = l.id + ':' + obj.id + ':' + cond.join('+') + ':' + l.army.map((s) => s.u + s.v + s.n).join(',');
     // (session 15b, owner's note 2: the first offer is SETTLE_MIN of the weakest creatures that can live here)
-    if (settlePick.key !== key) { settlePick = { key, n: {} }; for (const e of minSettlers(l)) settlePick.n[e.i] = e.n; keepOne(l); }
-    if (!settlerStacks(l).length) {
+    if (settlePick.key !== key) { settlePick = { key, n: {} }; for (const e of minSettlers(l, obj)) settlePick.n[e.i] = e.n; keepOne(l); }
+    if (!settlerStacks(l, obj).length) {
       const r = noSettlers(biomeAt(obj.x, obj.y), cond);
       return '<p class="warn">' + Txt.why(r) + '</p>' + (r.go ? '<div class="decide">' + wayBtn(r.go) + '</div>' : '');
     }
@@ -341,7 +341,7 @@ const Cards = (() => {
           '<button class="btn small" data-act="setAll" data-i="' + i + '">' + (k < s.n ? tr('All') : tr('None')) + '</button>' : '') + '</div>';
     });
     html += '</div>';
-    const r = canSettle(l, settleList());
+    const r = canSettle(l, settleList(), obj);
     if (r.ok) html += '<div class="decide"><button class="btn primary" data-act="settle">' + tr('Start the settlement') + '</button><span class="cost">' + Txt.atoms(r.cost) + ' · ' + tr('{n} creatures stay', { n: r.n }) + '</span></div>';
     // (session 11i: the whole army picked — the Leader keeps one: one button leaves one creature with it)
     else if (r.keep) html += '<div class="decide"><span class="warn">' + Txt.why(r) + '</span><button class="btn primary" data-act="setKeep">' + tr('Keep one with the Leader') + '</button></div>';
@@ -531,7 +531,10 @@ const Cards = (() => {
   // session 15c (the owner's note 10): each line's number is the net of the day — what comes in minus what the
   // buildings use at night (sim/economy.js dayFlows) — and its "i" opens the line: who makes how much and who uses how
   // much where, each from the biggest
+  // (a line opened stays open only while the card is on screen: a new opening shows the plain list)
   let flowOpen = null;
+  GameEvents.on('uiClose', () => { flowOpen = null; });
+  GameEvents.on('uiOpen', ({ name, refresh }) => { if (name !== 'stock' || !refresh) flowOpen = null; });
   function flowWho(e) {
     // (session 16c: warm blood's night food, "Warm blood: <colony or Leader>", ui/climate.js)
     if (e.warm && typeof ClimateUI !== 'undefined') return ClimateUI.flowWho(e);

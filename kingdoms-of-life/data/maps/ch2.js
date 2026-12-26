@@ -105,7 +105,8 @@ const MAP_CH2 = {
   // session 11g2 (docs/balance.md › Session 11g2): `nFor` per kingdom (read by sim/state.js stackN) — the land guards of
   // the Forest and the Upland weaker for the Arthropods (all three of their biomes are on land, one Leader for them), the
   // first Swamp guard and the Limestone guard weaker for the Sea Dwellers, the Swamp guard stronger for the Microworld
-  // (session 11j: 10 → 16 for the Microworld, with the dearer bacteria and Sugar 35 at the start; docs/balance.md › Session 11j)
+  // (session 11j: 10 → 16 for the Microworld, with the dearer bacteria and Sugar 35 at the start; docs/balance.md › Session 11j);
+  // the Deep Basin's guards stronger for the Microworld since its chytrid can live there (docs/balance.md › The Microworld in the Deep Basin)
   neutrals: [
     // near: weaker than the starting army
     { id: 'gUp', x: 10, y: 10, army: [{ u: 'cephalaspis', n: 8 }], guards: 'srcUp' },
@@ -127,8 +128,8 @@ const MAP_CH2 = {
     { id: 'gShoal', x: 12, y: 4, army: [{ u: 'cephalaspis', n: 10 }], guards: 'dwShoal' },
     { id: 'gLitterDw', x: 20, y: 7, army: [{ u: 'springtail', n: 10 }], guards: 'dwLitter' },
     // far: strong
-    { id: 'gDeep1', x: 3, y: 6, army: [{ u: 'stethacanthus', n: 6 }], guards: 'siteDeep1' },
-    { id: 'gDeep2', x: 2, y: 24, army: [{ u: 'coccosteus', n: 5 }], alt: [{ u: 'eurypterus', n: 5 }], guards: 'siteDeep2' },
+    { id: 'gDeep1', x: 3, y: 6, army: [{ u: 'stethacanthus', n: 6, nFor: { micro: 11 } }], guards: 'siteDeep1' },
+    { id: 'gDeep2', x: 2, y: 24, army: [{ u: 'coccosteus', n: 5, nFor: { micro: 9 } }], alt: [{ u: 'eurypterus', n: 5, nFor: { micro: 9 } }], guards: 'siteDeep2' },
     { id: 'gCoastS', x: 15, y: 24, army: [{ u: 'trigonotarbid', n: 10 }], alt: [{ u: 'centipede', n: 16 }], guards: 'siteCoastS' },
     { id: 'gForest2', x: 23, y: 22, army: [{ u: 'eoarthropleura', n: 12 }], alt: [{ u: 'centipede', n: 14, nFor: { arthropods: 11 } }], guards: 'siteForest2' },
     { id: 'gHaem', x: 31, y: 19, army: [{ u: 'tiktaalik', n: 6 }], alt: [{ u: 'bothriolepis', n: 14 }], guards: 'bpHaem' },

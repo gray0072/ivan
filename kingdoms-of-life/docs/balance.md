@@ -1286,6 +1286,19 @@ A second balance session for chapters 4 and 5, from where "Balance 4-5" stopped 
 - **Chapter 5: Flora 58 / 25 %, decent 83 %**: Flora's plants beat a forest guard only late, so the numbers that lift good lift lateDark as much (the tries above); a Flora-only lever (cheaper plants in chapter 5, or a forest site whose guard does not wait for the dark) is the next step.
 - **Run time**: the chapter 4 table ran 59 minutes, the chapter 5 table 69 minutes, on a machine shared with session 16g.
 
+### The Microworld in the Deep Basin (chapter 2, 2026-12-26)
+
+The owner: "the depths cannot be settled as the Microworld". True: no creature of its chapter 2 line tolerated ⬇, and the capital's Nests give only that line. The chytrid (level 3, before it evolves into the root fungus) now has ⬇ in its `tol`; real chytrids live in deep-sea mud. `tools/bot.js --ch 2 --kingdom micro`, 24 seeds:
+
+| the Deep Basin's guards for the Microworld (`gDeep1` / `gDeep2`) | good Medium | good Hard | decent Medium | decent Hard |
+|---|---|---|---|---|
+| before (no ⬇) | 83 % | 67 % | 100 % | 75 % |
+| 6 / 5, as the other kingdoms | 83 % | 96 % | 100 % | 100 % |
+| **11 / 9 (taken)** | 83 % | 71 % | 100 % | 100 % |
+| 16 / 13 | 83 % | 67 % | 100 % | 92 % |
+
+16 / 13 made the good bot leave the depths alone, so 11 / 9 stays. Still above the goals, as before: good Hard (15–60 %) and decent Medium (20–50 %); decent Hard went up from 75 % to 100 %. Lazy and passive never win.
+
 <!-- mistakes -->
 
 ## Mistakes: can a child still win after them

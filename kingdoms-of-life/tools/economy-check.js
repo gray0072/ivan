@@ -472,6 +472,28 @@ var FIRE_RISK_O2;
   for (const b of res.bad) { console.log('FAIL ' + b); failed = true; }
 }
 
+// ── the names of the colonies (data/colonynames.js): every kingdom has more of them than a map has places for a colony,
+// none twice, in every language ──
+{
+  const res = JSON.parse(load().run(`(() => {
+    const bad = [];
+    let most = 0;
+    for (const id in MAPS) most = Math.max(most, 1 + (MAPS[id].objects || []).filter((o) => o.t === 'site').length);
+    for (const k in KINGDOMS) {
+      if (!Object.values(CHAPTERS).some((c) => (c.kingdoms || []).includes(k))) continue;   // (not a player's kingdom)
+      const L = COLONY_NAMES[k] || [];
+      if (L.length < Math.max(20, most)) bad.push(k + ': ' + L.length + ' names, wanted ' + Math.max(20, most));
+      for (const [lang, D] of [['en', null], ['ru', TEXT_RU], ['sv', TEXT_SV]]) {
+        const w = L.map((n) => D ? D[n] : n);
+        if (w.some((x) => !x) || new Set(w).size !== w.length) bad.push(k + ' ' + lang + ': a name is missing or comes twice: ' + w.filter((x, i) => !x || w.indexOf(x) !== i).join(', '));
+      }
+    }
+    return JSON.stringify({ bad, most });
+  })()`));
+  console.log('\n== the names of the colonies: enough for ' + res.most + ' colonies in every kingdom, none twice');
+  for (const b of res.bad) { console.log('FAIL ' + b); failed = true; }
+}
+
 // ── session 16c (spec/chapter6.md › 6.8, 9.2): warm blood eats Sugar every night ──
 // Chapter 6 on Medium, a Leader with chapter 5's start army of Mammals (20 lemmings, 8 northern bats: 0.7 Sugar a night)
 // and the capital's garrison of 8 mammoths (3.2): for 14 nights each army and garrison pays its food (round(food × 14)

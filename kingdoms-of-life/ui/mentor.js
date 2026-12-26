@@ -753,7 +753,7 @@ const Mentor = (() => {
         if (l.x === cap.x && l.y === cap.y) return town(tr('Take the settlers into the Leader\'s army'), () => UI.open('colony', { col: cap }));
         return walk(cap, tr('Swim home: the settlers wait in the capital'));
       }
-      if (site && l.x === site.x && l.y === site.y) return { text: tr('Start the settlement here'), tile: tileOf(site), go: () => UI.open('object', { obj: site }) };
+      if (site && atPlace(l, site)) return { text: tr('Start the settlement here'), tile: tileOf(site), go: () => UI.open('object', { obj: site }) };
       return walk(site, tr(st.text, { biome: Txt.biome(site ? biomeAt(site.x, site.y) : s ? s.biome : 'equator') }));
     }
     const sc = survivalCount();
@@ -797,7 +797,7 @@ const Mentor = (() => {
         if (atHome) return nestWay(Object.assign({}, plan, { kind: 'hire' }), tr('Hire more land creatures: the guard of the site is strong'));
         return walk(cap, tr('Go home and hire more land creatures: the guard of the site is strong'));
       }
-      if (l.x === site.x && l.y === site.y) return { text: tr('Found the colony here'), tile: tileOf(site), go: () => UI.open('object', { obj: site }) };
+      if (atPlace(l, site)) return { text: tr('Found the colony here'), tile: tileOf(site), go: () => UI.open('object', { obj: site }) };
       return walk(site, tr(st.text, { biome: Txt.biome(plan.biome) }));
     }
     if (st.id === 'water') return asm('water');
@@ -1034,10 +1034,10 @@ const Mentor = (() => {
         if (atHome) return nestWay(Object.assign({}, p, { kind: 'hire' }), tr('Hire more settlers: the guard of the site is strong'));
         return walk(cap, tr('Go home and hire more settlers: the guard of the site is strong'));
       }
-      if (l.x === site.x && l.y === site.y) {
+      if (atPlace(l, site)) {
         // (session 16h, the chapter 6 playtest: "Found the colony here" while the card said "Needs 10 🍬: short of 2" —
         // warm blood had eaten the Sugar: the line says the shortage and leads to its way)
-        const r = canSettle(l, minSettlers(l));
+        const r = canSettle(l, minSettlers(l, site), site);
         if (!r.ok && r.missing) return { text: tr('Found the colony here') + ' — ' + Txt.why(r), tile: tileOf(site), go: () => (r.go ? ColonyUI.go(r.go) : UI.open('object', { obj: site })) };
         return { text: tr('Found the colony here'), tile: tileOf(site), go: () => UI.open('object', { obj: site }) };
       }
@@ -1068,9 +1068,25 @@ const Mentor = (() => {
     bar.hidden = false;
     // (session 14h: a toast placed under the HUD before the line came or grew to two lines would lie under it now)
     if (bar.offsetHeight !== h0 && UI.placeToasts) UI.placeToasts();
-    if (t.dom) { const el = document.querySelector(t.dom); if (el) el.classList.add('tutGlow'); Render.mark = null; } else Render.mark = t.tile || null;
+    // (the Town button glows only for a step that can be done there now: it glowed for days over an empty Nest or short
+    // Sugar, and the owner asked why)
+    const glow = t.dom && (t.dom !== '#townBtn' || townReady(t));
+    if (t.dom) { const el = glow ? document.querySelector(t.dom) : null; if (el) el.classList.add('tutGlow'); Render.mark = null; } else Render.mark = t.tile || null;
   }
   function init() { const bar = $('tutBar'); if (bar) bar.addEventListener('click', (e) => { if (e.target.closest('.tutSkip')) skip(); else if (tutGo) tutGo(); }); }
+
+  // can a step of the Town button be done now: build, open a variant, hire; any other one (move creatures) always
+  function townReady(t) {
+    const a = t.act;
+    if (!a) return true;
+    const col = colonyById(a.col) || capital();
+    if (a.build) return canBuild(col, a.build).ok;
+    if (a.evolve) return canEvolve(a.evolve, a.kind).ok;
+    if (a.hire) return canHire(col, a.hire, 1, a.v, a.to).ok;
+    return true;
+  }
+  // the step the Town button glows for now, or null (the colonies list's top line, ui/colony.js)
+  function townStep() { const t = tutTarget(); return t && t.dom === '#townBtn' && townReady(t) ? t : null; }
 
   // the tutorial's line now → { step, text, dom | tile, go } or null (tools/newbie-check.js)
   function tutTarget() { const st = tutStep(); return st ? Object.assign({ step: st.id }, target(st)) : null; }
@@ -1133,7 +1149,7 @@ const Mentor = (() => {
   });
   GameEvents.on('pulse', (rec) => { if (G && G.chapter === 3 && rec && rec.k === 1 && capitalSafe(1)) say('pulse1Dry', { n: SETTLE_MIN }, () => ColonyUI.go(airGo(condAfter(biomeAt(capital().x, capital().y))))); });
 
-  return { id, pick, faces, face, say, inline, catLine, check, shortage, bubble, updateTut, init, tutStep, tutTarget, skip, line, landWalker,
+  return { id, pick, faces, face, say, inline, catLine, check, shortage, bubble, updateTut, init, tutStep, tutTarget, townStep, skip, line, landWalker,
     plan: () => (G && G.chapter === 2 ? landPlan() : settlers()), landPlan: () => landPlan(), landCol: () => landCol(), homeAir: () => homeAir(), airGo, landGo, landLate, homeGo,
     homeDry: () => homeDry(), dryWay, homePlan: () => homePlan(), walker4, homeCol4: () => homeCol4(), homeTown4: () => homeTown4(), townCol: () => townCol(), homeCol5: () => homeCol5(), capitalDark: () => capitalDark(), homeCol6: () => homeCol6(), capitalIce: () => capitalIce(), get on() { return on(); } };
 })();

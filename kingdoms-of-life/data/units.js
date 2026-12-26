@@ -259,9 +259,9 @@ const UNITS = {
     att: 4, def: 8, dmg: [2, 4], hp: 22, speed: 3, growth: 10, cost: { protein: 2, sugar: 2 }, shots: 0, traits: ['tough', 'sugarDaily'], shape: 'crust',
     variants: { env: 'coldTolerance', combat: 'acidSecretion' },
     fact: 'Two living things in one: a fungus gives the house, an alga inside makes the sugar. Lichens grow on bare rock.' },
-  chytrid: { chapter: 2, kingdom: 'micro', tier: 3, form: 'base', dev: 'rootFungus', name: 'Chytrid', era: [410, 0], link: 'D', body: 'neutral', tol: ['water', 'stagnant'], o2: 0,
+  chytrid: { chapter: 2, kingdom: 'micro', tier: 3, form: 'base', dev: 'rootFungus', name: 'Chytrid', era: [410, 0], link: 'D', body: 'neutral', tol: ['water', 'stagnant', 'depth'], o2: 0,
     att: 7, def: 6, dmg: [4, 7], hp: 22, speed: 5, growth: 6, cost: { protein: 3, sugar: 2.5 }, shots: 0, traits: ['decomposer'], shape: 'spore',
-    fact: 'A tiny water fungus. Its spores swim with a tail.' },
+    fact: 'A tiny water fungus. Its spores swim with a tail. Chytrids live even in the mud of the deep sea.' },
   rootFungus: { chapter: 2, kingdom: 'micro', tier: 3, form: 'dev', base: 'chytrid', rel: 'group', name: 'Root fungus', era: [407, 0], link: 'D', body: 'neutral', tol: ['land'], o2: 0,
     att: 9, def: 9, dmg: [5, 9], hp: 30, speed: 4, growth: 6, cost: { protein: 3.9, sugar: 3.3 }, shots: 0, traits: ['decomposer', 'web'], shape: 'threads',
     variants: { env: 'waterSaving', combat: 'venom' },
@@ -1233,4 +1233,23 @@ const TRAIT_TEXT = {
   nest: { text: 'In its nest: +{n} Defence while it has not moved in this battle.', params: () => ({ n: NEST_DEF }) },
   feed: { text: 'Food for the others: each own stack next to it gets back {n} lost creature at the start of its turn.', params: () => ({ n: FEED_N }) },
   ambush: { text: 'Ambush: its first strike in a battle goes through all Defence.', params: () => ({}) }
+};
+
+// What the other traits do, one line each: the evolution card names the abilities a developed form loses and gains
+// (ui/evolution.js abilities). They are not on the creature's card, where TRAIT_TEXT's lines stand. A trait without a line
+// here or above is only a word for the creature's numbers (tough, fast, slow, cheap, armour), which the card's table shows.
+const ABILITY_TEXT = {
+  decomposer: { text: 'Breaks down the dead: Marine Snow or Humus after a battle × {x}.', params: () => ({ x: fmtDec(DECOMPOSER_SNOW_MULT) }) },
+  doubleStrike: { text: 'Strikes twice.', params: () => ({}) },
+  noRetaliation: { text: 'Holds its prey: the enemy cannot strike back.', params: () => ({}) },
+  rollUp: { text: 'Rolls up: Defend gives +{n} % Defence, not {m} %.', params: () => ({ n: ROLLUP_DEFEND_PCT, m: DEFEND_PCT }) },
+  pierce: { text: 'Its strike also hits the enemy behind the target.', params: () => ({}) },
+  lunge: { text: 'Every {n} rounds it strikes an enemy anywhere on the field.', params: () => ({ n: LUNGE_EVERY }) },
+  spines: { get text() { return ADAPTATIONS.spines.text; }, params: () => ({}) },
+  venom: { get text() { return ADAPTATIONS.venom.text; }, params: () => ({}) },
+  regen10: { text: 'Grows back {p} % of its Health at the start of its turn.', params: () => ({ p: Math.round(REGEN_SHARE * 100) }) },
+  shooterRegrow: { text: 'Grows back {p} % of the lost Health at the start of its turn.', params: () => ({ p: Math.round(REGROW_SHARE * 100) }) },
+  sugarDaily: { text: '+{n} Sugar a day for each one in a Leader\'s army.', params: () => ({ n: SUGAR_DAILY }) },
+  rotWood: { text: 'In a colony\'s garrison: Peat, litter, Humus and Charcoal near it give × {x} atoms.', params: () => ({ x: ROT_WOOD_MULT }) },
+  waterRoots: { chapter: 4, text: '{k} of them in the garrison of a land colony bring +{n} Water a day.', params: () => ({ k: WATER_ROOTS_MIN, n: WATER_ROOTS }) }
 };

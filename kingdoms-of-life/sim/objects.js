@@ -73,11 +73,12 @@ function maxHireAt(obj) {
   return Math.max(0, Math.min(obj.avail || 0, Math.floor((G.stock.protein + 1e-9) / c.protein), Math.floor((G.stock.sugar + 1e-9) / c.sugar)));
 }
 // can the Leader standing on the dwelling hire n of its creatures → { ok, u, n, cost } or a refusal
-function canHireAt(leader, obj, n) {
+// `door`: a Leader beside it may hire too, and steps onto it as it does (sim/leader.js doorStep)
+function canHireAt(leader, obj, n, door) {
   if (!obj || obj.t !== 'dwelling') return refuse('Nobody to hire here.');
   const u = obj.unit;
   if (guardOf(obj)) return refuse('Beat the guard first.', {}, { go: { kind: 'tile', x: obj.x, y: obj.y } });
-  if (!onTile(leader, obj)) return notHere(obj);
+  if (!onTile(leader, obj) && !(door && doorStep(leader, obj))) return notHere(obj);
   if (obj.owner !== 'player') return refuse('Stand your Leader on it first.', {}, { go: { kind: 'tile', x: obj.x, y: obj.y } });
   const have = obj.avail || 0;
   if (!have) {
@@ -101,9 +102,10 @@ function canHireAt(leader, obj, n) {
   }
   return { ok: true, u, n, cost };
 }
-function hireAt(leader, obj, n) {
-  const r = canHireAt(leader, obj, n);
+function hireAt(leader, obj, n, door) {
+  const r = canHireAt(leader, obj, n, door);
   if (!r.ok) return r;
+  if (door) stepIn(leader, obj);
   pay(r.cost);
   obj.avail -= r.n;
   addStack(leader.army, makeStack(r.u, r.n));

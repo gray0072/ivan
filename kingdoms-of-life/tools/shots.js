@@ -3056,6 +3056,7 @@ async function c15({ phone, ev, ev0, sleep, log, tap, snap }) {
       await sleep(400);
       await tapAt('#townBtn');
       if (!(await ev0(`!!document.querySelector('#win .colTabs')`))) log('ERROR the Town button with two colonies did not open the list');
+      if (!(await ev0(`!!document.querySelector('#win .colList.tiles')`))) log('ERROR the colonies list did not open on its Overview');
       await snap('c15-list-' + t);
       await tapAt('#win [data-act=ltab][data-t=gar]');
       await snap('c15-list-gar-' + t);

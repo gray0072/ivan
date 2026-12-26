@@ -409,7 +409,12 @@ sub { font-size: 0.72em; line-height: 0; }
 .mutTag { color: #ffd54a; font-weight: 700; font-size: 13px; }
 .evoTbl th { font-size: 13px; font-weight: 600; text-align: right; padding: 2px 4px; color: #dce9f3; }
 .evoTbl th:first-child { text-align: left; }
-.evoTbl td.ok { font-weight: 700; }
+.evoTbl td.ok, .evoTbl td.warn { font-weight: 700; }
+/* what the developed form loses (red) and gains (green) against the base form */
+.evoChg { margin: 4px 0; padding: 4px 10px; border-radius: 10px; font-size: 14px; border-left: 4px solid #5fd69b; background: rgba(47,163,107,0.12); }
+.evoChg.lose { border-left-color: #ff8a65; background: rgba(255,112,67,0.14); color: #ffd9cc; }
+.evoCard .evoChg { margin: 0; padding: 3px 8px; }
+.evoChg b { font-size: inherit; }
 .cardHead .farrow { margin: 0 -6px; }
 .btn.small.evo { background: rgba(255,255,255,0.06); white-space: nowrap; }
 .btn.small.evo.mut { border-color: #ffd54a; background: rgba(255,213,74,0.16); }
@@ -941,6 +946,8 @@ body.catShowOn #hud, body.catShowOn #tools, body.catShowOn #toast, body.catShowO
 .colRow .colInfo .cu .pic { background: none; }
 .colRow .colInfo .atomBall { width: 18px; height: 18px; font-size: 11px; }
 .colsWin .colList, .tCard .colList { grid-template-columns: 1fr; }
+/* its Overview tab: small tiles side by side, so that the most colonies fit without scrolling */
+.colsWin .colList.tiles, .tCard .colList.tiles { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
 .win.stockWin .panel { width: 620px; }
 /* session 15b (owner's notes 3, 11, 14–16): a slot's level digit (bottom left), the signs it tolerates (top right,
    left of the bar) and its strength bar (right edge, against the strongest stack of the window's rows); the Info /

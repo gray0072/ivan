@@ -204,11 +204,11 @@ Play style: masters of the water roads (the river, the swamp, the deep). Their o
 |---|---|---|---|---|---|---|---|
 | 1 | Bacterium (as in chapter 1) → soil bacterium (takes nitrogen from the air) | 💧 → 💧🐾 | D | neutral | ◌ | cheap, very many; decomposer; *new* nitrogen fixing: a colony with 20 or more of them in its garrison makes +2 N a day | Water Saving (spores) / Camouflage |
 | 2 | Chlamydomonas (as in chapter 1) → **lichen** (an alga living inside a fungus: a partnership) | 💧 → 🐾 | 1 | neutral | — → ☀ | fast → slow and tough; in a Leader's army +1 Sugar a night | Cold Tolerance / Acid Secretion (lichens really dissolve rock with acids) |
-| 3 | Chytrid (a water fungus) → root fungus (threads in the soil that live with plant roots) | 💧 → 🐾 | D | neutral | ◌ → — | decomposer → *new* web of threads: an enemy next to it has −1 Speed | Water Saving / Venom |
+| 3 | Chytrid (a water fungus) → root fungus (threads in the soil that live with plant roots) | 💧 → 🐾 | D | neutral | ◌ ⬇ → — | decomposer → *new* web of threads: an enemy next to it has −1 Speed | Water Saving / Venom |
 | 4 | Paramecium → Stentor (as in chapter 1) | 💧 | 2 | neutral | — | shooter | Thrifty Breathing / Keen Eyes |
 | 5 | Nematothallus (a crust on wet ground) → **Prototaxites** (a trunk 8 m high) | 🐾 | D | neutral | — | slow → does not move; each turn sends out soil bacteria (as the stromatolite); in a land colony's garrison Humus gives twice the atoms | Water Saving / Acid Secretion |
 
-Play style: the cheapest way onto land (level 1) and the only kingdom for which the Dry Upland is easy (the lichen). Weak in open battle, as in chapter 1. The atlas is honest about two things: fungi are not single cells (they are grouped here as the school does, as micro-organisms and decomposers), and nobody is sure what Prototaxites was.
+Play style: the cheapest way onto land (level 1) and the only kingdom for which the Dry Upland is easy (the lichen). The chytrid settles the Deep Basin, before the pulses and after them; the root fungus does not, and the evolution card says so. Weak in open battle, as in chapter 1. The atlas is honest about two things: fungi are not single cells (they are grouped here as the school does, as micro-organisms and decomposers), and nobody is sure what Prototaxites was.
 
 ### 6.5 Draft numbers (the style of `data/units.js`)
 
@@ -295,9 +295,9 @@ Only new units. `realm` is not a field: it is `water` / `land` in `tol`. Every u
     att: 4, def: 8, dmg: [2, 4], hp: 22, speed: 3, growth: 10, cost: { protein: 2, sugar: 2 }, shots: 0, traits: ['tough', 'sugarDaily'], shape: 'crust',
     variants: { env: 'coldTolerance', combat: 'acidSecretion' },
     fact: 'Two living things in one: a fungus gives the house, an alga inside makes the sugar. Lichens grow on bare rock.' },
-  chytrid: { kingdom: 'micro', tier: 3, form: 'base', name: 'Chytrid', era: [410, 0], link: 'D', body: 'neutral', tol: ['water', 'stagnant'], o2: 0,
+  chytrid: { kingdom: 'micro', tier: 3, form: 'base', name: 'Chytrid', era: [410, 0], link: 'D', body: 'neutral', tol: ['water', 'stagnant', 'depth'], o2: 0,
     att: 7, def: 6, dmg: [4, 7], hp: 22, speed: 5, growth: 6, cost: { protein: 3, sugar: 2.5 }, shots: 0, traits: ['decomposer'], shape: 'spore',
-    fact: 'A tiny water fungus. Its spores swim with a tail.' },
+    fact: 'A tiny water fungus. Its spores swim with a tail. Chytrids live even in the mud of the deep sea.' },
   rootFungus: { kingdom: 'micro', tier: 3, form: 'dev', rel: 'group', name: 'Root fungus', era: [407, 0], link: 'D', body: 'neutral', tol: ['land'], o2: 0,
     att: 9, def: 9, dmg: [5, 9], hp: 30, speed: 4, growth: 6, cost: { protein: 3.9, sugar: 3.3 }, shots: 0, traits: ['decomposer', 'web'], shape: 'threads',
     variants: { env: 'waterSaving', combat: 'venom' },

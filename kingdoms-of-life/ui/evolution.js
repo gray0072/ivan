@@ -5,6 +5,8 @@
 //   - `evolve` ({ tier, back }): a Nest's Evolution. The decision first: the two variants of the developed form side by
 //     side, each with what it changes (the condition it tolerates and where that lets it live now and after the
 //     catastrophe, or its combat change), its DNA and its Open button (a refusal names the figure and the way out);
+//     above them what both variants lose (red) and gain (green) against the base form: the conditions it tolerated, the
+//     biomes it lived in, its shots, its abilities (`changes`); what only one of them loses is in its own card;
 //     the mutation of the week marked. Below: a table of the base form against both variants (rule 9), one fact line
 //     about the real animal, and the lesson "living creatures do not change, new generations do". A developed form
 //     of a later era shows its grey line instead;
@@ -28,6 +30,33 @@ const EvoUI = (() => {
     }
     return { now, after };
   }
+
+  // What a variant's developed form loses and gains against the base form: conditions (a realm too), biomes of this map
+  // it can no longer live in (now; after the catastrophe), its shots, the traits that do something. `gain` leaves out the
+  // condition of the environment variant: its own card says it (changeText)
+  function changes(base, dev, v) {
+    const B = UNITS[base], D = UNITS[dev], bt = tolOf(base), dt = tolOf(dev, v), out = { lose: [], gain: [] };
+    const words = (l) => l.map((c) => CONDITIONS[c].icon + ' ' + tr(CONDITIONS[c].name).toLowerCase()).join(', ');
+    const lost = shownConds(bt.filter((c) => !dt.includes(c))), got = shownConds(tolOf(dev).filter((c) => !bt.includes(c)));
+    if (lost.length) out.lose.push(tr('No longer tolerates: {list}.', { list: words(lost) }));
+    const now = [], after = [];
+    for (const b of mapBiomes()) {
+      if (BIOMES[b].impassable) continue;
+      if (canLive(base, null, BIOMES[b].cond) && !canLive(dev, v, BIOMES[b].cond)) now.push(b);
+      else if (!G.after) { const ca = condAfter(b); if (ca !== null && canLive(base, null, ca) && !canLive(dev, v, ca)) after.push(b); }
+    }
+    if (now.length) out.lose.push(tr('Can no longer live in: {list}.', { list: now.map(Txt.biome).join(', ') }));
+    if (after.length) out.lose.push(tr('Will not survive the {cat} in: {list}.', { cat: catLow(tr(chapterData().cat.name)), list: after.map(Txt.biome).join(', ') }));
+    if (got.length) out.gain.push(tr('Tolerates: {list}', { list: words(got) }));
+    const shot = !!B.shots !== !!D.shots;
+    if (shot) out[B.shots ? 'lose' : 'gain'].push(B.shots ? tr('No longer shoots.') : tr('Shoots: {n} shots', { n: D.shots }));
+    const line = (t) => { const T = TRAIT_TEXT[t] || ABILITY_TEXT[t]; return T && !(T.chapter && T.chapter !== G.chapter) ? tr(T.text, T.params()) : ''; };
+    // `immobile` is the one trait that is a loss when it comes and a gain when it goes (the table's Speed then says it)
+    for (const t of B.traits) if (!D.traits.includes(t) && t !== 'immobile' && line(t)) out.lose.push(line(t));
+    for (const t of D.traits) if (!B.traits.includes(t) && line(t)) out[t === 'immobile' ? 'lose' : 'gain'].push(line(t));
+    return out;
+  }
+  const changeRow = (cls, name, list) => list.length ? '<p class="evoChg ' + cls + '"><b>' + name + '</b> ' + list.map((t) => '<span>' + t + (/\.$/.test(t) ? '' : '.') + '</span>').join(' ') + '</p>' : '';
 
   // what a variant changes, in a line or two
   function changeText(tier, kind) {
@@ -54,6 +83,8 @@ const EvoUI = (() => {
     html += '<b>' + Txt.vmark(dev, kind) + ' ' + esc(tr(A.name)) + '</b>';
     if (c.mutation && !open) html += '<small class="mutTag">🎲 ' + tr('Mutation of the week: half the DNA!') + '</small>';
     html += '<span class="what">' + changeText(tier, kind) + '</span>';
+    const own = changes(base, dev, kind).lose.filter((t) => !changes(base, dev, kind === 'env' ? 'combat' : 'env').lose.includes(t));
+    html += changeRow('lose', tr('Loses:'), own);
     // the first DNA on spines leaves the settlers without the cold (session 8b, tools/mistakes-check.js combatFirst)
     // (the same Nest: the environment variant would then cost more; another Nest: only when the DNA left is too little for it)
     // (session 11h: in chapter 2 the goal line's variant of this Nest glows, and the other one says the goal's need, not a
@@ -84,15 +115,21 @@ const EvoUI = (() => {
     const opened = evoOpened(tier);
     html += '<p class="lead">' + (opened.length ? tr('The Nest raises {unit} now. The second variant costs more.', { unit: Txt.unit(dev) })
       : tr('Choose a variant: the Nest will then raise: {dev} (before: {base}).', { base: Txt.unit(base), dev: Txt.unit(dev) })) + '</p>';
+    // what both variants lose and gain, said before the choice
+    const ce = changes(base, dev, 'env'), cc = changes(base, dev, 'combat');
+    html += changeRow('lose', tr('Loses:'), ce.lose.filter((t) => cc.lose.includes(t))) + changeRow('gain', tr('Gains:'), ce.gain);
     html += '<div class="evoPick">' + variantCard(tier, 'env') + variantCard(tier, 'combat') + '</div>';
     html += Mentor.inline('firstEvolve');
     // the base form against both variants (docs/game-ui.md rule 9)
     const cols = [{ u: base, v: null, t: Txt.unit(base) }, { u: dev, v: 'env', t: Txt.stack({ u: dev, v: 'env' }) }, { u: dev, v: 'combat', t: Txt.stack({ u: dev, v: 'combat' }) }];
     const nums = cols.map((c) => numbers(c.u, c.v));
-    const row = (name, f) => '<tr><td>' + name + '</td>' + nums.map((n, i) => '<td class="num' + (i && f(n) !== f(nums[0]) ? ' ok' : '') + '">' + f(n) + '</td>').join('') + '</tr>';
+    // a cell is green when better than the base form, orange when worse (`d`: the difference; the price is worse when higher)
+    const row = (name, f, d) => '<tr><td>' + name + '</td>' + nums.map((n, i) => { const x = i ? d(n, nums[0]) : 0; return '<td class="num' + (x > 0 ? ' ok' : x < 0 ? ' warn' : '') + '">' + f(n) + '</td>'; }).join('') + '</tr>';
+    const by = (k) => (n, b) => n[k] - b[k];
+    const tolD = (n, b) => shownConds(b.tol).some((c) => !n.tol.includes(c)) ? -1 : shownConds(n.tol).length - shownConds(b.tol).length;
     html += '<table class="tbl evoTbl"><thead><tr><th></th>' + cols.map((c, i) => '<th>' + c.t + (i ? '' : ' <small class="grey">' + tr('now') + '</small>') + '</th>').join('') + '</tr></thead><tbody>' +
-      row(tr('Attack'), (n) => n.att) + row(tr('Defence'), (n) => n.def) + row(tr('Health'), (n) => n.hp) + row(tr('Speed'), (n) => n.speed) +
-      row(tr('Tolerates'), (n) => Txt.cond(n.tol)) + row(tr('Price'), (n) => Txt.atoms(n.cost)) + '</tbody></table>';
+      row(tr('Attack'), (n) => n.att, by('att')) + row(tr('Defence'), (n) => n.def, by('def')) + row(tr('Health'), (n) => n.hp, by('hp')) + row(tr('Speed'), (n) => n.speed, by('speed')) +
+      row(tr('Tolerates'), (n) => Txt.cond(n.tol), tolD) + row(tr('Price'), (n) => Txt.atoms(n.cost), (n, b) => Object.values(b.cost).reduce((a, x) => a + x, 0) - Object.values(n.cost).reduce((a, x) => a + x, 0)) + '</tbody></table>';
     html += '<p class="fact">' + tr(D.fact) + '</p>';
     html += '<p class="grey">' + tr('Creatures already alive stay as they are: only the new ones that hatch change. Evolution works in populations, generation after generation.') + '</p>';
     const actions = {
@@ -193,5 +230,5 @@ const EvoUI = (() => {
     UI.queue({ html, btns, actions: acts });
   }
 
-  return { weekPopup, changeText };
+  return { weekPopup, changeText, changes };
 })();

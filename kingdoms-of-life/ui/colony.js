@@ -38,7 +38,7 @@ const ColonyUI = (() => {
   let maxArmed = null;                       // the Nest whose Max stopped at the settlement's Sugar: the next Max spends it (session 9a)
   let nestV = {};                            // a Nest card's picked variant, by tier
   let fresh = null;                          // session 15c: the building just built { col, key, level, t } (its celebration)
-  let listTab = 'eco';                       // session 15c: the colonies list's tab: 'eco' | 'gar' | 'troops'
+  let listTab = 'over';                      // session 15c: the colonies list's tab: 'over' (small tiles) | 'eco' | 'gar' | 'troops'
 
   // ── pictures: canvases drawn by art/ after the window opens ──
   let pics = [];
@@ -648,10 +648,13 @@ const ColonyUI = (() => {
     // a trade that loses much (session 8b): said before it, and only one lot a tap
     if (tw) html += '<p class="' + (tw.soft ? 'grey' : 'warn') + '">' + Txt.why(tw) + '</p>';
     html += '<div class="decide">';
-    if (max >= 1) {
-      html += '<button class="btn" data-act="trade" data-lots="1">' + tr('Get {get} for {give}', { get: costHtml({ [pick.get]: lot.get }), give: costHtml({ [pick.give]: lot.give }) }) + '</button>';
-      if (max > 1 && !(tw && !tw.soft)) html += '<button class="btn" data-act="trade" data-lots="' + max + '">' + tr('Get {get} for {give}', { get: costHtml({ [pick.get]: lot.get * max }), give: costHtml({ [pick.give]: lot.give * max }) }) + '</button>';
-    } else html += '<span class="grey">' + Txt.why(canTrade(col, pick.give, pick.get, 1)) + '</span>';
+    // one lot, about TRADE_STEP of the goods (always there: off with what is short while the stock cannot pay it), all
+    const ten = Math.ceil(TRADE_STEP / lot.get), t10 = canTrade(col, pick.give, pick.get, ten);
+    const btn = (n, off) => '<button class="btn" data-act="trade" data-lots="' + n + '"' + (off ? ' disabled' : '') + '>' + tr('Get {get} for {give}', { get: costHtml({ [pick.get]: lot.get * n }), give: costHtml({ [pick.give]: lot.give * n }) }) + '</button>';
+    if (ten > 1) html += btn(1, max < 1);
+    html += btn(ten, !t10.ok);
+    if (max > 1 && max !== ten && !(tw && !tw.soft)) html += btn(max);
+    if (!t10.ok) html += '<span class="grey">' + Txt.why(max < 1 ? canTrade(col, pick.give, pick.get, 1) : t10) + '</span>';
     html += '</div><p class="fact">' + tr('Worse than your own processes: a fallback when something is short.') + '</p>';
     return html;
   }
@@ -696,21 +699,29 @@ const ColonyUI = (() => {
   }
 
   // ── the colonies: the capital and the settlements (the town list of HMM3) ──
-  // session 15c (the owner's note 20): three tabs — Economy (what each colony brings a day after its own processes),
-  // Garrisons (its creatures), Troops (the creatures its Nests have ready to hire); each row its name, kind and biome
+  // session 15c (the owner's note 20): tabs — Overview (small tiles side by side, the most colonies on a screen), Economy
+  // (what each colony brings a day after its own processes), Garrisons (its creatures), Hiring (the creatures its Nests
+  // have ready and how many hatch a week); each its name, kind and biome. The tab picked stays for the next opening
   function listCard(col) {
     return '<div class="cHead"><button class="btn small back" data-act="town">← ' + tr('Colony') + '</button><div><h2>' + tr('Your colonies') + '</h2></div></div>' + listBody(col);
   }
+  // the goal line's step while the Town button glows for it: with several colonies the button opens this list, so the list
+  // says why it glowed, with the button that leads to the step (ui/mentor.js townStep)
+  function goalLine() {
+    const t = typeof Mentor !== 'undefined' ? Mentor.townStep() : null;
+    return t ? '<div class="decide best"><span class="lead">' + t.text + '</span><button class="btn primary goalGlow" data-act="goalGo">' + tr('Show') + '</button></div>' : '';
+  }
+  const goalGo = () => { const t = Mentor.townStep(); if (t && t.go) t.go(); };
   function listBody(col) {
-    const tabs = [['eco', 'Economy'], ['gar', 'Garrisons'], ['troops', 'Troops']];
-    let html = '<div class="trade colTabs" role="group">' + tabs.map(([k, t]) => '<button class="pickBtn" data-act="ltab" data-t="' + k + '" aria-pressed="' + (listTab === k) + '">' + tr(t) + '</button>').join('') + '</div><div class="colList">';
-    const flows = dayFlows();
+    const tabs = [['over', 'Overview'], ['eco', 'Economy'], ['gar', 'Garrisons'], ['troops', 'Hiring']], over = listTab === 'over';
+    let html = goalLine() + '<div class="trade colTabs" role="group">' + tabs.map(([k, t]) => '<button class="pickBtn" data-act="ltab" data-t="' + k + '" aria-pressed="' + (listTab === k) + '">' + tr(t) + '</button>').join('') + '</div><div class="colList' + (over ? ' tiles' : '') + '">';
+    const flows = over ? null : dayFlows();
     for (const c of G.colonies) {
       const l = leadersIn(c)[0];
       html += '<button class="hallCell colRow' + (c === col ? ' st-built' : '') + '" data-act="col" data-id="' + c.id + '" data-row="col-' + c.id + '">' + domePic(c, 36) + '<span class="tbTxt"><b>' + ownName(c) + '</b><small>' +
-        colName(c) + ' · ' + Txt.biome(biomeAt(c.x, c.y)) + (l ? ' · ' + esc(tr(l.name)) : '') + '</small></span><span class="colInfo">' + listInfo(c, flows) + '</span></button>';
+        colName(c) + ' · ' + Txt.biome(biomeAt(c.x, c.y)) + (l ? ' · ' + esc(tr(l.name)) : '') + '</small></span>' + (over ? '' : '<span class="colInfo">' + listInfo(c, flows) + '</span>') + '</button>';
     }
-    return html + '</div>' + '<p class="grey">' + tr({ eco: 'A day: what the colony gets, minus what its buildings use at night.', gar: 'The creatures that guard each colony.', troops: 'Creatures waiting in the Nests: hire them in the colony.' }[listTab]) + '</p>';
+    return html + '</div>' + (over ? '' : '<p class="grey">' + tr({ eco: 'A day: what the colony gets, minus what its buildings use at night.', gar: 'The creatures that guard each colony.', troops: 'Creatures waiting in the Nests now, and how many more hatch each week.' }[listTab]) + '</p>');
   }
   function listInfo(c, flows) {
     if (listTab === 'eco') {
@@ -723,9 +734,9 @@ const ColonyUI = (() => {
       if (!st.length) return '<span class="grey">' + tr('Nobody yet.') + '</span>';
       return st.slice(0, 4).map((s) => '<span class="nowrap cu">' + Troops.unitPic(s.u, 26) + '<b>' + s.n + '</b></span>').join('') + (st.length > 4 ? '<span class="grey">+' + (st.length - 4) + '</span>' : '');
     }
-    const ready = [1, 2, 3, 4, 5].filter((t) => c.b['nest' + t] && (c.avail[t] || 0) > 0);
-    if (!ready.length) return '<span class="grey">' + tr('none ready') + '</span>';
-    return ready.map((t) => '<span class="nowrap cu">' + Troops.unitPic(nestUnitId(t), 26) + '<b>' + c.avail[t] + '</b></span>').join('');
+    const nests = [1, 2, 3, 4, 5].filter((t) => c.b['nest' + t]);
+    if (!nests.length) return '<span class="grey">' + tr('no Nests') + '</span>';
+    return nests.map((t) => '<span class="nowrap cu">' + Troops.unitPic(nestUnitId(t), 26) + '<b' + (c.avail[t] ? '' : ' class="grey"') + '>' + (c.avail[t] || 0) + '</b>&nbsp;<small>' + tr('+{n} a week', { n: nestGrowth(c, t) }) + '</small></span>').join('');
   }
 
   // ── a settlement: will it live through the catastrophe (its advice line) ──
@@ -834,7 +845,7 @@ const ColonyUI = (() => {
         else UI.toast(Txt.why(r), 'warn');
         refresh();
       },
-      ltab: (btn) => { listTab = btn.dataset.t; UI.refresh(); },
+      ltab: (btn) => { listTab = btn.dataset.t; UI.refresh(); }, goalGo,
       hire: (btn) => { maxArmed = null; const r = hire(col, +btn.dataset.tier, +btn.dataset.n, btn.dataset.v || null, btn.dataset.to || (card ? hireTo || undefined : undefined)); if (!r.ok) UI.toast(Txt.why(r), 'warn'); refresh(); },
       hDec: () => { maxArmed = null; const h = nestKey(); hireN[h.k] = Math.max(0, (hireN[h.k] || 0) - 1); UI.refresh(); },
       hInc: () => { maxArmed = null; const h = nestKey(); hireN[h.k] = Math.min(h.max, (hireN[h.k] || 0) + 1); UI.refresh(); },
@@ -892,7 +903,7 @@ const ColonyUI = (() => {
   UI.views.colonies = (data) => {
     const cur = (data && data.col) || null;
     const html = '<h2>' + tr('Your colonies') + '</h2>' + listBody(cur);
-    return { html, cls: 'colsWin', actions: { ltab: (b) => { listTab = b.dataset.t; UI.refresh(); }, col: (b) => UI.open('colony', { col: colonyById(b.dataset.id) || capital() }) },
+    return { html, cls: 'colsWin', actions: { goalGo, ltab: (b) => { listTab = b.dataset.t; UI.refresh(); }, col: (b) => UI.open('colony', { col: colonyById(b.dataset.id) || capital() }) },
       onOpen: (win) => { drawPics(win); Troops.draw(win); } };
   };
 

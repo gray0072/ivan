@@ -472,8 +472,9 @@ UI.views.fight = ({ n, forced }) => {
       const r = joinArmy(n, l);
       if (!r.ok) { UI.toast(Txt.why(r), 'warn'); return; }
       Save.save(); HUD.update(); Render.invalidatePath(); UI.close();
+      Play.claim(n.id);
     },
-    letGo: () => { letFlee(n); UI.toast(tr('{unit} swam away: your army is much stronger.', { unit: Txt.unit(n.army[0].u) }), 'good'); Save.save(); Render.invalidatePath(); UI.close(); },
+    letGo: () => { letFlee(n); UI.toast(tr('{unit} swam away: your army is much stronger.', { unit: Txt.unit(n.army[0].u) }), 'good'); Save.save(); Render.invalidatePath(); UI.close(); Play.claim(n.id); },
     way: (b) => ColonyUI.go(JSON.parse(b.dataset.go), { name: 'fight', data: { n } })
   };
   const offer = !forced && can.ok ? joinOffer(n, l) : null;
@@ -592,6 +593,7 @@ UI.views.battleResult = ({ res, quick }) => {
     if (l && l.picks && l.picks.length) setTimeout(() => UI.open('skill', { l, back: next }), 0);
     else if (next) setTimeout(() => UI.open(next.name, next.data), 0);
     UI.hold(false);
+    if (res.won && !next) Play.claim(res.neutral);   // the Leader steps onto the beaten group's tile
   };
   return {
     html, cls: 'resultWin', onClose: after,

@@ -48,6 +48,36 @@ function moveStep(leader) {
   return { ok: true, stop, res, seen: seen || null };
 }
 
+// ── the door of a site or a dwelling (the owner's note of 2026-12-26) ──
+// A Leader the player sends to a free settlement site or a creature dwelling stops beside it and the card opens there: it
+// steps onto the tile only once the settlement is founded or creatures are hired (settle and hireAt with `door`), so a
+// card closed because Sugar was short never leaves it standing on the tile. Only the map's walk (game.js) and the cards ask;
+// moveStep itself still walks in (the bot, the tools).
+// The step in → { x, y, cost } when `obj` is such a place next to the Leader and the step can be made today, else null: not
+// when a guard stands or another wild group's zone covers the tile (stepping in is a battle), nor with too few move points
+function doorStep(leader, obj) {
+  if (!obj || (obj.t !== 'site' && obj.t !== 'dwelling') || (obj.t === 'site' && colonyAt(obj.x, obj.y))) return null;
+  if (Math.max(Math.abs(leader.x - obj.x), Math.abs(leader.y - obj.y)) !== 1 || zoneAt(obj.x, obj.y)) return null;
+  const p = findPath(leader, obj.x, obj.y), s = p && p.steps.length === 1 ? p.steps[0] : null;
+  return s && s.today && s.x === obj.x && s.y === obj.y && leader.mp + 1e-9 >= s.cost ? s : null;
+}
+// the Leader is on the place or at its door
+function atPlace(leader, obj) { return (leader.x === obj.x && leader.y === obj.y) || !!doorStep(leader, obj); }
+// steps in from the door (nothing when it stands there already)
+function stepIn(leader, obj) {
+  const s = doorStep(leader, obj);
+  if (!s) return;
+  const from = { x: leader.x, y: leader.y };
+  leader.x = s.x; leader.y = s.y;
+  leader.mp = Math.max(0, leader.mp - s.cost);
+  leader.plan = null;
+  G.stats.steps = (G.stats.steps || 0) + 1;
+  reveal(s.x, s.y, leaderSight(leader));
+  GameEvents.emit('moved', { leader, from });
+}
+// a dwelling not yet the player's is taken from its door: that costs nothing and its creatures start to grow
+function visitDoor(leader, obj) { return obj.t === 'dwelling' && obj.owner !== 'player' ? visit(leader, obj) : null; }
+
 // does a newly seen tile matter for the rest of the walk → what came into view ({ n } a wild group or a hunter, { obj }
 // an object on the rest of the path) when the Leader should stop and look, else null
 function revealStops(leader, fresh) {
