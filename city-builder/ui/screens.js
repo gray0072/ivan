@@ -1,7 +1,8 @@
 'use strict';
 
 // City Builder — the screens over the map: the start menu (continue, difficulty, sound, how to
-// play, records), the pause dialog, the milestone dialog and the "new city?" question; plus the date and duration texts the HUD shares. game.js wires their buttons to the
+// play, records), the pause dialog, the milestone dialog, the end of the game (the headline over the city that has become the
+// Capital, then what became of it) and the "new city?" question; plus the date and duration texts the HUD shares. game.js wires their buttons to the
 // flow; arrow keys move the focus between the visible buttons (moveFocus / pressDefault).
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -20,12 +21,16 @@ function durationText(months) {
   return y ? tr('{y} y {m} mo', { y, m }) : tr('{n} mo', { n: m });
 }
 
+const HEADLINE_MS = 5000;      // the city and its fireworks are seen this long before the panel comes over them
+
 const Screens = (() => {
   const overlay = document.getElementById('overlay');
   const panels = {
     menu: document.getElementById('menu'),
     pause: document.getElementById('pausePanel'),
     milestone: document.getElementById('milestonePanel'),
+    headline: document.getElementById('headline'),
+    capital: document.getElementById('capitalPanel'),
     confirm: document.getElementById('confirmPanel')
   };
   let current = null;
@@ -35,12 +40,15 @@ const Screens = (() => {
     overlay.style.display = 'flex';
     for (const k in panels) panels[k].hidden = k !== name;
     current = name;
+    overlay.classList.toggle('clear', name === 'headline');      // the city is seen behind the headline
+    document.body.classList.add('inScreen');                     // the alerts, the chip and the messages wait
     if (name === 'menu') renderMenu();
     syncSound();
     overlay.scrollTop = 0;
   }
   function hide() {
     overlay.style.display = 'none';
+    document.body.classList.remove('inScreen');
     current = null;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
@@ -88,38 +96,72 @@ const Screens = (() => {
     // a record of a city the region had to help
     const help = (r, id) => (r.helped && r.helped[id] ? ' 🤝' : '');
     document.getElementById('recordsHelp').hidden = !rows.some((d) => all[d].helped && Object.keys(all[d].helped).length);
-    document.querySelector('#records tbody').innerHTML = rows.map((d) => {
-      const r = all[d];
-      const cells = MILESTONES.slice(1).map((m) => '<td>' + (r[m.id] !== undefined ? durationText(r[m.id]) + help(r, m.id) : '—') + '</td>').join('');
-      return '<tr><td>' + tr(DIFFICULTY_NAMES[d]) + '</td>' + cells + '<td>' + (r.maxPop ? number(r.maxPop) + help(r, 'maxPop') : '—') + '</td></tr>';
-    }).join('');
+    // a line for a title, a column for a level of difficulty: six titles do not fit side by side on a phone
+    const line = (name, id, text) => '<tr><td>' + name + '</td>' + rows.map((d) => '<td>' + (all[d][id] !== undefined ? text(all[d][id]) + help(all[d], id) : '—') + '</td>').join('') + '</tr>';
+    document.querySelector('#records thead').innerHTML = '<tr><th></th>' + rows.map((d) => '<th>' + tr(DIFFICULTY_NAMES[d]) + '</th>').join('') + '</tr>';
+    document.querySelector('#records tbody').innerHTML = MILESTONES.slice(1).map((m) => line(m.icon + ' ' + tr(m.name), m.id, durationText)).join('') + line('👥 ' + tr('Residents'), 'maxPop', number);
   }
 
   function showMilestone(e) {
     const m = MILESTONES[e.index];
     document.getElementById('msBigIcon').textContent = m.icon;
     document.getElementById('msTitle').textContent = tr('{name} is now a {title}!', { name: city.name, title: tr(m.name) });
-    const opened = [...Object.keys(BUILDINGS), ...Object.keys(TOOL_INFO)].filter((k) => (BUILDINGS[k] || TOOL_INFO[k]).unlock === e.index);
-    const ups = Object.keys(BUILDINGS).flatMap((k) => (BUILDINGS[k].levels || []).filter((l) => l.unlock === e.index));
+    const [opened, ups] = Title.opens(e.index);
     const lines = [];
-    if (opened.length) lines.push(tr('New: {list}', { list: '<b>' + opened.map((k) => tr((BUILDINGS[k] || TOOL_INFO[k]).name)).join(', ') + '</b>' }));
+    if (opened.length) lines.push(tr('New: {list}', { list: '<b>' + opened.map((d) => tr(d.name)).join(', ') + '</b>' }));
     if (ups.length) lines.push(tr('Upgrades: {list}', { list: '<b>' + ups.map((l) => tr(l.name)).join(', ') + '</b>' }), tr('Tap a building to upgrade it.'));
     // what draws people from now on: the title itself, and the attractions it opened
     lines.push(tr('A {title} is better known: {n} more newcomers every month.', { title: tr(m.name), n: DRAW_FAME[e.index] - DRAW_FAME[e.index - 1] }));
-    const draws = opened.filter((k) => BUILDINGS[k] && BUILDINGS[k].draw).map((k) => BUILDINGS[k])
-      .concat(ups.filter((l) => l.draw));
+    const draws = opened.concat(ups).filter((d) => d.draw);
     if (draws.length) lines.push(tr('New people will also come for: {list}', { list: draws.map((d) => tr(d.name) + ' +' + d.draw).join(', ') }));
     document.getElementById('msUnlocks').innerHTML = lines.join('<br>');
-    document.getElementById('msTime').textContent = durationText(e.months);
-    document.getElementById('msBestLabel').textContent = tr('Best ({difficulty})', { difficulty: tr(DIFFICULTY_NAMES[city.difficulty]) });
-    document.getElementById('msBest').textContent = e.record ? durationText(e.record.best) : '—';
-    document.getElementById('msRecord').hidden = !(e.record && e.record.isNew);
-    document.getElementById('msHelped').hidden = !city.rescues;
-    document.getElementById('msHelped').textContent = tr('🤝 With the region\'s help: {n}', { n: city.rescues || 0 });
-    document.getElementById('msCheat').hidden = !city.cheated;
-    document.getElementById('msOld').hidden = city.cheated || Storage.counts(city);
+    // what comes after it, so that nobody has to look for it
+    const next = MILESTONES[e.index + 1];
+    if (next) {
+      const names = needsOf(next).map((n) => tr(LEVELS[n.type][n.up].name)).join(', ');
+      const text = { title: tr(next.name), n: number(next.pop), list: names };
+      lines.push(next.all ? tr('Next: {title}, with {n} residents and all of these: {list}.', text) : needsOf(next).length > 1 ? tr('Next: {title}, with {n} residents and one of these: {list}.', text) : tr('Next: {title}, with {n} residents and this: {list}.', text));
+    }
+    document.getElementById('msUnlocks').innerHTML = lines.join('<br>');
+    figures(document.getElementById('milestonePanel'), e);
     show('milestone');
   }
+  // the time it took, the best one, and what keeps a city out of the records
+  function figures(panel, e) {
+    const el = (name) => panel.querySelector('.' + name);
+    el('msTime').textContent = durationText(e.months);
+    el('msBestLabel').textContent = tr('Best ({difficulty})', { difficulty: tr(DIFFICULTY_NAMES[city.difficulty]) });
+    el('msBest').textContent = e.record ? durationText(e.record.best) : '—';
+    el('msRecord').hidden = !(e.record && e.record.isNew);
+    el('msHelped').hidden = !city.rescues;
+    el('msHelped').textContent = tr('🤝 With the region\'s help: {n}', { n: city.rescues || 0 });
+    el('msCheat').hidden = !city.cheated;
+    el('msOld').hidden = city.cheated || Storage.counts(city);
+  }
+
+  // ---------- the end of the game: the city first, under its headline, then what became of it ----------
+  let ending = null, endingT = 0;
+  function showCapital(e) {
+    ending = e;
+    document.getElementById('hlText').textContent = tr('{name} is the Capital!', { name: city.name });
+    show('headline');
+    clearTimeout(endingT);
+    endingT = setTimeout(capitalPanel, HEADLINE_MS);
+  }
+  function capitalPanel() {
+    clearTimeout(endingT);
+    if (current !== 'headline') return;
+    const st = city.stats, homes = city.buildings.filter((b) => b.type === 'house' && !b.ruin).length;
+    document.getElementById('capTitle').textContent = tr('{name} is the Capital!', { name: city.name });
+    document.getElementById('capText').textContent = tr('It began with a road from the highway. Today {n} people live here.', { n: number(st.population) });
+    const box = (name, value) => '<div class="stat"><span>' + name + '</span><b>' + value + '</b></div>';
+    document.getElementById('capCity').innerHTML = box(tr('Homes'), number(homes)) + box(tr('Other buildings'), number(city.buildings.filter((b) => !b.ruin).length - homes)) +
+      box(tr('People at work'), number(st.employed)) + box(tr('Happiness'), Math.round(averageHappiness()));
+    document.getElementById('capTitles').innerHTML = Title.strip();
+    figures(document.getElementById('capitalPanel'), ending);
+    show('capital');
+  }
+  overlay.addEventListener('click', () => { if (current === 'headline') capitalPanel(); });
 
   function confirmNew(saved) {
     document.getElementById('confirmText').textContent = tr('Your saved city {name} will be lost.', { name: saved.name });
@@ -129,7 +171,7 @@ const Screens = (() => {
 
   // ---------- the keyboard in the menus ----------
   function visibleButtons() {
-    if (!current) return [];
+    if (!current || current === 'headline') return [];
     return [...panels[current].querySelectorAll('button')].filter((b) => b.offsetParent !== null);
   }
   function moveFocus(dx, dy) {
@@ -151,11 +193,12 @@ const Screens = (() => {
     if (best) best.focus();
   }
   function pressDefault() {
+    if (current === 'headline') { capitalPanel(); return; }
     const list = visibleButtons();
     const b = list.includes(document.activeElement) ? document.activeElement : list.find((x) => x.classList.contains('default'));
     if (b) b.click();
   }
 
-  return { show, hide, showMilestone, confirmNew, renderMenu, moveFocus, pressDefault, syncSound,
+  return { show, hide, showMilestone, showCapital, confirmNew, renderMenu, moveFocus, pressDefault, syncSound,
     get current() { return current; }, get difficulty() { return difficulty; } };
 })();

@@ -137,7 +137,7 @@ function reachCounts() {
 }
 function lossOf(b, n) {
   const d = def(b), st = city.stats, r = d.cover || (d.effect && d.effect.radius), happy = d.cover ? HAPPY_FIRE_COVER : d.effect ? d.effect.happy : 0;
-  let points = 0;
+  let points = d.everyHouse ? d.everyHouse * st.population : 0;
   // the visitors for one place now; without b's places the others are that much fuller
   const c = d.serves ? crowdOf(b) : null, load = c ? c.visitors / c.serves : 0, places = placesMaps[b.type];
   const share = (left, need) => (left <= 0 ? 0 : need > left ? left / need : 1);

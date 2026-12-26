@@ -9,6 +9,10 @@
 //   effect    { radius (tiles), happy (points for the houses in it) } — one per kind counts
 //   cover     a fire station's reach, tiles
 //   draw      newcomers a month it brings the whole city (cityDraw) — one per kind counts
+//   everyHouse  points of happiness for every house of the city, wherever it stands
+//   one       one per city: its tool leaves the bar while it stands
+//   choice    what it does that the other projects of a title do not, for the Next title card ({draw}, {happy}, {radius},
+//             {w}, {h}, {every}: its own figures)
 //   unlock    the milestone (data/milestones.js) that makes it available
 //   burns     can catch fire; shore: only on a land tile next to water
 //   key       the keyboard shortcut; desc: the toolbar tooltip and the info panel
@@ -33,7 +37,7 @@ const BUILDINGS = {
       name: 'Shopping Mall', price: 1200, unlock: 2, upkeep: 60, jobs: 30, effect: { radius: 9, happy: 15 }, serves: 400,
       desc: 'A big mall: many more jobs, and houses in a wider area are happier.'
     }, {
-      name: 'Department Store', price: 12000, unlock: 3, upkeep: 200, jobs: 80, effect: { radius: 12, happy: 18 }, serves: 1200,
+      name: 'Department Store', price: 12000, unlock: 4, upkeep: 200, jobs: 80, effect: { radius: 12, happy: 18 }, serves: 1200,
       desc: 'Everything under one roof: room for very many visitors, and a very wide reach.'
     }]
   },
@@ -72,37 +76,75 @@ const BUILDINGS = {
     desc: 'A wall on the shore: a flood does not get past it.'
   },
   school: {
-    name: 'School', w: 2, h: 2, price: 1500, upkeep: 150, jobs: 20, unlock: 2, burns: true, key: 'c',
+    name: 'School', w: 2, h: 2, price: 1500, upkeep: 100, jobs: 20, unlock: 1, burns: true, key: 'c',
     effect: { radius: 8, happy: 10 }, serves: 300,
     desc: 'Houses nearby can grow into apartment blocks.',
+    choice: 'Houses near it may grow into apartment blocks.',
     levels: [{
       name: 'University', price: 4000, unlock: 2, upkeep: 400, jobs: 50, effect: { radius: 12, happy: 15 }, serves: 900, draw: 3,
+      choice: 'No new land: a school becomes one. {draw} newcomers a month.',
       desc: 'New residents come to study here. Many jobs, and houses in a wide area are happier and can grow into apartment blocks.'
     }]
   },
   stadium: {
     name: 'Stadium', w: 3, h: 3, price: 5000, upkeep: 300, jobs: 30, unlock: 2, burns: true, key: 'm',
     effect: { radius: 10, happy: 15 }, serves: 1500, draw: 3,
+    choice: 'Happier houses in a wide area: {happy}. {draw} newcomers a month.',
     desc: 'Football matches! A big happiness bonus for a large area, and new residents come for it.',
     levels: [{
-      name: 'Arena', price: 8000, unlock: 4, upkeep: 600, jobs: 60, effect: { radius: 14, happy: 22 }, serves: 4000, draw: 6,
+      name: 'Arena', price: 20000, unlock: 3, upkeep: 600, jobs: 60, effect: { radius: 14, happy: 22 }, serves: 4000, draw: 6,
+      choice: 'No new land: a stadium becomes one. Happier houses, no noise.',
       desc: 'A covered arena with matches and concerts all year: even happier houses in a huge area, and even more new residents.'
     }]
   },
   airport: {
-    name: 'Airport', w: 4, h: 8, price: 20000, upkeep: 1000, jobs: 150, unlock: 3, burns: true, key: 'a',
+    name: 'Airport', w: 4, h: 8, price: 60000, upkeep: 1000, jobs: 150, unlock: 3, burns: true, one: true, key: 'a',
     effect: { radius: 6, happy: -15 },
     draw: 8,
+    choice: 'The most newcomers: {draw} a month. It is loud and takes {w} × {h} tiles.',
     desc: 'Planes bring more new residents every month — but they are loud.',
     levels: [{
-      name: 'International Airport', price: 30000, unlock: 4, upkeep: 2000, jobs: 300, draw: 16,
+      name: 'International Airport', price: 250000, unlock: 5, upkeep: 2000, jobs: 300, draw: 16,
       desc: 'Big planes from all over the world: even more new residents and many more jobs.'
     }]
+  },
+  hall: {
+    name: 'Village Hall', w: 2, h: 2, price: 800, upkeep: 30, jobs: 5, unlock: 1, burns: true, one: true, key: 't', draw: 2,
+    desc: 'The heart of the city: more newcomers every month. It grows with the city.',
+    levels: [{
+      name: 'Town Hall', price: 3500, unlock: 2, upkeep: 100, jobs: 15, draw: 4,
+      desc: 'A clock tower over the roofs: even more newcomers.'
+    }, {
+      name: 'City Hall', price: 150000, unlock: 5, upkeep: 1000, jobs: 40, draw: 7,
+      desc: 'Columns, a green dome and a golden spike: a Capital needs it.',
+      choice: 'The hall gets its dome. {draw} newcomers a month.'
+    }]
+  },
+  amusement: {
+    name: 'Amusement Park', w: 3, h: 3, price: 80000, upkeep: 800, jobs: 40, unlock: 3, burns: true, one: true, key: 'u',
+    effect: { radius: 10, happy: 6 }, draw: 6,
+    desc: 'Families move here for the big wheel: the most newcomers, and happier houses around.',
+    choice: 'The most newcomers: {draw} a month.'
+  },
+  zoo: {
+    name: 'Zoo', w: 3, h: 3, price: 60000, upkeep: 600, jobs: 30, unlock: 3, burns: true, one: true, key: 'z',
+    effect: { radius: 12, happy: 10 }, draw: 3,
+    desc: 'The happiest neighbourhood: a big bonus for the houses in a wide area, and new residents come for it.',
+    choice: 'The happiest houses: {happy} for {radius} tiles around.'
+  },
+  tvTower: {
+    name: 'TV Tower', w: 1, h: 1, price: 70000, upkeep: 600, jobs: 10, unlock: 3, burns: true, one: true, key: 'v',
+    everyHouse: 3, draw: 2,
+    desc: 'Every house in the city is a little happier, wherever it stands. It takes only one tile.',
+    choice: 'Every house of the city: {every}. It takes only one tile.'
   }
 };
 
-// the toolbar, left to right; 'road' and 'bulldoze' are tools, not buildings
-const TOOLS = ['road', 'house', 'shop', 'factory', 'park', 'fireStation', 'embankment', 'school', 'stadium', 'airport', 'bulldoze'];
+// The toolbar, left to right; 'road' and 'bulldoze' are tools, not buildings, and stand at its two ends for good. Between
+// them the parts, a thin line between two: homes and work, leisure, services, the city's own. The order never changes, so
+// a tool keeps its place among the others when a new one opens.
+const TOOL_PARTS = [['house', 'shop', 'factory'], ['park', 'stadium'], ['school', 'fireStation', 'embankment'], ['hall', 'amusement', 'zoo', 'tvTower', 'airport']];
+const TOOLS = ['road', ...TOOL_PARTS.flat(), 'bulldoze'];
 const TOOL_INFO = {
   road: { name: 'Road', key: 'r', unlock: 0, desc: 'Drag to draw a road. Every building but a park needs one. Over water it is a bridge.' },
   bulldoze: { name: 'Bulldozer', key: 'b', unlock: 0, desc: 'Removes buildings, roads, ruins and trees. A road gives its price back, a building half of it.' }

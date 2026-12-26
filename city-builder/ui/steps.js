@@ -3,7 +3,9 @@
 // City Builder — the first steps of a new city: a chip of three lines that tick themselves (a road, houses along it,
 // work for the people). A tap on a line picks its tool. It is there in every new city until all three are done, the city
 // has its first title or the player closes it with ✖ (city.stepsDone, saved with the city; an older saved city that is past
-// the steps never shows them). It hides under an open card and moves below an alert (styles.css); game.js calls refresh.
+// the steps never shows them). After them the same place holds one line while the next title's project is missing: what the
+// city saves for and how much of it is there, or that a project waits to be chosen; a tap opens the Next title card
+// (Steps.onGoal). Both hide under an open card and move below an alert (styles.css); game.js calls refresh.
 
 const STEP_ROAD = 3;      // road tiles joined to the highway that tick the first line
 const STEP_HOUSES = 4;    // houses with a road that tick the second
@@ -11,7 +13,7 @@ const STEP_HOUSES = 4;    // houses with a road that tick the second
 const Steps = (() => {
   const chip = document.getElementById('steps');
   const DONE_MS = 2500;                      // the three ticks stay this long before the chip goes
-  let shownCity = null, rev = -1, lang = '', html = '', doneAt = 0;
+  let shownCity = null, rev = -1, lang = '', html = '', doneAt = 0, goalKey = '';
 
   // what is done: [road, houses, work], and how many houses stand
   function progress() {
@@ -26,7 +28,7 @@ const Steps = (() => {
 
   function refresh() {
     if (!city) return;
-    if (city.stepsDone) { chip.hidden = true; return; }
+    if (city.stepsDone) { goal(); return; }
     if (city !== shownCity) { shownCity = city; rev = -1; doneAt = 0; chip.hidden = true; }
     if (doneAt && performance.now() - doneAt > DONE_MS) { finish(); return; }
     if (rev === run.rev && lang === I18N.lang) return;
@@ -49,15 +51,33 @@ const Steps = (() => {
     if (next !== html) chip.innerHTML = html = next;
   }
 
-  function finish() { city.stepsDone = true; chip.hidden = true; }
+  function finish() { city.stepsDone = true; chip.hidden = true; goalKey = ''; }
+
+  // the line after the steps: what the city saves for
+  function goal() {
+    const key = [city.seed, run.rev, city.money, city.month, city.milestone, city.goal ? city.goal.type + city.goal.up : '', I18N.lang].join();
+    if (key === goalKey) return;
+    goalKey = key;
+    const next = nextTitle();
+    if (!next || projectDone(next)) { chip.hidden = true; return; }
+    const n = savingFor(), p = n && projectState(n);
+    const text = !p ? '<span>' + (next.all ? tr('For the next title: {n} projects', { n: next.all.filter((q) => !needMet(q)).length }) : tr('Choose a project for the next title')) + '</span>'
+      : p.stop ? '<span>' + tr('{name}: it does not work', { name: tr(p.name) }) + '</span>'
+      : p.short ? '<span>' + tr('Saving for: {name}', { name: tr(p.name) }) + '</span><b>' + money(Math.max(0, city.money)) + ' / ' + money(p.cost) + '</b>'
+      : '<span>' + tr('{name}: the money is there!', { name: tr(p.name) }) + '</span>';
+    const now = '<button class="goal' + (p && !p.short && !p.stop ? ' ready' : '') + '" data-act="goal">🎯 ' + text + '<i>▶</i></button>';
+    if (now !== html) chip.innerHTML = html = now;
+    chip.hidden = false;
+  }
 
   chip.addEventListener('mousedown', (e) => e.preventDefault());   // no focus: Enter must not press a line again
   chip.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.act === 'close') { finish(); return; }
+    if (b.dataset.act === 'goal') { Steps.onGoal(); return; }
     Toolbar.pick(b.dataset.tool, true);
   });
 
-  return { refresh, hide() { chip.hidden = true; rev = -1; } };
+  return { refresh, onGoal: () => {}, hide() { chip.hidden = true; rev = -1; goalKey = ''; } };
 })();

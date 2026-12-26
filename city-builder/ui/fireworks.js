@@ -1,7 +1,7 @@
 'use strict';
 
-// City Builder — the fireworks show at Metropolis, on its own transparent canvas above the
-// milestone dialog. start() runs it until stop(); after stop() the sparks already in the air
+// City Builder — the fireworks show at the last title, the Capital, on its own transparent canvas above the
+// city and the dialog. start() runs it until stop(); after stop() the sparks already in the air
 // finish falling, then the loop shuts itself down. Used by game.js.
 const fireworks = (() => {
   const cv = document.getElementById('fx');

@@ -1,7 +1,7 @@
 'use strict';
 
 // City Builder — the bar at the top (money, population and newcomers, date, the title with the figures
-// of the next one, the speed buttons) and the alerts under it: a fire with "Show me", the flood, and a ⚠ chip for each of
+// of the next one or, when only its project is missing, that, the speed buttons) and the alerts under it: a fire with "Show me", the flood, and a ⚠ chip for each of
 // the two most pressing troubles (sim/wayout.js), a button that opens its way-out card (ui/wayout.js). game.js calls
 // Hud.update every frame and fills Hud.onShowMe.
 
@@ -39,11 +39,20 @@ const Hud = (() => {
     set('date', dateText(city.month));
     const m = MILESTONES[city.milestone], next = MILESTONES[city.milestone + 1];
     set('msIcon', m.icon);
-    set('msName', tr(m.name) + (next ? ' · ' + number(st.population) + ' / ' + number(next.pop) : ''));
-    const p = next ? clamp((st.population - m.pop) / (next.pop - m.pop), 0, 1) : 1;
-    const width = (p * 100).toFixed(1) + '%', title = next ? tr('{pop} residents to become a {title}', { pop: number(next.pop), title: tr(next.name) }) : '';
+    // the residents are there and only the project is missing: the bar is full and says so
+    const ready = !!next && st.population >= next.pop && !projectDone(next);
+    const name = tr(m.name), num = ready ? tr('needs a project') : next ? number(st.population) + ' / ' + number(next.pop) : '';
+    set('msName', name + (next ? ' · ' : ''));
+    set('msNum', num);
+    // on a low, narrow screen a long text would push the bar into a second line: the title's icon stands for its name (styles.css)
+    const long = !!next && name.length + num.length > 20;
+    if (last.long !== long) { last.long = long; el('msBtn').classList.toggle('long', long); }
+    if (last.ready !== ready) { last.ready = ready; el('msBtn').classList.toggle('ready', ready); }
+    // an old city may have fewer residents than its title asks for today: its bar counts from nothing
+    const from = st.population < m.pop ? 0 : m.pop, p = next ? clamp((st.population - from) / (next.pop - from), 0, 1) : 1;
+    const width = (p * 100).toFixed(1) + '%', title = next ? tr('Next title: {title}', { title: tr(next.name) }) : tr(m.name);
     if (last.fill !== width) el('msFill').style.width = last.fill = width;
-    if (last.title !== title) el('msFill').parentNode.title = last.title = title;
+    if (last.title !== title) el('msBtn').title = last.title = title;
     if (last.speed !== run.speed) { last.speed = run.speed; speeds.forEach((b) => b.classList.toggle('on', +b.dataset.speed === run.speed)); }
     updateAlerts();
   }

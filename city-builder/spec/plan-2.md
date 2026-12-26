@@ -1,6 +1,6 @@
 # City Builder — plan 2: enough to buy, an hour of play, no dead end
 
-> **Status:** written in session D2 as the answer to [the owner's notes 1](../docs/owner-notes-1.md). Built: A1 (the looks of § 3.3, drawn), R1 and S2. In work: T1. Not built yet: H1, E1, S3, W1, S5, S6. It stands on the game as sessions S1 and U1 left it ([plan 1](plan-1.md), "As built") and replaces the sessions S2–S6 of plan 1 with the table of § 9. Its numbers were tried in the bot (`tools/whatif/plan2.js`, § 8); what the bot could not try is marked **not proven**.
+> **Status:** written in session D2 as the answer to [the owner's notes 1](../docs/owner-notes-1.md). Built: A1 (the looks of § 3.3, drawn), R1, S2 and T1. In work: H1, E1. Not built yet: S3, W1, S5, S6. It stands on the game as sessions S1 and U1 left it ([plan 1](plan-1.md), "As built") and replaces the sessions S2–S6 of plan 1 with the table of § 9. Its numbers were tried in the bot (`tools/whatif/plan2.js`, § 8); what the bot could not try is marked **not proven**.
 
 Read [analysis.md](analysis.md) and [plan-1.md](plan-1.md) first. As there, every number is a **start value**: the session that builds a rule tunes it with the bot until the **bot targets** of its row in § 9 hold, and writes the final numbers into `SPEC.md`.
 
@@ -216,6 +216,50 @@ Town was 250, City 1 000, Metropolis 3 000 (plan 1 § 3.4). Each title has one p
 | Towers, both banks | 13 900 and growing, 55 % of the land used | `across`: the Capital in 3 of 3 |
 
 So Metropolis is reached on one bank with or without towers, and the Capital in three ways: tall on one bank with the work stacked in levels, wide over the river without one tower, or both. A city that neither stacks nor crosses stops short of it and is told why (the People card: "64 families found no home"). No kind of map but River was tried (**not proven**; S3's kinds of map must hold 12 000 too, or the Capital's number is set by kind).
+
+#### As built (T1)
+
+The seven titles with their projects, the Next title card, the hall, the three landmarks, "one per city", the four rules of § 6 and the end at the Capital are in the game; the rules with their numbers are in `SPEC.md` (Titles and their projects). What differs, or was decided on the way:
+
+- **Prices, final, where they are not the table's of § 3.1.** With the start values `careful` had everything long before the residents came. Amusement Park $80 000 and $800 a month (was $60 000, $500), Zoo $60 000 and $600 ($45 000, $400), TV Tower $70 000 and $600 ($50 000, $450), City Hall $150 000 and $1 000 ($100 000, $500), International Airport $250 000 ($100 000: nothing asks for it, so it is what a rich Capital saves for), Arena $20 000 ($30 000: it is one side of a choice and a level a crowded stadium needs anyway). The Airport is $60 000 as planned.
+- **The School opens at Village** (the Town's project) and costs $100 a month, not $150: at $150 a hard Village could not carry the one building it must have.
+- **The landmarks and the visitors.** The Amusement Park and the Zoo have no limit of visitors (§ 3.1 has 4 000 each): there can be no second one and there is no next level, so a crowd sign over them would have no way out.
+- **A project counts only while it works.** A title once won stays. One title a month at most, so that each has its dialog.
+- **What a choice does that the others do not** is one line in the data (`choice`), with the building's own figures; the card shows it. The project the player taps becomes his goal, and the first-steps chip follows it ("Saving for: Zoo $31 000 / $60 000").
+- **The card says early what can go wrong:** no free lot of that size, a project that stands but does not work and why, a balance that never gets there.
+- **After a rescue a city with nobody left** gets at least $600 (`RESCUE_EMPTY`): with the School's upkeep a hard city could end with no homes and too little for one street.
+- **The tax point stays at 5** (S2 asked). With the whole list to buy, `highTax` is 3 % later at Metropolis on medium with $668 000 in hand, and becomes a Capital in 1 city of 5: its homes are not happy enough to grow. On hard it is 7 % *sooner* at Metropolis (1 Capital of 5): **S5 looks at hard again.** `lowTax` is 22 % later and gets there in 5 of 5.
+- **`oneSight` does lose now**: 8 % later at Metropolis and Capital in 4 cities of 5, with nothing forced: the landmarks' newcomers are what it lacks.
+- **Old saves:** eight cities of the old rules (Village to Metropolis, up to 8 196 residents) keep their title by name, everything they have and what was open to them, and played on for five years. An old Metropolis goes on to the Capital with today's list.
+- **Records are v4.** The table on the start screen has a line per title and a column per difficulty.
+- **The toolbar:** the arrows stand in columns of their own next to the two pinned tools, so they cover nothing. On 740 × 360 seven tools between the pinned ones are in sight.
+- **`across` is `careful` now:** every city that wants the Capital needs the second bank until H1's towers, so the bot's careful player crosses the river when his bank is full, and `oneBank` is the profile that does not.
+
+The bot, 5 seeds (month of Metropolis · of the Capital · its minutes at ▶ · cities that got there):
+
+| Profile | Easy | Medium | Hard |
+|---|---|---|---|
+| `careful` (= `sport`, the Arena's side) | 186 · 241 · 56 · 5/5 | **218 · 280 · 61 · 5/5** | 283 · 360 · 73 · 5/5 |
+| `science` (a University for City) | 186 · 241 · 56 · 5/5 | 217 · 279 · 61 · 5/5 | 275 · 348 · 71 · 5/5 |
+| `zooFirst` | 186 · 242 · 55 · 5/5 | 219 · 282 · 61 · 5/5 | 284 · 363 · 73 · 5/5 |
+| `towerFirst` | 187 · 243 · 55 · 5/5 | 221 · 283 · 61 · 5/5 | 292 · 369 · 74 · 5/5 |
+| `noHall` (until the Capital asks) | 198 · 254 · 58 · 5/5 | 233 · 295 · 62 · 5/5 | 293 · 364 · 74 · 5/5 |
+| `oneSight` | 209 · 275 · 60 · 4/5 | 235 · 304 · 64 · 4/5 | 286 · 367 · 74 · 5/5 |
+| `oneBank` | 2 of 5 · never | 215 (4 of 5) · never | 2 of 5 · never |
+| `thrifty` (only what a title asks) | 269 · never | 299 · never | 325 · never |
+| `noProject` | never | never: stops at City | never |
+
+| Target of § 9 | Came out |
+|---|---|
+| Metropolis in month 225–250 (46–52 min), the Capital in 290–320 (60–70 min), at least 4 of 5 | 218 (44 min) and **280 (61 min)**, 5 of 5: the hour holds, in slightly fewer months, because a month with many builds is longer |
+| first title within 2 minutes, no two titles more than 18 apart | 1.3 and 16 (easy 16, hard 20) |
+| no profile waits over 24 months for a project at a title's residents | careful 0 (hard 14), the landmark-first and science 0 (hard 14–19). Over it: `noSave` on hard (46), and the ones that spend on everything else first or have no money (`upgrader` 119, `lowTax` 29) |
+| money in hand at a title under 8 months of the balance for the profile that buys | **not met: 4 / 11 / 5 / 14 / 15** (Town / City / Big City / Metropolis / Capital; hard 6 / 3 / 5 / 7 / 2). It is no money without a use any more: careful spends down to $2 000–6 000 on each landmark, the City Hall and the International Airport, one after the other, and what is in hand at Metropolis ($109 000, was $223 000) buys the City Hall 5–11 months later. With H1 and E1 as `plan2.js` plays them (`builder`, 2 seeds) it is 3 / 1 / 3 / 12: the middle of the game fills, the saving for the City Hall stays. Easy keeps $441 000: its tax factor, S5 |
+| `noHall` 5–12 % later | 7 % |
+| landmark first within ±8 % | +0.5 %, +1.4 % |
+| `sport` / `science` within ±15 % | 0.5 % |
+
+**Waiting.** Careful's longest run of months with nothing sensible to buy or build is 9 on medium (easy 5, hard 4), and 4 after Metropolis; it lies between Town and City or while the TV Tower is being saved for (months 66–99, once 217). That is a minute and a half at ▶ and twenty seconds at ▶▶▶, but it is the thinnest place of the game: E1's harbour, offices and H1's clinic open exactly there.
 
 ### 4.2 The hour, counted
 

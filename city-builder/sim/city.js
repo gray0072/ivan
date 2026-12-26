@@ -29,7 +29,7 @@ function coveringStation(x, y) { const l = coveringStations(x, y); return l.leng
 // each kind counts), how many factories reach it, and whether a fire station covers it. Looking a house up in them
 // takes the same short time in any city, where asking every building for every house does not.
 const EFFECT_LABELS = { shop: 'Shop nearby', park: 'Park nearby', school: 'School nearby', stadium: 'Stadium nearby',
-  factory: 'Factory smoke', airport: 'Airport noise' };
+  amusement: 'Amusement park nearby', zoo: 'Zoo nearby', factory: 'Factory smoke', airport: 'Airport noise' };
 const effectMaps = {};                                        // type → Int8Array, points
 for (const t in EFFECT_LABELS) effectMaps[t] = new Int8Array(MAP_SIZE * MAP_SIZE);
 const smokeMap = new Uint8Array(MAP_SIZE * MAP_SIZE);         // factories whose smoke reaches the tile
@@ -231,6 +231,7 @@ function happinessOf(h, parts, tax = city.tax) {
     const s = parts && placesMaps[type] ? servedBy(type, i) : null;
     add(EFFECT_LABELS[type], delta, s && s.gives < s.happy ? s.b : null);
   }
+  if (city.stats.everyHouse) add('TV tower', city.stats.everyHouse);
   if (coverMap[i]) add('Fire station nearby', HAPPY_FIRE_COVER);
   if (HOUSE_EXPECTS[h.level]) add('Big home wants more', HOUSE_EXPECTS[h.level]);
   const u = city.stats.unemployment;
@@ -261,11 +262,14 @@ function refreshStats() {
 // happy: the houses' happiness too
 function recount(happy) {
   const st = city.stats;
-  let pop = 0, jobs = 0;
+  let pop = 0, jobs = 0, every = 0;
   for (const b of city.buildings) {
-    if (b.type === 'house') pop += b.residents;
+    if (b.type === 'house') { pop += b.residents; continue; }
     jobs += jobsOf(b);
+    const d = def(b);
+    if (d.everyHouse > every && isWorking(b)) every = d.everyHouse;
   }
+  st.everyHouse = every;
   st.population = pop;
   st.jobs = jobs;
   st.workforce = Math.round(pop * WORKER_SHARE);
@@ -423,7 +427,8 @@ function debtMonth(balance) {
 // closes the dearest buildings until the month is not negative, and its news costs newcomers for a while.
 function regionHelps() {
   const r = DIFFICULTY[city.difficulty].rescue, times = city.rescues || 0;
-  const grant = Math.round(r.grant / Math.pow(2, times) / 50) * 50, debt = -city.money;
+  // … but a city with nobody left in it gets enough for a street of homes every time: it has no other way back
+  const grant = Math.max(city.stats.population ? 0 : RESCUE_EMPTY, Math.round(r.grant / Math.pow(2, times) / 50) * 50), debt = -city.money;
   city.rescues = times + 1;
   city.debtMonths = 0;
   city.money = grant;
@@ -463,9 +468,11 @@ function monthStep() {
   GameEvents.emit('month', { income: st.income, expense: st.expense });
   debtMonth(st.income - st.expense);
 
-  // milestones
-  while (city.milestone + 1 < MILESTONES.length && st.population >= MILESTONES[city.milestone + 1].pop) {
+  // a title: its residents and its project (sim/titles.js). One a month, so that each has its day
+  if (titleReached()) {
     city.milestone++;
+    city.titledAt[city.milestone] = city.month;
+    delete city.goal;
     run.statsDirty = true;                     // a bigger title draws more people
     const m = MILESTONES[city.milestone];
     const record = !Storage.counts(city) ? null : Storage.recordMilestone(city.difficulty, m.id, city.month, city.rescues);

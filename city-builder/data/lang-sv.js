@@ -6,7 +6,7 @@
 
 const TEXT_SV = {
   // ---------- the start screen ----------
-  'Lay roads, build houses, shops and factories, keep your residents happy — and grow a tiny hamlet into a metropolis!': 'Bygg vägar, hus, affärer och fabriker, håll invånarna glada — och låt ett litet torp växa till en metropol!',
+  'Lay roads, build houses, shops and factories, keep your residents happy — and grow a tiny hamlet into the Capital!': 'Bygg vägar, hus, affärer och fabriker, håll invånarna glada — och låt ett litet torp växa till en huvudstad!',
   'Continue': 'Fortsätt',
   'Difficulty': 'Svårighetsgrad',
   'New City': 'Ny stad',
@@ -46,7 +46,6 @@ const TEXT_SV = {
   'Town': 'Småstad',
   'City': 'Stad',
   'Metropolis': 'Metropol',
-  '{pop} residents to become a {title}': '{title} vid {pop} invånare',
   '🔥 Fire! {n} burning': '🔥 Brand! {n} brinner',
   'Show me': 'Visa',
   '🌊 The river is flooding!': '🌊 Floden svämmar över!',
@@ -232,7 +231,6 @@ const TEXT_SV = {
   'More money at the start, more newcomers, higher taxes, cheaper upkeep, and disasters are rare. After {n} months in debt the region helps.': 'Mer pengar från början, fler nyinflyttade, högre skatter, billigare drift och sällan olyckor. Efter {n} månader i skuld hjälper regionen till.',
   'A normal city: some fires and floods. After {n} months in debt the region helps.': 'En vanlig stad: några bränder och översvämningar. Efter {n} månader i skuld hjälper regionen till.',
   'Little money, fewer newcomers, lower taxes, costly upkeep, frequent disasters. After {n} months in debt the region helps, but only a little.': 'Lite pengar, färre nyinflyttade, lägre skatter, dyr drift och ofta olyckor. Efter {n} månader i skuld hjälper regionen till, men bara lite.',
-  'As the city grows it becomes a Village, a Town, a City and a Metropolis, and new buildings open up. Watch out for <b>fires</b> (build fire stations) and spring <b>floods</b> (build embankments on the shore).': 'När staden växer blir den en By, en Småstad, en Stad och en Metropol, och nya byggnader blir tillgängliga. Se upp för <b>bränder</b> (bygg brandstationer) och <b>översvämningar</b> på våren (bygg vallar vid stranden).',
   '<b>When something goes wrong</b>, a ⚠ sign under the top bar says what, and a tap on it shows the ways out. Almost every mistake can be put right: a building can be closed and opened again, moved, or undone in the month it was built; what burnt down is rebuilt for half the price, and its residents wait for it. If the debt lasts too long, the region helps.': '<b>När något går fel</b> visar en ⚠-skylt under den övre raden vad det är, och ett tryck på den visar vägarna ut. Nästan alla misstag går att rätta till: en byggnad kan stängas och öppnas igen, flyttas eller ångras samma månad som den byggdes; det som brunnit ner byggs upp igen för halva priset, och de boende väntar på det. Om skulden varar för länge hjälper regionen till.',
   '🤝 With the region\'s help.': '🤝 Med hjälp av regionen.',
   '🤝 With the region\'s help: {n}': '🤝 Med hjälp av regionen, gånger: {n}',
@@ -364,5 +362,83 @@ const TEXT_SV = {
   'One more: {name}': 'Bygg en till: {name}',
   '👥 {n} / {m}: too crowded': '👥 {n} / {m}: för trångt',
   'Visitors here: {n} / {m}': 'Besökare här: {n} / {m}',
-  '<b>Crowds:</b> a park, a shop, a school and a stadium have room for only so many visitors. A 👥 sign over one says that it is too crowded and makes people less happy than it could: upgrade it, or build one more nearby. People in big houses expect more than those in cottages.': '<b>Trängsel:</b> en park, en affär, en skola och en arena har bara plats för ett visst antal besökare. Skylten 👥 över en av dem betyder att det är för trångt och att den gör folk mindre glada än den kunde: uppgradera den, eller bygg en till i närheten. De som bor i stora hus vill ha mer än de som bor i stugor.'
+  '<b>Crowds:</b> a park, a shop, a school and a stadium have room for only so many visitors. A 👥 sign over one says that it is too crowded and makes people less happy than it could: upgrade it, or build one more nearby. People in big houses expect more than those in cottages.': '<b>Trängsel:</b> en park, en affär, en skola och en arena har bara plats för ett visst antal besökare. Skylten 👥 över en av dem betyder att det är för trångt och att den gör folk mindre glada än den kunde: uppgradera den, eller bygg en till i närheten. De som bor i stora hus vill ha mer än de som bor i stugor.',
+
+  // ---------- titles and the buildings of the city ----------
+  'Big City': 'Storstad',
+  'Capital': 'Huvudstad',   // context: the last title: the capital city
+  'Village Hall': 'Bystuga',
+  'Town Hall': 'Rådhus',
+  'City Hall': 'Stadshus',
+  'Amusement Park': 'Nöjespark',
+  'Zoo': 'Djurpark',
+  'TV Tower': 'Tv-torn',
+  'The heart of the city: more newcomers every month. It grows with the city.': 'Stadens hjärta: fler nyinflyttade varje månad. Den växer med staden.',
+  'A clock tower over the roofs: even more newcomers.': 'Ett klocktorn över taken: ännu fler nyinflyttade.',
+  'Columns, a green dome and a golden spike: a Capital needs it.': 'Pelare, en grön kupol och en gyllene spira: en huvudstad behöver det.',
+  'Families move here for the big wheel: the most newcomers, and happier houses around.': 'Familjer flyttar hit för pariserhjulet: flest nyinflyttade, och gladare hus runt omkring.',
+  'The happiest neighbourhood: a big bonus for the houses in a wide area, and new residents come for it.': 'Den gladaste stadsdelen: mycket gladare hus i ett stort område, och nya invånare flyttar hit för den.',
+  'Every house in the city is a little happier, wherever it stands. It takes only one tile.': 'Varje hus i staden blir lite gladare, var det än står. Tar bara en ruta.',
+  'Amusement park nearby': 'Nöjespark i närheten',
+  'Zoo nearby': 'Djurpark i närheten',
+  'TV tower': 'Tv-torn',   // context: a line of a house's happiness: the city has a TV tower
+
+  // ---------- what a project does that the others do not ----------
+  'Houses near it may grow into apartment blocks.': 'Husen i närheten kan växa till höghus.',
+  'No new land: a school becomes one. {draw} newcomers a month.': 'Ingen ny mark: en skola byggs om. {draw} nyinflyttade i månaden.',
+  'Happier houses in a wide area: {happy}. {draw} newcomers a month.': 'Gladare hus i ett stort område: {happy}. {draw} nyinflyttade i månaden.',
+  'No new land: a stadium becomes one. Happier houses, no noise.': 'Ingen ny mark: en arena byggs om. Gladare hus, inget buller.',
+  'The most newcomers: {draw} a month. It is loud and takes {w} × {h} tiles.': 'Flest nyinflyttade: {draw} i månaden. Den bullrar och tar {w} × {h} rutor.',
+  'The hall gets its dome. {draw} newcomers a month.': 'Rådhuset får sin kupol. {draw} nyinflyttade i månaden.',
+  'The most newcomers: {draw} a month.': 'Flest nyinflyttade: {draw} i månaden.',
+  'The happiest houses: {happy} for {radius} tiles around.': 'De gladaste husen: {happy} i {radius} rutor runt om.',
+  'Every house of the city: {every}. It takes only one tile.': 'Varje hus i staden: {every}. Tar bara en ruta.',
+
+  // ---------- the Next title card, the line under the HUD ----------
+  'needs a project': 'behöver ett projekt',   // context: in the title chip: the residents are there, only the building the next title asks for is missing
+  'Next title: {title}': 'Nästa titel: {title}',
+  'And this:': 'Och det här:',   // context: the next title asks for the residents and for this building
+  'And one of these, you choose:': 'Och en av de här, du väljer:',
+  'And all of these:': 'Och alla de här:',
+  'Enough residents.': 'Tillräckligt med invånare.',
+  'Newcomers find no home. Build houses.': 'De nya hittar inget hem. Bygg hus.',
+  '{n} newcomers a month: about {m} months.': '{n} nyinflyttade i månaden: ungefär {m} månader.',
+  'Nobody moves in now.': 'Ingen flyttar in nu.',
+  'It opens: {list}.': 'Den öppnar: {list}.',   // context: it: the next title
+  'The title brings {n} newcomers a month.': 'Titeln ger {n} nyinflyttade i månaden.',
+  '{cost} saved': '{cost} sparat',
+  'the rest in {n} months': 'resten om {n} mån',
+  'at today\'s balance never': 'med dagens överskott aldrig',
+  'saving for it': 'sparar',   // context: a small label beside the project the player saves for
+  'The money is there: tap to build.': 'Pengarna finns: tryck för att bygga.',
+  'The money is there: tap to upgrade.': 'Pengarna finns: tryck för att uppgradera.',
+  'No free lot {w} × {h}: move or sell something.': 'Ingen ledig tomt {w} × {h}: flytta eller sälj något.',
+  'Done': 'Klart',   // context: a project of the next title: it stands and works
+  'It has burnt down. Rebuild it.': 'Den har brunnit ner. Bygg upp den.',
+  'It is on fire.': 'Den brinner.',
+  'It is damaged. Repair it.': 'Den är skadad. Reparera den.',
+  'It is closed. Open it again.': 'Den är stängd. Öppna den igen.',
+  'It has no road to the highway.': 'Den har ingen väg till motorvägen.',
+  'The last title of the game. The city goes on as long as you like.': 'Spelets sista titel. Staden fortsätter så länge du vill.',
+  'Saving for: {name}': 'Sparar till: {name}',
+  '{name}: the money is there!': '{name}: pengarna finns!',
+  '{name}: it does not work': '{name}: fungerar inte',
+  'Choose a project for the next title': 'Välj ett projekt för nästa titel',
+  'For the next title: {n} projects': 'För nästa titel: {n} projekt',
+  'The city has one already': 'Staden har redan en',
+
+  // ---------- the dialog of a title, the end of the game ----------
+  'Next: {title}, with {n} residents and this: {list}.': 'Sedan: {title}, med {n} invånare och det här: {list}.',
+  'Next: {title}, with {n} residents and one of these: {list}.': 'Sedan: {title}, med {n} invånare och en av de här: {list}.',
+  'Next: {title}, with {n} residents and all of these: {list}.': 'Sedan: {title}, med {n} invånare och alla de här: {list}.',
+  '{name} is the Capital!': '{name} är huvudstad!',
+  'It began with a road from the highway. Today {n} people live here.': 'Det började med en väg från motorvägen. I dag bor {n} människor här.',
+  'Homes': 'Hem',   // context: a figure of the finished city: how many houses it has
+  'Other buildings': 'Andra byggnader',
+  'People at work': 'I arbete',   // context: a figure of the finished city: how many residents have a job
+  'Go on building': 'Bygg vidare',
+
+  // ---------- how to play ----------
+  '<b>Titles:</b> the hamlet becomes a Village, a Town, a City, a Big City, a Metropolis and at last the Capital. Each title opens new buildings. From the Town on it asks not only for residents but also for a project: a school, a stadium, a zoo … Tap the title in the top bar to see what it costs and when you will have the money.': '<b>Titlar:</b> torpet blir en by, en småstad, en stad, en storstad, en metropol och till sist huvudstaden. Varje titel öppnar nya byggnader. Från småstaden krävs inte bara invånare utan också ett projekt: en skola, en arena, en djurpark … Tryck på titeln i översta raden för att se vad det kostar och när pengarna räcker.',
+  'Watch out for <b>fires</b> (build fire stations) and spring <b>floods</b> (build embankments on the shore).': 'Se upp för <b>bränder</b> (bygg brandstationer) och <b>översvämningar</b> på våren (bygg vallar vid stranden).',
 };

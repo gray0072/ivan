@@ -1,7 +1,7 @@
 'use strict';
 
 // City Builder — the main loop and the flow: the start menu, a new or continued city, playing,
-// the pause, the milestones, moving a building and the cheats. It turns taps, drags and keys into building
+// the pause, the titles and the end of the game, moving a building and the cheats. It turns taps, drags and keys into building
 // (sim/build.js), runs sim/ each frame at the chosen speed and hands the renderer what to draw.
 
 let state = 'menu';       // 'menu' | 'playing' | 'paused' | 'milestone'
@@ -236,9 +236,14 @@ function panKeys(dt) {
 // ---------- the cheats (keyboard only): the city no longer counts for the records ----------
 function cheat(n) {
   let text = '';
-  if (n >= 1 && n <= 4) {
-    city.milestone = Math.max(city.milestone, n);
-    text = tr('Cheat: the city is a {title}', { title: tr(MILESTONES[n].name) });
+  if (n >= 1 && n <= 3) {
+    // 1: the next title; 2: Metropolis; 3: the Capital, with the end of the game
+    const last = MILESTONES.length - 1, to = n === 1 ? Math.min(last, city.milestone + 1) : n === 2 ? last - 1 : last;
+    for (let i = city.milestone + 1; i <= to; i++) city.titledAt[i] = city.month;
+    city.milestone = Math.max(city.milestone, to);
+    delete city.goal;
+    if (n === 3) { city.cheated = true; run.happyDirty = true; refreshStats(); GameEvents.emit('milestone', { index: last, months: city.month, record: null }); return; }
+    text = tr('Cheat: the city is a {title}', { title: tr(MILESTONES[city.milestone].name) });
   } else if (n === 5) {
     city.money += 10000;
     text = tr('Cheat: +$10 000');
@@ -277,8 +282,8 @@ function focusCamera() {
   }
 }
 // one card at a time
-function cardOpen() { return Info.building || Budget.isOpen || People.isOpen || WayOut.isOpen; }
-function closeCards() { Info.close(); Budget.close(); People.close(); WayOut.close(); }
+function cardOpen() { return Info.building || Budget.isOpen || People.isOpen || WayOut.isOpen || Title.isOpen; }
+function closeCards() { Info.close(); Budget.close(); People.close(); WayOut.close(); Title.close(); }
 function setPlayingUi(on) {
   Hud.setVisible(on);
   Toolbar.visible = on;
@@ -348,9 +353,12 @@ $('pauseNewBtn').addEventListener('click', () => newGame('pause'));
 $('pauseMenuBtn').addEventListener('click', toMenu);
 $('confirmYes').addEventListener('click', reallyNew);
 $('confirmNo').addEventListener('click', () => Screens.show(confirmFrom));
-$('msContinue').addEventListener('click', () => { fireworks.stop(); resume(); });
+for (const id of ['msContinue', 'capContinue']) $(id).addEventListener('click', () => { fireworks.stop(); resume(); Toolbar.showNew(); });
 $('moneyBtn').addEventListener('click', () => { const was = Budget.isOpen; closeCards(); if (!was) { clearPlacing(); Budget.open(); } });
 $('popBtn').addEventListener('click', () => { const was = People.isOpen; closeCards(); if (!was) { clearPlacing(); People.open(); } });
+const openTitle = () => { const was = Title.isOpen; closeCards(); if (!was) { clearPlacing(); Title.open(); } };
+$('msBtn').addEventListener('click', openTitle);
+Steps.onGoal = openTitle;
 People.onPick = (t) => { if (Toolbar.tool !== t) Toolbar.pick(t); };
 People.onShowFaces = () => { if (!overlayOn) $('overlayBtn').click(); };
 $('pauseBtn').addEventListener('click', pauseGame);
@@ -367,8 +375,8 @@ $('placeNo').addEventListener('click', () => { const once = pending && pending.o
 mouseOnly($('confirmBar'));
 Toolbar.onPick = (t) => { clearPlacing(); if (t) closeCards(); };
 Info.onMove = WayOut.onMove = startMove;
-Info.onShow = People.onShow = (b) => { const d = def(b); closeCards(); Renderer.centerOn(b.x + d.w / 2, b.y + d.h / 2); Info.open(b); };
-WayOut.onPlace = (w) => propose(w.type, w.x, w.y);
+Info.onShow = People.onShow = Title.onShow = (b) => { const d = def(b); closeCards(); Renderer.centerOn(b.x + d.w / 2, b.y + d.h / 2); Info.open(b); };
+WayOut.onPlace = Title.onPlace = (w) => propose(w.type, w.x, w.y);
 WayOut.onTool = (w) => { Toolbar.pick(w.type, true); if (w.at) Renderer.centerOn(w.at.x + 0.5, w.at.y + 0.5); };
 Hud.onTrouble = (kind) => { Toolbar.pick(null); clearPlacing(); closeCards(); WayOut.open(kind); };
 Hud.onShowMe = () => {
@@ -393,15 +401,21 @@ GameEvents.on('floodOver', (e) => Hud.showBanner(e.hit ? tr('The water has gone 
 GameEvents.on('houseGrew', (e) => { if (e.b.level === 3) Hud.showBanner(tr('🏢 A house grew into an apartment block!')); });
 GameEvents.on('milestone', (e) => {
   state = 'milestone';
+  // one window at a time: what is open goes, and what waits (the ⚠ card, the chips) comes after the dialog
   clearPlacing();
+  closeCards();
   Input.reset();
   Storage.saveCity(city);
   Toolbar.refresh();
-  Screens.showMilestone(e);
-  if (e.index === MILESTONES.length - 1) fireworks.start();
+  if (e.index < MILESTONES.length - 1) { Screens.showMilestone(e); return; }
+  // the last title: the city is seen first, with its hall in the middle and the fireworks over it
+  const hall = standing('hall');
+  if (hall) Renderer.centerOn(hall.x + BUILDINGS.hall.w / 2, hall.y + BUILDINGS.hall.h / 2);
+  Screens.showCapital(e);
+  fireworks.start();
 });
-// a disaster needs the map: the card makes room for it
-for (const type of ['fire', 'flood']) GameEvents.on(type, () => WayOut.close());
+// a disaster needs the map: these cards make room for it
+for (const type of ['fire', 'flood']) GameEvents.on(type, () => { WayOut.close(); Title.close(); });
 
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
@@ -427,7 +441,7 @@ function loop(now) {
     Ambience.set(city.stats.population / 2000);
     Hud.update();
     uiT += dt;
-    if (uiT > 0.25) { uiT = 0; Toolbar.refresh(); Info.refresh(); Budget.refresh(); People.refresh(); WayOut.refresh(); Steps.refresh(); }
+    if (uiT > 0.25) { uiT = 0; Toolbar.refresh(); Info.refresh(); Budget.refresh(); People.refresh(); WayOut.refresh(); Title.refresh(); Steps.refresh(); }
     // burnt, sold or on fire while it was in the hand
     if (moving && (!run.byId.has(moving.id) || moveBlocked(moving))) clearPlacing();
     if (state === 'playing' && uiT === 0) WayOut.watch(!cardOpen() && !Toolbar.tool && !pending && !moving && !lineDrag);
@@ -451,7 +465,7 @@ function boot() {
   I18N.load();
   I18N.buildPickers();
   I18N.onChange(() => {
-    Toolbar.refresh(); Hud.refresh(); Info.refresh(); Budget.relabel(); People.refresh(); WayOut.refresh(); Steps.refresh();
+    Toolbar.refresh(); Hud.refresh(); Info.refresh(); Budget.relabel(); People.refresh(); WayOut.refresh(); Title.refresh(); Steps.refresh();
     if (Screens.current === 'menu') Screens.renderMenu();
   });
   Input.attach($('game'));

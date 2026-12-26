@@ -7,7 +7,8 @@
 //             month brings against the same month without it
 //   loops     what a clever player would try: build and undo, move to and fro, closed for the month's end only, stations
 //             opened when it burns, living on the region's help, a ruin rebuilt and sold: none of them may pay
-//   old save  a city saved before these rules (without their fields) loads, plays on and has its troubles and ways
+//   old save  a city saved before these rules (without their fields) loads, plays on and has its troubles and ways; one of
+//             the five titles keeps its title's name, what it opened and its buildings under the seven
 // That asking for the ways changes nothing is in cache-check.js; that they save a city in recover-check.js.
 //
 //   node city-builder/tools/wayout-check.js            (about 10 s)
@@ -23,10 +24,12 @@ const ok = (yes, text) => { if (!yes) fail(text); else if (LIST) console.log('  
 const saves = {};
 const cityAt = (level, months) => saves[level + months] = saves[level + months] || saveAt('careful', level, 2, months).save;
 // a city of its own, with no fires and floods of chance; before: a line of JS run on the saved text's object first
-function open(save) {
+function open(save, titles) {
   const ctx = load(), g = ctx.api;
   ctx.seed(9);
+  // … and no title won in between: it brings newcomers that no button speaks of
   ctx.run('monthDisasters = () => {};');
+  if (!titles) ctx.run('titleReached = () => false;');
   ctx.run('localStorage.setItem(SAVE_KEY, ' + JSON.stringify(save) + '); city = Storage.loadCity(); city.flood = null; for (const b of city.buildings) { b.fire = 0; b.damaged = false; } reindex(); refreshStats();');
   g.month = (n = 1) => { for (let i = 0; i < n; i++) ctx.run('monthStep(); refreshStats();'); };
   g.balance = () => { g.refreshStats(); const m = g.moneyAt(g.city.tax); return m.income - m.expense; };
@@ -45,7 +48,7 @@ function open(save) {
 
 // ---------- the troubles, made ----------
 const TROUBLES = {
-  loss: (g) => { g.city.money = 1e6; g.put('stadium'); g.put('school'); while (g.balance() > 700 && g.put('airport')); while (g.balance() > -420 && (g.put('fireStation') || g.put('airport'))); g.city.money = 500; },
+  loss: (g) => { g.city.money = 1e6; for (const t of ['stadium', 'school', 'airport', 'amusement', 'zoo', 'tvTower']) if (g.balance() > -420 && !g.taken(t)) g.put(t); while (g.balance() > -420 && g.put('fireStation')); g.city.money = 500; },
   debt: (g) => { TROUBLES.loss(g); g.city.money = -640; g.city.debtMonths = 1; },
   burned: (g) => { g.of('house').slice(0, 9).forEach(g.burnDown); g.city.money = 400; },
   damaged: (g) => { g.city.buildings.slice(0, 14).forEach((b) => { b.damaged = b.wet = true; }); g.run.happyDirty = true; g.city.money = 700; },
@@ -225,5 +228,29 @@ for (const level of ['easy', 'medium', 'hard']) {
   ok(!bad && g.city.stats.population > 0, 'an old save plays on for two years: ' + g.city.stats.population + ' residents, $' + Math.round(g.city.money));
 }
 
-console.log(failed ? 'FAIL: ' + failed + ' promises broken or loops open' : 'ok: ' + ways + ' ways keep what they promise, no loop pays, an old save plays on');
+// ---------- a city of the five titles under the seven ----------
+{
+  const old = (months, milestone, change) => {
+    const c = JSON.parse(cityAt('medium', months));
+    c.rules = 3; c.milestone = milestone;
+    delete c.titledAt; delete c.goal;
+    if (change) change(c);
+    return open(JSON.stringify(c), true);
+  };
+  const name = (g) => g.MILESTONES[g.city.milestone].name;
+  // Metropolis was the title of 3 000 residents: far fewer than it asks for today
+  const m = old(150, 4), pop = m.city.stats.population;
+  ok(name(m) === 'Metropolis' && pop < 8000, 'an old Metropolis of ' + pop + ' residents is a Metropolis still');
+  ok(['airport', 'stadium', 'zoo'].every((t) => m.unlocked(t)) && m.levelOpen(m.BUILDINGS.shop.levels[1]) && m.levelOpen(m.BUILDINGS.stadium.levels[0]), '… and nothing it had is locked');
+  m.month(36);
+  ok(name(m) === 'Metropolis' && m.city.stats.population > 0.9 * pop, '… three years later too, with ' + m.city.stats.population + ' residents');
+  const c = old(100, 3);
+  ok(name(c) === 'City', 'an old City is a City');
+  c.month(24);
+  ok(c.city.milestone >= 3, '… and never less');
+  const n = open(cityAt('medium', 170), true);
+  ok(name(n) === 'Big City' && n.city.titledAt[4] > 0, 'a new Big City is loaded as one');
+}
+
+console.log(failed ? 'FAIL: ' + failed + ' promises broken or loops open' : 'ok: ' + ways + ' ways keep what they promise, no loop pays, an old save plays on and keeps its title');
 process.exit(failed ? 1 : 0);

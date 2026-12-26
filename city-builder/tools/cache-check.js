@@ -20,7 +20,7 @@ const store = {};
 const ctx = vm.createContext({ console, performance, window: { devicePixelRatio: 1 }, document: { getElementById: () => null },
   localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } } });
 for (const f of ['constants.js', 'data/buildings.js', 'data/milestones.js', 'core/utils.js', 'core/events.js', 'core/storage.js', 'sim/state.js', 'sim/mapgen.js', 'sim/roads.js',
-  'sim/build.js', 'sim/city.js', 'sim/disasters.js', 'sim/wayout.js', 'sim/traffic.js', 'render/sprites.js', 'render/scene.js']) vm.runInContext(fs.readFileSync(path.join(G, f), 'utf8'), ctx, { filename: f });
+  'sim/build.js', 'sim/titles.js', 'sim/city.js', 'sim/disasters.js', 'sim/wayout.js', 'sim/traffic.js', 'render/sprites.js', 'render/scene.js']) vm.runInContext(fs.readFileSync(path.join(G, f), 'utf8'), ctx, { filename: f });
 vm.runInContext(SOURCE, ctx);
 
 vm.runInContext(`var check = (() => {
@@ -56,6 +56,7 @@ vm.runInContext(`var check = (() => {
     }
     for (const t in best) sum += t === 'factory' ? Math.max(-HAPPY_FACTORY_MAX, best[t] - (factories - 1) * HAPPY_EXTRA_FACTORY) : best[t];
     if (covered) sum += HAPPY_FIRE_COVER;
+    sum += Math.max(0, ...city.buildings.filter((b) => def(b).everyHouse && isWorking(b)).map((b) => def(b).everyHouse));      // the TV tower
     if (city.stats.unemployment > 0.02) sum -= Math.round(city.stats.unemployment * HAPPY_UNEMPLOYMENT);
     sum += (TAX_DEFAULT - city.tax) * HAPPY_TAX;
     if (h.level === 2) sum -= 10;                  // a big home expects more (HOUSE_EXPECTS)
@@ -95,8 +96,9 @@ vm.runInContext(`var check = (() => {
     const st = city.stats, employed = Math.min(Math.round(pop * WORKER_SHARE), jobs);
     if (st.population !== pop || st.jobs !== jobs || st.employed !== employed) fail('stats', JSON.stringify([st.population, st.jobs, st.employed]) + ', should be ' + JSON.stringify([pop, jobs, employed]));
   }
-  // the whole city and what is remembered of it, as one text
-  const digest = () => JSON.stringify([city, [...run.linked], [...run.occ], run.rev, run.linksDirty, run.happyDirty, run.statsDirty, Object.values(effectMaps).map((m) => m.join())], (k, v) => (ArrayBuffer.isView(v) ? v.join() : v));
+  // the whole city and what is remembered of it, as one text; a service's map holds only where a house stands (a tile whose
+  // house is gone keeps its old figure, and nobody asks for it)
+  const digest = () => JSON.stringify([city, [...run.linked], [...run.occ], run.rev, run.linksDirty, run.happyDirty, run.statsDirty, Object.keys(effectMaps).map((t) => effectMaps[t].map((v, i) => (!placesMaps[t] || (run.occ[i] && (run.byId.get(run.occ[i]) || {}).type === 'house') ? v : 0)).join())], (k, v) => (ArrayBuffer.isView(v) ? v.join() : v));
   function waysOut() {
     refreshStats();
     updateEffects();

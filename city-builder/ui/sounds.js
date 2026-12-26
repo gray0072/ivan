@@ -26,7 +26,7 @@
   GameEvents.on('burnedDown', () => once('burn', Sfx.burnDown));
   GameEvents.on('extinguished', () => once('splash', Sfx.splashOut));
   GameEvents.on('flood', () => Sfx.flood());
-  GameEvents.on('milestone', () => Sfx.milestone());
+  GameEvents.on('milestone', (e) => (e.index === MILESTONES.length - 1 ? Sfx.capital() : Sfx.milestone()));
   GameEvents.on('debt', () => Sfx.debt());
   GameEvents.on('rescued', () => Sfx.rescue());
   GameEvents.on('moved', () => once('build', Sfx.build));

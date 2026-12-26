@@ -6,7 +6,7 @@
 
 const TEXT_RU = {
   // ---------- the start screen ----------
-  'Lay roads, build houses, shops and factories, keep your residents happy — and grow a tiny hamlet into a metropolis!': 'Прокладывай дороги, строй дома, магазины и фабрики, заботься о жителях — и преврати маленький хутор в мегаполис!',
+  'Lay roads, build houses, shops and factories, keep your residents happy — and grow a tiny hamlet into the Capital!': 'Прокладывай дороги, строй дома, магазины и фабрики, заботься о жителях — и преврати маленький хутор в столицу!',
   'Continue': 'Продолжить',
   'Difficulty': 'Сложность',
   'New City': 'Новый город',
@@ -46,7 +46,6 @@ const TEXT_RU = {
   'Town': 'Посёлок',
   'City': 'Город',
   'Metropolis': 'Мегаполис',
-  '{pop} residents to become a {title}': 'Звание «{title}» — при {pop} жителях',
   '🔥 Fire! {n} burning': '🔥 Пожар! Горит зданий: {n}',
   'Show me': 'Показать',
   '🌊 The river is flooding!': '🌊 Река разлилась!',
@@ -232,7 +231,6 @@ const TEXT_RU = {
   'More money at the start, more newcomers, higher taxes, cheaper upkeep, and disasters are rare. After {n} months in debt the region helps.': 'Больше денег на старте, больше новых жителей, выше налоги, дешевле содержание, беды редко. Если город в долгах, область поможет через {n} мес.',
   'A normal city: some fires and floods. After {n} months in debt the region helps.': 'Обычный город: иногда пожары и наводнения. Если город в долгах, область поможет через {n} мес.',
   'Little money, fewer newcomers, lower taxes, costly upkeep, frequent disasters. After {n} months in debt the region helps, but only a little.': 'Мало денег, меньше новых жителей, низкие налоги, дорогое содержание, частые беды. Если город в долгах, область поможет через {n} мес., но совсем немного.',
-  'As the city grows it becomes a Village, a Town, a City and a Metropolis, and new buildings open up. Watch out for <b>fires</b> (build fire stations) and spring <b>floods</b> (build embankments on the shore).': 'Растущий город становится Деревней, Посёлком, Городом и Мегаполисом, и открываются новые здания. Берегись <b>пожаров</b> (строй пожарные части) и весенних <b>наводнений</b> (строй дамбы на берегу).',
   '<b>When something goes wrong</b>, a ⚠ sign under the top bar says what, and a tap on it shows the ways out. Almost every mistake can be put right: a building can be closed and opened again, moved, or undone in the month it was built; what burnt down is rebuilt for half the price, and its residents wait for it. If the debt lasts too long, the region helps.': '<b>Если что-то пошло не так</b>, знак ⚠ под верхней полосой говорит, что случилось, а нажатие на него показывает, как это исправить. Почти любую ошибку можно исправить: здание можно закрыть и открыть снова, перенести или отменить в том месяце, когда его построили; сгоревшее восстановить за полцены, и жильцы его дождутся. Если долг тянется слишком долго, поможет область.',
   '🤝 With the region\'s help.': '🤝 С помощью области.',
   '🤝 With the region\'s help: {n}': '🤝 С помощью области, раз: {n}',
@@ -364,5 +362,83 @@ const TEXT_RU = {
   'One more: {name}': 'Построить ещё: {name}',
   '👥 {n} / {m}: too crowded': '👥 {n} / {m}: слишком тесно',
   'Visitors here: {n} / {m}': 'Посетителей тут: {n} / {m}',
-  '<b>Crowds:</b> a park, a shop, a school and a stadium have room for only so many visitors. A 👥 sign over one says that it is too crowded and makes people less happy than it could: upgrade it, or build one more nearby. People in big houses expect more than those in cottages.': '<b>Теснота:</b> в парке, магазине, школе и на стадионе хватает места не всем. Знак 👥 над зданием говорит, что там слишком тесно и оно радует людей меньше, чем могло бы: улучши его или построй рядом ещё одно. Жители больших домов хотят большего, чем жители домиков.'
+  '<b>Crowds:</b> a park, a shop, a school and a stadium have room for only so many visitors. A 👥 sign over one says that it is too crowded and makes people less happy than it could: upgrade it, or build one more nearby. People in big houses expect more than those in cottages.': '<b>Теснота:</b> в парке, магазине, школе и на стадионе хватает места не всем. Знак 👥 над зданием говорит, что там слишком тесно и оно радует людей меньше, чем могло бы: улучши его или построй рядом ещё одно. Жители больших домов хотят большего, чем жители домиков.',
+
+  // ---------- titles and the buildings of the city ----------
+  'Big City': 'Большой город',
+  'Capital': 'Столица',   // context: the last title: the capital city
+  'Village Hall': 'Сельский совет',
+  'Town Hall': 'Ратуша',
+  'City Hall': 'Мэрия',
+  'Amusement Park': 'Луна-парк',
+  'Zoo': 'Зоопарк',
+  'TV Tower': 'Телебашня',
+  'The heart of the city: more newcomers every month. It grows with the city.': 'Сердце города: каждый месяц больше новых жителей. Растёт вместе с городом.',
+  'A clock tower over the roofs: even more newcomers.': 'Башня с часами над крышами: новых жителей ещё больше.',
+  'Columns, a green dome and a golden spike: a Capital needs it.': 'Колонны, зелёный купол и золотой шпиль: столице без неё нельзя.',
+  'Families move here for the big wheel: the most newcomers, and happier houses around.': 'Семьи едут сюда ради колеса обозрения: больше всего новых жителей, а дома вокруг счастливее.',
+  'The happiest neighbourhood: a big bonus for the houses in a wide area, and new residents come for it.': 'Самый счастливый район: большая радость для домов далеко вокруг, и ради него приезжают новые жители.',
+  'Every house in the city is a little happier, wherever it stands. It takes only one tile.': 'Каждый дом в городе немного счастливее, где бы он ни стоял. Занимает всего одну клетку.',
+  'Amusement park nearby': 'Луна-парк рядом',
+  'Zoo nearby': 'Зоопарк рядом',
+  'TV tower': 'Телебашня',   // context: a line of a house's happiness: the city has a TV tower
+
+  // ---------- what a project does that the others do not ----------
+  'Houses near it may grow into apartment blocks.': 'Дома рядом смогут вырасти в многоэтажки.',
+  'No new land: a school becomes one. {draw} newcomers a month.': 'Без новой земли: им становится школа. Новых жителей в месяц: {draw}.',
+  'Happier houses in a wide area: {happy}. {draw} newcomers a month.': 'Дома далеко вокруг счастливее: {happy}. Новых жителей в месяц: {draw}.',
+  'No new land: a stadium becomes one. Happier houses, no noise.': 'Без новой земли: ею становится стадион. Дома счастливее, шума нет.',
+  'The most newcomers: {draw} a month. It is loud and takes {w} × {h} tiles.': 'Больше всего новых жителей: {draw} в месяц. Шумит и занимает {w} × {h} клеток.',
+  'The hall gets its dome. {draw} newcomers a month.': 'У ратуши появится купол. Новых жителей в месяц: {draw}.',
+  'The most newcomers: {draw} a month.': 'Больше всего новых жителей: {draw} в месяц.',
+  'The happiest houses: {happy} for {radius} tiles around.': 'Самые счастливые дома: {happy} на {radius} клеток вокруг.',
+  'Every house of the city: {every}. It takes only one tile.': 'Каждому дому города: {every}. Занимает одну клетку.',
+
+  // ---------- the Next title card, the line under the HUD ----------
+  'needs a project': 'нужен проект',   // context: in the title chip: the residents are there, only the building the next title asks for is missing
+  'Next title: {title}': 'Следующее звание: {title}',
+  'And this:': 'И ещё это:',   // context: the next title asks for the residents and for this building
+  'And one of these, you choose:': 'И одно из этого, на твой выбор:',
+  'And all of these:': 'И всё это:',
+  'Enough residents.': 'Жителей хватает.',
+  'Newcomers find no home. Build houses.': 'Приезжим негде жить. Построй дома.',
+  '{n} newcomers a month: about {m} months.': 'Новых жителей в месяц: {n}. Осталось месяцев: около {m}.',
+  'Nobody moves in now.': 'Сейчас никто не приезжает.',
+  'It opens: {list}.': 'Откроет: {list}.',   // context: it: the next title
+  'The title brings {n} newcomers a month.': 'Звание даёт новых жителей в месяц: {n}.',
+  '{cost} saved': 'накоплено {cost}',
+  'the rest in {n} months': 'остальное через {n} мес.',
+  'at today\'s balance never': 'при нынешнем доходе — никогда',
+  'saving for it': 'копим',   // context: a small label beside the project the player saves for
+  'The money is there: tap to build.': 'Денег хватает: нажми, чтобы построить.',
+  'The money is there: tap to upgrade.': 'Денег хватает: нажми, чтобы улучшить.',
+  'No free lot {w} × {h}: move or sell something.': 'Нет места {w} × {h}: что-нибудь передвинь или снеси.',
+  'Done': 'Готово',   // context: a project of the next title: it stands and works
+  'It has burnt down. Rebuild it.': 'Сгорело. Построй заново.',
+  'It is on fire.': 'Горит.',
+  'It is damaged. Repair it.': 'Повреждено. Почини.',
+  'It is closed. Open it again.': 'Закрыто. Открой снова.',
+  'It has no road to the highway.': 'Нет дороги к шоссе.',
+  'The last title of the game. The city goes on as long as you like.': 'Это последнее звание в игре. Город можно строить сколько хочешь.',
+  'Saving for: {name}': 'Копим: {name}',
+  '{name}: the money is there!': '{name}: денег хватает!',
+  '{name}: it does not work': '{name}: не работает',
+  'Choose a project for the next title': 'Выбери проект для нового звания',
+  'For the next title: {n} projects': 'Для нового звания проектов: {n}',
+  'The city has one already': 'В городе это уже есть',
+
+  // ---------- the dialog of a title, the end of the game ----------
+  'Next: {title}, with {n} residents and this: {list}.': 'Дальше — {title}. Нужно жителей: {n}, и ещё: {list}.',
+  'Next: {title}, with {n} residents and one of these: {list}.': 'Дальше — {title}. Нужно жителей: {n}, и что-то одно: {list}.',
+  'Next: {title}, with {n} residents and all of these: {list}.': 'Дальше — {title}. Нужно жителей: {n}, и всё это: {list}.',
+  '{name} is the Capital!': '{name} — столица!',
+  'It began with a road from the highway. Today {n} people live here.': 'Всё началось с дороги от шоссе. Сегодня жителей здесь: {n}.',
+  'Homes': 'Жилые дома',   // context: a figure of the finished city: how many houses it has
+  'Other buildings': 'Другие здания',
+  'People at work': 'Работают',   // context: a figure of the finished city: how many residents have a job
+  'Go on building': 'Строить дальше',
+
+  // ---------- how to play ----------
+  '<b>Titles:</b> the hamlet becomes a Village, a Town, a City, a Big City, a Metropolis and at last the Capital. Each title opens new buildings. From the Town on it asks not only for residents but also for a project: a school, a stadium, a zoo … Tap the title in the top bar to see what it costs and when you will have the money.': '<b>Звания:</b> хутор становится деревней, посёлком, городом, большим городом, мегаполисом и наконец столицей. Каждое звание открывает новые здания. Начиная с посёлка нужны не только жители, но и проект: школа, стадион, зоопарк … Нажми на звание в верхней строке: там видно, сколько это стоит и когда хватит денег.',
+  'Watch out for <b>fires</b> (build fire stations) and spring <b>floods</b> (build embankments on the shore).': 'Берегись <b>пожаров</b> (строй пожарные части) и весенних <b>наводнений</b> (строй дамбы на берегу).',
 };

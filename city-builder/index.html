@@ -6,13 +6,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="Build roads, houses, shops and factories, keep the residents happy and grow a hamlet into a metropolis.">
+<meta name="description" content="Build roads, houses, shops and factories, keep the residents happy and grow a hamlet into the Capital.">
 <title>City Builder</title>
 <link rel="icon" type="image/svg+xml" href="icon.svg?v=1">
 <link rel="manifest" href="manifest.webmanifest?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
 <meta name="theme-color" content="#2b3f4f">
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -22,7 +22,7 @@
     <button class="chip money" id="moneyBtn" data-i18n-title="Budget"><span class="ico">💰</span><b id="money"></b></button>
     <button class="chip pop" id="popBtn" data-i18n-title="Who moves in, and why"><span class="ico">👥</span><b id="pop"></b><b id="draw"></b></button>
     <div class="chip date"><span class="ico">📅</span><b id="date"></b></div>
-    <div class="chip ms"><span class="ico" id="msIcon"></span><div class="msText"><b id="msName"></b><div class="msBar"><div id="msFill"></div></div></div></div>
+    <button class="chip ms" id="msBtn"><span class="ico" id="msIcon"></span><span class="msText"><b><span id="msName"></span><span id="msNum"></span></b><span class="msBar"><span id="msFill"></span></span></span></button>
   </div>
   <div class="hudRow right">
     <div class="speeds" role="group">
@@ -51,6 +51,7 @@
 <div id="budget" class="card" hidden></div>
 <div id="people" class="card" hidden></div>
 <div id="wayout" class="card" hidden></div>
+<div id="title" class="card" hidden></div>
 
 <div id="toolbar" hidden></div>
 
@@ -61,7 +62,7 @@
     <div class="langPick" role="group" aria-label="Language"></div>
     <div class="logoIcon">🏙️</div>
     <h1 class="logo">City Builder</h1>
-    <p class="tagline" data-i18n>Lay roads, build houses, shops and factories, keep your residents happy — and grow a tiny hamlet into a metropolis!</p>
+    <p class="tagline" data-i18n>Lay roads, build houses, shops and factories, keep your residents happy — and grow a tiny hamlet into the Capital!</p>
     <div id="continueBox" hidden>
       <button class="btn default big" id="continueBtn" data-i18n>Continue</button>
       <p class="saveInfo" id="saveInfo"></p>
@@ -86,7 +87,8 @@
       <p data-i18n><b>Newcomers:</b> the number next to the population says how many people want to move in every month. Free jobs, happy residents, a bigger title and attractions (a stadium, a university, an airport) draw more of them; without a free home they drive on. Tap it to see what to do next.</p>
       <p data-i18n>Tap a building to open its card. Once the city is big enough, most buildings can be <b>upgraded</b> there: a shop into a shopping mall, a fire station into one with a helicopter, a school into a university, and more.</p>
       <p data-i18n><b>Crowds:</b> a park, a shop, a school and a stadium have room for only so many visitors. A 👥 sign over one says that it is too crowded and makes people less happy than it could: upgrade it, or build one more nearby. People in big houses expect more than those in cottages.</p>
-      <p data-i18n>As the city grows it becomes a Village, a Town, a City and a Metropolis, and new buildings open up. Watch out for <b>fires</b> (build fire stations) and spring <b>floods</b> (build embankments on the shore).</p>
+      <p data-i18n><b>Titles:</b> the hamlet becomes a Village, a Town, a City, a Big City, a Metropolis and at last the Capital. Each title opens new buildings. From the Town on it asks not only for residents but also for a project: a school, a stadium, a zoo … Tap the title in the top bar to see what it costs and when you will have the money.</p>
+      <p data-i18n>Watch out for <b>fires</b> (build fire stations) and spring <b>floods</b> (build embankments on the shore).</p>
       <p data-i18n><b>When something goes wrong</b>, a ⚠ sign under the top bar says what, and a tap on it shows the ways out. Almost every mistake can be put right: a building can be closed and opened again, moved, or undone in the month it was built; what burnt down is rebuilt for half the price, and its residents wait for it. If the debt lasts too long, the region helps.</p>
       <p data-i18n><b>Mouse:</b> left click builds, drag draws roads, right drag or the arrow keys move the map, the wheel zooms. Keys: R road, H house, S shop, F factory, P park, B bulldozer, Space stops time, Esc pause.</p>
       <p data-i18n><b>Phone and tablet:</b> the game goes fullscreen. Tap to build, drag with one finger to move the map (or to draw a road with the road tool), pinch with two fingers to zoom. Big buildings ask for a ✔ before they are built.</p>
@@ -94,7 +96,7 @@
     <div id="records" hidden>
       <p class="label" data-i18n>🏆 Records</p>
       <table>
-        <thead><tr><th></th><th>🏘️</th><th>🏙️</th><th>🌆</th><th>🌃</th><th>👥</th></tr></thead>
+        <thead></thead>
         <tbody></tbody>
       </table>
       <p class="fine" data-i18n>The fewest years and months to each title, and the biggest population.</p>
@@ -122,14 +124,32 @@
     <h1 id="msTitle"></h1>
     <p id="msUnlocks"></p>
     <div class="stats">
-      <div class="stat"><span data-i18n>It took</span><b id="msTime"></b></div>
-      <div class="stat"><span id="msBestLabel"></span><b id="msBest"></b></div>
+      <div class="stat"><span data-i18n>It took</span><b class="msTime"></b></div>
+      <div class="stat"><span class="msBestLabel"></span><b class="msBest"></b></div>
     </div>
-    <div class="record" id="msRecord" hidden data-i18n>🏆 New record!</div>
-    <p class="fine" id="msHelped" hidden></p>
-    <p class="fine" id="msCheat" hidden data-i18n>Cheats were used — this city doesn't count for the records.</p>
-    <p class="fine" id="msOld" hidden data-i18n>This city was started under the old rules, so it doesn't count for the records.</p>
+    <div class="record msRecord" hidden data-i18n>🏆 New record!</div>
+    <p class="fine msHelped" hidden></p>
+    <p class="fine msCheat" hidden data-i18n>Cheats were used — this city doesn't count for the records.</p>
+    <p class="fine msOld" hidden data-i18n>This city was started under the old rules, so it doesn't count for the records.</p>
     <div class="btnRow"><button class="btn default" id="msContinue" data-i18n>Continue</button></div>
+  </div>
+
+  <div id="headline" hidden><span>🏛️</span><b id="hlText"></b></div>
+
+  <div id="capitalPanel" class="panel" hidden>
+    <h1><span>🏛️</span> <span id="capTitle"></span></h1>
+    <p id="capText"></p>
+    <div class="stats" id="capCity"></div>
+    <div id="capTitles"></div>
+    <div class="stats">
+      <div class="stat"><span data-i18n>It took</span><b class="msTime"></b></div>
+      <div class="stat"><span class="msBestLabel"></span><b class="msBest"></b></div>
+    </div>
+    <div class="record msRecord" hidden data-i18n>🏆 New record!</div>
+    <p class="fine msHelped" hidden></p>
+    <p class="fine msCheat" hidden data-i18n>Cheats were used — this city doesn't count for the records.</p>
+    <p class="fine msOld" hidden data-i18n>This city was started under the old rules, so it doesn't count for the records.</p>
+    <div class="btnRow"><button class="btn default big" id="capContinue" data-i18n>Go on building</button></div>
   </div>
 
   <div id="confirmPanel" class="panel" hidden>
@@ -146,43 +166,45 @@
 
 <canvas id="fx"></canvas>
 
-<script src="data/icons.js?v=3"></script>
+<script src="data/icons.js?v=4"></script>
 <script src="core/icons.js?v=1"></script>
-<script src="constants.js?v=5"></script>
-<script src="data/buildings.js?v=4"></script>
-<script src="data/milestones.js?v=1"></script>
-<script src="data/lang-ru.js?v=6"></script>
-<script src="data/lang-sv.js?v=6"></script>
+<script src="constants.js?v=6"></script>
+<script src="data/buildings.js?v=5"></script>
+<script src="data/milestones.js?v=2"></script>
+<script src="data/lang-ru.js?v=7"></script>
+<script src="data/lang-sv.js?v=7"></script>
 <script src="core/i18n.js?v=1"></script>
 <script src="core/utils.js?v=2"></script>
 <script src="core/events.js?v=1"></script>
-<script src="core/audio.js?v=4"></script>
+<script src="core/audio.js?v=5"></script>
 <script src="core/input.js?v=1"></script>
-<script src="core/storage.js?v=4"></script>
+<script src="core/storage.js?v=5"></script>
 <script src="core/cursor.js?v=1"></script>
 <script src="core/update.js?v=2"></script>
-<script src="sim/state.js?v=7"></script>
-<script src="sim/mapgen.js?v=2"></script>
+<script src="sim/state.js?v=8"></script>
+<script src="sim/mapgen.js?v=3"></script>
 <script src="sim/roads.js?v=1"></script>
-<script src="sim/build.js?v=5"></script>
-<script src="sim/city.js?v=7"></script>
+<script src="sim/build.js?v=6"></script>
+<script src="sim/titles.js?v=1"></script>
+<script src="sim/city.js?v=8"></script>
 <script src="sim/disasters.js?v=4"></script>
-<script src="sim/wayout.js?v=2"></script>
+<script src="sim/wayout.js?v=3"></script>
 <script src="sim/traffic.js?v=1"></script>
 <script src="render/sprites.js?v=3"></script>
 <script src="render/sprites-city.js?v=1"></script>
 <script src="render/scene.js?v=4"></script>
 <script src="render/render.js?v=7"></script>
-<script src="ui/screens.js?v=5"></script>
-<script src="ui/hud.js?v=5"></script>
+<script src="ui/screens.js?v=6"></script>
+<script src="ui/hud.js?v=6"></script>
 <script src="ui/wayout.js?v=2"></script>
-<script src="ui/toolbar.js?v=4"></script>
+<script src="ui/title.js?v=1"></script>
+<script src="ui/toolbar.js?v=5"></script>
 <script src="ui/info.js?v=6"></script>
 <script src="ui/budget.js?v=3"></script>
 <script src="ui/people.js?v=3"></script>
-<script src="ui/steps.js?v=1"></script>
-<script src="ui/sounds.js?v=3"></script>
-<script src="ui/fireworks.js?v=1"></script>
-<script src="game.js?v=7"></script>
+<script src="ui/steps.js?v=2"></script>
+<script src="ui/sounds.js?v=4"></script>
+<script src="ui/fireworks.js?v=2"></script>
+<script src="game.js?v=8"></script>
 </body>
 </html>

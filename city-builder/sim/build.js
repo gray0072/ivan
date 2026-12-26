@@ -23,6 +23,7 @@ function refuse(c) { GameEvents.emit('cantBuild', { reason: c.reason, short: c.s
 function placeCheck(type, x, y, moving) {
   const d = BUILDINGS[type];
   if (!moving && !unlocked(type)) return { ok: false, cost: d.price, reason: 'Not unlocked yet' };
+  if (!moving && taken(type)) return { ok: false, cost: d.price, reason: 'The city has one already' };
   let cost = moving ? moveCost(moving) : d.price;
   for (let ty = y; ty < y + d.h; ty++) for (let tx = x; tx < x + d.w; tx++) {
     if (!inMap(tx, ty)) return { ok: false, cost, reason: 'Outside the map' };
@@ -36,6 +37,9 @@ function placeCheck(type, x, y, moving) {
   if (cost > 0 && city.money < cost) return tooDear(cost);
   return { ok: true, cost };
 }
+
+// one per city, and it stands (or its ruins do, which can be rebuilt)
+function taken(type) { return !!BUILDINGS[type] && !!BUILDINGS[type].one && city.buildings.some((b) => b.type === type); }
 
 function placeBuilding(type, x, y) {
   const c = placeCheck(type, x, y);

@@ -1,36 +1,45 @@
 'use strict';
 
 // City Builder — the build toolbar at the bottom: a button per tool with its picture, name, price
-// and keyboard key: what the city has, then, greyed with 🔒, what its next title opens (a tool that opens
-// later still is not shown). When they do not all fit, the bar scrolls (a finger, the wheel) and an arrow at its edge
-// says there is more: a sign on a touch screen, a button for a mouse. game.js reads
-// Toolbar.tool and is told about a pick through Toolbar.onPick.
+// and keyboard key. Road and Bulldozer stand at its two ends for good; between them the others in their fixed order, a thin
+// line between two parts (TOOL_PARTS, data/buildings.js): what the city has and, greyed with 🔒 in its own place, what its
+// next title opens (a tool that opens later still is not shown). A building of which there is one per city leaves the bar
+// while it stands. When they do not all fit, the middle scrolls (a finger, the wheel) between two arrows with room of their
+// own, a sign on a touch screen, a button for a mouse. After a title the bar goes to the first new tool and the new ones pulse
+// (showNew). game.js reads Toolbar.tool and is told about a pick through Toolbar.onPick.
 
 const Toolbar = (() => {
-  const bar = document.getElementById('toolbar');
+  const root = document.getElementById('toolbar');
+  const bar = document.createElement('div');       // the part that scrolls
+  bar.id = 'tools';
   const buttons = {};
   const shown = {};       // tool → what its button shows now
   let tool = null;
   let built = false;
-  // the arrows at the bar's two edges, shown while tools are out of sight there
+  // the arrows at the two edges of the part that scrolls, shown while tools are out of sight there
   const more = [-1, 1].map((dir) => {
     const e = document.createElement('button');
     e.className = 'moreTools ' + (dir < 0 ? 'back' : 'on');
     e.tabIndex = -1;
-    e.hidden = true;
     e.innerHTML = '<span>▶</span>';
     e.addEventListener('click', () => bar.scrollBy({ left: dir * bar.clientWidth * 0.7, behavior: 'smooth' }));
-    bar.after(e);
     return e;
   });
+  // the arrows have their two columns only when the tools do not all fit
   function showMore() {
-    const end = bar.scrollWidth - bar.clientWidth;          // 0 for a hidden bar
-    more[0].hidden = bar.scrollLeft < 4;
-    more[1].hidden = bar.scrollLeft > end - 4;
+    if (root.hidden || !built) return;
+    const all = [...bar.children].filter((e) => !e.hidden), ends = [buttons.road, buttons.bulldoze];
+    const need = all.length ? all[all.length - 1].getBoundingClientRect().right - all[0].getBoundingClientRect().left : 0;
+    const css = getComputedStyle(root), gap = parseFloat(css.columnGap) || 0;
+    const room = root.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - ends.reduce((s, e) => s + e.offsetWidth + gap, 0);
+    root.classList.toggle('scrolls', need > room + 1);
+    const end = bar.scrollWidth - bar.clientWidth;
+    more[0].classList.toggle('off', bar.scrollLeft < 4);
+    more[1].classList.toggle('off', bar.scrollLeft > end - 4);
   }
   bar.addEventListener('scroll', showMore, { passive: true });
   bar.addEventListener('wheel', (e) => { if (!e.deltaX) bar.scrollLeft += e.deltaY; }, { passive: true });
-  new ResizeObserver(showMore).observe(bar);
+  new ResizeObserver(showMore).observe(root);
 
   function info(t) { return BUILDINGS[t] || TOOL_INFO[t]; }
   function price(t) {
@@ -40,22 +49,30 @@ const Toolbar = (() => {
   }
 
   function build() {
-    bar.innerHTML = '';
-    for (const t of TOOLS) {
+    root.innerHTML = bar.innerHTML = '';
+    const make = (t, to) => {
       const b = document.createElement('button');
       b.className = 'tool';
       b.dataset.tool = t;
       b.appendChild(Renderer.toolIcon(t, 44));
       b.insertAdjacentHTML('beforeend', '<span class="name"></span><span class="price"></span><span class="key">' + info(t).key + '</span>');
       b.addEventListener('click', () => pick(tool === t ? null : t, true));
-      bar.appendChild(b);
+      to.appendChild(b);
       buttons[t] = b;
-    }
+    };
+    make('road', root);
+    root.append(more[0], bar, more[1]);
+    TOOL_PARTS.forEach((part, k) => {
+      if (k) { const line = document.createElement('i'); line.className = 'part'; bar.appendChild(line); }
+      for (const t of part) make(t, bar);
+    });
+    make('bulldoze', root);
     built = true;
     refresh();
   }
 
   function pick(t, fromClick) {
+    if (t && city && taken(t)) { Hud.showBanner(tr('The city has one already')); Sfx.error(); return; }
     if (t && city && !unlocked(t)) {
       Hud.showBanner(tr('{tool} opens when the city becomes a {title}', { tool: tr(info(t).name), title: tr(MILESTONES[info(t).unlock].name) }));
       Sfx.error();
@@ -72,9 +89,10 @@ const Toolbar = (() => {
   function refresh() {
     if (!built || !city) return;
     let changed = false;
+    if (tool && taken(tool)) { pick(null); return; }        // it has just been built
     for (const t of TOOLS) {
       const b = buttons[t], d = info(t);
-      const locked = !unlocked(t), later = locked && d.unlock > city.milestone + 1, poor = !locked && t !== 'bulldoze' && (BUILDINGS[t] ? BUILDINGS[t].price : 0) > city.money;
+      const locked = !unlocked(t), later = locked && d.unlock > city.milestone + 1 || taken(t), poor = !locked && t !== 'bulldoze' && (BUILDINGS[t] ? BUILDINGS[t].price : 0) > city.money;
       const now = [tool === t, locked, later, poor, tr(d.name), tr(d.desc)].join();
       if (shown[t] === now) continue;
       shown[t] = now;
@@ -87,7 +105,25 @@ const Toolbar = (() => {
       b.querySelector('.price').textContent = locked ? '🔒 ' + MILESTONES[d.unlock].icon : price(t);
       b.title = tr(d.name) + ' — ' + tr(d.desc) + (locked ? ' (' + tr('opens at {title}', { title: tr(MILESTONES[d.unlock].name) }) + ')' : '');
     }
-    if (changed) showMore();
+    if (!changed) return;
+    // a line only between two parts with a tool in sight
+    let seen = false, line = null;
+    for (const e of bar.children) {
+      if (e.className === 'part') { e.hidden = true; if (seen) line = e; }
+      else if (!e.hidden) { if (line) line.hidden = false; line = null; seen = true; }
+    }
+    showMore();
+  }
+
+  // after a title: the bar goes to the first tool it opened, and the new ones pulse for a while
+  function showNew() {
+    refresh();
+    const fresh = TOOL_PARTS.flat().filter((t) => BUILDINGS[t].unlock === city.milestone && !taken(t));
+    for (const e of bar.children) e.classList.remove('fresh');
+    if (!fresh.length) return;
+    void bar.offsetWidth;                                    // the pulse starts again
+    for (const t of fresh) buttons[t].classList.add('fresh');
+    buttons[fresh[0]].scrollIntoView({ block: 'nearest', inline: 'start', behavior: 'smooth' });
   }
 
   // the keyboard shortcut of a tool, or null
@@ -96,5 +132,5 @@ const Toolbar = (() => {
     return TOOLS.find((t) => info(t).key === k) || null;
   }
 
-  return { build, pick, refresh, toolForKey, onPick: () => {}, get tool() { return tool; }, set visible(on) { bar.hidden = !on; showMore(); } };
+  return { build, pick, refresh, showNew, toolForKey, onPick: () => {}, get tool() { return tool; }, set visible(on) { root.hidden = !on; showMore(); } };
 })();

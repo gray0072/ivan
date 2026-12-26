@@ -5,7 +5,7 @@
 
 // counts up when the rules change so much that the months of older cities cannot be compared with new ones:
 // only a city started under this version sets records (core/storage.js)
-const RULES_VERSION = 3;
+const RULES_VERSION = 4;
 
 // ---------- the map and the camera ----------
 const MAP_SIZE = 48;            // tiles per side
@@ -44,6 +44,7 @@ const REOPEN_MONTHS = 3;        // opening a closed building again costs this ma
 const CREW_MONTHS = 2;          // … and the firefighters of a station opened again are back in this many months: a closed
                                 // station opened when it burns must not be cheaper than one that is kept
 const RETURN_MONTHS = 6;        // the residents of a damaged, burnt or cut-off house wait this many months for it
+const RESCUE_EMPTY = 600;       // $ the region leaves a city with no residents at least: a shop and three houses, so it can always start again
 const DEBT_MONTHS_MIN = 2;      // the region steps in a month sooner after each rescue, but never sooner than this: fewer
                                 // months of unpaid upkeep than REOPEN_MONTHS, so living on rescues does not pay
 
@@ -76,7 +77,7 @@ const DRAW_JOBS_PER = 5;        // one more for this many free jobs, one less fo
 const DRAW_JOBS_MAX = 6;        // … up to this many either way
 const DRAW_HAPPY_PER = 5;       // one more for this many points of average happiness above HAPPY_BASE, one less below
 const DRAW_HAPPY_EMPTY = 60;    // the average happiness a city with no residents counts as
-const DRAW_FAME = [0, 2, 4, 7, 10];   // by the city's title
+const DRAW_FAME = [0, 2, 4, 7, 9, 12, 15];   // by the city's title
 const UNHAPPY_CITY = 60;        // below this average the People card says that the residents are not happy
 
 // ---------- happiness (0..100 per house) ----------

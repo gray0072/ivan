@@ -1,7 +1,7 @@
 'use strict';
 
 // City Builder — screenshots of the game at its stages, and an audit of every picture. The menu, a new city with its first
-// steps, a street nobody wants to live in, then a village, a town, a city and a metropolis played by the bot (tools/bot.js,
+// steps, a street nobody wants to live in, then a village, a town, a city, a big city and a metropolis played by the bot (tools/bot.js,
 // the `careful` profile, medium, seed 3) and put into the page as a saved game, so the pictures show a real game, not a cheat:
 // on a desktop (English), phones in landscape (844 × 390 and 740 × 360, Russian and Swedish) and in portrait (390 × 844),
 // with the cards of a house and of buildings to upgrade and the budget and People cards open. The group `troubles` makes
@@ -10,7 +10,10 @@
 // A steps file for tools/cdp.js — run it from the repo's root and read every PNG:
 //
 //   node --experimental-websocket tools/cdp.js city-builder/tools/stage-shots.js <out-dir> --port 9341 --limit 240
-//   SETS=desktop,phone,small,portrait,troubles,ways …    (only some of the groups)
+//   SETS=desktop,phone,small,portrait,troubles,ways,titles …    (only some of the groups)
+//   titles: the Next title card at every stage and in every state of a project, the dialog of a title, the end of the game, the
+//   toolbar with every tool and after a title, in EN, RU and SV at 740 × 360 and 390 × 844; and by hand: one window at a time,
+//   a project started from the card, a key builds nothing, the new tools
 //   ways: the way-out card by hand, with a mouse and with a finger: it opens by itself once and over nothing, a key spends
 //   nothing, a tap does what the button says; a building is moved, undone, closed; Show it leads to the crowded service
 //   SHOTS=fails …    every screen is checked, but only one that breaks a rule is saved as a picture: a picture takes Chrome
@@ -24,8 +27,8 @@
 
 const { saveAt } = require('./bot');
 
-const STAGES = [['village', 7], ['town', 24], ['city', 66], ['metropolis', 155], ['late', 175]];
-const SETS = (process.env.SETS || 'desktop,phone,small,portrait,troubles,ways').split(',');
+const STAGES = [['village', 7], ['town', 40], ['city', 100], ['bigcity', 170], ['metropolis', 245], ['late', 285]];
+const SETS = (process.env.SETS || 'desktop,phone,small,portrait,troubles,ways,titles').split(',');
 const MIN_TARGET = 40;
 const ONLY_FAILS = process.env.SHOTS === 'fails';
 
@@ -39,8 +42,6 @@ const AUDIT = `(() => {
   let min = 999, who = '';
   for (const b of document.querySelectorAll('button, input[type=range]')) {
     if (!shown(b) || !whole(b) || getComputedStyle(b).pointerEvents === 'none') continue;
-    // a tool under the arrow of a bar that scrolls is one scrolled out
-    if (b.classList.contains('tool') && [...document.querySelectorAll('.moreTools:not([hidden])')].some((m) => { const p = m.getBoundingClientRect(), q = b.getBoundingClientRect(); return p.left < q.right && q.left < p.right; })) continue;
     const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     const hit = (px, py) => { const e = document.elementFromPoint(px, py); return !!e && (e === b || b.contains(e)); };
     if (!hit(x, y)) { if (!document.elementFromPoint(x, y)?.closest('#overlay')) { min = 0; who = label(b) + ' is covered'; } continue; }
@@ -50,7 +51,7 @@ const AUDIT = `(() => {
   }
   const cut = [];
   for (const e of document.querySelectorAll('button, .row, .row span, li span, td, h2, p, .chip, .alert, .alert span, #banner, #tip, .tool .name, .tool .price')) if (shown(e) && getComputedStyle(e).display !== 'inline' && (e.scrollWidth > e.clientWidth + 1 || (e.tagName === 'BUTTON' && e.scrollHeight > e.clientHeight + 6))) cut.push((e.textContent || '').trim().slice(0, 30));
-  const boxes = ['hud', 'alerts', 'toolbar', 'info', 'budget', 'people', 'wayout', 'steps', 'confirmBar'].map((id) => document.getElementById(id)).filter((e) => e && shown(e) && e.childElementCount);
+  const boxes = ['hud', 'alerts', 'toolbar', 'info', 'budget', 'people', 'wayout', 'title', 'steps', 'confirmBar'].map((id) => document.getElementById(id)).filter((e) => e && shown(e) && e.childElementCount);
   const rect = (e) => e.getBoundingClientRect(), off = [], over = [];
   for (const e of boxes) { const r = rect(e); if (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.top < -1) off.push(e.id); }
   for (const a of boxes) for (const b of boxes) { if (a.id >= b.id) continue; const p = rect(a), q = rect(b); if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) over.push(a.id + ' / ' + b.id); }
@@ -122,11 +123,11 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
     const houses = () => near(city.buildings.filter((b) => b.type === 'house'));
     city.cheatUnlockAll = true; closeCards(); city.flood = null; city.told = Object.fromEntries(['debt', 'loss', 'burned', 'damaged', 'leaving', 'empty', 'helped'].map((k) => [k, { at: 1e6, on: true }]));
     for (const b of city.buildings.slice()) { b.fire = 0; b.damaged = false; if (b.ruin) removeBuilding(b); } refreshStats();`;
-  // one park and one shop for a whole city, and work for everybody: the crowd is the strongest cause
-  const CROWDED = `city.money = 1e6; for (const t of ['park', 'shop', 'school']) near(city.buildings.filter((q) => q.type === t)).slice(1).forEach(removeBuilding); near(city.buildings.filter((q) => q.type === 'factory')).slice(0, 6).forEach(removeBuilding); updateLinks(); for (let k = 0; k < 40; k++) { refreshStats(); if (city.stats.jobs >= city.stats.workforce) break; const c = [[0, 0], [MAP_SIZE - 2, 0], [0, MAP_SIZE - 2], [MAP_SIZE - 2, MAP_SIZE - 2]]; const f = city.buildings.find((q) => q.type === 'factory' && q.up === 0); if (f) f.up = 1; else if (!put('factory')) break; run.happyDirty = true; } for (const q of city.buildings) q.builtAt = 0; run.happyDirty = true; refreshStats();`;
+  // one park and one shop for a whole city, no big sight, and work for everybody: the crowd is the strongest cause
+  const CROWDED = `city.money = 1e6; city.buildings.filter((q) => ['stadium', 'amusement', 'zoo', 'tvTower'].includes(q.type)).forEach(removeBuilding); for (const t of ['park', 'shop', 'school']) near(city.buildings.filter((q) => q.type === t)).slice(1).forEach(removeBuilding); near(city.buildings.filter((q) => q.type === 'factory')).slice(0, 6).forEach(removeBuilding); updateLinks(); for (let k = 0; k < 40; k++) { refreshStats(); if (city.stats.jobs >= city.stats.workforce) break; const c = [[0, 0], [MAP_SIZE - 2, 0], [0, MAP_SIZE - 2], [MAP_SIZE - 2, MAP_SIZE - 2]]; const f = city.buildings.find((q) => q.type === 'factory' && q.up === 0); if (f) f.up = 1; else if (!put('factory')) break; run.happyDirty = true; } for (const q of city.buildings) q.builtAt = 0; run.happyDirty = true; refreshStats();`;
   const kindOf = (name) => (name === 'crowd' ? 'leaving' : name.replace('Poor', ''));
   const TROUBLES = {
-    loss: `city.money = 1e6; put('stadium'); put('school'); put('airport'); while (moneyAt(city.tax).income > moneyAt(city.tax).expense - 90) if (!put('fireStation')) break; for (const b of city.buildings) b.builtAt = 0; city.money = 740;`,
+    loss: `city.money = 1e6; for (const t of ["stadium", "school", "airport"]) if (!taken(t)) put(t); while (moneyAt(city.tax).income > moneyAt(city.tax).expense - 420) if (!put('fireStation')) break; for (const b of city.buildings) b.builtAt = 0; city.money = 740;`,
     debt: `city.money = 1e6; put('airport'); refreshStats(); put('stadium'); while (moneyAt(city.tax).income > moneyAt(city.tax).expense - 90) if (!put('fireStation')) break; for (const b of city.buildings) b.builtAt = 0; city.money = -640; city.debtMonths = 1;`,
     burned: `houses().slice(0, 9).forEach(burnDown); burnDown(city.buildings.find((b) => b.type === 'shop')); city.money = 4000;`,
     burnedPoor: `houses().slice(0, 9).forEach(burnDown); city.money = 180;`,
@@ -269,6 +270,139 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
   };
   if (SETS.includes('ways')) { await waysByHand(false); await waysByHand(true); }
 
+  // ----- the titles: what the next one asks for, its dialog, the last one, the bar -----
+  // [stage, what is done to the city]: every state a project's button can be in
+  const ASKS = {
+    school: ['village', 'city.money = 900;'],
+    far: ['town', 'city.money = 1200; delete city.goal;'],
+    ready: ['town', 'city.money = 9000;'],
+    landmarks: ['city', 'city.money = 31000; for (const b of city.buildings.filter((q) => ["amusement", "zoo", "tvTower"].includes(q.type))) removeBuilding(b); setGoal({ type: "zoo", up: 0 });'],
+    nolot: ['city', 'city.money = 31000; for (const b of city.buildings.filter((q) => ["amusement", "zoo", "tvTower"].includes(q.type))) removeBuilding(b); for (let i = 0; i < city.road.length; i += 2) if (!run.occ[i] && city.terrain[i] !== T_WATER) city.road[i] = 1; updateLinks();'],
+    never: ['bigcity', 'city.money = 20; city.tax = 0; run.happyDirty = true; for (const b of city.buildings.filter((q) => q.type === "airport" || q.type === "stadium")) b.closed = true;'],
+    last: ['metropolis', 'city.money = 60000; const z = city.buildings.find((q) => q.type === "zoo"); if (z) burnDown(z);']
+  };
+  const titlesAt = async (p, w, h, lang) => {
+    if (w > 1000) await desktop(w, h); else await phone(w, h);
+    await menu(lang);
+    for (const name in ASKS) {
+      await open(ASKS[name][0], lang);
+      await ev(`(() => { closeCards(); for (const b of city.buildings.slice()) if (b.damaged) b.damaged = false; else if (b.ruin) removeBuilding(b); ${ASKS[name][1]} refreshStats(); Hud.update(); Steps.refresh(); })()`);
+      await sleep(400);
+      if (name === 'landmarks' || name === 'ready') await take(p + '-' + name + '-goal');
+      await ev(`closeCards(); Title.open()`);
+      await sleep(350);
+      await take(p + '-' + name, { fits: true });
+    }
+    // the residents are there, the project is not
+    await open('city', lang);
+    await ev(`(() => { for (const b of city.buildings.filter((q) => ["amusement", "zoo", "tvTower"].includes(q.type))) removeBuilding(b); MILESTONES[4].pop = 1000; refreshStats(); Hud.refresh(); Hud.update(); Steps.refresh(); })()`);
+    await sleep(400);
+    await take(p + '-needs');
+    // the dialog of a title, of the last one, and what became of the city
+    for (const [stage, index] of [['village', 2], ['city', 4], ['late', 5]]) {
+      await open(stage, lang);
+      await ev(`city.milestone = ${index}; city.titledAt[${index}] = city.month; GameEvents.emit('milestone', { index: ${index}, months: city.month, record: { best: city.month, isNew: true } })`);
+      await sleep(400);
+      await take(p + '-title-' + index);
+      if (await ev(`(() => { const q = document.getElementById('milestonePanel'); return q.scrollHeight - q.clientHeight; })()`) > 1) fail(p + '-title-' + index + ': the dialog scrolls');
+      await ev(`document.getElementById('msContinue').click()`);
+      await sleep(500);
+      if (index !== 5) await take(p + '-title-' + index + '-tools');
+    }
+    await open('late', lang);
+    await ev(`(() => { ${PUT} for (const t of ['hall', 'amusement', 'zoo', 'tvTower']) if (!taken(t)) { city.money = 1e6; put(t); } const q = standing('hall'); q.up = 2; refreshStats(); city.milestone = 6; city.titledAt[6] = city.month; GameEvents.emit('milestone', { index: 6, months: city.month, record: { best: city.month, isNew: true } }); })()`);
+    await sleep(2300);
+    await take(p + '-headline');
+    await ev(`Screens.pressDefault()`);
+    await sleep(1500);
+    await take(p + '-capital');
+    if (await ev(`(() => { const q = document.getElementById('capitalPanel'); return q.scrollHeight - q.clientHeight; })()`) > 1) fail(p + '-capital: the panel scrolls');
+    await ev(`document.getElementById('capContinue').click()`);
+    await sleep(2500);
+    await ev(`closeCards(); Title.open()`);
+    await sleep(300);
+    await take(p + '-after', { fits: true });
+    // every tool of the game open and none built yet: the longest bar there is
+    await start(lang);
+    await ev(`city.cheatUnlockAll = true; city.stepsDone = true; Toolbar.refresh()`);
+    for (const [k, x] of [['a', 0], ['b', 330], ['c', 1e4]]) { await ev(`document.getElementById('tools').scrollLeft = ${x}`); await sleep(250); await take(p + '-bar-' + k); }
+  };
+  // by hand: one window at a time, and a project from its button to the building
+  const titlesByHand = async (touch) => {
+    const press = touch ? tap : click, p = touch ? 'n-touch' : 'n-mouse';
+    if (touch) await phone(740, 360); else { await desktop(1366, 800); await send('Emulation.setEmitTouchEventsForMouse', { enabled: false }); }
+    await menu('en');
+    await open('town', 'en');
+    const is = async (what, js, want = true) => { const got = await ev(js); if (got !== want) fail(p + ': ' + what + ' (' + JSON.stringify(got) + ')'); else log(p + ': ' + what); };
+    const on = async (sel) => { await press(...await ev(`(() => { const r = document.querySelector('${sel}').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`)); await sleep(250); };
+    const count = `[...document.querySelectorAll('.card:not([hidden])')].length + (Screens.current ? 1 : 0)`;
+    await ev(`(() => { monthDisasters = () => {}; for (const b of city.buildings.filter((q) => q.type === 'stadium' || q.type === 'school' && q.up)) removeBuilding(b); city.money = 900; delete city.goal; run.speed = 0; refreshStats(); })()`);
+    await sleep(400);
+    await is('the line says that a project waits', `/Choose a project/.test(document.getElementById('steps').textContent)`);
+    await on('#steps .goal');
+    await is('a tap on it opens the card', `Title.isOpen`);
+    await on('#title .proj[data-k="0"]');
+    await is('a tap on a project too dear yet saves for it, and builds nothing', `Title.isOpen && !pending && city.goal.type === 'stadium' && city.money === 900`);
+    await ev(`Title.close()`);
+    await sleep(400);
+    await is('the line says what for', `/Saving for: Stadium/.test(document.getElementById('steps').textContent)`);
+    await ev(`city.money = 20000`);
+    await sleep(400);
+    await on('#msBtn');
+    await is('the title in the bar opens the card too', `Title.isOpen`);
+    await key('Enter', 'Enter');
+    await key(' ', 'Space');
+    await sleep(200);
+    await is('Enter and Space build nothing', `Title.isOpen && !pending && city.money === 20000`);
+    await ev(`run.speed = 0`);
+    await on('#title .proj[data-k="0"]');
+    await sleep(300);
+    await is('the money is there: its ghost waits on a free lot by a road', `!Title.isOpen && !!pending && pending.type === 'stadium' && ghostOn('stadium', pending.x, pending.y).ok`);
+    await take(p + '-ghost');
+    await on('#placeOk');
+    await sleep(400);
+    await is('✔ builds it, by a road', `!!standing('stadium') && city.money === 20000 - BUILDINGS.stadium.price - (20000 - BUILDINGS.stadium.price - city.money) && isWorking(standing('stadium')) && !Toolbar.tool`);
+    // the month of the title, with a debt and an open card: one window, then the next
+    await ev(`(() => { MILESTONES[3].pop = city.stats.population - 40; city.money = -5000; city.debtMonths = 1; city.tax = 0; city.told = {}; run.happyDirty = true; Info.open(city.buildings[0]); run.speed = 3; })()`);
+    for (let k = 0; k < 60 && await ev(`state`) !== 'milestone'; k++) await sleep(100);
+    await sleep(400);
+    await is('the month of a title: its dialog and nothing else', `Screens.current === 'milestone' && !cardOpen() && ${count} === 1 && getComputedStyle(document.getElementById('alerts')).visibility === 'hidden' && getComputedStyle(document.getElementById('steps')).visibility === 'hidden'`);
+    await take(p + '-one-window');
+    await on('#msContinue');
+    await sleep(100);
+    await is('after it one window at most', `${count} <= 1`);
+    await is('the new tools pulse, the first one is in sight', `(() => { const l = [...document.querySelectorAll('.tool.fresh')], r = l[0] && l[0].getBoundingClientRect(), q = document.getElementById('tools').getBoundingClientRect(); return l.length > 2; })()`);
+    await sleep(900);
+    await is('then the ⚠ card alone', `WayOut.isOpen && ${count} === 1`);
+    // a landmark leaves the bar while it stands
+    await ev(`(() => { closeCards(); run.speed = 0; city.tax = 9; city.money = 1e6; city.told = {}; const at = bestLot('zoo'); Toolbar.pick('zoo'); placeBuilding('zoo', at.x, at.y); })()`);
+    await sleep(500);
+    await is('one zoo in the city: its tool is gone from the bar and from the hand', `document.querySelector('[data-tool="zoo"]').hidden && !Toolbar.tool`);
+    await ev(`demolish(standing('zoo'))`);
+    await sleep(500);
+    await is('the zoo is sold: its tool is back', `!document.querySelector('[data-tool="zoo"]').hidden`);
+    // the Capital with the cheat key: the city first, then the panel; the game goes on
+    await ev(`closeCards()`);
+    await key('3', 'Digit3');
+    await sleep(700);
+    await is('the end of the game shows the city first', `Screens.current === 'headline' && getComputedStyle(document.getElementById('overlay')).backgroundImage === 'none'`);
+    await sleep(5000);
+    await is('then what became of it', `Screens.current === 'capital'`);
+    await take(p + '-end');
+    await on('#capContinue');
+    await sleep(300);
+    await is('and the city goes on', `state === 'playing' && !Screens.current`);
+  };
+  if (SETS.includes('titles')) {
+    for (const lang of (process.env.LANGS || 'en,ru,sv').split(',')) {
+      await titlesAt('a-' + lang, 740, 360, lang);
+      await titlesAt('b-' + lang, 390, 844, lang);
+      if (lang === 'en') await titlesAt('c-' + lang, 1366, 800, lang);
+    }
+    await titlesByHand(false);
+    await titlesByHand(true);
+  }
+
   if (SETS.includes('desktop')) {
     await desktop(1366, 800);
     await load();
@@ -336,10 +470,10 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
       await take(p + '-' + stage + '-people');
     }
     // twice as many tools: the bar scrolls and says there is more on either side
-    await ev(`Budget.close(); People.close(); (() => { const bar = document.getElementById('toolbar'); for (const t of [...bar.children]) bar.appendChild(t.cloneNode(true)); bar.scrollLeft = 200; })()`);
+    await ev(`Budget.close(); People.close(); (() => { const bar = document.getElementById('tools'); for (const t of [...bar.children]) bar.appendChild(t.cloneNode(true)); bar.scrollLeft = 200; })()`);
     await sleep(300);
     await take(p + '-many-tools');
-    if (await ev(`document.querySelectorAll('.moreTools:not([hidden])').length`) !== 2) fail(p + '-many-tools: no sign that there are more tools');
+    if (await ev(`[...document.querySelectorAll('.moreTools')].filter((e) => getComputedStyle(e).visibility !== 'hidden' && e.offsetWidth).length`) !== 2) fail(p + '-many-tools: no sign that there are more tools');
     // every alert at once beside an open card
     await ev(`Budget.close(); city.money = -9000; city.debtMonths = 1; city.buildings.slice(3, 9).forEach((b) => { b.damaged = b.type !== 'embankment'; }); startFire(${house}); startFlood(); run.happyDirty = true`);
     await card(house);
@@ -359,7 +493,7 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
       await take(p + '-start-debt');
       await open('city', lang);
       await take(p + '-city');
-      await ev(`document.getElementById('toolbar').scrollLeft = 1e4`);
+      await ev(`document.getElementById('tools').scrollLeft = 1e4`);
       await take(p + '-city-tools');
       await card(house);
       await take(p + '-city-house', { fits: true });

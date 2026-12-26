@@ -5,7 +5,7 @@
 // Used by game.js (save, continue), sim/city.js (records on a milestone) and ui/screens.js.
 
 const SAVE_KEY = 'cityBuilder.save.v1';
-const RECORDS_KEY = 'cityBuilder.records.v3';    // v1, v2: months under older rules (no newcomers; no crowds), left in the browser
+const RECORDS_KEY = 'cityBuilder.records.v4';    // v1 … v3: months under older rules (no newcomers; no crowds; five titles), left in the browser
 const DIFFICULTY_KEY = 'cityBuilder.difficulty';
 
 const Storage = {
@@ -34,6 +34,8 @@ const Storage = {
       d.road = Uint8Array.from(d.road, (ch) => +ch);
       d.stats = Object.assign({ population: 0, draw: 0, turnedAway: 0 }, d.stats);   // a city saved before the newcomers
       for (const b of d.buildings) b.up = Number(b.up) || 0;                 // … or while a building had one upgrade: true is 1
+      // a city of the five titles: the last of them, Metropolis, has kept its name and is the sixth of seven now
+      if (!d.titledAt) { d.titledAt = []; if (d.milestone === 4) d.milestone = MILESTONES.findIndex((m) => m.id === 'metropolis'); }
       if (d.flood) d.flood.dist = Int8Array.from(d.flood.dist.split(','), (v) => +v);
       return d;
     } catch (e) {

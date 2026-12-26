@@ -99,6 +99,8 @@ const Sfx = {
   repair() { tone(1400, 1400, 0.05, 'square', 0.04); tone(1400, 1400, 0.05, 'square', 0.04, 0.12); tone(1800, 1800, 0.08, 'square', 0.04, 0.24); },
   burnDown() { noise(0.9, 0.22, 'lowpass', 400, 60); tone(110, 40, 0.8, 'sawtooth', 0.1); },
   milestone() { notes([523, 659, 784, 1047, 784, 1047, 1319], 'triangle', 0.12, 0.12, 0.3); },
+  // the last title: a longer fanfare over a deep chord
+  capital() { notes([392, 392, 523, 659, 523, 659, 784, 1047, 784, 1047, 1319, 1568], 'triangle', 0.12, 0.16, 0.45); notes([131, 196, 262], 'sine', 0.12, 0.64, 1.6); },
   rescue() { notes([262, 330, 392, 330, 523], 'triangle', 0.1, 0.18, 0.35); },
   shut() { tone(520, 260, 0.16, 'triangle', 0.08); noise(0.08, 0.1, 'lowpass', 500, 200, 0.12); },
   open() { tone(260, 520, 0.16, 'triangle', 0.08); tone(784, 784, 0.12, 'triangle', 0.05, 0.14); },
