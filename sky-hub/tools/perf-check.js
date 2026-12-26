@@ -12,6 +12,7 @@
 // not with a phone (3–5 × slower). The measures of 2026-12-17 are in spec/code.md › "The frame loop's cost".
 //
 //   node --experimental-websocket tools/cdp.js sky-hub/tools/perf-check.js [out-dir] --limit 240
+//   RANK=6 CPU=4 CASES=1x,zoomed-out,far-roofless …      (CPU: Chrome's CPU slowed this many times, nearer to a phone; rank 6 has 4 runways)
 //   RANK=3 SEC=8 SETTLE=4 CASES=1x,paused node --experimental-websocket tools/cdp.js sky-hub/tools/perf-check.js
 
 const { execSync } = require('child_process');
@@ -70,6 +71,7 @@ module.exports = async ({ page, phone, ev, sleep, log, send }) => {
       ' · buildings ' + game.buildings.length + ' · flights a day ' + game.day.flights.length; })()`));
   log(await ev(INSTR));
   await send('Performance.enable', {});
+  if (+process.env.CPU > 1) await send('Emulation.setCPUThrottlingRate', { rate: +process.env.CPU });
   const metrics = async () => { const r = await send('Performance.getMetrics', {}); const m = {}; for (const x of r.result.metrics) m[x.name] = x.value; return m; };
 
   // [name, js to set it up, js run every 100 ms while it is measured]
@@ -79,8 +81,9 @@ module.exports = async ({ page, phone, ev, sleep, log, send }) => {
     ['paused', `Month.setSpeed(0)`],
     ['paused-touched', `Month.setSpeed(0)`, `window.dispatchEvent(new PointerEvent('pointermove'))`],
     ['pause-menu', `Month.setSpeed(2); pauseGame()`],
-    ['zoomed-out', `resume(); Month.setSpeed(2); Iso.cam.zoom = Iso.zoomMin(); Iso.clampCam()`],
-    ['zoomed-in', `Month.setSpeed(2); const S = Stands.list(); Iso.centerOn(S[0].u, S[0].v, 1.2)`],
+    ['zoomed-out', `if (state === 'paused') resume(); Month.setSpeed(2); Iso.cam.zoom = Iso.zoomMin(); Iso.clampCam()`],
+    ['far-roofless', `if (state === 'paused') resume(); Month.setSpeed(2); Iso.cam.zoom = Iso.zoomMin(); Iso.clampCam(); if (!MapModes.roofless) MapModes.toggleRoofless()`],
+    ['zoomed-in', `if (state === 'paused') resume(); Month.setSpeed(2); if (MapModes.roofless) MapModes.toggleRoofless(); const S = Stands.list(); Iso.centerOn(S[0].u, S[0].v, 1.2)`],
   ].filter((c) => !ONLY || ONLY.includes(c[0]));
   for (const [name, js, every] of cases) {
     await ev(`(() => { ${js}; return 1; })()`);

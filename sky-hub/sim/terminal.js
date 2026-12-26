@@ -340,9 +340,13 @@ const Terminal = {
   // brand's spend for the passengers it draws (a second brand of a kind shares them)
   // (round 5 · group 2: `shops` asks it for another set of brands, the card's "what this one would add"; round 6 · group 6: `f.leisure` may stand for the airline's, the place
   // and the crowd count: brandSpend)
+  // (perf, 2026-12-26) asked for every group of passengers of every step: remembered by all it depends on (SPEND_MEMO_MAX sets at most)
   spendK(b, f, shops) {
     this.ensure(b);
     const leisure = f ? (f.leisure !== undefined ? !!f.leisure : Airlines.leisure(f.al)) : false, intl = !!(f && f.intl);
+    const key = game.country + ':' + b.kind + b.size + (intl ? 'i' : '-') + (leisure ? 'l' : '-') + Calendar.of().m + ':' + (shops || b.shops).join();
+    const known = this.spendMemo.get(key);
+    if (known !== undefined) return known;
     let k = 1;
     const seen = {};
     (shops || b.shops).forEach((id, i) => {
@@ -352,8 +356,12 @@ const Terminal = {
       seen[br.kind] = (seen[br.kind] || 0) + 1;
       k += s * Math.pow(BRAND_SAME_KIND, seen[br.kind] - 1);
     });
-    return k * TERMINAL_KINDS[b.kind].shops;
+    k *= TERMINAL_KINDS[b.kind].shops;
+    if (this.spendMemo.size >= SPEND_MEMO_MAX) this.spendMemo.clear();
+    this.spendMemo.set(key, k);
+    return k;
   },
+  spendMemo: new Map(),
   // the passengers a day of terminal b by kind of flight, for ranking the brands: the played day's or this month's schedule (flowOf), or, with no flights yet, what its kind would have
   // → [{ intl, leisure, pax }]
   valueFlow(b) {

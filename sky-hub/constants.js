@@ -695,6 +695,9 @@ const CACHE_PROBE_S = 10;       // every this many seconds a big canvas is made,
 const BAKE_MS = 7;              // the most time one frame spends drawing chunk images (the rest wait a frame)
 const NEAR_LAND = 4;            // tiles of scenery around the airport's land drawn one by one, so a tree in front of a
                                 // building hides it right (the farther scenery is baked into the ground)
+const FAR_SCENERY_ZOOM = 0.28;   // (perf, 2026-12-26) farther than this (screen px per world px) that near scenery is baked into the ground too
+const STAND_LETTER_MIN_PX = 5;   // a stand's code letter smaller than this many device px is not drawn (nobody can read it)
+const SPEND_MEMO_MAX = 500;      // sets of shops whose spend is remembered (sim/terminal.js spendK)
 const AUTOSAVE_SECONDS = 30;    // the game is saved this often while played (and at the pause, the night, a hidden page and the menu;
                                 // (perf, 2026-12-17) it was 5 s: a 400 KB save at rank 5 cost a hitch every 5 s on a phone)
 const BANNER_MS = 2800;         // how long a banner line stays

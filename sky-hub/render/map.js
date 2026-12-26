@@ -93,6 +93,12 @@ const MapView = (() => {
       return p;
     });
   }
+  // the stands' markings (Airport.standMarks): made again after a change of the map and when a terminal opens another size of its edge
+  function standMarks() {
+    const edges = Stands.edgeKey(), e = cache.stands;
+    if (e && e.data.edges !== edges) delete cache.stands;
+    return cached('stands', () => Object.assign(Airport.standMarks(game.buildings.filter((b) => /^stand/.test(b.type))), { edges }));
+  }
   // the land that can be bought, within 16 tiles of the airport's, and the land that never can (town, mountains)
   function landForSale() {
     return cached('sale', () => {
@@ -298,9 +304,9 @@ const MapView = (() => {
     for (const b of game.buildings) {
       if (!inView(b)) continue;
       if (b.type === 'runway') { Airport.drawRunway(c, b, Construction.stage(b, dayFrac)); Airport.runwayMarks(c, b); }
-      else if (/^stand/.test(b.type)) Airport.drawStand(c, b);
       else if (b.type === 'tunnel') Airport.drawTunnel(c, b);
     }
+    Airport.drawStandMarks(c, standMarks(), inView);
 
     // the light of the hour: the tint over the ground (the buildings have their own night drawings)
     easeLight(view.day ? null : skyLight());

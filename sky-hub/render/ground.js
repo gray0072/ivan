@@ -133,8 +133,9 @@ const Ground = (() => {
     return (mixCache[k] = '#' + pa.map((v, j) => Math.round(v + (pb[j] - v) * t).toString(16).padStart(2, '0')).join(''));
   }
 
+  // (`far`: the scenery near the airport's land too — zoomed out past FAR_SCENERY_ZOOM)
   // the ground, the layers and (when `withScenery`) the far scenery of tiles [x0..x1] × [y0..y1] into g, at step s
-  function drawRange(g, x0, y0, x1, y1, s, withScenery) {
+  function drawRange(g, x0, y0, x1, y1, s, withScenery, far) {
     pal = palette();
     const P = Iso.P, groups = new Map();
     const furrows = new Path2D(), foam = new Path2D(), specks = new Path2D();
@@ -171,7 +172,7 @@ const Ground = (() => {
     for (let k = x0 + y0; k <= x1 + y1; k++) {
       for (let x = Math.max(x0, k - y1); x <= Math.min(x1, k - y0); x++) {
         const y = k - x, i = idx(x, y);
-        if (near[i]) continue;
+        if (near[i] && !far) continue;
         const sc = scenery(x, y);
         if (sc) Iso.drawSprite(g, scenerySprite(sc, s, false), x, y);
       }
@@ -179,19 +180,19 @@ const Ground = (() => {
   }
 
   // ---------- the chunks ----------
-  function chunkBounds(cx, cy) {
+  function chunkBounds(cx, cy, far) {
     const x0 = cx * N, y0 = cy * N, x1 = Math.min(game.W, x0 + N) - 1, y1 = Math.min(game.H, y0 + N) - 1;
     let top = 10;
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      if (near[idx(x, y)]) continue;
+      if (near[idx(x, y)] && !far) continue;
       const sc = scenery(x, y);
       if (sc) top = Math.max(top, sceneryHeight(sc) + 8);
     }
     const pad = 4;
     return { x0, y0, x1, y1, X0: (x0 - y1 - 1) * TILE_HW - pad, X1: (x1 + 1 - y0) * TILE_HW + pad, Y0: (x0 + y0) * TILE_HH - top - pad, Y1: (x1 + y1 + 2) * TILE_HH + pad };
   }
-  function bake(ch, s) {
-    const B = chunkBounds(ch.cx, ch.cy);
+  function bake(ch, s, far) {
+    const B = chunkBounds(ch.cx, ch.cy, far);
     const w = Math.ceil((B.X1 - B.X0) * s), h = Math.ceil((B.Y1 - B.Y0) * s);
     let img = ch.img, g = null;
     if (img && Iso.usable(img) && img.width === w && img.height === h) g = img.getContext('2d');
@@ -207,9 +208,9 @@ const Ground = (() => {
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, w, h);
     g.setTransform(s, 0, 0, s, -B.X0 * s, -B.Y0 * s);
-    drawRange(g, B.x0, B.y0, B.x1, B.y1, s, true);
+    drawRange(g, B.x0, B.y0, B.x1, B.y1, s, true, far);
     chunkPx += w * h - (ch.px || 0);
-    Object.assign(ch, { img, s, X0: B.X0, Y0: B.Y0, X1: B.X1, Y1: B.Y1, dirty: false, px: w * h });
+    Object.assign(ch, { img, s, far, X0: B.X0, Y0: B.Y0, X1: B.X1, Y1: B.Y1, dirty: false, px: w * h });
   }
   function dropOld(keep) {
     const cap = Iso.cacheMpx(CHUNK_CACHE_MPX, CHUNK_CACHE_MPX_PHONE);
@@ -233,7 +234,7 @@ const Ground = (() => {
       drawRange(c, R.x0, R.y0, R.x1, R.y1, null, true);
       return;
     }
-    const s = Math.min(CHUNK_MAX_SCALE, Iso.step(s0, 2));
+    const s = Math.min(CHUNK_MAX_SCALE, Iso.step(s0, 2)), far = Iso.cam.zoom < FAR_SCENERY_ZOOM;
     const cw = Math.ceil(game.W / N), chh = Math.ceil(game.H / N);
     const [wx0, wy0] = Iso.toWorld(0, 0), [wx1, wy1] = Iso.toWorld(Iso.W, Iso.H);
     const vis = [];
@@ -250,16 +251,20 @@ const Ground = (() => {
     vis.sort((a, b) => (a.cx + a.cy) - (b.cx + b.cy));
     for (const ch of vis) {
       ch.used = frameNo;
-      if (!ch.img || ((ch.dirty || ch.s !== s) && !Iso.overBudget())) bake(ch, s);
+      if (!ch.img || ((ch.dirty || ch.s !== s || ch.far !== far) && !Iso.overBudget())) bake(ch, s, far);
       if (ch.img && Iso.usable(ch.img)) c.drawImage(ch.img, ch.X0, ch.Y0, ch.img.width / ch.s, ch.img.height / ch.s);
     }
     dropOld(new Set(vis));
   }
 
   // the scenery near the airport's land in a tile range, as objects for render/map.js: [{ x, y, sc }]
+  // (perf, 2026-12-26) not the tiles whose chunk on the screen holds them already (baked `far`): each is drawn once, also while the chunks change over
   function nearScenery(R, out) {
+    const direct = Iso.scale() > CHUNK_MAX_SCALE;
+    let baked = false;
     for (let y = R.y0; y <= R.y1; y++) for (let x = R.x0; x <= R.x1; x++) {
-      if (!near[idx(x, y)]) continue;
+      if (!direct && (x === R.x0 || x % N === 0)) { const ch = chunks.get(Math.floor(x / N) + ',' + Math.floor(y / N)); baked = !!(ch && ch.img && ch.far); }
+      if (baked || !near[idx(x, y)]) continue;
       const sc = scenery(x, y);
       if (sc) out.push({ x, y, sc });
     }

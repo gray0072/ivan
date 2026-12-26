@@ -284,6 +284,40 @@ const Airport = (() => {
   // ---------- stands ----------
   // the stand's nose: the side towards the nearest terminal's front (sim/stands.js, the same rule that turns the parked aircraft)
   function standNose(b) { return Stands.nose(b); }
+  // (perf, 2026-12-26) the markings of all the stands as four lines' paths and their letters, made once (render/map.js keeps them until the
+  // map or a terminal changes) and drawn at once: one by one, with each stand's nose and edge looked up, they were a fifth of a zoomed-out frame.
+  // The same drawing as drawStand below: a change to one goes into the other
+  function standMarks(list) {
+    const m = { box: new Path2D(), line: new Path2D(), bar: new Path2D(), cross: new Path2D(), letters: [] }, i = 0.08;
+    const seg = (p, a, b) => { p.moveTo(a[0], a[1]); p.lineTo(b[0], b[1]); };
+    for (const b of list) {
+      const x0 = b.x, y0 = b.y, x1 = b.x + b.w, y1 = b.y + b.h, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, [sx, sy] = SIDE_STEP[standNose(b)];
+      Iso.quad(m.box, [[x0 + i, y0 + i], [x1 - i, y0 + i], [x1 - i, y1 - i], [x0 + i, y1 - i]]);
+      seg(m.line, P(cx - sx * b.w * 0.5, cy - sy * b.h * 0.5), P(cx + sx * b.w * 0.3, cy + sy * b.h * 0.3));
+      if (sx) seg(m.bar, P(cx + sx * b.w * 0.3, cy - 0.2), P(cx + sx * b.w * 0.3, cy + 0.2));
+      else seg(m.bar, P(cx - 0.2, cy + sy * b.h * 0.3), P(cx + 0.2, cy + sy * b.h * 0.3));
+      const [tx, ty] = P(cx - sx * b.w * 0.22 + (sx ? 0 : 0.22), cy - sy * b.h * 0.22 + (sy ? 0 : 0.22));
+      m.letters.push({ b, code: b.type.slice(-1), tx, ty, px: b.w > 1 ? 22 : 13 });
+      const edge = b.id ? Stands.edge(b) : null;
+      if (edge && !edge.open) { seg(m.cross, P(x0 + 0.2, y0 + 0.2), P(x1 - 0.2, y1 - 0.2)); seg(m.cross, P(x1 - 0.2, y0 + 0.2), P(x0 + 0.2, y1 - 0.2)); }
+    }
+    return m;
+  }
+  function drawStandMarks(g, m, inView) {
+    const pal = Ground.palette(), yl = pal.taxiLine || '#f2c230', k = Iso.scale();
+    g.strokeStyle = pal.marking || '#f4f4f0'; g.lineWidth = 1.3; g.stroke(m.box);
+    g.strokeStyle = yl; g.lineWidth = 1.6; g.stroke(m.line);
+    g.lineWidth = 2.2; g.stroke(m.bar);
+    g.save();
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = yl; g.scale(1, 0.5);
+    for (const px of [13, 22]) {
+      if (px * k < STAND_LETTER_MIN_PX) continue;
+      g.font = '700 ' + px + 'px Arial, sans-serif';
+      for (const l of m.letters) if (l.px === px && inView(l.b)) g.fillText(l.code, l.tx, l.ty * 2);
+    }
+    g.restore();
+    g.strokeStyle = '#ffb02e'; g.lineWidth = 2.4; g.stroke(m.cross);
+  }
   function drawStand(g, b) {
     const pal = Ground.palette(), yl = pal.taxiLine || '#f2c230', white = pal.marking || '#f4f4f0';
     const x0 = b.x, y0 = b.y, x1 = b.x + b.w, y1 = b.y + b.h, i = 0.08;
@@ -382,6 +416,13 @@ const Airport = (() => {
     if (!hasArt(type)) return 40;
     try { return type === 'terminal' ? TerminalArt.height(o) : StructureArt.height(type, o); } catch (e) { return 40; }
   }
+  // (perf, 2026-12-26) the height by the look's key: artHeight builds the whole model of the building, and it was asked every frame
+  const heights = new Map();
+  function lookHeight(key, type, o) {
+    let h = heights.get(key);
+    if (h === undefined) { if (heights.size > 2000) heights.clear(); heights.set(key, h = artHeight(type, o)); }
+    return h;
+  }
   function fallbackBox(g, w, h, type) {
     const z = type === 'terminal' ? 26 : BUILDINGS[type] && BUILDINGS[type].tall ? 40 : 18;
     const wall = (a, b) => {
@@ -401,7 +442,7 @@ const Airport = (() => {
     const o = artOpts(b, q, night);
     const key = 'b:' + game.country + ':' + b.type + ':' + (o.kind || '') + (o.size || 0) + ':' + o.w + 'x' + o.h + ':' + o.dir + ':' + o.variant + ':' +
       (q === null ? '-' : q) + ':' + (o.from === null || o.from === undefined ? '-' : o.from) + (o.engines !== undefined ? ':e' + o.engines : '') + (o.front ? ':f' + o.front.join('-') : '') + (night ? ':n' : '');
-    return Iso.sprite(o.snow ? key + ':s' + o.snow : key, b.w, b.h, artHeight(b.type, o) + 4, (g) => {
+    return Iso.sprite(o.snow ? key + ':s' + o.snow : key, b.w, b.h, lookHeight(o.snow ? key + ':s' + o.snow : key, b.type, o) + 4, (g) => {
       if (hasArt(b.type)) { if (b.type === 'terminal') TerminalArt.draw(g, o); else StructureArt.draw(g, b.type, o); }
       else fallbackBox(g, b.w, b.h, b.type);
     }, undefined, key);
@@ -461,13 +502,13 @@ const Airport = (() => {
       const o = artOpts(b, null, night);
       o.inside = insideOf(b);
       const key = 'in:' + game.country + ':' + b.type + ':' + o.w + 'x' + o.h + ':' + o.dir + ':' + o.variant + ':' + insideKey(o.inside) + (night ? ':n' : '');
-      return Iso.sprite(o.snow ? key + ':s' + o.snow : key, b.w, b.h, artHeight(b.type, o) + 4, (g) => StructureArt.interior(g, b.type, o), undefined, key);
+      return Iso.sprite(o.snow ? key + ':s' + o.snow : key, b.w, b.h, lookHeight(o.snow ? key + ':s' + o.snow : key, b.type, o) + 4, (g) => StructureArt.interior(g, b.type, o), undefined, key);
     }
     if (typeof TerminalArt === 'undefined' || !TerminalArt.interior) return sprite(b, stage, night);
     const q = stage === null || stage === undefined ? null : Math.round(stage * 12) / 12;
     const o = interiorOpts(b, night, q);
     const key = 'in:' + game.country + ':' + interiorKey(b, o) + ':' + o.variant + ':' + (q === null ? '-' : q) + (o.front ? ':f' + o.front.join('-') : '') + (night ? ':n' : '');
-    return Iso.sprite(o.snow ? key + ':s' + o.snow : key, b.w, b.h, artHeight('terminal', o) + 4, (g) => TerminalArt.interior(g, o), undefined, key);
+    return Iso.sprite(o.snow ? key + ':s' + o.snow : key, b.w, b.h, lookHeight(o.snow ? key + ':s' + o.snow : key, 'terminal', o) + 4, (g) => TerminalArt.interior(g, o), undefined, key);
   }
 
   // ---------- the build bar's pictures ----------
@@ -562,6 +603,6 @@ const Airport = (() => {
     return img;
   }
 
-  return { drawLayers, drawRunway, runwayLights, runwayMarks, drawStand, drawTunnel, drawBridge, sprite, height, artOpts, artHeight, toolPicture, designators, standNose,
+  return { drawLayers, drawRunway, runwayLights, runwayMarks, drawStand, standMarks, drawStandMarks, drawTunnel, drawBridge, sprite, height, artOpts, artHeight, toolPicture, designators, standNose,
     interiorOpts, interiorKey, interiorSprite, insideOf, hasInterior };
 })();
