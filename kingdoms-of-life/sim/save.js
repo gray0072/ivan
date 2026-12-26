@@ -1,8 +1,8 @@
 'use strict';
 
 // Kingdoms of Life — saving and loading the game, the checkpoints and the progress (spec/tech.md › Saving). The game G
-// is written whole as JSON under kingdomsOfLife.game.v1 (core/storage.js) after every day, on hiding the page and on
-// closing. The start of each week is a checkpoint (kingdomsOfLife.checkpoints.v1: `weeks`, the newest first, at most
+// is written whole as JSON into its own place (sim/games.js: several games side by side) after every day, on hiding the
+// page and on closing. The start of each week is a checkpoint (beside the game: `weeks`, the newest first, at most
 // CHECKPOINT_WEEKS) for "Try again from a checkpoint" on the chapter's result; the week the catastrophe comes on is not
 // one (it would start on the catastrophe's day). The progress (kingdomsOfLife.progress.v1, Progress) keeps what
 // carries over between games and chapters: the best stars of each chapter by difficulty and the atlas cards opened
@@ -13,51 +13,60 @@ const Save = {
   save() {
     if (!G) return false;
     if (!G.cheated) Progress.addAtlas(G.atlas);
-    return Store.writeGame(G);
+    return Games.write(G);
   },
-  // the saved game as G → true, or false when there is none or it cannot be read
-  load() {
-    const g = Store.readGame();
+  // the saved game `id` (else the one played last) as G → true, or false when there is none or it cannot be read
+  load(id = Games.curId()) {
+    const g = Games.read(id);
     if (!g) return false;
     loadGame(g);
+    G.gid = id;
+    Games.setCur(id);
     return true;
   },
-  has() { return Store.hasGame(); },
-  clear() { Store.clearGame(); Store.remove(STORE_KEYS.checkpoints); },
+  has() { return !!Games.curId(); },
+  // every saved game off this device (the tools' clean start; the player deletes one at a time, Games.remove)
+  clear() { Store.quietly(() => { for (const m of Games.index().list) Games.drop(m.id); }); },
   // a copy of G at the start of the week (`kind` 'week'); the newest first, CHECKPOINT_WEEKS of them
   checkpoint(kind = 'week') {
     if (G.day >= G.catDay || G.result) return false;
-    const all = Store.getJSON(STORE_KEYS.checkpoints, {});
+    if (!G.gid) G.gid = Games.newId();
+    const all = Games.weeks(G.gid);
     const list = (all.weeks || []).filter((c) => c.day < G.day);
     list.unshift({ week: weekOf(G.day), day: G.day, game: snapshot() });
     all.weeks = list.slice(0, CHECKPOINT_WEEKS);
     delete all[kind];
-    Store.setJSON(STORE_KEYS.checkpoints, all);
+    Games.putWeeks(G.gid, all);
     return true;
   },
-  // the checkpoints kept → [{ week, day }] (the newest first)
-  checkpoints() { return (Store.getJSON(STORE_KEYS.checkpoints, {}).weeks || []).map((c) => ({ week: c.week, day: c.day })); },
+  // the checkpoints of the open game → [{ week, day }] (the newest first)
+  checkpoints() { return (Games.weeks(G && G.gid).weeks || []).map((c) => ({ week: c.week, day: c.day })); },
   // the game goes back to the start of week `week` (G replaced, saved) → true; the newer checkpoints stay
   restore(week) {
-    const c = (Store.getJSON(STORE_KEYS.checkpoints, {}).weeks || []).find((x) => x.week === week);
+    const c = (Games.weeks(G.gid).weeks || []).find((x) => x.week === week);
     if (!c) return false;
+    const { gid, played } = G;
     loadGame(deepCopy(c.game));
-    Store.writeGame(G);
+    G.gid = gid; G.played = (played || 0) + 1;   // (further on than the copy of before, sim/games.js)
+    Games.write(G);
     return true;
   },
-  checkpointOf() { const w = Store.getJSON(STORE_KEYS.checkpoints, {}).weeks; return w && w[0] ? { day: w[0].day, game: w[0].game } : null; }
+  checkpointOf() { const w = Games.weeks(G && G.gid).weeks; return w && w[0] ? { day: w[0].day, game: w[0].game } : null; }
 };
 
-// what carries over between games: { v, chapters: { n: { best: { easy, medium, hard }, passed, kingdoms: [] } }, atlas }
+// what carries over between games: { v, chapters: { n: { best: { easy, medium, hard }, passed, kingdoms: [], last, at } },
+// atlas, gone: { a deleted game's id: when } }; two devices' copies are joined by sim/cloudsave.js joinProgress
 // (session 16i: `finale` — the finale "Life on the whole Earth" was shown after the last chapter was passed)
 const Progress = {
   get() {
     const p = Store.getJSON(STORE_KEYS.progress, {});
-    const out = { v: 1, chapters: p.chapters && typeof p.chapters === 'object' ? p.chapters : {}, atlas: p.atlas && typeof p.atlas === 'object' ? p.atlas : {} };
-    if (p.finale) out.finale = true;
-    return out;
+    // (what this version does not know stays: a newer version on another device may have added it)
+    const obj = (x) => x && typeof x === 'object' ? x : {};
+    return Object.assign({}, p, { v: 1, chapters: obj(p.chapters), atlas: obj(p.atlas), gone: obj(p.gone) });
   },
-  put(p) { Store.setJSON(STORE_KEYS.progress, p); },
+  put(p) { Store.setJSON(STORE_KEYS.progress, p); Store.changed(); },
+  // a game deleted by the player: remembered with the time, so no other device's copy brings it back
+  forget(id) { const p = this.get(); p.gone[id] = Date.now(); this.put(p); },
   // the chapter's result (not of a cheated game): the best stars on its difficulty, passed, the kingdom
   record(res) {
     if (!res || res.cheated) return false;
@@ -68,7 +77,7 @@ const Progress = {
     if (res.passed && res.bed) c.bed = true;
     // session 11a, the legacy of the next chapter (sim/state.js chapterLegacy): the kingdom that passed it last (the next
     // chapter's start card picks it first) and every molecule assembled in a game of this chapter
-    if (res.passed) c.last = res.kingdom;
+    if (res.passed) { c.last = res.kingdom; c.at = Date.now(); }
     if (G && G.chapter === res.chapter) c.mols = [...new Set((c.mols || []).concat(G.bp.assembled))];
     // session 11f: the biggest stack that lived through the catastrophe in a settlement (the next chapter's intro names it)
     if (res.passed) {
@@ -113,6 +122,8 @@ const Progress = {
   }
 };
 
+// the days lived in the game: the cloud's merge asks which copy went further (sim/games.js)
+GameEvents.on('dayEnd', () => { if (G) G.played = (G.played || 0) + 1; });
 // a new week is a checkpoint; the chapter's end goes into the progress
 GameEvents.on('weekStart', () => Save.checkpoint('week'));
 GameEvents.on('chapterEnd', ({ result }) => Progress.record(result));

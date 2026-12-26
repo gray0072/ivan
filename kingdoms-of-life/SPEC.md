@@ -26,6 +26,7 @@ Top down. This file is the overall picture on one page. The files in `spec/` hol
 | 14 | [spec/chapter5.md](spec/chapter5.md) | chapter 5 "Age of Dinosaurs" (Jurassic – Cretaceous): a design draft with the decisions for the owner (no new kingdom: the dinosaurs and birds are the Reptiles', light and the dark winter, two continents and drift rafts, the High Sea and the asteroid); nothing of it is built |
 | 15 | [docs/owner-notes-1.md](docs/owner-notes-1.md) | the owner's play notes of 2026-12-23 (20 notes: map taps and routes, the meeting of Leaders, stacks and cards, colonies and economy, the look of the Leaders and of my things) and the sessions 15a–15d that build them |
 | 16 | [spec/chapter6.md](spec/chapter6.md) | chapter 6 "Age of Mammals" (Cenozoic), the last chapter of the campaign: a design draft with the decisions for the owner (the Mammals kingdom with Warm blood and team play, 🧊 hard frost, the ice age in steps, the land bridge, the finale "Life on the whole Earth"); Russian summary [spec/chapter6_RU.md](spec/chapter6_RU.md); nothing of it is built |
+| 17 | [spec/cloud-save.md](spec/cloud-save.md) | the Google sign-in and the copy of the saved games in the cloud: what is stored, the merge, the states, the setup |
 
 ## The picture of the game
 

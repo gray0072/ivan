@@ -47,9 +47,10 @@
 
 ## Сохранение
 
-- Ключи: `kingdomsOfLife.game.v1` (текущая игра), `kingdomsOfLife.checkpoints.v1` (начало каждой недели и главы), `kingdomsOfLife.progress.v1` (звёзды, атлас, пройденные главы), `kingdomsOfLife.settings.v1` (режим науки, наставник, подсказки), `kingdomsOfLife.difficulty`, `kingdomsOfLife.sound`, `kingdomsOfLife.lang`. Все ключи начинаются с `kingdomsOfLife.`.
+- Ключи: `kingdomsOfLife.games.v1` (список сохранённых игр), `kingdomsOfLife.game.<id>` (игра), `kingdomsOfLife.weeks.<id>` (её контрольные точки: начала трёх последних недель), `kingdomsOfLife.cloud`, `kingdomsOfLife.cloud.base`, `kingdomsOfLife.auth` (только при входе в аккаунт), `kingdomsOfLife.progress.v1` (звёзды, атлас, пройденные главы), `kingdomsOfLife.settings.v1` (режим науки, наставник, подсказки), `kingdomsOfLife.difficulty`, `kingdomsOfLife.sound`, `kingdomsOfLife.lang`. Все ключи начинаются с `kingdomsOfLife.`.
 - Игра сохраняется после каждого дня и боя, при сворачивании и закрытии. Открытая снова игра показывает **Продолжить**.
-- Облачное сохранение — позже, по [docs/cloud-save.md](../../docs/cloud-save.md).
+- **Несколько игр**: до 8 сохранённых игр рядом. **Новая игра** и **Начать главу** ничего не спрашивают и не удаляют незаконченные игры; **Продолжить** открывает ту, в которую играли последней. **Сохранённые игры** (вверху стартового экрана и в меню) — список с кнопками «Открыть» и «Удалить». Законченная игра уходит сама, когда начата следующая глава или нужно место.
+- **Копия в облаке** (по желанию, вход через Google): [cloud-save.md](cloud-save.md).
 
 ## Языки, приложение, графика
 

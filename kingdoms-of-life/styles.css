@@ -127,6 +127,22 @@ sub { font-size: 0.72em; line-height: 0; }
 #earthBtn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; }
 .diffNote { margin: 6px 0 0; color: #b9cad8; font-size: 14px; }
 
+/* the saved games and the account in the top bar, the account's row in place of the tagline (ui/games.js, ui/account.js) */
+.startMid { display: flex; gap: 8px; min-width: 0; }
+.topBtn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 22px; background: rgba(13,27,42,0.85); border: 1px solid rgba(255,255,255,0.18); color: #e8eef5; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.topBtn[hidden], .cloudRow[hidden], .tagline[hidden] { display: none; }
+.topBtn:hover { background: rgba(255,255,255,0.12); }
+.cloudRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; margin: 2px 0 8px; font-size: 14px; }
+.btn.cloudIn { display: inline-flex; align-items: center; gap: 8px; }
+.gLogo { width: 16px; height: 16px; flex: none; }
+.cloudState { display: inline-flex; align-items: center; gap: 7px; color: #cfe3f1; }
+.cloudState::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #6f8193; flex: none; }
+.cloudState.synced::before { background: #5fd69b; }
+.cloudState.syncing::before { background: #6fb1e8; }
+.cloudState.error::before, .cloudState.signedOut::before, .cloudState.loadFailed::before, .cloudState.local::before { background: #ffb74d; }
+.gameRow.here { background: rgba(255,213,74,0.08); }
+.gameRow .btn { flex: none; }
+
 /* the language switcher (docs/languages.md) */
 .langPick { display: inline-flex; gap: 4px; padding: 4px; border-radius: 26px; background: rgba(13,27,42,0.85); border: 1px solid rgba(255,255,255,0.08); }
 .langPick button {

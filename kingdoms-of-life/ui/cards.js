@@ -657,9 +657,9 @@ const Cards = (() => {
       '<div class="twoBtns"><button class="btn" data-act="book">📜 ' + tr('Blueprint Book') + '</button>' +
       '<button class="btn" data-act="atlas">📖 ' + tr('Atlas of Life') + '</button></div>' +
       (G && G.bed ? '<div class="twoBtns"><button class="btn" data-act="fosMap">🧩 ' + tr('Fossil map') + '</button><button class="btn" data-act="earth">🌍 ' + tr('Earth screen') + '</button></div>' +
-        '<button class="btn" data-act="toStart">' + tr('Save and go to the start screen') + '</button></div>'
-        : '<div class="twoBtns"><button class="btn" data-act="earth">🌍 ' + tr('Earth screen') + '</button>' +
-      '<button class="btn" data-act="toStart">' + tr('Save and go to the start screen') + '</button></div></div>');
+        '<div class="twoBtns"><button class="btn" data-act="games">' + tr('Saved games') + '</button><button class="btn" data-act="toStart">' + tr('Save and go to the start screen') + '</button></div></div>'
+        : '<div class="twoBtns"><button class="btn" data-act="earth">🌍 ' + tr('Earth screen') + '</button><button class="btn" data-act="games">' + tr('Saved games') + '</button></div>' +
+      '<button class="btn" data-act="toStart">' + tr('Save and go to the start screen') + '</button></div>');
     const snd = Settings.sound();
     html += '<h3>' + tr('Sound') + '</h3><div class="diffPick sci" role="group">' +
       '<button data-act="sound" data-v="on" aria-pressed="' + snd + '">' + tr('On') + '</button>' +
@@ -676,7 +676,7 @@ const Cards = (() => {
     html += line(sci === 'advanced' ? tr('Reactions as equations with the atoms counted on each side (grades 6–7).') : tr('Reactions in words and pictures (grades 4–5).'), 'grey');
     html += line(tr('The game saves itself after every day.'), 'grey');
     return { html, cls: 'menuWin', actions: { book: () => UI.open('book', { back: { name: 'menu' } }), atlas: () => UI.open('atlas', { back: { name: 'menu' } }),
-      earth: () => UI.open('earth', { back: { name: 'menu' } }), fosMap: () => UI.open('fossilMap', { back: { name: 'menu' } }), toStart: () => { UI.close(); Play.toStart(); }, sci: (b) => { Settings.set('science', b.dataset.v); UI.refresh(); },
+      earth: () => UI.open('earth', { back: { name: 'menu' } }), fosMap: () => UI.open('fossilMap', { back: { name: 'menu' } }), games: () => { Save.save(); UI.open('games', { back: { name: 'menu' } }); }, toStart: () => { UI.close(); Play.toStart(); }, sci: (b) => { Settings.set('science', b.dataset.v); UI.refresh(); },
       hints: (b) => { Settings.set('hints', b.dataset.v === 'on'); HUD.update(); UI.refresh(); },
       sound: (b) => { Settings.setSound(b.dataset.v === 'on'); UI.refresh(); },
       mentor: (b) => { Settings.set('mentor', b.dataset.v || null); if (G && b.dataset.v) G.mentor = b.dataset.v; HUD.update(); UI.refresh(); } } };

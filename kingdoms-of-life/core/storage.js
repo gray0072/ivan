@@ -2,13 +2,20 @@
 
 // Kingdoms of Life — what the browser remembers (spec/tech.md › Saving). Copied from sky-hub and simplified. Every key
 // starts with "kingdomsOfLife." — the origin is shared with every other game, so nothing here ever clears a key that
-// is not ours. The game is saved as JSON with a version number (SAVE_VERSION); a missing, broken or newer-version save
-// loads as none. Works in Node with a stub localStorage (`localStorage = Store.memory()`, tools/sim-load.js).
+// is not ours. The games are saved as JSON, each in a place of its own (sim/games.js), with a version number
+// (SAVE_VERSION); a missing, broken or newer-version save loads as none. `onWrite` (core/cloud.js) hears of every change of
+// the games and the progress (`changed`), but not of the cloud's own merge (`quietly`). Works in Node with a stub localStorage (`localStorage = Store.memory()`, tools/sim-load.js).
 // Used by sim/save.js, core/settings.js, core/i18n.js (its own key) and the tools.
 
 const STORE_KEYS = {
-  game: 'kingdomsOfLife.game.v1',
+  game: 'kingdomsOfLife.game.v1',                 // the one game of before the places: moved by sim/games.js
   checkpoints: 'kingdomsOfLife.checkpoints.v1',
+  games: 'kingdomsOfLife.games.v1',               // the index of the saved games
+  gameAt: 'kingdomsOfLife.game.',                 // + a game's id
+  weeksAt: 'kingdomsOfLife.weeks.',               // + a game's id: its checkpoints
+  cloud: 'kingdomsOfLife.cloud',                  // { user, email } while signed in
+  auth: 'kingdomsOfLife.auth',                    // the Supabase session
+  cloudBase: 'kingdomsOfLife.cloud.base',         // sim/cloudsave.js
   progress: 'kingdomsOfLife.progress.v1',
   settings: 'kingdomsOfLife.settings.v1',
   difficulty: 'kingdomsOfLife.difficulty',
@@ -28,15 +35,11 @@ const Store = {
   },
   setJSON(key, v) { return this.set(key, JSON.stringify(v)); },
 
-  // the saved game object, or null when there is none, it is broken or of a newer version
-  readGame() {
-    const g = this.getJSON(STORE_KEYS.game, null);
-    if (!g || typeof g !== 'object' || !(g.v <= SAVE_VERSION) || !g.map || !Array.isArray(g.leaders)) return null;
-    return g;
-  },
-  writeGame(g) { return g ? this.setJSON(STORE_KEYS.game, g) : false; },
-  hasGame() { return !!this.readGame(); },
-  clearGame() { this.remove(STORE_KEYS.game); },
+  // a game or the progress changed: the cloud sends it a little later
+  onWrite: null,
+  quiet: false,
+  changed() { if (this.onWrite && !this.quiet) this.onWrite(); },
+  quietly(fn) { const q = this.quiet; this.quiet = true; try { return fn(); } finally { this.quiet = q; } },
 
   // an in-memory localStorage for Node (quota in characters, 0 = none); install it with `localStorage = Store.memory()`
   memory(quota = 0) {

@@ -110,4 +110,4 @@ Välj den på startskärmen och på resultatskärmen; den sparas.
 
 ## Spara och offline
 
-Spelet sparar sig självt i webbläsaren efter varje dag och varje drag i en strid; **Fortsätt** på startskärmen fortsätter där du slutade. Om kapitlet förloras kan du försöka igen från början av en av de tre senaste veckorna. När spelet har öppnats en gång online fungerar det även utan nät och kan installeras på mobilens hemskärm.
+Spelet sparar sig självt i webbläsaren efter varje dag och varje drag i en strid; **Fortsätt** på startskärmen fortsätter där du slutade. Du kan ha upp till 8 spel samtidigt: starta ett nytt med ett annat rike, så finns de oavslutade kvar under **Sparade spel** (på startskärmen och i menyn). Logga in med Google på startskärmen om du vill: då sparas dina spel, stjärnor och atlas i molnet, så att du kan börja på mobilen och fortsätta på datorn. Om du spelar samma spel på två enheter utan nät finns båda versionerna kvar. Om kapitlet förloras kan du försöka igen från början av en av de tre senaste veckorna. När spelet har öppnats en gång online fungerar det även utan nät och kan installeras på mobilens hemskärm.

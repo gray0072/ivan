@@ -71,9 +71,10 @@ Keyboard only, Shift + key, only on a page with `?cheats`. Each cheat shows a ba
 
 ## Saving
 
-- Keys: `kingdomsOfLife.game.v1` (the current game), `kingdomsOfLife.checkpoints.v1` (the start of each week and chapter), `kingdomsOfLife.progress.v1` (stars, atlas, completed chapters), `kingdomsOfLife.settings.v1` (science mode, mentor, hints), `kingdomsOfLife.difficulty`, `kingdomsOfLife.sound`, `kingdomsOfLife.lang`. All keys start with `kingdomsOfLife.`.
+- Keys: `kingdomsOfLife.games.v1` (the index of the saved games: the one played last and a line for each), `kingdomsOfLife.game.<id>` (a game), `kingdomsOfLife.weeks.<id>` (its checkpoints: the starts of its last three weeks), `kingdomsOfLife.cloud`, `kingdomsOfLife.cloud.base`, `kingdomsOfLife.auth` (only while signed in), `kingdomsOfLife.progress.v1` (stars, atlas, completed chapters), `kingdomsOfLife.settings.v1` (science mode, mentor, hints), `kingdomsOfLife.difficulty`, `kingdomsOfLife.sound`, `kingdomsOfLife.lang`. All keys start with `kingdomsOfLife.`.
 - The game saves after every day, after every action in a battle (the battle itself is `G.battle`, so a game closed mid-battle goes on from the same turn), on minimising and on closing. A game opened again shows **Continue**.
-- Cloud saving comes later, per [docs/cloud-save.md](../../docs/cloud-save.md).
+- **Several games** (the owner's note of 2026-12-26: "I want to see several games in the menu, to play another kingdom and not delete the unfinished one"; `sim/games.js`, `ui/games.js`). Up to `GAMES_MAX` = 8 games side by side. **New game** and a chapter's **Start** begin at once and keep the unfinished games; **Continue** opens the one played last. **Saved games** (the start screen's top bar, the menu) lists them, the one played last first: the kingdom, the chapter, the difficulty, the day, when it was saved, with **Open** and **Delete** (asks in the row; the open game is marked and cannot be deleted). A finished game goes by itself when the next chapter follows it, when it is played again from its start, or when all places are taken; 8 unfinished ones: the list opens and says to delete one. The one game of the versions before (`kingdomsOfLife.game.v1`, `kingdomsOfLife.checkpoints.v1`) moves into a place on the first look. When the storage is full, the checkpoints of the games not played for the longest go first.
+- **The cloud copy** (optional, Google sign-in): [cloud-save.md](cloud-save.md).
 
 ## Languages, app, graphics
 

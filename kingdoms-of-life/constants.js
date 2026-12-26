@@ -262,6 +262,7 @@ const TOAST_WAIT_MAX = 4;               // toasts kept back while a window is op
 const BANNER_MS = 2200;                 // a cheat's banner
 
 // ── the end of a chapter, the atlas, the mentor (session 5b: sim/chapter.js, ui/results.js, ui/atlas.js, ui/mentor.js) ──
+const GAMES_MAX = 8;                    // saved games kept side by side (a finished one makes room, sim/games.js)
 const CHECKPOINT_WEEKS = 3;             // the starts of weeks kept for "Try again from a checkpoint" (the newest first)
 const HINT_READ_MS = 2000;              // a mentor's hint counts as seen after this long on screen (docs/game-ui.md rule 14)
 const ATLAS_TOAST_MS = 60;              // new atlas cards opened within this many ms make one toast

@@ -1,7 +1,7 @@
 'use strict';
 
 // Kingdoms of Life — the main loop and the flow (docs/code-layout.md: thin). Boots the language, the settings, the
-// renderer and the input; shows the start screen (New game, Continue, the Earth screen); wires the map's gestures (a tap plans a path or
+// renderer and the input; shows the start screen (New game, Continue, the saved games, the account, the Earth screen); wires the map's gestures (a tap plans a path or
 // opens a card, a second tap on the same tile goes, a long press opens the tile's biome card, drag and pinch move the
 // camera), the tool buttons (End day, the Leader, the Town, the Blueprint Book, the Atlas), the keys (E end day, H next
 // Leader, C the Town — the capital's screen from anywhere, B the Blueprint Book, A the Atlas, Esc menu / back, arrows pan,
@@ -67,8 +67,12 @@ const Play = (() => {
   }
   // session 11a: a chapter by number (the Earth screen's chapter start card, Shift+2, Restart the chapter); `opts` (the
   // tools only): { seed, fixedMap } — a seed's map, or the hand-made layout (session 10e, sim/mapgen.js)
+  // the other saved games stay (sim/games.js); the open one goes only when it is over and this one follows it: its chapter
+  // was passed, or it is played again from its start
   function newGame(kingdom, difficulty, chapter = 1, opts) {
-    Save.clear();
+    stopWalk();
+    if (G && G.gid && G.result && (G.result.passed || (G.kingdom === kingdom && G.chapter === chapter))) Games.remove(G.gid);
+    Games.makeRoom();
     UI.clearToasts();
     newGame0(Object.assign({ kingdom, difficulty, chapter }, opts || {}));
     G.mentor = Mentor.pick();
@@ -77,8 +81,15 @@ const Play = (() => {
   }
   // sim/state.js's newGame, under another name here (Play.newGame also saves and shows the map)
   function newGame0(opts) { return window.newGame(opts); }
-  function continueGame() { if (Save.load()) start(); else Start.show(); }
-  function toStart() { stopWalk(); Save.save(); if (BattleUI.on) BattleUI.leave(); HUD.show(false); UI.closeAll(); UI.clearToasts(); Start.show(); }
+  function continueGame() { openGame(Games.curId()); }
+  // another saved game (ui/games.js): the open one is saved first
+  function openGame(id) {
+    if (G && !Start.visible) { stopWalk(); Save.save(); if (BattleUI.on) BattleUI.leave(); }
+    UI.clearToasts();
+    if (Save.load(id)) start(); else { G = null; HUD.show(false); UI.closeAll(); Start.show(); }
+  }
+  // (the open game is closed: a further copy of it that waited in the cloud comes in now)
+  function toStart() { stopWalk(); Save.save(); if (BattleUI.on) BattleUI.leave(); HUD.show(false); UI.closeAll(); UI.clearToasts(); Start.show(); Cloud.idleNow(); }
 
   // ── walking ──
   function goTo(x, y) {
@@ -444,6 +455,7 @@ const Play = (() => {
     const f = CHEATS[code];
     if (!f) return;
     const was = !!G.result, pulsesSeen = (G.pulses || []).length;
+    if (/^chapter/.test(f) && G.cheated) Games.remove(G.gid);   // (one cheated game after another takes no more places)
     // Shift+1: chapter 1 from its start (the same kingdom and difficulty), marked as cheated
     // Shift+2 (session 11a): chapter 2 from its start, the same way; Shift+3 (session 12a): chapter 3; Shift+4 (session 13a): chapter 4;
     // Shift+5 (session 14a): chapter 5; Shift+6 (session 16a): chapter 6
@@ -463,7 +475,7 @@ const Play = (() => {
     else if (f === 'catastrophe' && (G.pulses || []).length > pulsesSeen) showPulse(G.pulses[G.pulses.length - 1]);
   }
 
-  return { start, newGame, continueGame, toStart, goTo, tap, longPress, endDay, awaitCat, claim, showEnd, showPulse, nextLeaderBtn, openTown, key, onFrame, arrive, showTile, hunterAttack, planTo,
+  return { start, newGame, continueGame, openGame, toStart, goTo, tap, longPress, endDay, awaitCat, claim, showEnd, showPulse, nextLeaderBtn, openTown, key, onFrame, arrive, showTile, hunterAttack, planTo,
     get walking() { return walking; }, get skipping() { return skipping; } };
 })();
 
@@ -600,4 +612,23 @@ GameEvents.on('settlementLost', ({ why }) => {
   // a new deploy reloads the page only on the start screen with no window open (docs/pwa.md)
   AppUpdate.watch(() => Start.visible && !UI.isOpen());
   Start.show();
+  // the cloud copy (core/cloud.js, spec/cloud-save.md): the open game is replaced only while nothing is on over the map
+  Cloud.openId = () => G && !Start.visible ? G.gid : null;
+  Cloud.canReload = () => !!G && !UI.isOpen() && !BattleUI.on && !G.battle && !Play.walking;
+  Cloud.onMerged = ({ open }) => {
+    if (open) {
+      if (Save.load(G.gid)) { Play.start(); UI.toast(tr('The game goes on from your other device.'), 'good', null, 'cloud'); }
+      return;
+    }
+    if (Start.visible) {
+      G = null;
+      const l = Games.list();
+      if (l[0]) Games.setCur(l[0].id);   // Continue: the game played last on any device
+      Start.refresh();
+    }
+    if (UI.name === 'games') UI.refresh();
+  };
+  Cloud.onWaiting = () => UI.toast(tr('This game went further on another device. It opens from the start screen.'), 'warn', Play.toStart, 'cloud', tr('To the start screen'));
+  Cloud.onChange = AccountUI.render;
+  Cloud.init();
 })();

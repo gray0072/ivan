@@ -107,7 +107,8 @@ for (const f of code) {
 const SAFE_DEFAULTS = new Set(['close', 'ok', 'cont', 'result', 'earth', 'play', 'sCancel', 'cancel', 'disNo', 'finale']);   // disNo: "Dismiss?" → Cancel (session 15b); finale: the finale plays (session 16i)
 // allowed with a reason: the forced battle of a hunter (closing its card starts it anyway); restarting a chapter that is
 // lost and has no checkpoint (nothing is left to lose)
-const ALLOWED = { fight: /forced/, restart: /No checkpoint yet/ };
+// a later chapter's Start (the saved games stay beside it, sim/games.js)
+const ALLOWED = { fight: /forced/, restart: /No checkpoint yet/, start: /diffPick/ };
 for (const f of list('ui')) {
   const s = src[f];
   for (const m of s.matchAll(/data-act="(\w+)"[^>'"]*data-default|data-default[^>'"]*data-act="(\w+)"/g)) {
@@ -126,8 +127,8 @@ check(spaceBranch && spaceBranch.replace(/UI\.(isOpen|pressDefault)\(\)|Start\.(
 const bsrc = src['ui/battle.js'], battleKeys = bsrc.slice(bsrc.indexOf('function key('), bsrc.indexOf('function key(') + 1500);
 check(/\(k === 'Space' \|\| k === 'Enter' \|\| k === 'NumpadEnter'\) return true;/.test(battleKeys), "ui/battle.js: in battle Space / Enter are swallowed and do nothing");
 const start = src['ui/start.js'];
-check(/newBtn'\)\.toggleAttribute\('data-default'/.test(start) && /contBtn'\)\.toggleAttribute\('data-default'/.test(start) && /UI\.open\('confirmNew'/.test(start),
-  'ui/start.js: the default is New game or Continue, and New game over a saved game asks first');
+check(/newBtn'\)\.toggleAttribute\('data-default'/.test(start) && /contBtn'\)\.toggleAttribute\('data-default'/.test(start) && /Games\.full\(\)\) UI\.open\('games'/.test(start) && !/Save\.clear\(/.test(src['game.js'] + start + src['ui/chapter.js']),
+  'ui/start.js: the default is New game or Continue, and a new game never deletes an unfinished one (no place left: the list of the saved games)');
 
 // ── 5. no sign from a font ──
 const SIGN = /[\u2190-\u21ff\u2600-\u27bf\u2b00-\u2bff\u{1f000}-\u{1faff}\u2713\u2714\u2715\u2716\u2605\u2606\u25b2-\u25c4]/u;

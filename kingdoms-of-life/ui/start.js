@@ -3,8 +3,9 @@
 // Kingdoms of Life — the start screen (spec/tech.md › Difficulty, docs/mobile.md): the language switcher at the top
 // (EN · RU · SV, SV greyed until Swedish comes) and the Sound On / Off switch at the top right, the title, the choice of a kingdom (Arthropods, Sea Dwellers or Microworld, with their trait), the difficulty
 // (Easy / Medium / Hard, remembered, with what it means in this chapter, and session 10e's line "A new map every game"), New game and — when a game is saved —
-// Continue, and the Earth screen's button. Space / Enter press the visible start button (Continue when there is one). A new game over a saved one
-// asks first. On a phone the start button turns fullscreen on. Used by game.js (Start.show / hide).
+// Continue (the game played last), and the Earth screen's button; in the top bar the saved games (ui/games.js) and the account (ui/account.js). Space / Enter
+// press the visible start button (Continue when there is one). A new game never replaces an unfinished one: with no place
+// left the saved games open. On a phone the start button turns fullscreen on. Used by game.js (Start.show / hide).
 
 const Start = (() => {
   const $ = (id) => document.getElementById(id);
@@ -43,6 +44,10 @@ const Start = (() => {
     $('newBtn').classList.toggle('primary', !has);
     $('newBtn').toggleAttribute('data-default', !has);
     $('contBtn').toggleAttribute('data-default', has);
+    const n = Games.list().length;
+    $('gamesBtn').hidden = !n;
+    $('gamesBtn').textContent = tr('Saved games') + ': ' + n;
+    AccountUI.render();
   }
 
   function wire() {
@@ -62,18 +67,13 @@ const Start = (() => {
     });
     $('newBtn').addEventListener('click', () => {
       enterFullscreen();
-      if (Save.has()) UI.open('confirmNew', {}); else Play.newGame(kingdom, difficulty);
+      if (Games.full()) UI.open('games', { full: true }); else Play.newGame(kingdom, difficulty);
     });
     $('contBtn').addEventListener('click', () => { enterFullscreen(); Play.continueGame(); });
+    $('gamesBtn').addEventListener('click', () => UI.open('games'));
+    AccountUI.wire();
     I18N.onChange(() => { if (!$('start').hidden) build(); });
   }
-
-  UI.views.confirmNew = () => ({
-    html: '<h2>' + tr('Start a new game?') + '</h2><p>' + tr('The saved game will be lost.') + '</p>' +
-      '<div class="menuBtns"><button class="btn primary" data-act="close" data-default>' + tr('Cancel') + '</button>' +
-      '<button class="btn danger" data-act="yes">' + tr('Start a new game') + '</button></div>',
-    actions: { yes: () => { UI.close(); Play.newGame(kingdom, difficulty); } }
-  });
 
   // Space / Enter: the visible start button
   function pressDefault() {
@@ -90,6 +90,8 @@ const Start = (() => {
     $('start').hidden = false;
   }
   function hide() { $('start').hidden = true; }
+  // the saved games changed (one deleted, the cloud's copies came)
+  function refresh() { if (wired && !$('start').hidden) build(); }
 
-  return { show, hide, pressDefault, get visible() { return !$('start').hidden; } };
+  return { show, hide, refresh, pressDefault, get visible() { return !$('start').hidden; } };
 })();

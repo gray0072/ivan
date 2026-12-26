@@ -3,13 +3,13 @@
 // Kingdoms of Life — the start card of a later chapter (session 11a, spec/chapter2.md › 4 "From chapter 1 to
 // chapter 2"), opened from the Earth screen once the chapter before is passed. The view `chapterStart` ({ n, back }):
 // the decision first — the kingdom (chosen again; the one that last passed the chapter before is picked first), the
-// difficulty (what it means in this chapter) and Start; a saved game that is not over is asked about first (it is
-// replaced). Then the intro of the era and the legacy of the chapter before: its best stars and what each gives
-// (LEGACY_STARS), the molecules known from it. Space / Enter press Start only after the question about a saved game.
+// difficulty (what it means in this chapter) and Start; the unfinished games stay saved beside it (sim/games.js; with
+// no place left the saved games open). Then the intro of the era and the legacy of the chapter before: its best stars and what each gives
+// (LEGACY_STARS), the molecules known from it. Space / Enter press Start.
 // Used by ui/results.js (the Earth screen) and tools/shots.js.
 
 const ChapterUI = (() => {
-  let pick = null;   // { n, kingdom, difficulty, ask }
+  let pick = null;   // { n, kingdom, difficulty }
 
   // the intro of each later chapter: three sentences (spec/chapter2.md › 4)
   const INTRO = {
@@ -51,10 +51,9 @@ const ChapterUI = (() => {
     const prev = Progress.get().chapters[from] || {};
     if (!pick || pick.n !== n) {
       const kings = chapterKingdoms(n);
-      pick = { n, kingdom: kings.includes(prev.last) ? prev.last : Settings.kingdom(), difficulty: Settings.difficulty(), ask: false };
+      pick = { n, kingdom: kings.includes(prev.last) ? prev.last : Settings.kingdom(), difficulty: Settings.difficulty() };
     }
     const kings = chapterKingdoms(n);
-    const busy = Save.has() && (!G || !G.result);   // a saved game still going on would be replaced
     let html = '<h2>' + tr('Chapter {n}: {name}', { n, name: tr(ch.name) }) + '</h2>';
     // (session 16a: chapter 6 runs up to the last ice age, its era ends at 0)
     html += '<p class="grey">' + tr(ch.eraName) + ', ' + (ch.era[1] > 0 ? tr('{a}–{b} million years ago', { a: ch.era[0], b: ch.era[1] }) : tr('from {a} million years ago to the last ice age', { a: ch.era[0] })) + '</p>';
@@ -67,9 +66,7 @@ const ChapterUI = (() => {
     html += '<p class="kTraitLine">' + Txt.kingdomTrait(pick.kingdom) + '</p>';
     html += '<div class="decide"><div class="diffPick" role="group">' + DIFFICULTIES.map((d) => '<button data-act="diff" data-d="' + d + '" aria-pressed="' + (d === pick.difficulty) + '">' +
       trIn('difficulty', d[0].toUpperCase() + d.slice(1)) + '</button>').join('') + '</div>';
-    if (pick.ask) html += '</div><div class="decide best warn"><span class="lead">' + tr('The saved game will be lost.') + '</span><button class="btn primary" data-act="cancel" data-default>' + tr('Cancel') + '</button>' +
-      '<button class="btn danger" data-act="go">' + tr('Start chapter {n}', { n }) + '</button></div>';
-    else html += '<button class="btn primary" data-act="start"' + (busy ? '' : ' data-default') + '>' + tr('Start chapter {n}', { n }) + '</button></div>';
+    html += '<button class="btn primary" data-act="start" data-default>' + tr('Start chapter {n}', { n }) + '</button></div>';
     const d = pick.difficulty;
     const dp = { days: ch.cat.days[d], cat: catLow(tr(ch.cat.name)), k: ch.K[d] };
     html += '<p class="grey">' + (ch.needLand ? tr('{days} days before the {cat}, life in {k} biomes needed, one of them on land.', dp) : tr('{days} days before the {cat}, life in {k} biomes needed.', dp)) + '</p>';
@@ -98,15 +95,13 @@ const ChapterUI = (() => {
     }
     // session 11e: the chapter can be won and lost now (11f: its atlas cards and goal line are in); its balance comes in 11g
     if (BUILDING[n]) html += '<p class="grey">' + tr(BUILDING[n]) + '</p>';
-    const start = () => { const k = pick.kingdom, df = pick.difficulty; pick = null; UI.closeAll(); Play.newGame(k, df, n); };
+    const start = () => { if (Games.full()) { UI.open('games', { full: true, back: { name: 'chapterStart', data } }); return; } const k = pick.kingdom, df = pick.difficulty; pick = null; UI.closeAll(); Play.newGame(k, df, n); };
     return {
       html, cls: 'wide chapterWin' + (kings.length > 5 ? ' six' : ''), onOpen: Cards.drawPics,
       actions: {
-        king: (b) => { pick.kingdom = b.dataset.k; pick.ask = false; UI.refresh(); },
-        diff: (b) => { pick.difficulty = b.dataset.d; Settings.setDifficulty(pick.difficulty); pick.ask = false; UI.refresh(); },
-        start: () => { if (busy) { pick.ask = true; UI.refresh(); } else start(); },
-        cancel: () => { pick.ask = false; UI.refresh(); },
-        go: start
+        king: (b) => { pick.kingdom = b.dataset.k; UI.refresh(); },
+        diff: (b) => { pick.difficulty = b.dataset.d; Settings.setDifficulty(pick.difficulty); UI.refresh(); },
+        start
       }
     };
   };

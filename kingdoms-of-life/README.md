@@ -110,4 +110,4 @@ Pick it on the start screen and on the result screen; it is remembered.
 
 ## Saving and offline
 
-The game saves itself in the browser after every day and every move in a battle; **Continue** on the start screen goes on where you stopped. If the chapter is lost, you can try again from the start of one of the last three weeks. Once opened online, the game also works offline and can be installed to a phone's home screen.
+The game saves itself in the browser after every day and every move in a battle; **Continue** on the start screen goes on where you stopped. You can keep up to 8 games at once: start a new one for another kingdom, and the unfinished ones stay in **Saved games** (on the start screen and in the menu). Sign in with Google on the start screen if you want: your games, stars and atlas are then kept in the cloud, so you can start on the phone and go on at the computer. If you play the same game on two devices without a network, both versions stay. If the chapter is lost, you can try again from the start of one of the last three weeks. Once opened online, the game also works offline and can be installed to a phone's home screen.
