@@ -1,6 +1,6 @@
 # City Builder — plan 1: a city worth building
 
-> **Status:** written in session 0; the owner likes all of it, with three changes ([owner's notes 1](../docs/owner-notes-1.md)): new buildings and levels are welcome (D9), about 60 minutes in the fastest successful play (D1), no mistake is fatal (D3). `spec/plan-2.md` works them in and says how S2–S6 change. Built: S1. In work: U1 and the design of plan 2. Not built yet: S2–S6.
+> **Status:** written in session 0; the owner likes all of it, with three changes ([owner's notes 1](../docs/owner-notes-1.md)): new buildings and levels are welcome (D9), about 60 minutes in the fastest successful play (D1), no mistake is fatal (D3). `spec/plan-2.md` works them in and says how S2–S6 change. Built: S1 and U1. In work: the design of plan 2. Not built yet: S2–S6.
 
 The design and the build plan that answer [analysis.md](analysis.md). Read the analysis first (ten findings, one page). Every number here is a **start value**: the session that builds a rule tunes it with the bot (`tools/bot.js`) until the **bot targets** of its section hold, and writes the final numbers into `SPEC.md`.
 
@@ -258,6 +258,16 @@ Small things from finding 9 of the analysis, none of them a rule of the sim:
 7. **Tap targets ≥ 40 px:** the speed buttons (26–30 px now), the cards' ✖, the slider's thumb (16 px). No cut name in the toolbar in Russian and Swedish ("Пожарная…").
 
 Checks: `tools/stage-shots.js` prints for every picture the smallest target and the cut texts: 40 px and none.
+
+**As built (U1).** All seven points. What differs or was decided on the way:
+
+- First steps: ticked by 3 road tiles, 4 houses with a road and one working shop or factory; the third line is two buttons, "Shop" and "Factory, away from the houses", so no choice is made for the player. The chip also goes at the first title.
+- Toolbar: the next title's tools stand after the bulldozer (nothing locked before what is available); names wrap to two lines; a bar that does not fit scrolls with an arrow at its edge, tried with twice as many tools on 740 × 360 (the owner's answer to the plan). Groups are left to the design of the new buildings.
+- The sign over a house nobody moves into is the ☹️ of the happiness overlay, whose red now starts at `MOVE_IN_HAPPINESS`, so a red face means one thing. The card adds the way out: Build a park, Build a shop or Lower the tax, by the strongest minus.
+- Budget: "money every month" is the whole balance at that tax, not a difference; happiness is against the normal tax, as on a house's card. S1 adds the newcomers as one more line of `.taxEffect`.
+- The upgrade table is written for "the next level" (`nextLevel()` in `ui/info.js`), so a building may later have more than one step; `serves` of S2 is one more line of `UPGRADE_ROWS`, its load a line under the card's name.
+- Upgrade, repair: short of money, the card says how much is missing.
+- The alerts stand on the left on a low screen, where they were under the open card.
 
 ## 5. Ideas left out, and why
 

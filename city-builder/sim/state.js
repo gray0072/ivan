@@ -13,7 +13,7 @@ const T_GRASS = 0, T_WATER = 1, T_FOREST = 2;
 //   terrain: Uint8Array (T_*), road: Uint8Array (1 = road / bridge), highwayY,
 //   buildings: [{ id, type, x, y, level, residents, workers, happy, happyMonths, sadMonths,
 //                 damaged, fire (s burning, 0 = none), ruin, connected, variant, up (upgraded) }],
-//   nextId, milestone, cheated, debtMonths, debtWarned,
+//   nextId, milestone, cheated, debtMonths, debtWarned, stepsDone (the first steps are over),
 //   stats: { population, jobs, workforce, employed, unemployment, draw (newcomers a month as things stand),
 //            turnedAway (people who found no home last month), income, expense, taxRes, taxBiz,
 //            upkeepRoads, upkeepBuildings },

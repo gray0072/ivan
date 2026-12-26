@@ -134,15 +134,12 @@ const TEXT_RU = {
   'Happy and full — it will grow soon!': 'Все счастливы и мест нет — скоро дом вырастет!',
   'Needs a school nearby to become an apartment block.': 'Чтобы стать многоэтажкой, нужна школа рядом.',
   'Workers': 'Работники',
-  'Upkeep': 'Содержание',
-  'a month': 'в месяц',
   'No road to the highway: nobody can get here.': 'Нет дороги к шоссе: сюда никто не доберётся.',
   'On fire!': 'Горит!',
   'Damaged: it does not work until it is repaired.': 'Повреждено: не работает, пока не починишь.',
   'Repair': 'Починить',
   'Clear': 'Убрать',
   'Demolish': 'Снести',
-  'Upgrade: {name}': 'Улучшение: {name}',
   'Upgrade': 'Улучшить',
 
   // ---------- the budget ----------
@@ -151,7 +148,6 @@ const TEXT_RU = {
   'Taxes from businesses': 'Налоги предприятий',
   'Roads and bridges': 'Дороги и мосты',
   'Parks and services': 'Парки и службы',
-  'Every month': 'Каждый месяц',
   'Jobs': 'Рабочие места',
   'Without a job': 'Без работы',
   'Tax': 'Налог',
@@ -221,5 +217,31 @@ const TEXT_RU = {
   'Nobody moves in: the residents are not happy.': 'Никто не приезжает: жители недовольны.',
   'A {title} is better known: {n} more newcomers every month.': 'Звание «{title}» привлекает людей: новых жителей в месяц больше на {n}.',
   'New people will also come for: {list}': 'Ещё людей привлекут: {list}',
-  'This city was started under the old rules, so it doesn\'t count for the records.': 'Этот город начат по старым правилам, поэтому он не идёт в рекорды.'
+  'This city was started under the old rules, so it doesn\'t count for the records.': 'Этот город начат по старым правилам, поэтому он не идёт в рекорды.',
+  // ---------- the first steps, a house nobody wants, the upgrade's table, the tax's effect ----------
+  'Close': 'Закрыть',
+  'Draw a road from the highway': 'Проведи дорогу от шоссе',
+  'Build houses along it': 'Построй вдоль неё дома',
+  'Give them work:': 'Дай людям работу:',   // context: them: the people of the houses just built; two buttons follow, a shop or a factory
+  'Factory, away from the houses': 'Фабрика подальше от домов',
+  'Smoke would reach {n} houses': 'Дым достанет до домов: {n}',
+  'Nobody wants to live here: {reason} {n}.': 'Никто не хочет здесь жить: {reason} {n}.',
+  'Nobody wants to live here.': 'Никто не хочет здесь жить.',
+  'It needs happiness {n}.': 'Нужно счастье {n}.',   // context: how happy a house must be before people move in
+  'Lower the tax': 'Снизить налог',
+  'Build a park': 'Построить парк',
+  'Draw a road': 'Провести дорогу',
+  'It grows when it is full and its happiness is {n}.': 'Вырастет, когда заполнится и счастье станет {n}.',
+  'It will grow when the city has work for everyone.': 'Вырастет, когда в городе всем хватит работы.',
+  'You need {cost} more.': 'Не хватает {cost}.',
+  'Now': 'Сейчас',   // context: the upgrade table's column: the figures of the building as it is
+  'After': 'Станет',   // context: the upgrade table's column: the building's figures after the upgrade
+  'Reach, tiles': 'Радиус, клеток',
+  'Happiness of the houses': 'Счастье домов',
+  'Newcomers a month': 'Новые жители в месяц',
+  'Upkeep a month': 'Содержание в месяц',
+  'At {n} %:': 'При налоге {n} %:',   // context: n: the tax; the lines under it say what this tax does
+  'Money every month': 'Денег каждый месяц',
+  'Happiness of every house': 'Счастье каждого дома',
+  'Left over': 'Осталось'   // context: last month's taxes minus upkeep
 };

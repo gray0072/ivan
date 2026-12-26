@@ -67,18 +67,17 @@ button.chip:hover { background: rgba(30, 50, 70, 0.92); }
 .speeds {
   display: flex;
   padding: 3px;
-  gap: 2px;
   border-radius: 20px;
   background: rgba(13, 27, 42, 0.82);
   border: 1px solid rgba(255,255,255,0.1);
   pointer-events: auto;
 }
 .speeds button {
-  height: 30px;
-  min-width: 34px;
+  height: 32px;
+  min-width: 40px;
   padding: 0 6px;
   border: 0;
-  border-radius: 15px;
+  border-radius: 16px;
   background: none;
   color: #9fb0c3;
   font-size: 11px;
@@ -88,8 +87,8 @@ button.chip:hover { background: rgba(30, 50, 70, 0.92); }
 .speeds button:hover { color: #fff; background: rgba(255,255,255,0.08); }
 .speeds button.on { background: #ffb300; color: #1b2733; }
 .round {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border-radius: 50%;
   border: 1px solid rgba(255,255,255,0.15);
@@ -109,7 +108,7 @@ button.chip:hover { background: rgba(30, 50, 70, 0.92); }
 /* ---------- alerts, banner, the price tip ---------- */
 #alerts {
   position: fixed;
-  top: calc(56px + env(safe-area-inset-top));
+  top: calc(var(--hud, 48px) + 8px);
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -135,7 +134,7 @@ button.chip:hover { background: rgba(30, 50, 70, 0.92); }
 .alert.flood { border-color: #4fc3f7; }
 .alert.debt { border-color: #ff6b5e; color: #ffd0cb; }
 .alert button {
-  height: 28px;
+  height: 34px;
   padding: 0 12px;
   border: 0;
   border-radius: 14px;
@@ -209,7 +208,7 @@ button.chip:hover { background: rgba(30, 50, 70, 0.92); }
 .tool:hover { background: rgba(255,255,255,0.12); }
 .tool.on { border-color: #ffb300; background: rgba(255,179,0,0.18); }
 .tool canvas { width: 44px; height: 44px; }
-.tool .name { font-size: 11px; line-height: 1.15; max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tool .name { font-size: 11px; line-height: 1.15; max-width: 70px; flex: 1; display: flex; align-items: center; justify-content: center; }
 .tool .price { font-size: 11px; color: #ffd54f; font-variant-numeric: tabular-nums; }
 .tool.poor .price { color: #ff8a80; }
 .tool.locked { cursor: default; }
@@ -229,10 +228,10 @@ button.chip:hover { background: rgba(30, 50, 70, 0.92); }
 .card {
   position: fixed;
   right: calc(10px + env(safe-area-inset-right));
-  bottom: calc(112px + env(safe-area-inset-bottom));
-  width: 290px;
+  bottom: calc(var(--bar, 100px) + 10px);
+  width: 310px;
   max-width: calc(100vw - 20px);
-  max-height: calc(100vh - 190px);
+  max-height: calc(100vh - var(--hud, 48px) - var(--bar, 100px) - 18px);
   overflow-y: auto;
   padding: 14px 16px;
   border-radius: 14px;
@@ -254,16 +253,29 @@ button.chip:hover { background: rgba(30, 50, 70, 0.92); }
 .card .minus { color: #ff8a80; }
 .card .parts { margin: 6px 0 0; padding: 0; list-style: none; }
 .card .parts li { display: flex; justify-content: space-between; padding: 2px 0; font-size: 13px; }
-.card .warn { color: #ffcc80; margin: 8px 0 0; }
-.card .upgrade { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: rgba(255,179,0,0.13); font-size: 13px; line-height: 1.35; }
-.card .upgrade b { color: #ffd54f; }
-.card .upgrade.locked { background: rgba(255,255,255,0.06); color: #9fb0c3; }
+.card .grow { color: #ffe082; font-size: 13px; margin: 8px 0 0; }
+.card .upgrade { display: flex; flex-direction: column; align-items: flex-start; margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: rgba(255,179,0,0.13); font-size: 13px; line-height: 1.35; }
+.card .upgrade > b { color: #ffd54f; }
+.card .upgrade > .desc { margin: 4px 0 8px; color: #c8d6e3; }
+.card table { width: 100%; border-collapse: collapse; margin: 4px 0; font-variant-numeric: tabular-nums; }
+.card th { font-weight: normal; color: #9fb0c3; font-size: 12px; }
+.card td, .card th { padding: 2px 0 2px 8px; text-align: right; white-space: nowrap; }
+.card td:first-child { text-align: left; padding-left: 0; white-space: normal; }
+.card td:last-child { font-weight: 700; }
+/* what is wrong and the button that helps: the first thing on a building's card */
+.card .trouble { margin: 0 0 8px; padding: 8px 10px; border-radius: 10px; background: rgba(239, 83, 80, 0.2); line-height: 1.35; }
+.card .trouble p { margin: 0 0 6px; }
+.card .trouble .need { color: #c8d6e3; font-size: 13px; }
+.card .short, .card .upgrade > .short { margin: 6px 0 0; color: #ff8a80; font-size: 13px; }
+.card h2 small { font-size: 13px; font-weight: normal; color: #9fb0c3; white-space: nowrap; }
+.card .happyBar { margin: 4px 0; }
 .card .btnRow { justify-content: flex-start; margin-top: 12px; }
 .happyBar { height: 8px; border-radius: 4px; background: rgba(255,255,255,0.12); overflow: hidden; margin: 4px 0; }
 .happyBar div { height: 100%; }
 .x {
-  width: 30px;
-  height: 30px;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
   border: 0;
   border-radius: 50%;
   background: rgba(255,255,255,0.1);
@@ -271,9 +283,18 @@ button.chip:hover { background: rgba(30, 50, 70, 0.92); }
   font-size: 15px;
   cursor: pointer;
 }
-.taxRow { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; }
-.taxRow input { flex: 1; accent-color: #ffb300; }
-.taxRow b { min-width: 36px; text-align: right; }
+.taxRow { display: flex; align-items: center; gap: 10px; margin: 0; }
+/* the slider: a thin line, and a thumb as big as a finger with a smaller knob drawn in it */
+.taxRow input { flex: 1; min-width: 0; height: 40px; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; }
+.taxRow input::-webkit-slider-runnable-track { height: 40px; background: linear-gradient(rgba(255,255,255,0.25), rgba(255,255,255,0.25)) center / 100% 6px no-repeat; }
+.taxRow input::-moz-range-track { height: 6px; background: rgba(255,255,255,0.25); }
+.taxRow input::-webkit-slider-thumb { -webkit-appearance: none; width: 40px; height: 40px; border: 0; background: radial-gradient(circle, #ffb300 12px, transparent 13px); }
+.taxRow input::-moz-range-thumb { width: 40px; height: 40px; border: 0; background: radial-gradient(circle, #ffb300 12px, transparent 13px); }
+.taxEffect { padding: 6px 10px; border-radius: 10px; background: rgba(255,179,0,0.13); }
+.taxEffect p { margin: 0; font-weight: 700; color: #ffd54f; }
+.taxEffect .row b { font-size: 16px; }
+.lastMonth .sub { margin: 10px 0 2px; }
+.taxRow b { min-width: 42px; text-align: right; font-size: 17px; }
 
 #confirmBar {
   position: fixed;
@@ -406,19 +427,98 @@ button.chip:hover { background: rgba(30, 50, 70, 0.92); }
   .chip .ico { font-size: 14px; }
   .chip.date .ico { display: none; }
   .msText { min-width: 60px; }
-  .speeds button { height: 26px; min-width: 28px; }
-  .round { width: 34px; height: 34px; font-size: 16px; }
-  .tool { width: 60px; }
-  .tool canvas { width: 36px; height: 36px; }
-  .tool .name { font-size: 10px; max-width: 56px; }
-  .card { bottom: calc(98px + env(safe-area-inset-bottom)); max-height: calc(100vh - 150px); }
-  #banner, #confirmBar { bottom: calc(100px + env(safe-area-inset-bottom)); }
-  #alerts { top: calc(84px + env(safe-area-inset-top)); }
+  .speeds { padding: 0 3px; }
+  .round { font-size: 16px; }
+  #toolbar { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); gap: 4px; }
+  .tool { width: 63px; padding: 1px 0 2px; gap: 0; }
+  .tool canvas { width: 32px; height: 32px; }
+  .tool .name { font-size: 10px; max-width: none; }
   .panel { padding: 16px 16px; }
 }
 @media (max-height: 500px) {
-  .card { top: calc(48px + env(safe-area-inset-top)); bottom: auto; max-height: calc(100vh - 150px); }
-  #alerts { top: calc(48px + env(safe-area-inset-top)); }
+  #alerts { left: calc(8px + env(safe-area-inset-left)); transform: none; align-items: flex-start; }    /* the cards and the first steps are on the right */
+  .card { top: calc(var(--hud, 48px) + 6px); bottom: auto; width: 360px; max-height: calc(100vh - var(--hud, 48px) - var(--bar, 80px) - 10px); padding: 6px 14px; }
+  .card h2 { margin: 0; }
+  .card .btnRow { margin-top: 6px; }
+  .card .grow { margin-top: 4px; }
+  .card > .home { display: none; }           /* "when it grows" is above it */
+  /* the button beside the text, so it is seen without scrolling */
+  .card .trouble { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin-bottom: 4px; padding: 5px 10px; font-size: 13px; line-height: 1.25; }
+  .card .trouble div { flex: 1 1 45%; }
+  .card .trouble p { margin: 0; }
+  .card .trouble .btn, .card .upgrade .btn { padding: 0 14px; font-size: 14px; }
+  .card .upgrade { flex-flow: row wrap; align-items: center; gap: 0 10px; margin-top: 4px; padding: 6px 10px; }
+  .card .upgrade > b { flex: 1; }
+  .card .upgrade table, .card .upgrade .desc { order: 1; }
+  #info .parts { columns: 2; column-gap: 18px; }
+  #info .parts { margin-top: 2px; }
+  #info .parts li { padding: 1px 0; break-inside: avoid; }
+}
+
+/* ---------- targets for a finger (40 px at least), where the drawing itself is smaller ---------- */
+.speeds button, .alert button, button.chip, .btn.toggle, .langPick button { position: relative; }
+.speeds button::after, .alert button::after, button.chip::after, .btn.toggle::after, .langPick button::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 40px; transform: translateY(-50%); }
+.tool, .btn, .x { min-height: 40px; }
+.btn.toggle { min-height: 34px; }
+
+/* ---------- a building's card: two figures side by side ---------- */
+#info .pairs { display: flex; gap: 18px; }
+#info .pairs .row { flex: 1; }
+.card h2 { min-height: 40px; }
+.card > .fine { margin: 10px 0 0; }
+
+/* ---------- the toolbar and the tip ---------- */
+.tool.locked { order: 1; }                    /* what the next title opens stands after what the city has */
+#toolbar { scroll-padding: 0 44px; }
+.moreTools { position: fixed; bottom: 0; width: 40px; height: var(--bar, 80px); padding: 0; border: 0; color: #ffd54f; font-size: 16px; z-index: 11; cursor: pointer; }
+.moreTools.on { right: 0; background: linear-gradient(90deg, rgba(13,27,42,0), #0d1b2a 55%); }
+.moreTools.back { left: 0; background: linear-gradient(270deg, rgba(13,27,42,0), #0d1b2a 55%); }
+.moreTools.back span { display: inline-block; transform: scaleX(-1); }
+@media (pointer: coarse) { .moreTools { width: 26px; font-size: 13px; pointer-events: none; } }      /* a finger swipes the bar: only a sign */
+#tip { white-space: pre; }
+#tip .warn { color: #ffb74d; }
+#banner { bottom: calc(var(--bar, 100px) + 12px); width: max-content; max-width: 90vw; box-sizing: border-box; }
+#confirmBar { bottom: calc(var(--bar, 100px) + 12px); }
+
+/* ---------- the first steps: right under the HUD (the highway comes in from the left), below an alert, never under a card ---------- */
+#steps {
+  position: fixed;
+  top: calc(var(--hud, 48px) + 8px);
+  right: calc(8px + env(safe-area-inset-right));
+  width: 290px;
+  max-width: calc(100vw - 16px);
+  padding: 4px 6px 8px;
+  border-radius: 14px;
+  background: rgba(13, 27, 42, 0.88);
+  border: 1px solid rgba(255,255,255,0.12);
+  box-sizing: border-box;
+  font-size: 14px;
+  line-height: 1.25;
+  z-index: 9;
+}
+@media (min-height: 501px) and (max-width: 860px) { #alerts:not(:empty) ~ #steps { top: calc(var(--hud, 48px) + 60px); } }
+.card:not([hidden]) ~ #steps { display: none; }
+#steps .x { position: absolute; top: 2px; right: 2px; background: none; color: #9fb0c3; }
+#steps ol { margin: 0; padding: 0; list-style: none; }
+#steps li { display: flex; align-items: flex-start; gap: 8px; min-height: 40px; color: #9fb0c3; }
+#steps li:first-child { padding-right: 40px; }
+#steps i { flex: 0 0 auto; width: 24px; height: 24px; margin-top: 8px; border-radius: 50%; background: rgba(255,255,255,0.12); font: 700 13px/24px 'Segoe UI', Arial, sans-serif; text-align: center; }
+#steps li.now { color: #fff; }
+#steps li.now i { background: #ffb300; color: #1b2733; }
+#steps li.done i { background: #558b2f; color: #fff; }
+#steps li > button { flex: 1; min-height: 40px; padding: 4px 0; border: 0; background: none; color: inherit; font-size: inherit; line-height: inherit; text-align: left; cursor: pointer; }
+#steps li > button span { color: #ffd54f; white-space: nowrap; }
+#steps li > div { flex: 1; padding-top: 10px; }
+#steps .pair { display: flex; gap: 8px; margin-top: 6px; }
+#steps .pair button { flex: 1; height: 40px; padding: 0 6px; border: 1px solid rgba(255,255,255,0.2); border-radius: 20px; background: #33495c; color: #fff; font-size: 13px; line-height: 1.1; font-weight: 600; cursor: pointer; }
+#steps .pair button:last-child { flex: 1.6; }
+
+/* a narrow screen: the chips and the buttons flow in one line after another */
+@media (max-width: 560px) {
+  #hud { flex-wrap: wrap; justify-content: flex-start; align-items: center; }
+  #hud .hudRow { display: contents; }
+  #toolbar { gap: 2px; padding-left: calc(4px + env(safe-area-inset-left)); padding-right: calc(4px + env(safe-area-inset-right)); }
+  .tool { width: 61px; }
 }
 
 /* ---------- the newcomers: the population button, the People card ---------- */
@@ -434,7 +534,6 @@ button.chip:hover { background: rgba(30, 50, 70, 0.92); }
 #people .more { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: rgba(255,179,0,0.13); font-size: 13px; line-height: 1.35; }
 #people .more b { color: #ffd54f; font-weight: 600; }
 #people .parts { margin-bottom: 6px; }
-#people .x { width: 40px; height: 40px; margin: -6px -8px -6px auto; }
 @media (max-width: 760px) { #msIcon { display: none; } }
 @media (max-width: 700px), (max-height: 500px) { .chip, button.chip { padding: 0 9px; } }
 /* a phone held upright: the money and the speeds in the first line, the rest in the second */
@@ -446,10 +545,9 @@ button.chip:hover { background: rgba(30, 50, 70, 0.92); }
   .speeds { order: 2; margin-left: auto; }
   .round { order: 3; }
 }
-/* a phone in landscape: a short, wide card, and the alerts beside it */
+/* a phone in landscape: a short, wide card */
 @media (max-height: 500px) {
-  .card { top: calc(54px + env(safe-area-inset-top)); }
-  #people { width: 350px; max-height: calc(100vh - 146px); padding: 10px 14px; }
+  #people { width: 350px; }
   #people .parts { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; }
   #people .places .row { border: 0; margin: 0; padding: 3px 0; }
   #people .btnRow { margin-bottom: 8px; }
@@ -463,5 +561,4 @@ button.chip:hover { background: rgba(30, 50, 70, 0.92); }
   #milestonePanel .stats { margin: 6px 0; }
   #milestonePanel .record { margin: 2px 0; font-size: 15px; }
   #milestonePanel .btnRow { margin-top: 6px; }
-  #alerts:has(~ .card:not([hidden])) { left: calc(8px + env(safe-area-inset-left)); transform: none; align-items: flex-start; }
 }

@@ -44,30 +44,41 @@ function currentView() {
   return { tool, hover: lastTouch || state !== 'playing' ? null : hover, ghost, line, selected: Info.building, overlay: overlayOn };
 }
 
-// the price (or why not) next to the pointer, or above a ghost waiting for ✔
+// the houses the smoke of a factory standing at (x, y) would reach
+function smokeReaches(x, y) {
+  const d = BUILDINGS.factory;
+  let n = 0;
+  eachInReach({ x, y }, d, d.effect.radius, (i) => { const b = run.byId.get(run.occ[i]); if (b && b.type === 'house' && !b.ruin) n++; });
+  return n;
+}
+
+// the price (or why not) next to the pointer, or above a ghost waiting for ✔; a second line warns of a factory's smoke
 let tipShown = '';        // the tip as it stands: it is touched only when it changes
 function updateTip(v) {
   const tip = $('tip');
-  let text = '', bad = false, x = 0, y = 0;
+  let text = '', warn = '', bad = false, x = 0, y = 0;
   if (v.line && v.line.steps.length) {
     text = (v.line.tool === 'bulldoze' ? '🚜 ' : '') + costText(v.line.cost);
     bad = v.line.cost > 0 && v.line.cost > city.money;
   } else if (v.ghost) {
     text = v.ghost.ok ? money(v.ghost.cost) : tr(v.ghost.reason);
     bad = !v.ghost.ok;
+    const smoked = v.ghost.type === 'factory' && v.ghost.ok ? smokeReaches(v.ghost.x, v.ghost.y) : 0;
+    if (smoked) warn = tr('Smoke would reach {n} houses', { n: smoked });
   }
   if (text && pending) {
     const d = BUILDINGS[pending.type];
     [x, y] = Renderer.mapToScreen(pending.x + d.w / 2, pending.y + d.h / 2, spriteHeight(pending.type, 1) + 20);
-    x -= 30;
+    x = Math.max(4, x - 30); if (warn) y -= 18;
   } else if (text && pointer) {
     x = pointer.x + 18; y = pointer.y + 14;
   } else text = '';
-  const now = text && text + bad + x + ',' + y + ',' + window.innerWidth;
+  const now = text && text + warn + bad + x + ',' + y + ',' + window.innerWidth;
   if (now === tipShown) return;
   tipShown = now;
   if (!text) { tip.style.display = 'none'; return; }
   tip.textContent = text;
+  if (warn) { const w = document.createElement('div'); w.className = 'warn'; w.textContent = warn; tip.appendChild(w); }
   tip.classList.toggle('bad', bad);
   tip.style.display = 'block';
   tip.style.left = Math.round(Math.min(x, window.innerWidth - tip.offsetWidth - 4)) + 'px';
@@ -229,7 +240,7 @@ function focusCamera() {
 function setPlayingUi(on) {
   Hud.setVisible(on);
   Toolbar.visible = on;
-  if (!on) { Info.close(); Budget.close(); People.close(); clearPlacing(); updateTip({}); }
+  if (!on) { Info.close(); Budget.close(); People.close(); clearPlacing(); updateTip({}); Steps.hide(); }
 }
 function startPlaying() {
   state = 'playing';
@@ -369,18 +380,28 @@ function loop(now) {
     Ambience.set(city.stats.population / 2000);
     Hud.update();
     uiT += dt;
-    if (uiT > 0.25) { uiT = 0; Toolbar.refresh(); Info.refresh(); Budget.refresh(); People.refresh(); }
+    if (uiT > 0.25) { uiT = 0; Toolbar.refresh(); Info.refresh(); Budget.refresh(); People.refresh(); Steps.refresh(); }
   }
   const v = currentView();
   Renderer.draw(v);
   updateTip(state === 'playing' ? v : {});
 }
 
+// how far down the HUD and how far up the toolbar reach (both wrap by the screen and the language): the alerts, the
+// cards and the first steps stand between them (--hud and --bar in styles.css)
+const edges = new ResizeObserver(() => {
+  if ($('hud').hidden) return;
+  document.documentElement.style.setProperty('--hud', $('hud').offsetTop + $('hud').offsetHeight + 'px');
+  document.documentElement.style.setProperty('--bar', $('toolbar').offsetHeight + 'px');
+});
+edges.observe($('hud'));
+edges.observe($('toolbar'));
+
 function boot() {
   I18N.load();
   I18N.buildPickers();
   I18N.onChange(() => {
-    Toolbar.refresh(); Hud.refresh(); Info.refresh(); Budget.refresh(); People.refresh();
+    Toolbar.refresh(); Hud.refresh(); Info.refresh(); Budget.relabel(); People.refresh(); Steps.refresh();
     if (Screens.current === 'menu') Screens.renderMenu();
   });
   Input.attach($('game'));

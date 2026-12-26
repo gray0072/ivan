@@ -516,12 +516,13 @@ const Renderer = (() => {
     for (const b of Scene.marked) {
       if (b.fire) continue;
       if (!b.connected && b.type !== 'park') icon(b, '🚧', '#e53935');
-      else icon(b, '🔧', '#fb8c00');
+      else if (b.damaged) icon(b, '🔧', '#fb8c00');
+      else if (!view.overlay) icon(b, '☹️', '#e53935');      // nobody moves in: the same face as the overlay's
     }
     if (view.overlay) for (const b of Scene.houses) {
       if (b.ruin || b.fire || b.damaged || !b.connected) continue;
       const h = b.happy;
-      icon(b, h >= 70 ? '😀' : h >= 50 ? '🙂' : h >= 30 ? '😐' : '☹️', h >= 70 ? '#43a047' : h >= 50 ? '#9ccc65' : h >= 30 ? '#fdd835' : '#e53935');
+      icon(b, h >= 70 ? '😀' : h >= 50 ? '🙂' : h >= MOVE_IN_HAPPINESS ? '😐' : '☹️', h >= 70 ? '#43a047' : h >= 50 ? '#9ccc65' : h >= MOVE_IN_HAPPINESS ? '#fdd835' : '#e53935');
     }
     c.setTransform(screen.k, 0, 0, screen.k, screen.tx, screen.ty);
   }

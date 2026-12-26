@@ -134,15 +134,12 @@ const TEXT_SV = {
   'Happy and full — it will grow soon!': 'Glatt och fullt — snart växer det!',
   'Needs a school nearby to become an apartment block.': 'Behöver en skola i närheten för att bli ett höghus.',
   'Workers': 'Anställda',
-  'Upkeep': 'Underhåll',
-  'a month': 'i månaden',
   'No road to the highway: nobody can get here.': 'Ingen väg till motorvägen: ingen kan ta sig hit.',
   'On fire!': 'Det brinner!',
   'Damaged: it does not work until it is repaired.': 'Skadat: fungerar inte förrän det är lagat.',
   'Repair': 'Laga',
   'Clear': 'Röj',
   'Demolish': 'Riv',
-  'Upgrade: {name}': 'Uppgradering: {name}',
   'Upgrade': 'Uppgradera',
 
   // ---------- the budget ----------
@@ -151,7 +148,6 @@ const TEXT_SV = {
   'Taxes from businesses': 'Skatt från företag',
   'Roads and bridges': 'Vägar och broar',
   'Parks and services': 'Parker och tjänster',
-  'Every month': 'Varje månad',
   'Jobs': 'Jobb',
   'Without a job': 'Utan jobb',
   'Tax': 'Skatt',
@@ -221,5 +217,31 @@ const TEXT_SV = {
   'Nobody moves in: the residents are not happy.': 'Ingen flyttar in: invånarna är inte glada.',
   'A {title} is better known: {n} more newcomers every month.': 'Titeln {title} lockar folk: {n} fler nyinflyttade varje månad.',
   'New people will also come for: {list}': 'Nya invånare lockas också av: {list}',
-  'This city was started under the old rules, so it doesn\'t count for the records.': 'Den här staden började med de gamla reglerna, så den räknas inte för rekorden.'
+  'This city was started under the old rules, so it doesn\'t count for the records.': 'Den här staden började med de gamla reglerna, så den räknas inte för rekorden.',
+  // ---------- the first steps, a house nobody wants, the upgrade's table, the tax's effect ----------
+  'Close': 'Stäng',
+  'Draw a road from the highway': 'Dra en väg från motorvägen',
+  'Build houses along it': 'Bygg hus längs den',
+  'Give them work:': 'Ge dem jobb:',   // context: them: the people of the houses just built; two buttons follow, a shop or a factory
+  'Factory, away from the houses': 'Fabrik, långt från husen',
+  'Smoke would reach {n} houses': 'Röken skulle nå {n} hus',
+  'Nobody wants to live here: {reason} {n}.': 'Ingen vill bo här: {reason} {n}.',
+  'Nobody wants to live here.': 'Ingen vill bo här.',
+  'It needs happiness {n}.': 'Det krävs glädje {n}.',   // context: how happy a house must be before people move in
+  'Lower the tax': 'Sänk skatten',
+  'Build a park': 'Bygg en park',
+  'Draw a road': 'Dra en väg',
+  'It grows when it is full and its happiness is {n}.': 'Det växer när det är fullt och glädjen är {n}.',
+  'It will grow when the city has work for everyone.': 'Det växer när staden har jobb åt alla.',
+  'You need {cost} more.': 'Det fattas {cost}.',
+  'Now': 'Nu',   // context: the upgrade table's column: the figures of the building as it is
+  'After': 'Efter',   // context: the upgrade table's column: the building's figures after the upgrade
+  'Reach, tiles': 'Räckvidd, rutor',
+  'Happiness of the houses': 'Husens glädje',
+  'Newcomers a month': 'Nya invånare i månaden',
+  'Upkeep a month': 'Underhåll i månaden',
+  'At {n} %:': 'Vid {n} %:',   // context: n: the tax; the lines under it say what this tax does
+  'Money every month': 'Pengar varje månad',
+  'Happiness of every house': 'Glädje i varje hus',
+  'Left over': 'Blir över'   // context: last month's taxes minus upkeep
 };

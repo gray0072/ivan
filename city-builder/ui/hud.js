@@ -12,9 +12,6 @@ const Hud = (() => {
   let alertKey = '';
   const set = (id, text) => { if (last[id] !== text) { last[id] = text; el(id).textContent = text; } };
 
-  // the alerts stand right under the bar, however many lines it takes on this screen
-  new ResizeObserver(() => { alerts.style.top = root.offsetTop + root.offsetHeight + 6 + 'px'; }).observe(root);
-
   // what the bar and the alerts show, as one line: while it stays the same nothing is touched
   // (fires, damage and residents all count run.rev up)
   let shown = '';

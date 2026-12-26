@@ -16,7 +16,7 @@
 // e.g. "/ivan/lift-logic/offline.<version>": every app on the shared origin keeps its own and
 // deletes only its own old ones.
 
-const VERSION = "89dc8fb220ad";
+const VERSION = "f051be743e1b";
 // Paths relative to this folder; './' is the page itself, ?v=N as the page links them.
 const FILES = [
   "./",
@@ -36,34 +36,35 @@ const FILES = [
   "core/utils.js?v=2",
   "data/buildings.js?v=3",
   "data/icons.js?v=2",
-  "data/lang-ru.js?v=3",
-  "data/lang-sv.js?v=3",
+  "data/lang-ru.js?v=4",
+  "data/lang-sv.js?v=4",
   "data/milestones.js?v=1",
-  "game.js?v=4",
+  "game.js?v=5",
   "icon-192.png?v=1",
   "icon-512.png?v=1",
   "icon-maskable-512.png?v=1",
   "icon.svg?v=1",
   "manifest.webmanifest?v=1",
-  "render/render.js?v=4",
-  "render/scene.js?v=1",
+  "render/render.js?v=5",
+  "render/scene.js?v=2",
   "render/sprites.js?v=2",
   "sim/build.js?v=3",
-  "sim/city.js?v=4",
+  "sim/city.js?v=5",
   "sim/disasters.js?v=3",
   "sim/mapgen.js?v=2",
   "sim/roads.js?v=1",
-  "sim/state.js?v=4",
+  "sim/state.js?v=5",
   "sim/traffic.js?v=1",
-  "styles.css?v=3",
-  "ui/budget.js?v=1",
+  "styles.css?v=4",
+  "ui/budget.js?v=2",
   "ui/fireworks.js?v=1",
-  "ui/hud.js?v=3",
-  "ui/info.js?v=3",
+  "ui/hud.js?v=4",
+  "ui/info.js?v=4",
   "ui/people.js?v=1",
   "ui/screens.js?v=3",
   "ui/sounds.js?v=2",
-  "ui/toolbar.js?v=2",
+  "ui/steps.js?v=1",
+  "ui/toolbar.js?v=3",
 ];
 // false for the root gallery: its scope contains every game's folder, which belong to the games'
 // own workers, so it serves only the files in its list.

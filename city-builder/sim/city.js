@@ -179,6 +179,18 @@ function freeHomes() {
 // people drove on last month and there are still too few places for the next ones
 function homesShort() { return city.stats.turnedAway > 0 && freeHomes().open < city.stats.draw; }
 
+// what a month brings and costs at a tax of `tax` % with the people and buildings of now (the parts of city.stats); changes nothing
+function moneyAt(tax) {
+  const st = city.stats, dif = DIFFICULTY[city.difficulty];
+  const taxRes = Math.round(st.population * tax / 100 * TAX_PER_RESIDENT * dif.taxMul);
+  const taxBiz = Math.round(st.employed * tax / 100 * TAX_PER_WORKER * dif.taxMul);
+  let roads = 0;
+  for (let i = 0; i < city.road.length; i++) if (city.road[i]) roads += city.terrain[i] === T_WATER ? BRIDGE_UPKEEP : ROAD_UPKEEP;
+  const upkeepRoads = Math.round(roads * dif.upkeepMul);
+  const upkeepBuildings = Math.round(city.buildings.reduce((s, b) => s + (b.ruin ? 0 : def(b).upkeep), 0) * dif.upkeepMul);
+  return { taxRes, taxBiz, upkeepRoads, upkeepBuildings, income: taxRes + taxBiz, expense: upkeepRoads + upkeepBuildings };
+}
+
 function monthStep() {
   run.happyDirty = true;
   refreshStats();
@@ -222,14 +234,7 @@ function monthStep() {
 
   // money
   const dif = DIFFICULTY[city.difficulty];
-  st.taxRes = Math.round(st.population * city.tax / 100 * TAX_PER_RESIDENT * dif.taxMul);
-  st.taxBiz = Math.round(st.employed * city.tax / 100 * TAX_PER_WORKER * dif.taxMul);
-  let roads = 0;
-  for (let i = 0; i < city.road.length; i++) if (city.road[i]) roads += city.terrain[i] === T_WATER ? BRIDGE_UPKEEP : ROAD_UPKEEP;
-  st.upkeepRoads = Math.round(roads * dif.upkeepMul);
-  st.upkeepBuildings = Math.round(city.buildings.reduce((s, b) => s + (b.ruin ? 0 : def(b).upkeep), 0) * dif.upkeepMul);
-  st.income = st.taxRes + st.taxBiz;
-  st.expense = st.upkeepRoads + st.upkeepBuildings;
+  Object.assign(st, moneyAt(city.tax));
   city.money += st.income - st.expense;
   city.month++;
   GameEvents.emit('month', { income: st.income, expense: st.expense });
