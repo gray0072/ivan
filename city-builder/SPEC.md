@@ -2,6 +2,12 @@
 
 Developer/agent spec for the `city-builder` project. Repo-wide conventions live in the root `SPEC.md` and `AGENTS.md`; this file only describes this game. Keep it in sync with the code.
 
+| Working on… | Read |
+|---|---|
+| the balance, a rule or a number of the sim, what is fun and what is not | [spec/analysis.md](spec/analysis.md): the game as measured by the bot, ten findings with their figures |
+| a session of the plan (newcomers, crowded services, nature and the kinds of map, projects and wishes, fires, stars) | [spec/plan-1.md](spec/plan-1.md): the design with exact rules and start values, the bot's targets, the sessions and the owner's decisions |
+| a session of the super mode | [docs/super-mode-rules.md](docs/super-mode-rules.md) |
+
 ## Idea
 
 A small city-building game for kids, in the spirit of SimCity but much simpler. The player lays roads and places houses, shops, factories and parks on a map with a river, a lake and forests. Residents move into the houses, work in the shops and factories and pay taxes; happy residents make their houses grow from small cottages into big apartment blocks. The city passes milestones (Village → Town → City → Metropolis) that unlock new buildings and their upgraded versions (a shopping mall, a fire station with a helicopter, a university…), bought from a building's card. Fires and floods can hit the city; fire stations and embankments protect it. The city is saved in the browser and can be continued later.
@@ -174,6 +180,9 @@ The save takes 2–7 ms (147 KB) once a month and is left as it was.
 - In the browser (`tools/cdp.js`): `localStorage.clear(); I18N.set('en'); document.getElementById('newBtn').click()` starts a city; the same functions build it; `city.cheatUnlockAll = true; city.money = 1e6` opens everything; `Renderer.centerOn(u, v, zoom)` moves the camera; `startFire(b)` / `startFlood()` start a disaster.
 
 - The caches (`tools/cache-check.js`, plain Node, run by `run-order.sh`): seeded cities live for some months under a careless player, fires and floods, and after each step the happiness, the stats and the map's picture are compared with the same thing worked out the slow way, and the drawing order is checked pair by pair. Run it after a change of a rule that touches happiness, of `sim/` state or of `render/`.
+- The balance (`tools/bot.js`, plain Node, run by hand): a bot plays whole cities through the game's own functions under some twenty profiles that take different sides of the game's choices (careful, greedy, no parks, no fire stations, a 5 % or a 14 % tax, shops only, every upgrade …), each × 3 levels × 5 seeds in six worker processes, and prints per profile and level the month of each title, the real minutes, the money, the bankruptcies and what was built. `node city-builder/tools/bot.js` takes about 75 s, `--quick` (2 seeds, 240 months) about 30 s; `--profile a,b`, `--difficulty`, `--seeds`, `--months` narrow it; `--trace <profile>` prints one city year by year, `--timeline <profile>` the city at minutes 1, 5, 15, 30 of play; `--list` the profiles; `--json` the rows for a diff. **Run it before and after every change of a rule or a number, and put both tables into the report.** A profile is one line of `PROFILES`: add one for each side of a new choice and one that ignores the new rule (it must lose something). `--set NAME=value` (a number of `constants.js`) and `--eval "BUILDINGS.park.upkeep = 15"` or `--eval @file.js` play a what-if without touching the game's files; `tools/whatif/arrivals.js` is the first session of `spec/plan-1.md` tried that way.
+- The logic in Node (`tools/sim-load.js`): `require('./sim-load')()` loads `constants.js`, the data tables and `sim/` in the order of `index.html` into a `vm` context with a seeded `Math.random` and an in-memory `localStorage`; `ctx.api` has the game's functions and `city` / `run`, `ctx.run('…')` evaluates in it.
+- The stages on the screen (`tools/stage-shots.js`, a steps file for `tools/cdp.js`): the bot's city as a Village, a Town, a City, a Metropolis and two years later, put into the page as a saved game, on a desktop (EN), a phone in landscape (RU) and in portrait (SV), with a house's card and the budget; it prints the smallest tap target and the cut texts of every picture. `node --experimental-websocket tools/cdp.js city-builder/tools/stage-shots.js <out-dir> --port 9341 --limit 240`. `saveAt(profile, level, seed, months)` of `tools/bot.js` gives such a saved city to any other steps file. The page saves its city when it is left: set `state = 'menu'; preview = true` before a reload that should keep what was put into `localStorage`.
 - The speed: `tools/perf-check.js` (→ Performance). `perfCity('town' | 'metropolis', seed)` of `tools/perf-city.js` puts a page or a `vm` context into a repeatable city at once; `perfCity.digest()` is its numbers in one line, to compare before and after a change that should not touch the rules.
 
 ## Files
@@ -181,6 +190,9 @@ The save takes 2–7 ms (147 KB) once a month and is left as it was.
 ```
 city-builder/
 ├── SPEC.md
+├── spec/
+│   ├── analysis.md     the game as it is, measured: ten findings with figures (session 0)
+│   └── plan-1.md       the design and the build plan that answer it
 ├── index.html          markup only, versioned <link>/<script> tags
 ├── styles.css
 ├── constants.js        tuning: map, camera, time, money, residents, happiness, disasters, decoration, difficulty table
@@ -224,6 +236,10 @@ city-builder/
 │   └── fireworks.js    the fireworks at Metropolis
 ├── tools/              for development, not part of the game
 │   ├── run-order.sh    every check in one go
+│   ├── sim-load.js     the logic in a vm context for the Node tools (seeded, what-if numbers)
+│   ├── bot.js          a bot that plays whole cities under profiles: the balance table
+│   ├── whatif/         mechanics of the plan tried in the bot before they are built (arrivals.js: plan-1 › S1)
+│   ├── stage-shots.js  pictures of the bot's city at every title, with an audit of tap targets and cut texts (cdp.js)
 │   ├── cache-check.js  the caches and the drawing order against the slow way (Node)
 │   ├── perf-check.js   what a frame, a month and a save cost (a steps file for tools/cdp.js)
 │   └── perf-city.js    the seeded cities of the two

@@ -1,0 +1,85 @@
+'use strict';
+
+// City Builder — the game's logic for the Node tools: constants.js, the data tables, the core files that need no DOM
+// and every sim/ file, in the order index.html loads them, in one `vm` context with an in-memory localStorage and a
+// seeded Math.random (so a run repeats). The list is read from index.html: a new data/ or sim/ file is picked up by
+// itself. The top-level consts and lets (city, run, BUILDINGS …) are shared by every script of the context, as in the
+// page; reach them with ctx.run('city.money') or through ctx.api (the functions and tables the tools use, `city` and
+// `run` as getters).
+//
+//   const ctx = require('./sim-load')();
+//   ctx.seed(7);                                   // Math.random of the game repeats from here
+//   ctx.api.newCity('medium', 7);
+//   ctx.api.applyLine('road', ctx.api.lineTiles(7, ctx.api.city.highwayY, 20, ctx.api.city.highwayY));
+//   for (let i = 0; i < 40; i++) ctx.api.cityUpdate(0.25);   // one month
+//
+//   require('./sim-load')({ set: { TAX_PER_RESIDENT: 20 }, eval: 'BUILDINGS.park.upkeep = 15' })   // a what-if
+//
+// Used by tools/bot.js.
+
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const root = path.resolve(__dirname, '..');
+
+// what the logic needs: no drawing, no DOM, no sound, no language tables
+const WANTED = (f) => f === 'constants.js' || /^sim\//.test(f) || /^core\/(utils|events|storage)\.js$/.test(f) ||
+  (/^data\//.test(f) && !/^data\/(lang-|icons)/.test(f));
+
+function files() {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const out = [];
+  for (const m of html.matchAll(/<script src="([^"?]+)/g)) if (WANTED(m[1])) out.push(m[1]);
+  return out;
+}
+
+// the names the tools reach through ctx.api (a name the game does not have is left out)
+const API = ['MAP_SIZE', 'T_GRASS', 'T_WATER', 'T_FOREST', 'BUILDINGS', 'UPGRADED', 'MILESTONES', 'DIFFICULTY', 'DIFFICULTY_ORDER',
+  'HOUSE_CAPACITY', 'WORKER_SHARE', 'MONTH_SECONDS', 'TAX_DEFAULT', 'TAX_MAX', 'TAX_PER_RESIDENT', 'TAX_PER_WORKER', 'HAPPY_TAX',
+  'HAPPY_BASE', 'GROW_HAPPINESS', 'MOVE_IN_HAPPINESS', 'ROAD_PRICE', 'BRIDGE_PRICE', 'FOREST_CLEAR_PRICE', 'BULLDOZE_PRICE', 'HIGHWAY_LEN',
+  'GameEvents', 'Storage', 'newCity', 'reindex', 'def', 'idx', 'inMap', 'isRoad', 'buildingAt', 'unlocked', 'upgradeUnlocked',
+  'placeCheck', 'placeBuilding', 'lineTiles', 'linePlan', 'applyLine', 'upgradeCheck', 'upgrade', 'repair', 'repairAll', 'repairAllCost',
+  'damagedBuildings', 'demolish', 'removeBuilding', 'isFlooded', 'updateLinks', 'roadsAround', 'refreshStats', 'houseHappiness',
+  'coveringStation', 'coveringStations', 'isWorking', 'jobsOf', 'demand', 'monthStep', 'cityUpdate', 'cityDate', 'trafficUpdate',
+  'startFire', 'startFlood', 'distToRect', 'seededRandom'];
+
+// opts.set: { NAME: value } replaces top-level numbers of constants.js before it runs ("what if GROW_MONTHS were 6");
+// opts.eval: a line of JS run in the context after loading, for the tables ("BUILDINGS.park.upkeep = 15;
+// DIFFICULTY.hard.startMoney = 5000"). Nothing is written to the game's files.
+function load(opts = {}) {
+  const store = {};
+  const ctx = {
+    console,
+    localStorage: {
+      getItem: (k) => (k in store ? store[k] : null),
+      setItem: (k, v) => { store[k] = String(v); },
+      removeItem: (k) => { delete store[k]; }
+    }
+  };
+  vm.createContext(ctx);
+  const list = files();
+  for (const f of list) {
+    let text = fs.readFileSync(path.join(root, f), 'utf8');
+    if (f === 'constants.js') for (const name in opts.set || {}) {
+      const re = new RegExp('^(const ' + name + ' = )[^;]+;', 'm');
+      if (!re.test(text)) throw new Error('constants.js has no "const ' + name + ' = …;"');
+      text = text.replace(re, '$1' + opts.set[name] + ';');
+    }
+    vm.runInContext(text, ctx, { filename: f });
+  }
+  ctx.run = (code) => vm.runInContext(code, ctx);
+  if (opts.eval) {
+    ctx.run(opts.eval);
+    // the upgraded buildings' numbers are made from BUILDINGS when sim/state.js loads: make them again
+    ctx.run('for (const t in BUILDINGS) { const d = BUILDINGS[t]; if (d.upgrade) UPGRADED[t] = Object.assign({}, d, d.upgrade, { price: d.price + d.upgrade.price, upgrade: null }); }');
+  }
+  ctx.files = list;
+  // Math.random of the context becomes a seeded generator; the game's own maps are seeded by newCity's seed
+  ctx.seed = (s) => { ctx.run('Math.random = seededRandom(' + ((s >>> 0) * 2654435761 % 4294967296) + ')'); };
+  ctx.seed(1);
+  const have = API.filter((n) => ctx.run('typeof ' + n) !== 'undefined');
+  ctx.api = ctx.run('({ get city() { return city; }, get run() { return run; }, ' + have.join(', ') + ' })');
+  return ctx;
+}
+
+module.exports = load;
+module.exports.root = root;
+module.exports.files = files;
