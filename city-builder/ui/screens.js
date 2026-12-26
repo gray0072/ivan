@@ -44,8 +44,22 @@ const Screens = (() => {
     document.body.classList.add('inScreen');                     // the alerts, the chip and the messages wait
     if (name === 'menu') renderMenu();
     syncSound();
-    overlay.scrollTop = 0;
+    requestAnimationFrame(() => { overlay.scrollTop = 0; });     // not here: it would lay the whole dialog out at once
   }
+  // The first layout of the new-title dialog loads the emoji font: a third of a second on a phone, in the middle of the
+  // game. So it is laid out once in the menu, unseen (all in one go, nothing of it is painted).
+  function warmUp() {
+    if (current !== 'menu') return;
+    const p = panels.milestone, rec = p.querySelector('.msRecord'), was = rec.hidden;
+    document.getElementById('msBigIcon').textContent = MILESTONES.map((m) => m.icon).join('');
+    p.style.cssText = 'position:absolute;visibility:hidden';
+    p.hidden = rec.hidden = false;
+    void p.offsetHeight;
+    p.hidden = true;
+    rec.hidden = was;
+    p.style.cssText = '';
+  }
+  setTimeout(warmUp, 600);
   function hide() {
     overlay.style.display = 'none';
     document.body.classList.remove('inScreen');
@@ -114,7 +128,6 @@ const Screens = (() => {
     lines.push(tr('A {title} is better known: {n} more newcomers every month.', { title: tr(m.name), n: DRAW_FAME[e.index] - DRAW_FAME[e.index - 1] }));
     const draws = opened.concat(ups).filter((d) => d.draw);
     if (draws.length) lines.push(tr('New people will also come for: {list}', { list: draws.map((d) => tr(d.name) + ' +' + d.draw).join(', ') }));
-    document.getElementById('msUnlocks').innerHTML = lines.join('<br>');
     // what comes after it, so that nobody has to look for it
     const next = MILESTONES[e.index + 1];
     if (next) {

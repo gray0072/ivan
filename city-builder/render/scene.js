@@ -19,7 +19,11 @@ const Scene = (() => {
   let waves = [];                                  // the water tiles with a ripple: [x, y, hash]
   let shore = null, terrain = null;                // the land tiles next to water (the water never changes in a city)
   let sky = [], marked = [], houses = [], full = [];   // buildings with smoke or planes; with a 🚧, a 🔧 or a ☹️; the houses; the crowded services
+  let tallest = 0;                                 // the highest object, px (+ PAD)
   let seenRev = -1, seenFlood = -1, seenCity = null;
+  // the lots, roads, water and trees of the last time: where they are the same, only the looks of the buildings can differ
+  let wasFlood = false;
+  const seenOcc = new Int32Array(N), seenRoad = new Uint8Array(N), seenTerrain = new Uint8Array(N);
 
   // the look of a building as it stands now: its type (+ 2, 3 … with a level, by b.up), or the ruins
   function lookOf(b) { return b.ruin ? 'ruins' : b.up ? b.type + (b.up + 1) : b.type; }
@@ -30,22 +34,24 @@ const Scene = (() => {
   }
 
   // an object: x, y, w, h tiles; its picture's bounds in world px (x0 … y1); ord: its place in the drawing order;
-  // b: the building (null: a forest tile, `variant`), wet: the flooded tiles of its lot, heli: one waits on its pad,
-  // closed: it is grey and has a sign, patch: the dark patch of a damaged one, image: its picture (render/render.js)
-  function object(x, y, w, h, height, b, sig) {
-    return { x, y, w, h, b, sig, height, ord: 0, mark: 0, variant: 0, wet: null, heli: false, closed: false, patch: false, image: null,
+  // b: the building (null: a forest tile, `variant`) with the level, up and ruin it is drawn with, wet: the flooded tiles of its lot, heli: one waits on its pad,
+  // closed: it is grey and has a sign, patch: the dark patch of a damaged one, image, base: its pictures (render/render.js)
+  function object(x, y, w, h, height, b) {
+    return { x, y, w, h, b, level: 0, up: 0, ruin: false, height, ord: 0, mark: 0, variant: 0, wet: null, heli: false, closed: false, patch: false, image: null, base: null,
       x0: (x - y - h) * TILE_HW - PAD, x1: (x + w - y) * TILE_HW + PAD, y0: (x + y) * TILE_HH - height - PAD, y1: (x + w + y + h) * TILE_HH + PAD };
   }
   function buildingObject(b, old) {
-    const d = def(b), look = lookOf(b);
+    const d = def(b);
     let wet = null;
     if (city.flood) for (let y = b.y; y < b.y + d.h; y++) for (let x = b.x; x < b.x + d.w; x++) if (isFlooded(x, y)) (wet = wet || []).push([x, y]);
-    const patch = b.damaged && !b.fire;
+    const patch = !!b.damaged && !b.fire;
     const closed = !!b.closed && !b.ruin;
     const heli = !!d.heli && !b.ruin && !closed && !run.trucks.some((t) => t.kind === 'heli' && t.station === b);
-    const sig = look + b.level + (patch ? 'd' : '') + (heli ? 'h' : '') + (closed ? 'c' : '') + (wet ? wet.join() : '');
-    if (old && old.b === b && old.x === b.x && old.y === b.y && old.sig === sig) return old;   // a moved building stands elsewhere
-    const o = object(b.x, b.y, d.w, d.h, spriteHeight(look, b.level), b, sig);
+    // the same look in the same place (a moved building stands elsewhere)
+    if (old && old.b === b && old.x === b.x && old.y === b.y && old.level === b.level && old.up === b.up && old.ruin === b.ruin && old.patch === patch && old.heli === heli &&
+      old.closed === closed && (old.wet === wet || (old.wet && wet && old.wet.join() === wet.join()))) return old;
+    const o = object(b.x, b.y, d.w, d.h, spriteHeight(lookOf(b), b.level), b);
+    o.level = b.level; o.up = b.up; o.ruin = b.ruin;
     o.wet = wet; o.patch = patch; o.heli = heli; o.closed = closed;
     return o;
   }
@@ -98,46 +104,110 @@ const Scene = (() => {
     for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) visit(x, y);
   }
 
+  // the tiles whose lot, road, water or trees differ from the last time; null: more than FEW_TILES
+  const FEW_TILES = 80;
+  function changedTiles() {
+    const occ = run.occ, road = city.road, ter = city.terrain, out = [];
+    for (let i = 0; i < N; i++) if (occ[i] !== seenOcc[i] || road[i] !== seenRoad[i] || ter[i] !== seenTerrain[i]) { if (out.length === FEW_TILES) return null; out.push(i); }
+    return out;
+  }
+  const area = (o) => [o.x0, o.y0, o.x1, o.y1];
+  function put(o, on) { for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) at[idx(x, y)] = on; }
+  function newTree(x, y) {
+    const o = object(x, y, 1, 1, SPRITE_HEIGHT.forest, null);
+    o.variant = Math.floor(hash2(x, y, 7) * 8);
+    return o;
+  }
+  const isTree = (i) => city.terrain[i] === T_FOREST && !run.occ[i] && !city.road[i];
+  function newGround(x, y, i, dirty) {
+    const g = groundCode(x, y, i);
+    if (g === ground[i]) return;
+    ground[i] = g;
+    dirty.push([(x - y - 1) * TILE_HW - 2, (x + y) * TILE_HH - 9, (x - y + 1) * TILE_HW + 2, (x + y + 2) * TILE_HH + 2]);
+  }
+  // something was built or removed on a few tiles: those, the ground beside them, and the looks of the buildings
+  function fewTiles(changed, dirty) {
+    for (const i of changed) {
+      const o = at[i], x = i % MAP_SIZE, y = Math.floor(i / MAP_SIZE);
+      seenOcc[i] = run.occ[i]; seenRoad[i] = city.road[i]; seenTerrain[i] = city.terrain[i];
+      if (o && (o.b || !isTree(i))) { dirty.push(area(o)); put(o, null); }
+      if (!at[i] && isTree(i)) { at[i] = newTree(x, y); dirty.push(area(at[i])); }
+      newGround(x, y, i, dirty);
+      for (const [dx, dy] of DIRS) if (inMap(x + dx, y + dy)) newGround(x + dx, y + dy, idx(x + dx, y + dy), dirty);
+    }
+    for (const b of city.buildings) {
+      const old = at[idx(b.x, b.y)], o = buildingObject(b, old);
+      see(b);
+      if (o === old) continue;
+      if (old) {
+        // another look on the same lot: it takes the old one's place in the order
+        o.ord = old.ord;
+        list[o.ord] = o;
+        dirty.push(area(old));
+      }
+      put(o, o);
+      dirty.push(area(o));
+    }
+    if (changed.length) setOrder();
+  }
+  // a building that has something moving or a sign over it
+  function see(b) {
+    if ((def(b).smoke || b.type === 'airport') && isWorking(b)) sky.push(b);
+    if (b.type === 'house') houses.push(b);
+    if (!b.ruin && b.type !== 'embankment' && (b.damaged || (!b.connected && b.type !== 'park') || unwanted(b))) marked.push(b);
+  }
+  // all of the map looked at again: every tile's ground and object; what differs goes into `dirty`
+  function everyTile(dirty) {
+    if (city.terrain !== terrain) readTerrain();
+    seenOcc.set(run.occ); seenRoad.set(city.road); seenTerrain.set(city.terrain);
+    const was = at;
+    at = new Array(N).fill(null);
+    for (const b of city.buildings) {
+      const o = buildingObject(b, was[idx(b.x, b.y)]);
+      put(o, o);
+      see(b);
+    }
+    for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
+      const i = idx(x, y);
+      if (isTree(i)) at[i] = was[i] && !was[i].b ? was[i] : newTree(x, y);
+      newGround(x, y, i, dirty);
+      const a = was[i], b = at[i];
+      if (a !== b) {
+        if (a && a.x === x && a.y === y) dirty.push(area(a));
+        if (b && b.x === x && b.y === y) dirty.push(area(b));
+      }
+    }
+  }
+
   // Brings the scene up to date. Returns null when nothing changed, else the out-of-date parts of the picture:
   // rectangles [x0, y0, x1, y1] in world px.
   function update() {
     const flood = city.flood ? Math.ceil(city.flood.level) : -1;
     if (run.rev === seenRev && flood === seenFlood && city === seenCity) return null;
+    if (city !== seenCity) terrain = null;
     seenRev = run.rev; seenFlood = flood; seenCity = city;
-    if (city.terrain !== terrain) readTerrain();
-    const dirty = [], was = at;
-    at = new Array(N).fill(null);
+    // (a flood changes the ground everywhere along the water, when it goes too)
+    const changed = city.terrain === terrain && flood < 0 && !wasFlood ? changedTiles() : null, dirty = [];
+    wasFlood = flood >= 0;
     sky = []; marked = []; houses = [];
-    for (const b of city.buildings) {
-      const o = buildingObject(b, was[idx(b.x, b.y)]);
-      for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) at[idx(x, y)] = o;
-      if ((def(b).smoke || b.type === 'airport') && isWorking(b)) sky.push(b);
-      if (b.type === 'house') houses.push(b);
-      if (!b.ruin && b.type !== 'embankment' && (b.damaged || (!b.connected && b.type !== 'park') || unwanted(b))) marked.push(b);
+    if (changed) fewTiles(changed, dirty);
+    else {
+      everyTile(dirty);
+      setOrder();
     }
-    for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
-      const i = idx(x, y);
-      if (city.terrain[i] === T_FOREST && !at[i] && !city.road[i]) {
-        const old = was[i];
-        if (old && !old.b) at[i] = old;
-        else { at[i] = object(x, y, 1, 1, SPRITE_HEIGHT.forest, null, 'forest'); at[i].variant = Math.floor(hash2(x, y, 7) * 8); }
-      }
-      const g = groundCode(x, y, i);
-      if (g !== ground[i]) {
-        ground[i] = g;
-        dirty.push([(x - y - 1) * TILE_HW - 2, (x + y) * TILE_HH - 9, (x - y + 1) * TILE_HW + 2, (x + y + 2) * TILE_HH + 2]);
-      }
-      const a = was[i], b = at[i];
-      if (a !== b) {
-        if (a && a.x === x && a.y === y) dirty.push([a.x0, a.y0, a.x1, a.y1]);
-        if (b && b.x === x && b.y === y) dirty.push([b.x0, b.y0, b.x1, b.y1]);
-      }
-    }
+    tallest = PAD + list.reduce((n, o) => Math.max(n, o.height), 0);
     full = crowdSigns();
-    setOrder();
     return dirty.length ? dirty : null;
   }
 
+  // does a rectangle of the picture touch the space an object can fill: its lot and the height over it (its image is a
+  // box round that, with empty corners; a crane or a tree may lean out of it by OVER px)
+  const OVER = 8;
+  function touches(o, x0, y0, x1, y1) {
+    if (o.x1 <= x0 || o.x0 >= x1 || o.y1 <= y0 || o.y0 >= y1) return false;
+    const top = (o.x - o.y) * TILE_HW, low = (o.x + o.w - o.y - o.h) * TILE_HW;      // where the lot's far and near corner are
+    return y0 < o.y1 - Math.abs(clamp(low, x0, x1) - low) / 2 && y1 > o.y0 + Math.abs(clamp(top, x0, x1) - top) / 2 - OVER;
+  }
   // the objects in front of the tile (u, v) whose pictures touch a rectangle of the picture, back to front:
   // what must be drawn again over something that moves there
   const hits = [];
@@ -146,20 +216,20 @@ const Scene = (() => {
     hits.length = 0;
     stamp++;
     const dMin = Math.floor(x0 / TILE_HW - 1), dMax = Math.ceil(x1 / TILE_HW + 1);
-    for (let s = u + v + 1; s * TILE_HH - MAX_HEIGHT < y1; s++) for (let d = dMin; d <= dMax; d++) {
+    for (let s = u + v + 1; s * TILE_HH - tallest < y1; s++) for (let d = dMin; d <= dMax; d++) {
       if ((s + d) & 1) continue;
       const x = (s + d) / 2, y = (s - d) / 2;
       if (x < u || y < v || x >= MAP_SIZE || y >= MAP_SIZE) continue;
       const o = at[idx(x, y)];
       if (!o || o.mark === stamp) continue;
       o.mark = stamp;
-      if (o.x1 > x0 && o.x0 < x1 && o.y1 > y0 && o.y0 < y1) hits.push(o);
+      if (touches(o, x0, y0, x1, y1)) hits.push(o);
     }
     if (hits.length > 1) hits.sort((a, b) => a.ord - b.ord);
     return hits;
   }
   const MAX_HEIGHT = Math.max(...Object.values(SPRITE_HEIGHT).flat()) + PAD;
 
-  return { COLOUR, BRIDGE, WET, LINK, PAD, ground, lookOf, heightOf, unwanted, update, inFront,
+  return { COLOUR, BRIDGE, WET, LINK, PAD, MAX_HEIGHT, ground, lookOf, heightOf, unwanted, update, inFront,
     get list() { return list; }, get waves() { return waves; }, get sky() { return sky; }, get marked() { return marked; }, get houses() { return houses; }, get full() { return full; } };
 })();

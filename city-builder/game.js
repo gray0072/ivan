@@ -391,7 +391,8 @@ GameEvents.on('rebuilt', (e) => Hud.showBanner(e.rest ? tr('Rebuilt: {n} of {all
 GameEvents.on('moved', () => Hud.showBanner(tr('It stands in its new place.')));
 GameEvents.on('closed', () => Hud.showBanner(tr('Closed: no upkeep until it opens again.')));
 GameEvents.on('opened', () => Hud.showBanner(tr('Open again!')));
-GameEvents.on('month', () => { if (!preview) Storage.saveCity(city); });
+// after the frame of the month's step, not in it; the city of that month, unless it has been left or replaced since
+GameEvents.on('month', () => { const c = city; setTimeout(() => { if (!preview && city === c) Storage.saveCity(city); }, 0); });
 GameEvents.on('fire', () => Hud.showBanner(tr('🔥 A fire broke out!')));
 GameEvents.on('burnedDown', () => Hud.showBanner(tr('A building burned down. Build a fire station nearby!')));
 GameEvents.on('extinguished', (e) => Hud.showBanner(e.kind === 'heli' ? tr('🚁 The fire helicopter put the fire out!') : tr('🚒 The firefighters put the fire out!')));

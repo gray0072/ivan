@@ -4,8 +4,9 @@
 // (grass, sand, water, roads, bridges, the flood), the buildings, trees and vehicles back to front,
 // and on top the fires, smoke, planes, icons and the ghost of what is being placed.
 // What stands still (render/scene.js) is painted once into two pictures a little bigger than the screen,
-// the ground and the objects, and only the parts that changed are painted again; a frame copies them and
-// draws what moves. Buildings and trees are images of their own (render/sprites.js) per look and zoom step.
+// the ground and the objects, and only the parts that changed are painted again, a few ms of it a frame; a frame
+// copies them and draws what moves. Buildings and trees are images of their own (render/sprites.js) per look and
+// zoom step, in a cache of a fixed size.
 // Used by game.js (draw every frame, the camera) and ui/toolbar.js (the tool icons). How the caches work:
 // SPEC.md › Performance.
 
@@ -14,8 +15,8 @@ const Renderer = (() => {
   const c = cv.getContext('2d', { alpha: false });
   let W = 0, H = 0, dpr = 1;
   const cam = { x: 0, y: MAP_SIZE * TILE_HH, zoom: ZOOM_START };
-  const cache = new Map();   // the images of render/sprites.js: buildings, trees, cars, icons
   let layers = null;         // the two painted pictures: see "the painted layers"
+  let over = null;           // the whole map small, in two more: see "the overview"
 
   function resize() {
     W = window.innerWidth;
@@ -28,7 +29,11 @@ const Renderer = (() => {
     layers = null;
   }
   // everything is painted again at the next frame (a new size, or the browser dropped the canvases' pictures)
-  function invalidate() { layers = null; cache.clear(); for (const o of Scene.list) o.image = null; }
+  function invalidate() {
+    layers = over = null;
+    for (const e of [...cache.values()]) drop(e);
+    for (const o of Scene.list) o.image = o.base = null;
+  }
 
   // ---------- the camera ----------
   function toWorld(sx, sy) { return [(sx - W / 2) / cam.zoom + cam.x, (sy - H / 2) / cam.zoom + cam.y]; }
@@ -62,40 +67,86 @@ const Renderer = (() => {
   }
 
   // ---------- the image cache ----------
-  // one image per look and zoom step (2^(1/4) apart), so a sprite stays sharp at every zoom. The step follows
-  // spriteK (device px per world px), which stays behind the camera while the zoom is changing: see syncLayers
+  // One image per look and zoom step (2^(1/4) apart), so a sprite stays sharp at every zoom. The step follows
+  // spriteK (device px per world px), which stays behind the camera while the zoom is changing: see syncLayers.
+  // The biggest and longest unused images go when all together take more than cacheLimit bytes, but none
+  // used since `hold` (the draw's number): what one draw, or one part of the layers, needs is never made twice for it.
+  const CANVAS_BYTES = 104 * 1048576;                  // for the screen, the layers and the images together (a phone kills a tab that takes too much)
+  const IMAGE_BYTES_MIN = 24 * 1048576;                // … of which the images always get this
+  const BASE_STEP = 0.5;                               // the step of the overview; these images are small, and stay
+  const cache = new Map();                             // key → { key, img, ox, oy, s, bytes, used, keep, gone }
+  let cacheBytes = 0, cacheLimit = IMAGE_BYTES_MIN, clock = 0, hold = 0;
   let spriteK = 1, spriteStep = 1;
   function setSpriteK(k) { spriteK = k; spriteStep = Math.pow(2, Math.round(Math.log2(k) * 4) / 4); }
-  function sprite(key, w, h, height, draw) {
-    const s = spriteStep;
-    const full = key + '@' + s;
-    let e = cache.get(full);
-    if (!e) {
-      if (cache.size > 700) cache.clear();
-      const pad = 6;
-      const ox = h * TILE_HW + pad, oy = height + pad;
-      const pw = (w + h) * TILE_HW + pad * 2, ph = (w + h) * TILE_HH + height + pad * 2;
-      const img = document.createElement('canvas');
-      img.width = Math.ceil(pw * s);
-      img.height = Math.ceil(ph * s);
-      const g = img.getContext('2d');
-      g.setTransform(s, 0, 0, s, ox * s, oy * s);
-      draw(g);
-      e = { img, ox, oy, s };
-      cache.set(full, e);
-    }
+  function keepImage(key, img, e) {
+    Object.assign(e, { key, img, bytes: img.width * img.height * 4, used: clock, gone: false });
+    cache.set(key, e);
+    cacheBytes += e.bytes;
+    if (cacheBytes > cacheLimit) forgetImages();
     return e;
+  }
+  // its memory goes back at once, not when the browser next looks for what nobody holds
+  function drop(e) {
+    cache.delete(e.key);
+    cacheBytes -= e.bytes;
+    e.gone = true;
+    e.img.width = e.img.height = 0;
+  }
+  // (giving one back takes the browser up to a ms, so few big ones go before many small ones)
+  function forgetImages() {
+    const cost = (e) => e.bytes * (hold - e.used);
+    const old = [...cache.values()].filter((e) => !e.keep && e.used < hold).sort((a, b) => cost(b) - cost(a));
+    for (const e of old) { if (cacheBytes <= cacheLimit) break; drop(e); }
+  }
+  function sprite(key, w, h, height, draw, s = spriteStep) {
+    const full = key + '@' + s;
+    const had = cache.get(full);
+    if (had) { had.used = clock; return had; }
+    const pad = 6;
+    const ox = h * TILE_HW + pad, oy = height + pad;
+    const pw = (w + h) * TILE_HW + pad * 2, ph = (w + h) * TILE_HH + height + pad * 2;
+    const img = document.createElement('canvas');
+    img.width = Math.ceil(pw * s);
+    img.height = Math.ceil(ph * s);
+    const g = img.getContext('2d');
+    g.setTransform(s, 0, 0, s, ox * s, oy * s);
+    draw(g);
+    return keepImage(full, img, { ox, oy, s, keep: s === BASE_STEP, mask: s === BASE_STEP ? maskOf(img.width, img.height, ox, oy, draw) : null });
+  }
+  // Where a look has something and where nothing shows through it, in cells of CELL world px: what a car behind it asks
+  // (drawMovers). Drawn once more for that, on a canvas of its own that is only read.
+  const CELL = 4, SOME = 1, FULL = 2;
+  let reader = null;
+  function maskOf(pw, ph, ox, oy, draw) {
+    if (!reader) reader = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const s = BASE_STEP, n = CELL * s;
+    reader.canvas.width = pw; reader.canvas.height = ph;
+    reader.setTransform(s, 0, 0, s, ox * s, oy * s);
+    draw(reader);
+    const d = reader.getImageData(0, 0, pw, ph).data, w = Math.ceil(pw / n), h = Math.ceil(ph / n), cells = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      // with the pixel round the cell: at another zoom an edge lies a little elsewhere
+      let some = 0, full = FULL;
+      for (let v = y * n - 1; v <= y * n + n; v++) for (let u = x * n - 1; u <= x * n + n; u++) {
+        const a = u < 0 || v < 0 || u >= pw || v >= ph ? 0 : d[(v * pw + u) * 4 + 3];
+        if (a > 8) some = SOME;
+        if (a < 250) full = 0;
+      }
+      cells[y * w + x] = some && (full || some);
+    }
+    return { cells, w, h };
   }
   function drawSprite(g, e, u, v) {
     g.drawImage(e.img, (u - v) * TILE_HW - e.ox, (u + v) * TILE_HH - e.oy, e.img.width / e.s, e.img.height / e.s);
   }
-  function buildingSprite(type, level, variant, ruin, up, closed) {
+  // heli: the station's helicopter waits on its pad
+  function buildingSprite(type, level, variant, ruin, up, closed, heli, s) {
     const d = BUILDINGS[type];
     const look = ruin ? 'ruins' : up ? type + (up + 1) : type;
     const n = SPRITE_VARIANTS[look] || 1;
     const lv = look === 'house' ? level : 0;
-    return sprite(look + ':' + lv + ':' + (variant % n) + ':' + d.w + 'x' + d.h + (closed ? ':closed' : ''), d.w, d.h, spriteHeight(look, lv),
-      (g) => { drawBuildingSprite(g, look, lv, variant % n, d.w, d.h); if (closed) drawClosed(g, d.w, d.h); });
+    return sprite(look + ':' + lv + ':' + (variant % n) + ':' + d.w + 'x' + d.h + (closed ? ':closed' : heli ? ':heli' : ''), d.w, d.h, spriteHeight(look, lv),
+      (g) => { drawBuildingSprite(g, look, lv, variant % n, d.w, d.h); if (closed) drawClosed(g, d.w, d.h); if (heli) drawHeli(g, HELI_PAD.u, HELI_PAD.v, HELI_PAD.z, 1, -0.6, 0, false); }, s);
   }
   // over a building that is closed: grey, and a no-entry board in front of it
   function drawClosed(g, w, h) {
@@ -155,7 +206,9 @@ const Renderer = (() => {
   function drawGround(g, x0, y0, x1, y1, grid, lineScale) {
     g.fillStyle = SKY;
     g.fillRect(x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2);
-    drawBoard(g);
+    // the map's edge, where a corner of the rectangle lies beyond it
+    const inside = (X, Y) => Math.abs(X) / TILE_HW + Math.abs(Y / TILE_HH - MAP_SIZE) < MAP_SIZE - 0.5;
+    if (!(inside(x0, y0) && inside(x1, y0) && inside(x0, y1) && inside(x1, y1))) drawBoard(g);
     const groups = new Array(COLOURS.length).fill(null);
     let bridges = null, marks = null, rails = null, wet = null;
     const lines = grid ? new Path2D() : null;
@@ -253,19 +306,31 @@ const Renderer = (() => {
     }
   }
 
-  // the image of an object that stands still, kept with it (a new look makes a new object, render/scene.js)
-  function objectSprite(o) {
-    if (o.image && o.image.s === spriteStep) return o.image;
+  // the image of an object that stands still, at a step
+  function lookImage(o, s) {
     const b = o.b, k = o.variant;
-    return o.image = b ? buildingSprite(b.type, b.level, b.variant, b.ruin, b.up, o.closed) : sprite('forest:' + k, 1, 1, SPRITE_HEIGHT.forest, (q) => drawForest(q, k));
+    return b ? buildingSprite(b.type, b.level, b.variant, b.ruin, b.up, o.closed, o.heli, s) : sprite('forest:' + k, 1, 1, SPRITE_HEIGHT.forest, (q) => drawForest(q, k), s);
+  }
+  // … at the step of now, kept with it (a new look makes a new object, render/scene.js)
+  const hasImage = (o) => !!o.image && !o.image.gone && o.image.s === spriteStep;
+  function objectSprite(o) {
+    if (!hasImage(o)) o.image = lookImage(o, spriteStep);
+    o.image.used = clock;
+    return o.image;
+  }
+  // … small, for the overview
+  function baseSprite(o) { return o.base || (o.base = lookImage(o, BASE_STEP)); }
+  // … the one there is, a little soft, when the sharp one is still to be made
+  function anySprite(o) {
+    const e = o.image && !o.image.gone ? o.image : baseSprite(o);
+    e.used = clock;
+    return e;
   }
   // a forest tile, or a building with what lies on it
-  function drawObject(g, o) {
+  function drawObject(g, o, image) {
     const b = o.b;
-    drawSprite(g, objectSprite(o), o.x, o.y);
+    drawSprite(g, image, o.x, o.y);
     if (!b) return;
-    // the helicopter waits on its pad while it is not out at a fire
-    if (o.heli) drawHeli(g, b.x + HELI_PAD.u, b.y + HELI_PAD.v, HELI_PAD.z, 1, -0.6, 0, false);
     if (o.wet) {
       const p = new Path2D();
       for (const [x, y] of o.wet) diamond(p, x, y, 3);
@@ -283,16 +348,29 @@ const Renderer = (() => {
   // them), so that what is drawn on the ground (a reach, an outline, the ripples) comes between them. k: the scale
   // they were painted at (device px per world px), ox, oy: where the world's origin is in them (whole px, so a
   // copy moved by whole px stays exact).
+  // What is out of date in them waits in `todo` as parts of the picture (world px), and every frame paints some of them, for
+  // PAINT_MS: on the screen before beside it, a wrong picture before a soft one, the middle first. A part is always
+  // whole: until its turn comes it shows what was there, stretched to the new zoom, or the overview.
   const LAYER_MARGIN = 96;       // CSS px: how far the map moves before the layers are moved after it
   const ZOOM_SETTLE = 140;       // ms after the last change of the zoom until the layers are painted at the new one
+  const FRAME_MS = 11;           // what a frame of the map may take in all while there is something to paint …
+  const PAINT_MS = [4, 9];       // … of which the painting gets at least and at most this,
+  const HURRY_MS = 26;           // or this after a jump to another place, where all of the screen is still the overview
+  const PART = 288;              // device px: the side of a part
+  const MANY = 60;               // this many changes at once are painted by whole parts
+  const WRONG = 0, SOFT = 1;     // why a part waits
   function newLayer(w, h, alpha) {
     const img = document.createElement('canvas');
     img.width = w; img.height = h;
-    return { img, g: img.getContext('2d', { alpha }) };
+    const g = img.getContext('2d', { alpha });
+    if (!alpha) { g.fillStyle = SKY; g.fillRect(0, 0, w, h); }
+    return { img, g };
   }
-  // paints a rectangle of the layers (layer px) again; which: 'both' or 'ground'
-  function paint(x0, y0, x1, y1, which = 'both') {
-    const L = layers;
+  function newLayers(w, h, k, ox, oy, grid) {
+    return { w, h, k, ox, oy, grid, ground: newLayer(w, h, false), objects: newLayer(w, h, true), todo: [], hurry: false, lastK: k, zoomAt: 0, soft: false };
+  }
+  // paints a rectangle of the layers L (layer px) again; which: 'both' or 'ground'; imageOf: an object → its image
+  function paint(L, x0, y0, x1, y1, which = 'both', imageOf = objectSprite) {
     x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(L.w, x1); y1 = Math.min(L.h, y1);
     if (x1 <= x0 || y1 <= y0) return;
     const X0 = (x0 - L.ox) / L.k, Y0 = (y0 - L.oy) / L.k, X1 = (x1 - L.ox) / L.k, Y1 = (y1 - L.oy) / L.k;
@@ -304,69 +382,193 @@ const Renderer = (() => {
       if (layer === L.objects) g.clearRect(x0, y0, x1 - x0, y1 - y0);
       g.setTransform(L.k, 0, 0, L.k, L.ox, L.oy);
       if (layer === L.ground) drawGround(g, X0, Y0, X1, Y1, L.grid, dpr / L.k);
-      else for (const o of Scene.list) if (o.x1 > X0 && o.x0 < X1 && o.y1 > Y0 && o.y0 < Y1) drawObject(g, o);
+      else for (const o of Scene.list) if (o.x1 > X0 && o.x0 < X1 && o.y1 > Y0 && o.y0 < Y1) drawObject(g, o, imageOf(o));
       g.restore();
     }
   }
-  // moves the layers so that the screen is in their middle, and paints the strips that come in
-  function moveLayers(ox, oy) {
-    const L = layers, dx = ox - L.ox, dy = oy - L.oy;
-    L.ox = ox; L.oy = oy;
-    if (Math.abs(dx) >= L.w || Math.abs(dy) >= L.h) { paint(0, 0, L.w, L.h); return; }
+
+  // ---------- what waits to be painted ----------
+  // a rectangle of the layers (layer px) cut into parts that wait
+  function later(L, x0, y0, x1, y1, why, which = 'both') {
+    x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(L.w, x1); y1 = Math.min(L.h, y1);
+    if (x1 <= x0 || y1 <= y0) return;
+    const nx = Math.ceil((x1 - x0) / PART), ny = Math.ceil((y1 - y0) / PART), at = (a, b, i, n) => Math.round(a + (b - a) * i / n);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++)
+      L.todo.push({ x0: (at(x0, x1, i, nx) - L.ox) / L.k, y0: (at(y0, y1, j, ny) - L.oy) / L.k, x1: (at(x0, x1, i + 1, nx) - L.ox) / L.k, y1: (at(y0, y1, j + 1, ny) - L.oy) / L.k, why, which, since: 0 });
+  }
+  function allLater(L, why, which) { L.todo = L.todo.filter((p) => p.why < why); later(L, 0, 0, L.w, L.h, why, which); }
+  // the parts of the picture the scene says look different (world px): joined where they overlap for the most, and the whole when they are many
+  function wrongParts(L, dirty) {
+    const size = (a) => (a.x1 - a.x0) * (a.y1 - a.y0), rects = L.todo.filter((p) => p.why === WRONG && p.which === 'both');
+    const X0 = -L.ox / L.k, Y0 = -L.oy / L.k, X1 = (L.w - L.ox) / L.k, Y1 = (L.h - L.oy) / L.k;
+    let area = 0;
+    if (dirty.length > MANY) {
+      // a flood along all of the shores: whole parts of the layers in place of hundreds of small ones
+      const nx = Math.ceil(L.w / PART), ny = Math.ceil(L.h / PART), hit = new Uint8Array(nx * ny);
+      for (const d of dirty) {
+        const a = Math.max(0, Math.floor((d[0] * L.k + L.ox - 1) / PART)), b = Math.min(nx - 1, Math.floor((d[2] * L.k + L.ox + 1) / PART));
+        const e = Math.max(0, Math.floor((d[1] * L.k + L.oy - 1) / PART)), f = Math.min(ny - 1, Math.floor((d[3] * L.k + L.oy + 1) / PART));
+        for (let y = e; y <= f; y++) for (let x = a; x <= b; x++) hit[y * nx + x] = 1;
+      }
+      hit.forEach((v, i) => { const x = i % nx * PART, y = Math.floor(i / nx) * PART; if (v) later(L, x, y, x + PART, y + PART, WRONG); });
+      return;
+    }
+    for (const d of dirty) {
+      const q = { x0: d[0] - 1 / L.k, y0: d[1] - 1 / L.k, x1: d[2] + 1 / L.k, y1: d[3] + 1 / L.k, why: WRONG, which: 'both', since: 0 };
+      if (q.x1 <= X0 || q.y1 <= Y0 || q.x0 >= X1 || q.y0 >= Y1) continue;
+      const near = rects.find((a) => (Math.max(a.x1, q.x1) - Math.min(a.x0, q.x0)) * (Math.max(a.y1, q.y1) - Math.min(a.y0, q.y0)) < (size(a) + size(q)) * 1.1);
+      if (near) {
+        area -= size(near);
+        near.x0 = Math.min(near.x0, q.x0); near.y0 = Math.min(near.y0, q.y0);
+        near.x1 = Math.max(near.x1, q.x1); near.y1 = Math.max(near.y1, q.y1);
+        area += size(near);
+      } else { rects.push(q); L.todo.push(q); area += size(q); }
+    }
+    if (area > (X1 - X0) * (Y1 - Y0) * 0.5) { L.todo.length = 0; later(L, 0, 0, L.w, L.h, WRONG); }
+  }
+  // which part comes next: its place in the list, or -1; wrongOnly: a soft one can wait
+  function nextPart(L, wrongOnly) {
+    const mx = (view0.x0 + view0.x1) / 2, my = (view0.y0 + view0.y1) / 2;
+    let best = -1, most = Infinity;
+    for (let i = 0; i < L.todo.length; i++) {
+      if (wrongOnly && L.todo[i].why !== WRONG) continue;
+      const p = L.todo[i], seen = L === over || inView(p.x0, p.y0, p.x1, p.y1);
+      const v = (seen ? 0 : 2e6) + p.why * 1e6 + (p.since ? 0 : 1) * 1e4 + Math.hypot((p.x0 + p.x1) / 2 - mx, (p.y0 + p.y1) / 2 - my);
+      if (v < most) { most = v; best = i; }
+    }
+    return best;
+  }
+  // paints what waits until the clock says `until` (at least one image or one part); sharp: with the images of this zoom, else with
+  // those there are. The images that are missing are made one by one first, over several frames if need be
+  function paintSome(L, until, sharp, wrongOnly) {
+    const imageOf = L === over ? baseSprite : sharp ? objectSprite : anySprite;
+    for (let i; (i = nextPart(L, wrongOnly)) >= 0;) {
+      const p = L.todo[i];
+      const x0 = Math.round(p.x0 * L.k + L.ox), y0 = Math.round(p.y0 * L.k + L.oy), x1 = Math.round(p.x1 * L.k + L.ox), y1 = Math.round(p.y1 * L.k + L.oy);
+      if (x1 <= 0 || y1 <= 0 || x0 >= L.w || y0 >= L.h) { L.todo.splice(i, 1); continue; }
+      if (p.which === 'both') {
+        if (!p.since) p.since = clock;
+        hold = Math.min(clock, p.since);
+        for (const o of Scene.list) {
+          if (o.x1 <= p.x0 || o.x0 >= p.x1 || o.y1 <= p.y0 || o.y0 >= p.y1) continue;
+          const had = L === over ? !!o.base : sharp ? hasImage(o) : !!o.base || !!o.image && !o.image.gone;
+          imageOf(o);
+          if (!had && performance.now() > until) return;
+        }
+      }
+      paint(L, x0, y0, x1, y1, p.which, imageOf);
+      L.todo.splice(i, 1);
+      hold = clock;
+      if (performance.now() > until) return;
+    }
+  }
+
+  // ---------- the overview ----------
+  // The whole map in two small layers of its own (BASE_STEP px per world px), made a little every frame after the first picture:
+  // what comes into the layers from outside shows it, enlarged, until it is painted.
+  function newOverview() {
+    const N = MAP_SIZE * TILE_HW, X0 = -N - 200, Y0 = -Scene.MAX_HEIGHT - 8, X1 = N + 16, Y1 = N + 32, k = BASE_STEP;
+    over = newLayers(Math.ceil((X1 - X0) * k), Math.ceil((Y1 - Y0) * k), k, Math.round(-X0 * k), Math.round(-Y0 * k), false);
+    over.ready = false;
+    later(over, 0, 0, over.w, over.h, WRONG);
+  }
+  // a rectangle of the layers (layer px) filled from it
+  function fromOverview(L, x0, y0, x1, y1) {
+    const r = L.k / over.k, x = L.ox - over.ox * r, y = L.oy - over.oy * r;
+    for (const part of ['ground', 'objects']) {
+      const g = L[part].g;
+      g.save();
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip();
+      if (part === 'objects') g.clearRect(x0, y0, x1 - x0, y1 - y0); else { g.fillStyle = SKY; g.fillRect(x0, y0, x1 - x0, y1 - y0); }
+      g.drawImage(over[part].img, x, y, over.w * r, over.h * r);
+      g.restore();
+    }
+  }
+  // what the rectangle [x0, y0, x1, y1] leaves of the layers, as up to four rectangles
+  function bands(L, x0, y0, x1, y1) {
+    x0 = clamp(x0, 0, L.w); x1 = clamp(x1, 0, L.w); y0 = clamp(y0, 0, L.h); y1 = clamp(y1, 0, L.h);
+    if (x1 <= x0 || y1 <= y0) return [[0, 0, L.w, L.h]];
+    return [[0, 0, L.w, y0], [0, y1, L.w, L.h], [0, y0, x0, y1], [x1, y0, L.w, y1]].filter((b) => b[2] > b[0] && b[3] > b[1]);
+  }
+
+  // ---------- the layers follow the camera ----------
+  // The layers at another scale and place: what they show is stretched to it, what comes in is filled from the overview (or
+  // painted at once while there is none) and waits to be painted.
+  function moveLayers(k, ox, oy) {
+    const L = layers, r = k / L.k, dx = ox - L.ox * r, dy = oy - L.oy * r;
     for (const { g, img } of [L.ground, L.objects]) {
       g.save();
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.globalCompositeOperation = 'copy';
-      g.drawImage(img, dx, dy);
+      if (r === 1) g.drawImage(img, dx, dy); else g.drawImage(img, dx, dy, L.w * r, L.h * r);
       g.restore();
     }
-    if (dx) paint(dx > 0 ? 0 : L.w + dx, 0, dx > 0 ? dx : L.w, L.h);
-    if (dy) paint(dx > 0 ? dx : 0, dy > 0 ? 0 : L.h + dy, dx < 0 ? L.w + dx : L.w, dy > 0 ? dy : L.h);
+    L.k = k; L.ox = ox; L.oy = oy;
+    const X0 = -ox / k, Y0 = -oy / k, X1 = (L.w - ox) / k, Y1 = (L.h - oy) / k;
+    L.todo = L.todo.filter((p) => p.x1 > X0 && p.x0 < X1 && p.y1 > Y0 && p.y0 < Y1);
+    // (the edge of a stretched picture is blurred: a pixel of it is not taken)
+    const e = r === 1 ? 0 : 1, fresh = bands(L, Math.ceil(dx) + e, Math.ceil(dy) + e, Math.floor(dx + L.w * r) - e, Math.floor(dy + L.h * r) - e);
+    if (fresh.length === 1 && fresh[0][2] - fresh[0][0] === L.w && fresh[0][3] - fresh[0][1] === L.h) { L.todo.length = 0; L.hurry = true; }
+    for (const b of fresh) {
+      if (over && over.ready) { fromOverview(L, ...b); later(L, ...b, SOFT); } else paint(L, ...b, 'both', L.soft ? anySprite : objectSprite);
+    }
   }
   // The layers brought up to date for the camera (k, and tx, ty: the world's origin on the screen, device px).
-  // While the zoom is changing they are stretched, and painted again (with the images there are, a little soft)
-  // only when they no longer cover the screen; true then: a sharp paint is still to come.
-  function syncLayers(k, tx, ty, grid) {
+  // While the zoom is changing they are stretched, and made again from what they show only when they no longer cover the
+  // screen; ZOOM_SETTLE after it they are painted sharp, part by part. True: the next frame has something to do here.
+  function syncLayers(k, tx, ty, grid, sceneToo) {
     const now = performance.now();
     const m = Math.round(LAYER_MARGIN * dpr);
-    let whole = false;
+    const dirty = sceneToo ? Scene.update() : null;
+    if (dirty && over) wrongParts(over, dirty);
     if (!layers) {
       const w = cv.width + 2 * m, h = cv.height + 2 * m;
-      layers = { w, h, k, ox: 0, oy: 0, grid, ground: newLayer(w, h, false), objects: newLayer(w, h, true), lastK: k, zoomAt: 0, soft: false };
-      whole = true;
+      layers = newLayers(w, h, k, tx + m, ty + m, grid);
+      const held = cv.width * cv.height + 2 * w * h + 2 * (MAP_SIZE * TILE_HW * 2 + 216) * (MAP_SIZE * TILE_HW + 260) * BASE_STEP * BASE_STEP;
+      cacheLimit = Math.max(IMAGE_BYTES_MIN, CANVAS_BYTES - held * 4);
+      setSpriteK(k);
+      if (over && over.ready && !dirty) { fromOverview(layers, 0, 0, w, h); later(layers, 0, 0, w, h, SOFT); layers.hurry = true; } else {
+        // the first picture: the screen at once, what is round it after it
+        paint(layers, m, m, w - m, h - m);
+        for (const b of bands(layers, m, m, w - m, h - m)) later(layers, ...b, WRONG);
+        return true;
+      }
     }
     const L = layers;
     if (L.lastK !== k) { L.lastK = k; L.zoomAt = now; }
-    const dirty = Scene.update();
-    const r = k / L.k;
-    const covered = tx - L.ox * r <= 0 && ty - L.oy * r <= 0 && tx + (L.w - L.ox) * r >= cv.width && ty + (L.h - L.oy) * r >= cv.height;
-    const zooming = !whole && now - L.zoomAt < ZOOM_SETTLE;
-    const stretched = r !== 1 && zooming && covered && r > 0.6 && r < 1.7;
-    if (whole || (r !== 1 && !stretched) || (L.soft && !zooming)) {
-      L.soft = zooming && k / spriteK > 0.4 && k / spriteK < 1.8;
-      if (!L.soft) setSpriteK(k);
-      L.k = k; L.ox = tx + m; L.oy = ty + m; L.grid = grid;
-      paint(0, 0, L.w, L.h);
-      return L.soft;
-    }
-    if (dirty) {
-      const rects = [];
-      let area = 0;
-      for (const d of dirty) {
-        const q = [Math.floor(d[0] * L.k + L.ox) - 1, Math.floor(d[1] * L.k + L.oy) - 1, Math.ceil(d[2] * L.k + L.ox) + 1, Math.ceil(d[3] * L.k + L.oy) + 1];
-        if (q[2] <= 0 || q[3] <= 0 || q[0] >= L.w || q[1] >= L.h) continue;
-        // joined to another part when the two overlap for the most
-        const size = (a) => (a[2] - a[0]) * (a[3] - a[1]);
-        const near = rects.find((a) => { const u = [Math.min(a[0], q[0]), Math.min(a[1], q[1]), Math.max(a[2], q[2]), Math.max(a[3], q[3])]; return size(u) < (size(a) + size(q)) * 1.1; });
-        if (near) { area -= size(near); near[0] = Math.min(near[0], q[0]); near[1] = Math.min(near[1], q[1]); near[2] = Math.max(near[2], q[2]); near[3] = Math.max(near[3], q[3]); area += size(near); }
-        else { rects.push(q); area += size(q); }
-      }
-      if (area > L.w * L.h * 0.5) paint(0, 0, L.w, L.h);
-      else for (const q of rects) paint(...q);
-    }
-    if (L.grid !== grid) { L.grid = grid; paint(0, 0, L.w, L.h, 'ground'); }
-    if (!stretched && !covered) moveLayers(tx + m, ty + m);
-    return stretched || L.soft;
+    if (dirty) wrongParts(L, dirty);
+    const r = k / L.k, zooming = now - L.zoomAt < ZOOM_SETTLE;
+    const left = tx - L.ox * r, top = ty - L.oy * r, right = left + L.w * r - cv.width, bottom = top + L.h * r - cv.height;   // how far they reach over the screen's edges
+    const covered = left <= 0 && top <= 0 && right >= 0 && bottom >= 0;
+    if (r !== 1 && !(zooming && covered && r > 0.6 && r < 1.7) || L.soft && !zooming) {
+      L.soft = zooming;
+      if (!zooming) setSpriteK(k);
+      if (r !== 1) moveLayers(k, tx + m, ty + m);
+      if (!zooming) allLater(L, SOFT);
+    } else if (r === 1 && Math.min(-left, -top, right, bottom) < m * 0.35) moveLayers(k, tx + m, ty + m);
+    if (L.grid !== grid) { L.grid = grid; later(L, 0, 0, L.w, L.h, WRONG, 'ground'); }
+    return zooming || L.soft;
+  }
+  // some of what waits; ms: what the rest of a frame takes. True: there is more
+  let restMs = 6;
+  function paintLayers() {
+    const L = layers;
+    if (L.todo.length) {
+      const t0 = performance.now();
+      if (L.hurry) L.hurry = L.todo.some((p) => inView(p.x0, p.y0, p.x1, p.y1));
+      // While the zoom is changing no images are made for it: what is wrong is painted, and what came in when the layers
+      // were moved to another scale (L.soft), with the images there are; all of it is painted again after the zoom
+      paintSome(L, t0 + (L.hurry ? HURRY_MS : clamp(FRAME_MS - restMs, ...PAINT_MS)), !L.soft, !L.soft && L.k !== screen.k);
+    } else paintOverview();
+    return L.todo.length > 0;
+  }
+  // a little of the overview, in a frame with nothing else to paint; true: there is more
+  function paintOverview() {
+    if (!over) newOverview();
+    if (over.todo.length) paintSome(over, performance.now() + 3, false);
+    if (!over.todo.length) over.ready = true;
+    return over.todo.length > 0;
   }
   function copyLayer(img, k, tx, ty) {
     const L = layers, r = k / L.k;
@@ -377,26 +579,72 @@ const Renderer = (() => {
   // ---------- what moves among the objects: cars, fire trucks, flames ----------
   // draws again what stands in front of the tile (u, v), over a rectangle of the picture (world px) where something
   // has just been drawn; own: the object it belongs to (a burning building), left as it is
-  function drawInFront(u, v, x0, y0, x1, y1, own) {
-    for (const o of Scene.inFront(u, v, x0, y0, x1, y1)) {
+  const standing = (o) => (layers.todo.length || layers.soft ? (hasImage(o) ? objectSprite(o) : anySprite(o)) : objectSprite(o));
+  function drawInFront(u, v, x0, y0, x1, y1, own) { drawAgain(Scene.inFront(u, v, x0, y0, x1, y1), x0, y0, x1, y1, own); }
+  // of the objects in front only those that have something in the rectangle, or null when together they hide all of it
+  const STEP = CELL;                                     // world px between the points looked at, at most: one in every cell
+  const hidden = new Uint8Array(400);
+  function showing(list, x0, y0, x1, y1) {
+    if (!list.length) return list;
+    const nx = Math.ceil((x1 - x0) / STEP) + 1, ny = Math.ceil((y1 - y0) / STEP) + 1, dx = (x1 - x0) / (nx - 1), dy = (y1 - y0) / (ny - 1);
+    let open = nx * ny, kept = 0;
+    hidden.fill(0, 0, open);
+    for (const o of list) {
+      const e = baseSprite(o), { cells, w, h } = e.mask;
+      const X = (x0 - (o.x - o.y) * TILE_HW + e.ox) / CELL, Y = (y0 - (o.x + o.y) * TILE_HH + e.oy) / CELL;
+      let any = false;
+      for (let j = 0, i = 0; j < ny; j++) {
+        const cy = Math.floor(Y + j * dy / CELL);
+        if (cy < 0 || cy >= h) { i += nx; continue; }
+        for (let k = 0; k < nx; k++, i++) {
+          const cx = Math.floor(X + k * dx / CELL), v = cx < 0 || cx >= w ? 0 : cells[cy * w + cx];
+          if (!v) continue;
+          any = true;
+          if (v === FULL && !hidden[i]) { hidden[i] = 1; open--; }
+        }
+      }
+      if (any) list[kept++] = o;
+    }
+    list.length = kept;
+    return open ? list : null;
+  }
+  function drawAgain(list, x0, y0, x1, y1, own) {
+    for (const o of list) {
       if (o.b && o.b === own) continue;
       const a0 = Math.max(x0, o.x0), b0 = Math.max(y0, o.y0), a1 = Math.min(x1, o.x1), b1 = Math.min(y1, o.y1);
-      if (o.heli || o.wet || o.patch) {
+      if (o.wet || o.patch) {
         c.save(); c.beginPath(); c.rect(a0, b0, a1 - a0, b1 - b0); c.clip();
-        drawObject(c, o);
+        drawObject(c, o, standing(o));
         c.restore();
         continue;
       }
-      const e = objectSprite(o);
+      const e = standing(o);
       const X = (o.x - o.y) * TILE_HW - e.ox, Y = (o.x + o.y) * TILE_HH - e.oy;
       c.drawImage(e.img, (a0 - X) * e.s, (b0 - Y) * e.s, (a1 - a0) * e.s, (b1 - b0) * e.s, a0, b0, a1 - a0, b1 - b0);
     }
   }
   function inView(x0, y0, x1, y1) { return x1 > view0.x0 && x0 < view0.x1 && y1 > view0.y0 && y0 < view0.y1; }
 
+  // a car's image, one per colour and heading. After a zoom one a frame is made sharp, the others wait with the old one
+  const carImages = new Map();                         // colour → its images by heading
+  let newCar = false;
+  function carSprite(color, dx, dy) {
+    let list = carImages.get(color);
+    if (!list) carImages.set(color, list = []);
+    const i = dx + 1 + (dy + 1) * 3, had = list[i];
+    if (had && !had.gone && (had.s === spriteStep || newCar)) {
+      if (had.s !== spriteStep) waiting = true;        // its turn comes, also when the time stands still
+      had.used = clock;
+      return had;
+    }
+    newCar = true;
+    return list[i] = sprite('car:' + color + dx + dy, 0.5, 0.5, 14, (g) => drawCar(g, 0.25, 0.25, dx, dy, color));
+  }
   const movers = [];
   function drawMovers() {
     movers.length = 0;
+    newCar = false;
+    const edge = 1.5 / screen.k;                       // a pixel and a half round a car: its image's soft edge
     for (const car of run.cars) {
       const p = vehiclePos(car.from, car.to, car.t, 0.14);
       const x = (p.u - p.v) * TILE_HW, y = (p.u + p.v) * TILE_HH;
@@ -413,10 +661,12 @@ const Renderer = (() => {
     movers.sort((a, b) => a.s - b.s);
     for (const m of movers) {
       if (m.car) {
-        // an image per colour and heading; it stands on the farthest tile it touches
-        const { p, x, y } = m;
-        drawSprite(c, sprite('car:' + m.car.color + p.dx + p.dy, 0.5, 0.5, 14, (g) => drawCar(g, 0.25, 0.25, p.dx, p.dy, m.car.color)), p.u - 0.25, p.v - 0.25);
-        drawInFront(Math.floor(p.u - 0.15), Math.floor(p.v - 0.15), x - 12, y - 16, x + 12, y + 8);
+        // it stands on the farthest tile it touches
+        const { p, x, y } = m, x0 = x - 7.5 - edge, y0 = y - 12.5 - edge, x1 = x + 7.5 + edge, y1 = y + 4 + edge;
+        const front = showing(Scene.inFront(Math.floor(p.u - 0.15), Math.floor(p.v - 0.15), x0, y0, x1, y1), x0, y0, x1, y1);
+        if (!front) continue;                            // nothing of it can be seen
+        drawSprite(c, carSprite(m.car.color, p.dx, p.dy), p.u - 0.25, p.v - 0.25);
+        drawAgain(front, x0, y0, x1, y1);
       } else if (m.tr) {
         const { p, x, y, tr } = m;
         drawTruck(c, p.u, p.v, p.dx, p.dy, run.time);
@@ -505,14 +755,17 @@ const Renderer = (() => {
     }
   }
 
-  // a sign in its white circle, an image per sign, ring and size, set on whole device pixels
+  // a sign in its white circle, an image per sign, ring and size, set on whole device pixels. While the zoom is changing
+  // the last size is stretched
+  const iconImages = new Map();
   function icon(b, text, ring) {
     const d = def(b);
     const x = (b.x - b.y + (d.w - d.h) / 2) * TILE_HW, y = (b.x + b.y + (d.w + d.h) / 2) * TILE_HH - Scene.heightOf(b) - 14;
     const s = Math.round(clamp(16 / cam.zoom, 10, 40) * cam.zoom * dpr), r = Math.ceil(s * 0.85) + 1;
     if (!inView(x - r / screen.k, y - r / screen.k, x + r / screen.k, y + r / screen.k)) return;
-    const key = 'icon:' + text + ring + s;
+    const kind = 'icon:' + text + ring, key = kind + s;
     let e = cache.get(key);
+    if (!e && (layers.soft || layers.k !== screen.k)) { e = iconImages.get(kind); if (e && e.gone) e = null; }
     if (!e) {
       const im = Icons.image(text), ready = im.complete && im.naturalWidth;
       const img = document.createElement('canvas');
@@ -523,9 +776,10 @@ const Renderer = (() => {
       g.strokeStyle = ring; g.lineWidth = s * 0.14; g.stroke();
       Icons.draw(g, text, r, r, s * 1.1);
       e = { img };
-      if (ready) cache.set(key, e); else waiting = true;   // the sign's drawing is still loading: again next frame
+      if (ready) iconImages.set(kind, keepImage(key, img, e)); else waiting = true;   // the sign's drawing is still loading: again next frame
     }
-    c.drawImage(e.img, Math.round(x * screen.k + screen.tx) - r, Math.round(y * screen.k + screen.ty) - r);
+    e.used = clock;
+    c.drawImage(e.img, Math.round(x * screen.k + screen.tx) - r, Math.round(y * screen.k + screen.ty) - r, r * 2, r * 2);
   }
   function drawIcons(view) {
     if (!Scene.marked.length && !Scene.full.length && !view.overlay) return;
@@ -549,9 +803,11 @@ const Renderer = (() => {
   // ---------- a frame ----------
   const screen = { k: 1, tx: 0, ty: 0 };                // world px → device px of the screen
   const view0 = { x0: 0, y0: 0, x1: 0, y1: 0 };         // the part of the world on the screen, world px
+  const LATE_MS = 9;                                    // ms since the frame began
   const CALM_FRAME = 45;                                // ms between frames when only the water's ripples move
   let drawnKey = '', drawnTime = -1, drawnAt = 0;       // what the canvas shows now
-  let waiting = false;                                  // the next frame must be drawn whatever else (an icon loading, a zoom going on)
+  let waiting = false;                                  // the next frame must be drawn whatever else (an icon loading, a zoom going on, parts to paint)
+  let drawnCity = null, drawnMonth = -1;
 
   // everything the picture depends on but the time: equal keys give equal pictures
   function viewKey(v) {
@@ -565,17 +821,27 @@ const Renderer = (() => {
     const now = performance.now();
     const key = city ? viewKey(view) : 'none';
     if (layers && !waiting && key === drawnKey) {
-      if (run.time === drawnTime) return false;
+      if (run.time === drawnTime) { if (city && (!over || over.todo.length)) paintOverview(); return false; }
       if (now - drawnAt < CALM_FRAME && !run.cars.length && !run.trucks.length && !Scene.sky.length && !city.flood && !city.buildings.some((b) => b.fire)) return false;
     }
+    // The frame in which a month ended has had enough to do: the map follows in the next one. When it is late already, all
+    // of the picture does (one more frame of the last one is seen by nobody)
+    const late = !!layers && city === drawnCity && city.month !== drawnMonth;
+    if (city) drawnMonth = city.month;
+    if (late && now - document.timeline.currentTime > LATE_MS) { waiting = true; return false; }
     drawnKey = key; drawnTime = run.time; drawnAt = now;
     waiting = false;
+    hold = ++clock;
     c.setTransform(1, 0, 0, 1, 0, 0);
     if (!city) { c.fillStyle = SKY; c.fillRect(0, 0, cv.width, cv.height); return true; }
     const k = dpr * cam.zoom, tx = Math.round((W / 2 - cam.x * cam.zoom) * dpr), ty = Math.round((H / 2 - cam.y * cam.zoom) * dpr);
     screen.k = k; screen.tx = tx; screen.ty = ty;
     view0.x0 = -tx / k; view0.y0 = -ty / k; view0.x1 = (cv.width - tx) / k; view0.y1 = (cv.height - ty) / k;
-    if (syncLayers(k, tx, ty, !!view.tool)) waiting = true;
+    if (city !== drawnCity) { layers = over = null; drawnCity = city; }      // another city: nothing of the last one may show
+    if (syncLayers(k, tx, ty, !!view.tool, !late) || late) waiting = true;
+    const t0 = performance.now();
+    if (!late && paintLayers()) waiting = true;
+    const painted = performance.now() - t0;
     copyLayer(layers.ground.img, k, tx, ty);
     c.setTransform(k, 0, 0, k, tx, ty);
     drawWaves();
@@ -612,6 +878,7 @@ const Renderer = (() => {
       drawSprite(c, g.b ? buildingSprite(g.type, g.b.level, g.b.variant, false, g.b.up, g.b.closed) : buildingSprite(g.type, 1, 0, false), g.x, g.y);
       c.globalAlpha = 1;
     }
+    restMs += (performance.now() - now - painted - restMs) * 0.1;
     return true;
   }
 

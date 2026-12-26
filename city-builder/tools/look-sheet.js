@@ -41,6 +41,7 @@ const PAGE = `(() => {
     for (let v = 0; v < n; v++) all.push({ group: g, key, w, h, age, level: level || 0, variant: v, n, name: key + (level ? ' ' + level : '') });
   }
   for (const l of all) if (!BUILDINGS[l.key]) BUILDINGS[l.key] = { name: l.key, w: l.w, h: l.h, price: 0, upkeep: 0, unlock: 0, desc: '' };
+  makeLevels();
   const heightOf = (l) => l.key === 'forest' ? SPRITE_HEIGHT.forest : spriteHeight(l.key, l.level);
   const paint = (g, l) => l.key === 'forest' ? drawForest(g, l.variant) : drawBuildingSprite(g, l.key, l.level, l.variant, l.w, l.h);
   // the image the renderer keeps of a look (sprite() of render/render.js), at s device px per world px

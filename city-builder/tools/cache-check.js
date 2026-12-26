@@ -7,6 +7,7 @@
 //   happiness   sim/city.js's effect maps against asking every building for every house, the crowds of the services too
 //   stats       population, jobs and workers against a full count; the newcomers against their rule
 //   picture     render/scene.js: nothing on the map may look different without run.rev (or a flood's step) having changed
+//   scene       … and what it keeps from one change to the next is what it would be, made from nothing: ground, looks, order
 //   ways out    asking for the troubles and their ways (sim/wayout.js) leaves the city as it was
 //   order       a building or a tree is drawn after everything behind it (every pair whose pictures touch)
 // A failure here after a new rule usually means: the rule changed the city without setting run.linksDirty, happyDirty
@@ -22,9 +23,12 @@ const ctx = vm.createContext({ console, performance, window: { devicePixelRatio:
 for (const f of ['constants.js', 'data/buildings.js', 'data/milestones.js', 'core/utils.js', 'core/events.js', 'core/storage.js', 'sim/state.js', 'sim/mapgen.js', 'sim/roads.js',
   'sim/build.js', 'sim/titles.js', 'sim/city.js', 'sim/disasters.js', 'sim/wayout.js', 'sim/traffic.js', 'render/sprites.js', 'render/scene.js']) vm.runInContext(fs.readFileSync(path.join(G, f), 'utf8'), ctx, { filename: f });
 vm.runInContext(SOURCE, ctx);
+// freshScene(): a scene that remembers nothing yet
+const scene = fs.readFileSync(path.join(G, 'render/scene.js'), 'utf8');
+vm.runInContext(scene.replace('const Scene = (() => {', 'const freshScene = (() => {').replace(/\}\)\(\);\s*$/, '});'), ctx, { filename: 'render/scene.js (fresh)' });
 
 vm.runInContext(`var check = (() => {
-  const bad = { happiness: 0, stats: 0, picture: 0, order: 0, 'ways out': 0 }, done = { happiness: 0, stats: 0, picture: 0, order: 0, 'ways out': 0 };
+  const bad = { happiness: 0, stats: 0, picture: 0, scene: 0, order: 0, 'ways out': 0 }, done = { happiness: 0, stats: 0, picture: 0, scene: 0, order: 0, 'ways out': 0 };
   const fail = (what, text) => { if (bad[what]++ < 3) console.log('FAIL ' + what + ': month ' + city.month + ', ' + text); };
 
   // what a service gives, every house and every service of its kind asked: the residents shared by places, and with more
@@ -61,6 +65,7 @@ vm.runInContext(`var check = (() => {
     sum += (TAX_DEFAULT - city.tax) * HAPPY_TAX;
     if (h.level === 2) sum -= 10;                  // a big home expects more (HOUSE_EXPECTS)
     if (h.level === 3) sum -= 20;
+    if (h.level === 4 && perfCity.towers === false) sum -= 20;     // the capital's stand-in for a tower
     if (h.damaged) sum -= 100;
     return clamp(sum, 0, 100);
   }
@@ -112,6 +117,17 @@ vm.runInContext(`var check = (() => {
     const late = Scene.update();
     if (late) fail('picture', late.length + ' parts of the map changed without run.rev, the first at ' + late[0]);
   }
+  const lookOf = (o) => [o.x, o.y, o.w, o.h, o.height, o.b ? o.b.id + Scene.lookOf(o.b) : 'tree', o.level, o.up, o.variant, o.patch, o.heli, o.closed, o.wet && o.wet.join('/')].join();
+  function scene() {
+    done.scene++;
+    const fresh = freshScene();
+    fresh.update();
+    for (let i = 0; i < fresh.ground.length; i++) if (fresh.ground[i] !== Scene.ground[i]) { fail('scene', 'the ground at ' + i % MAP_SIZE + ',' + Math.floor(i / MAP_SIZE) + ' is ' + Scene.ground[i] + ', should be ' + fresh.ground[i]); break; }
+    const a = Scene.list.map(lookOf), b = fresh.list.map(lookOf), i = b.findIndex((v, k) => v !== a[k]);
+    if (i >= 0 || a.length !== b.length) fail('scene', 'object ' + i + ' of ' + a.length + ' / ' + b.length + ' is ' + a[i] + ', should be ' + b[i]);
+    if (Scene.list.some((o, k) => o.ord !== k)) fail('scene', 'an object does not know its place in the order');
+    for (const what of ['sky', 'marked', 'houses', 'full']) if (Scene[what].map((x) => x.id).join() !== fresh[what].map((x) => x.id).join()) fail('scene', what + ' differs');
+  }
   function order() {
     const l = Scene.list;
     if (l.filter((o) => o.b).length !== city.buildings.length) fail('order', l.filter((o) => o.b).length + ' buildings drawn of ' + city.buildings.length);
@@ -151,6 +167,7 @@ vm.runInContext(`var check = (() => {
       trafficUpdate(0.5);
       refreshStats();        // as the next frame does
       stats(); picture();
+      if (k % 3 === 0) scene();
       if (k % 10 === 0) happiness();
       if (k % 80 === 0) order();
       if (k % 12 === 0) waysOut();
@@ -162,7 +179,7 @@ vm.runInContext(`var check = (() => {
 })();`, ctx);
 
 const t0 = Date.now();
-for (const [kind, seed, years] of [['town', 7, 2], ['metropolis', 7, 0.5], ['metropolis', 21, 0.5]]) vm.runInContext(`check.live('${kind}', ${seed}, ${years})`, ctx);
+for (const [kind, seed, years] of [['town', 7, 2], ['metropolis', 7, 0.5], ['metropolis', 21, 0.5], ['capital', 7, 0.25]]) vm.runInContext(`check.live('${kind}', ${seed}, ${years})`, ctx);
 const { bad, done } = vm.runInContext('check', ctx);
 const failed = Object.values(bad).reduce((a, b) => a + b, 0);
 console.log(Object.keys(done).map((k) => k + ' ' + done[k] + ' checked' + (bad[k] ? ', ' + bad[k] + ' WRONG' : '')).join(' · ') + ' · ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');

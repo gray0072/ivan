@@ -1,6 +1,6 @@
 # City Builder — plan 2: enough to buy, an hour of play, no dead end
 
-> **Status:** written in session D2 as the answer to [the owner's notes 1](../docs/owner-notes-1.md). Built: A1 (the looks of § 3.3, drawn), R1, S2 and T1. In work: H1, E1. Not built yet: S3, W1, S5, S6. It stands on the game as sessions S1 and U1 left it ([plan 1](plan-1.md), "As built") and replaces the sessions S2–S6 of plan 1 with the table of § 9. Its numbers were tried in the bot (`tools/whatif/plan2.js`, § 8); what the bot could not try is marked **not proven**.
+> **Status:** written in session D2 as the answer to [the owner's notes 1](../docs/owner-notes-1.md). Built: A1 (the looks of § 3.3, drawn), R1, S2, T1 and P2 (a city of 12 000 on a phone). In work: H1, E1. Not built yet: S3, W1, S5, S6. It stands on the game as sessions S1 and U1 left it ([plan 1](plan-1.md), "As built") and replaces the sessions S2–S6 of plan 1 with the table of § 9. Its numbers were tried in the bot (`tools/whatif/plan2.js`, § 8); what the bot could not try is marked **not proven**.
 
 Read [analysis.md](analysis.md) and [plan-1.md](plan-1.md) first. As there, every number is a **start value**: the session that builds a rule tunes it with the bot until the **bot targets** of its row in § 9 hold, and writes the final numbers into `SPEC.md`.
 
@@ -539,6 +539,7 @@ The figures in brackets are not a fair "later": the test hands the city an airpo
 - **Each session's own state.** Only the whole plan was played, and the game as it is after T1 (`stageT1`). The targets of § 9 for R1 and S2 are start values.
 - **Three seeds.** The medians move by a few per cent between runs of 2 and 3 seeds; the sessions run 5.
 - **Performance.** The what-if adds three effect maps and one pass over the services; a month step was not timed. S2's row asks `tools/perf-check.js` for it.
+  **As built (session P2).** A third seeded city, the *capital* (12 400 residents on both banks, every level, the looks that wait for their session as stand-ins without a rule), is measured by `tools/perf-check.js`, which now fails when a target is missed: 55 frames a second, 50 ms, 120 MB in canvases on a slowed phone. The map is painted a few ms a frame, a small picture of the whole map fills the gaps, and the images share one limit. Figures, and what the next sessions must keep in mind: [SPEC › Performance](../SPEC.md#performance).
 
 ## 9. The build plan
 
