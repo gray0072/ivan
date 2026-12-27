@@ -293,7 +293,7 @@ const Cards = (() => {
     }
     html += '</div></div>';
     if (r.ok && n > 0) html += '<div class="decide"><button class="btn primary" data-act="dwHire">' + tr('Hire {n}', { n: '<span data-dw-n>' + n + '</span>' }) + '</button><span class="grey">' + tr('to {name}\'s army', { name: esc(tr(l.name)) }) + '</span></div>';
-    else html += '<p class="warn">' + Txt.why(r) + '</p>' + (r.go ? '<div class="decide">' + wayBtn(r.go) + '</div>' : '');
+    else html += '<p class="warn">' + Txt.why(r) + '</p>' + (r.go ? '<div class="decide">' + wayBtns(r) + '</div>' : '');
     return html;
   }
   // the dwelling's slider: the number and the cost move with it, the card is redrawn when it is let go
@@ -317,6 +317,8 @@ const Cards = (() => {
 
   // a refusal's way out on a map card (its `go` would be taken for the card's own Go to a tile)
   const wayBtn = (g) => ColonyUI.goBtn(g).replace('data-act="go"', 'data-act="way"');
+  // all the ways out of a shortage: what makes it, then the Exchange (ui/colony.js goBtns)
+  const wayBtns = (r) => ColonyUI.goBtns(r).replace(/data-act="go"/g, 'data-act="way"');
 
   // the founding of a settlement: the stacks to leave (toggles: those that can live here; the others say what they
   // need), then Found with its price, or the refusal and its way out
@@ -334,7 +336,7 @@ const Cards = (() => {
     l.army.forEach((s, i) => {
       const ok = canLive(s, cond), k = settlePick.n[i] || 0;
       html += '<div class="setRow' + (ok ? '' : ' bad') + (k ? ' on' : '') + '">' + pic((c, sz) => Art.unit(s.u, c, sz / 2, sz / 2, sz * 0.9), 30) +
-        '<span class="sName">' + Txt.stack(s) + ' <small class="grey">× ' + s.n + '</small>' +
+        '<span class="sName">' + Txt.stack(s) + ' <small class="grey">× ' + fmtStack(s.n) + '</small>' +
         (ok ? '' : ' <small class="warn">' + tr('needs {c}', { c: Txt.cond(cond.filter((c) => !tolOf(s).includes(c))) }) + '</small>') + '</span>' +
         (ok ? '<button class="btn small" data-act="setDec" data-i="' + i + '" aria-label="−1">−</button><input type="range" class="setRange" data-i="' + i + '" min="0" max="' + s.n + '" value="' + k + '" aria-label="' + tr('How many stay') + '">' +
           '<button class="btn small" data-act="setInc" data-i="' + i + '" aria-label="+1">+</button><b class="setN" data-set-n="' + i + '">' + k + '</b>' +
@@ -345,7 +347,7 @@ const Cards = (() => {
     if (r.ok) html += '<div class="decide"><button class="btn primary" data-act="settle">' + tr('Start the settlement') + '</button><span class="cost">' + Txt.atoms(r.cost) + ' · ' + tr('{n} creatures stay', { n: r.n }) + '</span></div>';
     // (session 11i: the whole army picked — the Leader keeps one: one button leaves one creature with it)
     else if (r.keep) html += '<div class="decide"><span class="warn">' + Txt.why(r) + '</span><button class="btn primary" data-act="setKeep">' + tr('Keep one with the Leader') + '</button></div>';
-    else html += '<div class="decide"><span class="warn">' + Txt.why(r) + '</span>' + (r.go ? wayBtn(r.go) : '') + '</div>';
+    else html += '<div class="decide"><span class="warn">' + Txt.why(r) + '</span>' + wayBtns(r) + '</div>';
     return html;
   }
   // session 11i (the 11h–11i playtest: a Leader with one stack of 9 lichens on a land site saw "A Leader keeps at least

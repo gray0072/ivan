@@ -258,9 +258,12 @@ function newbie(opt) {
     const t = Mentor.tutTarget();
     if (!t) return null;
     const l = L(), says = t.text;
-    if (t.dom === '#endDay') { ok(l.mp < 1 || col.builtDay === G.day, K + ': the tutorial says "' + says + '" while the act can be done'); return t; }
+    // (`wait`: the line waits for a day it names — new settlers, a guard that starves)
+    if (t.dom === '#endDay') { ok(t.wait || l.mp < 1 || col.builtDay === G.day, K + ': the tutorial says "' + says + '" while the act can be done'); return t; }
     if (t.step === 'glucose' || t.step === 'asmGlycine') { const mol = t.step === 'glucose' ? 'glucose' : 'glycine'; const r = canAssemble(mol); ok(r.ok, K + ': the tutorial says "' + says + '" but ' + (r.ok ? '' : why(r))); }
     else if (t.step === 'garden' || t.step === 'protein') { const r = canBuild(col, t.step); ok(r.ok, K + ': the tutorial says "' + says + '" but ' + (r.ok ? '' : why(r))); }
+    // (a step that sends the other Leader is done by picking it: its tile is that Leader's, no walk of the selected one)
+    else if (t.fix && t.fix.kind === 'pick') ok(G.leaders.some((x) => x.id === t.fix.l), K + ': the tutorial says "' + says + '" but there is no such Leader');
     else if (t.tile && !(t.tile.x === l.x && t.tile.y === l.y)) { ok(l.mp >= 1 && pathToward(l, t.tile.x, t.tile.y), K + ': the tutorial says "' + says + '" but there is no way to (' + t.tile.x + ', ' + t.tile.y + '), not even towards it' +
       (CH >= 2 ? ' [Leaders ' + G.leaders.map((x) => x.id + '@' + x.x + ',' + x.y + ' ' + x.army.map((s) => s.n + ' ' + s.u).join('+')).join('; ') + ', mp ' + l.mp + ']' : '')); }
     return t;
@@ -781,6 +784,12 @@ if (!ONLY) {
       if (v.html.includes(tr(OBJECT_TYPES.lair.what)) || !v.html.includes('data-act="book"') || !v.html.includes(tr('You beat the Master of the Era here.'))) out.push('the beaten lair still offers its reward or has no way to the Blueprint Book');
       G.pulses = [{ boss: true }]; n++;
       if (bossState() !== 'gone' || !UI.views.object({ obj: lair }).html.includes(tr('The lair is empty: the Master of the Era died before anyone beat it.'))) out.push('a Master that died with its sea does not leave an empty lair');
+      // (owner's notes 2: the Incubator just built and the Leader paid for: the town says "hatch", not "End the day")
+      newGame({ kingdom: 'arthropods', difficulty: 'medium', seed: 1, chapter: 2 });
+      const cap = capital(); cap.b.garden = 1; cap.builtDay = 0; Object.assign(G.stock, { C: 300, sugar: 40, protein: 20 }); n++;
+      if (!UI.views.colony({ col: cap, card: 'incubator' }).html.includes(tr('The Leader can hatch the same day, for {cost} more.', { cost: '|' }).split('|')[0])) out.push('the Incubator card does not say the price of the Leader');
+      n++; if (!build(cap, 'incubator').ok || ColonyUI.best(cap).act !== 'leader') out.push('the day the Incubator is built the town does not offer the Leader: ' + ColonyUI.best(cap).text);
+      n++; if (!hireLeader(cap).ok || G.leaders.length !== 2 || G.stock.sugar || G.stock.protein) out.push('the Leader did not hatch for its price the same day');
       return { out, n }; })()`, ctx, { filename: 'newbie-15d' });
   } catch (e) { r = { out: ['session 15d threw: ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' | ')], n: 0 }; }
   for (const f of r.out) check(false, 'session 15d: ' + f);

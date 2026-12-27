@@ -42,12 +42,13 @@ const CreatureUI = (() => {
   UI.views.creature = (data) => {
     const u = data.u, v = data.v || null, U = UNITS[u];
     const A = v && U.variants ? ADAPTATIONS[U.variants[v]] : null;
-    const title = Txt.stack({ u, v }) + (data.n ? ' × ' + data.n : '');
+    const title = Txt.stack({ u, v }) + (data.n ? ' × ' + fmtNum(data.n) : '');
     const sub = tr('Level {n}', { n: U.tier }) + ' · ' + Txt.role(u) + (U.kingdom === 'wild' ? ' · ' + tr('wild') : '');
     let html = (data.back ? '<div class="decide"><button class="btn small back" data-act="close">← ' + tr('Back') + '</button></div>' : '') +
       '<div class="cardHead">' + Cards.pic((c, s) => Art.unit(u, c, s / 2, s / 2, s * 0.9), 64) + '<div><h2>' + title + '</h2><p class="sub">' + sub + '</p></div></div>';
     html += ColonyUI.statsLine(u, v);
-    if (A) html += '<p><b>' + Txt.vmark(u, v) + ' ' + esc(tr(A.name)) + ':</b> ' + esc(tr(A.text)) + '</p>';
+    // (the environment variant's condition is one of the list above: no line of its own, owner's notes 2)
+    if (A && v !== 'env') html += '<p><b>⚔ ' + esc(tr(A.name)) + ':</b> ' + esc(tr(A.text)) + '</p>';
     html += '<p><span class="phDot" style="background:' + BattleRender.PH_COLOR[U.body] + '"></span>' + Txt.body(U.body) + (typeof U.link === 'number' ? ' · ' + Txt.link(U.link) : '') + '</p>';
     for (const t of Txt.traits(u)) html += '<p>' + t + '</p>';
     if (typeof LightUI !== 'undefined') html += LightUI.darkLine(u, v);

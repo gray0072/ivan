@@ -905,7 +905,7 @@ const Render = (() => {
   function drawNeutralLabel(n, T) {
     let p = Camera.toScreen(n.x + 0.5, n.y + 0.92);
     const st = strengthOf(n, selLeader());
-    const cnt = '≈' + aboutCount(armyCount(n.army));
+    const cnt = '≈' + fmtStack(aboutCount(armyCount(n.army)));
     const word = tr(st.word);
     ctx.font = '700 13px "Segoe UI", Arial, sans-serif';
     const w1 = ctx.measureText(cnt).width;

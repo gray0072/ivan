@@ -20,7 +20,7 @@
 //     (swap): moveTroops, with sim/army.js troopsPlan; it keeps at least one creature; a settlement keeps at least
 //     SETTLE_MIN creatures that can live in its biome; transfer() moves a whole stack (the tools, the bot);
 //   - the Exchange gives goods worth TRADE_RATE times less than it takes (TRADE_VALUE);
-//   - the Incubator hatches a second Leader (LEADERS_MAX) for LEADER_HIRE, with no army, in the colony (next to it
+//   - the Incubator hatches a second Leader (LEADERS_MAX) for LEADER_HIRE, the day it is built too, with no army, in the colony (next to it
 //     when a Leader stands there); a chapter may open a building earlier (`CHAPTERS[n].opens`: chapter 2 opens the
 //     Incubator at Colony Centre 1, spec/chapter2.md decision 14);
 //   - session 11b, two realms (sim/realms.js): a hired creature joins a Leader's army only when it can breathe on its
@@ -264,8 +264,19 @@ function canBuild(col, key) {
 function sugarWay(col, forKey) { return moleculeWay(col, 'garden', forKey); }
 function proteinWay(col, forKey) { return moleculeWay(col, 'protein', forKey); }
 function moleculeWay(col, maker, forKey) {
-  // (session 12h, the playtest: "short of 1 💪 → To the Exchange" opened it on Sugar: the way names what to get)
-  if (col.b.exchange) return { kind: 'exchange', get: maker === 'garden' ? 'sugar' : 'protein' };
+  // (owner's notes 2: every way out opens the capital, so the capital's buildings decide — a Nest of a settlement named
+  // "Build the Protein Factory" while the capital had the factory and the Exchange)
+  col = capital() || col;
+  // (session 12h, the playtest: "short of 1 💪 → To the Exchange" opened it on Sugar: the way names what to get;
+  // owner's notes 2: `alt` — the building that makes it, for its button beside the Exchange's: ui/colony.js goBtns)
+  if (col.b.exchange) {
+    const w = makerWay(col, maker, forKey), out = { kind: 'exchange', get: maker === 'garden' ? 'sugar' : 'protein' };
+    return w.kind === 'endDay' ? out : Object.assign(out, { alt: w });
+  }
+  return makerWay(col, maker, forKey);
+}
+// the way through the building that makes the molecule: build it, raise it when that can be done now, else the night
+function makerWay(col, maker, forKey) {
   // session 14c: in the dark week no garden makes Sugar: the way is the Light card (what still makes it, what to keep it for)
   if (maker === 'garden' && typeof lightLow === 'function' && lightLow()) return { kind: 'light' };
   if (!col.b[maker]) return { kind: 'build', key: maker };
@@ -274,6 +285,15 @@ function moleculeWay(col, maker, forKey) {
   // Sugar too: the way leads to the next level only when it can be built now, else to the night)
   if (forKey !== maker && forKey !== 'centre' && next <= BUILDINGS[maker].levels.length && next <= (col.b.centre || 1) && canBuild(col, maker).ok) return { kind: 'build', key: maker };
   return { kind: 'endDay' };
+}
+
+// the Exchange as a second way out of any shortage (owner's notes 2): { kind: 'exchange', get } for the first missing
+// good it trades, null while it is not built or when nothing missing is traded (DNA)
+function tradeWay(missing) {
+  const cap = capital();
+  if (!missing || !cap || !cap.b.exchange) return null;
+  const get = Object.keys(missing).find((k) => TRADE_GOODS.includes(k));
+  return get ? { kind: 'exchange', get } : null;
 }
 
 function build(col, key) {

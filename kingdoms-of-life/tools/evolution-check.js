@@ -1182,6 +1182,18 @@ for (const kingdom of ['arthropods', 'sea', 'micro']) {
     ok(S.settlements >= 1, `${kingdom} seed ${seed}: the careful player holds no settlement at the end of week 6 (founded ${S.settled}, lost ${S.lost}; ${S.log})`);
   }
 }
+// ── the owner's notes 2: a Leader the day the Incubator is built, the Exchange beside every shortage, stack counts ──
+{
+  run("newGame({ kingdom: 'micro', difficulty: 'medium', seed: 1, chapter: 3 }); capital().b.garden = 1; capital().builtDay = 0; G.stock.C = 500; G.stock.sugar = 40; G.stock.protein = 20");
+  ok(run("build(capital(), 'incubator').ok && hireLeader(capital()).ok && G.leaders.length === 2 && G.stock.sugar === 0 && G.stock.protein === 0"), 'the Incubator and its Leader in one day: 20 + 20 Sugar, 20 Protein');
+  ok(run('capital().b.exchange = 0, tradeWay({ sugar: 1 }) === null'), 'no Exchange: no way to it');
+  run("capital().b.exchange = 1; capital().b.garden = 1; capital().b.protein = 0");
+  ok(run("tradeWay({ protein: 1 }).get === 'protein' && tradeWay({ N: 1 }).get === 'N' && tradeWay({ dna: 1 }) === null"), 'the Exchange is a way to Protein and N, not to DNA');
+  const w = run("proteinWay({ b: {}, x: 0, y: 0 })");
+  ok(w.kind === 'exchange' && w.alt && w.alt.key === 'protein', 'a Nest of a settlement short of Protein: the capital\'s Exchange and the Protein Factory: ' + JSON.stringify(w));
+  const f = [9999, 10000, 12999, 999999, 1500000, 11500000].map((n) => run('fmtStack(' + n + ')')).join(' ');
+  ok(/^9999 10k 12k 999k 1.5m 11m$/.test(f), 'stack counts: ' + f);
+}
 void g;
 console.log(failures ? `evolution-check: ${failures} failure(s)` : 'evolution-check: ok');
 process.exit(failures ? 1 : 0);

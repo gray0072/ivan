@@ -98,6 +98,7 @@ const ResultsUI = (() => {
     c.done();
   }
 
+  const condLow = (list) => shownConds(list).map((c) => CONDITIONS[c].icon + ' ' + tr(CONDITIONS[c].name).toLowerCase()).join(', ');
   // one colony through the catastrophe: who lived, who died and why
   function fateLine(e) {
     const where = '<b>' + (e.capital ? tr('Capital') + ' · ' : '') + Txt.biome(e.biome) + '</b>';
@@ -111,8 +112,12 @@ const ResultsUI = (() => {
     // session 14c: the dark winter — who lived through it and why, who starved (ui/light.js)
     const dk = typeof LightUI !== 'undefined' ? LightUI.fateText(e) : null;
     if (dk !== null) t = dk;
-    else if (e.live.length) t += tr('{list} survived: they tolerate {c}.', { list: stacksText(e.live), c: Txt.cond(e.cond) === '—' ? tr('the conditions here') : Txt.cond(e.cond) });
-    if (dk === null && e.die.length) t += (t ? ' ' : '') + tr('{list} died: they do not tolerate {c}.', { list: stacksText(e.die), c: Txt.cond(e.cond.filter((c) => e.die.some((s) => !tolOf(s).includes(c)))) });
+    // (owner's notes 2: the conditions of the place first, in words, without the realm the living share; then who lived)
+    else if (e.live.length) {
+      const c = e.cond.filter((x) => !CONDITIONS[x].realm);
+      t += (shownConds(c).length ? tr('here it is now: {c}.', { c: condLow(c) }) + ' ' : '') + tr('Survived: {list}.', { list: stacksText(e.live) });
+    }
+    if (dk === null && e.die.length) t += (t ? ' ' : '') + tr('{list} died: they do not tolerate {c}.', { list: stacksText(e.die), c: condLow(e.cond.filter((c) => e.die.some((s) => !tolOf(s).includes(c)))) });
     if (!e.survives && !e.capital) t += ' ' + tr('Fewer than {n} creatures were left: the settlement died out.', { n: SETTLE_MIN });
     // session 12e: a capital that stands until the end (chapter 3's pulse 1) is not lost, only its stacks
     if (!e.survives && e.capital && e.safe) t += ' ' + tr('The capital stands until the end, but then it needs {n} creatures that can live there.', { n: SETTLE_MIN });

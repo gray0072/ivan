@@ -133,8 +133,8 @@ function questDo() {
   const fight = (l, n) => { if (fleesFrom(n, l)) letFlee(n); else if (startBattle(l, n).ok) quickResolve(); };
   if (q.kind === 'build') { for (const k in BUILDINGS) if (canBuild(col, k).ok) { build(col, k); break; } }
   if (q.kind === 'hire') {
-    let best = 1;
-    for (let t = 1; t <= 5; t++) if (col.b['nest' + t] && maxHire(col, t, null) > maxHire(col, best, null)) best = t;
+    let best = 0;
+    for (let t = 1; t <= 5; t++) if (canHire(col, t, 1, null).ok && (!best || maxHire(col, t, null) > maxHire(col, best, null))) best = t;
     hire(col, best, q.n, null);
   }
   if (q.kind === 'assemble') { const id = G.bp.known.find((m) => canAssemble(m).ok); assemble(id, asmSolve(id), selLeader()); }

@@ -15,10 +15,6 @@ const BlueprintUI = (() => {
   // what a molecule is for: "Opens the Algae Garden" / "+2 Defence"
   const purpose = (id) => (MOLECULES[id].kind === 'building' ? tr('Opens the {b}', { b: Txt.building(MOLECULES[id].opens) }) : Txt.bonus(id));
   const title = (id) => '<b>' + Txt.mol(id) + ' <span class="formula">' + Txt.formula(MOLECULES[id].show || MOLECULES[id].formula) + '</span></b>';
-  function goBtn(go, back) {
-    return go ? '<button class="btn small go" data-act="go" data-go="' + esc(JSON.stringify(go)) + '">' + ColonyUI.goLabel(go) + '</button>' : '';
-  }
-
   // where the assembled artifact molecule is: on whom, in the store
   function artifactWhere(id) {
     const who = G.leaders.filter((l) => l.mol.includes(id)).map((l) => esc(tr(l.name)));
@@ -71,7 +67,7 @@ const BlueprintUI = (() => {
       for (const { id, r } of short) {
         html += '<div class="row" data-row="bp-' + id + '">' + pic(id, 44) + '<div class="rowMain">' + title(id) + '<small>' + purpose(id) + '</small>' +
           '<small class="warn">' + Txt.why(r) + (r.way ? ' ' + Txt.why(r.way) : '') + '</small></div>' +
-          '<button class="btn small" data-act="open" data-mol="' + id + '">' + tr('Look') + '</button>' + goBtn(r.go, back) + '</div>';
+          '<button class="btn small" data-act="open" data-mol="' + id + '">' + tr('Look') + '</button><span class="goCol">' + ColonyUI.goBtns(r) + '</span></div>';
       }
     }
     if (rest.length) html += '<h3>' + tr('Assembled') + '</h3>' + rest.map((x) => x.html).join('');
@@ -79,7 +75,7 @@ const BlueprintUI = (() => {
       html += '<h3>' + tr('Not found yet') + '</h3>';
       for (const id of later) {
         const w = bpWhere(id);
-        html += '<div class="row grey line"><span class="rowMain">' + Txt.mol(id) + ' — ' + purpose(id) + ' · ' + Txt.why(w) + '</span>' + goBtn(w.go, back) + '</div>';
+        html += '<div class="row grey line"><span class="rowMain">' + Txt.mol(id) + ' — ' + purpose(id) + ' · ' + Txt.why(w) + '</span>' + ColonyUI.goBtn(w.go) + '</div>';
       }
     }
     const actions = {

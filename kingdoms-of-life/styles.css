@@ -418,7 +418,13 @@ sub { font-size: 0.72em; line-height: 0; }
 .evoPick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 8px; }
 .evoCard { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); }
 .evoCard b { font-size: 16px; }
+.evoName { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.evoName small { font-size: 13px; color: #9fb3c3; }
 .evoCard .what { font-size: 14px; color: #dce9f3; flex: 1 1 auto; }
+.evoCard .what b { font-size: inherit; }
+.bookWin .goCol { display: flex; flex-direction: column; gap: 6px; }
+.bookWin .goCol .btn { white-space: nowrap; }
+.evoCard .tip { font-size: 13.5px; color: #a9cdf0; }
 .evoCard .btn { align-self: flex-start; }
 .evoCard.open { border-color: rgba(95,214,155,0.55); background: rgba(47,163,107,0.12); }
 .evoCard.mut { border-color: #ffd54a; background: rgba(255,213,74,0.1); }
@@ -661,6 +667,9 @@ sub { font-size: 0.72em; line-height: 0; }
 .bld .tbTxt { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
 .bld .tbName { font-size: 12.5px; font-weight: 600; }
 .a-crt .bld .tbName { overflow-wrap: anywhere; hyphens: auto; }
+/* the signs a Nest's creature tolerates, the last line of its tile (also in the Build hall and the Hiring list) */
+.tbTol { font-size: 12.5px; line-height: 1.2; }
+.colInfo .tbTol { margin-left: 3px; }
 .bld .tbName.long { font-size: 10.5px; letter-spacing: -0.3px; }
 .bld .tbInfo { font-size: 12.5px; color: #d6e6f2; white-space: nowrap; }
 .bld .tbInfo .atomBall { width: 16px; height: 16px; font-size: 10px; }
@@ -1073,3 +1082,10 @@ body.catShowOn #hud, body.catShowOn #tools, body.catShowOn #toast, body.catShowO
 @media (max-height: 400px) { .fnSteps { font-size: 13px; gap: 3px; } .fnLine { font-size: 14px; } .fnCard p { font-size: 14px; } .fnFoot { margin-top: 2px; } }
 @media (max-width: 800px) { .fnPick { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .fnSteps li, .fnLine, .fnLayers li, .fnStep, .fnPath .chArrow, .fnCard { animation: none; opacity: 1; } }
+/* a small phone: a count of four digits or "11m" ends before the strength bar */
+@media (max-width: 800px) {
+  .slot b { font-size: 13px; letter-spacing: -0.3px; }
+  .town .slot:has(.pw) { padding-right: 9px; }
+  /* a Nest's tile: a smaller picture leaves its signs their line under a long name */
+  .a-crt .bld canvas { width: 32px !important; height: 32px !important; }
+}

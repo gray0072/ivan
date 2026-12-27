@@ -1007,7 +1007,7 @@ const TEXT_SV = {
   "Speed": "Fart", // context: a row of the evolution table
   "Tolerates": "Tål", // context: a row of the evolution table: the biome conditions a creature can live in
   "Price": "Pris", // context: a row of the evolution table: what one creature costs to hire
-  "Tolerates {c}.": "Tål {c}.",
+  "Now tolerates: {list}.": "Tål nu: {list}.", // context: the evolution card: every condition the new form tolerates and the old one did not
   "Can live in: {list}.": "Kan leva i: {list}.",
   "Survives the {cat} in: {list}.": "Överlever katastrofen ({cat}) i: {list}.",
   "Mutation of the week: half the DNA!": "Veckans mutation: halva mängden DNA!",
@@ -1047,7 +1047,8 @@ const TEXT_SV = {
   "not enough yet!": "inte nog än!",
   "the sea retreated, and the capital died with it.": "havet drog sig tillbaka, och huvudstaden dog med det.",
   "the sea retreated: nobody survived.": "havet drog sig tillbaka: ingen överlevde.",
-  "{list} survived: they tolerate {c}.": "Överlevde: {list}. De tål {c}.",
+  "here it is now: {c}.": "här är det nu: {c}.", // context: the result of the catastrophe, after a biome's name and a colon; c: "❄ cold, ☀ dry"
+  "Survived: {list}.": "Överlevde: {list}.",
   "the conditions here": "förhållandena här",
   "{list} died: they do not tolerate {c}.": "Dog: {list}. De tål inte {c}.",
   "Fewer than {n} creatures were left: the settlement died out.": "Färre än {n} varelser var kvar: bosättningen dog ut.",
@@ -1312,7 +1313,8 @@ const TEXT_SV = {
   "built": "byggd",
   "A new Leader hatches with no army: hire creatures for it here.": "En ny Ledare kläcks utan armé: rekrytera varelser åt den här.",
   "{name} has hatched next to the capital, with no army yet. Walk it into the capital, then tap a stack of the garrison to give it creatures.": "{name} har kläckts bredvid huvudstaden, ännu utan armé. Gå in i huvudstaden med den och tryck på en trupp i garnisonen för att ge den varelser.",
-  "Your land settlers need {unit} first.": "Dina nybyggare för land behöver {unit} först.",
+  "Tip: open {unit} first: your land settlers need it.": "Tips: öppna {unit} först: dina nybyggare för land behöver den.",
+  "You can open this one now too.": "Du kan öppna den här nu också.",
   "{name} takes the land settlers: {unit}.": "{name} tar nybyggarna för land: {unit}.",
   "Take the land settlers": "Ta nybyggarna för land",
   "Your colonies": "Dina kolonier",
@@ -1431,7 +1433,7 @@ const TEXT_SV = {
   "You have the {mol} blueprint and its atoms. Assemble it: it opens the {b}.": "Du har ritningen för {mol} och atomerna till den. Bygg ihop molekylen: den låser upp {b}.",
   "Raise the Colony Centre: it gives more carbon every day, and every building is made of carbon.": "Höj nivån på Kolonicentrum: det ger mer kol varje dag, och alla byggnader görs av kol.",
   "Only {n} Sugar left, and no Algae Garden yet! Build it first: it makes new Sugar every night.": "Bara {n} Socker kvar, och ingen Algträdgård än! Bygg den först: den gör nytt Socker varje natt.",
-  "Your settlers need {unit} first: for {list}.": "Dina nybyggare behöver {unit} först: för {list}.",
+  "Tip: open {unit} first: your settlers need it.": "Tips: öppna {unit} först: dina nybyggare behöver den.", // context: the evolution card of the variant that can wait
   "Hire settlers: {unit} × {n} can live in the {biome}.": "Rekrytera nybyggare: {unit} × {n} kan leva här: {biome}.",
   "Open {unit} in the Evolution: settlers for {list}.": "Öppna {unit} under Evolution: nybyggare för {list}.",
   "Max keeps {n} Sugar to start a settlement; tap Max again to spend it too.": "Max sparar {n} Socker till en ny bosättning; tryck Max igen för att använda det också.",
@@ -2476,7 +2478,7 @@ const TEXT_SV = {
   "A sour sea": "Ett surt hav",
   "Carbon dioxide makes water sour. Sour water dissolves shells of limestone.": "Koldioxid gör vatten surt. Surt vatten löser upp skal av kalksten.",
   "Carbon dioxide dissolves in water and makes a weak acid. In the Great Dying the volcanoes put so much of it into the air that the sea got sourer, and animals with heavy limestone shells died first. Today the carbon dioxide from burning coal and oil makes the sea a little sourer too.": "Koldioxid löses i vatten och bildar en svag syra. Under Det stora döendet släppte vulkanerna ut så mycket av den i luften att havet blev surare, och djur med tunga kalkskal dog först. I dag gör koldioxiden från kol och olja som eldas också havet lite surare.",
-  "In acidic water only creatures with Acid Resistance can live.": "I surt vatten kan bara varelser med Syratålighet leva.",
+  "Only creatures that tolerate ⚗ acidic water can live there.": "Bara varelser som tål ⚗ surt vatten kan leva där.",
   "With an adult: pour red cabbage water into a glass of fizzy water and into a glass of tap water. The fizzy one turns pinker: carbon dioxide makes water sour.": "Tillsammans med en vuxen: häll rödkålsvatten i ett glas bubbelvatten och i ett glas kranvatten. Bubbelvattnet blir mer rosa: koldioxid gör vatten surt.",
   "Lime for Swedish lakes": "Kalk till svenska sjöar",
   "Sweden spreads lime on lakes made sour by acid rain. The lime makes the water less sour, and the fish come back.": "I Sverige kalkar man sjöar som blivit sura av surt regn. Kalken gör vattnet mindre surt, och fiskarna kommer tillbaka.",
@@ -3127,7 +3129,7 @@ const TEXT_SV = {
   "In {n} days the Long Rain comes: the salt flat becomes a lake. Land creatures there will die.": "Om {n} dagar kommer det långa regnet: saltöknen blir en sjö. Landvarelser där dör.",
   "Tomorrow the salt flat floods! Land creatures on it will die.": "I morgon svämmar saltöknen över! Landvarelser på den dör.",
   "Your colony in the {biome} will not live through the Long Rain. Bring creatures that can live in water, or settle somewhere else.": "Din koloni ({biome}) klarar inte det långa regnet. Ta dit varelser som kan leva i vatten, eller bosätt dig någon annanstans.",
-  "The salt flat is a lake now: water creatures can settle it. At the end acid rain makes it sour, so they will need Acid Resistance.": "Saltöknen är en sjö nu: vattenvarelser kan bosätta sig där. Till slut gör surt regn den sur, så då behöver de Syratålighet.",
+  "The salt flat is a lake now: water creatures can settle it. At the end acid rain makes it sour, so they must tolerate ⚗ acidic water.": "Saltöknen är en sjö nu: vattenvarelser kan bosätta sig där. Till slut gör surt regn den sur, så då måste de tåla ⚗ surt vatten.",
   // ── session 13f: chapter 4 — the atlas cards (data/atlas.js) ──
   "Sodium chloride: the salt of the sea and the kitchen. When salt water dries, the salt stays. Sea turtles and crocodiles cry out the salt of the sea water they drink. Salt is not made of molecules: its formula NaCl says there is one Na⁺ for each Cl⁻. Here is a small piece of its crystal: 4 Na⁺ and 4 Cl⁻.": "Natriumklorid: havets och kökets salt. När saltvatten torkar blir saltet kvar. Havssköldpaddor och krokodiler gråter ut saltet ur havsvattnet de dricker. Salt består inte av molekyler: formeln NaCl säger att det finns en Na⁺ för varje Cl⁻. Här är en liten bit av dess kristall: 4 Na⁺ och 4 Cl⁻.",
   "A relative of the tuatara of New Zealand. The tuatara can stay active at about 5 °C, colder than almost any other reptile.": "En släkting till tuataran på Nya Zeeland. Tuataran kan vara aktiv vid ungefär 5 °C, kallare än nästan alla andra reptiler.",
@@ -3203,7 +3205,7 @@ const TEXT_SV = {
   "Ichthyosaurs of Svalbard": "Fisködlorna på Svalbard",
   "The oldest ichthyosaur bones known are from Svalbard, found by a team from Uppsala.": "De äldsta kända benen av fisködlor kommer från Svalbard, hittade av ett lag från Uppsala.",
   "In 2023 a team led from Uppsala University studied ichthyosaur bones about 250 million years old from Spitsbergen. So ichthyosaurs lived very soon after the Great Dying, maybe even before it.": "År 2023 studerade ett lag från Uppsala universitet ungefär 250 miljoner år gamla ben av fisködlor från Spetsbergen. Alltså levde fisködlorna mycket snart efter det stora döendet, kanske till och med före.",
-  "The Boreal Sea is cold: a creature needs Cold Tolerance to settle there.": "Boreala havet är kallt: en varelse behöver Köldtålighet för att bosätta sig där.",
+  "The Boreal Sea is cold: only creatures that tolerate ❄ cold can settle there.": "Boreala havet är kallt: bara varelser som tål ❄ kyla kan bosätta sig där.",
   "The biggest in the sea?": "Störst i havet?",
   "Jaw bones from England may be from an ichthyosaur 25 m long. Scientists argue about the size.": "Käkben från England kan komma från en fisködla som var 25 m lång. Forskare bråkar om storleken.",
   "Cymbospondylus grew to about 17 m only 3 million years after the first ichthyosaurs. Shonisaurus, Nevada's state fossil, was about 15 m. A father and his daughter found pieces of a jaw on a beach in England: the animal, Ichthyotitan, may have been as long as a blue whale.": "Cymbospondylus blev ungefär 17 m lång bara 3 miljoner år efter de första fisködlorna. Shonisaurus, delstaten Nevadas fossil, var ungefär 15 m. En pappa och hans dotter hittade bitar av en käke på en strand i England: djuret, Ichthyotitan, kan ha varit lika långt som en blåval.",
@@ -3282,7 +3284,7 @@ const TEXT_SV = {
   "Sour lakes": "Sura sjöar",
   "Acid rain makes lakes sour. Sweden spreads lime on such lakes.": "Surt regn gör sjöar sura. Sverige kalkar sådana sjöar.",
   "Gases from volcanoes, or from burning coal and oil, make the rain acidic. In a sour lake fish and snails with shells die. In the 1970s many Swedish lakes got sour from the smoke of Europe. Lime, a base, makes the water less sour again.": "Gaser från vulkaner, eller från eldat kol och olja, gör regnet surt. I en sur sjö dör fiskar och snäckor med skal. På 1970-talet blev många svenska sjöar sura av röken från Europa. Kalk, en bas, gör vattnet mindre surt igen.",
-  "At the end the lake gets acidic water: only creatures with Acid Resistance live there.": "I slutet blir sjöns vatten surt: bara varelser med Syratålighet lever där.",
+  "At the end the lake gets acidic water: only creatures that tolerate ⚗ acidic water live there.": "I slutet blir sjöns vatten surt: bara varelser som tål ⚗ surt vatten lever där.",
   "For about a million years it rained much more. After it the dinosaurs spread. Scientists argue how much the rain was the reason.": "I ungefär en miljon år regnade det mycket mer. Efter det spred sig dinosaurierna. Forskare bråkar om hur mycket regnet var orsaken.",
   "About 234 million years ago the dry red rocks of many places change to wet ones, and lakes rose. Many think huge volcanoes in what is now Canada and Alaska warmed the world and brought the rain. Soon after, dinosaur footprints became common.": "För ungefär 234 miljoner år sedan byts de torra röda bergen på många platser mot blöta, och sjöarna steg. Många tror att jättelika vulkaner där Kanada och Alaska ligger i dag värmde världen och gav regnet. Snart därefter blev dinosauriespår vanliga.",
   "At the first pulse the salt flat becomes a lake. Land creatures there die; water creatures can settle it.": "Vid första stöten blir saltslätten en sjö. Landvarelser där dör; vattenvarelser kan bosätta sig där.",
@@ -3526,7 +3528,12 @@ const TEXT_SV = {
   "Hiring": "Rekrytering", // context: a tab of the colonies list: the creatures ready to hire in the Nests and how many hatch a week
   "Show": "Visa", // context: a button beside the goal: it opens the place the goal speaks of
   "Loses:": "Förlorar:", // context: the evolution card: the abilities the new form no longer has
-  "Gains:": "Får:", // context: the evolution card: the abilities the new form gets
+  "Both gain:": "Båda får:", // context: the evolution screen, above its two variants: the abilities both have and the old form had not
+  "Both lose:": "Båda förlorar:",
+  "for new places": "för nya platser", // context: under a variant's name in the evolution: the one that can live in more biomes
+  "for battle": "för strid", // context: under a variant's name in the evolution: the one that fights better
+  "The Leader Incubator is ready: hatch a second Leader.": "Ledarkläckeriet är klart: kläck en andra Ledare.",
+  "The Leader can hatch the same day, for {cost} more.": "Ledaren kan kläckas samma dag, för {cost} till.", // context: the Leader Incubator before it is built; {cost} is a price
   "A day: what the colony gets, minus what its buildings use at night.": "Per dag: vad kolonin får, minus vad dess byggnader använder på natten.",
   "The creatures that guard each colony.": "Varelserna som vaktar varje koloni.",
   "Creatures waiting in the Nests now, and how many more hatch each week.": "Varelser som väntar i Bona nu, och hur många fler som kläcks varje vecka.",
@@ -3836,7 +3843,7 @@ const TEXT_SV = {
   "Dinosaurs in the polar night": "Dinosaurier i polarnatten",
   "Some dinosaurs lived where the sun did not rise for months.": "Vissa dinosaurier levde där solen inte gick upp på flera månader.",
   "Bones of baby dinosaurs were found in Alaska, far in the north. They hatched there, so their parents stayed through the dark winters of the pole. It was warmer than today, but there was frost and snow.": "Ben av dinosaurieungar hittades i Alaska, långt i norr. De kläcktes där, så deras föräldrar stannade kvar genom polens mörka vintrar. Det var varmare än i dag, men det fanns frost och snö.",
-  "The Polar Forest is cold: creatures there need Cold Tolerance.": "Polarskogen är kall: varelser där behöver Köldtålighet.",
+  "The Polar Forest is cold: creatures there must tolerate ❄ cold.": "Polarskogen är kall: varelser där måste tåla ❄ kyla.",
   "The king": "Kungen",
   "Tyrannosaurus had the strongest bite of any land animal we know.": "Tyrannosaurus hade det starkaste bettet av alla landdjur vi känner till.",
   "Its teeth were as long as bananas, and its bite could crush bone. Its skin had small scales; maybe young ones had some fluff. It lived at the very end of the Cretaceous, beside Triceratops.": "Tänderna var lika långa som bananer, och bettet kunde krossa ben. Huden hade små fjäll; kanske hade ungarna lite dun. Den levde allra sist under kritaperioden, bredvid Triceratops.",

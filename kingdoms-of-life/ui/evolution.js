@@ -32,13 +32,12 @@ const EvoUI = (() => {
   }
 
   // What a variant's developed form loses and gains against the base form: conditions (a realm too), biomes of this map
-  // it can no longer live in (now; after the catastrophe), its shots, the traits that do something. `gain` leaves out the
-  // condition of the environment variant: its own card says it (changeText)
+  // it can no longer live in (now; after the catastrophe), its shots, the traits that do something. The conditions it
+  // gains are on the variant's own card, all of them together (changeText), as its name shows all its signs
   function changes(base, dev, v) {
     const B = UNITS[base], D = UNITS[dev], bt = tolOf(base), dt = tolOf(dev, v), out = { lose: [], gain: [] };
-    const words = (l) => l.map((c) => CONDITIONS[c].icon + ' ' + tr(CONDITIONS[c].name).toLowerCase()).join(', ');
-    const lost = shownConds(bt.filter((c) => !dt.includes(c))), got = shownConds(tolOf(dev).filter((c) => !bt.includes(c)));
-    if (lost.length) out.lose.push(tr('No longer tolerates: {list}.', { list: words(lost) }));
+    const lost = shownConds(bt.filter((c) => !dt.includes(c)));
+    if (lost.length) out.lose.push(tr('No longer tolerates: {list}.', { list: condList(lost) }));
     const now = [], after = [];
     for (const b of mapBiomes()) {
       if (BIOMES[b].impassable) continue;
@@ -47,7 +46,6 @@ const EvoUI = (() => {
     }
     if (now.length) out.lose.push(tr('Can no longer live in: {list}.', { list: now.map(Txt.biome).join(', ') }));
     if (after.length) out.lose.push(tr('Will not survive the {cat} in: {list}.', { cat: catLow(tr(chapterData().cat.name)), list: after.map(Txt.biome).join(', ') }));
-    if (got.length) out.gain.push(tr('Tolerates: {list}', { list: words(got) }));
     const shot = !!B.shots !== !!D.shots;
     if (shot) out[B.shots ? 'lose' : 'gain'].push(B.shots ? tr('No longer shoots.') : tr('Shoots: {n} shots', { n: D.shots }));
     const line = (t) => { const T = TRAIT_TEXT[t] || ABILITY_TEXT[t]; return T && !(T.chapter && T.chapter !== G.chapter) ? tr(T.text, T.params()) : ''; };
@@ -56,14 +54,16 @@ const EvoUI = (() => {
     for (const t of D.traits) if (!B.traits.includes(t) && line(t)) out[t === 'immobile' ? 'lose' : 'gain'].push(line(t));
     return out;
   }
+  const condList = (l) => l.map((c) => CONDITIONS[c].icon + ' ' + tr(CONDITIONS[c].name).toLowerCase()).join(', ');
   const changeRow = (cls, name, list) => list.length ? '<p class="evoChg ' + cls + '"><b>' + name + '</b> ' + list.map((t) => '<span>' + t + (/\.$/.test(t) ? '' : '.') + '</span>').join(' ') + '</p>' : '';
 
-  // what a variant changes, in a line or two
+  // what a variant brings: everything new it tolerates (the developed form's own conditions too: owner's notes 2, "either
+  // all the new skills or none"), where that lets it live, and a combat variant's change with its name
   function changeText(tier, kind) {
     const base = baseUnitOf(G.kingdom, tier), dev = devUnitOf(G.kingdom, tier), A = ADAPTATIONS[UNITS[dev].variants[kind]];
-    if (kind === 'combat') return esc(tr(A.text));
-    const c = CONDITIONS[A.tol], p = newPlaces(base, dev, 'env');
-    let t = tr('Tolerates {c}.', { c: c.icon + ' ' + tr(c.name).toLowerCase() });
+    const bt = tolOf(base), got = shownConds(tolOf(dev, kind).filter((c) => !bt.includes(c))), p = newPlaces(base, dev, kind);
+    let t = kind === 'combat' ? '<b class="ad">' + esc(tr(A.name)) + ':</b> ' + esc(tr(A.text)) + ' ' : '';
+    if (got.length) t += tr('Now tolerates: {list}.', { list: condList(got) });
     if (p.now.length) t += ' ' + tr('Can live in: {list}.', { list: p.now.map(Txt.biome).join(', ') });
     if (p.after.length && !G.after) t += ' ' + tr('Survives the {cat} in: {list}.', { cat: catLow(tr(chapterData().cat.name)), list: p.after.map(Txt.biome).join(', ') });
     return t;
@@ -77,14 +77,14 @@ const EvoUI = (() => {
 
   // one variant's card: its name, what it changes, its price and its button (or why not)
   function variantCard(tier, kind) {
-    const base = baseUnitOf(G.kingdom, tier), dev = devUnitOf(G.kingdom, tier), A = ADAPTATIONS[UNITS[dev].variants[kind]];
+    const base = baseUnitOf(G.kingdom, tier), dev = devUnitOf(G.kingdom, tier);
     const open = (G.evo[tier] || {})[kind], r = open ? null : canEvolve(tier, kind), c = evoCost(tier, kind);
     let html = '<div class="evoCard' + (open ? ' open' : '') + (c.mutation && !open ? ' mut' : '') + '">';
-    html += '<b>' + Txt.vmark(dev, kind) + ' ' + esc(tr(A.name)) + '</b>';
+    html += '<div class="evoName"><b>' + Txt.stack({ u: dev, v: kind }) + '</b><small>' + Txt.variantFor(kind) + '</small></div>';
     if (c.mutation && !open) html += '<small class="mutTag">🎲 ' + tr('Mutation of the week: half the DNA!') + '</small>';
-    html += '<span class="what">' + changeText(tier, kind) + '</span>';
+    // (the button comes right under the name: with every new skill in the text below, it stays on a phone's screen)
     const own = changes(base, dev, kind).lose.filter((t) => !changes(base, dev, kind === 'env' ? 'combat' : 'env').lose.includes(t));
-    html += changeRow('lose', tr('Loses:'), own);
+    const what = '<span class="what">' + changeText(tier, kind) + '</span>' + changeRow('lose', tr('Loses:'), own);
     // the first DNA on spines leaves the settlers without the cold (session 8b, tools/mistakes-check.js combatFirst)
     // (the same Nest: the environment variant would then cost more; another Nest: only when the DNA left is too little for it)
     // (session 11h: in chapter 2 the goal line's variant of this Nest glows, and the other one says the goal's need, not a
@@ -92,13 +92,16 @@ const EvoUI = (() => {
     const tt = G.chapter === 2 && typeof Mentor !== 'undefined' ? Mentor.tutTarget() : null, goal = tt && tt.evo && tt.evo.tier === tier ? tt.evo.kind : null;
     let need = kind === 'combat' && !open && !goal ? envNeeded() : null;
     if (need && need.tier !== tier && (G.stock.dna || 0) - c.dna >= evoCost(need.tier, 'env').dna) need = null;
-    if (need) html += '<span class="warn">' + tr('Your settlers need {unit} first: for {list}.', { unit: Txt.stack({ u: need.u, v: 'env' }), list: need.biomes.map(Txt.biome).join(', ') }) + '</span>';
-    if (goal && goal !== kind && !open && !(G.evo[tier] || {})[goal]) html += '<span class="warn">' + tr('Your land settlers need {unit} first.', { unit: Txt.stack({ u: dev, v: goal }) }) + '</span>';
+    // (owner's notes 2: "your settlers need {unit} first" beside a green button read as a ban — it is advice: said so, and
+    // the button of the variant that can wait is a plain one)
+    const wait = need || (goal && goal !== kind && !open && !(G.evo[tier] || {})[goal]);
+    if (need) html += '<span class="tip">' + tr('Tip: open {unit} first: your settlers need it.', { unit: Txt.stack({ u: need.u, v: 'env' }) }) + '</span>';
+    else if (wait) html += '<span class="tip">' + tr('Tip: open {unit} first: your land settlers need it.', { unit: Txt.stack({ u: dev, v: goal }) }) + '</span>';
     if (open) html += '<span class="ok">✓ ' + tr('Open: the Nest raises them.') + '</span>';
-    else if (r.ok) html += '<button class="btn primary' + (goal === kind ? ' goalGlow' : '') + '" data-act="evolve" data-kind="' + kind + '">' + tr('Open for {cost}', { cost: Txt.atoms(r.cost) }) +
-      (c.mutation ? ' <s class="grey">' + c.full + '</s>' : '') + '</button>';
+    else if (r.ok) html += '<button class="btn' + (wait ? '' : ' primary') + (goal === kind ? ' goalGlow' : '') + '" data-act="evolve" data-kind="' + kind + '">' + tr('Open for {cost}', { cost: Txt.atoms(r.cost) }) +
+      (c.mutation ? ' <s class="grey">' + c.full + '</s>' : '') + '</button>' + (wait ? '<small class="grey">' + tr('You can open this one now too.') + '</small>' : '');
     else html += '<span class="grey">' + Txt.why(r) + '</span>' + (r.go ? ColonyUI.goBtn(r.go) : '');
-    return html + '</div>';
+    return html + what + '</div>';
   }
 
   UI.views.evolve = (data) => {
@@ -117,7 +120,7 @@ const EvoUI = (() => {
       : tr('Choose a variant: the Nest will then raise: {dev} (before: {base}).', { base: Txt.unit(base), dev: Txt.unit(dev) })) + '</p>';
     // what both variants lose and gain, said before the choice
     const ce = changes(base, dev, 'env'), cc = changes(base, dev, 'combat');
-    html += changeRow('lose', tr('Loses:'), ce.lose.filter((t) => cc.lose.includes(t))) + changeRow('gain', tr('Gains:'), ce.gain);
+    html += changeRow('lose', tr('Both lose:'), ce.lose.filter((t) => cc.lose.includes(t))) + changeRow('gain', tr('Both gain:'), ce.gain);
     html += '<div class="evoPick">' + variantCard(tier, 'env') + variantCard(tier, 'combat') + '</div>';
     html += Mentor.inline('firstEvolve');
     // the base form against both variants (docs/game-ui.md rule 9)
@@ -216,7 +219,7 @@ const EvoUI = (() => {
     // session 12c: a fire week first — what burnt, what will burn and the ways out (ui/air.js)
     if (out.fire && typeof AirUI !== 'undefined') { const fw = AirUI.fireHtml(out.fire, acts); html += fw.html; btns += fw.btns; }
     if (m) {
-      html += '<p><b>🎲 ' + tr('Mutation in the {b}: a gene for {a}.', { b: Txt.building('nest' + m.tier), a: Txt.vmark(m.u, m.kind) + ' ' + esc(tr(ADAPTATIONS[m.adaptation].name)) }) + '</b> ' +
+      html += '<p><b>🎲 ' + tr('Mutation in the {b}: a gene for {a}.', { b: Txt.building('nest' + m.tier), a: (m.kind === 'env' ? CONDITIONS[ADAPTATIONS[m.adaptation].tol].icon : '⚔') + ' ' + esc(tr(ADAPTATIONS[m.adaptation].name)) }) + '</b> ' +
         tr('This week {unit} costs {n} instead of {full}.', { unit: Txt.stack({ u: m.u, v: m.kind }), n: Txt.atoms({ dna: m.dna }), full: m.full }) + '</p>';
       btns += '<button class="btn" data-act="evo">🧬 ' + tr('Evolution') + '</button>';
       acts.evo = () => UI.open('evolve', { tier: m.tier });

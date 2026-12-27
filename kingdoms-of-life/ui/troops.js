@@ -39,12 +39,8 @@ const Troops = (() => {
   const dialog = (at) => (dlg && dlg.at === at && dlg.g === G ? dlg : null);
   function reset(at) { if (!at || (sel && sel.at === at)) sel = null; if (!at || (dlg && dlg.at === at)) dlg = null; }
 
-  // session 15b: the signs a stack tolerates (no realm: it has its own mark), ⚔ after them for a combat variant
-  function tolMark(s) {
-    const t = shownConds(tolOf(s)).filter((c) => CONDITIONS[c] && !CONDITIONS[c].realm).map((c) => CONDITIONS[c].icon);
-    if (s.v && s.v !== 'env' && UNITS[s.u].variants) t.push('⚔');
-    return t.slice(0, 3).join('');
-  }
+  // session 15b: the signs a stack tolerates, ⚔ after them for a combat variant (all of them, as in its name: ui/text.js)
+  const tolMark = (s) => Txt.signs(s.u, s.v).join('');
   // the strongest stack of some rows (the bar's 100 %)
   function maxStrength(...armies) { return Math.max(1e-9, ...armies.flat().filter(Boolean).map(stackStrength)); }
   // the level digit, the signs and the strength bar of a slot
@@ -69,7 +65,7 @@ const Troops = (() => {
       }
       const bad = o.cond && !canLive(s, o.cond);
       html += '<button class="slot' + (on ? ' on' : '') + (bad ? ' bad' : '') + '" data-act="slot" data-side="' + side + '" data-j="' + j + '" aria-pressed="' + !!on + '" title="' + esc(plain(Txt.stack(s))) + '">' +
-        unitPic(s.u, 34) + (o.names ? '<span class="sn"><b>' + s.n + '</b><small>' + Txt.unit(s.u) + '</small></span>' : '<b>' + s.n + '</b>') + marks(s, max) +
+        unitPic(s.u, 34) + (o.names ? '<span class="sn"><b>' + fmtStack(s.n) + '</b><small>' + Txt.unit(s.u) + '</small></span>' : '<b>' + fmtStack(s.n) + '</b>') + marks(s, max) +
         // session 11b: the stack's realm in a chapter with both realms
         (twoRealms() ? '<span class="rm">' + Txt.realmIcon(unitRealmKey(s.u)) + '</span>' : '') +
         // session 16c: a hungry warm stack (no Sugar last night: −Attack, ui/climate.js)
@@ -86,7 +82,7 @@ const Troops = (() => {
     if (!p) return '<span class="grey">' + tr('Tap a stack to move it.') + '</span>';
     const s = armyOf(p.side)[p.i];
     if (!s) { sel = null; return '<span class="grey">' + tr('Tap a stack to move it.') + '</span>'; }
-    return '<span>' + tr('{unit} × {n}: tap where it goes.', { unit: Txt.stack(s), n: s.n }) + '</span><span class="tBtns">' +
+    return '<span>' + tr('{unit} × {n}: tap where it goes.', { unit: Txt.stack(s), n: fmtNum(s.n) }) + '</span><span class="tBtns">' +
       (s.n > 1 ? '<button class="btn small" data-act="split">' + tr('Split') + '</button>' : '') +
       '<button class="btn small" data-act="info">' + tr('Info') + '</button></span>';
   }
@@ -114,7 +110,7 @@ const Troops = (() => {
     const s = armyOf(d.from.side)[d.from.i];
     if (!s) { dlg = null; return ''; }
     const fromName = names[d.from.side], toName = d.to.side === d.from.side ? tr('New stack') : names[d.to.side];
-    return '<div class="splitDlg"><div class="sHead">' + unitPic(s.u, 40) + '<h3>' + tr('Split: {unit} × {n}', { unit: Txt.stack(s), n: s.n }) + '</h3></div>' +
+    return '<div class="splitDlg"><div class="sHead">' + unitPic(s.u, 40) + '<h3>' + tr('Split: {unit} × {n}', { unit: Txt.stack(s), n: fmtNum(s.n) }) + '</h3></div>' +
       '<div class="sNums"><div><small>' + fromName + '</small><b data-split-a>' + (s.n - d.n) + '</b></div>' +
       '<button class="btn small" data-act="sDec" aria-label="−1">−</button>' + '<input type="range" class="splitRange" min="1" max="' + d.max + '" value="' + d.n + '" aria-label="' + tr('How many move') + '">' +
       '<button class="btn small" data-act="sInc" aria-label="+1">+</button>' + '<div><small>' + toName + '</small><b data-split-b>' + d.n + '</b></div></div>' +

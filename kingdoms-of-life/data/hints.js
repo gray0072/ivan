@@ -110,7 +110,7 @@ const HINTS = {
   pulseRisk4: { kind: 'pop', btn: 'Open the colony',
     text: 'Your colony in the {biome} will not live through the Long Rain. Bring creatures that can live in water, or settle somewhere else.' },
   pulse1Rain4: { kind: 'pop', btn: 'Threat map',
-    text: 'The salt flat is a lake now: water creatures can settle it. At the end acid rain makes it sour, so they will need Acid Resistance.' },
+    text: 'The salt flat is a lake now: water creatures can settle it. At the end acid rain makes it sour, so they must tolerate ⚗ acidic water.' },
   // session 14e: chapter 5 (spec/chapter5.md › 10.1, 12.3): from day 3 the dark winter of the end, a week and a day
   // before the High Sea, a colony it takes, after it the far side only by raft; a week and a day before the asteroid
   // and a colony on the Reef Shelf

@@ -158,6 +158,14 @@ function fmtNum(v, dec = 0) {
   return (neg && (+s) !== 0 ? '−' : '') + int + (frac ? (DEC_MARK[I18N.lang] || '.') + frac : '');
 }
 
+// how many creatures a stack has, short enough for its badge (owner's notes 2): up to 9999 as it is, then 10k … 999k,
+// 1.5m, 11m — rounded down, so a stack never looks bigger than it is. The exact number: the picked stack's line and card
+function fmtStack(n) {
+  if (n <= 9999) return String(n);
+  if (n < 1e6) return Math.floor(n / 1000) + 'k';
+  return (n < 1e7 ? fmtDec(Math.floor(n / 1e5) / 10) : String(Math.floor(n / 1e6))) + 'm';
+}
+
 // one decimal in the language's mark, none when the number is whole: 4.5 → "4,5" (Russian), 6 → "6"
 function fmtDec(v, dec = 1) {
   const r = Math.round(v * Math.pow(10, dec)) / Math.pow(10, dec);

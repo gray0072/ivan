@@ -1000,7 +1000,7 @@ const TEXT_RU = {
   "Speed": "Скорость", // context: a row of the evolution table
   "Tolerates": "Выдерживает", // context: a row of the evolution table: the biome conditions a creature can live in
   "Price": "Цена", // context: a row of the evolution table: what one creature costs to hire
-  "Tolerates {c}.": "Выдерживает: {c}.",
+  "Now tolerates: {list}.": "Теперь выдерживает: {list}.", // context: the evolution card: every condition the new form tolerates and the old one did not
   "Can live in: {list}.": "Может жить: {list}.",
   "Survives the {cat} in: {list}.": "Переживёт катастрофу ({cat}): {list}.",
   "Mutation of the week: half the DNA!": "Мутация недели: вдвое меньше ДНК!",
@@ -1039,7 +1039,8 @@ const TEXT_RU = {
   "not enough yet!": "пока мало!",
   "the sea retreated, and the capital died with it.": "море отступило, и столица погибла вместе с ним.",
   "the sea retreated: nobody survived.": "море отступило: никто не выжил.",
-  "{list} survived: they tolerate {c}.": "Выжили: {list}. Они выдерживают: {c}.",
+  "here it is now: {c}.": "теперь здесь: {c}.", // context: the result of the catastrophe, after a biome's name and a colon; c: "❄ cold, ☀ dry"
+  "Survived: {list}.": "Выжили: {list}.",
   "the conditions here": "здешние условия",
   "{list} died: they do not tolerate {c}.": "Погибли: {list}. Они не выдерживают: {c}.",
   "Fewer than {n} creatures were left: the settlement died out.": "Осталось меньше {n} существ: поселение вымерло.",
@@ -1303,7 +1304,8 @@ const TEXT_RU = {
   "built": "построено",
   "A new Leader hatches with no army: hire creatures for it here.": "Новый Вожак вылупляется без армии: найми для него существ здесь.",
   "{name} has hatched next to the capital, with no army yet. Walk it into the capital, then tap a stack of the garrison to give it creatures.": "{name} вылупился рядом со столицей, пока без армии. Приведи его в столицу и нажми на отряд гарнизона, чтобы отдать ему существ.",
-  "Your land settlers need {unit} first.": "Сначала поселенцам для суши нужен вариант {unit}.",
+  "Tip: open {unit} first: your land settlers need it.": "Совет: сначала открой вариант {unit}: он нужен поселенцам для суши.",
+  "You can open this one now too.": "Этот вариант тоже можно открыть сейчас.",
   "{name} takes the land settlers: {unit}.": "{name} берёт поселенцев для суши: {unit}.",
   "Take the land settlers": "Взять поселенцев для суши",
   "Your colonies": "Твои колонии",
@@ -1422,7 +1424,7 @@ const TEXT_RU = {
   "You have the {mol} blueprint and its atoms. Assemble it: it opens the {b}.": "У тебя есть чертёж «{mol}» и атомы для него. Собери молекулу: она откроет здание «{b}».",
   "Raise the Colony Centre: it gives more carbon every day, and every building is made of carbon.": "Улучши Центр колонии: он даёт больше углерода каждый день, а все здания строятся из углерода.",
   "Only {n} Sugar left, and no Algae Garden yet! Build it first: it makes new Sugar every night.": "Сахара осталось: {n}, а Сада водорослей ещё нет! Сначала построй его: он делает новый сахар каждую ночь.",
-  "Your settlers need {unit} first: for {list}.": "Сначала поселенцам нужен вариант {unit}: для биомов {list}.",
+  "Tip: open {unit} first: your settlers need it.": "Совет: сначала открой вариант {unit}: он нужен поселенцам.", // context: the evolution card of the variant that can wait
   "Hire settlers: {unit} × {n} can live in the {biome}.": "Найми поселенцев: {unit} × {n} могут жить здесь: {biome}.",
   "Open {unit} in the Evolution: settlers for {list}.": "Открой в Эволюции вариант {unit}: поселенцы для биомов {list}.",
   "Max keeps {n} Sugar to start a settlement; tap Max again to spend it too.": "«Макс.» оставляет {n} сахара на поселение; нажми «Макс.» ещё раз, чтобы потратить и их.",
@@ -2467,7 +2469,7 @@ const TEXT_RU = {
   "A sour sea": "Кислое море",
   "Carbon dioxide makes water sour. Sour water dissolves shells of limestone.": "Углекислый газ делает воду кислой. Кислая вода растворяет известковые раковины.",
   "Carbon dioxide dissolves in water and makes a weak acid. In the Great Dying the volcanoes put so much of it into the air that the sea got sourer, and animals with heavy limestone shells died first. Today the carbon dioxide from burning coal and oil makes the sea a little sourer too.": "Углекислый газ растворяется в воде и даёт слабую кислоту. Во время Великого вымирания вулканы выбросили его в воздух так много, что море стало кислее, и первыми погибли животные с тяжёлыми известковыми раковинами. Сегодня углекислый газ от сжигания угля и нефти тоже делает море чуть кислее.",
-  "In acidic water only creatures with Acid Resistance can live.": "В кислой воде могут жить только существа с Кислотостойкостью.",
+  "Only creatures that tolerate ⚗ acidic water can live there.": "Там могут жить только существа, которые выдерживают ⚗ кислую воду.",
   "With an adult: pour red cabbage water into a glass of fizzy water and into a glass of tap water. The fizzy one turns pinker: carbon dioxide makes water sour.": "Вместе со взрослым: налей отвар красной капусты в стакан газировки и в стакан воды из-под крана. Газировка станет розовее: углекислый газ делает воду кислой.",
   "Lime for Swedish lakes": "Известь для шведских озёр",
   "Sweden spreads lime on lakes made sour by acid rain. The lime makes the water less sour, and the fish come back.": "Швеция посыпает известью озёра, закислённые кислотными дождями. Известь делает воду менее кислой, и рыба возвращается.",
@@ -3118,7 +3120,7 @@ const TEXT_RU = {
   "In {n} days the Long Rain comes: the salt flat becomes a lake. Land creatures there will die.": "Через {n} дн. придёт Долгий дождь: солончак станет озером. Сухопутные существа там погибнут.",
   "Tomorrow the salt flat floods! Land creatures on it will die.": "Завтра солончак затопит! Сухопутные существа на нём погибнут.",
   "Your colony in the {biome} will not live through the Long Rain. Bring creatures that can live in water, or settle somewhere else.": "Твоя колония (биом: {biome}) не переживёт Долгий дождь. Приведи существ, которые могут жить в воде, или поселись в другом месте.",
-  "The salt flat is a lake now: water creatures can settle it. At the end acid rain makes it sour, so they will need Acid Resistance.": "Солончак теперь озеро: водные существа могут его заселить. В конце кислотные дожди сделают его кислым, и им понадобится Кислотостойкость.",
+  "The salt flat is a lake now: water creatures can settle it. At the end acid rain makes it sour, so they must tolerate ⚗ acidic water.": "Солончак теперь озеро: водные существа могут его заселить. В конце кислотные дожди сделают его кислым, и им придётся выдерживать ⚗ кислую воду.",
   // ── session 13f: chapter 4 — the atlas cards (data/atlas.js) ──
   "Sodium chloride: the salt of the sea and the kitchen. When salt water dries, the salt stays. Sea turtles and crocodiles cry out the salt of the sea water they drink. Salt is not made of molecules: its formula NaCl says there is one Na⁺ for each Cl⁻. Here is a small piece of its crystal: 4 Na⁺ and 4 Cl⁻.": "Хлорид натрия: соль моря и кухни. Когда солёная вода высыхает, соль остаётся. Морские черепахи и крокодилы «выплакивают» соль морской воды, которую пьют. Соль не состоит из молекул: её формула NaCl говорит, что на каждый Na⁺ приходится один Cl⁻. Здесь маленький кусочек её кристалла: 4 Na⁺ и 4 Cl⁻.",
   "A relative of the tuatara of New Zealand. The tuatara can stay active at about 5 °C, colder than almost any other reptile.": "Родственник гаттерии из Новой Зеландии. Гаттерия остаётся активной при 5 °C — в таком холоде, где почти все другие рептилии замирают.",
@@ -3194,7 +3196,7 @@ const TEXT_RU = {
   "Ichthyosaurs of Svalbard": "Ихтиозавры Шпицбергена",
   "The oldest ichthyosaur bones known are from Svalbard, found by a team from Uppsala.": "Самые древние известные кости ихтиозавров — со Шпицбергена, их изучила команда из Уппсалы.",
   "In 2023 a team led from Uppsala University studied ichthyosaur bones about 250 million years old from Spitsbergen. So ichthyosaurs lived very soon after the Great Dying, maybe even before it.": "В 2023 году команда Уппсальского университета изучила кости ихтиозавров возрастом около 250 миллионов лет со Шпицбергена. Значит, ихтиозавры жили очень скоро после Великого вымирания, а может быть, и до него.",
-  "The Boreal Sea is cold: a creature needs Cold Tolerance to settle there.": "Бореальное море холодное: чтобы поселиться там, существу нужна Холодоустойчивость.",
+  "The Boreal Sea is cold: only creatures that tolerate ❄ cold can settle there.": "Бореальное море холодное: там могут поселиться только существа, которые выдерживают ❄ холод.",
   "The biggest in the sea?": "Самый большой в море?",
   "Jaw bones from England may be from an ichthyosaur 25 m long. Scientists argue about the size.": "Челюстные кости из Англии могут принадлежать ихтиозавру длиной 25 м. Учёные спорят о размере.",
   "Cymbospondylus grew to about 17 m only 3 million years after the first ichthyosaurs. Shonisaurus, Nevada's state fossil, was about 15 m. A father and his daughter found pieces of a jaw on a beach in England: the animal, Ichthyotitan, may have been as long as a blue whale.": "Цимбоспондил вырастал до 17 м всего через 3 миллиона лет после первых ихтиозавров. Шонизавр, окаменелость-символ штата Невада, был около 15 м. Отец с дочерью нашли куски челюсти на пляже в Англии: это животное, ихтиотитан, могло быть длиной с синего кита.",
@@ -3273,7 +3275,7 @@ const TEXT_RU = {
   "Sour lakes": "Кислые озёра",
   "Acid rain makes lakes sour. Sweden spreads lime on such lakes.": "Кислотные дожди делают озёра кислыми. Швеция посыпает такие озёра известью.",
   "Gases from volcanoes, or from burning coal and oil, make the rain acidic. In a sour lake fish and snails with shells die. In the 1970s many Swedish lakes got sour from the smoke of Europe. Lime, a base, makes the water less sour again.": "Газы вулканов или сжигаемых угля и нефти делают дождь кислым. В кислом озере гибнут рыбы и улитки с раковинами. В 1970-х многие шведские озёра закислились от дыма Европы. Известь, основание, делает воду снова менее кислой.",
-  "At the end the lake gets acidic water: only creatures with Acid Resistance live there.": "В конце вода озера становится кислой: там живут только существа с Кислотостойкостью.",
+  "At the end the lake gets acidic water: only creatures that tolerate ⚗ acidic water live there.": "В конце вода озера становится кислой: там живут только существа, которые выдерживают ⚗ кислую воду.",
   "For about a million years it rained much more. After it the dinosaurs spread. Scientists argue how much the rain was the reason.": "Около миллиона лет дождей было намного больше. После этого динозавры расселились. Учёные спорят, насколько причиной был дождь.",
   "About 234 million years ago the dry red rocks of many places change to wet ones, and lakes rose. Many think huge volcanoes in what is now Canada and Alaska warmed the world and brought the rain. Soon after, dinosaur footprints became common.": "Около 234 миллионов лет назад во многих местах сухие красные породы сменяются влажными, и озёра поднялись. Многие думают, что огромные вулканы на месте нынешних Канады и Аляски согрели мир и принесли дожди. Вскоре после этого следы динозавров стали частыми.",
   "At the first pulse the salt flat becomes a lake. Land creatures there die; water creatures can settle it.": "При первом ударе солончак становится озером. Наземные существа там погибают; водные могут его заселить.",
@@ -3517,7 +3519,12 @@ const TEXT_RU = {
   "Hiring": "Найм", // context: a tab of the colonies list: the creatures ready to hire in the Nests and how many hatch a week
   "Show": "Показать", // context: a button beside the goal: it opens the place the goal speaks of
   "Loses:": "Теряет:", // context: the evolution card: the abilities the new form no longer has
-  "Gains:": "Получает:", // context: the evolution card: the abilities the new form gets
+  "Both gain:": "Оба варианта получают:", // context: the evolution screen, above its two variants: the abilities both have and the old form had not
+  "Both lose:": "Оба варианта теряют:",
+  "for new places": "для новых мест", // context: under a variant's name in the evolution: the one that can live in more biomes
+  "for battle": "для битвы", // context: under a variant's name in the evolution: the one that fights better
+  "The Leader Incubator is ready: hatch a second Leader.": "Инкубатор Вожаков готов: выведи второго Вожака.",
+  "The Leader can hatch the same day, for {cost} more.": "Вожака можно вывести в тот же день, ещё за {cost}.", // context: the Leader Incubator before it is built; {cost} is a price
   "A day: what the colony gets, minus what its buildings use at night.": "За день: что колония получает, минус то, что её здания тратят ночью.",
   "The creatures that guard each colony.": "Существа, которые охраняют каждую колонию.",
   "Creatures waiting in the Nests now, and how many more hatch each week.": "Сколько существ сейчас ждёт в Гнёздах и сколько ещё вылупляется каждую неделю.",
@@ -3827,7 +3834,7 @@ const TEXT_RU = {
   "Dinosaurs in the polar night": "Динозавры в полярной ночи",
   "Some dinosaurs lived where the sun did not rise for months.": "Некоторые динозавры жили там, где солнце не вставало месяцами.",
   "Bones of baby dinosaurs were found in Alaska, far in the north. They hatched there, so their parents stayed through the dark winters of the pole. It was warmer than today, but there was frost and snow.": "На Аляске, далеко на севере, нашли кости детёнышей динозавров. Они вылупились там, значит, их родители оставались там на тёмные полярные зимы. Было теплее, чем сегодня, но бывали мороз и снег.",
-  "The Polar Forest is cold: creatures there need Cold Tolerance.": "В Полярном лесу холодно: существам там нужна Холодоустойчивость.",
+  "The Polar Forest is cold: creatures there must tolerate ❄ cold.": "В Полярном лесу холодно: существа там должны выдерживать ❄ холод.",
   "The king": "Король",
   "Tyrannosaurus had the strongest bite of any land animal we know.": "У тираннозавра был самый сильный укус из всех известных нам сухопутных животных.",
   "Its teeth were as long as bananas, and its bite could crush bone. Its skin had small scales; maybe young ones had some fluff. It lived at the very end of the Cretaceous, beside Triceratops.": "Его зубы были длиной с банан, а укус мог раздробить кость. Кожа у него была в мелких чешуйках; возможно, у молодых был пушок. Он жил в самом конце мелового периода, рядом с трицератопсом.",

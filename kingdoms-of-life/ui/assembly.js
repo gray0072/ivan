@@ -136,7 +136,7 @@ const Assembly = (() => {
       return '<p class="ok">' + tr('Assembled already.') + '</p>' + (MOLECULES[A.mol].kind === 'artifact' ? '<p class="grey">' + Txt.why(can) + '</p>' : '') + wayOn(A.mol, null);
     }
     // locked: not found, or the atoms are short — with the way out
-    const go = can.go ? '<div class="decide"><button class="btn go" data-act="go" data-go="' + esc(JSON.stringify(can.go)) + '">' + ColonyUI.goLabel(can.go) + '</button></div>' : '';
+    const go = can.go ? '<div class="decide">' + ColonyUI.goBtns(can) + '</div>' : '';
     return '<p class="warn">' + Txt.why(can) + (can.way ? ' ' + Txt.why(can.way) : '') + '</p>' + go;
   }
 

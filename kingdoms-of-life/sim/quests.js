@@ -173,7 +173,8 @@ const QUEST_TRY = {
   hire() {
     const col = capital();
     let best = 0;
-    for (let t = 1; t <= 5; t++) if (col.b['nest' + t]) best = Math.max(best, maxHire(col, t, null));
+    // (only a Nest that can hire now: a full garrison with no slot for the creature, or too little O₂, refuses)
+    for (let t = 1; t <= 5; t++) if (canHire(col, t, 1, null).ok) best = Math.max(best, maxHire(col, t, null));
     return best >= 3 ? { n: Math.min(10, Math.max(3, Math.floor(best * 0.7))) } : null;
   },
   assemble() { return G.bp.known.some((id) => canAssemble(id).ok) ? { n: 1 } : null; },

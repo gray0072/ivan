@@ -262,7 +262,7 @@ const BattleUI = (() => {
   function stackLine(s) {
     const u = UNITS[s.u];
     const link = Txt.link(s.link);
-    return '<b>' + Txt.unit(s.u) + ' ×' + s.n + '</b> · ' + tr('Level {n}', { n: u.tier }) + ' · ' + Txt.role(s.u, s.shots) + '<br><small>' +
+    return '<b>' + Txt.unit(s.u) + ' ×' + fmtNum(s.n) + '</b> · ' + tr('Level {n}', { n: u.tier }) + ' · ' + Txt.role(s.u, s.shots) + '<br><small>' +
       tr('Attack {a} · Defence {d} · Speed {s}', { a: attackOf(s, B), d: defenceOf(s, B), s: speedOf(B, s) }) + ' · ' + bodyWord(s.body) + (link ? ' · ' + link : '') +
       // session 16d: the Mammals' Together now, and the marks of their instincts and of chapter 6's traits
       togetherLine(s) +
@@ -358,7 +358,7 @@ const BattleUI = (() => {
     // who acts, and what to do now (or the forecast, a refusal, a question)
     html += '<div class="bInfo">';
     if (s && !B.over) {
-      const who = Txt.unit(s.u) + ' ×' + s.n;
+      const who = Txt.unit(s.u) + ' ×' + fmtStack(s.n);
       html += '<p class="bWho ' + s.side + '">' + (s.side === 'n' ? tr('{who} is acting…', { who }) : B.auto ? tr('Auto battle: {who}', { who }) : tr('Your turn: {who}', { who })) + '</p>';
       if (!(mine && preview)) html += '<p class="bRole">' + Txt.role(s.u, s.shots) + (rooted(s) ? ' · <b class="rootedWord">' + tr('rooted') + '</b>' : '') + (s.comfort ? ' · ' + comfortWord() : '') + '</p>';
     }
@@ -497,7 +497,7 @@ UI.views.fight = ({ n, forced }) => {
     // session 14c: sucrose's Nectar halves the price (sim/battle.js joinOffer)
     if (offer.nectar) html += '<p class="ok">' + tr('Nectar: your Leader carries sucrose, so they join for half the Sugar. Flowers pay insects with sweet nectar the same way.') + '</p>';
     html += '<div class="decide">' + (j.ok ? '<button class="btn primary" data-act="join">' + tr('Join your army for {cost}', { cost: Txt.atoms(j.cost) }) + '</button>'
-      : '<span class="warn">' + Txt.why(j) + '</span>' + (j.go ? ColonyUI.goBtn(j.go).replace('data-act="go"', 'data-act="way"') : '')) +
+      : '<span class="warn">' + Txt.why(j) + '</span>' + ColonyUI.goBtns(j).replace(/data-act="go"/g, 'data-act="way"')) +
       '<button class="btn" data-act="letGo">' + tr('Let them go') + '</button></div>';
     html += '<div class="decide"><button class="btn" data-act="fight">' + tr('Fight') + '</button>' +
       '<button class="btn" data-act="quick">' + tr('Quick battle') + '</button>' +
@@ -520,7 +520,7 @@ UI.views.fight = ({ n, forced }) => {
   if (l.army.length) {
     const max = Troops.maxStrength(l.army, n.army);
     const row = (army, wild) => '<div class="slots">' + army.map((s) => '<span class="slot ro" title="' + esc(String(Txt.stack(s)).replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ')) + '">' + Troops.unitPic(s.u, 26) +
-      '<b>' + (wild && s.n >= 10 ? '≈' + aboutCount(s.n) : s.n) + '</b>' + Troops.marks(s, max) + '</span>').join('') + '</div>';
+      '<b>' + (wild && s.n >= 10 ? '≈' + fmtStack(aboutCount(s.n)) : fmtStack(s.n)) + '</b>' + Troops.marks(s, max) + '</span>').join('') + '</div>';
     html += '<div class="fightRows"><span class="frT">' + esc(tr(l.name)) + '</span>' + row(l.army, false) +
       '<span class="frT">' + tr('Wild group') + '</span>' + row(n.army, true) + '</div>';
   }
@@ -563,7 +563,7 @@ const BATTLE_FACTS = {
   decomposers: 'Bacteria are decomposers: they break down the dead, and more of their atoms come back.'
 };
 UI.views.battleResult = ({ res, quick }) => {
-  const lost = (list) => list.length ? list.map((e) => Txt.unit(e.u) + ' ×' + e.n).join(', ') : tr('nobody');
+  const lost = (list) => list.length ? list.map((e) => Txt.unit(e.u) + ' ×' + fmtStack(e.n)).join(', ') : tr('nobody');
   // session 12b: a standoff — nobody could reach anybody (rooted on both sides): both keep what is left
   const title = res.won ? tr('Victory!') : res.standoff ? tr('Nobody could reach anybody') : res.retreat ? tr('You retreated') : tr('Defeat');
   let html = '<h2 class="' + (res.won ? 'ok' : 'warn') + '">' + title + (quick ? ' <small class="grey">' + tr('quick battle') + '</small>' : '') + '</h2>';

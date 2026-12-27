@@ -94,20 +94,23 @@ const Txt = {
   // the 🌑 chip of a creature card (the Nest, a dwelling, the battle panel, the atlas): "🌑 eats dead things"
   darkChip(u) { const w = Txt.darkWhy(u); return w ? '<span class="darkChip">' + CONDITIONS.dark.icon + ' ' + esc(w) + '</span>' : ''; },
   unit(id) { return tr(UNITS[id].name); },
-  // the adaptation of a developed form's variant ('env' | 'combat'): "Cold Tolerance"
-  variant(u, v) { const U = UNITS[u]; return U.variants && U.variants[v] ? tr(ADAPTATIONS[U.variants[v]].name) : ''; },
-  // the mark of a variant after a name: the condition an environment variant tolerates (❄), ⚔ for a combat one
-  vmark(u, v) {
-    const U = UNITS[u];
-    if (!v || !U.variants) return '';
-    if (v === 'env') { const c = ADAPTATIONS[U.variants.env].tol; return CONDITIONS[c] ? CONDITIONS[c].icon : ''; }
-    return '⚔';
+  // the signs of the conditions a creature tolerates (no realm: it has its own mark), ⚔ after them for a combat variant:
+  // [ '☀', '❄' ]. One rule for a name's mark, a slot and a Nest (owner's notes 2)
+  signs(u, v) {
+    const t = shownConds(tolOf(u, v)).filter((c) => CONDITIONS[c] && !CONDITIONS[c].realm).map((c) => CONDITIONS[c].icon);
+    if (v && v !== 'env' && UNITS[u].variants) t.push('⚔');
+    return t;
   },
-  // a stack's creature with its variant's mark: "Asaphus ❄", "Asaphus ⚔" (stacks of two variants are two populations)
+  // the mark of a variant after a name: all its signs, never only the one its variant added (owner's notes 2: "Lichen ❄
+  // survived: it tolerates ☀" — the name said cold, the reason said dry)
+  vmark(u, v) { return v && UNITS[u].variants ? Txt.signs(u, v).join('') : ''; },
+  // what a variant is for, under its name in the Evolution (its name is the creature's own)
+  variantFor(v) { return v === 'env' ? tr('for new places') : tr('for battle'); },
+  // a stack's creature with its variant's mark: "Lichen ☀❄", "Lichen ☀⚔" (stacks of two variants are two populations)
   stack(s) { const m = Txt.vmark(s.u, s.v); return Txt.unit(s.u) + (m ? '&nbsp;' + m : ''); },
   // session 12h: a stack with its count, "9 Hylonomus" — in Russian "Гилономус × 9", as the game's other counts, since
   // a name stays in the nominative (no plural of a Latin name)
-  count(s) { return '<span class="nowrap">' + tr('{n} {unit}', { n: fmtNum(s.n), unit: Txt.stack(s) }) + '</span>'; },
+  count(s) { return '<span class="nowrap">' + tr('{n} {unit}', { n: fmtStack(s.n), unit: Txt.stack(s) }) + '</span>'; },
   biome(id) { return tr(BIOMES[id].name); },
   // session 11b: the realm of a creature or an army in a chapter with both realms ('' in chapter 1): "💧 water",
   // "🐾 land", "💧🐾 water and land"; an army of both realms that cannot leave the meeting tiles: "mixed army"

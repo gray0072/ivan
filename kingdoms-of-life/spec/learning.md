@@ -91,7 +91,7 @@ At the start of a new game one of four mentors is chosen at random; it can be ch
 | Capture the {source} | a free source with no guard, a path of at most 4 days | 60 experience |
 | Gather {n} Marine Snow (n ≤ 2) | Marine Snow within 4 days | 6 Sugar |
 | Beat the guard of the {source} | the battle estimate wins every run, within 4 days | 80 experience |
-| Hire {n} creatures in the Nests (3–10) | 70 % of what the best Nest and the stock allow now | 6 Sugar |
+| Hire {n} creatures in the Nests (3–10) | 70 % of what the best Nest that can hire now (a free slot, enough O₂) and the stock allow | 6 Sugar |
 | Assemble a molecule from a blueprint | a known blueprint can be assembled now | 2 DNA (8 Sugar before DNA matters) |
 | Open a variant in a Nest's Evolution | a variant can be opened now | 2 DNA (8 Sugar) |
 | Start a settlement | a free site in a biome that stays, within 4 days, Sugar for it, at least 8 settlers that can live there besides one creature the Leader keeps (and twice the guard's likely losses on top) | 8 Sugar |

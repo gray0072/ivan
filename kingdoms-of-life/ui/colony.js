@@ -64,6 +64,18 @@ const ColonyUI = (() => {
     if (!go) return '';
     return '<button class="btn small go" data-act="go" data-go="' + esc(JSON.stringify(go)) + '">' + (label || goLabel(go)) + '</button>';
   }
+  // the ways out of a refusal as buttons, the same everywhere (owner's notes 2): what makes the missing thing (build or
+  // raise it, capture a source, the night), then the Exchange when it is built and trades it. r: a refusal, or
+  // { go, missing } of a shortage; opts: label (the first button's words), noEnd (no End day where Hire just was)
+  function goWays(r) {
+    const g = r && r.go, ex = r && tradeWay(r.missing);
+    if (!g || g.kind !== 'exchange') return [g, ex].filter(Boolean);
+    return [g.alt, { kind: 'exchange', get: g.get }].filter(Boolean);
+  }
+  function goBtns(r, opts) {
+    const o = opts || {};
+    return goWays(r).filter((g) => !(o.noEnd && g.kind === 'endDay')).map((g, i) => goBtn(g, i ? null : o.label)).join('');
+  }
   function goLabel(go) {
     // session 11b: the ways out of a realm refusal (sim/realms.js realmWayOut) say what they do
     const other = go.realm === 'land' ? 'water' : 'land';
@@ -158,8 +170,8 @@ const ColonyUI = (() => {
   function whyAdvice(col, head, r) {
     const wc = r.missing && r.missing.C ? wayToAtom('C', col) : null;
     const line = head + ' ' + Txt.why(r) + (wc && wc.go && wc.go.kind === 'tile' ? ' ' + Txt.why(wc) : '');
-    if (r.go && r.go.kind === 'endDay') return { text: line, btn: tr('End day'), act: 'endDay' };
-    return { text: line, btn: r.go ? goLabel(r.go) : null, go: r.go };
+    if (r.go && r.go.kind === 'endDay') return { text: line, btn: tr('End day'), act: 'endDay', missing: r.missing };
+    return { text: line, btn: r.go ? goLabel(r.go) : null, go: r.go, missing: r.missing };
   }
   // a goal line's step that is not done in the town: its own button (the goal line's tap) → an advice
   function goalOut(t) {
@@ -171,6 +183,9 @@ const ColonyUI = (() => {
 
   // ── the best action now ──
   function best(col, plan) {
+    // (owner's notes 2: the Incubator is built and the Leader can be paid for — first of all, the same day too: the line
+    // said "End the day", or spent its Sugar and Protein on creatures, so the Leader waited for the next day)
+    if (col.b.incubator && canHireLeader(col).ok) return { text: tr('The Leader Incubator is ready: hatch a second Leader.'), btn: tr('Hatch a second Leader'), act: 'leader' };
     const gt = goalStep(col);
     if (gt) { const a = goalAdvice(col, gt); if (a) return a; }
     // (the goal line plans the settlers up to the land colony; its last step, "settle {k} biomes", leaves it to the advice)
@@ -185,9 +200,9 @@ const ColonyUI = (() => {
         const a = canAssemble(r.params.mol);
         if (a.ok) return { text: tr('Assemble the {mol} blueprint: it opens the {b}.', { mol: Txt.mol(r.params.mol), b: Txt.building(k) }), btn: tr('Assemble'), go: r.go };
         // its atoms are short: the figure and the way to them (docs/game-ui.md rule 4)
-        return { text: tr('Next: the {mol} blueprint opens the {b}.', { mol: Txt.mol(r.params.mol), b: Txt.building(k) }) + ' ' + Txt.why(a) + (a.way ? ' ' + Txt.why(a.way) : ''), btn: a.go ? goLabel(a.go) : null, go: a.go };
+        return { text: tr('Next: the {mol} blueprint opens the {b}.', { mol: Txt.mol(r.params.mol), b: Txt.building(k) }) + ' ' + Txt.why(a) + (a.way ? ' ' + Txt.why(a.way) : ''), btn: a.go ? goLabel(a.go) : null, go: a.go, missing: a.missing };
       }
-      if (r.missing) return { text: tr('Next: the {b}.', { b: Txt.building(k) }) + ' ' + Txt.why(r), btn: r.go ? goLabel(r.go) : null, go: r.go };
+      if (r.missing) return { text: tr('Next: the {b}.', { b: Txt.building(k) }) + ' ' + Txt.why(r), btn: r.go ? goLabel(r.go) : null, go: r.go, missing: r.missing };
       break;
     }
     // session 8b (tools/mistakes-check.js `advice`: a child who presses this button every morning must not lose the
@@ -231,7 +246,7 @@ const ColonyUI = (() => {
     if (sh) {
       const a = sh.short[0], way = wayToAtom(a, col);
       const text = plan.list.filter((e) => e.short[0] === a).map(shortText).join(' ') + ' ' + Txt.why(way);
-      return { text, btn: way.go ? goLabel(way.go) : null, go: way.go, atom: a };
+      return { text, btn: way.go ? goLabel(way.go) : null, go: way.go, atom: a, missing: { [a]: 1 } };
     }
     for (const k of core) {
       const r = canBuild(col, k);
@@ -335,9 +350,9 @@ const ColonyUI = (() => {
         }
         return '+' + e.made + '&nbsp;' + Txt.molIcon(P.makes);
       }
-      if (B.tier) return tr('{n} ready', { n: col.avail[B.tier] || 0 });
+      if (B.tier) return tr('{n} ready', { n: fmtStack(col.avail[B.tier] || 0) });
       if (key === 'exchange') return tr('Trade');
-      if (key === 'incubator') return G.leaders.length >= LEADERS_MAX ? '<span class="grey">' + tr('{n} Leaders', { n: G.leaders.length }) + '</span>' : tr('A Leader');
+      if (key === 'incubator') return G.leaders.length >= LEADERS_MAX ? '<span class="grey">' + tr('{n} Leaders', { n: G.leaders.length }) + '</span>' : canHireLeader(col).ok ? '<span class="ok">' + tr('A Leader') + '</span>' : tr('A Leader');
       if (key === 'wall') return tr('+{n} Defence', { n: WALL_DEF });
       if (key === 'townHall') return tr('Nests 1–3');
       if (key === 'roots') return '+' + ROOTS_WATER[s.lvl - 1] + '&nbsp;💧';
@@ -354,6 +369,11 @@ const ColonyUI = (() => {
     if (r.lock === 'source') return tr('needs limestone');
     return tr('not yet');
   }
+  // the signs of the conditions a Nest's creature tolerates (owner's notes 2), the last line of its tile; '' for none
+  function nestTol(t) {
+    const x = nestUnit(t, nestV[t]), list = shownConds(tolOf(x.u, x.v));
+    return list.length ? '<span class="tbTol" title="' + esc(tr('Tolerates: {list}', { list: list.map((c) => tr(CONDITIONS[c].name)).join(', ') })) + '">' + list.map((c) => CONDITIONS[c].icon).join('<wbr>') + '</span>' : '';
+  }
   function bldBtn(col, key, plan) {
     const s = bState(col, key), B = BUILDINGS[key];
     const lvlBadge = s.st === 'built' && (B.levels.length > 1 || (key === 'centre' && col.capital) || B.tier) ? '<span class="lvl">' + (B.tier || s.lvl) + '</span>' : '';
@@ -362,7 +382,7 @@ const ColonyUI = (() => {
     const name = key === 'centre' && !col.capital ? colName(col) : B.tier ? Txt.unit(nestUnitId(B.tier)) : Txt.building(key);
     const long = B.tier && name.length > 9 ? ' long' : '';
     return '<button class="bld st-' + s.st + (s.up ? ' up' : '') + (freshOf(col, key) ? ' fresh' : '') + '" data-act="card" data-key="' + key + '" data-row="b-' + key + '">' +
-      bldPic(col, key, 40, s.st !== 'built') + lvlBadge + plus + '<span class="tbTxt"><span class="tbName' + long + '">' + Txt.syll(name) + '</span><span class="tbInfo">' + bInfo(col, key, s, plan) + '</span></span></button>';
+      bldPic(col, key, 40, s.st !== 'built') + lvlBadge + plus + '<span class="tbTxt"><span class="tbName' + long + '">' + Txt.syll(name) + '</span><span class="tbInfo">' + bInfo(col, key, s, plan) + '</span>' + (B.tier ? nestTol(B.tier) : '') + '</span></button>';
   }
   function scene(col, plan) {
     let html = '<div class="scene"><canvas class="sceneBg" data-scene="' + biomeAt(col.x, col.y) + '"></canvas>';
@@ -438,7 +458,7 @@ const ColonyUI = (() => {
     const max = Troops.maxStrength(col.garrison, l ? l.army : []);
     let html = '<div class="tRows">';
     html += '<div class="tWho">' + domePic(col, 34) + '<span><b>' + tr('Garrison') + '</b><small>' + (col.capital ? tr('stays in the colony') : tr('keeps at least {n}', { n: SETTLE_MIN })) + '</small></span></div>';
-    html += l ? Troops.row(at, 'garrison', col.garrison, { cond, max }) : '<div class="slots">' + col.garrison.map((s) => '<span class="slot ro">' + Troops.unitPic(s.u, 34) + '<b>' + s.n + '</b>' + Troops.marks(s, max) + '</span>').join('') + (col.garrison.length ? '' : '<span class="grey slotNote">' + tr('Nobody yet.') + '</span>') + '</div>';
+    html += l ? Troops.row(at, 'garrison', col.garrison, { cond, max }) : '<div class="slots">' + col.garrison.map((s) => '<span class="slot ro">' + Troops.unitPic(s.u, 34) + '<b>' + fmtStack(s.n) + '</b>' + Troops.marks(s, max) + '</span>').join('') + (col.garrison.length ? '' : '<span class="grey slotNote">' + tr('Nobody yet.') + '</span>') + '</div>';
     // the hint and Split beside the rows (only with a Leader in the town: without one the line under the garrison takes its
     // place, so the rows keep their two lines and the picture its height)
     if (l) html += '<div class="tActs" data-row="troops">' + Troops.hint(at, armyOf) + '</div>';
@@ -481,7 +501,7 @@ const ColonyUI = (() => {
     if (!r.ok && freshOf(col, key)) return r.today ? '<p class="grey">' + tr('Level {n}: tomorrow at the earliest.', { n: lvl }) + '</p>' : '<p class="grey">' + tr('Level {n}', { n: lvl }) + ': ' + Txt.why(r) + '</p>';
     if (r.ok) return '<div class="decide best"><span class="lead">' + what + '</span><span class="cost">' + costHtml(r.cost) + '</span><button class="btn primary" data-act="build" data-key="' + key + '">' + (col.b[key] ? tr('Raise to level {n}', { n: lvl }) : tr('Build')) + '</button></div>';
     const cost = buildCost(col, key);
-    return '<div class="decide"><span class="lead">' + what + (cost && B.levels.length && !r.missing ? ' · ' + costHtml(cost) : '') + '</span></div><p class="warn">' + Txt.why(r) + '</p>' + (r.go ? '<div class="decide">' + goBtn(r.go) + '</div>' : '');
+    return '<div class="decide"><span class="lead">' + what + (cost && B.levels.length && !r.missing ? ' · ' + costHtml(cost) : '') + '</span></div><p class="warn">' + Txt.why(r) + '</p>' + (r.go ? '<div class="decide">' + goBtns(r) + '</div>' : '');
   }
 
   // session 15c (the owner's note 4): the top level — a settlement's says so, and (chapter 3 on) the way to a town
@@ -498,7 +518,7 @@ const ColonyUI = (() => {
     let html = cardHead(col, key, lvl ? tr('Tonight: +{n} {mol}', { n: e ? e.made : 0, mol: Txt.molName(P.makes) }) : effect(col, key, 1));
     if (lvl && e && e.short.length) {
       const way = wayToAtom(e.short[0], col);
-      html += '<div class="decide best warn"><span class="lead warn">' + shortText(e) + ' ' + Txt.why(way) + '</span>' + goBtn(way.go) + '</div>';
+      html += '<div class="decide best warn"><span class="lead warn">' + shortText(e) + ' ' + Txt.why(way) + '</span>' + goBtns({ go: way.go, missing: { [e.short[0]]: 1 } }) + '</div>';
     } else if (lvl && e && e.dry) html += dryHtml(col, e);
     html += buildRow(col, key);
     // session 11e: after a pulse that makes the water murky the Algae Garden makes less (sim/habitat.js gardenMult)
@@ -554,8 +574,8 @@ const ColonyUI = (() => {
     if (max > 0 && safe < max) html += '<p class="' + (n > safe ? 'warn' : 'grey') + '">' + tr('Max keeps {n} Sugar to start a settlement; tap Max again to spend it too.', { n: keepS }) + '</p>';
     if (r.ok && max > 0) html += '<div class="decide"><button class="btn primary" data-act="hire" data-tier="' + t + '" data-n="' + n + '"' + (v ? ' data-v="' + v + '"' : '') + (n < 1 ? ' disabled' : '') + '>' + tr('Hire {n}', { n: '<span data-hire-n>' + n + '</span>' }) + '</button>' + evoBtn(t) + '</div>';
     // (session 9a: never End day where Hire just was — a double tap ended the day; End day stays on the map's tools)
-    else if (!(r.floor && fl)) html += '<p class="' + (r.o2 ? 'warn' : 'grey') + '">' + Txt.why(r) + '</p><div class="decide">' + (r.go && r.go.kind === 'endDay' ? '' : goBtn(r.go)) + evoBtn(t) + '</div>';
-    else html += '<div class="decide">' + goBtn(r.go, Txt.building('garden')) + evoBtn(t) + '</div>';
+    else if (!(r.floor && fl)) html += '<p class="' + (r.o2 ? 'warn' : 'grey') + '">' + Txt.why(r) + '</p><div class="decide">' + goBtns(r, { noEnd: true }) + evoBtn(t) + '</div>';
+    else html += '<div class="decide">' + goBtns(r, { label: Txt.building('garden') }) + evoBtn(t) + '</div>';
     if (evoLater(t)) html += '<p class="grey">' + Txt.why(canEvolve(t, 'env')) + '</p>';
     // session 12b: Flora's Nests photosynthesise (KINGDOMS.flora.trait.nestSugar)
     const ns = KINGDOMS[G.kingdom].trait.nestSugar;
@@ -621,7 +641,7 @@ const ColonyUI = (() => {
         else if (st.st === 'wait') line = r.today ? tr('tomorrow') : tr('short of {missing}', { missing: costHtml(r.missing) });
         else line = Txt.why(r);
         html += '<button class="hallCell st-' + st.st + (st.up ? ' up' : '') + '" data-act="card" data-key="' + k + '">' + bldPic(col, k, 36, st.st !== 'built') +
-          '<span class="tbTxt"><b>' + bName(k, st.lvl) + '</b><small>' + line + '</small></span></button>';
+          '<span class="tbTxt"><b>' + bName(k, st.lvl) + '</b><small>' + line + '</small>' + (BUILDINGS[k].tier ? nestTol(BUILDINGS[k].tier) : '') + '</span></button>';
       }
       html += '</div>';
     }
@@ -662,10 +682,12 @@ const ColonyUI = (() => {
   // ── the Leader Incubator ──
   function incubatorCard(col) {
     let html = cardHead(col, 'incubator', tr('Hatches a second Leader.'));
-    if (!col.b.incubator) return html + buildRow(col, 'incubator');
+    if (!col.b.incubator) return html + buildRow(col, 'incubator') +
+      // (owner's notes 2: the Leader's own price said before the Incubator takes the Sugar, so both can be paid in one day)
+      '<p class="grey">' + tr('The Leader can hatch the same day, for {cost} more.', { cost: costHtml(LEADER_HIRE) }) + '</p>';
     const r = canHireLeader(col);
-    html += '<div class="decide">' + (r.ok ? '<button class="btn primary" data-act="leader">' + tr('Hatch a second Leader') + '</button><span class="cost">' + costHtml(r.cost) + '</span>'
-      : '<span class="grey">' + Txt.why(r) + '</span>' + goBtn(r.go)) + '</div>';
+    html += '<div class="decide' + (r.ok ? ' best' : '') + '">' + (r.ok ? '<span class="cost">' + costHtml(r.cost) + '</span><button class="btn primary" data-act="leader">' + tr('Hatch a second Leader') + '</button>'
+      : '<span class="grey">' + Txt.why(r) + '</span>' + goBtns(r)) + '</div>';
     // session 11h: once it has hatched, where the new Leader is and how it gets an army (the playtest: a child was stuck)
     const fresh = G.leaders.find((x) => x !== G.leaders[0] && !x.army.some((s) => s.n > 0));
     if (fresh && !r.ok) html += '<p class="ok">' + tr('{name} has hatched next to the capital, with no army yet. Walk it into the capital, then tap a stack of the garrison to give it creatures.', { name: esc(tr(fresh.name)) }) + '</p>';
@@ -732,11 +754,11 @@ const ColonyUI = (() => {
     if (listTab === 'gar') {
       const st = c.garrison.filter((s) => s.n > 0);
       if (!st.length) return '<span class="grey">' + tr('Nobody yet.') + '</span>';
-      return st.slice(0, 4).map((s) => '<span class="nowrap cu">' + Troops.unitPic(s.u, 26) + '<b>' + s.n + '</b></span>').join('') + (st.length > 4 ? '<span class="grey">+' + (st.length - 4) + '</span>' : '');
+      return st.slice(0, 4).map((s) => '<span class="nowrap cu">' + Troops.unitPic(s.u, 26) + '<b>' + fmtStack(s.n) + '</b></span>').join('') + (st.length > 4 ? '<span class="grey">+' + (st.length - 4) + '</span>' : '');
     }
     const nests = [1, 2, 3, 4, 5].filter((t) => c.b['nest' + t]);
     if (!nests.length) return '<span class="grey">' + tr('no Nests') + '</span>';
-    return nests.map((t) => '<span class="nowrap cu">' + Troops.unitPic(nestUnitId(t), 26) + '<b' + (c.avail[t] ? '' : ' class="grey"') + '>' + (c.avail[t] || 0) + '</b>&nbsp;<small>' + tr('+{n} a week', { n: nestGrowth(c, t) }) + '</small></span>').join('');
+    return nests.map((t) => '<span class="nowrap cu">' + Troops.unitPic(nestUnitId(t), 26) + '<b' + (c.avail[t] ? '' : ' class="grey"') + '>' + (c.avail[t] || 0) + '</b>&nbsp;<small>' + tr('+{n} a week', { n: nestGrowth(c, t) }) + '</small>' + nestTol(t) + '</span>').join('');
   }
 
   // ── a settlement: will it live through the catastrophe (its advice line) ──
@@ -791,10 +813,12 @@ const ColonyUI = (() => {
       '<button class="btn primary" data-act="landSwap">' + tr('Take the land settlers') + '</button></div>';
     // (session 9a: the advice's End day is a plain button that wakes up ARM_MS after the window is drawn, so a double
     // tap on the Hire or Build that stood in its place does not end the day)
-    if (b.act === 'endDay') return '<div class="decide best tAdvice toastClear"><span class="lead">' + b.text + '</span><button class="btn endArm" data-act="endDay" data-arm disabled>' + b.btn + '</button></div>';
+    // (a shortage: the Exchange beside the advice's own way, as on every card — owner's notes 2)
+    const ex = b.missing && !(b.go && b.go.kind === 'exchange') ? goBtn(tradeWay(b.missing)) : '';
+    if (b.act === 'endDay') return '<div class="decide best tAdvice toastClear"><span class="lead">' + b.text + '</span>' + ex + '<button class="btn endArm" data-act="endDay" data-arm disabled>' + b.btn + '</button></div>';
     return '<div class="decide best tAdvice toastClear"><span class="lead">' + b.text + '</span>' +
       (b.act ? '<button class="btn primary" data-act="' + b.act + '"' + (b.key ? ' data-key="' + b.key + '"' : '') + (b.tier ? ' data-tier="' + b.tier + '" data-n="' + b.n + '"' : '') + (b.v ? ' data-v="' + b.v + '"' : '') + (b.to ? ' data-to="' + b.to + '"' : '') + '>' + b.btn + '</button>'
-        : b.go ? goBtn(b.go, b.btn) : '') + '</div>';
+        : (b.go ? goBtn(b.go, b.btn) : '') + ex) + '</div>';
   }
 
   // ── the window ──
@@ -983,5 +1007,5 @@ const ColonyUI = (() => {
   };
 
   // best(col): the town screen's best action now (tools/newbie-check.js reads it too)
-  return { go, goLabel, goBtn, drawPics, statsLine, best: (col) => best(col || capital(), tonight().plan) };
+  return { go, goLabel, goBtn, goBtns, drawPics, statsLine, best: (col) => best(col || capital(), tonight().plan) };
 })();

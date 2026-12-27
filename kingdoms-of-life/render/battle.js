@@ -933,7 +933,7 @@ const BattleRender = (() => {
     ctx.fillStyle = PH_COLOR[s.body] || PH_COLOR.neutral;
     ctx.strokeStyle = s.body === 'limestone' ? PH_COLOR.neutral : 'rgba(10,15,25,0.9)'; ctx.lineWidth = s.body === 'limestone' ? 3 : 1.5;
     ctx.beginPath(); ctx.arc(dx, dy, dot, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    const txt = String(Math.max(0, n));
+    const txt = fmtStack(Math.max(0, n));
     const fs = Math.max(12, Math.round(R * 0.42));
     ctx.font = '700 ' + fs + 'px "Segoe UI", Arial, sans-serif';
     const w = ctx.measureText(txt).width + fs * 0.6, h = fs * 1.25;

@@ -123,7 +123,7 @@ const ClimateUI = (() => {
     const h = flows && flows.sugar && flows.sugar.hungry;
     if (!h || !h.length) return '';
     return '<p class="warn">' + bowl() + ' ' + tr('Tonight the Sugar will not feed {list}: they will be hungry, −{n} Attack.', { list: h.map(eaterName).join(', '), n: HUNGRY_ATT }) + '</p>' +
-      (sugarGo() ? '<div class="decide">' + ColonyUI.goBtn(sugarGo()) + '</div>' : '');
+      (sugarGo() ? '<div class="decide">' + ColonyUI.goBtns({ go: sugarGo(), missing: { sugar: 1 } }) + '</div>' : '');
   }
   // the end of the day: who ate how much, then who is hungry (a warn toast that leads to Sugar)
   function dayToast(w) {

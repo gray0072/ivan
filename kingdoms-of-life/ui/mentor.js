@@ -825,10 +825,8 @@ const Mentor = (() => {
     if (st.id === 'dry') {
       const w = dryWay(dryCond());
       if (!w) return { text: tr(st.text, { unit: '—' }), go: () => UI.open('survival') };
-      // session 12h: the variant's mark only when that variant is what makes it live there (Water Saving ☀); Hylonomus
-      // lives on dry land by its egg, so "Hylonomus ❄" (Cold Tolerance, the variant opened first) read as "cold"
-      const U = UNITS[w.u], vTol = w.v === 'env' && U.variants && U.variants.env ? ADAPTATIONS[U.variants.env].tol : null;
-      return nestWay(w, tr(st.text, { unit: vTol && dryCond().includes(vTol) ? Txt.stack({ u: w.u, v: w.v }) : Txt.unit(w.u) }), 'garrison', left);
+      // (session 12h named a variant without its mark when the mark was another condition; now a mark has all the signs)
+      return nestWay(w, tr(st.text, { unit: Txt.stack({ u: w.u, v: w.v }) }), 'garrison', left);
     }
     if (st.id === 'dryHome') {
       const text = tr(st.text, { n: SETTLE_MIN, have: homeDry() });
@@ -850,7 +848,7 @@ const Mentor = (() => {
     }
     if (st.id === 'acid') {
       const c = acidRisk()[0], b = biomeAt(c.x, c.y), cond = [...new Set(BIOMES[b].cond.concat(condAfter(b)))], w = wayToLive(cond);
-      const unit = w ? Txt.stack({ u: w.u, v: w.v }) : tr('Acid Resistance');
+      const unit = w ? Txt.stack({ u: w.u, v: w.v }) : CONDITIONS.acid.icon;
       const text = tr(st.text, { biome: Txt.biome(b), unit });
       if (!w) return { text, go: () => UI.open('colony', { col: c }) };
       if (w.kind === 'hire' && cap.b['nest' + w.tier]) {
@@ -909,7 +907,7 @@ const Mentor = (() => {
         const tier = [1, 2].find((t) => cap.b['nest' + t] && (cap.avail[t] || 0) > 0), atHome = l.x === cap.x && l.y === cap.y;
         if (tier && atHome) return nestWay({ kind: 'hire', tier, v: evoOpened(tier)[0] }, tr('Hire more creatures: the guard of the Whale Pump is strong'));
         if (tier) return walk(cap, tr('Go home and hire more creatures: the guard of the Whale Pump is strong'));
-        return { text: tr('The guard of the Whale Pump is strong: more creatures hatch on day {d}', { d: weekOf(G.day) * DAYS_PER_WEEK + 1 }), dom: '#endDay', go: () => Play.endDay() };
+        return { text: tr('The guard of the Whale Pump is strong: more creatures hatch on day {d}', { d: weekOf(G.day) * DAYS_PER_WEEK + 1 }), dom: '#endDay', wait: 'week', go: () => Play.endDay() };
       }
       return walk(u);
     }
@@ -968,15 +966,14 @@ const Mentor = (() => {
     // (session 13h: the settlers are in another Leader's army: that Leader goes, its path drawn to the site)
     if (p && p.leader !== l && (st.id === 'drink' || st.id === 'settle4')) {
       const g = { kind: 'pick', l: p.leader.id, name: p.leader.name, tx: p.site.x, ty: p.site.y };
-      return { text: tr('Send {name}: the settlers for the {biome} are in its army', { name: esc(tr(p.leader.name)), biome }), tile: tileOf(p.leader), go: () => ColonyUI.go(g) };
+      return { text: tr('Send {name}: the settlers for the {biome} are in its army', { name: esc(tr(p.leader.name)), biome }), tile: tileOf(p.leader), fix: g, go: () => ColonyUI.go(g) };
     }
     if (st.id === 'calendar') return { text: tr(st.text), dom: '#cWx', go: () => UI.open('monsoon') };
     if (st.id === 'reeds') return walk(objectById('srcReeds'));
     if (st.id === 'mud') return walk(objectById('srcMud'));
     if (st.id === 'home4') {
       if (!p) return { text: tr(st.text, { n: need, biome, unit: '—' }), go: () => UI.open('survival') };
-      const U = UNITS[p.u], vTol = p.v === 'env' && U.variants && U.variants.env ? ADAPTATIONS[U.variants.env].tol : null;
-      const unit = vTol && p.cond.includes(vTol) ? Txt.stack({ u: p.u, v: p.v }) : Txt.unit(p.u);
+      const unit = Txt.stack({ u: p.u, v: p.v });
       return nestWay(p, tr(st.text, { n: need, biome, unit }), undefined, need - p.army - p.garrison);
     }
     // the settlers wait in the capital, or the army has creatures that cannot go there: the Leader swaps at home first
@@ -1018,7 +1015,7 @@ const Mentor = (() => {
           // (session 14h, the chapter 5 playtest: the Reptiles waited 19 days at this line, three weeks of new settlers,
           // while the Leader Incubator stood unbuilt: the wait offers the second Leader, who can settle another biome)
           const d = weekOf(G.day) * DAYS_PER_WEEK + 1;
-          if (G.leaders.length < LEADERS_MAX && cap.builtDay !== G.day && (cap.b.incubator ? canHireLeader(cap).ok : canBuild(cap, 'incubator').ok))
+          if (G.leaders.length < LEADERS_MAX && (cap.b.incubator ? canHireLeader(cap).ok : canBuild(cap, 'incubator').ok))
             return town(cap.b.incubator ? tr('Settlers hatch on day {d}. Meanwhile: hatch a second Leader', { d }) : tr('Settlers hatch on day {d}. Meanwhile: build the Leader Incubator', { d }), () => ColonyUI.go({ kind: 'build', key: 'incubator' }));
           // (session 14h: Flora waited 40 days here and opened the next biome's variant on the last day: the wait opens it)
           const p2 = homePlan(survivingBiomes().concat(p.biome));
@@ -1028,8 +1025,8 @@ const Mentor = (() => {
           }
           // (a guard the army never beats now that starves in the dark week: the line says the day the site is free)
           const sd = est.wins === 0 && typeof starveDayOf === 'function' ? starveDayOf(g) : null;
-          if (sd && sd > G.day) return { text: tr('The guard of the site is too strong: it starves in the dark on day {d}, then the site is free', { d: sd }), dom: '#endDay', go: () => Play.endDay() };
-          return { text: tr('The guard of the site is strong: more settlers hatch on day {d}', { d }), dom: '#endDay', go: () => Play.endDay() };
+          if (sd && sd > G.day) return { text: tr('The guard of the site is too strong: it starves in the dark on day {d}, then the site is free', { d: sd }), dom: '#endDay', wait: 'week', go: () => Play.endDay() };
+          return { text: tr('The guard of the site is strong: more settlers hatch on day {d}', { d }), dom: '#endDay', wait: 'week', go: () => Play.endDay() };
         }
         if (atHome) return nestWay(Object.assign({}, p, { kind: 'hire' }), tr('Hire more settlers: the guard of the site is strong'));
         return walk(cap, tr('Go home and hire more settlers: the guard of the site is strong'));
