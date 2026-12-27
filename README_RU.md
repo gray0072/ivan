@@ -80,7 +80,7 @@
       <p><a href="https://gray0072.github.io/ivan/yacht/"><b>▶ Играть</b></a> · <a href="yacht/">Исходники</a> · <sub>2026-11-03</sub></p>
     </td>
     <td width="50%" valign="top">
-      <a href="https://gray0072.github.io/ivan/city-builder/"><img src="city-builder/screenshot.png" alt="Скриншот City Builder"></a>
+      <a href="https://gray0072.github.io/ivan/city-builder/"><img src="city-builder/docs/showcase.gif" alt="Скриншот City Builder"></a>
       <h3><img src="city-builder/icon.svg" alt="" width="28" height="28" align="center"> City Builder</h3>
       <p>Градостроитель: прокладывайте дороги, стройте дома, магазины и фабрики, заботьтесь о жителях и смотрите, как домики вырастают в многоэтажки. Превратите хутор в столицу, тушите пожары, сдерживайте весенние наводнения и находите выход из любой ошибки.</p>
       <p><code>Стратегия</code> <code>Строительство</code></p>

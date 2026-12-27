@@ -80,7 +80,7 @@
       <p><a href="https://gray0072.github.io/ivan/yacht/"><b>▶ Spela</b></a> · <a href="yacht/">Källkod</a> · <sub>2026-11-03</sub></p>
     </td>
     <td width="50%" valign="top">
-      <a href="https://gray0072.github.io/ivan/city-builder/"><img src="city-builder/screenshot.png" alt="Skärmbild från City Builder"></a>
+      <a href="https://gray0072.github.io/ivan/city-builder/"><img src="city-builder/docs/showcase.gif" alt="Skärmbild från City Builder"></a>
       <h3><img src="city-builder/icon.svg" alt="" width="28" height="28" align="center"> City Builder</h3>
       <p>Ett stadsbyggarspel: bygg vägar, hus, affärer och fabriker, håll invånarna glada och se stugorna växa till höghus. Låt ett torp bli huvudstaden, släck bränder, stoppa vårfloden och hitta vägen ut ur varje misstag.</p>
       <p><code>Strategi</code> <code>Bygga</code></p>

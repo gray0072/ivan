@@ -502,16 +502,17 @@ function monthStep() {
     delete city.goal;
     run.statsDirty = true;                     // a bigger title draws more people
     const m = MILESTONES[city.milestone];
-    const record = !Storage.counts(city) ? null : Storage.recordMilestone(city.difficulty, m.id, city.month, city.rescues);
+    const record = !Storage.counts(city) ? null : Storage.recordMilestone(city.mapKind, city.difficulty, m.id, city.month, city.rescues);
     GameEvents.emit('milestone', { index: city.milestone, months: city.month, record });
   }
-  if (Storage.counts(city)) Storage.recordPopulation(city.difficulty, st.population, city.rescues);
+  if (Storage.counts(city)) Storage.recordPopulation(city.mapKind, city.difficulty, st.population, city.rescues);
 
   growTrees();                                 // sim/nature.js
   mendSaved();                                 // sim/disasters.js
   countTroubles();
   wishMonth();
   festivalMonth(guests);                       // sim/festival.js
+  starMonth();                                 // sim/stars.js: once it is a Metropolis
   monthDisasters();
 }
 

@@ -82,7 +82,7 @@ An idea went in only with an answer to each of these: **what does the player dec
 
 **Old saves.** `stats.turnedAway` and `stats.draw` are filled with 0 on load; nothing else is stored. A rich old city stays rich. The records move to `cityBuilder.records.v2` (months under the new rules cannot be compared with the old ones; the old key is left alone and not shown — decision D2).
 
-**Tried before it is built.** `tools/whatif/arrivals.js` is this section as a prototype in the bot (`node city-builder/tools/bot.js --seeds 3 --months 480 --eval @city-builder/tools/whatif/arrivals.js`). With these start values, medium, 3 seeds:
+**Tried before it is built.** A prototype in the bot was this section (its file went when S1 was built). With these start values, medium, 3 seeds:
 
 | Profile | Village | Town | City | Metropolis | Real min | Money at Metropolis | Last month money was short |
 |---|---|---|---|---|---|---|---|

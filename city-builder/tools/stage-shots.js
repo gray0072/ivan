@@ -10,7 +10,7 @@
 // A steps file for tools/cdp.js — run it from the repo's root and read every PNG:
 //
 //   node --experimental-websocket tools/cdp.js city-builder/tools/stage-shots.js <out-dir> --port 9341 --limit 240
-//   SETS=desktop,phone,small,portrait,troubles,ways,titles,earn,tall,wishes,land,fires,festivals …    (only some of the groups)
+//   SETS=desktop,phone,small,portrait,troubles,ways,titles,earn,tall,wishes,land,fires,festivals,stars,places …    (only some of the groups)
 //   tools: every tool of the bar is pressed in a new city and in a late one, by mouse and by finger, and must be in the hand
 //   earn (session E1): the cards of a harbour, a hotel, an office and a factory in every state, the ghosts with what they would earn, the
 //   shore and a university's reach tinted, the budget with its two rows; and by hand: a harbour from its tool to the money
@@ -27,6 +27,9 @@
 //   EN, RU and SV at 740 × 360 and 390 × 844; and by hand: no key presses it, a tap leads to the place, the card, the ghost
 //   festivals (session F1): the hall's card in every state of a festival, each of the three on the map, the People card that tells of them, in
 //   EN, RU and SV at 740 × 360 and 390 × 844; and by hand: no key holds one, one tap does, and the map goes to its place
+//   stars (session S6): the other side of the title card in every state of the five stars, the line under the bar, the messages, the dialog of
+//   the Metropolis, the end, the records table of the menu full and with one city, in EN, RU and SV at 740 × 360 and 390 × 844; and by hand
+//   places: on an upright phone a tall card, an alert and a message each have their place: a flood, a festival's words, a trouble's sign
 //   ways: the way-out card by hand, with a mouse and with a finger: it opens by itself once and over nothing, a key spends
 //   nothing, a tap does what the button says, also on credit; a building is moved, undone, closed; Show it leads to the crowded service
 //   TABS=6 …         so many tabs of the one Chrome check the parts of the groups at the same time (1: one after the other)
@@ -43,7 +46,7 @@ const { saveAt } = require('./bot');
 const { placeHarbour } = require('./sim-load');
 
 const STAGES = [['village', 7], ['town', 40], ['city', 100], ['bigcity', 170], ['metropolis', 245], ['late', 285]];
-const SETS = (process.env.SETS || 'tools,desktop,phone,small,portrait,troubles,ways,titles,earn,tall,wishes,land,fires,festivals').split(',');
+const SETS = (process.env.SETS || 'tools,desktop,phone,small,portrait,troubles,ways,titles,earn,tall,wishes,land,fires,festivals,stars,places').split(',');
 const LANGS = (process.env.LANGS || 'en,ru,sv').split(',');
 const MIN_TARGET = 40;
 const ONLY_FAILS = process.env.SHOTS === 'fails';
@@ -76,6 +79,7 @@ const AUDIT = `(() => {
   const banner = document.getElementById('banner'), said = banner && shown(banner) && getComputedStyle(banner).opacity !== '0' && banner.textContent.trim() ? rect(banner) : null;
   if (said && said.height > 150) over.push('the banner is ' + Math.round(said.height) + ' px high');
   if (said && card) { const q = rect(card); if (said.left < q.right - 1 && q.left < said.right - 1 && said.top < q.bottom - 1 && q.top < said.bottom - 1) over.push('banner / ' + card.id); }
+  if (said) for (const e of boxes.filter((q) => ['alerts', 'steps', 'hud'].includes(q.id))) { const q = rect(e); if (said.left < q.right - 1 && q.left < said.right - 1 && said.top < q.bottom - 1 && q.top < said.bottom - 1) over.push('banner / ' + e.id); }
   // a greyed tool says why (🔒 and a title, or no place): with a price on it, it can be built and must not look closed
   const grey = [...document.querySelectorAll('.tool.locked')].filter((e) => shown(e) && e.querySelector('.price').textContent.includes('$')).map((e) => e.dataset.tool || e.textContent.trim().slice(0, 20));
   return { min: Math.round(min), who, grey: grey.slice(0, 6), cut: cut.slice(0, 6), off, over, scroll: card ? Math.max(0, card.scrollHeight - card.clientHeight) : 0 };
@@ -547,7 +551,7 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
   // every tool of the bar, pressed as a player does: it is in the hand after it (or says that there is no place for it)
   const everyTool = async (touch) => {
     const p = 'x-' + (touch ? 'finger' : 'mouse');
-    if (touch) await phone(844, 390); else await desktop(1366, 800);
+    if (touch) await phone(844, 390); else { await desktop(1366, 800); await send('Emulation.setEmitTouchEventsForMouse', { enabled: false }); }      // a phone may have been in this tab
     for (const stage of ['new', 'late']) {
       if (stage === 'new') await start('en'); else await open(stage, 'en');
       const tools = await ev(`TOOLS.filter((t) => unlocked(t) && !taken(t) && !(BUILDINGS[t] && noShore(t)))`);
@@ -1132,6 +1136,121 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
     if (part('festivals/mouse')) await festivalsByHand(false);
     if (part('festivals/touch')) await festivalsByHand(true);
   }
+
+  // ----- session S6: the five stars -----
+  // every kind of map and level with its longest figures
+  const RECORDS = `JSON.stringify(Object.fromEntries(MAP_KINDS.map((k, i) => [k, Object.fromEntries(DIFFICULTY_ORDER.map((d, j) => [d, Object.assign(Object.fromEntries(MILESTONES.slice(1, (i + j) % 3 === 2 ? 4 : 7).map((m, n) => [m.id, [5, 23, 71, 143, 227, 347][n] + j])), { maxPop: 21433 }, (i + j) % 3 === 2 ? {} : { stars: 1 + (i + j) % 5, helped: { capital: 1 } })]))])))`;
+  // the five as they are to be shown: [met, stop] of each
+  const five = (list) => `starStates = () => { const lim = DIFFICULTY[city.difficulty].stars; return ${JSON.stringify(list)}.map(([now, met, stop], i) => ({ star: STARS[i], now, met: !!met, stop: stop || '', need: [lim.fast, STAR_HAPPY, STAR_TREES, STAR_SAFE_MONTHS, lim.rich][i] })); }`;
+  const STATES = {
+    none: [[239, 0, 'late'], [79, 0], [124, 0], [0, 0], [-12480, 0, 'tax']],
+    some: [[211, 1], [88, 1], [377, 0], [44, 0], [23870, 0]],
+    all: [[211, 1], [93, 1], [1402, 1], [60, 1], [124400, 1]],
+    helped: [[299, 0, 'helped'], [88, 1], [377, 0], [44, 0], [23870, 0, 'helped']]
+  };
+  const starsAt = async (p, w, h, lang) => {
+    if (w > 1000) await desktop(w, h); else await phone(w, h);
+    await menu(lang);
+    for (const [name, recs] of [['records', RECORDS], ['record', `'{"river":{"medium":{"village":5,"maxPop":77}}}'`]]) {
+      await ev(`localStorage.setItem(RECORDS_KEY, ${recs}); Screens.renderMenu(); document.getElementById('records').scrollIntoView({ block: 'start' })`);
+      await sleep(300);
+      await take(p + '-' + name);
+      if (await ev(`(() => { const a = document.getElementById('menu'); return a.scrollWidth > a.clientWidth + 1; })()`)) fail(p + '-' + name + ': the table is wider than the menu');
+    }
+    await ev(`localStorage.removeItem(RECORDS_KEY)`);
+    for (const stage of ['metropolis', 'capital']) {
+      await open('metropolis', lang);
+      if (stage === 'capital') await ev(`city.milestone = 6; city.titledAt[6] = city.month`);
+      for (const name in STATES) {
+        await ev(`closeCards(); ${five(STATES[name])}; city.stars = { held: starStates().filter((s) => s.met).map((s) => s.star.id), told: {} }; city.month++; Hud.refresh(); Title.open('stars')`);
+        await sleep(300);
+        await take(p + '-' + stage + '-' + name, { fits: true });
+        if (name !== 'none' && name !== 'all') continue;
+        await ev(`closeCards(); GameEvents.emit('${name === 'all' ? 'star' : 'starLost'}', { star: STARS[3], n: 4 })`);
+        await sleep(500);
+        await take(p + '-' + stage + '-' + name + '-told');
+        if (stage === 'capital' && await ev(`(document.querySelector('#steps .goal') === null || document.getElementById('steps').hidden) !== ${name === 'all'}`)) fail(p + ': the line of the next star, ' + name);
+      }
+      await ev(`Title.open('title')`);
+      await sleep(300);
+      await take(p + '-' + stage + '-title', { fits: true });
+    }
+    await ev(`closeCards(); Screens.showMilestone({ index: 5, months: 211, record: { best: 211, isNew: true } })`);
+    await sleep(400);
+    await take(p + '-dialog');
+    await ev(`Screens.showCapital({ index: 6, months: 281, record: { best: 281, isNew: true } }); document.getElementById('overlay').click()`);
+    await sleep(500);
+    await take(p + '-end');
+    if (await ev(`(() => { const b = document.getElementById('capContinue').getBoundingClientRect(); return b.bottom > innerHeight; })()`)) fail(p + '-end: its button is below the screen');
+  };
+  // by hand: from the title to the stars and back, each star to its place, a cell of the records
+  const starsByHand = async (finger) => {
+    if (finger) await phone(390, 844); else { await desktop(1366, 800); await send('Emulation.setEmitTouchEventsForMouse', { enabled: false }); }
+    const press = finger ? tap : click, p = 'stars ' + (finger ? 'finger' : 'mouse');
+    const is = async (text, js) => { const r = await ev(js); if (r === true) log(p + ': ' + text); else fail(p + ': ' + text + ' (' + JSON.stringify(r) + ')'); };
+    const on = async (css) => { const at = await ev(`(() => { const e = document.querySelector(${JSON.stringify(css)}); if (!e) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`); if (!at) { fail(p + ': no ' + css); return; } await press(at[0], at[1]); await sleep(350); };
+    await menu('en');
+    await ev(`localStorage.setItem(RECORDS_KEY, ${RECORDS}); Screens.renderMenu()`);
+    await on('#recordCells [data-record="plain hard"]');
+    await is('a tap on a city of the records shows its figures', `/Plain · Hard/i.test(document.getElementById('recordName').textContent) && document.querySelectorAll('#recordList li').length === Object.keys(Storage.records().plain.hard).filter((k) => k !== 'helped').length`);
+    await ev(`localStorage.removeItem(RECORDS_KEY)`);
+    await open('metropolis', 'en');
+    await on('#msBtn');
+    await is('the title opens the next title', `Title.isOpen && !document.querySelector('#title .star')`);
+    await on('#title .turn');
+    await is('its button turns the card to the five stars', `document.querySelectorAll('#title .star').length === 5`);
+    const was = await ev(`JSON.stringify([city.money, city.buildings.length])`);
+    await key(' ', 'Space'); await key('Enter', 'Enter');
+    await ev(`run.speed = 0`);
+    await is('a key presses none of them', `Title.isOpen && JSON.stringify([city.money, city.buildings.length]) === ${JSON.stringify(was)}`);
+    await on('#title [data-star="green"]');
+    await is('Green puts the trees in the hand', `Toolbar.tool === 'trees' && !Title.isOpen`);
+    for (const [id, text, js] of [['happy', 'Happy opens the residents', `People.isOpen`], ['rich', 'Rich opens the budget', `Budget.isOpen`], ['safe', 'Safe puts a station or a wall in the hand', `['fireStation', 'embankment'].includes(Toolbar.tool)`]]) {
+      await ev(`Toolbar.pick(null); closeCards(); Title.open('stars')`);
+      await sleep(200);
+      await on('#title [data-star="' + id + '"]');
+      await is(text, js);
+    }
+    await ev(`Toolbar.pick(null); closeCards(); city.milestone = 6; city.titledAt[6] = city.month; ${five(STATES.some)}; run.rev++; Hud.refresh()`);
+    await sleep(500);
+    await is('a Capital sees its next star under the bar', `/Next star/.test(document.getElementById('steps').textContent)`);
+    await on('#steps .goal');
+    await is('a tap on it opens the stars', `document.querySelectorAll('#title .star').length === 5`);
+  };
+  if (SETS.includes('stars')) {
+    if (part('stars/v-en')) await starsAt('v-en', 1366, 800, 'en');
+    for (const lang of LANGS) {
+      if (part('stars/s-' + lang)) await starsAt('s-' + lang, 740, 360, lang);
+      if (part('stars/p-' + lang)) await starsAt('p-' + lang, 390, 844, lang);
+    }
+    if (part('stars/mouse')) await starsByHand(false);
+    if (part('stars/touch')) await starsByHand(true);
+  }
+
+  // ----- an upright phone: a tall card, an alert and a message, each in its place -----
+  const placesAt = async (p, w, h, lang) => {
+    await phone(w, h);
+    await menu(lang);
+    await open('late', lang);
+    await ev(`(() => { ${PUT} city.told = Object.fromEntries(['debt', 'loss', 'burned', 'damaged', 'leaving', 'empty', 'helped', 'rising'].map((k) => [k, { at: 1e6, on: true }])); WayOut.watch = () => {}; })()`);
+    const cards = { people: `People.open()`, budget: `Budget.open()`, clinic: `Info.open(city.buildings.find((b) => b.type === 'clinic'))`, hall: `Info.open(standing('hall'))`, stars: `Title.open('stars')` };
+    // what goes on, and what is said of it
+    const cases = {
+      flood: ['startFlood(2);', `tr('🌊 Spring flood! The water is rising.')`],
+      festival: ['', `tr('The street fair is over. The cakes are all eaten!') + ' ' + tr('New residents: {n}.', { n: 1234 })`],
+      trouble: ['city.money = -640; city.debtMonths = 1;', `tr('Burnt down in a year: {n}. No fire station is near them.', { n: 12 })`]
+    };
+    for (const name in cards) for (const c in cases) {
+      await ev(`closeCards(); city.flood = null; city.money = 90000; city.debtMonths = 0; run.speed = 0; ${cases[c][0]} run.happyDirty = true; refreshStats(); Hud.refresh(); ${cards[name]}; Hud.showBanner(${cases[c][1]})`);
+      await sleep(500);
+      if (await ev(`getComputedStyle(document.getElementById('banner')).opacity !== '1' || !document.querySelector('.card:not([hidden])')`)) fail(p + '-' + name + '-' + c + ': the card or the message is not there');
+      await take(p + '-' + name + '-' + c);
+    }
+  };
+  if (part('places/s-ru')) await placesAt('places-s-ru', 390, 844, 'ru');
+  if (part('places/s-sv')) await placesAt('places-s-sv', 390, 844, 'sv');
+  if (part('places/l-en')) await placesAt('places-l-en', 360, 640, 'en');
+  if (part('places/l-ru')) await placesAt('places-l-ru', 360, 640, 'ru');
   return fails;
 };
 
@@ -1146,7 +1265,9 @@ const JOBS = {
   wishes: ['mouse', 'touch', ...LANGS.flatMap((l) => ['x-' + l, 'y-' + l]), ...(process.env.LANGS ? [] : ['z-ru', 'd-en'])],
   fires: ['mouse', 'touch', 'q-en', 'q-ru', 'r-ru', 'r-sv', 'w-ru'],
   festivals: ['mouse', 'touch', ...LANGS.flatMap((l) => ['j-' + l, 'k-' + l])],
-  land: ['n-en', 'm-en', 'm-ru', 'o-ru', 'o-sv', 'mouse', 'touch']
+  land: ['n-en', 'm-en', 'm-ru', 'o-ru', 'o-sv', 'mouse', 'touch'],
+  stars: ['mouse', 'touch', 'v-en', ...LANGS.flatMap((l) => ['s-' + l, 'p-' + l])],
+  places: ['s-ru', 's-sv', 'l-en', 'l-ru']
 };
 
 module.exports = async (api) => {

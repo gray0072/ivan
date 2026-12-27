@@ -39,5 +39,6 @@
   GameEvents.on('wish', () => once('wish', Sfx.wish));
   GameEvents.on('festival', () => once('festival', Sfx.festival));
   GameEvents.on('festivalOver', () => once('thanks', Sfx.thanks));
+  GameEvents.on('star', () => once('thanks', Sfx.thanks));      // (the loss of one makes no sound)
   GameEvents.on('wishDone', () => once('thanks', Sfx.thanks));
 })();

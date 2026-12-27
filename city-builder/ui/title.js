@@ -5,11 +5,13 @@
 // opens; on the right a button for each project: its price, what it does that the others do not, how much of it is
 // saved and in how many months the rest will be. A tap on one that is paid for starts it (a building: its ghost on the best free
 // lot, waiting for ✔; a level: the card of the building it grows from), on another makes it what the city saves for. After the
-// last title it shows the months of all of them. The figures come from sim/titles.js; game.js opens it and gives it onPlace and onShow.
+// last title it shows the months of all of them. From the Metropolis on the card has a second side, the five stars (sim/stars.js):
+// a button for each with its figure, what is missing, and the way to the place where it is won; the button beside the head turns
+// the card over. The figures come from sim/titles.js; game.js opens it and gives it onPlace, onShow and onStar.
 
 const Title = (() => {
   const card = document.getElementById('title');
-  let html = '', list = [];
+  let html = '', list = [], side = 'title', stars = [];
 
   const line = (cls, text) => '<span class="' + cls + '">' + text + '</span>';
   // the project's own line: what it does that the others do not
@@ -48,11 +50,41 @@ const Title = (() => {
       Object.keys(BUILDINGS).flatMap((k) => (BUILDINGS[k].levels || []).filter((l) => l.unlock === index))];
   }
 
+  // ----- the stars -----
+  const starCount = () => '⭐ ' + tr('{n} of {m}', { n: stars.filter((s) => s.met).length, m: STARS.length });
+  // the five in a row, those the city holds lit: the dialog of the Metropolis, the end of the game
+  function starStrip() {
+    return '<ul class="stars">' + starStates().map((s) => '<li class="' + (s.met ? 'held' : '') + '" title="' + tr(s.star.name) + '">' + s.star.icon + '</li>').join('') + '</ul>';
+  }
+  // the figure of a star, and what it needs (Fast has its limit in the words: two dates are too long for a line)
+  function starFigure({ star, now, need }) {
+    if (star.id === 'fast') return now === undefined ? '—' : durationText(now);
+    const f = star.id === 'rich' ? money : number;
+    return f(now) + ' / ' + f(need);
+  }
+  const STAR_TEXT = {
+    fast: (s) => tr('A Metropolis within {time}.', { time: durationText(s.need) }) + (s.stop === 'late' ? ' ' + tr('Too late here: try it in the next city.') : ''),
+    happy: () => tr('Average happiness: a low tax, and services with room for all.'),
+    green: () => tr('Grown trees. Plant new ones and keep the old.') + (city.planted && city.planted.length ? ' ' + tr('Young trees that still grow: {n}.', { n: number(city.planted.length) }) : ''),
+    safe: () => { const n = new Set([...unprotected(), ...floodReached()]).size; return tr('Months with nothing burnt down or flooded.') + (n ? ' ' + tr('Buildings in danger: {n}.', { n: number(n) }) : ''); },
+    rich: (s) => tr('Left over every month, at a tax of {tax} % or less.', { tax: STAR_RICH_TAX }) + (s.stop === 'tax' ? ' ' + tr('Your tax: {tax} %.', { tax: city.tax }) : '')
+  };
+  function starButton(s) {
+    const lost = s.stop === 'late' || s.stop === 'helped';
+    return '<button class="way star' + (s.met ? ' held' : '') + '" data-star="' + s.star.id + '" tabindex="-1"' + (s.star.id === 'fast' || lost ? ' disabled' : '') + '><i>' + s.star.icon + '</i><span class="body"><b><span>' + tr(s.star.name) + (s.met ? '<u> ✔</u>' : '') + '</span><em>' + starFigure(s) + '</em></b>' +
+      line('state', s.stop === 'helped' ? tr('On Hard not for a city that the region helped.') : STAR_TEXT[s.star.id](s)) + '</span></button>';
+  }
+
   function render() {
-    const next = nextTitle(), st = city.stats;
-    const head = (icon, text) => '<h2>' + icon + ' <span>' + text + '</span><button class="x" data-act="close" tabindex="-1" aria-label="' + tr('Close') + '">✖</button></h2>';
+    const next = nextTitle(), st = city.stats, two = starsOpen();
+    stars = two ? starStates() : [];
+    const turn = !two ? '' : side === 'stars' ? '<button class="turn" data-act="turn" tabindex="-1">🏛️ ' + (next ? tr('Title') : tr('Titles')) + '</button>' : '<button class="turn" data-act="turn" tabindex="-1">' + starCount() + '</button>';
+    const head = (icon, text) => '<h2>' + icon + ' <span>' + text + '</span>' + turn + '<button class="x" data-act="close" tabindex="-1" aria-label="' + tr('Close') + '">✖</button></h2>';
     let out;
-    if (!next) {
+    if (two && side === 'stars') {
+      list = [];
+      out = head('⭐', tr('Stars: {n} of {m}', { n: stars.filter((s) => s.met).length, m: STARS.length })) + '<div class="ways five">' + stars.map(starButton).join('') + '</div>';
+    } else if (!next) {
       const m = MILESTONES[city.milestone];
       list = [];
       out = head(m.icon, tr(m.name)) + '<p class="lead">' + tr('The last title of the game. The city goes on as long as you like.') + '</p>' + strip();
@@ -75,6 +107,8 @@ const Title = (() => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.act === 'close') { close(); return; }
+    if (b.dataset.act === 'turn') { Sfx.click(); open(side === 'stars' ? 'title' : 'stars'); return; }
+    if (b.dataset.star) { Title.onStar(b.dataset.star); return; }
     const p = list[+b.dataset.k];
     if (!p || p.done) return;
     if (p.stop) { Title.onShow(p.b); return; }
@@ -87,9 +121,10 @@ const Title = (() => {
     Title.onPlace({ type: p.type, x: at.x, y: at.y });
   });
 
-  function open() { html = ''; card.hidden = false; card.scrollTop = 0; render(); }
+  // `to`: 'title' or 'stars'; without it the next title, and when there is none any more, the stars
+  function open(to) { side = to || (nextTitle() ? 'title' : 'stars'); html = ''; card.hidden = false; card.scrollTop = 0; render(); }
   function close() { card.hidden = true; }
   function refresh() { if (!card.hidden) render(); }
 
-  return { open, close, refresh, strip, opens, onPlace: () => {}, onShow: () => {}, get isOpen() { return !card.hidden; } };
+  return { open, close, refresh, strip, starStrip, starFigure, opens, onPlace: () => {}, onShow: () => {}, onStar: () => {}, get isOpen() { return !card.hidden; } };
 })();

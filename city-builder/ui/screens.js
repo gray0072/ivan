@@ -107,6 +107,8 @@ const Screens = (() => {
     if (b) pickDifficulty(b.dataset.diff);
     const m = e.target.closest('[data-map]');
     if (m) pickMap(m.dataset.map);
+    const r = e.target.closest('[data-record]');
+    if (r) { recordAt = r.dataset.record.split(' '); renderRecords(); document.querySelector('#recordCells .on').focus(); }
     const s = e.target.closest('[data-sound]');
     if (s) { setSound(s.dataset.sound === 'on'); syncSound(); }
   });
@@ -129,17 +131,28 @@ const Screens = (() => {
     renderRecords();
   }
 
+  // The records: a cell for every kind of map and level that has some, with its highest title, the time to it and its stars; a tap
+  // on one shows all its figures under the table. Four kinds x three levels x six titles do not fit on a phone at once
+  let recordAt = null;           // the cell that is open: [kind, difficulty]
   function renderRecords() {
-    const all = Storage.records();
-    const rows = DIFFICULTY_ORDER.filter((d) => all[d] && Object.keys(all[d]).length);
-    document.getElementById('records').hidden = !rows.length;
-    // a record of a city the region had to help
-    const help = (r, id) => (r.helped && r.helped[id] ? ' 🤝' : '');
-    document.getElementById('recordsHelp').hidden = !rows.some((d) => all[d].helped && Object.keys(all[d].helped).length);
-    // a line for a title, a column for a level of difficulty: six titles do not fit side by side on a phone
-    const line = (name, id, text) => '<tr><td>' + name + '</td>' + rows.map((d) => '<td>' + (all[d][id] !== undefined ? text(all[d][id]) + help(all[d], id) : '—') + '</td>').join('') + '</tr>';
-    document.querySelector('#records thead').innerHTML = '<tr><th></th>' + rows.map((d) => '<th>' + tr(DIFFICULTY_NAMES[d]) + '</th>').join('') + '</tr>';
-    document.querySelector('#records tbody').innerHTML = MILESTONES.slice(1).map((m) => line(m.icon + ' ' + tr(m.name), m.id, durationText)).join('') + line('👥 ' + tr('Residents'), 'maxPop', number);
+    const all = Storage.records(), of = (k, d) => (all[k] && all[k][d] && Object.keys(all[k][d]).length ? all[k][d] : null);
+    const cells = MAP_KINDS.flatMap((k) => DIFFICULTY_ORDER.filter((d) => of(k, d)).map((d) => [k, d]));
+    document.getElementById('records').hidden = !cells.length;
+    if (!cells.length) return;
+    const last = city && cells.find(([k, d]) => k === city.mapKind && d === city.difficulty);     // at first that of the saved city
+    if (!recordAt || !of(...recordAt)) recordAt = last || cells[0];
+    const cell = (k, d) => {
+      const r = of(k, d), top = r && MILESTONES.filter((m) => r[m.id] !== undefined).pop();
+      return '<td>' + (r ? '<button class="cell' + (k === recordAt[0] && d === recordAt[1] ? ' on' : '') + '" data-record="' + k + ' ' + d + '"><b>' + (top ? durationText(r[top.id]) : number(r.maxPop)) + '</b><span>' + (top ? top.icon : '👥') +
+        (r.stars ? ' ⭐ ' + tr('{n} of {m}', { n: r.stars, m: STARS.length }) : '') + '</span></button>' : '—') + '</td>';
+    };
+    document.querySelector('#recordCells thead').innerHTML = '<tr><th></th>' + DIFFICULTY_ORDER.map((d) => '<th>' + tr(DIFFICULTY_NAMES[d]) + '</th>').join('') + '</tr>';
+    document.querySelector('#recordCells tbody').innerHTML = MAP_KINDS.filter((k) => cells.some((c) => c[0] === k)).map((k) => '<tr><td>' + tr(MAP_NAMES[k]) + '</td>' + DIFFICULTY_ORDER.map((d) => cell(k, d)).join('') + '</tr>').join('');
+    // one city's worth of figures; 🤝: a record of a city the region had to help
+    const r = of(...recordAt), line = (name, id, text) => (r[id] === undefined ? '' : '<li><span>' + name + '</span><b>' + text(r[id]) + (r.helped && r.helped[id] ? ' 🤝' : '') + '</b></li>');
+    document.getElementById('recordName').textContent = tr(MAP_NAMES[recordAt[0]]) + ' · ' + tr(DIFFICULTY_NAMES[recordAt[1]]);
+    document.getElementById('recordList').innerHTML = MILESTONES.slice(1).map((m) => line(m.icon + ' ' + tr(m.name), m.id, durationText)).join('') + line('👥 ' + tr('Residents'), 'maxPop', number) + line('⭐ ' + tr('Stars'), 'stars', (n) => tr('{n} of {m}', { n, m: STARS.length }));
+    document.getElementById('recordsHelp').hidden = !(r.helped && Object.keys(r.helped).length);
   }
 
   function showMilestone(e) {
@@ -161,6 +174,7 @@ const Screens = (() => {
       const text = { title: tr(next.name), n: number(next.pop), list: names };
       lines.push(next.all ? tr('Next: {title}, with {n} residents and all of these: {list}.', text) : needsOf(next).length > 1 ? tr('Next: {title}, with {n} residents and one of these: {list}.', text) : tr('Next: {title}, with {n} residents and this: {list}.', text));
     }
+    if (e.index === STAR_TITLE) lines.push(tr('And five stars to win from now on: tap the title to see how.') + Title.starStrip());
     document.getElementById('msUnlocks').innerHTML = lines.join('<br>');
     figures(document.getElementById('milestonePanel'), e);
     show('milestone');
@@ -196,7 +210,7 @@ const Screens = (() => {
     const box = (name, value) => '<div class="stat"><span>' + name + '</span><b>' + value + '</b></div>';
     document.getElementById('capCity').innerHTML = box(tr('Homes'), number(homes)) + (towers ? box(tr('Towers'), number(towers)) : '') + box(tr('Other buildings'), number(city.buildings.filter((b) => !b.ruin).length - homes)) +
       box(tr('People at work'), number(st.employed)) + box(tr('Happiness'), Math.round(averageHappiness()));
-    document.getElementById('capTitles').innerHTML = Title.strip();
+    document.getElementById('capTitles').innerHTML = Title.strip() + '<p class="starsHead">⭐ ' + tr('Stars: {n} of {m}', { n: starStates().filter((s) => s.met).length, m: STARS.length }) + '</p>' + Title.starStrip();
     figures(document.getElementById('capitalPanel'), ending);
     show('capital');
   }

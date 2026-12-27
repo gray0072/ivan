@@ -44,11 +44,12 @@ const Hud = (() => {
     set('msIcon', m.icon);
     // the residents are there and only the project is missing: the bar is full and says so
     const ready = !!next && st.population >= next.pop && !projectDone(next);
-    const name = tr(m.name), num = ready ? tr('needs a project') : next ? number(st.population) + ' / ' + number(next.pop) : '';
-    set('msName', name + (next ? ' · ' : ''));
+    const held = !next && city.stars ? '⭐ ' + tr('{n} of {m}', { n: city.stars.held.length, m: STARS.length }) : '';      // after the last title: the stars
+    const name = tr(m.name), num = ready ? tr('needs a project') : next ? number(st.population) + ' / ' + number(next.pop) : held;
+    set('msName', name + (num ? ' · ' : ''));
     set('msNum', num);
     // on a low, narrow screen a long text would push the bar into a second line: the title's icon stands for its name (styles.css)
-    const long = !!next && name.length + num.length > 20;
+    const long = !!next && name.length + num.length > 18;
     if (last.long !== long) { last.long = long; el('msBtn').classList.toggle('long', long); }
     if (last.ready !== ready) { last.ready = ready; el('msBtn').classList.toggle('ready', ready); }
     // an old city may have fewer residents than its title asks for today: its bar counts from nothing
@@ -87,8 +88,15 @@ const Hud = (() => {
     const b = el('banner');
     b.textContent = text;
     b.style.opacity = '1';
+    saying(true);
     clearTimeout(showBanner.t);
-    showBanner.t = setTimeout(() => { b.style.opacity = '0'; }, 2600);
+    showBanner.t = setTimeout(() => { b.style.opacity = '0'; showBanner.t = setTimeout(() => saying(false), 300); }, 2600);
+  }
+  // while a message is there a tall card on an upright phone is lower (body.said, styles.css): what was under the finger stays there
+  function saying(on) {
+    const card = document.querySelector('.card:not([hidden])'), at = card ? card.scrollTop : 0, h = card ? card.clientHeight : 0;
+    document.body.classList.toggle('said', on);
+    if (card && card.clientHeight !== h) card.scrollTop = at + h - card.clientHeight;
   }
 
   // everything is written again at the next update (another language, another city)

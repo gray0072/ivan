@@ -20,7 +20,6 @@ const TEXT_RU = {
   '<b>Mouse:</b> left click builds, drag draws roads, right drag or the arrow keys move the map, the wheel zooms. Keys: R road, H house, S shop, F factory, P park, B bulldozer, Space stops time, Esc pause.': '<b>Мышь:</b> левый щелчок строит, перетаскивание рисует дороги, правая кнопка или стрелки двигают карту, колесо приближает. Клавиши: R дорога, H дом, S магазин, F фабрика, P парк, B бульдозер, пробел останавливает время, Esc пауза.',
   '<b>Phone and tablet:</b> the game goes fullscreen. Tap to build, drag with one finger to move the map (or to draw a road with the road tool), pinch with two fingers to zoom. Big buildings ask for a ✔ before they are built.': '<b>Телефон и планшет:</b> игра открывается на весь экран. Нажми, чтобы строить, веди одним пальцем, чтобы двигать карту (или рисовать дорогу, если выбрана дорога), своди и разводи два пальца, чтобы приблизить. Большие здания строятся только после ✔.',
   '🏆 Records': '🏆 Рекорды',
-  'The fewest years and months to each title, and the biggest population.': 'За сколько лет и месяцев город получил каждое звание, и самое большое население.',
   'Easy': 'Лёгкая',
   'Medium': 'Средняя',
   'Hard': 'Трудная',
@@ -363,7 +362,7 @@ const TEXT_RU = {
   'One more: {name}': 'Построить ещё: {name}',
   '👥 {n} / {m}: too crowded': '👥 {n} / {m}: слишком тесно',
   'Visitors here: {n} / {m}': 'Посетителей тут: {n} / {m}',
-  '<b>Crowds:</b> a park, a shop, a school and a stadium have room for only so many visitors. A 👥 sign over one says that it is too crowded and makes people less happy than it could: upgrade it, or build one more nearby. People in big houses expect more than those in cottages.': '<b>Теснота:</b> в парке, магазине, школе и на стадионе хватает места не всем. Знак 👥 над зданием говорит, что там слишком тесно и оно радует людей меньше, чем могло бы: улучши его или построй рядом ещё одно. Жители больших домов хотят большего, чем жители домиков.',
+  '<b>Crowds:</b> a park, a shop, a school, a clinic and a stadium have room for only so many visitors. A 👥 sign over one says that it is too crowded and makes people less happy than it could: upgrade it, or build one more nearby. People in big houses expect more than those in cottages.': '<b>Теснота:</b> в парке, магазине, школе, клинике и на стадионе хватает места не всем. Знак 👥 над зданием говорит, что там слишком тесно и оно радует людей меньше, чем могло бы: улучши его или построй рядом ещё одно. Жители больших домов хотят большего, чем жители домиков.',
 
   // ---------- titles and the buildings of the city ----------
   'Big City': 'Большой город',
@@ -476,7 +475,7 @@ const TEXT_RU = {
   'No free place {w} × {h} on the shore: move or sell something there.': 'На берегу нет места {w} × {h}: что-нибудь там передвинь или снеси.',
   'no place': 'нет места',   // context: under a tool in place of its price: nowhere to build it
   'desks it fills in the offices: {n}': 'займёт столов в офисах: {n}',   // context: a school that becomes a university
-  '<b>What the city lives on:</b> taxes are not everything. A harbour on the shore sells what the factories make. Hotels live on guests, and guests come for sights: a stadium, a zoo, a TV tower … Offices give many clean jobs on one tile, but only near a university are all their desks filled.': '<b>На что живёт город:</b> не только на налоги. Порт на берегу продаёт то, что делают фабрики. Гостиницы живут на гостей, а гости едут к достопримечательностям: стадиону, зоопарку, телебашне … В офисах много чистой работы на одной клетке, но все столы заняты только рядом с университетом.',
+  '<b>What the city lives on:</b> taxes are not everything. A harbour on the shore sells what the factories make. Hotels live on guests, and guests come for sights: a stadium, a zoo, a TV tower … Offices give many clean jobs on one tile, but only near a university are all their desks filled. Tap the money to see it all and to set the <b>tax</b>: more money, but sadder people.': '<b>На что живёт город:</b> не только на налоги. Порт на берегу продаёт то, что делают фабрики. Гостиницы живут на гостей, а гости едут к достопримечательностям: стадиону, зоопарку, телебашне … В офисах много чистой работы на одной клетке, но все столы заняты только рядом с университетом. Нажми на деньги, чтобы увидеть всё это и выбрать <b>налог</b>: чем он выше, тем больше денег, но тем грустнее жители.',
 
   // ---------- the residents' wishes: the chip, the People card's line (said by people: short, as one speaks) ----------
   'Good news travels': 'Добрая слава',
@@ -605,7 +604,7 @@ const TEXT_RU = {
   'A hospital here: no apartment block to become a tower': 'Больница здесь: многоэтажек рядом нет, высоткам расти не из чего',
   'The hospital nearby does not work: no tower can grow here.': 'Больница рядом не работает: высотка здесь не вырастет.',
   'Needs a hospital nearby to become a tower.': 'Чтобы стать высоткой, нужна больница рядом.',
-  'Needs a hospital nearby to become a tower: the clinic can become one.': 'Чтобы стать высоткой, нужна больница рядом: ею может стать клиника.',
+  'Needs a hospital nearby to become a tower: the clinic can become one.': 'Для высотки нужна больница рядом: улучши клинику.',
   'Build a clinic': 'Построить клинику',
   'Show the clinic': 'Показать клинику',
   'Build a bridge': 'Построить мост',
@@ -616,7 +615,7 @@ const TEXT_RU = {
   'The land here is almost full: cross the river.': 'Земля здесь почти кончилась: иди за реку.',
   'The land here is almost full: grow taller with a hospital.': 'Земля здесь почти кончилась: расти вверх с больницей.',
   'Towers': 'Высотки',   // context: a figure of the finished city: how many towers of flats it has
-  '<b>Tall or wide:</b> where a hospital reaches, happy apartment blocks grow into towers with 100 residents each. Put it where the centre of your city should be. Or build bridges and a second town over the river: both ways lead to the Capital.': '<b>Вверх или вширь:</b> рядом с больницей счастливые многоэтажки вырастают в высотки, по 100 жителей в каждой. Ставь её там, где будет центр города. Или строй мосты и второй город за рекой: к столице ведут оба пути.',
+  '<b>Tall or wide:</b> where a hospital reaches, happy apartment blocks grow into towers with 100 residents each. Put it where the centre of your city should be. Or build a wide city, with bridges over the water: both ways lead to the Capital.': '<b>Вверх или вширь:</b> рядом с больницей счастливые многоэтажки вырастают в высотки, по 100 жителей в каждой. Ставь её там, где будет центр города. Или строй город вширь, с мостами через воду: к столице ведут оба пути.',
 
   // ---------- fires that grow (session S5) ----------
   'Burnt down in a year: {n}. No fire station is near them.': 'Сгорело за год: {n}. Пожарной части рядом с ними нет.',   // context: the banner when a building burns down: n buildings in the last twelve months
@@ -656,4 +655,31 @@ const TEXT_RU = {
   'We danced all night! Thank you!': 'Мы танцевали всю ночь! Спасибо!',
   'In {n} months': 'Через {n} мес.',   // context: the hall's button of the festivals: when the next one may begin
   '<b>Festivals:</b> on the card of the hall you can hold a street fair, a concert (it needs a stadium) or a City Day (it needs an amusement park, a zoo or a TV tower). For some months more people come, then the city rests. A festival now, a bigger one later, or save for the next title: you choose.': '<b>Праздники:</b> в карточке сельского совета или ратуши можно устроить ярмарку, концерт (для него нужен стадион) или День города (нужны луна-парк, зоопарк или телебашня). Несколько месяцев в город едет больше людей, потом он отдыхает. Праздник сейчас, праздник побольше позже или деньги на следующее звание — выбирать тебе.',
+  // ---------- S6: the five stars, the records ----------
+  'Fast city': 'Быстрый город',   // context: a star of the finished city: its Metropolis came soon
+  'Happy city': 'Счастливый город',   // context: a star of the finished city
+  'Green city': 'Зелёный город',   // context: a star of the finished city
+  'Safe city': 'Безопасный город',   // context: a star of the finished city
+  'Rich city': 'Богатый город',   // context: a star of the finished city
+  'Stars': 'Звёзды',   // context: the five stars of a finished city; a row of the records
+  'Stars: {n} of {m}': 'Звёзды: {n} из {m}',   // context: the head of the card with the five stars
+  '{n} of {m}': '{n} из {m}',   // context: after a star sign: how many of the five stars
+  'Title': 'Звание',   // context: a small button: back to the card of the next title
+  'Titles': 'Звания',   // context: a small button: the titles won so far
+  'A Metropolis within {time}.': 'Мегаполис не позже чем через {time}',   // context: the star Fast city; {time} is like 18 y 9 mo
+  'Too late here: try it in the next city.': 'Поздно: попробуй в новом городе.',
+  'Average happiness: a low tax, and services with room for all.': 'Среднее счастье: низкий налог и места для всех в парках и школах.',   // context: the star Happy city; beside it 80 / 85
+  'Grown trees. Plant new ones and keep the old.': 'Взрослые деревья. Сажай новые и береги старые.',   // context: the star Green city; beside it 210 / 400
+  'Young trees that still grow: {n}.': 'Ещё растут: {n}.',   // context: trees the player planted that do not count yet
+  'Months with nothing burnt down or flooded.': 'Месяцы без сгоревших и затопленных зданий.',   // context: the star Safe city; beside it 12 / 60
+  'Left over every month, at a tax of {tax} % or less.': 'Остаётся каждый месяц при налоге не выше {tax} %.',   // context: the star Rich city; beside it $12 000 / $24 000
+  'Buildings in danger: {n}.': 'В опасности зданий: {n}.',   // context: after the star Safe city: no fire station near, or in reach of a flood
+  'Your tax: {tax} %.': 'Твой налог: {tax} %.',
+  'On Hard not for a city that the region helped.': 'На сложном уровне — только без помощи области.',   // context: why the stars Fast and Rich cannot be won here
+  'Next star: {name}': 'Следующая звезда: {name}',   // context: the line under the bar; {name} is like Green city
+  '⭐ The city has won the star {name}! Stars: {n} of {m}': '⭐ Новая звезда: {name}! Звёзды: {n} из {m}',   // context: a message; {name} is like Green city
+  'The star {name} has gone for now. Stars: {n} of {m}': 'Звезда «{name}» пока погасла. Звёзды: {n} из {m}',   // context: a quiet message; it can be won again
+  '<b>Stars:</b> a Metropolis can win five stars: fast, happy, green, safe and rich. Tap the title to see what each one asks for. A star can go again and be won again; the records keep the most stars you had at once. Every kind of map and every difficulty has records of its own.': '<b>Звёзды:</b> мегаполис может получить пять звёзд: быстрый, счастливый, зелёный, безопасный и богатый город. Нажми на звание вверху, и увидишь, что нужно для каждой. Звезда может погаснуть, и её можно получить снова; в рекордах остаётся больше всего звёзд сразу. Рекорды свои у каждой карты и каждой сложности.',
+  'And five stars to win from now on: tap the title to see how.': 'И ещё пять звёзд: нажми на звание вверху, и увидишь, как их получить.',   // context: the dialog of the Metropolis; the five icons follow
+  'The fastest way to each title, the biggest population and the most stars at once. Tap a city to see its figures.': 'Самый быстрый путь к каждому званию, самое большое население и больше всего звёзд сразу. Нажми на город, чтобы увидеть его рекорды.',   // context: under the table of the records
 };

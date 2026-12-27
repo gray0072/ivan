@@ -80,7 +80,7 @@
       <p><a href="https://gray0072.github.io/ivan/yacht/"><b>▶ Play</b></a> · <a href="yacht/">Source</a> · <sub>2026-11-03</sub></p>
     </td>
     <td width="50%" valign="top">
-      <a href="https://gray0072.github.io/ivan/city-builder/"><img src="city-builder/screenshot.png" alt="City Builder screenshot"></a>
+      <a href="https://gray0072.github.io/ivan/city-builder/"><img src="city-builder/docs/showcase.gif" alt="City Builder screenshot"></a>
       <h3><img src="city-builder/icon.svg" alt="" width="28" height="28" align="center"> City Builder</h3>
       <p>A city-building game: lay roads, build houses, shops and factories, keep the residents happy and watch cottages grow into apartment blocks. Grow a hamlet into the Capital, put out fires, hold back spring floods and find the way out of every mistake.</p>
       <p><code>Strategy</code> <code>Building</code></p>

@@ -20,7 +20,6 @@ const TEXT_SV = {
   '<b>Mouse:</b> left click builds, drag draws roads, right drag or the arrow keys move the map, the wheel zooms. Keys: R road, H house, S shop, F factory, P park, B bulldozer, Space stops time, Esc pause.': '<b>Mus:</b> vänsterklick bygger, dra för att rita vägar, högerdrag eller piltangenterna flyttar kartan, hjulet zoomar. Tangenter: R väg, H hus, S affär, F fabrik, P park, B bulldozer, mellanslag stoppar tiden, Esc paus.',
   '<b>Phone and tablet:</b> the game goes fullscreen. Tap to build, drag with one finger to move the map (or to draw a road with the road tool), pinch with two fingers to zoom. Big buildings ask for a ✔ before they are built.': '<b>Mobil och surfplatta:</b> spelet visas i helskärm. Tryck för att bygga, dra med ett finger för att flytta kartan (eller rita en väg med vägverktyget), nyp med två fingrar för att zooma. Stora byggnader byggs först efter ✔.',
   '🏆 Records': '🏆 Rekord',
-  'The fewest years and months to each title, and the biggest population.': 'Kortaste tiden i år och månader till varje titel, och den största befolkningen.',
   'Easy': 'Lätt',
   'Medium': 'Medel',
   'Hard': 'Svår',
@@ -363,7 +362,7 @@ const TEXT_SV = {
   'One more: {name}': 'Bygg en till: {name}',
   '👥 {n} / {m}: too crowded': '👥 {n} / {m}: för trångt',
   'Visitors here: {n} / {m}': 'Besökare här: {n} / {m}',
-  '<b>Crowds:</b> a park, a shop, a school and a stadium have room for only so many visitors. A 👥 sign over one says that it is too crowded and makes people less happy than it could: upgrade it, or build one more nearby. People in big houses expect more than those in cottages.': '<b>Trängsel:</b> en park, en affär, en skola och en arena har bara plats för ett visst antal besökare. Skylten 👥 över en av dem betyder att det är för trångt och att den gör folk mindre glada än den kunde: uppgradera den, eller bygg en till i närheten. De som bor i stora hus vill ha mer än de som bor i stugor.',
+  '<b>Crowds:</b> a park, a shop, a school, a clinic and a stadium have room for only so many visitors. A 👥 sign over one says that it is too crowded and makes people less happy than it could: upgrade it, or build one more nearby. People in big houses expect more than those in cottages.': '<b>Trängsel:</b> en park, en affär, en skola, en vårdcentral och en arena har bara plats för ett visst antal besökare. Skylten 👥 över en av dem betyder att det är för trångt och att den gör folk mindre glada än den kunde: uppgradera den, eller bygg en till i närheten. De som bor i stora hus vill ha mer än de som bor i stugor.',
 
   // ---------- titles and the buildings of the city ----------
   'Big City': 'Storstad',
@@ -476,7 +475,7 @@ const TEXT_SV = {
   'No free place {w} × {h} on the shore: move or sell something there.': 'Ingen ledig plats {w} × {h} vid vattnet: flytta eller sälj något där.',
   'no place': 'ingen plats',   // context: under a tool in place of its price: nowhere to build it
   'desks it fills in the offices: {n}': 'skrivbord den bemannar på kontoren: {n}',   // context: a school that becomes a university
-  '<b>What the city lives on:</b> taxes are not everything. A harbour on the shore sells what the factories make. Hotels live on guests, and guests come for sights: a stadium, a zoo, a TV tower … Offices give many clean jobs on one tile, but only near a university are all their desks filled.': '<b>Vad staden lever på:</b> inte bara skatter. En hamn vid vattnet säljer det som fabrikerna gör. Hotell lever på gäster, och gästerna kommer för sevärdheterna: en arena, en djurpark, ett tv-torn … Kontor ger många rena jobb på en ruta, men bara nära ett universitet är alla skrivbord bemannade.',
+  '<b>What the city lives on:</b> taxes are not everything. A harbour on the shore sells what the factories make. Hotels live on guests, and guests come for sights: a stadium, a zoo, a TV tower … Offices give many clean jobs on one tile, but only near a university are all their desks filled. Tap the money to see it all and to set the <b>tax</b>: more money, but sadder people.': '<b>Vad staden lever på:</b> inte bara skatter. En hamn vid vattnet säljer det som fabrikerna gör. Hotell lever på gäster, och gästerna kommer för sevärdheterna: en arena, en djurpark, ett tv-torn … Kontor ger många rena jobb på en ruta, men bara nära ett universitet är alla skrivbord bemannade. Tryck på pengarna för att se allt och välja <b>skatt</b>: mer pengar, men ledsnare invånare.',
 
   // ---------- the residents' wishes: the chip, the People card's line (said by people: short, as one speaks) ----------
   'Good news travels': 'Goda nyheter sprids',
@@ -616,7 +615,7 @@ const TEXT_SV = {
   'The land here is almost full: cross the river.': 'Marken här är nästan full: gå över floden.',
   'The land here is almost full: grow taller with a hospital.': 'Marken här är nästan full: väx på höjden med ett sjukhus.',
   'Towers': 'Bostadstorn',   // context: a figure of the finished city: how many towers of flats it has
-  '<b>Tall or wide:</b> where a hospital reaches, happy apartment blocks grow into towers with 100 residents each. Put it where the centre of your city should be. Or build bridges and a second town over the river: both ways lead to the Capital.': '<b>På höjden eller på bredden:</b> nära ett sjukhus växer glada höghus till bostadstorn med 100 invånare var. Ställ det där stadens centrum ska ligga. Eller bygg broar och en andra stad på andra sidan floden: båda vägarna leder till huvudstaden.',
+  '<b>Tall or wide:</b> where a hospital reaches, happy apartment blocks grow into towers with 100 residents each. Put it where the centre of your city should be. Or build a wide city, with bridges over the water: both ways lead to the Capital.': '<b>På höjden eller på bredden:</b> nära ett sjukhus växer glada höghus till bostadstorn med 100 invånare var. Ställ det där stadens centrum ska ligga. Eller bygg staden på bredden, med broar över vattnet: båda vägarna leder till huvudstaden.',
 
   // ---------- fires that grow (session S5) ----------
   'Burnt down in a year: {n}. No fire station is near them.': 'Nedbrunna på ett år: {n}. Ingen brandstation är nära dem.',   // context: the banner when a building burns down: n buildings in the last twelve months
@@ -656,4 +655,31 @@ const TEXT_SV = {
   'We danced all night! Thank you!': 'Vi dansade hela natten! Tack!',
   'In {n} months': 'Om {n} månader',   // context: the hall's button of the festivals: when the next one may begin
   '<b>Festivals:</b> on the card of the hall you can hold a street fair, a concert (it needs a stadium) or a City Day (it needs an amusement park, a zoo or a TV tower). For some months more people come, then the city rests. A festival now, a bigger one later, or save for the next title: you choose.': '<b>Fester:</b> på bystugans eller rådhusets kort kan du ordna en gatufest, en konsert (den kräver en arena) eller Stadens dag (den kräver en nöjespark, en djurpark eller ett tv-torn). I några månader kommer fler människor, sedan vilar staden. En fest nu, en större senare eller pengar till nästa titel: du väljer.',
+  // ---------- S6: the five stars, the records ----------
+  'Fast city': 'Snabb stad',   // context: a star of the finished city: its Metropolis came soon
+  'Happy city': 'Glad stad',   // context: a star of the finished city
+  'Green city': 'Grön stad',   // context: a star of the finished city
+  'Safe city': 'Trygg stad',   // context: a star of the finished city
+  'Rich city': 'Rik stad',   // context: a star of the finished city
+  'Stars': 'Stjärnor',   // context: the five stars of a finished city; a row of the records
+  'Stars: {n} of {m}': 'Stjärnor: {n} av {m}',   // context: the head of the card with the five stars
+  '{n} of {m}': '{n} av {m}',   // context: after a star sign: how many of the five stars
+  'Title': 'Titel',   // context: a small button: back to the card of the next title
+  'Titles': 'Titlar',   // context: a small button: the titles won so far
+  'A Metropolis within {time}.': 'En metropol inom {time}.',   // context: the star Fast city; {time} is like 18 y 9 mo
+  'Too late here: try it in the next city.': 'För sent här: försök i nästa stad.',
+  'Average happiness: a low tax, and services with room for all.': 'Genomsnittlig lycka: låg skatt och service med plats för alla.',   // context: the star Happy city; beside it 80 / 85
+  'Grown trees. Plant new ones and keep the old.': 'Vuxna träd. Plantera nya och spara de gamla.',   // context: the star Green city; beside it 210 / 400
+  'Young trees that still grow: {n}.': 'Unga träd som växer: {n}.',   // context: trees the player planted that do not count yet
+  'Months with nothing burnt down or flooded.': 'Månader utan att något brunnit ner eller översvämmats.',   // context: the star Safe city; beside it 12 / 60
+  'Left over every month, at a tax of {tax} % or less.': 'Över varje månad med högst {tax} % skatt.',   // context: the star Rich city; beside it $12 000 / $24 000
+  'Buildings in danger: {n}.': 'Byggnader i fara: {n}.',   // context: after the star Safe city: no fire station near, or in reach of a flood
+  'Your tax: {tax} %.': 'Din skatt: {tax} %.',
+  'On Hard not for a city that the region helped.': 'På Svår bara för städer som klarat sig utan regionens hjälp.',   // context: why the stars Fast and Rich cannot be won here
+  'Next star: {name}': 'Nästa stjärna: {name}',   // context: the line under the bar; {name} is like Green city
+  '⭐ The city has won the star {name}! Stars: {n} of {m}': '⭐ En ny stjärna: {name}! Stjärnor: {n} av {m}',   // context: a message; {name} is like Green city
+  'The star {name} has gone for now. Stars: {n} of {m}': 'Stjärnan {name} har slocknat för nu. Stjärnor: {n} av {m}',   // context: a quiet message; it can be won again
+  '<b>Stars:</b> a Metropolis can win five stars: fast, happy, green, safe and rich. Tap the title to see what each one asks for. A star can go again and be won again; the records keep the most stars you had at once. Every kind of map and every difficulty has records of its own.': '<b>Stjärnor:</b> en metropol kan vinna fem stjärnor: snabb, glad, grön, trygg och rik stad. Tryck på titeln för att se vad var och en kräver. En stjärna kan slockna och vinnas igen; rekorden sparar flest stjärnor samtidigt. Varje sorts karta och varje svårighetsgrad har egna rekord.',
+  'And five stars to win from now on: tap the title to see how.': 'Och fem stjärnor att vinna: tryck på titeln för att se hur.',   // context: the dialog of the Metropolis; the five icons follow
+  'The fastest way to each title, the biggest population and the most stars at once. Tap a city to see its figures.': 'Snabbast till varje titel, störst befolkning och flest stjärnor samtidigt. Tryck på en stad för att se dess rekord.',   // context: under the table of the records
 };

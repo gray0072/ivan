@@ -86,6 +86,7 @@ function burnDown(b) {
   run.happyDirty = true;
   // how many in the last twelve months: what the banner says
   city.burnt = (city.burnt || []).filter((m) => m > city.month - MONTHS_PER_YEAR).concat(city.month);
+  lossHappened();                              // the Safe star (sim/stars.js)
   GameEvents.emit('burnedDown', { b, year: city.burnt.length });
 }
 function endFire(b) { b.fire = 0; delete b.calm; }
@@ -289,7 +290,7 @@ function floodUpdate(dt) {
       for (let y = b.y; y < b.y + d.h && !wet; y++) for (let x = b.x; x < b.x + d.w && !wet; x++) wet = isFlooded(x, y);
       if (wet) { b.damaged = b.wet = true; delete b.mends; endFire(b); hit++; }
     }
-    if (hit) { f.hit += hit; run.happyDirty = true; GameEvents.emit('floodDamage', { count: hit }); }
+    if (hit) { f.hit += hit; lossHappened(); run.happyDirty = true; GameEvents.emit('floodDamage', { count: hit }); }
     if (f.t >= FLOOD_RISE_TIME) { f.phase = 'hold'; f.t = 0; }
   } else if (f.phase === 'hold') {
     if (f.t >= FLOOD_HOLD) { f.phase = 'fall'; f.t = 0; }

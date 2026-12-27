@@ -423,9 +423,9 @@ $('confirmNo').addEventListener('click', () => Screens.show(confirmFrom));
 for (const id of ['msContinue', 'capContinue']) $(id).addEventListener('click', () => { fireworks.stop(); resume(); Toolbar.showNew(); });
 $('moneyBtn').addEventListener('click', () => { const was = Budget.isOpen; closeCards(); if (!was) { clearPlacing(); Budget.open(); } });
 $('popBtn').addEventListener('click', () => { const was = People.isOpen; closeCards(); if (!was) { clearPlacing(); People.open(); } });
-const openTitle = () => { const was = Title.isOpen; closeCards(); if (!was) { clearPlacing(); Title.open(); } };
-$('msBtn').addEventListener('click', openTitle);
-Steps.onGoal = openTitle;
+const openTitle = (side) => { const was = Title.isOpen; closeCards(); if (!was) { clearPlacing(); Title.open(side); } };
+$('msBtn').addEventListener('click', () => openTitle());
+Steps.onGoal = openTitle;      // with the side of the card: the title or the stars
 People.onPick = (t) => { if (Toolbar.tool !== t) Toolbar.pick(t); };
 People.onShowFaces = () => { if (!overlayOn) $('overlayBtn').click(); };
 $('pauseBtn').addEventListener('click', pauseGame);
@@ -448,7 +448,14 @@ WayOut.onTool = (w) => { Toolbar.pick(w.type, true); if (w.at) Renderer.centerOn
 Wishes.onTool = (type, x, y) => { Toolbar.pick(type, true); Renderer.centerOn(x + BUILDINGS[type].w / 2, y + BUILDINGS[type].h / 2); };
 Wishes.onShow = Info.onShow;
 Wishes.onPlace = (w) => { closeCards(); propose(w.type, w.x, w.y); };
-Wishes.onTitle = openTitle;
+Wishes.onTitle = () => openTitle();
+// a star leads to the place where it is won
+Title.onStar = (id) => {
+  closeCards();
+  if (id === 'happy') People.open();
+  else if (id === 'rich') Budget.open();
+  else Toolbar.pick(id === 'green' ? 'trees' : unprotected().length ? 'fireStation' : 'embankment', true);
+};
 Festivals.onHeld = (b) => { const d = def(b); closeCards(); Renderer.centerOn(b.x + d.w / 2, b.y + d.h / 2); };      // it is seen at once
 Hud.onTrouble = (kind) => { Toolbar.pick(null); clearPlacing(); closeCards(); WayOut.open(kind); };
 Hud.onShowMe = () => {
@@ -492,6 +499,8 @@ GameEvents.on('milestone', (e) => {
   Screens.showCapital(e);
   fireworks.start();
 });
+GameEvents.on('star', (e) => Hud.showBanner(tr('⭐ The city has won the star {name}! Stars: {n} of {m}', { name: tr(e.star.name), n: e.n, m: STARS.length })));
+GameEvents.on('starLost', (e) => Hud.showBanner(tr('The star {name} has gone for now. Stars: {n} of {m}', { name: tr(e.star.name), n: e.n, m: STARS.length })));
 // a disaster needs the map: these cards make room for it
 for (const type of ['fire', 'flood']) GameEvents.on(type, (e) => { if (!e.safe) { WayOut.close(); Title.close(); } });
 
@@ -531,14 +540,16 @@ function loop(now) {
 }
 
 // how far down the HUD and how far up the toolbar reach (both wrap by the screen and the language): the alerts, the
-// cards and the first steps stand between them (--hud and --bar in styles.css)
+// cards and the first steps stand between them (--hud, --bar and --alerts, the height of the alerts, in styles.css)
 const edges = new ResizeObserver(() => {
   if ($('hud').hidden) return;
+  document.documentElement.style.setProperty('--alerts', $('alerts').offsetHeight ? $('alerts').offsetHeight + 6 + 'px' : '0px');
   document.documentElement.style.setProperty('--hud', $('hud').offsetTop + $('hud').offsetHeight + 'px');
   document.documentElement.style.setProperty('--bar', $('toolbar').offsetHeight + 'px');
 });
 edges.observe($('hud'));
 edges.observe($('toolbar'));
+edges.observe($('alerts'));
 
 // the land behind the menu while there is no saved city: of the kind that is picked there
 function previewCity(kind) { newCity('medium', 7, kind === 'random' ? 'river' : kind); preview = true; }

@@ -75,6 +75,7 @@ const OFFER_DRAW = 2;             // a thing on offer counts as sensible when it
 const PAYBACK = 36;               // months in which a harbour or a hotel must have earned its price (its upkeep taken off) to be bought …
 const PAYBACK_SOON = 12;          // … and in which it is bought before the money is put by for a project
 const FEST_SMALL = 1.8;           // a festival for at most so many months of the balance is held even while the money is put by for a project
+const RESERVE_EACH = 5, RESERVE_LEAST = 200;   // $ kept in hand for every resident, and at least, up to the profile's `reserve`: a fixed $1 500 is a year's income of a hamlet, and stopped it
 const STREET_EVERY = 3;           // a street every 3rd row: two rows of lots between two streets
 const CROSS_EVERY = 10;           // a cross street every 10th column
 
@@ -84,7 +85,7 @@ const DEFAULTS = {
   start: 6,            // homes built in the first month
   expand: 3,           // homes built in a month at most
   fill: 0.8,           // … and only while the homes are this full (0 = build whenever there is money)
-  reserve: 1500,       // $ never spent on growth
+  reserve: 1500,       // $ never spent on growth, at most: a small city keeps RESERVE_EACH for every resident
   jobs: 'mix',         // where the jobs come from: 'factory', 'shop' or 'mix' (shops where houses lack one, else factories)
   jobMargin: 0.25,     // jobs kept above the workers the homes can hold
   ahead: 0,            // … or above those of the newcomers of so many months, however many homes stand empty (0: every home counts)
@@ -127,6 +128,7 @@ const DEFAULTS = {
   wishes: true,        // answers the residents' wishes: what is asked for, where it is asked for
   festivals: 'spare',  // F1: the hall's festivals: 'spare' the dearest there is money for when nothing else waits for it, 'first' as soon as
                        // there is money for any, before the projects and everything else that is dear, 'none' never
+  stars: false,        // S6: from the Metropolis on it works for all five stars, and plays on until it holds them
   // session S3: the land
   nature: 0,           // a home's lot is worth this many tiles of way for every point of happiness its water and trees give
   beaches: false,      // beaches on the free shore near the homes, where they are not at 100 yet
@@ -151,6 +153,7 @@ const PROFILES = {
   thrifty:    { note: 'only what a title asks for: no hall, no other landmark, no level where a neighbour will do, no wish, no festival', capital: true, wishes: false, festivals: 'none', clinic: false, hall: false, sights: false, crowd: 'more', stack: false, polish: false },
   noFestival: { note: 'careful that never holds a festival', capital: true, festivals: 'none' },
   onlyFestivals: { note: 'careful that holds a festival whenever it can pay for one, the dearest first, and never saves for a title', capital: true, festivals: 'first', projects: 'late' },
+  stars:      { note: 'careful that wants all five stars: from the Metropolis on it covers every building with a fire station, builds walls, plants trees and buys happiness; as a Capital it lowers the tax as far as the Rich star lets it', stars: true, beautify: true, capital: true },
   // session E1: what the city lives on
   industry:   { note: 'lives on factories: their levels before new land, a harbour and a port; no office, no hotel; a stadium and an arena', capital: true, prefer: ['stadium'], work: 'factory', stackFrom: 2, hotels: false },
   offices:    { note: 'lives on offices round its universities; no harbour, no hotel; a university and an airport', capital: true, prefer: ['school', 'airport'], work: 'office', stackFrom: 3, harbour: false, hotels: false },
@@ -254,7 +257,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
   const city = g.city, run = g.run;
   const dif = g.DIFFICULTY[difficulty];
   const hy = city.highwayY, ex = g.HIGHWAY_LEN;      // the first tile after the highway
-  const stats = live = { titles: [0], rescues: [], debt: 0, error: null, burnt: 0, fires: 0, flooded: 0, floods: 0, actions: 0, idle: 0, months: [], acts: {}, lastShort: 0, buys: [], wait: 0, dead: 0, levels: {}, income: 0, expense: 0, guard: 0, held: 0, heldMost: 0, pile: [], wishes: [], quiet: [] };
+  const stats = live = { starAt: {}, titles: [0], rescues: [], debt: 0, error: null, burnt: 0, fires: 0, flooded: 0, floods: 0, actions: 0, idle: 0, months: [], acts: {}, lastShort: 0, buys: [], wait: 0, dead: 0, levels: {}, income: 0, expense: 0, guard: 0, held: 0, heldMost: 0, pile: [], wishes: [], quiet: [] };
   const rng = g.seededRandom(seed * 31 + 5);
 
   // distance of every tile to the water (a flood's reach), and the side with more room for the factories
@@ -434,7 +437,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
   }
   const price = (type) => g.BUILDINGS[type].price + 40;          // with some forest to clear
   const net = () => city.stats.income - city.stats.expense;
-  const spare = () => city.money - P.reserve;
+  const spare = () => city.money - Math.min(P.reserve, Math.max(RESERVE_LEAST, RESERVE_EACH * city.stats.population));
   // the money put by for the next title's project: what is not needed for the city to go on leaves it alone (extra)
   let hold = 0;
   const extra = (d) => { const ok = spare() - hold >= d.price + 40 && carries(d.upkeep); if (!ok) short = true; return ok; };
@@ -535,7 +538,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
       const there = new Set();
       for (let k = 0; k < d.w * d.h && ok; k++) {
         const i = idx(x + (k % d.w), y + ((k / d.w) | 0)), b = run.occ[i] && run.byId.get(run.occ[i]);
-        ok = city.terrain[i] !== g.T_WATER && !city.road[i] && !keptAt[i] && (!b || (['house', 'park', 'shop'].includes(b.type) && !(b.up > 1) && b.level !== g.TOWER_LEVEL));
+        ok = city.terrain[i] !== g.T_WATER && !city.road[i] && !keptAt[i] && (!b || (['house', 'park', 'shop', type === 'fireStation' ? 'factory' : ''].includes(b.type) && !(b.up > 1) && b.level !== g.TOWER_LEVEL));
         if (ok && b && !there.has(b)) { there.add(b); s += 30 + (b.residents || 0) + (b.up ? 60 : 0); }
       }
       if (ok && s < bestS && touchesRoad(x, y, d.w, d.h)) { bestS = s; best = { x, y, there }; }
@@ -965,6 +968,43 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
     }
   }
 
+  // ----- S6: the stars -----
+  function workForStars() {
+    // Safe: a station wherever a building has none near, the factories' too, for want of a lot in the place of a home, and none by the water; walls: P.embank.
+    // What a flood that is announced would still reach goes: the city builds it again elsewhere
+    if (city.floodNext) {
+      const w = g.wayOut({ kind: 'rising' })[0];
+      if (w && w.kind === 'wall' && g.takeWay(w)) act('embankment');
+      for (const b of g.inDanger()) { const { w: bw, h: bh } = g.BUILDINGS[b.type]; if (g.demolish(b)) { act('demolish'); for (let k = 0; k < bw * bh; k++) keptAt[idx(b.x + (k % bw), b.y + ((k / bw) | 0))] = 1; } }
+      g.refreshStats();
+    }
+    const d = g.BUILDINGS.fireStation;
+    for (let k = 0; k < 2; k++) {
+      const need = g.unprotected().filter((b) => !b.ruin), n = (l) => need.filter((b) => distToRect(b.x + 0.5, b.y + 0.5, l.x, l.y, d.w, d.h) <= d.cover).length;
+      if (!need.length || !afford('fireStation')) break;
+      const best = lots(d.w, d.h, false).filter((l) => waterDist[idx(l.x, l.y)] > 4).map((l) => ({ x: l.x, y: l.y, n: n(l) })).sort((a, b) => b.n - a.n)[0];
+      if (best && best.n) { if (!build('fireStation', best)) break; continue; }
+      if (need.length >= 6) { if (city.month % 3 || spare() < 3 * d.price) break; clearLot('fireStation', need[0]); break; }
+      const lone = need.find((b) => ['house', 'shop', 'park', 'factory', 'office'].includes(b.type));      // one alone out there: it goes
+      if (!lone || net() <= 0 || !g.demolish(lone)) break;
+      act('demolish');
+    }
+    // Green: young trees on the free land that is the farthest from the homes, a line of eight at a time
+    const free = [];
+    let missing = Math.ceil(g.STAR_TREES * 1.05 - g.forestTiles() - (city.planted || []).length);
+    if (missing > 0) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (freeTile(x, y) && city.terrain[idx(x, y)] === g.T_GRASS) free.push([x, y, Math.hypot(x - R.x, y - R.y) - (isStreet(x, y) ? 99 : 0)]);      // where a street may come: at last
+    free.sort((a, b) => b[2] - a[2]);
+    for (let k = 0; k < 5 && missing > 0 && free.length && spare() > 8 * g.TREE_PRICE; k++) { for (const t of free.splice(0, 8)) { g.applyLine('trees', [[t[0], t[1]]]); keptAt[idx(t[0], t[1])] = 1; } missing -= 8; act('trees'); }
+  }
+  // as a Capital, the highest tax of 9 % or less at which the city is happy enough for the star, but no lower than the Rich star lets it
+  function starTax() {
+    let t = g.STAR_RICH_TAX;
+    if (city.milestone < CAPITAL) return t;
+    const happy = g.averageHappiness() + (city.tax - t) * g.HAPPY_TAX, left = (tax) => { const m = g.moneyAt(tax); return m.income - m.expense; };
+    while (t > 0 && happy + (g.STAR_RICH_TAX - t) * g.HAPPY_TAX < g.STAR_HAPPY + 1 && left(t - 1) >= dif.stars.rich) t--;
+    return t;
+  }
+
   // ----- one turn of the bot: called at the start of every month, the game stopped -----
   function turn() {
     monthActs = 0;
@@ -1039,7 +1079,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
       if (need.length >= 10 && afford('stadium')) placeService('stadium', need, g.BUILDINGS.stadium.effect.radius);
     }
     if (P.airport && g.unlocked('airport') && !city.buildings.some((b) => b.type === 'airport') && afford('airport')) placeBig('airport');
-    if (P.embank && g.unlocked('embankment')) {
+    if ((P.embank || (P.stars && g.starsOpen())) && g.unlocked('embankment')) {
       // a wall on every shore tile within a flood's reach of a building
       let n = 0;
       for (let y = 0; y < N && n < 12; y++) for (let x = 0; x < N && n < 12; x++) {
@@ -1053,10 +1093,10 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
     // 5. the crowds: a service with more visitors than places, whose houses are not as happy as they need to be
     const wantsType = { park: P.parks, shop: P.shops, school: P.school, stadium: P.stadium };
     // with money to spare a sensible player makes the city happier than it must be: happier people bring more newcomers
-    const rich = P.polish && city.milestone >= 3 && spare() - hold > 4 * Math.max(0, net());
+    const rich = P.polish && city.milestone >= 3 && spare() - hold > 4 * Math.max(0, net()), aim = P.stars && g.starsOpen() ? 98 : 90;
     if (P.crowd !== 'none') for (let k = 0, stop = {}; k < (rich ? 8 : 4); k++) {
       g.refreshStats();
-      const c = crowdedNow(rich ? 90 : 70).find((x) => wantsType[x.b.type] && !stop[x.b.id]);
+      const c = crowdedNow(rich ? aim : 70).find((x) => wantsType[x.b.type] && !stop[x.b.id]);
       if (!c) break;
       stop[c.b.id] = true;
       const t = c.b.type, up = g.nextLevelOf(c.b), open = P.crowd !== 'more' && g.levelOpen(up);
@@ -1070,6 +1110,8 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
     // H1: with money nothing waits for, a tall city makes its least happy homes happier (as the button on a house's card does)
     if (rich && P.beautify) for (let k = 0; k < 2 && spare() - hold > 4 * Math.max(0, net()); k++) if (!beautify()) break;
 
+    if (P.stars && g.starsOpen()) workForStars();
+
     // 6. the other upgrades
     for (const b of city.buildings) {
       if (b.ruin || b.damaged || b.fire || b.closed || !P.upgrades.includes(b.type) || !g.levelOpen(g.nextLevelOf(b))) continue;
@@ -1081,6 +1123,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
     // 7. the tax
     const all = houses();
     if (lockedTax !== null) setTax(lockedTax);
+    else if (P.stars && g.starsOpen()) setTax(starTax());
     else if (typeof P.tax === 'number') setTax(city.tax > P.tax && city.money < 0 ? city.tax : P.tax);
     else if (all.length) {
       const growing = all.filter((h) => h.level < 3 && !(h.level === 2 && lacks(h, 'school') && !P.school));
@@ -1134,13 +1177,21 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
       if (!exact && !P.capital) end = Math.min(maxMonths + 24, city.month + 24);
     }
     if (!exact && P.capital && stats.titles[CAPITAL] === city.month) { stats.atCapital = snap(); stats.atCapital.land = landUsed(); end = Math.max(city.month, Math.min(maxMonths, stats.titles[METRO] + 24)); }
+    if (g.starsOpen()) {
+      const now = city.stars.held;
+      stats.starsMost = Math.max(stats.starsMost || 0, now.length);
+      for (const id of now) stats.starAt[id] = stats.starAt[id] || city.month;
+      if (stats.titles[CAPITAL] === city.month) stats.starsCapital = now.slice();
+      if (now.length === g.STARS.length && !stats.allStars) stats.allStars = city.month;
+      if (P.stars && !exact) end = stats.allStars && stats.titles[CAPITAL] !== undefined ? city.month : maxMonths;
+    }
     // a city that stands still (nothing new built and no growth for three years) will not change: stop
     lastAct = grew ? city.month : lastAct;
     if (city.stats.population > peak * 1.02) { peak = city.stats.population; peakAt = city.month; }
     if (stats.titles[goalAt] === undefined && city.month - lastAct >= 36 && city.month - peakAt >= 36) { stats.stalled = city.month; end = city.month; }
     if (trace && city.month % 12 === 0) {
       const s = stats.months[stats.months.length - 1];
-      console.log(`  year ${String(city.month / 12).padStart(2)}  ${g.MILESTONES[s.title].name.padEnd(10)} pop ${String(s.pop).padStart(5)}  $${String(s.money).padStart(7)}  ${s.net >= 0 ? '+' : ''}${s.net}/mo  tax ${s.tax}%  happy ${s.happy}  homes ${s.houses}  jobs ${s.jobs}  unemp ${s.unemp}%`);
+      console.log(`  year ${String(city.month / 12).padStart(2)}  ${g.MILESTONES[s.title].name.padEnd(10)} pop ${String(s.pop).padStart(5)}  $${String(s.money).padStart(7)}  ${s.net >= 0 ? '+' : ''}${s.net}/mo  tax ${s.tax}%  happy ${s.happy}  homes ${s.houses}  jobs ${s.jobs}  unemp ${s.unemp}%` + (g.starsOpen() ? '  stars ' + g.starStates().map((q) => (q.met ? '*' : '') + q.star.id + ' ' + q.now + '/' + q.need).join(', ') : ''));
     }
   }
   live = null;
@@ -1190,7 +1241,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
     built: { h1: count('house', (b) => b.level === 1), h2: count('house', (b) => b.level === 2), h3: count('house', (b) => b.level === 3), h4: count('house', (b) => b.level === 4), clinic: count('clinic'),
       shop: count('shop'), factory: count('factory'), park: count('park'), fire: count('fireStation'), school: count('school'),
       stadium: count('stadium'), airport: count('airport'), hall: count('hall', (b) => b.up > 1) ? 3 : count('hall', (b) => b.up) ? 2 : count('hall'), sights: count('amusement') + count('zoo') + count('tvTower'), wall: count('embankment'), beach: count('beach'), office: count('office'), harbour: count('harbour', (b) => b.up) ? 2 : count('harbour'), hotel: count('hotel'), up: city.buildings.reduce((s, b) => s + (b.up || 0), 0), third: city.buildings.filter((b) => b.up > 1).length, roads },
-    wishes: stats.wishes, months: stats.months
+    wishes: stats.wishes, months: stats.months, starsMost: stats.starsMost || 0, starsCapital: stats.starsCapital || null, allStars: stats.allStars || null, starAt: stats.starAt
   };
 }
 
@@ -1218,6 +1269,8 @@ function row(results, seconds) {
     popEnd: Math.round(median(results.map((r) => r.popEnd))), moneyEnd: median(results.map((r) => r.moneyEnd)),
     happy: Math.round(avg(results.map((r) => r.happy))), idle: Math.round(avg(results.map((r) => r.idle)) * 100),
     third: median(reached.map((r) => (r.third === null || r.third > r.metro ? null : r.third))), thirdIn: reached.filter((r) => r.third !== null && r.third <= r.metro).length, share: Math.round(median(results.map((r) => r.share)) * 100),
+    starsCapital: avg(results.map((r) => r.starsCapital && r.starsCapital.length)), starsMost: results.map((r) => r.starsMost), allStars: median(results.map((r) => r.allStars)), allIn: results.filter((r) => r.allStars).length,
+    starShare: g.STARS.map((s) => results.filter((r) => (r.starsCapital || []).includes(s.id)).length),
     wait: median(results.map((r) => r.wait)), dead: median(results.map((r) => r.dead)), guard: +(median(results.map((r) => r.guard)) * 100).toFixed(1), fires: +avg(results.map((r) => r.fires)).toFixed(1), burnt: +avg(results.map((r) => r.burnt)).toFixed(1), flooded: +avg(results.map((r) => r.flooded)).toFixed(1),
     built: `H${b('h1')}/${b('h2')}/${b('h3')}/${b('h4')} I${b('clinic')} S${b('shop')} F${b('factory')} P${b('park')} E${b('fire')} C${b('school')} M${b('stadium')} A${b('airport')} T${b('hall')} L${b('sights')} O${b('office')} B${b('harbour')} G${b('hotel')} W${b('wall')} b${b('beach')} ^${b('up')} (3rd ${b('third')}) R${b('roads')}`
   };
@@ -1242,6 +1295,15 @@ function printTitles(rows) {
   console.log('profile        level   Metro   Cap    n   min first   gap  held   pile Vil/Town/City/Big/Metro/Cap   $@Cap   $/mo  late   earn%  quiet             10 min  builds');
   for (const r of rows) console.log(r.profile.padEnd(14) + ' ' + r.difficulty.padEnd(6) + cell(r.metro, 7) + cell(r.wholeGame ? r.capital : '', 6) + cell(r.wholeGame ? r.capitals + '/' + r.seeds : '', 5) + cell(r.minCapital === null ? '-' : Math.round(r.minCapital), 6) + cell(r.minFirst === null ? '-' : r.minFirst.toFixed(1), 6) + cell(Math.round(r.gap), 6) + cell(r.held, 6) +
     cell(r.pile.map((v) => (v === null ? '-' : Math.round(v))).join('/'), 33) + cell(kmoney(r.moneyAtCapital), 8) + cell(kmoney(r.netAtCapital), 7) + cell(r.idleTail === null ? '-' : r.deadLate + ' ' + Math.round(r.idleTail * 100) + '%', 9) + cell(r.earn === null ? '-' : Math.round(r.earn * 100), 6) + cell(r.quiet.join('/'), 14) + cell(r.thin + '% ' + r.thinAt, 12) + cell(r.actsCapital, 8));
+}
+
+// the five stars (sim/stars.js)
+function printStars(rows) {
+  const list = rows.filter((r) => r.wholeGame && r.starsCapital !== null);
+  if (!list.length) return;
+  console.log('\nthe stars: held on the day of the Capital (average), in how many cities each of them; the most at once in each city; the month of all five (median) and in how many cities');
+  console.log('profile        level   held   ' + g.STARS.map((s) => s.id.padStart(6)).join('') + '   most        all five');
+  for (const r of list) console.log(r.profile.padEnd(14) + ' ' + r.difficulty.padEnd(6) + cell(r.starsCapital.toFixed(1), 6) + '   ' + r.starShare.map((n) => cell(n, 6)).join('') + '   ' + r.starsMost.join(' ').padEnd(12) + cell(r.allStars, 5) + cell(r.allIn + '/' + r.seeds, 6));
 }
 
 // the wishes: how many were asked and granted, how soon, in which part of the game, and of which kinds
@@ -1373,6 +1435,7 @@ async function main() {
   console.log(`City Builder bot: ${names.length} profiles x ${difficulties.length} difficulties x ${seeds.length} seeds, up to ${maxMonths} months (${Math.round(maxMonths * g.MONTH_SECONDS / 60)} min at ▶)`);
   printTable(rows);
   printTitles(rows);
+  printStars(rows);
   printMistakes(results);
   printWishes(results);
   if (flag('--buys')) for (const r of results) console.log(r.profile, r.difficulty, r.seed, 'titles', r.titles.slice(1).join(' '), r.buys.join(', ') + '; the longest stretch with nothing to do ended in month ' + r.deadAt);

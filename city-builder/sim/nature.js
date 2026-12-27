@@ -100,6 +100,8 @@ function floodMayReach(x, y) {
   if (!wetHad || wetHad.city !== city || wetHad.rev !== run.rev) wetHad = { city, rev: run.rev, dist: floodDist(FLOOD_REACH_MAX) };
   return wetHad.dist[idx(x, y)] >= 0;
 }
+// the buildings the highest flood would damage as the shore is now
+function floodReached() { floodMayReach(0, 0); return city.buildings.filter((b) => floodable(b) && reachesBuilding(wetHad.dist, b)); }
 // 0 … 3: happy enough for every size of a home, for the next size, for neither, and nobody moves in
 function tintLevel(v) { return v >= TINT_GOOD ? 0 : v >= TINT_FAIR ? 1 : v >= MOVE_IN_HAPPINESS ? 2 : 3; }
 // Every free lot beside a connected road: [x, y, tintLevel, happiness]; asked again only when the city changed

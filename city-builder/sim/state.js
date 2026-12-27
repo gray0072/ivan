@@ -20,6 +20,7 @@ const T_GRASS = 0, T_WATER = 1, T_FOREST = 2, T_YOUNG = 3;   // T_YOUNG: a tree 
 //                 mends (saved from a fire: the month in which the firefighters have mended it), calm (its fire is not told of) }],
 //   planted (the young trees: [[tile, the month it was planted]], or absent), floodNext (a flood that is announced: { month, reach }, or absent),
 //   burnt (the months in which a building burned down, of the last twelve), firesTold (the month a fire in a station's cover was last told of),
+//   safeFrom (the month of the last loss by fire or flood, 0: none), stars (those it holds, from the Metropolis on: sim/stars.js),
 //   nextId, milestone (index into MILESTONES), titledAt (the month of each title it won), goal (the project the player saves
 //   for: { type, up }, or absent: sim/titles.js), cheated, debtMonths (in debt with a month that loses money), stepsDone (the first steps are over),
 //   rescues (how often the region helped), helpUntil (the month its news is forgotten), helped (what the last rescue

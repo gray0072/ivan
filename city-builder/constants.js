@@ -5,7 +5,7 @@
 
 // counts up when the rules change so much that the months of older cities cannot be compared with new ones:
 // only a city started under this version sets records (core/storage.js)
-const RULES_VERSION = 7;
+const RULES_VERSION = 8;
 
 // ---------- the map and the camera ----------
 const MAP_SIZE = 48;            // tiles per side
@@ -115,10 +115,17 @@ const WISH_CROWD = 12;          // so many of the fullest houses speak for the w
 const FEST_MONTHS = 4;          // a festival goes on for so many months …
 const FEST_REST = 4;            // … and the city rests for so many before the next one
 
+// ---------- the five stars, from the Metropolis on (sim/stars.js; those that differ by level: DIFFICULTY[…].stars) ----------
+const STAR_HAPPY = 85;          // Happy: the average happiness
+const STAR_TREES = 400;         // Green: so many tiles of grown trees
+const STAR_SAFE_MONTHS = 60;    // Safe: nothing burnt down or flooded for so many months
+const STAR_RICH_TAX = 9;        // Rich: the money left over every month counts at this tax or a lower one: from trade, not from the residents
+const STAR_TOLD_AGAIN = 12;     // the loss of a star is told once in so many months
+
 // ---------- happiness (0..100 per house) ----------
 const HAPPY_BASE = 50;
 const HAPPY_UNEMPLOYMENT = 30;  // points lost at 100 % unemployment
-const HAPPY_TAX = 5;            // points per tax % above (lost) or below (won) TAX_DEFAULT
+const HAPPY_TAX = 6;            // points per tax % above (lost) or below (won) TAX_DEFAULT
 const HAPPY_FIRE_COVER = 5;     // inside a fire station's cover
 const HAPPY_EXTRA_FACTORY = 5;  // every factory nearby after the first, up to HAPPY_FACTORY_MAX
 const HAPPY_FACTORY_MAX = 40;
@@ -180,10 +187,11 @@ const PLANE_EVERY_BIG = 7;      // … at an international airport
 // draw: people a month the highway brings more (or fewer) than DRAW_BASE
 // debtMonths: months in debt with a month that still loses money before the region steps in; rescue: the money it leaves
 // (half as much each further time), and how many newcomers fewer come for how many months
+// stars: Fast, the month the Metropolis must have come by, and Rich, the $ left over every month (sim/stars.js)
 const DIFFICULTY = {
-  easy:   { startMoney: 8000, draw: 2,  taxMul: 1.2,  upkeepMul: 0.8, fireBuildings: 900, floodYears: 4, debtMonths: 6, rescue: { grant: 3000, fewer: 2, months: 6 } },
-  medium: { startMoney: 5000, draw: 0,  taxMul: 1.0,  upkeepMul: 1.0, fireBuildings: 500, floodYears: 2, debtMonths: 4, rescue: { grant: 1500, fewer: 4, months: 12 } },
-  hard:   { startMoney: 3500, draw: -1, taxMul: 0.85, upkeepMul: 1.2, fireBuildings: 220, floodYears: 1, debtMonths: 3, rescue: { grant: 500, fewer: 6, months: 24 } }
+  easy:   { startMoney: 8000, draw: 2,  taxMul: 1.2,  upkeepMul: 0.8, fireBuildings: 900, floodYears: 4, debtMonths: 6, rescue: { grant: 3000, fewer: 2, months: 6 }, stars: { fast: 190, rich: 35000 } },
+  medium: { startMoney: 5000, draw: 0,  taxMul: 1.0,  upkeepMul: 1.0, fireBuildings: 500, floodYears: 2, debtMonths: 4, rescue: { grant: 1500, fewer: 4, months: 12 }, stars: { fast: 225, rich: 24000 } },
+  hard:   { startMoney: 3500, draw: -1, taxMul: 0.85, upkeepMul: 1.2, fireBuildings: 220, floodYears: 1, debtMonths: 3, rescue: { grant: 500, fewer: 6, months: 24 }, stars: { fast: 285, rich: 13000 } }
 };
 const DIFFICULTY_ORDER = ['easy', 'medium', 'hard'];
 

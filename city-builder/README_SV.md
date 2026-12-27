@@ -8,7 +8,7 @@
 
 *[Read in English](README.md)* · *[Читать на русском](README_RU.md)*
 
-<a href="https://gray0072.github.io/ivan/city-builder/"><img src="screenshot.png" alt="Skärmbild från City Builder" width="800"></a>
+<a href="https://gray0072.github.io/ivan/city-builder/"><img src="docs/showcase.gif" alt="City Builder i rörelse: en stad från de första stugorna vid motorvägen, en by med skola, en brand och en översvämning, en gatufest och en storstad med pariserhjul till en konsert, huvudstaden på båda stränderna och fyrverkeriet på Stadens dag" width="800"></a>
 
 </div>
 
@@ -48,6 +48,7 @@ Spelet finns på engelska, ryska och svenska: välj språk högst upp på starts
   | **Huvudstad** | 14 500 | Stadshuset, Nöjesparken, Djurparken och Tv-tornet | fyrverkerier! |
 
   Huvudstaden är spelets slut, ungefär en timme bort; efter den kan du bygga vidare. Den snabbaste tiden till varje titel blir ett rekord.
+- **Fem stjärnor:** en metropol kan vinna fem stjärnor. Tryck på titeln för att se vad var och en kräver: 🏁 **Snabb stad** (en metropol inom 18 år och 9 månader på Medel), 😊 **Glad** (genomsnittlig lycka 85), 🌳 **Grön** (400 vuxna träd), 🛡️ **Trygg** (fem år utan att något brunnit ner eller översvämmats) och 💰 **Rik** ($24 000 över varje månad på Medel, med högst 9 % skatt). Var och en vill ha sin sorts stad, så de flesta städer får två eller tre; för alla fem får du bygga vidare efter huvudstaden. En stjärna kan slockna och vinnas igen. Att förlora en kostar ingenting.
 - **Önskningar:** ibland ber en familj om något litet (”Mina barn har ingenstans att leka!”). Tryck på önskan så visar spelet platsen och ger dig rätt verktyg. När den går i uppfyllelse stiger hjärtan över husen, du får lite pengar, och i ett år kommer fler människor. Du måste inte: en önskan försvinner av sig själv, och ✖ lägger den åt sidan.
 - **Fester:** pengar kan också locka folk. På bystugans kort (senare rådhusets och stadshusets) kan du ordna en **Gatufest**, en **Konsert** (den kräver en arena) eller **Stadens dag** (den kräver en nöjespark, en djurpark eller ett tv-torn): ju större fest, desto dyrare är den och desto fler kommer, i fyra månader. Sedan vilar staden i fyra. Bara en fest i taget: den här nu, en större senare, eller spara till nästa titel.
 - **En per stad:** bystugan, hamnen, nöjesparken, djurparken, tv-tornet och flygplatsen kan bara byggas en gång. Nöjesparken, djurparken och tv-tornet kostar mycket men lockar folk långt ifrån, så spara plats åt dem.
@@ -86,4 +87,4 @@ Spelet skapar alla ljud själv: bygge, vägar, bulldozern, mynt varje månad, br
 
 ## Rekord
 
-Startskärmen sparar för varje svårighetsgrad den snabbaste tiden (i spelets år och månader) till varje titel och den största befolkningen. Ett 🤝 märker ett rekord som sattes med regionens hjälp. Reglerna har ändrats mycket, så rekorden från den första versionen visas inte, och en stad som började då sätter inga nya.
+Startskärmen sparar rekorden för varje sorts karta och varje svårighetsgrad: den snabbaste tiden (i spelets år och månader) till varje titel, den största befolkningen och flest stjärnor som en stad haft samtidigt. Tabellen visar den bästa titeln och stjärnorna; tryck på en stad för att se dess rekord. Ett 🤝 märker ett rekord som sattes med regionens hjälp. Reglerna har ändrats mycket, så rekorden från äldre versioner visas inte, och en stad som började då sätter inga nya.
