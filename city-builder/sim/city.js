@@ -49,7 +49,7 @@ const fromMaps = {};                                          // type → which 
 const serviceOf = new Map();                                  // building → its entry of `services`
 const visitLoad = new Float64Array(MAP_SIZE * MAP_SIZE);      // while sharing out: the visitors of a tile for one place
 
-const S_EFFECT = 1, S_COVER = 2;
+const S_EFFECT = 1, S_COVER = 2, S_LOW = 4;
 let effectSources = [], effectCity = null;                    // what the maps were made from: a building and its S_ flags, level and place, by turns
 let homeTiles = [], homePeople = [];                          // … the tile of every house, and its residents
 const homeAt = new Uint8Array(MAP_SIZE * MAP_SIZE);           // 1: a house stands there
@@ -92,8 +92,8 @@ function updateEffects() {
   const now = [], tiles = [], people = [];
   for (const b of city.buildings) {
     if (b.type === 'house') { tiles.push(idx(b.x, b.y)); people.push(b.residents); continue; }
-    const d = def(b), flags = (d.effect && d.effect.happy && isWorking(b) ? S_EFFECT : 0) + (d.cover && !b.ruin && !b.closed ? S_COVER : 0);
-    if (flags) now.push(b, flags + (b.up || 0) * 4 + idx(b.x, b.y) * 64);
+    const d = def(b), flags = (d.effect && d.effect.happy && isWorking(b) ? S_EFFECT : 0) + (d.cover && !b.ruin && !b.closed ? S_COVER : 0) + (b.type === 'oldTown' && !b.ruin && !b.closed ? S_LOW : 0);
+    if (flags) now.push(b, flags + (b.up || 0) * 8 + idx(b.x, b.y) * 64);
   }
   const same = city === effectCity && sameList(now, effectSources) && effectCrowds === crowdsOn(), stay = same && sameList(tiles, homeTiles);
   if (stay && sameList(people, homePeople)) return;
@@ -120,11 +120,13 @@ function mapSources(now) {
   coverMap.fill(0);
   uniMap.fill(0);
   towerMap.fill(0);
+  lowMap.fill(0);
   services = [];
   serviceOf.clear();
   for (let k = 0; k < now.length; k += 2) {
     const b = now[k], d = def(b);
     if (now[k + 1] & S_COVER) eachInReach(b, d, d.cover, (i) => { coverMap[i] = 1; });
+    if (now[k + 1] & S_LOW) eachInReach(b, d, SQUARE_REACH, (i) => { lowMap[i] = 1; });      // sim/fair.js
     if (!(now[k + 1] & S_EFFECT)) continue;
     const map = effectMaps[b.type], happy = d.effect.happy, tiles = tilesOf(b, d);
     if (d.teaches) for (const i of tiles) uniMap[i]++;
@@ -296,6 +298,7 @@ function recount(happy) {
   if (happy) {
     for (const b of city.buildings) if (b.type === 'house') b.happy = happinessOf(b, null);
   }
+  countSights();                               // sim/fair.js
   const draw = cityDraw();
   st.draw = draw.total;
   st.thin = draw.thin;
@@ -332,6 +335,8 @@ function cityDraw(tax = city.tax) {
   const best = {};
   for (const b of city.buildings) if (def(b).draw && isWorking(b) && !(best[b.type] && def(best[b.type]).draw >= def(b).draw)) best[b.type] = b;
   for (const type in best) add(def(best[type]).name, def(best[type]).draw);
+  add(BUILDINGS.worldFair.name, fairDraw());   // sim/fair.js: its open halls
+  add(BUILDINGS.oldTown.name, city.stats.square);
   if (city.helpUntil > city.month) add('The region had to help', -DIFFICULTY[city.difficulty].rescue.fewer);
   add('Good news travels', wishDraw());         // the wishes that were granted (sim/wishes.js)
   if (festivalNow()) add(festivalKind(city.festival.kind).name, festivalDraw());     // sim/festival.js
@@ -485,6 +490,8 @@ function monthStep() {
     if (b.type === 'house') houseMonth(b);
     if (b.cut) delete b.cut;                   // what was built this month can no longer be undone
     if (b.dug) delete b.dug;
+    if (b.gone) delete b.gone;
+    if (b.fresh) delete b.fresh;
   }
   raiseTowers();                               // sim/towers.js: one for each hospital
   run.happyDirty = true;
@@ -504,6 +511,7 @@ function monthStep() {
     city.milestone++;
     city.titledAt[city.milestone] = city.month;
     delete city.goal;
+    emptyBox();                                // sim/titles.js: what the residents put by for it is spent
     run.happyDirty = true;                     // a bigger title draws more people, and from the Town on a service can be crowded
     const m = MILESTONES[city.milestone];
     const record = !Storage.counts(city) ? null : Storage.recordMilestone(city.mapKind, city.difficulty, m.id, city.month, city.rescues);
@@ -511,6 +519,7 @@ function monthStep() {
   }
   if (Storage.counts(city)) Storage.recordPopulation(city.mapKind, city.difficulty, st.population, city.rescues);
 
+  boxMonth();                                  // sim/titles.js: the residents put money by for the project that is missing
   growTrees();                                 // sim/nature.js
   mendSaved();                                 // sim/disasters.js
   countTroubles();

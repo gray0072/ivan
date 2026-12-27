@@ -178,7 +178,7 @@ function lossOf(b, n) {
   });
   const only = d.draw && !city.buildings.some((o) => o !== b && o.type === b.type && isWorking(o) && def(o).draw >= d.draw);
   // the work it gives, and that of the offices only this university fills
-  return points / Math.max(1, all) / DRAW_HAPPY_PER + (only ? d.draw : 0) + Math.max(0, jobsOf(b) + desksBy(b) - spareJobs()) / DRAW_JOBS_PER;
+  return points / Math.max(1, all) / DRAW_HAPPY_PER + (only ? d.draw : 0) + (b.type === 'worldFair' ? fairDraw(b) : b.type === 'oldTown' && isWorking(b) ? city.stats.square : 0) + Math.max(0, jobsOf(b) + desksBy(b) - spareJobs()) / DRAW_JOBS_PER;
 }
 // The buildings to close so that the month no longer loses money, those the city misses least for their upkeep first; all
 // that can be closed when even that is not enough. What earns more than it costs (savedBy, sim/economy.js) stays open

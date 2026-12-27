@@ -59,6 +59,9 @@ var perfCity = (() => {
     const field = (type, from, step) => { for (let x = from; x > 1 && x < 44; x += step) for (let y = 3; y < 38; y++) if (free(type, x, y)) return placeBuilding(type, x, y); return null; };
     const planes = [field('airport', 3, 1), field('airport', 43, -1)].filter(Boolean);
     planes.forEach((b, k) => { b.up = BUILDINGS.airport.one ? 1 : k; });
+    // the World Fair with its six halls, and the square with small houses round it (session G2)
+    const fair = typeof FAIR_HALLS === 'undefined' ? null : field('worldFair', 8, 1);
+    if (fair) { fair.halls = FAIR_HALLS.map((h) => h.id); fair.up = 6; }
     const big = [...scatter('stadium', 4, ...A), ...scatter('amusement', 1, ...A), ...scatter('zoo', 1, ...A)];
     big.forEach((b, k) => { if (b.type === 'stadium') b.up = k % 2; });
     streets(...A);
@@ -66,6 +69,7 @@ var perfCity = (() => {
     const every = (type, n) => scatter(type, n, ...A).forEach((b, k) => { b.up = k % LEVELS[type].length; });
     every('school', 18); every('factory', 36); every('fireStation', 8); scatter('hall', 1, ...A).forEach((b) => { b.up = 2; }); every('clinic', 4); every('harbour', 4);
     every('shop', 42); every('park', 54); every('office', 18); every('hotel', 8); every('tvTower', 1);
+    if (fair) scatter('oldTown', 1, ...A);
     // what stands by the water or grows by itself: next to a road, so that no sign hangs over it
     const byRoad = (type, n, fits) => {
       for (let y = 1; y < MAP_SIZE - 1; y++) for (let x = 1; x < MAP_SIZE - 1 && n > 0; x++)

@@ -6,8 +6,8 @@
 // the steps never shows them). After them the same place holds one line while the next title's project is missing: what the
 // city saves for and how much of it is there, or that a project waits to be chosen; a tap opens the Next title card
 // (Steps.onGoal). A Metropolis whose projects are done, and the Capital, see the nearest of the five stars there. While the city stands
-// still (sim/stall.js) the line says what it lacks and a tap gives the tool; only a project that is paid for keeps its line beside
-// it, and then the wish waits (styles.css): never more lines than the goal and a wish. Both hide under an open card and move below
+// still (sim/stall.js) the line says what it lacks and a tap gives the tool; only a project that is paid for, or that the
+// residents collect for (🐷), keeps its line beside it, and then the wish waits (styles.css): never more lines than the goal and a wish. Both hide under an open card and move below
 // an alert (styles.css); game.js calls refresh.
 
 const STEP_ROAD = 3;      // road tiles joined to the highway that tick the first line
@@ -61,6 +61,7 @@ const Steps = (() => {
     homes: () => ['🏠', tr('Newcomers find no home')],
     lots: (s) => ['🛣️', s.tool ? tr('No free lot by a road') : tr('Newcomers find no home, the land is full')],
     sad: () => ['☹️', tr('Nobody wants the free homes')],
+    empty: () => ['🏭', tr('Your homes stand empty: build work, not homes')],
     work: (s) => ['🏭', tr('Residents without work: {n}', { n: number(s.n) })]
   };
   function stallLine(s) {
@@ -70,7 +71,7 @@ const Steps = (() => {
 
   // the line after the steps: what the city saves for
   function goal() {
-    const key = [city.stalled || 0, city.seed, run.rev, city.money, city.month, city.milestone, city.goal ? city.goal.type + city.goal.up : '', city.tax, I18N.lang].join();
+    const key = [city.stalled || 0, city.seed, run.rev, city.money, city.box || 0, city.month, city.milestone, city.goal ? city.goal.type + city.goal.up : '', city.tax, I18N.lang].join();
     if (key === goalKey) return;
     goalKey = key;
     const next = nextTitle();
@@ -81,6 +82,16 @@ const Steps = (() => {
       return;
     }
     const n = savingFor(), p = n && projectState(n);
+    // the residents put money by for it: the part of it that is there. With no project chosen yet: the cheapest
+    if (city.box > 0 && !(p && (p.stop || !p.short))) {
+      const near = p || projects().filter((q) => !q.done && !q.stop).sort((a, b) => a.cost - b.cost)[0];
+      if (near) {
+        const there = !near.short;               // only the choice is missing
+        put(stall + '<button class="goal box' + (there ? ' ready' : '') + '" data-act="goal">🐷 <span>' + (there ? tr('The money is there: choose a project') : p ? tr('The residents collect: {name}', { name: tr(p.name) }) : tr('The residents collect')) + '</span>' +
+          (there ? '' : '<b>' + money(Math.min(city.box, near.cost)) + ' / ' + money(near.cost) + '</b>') + '<i>▶</i></button>');
+        return;
+      }
+    }
     const text = !p ? '<span>' + (next.all ? tr('For the next title: {n} projects', { n: next.all.filter((q) => !needMet(q)).length }) : tr('Choose a project for the next title')) + '</span>'
       : p.stop ? '<span>' + tr('{name}: it does not work', { name: tr(p.name) }) + '</span>'
       : p.short ? '<span>' + tr('Saving for: {name}', { name: tr(p.name) }) + '</span><b>' + money(Math.max(0, city.money)) + ' / ' + money(p.cost) + '</b>'

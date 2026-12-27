@@ -157,12 +157,44 @@ const Renderer = (() => {
     return sprite(look + ':' + lv + ':' + (variant % n) + ':' + d.w + 'x' + d.h + (closed ? ':closed' : heli ? ':heli' : ''), d.w, d.h, spriteHeight(look, lv),
       (g) => { drawBuildingSprite(g, look, lv, variant % n, d.w, d.h); if (closed) drawClosed(g, d.w, d.h); if (heli) drawHeli(g, HELI_PAD.u, HELI_PAD.v, HELI_PAD.z, 1, -0.6, 0, false); }, s);
   }
+  // One place of the World Fair (render/scene.js) with its part of the grounds. The grounds are one picture of 6 x 2 tiles: every place
+  // draws the strip under it, the first one with the gate beside it, the fourth one with all of the fountain. key: its hall or its lawn
+  const FAIR_LOW = 24;                                 // px: what stands on the grounds is no higher
+  function fairSprite(k, key, closed, s) {
+    return sprite('fair' + k + ':' + key + (closed ? ':closed' : ''), 1, 2, Math.max(FAIR_LOW, spriteHeight(key)), (g) => {
+      g.save();
+      const strip = new Path2D(), edge = 0.02;
+      const line = (points) => points.forEach((p, i) => (i ? strip.lineTo(...P(...p)) : strip.moveTo(...P(...p))));
+      line(k ? [[-edge, 0], [1 + edge, 0], [1 + edge, 2], [-edge, 2]] : [[-1, -1], [1 + edge, -1], [1 + edge, 2], [-1, 4]]);
+      strip.closePath();
+      const [x, y] = P(FAIR_FOUNTAIN.u - k, FAIR_FOUNTAIN.v);
+      if (k === 3) strip.rect(x - 15, y - 13, 30, 22);
+      g.clip(strip);
+      g.translate(...P(-k, 0));
+      drawFairGrounds(g);
+      g.restore();
+      drawFairSprite(g, key);
+      if (closed) drawClosed(g, 1, 2, k === FAIR_PLACES.length - 1);
+    }, s);
+  }
+  // the whole fair in one picture: its ghost
+  function fairWhole(halls) { return sprite('worldFair:' + halls.join(), 6, 2, SPRITE_HEIGHT.worldFairFull, (g) => drawWorldFair(g, halls)); }
+  // a hall for its button on the fair's card
+  function hallPicture(id, size) {
+    const img = document.createElement('canvas'), r = Math.min(window.devicePixelRatio || 1, 3), key = fairKey(id, true), high = spriteHeight(key);
+    img.width = img.height = Math.round(size * r);
+    const g = img.getContext('2d'), bw = 3 * TILE_HW, bh = 3 * TILE_HH + high, s = img.width / Math.max(bw, bh);
+    g.setTransform(s, 0, 0, s, (img.width - bw * s) / 2 + 2 * TILE_HW * s, img.height - bh * s + high * s);
+    drawFairSprite(g, key);
+    return img;
+  }
   // over a building that is closed: grey, and a no-entry board in front of it
-  function drawClosed(g, w, h) {
+  function drawClosed(g, w, h, board = true) {
     g.globalCompositeOperation = 'source-atop';
     g.fillStyle = 'rgba(128,134,142,0.62)';
     g.fillRect(-4000, -4000, 8000, 8000);
     g.globalCompositeOperation = 'source-over';
+    if (!board) return;
     const [x, y] = P(w - 0.22, h - 0.22), s = 1 + (Math.min(w, h) - 1) * 0.35;
     g.fillStyle = '#5b6168';
     g.fillRect(x - 1.2 * s, y - 14 * s, 2.4 * s, 14 * s);
@@ -323,6 +355,7 @@ const Renderer = (() => {
   // the image of an object that stands still, at a step
   function lookImage(o, s) {
     const b = o.b, k = o.variant;
+    if (o.place >= 0) return fairSprite(o.place, o.look, o.closed, s);
     return b ? buildingSprite(b.type, b.level, b.variant, b.ruin, b.up, o.closed, o.heli, s) : o.young ? sprite('sapling:' + k % 3, 1, 1, SPRITE_HEIGHT.sapling, (q) => drawSapling(q, k % 3), s) : sprite('forest:' + k, 1, 1, SPRITE_HEIGHT.forest, (q) => drawForest(q, k), s);
   }
   // … at the step of now, kept with it (a new look makes a new object, render/scene.js)
@@ -360,12 +393,12 @@ const Renderer = (() => {
   // The building that is meant (under the mouse, in the Bulldozer's way, or whose card is open): its picture is lit, as far as it
   // can be seen. The lit picture is a canvas of its own, made again when the building, the zoom or what stands in front of it changes
   const LIT = { hand: 'rgba(255,255,255,0.42)', open: 'rgba(255,235,59,0.4)', bulldoze: 'rgba(255,87,34,0.62)' };
-  const litNow = {};                                    // how → { img, rev, o, front: the objects before it, ox, oy, s }
-  function drawLit(b, how) {
-    const o = Scene.objectOf(b);
+  const litNow = {};                                    // how (and the place of the fair) → { img, rev, o, front: the objects before it, ox, oy, s }
+  function drawLit(b, how) { Scene.objectsOf(b).forEach((o, k) => drawLitObject(o, how, k ? how + k : how)); }
+  function drawLitObject(o, how, key) {
     if (!o || !inView(o.x0, o.y0, o.x1, o.y1)) return;
     const e = standing(o);
-    let lit = litNow[how];
+    let lit = litNow[key];
     const same = !!lit && lit.o === o && lit.s === e.s;
     // (a new look makes a new object, render/scene.js)
     const front = same && lit.rev === run.rev ? lit.front : Scene.inFront(o.x, o.y, o.x0, o.y0, o.x1, o.y1).filter((q) => q !== o);
@@ -381,7 +414,7 @@ const Renderer = (() => {
       g.globalCompositeOperation = 'destination-out';
       g.setTransform(e.s, 0, 0, e.s, (e.ox - (o.x - o.y) * TILE_HW) * e.s, (e.oy - (o.x + o.y) * TILE_HH) * e.s);
       for (const q of front) drawSprite(g, standing(q), q.x, q.y);
-      lit = litNow[how] = { img, rev: run.rev, o, front, ox: e.ox, oy: e.oy, s: e.s };
+      lit = litNow[key] = { img, rev: run.rev, o, front, ox: e.ox, oy: e.oy, s: e.s };
     }
     drawSprite(c, lit, o.x, o.y);
   }
@@ -874,6 +907,12 @@ const Renderer = (() => {
     for (const b of list) icon(b, '🏭', '#fb8c00');
     c.setTransform(screen.k, 0, 0, screen.k, screen.tx, screen.ty);
   }
+  // the houses the Old Town Square in the hand would keep small; what would have to go for a project
+  function drawAbout(list, text, ring) {
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    for (const b of list) icon(b, text, ring);
+    c.setTransform(screen.k, 0, 0, screen.k, screen.tx, screen.ty);
+  }
   // the buildings no fire station would come to, while one is in the hand
   function drawBare(list) {
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -1019,15 +1058,17 @@ const Renderer = (() => {
     if (view.bare) drawBare(view.bare.list);
     drawIcons(view);
     if (view.smoked) drawSmoked(view.smoked);
+    if (view.held) drawAbout(view.held, '🏡', '#8bc34a');
     if (cheers) drawCheers(now);
     if (view.ghost) {
       const g = view.ghost;
       c.globalAlpha = g.ok ? 0.9 : 0.5;
-      drawSprite(c, g.b ? buildingSprite(g.type, g.b.level, g.b.variant, false, g.b.up, g.b.closed) : buildingSprite(g.type, 1, g.type === 'beach' ? beachLook(g.x, g.y) : 0, false), g.x, g.y);
+      drawSprite(c, g.type === 'worldFair' ? fairWhole(g.b ? hallsOf(g.b) : FAIR_PLACES) : g.b ? buildingSprite(g.type, g.b.level, g.b.variant, false, g.b.up, g.b.closed) : buildingSprite(g.type, 1, g.type === 'beach' ? beachLook(g.x, g.y) : 0, false), g.x, g.y);
       c.globalAlpha = 1;
       // its lot, over everything: seen also between towers
       const d = g.b ? def(g.b) : BUILDINGS[g.type];
       outline(g.x, g.y, d.w, d.h, g.noRoad ? '#ffa726' : g.ok ? '#69f07f' : '#ff5a4a', 2.5);
+      if (view.gone) drawAbout(view.gone, '🚜', '#e53935');
     }
     restMs += (performance.now() - now - painted - restMs) * 0.1;
     return true;
@@ -1046,7 +1087,7 @@ const Renderer = (() => {
     }
     let w = 1, h = 1, height = 14;
     if (tool === 'trees') height = SPRITE_HEIGHT.sapling;
-    else if (tool !== 'road') { const d = BUILDINGS[tool]; w = d.w; h = d.h; height = spriteHeight(tool, tool === 'house' ? 2 : 0); }
+    else if (tool !== 'road') { const d = BUILDINGS[tool]; w = d.w; h = d.h; height = spriteHeight(tool === 'worldFair' ? 'worldFairFull' : tool, tool === 'house' ? 2 : 0); }
     const bw = (w + h) * TILE_HW, bh = (w + h) * TILE_HH + height;
     const s = img.width * 0.92 / Math.max(bw, bh);
     g.setTransform(s, 0, 0, s, (img.width - bw * s) / 2 + h * TILE_HW * s, (img.height - bh * s) / 2 + height * s);
@@ -1057,7 +1098,7 @@ const Renderer = (() => {
       g.beginPath(); g.moveTo(...P(0, 0.5)); g.lineTo(...P(1, 0.5)); g.stroke();
     } else if (tool === 'trees') drawSapling(g, 0);
     else {
-      drawBuildingSprite(g, tool, tool === 'house' ? 2 : 0, 0, w, h);
+      drawBuildingSprite(g, tool === 'worldFair' ? 'worldFairFull' : tool, tool === 'house' ? 2 : 0, 0, w, h);
     }
     return img;
   }
@@ -1070,5 +1111,5 @@ const Renderer = (() => {
   // the screen point of a map point (for the price tip next to a ghost)
   function mapToScreen(u, v, z = 0) { const [X, Y] = P(u, v, z); return toScreen(X, Y); }
 
-  return { cam, resize, draw, cheer, tileAt, toWorld, paintedAt, signAt, screenToMap, mapToScreen, panBy, zoomAt, centerOn, toolIcon, get width() { return W; }, get height() { return H; } };
+  return { cam, resize, draw, cheer, tileAt, toWorld, paintedAt, signAt, screenToMap, mapToScreen, panBy, zoomAt, centerOn, toolIcon, hallPicture, get width() { return W; }, get height() { return H; } };
 })();

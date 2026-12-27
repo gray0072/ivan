@@ -205,7 +205,7 @@ const held = (id, change) => {
   for (let t = 1; t <= max; t++) ok(sum(t) > sum(t - 1), t + ' % brings more than ' + (t - 1) + ' %');
   const was = g.city.stats.population, part = (n) => { g.city.stats.population = n; const p = (g.js('paidTax(' + max + ')') - nine) / (max - nine); g.city.stats.population = was; return p; };
   ok(part(0) === 1 && part(200) === 1 && part(1500) === 1, 'a small town gets the whole tax');
-  ok(part(14500) > 0.5 && part(14500) < 0.6, 'a Capital gets ' + part(14500).toFixed(2) + ' of what is over ' + nine + ' %');
+  ok(part(15000) > 0.5 && part(15000) < 0.6, 'a Capital gets ' + part(15000).toFixed(2) + ' of what is over ' + nine + ' %');
   let last = 0;
   for (let n = 1000; n <= 16000; n += 500) { const all = n * (nine + (max - nine) * part(n)); ok(all > last, n + ' residents pay more than fewer'); last = all; }
 }

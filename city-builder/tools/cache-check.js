@@ -23,7 +23,7 @@ const store = {};
 const ctx = vm.createContext({ console, performance, window: { devicePixelRatio: 1 }, document: { getElementById: () => null },
   localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } } });
 for (const f of ['constants.js', 'data/buildings.js', 'data/milestones.js', 'data/festivals.js', 'core/utils.js', 'core/events.js', 'core/storage.js', 'sim/state.js', 'sim/mapgen.js', 'sim/roads.js',
-  'sim/build.js', 'sim/titles.js', 'sim/nature.js', 'sim/city.js', 'sim/economy.js', 'sim/towers.js', 'sim/disasters.js', 'sim/wayout.js', 'sim/stall.js', 'sim/wishes.js', 'sim/festival.js', 'sim/stars.js', 'sim/traffic.js', 'render/sprites.js', 'render/scene.js']) vm.runInContext(fs.readFileSync(path.join(G, f), 'utf8'), ctx, { filename: f });
+  'sim/build.js', 'sim/titles.js', 'sim/fair.js', 'sim/nature.js', 'sim/city.js', 'sim/economy.js', 'sim/towers.js', 'sim/disasters.js', 'sim/wayout.js', 'sim/stall.js', 'sim/wishes.js', 'sim/festival.js', 'sim/stars.js', 'sim/traffic.js', 'render/sprites.js', 'render/sprites-fair.js', 'render/scene.js']) vm.runInContext(fs.readFileSync(path.join(G, f), 'utf8'), ctx, { filename: f });
 vm.runInContext(SOURCE, ctx);
 // freshScene(): a scene that remembers nothing yet
 const scene = fs.readFileSync(path.join(G, 'render/scene.js'), 'utf8');
@@ -125,8 +125,26 @@ vm.runInContext(`var check = (() => {
     if (city.helpUntil > city.month) sum -= DIFFICULTY[city.difficulty].rescue.fewer;
     sum += Math.min(WISH_NEWS_MAX, (city.wishes ? city.wishes.news : []).filter((m) => m > city.month).length) * WISH_DRAW;      // granted wishes
     const fest = city.festival, held = fest && !fest.over && city.buildings.find((b) => b.id === fest.b);
+    sum += slowFair() + slowSquare();
     if (held && isWorking(held)) sum += FESTIVALS.find((k) => k.id === fest.kind).draw;
     return Math.max(DRAW_BASE + DIFFICULTY[city.difficulty].draw, sum);      // the highway never stops
+  }
+  // the open halls of the World Fair, each by what the city has of its own; the bank asked by a walk over the land from the highway
+  function slowFair() {
+    const f = city.buildings.find((b) => b.type === 'worldFair' && isWorking(b)), on = city.buildings.filter(isWorking), of = (t) => on.filter((b) => b.type === t);
+    if (!f || !f.halls) return 0;
+    const near = new Set(['0,' + city.highwayY]);
+    for (const p of near) { const [x, y] = p.split(',').map(Number); for (const [dx, dy] of DIRS) if (inMap(x + dx, y + dy) && city.terrain[idx(x + dx, y + dy)] !== T_WATER) near.add((x + dx) + ',' + (y + dy)); }
+    const homes = city.buildings.filter((b) => b.type === 'house');
+    const has = { machines: of('factory').reduce((n, b) => n + (b.up || 0) + 1, 0), ideas: of('office').reduce((n, b) => n + slowJobs(b), 0), guests: guestsOf(earners()) * of('hotel').length,
+      towers: homes.filter((b) => b.level === 4 && !b.ruin).length, shores: homes.filter((b) => !near.has(b.x + ',' + b.y)).reduce((n, b) => n + b.residents, 0), gardens: of('park').filter((b) => b.up === 2).length };
+    const per = { machines: 6, ideas: 120, guests: 15, towers: 4, shores: 120, gardens: 0.5 };
+    if (!of('harbour').length) has.machines = earners().goods;
+    return f.halls.reduce((n, id) => n + Math.min(20, Math.floor(has[id] / per[id])), 0);
+  }
+  function slowSquare() {
+    const s = city.buildings.find((b) => b.type === 'oldTown' && isWorking(b));
+    return s ? Math.min(12, Math.floor(city.buildings.filter((h) => h.type === 'house' && h.level < 3 && h.residents && !h.ruin && distToRect(h.x + 0.5, h.y + 0.5, s.x, s.y, 1, 1) <= 4).length / 3)) : 0;
   }
   // what the city lives on (sim/economy.js), every building asked: an office's desks by the universities round it, the
   // harbour's and the hotels' money
@@ -138,7 +156,7 @@ vm.runInContext(`var check = (() => {
   function slowEarned() {
     const on = city.buildings.filter(isWorking), of = (t) => on.filter((b) => b.type === t);
     const goods = of('factory').reduce((n, b) => n + (b.up || 0) + 1, 0), hotels = of('hotel');
-    const sights = (city.terrain.reduce((n, t) => n + (t === 2), 0) >= 120 ? 1 : 0) + ['beach', 'stadium', 'amusement', 'zoo', 'tvTower'].filter((t) => of(t).length).length + (of('hall').some((b) => b.up === 2) ? 1 : 0);
+    const sights = (city.terrain.reduce((n, t) => n + (t === 2), 0) >= 120 ? 1 : 0) + ['beach', 'stadium', 'amusement', 'zoo', 'tvTower', 'oldTown', 'worldFair'].filter((t) => of(t).length).length + (of('hall').some((b) => b.up === 2) ? 1 : 0);
     const guests = Math.min(50, Math.floor(sights * 25 / Math.max(2, hotels.length)));
     return of('harbour').reduce((n, b) => n + goods * (b.up ? 35 : 15), 0) + hotels.reduce((n, b) => n + guests * (b.up ? 24 : 8), 0);
   }
@@ -181,7 +199,7 @@ vm.runInContext(`var check = (() => {
     const late = Scene.update();
     if (late) fail('picture', late.length + ' parts of the map changed without run.rev, the first at ' + late[0]);
   }
-  const lookOf = (o) => [o.x, o.y, o.w, o.h, o.height, o.b ? o.b.id + Scene.lookOf(o.b) : o.young ? 'young' : 'tree', o.level, o.up, o.variant, o.patch, o.heli, o.closed, o.wet && o.wet.join('/')].join();
+  const lookOf = (o) => [o.x, o.y, o.w, o.h, o.height, o.b ? o.b.id + Scene.lookOf(o.b) + o.place + o.look : o.young ? 'young' : 'tree', o.level, o.up, o.variant, o.patch, o.heli, o.closed, o.wet && o.wet.join('/')].join();
   function scene() {
     done.scene++;
     const fresh = freshScene();
@@ -194,7 +212,8 @@ vm.runInContext(`var check = (() => {
   }
   function order() {
     const l = Scene.list;
-    if (l.filter((o) => o.b).length !== city.buildings.length) fail('order', l.filter((o) => o.b).length + ' buildings drawn of ' + city.buildings.length);
+    const parts = city.buildings.reduce((n, b) => n + Scene.partsOf(b), 0);      // the World Fair is six
+    if (l.filter((o) => o.b).length !== parts) fail('order', l.filter((o) => o.b).length + ' buildings drawn of ' + parts);
     const behind = (a, b) => a.x + a.w <= b.x || a.y + a.h <= b.y;
     for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
       const a = l[i], b = l[j];
@@ -222,6 +241,9 @@ vm.runInContext(`var check = (() => {
     else if (r < 0.95) { city.tax = randInt(5, 14); run.happyDirty = true; }
     else if (r < 0.98) startFire();
     else if (!city.flood) startFlood();
+    // the World Fair: a hall is opened, or the last one undone
+    const fair = standing('worldFair');
+    if (fair && r < 0.3) { const h = hallsLeft(fair)[0]; if (h && r < 0.25) openHall(fair, h.id); else undoHall(fair); }
     // a festival where one could be: the city begins one, or the clock of its rest is put back
     if (r > 0.3 && r < 0.4) { if (!holdFestival(FESTIVALS[randInt(0, FESTIVALS.length - 1)].id) && city.festival && city.festival.over) city.festival.from -= 4; }
     if (Math.random() < 0.04) city.money = -500;               // until the next action: the troubles of a debt

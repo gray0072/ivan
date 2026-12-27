@@ -11,7 +11,7 @@ let hoverAt = null;       // the map point under the mouse (fractional), to cent
 let pointer = null;       // the last pointer position, for the price tip
 let lastTouch = isCoarsePointer;
 let lineDrag = null;      // a line of road / embankment / bulldozer being drawn: { tool, x0, y0, x1, y1 }
-let pending = null;       // a big building tapped on a touch screen, waiting for ✔: { type, x, y, once: put the tool away after it }
+let pending = null;       // a big building tapped on a touch screen, waiting for ✔: { type, x, y, once: put the tool away after it, clear: what stands there goes for it }
 let moving = null;        // the building that is being moved to another place (its ghost follows the pointer, or waits in `pending`)
 let doomed = null;        // the building the Bulldozer was tapped on with a finger, waiting for ✔ or a second tap
 let overlayOn = false;    // the happiness faces over the houses
@@ -27,8 +27,9 @@ function ghostAt(type, u, v) {
   return ghostOn(type, Math.floor(u - d.w / 2 + 0.5), Math.floor(v - d.h / 2 + 0.5));
 }
 function ghostOn(type, x, y) {
-  const c = moving ? moveCheck(moving, x, y) : placeCheck(type, x, y);
-  return { type, x, y, ok: c.ok, cost: c.cost, reason: whyNot(c), b: moving, noRoad: c.ok && needsRoad({ type }) && !roadsAround({ type, x, y }).some((i) => run.linked[i]) };
+  const clear = !moving && pending && pending.clear && pending.x === x && pending.y === y;
+  const c = moving ? moveCheck(moving, x, y) : clear ? clearCheck(type, x, y) : placeCheck(type, x, y);
+  return { type, x, y, ok: c.ok, gone: clear ? c.list : null, cost: c.cost, reason: whyNot(c), b: moving, noRoad: c.ok && needsRoad({ type }) && !roadsAround({ type, x, y }).some((i) => run.linked[i]) };
 }
 // why something can't be done; for want of money, how much is missing
 function whyNot(c) { return c.short ? tr('Not enough money: {cost} more needed', { cost: money(c.short) }) : c.reason ? tr(c.reason) : ''; }
@@ -50,7 +51,9 @@ function currentView() {
   const free = state === 'playing' && !ghost && !line && !moving, meant = free && pointer && !lastTouch && (!tool || tool === 'bulldoze') ? Pick.under(pointer) : null;
   const mark = free && tool === 'bulldoze' && doomed ? doomed : meant && meant.b;
   const smoked = ghost && ghost.type === 'factory' && ghost.ok ? smokedHouses(ghost.x, ghost.y) : null;
-  return { smoked, bare: bareOf(ghost, moving ? moving.type : tool), tool: moving ? 'move' : tool, hover: lastTouch || state !== 'playing' || mark ? null : meant && tool ? meant : hover, mark, ghost, line, selected: Info.building, overlay: overlayOn, asks: state === 'menu' ? null : Wishes.signs(moving ? null : tool) };
+  // the houses the Old Town Square would keep small, and the buildings that would have to go for a project
+  const held = ghost && ghost.type === 'oldTown' ? squareHomes(ghost.x, ghost.y).homes : null;
+  return { smoked, held, gone: ghost && ghost.gone, bare: bareOf(ghost, moving ? moving.type : tool), tool: moving ? 'move' : tool, hover: lastTouch || state !== 'playing' || mark ? null : meant && tool ? meant : hover, mark, ghost, line, selected: Info.building, overlay: overlayOn, asks: state === 'menu' ? null : Wishes.signs(moving ? null : tool) };
 }
 
 // the houses the smoke of a factory standing at (x, y) would reach
@@ -126,8 +129,18 @@ function towersHere(g) {
 
 const nameOf = (b) => tr(b.ruin ? 'Ruins' : b.type === 'house' ? HOUSE_LEVEL_NAMES[b.level] : def(b).name);
 // the price (or why not) next to the pointer, or above a ghost waiting for ✔; a second line warns of a factory's smoke or says how full a service would be
+// ✔ says what it does where something would be pulled down for it
+let okSaid = '';
+function sayOk(v) {
+  const now = v.gone && v.gone.length && pending ? tr('Pull down and build') : '';
+  if (now === okSaid) return;
+  okSaid = now;
+  $('placeOk').textContent = now ? '🚜 ' + now : '✔';
+  $('confirmBar').classList.toggle('said', !!now);
+}
 let tipShown = '';        // the tip as it stands: it is touched only when it changes
 function updateTip(v) {
+  sayOk(v);
   const tip = $('tip');
   let text = '', warn = '', note = '', tall = '', bad = false, x = 0, y = 0;
   if (v.line && v.line.steps.length) {
@@ -150,6 +163,8 @@ function updateTip(v) {
     const bare = v.ghost.ok ? treesLost(v.ghost.x, v.ghost.y, BUILDINGS[v.ghost.type].w, BUILDINGS[v.ghost.type].h) : 0;
     if (bare) warn += (warn ? '\n' : '') + tr('Houses that would lose their trees: {n}', { n: bare });
     if (v.ghost.ok || pending) { const e = earnsHere(v.ghost); warn = warn || e.warn || ''; note = note || e.note || ''; }
+    if (v.ghost.type === 'oldTown' && (v.ghost.ok || pending)) { const s = Fair.squareHere(v.ghost.x, v.ghost.y); note = s.note || note; if (s.warn) warn += (warn ? '\n' : '') + s.warn; }
+    if (v.gone && v.gone.length) { const homes = v.gone.filter((b) => b.type === 'house'); warn += (warn ? '\n' : '') + (homes.length ? tr('Homes that would go: {n}, residents: {m}', { n: homes.length, m: number(homes.reduce((s, b) => s + (b.residents || 0) + (b.away || 0), 0)) }) : tr('Buildings that would go: {n}', { n: v.gone.length })); }
     tall = v.ghost.ok ? towersHere(v.ghost) : '';
     if (v.bare && v.ghost.ok && city.buildings.length) { const n = v.bare.all.length - v.bare.list.length, s = tr('Buildings it would protect: {n}', { n }); if (n) note = s; else warn = s; }
   }
@@ -175,8 +190,8 @@ function updateTip(v) {
   tip.classList.toggle('bad', bad);
   tip.style.display = 'block';
   tip.style.left = Math.round(Math.max(4, Math.min(x, window.innerWidth - tip.offsetWidth - 4))) + 'px';
-  // above a ghost that waits, the lines about the towers go up, not over it
-  tip.style.top = Math.round(tall && pending ? y - tip.lastChild.offsetHeight : y) + 'px';
+  // above a ghost that waits, the lines about the towers go up, not over it; nor over the signs on what would have to go
+  tip.style.top = Math.round(v.gone && v.gone.length ? y - tip.offsetHeight - 40 : tall && pending ? y - tip.lastChild.offsetHeight : y) + 'px';
 }
 
 function clearPlacing() {
@@ -198,10 +213,10 @@ function startMove(b) {
   Hud.showBanner(tr('Pick the new place'), true);
 }
 // a place that the way-out card found: its ghost waits there for ✔
-function propose(type, x, y) {
+function propose(type, x, y, clear) {
   const d = BUILDINGS[type];
-  Toolbar.pick(type);
-  pending = { type, x, y, once: true };
+  Toolbar.pick(type, false, true);
+  pending = { type, x, y, once: true, clear };
   $('placeOk').hidden = $('confirmBar').hidden = false;
   Renderer.centerOn(x + d.w / 2, y + d.h / 2);
 }
@@ -365,7 +380,7 @@ function cheat(n) {
     for (const h of city.buildings) if (h.type === 'house' && !h.ruin) { h.level = Math.min(HOUSE_TOP, h.level + 1); h.residents = HOUSE_CAPACITY[h.level]; }
     text = tr('Cheat: every house grows');
   } else if (n === 9) {
-    for (const b of city.buildings) if (!b.ruin) b.up = LEVELS[b.type].length - 1;
+    for (const b of city.buildings) if (!b.ruin) { b.up = LEVELS[b.type].length - 1; if (b.type === 'worldFair') { b.halls = FAIR_HALLS.map((h) => h.id); delete b.fresh; } }
     text = tr('Cheat: every building upgraded');
   } else if (n === 0) {
     city.cheatUnlockAll = true;
@@ -475,8 +490,8 @@ document.querySelectorAll('.speeds button').forEach((b) => b.addEventListener('c
 $('placeOk').addEventListener('click', () => {
   if (doomed) { applyLine('bulldoze', [[doomed.x, doomed.y]]); clearPlacing(); return; }
   if (!pending) return;
-  const { type, x, y, once } = pending, b = moving;
-  if (b) { if (!moveBuilding(b, x, y)) return; } else placeBuilding(type, x, y);
+  const { type, x, y, once, clear } = pending, b = moving;
+  if (b) { if (!moveBuilding(b, x, y)) return; } else if (clear) { if (!placeCleared(type, x, y)) return; } else placeBuilding(type, x, y);
   clearPlacing();
   if (once) Toolbar.pick(null);
 });
@@ -485,7 +500,8 @@ mouseOnly($('confirmBar'));
 Toolbar.onPick = (t) => { clearPlacing(); if (t) closeCards(); };
 Info.onMove = WayOut.onMove = startMove;
 Info.onShow = People.onShow = Title.onShow = (b, festivals) => { const d = def(b); closeCards(); Renderer.centerOn(b.x + d.w / 2, b.y + d.h / 2); Info.open(b, festivals); besideCard(b); };
-WayOut.onPlace = Title.onPlace = (w) => propose(w.type, w.x, w.y);
+WayOut.onPlace = Title.onPlace = (w) => propose(w.type, w.x, w.y, w.clear);
+Toolbar.onClear = (w) => { closeCards(); propose(w.type, w.x, w.y, true); };
 WayOut.onTool = (w) => { Toolbar.pick(w.type, true); if (w.at) Renderer.centerOn(w.at.x + 0.5, w.at.y + 0.5); };
 // the lot that is meant is seen: a ghost waits on it for ✔, with the tool in the hand for any other place
 Wishes.onTool = (type, x, y) => { propose(type, x, y); pending.once = false; };
@@ -534,6 +550,8 @@ GameEvents.on('milestone', (e) => {
   Screens.showCapital(e);
   fireworks.start();
 });
+// the first money the residents put by for a title's project
+GameEvents.on('box', (e) => Hud.showBanner('🐷 ' + tr('The project is missing, so the residents collect for it: {cost} a month.', { cost: money(e.each) })));
 GameEvents.on('star', (e) => Hud.showBanner(tr('⭐ The city has won the star {name}! Stars: {n} of {m}', { name: tr(e.star.name), n: e.n, m: STARS.length })));
 GameEvents.on('starLost', (e) => Hud.showBanner(tr('The star {name} has gone for now. Stars: {n} of {m}', { name: tr(e.star.name), n: e.n, m: STARS.length })));
 // a disaster needs the map: these cards make room for it
@@ -594,6 +612,7 @@ const OPEN = {
   card: () => [...cards].some((e) => !e.hidden),
   wayout: () => !$('wayout').hidden,
   title: () => !$('title').hidden,
+  fair: () => !$('info').hidden && $('info').classList.contains('fair'),
   festivals: () => !$('info').hidden && !!$('info').querySelector('.festBtn'),
   confirm: () => !$('confirmBar').hidden,
   legend: () => !$('legend').hidden,

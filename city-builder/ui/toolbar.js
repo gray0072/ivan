@@ -74,7 +74,8 @@ const Toolbar = (() => {
     refresh();
   }
 
-  function pick(t, fromClick) {
+  // `placed`: its lot has been found already
+  function pick(t, fromClick, placed) {
     if (t && city && taken(t)) { Hud.showBanner(tr('The city has one already'), true); Sfx.error(); return; }
     if (t && city && !unlocked(t)) {
       Hud.showBanner(tr('{tool} opens when the city becomes a {title}', { tool: tr(info(t).name), title: tr(MILESTONES[info(t).unlock].name) }), true);
@@ -84,6 +85,14 @@ const Toolbar = (() => {
     if (t && city && noShore(t)) {
       const { w, h } = BUILDINGS[t];
       Hud.showBanner(tr('No free place {w} × {h} on the shore: move or sell something there.', { w, h }), true);
+      Sfx.error();
+      return;
+    }
+    // no free lot is left for the World Fair: the one where the fewest people live is proposed (sim/titles.js)
+    if (t === 'worldFair' && city && !placed && !hasLot(t)) {
+      const { w, h } = BUILDINGS[t], at = clearingFor(t);
+      if (at) { Toolbar.onClear({ type: t, x: at.x, y: at.y, clear: true }); return; }
+      Hud.showBanner(tr('No free lot {w} × {h}: move or sell something.', { w, h }), true);
       Sfx.error();
       return;
     }
@@ -101,7 +110,7 @@ const Toolbar = (() => {
     if (tool && taken(tool)) { pick(null); return; }        // it has just been built
     for (const t of TOOLS) {
       const b = buttons[t], d = info(t);
-      const locked = !unlocked(t), later = locked && (upright.matches || d.unlock > city.milestone + 1) || taken(t), poor = !locked && t !== 'bulldoze' && (info(t).price || 0) > city.money;
+      const locked = !unlocked(t), later = locked && (upright.matches || d.unlock > city.milestone + 1) || taken(t), poor = !locked && t !== 'bulldoze' && (info(t).price || 0) - (BUILDINGS[t] ? boxShare(t, null, info(t).price) : 0) > Math.max(0, city.money);
       const full = !later && !!BUILDINGS[t] && noShore(t);      // no place for it: said before the player saves for it
       const now = [tool === t, locked, later, poor, full, tr(d.name), tr(d.desc)].join();
       if (shown[t] === now) continue;
@@ -145,5 +154,5 @@ const Toolbar = (() => {
     return TOOLS.find((t) => info(t).key === k) || null;
   }
 
-  return { build, pick, refresh, showNew, opens, toolForKey, onPick: () => {}, get tool() { return tool; }, set visible(on) { root.hidden = !on; showMore(); } };
+  return { build, pick, refresh, showNew, opens, toolForKey, onPick: () => {}, onClear: () => {}, get tool() { return tool; }, set visible(on) { root.hidden = !on; showMore(); } };
 })();

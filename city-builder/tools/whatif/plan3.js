@@ -1,15 +1,15 @@
-// City Builder — plan 3 § 4 (spec/plan-3-last-stretch.md) tried in the bot before it is built: the World Fair, the Old
-// Town, the Central Station with its two kinds of trains, festivals of three kinds, the pairs of projects, the residents'
-// money box and the list of upgrades. Not game code: nothing of the game's files is changed, the rules live only in this run.
+// City Builder — plan 3 § 4 (spec/plan-3-last-stretch.md) tried in the bot before it is built: what session G3 builds, the Central
+// Station with its two kinds of trains, festivals of three kinds, the pairs of projects and the list of upgrades. (The World Fair, the
+// Old Town Square and the residents' money box are in the game since session G2: their cases are profiles of tools/bot.js now.)// Not game code: nothing of the game's files is changed, the rules live only in this run.
 //
 // One file, two uses:
 //
 //   node city-builder/tools/whatif/plan3.js                 every case below x medium x 5 seeds (about 40 minutes)
 //   node city-builder/tools/whatif/plan3.js --quick         2 seeds, the main cases only (about a minute)
-//   node city-builder/tools/whatif/plan3.js --case now,all,noFair --difficulty easy,medium,hard --seeds 5 --months 600
+//   node city-builder/tools/whatif/plan3.js --case now,all,noStation --difficulty easy,medium,hard --seeds 5 --months 600
 //   node city-builder/tools/whatif/plan3.js --case all --map river,lakes,forest,plain
 //   node city-builder/tools/whatif/plan3.js --late now,all          what is bought in the last twenty minutes of one city, month by month
-//   node city-builder/tools/whatif/plan3.js --tune "P3.station.per = 40; P3.capital = 14000"     other numbers for a run
+//   node city-builder/tools/whatif/plan3.js --tune "P3.station.per = 40; P3.station.pays = 4"     other numbers for a run
 //   node city-builder/tools/whatif/plan3.js --list          the cases and what each one does
 //   --jobs N    cities at once, each in its own process (default 4)
 //
@@ -27,37 +27,22 @@ if (typeof BUILDINGS !== 'undefined') {
   var NN = MAP_SIZE * MAP_SIZE, BIG = 4, METRO = 5;
   // ---------- the numbers (start values of the plan; --tune changes them) ----------
   var P3 = {
-    fair: { price: 30000, upkeep: 500, halls: [30000, 50000, 70000, 100000, 140000, 190000], hallUpkeep: 400, need: 3, least: 5, most: 20 },     // need: halls the Capital asks for; least / most: newcomers of a hall
-    halls: { machines: 6, ideas: 120, guests: 15, towers: 4, shores: 120, gardens: 0.5 },     // one newcomer a month for so many
-    oldTown: { price: 15000, upkeep: 200, reach: 4, per: 3, most: 12, opens: BIG },          // one newcomer a month for so many little homes round it
     station: { price: 30000, upkeep: 800, per: 80, most: 35, pays: 3, jobs: 3000 },       // the Central Station: its people move in (one newcomer for so many free jobs) or come for the day ($ a month for a free job, for so many jobs)
-    fest: { show: { each: 0.5, min: 500, pays: 0.6 }, games: { each: 2, min: 10000, draw: 8, happy: 12 } },
-    jar: { each: 0.5, wait: 0 },                                                             // the residents' money box: $ a month of every resident, after so many months of waiting for the project
-    landmarks: false,                                                                       // does the Capital still ask for all three landmarks?
-    capital: 15000                                                                          // residents
+    fest: { show: { each: 0.5, min: 500, pays: 0.6 }, games: { each: 2, min: 10000, draw: 8, happy: 12 } }
   };
   var cfg3 = function () { return (typeof console !== 'undefined' && console.__p3cfg) || { off: true }; };
 
-  BUILDINGS.fair = { name: 'World Fair', w: 6, h: 2, price: 0, upkeep: 0, jobs: 60, unlock: 99, burns: true, one: true, sight: true, desc: '', levels: [] };
-  BUILDINGS.oldTown = { name: 'Old Town Square', w: 1, h: 1, price: 0, upkeep: 0, jobs: 5, unlock: 99, burns: true, one: true, sight: true, desc: '' };
   BUILDINGS.station = { name: 'Central Station', w: 4, h: 2, price: 0, upkeep: 0, jobs: 40, unlock: 99, burns: true, one: true, desc: '' };
   if (typeof console !== 'undefined' && console.__p3tune) console.__p3tune(P3, BUILDINGS, MILESTONES, DIFFICULTY);   // the runner's --tune
-  Object.assign(BUILDINGS.fair, { price: P3.fair.price, upkeep: P3.fair.upkeep });
-  for (var k3 = 1; k3 <= 6; k3++) BUILDINGS.fair.levels.push({ name: 'Hall ' + k3, price: P3.fair.halls[k3 - 1], unlock: METRO, upkeep: P3.fair.upkeep + k3 * P3.fair.hallUpkeep, desc: '' });
-  Object.assign(BUILDINGS.oldTown, { price: P3.oldTown.price, upkeep: P3.oldTown.upkeep });
   Object.assign(BUILDINGS.station, { price: P3.station.price, upkeep: P3.station.upkeep });
   makeLevels();
 
-  var CAPITAL_ALL = MILESTONES[6].all.slice(), FEST_WAS = FESTIVALS.map(function (f) { return Object.assign({}, f); }), POP_WAS = MILESTONES[6].pop;
+  var FEST_WAS = FESTIVALS.map(function (f) { return Object.assign({}, f); });
   // the tables as the case plays them, before every new city
   var newCityWas = newCity;
   newCity = function (difficulty, seed, kind) {
     var c = cfg3(), on = !c.off;
-    BUILDINGS.fair.unlock = on && c.fair !== 'none' ? METRO : 99;
-    BUILDINGS.oldTown.unlock = on && c.oldTown !== false ? P3.oldTown.opens : 99;
     BUILDINGS.station.unlock = on && c.station !== false ? METRO : 99;
-    MILESTONES[6].all = on && c.fair !== 'none' ? (P3.landmarks ? CAPITAL_ALL : CAPITAL_ALL.slice(0, 1)).concat({ type: 'fair', up: P3.fair.need }) : CAPITAL_ALL;
-    MILESTONES[6].pop = on ? P3.capital : POP_WAS;
     BUILDINGS.airport.sight = on && !c.noPairs;
     FESTIVALS.length = 0;
     FEST_WAS.forEach(function (f) { FESTIVALS.push(Object.assign({}, f)); });
@@ -67,63 +52,10 @@ if (typeof BUILDINGS !== 'undefined') {
       FESTIVALS.splice(3, 0, { id: 'games', name: 'The Games', at: ['stadium'], up: 1, draw: m.draw, each: m.each, min: m.min, happy: m.happy, kind: 'happy' });
     }
     makeLevels();
-    hallCache = null;
     var made = newCityWas(difficulty, seed, kind);
-    city.p3 = { log: [], buys: [], acts: 0, halls: [], stats: {}, town: 0, trace: '' };
+    city.p3 = { log: [], buys: [], acts: 0, halls: [], stats: {}, trace: '' };
     console.__p3last = city.p3;
     return made;
-  };
-
-  // ---------- the World Fair: what a hall shows and whom it brings ----------
-  var hallCache = null;
-  function hallStats() {
-    if (hallCache && hallCache.rev === run.rev && hallCache.month === city.month) return hallCache.s;
-    var e = earners(), s = { machines: e.goods, ideas: 0, guests: guestsOf(e) * e.hotels.length, towers: 0, shores: 0, gardens: 0 };
-    // the land that is reached without a bridge
-    var land = new Uint8Array(NN), queue = [idx(0, city.highwayY)];
-    land[queue[0]] = 1;
-    for (var q = 0; q < queue.length; q++) { var x = queue[q] % MAP_SIZE, y = (queue[q] / MAP_SIZE) | 0; DIRS.forEach(function (dd) { var j = idx(x + dd[0], y + dd[1]); if (inMap(x + dd[0], y + dd[1]) && !land[j] && city.terrain[j] !== T_WATER) { land[j] = 1; queue.push(j); } }); }
-    city.buildings.forEach(function (b) {
-      if (b.type === 'house') { if (b.level === TOWER_LEVEL && !b.ruin) s.towers++; if (!land[idx(b.x, b.y)]) s.shores += b.residents; return; }
-      if (!isWorking(b)) return;
-      if (b.type === 'office') s.ideas += jobsOf(b);
-      if (b.type === 'park' && b.up > 1) s.gardens++;
-    });
-    hallCache = { rev: run.rev, month: city.month, s: s };
-    return s;
-  }
-  function hallDraw(id) { return Math.min(P3.fair.most, Math.floor(hallStats()[id] / P3.halls[id])); }
-  function fairOf() { var b = standing('fair'); return b && isWorking(b) ? b : null; }
-  // the halls that may be opened now, the one the case wants first
-  function hallsOpen(b) {
-    var c = cfg3(), have = b ? b.halls || [] : [], left = Object.keys(P3.halls).filter(function (h) { return have.indexOf(h) < 0 && hallDraw(h) >= P3.fair.least; });
-    left.sort(function (p, q) { return hallDraw(q) - hallDraw(p); });
-    if (c.halls === 'worst') left.reverse();
-    if (Array.isArray(c.halls)) left.sort(function (p, q) { return (c.halls.indexOf(p) + 99) % 99 - (c.halls.indexOf(q) + 99) % 99; });
-    return left;
-  }
-  var stateWas = projectState;
-  projectState = function (n, balance) {
-    var out = stateWas(n, balance === undefined ? monthBalance() : balance);
-    if (n.type !== 'fair' || out.done || out.stop) return out;
-    // the card shows the next part, not the whole: that is what is saved for
-    out.cost = out.b ? P3.fair.halls[out.b.up] : P3.fair.price;
-    if (cfg3().fair === 'last') out.cost += 200000;
-    out.short = Math.max(0, out.cost - Math.max(0, city.money));
-    return out;
-  };
-
-  // ---------- the Old Town: the houses round its square stay small, and people come to see them ----------
-  function littleHomes(b) {
-    var n = 0, d = def(b);
-    eachInReach(b, d, P3.oldTown.reach, function (i) { var h = run.occ[i] && run.byId.get(run.occ[i]); if (h && h.type === 'house' && h.level < BLOCK_LEVEL && h.residents && !h.ruin) n++; });
-    return n;
-  }
-  var growWas = placeLetsGrow;
-  placeLetsGrow = function (h) {
-    var o = city.p3 && city.p3.town && run.byId.get(city.p3.town);
-    if (o && !o.ruin && h.level < BLOCK_LEVEL && distToRect(h.x + 0.5, h.y + 0.5, o.x, o.y, 1, 1) <= P3.oldTown.reach) return false;
-    return growWas(h);
   };
 
   // ---------- newcomers, money and happiness with all of it ----------
@@ -131,12 +63,10 @@ if (typeof BUILDINGS !== 'undefined') {
   cityDraw = function (tax) {
     var out = drawWas(tax === undefined ? city.tax : tax);
     if (!city.p3 || cfg3().off) return out;
-    var more = 0, f = fairOf(), o = city.p3.town && run.byId.get(city.p3.town);
-    if (f) (f.halls || []).forEach(function (h) { more += hallDraw(h); });
-    if (o && isWorking(o)) more += Math.min(P3.oldTown.most, Math.floor(littleHomes(o) / P3.oldTown.per));
+    var more = 0;
     var t = standing('station');
     if (t && isWorking(t) && !city.p3.day) more += clamp(Math.floor((city.stats.jobs - city.stats.workforce) / P3.station.per), 0, P3.station.most);
-    if (more) { out.parts.push({ text: 'World Fair, Old Town, Central Station', delta: more }); out.total += more; }
+    if (more) { out.parts.push({ text: 'Central Station', delta: more }); out.total += more; }
     return out;
   };
   var moneyWas = moneyAt;
@@ -183,10 +113,9 @@ if (typeof BUILDINGS !== 'undefined') {
     var next = nextTitle(), st = city.stats, bal = Math.max(1, monthBalance());
     if (!next) return true;
     if (freeHomes().open < 2 * st.draw) return true;
-    var cost = projects().reduce(function (s, p) { return s + (p.done || p.stop ? 0 : p.type === 'fair' ? fairLeft() : p.cost); }, 0);
+    var cost = projects().reduce(function (s, p) { return s + (p.done || p.stop ? 0 : p.rest); }, 0);
     return (cost - city.money) / bal > Math.max(0, next.pop - st.population) / Math.max(1, st.draw);
   }
-  function fairLeft() { var f = fairOf(), s = f ? 0 : P3.fair.price; for (var i = f ? f.up : 0; i < P3.fair.need; i++) s += P3.fair.halls[i]; return s; }
   festivalStop = function (k) {
     var s = stopWas(k), c = cfg3();
     if (s && s !== 'money' || c.off || c.noKinds || !city.p3 || !city.p3.pick) return s;
@@ -203,7 +132,7 @@ if (typeof BUILDINGS !== 'undefined') {
     var seen = {}, rows = [];
     city.buildings.forEach(function (b) {
       var up = nextLevelOf(b);
-      if (b.type === 'fair' || !up || !levelOpen(up) || b.ruin || b.damaged || b.fire || b.closed) return;
+      if (!up || !levelOpen(up) || b.ruin || b.damaged || b.fire || b.closed) return;
       var key = b.type + b.up, s = serviceOf.get(b), full = s ? s.visitors / s.serves : 0;
       if (!seen[key]) rows.push(seen[key] = { b: b, full: full, n: 0, up: up });
       seen[key].n++;
@@ -224,56 +153,14 @@ if (typeof BUILDINGS !== 'undefined') {
   function hold3() {
     var next = nextTitle();
     if (!next || projectDone(next)) return 0;
-    var left = projects().filter(function (p) { return !p.done; }).sort(function (a, b) { return a.cost - b.cost; })[0], pop = city.stats.population;
-    return left ? left.cost * (pop >= next.pop ? 1 : clamp((pop / next.pop - 0.4) / 0.5, 0, 1)) : 0;
+    var left = projects().filter(function (p) { return !p.done; }).sort(function (a, b) { return a.rest - b.rest; })[0], pop = city.stats.population;
+    return left ? left.rest * (pop >= next.pop ? 1 : clamp((pop / next.pop - 0.4) / 0.5, 0, 1)) : 0;
   }
   function bought3(name, price) { city.p3.buys.push([name, Math.round(price)]); }
   function mayor() {
     var c = cfg3(), p = city.p3, bal = monthBalance();
     if (c.off || city.money < 0) return;
     p.pick = wantKind();
-    // the residents' money box: with it the project can be paid, and the player picks the place
-    if (p.jar > 0) payFromJar();
-    // the player who taps the quiet chip of a stall (sim/stall.js): one place of work a month while it stands there
-    var chip = c.chip && stallShown();
-    if (chip && (chip.kind === 'work' || chip.kind === 'lots') && city.money >= BUILDINGS.factory.price + 40) {
-      var at = bestLot('factory');
-      if (at && at.road && placeBuilding('factory', at.x, at.y)) { p.acts++; p.chips = (p.chips || 0) + 1; refreshStats(); }
-    }
-    // no lot of the fair's size is left: the one where the fewest people live makes way, as the card would show it
-    if (nextTitle() && nextTitle().all && unlocked('fair') && !standing('fair') && spare3() >= P3.fair.price && (city.stats.population > nextTitle().pop * 0.75 || freeHomes().open < city.stats.draw)) {
-      if (!(bestLot('fair') || {}).road) clearFor('fair');
-      var lot = bestLot('fair');
-      if (lot && lot.road && placeBuilding('fair', lot.x, lot.y)) p.acts++;
-    }
-    // the fair: more halls than the title asks for, when nothing else waits for the money
-    var f = fairOf();
-    if (f && (f.up >= P3.fair.need || !nextTitle()) && f.up < 6 && c.more !== false && spare3() - hold3() >= P3.fair.halls[f.up] && hallsOpen(f).length) { if (upgrade(f)) p.acts++; }
-    // the Old Town
-    if (unlocked('oldTown')) {
-      var o = p.town && run.byId.get(p.town);
-      if (!o && !p.noTown && spare3() - hold3() * 0.5 >= P3.oldTown.price) {
-        var best = null, bestV = 0;
-        for (var y = 1; y < MAP_SIZE - 1; y++) for (var x = 1; x < MAP_SIZE - 1; x++) {
-          if (!placeCheck('oldTown', x, y).ok || !roadsAround({ type: 'oldTown', x: x, y: y }).some(function (i) { return run.linked[i]; })) continue;
-          var v = 0;
-          eachInReach({ x: x, y: y }, BUILDINGS.oldTown, P3.oldTown.reach, function (i) {
-            var h = run.occ[i] && run.byId.get(run.occ[i]), hx = i % MAP_SIZE, hy = (i / MAP_SIZE) | 0;
-            if (h) { if (h.type === 'house' && h.level < BLOCK_LEVEL && h.residents) v += 1; }
-            else if (city.terrain[i] !== T_WATER && !city.road[i] && roadsAround({ type: 'house', x: hx, y: hy }).some(function (j) { return run.linked[j]; })) v += 0.2;
-          });
-          if (v > bestV) { bestV = v; best = { x: x, y: y }; }
-        }
-        if (best && bestV >= P3.oldTown.per * 3) { o = placeBuilding('oldTown', best.x, best.y); if (o) { p.town = o.id; p.acts++; p.trace += ' town@' + city.month + ' ' + littleHomes(o) + ' homes'; } }
-        else if (city.month % 12 === 0 && city.milestone >= METRO) p.noTown = true;
-      }
-      // … and a street of cottages round it
-      if (o && !o.ruin && littleHomes(o) < P3.oldTown.per * P3.oldTown.most) {
-        var free = [];
-        eachInReach(o, BUILDINGS.oldTown, P3.oldTown.reach, function (i) { var hx = i % MAP_SIZE, hy = (i / MAP_SIZE) | 0; if (!run.occ[i] && !city.road[i] && placeCheck('house', hx, hy).ok && roadsAround({ type: 'house', x: hx, y: hy }).some(function (j) { return run.linked[j]; })) free.push([hx, hy]); });
-        for (var q = 0; q < 4 && q < free.length; q++) if (placeBuilding('house', free[q][0], free[q][1])) { p.acts++; p.cottages = (p.cottages || 0) + 1; }
-      }
-    }
     // the Central Station, and work ahead of the people for it
     if (unlocked('station')) {
       var t = standing('station');
@@ -307,55 +194,14 @@ if (typeof BUILDINGS !== 'undefined') {
     refreshStats();
   }
 
-  // ---------- the residents' money box: people enough for the next title, and only its project is missing ----------
-  function fillJar() {
-    var p = city.p3, c = cfg3(), next = nextTitle();
-    if (c.off || c.jar === false) return;
-    if (!next || projectDone(next) || city.stats.population < next.pop) { if (!next || projectDone(next)) p.jar = 0; p.jarWait = 0; return; }
-    if ((p.jarWait = (p.jarWait || 0) + 1) <= P3.jar.wait) return;
-    var left = projects().filter(function (q) { return !q.done && !q.stop; }), most = left.reduce(function (s, q) { return next.all ? s + q.cost : Math.min(s, q.cost); }, next.all ? 0 : 1e9);
-    var add = Math.max(0, Math.min(Math.round(city.stats.population * P3.jar.each), most + 100 - (p.jar || 0)));
-    p.jar = (p.jar || 0) + add; p.jarAll = (p.jarAll || 0) + add;
-  }
-  function payFromJar() {
-    var p = city.p3, left = projects().filter(function (q) { return !q.done && !q.stop; }).sort(function (a, b) { return a.cost - b.cost; })[0];
-    if (!left) return;
-    var b = left.b, up = b ? nextLevelOf(b) : null, price = b ? up.price : BUILDINGS[left.type].price, own = Math.max(0, city.money);
-    if (b && !levelOpen(up) || p.jar + own < price + 60) return;
-    var from = Math.min(p.jar, price + 60), was = city.money;
-    city.money = own + from;
-    var l = b ? null : bestLot(left.type), ok = b ? upgrade(b) : l && l.road && placeBuilding(left.type, l.x, l.y);
-    if (!ok) { city.money = was; p.jarStuck = (p.jarStuck || 0) + 1; return; }
-    var spent = own + from - city.money, paid = Math.min(p.jar, spent);
-    p.jar -= paid; city.money = was - (spent - paid); p.acts++; p.trace += ' jar:' + left.type + '@' + city.month;
-  }
-
-  function clearFor(type) {
-    var d = BUILDINGS[type], best = null, bestV = 1e9;
-    for (var y = 0; y + d.h <= MAP_SIZE; y++) for (var x = 0; x + d.w <= MAP_SIZE; x++) {
-      var there = [], v = 0;
-      for (var k = 0; k < d.w * d.h && v < 1e9; k++) {
-        var i = idx(x + (k % d.w), y + ((k / d.w) | 0)), b = run.occ[i] && run.byId.get(run.occ[i]);
-        if (city.terrain[i] === T_WATER || city.road[i] || b && (['house', 'park', 'shop'].indexOf(b.type) < 0 || b.up > 1 || b.level === TOWER_LEVEL)) v = 1e9;
-        else if (b && there.indexOf(b) < 0) { there.push(b); v += 30 + (b.residents || 0); }
-      }
-      if (v < bestV && roadsAround({ type: type, x: x, y: y }).some(function (j) { return run.linked[j]; })) { bestV = v; best = there; }
-    }
-    if (!best) return;
-    best.forEach(function (b) { demolish(b); city.p3.acts++; });
-    city.p3.trace += ' cleared ' + best.length + '@' + city.month;
-    updateLinks(); refreshStats();
-  }
-
   // what is bought, by the bot and by the mayor
-  var placeWas = placeBuilding, upWas = upgrade, holdWas = holdFestival;
+  var placeWas = placeBuilding, upWas = upgrade, hallWas = openHall, holdWas = holdFestival;
   placeBuilding = function (type, x, y) { var b = placeWas(type, x, y); if (b && city.p3) bought3(BUILDINGS[type].name, BUILDINGS[type].price); return b; };
-  upgrade = function (b) {
-    var up = nextLevelOf(b), hall = null;
-    if (b.type === 'fair') { hall = hallsOpen(b)[0]; if (!hall) return false; }
-    if (!upWas(b)) return false;
-    if (hall) { (b.halls = b.halls || []).push(hall); city.p3.halls.push(hall + '+' + hallDraw(hall) + '@' + city.month); run.happyDirty = true; }
-    if (city.p3) bought3(hall ? 'Hall: ' + hall : up.name, up.price);
+  upgrade = function (b) { var up = nextLevelOf(b); if (!upWas(b)) return false; if (city.p3) bought3(up.name, up.price); return true; };
+  openHall = function (b, id) {
+    var price = hallPrice(b);
+    if (!hallWas(b, id)) return false;
+    if (city.p3) { city.p3.halls.push(id + '+' + hallDraw(hallOf(id)) + '@' + city.month); bought3('Hall: ' + id, price); }
     return true;
   };
   holdFestival = function (id) { var k = festivalKind(id), price = k ? festivalPrice(k) : 0, ok = holdWas(id); if (ok && city.p3) bought3(k.name, price); return ok; };
@@ -364,12 +210,12 @@ if (typeof BUILDINGS !== 'undefined') {
   function onTable() {
     var out = [], bal = Math.max(1, monthBalance()), can = function (price) { return city.money + 6 * bal >= price; }, next = nextTitle(), small = Math.max(3000, bal * 0.5);
     var add = function (name, price) { if (price >= small && can(price) && out.indexOf(name) < 0) out.push(name); };
-    if (next && !projectDone(next)) projects().forEach(function (p) { if (!p.done && !p.stop && p.type !== 'fair') add(p.name, p.cost); });
+    if (next && !projectDone(next)) projects().forEach(function (p) { if (!p.done && !p.stop && p.type !== 'worldFair') add(p.name, p.cost); });
     Object.keys(BUILDINGS).forEach(function (t) { var d = BUILDINGS[t]; if (d.draw && unlocked(t) && !standing(t)) add(d.name, d.price); });
     upgradeList().forEach(function (r) { if (r.pay <= 60) add(r.up.name, r.up.price); });
     FESTIVALS.forEach(function (k) { var s = stopWas(k); if (!s || s === 'money') add(k.name, festivalPrice(k)); });
-    if (unlocked('fair')) { var f = fairOf(); if (!f) add('World Fair', P3.fair.price); else hallsOpen(f).forEach(function (h) { add('Hall: ' + h, P3.fair.halls[f.up]); }); }
-    if (unlocked('oldTown') && !city.p3.town) add('Old Town', P3.oldTown.price);
+    if (unlocked('worldFair')) { var f = standing('worldFair'); if (!f) add('World Fair', BUILDINGS.worldFair.price); else hallsLeft(f).forEach(function (h) { if (hallCheck(f, h.id).cost && hallDraw(h) >= HALL_LEAST) add('Hall: ' + h.id, hallPrice(f)); }); }
+    if (unlocked('oldTown') && !taken('oldTown')) add('Old Town', BUILDINGS.oldTown.price);
     if (unlocked('station') && !standing('station')) add('Central Station', P3.station.price);
     return out;
   }
@@ -382,13 +228,12 @@ if (typeof BUILDINGS !== 'undefined') {
     p.acts = 0;
     mayor();
     monthWas();
-    fillJar();
     var st = city.stats;
     // the card "What can be upgraded now" as it stands a year after each title
     if (city.milestone >= 3 && city.month === city.titledAt[city.milestone] + 12) (p.cards = p.cards || {})[MILESTONES[city.milestone].name] = upgradeList().map(function (r) { return { name: r.up.name, of: r.n, price: r.up.price, draw: r.draw, month: Math.round(r.month), jobs: r.jobs, glad: r.glad, towers: r.towers, pay: Math.ceil(r.pay) }; });
-    if (city.milestone >= METRO && !p.stats.metro) p.stats.metro = Object.assign({}, hallStats());
-    if (city.milestone > METRO && !p.stats.capital) p.stats.capital = Object.assign({}, hallStats());
-    p.log.push({ m: city.month, pop: st.population, money: Math.round(city.money), net: st.income - st.expense, title: city.milestone, acts: p.acts, buys: p.buys, table: table, draw: st.draw, open: freeHomes().open, away: st.turnedAway, little: p.town && run.byId.get(p.town) ? littleHomes(run.byId.get(p.town)) : 0, happy: Math.round(averageHappiness()) });
+    if (city.milestone >= METRO && !p.stats.metro) p.stats.metro = Object.assign({}, city.stats.halls);
+    if (city.milestone > METRO && !p.stats.capital) p.stats.capital = Object.assign({}, city.stats.halls);
+    p.log.push({ m: city.month, pop: st.population, money: Math.round(city.money), net: st.income - st.expense, title: city.milestone, acts: p.acts, buys: p.buys, table: table, draw: st.draw, open: freeHomes().open, away: st.turnedAway, happy: Math.round(averageHappiness()) });
     p.buys = [];
   };
 } else {
@@ -420,10 +265,6 @@ if (typeof BUILDINGS !== 'undefined') {
     tourism:   { bot: 'tourism', cfg: {}, note: 'landmarks and hotels' },
     oneBank:   { bot: 'oneBank', cfg: {}, note: 'careful that never crosses the river' },
     // one thing left out, or its other side
-    noFair:    { bot: 'careful', cfg: { fair: 'none' }, note: 'the Capital asks for no fair' },
-    fairLast:  { bot: 'careful', cfg: { fair: 'last' }, note: 'the City Hall and the landmarks before the fair' },
-    hallsWorst: { bot: 'careful', cfg: { halls: 'worst' }, note: 'opens the halls that bring the fewest people first' },
-    noOldTown: { bot: 'careful', cfg: { oldTown: false }, note: 'no Old Town' },
     noStation: { bot: 'careful', cfg: { station: false }, note: 'no Central Station' },
     trainsHome: { bot: 'careful', cfg: { trains: 'home' }, note: 'the trains always bring people who move in' },
     trainsDay: { bot: 'careful', cfg: { trains: 'day' }, note: 'the trains always bring people for the day' },
@@ -432,19 +273,10 @@ if (typeof BUILDINGS !== 'undefined') {
     tallHome:  { bot: 'tall', cfg: { trains: 'home' }, note: 'tall, trains of people who move in' },
     tallDay:   { bot: 'tall', cfg: { trains: 'day' }, note: 'tall, trains for the day' },
     stationOnly: { bot: 'careful', cfg: { work: false }, note: 'a Central Station and no work ahead of the people for it' },
-    noBoth:    { bot: 'careful', cfg: { oldTown: false, station: false }, note: 'neither Old Town nor Central Station' },
-    noJar:     { bot: 'careful', cfg: { jar: false }, note: 'the residents collect no money' },
+    noBoth:    { bot: 'noOldTown', cfg: { station: false }, note: 'neither Old Town nor Central Station' },
     greedy:    { bot: 'greedy', cfg: {}, note: 'spends all the money on homes as it comes' },
-    greedyNoJar: { bot: 'greedy', cfg: { jar: false }, note: 'greedy, and the residents collect no money' },
-    greedyChip: { bot: 'greedy', cfg: { chip: true }, note: 'greedy that builds work when the chip of a stall asks for it' },
-    greedyChipOnly: { bot: 'greedy', cfg: { chip: true, jar: false }, note: 'the same, and the residents collect no money' },
-    recklessChip: { bot: 'reckless', cfg: { chip: true }, note: 'reckless that builds work when the chip of a stall asks for it' },
     reckless:  { bot: 'reckless', cfg: {}, note: 'spends every dollar at once' },
-    recklessNoJar: { bot: 'reckless', cfg: { jar: false }, note: 'reckless, and the residents collect no money' },
-    leaveIt:   { bot: 'careful', prof: { projects: 'none' }, cfg: {}, note: 'careful that never pays for a project: the residents do' },
-    noSave:    { bot: 'noSave', cfg: {}, note: 'careful that looks at a project only when the residents are there' },
-    lazy:      { bot: 'careful', cfg: { oldTown: false, station: false, more: false, halls: 'worst' }, note: 'buys only what the Capital asks for' },
-    tallNoOld: { bot: 'tall', cfg: { oldTown: false }, note: 'tall without an Old Town' },
+    lazy:      { bot: 'lazy', cfg: { station: false }, note: 'buys only what the Capital asks for' },
     tallNoStation: { bot: 'tall', cfg: { station: false }, note: 'tall without a Central Station' },
     festPeople: { bot: 'careful', cfg: { fest: 'people' }, note: 'only festivals that bring newcomers, the dearest first' },
     festMoney: { bot: 'careful', cfg: { fest: 'money' }, note: 'the Inventors\' Show whenever it can' },
@@ -484,7 +316,7 @@ if (typeof BUILDINGS !== 'undefined') {
       bot.PROFILES.p3 = Object.assign({}, bot.PROFILES[c.bot], { capital: true }, c.prof || {});
       const r = bot.playCity('p3', j.difficulty, j.seed, j.maxMonths, false, false, j.kind), p3 = console.__p3last;
       const log = p3.log.map((l, i) => Object.assign({}, l, { bot: r.months[i] ? r.months[i].acts : 0 }));
-      process.send({ i: msg.i, result: { name: j.name, difficulty: j.difficulty, seed: j.seed, kind: j.kind, titles: r.titles, log, pile: r.pile, rescues: r.rescues.length, built: r.built, land: r.land, stalled: r.stalled, popEnd: r.popEnd, halls: p3.halls, stats: p3.stats, trace: (p3.trace || '') + (p3.chips ? ' chip x' + p3.chips : '') + (p3.ahead ? ' ahead ' + p3.ahead : '') + (p3.turns ? ' turned x' + p3.turns + ', day ' + p3.dayMonths : ''), cottages: p3.cottages || 0, cards: p3.cards || {}, town: p3.town } });
+      process.send({ i: msg.i, result: { name: j.name, difficulty: j.difficulty, seed: j.seed, kind: j.kind, titles: r.titles, log, pile: r.pile, rescues: r.rescues.length, built: r.built, land: r.land, stalled: r.stalled, popEnd: r.popEnd, halls: p3.halls, stats: p3.stats, trace: (p3.trace || '') + (p3.ahead ? ' ahead ' + p3.ahead : '') + (p3.turns ? ' turned x' + p3.turns + ', day ' + p3.dayMonths : ''), cards: p3.cards || {} } });
     });
   } else {
     const median = (list) => { const v = list.filter((x) => x !== null && x !== undefined && !Number.isNaN(x)).sort((a, b) => a - b); return v.length ? v[Math.floor((v.length - 1) / 2)] : null; };
@@ -533,7 +365,7 @@ if (typeof BUILDINGS !== 'undefined') {
     }
 
     function table(results, names, difficulties, kinds) {
-      console.log('case         level   Town  City  Big Metro   Cap  M→C   n   min   later  thin 10 min    builds  pile T/C/B/M/Cap    $@Cap  $/mo | last 20 min: builds  big kinds chosen  table  idle quiet  spent | halls (newcomers) · Old Town and Central Station, two cities');
+      console.log('case         level   Town  City  Big Metro   Cap  M→C   n   min   later  thin 10 min    builds  pile T/C/B/M/Cap    $@Cap  $/mo | last 20 min: builds  big kinds chosen  table  idle quiet  spent | halls (newcomers) · Central Station, two cities');
       const base = {};
       for (const n of names) for (const k of kinds) for (const d of difficulties) {
         const rs = results.filter((r) => r.name === n && r.difficulty === d && r.kind === k);

@@ -2,7 +2,8 @@
 
 // City Builder — building, upgrading, demolishing and repairing: where each thing may stand, what it
 // costs, and the lines of road, embankment or bulldozer drawn with a drag; and what puts a mistake right: undo in the
-// month it was built, move, close and open again, rebuild a ruin, repair in part. Every change is reported
+// month it was built, move, close and open again, rebuild a ruin, repair in part. What the residents' money box pays of a price
+// (boxShare, sim/titles.js) never comes back as money: it goes back into the box. Every change is reported
 // as a game event (built, upgraded, roadBuilt, planted, bulldozed, moved, closed, opened, rebuilt, repaired, cantBuild). Used by
 // game.js, ui/info.js and sim/wayout.js.
 
@@ -39,7 +40,8 @@ function placeCheck(type, x, y, moving) {
     if (city.terrain[i] === T_FOREST) cost += FOREST_CLEAR_PRICE;
   }
   if (d.shore && !onShore(d, x, y)) return { ok: false, cost, reason: 'Only on the shore, next to water' };
-  if (cost > 0 && city.money < cost) return tooDear(cost);
+  const own = moving ? cost : cost - boxShare(type, null, cost);
+  if (own > 0 && city.money < own) return Object.assign(tooDear(own), { cost });
   return { ok: true, cost };
 }
 
@@ -49,7 +51,7 @@ function taken(type) { return !!BUILDINGS[type] && !!BUILDINGS[type].one && city
 function placeBuilding(type, x, y) {
   const c = placeCheck(type, x, y);
   if (!c.ok) { refuse(c); return null; }
-  const d = BUILDINGS[type];
+  const d = BUILDINGS[type], box = boxShare(type, null, c.cost);
   const b = {
     id: city.nextId++, type, x, y, level: type === 'house' ? 1 : 0, residents: 0, workers: 0,
     happy: 50, happyMonths: 0, sadMonths: 0, damaged: false, fire: 0, ruin: false, connected: false,
@@ -66,7 +68,7 @@ function placeBuilding(type, x, y) {
   keepSafe(b);
   city.buildings.push(b);
   run.byId.set(b.id, b);
-  city.money -= c.cost;
+  payFor(b, c.cost, box);
   run.linksDirty = true;
   GameEvents.emit('built', { b, cost: c.cost, big: d.w * d.h > 1 });
   return b;
@@ -107,14 +109,40 @@ function isNew(b) { return b.builtAt === city.month && !b.ruin && !b.damaged && 
 // what it costs to take a building away: less than 0 is what comes back
 function demolishCost(b) {
   if (b.ruin || b.damaged || b.fire) return BULLDOZE_PRICE;
-  if (isNew(b)) return -(def(b).price + (b.cut ? b.cut.length * FOREST_CLEAR_PRICE : 0));
-  return -Math.round(def(b).price * DEMOLISH_REFUND);
+  if (isNew(b)) return (b.gone || []).reduce((s, g) => s - g.cost, 0) - (def(b).price - (b.boxed || 0) + (b.cut ? b.cut.length * FOREST_CLEAR_PRICE : 0));
+  // (a hall of the fair opened this month comes back whole)
+  const fresh = freshPrice(b) - freshBox(b);
+  return -Math.round((def(b).price - (b.boxed || 0) - fresh) * DEMOLISH_REFUND) - fresh;
 }
-// off the map; an undo puts back the trees that were cut for it
+// … and what goes back into the residents' box
+function boxBack(b) { return !b.boxed || b.ruin || b.damaged || b.fire ? 0 : isNew(b) ? b.boxed : freshBox(b) + Math.round((b.boxed - freshBox(b)) * DEMOLISH_REFUND); }
+// off the map; an undo puts back the trees that were cut for it, and the buildings that made room for it
 function takeAway(b) {
+  const box = boxBack(b), gone = isNew(b) && b.gone;
+  if (box) city.box = (city.box || 0) + box;
   if (isNew(b) && b.cut) for (const i of b.cut) city.terrain[i] = T_FOREST;
   if (isNew(b) && b.dug) for (const i of b.dug) city.terrain[i] = T_YOUNG;     // city.planted still knows when they were planted
   removeBuilding(b);
+  if (gone) for (const g of gone) putBack(g.b);
+}
+// a building that was taken away stands again as it was
+function putBack(b) {
+  const d = def(b);
+  city.buildings.push(b);
+  run.byId.set(b.id, b);
+  for (let y = b.y; y < b.y + d.h; y++) for (let x = b.x; x < b.x + d.w; x++) { run.occ[idx(x, y)] = b.id; city.terrain[idx(x, y)] = T_GRASS; }
+  forget(-((b.residents || 0) + (b.away || 0)));
+}
+// builds on a lot that is not free: what stands there goes first (clearCheck, sim/titles.js). While the month goes on, Undo puts it back
+function placeCleared(type, x, y) {
+  const c = clearCheck(type, x, y);
+  if (!c.ok) { refuse(c); return null; }
+  const gone = c.list.map((b) => ({ b, cost: demolishCost(b) }));
+  for (const g of gone) { city.money -= g.cost; takeAway(g.b); }
+  const b = placeBuilding(type, x, y);
+  if (b) { b.gone = gone; GameEvents.emit('bulldozed', { count: gone.length, cost: c.back }); }
+  else for (const g of gone) { city.money += g.cost; putBack(g.b); }      // (it does not happen: clearCheck has asked all of it)
+  return b;
 }
 
 // what one tile of a line costs (less than 0: money back): { cost, ok } (ok = false: this tile is skipped)
@@ -201,19 +229,20 @@ function applyLine(tool, tiles) {
 const notNow = (b) => (b.fire ? 'It is on fire.' : b.mends ? 'The firefighters are mending it' : 'Repair it first');
 function upgradeCheck(b) {
   const up = nextLevelOf(b);
-  if (!up || b.ruin) return null;
+  if (!up || b.ruin || b.type === 'worldFair') return null;            // (the fair's halls: openHall in sim/fair.js)
   const cost = up.price;
   if (!levelOpen(up)) return { ok: false, cost, reason: 'Not unlocked yet' };
   if (b.fire || b.damaged) return { ok: false, cost, reason: notNow(b) };
   if (b.closed) return { ok: false, cost, reason: 'Open it first' };
-  if (city.money < cost) return tooDear(cost);
+  const own = cost - boxShare(b.type, b, cost);
+  if (own > 0 && city.money < own) return Object.assign(tooDear(own), { cost });
   return { ok: true, cost };
 }
 function upgrade(b) {
   const c = upgradeCheck(b);
   if (!c) return false;
   if (!c.ok) { refuse(c); return false; }
-  city.money -= c.cost;
+  payFor(b, c.cost, boxShare(b.type, b, c.cost));
   b.up++;
   keepSafe(b);
   run.happyDirty = true;
@@ -336,7 +365,7 @@ function openBuilding(b) {
 }
 
 // ---------- moving: the building with its levels to another place, for a fifth of its price ----------
-function moveCost(b) { return isNew(b) ? 0 : Math.round(def(b).price * MOVE_SHARE); }
+function moveCost(b) { return isNew(b) ? 0 : Math.round((def(b).price - freshPrice(b)) * MOVE_SHARE); }
 // why it can't be moved now, or '' (a house: its people would have to follow, and a cottage is cheap)
 function moveBlocked(b) {
   if (b.type === 'house' || b.ruin) return 'It can\'t be moved';
@@ -362,6 +391,7 @@ function moveBuilding(b, x, y) {
   each((i) => { run.occ[i] = b.id; city.terrain[i] = T_GRASS; });
   delete b.cut;                                // the trees of its first place stay cut
   delete b.dug;
+  delete b.gone;                               // … and what made room for it is gone
   if (b.type === 'beach') b.variant = beachLook(x, y);
   city.money -= c.cost;
   run.linksDirty = true;

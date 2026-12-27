@@ -5,7 +5,7 @@
 // Used by game.js (save, continue), sim/city.js (records on a milestone) and ui/screens.js.
 
 const SAVE_KEY = 'cityBuilder.save.v1';
-const RECORDS_KEY = 'cityBuilder.records.v8';    // v1 … v6: months under older rules (no newcomers; no crowds; five titles; no harbour, hotels, offices, towers, wishes; one kind of map, no word about nature; no festivals, a Capital of 12 000), v7: not told apart by the kind of map; all left in the browser
+const RECORDS_KEY = 'cityBuilder.records.v9';    // v1 … v6: months under older rules (no newcomers; no crowds; five titles; no harbour, hotels, offices, towers, wishes; one kind of map, no word about nature; no festivals, a Capital of 12 000), v7: not told apart by the kind of map, v8: a Capital of 14 500 with three landmarks and no World Fair; all left in the browser
 const DIFFICULTY_KEY = 'cityBuilder.difficulty';
 const MAP_KEY = 'cityBuilder.map';
 

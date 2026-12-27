@@ -1,6 +1,6 @@
 # City Builder — plan 3 § 4: real choices and the last stretch (design)
 
-> **Status:** designed and tried in the bot in session D3; nothing of it is in the game yet. Sessions G2 and G3 build it (§ 10); the recommendations of § 11 are taken unless the owner says otherwise. It answers § 4 of [plan 3](plan-3.md); the faults it answers are in [analysis-2.md](analysis-2.md).
+> **Status:** designed and tried in the bot in session D3. Built: G2 (World Fair, Old Town Square, money box, "As built" in § 10). In work: G3. The recommendations of § 11 are taken unless the owner says otherwise. It answers § 4 of [plan 3](plan-3.md); the faults it answers are in [analysis-2.md](analysis-2.md).
 
 Every number here was played by the bot on the game with U2: `node city-builder/tools/whatif/plan3.js` (rules and cases in one file; `--list` names the cases). Medium, 5 cities a case, unless said. "Month" is the median month of the Capital; minutes count 3 s a build and 10 s a month at least. As in the plans before, a number is a **start value**: the session that builds a rule runs the bot again.
 
@@ -275,6 +275,38 @@ G3 needs G2 (same files). Both: `bash city-builder/tools/run-order.sh`, `tools/p
 - The halls' numbers are counted once in `recount`, not in every frame. "Over the water" needs a map of the bank with the highway: the water never changes, so make it once for a city.
 - The box is counted at the month's end only. The card of upgrades asks `whatIf` once a row (a full count of the city each time, 5 to 15 rows): make the list when the card opens and at a month's end, never in a frame.
 - `perfCity('capital')` gets the fair with six halls, the square and the station. Its digest changes. The targets of `perf-check.js` stay.
+
+**As built (session A3): the pictures.** All of them are in `render/sprites-fair.js`; the game does not load the file yet. G2 and G3 wire it:
+
+- **Load it** in `index.html` after `render/sprites-city.js` and before `render/scene.js` (it adds its heights to `SPRITE_HEIGHT`), and end `drawBuildingSprite` with `default: drawFairSprite(c, type)`.
+- **The fair is seven pictures at a time:** `drawFairGrounds(c)` (6 × 2), then for k = 0 … 5 `drawFairPlace(c, FAIR_PLACES[k], open)` (1 × 2, its corner at (k, 0)), in this order. The places are fixed: towers, machines, ideas, guests, gardens, shores. A closed place is a fenced lawn with a board that shows the hall's sign, so there are 13 small looks. Ruins and a closed fair need no halls over them.
+- **Different from § 2:** a hall stands on the back 1.2 of its 2 tiles; the front is one promenade with the fountain. The gate is at its left end, because in the middle it would hide a hall.
+- **What can move** takes the time: `FAIR_MOVES` (cogwheel, lift, sail), `drawFairFountain`, `drawStationTrain`. Make the picture with `still` (the station: `withTrain`) = false and draw them live.
+- **The station** has a stone tunnel at each end, so nobody asks where the rails go. The train for "move in" is a green steam train with suitcases on its roof, the one for "the day" is blue, with people with briefcases on the platform.
+- **The festivals:** `FairFestival.ground` and `.sky` take what `FestivalLook`'s own take; the looks are `show` and `games`, and both stay inside `FestivalLook.boxOf`.
+
+**As built (session G2): the World Fair, the Old Town Square, the money box, the place on a full map.** All start values of §§ 2, 3.1 and 7 held; none was changed.
+
+| Medium, 5 cities | Before | After | Target |
+|---|---|---|---|
+| `careful`, Capital | 268 | **247** (easy 205, hard 309) | 235–260 |
+| … without the box | | 247 (easy 205, hard 314) | ≤ 2 % apart |
+| … money in hand at the titles from Town on, months | 2 to 7 | 2 to 3 | ≤ 8 |
+| `hallsWorst` / `noOldTown` / `lazy` | | 250 / 255 (+3 %) / 259 | square +2–5 % |
+| `noFair` (a Capital that asks for none) | | 264 | |
+| `tall` / `across` / `offices` / `highTax` | 296 / 268 / 306 / 283 | 272 / 246 / 288 / 298 | |
+| `greedy`, Town | 181 | **41** (hard 312 → 52) | ≤ 60 |
+| `reckless`, Town | 285 | 43 | |
+
+- **A hall** is not a level that is bought with Upgrade: `openHall` and `undoHall` in `sim/fair.js`. Its levels only carry the price and the upkeep, `b.halls` the choice.
+- **The box** collects only as long as it and the city's own money together do not pay for what is missing, so a city that saves does not see it. For a list (the Capital) it may hold the price of all that is left; for a choice the cheapest. A sale or an undo gives its part back to the box, so it cannot be turned into money.
+- **A place on a full map** is found for every project, not only for the fair. Undo in the same month puts the homes back with their people.
+- **The card** marks the best hall and picks none. On a phone held flat it takes the width of the screen, with the button and the deeds beside the halls.
+- **The stall's chip** also says "Your homes stand empty: build work, not homes" (`STALL_EMPTY`).
+- **The records** begin again (`RULES_VERSION` 9, `records.v9`): the Capital asks for other things, so its months cannot be compared. The old ones stay in the browser. An older city goes on with its titles and its stars, but sets no records.
+- **What-if:** G2's rules and cases are out of `tools/whatif/plan3.js`; `all` is the game with G3's part. The cases became profiles of `tools/bot.js`: `noFair`, `hallsWorst`, `noOldTown`, `lazy`.
+- **Not done:** the cogwheel, the lift, the sail and the fountain stand still. The figures of a frame are near their limit already.
+- **For the owner to know:** a city with a 14 % tax is the Capital later than before (298 against 283) and has more money than it can use; G3's tax figures and station are the answer planned for it.
 
 ## 11. Decisions for the owner
 

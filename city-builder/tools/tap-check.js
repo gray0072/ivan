@@ -37,7 +37,7 @@ const SEEN = `(() => {
     const b = o.b, n = b ? i + 1 : 60000, ox = Math.round(o.h * 32 * k) + 4, oy = Math.round((o.height + 10) * k) + 4;
     q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, one.width, one.height);
     q.setTransform(k, 0, 0, k, ox, oy);
-    if (b) { const look = Scene.lookOf(b); drawBuildingSprite(q, look, look === 'house' ? b.level : 0, b.variant % (SPRITE_VARIANTS[look] || 1), o.w, o.h); }
+    if (b) { const look = o.look || Scene.lookOf(b); drawBuildingSprite(q, look, look === 'house' ? b.level : 0, b.variant % (SPRITE_VARIANTS[look] || 1), o.w, o.h); }
     else if (o.young) drawSapling(q, o.variant % 3); else drawForest(q, o.variant);
     // (a shadow is not the building: only what covers the ground counts)
     const px = q.getImageData(0, 0, one.width, one.height), d = px.data;
@@ -56,7 +56,7 @@ const SEEN = `(() => {
     for (let v = Math.max(0, Math.floor(y - r - 2)); v < Math.min(H, y + r + 2); v++) for (let u = Math.max(0, Math.floor(x - r - 2)); u < Math.min(W, x + r + 2); u++) id[v * W + u] = -1;
   }
   // (a tap close to a button is the button's, for a finger the browser sees to it)
-  const free = (x, y) => [[0, 0], [-16, 0], [16, 0], [0, -16], [0, 16]].every(([u, v]) => { const e = document.elementFromPoint(clamp(x + u, 0, W - 1), clamp(y + v, 0, H - 1)); return !!e && e.id === 'game'; });
+  const free = (x, y) => [[0, 0], [-16, 0], [16, 0], [0, -16], [0, 16], [-11, -11], [11, -11], [-11, 11], [11, 11]].every(([u, v]) => { const e = document.elementFromPoint(clamp(x + u, 0, W - 1), clamp(y + v, 0, H - 1)); return !!e && e.id === 'game'; });
   // well inside: the pixels round it are the same thing (a finger is no needle)
   const inside = (x, y, n, m) => { if (x < m || y < m || x >= W - m || y >= H - m) return false; for (const [u, v] of [[-m, 0], [m, 0], [0, -m], [0, m], [0, 0]]) if (id[(y + v) * W + x + u] !== n) return false; return true; };
   const parts = new Map();

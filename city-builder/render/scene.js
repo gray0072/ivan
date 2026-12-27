@@ -26,31 +26,41 @@ const Scene = (() => {
   const seenOcc = new Int32Array(N), seenRoad = new Uint8Array(N), seenTerrain = new Uint8Array(N);
 
   // the look of a building as it stands now: its type (+ 2, 3 … with a level, by b.up), or the ruins
-  function lookOf(b) { return b.ruin ? 'ruins' : b.up ? b.type + (b.up + 1) : b.type; }
-  function heightOf(b) { return spriteHeight(lookOf(b), b.level); }
+  // (the World Fair is drawn by its six places: fairLook)
+  function lookOf(b) { return b.ruin ? 'ruins' : b.type === 'worldFair' ? b.type : b.up ? b.type + (b.up + 1) : b.type; }
+  function heightOf(b) { return b.type === 'worldFair' && !b.ruin ? FAIR_MIDDLE : spriteHeight(lookOf(b), b.level); }
+  const FAIR_MIDDLE = 46;                          // where its signs and flames stand: over most of its halls
   // a house with room that nobody moves into: it is not happy enough
   function unwanted(b) {
     return b.type === 'house' && b.happy < MOVE_IN_HAPPINESS && b.residents < HOUSE_CAPACITY[b.level] && isWorking(b);
   }
 
+  // The fair stands as six objects of 1 x 2 tiles, one for each place, so that a hall that opens is painted again alone. The place k (the hall
+  // FAIR_PLACES[k], render/sprites-fair.js) has its corner at (b.x + k, b.y). A ruin is one object again
+  const partsOf = (b) => (b.type === 'worldFair' && !b.ruin ? FAIR_PLACES.length : 1);
+  // the look of a place: its hall, or the lawn
+  const fairLook = (b, k) => fairKey(FAIR_PLACES[k], hallsOf(b).includes(FAIR_PLACES[k]));
+
   // an object: x, y, w, h tiles; its picture's bounds in world px (x0 … y1); ord: its place in the drawing order;
   // b: the building (null: a forest tile, `variant`, `young`: a planted tree that has not grown yet) with the level, up and ruin it is drawn with, wet: the flooded tiles of its lot, heli: one waits on its pad,
+  // place: the World Fair's place it is (0 … 5; -1: another building) and look: its hall or lawn,
   // closed: it is grey and has a sign, patch: the dark patch of a damaged one, image, base: its pictures (render/render.js)
   function object(x, y, w, h, height, b) {
-    return { x, y, w, h, b, level: 0, up: 0, ruin: false, height, ord: 0, mark: 0, variant: 0, wet: null, heli: false, closed: false, patch: false, young: false, image: null, base: null,
+    return { x, y, w, h, b, level: 0, up: 0, ruin: false, height, ord: 0, mark: 0, variant: 0, wet: null, place: -1, look: '', heli: false, closed: false, patch: false, young: false, image: null, base: null,
       x0: (x - y - h) * TILE_HW - PAD, x1: (x + w - y) * TILE_HW + PAD, y0: (x + y) * TILE_HH - height - PAD, y1: (x + w + y + h) * TILE_HH + PAD };
   }
-  function buildingObject(b, old) {
-    const d = def(b);
+  function buildingObject(b, old, k = 0) {
+    const d = def(b), place = partsOf(b) > 1 ? k : -1, bx = b.x + k, w = place < 0 ? d.w : 1, look = place < 0 ? '' : fairLook(b, k);
     let wet = null;
-    if (city.flood) for (let y = b.y; y < b.y + d.h; y++) for (let x = b.x; x < b.x + d.w; x++) if (isFlooded(x, y)) (wet = wet || []).push([x, y]);
+    if (city.flood) for (let y = b.y; y < b.y + d.h; y++) for (let x = bx; x < bx + w; x++) if (isFlooded(x, y)) (wet = wet || []).push([x, y]);
     const patch = !!b.damaged && !b.fire;
     const closed = !!b.closed && !b.ruin;
     const heli = !!d.heli && !b.ruin && !closed && !run.trucks.some((t) => t.kind === 'heli' && t.station === b);
     // the same look in the same place (a moved building stands elsewhere)
-    if (old && old.b === b && old.x === b.x && old.y === b.y && old.level === b.level && old.up === b.up && old.ruin === b.ruin && old.patch === patch && old.heli === heli &&
+    if (old && old.b === b && old.x === bx && old.y === b.y && old.place === place && old.look === look && old.level === b.level && (old.up === b.up || place >= 0) && old.ruin === b.ruin && old.patch === patch && old.heli === heli &&
       old.closed === closed && (old.wet === wet || (old.wet && wet && old.wet.join() === wet.join()))) return old;
-    const o = object(b.x, b.y, d.w, d.h, spriteHeight(lookOf(b), b.level), b);
+    const o = object(bx, b.y, w, d.h, spriteHeight(look || lookOf(b), b.level), b);
+    o.place = place; o.look = look;
     o.level = b.level; o.up = b.up; o.ruin = b.ruin;
     o.wet = wet; o.patch = patch; o.heli = heli; o.closed = closed;
     return o;
@@ -145,20 +155,23 @@ const Scene = (() => {
       newGround(x, y, i, dirty);
       for (const [dx, dy] of DIRS) if (inMap(x + dx, y + dy)) newGround(x + dx, y + dy, idx(x + dx, y + dy), dirty);
     }
+    let again = changed.length > 0;
     for (const b of city.buildings) {
-      const old = at[idx(b.x, b.y)], o = buildingObject(b, old);
       see(b);
-      if (o === old) continue;
-      if (old) {
-        // another look on the same lot: it takes the old one's place in the order
-        o.ord = old.ord;
-        list[o.ord] = o;
-        dirty.push(area(old));
+      for (let k = 0; k < partsOf(b); k++) {
+        const old = at[idx(b.x + k, b.y)], o = buildingObject(b, old, k);
+        if (o === old) continue;
+        if (old) {
+          // another look on the same lot: it takes the old one's place in the order (unless the fair has burnt down or stands again)
+          if (old.w !== o.w || old.x !== o.x) again = true;
+          else { o.ord = old.ord; list[o.ord] = o; }
+          dirty.push(area(old));
+        }
+        put(o, o);
+        dirty.push(area(o));
       }
-      put(o, o);
-      dirty.push(area(o));
     }
-    if (changed.length) setOrder();
+    if (again) setOrder();
   }
   // a building that has something moving or a sign over it
   function see(b) {
@@ -173,8 +186,7 @@ const Scene = (() => {
     const was = at;
     at = new Array(N).fill(null);
     for (const b of city.buildings) {
-      const o = buildingObject(b, was[idx(b.x, b.y)]);
-      put(o, o);
+      for (let k = 0; k < partsOf(b); k++) { const o = buildingObject(b, was[idx(b.x + k, b.y)], k); put(o, o); }
       see(b);
     }
     for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
@@ -260,8 +272,10 @@ const Scene = (() => {
     return hits;
   }
   const objectOf = (b) => at[idx(b.x, b.y)];
+  // … all of them: the World Fair's six
+  const objectsOf = (b) => Array.from({ length: partsOf(b) }, (_, k) => at[idx(b.x + k, b.y)]);
   const MAX_HEIGHT = Math.max(...Object.values(SPRITE_HEIGHT).flat()) + PAD;
 
-  return { COLOUR, BRIDGE, WET, LINK, PAD, MAX_HEIGHT, ground, lookOf, heightOf, unwanted, update, inFront, objectOf,
+  return { COLOUR, BRIDGE, WET, LINK, PAD, MAX_HEIGHT, ground, lookOf, heightOf, unwanted, update, inFront, objectOf, objectsOf, partsOf,
     get list() { return list; }, get waves() { return waves; }, get sky() { return sky; }, get marked() { return marked; }, get houses() { return houses; }, get full() { return full; }, get loose() { return loose; } };
 })();

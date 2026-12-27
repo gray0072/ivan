@@ -582,6 +582,7 @@ function drawBuildingSprite(c, type, level, variant, w, h) {
     case 'tvTower': return drawTvTower(c);
     case 'beach': return drawBeach(c, variant);
     case 'sapling': return drawSapling(c, variant);
+    default: return drawFairSprite(c, type);        // render/sprites-fair.js
   }
 }
 

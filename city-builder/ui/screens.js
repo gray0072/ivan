@@ -160,7 +160,7 @@ const Screens = (() => {
     const m = MILESTONES[e.index];
     document.getElementById('msBigIcon').textContent = m.icon;
     document.getElementById('msTitle').textContent = tr('{name} is now a {title}!', { name: city.name, title: tr(m.name) });
-    const box = document.getElementById('msNew'), tools = Toolbar.opens(e.index), grown = Object.keys(BUILDINGS).filter((k) => (BUILDINGS[k].levels || []).some((l) => l.unlock === e.index));
+    const box = document.getElementById('msNew'), tools = Toolbar.opens(e.index), grown = Object.keys(BUILDINGS).filter((k) => k !== 'worldFair' && (BUILDINGS[k].levels || []).some((l) => l.unlock === e.index));
     box.innerHTML = '';
     for (const t of tools) {
       const d = document.createElement('div');

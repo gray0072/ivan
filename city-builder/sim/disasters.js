@@ -93,6 +93,8 @@ function burnDown(b) {
   mend(b);
   if (b.type === 'house') { leaveHome(b); b.was = b.level; }    // they wait for it to be rebuilt
   b.level = Math.min(b.level, 1);
+  delete b.gone;                               // no undo of what has burnt
+  delete b.fresh;
   run.happyDirty = true;
   // how many in the last twelve months: what the banner says
   city.burnt = (city.burnt || []).filter((m) => m > city.month - MONTHS_PER_YEAR).concat(city.month);

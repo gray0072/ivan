@@ -678,5 +678,62 @@ const TEXT_SV = {
   'It can be rebuilt for half the price. A home comes back one level lower.': 'Den kan byggas upp igen för halva priset. Ett hem kommer tillbaka en nivå lägre.',
   'Rebuild it': 'Bygg upp den igen',
   'Repair it': 'Reparera den',
-  'buildings it would protect: {n}': 'byggnader den skulle skydda: {n}'
+  'buildings it would protect: {n}': 'byggnader den skulle skydda: {n}',
+  // ---------- the World Fair, the Old Town Square, the residents' money box (session G2) ----------
+  'World Fair': 'Världs\u00ADutställning',
+  'Old Town Square': 'Gamla torget',
+  'Houses round the square stay small, and people come to see them.': 'Husen runt torget förblir små, och folk kommer för att se dem.',
+  'Every hall shows what your city has: the more you have, the more people come.': 'Varje hall visar vad din stad har: ju mer du har, desto fler kommer.',
+  'Every next hall is dearer. Open the best one first!': 'Varje ny hall är dyrare. Öppna den bästa först!',
+  'Machine Hall': 'Maskinhallen',   // context: a hall of the World Fair
+  'Hall of Ideas': 'Idéhallen',
+  'World Hall': 'Världshallen',   // context: its guests come from the whole world
+  'Tower Hall': 'Tornhallen',
+  'Sea Hall': 'Havshallen',
+  'Garden Hall': 'Trädgårdshallen',
+  'Goods of the factories: {n}': 'Fabrikernas varor: {n}',   // context: on a hall's button, little room
+  'Desks in offices: {n}': 'Kontorsplatser: {n}',
+  'Guests in hotels: {n}': 'Hotellgäster: {n}',
+  'Residential towers: {n}': 'Bostadstorn: {n}',
+  'Residents over the water: {n}': 'Boende över vattnet: {n}',
+  'City Gardens: {n}': 'Stadsträdgårdar: {n}',
+  'More goods from factories make it stronger.': 'Mer varor från fabrikerna gör den starkare.',
+  'More office desks near a university make it stronger.': 'Fler kontorsplatser nära ett universitet gör den starkare.',
+  'More guests in the hotels make it stronger.': 'Fler gäster på hotellen gör den starkare.',
+  'More residential towers make it stronger.': 'Fler bostadstorn gör den starkare.',
+  'More residents on the other bank make it stronger.': 'Fler boende på andra stranden gör den starkare.',
+  'More City Gardens make it stronger.': 'Fler stadsträdgårdar gör den starkare.',
+  'Halls': 'Hallar',   // context: how many of the fair's six are open: Halls 2 / 6
+  'Choose a hall. Each costs {cost} now.': 'Välj en hall. Var och en kostar {cost} nu.',
+  'All six halls are open!': 'Alla sex hallarna är öppna!',
+  'This land has no other bank.': 'Det här landet har ingen andra strand.',
+  'It is as strong as a hall can be.': 'Starkare kan en hall inte bli.',
+  'It opens when it brings {n} newcomers a month.': 'Den kan öppnas när den ger {n} nyinflyttade i månaden.',
+  'This hall would bring too few people yet': 'Den här hallen skulle locka för få än',
+  'Open: {name}': 'Öppna: {name}',   // context: a hall of the fair, its price follows
+  'People come for its halls: {n} a month': 'Folk kommer för hallarna: {n} i månaden',
+  'Small houses round it': 'Små hus runt om',   // context: how many of them are lived in
+  'Houses that stay small: {n}': 'Hus som förblir små: {n}',
+  '{n} newcomers a month': '{n} nyinflyttade i månaden',   // context: n: with a plus
+  'Too few small houses near: nobody would come': 'För få små hus nära: ingen skulle komma',
+  'It stays small: the Old Town Square is near.': 'Det förblir litet: Gamla torget ligger nära.',   // context: a house
+  'Built this month: Undo gives the whole price back, and the homes that made room for it.': 'Byggt den här månaden: Ångra ger hela priset tillbaka, och hemmen som stod här.',
+  'Pull down and build': 'Riv och bygg',   // context: the button ✔ where homes would have to go
+  'Homes that would go: {n}, residents: {m}': 'Hem som skulle rivas: {n}, boende: {m}',
+  'Buildings that would go: {n}': 'Byggnader som skulle rivas: {n}',
+  'No free place {w} × {h}. Homes that would have to go: {n}. Tap to see them.': 'Ingen ledig plats {w} × {h}. Hem som måste rivas: {n}. Tryck för att se dem.',
+  'No free place {w} × {h}. Buildings that would have to go: {n}. Tap to see them.': 'Ingen ledig plats {w} × {h}. Byggnader som måste rivas: {n}. Tryck för att se dem.',
+  'The project is missing, so the residents collect for it: {cost} a month.': 'Bara projektet fattas, så invånarna samlar till det: {cost} i månaden.',
+  'You have the people but not the money? The residents collect it for you.': 'Har du folket men inte pengarna? Invånarna samlar ihop dem åt dig.',
+  'The residents have put by': 'Invånarna har sparat',
+  'The residents collect: {name}': 'Invånarna samlar till: {name}',   // context: money for a project; its name follows
+  'The residents collect': 'Invånarna samlar',   // context: a sum follows
+  'The money is there: choose a project': 'Pengarna finns: välj ett projekt',
+  'The money is there: tap to choose a hall.': 'Pengarna finns: tryck och välj en hall.',
+  'No hall would bring enough people yet: tap to see what they need.': 'Ingen hall skulle locka tillräckligt många än: tryck för att se vad de behöver.',
+  'World Fair with {n} halls': 'Världsutställning med {n} hallar',
+  'Halls open: {n} of {m}.': 'Öppna hallar: {n} av {m}.',
+  'First its grounds, then the halls you choose.': 'Först området, sedan hallarna du väljer.',
+  'Your homes stand empty: build work, not homes': 'Dina hem står tomma: bygg jobb, inte hem',
+  '<b>The World Fair:</b> the Capital asks for a fair with three halls. Every hall shows what your city has: the more you have, the more people come. Every next hall is dearer, so open the best one first! Houses round an <b>Old Town Square</b> stay small, and people come to see them. And when you have the people for a title but not the money for its project, the residents collect it for you.': '<b>Världsutställningen:</b> huvudstaden behöver en utställning med tre hallar. Varje hall visar vad din stad har: ju mer du har, desto fler kommer. Varje ny hall är dyrare, så öppna den bästa först! Husen runt <b>Gamla torget</b> förblir små, och folk kommer för att se dem. Och om du har folket för en titel men inte pengarna till projektet, samlar invånarna ihop dem åt dig.'
 };

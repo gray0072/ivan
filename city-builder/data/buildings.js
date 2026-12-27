@@ -30,6 +30,21 @@
 //   wantsUni  outside the reach of every university only half of its jobs are filled; teaches: this level is a university
 //   dry       a flood does it no harm (and is not stopped by it); shore on a big lot: one of its tiles at least touches water
 
+// The halls of the World Fair (session G2, sim/fair.js), opened in any order from its card. Each shows what the city has and brings
+// one newcomer a month for every `per` of it:
+//   shows     the figure it lives on, in the words of the card ({n}: how much there is now)
+//   more      what the city needs more of for it
+const FAIR_HALLS = [
+  { id: 'machines', name: 'Machine Hall', per: 6, shows: 'Goods of the factories: {n}', more: 'More goods from factories make it stronger.' },
+  { id: 'ideas', name: 'Hall of Ideas', per: 120, shows: 'Desks in offices: {n}', more: 'More office desks near a university make it stronger.' },
+  { id: 'guests', name: 'World Hall', per: 15, shows: 'Guests in hotels: {n}', more: 'More guests in the hotels make it stronger.' },
+  { id: 'towers', name: 'Tower Hall', per: 4, shows: 'Residential towers: {n}', more: 'More residential towers make it stronger.' },
+  { id: 'shores', name: 'Sea Hall', per: 120, shows: 'Residents over the water: {n}', more: 'More residents on the other bank make it stronger.' },
+  { id: 'gardens', name: 'Garden Hall', per: 0.5, shows: 'City Gardens: {n}', more: 'More City Gardens make it stronger.' }
+];
+// $ of the first hall that is opened, the second …, whichever it is
+const FAIR_PRICES = [30000, 50000, 70000, 100000, 140000, 190000];
+
 const BUILDINGS = {
   house: {
     name: 'House', w: 1, h: 1, price: 100, upkeep: 0, unlock: 0, burns: true, key: 'h',
@@ -191,14 +206,25 @@ const BUILDINGS = {
     everyHouse: 3, draw: 2,
     desc: 'Every house in the city is a little happier, wherever it stands. It takes only one tile.',
     choice: 'Every house of the city: {every}. It takes only one tile.'
+  },
+  // ----- G2: the Old Town Square and the World Fair (sim/fair.js) -----
+  oldTown: {
+    name: 'Old Town Square', w: 1, h: 1, price: 15000, upkeep: 200, jobs: 5, unlock: 4, burns: true, one: true, sight: true, key: 'q',
+    desc: 'Houses round the square stay small, and people come to see them.'
+  },
+  // its levels are the number of its open halls (b.halls names them: b.up is always as many): not bought as an upgrade, but on its card
+  worldFair: {
+    name: 'World Fair', w: 6, h: 2, price: 30000, upkeep: 500, jobs: 60, unlock: 5, burns: true, one: true, sight: true, key: 'x',
+    desc: 'Every hall shows what your city has: the more you have, the more people come.',
+    levels: FAIR_PRICES.map((price, k) => ({ name: 'World Fair', price, unlock: 5, upkeep: 500 + 400 * (k + 1), desc: 'Every next hall is dearer. Open the best one first!' }))
   }
 };
 
 // The toolbar, left to right; 'road' and 'bulldoze' are tools, not buildings, and stand at its two ends for good. Between
-// them the parts, a thin line between two: what a new city has, then what the Village, the Town and the City open. So what
+// them the parts, a thin line between two: what a new city has, then what the Village, the Town, the City and the titles after it open. So what
 // is new always stands on the right of what was there, and no tool moves when another one opens. What a city can do
 // without (trees, the wall, the beach) stands at the end of its part.
-const TOOL_PARTS = [['house', 'shop', 'factory', 'park'], ['school', 'hall'], ['harbour', 'clinic', 'fireStation', 'stadium', 'trees', 'embankment'], ['office', 'hotel', 'amusement', 'zoo', 'tvTower', 'airport', 'beach']];
+const TOOL_PARTS = [['house', 'shop', 'factory', 'park'], ['school', 'hall'], ['harbour', 'clinic', 'fireStation', 'stadium', 'trees', 'embankment'], ['office', 'hotel', 'amusement', 'zoo', 'tvTower', 'airport', 'beach'], ['oldTown'], ['worldFair']];
 const TOOLS = ['road', ...TOOL_PARTS.flat(), 'bulldoze'];
 const TOOL_INFO = {
   road: { name: 'Road', key: 'r', unlock: 0, desc: 'Drag to draw a road. Every building but a park and a beach needs one. Over water it is a bridge.' },

@@ -29,16 +29,19 @@ const Title = (() => {
     if (p.done) return ['ok', '✔ ' + tr('Done')];
     if (p.stop) return ['short', '⚠️ ' + STOPS[p.stop]()];
     const { w, h } = BUILDINGS[p.type];
+    if (p.weak) return ['short', '⚠️ ' + tr('No hall would bring enough people yet: tap to see what they need.')];
+    const at = !p.b && !hasLot(p.type) && clearingFor(p.type);
+    if (at) return ['short', '⚠️ ' + (at.homes ? tr('No free place {w} × {h}. Homes that would have to go: {n}. Tap to see them.', { w, h, n: at.homes }) : tr('No free place {w} × {h}. Buildings that would have to go: {n}. Tap to see them.', { w, h, n: at.list.length }))];
     if (!p.b && !hasLot(p.type)) return ['short', '⚠️ ' + tr('No free lot {w} × {h}: move or sell something.', { w, h })];
-    if (!p.short) return ['ok', p.b ? tr('The money is there: tap to upgrade.') : tr('The money is there: tap to build.')];
-    const saved = tr('{cost} saved', { cost: money(Math.max(0, city.money)) });
+    if (!p.short) return ['ok', p.b && p.type === 'worldFair' ? tr('The money is there: tap to choose a hall.') : p.b ? tr('The money is there: tap to upgrade.') : tr('The money is there: tap to build.')];
+    const saved = tr('{cost} saved', { cost: money(p.cost - p.short) });
     return ['', saved + ' · ' + (p.months === null ? tr('at today\'s balance never') : tr('the rest in {n} months', { n: number(p.months) }))];
   }
   function projectButton(p, k, goal, pick) {
     const [cls, text] = standOf(p), ready = cls === 'ok' && !p.done, chosen = goal && goal.type === p.type && goal.up === p.up;
     return '<button class="way proj' + (ready ? ' first' : '') + (chosen ? ' goal' : '') + '" data-k="' + k + '" tabindex="-1"' + (p.done ? ' disabled' : '') + '>' +
-      '<b><span>' + tr(p.name) + (chosen && pick && p.short ? ' <i>' + tr('saving for it') + '</i>' : '') + '</span>' + (p.done || p.stop && !p.cost ? '' : '<em>' + money(p.cost) + '</em>') + '</b>' +
-      (pick ? line('does', choice(p.d, p.type)) : '') + line('state ' + cls, text) + '</button>';
+      '<b><span>' + (p.type === 'worldFair' ? tr('World Fair with {n} halls', { n: p.up }) : tr(p.name)) + (chosen && pick && p.short ? ' <i>' + tr('saving for it') + '</i>' : '') + '</span>' + (p.done || p.stop && !p.cost ? '' : '<em>' + money(p.cost) + '</em>') + '</b>' +
+      (pick ? line('does', choice(p.d, p.type)) : p.halls !== undefined && !p.done ? line('does', p.b ? tr('Halls open: {n} of {m}.', { n: p.halls, m: p.up }) : tr('First its grounds, then the halls you choose.')) : '') + line('state ' + cls, text) + '</button>';
   }
   // the titles won so far with the month of each: a strip
   function strip() {
@@ -47,7 +50,7 @@ const Title = (() => {
   // the names of what a title opens: [tools, levels]
   function opens(index) {
     return [Object.keys(BUILDINGS).filter((k) => BUILDINGS[k].unlock === index).map((k) => BUILDINGS[k]),
-      Object.keys(BUILDINGS).flatMap((k) => (BUILDINGS[k].levels || []).filter((l) => l.unlock === index))];
+      Object.keys(BUILDINGS).flatMap((k) => (k === 'worldFair' ? [] : BUILDINGS[k].levels || []).filter((l) => l.unlock === index))];
   }
 
   // how many months the residents still take when the newcomers grow with the city, as they do from the Town on
@@ -98,6 +101,8 @@ const Title = (() => {
         '<div class="row"><span>' + tr('Residents') + '</span><b>' + number(st.population) + ' / ' + number(next.pop) + '</b></div>' +
         '<div class="happyBar"><div style="width:' + Math.min(100, st.population / next.pop * 100).toFixed(1) + '%"></div></div>' +
         '<p>' + (left <= 0 ? '✔ ' + tr('Enough residents.') : homesShort() ? tr('Newcomers find no home. Build houses.') : draw > 0 ? tr('{n} newcomers a month: about {m} months.', { n: '+' + number(draw), m: number(monthsFor(left, draw)) }) : tr('Nobody moves in now.')) + '</p>' +
+        // the residents' money box (sim/titles.js)
+        (city.box > 0 ? '<div class="box"><div class="row"><span>🐷 ' + tr('The residents have put by') + '</span><b>' + money(city.box) + '</b></div><p>' + tr('You have the people but not the money? The residents collect it for you.') + '</p></div>' : '') +
         '<p class="gives">' + (news ? tr('It opens: {list}.', { list: '<b>' + news + '</b>' }) + ' ' : '') + tr('The title brings {n} newcomers a month.', { n: '<b>+' + (DRAW_FAME[city.milestone + 1] - DRAW_FAME[city.milestone]) + '</b>' }) + '</p></div>' +
         (list.length ? '<div class="ways"><p class="which">' + (next.all ? tr('And all of these:') : pick ? (list.some((p) => p.done) ? tr('One of these is done, that is enough:') : tr('And one of these, you choose:')) : tr('And a project:')) + '</p>' + list.map((p, k) => projectButton(p, k, goal, !next.all)).join('') + '</div>' : '');
     }
@@ -122,6 +127,10 @@ const Title = (() => {
     if (!p || p.done) return;
     if (p.stop) { Title.onShow(p.b); return; }
     setGoal(p);
+    if (p.weak) { Title.onShow(p.b); return; }
+    // no lot is free: the one where the fewest people live is shown, with what would have to go from it
+    const room = !p.b && !hasLot(p.type) && clearingFor(p.type);
+    if (room) { close(); Title.onPlace({ type: p.type, x: room.x, y: room.y, clear: true }); return; }
     if (p.short) { Sfx.click(); render(); return; }
     if (p.b) { Title.onShow(p.b); return; }
     const at = bestLot(p.type);

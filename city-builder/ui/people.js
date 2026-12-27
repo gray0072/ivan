@@ -60,6 +60,10 @@ const People = (() => {
         if (levelOpen(up) && up.draw > had) out.push(tr(up.name) + '\u00a0+' + (up.draw - had));
       }
     }
+    // the World Fair or its next hall, and the Old Town Square (sim/fair.js)
+    const fair = standing('worldFair'), hall = unlocked('worldFair') && !(fair && !isWorking(fair)) && hallsLeft(fair || {})[0];
+    if (hall && hallDraw(hall) >= HALL_LEAST) out.push((fair ? '' : tr('World Fair') + ': ') + tr(hall.name) + '\u00a0+' + hallDraw(hall));
+    if (unlocked('oldTown') && !taken('oldTown')) out.push(tr('Old Town Square'));
     return out.length ? '<p class="more">' + tr('Would bring more people: {list}', { list: '<b>' + out.join(', ') + '</b>' }) + '</p>' : '';
   }
 

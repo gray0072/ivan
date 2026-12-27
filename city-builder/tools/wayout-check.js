@@ -51,6 +51,7 @@ function open(save, titles, asLeft) {
   g.of = (type) => g.city.buildings.filter((b) => b.type === type && !b.ruin);
   g.store = () => ctx.run('Storage.saveCity(city); localStorage.getItem(SAVE_KEY)');
   g.city.cheatUnlockAll = true;
+  g.run.statsDirty = true; g.refreshStats();     // (what the halls of the World Fair would show is counted from now on)
   return g;
 }
 

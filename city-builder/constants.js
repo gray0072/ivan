@@ -5,7 +5,7 @@
 
 // counts up when the rules change so much that the months of older cities cannot be compared with new ones:
 // only a city started under this version sets records (core/storage.js)
-const RULES_VERSION = 8;
+const RULES_VERSION = 9;
 
 // ---------- the map and the camera ----------
 const MAP_SIZE = 48;            // tiles per side
@@ -61,6 +61,7 @@ const EMPTY_HOMES = 10;         // this many empty homes, or EMPTY_HOMES_SMALL t
 const EMPTY_HOMES_SMALL = 4;
 const EMPTY_MONTHS = 6;         // … for this many months
 const STALL_MONTHS = 2;         // the quiet chip of a stall (sim/stall.js) comes when it has lasted this many month ends
+const STALL_EMPTY = 24;         // … and it says that homes stand empty when their free places are so many months of newcomers
 const TOLD_AGAIN = 12;          // months until the card opens by itself again for the same trouble
 const BIG_DAMAGE = 3;           // this many buildings burnt or damaged at once open the card every time
 
@@ -123,6 +124,14 @@ const STAR_TREES = 400;         // Green: so many tiles of grown trees
 const STAR_SAFE_MONTHS = 60;    // Safe: nothing burnt down or flooded for so many months
 const STAR_RICH_TAX = 9;        // Rich: the money left over every month counts at this tax or a lower one: from trade, not from the residents
 const STAR_TOLD_AGAIN = 12;     // the loss of a star is told once in so many months
+
+// ---------- the World Fair, the Old Town Square and the residents' money box (session G2: sim/fair.js, sim/titles.js) ----------
+const HALL_LEAST = 5;           // a hall can be opened when it brings this many newcomers a month …
+const HALL_MOST = 20;           // … and brings this many at most
+const SQUARE_REACH = 4;         // houses within so many tiles of the Old Town Square stay below an apartment block …
+const SQUARE_PER = 3;           // … and one newcomer a month comes for so many of them that are lived in …
+const SQUARE_MOST = 12;         // … up to this many
+const BOX_EACH = 0.5;           // $ a month every resident puts into the box while only the project of the next title is missing
 
 // ---------- happiness (0..100 per house) ----------
 const HAPPY_BASE = 50;

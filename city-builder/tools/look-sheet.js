@@ -1,7 +1,7 @@
 'use strict';
 
-// City Builder — every building on one table: each look (building, level, variant) of render/sprites.js and
-// render/sprites-city.js on its lot at the game's zooms (near 2, normal 0.8, far 0.22 on a phone of pixel ratio 2) and as a
+// City Builder — every building on one table: each look (building, level, variant) of render/sprites.js,
+// render/sprites-city.js and render/sprites-fair.js on its lot at the game's zooms (near 2, normal 0.8, far 0.22 on a phone of pixel ratio 2) and as a
 // toolbar icon, old and new side by side, and a mocked street with the new ones among the old, drawn by the game's own
 // renderer. Run it after a change of a drawing and read the pictures: is it told from every other when it is small?
 // A steps file for tools/cdp.js, from the repo's root (under a minute):
@@ -18,6 +18,8 @@
 // The looks that are not in data/buildings.js yet get a stand-in there, in this page only.
 
 const SLACK = 12, SLOW = 8;
+// drawn for the table and for a tool's icon only: several pictures in one, so its time and its memory do not count
+const SETS = ['worldFairFull'];
 
 // key, tiles, and whether it was there before plan 2; the rows are the sheets' groups
 const LOOKS = {
@@ -29,7 +31,10 @@ const LOOKS = {
     ['hall', 2, 2, 'new'], ['hall2', 2, 2, 'new'], ['hall3', 2, 2, 'new'], ['clinic', 2, 2, 'new'], ['clinic2', 2, 2, 'new']],
   work: [['factory', 2, 2, 'old'], ['factory2', 2, 2, 'old'], ['factory3', 2, 2, 'new'], ['harbour', 2, 2, 'new'], ['harbour2', 2, 2, 'new'], ['ruins', 2, 2, 'old']],
   sights: [['stadium', 3, 3, 'old'], ['stadium2', 3, 3, 'old'], ['amusement', 3, 3, 'new'], ['zoo', 3, 3, 'new']],
-  airports: [['airport', 4, 8, 'old'], ['airport2', 4, 8, 'old']]
+  airports: [['airport', 4, 8, 'old'], ['airport2', 4, 8, 'old']],
+  // render/sprites-fair.js (plan 3): the fair's grounds, alone and with its halls, each hall and its lawn, the square, the station with its two trains
+  fair: [['worldFair', 6, 2, 'new'], ['worldFairFull', 6, 2, 'new'], ['station', 4, 2, 'new'], ['stationDay', 4, 2, 'new'], ['oldTown', 1, 1, 'new'],
+    ...['Towers', 'Machines', 'Ideas', 'Guests', 'Gardens', 'Shores'].flatMap((k) => [['fair' + k, 1, 2, 'new'], ['lawn' + k, 1, 2, 'new']])]
 };
 
 // runs in the page
@@ -75,6 +80,7 @@ const PAGE = `(() => {
       // above the lot's back corner by this much; the rest of the height is empty
       const slack = Math.round(top / s - PAD);
       if (l.age === 'new' && slack > ${SLACK}) fails.push(name + ': ' + slack + ' px of nothing over it (SPRITE_HEIGHT ' + heightOf(l) + ')');
+      if (${JSON.stringify(SETS)}.includes(l.key)) continue;
       // its cost at the largest zoom on a phone of pixel ratio 3: the middle one of three
       const runs = [0, 1, 2].map(() => image(l, step)).sort((p, q) => p.ms - q.ms), big = runs[1];
       const mb = big.img.width * big.img.height * 4 / 1048576;

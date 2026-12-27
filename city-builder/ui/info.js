@@ -3,6 +3,7 @@
 // City Builder — the card about the building picked on the map. From the top: what is wrong with it and the button that
 // helps (no road, damaged, closed, its smoke reaches houses, more visitors than places, nobody wants to live here), its figures (a house: residents, happiness and what it is made of,
 // when it grows; others: workers, visitors, upkeep), the next level as a now → after table with its button (or when it opens),
+// (the World Fair: its halls, ui/fair.js),
 // what can be done with it at any time, each with its figure (Close, Move, Demolish, or Undo in the month it was built),
 // and what the building is, last. A ruin: Rebuild. game.js opens it on a tap, refreshes it while it is open and gives it
 // onMove and onShow.
@@ -164,6 +165,7 @@ const Info = (() => {
   function growth(hp) {
     if (b.away && b.connected && !b.damaged) return '<p class="grow">' + (b.level < b.was ? tr('Residents who wait until it has grown back: {n}. Months left: {m}.', { n: b.away, m: waitMonths(b) }) : tr('Coming home this month: {n}.', { n: b.away })) + '</p>';
     const need = GROW_AT[b.level], wants = wantsHappy(b);
+    if (heldLow(b) && !b.damaged && b.connected) return step(tr('It stays small: the Old Town Square is near.'), button('square', tr('Show it')));
     if (b.damaged || !b.connected || Scene.unwanted(b)) return '';
     // a service nearby that is too full keeps it from growing, or its people sad: which one, and the way to it
     const full = hp.value < wants && fullest(hp), way = full ? '<div class="full"><span>👥 ' + tr('Too crowded: {name}', { name: tr(def(full).name) }) + '</span>' + button('crowd', tr('Show it')) + '</div>' : '';
@@ -218,14 +220,16 @@ const Info = (() => {
   let fests = false;                           // a low screen: the hall's card shows its festivals instead of its other deeds
   function deeds(wrong) {
     const deed = (act, name, figure, cls, off) => '<button class="btn deed ' + (cls || 'secondary') + '" data-act="' + act + '" tabindex="-1"' + (off ? ' disabled' : '') + '><b>' + name + '</b><span>' + figure + '</span></button>';
-    const out = [], back = demolishCost(b), price = def(b).price;
+    const out = [], back = demolishCost(b), price = def(b).price, box = boxBack(b);
+    // … and what goes back into the residents' box
+    const backText = (box ? '🐷 ' + money(box) + (back ? ' ' : '') : '') + (back || !box ? costText(back) : '');
     if (b.ruin) return '<div class="deeds">' + deed('demolish', tr('Clear'), costText(back)) + '</div>';
     if (b.type === 'hall' && isWorking(b)) out.push(Festivals.opener());
     if (canClose(b) && !b.damaged && !b.fire) out.push(deed('shut', tr('Close'), closeFigure()));
     if (canMove()) { const cost = moveCost(b); out.push(deed('move', tr('Move'), cost > city.money ? tr('{cost} more needed', { cost: money(cost - city.money) }) : money(cost), wrong ? 'default' : '', cost > city.money)); }
     // what comes back, out of what was paid: the rest is lost
-    if (isNew(b)) out.push(deed('demolish', tr('Undo'), costText(back)));
-    else out.push(deed('demolish', tr('Demolish'), back < 0 ? tr('{back} of {price}', { back: costText(back), price: money(price) }) : money(back)));
+    if (isNew(b)) out.push(deed('demolish', tr('Undo'), backText));
+    else out.push(deed('demolish', tr('Demolish'), box ? backText : back < 0 ? tr('{back} of {price}', { back: costText(back), price: money(price) }) : money(back)));
     return '<div class="deeds">' + out.join('') + '</div>';
   }
 
@@ -252,8 +256,10 @@ const Info = (() => {
     } else {
       const t = works && d.towers && towersOf(b);
       const visitors = (t ? row(tr('Towers in its reach'), t.towers) + (t.homes ? row(tr('Apartment blocks that may grow'), t.homes) : '') : '') + (c && !c.crowded && crowdsOn() ? row(tr('Visitors'), number(c.visitors) + ' / ' + number(c.serves)) : '');
+      const fair = b.type === 'worldFair';
       // the upkeep is a line of the upgrade's table when there is one
-      html = head(tr(d.name), d.jobs && works ? tr('Workers') + ' ' + b.workers + ' / ' + jobsOf(b) : '') + trouble(null, canUp) + visitors + (works ? earnRows(canUp) : '') +
+      html = head(tr(d.name), fair ? tr('Halls') + ' ' + hallsOf(b).length + ' / ' + FAIR_HALLS.length : d.jobs && works ? tr('Workers') + ' ' + b.workers + ' / ' + jobsOf(b) : '') + trouble(null, canUp) + visitors + (works ? earnRows(canUp) : '') +
+        (works && fair ? Fair.block(b) : '') + (works && b.type === 'oldTown' ? Fair.square(b, row) : '') +
         (d.upkeep && !canUp && !b.closed && !t ? row(tr('Upkeep a month'), money(upkeepAt(d))) : '');
     }
     if (canUp) html += '<div class="upgrade"><b>' + tr(next.name) + '</b>' + levelTable(next) + '<p class="desc">' + tr(next.desc) + '</p>' +
@@ -261,9 +267,10 @@ const Info = (() => {
     if (b.type === 'hall' && works) html += Festivals.block();      // F1
     // on a low screen what a home needs to grow and its one deed stand side by side (styles.css, .foot)
     html += foot ? '<div class="foot"><div>' + foot + '</div>' + deeds(wrong) + '</div>' : deeds(wrong);
-    if (isNew(b)) html += '<p class="fine undo">' + tr('Built this month: Undo gives the whole price back.') + '</p>';
+    if (isNew(b)) html += '<p class="fine undo">' + (b.gone ? tr('Built this month: Undo gives the whole price back, and the homes that made room for it.') : tr('Built this month: Undo gives the whole price back.')) + '</p>';
     if (next && !next.open) html += '<p class="fine">🔒 ' + tr('{tool} opens when the city becomes a {title}', { tool: tr(next.name), title: tr(MILESTONES[next.unlock].name) }) + '</p>';
-    if (!b.ruin) html += '<p class="fine' + (house ? ' home' : ' known') + '">' + tr(d.desc) + '</p>';
+    if (!b.ruin && !(works && b.type === 'worldFair')) html += '<p class="fine' + (house ? ' home' : ' known') + '">' + tr(d.desc) + '</p>';
+    card.classList.toggle('fair', works && !b.ruin && b.type === 'worldFair');
     card.classList.toggle('fests', fests && b.type === 'hall' && works);
     if (html !== lastHtml) { card.innerHTML = html; lastHtml = html; card.classList.toggle('wide', !!canUp); card.classList.toggle('home', house && !!foot); }
   }
@@ -277,6 +284,8 @@ const Info = (() => {
     else if (act === 'repair') { repair(b); render(); }
     else if (act === 'rebuild') { rebuild([b]); refreshStats(); render(); }
     else if (act === 'upgrade') { upgrade(b); render(); }
+    else if (b.type === 'worldFair' && Fair.act(b, act)) render();
+    else if (act === 'square') { const s = standing('oldTown'); if (s) Info.onShow(s); }
     else if (act === 'fests') { fests = !fests; render(); }
     else if (act.startsWith('fest:')) { if (holdFestival(act.slice(5))) refreshStats(); if (b) render(); }
     else if (act === 'shut') { closeBuilding(b); render(); }

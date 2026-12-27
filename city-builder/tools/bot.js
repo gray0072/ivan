@@ -132,6 +132,11 @@ const DEFAULTS = {
   // session S3: the land
   nature: 0,           // a home's lot is worth this many tiles of way for every point of happiness its water and trees give
   beaches: false,      // beaches on the free shore near the homes, where they are not at 100 yet
+  fair: true,          // G2: the World Fair (false: it builds none, and the Capital does not ask for it either: what the fair is worth)
+  halls: 'best',       // … its halls: the one that brings the most first, or 'worst'
+  moreHalls: true,     // … and more of them than the Capital asks for, as the money allows
+  square: true,        // G2: the Old Town Square where the most small houses stand or may stand, and cottages round it
+  chip: false,         // builds the work that the quiet chip of a stall asks for (sim/stall.js), one place a month
   groves: false,       // young trees on the lots beside the homes that nobody else can use, and in the middle of the blocks
   capital: false,      // played on to the Capital (else two years after Metropolis)
   learns: true,        // in debt with a month that loses money it takes the first way of the way-out card
@@ -152,6 +157,10 @@ const PROFILES = {
   oneSight:   { note: 'careful with one landmark until the Capital asks for the others', capital: true, sights: false },
   thrifty:    { note: 'only what a title asks for: no hall, no other landmark, no level where a neighbour will do, no wish, no festival', capital: true, wishes: false, festivals: 'none', clinic: false, hall: false, sights: false, crowd: 'more', stack: false, polish: false },
   noFestival: { note: 'careful that never holds a festival', capital: true, festivals: 'none' },
+  noFair:     { note: 'careful without a World Fair, in a game whose Capital asks for none', capital: true, fair: false },
+  hallsWorst: { note: 'careful that opens the halls that bring the fewest people first', capital: true, halls: 'worst' },
+  noOldTown:  { note: 'careful without an Old Town Square', capital: true, square: false },
+  lazy:       { note: 'careful that buys only what the Capital asks for, the weakest halls first, and no Old Town Square', capital: true, square: false, moreHalls: false, halls: 'worst' },
   onlyFestivals: { note: 'careful that holds a festival whenever it can pay for one, the dearest first, and never saves for a title', capital: true, festivals: 'first', projects: 'late' },
   stars:      { note: 'careful that wants all five stars: from the Metropolis on it covers every building with a fire station, builds walls, plants trees and buys happiness; as a Capital it lowers the tax as far as the Rich star lets it', stars: true, beautify: true, capital: true },
   // session E1: what the city lives on
@@ -240,6 +249,7 @@ function distToRect(px, py, x, y, w, h) {
 }
 g.GameEvents.on('milestone', (e) => { if (live) live.titles[e.index] = g.city.month; });
 const METRO = g.MILESTONES.findIndex((m) => m.id === 'metropolis'), CAPITAL = g.MILESTONES.length - 1;
+const CAPITAL_ALL = g.MILESTONES[CAPITAL].all.slice();
 g.GameEvents.on('wish', (e) => { if (live) live.wishes.push({ kind: e.wish.kind + ':' + e.wish.type + e.wish.up, at: e.wish.at, done: null }); });
 g.GameEvents.on('wishDone', () => { if (live) live.wishes[live.wishes.length - 1].done = g.city.month; });
 g.GameEvents.on('rescued', () => { if (live) live.rescues.push(g.city.month); });
@@ -254,6 +264,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
   const P = Object.assign({}, DEFAULTS, PROFILES[name]);
   ctx.seed(seed * 7919 + 13);
   g.newCity(difficulty, seed, kind || 'river');
+  g.MILESTONES[CAPITAL].all = CAPITAL_ALL.filter((n) => P.fair || n.type !== 'worldFair');
   const city = g.city, run = g.run;
   const dif = g.DIFFICULTY[difficulty];
   const hy = city.highwayY, ex = g.HIGHWAY_LEN;      // the first tile after the highway
@@ -548,14 +559,58 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
     g.updateLinks();
     return build(type, best);
   }
+  // G2: … the place the Next title card offers for it, where the fewest people live
+  function clearFor(type) {
+    const at = g.clearingFor(type), b = at && g.placeCleared(type, at.x, at.y);
+    if (b) { act(type); act('demolish'); bought('cleared ' + at.list.length); g.updateLinks(); }
+    return b;
+  }
+  // the next hall of the fair: the strongest that may be opened, or for one profile the weakest
+  function openHall(b) {
+    const left = g.hallsLeft(b).filter((h) => g.hallDraw(h) >= g.HALL_LEAST), hall = P.halls === 'worst' ? left[left.length - 1] : left[0];
+    if (!hall || b.damaged || b.fire || b.closed) return false;
+    if (Math.max(0, city.money) < g.hallPrice(b) - g.boxShare('worldFair', b, g.hallPrice(b)) + 60) { short = true; return false; }
+    if (!g.openHall(b, hall.id)) return false;
+    act('upgrade');
+    bought(hall.id + '+' + g.hallDraw(hall));
+    return true;
+  }
+  // G2: the Old Town Square: where the most small houses stand round it, or could (a free lot by a road counts a fifth), then a few cottages a
+  // month on the free lots there
+  let noSquare = false;
+  const byRoad = (x, y) => linkedAt(x + 1, y) || linkedAt(x - 1, y) || linkedAt(x, y + 1) || linkedAt(x, y - 1);
+  function oldTown() {
+    if (!P.square || noSquare || !g.unlocked('oldTown')) return;
+    let b = g.standing('oldTown');
+    const d = g.BUILDINGS.oldTown, r = g.SQUARE_REACH, round = (x, y, fn) => { for (let v = Math.max(0, y - r); v <= Math.min(N - 1, y + r); v++) for (let u = Math.max(0, x - r); u <= Math.min(N - 1, x + r); u++) if (distToRect(u + 0.5, v + 0.5, x, y, 1, 1) <= r) fn(u, v); };
+    if (!b) {
+      if (spare() - hold * 0.5 < d.price || !carries(d.upkeep)) return;
+      let best = null, bestV = g.SQUARE_PER * 3 - 0.01;
+      for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
+        if (!freeTile(x, y) || isFlooded(x, y) || !byRoad(x, y)) continue;
+        let v = 0;
+        round(x, y, (u, w) => { const h = run.occ[idx(u, w)] ? run.byId.get(run.occ[idx(u, w)]) : null; if (h) v += h.type === 'house' && h.level < g.BLOCK_LEVEL && h.residents ? 1 : 0; else if (freeTile(u, w) && byRoad(u, w)) v += 0.2; });
+        if (v > bestV) { bestV = v; best = { x, y }; }
+      }
+      if (!best) { noSquare = city.month % 12 === 0 && city.milestone >= METRO; return; }
+      b = build('oldTown', best);
+      if (!b) return;
+      bought('Old Town');
+    }
+    if (b.ruin || city.money < 0 || g.squareHomes(b.x, b.y).lived >= g.SQUARE_PER * g.SQUARE_MOST) return;
+    const free = [];
+    round(b.x, b.y, (u, w) => { if (free.length < 4 && freeTile(u, w) && byRoad(u, w) && !isFlooded(u, w)) free.push({ x: u, y: w }); });
+    for (const l of free) if (spare() >= price('house')) build('house', l);
+  }
   // the next buy of a project as the card has it: the building itself, or its next level; must: at any upkeep
   function buyStep(p, must) {
     const b = p.b;
     if (p.stop) return p.stop === 'closed' && g.openCost(b) <= city.money && g.openBuilding(b);
+    if (b && p.type === 'worldFair') return openHall(b);
     const d = b ? step(b) : g.BUILDINGS[p.type];
-    if (city.money < d.price + 60 || (!must && !carries(d.upkeep))) { short = true; return false; }
+    if (Math.max(0, city.money) < d.price - g.boxShare(p.type, b, d.price) + 60 || (!must && !carries(d.upkeep))) { short = true; return false; }
     if (b) { if (!g.levelOpen(g.nextLevelOf(b)) || !g.upgrade(b)) return false; act('upgrade'); bought(g.def(b).name); return true; }
-    const made = placeBig(p.type) || (must && P.clinic ? clearLot(p.type, middle()) : null);
+    const made = placeBig(p.type) || (p.type === 'worldFair' ? clearFor(p.type) : must && P.clinic ? clearLot(p.type, middle()) : null);
     if (made) bought(g.def(made).name);
     return !!made;
   }
@@ -599,6 +654,11 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
       else if (!b.ruin && !b.damaged && !b.fire && !b.closed && g.levelOpen(g.nextLevelOf(b)) && extra(step(b)) && g.upgrade(b)) { act('upgrade'); bought(g.def(b).name); }
     }
     clinics();
+    // G2: the square, and more halls than the title asks for
+    oldTown();
+    const fair = g.standing('worldFair');
+    if (P.fair && !next && !fair && g.unlocked('worldFair') && extra(g.BUILDINGS.worldFair)) { if (placeBig('worldFair')) bought('World Fair'); }
+    if (P.moreHalls && fair && !fair.ruin && g.hallsOf(fair).length < g.FAIR_HALLS.length && (!next || g.projectDone(next) || g.needMet({ type: 'worldFair', up: 3 })) && extra({ price: g.hallPrice(fair), upkeep: 400 })) openHall(fair);
     // E1: a skyscraper is seen from far: one office on its way up, when the others are there
     if (P.sights && P.work !== 'old' && P.work !== 'factory' && city.milestone >= 5) {
       const all = city.buildings.filter((b) => b.type === 'office' && !b.ruin && !b.damaged && !b.fire && !b.closed).sort((a, b) => b.up - a.up), top = all[0];
@@ -1029,6 +1089,10 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
     if (P.plans && !landKept && city.milestone >= 1) keepLand();
     if (P.plans && P.clinic && !clinicSite && city.milestone >= 1) keepClinic();
     bigThings();
+    if (P.chip) {
+      const s = g.stallShown(), at = s && ['work', 'lots', 'empty'].includes(s.kind) && city.money >= price('factory') && g.bestLot('factory');
+      if (at && at.road) build('factory', at);
+    }
     if (P.wishes) answerWish();
 
     // 2. homes

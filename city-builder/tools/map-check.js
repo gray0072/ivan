@@ -7,7 +7,8 @@
 //   kind      it is what its name says: its water and its forest, and the lake near the highway on the map of lakes
 //   airport   a lot of 4 x 8, and five lots of 3 x 3 beside it, on the highway's own bank
 //   harbour   a lot of 2 x 2 on the shore that a road can reach
-//   capital   land for 14 500 residents: CAPITAL_LAND tiles, the most that the bot's careful city uses at the Capital (1300 to 1750) and some more
+//   fair      a lot of 6 x 2 for the World Fair, beside all of them
+//   capital   land for 15 000 residents: CAPITAL_LAND tiles, the most that the bot's careful city uses at the Capital (1300 to 1750) and some more
 // River maps are the ones every older city stands on: the same seed gives the same land for ever (RIVERS: a sum over the first ones).
 //
 //   node city-builder/tools/map-check.js           (a few seconds)
@@ -72,6 +73,7 @@ function look(kind, seed) {
   if (!lot(2, 2, (x, y) => wet(x, y) || wet(x + 1, y) || wet(x, y + 1) || wet(x + 1, y + 1))) bad.push('no lot for a harbour');
   if (!lot(4, 8)) bad.push('no field for the airport');
   for (let k = 0; k < 5; k++) if (!lot(3, 3)) { bad.push('no lot for landmark ' + (k + 1)); break; }
+  if (!lot(6, 2)) bad.push('no lot for the World Fair');
   const land = N * N - water;
   if (land < CAPITAL_LAND) bad.push('only ' + land + ' tiles of land');
   return { bad, water, forest, land, bank: on.reduce((a, b) => a + b, 0) };

@@ -678,5 +678,62 @@ const TEXT_RU = {
   'It can be rebuilt for half the price. A home comes back one level lower.': 'Его можно отстроить за полцены. Дом вернётся на уровень ниже.',
   'Rebuild it': 'Отстроить',
   'Repair it': 'Починить',
-  'buildings it would protect: {n}': 'защитит зданий: {n}'
+  'buildings it would protect: {n}': 'защитит зданий: {n}',
+  // ---------- the World Fair, the Old Town Square, the residents' money box (session G2) ----------
+  'World Fair': 'Всемирная выставка',
+  'Old Town Square': 'Старая площадь',
+  'Houses round the square stay small, and people come to see them.': 'Дома вокруг площади остаются маленькими, и люди едут на них посмотреть.',
+  'Every hall shows what your city has: the more you have, the more people come.': 'Каждый павильон показывает, что есть в твоём городе: чем больше, тем больше людей приедет.',
+  'Every next hall is dearer. Open the best one first!': 'Каждый следующий павильон дороже. Открой сначала лучший!',
+  'Machine Hall': 'Павильон машин',   // context: a hall of the World Fair
+  'Hall of Ideas': 'Павильон идей',
+  'World Hall': 'Павильон мира',   // context: its guests come from the whole world
+  'Tower Hall': 'Павильон башен',
+  'Sea Hall': 'Павильон моря',
+  'Garden Hall': 'Павильон садов',
+  'Goods of the factories: {n}': 'Товары заводов: {n}',   // context: on a hall's button, little room
+  'Desks in offices: {n}': 'Места в офисах: {n}',
+  'Guests in hotels: {n}': 'Гости гостиниц: {n}',
+  'Residential towers: {n}': 'Жилые башни: {n}',
+  'Residents over the water: {n}': 'Жители за рекой: {n}',
+  'City Gardens: {n}': 'Городские сады: {n}',
+  'More goods from factories make it stronger.': 'Больше товаров на заводах — больше людей приедет.',
+  'More office desks near a university make it stronger.': 'Больше мест в офисах рядом с университетом — больше людей приедет.',
+  'More guests in the hotels make it stronger.': 'Больше гостей в гостиницах — больше людей приедет.',
+  'More residential towers make it stronger.': 'Больше жилых башен — больше людей приедет.',
+  'More residents on the other bank make it stronger.': 'Больше жителей на другом берегу — больше людей приедет.',
+  'More City Gardens make it stronger.': 'Больше городских садов — больше людей приедет.',
+  'Halls': 'Павильоны',   // context: how many of the fair's six are open: Halls 2 / 6
+  'Choose a hall. Each costs {cost} now.': 'Выбери павильон. Любой сейчас стоит {cost}.',
+  'All six halls are open!': 'Все шесть павильонов открыты!',
+  'This land has no other bank.': 'На этой земле нет другого берега.',
+  'It is as strong as a hall can be.': 'Сильнее павильон уже не станет.',
+  'It opens when it brings {n} newcomers a month.': 'Его можно открыть, когда он будет давать новых жителей в месяц: {n}.',
+  'This hall would bring too few people yet': 'Этот павильон пока привлечёт слишком мало людей',
+  'Open: {name}': 'Открыть: {name}',   // context: a hall of the fair, its price follows
+  'People come for its halls: {n} a month': 'Павильоны дают новых жителей в месяц: {n}',
+  'Small houses round it': 'Маленькие дома вокруг',   // context: how many of them are lived in
+  'Houses that stay small: {n}': 'Домов, которые останутся маленькими: {n}',
+  '{n} newcomers a month': 'Новых жителей в месяц: {n}',   // context: n: with a plus
+  'Too few small houses near: nobody would come': 'Рядом мало маленьких домов: никто не приедет',
+  'It stays small: the Old Town Square is near.': 'Останется маленьким: рядом Старая площадь.',   // context: a house
+  'Built this month: Undo gives the whole price back, and the homes that made room for it.': 'Построено в этом месяце: отмена вернёт всю цену и дома, которые стояли здесь.',
+  'Pull down and build': 'Снести и построить',   // context: the button ✔ where homes would have to go
+  'Homes that would go: {n}, residents: {m}': 'Придётся снести домов: {n}, жителей в них: {m}',
+  'Buildings that would go: {n}': 'Придётся снести зданий: {n}',
+  'No free place {w} × {h}. Homes that would have to go: {n}. Tap to see them.': 'Нет места {w} × {h}. Придётся снести домов: {n}. Нажми, чтобы их увидеть.',
+  'No free place {w} × {h}. Buildings that would have to go: {n}. Tap to see them.': 'Нет места {w} × {h}. Придётся снести зданий: {n}. Нажми, чтобы их увидеть.',
+  'The project is missing, so the residents collect for it: {cost} a month.': 'Не хватает только проекта, и жители собирают на него деньги: {cost} в месяц.',
+  'You have the people but not the money? The residents collect it for you.': 'Жителей хватает, а денег нет? Жители соберут их для тебя.',
+  'The residents have put by': 'Жители накопили',
+  'The residents collect: {name}': 'Жители собирают: {name}',   // context: money for a project; its name follows
+  'The residents collect': 'Жители собирают',   // context: a sum follows
+  'The money is there: choose a project': 'Деньги есть: выбери проект',
+  'The money is there: tap to choose a hall.': 'Деньги есть: нажми и выбери павильон.',
+  'No hall would bring enough people yet: tap to see what they need.': 'Пока ни один павильон не привлечёт достаточно людей: нажми и узнай, чего им не хватает.',
+  'World Fair with {n} halls': 'Всемирная выставка, павильонов: {n}',
+  'Halls open: {n} of {m}.': 'Открыто павильонов: {n} из {m}.',
+  'First its grounds, then the halls you choose.': 'Сначала площадка, потом павильоны на твой выбор.',
+  'Your homes stand empty: build work, not homes': 'Дома пустуют: строй не дома, а рабочие места',
+  '<b>The World Fair:</b> the Capital asks for a fair with three halls. Every hall shows what your city has: the more you have, the more people come. Every next hall is dearer, so open the best one first! Houses round an <b>Old Town Square</b> stay small, and people come to see them. And when you have the people for a title but not the money for its project, the residents collect it for you.': '<b>Всемирная выставка:</b> столице нужна выставка с тремя павильонами. Каждый павильон показывает, что есть в твоём городе: чем больше, тем больше людей приедет. Каждый следующий павильон дороже, поэтому открой сначала лучший! Дома вокруг <b>Старой площади</b> остаются маленькими, и люди едут на них посмотреть. А если жителей для звания хватает, а денег на проект нет, жители соберут их для тебя.'
 };

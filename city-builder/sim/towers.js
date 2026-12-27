@@ -9,13 +9,14 @@
 
 const BLOCK_LEVEL = 3, TOWER_LEVEL = 4;               // a house of this level is an apartment block, a tower
 
-// does the place let the house grow a level: a school for an apartment block, a hospital for a tower (updateEffects first)
+// does the place let the house grow a level: a school for an apartment block (not round the Old Town Square, sim/fair.js), a
+// hospital for a tower (updateEffects first)
 function placeLetsGrow(h) {
   const i = idx(h.x, h.y);
-  return h.level < 2 || (h.level === 2 ? effectMaps.school[i] > 0 : towerMap[i] === 1);
+  return h.level < 2 || (h.level === 2 ? effectMaps.school[i] > 0 && !heldLow(h) : towerMap[i] === 1);
 }
 // the happiness a house still strives for: what it needs to grow, or a city's fair average when it cannot grow (any more)
-function wantsHappy(h) { return h.level >= HOUSE_TOP || (h.level === BLOCK_LEVEL && !placeLetsGrow(h)) ? UNHAPPY_CITY : GROW_AT[h.level]; }
+function wantsHappy(h) { return h.level >= HOUSE_TOP || (h.level === BLOCK_LEVEL && !placeLetsGrow(h)) || heldLow(h) ? UNHAPPY_CITY : GROW_AT[h.level]; }
 
 // A tower takes its time: every TOWER_MONTHS months each working hospital raises one, the nearest ready block first, so a
 // centre grows up from its middle outwards. A burnt tower that was rebuilt as a block grows back beside that: its people wait.
