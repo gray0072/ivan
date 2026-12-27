@@ -92,7 +92,7 @@ const BUILDINGS = {
     }]
   },
   fireStation: {
-    name: 'Fire Station', w: 2, h: 2, price: 1000, upkeep: 80, jobs: 10, unlock: 1, key: 'e',
+    name: 'Fire Station', w: 2, h: 2, price: 1000, upkeep: 80, jobs: 10, unlock: 2, key: 'e',
     cover: 8,
     desc: 'Its fire truck puts out fires nearby. Houses in its cover feel safer.',
     levels: [{
@@ -101,7 +101,7 @@ const BUILDINGS = {
     }]
   },
   embankment: {
-    name: 'Embankment', w: 1, h: 1, price: 50, upkeep: 1, unlock: 1, shore: true, key: 'k',
+    name: 'Embankment', w: 1, h: 1, price: 50, upkeep: 1, unlock: 2, shore: true, key: 'k',
     desc: 'A wall on the shore: a flood does not get past it.'
   },
   school: {
@@ -117,7 +117,7 @@ const BUILDINGS = {
   },
   // ----- S3: the beach -----
   beach: {
-    name: 'Beach', w: 1, h: 1, price: 150, upkeep: 10, unlock: 2, shore: true, dry: true, sight: true, key: 'w',
+    name: 'Beach', w: 1, h: 1, price: 150, upkeep: 10, unlock: 3, shore: true, dry: true, sight: true, key: 'w',
     effect: { radius: 4, happy: 6 }, serves: 150,
     desc: 'Sand by the water: happier houses nearby. A flood does it no harm, and it stops no flood. It needs no road.'
   },
@@ -195,13 +195,14 @@ const BUILDINGS = {
 };
 
 // The toolbar, left to right; 'road' and 'bulldoze' are tools, not buildings, and stand at its two ends for good. Between
-// them the parts, a thin line between two: homes and work, leisure, services, the city's own. The order never changes, so
-// a tool keeps its place among the others when a new one opens.
-const TOOL_PARTS = [['house', 'shop', 'factory', 'office', 'harbour'], ['park', 'beach', 'trees', 'hotel', 'stadium'], ['school', 'clinic', 'fireStation', 'embankment'], ['hall', 'amusement', 'zoo', 'tvTower', 'airport']];
+// them the parts, a thin line between two: what a new city has, then what the Village, the Town and the City open. So what
+// is new always stands on the right of what was there, and no tool moves when another one opens. What a city can do
+// without (trees, the wall, the beach) stands at the end of its part.
+const TOOL_PARTS = [['house', 'shop', 'factory', 'park'], ['school', 'hall'], ['harbour', 'clinic', 'fireStation', 'stadium', 'trees', 'embankment'], ['office', 'hotel', 'amusement', 'zoo', 'tvTower', 'airport', 'beach']];
 const TOOLS = ['road', ...TOOL_PARTS.flat(), 'bulldoze'];
 const TOOL_INFO = {
   road: { name: 'Road', key: 'r', unlock: 0, desc: 'Drag to draw a road. Every building but a park and a beach needs one. Over water it is a bridge.' },
-  trees: { name: 'Plant trees', key: 'n', unlock: 1, price: TREE_PRICE, desc: 'Young trees on free grass, drawn as a line. In a year they are forest: four of them within two tiles make a house happier.' },
+  trees: { name: 'Plant trees', key: 'n', unlock: 2, price: TREE_PRICE, desc: 'Young trees on free grass, drawn as a line. In a year they are forest: four of them within two tiles make a house happier.' },
   bulldoze: { name: 'Bulldozer', key: 'b', unlock: 0, desc: 'Removes buildings, roads, ruins and trees. A road gives its price back, a building half of it.' }
 };
 // tools drawn as a line from where the drag starts to where it ends

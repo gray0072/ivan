@@ -84,19 +84,50 @@ const Hud = (() => {
     refresh();
   });
 
-  function showBanner(text) {
-    const b = el('banner');
-    b.textContent = text;
-    b.style.opacity = '1';
-    saying(true);
-    clearTimeout(showBanner.t);
-    showBanner.t = setTimeout(() => { b.style.opacity = '0'; showBanner.t = setTimeout(() => saying(false), 300); }, 2600);
+  // ---------- the message: one at a time, as long as its words need, the next after it ----------
+  // An answer to what the player has just done (soon: true) does not wait: it takes the place of the message that is shown.
+  // Behind a dialog the time of a message stands still
+  const MS_FIRST = 1500, MS_WORD = 350, MS_LEAST = 2600, MS_MOST = 8000, WAITING_MOST = 3;
+  const messageMs = (text) => clamp(MS_FIRST + MS_WORD * text.split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length, MS_LEAST, MS_MOST);
+  let queue = [], saying = null;          // what waits: { text, kind }; what is shown: { text, kind, left (ms) }
+  const MS_STEP = 100;
+  function say(m) {
+    const { text } = m;
+    saying = Object.assign(m, { left: messageMs(text) });
+    el('banner').textContent = text;
+    el('banner').style.opacity = '1';
+    clearTimeout(hush.t);
+    makeRoom(true);
+    if (!say.t) say.t = setInterval(tick, MS_STEP);
+  }
+  function tick() {
+    if (document.body.classList.contains('inScreen') || (saying.left -= MS_STEP) > 0) return;
+    if (queue.length) { say(queue.shift()); return; }
+    hush();
+  }
+  function hush() {
+    clearInterval(say.t);
+    say.t = 0;
+    saying = null;
+    queue = [];
+    el('banner').style.opacity = '0';
+    clearTimeout(hush.t);
+    hush.t = setTimeout(() => makeRoom(false), 300);
   }
   // while a message is there a tall card on an upright phone is lower (body.said, styles.css): what was under the finger stays there
-  function saying(on) {
+  function makeRoom(on) {
+    if (document.body.classList.contains('said') === on) return;
     const card = document.querySelector('.card:not([hidden])'), at = card ? card.scrollTop : 0, h = card ? card.clientHeight : 0;
     document.body.classList.toggle('said', on);
     if (card && card.clientHeight !== h) card.scrollTop = at + h - card.clientHeight;
+  }
+  // kind: a later message of the same kind replaces the one before it (a count that goes up)
+  function showBanner(text, soon, kind) {
+    if (saying && saying.text === text) { saying.left = messageMs(text); return; }
+    if (!saying || soon || kind && saying.kind === kind) { say({ text, kind }); return; }
+    queue = queue.filter((m) => m.text !== text && !(kind && m.kind === kind));
+    queue.push({ text, kind });
+    if (queue.length > WAITING_MOST) queue.shift();
   }
 
   // everything is written again at the next update (another language, another city)
@@ -104,8 +135,9 @@ const Hud = (() => {
   function setVisible(on) {
     root.hidden = !on;
     alerts.hidden = !on;
+    hush();                                // another city hears nothing of this one
     if (on) refresh();
   }
 
-  return { update, showBanner, setVisible, onShowMe: () => {}, onTrouble: () => {}, refresh };
+  return { update, showBanner, messageMs, setVisible, onShowMe: () => {}, onTrouble: () => {}, refresh };
 })();

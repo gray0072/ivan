@@ -37,7 +37,7 @@ const Title = (() => {
   function projectButton(p, k, goal, pick) {
     const [cls, text] = standOf(p), ready = cls === 'ok' && !p.done, chosen = goal && goal.type === p.type && goal.up === p.up;
     return '<button class="way proj' + (ready ? ' first' : '') + (chosen ? ' goal' : '') + '" data-k="' + k + '" tabindex="-1"' + (p.done ? ' disabled' : '') + '>' +
-      '<b><span>' + tr(p.name) + (chosen && pick ? ' <i>' + tr('saving for it') + '</i>' : '') + '</span>' + (p.done || p.stop && !p.cost ? '' : '<em>' + money(p.cost) + '</em>') + '</b>' +
+      '<b><span>' + tr(p.name) + (chosen && pick && p.short ? ' <i>' + tr('saving for it') + '</i>' : '') + '</span>' + (p.done || p.stop && !p.cost ? '' : '<em>' + money(p.cost) + '</em>') + '</b>' +
       (pick ? line('does', choice(p.d, p.type)) : '') + line('state ' + cls, text) + '</button>';
   }
   // the titles won so far with the month of each: a strip
@@ -50,6 +50,8 @@ const Title = (() => {
       Object.keys(BUILDINGS).flatMap((k) => (BUILDINGS[k].levels || []).filter((l) => l.unlock === index))];
   }
 
+  // how many months the residents still take when the newcomers grow with the city, as they do from the Town on
+  function monthsFor(left, draw) { const g = city.milestone >= 2 ? DRAW_GROWS : 0; return Math.ceil(g ? (Math.sqrt(draw * draw + 2 * g * left) - draw) / g : left / draw); }
   // ----- the stars -----
   const starCount = () => '⭐ ' + tr('{n} of {m}', { n: stars.filter((s) => s.met).length, m: STARS.length });
   // the five in a row, those the city holds lit: the dialog of the Metropolis, the end of the game
@@ -95,11 +97,18 @@ const Title = (() => {
       out = head(next.icon, tr('Next title: {title}', { title: tr(next.name) })) + '<div class="asks">' +
         '<div class="row"><span>' + tr('Residents') + '</span><b>' + number(st.population) + ' / ' + number(next.pop) + '</b></div>' +
         '<div class="happyBar"><div style="width:' + Math.min(100, st.population / next.pop * 100).toFixed(1) + '%"></div></div>' +
-        '<p>' + (left <= 0 ? '✔ ' + tr('Enough residents.') : homesShort() ? tr('Newcomers find no home. Build houses.') : draw > 0 ? tr('{n} newcomers a month: about {m} months.', { n: '+' + number(draw), m: number(Math.ceil(left / draw)) }) : tr('Nobody moves in now.')) + '</p>' +
+        '<p>' + (left <= 0 ? '✔ ' + tr('Enough residents.') : homesShort() ? tr('Newcomers find no home. Build houses.') : draw > 0 ? tr('{n} newcomers a month: about {m} months.', { n: '+' + number(draw), m: number(monthsFor(left, draw)) }) : tr('Nobody moves in now.')) + '</p>' +
         '<p class="gives">' + (news ? tr('It opens: {list}.', { list: '<b>' + news + '</b>' }) + ' ' : '') + tr('The title brings {n} newcomers a month.', { n: '<b>+' + (DRAW_FAME[city.milestone + 1] - DRAW_FAME[city.milestone]) + '</b>' }) + '</p></div>' +
-        (list.length ? '<div class="ways"><p class="which">' + (next.all ? tr('And all of these:') : pick ? tr('And one of these, you choose:') : tr('And this:')) + '</p>' + list.map((p, k) => projectButton(p, k, goal, !next.all)).join('') + '</div>' : '');
+        (list.length ? '<div class="ways"><p class="which">' + (next.all ? tr('And all of these:') : pick ? (list.some((p) => p.done) ? tr('One of these is done, that is enough:') : tr('And one of these, you choose:')) : tr('And a project:')) + '</p>' + list.map((p, k) => projectButton(p, k, goal, !next.all)).join('') + '</div>' : '');
     }
-    if (out !== html) { card.innerHTML = html = out; card.classList.toggle('many', list.length > 3); }
+    if (out !== html) { card.innerHTML = html = out; card.classList.toggle('many', list.length > 3); fit(); }
+  }
+  // the five stars on a low screen: when they are too high under a bar of two lines, the head takes the free sixth place among them
+  // (game.js calls it too when the HUD or the toolbar gets higher under an open card)
+  function fit() {
+    if (card.hidden) return;
+    card.classList.remove('tight');
+    if (side === 'stars' && card.scrollHeight > card.clientHeight + 1) card.classList.add('tight');
   }
 
   mouseOnly(card);
@@ -126,5 +135,5 @@ const Title = (() => {
   function close() { card.hidden = true; }
   function refresh() { if (!card.hidden) render(); }
 
-  return { open, close, refresh, strip, starStrip, starFigure, opens, onPlace: () => {}, onShow: () => {}, onStar: () => {}, get isOpen() { return !card.hidden; } };
+  return { open, close, refresh, fit, strip, starStrip, starFigure, opens, onPlace: () => {}, onShow: () => {}, onStar: () => {}, get isOpen() { return !card.hidden; } };
 })();

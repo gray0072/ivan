@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
 <meta name="theme-color" content="#2b3f4f">
-<link rel="stylesheet" href="styles.css?v=15">
+<link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -98,11 +98,11 @@
       <p data-i18n><b>Stars:</b> a Metropolis can win five stars: fast, happy, green, safe and rich. Tap the title to see what each one asks for. A star can go again and be won again; the records keep the most stars you had at once. Every kind of map and every difficulty has records of its own.</p>
       <p data-i18n><b>Wishes:</b> now and then a family asks for one small thing: a park, a shop, room at school. Tap the wish and the game shows you where to start. A wish that comes true brings a little money, and for a year more newcomers. You don't have to: it goes away by itself, and ✖ puts it aside.</p>
       <p data-i18n><b>Festivals:</b> on the card of the hall you can hold a street fair, a concert (it needs a stadium) or a City Day (it needs an amusement park, a zoo or a TV tower). For some months more people come, then the city rests. A festival now, a bigger one later, or save for the next title: you choose.</p>
-      <p data-i18n><b>The land:</b> homes by the water and homes among trees are happier, and it costs nothing. With the house tool in your hand the map shows how happy a home would be on every free lot. The kind of map you pick decides how much water and forest there is; from the first title on you can plant trees yourself.</p>
-      <p data-i18n>Watch out for <b>fires</b>: where no fire station is near, a building burns down and the fire can jump to any building that touches it. Hold the Fire Station tool and a 🔥 stands over every building that has no station near. Spring <b>floods</b> are announced a month before, and an embankment on the shore keeps the water out.</p>
+      <p data-i18n><b>The land:</b> homes by the water and homes among trees are happier, and it costs nothing. With the house tool in your hand the map shows how happy a home would be on every free lot. The kind of map you pick decides how much water and forest there is; from the Town on you can plant trees yourself.</p>
+      <p data-i18n>From the Town on watch out for <b>fires</b>: where no fire station is near, a building burns down and the fire can jump to any building that touches it. Hold the Fire Station tool and a 🔥 stands over every building that has no station near. Spring <b>floods</b> are announced a month before, and an embankment on the shore keeps the water out.</p>
       <p data-i18n><b>When something goes wrong</b>, a ⚠ sign under the top bar says what, and a tap on it shows the ways out. Almost every mistake can be put right: a building can be closed and opened again, moved, or undone in the month it was built; what burnt down is rebuilt for half the price, and its residents wait for it. If the debt lasts too long, the region helps.</p>
       <p data-i18n><b>Mouse:</b> left click builds, drag draws roads, right drag or the arrow keys move the map, the wheel zooms. Keys: R road, H house, S shop, F factory, P park, B bulldozer, Space stops time, Esc pause.</p>
-      <p data-i18n><b>Phone and tablet:</b> the game goes fullscreen. Tap to build, drag with one finger to move the map (or to draw a road with the road tool), pinch with two fingers to zoom. Big buildings ask for a ✔ before they are built.</p>
+      <p data-i18n><b>Phone and tablet:</b> the game goes fullscreen. Tap to build, drag with one finger to move the map (or to draw a road with the road tool), pinch with two fingers to zoom. Big buildings ask for a ✔ before they are built, and the Bulldozer before it takes a building.</p>
     </div>
     <div id="records" hidden>
       <p class="label" data-i18n>🏆 Records</p>
@@ -135,15 +135,8 @@
   <div id="milestonePanel" class="panel" hidden>
     <div class="msBig" id="msBigIcon"></div>
     <h1 id="msTitle"></h1>
-    <p id="msUnlocks"></p>
-    <div class="stats">
-      <div class="stat"><span data-i18n>It took</span><b class="msTime"></b></div>
-      <div class="stat"><span class="msBestLabel"></span><b class="msBest"></b></div>
-    </div>
-    <div class="record msRecord" hidden data-i18n>🏆 New record!</div>
-    <p class="fine msHelped" hidden></p>
-    <p class="fine msCheat" hidden data-i18n>Cheats were used — this city doesn't count for the records.</p>
-    <p class="fine msOld" hidden data-i18n>This city was started under the old rules, so it doesn't count for the records.</p>
+    <div id="msNew"></div>
+    <p id="msLine"></p>
     <div class="btnRow"><button class="btn default" id="msContinue" data-i18n>Continue</button></div>
   </div>
 
@@ -182,14 +175,14 @@
 
 <canvas id="fx"></canvas>
 
-<script src="data/icons.js?v=8"></script>
+<script src="data/icons.js?v=9"></script>
 <script src="core/icons.js?v=1"></script>
-<script src="constants.js?v=14"></script>
-<script src="data/buildings.js?v=9"></script>
+<script src="constants.js?v=15"></script>
+<script src="data/buildings.js?v=10"></script>
 <script src="data/milestones.js?v=3"></script>
 <script src="data/festivals.js?v=1"></script>
-<script src="data/lang-ru.js?v=15"></script>
-<script src="data/lang-sv.js?v=15"></script>
+<script src="data/lang-ru.js?v=16"></script>
+<script src="data/lang-sv.js?v=16"></script>
 <script src="core/i18n.js?v=1"></script>
 <script src="core/utils.js?v=2"></script>
 <script src="core/events.js?v=1"></script>
@@ -198,39 +191,41 @@
 <script src="core/storage.js?v=11"></script>
 <script src="core/cursor.js?v=1"></script>
 <script src="core/update.js?v=2"></script>
-<script src="sim/state.js?v=12"></script>
+<script src="sim/state.js?v=13"></script>
 <script src="sim/mapgen.js?v=5"></script>
 <script src="sim/roads.js?v=1"></script>
-<script src="sim/build.js?v=11"></script>
+<script src="sim/build.js?v=12"></script>
 <script src="sim/titles.js?v=3"></script>
 <script src="sim/nature.js?v=2"></script>
-<script src="sim/city.js?v=15"></script>
+<script src="sim/city.js?v=16"></script>
 <script src="sim/economy.js?v=3"></script>
 <script src="sim/towers.js?v=1"></script>
-<script src="sim/disasters.js?v=8"></script>
-<script src="sim/wayout.js?v=8"></script>
+<script src="sim/disasters.js?v=9"></script>
+<script src="sim/wayout.js?v=9"></script>
+<script src="sim/stall.js?v=1"></script>
 <script src="sim/wishes.js?v=3"></script>
 <script src="sim/festival.js?v=1"></script>
 <script src="sim/stars.js?v=1"></script>
 <script src="sim/traffic.js?v=1"></script>
 <script src="render/sprites.js?v=4"></script>
 <script src="render/sprites-city.js?v=1"></script>
-<script src="render/scene.js?v=7"></script>
+<script src="render/scene.js?v=8"></script>
 <script src="render/festival.js?v=1"></script>
-<script src="render/render.js?v=14"></script>
-<script src="ui/screens.js?v=10"></script>
-<script src="ui/hud.js?v=9"></script>
-<script src="ui/wayout.js?v=6"></script>
-<script src="ui/title.js?v=3"></script>
-<script src="ui/toolbar.js?v=7"></script>
+<script src="render/render.js?v=15"></script>
+<script src="render/pick.js?v=1"></script>
+<script src="ui/screens.js?v=11"></script>
+<script src="ui/hud.js?v=10"></script>
+<script src="ui/wayout.js?v=7"></script>
+<script src="ui/title.js?v=4"></script>
+<script src="ui/toolbar.js?v=8"></script>
 <script src="ui/festivals.js?v=1"></script>
-<script src="ui/info.js?v=10"></script>
-<script src="ui/budget.js?v=5"></script>
-<script src="ui/people.js?v=5"></script>
-<script src="ui/steps.js?v=4"></script>
-<script src="ui/wishes.js?v=2"></script>
+<script src="ui/info.js?v=11"></script>
+<script src="ui/budget.js?v=6"></script>
+<script src="ui/people.js?v=6"></script>
+<script src="ui/steps.js?v=5"></script>
+<script src="ui/wishes.js?v=3"></script>
 <script src="ui/sounds.js?v=9"></script>
 <script src="ui/fireworks.js?v=2"></script>
-<script src="game.js?v=16"></script>
+<script src="game.js?v=17"></script>
 </body>
 </html>

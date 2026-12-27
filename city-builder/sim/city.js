@@ -84,6 +84,9 @@ const sameList = (a, b) => { if (a.length !== b.length) return false; for (let i
 
 // makes the maps again when other buildings stand, work or have another level than the last time (it compares the list),
 // and shares the visitors out again when that or the residents of a home changed
+let effectCrowds = false;                      // the maps count the crowds (crowdsOn)
+// a service has only so much room: from the Town on (before it nothing is said of visitors either)
+function crowdsOn() { return city.milestone >= CROWD_MILESTONE; }
 function updateEffects() {
   updateNature();                              // sim/nature.js
   const now = [], tiles = [], people = [];
@@ -92,12 +95,13 @@ function updateEffects() {
     const d = def(b), flags = (d.effect && d.effect.happy && isWorking(b) ? S_EFFECT : 0) + (d.cover && !b.ruin && !b.closed ? S_COVER : 0);
     if (flags) now.push(b, flags + (b.up || 0) * 4 + idx(b.x, b.y) * 64);
   }
-  const same = city === effectCity && sameList(now, effectSources), stay = same && sameList(tiles, homeTiles);
+  const same = city === effectCity && sameList(now, effectSources) && effectCrowds === crowdsOn(), stay = same && sameList(tiles, homeTiles);
   if (stay && sameList(people, homePeople)) return;
   homePeople = people;
   if (!same) {
     effectSources = now;
     effectCity = city;
+    effectCrowds = crowdsOn();
     mapSources(now);
   }
   if (!stay) {
@@ -153,7 +157,7 @@ function shareVisitors(all) {
       for (const i of s.homes) sum += visitLoad[i];
       s.visitors = sum * s.serves;
       // a half goes down, whatever the order of the sum left in its last digits
-      const gives = sum > 1 ? Math.max(1, Math.round(s.happy / sum - 1e-6)) : s.happy;
+      const gives = sum > 1 && effectCrowds ? Math.max(1, Math.round(s.happy / sum - 1e-6)) : s.happy;
       if (gives !== s.gives) { s.gives = gives; changed = true; }
     }
     if (!changed) continue;
@@ -500,7 +504,7 @@ function monthStep() {
     city.milestone++;
     city.titledAt[city.milestone] = city.month;
     delete city.goal;
-    run.statsDirty = true;                     // a bigger title draws more people
+    run.happyDirty = true;                     // a bigger title draws more people, and from the Town on a service can be crowded
     const m = MILESTONES[city.milestone];
     const record = !Storage.counts(city) ? null : Storage.recordMilestone(city.mapKind, city.difficulty, m.id, city.month, city.rescues);
     GameEvents.emit('milestone', { index: city.milestone, months: city.month, record });
@@ -510,6 +514,7 @@ function monthStep() {
   growTrees();                                 // sim/nature.js
   mendSaved();                                 // sim/disasters.js
   countTroubles();
+  stallMonth();                                // sim/stall.js
   wishMonth();
   festivalMonth(guests);                       // sim/festival.js
   starMonth();                                 // sim/stars.js: once it is a Metropolis

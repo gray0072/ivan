@@ -8,7 +8,15 @@
 // embankment stops it) and damages what it reaches; it is announced a month before.
 // Used by sim/city.js (monthDisasters, disastersUpdate) and the cheats in game.js.
 
-function canBurn(b) { return !!def(b).burns && !b.ruin && !b.fire && !b.mends; }
+// (b.safe: the month until which a project of the next title does not burn: keepSafe)
+function canBurn(b) { return !!def(b).burns && !b.ruin && !b.fire && !b.mends && !(b.safe > city.month); }
+// built, given a level or rebuilt while the next title asks for it: a year without a fire
+function keepSafe(b) {
+  const t = nextTitle();
+  if (t && needsOf(t).some((n) => n.type === b.type && n.up === (b.up || 0))) b.safe = city.month + PROJECT_SAFE;
+}
+// fires and floods come: not in a village, and not in the first months of a town
+function disastersOn() { return city.milestone >= DISASTER_MILESTONE && city.month >= (city.titledAt[DISASTER_MILESTONE] === undefined ? 0 : city.titledAt[DISASTER_MILESTONE] + DISASTER_GRACE); }
 // the buildings that share a side with b
 function touching(b) {
   const d = def(b), out = new Set();
@@ -48,13 +56,15 @@ function unprotected(without) {
 function fireChance() { return Math.min(FIRE_CHANCE_MOST, city.buildings.filter(canBurn).length / DIFFICULTY[city.difficulty].fireBuildings); }
 // once a month: maybe a fire, maybe (in spring) a flood
 function monthDisasters() {
-  if (city.milestone < DISASTER_MILESTONE) return;
+  // (a flood that was announced before a village was spared them does not come: it has no wall to build)
+  if (city.milestone < DISASTER_MILESTONE) delete city.floodNext;
+  if (!disastersOn() && !city.floodNext) return;
   const dif = DIFFICULTY[city.difficulty];
-  if (Math.random() < fireChance()) startFire();
+  if (disastersOn() && Math.random() < fireChance()) startFire();
   // a flood is announced a month before it comes: the player has that month for his walls
   const next = city.floodNext;
   if (next && city.month >= next.month) { delete city.floodNext; startFlood(next.reach); }
-  if (!city.flood && !city.floodNext && SPRING_MONTHS.includes((city.month + 1) % MONTHS_PER_YEAR) && Math.random() < 1 / (dif.floodYears * SPRING_MONTHS.length)) announceFlood();
+  if (disastersOn() && !city.flood && !city.floodNext && SPRING_MONTHS.includes((city.month + 1) % MONTHS_PER_YEAR) && Math.random() < 1 / (dif.floodYears * SPRING_MONTHS.length)) announceFlood();
 }
 
 // sets a random building (factories more often) or `b` on fire
@@ -262,7 +272,7 @@ const floodable = (b) => !b.ruin && b.type !== 'embankment' && !def(b).dry;
 function reachesBuilding(dist, b) { const d = def(b); for (let y = b.y; y < b.y + d.h; y++) for (let x = b.x; x < b.x + d.w; x++) if (dist[idx(x, y)] >= 0) return true; return false; }
 // the buildings the announced flood would damage as the shore is now; none is announced: an empty list
 function inDanger() {
-  if (!city.floodNext) return [];
+  if (!city.floodNext || city.milestone < DISASTER_MILESTONE) return [];
   const dist = floodDist(city.floodNext.reach);
   return city.buildings.filter((b) => floodable(b) && !b.damaged && reachesBuilding(dist, b));
 }

@@ -60,6 +60,7 @@ const LEAVING_MIN = 3;
 const EMPTY_HOMES = 10;         // this many empty homes, or EMPTY_HOMES_SMALL that are half of all homes …
 const EMPTY_HOMES_SMALL = 4;
 const EMPTY_MONTHS = 6;         // … for this many months
+const STALL_MONTHS = 2;         // the quiet chip of a stall (sim/stall.js) comes when it has lasted this many month ends
 const TOLD_AGAIN = 12;          // months until the card opens by itself again for the same trouble
 const BIG_DAMAGE = 3;           // this many buildings burnt or damaged at once open the card every time
 
@@ -86,6 +87,7 @@ const DRAW_JOBS_PER = 5;        // one more for this many free jobs, one less fo
 const DRAW_JOBS_MAX = 6;        // … up to this many either way
 const DRAW_HAPPY_PER = 5;       // one more for this many points of average happiness above HAPPY_BASE, one less below
 const DRAW_HAPPY_EMPTY = 60;    // the average happiness a city with no residents counts as
+const DRAW_GROWS = 0.3;         // from the Town on a month brings this many more newcomers than the month before (measured in the bot's cities): the Next title card counts with it
 const DRAW_FAME = [0, 2, 4, 7, 9, 12, 15];   // by the city's title
 const UNHAPPY_CITY = 60;        // below this average the People card says that the residents are not happy
 
@@ -131,6 +133,7 @@ const HAPPY_EXTRA_FACTORY = 5;  // every factory nearby after the first, up to H
 const HAPPY_FACTORY_MAX = 40;
 const HOUSE_EXPECTS = [0, 0, -10, -20, -30];   // a big home expects more: points by the house's level
 // Crowded services (`serves` in data/buildings.js): with more visitors than places a service gives its happiness × places / visitors.
+const CROWD_MILESTONE = 2;      // … from the Town on: before it there is room for everybody
 const CROWD_SIGN = 0.7;         // a sign stands over a service that gives this share of its happiness or less …
 const CROWD_SIGN_HOMES = 4;     // … and so keeps this many homes near it from growing, or unhappy
 const CROWD_SIGNS = 6;           // … on so many at most, the fullest: one put right makes room for the next
@@ -156,7 +159,9 @@ const LAKE_NEAR_MIN = 8.2, LAKE_NEAR_MAX = 8.7;   // the lakes' map: from the op
 const MAP_KINDS = ['river', 'lakes', 'forest', 'plain'];
 
 // ---------- disasters ----------
-const DISASTER_MILESTONE = 1;   // disasters start once the city is a Village
+const DISASTER_MILESTONE = 2;   // fires and floods begin with the Town, together with the fire station and the embankment …
+const DISASTER_GRACE = 6;       // … so many months after it: time to build them
+const PROJECT_SAFE = 12;        // what the next title asks for does not burn within so many months of being built
 const FIRE_BURN_TIME = 16;      // s (game time) until a building nobody puts out burns down
 const FIRE_SPREAD_EVERY = 5;    // s between the fire's tries to jump to a neighbour
 const FIRE_SPREAD_CHANCE = 0.3; // per try: a fire no station covers burns fewer than one building more on average, and now and then a whole row

@@ -13,6 +13,7 @@ let lastTouch = isCoarsePointer;
 let lineDrag = null;      // a line of road / embankment / bulldozer being drawn: { tool, x0, y0, x1, y1 }
 let pending = null;       // a big building tapped on a touch screen, waiting for ✔: { type, x, y, once: put the tool away after it }
 let moving = null;        // the building that is being moved to another place (its ghost follows the pointer, or waits in `pending`)
+let doomed = null;        // the building the Bulldozer was tapped on with a finger, waiting for ✔ or a second tap
 let overlayOn = false;    // the happiness faces over the houses
 let lastSpeed = 1;
 let confirmFrom = 'menu';
@@ -27,7 +28,7 @@ function ghostAt(type, u, v) {
 }
 function ghostOn(type, x, y) {
   const c = moving ? moveCheck(moving, x, y) : placeCheck(type, x, y);
-  return { type, x, y, ok: c.ok, cost: c.cost, reason: whyNot(c), b: moving };
+  return { type, x, y, ok: c.ok, cost: c.cost, reason: whyNot(c), b: moving, noRoad: c.ok && needsRoad({ type }) && !roadsAround({ type, x, y }).some((i) => run.linked[i]) };
 }
 // why something can't be done; for want of money, how much is missing
 function whyNot(c) { return c.short ? tr('Not enough money: {cost} more needed', { cost: money(c.short) }) : c.reason ? tr(c.reason) : ''; }
@@ -45,8 +46,11 @@ function currentView() {
       ghost = ghostAt(tool, hoverAt.u, hoverAt.v);
     }
   }
+  // what a click would open, and with the Bulldozer what it would take (render/pick.js)
+  const free = state === 'playing' && !ghost && !line && !moving, meant = free && pointer && !lastTouch && (!tool || tool === 'bulldoze') ? Pick.under(pointer) : null;
+  const mark = free && tool === 'bulldoze' && doomed ? doomed : meant && meant.b;
   const smoked = ghost && ghost.type === 'factory' && ghost.ok ? smokedHouses(ghost.x, ghost.y) : null;
-  return { smoked, bare: bareOf(ghost, moving ? moving.type : tool), tool: moving ? 'move' : tool, hover: lastTouch || state !== 'playing' ? null : hover, ghost, line, selected: Info.building, overlay: overlayOn, asks: state === 'menu' ? null : Wishes.signs(moving ? null : tool) };
+  return { smoked, bare: bareOf(ghost, moving ? moving.type : tool), tool: moving ? 'move' : tool, hover: lastTouch || state !== 'playing' || mark ? null : meant && tool ? meant : hover, mark, ghost, line, selected: Info.building, overlay: overlayOn, asks: state === 'menu' ? null : Wishes.signs(moving ? null : tool) };
 }
 
 // the houses the smoke of a factory standing at (x, y) would reach
@@ -67,32 +71,35 @@ function bareOf(ghost, type) {
   return bareNow;
 }
 
-// how happy a new house would be here: the figure and the two things that count the most, a line each
+// How happy a new house would be here: the figure, and below it what would help it to grow or, where it does well, the two things
+// that count the most
 function happyHere(g) {
-  const h = lotHappiness(g.x, g.y);
+  const h = lotHappiness(g.x, g.y), has = (text) => h.parts.some((p) => p.text === text);
   const parts = h.parts.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).slice(0, 2).map((p) => tr(p.text) + ' ' + (p.delta > 0 ? '+' : '−') + Math.abs(p.delta));
-  return { text: tr('Happiness of a house here: {n}', { n: h.value }) + (parts.length ? '\n' + parts.join(', ') : ''), wet: floodMayReach(g.x, g.y), level: tintLevel(h.value) };
+  const help = tintLevel(h.value) < 2 || h.parts.some((p) => p.delta <= -15) ? '' : !has('Park nearby') ? tr('A park near it would help it to grow') : !has('Shop nearby') ? tr('A shop near it would help it to grow') : '';
+  return { text: tr('Happiness of a house here: {n}', { n: h.value }) + (help ? '\n' + help : parts.length ? '\n' + parts.join(', ') : ''), wet: floodMayReach(g.x, g.y), level: tintLevel(h.value) };
 }
 // what the colours of the map mean while a tool is in the hand (tintOf): the strip over the toolbar, for a finger as for a mouse
+const firstStreet = () => city.milestone < 1;       // every lot of it is plain land: that is no mistake
 let legendShown = '';
 function updateLegend(v) {
   const type = v.ghost ? v.ghost.type : v.tool, tint = type && !pending && !moving ? tintOf(type) : null;
   const bare = v.bare && !pending && !moving && city.buildings.length ? (v.bare.all.length ? 'bare' : 'none') : '';     // the 🔥 signs of a fire station in the hand
-  const now = tint ? type + I18N.lang : bare ? bare + I18N.lang : '';
+  const now = tint ? type + I18N.lang + firstStreet() : bare ? bare + I18N.lang : '';
   if (now === legendShown) return;
   legendShown = now;
   const e = $('legend');
   e.hidden = !now;
   if (bare) e.innerHTML = '<span>' + (bare === 'none' ? '🚒 ' + tr('Every building has a fire station near') : '🔥 ' + tr('No fire station would come here')) + '</span>';
   if (!tint) return;
-  const texts = type === 'house' ? [tr('A house here: very happy'), tr('happy'), tr('it does not grow'), tr('nobody moves in')] : [BUILDINGS[type].wantsUni ? tr('A university is near') : tr('It can stand here, on the shore')];
+  const texts = type === 'house' ? [tr('A house here: very happy'), tr('happy'), firstStreet() ? tr('a park or a shop near helps') : tr('it stays small for now'), tr('nobody moves in')] : [BUILDINGS[type].wantsUni ? tr('A university is near') : tr('It can stand here, on the shore')];
   e.innerHTML = texts.map((t, k) => '<span><i class="tint' + k + '"></i>' + t + '</span>').join('');
 }
 
 // how full a service would be where its ghost stands: 'Visitors here: 60 / 100'
 function visitorsHere(g) {
   const d = moving ? def(moving) : BUILDINGS[g.type];
-  const n = d.serves ? visitorsAt(g.type, d, g.x, g.y, moving) : 0;
+  const n = d.serves && crowdsOn() ? visitorsAt(g.type, d, g.x, g.y, moving) : 0;
   return n ? tr('Visitors here: {n} / {m}', { n: number(n), m: number(d.serves) }) : '';
 }
 
@@ -117,6 +124,7 @@ function towersHere(g) {
   return t.homes ? tr('A hospital here: {n} apartment blocks may become towers, +{m} residents', { n: t.homes, m: number(t.people) }) : tr('A hospital here: no apartment block to become a tower');
 }
 
+const nameOf = (b) => tr(b.ruin ? 'Ruins' : b.type === 'house' ? HOUSE_LEVEL_NAMES[b.level] : def(b).name);
 // the price (or why not) next to the pointer, or above a ghost waiting for ✔; a second line warns of a factory's smoke or says how full a service would be
 let tipShown = '';        // the tip as it stands: it is touched only when it changes
 function updateTip(v) {
@@ -126,13 +134,19 @@ function updateTip(v) {
     text = (v.line.tool === 'bulldoze' ? '🚜 ' : '') + costText(v.line.cost);
     bad = v.line.cost > 0 && v.line.cost > city.money;
     if (bad) warn = whyNot(tooDear(v.line.cost));
+  } else if (v.mark && v.tool === 'bulldoze') {
+    // its name and what comes back for it
+    const cost = demolishCost(v.mark);
+    text = '🚜 ' + nameOf(v.mark) + ' ' + costText(cost);
+    bad = cost > 0 && cost > city.money;
   } else if (v.ghost) {
     text = v.ghost.ok ? money(v.ghost.cost) : v.ghost.reason;
     bad = !v.ghost.ok;
     const smoked = v.smoked ? v.smoked.length : 0;
-    if (smoked) warn = tr('Smoke would reach {n} houses', { n: smoked });
+    if (v.ghost.noRoad) warn = tr('No road here: it will not work');
+    if (smoked) warn += (warn ? '\n' : '') + tr('Smoke would reach {n} houses', { n: smoked });
     note = v.ghost.ok ? visitorsHere(v.ghost) : '';
-    if (v.ghost.type === 'house' && v.ghost.ok) { const h = happyHere(v.ghost); if (h.level > 1) warn = h.text; else note = h.text; if (h.wet) warn += (warn ? '\n' : '') + tr('A flood can reach it'); }
+    if (v.ghost.type === 'house' && v.ghost.ok) { const h = happyHere(v.ghost); if (h.level > 2) warn += (warn ? '\n' : '') + h.text; else note = h.text; if (h.wet) warn += (warn ? '\n' : '') + tr('A flood can reach it'); }
     const bare = v.ghost.ok ? treesLost(v.ghost.x, v.ghost.y, BUILDINGS[v.ghost.type].w, BUILDINGS[v.ghost.type].h) : 0;
     if (bare) warn += (warn ? '\n' : '') + tr('Houses that would lose their trees: {n}', { n: bare });
     if (v.ghost.ok || pending) { const e = earnsHere(v.ghost); warn = warn || e.warn || ''; note = note || e.note || ''; }
@@ -143,6 +157,10 @@ function updateTip(v) {
     const d = BUILDINGS[pending.type];
     [x, y] = Renderer.mapToScreen(pending.x + d.w / 2, pending.y + d.h / 2, spriteHeight(pending.type, 1) + 20);
     x = Math.max(4, x - 30); y -= warn || note ? 18 : 0;
+  } else if (text && doomed) {
+    const d = def(doomed);
+    [x, y] = Renderer.mapToScreen(doomed.x + d.w / 2, doomed.y + d.h / 2, Scene.heightOf(doomed));
+    x = Math.max(4, x - 50); y = Math.max(4, y - 46);
   } else if (text && pointer) {
     x = pointer.x + 18; y = pointer.y + 14;
   } else text = '';
@@ -165,6 +183,7 @@ function clearPlacing() {
   lineDrag = null;
   pending = null;
   moving = null;
+  doomed = null;
   $('confirmBar').hidden = true;
 }
 
@@ -176,7 +195,7 @@ function startMove(b) {
   moving = b;
   $('placeOk').hidden = true;
   $('confirmBar').hidden = false;
-  Hud.showBanner(tr('Pick the new place'));
+  Hud.showBanner(tr('Pick the new place'), true);
 }
 // a place that the way-out card found: its ghost waits there for ✔
 function propose(type, x, y) {
@@ -185,6 +204,16 @@ function propose(type, x, y) {
   pending = { type, x, y, once: true };
   $('placeOk').hidden = $('confirmBar').hidden = false;
   Renderer.centerOn(x + d.w / 2, y + d.h / 2);
+}
+
+// the map moves as little as it must for the building to be seen beside its open card
+function besideCard(b) {
+  const r = $('info').getBoundingClientRect(), d = def(b), M = 16, u = b.x + d.w / 2, v = b.y + d.h / 2;
+  const [x, low] = Renderer.mapToScreen(u, v, -(d.w + d.h) * TILE_HH / 2), top = Renderer.mapToScreen(u, v, Scene.heightOf(b))[1];
+  const half = (d.w + d.h) * TILE_HW / 2 * Renderer.cam.zoom, hud = $('hud').getBoundingClientRect().bottom;
+  if (x + half < r.left || x - half > r.right || low < r.top || top > r.bottom) return;
+  // a card across the screen has its room above it, one at the side beside it
+  if (r.width > innerWidth * 0.6) { if (r.top - hud > 60) Renderer.panBy(0, Math.max(r.top - M - low, Math.min(0, hud + 4 - top))); } else if (r.left > innerWidth - r.right) Renderer.panBy(r.left - M - half - x, 0); else Renderer.panBy(r.right + M + half - x, 0);
 }
 
 // ---------- the map's gestures ----------
@@ -203,21 +232,32 @@ Object.assign(Input.handlers, {
     lastTouch = touch;
     if (state !== 'playing') return;
     ensureAudio();
-    const t = Renderer.tileAt(x, y);
-    if (!t) return;
     if (moving) {
+      if (!Renderer.tileAt(x, y)) return;
       const m = Renderer.screenToMap(x, y), g = ghostAt(moving.type, m.u, m.v);
       if (touch) { pending = { type: g.type, x: g.x, y: g.y }; $('placeOk').hidden = false; } else if (moveBuilding(moving, g.x, g.y)) clearPlacing();
       return;
     }
     const tool = Toolbar.tool;
-    if (!tool) {
-      const b = buildingAt(t.x, t.y);
-      closeCards();
-      if (b) { Info.open(b); Sfx.click(); }
+    if (!tool || tool === 'bulldoze') {
+      const p = Pick.at(x, y), b = p && p.b;
+      if (!tool) {
+        closeCards();
+        if (p && p.sign === 'road') { Toolbar.pick('road'); Hud.showBanner(tr('This road does not lead to the highway yet: draw it on.'), true); return; }
+        if (!b) return;
+        Sfx.click();
+        if (p.sign === 'wish') Wishes.go(); else { Info.open(b); besideCard(b); }
+        return;
+      }
+      // a finger marks the building first and takes it with the second tap or with ✔; roads and trees go at once
+      if (p && b && touch && b !== doomed) { doomed = b; $('placeOk').hidden = $('confirmBar').hidden = false; return; }
+      if (p) applyLine(tool, [[p.x, p.y]]);
+      clearPlacing();
       return;
     }
-    if (tool === 'road' || tool === 'trees' || tool === 'bulldoze') { applyLine(tool, [[t.x, t.y]]); return; }
+    const t = Renderer.tileAt(x, y);
+    if (!t) return;
+    if (tool === 'road' || tool === 'trees') { applyLine(tool, [[t.x, t.y]]); return; }
     const d = BUILDINGS[tool];
     const m = Renderer.screenToMap(x, y);
     const g = ghostAt(tool, m.u, m.v);
@@ -234,7 +274,7 @@ Object.assign(Input.handlers, {
     const tool = Toolbar.tool;
     if (state === 'playing' && tool && LINE_TOOLS.includes(tool)) {
       const t = Renderer.tileAt(x, y);
-      if (t) { lineDrag = { tool, x0: t.x, y0: t.y, x1: t.x, y1: t.y }; return 'line'; }
+      if (t) { if (doomed) clearPlacing(); lineDrag = { tool, x0: t.x, y0: t.y, x1: t.x, y1: t.y }; return 'line'; }
     }
     return 'pan';
   },
@@ -269,7 +309,7 @@ function onKey(e) {
   if (e.target && e.target.tagName === 'INPUT' && e.code !== 'Escape') return;
   if (ARROWS[e.code]) { e.preventDefault(); return; }
   if (e.code === 'Escape') {
-    if (lineDrag || pending || moving) clearPlacing();
+    if (lineDrag || pending || moving || doomed) clearPlacing();
     else if (Toolbar.tool) Toolbar.pick(null);
     else if (cardOpen()) closeCards();
     else pauseGame();
@@ -334,7 +374,7 @@ function cheat(n) {
   city.cheated = true;
   run.happyDirty = true;
   Toolbar.refresh();
-  Hud.showBanner('🧪 ' + text);
+  Hud.showBanner('🧪 ' + text, true);
 }
 
 // ---------- the flow ----------
@@ -426,12 +466,14 @@ $('popBtn').addEventListener('click', () => { const was = People.isOpen; closeCa
 const openTitle = (side) => { const was = Title.isOpen; closeCards(); if (!was) { clearPlacing(); Title.open(side); } };
 $('msBtn').addEventListener('click', () => openTitle());
 Steps.onGoal = openTitle;      // with the side of the card: the title or the stars
+Steps.onPeople = () => { clearPlacing(); closeCards(); People.open(); };
 People.onPick = (t) => { if (Toolbar.tool !== t) Toolbar.pick(t); };
 People.onShowFaces = () => { if (!overlayOn) $('overlayBtn').click(); };
 $('pauseBtn').addEventListener('click', pauseGame);
 $('overlayBtn').addEventListener('click', () => { overlayOn = !overlayOn; $('overlayBtn').classList.toggle('on', overlayOn); });
 document.querySelectorAll('.speeds button').forEach((b) => b.addEventListener('click', () => { run.speed = +b.dataset.speed; if (run.speed) lastSpeed = run.speed; }));
 $('placeOk').addEventListener('click', () => {
+  if (doomed) { applyLine('bulldoze', [[doomed.x, doomed.y]]); clearPlacing(); return; }
   if (!pending) return;
   const { type, x, y, once } = pending, b = moving;
   if (b) { if (!moveBuilding(b, x, y)) return; } else placeBuilding(type, x, y);
@@ -442,10 +484,11 @@ $('placeNo').addEventListener('click', () => { const once = pending && pending.o
 mouseOnly($('confirmBar'));
 Toolbar.onPick = (t) => { clearPlacing(); if (t) closeCards(); };
 Info.onMove = WayOut.onMove = startMove;
-Info.onShow = People.onShow = Title.onShow = (b, festivals) => { const d = def(b); closeCards(); Renderer.centerOn(b.x + d.w / 2, b.y + d.h / 2); Info.open(b, festivals); };
+Info.onShow = People.onShow = Title.onShow = (b, festivals) => { const d = def(b); closeCards(); Renderer.centerOn(b.x + d.w / 2, b.y + d.h / 2); Info.open(b, festivals); besideCard(b); };
 WayOut.onPlace = Title.onPlace = (w) => propose(w.type, w.x, w.y);
 WayOut.onTool = (w) => { Toolbar.pick(w.type, true); if (w.at) Renderer.centerOn(w.at.x + 0.5, w.at.y + 0.5); };
-Wishes.onTool = (type, x, y) => { Toolbar.pick(type, true); Renderer.centerOn(x + BUILDINGS[type].w / 2, y + BUILDINGS[type].h / 2); };
+// the lot that is meant is seen: a ghost waits on it for ✔, with the tool in the hand for any other place
+Wishes.onTool = (type, x, y) => { propose(type, x, y); pending.once = false; };
 Wishes.onShow = Info.onShow;
 Wishes.onPlace = (w) => { closeCards(); propose(w.type, w.x, w.y); };
 Wishes.onTitle = () => openTitle();
@@ -464,26 +507,18 @@ Hud.onShowMe = () => {
 };
 
 // ---------- what the logic reports ----------
-GameEvents.on('cantBuild', (e) => Hud.showBanner(whyNot(e)));
-GameEvents.on('repaired', (e) => { if (e.count) Hud.showBanner(e.rest ? tr('Repaired: {n} of {all}. {cost} more for the rest.', { n: e.count, all: e.all, cost: money(e.rest) }) : tr('Repaired: {n}', { n: e.count })); });
-GameEvents.on('rebuilt', (e) => Hud.showBanner(e.rest ? tr('Rebuilt: {n} of {all}. {cost} more for the rest.', { n: e.count, all: e.all, cost: money(e.rest) }) : tr('Rebuilt: {n}', { n: e.count })));
-GameEvents.on('moved', () => Hud.showBanner(tr('It stands in its new place.')));
-GameEvents.on('closed', () => Hud.showBanner(tr('Closed: no upkeep until it opens again.')));
-GameEvents.on('opened', () => Hud.showBanner(tr('Open again!')));
+GameEvents.on('cantBuild', (e) => Hud.showBanner(whyNot(e), true));
+// (what the map or an alert shows by itself gets no message: a house that grew, a fire that is out, a building that is moved,
+// opened, upgraded or all repaired, the water that rises)
+GameEvents.on('repaired', (e) => { if (e.count && e.rest) Hud.showBanner(tr('Repaired: {n} of {all}. {cost} more for the rest.', { n: e.count, all: e.all, cost: money(e.rest) }), true); });
+GameEvents.on('rebuilt', (e) => { if (e.rest) Hud.showBanner(tr('Rebuilt: {n} of {all}. {cost} more for the rest.', { n: e.count, all: e.all, cost: money(e.rest) }), true); });
+GameEvents.on('closed', () => Hud.showBanner(tr('Closed: no upkeep until it opens again.'), true));
 // after the frame of the month's step, not in it; the city of that month, unless it has been left or replaced since
 GameEvents.on('month', () => { const c = city; setTimeout(() => { if (!preview && city === c) Storage.saveCity(city); }, 0); });
-// a fire in the cover of a station asks nothing of the player: one word when it is out, once a year (sim/disasters.js)
-GameEvents.on('fire', (e) => { if (!e.safe) Hud.showBanner(tr('🔥 A fire, and no fire station near! It may jump to the next building.')); });
-GameEvents.on('burnedDown', (e) => Hud.showBanner(e.year > 1 ? tr('Burnt down in a year: {n}. No fire station is near them.', { n: e.year }) : tr('A building burned down. Build a fire station nearby!')));
-GameEvents.on('extinguished', (e) => e.calm || Hud.showBanner(e.kind === 'heli' ? tr('🚁 The fire helicopter put the fire out!') : tr('🚒 The firefighters put the fire out!')));
-GameEvents.on('upgraded', (e) => Hud.showBanner(tr('{name} is ready!', { name: tr(def(e.b).name) })));
-GameEvents.on('flood', () => Hud.showBanner(tr('🌊 Spring flood! The water is rising.')));
-GameEvents.on('floodNext', () => Hud.showBanner(tr('🌊 The water is rising: a flood next month.')));
+// a fire in the cover of a station asks nothing of the player
+GameEvents.on('fire', (e) => { if (!e.safe) Hud.showBanner(tr('🔥 A fire, and no fire station near! It may jump to the next building.'), false, 'fire'); });
+GameEvents.on('burnedDown', (e) => Hud.showBanner(e.year > 1 ? tr('Burnt down in a year: {n}. No fire station is near them.', { n: e.year }) : tr('A building burned down. Build a fire station nearby!'), false, 'fire'));
 GameEvents.on('floodOver', (e) => Hud.showBanner(e.hit ? tr('The water has gone down. Repair the damaged buildings.') : tr('The water has gone down. Nothing was damaged!')));
-GameEvents.on('houseGrew', (e) => {
-  if (e.b.level === 3) Hud.showBanner(tr('🏢 A house grew into an apartment block!'));
-  else if (e.b.level === 4) Hud.showBanner(tr('🏙️ An apartment block grew into a tower!'));
-});
 GameEvents.on('milestone', (e) => {
   state = 'milestone';
   // one window at a time: what is open goes, and what waits (the ⚠ card, the chips) comes after the dialog
@@ -530,7 +565,7 @@ function loop(now) {
     uiT += dt;
     if (uiT > 0.25) { uiT = 0; Toolbar.refresh(); Info.refresh(); Budget.refresh(); People.refresh(); WayOut.refresh(); Title.refresh(); Steps.refresh(); Wishes.refresh(); }
     // burnt, sold or on fire while it was in the hand
-    if (moving && (!run.byId.has(moving.id) || moveBlocked(moving))) clearPlacing();
+    if (moving && (!run.byId.has(moving.id) || moveBlocked(moving)) || doomed && !run.byId.has(doomed.id)) clearPlacing();
     if (state === 'playing' && uiT === 0) WayOut.watch(!cardOpen() && !Toolbar.tool && !pending && !moving && !lineDrag);
   }
   const v = currentView();
@@ -546,6 +581,7 @@ const edges = new ResizeObserver(() => {
   document.documentElement.style.setProperty('--alerts', $('alerts').offsetHeight ? $('alerts').offsetHeight + 6 + 'px' : '0px');
   document.documentElement.style.setProperty('--hud', $('hud').offsetTop + $('hud').offsetHeight + 'px');
   document.documentElement.style.setProperty('--bar', $('toolbar').offsetHeight + 'px');
+  Title.fit();
 });
 edges.observe($('hud'));
 edges.observe($('toolbar'));

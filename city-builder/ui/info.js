@@ -52,7 +52,7 @@ const Info = (() => {
     { name: () => tr('Jobs'), of: (d) => d.jobs || 0, text: number, better: () => 1 },
     { name: () => tr('Reach, tiles'), of: reachOf, text: number, better: (d) => (d.effect && d.effect.happy < 0 ? -1 : 1) },
     { name: () => tr('Happiness of the houses'), crowd: true, of: (d) => (d.effect ? d.effect.happy : 0), text: signed, better: () => 1 },
-    { name: () => tr('Room for visitors'), of: (d) => d.serves || 0, text: number, better: () => 1 },
+    { name: () => tr('Room for visitors'), of: (d) => (crowdsOn() ? d.serves || 0 : 0), text: number, better: () => 1 },
     { name: () => tr('Newcomers a month'), of: (d) => d.draw || 0, text: signed, better: () => 1 },
     { name: () => (b.type === 'factory' ? tr('The harbour pays') : tr('Earns a month')), of: (d) => earnsOf(d), text: money, better: () => 1 },
     { name: () => tr('Upkeep a month'), of: upkeepAt, text: money, better: () => -1 }
@@ -174,6 +174,8 @@ const Info = (() => {
       : city.stats.unemployment > GROW_MAX_UNEMPLOYMENT ? tr('It will grow when the city has work for everyone.')
       : b.level === BLOCK_LEVEL && blockReady(b) && blocksBefore(b) ? tr('Happy and full. The hospital lets one tower grow every {m} months. Before this one: {n}.', { m: TOWER_MONTHS, n: blocksBefore(b) })
       : tr('Happy and full — it will grow soon!');
+    // full and happy, and only the work is missing
+    if (hp.value >= need && b.residents >= HOUSE_CAPACITY[b.level] && city.stats.unemployment > GROW_MAX_UNEMPLOYMENT && !(b.level === 2 && !hp.parts.some((p) => p.text === 'School nearby'))) return step(text, button('tool:factory', tr('Build a factory')));
     return b.level === BLOCK_LEVEL && !full && hp.value < need ? step(text, happier(hp)) : '<p class="grow">' + text + '</p>' + way;
   }
   // a line of what the house needs to grow, with the button that helps beside it
@@ -249,7 +251,7 @@ const Info = (() => {
       foot = works ? growth(hp) : '';
     } else {
       const t = works && d.towers && towersOf(b);
-      const visitors = (t ? row(tr('Towers in its reach'), t.towers) + (t.homes ? row(tr('Apartment blocks that may grow'), t.homes) : '') : '') + (c && !c.crowded ? row(tr('Visitors'), number(c.visitors) + ' / ' + number(c.serves)) : '');
+      const visitors = (t ? row(tr('Towers in its reach'), t.towers) + (t.homes ? row(tr('Apartment blocks that may grow'), t.homes) : '') : '') + (c && !c.crowded && crowdsOn() ? row(tr('Visitors'), number(c.visitors) + ' / ' + number(c.serves)) : '');
       // the upkeep is a line of the upgrade's table when there is one
       html = head(tr(d.name), d.jobs && works ? tr('Workers') + ' ' + b.workers + ' / ' + jobsOf(b) : '') + trouble(null, canUp) + visitors + (works ? earnRows(canUp) : '') +
         (d.upkeep && !canUp && !b.closed && !t ? row(tr('Upkeep a month'), money(upkeepAt(d))) : '');

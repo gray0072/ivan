@@ -68,7 +68,7 @@ const WayOut = (() => {
         tr('After {n} months in debt the region steps in: it closes buildings for you, and fewer people come for a while.', { n: debtAllowed() })];
       case 'rising': return [tr('A flood comes next month'), tr('Buildings the water would reach: {n}. Repairing them: {cost}.', { n: t.n, cost: money(t.cost) }),
         (t.homes ? tr('Homes among them: {n}. Their people wait for the repair, and leave if it takes too long.', { n: t.homes }) + ' ' : '') + (t.wall ? tr('A wall on the shore keeps the water out for good.') : tr('There is no room for a wall before them.'))];
-      case 'burned': return [tr('Burnt down: {n}', { n: t.n }), waiting, burnedWhy() + tr('Rebuild them for half the price. A home comes back one level lower.')];
+      case 'burned': return [tr('Burnt down: {n}', { n: t.n }), waiting, burnedWhy() + (t.n > 1 ? tr('Rebuild them for half the price. A home comes back one level lower.') : tr('It can be rebuilt for half the price. A home comes back one level lower.'))];
       case 'damaged': return [t.wet ? tr('Damaged by the flood: {n}', { n: t.n }) : tr('Damaged: {n}', { n: t.n }), waiting, tr('What is damaged does not work until it is repaired.')];
       case 'leaving': return [tr('People are leaving'), tr('Residents not long ago: {was}. Now: {now}.', { was: number(t.was), now: number(t.now) }), tr('Fewer residents pay fewer taxes. This helps the most:')];
       case 'empty': return [tr('Empty homes: {n}', { n: t.n }), tr('Nobody has moved in for half a year.'), tr('Their streets cost money every month and nobody there pays taxes.')];
@@ -98,12 +98,12 @@ const WayOut = (() => {
         const lost = sum(w.list, (b) => def(b).price) - sum(w.list, (b) => -demolishCost(b));
         return [what, [tr('{cost} now', { cost: costText(w.cost) }), ...gains(w.gain), ...(lost > 0 ? [tr('lost: {cost}', { cost: money(lost) })] : [])]];
       }
-      case 'rebuild': return [w.n < w.all ? tr('Rebuild {n} of {all}', { n: w.n, all: w.all }) : w.what === 'homes' ? tr('Rebuild the homes: {n}', { n: w.n }) : tr('Rebuild all: {n}', { n: w.n }), pay];
-      case 'repair': return [w.n < w.all ? tr('Repair {n} of {all}', { n: w.n, all: w.all }) : tr('Repair all: {n}', { n: w.n }), pay];
+      case 'rebuild': return [w.n < w.all ? tr('Rebuild {n} of {all}', { n: w.n, all: w.all }) : w.what === 'homes' ? tr('Rebuild the homes: {n}', { n: w.n }) : w.n > 1 ? tr('Rebuild all: {n}', { n: w.n }) : tr('Rebuild it'), pay];
+      case 'repair': return [w.n < w.all ? tr('Repair {n} of {all}', { n: w.n, all: w.all }) : w.n > 1 ? tr('Repair all: {n}', { n: w.n }) : tr('Repair it'), pay];
       case 'credit': return [kind === 'burned' ? tr('Rebuild on credit: {n} of {all}', { n: w.n, all: w.all }) : tr('Repair on credit: {n} of {all}', { n: w.n, all: w.all }),
         [tr('debt: {cost}', { cost: money(w.debt) }), tr('their people come home: {n}', { n: number(w.people) }), ...(w.gain.month > 0 ? [tr('{cost} a month', { cost: signed(w.gain.month) })] : []), tr('months to pay it back: {n}', { n: w.back })]];
       case 'wall': return [tr('Build a wall on this shore'), [...pay, w.n ? tr('still in the water\'s reach: {n} of {all}', { n: w.n, all: w.all }) : tr('no flood gets past it')]];
-      case 'place': return [tr('Build a fire station here'), [...pay, tr('it covers {n} of {all}', { n: w.n, all: w.all })]];
+      case 'place': return [tr('Build a fire station here'), [...pay, tr('buildings it would protect: {n}', { n: w.guard })]];
       case 'move': return [tr('Move: {name}', { name: tr(def(w.b).name) }), [...pay, tr('houses in its smoke: {n}', { n: w.n })]];
       case 'upgrade': return [tr('{name} → {next}', { name: tr(def(w.b).name), next: tr(nextLevelOf(w.b).name) }), [...pay, w.why === 'desks' ? tr('desks it fills in the offices: {n}', { n: number(w.n) }) : crowd(w), ...(w.short ? [] : gains(w.gain))]];
       default: if (w.why === 'wall') return [tr('Build the wall by hand'), [tr('{cost} a tile', { cost: money(w.cost) }), tr('go to the place')]];

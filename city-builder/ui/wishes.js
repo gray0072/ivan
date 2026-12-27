@@ -80,7 +80,7 @@ const Wishes = (() => {
       if (w.type !== 'hall' && p.short) { Wishes.onTitle(); return; }
       if (p.b) { Wishes.onShow(p.b); return; }
       const at = bestLot(w.type);
-      if (at) Wishes.onPlace({ type: w.type, x: at.x, y: at.y }); else Hud.showBanner(tr('No free lot {w} × {h}: move or sell something.', { w: d.w, h: d.h }));
+      if (at) Wishes.onPlace({ type: w.type, x: at.x, y: at.y }); else Hud.showBanner(tr('No free lot {w} × {h}: move or sell something.', { w: d.w, h: d.h }), true);
       return;
     }
     const b = run.byId.get(w.b);
@@ -115,5 +115,7 @@ const Wishes = (() => {
   new ResizeObserver(() => document.documentElement.style.setProperty('--wish', chip.offsetHeight ? chip.offsetHeight + 6 + 'px' : '0px')).observe(chip);
 
   function hide() { chip.hidden = true; key = ''; }
-  return { refresh, hide, signs, onTool: () => {}, onShow: () => {}, onPlace: () => {}, onTitle: () => {} };
+  // the same from the face on the map
+  function goNow() { const w = open(); if (w && !thanks) go(w); }
+  return { refresh, hide, signs, go: goNow, onTool: () => {}, onShow: () => {}, onPlace: () => {}, onTitle: () => {} };
 })();

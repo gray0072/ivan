@@ -104,10 +104,9 @@ function answer(g, w) {
   const at = w.kind === 'big' ? g.bestLot(w.type) : w;
   return g.placeBuilding(w.type, at.x, at.y);
 }
-for (const [id, months, type] of [['park', 80, 'park'], ['shop', 80, 'shop'], ['school', 80, 'school'], ['clinic', 80, 'clinic'], ['fire', 80, 'fireStation'], ['nicer', 40, ''], ['big', 35, 'hall']]) {
-  const g = open(cityAt('medium', months));
-  if (type) bare(g, type);
-  const w = g.ask(id);
+for (const [id, months, type] of [['park', 80, 'park'], ['shop', 80, 'shop'], ['school', 80, 'school'], ['clinic', 80, 'clinic'], ['fire', 80, 'fireStation'], ['nicer', [40, 50, 60, 70], ''], ['big', 35, 'hall']]) {
+  let g = null, w = null;
+  for (const m of [].concat(months)) if (!w) { g = open(cityAt('medium', m)); if (type) bare(g, type); w = g.ask(id); }
   if (!w) { ok(false, id + ' does not come up'); continue; }
   ok(!g.wishMet(w), id + ': it is not granted yet');
   // half of the city's life goes on in the save
@@ -162,7 +161,9 @@ for (const [id, type] of [['park', 'park'], ['shop', 'shop'], ['school', 'school
 }
 {
   // a level: the same building does not ask for it twice, though it is granted once
-  const g = open(cityAt('medium', 40)), w = g.ask('nicer');
+  // (a town in which somebody has one to ask for: the bot's towns are not the same after every change of a rule)
+  let g = null, w = null;
+  for (const months of [40, 50, 60, 70]) if (!w) { g = open(cityAt('medium', months)); w = g.ask('nicer'); }
   const b = g.run.byId.get(w.b);
   g.upgrade(b); g.month();
   ok(g.events.length === 1 && b.asked === w.up, 'a level is thanked for once');

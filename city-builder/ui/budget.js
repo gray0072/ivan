@@ -14,7 +14,7 @@ const Budget = (() => {
     return '<div class="row' + (cls ? ' ' + cls : '') + '"><span>' + label + '</span><b class="' + (v >= 0 ? 'plus' : 'minus') + '">' + signed(v) + '</b></div>';
   }
 
-  // the happiness every house wins or loses by it, the figure of the house's own card
+  // the happiness every house wins or loses by it, the figure of the house's own card (at the normal tax it changes nothing)
   function happyAt(tax) { return (TAX_DEFAULT - tax) * HAPPY_TAX; }
 
   // one part of the card is written only when it changes, so the slider stays under a finger dragging it
@@ -29,7 +29,7 @@ const Budget = (() => {
     // a new figure of the tax goes into this table as one more line
     put('taxEffect', '<p>' + tr('At {n} %:', { n: city.tax }) + '</p>' +
       '<div class="row"><span>' + tr('Money every month') + '</span><b class="' + (left >= 0 ? 'plus' : 'minus') + '">' + signed(left) + '</b></div>' +
-      '<div class="row"><span>' + tr('Happiness of every house') + '</span><b class="' + (happy > 0 ? 'plus' : happy < 0 ? 'minus' : '') + '">' + points(happy) + '</b></div>' +
+      '<div class="row"><span>' + tr('Happiness by the tax') + '</span><b class="' + (happy > 0 ? 'plus' : happy < 0 ? 'minus' : '') + '">' + (happy ? points(happy) : tr('no change')) + '</b></div>' +
       '<div class="row"><span>' + tr('Newcomers a month') + '</span><b class="' + (draw ? 'plus' : 'minus') + '">' + points(draw) + '</b></div>');
     // nothing to tell before the first month is over
     put('lastMonth', !city.month ? '' : '<p class="sub">' + tr('Last month') + '</p>' +

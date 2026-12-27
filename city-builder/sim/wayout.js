@@ -422,7 +422,8 @@ function burnedWays() {
   const bare = all.filter((b) => !coveringStation(b.x, b.y));
   if (bare.length && unlocked('fireStation')) {
     const at = bestStation(bare);
-    if (at) ways.push(way('place', { type: 'fireStation', x: at.x, y: at.y, n: at.n, all: all.length, cost: placeCheck('fireStation', at.x, at.y).cost }));
+    // guard: how many buildings that stand it would protect, the figure of its ghost
+    if (at) ways.push(way('place', { type: 'fireStation', x: at.x, y: at.y, n: at.n, all: all.length, guard: unprotected().filter((b) => stationGap({ type: 'fireStation', x: at.x, y: at.y, up: 0 }, b) <= BUILDINGS.fireStation.cover).length, cost: placeCheck('fireStation', at.x, at.y).cost }));
   }
   return ways;
 }

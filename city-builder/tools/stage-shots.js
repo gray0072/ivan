@@ -532,7 +532,7 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
     await sleep(300);
     await is('the month brings what the ghost said', `city.stats.earnHarbour === earnings().harbour && city.stats.earnHarbour === SAYS && document.getElementById('budget').textContent.includes(money(SAYS))`);
     // an office with empty desks leads to its school
-    await ev(`(() => { ${PUT} ${EARN} const s = all('school')[0]; all('school').forEach((q) => { q.up = 0; }); refreshStats(); let b = null; for (let r = 1; !b && r < 9; r++) for (let j = s.y - r; j <= s.y + r && !b; j++) for (let i = s.x - r; i <= s.x + r && !b; i++) if (placeCheck('office', i, j).ok) b = placeBuilding('office', i, j); refreshStats(); closeCards(); Info.open(b); })()`);
+    await ev(`(() => { ${PUT} ${EARN} const s = all('school')[0]; all('school').forEach((q) => { q.up = 0; }); refreshStats(); let b = null; for (let r = 1; !b && r < 9; r++) for (let j = s.y - r; j <= s.y + r && !b; j++) for (let i = s.x - r; i <= s.x + r && !b; i++) if (placeCheck('office', i, j).ok && roadsAround({ type: 'office', x: i, y: j }).some((k) => run.linked[k])) b = placeBuilding('office', i, j); refreshStats(); closeCards(); Info.open(b); })()`);
     await sleep(500);
     await on('#info [data-act="uni"]');
     await is('Show it: from the office to the school that can be its university', `!!Info.building && Info.building.type === 'school' && /University/.test(document.getElementById('info').textContent)`);
@@ -580,7 +580,7 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
   };
   // a first street with a shop and a factory, and the House tool in the hand
   const firstStreet = `(() => { const y = city.highwayY; applyLine('road', lineTiles(7, y, 17, y)); applyLine('road', lineTiles(12, y - 6, 12, y + 6)); placeBuilding('shop', 11, y - 1); placeBuilding('factory', 13, y + 5); refreshStats(); })()`;
-  const inDangerNow = `(() => { city.flood = null; for (const b of city.buildings) b.damaged = b.wet = false; const d = floodDist(3); city.money = 9000; city.cheatUnlockAll = true; let n = 0; for (let y = 0; y < MAP_SIZE && n < 9; y++) for (let x = 0; x < MAP_SIZE && n < 9; x++) if (d[idx(x, y)] === 1 && placeCheck('house', x, y).ok && placeBuilding('house', x, y)) n++;
+  const inDangerNow = `(() => { city.flood = null; for (const b of city.buildings) { b.damaged = b.wet = false; b.fire = 0; } const d = floodDist(3); city.money = 9000; city.cheatUnlockAll = true; let n = 0; for (let y = 0; y < MAP_SIZE && n < 9; y++) for (let x = 0; x < MAP_SIZE && n < 9; x++) if (d[idx(x, y)] === 1 && placeCheck('house', x, y).ok && placeBuilding('house', x, y)) n++;
     for (const b of city.buildings) b.builtAt = 0; city.told = {}; city.floodNext = { month: city.month + 1, reach: 3 }; refreshStats(); })()`;
   const landAt = async (p, w, h, lang, late) => {
     if (w > 1000) await desktop(w, h); else await phone(w, h);
@@ -1236,12 +1236,12 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
     const cards = { people: `People.open()`, budget: `Budget.open()`, clinic: `Info.open(city.buildings.find((b) => b.type === 'clinic'))`, hall: `Info.open(standing('hall'))`, stars: `Title.open('stars')` };
     // what goes on, and what is said of it
     const cases = {
-      flood: ['startFlood(2);', `tr('🌊 Spring flood! The water is rising.')`],
+      flood: ['startFlood(2);', `tr('Closed: no upkeep until it opens again.')`],
       festival: ['', `tr('The street fair is over. The cakes are all eaten!') + ' ' + tr('New residents: {n}.', { n: 1234 })`],
       trouble: ['city.money = -640; city.debtMonths = 1;', `tr('Burnt down in a year: {n}. No fire station is near them.', { n: 12 })`]
     };
     for (const name in cards) for (const c in cases) {
-      await ev(`closeCards(); city.flood = null; city.money = 90000; city.debtMonths = 0; run.speed = 0; ${cases[c][0]} run.happyDirty = true; refreshStats(); Hud.refresh(); ${cards[name]}; Hud.showBanner(${cases[c][1]})`);
+      await ev(`closeCards(); city.flood = null; city.money = 90000; city.debtMonths = 0; run.speed = 0; ${cases[c][0]} run.happyDirty = true; refreshStats(); Hud.refresh(); ${cards[name]}; Hud.showBanner(${cases[c][1]}, true)`);
       await sleep(500);
       if (await ev(`getComputedStyle(document.getElementById('banner')).opacity !== '1' || !document.querySelector('.card:not([hidden])')`)) fail(p + '-' + name + '-' + c + ': the card or the message is not there');
       await take(p + '-' + name + '-' + c);

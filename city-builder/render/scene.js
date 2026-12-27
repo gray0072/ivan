@@ -18,7 +18,7 @@ const Scene = (() => {
   let list = [];                                   // the objects, back to front
   let waves = [];                                  // the water tiles with a ripple: [x, y, hash]
   let shore = null, terrain = null;                // the land tiles next to water (the water never changes in a city)
-  let sky = [], marked = [], houses = [], full = [];   // buildings with smoke or planes; with a 🚧, a 🔧 or a ☹️; the houses; the crowded services
+  let sky = [], marked = [], houses = [], full = [], loose = [];   // buildings with smoke or planes; with a 🚧, a 🔧 or a ☹️; the houses; the crowded services; a tile [x, y] of every piece of road that does not lead to the highway
   let tallest = 0;                                 // the highest object, px (+ PAD)
   let seenRev = -1, seenFlood = -1, seenCity = null;
   let seenDist = null;                             // the reach of the flood it was looked at with (city.flood.dist)
@@ -189,6 +189,26 @@ const Scene = (() => {
     }
   }
 
+  // the pieces of road the highway does not reach (run.linked): of each the tile nearest to its middle, for its 🚧
+  function loosePieces() {
+    const road = city.road, linked = run.linked, seen = new Uint8Array(N), out = [];
+    for (let i = 0; i < N; i++) {
+      if (!road[i] || linked[i] || seen[i]) continue;
+      const piece = [i];
+      seen[i] = 1;
+      let sx = 0, sy = 0;
+      for (let q = 0; q < piece.length; q++) {
+        const x = piece[q] % MAP_SIZE, y = Math.floor(piece[q] / MAP_SIZE);
+        sx += x; sy += y;
+        for (const [dx, dy] of DIRS) { const j = inMap(x + dx, y + dy) ? idx(x + dx, y + dy) : -1; if (j >= 0 && road[j] && !seen[j]) { seen[j] = 1; piece.push(j); } }
+      }
+      const far = (j) => Math.hypot(j % MAP_SIZE - sx / piece.length, Math.floor(j / MAP_SIZE) - sy / piece.length);
+      const at = piece.reduce((a, j) => (far(j) < far(a) ? j : a));
+      out.push([at % MAP_SIZE, Math.floor(at / MAP_SIZE)]);
+    }
+    return out;
+  }
+
   // Brings the scene up to date. Returns null when nothing changed, else the out-of-date parts of the picture:
   // rectangles [x0, y0, x1, y1] in world px.
   function update() {
@@ -207,6 +227,7 @@ const Scene = (() => {
     }
     tallest = PAD + list.reduce((n, o) => Math.max(n, o.height), 0);
     full = crowdSigns();
+    loose = loosePieces();
     return dirty.length ? dirty : null;
   }
 
@@ -238,8 +259,9 @@ const Scene = (() => {
     if (hits.length > 1) hits.sort((a, b) => a.ord - b.ord);
     return hits;
   }
+  const objectOf = (b) => at[idx(b.x, b.y)];
   const MAX_HEIGHT = Math.max(...Object.values(SPRITE_HEIGHT).flat()) + PAD;
 
-  return { COLOUR, BRIDGE, WET, LINK, PAD, MAX_HEIGHT, ground, lookOf, heightOf, unwanted, update, inFront,
-    get list() { return list; }, get waves() { return waves; }, get sky() { return sky; }, get marked() { return marked; }, get houses() { return houses; }, get full() { return full; } };
+  return { COLOUR, BRIDGE, WET, LINK, PAD, MAX_HEIGHT, ground, lookOf, heightOf, unwanted, update, inFront, objectOf,
+    get list() { return list; }, get waves() { return waves; }, get sky() { return sky; }, get marked() { return marked; }, get houses() { return houses; }, get full() { return full; }, get loose() { return loose; } };
 })();

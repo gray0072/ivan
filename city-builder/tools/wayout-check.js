@@ -172,6 +172,9 @@ for (const level of ['easy', 'medium', 'hard']) for (const kind in TROUBLES) {
   g.city.money = 1e6;
   const s = g.put('stadium');
   g.month();
+  // (the thanks of a wish may end in this very month)
+  g.run.statsDirty = true;
+  g.refreshStats();
   const at = [s.x, s.y], draw = g.city.stats.draw;
   const spot = () => { for (let y = 0; y < 45; y++) for (let x = 0; x < 45; x++) if (g.moveCheck(s, x, y).ok && Math.hypot(x - s.x, y - s.y) > 8) return [x, y]; };
   const p = spot(), money = g.city.money;

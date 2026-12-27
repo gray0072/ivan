@@ -26,9 +26,9 @@ Spelet finns på engelska, ryska och svenska: välj språk högst upp på starts
 - Varje byggnad utom en park och en strand behöver en **väg** som leder till **motorvägen** vid kartans vänstra kant. En byggnad utan väg visar en 🚧-skylt. Över vatten blir vägen en bro. En ny stad börjar med tre **första steg** på skärmen; tryck på ett för att välja verktyget.
 - **Nyinflyttade:** siffran bredvid folkmängden visar hur många som vill flytta in varje månad. Lediga jobb, glada invånare, en finare titel och sevärdheter (rådhuset, en arena, ett universitet, en djurpark, en flygplats) lockar fler. Tryck på den för att se varför de kommer och vad du kan göra. Bygg hem åt dem: utan ett ledigt hem åker de vidare.
 - **Hus** fylls med invånare, de gladaste husen först. Ungefär en tredjedel av dem jobbar i **affärer**, **fabriker** och stadens tjänster. För få jobb gör alla ledsna.
-- **Glädje:** parker, affärer, skolor, en vårdcentral, en arena, en djurpark, en nöjespark och en brandstation i närheten gör ett hus gladare, och ett tv-torn gör alla hus i staden gladare. Landet hjälper också: hem vid **vattnet** eller nära minst fyra **träd** är gladare. Håll verktyget Hus i handen, så visar kartan var ett hus skulle vara glatt. En småstad kan bygga en **strand** vid vattnet, och redan en by kan **plantera träd**: efter ett år är de en dunge. Fabriksrök, flygbuller, arbetslöshet och höga skatter gör det ledsnare. Tryck på ett hus för att se vad glädjen består av, eller tryck på 😊 för att se ett ansikte över varje hus. En ☹️ över ett hus betyder att ingen vill flytta in: kortet säger varför och vad som hjälper.
+- **Glädje:** parker, affärer, skolor, en vårdcentral, en arena, en djurpark, en nöjespark och en brandstation i närheten gör ett hus gladare, och ett tv-torn gör alla hus i staden gladare. Landet hjälper också: hem vid **vattnet** eller nära minst fyra **träd** är gladare. Håll verktyget Hus i handen, så visar kartan var ett hus skulle vara glatt. En småstad kan **plantera träd** (efter ett år är de en dunge), och en stad kan bygga en **strand** vid vattnet. Fabriksrök, flygbuller, arbetslöshet och höga skatter gör det ledsnare. Tryck på ett hus för att se vad glädjen består av, eller tryck på 😊 för att se ett ansikte över varje hus. En ☹️ över ett hus betyder att ingen vill flytta in: kortet säger varför och vad som hjälper.
 - **Uppgraderingar:** tryck på en byggnad för att öppna dess kort. När staden har vuxit kan de flesta byggnader uppgraderas där till bättre versioner på samma plats: en affär till ett **köpcentrum** (många fler jobb) och sedan ett **varuhus**, en fabrik till en **modern fabrik** (dubbelt så många jobb och mycket mindre rök) och en **högteknologisk fabrik** (ingen rök alls), ett kontor till ett **kontorstorn** och en **skyskrapa**, hamnen till en **containerhamn**, ett hotell till ett **grand hotel**, en park till en **stor park** och en **stadsträdgård**, en brandstation till en **brandstation med helikopter**, en skola till ett **universitet**, en vårdcentral till ett **sjukhus**, en arena till en **inomhusarena** en flygplats till en **internationell flygplats** och bystugan till ett **rådhus** och ett **stadshus**.
-- **Trängsel:** en park, en affär, en skola, en vårdcentral och en arena har bara plats för ett visst antal besökare. Skylten 👥 över en av dem betyder att det är för trångt och att den gör folk mindre glada än den kunde: uppgradera den, eller bygg en till i närheten. De som bor i stora hus vill ha mer än de som bor i stugor.
+- **Trängsel:** en park, en affär, en skola, en vårdcentral och en arena har från och med Småstad bara plats för ett visst antal besökare. Skylten 👥 över en av dem betyder att det är för trångt och att den gör folk mindre glada än den kunde: uppgradera den, eller bygg en till i närheten. De som bor i stora hus vill ha mer än de som bor i stugor.
 - Ett fullt hus med glada invånare växer: en stuga blir ett hus efter tre månader, ett hus blir ett höghus efter sex. Då måste invånarna vara ännu gladare, och huset behöver en skola i närheten. Ett höghus (40 invånare) växer till ett **bostadstorn** (100 invånare) efter nio månader, men bara nära ett **sjukhus** som fungerar, och de som bor där vill ha mest av alla. Varje sjukhus låter ett torn växa var fjärde månad. Höghusets kort säger vad som fattas.
 - **På höjden eller på bredden:** där du ställer sjukhuset blir stadens centrum: redan innan du bygger en vårdcentral ser du hur många höghus i närheten som kan bli bostadstorn. Eller bygg broar och en andra stad på andra sidan floden. Båda vägarna leder till Huvudstaden: en hög stad behöver mycket färre gator men bättre parker och affärer, en bred blir klar lite tidigare. Ett torn förblir ett torn, även utan sitt sjukhus.
 - **Pengar:** varje månad betalar invånare och företag skatt, och du betalar underhåll för vägar, parker och tjänster. Tryck på pengarna för att öppna budgeten och flytta skattereglaget: det visar hur mycket pengar och glädje och hur många nyinflyttade varje skatt ger. Högre skatt ger mer pengar men gör invånarna mindre glada, och i en stor stad betalar inte alla det som är över 9 %.
@@ -40,9 +40,9 @@ Spelet finns på engelska, ryska och svenska: välj språk högst upp på starts
 
   | Titel | Invånare | Projekt | Öppnar |
   |---|---|---|---|
-  | By | 50 | — | Bystuga, Skola, Brandstation, Vall, Plantera träd, Stor park |
-  | Småstad | 300 | en Skola | Hamn, Strand, Vårdcentral, Arena, Universitet, Rådhus, Köpcentrum, Modern fabrik, Brandstation med helikopter |
-  | Stad | 1 500 | en Arena eller ett Universitet | Kontor, Hotell, Nöjespark, Djurpark, Tv-torn, Sjukhus, Flygplats, Inomhusarena, Stadsträdgård |
+  | By | 50 | — | Bystuga, Skola, Stor park |
+  | Småstad | 300 | en Skola | Hamn, Vårdcentral, Brandstation, Vall, Plantera träd, Arena, Universitet, Rådhus, Köpcentrum, Modern fabrik, Brandstation med helikopter |
+  | Stad | 1 500 | en Arena eller ett Universitet | Kontor, Hotell, Nöjespark, Djurpark, Tv-torn, Strand, Sjukhus, Flygplats, Inomhusarena, Stadsträdgård |
   | Storstad | 4 500 | en Nöjespark, en Djurpark eller ett Tv-torn | Kontorstorn, Högteknologisk fabrik, Containerhamn, Grand Hotel, Varuhus |
   | Metropol | 9 500 | en Flygplats eller en Inomhusarena | Stadshus, Skyskrapa, Internationell flygplats |
   | **Huvudstad** | 14 500 | Stadshuset, Nöjesparken, Djurparken och Tv-tornet | fyrverkerier! |
@@ -61,7 +61,7 @@ Spelet finns på engelska, ryska och svenska: välj språk högst upp på starts
 
 **Mus och tangentbord:**
 
-- Välj ett verktyg i fältet längst ner och **klicka** på kartan för att bygga. En skuggbild visar var byggnaden hamnar (grön om den får plats, röd om inte) och vad den kostar.
+- Välj ett verktyg i fältet längst ner och **klicka** på kartan för att bygga. En skuggbild visar var byggnaden hamnar (grön om den får plats, röd om inte, orange om den inte skulle ha någon väg) och vad den kostar.
 - **Dra** med verktyget Väg, Vall eller Bulldozer för att rita en hel linje.
 - Utan verktyg öppnar ett **klick** på en byggnad dess kort, och att **dra** flyttar kartan.
 - **Högerdrag** eller **piltangenterna** flyttar kartan, **mushjulet** zoomar.
@@ -69,7 +69,7 @@ Spelet finns på engelska, ryska och svenska: välj språk högst upp på starts
 - **Mellanslag** stoppar och startar tiden, **+** / **−** ändrar farten (⏸ ▶ ▶▶ ▶▶▶). Du kan bygga medan tiden står still.
 - **Esc** släpper verktyget eller stänger ett kort; om inget är öppet pausar det spelet.
 
-**Mobil och surfplatta:** spelet går över till helskärm när du startar. **Tryck** för att bygga eller öppna en byggnads kort. **Dra med ett finger** för att flytta kartan, eller för att rita en linje med Väg, Vall eller Bulldozer. **Nyp med två fingrar** för att zooma (med två fingrar flyttas kartan alltid). Byggnader som är större än en ruta visas först som en skuggbild och byggs med knappen **✔**. Samma knapp flyttar en byggnad.
+**Mobil och surfplatta:** spelet går över till helskärm när du startar. **Tryck** för att bygga eller öppna en byggnads kort. **Dra med ett finger** för att flytta kartan, eller för att rita en linje med Väg, Vall eller Bulldozer. **Nyp med två fingrar** för att zooma (med två fingrar flyttas kartan alltid). Byggnader som är större än en ruta visas först som en skuggbild och byggs med knappen **✔**. Samma knapp flyttar en byggnad. Bulldozern markerar en byggnad med första trycket och river den med det andra.
 
 ## Svårighetsgrad
 
@@ -79,7 +79,7 @@ Välj svårighetsgrad på startskärmen eller när du börjar en ny stad. Valet 
 - **Medel**: $5 000 från början, några bränder och en översvämning ungefär vartannat år. Regionen hjälper till efter fyra månader i skuld och lämnar $1 500.
 - **Svår**: $3 500 från början, färre nyinflyttade, skatterna ger 15 % mindre, underhållet kostar 20 % mer, bränder dubbelt så ofta och en översvämning nästan varje vår. Regionen hjälper till efter tre månader i skuld men lämnar bara $500, och i två år kommer färre människor.
 
-Bränder och översvämningar börjar först när staden har blivit en By. I en by med 40 byggnader brinner det ungefär vartannat år på Lätt, varje år på Medel och varje halvår på Svår; i en storstad nästan varje månad, men med brandstationer märker du det knappt.
+Bränder och översvämningar börjar ett halvår efter att staden har blivit en Småstad, så du hinner bygga en brandstation; en by har inga. I en småstad med 40 byggnader brinner det ungefär vartannat år på Lätt, varje år på Medel och varje halvår på Svår; i en storstad nästan varje månad, men med brandstationer märker du det knappt.
 
 ## Ljud
 

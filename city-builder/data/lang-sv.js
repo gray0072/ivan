@@ -18,7 +18,7 @@ const TEXT_SV = {
   'Residents move into <b>houses</b>, work in <b>shops</b> and <b>factories</b> and pay taxes every month. Parks, shops and schools make them happy; factory smoke and too few jobs make them sad. Happy full houses grow bigger.': 'Invånarna flyttar in i <b>hus</b>, jobbar i <b>affärer</b> och <b>fabriker</b> och betalar skatt varje månad. Parker, affärer och skolor gör dem glada; fabriksrök och för få jobb gör dem ledsna. Fulla hus med glada invånare växer.',
   'Tap a building to open its card. Once the city is big enough, most buildings can be <b>upgraded</b> there: a shop into a shopping mall, a fire station into one with a helicopter, a school into a university, and more.': 'Tryck på en byggnad för att öppna dess kort. När staden har vuxit kan de flesta byggnader <b>uppgraderas</b> där: en butik till ett köpcentrum, en brandstation till en med helikopter, en skola till ett universitet och mer.',
   '<b>Mouse:</b> left click builds, drag draws roads, right drag or the arrow keys move the map, the wheel zooms. Keys: R road, H house, S shop, F factory, P park, B bulldozer, Space stops time, Esc pause.': '<b>Mus:</b> vänsterklick bygger, dra för att rita vägar, högerdrag eller piltangenterna flyttar kartan, hjulet zoomar. Tangenter: R väg, H hus, S affär, F fabrik, P park, B bulldozer, mellanslag stoppar tiden, Esc paus.',
-  '<b>Phone and tablet:</b> the game goes fullscreen. Tap to build, drag with one finger to move the map (or to draw a road with the road tool), pinch with two fingers to zoom. Big buildings ask for a ✔ before they are built.': '<b>Mobil och surfplatta:</b> spelet visas i helskärm. Tryck för att bygga, dra med ett finger för att flytta kartan (eller rita en väg med vägverktyget), nyp med två fingrar för att zooma. Stora byggnader byggs först efter ✔.',
+  '<b>Phone and tablet:</b> the game goes fullscreen. Tap to build, drag with one finger to move the map (or to draw a road with the road tool), pinch with two fingers to zoom. Big buildings ask for a ✔ before they are built, and the Bulldozer before it takes a building.': '<b>Mobil och surfplatta:</b> spelet visas i helskärm. Tryck för att bygga, dra med ett finger för att flytta kartan (eller rita en väg med vägverktyget), nyp med två fingrar för att zooma. Stora byggnader byggs först efter ✔, och bulldozern river ett hus först efter ✔.',
   '🏆 Records': '🏆 Rekord',
   'Easy': 'Lätt',
   'Medium': 'Medel',
@@ -142,9 +142,6 @@ const TEXT_SV = {
   '⏸ Paused': '⏸ Paus',
   'Main Menu': 'Huvudmeny',
   '{name} is now a {title}!': '{name} är nu en {title}!',
-  'New: {list}': 'Nytt: {list}',
-  'Upgrades: {list}': 'Uppgraderingar: {list}',
-  'Tap a building to upgrade it.': 'Tryck på en byggnad för att uppgradera den.',
   'It took': 'Det tog',
   'Best ({difficulty})': 'Bäst ({difficulty})',
   '🏆 New record!': '🏆 Nytt rekord!',
@@ -156,12 +153,8 @@ const TEXT_SV = {
   // ---------- messages ----------
   '🔥 A fire, and no fire station near! It may jump to the next building.': '🔥 Det brinner, och ingen brandstation i närheten! Elden kan hoppa till huset bredvid.',
   'A building burned down. Build a fire station nearby!': 'En byggnad brann ner. Bygg en brandstation i närheten!',
-  '🚒 The firefighters put the fire out!': '🚒 Brandkåren släckte branden!',
-  '🚁 The fire helicopter put the fire out!': '🚁 Brandhelikoptern släckte branden!',
-  '{name} is ready!': '{name} — klart!',
   'The water has gone down. Repair the damaged buildings.': 'Vattnet har sjunkit undan. Laga de skadade byggnaderna.',
   'The water has gone down. Nothing was damaged!': 'Vattnet har sjunkit undan. Inget skadades!',
-  '🏢 A house grew into an apartment block!': '🏢 Ett hus växte till ett höghus!',
   'Cheat: the city is a {title}': 'Fusk: staden är en {title}',
   'Cheat: +$10 000': 'Fusk: +$10 000',
   'Cheat: a fire': 'Fusk: en brand',
@@ -191,10 +184,6 @@ const TEXT_SV = {
   'Free homes': 'Lediga hem',
   'Nobody wants to live there': 'Ingen vill bo där',
   '{n} places': '{n} platser',
-  'People want to move in, but every home is full.': 'Folk vill flytta in, men alla hem är fulla.',
-  'Nobody wants to live in the free homes: they are too unhappy.': 'Ingen vill bo i de lediga hemmen: de är för olyckliga.',
-  'A {title} is better known: {n} more newcomers every month.': 'Titeln {title} lockar folk: {n} fler nyinflyttade varje månad.',
-  'New people will also come for: {list}': 'Nya invånare lockas också av: {list}',
   'This city was started under the old rules, so it doesn\'t count for the records.': 'Den här staden började med de gamla reglerna, så den räknas inte för rekorden.',
   // ---------- the first steps, a house nobody wants, the upgrade's table, the tax's effect ----------
   'Close': 'Stäng',
@@ -216,11 +205,10 @@ const TEXT_SV = {
   'After': 'Efter',   // context: the upgrade table's column: the building's figures after the upgrade
   'Reach, tiles': 'Räckvidd, rutor',
   'Happiness of the houses': 'Husens glädje',
-  'Newcomers a month': 'Nya invånare i månaden',
+  'Newcomers a month': 'Nyinflyttade i månaden',
   'Upkeep a month': 'Underhåll i månaden',
   'At {n} %:': 'Vid {n} %:',   // context: n: the tax; the lines under it say what this tax does
   'Money every month': 'Pengar varje månad',
-  'Happiness of every house': 'Glädje i varje hus',
   'Left over': 'Blir över',   // context: last month's taxes minus upkeep
   // ---------- more things a mistake is put right with: the words of the chips, the way-out card (ui/wayout.js) and the building card ----------
   'More money at the start, more newcomers, higher taxes, cheaper upkeep, and disasters are rare. After {n} months in debt the region helps.': 'Mer pengar från början, fler nyinflyttade, högre skatter, billigare drift och sällan olyckor. Efter {n} månader i skuld hjälper regionen till.',
@@ -241,9 +229,7 @@ const TEXT_SV = {
   'Repaired: {n} of {all}. {cost} more for the rest.': 'Reparerat: {n} av {all}. {cost} till för resten.',
   'Rebuilt: {n}': 'Återuppbyggt: {n}',
   'Rebuilt: {n} of {all}. {cost} more for the rest.': 'Återuppbyggt: {n} av {all}. {cost} till för resten.',
-  'It stands in its new place.': 'Nu står den på sin nya plats.',
   'Closed: no upkeep until it opens again.': 'Stängt: ingen drift att betala förrän det öppnas igen.',
-  'Open again!': 'Öppet igen!',
   'The tax is now {n} %.': 'Skatten är nu {n} %.',
   'Move the factory': 'Flytta fabriken',
   'Residents who wait for it: {n}. Months left: {m}.': 'Boende som väntar på det: {n}. Månader kvar: {m}.',   // context: it: the burnt house; they come back when it is rebuilt in time
@@ -268,8 +254,6 @@ const TEXT_SV = {
   'It comes back as: {name}.': 'Det kommer tillbaka som: {name}.',   // context: name: a cottage, a house or an apartment block
   'It comes back as it was, for half the price.': 'Den kommer tillbaka som den var, för halva priset.',
   'Built this month: Undo gives the whole price back.': 'Byggt den här månaden: Ångra ger hela priset tillbaka.',
-  'Hardly anybody moves in: there is no work. Build a shop or a factory.': 'Nästan ingen flyttar in: det finns inga jobb. Bygg en affär eller en fabrik.',
-  'Hardly anybody moves in: the residents are not happy.': 'Nästan ingen flyttar in: invånarna är inte glada.',
   'The region had to help': 'Regionen fick hjälpa till',   // context: a line of the newcomers' sum: fewer come
   'Some always come by the highway': 'Några kommer alltid med motorvägen',
   'In debt: {cost}': 'I skuld: {cost}',
@@ -330,7 +314,6 @@ const TEXT_SV = {
   'still in the water\'s reach: {n} of {all}': 'vattnet når ändå {n} av {all}',
   'no flood gets past it': 'ingen översvämning tar sig förbi den',
   'Build a fire station here': 'Bygg en brandstation här',
-  'it covers {n} of {all}': 'den skyddar {n} av {all}',
   'Move: {name}': 'Flytta: {name}',
   'houses in its smoke: {n}': 'hus i dess rök: {n}',
   'homes without a road: {n}': 'hus utan väg: {n}',
@@ -397,7 +380,6 @@ const TEXT_SV = {
   // ---------- the Next title card, the line under the HUD ----------
   'needs a project': 'behöver ett projekt',   // context: in the title chip: the residents are there, only the building the next title asks for is missing
   'Next title: {title}': 'Nästa titel: {title}',
-  'And this:': 'Och det här:',   // context: the next title asks for the residents and for this building
   'And one of these, you choose:': 'Och en av de här, du väljer:',
   'And all of these:': 'Och alla de här:',
   'Enough residents.': 'Tillräckligt med invånare.',
@@ -428,9 +410,6 @@ const TEXT_SV = {
   'The city has one already': 'Staden har redan en',
 
   // ---------- the dialog of a title, the end of the game ----------
-  'Next: {title}, with {n} residents and this: {list}.': 'Sedan: {title}, med {n} invånare och det här: {list}.',
-  'Next: {title}, with {n} residents and one of these: {list}.': 'Sedan: {title}, med {n} invånare och en av de här: {list}.',
-  'Next: {title}, with {n} residents and all of these: {list}.': 'Sedan: {title}, med {n} invånare och alla de här: {list}.',
   '{name} is the Capital!': '{name} är huvudstad!',
   'It began with a road from the highway. Today {n} people live here.': 'Det började med en väg från motorvägen. I dag bor {n} människor här.',
   'Homes': 'Hem',   // context: a figure of the finished city: how many houses it has
@@ -564,13 +543,10 @@ const TEXT_SV = {
   'Happiness of a house here: {n}': 'Lyckan i ett hus här: {n}',
   'A house here: very happy': 'Ett hus här: mycket lyckligt',
   'happy': 'lyckligt',
-  'it does not grow': 'det växer inte',
   'nobody moves in': 'ingen flyttar in',
   'A university is near': 'Ett universitet är nära',
   'It can stand here, on the shore': 'Den kan stå här, vid stranden',
   'Houses that would lose their trees: {n}': 'Hus som skulle förlora sina träd: {n}',
-  '🌊 Spring flood! The water is rising.': '🌊 Vårflod! Vattnet stiger.',
-  '🌊 The water is rising: a flood next month.': '🌊 Vattnet stiger: översvämning nästa månad.',
   '🌊 The water is over the shore!': '🌊 Vattnet är över stranden!',
   '🌊 The water rises next month. Nothing is in its way.': '🌊 Vattnet stiger nästa månad. Ingen fara.',
   'A flood next month! In danger: {n}': 'Översvämning nästa månad! I fara: {n}',
@@ -584,8 +560,8 @@ const TEXT_SV = {
   '{cost} a tile': '{cost} per ruta',
   'go to the place': 'visa platsen',
   'Drag to draw a road. Every building but a park and a beach needs one. Over water it is a bridge.': 'Dra för att rita en väg. Varje byggnad utom en park och en strand behöver en. Över vatten blir den en bro.',
-  '<b>The land:</b> homes by the water and homes among trees are happier, and it costs nothing. With the house tool in your hand the map shows how happy a home would be on every free lot. The kind of map you pick decides how much water and forest there is; from the first title on you can plant trees yourself.': '<b>Landet:</b> hem vid vattnet och hem bland träd är lyckligare, och det kostar inget. Med husverktyget i handen visar kartan hur lyckligt ett hem skulle bli på varje fri tomt. Vilken sorts karta du väljer avgör hur mycket vatten och skog det finns; från den första titeln kan du plantera träd själv.',
-  'Watch out for <b>fires</b>: where no fire station is near, a building burns down and the fire can jump to any building that touches it. Hold the Fire Station tool and a 🔥 stands over every building that has no station near. Spring <b>floods</b> are announced a month before, and an embankment on the shore keeps the water out.': 'Se upp för <b>bränder</b>: där ingen brandstation är nära brinner en byggnad ner, och elden kan hoppa till en byggnad som står intill. Håll verktyget Brandstation i handen, så står en 🔥 över varje sådan byggnad. Vårens <b>översvämningar</b> sägs till en månad innan, och en vall på stranden håller vattnet ute.',
+  '<b>The land:</b> homes by the water and homes among trees are happier, and it costs nothing. With the house tool in your hand the map shows how happy a home would be on every free lot. The kind of map you pick decides how much water and forest there is; from the Town on you can plant trees yourself.': '<b>Landet:</b> hem vid vattnet och hem bland träd är lyckligare, och det kostar inget. Med husverktyget i handen visar kartan hur lyckligt ett hem skulle bli på varje fri tomt. Vilken sorts karta du väljer avgör hur mycket vatten och skog det finns; från Småstad kan du plantera träd själv.',
+  'From the Town on watch out for <b>fires</b>: where no fire station is near, a building burns down and the fire can jump to any building that touches it. Hold the Fire Station tool and a 🔥 stands over every building that has no station near. Spring <b>floods</b> are announced a month before, and an embankment on the shore keeps the water out.': 'Från Småstad: se upp för <b>bränder</b>: där ingen brandstation är nära brinner en byggnad ner, och elden kan hoppa till en byggnad som står intill. Håll verktyget Brandstation i handen, så står en 🔥 över varje sådan byggnad. Vårens <b>översvämningar</b> sägs till en månad innan, och en vall på stranden håller vattnet ute.',
   'Watch out for <b>fires</b> (build fire stations) and spring <b>floods</b> (build embankments on the shore).': 'Se upp för <b>bränder</b> (bygg brandstationer) och <b>översvämningar</b> på våren (bygg vallar vid stranden).',
 
   // ---------- H1: clinics, hospitals, towers ----------
@@ -610,7 +586,6 @@ const TEXT_SV = {
   'Build a bridge': 'Bygg en bro',
   'Build a stadium': 'Bygg en arena',
   'Upgrade: {name}': 'Uppgradera: {name}',   // context: a button on a house's card that opens the card of a service near it: a park, a shop …
-  '🏙️ An apartment block grew into a tower!': '🏙️ Ett höghus växte till ett bostadstorn!',
   'The land here is almost full: grow taller with a hospital, or cross the river.': 'Marken här är nästan full: väx på höjden med ett sjukhus, eller gå över floden.',
   'The land here is almost full: cross the river.': 'Marken här är nästan full: gå över floden.',
   'The land here is almost full: grow taller with a hospital.': 'Marken här är nästan full: väx på höjden med ett sjukhus.',
@@ -680,6 +655,28 @@ const TEXT_SV = {
   '⭐ The city has won the star {name}! Stars: {n} of {m}': '⭐ En ny stjärna: {name}! Stjärnor: {n} av {m}',   // context: a message; {name} is like Green city
   'The star {name} has gone for now. Stars: {n} of {m}': 'Stjärnan {name} har slocknat för nu. Stjärnor: {n} av {m}',   // context: a quiet message; it can be won again
   '<b>Stars:</b> a Metropolis can win five stars: fast, happy, green, safe and rich. Tap the title to see what each one asks for. A star can go again and be won again; the records keep the most stars you had at once. Every kind of map and every difficulty has records of its own.': '<b>Stjärnor:</b> en metropol kan vinna fem stjärnor: snabb, glad, grön, trygg och rik stad. Tryck på titeln för att se vad var och en kräver. En stjärna kan slockna och vinnas igen; rekorden sparar flest stjärnor samtidigt. Varje sorts karta och varje svårighetsgrad har egna rekord.',
-  'And five stars to win from now on: tap the title to see how.': 'Och fem stjärnor att vinna: tryck på titeln för att se hur.',   // context: the dialog of the Metropolis; the five icons follow
+  'Five stars to win from now on: tap the title to see how.': 'Nu finns fem stjärnor att vinna: tryck på titeln för att se hur.',   // context: the dialog of the Metropolis; the five icons follow
   'The fastest way to each title, the biggest population and the most stars at once. Tap a city to see its figures.': 'Snabbast till varje titel, störst befolkning och flest stjärnor samtidigt. Tryck på en stad för att se dess rekord.',   // context: under the table of the records
+  // ---------- what a newcomer sees (session U2) ----------
+  'A park near it would help it to grow': 'En park i närheten hjälper det att växa',
+  'A shop near it would help it to grow': 'En affär i närheten hjälper det att växa',
+  'a park or a shop near helps': 'en park eller affär nära hjälper',
+  'it stays small for now': 'förblir litet än så länge',
+  'No road here: it will not work': 'Ingen väg här: det fungerar inte',
+  'This road does not lead to the highway yet: draw it on.': 'Den här vägen når inte motorvägen än: rita den vidare.',
+  'Happiness by the tax': 'Glädje av skatten',
+  'no change': 'som vanligt',
+  'In {n} months fires and floods may come: a fire station and a wall help.': 'Om {n} månader kan bränder och översvämningar komma: en brandstation och en vall hjälper.',
+  'Tap one to make it bigger: {list}': 'Tryck på en byggnad för att göra den större: {list}',
+  'Newcomers find no home': 'Nyinflyttade hittar inget hem',
+  'No free lot by a road': 'Ingen fri tomt vid en väg',
+  'Newcomers find no home, the land is full': 'Inget hem för nya, och marken är full',
+  'Nobody wants the free homes': 'Ingen vill bo i de lediga hemmen',
+  'Residents without work: {n}': 'Invånare utan jobb: {n}',
+  'One of these is done, that is enough:': 'Ett av dem är klart, det räcker:',
+  'And a project:': 'Och ett projekt:',
+  'It can be rebuilt for half the price. A home comes back one level lower.': 'Den kan byggas upp igen för halva priset. Ett hem kommer tillbaka en nivå lägre.',
+  'Rebuild it': 'Bygg upp den igen',
+  'Repair it': 'Reparera den',
+  'buildings it would protect: {n}': 'byggnader den skulle skydda: {n}'
 };

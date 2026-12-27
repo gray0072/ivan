@@ -60,13 +60,12 @@ const Screens = (() => {
   // game. So it is laid out once in the menu, unseen (all in one go, nothing of it is painted).
   function warmUp() {
     if (current !== 'menu') return;
-    const p = panels.milestone, rec = p.querySelector('.msRecord'), was = rec.hidden;
+    const p = panels.milestone;
     document.getElementById('msBigIcon').textContent = MILESTONES.map((m) => m.icon).join('');
     p.style.cssText = 'position:absolute;visibility:hidden';
-    p.hidden = rec.hidden = false;
+    p.hidden = false;
     void p.offsetHeight;
     p.hidden = true;
-    rec.hidden = was;
     p.style.cssText = '';
   }
   setTimeout(warmUp, 600);
@@ -155,28 +154,25 @@ const Screens = (() => {
     document.getElementById('recordsHelp').hidden = !(r.helped && Object.keys(r.helped).length);
   }
 
+  // a new title: its picture, what is new, Continue. What the next title asks for, the newcomers and the levels a building can
+  // be given now stand on the cards that are there for them
   function showMilestone(e) {
     const m = MILESTONES[e.index];
     document.getElementById('msBigIcon').textContent = m.icon;
     document.getElementById('msTitle').textContent = tr('{name} is now a {title}!', { name: city.name, title: tr(m.name) });
-    const [built, ups] = Title.opens(e.index), opened = built.concat(Object.values(TOOL_INFO).filter((d) => d.unlock === e.index));      // Plant trees is a tool, not a building
-    const lines = [];
-    if (opened.length) lines.push(tr('New: {list}', { list: '<b>' + opened.map((d) => tr(d.name)).join(', ') + '</b>' }));
-    if (ups.length) lines.push(tr('Upgrades: {list}', { list: '<b>' + ups.map((l) => tr(l.name)).join(', ') + '</b>' }), tr('Tap a building to upgrade it.'));
-    // what draws people from now on: the title itself, and the attractions it opened
-    lines.push(tr('A {title} is better known: {n} more newcomers every month.', { title: tr(m.name), n: DRAW_FAME[e.index] - DRAW_FAME[e.index - 1] }));
-    const draws = opened.concat(ups).filter((d) => d.draw);
-    if (draws.length) lines.push(tr('New people will also come for: {list}', { list: draws.map((d) => tr(d.name) + ' +' + d.draw).join(', ') }));
-    // what comes after it, so that nobody has to look for it
-    const next = MILESTONES[e.index + 1];
-    if (next) {
-      const names = needsOf(next).map((n) => tr(LEVELS[n.type][n.up].name)).join(', ');
-      const text = { title: tr(next.name), n: number(next.pop), list: names };
-      lines.push(next.all ? tr('Next: {title}, with {n} residents and all of these: {list}.', text) : needsOf(next).length > 1 ? tr('Next: {title}, with {n} residents and one of these: {list}.', text) : tr('Next: {title}, with {n} residents and this: {list}.', text));
+    const box = document.getElementById('msNew'), tools = Toolbar.opens(e.index), grown = Object.keys(BUILDINGS).filter((k) => (BUILDINGS[k].levels || []).some((l) => l.unlock === e.index));
+    box.innerHTML = '';
+    for (const t of tools) {
+      const d = document.createElement('div');
+      d.append(Renderer.toolIcon(t, 52));
+      d.insertAdjacentHTML('beforeend', '<b>' + tr((BUILDINGS[t] || TOOL_INFO[t]).name) + '</b>');
+      box.append(d);
     }
-    if (e.index === STAR_TITLE) lines.push(tr('And five stars to win from now on: tap the title to see how.') + Title.starStrip());
-    document.getElementById('msUnlocks').innerHTML = lines.join('<br>');
-    figures(document.getElementById('milestonePanel'), e);
+    // one line: the fires and floods that begin, the five stars (their pictures over it), else what can grow now
+    if (e.index === STAR_TITLE) box.innerHTML = Title.starStrip();
+    document.getElementById('msLine').textContent = e.index === STAR_TITLE ? tr('Five stars to win from now on: tap the title to see how.')
+      : e.index === DISASTER_MILESTONE ? '🔥 ' + tr('In {n} months fires and floods may come: a fire station and a wall help.', { n: DISASTER_GRACE })
+      : grown.length ? tr('Tap one to make it bigger: {list}', { list: grown.slice(0, 3).map((k) => tr(BUILDINGS[k].name)).join(', ') + (grown.length > 3 ? ' …' : '') }) : '';
     show('milestone');
   }
   // the time it took, the best one, and what keeps a city out of the records

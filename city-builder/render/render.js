@@ -134,7 +134,16 @@ const Renderer = (() => {
       }
       cells[y * w + x] = some && (full || some);
     }
-    return { cells, w, h };
+    // … and pixel by pixel what is painted, without the soft shadows: what a finger points at (render/pick.js)
+    const solid = new Uint8Array(pw * ph);
+    for (let i = 0; i < solid.length; i++) solid[i] = d[i * 4 + 3] > 140 ? 1 : 0;
+    return { cells, w, h, solid, pw, ph };
+  }
+  // is the object's picture painted at this point of the map's picture (world px)?
+  function paintedAt(o, X, Y) {
+    const e = baseSprite(o), { solid, pw, ph } = e.mask;
+    const x = Math.floor((X - (o.x - o.y) * TILE_HW + e.ox) * e.s), y = Math.floor((Y - (o.x + o.y) * TILE_HH + e.oy) * e.s);
+    return x >= 0 && y >= 0 && x < pw && y < ph && solid[y * pw + x] === 1;
   }
   function drawSprite(g, e, u, v) {
     g.drawImage(e.img, (u - v) * TILE_HW - e.ox, (u + v) * TILE_HH - e.oy, e.img.width / e.s, e.img.height / e.s);
@@ -346,6 +355,31 @@ const Renderer = (() => {
       const [x, y] = P(b.x + o.w / 2, b.y + o.h / 2, o.height * 0.35);
       g.beginPath(); g.ellipse(x, y, 10 * o.w, 7 * o.w, 0, 0, Math.PI * 2); g.fill();
     }
+  }
+
+  // The building that is meant (under the mouse, in the Bulldozer's way, or whose card is open): its picture is lit, as far as it
+  // can be seen. The lit picture is a canvas of its own, made again when the building, the zoom or the city changes
+  const LIT = { hand: 'rgba(255,255,255,0.42)', open: 'rgba(255,235,59,0.4)', bulldoze: 'rgba(255,87,34,0.62)' };
+  const litNow = {};                                    // how → { img, key, o, ox, oy, s }
+  function drawLit(b, how) {
+    const o = Scene.objectOf(b);
+    if (!o || !inView(o.x0, o.y0, o.x1, o.y1)) return;
+    const e = standing(o), key = [b.id, e.s, run.rev].join();
+    let lit = litNow[how];
+    if (!lit || lit.key !== key || lit.o !== o) {
+      const img = lit ? lit.img : document.createElement('canvas'), g = img.getContext('2d');
+      img.width = e.img.width; img.height = e.img.height;
+      g.drawImage(e.img, 0, 0);
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = LIT[how];
+      g.fillRect(0, 0, img.width, img.height);
+      // what stands in front stays in front
+      g.globalCompositeOperation = 'destination-out';
+      g.setTransform(e.s, 0, 0, e.s, (e.ox - (o.x - o.y) * TILE_HW) * e.s, (e.oy - (o.x + o.y) * TILE_HH) * e.s);
+      for (const q of Scene.inFront(o.x, o.y, o.x0, o.y0, o.x1, o.y1)) if (q !== o) drawSprite(g, standing(q), q.x, q.y);
+      lit = litNow[how] = { img, key, o, ox: e.ox, oy: e.oy, s: e.s };
+    }
+    drawSprite(c, lit, o.x, o.y);
   }
 
   // ---------- the painted layers ----------
@@ -789,11 +823,27 @@ const Renderer = (() => {
   // the last size is stretched
   const iconImages = new Map();
   let sign = { text: '', ring: '', s: 0, at: 0, e: null };     // the last one of this frame: often a hundred alike follow
-  function icon(b, text, ring) {
+  // where the signs of this picture are, in the order they were drawn: a tap on one means its building
+  const signs = [];
+  let signCount = 0;
+  function noteSign(b, kind, x, y, r) {
+    const n = signs[signCount] || (signs[signCount] = { b: null, kind: '', x: 0, y: 0, r: 0 });
+    signCount++;
+    n.b = b; n.kind = kind; n.x = x; n.y = y; n.r = r;
+  }
+  function signAt(sx, sy) {
+    const x = sx * dpr, y = sy * dpr;
+    for (let i = signCount - 1; i >= 0; i--) { const n = signs[i]; if (Math.hypot(n.x - x, n.y - y) <= n.r) return n; }
+    return null;
+  }
+  function icon(b, text, ring, about = 'mark') {
     const d = def(b);
-    const x = (b.x - b.y + (d.w - d.h) / 2) * TILE_HW, y = (b.x + b.y + (d.w + d.h) / 2) * TILE_HH - Scene.heightOf(b) - 14;
+    iconAt((b.x - b.y + (d.w - d.h) / 2) * TILE_HW, (b.x + b.y + (d.w + d.h) / 2) * TILE_HH - Scene.heightOf(b) - 14, b, text, ring, about);
+  }
+  function iconAt(x, y, b, text, ring, about) {
     const s = Math.round(clamp(16 / cam.zoom, 10, 40) * cam.zoom * dpr), r = Math.ceil(s * 0.85) + 1;
     if (!inView(x - r / screen.k, y - r / screen.k, x + r / screen.k, y + r / screen.k)) return;
+    noteSign(b, about, x * screen.k + screen.tx, y * screen.k + screen.ty, s * 0.82);
     const same = sign.at === clock && sign.text === text && sign.ring === ring && sign.s === s;
     const kind = same ? '' : 'icon:' + text + ring, key = kind + s;
     let e = same ? sign.e : cache.get(key);
@@ -827,8 +877,9 @@ const Renderer = (() => {
     c.setTransform(screen.k, 0, 0, screen.k, screen.tx, screen.ty);
   }
   function drawIcons(view) {
-    if (!Scene.marked.length && !Scene.full.length && !view.overlay && !view.asks) return;
+    if (!Scene.marked.length && !Scene.full.length && !Scene.loose.length && !view.overlay && !view.asks) return;
     c.setTransform(1, 0, 0, 1, 0, 0);
+    for (const [x, y] of Scene.loose) iconAt((x - y) * TILE_HW, (x + y + 1) * TILE_HH - 8, { x, y }, '🚧', '#fb8c00', 'road');
     for (const b of Scene.marked) {
       if (b.fire) continue;
       if (!b.connected && needsRoad(b)) icon(b, '🚧', '#e53935');
@@ -842,9 +893,9 @@ const Renderer = (() => {
       icon(b, h >= 70 ? '😀' : h >= 50 ? '🙂' : h >= MOVE_IN_HAPPINESS ? '😐' : '☹️', h >= 70 ? '#43a047' : h >= 50 ? '#9ccc65' : h >= MOVE_IN_HAPPINESS ? '#fdd835' : '#e53935');
     }
     // the residents who wish for something (ui/wishes.js)
-    if (view.asks && !view.overlay) for (const [b, face] of view.asks.list) if (!b.fire && !b.damaged && !b.ruin) icon(b, face, '#ec407a');
+    if (view.asks && !view.overlay) for (const [b, face] of view.asks.list) if (!b.fire && !b.damaged && !b.ruin) icon(b, face, '#ec407a', 'wish');
     // a service with far more visitors than places: also with the faces, it is why they are sad
-    for (const b of Scene.full) if (!b.fire && !b.damaged && !b.ruin) icon(b, '👥', '#fb8c00');
+    for (const b of Scene.full) if (!b.fire && !b.damaged && !b.ruin) icon(b, '👥', '#fb8c00', 'full');
     c.setTransform(screen.k, 0, 0, screen.k, screen.tx, screen.ty);
   }
 
@@ -892,10 +943,10 @@ const Renderer = (() => {
   // everything the picture depends on but the time: equal keys give equal pictures
   function viewKey(v) {
     const g = v.ghost, l = v.line, h = v.hover;
-    return [cam.x, cam.y, cam.zoom, cv.width, cv.height, run.rev, v.tool, v.overlay, v.selected ? v.selected.id : '', h ? h.x + ',' + h.y : '',
-      g ? (g.b ? g.b.id : '') + g.type + ',' + g.x + ',' + g.y + ',' + g.ok : '', l ? l.tool + ',' + l.tiles[0] + ',' + l.tiles[l.tiles.length - 1] + ',' + l.tiles.length + ',' + l.steps.length : '', v.asks ? v.asks.key : ''].join();
+    return [cam.x, cam.y, cam.zoom, cv.width, cv.height, run.rev, v.tool, v.overlay, v.mark ? v.mark.id : '', v.selected ? v.selected.id : '', h ? h.x + ',' + h.y : '',
+      g ? (g.b ? g.b.id : '') + g.type + ',' + g.x + ',' + g.y + ',' + g.ok + g.noRoad : '', l ? l.tool + ',' + l.tiles[0] + ',' + l.tiles[l.tiles.length - 1] + ',' + l.tiles.length + ',' + l.steps.length : '', v.asks ? v.asks.key : ''].join();
   }
-  // view: { tool, hover {x,y}, ghost {type, x, y, ok, b: the building being moved}, line {tool, tiles, steps}, smoked: the houses in the smoke of a factory's ghost, bare { list: the buildings no fire station would come to }, selected, overlay, asks {key, list of [building, face]} }
+  // view: { tool, hover {x,y}, mark: the building under the mouse or in the Bulldozer's way, ghost {type, x, y, ok, b: the building being moved}, line {tool, tiles, steps}, smoked: the houses in the smoke of a factory's ghost, bare { list: the buildings no fire station would come to }, selected, overlay, asks {key, list of [building, face]} }
   // Draws the map when it would look different from what is on the canvas; returns false when there was nothing to do.
   function draw(view) {
     const now = performance.now();
@@ -913,6 +964,7 @@ const Renderer = (() => {
     drawnRev = run.rev; wasLate = late;
     if (late && busy) { waiting = true; return false; }
     drawnKey = key; drawnTime = run.time; drawnAt = now;
+    signCount = 0;
     waiting = false;
     hold = ++clock;
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -944,7 +996,7 @@ const Renderer = (() => {
       drawReach(d, view.ghost.x, view.ghost.y);
       const tiles = [];
       for (let y = view.ghost.y; y < view.ghost.y + d.h; y++) for (let x = view.ghost.x; x < view.ghost.x + d.w; x++) tiles.push([x, y]);
-      fillTiles(tiles, view.ghost.ok ? 'rgba(80,220,100,0.45)' : 'rgba(240,70,60,0.5)');
+      fillTiles(tiles, view.ghost.noRoad ? 'rgba(255,150,0,0.6)' : view.ghost.ok ? 'rgba(80,220,100,0.45)' : 'rgba(240,70,60,0.5)');
     }
     if (view.line) {
       const okSet = new Set(view.line.steps.map((s) => s.x + ',' + s.y));
@@ -956,6 +1008,8 @@ const Renderer = (() => {
     c.setTransform(1, 0, 0, 1, 0, 0);
     copyLayer(layers.objects.img, k, tx, ty);
     c.setTransform(k, 0, 0, k, tx, ty);
+    if (view.selected) drawLit(view.selected, 'open');
+    if (view.mark && view.mark !== view.selected) drawLit(view.mark, view.tool === 'bulldoze' ? 'bulldoze' : 'hand');
     drawMovers();
     drawSky();
     if (view.bare) drawBare(view.bare.list);
@@ -964,9 +1018,12 @@ const Renderer = (() => {
     if (cheers) drawCheers(now);
     if (view.ghost) {
       const g = view.ghost;
-      c.globalAlpha = g.ok ? 0.75 : 0.45;
+      c.globalAlpha = g.ok ? 0.9 : 0.5;
       drawSprite(c, g.b ? buildingSprite(g.type, g.b.level, g.b.variant, false, g.b.up, g.b.closed) : buildingSprite(g.type, 1, g.type === 'beach' ? beachLook(g.x, g.y) : 0, false), g.x, g.y);
       c.globalAlpha = 1;
+      // its lot, over everything: seen also between towers
+      const d = g.b ? def(g.b) : BUILDINGS[g.type];
+      outline(g.x, g.y, d.w, d.h, g.noRoad ? '#ffa726' : g.ok ? '#69f07f' : '#ff5a4a', 2.5);
     }
     restMs += (performance.now() - now - painted - restMs) * 0.1;
     return true;
@@ -1009,5 +1066,5 @@ const Renderer = (() => {
   // the screen point of a map point (for the price tip next to a ghost)
   function mapToScreen(u, v, z = 0) { const [X, Y] = P(u, v, z); return toScreen(X, Y); }
 
-  return { cam, resize, draw, cheer, tileAt, screenToMap, mapToScreen, panBy, zoomAt, centerOn, toolIcon, get width() { return W; }, get height() { return H; } };
+  return { cam, resize, draw, cheer, tileAt, toWorld, paintedAt, signAt, screenToMap, mapToScreen, panBy, zoomAt, centerOn, toolIcon, get width() { return W; }, get height() { return H; } };
 })();

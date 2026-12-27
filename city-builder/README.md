@@ -26,9 +26,9 @@ Open [index.html](index.html) in a browser. There is no build step and no server
 - Every building but a park and a beach needs a **road** that leads to the **highway** on the left edge of the map. A building without one shows a 🚧 sign. Over water a road becomes a bridge. A new city starts with three **first steps** on the screen; tap one to pick its tool.
 - **Newcomers:** the number next to the population says how many people want to move in every month. Free jobs, happy residents, a bigger title and attractions (the town hall, a stadium, a university, a zoo, an airport) bring more of them. Tap it to see why they come and what to do next. Build homes for them: without a free one they drive on.
 - **Houses** fill up with residents, the happiest houses first. About a third of them work in **shops**, **factories** and the city's services. Too few jobs make everyone unhappy.
-- **Happiness:** parks, shops, schools, a clinic, a stadium, a zoo, an amusement park and a fire station nearby make a house happier, and a TV tower every house of the city. The land helps too: homes by the **water** or near at least four **trees** are happier. Hold the House tool and the map shows where a house would be happy. From a Town on you can build a **beach** on the shore, and from a Village on you can **plant trees**: in a year they are a grove. Factory smoke, airport noise, unemployment and high taxes make it sadder. Tap a house to see what its happiness is made of, or press 😊 to see a face over every house. A ☹️ over a house means that nobody wants to move in: its card says why and what helps.
+- **Happiness:** parks, shops, schools, a clinic, a stadium, a zoo, an amusement park and a fire station nearby make a house happier, and a TV tower every house of the city. The land helps too: homes by the **water** or near at least four **trees** are happier. Hold the House tool and the map shows where a house would be happy. From a Town on you can **plant trees** (in a year they are a grove), and from a City on you can build a **beach** on the shore. Factory smoke, airport noise, unemployment and high taxes make it sadder. Tap a house to see what its happiness is made of, or press 😊 to see a face over every house. A ☹️ over a house means that nobody wants to move in: its card says why and what helps.
 - **Upgrades:** tap a building to open its card. Once the city is big enough, most buildings can be upgraded there to better versions on the same spot: a shop into a **Shopping Mall** (many more jobs) and then a **Department Store**, a factory into a **Modern Factory** (twice the jobs, much less smoke) and a **High-Tech Plant** (no smoke at all), an office into an **Office Tower** and a **Skyscraper**, the harbour into a **Container Port**, a hotel into a **Grand Hotel**, a park into a **Big Park** and a **City Garden**, a fire station into a **Helicopter Fire Station**, a school into a **University**, a clinic into a **Hospital**, a stadium into an **Arena**, an airport into an **International Airport**, and the Village Hall into the **Town Hall** and the **City Hall**.
-- **Crowds:** a park, a shop, a school, a clinic and a stadium have room for only so many visitors. When a 👥 sign stands over one, it is too crowded and makes people less happy than it could: upgrade it, or build one more nearby. People in big houses expect more than those in cottages.
+- **Crowds:** from the Town on a park, a shop, a school, a clinic and a stadium have room for only so many visitors. When a 👥 sign stands over one, it is too crowded and makes people less happy than it could: upgrade it, or build one more nearby. People in big houses expect more than those in cottages.
 - A full house with happy residents grows: a cottage into a house after three months, a house into an apartment block after six months. For that its residents must be happier still, and it needs a school nearby. An apartment block (40 residents) grows into a **tower** (100 residents) after nine months, but only near a working **Hospital**, and its people expect the most of all. Each hospital raises one tower every four months. The card of a block says what it still needs.
 - **Tall or wide:** where you put the hospital, there your centre will be: before you build a clinic you see how many blocks near it may become towers. Or build bridges and a second town over the river. Both ways lead to the Capital: a tall city needs far fewer streets, but better parks and shops; a wide one is ready a little sooner. A tower stays a tower, even without its hospital.
 - **Money:** every month residents and businesses pay taxes and you pay upkeep for roads, parks and services. Tap the money to open the budget and move the tax slider: it shows the money, the happiness and the newcomers each tax brings. Higher taxes bring more money but make people less happy, and in a big city not everybody pays what is over 9 %.
@@ -40,9 +40,9 @@ Open [index.html](index.html) in a browser. There is no build step and no server
 
   | Title | Residents | Project | Opens |
   |---|---|---|---|
-  | Village | 50 | — | Village Hall, School, Fire Station, Embankment, Plant trees, Big Park |
-  | Town | 300 | a School | Harbour, Beach, Clinic, Stadium, University, Town Hall, Shopping Mall, Modern Factory, Helicopter Fire Station |
-  | City | 1 500 | a Stadium or a University | Office, Hotel, Amusement Park, Zoo, TV Tower, Hospital, Airport, Arena, City Garden |
+  | Village | 50 | — | Village Hall, School, Big Park |
+  | Town | 300 | a School | Harbour, Clinic, Fire Station, Embankment, Plant trees, Stadium, University, Town Hall, Shopping Mall, Modern Factory, Helicopter Fire Station |
+  | City | 1 500 | a Stadium or a University | Office, Hotel, Amusement Park, Zoo, TV Tower, Beach, Hospital, Airport, Arena, City Garden |
   | Big City | 4 500 | an Amusement Park, a Zoo or a TV Tower | Office Tower, High-Tech Plant, Container Port, Grand Hotel, Department Store |
   | Metropolis | 9 500 | an Airport or an Arena | City Hall, Skyscraper, International Airport |
   | **Capital** | 14 500 | the City Hall, the Amusement Park, the Zoo and the TV Tower | fireworks! |
@@ -61,7 +61,7 @@ Open [index.html](index.html) in a browser. There is no build step and no server
 
 **Mouse and keyboard:**
 
-- Pick a tool in the toolbar at the bottom, then **click** the map to build. A ghost shows where the building will stand (green if it fits, red if not) and how much it costs.
+- Pick a tool in the toolbar at the bottom, then **click** the map to build. A ghost shows where the building will stand (green if it fits, red if not, orange if it would have no road) and how much it costs.
 - **Drag** with the Road, Embankment or Bulldozer tool to draw a whole line.
 - With no tool, **click** a building to see its card. **Drag** the map to move it.
 - **Right drag** or the **arrow keys** move the map; the **mouse wheel** zooms.
@@ -69,7 +69,7 @@ Open [index.html](index.html) in a browser. There is no build step and no server
 - **Space** stops and restarts time; **+** / **−** change the speed (⏸ ▶ ▶▶ ▶▶▶). You can build while time is stopped.
 - **Esc** drops the tool or closes a card; with nothing open it pauses the game.
 
-**Phone and tablet:** the game goes fullscreen when you start. **Tap** to build or to open a building's card. **Drag with one finger** to move the map, or to draw a line with the Road, Embankment or Bulldozer tool. **Pinch with two fingers** to zoom (two fingers always move the map). Buildings bigger than one tile show a ghost first, and you build them with the **✔** button. The same button moves a building.
+**Phone and tablet:** the game goes fullscreen when you start. **Tap** to build or to open a building's card. **Drag with one finger** to move the map, or to draw a line with the Road, Embankment or Bulldozer tool. **Pinch with two fingers** to zoom (two fingers always move the map). Buildings bigger than one tile show a ghost first, and you build them with the **✔** button. The same button moves a building. The Bulldozer marks a building with the first tap and pulls it down with the second.
 
 ## Difficulty
 
@@ -79,7 +79,7 @@ Pick a difficulty on the start screen or when you start a new city. It is rememb
 - **Medium**: $5 000 to start, some fires and a flood about every two years. The region helps after four months in debt and leaves $1 500.
 - **Hard**: $3 500 to start, fewer newcomers, taxes bring 15 % less, upkeep costs 20 % more, fires twice as often and a flood almost every spring. The region helps after three months in debt, but leaves only $500, and for two years fewer people come.
 
-Fires and floods start only once the city is a Village. A village of 40 buildings sees a fire about every two years on Easy, every year on Medium and every six months on Hard; a big city almost every month, but with fire stations you hardly notice.
+Fires and floods start half a year after the city becomes a Town, so there is time to build a fire station; a village has none. A town of 40 buildings sees a fire about every two years on Easy, every year on Medium and every six months on Hard; a big city almost every month, but with fire stations you hardly notice.
 
 ## Sound
 

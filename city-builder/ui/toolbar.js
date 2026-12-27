@@ -2,8 +2,9 @@
 
 // City Builder — the build toolbar at the bottom: a button per tool with its picture, name, price
 // and keyboard key. Road and Bulldozer stand at its two ends for good; between them the others in their fixed order, a thin
-// line between two parts (TOOL_PARTS, data/buildings.js): what the city has and, greyed with 🔒 in its own place, what its
-// next title opens (a tool that opens later still is not shown). A building of which there is one per city leaves the bar
+// line between two parts (TOOL_PARTS, data/buildings.js: what a title opens stands on the right of what was there, so no tool
+// ever moves): what the city has and, greyed with 🔒, what its next title opens (a tool that opens later still is not shown;
+// on a phone held upright, where four fit, none that is locked is). A building of which there is one per city leaves the bar
 // while it stands. When they do not all fit, the middle scrolls (a finger, the wheel) between two arrows with room of their
 // own, a sign on a touch screen, a button for a mouse. After a title the bar goes to the first new tool and the new ones pulse
 // (showNew). game.js reads Toolbar.tool and is told about a pick through Toolbar.onPick.
@@ -14,6 +15,8 @@ const Toolbar = (() => {
   bar.id = 'tools';
   const buttons = {};
   const shown = {};       // tool → what its button shows now
+  const upright = window.matchMedia('(max-width: 500px) and (orientation: portrait)');
+  upright.addEventListener('change', () => refresh());
   let tool = null;
   let built = false;
   // the arrows at the two edges of the part that scrolls, shown while tools are out of sight there
@@ -44,7 +47,7 @@ const Toolbar = (() => {
   function info(t) { return BUILDINGS[t] || TOOL_INFO[t]; }
   function price(t) {
     if (t === 'road') return money(ROAD_PRICE);
-    if (t === 'bulldoze') return '+' + Math.round(DEMOLISH_REFUND * 100) + ' %';     // what a building gives back
+    if (t === 'bulldoze') return '\u00a0';             // the building it is held over says what comes back
     return money(info(t).price);
   }
 
@@ -72,15 +75,15 @@ const Toolbar = (() => {
   }
 
   function pick(t, fromClick) {
-    if (t && city && taken(t)) { Hud.showBanner(tr('The city has one already')); Sfx.error(); return; }
+    if (t && city && taken(t)) { Hud.showBanner(tr('The city has one already'), true); Sfx.error(); return; }
     if (t && city && !unlocked(t)) {
-      Hud.showBanner(tr('{tool} opens when the city becomes a {title}', { tool: tr(info(t).name), title: tr(MILESTONES[info(t).unlock].name) }));
+      Hud.showBanner(tr('{tool} opens when the city becomes a {title}', { tool: tr(info(t).name), title: tr(MILESTONES[info(t).unlock].name) }), true);
       Sfx.error();
       return;
     }
     if (t && city && noShore(t)) {
       const { w, h } = BUILDINGS[t];
-      Hud.showBanner(tr('No free place {w} × {h} on the shore: move or sell something there.', { w, h }));
+      Hud.showBanner(tr('No free place {w} × {h} on the shore: move or sell something there.', { w, h }), true);
       Sfx.error();
       return;
     }
@@ -98,7 +101,7 @@ const Toolbar = (() => {
     if (tool && taken(tool)) { pick(null); return; }        // it has just been built
     for (const t of TOOLS) {
       const b = buttons[t], d = info(t);
-      const locked = !unlocked(t), later = locked && d.unlock > city.milestone + 1 || taken(t), poor = !locked && t !== 'bulldoze' && (info(t).price || 0) > city.money;
+      const locked = !unlocked(t), later = locked && (upright.matches || d.unlock > city.milestone + 1) || taken(t), poor = !locked && t !== 'bulldoze' && (info(t).price || 0) > city.money;
       const full = !later && !!BUILDINGS[t] && noShore(t);      // no place for it: said before the player saves for it
       const now = [tool === t, locked, later, poor, full, tr(d.name), tr(d.desc)].join();
       if (shown[t] === now) continue;
@@ -122,10 +125,13 @@ const Toolbar = (() => {
     showMore();
   }
 
+  // the tools a title opens, in their order
+  function opens(index) { return TOOL_PARTS.flat().filter((t) => info(t).unlock === index); }
+
   // after a title: the bar goes to the first tool it opened, and the new ones pulse for a while
   function showNew() {
     refresh();
-    const fresh = TOOL_PARTS.flat().filter((t) => info(t).unlock === city.milestone && !taken(t));
+    const fresh = opens(city.milestone).filter((t) => !taken(t));
     for (const e of bar.children) e.classList.remove('fresh');
     if (!fresh.length) return;
     void bar.offsetWidth;                                    // the pulse starts again
@@ -139,5 +145,5 @@ const Toolbar = (() => {
     return TOOLS.find((t) => info(t).key === k) || null;
   }
 
-  return { build, pick, refresh, showNew, toolForKey, onPick: () => {}, get tool() { return tool; }, set visible(on) { root.hidden = !on; showMore(); } };
+  return { build, pick, refresh, showNew, opens, toolForKey, onPick: () => {}, get tool() { return tool; }, set visible(on) { root.hidden = !on; showMore(); } };
 })();

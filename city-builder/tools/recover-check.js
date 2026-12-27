@@ -144,7 +144,9 @@ function advice(s) {
   // people want to come, there is no money for a home and most of the work stands empty: the factory that smokes on the most homes goes
   if (g.homesShort() && g.city.money < g.BUILDINGS.house.price * 2 && st.jobs > st.workforce * 3 + 60) away(s, of(g, 'factory').sort((a, b) => g.homesInReach(b).length - g.homesInReach(a).length).slice(0, 1));
   if (g.homesShort() && !put(s, 'house', 4) && g.city.money > g.BUILDINGS.house.price + 8 * g.ROAD_PRICE && newStreet(s)) put(s, 'house', 4);
-  if (st.jobs - st.workforce < 8 && !put(s, 'factory', 1, true) && !put(s, 'shop', 1)) {
+  const work = () => put(s, 'factory', 1, true) || put(s, 'shop', 1);
+  // (no lot is left for work: the line of a stall says so and gives the road, sim/stall.js)
+  if (st.jobs - st.workforce < 8 && !work() && !(st.jobs < st.workforce && g.city.money > g.BUILDINGS.shop.price + s.reserve + 8 * g.ROAD_PRICE && newStreet(s) && work())) {
     // no money for a shop: the empty homes give theirs back (not while a repair would bring the work back, nor while
     // everybody has work: a small town sold its homes for spare jobs and needed four years to build them again)
     if (st.jobs <= st.workforce && !g.damagedBuildings().some((b) => g.def(b).jobs)) away(s, of(g, 'house').filter((h) => !h.residents && !h.away && !h.damaged).slice(-Math.ceil((g.BUILDINGS.shop.price + 100 - g.city.money) / 50)));

@@ -63,6 +63,7 @@ function placeBuilding(type, x, y) {
     city.terrain[i] = T_GRASS;
     run.occ[i] = b.id;
   }
+  keepSafe(b);
   city.buildings.push(b);
   run.byId.set(b.id, b);
   city.money -= c.cost;
@@ -214,6 +215,7 @@ function upgrade(b) {
   if (!c.ok) { refuse(c); return false; }
   city.money -= c.cost;
   b.up++;
+  keepSafe(b);
   run.happyDirty = true;
   GameEvents.emit('upgraded', { b, cost: c.cost });
   return true;
@@ -286,6 +288,7 @@ function raise(b) {
   b.sadMonths = 0;
   b.happyMonths = b.type === 'house' ? Math.max(Math.floor(GROW_AFTER[b.level] / 2), GROW_AFTER[b.level] - 3) : 0;   // it grows back sooner than a new one, within RETURN_MONTHS
   b.builtAt = -1;                              // half the price was paid: an undo must not give the whole price
+  keepSafe(b);
 }
 function rebuild(list) {
   const p = affordable(list.filter((b) => b.ruin), rebuildCost);

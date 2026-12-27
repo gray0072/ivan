@@ -1,8 +1,8 @@
 'use strict';
 
 // City Builder — the People card (a tap on the population): how many people want to move in every month
-// and why (cityDraw in sim/city.js), with the one thing to do about it first; and the banner, at most once
-// a year, when they find no home or hardly anybody comes. game.js opens it and gives it onPick, onShowFaces and onShow.
+// and why (cityDraw in sim/city.js), with the one thing to do about it first. (While they find no home or no work the line of
+// ui/steps.js says so.) game.js opens it and gives it onPick, onShowFaces and onShow.
 
 const People = (() => {
   const card = document.getElementById('people');
@@ -94,22 +94,6 @@ const People = (() => {
     else if (b.dataset.act === 'clinicShow') { const full = outOfRoom(); if (full && full.clinic) People.onShow(full.clinic); }
     else if (b.dataset.act === 'hall') { if (standing('hall')) People.onShow(standing('hall'), true); }
     else if (b.dataset.act !== 'close') People.onPick(b.dataset.act);
-  });
-
-  // the banner: each of the two at most once a year of a city's life
-  let told = {};
-  function tell(kind, text) {
-    const key = city.seed + ':' + kind;
-    if (told[key] !== undefined && city.month >= told[key] && city.month < told[key] + MONTHS_PER_YEAR) return;
-    told = Object.assign({}, told, { [key]: city.month });
-    Hud.showBanner(text);
-  }
-  GameEvents.on('newcomers', () => {
-    if (!city.buildings.some((b) => b.type === 'house' && b.connected)) return;
-    const idle = city.stats.workforce > city.stats.employed;
-    if (homesShort() && !freeHomes().sad) tell('full', tr('People want to move in, but every home is full.'));
-    else if (homesShort()) tell('none', tr('Nobody wants to live in the free homes: they are too unhappy.'));
-    else if (city.stats.thin) tell('none', idle ? tr('Hardly anybody moves in: there is no work. Build a shop or a factory.') : tr('Hardly anybody moves in: the residents are not happy.'));
   });
 
   function open() { lastHtml = ''; card.hidden = false; render(); }

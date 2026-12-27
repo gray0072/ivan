@@ -18,7 +18,7 @@ const TEXT_RU = {
   'Residents move into <b>houses</b>, work in <b>shops</b> and <b>factories</b> and pay taxes every month. Parks, shops and schools make them happy; factory smoke and too few jobs make them sad. Happy full houses grow bigger.': 'Жители заселяются в <b>дома</b>, работают в <b>магазинах</b> и на <b>фабриках</b> и каждый месяц платят налоги. Парки, магазины и школы их радуют, а дым фабрик и нехватка работы огорчают. Полные дома со счастливыми жителями растут.',
   'Tap a building to open its card. Once the city is big enough, most buildings can be <b>upgraded</b> there: a shop into a shopping mall, a fire station into one with a helicopter, a school into a university, and more.': 'Нажми на здание, чтобы открыть его карточку. Когда город подрастёт, большинство зданий там можно <b>улучшить</b>: магазин — в торговый центр, пожарную часть — в часть с вертолётом, школу — в университет, и не только.',
   '<b>Mouse:</b> left click builds, drag draws roads, right drag or the arrow keys move the map, the wheel zooms. Keys: R road, H house, S shop, F factory, P park, B bulldozer, Space stops time, Esc pause.': '<b>Мышь:</b> левый щелчок строит, перетаскивание рисует дороги, правая кнопка или стрелки двигают карту, колесо приближает. Клавиши: R дорога, H дом, S магазин, F фабрика, P парк, B бульдозер, пробел останавливает время, Esc пауза.',
-  '<b>Phone and tablet:</b> the game goes fullscreen. Tap to build, drag with one finger to move the map (or to draw a road with the road tool), pinch with two fingers to zoom. Big buildings ask for a ✔ before they are built.': '<b>Телефон и планшет:</b> игра открывается на весь экран. Нажми, чтобы строить, веди одним пальцем, чтобы двигать карту (или рисовать дорогу, если выбрана дорога), своди и разводи два пальца, чтобы приблизить. Большие здания строятся только после ✔.',
+  '<b>Phone and tablet:</b> the game goes fullscreen. Tap to build, drag with one finger to move the map (or to draw a road with the road tool), pinch with two fingers to zoom. Big buildings ask for a ✔ before they are built, and the Bulldozer before it takes a building.': '<b>Телефон и планшет:</b> игра открывается на весь экран. Нажми, чтобы строить, веди одним пальцем, чтобы двигать карту (или рисовать дорогу, если выбрана дорога), своди и разводи два пальца, чтобы приблизить. Большие здания строятся только после ✔, и бульдозер сносит здание тоже только после ✔.',
   '🏆 Records': '🏆 Рекорды',
   'Easy': 'Лёгкая',
   'Medium': 'Средняя',
@@ -142,9 +142,6 @@ const TEXT_RU = {
   '⏸ Paused': '⏸ Пауза',
   'Main Menu': 'Главное меню',
   '{name} is now a {title}!': 'Новое звание города {name}: {title}!',
-  'New: {list}': 'Открыто: {list}',
-  'Upgrades: {list}': 'Улучшения: {list}',
-  'Tap a building to upgrade it.': 'Нажми на здание, чтобы улучшить его.',
   'It took': 'Понадобилось',
   'Best ({difficulty})': 'Рекорд ({difficulty})',
   '🏆 New record!': '🏆 Новый рекорд!',
@@ -156,12 +153,8 @@ const TEXT_RU = {
   // ---------- messages ----------
   '🔥 A fire, and no fire station near! It may jump to the next building.': '🔥 Пожар, а пожарной части рядом нет! Огонь может перекинуться на соседний дом.',
   'A building burned down. Build a fire station nearby!': 'Здание сгорело. Построй рядом пожарную часть!',
-  '🚒 The firefighters put the fire out!': '🚒 Пожарные потушили огонь!',
-  '🚁 The fire helicopter put the fire out!': '🚁 Пожарный вертолёт потушил огонь!',
-  '{name} is ready!': '{name} — готово!',
   'The water has gone down. Repair the damaged buildings.': 'Вода спала. Почини повреждённые здания.',
   'The water has gone down. Nothing was damaged!': 'Вода спала. Ничего не пострадало!',
-  '🏢 A house grew into an apartment block!': '🏢 Дом вырос в многоэтажку!',
   'Cheat: the city is a {title}': 'Чит: звание города — {title}',
   'Cheat: +$10 000': 'Чит: +$10 000',
   'Cheat: a fire': 'Чит: пожар',
@@ -191,10 +184,6 @@ const TEXT_RU = {
   'Free homes': 'Свободные дома',
   'Nobody wants to live there': 'Тут жить не хотят',
   '{n} places': 'мест: {n}',
-  'People want to move in, but every home is full.': 'Люди хотят переехать сюда, но все дома заняты.',
-  'Nobody wants to live in the free homes: they are too unhappy.': 'В свободных домах никто не хочет жить: там слишком грустно.',
-  'A {title} is better known: {n} more newcomers every month.': 'Звание «{title}» привлекает людей: новых жителей в месяц больше на {n}.',
-  'New people will also come for: {list}': 'Ещё людей привлекут: {list}',
   'This city was started under the old rules, so it doesn\'t count for the records.': 'Этот город начат по старым правилам, поэтому он не идёт в рекорды.',
   // ---------- the first steps, a house nobody wants, the upgrade's table, the tax's effect ----------
   'Close': 'Закрыть',
@@ -220,7 +209,6 @@ const TEXT_RU = {
   'Upkeep a month': 'Расход в месяц',
   'At {n} %:': 'При налоге {n} %:',   // context: n: the tax; the lines under it say what this tax does
   'Money every month': 'Денег каждый месяц',
-  'Happiness of every house': 'Счастье каждого дома',
   'Left over': 'Осталось',   // context: last month's taxes minus upkeep
   // ---------- more things a mistake is put right with: the words of the chips, the way-out card (ui/wayout.js) and the building card ----------
   'More money at the start, more newcomers, higher taxes, cheaper upkeep, and disasters are rare. After {n} months in debt the region helps.': 'Больше денег на старте, больше новых жителей, выше налоги, дешевле содержание, беды редко. Если город в долгах, область поможет через {n} мес.',
@@ -241,9 +229,7 @@ const TEXT_RU = {
   'Repaired: {n} of {all}. {cost} more for the rest.': 'Починено: {n} из {all}. На остальное нужно ещё {cost}.',
   'Rebuilt: {n}': 'Восстановлено: {n}',
   'Rebuilt: {n} of {all}. {cost} more for the rest.': 'Восстановлено: {n} из {all}. На остальное нужно ещё {cost}.',
-  'It stands in its new place.': 'Теперь оно на новом месте.',
   'Closed: no upkeep until it opens again.': 'Закрыто: содержание не платим, пока не откроешь снова.',
-  'Open again!': 'Снова открыто!',
   'The tax is now {n} %.': 'Теперь налог {n} %.',
   'Move the factory': 'Перенести фабрику',
   'Residents who wait for it: {n}. Months left: {m}.': 'Жителей ждут этот дом: {n}. Осталось месяцев: {m}.',   // context: it: the burnt house; they come back when it is rebuilt in time
@@ -268,8 +254,6 @@ const TEXT_RU = {
   'It comes back as: {name}.': 'Здесь снова будет: {name}.',   // context: name: a cottage, a house or an apartment block
   'It comes back as it was, for half the price.': 'Будет как раньше, за полцены.',
   'Built this month: Undo gives the whole price back.': 'Построено в этом месяце: отмена вернёт всю цену.',
-  'Hardly anybody moves in: there is no work. Build a shop or a factory.': 'Почти никто не приезжает: нет работы. Построй магазин или фабрику.',
-  'Hardly anybody moves in: the residents are not happy.': 'Почти никто не приезжает: жители недовольны.',
   'The region had to help': 'Городу помогла область',   // context: a line of the newcomers' sum: fewer come
   'Some always come by the highway': 'Кто-то всегда приезжает по шоссе',
   'In debt: {cost}': 'Долг: {cost}',
@@ -330,7 +314,6 @@ const TEXT_RU = {
   'still in the water\'s reach: {n} of {all}': 'вода всё ещё дойдёт до {n} из {all}',
   'no flood gets past it': 'вода через неё не пройдёт',
   'Build a fire station here': 'Построить тут пожарную часть',
-  'it covers {n} of {all}': 'защитит {n} из {all}',
   'Move: {name}': 'Перенести: {name}',
   'houses in its smoke: {n}': 'домов в её дыму: {n}',
   'homes without a road: {n}': 'домов без дороги: {n}',
@@ -397,7 +380,6 @@ const TEXT_RU = {
   // ---------- the Next title card, the line under the HUD ----------
   'needs a project': 'нужен проект',   // context: in the title chip: the residents are there, only the building the next title asks for is missing
   'Next title: {title}': 'Следующее звание: {title}',
-  'And this:': 'И ещё это:',   // context: the next title asks for the residents and for this building
   'And one of these, you choose:': 'И одно из этого, на твой выбор:',
   'And all of these:': 'И всё это:',
   'Enough residents.': 'Жителей хватает.',
@@ -428,9 +410,6 @@ const TEXT_RU = {
   'The city has one already': 'В городе это уже есть',
 
   // ---------- the dialog of a title, the end of the game ----------
-  'Next: {title}, with {n} residents and this: {list}.': 'Дальше — {title}. Нужно жителей: {n}, и ещё: {list}.',
-  'Next: {title}, with {n} residents and one of these: {list}.': 'Дальше — {title}. Нужно жителей: {n}, и что-то одно: {list}.',
-  'Next: {title}, with {n} residents and all of these: {list}.': 'Дальше — {title}. Нужно жителей: {n}, и всё это: {list}.',
   '{name} is the Capital!': '{name} — столица!',
   'It began with a road from the highway. Today {n} people live here.': 'Всё началось с дороги от шоссе. Сегодня жителей здесь: {n}.',
   'Homes': 'Жилые дома',   // context: a figure of the finished city: how many houses it has
@@ -564,13 +543,10 @@ const TEXT_RU = {
   'Happiness of a house here: {n}': 'Счастье дома на этом месте: {n}',
   'A house here: very happy': 'Дом здесь: очень счастлив',
   'happy': 'счастлив',
-  'it does not grow': 'не вырастет',
   'nobody moves in': 'никто не въедет',
   'A university is near': 'Университет рядом',
   'It can stand here, on the shore': 'Можно построить здесь, на берегу',
   'Houses that would lose their trees: {n}': 'Домов, которые лишатся деревьев: {n}',
-  '🌊 Spring flood! The water is rising.': '🌊 Весеннее половодье! Вода поднимается.',
-  '🌊 The water is rising: a flood next month.': '🌊 Вода прибывает: наводнение через месяц.',
   '🌊 The water is over the shore!': '🌊 Вода вышла на берег!',
   '🌊 The water rises next month. Nothing is in its way.': '🌊 Вода поднимется через месяц. Опасности нет.',
   'A flood next month! In danger: {n}': 'Через месяц наводнение! Под угрозой: {n}',
@@ -584,8 +560,8 @@ const TEXT_RU = {
   '{cost} a tile': '{cost} за клетку',
   'go to the place': 'показать место',
   'Drag to draw a road. Every building but a park and a beach needs one. Over water it is a bridge.': 'Перетаскивай, чтобы нарисовать дорогу. Она нужна каждому зданию, кроме парка и пляжа. Над водой это мост.',
-  '<b>The land:</b> homes by the water and homes among trees are happier, and it costs nothing. With the house tool in your hand the map shows how happy a home would be on every free lot. The kind of map you pick decides how much water and forest there is; from the first title on you can plant trees yourself.': '<b>Земля:</b> дома у воды и дома среди деревьев счастливее, и это ничего не стоит. Когда в руке дом, карта показывает, насколько счастлив он был бы на каждом свободном месте. Сколько на карте воды и леса, решает её вид, который ты выбираешь; с первого звания деревья можно сажать и самому.',
-  'Watch out for <b>fires</b>: where no fire station is near, a building burns down and the fire can jump to any building that touches it. Hold the Fire Station tool and a 🔥 stands over every building that has no station near. Spring <b>floods</b> are announced a month before, and an embankment on the shore keeps the water out.': 'Берегись <b>пожаров</b>: где нет пожарной части рядом, здание сгорает, и огонь может перекинуться на здание вплотную к нему. Возьми инструмент «Пожарная часть», и знак 🔥 встанет над каждым таким зданием. О весенних <b>наводнениях</b> предупреждают за месяц, а дамба на берегу не пускает воду.',
+  '<b>The land:</b> homes by the water and homes among trees are happier, and it costs nothing. With the house tool in your hand the map shows how happy a home would be on every free lot. The kind of map you pick decides how much water and forest there is; from the Town on you can plant trees yourself.': '<b>Земля:</b> дома у воды и дома среди деревьев счастливее, и это ничего не стоит. Когда в руке дом, карта показывает, насколько счастлив он был бы на каждом свободном месте. Сколько на карте воды и леса, решает её вид, который ты выбираешь; с Посёлка деревья можно сажать и самому.',
+  'From the Town on watch out for <b>fires</b>: where no fire station is near, a building burns down and the fire can jump to any building that touches it. Hold the Fire Station tool and a 🔥 stands over every building that has no station near. Spring <b>floods</b> are announced a month before, and an embankment on the shore keeps the water out.': 'С Посёлка берегись <b>пожаров</b>: где нет пожарной части рядом, здание сгорает, и огонь может перекинуться на здание вплотную к нему. Возьми инструмент «Пожарная часть», и знак 🔥 встанет над каждым таким зданием. О весенних <b>наводнениях</b> предупреждают за месяц, а дамба на берегу не пускает воду.',
   'Watch out for <b>fires</b> (build fire stations) and spring <b>floods</b> (build embankments on the shore).': 'Берегись <b>пожаров</b> (строй пожарные части) и весенних <b>наводнений</b> (строй дамбы на берегу).',
 
   // ---------- H1: clinics, hospitals, towers ----------
@@ -610,7 +586,6 @@ const TEXT_RU = {
   'Build a bridge': 'Построить мост',
   'Build a stadium': 'Построить стадион',
   'Upgrade: {name}': 'Улучшить: {name}',   // context: a button on a house's card that opens the card of a service near it: a park, a shop …
-  '🏙️ An apartment block grew into a tower!': '🏙️ Многоэтажка выросла в высотку!',
   'The land here is almost full: grow taller with a hospital, or cross the river.': 'Земля здесь почти кончилась: расти вверх с больницей или иди за реку.',
   'The land here is almost full: cross the river.': 'Земля здесь почти кончилась: иди за реку.',
   'The land here is almost full: grow taller with a hospital.': 'Земля здесь почти кончилась: расти вверх с больницей.',
@@ -680,6 +655,28 @@ const TEXT_RU = {
   '⭐ The city has won the star {name}! Stars: {n} of {m}': '⭐ Новая звезда: {name}! Звёзды: {n} из {m}',   // context: a message; {name} is like Green city
   'The star {name} has gone for now. Stars: {n} of {m}': 'Звезда «{name}» пока погасла. Звёзды: {n} из {m}',   // context: a quiet message; it can be won again
   '<b>Stars:</b> a Metropolis can win five stars: fast, happy, green, safe and rich. Tap the title to see what each one asks for. A star can go again and be won again; the records keep the most stars you had at once. Every kind of map and every difficulty has records of its own.': '<b>Звёзды:</b> мегаполис может получить пять звёзд: быстрый, счастливый, зелёный, безопасный и богатый город. Нажми на звание вверху, и увидишь, что нужно для каждой. Звезда может погаснуть, и её можно получить снова; в рекордах остаётся больше всего звёзд сразу. Рекорды свои у каждой карты и каждой сложности.',
-  'And five stars to win from now on: tap the title to see how.': 'И ещё пять звёзд: нажми на звание вверху, и увидишь, как их получить.',   // context: the dialog of the Metropolis; the five icons follow
+  'Five stars to win from now on: tap the title to see how.': 'Теперь можно получить пять звёзд: нажми на звание вверху, и увидишь, как их получить.',   // context: the dialog of the Metropolis; the five icons follow
   'The fastest way to each title, the biggest population and the most stars at once. Tap a city to see its figures.': 'Самый быстрый путь к каждому званию, самое большое население и больше всего звёзд сразу. Нажми на город, чтобы увидеть его рекорды.',   // context: under the table of the records
+  // ---------- what a newcomer sees (session U2) ----------
+  'A park near it would help it to grow': 'Парк рядом поможет ему вырасти',
+  'A shop near it would help it to grow': 'Магазин рядом поможет ему вырасти',
+  'a park or a shop near helps': 'поможет парк или магазин рядом',
+  'it stays small for now': 'пока останется маленьким',
+  'No road here: it will not work': 'Здесь нет дороги: работать не будет',
+  'This road does not lead to the highway yet: draw it on.': 'Эта дорога пока не ведёт к шоссе: проложи её дальше.',
+  'Happiness by the tax': 'Счастье из-за налога',
+  'no change': 'как обычно',
+  'In {n} months fires and floods may come: a fire station and a wall help.': 'Через {n} мес. возможны пожары и наводнения: помогут пожарная часть и дамба.',
+  'Tap one to make it bigger: {list}': 'Нажми на здание, чтобы его улучшить: {list}',
+  'Newcomers find no home': 'Новым жителям негде жить',
+  'No free lot by a road': 'Нет свободных мест у дороги',
+  'Newcomers find no home, the land is full': 'Негде жить, и места больше нет',
+  'Nobody wants the free homes': 'В свободные дома никто не хочет',
+  'Residents without work: {n}': 'Жители без работы: {n}',
+  'One of these is done, that is enough:': 'Одно из них есть, этого достаточно:',
+  'And a project:': 'И проект:',
+  'It can be rebuilt for half the price. A home comes back one level lower.': 'Его можно отстроить за полцены. Дом вернётся на уровень ниже.',
+  'Rebuild it': 'Отстроить',
+  'Repair it': 'Починить',
+  'buildings it would protect: {n}': 'защитит зданий: {n}'
 };
