@@ -10,7 +10,7 @@
 // A steps file for tools/cdp.js — run it from the repo's root and read every PNG:
 //
 //   node --experimental-websocket tools/cdp.js city-builder/tools/stage-shots.js <out-dir> --port 9341 --limit 240
-//   SETS=desktop,phone,small,portrait,troubles,ways,titles,earn,tall,wishes,land,festivals …    (only some of the groups)
+//   SETS=desktop,phone,small,portrait,troubles,ways,titles,earn,tall,wishes,land,fires,festivals …    (only some of the groups)
 //   tools: every tool of the bar is pressed in a new city and in a late one, by mouse and by finger, and must be in the hand
 //   earn (session E1): the cards of a harbour, a hotel, an office and a factory in every state, the ghosts with what they would earn, the
 //   shore and a university's reach tinted, the budget with its two rows; and by hand: a harbour from its tool to the money
@@ -18,6 +18,8 @@
 //   tool with its tint, the shore for a beach, the announced flood; and by hand: a flood walled off from its card, trees planted
 //   tall: an apartment block in every state on its way to a tower, a tower, the clinic and the hospital, a clinic's ghost, the People card of a
 //   city whose land is full, the end with its towers, in EN, RU and SV at 740 × 360 and 390 × 844; and by hand the buttons of the block's card
+//   fires (session S5): the Fire Station in the hand with its signs, its ghost, a city that needs none, a fire with no station near and one with,
+//   their cards, the banner that counts, the card of what burned; and by hand: a station placed from the signs, both fires to their end
 //   titles: the Next title card at every stage and in every state of a project, the dialog of a title, the end of the game, the
 //   toolbar with every tool and after a title, in EN, RU and SV at 740 × 360 and 390 × 844; and by hand: one window at a time,
 //   a project started from the card, a key builds nothing, the new tools
@@ -41,7 +43,7 @@ const { saveAt } = require('./bot');
 const { placeHarbour } = require('./sim-load');
 
 const STAGES = [['village', 7], ['town', 40], ['city', 100], ['bigcity', 170], ['metropolis', 245], ['late', 285]];
-const SETS = (process.env.SETS || 'tools,desktop,phone,small,portrait,troubles,ways,titles,earn,tall,wishes,land,festivals').split(',');
+const SETS = (process.env.SETS || 'tools,desktop,phone,small,portrait,troubles,ways,titles,earn,tall,wishes,land,fires,festivals').split(',');
 const LANGS = (process.env.LANGS || 'en,ru,sv').split(',');
 const MIN_TARGET = 40;
 const ONLY_FAILS = process.env.SHOTS === 'fails';
@@ -122,7 +124,8 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
   const open = async (stage, lang) => {
     await ev(`state = 'menu'; preview = true; localStorage.setItem('cityBuilder.save.v1', ${JSON.stringify(saves[stage])}); localStorage.setItem('cityBuilder.lang', '${lang}')`);
     await load();
-    await ev(`I18N.set('${lang}'); document.getElementById('continueBtn').click(); run.speed = 0`);
+    // (what the town's month happened to bring, a flood announced or a festival, is not on every picture of it: the groups make their own)
+    await ev(`I18N.set('${lang}'); document.getElementById('continueBtn').click(); run.speed = 0; city.floodNext = null; delete city.festival; run.statsDirty = true; refreshStats()`);
     await sleep(500);
   };
   const house = `city.buildings.filter((b) => b.type === 'house').sort((a, b) => b.level - a.level)[0]`;
@@ -144,7 +147,7 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
     const near = (list) => { const c = city.buildings.filter((b) => b.type === 'house').sort((a, b) => b.residents - a.residents)[0]; return list.sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y)); };
     const houses = () => near(city.buildings.filter((b) => b.type === 'house'));
     city.cheatUnlockAll = true; closeCards(); city.flood = null; city.told = Object.fromEntries(['debt', 'loss', 'burned', 'damaged', 'leaving', 'empty', 'helped'].map((k) => [k, { at: 1e6, on: true }]));
-    for (const b of city.buildings.slice()) { b.fire = 0; b.damaged = false; if (b.ruin) removeBuilding(b); } refreshStats();`;
+    for (const b of city.buildings.slice()) { b.fire = 0; b.damaged = false; delete b.mends; if (b.ruin) removeBuilding(b); } refreshStats();`;
   // one park and one shop for a whole city, no big sight, and work for everybody: the crowd is the strongest cause
   const CROWDED = `city.money = 1e6; city.buildings.filter((q) => ['stadium', 'amusement', 'zoo', 'tvTower'].includes(q.type)).forEach(removeBuilding); for (const t of ['park', 'shop', 'school']) near(city.buildings.filter((q) => q.type === t)).slice(1).forEach(removeBuilding); near(city.buildings.filter((q) => q.type === 'factory')).slice(0, 6).forEach(removeBuilding); updateLinks(); for (let k = 0; k < 40; k++) { refreshStats(); if (city.stats.jobs >= city.stats.workforce) break; const c = [[0, 0], [MAP_SIZE - 2, 0], [0, MAP_SIZE - 2], [MAP_SIZE - 2, MAP_SIZE - 2]]; const f = city.buildings.find((q) => q.type === 'factory' && q.up === 0); if (f) f.up = 1; else if (!put('factory')) break; run.happyDirty = true; } for (const q of city.buildings) q.builtAt = 0; run.happyDirty = true; refreshStats();`;
   const kindOf = (name) => (name === 'crowd' || name === 'desks' ? 'leaving' : name === 'hotels' || name === 'port' ? 'loss' : name.replace(/Poor|Credit/, ''));
@@ -250,6 +253,7 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
     await is('its first way rebuilds them all, the card goes and time runs again', `!ruins().length && !WayOut.isOpen && run.speed === 1`);
     // session R2: no money for one home: its people come home on credit, and the city is in debt until they have paid it
     await ev(`(() => { ${PUT} ${TROUBLES.damagedCredit} refreshStats(); window.WET = city.buildings.filter((b) => b.damaged && b.away); window.OWES = 20 - wayOut(troubles().find((t) => t.kind === 'damaged'))[0].cost; run.speed = 0; Hud.update(); })()`);
+    await sleep(300);                // the signs follow a frame after the bar
     await on('.wayChip');
     await is('nothing in hand: the first sign is the homes people wait for, its first way is on credit', `WayOut.kind === 'damaged' && /on credit/.test(document.querySelector('#wayout .way.first').textContent)`);
     await on('#wayout .way.first');
@@ -400,8 +404,8 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
     await on('#placeOk');
     await sleep(400);
     await is('✔ builds it, by a road', `!!standing('stadium') && city.money === 20000 - BUILDINGS.stadium.price - (20000 - BUILDINGS.stadium.price - city.money) && isWorking(standing('stadium')) && !Toolbar.tool`);
-    // the month of the title, with a debt and an open card: one window, then the next
-    await ev(`(() => { MILESTONES[3].pop = city.stats.population - 40; city.money = -5000; city.debtMonths = 1; city.tax = 0; city.told = {}; run.happyDirty = true; Info.open(city.buildings[0]); run.speed = 3; })()`);
+    // the month of the title, with a debt and an open card: one window, then the next (no fire of the saved town or of chance: the card waits until it is out)
+    await ev(`(() => { run.chance = monthDisasters; monthDisasters = () => {}; for (const b of city.buildings) b.fire = 0; MILESTONES[3].pop = city.stats.population - 40; city.money = -5000; city.debtMonths = 1; city.tax = 0; city.told = {}; run.happyDirty = true; Info.open(city.buildings[0]); run.speed = 3; })()`);
     for (let k = 0; k < 60 && await ev(`state`) !== 'milestone'; k++) await sleep(100);
     await sleep(400);
     await is('the month of a title: its dialog and nothing else', `Screens.current === 'milestone' && !cardOpen() && ${count} === 1 && getComputedStyle(document.getElementById('alerts')).visibility === 'hidden' && getComputedStyle(document.getElementById('steps')).visibility === 'hidden'`);
@@ -413,7 +417,7 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
     await sleep(900);
     await is('then the ⚠ card alone', `WayOut.isOpen && ${count} === 1`);
     // a landmark leaves the bar while it stands
-    await ev(`(() => { closeCards(); run.speed = 0; city.tax = 9; city.money = 1e6; city.told = {}; const at = bestLot('zoo'); Toolbar.pick('zoo'); placeBuilding('zoo', at.x, at.y); })()`);
+    await ev(`(() => { monthDisasters = run.chance; closeCards(); run.speed = 0; city.tax = 9; city.money = 1e6; city.told = {}; const at = bestLot('zoo'); Toolbar.pick('zoo'); placeBuilding('zoo', at.x, at.y); })()`);
     await sleep(500);
     await is('one zoo in the city: its tool is gone from the bar and from the hand', `document.querySelector('[data-tool="zoo"]').hidden && !Toolbar.tool`);
     await ev(`demolish(standing('zoo'))`);
@@ -644,7 +648,7 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
     await is('its first button builds the wall', `city.buildings.some((b) => b.type === 'embankment') && inDanger().length === ${left} && WayOut.isOpen === ${left > 0}`);
     await ev(`monthDisasters = () => {}; startFlood(3); delete city.floodNext; for (let k = 0; k < 40; k++) cityUpdate(0.25)`);
     await is('the flood comes, and only those the button named get wet', `!!city.flood && ${homes} === ${left}`);
-    await ev(`city.flood = null; city.told = {}; closeCards(); city.money = 9000; run.happyDirty = true; Toolbar.pick('trees'); var plantAt = (() => { for (let y = 8; y < 40; y++) for (let x = 8; x < 36; x++) if ([0, 1, 2, 3].every((k) => lineTileCost('trees', x + k, y).ok)) return [x, y]; })(); Renderer.centerOn(plantAt[0] + 2, plantAt[1], 1)`);
+    await ev(`city.flood = null; city.told = {}; closeCards(); run.speed = 0; city.money = 9000; run.happyDirty = true; Toolbar.pick('trees'); var plantAt = (() => { for (let y = 8; y < 40; y++) for (let x = 8; x < 36; x++) if ([0, 1, 2, 3].every((k) => lineTileCost('trees', x + k, y).ok)) return [x, y]; })(); Renderer.centerOn(plantAt[0] + 2, plantAt[1], 1)`);
     await sleep(300);
     const [a, b] = [await ev(`Renderer.mapToScreen(plantAt[0] + 0.5, plantAt[1] + 0.5)`), await ev(`Renderer.mapToScreen(plantAt[0] + 3.5, plantAt[1] + 0.5)`)];
     await ev(`Input.handlers.dragStart(${a[0]}, ${a[1]}, ${finger}); Input.handlers.dragMove(${b[0]}, ${b[1]}); Input.handlers.dragEnd()`);
@@ -660,6 +664,83 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
     await sleep(400);
     await is('and the house built there has it', `(() => { const b = buildingAt(lotAt[0], lotAt[1]); return !!b && b.type === 'house' && b.happy === lotAt[3]; })()`);
   };
+  // ----- session S5: the fires -----
+  // a town with a station in one half only; bareHome: a home that touches others and that no station would come to
+  const halfCovered = `(() => { monthDisasters = () => {}; WayOut.watch = () => {}; closeCards(); city.flood = null; city.money = 9000; delete city.firesTold; city.burnt = []; delete city.wishes; run.speed = 0;
+    for (const b of city.buildings.slice()) { b.fire = 0; b.damaged = false; delete b.mends; if (b.ruin || b.type === 'fireStation') removeBuilding(b); } refreshStats(); })()`;
+  const bareHome = `unprotected().filter((b) => b.type === 'house' && !b.fire).sort((a, b) => touching(b).filter(canBurn).length - touching(a).filter(canBurn).length)[0]`;
+  const firesAt = async (p, w, h, lang) => {
+    if (w > 1000) await desktop(w, h); else await phone(w, h);
+    await menu(lang);
+    await open('town', lang);
+    await ev(`${halfCovered}; Toolbar.pick('fireStation'); Renderer.centerOn(${bareHome}.x, ${bareHome}.y, 0.7)`);
+    await sleep(700);
+    await take(p + '-hand');
+    await ev(`var spotAt = bestStation(unprotected()); propose('fireStation', spotAt.x, spotAt.y); Renderer.centerOn(spotAt.x + 1, spotAt.y + 1, 0.55)`);
+    await sleep(700);
+    await take(p + '-ghost');
+    await ev(`document.getElementById('placeOk').click(); Toolbar.pick(null); clearPlacing(); refreshStats(); var bare = ${bareHome}; Renderer.centerOn(bare.x, bare.y, 1.1); startFire(bare); run.speed = 1`);
+    await sleep(1500);
+    await take(p + '-alarm');
+    await ev(`run.speed = 0; Info.open(bare)`);
+    await sleep(300);
+    await take(p + '-burning-card', { fits: true });
+    await ev(`closeCards(); for (const b of touching(bare).filter(canBurn).slice(0, 3)) { startFire(b); burnDown(b); } burnDown(bare); run.trucks = []; refreshStats()`);
+    await sleep(400);
+    await take(p + '-burnt');
+    await ev(`Hud.onTrouble('burned')`);
+    await sleep(400);
+    await take(p + '-burnt-card', { fits: true });
+    // in the cover of the station
+    await ev(`closeCards(); city.told = { burned: { at: 1e6, on: true } }; var safe = city.buildings.find((b) => b.type === 'house' && isProtected(b) && roadPath(roadsAround(city.buildings.find((s) => s.type === 'fireStation')), roadsAround(b))); Renderer.centerOn(safe.x, safe.y, 1.1); startFire(safe); run.speed = 1; Info.open(safe)`);
+    await sleep(700);
+    await take(p + '-safe-card', { fits: true });
+    await ev(`run.speed = 0; for (let k = 0; k < 400 && safe.fire; k++) fireUpdate(0.05); Info.open(safe)`);
+    await sleep(400);
+    await take(p + '-mends', { fits: true });
+    await ev(`closeCards(); unprotected().forEach(removeBuilding); refreshStats(); Toolbar.pick('fireStation')`);
+    await sleep(400);
+    await take(p + '-none');
+  };
+  // by hand: the tool shows the signs, a station takes away as many as its tip said, a fire near it asks for nothing, one with no station near does
+  const firesByHand = async (finger) => {
+    if (finger) await phone(390, 844); else { await desktop(1366, 800); await send('Emulation.setEmitTouchEventsForMouse', { enabled: false }); }
+    const press = finger ? tap : click, name = finger ? 'finger' : 'mouse';
+    const is = async (text, js) => { const r = await ev(js); if (r === true) log(name + ': ' + text); else fail(name + ': ' + text + ' (' + JSON.stringify(r) + ')'); };
+    await menu('en');
+    await open('town', 'en');
+    await ev(`${halfCovered}; Toolbar.pick('fireStation'); var spotAt = bestStation(unprotected()), before = unprotected().length; Renderer.centerOn(spotAt.x + 1, spotAt.y + 1, 1)`);
+    await sleep(400);
+    await is('the strip says what the sign means', `/No fire station would come/.test(document.getElementById('legend').textContent)`);
+    const c = await ev(`Renderer.mapToScreen(spotAt.x + 1, spotAt.y + 1)`);
+    if (finger) await press(c[0], c[1]); else await ev(`Input.handlers.hover(${c[0]}, ${c[1]})`);
+    await sleep(400);
+    await is('the tip counts what the station would protect', `(() => { const m = /protect: (\\d+)/.exec(document.getElementById('tip').textContent); window.promised = m && +m[1]; return !!m && promised > 10; })()`);
+    if (finger) { const q = await ev(`(() => { const r = document.getElementById('placeOk').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`); await press(q[0], q[1]); } else await press(c[0], c[1]);
+    await sleep(500);
+    await is('and so many are protected when it stands', `city.buildings.some((b) => b.type === 'fireStation') && before - unprotected().length === promised`);
+    await ev(`Toolbar.pick(null); clearPlacing(); city.told = {}; var safe = city.buildings.find((b) => b.type === 'house' && isProtected(b)), cash = city.money; startFire(safe); run.speed = 1`);
+    await sleep(500);
+    await is('a fire near a station is no alarm', `!!safe.fire && !/Burning/.test(document.getElementById('alerts').textContent)`);
+    await ev(`run.speed = 0; for (let k = 0; k < 400 && safe.fire; k++) fireUpdate(0.05)`);
+    await is('it is put out and mended for nothing', `safe.mends > 0 && !troubles().some((t) => t.kind === 'damaged') && city.money === cash && (monthStep(), !safe.damaged && !safe.mends)`);
+    await ev(`closeCards(); var bare = ${bareHome}; Renderer.centerOn(4, 40, 1); startFire(bare); run.speed = 1`);
+    await sleep(500);
+    await is('a fire with no station near is', `/no fire station near/.test(document.getElementById('alerts').textContent)`);
+    const g = await ev(`(() => { const r = document.querySelector('#alerts [data-act="fire"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+    await press(g[0], g[1]);
+    await sleep(300);
+    await is('Show me leads to it', `(() => { const p = Renderer.mapToScreen(bare.x + 0.5, bare.y + 0.5); return Math.hypot(p[0] - innerWidth / 2, p[1] - innerHeight / 2) < 60; })()`);
+    await ev(`run.speed = 0; for (let k = 0; k < 2000 && city.buildings.some((b) => b.fire); k++) fireUpdate(0.05); refreshStats()`);
+    await is('it burns down, and what it took is counted', `bare.ruin && city.burnt.length === ruins().length`);
+  };
+  if (part('fires/q-en')) await firesAt('q-en', 1366, 800, 'en');
+  if (part('fires/q-ru')) await firesAt('q-ru', 844, 390, 'ru');
+  if (part('fires/r-ru')) await firesAt('r-ru', 390, 844, 'ru');
+  if (part('fires/r-sv')) await firesAt('r-sv', 740, 360, 'sv');
+  if (part('fires/w-ru')) await firesAt('w-ru', 740, 360, 'ru');
+  if (part('fires/mouse')) await firesByHand(false);
+  if (part('fires/touch')) await firesByHand(true);
   if (part('land/n-en')) await landAt('n-en', 1366, 800, 'en', true);
   if (part('land/m-en')) await landAt('m-en', 390, 844, 'en', true);
   if (part('land/m-ru')) await landAt('m-ru', 390, 844, 'ru', false);
@@ -1063,6 +1144,7 @@ const JOBS = {
   earn: [...(process.env.ONLY ? [] : ['mouse', 'touch']), ...LANGS.flatMap((l) => (l === 'en' ? ['e-en', 'f-en', 'g-en'] : ['e-' + l, 'f-' + l]))],
   tall: [...(process.env.ONLY ? [] : ['hand']), ...LANGS.flatMap((l) => ['h-' + l, 'i-' + l])],
   wishes: ['mouse', 'touch', ...LANGS.flatMap((l) => ['x-' + l, 'y-' + l]), ...(process.env.LANGS ? [] : ['z-ru', 'd-en'])],
+  fires: ['mouse', 'touch', 'q-en', 'q-ru', 'r-ru', 'r-sv', 'w-ru'],
   festivals: ['mouse', 'touch', ...LANGS.flatMap((l) => ['j-' + l, 'k-' + l])],
   land: ['n-en', 'm-en', 'm-ru', 'o-ru', 'o-sv', 'mouse', 'touch']
 };

@@ -508,6 +508,7 @@ function monthStep() {
   if (Storage.counts(city)) Storage.recordPopulation(city.difficulty, st.population, city.rescues);
 
   growTrees();                                 // sim/nature.js
+  mendSaved();                                 // sim/disasters.js
   countTroubles();
   wishMonth();
   festivalMonth(guests);                       // sim/festival.js

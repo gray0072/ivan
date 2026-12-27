@@ -197,12 +197,13 @@ function applyLine(tool, tiles) {
 // ---------- the info panel's buttons ----------
 
 // can b be given its next level now? → { ok, cost, reason } (null: it has none)
+const notNow = (b) => (b.fire ? 'It is on fire.' : b.mends ? 'The firefighters are mending it' : 'Repair it first');
 function upgradeCheck(b) {
   const up = nextLevelOf(b);
   if (!up || b.ruin) return null;
   const cost = up.price;
   if (!levelOpen(up)) return { ok: false, cost, reason: 'Not unlocked yet' };
-  if (b.fire || b.damaged) return { ok: false, cost, reason: 'Repair it first' };
+  if (b.fire || b.damaged) return { ok: false, cost, reason: notNow(b) };
   if (b.closed) return { ok: false, cost, reason: 'Open it first' };
   if (city.money < cost) return tooDear(cost);
   return { ok: true, cost };
@@ -219,9 +220,9 @@ function upgrade(b) {
 }
 
 function repairCost(b) { return Math.round(def(b).price * REPAIR_SHARE); }
-function mend(b) { b.damaged = false; b.wet = false; }
+function mend(b) { b.damaged = false; b.wet = false; delete b.mends; }
 function repair(b) {
-  if (!b.damaged || b.fire) return false;
+  if (!b.damaged || b.fire || b.mends) return false;
   const cost = repairCost(b);
   if (city.money < cost) { refuse(tooDear(cost)); return false; }
   city.money -= cost;
@@ -230,7 +231,8 @@ function repair(b) {
   GameEvents.emit('repaired', { b, cost });
   return true;
 }
-function damagedBuildings() { return city.buildings.filter((b) => b.damaged && !b.fire && !b.ruin); }
+// what waits for the player's money (not what the firefighters mend by themselves: mendSaved in sim/disasters.js)
+function damagedBuildings() { return city.buildings.filter((b) => b.damaged && !b.fire && !b.ruin && !b.mends); }
 function repairAllCost() { return damagedBuildings().reduce((s, b) => s + repairCost(b), 0); }
 // The order in which a list of works is done when the money does not cover all: the homes with the most people waiting for them
 // first, and with them the work these people had, the cheapest a job first (who comes home to no work leaves again); then the rest,
@@ -335,7 +337,7 @@ function moveCost(b) { return isNew(b) ? 0 : Math.round(def(b).price * MOVE_SHAR
 // why it can't be moved now, or '' (a house: its people would have to follow, and a cottage is cheap)
 function moveBlocked(b) {
   if (b.type === 'house' || b.ruin) return 'It can\'t be moved';
-  if (b.fire || b.damaged) return 'Repair it first';
+  if (b.fire || b.damaged) return notNow(b);
   if (run.trucks.some((t) => t.station === b)) return 'Its firefighters are out at a fire';
   const d = def(b), f = city.flood;            // moving out of the water's way would be cheaper than the repair
   if (f) for (let y = b.y; y < b.y + d.h; y++) for (let x = b.x; x < b.x + d.w; x++) if (f.dist[idx(x, y)] >= 0) return 'Wait until the water has gone down';

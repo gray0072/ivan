@@ -461,10 +461,14 @@ const Renderer = (() => {
           if (!had && performance.now() > until) return;
         }
       }
+      const t = performance.now();
       paint(L, x0, y0, x1, y1, p.which, imageOf);
       L.todo.splice(i, 1);
       hold = clock;
-      if (performance.now() > until) return;
+      // no other one is begun that would not be done in time
+      const now = performance.now();
+      partMs += (now - t - partMs) * 0.2;
+      if (now + partMs * 0.7 > until) return;
     }
   }
 
@@ -556,16 +560,20 @@ const Renderer = (() => {
     return zooming || L.soft;
   }
   // some of what waits; ms: what the rest of a frame takes. True: there is more
-  let restMs = 6;
-  function paintLayers() {
+  let restMs = 6, partMs = 0, held = false;
+  function paintLayers(start) {
     const L = layers;
     if (L.todo.length) {
       const t0 = performance.now();
+      // a frame that is late already leaves it to the next one
+      if (!L.hurry && !held && t0 - start > FRAME_MS) return held = true;
+      held = false;
       if (L.hurry) L.hurry = L.todo.some((p) => inView(p.x0, p.y0, p.x1, p.y1));
       // While the zoom is changing no images are made for it: what is wrong is painted, and what came in when the layers
       // were moved to another scale (L.soft), with the images there are; all of it is painted again after the zoom
       paintSome(L, t0 + (L.hurry ? HURRY_MS : clamp(FRAME_MS - restMs, ...PAINT_MS)), !L.soft, !L.soft && L.k !== screen.k);
-    } else paintOverview();
+      // (the overview is seen after a zoom or a jump: once it is whole, its changes can wait a little)
+    } else if (!over || !over.ready || clock % 3 === 0) paintOverview();
     return L.todo.length > 0;
   }
   // a little of the overview, in a frame with nothing else to paint; true: there is more
@@ -630,7 +638,7 @@ const Renderer = (() => {
   }
   function inView(x0, y0, x1, y1) { return x1 > view0.x0 && x0 < view0.x1 && y1 > view0.y0 && y0 < view0.y1; }
 
-  // a car's image, one per colour and heading. After a zoom one a frame is made sharp, the others wait with the old one
+  // a car's image, one per colour and heading ('truck': the fire truck). After a zoom one a frame is made sharp, the others wait with the old one
   const carImages = new Map();                         // colour → its images by heading
   let newCar = false;
   function carSprite(color, dx, dy) {
@@ -643,7 +651,7 @@ const Renderer = (() => {
       return had;
     }
     newCar = true;
-    return list[i] = sprite('car:' + color + dx + dy, 0.5, 0.5, 14, (g) => drawCar(g, 0.25, 0.25, dx, dy, color));
+    return list[i] = sprite('car:' + color + dx + dy, 0.5, 0.5, 14, (g) => (color === 'truck' ? drawTruck(g, 0.25, 0.25, dx, dy) : drawCar(g, 0.25, 0.25, dx, dy, color)));
   }
   const movers = [];
   // the festival that goes on where it is held, or null: { b, d, look, box }
@@ -684,7 +692,8 @@ const Renderer = (() => {
         drawAgain(front, x0, y0, x1, y1);
       } else if (m.tr) {
         const { p, x, y, tr } = m;
-        drawTruck(c, p.u, p.v, p.dx, p.dy, run.time);
+        drawSprite(c, carSprite('truck', p.dx, p.dy), p.u - 0.25, p.v - 0.25);
+        drawTruckLight(c, p.u, p.v, run.time);
         let r = [x - 16, y - 18, x + 16, y + 10];
         if (tr.state === 'work') r = spray(p, tr.target, r);
         drawInFront(Math.floor(p.u - 0.2), Math.floor(p.v - 0.2), ...r);
@@ -779,13 +788,15 @@ const Renderer = (() => {
   // a sign in its white circle, an image per sign, ring and size, set on whole device pixels. While the zoom is changing
   // the last size is stretched
   const iconImages = new Map();
+  let sign = { text: '', ring: '', s: 0, at: 0, e: null };     // the last one of this frame: often a hundred alike follow
   function icon(b, text, ring) {
     const d = def(b);
     const x = (b.x - b.y + (d.w - d.h) / 2) * TILE_HW, y = (b.x + b.y + (d.w + d.h) / 2) * TILE_HH - Scene.heightOf(b) - 14;
     const s = Math.round(clamp(16 / cam.zoom, 10, 40) * cam.zoom * dpr), r = Math.ceil(s * 0.85) + 1;
     if (!inView(x - r / screen.k, y - r / screen.k, x + r / screen.k, y + r / screen.k)) return;
-    const kind = 'icon:' + text + ring, key = kind + s;
-    let e = cache.get(key);
+    const same = sign.at === clock && sign.text === text && sign.ring === ring && sign.s === s;
+    const kind = same ? '' : 'icon:' + text + ring, key = kind + s;
+    let e = same ? sign.e : cache.get(key);
     if (!e && (layers.soft || layers.k !== screen.k)) { e = iconImages.get(kind); if (e && e.gone) e = null; }
     if (!e) {
       const im = Icons.image(text), ready = im.complete && im.naturalWidth;
@@ -800,6 +811,7 @@ const Renderer = (() => {
       if (ready) iconImages.set(kind, keepImage(key, img, e)); else waiting = true;   // the sign's drawing is still loading: again next frame
     }
     e.used = clock;
+    if (!same) sign = { text, ring, s, at: clock, e };
     c.drawImage(e.img, Math.round(x * screen.k + screen.tx) - r, Math.round(y * screen.k + screen.ty) - r, r * 2, r * 2);
   }
   // the houses that the factory in the hand would smoke on
@@ -808,12 +820,19 @@ const Renderer = (() => {
     for (const b of list) icon(b, '🏭', '#fb8c00');
     c.setTransform(screen.k, 0, 0, screen.k, screen.tx, screen.ty);
   }
+  // the buildings no fire station would come to, while one is in the hand
+  function drawBare(list) {
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    for (const b of list) if (!b.fire && !b.damaged) icon(b, '🔥', '#ff7043');
+    c.setTransform(screen.k, 0, 0, screen.k, screen.tx, screen.ty);
+  }
   function drawIcons(view) {
     if (!Scene.marked.length && !Scene.full.length && !view.overlay && !view.asks) return;
     c.setTransform(1, 0, 0, 1, 0, 0);
     for (const b of Scene.marked) {
       if (b.fire) continue;
       if (!b.connected && needsRoad(b)) icon(b, '🚧', '#e53935');
+      else if (b.mends) icon(b, '🚒', '#1e88e5');          // the firefighters see to it: nothing to do
       else if (b.damaged) icon(b, '🔧', '#fb8c00');
       else if (!view.overlay) icon(b, '☹️', '#e53935');      // nobody moves in: the same face as the overlay's
     }
@@ -864,7 +883,7 @@ const Renderer = (() => {
   const CALM_FRAME = 45;                                // ms between frames when only the water's ripples move
   let drawnKey = '', drawnTime = -1, drawnAt = 0;       // what the canvas shows now
   let waiting = false;                                  // the next frame must be drawn whatever else (an icon loading, a zoom going on, parts to paint)
-  let drawnCity = null, drawnMonth = -1;
+  let drawnCity = null, drawnMonth = -1, drawnRev = -1, wasLate = false;
 
   // the tiles where the tool in the hand does well (tintOf, sim/nature.js), a path for each colour: the first says "it does well
   // here" for every tool; the House tool has a paler one for a good lot, yellow where a home will not grow, red where nobody moves in
@@ -876,7 +895,7 @@ const Renderer = (() => {
     return [cam.x, cam.y, cam.zoom, cv.width, cv.height, run.rev, v.tool, v.overlay, v.selected ? v.selected.id : '', h ? h.x + ',' + h.y : '',
       g ? (g.b ? g.b.id : '') + g.type + ',' + g.x + ',' + g.y + ',' + g.ok : '', l ? l.tool + ',' + l.tiles[0] + ',' + l.tiles[l.tiles.length - 1] + ',' + l.tiles.length + ',' + l.steps.length : '', v.asks ? v.asks.key : ''].join();
   }
-  // view: { tool, hover {x,y}, ghost {type, x, y, ok, b: the building being moved}, line {tool, tiles, steps}, smoked: the houses in the smoke of a factory's ghost, selected, overlay, asks {key, list of [building, face]} }
+  // view: { tool, hover {x,y}, ghost {type, x, y, ok, b: the building being moved}, line {tool, tiles, steps}, smoked: the houses in the smoke of a factory's ghost, bare { list: the buildings no fire station would come to }, selected, overlay, asks {key, list of [building, face]} }
   // Draws the map when it would look different from what is on the canvas; returns false when there was nothing to do.
   function draw(view) {
     const now = performance.now();
@@ -886,10 +905,13 @@ const Renderer = (() => {
       if (now - drawnAt < CALM_FRAME && !run.cars.length && !run.trucks.length && !Scene.sky.length && !city.flood && !city.buildings.some((b) => b.fire)) return false;
     }
     // The frame in which a month ended has had enough to do: the map follows in the next one. When it is late already, all
-    // of the picture does (one more frame of the last one is seen by nobody)
-    const late = !!layers && city === drawnCity && city.month !== drawnMonth;
+    // of the picture does (one more frame of the last one is seen by nobody). The same where the city has changed and
+    // working that out took long (a flood that damages a street), but not twice in a row
+    const start = document.timeline.currentTime, busy = now - start > LATE_MS;
+    const late = !!layers && city === drawnCity && (city.month !== drawnMonth || run.rev !== drawnRev && busy && !wasLate);
     if (city) drawnMonth = city.month;
-    if (late && now - document.timeline.currentTime > LATE_MS) { waiting = true; return false; }
+    drawnRev = run.rev; wasLate = late;
+    if (late && busy) { waiting = true; return false; }
     drawnKey = key; drawnTime = run.time; drawnAt = now;
     waiting = false;
     hold = ++clock;
@@ -901,7 +923,7 @@ const Renderer = (() => {
     if (city !== drawnCity) { layers = over = null; drawnCity = city; }      // another city: nothing of the last one may show
     if (syncLayers(k, tx, ty, !!view.tool, !late) || late) waiting = true;
     const t0 = performance.now();
-    if (!late && paintLayers()) waiting = true;
+    if (!late && paintLayers(start)) waiting = true;
     const painted = performance.now() - t0;
     copyLayer(layers.ground.img, k, tx, ty);
     c.setTransform(k, 0, 0, k, tx, ty);
@@ -936,6 +958,7 @@ const Renderer = (() => {
     c.setTransform(k, 0, 0, k, tx, ty);
     drawMovers();
     drawSky();
+    if (view.bare) drawBare(view.bare.list);
     drawIcons(view);
     if (view.smoked) drawSmoked(view.smoked);
     if (cheers) drawCheers(now);

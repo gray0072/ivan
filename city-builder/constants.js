@@ -152,8 +152,10 @@ const MAP_KINDS = ['river', 'lakes', 'forest', 'plain'];
 const DISASTER_MILESTONE = 1;   // disasters start once the city is a Village
 const FIRE_BURN_TIME = 16;      // s (game time) until a building nobody puts out burns down
 const FIRE_SPREAD_EVERY = 5;    // s between the fire's tries to jump to a neighbour
-const FIRE_SPREAD_CHANCE = 0.15; // per try: a fire spreads to fewer than one neighbour on average
-const FIRE_SPREAD_GAP = 1;      // tiles between footprints a fire can jump
+const FIRE_SPREAD_CHANCE = 0.3; // per try: a fire no station covers burns fewer than one building more on average, and now and then a whole row
+const FIRE_CHANCE_MOST = 0.9;   // the chance of a fire in a month follows the number of buildings (the level's `fireBuildings`), up to this
+const FIRE_MEND_MONTHS = 1;     // the firefighters mend what they saved by themselves: it is out of work for this many month ends
+const FIRE_TOLD_AGAIN = 12;     // a fire in a station's cover is told once in this many months; the others are only seen on the map
 const FIRE_FACTORY_WEIGHT = 3;  // a factory catches fire this many times as often
 const TRUCK_SPEED = 5;          // tiles per second (game time)
 const EXTINGUISH_TIME = 2;      // s the truck (or the helicopter) spends on the fire
@@ -174,13 +176,14 @@ const PLANE_EVERY = 14;         // s between take-offs at an airport
 const PLANE_EVERY_BIG = 7;      // … at an international airport
 
 // ---------- difficulty ----------
+// fireBuildings: a month sees a fire with a chance of (buildings that can burn) / this
 // draw: people a month the highway brings more (or fewer) than DRAW_BASE
 // debtMonths: months in debt with a month that still loses money before the region steps in; rescue: the money it leaves
 // (half as much each further time), and how many newcomers fewer come for how many months
 const DIFFICULTY = {
-  easy:   { startMoney: 8000, draw: 2,  taxMul: 1.2,  upkeepMul: 0.8, fireMonths: 24, floodYears: 4, debtMonths: 6, rescue: { grant: 3000, fewer: 2, months: 6 } },
-  medium: { startMoney: 5000, draw: 0,  taxMul: 1.0,  upkeepMul: 1.0, fireMonths: 12, floodYears: 2, debtMonths: 4, rescue: { grant: 1500, fewer: 4, months: 12 } },
-  hard:   { startMoney: 3500, draw: -1, taxMul: 0.85, upkeepMul: 1.2, fireMonths: 6,  floodYears: 1, debtMonths: 3, rescue: { grant: 500, fewer: 6, months: 24 } }
+  easy:   { startMoney: 8000, draw: 2,  taxMul: 1.2,  upkeepMul: 0.8, fireBuildings: 900, floodYears: 4, debtMonths: 6, rescue: { grant: 3000, fewer: 2, months: 6 } },
+  medium: { startMoney: 5000, draw: 0,  taxMul: 1.0,  upkeepMul: 1.0, fireBuildings: 500, floodYears: 2, debtMonths: 4, rescue: { grant: 1500, fewer: 4, months: 12 } },
+  hard:   { startMoney: 3500, draw: -1, taxMul: 0.85, upkeepMul: 1.2, fireBuildings: 220, floodYears: 1, debtMonths: 3, rescue: { grant: 500, fewer: 6, months: 24 } }
 };
 const DIFFICULTY_ORDER = ['easy', 'medium', 'hard'];
 

@@ -145,8 +145,9 @@ function advice(s) {
   if (g.homesShort() && g.city.money < g.BUILDINGS.house.price * 2 && st.jobs > st.workforce * 3 + 60) away(s, of(g, 'factory').sort((a, b) => g.homesInReach(b).length - g.homesInReach(a).length).slice(0, 1));
   if (g.homesShort() && !put(s, 'house', 4) && g.city.money > g.BUILDINGS.house.price + 8 * g.ROAD_PRICE && newStreet(s)) put(s, 'house', 4);
   if (st.jobs - st.workforce < 8 && !put(s, 'factory', 1, true) && !put(s, 'shop', 1)) {
-    // no money for a shop: the empty homes give theirs back (not while a repair would bring the work back)
-    if (!g.damagedBuildings().some((b) => g.def(b).jobs)) away(s, of(g, 'house').filter((h) => !h.residents && !h.away && !h.damaged).slice(-Math.ceil((g.BUILDINGS.shop.price + 100 - g.city.money) / 50)));
+    // no money for a shop: the empty homes give theirs back (not while a repair would bring the work back, nor while
+    // everybody has work: a small town sold its homes for spare jobs and needed four years to build them again)
+    if (st.jobs <= st.workforce && !g.damagedBuildings().some((b) => g.def(b).jobs)) away(s, of(g, 'house').filter((h) => !h.residents && !h.away && !h.damaged).slice(-Math.ceil((g.BUILDINGS.shop.price + 100 - g.city.money) / 50)));
     put(s, 'shop', 1);
   }
   if (g.averageHappiness() >= g.UNHAPPY_CITY) return;
@@ -186,6 +187,10 @@ const CASES = [
     wrong: (s) => { tax(s, 20); away(s, s.g.city.buildings.filter((b) => b.type !== 'house')); s.g.city.money = 300; } },
   { name: 'a quarter of a town burnt down', town: true, months: 2,
     wrong: (s) => { s.g.city.money = 1500; for (const h of round(s, of(s.g, 'house')).slice(0, 25)) s.g.burnDown(h); s.g.refreshStats(); } },
+  { name: 'ten buildings in a row burnt, no fire station and no money', town: true, months: 1,     // S5: more than any fire of chance took in a town
+    wrong: (s) => { away(s, of(s.g, 'fireStation')); s.g.city.money = 0; const l = [of(s.g, 'house').sort((a, b) => b.residents - a.residents)[0]];
+      for (let k = 0; k < l.length && l.length < 10; k++) for (const b of s.g.touching(l[k])) if (l.length < 10 && s.g.canBurn(b) && !l.includes(b)) l.push(b);
+      for (const b of l) s.g.burnDown(b); s.g.refreshStats(); } },
   { name: 'a quarter of a town flooded, seen three months later', town: true, months: 3,
     wrong: (s) => { s.g.city.money = 1500; for (const b of round(s, s.g.city.buildings).slice(0, 30)) b.damaged = b.wet = true; s.g.run.happyDirty = true; } },
   { name: 'the street cut off from the highway', town: true, months: 3,
@@ -298,7 +303,8 @@ function work(job) {
     if (r.took === null) bad.push('only ' + r.end + ' residents after ' + LIMIT + ' months');
     if (r.taps * 3 > 60) bad.push(r.taps + ' taps in a month');
     if (!r.rows.length && !c.wait && r.low < r.before * 0.9) bad.push('no chip and no card for it');
-    if (c.wait && job.level !== 'easy' && !r.rescues) bad.push('the region did not help');
+    // (a town with no lots left for the stations carries the few it got: nothing to help with)
+    if (c.wait && r.owed < 0 && !r.rescues) bad.push('the region did not help');
     return Object.assign(r, { k, bad, level: job.level, town: job.town });
   });
 }

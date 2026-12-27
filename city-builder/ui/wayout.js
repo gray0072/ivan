@@ -33,6 +33,12 @@ const WayOut = (() => {
     return Object.keys(n).map((k) => tr(k) + (n[k] > 1 ? ' × ' + n[k] : '')).join(', ');
   }
 
+  // why they burned down, while it is still so
+  function burnedWhy() {
+    const n = ruins().filter((b) => !isProtected(b)).length;
+    return n ? tr('No fire station near: {n}.', { n }) + ' ' : '';
+  }
+
   // the chip's line
   function chip(t) {
     if (t.kind === 'debt') {
@@ -62,7 +68,7 @@ const WayOut = (() => {
         tr('After {n} months in debt the region steps in: it closes buildings for you, and fewer people come for a while.', { n: debtAllowed() })];
       case 'rising': return [tr('A flood comes next month'), tr('Buildings the water would reach: {n}. Repairing them: {cost}.', { n: t.n, cost: money(t.cost) }),
         (t.homes ? tr('Homes among them: {n}. Their people wait for the repair, and leave if it takes too long.', { n: t.homes }) + ' ' : '') + (t.wall ? tr('A wall on the shore keeps the water out for good.') : tr('There is no room for a wall before them.'))];
-      case 'burned': return [tr('Burnt down: {n}', { n: t.n }), waiting, tr('Rebuild them for half the price. A home comes back one level lower.')];
+      case 'burned': return [tr('Burnt down: {n}', { n: t.n }), waiting, burnedWhy() + tr('Rebuild them for half the price. A home comes back one level lower.')];
       case 'damaged': return [t.wet ? tr('Damaged by the flood: {n}', { n: t.n }) : tr('Damaged: {n}', { n: t.n }), waiting, tr('What is damaged does not work until it is repaired.')];
       case 'leaving': return [tr('People are leaving'), tr('Residents not long ago: {was}. Now: {now}.', { was: number(t.was), now: number(t.now) }), tr('Fewer residents pay fewer taxes. This helps the most:')];
       case 'empty': return [tr('Empty homes: {n}', { n: t.n }), tr('Nobody has moved in for half a year.'), tr('Their streets cost money every month and nobody there pays taxes.')];
@@ -158,7 +164,7 @@ const WayOut = (() => {
   GameEvents.on('month', () => { due = true; });
   GameEvents.on('rescued', () => { if (city.told) delete city.told.helped; rescued = true; });
   function watch(free) {
-    if (city.flood || city.buildings.some((b) => b.fire)) return;
+    if (city.flood || city.buildings.some((b) => b.fire && !isProtected(b))) return;
     const now = current(), told = city.told = city.told || {};
     for (const k in told) if (told[k].on && !now.some((t) => t.kind === k)) told[k].on = false;
     if (!free) return;

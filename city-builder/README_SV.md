@@ -51,7 +51,7 @@ Spelet finns på engelska, ryska och svenska: välj språk högst upp på starts
 - **Önskningar:** ibland ber en familj om något litet (”Mina barn har ingenstans att leka!”). Tryck på önskan så visar spelet platsen och ger dig rätt verktyg. När den går i uppfyllelse stiger hjärtan över husen, du får lite pengar, och i ett år kommer fler människor. Du måste inte: en önskan försvinner av sig själv, och ✖ lägger den åt sidan.
 - **Fester:** pengar kan också locka folk. På bystugans kort (senare rådhusets och stadshusets) kan du ordna en **Gatufest**, en **Konsert** (den kräver en arena) eller **Stadens dag** (den kräver en nöjespark, en djurpark eller ett tv-torn): ju större fest, desto dyrare är den och desto fler kommer, i fyra månader. Sedan vilar staden i fyra. Bara en fest i taget: den här nu, en större senare, eller spara till nästa titel.
 - **En per stad:** bystugan, hamnen, nöjesparken, djurparken, tv-tornet och flygplatsen kan bara byggas en gång. Nöjesparken, djurparken och tv-tornet kostar mycket men lockar folk långt ifrån, så spara plats åt dem.
-- **Bränder:** en byggnad kan börja brinna, oftast en fabrik, och elden kan sprida sig till grannarna. Brandbilen från en brandstation kör längs vägarna och släcker bränder i sitt område. Helikoptern från en uppgraderad station flyger raka vägen dit, över allt, och når dubbelt så långt. Utan hjälp brinner byggnaden ner till ruiner. **Bygg upp** den igen från dess kort för halva priset; ett hus kommer tillbaka en nivå lägre.
+- **Bränder:** ju fler byggnader en stad har, desto oftare börjar något brinna, oftast en fabrik. **Där ingen brandstation är nära** brinner byggnaden ner till ruiner, och elden kan hoppa till en byggnad som står intill: en hel rad kan brinna ner. En väg, en tom tomt, en park, en strand och träd stoppar den. **Där en station är nära** förblir branden liten: brandbilen kör längs vägarna, eller så flyger helikoptern från en uppgraderad station raka vägen dit och når dubbelt så långt, och brandmännen lagar byggnaden själva till nästa månad. Det kostar dig inget. Håll verktyget Brandstation i handen, så står en 🔥 över varje byggnad som inte har någon station nära. Det som brann ner **bygger du upp** igen för halva priset, från dess kort eller allt på en gång; ett hus kommer tillbaka en nivå lägre.
 - **Översvämningar:** på våren kan vattnet svämma över stranden. Spelet säger till en månad före, så du hinner bygga en mur: en **vall** på stranden stoppar vattnet. Översvämmade byggnader skadas, alla utom hamnen och stranden.
 - **Skadade** byggnader fungerar inte förrän du lagar dem, på byggnadens kort eller alla på en gång från ⚠-kortet. De som bor i ett skadat eller nerbrunnet hem väntar på det i sex månader. Inga pengar alls? ⚠-kortet reparerar deras hem på kredit, och deras skatter betalar tillbaka.
 - Staden sparas av sig själv, så du kan komma tillbaka senare och trycka på **Fortsätt**.
@@ -74,11 +74,11 @@ Spelet finns på engelska, ryska och svenska: välj språk högst upp på starts
 
 Välj svårighetsgrad på startskärmen eller när du börjar en ny stad. Valet sparas, och en sparad stad behåller sin egen.
 
-- **Lätt**: $8 000 från början, fler nyinflyttade, skatterna ger 20 % mer, underhållet kostar 20 % mindre, en brand ungefär vartannat år och en översvämning ungefär vart fjärde. Regionen hjälper till efter sex månader i skuld och lämnar $3 000.
-- **Medel**: $5 000 från början, en brand ungefär varje år och en översvämning ungefär vartannat år. Regionen hjälper till efter fyra månader i skuld och lämnar $1 500.
-- **Svår**: $3 500 från början, färre nyinflyttade, skatterna ger 15 % mindre, underhållet kostar 20 % mer, en brand ungefär varje halvår och en översvämning nästan varje vår. Regionen hjälper till efter tre månader i skuld men lämnar bara $500, och i två år kommer färre människor.
+- **Lätt**: $8 000 från början, fler nyinflyttade, skatterna ger 20 % mer, underhållet kostar 20 % mindre, få bränder och en översvämning ungefär vart fjärde år. Regionen hjälper till efter sex månader i skuld och lämnar $3 000.
+- **Medel**: $5 000 från början, några bränder och en översvämning ungefär vartannat år. Regionen hjälper till efter fyra månader i skuld och lämnar $1 500.
+- **Svår**: $3 500 från början, färre nyinflyttade, skatterna ger 15 % mindre, underhållet kostar 20 % mer, bränder dubbelt så ofta och en översvämning nästan varje vår. Regionen hjälper till efter tre månader i skuld men lämnar bara $500, och i två år kommer färre människor.
 
-Bränder och översvämningar börjar först när staden har blivit en By.
+Bränder och översvämningar börjar först när staden har blivit en By. I en by med 40 byggnader brinner det ungefär vartannat år på Lätt, varje år på Medel och varje halvår på Svår; i en storstad nästan varje månad, men med brandstationer märker du det knappt.
 
 ## Ljud
 

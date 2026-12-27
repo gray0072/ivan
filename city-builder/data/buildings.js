@@ -92,7 +92,7 @@ const BUILDINGS = {
     }]
   },
   fireStation: {
-    name: 'Fire Station', w: 2, h: 2, price: 1000, upkeep: 80, jobs: 10, unlock: 1, burns: true, key: 'e',
+    name: 'Fire Station', w: 2, h: 2, price: 1000, upkeep: 80, jobs: 10, unlock: 1, key: 'e',
     cover: 8,
     desc: 'Its fire truck puts out fires nearby. Houses in its cover feel safer.',
     levels: [{

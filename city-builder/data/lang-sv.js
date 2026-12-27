@@ -46,7 +46,7 @@ const TEXT_SV = {
   'Town': 'Småstad',
   'City': 'Stad',
   'Metropolis': 'Metropol',
-  '🔥 Fire! {n} burning': '🔥 Brand! {n} brinner',
+  '🔥 Burning: {n}, no fire station near': '🔥 Brinner: {n}, ingen brandstation nära',
   'Show me': 'Visa',
 
   // ---------- the toolbar ----------
@@ -155,7 +155,7 @@ const TEXT_SV = {
   'Yes, a new city': 'Ja, en ny stad',
 
   // ---------- messages ----------
-  '🔥 A fire broke out!': '🔥 Det har börjat brinna!',
+  '🔥 A fire, and no fire station near! It may jump to the next building.': '🔥 Det brinner, och ingen brandstation i närheten! Elden kan hoppa till huset bredvid.',
   'A building burned down. Build a fire station nearby!': 'En byggnad brann ner. Bygg en brandstation i närheten!',
   '🚒 The firefighters put the fire out!': '🚒 Brandkåren släckte branden!',
   '🚁 The fire helicopter put the fire out!': '🚁 Brandhelikoptern släckte branden!',
@@ -586,7 +586,7 @@ const TEXT_SV = {
   'go to the place': 'visa platsen',
   'Drag to draw a road. Every building but a park and a beach needs one. Over water it is a bridge.': 'Dra för att rita en väg. Varje byggnad utom en park och en strand behöver en. Över vatten blir den en bro.',
   '<b>The land:</b> homes by the water and homes among trees are happier, and it costs nothing. With the house tool in your hand the map shows how happy a home would be on every free lot. The kind of map you pick decides how much water and forest there is; from the first title on you can plant trees yourself.': '<b>Landet:</b> hem vid vattnet och hem bland träd är lyckligare, och det kostar inget. Med husverktyget i handen visar kartan hur lyckligt ett hem skulle bli på varje fri tomt. Vilken sorts karta du väljer avgör hur mycket vatten och skog det finns; från den första titeln kan du plantera träd själv.',
-  'Watch out for <b>fires</b> (build fire stations) and spring <b>floods</b>: they are announced a month before, and an embankment on the shore keeps the water out.': 'Se upp för <b>bränder</b> (bygg brandstationer) och <b>översvämningar</b> på våren: de aviseras en månad i förväg, och en vall vid stranden håller vattnet ute.',
+  'Watch out for <b>fires</b>: where no fire station is near, a building burns down and the fire can jump to any building that touches it. Hold the Fire Station tool and a 🔥 stands over every building that has no station near. Spring <b>floods</b> are announced a month before, and an embankment on the shore keeps the water out.': 'Se upp för <b>bränder</b>: där ingen brandstation är nära brinner en byggnad ner, och elden kan hoppa till en byggnad som står intill. Håll verktyget Brandstation i handen, så står en 🔥 över varje sådan byggnad. Vårens <b>översvämningar</b> sägs till en månad innan, och en vall på stranden håller vattnet ute.',
   'Watch out for <b>fires</b> (build fire stations) and spring <b>floods</b> (build embankments on the shore).': 'Se upp för <b>bränder</b> (bygg brandstationer) och <b>översvämningar</b> på våren (bygg vallar vid stranden).',
 
   // ---------- H1: clinics, hospitals, towers ----------
@@ -618,6 +618,17 @@ const TEXT_SV = {
   'Towers': 'Bostadstorn',   // context: a figure of the finished city: how many towers of flats it has
   '<b>Tall or wide:</b> where a hospital reaches, happy apartment blocks grow into towers with 100 residents each. Put it where the centre of your city should be. Or build bridges and a second town over the river: both ways lead to the Capital.': '<b>På höjden eller på bredden:</b> nära ett sjukhus växer glada höghus till bostadstorn med 100 invånare var. Ställ det där stadens centrum ska ligga. Eller bygg broar och en andra stad på andra sidan floden: båda vägarna leder till huvudstaden.',
 
+  // ---------- fires that grow (session S5) ----------
+  'Burnt down in a year: {n}. No fire station is near them.': 'Nedbrunna på ett år: {n}. Ingen brandstation är nära dem.',   // context: the banner when a building burns down: n buildings in the last twelve months
+  'The firefighters will put it out.': 'Brandmännen släcker den.',   // context: the card of a burning building, after "On fire!"
+  'No fire station is near, so nobody comes.': 'Ingen brandstation är nära, så ingen kommer.',   // context: the card of a burning building, after "On fire!"
+  'The firefighters put the fire out and are mending it. It is ready next month.': 'Brandmännen släckte elden och lagar byggnaden. Den är klar nästa månad.',   // context: it: the building
+  'The firefighters are mending it. It is ready next month.': 'Brandmännen lagar den. Den är klar nästa månad.',   // context: it: a building that a title asks for
+  'The firefighters are mending it': 'Brandmännen lagar den',   // context: why a building cannot be upgraded or moved now
+  'No fire station near: {n}.': 'Utan brandstation nära: {n}.',   // context: the card about burnt buildings: n of them
+  'No fire station would come here': 'Hit kommer inga brandmän',   // context: what the fire sign over a building means while a fire station is in the hand
+  'Every building has a fire station near': 'Alla byggnader har en brandstation i närheten',
+  'Buildings it would protect: {n}': 'Byggnader den skulle skydda: {n}',   // context: the tip at a fire station that is being placed: buildings no other station protects yet
   // ---------- F1: festivals ----------
   'Festivals': 'Fester',   // context: the head of the block on the hall's card
   'Street Fair': 'Gatufest',   // context: a festival at the hall: stalls and dancing; a button with little room

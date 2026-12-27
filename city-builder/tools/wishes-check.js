@@ -30,7 +30,7 @@ function open(save, change = '') {
   ctx.seed(9);
   g.js = ctx.run;
   ctx.run('monthDisasters = () => {}; titleReached = () => false;');
-  ctx.run('localStorage.setItem(SAVE_KEY, ' + JSON.stringify(save) + '); city = Storage.loadCity(); city.flood = null; for (const b of city.buildings) { b.fire = 0; b.damaged = false; } ' + change + '; reindex(); refreshStats();');
+  ctx.run('localStorage.setItem(SAVE_KEY, ' + JSON.stringify(save) + '); city = Storage.loadCity(); city.flood = null; for (const b of city.buildings) { b.fire = 0; b.damaged = b.ruin = false; delete b.mends; delete b.away; } ' + change + '; reindex(); refreshStats();');
   g.month = (n = 1) => { for (let i = 0; i < n; i++) ctx.run('monthStep(); refreshStats();'); };
   g.of = (type) => g.city.buildings.filter((b) => b.type === type && !b.ruin);
   // what a kind would ask for now, or nothing: { type, from, x, y, pay }; and that wish made the open one

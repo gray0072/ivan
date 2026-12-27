@@ -51,7 +51,7 @@ Open [index.html](index.html) in a browser. There is no build step and no server
 - **Wishes:** now and then a family asks for one small thing ("My children have nowhere to play!"). Tap the wish: the game takes you to the place with the right tool. When it comes true, hearts rise over the houses, you get a little money, and for a year more people come. You don't have to do it: a wish goes away by itself, and ✖ puts it aside.
 - **Festivals:** money can bring people too. On the card of the hall you can hold a **Street Fair**, a **Concert** (it needs a stadium) or a **City Day** (it needs an amusement park, a zoo or a TV tower): the bigger the festival, the more it costs and the more people come, for four months. Then the city rests for four. One festival at a time: this one now, a bigger one later, or save for the next title.
 - **One per city:** the Village Hall, the Harbour, the Amusement Park, the Zoo, the TV Tower and the Airport can be built only once. The three big sights cost a lot and bring people from far away, so keep some land free for them.
-- **Fires:** a building can catch fire, factories most often, and the fire may jump to its neighbours. A fire station's truck drives along the roads and puts out fires in its area. The helicopter of an upgraded station flies straight there, over everything, and covers twice as far. Without them, the building burns down to ruins. **Rebuild** it from its card for half the price; a house comes back one level lower.
+- **Fires:** the more buildings a city has, the more often one catches fire, factories most often. **Where no fire station is near,** it burns down to ruins, and the fire can jump to any building that touches it: a whole row may go. A road, a free lot, a park, a beach and trees stop it. **Where a station is near,** a fire stays small: its truck drives along the roads, or the helicopter of an upgraded station flies straight there and covers twice as far, and the firefighters mend the building themselves by the next month. It costs you nothing. Hold the Fire Station tool and a 🔥 stands over every building that has no station near. What burnt down you **rebuild** for half the price, from its card or all at once; a house comes back one level lower.
 - **Floods:** in spring the water may flood the shore. The game tells you a month before, so you have time to build a wall: an **embankment** on the shore stops the water. Flooded buildings are damaged, all but the harbour and the beach.
 - **Damaged** buildings don't work until you repair them, either from the building's card or all at once from the ⚠ card. The residents of a damaged or burnt home wait six months for it. No money at all? The ⚠ card repairs their homes on credit, and their taxes pay it back.
 - The city saves itself, so you can come back later and press **Continue**.
@@ -74,11 +74,11 @@ Open [index.html](index.html) in a browser. There is no build step and no server
 
 Pick a difficulty on the start screen or when you start a new city. It is remembered, and a saved city keeps its own.
 
-- **Easy**: $8 000 to start, more newcomers, taxes bring 20 % more, upkeep costs 20 % less, a fire about every two years and a flood about every four. The region helps after six months in debt and leaves $3 000.
-- **Medium**: $5 000 to start, a fire about every year and a flood about every two years. The region helps after four months in debt and leaves $1 500.
-- **Hard**: $3 500 to start, fewer newcomers, taxes bring 15 % less, upkeep costs 20 % more, a fire about every six months and a flood almost every spring. The region helps after three months in debt, but leaves only $500, and for two years fewer people come.
+- **Easy**: $8 000 to start, more newcomers, taxes bring 20 % more, upkeep costs 20 % less, few fires and a flood about every four years. The region helps after six months in debt and leaves $3 000.
+- **Medium**: $5 000 to start, some fires and a flood about every two years. The region helps after four months in debt and leaves $1 500.
+- **Hard**: $3 500 to start, fewer newcomers, taxes bring 15 % less, upkeep costs 20 % more, fires twice as often and a flood almost every spring. The region helps after three months in debt, but leaves only $500, and for two years fewer people come.
 
-Fires and floods start only once the city is a Village.
+Fires and floods start only once the city is a Village. A village of 40 buildings sees a fire about every two years on Easy, every year on Medium and every six months on Hard; a big city almost every month, but with fire stations you hardly notice.
 
 ## Sound
 

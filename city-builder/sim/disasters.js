@@ -1,24 +1,56 @@
 'use strict';
 
-// City Builder — fires and floods. A fire burns a building down unless a fire station's truck,
-// driving along the roads, or the helicopter of an upgraded station, flying straight, gets there
-// first; it may jump to the neighbours. A spring flood spreads from the water over the shore (an
+// City Builder — fires and floods. The more buildings a city has, the more often one catches fire. Where no fire station
+// covers it, it burns down, and the fire jumps to buildings that touch it: a row can go one after another; a road, a free lot
+// and all that is green (a park, a beach, trees) stop it. In the cover of a working station a fire stays small: it never
+// jumps, the truck, driving along the roads, or the helicopter of an upgraded station, flying straight, puts it out, and the
+// firefighters mend what is damaged by themselves (b.mends). Nothing is asked of the player there. A spring flood spreads from the water over the shore (an
 // embankment stops it) and damages what it reaches; it is announced a month before.
 // Used by sim/city.js (monthDisasters, disastersUpdate) and the cheats in game.js.
 
-function rectGap(a, b) {
-  const da = def(a), db = def(b);
-  const gx = Math.max(a.x - (b.x + db.w), b.x - (a.x + da.w), 0);
-  const gy = Math.max(a.y - (b.y + db.h), b.y - (a.y + da.h), 0);
-  return Math.max(gx, gy);
+function canBurn(b) { return !!def(b).burns && !b.ruin && !b.fire && !b.mends; }
+// the buildings that share a side with b
+function touching(b) {
+  const d = def(b), out = new Set();
+  const add = (x, y) => { const n = buildingAt(x, y); if (n) out.add(n); };
+  for (let x = b.x; x < b.x + d.w; x++) { add(x, b.y - 1); add(x, b.y + d.h); }
+  for (let y = b.y; y < b.y + d.h; y++) { add(b.x - 1, y); add(b.x + d.w, y); }
+  return [...out];
 }
-function canBurn(b) { return def(b).burns && !b.ruin && !b.fire; }
 
+// ---------- who comes when it burns ----------
+// the fire stations of the city, looked for again when it has changed
+let stationList = [], stationKey = '';
+function fireStations() {
+  const key = city.seed + ',' + run.rev + ',' + city.buildings.length;
+  if (key !== stationKey) { stationKey = key; stationList = city.buildings.filter((b) => b.type === 'fireStation'); }
+  return stationList;
+}
+// how far a station is from a building's nearest tile, tiles
+function stationGap(s, b) {
+  const d = def(b), sd = def(s);
+  return Math.hypot(Math.max(s.x - b.x - d.w + 0.5, 0, b.x + 0.5 - s.x - sd.w), Math.max(s.y - b.y - d.h + 0.5, 0, b.y + 0.5 - s.y - sd.h));
+}
+// a station that can send its firefighters now
+const onDuty = (s) => isWorking(s) && !crewAway(s);
+// is b in the cover of a station that would come?
+function isProtected(b, without) { return fireStations().some((s) => s !== b && s !== without && onDuty(s) && stationGap(s, b) <= def(s).cover); }
+// the buildings that can burn and that no station would come to: the 🔥 marks while a fire station is in the hand
+// (without: a station that is being moved does not count where it stands)
+let bareList = [], bareKey = '';
+function unprotected(without) {
+  const key = city.seed + ',' + run.rev + ',' + city.month + ',' + (without ? without.id : 0);
+  if (key !== bareKey) { bareKey = key; bareList = city.buildings.filter((b) => def(b).burns && !b.ruin && !isProtected(b, without)); }
+  return bareList;
+}
+
+// the chance of a fire in a month
+function fireChance() { return Math.min(FIRE_CHANCE_MOST, city.buildings.filter(canBurn).length / DIFFICULTY[city.difficulty].fireBuildings); }
 // once a month: maybe a fire, maybe (in spring) a flood
 function monthDisasters() {
   if (city.milestone < DISASTER_MILESTONE) return;
   const dif = DIFFICULTY[city.difficulty];
-  if (Math.random() < 1 / dif.fireMonths) startFire();
+  if (Math.random() < fireChance()) startFire();
   // a flood is announced a month before it comes: the player has that month for his walls
   const next = city.floodNext;
   if (next && city.month >= next.month) { delete city.floodNext; startFlood(next.reach); }
@@ -34,21 +66,32 @@ function startFire(b) {
     let r = Math.random() * w.reduce((s, v) => s + v, 0);
     b = list.find((x, i) => (r -= w[i]) < 0) || list[0];
   }
-  b.fire = 0.001;
-  b.spreadT = 0;
+  // calm: the firefighters see to it, and the player has seen them do so within the year: nothing is said of it
+  const safe = isProtected(b);
+  b.calm = safe && city.firesTold !== undefined && city.month < city.firesTold + FIRE_TOLD_AGAIN;
+  if (safe && !b.calm) city.firesTold = city.month;
+  light(b);
   run.happyDirty = true;
-  GameEvents.emit('fire', { b });
+  GameEvents.emit('fire', { b, safe });
   return b;
 }
+function light(b) { b.fire = 0.001; b.spreadT = 0; }
 
 function burnDown(b) {
-  b.fire = 0;
+  endFire(b);
   b.ruin = true;
   mend(b);
   if (b.type === 'house') { leaveHome(b); b.was = b.level; }    // they wait for it to be rebuilt
   b.level = Math.min(b.level, 1);
   run.happyDirty = true;
-  GameEvents.emit('burnedDown', { b });
+  // how many in the last twelve months: what the banner says
+  city.burnt = (city.burnt || []).filter((m) => m > city.month - MONTHS_PER_YEAR).concat(city.month);
+  GameEvents.emit('burnedDown', { b, year: city.burnt.length });
+}
+function endFire(b) { b.fire = 0; delete b.calm; }
+// the month's end: what the firefighters saved is in good order again
+function mendSaved() {
+  for (const b of city.buildings) if (b.mends && city.month >= b.mends) { mend(b); run.happyDirty = true; }
 }
 
 // a station opened again: its firefighters are still on their way back
@@ -62,14 +105,14 @@ function padOf(st) { return { u: st.x + HELI_PAD.u, v: st.y + HELI_PAD.v }; }
 // helicopter, which flies straight, or its truck, along the roads within the first version's cover
 function dispatch(b) {
   if (run.trucks.some((t) => t.target === b)) return;
-  for (const { s: st, d } of coveringStations(b.x, b.y)) {
-    if (st.damaged || st.fire || crewAway(st)) continue;
+  const near = fireStations().filter((s) => s !== b && onDuty(s)).map((s) => ({ s, d: stationGap(s, b) })).filter((n) => n.d <= def(n.s).cover).sort((p, q) => p.d - q.d);
+  for (const { s: st, d } of near) {
     if (def(st).heli && !busy(st, 'heli')) {
       const from = padOf(st), to = middle(b);
       run.trucks.push({ kind: 'heli', station: st, target: b, from, to, len: Math.hypot(to.u - from.u, to.v - from.v), pos: 0, z: HELI_PAD.z, state: 'up', t: 0 });
       st.builtAt = -1;   // it has helped: no longer new, so it can't be undone (isNew in sim/build.js)
       run.rev++;   // its pad is empty now
-      GameEvents.emit('heliOut', { b });
+      GameEvents.emit('heliOut', { b, calm: b.calm });
       return;
     }
     if (d <= BUILDINGS.fireStation.cover && !busy(st, 'truck')) {
@@ -98,12 +141,14 @@ function heliHome(h) {
   h.pos = 0;
   h.state = 'back';
 }
-function putOut(t) {
-  if (!t.target.fire) return;
-  t.target.fire = 0;
-  t.target.damaged = true;
+function putOut(t) { if (t.target.fire) saveFromFire(t.target, t.kind); }
+// saved: only damaged, and the firefighters mend it (what a flood had damaged before still waits for the player)
+function saveFromFire(b, kind) {
+  const calm = b.calm;
+  endFire(b);
+  if (!b.damaged) { b.damaged = true; b.mends = city.month + FIRE_MEND_MONTHS; }
   run.happyDirty = true;
-  GameEvents.emit('extinguished', { b: t.target, kind: t.kind });
+  GameEvents.emit('extinguished', { b, kind, calm });
 }
 
 // up from the pad, across to the fire, water on it, back, down; true when it has landed
@@ -132,17 +177,20 @@ function heliUpdate(h, dt) {
 function fireUpdate(dt) {
   for (const b of city.buildings) {
     if (!b.fire) continue;
+    const before = b.fire;
     b.fire += dt;
-    dispatch(b);
+    // four times a second is soon enough to look for a truck
+    if (before < 0.01 || Math.floor(before * 4) !== Math.floor(b.fire * 4)) dispatch(b);
     b.spreadT = (b.spreadT || 0) + dt;
     if (b.spreadT >= FIRE_SPREAD_EVERY) {
       b.spreadT = 0;
-      if (Math.random() < FIRE_SPREAD_CHANCE) {
-        const near = city.buildings.filter((n) => n !== b && canBurn(n) && rectGap(b, n) <= FIRE_SPREAD_GAP);
-        if (near.length) { const n = pick(near); n.fire = 0.001; n.spreadT = 0; run.statsDirty = true; GameEvents.emit('fireSpread', { b: n }); }
+      if (Math.random() < FIRE_SPREAD_CHANCE && !isProtected(b)) {
+        const near = touching(b).filter(canBurn);
+        if (near.length) { const n = pick(near); light(n); run.statsDirty = true; GameEvents.emit('fireSpread', { b: n, safe: isProtected(n) }); }
       }
     }
-    if (b.fire >= FIRE_BURN_TIME) burnDown(b);
+    // (every truck was busy, or the way was long: in a station's cover it is saved all the same)
+    if (b.fire >= FIRE_BURN_TIME) { if (isProtected(b)) saveFromFire(b, 'truck'); else burnDown(b); }
   }
   for (let i = run.trucks.length - 1; i >= 0; i--) {
     const t = run.trucks[i];
@@ -224,6 +272,7 @@ function startFlood(reach = randInt(FLOOD_REACH_MIN, FLOOD_REACH_MAX)) {
   GameEvents.emit('flood', {});
 }
 
+let wetAt = '';       // the buildings are looked at only when the water has come a tile further or the city has changed
 function floodUpdate(dt) {
   const f = city.flood;
   if (!f) return;
@@ -231,12 +280,14 @@ function floodUpdate(dt) {
   if (f.phase === 'rise') {
     f.level = f.reach * Math.min(1, f.t / FLOOD_RISE_TIME);
     let hit = 0;
-    for (const b of city.buildings) {
-      if (b.damaged || !floodable(b)) continue;
+    const now = city.seed + ',' + Math.ceil(f.level) + ',' + run.rev + ',' + city.buildings.length, look = now !== wetAt;
+    wetAt = now;
+    if (look) for (const b of city.buildings) {
+      if (b.damaged && !b.mends || !floodable(b)) continue;
       const d = def(b);
       let wet = false;
       for (let y = b.y; y < b.y + d.h && !wet; y++) for (let x = b.x; x < b.x + d.w && !wet; x++) wet = isFlooded(x, y);
-      if (wet) { b.damaged = b.wet = true; b.fire = 0; hit++; }
+      if (wet) { b.damaged = b.wet = true; delete b.mends; endFire(b); hit++; }
     }
     if (hit) { f.hit += hit; run.happyDirty = true; GameEvents.emit('floodDamage', { count: hit }); }
     if (f.t >= FLOOD_RISE_TIME) { f.phase = 'hold'; f.t = 0; }

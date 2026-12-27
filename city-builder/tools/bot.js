@@ -38,7 +38,8 @@
 //           needed, open and affordable). The first is the profile's patience, the second the game's fault
 //   upk%    the upkeep's share of the income from Town to Metropolis;  3rd  cities with a building of the third level before Metropolis
 //   land    share of the map's land under buildings and roads at Metropolis (or at the end)
-//   burnt / flooded   buildings burned down / damaged by a flood, per city
+//   safe%   the fire stations' upkeep and price and all repairs and rebuilding, as a share of the income from Town to Metropolis
+//   fires / burnt / flood   buildings that caught fire / burned down / were damaged by a flood, per city
 //   (the wishes have a table of their own, printWishes)
 //   built   what stood at the end (H houses by level, I clinics and hospitals, S shops, F factories, P parks, E fire stations, C schools,
 //           M stadiums, A airports, T the hall's level, L landmarks, O offices, B the harbour's level, G hotels, W walls, b beaches, ^ upgrades bought, R road tiles)
@@ -253,7 +254,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
   const city = g.city, run = g.run;
   const dif = g.DIFFICULTY[difficulty];
   const hy = city.highwayY, ex = g.HIGHWAY_LEN;      // the first tile after the highway
-  const stats = live = { titles: [0], rescues: [], debt: 0, error: null, burnt: 0, fires: 0, flooded: 0, floods: 0, actions: 0, idle: 0, months: [], acts: {}, lastShort: 0, buys: [], wait: 0, dead: 0, levels: {}, income: 0, expense: 0, held: 0, heldMost: 0, pile: [], wishes: [], quiet: [] };
+  const stats = live = { titles: [0], rescues: [], debt: 0, error: null, burnt: 0, fires: 0, flooded: 0, floods: 0, actions: 0, idle: 0, months: [], acts: {}, lastShort: 0, buys: [], wait: 0, dead: 0, levels: {}, income: 0, expense: 0, guard: 0, held: 0, heldMost: 0, pile: [], wishes: [], quiet: [] };
   const rng = g.seededRandom(seed * 31 + 5);
 
   // distance of every tile to the water (a flood's reach), and the side with more room for the factories
@@ -711,7 +712,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
   // the open wish: what the chip leads to, done as soon as the money is there (a card's Upgrade, Move, or a tool)
   function answerWish() {
     const w = city.wishes && city.wishes.now;
-    if (!w || g.wishMet(w) || (w.type === 'clinic' && !P.clinic)) return;
+    if (!w || g.wishMet(w) || (w.type === 'clinic' && !P.clinic) || (w.type === 'fireStation' && !P.fire)) return;
     const b = w.b && run.byId.get(w.b), d = b ? null : g.BUILDINGS[w.type];
     if (w.kind === 'festival') {
       if (P.festivals !== 'none' && spare() >= g.festivalPrice(g.FESTIVALS[0]) && g.holdFestival(g.FESTIVALS[0].id)) { act('wish'); bought(g.FESTIVALS[0].name); }
@@ -975,10 +976,13 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
 
     // 1. the mistake of the profile, repairs (as many as the money allows, the homes first), what is closed
     if (P.mistake) { mistake(); g.refreshStats(); }
+    const had = city.money;
     if (P.repair && city.month >= blindTill) {
       if (g.damagedBuildings().length && g.repairAll()) act('repair');
       if (g.ruins().length && g.rebuild(g.ruins())) { act('rebuild'); g.updateLinks(); }
     }
+    const mended = had - city.money;     // … and the stations' upkeep and price: what being safe costs
+    if (city.milestone >= 2 && stats.titles[last] === undefined) stats.guard += mended;
     putRight();
 
     const repairActs = monthActs;      // the repairs do not count as growth (see the stall rule)
@@ -1118,7 +1122,10 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
     // the money in hand at a title, in months of the balance
     if (stats.titles[city.milestone] === city.month && city.milestone && stats.pile[city.milestone] === undefined) stats.pile[city.milestone] = net() > 0 ? city.money / net() : 99;
     if (city.money < 0 && stats.titles[last] === undefined) stats.debt++;
-    if (city.milestone >= 2 && stats.titles[last] === undefined) { stats.income += city.stats.income; stats.expense += city.stats.expense; }
+    if (city.milestone >= 2 && stats.titles[last] === undefined) {
+      stats.income += city.stats.income; stats.expense += city.stats.expense;
+      for (const s of city.buildings) if (s.type === 'fireStation' && !s.ruin) stats.guard += g.upkeepOf(s) + (s.builtAt === city.month - 1 ? g.BUILDINGS.fireStation.price : 0);
+    }
     if (stats.titles[last] !== undefined && idleAtMetro === null) {
       idleAtMetro = stats.idle; actionsAtMetro = stats.actions;
       stats.atMetro = snap();
@@ -1179,7 +1186,7 @@ function playCity(name, difficulty, seed, maxMonths, trace, exact, kind) {
     actionsToMetro: metro === undefined ? stats.actions : actionsAtMetro, actions: stats.actions, acts: stats.acts, stalled: stats.stalled || null,
     minPlay: metro === undefined ? null : stats.months.slice(0, metro).reduce((s, m) => s + Math.max(g.MONTH_SECONDS, m.acts * BOT_ACTION_SECONDS), 0) / 60,
     minFast: metro === undefined ? null : stats.months.slice(0, metro).reduce((s, m) => s + g.MONTH_SECONDS / 4 + m.acts * BOT_ACTION_SECONDS, 0) / 60,
-    wait: stats.wait, dead: stats.dead, deadAt: stats.deadAt, third: stats.levels[2] || null, share: stats.income ? stats.expense / stats.income : null, lastMonth: city.month, burnt: stats.burnt, fires: stats.fires, flooded: stats.flooded, floods: stats.floods,
+    wait: stats.wait, dead: stats.dead, deadAt: stats.deadAt, third: stats.levels[2] || null, share: stats.income ? stats.expense / stats.income : null, lastMonth: city.month, guard: stats.income ? stats.guard / stats.income : null, burnt: stats.burnt, fires: stats.fires, flooded: stats.flooded, floods: stats.floods,
     built: { h1: count('house', (b) => b.level === 1), h2: count('house', (b) => b.level === 2), h3: count('house', (b) => b.level === 3), h4: count('house', (b) => b.level === 4), clinic: count('clinic'),
       shop: count('shop'), factory: count('factory'), park: count('park'), fire: count('fireStation'), school: count('school'),
       stadium: count('stadium'), airport: count('airport'), hall: count('hall', (b) => b.up > 1) ? 3 : count('hall', (b) => b.up) ? 2 : count('hall'), sights: count('amusement') + count('zoo') + count('tvTower'), wall: count('embankment'), beach: count('beach'), office: count('office'), harbour: count('harbour', (b) => b.up) ? 2 : count('harbour'), hotel: count('hotel'), up: city.buildings.reduce((s, b) => s + (b.up || 0), 0), third: city.buildings.filter((b) => b.up > 1).length, roads },
@@ -1211,19 +1218,19 @@ function row(results, seconds) {
     popEnd: Math.round(median(results.map((r) => r.popEnd))), moneyEnd: median(results.map((r) => r.moneyEnd)),
     happy: Math.round(avg(results.map((r) => r.happy))), idle: Math.round(avg(results.map((r) => r.idle)) * 100),
     third: median(reached.map((r) => (r.third === null || r.third > r.metro ? null : r.third))), thirdIn: reached.filter((r) => r.third !== null && r.third <= r.metro).length, share: Math.round(median(results.map((r) => r.share)) * 100),
-    wait: median(results.map((r) => r.wait)), dead: median(results.map((r) => r.dead)), burnt: +avg(results.map((r) => r.burnt)).toFixed(1), flooded: +avg(results.map((r) => r.flooded)).toFixed(1),
+    wait: median(results.map((r) => r.wait)), dead: median(results.map((r) => r.dead)), guard: +(median(results.map((r) => r.guard)) * 100).toFixed(1), fires: +avg(results.map((r) => r.fires)).toFixed(1), burnt: +avg(results.map((r) => r.burnt)).toFixed(1), flooded: +avg(results.map((r) => r.flooded)).toFixed(1),
     built: `H${b('h1')}/${b('h2')}/${b('h3')}/${b('h4')} I${b('clinic')} S${b('shop')} F${b('factory')} P${b('park')} E${b('fire')} C${b('school')} M${b('stadium')} A${b('airport')} T${b('hall')} L${b('sights')} O${b('office')} B${b('harbour')} G${b('hotel')} W${b('wall')} b${b('beach')} ^${b('up')} (3rd ${b('third')}) R${b('roads')}`
   };
 }
 function printTable(rows) {
-  console.log('profile        level   Vil Town City  Big Metro  n/N  min ▶/⏸  acts  resc debt $last    $@M   $/mo    +24   pop  happy idle%  wait  upk%  3rd   land% burnt flood  built');
+  console.log('profile        level   Vil Town City  Big Metro   n/N  min ▶/⏸  acts  resc debt $last    $@M   $/mo    +24   pop  happy idle%  wait  upk%  3rd   land% safe% fires burnt flood  built');
   let lastP = '';
   for (const r of rows) {
     if (lastP && lastP !== r.profile) console.log('');
     lastP = r.profile;
     console.log(r.profile.padEnd(14) + ' ' + r.difficulty.padEnd(6) + cell(r.village, 5) + cell(r.town, 5) + cell(r.city, 5) + cell(r.big, 5) + cell(r.metro, 6) +
-      cell(r.reached + '/' + r.seeds, 5) + cell(r.minPlay === null ? '-' : r.minPlay + '/' + r.minFast, 9) + cell(r.actions, 6) + cell(r.resc + '/' + r.seeds, 6) + cell(r.debt, 5) + cell(r.lastShort, 6) + cell(kmoney(r.moneyAtMetro), 7) +
-      cell(kmoney(r.netAtMetro), 7) + cell(kmoney(r.moneyAfter), 7) + cell(r.popEnd, 6) + cell(r.happy, 6) + cell(r.idle, 6) + cell(r.wait + '/' + r.dead, 6) + cell(r.share, 6) + cell(r.thirdIn + '/' + r.reached, 5) + cell(r.land, 7) + cell(r.burnt, 6) + cell(r.flooded, 6) + '  ' + r.built);
+      cell(r.reached + '/' + r.seeds, 6) + cell(r.minPlay === null ? '-' : r.minPlay + '/' + r.minFast, 9) + cell(r.actions, 6) + cell(r.resc + '/' + r.seeds, 6) + cell(r.debt, 5) + cell(r.lastShort, 6) + cell(kmoney(r.moneyAtMetro), 7) +
+      cell(kmoney(r.netAtMetro), 7) + cell(kmoney(r.moneyAfter), 7) + cell(r.popEnd, 6) + cell(r.happy, 6) + cell(r.idle, 6) + cell(r.wait + '/' + r.dead, 6) + cell(r.share, 6) + cell(r.thirdIn + '/' + r.reached, 5) + cell(r.land, 7) + cell(r.guard, 6) + cell(r.fires, 6) + cell(r.burnt, 6) + cell(r.flooded, 6) + '  ' + r.built);
   }
 }
 

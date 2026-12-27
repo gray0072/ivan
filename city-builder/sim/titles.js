@@ -20,7 +20,7 @@ function projectDone(title) { const l = needsOf(title); return !l.length || (tit
 function titleReached() { const t = nextTitle(); return !!t && city.stats.population >= t.pop && projectDone(t); }
 
 // A project as it stands: { type, up, name, d (its numbers), done, b (the building it grows from, or the finished one that does
-// not work), stop: why a finished one does not count ('ruin', 'fire', 'damaged', 'closed', 'road') or '', cost ($ still to
+// not work), stop: why a finished one does not count ('ruin', 'fire', 'mends', 'damaged', 'closed', 'road') or '', cost ($ still to
 // pay for it, all steps), steps: how many buys that is, short ($ missing), months: until the balance has covered it (null: at
 // today's balance never) }
 function projectState(n, balance = monthBalance()) {
@@ -28,7 +28,7 @@ function projectState(n, balance = monthBalance()) {
   const b = done ? city.buildings.find((q) => q.type === n.type && (q.up || 0) >= n.up && isWorking(q)) : standing(n.type);
   const out = { type: n.type, up: n.up, name: d.name, d, done, b, stop: '', cost: 0, steps: 0, short: 0, months: 0 };
   if (done) return out;
-  if (b && (b.up || 0) >= n.up || b && b.ruin) out.stop = b.ruin ? 'ruin' : b.fire ? 'fire' : b.damaged ? 'damaged' : b.closed ? 'closed' : 'road';
+  if (b && (b.up || 0) >= n.up || b && b.ruin) out.stop = b.ruin ? 'ruin' : b.fire ? 'fire' : b.mends ? 'mends' : b.damaged ? 'damaged' : b.closed ? 'closed' : 'road';
   if (out.stop) out.cost = out.stop === 'ruin' ? rebuildCost(b) : out.stop === 'damaged' ? repairCost(b) : out.stop === 'closed' ? openCost(b) : 0;
   else { out.cost = d.price - (b ? def(b).price : 0); out.steps = n.up - (b ? b.up || 0 : -1); }
   out.short = Math.max(0, out.cost - Math.max(0, city.money));

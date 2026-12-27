@@ -46,7 +46,7 @@ const TEXT_RU = {
   'Town': 'Посёлок',
   'City': 'Город',
   'Metropolis': 'Мегаполис',
-  '🔥 Fire! {n} burning': '🔥 Пожар! Горит зданий: {n}',
+  '🔥 Burning: {n}, no fire station near': '🔥 Горит: {n}, пожарной части нет',
   'Show me': 'Показать',
 
   // ---------- the toolbar ----------
@@ -155,7 +155,7 @@ const TEXT_RU = {
   'Yes, a new city': 'Да, новый город',
 
   // ---------- messages ----------
-  '🔥 A fire broke out!': '🔥 Начался пожар!',
+  '🔥 A fire, and no fire station near! It may jump to the next building.': '🔥 Пожар, а пожарной части рядом нет! Огонь может перекинуться на соседний дом.',
   'A building burned down. Build a fire station nearby!': 'Здание сгорело. Построй рядом пожарную часть!',
   '🚒 The firefighters put the fire out!': '🚒 Пожарные потушили огонь!',
   '🚁 The fire helicopter put the fire out!': '🚁 Пожарный вертолёт потушил огонь!',
@@ -586,7 +586,7 @@ const TEXT_RU = {
   'go to the place': 'показать место',
   'Drag to draw a road. Every building but a park and a beach needs one. Over water it is a bridge.': 'Перетаскивай, чтобы нарисовать дорогу. Она нужна каждому зданию, кроме парка и пляжа. Над водой это мост.',
   '<b>The land:</b> homes by the water and homes among trees are happier, and it costs nothing. With the house tool in your hand the map shows how happy a home would be on every free lot. The kind of map you pick decides how much water and forest there is; from the first title on you can plant trees yourself.': '<b>Земля:</b> дома у воды и дома среди деревьев счастливее, и это ничего не стоит. Когда в руке дом, карта показывает, насколько счастлив он был бы на каждом свободном месте. Сколько на карте воды и леса, решает её вид, который ты выбираешь; с первого звания деревья можно сажать и самому.',
-  'Watch out for <b>fires</b> (build fire stations) and spring <b>floods</b>: they are announced a month before, and an embankment on the shore keeps the water out.': 'Берегись <b>пожаров</b> (строй пожарные части) и весенних <b>наводнений</b>: о них предупреждают за месяц, а дамба на берегу не пускает воду.',
+  'Watch out for <b>fires</b>: where no fire station is near, a building burns down and the fire can jump to any building that touches it. Hold the Fire Station tool and a 🔥 stands over every building that has no station near. Spring <b>floods</b> are announced a month before, and an embankment on the shore keeps the water out.': 'Берегись <b>пожаров</b>: где нет пожарной части рядом, здание сгорает, и огонь может перекинуться на здание вплотную к нему. Возьми инструмент «Пожарная часть», и знак 🔥 встанет над каждым таким зданием. О весенних <b>наводнениях</b> предупреждают за месяц, а дамба на берегу не пускает воду.',
   'Watch out for <b>fires</b> (build fire stations) and spring <b>floods</b> (build embankments on the shore).': 'Берегись <b>пожаров</b> (строй пожарные части) и весенних <b>наводнений</b> (строй дамбы на берегу).',
 
   // ---------- H1: clinics, hospitals, towers ----------
@@ -618,6 +618,17 @@ const TEXT_RU = {
   'Towers': 'Высотки',   // context: a figure of the finished city: how many towers of flats it has
   '<b>Tall or wide:</b> where a hospital reaches, happy apartment blocks grow into towers with 100 residents each. Put it where the centre of your city should be. Or build bridges and a second town over the river: both ways lead to the Capital.': '<b>Вверх или вширь:</b> рядом с больницей счастливые многоэтажки вырастают в высотки, по 100 жителей в каждой. Ставь её там, где будет центр города. Или строй мосты и второй город за рекой: к столице ведут оба пути.',
 
+  // ---------- fires that grow (session S5) ----------
+  'Burnt down in a year: {n}. No fire station is near them.': 'Сгорело за год: {n}. Пожарной части рядом с ними нет.',   // context: the banner when a building burns down: n buildings in the last twelve months
+  'The firefighters will put it out.': 'Пожарные его потушат.',   // context: the card of a burning building, after "On fire!"
+  'No fire station is near, so nobody comes.': 'Пожарной части рядом нет, поэтому никто не приедет.',   // context: the card of a burning building, after "On fire!"
+  'The firefighters put the fire out and are mending it. It is ready next month.': 'Пожарные потушили огонь и чинят здание. Оно будет готово в следующем месяце.',   // context: it: the building
+  'The firefighters are mending it. It is ready next month.': 'Его чинят пожарные. Оно будет готово в следующем месяце.',   // context: it: a building that a title asks for
+  'The firefighters are mending it': 'Его чинят пожарные',   // context: why a building cannot be upgraded or moved now
+  'No fire station near: {n}.': 'Без пожарной части рядом: {n}.',   // context: the card about burnt buildings: n of them
+  'No fire station would come here': 'Сюда пожарные не приедут',   // context: what the fire sign over a building means while a fire station is in the hand
+  'Every building has a fire station near': 'У каждого здания есть пожарная часть рядом',
+  'Buildings it would protect: {n}': 'Защитит зданий: {n}',   // context: the tip at a fire station that is being placed: buildings no other station protects yet
   // ---------- F1: festivals ----------
   'Festivals': 'Праздники',   // context: the head of the block on the hall's card
   'Street Fair': 'Ярмарка',   // context: a festival at the hall: stalls and dancing; a button with little room

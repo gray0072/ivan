@@ -604,8 +604,9 @@ function drawCar(c, u, v, du, dv, color, len = 0.3, wid = 0.15, tall = 6) {
   rect(tall, len, wid, color);
   rect(tall + 2.5, len * 0.5, wid * 0.85, shade(color, 0.3), -len * 0.06);
 }
-function drawTruck(c, u, v, du, dv, t) {
-  drawCar(c, u, v, du, dv, '#d32f2f', 0.42, 0.18, 8);
+function drawTruck(c, u, v, du, dv) { drawCar(c, u, v, du, dv, '#d32f2f', 0.42, 0.18, 8); }
+// … and its light, which flashes
+function drawTruckLight(c, u, v, t) {
   const [x, y] = P(u, v, 12);
   c.fillStyle = Math.floor(t * 6) % 2 ? '#2196f3' : '#ff1744';
   c.beginPath(); c.arc(x, y, 2, 0, Math.PI * 2); c.fill();

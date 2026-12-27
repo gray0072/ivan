@@ -212,6 +212,8 @@ A wish done within `WISH_MONTHS` 12 pays `WISH_DRAW` +2 newcomers a month for 12
 
 ### 3.5 Fires that grow with the city (session S5)
 
+(Built; what differs and the final numbers are in [plan 2](plan-2.md), "As built (S5)".)
+
 **The rule.** Each month a fire starts with a chance of (buildings that can burn) / `fireBuildings` of the level (easy 900, medium 500, hard 300), at most 0.9; it replaces `fireMonths`. A village of 30 buildings on medium sees a fire every 17 months, a town of 150 three a year, a metropolis of 400 almost every month. Factories still catch fire three times as often. A fire jumps only to a building that **touches** the burning one (`FIRE_SPREAD_GAP` 1 → 0): a road, a park or an empty lot stops it; the chance of a jump rises (`FIRE_SPREAD_CHANCE` 0.15 → 0.25). In a station's cover a building is only damaged (repair: half its price); outside it burns down, and a row of touching houses can go one after another.
 
 **The decision.** Cottages at the edge are cheap to lose (a new one is $100): no station. A block of level 3 houses is 40 residents and a year of growing each: a station ($1 000, $80 a month). One helicopter station covers what four stations do, for the upkeep of two and a half. Gaps in the rows are the free answer for a player short of money.

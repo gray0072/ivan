@@ -18,6 +18,7 @@ const Title = (() => {
     ruin: () => tr('It has burnt down. Rebuild it.'),
     fire: () => tr('It is on fire.'),
     damaged: () => tr('It is damaged. Repair it.'),
+    mends: () => tr('The firefighters are mending it. It is ready next month.'),
     closed: () => tr('It is closed. Open it again.'),
     road: () => tr('It has no road to the highway.')
   };

@@ -1,5 +1,5 @@
-// City Builder — plan 2 (spec/plan-2.md) tried in the bot before it is built: the rules that are not in the game yet. All its
-// buildings and levels are in the game now; what is left are the fires that grow with the city. Not game code.
+// City Builder — plan 2 (spec/plan-2.md) tried in the bot before it is built. All its rules are in the game now: no
+// what-if is left here, only the runner, its table and its timeline (the next rule to try goes into the part at the top). Not game code.
 //
 // One file, two uses:
 //
@@ -12,24 +12,24 @@
 //   node city-builder/tools/whatif/plan2.js --list          the cases and what each one does
 //
 //   node city-builder/tools/bot.js --profile careful --difficulty medium --seeds 3 --months 600 \
-//        --set FIRE_SPREAD_GAP=0,FIRE_SPREAD_CHANCE=0.25 --eval @city-builder/tools/whatif/plan2.js
+//        --eval @city-builder/tools/whatif/plan2.js
 //                                                          the same rules under the bot's own table (the case "builder")
 //
 // How it works. Run by Node it is the runner: it loads tools/bot.js with this very file as its --eval and plays the
 // cases in six processes. Run inside the game's context (by --eval) it is the rules: it replaces monthStep (the
-// game's own steps, and a line for the runner) and the fire roll. The bot (profile careful, greedy …) builds the whole city.
+// game's own steps, and a line for the runner). The bot (profile careful, greedy …) builds the whole city.
 //
-// It stands on the game as sessions S1, R1, S2, T1, E1, H1 and S3 left it (the newcomers' flow, tight money; the region's help, close and
+// It stands on the game as sessions S1, R1, S2, T1, E1, H1, S3 and S5 left it (the newcomers' flow, tight money; the region's help, close and
 // open again, move, rebuild; crowded services, the levels of a building, big homes that expect more; the seven
 // titles, their projects, the hall, the landmarks; the harbour, the hotels, the offices
 // and the clean factory; the clinic, the hospital and the towers: the cases with a mistake, the answers to a crowd and noSave, noHall,
-// oneSight, thrifty, noTowers, tall, across, stageT1, industry, offices, tourism, noEarn, noOffice are profiles of tools/bot.js now; stageT1 is its `careful`) and carries its own copy of plan 1's
-// rule that is not built yet: fires that grow with the city (S5).
+// oneSight, thrifty, noTowers, tall, across, stageT1, industry, offices, tourism, noEarn, noOffice are profiles of tools/bot.js now; stageT1 is its `careful`; the fires
+// that grow with the city; who builds no fire station is the profile noFire).
 // The land (S3) is the game's own and played on river maps: the cases of the beach, of nature's bonus, of planted trees and
-// of the kinds of map are the profiles beach, nature, inland, planter and --map of tools/bot.js. This file's own month knows
-// no announced flood and grows no trees; its cases plant none.
+// of the kinds of map are the profiles beach, nature, inland, planter and --map of tools/bot.js. This file's own month
+// grows no trees; its cases plant none.
 // Not modelled, so not proven: the wishes.
-// The session that builds one of these rules into the game deletes that rule here, the last one the whole file.
+// The last session of the plan (S6) deletes the file, if it is of no use any more.
 
 /* eslint-disable no-undef, no-var */
 if (typeof BUILDINGS !== 'undefined') {
@@ -37,22 +37,11 @@ if (typeof BUILDINGS !== 'undefined') {
   // the rules, run in the game's context
   // =====================================================================================================
   var NN = MAP_SIZE;
-  var P2 = {
-    fireBuildings: { easy: 900, medium: 500, hard: 300 }
-  };
+  var P2 = {};                                    // the numbers of a rule that is tried
 
   var B = BUILDINGS;
   if (typeof console !== 'undefined' && console.__p2tune) console.__p2tune(P2, B, MILESTONES, DIFFICULTY);   // the runner's --tune
   makeLevels();
-
-  // ---------- fires that grow with the city (plan 1, S5) ----------
-  monthDisasters = function () {
-    if (city.milestone < DISASTER_MILESTONE) return;
-    var dif = DIFFICULTY[city.difficulty], n = 0;
-    for (var i = 0; i < city.buildings.length; i++) if (canBurn(city.buildings[i])) n++;
-    if (Math.random() < Math.min(0.9, n / P2.fireBuildings[city.difficulty])) startFire();
-    if (!city.flood && SPRING_MONTHS.includes(cityDate().month) && Math.random() < 1 / (dif.floodYears * SPRING_MONTHS.length)) startFlood();
-  };
 
   // ---------- the state of the what-if, kept on the city ----------
   p2Init = function () {
@@ -92,6 +81,7 @@ if (typeof BUILDINGS !== 'undefined') {
       delete city.goal;
       GameEvents.emit('milestone', { index: city.milestone, months: city.month, record: null });
     }
+    mendSaved();
     monthDisasters();
     // the project the city saves for
     var next = nextTitle(), left = next && !projectDone(next) ? projects().filter(function (p) { return !p.done; }).sort(function (a, b) { return a.cost - b.cost; }) : [];
@@ -113,8 +103,6 @@ if (typeof BUILDINGS !== 'undefined') {
   const args = process.argv.slice(2);
   const flag = (n) => args.includes(n);
   const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 && args[i + 1] !== undefined ? args[i + 1] : d; };
-  // plan 1, S5: a fire jumps only to a building that touches. --set adds to these.
-  const SETS = 'FIRE_SPREAD_GAP=0,FIRE_SPREAD_CHANCE=0.25' + (opt('--set') ? ',' + opt('--set') : '');
   const ACT = +opt('--act', 3);                   // s a build (tools/bot.js counts 3)
 
   // a case: the bot's profile that builds the city
@@ -134,7 +122,7 @@ if (typeof BUILDINGS !== 'undefined') {
   const TUNE = opt('--tune', '');
 
   if (flag('--worker')) {
-    process.argv = [process.argv[0], path.join(__dirname, '..', 'bot.js'), '--eval', '@' + __filename, '--set', SETS];
+    process.argv = [process.argv[0], path.join(__dirname, '..', 'bot.js'), '--eval', '@' + __filename].concat(opt('--set') ? ['--set', opt('--set')] : []);
     if (TUNE) console.__p2tune = new Function('P2', 'B', 'M', 'D', TUNE);
     const bot = require('../bot.js');
     for (const n in CASES) bot.PROFILES[CASES[n].bot].capital = true;      // every case is played on to the last title

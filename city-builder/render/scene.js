@@ -21,8 +21,8 @@ const Scene = (() => {
   let sky = [], marked = [], houses = [], full = [];   // buildings with smoke or planes; with a 🚧, a 🔧 or a ☹️; the houses; the crowded services
   let tallest = 0;                                 // the highest object, px (+ PAD)
   let seenRev = -1, seenFlood = -1, seenCity = null;
+  let seenDist = null;                             // the reach of the flood it was looked at with (city.flood.dist)
   // the lots, roads, water and trees of the last time: where they are the same, only the looks of the buildings can differ
-  let wasFlood = false;
   const seenOcc = new Int32Array(N), seenRoad = new Uint8Array(N), seenTerrain = new Uint8Array(N);
 
   // the look of a building as it stands now: its type (+ 2, 3 … with a level, by b.up), or the ruins
@@ -111,6 +111,13 @@ const Scene = (() => {
     for (let i = 0; i < N; i++) if (occ[i] !== seenOcc[i] || road[i] !== seenRoad[i] || ter[i] !== seenTerrain[i]) { if (out.length === FEW_TILES) return null; out.push(i); }
     return out;
   }
+  // the tiles that the flood has reached or left since the last time (its level counts whole tiles from the water)
+  function tideTiles(flood) {
+    const dist = city.flood && city.flood.dist, out = [];
+    if (flood === seenFlood && dist === seenDist) return out;
+    for (let i = 0; i < N; i++) if ((!!dist && dist[i] >= 0 && dist[i] < flood) !== (!!seenDist && seenDist[i] >= 0 && seenDist[i] < seenFlood)) out.push(i);
+    return out;
+  }
   const area = (o) => [o.x0, o.y0, o.x1, o.y1];
   function put(o, on) { for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) at[idx(x, y)] = on; }
   function newTree(x, y) {
@@ -128,7 +135,8 @@ const Scene = (() => {
     dirty.push([(x - y - 1) * TILE_HW - 2, (x + y) * TILE_HH - 9, (x - y + 1) * TILE_HW + 2, (x + y + 2) * TILE_HH + 2]);
   }
   // something was built or removed on a few tiles: those, the ground beside them, and the looks of the buildings
-  function fewTiles(changed, dirty) {
+  function fewTiles(changed, tide, dirty) {
+    for (const i of tide) newGround(i % MAP_SIZE, Math.floor(i / MAP_SIZE), i, dirty);
     for (const i of changed) {
       const o = at[i], x = i % MAP_SIZE, y = Math.floor(i / MAP_SIZE);
       seenOcc[i] = run.occ[i]; seenRoad[i] = city.road[i]; seenTerrain[i] = city.terrain[i];
@@ -187,12 +195,12 @@ const Scene = (() => {
     const flood = city.flood ? Math.ceil(city.flood.level) : -1;
     if (run.rev === seenRev && flood === seenFlood && city === seenCity) return null;
     if (city !== seenCity) terrain = null;
-    seenRev = run.rev; seenFlood = flood; seenCity = city;
-    // (a flood changes the ground everywhere along the water, when it goes too)
-    const changed = city.terrain === terrain && flood < 0 && !wasFlood ? changedTiles() : null, dirty = [];
-    wasFlood = flood >= 0;
+    seenRev = run.rev; seenCity = city;
+    // (the water of a flood came a tile further, went back, or is gone: the tiles between)
+    const changed = city.terrain === terrain ? changedTiles() : null, dirty = [], tide = changed ? tideTiles(flood) : [];
+    seenFlood = flood; seenDist = city.flood && city.flood.dist;
     sky = []; marked = []; houses = [];
-    if (changed) fewTiles(changed, dirty);
+    if (changed) fewTiles(changed, tide, dirty);
     else {
       everyTile(dirty);
       setOrder();

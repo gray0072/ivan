@@ -46,7 +46,7 @@ function currentView() {
     }
   }
   const smoked = ghost && ghost.type === 'factory' && ghost.ok ? smokedHouses(ghost.x, ghost.y) : null;
-  return { smoked, tool: moving ? 'move' : tool, hover: lastTouch || state !== 'playing' ? null : hover, ghost, line, selected: Info.building, overlay: overlayOn, asks: state === 'menu' ? null : Wishes.signs(moving ? null : tool) };
+  return { smoked, bare: bareOf(ghost, moving ? moving.type : tool), tool: moving ? 'move' : tool, hover: lastTouch || state !== 'playing' ? null : hover, ghost, line, selected: Info.building, overlay: overlayOn, asks: state === 'menu' ? null : Wishes.signs(moving ? null : tool) };
 }
 
 // the houses the smoke of a factory standing at (x, y) would reach
@@ -54,6 +54,17 @@ function smokedHouses(x, y) {
   const d = moving ? def(moving) : BUILDINGS.factory, list = [];
   if (d.effect.happy) eachInReach({ x, y }, d, d.effect.radius, (i) => { const b = run.byId.get(run.occ[i]); if (b && b.type === 'house' && !b.ruin) list.push(b); });
   return list;
+}
+
+// A fire station in the hand: the buildings that no other one would come to, and with its ghost on the map without those it
+// would cover itself (null: another tool). Worked out again only when the ghost or the city has changed
+let bareAt = '', bareNow = null;
+function bareOf(ghost, type) {
+  if (type !== 'fireStation') return null;
+  const all = unprotected(moving), at = ghost ? { x: ghost.x, y: ghost.y, type, up: moving ? moving.up : 0 } : null;
+  const key = [city.seed, run.rev, city.month, moving ? moving.id : 0, ghost ? ghost.x + ',' + ghost.y : ''].join();
+  if (key !== bareAt) { bareAt = key; bareNow = { all, list: at ? all.filter((b) => stationGap(at, b) > def(at).cover) : all }; }
+  return bareNow;
 }
 
 // how happy a new house would be here: the figure and the two things that count the most, a line each
@@ -66,11 +77,13 @@ function happyHere(g) {
 let legendShown = '';
 function updateLegend(v) {
   const type = v.ghost ? v.ghost.type : v.tool, tint = type && !pending && !moving ? tintOf(type) : null;
-  const now = tint ? type + I18N.lang : '';
+  const bare = v.bare && !pending && !moving && city.buildings.length ? (v.bare.all.length ? 'bare' : 'none') : '';     // the 🔥 signs of a fire station in the hand
+  const now = tint ? type + I18N.lang : bare ? bare + I18N.lang : '';
   if (now === legendShown) return;
   legendShown = now;
   const e = $('legend');
-  e.hidden = !tint;
+  e.hidden = !now;
+  if (bare) e.innerHTML = '<span>' + (bare === 'none' ? '🚒 ' + tr('Every building has a fire station near') : '🔥 ' + tr('No fire station would come here')) + '</span>';
   if (!tint) return;
   const texts = type === 'house' ? [tr('A house here: very happy'), tr('happy'), tr('it does not grow'), tr('nobody moves in')] : [BUILDINGS[type].wantsUni ? tr('A university is near') : tr('It can stand here, on the shore')];
   e.innerHTML = texts.map((t, k) => '<span><i class="tint' + k + '"></i>' + t + '</span>').join('');
@@ -124,6 +137,7 @@ function updateTip(v) {
     if (bare) warn += (warn ? '\n' : '') + tr('Houses that would lose their trees: {n}', { n: bare });
     if (v.ghost.ok || pending) { const e = earnsHere(v.ghost); warn = warn || e.warn || ''; note = note || e.note || ''; }
     tall = v.ghost.ok ? towersHere(v.ghost) : '';
+    if (v.bare && v.ghost.ok && city.buildings.length) { const n = v.bare.all.length - v.bare.list.length, s = tr('Buildings it would protect: {n}', { n }); if (n) note = s; else warn = s; }
   }
   if (text && pending) {
     const d = BUILDINGS[pending.type];
@@ -438,7 +452,7 @@ Wishes.onTitle = openTitle;
 Festivals.onHeld = (b) => { const d = def(b); closeCards(); Renderer.centerOn(b.x + d.w / 2, b.y + d.h / 2); };      // it is seen at once
 Hud.onTrouble = (kind) => { Toolbar.pick(null); clearPlacing(); closeCards(); WayOut.open(kind); };
 Hud.onShowMe = () => {
-  const b = city.buildings.find((x) => x.fire);
+  const b = city.buildings.find((x) => x.fire && !isProtected(x)) || city.buildings.find((x) => x.fire);
   if (b) { const d = def(b); Renderer.centerOn(b.x + d.w / 2, b.y + d.h / 2); }
 };
 
@@ -451,9 +465,10 @@ GameEvents.on('closed', () => Hud.showBanner(tr('Closed: no upkeep until it open
 GameEvents.on('opened', () => Hud.showBanner(tr('Open again!')));
 // after the frame of the month's step, not in it; the city of that month, unless it has been left or replaced since
 GameEvents.on('month', () => { const c = city; setTimeout(() => { if (!preview && city === c) Storage.saveCity(city); }, 0); });
-GameEvents.on('fire', () => Hud.showBanner(tr('🔥 A fire broke out!')));
-GameEvents.on('burnedDown', () => Hud.showBanner(tr('A building burned down. Build a fire station nearby!')));
-GameEvents.on('extinguished', (e) => Hud.showBanner(e.kind === 'heli' ? tr('🚁 The fire helicopter put the fire out!') : tr('🚒 The firefighters put the fire out!')));
+// a fire in the cover of a station asks nothing of the player: one word when it is out, once a year (sim/disasters.js)
+GameEvents.on('fire', (e) => { if (!e.safe) Hud.showBanner(tr('🔥 A fire, and no fire station near! It may jump to the next building.')); });
+GameEvents.on('burnedDown', (e) => Hud.showBanner(e.year > 1 ? tr('Burnt down in a year: {n}. No fire station is near them.', { n: e.year }) : tr('A building burned down. Build a fire station nearby!')));
+GameEvents.on('extinguished', (e) => e.calm || Hud.showBanner(e.kind === 'heli' ? tr('🚁 The fire helicopter put the fire out!') : tr('🚒 The firefighters put the fire out!')));
 GameEvents.on('upgraded', (e) => Hud.showBanner(tr('{name} is ready!', { name: tr(def(e.b).name) })));
 GameEvents.on('flood', () => Hud.showBanner(tr('🌊 Spring flood! The water is rising.')));
 GameEvents.on('floodNext', () => Hud.showBanner(tr('🌊 The water is rising: a flood next month.')));
@@ -478,7 +493,7 @@ GameEvents.on('milestone', (e) => {
   fireworks.start();
 });
 // a disaster needs the map: these cards make room for it
-for (const type of ['fire', 'flood']) GameEvents.on(type, () => { WayOut.close(); Title.close(); });
+for (const type of ['fire', 'flood']) GameEvents.on(type, (e) => { if (!e.safe) { WayOut.close(); Title.close(); } });
 
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;

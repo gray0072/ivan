@@ -209,13 +209,14 @@ function closeList(deficit) {
 // 'tool' (type, at), 'place' (type, x, y: a ghost to confirm), 'move' (b).
 const way = (act, more) => { const w = Object.assign({ act, cost: 0 }, more); w.short = Math.max(0, w.cost - Math.max(0, city.money)); if (w.cost <= 0) w.short = 0; return w; };
 
+// (a dollar over: a town left with a balance of exactly 0 and nothing in hand has no trouble to show, and never moves again)
 function closeWay(balance) {
-  const list = closeList(-balance);
+  const list = closeList(1 - balance);
   if (!list.length) return null;
   let gain = whatIf(setClosed(list, true));
   // its workers' taxes go too: one more until the month is even, or there is nothing left to close
-  for (let k = 0; gain.balance < 0 && k < 6; k++) {
-    const more = closeList(-balance - gain.balance + k).filter((b) => !list.includes(b));
+  for (let k = 0; gain.balance <= 0 && k < 6; k++) {
+    const more = closeList(1 - balance - gain.balance + k).filter((b) => !list.includes(b));
     if (!more.length) break;
     list.push(...more);
     gain = whatIf(setClosed(list, true));
@@ -226,7 +227,7 @@ function closeWay(balance) {
 function taxWay() {
   for (let t = city.tax + 1; t <= TAX_MAX; t++) {
     const m = moneyAt(t);
-    if (m.income < m.expense) continue;
+    if (m.income <= m.expense) continue;
     // (a home under MOVE_IN_HAPPINESS takes no newcomers: a town that cannot grow does not get out of its trouble)
     let all = 0, gone = 0;
     for (const h of city.buildings) if (h.type === 'house' && h.connected && !h.damaged && !h.ruin) { const n = HOUSE_CAPACITY[h.level]; all += n; if (h.happy >= MOVE_IN_HAPPINESS && happinessOf(h, null, t) < MOVE_IN_HAPPINESS) gone += n; }
@@ -292,7 +293,7 @@ function cashWay(least, all) {
 // the months a town would save for $ v at today's balance
 function savesFor(v) { const m = moneyAt(city.tax), left = m.income - m.expense; return left > 0 ? Math.ceil(v / left) : Infinity; }
 function moneyWays(balance) {
-  const st = city.stats, ways = [], turns = (w) => w && w.gain.balance >= 0;
+  const st = city.stats, ways = [], turns = (w) => w && w.gain.balance > 0;
   if (balance < 0) {
     const close = closeWay(balance), tax = taxWay(), sell = sellWays();
     // a harbour or a hotel that is closed and would earn more than it costs

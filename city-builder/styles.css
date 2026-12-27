@@ -885,6 +885,7 @@ body:has(#legend:not([hidden])) #banner { bottom: calc(var(--bar, 100px) + 62px)
   #info:has(.festBtn) { width: 470px; }
   body:has(#info:not([hidden]) .festBtn) #banner { max-width: calc(100vw - 510px); }      /* the message beside this wider card */
   #info .deeds:has(.festBtn) span { font-size: 11.5px; white-space: nowrap; }
+  #info:has(.festBtn) { max-height: calc(100vh - var(--hud, 48px) - var(--bar, 80px) - 6px); }      /* under a bar of two lines it needs every pixel */
   #info:has(.festBtn) .upgrade table { line-height: 1.05; }
   #info:has(.festBtn) .deeds { margin-top: 2px; }
   #info.fests { width: 440px; }

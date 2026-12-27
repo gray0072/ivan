@@ -1,6 +1,6 @@
 # City Builder — plan 2: enough to buy, an hour of play, no dead end
 
-> **Status:** written in session D2 as the answer to [the owner's notes 1](../docs/owner-notes-1.md). Built: A1 (the looks of § 3.3, drawn), R1, S2, T1, P2 (a city of 12 000 on a phone), E1, W1, S3, H1, R2 and F1. In work: S5. Not built yet: S6. It stands on the game as sessions S1 and U1 left it ([plan 1](plan-1.md), "As built") and replaces the sessions S2–S6 of plan 1 with the table of § 9. Its numbers were tried in the bot (`tools/whatif/plan2.js`, § 8); what the bot could not try is marked **not proven**.
+> **Status:** written in session D2 as the answer to [the owner's notes 1](../docs/owner-notes-1.md). Built: A1 (the looks of § 3.3, drawn), R1, S2, T1, P2 (a city of 12 000 on a phone), E1, W1, S3, H1, R2, F1 and S5. In work: S6. It stands on the game as sessions S1 and U1 left it ([plan 1](plan-1.md), "As built") and replaces the sessions S2–S6 of plan 1 with the table of § 9. Its numbers were tried in the bot (`tools/whatif/plan2.js`, § 8); what the bot could not try is marked **not proven**.
 
 Read [analysis.md](analysis.md) and [plan-1.md](plan-1.md) first. As there, every number is a **start value**: the session that builds a rule tunes it with the bot until the **bot targets** of its row in § 9 hold, and writes the final numbers into `SPEC.md`.
 
@@ -784,6 +784,42 @@ This table replaces the rows S2–S6 of plan 1 § 6; S1 and U1 are built. The co
 | **R2 No dead ends in every town** (added after H1) | R1's promise for every town and not for one: the way-out card puts the homes people wait for first, repairs on credit when there is no money for one, helps out of a debt that is paid too slowly, and never offers what the waiting people need. Built, § 7.7. Old saves: nothing stored. | `sim/wayout.js`, `sim/build.js` (`workOrder`, `workOnCredit`), `constants.js` (`CREDIT_MONTHS`, `SLOW_MONTHS`), `ui/wayout.js`, language tables, `tools/recover-check.js`, `tools/wayout-check.js`, `tools/run-order.sh` | `recover-check.js` ok in the towns of seeds 1–6 of `careful` and `noWishes` on three levels, and its rule for "well again" fails on every dead end of the code before; `wayout-check.js`: no loop pays; the bot's medium table unchanged | R1, S3, H1 | F1, S5 |
 | **S5 Fires that grow** | plan 1 § 3.5 as written. The "Rebuild all" of R1 is its other half: with it a burnt row costs money and a level, not a year. | plan 1's S5 files | plan 1's S5 targets with one change: where it says "bankrupt" read "rescued" (`reckless` rescued in 20–50 % of its cities on hard, under 10 % on easy; careful and slow never). Easy : medium : hard to Metropolis about 0.85 : 1 : 1.25 | S3, W1 | — |
 | **S6 Stars and records** | plan 1 § 3.6 without the Capital (it is T1's): the stars, shown from Metropolis on, with the limits of Fast set to this plan's months (Metropolis within 205 / 250 / 310 months on easy / medium / hard); records by kind of map; the showcase and the READMEs' pictures; `tools/whatif/plan2.js` is deleted if anything is left of it. | plan 1's S6 files | careful wins 2–3 stars on medium; `stars` wins five 20–30 % later; a whole game by the bot to the Capital on each kind of map | S5 | — |
+
+#### As built (S5)
+
+The rules with their numbers are in `SPEC.md` (Disasters). What differs from plan 1 § 3.5, or was decided on the way:
+
+- **In a station's cover a fire asks for nothing.** The plan let it damage the building for a repair of half its price. With a fire almost every month a metropolis would then have a banner, a ⚠ and a bill every month, and good cover would feel like none. Now the firefighters put it out, mend the building by the month's end for nothing, and it is told once a year. A covered metropolis has 4.5 / 8.9 / 11 fires a year on easy / medium / hard and hears of 1.0 / 1.4 / 1.5 of them. When all crews are busy the building is saved all the same: "covered" is a promise.
+- **Fire goes only where there is a roof.** Parks, beaches, trees, roads and embankments stop it, and a **fire station never burns** (it did): a child would not understand the firefighters' house in ruins, and its ghost could not keep its promise.
+- **Numbers:** `FIRE_SPREAD_CHANCE` 0.3 (planned 0.25) and `fireBuildings` 900 / 500 / 220 (hard planned 300). With the planned ones `noFire` was 10 % late on medium and 14 % on hard: no station would have been the better choice on hard.
+- **A small town never dies of it.** One fire of chance with no station at all in towns of 150–690 residents, 3 seeds a level: 1–2 buildings in the middle, 4 at most in nine cases of ten, 7 at the worst (a quarter of the town), $100–200 to rebuild; all residents are back after one to three months. The worst of forty fires in 24 towns with **$0 in hand**, repaired only with the first row of the card: back in 3–6 months, no rescue. So the size of a fire has no cap.
+- **Why it burned** is said four times: the alarm ("no fire station near"), the alert that counts, the card of the burning building, the card of what burned down. The banner counts the burnt of the last twelve months from the second one on.
+- **The wish** "who will come when it burns?" makes most players build a station: the bot's `noFire` leaves it unanswered now (before, it had four stations).
+- **With R2:** ruins and damage of the fires go through its ways (`workOrder`, `affordable`, `creditWay`); what the firefighters mend never does. The other towns that grow under the new fires showed one standstill that is not from a fire: "Close" could leave a balance of exactly 0 with $48 in hand, no chip and nothing that ever changes. Closing and the tax leave at least a dollar now. In `tools/recover-check.js` the player no longer sells homes for a shop while everybody has work.
+- **The money of the levels was left alone**: F1's festivals change it at the same time.
+
+Ten seeds, before R2 and F1; month of Metropolis (careful: / Capital):
+
+| Profile | easy | medium | hard |
+|---|---|---|---|
+| `careful` | 171 / 221, 46 min | 197 / 253, 51 min | 250 / 325, 67 min |
+| `noFire` | 182 (+6 %) | 231 (+17 %) | 315 (+26 %) |
+| `noRepair` (5 seeds) | 211 in 3 of 5 | never | never |
+| `slow` | 181 | 207 | 249 |
+| `reckless` | 288 | never | never |
+
+| Target | Came out |
+|---|---|
+| `noFire` 10–20 % later on medium, 20–35 % on hard | 17 %, 26 % |
+| `noRepair` at least 30 % later | in 3 cities of 5 a Metropolis on easy (+23 %), in none on medium and hard: a player who never rebuilds in 40 years stops at about 5 600 and 1 700 residents |
+| careful's stations and repairs 5–10 % of its income | 4.1 / 6.2 / 8.8 % |
+| `careful` and `slow` never rescued | none of 60 cities |
+| `reckless` rescued in 20–50 % on hard, under 10 % on easy | 3 of 10 on hard, none on easy and medium |
+| easy : medium : hard 0.85 : 1 : 1.25 | 0.87 : 1 : 1.27 |
+
+`careful` is as fast as before S5 on every level (171 / 196 / 251) and has nothing sensible to do for at most 2 / 3 / 4 / 4 / 5 months in a row (Village … Metropolis, medium). `greedy` and `reckless`, who build hundreds of empty homes and hardly a station, are a sixth to a third slower to Town than before on medium: more buildings, more fires.
+
+With R2 and F1 (six seeds, main without S5 → with it): `careful` is a Metropolis in month 174 / 205 / 272 → 176 / 204 / 273 and the Capital in 229 / 266 / 356 → 230 / 266 / 361, so the hour stays an hour; `noFire` 174 / 201 / 267 → 191 / 232 / 323, 9 / 14 / 18 % after `careful`. `reckless` on hard: rescued in 1 of 6 before, in none after; its small towns stop growing before they go into debt.
 
 **What stays, what moves, what changes in plan 1.**
 

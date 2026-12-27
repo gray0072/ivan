@@ -146,7 +146,8 @@ const Info = (() => {
 
   // what is wrong with the building, with the way out
   function trouble(hp, canUp) {
-    if (b.fire) return box('🔥 ' + tr('On fire!'));
+    if (b.fire) return box('🔥 ' + tr('On fire!') + ' ' + (isProtected(b) ? tr('The firefighters will put it out.') : tr('No fire station is near, so nobody comes.')));
+    if (b.mends) return box('🚒 ' + tr('The firefighters put the fire out and are mending it. It is ready next month.'));
     if (b.damaged) return box('🔧 ' + tr('Damaged: it does not work until it is repaired.') + waiting(), button('repair', tr('Repair') + ' · ' + money(repairCost(b)), 'default') + short(repairCost(b)));
     if (b.closed) return box('🚫 ' + tr('Closed: no upkeep, no jobs, no effect.'), button('open', tr('Open again') + ' · ' + money(openCost(b)), openCost(b) > city.money ? 'secondary' : 'default') + short(openCost(b)));
     if (needsRoad(b) && !b.connected) return box('🚧 ' + tr('No road to the highway: nobody can get here.') + waiting(), button('tool:road', tr('Draw a road'), 'default'));

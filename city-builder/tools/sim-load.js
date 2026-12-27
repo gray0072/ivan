@@ -47,6 +47,7 @@ const API = ['MAP_SIZE', 'T_GRASS', 'T_WATER', 'T_FOREST', 'BUILDINGS', 'LEVELS'
   'WISHES', 'wishMonth', 'askWish', 'wishMet', 'wishDraw', 'wishState', 'wishText', 'wishSpot',     // W1
   'T_YOUNG', 'MAP_KINDS', 'kindFor', 'generateMap', 'updateNature', 'byWater', 'treesNear', 'treesRound', 'treesLost', 'forestTiles', 'waterSides', 'lotHappiness', 'homeLots', 'tintLevel', 'inDanger', 'announceFlood', 'floodable', 'reachesBuilding',
   'NATURE_WATER', 'NATURE_TREES', 'NATURE_TREES_MIN', 'NATURE_WATER_REACH', 'TREE_PRICE', 'TREE_GROWS', 'nextToWater', 'countTroubles',     // S3
+  'canBurn', 'touching', 'disastersUpdate', 'isProtected', 'unprotected', 'fireChance', 'fireStations', 'saveFromFire', 'mendSaved', 'FIRE_MEND_MONTHS',     // S5
   'FESTIVALS', 'FEST_MONTHS', 'FEST_REST', 'holdFestival', 'festivalStop', 'festivalNow', 'festivalPrice', 'festivalDraw', 'festivalAt', 'festivalNext', 'festivalReady'];     // F1
 
 // opts.set: { NAME: value } replaces top-level numbers of constants.js before it runs ("what if DRAW_BASE were 4");

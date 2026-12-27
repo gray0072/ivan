@@ -1,7 +1,7 @@
 'use strict';
 
 // City Builder — the bar at the top (money, population and newcomers, date, the title with the figures
-// of the next one or, when only its project is missing, that, the speed buttons) and the alerts under it: a fire with "Show me", the flood, and a ⚠ chip for each of
+// of the next one or, when only its project is missing, that, the speed buttons) and the alerts under it: a fire that no fire station comes to with "Show me", the flood, and a ⚠ chip for each of
 // the two most pressing troubles (sim/wayout.js), a button that opens its way-out card (ui/wayout.js). game.js calls
 // Hud.update every frame and fills Hud.onShowMe.
 
@@ -22,12 +22,15 @@ const Hud = (() => {
 
   // what the bar and the alerts show, as one line: while it stays the same nothing is touched
   // (fires, damage and residents all count run.rev up)
-  let shown = '';
+  let shown = '', alertsDue = false;
   function update() {
     const st = city.stats;
     const now = [city.seed, run.rev, city.money, city.month, city.milestone, city.debtMonths, city.tax, run.speed, city.flood ? 1 : 0, city.floodNext ? 1 : 0, WayOut.isOpen].join();
+    // the alerts follow a frame later: a change of the city is much to work out in one
+    if (alertsDue) { alertsDue = false; updateAlerts(); }
     if (now === shown) return;
     shown = now;
+    alertsDue = true;
     set('money', money(city.money));
     const debt = city.money < 0;
     if (last.debt !== debt) { last.debt = debt; el('moneyBtn').classList.toggle('debt', debt); }
@@ -54,13 +57,12 @@ const Hud = (() => {
     if (last.fill !== width) el('msFill').style.width = last.fill = width;
     if (last.title !== title) el('msBtn').title = last.title = title;
     if (last.speed !== run.speed) { last.speed = run.speed; speeds.forEach((b) => b.classList.toggle('on', +b.dataset.speed === run.speed)); }
-    updateAlerts();
   }
 
   function updateAlerts() {
-    const fires = city.buildings.filter((b) => b.fire);
+    const fires = city.buildings.filter((b) => b.fire && !isProtected(b));     // the others are put out and mended by the firefighters
     const items = [];
-    if (fires.length) items.push({ cls: 'fire', text: tr('🔥 Fire! {n} burning', { n: fires.length }), btn: tr('Show me'), act: 'fire' });
+    if (fires.length) items.push({ cls: 'fire', text: tr('🔥 Burning: {n}, no fire station near', { n: fires.length }), btn: tr('Show me'), act: 'fire' });
     if (city.flood) items.push({ cls: 'flood', text: tr('🌊 The water is over the shore!') });
     // a flood that is announced and would hurt something has its chip below
     else if (city.floodNext && !inDanger().length) items.push({ cls: 'flood', text: tr('🌊 The water rises next month. Nothing is in its way.') });

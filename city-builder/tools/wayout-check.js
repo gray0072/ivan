@@ -24,7 +24,8 @@ const ok = (yes, text) => { if (!yes) fail(text); else if (LIST) console.log('  
 const saves = {};
 const cityAt = (level, months) => saves[level + months] = saves[level + months] || saveAt('careful', level, 2, months).save;
 // a city of its own, with no fires and floods of chance; before: a line of JS run on the saved text's object first
-function open(save, titles) {
+// asLeft: what burns, is damaged or mended stays so
+function open(save, titles, asLeft) {
   const ctx = load(), g = ctx.api;
   ctx.seed(9);
   // … and no title won in between: it brings newcomers that no button speaks of
@@ -32,7 +33,7 @@ function open(save, titles) {
   // … no wish that comes or is granted by itself (tools/wishes-check.js)
   ctx.run('wishMonth = () => {};');
   if (!titles) ctx.run('titleReached = () => false;');
-  ctx.run('localStorage.setItem(SAVE_KEY, ' + JSON.stringify(save) + '); city = Storage.loadCity(); city.flood = null; for (const b of city.buildings) { b.fire = 0; b.damaged = false; } reindex(); refreshStats();');
+  ctx.run('localStorage.setItem(SAVE_KEY, ' + JSON.stringify(save) + '); city = Storage.loadCity(); city.flood = null; if (!' + !!asLeft + ') for (const b of city.buildings) { b.fire = 0; b.damaged = b.ruin = false; delete b.mends; delete b.away; } reindex(); refreshStats();');
   g.month = (n = 1) => { for (let i = 0; i < n; i++) ctx.run('monthStep(); refreshStats();'); };
   g.balance = () => { g.refreshStats(); const m = g.moneyAt(g.city.tax); return m.income - m.expense; };
   // S3: the game's own fires and floods of a month's end, with the luck that brings both; the fire is put out
@@ -48,6 +49,7 @@ function open(save, titles) {
     return null;
   };
   g.of = (type) => g.city.buildings.filter((b) => b.type === type && !b.ruin);
+  g.store = () => ctx.run('Storage.saveCity(city); localStorage.getItem(SAVE_KEY)');
   g.city.cheatUnlockAll = true;
   return g;
 }
@@ -126,7 +128,9 @@ for (const level of ['easy', 'medium', 'hard']) for (const kind in TROUBLES) {
     a.month(); b.month();
     // the money of the month that follows, against the same month without it: the people who came or left in it apart
     const net = (q) => q.city.stats.income - q.city.stats.expense, people = Math.abs(b.city.stats.population - a.city.stats.population);
-    const brought = net(b) - net(a), slack = 2 + people * b.city.tax / 100 * 45 + Math.abs(w.gain.month) * 0.04;
+    // … and who came in both and finds work only where the way made room for it
+    const more = Math.max(0, b.city.stats.employed - a.city.stats.employed - (w.gain.jobs || 0)) * b.city.stats.taxBiz / Math.max(1, b.city.stats.employed);
+    const brought = net(b) - net(a), slack = 2 + more + people * b.city.tax / 100 * 45 + Math.abs(w.gain.month) * 0.04;
     if (Math.abs(brought - w.gain.month) > slack) fail(name + ': the next month brought $' + brought + ', the button said $' + w.gain.month);
     if (LIST) console.log('  ' + name + ': says $' + w.gain.month + ' a month, brought $' + brought + ' (' + people + ' people differ); newcomers ' + w.gain.draw + ' / ' + now.draw);
   }
@@ -213,7 +217,7 @@ for (const level of ['easy', 'medium', 'hard']) {
   TROUBLES.credit(leaves);
   leaves.refreshStats();
   leaves.takeWay(leaves.wayOut(leaves.troubles().find((t) => t.kind === 'damaged'))[0]);
-  const pays = open(copy(leaves));
+  const pays = open(copy(leaves), false, true);
   leaves.city.tax = 0;
   let months = 0;
   while (!leaves.city.rescues && months < 24) { leaves.month(); months++; }
@@ -323,7 +327,7 @@ for (const level of ['easy', 'medium', 'hard']) {
   ok(g.city.floodNext && !g.city.flood && g.city.floodNext.month === 74, level + ': a flood is announced a month before it comes');
   const said = g.troubles().find((t) => t.kind === 'rising'), list = g.inDanger().map((b) => b.id);
   ok(said && said.n === list.length && homes.every((h) => list.includes(h.id) || g.floodDist(3)[g.idx(h.x, h.y)] > 1), level + ': the card counts the buildings in its reach: ' + (said && said.n));
-  const twin = open(copy(g));
+  const twin = open(copy(g), false, true);
   const flood = (q) => { q.city.month = 74; q.disasters(); ok(q.city.flood && !q.city.floodNext, level + ': and it comes'); q.city.buildings.forEach((b) => { b.fire = 0; }); for (let i = 0; i < 30; i++) q.cityUpdate(0.25); return q.city.buildings.filter((b) => b.wet).map((b) => b.id); };
   const hit = flood(g);
   ok(hit.sort().join() === list.sort().join(), level + ': it damages just those it said: ' + hit.length + ' of ' + list.length);
@@ -433,6 +437,48 @@ for (const level of ['easy', 'medium', 'hard']) {
   ok(g.city.buildings.every((b) => Number.isInteger(b.up) && g.def(b)) && g.city.buildings.some((b) => b.up === 1), 'an old save\'s upgraded buildings are of the second level');
   const bad = [g.city.money, g.city.stats.population, g.city.stats.draw, g.balance()].some((v) => !Number.isFinite(v)) || g.city.buildings.some((b) => !Number.isFinite(b.happy) || !Number.isFinite(b.residents));
   ok(!bad && g.city.stats.population > 0, 'an old save plays on for two years: ' + g.city.stats.population + ' residents, $' + Math.round(g.city.money));
+}
+
+// ---------- fires that grow (S5) ----------
+for (const level of ['easy', 'medium', 'hard']) {
+  const run = (g, seconds) => { for (let i = 0; i < seconds * 4; i++) g.cityUpdate(0.25); };
+  // no station: the fire goes only to what touches it, and never to what is green
+  const g = open(cityAt(level, 70));
+  g.of('fireStation').forEach(g.demolish);
+  g.refreshStats();
+  ok(g.unprotected().length === g.city.buildings.filter((b) => g.BUILDINGS[b.type].burns && !b.ruin).length, level + ': with no station every building that can burn has the sign');
+  const lit = [], told = [];
+  g.city.burnt = [];
+  g.GameEvents.on('fireSpread', (e) => { lit.push(e.b); if (!g.touching(e.b).some((q) => q.fire || q.ruin)) fail(level + ': a fire jumped to a building that touches none that burns'); });
+  g.GameEvents.on('burnedDown', (e) => told.push(e.year));
+  for (const h of g.of('house').slice(0, 20)) if (!h.fire && !h.ruin) g.startFire(h);
+  run(g, 90);
+  ok(lit.length > 0 && !g.city.buildings.some((b) => b.fire), level + ': twenty fires jumped ' + lit.length + ' times and went out');
+  ok(told.length > 20 && told[told.length - 1] === told.length, level + ': the banner counts the ' + told.length + ' burnt');
+  ok(!g.of('park').some((b) => b.damaged) && !g.city.buildings.some((b) => b.ruin && !g.BUILDINGS[b.type].burns), level + ': nothing green burned');
+
+  // in the cover of a station: more fires than it has firefighters, and none burns down, jumps or costs anything
+  const c = open(cityAt(level, 110)), money = c.city.money, saw = [];
+  delete c.city.firesTold;
+  c.refreshStats();
+  const near = c.of('house').filter((b) => c.isProtected(b)).slice(0, 8);
+  c.GameEvents.on('extinguished', (e) => saw.push(e.calm));
+  let jumps = 0;
+  c.GameEvents.on('fireSpread', () => jumps++);
+  c.GameEvents.on('burnedDown', () => jumps++);
+  near.forEach((b) => c.startFire(b));
+  while (c.city.buildings.some((b) => b.fire)) c.disastersUpdate(0.25);
+  ok(near.length > 4 && saw.length === near.length && !jumps && near.every((b) => b.mends && b.damaged), level + ': ' + near.length + ' fires at once in a cover are all put out');
+  ok(saw.filter((v) => !v).length === 1, level + ': and told once');
+  ok(!c.damagedBuildings().length && !c.repair(near[0]) && c.city.money === money && !c.upgradeCheck(c.of('shop')[0] || {}) === !c.of('shop')[0], level + ': nothing to repair, nothing paid');
+  c.month();
+  ok(near.every((b) => !b.mends && !b.damaged), level + ': and mended when the month ends');
+  // a save in the middle of it all
+  c.startFire(near[0]); c.startFire(near[1]);
+  for (let i = 0; i < 4 * 18; i++) c.disastersUpdate(0.25);
+  const twin = open(c.store(), false, true), left = twin.city.buildings.filter((b) => b.mends).length;
+  twin.month();
+  ok(left > 0 && !twin.city.buildings.some((b) => b.mends), level + ': a city saved while they mend goes on');
 }
 
 // ---------- a city of the five titles under the seven ----------

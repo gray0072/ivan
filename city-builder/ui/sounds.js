@@ -20,13 +20,14 @@
   GameEvents.on('cantBuild', () => once('error', Sfx.error, 0.3));
   GameEvents.on('repaired', () => once('repair', Sfx.repair));
   GameEvents.on('upgraded', () => once('upgrade', Sfx.upgrade));
-  GameEvents.on('heliOut', () => once('heli', Sfx.heli, 1));
+  GameEvents.on('heliOut', (e) => e.calm || once('heli', Sfx.heli, 1));
   GameEvents.on('month', (e) => { if (e.income > 0) later(() => Sfx.coins(Math.ceil(e.income / 500))); });
   GameEvents.on('houseGrew', () => once('grow', Sfx.grow, 0.4));
-  GameEvents.on('fire', () => once('alarm', Sfx.alarm, 3));
-  GameEvents.on('fireSpread', () => once('alarm', Sfx.alarm, 3));
+  // (a fire in a station's cover is no alarm, and told once a year: sim/disasters.js)
+  GameEvents.on('fire', (e) => e.safe || once('alarm', Sfx.alarm, 3));
+  GameEvents.on('fireSpread', (e) => e.safe || once('alarm', Sfx.alarm, 3));
   GameEvents.on('burnedDown', () => once('burn', Sfx.burnDown));
-  GameEvents.on('extinguished', () => once('splash', Sfx.splashOut));
+  GameEvents.on('extinguished', (e) => e.calm || once('splash', Sfx.splashOut));
   GameEvents.on('flood', () => Sfx.flood());
   GameEvents.on('milestone', (e) => later(e.index === MILESTONES.length - 1 ? Sfx.capital : Sfx.milestone));
   GameEvents.on('debt', () => Sfx.debt());
