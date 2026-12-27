@@ -1,8 +1,8 @@
 # City Builder — plan 3 § 4: real choices and the last stretch (design)
 
-> **Status:** designed and tried in the bot in session D3. Built: G2 (World Fair, Old Town Square, money box, "As built" in § 10). In work: G3. The recommendations of § 11 are taken unless the owner says otherwise. It answers § 4 of [plan 3](plan-3.md); the faults it answers are in [analysis-2.md](analysis-2.md).
+> **Status:** designed and tried in the bot in session D3. Built whole: G2 (World Fair, Old Town Square, money box) and G3 (Central Station, two festivals, tax figures, card of upgrades); "As built" in § 10. The recommendations of § 11 are taken unless the owner says otherwise. It answers § 4 of [plan 3](plan-3.md); the faults it answers are in [analysis-2.md](analysis-2.md).
 
-Every number here was played by the bot on the game with U2: `node city-builder/tools/whatif/plan3.js` (rules and cases in one file; `--list` names the cases). Medium, 5 cities a case, unless said. "Month" is the median month of the Capital; minutes count 3 s a build and 10 s a month at least. As in the plans before, a number is a **start value**: the session that builds a rule runs the bot again.
+Every number here was played by the bot on the game with U2, by a file of rules and cases (`tools/whatif/plan3.js`) that went when they were built: the cases are profiles of `tools/bot.js` now. Medium, 5 cities a case, unless said. "Month" is the median month of the Capital; minutes count 3 s a build and 10 s a month at least. As in the plans before, a number is a **start value**: the session that builds a rule runs the bot again.
 
 ## 1. The design in half a page
 
@@ -307,6 +307,35 @@ G3 needs G2 (same files). Both: `bash city-builder/tools/run-order.sh`, `tools/p
 - **What-if:** G2's rules and cases are out of `tools/whatif/plan3.js`; `all` is the game with G3's part. The cases became profiles of `tools/bot.js`: `noFair`, `hallsWorst`, `noOldTown`, `lazy`.
 - **Not done:** the cogwheel, the lift, the sail and the fountain stand still. The figures of a frame are near their limit already.
 - **For the owner to know:** a city with a 14 % tax is the Capital later than before (298 against 283) and has more money than it can use; G3's tax figures and station are the answer planned for it.
+
+**As built (session G3): the Central Station, two festivals, the pairs, one percent of tax, "What can be upgraded now".** The start values of §§ 3 to 6 held. One number of the game changed: **a University draws 6 newcomers, not 3**.
+
+| Medium, 5 cities: month of the Capital | Before | After | Target |
+|---|---|---|---|
+| `careful` (easy, hard) | 247 (205, 309) | **237** (199, 303), 55 minutes | 235–260, 55–63 minutes |
+| `stars` (easy, hard) | 251 (209, 315) | 239 (200, 309) | |
+| `sport` / `science`: only one side of each pair | 247 / 245 | **250 (+5 %) / 252 (+6 %)** | 3–10 % behind |
+| `offices` / `tall` / `across` | 288 / 272 / 246 | 265 (+12 %) / 265 (+12 %) / 231 | within 10 % |
+| `highTax`, 14 % for ever | 298 | 308 (4 of 5) | not faster |
+| `taxCard`, begins at 14 % and follows the card | | **246 (+4 %)** | |
+| `noStation` / `trainsHome` / `trainsDay` | | 241 / 237 / 240 | |
+| `festPeople` / `festMoney` / `festHappy` | | 236 / 238 / 242 | |
+| `card` buys by the list, `noCard` never looks at it | | 235 / 234 | |
+| `greedy` / `reckless`, Metropolis | – / 443 | 423 (3 of 5) / 419 (4 of 5) | |
+
+easy : medium : hard is 0.84 : 1 : 1.28.
+
+- **The University.** § 12 says the weak point: `sport`, which never builds one, was as fast as a city with both sides, because an airport and a stadium did all a university did. With 6 newcomers it is worth its price in every city. In ten cities each: `careful` 246 → 238, `sport` stays at 252, `science` 268 → 254, `offices` 282 → 265. The Inventors' Show at $0.80 a resident was tried in its place and did less.
+- **Not met:** `tall` and `offices` are 12 % behind at a 9 % tax. At 12 %, their own best, they were within 9 % (§ 8). It is what it was before.
+- **The last 20 minutes** of `careful`: 48 purchases of $5 000 or more, of 18 kinds (before 46 of 15); 10 % of the months without a build, never more than two of them in a row. In a whole game there are at most three months in a row with nothing sensible on offer.
+- **The trains** differ from the plan in one thing: the choice is kept when the station is sold. The moving train is in: it is an image of its own (nothing is painted again when it moves), and no target of the frames is missed with it.
+- **The tax.** A slider asks for the figures while it moves, and `whatIf` counts the whole city each time, so the card asks `taxStep`, the same sum for a tenth of the time; `station-check.js` holds the two together. Over 9 % the card also says when the next title waits for people and not for money, and how many full homes the tax keeps from growing. The People card names the tax, with a button to the budget.
+- **The list of upgrades** has at most eight rows, six on a low screen, so that nothing scrolls; without the "one of 7" of § 6, which said nothing a player needs. It is made one row at a time, when the card opens and when a month ends.
+- **The pairs:** the line "One is enough for the title. Each opens something of its own." and what each opens, in the words of its button.
+- **The slow frame** of a tool in the hand at a month's end is repaired (SPEC.md, Performance).
+- **The records stay** (`records.v9`, some hours old): the median moves by 4 % and what a title asks for is the same.
+- **What-if:** `tools/whatif/plan3.js` is deleted. Its cases are profiles of `tools/bot.js`: `noStation`, `trainsHome`, `trainsDay`, `festPeople`, `festMoney`, `festHappy`, `card`, `noCard`, `taxCard`, `tax7` to `tax12`, `offHome`, `offDay`; `sport` and `science` never build the other side.
+- **Not proven:** which train to choose hardly matters to the bot (3 months); it is a choice about what the player wants to see, and in a city of offices too the two are alike.
 
 ## 11. Decisions for the owner
 

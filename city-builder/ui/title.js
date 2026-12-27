@@ -7,7 +7,8 @@
 // lot, waiting for ✔; a level: the card of the building it grows from), on another makes it what the city saves for. After the
 // last title it shows the months of all of them. From the Metropolis on the card has a second side, the five stars (sim/stars.js):
 // a button for each with its figure, what is missing, and the way to the place where it is won; the button beside the head turns
-// the card over. The figures come from sim/titles.js; game.js opens it and gives it onPlace, onShow and onStar.
+// the card over. The figures come from sim/titles.js; A button under it all opens the list
+// "What can be upgraded now" (ui/upgrades.js). game.js opens the card and gives it onPlace, onShow, onStar and onUpgrades.
 
 const Title = (() => {
   const card = document.getElementById('title');
@@ -80,6 +81,9 @@ const Title = (() => {
       line('state', s.stop === 'helped' ? tr('On Hard not for a city that the region helped.') : STAR_TEXT[s.star.id](s)) + '</span></button>';
   }
 
+  // the way to the list of all levels the city could buy (ui/upgrades.js)
+  const upgradesButton = () => (anyUpgrade() ? '<button class="btn secondary upgrades" data-act="upgrades" tabindex="-1">⬆️ ' + tr('What can be upgraded now') + '</button>' : '');
+
   function render() {
     const next = nextTitle(), st = city.stats, two = starsOpen();
     stars = two ? starStates() : [];
@@ -92,7 +96,7 @@ const Title = (() => {
     } else if (!next) {
       const m = MILESTONES[city.milestone];
       list = [];
-      out = head(m.icon, tr(m.name)) + '<p class="lead">' + tr('The last title of the game. The city goes on as long as you like.') + '</p>' + strip();
+      out = head(m.icon, tr(m.name)) + '<p class="lead">' + tr('The last title of the game. The city goes on as long as you like.') + '</p>' + strip() + upgradesButton();
     } else {
       list = projects();
       const goal = savingFor(), pick = !!next.any && next.any.length > 1, left = next.pop - st.population, draw = cityDraw().total;
@@ -104,16 +108,19 @@ const Title = (() => {
         // the residents' money box (sim/titles.js)
         (city.box > 0 ? '<div class="box"><div class="row"><span>🐷 ' + tr('The residents have put by') + '</span><b>' + money(city.box) + '</b></div><p>' + tr('You have the people but not the money? The residents collect it for you.') + '</p></div>' : '') +
         '<p class="gives">' + (news ? tr('It opens: {list}.', { list: '<b>' + news + '</b>' }) + ' ' : '') + tr('The title brings {n} newcomers a month.', { n: '<b>+' + (DRAW_FAME[city.milestone + 1] - DRAW_FAME[city.milestone]) + '</b>' }) + '</p></div>' +
-        (list.length ? '<div class="ways"><p class="which">' + (next.all ? tr('And all of these:') : pick ? (list.some((p) => p.done) ? tr('One of these is done, that is enough:') : tr('And one of these, you choose:')) : tr('And a project:')) + '</p>' + list.map((p, k) => projectButton(p, k, goal, !next.all)).join('') + '</div>' : '');
+        (list.length ? '<div class="ways"><p class="which">' + (next.all ? tr('And all of these:') : pick ? (list.some((p) => p.done) ? tr('One of these is done, that is enough:') : tr('One is enough for the title. Each opens something of its own.')) : tr('And a project:')) + '</p>' + list.map((p, k) => projectButton(p, k, goal, !next.all)).join('') + upgradesButton() + '</div>' : upgradesButton());
     }
     if (out !== html) { card.innerHTML = html = out; card.classList.toggle('many', list.length > 3); fit(); }
   }
+  // on a low screen the way to the list of upgrades moves to the left column when the projects need the room beside it.
   // the five stars on a low screen: when they are too high under a bar of two lines, the head takes the free sixth place among them
   // (game.js calls it too when the HUD or the toolbar gets higher under an open card)
   function fit() {
     if (card.hidden) return;
     card.classList.remove('tight');
-    if (side === 'stars' && card.scrollHeight > card.clientHeight + 1) card.classList.add('tight');
+    const up = card.querySelector('.ways .upgrades, .asks .upgrades'), long = () => card.scrollHeight > card.clientHeight;
+    if (up) { card.querySelector('.ways').append(up); if (window.innerHeight <= 500 && long()) card.querySelector('.asks').append(up); }
+    if (side === 'stars' && long()) card.classList.add('tight');
   }
 
   mouseOnly(card);
@@ -122,6 +129,7 @@ const Title = (() => {
     if (!b) return;
     if (b.dataset.act === 'close') { close(); return; }
     if (b.dataset.act === 'turn') { Sfx.click(); open(side === 'stars' ? 'title' : 'stars'); return; }
+    if (b.dataset.act === 'upgrades') { Sfx.click(); Title.onUpgrades(); return; }
     if (b.dataset.star) { Title.onStar(b.dataset.star); return; }
     const p = list[+b.dataset.k];
     if (!p || p.done) return;
@@ -144,5 +152,5 @@ const Title = (() => {
   function close() { card.hidden = true; }
   function refresh() { if (!card.hidden) render(); }
 
-  return { open, close, refresh, fit, strip, starStrip, starFigure, opens, onPlace: () => {}, onShow: () => {}, onStar: () => {}, get isOpen() { return !card.hidden; } };
+  return { open, close, refresh, fit, strip, starStrip, starFigure, opens, onPlace: () => {}, onShow: () => {}, onStar: () => {}, onUpgrades: () => {}, get isOpen() { return !card.hidden; } };
 })();

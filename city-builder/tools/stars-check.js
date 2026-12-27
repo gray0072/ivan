@@ -113,7 +113,7 @@ for (const level of ['easy', 'medium', 'hard']) {
 {
   const g = open('medium', METRO.medium);
   g.js('var CUT = 0; averageHappiness = () => CUT; city.safeFrom = city.month; city.titledAt[STAR_TITLE] = 999;');
-  g.js('forestTiles = () => 0');
+  g.js('forestTiles = () => 0; city.stars = { held: [], told: { happy: { on: true } } }');      // a city that has held it before
   g.month();                                              // the first month end, silent
   g.told.length = 0;
   for (let k = 0; k < 24; k++) { g.js('CUT = ' + (k % 2 ? 0 : 99)); g.month(); }

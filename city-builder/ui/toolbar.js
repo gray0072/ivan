@@ -88,8 +88,8 @@ const Toolbar = (() => {
       Sfx.error();
       return;
     }
-    // no free lot is left for the World Fair: the one where the fewest people live is proposed (sim/titles.js)
-    if (t === 'worldFair' && city && !placed && !hasLot(t)) {
+    // no free lot is left for the World Fair or the Central Station: the one where the fewest people live is proposed (sim/titles.js)
+    if ((t === 'worldFair' || t === 'station') && city && !placed && !hasLot(t)) {
       const { w, h } = BUILDINGS[t], at = clearingFor(t);
       if (at) { Toolbar.onClear({ type: t, x: at.x, y: at.y, clear: true }); return; }
       Hud.showBanner(tr('No free lot {w} × {h}: move or sell something.', { w, h }), true);

@@ -1,6 +1,6 @@
 # City Builder — plan 3: a tap that hits, a calm start, a last stretch worth playing
 
-> **Status:** written after [the second look](analysis-2.md) at the game as sessions R1–S5 of [plan 2](plan-2.md) left it. Built: U2, G2 (with its pictures, A3). § 4 is designed in [plan-3-last-stretch.md](plan-3-last-stretch.md) (session D3, tried in the bot), which replaces its list. In work: G3, the last session of this plan.
+> **Status:** written after [the second look](analysis-2.md) at the game as sessions R1–S5 of [plan 2](plan-2.md) left it. Built whole: U2, G2 (with its pictures, A3), G3. § 4 was designed in [plan-3-last-stretch.md](plan-3-last-stretch.md) (session D3, tried in the bot), which replaces its list.
 
 Read [analysis-2.md](analysis-2.md) first: its § 5 numbers the faults (F1–F19 here), its § 6 the changes. As in the plans before, every number is a **start value**: the session tunes it with the bot. The owner's notes 1 stay above everything: enough to buy for the whole game, about an hour in the shortest successful play, no fatal mistake.
 

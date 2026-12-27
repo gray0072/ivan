@@ -16,7 +16,7 @@ const TEXT_SV = {
   'How to play': 'Så spelar du',
   'Pick a building in the toolbar at the bottom and click or tap the map to build it. Every building but a park and a beach needs a <b>road</b> that leads to the highway on the left edge of the map: drag to draw roads. Over water a road becomes a bridge.': 'Välj en byggnad i verktygsfältet längst ner och klicka eller tryck på kartan för att bygga den. Varje byggnad utom en park och en strand behöver en <b>väg</b> som leder till motorvägen vid kartans vänstra kant: dra för att rita vägar. Över vatten blir vägen en bro.',
   'Residents move into <b>houses</b>, work in <b>shops</b> and <b>factories</b> and pay taxes every month. Parks, shops and schools make them happy; factory smoke and too few jobs make them sad. Happy full houses grow bigger.': 'Invånarna flyttar in i <b>hus</b>, jobbar i <b>affärer</b> och <b>fabriker</b> och betalar skatt varje månad. Parker, affärer och skolor gör dem glada; fabriksrök och för få jobb gör dem ledsna. Fulla hus med glada invånare växer.',
-  'Tap a building to open its card. Once the city is big enough, most buildings can be <b>upgraded</b> there: a shop into a shopping mall, a fire station into one with a helicopter, a school into a university, and more.': 'Tryck på en byggnad för att öppna dess kort. När staden har vuxit kan de flesta byggnader <b>uppgraderas</b> där: en butik till ett köpcentrum, en brandstation till en med helikopter, en skola till ett universitet och mer.',
+  'Tap a building to open its card. Once the city is big enough, most buildings can be <b>upgraded</b> there: a shop into a shopping mall, a fire station into one with a helicopter, a school into a university, and more. The card of the next title has a list of all that can be upgraded now, the best bargain on top.': 'Tryck på en byggnad för att öppna dess kort. När staden har vuxit kan de flesta byggnader <b>uppgraderas</b> där: en butik till ett köpcentrum, en brandstation till en med helikopter, en skola till ett universitet och mer. På kortet för nästa titel finns en lista över allt som kan uppgraderas nu, med det bästa köpet överst.',
   '<b>Mouse:</b> left click builds, drag draws roads, right drag or the arrow keys move the map, the wheel zooms. Keys: R road, H house, S shop, F factory, P park, B bulldozer, Space stops time, Esc pause.': '<b>Mus:</b> vänsterklick bygger, dra för att rita vägar, högerdrag eller piltangenterna flyttar kartan, hjulet zoomar. Tangenter: R väg, H hus, S affär, F fabrik, P park, B bulldozer, mellanslag stoppar tiden, Esc paus.',
   '<b>Phone and tablet:</b> the game goes fullscreen. Tap to build, drag with one finger to move the map (or to draw a road with the road tool), pinch with two fingers to zoom. Big buildings ask for a ✔ before they are built, and the Bulldozer before it takes a building.': '<b>Mobil och surfplatta:</b> spelet visas i helskärm. Tryck för att bygga, dra med ett finger för att flytta kartan (eller rita en väg med vägverktyget), nyp med två fingrar för att zooma. Stora byggnader byggs först efter ✔, och bulldozern river ett hus först efter ✔.',
   '🏆 Records': '🏆 Rekord',
@@ -67,7 +67,6 @@ const TEXT_SV = {
   'A wall on the shore: a flood does not get past it.': 'En mur vid stranden: översvämningen kommer inte förbi den.',
   'Houses nearby can grow into apartment blocks.': 'Husen i närheten kan växa till höghus.',
   'Football matches! A big happiness bonus for a large area, and new residents come for it.': 'Fotbollsmatcher! Mycket gladare boende i ett stort område, och nya invånare flyttar hit för den.',
-  'Planes bring more new residents every month — but they are loud.': 'Flygplanen tar hit fler nya invånare varje månad — men de låter mycket.',
   'Removes buildings, roads, ruins and trees. A road gives its price back, a building half of it.': 'Tar bort byggnader, vägar, ruiner och träd. En väg ger hela priset tillbaka, en byggnad halva.',
   // the upgrades (data/buildings.js)
   'Shopping Mall': 'Köpcentrum',
@@ -368,10 +367,6 @@ const TEXT_SV = {
 
   // ---------- what a project does that the others do not ----------
   'Houses near it may grow into apartment blocks.': 'Husen i närheten kan växa till höghus.',
-  'No new land: a school becomes one. {draw} newcomers a month.': 'Ingen ny mark: en skola byggs om. {draw} nyinflyttade i månaden.',
-  'Happier houses in a wide area: {happy}. {draw} newcomers a month.': 'Gladare hus i ett stort område: {happy}. {draw} nyinflyttade i månaden.',
-  'No new land: a stadium becomes one. Happier houses, no noise.': 'Ingen ny mark: en arena byggs om. Gladare hus, inget buller.',
-  'The most newcomers: {draw} a month. It is loud and takes {w} × {h} tiles.': 'Flest nyinflyttade: {draw} i månaden. Den bullrar och tar {w} × {h} rutor.',
   'The hall gets its dome. {draw} newcomers a month.': 'Rådhuset får sin kupol. {draw} nyinflyttade i månaden.',
   'The most newcomers: {draw} a month.': 'Flest nyinflyttade: {draw} i månaden.',
   'The happiest houses: {happy} for {radius} tiles around.': 'De gladaste husen: {happy} i {radius} rutor runt om.',
@@ -380,7 +375,6 @@ const TEXT_SV = {
   // ---------- the Next title card, the line under the HUD ----------
   'needs a project': 'behöver ett projekt',   // context: in the title chip: the residents are there, only the building the next title asks for is missing
   'Next title: {title}': 'Nästa titel: {title}',
-  'And one of these, you choose:': 'Och en av de här, du väljer:',
   'And all of these:': 'Och alla de här:',
   'Enough residents.': 'Tillräckligt med invånare.',
   'Newcomers find no home. Build houses.': 'De nya hittar inget hem. Bygg hus.',
@@ -454,7 +448,7 @@ const TEXT_SV = {
   'No free place {w} × {h} on the shore: move or sell something there.': 'Ingen ledig plats {w} × {h} vid vattnet: flytta eller sälj något där.',
   'no place': 'ingen plats',   // context: under a tool in place of its price: nowhere to build it
   'desks it fills in the offices: {n}': 'skrivbord den bemannar på kontoren: {n}',   // context: a school that becomes a university
-  '<b>What the city lives on:</b> taxes are not everything. A harbour on the shore sells what the factories make. Hotels live on guests, and guests come for sights: a stadium, a zoo, a TV tower … Offices give many clean jobs on one tile, but only near a university are all their desks filled. Tap the money to see it all and to set the <b>tax</b>: more money, but sadder people.': '<b>Vad staden lever på:</b> inte bara skatter. En hamn vid vattnet säljer det som fabrikerna gör. Hotell lever på gäster, och gästerna kommer för sevärdheterna: en arena, en djurpark, ett tv-torn … Kontor ger många rena jobb på en ruta, men bara nära ett universitet är alla skrivbord bemannade. Tryck på pengarna för att se allt och välja <b>skatt</b>: mer pengar, men ledsnare invånare.',
+  '<b>What the city lives on:</b> taxes are not everything. A harbour on the shore sells what the factories make. Hotels live on guests, and guests come for sights: a stadium, a zoo, a TV tower … Offices give many clean jobs on one tile, but only near a university are all their desks filled. In a Metropolis the trains of a <b>Central Station</b> bring people for your empty jobs: they move in, or come for the day and pay. Tap the money to see it all and to set the <b>tax</b>: one percent more brings more money, but fewer newcomers and sadder people.': '<b>Vad staden lever på:</b> inte bara skatter. En hamn vid vattnet säljer det som fabrikerna gör. Hotell lever på gäster, och gästerna kommer för sevärdheterna: en arena, en djurpark, ett tv-torn … Kontor ger många rena jobb på en ruta, men bara nära ett universitet är alla skrivbord bemannade. I en metropol tar tågen från <b>Centralstationen</b> hit folk till dina lediga jobb: de flyttar in, eller kommer över dagen och betalar. Tryck på pengarna för att se allt och välja <b>skatt</b>: en procent mer ger mer pengar, men färre nyinflyttade och ledsnare invånare.',
 
   // ---------- the residents' wishes: the chip, the People card's line (said by people: short, as one speaks) ----------
   'Good news travels': 'Goda nyheter sprids',
@@ -629,7 +623,7 @@ const TEXT_SV = {
   '{name}: the place for a festival': '{name}: här kan man ordna en fest',
   'We danced all night! Thank you!': 'Vi dansade hela natten! Tack!',
   'In {n} months': 'Om {n} månader',   // context: the hall's button of the festivals: when the next one may begin
-  '<b>Festivals:</b> on the card of the hall you can hold a street fair, a concert (it needs a stadium) or a City Day (it needs an amusement park, a zoo or a TV tower). For some months more people come, then the city rests. A festival now, a bigger one later, or save for the next title: you choose.': '<b>Fester:</b> på bystugans eller rådhusets kort kan du ordna en gatufest, en konsert (den kräver en arena) eller Stadens dag (den kräver en nöjespark, en djurpark eller ett tv-torn). I några månader kommer fler människor, sedan vilar staden. En fest nu, en större senare eller pengar till nästa titel: du väljer.',
+  '<b>Festivals:</b> five of them wait on the card of the hall. A street fair, a concert (it needs a stadium) and a City Day (an amusement park, a zoo or a TV tower) bring more people for some months. The inventors\' show (a university) brings money. The games (an arena) make everybody happy. Then the city rests, so choose what it needs now.': '<b>Fester:</b> fem stycken väntar på bystugans eller rådhusets kort. En gatufest, en konsert (kräver en arena) och Stadens dag (en nöjespark, en djurpark eller ett tv-torn) lockar fler människor i några månader. Uppfinnarmässan (ett universitet) ger pengar. Spelen (en inomhusarena) gör alla glada. Sedan vilar staden, så välj det som den behöver nu.',
   // ---------- S6: the five stars, the records ----------
   'Fast city': 'Snabb stad',   // context: a star of the finished city: its Metropolis came soon
   'Happy city': 'Glad stad',   // context: a star of the finished city
@@ -735,5 +729,46 @@ const TEXT_SV = {
   'Halls open: {n} of {m}.': 'Öppna hallar: {n} av {m}.',
   'First its grounds, then the halls you choose.': 'Först området, sedan hallarna du väljer.',
   'Your homes stand empty: build work, not homes': 'Dina hem står tomma: bygg jobb, inte hem',
-  '<b>The World Fair:</b> the Capital asks for a fair with three halls. Every hall shows what your city has: the more you have, the more people come. Every next hall is dearer, so open the best one first! Houses round an <b>Old Town Square</b> stay small, and people come to see them. And when you have the people for a title but not the money for its project, the residents collect it for you.': '<b>Världsutställningen:</b> huvudstaden behöver en utställning med tre hallar. Varje hall visar vad din stad har: ju mer du har, desto fler kommer. Varje ny hall är dyrare, så öppna den bästa först! Husen runt <b>Gamla torget</b> förblir små, och folk kommer för att se dem. Och om du har folket för en titel men inte pengarna till projektet, samlar invånarna ihop dem åt dig.'
+  '<b>The World Fair:</b> the Capital asks for a fair with three halls. Every hall shows what your city has: the more you have, the more people come. Every next hall is dearer, so open the best one first! Houses round an <b>Old Town Square</b> stay small, and people come to see them. And when you have the people for a title but not the money for its project, the residents collect it for you.': '<b>Världsutställningen:</b> huvudstaden behöver en utställning med tre hallar. Varje hall visar vad din stad har: ju mer du har, desto fler kommer. Varje ny hall är dyrare, så öppna den bästa först! Husen runt <b>Gamla torget</b> förblir små, och folk kommer för att se dem. Och om du har folket för en titel men inte pengarna till projektet, samlar invånarna ihop dem åt dig.',
+  // ---------- G3: the Central Station, two festivals, the tax a percent at a time, what can be upgraded ----------
+  'Central Station': 'Central\u00ADstation',
+  'Trains bring people for your empty jobs: do they move in, or come for the day and pay?': 'Tågen tar hit folk till dina lediga jobb: ska de flytta in, eller komma över dagen och betala?',   // context: the station's card, over its two buttons
+  'They move in': 'De flyttar in',   // context: a button of the station: its train brings new residents
+  'They come for the day': 'De kommer över dagen',   // context: a button of the station: they work and pay, but do not live here
+  'Almost every job is taken: nobody has a reason to come. Build work.': 'Nästan alla jobb är tagna: ingen har skäl att komma. Bygg jobb.',
+  'The trains are full. More empty jobs bring no more.': 'Tågen är fulla. Fler lediga jobb ger inte fler människor.',
+  'The more jobs are empty, the more people come.': 'Ju fler lediga jobb, desto fler människor kommer.',
+  'Its trains today: {a}, or {b}': 'Tågen i dag: {a}, eller {b}',   // context: a: newcomers a month, b: money a month
+  'Trains': 'Tåg',   // context: a line of the budget: what the people who come for the day pay
+  'No new land: a school becomes one. {draw} newcomers a month. It opens the Inventors\' Show, and offices need one near.': 'Ingen ny mark: en skola byggs om. {draw} nyinflyttade i månaden. Öppnar uppfinnarmässan, och kontor behöver ett nära sig.',
+  'Happier houses in a wide area: {happy}. {draw} newcomers a month. It opens the Concert.': 'Gladare hus i ett stort område: {happy}. {draw} nyinflyttade i månaden. Öppnar konserten.',
+  'No new land: a stadium becomes one. Happier houses, no noise. It opens the Games.': 'Ingen ny mark: en arena byggs om. Gladare hus, inget buller. Öppnar spelen.',
+  'The most newcomers: {draw} a month. The hotels get more guests. It is loud and takes {w} × {h} tiles.': 'Flest nyinflyttade: {draw} i månaden. Hotellen får fler gäster. Den bullrar och tar {w} × {h} rutor.',
+  'Planes bring more new residents every month, and more guests for the hotels — but they are loud.': 'Flygplanen tar hit fler nya invånare varje månad och fler gäster till hotellen — men de låter mycket.',
+  'One is enough for the title. Each opens something of its own.': 'Ett räcker för titeln. Vart och ett öppnar något eget.',   // context: over the projects of a title, of which the city needs one
+  'Inventors\' Show': 'Uppfinnarmässa',   // context: a festival at a university; a button with little room
+  'The Games': 'Spelen',   // context: a festival of sport at the arena, like the Olympic Games; a button with little room
+  'The inventors\' show needs a university.': 'Uppfinnarmässan behöver ett universitet.',
+  'The games need an arena.': 'Spelen behöver en inomhusarena.',
+  'The inventors\' show begins! Balloons, sparks and strange machines!': 'Uppfinnarmässan börjar! Ballonger, gnistor och konstiga maskiner!',
+  'The inventors\' show is over. Every machine has found a buyer!': 'Uppfinnarmässan är slut. Varje maskin har fått en köpare!',
+  'The games begin! The whole city runs and cheers!': 'Spelen börjar! Hela staden springer och hejar!',
+  'The games are over. Everybody has won something!': 'Spelen är slut. Alla har vunnit något!',
+  'It brings {cost} a month.': 'Den ger {cost} i månaden.',   // context: the inventors' show that goes on
+  'Every home is happier: {n}.': 'Alla hem är gladare: {n}.',   // context: the games that go on; n: with a plus
+  'It brought {cost}.': 'Den gav {cost}.',   // context: the inventors' show that is over
+  'One percent more: more money, fewer newcomers.': 'En procent mer: mer pengar, färre nyinflyttade.',   // context: the budget card, over two buttons: a percent less, a percent more
+  'The next title waits for people, not for money. A lower tax brings them.': 'Nästa titel väntar på människor, inte på pengar. En lägre skatt lockar dem.',
+  'Full homes that this tax keeps from growing': 'Fulla hem som skatten hindrar från att växa',
+  'Your tax is {tax}\u00a0%. At {n}\u00a0%:': 'Din skatt är {tax}\u00a0%. Vid {n}\u00a0%:',   // context: the People card
+  'homes that would grow: {n}': 'hem som skulle växa: {n}',
+  'What can be upgraded now': 'Vad kan uppgraderas nu',   // context: a button and the head of a card
+  'The best bargain stands on top.': 'Det bästa köpet står överst.',
+  'What each brings every month:': 'Vad varje sak ger i månaden:',
+  'Counting …': 'Räknar …',
+  'Nothing now: every level the city may have is there. The next title opens more.': 'Inget nu: allt som går är redan uppgraderat. Nästa titel öppnar mer.',
+  'towers: {n}': 'torn: {n}',   // context: the towers a hospital would let grow: a figure with little room
+  'homes: {n}': 'hem: {n}',   // context: homes that would be happier: a figure with little room, after 😊
+  'jobs: {n}': 'jobb: {n}',   // context: n: with a plus; a figure with little room
+  'in {n} months': 'om {n} månader',   // context: when the money for it is there
 };

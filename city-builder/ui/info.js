@@ -3,7 +3,7 @@
 // City Builder — the card about the building picked on the map. From the top: what is wrong with it and the button that
 // helps (no road, damaged, closed, its smoke reaches houses, more visitors than places, nobody wants to live here), its figures (a house: residents, happiness and what it is made of,
 // when it grows; others: workers, visitors, upkeep), the next level as a now → after table with its button (or when it opens),
-// (the World Fair: its halls, ui/fair.js),
+// (the World Fair: its halls, ui/fair.js; the Central Station: its two trains, ui/trains.js),
 // what can be done with it at any time, each with its figure (Close, Move, Demolish, or Undo in the month it was built),
 // and what the building is, last. A ruin: Rebuild. game.js opens it on a tap, refreshes it while it is open and gives it
 // onMove and onShow.
@@ -259,7 +259,7 @@ const Info = (() => {
       const fair = b.type === 'worldFair';
       // the upkeep is a line of the upgrade's table when there is one
       html = head(tr(d.name), fair ? tr('Halls') + ' ' + hallsOf(b).length + ' / ' + FAIR_HALLS.length : d.jobs && works ? tr('Workers') + ' ' + b.workers + ' / ' + jobsOf(b) : '') + trouble(null, canUp) + visitors + (works ? earnRows(canUp) : '') +
-        (works && fair ? Fair.block(b) : '') + (works && b.type === 'oldTown' ? Fair.square(b, row) : '') +
+        (works && fair ? Fair.block(b) : '') + (works && b.type === 'oldTown' ? Fair.square(b, row) : '') + (works && b.type === 'station' ? Trains.block(row) : '') +
         (d.upkeep && !canUp && !b.closed && !t ? row(tr('Upkeep a month'), money(upkeepAt(d))) : '');
     }
     if (canUp) html += '<div class="upgrade"><b>' + tr(next.name) + '</b>' + levelTable(next) + '<p class="desc">' + tr(next.desc) + '</p>' +
@@ -269,8 +269,9 @@ const Info = (() => {
     html += foot ? '<div class="foot"><div>' + foot + '</div>' + deeds(wrong) + '</div>' : deeds(wrong);
     if (isNew(b)) html += '<p class="fine undo">' + (b.gone ? tr('Built this month: Undo gives the whole price back, and the homes that made room for it.') : tr('Built this month: Undo gives the whole price back.')) + '</p>';
     if (next && !next.open) html += '<p class="fine">🔒 ' + tr('{tool} opens when the city becomes a {title}', { tool: tr(next.name), title: tr(MILESTONES[next.unlock].name) }) + '</p>';
-    if (!b.ruin && !(works && b.type === 'worldFair')) html += '<p class="fine' + (house ? ' home' : ' known') + '">' + tr(d.desc) + '</p>';
+    if (!b.ruin && !(works && (b.type === 'worldFair' || b.type === 'station'))) html += '<p class="fine' + (house ? ' home' : ' known') + '">' + tr(d.desc) + '</p>';
     card.classList.toggle('fair', works && !b.ruin && b.type === 'worldFair');
+    card.classList.toggle('station', works && !b.ruin && b.type === 'station');
     card.classList.toggle('fests', fests && b.type === 'hall' && works);
     if (html !== lastHtml) { card.innerHTML = html; lastHtml = html; card.classList.toggle('wide', !!canUp); card.classList.toggle('home', house && !!foot); }
   }
@@ -285,6 +286,7 @@ const Info = (() => {
     else if (act === 'rebuild') { rebuild([b]); refreshStats(); render(); }
     else if (act === 'upgrade') { upgrade(b); render(); }
     else if (b.type === 'worldFair' && Fair.act(b, act)) render();
+    else if (b.type === 'station' && Trains.act(act)) render();
     else if (act === 'square') { const s = standing('oldTown'); if (s) Info.onShow(s); }
     else if (act === 'fests') { fests = !fests; render(); }
     else if (act.startsWith('fest:')) { if (holdFestival(act.slice(5))) refreshStats(); if (b) render(); }

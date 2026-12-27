@@ -132,6 +132,14 @@ const SQUARE_REACH = 4;         // houses within so many tiles of the Old Town S
 const SQUARE_PER = 3;           // … and one newcomer a month comes for so many of them that are lived in …
 const SQUARE_MOST = 12;         // … up to this many
 const BOX_EACH = 0.5;           // $ a month every resident puts into the box while only the project of the next title is missing
+// The Central Station (sim/economy.js): its trains bring people for the jobs that nobody of the city has taken
+const TRAIN_JOBS_PER = 80;      // they move in: one newcomer a month for so many free jobs …
+const TRAIN_PEOPLE_MOST = 35;   // … up to this many
+const TRAIN_PAYS = 3;           // they come for the day: $ a month for every free job …
+const TRAIN_JOBS_MOST = 3000;   // … up to this many jobs
+// the order of the card "What can be upgraded now" (sim/upgrades.js): the months until a level has paid for itself, when
+const WORTH_NEWCOMER = 400;     // a newcomer a month is worth so many $ …
+const WORTH_TOWER = 8;          // … and an apartment block that may become a tower so many a month
 
 // ---------- happiness (0..100 per house) ----------
 const HAPPY_BASE = 50;

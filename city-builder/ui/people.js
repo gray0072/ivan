@@ -2,7 +2,7 @@
 
 // City Builder — the People card (a tap on the population): how many people want to move in every month
 // and why (cityDraw in sim/city.js), with the one thing to do about it first. (While they find no home or no work the line of
-// ui/steps.js says so.) game.js opens it and gives it onPick, onShowFaces and onShow.
+// ui/steps.js says so.) Over the normal tax it says how many that tax keeps away. game.js opens it and gives it onPick, onShowFaces, onShow and onBudget.
 
 const People = (() => {
   const card = document.getElementById('people');
@@ -48,6 +48,17 @@ const People = (() => {
     return null;
   }
 
+  // over the normal tax: how many more would come at the normal one, and how many homes would grow
+  let taxKey = '', taxLine = '';
+  function taxed() {
+    if (city.tax <= TAX_DEFAULT) return '';
+    const key = [city.seed, run.rev, city.month, city.tax, I18N.lang].join();
+    if (key === taxKey) return taxLine;
+    taxKey = key;
+    const more = cityDraw(TAX_DEFAULT).total - cityDraw().total, held = homesHeld();
+    return taxLine = more <= 0 && !held ? '' : '<div class="full"><span>💰 ' + tr('Your tax is {tax}\u00a0%. At {n}\u00a0%:', { tax: city.tax, n: TAX_DEFAULT }) + (more > 0 ? ' 👥\u00a0+' + number(more) : '') + (held ? (more > 0 ? ', ' : ' ') + tr('homes that would grow: {n}', { n: number(held) }) : '') + '</span><button class="btn secondary" data-act="budget">' + tr('Lower the tax') + '</button></div>';
+  }
+
   // what the player may already build that would bring more people, and how many: 'Stadium +3, University +3'
   function ideas() {
     const out = [];
@@ -64,6 +75,8 @@ const People = (() => {
     const fair = standing('worldFair'), hall = unlocked('worldFair') && !(fair && !isWorking(fair)) && hallsLeft(fair || {})[0];
     if (hall && hallDraw(hall) >= HALL_LEAST) out.push((fair ? '' : tr('World Fair') + ': ') + tr(hall.name) + '\u00a0+' + hallDraw(hall));
     if (unlocked('oldTown') && !taken('oldTown')) out.push(tr('Old Town Square'));
+    const trains = trainPeople();
+    if (trains && unlocked('station') && (!standing('station') || trainsRun() && trainsFor() === 'day')) out.push(tr('Central Station') + '\u00a0+' + trains);
     return out.length ? '<p class="more">' + tr('Would bring more people: {list}', { list: '<b>' + out.join(', ') + '</b>' }) + '</p>' : '';
   }
 
@@ -79,8 +92,8 @@ const People = (() => {
     const total = tr('Newcomers: {n} a month', { n: draw.total ? '+' + number(draw.total) : '0' });
     let html = '<h2>👥 ' + tr('People') + '<button class="x" data-act="close" aria-label="Close">✖</button></h2>';
     html += '<p class="lead' + (bad ? ' bad' : '') + '">' + (bad ? bad.text : total) + '</p>';
-    if (bad) html += '<div class="btnRow">' + bad.buttons.map(([act, text]) => '<button class="btn" data-act="' + act + '">' + text + '</button>').join('') + '</div>' + (bad.sad ? fuller() : '') + '<p class="sum">' + total + '</p>';
-    else html += Festivals.hint() + fuller() + ideas();
+    if (bad) html += '<div class="btnRow">' + bad.buttons.map(([act, text]) => '<button class="btn" data-act="' + act + '">' + text + '</button>').join('') + '</div>' + (bad.sad ? taxed() + fuller() : '') + '<p class="sum">' + total + '</p>';
+    else html += (taxed() || Festivals.hint()) + fuller() + ideas();
     html += '<ul class="parts">' + draw.parts.map((p) => '<li><span>' + tr(p.text) + '</span>' + signed(p.delta) + '</li>').join('') + '</ul>';
     const homes = freeHomes();
     html += '<div class="places"><div class="row total"><span>' + tr('Free homes') + '</span><b>' + tr('{n} places', { n: number(homes.open) }) + '</b></div>';
@@ -96,6 +109,7 @@ const People = (() => {
     if (b.dataset.act === 'faces') People.onShowFaces();
     else if (b.dataset.act === 'crowd') { if (crowded()) People.onShow(crowded().b); }
     else if (b.dataset.act === 'clinicShow') { const full = outOfRoom(); if (full && full.clinic) People.onShow(full.clinic); }
+    else if (b.dataset.act === 'budget') People.onBudget();
     else if (b.dataset.act === 'hall') { if (standing('hall')) People.onShow(standing('hall'), true); }
     else if (b.dataset.act !== 'close') People.onPick(b.dataset.act);
   });
@@ -104,5 +118,5 @@ const People = (() => {
   function close() { card.hidden = true; }
   function refresh() { if (!card.hidden) render(); }
 
-  return { open, close, refresh, onPick: () => {}, onShowFaces: () => {}, onShow: () => {}, get isOpen() { return !card.hidden; } };
+  return { open, close, refresh, onPick: () => {}, onShowFaces: () => {}, onShow: () => {}, onBudget: () => {}, get isOpen() { return !card.hidden; } };
 })();

@@ -109,7 +109,7 @@ for (const level of ['easy', 'medium', 'hard']) for (const kind in TROUBLES) {
   if (/^credit/.test(kind)) ok(g.wayOut(t)[0].act === 'credit' && g.troubles()[0].kind === t.kind, level + ': ' + kind + ': the first chip and its first row put the homes right on credit (' + g.troubles().map((x) => x.kind) + '; ' + g.wayOut(t).map((w) => w.act) + ')');
   if (kind === 'slow') ok(t.slow && g.wayOut(t)[0].act === 'sell' && -g.wayOut(t)[0].cost >= -g.city.money, level + ': a debt of ' + t.back + ' months: the first way pays it at once ($' + -g.wayOut(t)[0].cost + ' for $' + -g.city.money + ')');
   // E1: the first row names what is wrong
-  const acts = g.wayOut(t).map((w) => w.act + ' ' + (w.type || (w.b && w.b.type) || (w.list && w.list[0].type) || '') + ' ' + (w.why || '')).join(', ');
+  const acts = g.wayOut(t).map((w) => w.act + ' ' + (w.type || (w.b && w.b.type) || (w.list && w.list.length && w.list[0].type) || '') + ' ' + (w.why || '')).join(', ');
   if (kind === 'hotels') ok(g.wayOut(t).some((w) => w.act === 'close' && w.list.some((b) => b.type === 'hotel')), level + ': the way out of too many hotels closes some of them (' + acts + ')');
   if (kind === 'port') ok(/^open harbour/.test(acts), level + ': the first way opens the closed port again (' + acts + ')');
   if (kind === 'desks') ok(/upgrade school desks/.test(acts), level + ': offices with empty desks: a school becomes a university (' + acts + ')');

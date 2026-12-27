@@ -51,7 +51,8 @@ const API = ['MAP_SIZE', 'T_GRASS', 'T_WATER', 'T_FOREST', 'BUILDINGS', 'LEVELS'
   'FESTIVALS', 'FEST_MONTHS', 'FEST_REST', 'holdFestival', 'festivalStop', 'festivalNow', 'festivalPrice', 'festivalDraw', 'festivalAt', 'festivalNext', 'festivalReady',     // F1
   'STARS', 'STAR_TITLE', 'STAR_HAPPY', 'STAR_TREES', 'STAR_SAFE_MONTHS', 'STAR_RICH_TAX', 'STAR_TOLD_AGAIN', 'starsOpen', 'starStates', 'nextStar', 'starMonth',     // S6
   'FAIR_HALLS', 'FAIR_PRICES', 'HALL_LEAST', 'HALL_MOST', 'SQUARE_REACH', 'SQUARE_PER', 'SQUARE_MOST', 'BOX_EACH', 'hallDraw', 'hallOf', 'hallsOf', 'hallsLeft', 'hallCheck', 'hallPrice', 'openHall', 'undoHall', 'freshHall', 'fairDraw', 'squareHomes', 'squareDraw', 'heldLow', 'lowMap', 'nearBank', 'hasOtherBank',
-  'boxEach', 'boxMost', 'boxShare', 'boxBack', 'boxMonth', 'clearingFor', 'clearCheck', 'placeCleared', 'stallNow', 'stallShown', 'emptyBox'];     // G2
+  'boxEach', 'boxMost', 'boxShare', 'boxBack', 'boxMonth', 'clearingFor', 'clearCheck', 'placeCleared', 'stallNow', 'stallShown', 'emptyBox',     // G2
+  'TRAIN_JOBS_PER', 'TRAIN_PEOPLE_MOST', 'TRAIN_PAYS', 'TRAIN_JOBS_MOST', 'trainsFor', 'trainPeople', 'trainPay', 'trainDraw', 'trainMoney', 'turnTrains', 'freeJobs', 'festivalPays', 'festivalHappy', 'festivalKind', 'taxStep', 'homesHeld', 'taxKeepsPeople', 'upgradeList', 'sortUpgrades', 'anyUpgrade', 'upgradeWait', 'uniMap'];     // G3
 
 // opts.set: { NAME: value } replaces top-level numbers of constants.js before it runs ("what if DRAW_BASE were 4");
 // opts.eval: a line of JS run in the context after loading, for the tables ("BUILDINGS.park.upkeep = 15;

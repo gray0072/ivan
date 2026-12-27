@@ -30,7 +30,7 @@ const scene = fs.readFileSync(path.join(G, 'render/scene.js'), 'utf8');
 vm.runInContext(scene.replace('const Scene = (() => {', 'const freshScene = (() => {').replace(/\}\)\(\);\s*$/, '});'), ctx, { filename: 'render/scene.js (fresh)' });
 
 vm.runInContext(`var check = (() => {
-  const bad = { happiness: 0, land: 0, stats: 0, picture: 0, scene: 0, order: 0, 'ways out': 0 }, done = { happiness: 0, land: 0, stats: 0, picture: 0, scene: 0, order: 0, 'ways out': 0 };
+  const bad = { happiness: 0, land: 0, stats: 0, picture: 0, scene: 0, order: 0, 'ways out': 0 }, done = { happiness: 0, land: 0, stats: 0, picture: 0, scene: 0, order: 0, 'ways out': 0, trains: 0, shows: 0, games: 0 };
   const fail = (what, text) => { if (bad[what]++ < 3) console.log('FAIL ' + what + ': month ' + city.month + ', ' + text); };
 
   // what a service gives, every house and every service of its kind asked: the residents shared by places, and with more
@@ -94,6 +94,7 @@ vm.runInContext(`var check = (() => {
     }
     for (const t in best) sum += t === 'factory' ? Math.max(-HAPPY_FACTORY_MAX, best[t] - (factories - 1) * HAPPY_EXTRA_FACTORY) : best[t];
     if (covered) sum += HAPPY_FIRE_COVER;
+    { const k = slowFestival(); if (k && k.happy) sum += k.happy; }
     sum += slowLand(h.x, h.y);
     sum += Math.max(0, ...city.buildings.filter((b) => def(b).everyHouse && isWorking(b)).map((b) => def(b).everyHouse));      // the TV tower
     if (city.stats.unemployment > 0.02) sum -= Math.round(city.stats.unemployment * HAPPY_UNEMPLOYMENT);
@@ -114,6 +115,17 @@ vm.runInContext(`var check = (() => {
       if (clamp(HAPPY_BASE + p.parts.reduce((s, q) => s + q.delta, 0), 0, 100) !== v) fail('happiness', 'the parts of house ' + h.x + ',' + h.y + ' do not add up');
     }
   }
+  // the festival that goes on at a place that works, or null
+  function slowFestival() {
+    const f = city.festival, held = f && !f.over && city.buildings.find((b) => b.id === f.b);
+    return held && isWorking(held) ? FESTIVALS.find((k) => k.id === f.kind) : null;
+  }
+  // the station's trains by the jobs nobody has taken: [newcomers, $ a month]
+  function slowTrains() {
+    const st = city.stats, free = Math.max(0, st.jobs - st.workforce);
+    if (!city.buildings.some((b) => b.type === 'station' && isWorking(b))) return [0, 0];
+    return city.trains === 'day' ? [0, 3 * Math.min(3000, free)] : [Math.min(35, Math.floor(free / 80)), 0];
+  }
   // the newcomers by their rule, asked the slow way
   function slowDraw() {
     const st = city.stats, people = city.buildings.filter((b) => b.type === 'house' && b.residents > 0);
@@ -124,9 +136,9 @@ vm.runInContext(`var check = (() => {
     for (const t in BUILDINGS) sum += Math.max(0, ...city.buildings.filter((b) => b.type === t && isWorking(b)).map((b) => def(b).draw || 0));
     if (city.helpUntil > city.month) sum -= DIFFICULTY[city.difficulty].rescue.fewer;
     sum += Math.min(WISH_NEWS_MAX, (city.wishes ? city.wishes.news : []).filter((m) => m > city.month).length) * WISH_DRAW;      // granted wishes
-    const fest = city.festival, held = fest && !fest.over && city.buildings.find((b) => b.id === fest.b);
-    sum += slowFair() + slowSquare();
-    if (held && isWorking(held)) sum += FESTIVALS.find((k) => k.id === fest.kind).draw;
+    const fest = slowFestival();
+    sum += slowFair() + slowSquare() + slowTrains()[0];
+    if (fest) sum += fest.draw;
     return Math.max(DRAW_BASE + DIFFICULTY[city.difficulty].draw, sum);      // the highway never stops
   }
   // the open halls of the World Fair, each by what the city has of its own; the bank asked by a walk over the land from the highway
@@ -156,7 +168,7 @@ vm.runInContext(`var check = (() => {
   function slowEarned() {
     const on = city.buildings.filter(isWorking), of = (t) => on.filter((b) => b.type === t);
     const goods = of('factory').reduce((n, b) => n + (b.up || 0) + 1, 0), hotels = of('hotel');
-    const sights = (city.terrain.reduce((n, t) => n + (t === 2), 0) >= 120 ? 1 : 0) + ['beach', 'stadium', 'amusement', 'zoo', 'tvTower', 'oldTown', 'worldFair'].filter((t) => of(t).length).length + (of('hall').some((b) => b.up === 2) ? 1 : 0);
+    const sights = (city.terrain.reduce((n, t) => n + (t === 2), 0) >= 120 ? 1 : 0) + ['beach', 'stadium', 'amusement', 'zoo', 'tvTower', 'oldTown', 'worldFair', 'airport'].filter((t) => of(t).length).length + (of('hall').some((b) => b.up === 2) ? 1 : 0);
     const guests = Math.min(50, Math.floor(sights * 25 / Math.max(2, hotels.length)));
     return of('harbour').reduce((n, b) => n + goods * (b.up ? 35 : 15), 0) + hotels.reduce((n, b) => n + guests * (b.up ? 24 : 8), 0);
   }
@@ -171,7 +183,9 @@ vm.runInContext(`var check = (() => {
     done.stats++;
     if (done.stats % 4 === 0) for (const type of ['harbour', 'office']) if (goodTiles(type).join(' ') !== slowGood(type)) fail('stats', 'the tiles tinted for ' + type + ' are out of date');
     const m = moneyAt(city.tax), more = m.income - m.taxRes - m.taxBiz;
-    if (more !== slowEarned() || m.earnHarbour + m.earnHotels !== more) fail('stats', 'the harbour and the hotels earn ' + more + ', should be ' + slowEarned());
+    const fest = slowFestival(), show = Math.round(city.stats.population * ((fest && fest.pays) || 0));
+    if (m.earnHarbour + m.earnHotels !== slowEarned() || more !== slowEarned() + slowTrains()[1] + show) fail('stats', 'the harbour, the hotels, the trains and a festival earn ' + more + ', should be ' + (slowEarned() + slowTrains()[1] + show));
+    if (m.earnTrains) done.trains++; if (show) done.shows++; if (fest && fest.happy) done.games++;
     for (const b of city.buildings) if (def(b).wantsUni && jobsOf(b) !== slowJobs(b)) fail('stats', 'the office at ' + b.x + ',' + b.y + ' has ' + jobsOf(b) + ' jobs, should be ' + slowJobs(b));
     const was = JSON.stringify(city.stats) + run.rev, now = cityDraw(), slow = slowDraw();
     if (now.total !== slow || city.stats.draw !== slow) fail('stats', 'newcomers ' + city.stats.draw + ' / ' + now.total + ', should be ' + slow);
@@ -244,6 +258,7 @@ vm.runInContext(`var check = (() => {
     // the World Fair: a hall is opened, or the last one undone
     const fair = standing('worldFair');
     if (fair && r < 0.3) { const h = hallsLeft(fair)[0]; if (h && r < 0.25) openHall(fair, h.id); else undoHall(fair); }
+    if (Math.random() < 0.1) turnTrains(trainsFor() === 'day' ? 'live' : 'day');
     // a festival where one could be: the city begins one, or the clock of its rest is put back
     if (r > 0.3 && r < 0.4) { if (!holdFestival(FESTIVALS[randInt(0, FESTIVALS.length - 1)].id) && city.festival && city.festival.over) city.festival.from -= 4; }
     if (Math.random() < 0.04) city.money = -500;               // until the next action: the troubles of a debt
@@ -279,6 +294,9 @@ vm.runInContext(`var check = (() => {
     perfCity.disasters = true;
     for (let k = 0; k < years * 12 * 20; k++) {
       if (k % 3 === 0) act();
+      // the station's two trains in turn, and the festivals that bring money or happiness
+      if (k % 11 === 0) turnTrains(k % 2 ? 'day' : 'live');
+      if (k % 40 === 20) { const f = festivalKind(k % 80 === 20 ? 'show' : 'games'), at = f.at.map((t) => city.buildings.find((b) => b.type === t && isWorking(b))).find(Boolean); if (at) { city.festival = { kind: f.id, b: at.id, from: city.month, came: 0 }; run.happyDirty = true; } }
       cityUpdate(0.5);
       trafficUpdate(0.5);
       refreshStats();        // as the next frame does

@@ -10,7 +10,7 @@
 // A steps file for tools/cdp.js — run it from the repo's root and read every PNG:
 //
 //   node --experimental-websocket tools/cdp.js city-builder/tools/stage-shots.js <out-dir> --port 9341 --limit 240
-//   SETS=desktop,phone,small,portrait,troubles,ways,titles,earn,tall,wishes,land,fires,festivals,stars,fair,places …    (only some of the groups)
+//   SETS=desktop,phone,small,portrait,troubles,ways,titles,earn,tall,wishes,land,fires,festivals,stars,fair,station,places …    (only some of the groups)
 //   tools: every tool of the bar is pressed in a new city and in a late one, by mouse and by finger, and must be in the hand
 //   earn (session E1): the cards of a harbour, a hotel, an office and a factory in every state, the ghosts with what they would earn, the
 //   shore and a university's reach tinted, the budget with its two rows; and by hand: a harbour from its tool to the money
@@ -25,13 +25,16 @@
 //   a project started from the card, a key builds nothing, the new tools
 //   wishes: the residents' wish beside two ⚠ signs, the goal and a message, folded, with the tool in the hand, met and thanked, every text of it, in
 //   EN, RU and SV at 740 × 360 and 390 × 844; and by hand: no key presses it, a tap leads to the place, the card, the ghost
-//   festivals (session F1): the hall's card in every state of a festival, each of the three on the map, the People card that tells of them, in
+//   festivals (session F1): the hall's card in every state of a festival, each of the five on the map, the People card that tells of them, in
 //   EN, RU and SV at 740 × 360 and 390 × 844; and by hand: no key holds one, one tap does, and the map goes to its place
 //   stars (session S6): the other side of the title card in every state of the five stars, the line under the bar, the messages, the dialog of
 //   the Metropolis, the end, the records table of the menu full and with one city, in EN, RU and SV at 740 × 360 and 390 × 844; and by hand
 //   fair (session G2): the World Fair on the map with no hall, one, three and six, closed, burning and burnt; its card in every state; the title card
 //   and the line with the residents' money box; the Old Town Square's ghost and card, a house it keeps small; a lot that has to be cleared, in
 //   EN, RU and SV at 740 × 360 and 390 × 844; and by hand: a hall picked, opened and undone, no key opens one; homes pulled down and put back
+//   station (session G3): the Central Station on the map with both trains, standing and moving, its card in every state, its ghost; the budget and the
+//   People card of a high tax, the budget's lines of the trains and the inventors' show; the list of what can be upgraded at every title, in EN, RU and SV at
+//   740 × 360 and 390 × 844; and by hand: a train turned, no key turns it, a level found in the list, a percent of tax
 //   places: on an upright phone a tall card, an alert and a message each have their place: a flood, a festival's words, a trouble's sign
 //   ways: the way-out card by hand, with a mouse and with a finger: it opens by itself once and over nothing, a key spends
 //   nothing, a tap does what the button says, also on credit; a building is moved, undone, closed; Show it leads to the crowded service
@@ -49,7 +52,7 @@ const { saveAt } = require('./bot');
 const { placeHarbour } = require('./sim-load');
 
 const STAGES = [['village', 7], ['town', 40], ['city', 100], ['bigcity', 170], ['metropolis', 225], ['late', 285]];
-const SETS = (process.env.SETS || 'tools,desktop,phone,small,portrait,troubles,ways,titles,earn,tall,wishes,land,fires,festivals,stars,fair,places').split(',');
+const SETS = (process.env.SETS || 'tools,desktop,phone,small,portrait,troubles,ways,titles,earn,tall,wishes,land,fires,festivals,stars,fair,station,places').split(',');
 const LANGS = (process.env.LANGS || 'en,ru,sv').split(',');
 const MIN_TARGET = 40;
 const ONLY_FAILS = process.env.SHOTS === 'fails';
@@ -73,7 +76,7 @@ const AUDIT = `(() => {
   }
   const cut = [];
   for (const e of document.querySelectorAll('button, .row, .row span, li span, td, h2, p, .chip, .alert, .alert span, #banner, #tip, .tool .name, .tool .price')) if (shown(e) && getComputedStyle(e).display !== 'inline' && (e.scrollWidth > e.clientWidth + 1 || (e.tagName === 'BUTTON' && e.scrollHeight > e.clientHeight + 6))) cut.push((e.textContent || '').trim().slice(0, 30));
-  const boxes = ['hud', 'alerts', 'toolbar', 'info', 'budget', 'people', 'wayout', 'title', 'steps', 'wish', 'confirmBar', 'legend'].map((id) => document.getElementById(id)).filter((e) => e && shown(e) && e.childElementCount);
+  const boxes = ['hud', 'alerts', 'toolbar', 'info', 'budget', 'people', 'wayout', 'title', 'upgrades', 'steps', 'wish', 'confirmBar', 'legend'].map((id) => document.getElementById(id)).filter((e) => e && shown(e) && e.childElementCount);
   const rect = (e) => e.getBoundingClientRect(), off = [], over = [];
   for (const e of boxes) { const r = rect(e); if (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.top < -1) off.push(e.id); }
   for (const a of boxes) for (const b of boxes) { if (a.id >= b.id) continue; const p = rect(a), q = rect(b); if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) over.push(a.id + ' / ' + b.id); }
@@ -1090,11 +1093,12 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
     await sleep(300);
     if (await ev(`freeHomes().open >= 2 * city.stats.draw && !document.querySelector('#people [data-act="hall"]') && !document.querySelector('#people .lead.bad')`)) fail(p + ': the People card does not tell of a festival');
     await take(p + '-people');
-    for (const id of ['fair', 'concert', 'cityDay']) {
+    for (const id of ['fair', 'show', 'concert', 'games', 'cityDay']) {
+      if (id === 'show' || id === 'games') await ev(`for (const b of city.buildings) if (b.type === '${id === 'show' ? 'school' : 'stadium'}') b.up = 1; run.happyDirty = true; refreshStats()`);
       await ev(`(() => { delete city.festival; city.money = 2e5; closeCards(); holdFestival('${id}'); Renderer.cam.zoom = 1.1; Festivals.onHeld(run.byId.get(city.festival.b)); run.time += 7.4; })()`);
       await sleep(500);
       await take(p + '-map-' + id);
-      if (id === 'cityDay') await hall('now', '');
+      if (id !== 'fair' && id !== 'concert') await hall('now-' + id, '');
     }
     await ev(`(() => { closeCards(); city.month += FEST_MONTHS; festivalMonth(120); refreshStats(); })()`);
     await sleep(900);
@@ -1118,10 +1122,10 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
     await sleep(200);
     await is('Space and Enter hold no festival', `JSON.stringify([city.money, city.festival || null])`, was);
     if (await ev(`Info.building === null`)) await ev(`Info.open(standing('hall'))`);
-    const cost = await ev(`festivalPrice(FESTIVALS[1])`), had = await ev(`city.money`), drew = await ev(`city.stats.draw`);
+    const cost = await ev(`festivalPrice(festivalKind('concert'))`), had = await ev(`city.money`), drew = await ev(`city.stats.draw`);
     await on('#info [data-act="fest:concert"]');
     await is('one tap holds the concert', `!!festivalNow() && city.festival.kind === 'concert' && city.money === ${had - cost}`);
-    await is('it brings more people', `city.stats.draw === ${drew} + FESTIVALS[1].draw`);
+    await is('it brings more people', `city.stats.draw === ${drew} + festivalKind('concert').draw`);
     await is('the map goes to the stadium, the card makes room', `(() => { const b = run.byId.get(city.festival.b), c = Renderer.screenToMap(innerWidth / 2, innerHeight / 2); return b.type === 'stadium' && Math.hypot(c.u - b.x - 1.5, c.v - b.y - 1.5) < 3 && Info.building === null; })()`);
     await take(p + '-concert');
     await ev(`Info.open(standing('hall'), true)`);
@@ -1345,6 +1349,101 @@ const run = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep, log
     if (part('fair/touch')) await fairByHand(true);
   }
 
+  // ----- session G3: the Central Station, one percent of tax, what can be upgraded -----
+  // the bot's last city as a Metropolis again with a station whose trains are as asked, and so many free jobs (null: as they are)
+  const TRAINS = (kind, free = null) => FAIR(['machines', 'guests', 'towers']) + ` let S = standing('station') || city.buildings.find((b) => b.type === 'station');
+    if (!S) { const at = bestLot('station') || clearingFor('station'); S = hasLot('station') ? placeBuilding('station', at.x, at.y) : placeCleared('station', at.x, at.y); }
+    S.closed = S.ruin = false; S.builtAt = 0; delete S.gone; ${kind === 'day' ? "city.trains = 'day';" : 'delete city.trains;'} run.linksDirty = run.happyDirty = true; refreshStats(); ${free === null ? '' : 'freeJobs = () => ' + free + ';'} run.happyDirty = true; run.rev++; refreshStats();`;
+  const SHOWN = {
+    live: ['live', null, 'Info.open(S)'], day: ['day', null, 'Info.open(S)'], none: ['live', 40, 'Info.open(S)'], full: ['day', 3400, 'Info.open(S)'],
+    homes: ['live', null, 'homesShort = () => true; Info.open(S)'], fresh: ['live', null, 'S.builtAt = city.month; Info.open(S)'], shut: ['live', null, 'closeBuilding(S); refreshStats(); Info.open(S)'],
+    budget: ['day', null, 'Budget.open()'], budgetTax: ['day', null, "for (const h of city.buildings) if (h.type === 'house' && h.id % 2) h.residents = Math.round(h.residents * 0.2); city.tax = 14; city.milestone = 5; city.money = 400000; homesHeld = () => 38; run.happyDirty = true; refreshStats(); Budget.open()"],
+    budgetShow: ['day', null, "city.festival = { kind: 'show', b: standing('school').id, from: city.month - 1, came: 0 }; for (const s of city.buildings) if (s.type === 'school') s.up = 1; run.happyDirty = true; refreshStats(); monthStep(); refreshStats(); Budget.open()"],
+    peopleTax: ['day', null, 'for (const h of city.buildings) if (h.type === "house" && h.id % 2) h.residents = Math.round(h.residents * 0.2); city.tax = 14; run.happyDirty = true; refreshStats(); People.open()'],
+    title: ['live', null, 'Title.open()'], upgrades: ['live', null, 'Upgrades.open()'], upgradesPoor: ['live', null, 'city.money = 900; Upgrades.open()'], upgradesNone: ['live', null, 'upgradable = () => []; Upgrades.open()']
+  };
+  const stationAt = async (p, w, h, lang) => {
+    if (w > 1000) await desktop(w, h); else await phone(w, h);
+    await menu(lang);
+    const only = process.env.ONLY && process.env.ONLY.split(',');
+    const see = async (js, ms = 450) => { const r = await ev(`(() => { WayOut.watch = () => {}; run.speed = 0; ${js}; return 0; })()`); if (r) fail(p + ': ' + r); await sleep(ms); };
+    await open('late', lang);
+    for (const [name, kind, time] of [['mapLive', 'live', 3], ['mapDay', 'day', 3], ['mapOut', 'day', 17.6], ['mapIn', 'live', 24.4]]) {
+      if (only && !only.includes(name)) continue;
+      await see(`${TRAINS(kind)} run.time = 2600 + ${time}; Renderer.centerOn(S.x + 2, S.y + 1, 1.6)`);
+      await take(p + '-' + name);
+    }
+    for (const name in SHOWN) {
+      if (only && !only.includes(name)) continue;
+      await open('late', lang);
+      const [kind, free, js] = SHOWN[name];
+      await see(`${TRAINS(kind, free)} ${js}`, /upgrades/.test(name) ? 1500 : 450);
+      await take(p + '-' + name, { fits: !/people|budget|title/.test(name) });
+    }
+    if (!only || only.includes('ghost')) {
+      await open('late', lang);
+      await see(`${TRAINS('live')} removeBuilding(S); refreshStats(); const at = bestLot('station') || clearingFor('station'); Title.onPlace({ type: 'station', x: at.x, y: at.y, clear: !hasLot('station') })`);
+      await take(p + '-ghost');
+    }
+    // the levels a city has before that: the list of a Town, of a City
+    for (const stage of ['town', 'city', 'bigcity']) {
+      if (only && !only.includes('up-' + stage)) continue;
+      await open(stage, lang);
+      await see('closeCards(); Upgrades.open()', 1500);
+      await take(p + '-up-' + stage, { fits: true });
+    }
+  };
+  const stationByHand = async (finger) => {
+    if (finger) await phone(390, 844); else { await desktop(1366, 800); await send('Emulation.setEmitTouchEventsForMouse', { enabled: false }); }
+    const press = finger ? tap : click, p = 'station ' + (finger ? 'finger' : 'mouse');
+    const is = async (what, js, want = true) => { const got = await ev(js); if (got !== want) fail(p + ': ' + what + ' (' + JSON.stringify(got) + ')'); else log(p + ': ' + what); };
+    const on = async (sel) => { await press(...await ev(`(() => { const e = document.querySelector('${sel}'); e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`)); await sleep(300); };
+    await menu('en');
+    await open('late', 'en');
+    await ev(`(() => { WayOut.watch = () => {}; run.speed = 0; ${TRAINS('live')} window.S1 = S; Info.open(S); })()`);
+    await sleep(400);
+    await is('two trains, the one in use is pressed', `document.querySelectorAll('#info .train').length === 2 && document.querySelector('#info .train.on').dataset.act === 'train:live' && document.querySelectorAll('#info [aria-pressed="true"]').length === 1`);
+    const income = await ev('city.stats.draw'), money = await ev('monthBalance()');
+    await key(' ', 'Space'); await key('Enter', 'Enter');
+    await ev('run.speed = 0');
+    await is('no key turns them', 'trainsFor()', 'live');
+    if (await ev('!Info.building')) { await ev('Info.open(S1)'); await sleep(200); }
+    const says = await ev(`[trainPeople(), trainPay()]`);
+    await on('#info .train[data-act="train:day"]');
+    await is('a tap turns them: their people come for the day', `trainsFor() === 'day' && document.querySelector('#info .train.on').dataset.act === 'train:day'`);
+    await is('and bring what the button said, for the newcomers of the other', `JSON.stringify([city.stats.draw, monthBalance()])`, JSON.stringify([income - says[0], money + says[1]]));
+    await is('the picture on the map is the other one', `Scene.lookOf(S1)`, 'stationDay');
+    // the list of the levels, from the title's card to the card of a building
+    await ev('closeCards(); Title.open()');
+    await sleep(300);
+    await on('#title .upgrades');
+    await sleep(1200);
+    await is('the title card opens the list, one card at a time', `Upgrades.isOpen && !Title.isOpen && document.querySelectorAll('#upgrades .up').length > 1`);
+    await key('Enter', 'Enter');
+    const up = await ev(`upgradeList()[1].b.id`);
+    await on('#upgrades .up[data-k="1"]');
+    await is('a tap shows the building with its next level', `!!Info.building && Info.building.id === ${up} && !!document.querySelector('#info [data-act="upgrade"]') && !Upgrades.isOpen`);
+    // one percent of tax
+    await ev('closeCards(); city.tax = 12; run.happyDirty = true; refreshStats(); Budget.open()');
+    await sleep(300);
+    const left = await ev('monthBalance() + taxStep(-1).month'), draw = await ev('city.stats.draw + taxStep(-1).draw');
+    await on('#budget [data-tax="11"]');
+    await is('one percent less is set by a tap, and does what it said', `JSON.stringify([city.tax, Math.abs(monthBalance() - (${left})) < 2, city.stats.draw, document.getElementById('taxSlider').value])`, JSON.stringify([11, true, draw, '11']));
+    await ev('closeCards(); city.tax = 14; run.happyDirty = true; refreshStats(); People.open()');
+    await sleep(300);
+    await on('#people [data-act="budget"]');
+    await is('the People card names the tax and leads to it', 'Budget.isOpen && !People.isOpen');
+  };
+  if (SETS.includes('station')) {
+    if (part('station/f-en')) await stationAt('station-l-en', 1366, 800, 'en');
+    for (const lang of LANGS) {
+      if (part('station/s-' + lang)) await stationAt('station-s-' + lang, 740, 360, lang);
+      if (part('station/p-' + lang)) await stationAt('station-p-' + lang, 390, 844, lang);
+    }
+    if (part('station/mouse')) await stationByHand(false);
+    if (part('station/touch')) await stationByHand(true);
+  }
+
   // ----- an upright phone: a tall card, an alert and a message, each in its place -----
   const placesAt = async (p, w, h, lang) => {
     await phone(w, h);
@@ -1386,6 +1485,7 @@ const JOBS = {
   land: ['n-en', 'm-en', 'm-ru', 'o-ru', 'o-sv', 'mouse', 'touch'],
   stars: ['mouse', 'touch', 'v-en', ...LANGS.flatMap((l) => ['s-' + l, 'p-' + l])],
   fair: [...(process.env.ONLY ? [] : ['mouse', 'touch']), 'f-en', ...LANGS.flatMap((l) => ['s-' + l, 'p-' + l])],
+  station: [...(process.env.ONLY ? [] : ['mouse', 'touch']), 'f-en', ...LANGS.flatMap((l) => ['s-' + l, 'p-' + l])],
   places: ['s-ru', 's-sv', 'l-en', 'l-ru']
 };
 

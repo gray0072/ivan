@@ -47,11 +47,11 @@ module.exports = {
   slides: [
     moment('1-hamlet', 2, 2500, `return at('house', 1.4);`),
     moment('2-village', 18, 2500, `return at('school', 1.1);`),
-    moment('3-fire-and-flood', 27, 2500, `return at('school', 1.1);`),
+    moment('3-fire', 40, 2500, `const b = city.buildings.find((q) => q.fire); return [b.x + 1, b.y + 1, 1.3];`),
     moment('4-street-fair', 72, 7000, `return hold('fair', 'hall', 1.5);`),
-    moment('5-big-city', 150, 3000, `return at('amusement', 0.95);`),
-    moment('6-concert', 215, 7000, `return hold('concert', 'stadium', 1.05);`),
-    moment('7-capital', 300, 4000, `return at('tvTower', 0.8);`),
+    moment('5-old-town', 150, 3000, `return at('oldTown', 1.1);`),
+    moment('6-station', 260, 4000, `return at('station', 1.3);`),
+    moment('7-world-fair', 300, 4000, `return at('worldFair', 1.3);`),
     moment('8-city-day', 300, 7000, `hold('cityDay', 'zoo'); return at('amusement', 1);`, ROCKETS)
   ]
 };

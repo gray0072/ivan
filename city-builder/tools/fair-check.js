@@ -38,8 +38,8 @@ function open(save, change) {
   for (const k of ['box', 'milestone', 'cantBuild']) g.GameEvents.on(k, () => g.told.push(k));
   return g;
 }
-// a Metropolis with no fair and no square, $1 000 000, whose title waits; its own months bring no title
-const NO_FAIR = (d) => { d.buildings = d.buildings.filter((b) => b.type !== 'worldFair' && b.type !== 'oldTown'); d.milestone = 5; d.money = 1e6; delete d.goal; delete d.box; delete d.stalled; for (const b of d.buildings) { delete b.boxed; delete b.gone; } };
+// a Metropolis with no fair and no square, the other project done, $1 000 000, whose title waits; its own months bring no title
+const NO_FAIR = (d) => { d.buildings = d.buildings.filter((b) => b.type !== 'worldFair' && b.type !== 'oldTown'); d.milestone = 5; d.money = 1e6; delete d.goal; delete d.box; delete d.stalled; for (const b of d.buildings) { delete b.boxed; delete b.gone; if (b.type === 'hall') b.up = 2; } };
 function metropolis(change) { return open(saveOf(230), (d) => { NO_FAIR(d); if (change) change(d); }); }
 const build = (g, type) => { const at = g.hasLot(type) ? g.bestLot(type) : null; const b = at ? g.placeBuilding(type, at.x, at.y) : (() => { const c = g.clearingFor(type); return c && g.placeCleared(type, c.x, c.y); })(); g.refreshStats(); return b; };
 const IDS = ['machines', 'ideas', 'guests', 'towers', 'shores', 'gardens'];
@@ -99,10 +99,10 @@ const BIG = '({ machines: 600, ideas: 12000, guests: 1500, towers: 400, shores: 
   g.openHall(f, open3[1]);
   ok(g.demolishCost(f) === -Math.round((W + P[0]) * 0.5) - P[1], '… and all of a hall opened this month');
   ok(g.moveCost(f) === Math.round((W + P[0]) * g.js('MOVE_SHARE')), 'moving asks no share of a new hall');
-  const was = g.city.money, cost = g.moveCost(f);
-  let to = null;
-  for (let y = 0; y < g.MAP_SIZE && !to; y++) for (let x = 0; x < g.MAP_SIZE && !to; x++) if ((x !== f.x || y !== f.y) && g.moveCheck(f, x, y).ok) to = [x, y];
-  if (to) ok(g.moveBuilding(f, ...to) && f.x === to[0] && f.up === 2 && g.hallsOf(f).length === 2 && g.city.money === was - cost, 'moved with its halls for $' + cost);
+  const was = g.city.money;
+  let to = null, cost = 0;
+  for (let y = 0; y < g.MAP_SIZE && !to; y++) for (let x = 0; x < g.MAP_SIZE && !to; x++) if ((x !== f.x || y !== f.y) && g.moveCheck(f, x, y).ok) { to = [x, y]; cost = g.moveCheck(f, x, y).cost; }
+  if (to) ok(cost >= g.moveCost(f) && g.moveBuilding(f, ...to) && f.x === to[0] && f.up === 2 && g.hallsOf(f).length === 2 && g.city.money === was - cost, 'moved with its halls for $' + cost);
   g.refreshStats();
   g.closeBuilding(f); g.refreshStats();
   ok(g.fairDraw(f) === 0 && !g.cityDraw().parts.some((p) => p.text === 'World Fair') && !g.hallCheck(f, open3[2]).ok, 'closed: nobody comes, no hall is opened');

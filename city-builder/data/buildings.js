@@ -125,8 +125,8 @@ const BUILDINGS = {
     desc: 'Houses nearby can grow into apartment blocks.',
     choice: 'Houses near it may grow into apartment blocks.',
     levels: [{
-      name: 'University', price: 4000, unlock: 2, upkeep: 400, jobs: 50, effect: { radius: 12, happy: 15 }, serves: 900, draw: 3, teaches: true,
-      choice: 'No new land: a school becomes one. {draw} newcomers a month.',
+      name: 'University', price: 4000, unlock: 2, upkeep: 400, jobs: 50, effect: { radius: 12, happy: 15 }, serves: 900, draw: 6, teaches: true,
+      choice: 'No new land: a school becomes one. {draw} newcomers a month. It opens the Inventors\' Show, and offices need one near.',
       desc: 'New residents come to study here. Many jobs, and houses in a wide area are happier and can grow into apartment blocks.'
     }]
   },
@@ -158,20 +158,20 @@ const BUILDINGS = {
   stadium: {
     name: 'Stadium', w: 3, h: 3, price: 5000, upkeep: 300, jobs: 30, unlock: 2, burns: true, key: 'm', sight: true,
     effect: { radius: 10, happy: 15 }, serves: 1500, draw: 3,
-    choice: 'Happier houses in a wide area: {happy}. {draw} newcomers a month.',
+    choice: 'Happier houses in a wide area: {happy}. {draw} newcomers a month. It opens the Concert.',
     desc: 'Football matches! A big happiness bonus for a large area, and new residents come for it.',
     levels: [{
       name: 'Arena', price: 20000, unlock: 3, upkeep: 600, jobs: 60, effect: { radius: 14, happy: 22 }, serves: 4000, draw: 6,
-      choice: 'No new land: a stadium becomes one. Happier houses, no noise.',
+      choice: 'No new land: a stadium becomes one. Happier houses, no noise. It opens the Games.',
       desc: 'A covered arena with matches and concerts all year: even happier houses in a huge area, and even more new residents.'
     }]
   },
   airport: {
-    name: 'Airport', w: 4, h: 8, price: 60000, upkeep: 1000, jobs: 150, unlock: 3, burns: true, one: true, key: 'a',
+    name: 'Airport', w: 4, h: 8, price: 60000, upkeep: 1000, jobs: 150, unlock: 3, burns: true, one: true, sight: true, key: 'a',
     effect: { radius: 6, happy: -15 },
     draw: 8,
-    choice: 'The most newcomers: {draw} a month. It is loud and takes {w} × {h} tiles.',
-    desc: 'Planes bring more new residents every month — but they are loud.',
+    choice: 'The most newcomers: {draw} a month. The hotels get more guests. It is loud and takes {w} × {h} tiles.',
+    desc: 'Planes bring more new residents every month, and more guests for the hotels — but they are loud.',
     levels: [{
       name: 'International Airport', price: 250000, unlock: 5, upkeep: 2000, jobs: 300, draw: 16,
       desc: 'Big planes from all over the world: even more new residents and many more jobs.'
@@ -217,6 +217,11 @@ const BUILDINGS = {
     name: 'World Fair', w: 6, h: 2, price: 30000, upkeep: 500, jobs: 60, unlock: 5, burns: true, one: true, sight: true, key: 'x',
     desc: 'Every hall shows what your city has: the more you have, the more people come.',
     levels: FAIR_PRICES.map((price, k) => ({ name: 'World Fair', price, unlock: 5, upkeep: 500 + 400 * (k + 1), desc: 'Every next hall is dearer. Open the best one first!' }))
+  },
+  // ----- G3: the Central Station: its two trains are chosen on its card (city.trains, sim/economy.js) -----
+  station: {
+    name: 'Central Station', w: 4, h: 2, price: 30000, upkeep: 800, jobs: 40, unlock: 5, burns: true, one: true, key: 'l',
+    desc: 'Trains bring people for your empty jobs: do they move in, or come for the day and pay?'
   }
 };
 
@@ -224,7 +229,7 @@ const BUILDINGS = {
 // them the parts, a thin line between two: what a new city has, then what the Village, the Town, the City and the titles after it open. So what
 // is new always stands on the right of what was there, and no tool moves when another one opens. What a city can do
 // without (trees, the wall, the beach) stands at the end of its part.
-const TOOL_PARTS = [['house', 'shop', 'factory', 'park'], ['school', 'hall'], ['harbour', 'clinic', 'fireStation', 'stadium', 'trees', 'embankment'], ['office', 'hotel', 'amusement', 'zoo', 'tvTower', 'airport', 'beach'], ['oldTown'], ['worldFair']];
+const TOOL_PARTS = [['house', 'shop', 'factory', 'park'], ['school', 'hall'], ['harbour', 'clinic', 'fireStation', 'stadium', 'trees', 'embankment'], ['office', 'hotel', 'amusement', 'zoo', 'tvTower', 'airport', 'beach'], ['oldTown'], ['worldFair', 'station']];
 const TOOLS = ['road', ...TOOL_PARTS.flat(), 'bulldoze'];
 const TOOL_INFO = {
   road: { name: 'Road', key: 'r', unlock: 0, desc: 'Drag to draw a road. Every building but a park and a beach needs one. Over water it is a bridge.' },

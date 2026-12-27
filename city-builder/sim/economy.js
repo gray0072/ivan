@@ -1,8 +1,8 @@
 'use strict';
 
-// City Builder — what the city lives on besides its taxes (spec/plan-2.md § 3.2, session E1): the harbour sells what the
+// City Builder — what the city lives on: what one percent of tax does, and what comes in besides the taxes (spec/plan-2.md § 3.2, session E1): the harbour sells what the
 // factories make, the hotels live on the guests who come for the city's sights, and an office fills all its desks only near
-// a university. The figures of the buildings are in data/buildings.js (goods, trade, sight, perGuest, wantsUni, teaches), the
+// a university. The Central Station brings people for the jobs nobody of the city has taken (session G3): they move in, or come for the day. The figures of the buildings are in data/buildings.js (goods, trade, sight, perGuest, wantsUni, teaches), the
 // others in constants.js. moneyAt (sim/city.js) adds earnings() to the month; the cards, the ghosts, the way-out card and the
 // bot ask the same functions, so there is one formula. Nothing here changes the city.
 
@@ -48,11 +48,60 @@ function earnsLess(b, e = earners()) {
   countIn(e, d, b.type, 1);
   return was - now;
 }
-// what the month saves when b is closed: its upkeep, less what it earns
-function savedBy(b, e) { return upkeepOf(b) - earnsLess(b, e); }
+// what the month saves when b is closed: its upkeep, less what it earns, by itself or through the station
+function savedBy(b, e) { return upkeepOf(b) - earnsLess(b, e) - trainsLess(b); }
 // what a building of numbers d has to do with the money the city earns, for its card: a harbour or a hotel by itself, a factory
 // through the harbour
 function earnsOf(d, e = earners()) { return (d.trade || 0) * e.goods + (d.goods || 0) * e.trade + (d.perGuest ? d.perGuest * guestsOf(e) : 0); }
+
+// ---------- the Central Station ----------
+// city.trains: what the player has chosen on its card, 'live' (or absent): their people move in, 'day': they come for the day and pay.
+// Both follow the jobs that nobody of the city has taken, so either is worth more where there is more work than people.
+const trainsFor = () => (city.trains === 'day' ? 'day' : 'live');
+function freeJobs() { return Math.max(0, city.stats.jobs - city.stats.workforce); }
+function trainsRun() { const s = standing('station'); return !!s && isWorking(s); }
+// what the trains bring with so many free jobs: newcomers a month, or $ a month
+function trainPeople(free = freeJobs()) { return Math.min(TRAIN_PEOPLE_MOST, Math.floor(free / TRAIN_JOBS_PER)); }
+function trainPay(free = freeJobs()) { return Math.round(Math.min(TRAIN_JOBS_MOST, free) * TRAIN_PAYS); }
+// what they bring now (cityDraw, moneyAt in sim/city.js)
+function trainDraw() { return trainsFor() === 'live' && trainsRun() ? trainPeople() : 0; }
+function trainMoney() { return trainsFor() === 'day' && trainsRun() ? trainPay() : 0; }
+// $ a month the trains would no longer earn if b were closed: the station itself, or its jobs
+function trainsLess(b) { return b.type === 'station' ? (isWorking(b) ? trainMoney() : 0) : def(b).jobs && trainMoney() ? trainPay() - trainPay(Math.max(0, freeJobs() - jobsOf(b))) : 0; }
+// the other train, at any time and for nothing
+function turnTrains(kind) {
+  if (kind === trainsFor()) return false;
+  if (kind === 'day') city.trains = 'day'; else delete city.trains;
+  run.statsDirty = true;
+  return true;
+}
+
+// ---------- one percent of tax ----------
+// what a tax `by` percent higher (or lower) changes a month: { tax, month ($), draw (newcomers) }; null: there is no such rate.
+// (the same as whatIf(setTax(…)) of sim/wayout.js says, for a tenth of the time: a slider asks it while it moves)
+function taxStep(by) {
+  const tax = city.tax + by, left = (t) => { const m = moneyAt(t); return m.income - m.expense; };
+  return tax < 0 || tax > TAX_MAX ? null : { tax, month: left(tax) - left(city.tax), draw: cityDraw(tax).total - cityDraw().total };
+}
+// the full homes that would grow at a tax of `tax` %, and do not at today's: they are not happy enough
+function homesHeld(tax = TAX_DEFAULT) {
+  if (city.tax <= tax) return 0;
+  let n = 0;
+  for (const h of city.buildings) {
+    if (h.type !== 'house' || h.level >= HOUSE_TOP || h.residents < HOUSE_CAPACITY[h.level] || !h.connected || h.damaged || h.ruin || h.happy >= GROW_AT[h.level]) continue;
+    if (happinessOf(h, null, tax) >= GROW_AT[h.level] && placeLetsGrow(h)) n++;
+  }
+  return n;
+}
+// Over the normal tax: does the next title wait for people and not for money? Then a lower tax is the way to it (the budget card
+// says so). From the Town on: a smaller place needs every dollar
+function taxKeepsPeople() {
+  const next = nextTitle();
+  if (city.tax <= TAX_DEFAULT || !next || city.milestone < 2) return false;
+  const left = projects().filter((p) => !p.done && !p.stop).map((p) => p.rest), rest = !left.length || projectDone(next) ? 0 : next.all ? left.reduce((s, v) => s + v, 0) : Math.min(...left);
+  const balance = monthBalance(), people = next.pop - city.stats.population;
+  return balance > 0 && people > 0 && Math.max(0, rest - city.money) / balance < people / Math.max(1, city.stats.draw);
+}
 
 // ---------- the desks ----------
 // the jobs an office fills where it stands; at (x, y): one that is not there yet, or is being moved

@@ -25,13 +25,13 @@ const T_GRASS = 0, T_WATER = 1, T_FOREST = 2, T_YOUNG = 3;   // T_YOUNG: a tree 
 //   burnt (the months in which a building burned down, of the last twelve), firesTold (the month a fire in a station's cover was last told of),
 //   safeFrom (the month of the last loss by fire or flood, 0: none), stars (those it holds, from the Metropolis on: sim/stars.js),
 //   nextId, milestone (index into MILESTONES), titledAt (the month of each title it won), goal (the project the player saves
-//   for: { type, up }, or absent: sim/titles.js), box ($ the residents have put by for it, or absent) and boxTold (the title in which that was
+//   for: { type, up }, or absent: sim/titles.js), trains ('day': the station's people come for the day; absent: they move in), box ($ the residents have put by for it, or absent) and boxTold (the title in which that was
 //   told), cheated, debtMonths (in debt with a month that loses money), stepsDone (the first steps are over),
 //   rescues (how often the region helped), helpUntil (the month its news is forgotten), helped (what the last rescue
 //   did, for its card), pops (the residents at the last month ends), emptyMonths, stalled (for how many month ends the city has stood still, or absent), told (trouble → { at: the month its card
 //   opened by itself, on: it still goes on }),
 //   stats: { population, jobs, workforce, employed, unemployment, draw (newcomers a month as things stand),
-//            everyHouse (points of happiness for every house: the TV tower), turnedAway (people who found no home last month), thin (only the highway's own share comes), income, expense, taxRes, taxBiz, earnHarbour, earnHotels,
+//            everyHouse (points of happiness for every house: the TV tower), festHappy (… by a festival), turnedAway (people who found no home last month), thin (only the highway's own share comes), income, expense, taxRes, taxBiz, earnHarbour, earnHotels, earnTrains (the station's people of the day), earnFestival,
 //            upkeepRoads, upkeepBuildings, halls (what the halls of the World Fair show, or null), square (the newcomers of the Old Town Square) },
 //   flood: null | { reach, level, phase: 'rise' | 'hold' | 'fall', t, dist: Int8Array }
 // }

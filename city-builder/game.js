@@ -106,13 +106,14 @@ function visitorsHere(g) {
   return n ? tr('Visitors here: {n} / {m}', { n: number(n), m: number(d.serves) }) : '';
 }
 
-// what an office, a harbour or a hotel would do where its ghost stands: { note, warn }
+// what an office, a harbour, a hotel or a station would do where its ghost stands: { note, warn }
 function earnsHere(g) {
   const d = moving ? def(moving) : BUILDINGS[g.type];
   if (d.wantsUni) {
     const n = desksAt(d, g.x, g.y);
     return n < d.jobs ? { warn: tr('Desks {n} / {m}: no university nearby.', { n, m: d.jobs }) } : { note: tr('Desks {n} / {m}: a university is near.', { n, m: d.jobs }) };
   }
+  if (!moving && g.type === 'station') return Trains.here();
   if (moving || !(d.trade || d.perGuest)) return {};
   const e = earners(), more = earnsMore(d, g.type, e), cost = Math.round(d.upkeep * DIFFICULTY[city.difficulty].upkeepMul);
   const text = d.trade ? tr('It would earn {cost} a month', { cost: money(more) }) : e.hotels.length ? tr('One more hotel: {cost} more a month from all hotels', { cost: money(more) }) : tr('It would earn {cost} a month', { cost: money(more) });
@@ -137,6 +138,14 @@ function sayOk(v) {
   okSaid = now;
   $('placeOk').textContent = now ? '🚜 ' + now : '✔';
   $('confirmBar').classList.toggle('said', !!now);
+}
+// Where the tip of a square's ghost stands so that it hides none of the signs on the houses round it: above the highest one in its width, or, where
+// the HUD is in the way, under the lowest; with no room there either, where it was
+function overSigns(list, x, y, tip) {
+  const w = tip.offsetWidth, h = tip.offsetHeight, signs = list.map((b) => Renderer.mapToScreen(b.x + 0.5, b.y + 0.5, Scene.heightOf(b) + 18)).filter(([sx]) => sx > x - 16 && sx < x + w + 16).map(([, sy]) => sy);
+  if (!signs.length) return y;
+  const up = Math.min(...signs) - 18 - h, low = Math.max(...signs) + 22;
+  return up > $('hud').getBoundingClientRect().bottom + 4 ? up : low + h < $('confirmBar').getBoundingClientRect().top - 4 ? low : y;
 }
 let tipShown = '';        // the tip as it stands: it is touched only when it changes
 function updateTip(v) {
@@ -189,9 +198,11 @@ function updateTip(v) {
   if (tall) { const n = document.createElement('div'); n.className = 'note tall'; n.textContent = tall; tip.appendChild(n); }
   tip.classList.toggle('bad', bad);
   tip.style.display = 'block';
-  tip.style.left = Math.round(Math.max(4, Math.min(x, window.innerWidth - tip.offsetWidth - 4))) + 'px';
-  // above a ghost that waits, the lines about the towers go up, not over it; nor over the signs on what would have to go
-  tip.style.top = Math.round(v.gone && v.gone.length ? y - tip.offsetHeight - 40 : tall && pending ? y - tip.lastChild.offsetHeight : y) + 'px';
+  // (its width is not asked for: that would make the browser lay out the whole page here, with every figure of the HUD that a month has
+  // changed; styles.css keeps it on the screen by --x)
+  tip.style.setProperty('--x', Math.round(Math.max(4, x)) + 'px');
+  // above a ghost that waits, the lines about the towers go up, not over it; nor over the signs on what would have to go or stay small
+  tip.style.top = Math.round(v.gone && v.gone.length ? y - tip.offsetHeight - 40 : v.held && v.held.length && pending ? overSigns(v.held, x, y, tip) : tall && pending ? y - tip.lastChild.offsetHeight : y) + 'px';
 }
 
 function clearPlacing() {
@@ -404,8 +415,8 @@ function focusCamera() {
   }
 }
 // one card at a time
-function cardOpen() { return Info.building || Budget.isOpen || People.isOpen || WayOut.isOpen || Title.isOpen; }
-function closeCards() { Info.close(); Budget.close(); People.close(); WayOut.close(); Title.close(); }
+function cardOpen() { return Info.building || Budget.isOpen || People.isOpen || WayOut.isOpen || Title.isOpen || Upgrades.isOpen; }
+function closeCards() { Info.close(); Budget.close(); People.close(); WayOut.close(); Title.close(); Upgrades.close(); }
 function setPlayingUi(on) {
   Hud.setVisible(on);
   Toolbar.visible = on;
@@ -499,8 +510,10 @@ $('placeNo').addEventListener('click', () => { const once = pending && pending.o
 mouseOnly($('confirmBar'));
 Toolbar.onPick = (t) => { clearPlacing(); if (t) closeCards(); };
 Info.onMove = WayOut.onMove = startMove;
-Info.onShow = People.onShow = Title.onShow = (b, festivals) => { const d = def(b); closeCards(); Renderer.centerOn(b.x + d.w / 2, b.y + d.h / 2); Info.open(b, festivals); besideCard(b); };
+Info.onShow = People.onShow = Title.onShow = Upgrades.onShow = (b, festivals) => { const d = def(b); closeCards(); Renderer.centerOn(b.x + d.w / 2, b.y + d.h / 2); Info.open(b, festivals); besideCard(b); };
 WayOut.onPlace = Title.onPlace = (w) => propose(w.type, w.x, w.y, w.clear);
+Title.onUpgrades = () => { closeCards(); Upgrades.open(); };
+People.onBudget = () => { closeCards(); Budget.open(); };
 Toolbar.onClear = (w) => { closeCards(); propose(w.type, w.x, w.y, true); };
 WayOut.onTool = (w) => { Toolbar.pick(w.type, true); if (w.at) Renderer.centerOn(w.at.x + 0.5, w.at.y + 0.5); };
 // the lot that is meant is seen: a ghost waits on it for ✔, with the tool in the hand for any other place
@@ -555,7 +568,7 @@ GameEvents.on('box', (e) => Hud.showBanner('🐷 ' + tr('The project is missing,
 GameEvents.on('star', (e) => Hud.showBanner(tr('⭐ The city has won the star {name}! Stars: {n} of {m}', { name: tr(e.star.name), n: e.n, m: STARS.length })));
 GameEvents.on('starLost', (e) => Hud.showBanner(tr('The star {name} has gone for now. Stars: {n} of {m}', { name: tr(e.star.name), n: e.n, m: STARS.length })));
 // a disaster needs the map: these cards make room for it
-for (const type of ['fire', 'flood']) GameEvents.on(type, (e) => { if (!e.safe) { WayOut.close(); Title.close(); } });
+for (const type of ['fire', 'flood']) GameEvents.on(type, (e) => { if (!e.safe) { WayOut.close(); Title.close(); Upgrades.close(); if (window.innerHeight <= 500) Budget.close(); } });
 
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
@@ -570,7 +583,7 @@ let lastT = performance.now(), uiT = 0;
 function loop(now) {
   requestAnimationFrame(loop);
   if (!frameDue(now)) return;
-  const dt = Math.min(0.1, (now - lastT) / 1000);
+  const dt = Math.min(0.1, (now - lastT) / 1000), month = city.month;
   lastT = now;
   if (state === 'playing') {
     const sim = dt * SPEEDS[run.speed];
@@ -581,13 +594,15 @@ function loop(now) {
     Ambience.set(city.stats.population / 2000);
     Hud.update();
     uiT += dt;
-    if (uiT > 0.25) { uiT = 0; Toolbar.refresh(); Info.refresh(); Budget.refresh(); People.refresh(); WayOut.refresh(); Title.refresh(); Steps.refresh(); Wishes.refresh(); }
+    if (uiT > 0.25) { uiT = 0; Toolbar.refresh(); Info.refresh(); Budget.refresh(); People.refresh(); WayOut.refresh(); Title.refresh(); Upgrades.refresh(); Steps.refresh(); Wishes.refresh(); }
     // burnt, sold or on fire while it was in the hand
     if (moving && (!run.byId.has(moving.id) || moveBlocked(moving)) || doomed && !run.byId.has(doomed.id)) clearPlacing();
     if (state === 'playing' && uiT === 0) WayOut.watch(!cardOpen() && !Toolbar.tool && !pending && !moving && !lineDrag);
   }
   const v = currentView();
   Renderer.draw(v);
+  // the frame in which a month ended has had enough to do: like the map, what the tool in the hand says of it follows in the next one
+  if (state === 'playing' && city.month !== month) return;
   updateTip(state === 'playing' ? v : {});
   updateLegend(state === 'playing' ? v : {});
 }
@@ -611,8 +626,10 @@ const cards = document.querySelectorAll('.card');
 const OPEN = {
   card: () => [...cards].some((e) => !e.hidden),
   wayout: () => !$('wayout').hidden,
-  title: () => !$('title').hidden,
-  fair: () => !$('info').hidden && $('info').classList.contains('fair'),
+  title: () => !$('title').hidden || !$('upgrades').hidden,
+  budget: () => !$('budget').hidden,
+  fair: () => !$('info').hidden && ($('info').classList.contains('fair') || $('info').classList.contains('station')),
+  fests: () => !$('info').hidden && $('info').classList.contains('fests'),
   festivals: () => !$('info').hidden && !!$('info').querySelector('.festBtn'),
   confirm: () => !$('confirmBar').hidden,
   legend: () => !$('legend').hidden,
@@ -624,7 +641,7 @@ const OPEN = {
 };
 const shownNow = new MutationObserver(() => { for (const k in OPEN) document.body.classList.toggle('has-' + k, OPEN[k]()); });
 for (const e of [...cards, $('confirmBar'), $('legend'), $('wish'), $('capitalPanel')]) shownNow.observe(e, { attributes: true, attributeFilter: ['hidden'] });
-for (const e of [$('info'), $('steps')]) shownNow.observe(e, { attributes: true, attributeFilter: ['hidden'], childList: true, subtree: true });
+for (const e of [$('info'), $('steps')]) shownNow.observe(e, { attributes: true, attributeFilter: ['hidden', 'class'], childList: true, subtree: true });
 
 // the land behind the menu while there is no saved city: of the kind that is picked there
 function previewCity(kind) { newCity('medium', 7, kind === 'random' ? 'river' : kind); preview = true; }
@@ -634,7 +651,7 @@ function boot() {
   I18N.load();
   I18N.buildPickers();
   I18N.onChange(() => {
-    Toolbar.refresh(); Hud.refresh(); Info.refresh(); Budget.relabel(); People.refresh(); WayOut.refresh(); Title.refresh(); Steps.refresh(); Wishes.refresh();
+    Toolbar.refresh(); Hud.refresh(); Info.refresh(); Budget.relabel(); People.refresh(); WayOut.refresh(); Title.refresh(); Upgrades.relabel(); Steps.refresh(); Wishes.refresh();
     if (Screens.current === 'menu') Screens.renderMenu();
   });
   Input.attach($('game'));

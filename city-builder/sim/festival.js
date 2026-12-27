@@ -3,14 +3,15 @@
 // City Builder — the festivals of the hall (data/festivals.js): money into newcomers, for a while. One at a time; it goes on for
 // FEST_MONTHS, then the city rests for FEST_REST, whichever it was: the cheap one now, the dear one later, or the money for the
 // next title. No DOM: the hall's card asks festivalStop() and calls holdFestival(), cityDraw (sim/city.js) adds festivalDraw(),
-// monthStep calls festivalMonth(). Events: 'festival' { kind, b }, 'festivalOver' { kind, b, came, gone }.
+// moneyAt festivalPays(), happinessOf festivalHappy(), monthStep calls festivalMonth(). Which one is a decision: newcomers (a fair, a
+// concert, City Day), money (the Inventors' Show) or happiness (the Games). Events: 'festival' { kind, b }, 'festivalOver' { kind, b, came, earned, gone }.
 //
 // city.festival = the last one, or nothing: { kind (id), b (id of the building it is held at), from (the month it began), came (the
-//   newcomers it brought), over (it has ended) }
+//   newcomers it brought), earned ($ it brought, or absent), over (it has ended) }
 //
 // Not an endless button, and no way round the rest: the price follows the residents; nothing is paid back, and the rest is counted
 // from the day it would have ended, whatever happens to the place. A place that does not work (closed, burnt, damaged, no road)
-// brings nobody while it lasts; one that is gone (sold, undone, a ruin) ends the festival. tools/festival-check.js plays the loops.
+// brings nothing while it lasts; one that is gone (sold, undone, a ruin) ends the festival. tools/festival-check.js plays the loops.
 
 const festivalKind = (id) => FESTIVALS.find((k) => k.id === id) || null;
 // the one that goes on now, or null
@@ -19,8 +20,12 @@ function festivalPlace(f) { const b = run.byId.get(f.b); return b && !b.ruin ? b
 // the month it ends, the month from which the hall may hold another one
 function festivalEnd() { return city.festival.from + FEST_MONTHS; }
 function festivalNext() { return city.festival ? festivalEnd() + FEST_REST : 0; }
-// the newcomers a month it brings now (cityDraw)
-function festivalDraw() { const f = festivalNow(), b = f && festivalPlace(f); return b && isWorking(b) ? festivalKind(f.kind).draw : 0; }
+// the kind that goes on now at a place that works, or null
+function festivalOn() { const f = festivalNow(), b = f && festivalPlace(f); return b && isWorking(b) ? festivalKind(f.kind) : null; }
+// the newcomers a month it brings now (cityDraw), the $ a month (moneyAt), the points of happiness for every home (recount)
+function festivalDraw() { const k = festivalOn(); return k ? k.draw : 0; }
+function festivalPays(k = festivalOn()) { return k && k.pays ? Math.round(city.stats.population * k.pays) : 0; }
+function festivalHappy() { const k = festivalOn(); return (k && k.happy) || 0; }
 
 // $ for one today: two figures, so that it does not change every month
 function festivalPrice(k) {
@@ -29,7 +34,7 @@ function festivalPrice(k) {
 }
 // the working building it would be held at: of several kinds the one after the last festival's, so each has its day; or null
 function festivalAt(k) {
-  const list = k.at.map(standing).filter((b) => b && isWorking(b));
+  const list = k.at.map(standing).filter((b) => b && isWorking(b) && (b.up || 0) >= (k.up || 0));
   const last = city.festival ? list.findIndex((b) => b.id === city.festival.b) : -1;
   return list[(last + 1) % Math.max(1, list.length)] || null;
 }
@@ -43,8 +48,8 @@ function festivalStop(k) {
   if (!festivalAt(k)) return 'place';
   return city.money < festivalPrice(k) ? 'money' : '';
 }
-// the best one that could begin today, or null (the People card tells of it)
-function festivalReady() { return FESTIVALS.filter((k) => !festivalStop(k)).pop() || null; }
+// the one that brings the most newcomers of those that could begin today, or null (the People card tells of it)
+function festivalReady() { return FESTIVALS.reduce((best, k) => (k.draw > (best ? best.draw : 0) && !festivalStop(k) ? k : best), null); }
 
 function holdFestival(id) {
   const k = festivalKind(id);
@@ -52,7 +57,7 @@ function holdFestival(id) {
   const b = festivalAt(k);
   city.money -= festivalPrice(k);
   city.festival = { kind: k.id, b: b.id, from: city.month, came: 0 };
-  run.statsDirty = true;
+  if (k.happy) run.happyDirty = true; else run.statsDirty = true;
   GameEvents.emit('festival', { kind: k, b });
   return true;
 }
@@ -62,9 +67,11 @@ function festivalMonth(brought) {
   const f = festivalNow();
   if (!f) return;
   const b = festivalPlace(f);
+  const k = festivalKind(f.kind);
   f.came += Math.max(0, brought - city.stats.turnedAway);       // who found no home drove on
+  if (k.pays) f.earned = (f.earned || 0) + city.stats.earnFestival;
   if (b && city.month < festivalEnd()) return;
   f.over = true;
-  run.statsDirty = true;
-  GameEvents.emit('festivalOver', { kind: festivalKind(f.kind), b, came: f.came, gone: !b });
+  if (k.happy) run.happyDirty = true; else run.statsDirty = true;
+  GameEvents.emit('festivalOver', { kind: k, b, came: f.came, earned: f.earned || 0, gone: !b });
 }

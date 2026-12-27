@@ -3,11 +3,13 @@
 
 // City Builder — a festival brings what its button says, and is not an endless button (plain Node, run by run-order.sh). In cities
 // played by the bot, on the three levels (rules: sim/festival.js, words: ui/festivals.js):
-//   held      each kind at its place, for its price: the newcomers of the button for FEST_MONTHS, told at the end, then the rest
+//   held      each kind at its place, for its price: the newcomers, the money and the happiness of the button for FEST_MONTHS, told at the
+//             end, then the rest
 //   refused   no hall, one that goes on, the rest, a flood, no place that works, no money: nothing is paid and nothing begins
 //   loops     what a clever player would try: the place, the hall or both undone, sold, closed and opened, moved; the game saved and
 //             loaded in the middle; the clock of the rest. None brings money or newcomers, none shortens the rest
-//   worth     held all the time it costs more than the taxes of its newcomers bring in the same time: never a machine for money
+//   worth     held all the time it costs more than the taxes of its newcomers bring in the same time: never a machine for money. The
+//             Inventors' Show is the one for money: what is left of it, over the whole round with the rest, is less than a quarter of the taxes
 //   wish      it is wished for once in a city, held for the wish it is one festival and one thanks
 //   over 9 %  the part of a high tax that is not paid (paidTax, sim/city.js): more tax is always more money, all of it in a small town, more
 //             residents always pay more, and a big city gets a little over half
@@ -30,7 +32,7 @@ function open(save) {
   const ctx = load(), g = ctx.api;
   ctx.seed(9);
   g.js = ctx.run;
-  for (const n of ['festivalKind', 'festivalStop', 'festivalNow', 'festivalNext', 'festivalDraw', 'festivalPrice', 'holdFestival', 'openBuilding', 'isWorking']) if (!g[n]) g[n] = ctx.run(n);
+  for (const n of ['festivalKind', 'festivalStop', 'festivalNow', 'festivalNext', 'festivalDraw', 'festivalPrice', 'holdFestival', 'openBuilding', 'isWorking', 'festivalPays', 'festivalHappy', 'moneyAt', 'def']) if (!g[n]) g[n] = ctx.run(n);
   ctx.run('monthDisasters = () => {}; titleReached = () => false; askWish = () => null;');
   ctx.run('localStorage.setItem(SAVE_KEY, ' + JSON.stringify(save) + '); city = Storage.loadCity(); city.flood = null; for (const b of city.buildings) { b.fire = 0; b.damaged = false; } reindex(); refreshStats();');
   g.month = (n = 1) => { for (let i = 0; i < n; i++) ctx.run('monthStep(); refreshStats();'); };
@@ -54,11 +56,19 @@ const one = open(cityAt('medium', 210));
 const { FESTIVALS } = one, MONTHS = one.js('FEST_MONTHS'), REST = one.js('FEST_REST');
 const stop = (g, id) => g.festivalStop(g.festivalKind(id));
 
+// a building with the level a festival asks for, as if it were bought
+function raised(g, b, up) { if (b && up && (b.up || 0) < up) { b.up = up; g.js('run.linksDirty = run.happyDirty = run.statsDirty = true'); g.refreshStats(); } return b; }
+// every home of g is n points happier than in its twin, within 0..100
+function happier(g, twin, n) {
+  const at = new Map(twin.city.buildings.map((b) => [b.id, b])), homes = g.city.buildings.filter((b) => b.type === 'house' && !b.ruin);
+  return homes.length > 0 && homes.every((h) => Math.abs(h.happy - Math.min(100, Math.max(0, at.get(h.id).happy + n))) <= (n && at.get(h.id).happy <= 0 ? 100 : 0.001));
+}
+
 // ---------- held ----------
 for (const [level, months] of [['easy', 60], ['easy', 160], ['medium', 60], ['medium', 210], ['hard', 230]]) {
   for (const k of FESTIVALS) {
     const at = level + ' ' + months + ', ' + k.id, g = open(cityAt(level, months));
-    if (!g.need('hall') || !k.at.some((t) => g.need(t))) continue;
+    if (!g.need('hall') || !k.at.some((t) => g.need(t) && raised(g, g.of(t), k.up))) continue;
     g.city.money = 1e6;
     const twin = open(copy(g)), price = g.festivalPrice(k), money = g.city.money;
     twin.city.money = 1e6;
@@ -66,7 +76,10 @@ for (const [level, months] of [['easy', 60], ['easy', 160], ['medium', 60], ['me
     ok(price >= k.min && Math.abs(price - Math.max(k.min, k.each * g.city.stats.population)) <= price * 0.051, at + ' costs $' + price);
     ok(g.holdFestival(k.id) && g.city.money === money - price, at + ': the price of the button is paid');
     g.refreshStats();
-    ok(g.cityDraw().total === twin.cityDraw().total + k.draw, at + ': the newcomers of the button');
+    ok(g.festivalDraw() === k.draw && g.cityDraw().parts.some((p) => p.text === k.name && p.delta === k.draw) === !!k.draw && (k.happy ? g.cityDraw().total >= twin.cityDraw().total + k.draw : g.cityDraw().total === twin.cityDraw().total + k.draw), at + ': the newcomers of the button');
+    const pays = Math.round(g.city.stats.population * (k.pays || 0));
+    ok(g.festivalPays() === pays && g.moneyAt(g.city.tax).earnFestival === pays, at + ': $' + pays + ' a month');
+    ok(happier(g, twin, k.happy || 0), at + ': every home ' + (k.happy || 0) + ' points happier');
     ok(FESTIVALS.every((q) => stop(g, q.id) === 'now' && !g.holdFestival(q.id)) && g.city.money === money - price, at + ': one at a time');
     g.month(MONTHS - 1);
     ok(g.events.length === 1 && g.festivalNow(), at + ': it goes on');
@@ -74,7 +87,8 @@ for (const [level, months] of [['easy', 60], ['easy', 160], ['medium', 60], ['me
     const e = g.events[1] && g.events[1][1];
     ok(g.events.length === 2 && !g.festivalNow() && !e.gone && e.came >= 0 && e.came <= MONTHS * k.draw, at + ': over after ' + MONTHS + ' months, ' + (e && e.came) + ' came');
     twin.month(MONTHS);
-    ok(g.festivalDraw() === 0, at + ': and it brings nobody more');
+    ok(g.festivalDraw() === 0 && g.festivalPays() === 0 && g.festivalHappy() === 0 && !g.city.stats.festHappy, at + ': and it brings nothing more');
+    if (k.pays) { const left = (e.earned - price) / (MONTHS + REST), taxes = g.city.stats.taxRes + g.city.stats.taxBiz; ok(e.earned > price && left < taxes / 4, at + ': it cost $' + price + ' and brought $' + e.earned + ', $' + Math.round(left) + ' a month of the round beside $' + taxes + ' of taxes'); }
     for (let i = 0; i < REST; i++) { ok(stop(g, 'fair') === 'rest' && !g.holdFestival('fair'), at + ': the city rests'); g.month(); }
     ok(stop(g, 'fair') === '', at + ': another one after ' + REST + ' months');
     // worth: what its people pay in the time in which the next one could be held is less than it cost
@@ -84,6 +98,24 @@ for (const [level, months] of [['easy', 60], ['easy', 160], ['medium', 60], ['me
 }
 
 // ---------- refused ----------
+{
+  // a place that has not the level yet: the show asks for a university, the Games for an arena
+  for (const [id, type] of [['show', 'school'], ['games', 'stadium']]) {
+    const g = open(cityAt('medium', 210)), b = g.need('hall') && g.need(type);
+    for (const o of g.city.buildings) if (o.type === type) o.up = 0;
+    g.refreshStats();
+    ok(b && stop(g, id) === 'place' && !g.holdFestival(id), 'refused: ' + id + ' without the level');
+    raised(g, b, 1);
+    ok(stop(g, id) === '' && g.festivalAt(g.festivalKind(id)) === b, id + ': held when the level is bought');
+    // its place closed: nothing comes in and nobody is happier; open again: it goes on
+    g.holdFestival(id); g.refreshStats();
+    const had = [g.festivalPays(), g.festivalHappy()];
+    g.closeBuilding(b); g.refreshStats();
+    ok(g.festivalPays() === 0 && g.festivalHappy() === 0 && !g.city.stats.festHappy, id + ': its place closed, it brings nothing');
+    b.closed = false; g.city.buildings.forEach((o) => { o.fire = 0; }); g.js('run.linksDirty = run.happyDirty = true'); g.refreshStats();
+    ok(g.festivalPays() === had[0] && g.festivalHappy() === had[1], id + ': opened again, it goes on');
+  }
+}
 {
   const g = open(cityAt('medium', 210)), money = () => g.city.money;
   g.need('hall'); g.need('stadium');
@@ -214,6 +246,7 @@ const held = (id, change) => {
 {
   const root = path.resolve(__dirname, '..');
   const table = (l) => new Function(fs.readFileSync(path.join(root, 'data/lang-' + l + '.js'), 'utf8') + '; return TEXT_' + l.toUpperCase() + ';')();
+  ok(FESTIVALS.length === 5 && new Set(FESTIVALS.map((k) => k.look)).size === 5, 'five kinds, each with its look');
   for (const l of ['ru', 'sv']) { const t = table(l); for (const k of FESTIVALS) for (const w of [k.name, k.needs, k.begins, k.over]) ok(!w || t[w], l + ': ' + w); }
   const g = open(cityAt('medium', 60));
   g.need('hall');

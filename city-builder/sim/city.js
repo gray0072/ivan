@@ -250,6 +250,7 @@ function happinessOf(h, parts, tax = city.tax, at = effectMaps) {
   if (byWater[i]) add('By the water', NATURE_WATER);
   if (treesRound(i) >= NATURE_TREES_MIN) add('Trees nearby', NATURE_TREES);
   if (city.stats.everyHouse) add('TV tower', city.stats.everyHouse);
+  if (city.stats.festHappy) add(festivalKind(city.festival.kind).name, city.stats.festHappy);      // sim/festival.js: the Games
   if (coverMap[i]) add('Fire station nearby', HAPPY_FIRE_COVER);
   if (HOUSE_EXPECTS[h.level]) add('Big home wants more', HOUSE_EXPECTS[h.level]);
   const u = city.stats.unemployment;
@@ -289,6 +290,9 @@ function recount(happy) {
     if (d.everyHouse > every && isWorking(b)) every = d.everyHouse;
   }
   st.everyHouse = every;
+  const fest = festivalHappy();                // sim/festival.js
+  if (fest !== (st.festHappy || 0)) happy = true;      // the Games lost their place: a fire that jumped changes only who works
+  st.festHappy = fest;
   st.population = pop;
   st.jobs = jobs;
   st.workforce = Math.round(pop * WORKER_SHARE);
@@ -337,6 +341,7 @@ function cityDraw(tax = city.tax) {
   for (const type in best) add(def(best[type]).name, def(best[type]).draw);
   add(BUILDINGS.worldFair.name, fairDraw());   // sim/fair.js: its open halls
   add(BUILDINGS.oldTown.name, city.stats.square);
+  add(BUILDINGS.station.name, trainDraw());    // sim/economy.js: its trains, when their people move in
   if (city.helpUntil > city.month) add('The region had to help', -DIFFICULTY[city.difficulty].rescue.fewer);
   add('Good news travels', wishDraw());         // the wishes that were granted (sim/wishes.js)
   if (festivalNow()) add(festivalKind(city.festival.kind).name, festivalDraw());     // sim/festival.js
@@ -376,8 +381,9 @@ function moneyAt(tax) {
   for (let i = 0; i < city.road.length; i++) if (city.road[i]) roads += city.terrain[i] === T_WATER ? BRIDGE_UPKEEP : ROAD_UPKEEP;
   const upkeepRoads = Math.round(roads * dif.upkeepMul);
   const upkeepBuildings = Math.round(city.buildings.reduce((s, b) => s + (b.ruin || b.closed ? 0 : def(b).upkeep), 0) * dif.upkeepMul);
-  const { harbour, hotels } = earnings();      // sim/economy.js
-  return { taxRes, taxBiz, earnHarbour: harbour, earnHotels: hotels, upkeepRoads, upkeepBuildings, income: taxRes + taxBiz + harbour + hotels, expense: upkeepRoads + upkeepBuildings };
+  const { harbour, hotels } = earnings(), trains = trainMoney(), fest = festivalPays();      // sim/economy.js, sim/festival.js
+  return { taxRes, taxBiz, earnHarbour: harbour, earnHotels: hotels, earnTrains: trains, earnFestival: fest, upkeepRoads, upkeepBuildings,
+    income: taxRes + taxBiz + harbour + hotels + trains + fest, expense: upkeepRoads + upkeepBuildings };
 }
 
 // ---------- the month ----------

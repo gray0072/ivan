@@ -16,7 +16,7 @@ const TEXT_RU = {
   'How to play': 'Как играть',
   'Pick a building in the toolbar at the bottom and click or tap the map to build it. Every building but a park and a beach needs a <b>road</b> that leads to the highway on the left edge of the map: drag to draw roads. Over water a road becomes a bridge.': 'Выбери здание на панели внизу и нажми на карту, чтобы его построить. Каждому зданию, кроме парка и пляжа, нужна <b>дорога</b>, ведущая к шоссе у левого края карты: дороги рисуются перетаскиванием. Над водой дорога становится мостом.',
   'Residents move into <b>houses</b>, work in <b>shops</b> and <b>factories</b> and pay taxes every month. Parks, shops and schools make them happy; factory smoke and too few jobs make them sad. Happy full houses grow bigger.': 'Жители заселяются в <b>дома</b>, работают в <b>магазинах</b> и на <b>фабриках</b> и каждый месяц платят налоги. Парки, магазины и школы их радуют, а дым фабрик и нехватка работы огорчают. Полные дома со счастливыми жителями растут.',
-  'Tap a building to open its card. Once the city is big enough, most buildings can be <b>upgraded</b> there: a shop into a shopping mall, a fire station into one with a helicopter, a school into a university, and more.': 'Нажми на здание, чтобы открыть его карточку. Когда город подрастёт, большинство зданий там можно <b>улучшить</b>: магазин — в торговый центр, пожарную часть — в часть с вертолётом, школу — в университет, и не только.',
+  'Tap a building to open its card. Once the city is big enough, most buildings can be <b>upgraded</b> there: a shop into a shopping mall, a fire station into one with a helicopter, a school into a university, and more. The card of the next title has a list of all that can be upgraded now, the best bargain on top.': 'Нажми на здание, чтобы открыть его карточку. Когда город подрастёт, большинство зданий там можно <b>улучшить</b>: магазин — в торговый центр, пожарную часть — в часть с вертолётом, школу — в университет, и не только. В карточке следующего звания есть список всего, что можно улучшить сейчас: самое выгодное сверху.',
   '<b>Mouse:</b> left click builds, drag draws roads, right drag or the arrow keys move the map, the wheel zooms. Keys: R road, H house, S shop, F factory, P park, B bulldozer, Space stops time, Esc pause.': '<b>Мышь:</b> левый щелчок строит, перетаскивание рисует дороги, правая кнопка или стрелки двигают карту, колесо приближает. Клавиши: R дорога, H дом, S магазин, F фабрика, P парк, B бульдозер, пробел останавливает время, Esc пауза.',
   '<b>Phone and tablet:</b> the game goes fullscreen. Tap to build, drag with one finger to move the map (or to draw a road with the road tool), pinch with two fingers to zoom. Big buildings ask for a ✔ before they are built, and the Bulldozer before it takes a building.': '<b>Телефон и планшет:</b> игра открывается на весь экран. Нажми, чтобы строить, веди одним пальцем, чтобы двигать карту (или рисовать дорогу, если выбрана дорога), своди и разводи два пальца, чтобы приблизить. Большие здания строятся только после ✔, и бульдозер сносит здание тоже только после ✔.',
   '🏆 Records': '🏆 Рекорды',
@@ -67,7 +67,6 @@ const TEXT_RU = {
   'A wall on the shore: a flood does not get past it.': 'Стена на берегу: наводнение через неё не пройдёт.',
   'Houses nearby can grow into apartment blocks.': 'Дома рядом могут вырасти в многоэтажки.',
   'Football matches! A big happiness bonus for a large area, and new residents come for it.': 'Футбольные матчи! Большая радость для всего района, и ради него приезжают новые жители.',
-  'Planes bring more new residents every month — but they are loud.': 'Самолёты каждый месяц привозят больше новых жителей — но они шумят.',
   'Removes buildings, roads, ruins and trees. A road gives its price back, a building half of it.': 'Убирает здания, дороги, руины и деревья. За дорогу возвращается вся цена, за здание — половина.',
   // the upgrades (data/buildings.js)
   'Shopping Mall': 'Торговый центр',
@@ -368,10 +367,6 @@ const TEXT_RU = {
 
   // ---------- what a project does that the others do not ----------
   'Houses near it may grow into apartment blocks.': 'Дома рядом смогут вырасти в многоэтажки.',
-  'No new land: a school becomes one. {draw} newcomers a month.': 'Без новой земли: им становится школа. Новых жителей в месяц: {draw}.',
-  'Happier houses in a wide area: {happy}. {draw} newcomers a month.': 'Дома далеко вокруг счастливее: {happy}. Новых жителей в месяц: {draw}.',
-  'No new land: a stadium becomes one. Happier houses, no noise.': 'Без новой земли: ею становится стадион. Дома счастливее, шума нет.',
-  'The most newcomers: {draw} a month. It is loud and takes {w} × {h} tiles.': 'Больше всего новых жителей: {draw} в месяц. Шумит и занимает {w} × {h} клеток.',
   'The hall gets its dome. {draw} newcomers a month.': 'У ратуши появится купол. Новых жителей в месяц: {draw}.',
   'The most newcomers: {draw} a month.': 'Больше всего новых жителей: {draw} в месяц.',
   'The happiest houses: {happy} for {radius} tiles around.': 'Самые счастливые дома: {happy} на {radius} клеток вокруг.',
@@ -380,7 +375,6 @@ const TEXT_RU = {
   // ---------- the Next title card, the line under the HUD ----------
   'needs a project': 'нужен проект',   // context: in the title chip: the residents are there, only the building the next title asks for is missing
   'Next title: {title}': 'Следующее звание: {title}',
-  'And one of these, you choose:': 'И одно из этого, на твой выбор:',
   'And all of these:': 'И всё это:',
   'Enough residents.': 'Жителей хватает.',
   'Newcomers find no home. Build houses.': 'Приезжим негде жить. Построй дома.',
@@ -454,7 +448,7 @@ const TEXT_RU = {
   'No free place {w} × {h} on the shore: move or sell something there.': 'На берегу нет места {w} × {h}: что-нибудь там передвинь или снеси.',
   'no place': 'нет места',   // context: under a tool in place of its price: nowhere to build it
   'desks it fills in the offices: {n}': 'займёт столов в офисах: {n}',   // context: a school that becomes a university
-  '<b>What the city lives on:</b> taxes are not everything. A harbour on the shore sells what the factories make. Hotels live on guests, and guests come for sights: a stadium, a zoo, a TV tower … Offices give many clean jobs on one tile, but only near a university are all their desks filled. Tap the money to see it all and to set the <b>tax</b>: more money, but sadder people.': '<b>На что живёт город:</b> не только на налоги. Порт на берегу продаёт то, что делают фабрики. Гостиницы живут на гостей, а гости едут к достопримечательностям: стадиону, зоопарку, телебашне … В офисах много чистой работы на одной клетке, но все столы заняты только рядом с университетом. Нажми на деньги, чтобы увидеть всё это и выбрать <b>налог</b>: чем он выше, тем больше денег, но тем грустнее жители.',
+  '<b>What the city lives on:</b> taxes are not everything. A harbour on the shore sells what the factories make. Hotels live on guests, and guests come for sights: a stadium, a zoo, a TV tower … Offices give many clean jobs on one tile, but only near a university are all their desks filled. In a Metropolis the trains of a <b>Central Station</b> bring people for your empty jobs: they move in, or come for the day and pay. Tap the money to see it all and to set the <b>tax</b>: one percent more brings more money, but fewer newcomers and sadder people.': '<b>На что живёт город:</b> не только на налоги. Порт на берегу продаёт то, что делают фабрики. Гостиницы живут на гостей, а гости едут к достопримечательностям: стадиону, зоопарку, телебашне … В офисах много чистой работы на одной клетке, но все столы заняты только рядом с университетом. В мегаполисе поезда <b>Главного вокзала</b> привозят людей на свободные рабочие места: они переезжают или приезжают на день и платят. Нажми на деньги, чтобы увидеть всё это и выбрать <b>налог</b>: на один процент больше — больше денег, но меньше новых жителей, и они грустнее.',
 
   // ---------- the residents' wishes: the chip, the People card's line (said by people: short, as one speaks) ----------
   'Good news travels': 'Добрая слава',
@@ -629,7 +623,7 @@ const TEXT_RU = {
   '{name}: the place for a festival': '{name}: здесь можно устроить праздник',
   'We danced all night! Thank you!': 'Мы танцевали всю ночь! Спасибо!',
   'In {n} months': 'Через {n} мес.',   // context: the hall's button of the festivals: when the next one may begin
-  '<b>Festivals:</b> on the card of the hall you can hold a street fair, a concert (it needs a stadium) or a City Day (it needs an amusement park, a zoo or a TV tower). For some months more people come, then the city rests. A festival now, a bigger one later, or save for the next title: you choose.': '<b>Праздники:</b> в карточке сельского совета или ратуши можно устроить ярмарку, концерт (для него нужен стадион) или День города (нужны луна-парк, зоопарк или телебашня). Несколько месяцев в город едет больше людей, потом он отдыхает. Праздник сейчас, праздник побольше позже или деньги на следующее звание — выбирать тебе.',
+  '<b>Festivals:</b> five of them wait on the card of the hall. A street fair, a concert (it needs a stadium) and a City Day (an amusement park, a zoo or a TV tower) bring more people for some months. The inventors\' show (a university) brings money. The games (an arena) make everybody happy. Then the city rests, so choose what it needs now.': '<b>Праздники:</b> в карточке сельского совета или ратуши их пять. Ярмарка, концерт (нужен стадион) и День города (луна-парк, зоопарк или телебашня) на несколько месяцев привлекают больше людей. Выставка изобретателей (нужен университет) приносит деньги. Игры (нужна арена) радуют всех. Потом город отдыхает, поэтому выбирай то, что ему сейчас нужно.',
   // ---------- S6: the five stars, the records ----------
   'Fast city': 'Быстрый город',   // context: a star of the finished city: its Metropolis came soon
   'Happy city': 'Счастливый город',   // context: a star of the finished city
@@ -735,5 +729,46 @@ const TEXT_RU = {
   'Halls open: {n} of {m}.': 'Открыто павильонов: {n} из {m}.',
   'First its grounds, then the halls you choose.': 'Сначала площадка, потом павильоны на твой выбор.',
   'Your homes stand empty: build work, not homes': 'Дома пустуют: строй не дома, а рабочие места',
-  '<b>The World Fair:</b> the Capital asks for a fair with three halls. Every hall shows what your city has: the more you have, the more people come. Every next hall is dearer, so open the best one first! Houses round an <b>Old Town Square</b> stay small, and people come to see them. And when you have the people for a title but not the money for its project, the residents collect it for you.': '<b>Всемирная выставка:</b> столице нужна выставка с тремя павильонами. Каждый павильон показывает, что есть в твоём городе: чем больше, тем больше людей приедет. Каждый следующий павильон дороже, поэтому открой сначала лучший! Дома вокруг <b>Старой площади</b> остаются маленькими, и люди едут на них посмотреть. А если жителей для звания хватает, а денег на проект нет, жители соберут их для тебя.'
+  '<b>The World Fair:</b> the Capital asks for a fair with three halls. Every hall shows what your city has: the more you have, the more people come. Every next hall is dearer, so open the best one first! Houses round an <b>Old Town Square</b> stay small, and people come to see them. And when you have the people for a title but not the money for its project, the residents collect it for you.': '<b>Всемирная выставка:</b> столице нужна выставка с тремя павильонами. Каждый павильон показывает, что есть в твоём городе: чем больше, тем больше людей приедет. Каждый следующий павильон дороже, поэтому открой сначала лучший! Дома вокруг <b>Старой площади</b> остаются маленькими, и люди едут на них посмотреть. А если жителей для звания хватает, а денег на проект нет, жители соберут их для тебя.',
+  // ---------- G3: the Central Station, two festivals, the tax a percent at a time, what can be upgraded ----------
+  'Central Station': 'Главный вокзал',
+  'Trains bring people for your empty jobs: do they move in, or come for the day and pay?': 'Поезда привозят людей на свободные рабочие места. Пусть переезжают или приезжают на день и платят?',   // context: the station's card, over its two buttons
+  'They move in': 'Переезжают',   // context: a button of the station: its train brings new residents
+  'They come for the day': 'Приезжают на день',   // context: a button of the station: they work and pay, but do not live here
+  'Almost every job is taken: nobody has a reason to come. Build work.': 'Почти вся работа занята: приезжать незачем. Построй рабочие места.',
+  'The trains are full. More empty jobs bring no more.': 'Поезда полны. Больше свободной работы людей не прибавит.',
+  'The more jobs are empty, the more people come.': 'Чем больше свободной работы, тем больше людей приедет.',
+  'Its trains today: {a}, or {b}': 'Поезда сегодня: {a} или {b}',   // context: a: newcomers a month, b: money a month
+  'Trains': 'Поезда',   // context: a line of the budget: what the people who come for the day pay
+  'No new land: a school becomes one. {draw} newcomers a month. It opens the Inventors\' Show, and offices need one near.': 'Им становится школа. Новых жителей в месяц: {draw}. Открывает выставку изобретателей, нужен офисам.',
+  'Happier houses in a wide area: {happy}. {draw} newcomers a month. It opens the Concert.': 'Дома далеко вокруг счастливее: {happy}. Новых жителей в месяц: {draw}. Открывает концерт.',
+  'No new land: a stadium becomes one. Happier houses, no noise. It opens the Games.': 'Без новой земли: ею становится стадион. Дома счастливее, шума нет. Открывает игры.',
+  'The most newcomers: {draw} a month. The hotels get more guests. It is loud and takes {w} × {h} tiles.': 'Больше всего новых жителей: {draw} в месяц. В гостиницах больше гостей. Шумит и занимает {w} × {h} клеток.',
+  'Planes bring more new residents every month, and more guests for the hotels — but they are loud.': 'Самолёты каждый месяц привозят больше новых жителей и гостей для гостиниц — но они шумят.',
+  'One is enough for the title. Each opens something of its own.': 'Для звания хватит одного. Каждое открывает что-то своё.',   // context: over the projects of a title, of which the city needs one
+  'Inventors\' Show': 'Выставка изобретателей',   // context: a festival at a university; a button with little room
+  'The Games': 'Игры',   // context: a festival of sport at the arena, like the Olympic Games; a button with little room
+  'The inventors\' show needs a university.': 'Для выставки изобретателей нужен университет.',
+  'The games need an arena.': 'Для игр нужна арена.',
+  'The inventors\' show begins! Balloons, sparks and strange machines!': 'Выставка изобретателей началась! Воздушные шары, искры и странные машины!',
+  'The inventors\' show is over. Every machine has found a buyer!': 'Выставка изобретателей закончилась. Каждая машина нашла покупателя!',
+  'The games begin! The whole city runs and cheers!': 'Игры начались! Весь город бегает и болеет за своих!',
+  'The games are over. Everybody has won something!': 'Игры закончились. Каждый что-нибудь выиграл!',
+  'It brings {cost} a month.': 'Приносит в месяц: {cost}.',   // context: the inventors' show that goes on
+  'Every home is happier: {n}.': 'Все дома счастливее: {n}.',   // context: the games that go on; n: with a plus
+  'It brought {cost}.': 'Принесла: {cost}.',   // context: the inventors' show that is over
+  'One percent more: more money, fewer newcomers.': 'На один процент больше: больше денег, меньше новых жителей.',   // context: the budget card, over two buttons: a percent less, a percent more
+  'The next title waits for people, not for money. A lower tax brings them.': 'До нового звания не хватает людей, а не денег. Налог пониже их привлечёт.',
+  'Full homes that this tax keeps from growing': 'Полные дома, которым расти мешает налог',
+  'Your tax is {tax}\u00a0%. At {n}\u00a0%:': 'Твой налог — {tax}\u00a0%. При {n}\u00a0%:',   // context: the People card
+  'homes that would grow: {n}': 'выросло бы домов: {n}',
+  'What can be upgraded now': 'Что можно улучшить сейчас',   // context: a button and the head of a card
+  'The best bargain stands on top.': 'Самое выгодное — сверху.',
+  'What each brings every month:': 'Что каждое даёт в месяц:',
+  'Counting …': 'Считаем…',
+  'Nothing now: every level the city may have is there. The next title opens more.': 'Сейчас ничего: всё, что можно, уже улучшено. Новое звание откроет ещё.',
+  'towers: {n}': 'башен: {n}',   // context: the towers a hospital would let grow: a figure with little room
+  'homes: {n}': 'домов: {n}',   // context: homes that would be happier: a figure with little room, after 😊
+  'jobs: {n}': 'работа: {n}',   // context: n: with a plus; a figure with little room
+  'in {n} months': 'через {n} мес.',   // context: when the money for it is there
 };

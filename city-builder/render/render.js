@@ -177,8 +177,36 @@ const Renderer = (() => {
       if (closed) drawClosed(g, 1, 2, k === FAIR_PLACES.length - 1);
     }, s);
   }
+  // The Central Station without its train, and the train (its lot: the rails), which is drawn live
+  function stationSprite(look, closed, s) {
+    return sprite(look + ':empty' + (closed ? ':closed' : ''), 4, 2, spriteHeight(look), (g) => { drawStation(g, look === 'stationDay' ? 'day' : 'live', false); if (closed) drawClosed(g, 4, 2); }, s);
+  }
+  const TRAIN_HIGH = 34;                               // px: its chimney
+  function trainSprite(kind) { return sprite('train:' + kind, 3.4, 0.5, TRAIN_HIGH, (g) => { g.translate(...P(0, -STATION.v0 + 0.1)); drawTrain(g, kind, 0, 0); }); }
+  const tunnelSprite = () => sprite('tunnel', 0.3, 0.6, 28, (g) => { g.translate(...P(-STATION.u1, -1.4)); tunnel(g, STATION.u1, 3.95); });
+  // it stands, goes into the right tunnel and comes back out of the left one (trainWay); the right tunnel is drawn over it
+  function drawTrainLive(b) {
+    const way = trainWay(run.time);
+    if (way <= -3.7) return;
+    c.save();
+    c.translate(...P(b.x, b.y));
+    if (way) trainClip(c, way);
+    drawSprite(c, trainSprite(trainsFor()), way, STATION.v0 - 0.1);
+    c.restore();
+    drawSprite(c, tunnelSprite(), b.x + STATION.u1, b.y + 1.4);
+  }
+  // one of the two trains for its button on the station's card, w × h px
+  function trainPicture(kind, w, h) {
+    const img = document.createElement('canvas'), r = Math.min(window.devicePixelRatio || 1, 3);
+    img.width = Math.round(w * r); img.height = Math.round(h * r);
+    const g = img.getContext('2d'), [x0] = P(0.3, 1.86), [x1] = P(3.45, 1.5), y0 = P(0.3, 1.5, 34)[1], y1 = P(3.45, 1.86)[1], s = Math.min(img.width / (x1 - x0), img.height / (y1 - y0));
+    g.setTransform(s, 0, 0, s, (img.width - (x1 - x0) * s) / 2 - x0 * s, (img.height - (y1 - y0) * s) / 2 - y0 * s);
+    drawTrain(g, kind, 0, 0);
+    return img;
+  }
   // the whole fair in one picture: its ghost
   function fairWhole(halls) { return sprite('worldFair:' + halls.join(), 6, 2, SPRITE_HEIGHT.worldFairFull, (g) => drawWorldFair(g, halls)); }
+  const ghostStation = () => { const look = trainsFor() === 'day' ? 'stationDay' : 'station'; return sprite(look, 4, 2, spriteHeight(look), (g) => drawFairSprite(g, look)); };
   // a hall for its button on the fair's card
   function hallPicture(id, size) {
     const img = document.createElement('canvas'), r = Math.min(window.devicePixelRatio || 1, 3), key = fairKey(id, true), high = spriteHeight(key);
@@ -356,6 +384,7 @@ const Renderer = (() => {
   function lookImage(o, s) {
     const b = o.b, k = o.variant;
     if (o.place >= 0) return fairSprite(o.place, o.look, o.closed, s);
+    if (b && b.type === 'station' && !b.ruin) return stationSprite(o.look, o.closed, s);
     return b ? buildingSprite(b.type, b.level, b.variant, b.ruin, b.up, o.closed, o.heli, s) : o.young ? sprite('sapling:' + k % 3, 1, 1, SPRITE_HEIGHT.sapling, (q) => drawSapling(q, k % 3), s) : sprite('forest:' + k, 1, 1, SPRITE_HEIGHT.forest, (q) => drawForest(q, k), s);
   }
   // … at the step of now, kept with it (a new look makes a new object, render/scene.js)
@@ -725,6 +754,8 @@ const Renderer = (() => {
     return list[i] = sprite('car:' + color + dx + dy, 0.5, 0.5, 14, (g) => (color === 'truck' ? drawTruck(g, 0.25, 0.25, dx, dy) : drawCar(g, 0.25, 0.25, dx, dy, color)));
   }
   const movers = [];
+  // what draws a festival's look: render/festival.js, or render/sprites-fair.js for its two
+  const festivalArt = (look) => (FairFestival.looks.includes(look) ? FairFestival : FestivalLook);
   // the festival that goes on where it is held, or null: { b, d, look, box }
   function festivalShown() {
     const f = festivalNow(), b = f && festivalPlace(f);
@@ -752,6 +783,9 @@ const Renderer = (() => {
     // the festival's people and stalls, at the near edges of its lot (render/festival.js)
     const fest = festivalShown();
     if (fest && inView(...fest.box.ground)) movers.push({ s: fest.b.x + fest.b.y + fest.d.w + fest.d.h, fest });
+    // the train of the Central Station, on its rails near the front edge of its lot
+    const st = Scene.station, so = st && Scene.objectOf(st);
+    if (so && inView(so.x0, so.y0, so.x1, so.y1)) movers.push({ s: st.x + st.y + 5, station: st, o: so });
     movers.sort((a, b) => a.s - b.s);
     for (const m of movers) {
       if (m.car) {
@@ -768,9 +802,12 @@ const Renderer = (() => {
         let r = [x - 16, y - 18, x + 16, y + 10];
         if (tr.state === 'work') r = spray(p, tr.target, r);
         drawInFront(Math.floor(p.u - 0.2), Math.floor(p.v - 0.2), ...r);
+      } else if (m.station) {
+        drawTrainLive(m.station);
+        drawInFront(m.station.x, m.station.y, m.o.x0, m.o.y0, m.o.x1, m.o.y1, m.station);
       } else if (m.fest) {
         const { b, d, look, box } = m.fest;
-        FestivalLook.ground(c, b, d, look, run.time, cam.zoom < 0.4);
+        festivalArt(look).ground(c, b, d, look, run.time, cam.zoom < 0.4);
         drawInFront(b.x, b.y, ...box.ground, b);
       } else {
         const { b, d } = m, size = Math.min(1.6, 0.7 + d.w * 0.3), z = Scene.heightOf(b) * 0.55;
@@ -838,7 +875,7 @@ const Renderer = (() => {
       }
     }
     const fest = festivalShown();
-    if (fest && inView(...fest.box.sky)) FestivalLook.sky(c, fest.b, fest.d, fest.look, run.time, Scene.heightOf(fest.b), fest.m);
+    if (fest && inView(...fest.box.sky)) festivalArt(fest.look).sky(c, fest.b, fest.d, fest.look, run.time, Scene.heightOf(fest.b), fest.m);
     c.globalAlpha = 1;
     // the fire helicopters in the air, and the water they pour on a fire
     for (const h of run.trucks) {
@@ -1063,7 +1100,7 @@ const Renderer = (() => {
     if (view.ghost) {
       const g = view.ghost;
       c.globalAlpha = g.ok ? 0.9 : 0.5;
-      drawSprite(c, g.type === 'worldFair' ? fairWhole(g.b ? hallsOf(g.b) : FAIR_PLACES) : g.b ? buildingSprite(g.type, g.b.level, g.b.variant, false, g.b.up, g.b.closed) : buildingSprite(g.type, 1, g.type === 'beach' ? beachLook(g.x, g.y) : 0, false), g.x, g.y);
+      drawSprite(c, g.type === 'worldFair' ? fairWhole(g.b ? hallsOf(g.b) : FAIR_PLACES) : g.type === 'station' ? ghostStation() : g.b ? buildingSprite(g.type, g.b.level, g.b.variant, false, g.b.up, g.b.closed) : buildingSprite(g.type, 1, g.type === 'beach' ? beachLook(g.x, g.y) : 0, false), g.x, g.y);
       c.globalAlpha = 1;
       // its lot, over everything: seen also between towers
       const d = g.b ? def(g.b) : BUILDINGS[g.type];
@@ -1111,5 +1148,5 @@ const Renderer = (() => {
   // the screen point of a map point (for the price tip next to a ghost)
   function mapToScreen(u, v, z = 0) { const [X, Y] = P(u, v, z); return toScreen(X, Y); }
 
-  return { cam, resize, draw, cheer, tileAt, toWorld, paintedAt, signAt, screenToMap, mapToScreen, panBy, zoomAt, centerOn, toolIcon, hallPicture, get width() { return W; }, get height() { return H; } };
+  return { cam, resize, draw, cheer, tileAt, toWorld, paintedAt, signAt, screenToMap, mapToScreen, panBy, zoomAt, centerOn, toolIcon, hallPicture, trainPicture, get width() { return W; }, get height() { return H; } };
 })();

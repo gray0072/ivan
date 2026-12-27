@@ -19,6 +19,7 @@ const Scene = (() => {
   let waves = [];                                  // the water tiles with a ripple: [x, y, hash]
   let shore = null, terrain = null;                // the land tiles next to water (the water never changes in a city)
   let sky = [], marked = [], houses = [], full = [], loose = [];   // buildings with smoke or planes; with a 🚧, a 🔧 or a ☹️; the houses; the crowded services; a tile [x, y] of every piece of road that does not lead to the highway
+  let station = null;                              // the Central Station, while its trains run
   let tallest = 0;                                 // the highest object, px (+ PAD)
   let seenRev = -1, seenFlood = -1, seenCity = null;
   let seenDist = null;                             // the reach of the flood it was looked at with (city.flood.dist)
@@ -26,8 +27,9 @@ const Scene = (() => {
   const seenOcc = new Int32Array(N), seenRoad = new Uint8Array(N), seenTerrain = new Uint8Array(N);
 
   // the look of a building as it stands now: its type (+ 2, 3 … with a level, by b.up), or the ruins
-  // (the World Fair is drawn by its six places: fairLook)
-  function lookOf(b) { return b.ruin ? 'ruins' : b.type === 'worldFair' ? b.type : b.up ? b.type + (b.up + 1) : b.type; }
+  // (the World Fair is drawn by its six places: fairLook; the Central Station has two looks, one for each train)
+  function lookOf(b) { return b.ruin ? 'ruins' : b.type === 'worldFair' ? b.type : b.type === 'station' ? stationLook(b) : b.up ? b.type + (b.up + 1) : b.type; }
+  function stationLook(b) { return !b.ruin && trainsFor() === 'day' ? 'stationDay' : 'station'; }
   function heightOf(b) { return b.type === 'worldFair' && !b.ruin ? FAIR_MIDDLE : spriteHeight(lookOf(b), b.level); }
   const FAIR_MIDDLE = 46;                          // where its signs and flames stand: over most of its halls
   // a house with room that nobody moves into: it is not happy enough
@@ -43,14 +45,14 @@ const Scene = (() => {
 
   // an object: x, y, w, h tiles; its picture's bounds in world px (x0 … y1); ord: its place in the drawing order;
   // b: the building (null: a forest tile, `variant`, `young`: a planted tree that has not grown yet) with the level, up and ruin it is drawn with, wet: the flooded tiles of its lot, heli: one waits on its pad,
-  // place: the World Fair's place it is (0 … 5; -1: another building) and look: its hall or lawn,
+  // place: the World Fair's place it is (0 … 5; -1: another building) and look: its hall or lawn, or which people wait at the station,
   // closed: it is grey and has a sign, patch: the dark patch of a damaged one, image, base: its pictures (render/render.js)
   function object(x, y, w, h, height, b) {
     return { x, y, w, h, b, level: 0, up: 0, ruin: false, height, ord: 0, mark: 0, variant: 0, wet: null, place: -1, look: '', heli: false, closed: false, patch: false, young: false, image: null, base: null,
       x0: (x - y - h) * TILE_HW - PAD, x1: (x + w - y) * TILE_HW + PAD, y0: (x + y) * TILE_HH - height - PAD, y1: (x + w + y + h) * TILE_HH + PAD };
   }
   function buildingObject(b, old, k = 0) {
-    const d = def(b), place = partsOf(b) > 1 ? k : -1, bx = b.x + k, w = place < 0 ? d.w : 1, look = place < 0 ? '' : fairLook(b, k);
+    const d = def(b), place = partsOf(b) > 1 ? k : -1, bx = b.x + k, w = place < 0 ? d.w : 1, look = place >= 0 ? fairLook(b, k) : b.type === 'station' ? stationLook(b) : '';
     let wet = null;
     if (city.flood) for (let y = b.y; y < b.y + d.h; y++) for (let x = bx; x < bx + w; x++) if (isFlooded(x, y)) (wet = wet || []).push([x, y]);
     const patch = !!b.damaged && !b.fire;
@@ -176,6 +178,7 @@ const Scene = (() => {
   // a building that has something moving or a sign over it
   function see(b) {
     if ((def(b).smoke || b.type === 'airport') && isWorking(b)) sky.push(b);
+    if (b.type === 'station' && isWorking(b)) station = b;
     if (b.type === 'house') houses.push(b);
     if (!b.ruin && b.type !== 'embankment' && (b.damaged || (!b.connected && needsRoad(b)) || unwanted(b))) marked.push(b);
   }
@@ -231,7 +234,7 @@ const Scene = (() => {
     // (the water of a flood came a tile further, went back, or is gone: the tiles between)
     const changed = city.terrain === terrain ? changedTiles() : null, dirty = [], tide = changed ? tideTiles(flood) : [];
     seenFlood = flood; seenDist = city.flood && city.flood.dist;
-    sky = []; marked = []; houses = [];
+    sky = []; marked = []; houses = []; station = null;
     if (changed) fewTiles(changed, tide, dirty);
     else {
       everyTile(dirty);
@@ -277,5 +280,5 @@ const Scene = (() => {
   const MAX_HEIGHT = Math.max(...Object.values(SPRITE_HEIGHT).flat()) + PAD;
 
   return { COLOUR, BRIDGE, WET, LINK, PAD, MAX_HEIGHT, ground, lookOf, heightOf, unwanted, update, inFront, objectOf, objectsOf, partsOf,
-    get list() { return list; }, get waves() { return waves; }, get sky() { return sky; }, get marked() { return marked; }, get houses() { return houses; }, get full() { return full; }, get loose() { return loose; } };
+    get list() { return list; }, get waves() { return waves; }, get sky() { return sky; }, get station() { return station; }, get marked() { return marked; }, get houses() { return houses; }, get full() { return full; }, get loose() { return loose; } };
 })();

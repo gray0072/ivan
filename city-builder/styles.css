@@ -490,7 +490,8 @@ button.chip:hover { background: rgba(30, 50, 70, 0.92); }
 /* the tools a title has just opened */
 .tool.fresh { animation: fresh 0.9s ease-in-out 8; }
 @keyframes fresh { 50% { background: rgba(255,179,0,0.45); border-color: #ffb300; } }
-#tip { white-space: pre; }
+/* at --x, but not over the right edge of the screen */
+#tip { white-space: pre; left: 0; transform: translateX(max(4px, min(var(--x, 4px), calc(100vw - 100% - 4px)))); }
 #tip .warn { color: #ffb74d; }
 #tip .note { color: #c8d6e3; font-size: 13px; }
 #tip .tall { width: max-content; max-width: min(270px, calc(100vw - 26px)); white-space: normal; line-height: 1.25; }
@@ -643,6 +644,8 @@ body.has-confirm #banner { bottom: calc(var(--bar, 100px) + 80px); }
   .card > .fine { margin-top: 5px; }
   #info { padding: 4px 12px; }
   #info .trouble ~ .known, #info .trouble ~ .undo { display: none; }
+  #info:not(.wide) h2 + .trouble { margin: -2px 0 2px; padding: 3px 10px; }
+  #info:not(.wide) h2 + .trouble + .deeds { margin-top: 0; }
   #info:not(.wide) .trouble ~ .row { margin: 0; padding: 1px 0; line-height: 1.25; }
   /* the upgrade: its figures on the left, what it is and the button on the right, so nothing scrolls */
   #info.wide { width: 440px; }
@@ -887,9 +890,18 @@ body.has-legend #banner { bottom: calc(var(--bar, 100px) + 62px); }
 .card .fest { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: rgba(171, 71, 188, 0.2); font-size: 13px; line-height: 1.3; }
 .card .fest > b { color: #f3b8ff; }
 .card .fest > p { margin: 6px 0 0; color: #c8d6e3; }
-#info .fest .deeds { margin-top: 6px; }
-#info .fest .deed i { display: block; font-style: normal; font-size: 16px; }
+/* five buttons in two columns: the icon and the name, what it brings, the price */
+#info .fest .deeds { margin-top: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#info .fest .deed { display: grid; grid-template-columns: 24px 1fr; align-content: center; align-items: center; column-gap: 6px; min-height: 52px; padding: 4px 6px; text-align: left; }
+#info .fest .deed:last-child:nth-child(odd) { grid-column: 1 / 3; }
+#info .fest .deed i { grid-row: 1 / 3; font-style: normal; font-size: 20px; text-align: center; }
+#info .fest .deed b { font-size: 13px; line-height: 1.15; overflow-wrap: anywhere; }
 #info .fest .deed em { font-style: normal; font-weight: 700; font-size: 13px; color: #9ccc65; }
+#info .fest .gets { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 6px; margin-top: 2px; line-height: 1.2; }
+#info .fest .gets u { text-decoration: none; font-size: 13px; color: #ffd54f; }
+#info .fest .gets u.minus { color: #ff8a80; }
+/* on an upright phone the hall's card is as wide as the screen */
+@media (max-width: 500px) and (min-height: 501px) { #info:has(.fest) { width: auto; left: 10px; } #info:has(.fest) .fest { margin-top: 8px; padding: 6px 8px; } #info:has(.fest) .upgrade .desc { display: none; } }
 .festBtn { display: none; }
 @media (max-height: 500px) {
   /* a button among the hall's deeds opens the festivals, and they have the card for themselves */
@@ -901,11 +913,17 @@ body.has-legend #banner { bottom: calc(var(--bar, 100px) + 62px); }
   #info:has(.festBtn) { max-height: calc(100vh - var(--hud, 48px) - var(--bar, 80px) - 6px); }      /* under a bar of two lines it needs every pixel */
   #info:has(.festBtn) .upgrade table { line-height: 1.05; }
   #info:has(.festBtn) .deeds { margin-top: 2px; }
-  #info.fests { width: 440px; }
-  #info.fests .fest { display: block; margin-top: 0; padding: 4px 10px; }
+  #info.fests { width: 640px; }
+  body.has-fests #banner, body.has-fests #alerts { visibility: hidden; }
+  #info.fests .fest > b:has(+ .deeds) { display: none; }
+  #info.fests h2 { margin: 0; }
+  #info.fests .fest .deeds { grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  #info.fests .fest .deed { min-height: 42px; padding: 2px 6px; }
+  #info.fests .fest .deed:last-child:nth-child(odd) { grid-column: auto; }
+  #info.fests .fest { display: block; margin-top: 0; padding: 2px 10px; }
   #info.fests > :not(h2):not(.fest) { display: none; }
-  #info.fests .fest .deeds { margin-top: 2px; }
-  #info.fests .fest > p { margin-top: 3px; }
+  #info.fests .fest .deeds { margin-top: 1px; }
+  #info.fests .fest > p { margin-top: 1px; line-height: 1.15; }
   /* three ways out with two lines of figures each: two schools for two reasons */
   #wayout { padding-bottom: 5px; }
   #wayout .ways { gap: 3px; }
@@ -937,6 +955,8 @@ body.has-legend #banner { bottom: calc(var(--bar, 100px) + 62px); }
 }
 /* a message never lies over ✔ and ✖ */
 body.has-confirm:not(.has-card) #banner#banner { bottom: calc(var(--bar, 100px) + 80px); }
+/* a phone held flat: what the ghost says needs the room of the goal's line while it waits for ✔ */
+@media (max-height: 500px) { body.has-confirm #steps { visibility: hidden; } }
 /* the People card in two columns: a long name takes a second line */
 #people .parts li { gap: 8px; }
 #people .parts span { min-width: 0; overflow-wrap: anywhere; }
@@ -1052,4 +1072,88 @@ ul.stars li.held { border-color: #ffb300; background: rgba(255,179,0,0.18); filt
 @media (min-height: 501px) and (max-height: 760px) and (max-width: 700px) {
   #info .fairLead, #info .fairSum { display: none; }
   .hallFoot { min-height: 0; }
+}
+/* ---------- the Central Station's two trains, the tax a percent at a time, what can be upgraded (session G3) ---------- */
+.trains { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.train { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 104px; padding: 6px 4px; border: 2px solid rgba(255,255,255,0.2); border-radius: 12px; background: #33495c; color: #fff; font: 13px/1.2 'Segoe UI', Arial, sans-serif; text-align: center; cursor: pointer; }
+.train:hover { background: #3f5a72; }
+.train img { width: 112px; height: 58px; opacity: 0.75; }
+.train b { font-size: 14px; }
+.train em { font-style: normal; font-size: 18px; font-weight: 700; color: #9ccc65; font-variant-numeric: tabular-nums; }
+.train span { color: #c8d6e3; font-size: 12px; }
+.train.on { border-color: #ffb300; background: #5a4a1c; box-shadow: inset 0 3px 8px rgba(0,0,0,0.45); cursor: default; }
+.train.on img { opacity: 1; }
+.train.on b { color: #ffd54f; }
+.train.on span { color: #fff; }
+.fine.taxOne { margin: 8px 0 4px; }
+.taxSteps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
+.taxStep { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 10px; min-height: 46px; padding: 4px 6px; border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; background: #33495c; color: #fff; font: 13px/1.3 'Segoe UI', Arial, sans-serif; cursor: pointer; }
+.taxStep:hover { background: #3f5a72; }
+.taxStep:disabled { background: transparent; opacity: 0.6; cursor: default; }
+.taxStep b { flex: 0 0 100%; font-size: 14px; }
+.taxStep i { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
+.taxTell { margin: 6px 0; padding: 7px 10px; border-radius: 10px; background: rgba(255, 152, 0, 0.16); font-size: 13px; line-height: 1.3; }
+.btn.upgrades { width: 100%; min-height: 42px; padding: 2px 10px; font-size: 14px; line-height: 1.2; }
+#title > .btn.upgrades { margin-top: 10px; }
+#budget .lastMonth .row { padding: 2px 0; line-height: 1.2; }
+#upgrades { width: 400px; }
+#upgrades h2 { font-size: 17px; line-height: 1.2; }
+#upgrades .which { margin: 0 0 8px; color: #9fb0c3; font-size: 13px; line-height: 1.3; }
+#upgrades .ways { display: flex; flex-direction: column; gap: 6px; }
+#upgrades .up { min-height: 46px; padding: 5px 10px; }
+#upgrades .up b { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+#upgrades .up s { text-decoration: none; }
+#upgrades .up s + s { display: none; }
+#upgrades .up em { font-style: normal; color: #ffd54f; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#upgrades .up .brings { display: flex; flex-wrap: wrap; gap: 0 12px; }
+#upgrades .up u { text-decoration: none; font-weight: 600; white-space: nowrap; }
+#upgrades .up small { margin-left: auto; font-size: 12px; }
+#upgrades .up.first em, #upgrades .up.first u.plus, #upgrades .up.first small { color: #1b2733; }
+#upgrades .up.first u.minus { color: #a01b10; }
+#upgrades .up.later { background: transparent; }
+#upgrades .up.later b, #upgrades .up.later u { opacity: 0.75; }
+@media (max-height: 500px) {
+  #upgrades { width: 700px; padding: 4px 10px 6px 12px; }
+  #upgrades h2 { margin: 0; }
+  #upgrades .which { margin-bottom: 4px; }
+  #upgrades .ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  #upgrades .up { padding: 3px 8px; }
+  #upgrades .up s { display: none; }
+  #upgrades .up s + s { display: inline; }
+  #upgrades .up .brings { gap: 0 9px; }
+  /* the two trains on the right, beside what they are about */
+  #info.station { width: 660px; display: grid; grid-template-columns: 236px 1fr; grid-template-rows: auto auto 1fr auto; gap: 0 14px; padding: 4px 10px 6px 12px; }
+  #info.station > * { grid-column: 1; }
+  #info.station h2 { margin: 0; font-size: 16px; line-height: 1.15; }
+  #info.station h2 .x { position: absolute; top: 4px; right: 8px; }
+  #info.station .trains { grid-column: 2; grid-row: 1 / 5; margin: 0 44px 0 0; align-self: start; }
+  /* (a note with a button needs the room of the first sentence) */
+  #info.station > :is(.fine, .trains ~ .fairLead, .row ~ .row, .fairLead:has(~ .full)) { display: none; }
+  #info.station > .full { flex-direction: column; align-items: stretch; gap: 3px; margin: 0; padding: 3px 4px 3px 8px; font-size: 12px; line-height: 1.15; }
+  #info.station > .full .btn { min-height: 40px; }
+  #info.station > .fairLead { margin-top: 2px; line-height: 1.25; }
+  #info.station > .deeds { grid-column: 2; grid-row: 1 / 5; margin: 0; align-self: end; }
+  .train { min-height: 108px; padding: 3px 4px; gap: 0; }
+  .train img { width: 96px; height: 50px; }
+  .train em { font-size: 16px; }
+  .btn.upgrades { min-height: 40px; }
+  #title .btn.upgrades { padding: 0 8px; font-size: 13px; }
+  #title .asks .btn.upgrades { margin-top: 5px; }
+  #title .asks:has(.upgrades) .happyBar { display: none; }      /* the HUD has the same bar */
+  /* the tax on the left, what it asks to be said and last month beside it: as wide as the screen, so the alerts wait (a fire closes it) */
+  body.has-budget #banner, body.has-budget #alerts { visibility: hidden; }
+  #budget { width: 700px; display: grid; grid-template-columns: 1.1fr 1fr; grid-template-rows: auto auto auto 1fr; gap: 0 16px; padding: 4px 10px 6px 12px; }
+  #budget h2 { grid-column: 2; grid-row: 1; margin: 0; }
+  #budget > .taxRow { grid-column: 1; grid-row: 1; }
+  #budget > .taxEffect { grid-column: 1; grid-row: 2; padding: 2px 10px; }
+  #budget .taxEffect p, #budget .fine.taxOne { display: none; }
+  #budget .taxEffect .row { padding: 1px 0; line-height: 1.2; }
+  #budget > .taxSteps { grid-column: 1; grid-row: 3; margin: 6px 0; }
+  #budget > .fine:last-child { grid-column: 1; grid-row: 4; margin: 0; }
+  #budget > .taxMore { grid-column: 2; grid-row: 2; }
+  #budget > .lastMonth { grid-column: 2; grid-row: 3 / 5; }
+  #budget > .taxMore:empty + .lastMonth { grid-row: 2 / 5; }
+  #budget .lastMonth .sub { margin: 0; }
+  #budget .lastMonth .row { padding: 1px 0; line-height: 1.2; font-size: 13px; }
+  .taxTell { margin: 2px 0; padding: 4px 8px; font-size: 12px; line-height: 1.2; }
 }

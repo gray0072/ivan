@@ -84,7 +84,7 @@ function longestWait(list) {
 // ---------- what a change would do ----------
 // Makes a change (a function that returns how to take it back), counts the city as the month would, and takes it back.
 // → what differs: { month ($ a month), draw (newcomers), happy (points of the average house), sad (houses less happy),
-// glad (happier), jobs (work people lose, less than 0, or find), balance (the month's balance then) }
+// glad (happier), jobs (work people lose, less than 0, or find), work (the jobs there are), balance (the month's balance then) }
 function whatIf(change) {
   refreshStats();
   const st = city.stats, before = moneyAt(city.tax), kept = city.buildings.map((b) => [b.happy, b.workers]);
@@ -96,7 +96,7 @@ function whatIf(change) {
   let sad = 0, glad = 0;
   city.buildings.forEach((b, i) => { if (b.type === 'house' && !b.ruin) { if (b.happy < kept[i][0]) sad++; else if (b.happy > kept[i][0]) glad++; } });
   const out = { month: after.income - after.expense - before.income + before.expense, balance: after.income - after.expense, draw: city.stats.draw - st.draw,
-    happy: Math.round(happy1 - happy0), sad, glad, jobs: city.stats.employed - st.employed };
+    happy: Math.round(happy1 - happy0), sad, glad, jobs: city.stats.employed - st.employed, work: city.stats.jobs - st.jobs };
   back();
   city.stats = st;
   city.buildings.forEach((b, i) => { b.happy = kept[i][0]; b.workers = kept[i][1]; });
@@ -178,7 +178,7 @@ function lossOf(b, n) {
   });
   const only = d.draw && !city.buildings.some((o) => o !== b && o.type === b.type && isWorking(o) && def(o).draw >= d.draw);
   // the work it gives, and that of the offices only this university fills
-  return points / Math.max(1, all) / DRAW_HAPPY_PER + (only ? d.draw : 0) + (b.type === 'worldFair' ? fairDraw(b) : b.type === 'oldTown' && isWorking(b) ? city.stats.square : 0) + Math.max(0, jobsOf(b) + desksBy(b) - spareJobs()) / DRAW_JOBS_PER;
+  return points / Math.max(1, all) / DRAW_HAPPY_PER + (only ? d.draw : 0) + (b.type === 'worldFair' ? fairDraw(b) : b.type === 'oldTown' && isWorking(b) ? city.stats.square : b.type === 'station' && isWorking(b) ? trainDraw() : 0) + Math.max(0, jobsOf(b) + desksBy(b) - spareJobs()) / DRAW_JOBS_PER;
 }
 // The buildings to close so that the month no longer loses money, those the city misses least for their upkeep first; all
 // that can be closed when even that is not enough. What earns more than it costs (savedBy, sim/economy.js) stays open

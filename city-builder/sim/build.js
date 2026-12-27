@@ -110,9 +110,9 @@ function isNew(b) { return b.builtAt === city.month && !b.ruin && !b.damaged && 
 function demolishCost(b) {
   if (b.ruin || b.damaged || b.fire) return BULLDOZE_PRICE;
   if (isNew(b)) return (b.gone || []).reduce((s, g) => s - g.cost, 0) - (def(b).price - (b.boxed || 0) + (b.cut ? b.cut.length * FOREST_CLEAR_PRICE : 0));
-  // (a hall of the fair opened this month comes back whole)
+  // (a hall of the fair opened this month comes back whole; the box may have paid for the trees too: that is no debt)
   const fresh = freshPrice(b) - freshBox(b);
-  return -Math.round((def(b).price - (b.boxed || 0) - fresh) * DEMOLISH_REFUND) - fresh;
+  return -Math.round(Math.max(0, def(b).price - (b.boxed || 0) - fresh) * DEMOLISH_REFUND) - fresh;
 }
 // … and what goes back into the residents' box
 function boxBack(b) { return !b.boxed || b.ruin || b.damaged || b.fire ? 0 : isNew(b) ? b.boxed : freshBox(b) + Math.round((b.boxed - freshBox(b)) * DEMOLISH_REFUND); }

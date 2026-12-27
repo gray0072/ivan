@@ -446,15 +446,27 @@ function trainWay(t) {
   return -3.7 * Math.pow((26 - s) / 4, 2);
 }
 function drawStationTrain(c, state, t) {
-  const { u0, u1, v0, v1 } = STATION, way = trainWay(t), live = state !== 'day', coat = live ? '#2e9e4a' : '#1e6fd0', band = live ? '#ffe082' : '#ffffff';
+  const { u1 } = STATION, way = trainWay(t);
   if (way <= -3.7) return;
   c.save();
+  trainClip(c, way);
+  drawTrain(c, state, way, t);
+  c.restore();
+  tunnel(c, u1, 3.95);
+}
+// what of the train is seen when it is `way` tiles from its place
+function trainClip(c, way) {
+  const { u0, u1, v0, v1 } = STATION;
   // Only what is between the tunnels is seen. On its way out the right tunnel, drawn again, hides the rest up to its end; on its
   // way in the train is cut by the mouth of the left one (a slanted clip costs 2 ms, so only then)
   c.beginPath();
   if (way > 0) c.rect(-200, -200, 200 + P(3.95, 1.92)[0], 400);
   if (way < 0) { [P(u0, v1 + 0.04), P(u1, v1 + 0.04), P(u1, v0), P(u1, v0, 60), P(u0, v0, 60), P(u0, v1 + 0.04, 25)].forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p))); c.closePath(); }
   if (way) c.clip();
+}
+// the train itself, `way` tiles from its place at the platform (t: the smoke of its engine)
+function drawTrain(c, state, way, t) {
+  const { u0, u1, v0, v1 } = STATION, live = state !== 'day', coat = live ? '#2e9e4a' : '#1e6fd0', band = live ? '#ffe082' : '#ffffff';
   const wheels = (a, list) => { for (const d of list) { const [x, y] = P(a + d, v1, 3); dot(c, x, y, 2.7, '#263238'); dot(c, x, y, 1.1, '#b0bec5'); } };
   const panes = (a, n) => polys(c, times(n, (i) => { const u = a + 0.05 + i * 0.195; return [P(u, v1, 8), P(u + 0.135, v1, 8), P(u + 0.135, v1, 13.4), P(u, v1, 13.4)]; }), '#fff3c4');
   const wagon = (a, n) => {
@@ -506,8 +518,6 @@ function drawStationTrain(c, state, t) {
     onLeft(c, v1 + 0.003, e, e + 0.74, 14.6, 16, band);
     wheels(e, [0.18, 0.36, 0.72, 0.88]);
   }
-  c.restore();
-  tunnel(c, u1, 3.95);
 }
 
 // ---------- the two festivals ----------

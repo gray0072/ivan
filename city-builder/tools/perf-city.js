@@ -59,7 +59,9 @@ var perfCity = (() => {
     const field = (type, from, step) => { for (let x = from; x > 1 && x < 44; x += step) for (let y = 3; y < 38; y++) if (free(type, x, y)) return placeBuilding(type, x, y); return null; };
     const planes = [field('airport', 3, 1), field('airport', 43, -1)].filter(Boolean);
     planes.forEach((b, k) => { b.up = BUILDINGS.airport.one ? 1 : k; });
-    // the World Fair with its six halls, and the square with small houses round it (session G2)
+    // the Central Station (session G3); the World Fair with its six halls, and the square with small houses round it (session G2)
+    // (the station stands between two streets, in the middle, where the cases look)
+    if (BUILDINGS.station) for (let x = 20, done = false; x < 40 && !done; x++) for (let y = 18; y < 32 && !done; y++) if ((y - hy + 48) % 3 === 1 && free('station', x, y)) done = !!placeBuilding('station', x, y);
     const fair = typeof FAIR_HALLS === 'undefined' ? null : field('worldFair', 8, 1);
     if (fair) { fair.halls = FAIR_HALLS.map((h) => h.id); fair.up = 6; }
     const big = [...scatter('stadium', 4, ...A), ...scatter('amusement', 1, ...A), ...scatter('zoo', 1, ...A)];

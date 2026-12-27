@@ -135,6 +135,10 @@ const CASES = {
   fair: FESTIVAL('fair'),
   concert: FESTIVAL('concert'),
   cityDay: FESTIVAL('cityDay'),
+  show: FESTIVAL('show'),
+  games: FESTIVAL('games'),
+  // the Central Station in the middle: its train comes and goes
+  station: `{ const b = typeof standing === 'function' && standing('station'); if (b) Renderer.centerOn(b.x + 2, b.y + 1, Renderer.cam.zoom); }`,
   disaster: `startFlood(); city.buildings.filter((b) => b.type === 'house').slice(0, 6).forEach((b) => startFire(b)); Hud.onShowMe();`
 };
 const LONG = { zooms: 5.7 };                     // s: a case that takes longer than SEC to go through
@@ -143,12 +147,12 @@ const TICK = 'if (run.speed) city.tick = MONTH_SECONDS - 1.2 * SPEEDS[run.speed]
 const PLANS = {
   quick: { 'capital/phone': ['4x', 'fling', 'zooms', 'disaster'] },
   usual: {
-    'capital/phone': ['1x', '4x', 'far', 'faces', 'fling', 'zooms', 'tool', 'build', 'cityDay', 'disaster'],
+    'capital/phone': ['1x', '4x', 'far', 'faces', 'fling', 'zooms', 'tool', 'build', 'cityDay', 'station', 'disaster'],
     'capital/desktop': ['4x', 'zooms'],
     'town/phone': ['1x', 'stopped']
   },
   all: {
-    'capital/phone': ['1x', '2x', '4x', 'far', 'near', 'faces', 'drag', 'fling', 'pinch', 'zooms', 'tool', 'build', 'stopped', 'stopped-tool', 'paused', 'fair', 'concert', 'cityDay', 'disaster'],
+    'capital/phone': ['1x', '2x', '4x', 'far', 'near', 'faces', 'drag', 'fling', 'pinch', 'zooms', 'tool', 'build', 'stopped', 'stopped-tool', 'paused', 'fair', 'show', 'concert', 'games', 'cityDay', 'station', 'disaster'],
     'capital/desktop': ['1x', '4x', 'far', 'drag', 'zooms', 'tool', 'stopped'],
     'metropolis/phone': ['1x', '4x', 'far', 'near', 'faces', 'drag', 'pinch', 'tool', 'stopped', 'stopped-tool', 'paused', 'disaster'],
     'metropolis/desktop': ['1x', 'far', 'drag', 'tool', 'stopped'],
