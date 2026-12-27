@@ -6,7 +6,7 @@ Developer/agent spec for the `city-builder` project. Repo-wide conventions live 
 |---|---|
 | the balance, a rule or a number of the sim, what is fun and what is not | [spec/analysis.md](spec/analysis.md): the game as measured by the bot, ten findings with their figures |
 | a session of the plan; a new building or level, the seven titles and the hour, the way out of a mistake | [spec/plan-2.md](spec/plan-2.md): the design that answers the owner's notes 1, tried in the bot; **its § 9 is the table of the sessions** after S1 and U1, § 10 the owner's decisions |
-| a session of the second plan: what a newcomer sees, real choices, the last stretch | [spec/plan-3.md](spec/plan-3.md): the design that answers the second look, with what was built; **its table of the sessions** says what comes next. The look itself: [spec/analysis-2.md](spec/analysis-2.md), the finished game played and measured again, with its small faults F5–F19 |
+| a session of the second plan: what a newcomer sees, real choices, the last stretch | [spec/plan-3.md](spec/plan-3.md): the design that answers the second look, with what was built; **its table of the sessions** says what comes next. The look itself: [spec/analysis-2.md](spec/analysis-2.md), the finished game played and measured again, with its small faults F5–F19. The last stretch, designed with its numbers: [spec/plan-3-last-stretch.md](spec/plan-3-last-stretch.md) |
 | the rules plan 2 takes over (nature and the kinds of map, fires, stars) | [spec/plan-1.md](spec/plan-1.md): the first design with exact rules and start values, and how S1 and U1 were built |
 | a session of the super mode | [docs/super-mode-rules.md](docs/super-mode-rules.md) |
 
@@ -440,7 +440,8 @@ city-builder/
 │   ├── plan-1.md       the design that answers it; S1 and U1 are built from it, the rest by plan 2
 │   ├── plan-2.md       more to buy, an hour of play, no dead ends: the build plan, and how each session came out
 │   ├── analysis-2.md   the second look: the finished game played and measured again
-│   └── plan-3.md       what a newcomer sees, real choices, the last stretch: the build plan in use
+│   ├── plan-3.md       what a newcomer sees, real choices, the last stretch: the build plan in use
+│   └── plan-3-last-stretch.md  the World Fair, Old Town Square, Central Station, the money box: the design of sessions G2 and G3
 ├── index.html          markup only, versioned <link>/<script> tags
 ├── styles.css
 ├── constants.js        tuning: map, camera, time, money, residents, happiness, disasters, decoration, difficulty table

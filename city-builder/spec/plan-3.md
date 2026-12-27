@@ -1,6 +1,6 @@
 # City Builder — plan 3: a tap that hits, a calm start, a last stretch worth playing
 
-> **Status:** written after [the second look](analysis-2.md) at the game as sessions R1–S5 of [plan 2](plan-2.md) left it. Built: U2. In work: the design of § 4 (session D3).
+> **Status:** written after [the second look](analysis-2.md) at the game as sessions R1–S5 of [plan 2](plan-2.md) left it. Built: U2. § 4 is designed in [plan-3-last-stretch.md](plan-3-last-stretch.md) (session D3, tried in the bot), which replaces its list. In work: G2 and its pictures (A3). Next: G3.
 
 Read [analysis-2.md](analysis-2.md) first: its § 5 numbers the faults (F1–F19 here), its § 6 the changes. As in the plans before, every number is a **start value**: the session tunes it with the bot. The owner's notes 1 stay above everything: enough to buy for the whole game, about an hour in the shortest successful play, no fatal mistake.
 
@@ -70,7 +70,7 @@ The rules with their numbers are in `SPEC.md` (Screens, Controls, A stall, Disas
 
 ## 4. Session G2: real choices and the last stretch
 
-After S6 and U2. The coordinator writes its task from this section and the numbers S6 leaves.
+After S6 and U2. **The design is [plan-3-last-stretch.md](plan-3-last-stretch.md)**: where the list below differs from it, the design wins.
 
 - **An aim for the last stretch.** At Metropolis a great project opens that is built **in parts** on one big place, each part with a price, a need the city must meet, and a look of its own on the map (for example a World Fair: grounds, pavilions, a landmark wheel). The parts are the player's to choose in any order and each gives something at once. The Capital asks for some of them, not all.
 - **One new tool at Big City and one at Metropolis.** Each must bring a decision, as in plan 2 § 2. To be tried in the bot first; candidates: a **tram line** (homes along it need fewer services near; it takes the road's place in the street), a **power of the city** choice (a wind park wants open land, a power plant smokes).
