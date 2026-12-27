@@ -496,7 +496,9 @@ button.chip:hover { background: rgba(30, 50, 70, 0.92); }
 #tip .tall { width: max-content; max-width: min(270px, calc(100vw - 26px)); white-space: normal; line-height: 1.25; }
 #banner { bottom: calc(var(--bar, 100px) + 12px); width: max-content; max-width: 90vw; box-sizing: border-box; }
 #confirmBar { bottom: calc(var(--bar, 100px) + 12px); }
-body:has(#confirmBar:not([hidden])) #banner { bottom: calc(var(--bar, 100px) + 80px); }
+/* (the classes has-… of the body: what is open now, from the observer `shownNow` in game.js. Never body:has(…): the browser then
+   works out the style of the whole page after every change of a figure) */
+body.has-confirm #banner { bottom: calc(var(--bar, 100px) + 80px); }
 
 /* ---------- the first steps: right under the HUD (the highway comes in from the left), below an alert, never under a card ---------- */
 #steps {
@@ -633,9 +635,9 @@ body:has(#confirmBar:not([hidden])) #banner { bottom: calc(var(--bar, 100px) + 8
   #info .deeds { margin-top: 4px; }
   .deed { min-height: 41px; padding: 2px 3px; }
   /* a message stands beside the open card, not under it; the way-out card says it all itself */
-  body:has(.card:not([hidden])) #banner { left: 10px; transform: none; max-width: calc(100vw - 480px); }
-  body:has(#wayout:not([hidden])) #banner, body:has(#wayout:not([hidden])) #alerts { visibility: hidden; }      /* the card needs the width, and time stands still */
-  body.said:has(.card:not([hidden])) #alerts > :nth-child(n + 4) { display: none; }      /* three alerts and a message fit beside a card */
+  body.has-card #banner { left: 10px; transform: none; max-width: calc(100vw - 480px); }
+  body.has-wayout #banner, body.has-wayout #alerts { visibility: hidden; }      /* the card needs the width, and time stands still */
+  body.said.has-card #alerts > :nth-child(n + 4) { display: none; }      /* three alerts and a message fit beside a card */
   #info.wide .trouble { padding: 1px 10px; margin-bottom: 2px; }
   #info.wide h2 { margin: 0; }
   .card > .fine { margin-top: 5px; }
@@ -672,7 +674,7 @@ body:has(#confirmBar:not([hidden])) #banner { bottom: calc(var(--bar, 100px) + 8
   .card { max-height: calc(100vh - var(--hud, 96px) - var(--bar, 100px) - var(--alerts, 0px) - 18px); }
   body.said .card { max-height: calc(100vh - var(--hud, 96px) - var(--bar, 100px) - var(--alerts, 0px) - 80px); }
   /* (!important: the wish, the goal and the strip lift the message with stronger selectors, and with both a top and a bottom it is stretched) */
-  body:has(.card:not([hidden])) #banner { bottom: auto !important; top: calc(var(--hud, 96px) + var(--alerts, 0px) + 8px); }
+  body.has-card #banner { bottom: auto !important; top: calc(var(--hud, 96px) + var(--alerts, 0px) + 8px); }
 }
 
 /* ---------- a crowded service, named in the card of a house and of the people ---------- */
@@ -747,7 +749,7 @@ ul.titles b { margin-left: auto; font-variant-numeric: tabular-nums; }
   #title .proj b span { font-size: 14px; }
   #title .which { font-size: 12px; line-height: 1.2; }
   /* the card is nearly as wide as the screen: the alerts wait behind it (a fire closes it) */
-  body:has(#title:not([hidden])) #alerts, body:has(#title:not([hidden])) #banner { visibility: hidden; }
+  body.has-title #alerts, body.has-title #banner { visibility: hidden; }
   /* the last title's four: what stands needs no words */
   #title.many .which, #title.many .proj:disabled .does { display: none; }
   #title.many .proj { padding: 2px 10px; }
@@ -763,8 +765,8 @@ ul.titles b { margin-left: auto; font-variant-numeric: tabular-nums; }
 /* a screen held upright has its alerts in the middle under the HUD: the line stands over the toolbar */
 @media (min-height: 501px) and (max-width: 860px) {
   #steps:has(.goal), #alerts:not(:empty) ~ #steps:has(.goal) { top: auto; bottom: calc(var(--bar, 80px) + 8px); left: 8px; right: 8px; margin: 0 auto; width: fit-content; }
-  body:has(#steps:not([hidden]) .goal):not(:has(.card:not([hidden]))) #banner { bottom: calc(var(--bar, 80px) + 58px); }
-  body:has(#confirmBar:not([hidden])) #steps { visibility: hidden; }
+  body.has-goal:not(.has-card) #banner { bottom: calc(var(--bar, 80px) + 58px); }
+  body.has-confirm #steps { visibility: hidden; }
 }
 #steps .goal.ready { border-color: #ffb300; background: rgba(110, 76, 0, 0.92); }
 
@@ -796,7 +798,7 @@ body.inScreen #alerts, body.inScreen #steps, body.inScreen #banner { visibility:
 }
 
 /* the fireworks go on behind the panel, so its words can be read */
-body:has(#capitalPanel:not([hidden])) #fx { z-index: 19; }
+body.has-capital #fx { z-index: 19; }
 
 /* ---------- the residents' wish: a face and its words, under the line that says what the city saves for ---------- */
 #wish {
@@ -831,8 +833,8 @@ body:has(#capitalPanel:not([hidden])) #fx { z-index: 19; }
 @media (min-height: 501px) and (max-width: 860px) {
   #wish, #steps:not([hidden]) ~ #wish { top: auto; bottom: calc(var(--bar, 80px) + 8px); }
   #steps:not([hidden]) ~ #wish:has(button) { bottom: calc(var(--bar, 80px) + 54px); }
-  body:has(#wish:not([hidden])) #banner, body:has(#steps:not([hidden]) .goal):has(#wish:not([hidden])) #banner { bottom: calc(var(--bar, 80px) + 58px + var(--wish, 0px)); }
-  body:has(#confirmBar:not([hidden])) #wish { visibility: hidden; }
+  body.has-wish #banner, body.has-goal.has-wish #banner#banner { bottom: calc(var(--bar, 80px) + 58px + var(--wish, 0px)); }
+  body.has-confirm #wish { visibility: hidden; }
 }
 /* a low screen */
 @media (max-height: 500px) {
@@ -870,16 +872,16 @@ body.inScreen #wish { visibility: hidden; }
 #legend .tint1 { background: #e3f7fb; }
 #legend .tint2 { background: #ffd23c; }
 #legend .tint3 { background: #ff5a42; }
-body:has(#legend:not([hidden])) #banner { bottom: calc(var(--bar, 100px) + 62px); }
+body.has-legend #banner { bottom: calc(var(--bar, 100px) + 62px); }
 /* the Next title card names one tool more at every title */
 @media (max-height: 500px) { #title .asks p.gives { margin-top: 2px; font-size: 12px; line-height: 1.2; } }
 /* a phone held flat: the strip keeps clear of the first steps */
-@media (max-height: 500px) { body:has(#steps:not([hidden]) ol) #legend { right: calc(306px + env(safe-area-inset-right)); margin-left: 0; } }
+@media (max-height: 500px) { body.has-steps #legend { right: calc(306px + env(safe-area-inset-right)); margin-left: 0; } }
 #steps .land { margin: 0 34px 6px 0; color: #c8d6e3; font-size: 13px; line-height: 1.3; }
 #steps .land b { color: #fff; }
-@media (min-height: 501px) and (max-width: 860px) { body:has(#legend:not([hidden])) #steps:has(.goal) { visibility: hidden; } }
+@media (min-height: 501px) and (max-width: 860px) { body.has-legend #steps:has(.goal) { visibility: hidden; } }
 /* a screen held upright: the strip and the wish would stand in one place; while the strip is there, the map comes first */
-@media (min-height: 501px) and (max-width: 860px) { body:has(#legend:not([hidden])) #wish { visibility: hidden; } }
+@media (min-height: 501px) and (max-width: 860px) { body.has-legend #wish { visibility: hidden; } }
 
 /* the festivals on the hall's card (session F1, ui/festivals.js): one button each, side by side */
 .card .fest { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: rgba(171, 71, 188, 0.2); font-size: 13px; line-height: 1.3; }
@@ -894,7 +896,7 @@ body:has(#legend:not([hidden])) #banner { bottom: calc(var(--bar, 100px) + 62px)
   #info .festBtn { display: block; }
   #info .fest { display: none; }
   #info:has(.festBtn) { width: 470px; }
-  body:has(#info:not([hidden]) .festBtn) #banner { max-width: calc(100vw - 510px); }      /* the message beside this wider card */
+  body.has-festivals #banner { max-width: calc(100vw - 510px); }      /* the message beside this wider card */
   #info .deeds:has(.festBtn) span { font-size: 11.5px; white-space: nowrap; }
   #info:has(.festBtn) { max-height: calc(100vh - var(--hud, 48px) - var(--bar, 80px) - 6px); }      /* under a bar of two lines it needs every pixel */
   #info:has(.festBtn) .upgrade table { line-height: 1.05; }
@@ -931,10 +933,10 @@ body:has(#legend:not([hidden])) #banner { bottom: calc(var(--bar, 100px) + 62px)
 @media (min-height: 501px) and (max-width: 860px) {
   #steps:has(.stall + .goal) { display: flex; flex-direction: column; align-items: center; }
   #steps[hidden] { display: none; }
-  body:has(#steps:not([hidden]) .stall + .goal):not(:has(.card:not([hidden]))) #banner { bottom: calc(var(--bar, 80px) + 104px); }
+  body.has-both:not(.has-card) #banner#banner { bottom: calc(var(--bar, 80px) + 104px); }
 }
 /* a message never lies over ✔ and ✖ */
-body:has(#confirmBar:not([hidden])):not(:has(.card:not([hidden]))) #banner#banner { bottom: calc(var(--bar, 100px) + 80px); }
+body.has-confirm:not(.has-card) #banner#banner { bottom: calc(var(--bar, 100px) + 80px); }
 /* the People card in two columns: a long name takes a second line */
 #people .parts li { gap: 8px; }
 #people .parts span { min-width: 0; overflow-wrap: anywhere; }

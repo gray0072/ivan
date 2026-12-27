@@ -587,6 +587,26 @@ edges.observe($('hud'));
 edges.observe($('toolbar'));
 edges.observe($('alerts'));
 
+// what is open now, as classes of the body (has-card, has-goal …): by them the message, the alerts and the chips make room for each other
+// (styles.css). They change before the next picture, and only when something opens or closes
+const cards = document.querySelectorAll('.card');
+const OPEN = {
+  card: () => [...cards].some((e) => !e.hidden),
+  wayout: () => !$('wayout').hidden,
+  title: () => !$('title').hidden,
+  festivals: () => !$('info').hidden && !!$('info').querySelector('.festBtn'),
+  confirm: () => !$('confirmBar').hidden,
+  legend: () => !$('legend').hidden,
+  wish: () => !$('wish').hidden,
+  capital: () => !$('capitalPanel').hidden,
+  steps: () => !$('steps').hidden && !!$('steps').querySelector('ol'),
+  goal: () => !$('steps').hidden && !!$('steps').querySelector('.goal'),
+  both: () => !$('steps').hidden && !!$('steps').querySelector('.stall + .goal')      // the stall's line with the goal under it
+};
+const shownNow = new MutationObserver(() => { for (const k in OPEN) document.body.classList.toggle('has-' + k, OPEN[k]()); });
+for (const e of [...cards, $('confirmBar'), $('legend'), $('wish'), $('capitalPanel')]) shownNow.observe(e, { attributes: true, attributeFilter: ['hidden'] });
+for (const e of [$('info'), $('steps')]) shownNow.observe(e, { attributes: true, attributeFilter: ['hidden'], childList: true, subtree: true });
+
 // the land behind the menu while there is no saved city: of the kind that is picked there
 function previewCity(kind) { newCity('medium', 7, kind === 'random' ? 'river' : kind); preview = true; }
 Screens.onMap = (kind) => { if (preview) { previewCity(kind); refreshStats(); focusCamera(); } };

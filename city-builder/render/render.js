@@ -358,15 +358,19 @@ const Renderer = (() => {
   }
 
   // The building that is meant (under the mouse, in the Bulldozer's way, or whose card is open): its picture is lit, as far as it
-  // can be seen. The lit picture is a canvas of its own, made again when the building, the zoom or the city changes
+  // can be seen. The lit picture is a canvas of its own, made again when the building, the zoom or what stands in front of it changes
   const LIT = { hand: 'rgba(255,255,255,0.42)', open: 'rgba(255,235,59,0.4)', bulldoze: 'rgba(255,87,34,0.62)' };
-  const litNow = {};                                    // how → { img, key, o, ox, oy, s }
+  const litNow = {};                                    // how → { img, rev, o, front: the objects before it, ox, oy, s }
   function drawLit(b, how) {
     const o = Scene.objectOf(b);
     if (!o || !inView(o.x0, o.y0, o.x1, o.y1)) return;
-    const e = standing(o), key = [b.id, e.s, run.rev].join();
+    const e = standing(o);
     let lit = litNow[how];
-    if (!lit || lit.key !== key || lit.o !== o) {
+    const same = !!lit && lit.o === o && lit.s === e.s;
+    // (a new look makes a new object, render/scene.js)
+    const front = same && lit.rev === run.rev ? lit.front : Scene.inFront(o.x, o.y, o.x0, o.y0, o.x1, o.y1).filter((q) => q !== o);
+    if (same && front.length === lit.front.length && front.every((q, i) => q === lit.front[i])) lit.rev = run.rev;
+    else {
       const img = lit ? lit.img : document.createElement('canvas'), g = img.getContext('2d');
       img.width = e.img.width; img.height = e.img.height;
       g.drawImage(e.img, 0, 0);
@@ -376,8 +380,8 @@ const Renderer = (() => {
       // what stands in front stays in front
       g.globalCompositeOperation = 'destination-out';
       g.setTransform(e.s, 0, 0, e.s, (e.ox - (o.x - o.y) * TILE_HW) * e.s, (e.oy - (o.x + o.y) * TILE_HH) * e.s);
-      for (const q of Scene.inFront(o.x, o.y, o.x0, o.y0, o.x1, o.y1)) if (q !== o) drawSprite(g, standing(q), q.x, q.y);
-      lit = litNow[how] = { img, key, o, ox: e.ox, oy: e.oy, s: e.s };
+      for (const q of front) drawSprite(g, standing(q), q.x, q.y);
+      lit = litNow[how] = { img, rev: run.rev, o, front, ox: e.ox, oy: e.oy, s: e.s };
     }
     drawSprite(c, lit, o.x, o.y);
   }
