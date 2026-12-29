@@ -20,4 +20,4 @@ Super mode: the coordinator starts agents (at most four at a time), merges, chec
 
 syntax · `sim-check.js` (physics and determinism) · `balance.js --quick` (pass shares) · i18n · icons · `sw-build --check` · `readme-games --check`.
 
-Every heavy command goes through `bash hill-courier/tools/cpu8.sh <command>`: it binds the command and its children to logical processors 0–7.
+Every heavy command goes through `bash hill-courier/tools/cpu4.sh <command>`: it binds the command and its children to logical processors 0–3.
