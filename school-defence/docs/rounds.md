@@ -37,6 +37,21 @@ Goal: a child of 8–12 plays all 30 days with pleasure and shows the game to a 
 
 Not to be lost (the same playtest): the humour, the look and the intro, the gentle first day with "a new thing, then its answer".
 
+| Finding (playtest 2b: days 15–30 at f22a7346) | Criterion | State |
+|---|---|---|
+| A tap on a boss's face or body opens the card of the post under it: only 9–15 of 27 taps give a stone; the finale can be lost while tapping the Mayor | 2 | 5c, before the release |
+| The Mayor's balloons: the hint says to stone them, 2 of 8 can be hit | 2 | 5c, before the release |
+| A boss that gets in takes all lives: said nowhere; the lost screen then blames a bucket in another lane | 2 | 5c, before the release |
+| Easy: zombies and bosses have more health than on Medium on 25 of 30 days (`easy` in data/days.js up to 1.5) | 3 | 5d, before the release |
+| Day 15 is a wall without desks in front of the boss; the trick is never shown | 2 | 5c: a hint |
+| The cure lasts 12–13 s and nearly nobody but the Mayor is left to cure | 1 | 5d: a crowd at dawn |
+| Day 28: two minutes without a decision after everything is spent | 1 | 5d |
+| The Circus's target lies under the posts, the flying one is lost in the foam | 2 | 5c |
+| Rebuilding a barricade (275) is out of reach when it is needed | 3 | 5d |
+| The card with the masteries covers three lanes while the game goes on; "1 stars short" | 2 | 5c |
+
+Not to be lost (2b): the picture stays clear in chaos (the stone sign with its ring, the eyes in the dark, the red lane), the jokes everywhere, the ending.
+
 ## Rounds
 
 | N | Changed | Before → after | Accepted |
