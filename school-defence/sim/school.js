@@ -1,0 +1,61 @@
+'use strict';
+
+// School Defence — the school: barricades, their repair, the lives (SPEC › The school).
+
+function barricadeAt(lane) { return S.barricades[lane]; }
+
+// health bought for one part: a broken barricade costs more, the Workshop makes it cheaper
+function repairRate(b) { return REPAIR_HP / (b.broken ? REBUILD_FACTOR : 1) / upgradeValue('repair', 1); }
+function repairPrice(lane) {
+  const b = S.barricades[lane];
+  return b ? Math.ceil((b.hpMax - b.hp) / repairRate(b) - 1e-9) : 0;
+}
+
+// repairs as much as the parts allow
+function repair(lane) {
+  if (!S || S.result) return refuse('The day is over');
+  const b = S.barricades[lane];
+  if (!b || !S.lanes.includes(lane)) return refuse('Nobody comes this way today');
+  const price = repairPrice(lane);
+  if (price <= 0) return refuse('This barricade is whole');
+  if (S.parts < 1) return refuse('{n} parts short', { n: price });
+  const spent = Math.min(price, S.parts);
+  S.parts -= spent;
+  b.hp = Math.min(b.hpMax, b.hp + spent * repairRate(b));
+  b.broken = false;
+  S.stats.repairs++;
+  GameEvents.emit('repair', { lane });
+  return { ok: true, spent };
+}
+
+function damageBarricade(b, damage) {
+  if (b.broken) return;
+  b.hp = Math.max(0, b.hp - damage);
+  if (b.hp <= 0) { b.broken = true; GameEvents.emit('barricadeBreak', { lane: b.lane }); }
+}
+
+// a share of the lost health comes back (a break, the Craft teacher)
+function mendBarricade(b, share) {
+  b.hp = Math.min(b.hpMax, b.hp + b.hpMax * share);
+  if (b.hp > 0) b.broken = false;
+}
+
+// a zombie is inside: a life is lost, a boss takes them all; the mop sweeps the first one out
+function zombieThrough(z) {
+  z.gone = true;
+  if (S.mopLeft > 0 && !z.boss) { S.mopLeft--; GameEvents.emit('mop', { z }); return; }
+  S.stats.through[z.lane]++;
+  S.lives = z.boss ? 0 : Math.max(0, S.lives - 1);
+  GameEvents.emit('through', { z, lane: z.lane, lives: S.lives });
+  if (S.lives > 0) slamDoor(z.lane);
+}
+
+// After a zombie got in the door is slammed: the others in the lane fly back and the barricade is half whole again. So a
+// broken lane costs lives one by one and leaves time to mend it, instead of losing the day in a few seconds.
+function slamDoor(lane) {
+  const b = S.barricades[lane];
+  b.hp = Math.max(b.hp, b.hpMax * SLAM_BARRICADE);
+  b.broken = false;
+  GameEvents.emit('slam', { lane });
+  for (const z of S.zombies) if (inLane(z, lane) && z.x < SLAM_REACH) pushZombie(z, SLAM_PUSH);
+}

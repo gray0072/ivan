@@ -1,0 +1,98 @@
+'use strict';
+
+// School Defence — the tuning of the rules: the field, time, the hero, parts, barricades, areas, weather, difficulty.
+// What belongs to one post, zombie, teacher, upgrade or day is in data/. Units: cells, seconds, health points
+// (spec/contracts.md › Units). What each knob does to the balance: docs/balance.md.
+
+// ── the field ──
+const LANES = 5;                 // lanes, 0 at the top
+const COLS = 9;                  // cells in a lane, col 0 beside the barricade
+const BUILD_COLS = 8;            // posts stand in col 0…7
+const SPAWN_X = 9.6;             // where a zombie enters
+const TARGET_X = 9.2;            // posts reach a zombie from here on
+const BARRICADE_X = 0.25;        // where a zombie stops at a barricade
+const THROUGH_X = -0.35;         // past this it is in the school
+
+// ── time ──
+const SIM_DT = 1 / 30;           // a step of the sim, s
+const KO_TIME = 1.2;             // a knocked-out zombie stays this long for the drawing, s
+const INCOMING_TIME = 3;         // a zombie's shadow shows at the gate this long before it enters, s
+const WAVE_BREAK = 15;           // the break after a wave's last zombie entered, s
+
+// ── parts ──
+const EARLY_BONUS = 2;           // parts for each second of a break given up by "Next wave now"
+const WAVE_BONUS = 25;           // parts for a wave with no zombie left
+const SELL_SHARE = 0.7;          // of everything spent on a post, times the share of health it has left
+const REPAIR_HP = 4;             // health of a barricade repaired for one part
+const REBUILD_FACTOR = 2;        // a broken barricade costs this many times more
+const BARRICADE_HP = 200;        // without upgrades
+const SLAM_PUSH = 4;             // a zombie got in: the door is slammed, the others in its lane fly back this many cells
+const SLAM_REACH = 6;            // … those nearer than this many cells
+const SLAM_BARRICADE = 1;        // … and a cupboard is pushed in front of the door: this share of the barricade is back
+
+// ── the hero ──
+const STONE_DMG = 5;             // light damage of a stone
+const STONE_FLIGHT = 0.25;       // s from the roof to the zombie
+const HERO_RELOAD = 0.5;         // s between two stones
+const STUMBLE_IMMUNE = 2;        // s after a stumble in which a zombie cannot stumble again
+const BOSS_STUMBLE = 0.3;        // s a boss stumbles
+const BOSS_STUN = 0.33;          // the share of a stun that works on a boss
+const RICOCHET_FLIGHT = 0.15;    // s of the bounce to the next zombie
+const TAP_RADIUS = 28;           // CSS px around a zombie in which a tap counts
+
+// ── posts and hits ──
+const LIGHT_VS_ARMOUR = 0.5;     // light hits on armour
+const SHOT_SPEED = 9;            // cells a second of a straight shot
+const SHOT_HIT = 0.3;            // cells: a straight shot hits a zombie this near
+const LOB_TIME = 0.9;            // s a lobbed shot is in the air
+const DROP_TIME = 0.45;          // s a book falls
+const AREA_LANE = 0.75;          // a lane counts as this many cells in a round area
+const WET_TIME = 5;              // s a splashed zombie stays wet
+const SLIP_TIME = 1.5;           // s a slip lasts
+const LEVEL_PRICE = [0, 0.6, 1]; // of the post's price: level 2, level 3
+const MASTERY_PRICE = 1.5;       // of the post's price
+
+// ── zombies ──
+const BANG_PERIOD = 1;           // s between two bangs; one bang does a second's worth of the zombie's `bang`
+const SPEED_SPREAD = 0.06;       // zombies of a kind differ in speed by up to this share
+const JUMP_TIME = 0.8;           // s a pole jump lasts
+const JUMP_HEIGHT = 0.9;         // cells
+const JUMP_LAND = 0.2;           // cells behind the post where it lands
+const SIGN_DOWN_TIME = 2;        // s a sign stays down after a stone
+const LURE_SPEED = 4;            // zombies hurry to the soup this many times faster
+const LURE_NEAR = 0.3;           // cells from the pot where they eat
+
+// ── weather ──
+const PUDDLE_SPEED = 0.7;        // walking through a puddle
+const RAIN_CHALK = 0.75;         // damage of soggy chalk
+const NIGHT_LIGHT = 4;           // columns lit from the school at night
+const POST_LIGHT = 1;            // cells lit around a post at night
+
+// ── the campaign: what opens when (posts and teachers say it in data/) ──
+const DAY_COUNT = 30;
+const LEVEL_DAYS = [1, 2, 8];    // the first day of level 1, 2, 3
+const MASTERY_DAY = 16;
+const UPGRADES_DAY = 3;          // the Upgrades board (after day 2)
+const LOADOUT_POSTS_DAY = 16, LOADOUT_POSTS = 6;
+const LOADOUT_TEACHERS_DAY = 15, LOADOUT_TEACHERS = 3;
+
+// ── special days ──
+const BELT_PERIOD = 6;           // day 7: s between two boxes on the belt
+const BELT_MAX = 6;              // cards waiting at most
+const BELT_START = 5;            // cards waiting when the day begins
+const SLING_RELOAD = 0.5;        // day 14: the hero's reload,
+const SLING_BASE = 12;           //         everybody gets the same slingshot, of this damage
+const SLING_DAMAGE = 4;          //         times this;
+const SLING_TEACHERS = 0.5;      //         and the teachers' cooldowns, times this
+
+// ── cheats ──
+const CHEAT_PARTS = 500;
+
+// ── difficulty ──
+// hp: the zombies' health, count: how many come in a wave, parts: the starting parts, stumble: s,
+// freeRepair: the share of a barricade repaired in a break, firstWave: s until it comes by itself (0: it waits)
+const DIFFICULTY = {
+  easy:   { hp: 0.8,  count: 0.85, lives: 10, parts: 1.2, stumble: 1.5, freeRepair: 0.3, firstWave: 0 },
+  medium: { hp: 1,    count: 1,    lives: 7,  parts: 1,   stumble: 1,   freeRepair: 0.1, firstWave: 0 },
+  hard:   { hp: 1.35, count: 1.15, lives: 5,  parts: 0.9, stumble: 0.8, freeRepair: 0,   firstWave: 30 }
+};

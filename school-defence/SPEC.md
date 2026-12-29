@@ -88,7 +88,7 @@ The day is not saved in the middle: leaving it loses it.
 
 ## Parts
 
-The only resource inside a day, drawn as a nut and bolt. A day gives `START_PARTS` (150 on day 1, more later, in `data/days.js`). A knocked-out zombie drops parts (they fly to the counter by themselves, no tap). A wave cleared pays `WAVE_BONUS` 25. Parts do not carry over to the next day.
+The only resource inside a day, drawn as a nut and bolt. A day gives its starting parts (`parts` in `data/days.js`: 100 on day 1, 270–290 in week 2). A knocked-out zombie drops parts (they fly to the counter by themselves, no tap). A wave cleared pays `WAVE_BONUS` 25. Parts do not carry over to the next day.
 
 Spent on: building a post, upgrading a post, repairing a barricade.
 
@@ -98,7 +98,7 @@ Spent on: building a post, upgrading a post, repairing a barricade.
 - **A click or a tap on a zombie** throws a stone at it. The stone always reaches the zombie it was thrown at (it follows it, `STONE_FLIGHT` 0.25 s). The zombie **stumbles**: it stops for `STUMBLE_TIME` 1.0 s and takes `STONE_DMG` 5. Then it cannot stumble again for `STUMBLE_IMMUNE` 2 s, so one zombie cannot be held forever.
 - The hero reloads in `HERO_RELOAD` 0.5 s. **Holding** the finger or the button keeps throwing at the zombie nearest to it.
 - A touch counts within `TAP_RADIUS` (a 44 px circle at least) of a zombie; of several, the one nearest the school.
-- **A stone interrupts**: a Jumper drops its pole, a Balloon zombie's balloon pops, a Sign-bearer lowers the sign for 2 s, a Shouter is quiet for 4 s, a Football player's charge ends, a boss's move that is being prepared is cancelled.
+- **A stone interrupts**: a Jumper drops its pole (in the air it falls back in front of the post), a Balloon zombie's balloon pops, a Sign-bearer lowers the sign for 2 s, a Shouter is quiet for 4 s, a Football player's charge ends, a boss's move that is being prepared is cancelled.
 - The hero is never attacked and does not move.
 
 Bought with stars, in this order (each needs the one before):
@@ -119,11 +119,11 @@ A post takes one cell. To build: pick a card in the bottom bar, then tap a free 
 
 | # | Post | Opens | Price | What it does (level 1) | Health |
 |---|---|---|---|---|---|
-| 1 | **Chalk Thrower** | day 1 | 50 | A straight light shot at the first zombie in its lane: 20 damage, 1 a second | 100 |
+| 1 | **Chalk Thrower** | day 1 | 50 | A straight light shot at the first zombie in its lane: 20 damage every 1.8 s | 100 |
 | 2 | **Desk Wall** | day 3 | 40 | Blocks the lane. Does not shoot | 400 |
 | 3 | **Water Balloon Catapult** | after day 5 | 125 | A lobbed splash every 3 s: 40 damage within 1 cell (the lanes beside too). Hit zombies are **wet** for 5 s | 100 |
 | 4 | **Soapy Floor** | day 8 | 30 | A floor, not a block: zombies on it walk at half speed; Runners and charging zombies slip (a stumble of 1.5 s, once each). Cannot be attacked | — |
-| 5 | **Ball Launcher** | day 11 | 100 | Tennis balls: 8 light damage, 4 a second. Good against the fast and the many | 100 |
+| 5 | **Ball Launcher** | day 11 | 100 | Tennis balls: 8 light damage, 3.5 a second. Good against the fast and the many | 100 |
 | 6 | **Book Tower** | day 13 | 150 | Drops an encyclopedia on a zombie within 3 cells ahead: 120 heavy damage every 2.5 s. Too tall to jump over | 200 |
 | 7 | **Static Generator** | day 16 | 175 | A zap every 2 s that jumps to 3 zombies within 2 cells, in any lane: 30 each, twice as much on a wet zombie. Lights the cells around it at night | 100 |
 | 8 | **School Band** | day 18 | 150 | Every 6 s a wave of sound 3 cells ahead in its lane and the two beside it: pushes back 1 cell, 15 damage | 100 |
@@ -132,7 +132,7 @@ A post takes one cell. To build: pick a card in the bottom bar, then tap a free 
 
 ### Levels and masteries
 
-A tap on a post opens its card. **Level 2** (from day 2, 60 % of the price) and **level 3** (from day 8, 100 % of the price) each add about 40 % to its damage or health and change its look. At level 3 the post takes **one of two masteries** (from day 16, 150 % of the price); the choice cannot be changed, only by selling the post. **Sell** returns 70 % of everything spent on it.
+A tap on a post opens its card. **Level 2** (from day 2, 60 % of the price) and **level 3** (from day 8, 100 % of the price) each add about half to its damage or health and change its look. At level 3 the post takes **one of two masteries** (from day 16, 150 % of the price); the choice cannot be changed, only by selling the post. **Sell** returns 70 % of everything spent on it, times the share of health it has left (so selling is not a repair).
 
 | Post | Mastery A | Mastery B |
 |---|---|---|
@@ -156,7 +156,7 @@ Free abilities on a cooldown. Tap the teacher's button, then the place on the fi
 | 1 | **Chemistry teacher** | day 4 | **Sticky solution** — a flask breaks into a puddle 1.5 cells around: zombies in it walk 60 % slower, for 8 s | 30 s |
 | 2 | **Craft teacher** | after day 7 | **Quick repair** — pick a lane: its barricade and every post in it are whole again | 45 s |
 | 3 | **PE teacher** | after day 10 | **Burst ball** — a ball pumped too hard bursts where it lands: 80 damage and a stun of 3 s within 1.5 cells | 35 s |
-| 4 | **Cook** | after day 14 | **Soup pot** — a pot of soup on a cell: zombies within 3 cells in that lane and the two beside it walk to it and eat for 6 s. Bosses do not care | 50 s |
+| 4 | **Cook** | after day 14 | **Soup pot** — a pot of soup on a cell: zombies within 3 cells in that lane and the two beside it hurry to it (four times as fast) and eat until the 6 s are over. Bosses do not care | 50 s |
 | 5 | **Physics teacher** | after day 20 | **Power surge** — posts within 1.5 cells work twice as fast for 8 s | 45 s |
 | 6 | **Head teacher** | after day 25 | **School bell** — every zombie on the field covers its ears: a stumble of 3 s and a step back of 1 cell | 90 s |
 
@@ -165,7 +165,7 @@ Each teacher has two upgrades on the Upgrades board (2 and 3 stars): the first m
 ## The school
 
 - **A barricade** closes each lane at the school wall: `BARRICADE_HP` 200 (desks). Zombies stop at it and bang. A tap on a damaged barricade repairs it for `REPAIR_PRICE` 1 part per 4 health (the card shows the price; the button repairs as much as the parts allow). A broken barricade is rebuilt for twice that price.
-- **Lives.** A zombie that walks through a broken barricade gets into the school: one life is lost (a boss takes all of them), and the zombie is gone. The lives are full again every day.
+- **Lives.** A zombie that walks through a broken barricade gets into the school: one life is lost (a boss takes all of them), and the zombie is gone. Then **the door is slammed**: the other zombies in that lane nearer than `SLAM_REACH` 6 cells fly back `SLAM_PUSH` 4 cells and the barricade is whole again (a cupboard in front of the door). So a broken lane costs lives one by one and leaves time to mend it. The lives are full again every day.
 - **Fortifying** is done between days, with stars (below): stronger barricades, more lives, the caretaker's mop.
 
 ## Zombies
@@ -174,18 +174,18 @@ Speed is in cells a second. "Bang" is damage a second to a post or a barricade.
 
 | Zombie | From | Health | Speed | Bang | Parts | What is special | What stops it |
 |---|---|---|---|---|---|---|---|
-| **Walker** | day 1 | 100 | 0.20 | 20 | 10 | Nothing | Anything |
-| **Runner** (in a tracksuit) | day 3 | 60 | 0.45 | 15 | 10 | Fast | The stone, Soapy Floor, Ball Launcher |
-| **Bucket-head** | day 6 | 100 + 150 armour | 0.20 | 20 | 20 | A bucket on the head: light hits do half | Books, the catapult, the Magnet |
-| **Jumper** (with a pole) | day 8 | 90 | 0.35, then 0.20 | 20 | 15 | Jumps over the first post it meets | The stone (drops the pole), Soapy Floor, a tall post |
-| **Sign-bearer** | day 9 | 120 + a sign of 200 | 0.18 | 20 | 20 | A road sign in front stops straight shots | Lobbed hits, the zap, the stone (lowers the sign) |
-| **Piggyback** | day 11 | 160, then 40 | 0.18, then 0.50 | 15 | 15 + 5 | Carries a small zombie that runs on when the big one is knocked out | Splash, the stone for the small one |
-| **Big Guy** | day 12 | 500 | 0.12 | 40 | 40 | Slow, strong, hard to knock out | Books, a wall and many shooters, the solution |
-| **Balloon zombie** | day 17 | 70 | 0.25 | 20 | 15 | Floats over posts, walls and floors; straight shots miss; lands inside the school | The stone (pops the balloon: it falls and walks), the zap, the drone |
-| **Rubber suit** | day 18 | 220 | 0.20 | 20 | 25 | Cannot be slowed or made wet, never slips; the zap does half | Plain damage: chalk, balls, books |
-| **Shouter** (with a megaphone) | day 19 | 150 | 0.20 | 15 | 30 | Zombies within 1.5 cells walk 40 % faster | The stone (quiet for 4 s), knock it out first |
-| **Football player** | day 22 | 250 + 100 armour | 0.60, then 0.22 | 30 | 30 | Charges; the first thing it runs into takes 150 at once | The stone, Soapy Floor, Super glue (end the charge), a wall |
-| **Cart pusher** | day 23 | 200 + a cart of 300 | 0.25 | 20 | 35 | The cart flattens the first post it reaches, then is left behind | Lockers, Super glue, splash and zap past the cart |
+| **Walker** | day 1 | 100 | 0.20 | 20 | 5 | Nothing | Anything |
+| **Runner** (in a tracksuit) | day 3 | 70 | 0.45 | 15 | 5 | Fast; runs round posts, only a wall (Desk Wall, Book Tower) stops it | A wall, the stone, Soapy Floor, Ball Launcher |
+| **Bucket-head** | day 6 | 100 + 170 armour | 0.20 | 20 | 10 | A bucket on the head: light hits do half | Books, the catapult, the Magnet |
+| **Jumper** (with a pole) | day 8 | 110 | 0.35, then 0.20 | 20 | 8 | Jumps over the first post it meets | The stone (drops the pole), Soapy Floor, a tall post |
+| **Sign-bearer** | day 9 | 120 + a sign of 250 | 0.18 | 20 | 10 | A road sign in front stops straight shots (the whole damage goes to the sign) | Lobbed hits, the zap, the stone (lowers the sign) |
+| **Piggyback** | day 11 | 200, then 40 | 0.18, then 0.50 | 15 | 8 + 3 | Carries a small zombie that runs on (round posts, like a Runner) when the big one is knocked out | Splash knocks out both, the stone for the small one |
+| **Big Guy** | day 12 | 650 | 0.12 | 40 | 25 | Slow, strong, hard to knock out | Books, a wall and many shooters, the solution |
+| **Balloon zombie** | day 17 | 70 | 0.25 | 20 | 8 | Floats over posts, walls and floors; straight shots miss; lands inside the school | The stone (pops the balloon: it falls and walks), the zap, the drone |
+| **Rubber suit** | day 18 | 220 | 0.20 | 20 | 12 | Cannot be slowed or made wet, never slips; the zap does half | Plain damage: chalk, balls, books |
+| **Shouter** (with a megaphone) | day 19 | 150 | 0.20 | 15 | 15 | Zombies within 1.5 cells walk 40 % faster | The stone (quiet for 4 s), knock it out first |
+| **Football player** | day 22 | 250 + 100 armour | 0.60, then 0.22 | 30 | 15 | Charges; the first thing it runs into takes 150 at once | The stone, Soapy Floor, Super glue (end the charge), a wall |
+| **Cart pusher** | day 23 | 200 + a cart of 300 | 0.25 | 20 | 18 | The cart flattens the first post it reaches, then is left behind | Lockers, Super glue, splash and zap past the cart |
 
 ## Bosses
 
@@ -193,8 +193,8 @@ A boss comes with the last wave of every fifth day. It has a health bar at the t
 
 | Day | Boss | Health | What it does | The lesson |
 |---|---|---|---|---|
-| 5 | **The Strongman** | 1 500 | Walks slowly down a lane; every 8 s throws a dumbbell at the nearest post (100 damage) | Put all the fire in one lane; walls and repairs |
-| 10 | **The School Bus** | 2 500 | Stops at the gate across two lanes and lets out 4 zombies every 12 s; honks and moves to other lanes every 30 s. At 0 the driver (a Big Guy) climbs out | Splash on a pack; a defence in every lane |
+| 5 | **The Strongman** | 1 500 | Walks slowly down a lane; every 8 s lifts a dumbbell for 1.4 s and throws it at the nearest post in any lane (100 damage); a stone while it is up makes him drop it, the next one comes after 5 s | Put all the fire in one lane; walls and repairs |
+| 10 | **The School Bus** | 2 500 | Stops at the gate across two lanes and lets out 4 zombies every 12 s; honks and moves to other lanes every 30 s (a stone while it honks makes it stay; next try after 15 s). After 100 s it loses patience and rolls slowly to the school, so the day always ends. At 0 the driver (a Big Guy) climbs out | Splash on a pack; a defence in every lane |
 | 15 | **The Rock Star** | 3 000 | Walks with a crowd of Runners. Every 10 s lifts the guitar for 1.5 s, then plays: the posts in three lanes stop for 4 s and every zombie is 50 % faster for 4 s | A stone while the guitar is up cancels the chord |
 | 20 | **The Digger** | 4 000 + 1 000 armour | A zombie builder in a small digger: picks up and throws away the first post it reaches, hits a barricade for 100 a second, covers itself with the bucket from straight shots | Heavy and lobbed hits, the Magnet, the Burst ball |
 | 25 | **The Circus** | 3 500 | The Ringmaster stands at the gate and sends acrobats (Jumpers), a stilt-walker that steps over low posts, and fires a zombie from a cannon over the whole field | A stone knocks the flying one down early; tall posts; the drone |
@@ -275,8 +275,8 @@ Day 26 is many fast zombies in short waves (Runners, Football players, Shouters)
 
 ### The special days
 
-- **Day 7 · Delivery day.** Parents throw boxes over the fence: post cards come on a belt, one every 4 s, six at most waiting. Building from the belt is free; the bottom bar has no prices. Parts still drop, for upgrades and repairs.
-- **Day 14 · Slingshot day.** No new posts: a few walls and soapy floors stand ready. The hero reloads twice as fast and hits four times as hard; the teachers' cooldowns are halved.
+- **Day 7 · Delivery day.** Parents throw boxes over the fence: post cards come on a belt, five at the start and then one every 6 s, six at most waiting. Building from the belt is free; the bottom bar has no prices. Parts still drop (a quarter of the usual), for upgrades and repairs.
+- **Day 14 · Slingshot day.** No new posts: a few walls and soapy floors stand ready. Everybody gets the same slingshot (12), the hero reloads twice as fast and hits four times as hard (48; the other hero upgrades work); zombies drop nothing; the teachers' cooldowns are halved.
 - **Day 21 · Blackout.** Night with the school's light off: only posts, the lamps and five free **lantern** cards (a lantern lights 2 cells around it) show the yard.
 - **Day 28 · The last supplies.** 1 500 parts at the start; zombies drop nothing and waves pay nothing. Plan the whole day before it starts.
 
@@ -304,7 +304,7 @@ Day 26 is many fast zombies in short waves (Runners, Football players, Shouters)
 
 | | Easy | Medium | Hard |
 |---|---|---|---|
-| Zombies' health | × 0.8 | × 1 | × 1.25 |
+| Zombies' health | × 0.8 | × 1 | × 1.35 |
 | Zombies in a wave | × 0.85 | × 1 | × 1.15 |
 | Lives | 10 | 7 | 5 |
 | Starting parts | × 1.2 | × 1 | × 0.9 |
@@ -358,7 +358,7 @@ Each shows a banner and marks the day as cheated (no stars saved, the next day n
 
 ## Testing
 
-- **The rules run without a screen** (`sim/` does not draw): `tools/day-bot.js` plays a day in Node with a policy and prints the result — *nothing* (builds nothing: must lose every day from day 2), *simple* (the cheapest shooters, lane by lane: must win days 1–10 on Easy), *good* (walls, mixed posts, teachers on packs, stones on the nearest zombie: must win every day on Medium with the stars a player has by then). Run for all 30 days after every change to the numbers.
+- **The rules run without a screen** (`sim/` does not draw): `tools/day-bot.js` plays a day in Node with a policy and prints the result — *nothing* (builds nothing: must lose every day from day 2), *simple* (the cheapest shooters, lane by lane: must win days 1–10 on Easy), *good* (walls, mixed posts, teachers on packs, stones on the nearest zombie: must win every day on Medium with the stars a player has by then). Run for all 30 days after every change to the numbers; the goals and the table are in [docs/balance.md](docs/balance.md).
 - **The look:** `tools/art-sheet.html` (opened from `file://`) draws every figure in every act and level and a battle frame; `node --experimental-websocket tools/cdp.js school-defence/tools/art-shots.js <out-dir>` takes the pictures, checks that no figure throws or changes the context and measures 40 zombies and 25 posts. Run after every change in `art/`.
 - **The screens** are looked at on states set by hand, `tools/fixtures.js` (it also has small stand-ins for the rules, the art and the render; a real file replaces its stand-in): `tools/ui-shots.js` takes every screen at four sizes, `tools/overlap-check.js` finds cut texts, overlaps and small tap targets in three languages and plays the way from the start screen to a first post by real taps (0 problems expected; run it after every change of a screen or a text), `tools/sound-check.js` measures every sound, `node tools/names-check.js` counts the funny names. **The jokes:** `node tools/jokes-check.js` checks the pools, lengths, forbidden words, word forms and every award (`--list ru` prints all the lines for a reader), `tools/bubbles-check.js` the places and the clock of the bubbles in the browser. In the console of such a page: `Fixtures.open('battle-boss')`.
 - In the browser (`tools/cdp.js`): `startDay(n, difficulty)` starts a day; `Shift+9` opens everything.
@@ -408,7 +408,9 @@ school-defence/
 │                       calendar, briefing, results (with the pause), upgrades, cards; hud (with the repair
 │                       buttons), bar, postcard, field (taps on the yard), notify (banners, refusals, hints), sounds,
 │                       bubbles (what a zombie mumbles and a teacher says)
-├── tools/              day-bot.js, fixtures.js, ui-shots.js, overlap-check.js, sound-check.js, names-check.js,
+├── docs/balance.md     the goals of the balance, the bot's table, what each knob does
+├── tools/              sim-load.js (the logic in Node), day-bot.js, sim-check.js, texts-check.js, run-order.sh (all checks),
+│                       fixtures.js, ui-shots.js, overlap-check.js, sound-check.js, names-check.js,
 │                       jokes-check.js, bubbles-check.js, art-sheet.html / .js / .css, art-shots.js, showcase-slides.js
 └── READMEs, icons, manifest.webmanifest, sw.js, update.js, screenshot.png, docs/showcase.gif
 ```

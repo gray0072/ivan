@@ -12,6 +12,7 @@
 - **Performance:** the reference phone is a Poco X3 Pro, 60 fps with 40 zombies; cache what does not move.
 - **Worktree:** first check that `git log -1` is the commit your task names. Do not bump `?v=N` of existing files and do not rebuild `sw.js` (the coordinator does it at the merge; a new file gets `?v=1`). Do not edit the status line of `SPEC.md`. Stop only programs you started.
 - **Checks before the commit:** `bash school-defence/tools/run-order.sh` (once it exists) and those of your task.
+- **Time of the checks:** run all of them, as often as before, but never one after another when they do not depend on each other: `run-order.sh` starts them together. Split a long one of your own into parts (days, seeds, screens) over 4–6 processes, not more: other agents use the same computer. A script you write to check or measure something ends in about a minute, unless a reliable answer needs longer (say so in its header). Browser runs stay one at a time (the lock of `tools/cdp.js`): use its `tab()` for parts that can go together.
 - **Docs:** a rule or a number you had to change goes into `SPEC.md` in the same change (not into `SPEC_RU.md`).
 - **Commit** in your worktree, one subject line "School Defence: session <id> - …"; no body, no trailers, no mention of Claude. Stage your files by name, never `-A`. Do not push.
 - Fewer things done well beat many half done; what you could not do goes into the report.

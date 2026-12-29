@@ -86,6 +86,8 @@ Progress.finish(p, S) → { newBest, reward }     // after a won day; does nothi
 Progress.vaccine(p) → 0…1
 ```
 
+As built in 1a: `S.stats` also counts `soaked slipped stumbles repairs builds balloonsPopped hats usedTeachers { id: n } longestStand`. More functions: `earlyBonus()` (parts for calling the wave now; the UI's name `earlyWaveBonus` goes away), `heroStats()`, `teacherStats(id)` (both only on a running day), `upgradePrice(post)`, `Progress.best(p, day)`, `Progress.dayZombies(day)`, `Progress.loadout(p, day, pick)`; `p.allOpen` and `p.extraStars` for the cheats, never saved. `OPENS` holds the names and texts of what opens and is neither a post nor a teacher (`stone repair level2 level3 upgrades pick3 pick6 masteries`); `UPGRADES.*.gives` is a line with figures, shown with `tr(u.gives, u)`; days may have `drops waveBonus breakTime boxes prebuilt lanterns dusk`. A throw while reloading returns `why: ''`. The bus: `flags.wide` (its lane and the next), `phase` 1 driving in, 2 parked, 3 driving off, 4 rolling to the school. New kinds are added in the tables `ZOMBIE_MOVES`, `POST_ACTS`, `TEACHER_ACTS`.
+
 ## Data
 
 ```js
@@ -111,7 +113,7 @@ As built in 1c: `Hud.field() → { x, y, w, h }`, the free rectangle of the yard
 
 ## Events (`GameEvents.emit(type, data)`)
 
-`dayStart {}` · `waveStart { wave, last }` · `waveClear { wave, bonus }` · `breakStart { left }` · `bossCome { z }` · `bossCast { z, move }` · `bossCancel { z }` · `dayEnd { won, stars }` · `spawn { z }` · `shoot { post, shot }` · `stone { shot }` · `hit { z, damage, kind, x, y, lane }` · `armourBreak { z, what }` · `stumble { z }` · `interrupt { z, what }` · `slip { z }` · `push { z }` · `ko { z, parts }` · `cured { z }` · `jump { z }` · `bang { target: post | barricade, z }` · `build { post }` · `upgrade { post }` · `sell { post, parts }` · `postFall { post }` · `repair { lane }` · `barricadeBreak { lane }` · `through { z, lane, lives }` · `mop { z }` · `teacher { id, lane, x, r }` · `teacherReady { id }` · `splash { lane, x, r, kind }` · `zap { points: [{ lane, x, y }] }` · `parts { n, lane, x }`
+`dayStart {}` · `waveStart { wave, last }` · `waveClear { wave, bonus }` · `breakStart { left }` · `bossCome { z }` · `bossCast { z, move }` · `bossCancel { z }` · `dayEnd { won, stars }` · `spawn { z }` · `shoot { post, shot }` · `stone { shot }` · `hit { z, damage, kind, x, y, lane }` · `armourBreak { z, what }` · `stumble { z }` · `interrupt { z, what }` · `slip { z }` · `push { z }` · `ko { z, parts }` · `cured { z }` · `jump { z }` · `bang { target: post | barricade, z }` · `build { post }` · `upgrade { post }` · `sell { post, parts }` · `postFall { post }` · `repair { lane }` · `barricadeBreak { lane }` · `through { z, lane, lives }` · `slam { lane }` (after it the door slams: the zombies near it fly back, the barricade is whole) · `mop { z }` · `teacher { id, lane, x, r }` · `teacherReady { id }` · `splash { lane, x, r, kind }` · `zap { points: [{ lane, x, y }] }` · `parts { n, lane, x }`
 
 ## Art (`art/`): pure drawing, no state
 
