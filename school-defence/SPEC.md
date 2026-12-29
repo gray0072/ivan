@@ -1,0 +1,398 @@
+# School Defence — SPEC
+
+Developer/agent spec for the `school-defence` project. Repo-wide conventions live in the root `SPEC.md` and `AGENTS.md`; this file only describes this game. Keep it in sync with the code.
+
+> **Status (2026-12-29): the design is agreed with the owner; the game is being built** by [spec/plan.md](spec/plan.md). A Russian copy: [SPEC_RU.md](SPEC_RU.md) (not kept in sync). Every number here is a starting value: the balance bot and the playtests tune them in `constants.js` and `data/`; where a table here and the data differ, the data is right and the table is updated.
+
+| Working on… | Read |
+|---|---|
+| any code | [spec/contracts.md](spec/contracts.md): the state, the data formats, the events, the art and render API |
+| the next session | [spec/plan.md](spec/plan.md), [docs/super-mode-rules.md](docs/super-mode-rules.md) |
+
+## Idea
+
+A tower defence game for a child of 8–12 and an adult. A town is full of zombies; the pupils and the teachers are shut in their school. The lab on the radio says: **the vaccine will be ready in 30 days**. Every day is a level: zombies come from the gate on the right and walk left to the school. The player holds the school for 30 days.
+
+- **Pupils build posts** in the schoolyard from school things: chalk, desks, water balloons, soap, balls, books, a physics-class generator.
+- **The hero** is a boy or a girl on the school roof, picked and named by the player. A click or a tap on a zombie makes the hero throw a stone (later shoot a slingshot): that zombie **stumbles** — it stops for a moment.
+- **Teachers help** with realistic "spells" on a cooldown: the chemistry teacher brews a sticky solution that slows, the PE teacher pumps a ball until it bursts with a bang and stuns.
+- **The school is fortified and repaired**: every lane ends at a barricade that zombies break, the player repairs it during the day and makes it stronger between days.
+- New zombies, posts and teachers open every day or two; every fifth day brings a **boss**; every seventh day is a **special day** with its own rules.
+
+### The tone
+
+A funny cartoon, nothing scary: no blood, no weapons that hurt people for real. A zombie is never killed: it is **knocked out** — stunned for good (it sits down with stars over its head and fades; Russian texts say «оглушён», never «убит»). Zombies do not eat anyone: they bang on posts and barricades. A pupil whose post is broken runs back into the school. On day 30 the vaccine **cures** everybody, the bosses too — the ending shows them back at their jobs.
+
+### Taken from other games
+
+| From | The idea | Here |
+|---|---|---|
+| Plants vs. Zombies | lanes on a grid, one new thing per level, a pick of cards before a level, special levels (a conveyor), an almanac | 5 lanes × 9 cells, the 30 days, the loadout, the special days, the cards of zombies and posts |
+| Kingdom Rush | free abilities on a cooldown, stars spent on upgrades that can be taken back, calling a wave early for a bonus, a choice of two at the top level of a tower | the teachers, the Upgrades board, **Next wave now**, the masteries |
+| Bloons TD | an enemy that splits into smaller ones, an enemy only some towers can hit | the Piggyback, the Balloon zombie |
+| Defense Grid | a mistake can be put right | a broken barricade is rebuilt; lives, not one hit |
+| Own | the player's finger is a unit: the stone interrupts what a zombie is doing | a Jumper drops its pole, a Shouter goes quiet, a boss's move is stopped |
+
+## Screens
+
+- **Start screen:** the language switcher (EN · RU · SV), the logo, **Play** (the first time: "Who defends the school?" — a boy or a girl, two pictures side by side, and the name, a text field of 12 letters at most, default `Alex`; later it reads **Continue · Day N**), the difficulty toggles (Easy / Medium / Hard with a line on what they change), Sound On / Off, the hero's picture and name (tap to change either, at any time), **How to play**.
+- **Calendar:** the month as a calendar sheet of 30 days (a 7 × 5 grid). A day's cell: its number, the stars won, a boss or special-day mark, a medal in the colour of the hardest level it was won on. The next day is highlighted; the days after it are closed. A bar above: "The vaccine: 40 % ready · 18 days to go". Buttons: **Play day N** (first), **Upgrades** (with the number of free stars; shown after day 2), **Cards** (the zombies and posts met so far). A day already won can be played again for more stars.
+- **Briefing** (before a day): the day's name and its one-line story (a radio message to the hero by name), **who is coming** (the zombies' pictures; a new one is marked and opens its card), the weather with what it changes, the new thing of the day as a card. From day 16 the **loadout**: 6 posts out of those open; from day 15 3 teachers out of those open (the last pick is remembered). **Start** (default).
+- **Battle:** the yard fills the screen (see [The field](#the-field)). The HUD at the top: "Day 12 / 30", the wave bar ("Wave 2 / 5" with a flag for every wave and a big flag for the last), the parts, the lives as hearts, the speed button (× 1 / × 2), the pause button. The bottom bar: the post cards on the left (picture, price; grey with the price in red when the parts are short), the teacher buttons on the right (picture, a cooldown ring). Near the gate a chip **Next wave: 12 s · +24** between waves.
+- **Post card** (a tap on a post): its name and level, **Upgrade** with the price and what it gives (at level 3: the two masteries side by side), **Sell +N**. A price that cannot be paid says how much is short.
+- **Pause dialog:** Continue (default), Restart the day, Calendar, Sound On / Off. Hiding the page pauses the day.
+- **Results:** "Day 12 survived!" with the stars and what they were given for, the reward card (a new post or teacher), the next radio line, **Next day** (default) / Upgrades / Calendar. Or "The school is overrun": a hint about what got through ("Most zombies came in lane 2"), the difficulty toggles (pre-selected), **Try again** (default) / Calendar. A note when cheats were used.
+- **Upgrades** (the board in the staff room): four tabs — Hero, Teachers, School, and the list of what is bought. What can be bought now is at the top; **Take all stars back** returns every star (free, any time between days).
+- **Cards:** every zombie and post met so far — its picture, what it does, what stops it.
+- **Intro** and **Ending**: two short cartoons ([The cartoons](#the-cartoons)). After the ending: the total of stars, the days still without three stars, **Calendar**.
+
+## The cartoons
+
+Two animated stories drawn by code with the game's own figures (`ui/cartoon.js` plays the scenes of `data/cartoons.js`), a caption of one short line per scene, no speech. A tap or Space goes to the next scene; **Skip** is always in the corner. Both can be watched again from the start screen (the ending after it was seen once). Sounds follow the Sound switch. A hidden page pauses them.
+
+- **Intro** (about 35 s, once, after the hero is picked and named, before day 1): 1. a sunny school morning, pupils in the yard, the hero with a backpack; 2. a green cloud leaks from a dropped crate of "Super Cola X" at the town fair, people turn green and yawn; 3. zombies shuffle along the street to the school gate, the teachers shut the doors; 4. the radio in the staff room: "The vaccine will be ready in 30 days. Hold on!"; 5. the pupils carry desks and chalk, the hero climbs to the roof and picks up a stone; 6. the calendar opens at day 1.
+- **Ending** (about 45 s, after day 30): 1. sunrise, the helicopter over the yard, vaccine in a pink rain; 2. zombies sneeze and turn back into people, one after another; 3. the bosses at their jobs again: the Strongman lifts a pupil, the bus driver opens the door, the Rock Star plays on the school steps, the builder repairs the wall, the circus shows its acrobats, the Mayor gives the hero a medal; 4. a photo of the whole school with the hero in the middle and the name on the frame; 5. the calendar's last leaf falls: "Day 31: a normal school day. Homework: page 12."
+
+## The field
+
+- A side-on view of the schoolyard, drawn with Canvas 2D, all procedural (no image files). The **school** stands on the left: its wall with five doors and windows, each closed by a **barricade**; the hero stands on the roof. The **gate** and the street are on the right.
+- `LANES` 5 lanes, `COLS` 9 cells in a lane. Column 1 is next to the barricade, column 9 at the gate. Posts are built in columns 1–8. Day 1 uses one lane (the middle), days 2–3 three, from day 4 all five; the closed lanes are flowerbeds.
+- The whole field is always on screen, with no scrolling. On the reference phone (873 × 393) a lane is about 58 px high and a cell 70 px wide; the HUD and the bottom bar keep clear of the safe-area insets.
+- Some days have cells where nothing can be built (a puddle, a sandpit, a bench). They are part of the day's data.
+
+## A day
+
+1. **Getting ready.** The day starts paused: the player builds with the starting parts for as long as they like. **Start the day** (or the first wave's timer on Hard) lets the zombies in.
+2. **Waves.** 3 waves on day 1, up to 10 on day 30. A wave is groups of zombies written by hand in `data/days.js` (kind, count, lanes, gaps). A zombie's lane is shown a moment before it enters (a shadow at the gate).
+3. **Breaks.** After a wave's last zombie enters, a break of `WAVE_BREAK` 15 s. **Next wave now** ends it and pays `EARLY_BONUS` 2 parts for each second left.
+4. **The last wave** is announced ("The last wave!"). A boss comes in it.
+5. **The end.** The day is won when the last wave is in and no zombie is left; it is lost when the lives reach 0. A day takes 3–6 minutes at × 1.
+
+The day is not saved in the middle: leaving it loses it.
+
+## Parts
+
+The only resource inside a day, drawn as a nut and bolt. A day gives `START_PARTS` (150 on day 1, more later, in `data/days.js`). A knocked-out zombie drops parts (they fly to the counter by themselves, no tap). A wave cleared pays `WAVE_BONUS` 25. Parts do not carry over to the next day.
+
+Spent on: building a post, upgrading a post, repairing a barricade.
+
+## The hero
+
+- A boy or a girl on the school roof (`hero.look`: `boy` / `girl`; the same rules for both). The player gives the name; it shows on the banner, in the radio messages, on the results and in the ending. No text tells the hero's gender (in Russian no past forms with the name: «{name}, держись!», not «{name} справился»).
+- **A click or a tap on a zombie** throws a stone at it. The stone always reaches the zombie it was thrown at (it follows it, `STONE_FLIGHT` 0.25 s). The zombie **stumbles**: it stops for `STUMBLE_TIME` 1.0 s and takes `STONE_DMG` 5. Then it cannot stumble again for `STUMBLE_IMMUNE` 2 s, so one zombie cannot be held forever.
+- The hero reloads in `HERO_RELOAD` 0.5 s. **Holding** the finger or the button keeps throwing at the zombie nearest to it.
+- A touch counts within `TAP_RADIUS` (a 44 px circle at least) of a zombie; of several, the one nearest the school.
+- **A stone interrupts**: a Jumper drops its pole, a Balloon zombie's balloon pops, a Sign-bearer lowers the sign for 2 s, a Shouter is quiet for 4 s, a Football player's charge ends, a boss's move that is being prepared is cancelled.
+- The hero is never attacked and does not move.
+
+Bought with stars, in this order (each needs the one before):
+
+| | Upgrade | Gives | Stars |
+|---|---|---|---|
+| 1 | **Slingshot** | damage 5 → 12, the shot flies twice as fast | 2 |
+| 2 | **Quick hands** | reload 0.5 → 0.35 s | 3 |
+| 3 | **Glass marbles** | stumble 1.0 → 1.5 s, damage 12 → 20 | 3 |
+| 4 | **Ricochet** | the shot bounces to one more zombie within 1.5 cells | 4 |
+| 5 | **Big shot** | every 8th shot is a chestnut: 60 damage and a push back of one cell | 5 |
+
+## Posts
+
+A post takes one cell. To build: pick a card in the bottom bar, then tap a free cell (the cells where it can stand light up); a second tap on the card or Esc cancels. Zombies stop at a post and bang on it; at 0 health it falls, the pupil runs to the school and the cell is free again.
+
+**Kinds of hit:** *light* (chalk, tennis balls, the stone), *heavy* (books, a football), *splash* (balloons, foam, a burst), *zap* (the generator). Light hits do half damage to armour. Straight shots fly along the lane and hit the first zombie; lobbed ones fall from above.
+
+| # | Post | Opens | Price | What it does (level 1) | Health |
+|---|---|---|---|---|---|
+| 1 | **Chalk Thrower** | day 1 | 50 | A straight light shot at the first zombie in its lane: 20 damage, 1 a second | 100 |
+| 2 | **Desk Wall** | day 3 | 40 | Blocks the lane. Does not shoot | 400 |
+| 3 | **Water Balloon Catapult** | after day 5 | 125 | A lobbed splash every 3 s: 40 damage within 1 cell (the lanes beside too). Hit zombies are **wet** for 5 s | 100 |
+| 4 | **Soapy Floor** | day 8 | 30 | A floor, not a block: zombies on it walk at half speed; Runners and charging zombies slip (a stumble of 1.5 s, once each). Cannot be attacked | — |
+| 5 | **Ball Launcher** | day 11 | 100 | Tennis balls: 8 light damage, 4 a second. Good against the fast and the many | 100 |
+| 6 | **Book Tower** | day 13 | 150 | Drops an encyclopedia on a zombie within 3 cells ahead: 120 heavy damage every 2.5 s. Too tall to jump over | 200 |
+| 7 | **Static Generator** | day 16 | 175 | A zap every 2 s that jumps to 3 zombies within 2 cells, in any lane: 30 each, twice as much on a wet zombie. Lights the cells around it at night | 100 |
+| 8 | **School Band** | day 18 | 150 | Every 6 s a wave of sound 3 cells ahead in its lane and the two beside it: pushes back 1 cell, 15 damage | 100 |
+| 9 | **Drone Pad** | after day 21 | 200 | A drone flies over its lane and the two beside it, along their whole length, and drops a water bag on the zombie nearest the school every 2 s: 50 damage. Hits Balloon zombies, passes signs | 100 |
+| 10 | **Foam Volcano** | day 24 | 175 | Soda and vinegar: a jet of foam 3 cells ahead that hits every zombie in it, 45 damage a second, and slows by 20 % | 100 |
+
+### Levels and masteries
+
+A tap on a post opens its card. **Level 2** (from day 2, 60 % of the price) and **level 3** (from day 8, 100 % of the price) each add about 40 % to its damage or health and change its look. At level 3 the post takes **one of two masteries** (from day 16, 150 % of the price); the choice cannot be changed, only by selling the post. **Sell** returns 70 % of everything spent on it.
+
+| Post | Mastery A | Mastery B |
+|---|---|---|
+| Chalk Thrower | **Chalk storm** — two shots a second | **Eraser cloud** — every 4th shot is a dusty eraser: zombies in that cell cough and cannot bang for 3 s |
+| Desk Wall | **Lockers** — three times the health, too tall to jump over, stops a cart | **Springboard** — every 10 s throws the zombie banging on it back 3 cells |
+| Water Balloon Catapult | **Big bucket** — the splash reaches 1.5 cells | **Paint balloons** — painted zombies cannot see for 4 s: half speed, and a sign or a megaphone does not work |
+| Soapy Floor | **Long slide** — a zombie that slips slides back 2 cells | **Super glue** — holds one zombie for 4 s every 8 s; stops carts and charges |
+| Ball Launcher | **Football cannon** — every 3 s a football: 60 heavy damage and a push back of 1 cell | **Twin launcher** — shoots in the two lanes beside it too |
+| Book Tower | **Dictionary** — every 3rd book does 300 and breaks any armour whole | **Shelf drop** — a book hits every zombie within 2 cells ahead |
+| Static Generator | **Big coil** — the zap jumps to 6 zombies | **Magnet** — every 3 s pulls a bucket, a helmet or a sign off a zombie within 2 cells |
+| School Band | **Tuba** — pushes back 2 cells | **Drums** — a stun of 1.5 s instead of the push, and posts within 1 cell shoot 20 % faster |
+| Drone Pad | **Second drone** | **Net** — every 8 s nets one zombie for 5 s (not a boss) |
+| Foam Volcano | **Cola geyser** — every 5 s a burst: 150 damage to all 3 cells | **Fire extinguisher** — the foam slows by 60 % |
+
+## Teachers
+
+Free abilities on a cooldown. Tap the teacher's button, then the place on the field (the area is drawn under the finger); a second tap on the button cancels. At most three teachers go into a day.
+
+| # | Teacher | Opens | Ability | Cooldown |
+|---|---|---|---|---|
+| 1 | **Chemistry teacher** | day 4 | **Sticky solution** — a flask breaks into a puddle 1.5 cells around: zombies in it walk 60 % slower, for 8 s | 30 s |
+| 2 | **Craft teacher** | after day 7 | **Quick repair** — pick a lane: its barricade and every post in it are whole again | 45 s |
+| 3 | **PE teacher** | after day 10 | **Burst ball** — a ball pumped too hard bursts where it lands: 80 damage and a stun of 3 s within 1.5 cells | 35 s |
+| 4 | **Cook** | after day 14 | **Soup pot** — a pot of soup on a cell: zombies within 3 cells in that lane and the two beside it walk to it and eat for 6 s. Bosses do not care | 50 s |
+| 5 | **Physics teacher** | after day 20 | **Power surge** — posts within 1.5 cells work twice as fast for 8 s | 45 s |
+| 6 | **Head teacher** | after day 25 | **School bell** — every zombie on the field covers its ears: a stumble of 3 s and a step back of 1 cell | 90 s |
+
+Each teacher has two upgrades on the Upgrades board (2 and 3 stars): the first makes the ability bigger or longer (the puddle 2 cells, the repair also heals the two lanes beside by half, the ball stuns for 4.5 s, the soup holds for 9 s, the surge lasts 12 s, the bell pushes 2 cells), the second cuts the cooldown by 25 %.
+
+## The school
+
+- **A barricade** closes each lane at the school wall: `BARRICADE_HP` 200 (desks). Zombies stop at it and bang. A tap on a damaged barricade repairs it for `REPAIR_PRICE` 1 part per 4 health (the card shows the price; the button repairs as much as the parts allow). A broken barricade is rebuilt for twice that price.
+- **Lives.** A zombie that walks through a broken barricade gets into the school: one life is lost (a boss takes all of them), and the zombie is gone. The lives are full again every day.
+- **Fortifying** is done between days, with stars (below): stronger barricades, more lives, the caretaker's mop.
+
+## Zombies
+
+Speed is in cells a second. "Bang" is damage a second to a post or a barricade.
+
+| Zombie | From | Health | Speed | Bang | Parts | What is special | What stops it |
+|---|---|---|---|---|---|---|---|
+| **Walker** | day 1 | 100 | 0.20 | 20 | 10 | Nothing | Anything |
+| **Runner** (in a tracksuit) | day 3 | 60 | 0.45 | 15 | 10 | Fast | The stone, Soapy Floor, Ball Launcher |
+| **Bucket-head** | day 6 | 100 + 150 armour | 0.20 | 20 | 20 | A bucket on the head: light hits do half | Books, the catapult, the Magnet |
+| **Jumper** (with a pole) | day 8 | 90 | 0.35, then 0.20 | 20 | 15 | Jumps over the first post it meets | The stone (drops the pole), Soapy Floor, a tall post |
+| **Sign-bearer** | day 9 | 120 + a sign of 200 | 0.18 | 20 | 20 | A road sign in front stops straight shots | Lobbed hits, the zap, the stone (lowers the sign) |
+| **Piggyback** | day 11 | 160, then 40 | 0.18, then 0.50 | 15 | 15 + 5 | Carries a small zombie that runs on when the big one is knocked out | Splash, the stone for the small one |
+| **Big Guy** | day 12 | 500 | 0.12 | 40 | 40 | Slow, strong, hard to knock out | Books, a wall and many shooters, the solution |
+| **Balloon zombie** | day 17 | 70 | 0.25 | 20 | 15 | Floats over posts, walls and floors; straight shots miss; lands inside the school | The stone (pops the balloon: it falls and walks), the zap, the drone |
+| **Rubber suit** | day 18 | 220 | 0.20 | 20 | 25 | Cannot be slowed or made wet, never slips; the zap does half | Plain damage: chalk, balls, books |
+| **Shouter** (with a megaphone) | day 19 | 150 | 0.20 | 15 | 30 | Zombies within 1.5 cells walk 40 % faster | The stone (quiet for 4 s), knock it out first |
+| **Football player** | day 22 | 250 + 100 armour | 0.60, then 0.22 | 30 | 30 | Charges; the first thing it runs into takes 150 at once | The stone, Soapy Floor, Super glue (end the charge), a wall |
+| **Cart pusher** | day 23 | 200 + a cart of 300 | 0.25 | 20 | 35 | The cart flattens the first post it reaches, then is left behind | Lockers, Super glue, splash and zap past the cart |
+
+## Bosses
+
+A boss comes with the last wave of every fifth day. It has a health bar at the top of the screen, stumbles for only 0.3 s, cannot be pushed, netted or lured, and takes every life if it gets into the school. Each one teaches one skill.
+
+| Day | Boss | Health | What it does | The lesson |
+|---|---|---|---|---|
+| 5 | **The Strongman** | 1 500 | Walks slowly down a lane; every 8 s throws a dumbbell at the nearest post (100 damage) | Put all the fire in one lane; walls and repairs |
+| 10 | **The School Bus** | 2 500 | Stops at the gate across two lanes and lets out 4 zombies every 12 s; honks and moves to other lanes every 30 s. At 0 the driver (a Big Guy) climbs out | Splash on a pack; a defence in every lane |
+| 15 | **The Rock Star** | 3 000 | Walks with a crowd of Runners. Every 10 s lifts the guitar for 1.5 s, then plays: the posts in three lanes stop for 4 s and every zombie is 50 % faster for 4 s | A stone while the guitar is up cancels the chord |
+| 20 | **The Digger** | 4 000 + 1 000 armour | A zombie builder in a small digger: picks up and throws away the first post it reaches, hits a barricade for 100 a second, covers itself with the bucket from straight shots | Heavy and lobbed hits, the Magnet, the Burst ball |
+| 25 | **The Circus** | 3 500 | The Ringmaster stands at the gate and sends acrobats (Jumpers), a stilt-walker that steps over low posts, and fires a zombie from a cannon over the whole field | A stone knocks the flying one down early; tall posts; the drone |
+| 30 | **The Mayor** | 6 000, three parts | 1. A parade float with loudspeakers behind a wall of balloons (stones pop them). 2. The Mayor walks with Sign-bearers and makes speeches that speed everyone up (a stone stops a speech). 3. Dawn: the helicopter drops the vaccine — now every tap **cures** a zombie; the Mayor needs 10 | Everything learnt |
+
+The Strongman and the School Bus come back as plain strong enemies on day 29.
+
+## Weather
+
+| Weather | From | What it changes |
+|---|---|---|
+| **Clear** | day 1 | Nothing |
+| **Rain** | day 8 | Every zombie is wet (the zap does double). Chalk is soggy: the Chalk Thrower does 25 % less. A few cells are puddles: nothing is built there, zombies wade at 70 % speed |
+| **Night** | day 16 | Light reaches 4 columns from the school, 1 cell around every post (2 around a Static Generator and under a drone) and around the yard's lamps. In the dark only a zombie's eyes are seen, not its kind. Posts do not shoot into the dark; the hero can (aim at the eyes) |
+
+Night and rain come together on days 24 and 29.
+
+## The 30 days
+
+"Opens" is ready at the start of that day; "Reward" is given for winning it and is first used the next day. Lanes: 1 on day 1, 3 on days 2–3, 5 from day 4.
+
+### Week 1 — the first days
+
+| Day | Name | Weather | Waves | New zombie | Opens | Reward |
+|---|---|---|---|---|---|---|
+| 1 | Monday morning | clear | 3 | Walker | the stone, Chalk Thrower | — |
+| 2 | Hold the doors | clear | 3 | — | repairs, post level 2 | the Upgrades board |
+| 3 | Late for school | clear | 4 | Runner | Desk Wall | — |
+| 4 | The whole yard | clear | 4 | — | Chemistry teacher | — |
+| 5 | **Boss: The Strongman** | clear | 4 | — | — | Water Balloon Catapult |
+| 6 | Buckets | clear | 5 | Bucket-head | — | — |
+| 7 | **Special: Delivery day** | clear | 5 | — | — | Craft teacher |
+
+### Week 2 — the rainy week
+
+| Day | Name | Weather | Waves | New zombie | Opens | Reward |
+|---|---|---|---|---|---|---|
+| 8 | The first rain | rain | 5 | Jumper | Soapy Floor, post level 3 | — |
+| 9 | Road works | clear | 5 | Sign-bearer | — | — |
+| 10 | **Boss: The School Bus** | clear | 5 | — | — | PE teacher |
+| 11 | Two for one | rain | 5 | Piggyback | Ball Launcher | — |
+| 12 | Heavy steps | clear | 6 | Big Guy | — | — |
+| 13 | Library day | rain | 6 | — | Book Tower | — |
+| 14 | **Special: Slingshot day** | clear | 6 | — | — | Cook |
+
+### Week 3 — the long nights
+
+| Day | Name | Weather | Waves | New zombie | Opens | Reward |
+|---|---|---|---|---|---|---|
+| 15 | **Boss: The Rock Star** | clear, dusk | 6 | — | the pick of 3 teachers | the masteries |
+| 16 | Lights out | night | 6 | — | Static Generator, the pick of 6 posts | — |
+| 17 | Up in the air | clear | 6 | Balloon zombie | — | — |
+| 18 | Rubber suits | rain | 7 | Rubber suit | School Band | — |
+| 19 | Louder! | night | 7 | Shouter | — | — |
+| 20 | **Boss: The Digger** | clear | 7 | — | — | Physics teacher |
+| 21 | **Special: Blackout** | night | 7 | — | — | Drone Pad |
+
+### Week 4 — the last week
+
+| Day | Name | Weather | Waves | New zombie | Opens | Reward |
+|---|---|---|---|---|---|---|
+| 22 | Match day | clear | 7 | Football player | — | — |
+| 23 | Shopping trip | rain | 7 | Cart pusher | — | — |
+| 24 | Science fair | night, rain | 8 | — | Foam Volcano | — |
+| 25 | **Boss: The Circus** | clear | 8 | — | — | Head teacher |
+| 26 | Rush hour | clear | 8 | — | — | — |
+| 27 | Iron day | rain | 8 | — | — | — |
+| 28 | **Special: The last supplies** | clear | 8 | — | — | — |
+
+### The last two days
+
+| Day | Name | Weather | Waves | Notes |
+|---|---|---|---|---|
+| 29 | The longest night | night, rain | 8 | Every kind of zombie; the Strongman twice and the School Bus come back |
+| 30 | **Boss: The Mayor's parade** | night, then dawn | 10 | The whole town; the vaccine arrives in the last wave; the ending |
+
+Day 26 is many fast zombies in short waves (Runners, Football players, Shouters); day 27 is armour (Bucket-heads, Sign-bearers, Cart pushers, Rubber suits).
+
+### The special days
+
+- **Day 7 · Delivery day.** Parents throw boxes over the fence: post cards come on a belt, one every 4 s, six at most waiting. Building from the belt is free; the bottom bar has no prices. Parts still drop, for upgrades and repairs.
+- **Day 14 · Slingshot day.** No new posts: a few walls and soapy floors stand ready. The hero reloads twice as fast and hits four times as hard; the teachers' cooldowns are halved.
+- **Day 21 · Blackout.** Night with the school's light off: only posts, the lamps and five free **lantern** cards (a lantern lights 2 cells around it) show the yard.
+- **Day 28 · The last supplies.** 1 500 parts at the start; zombies drop nothing and waves pay nothing. Plan the whole day before it starts.
+
+## Stars and upgrades
+
+- **Stars for a day:** three when no zombie got into the school, two when more than half of the lives are left, one for surviving. The best result of each day is kept for each difficulty; the stars to spend are the best of each day on any difficulty: 90 in all.
+- **The Upgrades board** opens after day 2. Stars buy upgrades of the hero (17 stars in all, [The hero](#the-hero)), the teachers (30, [Teachers](#teachers)) and the school (43, below): 90 in all, the same as the stars of the campaign. **Take all stars back** is free, so no choice is wrong.
+
+| School upgrade | Gives | Stars |
+|---|---|---|
+| **Planks** | barricades 200 → 350 health | 3 |
+| **Lockers** (needs Planks) | 350 → 550 | 5 |
+| **Steel shutters** (needs Lockers) | 550 → 800 | 7 |
+| **Safe room** | one more life | 3 |
+| **Second safe room** (needs Safe room) | one more life | 5 |
+| **Pocket money** | 25 more parts at the start of a day | 2 |
+| **Class fund** (needs Pocket money) | 50 more | 4 |
+| **Workshop** | repairs cost 30 % less | 3 |
+| **Receipts** | selling a post returns everything | 2 |
+| **Early bell** | **Next wave now** pays 50 % more | 2 |
+| **The caretaker's mop** | once a day the first zombie that gets in is swept out and no life is lost | 4 |
+| **Yard lamps** | at night the school's light reaches 6 columns | 3 |
+
+## Difficulty
+
+| | Easy | Medium | Hard |
+|---|---|---|---|
+| Zombies' health | × 0.8 | × 1 | × 1.25 |
+| Zombies in a wave | × 0.85 | × 1 | × 1.15 |
+| Lives | 10 | 7 | 5 |
+| Starting parts | × 1.2 | × 1 | × 0.9 |
+| A stumble lasts | 1.5 s | 1.0 s | 0.8 s |
+| Barricades repaired for free in a break | by 30 % | by 10 % | no |
+| The first wave | waits for **Start the day** | waits | starts after 30 s |
+
+Picked on the start screen and on the results screen (pre-selected), remembered as `schoolDefence.difficulty` (Easy on the first visit). One campaign for all three: a day can be played on any level, the calendar shows the hardest one it was won on.
+
+## Controls
+
+The split-screen joystick scheme of `docs/mobile.md` does not fit: nothing is steered, everything is a tap on a place.
+
+- **Touch:** a tap on a zombie — the stone (hold to keep throwing). A tap on a post card, then on a cell — build. A tap on a post — its card. A tap on a barricade — repair. A tap on a teacher, then on a place — the ability. A zombie in front of a post takes the tap; the post's card opens by a tap on the part of the cell the zombie does not cover, or by a long press. Start / Next day / Try again ask for fullscreen on coarse-pointer devices.
+- **Mouse:** the same with the left button; the right button or Esc cancels a picked card or ability and closes a card.
+- **Keys:** `1`–`6` pick a post card, `Q` `W` `E` a teacher, `U` upgrades the post whose card is open, `N` calls the next wave, `F` changes the speed, `P` or Esc pauses. Space and Enter press the default button of a dialog and never spend parts or stars. Keys go by their place (`KeyQ`…), so a Russian layout works.
+- The mouse cursor hides in fullscreen while it is still (`core/cursor.js`). A new deploy reloads the page only on the start screen and the calendar (`update.js`).
+
+## Hints
+
+One short hint for each new thing, shown once in every new campaign and queued, never over a dialog: day 1 "Tap a zombie: {name} throws a stone", "Pick the Chalk Thrower, then tap the yard"; day 2 "Tap the barricade to repair it", "Tap a post to make it stronger"; the first teacher; the first break ("Ready? Call the wave for more parts"). The hints can be switched off on the start screen.
+
+## Saved in the browser
+
+- `schoolDefence.progress.v1` — the cartoons seen, the stars of each day for each difficulty, the upgrades bought, the hero's look and name, the hints seen, the loadout.
+- `schoolDefence.difficulty`, `schoolDefence.sound`, `schoolDefence.lang`, `schoolDefence.speed`.
+- A day in play is not saved. No cloud save.
+
+## Languages
+
+English (default), Russian and Swedish: every text goes through `tr()` (`core/i18n.js`), the translations live in `data/lang-ru.js` / `data/lang-sv.js`. Texts passed to `tr()` through a variable: the names and descriptions in `data/posts.js`, `data/zombies.js`, `data/teachers.js`, `data/upgrades.js`, the days' names and radio lines in `data/days.js`. The hero's name is the player's own text and is put into the lines as a placeholder.
+
+## Sound
+
+Synthesized with Web Audio (`core/audio.js`, played only by `ui/sounds.js`): the stone's whoosh and knock, chalk, the balloon's splash, the zap, a book's thud, the band's notes, a zombie's "uuh" and its yawn when knocked out, banging on wood, a barricade breaking, the hammer of a repair, parts clinking, the wave horn, a boss's own sound (the bus horn, the guitar chord), the school bell, the day won and lost. Sound On / Off on the start screen and in the pause dialog (`schoolDefence.sound`), through one master gain.
+
+## Cheats (keyboard only, Shift + digit, for testing)
+
+Each shows a banner and marks the day as cheated (no stars saved, the next day not opened):
+
+- `Shift+1` — the day is won, `Shift+2` — the day is lost
+- `Shift+3` — 500 parts
+- `Shift+4` — the next wave now, without the bonus
+- `Shift+5` — every zombie on the field is knocked out
+- `Shift+6` — barricades and lives full
+- `Shift+7` — every teacher ready
+- `Shift+8` — the last wave (the boss) now
+- `Shift+9` — every day, post and teacher open, until the page is reloaded (not saved)
+- `Shift+0` — 10 more stars, until the page is reloaded (not saved)
+
+## Testing
+
+- **The rules run without a screen** (`sim/` does not draw): `tools/day-bot.js` plays a day in Node with a policy and prints the result — *nothing* (builds nothing: must lose every day from day 2), *simple* (the cheapest shooters, lane by lane: must win days 1–10 on Easy), *good* (walls, mixed posts, teachers on packs, stones on the nearest zombie: must win every day on Medium with the stars a player has by then). Run for all 30 days after every change to the numbers.
+- In the browser (`tools/cdp.js`): `startDay(n, difficulty)` starts a day; `Shift+9` opens everything.
+
+## Files
+
+```
+school-defence/
+├── SPEC.md, SPEC_RU.md
+├── index.html          markup only, versioned <link>/<script> tags
+├── styles.css
+├── constants.js        tuning: the field, the hero, parts, barricades, lives, waves, weather, difficulty
+├── game.js             main loop and the flow (start, calendar, briefing, day, pause, results, cheats)
+├── data/
+│   ├── posts.js        the posts: prices, levels, masteries, texts
+│   ├── zombies.js      the zombies and the bosses
+│   ├── teachers.js     the teachers' abilities
+│   ├── upgrades.js     the Upgrades board
+│   ├── days.js         the 30 days: lanes, weather, start parts, waves, what opens, the radio lines
+│   └── lang-ru.js, lang-sv.js
+├── core/               i18n, utils (math, seeded random), events (the bus), audio, input, storage,
+│                       cursor, icons
+├── sim/
+│   ├── state.js        the shared state of a day
+│   ├── day.js          waves, breaks, winning and losing, stars
+│   ├── zombies.js      walking, banging, the special moves of each kind
+│   ├── bosses.js       the six bosses
+│   ├── posts.js        building, levels, masteries, targets, shots
+│   ├── hero.js         the stone, the stumble, what it interrupts
+│   ├── teachers.js     the abilities and their cooldowns
+│   ├── school.js       barricades, repairs, lives
+│   ├── weather.js      rain, puddles, light at night
+│   └── progress.js     stars, upgrades, what is open
+├── art/                the school, the hero, the pupils and posts, the zombies, the bosses, the teachers
+├── render/             the field, the light, effects
+├── ui/                 hud, bottom bar, post card, screens (start, calendar, briefing, results,
+│                       upgrades, cards, ending), hints, sounds
+├── tools/              day-bot.js, showcase-slides.js
+└── READMEs, icons, manifest.webmanifest, sw.js, update.js, screenshot.png, docs/showcase.gif
+```
+
+## Build order
+
+Built in sessions by agents, in [spec/plan.md](spec/plan.md).
+
+## Later, not in the first version
+
+An endless mode after day 30 (day 31, 32… with random waves and a record), a cloud save.
+
+## Settled questions (the owner, 2026-12-29)
+
+1. **The tone:** zombies are knocked out (stunned) and cured at the end, never killed.
+2. **The field:** five straight lanes on a grid.
+3. **The hero:** a boy or a girl, the player picks.
+4. **The length:** 30 days of 3–6 minutes, about 2.5–3 hours for the campaign.
+5. **Languages:** English, Russian and Swedish from the first version.

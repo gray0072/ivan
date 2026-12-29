@@ -73,6 +73,7 @@ Playable prototype: chapters 1 and 2 (the Ordovician seas; onto land in the Silu
 /
 ├── index.html              # root gallery page, links to every project
 ├── chnops/                 # a game idea for later: SPEC.md, SPEC_RU.md only
+├── school-defence/         # a tower defence game for 30 days, being built: see its spec/plan.md
 ├── README.md                # repo documentation (English)
 ├── README_RU.md              # repo documentation (Russian)
 ├── README_SV.md              # repo documentation (Swedish)
