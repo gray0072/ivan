@@ -1,0 +1,114 @@
+'use strict';
+
+// Hill Courier — what lies over the driving: energy, heat (only when it matters), the road with the machine and the ghost, the
+// condition of every piece of cargo, coins, the time against the star, the pause button, the pedals of a touch screen, one line of
+// messages and the first tips. All in one low row at the top, so that the road stays free on a phone in landscape. The numbers are
+// written only when they change. Used by game.js: HUD.start(ctx), HUD.frame(run, dt), HUD.stop().
+
+const HUD = (() => {
+  const $ = (id) => document.getElementById(id);
+  let on = false, C = null, last = {}, cargo = [], back = null, msgT = 0, tipT = 0, tipName = null;
+
+  // c: { id, kind: 'delivery' | 'endless' | 'test', track, star (s), ghost }
+  function start(run, c) {
+    C = c; on = true; last = {}; back = null; tipName = null;
+    $('hud').hidden = false;
+    $('hud').className = 'k-' + c.kind;
+    $('hudCargo').innerHTML = run.cargo.map((q) => '<span class="hc" title="' + esc(tr(CARGO_TEXT[q.kind] || q.kind)) + '">' + (q.kind === 'spare' ? Pic.part(run.build.spare, 26) : Pic.cargo(q.kind, 26)) + '<i></i></span>').join('');
+    cargo = [...$('hudCargo').children];
+    $('hudEnergyIcon').innerHTML = Glyph.svg('energy', 22);
+    $('hudHeat').firstElementChild.innerHTML = Glyph.svg('heat', 22);
+    $('hudCoinIcon').innerHTML = Glyph.svg('coin', 20);
+    $('hudClock').innerHTML = Glyph.svg(c.kind === 'endless' ? 'hill' : 'clock', 20);
+    $('pauseBtn').innerHTML = Glyph.svg('pause', 26);
+    $('pauseBtn').title = tr('Pause'); $('pauseBtn').setAttribute('aria-label', tr('Pause'));
+    $('padGas').innerHTML = Glyph.svg('gas', 60); $('padBrake').innerHTML = Glyph.svg('brake', 60); $('padHorn').innerHTML = Glyph.svg('horn', 34);
+    $('padGadget').hidden = !run.build.gadget;
+    if (run.build.gadget) $('padGadget').innerHTML = Glyph.svg(run.build.gadget, 34);
+    $('testBack').hidden = c.kind !== 'test';
+    $('testBack').innerHTML = Glyph.svg('wrench', 22) + '<span>' + esc(tr('Back to the garage')) + '</span>';
+    message(null); tip(null);
+    askTurn();
+  }
+  function stop() { on = false; $('hud').hidden = true; $('turn').hidden = true; }
+
+  function put(id, key, v) { if (last[key] !== v) { last[key] = v; $(id).textContent = v; } }
+  function strip(run) {
+    const cv = $('hudStrip');
+    if (!cv.offsetWidth) return;
+    const { ctx, w, h } = fitCanvas(cv), box = { x: 6, y: 2, w: w - 12, h: h - 3 };
+    // the road itself is drawn once and kept
+    if (!back || back.w !== cv.width || back.h !== cv.height) {
+      back = { w: cv.width, h: cv.height, cv: document.createElement('canvas') };
+      back.cv.width = cv.width; back.cv.height = cv.height;
+      const b = back.cv.getContext('2d'); b.setTransform(ctx.getTransform());
+      Strip.road(b, box, C.track, false);
+    }
+    ctx.clearRect(0, 0, w, h);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(back.cv, 0, 0); ctx.restore();
+    const g = C.ghost && C.ghost[Math.min(C.ghost.length - 1, Math.floor(run.t * 10))];
+    Strip.over(ctx, box, C.track, { car: run.car.body.x, ghost: g ? g[0] : null, fail: C.failX });
+  }
+
+  let stripT = 0;
+  function frame(run, dt) {
+    if (!on) return;
+    const e = Math.round(run.energy * 100);
+    if (last.e !== e) {
+      last.e = e;
+      $('hudEnergy').style.transform = 'scaleX(' + Math.max(0, Math.min(1, run.energy)) + ')';
+      $('hudEnergyBox').classList.toggle('low', run.energy < 0.2);
+    }
+    const hot = run.heat > 0.4;
+    if (last.hot !== hot) { last.hot = hot; $('hudHeat').hidden = !hot; }
+    if (hot) { $('hudHeatBar').style.transform = 'scaleX(' + Math.min(1, run.heat).toFixed(2) + ')'; $('hudHeat').classList.toggle('low', run.heat > 0.8); }
+    run.cargo.forEach((q, i) => {
+      const st = q.lost ? -1 : Math.ceil(q.hp * 20);
+      if (!cargo[i] || last['c' + i] === st) return;
+      const worse = last['c' + i] !== undefined && st < last['c' + i];
+      last['c' + i] = st;
+      const el = cargo[i];
+      el.className = 'hc' + (q.lost ? ' lost' : q.hp < 0.5 ? ' bad' : q.hp < 0.9 ? ' worn' : '') + (worse ? ' hit' : '');
+      el.lastElementChild.style.transform = 'scaleX(' + Math.max(0, q.lost ? 0 : q.hp) + ')';
+      if (worse) setTimeout(() => el.classList.remove('hit'), 250);
+    });
+    put('hudCoins', 'coins', String(run.coins * RULES.coinValue));
+    if (C.kind === 'delivery') {
+      put('hudTime', 'time', UI.time(run.t) + ' / ' + UI.time(C.star));
+      const late = run.t > C.star;
+      if (last.late !== late) { last.late = late; $('hudTimeBox').classList.toggle('late', late); }
+    } else if (C.kind === 'endless') put('hudTime', 'time', tr('{n} m', { n: Math.max(0, Math.round(run.distance)) }) + (C.best ? ' / ' + Math.round(C.best) : ''));
+    if ((stripT -= dt) <= 0) { stripT = 0.1; if (C.kind !== 'endless') strip(run); }
+    if (msgT > 0 && (msgT -= dt) <= 0) message(null);
+    if (tipT > 0 && (tipT -= dt) <= 0) tip(null);
+  }
+
+  // one line under the row; a new message replaces the old one
+  function message(text, cls = '') {
+    const m = $('hudMsg');
+    m.hidden = !text;
+    if (!text) { msgT = 0; return; }
+    m.textContent = text; m.className = 'hudMsg ' + cls; msgT = 1.8;
+  }
+  // a tip for the hands, above the pedals; name: shown once in a game, null: hide
+  function tip(name, text, s = 6) {
+    const t = $('hudTip');
+    if (!name) { t.hidden = true; tipT = 0; tipName = null; return; }
+    if (Save.data.seen['tip.' + name] || tipName) return;
+    tipName = name; tipT = s;
+    t.innerHTML = text; t.hidden = false;
+  }
+  function tipDone(name) {
+    if (Save.data.seen['tip.' + name]) return;
+    Save.data.seen['tip.' + name] = true;
+    if (tipName === name) tip(null);
+  }
+  // a phone held upright: a friendly line, the game goes on
+  let turnSeen = false;
+  function askTurn() {
+    const ask = on && !turnSeen && isCoarsePointer && window.innerHeight > window.innerWidth;
+    $('turn').hidden = !ask;
+    if (ask) { $('turn').innerHTML = '<span>' + esc(tr('Turn the phone: you will see more of the road.')) + '</span><button type="button" class="btn" id="turnOk">' + esc(tr('All right')) + '</button>'; $('turnOk').onclick = () => { turnSeen = true; $('turn').hidden = true; }; }
+  }
+  return { start, stop, frame, message, tip, tipDone, resize() { back = null; stripT = 0; if (on) askTurn(); }, get on() { return on; } };
+})();

@@ -1,0 +1,100 @@
+'use strict';
+
+// Hill Courier — the ends of a run: the card after a failure (a joke, the place, the cause, a hint; "Try again" is the default) and
+// the result of a delivery (three stars one after another with the reason of every missing one, the letter, a new part with "Try
+// it", the coins). Also the card of the endless road and the pause. The game canvas with the last moment stays behind them.
+
+// what a failure is called; an unknown cause gets the general one
+function failText(cause) { return STORY.fails[cause] || STORY.fails.weak; }
+function hintFor(cause, build) {
+  const list = STORY.hints[cause] || STORY.hints.weak;
+  const h = list.find((x) => x.when(build)) || list[list.length - 1];
+  return tr(h.text);
+}
+
+const FailDialog = {
+  cls: 'fail',
+  // a: { id, track, cause, x, hint: text | null, mailbox, distance, kind, best, record }
+  html(a) {
+    const f = failText(a.cause), far = Math.max(0, Math.round(a.distance));
+    const place = a.kind === 'endless' ? '<p class="far"><b>' + tr('{n} m', { n: far }) + '</b> ' + (a.record ? '<span class="new">' + esc(tr('a new record!')) + '</span>' : a.best ? esc(tr('The record: {n} m', { n: Math.round(a.best) })) : '') + '</p>' : '<canvas id="fStrip"></canvas>';
+    return '<h2>' + esc(tr(f.title)) + '</h2><p class="why">' + esc(tr(f.text)) + (a.kind === 'delivery' ? ' <small>' + esc(tr('{n} m of {all} m', { n: far, all: Math.round(a.track.finishX - a.track.startX) })) + '</small>' : '') + '</p>' + place +
+      (a.hint ? UI.say('greta', a.hint, 'mini') : '') +
+      '<div class="row">' + UI.btn('again', a.mailbox ? tr('Try again from the mailbox') : tr('Try again'), { cls: 'go big', def: true }) + UI.btn('garage', tr('Garage'), { glyph: 'wrench', cls: 'big' }) + '</div>' +
+      '<div class="row low">' + (a.mailbox ? UI.btn('restart', tr('From the start'), { cls: 'plain' }) : '') + UI.btn('map', tr('Map'), { cls: 'plain' }) + '<span class="grow"></span>' + UI.difficulty() + '</div>';
+  },
+  after(root, a) {
+    const cv = root.querySelector('#fStrip');
+    if (!cv) return;
+    const { ctx, w, h } = fitCanvas(cv);
+    Strip.draw(ctx, { x: 6, y: 4, w: w - 12, h: h - 6 }, a.track, { fail: a.x });
+  },
+  acts: { again() { Flow.retry(); }, restart() { Flow.restart(); }, garage() { Flow.toGarage(); }, map() { Flow.map(); }, close: false },
+  key(e) {
+    if (e.code === 'KeyR') { Flow.retry(); return true; }
+    if (e.code === 'KeyG') { Flow.toGarage(); return true; }
+    if (e.code === 'Escape') return true;
+    return false;
+  }
+};
+
+// ---------- the result of a delivery ----------
+UI.define('result', (() => {
+  let timers = [];
+  const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+  function reasons(a) {
+    const r = a.result, hp = Math.round(r.cargoHp * 100), need = Math.round(a.cargoStar * 100);
+    return [
+      [true, tr('Delivered')],
+      [r.stars[1], r.stars[1] ? tr('The cargo is fine: {n} %', { n: hp }) : tr('Cargo {n} %, the star needs {need} %', { n: hp, need })],
+      [r.stars[2], r.stars[2] ? tr('In time: {t}', { t: UI.time(r.time) }) : tr('Time {t}, the star is at {star}', { t: UI.time(r.time), star: UI.time(a.star) })]
+    ];
+  }
+  return {
+    // a: { d, result, gain: Progress.finish(), star, cargoStar, coins, next, cheated }
+    html(a) {
+      const letter = STORY.letters[a.d.n], g = a.gain, part = g.parts[0];
+      const list = reasons(a);
+      return '<div class="resBody"><section class="resLeft"><h1>' + esc(tr('The post has arrived!')) + '</h1>' +
+        '<div class="bigStars">' + list.map(([ok]) => '<span class="' + (ok ? 'got' : 'no') + '">' + Glyph.svg('starOff', 64) + (ok ? '<i>' + Glyph.svg('star', 64) + '</i>' : '') + '</span>').join('') + '</div>' +
+        '<ul class="why">' + list.map(([ok, t]) => '<li class="' + (ok ? 'ok' : 'miss') + '">' + esc(t) + '</li>').join('') + '</ul>' +
+        '<p class="gain">' + UI.coins('+' + a.coins) + (g.record && !g.first ? '<span class="new">' + esc(tr('your best time')) + '</span>' : '') + (g.shape ? '<span class="new">' + esc(tr('A shape for the album: {name}', { name: tr(BLUEPRINT_TEXT[g.shape].name) })) + '</span>' : '') + (a.cheated ? '<span class="new">' + esc(tr('a cheated run: nothing is written down')) + '</span>' : '') + '</p>' +
+        '</section><section class="resRight">' + (letter ? letterHtml(letter) : '') +
+        (part ? '<div class="gift">' + Pic.part(part, 48) + '<div><small>' + esc(tr('New part')) + '</small><b>' + esc(tr(PART_TEXT[part].name)) + '</b><em class="good">+ ' + esc(tr(PART_TEXT[part].good)) + '</em></div>' + UI.btn('try', tr('Try it'), { arg: part, cls: 'blue' }) + '</div>' : '') +
+        '</section></div>' +
+        '<footer class="acts">' + UI.btn('again', tr('Again'), { glyph: 'go' }) + UI.btn('garage', tr('Garage'), { glyph: 'wrench' }) + UI.difficulty() + '<span class="grow"></span>' +
+        UI.btn('next', a.next ? tr('Next delivery') : tr('To the map'), { cls: 'go', def: true, glyph: 'mail' }) + '</footer>';
+    },
+    after(root, a) {
+      timers.forEach(clearTimeout); timers = [];
+      const st = [...root.querySelectorAll('.bigStars span')], li = [...root.querySelectorAll('.why li')], again = a.shown;
+      a.shown = true;
+      st.forEach((s, i) => {
+        if (again) { s.classList.add('in'); li[i].classList.add('in'); return; }
+        later(250 + i * 420, () => { s.classList.add('in'); li[i].classList.add('in'); Sound.play(a.result.stars[i] ? 'star' : 'starNo', i); });
+      });
+      if (!again && a.gain.parts.length) later(1700, () => Sound.play('gift'));
+    },
+    leave() { timers.forEach(clearTimeout); timers = []; },
+    acts: {
+      next() { const n = UI.arg.next; if (n) Flow.scout(n.id); else Flow.map(); },
+      again() { Flow.restart(); },
+      garage() { Flow.toGarage(); },
+      try(p) { Flow.tryPart(p); }
+    },
+    key(e) { if (e.code === 'KeyR') { Flow.restart(); return true; } if (e.code === 'Escape') { Flow.map(); return true; } return false; }
+  };
+})());
+
+// ---------- the pause ----------
+const PauseDialog = {
+  cls: 'small',
+  html(a) {
+    const keys = Input.touch ? '' : '<p class="keys">' + esc(tr('→ gas · ← brake · Space horn · R again · Esc pause')) + '</p>';
+    return '<h2>' + esc(tr('Pause')) + '</h2><div class="stack">' + UI.btn('go', tr('Drive on'), { cls: 'go big', def: true }) +
+      '<div class="row">' + UI.btn('restart', tr('From the start'), {}) + UI.btn('garage', tr('Garage'), { glyph: 'wrench' }) + (a.kind === 'test' ? '' : UI.btn('map', tr('Map'), { glyph: 'map' })) + '</div>' +
+      '<div class="row">' + UI.sounds() + '</div>' + (a.kind === 'test' ? '' : '<div class="row">' + UI.difficulty() + '</div><p class="grey" id="diffNote" hidden>' + esc(tr('The new level counts from the next start.')) + '</p>') + keys + '</div>';
+  },
+  acts: { go() { Flow.resume(); }, restart() { Flow.restart(); }, garage() { Flow.toGarage(); }, map() { Flow.map(); }, close: false },
+  key(e) { if (e.code === 'Escape' || e.code === 'KeyP') { Flow.resume(); return true; } if (e.code === 'KeyR') { Flow.restart(); return true; } return false; }
+};

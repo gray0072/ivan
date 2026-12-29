@@ -1,0 +1,105 @@
+'use strict';
+
+// Hill Courier — three dialogs of the garage and the map: the workshop (upgrades and paint for coins), the player's saved
+// machines, and the album of blueprints with the named shapes. A press on a price is always made on purpose: no key buys.
+
+const WorkshopDialog = {
+  cls: 'wide',
+  html() {
+    const u = Save.data.upgrades, coins = Save.data.coins;
+    const up = Object.keys(UPGRADE_TEXT).map((k) => {
+      const t = UPGRADE_TEXT[k], lvl = u[k], price = UPGRADE_PRICES[lvl], can = price !== undefined && coins >= price;
+      return '<div class="up">' + Glyph.svg(t.glyph, 34) + '<div><b>' + esc(tr(t.name)) + '</b><small>' + esc(tr(t.good)) + '</small><span class="dots">' + UPGRADE_PRICES.map((_, i) => '<i class="' + (i < lvl ? 'on' : '') + '"></i>').join('') + '</span></div>' +
+        (price === undefined ? '<em>' + esc(tr('full')) + '</em>' : UI.btn('up', String(price), { arg: k, glyph: 'coin', size: 20, spend: true, off: !can, cls: can ? 'go' : '', title: can ? tr(t.name) : tr('{n} coins short', { n: price - coins }) })) + '</div>';
+    }).join('');
+    const paint = PAINT_SHOP.map((p) => {
+      const own = Save.data.paints.includes(p.id), on = Garage.build.paint === p.id, can = own || coins >= p.price;
+      return '<button type="button" class="paint' + (on ? ' on' : '') + '" data-act="paint" data-arg="' + p.id + '" data-spend' + (can ? '' : ' disabled') + ' aria-pressed="' + on + '" title="' + esc(tr(p.name)) + '" aria-label="' + esc(tr(p.name)) + '"><i data-paint="' + p.id + '"></i><small>' + (own ? '✓' : p.price) + '</small></button>';
+    }).join('');
+    return '<div class="dlgTop"><h2>' + esc(tr('Workshop')) + '</h2>' + UI.coins(coins) + UI.btn('close', tr('Close'), { def: true }) + '</div>' +
+      '<div class="cols"><div>' + up + '</div><div><h3>' + esc(tr('Paint')) + '</h3><div class="paints">' + paint + '</div><p class="grey">' + esc(tr('Coins lie on the road and come with every star.')) + '</p></div></div>';
+  },
+  after(root) { root.querySelectorAll('[data-paint]').forEach((i) => { i.style.background = PAINT_SHOP.find((p) => p.id === i.dataset.paint).color; }); },
+  acts: {
+    up(k) {
+      const price = UPGRADE_PRICES[Save.data.upgrades[k]];
+      if (price === undefined || Save.data.coins < price) return;
+      Save.data.coins -= price; Save.data.upgrades[k]++; Save.write();
+      Sound.play('gift');
+      UI.dialog(WorkshopDialog); Garage.update();
+    },
+    paint(id) {
+      const p = PAINT_SHOP.find((x) => x.id === id);
+      if (!Save.data.paints.includes(id)) { if (Save.data.coins < p.price) return; Save.data.coins -= p.price; Save.data.paints.push(id); Sound.play('gift'); }
+      Garage.load(Object.assign({}, Garage.build, { paint: id }));
+      UI.dialog(WorkshopDialog);
+    }
+  }
+};
+
+// a small picture of a machine on every canvas with data-pic, from the list `builds`
+function paintPics(root, builds) {
+  root.querySelectorAll('canvas[data-pic]').forEach((cv) => {
+    const b = builds[+cv.dataset.pic];
+    if (!b) return;
+    const { ctx, w, h } = fitCanvas(cv);
+    ctx.clearRect(0, 0, w, h);
+    Machine.fit(ctx, Build.fix(b), 4, 4, w - 8, h - 8, {});
+  });
+}
+const shapeTitle = (b) => { const s = Build.shapeName(Build.fix(b)); return s && Save.data.album.includes(s) ? tr(BLUEPRINT_TEXT[s].name) : ''; };
+
+const BuildsDialog = {
+  cls: 'wide builds',
+  list() {
+    const out = [], id = Garage.id, d = Progress.get(id);
+    if (d && Save.data.builds[id]) out.push({ name: tr('Delivered No. {n}', { n: d.n }), build: Save.data.builds[id], fixed: true });
+    out.push({ name: tr('The first pickup'), build: Object.assign(Build.default(), { paint: Garage.build.paint }), fixed: true });
+    Save.data.saved.forEach((s, i) => out.push({ name: s.name, build: s.build, i }));
+    return out;
+  },
+  html() {
+    const list = this.list(), full = Save.data.saved.length >= MAX_SAVED;
+    return '<div class="dlgTop"><h2>' + esc(tr('My machines')) + '</h2>' + UI.btn('save', full ? tr('No place: {n} are kept', { n: MAX_SAVED }) : tr('Keep this one'), { cls: full ? '' : 'go', glyph: 'save', off: full }) + UI.btn('close', tr('Close'), { def: true }) + '</div>' +
+      '<div class="cards">' + list.map((b, i) => '<div class="card"><button type="button" class="pic" data-act="load" data-arg="' + i + '"><canvas data-pic="' + i + '"></canvas><b>' + esc(b.name) + '</b></button>' +
+        (b.fixed ? '' : '<button type="button" class="del" data-act="del" data-arg="' + b.i + '" title="' + esc(tr('Throw away')) + '" aria-label="' + esc(tr('Throw away')) + '">' + Glyph.svg('none', 24) + '</button>') + '</div>').join('') + '</div>';
+  },
+  after(root) { paintPics(root, this.list().map((b) => b.build)); },
+  acts: {
+    load(i) { const b = BuildsDialog.list()[+i]; UI.close(); Garage.load(Object.assign({}, b.build)); Sound.play('notch'); },
+    save() {
+      const n = Save.data.saved.length + 1;
+      Save.data.saved.push({ name: shapeTitle(Garage.build) || tr('Machine {n}', { n }), build: Object.assign({}, Garage.build) });
+      Save.write(); Sound.play('gift'); UI.dialog(BuildsDialog);
+    },
+    // the first press only asks, the second one throws away
+    del(i, b) {
+      if (!b.classList.contains('sure')) { document.querySelectorAll('.del.sure').forEach((x) => { x.classList.remove('sure'); x.innerHTML = Glyph.svg('none', 24); }); b.classList.add('sure'); b.textContent = tr('Throw away?'); return; }
+      Save.data.saved.splice(+i, 1); Save.write(); UI.dialog(BuildsDialog);
+    }
+  }
+};
+
+// what a blueprint looks like in the album: a build that Build.shapeName() calls by this name
+const ALBUM_BUILDS = {
+  dachshund: { length: 4, clearance: 1, wheelF: 1, wheelR: 1 }, grasshopper: { length: 2, clearance: 4, wheelF: 3, wheelR: 3 },
+  mosquito: { length: 1, clearance: 1, wheelF: 1, wheelR: 1, bed: 0 }, bull: { length: 4, clearance: 2, wheelF: 3, wheelR: 3, engine: 'diesel', energy: 'tankL', bed: 2 },
+  giraffe: { length: 1, clearance: 4, wheelF: 2, wheelR: 2 }, kangaroo: { length: 2, clearance: 2, wheelF: 1, wheelR: 4 },
+  mole: { length: 2, clearance: 0, wheelF: 0, wheelR: 0 }, chopper: { length: 4, clearance: 2, wheelF: 4, wheelR: 1 }
+};
+const AlbumDialog = {
+  cls: 'wide',
+  builds() { return BLUEPRINTS.map((b) => Object.assign(Build.default(), ALBUM_BUILDS[b.id] || {})); },
+  html() {
+    const have = Save.data.album, secret = BLUEPRINTS.filter((b) => b.secret && !have.includes(b.id)).length;
+    const cards = BLUEPRINTS.map((b, i) => {
+      const t = BLUEPRINT_TEXT[b.id] || { name: b.id, hint: '' }, got = have.includes(b.id);
+      if (!got && b.secret) return '';
+      return '<div class="card print' + (got ? '' : ' unknown') + '"><div class="pic"><canvas data-pic="' + i + '"></canvas><b>' + (got ? esc(tr(t.name)) : '?') + '</b><small>' + esc(tr(t.hint)) + '</small></div></div>';
+    }).join('');
+    return '<div class="dlgTop"><h2>' + esc(tr('Album of shapes')) + ' <small>' + have.length + ' / ' + BLUEPRINTS.length + '</small></h2>' + UI.btn('close', tr('Close'), { def: true }) + '</div>' +
+      '<p class="grey">' + esc(tr('Deliver with a machine of a special shape, and its drawing lands here.')) + (secret ? ' ' + esc(trN(tr('And {n} shape is a secret.|And {n} shapes are secret.'), secret)) : '') + '</p><div class="cards album">' + cards + '</div>';
+  },
+  after(root) { paintPics(root, this.builds()); },
+  acts: {}
+};

@@ -6,8 +6,8 @@ Super mode: the coordinator starts agents (at most four at a time), merges, chec
 |---|---|---|
 | 1a | The sim: physics, build, vehicle with every gear and engine, cargo, surfaces, track compiler, region 1, the bot, the checks | built, see [sim.md](sim.md) |
 | 1b | The look: the machine drawn from its build, cargo, things, region 1's scenery, effects, the camera | built, see [look.md](look.md); a frame costs 9.2 ms when the processor alone draws (goal 4), 3.9 ms with the graphics card |
-| 1c | The page: menu, map, scouting, garage, HUD, pedals, result, save, sounds, languages | in work |
-| 1d | Joined: region 1 is played from the start to the end, driving feel tuned | |
+| 1c | The page: menu, map, scouting, garage, HUD, pedals, result, save, sounds, languages | built, see [screens.md](screens.md) |
+| 1d | Joined: region 1 is played from the start to the end by a fresh player, the screens and the feel improved | in work |
 | 2a | Regions 2 and 3: surfaces, tunnels, walls, boulders, events, the bot's balance table | in work |
 | 2b | The look of regions 2–4, the speed of the drawing | in work |
 | 2c | Story, letters, album, hints, upgrades, ghosts, endless road | |
@@ -18,6 +18,8 @@ Super mode: the coordinator starts agents (at most four at a time), merges, chec
 
 ## Checks (one command: `bash hill-courier/tools/run-order.sh`)
 
-syntax · `sim-check.js` (physics and determinism) · `balance.js --quick` (pass shares) · i18n · icons · `sw-build --check` · `readme-games --check`.
+syntax · `sim-check.js` (physics and determinism) · `feel.js` · `balance.js --quick` (pass shares) · `texts-check.js` · `gauges-check.js` · i18n · icons · `sw-build --check` · `readme-games --check`.
+
+In Chrome, after a change of a screen: `flow-check.js` (real touches through the whole flow) and `shots.js` (every screen, cut texts, overlaps).
 
 Every heavy command goes through `bash hill-courier/tools/cpu4.sh <command>`: it binds the command and its children to logical processors 0–3.

@@ -1,0 +1,119 @@
+'use strict';
+
+// Hill Courier — every screen on a phone in landscape and upright and on a desktop, in English and Russian (Swedish for the
+// longest ones): a PNG of each, and a check of the page itself: a text that is cut off, buttons or texts that lie over each other,
+// something outside the window, a button smaller than 40 px, a dialog that has to be scrolled. A steps file for tools/cdp.js:
+//
+//   bash hill-courier/tools/cpu4.sh node --experimental-websocket tools/cdp.js hill-courier/tools/shots.js <out-dir> --port 9413 --limit 280
+//   SIZES=land,port,desk   LANGS=en,ru,sv   ONLY=garage,fail …   only some of them;   PNG=0   the check without the pictures
+//   GAME=<url of another copy of index.html>
+//
+// The last line is "shots: N screens, 0 problems"; it ends with an error when there are problems.
+
+const SIZES = { land: ['phone', 873, 393], port: ['phone', 393, 873], desk: ['desktop', 1366, 768] };
+const pick = (name, all) => (process.env[name] ? process.env[name].split(',') : all);
+
+// the states of the save, set in the page
+const SAVES = `window.shotSave = (n) => {                      // n deliveries done
+  const d = Save.data, all = Progress.list();
+  Object.assign(d, { coins: n ? 145 : 0, done: {}, fails: {}, parts: START_PARTS.slice(), album: n > 2 ? ['dachshund', 'kangaroo'] : [], saved: [], builds: {}, seen: n ? { intro: true, pull: true } : {}, build: Build.default(), endless: n > 1 ? { valley: { easy: 1240 } } : {}, difficulty: 'easy', openTo: 0, upgrades: { engine: n > 2 ? 2 : 0, grip: 0, suspension: n > 2 ? 3 : 0, energy: 0 }, paints: ['red', 'yellow'] });
+  all.slice(0, n).forEach((x, i) => { d.done[x.id] = { easy: { stars: [true, i % 2 === 0, i % 3 === 0], time: 41.5 } }; d.builds[x.id] = Build.default(); });
+  if (n > 2) d.saved = [{ name: tr('Machine {n}', { n: 1 }), build: Object.assign(Build.default(), { length: 4, clearance: 1 }) }, { name: tr('Machine {n}', { n: 2 }), build: Object.assign(Build.default(), { clearance: 4, wheelF: 3, wheelR: 3 }) }];
+  Progress.sync(); Save.write(); return 1;
+};
+window.shotParts = () => { for (const k in PARTS) for (const p in PARTS[k]) Progress.givePart(p); Save.data.seen['new.turbo'] = true; return 1; };
+window.shotFail = (id, cause, x) => { Flow.start(id); Flow.run.t = 20; Flow.run.mailbox = 0; Flow.run.saved = { x: 60, energy: 1, cargo: null }; Flow.run.distance = x; Save.data.fails[id] = 5; Sim.fail(Flow.run, cause, x); return 1; };
+window.shotDone = (id, over) => { Flow.start(id); const r = Flow.run; r.t = 55; r.coins = 12; r.over = 'delivered'; r.stars = [true, over > 0, over > 1]; if (over < 1) r.cargo[0].hp = 0.4; return 1; };`;
+
+// name: [what to do in the page, how long to wait, only in these languages]
+const SCREENS = {
+  title0: ['shotSave(0); UI.show("title")', 700], title: ['shotSave(3); UI.show("title")', 700],
+  intro: ['shotSave(0); UI.show("title"); Flow.play()', 250],
+  confirm: ['shotSave(3); UI.show("title"); document.querySelector("[data-act=reset]").click()', 250],
+  map0: ['shotSave(0); Flow.map()', 250], map3: ['shotSave(3); Flow.map()', 250], map5: ['shotSave(5); Flow.map()', 250],
+  scout1: ['shotSave(0); Flow.scout("valley-1")', 250], scout4: ['shotSave(4); shotFail("valley-4","tipBack",95); Flow.scout("valley-4")', 250], scout5: ['shotSave(4); Flow.scout("valley-5")', 250],
+  drive: ['shotSave(0); Flow.start("valley-1"); Flow.run.t = 0; Input.press({ code: "ArrowRight" })', 2600],
+  drive4: ['shotSave(4); shotParts(); Save.data.build = Build.fix(Object.assign(Build.default(), { gadget: "winch", engine: "turbo", spare: "studs" })); Flow.start("valley-2"); Flow.run.heat = 0.9; Flow.run.energy = 0.15; Flow.run.cargo[0].hp = 0.3; HUD.message(tr("Too hot! Off the gas for a moment"), "bad")', 350],
+  test: ['shotSave(2); Flow.garage("valley-3"); Flow.test()', 500],
+  pause: ['shotSave(2); Flow.start("valley-3"); Flow.pause()', 300],
+  fail: ['shotSave(3); shotFail("valley-4","tipBack",95)', 1800], failBridge: ['shotSave(4); shotFail("valley-5","bridge",150)', 1800],
+  endless: ['shotSave(4); Flow.start("endless:valley"); Flow.run.distance = 1312; Flow.run.t = 3; Sim.fail(Flow.run, "energy")', 1800],
+  garage0: ['shotSave(1); Save.data.seen.pull = false; Flow.garage("valley-2")', 350],
+  garage: ['shotSave(3); shotFail("valley-4","belly",60); Flow.garage("valley-4")', 350],
+  garageLong: ['shotSave(5); shotParts(); Save.data.build = Build.fix(Object.assign(Build.default(), { length: 4, clearance: 4, wheelF: 4, wheelR: 4, bed: 2, engine: "electric", energy: "batHeavy", gear: "sticky", gadget: "wing", spare: "tracks" })); Flow.garage("valley-5"); document.querySelector("[data-item=engine]"); 1', 350],
+  garageShort: ['shotSave(5); Save.data.build = Build.fix(Object.assign(Build.default(), { length: 0, clearance: 0, wheelF: 0, wheelR: 0, bed: 0 })); Flow.garage("valley-5")', 350],
+  engines: ['shotSave(5); shotParts(); Flow.garage("valley-5"); document.querySelector("[data-arg=engine]").click()', 350],
+  energies: ['shotSave(2); Flow.garage("valley-3"); document.querySelector("[data-arg=energy]").click()', 350],
+  gears: ['shotSave(5); shotParts(); Flow.garage("valley-5"); document.querySelector("[data-arg=gear]").click()', 350],
+  workshop: ['shotSave(4); Flow.garage("valley-5"); document.querySelector("[data-act=shop]").click()', 300],
+  builds: ['shotSave(4); Flow.garage("valley-4"); document.querySelector("[data-act=builds]").click()', 300],
+  album: ['shotSave(4); Flow.map(); document.querySelector("[data-act=album]").click()', 300],
+  result3: ['shotSave(2); shotDone("valley-3", 2)', 3600], result1: ['shotSave(3); shotDone("valley-4", 0)', 3600]
+};
+const LONGEST_SV = ['title', 'intro', 'garage0', 'garage', 'garageLong', 'gears', 'fail', 'result1', 'scout4', 'workshop', 'pause'];
+
+// runs in the page: [problem, …]
+const AUDIT = `(() => {
+  const out = [], W = innerWidth, H = innerHeight, name = (e) => (e.id ? '#' + e.id : e.tagName.toLowerCase() + (e.className && e.className.baseVal === undefined ? '.' + String(e.className).trim().split(/\\s+/).join('.') : '')) + ' "' + (e.textContent || '').trim().slice(0, 34) + '"';
+  const dlg = document.getElementById('dialog'), roots = !dlg.hidden ? [dlg] : [document.getElementById('screen'), document.getElementById('hud'), document.getElementById('turn')].filter((r) => !r.hidden);
+  const seen = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05; };
+  const scrollers = '.mapScroll, .parts, .album';
+  for (const root of roots) {
+    const all = [...root.querySelectorAll('*')].filter((e) => !e.closest('svg') && seen(e));
+    // the texts: elements with their own words
+    const texts = all.filter((e) => !['G-ICO', 'G-TOK', 'G-RUN'].includes(e.tagName) && [...e.childNodes].some((n) => (n.nodeType === 3 && n.nodeValue.trim()) || n.nodeName === 'G-RUN'));
+    const rect = (e) => { const q = document.createRange(); q.selectNodeContents(e); return q.getBoundingClientRect(); };
+    for (const e of texts) {
+      if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth && getComputedStyle(e).display !== 'inline') out.push('cut: ' + name(e) + ' ' + e.scrollWidth + ' > ' + e.clientWidth);
+      const r = rect(e), inMap = e.closest(scrollers);
+      if (!inMap && (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1)) out.push('outside: ' + name(e) + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round));
+      for (let p = inMap ? null : e.parentElement; p && p !== root; p = p.parentElement) { const s = getComputedStyle(p); if (s.overflowY !== 'visible' && !p.matches(scrollers)) { const q = p.getBoundingClientRect(); if (r.bottom > q.bottom + 1.5 || r.right > q.right + 1.5 || r.top < q.top - 1.5) out.push('clipped: ' + name(e) + ' by ' + name(p).slice(0, 30)); } }
+    }
+    const buttons = all.filter((e) => e.tagName === 'BUTTON');
+    for (const b of buttons) { const r = b.getBoundingClientRect(), more = b.closest('.langPick') ? 10 : 0; if (r.width < 39.5 || r.height + more < 39.5) out.push('small: ' + name(b) + ' ' + Math.round(r.width) + ' x ' + Math.round(r.height)); }
+    for (const p of root.querySelectorAll('.pad')) if (seen(p)) buttons.push(p);
+    // nothing over anything: buttons against buttons and against texts, texts against texts
+    const items = [...buttons.map((e) => [e, e.getBoundingClientRect()]), ...texts.filter((e) => !e.closest('button')).map((e) => [e, rect(e)])];
+    for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+      const [a, p] = items[i], [b, q] = items[j];
+      if (a.contains(b) || b.contains(a)) continue;
+      if (a.closest('.logo') && b.closest('.logo')) continue;                                          // the two turned words of the name
+      if ([a, b].some((e) => e.matches('.del')) && a.closest('.card') && a.closest('.card') === b.closest('.card')) continue;   // it lies in the corner of its card
+      if ([a, b].some((e) => e.closest('.parts, .album')) && [a, b].some((e) => !e.closest('.parts, .album'))) continue;     // scrolled away
+      if (a.closest('.side.open .drawerBox') || b.closest('.side.open .drawerBox')) continue;
+      if (a.matches('.handle') && b.matches('.handle') && Math.hypot(p.left - q.left, p.top - q.top) > 43) continue;                  // round, the nearest one answers
+      const w = Math.min(p.right, q.right) - Math.max(p.left, q.left), h = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
+      if (w > 3 && h > 3) out.push('over: ' + name(a) + ' and ' + name(b) + ' ' + Math.round(w) + ' x ' + Math.round(h));
+    }
+    for (const b of root.querySelectorAll('.box, .side, .resBody, .scoutBody, .facts, .gauges')) if (seen(b) && b.scrollHeight > b.clientHeight + 2) out.push('scrolls: ' + name(b).slice(0, 40) + ' ' + b.scrollHeight + ' > ' + b.clientHeight);
+  }
+  return out;
+})()`;
+
+module.exports = async ({ page, phone, desktop, ev, shot, sleep, log }) => {
+  let n = 0, bad = 0;
+  const only = pick('ONLY', Object.keys(SCREENS));
+  for (const size of pick('SIZES', Object.keys(SIZES))) {
+    const [kind, w, h] = SIZES[size];
+    await (kind === 'phone' ? phone : desktop)(w, h);
+    await page(process.env.GAME || 'hill-courier', 1500);
+    const ok = await ev(SAVES + ' typeof Flow');
+    if (ok !== 'object') throw new Error('the game did not start: ' + ok);
+    for (const lang of pick('LANGS', ['en', 'ru', 'sv'])) {
+      for (const id of only) {
+        if (lang === 'sv' && !process.env.LANGS && !LONGEST_SV.includes(id)) continue;
+        const [js, wait] = SCREENS[id];
+        const e = await ev(`Flow.map(); I18N.set('${lang}'); ${js}; 1`);
+        if (typeof e === 'string') { log(size + ' ' + lang + ' ' + id + ': ' + e); bad++; continue; }
+        await sleep(wait);
+        const list = await ev(AUDIT);
+        n++;
+        if (!Array.isArray(list) || list.length) { bad += Array.isArray(list) ? list.length : 1; log(size + ' ' + lang + ' ' + id + ':\n   ' + [].concat(list).slice(0, 9).join('\n   ')); }
+        if (process.env.PNG !== '0') await shot([id, size, lang].join('-'));
+        await ev('Input.clear(); 1');
+      }
+    }
+  }
+  log('shots: ' + n + ' screens, ' + bad + ' problems');
+  if (bad) throw new Error(bad + ' problems');
+};

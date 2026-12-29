@@ -1,0 +1,56 @@
+'use strict';
+
+// Hill Courier — scouting: before a delivery the player sees the whole road from the side with its surfaces, the place of the last
+// failure, the cargo, the weather, the time for the star, and what somebody has to say about it. Never the answer. From here
+// to the garage, or straight to the start with the machine as it is. Used by game.js (Flow.scout).
+
+UI.define('scout', {
+  html(id) {
+    const d = Progress.get(id), t = Flow.track(id), r = REGIONS.find((x) => x.id === d.region) || REGIONS[0], b = STORY.before[d.n], last = Flow.lastFail(id);
+    const done = Save.isDone(id), star = Flow.starTime(d);
+    const mats = surfaces(t, d);
+    return '<header class="bar">' + UI.btn('back', '', { glyph: 'map', title: tr('To the map') }) + '<h1><small>' + d.n + '</small> ' + esc(tr(d.name)) + '</h1><span class="grow"></span>' +
+      UI.stars(Save.stars(id), 24) + '</header>' +
+      '<div class="scoutBody"><div class="view"><canvas id="sCanvas"></canvas>' + (last ? '<p class="lastFail">' + Glyph.svg('none', 16) + esc(tr('Last time')) + ': ' + esc(tr(failText(last.cause).text)) + '</p>' : '') + '</div>' +
+      '<div class="facts">' +
+      '<div class="fact"><small>' + esc(tr('Cargo')) + '</small><div>' + UI.cargoIcons(d.cargo, 32) + '</div><b>' + esc(cargoText(d.cargo)) + '</b></div>' +
+      '<div class="fact"><small>' + esc(tr('Road')) + '</small><div>' + mats.map((m) => '<span class="cg" title="' + esc(tr(SURFACE_TEXT[m] || m)) + '">' + Glyph.svg(m, 32) + '</span>').join('') + '</div><b>' + esc(tr('{n} m', { n: Math.round((t.finishX - t.startX) / 10) * 10 })) + '</b></div>' +
+      '<div class="fact"><small>' + esc(tr('Weather')) + '</small><div>' + Glyph.svg(d.weather && Glyph.has(d.weather) ? d.weather : r.weather, 32) + '</div><b>' + esc(tr(r.weatherText)) + '</b></div>' +
+      '<div class="fact"><small>' + esc(tr('Time for the star')) + '</small><div>' + Glyph.svg('clock', 32) + '</div><b>' + UI.time(star) + '</b></div>' +
+      '</div>' + (b ? UI.say(b.who, tr(b.text)) : '') + '</div>' +
+      '<footer class="acts">' + (done && STORY.letters[d.n] ? UI.btn('letter', tr('The letter'), { glyph: 'mail' }) : '') + '<span class="grow"></span>' +
+      UI.btn('go', tr('Start as it is'), { glyph: 'go' }) + UI.btn('garage', tr('To the garage'), { cls: 'go', def: true, glyph: 'wrench' }) + '</footer>';
+  },
+  after(root, id) { this.paint(id); },
+  paint(id) {
+    const cv = document.getElementById('sCanvas'), t = Flow.track(id), last = Flow.lastFail(id);
+    if (!cv) return;
+    const { ctx, w, h } = fitCanvas(cv);
+    ctx.clearRect(0, 0, w, h);
+    Draw.profile(ctx, t, { x: 0, y: 0, w, h }, { fail: last ? last.x : null });
+  },
+  acts: {
+    back() { Flow.map(); },
+    garage() { Flow.garage(UI.arg); },
+    go() { Flow.start(UI.arg); },
+    letter() { showLetter(STORY.letters[Progress.get(UI.arg).n]); }
+  },
+  key(e) { if (e.code === 'Escape') { Flow.map(); return true; } return false; },
+  resize() { this.paint(UI.arg); }
+});
+
+// the surfaces and special places of a road, the most common first
+function surfaces(t, d) {
+  const len = {}, p = t.profile;
+  for (let i = 0; i < p.length - 1; i++) len[p[i][2]] = (len[p[i][2]] || 0) + p[i + 1][0] - p[i][0];
+  const list = Object.keys(len).filter((m) => len[m] > 4 && Glyph.has(m)).sort((a, b) => len[b] - len[a]);
+  if ((t.bridges || []).length) list.push('bridge');
+  if ((t.zones || []).some((z) => z.type === 'water')) list.push('water');
+  return [...new Set(list)].slice(0, 5);
+}
+// "2 × crate, anvil"
+function cargoText(kinds) {
+  const n = {};
+  for (const k of kinds) n[k] = (n[k] || 0) + 1;
+  return Object.keys(n).map((k) => tr(CARGO_TEXT[k] || k) + (n[k] > 1 ? ' × ' + n[k] : '')).join(', ');
+}

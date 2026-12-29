@@ -1,0 +1,150 @@
+'use strict';
+
+// Hill Courier — does the way through the game work with real touches, clicks and keys? The first start to the first drive, the
+// pedals with two fingers, a failure and the next try (one press, under a second), a failure → the garage → the start (two
+// presses), a handle pulled with a finger and with the mouse, − / + and the keyboard, undo, a part, a paint that no key buys, the
+// test hill and back, delivery 1 driven to its end by the bot with the result, the letter and the save, every language and level,
+// a broken save, the sound switch, the pause of a hidden page. A steps file for tools/cdp.js:
+//
+//   bash hill-courier/tools/cpu4.sh node --experimental-websocket tools/cdp.js hill-courier/tools/flow-check.js <out-dir> --port 9413 --limit 300
+//   GAME=<url of another copy of index.html>
+//
+// The last line is "flow: N checks, 0 failed"; it ends with an error when one failed.
+
+module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, send, sleep, log }) => {
+  let n = 0, bad = 0;
+  const t0 = Date.now(), sec = () => ((Date.now() - t0) / 1000).toFixed(0).padStart(4) + ' s  ';
+  const is = (ok, text) => { n++; if (!ok) { bad++; log(sec() + 'FAIL ' + text); } else log(sec() + 'ok   ' + text); };
+  const at = (sel) => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+  const press = async (sel) => { const p = await at(sel); if (!p) { is(false, 'no ' + sel); return; } await tap(...p); await sleep(60); };
+  const touch = (type, pts) => send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) });
+  const state = () => ev(`({ screen: UI.name, dialog: UI.hasDialog, mode: Flow.mode, t: Flow.run ? Flow.run.t : 0, x: Flow.run ? Flow.run.car.body.x : 0, kind: Flow.ctx && Flow.ctx.kind })`);
+  const game = process.env.GAME || 'hill-courier';
+
+  await phone(873, 393);
+  await page(game, 1500);
+  await ev(`Object.keys(localStorage).filter((k) => k.startsWith('hillCourier.')).forEach((k) => localStorage.removeItem(k)); Save.load(); I18N.set('en'); UI.show('title'); 1`);
+  await sleep(500);
+  let s = await state();
+  is(s.screen === 'title', 'the title is shown');
+  await press('[data-act="play"]');
+  is(await ev(`!!document.querySelector('.letter')`), 'Play opens Grandpa\'s letter');
+  await press('[data-act="ok"]');
+  s = await state();
+  is(s.mode === 'drive' && s.screen === null, 'after the letter the first delivery starts at once');
+
+  // the pedals: a finger on the gas, a second one on the horn, sliding to the brake
+  const gas = await at('#padGas'), brake = await at('#padBrake'), horn = await at('#padHorn');
+  await touch('touchStart', [[...gas, 1]]);
+  await sleep(700);
+  let i = await ev(`Object.assign({}, Input.read())`);
+  is(i.gas === 1 && i.brake === 0, 'a finger on the right pedal is gas');
+  await touch('touchStart', [[...gas, 1], [...horn, 2]]);
+  await sleep(80);
+  i = await ev(`Object.assign({}, Input.read())`);
+  is(i.gas === 1 && i.horn === true, 'gas and horn together');
+  await touch('touchEnd', [[...gas, 1]]);
+  await touch('touchMove', [[...brake, 1]]);
+  await sleep(80);
+  i = await ev(`Object.assign({}, Input.read())`);
+  is(i.brake === 1 && i.gas === 0, 'the finger slides to the brake');
+  await touch('touchEnd', []);
+  await sleep(80);
+  i = await ev(`Object.assign({}, Input.read())`);
+  is(!i.gas && !i.brake && !i.horn, 'all fingers up: no pedal');
+  is((await state()).x > 1, 'the machine moved');
+
+  // a failure and the next try
+  await ev(`Flow.start('valley-1'); Flow.run.t = 5; Sim.fail(Flow.run, 'tipBack', 40); 1`);
+  await sleep(1900);
+  is(await ev(`UI.hasDialog && !!document.querySelector('.fail')`), 'a failure shows its card');
+  await ev(`window.t0 = performance.now(); 1`);
+  await press('[data-act="again"]');
+  let ms = 1e9;
+  for (let k = 0; k < 40; k++) { const r = await ev(`Flow.mode === 'drive' && !UI.hasDialog && Flow.run.t > 0 ? performance.now() - t0 : 0`); if (r) { ms = r; break; } await sleep(20); }
+  is(ms < 1000, 'one press later it drives again: ' + Math.round(ms) + ' ms');
+  await ev(`Flow.run.t = 5; Sim.fail(Flow.run, 'tipBack', 40); 1`);
+  await sleep(1900);
+  await press('[data-act="garage"]');
+  is((await state()).screen === 'garage', 'one press to the garage');
+  await press('[data-act="go"]');
+  s = await state();
+  is(s.mode === 'drive' && s.screen === null, 'a second press and it drives');
+
+  // the garage: pull a handle with a finger
+  await ev(`Save.data.build = Build.default(); Flow.garage('valley-1'); 1`);
+  await sleep(200);
+  const pull = async (item, dx, dy, how = 'touch') => {
+    const p = await at('[data-item="' + item + '"]');
+    const steps = 8;
+    if (how === 'touch') { await touch('touchStart', [[...p, 1]]); for (let k = 1; k <= steps; k++) await touch('touchMove', [[p[0] + dx * k / steps, p[1] + dy * k / steps, 1]]); await touch('touchEnd', []); } else {
+      const m = (type, x, y) => send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+      await m('mousePressed', ...p); for (let k = 1; k <= steps; k++) await m('mouseMoved', p[0] + dx * k / steps, p[1] + dy * k / steps); await m('mouseReleased', p[0] + dx, p[1] + dy);
+    }
+    await sleep(80);
+  };
+  const b = () => ev(`Object.assign({}, Garage.build)`);
+  await pull('length', 62, 0); is((await b()).length === 4, 'the length pulled to 4');
+  await pull('clearance', 0, -50); is((await b()).clearance === 4, 'the height pulled to 4');
+  await pull('wheelF', 32, 32); is((await b()).wheelF >= 3, 'the front wheel pulled bigger');
+  await pull('bed', 0, -28); is((await b()).bed === 2, 'the bed pulled deeper');
+  // the engine to the back: onto the place of the energy, then away
+  const slot = await ev(`(() => { const a = document.querySelector('[data-item=wheelR]').getBoundingClientRect(), e = document.querySelector('[data-item=engine]').getBoundingClientRect(); return [a.left - e.left, a.top - e.top]; })()`);
+  await pull('engine', slot[0], slot[1] - 10); is((await b()).engineAt === 'rear', 'the engine carried to the back');
+  await shot('flow-pulled');
+  const steps = await ev(`document.querySelector('[data-act="undo"]').disabled`);
+  is(steps === false, 'undo is open');
+  await ev(`window.clicks = 0; document.addEventListener('click', () => { clicks++; }); 1`);
+  for (let k = 0; k < 5; k++) await press('[data-act="undo"]');
+  const now = JSON.stringify(await b());
+  is(now === JSON.stringify(await ev(`Build.default()`)), 'five times undo is the start (' + await ev('clicks') + ' clicks)' + (now === JSON.stringify(await ev(`Build.default()`)) ? '' : ' ' + now));
+  await press('[data-item="length"]'); await press('[data-act="more"]'); is((await b()).length === 3, 'the + button');
+  await press('[data-act="less"]'); is((await b()).length === 2, 'the − button');
+
+  // the test hill and back
+  await press('[data-act="test"]'); s = await state(); is(s.kind === 'test' && s.mode === 'drive', 'the test hill');
+  await sleep(200); await press('#testBack'); is((await state()).screen === 'garage', 'and back to the garage');
+
+  // the mouse and the keyboard on a desktop
+  await desktop(1366, 768);
+  await send('Emulation.setEmitTouchEventsForMouse', { enabled: false });      // phone() turned it on; the mouse would hang
+  await page(game, 1200);
+  await ev(`I18N.set('en'); Save.data.coins = 500; Save.data.build = Build.default(); Save.data.seen.intro = true; Flow.garage('valley-1'); 1`);
+  await sleep(200);
+  await pull('length', -34, 0, 'mouse'); is((await b()).length === 1, 'the mouse pulls the length to 1');
+  await key('ArrowRight', 'ArrowRight'); await sleep(50); is((await b()).length === 2, '→ makes it longer');
+  await key('ArrowDown', 'ArrowDown'); await key('ArrowRight', 'ArrowRight'); await sleep(50); is((await b()).clearance === 3, '↓ → makes it higher');
+  await key('z', 'KeyZ'); await sleep(50); is((await b()).clearance === 2, 'Z takes it back');
+  await click(...await at('[data-act="shop"]')); await sleep(80);
+  await key('Enter', 'Enter'); await sleep(80);
+  is(await ev(`!UI.hasDialog && Save.data.coins === 500`), 'Enter in the workshop closes it and buys nothing');
+  await key(' ', 'Space'); await sleep(120); is((await state()).mode === 'drive', 'Space starts, though the workshop button was clicked last');
+  await key('Escape', 'Escape'); await sleep(80); is((await state()).mode === 'paused', 'Esc: the pause');
+  await key('Escape', 'Escape'); await sleep(80); is((await state()).mode === 'drive', 'Esc: on');
+  await key('r', 'KeyR'); await sleep(80); is((await state()).t < 0.5, 'R: again from the start');
+
+  // the bot delivers No. 1, as fast as the page can step
+  const done = await ev(`(() => { Flow.start('valley-1'); const r = Flow.run; let n = 0; while (!r.over && n++ < 120 * 120) Sim.step(r, Bot.drive(r)); return r.over + ' ' + (r.cause || '') + ' ' + r.t.toFixed(1); })()`);
+  is(/^delivered/.test(done), 'the bot delivers No. 1: ' + done);
+  await sleep(4200);
+  is(await ev(`UI.name === 'result' && Save.isDone('valley-1') && JSON.parse(localStorage.getItem('hillCourier.v1')).done['valley-1'].easy.stars[0] === true`), 'the result is shown and saved');
+  await shot('flow-result');
+  await key('Enter', 'Enter'); await sleep(150); is(await ev(`UI.name === 'scout' && UI.arg === 'valley-2'`), 'Enter leads to delivery 2');
+
+  // broken saves
+  for (const bad of ['{', '[]', '{"coins":"x","build":{"length":99,"engine":"rocket"},"done":{"valley-1":5},"parts":[7],"saved":[{"build":null}]}', '{"done":null,"seen":3,"upgrades":[9],"endless":{"valley":2}}']) {
+    const r = await ev(`localStorage.setItem('hillCourier.v1', ${JSON.stringify(bad)}); Save.load(); Progress.sync(); Flow.map(); Flow.garage('valley-1'); JSON.stringify([Build.check(Garage.build, Save.data.parts), Save.data.coins, Save.data.parts])`);
+    is(typeof r === 'string' && r.startsWith('[[],0,["petrol"'), 'a broken save is repaired: ' + bad.slice(0, 24));
+  }
+
+  // the sound and a hidden page
+  await click(...await at('[data-act="back"]')); await sleep(200);
+  await ev(`Sound.set(false); 1`); is(await ev(`Save.data.sound === false`), 'the sound is off and saved');
+  await ev(`Sound.set(true); Flow.start('valley-1'); Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); 1`);
+  await sleep(80); is((await state()).mode === 'paused', 'a hidden page pauses the drive');
+  const played = await ev(`(() => { try { Sound.names.forEach((n) => Sound.play(n, 0.6)); for (const e of ['petrol', 'diesel', 'electric', 'turbo']) Sound.engine(e, 0.5, 1); Sound.engine(null); return 'fine'; } catch (e) { return String(e); } })()`);
+  is(played === 'fine', 'every sound plays without an error: ' + played);
+
+  log('flow: ' + n + ' checks, ' + bad + ' failed');
+  if (bad) throw new Error(bad + ' failed');
+};

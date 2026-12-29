@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="A physics driving game about the mountain post: shape your own machine, load the cargo and bring it over the hills in one piece.">
+<title>Hill Courier</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg?v=1">
+<link rel="manifest" href="manifest.webmanifest?v=1">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
+<meta name="theme-color" content="#2c3e66">
+<link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" hidden>
+  <div id="pads">
+    <div class="pad" id="padBrake" data-pedal="brake"></div>
+    <div class="pad small" id="padHorn" data-pedal="horn"></div>
+    <div class="pad small" id="padGadget" data-pedal="gadget" hidden></div>
+    <div class="pad" id="padGas" data-pedal="gas"></div>
+  </div>
+  <div class="hudTop">
+    <div class="hudBox">
+      <div class="meter" id="hudEnergyBox"><span id="hudEnergyIcon"></span><div class="mbar"><i id="hudEnergy"></i></div></div>
+      <div class="meter heat" id="hudHeat" hidden><span></span><div class="mbar"><i id="hudHeatBar"></i></div></div>
+      <div id="hudCargo"></div>
+    </div>
+    <canvas id="hudStrip"></canvas>
+    <div class="hudBox right">
+      <span class="chip" id="hudTimeBox"><span id="hudClock"></span><b id="hudTime"></b></span>
+      <span class="chip" id="hudCoinBox"><span id="hudCoinIcon"></span><b id="hudCoins"></b></span>
+      <button type="button" class="btn icon" id="pauseBtn"></button>
+    </div>
+  </div>
+  <p id="hudMsg" class="hudMsg" hidden></p>
+  <p id="hudTip" class="hudTip" hidden></p>
+  <button type="button" class="btn" id="testBack" hidden></button>
+</div>
+
+<main id="screen" class="screen" hidden></main>
+<div id="dialog" class="dialog" hidden></div>
+<div id="turn" hidden></div>
+<p id="toast" class="toast" role="status" hidden></p>
+
+<script src="constants.js?v=1"></script>
+<script src="data/icons.js?v=1"></script>
+<script src="data/lang-ru.js?v=1"></script>
+<script src="data/lang-sv.js?v=1"></script>
+<script src="data/parts.js?v=1"></script>
+<script src="data/blueprints.js?v=1"></script>
+<script src="data/cargo.js?v=1"></script>
+<script src="data/regions.js?v=1"></script>
+<script src="data/part-texts.js?v=1"></script>
+<script src="data/story.js?v=1"></script>
+<script src="data/tracks/valley.js?v=1"></script>
+<script src="data/test-hill.js?v=1"></script>
+<script src="core/utils.js?v=1"></script>
+<script src="core/events.js?v=1"></script>
+<script src="core/icons.js?v=1"></script>
+<script src="core/save.js?v=1"></script>
+<script src="core/i18n.js?v=1"></script>
+<script src="core/audio.js?v=1"></script>
+<script src="core/progress.js?v=1"></script>
+<script src="core/input.js?v=1"></script>
+<script src="core/cursor.js?v=1"></script>
+<script src="core/update.js?v=1"></script>
+<script src="sim/physics.js?v=1"></script>
+<script src="sim/collide.js?v=1"></script>
+<script src="sim/build.js?v=1"></script>
+<script src="sim/track.js?v=1"></script>
+<script src="sim/surfaces.js?v=1"></script>
+<script src="sim/vehicle.js?v=1"></script>
+<script src="sim/cargo.js?v=1"></script>
+<script src="sim/hazards.js?v=1"></script>
+<script src="sim/sim.js?v=1"></script>
+<script src="sim/bot.js?v=1"></script>
+<script src="art/ink.js?v=1"></script>
+<script src="art/palettes.js?v=1"></script>
+<script src="art/gear.js?v=1"></script>
+<script src="art/parts.js?v=1"></script>
+<script src="art/people.js?v=1"></script>
+<script src="art/cargo.js?v=1"></script>
+<script src="art/car.js?v=1"></script>
+<script src="art/things.js?v=1"></script>
+<script src="render/camera.js?v=1"></script>
+<script src="render/sky.js?v=1"></script>
+<script src="render/ground.js?v=1"></script>
+<script src="render/things.js?v=1"></script>
+<script src="render/effects.js?v=1"></script>
+<script src="render/profile.js?v=1"></script>
+<script src="render/render.js?v=1"></script>
+<script src="ui/glyphs.js?v=1"></script>
+<script src="ui/faces.js?v=1"></script>
+<script src="ui/ui.js?v=1"></script>
+<script src="ui/strip.js?v=1"></script>
+<script src="ui/sketch.js?v=1"></script>
+<script src="ui/menu.js?v=1"></script>
+<script src="ui/map-art.js?v=1"></script>
+<script src="ui/map.js?v=1"></script>
+<script src="ui/scout.js?v=1"></script>
+<script src="ui/gauges.js?v=1"></script>
+<script src="ui/garage.js?v=1"></script>
+<script src="ui/workshop.js?v=1"></script>
+<script src="ui/hud.js?v=1"></script>
+<script src="ui/result.js?v=1"></script>
+<script src="ui/sounds.js?v=1"></script>
+<script src="game.js?v=1"></script>
+</body>
+</html>

@@ -161,3 +161,5 @@ const BRIDGE = {
   crackAt: 0.8,
   fallPlankS: 0.05,
 };
+
+const CURSOR_HIDE_MS = 2000;   // a mouse that lies still over the driving disappears (core/cursor.js)
