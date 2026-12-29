@@ -1,0 +1,23 @@
+# Plan
+
+Super mode: the coordinator starts agents (at most four at a time), merges, checks. Only checked playable versions are pushed, to the branch `hill-courier-super`.
+
+| Session | What | State |
+|---|---|---|
+| 1a | The sim: physics, build, vehicle with every gear and engine, cargo, surfaces, track compiler, region 1, the bot, the checks | in work |
+| 1b | The look: the machine drawn from its build, cargo, things, region 1's scenery, effects, the camera | in work |
+| 1c | The page: menu, map, scouting, garage, HUD, pedals, result, save, sounds, languages | in work |
+| 1d | Joined: region 1 is played from the start to the end, driving feel tuned | |
+| 2a | Regions 2 and 3: surfaces, tunnels, walls, boulders, events, the bot's balance table | |
+| 2b | The look of regions 2–4 | |
+| 2c | Story, letters, album, hints, upgrades, ghosts, endless road | |
+| 3a | Regions 4, 5, 6: ice, snow, caves, ceilings, lava, wind, events | |
+| 3b | The look of regions 5–7, the ending | |
+| 3c | The Moon, hidden parcels, READMEs, icons, showcase, the gallery card | |
+| 4… | Rounds of improvement: a fresh player finds the weakest place, it is fixed and measured | |
+
+## Checks (one command: `bash hill-courier/tools/run-order.sh`)
+
+syntax · `sim-check.js` (physics and determinism) · `balance.js --quick` (pass shares) · i18n · icons · `sw-build --check` · `readme-games --check`.
+
+Every heavy command goes through `bash hill-courier/tools/cpu8.sh <command>`: it binds the command and its children to logical processors 0–7.

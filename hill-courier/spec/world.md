@@ -1,0 +1,65 @@
+# The world: regions, deliveries, parts
+
+The number is the order. "New" is the one thing the delivery teaches. Texts are written in `data/`; this table is the design.
+
+## 1. Green Valley (day, grass and dirt)
+Starts with: petrol, small tank, plain wheels.
+
+| # | Delivery | Cargo | New | Opens |
+|---|---|---|---|---|
+| 1 | The first letter | 2 crates | gas and brake, soft hills; hard to fail | |
+| 2 | Melons for the fair | 4 watermelons | cargo rolls; bed depth, gentle driving | large tank |
+| 3 | The hump road | 3 crates | sharp crests: height or a short machine | diesel |
+| 4 | Granny's hill | an anvil, a crate | a steep hill: weight forward, length | winch |
+| 5 | The old bridge (event) | a cake | the bridge falls behind you; weight matters | tracks |
+
+## 2. Mushroom Forest (morning fog, mud)
+| # | Delivery | Cargo | New | Opens |
+|---|---|---|---|---|
+| 6 | Boots for everybody | 3 crates | mud: tracks, light machines, big wheels | |
+| 7 | Under the roots | pipes | a low tunnel, with a way over it for the brave | electric, light battery |
+| 8 | Swinging bridges | eggs | rope bridges, calm speed | jump spring |
+| 9 | The flock moves house | 3 sheep | logs, cargo that hops | quick battery |
+| 10 | Race with SkyDrop (event) | 2 crates | time matters | fast wheels |
+
+## 3. Red Canyon (hot day, rock and sand)
+| # | Delivery | Cargo | New | Opens |
+|---|---|---|---|---|
+| 11 | Water for the miners | an aquarium | boulders: big wheels, height | |
+| 12 | The long sand | watermelons | sand: speed or wide gear | turbo |
+| 13 | Up the wall | 2 crates | a wall: sticky wheels, or the long way round | sticky wheels (given before it) |
+| 14 | Canyon jump | a cake | long jumps, landing | wing |
+| 15 | Rockfall (event) | an anvil, crates | outrun falling rocks | booster |
+
+## 4. Snow Pass (cold, short days)
+| # | Delivery | Cargo | New | Opens |
+|---|---|---|---|---|
+| 16 | Hot soup | eggs | ice; cold batteries | studs (given before it) |
+| 17 | Deep snow | crates | deep snow and drifts | heavy battery |
+| 18 | The frozen lake | pipes | thin ice: a light machine or the shore road | floats |
+| 19 | The bear sleeps | a sleeping bear | do not use the horn; cows on the road | cargo magnet |
+| 20 | Avalanche (event) | crates | flee downhill | |
+
+## 5. Kettle Volcano (caves, night, heat)
+| # | Delivery | Cargo | New | Opens |
+|---|---|---|---|---|
+| 21 | Lanterns for the cave | crates | dark caves, low roofs | |
+| 22 | The ceiling road | sheep | driving on the ceiling, a loop | |
+| 23 | Lava steps | an aquarium | hot ground: do not stop | |
+| 24 | Fireworks | fireworks | heat harms the cargo; turbo overheats | solar battery |
+| 25 | The kettle boils (event) | an anvil, a cake | rising lava | |
+
+## 6. Storm Summit (wind, everything together)
+| # | Delivery | Cargo | New | Opens |
+|---|---|---|---|---|
+| 26 | Kites | balloons | wind: low and heavy | |
+| 27 | The two-gear road | crates | a road that asks for the spare gear | |
+| 28 | The broken cable road | pipes, eggs | jumps and rope bridges in the wind | |
+| 29 | SkyDrop falls (event) | SkyDrop itself | the rival crashed: carry it home | |
+| 30 | The lamp | the lamp | the long last climb, all regions in small | the Moon |
+
+## 7. The Moon (secret)
+Low gravity, no air: three deliveries (31–33) and the endless road.
+
+## People
+- **Grandpa Otto**, the old postman: short letters, dry humour. **Greta**, the mechanic: the hints. **SkyDrop**, the drone: boasts, then apologises. One person per village writes the letters.
