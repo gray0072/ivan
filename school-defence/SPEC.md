@@ -398,10 +398,13 @@ school-defence/
 │   ├── style.js        the palette, the ink outline, the shading, the shared pieces (Art.kit)
 │   ├── body.js         legs, arms, steps: every figure on two legs
 │   ├── yard.js, school.js      the yard, the gate, the street; the school, its roof, the barricades
-│   ├── people.js       the pupils, the hero, the teachers
-│   ├── posts.js        the posts at their levels
-│   ├── zombie-face.js, zombies.js, zombie-moves.js, bosses.js      faces and what circles over them; looks; moves and gags; bosses
-│   ├── shots.js, icons.js      what flies and lies on the ground; the pictures of the interface
+│   ├── people.js, teachers-late.js      the pupils, the hero, the teachers
+│   ├── posts.js, posts-mastery.js, posts-late.js, posts-drone.js      the posts at their levels, their masteries
+│   ├── zombie-face.js, zombies.js, zombies-late.js, zombie-moves.js      faces and what circles over them; looks and states; moves and gags
+│   ├── bosses.js, boss-rockstar.js, boss-digger.js, boss-circus.js, boss-mayor.js      the six bosses
+│   ├── shots.js, shots-late.js      what flies and lies on the ground
+│   ├── weather.js, finale.js      rain, night, eyes in the dark, dawn; the helicopter, the medal
+│   ├── icons.js        the pictures of the interface
 │   └── sprites.js      Art.fast: the crowd drawn from kept frames (last)
 ├── render/             the field, the light, effects
 ├── ui/                 dom (helpers, makeScreen, moving figures), start (with the hero's pick and How to play),

@@ -136,6 +136,14 @@ Art.iconEl(id, size) → a <canvas> element with it, sharp at the device's pixel
 
 As built in 1b: crowds are drawn from kept frames with `Art.fast.zombie / post / barricade / shot` (the same arguments; `Art.fast.warm(list, ms)` prepares them while the player reads the briefing or builds) — drawing 40 zombies directly costs 13–16 ms, from the cache under 3. The feet line of a lane is `0.86` of its height. `Art.zombie` lifts the figure by `y` itself and leaves the shadow on the ground: the caller does not move it. `Art.school(ctx, w, h, o)`: `w` is the x of cell 0, `h` the canvas height, `o` also has `y0`, `cell`, `rain`; `Art.schoolSpot(w, h, o)` gives the hero's place and scale. A barricade is drawn at x = 0 on the feet line. `aim` is in radians, positive down. `flags.door` 0–1 opens the bus's door. More icons: `heartEmpty`, `starEmpty`, `boy`, `girl`.
 
+As built in 2c (the heads of `art/sprites.js` and `art/weather.js` say more):
+
+- **Kept frames:** when a day opens `Art.fast.day({ zombies, posts, levels, wet, looks })`, then `Art.fast.warm(list, 6)` every tick until it returns 0; at most 56 MB, `Art.fast.limit(120)` gives a computer more.
+- **Order of drawing:** yard, `Art.dawn`, `Art.rainRings`, figures, `Art.night(ctx, w, h, { lights, dark })`, `Art.eyes`, `Art.rain` (pink with `vaccine: true`). A zombie in the dark is only `Art.eyes`, drawn after the night: the dark layer is not opaque.
+- **Zombie flags:** `wet slowed netted quiet painted`; `playing` (rockstar), `load` = a post id (digger), `empty` (circus), `balloons` 0–8 and `cure` 0–1 (mayor, `phase` 1–3); `balloon megaphone helmet cart` set to `false` take the gear off. Kinds `acrobat stilts cannon` for the circus.
+- **`cast` of a boss by `k`:** the guitar is up until 0.8, then the chord; the digger lifts by 0.45 and throws at 0.75; the circus fires at 0.7.
+- `Art.drone(ctx, { t, k, y, net, second })`, `Art.zap(ctx, points, { k, t })`, `Art.helicopter`, `Art.medal`; the post `lantern`; zones `dust cola cure`; shots `eraser paint dictionary net foam cannonball note`; icons `<post>a`, `<post>b`, `medal-easy`, `medal-medium`, `medal-hard`.
+
 ## Render (`render/`)
 
 ```js
