@@ -82,6 +82,7 @@ const Bar = (() => {
   function cancel() { picked = null; const m = mark(); m.build = null; m.teacher = null; m.hover = null; }
   function shake(n) { n.classList.remove('no'); void n.offsetWidth; n.classList.add('no'); }
   function go() {
+    cancel();
     if (S.phase === 'ready') startWaves();
     else if (S.phase === 'break') callNextWave();
   }
@@ -104,7 +105,7 @@ const Bar = (() => {
     });
     // the button of time: in a break the seconds and what calling the wave now pays
     const s = Math.ceil(S.breakLeft), wait = S.phase === 'ready' || S.phase === 'break';
-    const bonus = S.phase === 'break' ? Math.floor(earlyBonus()) : 0;
+    const bonus = S.phase === 'break' ? earlyBonus() : 0;
     const key = S.phase + s + ':' + bonus;
     if (last.go !== key) {
       last.go = key;
@@ -115,14 +116,11 @@ const Bar = (() => {
       if (wait) Dom.paint(b);
     }
   }
-  // what calling the next wave now would pay (the sim pays the same: 2 parts for a second, more with the Early bell)
-  function earlyBonus() {
-    if (typeof earlyWaveBonus === 'function') return earlyWaveBonus();
-    const per = typeof EARLY_BONUS !== 'undefined' ? EARLY_BONUS : 2;
-    return Math.floor(S.breakLeft) * per * (Progress.has(Prefs.progress, 'bell') ? 1.5 : 1);
-  }
   return {
     build, update, choose, chooseTeacher, cancel, go, kindOf: (i) => (cards[i] ? cards[i].c.kind : null), can: (i) => !!cards[i] && !short(cards[i].c) && !(cards[i].c.count && !S.lanterns),
-    get picked() { return picked; }, teacherAt: (i) => S.loadout.teachers[i]
+    get picked() { return picked; },
+    // the button of a post card, a teacher or 'go', for the hints
+    node: (id) => { if (id === 'go') return $('goBtn'); const k = cards.find((x) => x.c.kind === id) || teachers.find((x) => x.id === id); return k ? k.n : null; },
+    teacherAt: (i) => S.loadout.teachers[i]
   };
 })();

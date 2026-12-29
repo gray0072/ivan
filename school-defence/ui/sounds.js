@@ -22,7 +22,7 @@ const UiSounds = (() => {
   const E = (type, fn) => GameEvents.on(type, fn);
   const bossSound = (kind) => (['strongman', 'bus', 'rockstar', 'digger', 'circus', 'mayor'].includes(kind) ? kind : 'horn');
 
-  E('stone', () => play(typeof Progress !== 'undefined' && Prefs.progress && Progress.has(Prefs.progress, 'slingshot') ? 'sling' : 'throw', { loud: true }));
+  E('stone', () => play(S.up.slingshot || S.def.special === 'slingshot' ? 'sling' : 'throw', { loud: true }));
   E('stumble', () => { play('knock', { pitch: vary(), loud: true }); play('dizzy', { every: 250 }); });
   const SHOT = { chalk: 'chalk', tennis: 'tennis', balloon: 'lob', books: 'lob', static: 'zap', band: 'band', drone: 'drone', foam: 'foam' };
   E('shoot', (d) => { const s = SHOT[d.post && d.post.kind]; if (s) play(s, { pitch: vary(), vol: 0.8, every: s === 'foam' ? 280 : 60 }); });
@@ -37,7 +37,11 @@ const UiSounds = (() => {
   E('ko', () => play('yawn', { pitch: vary(0.18), vol: 0.75, every: 160 }));
   E('cured', () => play('cured', { every: 120 }));
   E('spawn', () => play('uuh', { pitch: vary(0.22), vol: 0.6, every: 1600 }));
-  E('bang', () => play('bang', { pitch: vary(0.12), vol: 0.7, every: 140 }));
+  E('bang', (d) => {
+    play('bang', { pitch: vary(0.12), vol: 0.7, every: 140 });
+    // the barricade will not hold much longer: it is heard, too
+    if (d.target && !d.target.kind && d.target.hp / d.target.hpMax < BARRICADE_DANGER) play('creak', { pitch: vary(0.15), every: 900, loud: true });
+  });
   E('build', () => play('build', { loud: true }));
   E('upgrade', () => play('upgrade', { loud: true }));
   E('sell', () => play('sell', { loud: true }));

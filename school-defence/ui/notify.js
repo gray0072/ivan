@@ -7,7 +7,7 @@
 //
 //   Notify.banner(text, { kind: 'wave' | 'last' | 'boss' | 'good' | 'bad' | 'cheat', sub, art, key })    texts already translated
 //   Notify.refuse(text)
-//   Notify.hint({ id, text, art, done })          shown once in a campaign (progress.hints[id]); done() when it was read
+//   Notify.hint({ id, text, art, stay })          shown once in a campaign (progress.hints[id]); stay: until it is done
 //   Notify.dropHint(id)                            what it asks for was done already
 
 const Notify = (() => {
@@ -51,11 +51,11 @@ const Notify = (() => {
     const h = hint;
     hint = null;
     Dom.$('hint').hidden = true;
-    if (read) { Prefs.progress.hints[h.id] = true; Prefs.save(); if (h.done) h.done(); }
+    if (read) { Prefs.progress.hints[h.id] = true; Prefs.save(); }
   }
   function dropHint(id) {
     hints = hints.filter((h) => h.id !== id);
-    if (hint && hint.id === id) closeHint(true);
+    if (hint && hint.id === id) closeHint(true); else { Prefs.progress.hints[id] = true; Prefs.save(); }
   }
   function showHint(h) {
     hint = h; hintT = 0;
@@ -75,15 +75,15 @@ const Notify = (() => {
     for (const q of queue) q.age += dt;
     queue = queue.filter((q) => q.age < STALE || q.kind === 'boss' || q.kind === 'last');
     if (!now && gap <= 0 && queue.length && !quiet) { now = queue.shift(); left = now.kind === 'boss' || now.kind === 'last' ? SHOW + 0.7 : SHOW; draw(); }
-    if (hint) { if (!quiet) hintT += dt; if (hintT > HINT_MAX) closeHint(true); Dom.$('hint').classList.toggle('under', quiet); }
-    else if (hints.length && !quiet && !now) showHint(hints.shift());
+    if (hint) { if (!quiet) hintT += dt; if (hintT > HINT_MAX && !hint.stay) closeHint(true); Dom.$('hint').classList.toggle('under', quiet || PostCard.openId !== null); }
+    else if (hints.length && !quiet && (!now || hints[0].stay)) showHint(hints.shift());
   }
   // a day ended or was left: what was not said yet is dropped, a hint that was read counts
   function clear() {
     queue = []; now = null; left = 0; gap = 0; hints = [];
     box().className = 'banner';
     Dom.$('refusal').classList.remove('on'); refuseLeft = 0;
-    closeHint(hintT > HINT_READ);
+    closeHint(!!hint && !hint.stay && hintT > HINT_READ);
   }
-  return { banner, refuse, why, hint: addHint, dropHint, tick, clear, get busy() { return !!(now || hint); } };
+  return { banner, refuse, why, hint: addHint, dropHint, tick, clear, get busy() { return !!(now || hint); }, get hintId() { return hint ? hint.id : null; } };
 })();

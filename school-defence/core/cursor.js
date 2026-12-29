@@ -5,7 +5,7 @@
 // class is in styles.css.
 
 (function () {
-  const HIDE_MS = typeof CURSOR_HIDE_MS !== 'undefined' ? CURSOR_HIDE_MS : 2000;
+  const HIDE_MS = CURSOR_HIDE_MS;
   let timer = 0;
   let lastX = -1, lastY = -1;
 

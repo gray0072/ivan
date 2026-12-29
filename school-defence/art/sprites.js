@@ -22,7 +22,8 @@ Art.fast = (function () {
   const PAGE = 1024,
     PAGE_H = 1024,
     MB = 4, // of a page
-    BUDGET = 5; // ms of new frames in a tick
+    BUDGET = 5, // ms of new frames in a tick
+    FULL_BUDGET = 1.5; // … once the memory is full: a new frame pushes out another, so the nearest ready one is better
   const MAX_SCALE = 1.4; // pixels an art unit at most: sharper is not seen, only heavier
   // how many different ones are kept of a kind (others 2); a walker is one of six townspeople
   const SEEDS = { walker: 6 };
@@ -40,6 +41,7 @@ Art.fast = (function () {
     pg = null;
 
   function clear() {
+    for (const p of pages) p.c.width = p.c.height = 0; // a phone gives the memory back at once
     pages = [];
     strips = new Map();
   }
@@ -136,7 +138,16 @@ Art.fast = (function () {
       h: h / sc,
     };
   }
+  // Art.fast.at(s): the render says the scale of the figures itself (px of the canvas an art unit); then a figure drawn a
+  // little bigger or squeezed for a moment does not throw all the frames away. at(0): noticed by itself again.
+  let given = false;
+  function at(s) {
+    given = false;
+    if (s) watchScale({ getTransform: () => ({ a: s, b: 0 }) });
+    given = !!s;
+  }
   function watchScale(ctx) {
+    if (given) return;
     const m = ctx.getTransform(),
       s = Math.min(MAX_SCALE, Math.hypot(m.a, m.b));
     if (Math.abs(s - scale) > scale * 0.03) {
@@ -154,7 +165,7 @@ Art.fast = (function () {
       stamp = now;
       spent = 0;
     }
-    if (!force && spent > BUDGET)
+    if (!force && spent > (pages.length < max ? BUDGET : FULL_BUDGET))
       for (let d = 1; d < n; d++) {
         const f = s[(i + d) % n] || s[(i - d + n) % n];
         if (f && !f.p.dead) return f;
@@ -428,5 +439,5 @@ Art.fast = (function () {
     max = Math.max(4, Math.floor(mb / MB));
     if (pages.length > max) clear();
   }
-  return { zombie, post, barricade, shot, drone, day, warm, limit, clear, stats };
+  return { zombie, post, barricade, shot, drone, day, warm, limit, at, clear, stats };
 })();

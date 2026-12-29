@@ -27,10 +27,10 @@ const ICON_VIEW = {};
       L.head(ctx, Object.assign({ t: T, seed: q.seed, w: 0 }, p));
       if (after) after(ctx, L);
     });
-  zhead('walker', { look: 'office', seed: 2 }, null, [-26, -33, 52, 56]);
-  zhead('runner', { seed: 1 }, { t: 0.9 }, [-26, -34, 52, 57]);
+  zhead('walker', { look: 'office', seed: 2 }, null, [-24, -33, 47, 59]);
+  zhead('runner', { seed: 1 }, { t: 0.9 }, [-24, -34, 48, 60]);
   zhead('bucket', { seed: 4 }, null, [-31, -46, 60, 72]);
-  zhead('jumper', { seed: 2 }, null, [-41, -47, 80, 80], null, (ctx) => {
+  zhead('jumper', { seed: 2 }, null, [-30, -47, 63, 83], null, (ctx) => {
     ctx.save();
     ctx.translate(-2, -6);
     ctx.rotate(-0.95);
@@ -39,10 +39,10 @@ const ICON_VIEW = {};
     for (const x of [-36, -24, 22, 34]) ctx.fillRect(x, -2, 6, 4);
     ctx.restore();
   });
-  zhead('rider', { seed: 2 }, null, [-32, -46, 60, 70]);
-  zhead('big', { seed: 2 }, null, [-33, -36, 60, 60]);
+  zhead('rider', { seed: 2 }, null, [-34, -40, 58, 66]);
+  zhead('big', { seed: 2 }, null, [-34, -32, 58, 58]);
   zhead('strongman', { seed: 2 }, null, [-34, -36, 62, 60]);
-  V('sign', [-37, -36, 68, 84], (ctx) => {
+  V('sign', [-33, -38, 65, 97], (ctx) => {
     ctx.scale(-1, 1);
     const o = { seed: 3, flags: {}, armour: 1 },
       L = ZOMBIE_LOOKS.sign(o);
@@ -106,9 +106,9 @@ const ICON_VIEW = {};
     star(ctx, 0, -4, 6.5, '#ffffff', 0);
   });
   post('desk', 1, [-24, -92, 62, 100]);
-  post('balloon', 2, [-52, -92, 98, 94]);
+  post('balloon', 2, [-57, -83, 106, 92]);
   post('soap', 1, [-52, -58, 106, 62]);
-  post('tennis', 2, [-32, -92, 84, 94]);
+  post('tennis', 2, [-28, -92, 92, 96]);
   post('books', 1, [-36, -56, 88, 58]);
 
   // ---- what is counted ----

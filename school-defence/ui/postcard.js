@@ -93,8 +93,8 @@ const PostCard = (() => {
     if (what === 'close') { UiSounds.play('tap'); hide(); return; }
     if (what === 'up') { up(arg); return; }
     if (what === 'sell') {
-      if (armed > 0) { sellPost(p); hide(); return; }
-      armed = 2.5; UiSounds.play('tap'); refresh();
+      if (armed > 0) { if (armed < SELL_ARMED - SELL_PAUSE) { sellPost(p); hide(); } return; }
+      armed = SELL_ARMED; UiSounds.play('tap'); refresh();
     }
   }
   function up(m) {

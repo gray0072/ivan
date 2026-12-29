@@ -79,7 +79,7 @@ const Hud = (() => {
     PostCard.update();
   }
   // the parts are short: the counter shakes where the player has to look
-  function shakeParts() { const b = $('hParts'); if (!b) return; b.classList.remove('short'); void b.offsetWidth; b.classList.add('short'); }
+  function shakeParts() { const b = $('hParts'); if (!b) return; b.classList.remove('short'); void b.offsetWidth; b.classList.add('short'); clearTimeout(shakeParts.t); shakeParts.t = setTimeout(() => b.classList.remove('short'), 600); }
   function field() {
     const h = $('hud'), b = $('bar'), W = window.innerWidth, H = window.innerHeight;
     const top = h && !h.hidden ? h.getBoundingClientRect().bottom : 0, bottom = b && !b.hidden ? b.getBoundingClientRect().top : H;
@@ -109,7 +109,7 @@ const Repairs = (() => {
       if (!n) {
         n = on[b.lane] = document.createElement('button');
         n.type = 'button'; n.className = 'repair'; n.dataset.spend = '';
-        n.innerHTML = '<span class="rI">🔧</span>' + NUT + '<b></b>';
+        n.innerHTML = '<span class="rI">🔧</span><span>' + NUT + '<b></b></span>';
         n.title = tr('Repair the barricade');
         n.setAttribute('aria-label', n.title);
         n.onclick = () => { mend(b.lane); n.blur(); };
@@ -118,8 +118,8 @@ const Repairs = (() => {
       }
       const price = repairPrice(b.lane), key = price + ':' + b.broken + ':' + (S.parts > 0);
       if (n.dataset.key !== key) { n.dataset.key = key; n.querySelector('b').textContent = price; n.classList.toggle('broken', !!b.broken); n.classList.toggle('poor', S.parts < 1); }
-      // over the school's wall, left of the barricade
-      const p = View.toPx(b.lane, 0), c = View.cellRect(b.lane, 0), x = Math.max(4, p.x - 26 - n.offsetWidth) + 'px', y = c.y + c.h / 2 - n.offsetHeight / 2 + 'px';
+      // over the barricade itself, so that the hero on the roof stays in sight
+      const p = View.toPx(b.lane, 0), c = View.cellRect(b.lane, 0), x = Math.max(4, p.x + 5 - n.offsetWidth) + 'px', y = c.y + c.h / 2 - n.offsetHeight / 2 + 'px';
       if (n.style.left !== x) n.style.left = x;
       if (n.style.top !== y) n.style.top = y;
     }

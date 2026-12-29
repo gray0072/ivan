@@ -133,6 +133,7 @@ const Sfx = (() => {
     cured(v) { tune(v, [76, 79, 84, 88], 0.06, 0.12, 0.3); },
     // the school
     break(v) { for (let i = 0; i < 4; i++) { tone(v, r(150, 260), 60, 0.14, 'square', 0.08, i * 0.06); hiss(v, 0.12, 0.2, 'bandpass', r(700, 1900), 400, 1.2, i * 0.06); } tone(v, 100, 40, 0.35, 'sine', 0.4); },
+    creak(v) { tone(v, 180, 330, 0.28, 'sawtooth', 0.05, 0, 0.05); tone(v, 420, 260, 0.2, 'sawtooth', 0.035, 0.2, 0.04); hiss(v, 0.3, 0.08, 'bandpass', 900, 1700, 5, 0.03, 0.05); },
     hammer(v) { [0, 0.13, 0.26].forEach((d) => { tone(v, 900, 620, 0.05, 'triangle', 0.18, d); hiss(v, 0.04, 0.15, 'bandpass', 2600, 1800, 2, d); }); },
     build(v) { tone(v, 300, 190, 0.08, 'triangle', 0.24); hiss(v, 0.06, 0.16, 'bandpass', 1500, 900, 1.5); bar(v, NOTE(72), 0.13, 0.08); bar(v, NOTE(79), 0.13, 0.15); },
     upgrade(v) { tune(v, [67, 72, 76, 79], 0.065, 0.16, 0.35); },
@@ -177,7 +178,7 @@ const Sfx = (() => {
     uuh: 1.0, yawn: 1.5, bang: 1.8, jump: 3.5, cured: 1.3, hammer: 2.4, build: 1.1, upgrade: 1.2, sell: 1.4, parts: 3.0,
     through: 1.5, mop: 5.9, horn: 2.6, lastwave: 1.0, clear: 0.9, bell: 1.9, won: 1.1, lost: 1.5, star: 1.4,
     sticky: 2.0, repair: 1.4, soup: 2.0, surge: 2.4, strongman: 0.5, bus: 3.5, rockstar: 1.9, digger: 4.1, circus: 0.8,
-    mayor: 3.9, cancel: 2.5, tap: 7.5, pick: 3.5, page: 5.0, refuse: 1.7, buy: 1.1, dice: 1.1, break: 1.4
+    mayor: 3.9, cancel: 2.5, tap: 7.5, pick: 3.5, page: 5.0, refuse: 1.7, buy: 1.1, dice: 1.1, break: 1.4, creak: 5.0
   };
   function clinks(v, n, delay) {
     for (let i = 0; i < n; i++) { const f = r(2100, 3100); tone(v, f, f * 0.97, 0.07, 'triangle', 0.06, delay + i * 0.05); tone(v, f * 1.52, f * 1.5, 0.05, 'sine', 0.03, delay + i * 0.05); }

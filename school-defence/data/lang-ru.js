@@ -433,6 +433,18 @@ const TEXT_RU = {
   "The mayor holds a parade in your honour, {name}, and it goes straight through your wall. Hold on until dawn: the helicopter is in the air!": "Мэр проводит парад в твою честь, {name}, и маршрут идёт прямо через вашу стену. Держитесь до рассвета: вертолёт уже в воздухе!",
 
   // ── hints ──
+  "Pick the Chalk Thrower, then tap the yard": "Выбери меломёт, потом нажми на двор",
+  "Tap a zombie: {name} throws a stone": "Нажми на зомби: {name} бросит камень",
+  "Ready? Call the wave for more parts": "Всё готово? Зови волну раньше: дадут деталей",
+  "Keep your finger on a zombie to throw again and again": "Держи палец на зомби: камни полетят один за другим",
+  "Tap the barricade to repair it": "Нажми на баррикаду, чтобы починить её",
+  "Tap a post to make it stronger": "Нажми на пост, чтобы сделать его сильнее",
+  "Runners do not stop for chalk: put a Desk Wall in their way": "Бегунов мел не остановит: поставь на пути стену из парт",
+  "Tap the teacher, then a place among the zombies": "Нажми на учителя, потом на место среди зомби",
+  "He lifts a dumbbell? A stone makes him drop it": "Поднял гантель? Брось камень, и он её уронит",
+  "The boxes are free: take one, then tap the yard": "Ящики бесплатные: возьми один и нажми на двор",
+  "A stone makes the sign drop: then the posts can hit": "От камня знак опустится: тогда посты попадут",
+  "Hold your finger down and lead it from zombie to zombie": "Не отпускай палец и веди его от зомби к зомби",
 
   // ── cartoons ──
   "Skip": "Пропустить", // context: a button that ends the cartoon

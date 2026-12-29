@@ -1,0 +1,223 @@
+'use strict';
+
+// School Defence — the yard on the screen (spec/contracts.md › Render): where a cell lies, what is under a finger, and the
+// order in which a frame is drawn. The figures and shots are in render/crowd.js, the marks of building in render/marks.js,
+// weather and night in render/light.js, what flashes and flies in render/effects.js, the yard behind the start screen in
+// render/backdrop.js. It reads S and changes nothing in it.
+//
+// The sim steps 30 times a second and the screen draws 60: game.js calls View.stepped() after every simStep and sets
+// View.blend (0–1, how far the clock is on the way to the next step); positions are drawn between the last two steps.
+
+const View = (() => {
+  const FEET = 0.86;                 // the line of the feet in a lane, a share of its height
+  const WIDE = 12.2;                 // cells across the screen: the school 1.85, the lanes 9, the street
+  const SCHOOL = 1.85;
+  const HEAD = 0.3;                  // free over lane 0, of a cell's width: the heads of its zombies
+  const FLAT = 0.74;                 // a cell is never flatter than this, …
+  const TALL = 0.84;                 // … nor taller (height / width)
+  // build: a post's kind, teacher: an id, hover: { lane, x }, post: the id of the one whose card is open;
+  // aim: the id of the zombie under the mouse, tip: what a hint points at: 'zombie' | { lane, col } | null
+  const mark = { build: null, teacher: null, hover: null, post: null, aim: null, tip: null };
+  let canvas = null, ctx = null, W = 0, H = 0, k = 1, dirty = true, asleep = false;
+  let geo = null, still = null, stillKey = '', clock = 0;
+  const api = {
+    mark, blend: 1,
+    resize, draw, stepped, release, restore, prepare, warm, cellRect, toPx, cellAtPx, laneXAtPx, zombieAtPx, zombieNear, barricadeAtPx, headPx,
+    get geo() { return geo; }, get ctx() { return ctx; }, get clock() { return clock; }, get size() { return { w: W, h: H, k }; }
+  };
+
+  // ---------- where everything lies ----------
+  // The same scale with the strip and the bar shown or not, so that the kept frames made in the briefing fit the battle.
+  function field() {
+    const hud = Dom.$('hud');
+    if (hud && !hud.hidden) {
+      const st = getComputedStyle(hud), rem = Dom.rem(), f = Hud.field();
+      return { y: f.y, h: f.h, l: Math.max(0, parseFloat(st.paddingLeft) - 0.6 * rem), r: Math.max(0, parseFloat(st.paddingRight) - 0.5 * rem) };
+    }
+    const st = getComputedStyle(document.documentElement), rem = Dom.rem();
+    const top = parseFloat(st.getPropertyValue('--hudH')) * rem, bar = parseFloat(st.getPropertyValue('--barH')) * rem;
+    return { y: top, h: H - top - bar, l: 0, r: 0 };
+  }
+  function layout() {
+    const f = field(), w = W - f.l - f.r;
+    let cw = w / WIDE, ch = Math.min(cw * TALL, (f.h - cw * HEAD - 4) / LANES);
+    if (ch < cw * FLAT) { cw = (f.h - 4) / (LANES * FLAT + HEAD); ch = cw * FLAT; }
+    const wide = w - cw * WIDE, spare = Math.max(0, f.h - 4 - cw * HEAD - ch * LANES);
+    geo = { cw, ch, s: cw / 100, x0: f.l + cw * SCHOOL + wide * 0.45, y0: f.y + cw * HEAD + spare * 0.55, field: f };
+    const spot = Art.schoolSpot(geo.x0, H, { rows: LANES, y0: geo.y0, cell: { w: cw, h: ch } });
+    geo.hero = { x: spot.x, y: spot.y, s: spot.s };
+  }
+  function resize() {
+    canvas = Dom.$('game');
+    if (!canvas) return;
+    W = window.innerWidth; H = window.innerHeight;
+    k = Util.canvasScale(W, H);
+    const w = Math.round(W * k), h = Math.round(H * k);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    ctx = canvas.getContext('2d', { alpha: false });
+    layout();
+    Art.fast.at(isCoarsePointer ? Math.min(FRAMES_SHARP_PHONE, geo.s * k) : geo.s * k);
+    Art.fast.limit(isCoarsePointer ? FRAMES_MB_PHONE : FRAMES_MB_DESK);
+    stillKey = '';
+    dirty = true;
+  }
+
+  function cellRect(lane, col) { return { x: geo.x0 + col * geo.cw, y: geo.y0 + lane * geo.ch, w: geo.cw, h: geo.ch }; }
+  function toPx(lane, x) { return { x: geo.x0 + x * geo.cw, y: geo.y0 + (lane + FEET) * geo.ch }; }
+  function laneAt(py) {
+    const l = (py - geo.y0) / geo.ch;
+    return l < -0.3 || l > LANES + 0.25 ? null : Util.clamp(Math.floor(l), 0, LANES - 1);
+  }
+  function cellAtPx(px, py) {
+    const lane = laneAt(py), col = Math.floor((px - geo.x0) / geo.cw);
+    return lane === null || col < 0 || col >= COLS ? null : { lane, col };
+  }
+  function laneXAtPx(px, py) {
+    const lane = laneAt(py), x = (px - geo.x0) / geo.cw;
+    return lane === null || x < -0.6 || x > COLS + 0.6 ? null : { lane, x: Util.clamp(x, 0, COLS) };
+  }
+  // the middle of a zombie's body and its height, in px
+  function headPx(z) {
+    const p = Crowd.place(z), tall = Crowd.tall(z) * geo.s;
+    return { x: p.x, y: p.y - (z.y || 0) * ART_CELL_H * geo.s, tall, half: (z.boss ? 0.42 : 0.17) * geo.cw };
+  }
+  // how far a point is from the picture of a zombie: 0 on it
+  function away(z, px, py) {
+    const b = headPx(z);
+    const dx = Math.max(0, Math.abs(px - b.x) - b.half), dy = Math.max(0, b.y - b.tall * 0.95 - py, py - b.y);
+    return Math.hypot(dx, dy);
+  }
+  // The zombie a tap means. The finger's own zombie first; of those as near as that one, the one nearest the school.
+  function zombieAtPx(px, py, reach = TAP_RADIUS) {
+    let best = null, near = Infinity;
+    const list = [];
+    for (const z of S.zombies) {
+      if (zombieOut(z)) continue;
+      const d = away(z, px, py);
+      if (d <= reach) { list.push([z, d]); near = Math.min(near, d); }
+    }
+    for (const [z, d] of list) if (d <= near + TAP_SAME && (!best || z.x < best.x)) best = z;
+    return best;
+  }
+  // the zombie nearest to a finger that stays down, whatever is under it
+  function zombieNear(px, py, cells) {
+    let best = null, near = cells * geo.cw;
+    for (const z of S.zombies) { if (zombieOut(z)) continue; const d = away(z, px, py); if (d < near) { near = d; best = z; } }
+    return best;
+  }
+  // a barricade leans with the wall, so its picture is higher than its lane
+  function barricadeAtPx(px, py) {
+    if (px < geo.x0 - geo.cw * 0.95 || px > geo.x0 + geo.cw * 0.2) return null;
+    const lane = Math.round((py + 48 * geo.s - geo.y0) / geo.ch - FEET);
+    return lane >= 0 && lane < LANES ? lane : null;
+  }
+
+  // ---------- what stands still: drawn once ----------
+  function stillYard(o) {
+    const key = [W, H, k, o.lanes, JSON.stringify(o.blocked), o.weather.rain, o.weather.night, geo.x0, geo.y0].join('|');
+    if (key === stillKey && still && still.width) return still;
+    stillKey = key;
+    if (!still) still = document.createElement('canvas');
+    still.width = canvas.width; still.height = canvas.height;
+    const g = still.getContext('2d', { alpha: false }), cell = { w: geo.cw, h: geo.ch };
+    g.setTransform(k, 0, 0, k, 0, 0);
+    Art.yard(g, W, H, { cell, x0: geo.x0, y0: geo.y0, lanes: o.lanes, blocked: o.blocked, weather: o.weather, day: o.day });
+    Art.school(g, geo.x0, H, { rows: LANES, y0: geo.y0, cell, day: o.day, night: o.weather.night, rain: o.weather.rain });
+    return still;
+  }
+
+  // ---------- the kept frames of a day ----------
+  let list = null, listFor = '';
+  // called when the briefing of a day opens (or the day itself): the frames of its figures are drawn ahead by warm()
+  function prepare(day) {
+    if (!geo) resize();
+    const def = DAYS[day], p = Prefs.progress, key = day + '|' + geo.s.toFixed(3) + '|' + k;
+    if (key === listFor) return;
+    listFor = key;
+    const levels = [];
+    for (let l = 1; l <= Math.min(2, Progress.maxLevel(day)); l++) levels.push(l);
+    const posts = Briefing.offer(day).loadout.posts;
+    list = Art.fast.day({ zombies: Progress.dayZombies(day), posts, levels, wet: false });
+    if (def.boss) list.push(['zombie', def.boss, { act: 'cast', seed: 0, flags: {}, armour: 1 }]);
+    for (const id of posts) if (POSTS[id].shot) list.push(['shot', POSTS[id].shot, { seed: 0 }], ['shot', POSTS[id].shot, { seed: 1 }], ['shot', POSTS[id].shot, { seed: 2 }]);
+  }
+  // → how many are left
+  function warm(ms) {
+    const left = list && geo ? Art.fast.warm(list, ms) : 0;
+    if (!left) list = null;
+    return left;
+  }
+
+  // ---------- a frame ----------
+  function stepped() { Crowd.stepped(); }
+  // the canvas in the units of a figure standing at (x, y) in px, z times bigger
+  api.at = (x, y, z = 1) => { const q = k * geo.s * z; ctx.setTransform(q, 0, 0, q, k * (x + shX), k * (y + shY)); };
+  // the canvas in CSS px
+  api.flat = () => ctx.setTransform(k, 0, 0, k, k * shX, k * shY);
+  let shX = 0, shY = 0;
+
+  function draw(dt) {
+    if (!ctx || asleep) return;
+    const battle = !!S && !Dom.$('hud').hidden;
+    if (!battle && !Backdrop.shown()) return;
+    if (battle && dt <= 0 && !dirty) return;               // the pause: the picture stands
+    dirty = false;
+    clock += dt;
+    ctx.globalAlpha = 1;
+    if (!battle) { shX = shY = 0; Backdrop.draw(stillYard(Backdrop.yard), clock); return; }
+    Effects.tick(dt);
+    const sh = Effects.shaken();
+    shX = sh.x; shY = sh.y;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const pic = stillYard(S);
+    if (shX || shY) ctx.drawImage(pic, 0, 0);              // no gap at the edge while it shakes
+    ctx.drawImage(pic, Math.round(k * shX), Math.round(k * shY));
+    api.flat();
+    Light.under();
+    Marks.under();
+    Crowd.ground();
+    Crowd.school();
+    for (let lane = 0; lane < LANES; lane++) Crowd.lane(lane);
+    Crowd.air();
+    Effects.draw();
+    api.flat();
+    Light.over();
+    Crowd.bars();
+    Marks.over();
+    Effects.words();
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------- the page is hidden and shown again (docs/mobile.md) ----------
+  function release() {
+    asleep = true;
+    if (!isCoarsePointer) return;
+    Art.fast.clear(); listFor = '';
+    if (still) { still.width = still.height = 0; }
+    stillKey = '';
+  }
+  function restore() {
+    asleep = false;
+    if (!canvas) return;
+    if (!alive()) {
+      // a phone did not give the memory back: a new canvas in the same place
+      const n = canvas.cloneNode(false);
+      canvas.replaceWith(n);
+      canvas = n; still = null;
+      Field.attach(n);
+    }
+    resize();
+    if (S) prepare(S.day);
+  }
+  // paints a pixel and reads it back
+  function alive() {
+    try {
+      if (!ctx || (ctx.isContextLost && ctx.isContextLost())) return false;
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = '#ff0000'; ctx.fillRect(0, 0, 1, 1);
+      return ctx.getImageData(0, 0, 1, 1).data[0] > 200;
+    } catch (e) { return location.protocol === 'file:'; }
+  }
+
+  GameEvents.on('dayStart', () => { dirty = true; mark.aim = mark.tip = null; Crowd.clear(); Effects.clear(); });
+  return api;
+})();

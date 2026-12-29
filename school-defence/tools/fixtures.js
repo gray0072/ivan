@@ -88,6 +88,8 @@
     };
   });
 
+  const dayDef = (d) => (Array.isArray(DAYS) ? DAYS[d - 1] : DAYS[d]);      // the stand-in is a list, the real one is keyed by the day
+
   const LV = ['easy', 'medium', 'hard'];
   const bestOf = (p, d) => Math.max(...LV.map((l) => p.stars[l][d] || 0));
   W.Progress = {
@@ -112,7 +114,7 @@
   const EMIT = (t, d) => GameEvents.emit(t, d);
   const refuse = (why, params) => ({ ok: false, why, params });
   W.startDay = (day, o) => {
-    const def = DAYS[day - 1];
+    const def = dayDef(day);
     S = {
       day, difficulty: o.difficulty, def, time: 0, phase: 'ready', wave: 0, waves: def.waves.length || 6, breakLeft: 0, incoming: [], parts: def.parts, lives: 7, livesMax: 7, lanes: def.lanes,
       blocked: Object.fromEntries(def.blocked.map(([l, c, w]) => [l + ',' + c, w])), weather: def.weather, loadout: o.loadout, posts: [], zombies: [], shots: [], zones: [],
@@ -255,7 +257,7 @@
   const YARD = [['chalk', 0, 1, 2], ['chalk', 1, 1], ['chalk', 2, 1, 3], ['chalk', 3, 1], ['chalk', 4, 1, 2], ['balloon', 2, 0, 2], ['desk', 1, 4], ['desk', 2, 5, 2], ['tennis', 3, 2], ['soap', 0, 5], ['books', 4, 3]];
   const CROWD = [['walker', 0, 6.2], ['walker', 1, 5.1, 'bang'], ['big', 2, 6.3], ['jumper', 3, 7.1], ['piggy', 4, 5.6], ['runner', 0, 8.3], ['walker', 2, 8.6]];
   const cardOf = (kind, lane, col, level, mastery, parts, day = 17) => () => { battle(day, { wave: 2, posts: [...YARD.filter((p) => p[1] !== lane || p[2] !== col), [kind, lane, col, level, mastery]], zombies: CROWD, set() { S.parts = parts; } }); PostCard.show(S.posts[S.posts.length - 1]); };
-  const result = (r, day, o = {}) => () => { battle(day, { wave: 4, posts: YARD }); Flow.open('results', { result: { won: true, stars: 3, livesLost: 0, worstLane: null, reward: DAYS[day - 1].reward, ...r }, day, cheated: false, stats: { knocked: 44, stones: 87 }, ...o }); };
+  const result = (r, day, o = {}) => () => { battle(day, { wave: 4, posts: YARD }); Flow.open('results', { result: { won: true, stars: 3, livesLost: 0, worstLane: null, reward: dayDef(day).reward, ...r }, day, cheated: false, stats: { knocked: 44, stones: 87 }, ...o }); };
 
   const STATES = {
     'start-first': () => { progress(-1); Flow.toStart(); },

@@ -13,7 +13,6 @@ const isTeacher = (id) => !!(typeof TEACHERS !== 'undefined' && TEACHERS[id]);
 const thingText = (t) => Dom.text(t.desc);
 
 const Briefing = {
-  POSTS: 6, TEACHERS: 3,        // how many go into a day at most
   // the kinds of a day in the order they come, the new ones and the boss first
   kinds(def) {
     const list = [];
@@ -28,8 +27,8 @@ const Briefing = {
     const keep = (was, open, max) => { const k = (was || []).filter((x) => open.includes(x)); for (const x of open.slice().reverse()) if (k.length < max && !k.includes(x)) k.push(x); return open.filter((x) => k.slice(0, max).includes(x)); };
     return {
       posts, teachers,
-      choosePosts: posts.length > Briefing.POSTS, chooseTeachers: teachers.length > Briefing.TEACHERS,
-      loadout: { posts: keep(p.loadout.posts, posts, Briefing.POSTS), teachers: keep(p.loadout.teachers, teachers, Briefing.TEACHERS) }
+      choosePosts: posts.length > LOADOUT_POSTS, chooseTeachers: teachers.length > LOADOUT_TEACHERS,
+      loadout: { posts: keep(p.loadout.posts, posts, LOADOUT_POSTS), teachers: keep(p.loadout.teachers, teachers, LOADOUT_TEACHERS) }
     };
   }
 };
@@ -74,8 +73,8 @@ const BriefingScreen = makeScreen('briefing', {
         wx.map(([i, n, t]) => '<div class="wx"><span class="wxI">' + i + '</span><p>' + (n ? '<b>' + n + '.</b> ' : '') + t + '</p></div>').join('') +
         (pick && info ? info : newCard) + '</div>' +
       '<div class="briefR scroll"><div class="lbl">' + tr('Who is coming') + '</div><div class="whoRow">' + who + '</div>' + (pick ? '' : info) +
-        (o.choosePosts ? '<div class="lbl pickLbl">' + tr('Take {max} posts', { max: Briefing.POSTS }) + ' <span class="count' + (lo.posts.length < Briefing.POSTS ? ' low' : '') + '">' + lo.posts.length + ' / ' + Briefing.POSTS + '</span></div><div class="chips">' + o.posts.map((id) => chip(id, lo.posts.includes(id))).join('') + '</div>' : '') +
-        (o.chooseTeachers ? '<div class="lbl pickLbl">' + tr('Take {max} teachers', { max: Briefing.TEACHERS }) + ' <span class="count' + (lo.teachers.length < Briefing.TEACHERS ? ' low' : '') + '">' + lo.teachers.length + ' / ' + Briefing.TEACHERS + '</span></div><div class="chips">' + o.teachers.map((id) => chip(id, lo.teachers.includes(id))).join('') + '</div>' : '') +
+        (o.choosePosts ? '<div class="lbl pickLbl">' + tr('Take {max} posts', { max: LOADOUT_POSTS }) + ' <span class="count' + (lo.posts.length < LOADOUT_POSTS ? ' low' : '') + '">' + lo.posts.length + ' / ' + LOADOUT_POSTS + '</span></div><div class="chips">' + o.posts.map((id) => chip(id, lo.posts.includes(id))).join('') + '</div>' : '') +
+        (o.chooseTeachers ? '<div class="lbl pickLbl">' + tr('Take {max} teachers', { max: LOADOUT_TEACHERS }) + ' <span class="count' + (lo.teachers.length < LOADOUT_TEACHERS ? ' low' : '') + '">' + lo.teachers.length + ' / ' + LOADOUT_TEACHERS + '</span></div><div class="chips">' + o.teachers.map((id) => chip(id, lo.teachers.includes(id))).join('') + '</div>' : '') +
       '</div></div>' +
       '<div class="foot">' + Dom.btn('back', tr('Calendar'), { cls: 'soft' }) + '<span class="footDiff">' + { easy: tr('Easy'), medium: tr('Medium'), hard: tr('Hard') }[Prefs.difficulty] + '</span>' +
         Dom.btn('start', tr('Start'), { cls: 'go big', def: true }) + '</div>';
@@ -85,7 +84,7 @@ const BriefingScreen = makeScreen('briefing', {
     who(b) { const a = BriefingScreen.args; a.look = a.look === b.dataset.arg ? null : b.dataset.arg; BriefingScreen.refresh(); },
     unlook() { BriefingScreen.args.look = null; BriefingScreen.refresh(); },
     pick(b) {
-      const a = BriefingScreen.args, id = b.dataset.arg, t = isTeacher(id), list = t ? a.offer.loadout.teachers : a.offer.loadout.posts, max = t ? Briefing.TEACHERS : Briefing.POSTS;
+      const a = BriefingScreen.args, id = b.dataset.arg, t = isTeacher(id), list = t ? a.offer.loadout.teachers : a.offer.loadout.posts, max = t ? LOADOUT_TEACHERS : LOADOUT_POSTS;
       a.look = id;
       const i = list.indexOf(id);
       if (i >= 0) list.splice(i, 1);

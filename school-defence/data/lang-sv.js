@@ -433,6 +433,18 @@ const TEXT_SV = {
   "The mayor holds a parade in your honour, {name}, and it goes straight through your wall. Hold on until dawn: the helicopter is in the air!": "Borgmästaren håller en parad till din ära, {name}, och den går rakt genom er vägg. Håll ut till gryningen: helikoptern är i luften!",
 
   // ── hints ──
+  "Pick the Chalk Thrower, then tap the yard": "Välj Kritkastaren och tryck sedan på gården",
+  "Tap a zombie: {name} throws a stone": "Tryck på en zombie: {name} kastar en sten",
+  "Ready? Call the wave for more parts": "Redo? Kalla på vågen för fler delar",
+  "Keep your finger on a zombie to throw again and again": "Håll fingret på en zombie för att kasta om och om igen",
+  "Tap the barricade to repair it": "Tryck på barrikaden för att laga den",
+  "Tap a post to make it stronger": "Tryck på en post för att göra den starkare",
+  "Runners do not stop for chalk: put a Desk Wall in their way": "Löpare stannar inte för krita: ställ en bänkmur i vägen",
+  "Tap the teacher, then a place among the zombies": "Tryck på läraren och sedan på en plats bland zombierna",
+  "He lifts a dumbbell? A stone makes him drop it": "Lyfter han en hantel? En sten får honom att tappa den",
+  "The boxes are free: take one, then tap the yard": "Lådorna är gratis: ta en och tryck sedan på gården",
+  "A stone makes the sign drop: then the posts can hit": "En sten får skylten att sjunka: då träffar posterna",
+  "Hold your finger down and lead it from zombie to zombie": "Håll ner fingret och dra det från zombie till zombie",
 
   // ── cartoons ──
   "Skip": "Hoppa över", // context: a button that ends the cartoon

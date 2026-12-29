@@ -5,7 +5,6 @@
 // screens in ui/. Only this file calls simStep.
 
 const Flow = (() => {
-  const END_WAIT = 1.8;              // s between the end of a day and its results
   const MUSIC = { menu: 1, battle: 0.55, off: 0 };
   let screen = '', day = 1, loadout = null, over = 0, acc = 0, seed = 0;
 
@@ -15,6 +14,7 @@ const Flow = (() => {
     Screens.hideAll();
     if (typeof Cartoon !== 'undefined') Cartoon.hide();
     if (!over) { leaveBattle(); Notify.clear(); }
+    if (name === 'briefing') View.prepare(args.day);
     screen = name;
     document.body.dataset.screen = name;
     if (name !== 'battle') { UiSounds.play('page', { vol: 0.6 }); Screens.all[name].show(args); }
@@ -56,7 +56,8 @@ const Flow = (() => {
     over = 0; acc = 0;
     open('battle');
     Hud.show(true);
-    if (typeof View !== 'undefined') View.resize();
+    View.resize();
+    View.prepare(day);
     Hud.update(0);
   }
   const restart = () => play(day, loadout);
@@ -101,20 +102,24 @@ const Flow = (() => {
     if (screen === 'cartoon') { Cartoon.tick(dt); return; }
     if (screen === 'battle' && S) {
       Field.tick(dt);
-      const h = typeof SIM_DT !== 'undefined' ? SIM_DT : 1 / 30;
-      for (acc += dt * Prefs.speed; acc >= h; acc -= h) simStep(h);
+      for (acc += dt * Prefs.speed; acc >= SIM_DT; acc -= SIM_DT) { simStep(SIM_DT); View.stepped(); }
+      View.blend = acc / SIM_DT;                       // drawn between the last two steps
+      Hints.tick(dt);
       Hud.update(dt);
-      if (S.phase === 'won' || S.phase === 'lost') { over += dt; if (over > END_WAIT) finish(); }
+      if (S.result) { over += dt; if (over > (S.result.won ? DAY_END_WAIT : DAY_LOST_WAIT)) finish(); }
     }
-    if (typeof View !== 'undefined') View.draw(screen === 'battle' ? dt : 0);
+    // nothing walks: time to draw the frames of the figures ahead
+    if (screen === 'briefing' || (screen === 'battle' && S && (S.phase === 'ready' || S.phase === 'break'))) View.warm(WARM_MS);
+    View.draw(screen === 'pause' ? 0 : dt);
     Notify.tick(dt, screen !== 'battle' && screen !== 'calendar' && screen !== 'briefing');
     Figures.tick(dt);
   }
   function run() { cancelAnimationFrame(raf); before = performance.now(); raf = requestAnimationFrame(frame); }
-  function hide() { cancelAnimationFrame(raf); raf = 0; pause(); Sfx.pause(); }
+  function hide() { cancelAnimationFrame(raf); raf = 0; pause(); Sfx.pause(); View.release(); }
+  function shown() { Sfx.resume(); View.restore(); run(); }
 
   return {
-    open, toStart, toCalendar, toBriefing, play, restart, pause, resume, finish, firstStart, ending, cartoon, setSound, toggleSpeed, run, hide, step,
+    open, toStart, toCalendar, toBriefing, play, restart, pause, resume, finish, firstStart, ending, cartoon, setSound, toggleSpeed, run, hide, shown, step,
     get screen() { return screen; }, set screen(v) { screen = v; document.body.dataset.screen = v; }
   };
 })();
@@ -129,6 +134,7 @@ GameEvents.on('waveClear', (d) => { if (d.bonus) Notify.banner(tr('Wave cleared:
 GameEvents.on('through', (d) => Notify.banner(tr('A zombie got into the school!'), { kind: 'bad', key: 'through' }));
 GameEvents.on('mop', () => Notify.banner(tr('The caretaker swept it out!'), { kind: 'good', key: 'mop' }));
 GameEvents.on('barricadeBreak', (d) => Notify.banner(tr('The barricade of lane {lane} is broken!', { lane: d.lane + 1 }), { kind: 'bad', key: 'broken' }));
+GameEvents.on('dayEnd', () => { Bar.cancel(); Field.release(); Notify.clear(); });         // the end is said first
 GameEvents.on('dayEnd', (d) => { if (d.won) Notify.banner(tr('{name}, the school is safe!', { name: Dom.name() }), { kind: 'good', key: 'end' }); });
 
 // ---------- keys (SPEC › Controls) ----------
@@ -196,17 +202,17 @@ Input.key = (e) => {
     clearTimeout(sized);
     // the pictures are drawn for one size of the letters: after a turn of the phone the screens are written again
     sized = setTimeout(() => {
-      if (typeof View !== 'undefined') View.resize();
+      View.resize();
       if (document.activeElement && document.activeElement.tagName === 'INPUT') return;      // a phone's keyboard, not a turn
       Screens.refresh(); Hud.relabel(); PostCard.place();
     }, 120);
   };
   window.addEventListener('resize', resized);
   // a hidden page pauses the day and gives the processor back; one pending frame after it returns
-  document.addEventListener('visibilitychange', () => { if (document.hidden) Flow.hide(); else { Sfx.resume(); Flow.run(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) Flow.hide(); else Flow.shown(); });
   window.addEventListener('pagehide', () => Flow.hide());
-  window.addEventListener('pageshow', (e) => { if (e.persisted) { Sfx.resume(); Flow.run(); } });
-  if (typeof View !== 'undefined') View.resize();
+  window.addEventListener('pageshow', (e) => { if (e.persisted) Flow.shown(); });
+  View.resize();
   Flow.toStart();
   Flow.run();
   AppUpdate.watch(() => Flow.screen === 'start' || Flow.screen === 'calendar');

@@ -14,7 +14,7 @@ const DayInfo = {
     for (const l of Prefs.levels) { const n = (s[l] && s[l][day]) || 0; if (n > 0) level = l; stars = Math.max(stars, n); }
     return { stars, level };
   },
-  def: (day) => DAYS[day - 1] || DAYS.find((d) => d.day === day),
+  def: (day) => DAYS[day],
   medal: (level) => (level ? '<span class="medal ' + level + '" title="' + { easy: tr('Won on Easy'), medium: tr('Won on Medium'), hard: tr('Won on Hard') }[level] + '"></span>' : '')
 };
 

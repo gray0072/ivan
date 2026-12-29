@@ -96,3 +96,19 @@ const DIFFICULTY = {
   medium: { hp: 1,    count: 1,    lives: 7,  parts: 1,   stumble: 1,   freeRepair: 0.1, firstWave: 0 },
   hard:   { hp: 1.35, count: 1.15, lives: 5,  parts: 0.9, stumble: 0.8, freeRepair: 0,   firstWave: 30 }
 };
+
+// ── interface ──
+const CURSOR_HIDE_MS = 2000;     // ms: in fullscreen a still mouse cursor hides after this
+const TAP_SAME = 8;              // px: zombies this near to the nearest one count as under the same finger; the first to the school wins
+const TAP_BESIDE = 10;           // px: the reach of a tap on a zombie while the finger is on a post: the post must be easy to hit
+const HOLD_REACH = 2.5;          // cells: a finger held down throws at the nearest zombie this near
+const STONE_WAIT = 0.6;          // s a tap made while the hero reloads is kept: a little longer than HERO_RELOAD
+const SELL_ARMED = 2.5;          // s the "Sure?" of Sell stays
+const SELL_PAUSE = 0.35;         // s before the second tap on Sell counts: a double tap sells nothing
+const BARRICADE_DANGER = 0.35;   // of its health: below it the barricade calls for help
+const DAY_END_WAIT = 2.4;        // s between a won day and its results
+const DAY_LOST_WAIT = 1.8;       // … a lost one
+const FRAMES_MB_PHONE = 56;      // MB of kept frames of the figures at most (art/sprites.js)
+const FRAMES_MB_DESK = 120;
+const FRAMES_SHARP_PHONE = 1.15; // px of an art unit in a kept frame on a phone (it draws at about 1.4): a third less memory, so a day's frames fit
+const WARM_MS = 6;               // ms of a frame given to drawing frames ahead, while nothing walks

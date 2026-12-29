@@ -2,13 +2,14 @@
 
 // School Defence — the fingers and the mouse on the yard (SPEC › Controls). With a card or a teacher picked, the finger
 // shows the place and letting go does it; a post card can also be dragged from the bar. With nothing picked: a zombie
-// takes the tap (a stone, held: stones at the zombie nearest to the finger), then a post (its card), then a barricade
-// (repair). A long press on a post opens its card even when a zombie stands in front of it.
+// takes the tap (a stone; held: stones at the zombie nearest to the finger), then a post (its card), then a barricade
+// (repair). Every finger is followed on its own, so one can hold on to the zombies while another builds.
 
 const Field = (() => {
-  const LONG = 0.6, DRAG = 12;          // s, px
-  let down = null, drag = null, dragged = false;
-  const battle = () => Flow.screen === 'battle' && typeof S !== 'undefined' && S && typeof View !== 'undefined' && S.phase !== 'won' && S.phase !== 'lost';
+  const DRAG = 12;                       // px a finger moves before a card is dragged
+  const fingers = new Map();             // pointerId → { x, y, act: 'place' | 'throw' | 'tap', post }
+  let drag = null, dragged = false, waiting = null, mouse = null, node = null;
+  const battle = () => Flow.screen === 'battle' && !!S && !S.result;
 
   // the point where a post or an ability would land
   function hover(x, y) {
@@ -30,52 +31,84 @@ const Field = (() => {
     if (!c) { Bar.cancel(); return; }
     const r = build(pk.post, c.lane, c.col);
     if (Notify.why(r)) { View.mark.hover = null; return; }
-    // the card stays picked while the next one can be paid: a row of posts is one tap each
-    if (S.belt || !Bar.can(pk.i)) Bar.cancel(); else View.mark.hover = null;
+    // the card stays picked for a row of posts only while the yard is quiet: with zombies about, the next tap is for them
+    if (S.belt || !Bar.can(pk.i) || S.zombies.some((z) => !zombieOut(z))) Bar.cancel(); else View.mark.hover = null;
   }
-  function stone(x, y) { const z = View.zombieAtPx(x, y); if (z) throwStone(z.id); return z; }
+
+  // ---------- stones ----------
+  // what lies under a point: the zombie a tap would hit, and the post. Beside a post the zombie has to be hit well.
+  function under(x, y) {
+    const c = View.cellAtPx(x, y), post = c ? postAt(c.lane, c.col) || postAt(c.lane, c.col, true) : null;
+    return { post, z: View.zombieAtPx(x, y, post ? TAP_BESIDE : TAP_RADIUS) };
+  }
+  // a tap made while the hero picks up the next stone is not lost
+  function stone(z) { waiting = throwStone(z.id).ok ? null : { id: z.id, left: STONE_WAIT }; }
 
   function start(e) {
-    if (!battle() || (e.pointerType === 'mouse' && e.button !== 0) || down) return;
+    if (!battle() || (e.pointerType === 'mouse' && e.button !== 0)) return;
     e.preventDefault();
-    const x = e.clientX, y = e.clientY;
-    down = { id: e.pointerId, x, y, t: 0, z: null, post: null, long: false };
-    if (Bar.picked) { down.placing = true; hover(x, y); return; }
-    const c = View.cellAtPx(x, y);
-    down.post = c ? postAt(c.lane, c.col) || postAt(c.lane, c.col, true) : null;
-    down.z = stone(x, y);
+    const x = e.clientX, y = e.clientY, pk = Bar.picked, f = { x, y, act: 'tap', post: null };
+    const u = under(x, y);
+    if (pk) {
+      // a zombie standing where the card cannot be used anyway: the player means the zombie
+      const c = View.cellAtPx(x, y), no = pk.post && u.z && POSTS[pk.post] && (!c || !canBuild(pk.post, c.lane, c.col).ok);
+      const busy = [...fingers.values()].some((g) => g.act === 'place');
+      if (!no && !busy) { f.act = 'place'; hover(x, y); fingers.set(e.pointerId, f); return; }
+    }
+    if (u.z) { f.act = 'throw'; stone(u.z); PostCard.hide(); } else f.post = u.post;
+    fingers.set(e.pointerId, f);
   }
   function move(e) {
     if (drag && e.pointerId === drag.id) { dragMove(e); return; }
+    if (e.pointerType === 'mouse') mouse = { x: e.clientX, y: e.clientY, on: e.target === node };
     if (!battle()) return;
-    if (down && e.pointerId === down.id) { down.x = e.clientX; down.y = e.clientY; if (down.placing) hover(down.x, down.y); return; }
+    const f = fingers.get(e.pointerId);
+    if (f) { f.x = e.clientX; f.y = e.clientY; if (f.act === 'place') hover(f.x, f.y); return; }
     if (e.pointerType === 'mouse' && Bar.picked) hover(e.clientX, e.clientY);
   }
   function end(e) {
     if (drag && e.pointerId === drag.id) { dragEnd(e); return; }
-    if (!down || e.pointerId !== down.id) return;
-    const d = down;
-    down = null;
-    if (!battle() || e.type === 'pointercancel') return;
-    if (d.placing) { if (Bar.picked) place(d.x, d.y); return; }
-    if (d.z || d.long) return;
-    if (d.post) { PostCard.show(d.post); return; }
-    const lane = View.barricadeAtPx(d.x, d.y);
-    if (lane !== null && lane !== undefined) { const b = barricadeAt(lane); if (b && (b.broken || b.hp < b.hpMax)) Repairs.mend(lane); return; }
+    const f = fingers.get(e.pointerId);
+    if (!f) { if (e.type === 'pointerup') otherFinger(e); return; }
+    fingers.delete(e.pointerId);
+    if (!battle() || e.type === 'pointercancel') { if (f.act === 'place') View.mark.hover = null; return; }
+    if (f.act === 'place') { if (Bar.picked) place(f.x, f.y); return; }
+    if (f.act === 'throw') return;
+    if (f.post) { if (S.posts.includes(f.post)) PostCard.show(f.post); return; }
+    const lane = View.barricadeAtPx(f.x, f.y);
+    if (lane !== null) { const b = barricadeAt(lane); if (b && (b.broken || b.hp < b.hpMax)) Repairs.mend(lane); return; }
     PostCard.hide();
   }
-  // every frame of a day: the finger that stays down
+  // the browser makes a click only of the first finger: the second one presses the buttons through here
+  function otherFinger(e) {
+    if (e.isPrimary || e.pointerType !== 'touch' || !e.target.closest) return;
+    const b = e.target.closest('#bar button, #overYard button, #hud button');
+    if (b && b.contains(document.elementFromPoint(e.clientX, e.clientY))) b.click();
+  }
+
+  // every frame of a day: the fingers that stay down, the tap that waits, what the mouse points at
   function tick(dt) {
-    if (!down || down.placing || !battle()) return;
-    down.t += dt;
-    if (down.post && down.t > LONG && !down.long && S.posts.includes(down.post)) { down.long = true; PostCard.show(down.post); }
-    if (!down.long && down.z) stone(down.x, down.y);
+    if (!battle()) { if (View.mark.aim) View.mark.aim = null; return; }
+    if (waiting) {
+      const z = S.zombies.find((q) => q.id === waiting.id);
+      waiting.left -= dt;
+      if (!z || zombieOut(z) || waiting.left < 0) waiting = null; else if (S.hero.reload <= 0) stone(z);
+    }
+    if (S.hero.reload <= 0) for (const f of fingers.values()) {
+      if (f.act !== 'throw') continue;
+      const z = View.zombieNear(f.x, f.y, HOLD_REACH);
+      if (z) { throwStone(z.id); Hints.did('hold'); break; }
+    }
+    if (!mouse) return;
+    const u = mouse.on && !Bar.picked ? under(mouse.x, mouse.y) : null, cur = u && (u.z || u.post) ? 'pointer' : 'default';
+    View.mark.aim = u && u.z ? u.z.id : null;
+    if (node.style.cursor !== cur) node.style.cursor = cur;
   }
 
   // ---------- a card dragged onto the yard ----------
   function cardDown(e, i) {
     dragged = false;
-    if ((e.pointerType === 'mouse' && e.button !== 0) || !Bar.can(i)) return;
+    if ((e.pointerType === 'mouse' && e.button !== 0) || drag || !Bar.can(i)) return;
     drag = { id: e.pointerId, i, x: e.clientX, y: e.clientY, on: false };
     try { e.currentTarget.releasePointerCapture(e.pointerId); } catch (err) { /* it had none */ }
   }
@@ -89,20 +122,24 @@ const Field = (() => {
   function dragEnd(e) {
     const d = drag;
     drag = null;
-    if (!d.on || !Bar.picked) return;
-    if (e.type !== 'pointercancel' && battle() && View.cellAtPx(e.clientX, e.clientY)) place(e.clientX, e.clientY);
+    if (!d.on) { if (e.type === 'pointerup') otherFinger(e); return; }
+    if (Bar.picked && e.type !== 'pointercancel' && battle() && View.cellAtPx(e.clientX, e.clientY)) place(e.clientX, e.clientY);
     Bar.cancel();
     // the click that follows the drag of a mouse is not a tap on the card
     setTimeout(() => { dragged = false; }, 50);
   }
 
-  function attach(node) {
+  // the listeners of the canvas: once more when render/ had to make a new one
+  function attach(n) {
+    const first = !node;
+    node = n;
     node.addEventListener('pointerdown', start);
+    node.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+    if (!first) return;
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', end);
     window.addEventListener('pointercancel', end);
-    node.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
     window.addEventListener('contextmenu', (e) => { if (Input.inText(e)) return; e.preventDefault(); if (Flow.screen === 'battle') { Bar.cancel(); PostCard.hide(); } });
   }
-  return { attach, tick, cardDown, wasDrag: () => dragged, release() { down = null; drag = null; } };
+  return { attach, tick, cardDown, wasDrag: () => dragged, release() { fingers.clear(); drag = null; waiting = null; if (View.mark) View.mark.aim = null; } };
 })();

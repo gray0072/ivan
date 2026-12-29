@@ -37,17 +37,21 @@ module.exports = async ({ send, page, desktop, ev, log }) => {
     const real = Sfx.play, got = {}; let now = null; const wait = performance.now;
     got[now] = []; let t = 1e6; performance.now = () => t;
     Sfx.play = (n) => { got[now].push(n); return true; };
-    const z = { kind: 'walker', id: 1 }, b = { kind: 'bus', id: 2, boss: true };
+    const z = { kind: 'walker', id: 1, lane: 2, x: 5, y: 0, flags: {} }, b = Object.assign({}, z, { kind: 'bus', id: 2, boss: true });
     Fixtures.battle(12);
+    // what the contract gives with an event, under what is said in the list
+    const post = { id: 1, kind: 'chalk', lane: 2, col: 1, level: 1, mastery: null, hp: 100, hpMax: 100 };
+    const full = () => ({ z, lane: 2, x: 5, r: 1, n: 5, parts: 5, wave: 1, move: 'x', what: 'x', points: [{ lane: 2, x: 4 }, { lane: 2, x: 5 }], target: S.barricades[2], post, shot: { kind: 'stone', x: 1, y: 2, lane: 2, tx: 5 } });
     for (const [e, d] of [['dayStart', {}], ['waveStart', { wave: 1 }], ['waveStart', { wave: 5, last: true }], ['waveClear', {}], ['bossCome', { z: b }], ['bossCast', { z: b }], ['bossCancel', { z: b }], ['dayEnd', { won: true }], ['dayEnd', { won: false }], ['spawn', { z }],
       ['shoot', { post: { kind: 'chalk' } }], ['shoot', { post: { kind: 'band' } }], ['stone', {}], ['hit', { z, kind: 'light' }], ['hit', { z, kind: 'heavy' }], ['armourBreak', { z }], ['stumble', { z }], ['interrupt', { z }], ['slip', { z }], ['push', { z }], ['ko', { z }], ['cured', { z }], ['jump', { z }], ['bang', { z }],
       ['build', {}], ['upgrade', {}], ['sell', {}], ['postFall', {}], ['repair', {}], ['barricadeBreak', { lane: 0 }], ['through', { z, lane: 0 }], ['mop', { z }], ['teacher', { id: 'cook' }], ['teacher', { id: 'head' }], ['teacherReady', {}], ['splash', {}], ['zap', {}], ['parts', {}]]) {
-      now = e + (d.last ? ' last' : '') + (d.won === false ? ' lost' : '') + (d.id ? ' ' + d.id : '') + (d.post ? ' ' + d.post.kind : '') + (e === 'hit' ? ' ' + d.kind : ''); got[now] = []; t += 5000; GameEvents.emit(e, d);
+      now = e + (d.last ? ' last' : '') + (d.won === false ? ' lost' : '') + (d.id ? ' ' + d.id : '') + (d.post ? ' ' + d.post.kind : '') + (e === 'hit' ? ' ' + d.kind : ''); got[now] = []; t += 5000; GameEvents.emit(e, Object.assign(full(), d, d.post ? { post: Object.assign({}, post, d.post) } : null));
     }
     now = 'same twice'; got[now] = []; t += 5000; UiSounds.play('hit'); t += 20; UiSounds.play('hit'); t += 60; UiSounds.play('hit');
     Sfx.play = real; performance.now = wait;
     return got;
   })()`);
+  if (typeof heard !== 'object') { log('FAIL ' + heard); process.exitCode = 1; return; }
   for (const [e, s] of Object.entries(heard)) if (e !== 'same twice' && e !== 'null' && !s.length) { bad++; log('FAIL no sound for ' + e); }
   if (!heard['same twice'] || heard['same twice'].length !== 2) { bad++; log('FAIL the same sound comes too often: ' + JSON.stringify(heard['same twice'])); }
   const off = await ev(`(async () => { const c = new OfflineAudioContext(1, 44100, 44100); Sfx._use(c); Sfx.play('won'); Sfx.set(false); const played = Sfx.play('won'); const d = (await c.startRendering()).getChannelData(0); return [played, Math.max(...d.map(Math.abs))]; })()`);

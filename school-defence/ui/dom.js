@@ -62,6 +62,13 @@ const Figures = (() => {
     bucket: { bucket: true }, jumper: { pole: true }, sign: { sign: true }, floater: { balloon: true }, shouter: { megaphone: true },
     football: { helmet: true }, cart: { cart: true }, piggy: { rider: true }
   };
+  // how far a zombie reaches to the left and to the right of its feet, art units: it stands in the middle of its picture,
+  // and one wider than the picture is drawn smaller
+  const SIDES = {
+    walker: [-45, 24], runner: [-41, 23], bucket: [-45, 33], jumper: [-65, 29], sign: [-56, 26], piggy: [-39, 40], big: [-71, 39],
+    floater: [-41, 36], rubber: [-45, 36], shouter: [-78, 30], football: [-44, 29], cart: [-84, 20], books: [-29, 52],
+    strongman: [-76, 51], bus: [-127, 154], rockstar: [-100, 42], digger: [-123, 90], circus: [-119, 93], mayor: [-156, 122]
+  };
   function collect(root) {
     list = list.filter((c) => c.isConnected);
     root.querySelectorAll('canvas.fig').forEach((c) => {
@@ -77,11 +84,11 @@ const Figures = (() => {
     const ctx = c.getContext('2d'), id = c.dataset.id, kind = c.dataset.fig;
     const boss = kind === 'zombie' && typeof ZOMBIES !== 'undefined' && ZOMBIES[id] && ZOMBIES[id].boss;
     // the height of the picture in art units: a hero is about 80, a zombie 95–120, a boss 150–220
-    const tall = kind === 'hero' ? 104 : kind === 'post' ? 100 : boss ? 226 : id === 'floater' ? 170 : id === 'piggy' ? 150 : 132;
+    const tall = kind === 'hero' ? 104 : kind === 'post' ? 112 : boss ? 226 : id === 'floater' ? 170 : id === 'piggy' ? 150 : 132;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, c.width, c.height);
-    const z = Math.min(c.height / tall, c.width / (tall * 0.72));
-    ctx.setTransform(z, 0, 0, z, c.width / 2, c.height - 6 * z);
+    const [l, r] = SIDES[id] || [0, 0], z = Math.min(c.height / tall, c.width / (tall * 0.72), c.width / (r - l + 4));
+    ctx.setTransform(z, 0, 0, z, c.width / 2 - (l + r) / 2 * z, c.height - 6 * z);
     const s = t + (list.indexOf(c) % 5) * 0.37;
     if (kind === 'hero') Art.hero(ctx, { t: s, look: id, throw: 1, weapon: 'stone', aim: 0, mood: c.dataset.mood || 'calm' });
     else if (kind === 'post') Art.post(ctx, id, { t: s, level: +c.dataset.level || 1, mastery: null, shoot: 1, hp: 1, seed: 3, off: false, boost: false });

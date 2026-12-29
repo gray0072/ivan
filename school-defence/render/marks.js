@@ -1,0 +1,134 @@
+'use strict';
+
+// School Defence — what the player is about to do, drawn over the yard: the free cells for a picked card with a ghost of the
+// post and the cells it reaches, the area of a teacher under the finger with the zombies it will catch, the ring of the post
+// whose card is open, the aim under the mouse, and the arrow of a hint. Reads View.mark (spec/contracts.md › Render).
+
+const Marks = (() => {
+  const YES = '#fff6b0', NO = '#ff6a5e', EDGE = '#35263f';
+  const wave = (n = 3) => 0.5 + 0.5 * Math.sin(View.clock * Math.PI * n);
+
+  function cellBox(r, fill, line, w = 2, pad = 3) {
+    const ctx = View.ctx;
+    ctx.beginPath(); ctx.roundRect(r.x + pad, r.y + pad, r.w - pad * 2, r.h - pad * 2, r.w * 0.12);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (line) { ctx.strokeStyle = line; ctx.lineWidth = w; ctx.stroke(); }
+  }
+  // the cells a post reaches from (lane, col)
+  function reach(kind, level, mastery, lane, col) {
+    const st = postStats(kind, level, mastery);
+    if (!st.range) return;
+    const ctx = View.ctx, a = View.cellRect(lane, col), x1 = View.toPx(lane, Math.min(TARGET_X, col + 0.5 + st.range)).x, x0 = a.x + a.w;
+    if (x1 <= x0) return;
+    const g = ctx.createLinearGradient(x0, 0, x1, 0);
+    g.addColorStop(0, 'rgba(255,240,130,0.5)'); g.addColorStop(1, st.range > 6 ? 'rgba(255,240,130,0.12)' : 'rgba(255,240,130,0.45)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.roundRect(x0, a.y + 5, x1 - x0, a.h - 10, 8); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2; ctx.setLineDash([9, 7]); ctx.lineDashOffset = -View.clock * 30; ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // under the figures
+  function under() {
+    const m = View.mark, ctx = View.ctx;
+    if (m.build) {
+      const lantern = !POSTS[m.build], glow = 0.3 + 0.2 * wave(2), at = m.hover ? { lane: m.hover.lane, col: Math.floor(m.hover.x) } : null;
+      let ok = false;
+      for (const lane of S.lanes) for (let col = 0; col < BUILD_COLS; col++) {
+        const free = lantern ? !S.blocked[lane + ',' + col] && !postAt(lane, col) : canBuild(m.build, lane, col).ok;
+        if (!free) continue;
+        const here = at && at.lane === lane && at.col === col;
+        if (here) ok = true;
+        cellBox(View.cellRect(lane, col), here ? 'rgba(255,240,130,0.85)' : 'rgba(255,255,255,' + glow + ')', here ? EDGE : 'rgba(255,255,255,0.95)', here ? 3 : 2);
+      }
+      if (at && !ok) cellBox(View.cellRect(at.lane, at.col), 'rgba(255,90,80,0.4)', NO, 3);
+      if (at && ok && !lantern) reach(m.build, 1, null, at.lane, at.col);
+      m.ok = ok;
+    }
+    if (m.post !== null) {
+      const p = S.posts.find((q) => q.id === m.post);
+      if (p) { reach(p.kind, p.level, p.mastery, p.lane, p.col); cellBox(View.cellRect(p.lane, p.col), 'rgba(255,240,130,0.5)', '#ffd24a', 3.5, 1); }
+    }
+    if (m.teacher) area(m);
+  }
+  function area(m) {
+    const ctx = View.ctx, st = teacherStats(m.teacher), g = View.geo;
+    if (st.lane) {
+      for (const lane of S.lanes) {
+        const a = View.cellRect(lane, 0), here = m.hover && m.hover.lane === lane;
+        cellBox({ x: a.x - g.cw * 0.3, y: a.y, w: g.cw * 9.2, h: a.h }, here ? 'rgba(150,240,160,0.5)' : 'rgba(255,255,255,' + (0.14 + 0.12 * wave(2)) + ')', here ? EDGE : 'rgba(255,255,255,0.8)', here ? 3 : 2);
+      }
+      return;
+    }
+    if (!m.hover) {
+      // no finger on the yard yet: the whole yard waits
+      const first = Math.min(...S.lanes), last = Math.max(...S.lanes), a = View.cellRect(first, 0);
+      cellBox({ x: a.x, y: a.y, w: g.cw * 9, h: g.ch * (last - first + 1) }, 'rgba(255,255,255,' + (0.1 + 0.12 * wave(2)) + ')', '#ffffff', 3);
+      return;
+    }
+    const p = View.toPx(m.hover.lane, m.hover.x), r = st.r;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y - g.ch * 0.16, r * g.cw, Math.min((r / AREA_LANE) * g.ch, g.ch * 5) * 0.88, 0, 0, Art.kit.TAU);
+    ctx.fillStyle = 'rgba(255,240,130,0.4)'; ctx.fill();
+    ctx.strokeStyle = EDGE; ctx.lineWidth = 4.5; ctx.stroke(); ctx.strokeStyle = YES; ctx.lineWidth = 2.5; ctx.stroke();
+    // who will be caught
+    for (const z of S.zombies) if (!zombieOut(z) && (st.sides === undefined ? inArea(z, m.hover.lane, m.hover.x, r) : laneGap(z, m.hover.lane) <= st.sides && Math.abs(z.x - m.hover.x) <= r)) ring(z, '#ffffff');
+  }
+  function ring(z, colour) {
+    const b = View.headPx(z), g = View.geo, ctx = View.ctx;
+    ctx.beginPath(); ctx.ellipse(b.x, b.y, b.half * 1.9, 9 * g.s, 0, 0, Art.kit.TAU);
+    ctx.strokeStyle = EDGE; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = colour; ctx.lineWidth = 2.5; ctx.stroke();
+  }
+
+  // over everything
+  function over() {
+    const m = View.mark, ctx = View.ctx, g = View.geo;
+    if (m.build && m.hover && m.ok && POSTS[m.build]) {
+      const p = View.toPx(m.hover.lane, Math.floor(m.hover.x) + 0.5);
+      ctx.globalAlpha = 0.72;
+      View.at(p.x, p.y - (2 + 2 * wave(2)) * g.s);
+      Art.fast.post(ctx, m.build, { t: View.clock, level: 1, shoot: 1, hp: 1, seed: S.nextId });
+      ctx.globalAlpha = 1;
+      View.flat();
+    }
+    danger();
+    const z = m.aim && !m.build && !m.teacher ? S.zombies.find((q) => q.id === m.aim) : null;
+    if (z && !zombieOut(z)) aimAt(z);
+    if (m.tip) arrow(m.tip);
+  }
+  function aimAt(z) {
+    const ctx = View.ctx, b = View.headPx(z), y = b.y - b.tall * 0.55, r = 17 + 2 * wave(2), ready = S.hero.reload <= 0;
+    for (const [c, w] of [[EDGE, 5.5], [ready ? '#ffffff' : '#ffd24a', 2.8]]) {
+      ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath();
+      for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.4; ctx.moveTo(b.x + Math.cos(a) * r, y + Math.sin(a) * r); ctx.arc(b.x, y, r, a, a + 0.8); }
+      ctx.stroke();
+    }
+  }
+  // a barricade that will not hold much longer
+  function danger() {
+    const ctx = View.ctx, g = View.geo;
+    for (const lane of S.lanes) {
+      const b = S.barricades[lane];
+      if (b.broken || b.hp / b.hpMax > BARRICADE_DANGER) continue;
+      const p = View.toPx(lane, 0), q = wave(4), y = p.y - g.ch * 0.95, r = (11 + q * 3) * Math.max(1, g.s);
+      ctx.beginPath(); ctx.arc(p.x + 14 * g.s, y, r, 0, 7); ctx.fillStyle = q > 0.5 ? '#ff4b41' : '#e02f2a'; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = r * 0.28; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(p.x + 14 * g.s, y - r * 0.5); ctx.lineTo(p.x + 14 * g.s, y + r * 0.05); ctx.moveTo(p.x + 14 * g.s, y + r * 0.5); ctx.lineTo(p.x + 14 * g.s, y + r * 0.51); ctx.stroke();
+    }
+  }
+  // the arrow of a hint: over the zombie nearest to the school, or over a cell
+  function arrow(tip) {
+    let x, y;
+    if (tip === 'zombie') {
+      let z = null;
+      for (const q of S.zombies) if (!zombieOut(q) && q.x < 9.5 && (!z || q.x < z.x)) z = q;
+      if (!z) return;
+      const b = View.headPx(z); x = b.x; y = b.y - b.tall - 6;
+    } else if (tip === 'barricade') {
+      const b = S.lanes.map((l) => S.barricades[l]).sort((a, c) => a.hp / a.hpMax - c.hp / c.hpMax)[0], p = View.toPx(b.lane, 0);
+      x = p.x + 4; y = p.y - View.geo.ch * 1.1;
+    } else { const r = View.cellRect(tip.lane, tip.col); x = r.x + r.w / 2; y = r.y + (tip.post ? -6 : r.h * 0.45); }
+    const ctx = View.ctx, s = Math.max(1, View.geo.s * 1.2), up = 5 + 6 * Math.abs(Math.sin(View.clock * 5));
+    ctx.save(); ctx.translate(x, y - up * s); ctx.scale(s, s); ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-13, -15); ctx.lineTo(-5.5, -15); ctx.lineTo(-5.5, -32); ctx.lineTo(5.5, -32); ctx.lineTo(5.5, -15); ctx.lineTo(13, -15); ctx.closePath();
+    ctx.fillStyle = '#ffd24a'; ctx.fill(); ctx.strokeStyle = EDGE; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+  }
+  return { under, over };
+})();
