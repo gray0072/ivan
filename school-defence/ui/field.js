@@ -3,11 +3,13 @@
 // School Defence — the fingers and the mouse on the yard (SPEC › Controls). With a card or a teacher picked, the finger
 // shows the place and letting go does it; a post card can also be dragged from the bar. With nothing picked: a zombie
 // takes the tap (a stone; held: stones at the zombie nearest to the finger), then a post (its card), then a barricade
-// (repair). Every finger is followed on its own, so one can hold on to the zombies while another builds.
+// (repair), then a free cell (the cards jump); no tap stays without an answer. A zombie is a zombie with a card picked, too:
+// the stone flies, and a card that has built something goes back into the bar. Every finger is followed on its own, so one can hold on to the zombies while another builds.
 
 const Field = (() => {
   const DRAG = 12;                       // px a finger moves before a card is dragged
   const ON_POST = 1, ON_POST_LOW = 0.82; // px round a zombie, and the share of the cell where heads of the next lane count
+  const ON_ZOMBIE = 4;                   // px round a zombie that still are the zombie while a card is picked
   const fingers = new Map();             // pointerId → { x, y, act: 'place' | 'throw' | 'tap', post }
   let drag = null, dragged = false, waiting = null, mouse = null, node = null;
   const battle = () => Flow.screen === 'battle' && !!S && !S.result;
@@ -32,8 +34,8 @@ const Field = (() => {
     if (!c) { Bar.cancel(); return; }
     const r = build(pk.post, c.lane, c.col);
     if (Notify.why(r)) { View.mark.hover = null; return; }
-    // the card stays picked for a row of posts only while the yard is quiet: with zombies about, the next tap is for them
-    if (S.belt || !Bar.can(pk.i) || S.zombies.some((z) => !zombieOut(z))) Bar.cancel(); else View.mark.hover = null;
+    // the card stays picked for a row of posts, as long as it can be paid; the first stone puts it back
+    if (S.belt || !Bar.can(pk.i)) Bar.cancel(); else { pk.built = true; View.mark.hover = null; }
   }
 
   // ---------- stones ----------
@@ -55,10 +57,11 @@ const Field = (() => {
     const x = e.clientX, y = e.clientY, pk = Bar.picked, f = { x, y, act: 'tap', post: null };
     const u = under(x, y);
     if (pk) {
-      // a zombie standing where the card cannot be used anyway: the player means the zombie
-      const c = View.cellAtPx(x, y), no = pk.post && u.z && POSTS[pk.post] && (!c || !canBuild(pk.post, c.lane, c.col).ok);
+      // the finger on a zombie means the zombie; beside one, where the card cannot be used anyway, too
+      const c = View.cellAtPx(x, y), no = pk.post && u.z && (u.z === View.zombieAtPx(x, y, ON_ZOMBIE) || (!!POSTS[pk.post] && (!c || !canBuild(pk.post, c.lane, c.col).ok)));
       const busy = [...fingers.values()].some((g) => g.act === 'place');
       if (!no && !busy) { f.act = 'place'; hover(x, y); fingers.set(e.pointerId, f); return; }
+      if (no && pk.built) Bar.cancel();
     }
     if (u.z) { f.act = 'throw'; stone(u.z); PostCard.hide(); } else f.post = u.post;
     fingers.set(e.pointerId, f);
@@ -81,8 +84,11 @@ const Field = (() => {
     if (f.act === 'throw') return;
     if (f.post) { if (S.posts.includes(f.post)) PostCard.show(f.post); return; }
     const lane = View.barricadeAtPx(f.x, f.y);
-    if (lane !== null) { const b = barricadeAt(lane); if (b && (b.broken || b.hp < b.hpMax)) Repairs.mend(lane); return; }
-    PostCard.hide();
+    if (lane !== null && S.lanes.includes(lane)) { Marks.tapped(f.x, f.y); Repairs.mend(lane); return; }
+    if (PostCard.openId !== null) { PostCard.hide(); return; }
+    Marks.tapped(f.x, f.y);
+    const c = View.cellAtPx(f.x, f.y);
+    if (c && c.col < BUILD_COLS && S.lanes.includes(c.lane) && !S.blocked[c.lane + ',' + c.col]) Bar.nudge(); else UiSounds.play('tap', { vol: 0.5 });
   }
   // the browser makes a click only of the first finger: the second one presses the buttons through here
   function otherFinger(e) {
@@ -105,8 +111,9 @@ const Field = (() => {
       if (z) { throwStone(z.id); Hints.did('hold'); break; }
     }
     if (!mouse) return;
-    const u = mouse.on && !Bar.picked ? under(mouse.x, mouse.y) : null, cur = u && (u.z || u.post) ? 'pointer' : 'default';
+    const pk = Bar.picked, u = !mouse.on || (pk && pk.teacher) ? null : pk ? { z: View.zombieAtPx(mouse.x, mouse.y, ON_ZOMBIE) } : under(mouse.x, mouse.y), cur = u && (u.z || u.post) ? 'pointer' : 'default';
     View.mark.aim = u && u.z ? u.z.id : null;
+    if (pk && u && u.z && !fingers.size && !drag) View.mark.hover = null;
     if (node.style.cursor !== cur) node.style.cursor = cur;
   }
 

@@ -98,8 +98,19 @@ const Hud = (() => {
     const top = h && !h.hidden ? h.getBoundingClientRect().bottom : 0, bottom = b && !b.hidden ? b.getBoundingClientRect().top : H;
     return { x: 0, y: top, w: W, h: bottom - top };
   }
+  // the wave bar's place in the strip: short news stand there for a moment and hide nothing of the yard (ui/notify.js)
+  const strip = () => { const r = document.querySelector('#hud .waveBox').getBoundingClientRect(), h = $('hud').getBoundingClientRect(); return { x: r.left, y: h.top + 3, w: r.width - 4, h: h.height - 9 }; };
+  // parts that came all at once (a wave cleared): a small "+25" at the counter
+  function plus(n) {
+    const b = $('hParts');
+    if (!b) return;
+    const s = document.createElement('i');
+    s.className = 'plus'; s.textContent = '+' + n;
+    b.appendChild(s);
+    setTimeout(() => s.remove(), 1600);      // not at the end of the animation: with reduced motion that is at once
+  }
   function relabel() { if ($('hud') && !$('hud').hidden) { build(); PostCard.refresh(); Plan.hide(); } }
-  return { show, update, field, shakeParts, relabel };
+  return { show, update, field, strip, plus, shakeParts, relabel };
 })();
 
 // Day 28: every wave of the day on a sheet at the gate, while the player plans where the only box of parts goes. It takes no
@@ -123,15 +134,16 @@ const Plan = (() => {
   return { update, hide };
 })();
 
-// The repair buttons: one beside every barricade that lost a good part of its health (and beside every broken one), with
-// the price. A tap on the barricade itself repairs it at any damage (ui/field.js).
+// The repair buttons: one for every barricade that lost some of its health (and for every broken one), with the price. They
+// stand on the school's wall, left of the doors, where no zombie comes: a tap on a zombie is always a stone (View.mendRect).
+// A tap on the barricade itself repairs it, too, while no zombie is near the finger (ui/field.js).
 const Repairs = (() => {
-  const SHOW_BELOW = 0.7;       // of the full health
+  const SHOW_BELOW = 0.85;      // of the full health
   const on = {};
   function clear() { for (const k of Object.keys(on)) { on[k].remove(); delete on[k]; } }
   function mend(lane) {
     const r = repair(lane);
-    if (Notify.why(r)) Hud.shakeParts();
+    if (Notify.why(r) && S.parts < 1) Hud.shakeParts();
     return r;
   }
   function update() {
@@ -143,19 +155,20 @@ const Repairs = (() => {
       if (!n) {
         n = on[b.lane] = document.createElement('button');
         n.type = 'button'; n.className = 'repair'; n.dataset.spend = '';
-        n.innerHTML = '<span class="rI">🔧</span><span>' + NUT + '<b></b></span>';
+        n.innerHTML = '<span class="rI">🔧' + NUT + '</span><b></b>';
         n.title = tr('Repair the barricade');
         n.setAttribute('aria-label', n.title);
         n.onclick = () => { mend(b.lane); n.blur(); };
         Dom.$('overYard').appendChild(n);
         Dom.paint(n);
       }
-      const price = repairPrice(b.lane), key = price + ':' + b.broken + ':' + (S.parts > 0);
-      if (n.dataset.key !== key) { n.dataset.key = key; n.querySelector('b').textContent = price; n.classList.toggle('broken', !!b.broken); n.classList.toggle('poor', S.parts < 1); }
-      // over the barricade itself, so that the hero on the roof stays in sight
-      const p = View.toPx(b.lane, 0), c = View.cellRect(b.lane, 0), x = Math.max(4, p.x + 5 - n.offsetWidth) + 'px', y = c.y + c.h / 2 - n.offsetHeight / 2 + 'px';
-      if (n.style.left !== x) n.style.left = x;
-      if (n.style.top !== y) n.style.top = y;
+      const price = repairPrice(b.lane), bad = !b.broken && b.hp / b.hpMax < BARRICADE_DANGER, m = View.mendRect(b.lane);
+      const key = [price, b.broken, bad, S.parts > 0, m.x, m.y, m.w].join(':');
+      if (n.dataset.key === key) continue;
+      n.dataset.key = key;
+      n.querySelector('b').textContent = price;
+      n.classList.toggle('broken', !!b.broken); n.classList.toggle('bad', bad); n.classList.toggle('poor', S.parts < 1);
+      Object.assign(n.style, { left: m.x + 'px', top: m.y + 'px', width: m.w + 'px', height: m.h + 'px' });
     }
   }
   return { update, clear, mend };

@@ -162,6 +162,8 @@ As built in 2a, more on the View: `blend stepped prepare warm release restore zo
 
 As built in 3a: `Shows` (`render/shows.js`: a boss's entrance, the slow end, the dawn; `Shows.pace()` is the speed of the day's clock that `Flow.step` uses); `Light.flash(z, s)` and `Light.shown(z)` (is a zombie seen at night); drawn over the dark are `Crowd.stones()`, `Effects.over()` and any effect of `Effects.add({ …, top: true })`; `View.zombieAtPx(x, y, reach, lane)` can look in one lane only; `Plan` (`ui/hud.js`) is the sheet of all waves at the gate; `Notify.banner` has the kind `cure`.
 
+As built in 5a: `View.mendRect(lane)` (the repair button on the school's wall), `Crowd.fit(z)` (the drawn height and size, smaller in the top lane), `Marks.tapped(x, y)` (the ring of an empty tap), `Hud.strip` and `Hud.plus(n)` (news and "+25" in the top strip; nothing but a big banner may stand over the yard), `Bar.room()` and `Bar.nudge()`, `Advice.of(kind, day)` and `Advice.lost()` (`ui/advice.js`: only what the player has; a new zombie gets a line there), `result.why` (set by `game.js` for a lost day), the banner kind `end`.
+
 ## UI and flow
 
 `game.js` owns the flow: `Flow.toStart()`, `toCalendar()`, `toBriefing(day)`, `play(day)`, `pause()`, `resume()`, `finish()`; `Flow.screen` is the name of what is open. Each screen of `ui/` is an object with `show(args)` and `hide()`. Only `game.js` calls `simStep`. `Prefs` (`core/storage.js`): `load()`, `save()`, `Prefs.progress`, `Prefs.difficulty`, `Prefs.sound`, `Prefs.speed`. Sounds: `Sfx.play(name, opts)` in `core/audio.js`, called only by `ui/sounds.js`.

@@ -121,6 +121,7 @@ const DIFFICULTY = {
 const CURSOR_HIDE_MS = 2000;     // ms: in fullscreen a still mouse cursor hides after this
 const TAP_SAME = 8;              // px: zombies this near to the nearest one count as under the same finger; the first to the school wins
 const TAP_BESIDE = 10;           // px: the reach of a tap on a zombie while the finger is on a post: the post must be easy to hit
+const KEEP_PICK_DAYS = 2;        // in the first days a second tap on the picked card keeps it
 const HOLD_REACH = 2.5;          // cells: a finger held down throws at the nearest zombie this near
 const STONE_WAIT = 0.6;          // s a tap made while the hero reloads is kept: a little longer than HERO_RELOAD
 const SELL_ARMED = 2.5;          // s the "Sure?" of Sell stays

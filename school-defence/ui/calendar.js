@@ -14,6 +14,8 @@ const DayInfo = {
     for (const l of Prefs.levels) { const n = (s[l] && s[l][day]) || 0; if (n > 0) level = l; stars = Math.max(stars, n); }
     return { stars, level };
   },
+  // the Upgrades were never opened and there are stars for them: the button jumps until they are, once in a campaign
+  push: () => { const p = Prefs.progress; return !p.hints.board && Progress.nextDay(p) >= UPGRADES_DAY && Progress.starsFree(p) > 1; },
   def: (day) => DAYS[day],
   medal: (level) => (level ? '<span class="medal ' + level + '" title="' + { easy: tr('Won on Easy'), medium: tr('Won on Medium'), hard: tr('Won on Hard') }[level] + '"></span>' : '')
 };
@@ -41,7 +43,7 @@ const CalendarScreen = makeScreen('calendar', {
       '<div class="calSide">' +
         (done ? '<div class="note yellow nextNote"><b>' + tr('All 30 days!') + '</b><p>' + tr('Tap a day to play it again for more stars.') + '</p></div>'
           : '<div class="note yellow nextNote"><b>' + tr('Day {day}', { day: next }) + '</b><p>' + Dom.text(nd.name) + '</p></div>' + Dom.btn('play', tr('Play day {day}', { day: next }), { cls: 'go big', def: true, arg: next })) +
-        (next > 2 ? Dom.btn('upgrades', tr('Upgrades') + (free > 0 ? ' <span class="badge">★ ' + free + '</span>' : ''), { cls: 'blue' }) : '') +
+        (next > 2 ? Dom.btn('upgrades', tr('Upgrades') + (free > 0 ? ' <span class="badge">★ ' + free + '</span>' + (DayInfo.push() ? '<small>' + tr('Stars buy stronger stones, walls and teachers') + '</small>' : '') : ''), { cls: 'blue' + (DayInfo.push() ? ' push' : '') }) : '') +
         (next > 1 ? Dom.btn('cards', tr('Cards'), { cls: 'soft' }) : '') +
       '</div></div>';
   },

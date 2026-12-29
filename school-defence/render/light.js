@@ -101,7 +101,7 @@ const Light = (() => {
       Art.night(ctx, w, h, { lights: lights(), dark, warm: 0 });
       shine(clamp(dark * 1.4) * 0.22);
     }
-    for (const [z, x, y, walk] of eyesOf) { View.at(x, y); Art.eyes(ctx, z.kind, { t: View.clock, seed: z.seed, walk, y: z.y, boss: z.boss, act: z.act }); }
+    for (const [z, x, y, walk] of eyesOf) { View.at(x, y); Art.eyes(ctx, z.kind, { t: View.clock, seed: z.seed, walk, y: Crowd.fit(z).y, boss: z.boss, act: z.act }); }
     View.flat();
     if (S.weather.rain) Art.rain(ctx, w, h, { t: View.clock, k: S.weather.night ? 0.55 : 0.8 });
     if (morning()) Art.rain(ctx, w, h, { t: View.clock, k: 0.75 * clamp((since() - 1.6) / 1.5), vaccine: true });

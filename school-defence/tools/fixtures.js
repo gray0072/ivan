@@ -259,6 +259,8 @@
   const cardOf = (kind, lane, col, level, mastery, parts, day = 17) => () => { battle(day, { wave: 2, posts: [...YARD.filter((p) => p[1] !== lane || p[2] !== col), [kind, lane, col, level, mastery]], zombies: CROWD, set() { S.parts = parts; } }); PostCard.show(S.posts[S.posts.length - 1]); };
   const result = (r, day, o = {}) => () => { battle(day, { wave: 4, posts: YARD }); Flow.open('results', { result: { won: true, stars: 3, livesLost: 0, worstLane: null, reward: dayDef(day).reward, ...r }, day, cheated: false, stats: { knocked: 44, stones: 87 }, ...o }); };
 
+  // who got in on a lost day (Advice.lost): the longest line of the language stands for the advice
+  const why = (worst, kinds) => ({ kinds, lanes: [0, 1, 2, 3, 4].map((l) => (l === worst ? 5 : l % 2)), open: [0, 1, 2, 3, 4], worst, get text() { return ['bucket', 'walker', 'big', 'sign'].map((k) => Advice.of(k, 12)).sort((a, b) => b.length - a.length)[0]; } });
   const STATES = {
     'start-first': () => { progress(-1); Flow.toStart(); },
     'hero': () => { progress(-1); Flow.open('hero', { first: true }); },
@@ -279,6 +281,8 @@
     'battle-wave': () => { battle(13, { wave: 2, posts: YARD, zombies: CROWD, set() { S.parts = 95; S.lives = 5; const t = Object.keys(S.teachers); if (t[0]) S.teachers[t[0]].cd = S.teachers[t[0]].cdMax * 0.4; } }); },
     'battle-break': () => { battle(13, { wave: 3, posts: YARD, zombies: CROWD.slice(0, 2), set() { S.phase = 'break'; S.breakLeft = 11.6; S.lives = S.livesMax = 12; S.barricades[1].hp = 60; S.barricades[3].hp = 0; S.barricades[3].broken = true; S.parts = 1240; } }); Bar.choose(0); View.mark.hover = { lane: 3, x: 4.5 }; Notify.banner(tr('Wave cleared: +{n} parts', { n: 25 }), { kind: 'good' }); Notify.tick(1); },
     'battle-refuse': () => { battle(13, { wave: 2, posts: YARD, zombies: CROWD, set() { S.parts = 20; } }); Bar.choose(4); Notify.hint({ id: 'x', text: tr('Tap a zombie: the hero on the roof throws a stone and it stumbles. Hold to keep throwing.'), art: 'slingshot' }); Notify.tick(0.01); },
+    'battle-hint': () => { battle(13, { wave: 2, posts: YARD, zombies: CROWD, set() { S.parts = 30; } }); Notify.hint({ id: 'x', text: tr('The drone flies by itself over three lanes and sees in the dark'), art: 'drone' }); Notify.tick(0.01); },
+    'battle-hint-bar': () => { battle(4, { wave: 2, posts: YARD.slice(0, 3), zombies: CROWD, set() { S.barricades[1].hp = 30; S.barricades[2].hp = 60; } }); Notify.hint({ id: 'x', text: tr('Tap the wrench: the barricade is repaired'), art: 'desk' }); Notify.tick(0.01); },
     'battle-belt': () => { battle(7, { wave: 2, posts: YARD.slice(0, 5), zombies: CROWD.slice(0, 3), set() { S.belt = ['chalk', 'desk', 'balloon', 'chalk', 'desk', 'balloon']; } }); },
     'battle-lanterns': () => { battle(21, { wave: 3, posts: YARD, zombies: CROWD, set() { S.lanterns = 5; S.phase = 'break'; S.breakLeft = 14; } }); },
     'battle-boss': () => { battle(5, { wave: 4, posts: YARD.slice(0, 7), zombies: CROWD.slice(0, 2), set() { const b = Z('strongman', 2, 7.2); b.hp *= 0.62; S.wave = S.waves; S.zombies.push(b); S.boss = b; Notify.banner(tr(ZOMBIES.strongman.name), { kind: 'boss', art: 'strongman', sub: tr('The boss is here!') }); } }); Notify.tick(1); },
@@ -288,7 +292,7 @@
     'card-masteries': cardOf('chalk', 0, 7, 3, null, 60), 'card-masteries-left': cardOf('balloon', 4, 0, 3, null, 900), 'card-masteries-mid': cardOf('balloon', 2, 3, 3, null, 60), 'card-masteries-mid2': cardOf('balloon', 1, 4, 3, null, 900), 'card-mastered': cardOf('chalk', 2, 4, 3, 'b', 300), 'card-floor': cardOf('soap', 3, 5, 1, null, 300),
     'pause': () => { battle(12, { wave: 2, posts: YARD, zombies: CROWD }); Flow.pause(); },
     'won': result({}, 10), 'won-one': result({ stars: 1, livesLost: 5 }, 12), 'won-30': result({}, 30), 'won-cheated': result({ stars: 2 }, 8, { cheated: true }), 'won-joke': result({}, 14, { joke: 'Order of the Wet Trousers: 40 zombies soaked in one single day, and not one of them had a towel' }),
-    'lost': result({ won: false, stars: 0, livesLost: 7, worstLane: 1, reward: null }, 12), 'lost-joke': result({ won: false, stars: 0, livesLost: 7, worstLane: 4, reward: null }, 12, { joke: 'The zombies got in and are now doing homework. They hate it.' }),
+    'lost': result({ won: false, stars: 0, livesLost: 7, worstLane: 1, reward: null, why: why(1, [['bucket', 4], ['big', 2], ['runner', 1]]) }, 12), 'lost-joke': result({ won: false, stars: 0, livesLost: 7, worstLane: 4, reward: null, why: why(4, [['big', 5]]) }, 12, { joke: 'The zombies got in and are now doing homework. They hate it.' }),
     'upgrades-hero': () => { progress(6, { upgrades: { slingshot: true } }); Flow.open('upgrades', { from: 'calendar', tab: 'hero' }); },
     'upgrades-teachers': () => { progress(11); Flow.open('upgrades', { from: 'calendar', tab: 'teachers' }); },
     'upgrades-school': () => { progress(8, { upgrades: { planks: true, room1: true, slingshot: true, hands: true } }); Flow.open('upgrades', { from: 'calendar', tab: 'school' }); },

@@ -2,7 +2,8 @@
 
 // School Defence — what the player is about to do, drawn over the yard: the free cells for a picked card with a ghost of the
 // post and the cells it reaches, the area of a teacher under the finger with the zombies it will catch, the ring of the post
-// whose card is open, the aim under the mouse, and the arrow of a hint. Reads View.mark (spec/contracts.md › Render).
+// whose card is open, the aim under the mouse, the arrow of a hint, the red light and the sign of a lane whose barricade does
+// not hold, and a ring where a tap did nothing else. Reads View.mark (spec/contracts.md › Render).
 
 const Marks = (() => {
   const YES = '#fff6b0', NO = '#ff6a5e', EDGE = '#35263f';
@@ -27,9 +28,31 @@ const Marks = (() => {
     ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2; ctx.setLineDash([9, 7]); ctx.lineDashOffset = -View.clock * 30; ctx.stroke(); ctx.setLineDash([]);
   }
 
+  // A lane whose barricade broke or let somebody in flashes red as a whole, then its first cells glow while it is open:
+  // the player looks at the place itself, no text has to name it.
+  const FLASH = 1.6, GLOW = 2.6;                              // s; cells from the door
+  const alarms = [-9, -9, -9, -9, -9];
+  const alarm = (d) => { alarms[d.lane] = View.clock; };
+  GameEvents.on('dayStart', () => alarms.fill(-9));
+  GameEvents.on('barricadeBreak', alarm);
+  GameEvents.on('through', alarm);
+  function alarmed() {
+    const ctx = View.ctx, g = View.geo;
+    for (const lane of S.lanes) {
+      const open = S.barricades[lane].broken && !S.result, k = (View.clock - alarms[lane]) / FLASH;
+      if (k >= 1 && !open) continue;
+      const a = View.cellRect(lane, 0), beat = 0.5 + 0.5 * Math.sin(View.clock * 9), far = k < 1 ? COLS : GLOW;
+      const alpha = k < 1 ? Math.max(open ? 0.3 : 0, 0.62 * (1 - k * 0.6) * (0.55 + 0.45 * beat)) : 0.2 + 0.16 * beat;
+      const x0 = a.x - g.cw * 0.1, x1 = a.x + g.cw * far, fill = ctx.createLinearGradient(x0, 0, x1, 0);
+      fill.addColorStop(0, 'rgba(255,58,48,' + alpha.toFixed(3) + ')'); fill.addColorStop(1, 'rgba(255,58,48,' + (k < 1 ? alpha * 0.45 : 0).toFixed(3) + ')');
+      ctx.fillStyle = fill; ctx.fillRect(x0, a.y + 1, x1 - x0, a.h - 2);
+    }
+  }
+
   // under the figures
   function under() {
     const m = View.mark, ctx = View.ctx;
+    alarmed();
     if (m.build) {
       const lantern = !POSTS[m.build], glow = 0.3 + 0.2 * wave(2), at = m.hover ? { lane: m.hover.lane, col: Math.floor(m.hover.x) } : null;
       let ok = false;
@@ -91,7 +114,8 @@ const Marks = (() => {
     }
     danger();
     if (S.weather.night) blind();
-    const z = m.aim && !m.build && !m.teacher ? S.zombies.find((q) => q.id === m.aim) : null;
+    taps();
+    const z = m.aim && !m.teacher ? S.zombies.find((q) => q.id === m.aim) : null;
     if (z && !zombieOut(z)) aimAt(z);
     if (m.tip) arrow(m.tip);
   }
@@ -103,15 +127,31 @@ const Marks = (() => {
       ctx.stroke();
     }
   }
-  // a barricade that will not hold much longer
+  // a tap that did nothing else: a ring runs out from the finger
+  let rings = [];
+  const RING = 0.35;
+  function tapped(x, y) { rings.push({ x, y, at: View.clock }); }
+  function taps() {
+    if (!rings.length) return;
+    const ctx = View.ctx;
+    rings = rings.filter((q) => View.clock - q.at < RING);
+    for (const q of rings) {
+      const k = (View.clock - q.at) / RING;
+      ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(q.x, q.y, 6 + 18 * k, 0, 7); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  // A barricade that will not hold much longer, or does not hold any more: a sign at the top of it, beside the repair button
+  // and off the zombies at the door.
   function danger() {
     const ctx = View.ctx, g = View.geo;
     for (const lane of S.lanes) {
       const b = S.barricades[lane];
-      if (b.broken || b.hp / b.hpMax > BARRICADE_DANGER) continue;
-      const p = View.toPx(lane, 0), q = wave(4), y = p.y - g.ch * 0.95, r = (11 + q * 3) * Math.max(1, g.s);
-      ctx.beginPath(); ctx.arc(p.x + 14 * g.s, y, r, 0, 7); ctx.fillStyle = q > 0.5 ? '#ff4b41' : '#e02f2a'; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.stroke();
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = r * 0.28; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(p.x + 14 * g.s, y - r * 0.5); ctx.lineTo(p.x + 14 * g.s, y + r * 0.05); ctx.moveTo(p.x + 14 * g.s, y + r * 0.5); ctx.lineTo(p.x + 14 * g.s, y + r * 0.51); ctx.stroke();
+      if (S.result || (!b.broken && b.hp / b.hpMax > BARRICADE_DANGER)) continue;
+      const p = View.toPx(lane, 0), q = wave(4), x = p.x - 32 * g.s, y = p.y - 78 * g.s, r = (9 + q * 2.5) * Math.max(1, g.s);
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = q > 0.5 ? '#ff4b41' : '#e02f2a'; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = r * 0.28; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, y - r * 0.5); ctx.lineTo(x, y + r * 0.05); ctx.moveTo(x, y + r * 0.5); ctx.lineTo(x, y + r * 0.51); ctx.stroke();
     }
   }
   // At night: a post that would shoot, but the zombie in front of it walks in the dark. Now and then, a few times a day, it
@@ -149,13 +189,13 @@ const Marks = (() => {
       if (!z || zombieOut(z)) return;
       const b = View.headPx(z); x = b.x; y = b.y - b.tall - 6;
     } else if (tip === 'barricade') {
-      const b = S.lanes.map((l) => S.barricades[l]).sort((a, c) => a.hp / a.hpMax - c.hp / c.hpMax)[0], p = View.toPx(b.lane, 0);
-      x = p.x + 4; y = p.y - View.geo.ch * 1.1;
+      const b = S.lanes.map((l) => S.barricades[l]).sort((a, c) => a.hp / a.hpMax - c.hp / c.hpMax)[0], m = View.mendRect(b.lane);
+      x = m.x + m.w / 2; y = m.y - 3;
     } else { const r = View.cellRect(tip.lane, tip.col); x = r.x + r.w / 2; y = r.y + (tip.post ? -6 : r.h * 0.45); }
     const ctx = View.ctx, s = Math.max(1, View.geo.s * 1.2), up = 5 + 6 * Math.abs(Math.sin(View.clock * 5));
     ctx.save(); ctx.translate(x, y - up * s); ctx.scale(s, s); ctx.lineJoin = 'round';
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-13, -15); ctx.lineTo(-5.5, -15); ctx.lineTo(-5.5, -32); ctx.lineTo(5.5, -32); ctx.lineTo(5.5, -15); ctx.lineTo(13, -15); ctx.closePath();
     ctx.fillStyle = '#ffd24a'; ctx.fill(); ctx.strokeStyle = EDGE; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
   }
-  return { under, over };
+  return { under, over, tapped };
 })();

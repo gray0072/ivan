@@ -1,7 +1,7 @@
 'use strict';
 
 // School Defence — the sound: a Web Audio engine and the recipes of every sound of SPEC › Sound, all synthesized (no
-// audio files). Sfx.play(name, { vol, pitch, delay }) plays one; it is called only by ui/sounds.js. Everything goes
+// audio files). Sfx.play(name, { vol, pitch, delay, take }) plays one (take: which of its variants); it is called only by ui/sounds.js. Everything goes
 // through one master gain, which is 0 while the sound is off, then through a limiter, so a crowd never crackles.
 // Sfx.set(on) is the Sound switch; Sfx.pause() / resume() follow the page being hidden. Music: a quiet xylophone loop.
 
@@ -105,9 +105,20 @@ const Sfx = (() => {
   // ---------- the recipes: every one gets the options v ----------
   const RECIPES = {
     // the hero
-    throw(v) { hiss(v, 0.16, 0.16, 'bandpass', 700, 2100, 1.2); },
-    sling(v) { tone(v, 190, 520, 0.09, 'triangle', 0.14); hiss(v, 0.14, 0.12, 'bandpass', 1200, 3000, 1.5, 0.03); },
-    knock(v) { tone(v, 760, 520, 0.07, 'triangle', 0.24); hiss(v, 0.05, 0.16, 'bandpass', 2200, 1200, 2); tone(v, 240, 150, 0.09, 'sine', 0.2); },
+    // the stone is heard some 300 times a day: four takes of each, v.take 0–3 (ui/sounds.js never plays one twice in a row)
+    throw(v) { const [a, b, len, q] = [[700, 2100, 0.16, 1.2], [520, 1500, 0.19, 0.9], [900, 1700, 0.13, 1.6], [620, 2600, 0.15, 1]][v.take || 0]; hiss(v, len, 0.16, 'bandpass', a, b, q); },
+    sling(v) {
+      const [a, b, c] = [[190, 520, 1200], [160, 400, 950], [230, 600, 1500], [175, 340, 1100]][v.take || 0];
+      tone(v, a, b, 0.09, 'triangle', 0.14); hiss(v, 0.14, 0.12, 'bandpass', c, c * 2.5, 1.5, 0.03);
+    },
+    // on wood, on something hollow, on a tin, on a thick book
+    knock(v) {
+      const n = v.take || 0;
+      if (n === 1) { tone(v, 520, 380, 0.1, 'sine', 0.26); tone(v, 1040, 780, 0.05, 'sine', 0.1); hiss(v, 0.04, 0.09, 'bandpass', 1300, 800, 2); }
+      else if (n === 2) { tone(v, 980, 900, 0.1, 'triangle', 0.13); tone(v, 1490, 1430, 0.13, 'sine', 0.07); tone(v, 260, 170, 0.07, 'sine', 0.18); }
+      else if (n === 3) { tone(v, 210, 110, 0.12, 'sine', 0.3); hiss(v, 0.07, 0.15, 'lowpass', 1500, 500); }
+      else { tone(v, 760, 520, 0.07, 'triangle', 0.24); hiss(v, 0.05, 0.16, 'bandpass', 2200, 1200, 2); tone(v, 240, 150, 0.09, 'sine', 0.2); }
+    },
     dizzy(v) { [0, 0.07, 0.14].forEach((d, i) => tone(v, 1250 + i * 180, 1500 + i * 180, 0.09, 'sine', 0.05, d)); },
     // the posts
     chalk(v) { hiss(v, 0.05, 0.13, 'bandpass', 3200, 2400, 3); tone(v, 1300, 900, 0.045, 'triangle', 0.07); },
@@ -204,7 +215,7 @@ const Sfx = (() => {
     const f = RECIPES[name];
     if (!f || !on || hidden || !ctx || ctx.state === 'closed') return false;
     const o = opts || {};
-    f({ vol: (o.vol === undefined ? 1 : o.vol) * (LEVEL[name] || 1), pitch: o.pitch, delay: o.delay });
+    f({ vol: (o.vol === undefined ? 1 : o.vol) * (LEVEL[name] || 1), pitch: o.pitch, delay: o.delay, take: o.take });
     return true;
   }
 

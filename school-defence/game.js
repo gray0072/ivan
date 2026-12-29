@@ -76,6 +76,7 @@ const Flow = (() => {
   // the day is over: the stars are kept, the results open
   function finish() {
     const r = Object.assign({}, S.result), cheated = !!S.cheated, stats = Object.assign({}, S.stats, { through: undefined });
+    if (!r.won) r.why = Advice.lost();
     if (r.won && !cheated) { const f = Progress.finish(Prefs.progress, S); if (f && f.reward !== undefined) r.reward = f.reward; Prefs.save(); }
     Notify.clear();
     open('results', { result: r, day, cheated, stats });
@@ -134,12 +135,17 @@ GameEvents.on('bossCome', (d) => Notify.banner(tr(ZOMBIES[d.z.kind].name), { kin
 GameEvents.on('ko', (d) => { if (d.z.boss && !d.z.guest) Notify.banner(tr('{boss}: sweet dreams!', { boss: tr(ZOMBIES[d.z.kind].name) }), { kind: 'good', art: d.z.kind, key: 'bossEnd' }); });
 GameEvents.on('bossPart', (d) => { if (d.part === 2) Notify.banner(tr('The float is broken!'), { kind: 'boss', art: 'mayor', sub: tr('Now the Mayor walks, and has a speech'), key: 'part' }); });
 GameEvents.on('dawn', () => { Notify.clear(); Notify.banner(tr('Dawn! The vaccine is here!'), { kind: 'cure', art: 'vaccine', sub: tr('Every stone is a dose now'), key: 'dawn' }); });
-GameEvents.on('waveClear', (d) => { if (d.bonus && !S.curing) Notify.banner(tr('Wave cleared: +{n} parts', { n: d.bonus }), { kind: 'good', key: 'clear' }); });
+// with others in the yard "cleared" would sound like "safe": then only the parts at the counter
+GameEvents.on('waveClear', (d) => {
+  if (!d.bonus || S.curing) return;
+  Hud.plus(d.bonus);
+  if (!S.zombies.some((z) => !zombieOut(z)) && !S.queue.length) Notify.banner(tr('Wave cleared: +{n} parts', { n: d.bonus }), { kind: 'good', key: 'clear' });
+});
 GameEvents.on('through', (d) => Notify.banner(tr('A zombie got into the school!'), { kind: 'bad', key: 'through' }));
 GameEvents.on('mop', () => Notify.banner(tr('The caretaker swept it out!'), { kind: 'good', key: 'mop' }));
-GameEvents.on('barricadeBreak', (d) => Notify.banner(tr('The barricade of lane {lane} is broken!', { lane: d.lane + 1 }), { kind: 'bad', key: 'broken' }));
+// a barricade that breaks is seen in its lane (render/marks.js): no text names a lane
 GameEvents.on('dayEnd', () => { Bar.cancel(); Field.release(); Notify.clear(); });         // the end is said first
-GameEvents.on('dayEnd', (d) => { if (d.won) Notify.banner(tr('{name}, the school is safe!', { name: Dom.name() }), { kind: 'good', key: 'end' }); });
+GameEvents.on('dayEnd', (d) => { if (d.won) Notify.banner(tr('{name}, the school is safe!', { name: Dom.name() }), { kind: 'end', key: 'end' }); });
 
 // ---------- keys (SPEC › Controls) ----------
 const Cheats = {

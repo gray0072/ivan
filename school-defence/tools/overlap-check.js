@@ -7,6 +7,7 @@
 //   - a text cut in its box, or a text or a control outside the window (what lies in a .scroll box may scroll);
 //   - two controls, or two texts, on top of each other; a control covered by something else;
 //   - a control smaller than 40 px;
+//   - a banner, a hint or a refusal on a button, on the counters or on an open lane that a zombie walks in;
 //   - the card of a post that covers its post, or anything of it outside the free part of the yard.
 // It prints each problem once, takes a picture of the screen it is on, and ends with "N problems". It also taps the
 // main way through the game with a real finger: start → hero → calendar → briefing → build → pause → calendar.
@@ -71,6 +72,13 @@ function look() {
   }
   // 4. the banners stay in the window
   for (const id of ['banner', 'hint', 'refusal']) { const n = document.getElementById(id), r = n.getBoundingClientRect(); if ((n.classList.contains('on') || (id === 'hint' && !n.hidden)) && (r.left < 0 || r.right > W || r.bottom > H)) out.push(id + ' outside the window'); }
+  // … and nothing that is said in a day hides a button, the counters, or an open lane with a zombie on it
+  if (!over && typeof S !== 'undefined' && S && !document.getElementById('hud').hidden) for (const e of document.querySelectorAll('#banner.on, #refusal.on, #hint:not([hidden])')) {
+    const r = e.getBoundingClientRect(), on = (b) => r.left < b.right - 2 && r.right > b.left + 2 && r.top < b.bottom - 2 && r.bottom > b.top + 2, f = Hud.field();
+    for (const x of ctl) if (!said(x.e) && on(x.r)) out.push(name(e) + ' covers ' + name(x.e));
+    for (const x of document.querySelectorAll('#hParts, .hudDay, .hrts')) if (on(x.getBoundingClientRect())) out.push(name(e) + ' covers ' + name(x));
+    for (const z of S.zombies) { const c = View.cellRect(z.lane, 0); if (S.lanes.includes(z.lane) && !zombieOut(z) && z.x < COLS && on({ left: f.x, right: f.x + f.w, top: c.y, bottom: c.y + c.h })) { out.push(name(e) + ' hides an open lane'); break; } }
+  }
   // 5. the card of a post
   if (PostCard.openId !== null && !document.getElementById('postCard').hidden) {
     const p = S.posts.find((x) => x.id === PostCard.openId), c = View.cellRect(p.lane, p.col), r = document.getElementById('postCard').getBoundingClientRect(), f = Hud.field();

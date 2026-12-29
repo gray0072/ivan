@@ -7,10 +7,10 @@
 // Runs by itself from the event 'dayStart' until the day is left; the time stands still on the pause.
 
 const Bubbles = (() => {
-  const SHOW = 2.5, EVERY = 15;                 // s: how long one stays, from one to the next at least
-  const FIRST = [5, 12], NEXT = [20, 38];       // s: the first of a day, the next one of a zombie (a teacher needs only EVERY)
+  const SHOW = 2.5, EVERY = 10;                 // s: how long one stays, from one to the next at least
+  const FIRST = [5, 12], NEXT = [12, 26];       // s: the first of a day, the next one of a zombie (a teacher needs only EVERY)
   const LOOK = 0.4, CHECK = 0.15;               // s: how often a zombie is looked for, how often the place is checked
-  const HEAD = 1.3, BOSS_HEAD = 2.35;           // how high a head is above the feet, in cells
+  const NEAR = 3;                               // cells: it hides nobody who is this near to the school
   const LIT = 0.6, X_MIN = 0.8, X_MAX = 8.7;    // where a zombie may speak: the light, cells
   const GAP = 9;                                // px between the head and the bubble: its tail
   let node = null, now = null, since = EVERY, wait = 0, before = 0, raf = 0, timer = 0;
@@ -35,12 +35,12 @@ const Bubbles = (() => {
   // everything that can be tapped or has to be read over the yard
   function covered(r) {
     for (const n of document.querySelectorAll('#overYard > *, #hint, #banner.on, #refusal.on')) if (!n.hidden && hits(r, n.getBoundingClientRect())) return true;
-    return false;
+    return S.zombies.some((z) => { if (zombieOut(z) || z.x > NEAR || z === now.z) return false; const b = View.headPx(z); return r.x < b.x + b.half && r.x + r.w > b.x - b.half && r.y < b.y && r.y + r.h > b.y - b.tall; });
   }
   // over the head, or beside it where the strip is too near; null: no room
   function placeOf(z, w, h) {
-    const f = now.field, feet = View.toPx(z.lane, z.x), cell = View.cellRect(z.lane, 0).h;
-    const top = feet.y - (z.boss ? BOSS_HEAD : HEAD) * cell - (z.y || 0) * cell, x0 = f.x + 6, x1 = f.x + f.w - 6;
+    const f = now.field, feet = View.headPx(z), cell = View.cellRect(z.lane, 0).h;
+    const top = feet.y - feet.tall, x0 = f.x + 6, x1 = f.x + f.w - 6;
     if (feet.x < x0 || feet.x > x1) return null;
     if (top - GAP - h >= f.y + 2) {
       const x = Util.clamp(feet.x - w / 2, x0, x1 - w);
@@ -51,12 +51,27 @@ const Bubbles = (() => {
     if (feet.x - half - GAP - w >= x0) return { x: feet.x - half - GAP - w, y, side: 'r' };
     return null;
   }
+  // Beside the button, in the bar: left of the first teacher, or right of the last one while the button of time is away. Over
+  // the button only when neither has room and neither the place of the ability nor a zombie is there. Else in the strip.
   function placeOfTeacher(id, w, h) {
-    const b = document.querySelector('#bar .teach[data-id="' + id + '"]');
+    const all = [...document.querySelectorAll('#bar .teach')], b = all.find((n) => n.dataset.id === id);
     if (!b) return null;
-    const r = b.getBoundingClientRect(), bar = Dom.$('bar').getBoundingClientRect(), mid = r.left + r.width / 2;
+    const r = b.getBoundingClientRect(), bar = Dom.$('bar').getBoundingClientRect(), mid = r.left + r.width / 2, y = bar.top + (bar.height - h) / 2 + 1, free = Bar.room();
+    if (b === all[0] && Dom.$('hint').hidden && free && free.w > w + GAP) return { x: r.left - GAP - 5 - w, y, side: 'r' };
+    if (b === all[all.length - 1] && Dom.$('goBtn').hidden && r.right + GAP + w < window.innerWidth - 6) return { x: r.right + GAP + 5, y, side: 'l' };
+    const low = View.cellRect(LANES - 2, 0).y;
+    if (now.lane >= LANES - 2 || S.zombies.some((z) => { if (zombieOut(z)) return false; const q = View.headPx(z); return q.y > low && Math.abs(q.x - mid) < w / 2 + q.half; })) return inStrip();
     const x = Util.clamp(mid - w / 2, 6, window.innerWidth - w - 6);
     return { x, y: Math.min(bar.top, r.top) - GAP - h - 3, side: 'd', tail: Util.clamp(mid - x, 16, w - 16) };
+  }
+  // over the wave bar, as wide as it is, in smaller letters; not over the health of a boss
+  function inStrip() {
+    const boss = Dom.$('hBoss'), s = Hud.strip();
+    if (boss && !boss.hidden) return null;
+    node.style.setProperty('--wide', Math.floor(s.w) + 'px');
+    node.classList.add('strip');
+    now.w = node.offsetWidth; now.h = node.offsetHeight;
+    return now.h > s.h + 6 ? null : { x: s.x + (s.w - now.w) / 2, y: s.y + (s.h - now.h) / 2, side: 's' };
   }
   const place = () => (now.z ? placeOf(now.z, now.w, now.h) : placeOfTeacher(now.teacher, now.w, now.h));
   function put(p) {
@@ -86,7 +101,7 @@ const Bubbles = (() => {
     return true;
   }
   const say = (z, text) => show({ z }, text || Jokes.pick('bubbles', z.kind));
-  function teacher(id, text) { return !!document.querySelector('#bar .teach[data-id="' + id + '"]') && show({ teacher: id }, text || Jokes.pick('teachers', id)); }
+  function teacher(id, text, lane) { return !!document.querySelector('#bar .teach[data-id="' + id + '"]') && show({ teacher: id, lane }, text || Jokes.pick('teachers', id)); }
   function lookFor() {
     const list = S.zombies.filter(canSpeak);
     // a line that found no room is not lost for the day: another zombie is tried at the next look
@@ -117,6 +132,6 @@ const Bubbles = (() => {
   function start() { stop(); since = EVERY; wait = between(FIRST); before = performance.now(); timer = setInterval(look, LOOK * 1000); }
 
   GameEvents.on('dayStart', start);
-  GameEvents.on('teacher', (d) => { if (inPlay() && since >= EVERY) teacher(d.id); });
+  GameEvents.on('teacher', (d) => { if (inPlay() && since >= EVERY) teacher(d.id, '', TEACHERS[d.id].lane || d.id === 'head' ? undefined : d.lane); });
   return { say, teacher, hide, get now() { return now; }, get since() { return since; } };
 })();

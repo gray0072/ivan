@@ -43,7 +43,8 @@ const BriefingScreen = makeScreen('briefing', {
     if (a.look === undefined) a.look = !pick && kinds.length && (!p.seen.zombies[kinds[0]] || ZOMBIES[kinds[0]].boss) ? kinds[0] : null;
     const news = (def.opens || []).filter((id) => thingOf(id) && !ZOMBIES[id]);
     const wx = [];
-    if (def.weather.rain) wx.push(['🌧', tr('Rain'), tr('Every zombie is wet: the zap hits twice as hard. Chalk gets soggy.')]);
+    // only of what the player has: the zap is no news before there is a generator
+    if (def.weather.rain) wx.push(['🌧', tr('Rain'), o.posts.includes('static') ? tr('Every zombie is wet: the zap hits twice as hard. Chalk gets soggy.') : tr('Chalk gets soggy and hits less hard. Nobody can build in a puddle.')]);
     if (def.weather.night) wx.push(['🌙', tr('Night'), tr('Posts shoot only at what is lit. The hero can aim at the eyes in the dark.')]);
     const special = {
       delivery: ['📦', '', tr('Free posts come on a belt. Build what you get!')],
@@ -52,7 +53,6 @@ const BriefingScreen = makeScreen('briefing', {
       supplies: ['🧰', '', tr('All the parts come at the start, and there will be no more.')]
     }[def.special];
     if (special) wx.unshift(special);
-    if (!wx.length) wx.push(['☀', tr('Clear'), tr('Good weather for a walk. The zombies think so too.')]);
     const many = !pick && kinds.length > 5;
     const who = kinds.map((k) => {
       const z = ZOMBIES[k], isNew = !p.seen.zombies[k];
@@ -65,7 +65,7 @@ const BriefingScreen = makeScreen('briefing', {
     // the card of what was tapped last: a zombie, a post or a teacher
     const seen = a.look && thingOf(a.look);
     const info = seen ? '<div class="infoCard">' + Dom.art(a.look, 2.8) + '<div><b>' + Dom.text(seen.name) + '</b><p>' + thingText(seen) +
-      (seen.stop ? ' <span class="stop">' + tr('Stops it: {what}', { what: Dom.text(seen.stop) }) + '</span>' : '') + '</p></div>' + Dom.btn('unlook', '✖', { cls: 'x', title: tr('Close') }) + '</div>' : '';
+      (seen.stop ? ' <span class="stop">' + (Advice.of(a.look, a.day) || Dom.text(seen.stop)) + '</span>' : '') + '</p></div>' + Dom.btn('unlook', '✖', { cls: 'x', title: tr('Close') }) + '</div>' : '';
     const newCard = news.map((id) => '<div class="newThing">' + Dom.art(id, pick ? 2.6 : 3.4) + '<div><span class="new">' + tr('New') + '</span> <b>' + Dom.text(thingOf(id).name) + '</b><p>' + thingText(thingOf(id)) + '</p></div></div>').join('');
     return '<div class="briefHead"><span class="dayTag">' + tr('Day {day}', { day: a.day }) + '</span><h2>' + Dom.text(def.name) + '</h2>' + DayInfo.medal(DayInfo.best(a.day).level) +
         (DayInfo.best(a.day).stars ? Dom.stars(DayInfo.best(a.day).stars) : '') + '</div>' +

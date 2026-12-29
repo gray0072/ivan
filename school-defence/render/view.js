@@ -12,9 +12,11 @@ const View = (() => {
   const FEET = 0.86;                 // the line of the feet in a lane, a share of its height
   const WIDE = 12.2;                 // cells across the screen: the school 1.85, the lanes 9, the street
   const SCHOOL = 1.85;
-  const HEAD = 0.3;                  // free over lane 0, of a cell's width: the heads of its zombies
-  const FLAT = 0.74;                 // a cell is never flatter than this, …
+  const OVER = 1.22;                 // from the feet of lane 0 up to the strip, of a cell's width: a bucket on a head is seen whole
+  const FLAT = 0.72;                 // a cell is never flatter than this, …
   const TALL = 0.84;                 // … nor taller (height / width)
+  const DOOR = 0.52;                 // of a cell's width left of the lanes: no zombie comes further; the repair buttons end here
+  const HAND = 27;                   // how far the hero reaches to the right, art units
   // build: a post's kind, teacher: an id, hover: { lane, x }, post: the id of the one whose card is open;
   // aim: the id of the zombie under the mouse, tip: what a hint points at: 'zombie' | { lane, col } | null
   const mark = { build: null, teacher: null, hover: null, post: null, aim: null, tip: null };
@@ -22,7 +24,7 @@ const View = (() => {
   let geo = null, still = null, stillKey = '', clock = 0;
   const api = {
     mark, blend: 1,
-    resize, draw, stepped, release, restore, prepare, warm, cellRect, toPx, cellAtPx, laneXAtPx, zombieAtPx, zombieNear, barricadeAtPx, headPx,
+    resize, draw, stepped, release, restore, prepare, warm, cellRect, mendRect, toPx, cellAtPx, laneXAtPx, zombieAtPx, zombieNear, barricadeAtPx, headPx,
     get geo() { return geo; }, get ctx() { return ctx; }, get clock() { return clock; }, get size() { return { w: W, h: H, k }; }
   };
 
@@ -40,12 +42,15 @@ const View = (() => {
   }
   function layout() {
     const f = field(), w = W - f.l - f.r;
-    let cw = w / WIDE, ch = Math.min(cw * TALL, (f.h - cw * HEAD - 4) / LANES);
-    if (ch < cw * FLAT) { cw = (f.h - 4) / (LANES * FLAT + HEAD); ch = cw * FLAT; }
-    const wide = w - cw * WIDE, spare = Math.max(0, f.h - 4 - cw * HEAD - ch * LANES);
-    geo = { cw, ch, s: cw / 100, x0: f.l + cw * SCHOOL + wide * 0.45, y0: f.y + cw * HEAD + spare * 0.55, field: f };
+    let cw = w / WIDE, ch = Math.min(cw * TALL, (f.h - 4 - cw * OVER) / (LANES - FEET));
+    if (ch < cw * FLAT) { cw = (f.h - 4) / (OVER + (LANES - FEET) * FLAT); ch = cw * FLAT; }
+    const wide = w - cw * WIDE, spare = Math.max(0, f.h - 4 - cw * OVER - ch * (LANES - FEET));
+    geo = { cw, ch, s: cw / 100, x0: f.l + cw * SCHOOL + wide * 0.45, y0: f.y + cw * OVER - ch * FEET + spare * 0.55, field: f };
+    // the repair buttons stand on the wall between the hero and the doors, one to a lane
+    const bw = Math.max(40, cw * 0.52), bh = Math.max(40, Math.min(ch - 2, cw * 0.66));
+    geo.mend = { x: geo.x0 - cw * DOOR - bw, y: ch * 0.42 - bh / 2, w: bw, h: bh };
     const spot = Art.schoolSpot(geo.x0, H, { rows: LANES, y0: geo.y0, cell: { w: cw, h: ch } });
-    geo.hero = { x: spot.x, y: spot.y, s: spot.s };
+    geo.hero = { x: Math.min(spot.x, geo.mend.x - 3 - HAND * spot.s), y: spot.y, s: spot.s };
   }
   function resize() {
     canvas = Dom.$('game');
@@ -63,6 +68,8 @@ const View = (() => {
   }
 
   function cellRect(lane, col) { return { x: geo.x0 + col * geo.cw, y: geo.y0 + lane * geo.ch, w: geo.cw, h: geo.ch }; }
+  // the place of the repair button of a lane, beside the bodies of its zombies
+  function mendRect(lane) { const m = geo.mend; return { x: m.x, y: geo.y0 + lane * geo.ch + m.y, w: m.w, h: m.h }; }
   function toPx(lane, x) { return { x: geo.x0 + x * geo.cw, y: geo.y0 + (lane + FEET) * geo.ch }; }
   function laneAt(py) {
     const l = (py - geo.y0) / geo.ch;
@@ -78,8 +85,8 @@ const View = (() => {
   }
   // the middle of a zombie's body and its height, in px
   function headPx(z) {
-    const p = Crowd.place(z), tall = Crowd.tall(z) * geo.s;
-    return { x: p.x, y: p.y - (z.y || 0) * ART_CELL_H * geo.s, tall, half: (z.boss ? 0.42 : 0.17) * geo.cw };
+    const p = Crowd.place(z), f = Crowd.fit(z), tall = Crowd.tall(z) * geo.s * f.k;
+    return { x: p.x, y: p.y - f.y * ART_CELL_H * geo.s, tall, half: (z.boss ? 0.42 : 0.17) * geo.cw };
   }
   // how far a point is from the picture of a zombie: 0 on it
   function away(z, px, py) {
@@ -87,17 +94,19 @@ const View = (() => {
     const dx = Math.max(0, Math.abs(px - b.x) - b.half), dy = Math.max(0, b.y - b.tall * 0.95 - py, py - b.y);
     return Math.hypot(dx, dy);
   }
-  // The zombie a tap means. The finger's own zombie first; of those as near as that one, the one nearest the school.
-  // lane: only those of this lane (a finger on a post)
+  // The zombie a tap means. The finger's own zombie first: of several under it the one whose middle it is on; of those as
+  // near as the nearest one, the one nearest the school. lane: only those of this lane (a finger on a post)
   function zombieAtPx(px, py, reach = TAP_RADIUS, lane = null) {
-    let best = null, near = Infinity;
+    let best = null, near = Infinity, mid = Infinity;
     const list = [];
     for (const z of S.zombies) {
       if (zombieOut(z) || (lane !== null && !inLane(z, lane))) continue;
       const d = away(z, px, py);
-      if (d <= reach) { list.push([z, d]); near = Math.min(near, d); }
+      if (d > reach) continue;
+      const m = d > 0 ? Infinity : Math.abs(px - headPx(z).x);
+      list.push([z, d, m]); near = Math.min(near, d); mid = Math.min(mid, m);
     }
-    for (const [z, d] of list) if (d <= near + TAP_SAME && (!best || z.x < best.x)) best = z;
+    for (const [z, d, m] of list) if ((near > 0 ? d <= near + TAP_SAME : m <= mid + TAP_SAME / 2) && (!best || z.x < best.x)) best = z;
     return best;
   }
   // the zombie nearest to a finger that stays down, whatever is under it

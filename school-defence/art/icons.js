@@ -106,9 +106,9 @@ const ICON_VIEW = {};
     star(ctx, 0, -4, 6.5, '#ffffff', 0);
   });
   post('desk', 1, [-24, -92, 62, 100]);
-  post('balloon', 2, [-57, -83, 106, 92]);
+  post('balloon', 1, [-50, -96, 100, 100]);
   post('soap', 1, [-52, -58, 106, 62]);
-  post('tennis', 2, [-28, -92, 92, 96]);
+  post('tennis', 1, [-50, -96, 100, 100]);
   post('books', 1, [-36, -56, 88, 58]);
 
   // ---- what is counted ----

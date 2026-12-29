@@ -88,7 +88,7 @@ const CARTOONS = {
     },
     // 3. The whole town at the school door, in a tidy queue; the one who jumps it gets the handbag
     {
-      id: 'queue', len: 8, music: 0, text: () => tr('On Tuesday the whole town came to school. Fast asleep.'),
+      id: 'queue', len: 8, music: 0, text: () => tr('Ten minutes later the whole town came to school. Fast asleep.'),
       back: ['street', { sky: 'green', hour: 8, noChalk: 1 }],
       cam: [[0, [30, 96, 1.04]], [2.4, [-110, 96, 1.26]], [4, [-60, 96, 1.2]], [8, [-10, 96, 1.12]]],
       shake: [[1.92, 9, 0.35], [5.42, 7, 0.3]],

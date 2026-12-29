@@ -5,6 +5,7 @@
 
 const UpgradesScreen = makeScreen('upgrades', {
   html(a) {
+    if (!Prefs.progress.hints.board) { Prefs.progress.hints.board = true; Prefs.save(); }      // the badge on the way here need not jump any more
     const p = Prefs.progress, free = Progress.starsFree(p), day = Math.min(30, Progress.nextDay(p));
     const tabs = [['hero', tr('Hero')], ['teachers', tr('Teachers')], ['school', tr('School')], ['bought', tr('Bought')]];
     const all = Object.values(UPGRADES);
@@ -29,7 +30,7 @@ const UpgradesScreen = makeScreen('upgrades', {
         (Object.keys(p.upgrades).some((k) => p.upgrades[k]) ? Dom.btn('reset', '↺ ' + tr('Take all stars back'), { cls: 'soft' }) : '') + '</div>' +
       '<div class="tabs">' + tabs.map(([t, n]) => Dom.btn('tab', n + (ready(t) ? '<i class="dot"></i>' : ''), { arg: t, pressed: t === a.tab, cls: 'tab' })).join('') + '</div>' +
       '<div class="cork scroll"><div class="notes">' + open.map(noteOf).join('') + '</div>' +
-        (list.length ? '' : '<p class="empty">' + (a.tab === 'bought' ? tr('Nothing yet. Win days with more stars!') : tr('Everything here is yours!')) + '</p>') +
+        (list.length ? '' : '<p class="empty">' + (a.tab === 'bought' ? tr('Nothing yet. Win days with more stars!') : a.tab === 'teachers' && !Object.values(TEACHERS).some((t) => t.opens <= day) ? tr('The teachers are still marking tests. They will come.') : tr('Everything here is yours!')) + '</p>') +
         '<div class="laters">' + later.map((u) => '<p class="later">' + tr('{name}: after {what}', { name: '<b>' + Dom.text(u.name) + '</b>', what: Dom.text((UPGRADES[u.needs] || {}).name) }) + '</p>').join('') +
         (coming ? '<p class="later">' + tr('{name}: from day {day}', { name: '<b>' + Dom.text(coming.name) + '</b>', day: coming.opens }) + '</p>' : '') + '</div></div>';
   },

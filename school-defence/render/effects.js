@@ -146,7 +146,7 @@ const Effects = (() => {
     burst('chip', 3, p.x, p.y - 42 * u(), 150, { fill: C.wood, T: 0.4, r: 5 });
     if (t.hp / t.hpMax < BARRICADE_DANGER) shake(1.4);
   });
-  E('barricadeBreak', (d) => { const p = View.toPx(d.lane, 0.1); burst('chip', 18, p.x, p.y - 40 * u(), 330, { fill: C.wood, T: 0.8, r: 8 }); dust(p.x, p.y, 8, 14); shake(6); });
+  E('barricadeBreak', (d) => { const p = View.toPx(d.lane, 0.1); burst('chip', 18, p.x, p.y - 40 * u(), 330, { fill: C.wood, T: 0.8, r: 8 }); dust(p.x, p.y, 8, 14); shake(6); knocks[d.lane] = 1.6; });
   E('repair', (d) => { const p = View.toPx(d.lane, 0.1); for (let i = 0; i < 3; i++) add({ type: 'later', wait: i * 0.13, T: 0.01, fn: () => { knocks[d.lane] = 0.6; burst('star', 3, p.x, p.y - r(25, 60) * u(), 150, { fill: '#ffffff' }); } }); });
   E('through', (d) => { const p = View.toPx(d.lane, 0.1); shake(7); flash = -0.8; add({ type: 'heart', top: true, x: p.x + 10 * u(), y: p.y - 60 * u(), T: 1.3 }); });
   E('slam', (d) => { const p = View.toPx(d.lane, 0.2); dust(p.x, p.y, 8, 15); });

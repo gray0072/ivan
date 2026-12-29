@@ -14,37 +14,76 @@ const Crowd = (() => {
   const HURT = 0.16, POP = 0.36;        // s: the white blink of a hit, a new post springing up
   const BAR = 2.6;                      // s a zombie's health bar is seen after a hit
   const COMING = 0.3;                   // s a zombie takes to come out of its shadow at the gate
+  const ROWS = 3, ROW = 0.1;            // zombies of a lane walk in rows, this many lanes from one to the next, …
+  const APART = 0.2, BEHIND = 0.5;      // … and stand at least so many cells behind the one before them, in the same row
+  const SPREAD = 1.3, SHUFFLE = 0.05;  // cells: the picture is moved back this much at most, in a step
+  const BODY = 100, LOW = 0.06, SMALL = 0.64;      // in the top lane a flying one flies lower and the tall ones are drawn smaller: a body's height; cells; the least size
+  const BAR_NEAR = 0.4, BAR_HOLD = 0.5; // cells: one health bar in so much room; s a bar keeps its place
   const SEEDS = 6;                      // of a walker (Art.fast): the phase of the blow of a kept figure hangs on it
   const DRONE_Y = 1.35;                 // cells over the ground
   const OVER = { burst: true, wave: true, bell: true, dust: true };       // zones drawn over everybody
   const STANDS = { soup: true, cola: true };                               // … and those that stand in their lane
   let zs = new Map(), ps = new Map(), drums = [], throwAt = -9, throwLen = 0.5, aim = 0.2;
-  let order = [], barList = [];
+  let order = [], barList = [], laneBars = [], lined = [];
+  const rows = new Array(LANES).fill(0), ends = new Float64Array(ROWS);
 
   // the time of the picture; the rules stop at the end of a day, the picture goes on (the last one lies down to sleep)
   let after = 0;
   const T = () => (S.result ? S.time + after : S.time - (1 - View.blend) * SIM_DT);
-  function clear() { zs = new Map(); ps = new Map(); throwAt = -9; aim = 0.2; after = 0; }
+  function clear() { zs = new Map(); ps = new Map(); throwAt = -9; aim = 0.2; after = 0; rows.fill(0); laneBars.length = 0; }
 
   // ---------- after every step of the sim ----------
   function stepped() {
     if (S.result) after += SIM_DT;
     for (const z of S.zombies) {
       let v = zs.get(z.id);
-      if (!v) { zs.set(z.id, (v = { x0: z.x, x1: z.x, walk: rnd(z.seed, 3), hop: null, dy: ((z.seed % 5) - 2) * 0.024, flags: {}, live: 0 })); }
+      if (!v) { zs.set(z.id, (v = { x0: z.x, x1: z.x, walk: rnd(z.seed, 3), hop: null, dy: (rows[z.lane] - 1) * ROW + ((z.seed % 3) - 1) * 0.012, row: rows[z.lane], off0: 0, off1: 0, bar: false, flags: {}, live: 0 })); if (!z.boss) rows[z.lane] = (rows[z.lane] + 1) % ROWS; }
       const d = z.x - v.x1;
       // a push, a slam, a pulled pole: the rules move it at once, the picture lets it fly there
       if (d > 0.3 || d < -0.6) { v.hop = { from: place(z).x, at: View.clock }; v.x0 = z.x; } else { v.x0 = v.x1; v.walk += S.phase === 'lost' ? 0.045 : Math.abs(d) / STEP; }
       v.x1 = z.x;
       v.live = S.time;
     }
+    for (const l of S.lanes) lineUp(l);
     if (zs.size > S.zombies.length + 20) for (const [id, v] of zs) if (v.live < S.time - 1) zs.delete(id);
+  }
+  // A crowd is seen as a crowd: those who stand on one spot (before a wall, at a door) are drawn one behind the other in
+  // their rows, so that every head can be counted. The first one stands where the rules have it; the rules know nothing of it.
+  const byX = (a, b) => a.x - b.x || a.id - b.id;
+  function lineUp(lane) {
+    lined.length = 0;
+    for (const z of S.zombies) if (z.lane === lane && !z.boss && !zombieOut(z)) lined.push(z);
+    lined.sort(byX);
+    let last = -9;
+    ends.fill(-9);
+    for (const z of lined) {
+      const v = zs.get(z.id), to = z.act === 'fly' || z.act === 'jump' ? 0 : clamp(Math.max(last + APART, ends[v.row] + BEHIND) - z.x, 0, SPREAD);
+      v.off0 = v.off1;
+      v.off1 += clamp(to - v.off1, -SHUFFLE, SHUFFLE);
+      ends[v.row] = last = z.x + to;
+    }
+  }
+  // the height a zombie is drawn at, cells, and its size: in the top lane a balloon or a tall head would be hidden by the strip
+  const whole = { y: 0, k: 1 }, small = { y: 0, k: SMALL };
+  function fit(z) {
+    whole.y = z.y || 0;
+    if (z.lane > 0 || z.boss) return whole;
+    const g = View.geo, room = (View.toPx(0, 0).y - (ROW + 0.04) * g.ch - g.field.y) / g.s;      // from the row at the back
+    if (!whole.y) {
+      if (room >= tall(z)) return whole;
+      small.k = clamp(room / tall(z), SMALL, 1); small.y = 0;
+      return small;
+    }
+    if (z.kind !== 'floater' || room > tall(z) + z.y * ART_CELL_H) { whole.y = Math.min(z.y, Math.max(LOW, (room - BODY) / ART_CELL_H)); return whole; }
+    small.k = clamp(room / (tall(z) + LOW * ART_CELL_H), SMALL, 1);
+    small.y = Math.min(z.y, Math.max(LOW, (room - tall(z) * small.k) / ART_CELL_H));
+    return small;
   }
   // where a zombie is seen now, px; the feet
   function place(z) {
     const v = zs.get(z.id), g = View.geo;
     if (!v) return View.toPx(z.lane, z.x);
-    const p = View.toPx((z.flyLane === undefined ? z.lane : z.flyLane) + (z.flags.wide ? 0.72 : v.dy), Util.lerp(v.x0, v.x1, View.blend));
+    const p = View.toPx((z.flyLane === undefined ? z.lane : z.flyLane) + (z.flags.wide ? 0.72 : v.dy), Util.lerp(v.x0 + v.off0, v.x1 + v.off1, View.blend));
     if (v.hop) {
       const h = (View.clock - v.hop.at) / HOP;
       if (h >= 1) { v.hop = null; Effects.land(p.x, p.y); } else { p.lift = Math.sin(h * Math.PI) * g.ch * 0.7; p.x = Util.lerp(v.hop.from, p.x, out(h)); }
@@ -150,7 +189,20 @@ const Crowd = (() => {
     if (order.length > 1) order.sort(byDepth);
     for (const z of S.zones) if (STANDS[z.kind] && z.lane === n) zone(z, t);
     for (const z of order) zombie(z, t);
+    if (laneBars.length) pickBars();
     for (const s of S.shots) if (s.straight && s.lane === n) straight(s, t);
+  }
+  // the health bars of a lane: in a crowd only that of the one hit last, not a pile of them
+  const byHit = (a, b) => b.at - a.at;
+  function pickBars() {
+    if (laneBars.length > 1) laneBars.sort(byHit);
+    const near = BAR_NEAR * View.geo.cw, first = barList.length;
+    for (const b of laneBars) {
+      b.v.bar = true;
+      for (let i = first; i < barList.length; i += 6) if (Math.abs(barList[i] - b.x) < near) { b.v.bar = false; break; }
+      if (b.v.bar) barList.push(b.x, b.y, b.hp, 0.4, b.alpha, b.armour);
+    }
+    laneBars.length = 0;
   }
   // a lamp of the yard, at the back of its cell; morning puts it out
   function lamp(l) {
@@ -207,13 +259,14 @@ const Crowd = (() => {
     if (v.hop) { act = z.act === 'walk' || z.act === 'bang' ? 'fly' : act; }
     const fresh = t - z.bornAt, hurt = 0.6 * clamp(1 - (t - z.hitAt) / HURT);
     if (fresh < COMING && z.x > SPAWN_X - 1) ctx.globalAlpha = 0.5 + 0.5 * clamp(fresh / COMING);
-    View.at(p.x, p.y);
+    const fits = fit(z), high = fits.y, size = fits.k, top = tall(z) * size;
+    View.at(p.x, p.y, size);
     const lift = (p.lift || 0) / (g.s * ART_CELL_H);
     Art.fast.zombie(ctx, z.kind, {
       // the fists of the picture land when the rules count the blow
       t: act === 'bang' ? a + 0.15 - rnd((z.seed % (z.kind === 'walker' ? SEEDS : 2)), 12) + 1 : t,
       act, k, walk: v.walk, seed: z.seed, look: z.look || undefined, hurt, armour: z.armourMax > 0 ? z.armour / z.armourMax : act === 'ko' ? 0 : 1,
-      flags: f, y: z.y + lift, boss: z.boss, phase: z.boss && z.kind !== 'bus' && z.kind !== 'strongman' ? z.phase : 0
+      flags: f, y: high + lift, boss: z.boss, phase: z.boss && z.kind !== 'bus' && z.kind !== 'strongman' ? z.phase : 0
     });
     ctx.globalAlpha = 1;
     if (act === 'ko' || act === 'cured') return;
@@ -222,7 +275,11 @@ const Crowd = (() => {
     if (act === 'walk' && z.speed > 0 && hurried(z)) rush(z, t);
     if (z.boss) return;
     const since = t - z.hitAt;
-    if (since < BAR && (z.hp < z.hpMax || z.armour < z.armourMax)) barList.push(p.x, p.y - (z.y + lift) * ART_CELL_H * g.s - (tall(z) + 6) * g.s, z.hp / z.hpMax, 0.4, clamp((BAR - since) * 3), z.armourMax > 0 ? Math.max(0, z.armour / z.armourMax) : 0);
+    if (since < BAR && (z.hp < z.hpMax || z.armour < z.armourMax)) {
+      // under the strip whatever its height
+      const y = Math.max(g.field.y + 12 * g.s + 3, p.y - (high + lift) * ART_CELL_H * g.s - (top + 6) * g.s);
+      laneBars.push({ v, x: p.x, y, hp: z.hp / z.hpMax, alpha: clamp((BAR - since) * 3), armour: z.armourMax > 0 ? Math.max(0, z.armour / z.armourMax) : 0, at: z.hitAt + (v.bar ? BAR_HOLD : 0) });
+    } else v.bar = false;
   }
 
   // ---------- small signs of a state, over the figure (its own units) ----------
@@ -327,5 +384,5 @@ const Crowd = (() => {
       ctx.fillStyle = share > 0.6 ? '#7ed957' : share > 0.3 ? '#ffc83d' : '#ff5a4f'; ctx.fillRect(x, y - w * share, h, w * share);
     }
   }
-  return { clear, stepped, place, tall, ground, school, lane, air, stones, bars, hand, time: T, ease };
+  return { clear, stepped, place, fit, tall, ground, school, lane, air, stones, bars, hand, time: T, ease };
 })();

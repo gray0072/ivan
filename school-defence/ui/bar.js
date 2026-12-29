@@ -52,7 +52,11 @@ const Bar = (() => {
     const k = cards[i];
     if (!k) return;
     PostCard.hide();
-    if (picked && picked.i === i && picked.post) { UiSounds.play('tap'); cancel(); return; }
+    if (picked && picked.i === i && picked.post) {
+      // in the first days a second tap means "this one, please", not "put it back": it hops and stays
+      if (S.day <= KEEP_PICK_DAYS) { UiSounds.play('pick'); hop(k.n); return; }
+      UiSounds.play('tap'); cancel(); return;
+    }
     cancel();
     if (S.phase === 'won' || S.phase === 'lost') return;
     if (short(k.c)) {
@@ -80,6 +84,22 @@ const Bar = (() => {
     mark().teacher = id;
   }
   function cancel() { picked = null; const m = mark(); m.build = null; m.teacher = null; m.hover = null; }
+  function hop(n) { n.classList.remove('hop'); void n.offsetWidth; n.classList.add('hop'); }
+  // a tap on a free cell with nothing picked: the cards that can be paid jump; when there is none, how much is short
+  function nudge() {
+    if (S.def.special === 'slingshot' || !cards.length) return;
+    const can = cards.filter((k) => !short(k.c) && !(k.c.count && !S.lanterns));
+    if (can.length) { can.forEach((k) => hop(k.n)); UiSounds.play('tap'); return; }
+    Hud.shakeParts();
+    Notify.refuse(tr('{n} parts short', { n: Math.min(...cards.map((k) => short(k.c) || Infinity)) }));
+  }
+  // the free middle of the bar, px: between the cards and the teachers
+  function room() {
+    const a = $('bar').querySelector('.cards'), b = $('bar').querySelector('.teachers'), go = $('bar').querySelector('.goSlot');
+    if (!a) return null;
+    const l = a.getBoundingClientRect(), r = (b.children.length ? b : go).getBoundingClientRect(), gap = 0.8 * Dom.rem();
+    return { x: l.right + gap, y: l.top, w: r.left - l.right - gap * 2, h: l.height };
+  }
   function shake(n) { n.classList.remove('no'); void n.offsetWidth; n.classList.add('no'); }
   function go() {
     cancel();
@@ -117,7 +137,7 @@ const Bar = (() => {
     }
   }
   return {
-    build, update, choose, chooseTeacher, cancel, go, kindOf: (i) => (cards[i] ? cards[i].c.kind : null), can: (i) => !!cards[i] && !short(cards[i].c) && !(cards[i].c.count && !S.lanterns),
+    build, update, choose, chooseTeacher, cancel, go, nudge, room, kindOf: (i) => (cards[i] ? cards[i].c.kind : null), can: (i) => !!cards[i] && !short(cards[i].c) && !(cards[i].c.count && !S.lanterns),
     get picked() { return picked; },
     // the button of a post card, a teacher or 'go', for the hints
     node: (id) => { if (id === 'go') return $('goBtn'); const k = cards.find((x) => x.c.kind === id) || teachers.find((x) => x.id === id); return k ? k.n : null; },

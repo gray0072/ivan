@@ -1,7 +1,8 @@
 'use strict';
 
 // School Defence — the pause dialog and the results of a day: won (the stars and what each was given for, the reward, the
-// award, tomorrow) or lost (where they got in, a kind line, the difficulty, Try again).
+// award, tomorrow) or lost (a small picture of the yard with the lane they came along, who got in and what stops them, a
+// kind line, the difficulty, Try again).
 
 const PauseScreen = makeScreen('pause', {
   html(a) {
@@ -26,9 +27,11 @@ const ResultsScreen = makeScreen('results', {
     const joke = a.joke ? '<p class="joke">' + (r.won ? '🏆 ' : '') + Dom.esc(a.joke) + '</p>' : '';
     const cheat = a.cheated ? '<p class="fine warn">' + tr('Cheats were used: no stars are saved.') + '</p>' : '';
     if (!r.won) {
-      const lane = r.worstLane;
+      const w = r.why, told = w && w.worst !== null;
       return '<div class="dialog paper resDlg lost"><h2>' + tr('The school is overrun!') + '</h2>' +
-        (lane !== null && lane !== undefined && lane >= 0 ? '<p class="big">' + tr('Most zombies came in lane {lane}. Put more posts there.', { lane: lane + 1 }) + '</p>' : '') + joke + cheat +
+        (told ? '<div class="lostWhy">' + this.spec.yard(w) + '<div>' +
+          (w.kinds.length ? '<p class="gotIn"><b>' + tr('Got in:') + '</b>' + w.kinds.slice(0, 3).map(([k, n]) => '<span title="' + Dom.text(ZOMBIES[k].name) + '">' + Dom.art(k, 2.1) + '× ' + n + '</span>').join('') + '</p>' : '') +
+          (w.text ? '<p class="big">' + w.text + '</p>' : '') + joke + '</div></div>' : joke) + cheat +
         '<div class="lbl">' + tr('Difficulty') + '</div>' + Dom.difficulty() + '<p class="hintLine">' + Dom.difficultyLine() + '</p>' +
         '<div class="row">' + Dom.btn('calendar', tr('Calendar'), { cls: 'soft' }) + Dom.btn('again', tr('Try again'), { cls: 'go big', def: true }) + '</div></div>';
     }
@@ -42,10 +45,13 @@ const ResultsScreen = makeScreen('results', {
         (reward ? '<div class="note yellow reward">' + Dom.art(r.reward, 3.6) + '<div><span class="new">' + tr('New') + '</span> <b>' + Dom.text(reward.name) + '</b><p>' + thingText(reward) + '</p></div></div>' : '') +
         (next ? '<div class="radio">' + RADIO + '<p><b>' + tr('Tomorrow: {name}', { name: Dom.text(next.name) }) + '</b></p></div>' : '') + '</div>' : '') + '</div>' +
       '<div class="row">' + Dom.btn('calendar', tr('Calendar'), { cls: 'soft' }) +
-        (a.day >= 2 && free > 0 && !a.cheated ? Dom.btn('upgrades', tr('Upgrades') + ' <span class="badge">★ ' + free + '</span>', { cls: 'blue' }) : '') +
+        (a.day >= 2 && free > 0 && !a.cheated ? Dom.btn('upgrades', tr('Upgrades') + ' <span class="badge">★ ' + free + '</span>', { cls: 'blue' + (DayInfo.push() ? ' push' : '') }) : '') +
         (a.cheated ? Dom.btn('again', tr('Play the day again'), { cls: 'go big', def: true }) : a.day === 30 ? Dom.btn('ending', tr('The ending'), { cls: 'go big', def: true }) : Dom.btn('next', tr('Next day'), { cls: 'go big', def: true })) +
       '</div></div>';
   },
+  // the yard in small: the school on the left, the closed lanes green, the one that let most through red with their number
+  yard: (w) => '<div class="miniYard" role="img" aria-label="' + tr('The red lane let most of them in') + '">' + w.lanes.map((n, l) => '<div class="' + (w.open.includes(l) ? l === w.worst ? 'worst' : 'free' : 'shut') + '"><i></i>' +
+    (n > 0 ? '<span>' + (l === w.worst && w.kinds.length ? '← ' + Dom.art(w.kinds[0][0], 1.35) : '←') + ' <b>' + n + '</b></span>' : '') + '</div>').join('') + '</div>',
   // the real figures of the day for the funny awards, by the id of the award (data/jokes.js)
   facts: (a) => Object.assign({}, a.stats),
   acts: {
