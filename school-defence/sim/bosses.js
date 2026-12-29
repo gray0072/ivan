@@ -1,28 +1,41 @@
 'use strict';
 
 // School Defence — the bosses (SPEC › Bosses): entries of ZOMBIE_MOVES like any other kind. A boss's special move is
-// prepared for castTime (act 'cast'); a stone in that time cancels it, and the next try comes after castRetry.
+// prepared for castTime (act 'cast') and happens after castHit of it (the end, if not given); a stone in that time cancels
+// it, and the next try comes after castRetry. The bosses of days 15–30 are in sim/bosses-late.js.
 
 // Counts down to the next move and prepares it. Returns true while the boss is busy with it.
 function stepCast(z, dt, move, perform) {
-  const def = ZOMBIES[z.kind];
-  if (z.act === 'cast') {
-    if (S.time - z.actAt < def.castTime) return true;
-    setAct(z, 'walk', 0);
-    perform(z);
-    return false;
-  }
+  if (z.act === 'cast') return castRuns(z, move, perform);
   z.castT -= dt;
   if (z.castT > 0 || z.x > TARGET_X) return false;
-  z.castT = z.castEvery;
-  setAct(z, 'cast', def.castTime);
-  GameEvents.emit('bossCast', { z, move });
+  startCast(z, move);
   return true;
 }
-function cancelCast(z) {
-  if (z.act !== 'cast') return null;
-  z.castT = ZOMBIES[z.kind].castRetry;
+function startCast(z, move) {
+  z.castT = z.castEvery;
+  z.castDone = false;
+  z.move = move;
+  setAct(z, 'cast', z.def.castTime);
+  GameEvents.emit('bossCast', { z, move });
+}
+function castRuns(z, move, perform) {
+  const t = S.time - z.actAt, def = z.def;
+  if (!z.castDone && t >= def.castTime * (def.castHit || 1)) {
+    z.castDone = true;
+    GameEvents.emit('bossMove', { z, move });
+    perform(z);
+    if (z.act !== 'cast') return true;
+  }
+  if (t < def.castTime) return true;
   setAct(z, 'walk', 0);
+  return false;
+}
+function cancelCast(z) {
+  if (z.act !== 'cast' || z.castDone) return null;
+  z.castT = z.def.castRetry;
+  setAct(z, 'walk', 0);
+  if (z.moves.cancel) z.moves.cancel(z);
   GameEvents.emit('bossCancel', { z });
   return 'cast';
 }

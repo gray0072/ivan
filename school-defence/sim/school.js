@@ -43,9 +43,10 @@ function mendBarricade(b, share) {
 // a zombie is inside: a life is lost, a boss takes them all; the mop sweeps the first one out
 function zombieThrough(z) {
   z.gone = true;
+  bossGone(z);
   if (S.mopLeft > 0 && !z.boss) { S.mopLeft--; GameEvents.emit('mop', { z }); return; }
   S.stats.through[z.lane]++;
-  S.lives = z.boss ? 0 : Math.max(0, S.lives - 1);
+  S.lives = Math.max(0, S.lives - (z.guest ? GUEST_LIVES : z.boss ? S.lives : 1));
   GameEvents.emit('through', { z, lane: z.lane, lives: S.lives });
   if (S.lives > 0) slamDoor(z.lane);
 }
@@ -57,5 +58,10 @@ function slamDoor(lane) {
   b.hp = Math.max(b.hp, b.hpMax * SLAM_BARRICADE);
   b.broken = false;
   GameEvents.emit('slam', { lane });
-  for (const z of S.zombies) if (inLane(z, lane) && z.x < SLAM_REACH) pushZombie(z, SLAM_PUSH);
+  earnParts(SLAM_PARTS, lane, 0.5);
+  for (const z of S.zombies.slice()) {
+    if (zombieOut(z) || !inLane(z, lane) || z.x >= SLAM_REACH) continue;
+    pushZombie(z, SLAM_PUSH);
+    if (SLAM_HIT && !z.boss) damageZombie(z, (z.hpMax + z.armourMax) * SLAM_HIT, 'heavy', false);
+  }
 }

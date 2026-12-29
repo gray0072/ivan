@@ -25,16 +25,17 @@ function startDay(day, opts) {
     posts: [], zombies: [], shots: [], zones: [], barricades: [], teachers: {},
     hero: { reload: 0, shots: 0 },
     boss: null, belt: null, lanterns: null,
+    lamps: (def.lamps || []).map(([lane, col]) => ({ lane, col })), curing: false, dawnAt: 0, hasteUntil: 0, hasteBy: 1,
     stats: {
       through: [0, 0, 0, 0, 0], knocked: 0, stones: 0, partsEarned: 0,
-      soaked: 0, slipped: 0, stumbles: 0, repairs: 0, builds: 0, balloonsPopped: 0, hats: 0, usedTeachers: {}, longestStand: 0
+      soaked: 0, slipped: 0, stumbles: 0, repairs: 0, builds: 0, balloonsPopped: 0, hats: 0, cured: 0, usedTeachers: {}, longestStand: 0
     },
     cheated: false, rng, result: null,
     // the sim's own (not for the UI)
-    up: Object.assign({}, p.upgrades), firstWin: !Progress.best(p, day), hpFactor: o.hpFactor || 1,
-    nextId: 1, queue: [], nextQueue: null, countCarry: 0, laneBag: [], cleared: 0, mopLeft: 0, beltT: BELT_PERIOD, beltBag: []
+    up: Object.assign({}, p.upgrades), firstWin: !Progress.best(p, day), tough: diff.hp * (def.tough || 1) * (o.hpFactor || 1),
+    nextId: 1, queue: [], nextQueue: null, countCarry: 0, laneBag: [], cleared: 0, mopLeft: 0, beltT: BELT_PERIOD, beltBag: [], shouters: [], puddles: []
   };
-  for (const [lane, col, what] of def.blocked) S.blocked[lane + ',' + col] = what;
+  for (const [lane, col, what] of def.blocked) { S.blocked[lane + ',' + col] = what; if (what === 'puddle') S.puddles[lane * COLS + col] = true; }
   S.parts = Math.round(def.parts * diff.parts) + upgradeSum('parts');
   S.lives = S.livesMax = diff.lives + upgradeSum('lives');
   S.mopLeft = upgradeValue('mop', 0);
@@ -75,9 +76,11 @@ function inArea(z, lane, x, r) {
   return dx * dx + dl * dl <= r * r + 1e-9;
 }
 // posts can aim at it: on the field and in the light
-function canAim(z) { return !zombieOut(z) && z.x <= TARGET_X && (!S.weather.night || isLit(z.lane, z.x) > 0); }
+function canAim(z) { return !zombieOut(z) && z.x <= TARGET_X && (!S.weather.night || (z.lit === undefined ? isLit(z.lane, z.x) > 0 : z.lit)); }
 // high in the air: straight shots and floors miss it
 function isFlying(z) { return z.y > 0.5; }
+// it flies on purpose (a balloon, the cannon): what falls from above misses it too, only a zap, a drone or a stone finds it
+function isAloft(z) { return !!z.flags.balloon || z.act === 'fly'; }
 
 // the zombie nearest to a place in a lane (spec/contracts.md: for tests, the UI uses View.zombieAtPx)
 function zombieAt(lane, x, radius) {

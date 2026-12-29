@@ -4,7 +4,7 @@
 # line of each check with its seconds, then ALLDONE. Read every line for FAIL (a check that exits with an error prints
 # FAIL: exit N). A check whose files do not exist yet is skipped.
 # Run from anywhere: bash school-defence/tools/run-order.sh > out.txt 2>&1
-# The long ones are sim-check.js and day-bot.js (about 50 s each).
+# The long ones are sim-check.js and day-bot.js, each with 6-7 processes of its own.
 # Not included: day-bot.js --margin (how far each day is from its edge), the browser checks.
 cd "$(dirname "$0")/../.."
 G=school-defence
@@ -23,7 +23,7 @@ run $G/tools/texts-check.js
 run $G/tools/names-check.js
 run $G/tools/jokes-check.js
 run $G/tools/sim-check.js
-run $G/tools/day-bot.js --check --seeds 5
+run $G/tools/day-bot.js --check
 run tools/i18n-check.js $G
 if [ -f $G/index.html ]; then
   run tools/icons-build.js $G --check

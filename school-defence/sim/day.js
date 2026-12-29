@@ -12,6 +12,7 @@ function simStep(dt) {
   stepWaves(dt);
   if (S.phase !== 'ready') {
     stepBelt(dt);
+    lightZombies();
     stepPosts(dt);
     stepShots(dt);
     stepZombies(dt);
@@ -37,7 +38,7 @@ function planWave(n) {
     const count = boss ? g.n : Math.max(1, Math.round(exact));
     if (!boss) S.countCarry = exact - count;
     const lanes = g.lanes === 'any' ? null : g.lanes, first = lanes ? Math.floor(S.rng() * lanes.length) : 0;
-    for (let i = 0; i < count; i++) list.push({ kind: g.kind, lane: lanes ? lanes[(first + i) % lanes.length] : anyLane(), at: g.at + i * g.gap, wave: n });
+    for (let i = 0; i < count; i++) list.push({ kind: g.kind, lane: lanes ? lanes[(first + i) % lanes.length] : anyLane(), at: g.at + i * g.gap, wave: n, guest: !!g.guest });
   }
   return list.sort((a, b) => a.at - b.at);
 }
@@ -57,9 +58,21 @@ function stepWaves(dt) {
     if (S.breakLeft > 0) { S.breakLeft = Math.max(0, S.breakLeft - dt); if (S.breakLeft === 0) startWave(); }
     return;
   }
-  while (S.queue.length && S.queue[0].t <= S.time) { const q = S.queue.shift(); spawnZombie(q.kind, q.lane, SPAWN_X, q.wave); }
+  // a full yard: the next ones wait outside; an empty one: they hurry up
+  if (S.queue.length) {
+    let n = standing();
+    const wait = n >= CROWD_MAX ? dt : n ? 0 : Math.min(0, S.time + INCOMING_TIME - S.queue[0].t);
+    if (wait) for (const q of S.queue) q.t += wait;
+    for (; S.queue.length && S.queue[0].t <= S.time && n < CROWD_MAX; n++) { const q = S.queue.shift(); spawnZombie(q.kind, q.lane, SPAWN_X, q.wave, q.guest ? { guest: true } : null); }
+  }
   if (S.phase === 'wave' && !S.queue.length && S.wave < S.waves) startBreak();
-  else if (S.phase === 'break') { S.breakLeft = Math.max(0, S.breakLeft - dt); if (S.breakLeft === 0) startWave(); }
+  else if (S.phase === 'break') { S.breakLeft = Math.max(0, S.breakLeft - dt * (standing() > CROWD ? CROWD_CLOCK : 1)); if (S.breakLeft === 0) startWave(); }
+}
+// how many are in the yard: a player who falls behind gets time
+function standing() {
+  let n = 0;
+  for (const z of S.zombies) if (!zombieOut(z)) n++;
+  return n;
 }
 function startBreak() {
   S.phase = 'break';
@@ -74,7 +87,7 @@ function startWave() {
   S.wave++;
   const list = S.nextQueue || planWave(S.wave) || [];
   S.nextQueue = null;
-  for (const q of list) S.queue.push({ kind: q.kind, lane: q.lane, wave: q.wave, t: S.time + q.at });
+  for (const q of list) S.queue.push({ kind: q.kind, lane: q.lane, wave: q.wave, guest: q.guest, t: S.time + q.at });
   S.queue.sort((a, b) => a.t - b.t);
   GameEvents.emit('waveStart', { wave: S.wave, last: S.wave >= S.waves });
 }

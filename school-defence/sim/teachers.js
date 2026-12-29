@@ -22,7 +22,29 @@ const TEACHER_ACTS = {
       damageZombie(z, t.damage, 'splash', false);
     }
   },
-  cook(lane, x, t) { addZone('soup', lane, x, t.r, t.last).sides = t.sides; }
+  cook(lane, x, t) { addZone('soup', lane, x, t.r, t.last).sides = t.sides; },
+  physics(lane, x, t) {
+    addZone('surge', lane, x, t.r, t.last);
+    for (const p of S.posts) {
+      const dx = p.col + 0.5 - x, dl = (p.lane - lane) * AREA_LANE;
+      if (dx * dx + dl * dl > t.r * t.r + 1e-9) continue;
+      p.boost = S.time + t.last;
+      p.boostBy = t.haste;
+    }
+  },
+  // everybody: no immunity helps, a boss forgets what it was doing
+  head(lane, x, t) {
+    addZone('bell', lane, x, t.r, 0.8);
+    for (const z of S.zombies.slice()) {
+      if (zombieOut(z)) continue;
+      cancelCast(z);
+      pushZombie(z, t.push);
+      z.stumbleUntil = Math.max(z.stumbleUntil, S.time + (z.boss ? BOSS_STUMBLE : t.stumble));
+      z.immuneUntil = Math.max(z.immuneUntil, z.stumbleUntil + STUMBLE_IMMUNE);
+      S.stats.stumbles++;
+      GameEvents.emit('stumble', { z });
+    }
+  }
 };
 
 // a teacher's numbers with the upgrades bought; also for the cards
