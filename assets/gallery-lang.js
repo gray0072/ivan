@@ -150,6 +150,6 @@ const GALLERY_LANG = {
     klAlt: 'Skärmbild från Kingdoms of Life',
     klDesc: 'En lärorik turordningsstrategi för barn: liv är kemi. Samla atomer, bygg livets molekyler för hand, utveckla varelser, vinn strider på sexhörningar. Led livet genom sex tidsåldrar: från de ordoviciska haven till dinosaurierna, asteroiden och däggdjurens istid. Kapitel 1–6: hela kampanjen är klar.',
     sdAlt: 'Skärmbild från School Defence',
-    sdDesc: 'Ett roligt tower defence i skolan. Hela stan har blivit sömniga zombier, och vaccinet kommer först om 30 dagar. Bygg poster av krita, skolbänkar och vattenballonger, kasta stenar från taket, kalla på lärarna och stoppa sex bossar. Ingen blir skadad, men någon blir blöt.'
+    sdDesc: 'Ett roligt tower defence-spel i skolan. Hela stan har blivit sömniga zombier, och vaccinet kommer först om 30 dagar. Bygg försvar av krita, skolbänkar och vattenballonger, kasta stenar från taket, kalla på lärarna och stoppa sex bossar. Ingen blir skadad, men någon blir blöt.'
   }
 };

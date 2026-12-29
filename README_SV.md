@@ -27,7 +27,7 @@
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/school-defence/"><img src="school-defence/docs/showcase.gif" alt="Skärmbild från School Defence"></a>
       <h3><img src="school-defence/icon.svg" alt="" width="28" height="28" align="center"> School Defence</h3>
-      <p>Ett roligt tower defence i skolan. Hela stan har blivit sömniga zombier, och vaccinet kommer först om 30 dagar. Bygg poster av krita, skolbänkar och vattenballonger, kasta stenar från taket, kalla på lärarna och stoppa sex bossar. Ingen blir skadad, men någon blir blöt.</p>
+      <p>Ett roligt tower defence-spel i skolan. Hela stan har blivit sömniga zombier, och vaccinet kommer först om 30 dagar. Bygg försvar av krita, skolbänkar och vattenballonger, kasta stenar från taket, kalla på lärarna och stoppa sex bossar. Ingen blir skadad, men någon blir blöt.</p>
       <p><code>Strategi</code> <code>Arkad</code> <code>För barn</code></p>
       <p><a href="https://gray0072.github.io/ivan/school-defence/"><b>▶ Spela</b></a> · <a href="school-defence/">Källkod</a> · <sub>2026-12-29</sub></p>
     </td>

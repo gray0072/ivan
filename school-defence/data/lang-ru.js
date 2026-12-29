@@ -198,7 +198,7 @@ const TEXT_RU = {
   "Every third book is a dictionary: it hits very hard and breaks any armour.": "Каждая третья книга — словарь: бьёт очень сильно и ломает любую броню.",
   "Shelf drop": "Вся полка сразу", // context: a mastery of the Book Tower: books fall on everybody near
   "A book hits every zombie just ahead.": "Книга достаётся каждому зомби, который подошёл близко.",
-  "Static Generator": "Генератор статики",
+  "Static Generator": "Генератор молний",
   "A zap jumps from zombie to zombie, twice as strong on wet ones. Gives light at night and terrible hair.": "Разряд скачет с зомби на зомби, по мокрым бьёт вдвое сильнее. Ночью светит, а причёски портит круглые сутки.",
   "Big coil": "Большая катушка",
   "The zap jumps to twice as many zombies.": "Разряд достаёт вдвое больше зомби.",
@@ -222,7 +222,7 @@ const TEXT_RU = {
   "Now and then a big burst.": "Время от времени — огромный фонтан.",
   "Fire extinguisher": "Огнетушитель",
   "The foam slows much more.": "Пена замедляет гораздо сильнее.",
-  "Walker": "Ходок", // context: the plain kind of zombie
+  "Walker": "Ходячий", // context: the plain kind of zombie
   "Walks and bangs on doors. Has not had a coffee yet.": "Ходит и колотит в двери. Ещё не пил кофе.",
   "Anything works.": "Что угодно.",
   "Runner": "Бегун", // context: a kind of zombie, in a tracksuit
