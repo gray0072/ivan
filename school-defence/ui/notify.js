@@ -1,11 +1,11 @@
 'use strict';
 
 // School Defence — the one way in for everything that is announced (docs/game-ui.md rules 11 and 12): banners, refusals
-// and hints. A big banner waits for the one before it; the same line again is counted, not repeated; a refusal answers a
+// and hints. A big banner waits for the one before it (a boss waits for bosses only); the same line again is counted, not repeated; a refusal answers a
 // tap, so it comes at once and replaces the refusal before it. Hints wait until no dialog is open and nothing else is
 // said, and count as seen only after they were on the screen for HINT_READ seconds.
 //
-//   Notify.banner(text, { kind: 'wave' | 'last' | 'boss' | 'good' | 'bad' | 'cheat', sub, art, key })    texts already translated
+//   Notify.banner(text, { kind: 'wave' | 'last' | 'boss' | 'good' | 'bad' | 'cure' | 'cheat', sub, art, key })    texts already translated
 //   Notify.refuse(text)
 //   Notify.hint({ id, text, art, stay })          shown once in a campaign (progress.hints[id]); stay: until it is done
 //   Notify.dropHint(id)                            what it asks for was done already
@@ -20,6 +20,11 @@ const Notify = (() => {
   function banner(text, o = {}) {
     const key = o.key || text;
     if (now && now.key === key) { now.count++; draw(); left = Math.max(left, 1); return; }
+    // a boss does not wait for good news to be read
+    if (o.kind === 'boss') {
+      queue = queue.filter((q) => q.kind === 'boss');
+      if (now && !['boss', 'last', 'cure'].includes(now.kind)) { now = null; gap = 0; }
+    }
     const same = queue.find((q) => q.key === key);
     if (same) { same.count++; same.text = text; return; }
     queue.push({ text, key, count: 1, kind: o.kind || '', sub: o.sub || '', art: o.art || '', age: 0 });
@@ -74,7 +79,7 @@ const Notify = (() => {
     } else if (gap > 0) gap -= dt;
     for (const q of queue) q.age += dt;
     queue = queue.filter((q) => q.age < STALE || q.kind === 'boss' || q.kind === 'last');
-    if (!now && gap <= 0 && queue.length && !quiet) { now = queue.shift(); left = now.kind === 'boss' || now.kind === 'last' ? SHOW + 0.7 : SHOW; draw(); }
+    if (!now && gap <= 0 && queue.length && !quiet) { now = queue.shift(); left = now.kind === 'boss' || now.kind === 'last' || now.kind === 'cure' ? SHOW + 0.7 : SHOW; draw(); }
     if (hint) { if (!quiet) hintT += dt; if (hintT > HINT_MAX && !hint.stay) closeHint(true); Dom.$('hint').classList.toggle('under', quiet || PostCard.openId !== null); }
     else if (hints.length && !quiet && (!now || hints[0].stay)) showHint(hints.shift());
   }

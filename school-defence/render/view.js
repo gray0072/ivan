@@ -2,8 +2,8 @@
 
 // School Defence — the yard on the screen (spec/contracts.md › Render): where a cell lies, what is under a finger, and the
 // order in which a frame is drawn. The figures and shots are in render/crowd.js, the marks of building in render/marks.js,
-// weather and night in render/light.js, what flashes and flies in render/effects.js, the yard behind the start screen in
-// render/backdrop.js. It reads S and changes nothing in it.
+// weather and night in render/light.js, what flashes and flies in render/effects.js, the big moments of the bosses in
+// render/shows.js, the yard behind the start screen in render/backdrop.js. It reads S and changes nothing in it.
 //
 // The sim steps 30 times a second and the screen draws 60: game.js calls View.stepped() after every simStep and sets
 // View.blend (0–1, how far the clock is on the way to the next step); positions are drawn between the last two steps.
@@ -88,11 +88,12 @@ const View = (() => {
     return Math.hypot(dx, dy);
   }
   // The zombie a tap means. The finger's own zombie first; of those as near as that one, the one nearest the school.
-  function zombieAtPx(px, py, reach = TAP_RADIUS) {
+  // lane: only those of this lane (a finger on a post)
+  function zombieAtPx(px, py, reach = TAP_RADIUS, lane = null) {
     let best = null, near = Infinity;
     const list = [];
     for (const z of S.zombies) {
-      if (zombieOut(z)) continue;
+      if (zombieOut(z) || (lane !== null && !inLane(z, lane))) continue;
       const d = away(z, px, py);
       if (d <= reach) { list.push([z, d]); near = Math.min(near, d); }
     }
@@ -139,6 +140,7 @@ const View = (() => {
     const posts = Briefing.offer(day).loadout.posts;
     list = Art.fast.day({ zombies: Progress.dayZombies(day), posts, levels, wet: false });
     if (def.boss) list.push(['zombie', def.boss, { act: 'cast', seed: 0, flags: {}, armour: 1 }]);
+    if (posts.includes('drone')) list.push(['drone', '', {}]);
     for (const id of posts) if (POSTS[id].shot) list.push(['shot', POSTS[id].shot, { seed: 0 }], ['shot', POSTS[id].shot, { seed: 1 }], ['shot', POSTS[id].shot, { seed: 2 }]);
   }
   // → how many are left
@@ -175,13 +177,19 @@ const View = (() => {
     api.flat();
     Light.under();
     Marks.under();
+    Shows.under();
     Crowd.ground();
     Crowd.school();
     for (let lane = 0; lane < LANES; lane++) Crowd.lane(lane);
     Crowd.air();
     Effects.draw();
     api.flat();
-    Light.over();
+    Light.over(dt);
+    Crowd.stones();
+    api.flat();
+    Shows.draw(dt);
+    Effects.over();
+    api.flat();
     Crowd.bars();
     Marks.over();
     Effects.words();
@@ -218,6 +226,6 @@ const View = (() => {
     } catch (e) { return location.protocol === 'file:'; }
   }
 
-  GameEvents.on('dayStart', () => { dirty = true; mark.aim = mark.tip = null; Crowd.clear(); Effects.clear(); });
+  GameEvents.on('dayStart', () => { dirty = true; mark.aim = mark.tip = null; Crowd.clear(); Effects.clear(); Light.clear(); Shows.clear(); });
   return api;
 })();

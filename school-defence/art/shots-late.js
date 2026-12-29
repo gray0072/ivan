@@ -2,7 +2,7 @@
 
 // School Defence — the shots and the zones of the last weeks: the eraser, the paint balloon, the dictionary, the net and
 // the foam in the air; on the ground the net, the power surge, the zap, the sound wave, the school bell, foam, glue,
-// paint, chalk dust, the cola geyser and confetti. Art.zap(ctx, points, { k, t }) joins points with one lightning.
+// paint, chalk dust, the cola geyser, confetti and the target of the cannon. Art.zap(ctx, points, { k, t }) joins points with one lightning.
 // After art/shots.js (the origins are the same) and the posts, whose pieces they reuse.
 
 (function () {
@@ -105,6 +105,22 @@
       num(o.seed, 1) % 2 > 0,
       Math.sin(num(o.t, 0) * 6) * 0.2,
     );
+
+  // a drop of the vaccine in a small bottle with a heart: no needles
+  S.vaccine = (ctx, o) => {
+    speed(ctx, -12, 'rgba(255,190,220,0.95)');
+    at(ctx, 0, 0, Math.sin(num(o.t, 0) * 9) * 0.35 + 0.3, 1, (g) => {
+      const D = 'M-6-10L6-10C6-5 12-4 12 4C12 13 7 16 0 16C-7 16-12 13-12 4C-12-4-6-5-6-10Z';
+      ink(g, D, '#fff4fa', 0);
+      inside(g, D, () => {
+        g.fillStyle = '#ff8fc0';
+        g.fillRect(-14, -1, 28, 20);
+      });
+      ink(g, D, null, 2.6);
+      celBox(g, -7, -16, 14, 7, 2.5, C.teal, 2, 2.4);
+      at(g, 0, 6, 0, 0.62, (h) => ink(h, HEART, '#ffffff', 0));
+    });
+  };
 
   // ---- the lightning over the zombies: points [[x, y], …] in the units of ctx; k 0–1 ----
   Art.zap = function (ctx, points, o = {}) {
@@ -309,6 +325,31 @@
       limb(ctx, [x, 2, x + Math.sin(p.t * 3 + i) * 3, -h], 6, '#fdeea0', 2.6);
       oval(ctx, x + Math.sin(p.t * 3 + i) * 3, -h - 3, 5.5, 6, '#fdeea0', 2.4);
     }
+  };
+
+  // ---- where the one from the cannon will land: a target that closes, k 0–1 ----
+  Z.aim = (ctx, o) => {
+    const k = clamp(num(o.k, 0.3)),
+      r = num(o.r, 0.5),
+      t = num(o.t, 0),
+      p = 0.5 + 0.5 * Math.sin(t * 12);
+    ctx.globalAlpha *= born(k);
+    oval(ctx, 0, 0, 100 * r, 62 * r, 'rgba(255,90,79,' + (0.22 + 0.16 * p) + ')', 0);
+    for (const [q, w] of [
+      [1, 5],
+      [0.55, 4],
+    ]) {
+      oval(ctx, 0, 0, 100 * r * q, 62 * r * q, null, w + 3.5);
+      oval(ctx, 0, 0, 100 * r * q, 62 * r * q, null, w, 0, q === 1 ? '#ff5a4f' : '#ffffff');
+    }
+    const z = 1 + (1 - k) * 1.5; // the ring that comes down to it
+    oval(ctx, 0, 0, 100 * r * z, 62 * r * z, null, 3.5, 0, 'rgba(255,255,255,0.9)');
+    for (const a of [0, 1, 2, 3]) {
+      const c = Math.cos((a * Math.PI) / 2),
+        s = Math.sin((a * Math.PI) / 2);
+      limb(ctx, [c * 78 * r, s * 48 * r, c * 122 * r, s * 76 * r], 5, '#ff5a4f', 2.4);
+    }
+    oval(ctx, 0, 0, 7, 4.5, '#ff5a4f', 2);
   };
 
   // ---- a splash of paint ----

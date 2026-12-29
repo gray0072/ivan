@@ -157,6 +157,14 @@ const TEXT_RU = {
   "the last wave": "последняя волна",
   "everything is open, nothing is saved": "всё открыто, ничего не сохраняется",
   "10 more stars, nothing is saved": "ещё 10 звёзд, ничего не сохраняется",
+  "{boss}: sweet dreams!": "{boss}: сладких снов!",
+  "The float is broken!": "Платформа сломана!",
+  "Now the Mayor walks, and has a speech": "Теперь мэр идёт пешком и с речью",
+  "Dawn! The vaccine is here!": "Рассвет! Вакцина прибыла!",
+  "Every stone is a dose now": "Теперь каждый камень — доза",
+  "One more dose|{n} more doses": "Ещё {n} доза|Ещё {n} дозы|Ещё {n} доз",
+  "The plan for today": "План на сегодня",
+  "Stopped!": "Сорвано!",
 
   // ── posts, zombies, teachers, upgrades (data/) ──
   "Chalk Thrower": "Метатель мела", // context: a post: a pupil who throws pieces of chalk
@@ -445,6 +453,27 @@ const TEXT_RU = {
   "The boxes are free: take one, then tap the yard": "Ящики бесплатные: возьми один и нажми на двор",
   "A stone makes the sign drop: then the posts can hit": "От камня знак опустится: тогда посты попадут",
   "Hold your finger down and lead it from zombie to zombie": "Не отпускай палец и веди его от зомби к зомби",
+  "The guitar goes up? A stone stops the chord": "Гитара поднялась? Камень сорвёт аккорд",
+  "Posts shoot only at what is lit. {name} can hit the eyes!": "Посты стреляют только туда, где светло. А {name} может попасть и по глазам!",
+  "A post gives light around it: one put further out sees further": "Пост светит вокруг себя: поставь один подальше, и видно будет дальше",
+  "This post can learn a special skill: tap it and choose": "Этот пост может освоить мастерство: нажми и выбери",
+  "The zap jumps from zombie to zombie, and the generator gives light": "Разряд скачет от зомби к зомби, а сам генератор светит",
+  "A balloon flies over every post: pop it with a stone": "Шарик летит над всеми постами: лопни его камнем",
+  "Rubber laughs at water, soap and zaps: use chalk, balls and books": "Резине нипочём вода, мыло и разряды: бей мелом, мячами и книгами",
+  "The School Band pushes back three lanes: put it in the middle one": "Оркестр отталкивает зомби на трёх дорожках: ставь его на среднюю",
+  "The megaphone makes the others run: a stone makes it quiet": "Мегафон подгоняет остальных: камень заставит его замолчать",
+  "Books and balloons fly over its bucket. A stone saves the post it digs out": "Книги и шарики летят поверх ковша. Камень спасёт пост, который он выкапывает",
+  "The school is dark: put your lanterns where you want to see": "В школе нет света: ставь фонари там, где хочешь видеть",
+  "The Physics teacher makes the posts around a place twice as fast": "Учитель физики вдвое ускоряет посты вокруг выбранного места",
+  "A stone or a Soapy Floor ends the charge": "Разбег остановит камень или мыльный пол",
+  "The drone flies by itself over three lanes and sees in the dark": "Дрон сам летает над тремя дорожками и видит в темноте",
+  "A cart flattens the first post it meets: put a cheap one in front": "Тележка сносит первый пост на пути: поставь вперёд что подешевле",
+  "The Foam Volcano hits everybody just ahead: put it close to the crowd": "Пенный вулкан бьёт всех прямо перед собой: ставь его ближе к толпе",
+  "A zombie from the cannon lands on the target: hit it in the air": "Зомби из пушки приземлится на мишень: сбей его в воздухе",
+  "The bell makes every zombie step back: keep it for a bad moment": "От звонка все зомби отступают: прибереги его для трудной минуты",
+  "These are all the parts of the day: no wave and no zombie pays": "Это все детали на сегодня: ни волны, ни зомби ничего не дадут",
+  "His balloons stop straight shots: a stone pops one at once": "Шары мэра ловят прямые выстрелы: камень сразу лопает один",
+  "Tap everybody: every stone is a dose. The Mayor needs {n}": "Нажимай на всех: каждый камень теперь доза. Мэру нужно {n}",
 
   // ── cartoons ──
   "Skip": "Пропустить", // context: a button that ends the cartoon

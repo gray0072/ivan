@@ -207,6 +207,8 @@ A boss comes with the last wave of every fifth day. It has a health bar at the t
 | 25 | **The Circus** | 3 500 | The Ringmaster stands in the yard (column 8). Every 8 s, after 1.4 s of warning, in turn: a zombie from the cannon, two acrobats (Jumpers), the cannon, a stilt-walker that steps over low posts. The place where the flying one will land (behind the posts) is marked. A stone does not stop the show, but it knocks the flying one down. After 110 s the Ringmaster loses patience and walks to the school | A stone knocks the flying one down early; tall posts; the drone |
 | 30 | **The Mayor** | 6 000, three parts | 1. A parade float with loudspeakers behind 8 balloons: straight shots only pop them (120 damage each), a stone pops one at once, one comes back every 4 s. 2. At half of the health the Mayor walks on with 4 Sign-bearers. In both parts every 11 s a march or a speech makes everybody 40 % faster for 4 s, a speech also calls 2 more Sign-bearers (a stone stops it). 3. At 0 it is dawn: the night is over, everybody stands for 3 s and looks at the helicopter, no hit hurts the Mayor; now every tap throws the vaccine (every 0.3 s) and **cures** a zombie; the Mayor needs 10 doses (the bar shows how many are left), and with the Mayor the whole town is cured | Everything learnt |
 
+Every boss comes in with a show of about two seconds (`render/shows.js`): the Rock Star with three spotlights, the Digger with an orange lamp and flying earth, the Circus with bunting and confetti, the Mayor with a red carpet and fireworks. The day goes on under it and takes every tap, so there is nothing to skip. While a move is announced a ring runs round a stone over the boss: it closes when the time is up, and a stone before that says "Stopped!". A boss that falls asleep gets a short slow motion and confetti. In the third part the Mayor's bar turns pink and counts the doses.
+
 The Strongman and the School Bus come back as guests on day 29 (`guest()` in `data/days.js`): one that gets in takes 3 lives, not all.
 
 ## Weather
@@ -217,7 +219,9 @@ The Strongman and the School Bus come back as guests on day 29 (`guest()` in `da
 | **Rain** | day 8 | Every zombie is wet (the zap does double). Chalk is soggy: the Chalk Thrower does 25 % less. A few cells are puddles: nothing is built there, zombies wade at 70 % speed |
 | **Night** | day 16 | Light reaches 4 columns from the school, 1 cell around every post (2 around a Static Generator, 1 around a flying drone) and around the yard's lamps. In the dark only a zombie's eyes are seen, not its kind. Posts do not shoot into the dark; the hero can (aim at the eyes) |
 
-Night and rain come together on days 24 and 29.
+Night and rain come together on days 24 and 29. Day 15 ends in a dusk (a picture only), day 30 in a dawn.
+
+What is lit on the screen is exactly what the posts can shoot at (`render/light.js` asks the rules). A post whose zombie stands in the dark shows a question mark (six times a day at most); while a card is picked the dark is thinner and the place shows the light the post would give.
 
 ## The 30 days
 
@@ -285,7 +289,7 @@ Day 26 is many fast zombies in short waves (Runners, Football players, Shouters)
 - **Day 7 · Delivery day.** Parents throw boxes over the fence: post cards come on a belt, five at the start and then one every 6 s, six at most waiting. Building from the belt is free; the bottom bar has no prices. Parts still drop (a quarter of the usual), for upgrades and repairs.
 - **Day 14 · Slingshot day.** No new posts: a few walls and soapy floors stand ready. Everybody gets the same slingshot (12), the hero reloads twice as fast and hits four times as hard (48; the other hero upgrades work); zombies drop nothing; the teachers' cooldowns are halved.
 - **Day 21 · Blackout.** Night with the school's light off: only posts, the lamps and five free **lantern** cards (a lantern lights 2 cells around it) show the yard.
-- **Day 28 · The last supplies.** 1 500 parts at the start; zombies drop nothing and waves pay nothing. Plan the whole day before it starts.
+- **Day 28 · The last supplies.** 1 500 parts at the start; zombies drop nothing and waves pay nothing. Plan the whole day before it starts: until the start a sheet on the right shows who comes in each wave, and the counter of parts is a bar that only gets shorter.
 
 ## Stars and upgrades
 
@@ -325,14 +329,14 @@ Picked on the start screen and on the results screen (pre-selected), remembered 
 
 The split-screen joystick scheme of `docs/mobile.md` does not fit: nothing is steered, everything is a tap on a place.
 
-- **Touch:** a tap on a zombie — the stone (hold to keep throwing, up to `HOLD_REACH` 2.5 cells from the finger). A tap on a post card, then on a cell — build; or drag the card to the cell. While the yard is quiet the card stays picked for the next cell; with zombies about it is put back, so that the next tap is a stone. A tap on a post — its card. A tap on a barricade — repair. A tap on a teacher, then on a place — the ability. A zombie in front of a post takes the tap; the post's card opens by a tap on the part of the cell the zombie does not cover. With a card picked, a tap on a zombie where nothing can be built throws a stone. Every finger counts on its own: one may hold on to the zombies while another builds. The second tap on Sell counts after 0.35 s, so that a double tap sells nothing. Start / Next day / Try again ask for fullscreen on coarse-pointer devices.
+- **Touch:** a tap on a zombie — the stone (hold to keep throwing, up to `HOLD_REACH` 2.5 cells from the finger). A tap on a post card, then on a cell — build; or drag the card to the cell. While the yard is quiet the card stays picked for the next cell; with zombies about it is put back, so that the next tap is a stone. A tap on a post — its card. A tap on a barricade — repair. A tap on a teacher, then on a place — the ability. On a post the finger means the post, unless it is right on a zombie of the same lane, or low in the cell, on a head of the lane below; on a floor (soap, sand) it means the zombie. With a card picked, a tap on a zombie where nothing can be built throws a stone. Every finger counts on its own: one may hold on to the zombies while another builds. The second tap on Sell counts after 0.35 s, so that a double tap sells nothing. Start / Next day / Try again ask for fullscreen on coarse-pointer devices.
 - **Mouse:** the same with the left button; the right button or Esc cancels a picked card or ability and closes a card.
 - **Keys:** `1`–`6` pick a post card, `Q` `W` `E` a teacher, `U` upgrades the post whose card is open, `N` calls the next wave, `F` changes the speed, `P` or Esc pauses. Space and Enter press the default button of a dialog and never spend parts or stars. Keys go by their place (`KeyQ`…), so a Russian layout works.
 - The mouse cursor hides in fullscreen while it is still (`core/cursor.js`). A new deploy reloads the page only on the start screen and the calendar (`update.js`).
 
 ## Hints
 
-One short hint for each new thing, shown once in every new campaign and queued, never over a dialog: day 1 "Tap a zombie: {name} throws a stone", "Pick the Chalk Thrower, then tap the yard"; day 2 "Tap the barricade to repair it", "Tap a post to make it stronger"; the first break ("Ready? Call the wave for more parts"); holding the finger; the Desk Wall against runners (day 3); the first teacher (day 4); the Strongman's dumbbell (day 5); the belt (day 7); the sign (from day 6); the Slingshot day. An arrow points at the zombie, the cell, the post or the barricade, or the card in the bar jumps. Who does the thing unasked never sees its hint; the hint goes away as soon as it is done. The box lies above the bar and lets taps through. The list: `ui/hints.js`. The hints can be switched off on the start screen.
+One short hint for each new thing, shown once in every new campaign and queued, never over a dialog: day 1 "Tap a zombie: {name} throws a stone", "Pick the Chalk Thrower, then tap the yard"; day 2 "Tap the barricade to repair it", "Tap a post to make it stronger"; the first break ("Ready? Call the wave for more parts"); holding the finger; the Desk Wall against runners (day 3); the first teacher (day 4); the Strongman's dumbbell (day 5); the belt (day 7); the sign (from day 6); the Slingshot day; then one line for each new post, zombie, teacher and boss of days 15–30, the eyes in the dark and the light of a post (day 16), the masteries, the lanterns (21), the supplies (28) and the doses (30). An arrow points at the zombie, the cell, the post or the barricade, or the card in the bar jumps. Who does the thing unasked never sees its hint; the hint goes away as soon as it is done. The box lies above the bar and lets taps through. The list: `ui/hints.js`. The hints can be switched off on the start screen.
 
 ## Saved in the browser
 
@@ -347,7 +351,7 @@ English (default), Russian and Swedish: every text goes through `tr()` (`core/i1
 
 ## Sound
 
-Synthesized with Web Audio (`core/audio.js`, played only by `ui/sounds.js`): the stone's whoosh and knock, chalk, the balloon's splash, the zap, a book's thud, the band's notes, a zombie's "uuh" and its yawn when knocked out, banging on wood, a barricade in danger creaking, a barricade breaking, the hammer of a repair, parts clinking, the wave horn, a boss's own sound (the bus horn, the guitar chord), the school bell, the day won and lost. Sound On / Off on the start screen and in the pause dialog (`schoolDefence.sound`), through one master gain.
+Synthesized with Web Audio (`core/audio.js`, played only by `ui/sounds.js`): the stone's whoosh and knock, chalk, the balloon's splash, the zap, a book's thud, the band's notes, a zombie's "uuh" and its yawn when knocked out, banging on wood, a barricade in danger creaking, a barricade breaking, the hammer of a repair, parts clinking, the wave horn, a boss's own sound (the bus horn, the guitar chord, the drum roll and the cannon), the drum of a move that is coming, the magnet, the net, the cola geyser, a cough, the dawn, the helicopter, a dose, the school bell, the day won and lost. Sound On / Off on the start screen and in the pause dialog (`schoolDefence.sound`), through one master gain.
 
 ## Cheats (keyboard only, Shift + digit, for testing)
 
@@ -369,7 +373,7 @@ Each shows a banner and marks the day as cheated (no stars saved, the next day n
 - **The look:** `tools/art-sheet.html` (opened from `file://`) draws every figure in every act and level and a battle frame; `node --experimental-websocket tools/cdp.js school-defence/tools/art-shots.js <out-dir>` takes the pictures, checks that no figure throws or changes the context and measures 40 zombies and 25 posts. Run after every change in `art/`.
 - **The screens** are looked at on states set by hand, `tools/fixtures.js` (it also has small stand-ins for the rules, the art and the render; a real file replaces its stand-in): `tools/ui-shots.js` takes every screen at four sizes, `tools/overlap-check.js` finds cut texts, overlaps and small tap targets in three languages and plays the way from the start screen to a first post by real taps (0 problems expected; run it after every change of a screen or a text), `tools/sound-check.js` measures every sound, `node tools/names-check.js` counts the funny names. **The jokes:** `node tools/jokes-check.js` checks the pools, lengths, forbidden words, word forms and every award (`--list ru` prints all the lines for a reader), `tools/bubbles-check.js` the places and the clock of the bubbles in the browser. In the console of such a page: `Fixtures.open('battle-boss')`.
 - **The cartoons:** `node --experimental-websocket tools/cdp.js school-defence/tools/cartoon-shots.js <out-dir> --limit 500` puts a frame every 1.5 s of both films into contact sheets (English 873 × 393 and 1366 × 768, Russian and Swedish 740 × 360), checks the line of text and the Skip button and plays the way of a new player by real taps (0 problems expected). `FILMS=intro SCENES=fair STEP=0.4 COLS=3` is a close look at a scene, `WIPES=1` the ways from scene to scene, `PERF=1` the time of a frame.
-- **The game in the hand:** `tools/play-check.js` plays day 1 to a win and loses it by real taps, on a phone and with the mouse and the keys, and tries what a finger can get wrong (a dragged card, a second finger, a double tap on Sell, the page hidden); `tools/speed-check.js` measures a frame with 25 posts and 40 / 70 zombies at pixel ratio 2 and the memory of the kept frames (goals: under 6 ms at 40 on the computer, under 60 MB on a phone). Both are steps files for `tools/cdp.js`; run them after a change in `render/`, `ui/field.js` or `game.js`.
+- **The game in the hand:** `tools/play-check.js` plays day 1 to a win by real taps, on a phone and with the mouse and the keys, and tries what a finger can get wrong (a dragged card, a second finger, a double tap on Sell, the page hidden); it loses day 4 on Hard without a post, and it plays days 16, 21, 25 and 30 to a win at × 16 with the bot of `tools/bot-players.js` in the page (`tools/page-bot.js`), up to the ending (`PART=early` or `PART=late` runs one half). `tools/day-shots.js` takes three pictures of any of the days 15–30 the same way (`DAYS=16,29`). `tools/speed-check.js` measures a frame with 25 posts and 40 / 60 / 70 zombies, by day, in the rain and in a night with rain, at pixel ratio 2 and the memory of the kept frames (goals: under 6 ms at 40 on the computer, under 60 MB on a phone). Both are steps files for `tools/cdp.js`; run them after a change in `render/`, `ui/field.js` or `game.js`.
 - In the browser (`tools/cdp.js`): `startDay(n, difficulty)` starts a day; `Shift+9` opens everything.
 
 ## Files
@@ -422,7 +426,8 @@ school-defence/
 │   └── scenes.js, scenes-props.js, scenes-back.js      the cartoons: the cast in poses of a film; the things; the backgrounds
 ├── render/             view (where a cell lies, what is under a finger, the order of a frame, the kept frames),
 │                       crowd (posts, zombies, shots), marks (building, areas, aim, arrows), light (rain, night),
-│                       effects (dust, stars, flying parts, shake), backdrop (the yard behind the start screen)
+│                       effects (dust, stars, flying parts, shake), shows (the entrances of the bosses, slow
+│                       motion, the helicopter), backdrop (the yard behind the start screen)
 ├── ui/                 dom (helpers, makeScreen, moving figures), start (with the hero's pick and How to play),
 │                       calendar, briefing, results (with the pause), upgrades, cards; hud (with the repair
 │                       buttons), bar, postcard, field (taps on the yard), notify (banners, refusals, the box of a hint), hints (which one
@@ -431,7 +436,7 @@ school-defence/
 ├── docs/balance.md     the goals of the balance, the bot's table, what each knob does
 ├── tools/              sim-load.js (the logic in Node), bot-players.js, day-bot.js, sim-check.js with
 │                       sim-scenes.js and sim-scenes-late.js, texts-check.js, run-order.sh (all checks),
-│                       play-check.js, speed-check.js, fixtures.js, ui-shots.js, overlap-check.js, sound-check.js, names-check.js,
+│                       play-check.js with page-bot.js, day-shots.js, speed-check.js, fixtures.js, ui-shots.js, overlap-check.js, sound-check.js, names-check.js,
 │                       jokes-check.js, bubbles-check.js, cartoon-shots.js, art-sheet.html / .js / .css, art-shots.js, showcase-slides.js
 └── READMEs, icons, manifest.webmanifest, sw.js, update.js, screenshot.png, docs/showcase.gif
 ```

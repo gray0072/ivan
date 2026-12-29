@@ -157,6 +157,14 @@ const TEXT_SV = {
   "the last wave": "sista vågen",
   "everything is open, nothing is saved": "allt är öppet, inget sparas",
   "10 more stars, nothing is saved": "10 stjärnor till, inget sparas",
+  "{boss}: sweet dreams!": "{boss}: sov gott!",
+  "The float is broken!": "Vagnen är trasig!",
+  "Now the Mayor walks, and has a speech": "Nu går borgmästaren till fots och håller tal",
+  "Dawn! The vaccine is here!": "Gryning! Vaccinet är här!",
+  "Every stone is a dose now": "Varje sten är en dos nu",
+  "One more dose|{n} more doses": "En dos till|{n} doser till",
+  "The plan for today": "Planen för i dag",
+  "Stopped!": "Stoppad!",
 
   // ── posts, zombies, teachers, upgrades (data/) ──
   "Chalk Thrower": "Kritkastaren", // context: a post: a pupil who throws pieces of chalk
@@ -445,6 +453,27 @@ const TEXT_SV = {
   "The boxes are free: take one, then tap the yard": "Lådorna är gratis: ta en och tryck sedan på gården",
   "A stone makes the sign drop: then the posts can hit": "En sten får skylten att sjunka: då träffar posterna",
   "Hold your finger down and lead it from zombie to zombie": "Håll ner fingret och dra det från zombie till zombie",
+  "The guitar goes up? A stone stops the chord": "Lyfts gitarren? En sten stoppar ackordet",
+  "Posts shoot only at what is lit. {name} can hit the eyes!": "Poster skjuter bara där det är ljust. {name} kan träffa ögonen!",
+  "A post gives light around it: one put further out sees further": "En post lyser runt sig: ställ en längre ut så ser du längre",
+  "This post can learn a special skill: tap it and choose": "Den här posten kan lära sig något särskilt: tryck och välj",
+  "The zap jumps from zombie to zombie, and the generator gives light": "Blixten hoppar från zombie till zombie, och generatorn lyser",
+  "A balloon flies over every post: pop it with a stone": "Ballongen flyger över alla poster: spräck den med en sten",
+  "Rubber laughs at water, soap and zaps: use chalk, balls and books": "Gummi skrattar åt vatten, såpa och blixtar: ta krita, bollar och böcker",
+  "The School Band pushes back three lanes: put it in the middle one": "Orkestern knuffar bort zombier i tre spår: ställ den i mitten",
+  "The megaphone makes the others run: a stone makes it quiet": "Megafonen får de andra att springa: en sten gör den tyst",
+  "Books and balloons fly over its bucket. A stone saves the post it digs out": "Böcker och ballonger flyger över skopan. En sten räddar posten den gräver upp",
+  "The school is dark: put your lanterns where you want to see": "Skolan är mörk: ställ lyktorna där du vill se",
+  "The Physics teacher makes the posts around a place twice as fast": "Fysikläraren gör posterna runt en plats dubbelt så snabba",
+  "A stone or a Soapy Floor ends the charge": "En sten eller ett såpgolv stoppar rusningen",
+  "The drone flies by itself over three lanes and sees in the dark": "Drönaren flyger själv över tre spår och ser i mörkret",
+  "A cart flattens the first post it meets: put a cheap one in front": "Vagnen plattar till första posten: ställ en billig längst fram",
+  "The Foam Volcano hits everybody just ahead: put it close to the crowd": "Skumvulkanen träffar alla precis framför: ställ den nära hopen",
+  "A zombie from the cannon lands on the target: hit it in the air": "Zombien ur kanonen landar på måltavlan: träffa den i luften",
+  "The bell makes every zombie step back: keep it for a bad moment": "Klockan får alla zombier att backa: spara den till ett svårt läge",
+  "These are all the parts of the day: no wave and no zombie pays": "Det här är dagens alla delar: varken vågor eller zombier ger några",
+  "His balloons stop straight shots: a stone pops one at once": "Ballongerna stoppar raka skott: en sten spräcker en direkt",
+  "Tap everybody: every stone is a dose. The Mayor needs {n}": "Tryck på alla: varje sten är en dos. Borgmästaren behöver {n}",
 
   // ── cartoons ──
   "Skip": "Hoppa över", // context: a button that ends the cartoon

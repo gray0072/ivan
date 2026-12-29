@@ -162,6 +162,21 @@ const Sfx = (() => {
     circus(v) { [72, 71, 70, 71, 72, 71, 70, 67].forEach((n, i) => tone(v, NOTE(n), NOTE(n), 0.1, 'square', 0.045, i * 0.09)); tone(v, 90, 40, 0.3, 'sine', 0.4, 0.75); },
     mayor(v) { [[67, 0], [67, 0.16], [72, 0.32], [76, 0.62]].forEach(([n, d]) => { tone(v, NOTE(n), NOTE(n), 0.28, 'sawtooth', 0.055, d, 0.02); tone(v, NOTE(n) / 2, NOTE(n) / 2, 0.28, 'triangle', 0.09, d, 0.02); }); },
     cancel(v) { tone(v, 700, 140, 0.35, 'triangle', 0.18); RECIPES.pop({ vol: v.vol, delay: (v.delay || 0) + 0.02 }); },
+    // a move is coming (a stone now!), what the moves are, the end of a boss
+    warn(v) { [0, 0.16, 0.32].forEach((d, i) => { tone(v, 520 + i * 130, 560 + i * 130, 0.12, 'square', 0.07, d, 0.008); tone(v, 1040 + i * 260, 1100 + i * 260, 0.12, 'triangle', 0.06, d, 0.008); }); },
+    drum(v) { for (let i = 0; i < 12; i++) { hiss(v, 0.05, 0.06 + i * 0.012, 'bandpass', 1900, 1300, 1.2, i * 0.07); tone(v, 190, 150, 0.05, 'triangle', 0.05 + i * 0.008, i * 0.07); } },
+    cannon(v) { tone(v, 170, 34, 0.5, 'sine', 0.55); hiss(v, 0.35, 0.4, 'lowpass', 2400, 140); tone(v, 500, 1300, 0.5, 'sine', 0.05, 0.08, 0.05); },
+    bossdown(v) { tone(v, 520, 90, 0.5, 'triangle', 0.16); tone(v, 110, 40, 0.4, 'sine', 0.45, 0.42); tune({ vol: v.vol, delay: (v.delay || 0) + 0.6 }, [67, 71, 74, 79, 0, 79], 0.09, 0.17, 0.5); },
+    // the masteries
+    magnet(v) { tone(v, 90, 420, 0.3, 'sawtooth', 0.05, 0, 0.08); tone(v, 180, 860, 0.3, 'sine', 0.08, 0, 0.08); bell(v, 720, 0.11, 0.34, 0.4); },
+    boing(v) { for (let i = 0; i < 5; i++) tone(v, 300 - i * 25, 520 - i * 50, 0.07, 'triangle', 0.17 / (1 + i * 0.6), i * 0.065); },
+    geyser(v) { hiss(v, 0.6, 0.26, 'bandpass', 500, 3000, 0.7, 0, 0.09); for (let i = 0; i < 6; i++) tone(v, r(260, 420), r(700, 1200), 0.07, 'sine', 0.07, i * 0.07); },
+    net(v) { hiss(v, 0.24, 0.16, 'bandpass', 2400, 600, 1.2); tone(v, 420, 200, 0.12, 'triangle', 0.12, 0.2); },
+    cough(v) { [0, 0.17].forEach((d) => { hiss(v, 0.09, 0.2, 'bandpass', 900, 500, 1.6, d); tone(v, 190, 110, 0.09, 'sawtooth', 0.04, d); }); },
+    // the last morning
+    dawn(v) { [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => { bar(v, NOTE(n), 0.13, i * 0.13, 0.9); tone(v, NOTE(n), NOTE(n), 1.5, 'triangle', 0.035, i * 0.13, 0.12); }); },
+    heli(v) { for (let i = 0; i < 26; i++) { const q = Math.min(1, 0.25 + i / 14) * (i > 20 ? (26 - i) / 6 : 1); hiss(v, 0.07, 0.2 * q, 'lowpass', 420, 160, 1, i * 0.1); tone(v, 82, 66, 0.06, 'sine', 0.24 * q, i * 0.1); } },
+    dose(v) { tone(v, 700, 1400, 0.08, 'sine', 0.12); bar(v, NOTE(88), 0.13, 0.05, 0.3); bar(v, NOTE(91), 0.09, 0.11, 0.3); },
     // the screens
     tap(v) { tone(v, 900, 1150, 0.035, 'sine', 0.09); },
     pick(v) { bar(v, NOTE(79), 0.12, 0, 0.16); },
@@ -178,7 +193,8 @@ const Sfx = (() => {
     uuh: 1.0, yawn: 1.5, bang: 1.8, jump: 3.5, cured: 1.3, hammer: 2.4, build: 1.1, upgrade: 1.2, sell: 1.4, parts: 3.0,
     through: 1.5, mop: 5.9, horn: 2.6, lastwave: 1.0, clear: 0.9, bell: 1.9, won: 1.1, lost: 1.5, star: 1.4,
     sticky: 2.0, repair: 1.4, soup: 2.0, surge: 2.4, strongman: 0.5, bus: 3.5, rockstar: 1.9, digger: 4.1, circus: 0.8,
-    mayor: 3.9, cancel: 2.5, tap: 7.5, pick: 3.5, page: 5.0, refuse: 1.7, buy: 1.1, dice: 1.1, break: 1.4, creak: 5.0
+    mayor: 3.9, cancel: 2.5, tap: 7.5, pick: 3.5, page: 5.0, refuse: 1.7, buy: 1.1, warn: 2.6, drum: 3.2, cannon: 1.1, bossdown: 1.1,
+    magnet: 2.6, boing: 4.0, geyser: 3.0, net: 2.8, cough: 5.0, dawn: 1.0, heli: 2.4, dose: 1.6, dice: 1.1, break: 1.4, creak: 5.0
   };
   function clinks(v, n, delay) {
     for (let i = 0; i < n; i++) { const f = r(2100, 3100); tone(v, f, f * 0.97, 0.07, 'triangle', 0.06, delay + i * 0.05); tone(v, f * 1.52, f * 1.5, 0.05, 'sine', 0.03, delay + i * 0.05); }

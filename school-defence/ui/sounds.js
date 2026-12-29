@@ -25,7 +25,7 @@ const UiSounds = (() => {
   E('stone', () => play(S.up.slingshot || S.def.special === 'slingshot' ? 'sling' : 'throw', { loud: true }));
   E('stumble', () => { play('knock', { pitch: vary(), loud: true }); play('dizzy', { every: 250 }); });
   const SHOT = { chalk: 'chalk', tennis: 'tennis', balloon: 'lob', books: 'lob', static: 'zap', band: 'band', drone: 'drone', foam: 'foam' };
-  E('shoot', (d) => { const s = SHOT[d.post && d.post.kind]; if (s) play(s, { pitch: vary(), vol: 0.8, every: s === 'foam' ? 280 : 60 }); });
+  E('shoot', (d) => { const s = SHOT[d.post && d.post.kind]; if (s) play(s, { pitch: vary(), vol: 0.8, every: s === 'foam' ? 280 : 60 }); if (d.shot && d.shot.kind === 'eraser') play('cough', { delay: 0.35, pitch: vary(), every: 400 }); });
   E('hit', (d) => play(d.kind === 'heavy' ? 'book' : 'hit', { pitch: vary(0.14), vol: d.kind === 'heavy' ? 0.9 : 0.55, every: d.kind === 'heavy' ? 60 : 90 }));
   E('splash', (d) => play(d.kind === 'burst' ? 'burst' : 'splash', { pitch: vary() }));
   E('zap', () => play('zap', { pitch: vary() }));
@@ -34,7 +34,12 @@ const UiSounds = (() => {
   E('slip', () => play('slip', { pitch: vary(), every: 150 }));
   E('push', () => play('push', { every: 150 }));
   E('jump', () => play('jump', { pitch: vary() }));
-  E('ko', () => play('yawn', { pitch: vary(0.18), vol: 0.75, every: 160 }));
+  E('ko', (d) => { play('yawn', { pitch: d.z.boss ? 0.6 : vary(0.18), vol: d.z.boss ? 1 : 0.75, every: 160 }); if (d.z.boss) play('bossdown', { loud: true }); });
+  const SKILL = { desk: 'boing', soap: 'sticky', foam: 'geyser', drone: 'net' };        // tennis and static say it themselves
+  E('skill', (d) => { const s = SKILL[d.post.kind]; if (s) play(s, { pitch: vary(), every: 200 }); });
+  E('magnet', () => play('magnet', { pitch: vary() }));
+  E('dose', () => play('dose', { pitch: vary(0.05), loud: true }));
+  E('dawn', () => { play('dawn', { loud: true }); play('heli', { delay: 1.1, loud: true }); });
   E('cured', () => play('cured', { every: 120 }));
   E('spawn', () => play('uuh', { pitch: vary(0.22), vol: 0.6, every: 1600 }));
   E('bang', (d) => {
@@ -54,7 +59,9 @@ const UiSounds = (() => {
   E('waveStart', (d) => play(d.last ? 'lastwave' : 'horn', { loud: true }));
   E('waveClear', () => play('clear', { loud: true }));
   E('bossCome', (d) => play(bossSound(d.z && d.z.kind), { loud: true }));
-  E('bossCast', (d) => play(bossSound(d.z && d.z.kind), { vol: 0.8, every: 900, loud: true }));
+  // a warning says "a stone now!"; the Circus rolls the drum: its show cannot be stopped
+  E('bossCast', (d) => play(d.z.kind === 'circus' ? 'drum' : 'warn', { loud: true }));
+  E('bossMove', (d) => play(d.move === 'cannon' ? 'cannon' : bossSound(d.z.kind), { vol: 0.9, loud: true }));
   E('bossCancel', () => play('cancel', { loud: true }));
   const TEACH = { chemistry: 'sticky', craft: 'repair', pe: 'burst', cook: 'soup', physics: 'surge', head: 'bell' };
   E('teacher', (d) => play(TEACH[d.id] || 'pick', { loud: true }));

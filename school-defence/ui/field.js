@@ -7,6 +7,7 @@
 
 const Field = (() => {
   const DRAG = 12;                       // px a finger moves before a card is dragged
+  const ON_POST = 1, ON_POST_LOW = 0.82; // px round a zombie, and the share of the cell where heads of the next lane count
   const fingers = new Map();             // pointerId → { x, y, act: 'place' | 'throw' | 'tap', post }
   let drag = null, dragged = false, waiting = null, mouse = null, node = null;
   const battle = () => Flow.screen === 'battle' && !!S && !S.result;
@@ -36,10 +37,14 @@ const Field = (() => {
   }
 
   // ---------- stones ----------
-  // what lies under a point: the zombie a tap would hit, and the post. Beside a post the zombie has to be hit well.
+  // what lies under a point: the zombie a tap would hit, and the post. In a crowd both are there. On a post that stands the
+  // finger means the post, unless it is right on a zombie of the same lane or low in the cell, on a head of the lane below;
+  // over a floor the zombie is meant, a little less easily than on the bare yard.
   function under(x, y) {
-    const c = View.cellAtPx(x, y), post = c ? postAt(c.lane, c.col) || postAt(c.lane, c.col, true) : null;
-    return { post, z: View.zombieAtPx(x, y, post ? TAP_BESIDE : TAP_RADIUS) };
+    const c = View.cellAtPx(x, y), solid = c ? postAt(c.lane, c.col) : null, post = solid || (c ? postAt(c.lane, c.col, true) : null);
+    if (!solid) return { post, z: View.zombieAtPx(x, y, post ? TAP_BESIDE : TAP_RADIUS) };
+    const r = View.cellRect(c.lane, c.col), low = (y - r.y) / r.h > ON_POST_LOW;
+    return { post, z: View.zombieAtPx(x, y, ON_POST, low ? null : c.lane) };
   }
   // a tap made while the hero picks up the next stone is not lost
   function stone(z) { waiting = throwStone(z.id).ok ? null : { id: z.id, left: STONE_WAIT }; }

@@ -102,7 +102,7 @@ const Flow = (() => {
     if (screen === 'cartoon') { Cartoon.tick(dt); return; }
     if (screen === 'battle' && S) {
       Field.tick(dt);
-      for (acc += dt * Prefs.speed; acc >= SIM_DT; acc -= SIM_DT) { simStep(SIM_DT); View.stepped(); }
+      for (acc += dt * Prefs.speed * Shows.pace(); acc >= SIM_DT; acc -= SIM_DT) { simStep(SIM_DT); View.stepped(); }
       View.blend = acc / SIM_DT;                       // drawn between the last two steps
       Hints.tick(dt);
       Hud.update(dt);
@@ -130,7 +130,11 @@ GameEvents.on('waveStart', (d) => {
   Notify.banner(d.last ? tr('The last wave!') : tr('Wave {n}', { n: d.wave }), { kind: d.last ? 'last' : 'wave', key: 'wave' });
 });
 GameEvents.on('bossCome', (d) => Notify.banner(tr(ZOMBIES[d.z.kind].name), { kind: 'boss', art: d.z.kind, sub: tr('The boss is here!'), key: 'boss' + d.z.id }));
-GameEvents.on('waveClear', (d) => { if (d.bonus) Notify.banner(tr('Wave cleared: +{n} parts', { n: d.bonus }), { kind: 'good', key: 'clear' }); });
+// a boss asleep, the Mayor's three parts (a guest of day 29 goes without a word)
+GameEvents.on('ko', (d) => { if (d.z.boss && !d.z.guest) Notify.banner(tr('{boss}: sweet dreams!', { boss: tr(ZOMBIES[d.z.kind].name) }), { kind: 'good', art: d.z.kind, key: 'bossEnd' }); });
+GameEvents.on('bossPart', (d) => { if (d.part === 2) Notify.banner(tr('The float is broken!'), { kind: 'boss', art: 'mayor', sub: tr('Now the Mayor walks, and has a speech'), key: 'part' }); });
+GameEvents.on('dawn', () => { Notify.clear(); Notify.banner(tr('Dawn! The vaccine is here!'), { kind: 'cure', art: 'vaccine', sub: tr('Every stone is a dose now'), key: 'dawn' }); });
+GameEvents.on('waveClear', (d) => { if (d.bonus && !S.curing) Notify.banner(tr('Wave cleared: +{n} parts', { n: d.bonus }), { kind: 'good', key: 'clear' }); });
 GameEvents.on('through', (d) => Notify.banner(tr('A zombie got into the school!'), { kind: 'bad', key: 'through' }));
 GameEvents.on('mop', () => Notify.banner(tr('The caretaker swept it out!'), { kind: 'good', key: 'mop' }));
 GameEvents.on('barricadeBreak', (d) => Notify.banner(tr('The barricade of lane {lane} is broken!', { lane: d.lane + 1 }), { kind: 'bad', key: 'broken' }));

@@ -1,15 +1,16 @@
 'use strict';
 
-// School Defence — how long a frame takes, a steps file for tools/cdp.js (about a minute):
+// School Defence — how long a frame takes, a steps file for tools/cdp.js (about two minutes):
 //   node --experimental-websocket tools/cdp.js school-defence/tools/speed-check.js <out-dir> --limit 200
 // A yard with 25 posts and 40, then 70 zombies who never lie down, at pixel ratio 2, on a phone and a desktop size; the
-// kinds and posts of a dry day (12) and of a rainy one (13). For each it prints the ms of a frame: `rules` (simStep, the
-// strip and the bar), `draw` (View.draw: the script that draws), `paint` (the same frame until its pixels are ready) as
+// kinds and posts of a dry day (12), of a rainy one (13) and of a night with rain (24, with 40 and 60 zombies). For each it
+// prints the ms of a frame: `rules` (simStep, the strip and the bar), `draw` (View.draw: the script that draws), `paint` (the same frame until its pixels are ready) as
 // mean / 90 % / worst, then the time between two frames of the running game, and the memory of the kept frames.
 // The goals on this computer: rules + draw under 6 ms with 40 zombies, under 60 MB of frames on a phone.
 
 const GOAL_MS = 6, GOAL_MB = 60, FRAMES = 240;
-const CASES = [[873, 393, 1, 12, 40], [873, 393, 1, 12, 70], [873, 393, 1, 13, 40], [1366, 768, 0, 12, 40], [1366, 768, 0, 12, 70]];
+const CASES = [[873, 393, 1, 12, 40], [873, 393, 1, 12, 70], [873, 393, 1, 13, 40], [873, 393, 1, 24, 40], [873, 393, 1, 24, 60],
+  [1366, 768, 0, 12, 40], [1366, 768, 0, 12, 70], [1366, 768, 0, 24, 60]];
 
 // runs in the page
 function scene(day, n) {

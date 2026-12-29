@@ -1,14 +1,20 @@
 'use strict';
 
-// School Defence — plays the game with real taps, a steps file for tools/cdp.js (about a minute and a half):
-//   node --experimental-websocket tools/cdp.js school-defence/tools/play-check.js <out-dir> --limit 300
+// School Defence — plays the game with real taps, a steps file for tools/cdp.js (about three minutes):
+//   node --experimental-websocket tools/cdp.js school-defence/tools/play-check.js <out-dir> --limit 500
 // On a phone (873 × 393, fingers) and a desktop (1366 × 768, the mouse and the keys): from an empty browser through the
-// hero, the intro (Skip), the calendar and the briefing into day 1, builds, throws, repairs, wins; then day 1 again without doing anything, which is lost.
+// hero, the intro (Skip), the calendar and the briefing into day 1, builds, throws, repairs, wins; then day 4 on Hard without a post, which is lost.
 // The clock of the game runs FAST times quicker; everything else is as a player does it. It also checks what a finger can
 // get wrong: a card dragged onto the yard, a second finger, a zombie tapped while the hero reloads, a double tap on Sell,
-// a stone at a zombie beside a post, the page hidden and shown again. Prints FAIL lines and ends with "N problems".
+// a stone at a zombie beside a post, the page hidden and shown again. Then the big days of the last weeks (LATE), each played
+// to a win on Easy by the bot of tools/page-bot.js in the game's own loop, LATE_FAST times quicker, with pictures on the
+// way: the night, the lanterns, the bosses, the cure, the ending. The numbers come from the data of the game.
+// PART=early (taps) or PART=late (the last weeks) runs one half. Prints FAIL lines and ends with "N problems".
 
 const FAST = 5;
+const LOST_DAY = 4;        // the day that is lost, on Hard
+const LATE = (process.env.DAYS || '16,21,25,30').split(',').map(Number), LATE_FAST = 16;
+const Watch = require('./page-bot.js');
 
 module.exports = async ({ send, page, phone, desktop, ev, shot, tap, click, key, sleep, log }) => {
   let bad = 0, checks = 0;
@@ -19,7 +25,7 @@ module.exports = async ({ send, page, phone, desktop, ev, shot, tap, click, key,
   const nextZombie = async () => { for (let w = 0; w < 100; w++) { const z = await zombie(); if (z) return z; await sleep(100); } return [400, 200]; };
   const touch = (type, points) => send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y, id]) => ({ x, y, id: id || 0 })) });
 
-  for (const finger of [true, false]) {
+  if (process.env.PART !== 'late') for (const finger of [true, false]) {
     const who = finger ? 'finger' : 'mouse', hit = finger ? tap : click;
     await (finger ? phone(873, 393) : desktop(1366, 768));
     if (!finger) await send('Emulation.setEmitTouchEventsForMouse', { enabled: false });      // else a click never ends
@@ -103,7 +109,7 @@ module.exports = async ({ send, page, phone, desktop, ev, shot, tap, click, key,
         const at = await ev('(() => { for (let c = 2; c < 8; c++) if (canBuild("chalk", 2, c).ok) { const r = View.cellRect(2, c); return [r.x + r.w / 2, r.y + r.h * 0.6]; } return null; })()');
         if (Array.isArray(at)) { if (finger) await press('.pcard', 60); else await key('1', 'Digit1'); await hit(at[0], at[1]); await sleep(60); await ev('Bar.cancel()'); }
       }
-      if (s[2] === 'break' && s[3] < 2) { if (finger) await press('#goBtn', 80); else await key('n', 'KeyN'); }
+      if (s[2] === 'break' && s[3] < 2) { if (finger) { const g = await middle('#goBtn'); if (Array.isArray(g)) await hit(g[0], g[1]); } else await key('n', 'KeyN'); }
       if (i === 25) {
         // the page goes away and comes back
         await ev('Flow.hide()'); await is(who + ': a hidden page is paused', 'Flow.screen === "pause"');
@@ -122,8 +128,17 @@ module.exports = async ({ send, page, phone, desktop, ev, shot, tap, click, key,
     await is(who + ': Next day opens day 2', 'Flow.screen === "briefing" && BriefingScreen.args.day === 2');
 
     // ---------- a day lost ----------
-    await press('#briefing [data-act="back"]'); await press('#calendar .day:nth-child(8)');
+    // without a post nobody holds LOST_DAY on Hard, whatever the balance of day 1 is; the days before it are won in the save
+    await ev(`(() => { const p = JSON.parse(localStorage.getItem('schoolDefence.progress.v1')); for (let d = 1; d < ${LOST_DAY}; d++) p.stars.easy[d] = p.stars.easy[d] || 1;
+      localStorage.setItem('schoolDefence.progress.v1', JSON.stringify(p)); localStorage.setItem('schoolDefence.difficulty', 'hard'); localStorage.setItem('schoolDefence.speed', '1'); })()`);
+    await page('school-defence', 1000);
+    await ev(`I18N.set('en', false)`);
+    await press('#start [data-act="play"]');
+    await is(who + ': Continue leads to the calendar', 'Flow.screen === "calendar" && Progress.nextDay(Prefs.progress) === ' + LOST_DAY);
+    await press('#calendar .day[data-arg="' + LOST_DAY + '"]');
+    await is(who + ': a tap on a day opens its briefing', 'Flow.screen === "briefing" && BriefingScreen.args.day === ' + LOST_DAY);
     await press('#briefing [data-act="start"]', 500); await press('#goBtn', 200);
+    await is(who + ': the day begins on Hard', `S.day === ${LOST_DAY} && S.difficulty === "hard" && S.wave === 1`);
     await ev('Prefs.speed = 25');
     let shotDone = false;
     for (let i = 0; i < 160 && (await ev('Flow.screen')) === 'battle'; i++) {
@@ -133,10 +148,46 @@ module.exports = async ({ send, page, phone, desktop, ev, shot, tap, click, key,
     }
     await sleep(400);
     await is(who + ': a day without posts is lost', 'Flow.screen === "results" && !!document.querySelector("#results .lost")');
+    await is(who + ': the loss says a kind line', '!!document.querySelector("#results .joke") && document.querySelector("#results .joke").textContent.trim().length > 5');
+    await is(who + ': the difficulty is the one just played', '[...document.querySelectorAll("#results .tog")].map((b) => b.dataset.arg + b.getAttribute("aria-pressed")).join() === "easyfalse,mediumfalse,hardtrue"');
     await shot('play-' + who + '-lost');
+    await is(who + ': a lost day wins no stars', `!JSON.parse(localStorage.getItem("schoolDefence.progress.v1")).stars.hard[${LOST_DAY}]`);
+    await press('#results .tog[data-arg="medium"]');
     await ev('Prefs.speed = 1; Prefs.save()');
     await press('#results [data-default]', 400);
-    await is(who + ': Try again starts the day', 'Flow.screen === "battle" && S.phase === "ready" && S.day === 1');
+    await is(who + ': Try again starts the day on the picked level', `Flow.screen === "battle" && S.phase === "ready" && S.day === ${LOST_DAY} && S.difficulty === "medium"`);
+  }
+
+  // ---------- the last weeks ----------
+  if (process.env.PART !== 'early') {
+    await phone(873, 393); await page('school-defence', 900);
+    await ev(`I18N.set('en', false); var pageErrors = []; addEventListener('error', (e) => pageErrors.push(e.message)); 1`);
+    await is('late: the bot is in the page', Watch.code.replace(/; 1$/, '; !!Watch.go'));
+    for (const d of LATE) {
+      const who = 'day ' + d, t0 = Date.now();
+      log(who + ': ' + await ev(`Watch.go(${d}, { difficulty: 'easy' })`));
+      if (d === 16) await is(who + ' is a night, and the far end of the yard is dark', 'S.weather.night === true && !Light.shown({ lane: 2, x: 9 })');
+      if (d === 21) await is(who + ': the lanterns are in the bar and the bot put them', 'S.def.lanterns > 0 && document.querySelectorAll(".pcard").length > S.loadout.posts.length && S.posts.filter((p) => p.kind === "lantern").length > 0');
+      await ev(`Prefs.speed = ${LATE_FAST}`);
+      const seen = {}, once = async (name, when, then) => { if (!seen[name] && (await ev(when)) === true) { seen[name] = true; await ev('Prefs.speed = 1'); await sleep(500); await shot('play-late-' + d + '-' + name); if (then) await then(); await ev(`Prefs.speed = ${LATE_FAST}`); } };
+      for (let i = 0; i < 900 && (await ev('!!S && !S.result')) === true; i++) {
+        await once('wave', 'S.wave >= Math.ceil(S.waves / 2) && S.zombies.filter((z) => z.x < 8.5 && !zombieOut(z)).length > 5');
+        await once('last', 'S.wave === S.waves && (S.boss ? S.boss.x < 8 : S.zombies.length > 8)', async () => { if (await ev('!!S.def.boss')) await is(who + ': the bar is the boss', '!document.querySelector("#hBoss").hidden'); });
+        if (d === 30) await once('dawn', '!!S.curing && S.time > S.dawnAt + 1', () => is(who + ': the bar counts the doses', '/\\d+ more dose/.test(document.querySelector("#hud").textContent)'));
+        await sleep(120);
+      }
+      for (const name of ['wave', 'last'].concat(d === 30 ? 'dawn' : [])) await is(who + ': the picture ' + name, String(!!seen[name]));
+      await is(who + ' is won', '!!S && !!S.result && S.result.won === true');
+      log(who + ' took ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s, ' + await ev('Watch.line()'));
+      await sleep(400); await shot('play-late-' + d + '-won');
+      for (let i = 0; i < 40 && (await ev('Flow.screen')) !== 'results'; i++) await sleep(200);
+      await is(who + ': the results open', 'Flow.screen === "results" && !!document.querySelector("#results .won")');
+    }
+    await is('day 30 ends the story: the ending is next', '!!document.querySelector("#results [data-default]")');
+    await ev('document.querySelector("#results [data-default]").click()'); await sleep(1500);
+    await is('the ending plays', 'Flow.screen === "cartoon"'); await shot('play-late-ending');
+    await tap(800, 30); await sleep(600);
+    await is('no errors in the page', 'pageErrors.length === 0 || pageErrors.join()');
   }
   log(checks + ' checks, ' + bad + ' problems');
   if (bad) process.exitCode = 1;

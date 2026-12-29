@@ -90,6 +90,7 @@ const Marks = (() => {
       View.flat();
     }
     danger();
+    if (S.weather.night) blind();
     const z = m.aim && !m.build && !m.teacher ? S.zombies.find((q) => q.id === m.aim) : null;
     if (z && !zombieOut(z)) aimAt(z);
     if (m.tip) arrow(m.tip);
@@ -113,13 +114,39 @@ const Marks = (() => {
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = r * 0.28; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(p.x + 14 * g.s, y - r * 0.5); ctx.lineTo(p.x + 14 * g.s, y + r * 0.05); ctx.moveTo(p.x + 14 * g.s, y + r * 0.5); ctx.lineTo(p.x + 14 * g.s, y + r * 0.51); ctx.stroke();
     }
   }
-  // the arrow of a hint: over the zombie nearest to the school, or over a cell
+  // At night: a post that would shoot, but the zombie in front of it walks in the dark. Now and then, a few times a day, it
+  // wonders aloud: "?".
+  const WONDER = 1.4, WONDER_EVERY = 5, WONDER_MOST = 6;       // s, s, times a day
+  let wonder = null, wonderAt = -9, wondered = 0;
+  GameEvents.on('dayStart', () => { wonder = null; wonderAt = -9; wondered = 0; });
+  function blind() {
+    if (!wonder && wondered < WONDER_MOST && View.clock - wonderAt > WONDER_EVERY) {
+      wonderAt = View.clock - WONDER_EVERY + 0.5;               // the next look in half a second
+      for (const p of S.posts) {
+        const def = POSTS[p.kind], x = p.col + 0.5, st = def.rate && def.act !== 'drone' && postStats(p.kind, p.level, p.mastery);
+        if (!st || p.off > S.time || S.time - p.shotAt < 1.5) continue;
+        const near = S.zombies.filter((z) => !zombieOut(z) && inLane(z, p.lane) && z.x > x && z.x <= Math.min(x + st.range, TARGET_X));
+        if (!near.length || near.some(canAim)) continue;
+        wonder = { p, at: View.clock }; wondered++;
+        break;
+      }
+    }
+    if (!wonder) return;
+    const k = (View.clock - wonder.at) / WONDER;
+    if (k >= 1 || !S.posts.includes(wonder.p)) { wonder = null; wonderAt = View.clock; return; }
+    const ctx = View.ctx, s = Math.max(1, View.geo.s * 1.15), at = View.toPx(wonder.p.lane, wonder.p.col + 0.5), q = Art.kit.back(Math.min(1, k * 5)) * Math.min(1, (1 - k) * 6);
+    ctx.save(); ctx.translate(at.x + 13 * s, at.y - View.geo.ch * 0.98 - 3 * s * Math.sin(k * 9)); ctx.scale(s * q, s * q); ctx.rotate(0.12 * Math.sin(k * 14));
+    ctx.beginPath(); ctx.arc(0, 0, 13, 0, 7); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = EDGE; ctx.lineWidth = 2.6; ctx.stroke();
+    ctx.lineCap = 'round'; ctx.lineWidth = 3.6; ctx.beginPath(); ctx.arc(0, -3, 4.4, Math.PI * 1.05, Math.PI * 2.35); ctx.quadraticCurveTo(0, 1.4, 0, 3.2); ctx.moveTo(0, 8); ctx.lineTo(0, 8.1); ctx.stroke();
+    ctx.restore();
+  }
+  // the arrow of a hint: over a zombie ('zombie': the one nearest to the school; { z }: this one), or over a cell
   function arrow(tip) {
     let x, y;
-    if (tip === 'zombie') {
-      let z = null;
-      for (const q of S.zombies) if (!zombieOut(q) && q.x < 9.5 && (!z || q.x < z.x)) z = q;
-      if (!z) return;
+    if (tip === 'zombie' || tip.z) {
+      let z = tip.z || null;
+      if (!z) for (const q of S.zombies) if (!zombieOut(q) && q.x < 9.5 && (!z || q.x < z.x)) z = q;
+      if (!z || zombieOut(z)) return;
       const b = View.headPx(z); x = b.x; y = b.y - b.tall - 6;
     } else if (tip === 'barricade') {
       const b = S.lanes.map((l) => S.barricades[l]).sort((a, c) => a.hp / a.hpMax - c.hp / c.hpMax)[0], p = View.toPx(b.lane, 0);

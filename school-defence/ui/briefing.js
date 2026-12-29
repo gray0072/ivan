@@ -53,12 +53,13 @@ const BriefingScreen = makeScreen('briefing', {
     }[def.special];
     if (special) wx.unshift(special);
     if (!wx.length) wx.push(['☀', tr('Clear'), tr('Good weather for a walk. The zombies think so too.')]);
+    const many = !pick && kinds.length > 5;
     const who = kinds.map((k) => {
       const z = ZOMBIES[k], isNew = !p.seen.zombies[k];
-      return '<button type="button" class="who' + (z.boss ? ' boss' : '') + (pick ? '' : ' large') + '" data-act="who" data-arg="' + k + '" aria-pressed="' + (a.look === k) + '">' + (pick ? Dom.art(k, 2.9) : Dom.fig('zombie', k, 4.7, 4.9)) +
+      return '<button type="button" class="who' + (z.boss ? ' boss' : '') + (pick ? '' : ' large') + '" data-act="who" data-arg="' + k + '" aria-pressed="' + (a.look === k) + '">' + (pick ? Dom.art(k, kinds.length > 8 ? 2.45 : 2.9) : many ? Dom.fig('zombie', k, 3.9, 3.35) : Dom.fig('zombie', k, 4.7, 4.9)) +
         '<span class="whoName" style="--w:' + Math.max(...tr(z.name).split(/[\s-]/).map((w) => w.length)) + '">' + Dom.text(z.name) + '</span>' + (isNew ? '<span class="new">' + tr('New') + '</span>' : '') + '</button>';
     }).join('');
-    const chip = (id, on) => '<button type="button" class="chip" data-act="pick" data-arg="' + id + '" aria-pressed="' + on + '" title="' + Dom.text(thingOf(id).name) + '">' + Dom.art(id, 2.5) +
+    const chip = (id, on) => '<button type="button" class="chip" data-act="pick" data-arg="' + id + '" aria-pressed="' + on + '" title="' + Dom.text(thingOf(id).name) + '">' + Dom.art(id, 2.3) +
       (news.includes(id) ? '<span class="new">' + tr('New') + '</span>' : '') + '<span class="tick">✓</span></button>';
     const lo = o.loadout;
     // the card of what was tapped last: a zombie, a post or a teacher
@@ -72,7 +73,7 @@ const BriefingScreen = makeScreen('briefing', {
         '<div class="radio">' + RADIO + '<p>' + Dom.text(def.story) + '</p></div>' +
         wx.map(([i, n, t]) => '<div class="wx"><span class="wxI">' + i + '</span><p>' + (n ? '<b>' + n + '.</b> ' : '') + t + '</p></div>').join('') +
         (pick && info ? info : newCard) + '</div>' +
-      '<div class="briefR scroll"><div class="lbl">' + tr('Who is coming') + '</div><div class="whoRow">' + who + '</div>' + (pick ? '' : info) +
+      '<div class="briefR scroll"><div class="lbl">' + tr('Who is coming') + '</div><div class="whoRow' + (many ? ' many' : '') + '">' + who + '</div>' + (pick ? '' : info) +
         (o.choosePosts ? '<div class="lbl pickLbl">' + tr('Take {max} posts', { max: LOADOUT_POSTS }) + ' <span class="count' + (lo.posts.length < LOADOUT_POSTS ? ' low' : '') + '">' + lo.posts.length + ' / ' + LOADOUT_POSTS + '</span></div><div class="chips">' + o.posts.map((id) => chip(id, lo.posts.includes(id))).join('') + '</div>' : '') +
         (o.chooseTeachers ? '<div class="lbl pickLbl">' + tr('Take {max} teachers', { max: LOADOUT_TEACHERS }) + ' <span class="count' + (lo.teachers.length < LOADOUT_TEACHERS ? ' low' : '') + '">' + lo.teachers.length + ' / ' + LOADOUT_TEACHERS + '</span></div><div class="chips">' + o.teachers.map((id) => chip(id, lo.teachers.includes(id))).join('') + '</div>' : '') +
       '</div></div>' +
