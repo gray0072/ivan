@@ -435,6 +435,23 @@ const TEXT_SV = {
   // ── hints ──
 
   // ── cartoons ──
+  "Skip": "Hoppa över", // context: a button that ends the cartoon
+  "Monday morning. {name} is almost on time.": "Måndag morgon. {name} är nästan i tid.",
+  "At the town fair, somebody dropped a crate of Super Cola X.": "På marknaden tappade någon en back Super Cola X.",
+  "On Tuesday the whole town came to school. Fast asleep.": "På tisdagen kom hela stan till skolan. Sovande.",
+  "The radio: “The vaccine will be ready in 30 days. Hold on!”": "Radion: ”Vaccinet är klart om 30 dagar. Håll ihop!”",
+  "The pupils build posts, and {name} climbs up to the roof.": "Eleverna bygger försvar och {name} klättrar upp på taket.",
+  "Day 1 of 30. Good luck, {name}!": "Dag 1 av 30. Lycka till, {name}!",
+  "Day 30. Here comes the vaccine. Right on time!": "Dag 30. Här kommer vaccinet. Precis i tid!",
+  "One good sneeze, and the town woke up. Someone is 30 days late for work.": "En rejäl nysning och stan vaknade. Någon är 30 dagar sen till jobbet.",
+  "The Strongman helps with PE now. Nobody forgets their sports shoes.": "Starke mannen hjälper till på idrotten. Ingen glömmer gympapåsen.",
+  "The school bus is on time again. Even the driver is surprised.": "Skolbussen kommer i tid igen. Till och med föraren är förvånad.",
+  "The Rock Star plays for the school. The builder repairs the wall. Again.": "Rockstjärnan spelar för skolan. Byggaren lagar muren. Igen.",
+  "The circus shows its best trick: around the world in three seconds.": "Cirkusen visar sitt bästa nummer: jorden runt på tre sekunder.",
+  "A medal for {name}! And the Mayor says sorry to the microphone.": "En medalj till {name}! Och borgmästaren ber mikrofonen om ursäkt.",
+  "Everybody say “cheese”!": "Alla säger ”omelett”!",
+  "The whole school, and {name} in the middle.": "Hela skolan, med {name} i mitten.",
+  "Day 31: a normal school day. Homework: page 12.": "Dag 31: en vanlig skoldag. Läxa: sidan 12.",
 
   // ── refusals of the rules (sim/) ──
   "Nothing can stand in a puddle": "Inget kan stå i en pöl",

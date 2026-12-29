@@ -435,6 +435,23 @@ const TEXT_RU = {
   // ── hints ──
 
   // ── cartoons ──
+  "Skip": "Пропустить", // context: a button that ends the cartoon
+  "Monday morning. {name} is almost on time.": "Понедельник, утро. {name} почти не опаздывает.",
+  "At the town fair, somebody dropped a crate of Super Cola X.": "На городской ярмарке уронили ящик «Супер-Колы Икс».",
+  "On Tuesday the whole town came to school. Fast asleep.": "Во вторник в школу пришёл весь город. Не просыпаясь.",
+  "The radio: “The vaccine will be ready in 30 days. Hold on!”": "Радио: «Вакцина будет готова через 30 дней. Держитесь!»",
+  "The pupils build posts, and {name} climbs up to the roof.": "Ученики строят посты, а {name} лезет на крышу.",
+  "Day 1 of 30. Good luck, {name}!": "День 1 из 30. Удачи, {name}!",
+  "Day 30. Here comes the vaccine. Right on time!": "День 30. А вот и вакцина. Минута в минуту!",
+  "One good sneeze, and the town woke up. Someone is 30 days late for work.": "Апчхи — и город проснулся. Кто‑то опаздывает на работу на 30 дней.",
+  "The Strongman helps with PE now. Nobody forgets their sports shoes.": "Силач теперь помогает на физкультуре. Сменку больше никто не забывает.",
+  "The school bus is on time again. Even the driver is surprised.": "Школьный автобус снова приходит вовремя. Удивлён даже водитель.",
+  "The Rock Star plays for the school. The builder repairs the wall. Again.": "Рок-звезда играет для школы. Строитель чинит стену. Опять.",
+  "The circus shows its best trick: around the world in three seconds.": "Цирк показывает лучший номер: вокруг света за три секунды.",
+  "A medal for {name}! And the Mayor says sorry to the microphone.": "Медаль получает {name}! А мэр просит прощения у микрофона.",
+  "Everybody say “cheese”!": "Все говорят «сы-ы-ыр»!",
+  "The whole school, and {name} in the middle.": "Вся школа, а в центре — {name}.",
+  "Day 31: a normal school day. Homework: page 12.": "День 31: обычный школьный день. Домашнее задание: страница 12.",
 
   // ── refusals of the rules (sim/) ──
   "Nothing can stand in a puddle": "В луже ничего не построишь",

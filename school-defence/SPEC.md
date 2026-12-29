@@ -64,10 +64,13 @@ As built: 309 lines in each language (`data/jokes.js`). A zombie speaks every 20
 
 ## The cartoons
 
-Two animated stories drawn by code with the game's own figures (`ui/cartoon.js` plays the scenes of `data/cartoons.js`), a caption of one short line per scene, no speech. A tap or Space goes to the next scene; **Skip** is always in the corner. Both can be watched again from the start screen (the ending after it was seen once). Sounds follow the Sound switch. A hidden page pauses them.
+Two animated stories drawn by code with the game's own figures (`ui/cartoon.js` plays the scenes of `data/cartoons.js`), like a page of a comic: a picture, under it a strip with one short line of text, no speech. Everything can be understood without reading. A tap, Space or → goes to the next scene; **Skip** (or Esc) is always in the corner. Both can be watched again from the start screen (the ending after it was seen once). Sounds follow the Sound switch. A hidden page pauses them. The hero has the look and the name the player gave.
 
-- **Intro** (about 35 s, once, after the hero is picked and named, before day 1): 1. a sunny school morning, pupils in the yard, the hero with a backpack; 2. a green cloud leaks from a dropped crate of "Super Cola X" at the town fair, people turn green and yawn; 3. zombies shuffle along the street to the school gate, the teachers shut the doors; 4. the radio in the staff room: "The vaccine will be ready in 30 days. Hold on!"; 5. the pupils carry desks and chalk, the hero climbs to the roof and picks up a stone; 6. the calendar opens at day 1.
-- **Ending** (about 45 s, after day 30): 1. sunrise, the helicopter over the yard, vaccine in a pink rain; 2. zombies sneeze and turn back into people, one after another; 3. the bosses at their jobs again: the Strongman lifts a pupil, the bus driver opens the door, the Rock Star plays on the school steps, the builder repairs the wall, the circus shows its acrobats, the Mayor gives the hero a medal; 4. a photo of the whole school with the hero in the middle and the name on the frame; 5. the calendar's last leaf falls: "Day 31: a normal school day. Homework: page 12."
+- **The rules of a gag:** every scene has one, with a beat of stillness before it and after it. The **cat sleeps in every scene** of both films, whatever happens beside it, and wakes up only in the last one.
+- **Intro** (about 45 s, once, after the hero is picked and named, before day 1): 1. a sunny school morning, the hero runs in with a toast in the mouth, the homework flies out of the bag, the bell rings, the toast flies up; 2. at the town fair somebody trips over a can and drops a crate of "Super Cola X", a green cloud, people turn green and yawn one after another; 3. the whole town comes to the school door in a polite queue, fast asleep, the teacher shuts the doors, the first one knocks, the one who jumps the queue gets granny's handbag and goes to its end; 4. the radio in the staff room, its words also as pictures in a bubble: "The vaccine will be ready in 30 days. Hold on!" — then a knob falls off, the aerial, all the rest; 5. the pupils carry desks and chalk (and the cat on a desk), the hero climbs to the roof, tries to lift a boulder and takes the small stone beside it; 6. the calendar opens at day 1, a zombie reads along and yawns.
+- **Ending** (about 65 s, after day 30): 1. sunrise, the helicopter over the yard, the vaccine in a pink rain; a zombie opens an umbrella, the wind of the helicopter turns it inside out; 2. a sneeze goes down the row and every one it reaches is a person again; the last one keeps all waiting, then looks at the watch and runs to work, 30 days late; 3. the bosses at their jobs again: the Strongman lifts a barbell with two pupils and the cat and waves with the free hand, the school bus is on time, the Rock Star plays and the builder's wall loses bricks at each chord, the circus fires its artist round the world and he lands from the other side, the Mayor gives the hero a medal that is too heavy; 4. "cheese": the last one runs into the photo at the last moment, somebody flies through it; the photo on the wall, the hero's name on the frame; 5. the calendar's last leaf falls: "Day 31: a normal school day. Homework: page 12.", the cat opens an eye, looks round, yawns and sleeps on.
+- From scene to scene: a plain cut, a sponge that wipes the picture off like a blackboard, a zombie walking by right before the camera, a pink puff, a star.
+- The camera always shows 720 × 340 units of the world at zoom 1; a phone sees more at the sides, a computer more above, so nothing that matters may stand outside that part.
 
 ## The field
 
@@ -361,6 +364,7 @@ Each shows a banner and marks the day as cheated (no stars saved, the next day n
 - **The rules run without a screen** (`sim/` does not draw): `tools/day-bot.js` plays a day in Node with a policy and prints the result — *nothing* (builds nothing: must lose every day from day 2), *simple* (the cheapest shooters, lane by lane: must win days 1–10 on Easy), *good* (walls, mixed posts, teachers on packs, stones on the nearest zombie: must win every day on Medium with the stars a player has by then). Run for all 30 days after every change to the numbers; the goals and the table are in [docs/balance.md](docs/balance.md).
 - **The look:** `tools/art-sheet.html` (opened from `file://`) draws every figure in every act and level and a battle frame; `node --experimental-websocket tools/cdp.js school-defence/tools/art-shots.js <out-dir>` takes the pictures, checks that no figure throws or changes the context and measures 40 zombies and 25 posts. Run after every change in `art/`.
 - **The screens** are looked at on states set by hand, `tools/fixtures.js` (it also has small stand-ins for the rules, the art and the render; a real file replaces its stand-in): `tools/ui-shots.js` takes every screen at four sizes, `tools/overlap-check.js` finds cut texts, overlaps and small tap targets in three languages and plays the way from the start screen to a first post by real taps (0 problems expected; run it after every change of a screen or a text), `tools/sound-check.js` measures every sound, `node tools/names-check.js` counts the funny names. **The jokes:** `node tools/jokes-check.js` checks the pools, lengths, forbidden words, word forms and every award (`--list ru` prints all the lines for a reader), `tools/bubbles-check.js` the places and the clock of the bubbles in the browser. In the console of such a page: `Fixtures.open('battle-boss')`.
+- **The cartoons:** `node --experimental-websocket tools/cdp.js school-defence/tools/cartoon-shots.js <out-dir> --limit 500` puts a frame every 1.5 s of both films into contact sheets (English 873 × 393 and 1366 × 768, Russian and Swedish 740 × 360), checks the line of text and the Skip button and plays the way of a new player by real taps (0 problems expected). `FILMS=intro SCENES=fair STEP=0.4 COLS=3` is a close look at a scene, `WIPES=1` the ways from scene to scene, `PERF=1` the time of a frame.
 - In the browser (`tools/cdp.js`): `startDay(n, difficulty)` starts a day; `Shift+9` opens everything.
 
 ## Files
@@ -380,6 +384,7 @@ school-defence/
 │   ├── names.js        funny random names of the hero, by language
 │   ├── jokes.js        bubbles, teachers' lines, awards (and when each is given), pause lines, teacher's notes
 │   ├── days.js         the 30 days: lanes, weather, start parts, waves, what opens, the radio lines
+│   ├── cartoons.js     the scenes of the intro and the ending (the format is in its head)
 │   └── lang-ru.js, lang-sv.js
 ├── core/               i18n, utils (math, seeded random), events (the bus), audio, input, storage,
 │                       cursor, icons
@@ -405,16 +410,17 @@ school-defence/
 │   ├── shots.js, shots-late.js      what flies and lies on the ground
 │   ├── weather.js, finale.js      rain, night, eyes in the dark, dawn; the helicopter, the medal
 │   ├── icons.js        the pictures of the interface
-│   └── sprites.js      Art.fast: the crowd drawn from kept frames (last)
+│   ├── sprites.js      Art.fast: the crowd drawn from kept frames
+│   └── scenes.js, scenes-props.js, scenes-back.js      the cartoons: the cast in poses of a film; the things; the backgrounds
 ├── render/             the field, the light, effects
 ├── ui/                 dom (helpers, makeScreen, moving figures), start (with the hero's pick and How to play),
 │                       calendar, briefing, results (with the pause), upgrades, cards; hud (with the repair
 │                       buttons), bar, postcard, field (taps on the yard), notify (banners, refusals, hints), sounds,
-│                       bubbles (what a zombie mumbles and a teacher says)
+│                       bubbles (what a zombie mumbles and a teacher says), cartoon (the player of the two cartoons)
 ├── docs/balance.md     the goals of the balance, the bot's table, what each knob does
 ├── tools/              sim-load.js (the logic in Node), day-bot.js, sim-check.js, texts-check.js, run-order.sh (all checks),
 │                       fixtures.js, ui-shots.js, overlap-check.js, sound-check.js, names-check.js,
-│                       jokes-check.js, bubbles-check.js, art-sheet.html / .js / .css, art-shots.js, showcase-slides.js
+│                       jokes-check.js, bubbles-check.js, cartoon-shots.js, art-sheet.html / .js / .css, art-shots.js, showcase-slides.js
 └── READMEs, icons, manifest.webmanifest, sw.js, update.js, screenshot.png, docs/showcase.gif
 ```
 

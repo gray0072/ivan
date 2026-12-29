@@ -91,7 +91,7 @@ As built in 1a: `S.stats` also counts `soaked slipped stumbles repairs builds ba
 ## Data
 
 ```js
-DAYS[i]     = { day, name, story, weather: { rain, night }, lanes: [..], parts, blocked: [[lane, col, what]], opens: [..ids], reward: id | null,
+DAYS[day]   = { day, name, story, weather: { rain, night }, lanes: [..], parts, blocked: [[lane, col, what]], opens: [..ids], reward: id | null,
                 special: null | 'delivery' | 'slingshot' | 'blackout' | 'supplies', boss: null | kind,
                 waves: [ [ { kind, n, lanes: [..] | 'any', at, gap } ] ] }       // at: seconds from the wave's start, gap: between two
 POSTS.id    = { id, name, desc, opens: day, price, hp, kind: 'light' | 'heavy' | 'splash' | 'zap' | 'wave' | 'none', floor, tall, …numbers,

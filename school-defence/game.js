@@ -13,6 +13,7 @@ const Flow = (() => {
   function open(name, args) {
     const over = name === 'pause' || name === 'results';
     Screens.hideAll();
+    if (typeof Cartoon !== 'undefined') Cartoon.hide();
     if (!over) { leaveBattle(); Notify.clear(); }
     screen = name;
     document.body.dataset.screen = name;
@@ -36,7 +37,7 @@ const Flow = (() => {
   function ending() {
     cartoon('ending', () => { Prefs.progress.seen.ending = true; Prefs.save(); toCalendar(); });
   }
-  // ui/cartoon.js: Cartoon.show({ id: 'intro' | 'ending', done }) and hide(); without it the story is skipped
+  // ui/cartoon.js: Cartoon.show({ id: 'intro' | 'ending', done }), tick(dt) and hide(); without it the story is skipped
   function cartoon(id, done) {
     if (typeof Cartoon === 'undefined') { done(); return; }
     Screens.hideAll(); leaveBattle();
@@ -97,6 +98,7 @@ const Flow = (() => {
     step(dt);
   }
   function step(dt) {
+    if (screen === 'cartoon') { Cartoon.tick(dt); return; }
     if (screen === 'battle' && S) {
       Field.tick(dt);
       const h = typeof SIM_DT !== 'undefined' ? SIM_DT : 1 / 30;
@@ -154,6 +156,7 @@ Input.key = (e) => {
   const code = e.code, scr = Screens.top(), digit = /^(?:Digit|Numpad)(\d)$/.exec(code);
   if (e.ctrlKey || e.altKey || e.metaKey) return;
   if (digit && e.shiftKey && code.startsWith('Digit')) { e.preventDefault(); if (!e.repeat) Cheats.use(+digit[1]); return; }
+  if (Flow.screen === 'cartoon') { if (Cartoon.key(code, e.repeat)) e.preventDefault(); return; }
   if (code === 'Space' || code === 'Enter' || code === 'NumpadEnter') {
     // the button that the Tab key has marked, when it spends nothing; else the default one of the screen
     const f = document.activeElement, marked = f && f.tagName === 'BUTTON' && f.matches(':focus-visible') && !f.hasAttribute('data-spend');
@@ -165,7 +168,6 @@ Input.key = (e) => {
     return;
   }
   if (code === 'Escape') {
-    if (Flow.screen === 'cartoon') return;
     e.preventDefault();
     if (e.repeat) return;
     if (scr) { const f = scr.spec.back && scr.spec.acts[scr.spec.back]; if (f) { UiSounds.play('tap'); f.call(scr, null); } return; }
