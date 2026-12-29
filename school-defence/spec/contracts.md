@@ -128,6 +128,8 @@ Art.icon(ctx, id, size)     // any post, zombie, boss, teacher, upgrade id and: 
 Art.iconEl(id, size) → a <canvas> element with it, sharp at the device's pixel ratio
 ```
 
+As built in 1b: crowds are drawn from kept frames with `Art.fast.zombie / post / barricade / shot` (the same arguments; `Art.fast.warm(list, ms)` prepares them while the player reads the briefing or builds) — drawing 40 zombies directly costs 13–16 ms, from the cache under 3. The feet line of a lane is `0.86` of its height. `Art.zombie` lifts the figure by `y` itself and leaves the shadow on the ground: the caller does not move it. `Art.school(ctx, w, h, o)`: `w` is the x of cell 0, `h` the canvas height, `o` also has `y0`, `cell`, `rain`; `Art.schoolSpot(w, h, o)` gives the hero's place and scale. A barricade is drawn at x = 0 on the feet line. `aim` is in radians, positive down. `flags.door` 0–1 opens the bus's door. More icons: `heartEmpty`, `starEmpty`, `boy`, `girl`.
+
 ## Render (`render/`)
 
 ```js

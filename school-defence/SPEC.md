@@ -356,6 +356,7 @@ Each shows a banner and marks the day as cheated (no stars saved, the next day n
 ## Testing
 
 - **The rules run without a screen** (`sim/` does not draw): `tools/day-bot.js` plays a day in Node with a policy and prints the result — *nothing* (builds nothing: must lose every day from day 2), *simple* (the cheapest shooters, lane by lane: must win days 1–10 on Easy), *good* (walls, mixed posts, teachers on packs, stones on the nearest zombie: must win every day on Medium with the stars a player has by then). Run for all 30 days after every change to the numbers.
+- **The look:** `tools/art-sheet.html` (opened from `file://`) draws every figure in every act and level and a battle frame; `node --experimental-websocket tools/cdp.js school-defence/tools/art-shots.js <out-dir>` takes the pictures, checks that no figure throws or changes the context and measures 40 zombies and 25 posts. Run after every change in `art/`.
 - In the browser (`tools/cdp.js`): `startDay(n, difficulty)` starts a day; `Shift+9` opens everything.
 
 ## Files
@@ -389,11 +390,19 @@ school-defence/
 │   ├── school.js       barricades, repairs, lives
 │   ├── weather.js      rain, puddles, light at night
 │   └── progress.js     stars, upgrades, what is open
-├── art/                the school, the hero, the pupils and posts, the zombies, the bosses, the teachers
+├── art/                pure drawing, the style and how to add a figure: the head of style.js
+│   ├── style.js        the palette, the ink outline, the shading, the shared pieces (Art.kit)
+│   ├── body.js         legs, arms, steps: every figure on two legs
+│   ├── yard.js, school.js      the yard, the gate, the street; the school, its roof, the barricades
+│   ├── people.js       the pupils, the hero, the teachers
+│   ├── posts.js        the posts at their levels
+│   ├── zombie-face.js, zombies.js, zombie-moves.js, bosses.js      faces and what circles over them; looks; moves and gags; bosses
+│   ├── shots.js, icons.js      what flies and lies on the ground; the pictures of the interface
+│   └── sprites.js      Art.fast: the crowd drawn from kept frames (last)
 ├── render/             the field, the light, effects
 ├── ui/                 hud, bottom bar, post card, screens (start, calendar, briefing, results,
 │                       upgrades, cards, ending), hints, sounds
-├── tools/              day-bot.js, showcase-slides.js
+├── tools/              day-bot.js, art-sheet.html / .js / .css, art-shots.js, showcase-slides.js
 └── READMEs, icons, manifest.webmanifest, sw.js, update.js, screenshot.png, docs/showcase.gif
 ```
 
