@@ -215,6 +215,7 @@ function trySlip(z) {
   GameEvents.emit('slip', { z });
   const back = postStats(floor.kind, floor.level, floor.mastery).slideBack;
   if (back) pushZombie(z, back);
+  damageZombie(z, SLIP_HIT, 'heavy', false);
 }
 function isRunning(z) { return !!z.def.runs && z.speed >= z.baseSpeed && !isFlying(z); }
 

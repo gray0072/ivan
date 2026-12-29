@@ -29,7 +29,7 @@ const Dom = {
   toggles: (act, list, now, cls = '') => '<div class="toggles ' + cls + '" role="group">' + list.map(([v, label]) => Dom.btn(act, label, { arg: v, pressed: v === now, cls: 'tog' })).join('') + '</div>',
   difficulty: () => Dom.toggles('difficulty', [['easy', tr('Easy')], ['medium', tr('Medium')], ['hard', tr('Hard')]], Prefs.difficulty, 'diff'),
   difficultyLine: () => ({
-    easy: tr('Fewer and weaker zombies, more lives, stones stop them for longer.'),
+    easy: tr('Fewer zombies, more lives and parts, stones stop them for longer.'),
     medium: tr('The town as it is: no gifts, no mercy.'),
     hard: tr('More and tougher zombies, fewer lives, and the first wave does not wait.')
   }[Prefs.difficulty]),

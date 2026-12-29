@@ -160,7 +160,20 @@ module.exports = ({ ok, near, got, events, yard, put, run, until, place, scene }
     S.queue = []; S.waves = 3; S.phase = 'break'; S.breakLeft = 10; run(1); near(S.breakLeft, 10 - CROWD_CLOCK, 'the clock of the break is slow', 0.05); S.zombies = []; run(1); near(S.breakLeft, 9 - CROWD_CLOCK, 'and runs again', 0.05);
     yard('an empty yard', 20); S.queue = [{ kind: 'walker', lane: 2, t: S.time + FAR, wave: 1 }, { kind: 'walker', lane: 2, t: S.time + FAR + 2, wave: 1 }]; run(INCOMING_TIME + 0.2); ok(S.zombies.length === 1 && Math.abs(S.queue[0].t - S.time - 2) < 0.3, 'the next ones hurry');
   }
-  yard('slam', 20); { const z = put('walker', 2, 0.1), next = put('walker', 2, 1), boss = put('strongman', 2, 3); S.barricades[2].hp = 0; S.barricades[2].broken = true; const parts = S.parts; until(() => z.gone); ok(S.parts === parts + SLAM_PARTS, 'everybody empties their pockets'); near(next.hpMax - next.hp, next.hpMax * SLAM_HIT, 'the others are hit'); ok(boss.hp === boss.hpMax, 'not a boss'); }
+  yard('slam', 20); { const z = put('walker', 2, 0.1), next = put('walker', 2, 1), boss = put('strongman', 2, 3); S.barricades[2].hp = 0; S.barricades[2].broken = true; const parts = S.parts; until(() => z.gone); ok(S.parts >= parts + SLAM_PARTS + 20 * SLAM_PARTS_DAY, 'everybody empties their pockets, more on late days'); ok(zombieOut(next), 'the lane falls asleep'); ok(boss.hp === boss.hpMax, 'not a boss'); }
+  yard('slam later', 20); { S.lives = S.livesMax - S.diff.slamFull - 1; const next = put('walker', 2, 1); slamDoor(2); near(next.hpMax - next.hp, next.hpMax * SLAM_LATER, 'after a few of them the others are only hit', 1); }
   yard('a fallen post', 20, { loadout: { posts: ['chalk'] } }); { const p = build('chalk', 2, 2).post, parts = S.parts; damagePost(p, 1e6); near(S.parts - parts, Math.round(POSTS.chalk.price * FALL_SHARE), 'returns a part of its price'); near(got('postFall')[0].d.parts, S.parts - parts, 'and it is told'); }
+  scene('the card of the day'); {
+    // a pack in one lane against a few posts: what the new card stops, more throwers do not
+    const pack = (day, kind, n, gap, posts) => {
+      DAYS[99] = Object.assign({}, DAYS[day], { waves: [[waveGroup(kind, n, [2], 1, gap)]], parts: 0, blocked: [], prebuilt: posts.map(([k, col]) => [k, 2, col, 1]), tough: 1, strong: 0, slam: undefined });
+      startDay(99, { difficulty: 'medium', seed: 1, loadout: { posts: ['chalk', 'desk', 'soap'] } }); startWaves(); until(() => S.result, 200);
+      const lost = S.livesMax - S.lives; delete DAYS[99]; return lost;
+    };
+    const chalk = (...cols) => cols.map((col) => ['chalk', col]);
+    ok(pack(3, 'runner', 8, 0.6, chalk(1, 2, 3)) > 0 && pack(3, 'runner', 8, 0.6, [...chalk(1, 2), ['desk', 4]]) === 0, 'day 3: a wall stops a pack of runners, one more thrower does not');
+    ok(pack(8, 'runner', 10, 0.35, chalk(0, 1, 2, 3, 4)) > 0 && pack(8, 'runner', 10, 0.35, [...chalk(1, 2), ['soap', 5], ['soap', 6]]) === 0, 'day 8: soap stops runners, three more throwers do not');
+    ok(pack(8, 'jumper', 9, 0.4, chalk(0, 1, 2, 3, 4)) > 0 && pack(8, 'jumper', 9, 0.4, [...chalk(1, 2), ['soap', 5], ['soap', 6]]) === 0, 'day 8: and jumpers');
+  }
   scene('fewer and stronger'); { startDay(20, { difficulty: 'medium' }); const k = DAYS[20].strong, z = spawnZombie('walker', 2, 6, 1), b = spawnZombie('digger', 2, 8, 1); near(z.hpMax, Math.round(ZOMBIES.walker.hp * S.tough * k), 'more health'); near(z.parts, Math.round(ZOMBIES.walker.parts * k), 'more parts'); near(b.hpMax, Math.round(ZOMBIES.digger.hp * S.tough), 'not the boss'); }
 };

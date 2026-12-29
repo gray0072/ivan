@@ -96,7 +96,7 @@ En gång i veckan ändras reglerna: en dag kastar föräldrarna gratis lådor ö
 
 Välj på startskärmen eller efter en dag; valet sparas. De 30 dagarna är samma kampanj på alla tre, och kalendern visar en medalj för den svåraste nivå du har klarat dagen på.
 
-- **Lätt** — färre och svagare zombier, flest liv, fler delar från början, en sten stoppar längre, och barrikaderna lagas delvis av sig själva mellan vågorna.
+- **Lätt** — färre zombier, flest liv, fler delar från början, en sten stoppar längre, och barrikaderna lagas delvis av sig själva mellan vågorna.
 - **Medel** — stan som den är. Lite gratis lagning, sedan får det räcka.
 - **Svårt** — fler och tåligare zombier, minst antal liv, färre delar, en sten stoppar kortare, ingen gratis lagning, och den första vågen väntar inte på dig.
 

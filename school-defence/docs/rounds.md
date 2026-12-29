@@ -18,7 +18,7 @@ Goal: a child of 8–12 plays all 30 days with pleasure and shows the game to a 
 
 | Finding (playtest 1: days 1–6 at a52572ba, before the range of shooters) | Criterion | State |
 |---|---|---|
-| Easy has no danger for six days: 3 stars without stones, walls or upgrades | 1 | 3c |
+| Easy has no danger for six days: 3 stars without stones, walls or upgrades | 1 | done in 3c |
 | A tap on a zombie in a broken door buys a repair for 100 parts: the button lies on the zombie | 2 | done in 5a |
 | The top lane is cut by the HUD: heads and health bars are not seen | 2 | done in 5a |
 | Banners and hints cover the lane they are about | 2 | done in 5a |
@@ -42,5 +42,7 @@ Not to be lost (the same playtest): the humour, the look and the intro, the gent
 | N | Changed | Before → after | Accepted |
 |---|---|---|---|
 | 1 | Clarity (5a): 15 findings of playtest 1 | a tap on a zombie at the door bought a repair → always throws a stone; banners and hints covered lanes → 0 (`play-check` watches it) | yes; the next blind playtest judges |
+| 2 | Balance (3c), the *human* bot | Medium 86 → 93 % won, days of 6–9 and 11 min → 153 min for all 30 (day 30: 7.2), no single post wins (3 days at the edge), Easy without danger → danger in half of the games | yes; not met: Medium is safe on 18 days |
+| 3 | Texts read (5b) | Russian 67 and Swedish 110 lines corrected | yes; a native Swede has not read them |
 
 ## Tried and rejected

@@ -17,10 +17,12 @@ const THROUGH_X = -0.35;         // past this it is in the school
 const SIM_DT = 1 / 30;           // a step of the sim, s
 const KO_TIME = 1.2;             // a knocked-out zombie stays this long for the drawing, s
 const INCOMING_TIME = 3;         // a zombie's shadow shows at the gate this long before it enters, s
-const WAVE_BREAK = 15;           // the break after a wave's last zombie entered, s
-const CROWD = 10;                // with more zombies than this in the yard …
-const CROWD_CLOCK = 0.3;         // … the clock of a break runs this many times as fast
-const CROWD_MAX = 40;            // … and with this many the next ones wait outside the gate
+const WAVE_BREAK = 12;           // the break after a wave's last zombie entered, s
+const CROWD = 12;                // with more zombies than this in the yard …
+const CROWD_CLOCK = 0.7;         // … the clock of a break runs this many times as fast
+const CROWD_MAX = 38;            // … and with this many the next ones wait outside the gate
+const CROWD_MAX_EARLY = 28;      // … on days 1–14 with this many
+const CROWD_EARLY_DAYS = 14;
 
 // ── parts ──
 const EARLY_BONUS = 2;           // parts for each second of a break given up by "Next wave now"
@@ -31,9 +33,12 @@ const REPAIR_HP = 4;             // health of a barricade repaired for one part
 const REBUILD_FACTOR = 2;        // a broken barricade costs this many times more
 const BARRICADE_HP = 200;        // without upgrades
 const SLAM_PUSH = 4;             // a zombie got in: the door is slammed, the others in its lane fly back this many cells
-const SLAM_REACH = 6;            // … those nearer than this many cells
-const SLAM_HIT = 0.5;            // … and lose this share of their whole health
-const SLAM_PARTS = 40;           // … and everybody empties their pockets: parts for the next minutes
+const SLAM_REACH = 9;            // … those nearer than this many cells
+const SLAM_HIT = 1;              // … and lose this share of their whole health: the lane falls asleep, the bosses do not (the first
+                                 // `slamFull` times in a day, see DIFFICULTY)
+const SLAM_LATER = 0.6;          // … later only this share: the hinges are tired
+const SLAM_PARTS = 40;           // … and everybody empties their pockets: parts for the next minutes,
+const SLAM_PARTS_DAY = 4;        //     this many more for each day (the posts of the last weeks cost more)
 const SLAM_BARRICADE = 1;        // … and a cupboard is pushed in front of the door: this share of the barricade is back
 
 // ── the hero ──
@@ -50,7 +55,7 @@ const RICOCHET_FLIGHT = 0.15;    // s of the bounce to the next zombie
 const TAP_RADIUS = 28;           // CSS px around a zombie in which a tap counts
 
 // ── posts and hits ──
-const LIGHT_VS_ARMOUR = 0.3;     // light hits on armour
+const LIGHT_VS_ARMOUR = 0.25;    // light hits on armour
 const SHOT_SPEED = 9;            // cells a second of a straight shot
 const SHOT_HIT = 0.3;            // cells: a straight shot hits a zombie this near
 const SPLASH_EDGE = 0.5;         // a splash does this share to those further than half of its radius from the middle
@@ -58,9 +63,10 @@ const LOB_TIME = 0.9;            // s a lobbed shot is in the air
 const DROP_TIME = 0.45;          // s a book falls
 const AREA_LANE = 0.75;          // a lane counts as this many cells in a round area
 const WET_TIME = 5;              // s a splashed zombie stays wet
-const SLIP_TIME = 1.5;           // s a slip lasts
+const SLIP_TIME = 2.5;           // s a slip lasts
+const SLIP_HIT = 45;             // heavy damage of the fall
 const LEVEL_PRICE = [0, 0.6, 1]; // of the post's price: level 2, level 3
-const MASTERY_PRICE = 1.5;       // of the post's price
+const MASTERY_PRICE = 1.2;       // of the post's price
 const PUSH_IMMUNE = 10;          // s after a wave of the School Band in which the zombie holds its ears: no push, no stun by a band
 const DRONE_SPEED = 3.5;         // cells (and lanes) a second of a drone
 const DRONE_NEAR = 0.35;         // cells: near enough to drop a bag
@@ -110,11 +116,12 @@ const CHEAT_PARTS = 500;
 
 // ── difficulty ──
 // hp: the zombies' health, count: how many come in a wave, parts: the starting parts, stumble: s,
-// freeRepair: the share of a barricade repaired in a break, firstWave: s until it comes by itself (0: it waits)
+// freeRepair: the share of a barricade repaired in a break, firstWave: s until it comes by itself (0: it waits),
+// slamParts: the parts that a lost life brings, times this
 const DIFFICULTY = {
-  easy:   { hp: 0.8,  count: 0.85, lives: 10, parts: 1.2, stumble: 1.5, freeRepair: 0.3, firstWave: 0 },
-  medium: { hp: 1,    count: 1,    lives: 7,  parts: 1,   stumble: 1,   freeRepair: 0.1, firstWave: 0 },
-  hard:   { hp: 1.4, count: 1.12, lives: 5,  parts: 0.9, stumble: 0.8, freeRepair: 0,   firstWave: 30 }
+  easy:   { hp: 1,    count: 0.85, lives: 10, parts: 1.2, stumble: 1.5, freeRepair: 0.3, firstWave: 0,  slamParts: 3, slamFull: 8 },
+  medium: { hp: 1,    count: 1,    lives: 7,  parts: 1,   stumble: 1,   freeRepair: 0.1, firstWave: 0,  slamParts: 1, slamFull: 3 },
+  hard:   { hp: 1.3, count: 1.12, lives: 5,  parts: 0.9, stumble: 0.8, freeRepair: 0,   firstWave: 30, slamParts: 1, slamFull: 3 }
 };
 
 // ── interface ──

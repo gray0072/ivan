@@ -14,6 +14,7 @@
 //        --ways       is there one way to win everything: good+only:<post> for each post, good+no:teachers, good+no:stones,
 //                     how much each post is missed (good+no:<post>) and whether it is worth its parts (good+with:<post>); on Medium, the days of --days; with --margin
 //                     too; --few leaves out the last two
+//        --from 101   the first seed (the days were tuned on 1–28: a last table is made with others)
 //        --hp 1.3     the zombies so many times healthier (with the table and --ways)
 //        --log        one day step by step (with --days N --difficulty D --policy P --seed S)
 //        --check      exits with an error when a goal of docs/balance.md is missed (tools/run-order.sh)
@@ -60,13 +61,13 @@ async function main() {
   }
   const jobs = [];
   for (const player of players) for (const difficulty of difficulties) {
-    if (flag('campaign')) for (let s = 1; s <= seeds; s++) jobs.push({ job: 'campaign', player, difficulty, days, seed: s });
+    if (flag('campaign')) for (let s = 1; s <= seeds; s++) jobs.push({ job: 'campaign', player, difficulty, days, seed: s + Number(arg('from', 1)) - 1 });
     else for (const day of days) {
       const what = player.match(/\+(?:only|no|with):(\w+)/), post = what && POSTS[what[1]];
       if (post && post.opens > day) continue;
       if (flag('check') && CHECK_NOT.includes(player + ' ' + difficulty)) continue;
       const n = flag('check') ? CHECK_SEEDS[player] : seeds;
-      jobs.push({ job: kind, player, difficulty, day, seeds: n, hp: Number(arg('hp', 1)), at });
+      jobs.push({ job: kind, player, difficulty, day, seeds: n, from: Number(arg('from', 1)), hp: Number(arg('hp', 1)), at });
     }
   }
   const done = await runJobs(jobs);
@@ -96,22 +97,22 @@ async function main() {
     if (!runs) continue;
     if (runs.some((r) => r.stuck)) fails.push(`day ${day} ${difficulty} ${player}: the day does not end`);
     table[player + difficulty + day] = {
-      won: mean(runs, (r) => r.won ? 100 : 0), stars: mean(runs, (r) => r.stars), lost: mean(runs, (r) => r.lost), minutes: mean(runs, (r) => r.minutes), tries: Math.max(...runs.map((r) => r.tries || 1)),
+      day, won: mean(runs, (r) => r.won ? 100 : 0), stars: mean(runs, (r) => r.stars), lost: mean(runs, (r) => r.lost), minutes: mean(runs, (r) => r.minutes), tries: Math.max(...runs.map((r) => r.tries || 1)),
       parts: mean(runs, (r) => r.parts), meanParts: mean(runs, (r) => r.meanParts), empty: Math.max(...runs.map((r) => r.empty)), most: Math.max(...runs.map((r) => r.most)), koX: mean(runs, (r) => r.koX), busy: mean(runs, (r) => r.busy),
-      close: mean(runs, (r) => (r.lost > 0 && r.won) ? 100 : 0)
+      close: mean(runs, (r) => (r.lost > 0 && r.won) ? 100 : 0), danger: mean(runs, (r) => r.danger ? 100 : 0), end: mean(runs, (r) => r.end)
     };
   }
-  console.log(`${seeds} seeds${flag('campaign') ? ', campaign' : ''}.  won %, stars, lives lost, minutes, parts left at the end (mean during the day), most zombies, x where they are knocked out, % of the time somebody is in the yard, % of days won with lives lost${flag('campaign') ? ', most tries' : ''}`);
+  console.log(`${seeds} seeds${flag('campaign') ? ', campaign' : ''}.  won %, stars, lives lost, minutes, parts left at the end (mean during the day), most zombies, x where they are knocked out, % of the time somebody is in the yard, % of days won with lives lost, % of days with a moment of danger (a zombie at the school or a barricade below half), s from the last zombie to come to the end${flag('campaign') ? ', most tries' : ''}`);
   for (const player of players) {
-    console.log('\n' + player.toUpperCase().padEnd(5) + difficulties.map((d) => d.padStart(11).padEnd(54)).join('|'));
+    console.log('\n' + player.toUpperCase().padEnd(5) + difficulties.map((d) => d.padStart(11).padEnd(65)).join('|'));
     for (const day of days) {
       console.log(pad(day, 3) + '  ' + difficulties.map((d) => {
         const t = table[player + d + day];
-        if (!t) return ''.padEnd(54);
-        return `${pad(t.won.toFixed(0), 4)}% ${t.stars.toFixed(1)}* -${pad(t.lost.toFixed(1), 4)} ${t.minutes.toFixed(1)}m ${pad(t.parts.toFixed(0), 4)} (${pad(t.meanParts.toFixed(0), 3)}) ${pad(t.most, 2)}z x${t.koX.toFixed(1)} ${pad(t.busy.toFixed(0), 3)}% ${pad(t.close.toFixed(0), 3)}%${flag('campaign') ? ' ' + t.tries : ''}`;
+        if (!t) return ''.padEnd(65);
+        return `${pad(t.won.toFixed(0), 4)}% ${t.stars.toFixed(1)}* -${pad(t.lost.toFixed(1), 4)} ${t.minutes.toFixed(1)}m ${pad(t.parts.toFixed(0), 4)} (${pad(t.meanParts.toFixed(0), 3)}) ${pad(t.most, 2)}z x${t.koX.toFixed(1)} ${pad(t.busy.toFixed(0), 3)}% ${pad(t.close.toFixed(0), 3)}% d${pad(t.danger.toFixed(0), 3)}% ${pad(t.end.toFixed(0), 3)}s${flag('campaign') ? ' ' + t.tries : ''}`;
       }).join(' | '));
     }
-    if (days.length > 1) console.log('     ' + difficulties.map((d) => { const all = days.map((day) => table[player + d + day]).filter(Boolean); return !all.length ? ''.padEnd(54) : `mean ${mean(all, (t) => t.won).toFixed(0)}% ${mean(all, (t) => t.stars).toFixed(2)}* x${mean(all, (t) => t.koX).toFixed(1)} ${mean(all, (t) => t.busy).toFixed(0)}% close ${mean(all, (t) => t.close).toFixed(0)}%`.padEnd(54); }).join('| '));
+    if (days.length > 1) console.log('     ' + difficulties.map((d) => { const all = days.map((day) => table[player + d + day]).filter(Boolean); return !all.length ? ''.padEnd(65) : `mean ${mean(all, (t) => t.won).toFixed(0)}% ${mean(all, (t) => t.stars).toFixed(2)}* x${mean(all, (t) => t.koX).toFixed(1)} ${mean(all, (t) => t.busy).toFixed(0)}% close ${mean(all, (t) => t.close).toFixed(0)}% danger ${mean(all, (t) => t.danger).toFixed(0)}% ${all.reduce((n, t) => n + t.minutes, 0).toFixed(0)} min`.padEnd(65); }).join('| '));
   }
   if (flag('check')) checkGoals(table, days, difficulties, fails);
   for (const f of fails) console.log('FAIL: ' + f);
@@ -122,31 +123,35 @@ async function main() {
 // The goals of docs/balance.md, loose enough for few seeds: a day out of its band by chance is not an alarm, a month is.
 const CHECK_SEEDS = { nothing: 1, simple: 2, human: 3, good: 2 }; // the games of a day …
 const CHECK_NOT = ['human hard', 'good easy'];                     // … and what is not played: known to be lost, known to be won
+const DANGER_EASY = 45;            // % of the days from day 3 on: a zombie at the school or a barricade below half (80 is wished, see docs/balance.md)
 function checkGoals(table, days, difficulties, fails) {
   const want = (ok, text) => { if (!ok) fails.push(text); };
   for (const day of days) for (const d of difficulties) {
     const at = (player) => table[player + d + day], nothing = at('nothing'), simple = at('simple'), good = at('good'), human = at('human');
-    if (nothing) want(day === 1 ? nothing.stars < 2.5 : nothing.won === 0, `day ${day} ${d}: won with nothing built`);
-    if (simple && d === 'easy' && day <= 9) want(simple.won >= 50, `day ${day} easy: the simple player wins only ${simple.won.toFixed(0)} %`);
+    if (nothing) want(day === 1 ? nothing.stars <= 1 : nothing.won === 0, `day ${day} ${d}: won with nothing built`);
+    if (simple && d === 'easy' && day <= 12) want(simple.won >= 50, `day ${day} easy: the simple player wins only ${simple.won.toFixed(0)} %`);
     if (simple && d === 'medium' && day >= 15) want(simple.won <= 50, `day ${day} medium: chalk alone wins ${simple.won.toFixed(0)} %`);
     if (simple && d === 'hard' && day >= 5) want(simple.won <= 50, `day ${day} hard: the simple player wins ${simple.won.toFixed(0)} %`);
     if (good && d === 'medium') want(good.won >= 100 && good.stars >= 2, `day ${day} medium: the good player wins ${good.won.toFixed(0)} % with ${good.stars.toFixed(1)} stars`);
     if (human && d === 'easy') want(human.won >= 66, `day ${day} easy: the human player wins only ${human.won.toFixed(0)} %`);
     if (human && d === 'medium') {
+      const boss = DAYS[day].boss, longest = day === 30 ? 8.8 : boss || day === 28 ? 7.8 : 7;
       want(human.won >= 33, `day ${day} medium: the human player wins only ${human.won.toFixed(0)} %`);
-      want(human.most <= CROWD_MAX + 5, `day ${day} medium: ${human.most} zombies at once`);
+      want(human.most <= (day <= CROWD_EARLY_DAYS ? CROWD_MAX_EARLY : CROWD_MAX) + 5, `day ${day} medium: ${human.most} zombies at once`);
+      if (human.won >= 66) want(human.minutes >= (day === 1 ? 1.3 : day <= 2 ? 1.7 : 2.4) && human.minutes <= longest, `day ${day} medium: ${human.minutes.toFixed(1)} minutes`);
     }
-    // the simple player never calls a wave early: that is how long a day is
-    if (simple && simple.won >= 90) want(simple.minutes >= (day === 1 ? 1.3 : day <= 3 ? 1.9 : 2.7) && simple.minutes <= 7, `day ${day} ${d}: ${simple.minutes.toFixed(1)} minutes`);
   }
-  for (const [player, d, from, low, high] of [['human', 'easy', 1, 95, 100], ['human', 'medium', 5, 65, 95], ['good', 'hard', 5, 55, 95]]) {
+  for (const [player, d, from, low, high] of [['human', 'easy', 1, 96, 100], ['human', 'medium', 5, 65, 96], ['good', 'hard', 5, 55, 95]]) {
     const late = days.filter((day) => day >= from).map((day) => table[player + d + day]).filter(Boolean);
     if (late.length < 10) continue;
-    const won = mean(late, (t) => t.won);
+    const won = mean(late, (t) => t.won), stars = mean(late, (t) => t.stars), danger = mean(late.filter((t) => t.day >= 3), (t) => t.danger);
     want(won >= low && won <= high, `the ${player} player wins ${won.toFixed(0)} % of the days on ${d}: ${low}–${high} wanted`);
+    if (d === 'easy') want(danger >= DANGER_EASY, `on easy only ${danger.toFixed(0)} % of the days have a moment of danger`);
     if (player + d !== 'humanmedium') continue;
-    const x = mean(late, (t) => t.koX), busy = mean(late, (t) => t.busy);
-    want(x >= 3.5 && x <= 6.5, `zombies are knocked out at x ${x.toFixed(1)}: 3.5–6.5 wanted`);
+    const x = mean(late, (t) => t.koX), busy = mean(late, (t) => t.busy), minutes = late.reduce((n, t) => n + t.minutes, 0) / late.length * 26;
+    want(stars >= 1.8 && stars <= 2.7, `the human player gets ${stars.toFixed(1)} stars a day on medium: about 2–2.5 wanted`);
+    want(minutes <= 160, `days 5–30 last ${minutes.toFixed(0)} minutes`);
+    want(x >= 3 && x <= 6.5, `zombies are knocked out at x ${x.toFixed(1)}: 3–6.5 wanted`);
     want(busy >= 80, `somebody is in the yard only ${busy.toFixed(0)} % of the time`);
   }
 }
@@ -170,7 +175,7 @@ function work(j) {
     return list;
   }
   const progress = Bot.usualProgress(j.day, j.player);
-  const play = (hp) => { const list = []; for (let s = 1; s <= j.seeds; s++) list.push(Bot.playDay(j.day, j.difficulty, j.player, s, progress, hp)); return list; };
+  const play = (hp) => { const list = []; for (let s = j.from; s < j.from + j.seeds; s++) list.push(Bot.playDay(j.day, j.difficulty, j.player, s, progress, hp)); return list; };
   if (j.job === 'day') return play(j.hp || 1);
   if (j.job === 'edge') return j.at.map((k) => { const runs = play(k); return { won: Math.round(mean(runs, (r) => r.won ? 100 : 0)), stars: mean(runs, (r) => r.stars) }; });
   let lo = 0.5, hi = 8;

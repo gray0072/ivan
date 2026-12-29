@@ -15,7 +15,7 @@ const TEXT_RU = {
   "Easy": "Легко", // context: a difficulty level
   "Medium": "Средне", // context: a difficulty level
   "Hard": "Сложно", // context: a difficulty level
-  "Fewer and weaker zombies, more lives, stones stop them for longer.": "Меньше зомби, и они слабее, больше жизней, камень останавливает дольше.",
+  "Fewer zombies, more lives and parts, stones stop them for longer.": "Меньше зомби, больше жизней и деталей, камень останавливает дольше.",
   "The town as it is: no gifts, no mercy.": "Город как есть: без подарков и поблажек.",
   "More and tougher zombies, fewer lives, and the first wave does not wait.": "Больше зомби, и они крепче, меньше жизней, первая волна не ждёт.",
   "Sound": "Звук",
@@ -171,7 +171,7 @@ const TEXT_RU = {
   "Desk Wall": "Стена из парт",
   "Blocks the lane. Does not shoot. The chewing gum under it holds everything together.": "Перекрывает дорожку. Не стреляет. Держится на жвачке, приклеенной снизу.",
   "Lockers": "Шкафчики", // context: school lockers: a mastery of the Desk Wall and an upgrade of the barricades
-  "Three times the health, too tall to jump over, stops a cart.": "Гораздо больше здоровья, не перепрыгнуть, останавливает тележку.",
+  "Twice the health, too tall to jump over, stops a cart.": "Вдвое больше здоровья, не перепрыгнуть, останавливает тележку.",
   "Springboard": "Трамплин",
   "Throws the zombie that bangs on it far back.": "Далеко отбрасывает зомби, который по нему колотит.",
   "Water Balloon Catapult": "Катапульта с шариками",

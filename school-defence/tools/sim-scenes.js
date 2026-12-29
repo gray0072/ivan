@@ -74,7 +74,7 @@ module.exports = ({ ok, near, got, events, yard, put, run, until, place, scene }
     const z = put('walker', 2, 1), b = S.barricades[2]; until(() => z.act === 'bang'); near(z.x, BARRICADE_X, 'it stops at the barricade');
     until(() => b.broken); ok(got('barricadeBreak').length === 1, 'the barricade breaks'); const lives = S.lives; until(() => z.gone); ok(S.lives === lives - 1 && got('through').length === 1 && S.stats.through[2] === 1, 'a life is lost');
     ok(got('slam').length === 1 && !b.broken && b.hp === b.hpMax * SLAM_BARRICADE, 'the door is slammed, the barricade stands again');
-    const next = put('walker', 2, 0.5), far = put('walker', 2, 8), side = put('walker', 1, 0.5); slamDoor(2); near(next.x, 0.5 + SLAM_PUSH, 'the others fly back'); ok(far.x === 8 && side.x === 0.5, 'only those near, only in that lane'); S.zombies = [];
+    const next = put('walker', 2, 0.5), far = put('walker', 2, SLAM_REACH + 0.5), side = put('walker', 1, 0.5); slamDoor(2); near(next.x, 0.5 + SLAM_PUSH, 'the others fly back'); ok(far.x === SLAM_REACH + 0.5 && side.x === 0.5, 'only those near, only in that lane'); S.zombies = [];
     b.hp = 0; b.broken = true;
     near(repairPrice(2), Math.ceil(b.hpMax / REPAIR_HP * REBUILD_FACTOR), 'a broken one costs twice'); S.parts = 10; const r = repair(2); ok(r.ok && r.spent === 10 && !b.broken && S.parts === 0, 'repairs what the parts allow'); ok(!repair(2).ok, 'no parts, no repair');
     ok(S.stats.repairs === 1, 'counted');

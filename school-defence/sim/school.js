@@ -57,11 +57,12 @@ function slamDoor(lane) {
   const b = S.barricades[lane];
   b.hp = Math.max(b.hp, b.hpMax * SLAM_BARRICADE);
   b.broken = false;
+  const hit = S.def.slam || (S.livesMax - S.lives <= S.diff.slamFull ? SLAM_HIT : SLAM_LATER);
   GameEvents.emit('slam', { lane });
-  earnParts(SLAM_PARTS, lane, 0.5);
+  earnParts(Math.round((SLAM_PARTS + SLAM_PARTS_DAY * S.day) * S.diff.slamParts), lane, 0.5);
   for (const z of S.zombies.slice()) {
     if (zombieOut(z) || !inLane(z, lane) || z.x >= SLAM_REACH) continue;
     pushZombie(z, SLAM_PUSH);
-    if (SLAM_HIT && !z.boss) damageZombie(z, (z.hpMax + z.armourMax) * SLAM_HIT, 'heavy', false);
+    if (!z.boss) damageZombie(z, (z.hpMax + z.armourMax) * hit * 1.001, 'heavy', false);
   }
 }

@@ -84,9 +84,9 @@ Two animated stories drawn by code with the game's own figures (`ui/cartoon.js` 
 
 1. **Getting ready.** The day starts paused: the player builds with the starting parts for as long as they like. **Start the day** (or the first wave's timer on Hard) lets the zombies in.
 2. **Waves.** 3 waves on day 1, up to 10 on day 30. A wave is groups of zombies written by hand in `data/days.js` (kind, count, lanes, gaps). A zombie's lane is shown a moment before it enters (a shadow at the gate). There is always somebody in the yard and never too many: when it is empty the next one comes at once, with `CROWD_MAX` 40 in it the next ones wait outside. From day 4 most days have fewer zombies than their strength would need, each with more health and parts (`strong` in `data/days.js`); the health of a day grows with the posts (`tough`).
-3. **Breaks.** After a wave's last zombie enters, a break of `WAVE_BREAK` 15 s (9 on day 26). While more than `CROWD` 10 zombies are in the yard its clock runs at 0.3 of its speed: a player who falls behind gets time. **Next wave now** ends it and pays `EARLY_BONUS` 2 parts for each second left.
+3. **Breaks.** After a wave's last zombie enters, a break of `WAVE_BREAK` 12 s (9 on most days from day 23). The zombies of the wave are still in the yard then: one wave runs into the next. While more than `CROWD` 12 zombies are in the yard its clock runs at `CROWD_CLOCK` 0.7 of its speed: a player who falls behind gets time. **Next wave now** ends it and pays `EARLY_BONUS` 2 parts for each second left.
 4. **The last wave** is announced ("The last wave!"). A boss comes in it.
-5. **The end.** The day is won when the last wave is in and no zombie is left; it is lost when the lives reach 0. A day takes 3–6 minutes at × 1 in weeks 1–2, 6–9 in weeks 3–4, 11 on day 30.
+5. **The end.** The day is won when the last wave is in and no zombie is left; it is lost when the lives reach 0. A day takes 3–6 minutes at × 1: 2–3 on the first two, up to 6.5 with a boss, about 8 on day 30.
 
 The day is not saved in the middle: leaving it loses it.
 
@@ -119,7 +119,7 @@ Bought with stars, in this order (each needs the one before):
 
 A post takes one cell. To build: pick a card in the bottom bar, then tap a free cell (the cells where it can stand light up); a second tap on the card or Esc cancels (on days 1–2, `KEEP_PICK_DAYS`, a second tap keeps it). Zombies stop at a post and bang on it; at 0 health it falls, the pupil runs to the school and the cell is free again.
 
-**Kinds of hit:** *light* (chalk, tennis balls, the stone), *heavy* (books, a football), *splash* (balloons, foam, a burst), *zap* (the generator). Light hits do 0.3 of their damage to armour. Straight shots fly along the lane and hit the first zombie; lobbed ones fall from above. A splash does half to those further than half of its radius from the middle.
+**Kinds of hit:** *light* (chalk, tennis balls, the stone), *heavy* (books, a football), *splash* (balloons, foam, a burst), *zap* (the generator). Light hits do a quarter of their damage to armour (`LIGHT_VS_ARMOUR`). Straight shots fly along the lane and hit the first zombie; lobbed ones fall from above. A splash does half to those further than half of its radius from the middle.
 
 **The range** is counted in cells ahead of the post (`range` in `data/posts.js`; half a cell more with each level for the Chalk Thrower, the catapult, the Ball Launcher and the generator), and no post hits anybody beyond the last cell: zombies always cross a part of the yard. So a post further forward reaches further and stands in more danger. The hero's stone reaches everywhere.
 
@@ -127,29 +127,29 @@ A post that falls returns half of everything spent on it (`FALL_SHARE`): the pup
 
 | # | Post | Opens | Price | What it does (level 1) | Range | Health |
 |---|---|---|---|---|---|---|
-| 1 | **Chalk Thrower** | day 1 | 50 | A straight light shot at the first zombie in its lane: 20 damage every 1.8 s | 5 | 160 |
-| 2 | **Desk Wall** | day 3 | 40 | Blocks the lane. Does not shoot | — | 800 |
-| 3 | **Water Balloon Catapult** | after day 5 | 125 | A lobbed splash every 3 s: 26 damage within 1 cell (the lanes beside too). Hit zombies are **wet** for 5 s | 5 | 160 |
-| 4 | **Soapy Floor** | day 8 | 30 | A floor, not a block: zombies on it walk at 0.4 of their speed (0.3, 0.2 at levels 2 and 3); Runners, Jumpers and charging zombies slip (a stumble of 1.5 s, once each). Cannot be attacked | — | — |
-| 5 | **Ball Launcher** | day 11 | 100 | Tennis balls: 8 light damage, 3.5 a second. Good against the fast and the many | 4 | 160 |
-| 6 | **Book Tower** | day 13 | 150 | Drops an encyclopedia on a zombie ahead: 110 heavy damage every 3 s. A wall too, too tall to jump over | 3 | 260 |
-| 7 | **Static Generator** | day 16 | 175 | A zap every 2 s that jumps to 3 zombies within 2 cells, in any lane: 20, a fifth less with every jump, twice as much on a wet zombie. Lights the cells around it at night | 4 | 160 |
-| 8 | **School Band** | day 18 | 150 | Every 6 s a wave of sound in its lane and the two beside it: pushes back 1 cell, 15 damage. Whoever was pushed holds its ears for 10 s and cannot be pushed again | 3 | 160 |
-| 9 | **Drone Pad** | after day 21 | 200 | A drone flies over its lane and the two beside it and drops a water bag on the zombie nearest the school every 2 s: 60 damage. Hits Balloon zombies, passes signs | 6 | 160 |
-| 10 | **Foam Volcano** | day 24 | 175 | Soda and vinegar: a jet of foam that hits every zombie in it, 30 damage a second, and slows by 20 % | 3 | 160 |
+| 1 | **Chalk Thrower** | day 1 | 50 | A straight light shot at the first zombie in its lane: 20 damage every 1.8 s | 5 | 110 |
+| 2 | **Desk Wall** | day 3 | 30 | Blocks the lane. Does not shoot | — | 1 000 |
+| 3 | **Water Balloon Catapult** | after day 5 | 125 | A lobbed splash every 3 s: 26 damage within 1 cell (the lanes beside too). Hit zombies are **wet** for 5 s | 5 | 110 |
+| 4 | **Soapy Floor** | day 8 | 25 | A floor, not a block: zombies on it walk at 0.4 of their speed (0.3, 0.2 at levels 2 and 3); Runners, Jumpers and charging zombies slip (a stumble of 2.5 s and 45 damage, once each). Cannot be attacked | — | — |
+| 5 | **Ball Launcher** | day 11 | 100 | Tennis balls: 11 light damage, 3.5 a second. Good against the fast and the many | 4 | 110 |
+| 6 | **Book Tower** | day 13 | 130 | Drops an encyclopedia on a zombie ahead: 115 heavy damage every 3 s. A wall too, too tall to jump over | 4 | 200 |
+| 7 | **Static Generator** | day 16 | 150 | A zap every 2 s that jumps to 3 zombies within 2 cells, in any lane: 26, a fifth less with every jump, twice as much on a wet zombie. Lights the cells around it at night | 4 | 110 |
+| 8 | **School Band** | day 18 | 110 | Every 6 s a wave of sound in its lane and the two beside it: pushes back 1 cell, 16 damage. Whoever was pushed holds its ears for 10 s and cannot be pushed again | 3 | 110 |
+| 9 | **Drone Pad** | after day 21 | 150 | A drone flies over its lane and the two beside it and drops a water bag on the zombie nearest the school every 2 s: 75 damage. Hits Balloon zombies, passes signs | 6 | 110 |
+| 10 | **Foam Volcano** | day 24 | 160 | Soda and vinegar: a jet of foam that hits every zombie in it, 25 damage a second, and slows by 20 % | 3 | 110 |
 
 ### Levels and masteries
 
-A tap on a post opens its card. **Level 2** (from day 2, 60 % of the price) and **level 3** (from day 8, 100 % of the price) each add about half to its damage and health (a Desk Wall: 1 400, 2 400) and change its look. At level 3 the post takes **one of two masteries** (from day 16, 150 % of the price); the choice cannot be changed, only by selling the post. **Sell** returns 70 % of everything spent on it, times the share of health it has left (so selling is not a repair).
+A tap on a post opens its card. **Level 2** (from day 2, 60 % of the price) and **level 3** (from day 8, 100 % of the price) each add about half to its damage and health (a Desk Wall: 1 700, 2 800) and change its look. At level 3 the post takes **one of two masteries** (from day 16, 120 % of the price); the choice cannot be changed, only by selling the post. **Sell** returns 70 % of everything spent on it, times the share of health it has left (so selling is not a repair).
 
 | Post | Mastery A | Mastery B |
 |---|---|---|
 | Chalk Thrower | **Chalk storm** — twice as fast | **Eraser cloud** — every 4th shot is a dusty eraser: zombies in that cell cough and cannot bang for 3 s |
-| Desk Wall | **Lockers** — 6 000 health, too tall to jump over, stops a cart | **Springboard** — every 10 s throws the zombie banging on it back 3 cells |
-| Water Balloon Catapult | **Big bucket** — the splash reaches 1.4 cells | **Paint balloons** — painted zombies cannot see for 4 s: half speed, and a sign or a megaphone does not work |
+| Desk Wall | **Lockers** — 6 000 health, too tall to jump over, stops a cart | **Springboard** — 4 200 health, every 5 s throws the zombie banging on it back 3 cells |
+| Water Balloon Catapult | **Big bucket** — the splash reaches 1.3 cells | **Paint balloons** — painted zombies cannot see for 4 s: half speed, and a sign or a megaphone does not work |
 | Soapy Floor | **Long slide** — a zombie that slips slides back 2 cells | **Super glue** — holds one zombie for 4 s every 8 s; stops carts and charges |
 | Ball Launcher | **Football cannon** — every 3 s a football: 60 heavy damage and a push back of 1 cell | **Twin launcher** — shoots in the two lanes beside it too |
-| Book Tower | **Dictionary** — every 3rd book does 300 and breaks any armour whole | **Shelf drop** — a book hits every zombie within 2 cells ahead |
+| Book Tower | **Dictionary** — every 3rd book does 350 and breaks any armour whole | **Shelf drop** — a book hits every zombie within 2 cells ahead |
 | Static Generator | **Big coil** — the zap jumps to 6 zombies | **Magnet** — every 3 s pulls a bucket, a helmet or a sign off a zombie within 2 cells (of the Digger's bucket 250) |
 | School Band | **Tuba** — pushes back 2 cells | **Drums** — a stun of 1.5 s instead of the push, and posts within 1 cell shoot 20 % faster |
 | Drone Pad | **Second drone** | **Net** — every 8 s nets one zombie for 5 s (not a boss) |
@@ -161,11 +161,11 @@ Free abilities on a cooldown. Tap the teacher's button, then the place on the fi
 
 | # | Teacher | Opens | Ability | Cooldown |
 |---|---|---|---|---|
-| 1 | **Chemistry teacher** | day 4 | **Sticky solution** — a flask breaks into a puddle 1.5 cells around: zombies in it walk 60 % slower, for 8 s | 30 s |
+| 1 | **Chemistry teacher** | day 4 | **Sticky solution** — a flask breaks into a puddle 1.5 cells around: zombies in it walk 60 % slower, for 10 s | 30 s |
 | 2 | **Craft teacher** | after day 7 | **Quick repair** — pick a lane: its barricade and every post in it are whole again | 45 s |
-| 3 | **PE teacher** | after day 10 | **Burst ball** — a ball pumped too hard bursts where it lands: 80 damage and a stun of 3 s within 1.5 cells | 35 s |
-| 4 | **Cook** | after day 14 | **Soup pot** — a pot of soup on a cell: zombies within 3 cells in that lane and the two beside it hurry to it (four times as fast) and eat until the 6 s are over. Bosses do not care | 50 s |
-| 5 | **Physics teacher** | after day 20 | **Power surge** — posts within 1.5 cells work twice as fast for 8 s | 45 s |
+| 3 | **PE teacher** | after day 10 | **Burst ball** — a ball pumped too hard bursts where it lands: 120 damage and a stun of 3 s within 1.5 cells | 35 s |
+| 4 | **Cook** | after day 14 | **Soup pot** — a pot of soup on a cell: zombies within 3 cells in that lane and the two beside it hurry to it (four times as fast) and eat until the 6 s are over. Bosses do not care | 45 s |
+| 5 | **Physics teacher** | after day 20 | **Power surge** — posts within 1.5 cells work twice as fast for 10 s | 45 s |
 | 6 | **Head teacher** | after day 25 | **School bell** — every zombie on the field covers its ears: a stumble of 3 s and a step back of 1 cell | 90 s |
 
 Each teacher has two upgrades on the Upgrades board (2 and 3 stars): the first makes the ability bigger or longer (the puddle 2 cells, the repair also heals the two lanes beside by half, the ball stuns for 4.5 s, the soup holds for 9 s, the surge lasts 12 s, the bell pushes 2 cells), the second cuts the cooldown by 25 %.
@@ -173,7 +173,7 @@ Each teacher has two upgrades on the Upgrades board (2 and 3 stars): the first m
 ## The school
 
 - **A barricade** closes each lane at the school wall: `BARRICADE_HP` 200 (desks). Zombies stop at it and bang. A tap on its repair button, or on the damaged barricade itself where no zombie is, repairs it for `REPAIR_PRICE` 1 part per 4 health (the button shows the price and repairs as much as the parts allow). A broken barricade is rebuilt for twice that price.
-- **Lives.** A zombie that walks through a broken barricade gets into the school: one life is lost (a boss takes all of them), and the zombie is gone. Then **the door is slammed**: the other zombies in that lane nearer than `SLAM_REACH` 6 cells fly back `SLAM_PUSH` 4 cells and lose half of their health (`SLAM_HIT`; not a boss), everybody empties their pockets (`SLAM_PARTS` 40 parts) and the barricade is whole again (a cupboard in front of the door). So a broken lane costs lives one by one and leaves time to mend it. The lives are full again every day.
+- **Lives.** A zombie that walks through a broken barricade gets into the school: one life is lost (a boss takes all of them), and the zombie is gone. Then **the door is slammed**: the other zombies in that lane (`SLAM_REACH` 9 cells) fall asleep, not a boss; everybody empties their pockets (`SLAM_PARTS` 40 parts and `SLAM_PARTS_DAY` 4 more for each day: 44 on day 1, 160 on day 30; three times as many on Easy) and the barricade is whole again (a cupboard in front of the door). From the 4th life lost in a day on (the 9th on Easy; `slamFull` in `DIFFICULTY`) the others are only thrown back `SLAM_PUSH` 4 cells and lose 0.6 of their health (`SLAM_LATER`); on days 1–3 always, and only 0.3, 0.3 and 0.6 (`slam` in `data/days.js`), so that doing nothing is not enough. So a broken lane costs lives one by one and leaves time to mend it. The lives are full again every day.
 - **Fortifying** is done between days, with stars (below): stronger barricades, more lives, the caretaker's mop.
 
 ## Zombies
@@ -183,14 +183,14 @@ Speed is in cells a second. "Bang" is damage a second to a post or a barricade.
 | Zombie | From | Health | Speed | Bang | Parts | What is special | What stops it |
 |---|---|---|---|---|---|---|---|
 | **Walker** | day 1 | 100 | 0.20 | 20 | 5 | Nothing | Anything |
-| **Runner** (in a tracksuit) | day 3 | 70 | 0.45 | 30 | 5 | Fast; runs round posts, only a wall (Desk Wall, Book Tower) stops it | A wall, the stone, Soapy Floor, Ball Launcher |
-| **Bucket-head** | day 6 | 100 + 170 armour | 0.20 | 20 | 10 | A bucket on the head: light hits do 0.3 | Books, the catapult, the Magnet |
+| **Runner** (in a tracksuit) | day 3 | 70 | 0.45 | 15 | 5 | Fast; runs round posts, only a wall (Desk Wall, Book Tower) stops it | A wall, the stone, Soapy Floor, Ball Launcher |
+| **Bucket-head** | day 6 | 100 + 170 armour | 0.20 | 20 | 10 | A bucket on the head: light hits do 0.25 | Books, the catapult, the Magnet |
 | **Jumper** (with a pole) | day 8 | 110 | 0.35, then 0.20 | 20 | 8 | Jumps over the first post it meets | The stone (drops the pole), Soapy Floor, a tall post |
 | **Sign-bearer** | day 9 | 120 + a sign of 250 | 0.18 | 20 | 10 | A road sign in front stops straight shots (the whole damage goes to the sign) | Lobbed hits, the zap, the stone (lowers the sign) |
 | **Piggyback** | day 11 | 200, then 40 | 0.18, then 0.50 | 15, then 25 | 8 + 3 | Carries a small zombie that runs on (round posts, like a Runner) when the big one is knocked out | Splash knocks out both, the stone for the small one |
-| **Big Guy** | day 12 | 650 | 0.12 | 40 | 25 | Slow, strong; a splash does 0.4 | Books, a wall and many shooters, the solution |
+| **Big Guy** | day 12 | 650 | 0.12 | 40 | 25 | Slow, strong; a splash does 0.3, a book half as much again | Books, a wall and many shooters, the solution |
 | **Balloon zombie** | day 17 | 70 | 0.25 | 20 | 8 | Floats over posts, walls and floors; straight shots miss; lands inside the school | The stone (pops the balloon: it falls and walks), the zap, the drone |
-| **Rubber suit** | day 18 | 220 | 0.20 | 20 | 12 | Cannot be slowed or made wet, never slips; a zap and a splash do 0.3 | Plain damage: chalk, balls, books |
+| **Rubber suit** | day 18 | 220 | 0.20 | 20 | 12 | Cannot be slowed or made wet, never slips; a zap and a splash do 0.2 | Plain damage: chalk, balls, books |
 | **Shouter** (with a megaphone) | day 19 | 150 | 0.20 | 15 | 15 | Zombies within 1.5 cells walk 40 % faster | The stone (quiet for 4 s), knock it out first |
 | **Football player** | day 22 | 250 + 100 armour | 0.60, then 0.22 | 30 | 15 | Charges; the first thing it runs into takes 150 at once | The stone, Soapy Floor, Super glue (end the charge), a wall |
 | **Cart pusher** | day 23 | 200 + a cart of 300 | 0.25 | 20 | 18 | The cart takes straight shots, flattens the first post it reaches and is left behind; a barricade takes 100 | Lockers, Super glue, splash and zap past the cart |
@@ -202,11 +202,11 @@ A boss comes with the last wave of every fifth day. It has a health bar at the t
 | Day | Boss | Health | What it does | The lesson |
 |---|---|---|---|---|
 | 5 | **The Strongman** | 1 500 | Walks slowly down a lane; every 8 s lifts a dumbbell for 1.4 s and throws it at the nearest post in any lane (100 damage); a stone while it is up makes him drop it, the next one comes after 5 s | Put all the fire in one lane; walls and repairs |
-| 10 | **The School Bus** | 2 500 | Stops in the yard (column 8) across two lanes and lets out 4 zombies every 12 s; honks and moves to other lanes every 30 s (a stone while it honks makes it stay; next try after 15 s). After 100 s it loses patience and rolls slowly to the school, so the day always ends. At 0 the driver (a Big Guy) climbs out | Splash on a pack; a defence in every lane |
+| 10 | **The School Bus** | 2 500 | Stops in the yard (column 8) across two lanes and lets out 4 zombies every 12 s; honks and moves to other lanes every 25 s (a stone while it honks makes it stay; next try after 15 s). After 70 s it loses patience and rolls slowly to the school, so the day always ends. At 0 the driver (a Big Guy) climbs out | Splash on a pack; a defence in every lane |
 | 15 | **The Rock Star** | 3 000 | Walks with a crowd of Runners. Every 10 s lifts the guitar for 1.5 s, then plays (0.4 s more): the posts in three lanes stop for 4 s and every zombie is 50 % faster for 4 s | A stone while the guitar is up cancels the chord |
 | 20 | **The Digger** | 4 000 + 1 000 armour | A zombie builder in a small digger: takes the post it reaches into the bucket for 1.6 s and throws it away, however strong it is (a stone makes it put the post back; the next try after 4 s, between two posts 5 s), hits a barricade for 150 a second, covers itself with the bucket from straight shots | Heavy and lobbed hits, the Magnet, the Burst ball |
-| 25 | **The Circus** | 3 500 | The Ringmaster stands in the yard (column 8). Every 8 s, after 1.4 s of warning, in turn: a zombie from the cannon, two acrobats (Jumpers), the cannon, a stilt-walker that steps over low posts. The place where the flying one will land (behind the posts) is marked. A stone does not stop the show, but it knocks the flying one down. After 110 s the Ringmaster loses patience and walks to the school | A stone knocks the flying one down early; tall posts; the drone |
-| 30 | **The Mayor** | 6 000, three parts | 1. A parade float with loudspeakers behind 8 balloons: straight shots only pop them (120 damage each), a stone pops one at once, one comes back every 4 s. 2. At half of the health the Mayor walks on with 4 Sign-bearers. In both parts every 11 s a march or a speech makes everybody 40 % faster for 4 s, a speech also calls 2 more Sign-bearers (a stone stops it). 3. At 0 it is dawn: the night is over, everybody stands for 3 s and looks at the helicopter, no hit hurts the Mayor; now every tap throws the vaccine (every 0.3 s) and **cures** a zombie; the Mayor needs 10 doses (the bar shows how many are left), and with the Mayor the whole town is cured | Everything learnt |
+| 25 | **The Circus** | 3 500 | The Ringmaster stands in the yard (column 8). Every 8 s, after 1.4 s of warning, in turn: a zombie from the cannon, two acrobats (Jumpers), the cannon, a stilt-walker that steps over low posts. The place where the flying one will land (behind the posts) is marked. A stone does not stop the show, but it knocks the flying one down. After 75 s the Ringmaster loses patience and walks to the school | A stone knocks the flying one down early; tall posts; the drone |
+| 30 | **The Mayor** | 6 000, three parts | 1. A parade float with loudspeakers behind 8 balloons: straight shots only pop them (120 damage each), a stone pops one at once, one comes back every 4 s. 2. At half of the health the Mayor walks on with 4 Sign-bearers. In both parts every 11 s a march or a speech makes everybody 40 % faster for 4 s, a speech also calls 2 more Sign-bearers (a stone stops it). 3. At 0 it is dawn: the night is over, everybody stands for 3 s and looks at the helicopter, no hit hurts the Mayor; now every tap throws the vaccine (every 0.3 s) and **cures** a zombie; the Mayor needs 20 doses, 10–15 s of tapping (the bar shows how many are left), and with the Mayor the whole town is cured | Everything learnt |
 
 Every boss comes in with a show of about two seconds (`render/shows.js`): the Rock Star with three spotlights, the Digger with an orange lamp and flying earth, the Circus with bunting and confetti, the Mayor with a red carpet and fireworks. The day goes on under it and takes every tap, so there is nothing to skip. While a move is announced a ring runs round a stone over the boss: it closes when the time is up, and a stone before that says "Stopped!". A boss that falls asleep gets a short slow motion and confetti. In the third part the Mayor's bar turns pink and counts the doses.
 
@@ -290,7 +290,7 @@ Day 26 is many fast zombies in short waves (Runners, Football players, Shouters)
 - **Day 7 · Delivery day.** Parents throw boxes over the fence: post cards come on a belt, five at the start and then one every 6 s, six at most waiting. Building from the belt is free; the bottom bar has no prices. Parts still drop (a quarter of the usual), for upgrades and repairs.
 - **Day 14 · Slingshot day.** No new posts: a few walls and soapy floors stand ready. Everybody gets the same slingshot (12), the hero reloads twice as fast and hits four times as hard (48; the other hero upgrades work); zombies drop nothing; the teachers' cooldowns are halved.
 - **Day 21 · Blackout.** Night with the school's light off: only posts, the lamps and five free **lantern** cards (a lantern lights 2 cells around it) show the yard.
-- **Day 28 · The last supplies.** 1 500 parts at the start; zombies drop nothing and waves pay nothing. Plan the whole day before it starts: until the start a sheet on the right shows who comes in each wave, and the counter of parts is a bar that only gets shorter.
+- **Day 28 · The last supplies.** 1 500 parts at the start (before the share of the level and the upgrades: 1 800 on Easy, 25 or 75 more with Pocket money and the Class fund); zombies drop nothing and waves pay nothing. Plan the whole day before it starts: until the start a sheet on the right shows who comes in each wave, and the counter of parts is a bar that only gets shorter.
 
 ## Stars and upgrades
 
@@ -316,13 +316,16 @@ Day 26 is many fast zombies in short waves (Runners, Football players, Shouters)
 
 | | Easy | Medium | Hard |
 |---|---|---|---|
-| Zombies' health | × 0.8 | × 1 | × 1.4 |
+| Zombies' health | × 1 | × 1 | × 1.3 |
 | Zombies in a wave | × 0.85 | × 1 | × 1.12 |
 | Lives | 10 | 7 | 5 |
 | Starting parts | × 1.2 | × 1 | × 0.9 |
+| Parts when the door is slammed | × 3 | × 1 | × 1 |
 | A stumble lasts | 1.5 s | 1.0 s | 0.8 s |
 | Barricades repaired for free in a break | by 30 % | by 10 % | no |
 | The first wave | waits for **Start the day** | waits | starts after 30 s |
+
+Every day has its own health of the zombies on top of that (`tough` in `data/days.js`, and `easy`, `hard` for these two levels), so that Easy has moments of danger too and is still won.
 
 Picked on the start screen and on the results screen (pre-selected), remembered as `schoolDefence.difficulty` (Easy on the first visit). One campaign for all three: a day can be played on any level, the calendar shows the hardest one it was won on.
 
@@ -455,5 +458,5 @@ An endless mode after day 30 (day 31, 32… with random waves and a record), a c
 1. **The tone:** zombies are knocked out (stunned) and cured at the end, never killed.
 2. **The field:** five straight lanes on a grid.
 3. **The hero:** a boy or a girl, the player picks.
-4. **The length:** 30 days of 3–6 minutes, about 2.5–3 hours for the campaign.
+4. **The length:** 30 days of 3–6 minutes, about 2.5–3 hours for the campaign with the lost days.
 5. **Languages:** English, Russian and Swedish from the first version.

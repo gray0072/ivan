@@ -17,7 +17,7 @@ const TEXT_SV = {
   "Easy": "Lätt", // context: a difficulty level
   "Medium": "Medel", // context: a difficulty level
   "Hard": "Svårt", // context: a difficulty level
-  "Fewer and weaker zombies, more lives, stones stop them for longer.": "Färre och svagare zombier, fler liv, och stenarna stoppar längre.",
+  "Fewer zombies, more lives and parts, stones stop them for longer.": "Färre zombier, fler liv och delar, och stenarna stoppar längre.",
   "The town as it is: no gifts, no mercy.": "Stan som den är: inga gåvor, ingen nåd.",
   "More and tougher zombies, fewer lives, and the first wave does not wait.": "Fler och tåligare zombier, färre liv, och första vågen väntar inte.",
   "Sound": "Ljud",
@@ -173,7 +173,7 @@ const TEXT_SV = {
   "Desk Wall": "Bänkmur",
   "Blocks the lane. Does not shoot. The chewing gum under it holds everything together.": "Spärrar spåret. Skjuter inte. Hålls ihop av allt tuggummi under bänkarna.",
   "Lockers": "Elevskåp", // context: school lockers: a mastery of the Desk Wall and an upgrade of the barricades
-  "Three times the health, too tall to jump over, stops a cart.": "Tre gånger så mycket hälsa, för högt att hoppa över, stoppar en kundvagn.",
+  "Twice the health, too tall to jump over, stops a cart.": "Dubbelt så mycket hälsa, för högt att hoppa över, stoppar en kundvagn.",
   "Springboard": "Språngbräda",
   "Throws the zombie that bangs on it far back.": "Slungar zombien som bankar på den långt bakåt.",
   "Water Balloon Catapult": "Vattenballongskatapult",

@@ -9,7 +9,8 @@
 //   human     a child of ten who likes the game: like good, but looks at the yard once in 1.2 s, reacts 0.6 s late, throws
 //             at the wrong zombie one time in four, forgets repairs, picks masteries, teachers and one post at random
 // A restriction can follow after a plus: good+only:chalk, good+no:teachers, good+no:stones, good+no:desk (is there one way
-// to win everything?), good+with:band (likes the School Band most of all: is a post worth its parts?).
+// to win everything?), good+with:band (likes the School Band most of all: is a post worth its parts?),
+// good+a:band, good+b:band (likes it too and always takes the first or the second mastery).
 //
 //   Bot.playDay(day, difficulty, player, seed, progress, hpFactor, log)   Bot.usualProgress(day, player)   Bot.shop(p, player)
 
@@ -18,6 +19,10 @@ require('./sim-load')();
 // where the zombies of the day were knocked out: the mean x says how much of the yard they cross
 let koSum = 0, koCount = 0;
 GameEvents.on('ko', ({ z }) => { koSum += z.x; koCount++; });
+// what was built (how many of each kind) and which masteries were taken ('chalka', 'soapb')
+let kinds = {}, masteries = {};
+GameEvents.on('build', ({ post }) => { kinds[post.kind] = (kinds[post.kind] || 0) + 1; });
+GameEvents.on('upgrade', ({ post }) => { if (post.mastery) masteries[post.kind + post.mastery] = (masteries[post.kind + post.mastery] || 0) + 1; });
 
 const DAY_LIMIT = 1500;       // s: longer means a day that does not end
 // act: s between two actions of the hand; look: s between two looks when there is nothing to do; late: s from seeing to
@@ -30,6 +35,8 @@ const PLAYERS = {
   human: { act: 1.4, look: 1.2, late: 0.6, hits: 0.85, wrong: 0.25, tap: 0.45, forgets: 0.5, random: true }
 };
 const FOND = 2.5;             // +with:<post>: how many times more it likes that post
+const KEEN = 1.3, LEARNS = 5;    // +a:, +b:: it builds that post a little more often and takes it to its mastery first
+const NEW_TOY = 1.25;          // … and a child the post that is new today
 const MOOD = [0.7, 1.35];
 const STARS = { nothing: [1], simple: [2, 1, 2], good: [3, 2, 3], human: [2, 3, 2] }; // what each has earned by a day
 const SHOPPING = {
@@ -63,26 +70,55 @@ const alive = () => S.zombies.filter((z) => !zombieOut(z) && z.x <= 9.4);
 const health = (z) => (z.def.doses && S.curing ? 200 : z.hp + z.armour * (z.def.shield ? 0.8 : 1.6));
 const shooters = (lane) => S.posts.filter((p) => p.lane === lane && POSTS[p.kind].damage > 0);
 const wetDay = () => S.weather.rain;
-// damage a second against a usual crowd
-function firepower(kind, level, mastery) {
-  const s = postStats(kind, level || 1, mastery), one = s.damage * s.rate;
-  switch (kind) {
-    case 'chalk': return one * (wetDay() ? RAIN_CHALK : 1) * (mastery === 'b' ? 1.4 : 1);
-    case 'tennis': return one * (mastery === 'b' ? 1.8 : 1) + (mastery === 'a' ? 25 : 0);
-    case 'balloon': return one * (s.r > 1 ? 5 : 3.6) * (mastery === 'b' ? 1.3 : 1);
-    case 'books': return one * (mastery ? 1.7 : 1.2);
-    case 'static': return one * Math.min(4, s.jumps) * (wetDay() ? 2 : S.loadout.posts.includes('balloon') ? 1.25 : 1);
-    case 'band': return one * 3 + 14 * (mastery ? 1.5 : 1);
-    case 'drone': return one * s.drones * 1.1 + (mastery === 'b' ? 15 : 0);
-    case 'foam': return one * 1.3 + (mastery === 'a' ? 42 : mastery === 'b' ? 21 : 0);
-    default: return 0;
+// How well a post works against what comes today (what a player learns from the briefing and the cards): the share of its
+// damage that counts, over all zombies of the day by their health. fitOf[day] keeps it.
+const fitOf = {};
+function fit(kind) {
+  const day = fitOf[S.day] || (fitOf[S.day] = {});
+  if (day[kind]) return day[kind];
+  const hit = POSTS[kind].kind, straight = POSTS[kind].act === 'straight';
+  let sum = 0, all = 0;
+  for (const wave of S.def.waves) for (const g of wave) {
+    const z = ZOMBIES[g.kind], whole = z.hp + z.armour;
+    let k = z.takes && z.takes[hit] !== undefined ? z.takes[hit] : 1;
+    if (z.armour && z.shield) k *= straight ? 1 : Math.min(2, whole / z.hp);
+    else if (z.armour && hit === 'light') k *= whole / (z.hp + z.armour / LIGHT_VS_ARMOUR);
+    if (g.kind === 'floater' && !['static', 'drone', 'band'].includes(kind)) k *= 0.4;
+    if (hit === 'zap' && !z.rubber && wetDay()) k *= POSTS.static.wetFactor;
+    sum += whole * g.n * k;
+    all += whole * g.n;
   }
+  return day[kind] = sum / all;
 }
+// Damage a second against a usual crowd. MANY: how many zombies a hit finds, times how much of the time it has one, next
+// to the Chalk Thrower (measured in played days); after the plus what a push or a slow is worth.
+const MANY = { chalk: 1, tennis: 0.68, balloon: 3.3, books: 1, static: 2.6, band: 9, drone: 1.4, foam: 2.3 };
+function firepower(kind, level, mastery) {
+  const s = postStats(kind, level || 1, mastery);
+  if (!s.damage) return 0;
+  let one = s.damage * s.rate * MANY[kind] * fit(kind) * (kind === 'chalk' && wetDay() ? RAIN_CHALK : 1) * (kind === 'static' && S.weather.night ? 1.3 : 1);
+  switch (kind + (mastery || '')) {
+    case 'chalkb': one *= 1.5; break;
+    case 'tennisa': one += 18; break;
+    case 'tennisb': one *= 1.9; break;
+    case 'balloona': one *= 1.5; break;
+    case 'balloonb': one *= 1.4; break;
+    case 'booksa': case 'booksb': one *= 1.7; break;
+    case 'statica': one *= 1.5; break;
+    case 'staticb': one *= 1 + 0.5 * armourShare(); break;
+    case 'dronea': one *= 1.8; break;
+    case 'droneb': one *= 1.5; break;
+    case 'foama': one *= 1.6; break;
+    case 'foamb': one *= 1.5; break;
+  }
+  return one + (kind === 'band' ? 20 * (mastery ? 2 : 1) : kind === 'foam' ? 5 : 0);
+}
+function armourShare() { let a = 0, all = 0; for (const w of S.def.waves) for (const g of w) { const z = ZOMBIES[g.kind]; all += g.n * (z.hp + z.armour); if (z.armourWhat !== 'cart') a += g.n * z.armour; } return a / all; }
 const power = (p) => firepower(p.kind, p.level, p.mastery);
 const free = (kind, lane, cols) => cols.find((col) => !S.blocked[lane + ',' + col] && !postAt(lane, col, POSTS[kind].floor));
+const newPost = (day) => POST_IDS.find((id) => POSTS[id].opens === day);
 const count = (kind, lane) => S.posts.filter((p) => p.kind === kind && p.lane === lane).length;
 const dayKinds = () => Progress.dayZombies(S.day);
-const armoured = (kinds) => kinds.some((k) => ['bucket', 'big', 'sign', 'cart', 'football', 'digger'].includes(k));
 
 // ── the simple player ──
 
@@ -104,16 +140,18 @@ const simpleStone = () => alive().sort((a, b) => a.x - b.x)[0];
 
 // which posts and teachers to take (from day 15 and 16)
 function pickLoadout(day, bot, p) {
-  const kinds = Progress.dayZombies(day), rain = DAYS[day].weather.rain, night = DAYS[day].weather.night;
+  const kinds = Progress.dayZombies(day);
   const has = (...ids) => kinds.some((k) => ids.includes(k));
-  const like = {
-    chalk: 5, desk: 7 + (has('football', 'cart', 'runner') ? 1 : 0), balloon: 7, soap: 4.5 + (has('runner', 'football', 'jumper') ? 2 : 0), tennis: 6.2,
-    books: 5.5 + (armoured(kinds) ? 2 : 0), static: 5 + (rain ? 3 : 0) + (night ? 1 : 0) + (has('floater') ? 1 : 0), band: 5, drone: 7, foam: 7.5
-  };
+  // how much it does for its parts; a wall always; the floor when somebody slips. A child likes this and that
+  const like = {};
+  const was = S; // in the page (tools/page-bot.js) the day before is still open
+  S = { day, def: DAYS[day], weather: DAYS[day].weather };
+  for (const id of POST_IDS) like[id] = POSTS[id].damage ? firepower(id) / POSTS[id].price * (bot.random ? 0.8 + 0.5 * bot.chance() : 1) : id === 'desk' ? 9 : has('runner', 'football', 'jumper') ? 0.2 : 0.1;
+  S = was;
   const posts = Progress.openPosts(p, day).sort((a, b) => like[b] - like[a]);
   const liked = { chemistry: 6, pe: 7, cook: 5, craft: 3, physics: 5.5, head: 6 };
   const teachers = Progress.openTeachers(p, day).sort((a, b) => liked[b] - liked[a]);
-  if (bot.fond) posts.unshift(posts.splice(posts.indexOf(bot.fond), 1)[0]);
+  for (const id of bot.random ? [newPost(day), bot.fond] : [bot.fond]) if (posts.includes(id)) posts.unshift(posts.splice(posts.indexOf(id), 1)[0]);
   if (bot.random) { // one post at random, any teachers
     if (posts.length > LOADOUT_POSTS) posts.splice(1 + Math.floor(bot.chance() * (LOADOUT_POSTS - 1)), 0, posts.splice(LOADOUT_POSTS + Math.floor(bot.chance() * (posts.length - LOADOUT_POSTS)), 1)[0]);
     teachers.sort(() => bot.chance() - 0.5);
@@ -199,6 +237,8 @@ const PLACE = {
 };
 const GOOD_MASTERY = { chalk: 'a', desk: 'a', balloon: 'a', soap: 'b', tennis: 'b', books: 'a', static: 'a', band: 'a', drone: 'a', foam: 'a' };
 
+// a wall is worth this share of the firepower behind it, soap this one; much more when a pack is running
+const WALL_WORTH = 0.8, SOAP_WORTH = 0.15;
 function goodBuild(bot) {
   const open = (kind) => (S.belt ? S.belt.includes(kind) : S.loadout.posts.includes(kind)) && !bot.no.has(kind) && (!bot.only || bot.only === kind);
   if (S.def.special === 'slingshot') {
@@ -211,14 +251,14 @@ function goodBuild(bot) {
     const lane = [2, 0, 4, 1, 3].find((l) => !count('lantern', l)), col = lane === undefined ? undefined : free('lantern', lane, [5, 4, 6]);
     if (col !== undefined && build('lantern', lane, col).ok) return true;
   }
-  const zs = alive(), kinds = dayKinds();
+  const zs = alive(), kinds = dayKinds(), newest = newPost(S.day);
   const lanes = S.lanes.map((lane) => {
     const mine = zs.filter((z) => inLane(z, lane));
     const has = shooters(lane).reduce((n, p) => n + power(p), 0) + S.posts.reduce((n, p) => n + (Math.abs(p.lane - lane) === 1 && ['drone', 'band', 'static'].includes(p.kind) ? power(p) * 0.4 : 0), 0);
     const threat = mine.reduce((n, z) => n + health(z) * (z.x < 4 ? 1.6 : 1), 0) + S.incoming.filter((q) => q.lane === lane).length * 100;
     return { lane, power: has, threat, need: (threat + 150) / (has + 4) };
   }).sort((a, b) => b.need - a.need);
-  const jumpers = kinds.includes('jumper'), armour = armoured(kinds), slips = jumpers || kinds.includes('runner') || kinds.includes('football');
+  const slips = kinds.includes('jumper') || kinds.includes('runner') || kinds.includes('football');
   let best = null;
   const offer = (v, price, act) => { if (v > 0 && (!best || v > best.v)) best = { v, price, act }; };
   for (const l of lanes) {
@@ -227,33 +267,45 @@ function goodBuild(bot) {
       if (!open(kind)) return;
       const col = free(kind, l.lane, PLACE[kind]), price = S.belt ? 1 : POSTS[kind].price;
       if (col === undefined) return;
-      offer(l.need * worth / (S.belt ? 60 : price) * (extra || 1) * (bot.fond === kind ? FOND : 1), S.belt ? 0 : price, () => build(kind, l.lane, col).ok);
+      offer(l.need * worth / (S.belt ? 60 : price) * (extra || 1) * (bot.fond === kind ? (bot.learns ? KEEN : FOND) : bot.random && kind === newest ? NEW_TOY : 1), S.belt ? 0 : price, () => build(kind, l.lane, col).ok);
     };
     const early = l.power < 14;
     gain('chalk', firepower('chalk'));
     gain('tennis', firepower('tennis'));
     // a splash is for packs and for what hides behind a sign; one for two lanes is enough at first
-    gain('balloon', firepower('balloon'), early ? 0.6 : count('balloon', l.lane) ? 0.7 : armour ? 1.6 : 1.2);
-    gain('books', firepower('books'), early ? 0.7 : count('books', l.lane) ? 0.8 : armour ? 1.5 : 1);
+    gain('balloon', firepower('balloon'), early ? 0.6 : count('balloon', l.lane) ? 0.7 : 1.2);
+    gain('books', firepower('books'), early ? 0.7 : count('books', l.lane) ? 0.8 : 1.2);
     gain('static', firepower('static'), early ? 0.6 : count('static', l.lane) ? 0.7 : 1.2);
-    gain('band', firepower('band'), early ? 0.3 : S.posts.some((p) => p.kind === 'band' && Math.abs(p.lane - l.lane) <= 1) ? 0.2 : 1.6);
-    gain('drone', firepower('drone'), early ? 0.6 : count('drone', l.lane) ? 0.6 : 1.4);
-    gain('foam', firepower('foam'), early ? 0.6 : count('foam', l.lane) ? 0.5 : 1);
-    if ((l.power >= 14 || bot.only) && count('desk', l.lane) < (bot.only ? 4 : 1)) gain('desk', 72, shoots.length > 1 ? 1.2 : 0.8);
-    if ((l.power >= 28 || bot.only) && count('soap', l.lane) < (bot.only ? 6 : 2)) gain('soap', 9, slips ? 1 : 0.6);
+    gain('band', firepower('band'), early ? 0.3 : S.posts.some((p) => p.kind === 'band' && Math.abs(p.lane - l.lane) <= 1) ? 0.4 : 1.2);
+    gain('drone', firepower('drone'), early ? 0.6 : count('drone', l.lane) ? 0.6 : 1.2);
+    gain('foam', firepower('foam'), early ? 0.6 : count('foam', l.lane) ? 0.5 : 1.2);
+    // a pack of running ones is on its way: a wall stops them, on soap they fall
+    const pack = [...S.incoming.filter((q) => q.lane === l.lane), ...zs.filter((z) => z.lane === l.lane && z.x > 5.5)].filter((q) => (q.def || ZOMBIES[q.kind]).runs).length;
+    if ((l.power >= 14 || pack > 2 || bot.only) && count('desk', l.lane) < (bot.only ? 4 : 1)) gain('desk', bot.only ? 72 : (WALL_WORTH * l.power + 1) * (pack > 2 ? 2.5 : 1));
+    if ((l.power >= 28 || pack > 2 || bot.only) && count('soap', l.lane) < (bot.only ? 6 : 2)) gain('soap', SOAP_WORTH * l.power + (pack > 2 ? 2 * pack : 0));
+    const more = free('chalk', l.lane, PLACE.chalk) === undefined ? 1.4 : 1; // a full lane can only grow
     for (const p of S.posts) {
       if (p.lane !== l.lane || bot.no.has(p.kind) || p.mastery || p.kind === 'lantern') continue;
-      const next = p.level < 3 ? null : bot.random ? (bot.chance() < 0.5 ? 'a' : 'b') : GOOD_MASTERY[p.kind];
-      const can = canUpgrade(p, next);
+      const last = bot.learns && p.kind === bot.fond ? bot.learns : bot.random ? (p.id % 2 ? 'a' : 'b') : GOOD_MASTERY[p.kind];
+      const learns = bot.fond === p.kind && bot.learns ? LEARNS : 1, next = p.level < 3 ? null : last, can = canUpgrade(p, next);
       if (!can.ok && can.why !== '{n} parts short') continue;
-      const add = POSTS[p.kind].damage ? firepower(p.kind, Math.min(3, p.level + 1), next) - power(p) : p.kind === 'desk' ? (p.hp < p.hpMax * 0.6 ? 0 : 7) : 2.5;
-      offer(l.need * add / can.price * (free('chalk', l.lane, PLACE.chalk) === undefined ? 1.4 : 0.95), can.price, () => upgradePost(p, next).ok);
+      if (!POSTS[p.kind].damage) {
+        offer(l.need * (p.kind === 'desk' ? (p.hp < p.hpMax * 0.6 ? 0 : 7) : 2.5) / can.price * more * learns, can.price, () => upgradePost(p, next).ok);
+        continue;
+      }
+      // the best of: one step, or saving up to the mastery
+      let worth = 0, price = 0;
+      for (let level = p.level + 1; level <= (Progress.masteriesOpen(S.day) ? 4 : Progress.maxLevel(S.day)); level++) {
+        price += Math.round(POSTS[p.kind].price * (level > 3 ? MASTERY_PRICE : LEVEL_PRICE[level - 1]));
+        worth = Math.max(worth, (firepower(p.kind, Math.min(3, level), level > 3 ? last : null) - power(p)) / price);
+      }
+      offer(l.need * worth * more * learns, can.price, () => upgradePost(p, next).ok);
     }
   }
   if (!best) return false;
   if (best.price > S.parts) {
     // saves for it while nothing presses, else takes the quick help
-    const pressed = lanes[0].threat > lanes[0].power * 6 || S.phase === 'ready';
+    const pressed = lanes[0].threat > lanes[0].power * 6 || (S.phase === 'ready' && !shooters(lanes[0].lane).length);
     if (!pressed) return false;
     const kind = ['chalk', 'tennis'].find(open), col = kind ? free(kind, lanes[0].lane, PLACE[kind]) : undefined;
     return col !== undefined && canBuild(kind, lanes[0].lane, col).ok && build(kind, lanes[0].lane, col).ok;
@@ -278,7 +330,7 @@ function makePlayer(name, chance) {
   const bot = Object.assign({ chance, no: new Set(), only: null, fond: null }, PLAYERS[base(name)]);
   // a child has better and worse days: everything a third slower and wilder, or quicker and more careful
   if (bot.random) { const mood = MOOD[0] + chance() * (MOOD[1] - MOOD[0]); for (const k of ['act', 'look', 'late', 'wrong', 'tap']) bot[k] *= mood; }
-  for (const part of name.split('+').slice(1)) { const [how, what] = part.split(':'); if (how === 'only') bot.only = what; else if (how === 'with') bot.fond = what; else bot.no.add(what); }
+  for (const part of name.split('+').slice(1)) { const [how, what] = part.split(':'); if (how === 'only') bot.only = what; else if (how === 'with') bot.fond = what; else if (how === 'a' || how === 'b') { bot.fond = what; bot.learns = how; } else bot.no.add(what); }
   const clever = () => goodRepair(bot) || (!bot.no.has('teachers') && goodTeacher()) || goodBuild(bot) || goodCall();
   bot.hand = base(name) === 'nothing' ? () => false : base(name) === 'simple' ? simpleAct : clever;
   bot.aim = base(name) === 'nothing' || bot.no.has('stones') ? () => null : base(name) === 'simple' ? simpleStone : goodStone;
@@ -287,7 +339,7 @@ function makePlayer(name, chance) {
 }
 
 // One day. Returns the figures of the table.
-function playDay(day, difficulty, player, seed, progress, hpFactor, log) {
+function playDay(day, difficulty, player, seed, progress, hpFactor, log, watch) {
   const bot = makePlayer(player, makeRng(seed * 31 + day * 7 + 5));
   let loadout = bot.clever && day >= LOADOUT_TEACHERS_DAY ? pickLoadout(day, bot, progress) : undefined;
   if (loadout && day < LOADOUT_POSTS_DAY) loadout.posts = undefined;
@@ -296,10 +348,18 @@ function playDay(day, difficulty, player, seed, progress, hpFactor, log) {
   startDay(day, { difficulty, seed, progress, hpFactor, loadout });
   let handAt = 0, stoneAt = 0, aimed = null, startedAt = null, emptyFor = 0, longestEmpty = 0, partsSum = 0, steps = 0, most = 0, busy = 0;
   koSum = koCount = 0;
+  kinds = {}; masteries = {};
+  // parts that lie about: more than 1.5 of the dearest post of the day; and danger in which there is nothing to do but throw stones
+  const muchParts = 1.5 * Math.max(...S.loadout.posts.map((id) => POSTS[id].price));
+  let richFor = 0, rich = 0, idleFor = 0, idle = 0;
+  // danger: a zombie within 1.5 cells of the school or a barricade below half; the end: s from the last zombie to come to
+  // the end of the day; overlap: how many waves came while one before was not over
+  let danger = false, lastCame = 0, waveNow = 0, overlap = 0;
   while (!S.result && S.time < DAY_LIMIT) {
     simStep(SIM_DT);
     if (S.result) break;
     if (S.phase !== 'ready') {
+      if (watch) watch(S);
       if (startedAt === null) startedAt = S.time;
       let n = 0, all = 0;
       for (const z of S.zombies) if (!zombieOut(z)) { all++; if (z.x <= COLS) n++; }
@@ -307,6 +367,14 @@ function playDay(day, difficulty, player, seed, progress, hpFactor, log) {
       emptyFor = all ? 0 : emptyFor + SIM_DT;
       longestEmpty = Math.max(longestEmpty, emptyFor);
       partsSum += S.parts; steps++; if (n) busy++;
+      richFor = S.parts > muchParts ? richFor + SIM_DT : 0;
+      rich = Math.max(rich, richFor);
+      danger = danger || S.zombies.some((z) => z.x < 1.5 && !zombieOut(z)) || S.barricades.some((b) => b.hp < b.hpMax / 2);
+      if (S.wave < S.waves || S.queue.length) lastCame = S.time;
+      if (S.wave > waveNow) { waveNow = S.wave; if (S.cleared < S.wave - 1) overlap++; }
+      const helpless = S.parts < 30 && S.zombies.some((z) => z.x < 2 && !zombieOut(z)) && !Object.values(S.teachers).some((t) => t.cd <= 0);
+      idleFor = helpless ? idleFor + SIM_DT : 0;
+      idle = Math.max(idle, idleFor);
     }
     let acted = false;
     if (S.time >= handAt) {
@@ -331,7 +399,7 @@ function playDay(day, difficulty, player, seed, progress, hpFactor, log) {
   const r = S.result;
   return {
     stuck: !r, won: !!r && r.won, stars: r ? r.stars : 0, lost: r ? r.livesLost : 0, minutes: (S.time - (startedAt || 0)) / 60,
-    parts: S.parts, meanParts: steps ? partsSum / steps : 0, empty: longestEmpty, most, koX: koCount ? koSum / koCount : 0, busy: steps ? busy / steps * 100 : 0, wave: S.wave, stats: S.stats, posts: S.posts.length
+    parts: S.parts, meanParts: steps ? partsSum / steps : 0, empty: longestEmpty, most, koX: koCount ? koSum / koCount : 0, busy: steps ? busy / steps * 100 : 0, wave: S.wave, rich, idle, danger, end: S.time - lastCame, overlap: overlap / Math.max(1, S.waves - 1), kinds, masteries, stats: S.stats, posts: S.posts.length
   };
 }
 

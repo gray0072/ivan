@@ -32,8 +32,8 @@ function startDay(day, opts) {
     },
     cheated: false, rng, result: null,
     // the sim's own (not for the UI)
-    up: Object.assign({}, p.upgrades), firstWin: !Progress.best(p, day), tough: diff.hp * (def.tough || 1) * (o.hpFactor || 1),
-    nextId: 1, queue: [], nextQueue: null, countCarry: 0, laneBag: [], cleared: 0, mopLeft: 0, beltT: BELT_PERIOD, beltBag: [], shouters: [], puddles: []
+    up: Object.assign({}, p.upgrades), firstWin: !Progress.best(p, day), tough: diff.hp * (def.tough || 1) * (def[difficulty] || 1) * (o.hpFactor || 1),
+    crowdMax: day <= CROWD_EARLY_DAYS ? CROWD_MAX_EARLY : CROWD_MAX, nextId: 1, queue: [], nextQueue: null, countCarry: 0, laneBag: [], cleared: 0, mopLeft: 0, beltT: BELT_PERIOD, beltBag: [], shouters: [], puddles: []
   };
   for (const [lane, col, what] of def.blocked) { S.blocked[lane + ',' + col] = what; if (what === 'puddle') S.puddles[lane * COLS + col] = true; }
   S.parts = Math.round(def.parts * diff.parts) + upgradeSum('parts');

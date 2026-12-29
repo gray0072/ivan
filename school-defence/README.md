@@ -96,7 +96,7 @@ The **weather** plays too. Rain makes the zombies wet (hello, Static Generator) 
 
 Pick it on the start screen or after a day; it is remembered. The 30 days are the same campaign on all three, and the calendar shows a medal for the hardest level you won a day on.
 
-- **Easy** — fewer and weaker zombies, the most lives, more parts at the start, a stone stops a zombie for longer, and the barricades are partly repaired for you between the waves.
+- **Easy** — fewer zombies, the most lives, more parts at the start, a stone stops a zombie for longer, and the barricades are partly repaired for you between the waves.
 - **Medium** — the town as it is. A little free repair, and that is all.
 - **Hard** — more and tougher zombies, the fewest lives, fewer parts, shorter stumbles, no free repairs, and the first wave does not wait for you.
 

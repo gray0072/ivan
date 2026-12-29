@@ -61,9 +61,9 @@ function stepWaves(dt) {
   // a full yard: the next ones wait outside; an empty one: they hurry up
   if (S.queue.length) {
     let n = standing();
-    const wait = n >= CROWD_MAX ? dt : n ? 0 : Math.min(0, S.time + INCOMING_TIME - S.queue[0].t);
+    const wait = n >= S.crowdMax ? dt : n ? 0 : Math.min(0, S.time + INCOMING_TIME - S.queue[0].t);
     if (wait) for (const q of S.queue) q.t += wait;
-    for (; S.queue.length && S.queue[0].t <= S.time && n < CROWD_MAX; n++) { const q = S.queue.shift(); spawnZombie(q.kind, q.lane, SPAWN_X, q.wave, q.guest ? { guest: true } : null); }
+    for (; S.queue.length && S.queue[0].t <= S.time && n < S.crowdMax; n++) { const q = S.queue.shift(); spawnZombie(q.kind, q.lane, SPAWN_X, q.wave, q.guest ? { guest: true } : null); }
   }
   if (S.phase === 'wave' && !S.queue.length && S.wave < S.waves) startBreak();
   else if (S.phase === 'break') { S.breakLeft = Math.max(0, S.breakLeft - dt * (standing() > CROWD ? CROWD_CLOCK : 1)); if (S.breakLeft === 0) startWave(); }
