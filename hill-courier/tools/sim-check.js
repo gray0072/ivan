@@ -1,0 +1,206 @@
+#!/usr/bin/env node
+'use strict';
+
+// Hill Courier — checks of the sim (sim/, constants.js, data/): the same run twice, a calm rest, nothing falls through the
+// road, energy does not grow, every engine and gear drives, every surface, bridge, roof, gadget and part works in the right
+// direction, legal builds, the return to a mailbox, and the time of a frame.
+// Usage: node hill-courier/tools/sim-check.js [part of a check's name | -part to leave out]     Exit code 1 when a check fails.
+// "time of a frame" is a measurement: it is right only when no other check runs beside it (run-order.sh runs it last, alone).
+// When only it fails, look at what else the computer does and repeat it three times before you search in the code.
+
+const { load, drive, randomBuild, name } = require('./lib.js');
+const G = load(), arg = process.argv[2], skip = arg && arg[0] === '-' ? arg.slice(1) : null, only = skip ? null : arg;
+let bad = 0, count = 0;
+const ok = (cond, text) => { count++; if (!cond) { bad++; console.log('FAIL: ' + text); } else console.log('  ok  ' + text); };
+const section = (title, fn) => { if ((only && !title.includes(only)) || (skip && title.includes(skip))) return; console.log('== ' + title); fn(); };
+const B = (o) => Object.assign(G.Build.default(), o);
+const road = (pieces, o) => G.Track.compile(Object.assign({ id: 'test', region: 'valley', pieces, par: 60 }, o), 1);
+const make = (tr, build, cargo, o) => G.Sim.create(Object.assign({ track: tr, build: B(build), cargo: cargo || [], quiet: true }, o));
+const go = (r, input, s, f) => { for (let i = Math.round(s / G.Sim.DT); i > 0; i--) { G.Sim.step(r, typeof input === 'function' ? input(r) : input); if (f && f(r) === false) break; } return r; };
+const GAS = { gas: 1, brake: 0 }, NONE = { gas: 0, brake: 0 }, n2 = (v) => v.toFixed(2);
+// how far a machine gets on a surface with full gas (after 6 m of dirt), in s seconds
+const reach = (mat, build, o = {}) => { const r = make(road([['on', 'dirt'], ['flat', o.run || 6], ['on', mat], ...(o.pieces || [['flat', 80]])]), build, o.cargo); go(r, GAS, o.s || 12, (q) => !q.over); return { x: r.car.body.x - (o.run || 6), r }; };
+
+section('the same run twice', () => {
+  const sum = (r) => { let h = 0; for (const b of r.world.bodies) h = (h * 31 + b.x * 1e6 + b.y * 1e5 + b.a * 1e4) % 1e12; return h + ' ' + r.t + ' ' + r.over + ' ' + r.energy; };
+  for (const id of ['valley-2', 'valley-5']) { const a = sum(drive(G, { id })), b = sum(drive(load(), { id })); ok(a === b, `${id}: equal to the last digit`); }
+});
+
+section('a calm rest', () => {
+  for (const cargo of [['crate', 'crate', 'crate', 'crate', 'crate', 'crate'], ['melon', 'melon', 'melon', 'melon', 'melon'], ['anvil', 'crate', 'cake'], ['pipes'], ['aquarium', 'eggs'], ['bear'], ['balloons', 'lamp', 'fireworks']]) {
+    for (const build of [{}, { length: 0, clearance: 4 }, { length: 4, clearance: 0, bed: 0 }]) {
+      const r = make(road([['flat', 40]]), build, cargo); go(r, NONE, 3); const x = r.car.body.x; let v = 0, w = 0;
+      go(r, NONE, 4, (q) => { for (const b of [q.car.body, ...q.cargo]) if (!b.lost && b.kind !== 'sheep') { v = Math.max(v, Math.hypot(b.vx, b.vy)); if (b.shape && b.shape[0] !== 'ball') w = Math.max(w, Math.abs(b.w)); } });
+      if (v > 0.06 || w > 0.1 || Math.abs(r.car.body.x - x) > 0.05) ok(false, `${cargo.join('+')} on ${name(B(build))}: still moves (${n2(v)} m/s, ${n2(w)} rad/s)`);
+    }
+  }
+  ok(true, 'stacks stand still (each line above is one that does not)');
+});
+
+section('nothing falls through', () => {
+  const rnd = G.Utils.rng(5), all = Object.values(G.PARTS).flatMap((t) => Object.keys(t)); let deep = 0, runs = 0;
+  const look = (r) => { for (const b of r.world.bodies) if (!b.frozen && b.kind !== 'plank' && b.kind !== 'cow' && !b.lost) { const d = G.Track.heightAt(r.track, b.x) - b.y; if (d > deep && r.track.things.every((t) => t.type !== 'parcel' || Math.abs(t.x - b.x) > 9) && !r.track.zones.some((z) => z.type === 'pit' && b.x > z.x0 - 1 && b.x < z.x1 + 1)) deep = d; } };
+  for (const d of G.Track.all()) for (let i = 0; i < 3; i++) { drive(G, { id: d.id, build: randomBuild(G, rnd, all), limit: 60, onStep: look }); runs++; }
+  ok(deep < 0.12, `${runs} runs with random machines: the deepest centre is ${n2(deep)} m under the road`);
+  for (const h of [10, 30]) {
+    const r = make(road([['flat', 60]]), { wheelF: 0, wheelR: 0 }, ['anvil', 'melon']); for (const b of [r.car.body, ...r.car.wheels, ...r.cargo]) b.y += h;
+    let low = 9; go(r, NONE, 5, (q) => { for (const b of [q.car.body, ...q.car.wheels, ...q.cargo]) low = Math.min(low, b.y); }); ok(low > -0.05, `dropped from ${h} m: lowest centre at ${n2(low)} m`);
+  }
+  { const r = make(road([['flat', 30], ['step', 3], ['flat', 30]]), { engine: 'turbo', gear: 'fast', wheelF: 4, wheelR: 4, length: 4 }); for (const b of [r.car.body, ...r.car.wheels]) b.vx = 35; go(r, GAS, 3); ok(r.car.body.x < 30, '35 m/s against a step of 3 m: stops in front of it'); }
+});
+
+section('energy does not grow', () => {
+  const r = make(road([['dip', 60, 5], ['flat', 5]]), {}, ['crate', 'melon']); r.energy = 0;
+  const E = () => r.world.bodies.reduce((s, b) => s + b.m * (9.81 * b.y + 0.5 * (b.vx * b.vx + b.vy * b.vy)) + 0.5 * b.I * b.w * b.w, 0);
+  for (const b of [r.car.body, ...r.car.wheels, ...r.cargo]) b.vx = 4;
+  const e0 = E(); let most = e0; go(r, NONE, 70, (q) => { most = Math.max(most, E()); q.over = null; q.empty = 0; });
+  ok(most - e0 < r.geometry.mass * 9.81 * 0.05, `rolling through a dip: at most ${n2((most - e0) / (r.geometry.mass * 9.81))} m of height gained`);
+  ok(Math.hypot(r.car.body.vx, r.car.body.vy) < 0.2, 'and it comes to rest');
+  const s = make(road([['flat', 40]]), {}, ['melon', 'melon', 'melon', 'crate']); for (const b of s.cargo) b.y += 0.4; let v = 0; go(s, NONE, 6, (q) => { if (q.t > 4) for (const b of q.cargo) v = Math.max(v, Math.hypot(b.vx, b.vy)); }); ok(v < 0.12, `loose melons calm down (${n2(v)} m/s after 4 s)`);
+});
+
+section('every engine and gear drives', () => {
+  for (const e in G.PARTS.engine) for (const g in G.PARTS.gear) {
+    const r = make(road([['flat', 20], ['hill', 24, 2], ['on', 'dirt'], ['climb', 3, 14], ['flat', 10]]), { engine: e, energy: G.PARTS.engine[e].fuel ? 'tankS' : 'batLight', gear: g }, ['crate']); go(r, (q) => G.Bot.drive(q), 40, (q) => !q.over);
+    if (r.over !== 'delivered') ok(false, `${e} + ${g}: ${r.cause} at ${n2(r.causeX)}`);
+  }
+  ok(true, `${Object.keys(G.PARTS.engine).length * Object.keys(G.PARTS.gear).length} pairs tried on two hills`);
+  const hill = (b) => { const r = make(road([['flat', 6], ['climb', 40, 33], ['flat', 9]]), Object.assign({ length: 3 }, b), ['anvil']); go(r, GAS, 14, (q) => !q.over && q.car.body.y < 38); return r.car.body.y / r.t; };
+  const p = hill({}), d = hill({ engine: 'diesel' }), t = hill({ engine: 'turbo' }); ok(d > p, `33 degrees with an anvil: diesel climbs ${n2(d)} m/s, petrol ${n2(p)}, turbo ${n2(t)}`);
+  const flat = (b) => { const r = make(road([['flat', 400]]), b); go(r, GAS, 14); return r.car.speed; };
+  const v = { plain: flat({}), fast: flat({ gear: 'fast' }), turbo: flat({ engine: 'turbo' }), diesel: flat({ engine: 'diesel' }), tracks: flat({ gear: 'tracks' }), big: flat({ wheelF: 4, wheelR: 4, length: 3 }), small: flat({ wheelF: 0, wheelR: 0 }) };
+  ok(v.fast > v.plain && v.turbo > v.fast && v.diesel < v.plain && v.tracks < v.plain && v.big > v.plain && v.small < v.plain, 'top speeds: ' + Object.entries(v).map(([k, q]) => k + ' ' + n2(q)).join(', '));
+});
+
+section('soft ground', () => {
+  for (const mat of ['mud', 'snow']) {
+    const x = { tracks: reach(mat, { gear: 'tracks' }).x, plain: reach(mat, {}).x, fast: reach(mat, { gear: 'fast' }).x, big: reach(mat, { wheelF: 4, wheelR: 4, length: 3 }).x, small: reach(mat, { wheelF: 0, wheelR: 0 }).x, heavy: reach(mat, {}, { cargo: ['anvil', 'anvil'] }).x };
+    ok(x.tracks > x.fast && x.big > x.plain && x.plain > x.small && x.plain > x.fast && x.heavy <= x.plain, `${mat}, metres in 12 s: ` + Object.entries(x).map(([k, q]) => k + ' ' + q.toFixed(0)).join(', '));
+  }
+  const slow = reach('sand', {}, { run: 0.5 }), fast = reach('sand', {}, { run: 40, s: 15 }), wide = reach('sand', { gear: 'tracks' }, { run: 0.5 });
+  ok(fast.x / 9 > slow.x / 12 && wide.x > 15, `sand: from standing ${n2(slow.x)} m, with a run-up ${n2(fast.x)} m, tracks ${n2(wide.x)} m`);
+  const deep = reach('mud', { wheelF: 0, wheelR: 0, gear: 'fast' }, { cargo: ['anvil'], s: 20 }); ok(deep.r.over === 'failed' && ['mud', 'belly'].includes(deep.r.cause), `small fast wheels with an anvil in the mud: ${deep.r.cause}`);
+});
+
+section('ice', () => {
+  const up = [['flat', 10], ['climb', 5, 15], ['flat', 10]], a = reach('ice', {}, { pieces: up, run: 1 }), b = reach('ice', { gear: 'studs' }, { pieces: up, run: 1 });
+  ok(a.r.over !== 'delivered' && b.r.over === 'delivered', `15 degrees of ice: plain ${a.r.cause || 'slides'}, studs ${b.r.over}`);
+});
+
+section('sticky wheels', () => {
+  const wall = road([['flat', 8], ['wall', 6], ['flat', 12]]), S = { gear: 'sticky', length: 1 };
+  const a = go(make(wall, S), GAS, 14, (q) => !q.over), b = go(make(wall, { length: 1 }), GAS, 14, (q) => !q.over);
+  ok(a.over === 'delivered', `a wall of 6 m: sticky ${a.over || 'not up'} (${a.cause || n2(a.t) + ' s'})`); ok(b.over !== 'delivered', `the same with plain wheels: ${b.cause || 'not up'}`);
+  // a room to drive round: floor, wall, ceiling, wall
+  const room = () => { const t = road([['flat', 30]]); t.chains = [{ kind: 'ground', pts: [], mat: ['rock'] }]; const p = t.chains[0].pts, q = (cx, cy, a0) => { for (let i = 0; i <= 8; i++) { const a = a0 + i * Math.PI / 16; p.push([cx + 2.4 * Math.cos(a), cy + 2.4 * Math.sin(a)]); } }; q(16, 2.4, -Math.PI / 2); q(16, 9, 0); q(-4, 9, Math.PI / 2); q(-4, 2.4, Math.PI); p.push(p[0].slice()); t.finishX = 1e9; return t; };
+  const ceiling = (b, cargo) => { const r = make(room(), b, cargo); let top = 0, dx = 0, lx = 0; go(r, GAS, 24, (q) => { q.stuck.t = 0; q.kinds = []; if (q.car.body.y > 9 && q.car.body.c < -0.7) { dx += Math.abs(q.car.body.x - lx) < 1 ? Math.abs(q.car.body.x - lx) : 0; top = q.t; } lx = q.car.body.x; return !q.over; }); return dx; };
+  const light = ceiling({ gear: 'sticky', length: 1, wheelF: 2, wheelR: 2 }), heavy = ceiling({ gear: 'sticky', length: 1, engine: 'diesel', energy: 'tankL', bed: 2 });
+  ok(light > 12, `along a ceiling: a light machine drives ${n2(light)} m`); ok(heavy < light * 0.8, `a heavy one ${n2(heavy)} m`);
+  const loop = go(make(road([['flat', 30], ['loop', 3.2], ['flat', 30]]), { gear: 'sticky' }), GAS, 14, (q) => !q.over); ok(loop.over === 'delivered' && loop.turns >= 0, `a loop: ${loop.over || 'not through'} ${loop.cause || ''}`);
+  const dirty = reach('sand', { gear: 'sticky' }, { pieces: [['flat', 12], ['on', 'rock'], ['flat', 10], ['puddle', 6], ['flat', 14]], s: 14 }); let most = 0;
+  { const r = make(dirty.r.track, { gear: 'sticky' }); go(r, GAS, 14, (q) => { most = Math.max(most, q.car.wheels[0].clog); return !q.over; }); ok(most > 0.6 && r.car.wheels[0].clog < 0.3, `sand clogs the tread (${n2(most)}), a puddle washes it (${n2(r.car.wheels[0].clog)})`); }
+});
+
+section('shape against the road', () => {
+  const sharp = road([['flat', 12], ['on', 'dirt'], ['crest', 2.6, 1.0], ['flat', 14]]), slowly = (r) => ({ gas: r.car.speed < 2 ? 1 : 0, brake: 0 });
+  const low = go(make(sharp, { length: 4, clearance: 0 }), slowly, 16, (q) => !q.over), tall = go(make(sharp, { length: 2, clearance: 3 }), slowly, 16, (q) => !q.over);
+  ok(low.cause === 'belly', `a sharp top: long and low -> ${low.cause || low.over}`); ok(tall.over === 'delivered', `the usual length, higher -> ${tall.cause || tall.over}`);
+  const tunnel = road([['flat', 12], ['tunnel', 10, 1.45], ['flat', 12]]), t1 = go(make(tunnel, { clearance: 3 }), GAS, 14, (q) => !q.over), t2 = go(make(tunnel, { clearance: 0 }), GAS, 14, (q) => !q.over);
+  ok(t1.cause === 'roof', `a tunnel of 1.45 m: tall -> ${t1.cause || t1.over}`); ok(t2.over === 'delivered', `low -> ${t2.cause || t2.over}`);
+  const steep = road([['flat', 3], ['climb', 30, 32], ['flat', 10]]), s1 = go(make(steep, { length: 0, clearance: 4, engine: 'diesel', engineAt: 'rear' }), GAS, 14, (q) => !q.over), s2 = go(make(steep, { length: 3, clearance: 1, engine: 'diesel' }), GAS, 14, (q) => !q.over);
+  { const r = make(road([['fall', 6, 22], ['flat', 40]]), { length: 0, clearance: 4, engineAt: 'rear' }, ['anvil', 'crate']); const b = r.car.body; b.w = 4; for (const q of [b, ...r.car.wheels]) q.y += 0.6; go(r, GAS, 9, (q) => !q.over); ok(r.cause === 'tipBack' && r.t < 5, `standing on its tail -> ${r.cause} after ${n2(r.t)} s`); }
+  ok(s1.cause === 'tipBack', `32 degrees: short, tall, engine behind -> ${s1.cause || s1.over || 'on the way'}`); ok(s2.over !== 'failed', `long, low, engine in front -> ${s2.cause || s2.over || 'on the way'}`);
+});
+
+section('bridges', () => {
+  const t = road([['flat', 12], ['bridge', 12, 'weak', { limit: 640, sag: 0.3 }], ['flat', 12]]), easy = (r) => ({ gas: r.car.speed < 5 ? 1 : 0, brake: 0 });
+  const a = go(make(t, { length: 0, wheelF: 1, wheelR: 1, bed: 0 }), easy, 14, (q) => !q.over), b = go(make(t, { length: 4, engine: 'diesel', energy: 'tankL' }, ['anvil']), easy, 14, (q) => !q.over);
+  ok(a.over === 'delivered', `weak bridge (640 kg): light -> ${a.cause || a.over}`); ok(b.cause === 'bridge', `heavy -> ${b.cause || b.over}`);
+  const rope = go(make(road([['flat', 12], ['bridge', 16, 'rope', { sag: 0.6 }], ['flat', 12]]), { engine: 'diesel', energy: 'tankL' }, ['anvil']), easy, 16, (q) => !q.over); ok(rope.over === 'delivered', `a rope bridge carries the heavy one -> ${rope.cause || rope.over}`);
+  const f = road([['flat', 12], ['bridge', 40, 'falling', { speed: 6 }], ['flat', 12]]), quick = go(make(f, {}), GAS, 16, (q) => !q.over), slow = go(make(f, {}), (r) => ({ gas: r.car.speed < 3 ? 1 : 0, brake: 0 }), 20, (q) => !q.over);
+  ok(quick.over === 'delivered' && slow.cause === 'bridge', `the falling bridge: fast -> ${quick.cause || quick.over}, slow -> ${slow.cause || slow.over}`);
+});
+
+section('energy, heat, water', () => {
+  const down = road([['flat', 5], ['fall', 20, 14], ['flat', 30]]), coast = (b) => { const r = make(down, b); r.energy = 0.5; go(r, NONE, 1); for (const q of [r.car.body, ...r.car.wheels]) q.vx = 6; go(r, NONE, 12, (q) => !q.over); return r.energy; };
+  const q = coast({ engine: 'electric', energy: 'batQuick' }), h = coast({ engine: 'electric', energy: 'batHeavy' }), p = coast({}); ok(q > 0.52 && q > h && h >= 0.5 && p < 0.5, `rolling downhill from 0.50: quick battery ${n2(q)}, heavy ${n2(h)}, petrol ${n2(p)}`);
+  const use = (b, o, z) => { const r = make(road([...(z ? [['zone', z, 400, 1]] : []), ['flat', 300]]), b, [], o); go(r, GAS, 15); return 1 - r.energy; };
+  const el = { engine: 'electric', energy: 'batSolar' }; ok(use(el, {}, 'cold') > use(el, {}) * 1.2, 'cold weakens a battery'); ok(use(el, {}, 'dark') > use(el, {}), 'a solar battery gives less in the dark');
+  ok(use({ energy: 'tankL' }) < use({}) * 0.6, 'the large tank goes farther'); ok(use({}, { difficulty: 'easy' }) < use({}), 'Easy has more energy');
+  const t = make(road([['climb', 110, 20], ['flat', 5]]), { engine: 'turbo', energy: 'tankL' }); let hot = false; go(t, GAS, 20, (r) => { hot = hot || r.overheated; return !r.over; }); ok(hot, 'a turbo overheats on a long climb'); const c = make(road([['flat', 300]]), {}); go(c, GAS, 15); ok(c.heat < 0.05, 'a petrol engine does not');
+  const e = make(road([['flat', 300]]), {}); e.energy = 0.01; go(e, GAS, 30, (r) => !r.over); ok(e.cause === 'energy', `an empty tank -> ${e.cause}`);
+  const pool = road([['flat', 8], ['pool', 24, 2.6, 0.3], ['flat', 12]]), w1 = go(make(pool, {}), GAS, 20, (r) => !r.over), w2 = go(make(pool, { gadget: 'floats', gear: 'plain' }), GAS, 30, (r) => !r.over);
+  ok(w1.cause === 'drown', `deep water: petrol -> ${w1.cause || w1.over}`); ok(w2.over === 'delivered', `with floats -> ${w2.cause || w2.over || 'n2'}`);
+});
+
+section('gadgets and cargo', () => {
+  const steep = road([['flat', 6], ['climb', 14, 42], ['flat', 14]]), w = (g) => { let k = 0; const r = go(make(steep, { gadget: g, wheelF: 3, wheelR: 3, length: 3 }), (q) => ({ gas: 1, brake: 0, gadget: k++ % 240 === 200 && !q.gadget.rope }), 45, (q) => !q.over); return r; };
+  const a = w(null), b = w('winch'); ok(a.over !== 'delivered' && b.over === 'delivered', `44 degrees, big wheels: alone -> ${a.cause || 'not up'}, with the winch -> ${b.cause || b.over}`);
+  const hop = make(road([['flat', 40]]), { gadget: 'spring' }, ['crate']); let top = 0; const y0 = hop.car.body.y; go(hop, { gas: 0, brake: 0, gadget: true }, 1.5, (q) => { top = Math.max(top, q.car.body.y - y0); }); ok(top > 0.8 && !hop.cargo[0].lost, `the jump spring lifts it by ${n2(top)} m, the crate stays in`);
+  const far = (g) => { const r = make(road([['flat', 40], ['ramp', 8, 1.6, 1.6], ['flat', 60]]), { gadget: g }); let air = 0; go(r, { gas: 1, brake: 0, gadget: true }, 9, (q) => { air = Math.max(air, q.car.air); }); return air; }; const f0 = far(null), f1 = far('wing'); ok(f1 > f0 * 1.15, `the wing: ${n2(f1)} s in the air instead of ${n2(f0)}`);
+  const boost = (g) => { const r = make(road([['flat', 200]]), { gadget: g }); go(r, { gas: 1, brake: 0, gadget: true }, 2); return r.car.speed; }; ok(boost('booster') > boost(null) + 3, 'the booster pushes');
+  const bump = (g, bed) => { const r = make(road([['flat', 20], ['on', 'dirt'], ['waves', 4, 8, 0.8], ['flat', 10]]), { gadget: g, bed }, ['crate', 'melon', 'crate']); go(r, GAS, 14, (q) => { q.kinds = []; return !q.over; }); return r.cargo.filter((c) => !c.lost).length + G.Cargo.state(r).hp; };
+  const m0 = bump(null, 0), m1 = bump('magnet', 0), m2 = bump(null, 2); ok(m1 > m0 && m2 >= m0, `over bumps, pieces kept + condition: shallow bed ${n2(m0)}, with the magnet ${n2(m1)}, deep bed ${n2(m2)}`);
+  const cow = go(make(road([['flat', 25], ['cow'], ['flat', 20]]), {}), (r) => ({ gas: 1, brake: 0, horn: r.car.body.x > 14 }), 12, (q) => !q.over); ok(cow.over === 'delivered', 'the horn sends the cow away'); const mute = go(make(road([['flat', 25], ['cow'], ['flat', 20]]), {}), GAS, 14, (q) => !q.over); ok(mute.over === 'delivered', 'without it the cow leaves after a push');
+  const bear = make(road([['flat', 40]]), { bed: 0 }, ['bear']); go(bear, { gas: 0, brake: 0, horn: true }, 1); ok(bear.cargo[0].data.awake > 0, 'the horn wakes the bear');
+  const loft = make(road([['flat', 40]]), {}, ['balloons']); go(loft, NONE, 3); ok(!loft.cargo[0].lost, 'balloons stay in the bed at rest');
+});
+
+section('things for later regions', () => {
+  const slowly = (v) => (r) => ({ gas: r.car.speed < v ? 1 : 0, brake: 0 }), rocks = [['flat', 20], ['boulder', 0.5], ['flat', 5], ['boulder', 0.45], ['flat', 16]];
+  const big = go(make(road(rocks), { wheelF: 4, wheelR: 4, length: 3, clearance: 3, engine: 'diesel' }), slowly(5), 25, (q) => !q.over), small = go(make(road(rocks), { wheelF: 0, wheelR: 0, clearance: 0 }), slowly(5), 25, (q) => !q.over);
+  ok(big.over === 'delivered' && small.over !== 'delivered', `boulders: big wheels ${big.cause || big.over} in ${n2(big.t)} s, small ones ${small.cause || small.over || 'still there'} after ${n2(small.t)} s`);
+  const log = go(make(road([['flat', 20], ['log', 0.2], ['flat', 16]]), {}), slowly(6), 20, (q) => !q.over); ok(log.over === 'delivered', `a log on the road: ${log.cause || log.over}`);
+  const wind = (z, b) => { const r = make(road([...(z ? [['zone', 'wind', 300, z]] : []), ['flat', 300]]), b); go(r, GAS, 10); return r.car.speed; }, w0 = wind(0, {}), w1 = wind(-1300, {}), hi = wind(-1300, { clearance: 4 }), lo = wind(-1300, { clearance: 0 });
+  ok(w1 < w0 - 0.4 && hi < lo, `head wind: ${n2(w0)} -> ${n2(w1)} m/s, tall ${n2(hi)}, low ${n2(lo)}`);
+  const chase = (o, input) => go(make(road([['flat', 200]], { event: Object.assign({ type: 'rockfall', from: 20, gap: 20, speed: 8 }, o) }), {}), input, 60, (q) => !q.over);
+  const f = chase({}, GAS), s = chase({}, slowly(4)); ok(f.over === 'delivered' && f.event.state === 'won' && s.cause === 'event', `an event that chases at 8 m/s: fast -> ${f.over}, ${f.event.state}, slow -> ${s.cause}`);
+  const race = chase({ type: 'race', speed: 14, gap: 0 }, GAS); ok(race.over === 'delivered' && race.event.state === 'lost', 'a race can be lost and the delivery still made');
+  const gap = go(make(road([['flat', 20], ['gap', 14], ['flat', 10]]), {}), GAS, 20, (q) => !q.over), lava = go(make(road([['flat', 12], ['zone', 'lava', 20], ['flat', 30]]), {}), slowly(3), 20, (q) => !q.over);
+  ok(gap.cause === 'fell' && lava.cause === 'burn', `a gap -> ${gap.cause}, lava -> ${lava.cause}`);
+});
+
+section('hidden parcels', () => {
+  const find = (id, build, input, s) => { const d = G.Track.find(id), r = make(G.Track.compile(d, 1), build, []); go(r, input, s, (q) => !q.parcels.length && !q.over); return r; };
+  const cliff = { gear: 'sticky', length: 2, clearance: 0, engine: 'diesel' }, a = find('valley-1', cliff, { gas: 0, brake: 1 }, 20), b = find('valley-1', { length: 1 }, { gas: 0, brake: 1 }, 20);
+  ok(a.parcels[0] === 'valley-1-cliff', `the cliff behind the start: a low sticky diesel ${a.parcels[0] ? 'gets it' : 'does not: ' + a.cause}`); ok(!b.parcels.length, 'plain wheels do not');
+  // drive past the drop, stop, go back into the cave
+  const cave = (r) => { const lip = 30 + r.track.things.find((t) => t.type === 'parcel').x - 25.3; r.back = r.back || (r.car.body.x > lip + 4.5); return r.back ? { gas: 0, brake: 1 } : G.Bot.drive(r); };
+  const c = find('valley-3', { clearance: 0, length: 1, wheelF: 2, wheelR: 2 }, cave, 60), e = find('valley-3', {}, cave, 60);
+  ok(c.parcels[0] === 'valley-3-cave', `the low cave: a low machine ${c.parcels[0] ? 'gets it' : 'does not: ' + c.cause + ' at ' + n2(c.car.body.x)}`); ok(!e.parcels.length, 'the usual one is too tall');
+});
+
+section('mailbox and result', () => {
+  const r = drive(G, { id: 'valley-1', input: () => GAS }); ok(r.over === 'delivered' && r.mailbox === 0, 'delivery 1 is won by holding the gas'); const q = G.Sim.result(r); ok(q.delivered && q.stars[0] && q.coins > 0 && q.time > 10, `result: ${JSON.stringify(q)}`);
+  const s = make(road([['flat', 20], ['mailbox'], ['flat', 30]]), {}, ['crate']); go(s, GAS, 5, (z) => z.car.body.x < 40); G.Sim.fail(s, 'tipBack'); const t = s.t; G.Sim.respawn(s); ok(!s.over && Math.abs(s.car.body.x - 20) < 1 && s.t === t && !s.cargo[0].lost, 'back at the mailbox, the clock goes on'); go(s, GAS, 12, (z) => !z.over); ok(s.over === 'delivered', 'and on to the end');
+  const w = make(road([['flat', 20], ['mailbox'], ['flat', 30]]), { spare: 'studs' }, ['crate']); go(w, (z) => ({ gas: z.car.speed < 2 ? 1 : 0, brake: z.car.speed > Math.max(1, (21 - z.car.body.x) * 2) ? 1 : 0 }), 12, (z) => z.car.body.x < 20.2); go(w, (z) => ({ gas: 0, brake: z.car.speed > 0.6 ? 1 : 0 }), 2); ok(G.Sim.swapGear(w) && w.gear === 'studs' && w.build.spare === 'plain', `the spare gear is changed at the mailbox (x ${n2(w.car.body.x)})`);
+});
+
+section('builds', () => {
+  let legal = 0, wrong = 0, small = 9; const reasons = {};
+  for (let l = 0; l < 5; l++) for (let c = 0; c < 5; c++) for (let f = 0; f < 5; f++) for (let r = 0; r < 5; r++) for (const p of ['front', 'mid', 'rear']) for (const eh of [false, true]) for (const q of ['front', 'mid', 'rear']) for (const nh of [false, true]) {
+    const b = B({ length: l, clearance: c, wheelF: f, wheelR: r, engineAt: p, engineHigh: eh, energyAt: q, energyHigh: nh }), e = G.Build.check(b); if (!e.length) { legal++; small = Math.min(small, G.Build.geometry(b).bed.x1 - G.Build.geometry(b).bed.x0); } for (const z of e) reasons[z.reason] = (reasons[z.reason] || 0) + 1;
+    if (G.Build.check(G.Build.fix(b)).length) wrong++;
+  }
+  ok(wrong === 0, `22500 settings: ${legal} legal, the rest is mended by fix() (${JSON.stringify(reasons)}), shortest bed ${n2(small)} m`);
+  const junk = [{}, null, { length: 99, engine: 'x', energy: null, gear: 'constructor', bed: 'a' }, { engine: 'electric', energy: 'tankS' }, { engine: 'electric', energy: 'batLight', gear: 'tracks', spare: 'fast' }];
+  ok(junk.every((b) => !G.Build.check(G.Build.fix(b, G.START_PARTS), G.START_PARTS).length), 'broken and locked builds become legal ones');
+  ok(G.Build.check(B({ gear: 'tracks' }), G.START_PARTS)[0].reason === 'locked' && G.Build.check(B({ engine: 'electric' })).some((e) => e.reason === 'fuel'), 'check() names the reason');
+});
+
+section('time of a frame', () => {
+  const res = [];
+  for (const [id, b] of [['valley-2', {}], ['valley-5', {}], ['valley-5', { gear: 'tracks', length: 4 }], ['valley-3', { gear: 'tracks', length: 4 }]]) {
+    drive(G, { id, build: B(b) });                                                      // warm up
+    let best = null;                                                                    // of three runs: other programs disturb the clock
+    for (let i = 0; i < 3; i++) {
+    const times = []; let k = 0, t = process.hrtime.bigint(); drive(G, { id, build: B(b), onStep() { if (++k % 2 === 0) { const q = process.hrtime.bigint(); times.push(Number(q - t) / 1e6); t = q; } } });
+    times.sort((x, y) => x - y); const q = [id + ' ' + (b.gear || 'plain'), times.reduce((x, y) => x + y, 0) / times.length, times[Math.floor(times.length * 0.99)]]; if (!best || q[2] < best[2]) best = q;
+    }
+    res.push(best);
+  }
+  ok(res.every((q) => q[1] < 1 && q[2] < 2), 'ms for 1/60 s, mean and 99 of 100: ' + res.map((q) => `${q[0]} ${n2(q[1])} ${n2(q[2])}`).join(', '));
+});
+
+console.log(bad ? `sim-check: ${bad} of ${count} FAILED` : `sim-check: OK (${count} checks)`);
+process.exit(bad ? 1 : 0);

@@ -1,0 +1,163 @@
+'use strict';
+
+// Hill Courier — every number that tunes the game. Loaded first. Units: metres, seconds, kilograms, radians,
+// newtons, joules, kilopascals. The parts' own numbers are in data/parts.js, the cargo's in data/cargo.js.
+
+// ---- the shape: what each step of the garage means ----
+const SHAPE = {
+  length: [1.25, 1.6, 2.0, 2.55, 3.2],        // wheelbase
+  clearance: [0.2, 0.33, 0.48, 0.7, 0.98],    // belly over the road
+  wheel: [0.25, 0.33, 0.42, 0.53, 0.66],       // wheel radius
+  bedWall: [0.16, 0.32, 0.54],                 // height of the bed's walls: shallow, normal, deep
+  wheelGap: 0.12,          // free space that must stay between the front and the rear wheel
+  overhang: 0.3,           // chassis beyond each axle
+  frameH: 0.24,            // thickness of the frame
+  chamfer: 0.16,           // how much the frame's ends rise
+  cabW: 0.68, cabH: 0.46,
+  hoodShare: 0.17, hoodH: 0.3,   // hood length as a share of the whole length, its height
+  headR: 0.17,
+  highBox: 0.36,           // length of the bed that a high engine or tank in the middle or at the rear takes
+  minBed: 0.62,            // the shortest bed that still carries cargo
+  wallT: 0.07,             // thickness of the bed's rear wall
+};
+
+// ---- the masses that do not belong to a part ----
+const MASS = {
+  frame: 70, framePerM: 38,     // by wheelbase
+  cab: 55, driver: 45, hood: 18,
+  bedWall: [8, 18, 34],
+  lift: 0.26,                   // the centre of mass lies this much higher than the parts say: a toy, not a real car, so that height matters
+  legPerM: 45,                  // long suspension legs of a tall machine
+  axle: 12, wheelPerR2: 115,    // one axle with its two wheels: axle + wheelPerR2 · r²
+};
+
+const PHYS = {
+  g: 9.81,
+  dt: 1 / 120,
+  substeps: 4,
+  contactHz: 40, contactZeta: 8,    // softness of contacts
+  jointHz: 90, jointZeta: 4,        // softness of rigid joints
+  maxPush: 3,                       // m/s, how fast an overlap is pushed out
+  slop: 0.004,                      // overlap that is allowed to stay
+  margin: 0.03,                     // contacts are made this early (more at speed)
+  restitutionFrom: 1.2,             // m/s, slower hits do not bounce
+  maxV: 45, maxW: 45,
+  freezeDist: 42,                   // loose bodies farther than this from the machine stand still
+};
+
+// ---- the machine in motion ----
+const DRIVE = {
+  suspHz: 1.75, suspZeta: 0.42,     // springy, one and a half swings after a landing
+  travelBase: 0.13, travelPerClear: 0.24, travelMax: 0.32,   // m, wheel travel up from rest
+  droop: 0.75,                      // wheel travel down as a share of the travel up
+  stopHz: 14, stopZeta: 1.1,        // the rubber at the end of the travel
+  bodyMu: 0.32,                     // friction of the sides and the roof
+  bellyMu: 1.0,                     // of the frame: a belly on a sharp top digs in
+  headMu: 0.5,
+  airDrag: 0.55,                    // N per (m/s)² and m² of side height
+  brakeMu: 0.62,                    // brake torque as a share of what the load can hold
+  coastTorque: 0.035,               // engine braking as a share of the full torque
+  reverseShare: 0.9, reverseSpeed: 0.36,
+  reverseFrom: 0.6,                 // m/s, below it the brake pedal turns into reverse
+  throttleRise: 0.14,               // s until the full pull is there
+  splitSmooth: 0.12,                // how fast the pull moves to the wheel that carries the load
+  airDelay: 0.05,                   // s without a wheel on the road before the pedals tilt the machine
+  tiltAcc: 7.0,                     // rad/s² from a full pedal in the air
+  tiltMaxW: 4.2,                    // rad/s, the tilt does not spin the machine faster than this
+  tiltDamp: 1.1,                    // 1/s, calms the spin in the air when no pedal is pressed
+  tiltIref: 420,                    // kg·m²: a machine with more inertia tilts slower
+  tiltOnBack: 0.55,                 // share of the tilt that still works when the body lies on the ground
+  idlePower: 700,                   // W, drain of the running engine
+  regenTorque: 0.4,                 // an electric engine's braking when coasting, share of its full torque
+  regenBrake: 0.75,                 // share of the braking that goes through an electric engine
+};
+
+// ---- soft ground (sim/surfaces.js) ----
+const GROUND = {
+  pRef: 22,                         // kPa, the pressure of the usual machine
+  contactLen: 0.95,                 // contact length of a wheel as a share of its radius
+  slipDig: 1.1,                     // how much deeper a spinning wheel digs
+  rise: 0.35, fall: 0.9,            // m/s, how fast a wheel sinks and comes out
+  maxSink: 0.6,                     // of the wheel's radius
+};
+
+// Materials. mu: rubber on it; roll: rolling resistance; stick: how well a sticky wheel holds (0..1);
+// clog: how fast it dirties a sticky wheel (1/s, minus: cleans). soft: {depth at pRef (m), n: exponent of the pressure,
+// tan: tangent of the inner friction, c: cohesion (kPa), tau: s it takes to sink (a fast wheel is gone before),
+// plow: resistance}. solid: friction of cargo and bellies on it.
+const MATS = {
+  grass:  { mu: 1.15, roll: 0.028, stick: 0.45, clog: 0.02, solid: 0.55 },
+  dirt:   { mu: 1.2,  roll: 0.022, stick: 0.5,  clog: 0.04, solid: 0.55 },
+  rock:   { mu: 1.35, roll: 0.012, stick: 1,    clog: 0,    solid: 0.6 },
+  metal:  { mu: 0.85, roll: 0.008, stick: 1,    clog: 0,    solid: 0.35 },
+  wood:   { mu: 1.1,  roll: 0.018, stick: 0.8,  clog: 0,    solid: 0.5 },
+  ice:    { mu: 0.11, roll: 0.006, stick: 0.25, clog: 0,    solid: 0.06 },
+  mud:    { mu: 0.6,  roll: 0.03,  stick: 0.1,  clog: 0.5,  solid: 0.4, soft: { depth: 0.2, n: 1.4, tan: 0.24, c: 2.2, tau: 0.03, plow: 0.72 } },
+  sand:   { mu: 0.7,  roll: 0.02,  stick: 0,    clog: 0.9,  solid: 0.6, soft: { depth: 0.24, n: 1.2,  tan: 0.42, c: 0.3, tau: 0.075, plow: 0.95 } },
+  snow:   { mu: 0.45, roll: 0.02,  stick: 0.05, clog: 0.35, solid: 0.25, soft: { depth: 0.23, n: 1.3, tan: 0.27,  c: 1.5, tau: 0.04, plow: 0.6 } },
+};
+
+const STICKY = {
+  kPa: 46,          // pull of a clean sticky tread per contact area
+  reach: 0.05,      // m, closer than this it holds fully
+  far: 0.3,         // m, and up to here it still pulls the wheel back, weaker with the distance
+  calm: 5,          // 1/s, damps the swing of the machine while at least one sticky wheel holds
+  minHold: 0.12,    // share left when fully clogged
+  washPerS: 3,      // a puddle cleans it at this rate
+};
+
+const WATER = { rho: 1000, drag: 260, engineDryS: 1.6, drownS: 2.4 };
+
+// ---- the rules of a run ----
+const RULES = {
+  tipS: 0.75,                 // s on the back before the run is over
+  tipUp: 0.3,                 // cosine between the machine's up and the ground's: below it the machine lies
+  stuckS: 3.0, stuckDist: 0.45,   // pressing the gas this long without moving this far
+  emptyS: 1.2, emptySpeed: 0.35,
+  loseS: 0.25,                // s a piece of cargo may touch the ground before it counts as lost
+  minCargoShare: 0.5,         // fewer pieces than this share: the delivery has failed (Easy: one piece is enough)
+  cargoStar: 0.9,
+  netPull: 4, netDamp: 2.2,   // the net over the bed: m/s² towards the floor and 1/s of the movement against the machine
+  worstKnock: 0.35,           // condition lost in one knock at most
+  coinValue: 5, parcelValue: 50, starValue: 25,
+  mailboxEnergy: 0.4,         // the least energy after a return to a mailbox
+  respawnPenalty: 0,          // s
+  grabCoin: 0.55, grabParcel: 0.6, grabCan: 0.6,
+  canEnergy: 0.4,
+  hornRange: 11,
+  countdownSettle: 0.7,       // s the cargo settles before the run starts
+};
+
+const DIFF = {
+  easy:   { energy: 1.3, net: 1.8, tough: 1.5, time: 1.3, hintAfter: 1, onePiece: true },
+  medium: { energy: 1,   net: 1,   tough: 1,   time: 1,   hintAfter: 3, onePiece: false },
+  hard:   { energy: 0.9, net: 0.7, tough: 0.8, time: 0.9, hintAfter: null, onePiece: false, noMailbox: true },
+};
+
+// per level (0..3)
+const UPGRADES = {
+  engine: 0.07,       // more pull and power
+  grip: 0.06,         // more friction
+  suspension: 0.12,   // more travel and damping
+  energy: 0.12,       // a bigger store
+};
+
+const GADGET = {
+  winch:   { range: 16, force: 6500, speed: 1.7, drain: 2500, mass: 28 },
+  wing:    { lift: 9.5, damp: 2.4, mass: 16 },           // N per (m/s)²
+  booster: { force: 5200, time: 2.6, mass: 26 },
+  floats:  { volume: 0.75, mass: 24 },                    // m³ of water pushed away
+  magnet:  { force: 26, mass: 34 },                       // m/s² towards the bed's floor
+  spring:  { speed: 5.6, reload: 2.2, mass: 22 },
+};
+
+// a cow on the road: half its length, its height (m), how it stops a machine (m/s² per m and per m/s, at most), s until it leaves by itself
+const COW = { half: 0.75, high: 1.4, stiff: 60, damp: 7, most: 90, patience: 1.4 };
+
+const BRIDGE = {
+  plank: 0.55, thick: 0.13, massPerM: 62,
+  loadSmooth: 0.18,          // s, the load is averaged over about this time
+  breakS: 0.22,              // s above the limit before it breaks
+  crackAt: 0.8,
+  fallPlankS: 0.05,
+};

@@ -8,6 +8,7 @@ Status: in construction on the branch `hill-courier-super`. The plan and what is
 |---|---|
 | the interfaces between the folders (build, track, run state, events, save) | [spec/contracts.md](spec/contracts.md) |
 | the regions, the deliveries, the parts' order, the story | [spec/world.md](spec/world.md) |
+| the driving feel, the physics, parts, cargo, roads, the balance and its tools | [spec/sim.md](spec/sim.md) |
 | what to build next, the checks | [spec/plan.md](spec/plan.md) |
 | rules for the session agents | [docs/super-mode-rules.md](docs/super-mode-rules.md) |
 

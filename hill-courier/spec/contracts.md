@@ -17,7 +17,11 @@ Units: metres, seconds, kilograms, radians. World axes: **x right, y up**. Angle
   spare: null,                    // null | a gear
   paint: 'red' }
 ```
-`Build` (`sim/build.js`): `Build.default()`, `Build.check(build, openParts)` -> `[]` or a list of `{field, reason}`, `Build.fix(build, openParts)` (nearest legal build), `Build.geometry(build)` -> everything a drawing needs and the sim uses: `{ wheelbase, clearance, rF, rR, axleF:{x,y}, axleR:{x,y}, chassis:[convex polygons], bed:{x0,x1,y,wall}, cab:{x,y,w,h}, head:{x,y,r}, engineBox, energyBox, height, mass, com:{x,y}, wheels:[{x,y,r,driven}] }` in chassis coordinates (origin: the middle between the axles at axle height at rest), `Build.stats(build, upgrades)` -> `{mass, power, topSpeed, range, comHeight, …}`, `Build.shapeName(build)` -> a blueprint id or null.
+`Build` (`sim/build.js`): `Build.default()`, `Build.check(build, openParts)` -> `[]` or a list of `{field, reason}` (reason `'locked'`, `'fuel'`: this engine needs the other kind of energy, `'wheels'`: they would touch, `'bed'`: no room for cargo, `'range'`), `Build.fix(build, openParts)` (nearest legal build), `Build.geometry(build)` -> everything a drawing needs and the sim uses: `{ wheelbase, clearance, rF, rR, axleF:{x,y}, axleR:{x,y}, chassis:[convex polygons], bed:{x0,x1,y,wall}, cab:{x,y,w,h}, head:{x,y,r}, engineBox, energyBox, height, mass, com:{x,y}, wheels:[{x,y,r,driven}] }` in chassis coordinates (origin: the middle between the axles at axle height at rest; with different wheels the mean of the two axle heights), `Build.stats(build, upgrades)` -> `{mass, pull (N), power, topSpeed (m/s), range (m), comHeight, comX, height, clearance, bedLength, tipBack, tipFront, climb (radians), pressure (kPa)}`, `Build.shapeName(build)` -> a blueprint id (`data/blueprints.js`) or null.
+
+More of `Build.geometry`: `road` (y of the road at rest), `belly`, `top` (of the frame), `x0`, `x1` (the ends), `hood`, `travel` (wheel travel up), `height` over the road, `mass` of the whole machine. `com` is the centre of the **chassis body** (see `run.car.body`); `balance: {x, y}` is the centre of mass of the **whole machine**, the one to show in the garage. `engineBox`, `energyBox`: `{x, y, w, h, at, high}`, x and y are the centre. `wheels[0]` is the front wheel, `[1]` the rear wheel, then the small road wheels of tracks (`road: true`). The object is cached: never change it.
+
+Parts are plain tables in `data/parts.js` (`PARTS.engine|energy|gear|gadget`), the first ones in `START_PARTS`; `Track.partsAt(n)` lists the parts open at delivery n.
 
 ## Track
 
@@ -25,19 +29,21 @@ Units: metres, seconds, kilograms, radians. World axes: **x right, y up**. Angle
 
 ```js
 { id, region, length, startX, finishX,
-  chains: [{ pts: [[x,y],…], mat: ['grass',…] /* one per segment */, kind: 'ground'|'roof'|'platform' }],  // solid on the left side of the direction
+  chains: [{ pts: [[x,y],…], mat: ['grass',…] /* one per segment */, kind: 'ground'|'roof'|'platform' }],  // solid on the RIGHT side of the direction: ground runs left to right
   bridges: [{ x0,y0,x1,y1, planks, limitKg|null, type:'rope'|'weak'|'falling' }],
-  zones: [{ type:'mud'|'water'|'lava'|'wind'|'dark'|'cold'|'hot', x0,x1,y0,y1, value }],
+  zones: [{ type:'mud'|'water'|'lava'|'wind'|'dark'|'cold'|'hot'|'pit', x0,x1,y0,y1, value }],
   things: [{ type:'mailbox'|'coin'|'can'|'cow'|'boulder'|'log'|'sign'|'parcel'|'puddle'|'house'|…, x, y, … }],
   event: null | { type:'collapse'|'race'|'rockfall'|'avalanche'|'lava', … },
   profile: [[x,y,mat],…] }                                                  // for the scouting picture
 ```
-A delivery's definition: `{ id, n, region, name, cargo:[kinds], pieces:[…], par, event, opens:[parts], weather, letter }`. The endless road: `Track.endless(region, seed)` with `extend(track, x)`.
+A chain with `gate` is one half of a loop (`{id, side, x, y, r}`). Mud, sand and snow are surfaces (`mat`), not zones. `kind: 'platform'` is a closed block or a loop. Things carry their own fields: `mailbox {i}`, `parcel {id}`, `puddle {w}`, `boulder {r, loose}`, `log {r}`, `sign {key}`, `house {kind: 'start'|'finish'}`, `cow` (about 1.5 m long, 1.4 m high, `push`: s it has been pushed); coins, cans and parcels have their y at their centre, the others on the road. `Track.find(id)`, `Track.all()` (by number), `Track.heightAt(track, x)`, `Track.slopeAt(track, x)`, `Track.matAt(track, x)`. The piece language is described at the top of `sim/track.js`.
+
+A delivery's definition: `{ id, n, region, name, cargo:[kinds], pieces:[…], par, event, opens:[parts], weather, letter }`. The endless road: `Track.endless(region, seed)` with `Track.extend(track, x)`; `Sim.step` calls it, `track.version` grows with every extension, points are only added at the end.
 
 ## Run
 
 ```js
-const run = Sim.create({ track, build, cargo, difficulty, upgrades, seed });
+const run = Sim.create({ track, build, cargo, difficulty /* 'easy'|'medium'|'hard' */, upgrades, seed, quiet /* no events */ });
 Sim.step(run, { gas: 0..1, brake: 0..1, horn: bool, gadget: bool });   // one fixed step, Sim.DT = 1/120
 run = { t, over: null|'delivered'|'failed', cause, causeX, energy: 0..1, heat: 0..1, distance, speed,
   car: { body:{x,y,a,vx,vy,w}, wheels:[{x,y,a,r,slip,contact:mat|null,clog:0..1,susp}], grounded, airTime },
@@ -47,11 +53,19 @@ Sim.respawn(run)      // at the last mailbox
 Sim.result(run)       // { delivered, stars:[b,b,b], coins, time, cargoHp, cause, causeX, shape }
 Bot.drive(run)        // input for this step: a fair driver (looks ahead some metres, keeps speed, levels in the air)
 ```
-`x, y` of a body are its centre of mass; the renderer adds `run.geometry.com` to go back to chassis coordinates.
+`x, y` of a body are its centre of mass; the renderer takes `run.geometry.com` away to go back to chassis coordinates (a chassis point p is at `body + R(a)·(p − com)`). Every body also has `px, py, pa`, its place before the step: draw `px + (x − px)·alpha`. Bodies of a run are replaced by `Sim.respawn`, so read them from `run` every frame.
+
+- `car.wheels` in the order of `geometry.wheels`; `susp` is the movement up from rest in metres, `sink` how deep the wheel is in soft ground, `slip` −1..1, `nx, ny` the ground's normal, `load` in N. `car.joints[i]` hold a wheel. `car`: `throttle` 0..1, `reverse`, `spool` (turbo) 0..1, `stalled` (wet engine), `air` seconds in the air, `touching` (the body lies on something).
+- `cargo[i].shape`: `['box', w, h]`, `['ball', r]`, `['poly', [[x, y], …]]`; `aboard`; `data`: `tilt` (the aquarium's water against its box, rad), `spill`, `awake` (bear, s left), `hopped` (sheep: time of the last hop), `extra` (the spare gear).
+- `bridges[i]`: `planks[] {x, y, a, len}`, `thick`, `type`, `limitKg`, `load` (kg now), `broken`. `things[i]`: the track's thing plus `taken`, `gone`, `a`, `angry` (cow, leaves within 2.5 s: `t`).
+- `event`: `{type, state: 'wait'|'on'|'won'|'lost', x (the front that chases), t}`; the falling bridge's front is `bridges[i].front`.
+- `gadget`: `{type, ready: 0..1, active, rope: null | {x, y (the hook), dist, len}}`. `overheated`, `dark`, `hot`, `cold`, `turns`, `parcels`, `best.air`, `track`, `build`.
+- **Causes:** `tipBack`, `tipFront`, `belly`, `energy`, `mud`, `snow`, `sand`, `grip`, `weak` (the engine cannot pull it up), `roof`, `bridge`, `fell` (into a gap), `cargo`, `event`, `drown`, `burn`. After `run.over` the sim can still be stepped, so the machine rolls out or comes to rest.
+- `Sim.result` also gives `par, cargoLeft, cargoTotal, distance, parcels, turns`. On Hard the game starts the delivery again with `Sim.create` instead of `Sim.respawn`. `Sim.swapGear(run)` changes to the spare gear at a mailbox (standing within 6 m of it).
 
 ## Events (`core/events.js`: `Events.on(name, fn)`, `Events.emit(name, data)`)
 
-`land {speed}`, `knock {kind, force}`, `cargoLost {kind,x}`, `crash {cause,x}`, `coin {x,y}`, `can`, `mailbox {i}`, `horn`, `moo`, `bearWakes`, `flip {turns}`, `airtime {s}`, `crack {x}`, `bridgeBreaks`, `splash {speed}`, `clog`, `wash`, `gadget {type}`, `overheat`, `energyLow`, `eventStart {type}`, `eventEnd {type, won}`, `delivered`, `failed {cause,x}`, `parcel {id}`. Only `ui/sounds.js`, `render/effects.js`, the HUD and the main loop subscribe.
+`land {speed}`, `knock {kind, force, x, y}`, `cargoLost {kind,x}`, `crash {cause,x}`, `coin {x,y}`, `can {x, y}`, `mailbox {i, x}`, `horn`, `moo {x}`, `bearWakes`, `flip {turns}` (plus: backwards), `airtime {s}`, `crack {x}`, `bridgeBreaks`, `splash {speed}`, `clog`, `wash`, `gadget {type}`, `overheat`, `energyLow`, `eventStart {type}`, `eventEnd {type, won}`, `delivered`, `failed {cause,x}`, `parcel {id}`. `Events.on('*', fn)` hears all as `{name, data}`; `on` returns a function that ends it. Only `ui/sounds.js`, `render/effects.js`, the HUD and the main loop subscribe.
 
 ## Save (`core/save.js`, key `hillCourier.v1`)
 
@@ -63,4 +77,4 @@ Bot.drive(run)        // input for this step: a fair driver (looks ahead some me
 
 ## Folders
 
-`constants.js` · `data/` (icons, lang-ru, lang-sv, regions, tracks/, parts, cargo, story, blueprints) · `core/` (utils, events, i18n, icons, audio, input, save, cursor, update) · `sim/` (physics, build, track, vehicle, cargo, surfaces, hazards, sim, bot) · `art/` (car, cargo, things, people) · `render/` (camera, sky, ground, effects, render) · `ui/` (menu, map, scout, garage, hud, result, album, pause, sounds) · `game.js` · `tools/`.
+`constants.js` · `data/` (icons, lang-ru, lang-sv, regions, tracks/, parts, cargo, story, blueprints) · `core/` (utils, events, i18n, icons, audio, input, save, cursor, update) · `sim/` (physics, collide, build, track, surfaces, vehicle, cargo, hazards, sim, bot: load them in this order, after `constants.js`, `data/parts`, `data/cargo`, `data/blueprints`, `data/tracks/*`, `core/utils`, `core/events`) · `art/` (car, cargo, things, people) · `render/` (camera, sky, ground, effects, render) · `ui/` (menu, map, scout, garage, hud, result, album, pause, sounds) · `game.js` · `tools/`.

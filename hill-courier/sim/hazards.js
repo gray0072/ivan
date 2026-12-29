@@ -1,0 +1,236 @@
+'use strict';
+
+// Hill Courier — what stands, lies and happens on the road: bridges, coins, cans, mailboxes, parcels, cows, boulders, puddles,
+// the zones (water, wind, dark, cold, hot, lava, pits), loops and the big events. Works on `run` (sim/sim.js).
+
+const Hazards = {
+  // the bodies of the road; called for a new run and again after a return to a mailbox (what was taken stays taken)
+  create(run) {
+    const T = run.track;
+    run.bridges = T.bridges.map((b, i) => Hazards.bridge(run, b, i));
+    if (!run.things) { run.things = []; run.thingN = 0; }
+    for (const q of run.things) if (!q.gone) Hazards.body(run, q);
+    Hazards.sync(run);
+    run.gates = {};
+    T.chains.forEach((c, i) => { if (c.gate) { run.terrain.solid[i] = c.gate.side === 0; } });
+    if (T.event && (!run.event || run.event.state !== 'won')) run.event = Object.assign({ state: 'wait', x: 0, t: 0 }, T.event);
+  },
+  // takes over the things and bridges that the endless road has added
+  sync(run) {
+    const list = run.track.things, br = run.track.bridges;
+    while (run.bridges.length < br.length) run.bridges.push(Hazards.bridge(run, br[run.bridges.length], run.bridges.length));
+    for (; run.thingN < list.length; run.thingN++) {
+      const q = Object.assign({ a: 0, taken: false, gone: false, body: null, t: 0 }, list[run.thingN]);
+      run.things.push(q); Hazards.body(run, q);
+    }
+  },
+  body(run, q) {
+    if (q.type === 'boulder' || q.type === 'log') {
+      const rock = q.type === 'boulder', m = (rock ? 1500 : 420) * q.r * q.r + 5;
+      const b = new Body({ x: q.x, y: q.y, m, I: 0.5 * m * q.r * q.r, fixed: rock && !q.loose, cat: CAT.thing, mask: 0xffff & ~CAT.lost, angDamp: rock ? 0.5 : 0.9 });
+      b.kind = q.type; b.mat = rock ? 'rock' : 'wood';
+      if (rock) b.poly(Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4 + 0.2, r = q.r * (0.88 + 0.12 * Utils.hash(i, Math.round(q.x * 10))); return [r * Math.cos(a), r * Math.sin(a)]; }), 0.8, 0.05);
+      else { b.circle(0, 0, q.r, 0.8, 0.05); }
+      q.body = run.world.add(b);
+    }
+  },
+
+  bridge(run, def, index) {
+    const dx = def.x1 - def.x0, dy = def.y1 - def.y0, n = def.planks, W = run.world, th = BRIDGE.thick, off = th / 2;
+    const at = (q) => [def.x0 + dx * q, def.y0 + dy * q - off - def.sag * 4 * q * (1 - q)];
+    const br = { type: def.type, planks: [], joints: [], broken: false, load: 0, over: 0, cracked: 0, def, limitKg: def.limitKg, len: 0, thick: th, front: null, wait: 0 };
+    for (let i = 0; i < n; i++) {
+      const p = at(i / n), q = at((i + 1) / n), len = Math.hypot(q[0] - p[0], q[1] - p[1]), m = BRIDGE.massPerM * len;
+      const b = new Body({ x: (p[0] + q[0]) / 2, y: (p[1] + q[1]) / 2, a: Math.atan2(q[1] - p[1], q[0] - p[0]), m, I: m * (len * len + th * th) / 12,
+        fixed: def.type === 'falling', cat: CAT.plank, mask: CAT.car | CAT.wheel | CAT.cargo | CAT.lost | CAT.thing, linDamp: 0.15, angDamp: 0.3 });
+      b.kind = 'plank'; b.mat = 'wood'; b.i = i; b.data = index; b.len = len;
+      b.poly(Cargo.box(len + 0.02, th), 0.8, 0); b.frozen = def.type !== 'falling' ? true : false;
+      W.add(b); br.planks.push(b);
+      if (def.type !== 'falling') {
+        const prev = br.planks[i - 1];
+        br.joints.push(W.joint(prev ? new PinJoint(prev, b, prev.len / 2, 0, -len / 2, 0, 3) : new PinJoint(null, b, p[0], p[1], -len / 2, 0, 3)));
+        if (i === n - 1) br.joints.push(W.joint(new PinJoint(null, b, q[0], q[1], len / 2, 0, 3)));
+      }
+    }
+    return br;
+  },
+  release(b) {
+    if (!b.fixed) return;
+    b.fixed = false; b.im = 1 / b.m; b.ii = 1 / b.I; b.vy = -0.4; b.w = (Utils.hash(b.i, 7) - 0.5) * 2; b.mask = CAT.wheel | CAT.car;
+  },
+  breakBridge(run, br, i) {
+    br.broken = true;
+    for (const k of [i, i + 1]) if (br.joints[k]) br.joints[k].broken = true;
+    run.emit('bridgeBreaks', { x: br.planks[i].x });
+  },
+
+  before(run) {
+    const body = run.car.body, x = body.x, dt = PHYS.dt;
+    run.dark = false; run.hot = 0; run.cold = 0; run.inWater = 0;
+    for (const z of run.track.zones) {
+      if (x < z.x0 - 6 || x > z.x1 + 6) continue;
+      const inside = x >= z.x0 && x <= z.x1 && body.y >= z.y0 && body.y <= z.y1;
+      if (z.type === 'water') Hazards.water(run, z);
+      else if (!inside) continue;
+      else if (z.type === 'wind') {
+        const f = z.value * run.geometry.height * run.geometry.wheelbase * 0.5 * (0.75 + 0.25 * Math.sin(run.t * 1.7) + 0.2 * Math.sin(run.t * 4.1));
+        body.pull(f, 0, body.x, body.y + run.geometry.height * 0.25);
+        for (const c of run.cargo) if (!c.lost) c.fx += z.value * c.volume * 0.7;
+      } else if (z.type === 'dark') run.dark = true;
+      else if (z.type === 'hot') run.hot = z.value;
+      else if (z.type === 'cold') run.cold = z.value;
+      else if (z.type === 'lava') { run.burn = (run.burn || 0) + dt; if (run.burn > 0.7) Sim.fail(run, 'burn'); }
+      else if (z.type === 'pit') Sim.fail(run, run.bridges.some((b) => b.def.x0 < z.x1 && b.def.x1 > z.x0) ? 'bridge' : 'fell');
+    }
+    for (const q of run.things) if (q.type === 'cow' && !q.gone && !(q.angry && q.t > 0.35) && Math.abs(q.x - x) < 6) Hazards.cushion(run, q);
+    // loose things and bridges far away stand still
+    const D = PHYS.freezeDist;
+    for (const br of run.bridges) {
+      if (br.type === 'falling') continue;
+      const far = br.def.x1 < x - D || br.def.x0 > x + D;
+      if (br.planks[0].frozen !== far) for (const p of br.planks) p.frozen = far;
+    }
+    for (const q of run.things) if (q.body) q.body.frozen = Math.abs(q.body.x - x) > D || q.gone;
+  },
+
+  water(run, z) {
+    const car = run.car, dt = PHYS.dt, floats = run.build.gadget === 'floats';
+    const swim = (b, volume) => {
+      if (b.x < z.x0 || b.x > z.x1) return 0;
+      const f = Utils.clamp((z.y1 - b.y0) / Math.max(0.05, b.y1 - b.y0), 0, 1);
+      if (f <= 0 || b.y1 < z.y0) return 0;
+      b.fy += WATER.rho * PHYS.g * volume * f; b.fx -= b.vx * b.m * 1.5 * f; b.fy -= b.vy * b.m * 2.5 * f; b.tq -= b.w * b.I * 3 * f;
+      return f;
+    };
+    const f = swim(car.body, 0.2 + (floats ? GADGET.floats.volume : 0));
+    if (f > 0 && floats) car.body.tq -= Math.sin(car.body.a) * car.body.I * 40 * f;
+    for (const w of car.wheels) {
+      const k = swim(w, 0.03);
+      if (k > 0) { w.clog = Math.max(0, w.clog - STICKY.washPerS * dt); if (floats && !w.contact) car.body.fx += Utils.clamp(-w.w * w.r * 90, -700, 700) * k; }
+    }
+    for (const c of run.cargo) if (!c.lost) swim(c, c.volume * 0.5);
+    if (f > 0) {
+      if (!run.splashed) { run.splashed = 0.6; if (Math.abs(car.speed) > 2) run.emit('splash', { speed: Math.abs(car.speed) }); }
+      const b = car.body, g = run.geometry, high = (lx, ly) => b.y + b.s * (lx - g.com.x) + b.c * (ly - g.com.y);
+      if (run.enginePart.fuel && high(g.engineBox.x, g.engineBox.y) < z.y1) run.wetNow = true;
+      if (high(g.head.x, g.head.y) < z.y1) run.inWater = 1;
+    }
+  },
+
+  after(run, world, input) {
+    const car = run.car, body = car.body, dt = PHYS.dt, x0 = body.x0, x1 = body.x1, x = body.x;
+    // a wet engine stops until it has dried
+    if (run.wetNow) car.wet += dt; else car.wet = Math.max(0, car.wet - dt);
+    car.stalled = car.stalled ? car.wet > 0.4 : car.wet > WATER.engineDryS;
+    car.wet = Math.min(car.wet, WATER.engineDryS + 1); run.wetNow = false;
+    run.drown = run.inWater ? (run.drown || 0) + dt : 0;
+    if (run.drown > WATER.drownS) Sim.fail(run, 'drown');
+    if (run.splashed) run.splashed = Math.max(0, run.splashed - dt);
+
+    // the load on bridges
+    const cs = world.contacts;
+    for (const br of run.bridges) br.now = 0;
+    for (let i = 0; i < world.count; i++) {
+      const c = cs[i]; if (c.sum <= 0) continue;
+      const p = c.a && c.a.kind === 'plank' ? c.a : c.b.kind === 'plank' ? c.b : null;
+      if (!p) continue;
+      const br = run.bridges[p.data], other = p === c.a ? c.b : c.a;
+      if (other && other.kind !== 'plank') { const f = c.sum / dt * Math.abs(c.ny); br.now += f; if (f > (p.load || 0)) p.load = f; }
+    }
+    for (const br of run.bridges) {
+      if (br.type === 'falling') { Hazards.fall(run, br); continue; }
+      if (br.planks[0].frozen) continue;
+      br.load += (br.now / PHYS.g - br.load) * Math.min(1, dt / BRIDGE.loadSmooth);
+      let worst = 0; for (const p of br.planks) { if (p.load > br.planks[worst].load) worst = p.i; }
+      if (br.limitKg && !br.broken) {
+        const k = br.load / br.limitKg;
+        if (k > BRIDGE.crackAt && br.cracked <= 0) { br.cracked = 0.5; run.emit('crack', { x: br.planks[worst].x }); }
+        br.cracked -= dt;
+        br.over = k > 1 ? br.over + dt * (k > 1.3 ? 2 : 1) : Math.max(0, br.over - dt);
+        if (br.over > BRIDGE.breakS) Hazards.breakBridge(run, br, worst);
+      }
+      for (const p of br.planks) p.load *= 0.9;
+    }
+
+    // things
+    for (const q of run.things) {
+      if (q.body && !q.gone) { q.x = q.body.x; q.y = q.body.y; q.a = q.body.a; }
+      if (q.taken || q.gone || q.x < x - 30) continue;
+      if (q.x > x + 30) break;
+      const near = q.x > x0 - RULES.grabCoin && q.x < x1 + RULES.grabCoin && q.y > body.y0 - 1 && q.y < body.y1 + RULES.grabCoin;
+      if (q.type === 'coin') { if (near) { q.taken = true; run.coins++; run.emit('coin', { x: q.x, y: q.y }); } }
+      else if (q.type === 'can') { if (near) { q.taken = true; run.energy = Math.min(1, run.energy + RULES.canEnergy); run.emit('can', { x: q.x, y: q.y }); } }
+      else if (q.type === 'parcel') { if (near) { q.taken = true; run.parcels.push(q.id); run.emit('parcel', { id: q.id, x: q.x, y: q.y }); } }
+      else if (q.type === 'mailbox') { if (x > q.x && !run.over) { q.taken = true; Sim.checkpoint(run, q); } }
+      else if (q.type === 'puddle') {
+        for (const w of car.wheels) if (w.contact && Math.abs(w.x - q.x) < q.w / 2) {
+          const was = w.clog; w.clog = Math.max(0, w.clog - STICKY.washPerS * dt);
+          if (was > 0.3 && w.clog <= 0.3) run.emit('wash', {});
+          if (!run.splashed) { run.splashed = 0.5; if (Math.abs(car.speed) > 3) run.emit('splash', { speed: Math.abs(car.speed) }); }
+        }
+      } else if (q.type === 'cow') {
+        const d = q.x - x;
+        if (q.angry) { q.t += dt; q.gone = q.t > 2.5; }
+        else if (input.horn && Math.abs(d) < RULES.hornRange || q.push > COW.patience) { q.angry = true; q.t = 0; run.emit('moo', { x: q.x }); }
+      }
+    }
+    Hazards.horn(run, input);
+    Hazards.loops(run);
+    Hazards.happen(run);
+  },
+
+  // a cow is soft: it stops the machine like a cushion, from both sides, and does not make it tip over
+  cushion(run, q) {
+    const car = run.car, b = car.body;
+    if (Math.abs(b.x - q.x) > 4) q.side = b.x < q.x;                  // the side it came from
+    const left = q.side === undefined ? b.x < q.x : q.side, deep = left ? Math.max(b.x1, car.wheels[0].x + car.wheels[0].r) - (q.x - COW.half) : q.x + COW.half - Math.min(b.x0, car.wheels[1].x - car.wheels[1].r);
+    if (deep <= 0 || b.y > q.y + COW.high + 0.6) return;
+    const dir = left ? -1 : 1, v = b.vx * dir, acc = Math.min(COW.most, Math.max(0, deep * COW.stiff - v * COW.damp)) * dir;
+    b.fx += acc * b.m; for (const w of car.wheels) w.fx += acc * w.m; for (const c of run.cargo) if (c.aboard) c.fx += acc * c.m;
+    if (!q.push) { run.emit('moo', { x: q.x }); q.push = 0; }
+    q.push += PHYS.dt;
+  },
+
+  horn(run, input) {
+    const h = !!input.horn && !run.over;
+    if (h && !run.horn) { run.emit('horn', {}); Cargo.wake(run); if (run.event && run.event.type === 'avalanche' && run.event.state === 'wait' && run.event.horn) Hazards.start(run); }
+    run.horn = h;
+  },
+
+  // the planks of a falling bridge drop behind the machine; a heavy one makes them drop faster
+  fall(run, br) {
+    if (br.front === null) { if (br.now <= 0) return; br.front = br.def.x0 - 0.5; br.wait = 0.5; run.emit('eventStart', { type: 'collapse' }); if (run.event) run.event.state = 'on'; run.emit('crack', { x: br.def.x0 }); }
+    if (br.wait > 0) { br.wait -= PHYS.dt; return; }
+    const mass = run.geometry.mass + run.cargoMass;
+    br.front += br.def.speed * Math.sqrt(mass / 700) * PHYS.dt;
+    let last = 0;
+    for (const p of br.planks) if (p.fixed) { if (p.x < br.front) { Hazards.release(p); if (p.i % 3 === 0) run.emit('crack', { x: p.x }); } } else last++;
+    if (!br.broken && last > 0) { br.broken = true; run.emit('bridgeBreaks', { x: br.def.x0 }); }
+    if (run.event && run.event.state === 'on' && run.car.body.x > br.def.x1 + 1.5) { run.event.state = 'won'; run.emit('eventEnd', { type: 'collapse', won: true }); }
+  },
+
+  // a loop lets the machine in on the right half and out on the left one
+  loops(run) {
+    const b = run.car.body;
+    run.track.chains.forEach((c, i) => {
+      const g = c.gate; if (!g || g.side !== 0) return;
+      const dx = b.x - g.x, dy = b.y - g.y, S = run.terrain.solid;
+      if (Math.hypot(dx, dy) < g.r) { if (S[i] && dy > 0 && dx < 0) { S[i] = false; S[i + 1] = true; } else if (!S[i] && dy > 0 && dx > 0) { S[i] = true; S[i + 1] = false; } }
+      else if (Math.abs(dx) > g.r + 2) { S[i] = dx < 0; S[i + 1] = !S[i]; }
+    });
+  },
+
+  // events that chase the machine (rockfall, avalanche, lava, race): a front that moves at its own speed.
+  // def.event = { type, from: x where it starts, gap: m behind the machine at the start, speed, grow, to: x where it is over }
+  start(run) { const e = run.event; e.state = 'on'; e.t = 0; e.x = run.car.body.x - (e.gap || 20); run.emit('eventStart', { type: e.type }); },
+  happen(run) {
+    const e = run.event, x = run.car.body.x;
+    if (!e || e.type === 'collapse' || run.over) return;
+    if (e.state === 'wait') { if (e.from !== undefined && x > e.from) Hazards.start(run); return; }
+    if (e.state !== 'on') return;
+    e.t += PHYS.dt; e.x += (e.speed + (e.grow || 0) * e.t) * PHYS.dt;
+    if (e.type === 'race') { if (e.x > (e.to || run.track.finishX)) { e.state = 'lost'; run.emit('eventEnd', { type: e.type, won: false }); } }
+    else if (e.x > x) { e.state = 'lost'; run.emit('eventEnd', { type: e.type, won: false }); Sim.fail(run, 'event'); return; }
+    if (x > (e.to || run.track.finishX) - 0.1) { e.state = 'won'; run.emit('eventEnd', { type: e.type, won: true }); }
+  },
+};
