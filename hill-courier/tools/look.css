@@ -1,0 +1,6 @@
+/* the drawing board (tools/look.html) */
+html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe6f2; }
+canvas { display: block; width: 100vw; height: 100vh; }
+nav { position: fixed; right: 6px; bottom: 6px; display: flex; flex-wrap: wrap; gap: 4px; max-width: 70vw; }
+nav button { font: 12px sans-serif; padding: 4px 8px; }
+html.shot nav { display: none; }
