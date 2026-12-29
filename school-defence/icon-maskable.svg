@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#24604c"/><g fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".25"><path d="M66 120h44m-22-22v44M60 230h50M60 254h50"/><path d="M430 250c18-12 38 4 26 24l-28 30h38"/></g><g transform="translate(256 262) scale(.87) translate(-262 -272)"><!-- the zombie -->
+    <g stroke="#2b2a3d" stroke-width="13" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M150 262c-6-78 38-130 106-130s112 52 106 130c-3 46-26 90-106 90s-103-44-106-90z" fill="#9ccf6f"/>
+      <path d="M152 214c4-58 44-96 104-96 58 0 98 36 104 92-26-4-40-20-48-36-12 18-32 26-54 22-10-2-18-8-22-16-14 22-46 34-84 34z" fill="#4b3f72"/>
+      <circle cx="212" cy="252" r="35" fill="#fff"/>
+      <circle cx="304" cy="252" r="29" fill="#fff"/>
+    </g>
+    <circle cx="204" cy="258" r="13" fill="#2b2a3d"/><circle cx="296" cy="259" r="12" fill="#2b2a3d"/>
+    <path d="M176 240c18-12 52-12 70 2M276 238c16-10 42-10 58 2" fill="none" stroke="#6d9c48" stroke-width="15" stroke-linecap="round"/>
+    <!-- the desk it leans on -->
+    <g stroke="#2b2a3d" stroke-width="13" stroke-linejoin="round">
+      <rect x="112" y="318" width="288" height="66" rx="16" fill="#e2a55f"/>
+      <path d="M140 384h40v44h-40zM332 384h40v44h-40z" fill="#b87a3c"/>
+      <path d="M168 300c0-14 22-14 22 0v40c0 14-22 14-22 0zM200 298c0-14 22-14 22 0v42c0 14-22 14-22 0zM290 298c0-14 22-14 22 0v42c0 14-22 14-22 0zM322 300c0-14 22-14 22 0v40c0 14-22 14-22 0z" fill="#9ccf6f" stroke-width="10"/>
+    </g>
+    <!-- the star of a hit -->
+    <path d="M372 96l15 34 37-9-19 33 30 23-37 7 3 38-28-25-27 27-4-38-38-3 29-24-22-31 38 5z" fill="#ffc93c" stroke="#2b2a3d" stroke-width="11" stroke-linejoin="round"/></g>
+</svg>

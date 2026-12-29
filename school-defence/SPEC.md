@@ -52,8 +52,8 @@ Rules: short, kind, about school life and absurd things; nobody is laughed at fo
 - **Start screen:** the language switcher (EN · RU · SV), the logo, **Play** (the first time: "Who defends the school?" — a boy or a girl, two pictures side by side, and the name, a text field of 16 letters at most, filled with a funny random name, and a dice button for another one ([Humour](#humour)); later it reads **Continue · Day N**), the difficulty toggles (Easy / Medium / Hard with a line on what they change), Sound On / Off, the hero's picture and name (tap to change either, at any time), **How to play**.
 - **Calendar:** the month as a calendar sheet of 30 days (a 7 × 5 grid). A day's cell: its number, the stars won, a boss or special-day mark, a medal in the colour of the hardest level it was won on. The next day is highlighted; the days after it are closed. A bar above: "The vaccine: 40 % ready · 18 days to go". Buttons: **Play day N** (first), **Upgrades** (with the number of free stars; shown after day 2), **Cards** (the zombies and posts met so far). A day already won can be played again for more stars.
 - **Briefing** (before a day): the day's name and its one-line story (a radio message to the hero by name), **who is coming** (the zombies' pictures; a new one is marked and opens its card), the weather with what it changes, the new thing of the day as a card. From day 16 the **loadout**: 6 posts out of those open; from day 15 3 teachers out of those open (the last pick is remembered). **Start** (default).
-- **Battle:** the yard fills the screen (see [The field](#the-field)). The HUD at the top: "Day 12 / 30", the wave bar ("Wave 2 / 5" with a flag for every wave and a big flag for the last), the parts, the lives as hearts, the speed button (× 1 / × 2), the pause button. The bottom bar: the post cards on the left (picture, price; grey with the price in red when the parts are short), the teacher buttons on the right (picture, a cooldown ring). Near the gate a chip **Next wave: 12 s · +24** between waves.
-- **Post card** (a tap on a post): its name and level, **Upgrade** with the price and what it gives (at level 3: the two masteries side by side), **Sell +N**. A price that cannot be paid says how much is short.
+- **Battle:** the yard fills the screen (see [The field](#the-field)). The HUD at the top: "Day 12 / 30", the wave bar ("Wave 2 / 5" with a flag for every wave and a big flag for the last), the parts, the lives as hearts, the speed button (× 1 / × 2), the pause button. The bottom bar: the post cards on the left (picture, price; grey with the price in red when the parts are short), then the teacher buttons (picture, a cooldown ring), and at its right end, under the gate, the one button of time: **Start the day** before the first wave, **Next wave: 12 s · +24** in a break (in the bar and not over the yard, so that it never covers a lane). While a boss is in the yard its health bar takes the place of the wave bar. Beside a barricade under 70 % of its health (or broken) stands a repair button with the price.
+- **Post card** (a tap on a post): its name and level, **Upgrade** with the price and what it gives (at level 3: the two masteries side by side), **Sell +N** (a second tap confirms). A price that cannot be paid says how much is short. The card opens beside the post and never covers it.
 - **Pause dialog:** Continue (default), Restart the day, Calendar, Sound On / Off. Hiding the page pauses the day.
 - **Results:** "Day 12 survived!" with the stars and what they were given for, the reward card (a new post or teacher), the next radio line, **Next day** (default) / Upgrades / Calendar. Or "The school is overrun": a hint about what got through ("Most zombies came in lane 2"), the difficulty toggles (pre-selected), **Try again** (default) / Calendar. A note when cheats were used.
 - **Upgrades** (the board in the staff room): four tabs — Hero, Teachers, School, and the list of what is bought. What can be bought now is at the top; **Take all stars back** returns every star (free, any time between days).
@@ -327,7 +327,7 @@ One short hint for each new thing, shown once in every new campaign and queued, 
 
 ## Saved in the browser
 
-- `schoolDefence.progress.v1` — the cartoons seen, the stars of each day for each difficulty, the upgrades bought, the hero's look and name, the hints seen, the loadout.
+- `schoolDefence.progress.v1` — whether the hero was picked (`named`), the cartoons seen, the stars of each day for each difficulty, the upgrades bought, the hero's look and name, the hints seen, the loadout.
 - `schoolDefence.difficulty`, `schoolDefence.sound`, `schoolDefence.lang`, `schoolDefence.speed`.
 - A day in play is not saved. No cloud save.
 
@@ -357,6 +357,7 @@ Each shows a banner and marks the day as cheated (no stars saved, the next day n
 
 - **The rules run without a screen** (`sim/` does not draw): `tools/day-bot.js` plays a day in Node with a policy and prints the result — *nothing* (builds nothing: must lose every day from day 2), *simple* (the cheapest shooters, lane by lane: must win days 1–10 on Easy), *good* (walls, mixed posts, teachers on packs, stones on the nearest zombie: must win every day on Medium with the stars a player has by then). Run for all 30 days after every change to the numbers.
 - **The look:** `tools/art-sheet.html` (opened from `file://`) draws every figure in every act and level and a battle frame; `node --experimental-websocket tools/cdp.js school-defence/tools/art-shots.js <out-dir>` takes the pictures, checks that no figure throws or changes the context and measures 40 zombies and 25 posts. Run after every change in `art/`.
+- **The screens** are looked at on states set by hand, `tools/fixtures.js` (it also has small stand-ins for the rules, the art and the render; a real file replaces its stand-in): `tools/ui-shots.js` takes every screen at four sizes, `tools/overlap-check.js` finds cut texts, overlaps and small tap targets in three languages and plays the way from the start screen to a first post by real taps (0 problems expected; run it after every change of a screen or a text), `tools/sound-check.js` measures every sound, `node tools/names-check.js` counts the funny names. In the console of such a page: `Fixtures.open('battle-boss')`.
 - In the browser (`tools/cdp.js`): `startDay(n, difficulty)` starts a day; `Shift+9` opens everything.
 
 ## Files
@@ -400,9 +401,11 @@ school-defence/
 │   ├── shots.js, icons.js      what flies and lies on the ground; the pictures of the interface
 │   └── sprites.js      Art.fast: the crowd drawn from kept frames (last)
 ├── render/             the field, the light, effects
-├── ui/                 hud, bottom bar, post card, screens (start, calendar, briefing, results,
-│                       upgrades, cards, ending), hints, sounds
-├── tools/              day-bot.js, art-sheet.html / .js / .css, art-shots.js, showcase-slides.js
+├── ui/                 dom (helpers, makeScreen, moving figures), start (with the hero's pick and How to play),
+│                       calendar, briefing, results (with the pause), upgrades, cards; hud (with the repair
+│                       buttons), bar, postcard, field (taps on the yard), notify (banners, refusals, hints), sounds
+├── tools/              day-bot.js, fixtures.js, ui-shots.js, overlap-check.js, sound-check.js, names-check.js,
+│                       art-sheet.html / .js / .css, art-shots.js, showcase-slides.js
 └── READMEs, icons, manifest.webmanifest, sw.js, update.js, screenshot.png, docs/showcase.gif
 ```
 

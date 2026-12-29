@@ -1,0 +1,62 @@
+'use strict';
+
+// School Defence — which event of the game makes which sound (Sfx, core/audio.js). The same sound plays at most every
+// SAME_MS, and the more sounds started in the last half second, the quieter the next one: forty zombies are a crowd, not
+// a wall of noise. Also the sounds of the screens (UiSounds.tap, UiSounds.play) and the level of the music.
+
+const UiSounds = (() => {
+  const SAME_MS = 60, CROWD_MS = 500, CROWD_FULL = 5, CROWD_MAX = 22;
+  const lastAt = {};
+  let recent = [];
+  const now = () => performance.now();
+  // o: { vol, pitch, every: ms between two of the same, loud: not made quieter in a crowd }
+  function play(name, o = {}) {
+    const t = now();
+    if (t - (lastAt[name] || -1e9) < Math.max(SAME_MS, o.every || 0)) return;
+    recent = recent.filter((x) => t - x < CROWD_MS);
+    if (!o.loud && recent.length >= CROWD_MAX) return;
+    const crowd = o.loud ? 1 : Math.min(1, Math.sqrt(CROWD_FULL / Math.max(1, recent.length)));
+    if (Sfx.play(name, { vol: (o.vol === undefined ? 1 : o.vol) * crowd, pitch: o.pitch, delay: o.delay })) { lastAt[name] = t; recent.push(t); }
+  }
+  const vary = (k = 0.08) => 1 - k + Math.random() * k * 2;
+  const E = (type, fn) => GameEvents.on(type, fn);
+  const bossSound = (kind) => (['strongman', 'bus', 'rockstar', 'digger', 'circus', 'mayor'].includes(kind) ? kind : 'horn');
+
+  E('stone', () => play(typeof Progress !== 'undefined' && Prefs.progress && Progress.has(Prefs.progress, 'slingshot') ? 'sling' : 'throw', { loud: true }));
+  E('stumble', () => { play('knock', { pitch: vary(), loud: true }); play('dizzy', { every: 250 }); });
+  const SHOT = { chalk: 'chalk', tennis: 'tennis', balloon: 'lob', books: 'lob', static: 'zap', band: 'band', drone: 'drone', foam: 'foam' };
+  E('shoot', (d) => { const s = SHOT[d.post && d.post.kind]; if (s) play(s, { pitch: vary(), vol: 0.8, every: s === 'foam' ? 280 : 60 }); });
+  E('hit', (d) => play(d.kind === 'heavy' ? 'book' : 'hit', { pitch: vary(0.14), vol: d.kind === 'heavy' ? 0.9 : 0.55, every: d.kind === 'heavy' ? 60 : 90 }));
+  E('splash', (d) => play(d.kind === 'burst' ? 'burst' : 'splash', { pitch: vary() }));
+  E('zap', () => play('zap', { pitch: vary() }));
+  E('armourBreak', () => play('clang', { pitch: vary() }));
+  E('interrupt', (d) => play(d.what === 'balloon' ? 'pop' : d.z && d.z.boss ? 'cancel' : 'clang', { pitch: vary() }));
+  E('slip', () => play('slip', { pitch: vary(), every: 150 }));
+  E('push', () => play('push', { every: 150 }));
+  E('jump', () => play('jump', { pitch: vary() }));
+  E('ko', () => play('yawn', { pitch: vary(0.18), vol: 0.75, every: 160 }));
+  E('cured', () => play('cured', { every: 120 }));
+  E('spawn', () => play('uuh', { pitch: vary(0.22), vol: 0.6, every: 1600 }));
+  E('bang', () => play('bang', { pitch: vary(0.12), vol: 0.7, every: 140 }));
+  E('build', () => play('build', { loud: true }));
+  E('upgrade', () => play('upgrade', { loud: true }));
+  E('sell', () => play('sell', { loud: true }));
+  E('postFall', () => play('break', { pitch: 1.3, vol: 0.7 }));
+  E('barricadeBreak', () => play('break', { loud: true }));
+  E('repair', () => play('hammer', { loud: true }));
+  E('through', () => play('through', { loud: true }));
+  E('mop', () => play('mop', { loud: true }));
+  E('parts', () => play('parts', { pitch: vary(), vol: 0.55, every: 110 }));
+  E('waveStart', (d) => play(d.last ? 'lastwave' : 'horn', { loud: true }));
+  E('waveClear', () => play('clear', { loud: true }));
+  E('bossCome', (d) => play(bossSound(d.z && d.z.kind), { loud: true }));
+  E('bossCast', (d) => play(bossSound(d.z && d.z.kind), { vol: 0.8, every: 900, loud: true }));
+  E('bossCancel', () => play('cancel', { loud: true }));
+  const TEACH = { chemistry: 'sticky', craft: 'repair', pe: 'burst', cook: 'soup', physics: 'surge', head: 'bell' };
+  E('teacher', (d) => play(TEACH[d.id] || 'pick', { loud: true }));
+  E('teacherReady', () => play('pick', { vol: 0.6, pitch: 1.3 }));
+  E('dayStart', () => play('bell', { vol: 0.7, loud: true }));
+  E('dayEnd', (d) => play(d.won ? 'won' : 'lost', { loud: true }));
+
+  return { play, tap(b) { play(b && b.classList.contains('go') ? 'pick' : 'tap', { loud: true }); } };
+})();

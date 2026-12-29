@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="A funny tower defence at school: sleepy zombies walk to the doors, the pupils build posts from chalk, desks and water balloons, the hero throws stones from the roof, the teachers help. Hold the school for 30 days until the vaccine is ready.">
+<title>School Defence</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg?v=1">
+<link rel="manifest" href="manifest.webmanifest?v=1">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
+<meta name="theme-color" content="#1d4a3c">
+<link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- a day: the strip at the top, the bar at the bottom, what lies over the yard -->
+<div id="hud" hidden></div>
+<div id="overYard">
+  <div id="postCard" class="postCard" hidden></div>
+</div>
+<div id="bar" hidden></div>
+
+<!-- the screens, written by ui/ -->
+<section id="start" class="screen" hidden></section>
+<section id="help" class="screen" hidden></section>
+<section id="hero" class="screen" hidden></section>
+<section id="calendar" class="screen" hidden></section>
+<section id="briefing" class="screen" hidden></section>
+<section id="upgrades" class="screen" hidden></section>
+<section id="cards" class="screen" hidden></section>
+<section id="pause" class="screen over" hidden></section>
+<section id="results" class="screen over" hidden></section>
+
+<!-- what is said: ui/notify.js -->
+<div id="banner" class="banner" role="status"></div>
+<div id="hint" class="hintBox" hidden></div>
+<div id="refusal" role="alert"></div>
+
+<div id="turn" aria-hidden="true"><svg viewBox="0 0 100 100"><rect x="34" y="14" width="32" height="58" rx="6" fill="none" stroke="#fff" stroke-width="5"/><path d="M20 78c14 12 42 14 58 2" fill="none" stroke="#ffc93c" stroke-width="6" stroke-linecap="round"/><path d="M82 66l-1 17-16-5z" fill="#ffc93c"/></svg></div>
+
+<script src="data/icons.js?v=1"></script>
+<script src="core/icons.js?v=1"></script>
+<script src="constants.js?v=1"></script>
+<script src="data/posts.js?v=1"></script>
+<script src="data/zombies.js?v=1"></script>
+<script src="data/teachers.js?v=1"></script>
+<script src="data/upgrades.js?v=1"></script>
+<script src="data/days.js?v=1"></script>
+<script src="data/names.js?v=1"></script>
+<script src="data/jokes.js?v=1"></script>
+<script src="data/lang-ru.js?v=1"></script>
+<script src="data/lang-sv.js?v=1"></script>
+<script src="core/i18n.js?v=1"></script>
+<script src="core/utils.js?v=1"></script>
+<script src="core/events.js?v=1"></script>
+<script src="core/rng.js?v=1"></script>
+<script src="core/storage.js?v=1"></script>
+<script src="core/jokes.js?v=1"></script>
+<script src="core/audio.js?v=1"></script>
+<script src="core/input.js?v=1"></script>
+<script src="core/cursor.js?v=1"></script>
+<script src="core/update.js?v=1"></script>
+<script src="sim/state.js?v=1"></script>
+<script src="sim/progress.js?v=1"></script>
+<script src="sim/day.js?v=1"></script>
+<script src="sim/zombies.js?v=1"></script>
+<script src="sim/bosses.js?v=1"></script>
+<script src="sim/posts.js?v=1"></script>
+<script src="sim/hero.js?v=1"></script>
+<script src="sim/teachers.js?v=1"></script>
+<script src="sim/school.js?v=1"></script>
+<script src="sim/weather.js?v=1"></script>
+<script src="art/style.js?v=1"></script>
+<script src="art/body.js?v=1"></script>
+<script src="art/yard.js?v=1"></script>
+<script src="art/school.js?v=1"></script>
+<script src="art/people.js?v=1"></script>
+<script src="art/posts.js?v=1"></script>
+<script src="art/zombie-face.js?v=1"></script>
+<script src="art/zombies.js?v=1"></script>
+<script src="art/zombie-moves.js?v=1"></script>
+<script src="art/bosses.js?v=1"></script>
+<script src="art/shots.js?v=1"></script>
+<script src="art/icons.js?v=1"></script>
+<script src="art/sprites.js?v=1"></script>
+<script src="render/view.js?v=1"></script>
+<script src="render/light.js?v=1"></script>
+<script src="render/effects.js?v=1"></script>
+<script src="ui/dom.js?v=1"></script>
+<script src="ui/sounds.js?v=1"></script>
+<script src="ui/notify.js?v=1"></script>
+<script src="ui/start.js?v=1"></script>
+<script src="ui/calendar.js?v=1"></script>
+<script src="ui/briefing.js?v=1"></script>
+<script src="ui/hud.js?v=1"></script>
+<script src="ui/bar.js?v=1"></script>
+<script src="ui/postcard.js?v=1"></script>
+<script src="ui/field.js?v=1"></script>
+<script src="ui/results.js?v=1"></script>
+<script src="ui/upgrades.js?v=1"></script>
+<script src="ui/cards.js?v=1"></script>
+<script src="game.js?v=1"></script>
+</body>
+</html>
