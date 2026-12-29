@@ -37,6 +37,8 @@ The game is a comedy, for the child and for the adult beside them. The joke neve
 
 Rules: short, kind, about school life and absurd things; nobody is laughed at for looks, weight, age, illness, country or family; no toilet jokes beyond wet trousers, no insults. A joke is written anew in each language, not translated literally; a pun that does not work is replaced by another. A line repeats at most once in a few days: every pool has at least 12 lines. Bubbles are rare (one in 15 s at most), never cover a control and never carry what the player has to know.
 
+As built: 309 lines in each language (`data/jokes.js`). A zombie speaks every 20–38 s (60 % of the time a line of its own kind), a teacher when used, if 15 s have passed since the last bubble; a bubble stays 2.5 s, lies under every control, takes no tap and goes when a control comes where it stands (`ui/bubbles.js`). A line comes back only after half of its pool was told. **The awards:** `AWARDS` in `data/jokes.js` says for each of the 36 which figure of the day it needs and its rank; the highest rank that is true wins, and the last 6 given wait while another one is true, so that they take turns.
+
 ### Taken from other games
 
 | From | The idea | Here |
@@ -329,6 +331,7 @@ One short hint for each new thing, shown once in every new campaign and queued, 
 
 - `schoolDefence.progress.v1` — whether the hero was picked (`named`), the cartoons seen, the stars of each day for each difficulty, the upgrades bought, the hero's look and name, the hints seen, the loadout.
 - `schoolDefence.difficulty`, `schoolDefence.sound`, `schoolDefence.lang`, `schoolDefence.speed`.
+- `schoolDefence.jokes` — the pause, loss and loading lines and the awards shown lately, so that they do not repeat.
 - A day in play is not saved. No cloud save.
 
 ## Languages
@@ -357,7 +360,7 @@ Each shows a banner and marks the day as cheated (no stars saved, the next day n
 
 - **The rules run without a screen** (`sim/` does not draw): `tools/day-bot.js` plays a day in Node with a policy and prints the result — *nothing* (builds nothing: must lose every day from day 2), *simple* (the cheapest shooters, lane by lane: must win days 1–10 on Easy), *good* (walls, mixed posts, teachers on packs, stones on the nearest zombie: must win every day on Medium with the stars a player has by then). Run for all 30 days after every change to the numbers.
 - **The look:** `tools/art-sheet.html` (opened from `file://`) draws every figure in every act and level and a battle frame; `node --experimental-websocket tools/cdp.js school-defence/tools/art-shots.js <out-dir>` takes the pictures, checks that no figure throws or changes the context and measures 40 zombies and 25 posts. Run after every change in `art/`.
-- **The screens** are looked at on states set by hand, `tools/fixtures.js` (it also has small stand-ins for the rules, the art and the render; a real file replaces its stand-in): `tools/ui-shots.js` takes every screen at four sizes, `tools/overlap-check.js` finds cut texts, overlaps and small tap targets in three languages and plays the way from the start screen to a first post by real taps (0 problems expected; run it after every change of a screen or a text), `tools/sound-check.js` measures every sound, `node tools/names-check.js` counts the funny names. In the console of such a page: `Fixtures.open('battle-boss')`.
+- **The screens** are looked at on states set by hand, `tools/fixtures.js` (it also has small stand-ins for the rules, the art and the render; a real file replaces its stand-in): `tools/ui-shots.js` takes every screen at four sizes, `tools/overlap-check.js` finds cut texts, overlaps and small tap targets in three languages and plays the way from the start screen to a first post by real taps (0 problems expected; run it after every change of a screen or a text), `tools/sound-check.js` measures every sound, `node tools/names-check.js` counts the funny names. **The jokes:** `node tools/jokes-check.js` checks the pools, lengths, forbidden words, word forms and every award (`--list ru` prints all the lines for a reader), `tools/bubbles-check.js` the places and the clock of the bubbles in the browser. In the console of such a page: `Fixtures.open('battle-boss')`.
 - In the browser (`tools/cdp.js`): `startDay(n, difficulty)` starts a day; `Shift+9` opens everything.
 
 ## Files
@@ -375,7 +378,7 @@ school-defence/
 │   ├── teachers.js     the teachers' abilities
 │   ├── upgrades.js     the Upgrades board
 │   ├── names.js        funny random names of the hero, by language
-│   ├── jokes.js        bubbles, teachers' lines, awards, pause lines, teacher's notes
+│   ├── jokes.js        bubbles, teachers' lines, awards (and when each is given), pause lines, teacher's notes
 │   ├── days.js         the 30 days: lanes, weather, start parts, waves, what opens, the radio lines
 │   └── lang-ru.js, lang-sv.js
 ├── core/               i18n, utils (math, seeded random), events (the bus), audio, input, storage,
@@ -403,9 +406,10 @@ school-defence/
 ├── render/             the field, the light, effects
 ├── ui/                 dom (helpers, makeScreen, moving figures), start (with the hero's pick and How to play),
 │                       calendar, briefing, results (with the pause), upgrades, cards; hud (with the repair
-│                       buttons), bar, postcard, field (taps on the yard), notify (banners, refusals, hints), sounds
+│                       buttons), bar, postcard, field (taps on the yard), notify (banners, refusals, hints), sounds,
+│                       bubbles (what a zombie mumbles and a teacher says)
 ├── tools/              day-bot.js, fixtures.js, ui-shots.js, overlap-check.js, sound-check.js, names-check.js,
-│                       art-sheet.html / .js / .css, art-shots.js, showcase-slides.js
+│                       jokes-check.js, bubbles-check.js, art-sheet.html / .js / .css, art-shots.js, showcase-slides.js
 └── READMEs, icons, manifest.webmanifest, sw.js, update.js, screenshot.png, docs/showcase.gif
 ```
 

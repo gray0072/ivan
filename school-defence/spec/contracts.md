@@ -105,6 +105,10 @@ UPGRADES.id = { id, tab: 'hero' | 'teachers' | 'school', name, desc, stars, need
 
 **Jokes** (SPEC › Humour) are lists per language, not `tr()` keys, as they are written anew in each: `NAMES = { en: { first: [], last: [], whole: [] }, ru, sv }` (`data/names.js`), `JOKES = { en: { bubbles: { any: [], <zombie id>: [] }, teachers: { <id>: [] }, notes: { <post or zombie id>: '' }, awards: [{ id, text }], lost: [], pause: [] }, ru, sv }` (`data/jokes.js`). `core/jokes.js`: `Jokes.name()`, `Jokes.pick(pool, id?)` — the current language, never the same line twice in a row; `Math.random()` is fine here, it is not a rule of the game.
 
+As built in 3d: the table `AWARDS` (which figure of the day an award needs, its rank), a `loading` pool, forms written inline in the awards (`{n} [камень|камня|камней]`), the key `schoolDefence.jokes`; `Jokes.award(facts)` reads lives and time from `S`, which stays until the results are closed. `ui/bubbles.js` starts by itself on `dayStart`.
+
+As built in 1c: `Hud.field() → { x, y, w, h }`, the free rectangle of the yard between the HUD and the bottom bar; `build('lantern', lane, col)` places a lantern; `build` takes the card off the belt; `earlyWaveBonus()` gives the parts for calling the wave now; `Cartoon.show({ id, done })`, `Cartoon.hide()`; `progress.named`.
+
 ## Events (`GameEvents.emit(type, data)`)
 
 `dayStart {}` · `waveStart { wave, last }` · `waveClear { wave, bonus }` · `breakStart { left }` · `bossCome { z }` · `bossCast { z, move }` · `bossCancel { z }` · `dayEnd { won, stars }` · `spawn { z }` · `shoot { post, shot }` · `stone { shot }` · `hit { z, damage, kind, x, y, lane }` · `armourBreak { z, what }` · `stumble { z }` · `interrupt { z, what }` · `slip { z }` · `push { z }` · `ko { z, parts }` · `cured { z }` · `jump { z }` · `bang { target: post | barricade, z }` · `build { post }` · `upgrade { post }` · `sell { post, parts }` · `postFall { post }` · `repair { lane }` · `barricadeBreak { lane }` · `through { z, lane, lives }` · `mop { z }` · `teacher { id, lane, x, r }` · `teacherReady { id }` · `splash { lane, x, r, kind }` · `zap { points: [{ lane, x, y }] }` · `parts { n, lane, x }`
