@@ -77,7 +77,7 @@ A refusal is `{ ok: false, why, params }`; `why` is an English text with `{param
 ## Progress (`sim/progress.js`, saved by `core/storage.js`)
 
 ```js
-progress = { v: 1, name: 'Alex', look: 'boy' | 'girl', stars: { easy: { 1: 3, … }, medium: {}, hard: {} }, upgrades: { slingshot: true, … },
+progress = { v: 1, name: 'Captain Sock', look: 'boy' | 'girl', stars: { easy: { 1: 3, … }, medium: {}, hard: {} }, upgrades: { slingshot: true, … },
              loadout: { posts: [], teachers: [] }, hints: { id: true }, seen: { zombies: {}, intro: false, ending: false }, hintsOff: false }
 Progress.empty()   Progress.nextDay(p) → 1…30 or 31   Progress.isOpen(p, day)   Progress.starsTotal(p)   Progress.starsFree(p)
 Progress.openPosts(p, day) → [ids]   Progress.openTeachers(p, day) → [ids]   Progress.maxLevel(day) → 1–3   Progress.masteriesOpen(day)
@@ -102,6 +102,8 @@ UPGRADES.id = { id, tab: 'hero' | 'teachers' | 'school', name, desc, stars, need
 `opens` is the first day a thing can be used on: "after day 5" in the SPEC is `opens: 6`; the reward of a won day is what has `opens: day + 1` and is listed as `reward`.
 
 **Ids.** Posts: `chalk desk balloon soap tennis books static band drone foam`. Zombies: `walker runner bucket jumper sign piggy rider big floater rubber shouter football cart`; bosses: `strongman bus rockstar digger circus mayor`. Teachers: `chemistry craft pe cook physics head`. School upgrades: `planks lockers shutters room1 room2 pocket fund workshop receipts bell mop lamps`; hero: `slingshot hands marbles ricochet bigshot`.
+
+**Jokes** (SPEC › Humour) are lists per language, not `tr()` keys, as they are written anew in each: `NAMES = { en: { first: [], last: [], whole: [] }, ru, sv }` (`data/names.js`), `JOKES = { en: { bubbles: { any: [], <zombie id>: [] }, teachers: { <id>: [] }, notes: { <post or zombie id>: '' }, awards: [{ id, text }], lost: [], pause: [] }, ru, sv }` (`data/jokes.js`). `core/jokes.js`: `Jokes.name()`, `Jokes.pick(pool, id?)` — the current language, never the same line twice in a row; `Math.random()` is fine here, it is not a rule of the game.
 
 ## Events (`GameEvents.emit(type, data)`)
 

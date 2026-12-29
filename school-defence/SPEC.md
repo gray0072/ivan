@@ -23,6 +23,20 @@ A tower defence game for a child of 8–12 and an adult. A town is full of zombi
 
 A funny cartoon, nothing scary: no blood, no weapons that hurt people for real. A zombie is never killed: it is **knocked out** — stunned for good (it sits down with stars over its head and fades; Russian texts say «оглушён», never «убит»). Zombies do not eat anyone: they bang on posts and barricades. A pupil whose post is broken runs back into the school. On day 30 the vaccine **cures** everybody, the bosses too — the ending shows them back at their jobs.
 
+### Humour
+
+The game is a comedy, for the child and for the adult beside them. The joke never hides what to do: the name of a thing, its price and its effect stay plain, the joke is in the second line, the picture or the sound.
+
+- **Random hero names** (`data/names.js`, a list per language, not translated word by word): a dice button beside the name field, a new one on every tap, never the same twice in a row. Two parts put together ("Captain Sock", "Professor Pancake", "Agent Noodle"; «Капитан Носок», «Агент Пельмень», «Профессор Блин»; "Kapten Strumpa", "Agent Köttbulle") or a ready one; 16 letters at most, right for a boy and a girl, at least 200 combinations in each language.
+- **Zombies are sleepy grown-ups with old habits**: the office worker carries a mug, the granny shakes her bag, the postman still delivers letters to the barricade, the Football player bows to the stands. A stumble has small random gags (a hat slides down, a tooth-brush falls out, birds instead of stars). Once in a while a zombie says a short thing in a bubble: "Braaains… or a bun?", "Is it Monday?", "I only want to return a book".
+- **The radio** tells the news of the day in one or two lines with a dry joke ("The mayor asks everybody to stay calm. The mayor has bitten the microphone.").
+- **The teachers talk like teachers** when used: "This will be in the test!", "Who ran in the corridor?", "Soup first, questions later."
+- **The cards** end with a "Teacher's note": a report-card remark on each zombie and post ("Runner. Sport: A. Manners: F.").
+- **The results** give a funny school award that comes from what really happened in the day ("Order of the Wet Trousers: 40 zombies soaked", "Best thrower: 87 stones", "Carpenter of the day: 12 repairs"), and after a loss a kind one ("The zombies got in and are now doing homework. They hate it.").
+- **Loading and pause lines**, a school joke each.
+
+Rules: short, kind, about school life and absurd things; nobody is laughed at for looks, weight, age, illness, country or family; no toilet jokes beyond wet trousers, no insults. A joke is written anew in each language, not translated literally; a pun that does not work is replaced by another. A line repeats at most once in a few days: every pool has at least 12 lines. Bubbles are rare (one in 15 s at most), never cover a control and never carry what the player has to know.
+
 ### Taken from other games
 
 | From | The idea | Here |
@@ -35,7 +49,7 @@ A funny cartoon, nothing scary: no blood, no weapons that hurt people for real. 
 
 ## Screens
 
-- **Start screen:** the language switcher (EN · RU · SV), the logo, **Play** (the first time: "Who defends the school?" — a boy or a girl, two pictures side by side, and the name, a text field of 12 letters at most, default `Alex`; later it reads **Continue · Day N**), the difficulty toggles (Easy / Medium / Hard with a line on what they change), Sound On / Off, the hero's picture and name (tap to change either, at any time), **How to play**.
+- **Start screen:** the language switcher (EN · RU · SV), the logo, **Play** (the first time: "Who defends the school?" — a boy or a girl, two pictures side by side, and the name, a text field of 16 letters at most, filled with a funny random name, and a dice button for another one ([Humour](#humour)); later it reads **Continue · Day N**), the difficulty toggles (Easy / Medium / Hard with a line on what they change), Sound On / Off, the hero's picture and name (tap to change either, at any time), **How to play**.
 - **Calendar:** the month as a calendar sheet of 30 days (a 7 × 5 grid). A day's cell: its number, the stars won, a boss or special-day mark, a medal in the colour of the hardest level it was won on. The next day is highlighted; the days after it are closed. A bar above: "The vaccine: 40 % ready · 18 days to go". Buttons: **Play day N** (first), **Upgrades** (with the number of free stars; shown after day 2), **Cards** (the zombies and posts met so far). A day already won can be played again for more stars.
 - **Briefing** (before a day): the day's name and its one-line story (a radio message to the hero by name), **who is coming** (the zombies' pictures; a new one is marked and opens its card), the weather with what it changes, the new thing of the day as a card. From day 16 the **loadout**: 6 posts out of those open; from day 15 3 teachers out of those open (the last pick is remembered). **Start** (default).
 - **Battle:** the yard fills the screen (see [The field](#the-field)). The HUD at the top: "Day 12 / 30", the wave bar ("Wave 2 / 5" with a flag for every wave and a big flag for the last), the parts, the lives as hearts, the speed button (× 1 / × 2), the pause button. The bottom bar: the post cards on the left (picture, price; grey with the price in red when the parts are short), the teacher buttons on the right (picture, a cooldown ring). Near the gate a chip **Next wave: 12 s · +24** between waves.
@@ -358,6 +372,8 @@ school-defence/
 │   ├── zombies.js      the zombies and the bosses
 │   ├── teachers.js     the teachers' abilities
 │   ├── upgrades.js     the Upgrades board
+│   ├── names.js        funny random names of the hero, by language
+│   ├── jokes.js        bubbles, teachers' lines, awards, pause lines, teacher's notes
 │   ├── days.js         the 30 days: lanes, weather, start parts, waves, what opens, the radio lines
 │   └── lang-ru.js, lang-sv.js
 ├── core/               i18n, utils (math, seeded random), events (the bus), audio, input, storage,
