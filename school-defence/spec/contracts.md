@@ -160,6 +160,8 @@ Effects.*                                       // subscribed to the events: flo
 
 As built in 2a, more on the View: `blend stepped prepare warm release restore zombieNear headPx at flat geo size clock`, `View.mark.aim`, `tip`, `ok` (each explained at its place in `render/`); `Art.fast.at(scale)`.
 
+As built in 3a: `Shows` (`render/shows.js`: a boss's entrance, the slow end, the dawn; `Shows.pace()` is the speed of the day's clock that `Flow.step` uses); `Light.flash(z, s)` and `Light.shown(z)` (is a zombie seen at night); drawn over the dark are `Crowd.stones()`, `Effects.over()` and any effect of `Effects.add({ …, top: true })`; `View.zombieAtPx(x, y, reach, lane)` can look in one lane only; `Plan` (`ui/hud.js`) is the sheet of all waves at the gate; `Notify.banner` has the kind `cure`.
+
 ## UI and flow
 
 `game.js` owns the flow: `Flow.toStart()`, `toCalendar()`, `toBriefing(day)`, `play(day)`, `pause()`, `resume()`, `finish()`; `Flow.screen` is the name of what is open. Each screen of `ui/` is an object with `show(args)` and `hide()`. Only `game.js` calls `simStep`. `Prefs` (`core/storage.js`): `load()`, `save()`, `Prefs.progress`, `Prefs.difficulty`, `Prefs.sound`, `Prefs.speed`. Sounds: `Sfx.play(name, opts)` in `core/audio.js`, called only by `ui/sounds.js`.

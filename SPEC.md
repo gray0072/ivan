@@ -63,6 +63,10 @@ Calm idle life strategy about a programmer's life from the first day of universi
 
 Airport economy game in free play, built from an empty field: six countries (Sweden, Norway, Finland, Iceland, Spain, Greece) with their sites (near the capital, coast, island, mountain valley, north), maps generated from a seed; building on a grid as in City Builder (runways, taxiways, aprons, stands C / E / F, towers, roads, land bought) under an isometric Canvas 2D map with the countries' palettes, the real sun and weather; three kinds of terminal (domestic, international, low-cost) in three sizes, each growing on the plot of its large size; a played day per month (flight by flight, with approach, taxi, turnaround and apron vehicles, queues at check-in, security, passports and baggage claim) and a night that books the rest; a task tray by hand, then teams with chiefs, unions and strikes, then systems and integrated systems with licences, IT, breakdowns and drills; real airlines (simplified liveries, tempers from their public business models) with offers and "Who comes if…", real shop chains, the bottleneck line, charges, loans and payback; six ranks from Airfield to World hub, the owner's asks, weather and events by country, debt, bankruptcy and checkpoints; a deterministic headless sim with a bot for the balance; saved every few seconds and resumed on the same minute; playable in English, Russian or Swedish. Full spec: [`sky-hub/SPEC.md`](sky-hub/SPEC.md).
 
+### school-defence
+
+A funny lane tower defence for a child of 8–12 and an adult: a town of sleepy zombies walks to a school, and the vaccine will be ready in 30 days; every day is a level on a yard of five lanes. Pupils build ten kinds of posts from school things (levels and two masteries each), a tap on a zombie throws the hero's stone and interrupts what it is doing, six teachers help on a cooldown, twelve kinds of zombies, six bosses, four special days, rain and night; stars buy upgrades that can be taken back. Nobody is killed: zombies are knocked out and cured at the end. Two drawn cartoons, jokes written anew in each language, everything procedural on Canvas 2D, a headless sim with a bot for the balance; playable in English, Russian or Swedish. Full spec: [`school-defence/SPEC.md`](school-defence/SPEC.md).
+
 ### kingdoms-of-life
 
 Playable prototype: chapters 1 and 2 (the Ordovician seas; onto land in the Silurian – Devonian), three kingdoms (Arthropods, Sea Dwellers, Microworld), schematic graphics, soft synthesized sounds. An educational turn-based strategy in the style of Heroes of Might and Magic 3 for school grades 4–7: a kingdom of life led through six eras of Earth and their mass extinctions; atoms from the environment become sugar, protein and DNA in the colony's processes, creatures are built from them and evolve adaptations, settle the biomes they can live in and survive the catastrophe that changes those biomes; map finds are molecule blueprints assembled by hand; hex battles where pH and the food chain set the damage; a headless sim with a bot for the balance; playable in English, Russian or Swedish. Full spec: [`kingdoms-of-life/SPEC.md`](kingdoms-of-life/SPEC.md).
@@ -73,7 +77,6 @@ Playable prototype: chapters 1 and 2 (the Ordovician seas; onto land in the Silu
 /
 ├── index.html              # root gallery page, links to every project
 ├── chnops/                 # a game idea for later: SPEC.md, SPEC_RU.md only
-├── school-defence/         # a tower defence game for 30 days, being built: see its spec/plan.md
 ├── README.md                # repo documentation (English)
 ├── README_RU.md              # repo documentation (Russian)
 ├── README_SV.md              # repo documentation (Swedish)
@@ -296,6 +299,22 @@ Playable prototype: chapters 1 and 2 (the Ordovician seas; onto land in the Silu
 │   ├── ui/                   # screens, newgame, hud, buildbar, placing, tray, cards, terminalcard, mapmodes, airlines, finance, opscenter, people, nightreport, sounds
 │   ├── tools/                # sim-files, minimal-airport, mapgen-check, placement-check, day-check, people-check, shots and the art sheet
 │   ├── docs/                 # generated map plans and art sheets
+│   ├── README.md, README_RU.md, README_SV.md
+│   ├── icon.svg, icon-maskable.svg, icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png
+│   ├── manifest.webmanifest  # PWA manifest
+│   ├── sw.js                # offline service worker (tools/sw-build.js)
+│   └── screenshot.png
+├── school-defence/
+│   ├── SPEC.md, SPEC_RU.md, spec/*.md # the game's own spec (a Russian copy not kept in sync), the contracts and the plan
+│   ├── index.html, styles.css, constants.js, game.js # markup with versioned links, styles, tuning, the loop and the flow
+│   ├── data/                 # posts, zombies, teachers, upgrades, days (the 30 days), cartoons, names, jokes, lang-ru / lang-sv, icons
+│   ├── core/                 # i18n, utils, events, rng, storage, jokes, audio, input, cursor, update, icons
+│   ├── sim/                  # state, day (waves), zombies, bosses, posts, hero, teachers, school, weather, progress
+│   ├── art/                  # style, body, yard, school, people, posts, zombies, bosses, shots, weather, sprites (kept frames), scenes (the cartoons), the language flags
+│   ├── render/               # view, crowd, marks, light, effects, shows (the bosses' entrances), backdrop
+│   ├── ui/                   # dom, start, calendar, briefing, hud, bar, postcard, field (taps), hints, notify, bubbles, results, upgrades, cards, cartoon, sounds
+│   ├── tools/                # day-bot (the balance), sim-, texts-, jokes-, overlap-, play-, speed- and sound-check, shots, run-order.sh, showcase-slides (the slides of docs/showcase.gif and screenshot.png)
+│   ├── docs/                 # balance.md, rounds.md, super-mode-rules.md; showcase.gif (from the fair to the class photo, English UI) used by the READMEs
 │   ├── README.md, README_RU.md, README_SV.md
 │   ├── icon.svg, icon-maskable.svg, icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png
 │   ├── manifest.webmanifest  # PWA manifest

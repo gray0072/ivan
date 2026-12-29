@@ -25,12 +25,21 @@
 <table>
   <tr>
     <td width="50%" valign="top">
+      <a href="https://gray0072.github.io/ivan/school-defence/"><img src="school-defence/docs/showcase.gif" alt="Скриншот School Defence"></a>
+      <h3><img src="school-defence/icon.svg" alt="" width="28" height="28" align="center"> School Defence</h3>
+      <p>Весёлая защита школы. Весь город превратился в сонных зомби, а вакцина будет только через 30 дней. Строй посты из мела, парт и шариков с водой, кидай камни с крыши, зови на помощь учителей и останови шестерых боссов. Никто не пострадает, но кто-то точно промокнет.</p>
+      <p><code>Стратегия</code> <code>Аркада</code> <code>Для детей</code></p>
+      <p><a href="https://gray0072.github.io/ivan/school-defence/"><b>▶ Играть</b></a> · <a href="school-defence/">Исходники</a> · <sub>2026-12-29</sub></p>
+    </td>
+    <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/kingdoms-of-life/"><img src="kingdoms-of-life/screenshot.png" alt="Скриншот Kingdoms of Life"></a>
       <h3><img src="kingdoms-of-life/icon.svg" alt="" width="28" height="28" align="center"> Kingdoms of Life</h3>
       <p>Обучающая пошаговая стратегия для детей: жизнь — это химия. Собирай атомы, строй молекулы жизни своими руками, развивай существ, побеждай в боях на шестиугольниках. Проведи жизнь через шесть эпох: от ордовикских морей к динозаврам, астероиду и ледниковому периоду млекопитающих. Главы 1–6: вся кампания готова.</p>
       <p><code>Стратегия</code> <code>Пошаговая</code> <code>Обучение</code> <code>Для детей</code></p>
       <p><a href="https://gray0072.github.io/ivan/kingdoms-of-life/"><b>▶ Играть</b></a> · <a href="kingdoms-of-life/">Исходники</a> · <sub>2026-12-21</sub></p>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/sky-hub/"><img src="sky-hub/docs/showcase.gif" alt="Скриншот Sky Hub"></a>
       <h3><img src="sky-hub/icon.svg" alt="" width="28" height="28" align="center"> Sky Hub</h3>
@@ -38,8 +47,6 @@
       <p><code>Стратегия</code> <code>Строительство</code> <code>Авиация</code></p>
       <p><a href="https://gray0072.github.io/ivan/sky-hub/"><b>▶ Играть</b></a> · <a href="sky-hub/">Исходники</a> · <sub>2026-12-04</sub></p>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/dev-life/"><img src="dev-life/docs/showcase.gif" alt="Скриншот Dev Life"></a>
       <h3><img src="dev-life/icon.svg" alt="" width="28" height="28" align="center"> Dev Life</h3>
@@ -47,6 +54,8 @@
       <p><code>Симулятор</code> <code>Стратегия</code></p>
       <p><a href="https://gray0072.github.io/ivan/dev-life/"><b>▶ Играть</b></a> · <a href="dev-life/">Исходники</a> · <sub>2026-11-27</sub></p>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/arlanda-rising/"><img src="arlanda-rising/docs/showcase.gif" alt="Скриншот Arlanda Rising"></a>
       <h3><img src="arlanda-rising/icon.svg" alt="" width="28" height="28" align="center"> Arlanda Rising</h3>
@@ -54,8 +63,6 @@
       <p><code>Стратегия</code> <code>Строительство</code> <code>Авиация</code></p>
       <p><a href="https://gray0072.github.io/ivan/arlanda-rising/"><b>▶ Играть</b></a> · <a href="arlanda-rising/">Исходники</a> · <sub>2026-11-20</sub></p>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/lift-logic/"><img src="lift-logic/docs/showcase.gif" alt="Скриншот Lift Logic"></a>
       <h3><img src="lift-logic/icon.svg" alt="" width="28" height="28" align="center"> Lift Logic</h3>
@@ -63,6 +70,8 @@
       <p><code>Головоломка</code> <code>Обучение</code> <code>Для детей</code></p>
       <p><a href="https://gray0072.github.io/ivan/lift-logic/"><b>▶ Играть</b></a> · <a href="lift-logic/">Исходники</a> · <sub>2026-11-19</sub></p>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/wiggle-wars/"><img src="wiggle-wars/screenshot.png" alt="Скриншот Wiggle Wars"></a>
       <h3><img src="wiggle-wars/icon.svg" alt="" width="28" height="28" align="center"> Wiggle Wars</h3>
@@ -70,8 +79,6 @@
       <p><code>Пошаговая</code> <code>Для компании</code> <code>Стрелялка</code></p>
       <p><a href="https://gray0072.github.io/ivan/wiggle-wars/"><b>▶ Играть</b></a> · <a href="wiggle-wars/">Исходники</a> · <sub>2026-11-10</sub></p>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/yacht/"><img src="yacht/screenshot.png" alt="Скриншот Yacht"></a>
       <h3><img src="yacht/icon.svg" alt="" width="28" height="28" align="center"> Yacht</h3>
@@ -79,6 +86,8 @@
       <p><code>Настольная</code> <code>Для компании</code> <code>Пошаговая</code></p>
       <p><a href="https://gray0072.github.io/ivan/yacht/"><b>▶ Играть</b></a> · <a href="yacht/">Исходники</a> · <sub>2026-11-03</sub></p>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/city-builder/"><img src="city-builder/docs/showcase.gif" alt="Скриншот City Builder"></a>
       <h3><img src="city-builder/icon.svg" alt="" width="28" height="28" align="center"> City Builder</h3>
@@ -86,8 +95,6 @@
       <p><code>Стратегия</code> <code>Строительство</code></p>
       <p><a href="https://gray0072.github.io/ivan/city-builder/"><b>▶ Играть</b></a> · <a href="city-builder/">Исходники</a> · <sub>2026-10-24</sub></p>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/world-aviation/"><img src="world-aviation/docs/showcase.gif" alt="Скриншот World Aviation"></a>
       <h3><img src="world-aviation/icon.svg" alt="" width="28" height="28" align="center"> World Aviation</h3>
@@ -95,6 +102,8 @@
       <p><code>Авиация</code> <code>Симулятор</code> <code>Стратегия</code></p>
       <p><a href="https://gray0072.github.io/ivan/world-aviation/"><b>▶ Играть</b></a> · <a href="world-aviation/">Исходники</a> · <sub>2026-10-04</sub></p>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/fun-training/"><img src="fun-training/docs/showcase.gif" alt="Скриншот Fun Training"></a>
       <h3><img src="fun-training/icon.svg" alt="" width="28" height="28" align="center"> Fun Training</h3>
@@ -102,8 +111,6 @@
       <p><code>Обучение</code> <code>Для детей</code></p>
       <p><a href="https://gray0072.github.io/ivan/fun-training/"><b>▶ Играть</b></a> · <a href="fun-training/">Исходники</a> · <sub>2026-09-28</sub></p>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/fish-frenzy/"><img src="fish-frenzy/docs/showcase.gif" alt="Скриншот Fish Frenzy"></a>
       <h3><img src="fish-frenzy/icon.svg" alt="" width="28" height="28" align="center"> Fish Frenzy</h3>
@@ -111,6 +118,8 @@
       <p><code>Аркада</code> <code>Для детей</code></p>
       <p><a href="https://gray0072.github.io/ivan/fish-frenzy/"><b>▶ Играть</b></a> · <a href="fish-frenzy/">Исходники</a> · <sub>2026-09-17</sub></p>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/flight-simulator/"><img src="flight-simulator/screenshot.png" alt="Скриншот Flight Simulator"></a>
       <h3><img src="flight-simulator/icon.svg" alt="" width="28" height="28" align="center"> Flight Simulator</h3>
@@ -118,6 +127,7 @@
       <p><code>Авиация</code> <code>Аркада</code> <code>Стрелялка</code></p>
       <p><a href="https://gray0072.github.io/ivan/flight-simulator/"><b>▶ Играть</b></a> · <a href="flight-simulator/">Исходники</a> · <sub>2026-09-05</sub></p>
     </td>
+    <td width="50%" valign="top"></td>
   </tr>
 </table>
 
@@ -161,7 +171,7 @@ npx serve .        # или просто открой любой index.html в �
 ├── SPEC.md                  # спецификация и правила всего репозитория
 ├── AGENTS.md                # инструкции для AI-агентов (CLAUDE.md ссылается сюда)
 ├── docs/                    # правила для агентов по областям: языки, мобильные, PWA и офлайн, значки, структура кода, новый проект, облачное сохранение, тесты
-└── <игра>/                  # по папке на игру: world-aviation, fish-frenzy, fun-training, flight-simulator, city-builder, yacht, wiggle-wars, lift-logic, arlanda-rising, dev-life, sky-hub
+└── <игра>/                  # по папке на игру: world-aviation, fish-frenzy, fun-training, flight-simulator, city-builder, yacht, wiggle-wars, lift-logic, arlanda-rising, dev-life, sky-hub, kingdoms-of-life, school-defence
     ├── SPEC.md              # спецификация этой игры
     ├── index.html, styles.css, constants.js, game.js
     ├── core/, data/, sim/, render/, ui/, …   # код, разложенный по ролям

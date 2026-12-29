@@ -52,7 +52,9 @@ const GALLERY_LANG = {
     shAlt: 'Sky Hub screenshot',
     shDesc: 'Build an airport from an empty field in one of six countries: a runway, taxiways and domestic, international or low-cost terminals that grow from small to large. Real airlines bring offers; do the tasks by hand, then hire teams and buy systems, from an Airfield to a World hub.',
     klAlt: 'Kingdoms of Life screenshot',
-    klDesc: 'An educational turn-based strategy for kids: life is chemistry. Build molecules of life by hand, evolve creatures, win hex battles. Lead life through six eras, from the Ordovician seas to the dinosaurs, the asteroid and the mammals\' ice age. Chapters 1–6: the campaign is complete.'
+    klDesc: 'An educational turn-based strategy for kids: life is chemistry. Build molecules of life by hand, evolve creatures, win hex battles. Lead life through six eras, from the Ordovician seas to the dinosaurs, the asteroid and the mammals\' ice age. Chapters 1–6: the campaign is complete.',
+    sdAlt: 'School Defence screenshot',
+    sdDesc: 'A funny tower defence at school. The whole town has turned into sleepy zombies, and the vaccine is 30 days away. Build posts from chalk, desks and water balloons, throw stones from the roof, call the teachers and stop six bosses. Nobody gets hurt, but somebody gets wet.'
   },
   ru: {
     name: 'Русский',
@@ -98,7 +100,9 @@ const GALLERY_LANG = {
     shAlt: 'Скриншот Sky Hub',
     shDesc: 'Постройте аэропорт с пустого поля в одной из шести стран: полосу, рулёжки и внутренние, международные или лоукост-терминалы, которые растут от малых до больших. Настоящие авиакомпании приходят с предложениями; сначала всё руками, потом команды и системы — от Аэродрома до Мирового хаба.',
     klAlt: 'Скриншот Kingdoms of Life',
-    klDesc: 'Обучающая пошаговая стратегия для детей: жизнь — это химия. Собирай атомы, строй молекулы жизни своими руками, развивай существ, побеждай в боях на шестиугольниках. Проведи жизнь через шесть эпох: от ордовикских морей к динозаврам, астероиду и ледниковому периоду млекопитающих. Главы 1–6: вся кампания готова.'
+    klDesc: 'Обучающая пошаговая стратегия для детей: жизнь — это химия. Собирай атомы, строй молекулы жизни своими руками, развивай существ, побеждай в боях на шестиугольниках. Проведи жизнь через шесть эпох: от ордовикских морей к динозаврам, астероиду и ледниковому периоду млекопитающих. Главы 1–6: вся кампания готова.',
+    sdAlt: 'Скриншот School Defence',
+    sdDesc: 'Весёлая защита школы. Весь город превратился в сонных зомби, а вакцина будет только через 30 дней. Строй посты из мела, парт и шариков с водой, кидай камни с крыши, зови на помощь учителей и останови шестерых боссов. Никто не пострадает, но кто-то точно промокнет.'
   },
   sv: {
     name: 'Svenska',
@@ -144,6 +148,8 @@ const GALLERY_LANG = {
     shAlt: 'Skärmbild från Sky Hub',
     shDesc: 'Bygg en flygplats från ett tomt fält i ett av sex länder: banan, taxibanorna och inrikes-, utrikes- eller lågpristerminaler som växer från små till stora. Riktiga flygbolag kommer med erbjudanden; gör först allt för hand, anställ sedan team och köp system, och väx från Flygfält till Världsnav.',
     klAlt: 'Skärmbild från Kingdoms of Life',
-    klDesc: 'En lärorik turordningsstrategi för barn: liv är kemi. Samla atomer, bygg livets molekyler för hand, utveckla varelser, vinn strider på sexhörningar. Led livet genom sex tidsåldrar: från de ordoviciska haven till dinosaurierna, asteroiden och däggdjurens istid. Kapitel 1–6: hela kampanjen är klar.'
+    klDesc: 'En lärorik turordningsstrategi för barn: liv är kemi. Samla atomer, bygg livets molekyler för hand, utveckla varelser, vinn strider på sexhörningar. Led livet genom sex tidsåldrar: från de ordoviciska haven till dinosaurierna, asteroiden och däggdjurens istid. Kapitel 1–6: hela kampanjen är klar.',
+    sdAlt: 'Skärmbild från School Defence',
+    sdDesc: 'Ett roligt tower defence i skolan. Hela stan har blivit sömniga zombier, och vaccinet kommer först om 30 dagar. Bygg poster av krita, skolbänkar och vattenballonger, kasta stenar från taket, kalla på lärarna och stoppa sex bossar. Ingen blir skadad, men någon blir blöt.'
   }
 };
