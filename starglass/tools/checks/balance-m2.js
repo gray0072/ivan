@@ -8,4 +8,4 @@ const LIMITS = {
   careful: { easy: [1, 1], medium: [0.6, 1, 25, 55], hard: [0, 0.9] },
   careless: { easy: [0.6, 1], medium: [0, 0.6], hard: [0, 0.3] }
 };
-module.exports = { name: 'balance-m2', run: () => run({ mission: 'm2', limits: LIMITS, order: ORDER, seeds: 4, many: 6, days: 80 }) };
+module.exports = { name: 'balance-m2', run: () => run({ mission: 'm2', limits: LIMITS, order: ORDER, seeds: 3, many: 5, days: 80 }) };

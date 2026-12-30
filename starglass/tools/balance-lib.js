@@ -3,15 +3,16 @@
 // Starglass — the balance of one mission in small, for tools/checks/balance-m*.js: a few seeds of the careful and the careless player on
 // each difficulty, one part after the other (the other checks need the CPUs too). The limits are wide on purpose (few games): it
 // catches a big slip, not a small drift. The real table is tools/bot-table.js with 20 seeds.
-//   run({ mission, limits, seeds, many, days, gates }) → the line of the check, or an error with everything that is off
+//   run({ mission, limits, seeds, many, days, gates, satchel }) → the line of the check, or an error with everything that is off
 //     limits[style][difficulty] = [least, most share of wins, first, last median day of a win]; a row with days plays `many` seeds
+//     satchel = she comes with what a player typically brings (tools/botplayer.js)
 //     gates = on Easy no captain at the player's own gates before this day
 const { spawn } = require('child_process');
 const path = require('path');
 
-function part({ mission, days }, style, difficulty, seeds) {
+function part({ mission, days, satchel }, style, difficulty, seeds) {
   return new Promise((done, fail) => {
-    const p = spawn(process.execPath, [path.join(__dirname, 'bot.js'), '--only-rows', '--mission', mission, '--style', style, '--difficulty', difficulty, '--seeds', String(seeds), '--days', String(days)]);
+    const p = spawn(process.execPath, [path.join(__dirname, 'bot.js'), '--only-rows', '--mission', mission, '--style', style, '--difficulty', difficulty, '--seeds', String(seeds), '--days', String(days), ...(satchel ? ['--satchel'] : [])]);
     let out = '', err = '';
     p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { err += d; });
     p.on('close', (code) => (code ? fail(new Error(style + ' ' + difficulty + ': ' + err)) : done(out.split('\n').filter((l) => l[0] === '{').map((l) => JSON.parse(l)))));

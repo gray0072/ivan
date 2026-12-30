@@ -3,15 +3,15 @@
 // Starglass — mission 2, The Frozen Road (session 2a). One long river, the Slow, bends twice between Kettle Landing in the west and
 // Paywater, the Regent's castle, in the east. South bank: the trade road, two villages, three toll houses, two narrows with a guard
 // each. North bank: wild hills in three bowls with most of the workings. Three bridges, all watched.
-// In eclipse (`phases`) the river is ice, half as dear again as a road: a way for both sides, open at the back of every guard. At the price
+// In eclipse (`phases`) the river is ice, twice as dear as a road: a way for both sides, open at the back of every guard. At the price
 // of a road the first ice carried a hero from castle to castle in two days and the mission ended on day 6; now a run starts half-way.
-// Plans: the road through both narrows · over the Near Bridge, the hills and down on the Upper Bridge · two days on the ice from the
+// Plans: the road through both narrows · over the Near Bridge, the hills and down on the Upper Bridge · two or three days on the ice from the
 // Elbow to his back gate. What only the ice reaches: the islet in the Pool.
 // Rules of the river: sim/phasepath.js, sim/thaw.js; posts, lodge, villages, toll houses: sim/wayside.js. Tiles as in m1.js.
 MISSIONS.m2 = {
   id: 'm2', name: 'The Frozen Road', w: 64, h: 64, seed: 7302,
-  sky: ['dawn', 'noon', 'dawn', 'noon', 'eclipse', 'eclipse', 'dawn'],
-  phases: { eclipse: { of: 'river', from: 'water', to: 'ice', oil: 1.5 } },
+  sky: ['dawn', 'noon', 'dawn', 'noon', 'eclipse', 'eclipse', 'eclipse'],   // three days of ice in a row; at ×1.5 oil the Regent stood in Kettle Landing on day 10 and Hard was lost at once
+  phases: { eclipse: { of: 'river', from: 'water', to: 'ice', oil: 2 } },
   par: [35, 50],
   brief: 'The river Slow has two banks, three bridges and one opinion: it freezes only in the eclipse. Then it is a road, for you and for the Regent. Read the sky, find the river warden, and take Paywater before he takes Kettle Landing.',
   base: 'snow',

@@ -24,7 +24,7 @@ module.exports = { name: 'treaty', run() {
       for (const s of T.steps) is(s.open === (n >= s.at) && Treaty.open(s.id) === s.open, 'step ' + s.id + ' at ' + n);
       const f = Treaty.forecast(-1), g = Treaty.forecast(1); is(TREATY.steps.some((s) => s.at === n) === !!f.loses.length && TREATY.steps.some((s) => s.at === n + 1) === !!g.gives.length, 'the forecast at ' + n);
       is(f.line && g.line, 'a forecast without words');
-      for (const [id, at] of [['hogs', 3], ['runners', 5], ['oaks', 5]]) { const r = visit(h, id); if (n < at) refused(r, id + ' at ' + n); else is(r.ok, id + ' is shut at ' + n + ': ' + r.why); }
+      for (const [id, at] of [['hogs', 3], ['runners', 6], ['oaks', 6]]) { const r = visit(h, id); if (n < at) refused(r, id + ' at ' + n); else is(r.ok, id + ' is shut at ' + n + ': ' + r.why); }
       const w = visit(h, 'way1'); if (n < 4) refused(w, 'way1 at ' + n); else is(w.ok && w.ask, 'way1 is shut at ' + n);
       const m = visit(h, 'moot'); is(m.ok && m.ask && m.ask.options.length === (n >= 7 ? 2 : 1), 'the Moot at ' + n + ' offers ' + (m.ask && m.ask.options.length)); }
     only(7); is(Treaty.price(G.objects.oaks) === TREATY.wholePrice, 'no friends\\' price'); only(6); is(Treaty.price(G.objects.oaks) === 1, 'a friends\\' price at 6'); return 0;`);

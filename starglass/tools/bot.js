@@ -3,9 +3,10 @@
 
 // Starglass — the balance: the careful and the careless player (tools/botplayer.js) play whole missions on each difficulty.
 //   node starglass/tools/t.js starglass/tools/bot.js [--quick] [--mission t1] [--style careful] [--difficulty hard]
-//        [--from 1] [--seeds 20] [--days 90] [--rows] [--probe] [--set "DIFFICULTY.hard.stock = 1"]
+//        [--satchel] [--wood keep|ignore|cut] [--from 1] [--seeds 20] [--days 90] [--rows] [--probe] [--set "DIFFICULTY.hard.stock = 1"]
 // Prints won %, the days of the wins (median and range), losses in gold, the level. Without --mission: m1 when it has things,
 // else the test mission. --quick: 6 seeds, stops at 55 s and says so. --set: code run before the games, to try a number.
+// --satchel: she comes with what a player typically brings from the mission before (tools/botplayer.js); without it fresh.
 // --probe: also the ways of the wins, the tiles walked on ice and the spells cast (tools/bot-probe.js).
 // The whole table on 4 CPUs: tools/bot-table.js. Goals: spec/rules.md › Balance goals.
 
@@ -38,13 +39,13 @@ if (require.main === module) {
   const mission = arg('mission', ctx.run('MISSIONS.m1 && MISSIONS.m1.things && MISSIONS.m1.start ? "m1" : "t1"'));
   const styles = arg('style') ? arg('style').split(',') : STYLES, levels = arg('difficulty') ? arg('difficulty').split(',') : LEVELS;
   const only = has('only-rows');
-  if (!only) console.log('mission ' + mission + (ctx.standins.length ? ' · stand-ins: ' + ctx.standins.join(', ') + ' (figures of the test world only)' : ''));
+  if (!only) console.log('mission ' + mission + (has('satchel') ? ' with a satchel' : ' fresh') + (ctx.standins.length ? ' · stand-ins: ' + ctx.standins.join(', ') + ' (figures of the test world only)' : ''));
   const rows = [];
   let cut = false;
   for (let seed = from; seed < from + seeds && !cut; seed++) for (const style of styles) for (const difficulty of levels) {
     if (quick && Date.now() - t0 > 55000) { cut = true; break; }
     if (probe) probe.start();
-    const r = play(ctx, { mission, difficulty, seed, style, days });
+    const r = play(ctx, { mission, difficulty, seed, style, days, wood: arg('wood'), satchel: has('satchel') });
     if (probe) r.probe = probe.end();
     rows.push(r);
     if (has('rows') || only) console.log(JSON.stringify(r));

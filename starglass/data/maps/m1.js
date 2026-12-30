@@ -71,7 +71,8 @@ MISSIONS.m1 = {
     { k: 'tone', t: 'grey', at: [41, 9], r: [15, 12] }
   ],
   start: { hero: 'ilva', x: 10, y: 41, l: 0, castle: 'vesper' },
-  regent: { castles: ['stillgate'], captains: [{ who: 'rusk', x: 38, y: 15, l: 0 }] },
+  regent: { castles: ['stillgate'], captains: [{ who: 'rusk', x: 38, y: 15, l: 0 }],
+    share: { hard: 1.8 } },       // × his income, growth and start stock on Hard (1.5 elsewhere): a careful player who does not run to and fro won 83 % at 1.5
   things: [
     { id: 'vesper', t: 'castle', style: 'observatory', name: 'Vesper Height', x: 9, y: 40, owner: 'you' },
     { id: 'stillgate', t: 'castle', style: 'regency', name: 'Stillgate', x: 40, y: 13, owner: 'regent' },

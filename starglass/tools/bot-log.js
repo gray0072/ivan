@@ -4,7 +4,7 @@
 // Starglass — one game of the bot day by day: income, stock, the worth of both sides' troops, where every hero is and what
 // he wants, buildings, hires, every fight with its losses, days without a move. For finding out why a game is lost or slow.
 //   node starglass/tools/t.js starglass/tools/bot-log.js --difficulty hard [--seed 1] [--style careful] [--mission m1]
-//        [--days 60] [--set "code"]
+//        [--satchel] [--wood keep|ignore|cut] [--days 60] [--set "code"]
 
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; };
 const ctx = require('./testworld')(), play = require('./botplayer');
@@ -29,5 +29,5 @@ ctx.run(`var LOG = [], F0 = null;
     const out = 'day ' + G.day + ' ' + Sky.phase() + '\\n  ' + side('you') + '\\n  ' + side('regent') + '\\n  ' + G.heroes.map(hero).join(' | ') + ' | garrisons ' + G.castles.map((c) => c.id + '=' + c.side + ' ' + Math.round(Army.power(c.garrison))).join(', ') + (LOG.length ? '\\n' + LOG.join('\\n') : '');
     LOG = []; return out;
   }`);
-const r = play(ctx, { mission: arg('mission', 'm1'), difficulty: arg('difficulty', 'medium'), seed: +arg('seed', 1), style: arg('style', 'careful'), days: +arg('days', 60), each() { console.log(ctx.run('dayLine()')); } });
+const r = play(ctx, { mission: arg('mission', 'm1'), difficulty: arg('difficulty', 'medium'), seed: +arg('seed', 1), style: arg('style', 'careful'), satchel: process.argv.includes('--satchel'), wood: arg('wood'), days: +arg('days', 60), each() { console.log(ctx.run('dayLine()')); } });
 console.log(JSON.stringify(r));
