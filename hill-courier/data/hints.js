@@ -153,3 +153,24 @@ STORY.hints = {
     { when: () => true, text: 'Let it catch its breath: off the gas for a moment.' }
   ]
 };
+
+// ---- added in session 4b, after a fresh player drove No. 16 to 30. put: an entry that comes before the older ones ----
+Object.assign(STORY.fails, {
+  'cargoBroken.fireworks': { title: 'The party began too early', text: 'The fireworks went off on the way.' },
+  'cargoBroken.lamp': { title: 'Lights out', text: 'The lamp is broken.' },
+  'cargoBroken.drone': { title: 'Beep. Crunch.', text: 'SkyDrop fell to pieces.' }
+});
+{
+  const put = (cause, ...list) => STORY.hints[cause].unshift(...list), summit = (q) => q.region === 'summit';
+  put('cargoBroken', { when: (b, q) => q.cargo.includes('fireworks') && b.engine !== 'electric', text: 'Fireworks, and beside them an engine that burns! Which engine stays cool?' });
+  put('cargo', { when: (b, q) => q.cargo.includes('fireworks') && b.engine !== 'electric', text: 'Fireworks, and beside them an engine that burns! Which engine stays cool?' });
+  // the jumps of the summit: the machine is the other half of the jump
+  STORY.hints.fell.push(
+    { when: (b, q) => summit(q) && b.gadget !== 'wing', text: 'The other half is the machine. An iron and a bird jump off the same hill. Who flies farther?' },
+    { when: (b, q) => summit(q) && (b.gear !== 'fast' || b.wheelR < 3), text: 'Look at the speed at the edge. What would run faster than these wheels?' },
+    { when: (b, q) => summit(q), text: 'Every kilogram falls down. Which ones do you not need up there?' });
+  // one gear is not enough: the mailbox
+  const boots = { when: (b, q) => summit(q) && !b.spare, text: 'Boots for the ice, boots for the mud. At a mailbox you can change your shoes, if you have packed a second pair.' };
+  put('mud', boots); put('snow', boots);
+  put('grip', { when: (b, q) => summit(q) && b.gear !== 'studs' && b.gear !== 'tracks', text: 'Ice laughs at smooth soles. A cat would put out its claws.' }, boots);
+}

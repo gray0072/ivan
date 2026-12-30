@@ -104,11 +104,12 @@ const Cargo = {
 
   harm(run, b, part) {
     if (run.over || b.data.extra) return;
-    b.hp = Math.max(0, b.hp - Math.min(part, RULES.worstKnock) / run.diff.tough);
+    const was = b.hp; b.hp = Math.max(0, was - Math.min(part, RULES.worstKnock) / run.diff.tough);
+    if (was > 0 && b.hp === 0) run.lastBroke = { x: b.x, t: run.t };
   },
   lose(run, b) {
     b.lost = true; b.aboard = false; b.cat = CAT.lost; b.mask = CAT.road | CAT.plank;
-    if (!b.data.extra && !run.over) { run.lastLost = { kind: b.kind, x: b.x }; run.emit('cargoLost', { kind: b.kind, x: b.x }); }
+    if (!b.data.extra && !run.over) { run.lastLost = { kind: b.kind, x: b.x, t: run.t }; run.emit('cargoLost', { kind: b.kind, x: b.x }); }
   },
   wake(run) { for (const b of run.cargo) if (CARGO[b.kind].sleep && !b.lost && b.data.awake <= 0) { b.data.awake = 5; b.data.t = 0.3; run.emit('bearWakes', {}); } },
 

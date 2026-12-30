@@ -65,7 +65,23 @@ const ThingsArt = (() => {
     cow(c) { Ink.box(c, -0.18, -0.06, 0.12, 0.12, 0.04); c.fillStyle = LINE; c.fill(); Ink.box(c, 0.1, 0.02, 0.24, 0.17, 0.03); c.fill(); for (const x of [-0.14, 0.07]) ln(c, [[x, -0.04], [x, -0.18]], 0.05); },
     water(c) { for (const y of [0.08, -0.08]) { c.beginPath(); c.moveTo(-0.24, y); c.bezierCurveTo(-0.14, y + 0.12, -0.08, y - 0.12, 0, y); c.bezierCurveTo(0.08, y + 0.12, 0.14, y - 0.12, 0.24, y); Ink.stroke(c, LINE, 0.055); } },
     horn(c) { Ink.poly(c, [[-0.2, -0.05], [-0.06, -0.05], [0.08, -0.17], [0.08, 0.17], [-0.06, 0.05], [-0.2, 0.05]], 0.01); c.fillStyle = LINE; c.fill(); for (const r of [0.13, 0.21]) { c.beginPath(); c.arc(0.08, 0, r, -0.6, 0.6); Ink.stroke(c, LINE, 0.045); } },
-    slow(c) { c.beginPath(); c.arc(0, -0.04, 0.2, Math.PI, 0, true); Ink.stroke(c, LINE, 0.055); ln(c, [[0, -0.06], [-0.13, 0.06]], 0.05); }
+    slow(c) { c.beginPath(); c.arc(0, -0.04, 0.2, Math.PI, 0, true); Ink.stroke(c, LINE, 0.055); ln(c, [[0, -0.06], [-0.13, 0.06]], 0.05); },
+    ice(c) { for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + i * Math.PI / 3, u = Math.cos(a), v = Math.sin(a); ln(c, [[-0.24 * u, -0.24 * v], [0.24 * u, 0.24 * v]], 0.05); for (const k of [-0.15, 0.15]) for (const t of [-0.9, 0.9]) ln(c, [[k * u, k * v], [k * u + Math.sign(k) * 0.09 * Math.cos(a + t), k * v + Math.sign(k) * 0.09 * Math.sin(a + t)]], 0.035); } },
+    // no horn: somebody sleeps
+    bear(c) { SIGNS.horn(c); ln(c, [[-0.21, 0.21], [0.21, -0.21]], 0.1); c.beginPath(); c.moveTo(-0.2, 0.2); c.lineTo(0.2, -0.2); Ink.stroke(c, '#e2503f', 0.055); },
+    snow(c) { ln(c, [[-0.27, 0.14], [0.22, -0.2]], 0.055); for (const [x, y, r] of [[-0.02, 0.12, 0.11], [0.17, -0.02, 0.07], [-0.17, 0.2, 0.05]]) { Ink.circle(c, x, y, r); c.fillStyle = LINE; c.fill(); } },
+    rocks(c) { for (const [x, y, r] of [[-0.12, 0.13, 0.08], [0.09, 0.03, 0.1], [-0.06, -0.12, 0.09]]) { Ink.circle(c, x, y, r); c.fillStyle = LINE; c.fill(); } ln(c, [[-0.25, -0.24], [0.25, -0.24]], 0.05); },
+    loop(c) { c.beginPath(); c.arc(0, 0.04, 0.17, 0, TAU); Ink.stroke(c, LINE, 0.06); ln(c, [[-0.27, -0.16], [0.27, -0.16]], 0.05); ln(c, [[-0.06, 0.29], [-0.01, 0.21], [-0.09, 0.15]], 0.045); },
+    // up the wall and back along the ceiling
+    ceiling(c) { c.beginPath(); c.moveTo(-0.24, -0.18); c.lineTo(0.04, -0.18); c.arc(0.04, 0, 0.18, -Math.PI / 2, Math.PI / 2); c.lineTo(-0.16, 0.18); Ink.stroke(c, LINE, 0.06); ln(c, [[-0.08, 0.28], [-0.19, 0.18], [-0.08, 0.08]], 0.05); },
+    wall(c) { Ink.box(c, 0.08, -0.22, 0.2, 0.24, 0.02); c.fillStyle = LINE; c.fill(); ln(c, [[-0.24, -0.2], [0.1, -0.2]], 0.05); ln(c, [[-0.08, -0.08], [-0.08, 0.17]], 0.055); ln(c, [[-0.17, 0.08], [-0.08, 0.19], [0.01, 0.08]], 0.05); },
+    hot(c) { c.beginPath(); c.moveTo(0, -0.23); c.bezierCurveTo(-0.24, -0.22, -0.22, 0.02, -0.09, 0.1); c.bezierCurveTo(-0.08, 0.02, -0.02, 0.02, -0.02, 0.06); c.bezierCurveTo(0, 0.14, -0.04, 0.2, 0.03, 0.28); c.bezierCurveTo(0.05, 0.12, 0.2, 0.08, 0.19, -0.08); c.bezierCurveTo(0.18, -0.19, 0.1, -0.23, 0, -0.23); c.closePath(); c.fillStyle = LINE; c.fill(); Ink.oval(c, 0.01, -0.13, 0.06, 0.08); c.fillStyle = '#ffd23f'; c.fill(); },
+    lava(c) { c.save(); c.translate(-0.1, 0.03); c.scale(0.8, 0.8); SIGNS.hot(c); c.restore(); ln(c, [[0.17, -0.18], [0.17, 0.17]], 0.05); ln(c, [[0.09, 0.09], [0.17, 0.19], [0.25, 0.09]], 0.045); },
+    wind(c) { for (const [y, x, r] of [[0.07, 0.05, 0.07], [-0.03, 0.14, -0.07]]) { c.beginPath(); c.moveTo(-0.26, y); c.lineTo(x, y); c.arc(x, y + r, Math.abs(r), r > 0 ? -Math.PI / 2 : Math.PI / 2, r > 0 ? Math.PI * 0.8 : -Math.PI * 0.8, r < 0); Ink.stroke(c, LINE, 0.05); } ln(c, [[-0.18, -0.13], [0.0, -0.13]], 0.05); },
+    // two kinds of wheels: a studded one and a smooth one
+    gears(c) { for (const x of [-0.14, 0.15]) { Ink.circle(c, x, 0, 0.1); Ink.stroke(c, LINE, 0.06); } for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ln(c, [[-0.14 + 0.11 * Math.cos(a), 0.11 * Math.sin(a)], [-0.14 + 0.17 * Math.cos(a), 0.17 * Math.sin(a)]], 0.04); } },
+    weight(c) { Ink.poly(c, [[-0.2, -0.2], [0.2, -0.2], [0.13, 0.08], [-0.13, 0.08]], 0.02); c.fillStyle = LINE; c.fill(); c.beginPath(); c.arc(0, 0.12, 0.07, 0, TAU); Ink.stroke(c, LINE, 0.045); },
+    boards(c) { ln(c, [[-0.27, 0.03], [-0.03, 0.03], [0.03, -0.1]], 0.06); ln(c, [[0.27, 0.03], [0.09, 0.03], [0.05, -0.05]], 0.06); for (const x of [-0.2, 0.2]) ln(c, [[x, 0.03], [x, -0.18]], 0.045); }
   };
   const SIGN_OF = (k) => { const s = String(k || '').toLowerCase(); if (SIGNS[s]) return s; const r = [[/steep|climb|hill/, 'up'], [/fall|down/, 'down'], [/hump|crest|bump|wave/, 'bumps'], [/bridge/, 'bridge'], [/tunnel|low|roof/, 'tunnel'], [/jump|gap|ramp/, 'jump'], [/cow|sheep/, 'cow'], [/water|pool|mud|ice/, 'water'], [/horn|quiet/, 'horn'], [/slow|brake|careful/, 'slow']].find((q) => q[0].test(s)); return r ? r[1] : 'mark'; };
 

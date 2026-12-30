@@ -54,7 +54,7 @@ TRACKS.summit = {
         ['on', 'mud'], ['flat', 13], ['on', 'grass'], ['flat', 9], ['sign', 'low'], ['flat', 16], ['ramp', 7, 1, 0], ['fork', { clear: 1.62 }, [['flat', 18]], [['air', 6.4, -0.5], ['flat', 22]]], ['flat', 9], ['mailbox'], ['flat', 9],
         ['on', 'dirt'], ['coins', 5, 18, 0.8], ['climb', 5, 25], ['flat', 9], ['on', 'sand'], ['flat', 12], ['on', 'rock'], ['flat', 9], ['boulder', 0.26], ['flat', 9], ['crests', 3, 5, 1.32, 0], ['flat', 9], ['mailbox'], ['flat', 9],
         ['on', 'snow'], ['coins', 4, 10, 0.8], ['flat', 12], ['on', 'rock'], ['flat', 9], ['on', 'ice'], ['climb', 2.4, 13], ['on', 'rock'], ['flat', 9], ['mailbox'], ['flat', 9],
-        ['on', 'lava'], ['flat', 14], ['on', 'rock'], ['flat', 9], ['crests', 3, 2.6, 0.75, 0.15], ['flat', 9], ['climb', 6, 26], ['flat', 9], ['mailbox'], ['flat', 9],
+        ['on', 'lava'], ['flat', 14], ['on', 'rock'], ['flat', 9], ['crests', 3, 2.6, 0.77, 0.15], ['flat', 9], ['climb', 6, 26], ['flat', 9], ['mailbox'], ['flat', 9],
         ['zone', 'wind', 90, -1000], ['bridge', 18, 'rope', { sag: 1, depth: 14 }], ['flat', 5], ['can'], ['flat', 4], ['climb', 9, 27], ['flat', 9], ['climb', 5, 24], ['flat', 14],
       ] },
   ],

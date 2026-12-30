@@ -16,7 +16,7 @@ TRACKS.snow = {
       pieces: [
         ['flat', 16], ['coins', 5, 12, 0.8], ['hill', 24, 1.8], ['flat', 8], ['on', 'ice'], ['flat', 9], ['on', 'dirt'], ['flat', 9], ['coins', 5, 14, 0.8], ['up', 14, 2], ['flat', 7], ['on', 'ice'], ['down', 18, 2.4], ['flat', 6], ['on', 'dirt'], ['flat', 12],
         ['on', 'ice'], ['climb', 2.2, 12], ['on', 'dirt'], ['flat', 9], ['mailbox'], ['flat', 8], ['on', 'snow'], ['flat', 6], ['on', 'dirt'], ['flat', 9], ['climb', 4, 25], ['flat', 9], ['coins', 5, 18, 0.8], ['down', 20, 3], ['flat', 7],
-        ['on', 'ice'], ['climb', 3.6, 15], ['on', 'dirt'], ['flat', 10], ['on', 'rock'], ['crests', 3, 2.6, 0.6, 0.15], ['on', 'dirt'], ['flat', 4], ['on', 'ice'], ['climb', 4.6, 17], ['flat', 6], ['waves', 3, 8, 0.8], ['on', 'dirt'], ['up', 14, 2], ['flat', 14],
+        ['on', 'ice'], ['climb', 3.6, 15], ['on', 'dirt'], ['flat', 10], ['on', 'rock'], ['crests', 3, 2.6, 0.6, 0.15], ['on', 'dirt'], ['flat', 4], ['on', 'ice'], ['climb', 4.5, 16.5], ['flat', 6], ['waves', 3, 8, 0.8], ['on', 'dirt'], ['up', 14, 2], ['flat', 14],
       ] },
 
     // deep snow: wide or big wheels, speed; a way under the snow for the low ones

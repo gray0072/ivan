@@ -17,7 +17,7 @@ Read this before changing `sim/`, `constants.js`, `data/parts.js`, `data/cargo.j
 
 As built, the usual machine with two crates (`tools/feel.js`): 0 to 5 m/s in 1.0 s, to 8 m/s in 1.7 s, top speed 12.2 m/s; 11.4 m/s on a slope of 12°, 10.3 m/s on 20°. It stops from full speed in 11 m with a nose dive of 5°. Dropped from 1.5 m the springs go in by 24 cm, bounce back by 6 cm and are calm after 0.7 s: one swing, no jelly, no brick. In the air a pedal turns the machine by 45° in half a second, up to 4.2 rad/s, and with no pedal the spin calms down; a ramp of 1.4 m at full speed gives 0.65 s of flight, the hills of region 1 up to 0.9 s. Forgiving at low speed, risky at high speed: a driver who only holds the gas wins delivery 1, tips over on the endless road after 263 m with the usual machine and after 800 m with a long low one. A run on its back ends after 0.75 s, also when it slides on its roof (after 1 s), a new one is ready in about 6 ms.
 
-What makes it so: springs of 1.75 Hz with a damping of 0.42; the reaction of the engine lifts the nose; the pull rises within 0.14 s and eases off while the nose jumps up, the brake while it dives; the centre of mass lies 26 cm higher than the parts say (`MASS.lift`), because with the true one nothing ever tipped over. These figures were tuned by numbers and by the film strip, not yet by a person with a pedal under the finger.
+What makes it so: springs of 1.75 Hz with a damping of 0.42; the reaction of the engine lifts the nose; the pull rises within 0.14 s and eases off while the nose jumps up, the brake while it dives, and the brake lets go when the tail comes up from the road (`DRIVE.tailUp`, `tailEase`): the pedal is only on or off, and before session 4b a full brake on a flat road threw every high or short machine over its nose, also when the game itself said "slow down" before a wall. Too much gas still throws a machine over its tail; the centre of mass lies 26 cm higher than the parts say (`MASS.lift`), because with the true one nothing ever tipped over. These figures were tuned by numbers and by the film strip, not yet by a person with a pedal under the finger.
 
 ## Where the shape works
 
@@ -55,23 +55,23 @@ A **wall without sticky wheels** is not a somersault: while the nose stands up a
 | 2 Melons for the fair | 97 % | yes | gentle driving: 33 % arrive with clean cargo | - | - | middle and long 100, span 17; middle wheels +13 |
 | 3 The hump road | 82 % | hangs on its belly | one sharp roof for the usual shape, rows of humps against low ones | - | - | span 58: worst short high 42, middle low 75 |
 | 4 Granny's hill | 73 % | yes, a full-gas driver needs a second try | stone steps against short and tall ones | - | petrol +8 | span 100: middle low, long middle 100; short high 0, middle high 8 |
-| 5 The old bridge | 71 % | yes | speed | - | petrol 96, **+54** | big wheels 96, **+33**; the shape matters little (span 25) |
+| 5 The old bridge | 74 % | yes | speed | - | petrol 96, **+54** | big wheels 96, **+33**; the shape matters little (span 25) |
 | 6 Boots for everybody | 77 % | yes | mud | plain and tracks 79: equal, plain faster | petrol +4 | big wheels +13; span 58 |
 | 7 Under the roots | 48 % | yes, at full gas | a low tunnel or a long jump | plain +8 | petrol +13 | span 83: low 83 to 92, the middle 25, high 8 |
 | 8 Swinging bridges | 76 % | yes | weight | plain +4 | electric +8 | span 33: only short high is wrong |
 | 9 The flock moves house | 59 % | at the edge | stone steps, a sharp roof, a deep bed | tracks +4 | all equal | span 75: long 75, short high 0 |
-| 10 Race with SkyDrop | 49 % | yes, a full-gas driver not | time | plain 75, **+63** | petrol +17 | big wheels +29; span 42: high ones lose |
-| 11 Water for the miners | 50 % | no: the water spills; one step longer or bigger front wheels bring it home | boulders, a tunnel, water that spills | plain 42, +17 | diesel +8 | big wheels 88, **+63**; span 67: low and middle 83, high 17 to 25 |
-| 12 The long sand | 49 % | no: sand | sand | tracks +8, fast 13 | electric +4 | big wheels +33; span 42 |
+| 10 Race with SkyDrop | 53 % | yes, a full-gas driver not | time | plain 75, **+63** | petrol +17 | big wheels +29; span 42: high ones lose |
+| 11 Water for the miners | 51 % | no: the water spills; one step longer or bigger front wheels bring it home | boulders, a tunnel, water that spills | plain 42, +17 | diesel +8 | big wheels 88, **+63**; span 67: low and middle 83, high 17 to 25 |
+| 12 The long sand | 51 % | yes | sand | tracks +8, fast 13 | electric +4 | big wheels +33; span 42 |
 | 13 Up the wall | 38 % | yes, 1.4 times slower | the wall or the mine | **sticky 67, +38** (in the sample 93, the next 42) | turbo +4 | span 25: high ones fall off |
-| 14 Canyon jump | 60 % | no, by a hair (cargo) | soft landings, or so fast that one flies over | sticky +8, tracks 71 | electric 92, +17 | long middle +8, high ones good |
-| 15 Rockfall | 47 % | yes | the front is fast, the road long | fast +4, tracks 13 | **turbo 67, +17** | span 33 |
+| 14 Canyon jump | 59 % | no, by a hair (cargo) | soft landings, or so fast that one flies over | sticky +8, tracks 71 | electric 92, +17 | long middle +8, high ones good |
+| 15 Rockfall | 51 % | yes | the front is fast, the road long | fast +4, tracks 13 | **turbo 67, +17** | span 33 |
 
 Where the choice matters less than 10 points: 1 and 2 (they teach the pedals and the cargo, not a choice), the gear at 6, 8, 9 and the engine at 6, 9, 11, 12 (there the shape or the wheels decide, by 20 points or more), the shape at 5, 13 and 15 (there the engine or the gear decides). No delivery is indifferent to everything from 3 on.
 
 Deliveries 3 to 5 and 9 ask for a shape: a beginner's hand (`tools/child-check.js`, full gas at first) with the usual machine against one with one step more length needs, in the median, 2 : 2 tries at 3 (at the worst 5 : 3; the hand jumps over the roof), 2 : 1 at 4, 4 : 1 at 9, 10 : 2 at 10, 4 : 1 at 14 and at 15 (Easy).
 
-Means: valley 84 %, forest 62 %, canyon 49 %. The usual machine fails 11, 12 and 14 of the deliveries 6 to 15.
+Means: valley 84 %, forest 62 %, canyon 50 %. The usual machine fails 11 and 14 of the deliveries 6 to 15 (the goal is three; since the softer brake, `DRIVE.tailUp`, it brings 12 home too).
 
 ## Region 4, Snow Pass
 
@@ -79,13 +79,13 @@ Everything is cold there (`cold: 0.7` over the whole road): batteries give 55 to
 
 | Delivery | Pass | Usual | What decides | Best parts | What the player learns |
 |---|---|---|---|---|---|
-| 16 Hot soup | 50 % | at the edge | an icy hill of 4.6 m right behind three humps that eat the run-up | studs 93, tracks 74, plain 33 | ice needs speed from before it, or studs |
-| 17 Deep snow | 40 % | yes | snow like mud, only longer, with drifts; a way under it of 1.46 m | big wheels 67, small 20; like for like tracks | the pressure, once more |
-| 18 The frozen lake | 40 % | yes | ice for 600 and 480 kg over water; stone steps after it | winch, spring; heavy battery (it breaks in and wades) | light over the ice, or tall and without a petrol engine through the water |
+| 16 Hot soup | 53 % | yes | an icy hill of 4.5 m right behind three humps that eat the run-up | studs 93, tracks 74, plain 33 | ice needs speed from before it, or studs |
+| 17 Deep snow | 42 % | yes | snow like mud, only longer, with drifts; a way under it of 1.46 m | big wheels 67, small 20; like for like tracks | the pressure, once more |
+| 18 The frozen lake | 39 % | yes | ice for 600 and 480 kg over water; stone steps after it | winch, spring; heavy battery (it breaks in and wades) | light over the ice, or tall and without a petrol engine through the water |
 | 19 The bear sleeps | 32 % | drowns | a river under ice for 500 kg: the engine must stay dry | floats 63, next 46 (like for like) | the floats; no horn, no knocks |
-| 20 Avalanche | 36 % | caught | a front of 8.4 m/s and faster downhill | turbo 79, next 50 (like for like); fast wheels 82; booster | flee, and do not lie on the humps at the end |
+| 20 Avalanche | 39 % | caught | a front of 8.4 m/s and faster downhill | turbo 79, next 50 (like for like); fast wheels 82; booster | flee, and do not lie on the humps at the end |
 
-Mean 40 %. The **avalanche** pushes a wind before it (`EVENT.windFar`, `windPush`) and throws lumps of snow (bodies of kind `lump`), so one feels it before it bites. **Thin ice** is a bridge of planks with `ice: true`: it cracks and breaks like boards. With **floats** the wheels are the paddles and the engine stays over the water. Behind the start of 17 lies a glacier (`ledge` with `angle` and `mat`): only studs reach the parcel. Whoever tries the same hill again and again for 20 s without getting farther fails with the reason (`RULES.nowhereS`), on ice with `grip`.
+Mean 41 %. The **avalanche** pushes a wind before it (`EVENT.windFar`, `windPush`) and throws lumps of snow (bodies of kind `lump`), so one feels it before it bites. **Thin ice** is a bridge of planks with `ice: true`: it cracks and breaks like boards. With **floats** the wheels are the paddles and the engine stays over the water. Behind the start of 17 lies a glacier (`ledge` with `angle` and `mat`): only studs reach the parcel. Whoever tries the same hill again and again for 20 s without getting farther fails with the reason (`RULES.nowhereS`), on ice with `grip`.
 
 ## Region 5, Kettle Volcano
 
@@ -93,13 +93,13 @@ Night, so a solar battery gives nothing there. Rock is the road, orange is hot g
 
 | Delivery | Pass | Usual | What decides | Best parts | What the player learns |
 |---|---|---|---|---|---|
-| 21 Lanterns for the cave | 48 % | yes | a cave of 1.5 m with humps on its floor, or a jump over it | turbo 63, booster | low, but not on its belly |
-| 22 The ceiling road | 34 % | yes, by the long ways | a loop (speed) and a ceiling (sticky wheels, slowly) | sticky and magnet together 58, fast wheels 42 (like for like) | upside down everything falls out, unless something holds it |
-| 23 Lava steps | 36 % | yes | sharp humps, on hot ground too | big wheels 45, small ones 10; sticky 0; winch | do not stop, do not hang |
-| 24 Fireworks | 28 % | at the edge | heat: a burning engine makes it worse (`RULES.heatFuel`, `heatElectric`) | **electric 58**, petrol 4; quick and heavy battery | an engine can be wrong for a load |
-| 25 The kettle boils | 21 % | caught | lava that rises 0.78 m/s and is never more than 7.8 m below | turbo 52, booster 50, big wheels fly over the cave | up and out, no breaks |
+| 21 Lanterns for the cave | 50 % | yes | a cave of 1.5 m with humps on its floor, or a jump over it | turbo 63, booster | low, but not on its belly |
+| 22 The ceiling road | 36 % | yes, by the long ways | a loop (speed) and a ceiling (sticky wheels, slowly) | sticky and magnet together 58, fast wheels 42 (like for like) | upside down everything falls out, unless something holds it |
+| 23 Lava steps | 37 % | yes | sharp humps, on hot ground too | big wheels 45, small ones 10; sticky 0; winch | do not stop, do not hang |
+| 24 Fireworks | 27 % | at the edge | heat: a burning engine makes it worse (`RULES.heatFuel`, `heatElectric`) | **electric 58**, petrol 4; quick and heavy battery | an engine can be wrong for a load |
+| 25 The kettle boils | 23 % | yes | lava that rises 0.78 m/s and is never more than 7.8 m below | turbo 52, booster 50, big wheels fly over the cave | up and out, no breaks |
 
-Mean 33 %. The low way under a loop goes down as well, else the loop hangs into it (the compiler refuses such a road). Hidden parcels: on top of the ceiling (22), and up a hot slope behind the start (23), where only the fast ones get before their wheels burn.
+Mean 34 %. The low way under a loop goes down as well, else the loop hangs into it (the compiler refuses such a road). Hidden parcels: on top of the ceiling (22), and up a hot slope behind the start (23), where only the fast ones get before their wheels burn.
 
 ## Region 6, Storm Summit
 
@@ -109,7 +109,7 @@ Mean 33 %. The low way under a loop goes down as well, else the loop hangs into 
 | 27 The two-gear road | 23 % | no: ice | steep ice, then 30 m of mud, then ice again | **studs with tracks as the spare gear 78**, one gear alone 44 (like for like) | the mailbox is a garage: with petrol, diesel or electric the change is needed, only a strong turbo gets through on one gear |
 | 28 The broken cable road | 19 % | no: falls short | four gaps of 3, 9, 9.5 and 10.5 m | **wing 23, none 13** (like for like), fast wheels, big wheels, turbo | the usual machine flies 9 m, with a wing 13.5 m |
 | 29 SkyDrop falls | 21 % | yes | stone steps for the long ones, then an avalanche downhill at 9.4 m/s | winch, booster; diesel, large tank | carry him gently, but quickly |
-| 30 The lamp | 13 % | no: stuck on the last climbs | everything in small, 474 m | **solar battery 29, large tank 25, small tank 4** (like for like); diesel 25, electric 21 | one machine for everything does not exist, a wise one gets there |
+| 30 The lamp | 14 % | no: stuck in the snow | everything in small, 474 m | **solar battery 29, large tank 25, small tank 4** (like for like); diesel 25, electric 21 | one machine for everything does not exist, a wise one gets there |
 
 Mean 21 %. Over all 30 deliveries no kind of shape passes more than 65 % (middle length, middle height), and every engine, energy, gear and gadget is the best somewhere. The storm is daylight: the solar battery works there. The **wing** carries only in the air (`GADGET.wing.lift` 24 N per (m/s)², at most 55 % of the weight) and calms the spin. A gap is a real pit: who falls into it has failed, so each comes after a mailbox and a long run-up. Hidden parcels: a kite over the road (26, a jump spring) and a nest on the cliff behind the start (29, sticky wheels).
 

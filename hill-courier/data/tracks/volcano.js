@@ -53,7 +53,7 @@ TRACKS.volcano = {
       event: { type: 'lava', from: 58, deep: 9, warn: 1.5, speed: 0.78, grow: 0.004, keep: 7.8 },
       pieces: [
         ['flat', 18], ['coins', 5, 12, 0.8], ['hill', 24, 1.8], ['flat', 9], ['sign', 'lava'], ['flat', 12], ['climb', 5, 20], ['flat', 9], ['on', 'dirt'], ['coins', 5, 20, 0.8], ['waves', 2, 11, 0.9], ['on', 'rock'], ['flat', 9], ['climb', 6, 24], ['flat', 9], ['boulder', 0.24], ['flat', 26],
-        ['ramp', 8, 1.2, 0], ['fork', { clear: 1.62, out: 26 }, [['flat', 18]], [['air', 8.4, -0.4], ['flat', 24]]], ['flat', 9], ['climb', 8, 26], ['flat', 9], ['crests', 2, 2.6, 0.7, 0.2], ['flat', 9],
+        ['ramp', 8, 1.2, 0], ['fork', { clear: 1.62, out: 26 }, [['flat', 18]], [['air', 7.8, -0.4], ['flat', 24]]], ['flat', 9], ['climb', 8, 26], ['flat', 9], ['crests', 2, 2.6, 0.7, 0.2], ['flat', 9],
         ['on', 'lava'], ['flat', 8], ['on', 'rock'], ['flat', 7], ['can'], ['flat', 5], ['climb', 6, 23], ['flat', 9], ['on', 'dirt'], ['coins', 5, 28, 0.8], ['up', 30, 9], ['flat', 9], ['climb', 5, 27], ['flat', 14],
       ] },
   ],

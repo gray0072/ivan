@@ -166,10 +166,11 @@ const Flow = (() => {
     const a = { id, kind: ctx.kind, track: ctx.track, cause: run.cause, about: about(ctx), x, distance: run.distance, mailbox: ctx.canRespawn, best: ctx.best, hint: null };
     if (ctx.kind === 'test') { restart(); return; }                     // on the test hill a failure is only a new start
     const load = Sim.result(run);
-    if (run.cause === 'cargo' && load.cargoLeft === load.cargoTotal) a.cause = 'cargoBroken';              // nothing fell out, it is broken
+    if (run.cause === 'cargo' && load.broke) a.cause = 'cargoBroken';              // the last piece did not fall out, it broke in the bed
     if (ctx.wallT !== undefined && run.t - ctx.wallT < 4 && /^(tip|weak|grip|belly)/.test(run.cause)) a.cause = 'wall';            // it fell over because it stood up against a wall
     if (ctx.kind === 'delivery' && x < ctx.track.startX - 3) { a.cause = 'wrongWay'; a.hint = hintFor('wrongWay', ctx.build, about(ctx)); }        // no lesson about the machine
     else if (ctx.kind === 'delivery') {
+      if (run.cause === 'fell') a.short = missedBy(run, ctx.trace);
       const was = fails[id] ? fails[id].far : 0, left = ctx.track.finishX - run.distance;
       if (left < 45) a.left = Math.max(1, Math.round(left)); else if (was && run.distance > was + 4) a.farther = Math.round(run.distance - was);
       const said = fails[id] ? fails[id].said : {};

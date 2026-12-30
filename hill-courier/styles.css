@@ -201,6 +201,8 @@ html.touch .pad:not([hidden]) { display: grid; }
 .pad.small { width: 62px; height: 62px; border-radius: 50%; bottom: calc(126px + var(--b)); }
 /* both stand over the brake: the road ahead comes from the right, and the right thumb has to stay on the gas */
 #padHorn { left: calc(14px + var(--l)); } #padGadget { left: calc(86px + var(--l)); }
+/* a bear sleeps in the bed: the horn sleeps too */
+#padHorn.hush { background: rgba(120, 130, 170, .35); } #padHorn.hush svg { opacity: .45; } .zz { position: absolute; right: 4px; top: 0; color: #fff; font-size: 22px; line-height: 1; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; } .zz i { font-size: 15px; position: relative; top: -7px; font-style: normal; }
 /* who knows the pedals sees more of the road through them */
 .done #pads { opacity: 0; transition: opacity .4s; }
 .known .pad:not(.down):not(.call) { opacity: .5; background: rgba(255, 255, 255, .16); }

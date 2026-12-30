@@ -16,16 +16,32 @@ function hintFor(cause, build, q, k = 0) {
   return tr(list[k % list.length].text);
 }
 
+// how many cm were missing at a gap: from its far edge back to the front axle at the moment when the wheels came lower than that edge.
+// trace: [x, y, …] of the body, 10 a second; null when it did not come near. So a better machine shows, even when it still falls.
+function missedBy(run, trace) {
+  const x = run.causeX, z = run.track.zones.find((q) => q.type === 'pit' && x > q.x0 - 1 && x < q.x1 + 1), g = run.geometry;
+  if (!z) return null;
+  const edge = Track.heightAt(run.track, z.x1 + 0.4) + g.com.y - g.road;
+  for (let i = trace.length - 1; i > 0; i--) {
+    const [x1, y1] = trace[i], [x0, y0] = trace[i - 1];
+    if (x0 > x1 + 3 || x1 < z.x0 - 6) return null;               // a small step back is the bump against the far wall, a long one the mailbox
+    if (y0 < edge || y1 >= edge) continue;
+    const m = z.x1 - (x0 + (x1 - x0) * (y0 - edge) / (y0 - y1)) - g.axleF.x + g.com.x;
+    return m < z.x1 - z.x0 ? Math.max(10, Math.round(m * 10) * 10) : null;
+  }
+  return null;
+}
+
 const FailDialog = {
   cls: 'fail', sudden: true,           // it comes while the fingers are on the pedals: UI ignores them for a moment
-  // a: { id, track, cause, x, hint: text | null, air: the pedals in a flight, left | farther (m): what makes one try again, mailbox, distance, kind, best, record }
+  // a: { id, track, cause, x, hint: text | null, air: the pedals in a flight, left | farther (m), short (cm, missedBy): what makes one try again, mailbox, distance, kind, best, record }
   html(a) {
     const f = failText(a.cause, a.about), far = Math.max(0, Math.round(a.distance));
     const place = a.kind === 'endless' ? '<p class="far"><b>' + tr('{n} m', { n: far }) + '</b> ' + (a.record ? '<span class="new">' + esc(tr('a new record!')) + '</span>' : a.best ? esc(tr('The record: {n} m', { n: Math.round(a.best) })) : '') + '<span class="goal">' + esc(this.goal(a, far)) + '</span></p><canvas id="fFlags"></canvas>'
       // the pictures of the pedals in the air take the place of the road: the card has to fit a phone
       : a.air ? '<p class="airTip"><span>' + Glyph.svg('gas', 38) + Glyph.svg('noseUp', 46) + '</span><span>' + Glyph.svg('brake', 38) + Glyph.svg('noseDown', 46) + '</span></p>' : '<canvas id="fStrip"></canvas>';
     return '<h2>' + esc(tr(f.title)) + '</h2><p class="why">' + esc(tr(f.text)) + (a.kind === 'delivery' ? ' <small>' + esc(tr('{n} m of {all} m', { n: far, all: Math.round(a.track.finishX - a.track.startX) })) + '</small>' : '') +
-      (a.left ? ' <span class="new">' + esc(tr('Only {n} m were left!', { n: a.left })) + '</span>' : a.farther ? ' <span class="new good">' + esc(tr('{n} m farther than before!', { n: a.farther })) + '</span>' : '') + '</p>' + place +
+      (a.short ? ' <span class="new">' + esc(tr('Only {n} cm more, and you are over!', { n: a.short })) + '</span>' : a.left ? ' <span class="new">' + esc(tr('Only {n} m were left!', { n: a.left })) + '</span>' : a.farther ? ' <span class="new good">' + esc(tr('{n} m farther than before!', { n: a.farther })) + '</span>' : '') + '</p>' + place +
       (a.hint ? UI.say('greta', a.hint, 'mini') : '') +
       '<div class="row">' + UI.btn('again', a.mailbox ? tr('Try again from the mailbox') : tr('Try again'), { cls: 'go big', def: true }) + UI.btn('garage', tr('Garage'), { glyph: 'wrench', cls: 'big' }) + '</div>' +
       '<div class="row low">' + (a.mailbox ? UI.btn('restart', tr('From the start'), { cls: 'plain' }) : '') + UI.btn('map', tr('Map'), { cls: 'plain' }) + '<span class="grow"></span>' + UI.difficulty() + '</div>';

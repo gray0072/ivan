@@ -3,7 +3,7 @@
 
 // Hill Courier — checks of the sim (sim/, constants.js, data/): the same run twice, a calm rest, nothing falls through the
 // road, energy does not grow, every engine and gear drives, every surface, bridge, roof, gadget and part works in the right
-// direction, legal builds, the return to a mailbox, and the time of a frame.
+// direction, legal builds, the brake, the return to a mailbox, a broken load, and the time of a frame.
 // Usage: node hill-courier/tools/sim-check.js [part of a check's name | -part to leave out]     Exit code 1 when a check fails.
 // "time of a frame" is a measurement: it is right only when no other check runs beside it (run-order.sh runs it last, alone).
 // When only it fails, look at what else the computer does and repeat it three times before you search in the code.
@@ -257,6 +257,25 @@ section('hidden parcels', () => {
   const top4 = (gear) => find('snow-17', { gear }, { gas: 0, brake: 1 }, 20).parcels[0]; ok(top4('studs') === 'snow-17-glacier' && !top4('plain') && !top4('tracks') && !top4('sticky'), 'the glacier behind the start: only studs');
   const den = find('forest-9', { clearance: 0 }, cave, 60), top = find('canyon-11', cliff, { gas: 0, brake: 1 }, 25), no = find('canyon-11', {}, { gas: 0, brake: 1 }, 15);
   ok(den.parcels[0] === 'forest-9-den', `the den under the roots: a low machine ${den.parcels[0] ? 'gets it' : 'does not: ' + den.cause + ' at ' + n2(den.car.body.x)}`); ok(top.parcels[0] === 'canyon-11-cliff' && !no.parcels.length, `the cliff in the canyon: sticky wheels ${top.parcels[0] ? 'get it' : 'do not: ' + top.cause}, plain ones do not`);
+});
+
+section('the brake', () => {
+  // a pedal is on or off: held down it stops the machine and never throws it over its nose, whatever its shape
+  let bad = '', n = 0;
+  for (const length of [0, 1, 2, 4]) for (const clearance of [0, 2, 4]) for (const engineAt of ['front', 'rear']) for (const v of [6, 10]) {
+    const build = { length, clearance, engineAt, energyAt: engineAt === 'front' ? 'rear' : 'front' }; if (G.Build.check(B(build), Object.values(G.PARTS).flatMap((t) => Object.keys(t))).length) continue;
+    const r = make(road([['flat', 200]]), build, ['crate']); go(r, GAS, 14, (q) => q.car.speed < v); if (r.over) continue; const x = r.car.body.x; let nose = 0; go(r, { gas: 0, brake: 1 }, 5, (q) => { nose = Math.min(nose, q.car.body.a); return q.car.speed > 0.3; }); n++;
+    if (r.over || nose < -0.45 || r.car.body.x - x > 16) bad += ` ${name(B(build))} from ${v}: ${n2(nose)} rad, ${n2(r.car.body.x - x)} m;`;
+  }
+  ok(n > 20 && !bad, `${n} machines and speeds on a flat road: they stop within 16 m and stay on their wheels${bad}`);
+});
+
+section('a broken load', () => {
+  const at = (hp) => { const s = make(road([['flat', 20], ['mailbox'], ['flat', 30]]), {}, ['eggs', 'crate']); go(s, GAS, 6, (z) => z.car.body.x < 19); s.cargo.forEach((c) => { c.hp = hp; }); go(s, GAS, 3, (z) => z.mailbox < 0); return s; };
+  const s = at(0.1); G.Sim.fail(s, 'tipBack'); G.Sim.respawn(s); ok(s.cargo.every((c) => c.hp === G.RULES.mailboxCargo), 'after a return to the mailbox a piece has at least half of its condition');
+  const w = at(0.9); G.Sim.fail(w, 'tipBack'); G.Sim.respawn(w); ok(w.cargo.every((c) => c.hp > 0.7 && c.hp <= 0.9), 'and one in a good condition keeps it');
+  const b = at(1); for (const c of b.cargo) for (let i = 0; i < 9; i++) G.Cargo.harm(b, c, 1); go(b, NONE, 0.1); ok(b.cause === 'cargo' && G.Sim.result(b).broke, 'a load that broke in the bed is told apart');
+  const l = at(1); for (const c of l.cargo) G.Cargo.lose(l, c); go(l, NONE, 0.1); ok(l.cause === 'cargo' && !G.Sim.result(l).broke, 'from one that fell out');
 });
 
 section('mailbox and result', () => {

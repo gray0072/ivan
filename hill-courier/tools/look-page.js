@@ -55,7 +55,7 @@ const Look = (() => {
     back(); const art = regionArt(region), P = PlantsArt.PLANTS, T = ['house', 'postbox', 'coin', 'can', 'parcel'], cols = 13, w = W / cols, h = H / 5.6; Sprites.stamp++; Sprites.ppm = 40 * dpr;
     P.forEach((k, i) => { const x = (i % cols + 0.5) * w, y = (Math.floor(i / cols) + 0.9) * h, q = h / 5.6; ctx.save(); ctx.translate(x, y); ctx.scale(q, -q); Sprites.put(ctx, PlantsArt.plant(k, art, 1)); ctx.restore(); text(k, x, y + 14); });
     Sprites.ppm = 60 * dpr; T.forEach((k, i) => { const q = k === 'house' ? h / 3.6 : h / 1.6; ctx.save(); ctx.translate((i + 0.6) * W / 8, H * 0.8 - (i > 1 ? h * 0.3 : 0)); ctx.scale(q, -q); ThingsArt.pic(ctx, k, k === 'house' ? 1 : ''); ctx.restore(); });
-    ThingsArt.SIGNS.forEach((k, i) => { ctx.save(); ctx.translate((i + 0.5) * W / 13, H * 0.98); ctx.scale(50, -50); ThingsArt.pic(ctx, 'sign', k); ctx.restore(); });
+    ThingsArt.SIGNS.forEach((k, i) => { ctx.save(); ctx.translate((i + 0.5) * W / ThingsArt.SIGNS.length, H * 0.98); ctx.scale(Math.min(50, W / ThingsArt.SIGNS.length), -Math.min(50, W / ThingsArt.SIGNS.length)); ThingsArt.pic(ctx, 'sign', k); ctx.restore(); });
     ['graze', 'look', 'moo', 'run'].forEach((m, i) => { ctx.save(); ctx.translate(W * (0.66 + i * 0.09), H * 0.8); ctx.scale(60, -60); ThingsArt.cow(ctx, 0, 0, 1.3 + i, { mood: m }); ctx.restore(); });
   }
   // the houses, the landmarks asleep and awake, SkyDrop's moods, the inhabitants

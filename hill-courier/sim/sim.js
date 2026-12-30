@@ -19,7 +19,7 @@ const Sim = {
       torque: enginePart.torque * gearPart.torque * (1 + UPGRADES.engine * (up.engine || 0)), omegaMax: enginePart.omega * gearPart.omega,
       store: energyPart.store * (1 + UPGRADES.energy * (up.energy || 0)) * diff.energy, overheated: false,
       kinds: (o.cargo || []).concat(build.spare ? ['spare'] : []), cargoMass: 0, best: { air: 0 }, saved: null, quiet: !!o.quiet,
-      dark: false, hot: 0, cold: 0, burn: 0, scorch: 0, inWater: 0, wetNow: false, splashed: 0, horn: false, lastLost: null, low: false,
+      dark: false, hot: 0, cold: 0, burn: 0, scorch: 0, inWater: 0, wetNow: false, splashed: 0, horn: false, lastLost: null, lastBroke: null, broke: false, low: false,
       world: null, terrain: null, rng: null, bot: null, stuck: null, gained: null, tip: 0, empty: 0, roofT: 0, flew: -99, short: -99,
       emit(name, data) { if (!run.quiet && run.t > 0) Events.emit(name, data); },
     };
@@ -33,7 +33,7 @@ const Sim = {
   _place(run, x, saved) {
     run.rng = Utils.rng(run.seed * 7919 + 13 + (run.mailbox + 1) * 104729);
     run.world = new World(run.terrain); run.world.gy = -PHYS.g * run.gravity;
-    run.bot = null; run.over = null; run.cause = null; run.tip = 0; run.empty = 0; run.roofT = 0; run.flew = -99; run.short = -99; run.burn = 0; run.scorch = 0; run.drown = 0; run.heat = 0; run.overheated = false; run.lastLost = null;
+    run.bot = null; run.over = null; run.cause = null; run.tip = 0; run.empty = 0; run.roofT = 0; run.flew = -99; run.short = -99; run.burn = 0; run.scorch = 0; run.drown = 0; run.heat = 0; run.overheated = false; run.lastLost = null; run.lastBroke = null; run.broke = false;
     Hazards.create(run);
     Vehicle.create(run, x);
     Cargo.create(run, run.kinds, saved);
@@ -80,7 +80,7 @@ const Sim = {
     // the cargo (while the machine lies on its back that is the cause, not the load that fell out)
     if (up > 0.35 && run.kinds.length) {
       const c = Cargo.state(run), need = run.diff.onePiece ? 1 : Math.max(1, Math.ceil(c.total * RULES.minCargoShare));
-      if (c.total && c.left < need) return Sim.fail(run, 'cargo', run.lastLost ? run.lastLost.x : body.x);
+      if (c.total && c.left < need) { const out = run.lastLost, bad = run.lastBroke; run.broke = !!bad && (!out || bad.t >= out.t); return Sim.fail(run, 'cargo', run.broke ? bad.x : out ? out.x : body.x); }      // what ended it: a piece that fell out, or one that broke in the bed
     }
     // no energy and standing
     if (run.energy <= 0 && Math.abs(run.speed) < RULES.emptySpeed) { run.empty += dt; if (run.empty > RULES.emptyS) return Sim.fail(run, 'energy'); } else run.empty = 0;
@@ -148,7 +148,7 @@ const Sim = {
     run.energy = s ? Math.max(s.energy, RULES.mailboxEnergy) : 1;
     run.t += RULES.respawnPenalty;
     if (!s) run.t = 0;
-    Sim._place(run, s ? s.x : run.track.startX, s ? s.cargo : null);
+    Sim._place(run, s ? s.x : run.track.startX, s ? s.cargo.map((c) => ({ hp: c.lost ? c.hp : Math.max(c.hp, RULES.mailboxCargo), lost: c.lost })) : null);
   },
   // the spare running gear, changed at a mailbox: the machine is rebuilt where it stands
   swapGear(run) {
@@ -167,7 +167,7 @@ const Sim = {
   result(run) {
     const c = Cargo.state(run), delivered = run.over === 'delivered', stars = delivered ? run.stars.slice() : [false, false, false];
     return { delivered, stars, coins: run.coins * RULES.coinValue + run.parcels.length * RULES.parcelValue + stars.filter(Boolean).length * RULES.starValue,
-      time: run.t, par: Sim.par(run), cargoHp: c.hp, cargoLeft: c.left, cargoTotal: c.total, cause: run.cause, causeX: run.causeX, distance: run.distance,
+      time: run.t, par: Sim.par(run), cargoHp: c.hp, cargoLeft: c.left, cargoTotal: c.total, broke: run.broke, cause: run.cause, causeX: run.causeX, distance: run.distance,
       shape: Build.shapeName(run.build), parcels: run.parcels.slice(), turns: run.turns };
   },
 };

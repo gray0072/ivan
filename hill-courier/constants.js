@@ -59,6 +59,7 @@ const DRIVE = {
   headMu: 0.5,
   airDrag: 0.55,                    // N per (m/s)² and m² of side height
   brakeMu: 0.62,                    // brake torque as a share of what the load can hold
+  tailUp: 0.06, tailEase: 0.16,     // rad: how far the tail may come up under the brake before it eases, and until it lets go
   coastTorque: 0.035,               // engine braking as a share of the full torque
   reverseShare: 0.9, reverseSpeed: 0.36,
   reverseFrom: 0.6,                 // m/s, below it the brake pedal turns into reverse
@@ -130,6 +131,7 @@ const RULES = {
   worstKnock: 0.35,           // condition lost in one knock at most
   coinValue: 5, parcelValue: 50, starValue: 25,
   mailboxEnergy: 0.4,         // the least energy after a return to a mailbox
+  mailboxCargo: 0.5,          // the least condition of a piece after a return: with an almost broken load every try from the box would be lost
   respawnPenalty: 0,          // s
   grabCoin: 0.55, grabParcel: 0.6, grabCan: 0.6,
   canEnergy: 0.4,

@@ -71,7 +71,9 @@ const Vehicle = {
     let total = 0;
     for (const w of wheels) total += w.load + 1;
     // the brake eases off while the nose dives, so that a short machine does not roll over it at once
-    const dive = Utils.clamp(1 + (body.w * Math.sign(v) + 0.5) * 0.9, 0.3, 1);
+    let dive = Utils.clamp(1 + (body.w * Math.sign(v) + 0.5) * 0.9, 0.3, 1);
+    // and lets go when the tail is up from the road: a pedal that is only on or off must not be a trap for a high or short machine
+    if (v > 0 && wheels[0].contact && !wheels[1].contact) dive *= Utils.clamp(1 - (Math.atan2(-wheels[0].nx, wheels[0].ny) - body.a - 0.25 * body.w - DRIVE.tailUp) / DRIVE.tailEase, 0, 1);
     // and the pull eases off a little while the nose jumps up
     let rear = Utils.clamp(1 - (body.w - 0.9) * 0.45, 0.5, 1);
     // sticky wheels on a wall: the pull waits until the nose holds again

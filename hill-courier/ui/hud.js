@@ -7,11 +7,11 @@
 
 const HUD = (() => {
   const $ = (id) => document.getElementById(id);
-  let on = false, C = null, last = {}, cargo = [], back = null, msgT = 0, tipT = 0, tipName = null, flag = 0, beaten = false;
+  let on = false, C = null, last = {}, cargo = [], back = null, msgT = 0, tipT = 0, tipName = null, flag = 0, beaten = false, warned = false;
 
   // c: { id, kind: 'delivery' | 'endless' | 'test', track, star (s), ghost }
   function start(run, c) {
-    C = c; on = true; last = {}; back = null; tipName = null; flag = Progress.nextFlag(0); beaten = false;
+    C = c; on = true; last = {}; back = null; tipName = null; flag = Progress.nextFlag(0); beaten = false; warned = false;
     $('hud').hidden = false;
     $('hud').className = 'k-' + c.kind;
     load(run); $('swapBtn').hidden = true;
@@ -22,6 +22,7 @@ const HUD = (() => {
     $('pauseBtn').innerHTML = Glyph.svg('pause', 26);
     $('pauseBtn').title = tr('Pause'); $('pauseBtn').setAttribute('aria-label', tr('Pause'));
     $('padGas').innerHTML = Glyph.svg('gas', 60); $('padBrake').innerHTML = Glyph.svg('brake', 60); $('padHorn').innerHTML = Glyph.svg('horn', 34);
+    $('padHorn').classList.toggle('hush', run.kinds.includes('bear')); if (run.kinds.includes('bear')) $('padHorn').innerHTML += '<b class="zz">z<i>z</i></b>';
     $('padGadget').hidden = !run.build.gadget;
     if (run.build.gadget) $('padGadget').innerHTML = Glyph.svg(run.build.gadget, 34);
     $('testBack').hidden = c.kind !== 'test';
@@ -105,19 +106,27 @@ const HUD = (() => {
     if ((cowT -= dt) <= 0) { cowT = 0.2; cows(run); }
     if (last.over !== run.over) { last.over = run.over; $('hud').classList.toggle('done', run.over === 'delivered'); if (run.over) $('turn').hidden = true; }      // delivered: the pedals leave the picture to the village
     const box = atMailbox(run); if (last.box !== box) { last.box = box; $('swapBtn').hidden = !box; if (box) tip('swap', esc(tr('Stop at the mailbox to change the wheels.')), 5); }
+    // spare wheels aboard: the word comes while there is still room to stop
+    if (run.build.spare && !box && !tipName && !run.over && run.things.some((q) => q.type === 'mailbox' && !q.taken && q.x > run.car.body.x && q.x - run.car.body.x < 26)) tip('swap', esc(tr('Stop at the mailbox to change the wheels.')), 5);
+    // a load that hates heat, beside an engine that burns: said when the first damage is done, once a drive
+    if (!warned && run.hot > 0 && run.enginePart.fuel && !run.over) { const q = run.cargo.find((c) => CARGO[c.kind].heat && !c.lost && c.hp < 0.93); if (q) { warned = true; message(tr('It is hot here, and the engine burns too. {what} will not like that!', { what: tr(CARGO_TEXT[q.kind]) }), 'bad', 3.4); } }
     if (msgT > 0 && (msgT -= dt) <= 0) message(null);
     if (tipT > 0 && (tipT -= dt) <= 0) tip(null);
   }
 
-  // a cow ahead: the horn calls, the first time with a word (the sign at the road is easy to miss); not while a bear sleeps in the bed, the horn wakes it
+  // a cow ahead: the horn calls, the first time with a word (the sign at the road is easy to miss); not while a bear sleeps in the bed, the
+  // horn wakes it: there the horn sleeps too (zz on the button), and a word says what the cow does
   let cowT = 0;
   function cows(run) {
-    const x = run.car.body.x, near = !run.over && !run.kinds.includes('bear') && (run.things || []).some((q) => q.type === 'cow' && !q.gone && !q.angry && q.x > x && q.x - x < 42);
+    const x = run.car.body.x, bear = run.kinds.includes('bear'), near = !run.over && (run.things || []).some((q) => q.type === 'cow' && !q.gone && !q.angry && q.x > x && q.x - x < 42);
     if (last.cow === near) return;
     last.cow = near;
+    if (bear) { if (near) tip('bear', esc(tr('Hush, no horn! The bear is asleep. The cow will go by itself.')), 5); else if (tipName === 'bear') tipDone('bear'); return; }
     $('padHorn').classList.toggle('call', near);
     if (near) tip('cow', esc(Input.touch ? tr('A cow! Press the horn.') : tr('A cow! Space is the horn.')), 5); else if (tipName === 'cow') tipDone('cow');
   }
+
+  Events.on('bearWakes', () => { if (on && Sounds.on) message(tr('The bear is awake! It jumps about.'), 'bad', 2.4); });
 
   // one line under the row; a new message replaces the old one
   function message(text, cls = '', s = 1.8) {
