@@ -13,7 +13,7 @@ G = { v, mission, difficulty, seed, rng, day,            // day from 1; week = c
   heroes: [Hero], castles: [Castle], objects: { id: Obj },
   quests: {}, plans: [], news: [], cheated, over: null|'won'|'lost' }
 Hero   = { id, who, side, x, y, l, oil, oilMax, level, xp, drill, cover, focus, breath, glow, skills:{id:1..3}, spells:[], gear:{slot:id}, bag:[], army:[ARMY_SLOTS × Stack|null], path }
-Stack  = { u: unitId, n }
+Stack  = { u: unitId, n, vet?: true }                    // vet: a veteran stack of the Regent, +15 % health
 Castle = { id, name, side, x, y, l, built:{id:true}, builtToday, pool:{unitId:n}, garrison:[ARMY_SLOTS], guest: heroId|null }
 Obj    = { id, t: type, x, y, l, owner?, guard?: [Stack], taken?, … }
 Unit   = UNITS[id] = { id, name, people, tier, up?: id, att, def, min, max, hp, speed, shots?, fly?, wide?, growth, cost:{gold,…}, abilities:[id] }
@@ -28,16 +28,16 @@ Path.find(hero, x, y) → { steps:[{x,y,cost,day}], cost, days, ends:'free'|'vis
 Turn.newGame({ mission, difficulty, seed }), Turn.endDay(), Turn.endDaySteps()    // a generator with the Regent's day in slices
 Heroes.move(hero, steps) · visit(hero, obj, choice) · gainXp · pickLevel(hero, { ability, skill }) · power(army) → number
 Castles.canBuild(c, id) → { ok, why, params, go } · build(c, id) · canHire · hire(c, unitId, n, to) · swap
-Battle.create({ att:{hero,army,side}, def:{hero,army,side,castle?}, terrain, phase, seed }) → B      // plain object, own rng
-Battle.active(B) → stack · actions(B) → legal actions · forecast(B, action) → { min,max,fallMin,fallMax,answer } · act(B, action) → [events]
-Battle.done(B) → null | { winner:'att'|'def', left:{att,def}, lost:{att,def} } · auto(B) → result · BattleAI.choose(B) → action
-Battle.estimate(attArmy, defArmy, ctx) → { word:'easy'|'fair'|'hard'|'hopeless', lossShare }
+Battle.create({ att:{hero,army,side,mods?,siege?}, def:{hero,army,side,mods?,castle?}, terrain, phase, seed }) → B      // plain object, own rng; see "Battle as built"
+Battle.active(B) → stack · actions(B) → legal actions · check(B, action) → { ok, why, params } · forecast(B, action) → { min,max,fallMin,fallMax,mods,answer } · act(B, action) → [events]
+Battle.done(B) → null | { winner:'att'|'def', left:{att,def}, lost:{att,def}, fled, why, rounds, glow:{att,def} } · auto(B) → result · BattleAI.choose(B) → action
+Battle.estimate(attArmy, defArmy, { attHero, defHero, castle }) → { word:'easy'|'fair'|'hard'|'hopeless', ratio, lossShare } · Battle.strength(army, hero, castle) → gold
 Regent.day() · Regent.plans() · Sky.phase(day) · Links.apply(id)
 Save.write(slot) · Save.read(slot) · Save.list()
 ```
-Battle action = `{ t:'move'|'strike'|'shoot'|'wait'|'defend'|'ability'|'spell', to:{q,r}, target, from:{q,r}, id }`. Refusals everywhere are `{ ok:false, why:'English text with {params}', params, go }`.
+Battle action = `{ t:'move'|'strike'|'shoot'|'wait'|'defend'|'ability'|'spell'|'retreat'|'deploy'|'ready', to:{q,r}, target, from:{q,r}, id, mode }`. Refusals everywhere are `{ ok:false, why:'English text with {params}', params, go }`.
 
-Rendering: `MapView` (camera, input to tiles, draw), `Ground` (chunks), `Things` (objects by y), `FogView` (the picture of the fog; the name `Fog` is free for `sim/fog.js`); `BattleView.open(B, onDone)`; `Art.unit(ctx, id, { pose, t, size, facing, side })`; `Art.object(ctx, type, { size, t, owner, variant, style, res, people, lit })`; `Art.hero(ctx, who, { size, t, side, facing, walk })`. `Art` is one shared object: declare it in every art file as `var Art = typeof Art === 'object' && Art ? Art : {};`, never with `const`; `UI.open(screen, args)`, one window at a time.
+Rendering: `MapView` (camera, input to tiles, draw), `Ground` (chunks), `Things` (objects by y), `FogView` (the picture of the fog; the name `Fog` is free for `sim/fog.js`); `BattleView.open(B, onDone, { undo })`; `Art.unit(ctx, id, { pose, t, size, facing, side })`; `Art.object(ctx, type, { size, t, owner, variant })`; `UI.open(screen, args)`, one window at a time.
 
 ### The adventure as built (session 1c)
 - **Files:** `sim/army.js` (sums over stacks, `Army.unitOf(side, tier, up)`), `world.js`, `fog.js`, `path.js`, `heroes.js`, `fights.js` (map ↔ battle), `visits.js` (what a thing does), `castles.js`, `economy.js`, `sky.js`, `turn.js`, `regent.js`, `save.js`; data in `resources.js`, `buildings.js`, `heroes.js` (`HERO_ABILITIES`, `CLASSES`, `HEROES`, `CAPTAINS`, `SKILLS`), `artifacts.js`, `objectrules.js` (`OBJECT_RULES`, `OBJECT_ALIAS`, chests, start stocks and castles).
@@ -51,7 +51,19 @@ Rendering: `MapView` (camera, input to tiles, draw), `Ground` (chunks), `Things`
 - **The Regent** sees by `Fog` only; castles are on everybody's chart. Plans `{ id, hero, kind, target, day, due, known }`, kind = `guard | collect | retake | hunt | besiege | scout`; `Regent.reveal()` tells the next one, `Regent.plans()` lists the known ones with `text` and `params`.
 
 ## Events (`GameEvents.emit`)
-moved, seen, picked, visited, captured, fight, fightDone, levelUp, built, hired, dayEnd, weekStart, planNews, linkDone, quest, won, lost. Battle events come as the array returned by `Battle.act` (`moved, struck, shot, answered, marked, fell, cast, effect, spirit, roundStart, done`).
+moved, seen, picked, visited, captured, fight, fightDone, levelUp, built, hired, dayEnd, weekStart, planNews, linkDone, quest, won, lost. Battle events come as the array returned by `Battle.act` (`moved, struck, shot, answered, marked, fell, cast, effect, spirit, roundStart, siege, turret, wait, done, refused`), each with its kind in `e`; `BattleView` sends every one it plays as the game event `battle` (for the sounds).
+
+## Battle as built (session 1b)
+- **A battle B** is JSON-safe and changed in place; `deepCopy(B)` is an undo or a save. A stack of it: `{ id:'a0'…'d5', side, slot, u, n, n0, hp, h: Hex.i(q, r), shots, fx }`. `create` plays the first round's start: what happened is in `B.opening` (the view shows it).
+- **What the adventure passes in:** `side` is `'you'`, `'regent'` or `'neutral'` (the view gives the player the side `'you'`); `hero` = the Hero (it reads drill, cover, focus, glow, spells, skills) or null; the traits `unitSpeed`, `unitHit`, `school`, `sieges` and the `spirit` of `Fights.card` are read from the hero; `mods: [{ u?, people?, tier?, stat:'speed'|'att'|'def'|'hit'|'spirit', add }]` is for anything else (it counts for the stacks that fit all it names); `siege: { rammer, cannon }` from the forge; `castle: { walls: 1…3 }`; `phase`: `'dusk'|'dawn'|'noon'|'eclipse'`.
+- **What it gets back:** `left` keeps the slots of the army (null = empty), `lost` = `[{ u, n }]`, `glow` = what the heroes have left, `fled` = the side that retreated (its `left` is empty).
+- **Skill ids a battle reads:** `archery, shieldwork, tactics, sieges, diplomacy, lenscraft, frostcraft, gearcraft, echocraft`.
+- With Tactics a battle starts in `B.stage === 'deploy'`: `deploy` moves a stack within the first 1 + step columns, `ready` begins.
+- A battle ends after 40 rounds at the latest: the attacker goes home with what he has (`why: 'long'`).
+- **Sieges:** a beam hits the gate (then the wall) from round 2 on even without a forge; the rammer and the cannon add blows. A turret falls with its part of the wall. Flyers cross walls, walkers wait for a breach.
+- **Numbers:** creatures in `data/units.js`, spells in `data/spells.js`, the rest in `constants.js` › battle. After a change run `battle-balance.js` (with `--tune` it proposes the health that makes fights even at the present prices).
+- **Art:** `UNIT_ART[id] = { draw(b, a), h, w, fly, fall }` in `art/units/*.js`, drawn with `UnitBrush` (`art/units.js`; the map's objects have a `Brush` of their own); `Art` is shared: `var Art = typeof Art === 'object' && Art ? Art : {};`; the ground, obstacles and walls of a battle in `render/battlefield.js`; styles in `battle.css`.
+- **Pictures:** `tools/unit-sheet.js` (all creatures, their outlines, their poses) and `tools/battle-demo.js` (sample battles on a desktop and a phone) are steps files for `tools/cdp.js`.
 
 ## The map format (`data/maps/mN.js`)
 `MISSIONS.m1 = { id, name, w, h, seed, sky:[7 phases], brief, base, strokes:[…], things:[…], start:{…}, regent:{…}, script:[…] }`. The ground is **painted with strokes**, not typed as tiles: `{ k:'blob', t:'wood', at:[x,y], r:[rx,ry], rough:0.3 }`, `{ k:'line', t:'mountain', pts:[[x,y]…], w:3 }`, `{ k:'road', pts }`, `{ k:'river', pts, w }`. `things`: `{ id, t, x, y, l?, owner? }` and by type `res`, `n`, `unit`, `spell`, `artifact`, `size` (chest 0–2), `text`, `give` / `offers` (workshop), `keeper: 'rams'` (tower), `guard: [{ u, n }]`, and for a castle `name`, `built`, `garrison: [[tier | unit, n]]`. `start: { hero, x, y, army?, level?, stock? }`, `regent: { captains:[{ who, x, y, army?, level? }], max?, stock? }`, `par: [days for 3 lamps, for 2]`, `heroes` = the most heroes. What is not given comes from `data/objectrules.js`. A hero never starts inside a castle's footprint. `MapBuild` turns them into tiles (logic) and keeps the curves (picture), so shapes are natural and both agree.

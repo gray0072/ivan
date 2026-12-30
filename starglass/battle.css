@@ -1,0 +1,53 @@
+/* Starglass — the battle screen (render/battleview.js): the canvas under everything, the chain of turns on the left, the
+   actions on the right, one line of news on top, the forecast by the target, panels in the middle (spec/look.md). */
+#battle { position: fixed; inset: 0; z-index: 20; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; background: var(--night); --side: 92px; --row: 46px; }
+#battle canvas.field { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#battle .turns { position: absolute; left: max(6px, env(safe-area-inset-left)); top: 8px; height: calc(100% - 16px); width: 68px; }
+#battle .acts { position: absolute; right: max(8px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); width: var(--side); display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#battle button { font: inherit; color: var(--cream); background: var(--glass); border: 1px solid rgba(185, 141, 79, 0.55); border-radius: 12px; min-height: var(--row); padding: 4px 6px; cursor: pointer; }
+#battle button:hover { border-color: var(--lamp); }
+#battle button:focus-visible { outline: 2px solid var(--lamp); outline-offset: 1px; }
+#battle button.on { background: #59431f; border-color: var(--lamp); }
+#battle button[aria-disabled="true"] { opacity: 0.45; }
+#battle .acts button { grid-column: span 2; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; line-height: 1.1; gap: 2px; }
+#battle .acts button.half { grid-column: span 1; }
+#battle .acts svg { width: 22px; height: 22px; display: block; }
+#battle .news { position: absolute; left: 50%; top: max(6px, env(safe-area-inset-top)); transform: translateX(-50%); max-width: calc(100% - 210px); padding: 4px 14px; border-radius: 14px; background: rgba(19, 26, 43, 0.72); font-size: 14px; text-align: center; pointer-events: none; }
+#battle .news b { color: var(--lamp); font-weight: 600; }
+#battle .hint { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; padding: 6px 8px 6px 14px; border-radius: 14px; background: var(--glass); border: 1px solid rgba(185, 141, 79, 0.55); font-size: 14px; }
+#battle .hint button { min-height: 36px; padding: 2px 12px; }
+#battle .cast { position: absolute; width: max-content; min-width: 180px; max-width: 290px; padding: 8px 12px; border-radius: 12px; background: var(--glass); border: 1px solid rgba(185, 141, 79, 0.7); font-size: 13px; line-height: 1.3; pointer-events: none; }
+#battle .cast .who { color: var(--ice); }
+#battle .cast .hit { font-size: 19px; font-weight: 650; color: #fff4dc; }
+#battle .cast .back { color: #f0a58f; }
+#battle .cast .none { color: #a7d7a5; }
+#battle .cast .mods { opacity: 0.85; font-size: 12px; }
+#battle .cast .go { color: var(--lamp); }
+#battle .veil { position: absolute; inset: 0; background: rgba(10, 13, 26, 0.5); display: flex; align-items: center; justify-content: center; }
+#battle .panel { width: min(640px, calc(100% - 24px)); max-height: calc(100% - 20px); overflow: auto; padding: 14px 18px; border-radius: 16px; background: rgba(19, 26, 43, 0.96); border: 1px solid var(--brass); }
+#battle .panel h2 { margin: 0 0 8px; font-size: 20px; font-weight: 600; color: var(--lamp); }
+#battle .panel p { margin: 6px 0; }
+#battle .panel .foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+#battle .panel .foot button { min-width: 120px; }
+#battle .spells { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#battle .spells button { text-align: left; padding: 8px 12px 8px 14px; border-left: 4px solid var(--school, var(--brass)); }
+#battle .spells .top { display: flex; justify-content: space-between; font-weight: 600; }
+#battle .spells small { display: block; opacity: 0.85; line-height: 1.25; }
+#battle .spells small.why { color: #f0a58f; opacity: 1; }
+#battle .school-light { --school: #ffc76b; } #battle .school-frost { --school: #a9dcf2; } #battle .school-gears { --school: #d99a5b; } #battle .school-echo { --school: #b49be6; }
+#battle .losses { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; }
+#battle .losses h3 { margin: 4px 0; font-size: 14px; color: var(--ice); font-weight: 600; }
+#battle .losses div.row { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+#battle .losses canvas { width: 44px; height: 40px; }
+#battle .card { display: grid; grid-template-columns: 130px 1fr; gap: 4px 16px; }
+#battle .card canvas { width: 130px; height: 150px; }
+#battle .card dl { display: grid; grid-template-columns: repeat(4, auto); gap: 2px 12px; margin: 0; }
+#battle .card dt { opacity: 0.75; } #battle .card dd { margin: 0; font-weight: 600; }
+#battle .card .able { grid-column: 1 / -1; margin: 2px 0; }
+@media (max-height: 480px) {
+  #battle { --side: 84px; --row: 40px; }
+  #battle .acts { gap: 4px; } #battle .acts svg { width: 18px; height: 18px; } #battle .acts button { font-size: 11px; padding: 2px 4px; }
+  #battle .turns { width: 56px; } #battle .news { font-size: 12.5px; padding: 2px 12px; }
+  #battle .cast { min-width: 160px; max-width: 250px; font-size: 12px; padding: 6px 10px; } #battle .cast .hit { font-size: 16px; }
+  #battle .panel { padding: 10px 14px; } #battle .panel h2 { font-size: 17px; margin-bottom: 4px; } #battle .spells { gap: 6px; } #battle .spells button { padding: 5px 10px; font-size: 13px; }
+}

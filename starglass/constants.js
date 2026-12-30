@@ -75,3 +75,30 @@ const LONG_PRESS_MS = 480;         // a press this long asks "what is it?"
 const KEY_PAN = 0.9;               // CSS px a ms with the arrow keys
 const HERO_STEP_MS = 190;          // a hero walks one tile
 const FOG_REDRAW_MS = 90;          // the fog drifts at this pace
+// ── battle (sim/battle.js, sim/battleai.js; creatures in data/units.js, spells in data/spells.js) ──
+const FIELD_W = 13, FIELD_H = 9;   // hexes of the battlefield
+const BATTLE = {
+  ratioMin: 0.35, ratioMax: 3,     // the clamp of (10 + attack) / (10 + defence)
+  farHexes: 7, farShot: 0.5,       // a shot beyond this many hexes does this share
+  shooterMelee: 0.5,               // a shooter that has to strike by hand
+  wallShot: 0.5,                   // a shot at somebody behind a standing wall
+  defend: 0.8,                     // damage taken by a stack that defends, until its next turn
+  spiritMax: 3, spiritChance: 0.05, // chance per point to act again (above 0) or to hesitate (below 0)
+  noonShot: 0.1, eclipseRegency: 0.1, dawnSpirit: 1,   // the sky phases
+  noonLight: 0.2,                  // Light spells at noon
+  phaseGlow: 2,                    // glow a spell costs less in the phase of its school
+  veteranHp: 1.15,                 // health of a "veteran" stack
+  peoplesFree: 2,                  // peoples in an army before its spirit falls
+  obstacles: [3, 8],
+  lossK: 0.62, lossPow: 2.3,       // Battle.estimate: the share of an army lost = K × (enemy strength / yours) ^ pow (battle-balance.js measures it)
+  maxRounds: 40,                   // then the attacker goes home with what he has
+  skill: { archery: 0.1, shieldwork: 0.05, school: 0.15 },   // per step: shots, damage taken, strength of a school's spells
+  tacticsColumns: 1,               // extra columns to deploy in, per step of Tactics
+  wallColumn: 9, gateRow: 4,
+  wallParts: [[0, 1], [2], [3], [5, 6], [7, 8]],            // rows of the five parts of a wall
+  wallHits: [0, 2, 3, 4], gateHits: [0, 2, 3, 3],           // blows a part stands, by the level of the walls
+  turretRows: [[], [2], [2, 6], [2, 6, 4]],                 // where the turrets stand, by level
+  turretDamage: [0, 14, 22, 30]    // damage of one turret's shot, by level
+};
+const FORESEE = { easy: 0.45, fair: 0.85, hard: 1.25 };     // Battle.estimate: the enemy's strength over yours, up to which a fight is called that
+const BATTLE_SPEEDS = [1, 2, 4];   // the speed button of the battle screen

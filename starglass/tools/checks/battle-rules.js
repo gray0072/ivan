@@ -1,0 +1,209 @@
+'use strict';
+
+// Starglass — the rules of a battle: every ability and spell does what its text says, the same seed gives the same battle, a
+// forecast holds the real damage, and 300 battles of random armies and random moves never reach an impossible state.
+const assert = require('assert');
+const L = require('../battle-lib');
+const { Battle, BattleAI, Hex, UNITS, SPELLS, ABILITIES, BATTLE, deepCopy } = L;
+
+const hero = (more) => Object.assign({ drill: 0, cover: 0, focus: 4, glow: 40, skills: {}, spells: Object.keys(SPELLS) }, more);
+// a field with the stacks where the test wants them: [side, unit, n, q, r]; the first one is on turn
+function scene(list, more = {}) {
+  const army = (side) => { const a = new Array(6).fill(null); list.filter((x) => x[0] === side).forEach((x, i) => { a[i] = { u: x[1], n: x[2] }; }); return a; };
+  const B = Battle.create({ att: { army: army('att'), side: 'you', hero: more.attHero }, def: { army: army('def'), side: 'regent', hero: more.defHero, castle: more.castle }, seed: more.seed || 1, phase: more.phase });
+  B.obstacles = [];
+  const n = { att: 0, def: 0 };
+  const S = list.map((x) => { const s = Battle.byId(B, (x[0] === 'att' ? 'a' : 'd') + n[x[0]]++); s.h = Hex.i(x[3], x[4]); return s; });
+  turn(B, S[0]);
+  return { B, S };
+}
+function turn(B, s) { s.acted = false; B.active = s.id; B.lastSide = s.side; B.free = {}; }
+const did = (ev, e, what) => ev.find((x) => x.e === e && (!what || x.what === what));
+const strike = (B, t, q, r) => Battle.act(B, Object.assign({ t: 'strike', target: t.id }, q === undefined ? {} : { from: { q, r } }));
+
+const TESTS = {
+  mark() {
+    const { B, S: [a, d, b] } = scene([['att', 'lamplighter', 10, 1, 4], ['def', 'sealbearer', 30, 8, 4], ['att', 'clockworkRam', 5, 7, 4]]);
+    const plain = Battle.range(B, b, d, 'strike').max;
+    assert(did(Battle.act(B, { t: 'shoot', target: d.id }), 'marked'));
+    turn(B, b);
+    assert.strictEqual(Battle.range(B, b, d, 'strike').max, Math.round(plain * (1 + ABILITIES.mark.n)));
+    strike(B, d); assert(!d.fx.mark, 'the mark is used up');
+  },
+  static() {
+    const { B, S: [, d] } = scene([['att', 'stormKite', 5, 5, 4], ['def', 'sealbearer', 30, 7, 4]]), v = Battle.speed(B, d);
+    strike(B, d, 6, 4); assert.strictEqual(Battle.speed(B, d), v - 2);
+    const c = scene([['att', 'stormKite', 5, 5, 4], ['def', 'haltedColossus', 3, 7, 4]]);
+    strike(c.B, c.S[1], 6, 4); assert.strictEqual(Battle.speed(c.B, c.S[1]), UNITS.haltedColossus.speed, 'halted');
+  },
+  runup() {
+    const { B, S: [a, d] } = scene([['att', 'clockworkRam', 10, 2, 4], ['def', 'sealbearer', 30, 6, 4]]);
+    assert(Battle.forecast(B, { t: 'strike', target: d.id, from: { q: 5, r: 4 } }).mods.some((m) => m[0] === 'Run-up' && m[1] === 18));
+  },
+  push() {
+    const { B, S: [a, d] } = scene([['att', 'brassRam', 5, 5, 4], ['def', 'inkCrow', 60, 6, 4]]);
+    const f = Battle.forecast(B, { t: 'strike', target: d.id }), ev = strike(B, d);
+    assert(f.push && !f.answer && !did(ev, 'answered')); assert.deepStrictEqual(Hex.at(d.h), { q: 7, r: 4 });
+    const w = scene([['att', 'brassRam', 5, 5, 4], ['def', 'inkCrow', 60, 6, 4], ['def', 'inkCrow', 60, 7, 4]]);
+    assert(did(strike(w.B, w.S[1]), 'answered'), 'no room behind: it answers');
+  },
+  forecast() {
+    const { B, S: [a, d, e] } = scene([['att', 'astronomer', 5, 1, 4], ['def', 'shadowFencer', 20, 11, 4], ['def', 'haltedColossus', 1, 11, 7]]);
+    assert(did(Battle.act(B, { t: 'ability', id: 'forecast', target: d.id }), 'effect', 'forecast'));
+    assert.strictEqual(B.active, a.id, 'does not take the turn');
+    assert.deepStrictEqual(Battle.queue(B, 3).map((x) => x.id), [a.id, e.id, d.id]);
+    assert(!Battle.check(B, { t: 'ability', id: 'forecast', target: e.id }).ok, 'once a battle');
+  },
+  glint() {
+    const { B, S: [a, d] } = scene([['att', 'clockworkRam', 5, 5, 4], ['def', 'glassHeron', 20, 6, 4]]), x = Battle.range(B, a, d, 'strike');
+    strike(B, d); assert(Math.abs(Battle.range(B, a, d, 'strike', 0, 5).max - 2 * x.max) <= 1);
+  },
+  prism() {
+    const { B, S: [a, d, e] } = scene([['att', 'prismHeron', 5, 5, 4], ['def', 'inkCrow', 50, 6, 4], ['def', 'inkCrow', 50, 7, 4]]);
+    assert.strictEqual(Battle.forecast(B, { t: 'strike', target: d.id }).also.id, e.id);
+    strike(B, d); assert(e.n < 50);
+  },
+  swing() {
+    const { B, S: [a, d] } = scene([['att', 'pendulumGuard', 5, 5, 4], ['def', 'sealbearer', 50, 6, 4]]);
+    B.round = 1; const odd = Battle.range(B, a, d, 'strike').max, taken = Battle.range(B, d, a, 'strike').max;
+    B.round = 2; assert(Math.abs(odd / Battle.range(B, a, d, 'strike').max - 1.4) < 0.02); assert(Math.abs(Battle.range(B, d, a, 'strike').max / taken - 0.6) < 0.02);
+  },
+  swingPick() {
+    const { B, S: [a, d] } = scene([['att', 'greatPendulum', 5, 5, 4], ['def', 'sealbearer', 50, 6, 4]]);
+    Battle.act(B, { t: 'ability', id: 'swingPick', mode: 'guard' }); assert.strictEqual(Battle.swing(B, a), 'guard'); assert.strictEqual(B.active, a.id);
+    assert(!Battle.check(B, { t: 'ability', id: 'swingPick', mode: 'strike' }).ok);
+  },
+  song() {
+    const { B, S: [w, a] } = scene([['att', 'skyWhale', 1, 4, 4], ['att', 'clockworkRam', 5, 5, 4], ['def', 'inkCrow', 5, 12, 0]]);
+    assert.strictEqual(Battle.spirit(B, a), 1); a.h = Hex.i(9, 4); assert.strictEqual(Battle.spirit(B, a), 0);
+  },
+  auroraMend() {
+    const { B, S: [w, a] } = scene([['att', 'auroraWhale', 2, 4, 4], ['att', 'clockworkRam', 20, 5, 6], ['def', 'inkCrow', 5, 12, 0]]);
+    a.n = 10; Battle.act(B, { t: 'ability', id: 'auroraMend', target: a.id }); assert.strictEqual(a.n, 10 + Math.ceil(ABILITIES.auroraMend.n * 2 / UNITS.clockworkRam.hp));
+  },
+  blot() {
+    const { B, S: [, d] } = scene([['att', 'inkCrow', 5, 5, 4], ['def', 'pendulumGuard', 20, 6, 4]]), v = Battle.attack(B, d);
+    strike(B, d); assert.strictEqual(Battle.attack(B, d), v - 1);
+  },
+  seal() {
+    const { B, S: [a, d, b] } = scene([['att', 'sealbearer', 5, 5, 4], ['def', 'inkCrow', 50, 6, 4], ['att', 'clockworkRam', 5, 7, 4]]);
+    assert(!did(strike(B, d), 'answered')); turn(B, b); assert(!did(strike(B, d), 'answered'));
+  },
+  stepBack() {
+    const { B, S: [a, d] } = scene([['att', 'shadowFencer', 9, 3, 4], ['def', 'inkCrow', 50, 7, 4]]), ev = strike(B, d, 6, 4);
+    assert(did(ev, 'answered')); assert.strictEqual(a.h, Hex.i(3, 4));
+  },
+  tithe() {
+    const { B, S: [a, d] } = scene([['att', 'greyAuditor', 9, 3, 4], ['def', 'inkCrow', 90, 9, 4]], { defHero: hero({ glow: 9 }) });
+    Battle.act(B, { t: 'shoot', target: d.id }); assert.strictEqual(B.sides.def.glow, 9 - 2);
+  },
+  eclipse() {
+    const dmg = (phase) => { const { B, S: [a, d] } = scene([['att', 'eclipseKnight', 9, 5, 4], ['def', 'pendulumGuard', 9, 6, 4]], { phase }); return Battle.range(B, a, d, 'strike').max; };
+    assert(dmg('eclipse') > dmg('dusk') * 1.3);
+  },
+  halted() {
+    const { B, S: [a, d] } = scene([['att', 'brassRam', 5, 5, 4], ['def', 'haltedColossus', 9, 6, 4]], { attHero: hero() });
+    assert(!Battle.forecast(B, { t: 'strike', target: d.id }).push); assert(!Battle.check(B, { t: 'spell', id: 'rime', target: d.id }).ok);
+  },
+  thorns() {
+    const { B, S: [a, d] } = scene([['att', 'clockworkRam', 20, 5, 4], ['def', 'hedgehog', 60, 6, 4]]), f = Battle.forecast(B, { t: 'strike', target: d.id }), ev = strike(B, d);
+    const x = did(ev, 'struck'), z = did(ev, 'effect', 'thorns'); assert.strictEqual(z.dmg, Math.round(x.dmg * ABILITIES.thorns.n)); assert(z.dmg >= f.thorns.min && z.dmg <= f.thorns.max);
+    const c = scene([['att', 'stargazer', 9, 2, 4], ['def', 'hedgehog', 60, 8, 4]]); assert(!did(Battle.act(c.B, { t: 'shoot', target: c.S[1].id }), 'effect', 'thorns'), 'a shot is not pricked');
+  },
+  burn() {
+    const { B, S: [a, d] } = scene([['att', 'newt', 20, 5, 4], ['def', 'pendulumGuard', 9, 6, 4]]), x = did(strike(B, d), 'struck'), ticks = [];
+    for (let k = 0; k < 14; k++) for (const e of Battle.act(B, { t: 'defend' })) if (e.what === 'burn') ticks.push(e.dmg);
+    assert.deepStrictEqual(ticks, [1, 1].map(() => Math.round(x.dmg * ABILITIES.burn.n)), 'two rounds, no more');
+  },
+  hollow() {
+    const { B, S: [a, m, d] } = scene([['att', 'stargazer', 9, 2, 4], ['def', 'moth', 60, 8, 4], ['def', 'paperKite', 60, 8, 6]], { castle: { walls: 1 } });
+    const by = (t) => Battle.range(B, a, t, 'shoot').mods.some((x) => x[0] === 'Hollow' && x[1] === -30); assert(by(m) && !by(d)); assert(Battle.reach(B, m).d[Hex.i(11, 5)] > 0);
+  },
+  traits() {
+    const of = (trait) => scene([['att', 'clockworkRam', 9, 5, 4], ['def', 'inkCrow', 60, 6, 4]], { attHero: hero({ trait, spirit: 1 }) });
+    let x = of({ k: 'unitSpeed', tier: 3, n: 1 }); assert.strictEqual(Battle.speed(x.B, x.S[0]), UNITS.clockworkRam.speed + 1); assert.strictEqual(Battle.spirit(x.B, x.S[0]), 1);
+    const plain = Battle.range(x.B, x.S[0], x.S[1], 'strike').max; x = of({ k: 'unitHit', tier: 3, pct: 15 }); assert(Math.abs(Battle.range(x.B, x.S[0], x.S[1], 'strike').max / plain - 1.15) < 0.02);
+    const rime = Battle.spellPower(x.B, 'att', 'rime'); x = of({ k: 'school', school: 'frost', pct: 50 }); assert(Battle.spellPower(x.B, 'att', 'rime') > rime);
+  },
+  spells() {
+    const { B, S: [a, d] } = scene([['att', 'clockworkRam', 20, 5, 4], ['def', 'sealbearer', 20, 7, 4]], { attHero: hero() });
+    const cast = (id, t) => { B.sides.att.cast = 0; const g = B.sides.att.glow, ev = Battle.act(B, { t: 'spell', id, target: t.id }); assert(did(ev, 'cast'), id + ' ' + JSON.stringify(ev)); assert.strictEqual(B.sides.att.glow, g - SPELLS[id].glow); assert.strictEqual(B.active, a.id); };
+    let v = Battle.totalHp(d); cast('kindle', d); assert.strictEqual(Battle.totalHp(d), v - Battle.spellPower(B, 'att', 'kindle'));
+    v = Battle.speed(B, d); cast('rime', d); assert.strictEqual(Battle.speed(B, d), v - 3);
+    v = Battle.speed(B, a); cast('windUp', a); assert.strictEqual(Battle.speed(B, a), v + 3);
+    v = Battle.spirit(B, d); cast('whisper', d); assert.strictEqual(Battle.spirit(B, d), v - 2);
+    cast('lensWard', a); const w = Battle.totalHp(a); turn(B, d); d.fx = {}; strike(B, a, 6, 4); assert(Battle.totalHp(a) >= w - 60);
+    turn(B, a); a.n = 5; cast('mend', a); assert(a.n > 5);
+    assert(!Battle.check(B, { t: 'spell', id: 'kindle', target: d.id }).ok, 'one a round');
+  },
+  shooting() {
+    const { B, S: [a, d, e] } = scene([['att', 'stargazer', 10, 1, 4], ['def', 'sealbearer', 90, 12, 4], ['def', 'sealbearer', 90, 6, 4]]);
+    const far = Battle.range(B, a, d, 'shoot').max, near = Battle.range(B, a, e, 'shoot').max; assert(Math.abs(near / far - 2) < 0.05);
+    e.h = Hex.i(2, 4); assert(!Battle.check(B, { t: 'shoot', target: d.id }).ok, 'an enemy beside');
+  },
+  order() {
+    const { B, S: [a, d, e] } = scene([['att', 'paperKite', 5, 1, 4], ['def', 'duskPage', 5, 11, 4], ['att', 'clockworkRam', 5, 1, 6]]);
+    Battle.act(B, { t: 'wait' }); assert.strictEqual(B.active, d.id); assert.deepStrictEqual(Battle.queue(B, 3).map((x) => x.id), [d.id, e.id, a.id]);
+  },
+  siege() {
+    const { B, S: [a, d] } = scene([['att', 'clockworkRam', 5, 8, 4], ['def', 'sealbearer', 9, 11, 6], ['att', 'paperKite', 5, 7, 2]], { castle: { walls: 1 } });
+    assert.strictEqual(Battle.reach(B, a, 9).d[Hex.i(10, 5)], -1, 'the wall stops who walks'); assert(Battle.reach(B, B.stacks[1], 9).d[Hex.i(10, 5)] > 0, 'not who flies');
+    assert(Battle.reach(B, d, 9).d[Hex.i(8, 3)] > 0, 'the gate opens for the defender');
+    let k = 0; while (B.castle.gate > 0 && k++ < 200) Battle.act(B, { t: 'defend' });
+    assert(B.castle.gate === 0 && !B.result); assert(Battle.reach(B, a, 9).d[Hex.i(10, 5)] > 0, 'the gate is broken');
+  },
+  deploy() {
+    const B = Battle.create({ att: { army: L.one('clockworkRam', 3000, 2), side: 'you', hero: hero({ skills: { tactics: 2 } }) }, def: { army: L.one('duskPage', 3000, 2), side: 'regent' }, seed: 4 });
+    assert.strictEqual(B.stage, 'deploy'); const a = Battle.actions(B).find((x) => x.t === 'deploy' && x.to.q === 3);
+    assert(a); Battle.act(B, a); assert.strictEqual(Hex.at(Battle.byId(B, a.id).h).q, 3); Battle.act(B, { t: 'ready' }); assert(Battle.active(B));
+  },
+  retreat() {
+    const { B } = scene([['att', 'clockworkRam', 5, 5, 4], ['def', 'sealbearer', 9, 10, 4]]);
+    Battle.act(B, { t: 'retreat' }); assert(B.result.winner === 'def' && B.result.fled === 'att' && B.result.left.att.every((x) => !x));
+  }
+};
+
+function sound(B, where) {
+  const used = new Set();
+  for (const s of B.stacks) {
+    assert(Number.isInteger(s.n) && s.n >= 0 && s.n <= s.n0 && s.shots >= 0, where + ' count ' + JSON.stringify(s));
+    if (!s.n) continue;
+    assert(s.hp > 0 && s.hp <= Battle.maxHp(s), where + ' health ' + JSON.stringify(s));
+    for (const c of Battle.cells(s)) { assert(c >= 0 && c < Hex.N && !used.has(c), where + ' place ' + JSON.stringify(s)); used.add(c); }
+  }
+  for (const o of B.obstacles) assert(!used.has(o.h), where + ' stands in an obstacle');
+  for (const p of ['att', 'def']) assert(B.sides[p].glow >= 0, where + ' glow');
+  JSON.parse(JSON.stringify(B));
+}
+function random(n) {
+  const r = L.rng(2024), ids = Object.keys(UNITS), phases = ['dusk', 'dawn', 'noon', 'eclipse'];
+  let steps = 0;
+  for (let i = 0; i < n; i++) {
+    const gold = 1000 + r() * 15000, h = () => hero({ glow: 30, drill: Math.floor(r() * 5), skills: { tactics: Math.floor(r() * 3), sieges: Math.floor(r() * 3), archery: 1 } });
+    const spec = { att: { army: L.mixed(r, gold, ids), side: 'you', hero: h(), siege: { rammer: i & 1, cannon: i & 2 } }, def: { army: L.mixed(r, gold, ids), side: 'regent', hero: h(), castle: i % 3 ? null : { walls: 1 + i % 3 } }, seed: i + 1, phase: phases[i % 4] };
+    const B = Battle.create(spec), history = [];
+    for (let k = 0; !B.result && k < 3000; k++) {
+      const list = Battle.actions(B), hits = list.filter((x) => x.t === 'strike' || x.t === 'shoot');
+      const a = hits.length && r() < 0.5 ? hits[Math.floor(r() * hits.length)] : list[Math.floor(r() * list.length)], f = a.t === 'strike' || a.t === 'shoot' ? Battle.forecast(B, a) : null;
+      const ev = Battle.act(B, a); history.push(a); steps++;
+      assert(!did(ev, 'refused'), 'refused ' + JSON.stringify(a));
+      if (f) {
+        const x = ev.find((y) => y.e === 'struck' || y.e === 'shot'), z = did(ev, 'answered');
+        assert(x.dmg >= f.min && x.dmg <= f.max && x.fell >= f.fallMin && x.fell <= f.fallMax, 'the forecast ' + JSON.stringify([f, x]));
+        assert(!z || (f.answer && z.dmg >= f.answer.min && z.dmg <= f.answer.max), 'the answer ' + JSON.stringify([f.answer, z]));
+      }
+      sound(B, 'battle ' + i + ' step ' + k + ' ' + JSON.stringify(a));
+    }
+    assert(B.result, 'battle ' + i + ' has no end');
+    if (i % 10 === 0) { const C = Battle.create(spec); for (const a of history) Battle.act(C, a); assert.deepStrictEqual(C, B, 'the same seed, another battle'); }
+  }
+  return steps;
+}
+module.exports = { name: 'battle-rules', run() {
+  for (const k in TESTS) try { TESTS[k](); } catch (e) { e.message = k + ': ' + e.message; throw e; }
+  for (const id of Object.keys(ABILITIES)) if (!TESTS[id] && id !== 'brightMark') throw new Error('no test of ' + id);
+  const spec = () => ({ att: { army: L.one('stargazer', 5000, 3), side: 'you', hero: hero() }, def: { army: L.one('eclipseKnight', 5000, 3), side: 'regent', hero: hero() }, seed: 9 });
+  assert.deepStrictEqual(Battle.auto(Battle.create(spec())), Battle.auto(Battle.create(spec())));
+  const steps = random(300);
+  return Object.keys(TESTS).length + ' rules, 300 random battles, ' + steps + ' actions';
+} };
