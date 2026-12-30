@@ -2,7 +2,7 @@
 
 Developer/agent spec for the `school-defence` project. Repo-wide conventions live in the root `SPEC.md` and `AGENTS.md`; this file only describes this game. Keep it in sync with the code.
 
-> **Status (2026-12-29): the design is agreed with the owner; the game is being built** by [spec/plan.md](spec/plan.md). A Russian copy: [SPEC_RU.md](SPEC_RU.md) (not kept in sync). Every number here is a starting value: the balance bot and the playtests tune them in `constants.js` and `data/`; where a table here and the data differ, the data is right and the table is updated.
+> **Status (2026-12-30): all 30 days, both cartoons and three languages are built;** the game is improved in rounds, see [docs/rounds.md](docs/rounds.md) (the plan of the build: [spec/plan.md](spec/plan.md)). A Russian copy: [SPEC_RU.md](SPEC_RU.md) (not kept in sync). Every number here is a starting value: the balance bot and the playtests tune them in `constants.js` and `data/`; where a table here and the data differ, the data is right and the table is updated.
 
 | Working on… | Read |
 |---|---|
