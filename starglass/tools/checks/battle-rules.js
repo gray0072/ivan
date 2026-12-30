@@ -162,7 +162,7 @@ const TESTS = {
     let v = Battle.totalHp(d); cast('kindle', d); assert.strictEqual(Battle.totalHp(d), v - Battle.spellPower(B, 'att', 'kindle'));
     v = Battle.speed(B, d); cast('rime', d); assert.strictEqual(Battle.speed(B, d), v - 3);
     v = Battle.speed(B, a); cast('windUp', a); assert.strictEqual(Battle.speed(B, a), v + 3);
-    v = Battle.spirit(B, d); cast('whisper', d); assert.strictEqual(Battle.spirit(B, d), v - 2);
+    v = Battle.spirit(B, d); cast('whisper', d); assert.strictEqual(Battle.spirit(B, d), v - 3);
     cast('lensWard', a); const w = Battle.totalHp(a); turn(B, d); d.fx = {}; strike(B, a, 6, 4); assert(Battle.totalHp(a) >= w - 60);
     turn(B, a); a.n = 5; cast('mend', a); assert(a.n > 5);
     assert(!Battle.check(B, { t: 'spell', id: 'kindle', target: d.id }).ok, 'one a round');

@@ -40,7 +40,7 @@ const Visits = {
     return { ok: true, say: 'The {name} is lit: {n} {res} a day, more each week.', params: { name: RES[o.res].working, n: Economy.mineGives(o), res: RES[o.res].name }, got: { mine: o.res } };
   },
   pile(h, o) {
-    const n = Math.round(o.n * (h.side === 'regent' ? DIFFICULTY[G.difficulty].regent : 1)) || 1;
+    const n = Math.round(o.n * (h.side === 'regent' ? Economy.share() : 1)) || 1;
     Economy.give(h.side, { [o.res]: n });
     Fights.removeThing(o);
     return { ok: true, say: '+{n} {res}', params: { n, res: RES[o.res].name }, got: { [o.res]: n } };

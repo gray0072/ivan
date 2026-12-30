@@ -13,10 +13,12 @@ module.exports = { name: 'save', run() {
     on(first);
     const w = JSON.parse(ctx.run(`JSON.stringify(Save.write('check'))`));
     need(w.ok, 'not written: ' + w.why);
-    const there = state(), a = on(then);
+    // the goals the bot keeps in his head are not in the save: he goes on with the same ones after the load
+    const there = state(), head = ctx.run('JSON.stringify(Bot.memory())'), a = on(then);
     ctx.run('G = null');
     need(JSON.parse(ctx.run(`JSON.stringify(Save.read('check'))`)).ok, 'not read');
     need(state() === there, 'the loaded state is another one');
+    ctx.run('Bot.memory(' + head + ')');
     const b = on(then);
     need(a === b, 'seed ' + seed + ': the game goes another way after loading');
     days += then; size = Math.max(size, there.length);

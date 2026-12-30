@@ -165,9 +165,14 @@ const Regent = {
       if (edge && !this.tooEarly(edge)) put('scout', { x: edge.x, y: edge.y }, 450, edge.oil);
     }
     all.sort((a, b) => b.score - a.score || (a.target.y * 1000 + a.target.x) - (b.target.y * 1000 + b.target.x));
-    const best = all[0];
+    const best = (World.phased && all.find((p) => p.kind === 'besiege' || p.kind === 'guard' || !this.idle(h, p.target))) || all[0];
     if (best) return this.setPlan(h, best.kind, best.target, best.oil);
     return null;
+  },
+  // would he stand on a bank for more than a day before the ice comes, only to fetch something
+  idle(h, t) {
+    const w = Path.find(h, t.x, t.y), i = w && w.waits ? w.steps.findIndex((s) => s.wait) : -1;
+    return i >= 0 && w.steps[i].day - (i ? w.steps[i - 1].day : 0) > 1;
   },
   // the nearest free tile two or three steps from a castle
   camp(h, c, reach) {
@@ -316,10 +321,28 @@ const Regent = {
   // the way of a plan; a place he has not seen yet: to the nearest seen tile on the line of sight to it
   way(h, p) {
     const t = p.target, w = Path.find(h, t.x, t.y);
+    // a free way that waits for the ice, and a guard he can beat on a quicker one: he does not stand on the bank for days
+    if (w && w.waits) {
+      const g = PhasePath.past(h, t.x, t.y);
+      if (g && g.stop && g.days + 1 < w.days && this.odds(h, G.objects[g.stop]) >= REGENT_EDGE.guard) return g;
+    }
     if (w && (!w.stop || this.odds(h, G.objects[w.stop]) >= REGENT_EDGE.guard)) return w;
     if (w || Fog.seen(h.side, t.x, t.y, h.l)) return null;
-    const near = this.toward(h, t, Path.flood(h));
-    return near && Path.find(h, near.x, near.y);
+    const near = this.toward(h, t, Path.flood(h)), to = near && Path.find(h, near.x, near.y);
+    return ((!to || to.waits) && World.phased && this.gate(h, t)) || to;
+  },
+  // the way to a guard he can beat who stands nearer to the target, instead of days on a bank (only where the ground hangs on the sky)
+  gate(h, t) {
+    let best = null, d0 = Math.hypot(h.x - t.x, h.y - t.y) + 12;
+    for (const id in G.objects) {
+      const o = G.objects[id];
+      if (o.t !== 'guards' || o.l !== h.l || !Fog.knows('regent', o) || this.odds(h, o) < REGENT_EDGE.guard) continue;
+      const d = Math.hypot(h.x - o.x, h.y - o.y) + Math.hypot(o.x - t.x, o.y - t.y);
+      if (d >= d0) continue;
+      const w = Path.find(h, o.x, o.y);
+      if (w && !w.waits) { d0 = d; best = w; }
+    }
+    return best;
   },
   // a place not seen yet: the reachable tile nearest to it, { x, y, oil }; null when no tile is nearer than the hero
   toward(h, t, reach) {

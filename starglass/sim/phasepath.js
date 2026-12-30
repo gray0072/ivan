@@ -70,12 +70,13 @@ const PhasePath = (() => {
   const dayOf = (i) => Math.max(0, Math.ceil(key[i] / DAY));
   function trail(goal) { const t = []; for (let i = goal; from[i] >= 0; i = from[i]) t.push(i); return t.reverse(); }
 
-  function find(hero, x, y) {
+  // past = only the way up to the guard who stands before the goal, also when a free way opens later (Regent.way asks for it)
+  function find(hero, x, y, past = false) {
     if (!World.inside(x, y, hero.l) || (x === hero.x && y === hero.y)) return null;
     const W = World.w, goal = y * W + x, cal = calendar(hero);
     if (!Fog.seen(hero.side, x, y, hero.l) || World.layer(hero.l).occ[goal] < 0) return null;
     let stop = null, tiles = null;
-    if (search(hero, goal, false, PHASE_DAYS, cal)) tiles = trail(goal);
+    if (!past && search(hero, goal, false, PHASE_DAYS, cal)) tiles = trail(goal);
     else if (search(hero, goal, true, PHASE_DAYS, cal)) {
       tiles = trail(goal);
       const zone = Path.watched(hero, World.layer(hero.l)), at = tiles.findIndex((i) => zone[i]);
@@ -103,7 +104,7 @@ const PhasePath = (() => {
     }
     return (x, y) => (World.inside(x, y) ? out[y * W + x] : Infinity);
   }
-  return { find, flood };
+  return { find, flood, past: (hero, x, y) => find(hero, x, y, true) };
 })();
 
 // the hook: a map with phases asks PhasePath

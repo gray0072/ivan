@@ -45,7 +45,7 @@ Space and Enter press the safe default of a dialog and never spend anything.
 |---|---|---|---|
 | Your start stock | ×1.5 | ×1 | ×0.7 |
 | Neutral guards | ×0.7 | ×1 | ×1.25 |
-| The Regent's income and growth | ×0.6 | ×1 | ×1.5 |
+| The Regent's income and growth | ×0.6 | ×1 | ×1.5 (mission 2: ×1.4) |
 | First attack by his captains | after day 21 (an announced raid for a fee on day 12) | after day 16 | after day 8 |
 | Undo in battle | every turn | one per battle | none |
 

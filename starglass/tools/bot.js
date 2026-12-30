@@ -3,9 +3,10 @@
 
 // Starglass — the balance: the careful and the careless player (tools/botplayer.js) play whole missions on each difficulty.
 //   node starglass/tools/t.js starglass/tools/bot.js [--quick] [--mission t1] [--style careful] [--difficulty hard]
-//        [--from 1] [--seeds 20] [--days 90] [--rows] [--set "DIFFICULTY.hard.stock = 1"]
+//        [--from 1] [--seeds 20] [--days 90] [--rows] [--probe] [--set "DIFFICULTY.hard.stock = 1"]
 // Prints won %, the days of the wins (median and range), losses in gold, the level. Without --mission: m1 when it has things,
 // else the test mission. --quick: 6 seeds, stops at 55 s and says so. --set: code run before the games, to try a number.
+// --probe: also the ways of the wins, the tiles walked on ice and the spells cast (tools/bot-probe.js).
 // The whole table on 4 CPUs: tools/bot-table.js. Goals: spec/rules.md › Balance goals.
 
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; };
@@ -24,13 +25,14 @@ function table(rows) {
       (d.length ? mid(d) + ' (' + Math.min(...d) + '-' + Math.max(...d) + ')' : '-').padEnd(17), String(mid(a.map((r) => r.lost))).padStart(9), String(mid(a.map((r) => r.fights))).padStart(7), String(mid(a.map((r) => r.level))).padStart(5), String(a.filter((r) => r.over === 'time').length).padStart(7)].join(' '));
   }
   const errors = rows.flatMap((r) => r.errors);
+  if (rows.some((r) => r.probe)) out.push(...require('./bot-probe').text(rows.filter((r) => r.probe), STYLES, LEVELS));
   if (errors.length) out.push('ERRORS: ' + [...new Set(errors)].join('; '));
   return { text: out.join('\n'), failed: errors.length > 0 };
 }
 module.exports = { table, STYLES, LEVELS, GOAL, mid };
 
 if (require.main === module) {
-  const ctx = require('./testworld')(), play = require('./botplayer');
+  const ctx = require('./testworld')(), play = require('./botplayer'), probe = has('probe') ? require('./bot-probe')(ctx) : null;
   if (arg('set')) ctx.run(arg('set'));
   const quick = has('quick'), from = +arg('from', 1), seeds = +arg('seeds', quick ? 6 : 20), days = +arg('days', 90), t0 = Date.now();
   const mission = arg('mission', ctx.run('MISSIONS.m1 && MISSIONS.m1.things && MISSIONS.m1.start ? "m1" : "t1"'));
@@ -41,7 +43,9 @@ if (require.main === module) {
   let cut = false;
   for (let seed = from; seed < from + seeds && !cut; seed++) for (const style of styles) for (const difficulty of levels) {
     if (quick && Date.now() - t0 > 55000) { cut = true; break; }
+    if (probe) probe.start();
     const r = play(ctx, { mission, difficulty, seed, style, days });
+    if (probe) r.probe = probe.end();
     rows.push(r);
     if (has('rows') || only) console.log(JSON.stringify(r));
   }

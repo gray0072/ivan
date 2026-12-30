@@ -85,7 +85,8 @@ MISSIONS.m2 = {
     { k: 'tone', t: 'grey', at: [52, 27], r: [12, 13] }
   ],
   start: { hero: 'ilva', x: 9, y: 31, l: 0, castle: 'kettle' },
-  regent: { castles: ['paywater'], captains: [{ who: 'crane', x: 49, y: 32, l: 0 }], max: 3 },
+  // share: on Hard he gets × 1.4 here instead of × 1.5; with a working of his own from the first day 1.5 left nobody a chance
+  regent: { castles: ['paywater'], captains: [{ who: 'crane', x: 49, y: 32, l: 0 }], max: 3, share: { hard: 1.4 } },
   things: [
     { id: 'kettle', t: 'castle', style: 'observatory', name: 'Kettle Landing', x: 7, y: 30, owner: 'you', built: ['hall1', 'home1', 'home2', 'tavern', 'wall1'], garrison: [[1, 20], [2, 6]] },
     { id: 'paywater', t: 'castle', style: 'regency', name: 'Paywater', x: 52, y: 28, owner: 'regent', garrison: [[1, 55], [2, 28], [3, 18], [4, 6]] },
@@ -100,12 +101,13 @@ MISSIONS.m2 = {
     { id: 'p2', t: 'pile', res: 'gold', n: 500, x: 12, y: 42 },
     { id: 'p3', t: 'pile', res: 'stone', n: 5, x: 3, y: 33 },
     { id: 'c1', t: 'chest', x: 10, y: 54 },
-    // the watched ways: three bridges, two narrows
+    // the watched ways: three bridges, two narrows. The road is a day shorter and its High Toll strong, the Upper Bridge at the end
+    // of the hills is held by half as much: neither way is always the better one
     { id: 'gNear', t: 'guard', x: 14, y: 24, guard: [{ u: 'inkCrow', n: 10 }] },
     { id: 'gLow', t: 'guard', x: 20, y: 44, guard: [{ u: 'duskPage', n: 16 }] },
     { id: 'gMiddle', t: 'guard', x: 30, y: 36, guard: [{ u: 'shadowFencer', n: 9 }] },
-    { id: 'gHigh', t: 'guard', x: 44, y: 42, guard: [{ u: 'sealbearer', n: 14 }, { u: 'duskPage', n: 24 }] },
-    { id: 'gUpper', t: 'guard', x: 48, y: 18, guard: [{ u: 'sealbearer', n: 12 }, { u: 'shadowFencer', n: 10 }] },
+    { id: 'gHigh', t: 'guard', x: 44, y: 42, guard: [{ u: 'sealbearer', n: 22 }, { u: 'duskPage', n: 34 }] },
+    { id: 'gUpper', t: 'guard', x: 48, y: 18, guard: [{ u: 'sealbearer', n: 8 }, { u: 'shadowFencer', n: 5 }] },
     // the trade road
     { id: 'upperSock', t: 'village', name: 'Upper Sock', x: 26, y: 50 },
     { id: 'lowerSock', t: 'village', name: 'Lower Sock', x: 56, y: 49 },

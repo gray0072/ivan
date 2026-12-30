@@ -3,6 +3,8 @@
 // Starglass — the stocks of the two sides: income, prices, the market. Every refusal is { ok:false, why, params, go }.
 
 const Economy = {
+  // × the Regent's income, growth, start stock and piles: the difficulty's, or the mission's own for a level (regent.share in its map)
+  share(mission = G.mission, difficulty = G.difficulty) { const own = (MISSIONS[mission].regent || {}).share; return (own && own[difficulty]) || DIFFICULTY[difficulty].regent; },
   stock(side) { return G.sides[side].stock; },
   give(side, what, times = 1) { const s = this.stock(side); for (const r in what) s[r] = Math.max(0, Math.round((s[r] || 0) + what[r] * times)); },
   // what is missing for a price: { gold: 300 } or null
@@ -34,7 +36,8 @@ const Economy = {
     for (const c of G.castles) if (c.side === side) put('castle', c.id, 'gold', Castles.gold(c));
     for (const id in G.objects) { const o = G.objects[id]; if (o.t === 'mine' && o.owner === side) put('mine', id, o.res, this.mineGives(o)); }
     for (const h of G.heroes) if (h.side === side) put('hero', h.id, 'gold', Heroes.gold(h));
-    if (side === 'regent') { const k = DIFFICULTY[G.difficulty].regent * (((MISSIONS[G.mission].regent || {}).share || {})[G.difficulty] || 1); for (const r in total) total[r] = Math.round(total[r] * k * 100) / 100; }
+    // a map may also cut his income alone (regent.incomePart: two castles would give him too much)
+    if (side === 'regent') { const k = this.share() * (((MISSIONS[G.mission].regent || {}).incomePart || {})[G.difficulty] || 1); for (const r in total) total[r] = Math.round(total[r] * k * 100) / 100; }
     return { total, from };
   },
   // the Regent's part of a rare thing below one is kept for the next day (stock.rest)

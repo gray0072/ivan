@@ -123,7 +123,7 @@ MISSIONS.m3 = {
   start: { hero: 'ilva', x: 35, y: 13, l: 0, castle: 'northlight', stock: { gold: 9000, timber: 14, stone: 14, glass: 4, copper: 4, stardust: 4, frostsalt: 3 } },
   // both castles know the road between them; three captains hold two castles, so one is always on his way
   regent: {
-    max: 3, share: { easy: 1, medium: 0.62, hard: 0.38 },     // his part of the income of two castles: the rest goes into the road
+    max: 3, incomePart: { easy: 1, medium: 0.62, hard: 0.38 },     // his part of the income of two castles: the rest goes into the road
     stock: { gold: 3500, timber: 12, stone: 10, glass: 4, copper: 4, stardust: 4, frostsalt: 4 },
     captains: [{ who: 'rusk', x: 12, y: 40, l: 0 }, { who: 'crane', x: 58, y: 40, l: 0 }],
     chart: [[9, 38, 8], [17, 39, 4], [23, 39, 4], [29, 39, 4], [35, 39, 4], [41, 40, 4], [47, 40, 5], [53, 40, 4], [62, 41, 9]]

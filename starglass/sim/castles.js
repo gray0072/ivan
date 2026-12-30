@@ -11,7 +11,7 @@ const Castles = {
   growthRate(c) { return 1 + this.walls(c) * WALL_GROWTH + (c.built.lamp ? LAMP_GROWTH : 0); },
   growth(c, tier) {
     const u = Army.unitOf(c.side, tier);
-    return u ? Math.max(1, Math.round(UNITS[u].growth * this.growthRate(c) * (c.side === 'regent' ? DIFFICULTY[G.difficulty].regent : 1))) : 0;
+    return u ? Math.max(1, Math.round(UNITS[u].growth * this.growthRate(c) * (c.side === 'regent' ? Economy.share() : 1))) : 0;
   },
   // what can be hired here: [{ tier, unit, base, n, up }], the best creature of each home
   hirelings(c) {
