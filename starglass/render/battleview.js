@@ -18,7 +18,8 @@ const BattleView = (() => {
     auto: 'M12 8a4 4 0 1 0 .01 0zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2', end: 'M5 5l7 7-7 7zM13 5l7 7-7 7z', undo: 'M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3', flee: 'M14 4h5v16h-5M4 12h11M8 8l-4 4 4 4', fight: 'M5 12l5 5L20 7'
   };
   const icon = (k) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + ICON[k] + '"/></svg>';
-  const SQUASH = 0.641;             // height of a row of hexes over the width of a hex (the field is seen from above at a slant)
+  const SQUASH = [0.641, 0.78];     // height of a row of hexes over the width of a hex: as much as the screen has room for (the field is seen from above at a slant)
+  const TALL = 110, SOFTER = 0.62;  // a creature taller than TALL (in 1/100 of its size) grows only so much for the rest: a giant is the tallest, but hides nobody
   const TIME = { step: 150, fly: 85, strike: 460, shoot: 420, hit: 260, fall: 620, effect: 420, pause: 130 };   // ms at speed ×1
 
   let V = null;                     // the open battle: everything below lives in it
@@ -33,7 +34,7 @@ const BattleView = (() => {
     V = {
       B, onDone, root, cv: q('.field'), turns: q('.turns'), news: q('.news'), acts: q('.acts'), cast: q('.cast'), hint: q('.hint'), over: q('.over'),
       undo: opts.undo || 0, history: [], auto: false, speed: BATTLE_SPEEDS.includes(Settings.get('battleSpeed')) ? Settings.get('battleSpeed') : 1, skip: false,
-      actors: {}, fx: [], tweens: [], mode: null, pick: null, hover: null, waiting: null, busy: false, t0: performance.now(), raf: 0, bg: null, off: []
+      actors: {}, fx: [], tweens: [], mode: null, pick: null, hover: null, under: null, fore: null, plates: [], waiting: null, busy: false, t0: performance.now(), raf: 0, scene: null, off: []
     };
     for (const s of B.stacks) V.actors[s.id] = actor(s);
     listen();
@@ -48,12 +49,13 @@ const BattleView = (() => {
     cancelAnimationFrame(V.raf);
     for (const f of V.off) f();
     for (const id in V.actors) V.actors[id].cv.width = 0;
+    V.scene.free();
     V.root.innerHTML = ''; V.root.hidden = true; V.closed = true; V = null;
   }
   const human = (side) => V.B.sides[side].side === 'you';
   const mySide = () => (human('att') ? 'att' : 'def');
   // a creature on the screen: where it is drawn, how many it shows, its pose and its own small canvas
-  function actor(s) { const p = spot(s); return { id: s.id, x: p.x, y: p.y, n: s.n, gone: s.n <= 0, pose: 'idle', t: 0, since: 0, facing: s.side === 'att' ? 1 : -1, cv: document.createElement('canvas'), last: -1 }; }
+  function actor(s) { const p = spot(s); return { id: s.id, x: p.x, y: p.y, n: s.n, gone: s.n <= 0, pose: 'idle', t: 0, since: 0, facing: s.side === 'att' ? 1 : -1, cv: document.createElement('canvas'), last: -1, box: null, px: 0, py: 0 }; }
   // the middle of a stack in hexes: x in widths, y in rows
   function mid(h) { const p = Hex.at(h); return { x: p.q + 0.5 + (p.r & 1) * 0.5, y: p.r }; }
   function spot(s, h = s.h) { const c = Battle.cells(s, h).map(mid); return { x: c.reduce((v, p) => v + p.x, 0) / c.length, y: c[0].y }; }
@@ -62,34 +64,76 @@ const BattleView = (() => {
   function size() {
     const W = window.innerWidth, H = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1), small = H <= 480;
     const L = small ? 64 : 84, R = small ? 98 : 112;
-    const w = Math.min((W - L - R) / (FIELD_W + 0.7), (H - (small ? 4 : 30)) / (SQUASH * (FIELD_H - 1) + 2.35)), tall = SQUASH * w * (FIELD_H - 1);
-    V.W = W; V.H = H; V.dpr = dpr; V.w = w; V.small = small;
-    V.x0 = L + (W - L - R - w * (FIELD_W + 0.5)) / 2; V.y0 = H - w * 0.72 - tall - Math.max(0, (H - tall - w * 2.6) * 0.38);
+    const w = Math.min((W - L - R) / (FIELD_W + 0.7), (H - (small ? 4 : 30)) / (SQUASH[0] * (FIELD_H - 1) + 2.35));
+    const over = w * (small ? 1.2 : 1.6), below = w * (small ? 0.5 : 0.62), sq = clamp((H - over - below) / (w * (FIELD_H - 1)), SQUASH[0], SQUASH[1]), tall = sq * w * (FIELD_H - 1);
+    V.W = W; V.H = H; V.dpr = dpr; V.w = w; V.sq = sq; V.small = small;
+    V.x0 = L + (W - L - R - w * (FIELD_W + 0.5)) / 2; V.y0 = H - below - tall - Math.max(0, (H - tall - over - below) * 0.35);
     V.cv.width = Math.round(W * dpr); V.cv.height = Math.round(H * dpr);
-    V.bg = document.createElement('canvas'); V.bg.width = V.cv.width; V.bg.height = V.cv.height;
-    const c = V.bg.getContext('2d'); c.scale(dpr, dpr);
-    Battlefield.paint(c, W, H, V.B, w, V.y0, V.y0 + tall, { att: human('att'), def: human('def') });
-    for (const id in V.actors) V.actors[id].last = -1;
+    if (V.scene) V.scene.free();
+    V.scene = Battlefield.scene(V.B, { W, H, dpr, w, sq, x0: V.x0, yTop: V.y0, yBottom: V.y0 + tall, lit: { att: human('att'), def: human('def') } });
+    for (const id in V.actors) { V.actors[id].last = -1; V.actors[id].box = null; }
+    V.laid = '';
     V.turns.width = 0;
     if (V.pick) card();
   }
-  const X = (x) => V.x0 + x * V.w, Y = (y) => V.y0 + y * V.w * SQUASH;
+  const X = (x) => V.x0 + x * V.w, Y = (y) => V.y0 + y * V.w * V.sq;
   function hexPath(c, h, k = 1) {
-    const m = mid(h), x = X(m.x), y = Y(m.y), a = V.w * 0.5 * k, b = V.w * SQUASH * 0.667 * k;
+    const m = mid(h), x = X(m.x), y = Y(m.y), a = V.w * 0.5 * k, b = V.w * V.sq * 0.667 * k;
     c.beginPath(); c.moveTo(x, y - b); c.lineTo(x + a, y - b / 2); c.lineTo(x + a, y + b / 2); c.lineTo(x, y + b); c.lineTo(x - a, y + b / 2); c.lineTo(x - a, y - b / 2); c.closePath();
   }
-  const bodySize = (u) => V.w * (UNITS[u].wide ? 0.94 : 0.77) * (V.small ? 0.86 : 1);   // on a phone a little smaller: six stacks stand close
-  const ART = 3.1;                  // the side of a creature's small canvas in hex widths (wide ones reach over it a little: 1.15 more)
+  // the size of a creature: the side of 100 of its units. A tall one is drawn smaller, so that the one behind it stays in sight
+  function bodySize(u) { const h = UNIT_ART[u].h; return V.w * (UNITS[u].wide ? 0.94 : 0.8) * (V.small ? 0.94 : 1) * (h > TALL ? (TALL + (h - TALL) * SOFTER) / h : 1); }
+  const FOOT = 0.12;                // the feet stand so much below the middle of the hex, in widths
+  // the small canvas of a creature: how far it reaches from the feet, in widths of a hex. Poses that swing or fall need more room
+  function room(u, pose) {
+    const U = UNIT_ART[u], k = bodySize(u) / V.w / 100, wide = pose === 'idle' || pose === 'move' ? U.w * 0.8 + 45 : Math.max(U.w * 0.8 + 45, U.h * 1.2 + 25), up = U.h + (U.fly || 0) + (pose === 'idle' || pose === 'move' ? 34 : 70);
+    return { x: -wide * k, y: -up * k, w: 2 * wide * k, h: (up + (pose === 'fall' ? U.w * 0.5 + 14 : 34)) * k };
+  }
+  // the hand of the map over a creature: brush marks, light from the upper left, the air of the phase; then a thin rim that parts it from what is behind
+  const AIR = { dusk: 'rgba(72,64,142,.15)', dawn: 'rgba(214,136,140,.1)', noon: 'rgba(255,240,206,.06)', eclipse: 'rgba(42,36,108,.24)', under: 'rgba(40,58,132,.2)' };
+  let marksPic = null, scratch = null;
+  function brushed() {
+    if (marksPic) return marksPic;
+    marksPic = document.createElement('canvas'); marksPic.width = marksPic.height = 256; const c = marksPic.getContext('2d'); c.lineCap = 'round'; Brush.start(77);
+    for (let i = 0; i < 900; i++) { const x = Brush.rnd(-10, 256), y = Brush.rnd(-10, 256), a = 1.2 + Brush.rnd(-0.5, 0.5), l = Brush.rnd(6, 20); c.strokeStyle = Brush.css(Brush.rnd() < 0.5 ? Brush.WARM : Brush.NIGHT, Brush.rnd(0.03, 0.11)); c.lineWidth = Brush.rnd(3, 9); c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); }
+    return marksPic;
+  }
+  function finish(c, w, h, mine) {
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop';
+    const m = brushed(); c.drawImage(m, 0, 0, 256, Math.min(256, 256 * h / w), 0, 0, w, h);
+    const g = c.createLinearGradient(w * 0.2, h * 0.1, w * 0.75, h); g.addColorStop(0, 'rgba(255,238,206,.16)'); g.addColorStop(0.45, 'rgba(255,238,206,0)'); g.addColorStop(1, 'rgba(34,30,82,.34)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.fillStyle = AIR[V.B.terrain === 'under' ? 'under' : V.B.phase] || AIR.dusk; c.fillRect(0, 0, w, h);
+    if (!scratch) scratch = document.createElement('canvas'); if (scratch.width < w || scratch.height < h) { scratch.width = Math.max(w, scratch.width); scratch.height = Math.max(h, scratch.height); }
+    const q = scratch.getContext('2d'); q.globalCompositeOperation = 'copy'; q.drawImage(c.canvas, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = mine ? '#ffe3ae' : '#c3cbf2'; q.fillRect(0, 0, w, h);
+    const o = V.dpr * (V.small ? 1 : 1.3); c.globalCompositeOperation = 'destination-over'; c.globalAlpha = mine ? 0.5 : 0.45; for (const [x, y] of [[-o, 0], [o, 0], [0, -o], [0, o]]) c.drawImage(scratch, 0, 0, w, h, x, y, w, h);
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  }
+  // a still creature is drawn again about 11 times a second, never more than a few in one frame; one that moves on every frame
   function sprite(a, s, now) {
-    const every = a.pose === 'idle' ? 90 : 0;      // a still creature is drawn again about 11 times a second, one that moves on every frame
-    if (a.last >= 0 && every && now - a.last < every) return;
-    const k = Math.round(V.w * ART * V.dpr), cv = a.cv;
-    if (cv.width !== k) { cv.width = k; cv.height = k; }
-    const c = cv.getContext('2d');
-    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, k, k);
-    c.translate(k / 2, k * 0.9);
-    Art.unit(c, s.u, { pose: a.pose, t: a.pose === 'idle' || a.pose === 'move' ? (now - V.t0) / 1000 + s.slot * 0.7 : a.t, size: bodySize(s.u) * V.dpr, facing: a.facing });
+    const still = a.pose === 'idle';
+    if (a.last >= 0 && still && a.box && (now - a.last < 90 || V.drawn >= 2)) return;
+    if (still) V.drawn++;
+    const b = a.box = room(s.u, a.pose), w = Math.round(b.w * V.w * V.dpr), h = Math.round(b.h * V.w * V.dpr), cv = a.cv, c = cv.getContext('2d');
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } else { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); }
+    c.setTransform(1, 0, 0, 1, -b.x * V.w * V.dpr, -b.y * V.w * V.dpr);
+    Art.unit(c, s.u, { pose: a.pose, t: still || a.pose === 'move' ? (now - V.t0) / 1000 + s.slot * 0.7 : a.t, size: bodySize(s.u) * V.dpr, facing: a.facing, bare: true });
+    finish(c, w, h, human(s.side));
     a.last = now;
+  }
+  const paste = (c, a) => { const b = a.box; if (b) c.drawImage(a.cv, X(a.x) + b.x * V.w, Y(a.y) + (FOOT + b.y) * V.w, b.w * V.w, b.h * V.w); };
+  // soft round spots, painted once: the shade under a creature, light on the ground
+  const spots = {};
+  function spotPic(col) {
+    if (spots[col]) return spots[col];
+    const p = spots[col] = document.createElement('canvas'); p.width = p.height = 96; const c = p.getContext('2d'), g = c.createRadialGradient(48, 48, 0, 48, 48, 48);
+    g.addColorStop(0, 'rgba(' + col + ',1)'); g.addColorStop(0.55, 'rgba(' + col + ',.62)'); g.addColorStop(1, 'rgba(' + col + ',0)'); c.fillStyle = g; c.fillRect(0, 0, 96, 96); return p;
+  }
+  function soft(c, x, y, rx, ry, col, alpha) { c.globalAlpha = alpha; c.drawImage(spotPic(col), x - rx, y - ry, rx * 2, ry * 2); c.globalAlpha = 1; }
+  // where a stack stands: a pool of lamplight under the player's, a cold one with a red breath under the others, and the shade of the body
+  function stand(c, s, a) {
+    const U = UNIT_ART[s.u], k = bodySize(s.u) / 100, x = X(a.x), y = Y(a.y) + V.w * FOOT, f = a.pose === 'fall' ? 1 - a.t : 1, rx = Math.max(V.w * 0.56, U.w * k * 0.68), fly = U.fly ? 0.72 : 1;
+    if (human(s.side)) soft(c, x, y, rx * 1.25, rx * 0.62, '255,190,104', 0.62 * f); else { soft(c, x, y, rx * 1.25, rx * 0.62, '74,34,82', 0.36 * f); soft(c, x, y, rx, rx * 0.46, '186,62,78', 0.42 * f); }
+    soft(c, x + V.w * 0.04, y, U.w * k * 0.56 * fly, U.w * k * 0.17 * fly, '24,20,58', 0.62 * f);
   }
 
   function frame() {
@@ -98,55 +142,95 @@ const BattleView = (() => {
     const now = performance.now(), c = V.cv.getContext('2d');
     for (const t of V.tweens.slice()) { const k = V.skip ? 1 : clamp((now - t.from) / t.ms, 0, 1); t.fn(k); if (k >= 1) { V.tweens.splice(V.tweens.indexOf(t), 1); t.done(); } }
     if (!V) return;
-    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(V.bg, 0, 0); c.scale(V.dpr, V.dpr);
+    c.setTransform(1, 0, 0, 1, 0, 0); V.scene.draw(c, now); c.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+    const list = [], B = V.B, S = V.scene, lit = human('def'), live = B.stacks.filter((s) => !V.actors[s.id].gone), T = (now - V.t0) / 1000;
+    for (const s of live) stand(c, s, V.actors[s.id]);
     marks(c, now);
-    const list = [], plates = [], B = V.B, lit = human('def'), T = (now - V.t0) / 1000;
-    for (const o of B.obstacles) { const m = mid(o.h); list.push({ y: m.y, draw() { c.save(); c.translate(X(m.x), Y(m.y)); Battlefield.obstacle(c, B, o, V.w); c.restore(); } }); }
+    const stands = (x, y, fn) => list.push({ y, draw() { c.translate(X(x), Y(y)); fn(); c.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); } });
+    for (const o of B.obstacles) { const m = mid(o.h); stands(m.x, m.y, () => Battlefield.obstacle(c, S, B, o)); }
     if (B.castle) {
-      const C = V.castle || B.castle, col = BATTLE.wallColumn;
+      const C = V.castle || B.castle, col = BATTLE.wallColumn, x = col + 0.75;      // straight, between its even and its odd hexes
       for (let r = 0; r < FIELD_H; r++) {
-        const h = Hex.i(col, r), part = Battle.wallAt(B, h), m = mid(h), full = part === 'gate' ? BATTLE.gateHits[C.level] : BATTLE.wallHits[C.level], left = (part === 'gate' ? C.gate : C.walls[part]) / full;
+        const h = Hex.i(col, r), part = Battle.wallAt(B, h), full = part === 'gate' ? BATTLE.gateHits[C.level] : BATTLE.wallHits[C.level], left = (part === 'gate' ? C.gate : C.walls[part]) / full;
         const tower = left > 0 && BATTLE.turretRows[C.level].includes(r) && r !== BATTLE.gateRow;
-        list.push({ y: m.y + 0.02, draw() { c.save(); c.translate(X(m.x), Y(m.y)); if (part === 'gate') Battlefield.gate(c, V.w, left, lit); else if (tower) Battlefield.turret(c, V.w * 0.92, lit, T); else Battlefield.wall(c, V.w, r, left, lit); c.restore(); } });
+        stands(x, r, () => { if (part === 'gate') Battlefield.gate(c, S, left, lit); else { Battlefield.wall(c, S, r, left, lit, r === BATTLE.gateRow + 1); if (tower) Battlefield.turret(c, S, lit); } });
       }
     }
-    for (const s of B.stacks) {
-      const a = V.actors[s.id];
-      if (a.gone) continue;
-      sprite(a, s, now);
-      list.push({ y: a.y + (a.pose === 'strike' ? 0.05 : 0), draw() { const k = V.w * ART; c.drawImage(a.cv, X(a.x) - k / 2, Y(a.y) + V.w * 0.12 - k * 0.9, k, k); } });
-      plates.push(() => badge(c, s, a));
-    }
+    V.drawn = 0;
+    for (const s of live.slice().sort((p, q) => V.actors[p.id].last - V.actors[q.id].last)) sprite(V.actors[s.id], s, now);      // the one that waited longest first
+    for (const s of live) { const a = V.actors[s.id]; list.push({ y: a.y + 0.03 + (a.pose === 'strike' ? 0.05 : 0), draw() { paste(c, a); } }); }
     if (V.pick && V.pick.from !== undefined && V.pick.from !== V.pick.s.h && !V.busy) {      // where it would stand
-      const s = V.pick.s, p = spot(s, V.pick.from);
-      list.push({ y: p.y, draw() { c.save(); c.globalAlpha = 0.45; c.translate(X(p.x), Y(p.y) + V.w * 0.12); Art.unit(c, s.u, { t: T, size: bodySize(s.u), facing: V.actors[s.id].facing }); c.restore(); } });
+      const s = V.pick.s, p = spot(s, V.pick.from), a = V.actors[s.id];
+      list.push({ y: p.y, draw() { if (!a.box) return; c.globalAlpha = 0.5; paste(c, { cv: a.cv, box: a.box, x: p.x, y: p.y }); c.globalAlpha = 1; } });
     }
     list.sort((p, q) => p.y - q.y);
     for (const o of list) o.draw();
-    for (const f of plates) f();       // the counts last: nobody stands in front of them
+    // whom the player points at or asks about is seen whole, whoever stands in front
+    const act = V.waiting && V.waiting.s.id, first = V.pick && V.pick.target ? V.pick.target : V.hover || V.under || act;
+    if (first && V.actors[first] && !V.actors[first].gone && V.actors[first].box) paste(c, V.actors[first]);
+    place(live);
+    for (const s of live) badge(c, s, V.actors[s.id]);       // the counts last: nobody stands in front of them
+    if (V.pick && V.fore && !V.busy) chips(c);
     for (const f of V.fx) f(c, now);
     chain(now);
+    if (S.busy) S.work(V.tweens.length ? PAINT_MS_BUSY : PAINT_MS_IDLE);
   }
-  // the count of a stack: a small lantern plate at its feet, warm for the player, grey with a red edge for the Regent
+  // ── the counts: each lies at the feet of its own stack, moved aside where another count or another body is ──
+  function textWidth(text) { const w = V.widths || (V.widths = {}); if (w[text]) return w[text]; const c = V.cv.getContext('2d'); c.font = '700 100px system-ui, sans-serif'; return w[text] = c.measureText(text).width / 100; }
+  function place(live) {
+    const key = live.map((s) => { const a = V.actors[s.id]; return s.id + a.x.toFixed(2) + ',' + a.y.toFixed(2) + ':' + a.n; }).join() + V.w;
+    if (V.laid !== key) {
+      V.laid = key; const k = clamp(V.w / 80, 0.86, 1.1), w = V.w, boxes = live.map((s) => { const a = V.actors[s.id], U = UNIT_ART[s.u], z = bodySize(s.u) / 100, lift = (U.fly || 0) * z; return { id: s.id, s, x: X(a.x), y: Y(a.y) + w * FOOT, half: U.w * z * 0.4, top: U.h * z * 0.8 + lift, lift }; });
+      const done = []; V.plates = done;
+      for (const b of boxes.slice().sort((p, q) => q.y - p.y || p.x - q.x)) {
+        const size = 15 * k, pw = Math.max(24 * k, textWidth(fmtStack(V.actors[b.id].n)) * size + 12 * k), ph = 19 * k, out = b.s.side === 'att' ? -1 : 1; let best = null;
+        for (const [dx, dy, far] of [[0, 0.17, 0], [out * 0.2, 0.17, 0.05], [-out * 0.2, 0.17, 0.07], [out * 0.4, 0.12, 0.16], [-out * 0.4, 0.12, 0.2], [out * 0.5, -0.14, 0.34], [-out * 0.5, -0.14, 0.4], [out * 0.5, -0.4, 0.5], [-out * 0.5, -0.4, 0.56], [out * 0.42, -0.72, 0.66], [-out * 0.42, -0.72, 0.72], [out * 0.4, -1, 0.8], [-out * 0.4, -1, 0.86]]) {
+          const x = clamp(b.x + dx * w, V.small ? 78 : 92, V.W - (V.small ? 104 : 116)), y = Math.min(b.y + dy * w, V.H - ph / 2 - 7 * k); let cost = far;
+          for (const p of done) { const ox = (pw + p.w) / 2 + 2 - Math.abs(x - p.x), oy = (ph + p.h) / 2 + 2 - Math.abs(y - p.y); if (ox > 0 && oy > 0) cost += 3 + ox * oy / (pw * ph); }
+          for (const q of boxes) if (q !== b) {
+            const ox = Math.min(x + pw / 2, q.x + q.half) - Math.max(x - pw / 2, q.x - q.half), oy = Math.min(y + ph / 2, q.y - q.lift) - Math.max(y - ph / 2, q.y - q.top); if (ox > 0 && oy > 0) cost += (q.y > b.y ? 1.7 : 0.6) * ox * oy / (pw * ph);
+            if (Math.hypot(x - q.x, (y - q.y) * 1.3) < Math.hypot(x - b.x, (y - clamp(y, b.y - b.top * 0.9, b.y)) * 1.3) + w * 0.08) cost += 1.5;       // nearer to the feet of another than to its own body: one would read it as his
+          }
+          if (!best || cost < best.cost) best = { cost, dx: x - b.x, dy: y - b.y, x, y };
+        }
+        done.push({ id: b.id, x: best.x, y: best.y, w: pw, h: ph, dx: best.dx, dy: best.dy, size });
+      }
+    }
+    for (const p of V.plates) { const a = V.actors[p.id], q = a.set ? 0.25 : 1; a.px += (p.dx - a.px) * q; a.py += (p.dy - a.py) * q; a.set = true; a.plate = p; }
+  }
+  // the count of a stack: a small lantern plate, warm for the player, grey with a red edge for the Regent
   function badge(c, s, a) {
-    if (a.pose === 'fall') return;
-    const mine = human(s.side), text = fmtStack(a.n), k = clamp(V.w / 80, 0.72, 1.1), x = X(a.x) + (s.side === 'att' ? 1 : -1) * V.w * 0.24, y = Y(a.y) + V.w * 0.2;
-    c.font = '700 ' + Math.round(15 * k) + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    const w = Math.max(24 * k, c.measureText(text).width + 12 * k), h = 19 * k;
+    if (a.pose === 'fall' || !a.plate) return;
+    const mine = human(s.side), text = fmtStack(a.n), k = clamp(V.w / 80, 0.86, 1.1), x = X(a.x) + a.px, y = Y(a.y) + V.w * FOOT + a.py, w = a.plate.w, h = a.plate.h;
+    c.font = '700 ' + a.plate.size.toFixed(1) + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillStyle = mine ? '#f4d9a2' : '#394056'; c.strokeStyle = mine ? '#6b4a1e' : '#c3585c'; c.lineWidth = 1.5;
     c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, 6 * k); c.fill(); c.stroke();
     c.fillStyle = mine ? '#33230d' : '#f3e9d6'; c.fillText(text, x, y + 0.5);
     const f = s.fx, dots = [[f.mark, '#ffc76b'], [f.rime || f.static, '#9fdcff'], [f.frost, '#e8f8ff'], [f.dust, '#a493e6'], [f.windUp, '#e8a05c'], [f.burn, '#ff7a3c'], [f.whisper, '#c4a8f4'], [f.ward, '#fff0c0'], [f.blot, '#20223a'], [f.seal === V.B.round, '#c8474d'], [f.defend, '#9fd3a0'], [f.late, '#ffffff'], [f.glacierShield, '#5fa8d8'], [f.overwind, '#ff9a5c'], [f.loosenBolts, '#a58a78'], [f.mirrorWound, '#8f6fe0'], [f.sleep, '#4f4a9c']].filter((d) => d[0]);
     dots.forEach((d, i) => { c.fillStyle = d[1]; c.strokeStyle = 'rgba(19,26,43,0.9)'; c.lineWidth = 1; c.beginPath(); c.arc(x - w / 2 + 5 * k + i * 9 * k, y + h / 2 + 5 * k, 3.4 * k, 0, 7); c.fill(); c.stroke(); });
   }
+  // what the blow the player points at would take: a short number beside the count of the target, another beside his own for the answer
+  function chips(c) {
+    const f = V.fore, p = V.pick, k = clamp(V.w / 80, 0.92, 1.1), one = (id, x, col) => {
+      const a = V.actors[id]; if (!a || !a.plate || !x || x.fallMax === undefined) return;
+      const text = !x.fallMax ? '0' : '−' + (x.fallMin === x.fallMax ? fmtStack(x.fallMax) : fmtStack(x.fallMin) + '…' + fmtStack(x.fallMax)), size = 15 * k, w = textWidth(text) * size + 14 * k, h = 20 * k, at = X(a.x) + a.px, on = Y(a.y) + V.w * FOOT + a.py, side = (a.plate.w + w) / 2 + 1, rise = (a.plate.h + h) / 2 + 1;
+      // to the right of the count, else where it covers no other count
+      const free = ([i, j]) => i + w / 2 < V.W - (V.small ? 100 : 108) && i - w / 2 > (V.small ? 66 : 80) && j + h / 2 < V.H && !V.plates.some((q) => q.id !== id && Math.abs(q.x - i) < (q.w + w) / 2 && Math.abs(q.y - j) < (q.h + h) / 2);
+      const spots = [[at + side, on], [at - side, on], [at, on - rise], [at, on + rise]], [px, py] = spots.find(free) || spots[2];
+      c.fillStyle = col; c.strokeStyle = '#fff0d2'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(px - w / 2, py - h / 2, w, h, 7 * k); c.fill(); c.stroke();
+      c.font = '700 ' + size.toFixed(1) + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff6e4'; c.fillText(text, px, py + 0.5);
+    };
+    one(p.target, f, '#a5323c'); if (p.a.t === 'strike' && f.answer) one(p.s.id, f.answer, '#7d4a24');
+  }
   // the ground under the stacks: a soft glow where the active one can go, rings under targets
   function marks(c, now) {
     const s = V.waiting && V.waiting.s, beat = 0.5 + 0.5 * Math.sin(now / 420);
-    const disc = (h, col, alpha, k = 1) => { const m = mid(h), x = X(m.x), y = Y(m.y), r = V.w * 0.62 * k; c.save(); c.translate(x, y); c.scale(1, SQUASH * 1.1); const g = c.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, 'rgba(' + col + ',' + alpha + ')'); g.addColorStop(0.7, 'rgba(' + col + ',' + alpha * 0.55 + ')'); g.addColorStop(1, 'rgba(' + col + ',0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.restore(); };
-    const ring = (st, col, alpha, w = 2.5) => { const p = spot(st); c.strokeStyle = 'rgba(' + col + ',' + alpha + ')'; c.lineWidth = w; c.beginPath(); c.ellipse(X(p.x), Y(p.y) + V.w * 0.04, V.w * (UNITS[st.u].wide ? 0.98 : 0.5), V.w * 0.33, 0, 0, 7); c.stroke(); };
+    const disc = (h, col, alpha, k = 1) => { const m = mid(h), r = V.w * 0.62 * k; soft(c, X(m.x), Y(m.y), r, r * V.sq * 1.1, col, alpha); };
+    const ring = (st, col, alpha, w = 2.5) => { const p = spot(st); c.strokeStyle = 'rgba(' + col + ',' + alpha + ')'; c.lineWidth = w; c.beginPath(); c.ellipse(X(p.x), Y(p.y) + V.w * 0.08, V.w * (UNITS[st.u].wide ? 0.98 : 0.54), V.w * 0.34, 0, 0, 7); c.stroke(); };
+    const asked = V.hover && Battle.byId(V.B, V.hover); if (asked && asked.n > 0) ring(asked, '255,255,255', 0.9, 3);
     if (V.deploying) { for (const h of V.deploying.hexes) disc(h, '255,205,130', 0.3); if (V.deploying.s) ring(V.deploying.s, '255,215,140', 0.95, 3); return; }
     if (!s) { const act = Battle.active(V.B); if (act && !V.busy) ring(act, '255,225,170', 0.5); return; }
-    if (!V.mode) c.drawImage(pool(V.waiting), 0, 0, V.W, V.H);
+    if (!V.mode) { const p = pool(V.waiting); if (p.w) c.drawImage(p, p.x, p.y, p.w, p.h); }
     ring(s, '255,215,140', 0.6 + 0.4 * beat, 3);
     for (const id of V.waiting.targets()) ring(Battle.byId(V.B, id), V.mode && !V.mode.foe ? '150,235,170' : '255,120,96', 0.55 + 0.3 * beat);
     if (V.pick) {
@@ -159,15 +243,19 @@ const BattleView = (() => {
   // a small spark in the middle of each hex to count them by
   function pool(w) {
     if (w.pool && w.poolW === V.W + V.w) return w.pool;
-    const k = 1 / Math.max(4, V.w * 0.13), a = document.createElement('canvas'), b = document.createElement('canvas');
-    a.width = Math.ceil(V.W * k); a.height = Math.ceil(V.H * k);
-    let c = a.getContext('2d'); c.setTransform(a.width / V.W, 0, 0, a.height / V.H, 0, 0); c.fillStyle = 'rgb(255,214,150)';
+    // only the part of the screen it covers is kept: a smaller picture to lay over every frame
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let h = 0; h < Hex.N; h++) if (w.R.d[h] > 0) { const m = mid(h); x0 = Math.min(x0, X(m.x)); x1 = Math.max(x1, X(m.x)); y0 = Math.min(y0, Y(m.y)); y1 = Math.max(y1, Y(m.y)); }
+    const b = document.createElement('canvas'); w.poolW = V.W + V.w; w.pool = b; if (x1 < x0) { b.w = 0; return b; }
+    x0 -= V.w; y0 -= V.w; const W = x1 + V.w - x0, H = y1 + V.w - y0, k = 1 / Math.max(5, V.w * 0.2), a = document.createElement('canvas');
+    a.width = Math.ceil(W * k); a.height = Math.ceil(H * k);
+    let c = a.getContext('2d'); c.setTransform(a.width / W, 0, 0, a.height / H, -x0 * a.width / W, -y0 * a.height / H); c.fillStyle = 'rgb(255,214,150)';
     for (let h = 0; h < Hex.N; h++) if (w.R.d[h] > 0) { hexPath(c, h, 1.04); c.fill(); }
-    b.width = Math.round(V.W * V.dpr); b.height = Math.round(V.H * V.dpr); c = b.getContext('2d'); c.imageSmoothingQuality = 'high';
-    c.globalAlpha = 0.3; c.drawImage(a, 0, 0, b.width, b.height); c.globalAlpha = 0.75; c.scale(V.dpr, V.dpr); c.fillStyle = '#fff3d6';
-    for (let h = 0; h < Hex.N; h++) if (w.R.d[h] > 0) { const m = mid(h); c.beginPath(); c.ellipse(X(m.x), Y(m.y), V.w * 0.032, V.w * 0.022, 0, 0, 7); c.fill(); }
-    w.poolW = V.W + V.w;
-    return w.pool = b;
+    const blur = document.createElement('canvas'); blur.width = Math.ceil(a.width * 0.42); blur.height = Math.ceil(a.height * 0.42); c = blur.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(a, 0, 0, blur.width, blur.height); c = a.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingQuality = 'high'; c.globalCompositeOperation = 'copy'; c.drawImage(blur, 0, 0, a.width, a.height);
+    b.width = Math.round(W * V.dpr); b.height = Math.round(H * V.dpr); c = b.getContext('2d'); c.imageSmoothingQuality = 'high';
+    c.globalAlpha = 0.34; c.drawImage(a, 0, 0, b.width, b.height); c.globalAlpha = 0.8; c.setTransform(V.dpr, 0, 0, V.dpr, -x0 * V.dpr, -y0 * V.dpr); c.fillStyle = '#fff3d6';
+    for (let h = 0; h < Hex.N; h++) if (w.R.d[h] > 0) { const m = mid(h); c.beginPath(); c.ellipse(X(m.x), Y(m.y), V.w * 0.032, V.w * 0.024, 0, 0, 7); c.fill(); }
+    b.x = x0; b.y = y0; b.w = W; b.h = H;
+    return b;
   }
   // the order of turns: portraits on a string of lamps
   const faces = {};
@@ -205,7 +293,7 @@ const BattleView = (() => {
       const k = (now - t0) / ms;
       if (k >= 1) { V.fx.splice(V.fx.indexOf(f), 1); return; }
       c.globalAlpha = k < 0.7 ? 1 : (1 - k) / 0.3; c.font = '700 ' + Math.round(clamp(V.w * 0.25, 14, 22)) + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 4; c.strokeStyle = 'rgba(19,26,43,0.85)'; c.fillStyle = col;
-      const y = Y(a.y) - V.w * (1.05 + 0.5 * k + lane * 0.27), x = clamp(X(a.x), 90, V.W - 90); c.strokeText(text, x, y); c.fillText(text, x, y); c.globalAlpha = 1;
+      const y = Y(a.y) - V.w * (1.05 + 0.5 * k) - lane * Math.max(V.w * 0.3, 18), x = clamp(X(a.x), 90, V.W - 90); c.strokeText(text, x, y); c.fillText(text, x, y); c.globalAlpha = 1;
     };
     V.fx.push(f);
   }
@@ -254,7 +342,7 @@ const BattleView = (() => {
           const jump = e.fly || e.pushed || e.back, legs = jump ? [[pts[0], pts[pts.length - 1]]] : pts.slice(1).map((p, j) => [pts[j], p]);
           if (!e.pushed && !e.back) a.pose = 'move';
           for (const [p, q] of legs) {
-            const d = Math.hypot(q.x - p.x, (q.y - p.y) * SQUASH);
+            const d = Math.hypot(q.x - p.x, (q.y - p.y) * V.sq);
             if (!e.pushed && !e.back && Math.abs(q.x - p.x) > 0.3) a.facing = q.x > p.x ? 1 : -1;
             await tween(jump ? Math.max(170, TIME.fly * d) : TIME.step, (k) => { a.x = lerp(p.x, q.x, k); a.y = lerp(p.y, q.y, k); });
             if (V !== me) return;
@@ -349,15 +437,27 @@ const BattleView = (() => {
   // ── what the player points at ──
   function hexAt(x, y) {
     let best = -1, d = 1e9;
-    for (let h = 0; h < Hex.N; h++) { const m = mid(h), dx = (x - X(m.x)) / V.w, dy = (y - Y(m.y)) / V.w / SQUASH * 0.87, k = dx * dx + dy * dy; if (k < d) { d = k; best = h; } }
+    for (let h = 0; h < Hex.N; h++) { const m = mid(h), dx = (x - X(m.x)) / V.w, dy = (y - Y(m.y)) / V.w / V.sq * 0.87, k = dx * dx + dy * dy; if (k < d) { d = k; best = h; } }
     return d < 0.42 ? best : -1;
   }
-  // the stack under the point: the one that stands on the hex, else the one whose body is there
+  // the outline of a creature as it stands, small, once for each: what the eye sees is what a tap hits
+  const shapes = {};
+  function shape(u) {
+    const key = u + V.small; if (shapes[key]) return shapes[key];
+    const b = room(u, 'idle'), w = 64, h = Math.round(64 * b.h / b.w), cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d', { willReadFrequently: true });
+    c.translate(-b.x * w / b.w, -b.y * w / b.w); Art.unit(c, u, { t: 0.5, size: bodySize(u) / V.w * w / b.w, facing: 1, bare: true });
+    const d = c.getImageData(0, 0, w, h).data, on = new Uint8Array(w * h); for (let i = 0; i < on.length; i++) on[i] = d[i * 4 + 3] > 130 ? 1 : 0;
+    return shapes[key] = { b, w, h, on };
+  }
+  function touches(s, x, y) { const a = V.actors[s.id], S = shape(s.u), k = S.w / S.b.w / V.w, i = Math.floor((a.facing * (x - X(a.x)) - S.b.x * V.w) * k), j = Math.floor((y - Y(a.y) - (FOOT + S.b.y) * V.w) * k); return i >= 0 && j >= 0 && i < S.w && j < S.h && !!S.on[j * S.w + i]; }
+  // the stack under the point: its count, else the body one sees there (the front one first), else whoever stands on the hex, else a body a finger's edge away
   function stackAt(x, y, h) {
-    const live = Battle.alive(V.B), on = live.find((s) => h >= 0 && Battle.cells(s).includes(h));
-    if (on) return on;
-    const hits = live.filter((s) => { const a = V.actors[s.id], U = UNIT_ART[s.u], k = V.w * 0.77 / 100, top = Y(a.y) - (U.h + (U.fly || 0) * 0.6) * k * 0.82; return Math.abs(x - X(a.x)) < V.w * (UNITS[s.u].wide ? 0.8 : 0.3) && y > top && y < Y(a.y); });
-    return hits.sort((p, q) => V.actors[q.id].y - V.actors[p.id].y)[0] || null;
+    const live = Battle.alive(V.B).filter((s) => !V.actors[s.id].gone), by = (l) => l.sort((p, q) => V.actors[q.id].y - V.actors[p.id].y)[0];
+    const plate = live.find((s) => { const a = V.actors[s.id], p = a.plate; return p && Math.abs(x - X(a.x) - a.px) < p.w / 2 + 3 && Math.abs(y - Y(a.y) - V.w * FOOT - a.py) < p.h / 2 + 3; });
+    if (plate) return plate;
+    const first = V.waiting && V.under && live.find((s) => s.id === V.under); if (first && touches(first, x, y)) return first;      // it is drawn over the others now
+    const seen = by(live.filter((s) => touches(s, x, y))); if (seen) return seen;
+    return live.find((s) => h >= 0 && Battle.cells(s).includes(h)) || by(live.filter((s) => [[-8, 0], [8, 0], [0, -8], [0, 8]].some(([i, j]) => touches(s, x + i, y + j)))) || null;
   }
   // what a tap at the point would mean: { a: the action, s, target?, from?, sides? } or null
   function meaning(x, y) {
@@ -369,12 +469,14 @@ const BattleView = (() => {
     if (t && t.side !== s.side) {
       if (w.shoot) return { s, target: t.id, a: { t: 'shoot', target: t.id } };
       const sides = w.places[t.id]; if (!sides) return { s, far: t.id };
-      const c = V.actors[t.id], ang = Math.atan2((y + V.w * 0.25 - Y(c.y)) / SQUASH, x - X(c.x));
+      const c = V.actors[t.id], ang = Math.atan2((y + V.w * 0.25 - Y(c.y)) / V.sq, x - X(c.x));
       let best = sides[0], most = -9;
       for (const q of sides) { const p = spot(s, q), g = Math.atan2(p.y - c.y, p.x - c.x), v = Math.cos(g - ang) - 0.002 * w.R.d[q]; if (v > most) { most = v; best = q; } }
       return strikeFrom(s, t.id, best, sides);
     }
-    if (h >= 0 && w.R.d[h] > 0 && !t) return { s, from: h, a: { t: 'move', to: Hex.at(h) } };
+    // a place to go: free ground, or the spark in the middle of a hex that a friend in front half covers
+    const spark = h >= 0 && w.R.d[h] > 0 && (!t || (Math.abs(x - X(mid(h).x)) < V.w * 0.26 && Math.abs(y - Y(mid(h).y)) < V.w * 0.2));
+    if (spark) return { s, from: h, a: { t: 'move', to: Hex.at(h) } };
     // a wide creature may be led to the place by its other half
     if (h >= 0 && !t && UNITS[s.u].wide) for (const m of Hex.near(h)) if (w.R.d[m] > 0 && Battle.cells(s, m).includes(h)) return { s, from: m, a: { t: 'move', to: Hex.at(m) } };
     return null;
@@ -403,9 +505,10 @@ const BattleView = (() => {
   const range = (a, b) => (a === b ? fmtNum(a) : fmtNum(a) + '–' + fmtNum(b));
   function card() {
     const p = V.pick, el = V.cast;
-    if (!p || !p.target) { el.hidden = true; return; }
+    V.fore = null; if (!p || !p.target) { el.hidden = true; return; }
     const B = V.B, f = Battle.forecast(B, p.a), t = Battle.byId(B, p.target);
     if (!f) { el.hidden = true; return; }
+    V.fore = f;
     let html = '<div class="who">' + esc(p.a.t === 'spell' ? tr(SPELLS[p.a.id].name) : p.a.t === 'ability' ? tr(ABILITIES[p.a.id].name) : tr(UNITS[p.s.u].name)) + ' · ' + esc(tr(UNITS[t.u].name)) + ' ×' + fmtStack(t.n) + '</div>';
     if (f.max !== undefined) {
       html += '<div class="hit">' + esc(tr('{n} damage', { n: range(f.min, f.max) })) + '</div><div>' + esc(f.fallMax ? tr('{n} will fall', { n: range(f.fallMin, f.fallMax) }) : tr('Nobody will fall')) + '</div>';
@@ -429,9 +532,15 @@ const BattleView = (() => {
       el.style.left = best.x + 'px'; el.style.top = best.y + 'px';
       return;
     }
-    // beside the target, on the side away from the one who strikes, never over the buttons or the chain
-    const x = right ? X(a.x) + V.w * 0.75 : X(a.x) - V.w * 0.75 - w;
-    el.style.left = clamp(x, 80, V.W - w - 112) + 'px'; el.style.top = clamp(Y(a.y) - V.w * 1.5, 36, V.H - h - 8) + 'px';
+    // near the target, where it hides the fewest stacks, never the two who fight and the place of the blow, the buttons or the chain
+    const stay = p.from !== undefined && p.from !== p.s.h ? spot(p.s, p.from) : null, bodies = B.stacks.filter((s) => !V.actors[s.id].gone).map((s) => { const q = V.actors[s.id], U = UNIT_ART[s.u], z = bodySize(s.u) / 100; return { x: q.x, y: q.y, half: U.w * z * 0.45, top: (U.h + (U.fly || 0)) * z * 0.9, k: s === t ? 9 : s === p.s ? 5 : 1 }; });
+    if (stay) bodies.push({ ...bodies[0], x: stay.x, y: stay.y, half: V.w * 0.4, top: V.w * 1.2, k: 2 });
+    let best = null; for (const [d, side] of [[0.85, right], [0.85, !right], [1.7, right], [1.7, !right], [2.8, right], [2.8, !right]]) for (const up of [1.5, 2.6, 0.5, -0.4, 3.6]) {
+      const x = clamp(side ? X(a.x) + V.w * d : X(a.x) - V.w * d - w, 80, V.W - w - 112), y = clamp(Y(a.y) - V.w * up, 60, V.H - h - 8); let cost = Math.hypot(x + w / 2 - X(a.x), (y + h / 2 - Y(a.y) + V.w * 0.6) * 1.2) / V.w * 0.16;
+      for (const q of bodies) { const ox = Math.min(x + w, X(q.x) + q.half) - Math.max(x, X(q.x) - q.half), oy = Math.min(y + h, Y(q.y) + V.w * 0.42) - Math.max(y, Y(q.y) - q.top); if (ox > 0 && oy > 0) cost += q.k * (0.35 + ox * oy / (2 * q.half * q.top)); }
+      if (!best || cost < best.cost) best = { cost, x, y };
+    }
+    el.style.left = best.x + 'px'; el.style.top = best.y + 'px';
   }
   function spellText(id, side) { const S = SPELLS[id]; return tr(S.text, { n: Battle.spellPower(V.B, side, id), rounds: S.rounds }); }
 
@@ -535,11 +644,12 @@ const BattleView = (() => {
     });
     on(V.cv, 'pointermove', (e) => {
       if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 14) clearTimeout(timer);
+      if (e.pointerType === 'mouse') { const s = V.busy ? null : stackAt(e.clientX, e.clientY, hexAt(e.clientX, e.clientY)); V.under = s ? s.id : null; }
       if (e.pointerType === 'mouse' && V.waiting) { const p = meaning(e.clientX, e.clientY); show(p && p.a ? p : null, false); V.cv.style.cursor = p && p.a ? 'pointer' : 'default'; }
     });
     on(V.cv, 'pointerup', (e) => { clearTimeout(timer); const d = down; down = null; if (d && !d.long && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 14) tap(e.clientX, e.clientY, d.touch); });
     on(V.cv, 'pointercancel', () => { clearTimeout(timer); down = null; });
-    on(V.cv, 'pointerleave', (e) => { if (e.pointerType === 'mouse') show(null, false); });
+    on(V.cv, 'pointerleave', (e) => { if (e.pointerType === 'mouse') { V.under = null; show(null, false); } });
     on(V.cv, 'contextmenu', (e) => { e.preventDefault(); const s = stackAt(e.clientX, e.clientY, hexAt(e.clientX, e.clientY)); if (s) about(s); });
     on(V.turns, 'pointermove', (e) => { const x = V.chain && V.chain[Math.floor(e.offsetY / V.chainRow)]; V.hover = x ? x.id : null; });
     on(V.turns, 'pointerleave', () => { V.hover = null; });
@@ -558,6 +668,8 @@ const BattleView = (() => {
       for (const k of ['cv', 'turns']) { const n = V[k].cloneNode(false); V[k].replaceWith(n); V[k] = n; }
       listen();
     }
+    marksPic = scratch = null; for (const l of [spots, faces]) for (const k in l) delete l[k];
+    V.chainKey = null; if (V.waiting) V.waiting.pool = null;
     for (const id in V.actors) { V.actors[id].cv = document.createElement('canvas'); V.actors[id].last = -1; }
     size(); frame();
   }

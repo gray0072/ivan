@@ -15,7 +15,13 @@ The owner disliked the visible squares of `kingdoms-of-life`. The logic has a gr
 Check: `tools/checks/grid.js` (the ground) and `tools/grid-shot.js` (the full picture, in the browser) measure edges in a rendered map at multiples of the tile against other offsets, the ratio must stay ≤ 1.05. And a fresh pair of eyes says "I see no squares".
 
 ## Battle
-Hexes almost invisible; only reachable hexes get a soft glow, targets a ring. The ground is the terrain of the map place. Creatures 1.5–2.5 hexes tall, idle movement, a strike, a hit, a fall; count badge below.
+Read at a glance: who stands where, how many, what my blow would do.
+1. **The ground is painted by the painter of the map:** the terrain of the place, patches of its neighbour, a road, the light of the phase, soot on the Regent's side, small lamps on the player's. Nothing shows a hex while nothing is chosen; then the places in reach are one soft pool of light with a spark in the middle of each, targets get a ring.
+2. **Nobody hides anybody:** the rows stand as far apart as the screen allows, tall creatures are drawn smaller than their numbers say (a giant is still the tallest), every stack stands in a pool of light of its side (warm: the player's, dim red: the others'). Whoever is pointed at, asked about or on turn is drawn over the others.
+3. **The count** lies at the feet of its own stack and moves aside from other counts and bodies.
+4. **A tap hits what the eye sees:** the count, then the body by its outline, then the hex.
+5. **Before the blow:** a card with damage, losses and the answer, and the same losses as a short number beside the counts of both.
+6. Creatures: soft thin lines, brush marks and one light like the map, idle movement, a strike, a hit, a fall. On stones, trunks and walls lies what lies on the ground there: snow, moss, rime or nothing.
 
 ## Drawing
 All art is code (Canvas 2D, SVG): `art/`. Creatures are built from parts with a pose (`art/units/*.js`), drawn to a cache per zoom.

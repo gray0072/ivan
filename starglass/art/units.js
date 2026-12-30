@@ -27,7 +27,7 @@ const UnitBrush = (() => {
     tones.set(key, v);
     return v;
   }
-  // a painted part: the shadow colour, the lit colour moved towards the light, a thin dark line
+  // a painted part: the shadow colour, the lit colour moved towards the light, a thin soft line
   function part(d, col, o = {}) {
     const p = typeof d === 'string' ? P(d) : d, e = o.edge === undefined ? 5 : o.edge;
     c.fillStyle = tone(col, -(o.dark || 0.38)); c.fill(p);
@@ -35,11 +35,11 @@ const UnitBrush = (() => {
     c.translate(lx * e, -e * 0.8); c.fillStyle = col; c.fill(p);
     if (o.top) { c.translate(lx * e * 1.6, -e * 1.5); c.fillStyle = tone(col, o.top); c.fill(p); }
     c.restore();
-    if (o.line !== 0) { c.strokeStyle = tone(col, -0.72); c.lineWidth = o.line || 1.8; c.lineJoin = 'round'; c.stroke(p); }
+    if (o.line !== 0) { const g = c.globalAlpha; c.globalAlpha = g * 0.82; c.strokeStyle = tone(col, -0.6); c.lineWidth = (o.line || 1.8) * 0.78; c.lineJoin = 'round'; c.stroke(p); c.globalAlpha = g; }      // a soft line: the map is painted, not inked
   }
   const flat = (d, col, alpha = 1) => { const g = c.globalAlpha; c.globalAlpha = g * alpha; c.fillStyle = col; c.fill(typeof d === 'string' ? P(d) : d); c.globalAlpha = g; };
   const line = (d, col, w = 2, alpha = 1) => { const g = c.globalAlpha; c.globalAlpha = g * alpha; c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.stroke(typeof d === 'string' ? P(d) : d); c.globalAlpha = g; };
-  function ring(x, y, r, col, w = 3) { c.beginPath(); c.arc(x, y, r, 0, 7); c.strokeStyle = tone(col, -0.72); c.lineWidth = w + 2.4; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke(); }
+  function ring(x, y, r, col, w = 3) { c.beginPath(); c.arc(x, y, r, 0, 7); c.strokeStyle = tone(col, -0.6); c.lineWidth = w + 1.9; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke(); }
   function ball(x, y, r, col, o) { const p = new Path2D(); p.ellipse(x, y, r, (o && o.ry) || r, 0, 0, 7); part(p, col, Object.assign({ edge: r * 0.3 }, o)); }
   // a bar between two points, thick w1 at the first end and w2 at the other
   function limb(x1, y1, x2, y2, w1, col, w2 = w1, o) {

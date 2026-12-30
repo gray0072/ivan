@@ -50,6 +50,6 @@ body:has(#battle:not([hidden])) #toasts { visibility: hidden; }   /* the battle 
   #battle { --side: 84px; --row: 40px; }
   #battle .acts { gap: 4px; } #battle .acts svg { width: 18px; height: 18px; } #battle .acts button { font-size: 11px; padding: 2px 4px; }
   #battle .turns { width: 56px; } #battle .news { font-size: 12.5px; padding: 2px 12px; }
-  #battle .cast { min-width: 160px; max-width: 250px; font-size: 12px; padding: 6px 10px; } #battle .cast .hit { font-size: 16px; }
+  #battle .cast { min-width: 160px; max-width: 262px; font-size: 13px; line-height: 1.25; padding: 5px 10px; } #battle .cast .hit { font-size: 17px; }
   #battle .panel { padding: 10px 14px; } #battle .panel h2 { font-size: 17px; margin-bottom: 4px; } #battle .spells { gap: 6px; } #battle .spells button { padding: 5px 10px; font-size: 13px; }
 }
