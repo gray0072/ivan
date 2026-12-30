@@ -14,6 +14,7 @@
 const Hints = (() => {
   const CHECK = 0.2;                     // s between two looks at the conditions
   const RICH = 3, RICH_WAIT = 20, CALL_AGAIN = 30;      // posts; s with parts for so many and nothing built; s
+  const CURE_READ = 8;                   // doses: then the hint makes room for the counter of the doses
   const picked = () => !!Bar.picked;
   const walking = (n = 1, x = 8.7) => S.zombies.filter((z) => !zombieOut(z) && z.x < x).length >= n;
   const has = (kind) => S.zombies.some((z) => z.kind === kind && !zombieOut(z) && z.x < 8.8 && (z.boss || zombieVisible(z)));
@@ -70,7 +71,7 @@ const Hints = (() => {
     { id: 'bell', from: 26, to: 28, when: () => ready('head') && walking(9), text: () => tr('The bell makes every zombie step back: keep it for a bad moment'), art: 'head', look: () => (picked() ? null : 'head'), done: ['teacher', (d) => d.id === 'head'] },
     { id: 'supplies', from: 28, to: 28, when: () => S.phase === 'ready' && S.supplies.length > 1, text: () => tr('The next boxes come after waves {a} and {b}: no wave and no zombie pays today', { a: S.supplies[0].after, b: S.supplies[1].after }), art: 'parts', done: null },
     { id: 'balloons', from: 30, to: 30, when: () => has('mayor') && S.boss && S.boss.phase === 1, text: () => tr('His balloons stop straight shots: a stone pops one at once'), art: 'mayor', tip: () => at(S.boss), done: ['bossPart'] },
-    { id: 'cure', from: 30, to: 30, stay: true, when: () => S.curing, text: () => tr('Tap everybody: every stone is a dose. The town needs {n}', { n: ZOMBIES.mayor.doses }), art: 'vaccine', tip: () => at(S.boss), done: ['dose', (d) => d.left <= ZOMBIES.mayor.doses / 2] }
+    { id: 'cure', from: 30, to: 30, stay: true, when: () => S.curing, text: () => tr('Tap everybody: every stone is a dose. The town needs {n}', { n: ZOMBIES.mayor.doses }), art: 'vaccine', tip: () => at(S.boss), done: ['dose', (d) => d.left <= ZOMBIES.mayor.doses - CURE_READ] }
   ];
   let wait = 0, shown = null;
   const seen = (h) => Prefs.progress.hints[h.id];
@@ -80,7 +81,7 @@ const Hints = (() => {
   for (const h of LIST) if (h.done) GameEvents.on(h.done[0], (d) => { if (S && S.day >= h.from && !seen(h) && (!h.done[1] || h.done[1](d)) && (h.id !== 'call' || S.wave > 1)) did(h.id); });
 
   // every dose counts for the town, whoever gets it
-  GameEvents.on('cured', () => { if (S && S.curing && S.boss && S.boss.hp <= ZOMBIES.mayor.doses / 2) did('cure'); });
+  GameEvents.on('cured', () => { if (S && S.curing && S.boss && S.boss.hp <= ZOMBIES.mayor.doses - CURE_READ) did('cure'); });
 
   function point(h) {
     const id = h && h.look ? h.look() : null, was = document.querySelector('#bar .look'), n = id ? Bar.node(id) : null;

@@ -53,7 +53,7 @@ const Advice = (() => {
     const list = LINES[kind];
     if (!list) return '';
     const can = list.map(([ids, line]) => [ids.split(' '), line]).filter(([ids]) => ids.every((id) => canHave(id, day))), l = (took && can.find(([ids]) => ids.every((id) => id === STONE || took.includes(id)))) || can[0];
-    return l ? l[1]() : '';
+    return l ? l[1]().replace(/([^.!?])$/, '$1.') : '';     // some lines are hints too, and a hint has no full stop
   }
   // what a boss does to the day when it gets in; guest: day 29, it takes only some lives
   const isGuest = (kind, day) => DAYS[day].waves.some((w) => w.some((g) => g.kind === kind && g.guest));

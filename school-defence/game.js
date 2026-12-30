@@ -137,7 +137,7 @@ GameEvents.on('bossPart', (d) => { if (d.part === 2) Notify.banner(tr('The float
 GameEvents.on('dawn', () => { Notify.clear(); Notify.banner(tr('Dawn! The vaccine is here!'), { kind: 'cure', art: 'vaccine', sub: tr('Every stone is a dose now'), key: 'dawn' }); });
 // with others in the yard "cleared" would sound like "safe": then only the parts at the counter
 GameEvents.on('waveClear', (d) => {
-  if (!d.bonus || S.curing) return;
+  if (!d.bonus || S.curing || S.result) return;
   Hud.plus(d.bonus);
   if (!S.zombies.some((z) => !zombieOut(z)) && !S.queue.length) Notify.banner(tr('Wave cleared: +{n} parts', { n: d.bonus }), { kind: 'good', key: 'clear' });
 });

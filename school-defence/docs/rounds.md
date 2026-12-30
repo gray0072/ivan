@@ -68,6 +68,21 @@ Not to be lost (2b): the picture stays clear in chaos (the stone sign with its r
 
 Not to be lost (2a): signs that need no reading (the red lane, the broken heart, the ring), the humour, a new thing nearly every day, the kind way to lose.
 
+| Finding (playtest 3: the bosses and the finale at fa1353ab; the last one before the release) | Criterion | State |
+|---|---|---|
+| The caretaker's mop saves no life: the next zombie comes through the open door a second later | 3 | done: the door is slammed |
+| The hint of the cure hides the counter of the doses for half of it | 2 | done: 8 doses, then the counter |
+| Boss briefings: two sentences without a full stop between | 5 | done |
+| The red sign of a boss at the door stays during the cure; "Wave cleared" after a lost day | 2 | done |
+| The lost screen after a boss repeats the advice the player followed; it does not say how close it was (the Mayor had 1 % left) | 2 | next round |
+| With a card picked, 2–7 white cells behind a boss throw a stone instead of building | 2 | next round |
+| Day 30: the hint about balloons comes while the Mayor is two eyes in the dark | 2 | next round |
+| Day 28 says nobody pays, but "Next wave" pays and a slammed door too | 2 | next round |
+| Day 20: the posts picked by default have no Desk Wall, the lost screen advises it | 2 | next round |
+| The cured Mayor is seen for 1–2 s only before the results | 1 | next round |
+
+Not to be lost (3): the red ring, a stone and "Stopped!"; the hints that teach (the desk before a boss turned a loss into a win); the last morning and the ending.
+
 ## Rounds
 
 | N | Changed | Before → after | Accepted |
@@ -77,5 +92,6 @@ Not to be lost (2a): signs that need no reading (the red lane, the broken heart,
 | 3 | Texts read (5b) | Russian 67 and Swedish 110 lines corrected | yes; a native Swede has not read them |
 | 4 | Fair numbers (5d) | Easy: more health than Medium on 25 days → on none (a check holds it); a child who throws every 5 s wins Easy day 5: 50 → 100 %; the cure 12 s with nobody → 24–28 s with a crowd; a Walker's health jumps by up to 2.5 times → 25 % a day | yes; not met: Medium is safe on 20 days |
 | 5 | Bosses and the lost day (5c) | taps on a boss that throw a stone: 9–15 of 27 → 27 of 27; the balloons of the Mayor 2 of 8 → 8 of 8; "a boss that gets in ends the day" is said at five places; advice only about what the player has (926 lines checked) | yes; the last test before the release judges |
+| 6 | The last test before the release: the mop and four small things | of 303 taps on bosses 291 gave a stone and none a card by mistake; all 71 taps of the cure a dose; the mop: a life lost 0–1.5 s after it → the lane asleep | yes; the first release |
 
 ## Tried and rejected

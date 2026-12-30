@@ -15,7 +15,7 @@ const Shows = (() => {
   let now = null, slow = 0, told = new Set();
 
   function clear() { now = null; slow = 0; told.clear(); }
-  const atDoor = (z) => z.boss && !zombieOut(z) && z.x <= BOSS_NEAR;
+  const atDoor = (z) => z.boss && !S.curing && !zombieOut(z) && z.x <= BOSS_NEAR;
   const near = () => (S.result ? [] : S.zombies.filter(atDoor));
   function watch() { for (const z of near()) if (!told.has(z.id)) { told.add(z.id); GameEvents.emit('bossNear', { z }); } }
   const pace = () => (slow > 0 ? SLOW : 1);

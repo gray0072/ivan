@@ -43,11 +43,12 @@ function mendBarricade(b, share) {
   if (b.hp > 0) b.broken = false;
 }
 
-// a zombie is inside: a life is lost, a boss takes them all; the mop sweeps the first one out
+// a zombie is inside: a life is lost, a boss takes them all; the mop sweeps the first one out,
+// and the door is slammed as after a lost life: else the next one is in a second later
 function zombieThrough(z) {
   z.gone = true;
   bossGone(z);
-  if (S.mopLeft > 0 && !z.boss) { S.mopLeft--; GameEvents.emit('mop', { z }); return; }
+  if (S.mopLeft > 0 && !z.boss) { S.mopLeft--; GameEvents.emit('mop', { z }); slamDoor(z.lane); return; }
   S.stats.through[z.lane]++;
   S.lives = Math.max(0, S.lives - (z.guest ? GUEST_LIVES : z.boss ? S.lives : 1));
   GameEvents.emit('through', { z, lane: z.lane, lives: S.lives });
