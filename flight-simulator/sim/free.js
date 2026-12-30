@@ -49,12 +49,14 @@ const Free = (() => {
   function found(f) {
     s.feathers.splice(s.feathers.indexOf(f), 1);
     dropProp(f);
+    let paints = [];
     if (!G.cheated) {
       Progress.data.feathers.push(f.index);
+      paints = Progress.winPaints();
       Progress.data.coins += FREE.featherCoins;
       Progress.save();
     }
-    GameEvents.emit('feather', { index: f.index, n: FEATHERS.length - s.feathers.length, of: FEATHERS.length, coins: FREE.featherCoins });
+    GameEvents.emit('feather', { index: f.index, n: FEATHERS.length - s.feathers.length, of: FEATHERS.length, coins: FREE.featherCoins, paints });
     s.riddleT = 4;
     if (!s.feathers.length) GameEvents.emit('radio', { who: 'kid', text: 'ALL fifteen! You are the best pilot of the Wind Islands. I will tell everybody!' });
   }

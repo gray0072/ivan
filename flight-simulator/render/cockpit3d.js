@@ -33,7 +33,8 @@ const Cockpit3D = (() => {
     // the windscreen's frame
     const W = [[-0.62, -0.74], [-0.5, -0.52], [-0.22, -0.43], [0.22, -0.43], [0.5, -0.52], [0.62, -0.74]];
     for (let k = 0; k < 5; k++) b.bar(0x6b4a2f, W[k][0], W[k][1], -1.25, W[k + 1][0], W[k + 1][1], -1.25, 0.014);
-    nose = b.mesh(); front.add(nose);
+    const paint = p.shine ? Kit.metal : Kit.lit;
+    nose = b.mesh(paint); front.add(nose);
     wings = [-1, 1].map((s, i) => {
       const w = new Kit.Builder(300), Q = (a, c, d, e, col) => s > 0 ? w.quad(a, c, d, e, col) : w.quad(e, d, c, a, col);
       // the lower wing at the bottom corner, the upper wing's edge at the top, two struts between
@@ -43,7 +44,7 @@ const Cockpit3D = (() => {
       Q([s * 0, 1.62, -3.35], [s * 0, 1.72, -3.42], [s * 5.8, 1.8, -3.27], [s * 5.8, 1.7, -3.2], light);
       w.bar(wood, s * 2.5, -1.56, -2.95, s * 2.42, 1.66, -2.85, 0.075); w.bar(wood, s * 2.5, -1.56, -2.1, s * 2.42, 1.66, -2.0, 0.06);
       w.bar(0xd8dde4, s * 2.5, -1.4, -2.9, s * 1.0, 1.62, -2.8, 0.014);
-      const m = w.mesh(); sides[i].add(m); return m;
+      const m = w.mesh(paint); sides[i].add(m); return m;
     });
   }
 
@@ -97,5 +98,6 @@ const Cockpit3D = (() => {
     R.render(scene, cam);
   }
 
-  return { init, resize, render };
+  // the scene and its camera: for the shaders made before the first flight (Scene3D)
+  return { init, resize, render, get scene() { dress(); return scene; }, get camera() { return cam; } };
 })();

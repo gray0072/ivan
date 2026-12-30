@@ -15,8 +15,9 @@ const Snd = (() => {
 
   const VOLUME = 0.8, FX = 0.9, MUSIC = 0.3;
 
-  // the first call must come from a tap or a key press: browsers keep a page silent before it
-  function unlock() {
+  // makes everything, still silent. Opening the sound device can stop the page for half a second, so game.js does it behind
+  // the title and not at the first key
+  function prepare() {
     if (!ac) {
       const C = window.AudioContext || window.webkitAudioContext;
       if (!C) return;
@@ -32,7 +33,11 @@ const Snd = (() => {
       const d = noiseBuf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
-    if (ac.state === 'suspended' && !asleep) ac.resume().catch(() => {});
+  }
+  // from a tap or a key press: browsers keep a page silent before it
+  function unlock() {
+    prepare();
+    if (ac && ac.state === 'suspended' && !asleep) ac.resume().catch(() => {});
   }
   const ready = () => ac && ac.state === 'running' && Settings.is('sound');
 
@@ -154,5 +159,5 @@ const Snd = (() => {
     music.gain.setTargetAtTime(MUSIC, ac.currentTime + s, 0.6);
   }
 
-  return { unlock, sleep, tone, noise, flight, setMood, update, duck, state: () => (ac ? ac.state : 'none') };
+  return { prepare, unlock, sleep, tone, noise, flight, setMood, update, duck, state: () => (ac ? ac.state : 'none') };
 })();

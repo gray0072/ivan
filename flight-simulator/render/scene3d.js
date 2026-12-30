@@ -59,7 +59,7 @@ const Scene3D = (() => {
     build(260);
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; GameEvents.emit('sceneLost', {}); });
     // three.js has listened before and has made its own things again; one frame sends every mesh, texture and shader anew
-    canvas.addEventListener('webglcontextrestored', () => { lost = false; resize(); frame(0, wasMenu); GameEvents.emit('sceneBack', {}); });
+    canvas.addEventListener('webglcontextrestored', () => { lost = false; cold = null; resize(); frame(0, wasMenu); GameEvents.emit('sceneBack', {}); });
     resize();
   }
 
@@ -70,7 +70,7 @@ const Scene3D = (() => {
     look = p.id;
     for (const m of [...swift.children]) { swift.remove(m); m.geometry.dispose(); }
     const b = new Kit.Builder(3000); Models3D.plane(b, p.body, p.trim, false);
-    swift.add(new THREE.Mesh(b.build(), Kit.lit));
+    swift.add(new THREE.Mesh(b.build(), p.shine ? Kit.metal : Kit.lit));
     const q = new Kit.Builder(300); Models3D.propeller(q, 0xf0452f);
     swiftProp = new THREE.Mesh(q.build(), Kit.lit); swiftProp.position.set(0, 0.1, -4.9);
     swift.add(swiftProp);
@@ -223,6 +223,34 @@ const Scene3D = (() => {
     return true;
   }
 
+  // ---------- shaders before they are needed ----------
+  // three.js makes a shader when a mesh is drawn for the first time, a pause of up to half a second. Behind the title every
+  // hidden kind of mesh is drawn once into one pixel, one kind a frame
+  let cold = null, warmN = 0;
+  function warm() {
+    if (!cold) {
+      const kinds = new Map();
+      for (const s of [scene, Models3D.over, Cockpit3D.scene]) s.traverse((o) => {
+        if (!o.material) return;
+        const key = s.uuid + o.type + o.isInstancedMesh + o.material.uuid;
+        if (!kinds.has(key)) kinds.set(key, { s, o });
+      });
+      cold = [...kinds.values()];
+    }
+    if (warmN++ % 3 || !cold.length) return;
+    const { s, o } = cold.shift(), was = [], count = o.count, cull = o.frustumCulled;
+    s.traverse((q) => { if (q !== s && !q.isLight) { was.push(q, q.visible); q.visible = false; } });
+    for (let q = o; q !== s; q = q.parent) q.visible = true;
+    o.frustumCulled = false;
+    if (o.isInstancedMesh) o.count = 1;
+    R.setScissorTest(true); R.setScissor(0, 0, 1, 1);
+    R.render(s, s === Cockpit3D.scene ? Cockpit3D.camera : cam);
+    R.setScissorTest(false);
+    if (o.isInstancedMesh) o.count = count;
+    o.frustumCulled = cull;
+    for (let i = 0; i < was.length; i += 2) was[i].visible = was[i + 1];
+  }
+
   // ---------- a frame ----------
   function render(dt) { frame(dt, G.mode === 'menu'); }
   function menuScene(dt) { frame(dt, true); }
@@ -262,6 +290,7 @@ const Scene3D = (() => {
     // the Swift itself
     swift.visible = !inside;
     if (!inside) { swift.scale.setScalar(!menu && size || 1); swift.position.set(V.x, V.y, V.z); swift.rotation.set(V.pitch, -V.heading, -V.roll); if (P.state !== 'crashed' || menu) swiftProp.rotation.z -= dt * (P.state === 'ground' && !menu ? 14 : 41); }
+    if (menu && !queue.length) warm();
     R.info.reset();
     R.clear();
     R.render(scene, cam);

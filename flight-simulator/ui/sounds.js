@@ -121,7 +121,7 @@ const Sounds = (() => {
     const power = play ? (P.state === 'ground' ? 0.25 : clamp(P.speed / V_BOOST, 0.2, 1)) : 0;
     Snd.flight(power, play ? clamp(P.speed / V_BOOST, 0, 1) : 0, P.boosting);
     const boss = G.step && (G.step.type === 'boss' || G.step.type === 'race');
-    Snd.setMood(G.mode === 'play' || G.mode === 'pause' ? (boss ? 'danger' : MOOD[G.env] || 'day') : 'menu');
+    Snd.setMood(G.mode === 'play' || G.mode === 'pause' || G.mode === 'choose' ? (boss ? 'danger' : MOOD[G.env] || 'day') : 'menu');
     Snd.update();
     // the search: the nearer, the faster and the higher
     const p = play && G.step ? Mission.progress() : null;

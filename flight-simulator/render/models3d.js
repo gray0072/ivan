@@ -661,7 +661,7 @@ const Models3D = (() => {
   // the look of the Swift: Progress.data.paint in PAINTS (data/upgrades.js)
   function paint() {
     const id = Progress.data.paint || 'yellow', p = typeof PAINTS !== 'undefined' && PAINTS.find((x) => x.id === id);
-    return { id, body: p && p.body !== undefined ? p.body : 0xffc21a, trim: p && p.trim !== undefined ? p.trim : 0x2b3a55 };
+    return { id, body: p && p.body !== undefined ? p.body : 0xffc21a, trim: p && p.trim !== undefined ? p.trim : 0x2b3a55, shine: !!(p && p.shine) };
   }
 
   return { list, over, dropPoint, sync, plane, propeller, paint, local, at, get banner() { return banner; } };

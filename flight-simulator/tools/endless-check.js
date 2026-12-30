@@ -39,7 +39,7 @@ if (args.includes('--one')) {
       const out = [], by = {};
       let end = null, legs = [];
       GameEvents.on('endlessDone', (e) => { end = e; });
-      GameEvents.on('endlessLeg', (e) => legs.push(Math.round(G.time) + ' ' + e.to + ' ' + e.grade + ' +' + e.clock + ' clock ' + Math.round(G.s.clock)));
+      GameEvents.on('endlessLeg', (e) => legs.push(Math.round(G.time) + ' ' + e.to + ' ' + e.grade + ' ' + e.letter.id + ' +' + e.points + ' clock ' + Math.round(G.s.clock)));
       GameEvents.on('damage', (e) => { by[e.by] = (by[e.by] || 0) + 1; });
       for (const careless of [false, true]) for (let k = 1; k <= ${SEEDS}; k++) {
         botCareless = careless; botLate = [];

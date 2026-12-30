@@ -35,7 +35,8 @@ The Swift levels herself when you let go, and slows down by herself before a run
 
 - **Story: 12 missions, each with a new thing to do.** Rings and a first landing, balloon pictures, parcels for the farms and for a moving ferry, a race through a snow canyon, a fire to put out with sea water, drones that steal the mail, a night between searchlights, boats lost in the fog, a volcano, a school in a slow balloon, a 300-metre airship and a great storm.
 - **Up to three stars** for a mission: one for finishing it and one for each of its two goals.
-- **Endless mail:** airfield to airfield against the clock. Every landing gives time, the sky gets busier, the record is kept for each difficulty.
+- **Endless mail:** airfield to airfield against the clock. After every landing you choose the next letter: a calm one, or a daring one that pays more. The record is kept for each difficulty.
+- **Mail of the day:** every day a new route, the same for everybody. Three letters, and a new stamp is in your album.
 - **Free flight:** no clock and no enemies, but 15 golden feathers and a riddle for each.
 - **The workshop:** coins buy a better engine, boost tank, guns, armour and aim, and new paint.
 

@@ -10,7 +10,7 @@ Plain scripts in the order of `index.html`: `lib/`, `constants.js`, `data/`, `co
 
 ## Shared state (`sim/state.js`)
 
-- `G` — the run: `mode` (`menu`, `play`, `pause`, `over`), `kind` (`story`, `endless`, `free`), `mission`, `stepIndex`, `time`, `difficulty`, `D` (its row), `stats`, `score`, `combo`, `cheated`, `env`.
+- `G` — the run: `mode` (`menu`, `play`, `pause`, `choose`: endless mail waits for the choice of a letter, `over`), `kind` (`story`, `endless`, `free`), `mission`, `stepIndex`, `time`, `difficulty`, `D` (its row), `stats`, `score`, `combo`, `cheated`, `env`.
 - `P` — the plane: position, `heading`, `pitch`, `roll`, `speed`, `vy`, `hp`, `hpMax`, `boost` (0–1), `state` (`ground`, `takeoff`, `fly`, `rollout`, `crashed`), `lock` (the locked target), `cargo`, `invuln`.
 - `CTRL` — the wish of the player or a bot for this frame: `turn`, `climb` (−1…1), `boost`, `fire`, `action` (true for one frame).
 - `targets[]` — everything that can be shot or drawn moving: `{ id, kind, x, y, z, heading, r, hp, … }`, kinds in `TARGET_KINDS`. `bullets[]`, `drops[]`, `shots[]` (enemy fire). A step adds its own drawable things to `props[]` (`{ kind, x, y, z, r, … }`: rings, fires, boats, marks, searchlights).
@@ -71,7 +71,7 @@ Same rules as for the first chapters: `kind, x, y, z`, changed in place each fra
 
 **A landing nobody asked for** never holds a mission: `Mission.update` sends the plane off again, unless the step lands by itself (`Steps.<type>.lands(s, step)`). `tools/stray-check.js` tries it in every step. **Inside `Targets.move` a target leaves with `t.dead = true`**, never with `dropTarget` (the list is being walked).
 
-**Endless and free** have no mission: `Endless.start(difficulty)`, `Free.start(difficulty)`; `G.step.type` is `endless` / `free`, so `Mission.nav()` and `Mission.progress()` work as in the story.
+**Endless and free** have no mission: `Endless.start(difficulty, seed, day)` (`day`, `'2026-12-30'`: the mail of the day, `sim/daily.js`), `Free.start(difficulty)`; `G.step.type` is `endless` / `free`, so `Mission.nav()` and `Mission.progress()` work as in the story.
 
 ## Modules of the simulation
 
@@ -114,7 +114,7 @@ On the approach: hands off, the plane turns to the centre line, a hand on the st
 | `fireOut`, `fireNew` | `{ x, y, z, left }` / `{ x, y, z }` |
 | `bagFall`, `bagCatch`, `bagLost` | `{ x, y, z, n, of }` |
 | `coin` | `{ n }` |
-| `missionDone` | `{ mission, stars, goals, coins, stats }` |
+| `missionDone` | `{ mission, level, stars, goals, coins, stats, score, time, bonus, was, newScore, newTime, paints }` — `level`: the one it counts for (`G.paid`); `stars`: collected on it now; a goal: `{ goal, met, had }` (now / in a flight before); `bonus`: `[{ key: 'landing' / 'hits' / 'time', n, … }]`, already in `score`; `was`: this level's log before (`null`: the first time); `paints`: earned with this flight |
 | `missionFailed` | `{ mission, why }` |
 | `env` | `{ env }` — the sky changes |
 | `alarm`, `alarmOver` | `{ n }` — mission 7: seen by a searchlight / — |
@@ -129,20 +129,24 @@ On the approach: hands off, the plane turns to the centre line, a hand on the st
 | `fireWet`, `pourMiss` | `{ x, y, z }` — a whole pour made a fire smaller / hit none |
 | `sceneLost`, `sceneBack` | — the graphics were taken away: `game.js` pauses and shows a word / they are back |
 | `feather` | `{ index, n, of, coins }` |
-| `endlessLeg` | `{ leg, from, to, grade, points, next, clock }` — a letter is delivered; the next goes to `next`, the clock got `clock` seconds for it |
+| `endlessLeg` | `{ leg, from, to, letter, grade, points, spare, neat }` — a letter is delivered; `spare` seconds became points, `neat` good landings in a row |
+| `letterChoice` | `{ list: [{ letter, to, dist, seconds, points }, …], leg, neat }` — which letter next? The listener sets `G.mode = 'choose'` at once and later calls `Endless.choose(i)`; when the mode stays `play`, the first is taken |
+| `letterTaken` | `{ letter, to }` — off to the next airfield |
 | `endlessTime` | `{ s }` — a golden balloon gave seconds |
-| `endlessDone` | `{ score, record, legs, best }` — record: true for a new one |
+| `endlessDone` | `{ score, record, legs, best, coins, day, stamp }` — record: true for a new one; `day`: it was the mail of the day, `stamp`: true for a new stamp, `paints`: the paints it earned |
 
 ## The screens, the controls and the sound (`ui/`, `core/input.js`, `core/audio.js`)
 
-- **`Flow`** (`ui/flow.js`) is the way through the game: `mission(id, { read, cheat })`, `other('endless' | 'free')`, `again()`, `menu(screen, arg)`, `pause()`, `resume()`, `setDifficulty(d)`. The mode buttons appear when `Endless` / `Free` exist. A level changed in the pause counts at once (not in an endless run: its record belongs to the level it was started on).
-- **`Screens.<name>`** = `{ draw(arg) → element, back(), after(el, arg), leave(), lang }`; `UI.open(name, arg, sudden)` shows one at a time over the scene, `UI.close()` returns to the flight. `title`, `missions` (the map and the briefing card), `workshop`, `pause`, `result`, `failed`, `endless`. A button marked `def` is pressed by Space and Enter, never one that spends coins. `sudden`: the screen opened by itself, so the keys are ignored for `MENU_KEY_GUARD_S`.
+- **`Flow`** (`ui/flow.js`) is the way through the game: `mission(id, { read, cheat })`, `other('endless' | 'daily' | 'free')`, `letter(i)`, `again()`, `menu(screen, arg)`, `pause()`, `resume()`, `setDifficulty(d)`. The mode buttons appear when `Endless` / `Free` exist. A level changed in the pause counts at once (not in an endless run: its record belongs to the level it was started on).
+- **`Screens.<name>`** = `{ draw(arg) → element, back(), after(el, arg), leave(), lang }`; `UI.open(name, arg, sudden)` shows one at a time over the scene, `UI.close()` returns to the flight. `title`, `missions` (the map and the briefing card), `workshop`, `pause`, `result`, `failed`, `mail` (the mail room), `letters` (the choice), `endless`. A button marked `def` is pressed by Space and Enter, never one that spends coins. `sudden`: the screen opened by itself, so the keys are ignored for `MENU_KEY_GUARD_S`.
 - **One tap starts:** the title's button starts the next mission at once; its briefing comes as a telegram over the take-off (`HUD.telegram`). Started from the map, where the card has been read, it does not.
 - **In the air the middle of the sky stays free:** the goal bar is one line (the sentence for `TASK_S` when it is new, then the step's sign from `Art.task(type)` and the count; the sentence comes back after `TASK_AGAIN_S` without progress), the radio is small at the left edge, the big words come one after the other under the goal bar, a hint stays at the bottom for `HINT_S` or until it is done. `ui-shots.js` checks it, and that the sentence of every step's `progress()` fits. A new type of step needs its sign in `Art.task`.
 - **`Radio`** shows one line at a time; at a `stepStart` the lines still waiting are dropped: they are about the step before. A crash brings a joke from Bolt.
 - **`HUD`** reads `Mission.progress()` and `Mission.nav()` once a frame and writes only what has changed. A hint with `teach` shows the keys, or on a touch screen the first time what the thumb does; it goes when the player has done it, and comes back once when it was not tried. Needed from the renderer: `Scene3D.project(x, y, z)` → `{ x, y, front }` in CSS pixels; optional `Scene3D.menuScene(dt)`, `Scene3D.view`.
 - **`Input.read()`** fills `CTRL`; the listeners are on the document, so a replaced canvas loses nothing. `Settings` (`difficulty`, `sound`, `view`, `invert`, `tilt`; event `setting`) keeps the choices.
 - **`Snd`** makes the sounds (`tone`, `noise`, the engine, the music's moods `menu`, `day`, `night`, `danger`), `Sounds` decides which event makes which. A hidden page pauses the flight, stops the loop and suspends the audio.
+- **The pilot's log:** `Progress.logOf(id, level)` → `{ stars, met, score, time }` or `null`, `.starsOn(id, level)`, `.finished(level)`, `.missionDone(mission, { met, score, time })`, `.nextMission()` (for the level `G.difficulty`).
+- **An earned paint** has `need: { kind, n, text }` instead of a price. A new kind is one function in `Progress.NEEDS` (kind → how much is there); after anything that can earn one call `Progress.winPaints()` (→ the paints won just now, then `Progress.save()`). `Progress.need(p)` → `[have, of]`, `.earned(p)`, `.nextPaint()`. The workshop has room for eight of them. `UI.open('workshop', { from, arg, tab: 'paints', at: id })` shows one.
 - **The shop:** `data/upgrades.js`; `Progress.price`, `.buyUpgrade`, `.usePaint` (event `paint`), `.nextUpgrade`. After a change of a price or a pay run `tools/shop-check.js`.
 - **Checks:** `tools/run-order.sh` (all without a browser); `tools/sound-levels.js` (a steps file for `tools/cdp.js`: how loud each state and event is, without a loudspeaker); `tools/ui-shots.js` (a steps file for `tools/cdp.js`: every screen at three sizes and in three languages, nothing cut, covered or under 40 px, a start by real taps, the keys, the hidden page, the cheats).
 

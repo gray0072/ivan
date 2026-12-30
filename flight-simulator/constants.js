@@ -37,10 +37,17 @@ const TIME_LOW_S = 15;            // the clock turns red
 const LAND_HELP_DIST = 1300;      // the landing helper shows within this distance of the runway
 const LAND_HELP_OFF = 60;         // metres off the centre line = the end of its bar
 const LAND_HELP_SINK = 24;        // m/s down = the end of its bar
+const LAND_SOON_S = 1.5, LAND_SINK_S = 0.5;   // it looks so far ahead; high up a fast sink is told after so long
 const CHEAT_COINS = 500;
 
 // ---------- the pilot's coins (data/upgrades.js has the prices; tools/shop-check.js plays them) ----------
 const POP_COINS_MAX = 20;         // a coin for every balloon popped, at most this many in one mission
+
+// ---------- the pilot's log: the points at the end of a mission (Mission.points), the coins of a star earned again ----------
+const SCORE_LANDING = { perfect: 300, good: 150, bumpy: 0 };
+const SCORE_HITS = [300, 200, 100];   // for no hit, one, two; after that nothing
+const SCORE_SECOND = 5;           // for every second left, in a mission with a time goal
+const STAR_AGAIN = 0.5;           // a star that is new only on this level pays this share of STAR_COINS
 
 // ---------- the world ----------
 const WORLD_R = 4600;             // the wind turns the plane back outside this circle
@@ -173,7 +180,7 @@ const TARGET_KINDS = {
 
 // ---------- missions ----------
 const RING_R = 26;
-const STAR_COINS = 40;            // for every new star
+const STAR_COINS = 40;            // for every star never earned before on any level
 const REPLAY_COINS = 15;          // for finishing a mission again
 
 // ---------- difficulty ----------
@@ -300,15 +307,20 @@ const RESCUE = {
 const ENDLESS = {
   clock: 20,                      // seconds at the start, more than the first leg's
   perMetre: 1 / 72, extra: 30,    // a leg's seconds, given at the landing before it: by its length, and for the landing
-  time: { easy: 0.92, medium: 0.97, hard: 0.98 },    // (the landing help saves time too)
-  shrink: 0.92, shrinkMin: 0.45,  // every next leg gives a little less
+  time: { easy: 1, medium: 1.1, hard: 1.08 },    // (the landing help saves time too)
+  shrink: 0.94, shrinkMin: 0.5,   // every next leg gives a little less
+  keep: { easy: 40, medium: 32, hard: 26 }, secondPoints: 4,   // of the seconds left at a landing so many stay, each of the others is points
   goldS: 2, crashS: 8,           // a golden balloon gives, a crash costs
-  delivery: 100, metrePoints: 1 / 20, grade: { perfect: 2, good: 1.5, bumpy: 1 },
+  delivery: 200, metrePoints: 1 / 10, grade: { perfect: 2, good: 1.5, bumpy: 1 },
+  neat: 0.25, neatMax: 4,         // good landings in a row: each pays so much more, up to so many
   balloons: 9, gold: 3, dronesFrom: 3, dronesMax: 4,
   skyEvery: 2, skies: ['morning', 'day', 'evening', 'night', 'storm'],
-  droneEvery: 9, storm: { wind: [4, 3], gusts: 0.6, bolts: 0.8 }, pointsPerCoin: 60,
+  droneEvery: 9, storm: { wind: [4, 3], gusts: 0.6, bolts: 0.8 }, pointsPerCoin: 150,
   field: 1.2                      // seconds on the ground between two flights
 };
+
+// ---------- the mail of the day ----------
+const DAILY = { letters: 3, coins: 30, keep: 60, motifs: 12, colours: 5 };   // letters for the stamp, coins for it; days whose best is kept
 
 // ---------- free flight ----------
 const FREE = {

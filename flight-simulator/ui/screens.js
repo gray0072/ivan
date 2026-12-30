@@ -101,7 +101,7 @@ const UI = (() => {
     if (!name) return;
     const id = byKeys && document.activeElement && document.activeElement.dataset.id;
     draw();
-    const el = id && root.querySelector(`[data-id="${id}"]`);
+    const el = id && document.querySelector(`#screens [data-id="${id}"], #langSwitch [data-id="${id}"]`);
     if (el) el.focus();
   }
 
@@ -170,7 +170,7 @@ const UI = (() => {
       if (e.repeat || performance.now() - openedAt < guard) return;
       const b = chosen || def;
       if (b) b.click();
-    } else if (e.code === 'Escape') {
+    } else if (e.code === 'Escape' || (e.code === 'KeyP' && name === 'pause')) {
       e.preventDefault();
       if (!e.repeat && Screens[name].back) Screens[name].back(arg);
     }

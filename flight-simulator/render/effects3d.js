@@ -47,7 +47,7 @@ const Effects3D = (() => {
     on('ring', (e) => { confetti(e.x, e.y, e.z, e.center ? 34 : 18, 24, true); if (e.center) burst(e.x, e.y, e.z, 8, 1, 0.9, 0.4, 30); });
     on('shot', () => { flash = 0.05; });
     on('damage', (e) => { shake = Math.max(shake, 0.8); if (e.by === 'sea') splash(P.x, 0, P.z, 1); else burst(P.x, P.y - 2, P.z, 8, 0.85, 0.75, 0.6, 14); });
-    on('crash', (e) => { shake = 1.4; if (e.water) splash(e.x, 0, e.z, 2); burst(e.x, e.y, e.z, 26, 0.4, 0.38, 0.4, 24); burst(e.x, e.y, e.z, 12, 1, 0.7, 0.25, 30); });
+    on('crash', (e) => { shake = 1.4; if (e.water) { splash(e.x, 0, e.z, 2); return; } burst(e.x, e.y, e.z, 26, 0.4, 0.38, 0.4, 24); burst(e.x, e.y, e.z, 12, 1, 0.7, 0.25, 30); });
     on('touchdown', (e) => { shake = Math.max(shake, e.grade === 'bumpy' ? 0.7 : 0.2); for (const s of [-1, 1]) for (let i = 0; i < 6; i++) puff(P.x + Math.cos(P.heading) * s * 2, P.y - 2.6, P.z + Math.sin(P.heading) * s * 2, (Math.random() - 0.5) * 6, 2 + Math.random() * 3, (Math.random() - 0.5) * 6, 0.8, 0.8, 2.4, 0, 0.92, 0.9, 0.86); });
     on('landed', (e) => { if (e.grade === 'perfect') for (const s of [-1, 1]) confetti(P.x + Math.sin(P.heading) * 26 + Math.cos(P.heading) * s * 13, P.y + 8, P.z - Math.cos(P.heading) * 26 + Math.sin(P.heading) * s * 13, 40, 17); });
     on('dropHit', (e) => { if (e.kind === 'water') { for (let i = 0; i < 14; i++) puff(e.x + (Math.random() - 0.5) * 26, e.y + 3, e.z + (Math.random() - 0.5) * 26, 0, 14 + Math.random() * 12, 0, 1.5, 3, 7, 0, 0.95, 0.97, 1); } else confetti(e.x, e.y + 6, e.z, 34, 20, e.grade === 'bull'); });

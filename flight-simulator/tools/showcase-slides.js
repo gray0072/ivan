@@ -48,6 +48,12 @@ module.exports = {
     { name: '11-colossus', take: (h) => mission(h, 'colossus', 9) },
     { name: '12-great-storm', take: (h) => mission(h, 'great-storm', 12, { step: 2,   // on the ropes
       before: `{ const c = Colossus.get(); Plane.reset({ x: c.x + 260, y: 300, z: c.z, heading: 1.57 }); c.heading = 1.57; }`, wait: 3500 }) },
-    { name: '13-map', take: async (h) => { await boot(h); await h.ev(`UI.open('missions'); 1`); await h.sleep(600); } }
+    { name: '13-map', take: async (h) => { await boot(h); await h.ev(`const book = (stars, score, time) => ({ stars, met: [stars > 1, stars > 2], score, time });
+      MISSIONS.slice(0, 8).forEach((m, i) => { Progress.data.log[m.id] = { easy: book(3, 2400, 170), medium: book(2 + i % 2, 3150 + i * 40, 158) }; });
+      Progress.data.log.balloons.hard = book(3, 4105, 128); UI.open('missions', { at: 1 }); 1`); await h.sleep(600); } },
+    // endless mail: which letter next?
+    { name: '14-letters', take: async (h) => { await boot(h);
+      await h.ev(`Flow.other('endless'); flySome(3); Plane.onRunway('central'); { const o = (id, to, points) => ({ letter: LETTERS.find((l) => l.id === id), to, dist: 3000, seconds: id === 'storm' ? 58 : 66, points }), list = [o('honey', 'south', 1180), o('storm', 'north', 2350)]; G.s.choice = list; GameEvents.emit('letterChoice', { list, leg: 5, neat: 2 }); } 1`);
+      await h.sleep(900); } }
   ]
 };

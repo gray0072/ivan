@@ -46,12 +46,47 @@ function botShun(margin, hull) {
   CTRL.turn = best;
   return true;
 }
-var botLamps = false;   // true: he goes for the lamps, not for the quiet
+// the lights swing in time, so he sees where they will be: he tries some ways to the lantern (straight, a little aside, a turn
+// away to wait; with the boost too) and takes the one with the least light, then the shortest
+var botWay = { turn: 0, until: 0, boost: false };
+function botLitIn(p, t) {
+  for (const w of G.s.towers) if (!w.lamp.dead) {
+    const b = w.beam, heading = G.s.hunt > t ? b.heading : w.o.face + (w.o.amp || STEALTH.sweep) * Math.sin((w.t + t) * TAU / (w.o.s || STEALTH.sweepS));
+    if (Steps.stealth.lit({ x: b.x, y: b.y, z: b.z, pitch: b.pitch, length: b.length, angle: b.angle + 0.02, heading }, p)) return true;
+  }
+  return false;
+}
+function botWayCost(n, a, boost) {
+  let x = P.x, z = P.z, h = P.heading, v = P.speed, roll = P.roll / ROLL_MAX, lit = 0, i = G.s.i, g = G.s.lanterns[i], t;
+  const dt = 0.1;
+  for (t = dt; t < 7; t += dt) {
+    if (Math.hypot(g.x - x, g.z - z) < g.r) { if (G.s.lanterns[i + 1]) g = G.s.lanterns[++i]; else return lit * 40 + t; }
+    const want = headingTo(x, z, g.x, g.z) + (t < 1.8 ? a : 0);
+    roll += (clamp(angDiff(want, h) * 2.5, -1, 1) - roll) * ease(ROLL_EASE, dt); h += roll * TURN_RATE * dt;
+    v += ((boost && t < P.boost / BOOST_DRAIN ? V_BOOST : V_CRUISE) * P.engine - v) * ease(V_EASE, dt);
+    x += Math.sin(h) * v * dt; z -= Math.cos(h) * v * dt;
+    if (botLitIn({ x, y: Math.max(P.y - t * 8, 24), z }, t)) lit += dt * (t < 4 ? 1 : 0.5);
+  }
+  let left = Math.hypot(g.x - x, g.z - z);
+  for (let k = i; k + 1 < G.s.lanterns.length; k++) left += Math.hypot(G.s.lanterns[k + 1].x - G.s.lanterns[k].x, G.s.lanterns[k + 1].z - G.s.lanterns[k].z);
+  return lit * 40 + t + left / V_CRUISE;      // in seconds
+}
 BOT_STEP.stealth = (n) => {
-  const l = botLamps && G.stats.lamps < 3 && targets.find((x) => x.kind === 'lamp' && dist3(x, P) < 560 && dist3(x, P) > 130 && Math.abs(angDiff(headingTo(P.x, P.z, x.x, x.z), P.heading)) < 0.6);
-  if (l) { botTo(l, {}); botShun(); return; }
+  CTRL.fire = !!P.lock && P.lock.kind === 'drone';      // the lamps stay: hiding is the game here
   const t = targets.find((x) => x.kind === 'drone' && dist3(x, P) < 420);
-  if (G.s.hunt > 0 && t) botTo(t, {}); else botTo(n, { low: true, floor: 18 });
+  if (G.s.hunt > 0 && t) { botTo(t, {}); botShun(); return; }
+  if (botWay.until > G.time + 1) botWay.until = 0;       // from the run before
+  if (G.time >= botWay.until) {
+    let best = null;
+    for (const boost of P.boost > 0.25 ? [false, true] : [false]) for (const a of [0, 0.35, -0.35, 0.8, -0.8, 1.5, -1.5, 2.6, -2.6]) {
+      const c = botWayCost(n, a, boost) + Math.abs(a) * 0.3;
+      if (!best || c < best.c) best = { c, a, boost };
+    }
+    botWay = { turn: best.a, boost: best.boost, until: G.time + (botCareless ? 0.8 : 0.3) };
+  }
+  const h = headingTo(P.x, P.z, n.x, n.z) + botWay.turn;
+  if (botWay.turn) botTo({ x: P.x + Math.sin(h) * 300, y: n.y, z: P.z - Math.cos(h) * 300 }, { low: true, floor: 18 }); else botTo(n, { low: true, floor: 18 });
+  CTRL.boost = botWay.boost;
   botShun();
 };
 var botSig = { v: 0, turn: 1 };

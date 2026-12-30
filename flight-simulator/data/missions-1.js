@@ -70,7 +70,7 @@ const MISSIONS = [
     env: 'evening', start: { field: 'west', end: 1 }, noGuns: true,
     steps: [
       { type: 'drop', marks: [{ at: [-3230, 610], r: 46 }, { at: [-3260, 60], r: 42 }, { at: [-2820, -250], r: 38 }, { at: [-2330, -230], r: 34 }],
-        say: [['marta', 'The first circle is ahead. The parcel flies on a little, so let go early.']], hint: 'Drop when the mark is in the circle', teach: 'drop',
+        say: [['marta', 'The first circle is ahead. The blue ring shows where the parcel would land.']], hint: 'Drop when the ring turns green', teach: 'drop',
         at: {
           1: [['bolt', 'Delivered! That was boots. I think it was boots.']],
           2: [['kid', 'The third one is a birthday cake. No pressure!']],
@@ -133,7 +133,7 @@ const MISSIONS = [
     env: 'morning', start: { field: 'central' },
     steps: [
       { type: 'thieves', waves: [
-        { n: 1, v: 58, at: [1420, 170, -420], rx: 360, rz: 480 },
+        { n: 1, v: 58, at: [1010, 140, 330], rx: 190, rz: 280, back: true },
         { n: 2, v: 62, at: [450, 180, 1450], rx: 640, rz: 260, back: true, say: [['kid', 'I hear more of them in the south! They hum. A sad little song, really.']] },
         { n: 3, v: 66, at: [-1250, 190, 250], rx: 330, rz: 620, say: [['bolt', 'The last ones are in the west. Those are quick ones!'], ['baron', 'The Baron does not steal! He ... borrows. To read.']] }
       ],
@@ -142,7 +142,7 @@ const MISSIONS = [
         lost: [['marta', 'In the sea! Our boat is on its way. It will hold the bag up for you.'], ['bolt', 'Wet letters are still letters. The boat will fish them out.']] },
       { type: 'land', field: 'central', say: [['marta', 'That is all of them. Bring the bags home.']] }
     ],
-    goals: [{ type: 'max', key: 'lost', n: 0, text: 'Catch every bag in the air' }, { type: 'time', s: 230, text: 'Be back in {s} seconds' }],
+    goals: [{ type: 'max', key: 'lost', n: 0, text: 'Catch every bag in the air' }, { type: 'time', s: 220, text: 'Be back in {s} seconds' }],
     end: ['kid', 'One letter is from the Baron himself. The address only says: "Anybody".']
   }
 ];

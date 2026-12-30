@@ -4,7 +4,9 @@
 // Aeropilot — the missions as a route on a map of the Wind Islands
 // (the coasts are taken from the terrain) and the briefing card of
 // the chosen one: who speaks, what happens, the two star goals,
-// Start. MAP_STOPS: where the stops stand on the map, in the
+// Start. Flown before, it shows the pilot's log instead of the
+// story: the stars of the three levels (a tap chooses the level),
+// the best points and time, the goals met and not met. MAP_STOPS: where the stops stand on the map, in the
 // world's metres; the map is stretched sideways to fill the screen.
 // ============================================================
 
@@ -71,18 +73,26 @@ Screens.missions = (() => {
   }
 
   function card(i) {
-    const m = MISSIONS[i], ch = CHAPTERS.find((c) => c.n === m.chapter), stars = Progress.data.stars[m.id] || 0;
+    const m = MISSIONS[i], ch = CHAPTERS.find((c) => c.n === m.chapter), log = Progress.logOf(m.id, G.difficulty);
     const head = h('div.head', pic(Art.who(m.who || 'marta'), 'face'), h('div', h('small', tr('Chapter {n}: {title}', { n: ch.n, title: tr(ch.title) })), h('h2', tr(m.title))));
     if (!Progress.open(i)) return h('div.paper.card', h('small', tr('Chapter {n}: {title}', { n: ch.n, title: tr(ch.title) })),
       h('h2.later', tr(m.title)),
       h('p.locked', pic(Art.lock()), h('span', tr('First finish: {mission}', { mission: tr(MISSIONS[i - 1].title) }))),
       UI.button(tr('Show the next mission'), () => pick(MISSIONS.indexOf(Progress.nextMission())), { def: true, id: 'next' }));
-    return h('div.paper.card', head,
-      h('p.brief', tr(m.brief)),
-      h('ul.goals', h('li' + (stars ? '.met' : ''), pic(Art.star()), h('span', tr('Finish the mission'))),
-        m.goals.map((g) => h('li' + (stars === 3 ? '.met' : ''), pic(Art.star()), h('span', Words.goal(g))))),
-      UI.button(tr('Start'), () => Flow.mission(m.id, { read: true }), { main: true, def: true, id: 'start' }));
+    const li = (met, text) => h('li' + (met ? '.met' : '.open'), pic(met ? Art.star() : Art.starOpen()), h('span', text));
+    const goals = h('ul.goals', m.goals.map((g, n) => li(!!log && log.met[n], Words.goal(g))));
+    // (the story is told on the way then, by the telegram)
+    const flown = !!Progress.data.stars[m.id], start = UI.button(tr('Start'), () => Flow.mission(m.id, { read: !flown }), { main: true, def: true, id: 'start' });
+    if (!flown) return h('div.paper.card', head, h('p.brief', tr(m.brief)), goals, start);
+    return h('div.paper.card.log', head,
+      h('div.levels', { role: 'group' }, DIFFICULTIES.map((d) => { const n = Progress.starsOn(m.id, d);
+        return h('button.' + d + (n === 3 ? '.full' : ''), { 'data-id': 'level-' + d, 'aria-pressed': String(d === G.difficulty), onclick: () => { Sounds.ui.tap(); Flow.setDifficulty(d); UI.redraw(); } }, h('b', Words.difficulty(d)), UI.starsOf(n)); })),
+      log ? h('dl.best', h('div', h('dt', tr('Best points')), h('dd', String(log.score))), log.time ? h('div', h('dt', tr('Best time')), h('dd', Words.clock(log.time))) : null)
+        : h('p.best', DIFFICULTIES.some((d) => Progress.logOf(m.id, d)) ? tr('Not flown on this level yet.') : tr('Your old stars still count. Now you can collect them on every level!')),
+      goals, start);
   }
+  // the hardest level with all three stars: a medal on the map
+  const medal = (id) => { const d = DIFFICULTIES.filter((x) => Progress.starsOn(id, x) === 3).pop(); return d ? h('i.medal.' + d) : null; };
   function pick(i) {
     UI.arg.at = i;
     const s = document.querySelector('.s-missions');
@@ -105,7 +115,7 @@ Screens.missions = (() => {
       MISSIONS.forEach((m, i) => {
         const open = Progress.open(i), n = Progress.data.stars[m.id] || 0;
         const b = h('button.stop' + (open ? '' : '.shut') + (i === next && !n ? '.next' : ''), { 'data-id': 'stop' + i, 'aria-pressed': String(i === UI.arg.at), 'aria-label': tr(m.title),
-          onclick: () => { Sounds.ui.tap(); pick(i); }, onfocus: () => { if (UI.arg.at !== i) pick(i); } }, open ? h('b', String(i + 1)) : pic(Art.lock()), n ? UI.starsOf(n) : null);
+          onclick: (e) => { Sounds.ui.tap(); pick(i); if (!e.detail) document.querySelector('.s-missions .card [data-default]').focus(); }, onfocus: () => { if (UI.arg.at !== i) pick(i); } }, open ? h('b', String(i + 1)) : pic(Art.lock()), n ? UI.starsOf(n) : null, medal(m.id));
         b.style.left = p[i][0] + 'px'; b.style.top = p[i][1] + 'px';
         box.appendChild(b);
       });

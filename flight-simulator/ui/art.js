@@ -41,6 +41,33 @@ const Art = (() => {
   const one = (d, fill) => svg('24 24', `<path d="${d}" fill="${fill || 'currentColor'}"/>`);
 
   // the sign of what to do now, by the type of the step
+  const ENVELOPE = '<path d="M4 9h40v26H4z" fill="#fffaf0" stroke="#c9b48a" stroke-width="1.600" stroke-linejoin="round"/><path d="M4 9l20 15L44 9" fill="none" stroke="#c9b48a" stroke-width="1.600" stroke-linejoin="round"/>';
+  const LETTER = {
+    post: ENVELOPE + '<path d="M34 25h7v7h-7z" fill="#e5483a"/><path d="M35.500 29.500l2-2.500 2 2.500z" fill="#fff"/>',
+    party: ENVELOPE + '<circle cx="17" cy="9" r="6" fill="#e5483a"/><circle cx="28" cy="6" r="5" fill="#ffd34d"/><circle cx="36" cy="11" r="5" fill="#3d9be9"/><path d="M17 15l5 12M28 11l-4 16M36 16l-8 11" stroke="#8a7a55" stroke-width="1" fill="none"/>',
+    honey: '<path d="M12 12h24v3H12z" fill="#a8703d"/><path d="M13 15h22c3 5 3 15 0 21H13c-3-6-3-16 0-21z" fill="#f2a71b"/><path d="M15 21h18v9H15z" fill="#fffaf0"/><path d="M24 22.500l3 1.700v3L24 29l-3-1.800v-3z" fill="#f2a71b"/>',
+    express: '<path d="M12 9h34v26H12z" fill="#fffaf0" stroke="#e5483a" stroke-width="2" stroke-linejoin="round"/><path d="M12 9l17 14L46 9" fill="none" stroke="#e5483a" stroke-width="2" stroke-linejoin="round"/><path d="M1 15h8M4 22h5M1 29h8" stroke="#ff8a1f" stroke-width="2.600" stroke-linecap="round"/>',
+    glass: '<path d="M17 6h14l-3 7c6 4 8 9 6 15-1 4-4 7-10 7s-9-3-10-7c-2-6 0-11 6-15z" fill="#9fdcef" stroke="#4aa3c4" stroke-width="1.600" stroke-linejoin="round"/><path d="M18 20c-1 3-1 6 1 9" stroke="#fff" stroke-width="2.200" stroke-linecap="round" fill="none"/><path d="M39 6v6M36 9h6M7 22v4M5 24h4" stroke="#ffd34d" stroke-width="1.800" stroke-linecap="round"/>',
+    secret: '<path d="M4 9h40v26H4z" fill="#4b3a6b" stroke="#2f2347" stroke-width="1.600" stroke-linejoin="round"/><path d="M4 9l20 15L44 9" fill="none" stroke="#2f2347" stroke-width="1.600"/><circle cx="24" cy="24" r="6" fill="#e5483a"/><path d="M22.500 23a1.600 1.600 0 1 1 3 0l.8 4h-4.600z" fill="#fff"/>',
+    storm: '<path d="M13 24a7 7 0 0 1 1-14 10 10 0 0 1 19-1 7.500 7.500 0 0 1 2 15z" fill="#5a6b86"/><path d="M26 17l-8 11h6l-3 9 10-13h-6l4-7z" fill="#ffd34d" stroke="#8a5a00" stroke-width=".8" stroke-linejoin="round"/>'
+  };
+  const STAMP_COLOURS = [['#bfe6f5', '#1f5f8b'], ['#ffe2a8', '#a8541c'], ['#ffd0c4', '#9c2f3c'], ['#cfeebc', '#2c6b45'], ['#ddd0f5', '#54358c']];
+  const STAMPS = [
+    // the Swift, a windmill, a lighthouse, a whale, the volcano, a gull, a balloon, a palm, a sailing boat, a mountain, a feather, the Baron's hat
+    '<path d="M14 40c6-4 16-5 28-3 4 1 5 5 1 6-12 2-23 1-29-3z"/><path d="M14 40l-4-8h6l5 7zM24 33h16v2.500H24zM22 43h18v2.500H22z"/><path d="M28 35v9M36 35v9M46 33v13" stroke="currentColor" stroke-width="1.500"/>',
+    '<path d="M25 58l3-24h5l3 24z"/><path d="M30 33L16 21M30 33l13-13M30 33l13 13M30 33L17 46" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="30" cy="33" r="3" fill="#fffdf4"/>',
+    '<path d="M24 58l3-32h7l3 32z"/><path d="M26 20h9v6h-9zM25 20l5.500-6 5.500 6z"/><path d="M37 22l12-4v9zM23 22l-12-4v9z" opacity=".45"/><path d="M26 34h8.700l.6 6H25.500z" fill="#fffdf4"/>',
+    '<path d="M12 44c0-10 9-15 19-15 9 0 14 5 15 11 3-1 4-4 3-7 5 2 5 11-3 13-4 5-10 6-17 6-10 0-17-3-17-8z"/><circle cx="20" cy="41" r="1.800" fill="#fffdf4"/><path d="M27 26c0-5-4-6-6-6M27 26c0-5 4-6 6-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>',
+    '<path d="M10 56l14-26h11l15 26z"/><path d="M26 30l2 9 3-4 2 7 2-12z" fill="#fffdf4"/><path d="M29 26c-5-3-1-8 2-6 1-5 9-3 7 2 4 1 2 6-2 5z" opacity=".6"/>',
+    '<path d="M10 34c7-7 14-6 20 3 6-9 13-10 20-3-7-1-12 2-15 9-3 3-7 3-10 0-3-7-8-10-15-9z"/>',
+    '<path d="M30 16c10 0 15 7 15 15 0 8-6 13-10 17H25c-4-4-10-9-10-17 0-8 5-15 15-15z"/><path d="M30 16c-5 6-5 22-2 32h4c3-10 3-26-2-32z" fill="#fffdf4" opacity=".6"/><path d="M25 51h10v7H25z"/>',
+    '<path d="M28 58c-1-10 0-18 3-25l3 1c-3 7-3 15-2 24z"/><path d="M32 33c-3-8-11-9-16-5 6 0 11 2 16 5zM32 33c0-8 7-13 13-11-5 2-9 6-13 11zM32 33c6-4 14-2 16 4-5-3-10-4-16-4zM32 33c-7-1-13 3-14 9 4-4 9-7 14-9z"/>',
+    '<path d="M29 18v28H14zM32 24v22h13z"/><path d="M12 49h37l-6 8H18z"/>',
+    '<path d="M8 56l16-30 8 14 5-8 15 24z"/><path d="M24 26l5 9-5 3-4-4z" fill="#fffdf4"/>',
+    '<path d="M42 16C28 18 18 30 18 46l-3 10 3 1 3-8c14 0 23-14 21-33z"/><path d="M20 50c4-12 10-20 18-28" stroke="#fffdf4" stroke-width="1.800" fill="none"/>',
+    '<path d="M20 22h20v22H20z"/><path d="M12 44h36v5H12z"/><path d="M20 37h20v5H20z" fill="#fffdf4"/>'
+  ];
+
   const TASK = {
     rings: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="#ffc629" stroke-width="3.6"/>',
     pop: '<path d="M12 2.5a7 7.500 0 0 1 2.500 14.500l1 2.500h-7l1-2.500A7 7.500 0 0 1 12 2.500z" fill="#ff6b5b"/><path d="M12 19.500v3" stroke="#fff" stroke-width="1.600"/>',
@@ -60,10 +87,18 @@ const Art = (() => {
     task: (type) => (type === 'drop' ? Art.drop() : type === 'search' ? Art.raft() : type === 'water' ? Art.water() : svg('24 24', TASK[type] || TASK.rings)),
     who: (id) => PEOPLE[id] || PEOPLE.marta,
     star: () => svg('24 24', `<path d="${STAR}" fill="currentColor" stroke="currentColor" stroke-width="1.600" stroke-linejoin="round"/>`),
+    starOpen: () => svg('24 24', `<path d="${STAR}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/>`),
     heart: () => one('M12 21S2.500 15 2.500 8.500A5 5 0 0 1 12 6a5 5 0 0 1 9.500 2.500C21.500 15 12 21 12 21z'),
     coin: () => svg('24 24', '<circle cx="12" cy="12" r="10.500" fill="#e8a013"/><circle cx="12" cy="12" r="8.200" fill="#ffd34d"/><path d="M6 13.500c2-3 4-3 6-.6 2-2.400 4-2.400 6 .6-2-1.200-4-1-6 1.400-2-2.400-4-2.600-6-1.400z" fill="#b87406"/>'),
     lock: () => svg('24 24', '<path d="M7.500 11V8a4.500 4.500 0 0 1 9 0v3" fill="none" stroke="currentColor" stroke-width="2.400"/><rect x="5" y="10.500" width="14" height="10" rx="2.500" fill="currentColor"/>'),
     pause: () => one('M6 4h4.200v16H6zM13.800 4H18v16h-4.200z'),
+    // the letters of endless mail (data/letters.js)
+    letter: (id) => svg('48 40', LETTER[id] || LETTER.post),
+    // a stamp of the mail of the day: a motif on one of five colours, a toothed edge
+    stamp: (motif, colour) => {
+      const [sky, dark] = STAMP_COLOURS[colour % STAMP_COLOURS.length];
+      return svg('60 72', `<path d="M3 3h54v66H3z" fill="#fffdf4" stroke="#fffdf4" stroke-width="5" stroke-dasharray="0 6" stroke-linecap="round"/><path d="M3 3h54v66H3z" fill="#fffdf4"/><path d="M8 8h44v56H8z" fill="${sky}"/><g fill="${dark}" color="${dark}">${STAMPS[motif % STAMPS.length]}</g>`);
+    },
     // two arrows up: faster. (Fire is the thing to put out, not a button)
     boost: () => svg('24 24', '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l7-7 7 7M5 19.500l7-7 7 7" stroke="#fff" stroke-width="4"/><path d="M5 12.500l7-7 7 7" stroke="#ffd34d" stroke-width="2.200"/><path d="M5 19.500l7-7 7 7" stroke="#ff8a1f" stroke-width="2.200"/></g>'),
     // the end of the story: evening over the islands, the Baron waves from his smallest balloon, the Swift flies beside him
@@ -87,11 +122,13 @@ const Art = (() => {
     sight: () => svg('24 24', '<circle cx="12" cy="12" r="7.500" fill="none" stroke="currentColor" stroke-width="2.400"/><path d="M12 1.500v6M12 16.500v6M1.500 12h6M16.500 12h6" stroke="currentColor" stroke-width="2.400"/><circle cx="12" cy="12" r="1.800" fill="#e5483a"/>'),
     shield: () => svg('24 24', '<path d="M12 2l8.500 3v6.500c0 5-3.700 8.500-8.500 10.500-4.800-2-8.500-5.500-8.500-10.500V5z" fill="currentColor"/><path d="M12 17.200s-4.600-2.800-4.600-6A2.500 2.500 0 0 1 12 10a2.500 2.500 0 0 1 4.600 1.200c0 3.200-4.600 6-4.600 6z" fill="#ff6b5b"/>'),
     // the Swift from the side
-    plane: (body, trim) => {
-      const b = hexc(body), t = hexc(trim);
-      return svg('120 64', `<path d="M14 24l10 14H8z" fill="${t}"/><path d="M12 36c20-12 62-16 82-6 7 3 7 12 0 15-22 7-60 4-82-9z" fill="${b}"/><path d="M12 36c20 13 60 16 82 9 4-2 6-5 5-8-26 5-62 5-87-1z" fill="${t}" opacity=".22"/>` +
+    // shine: painted with metal, two sparks on it
+    plane: (body, trim, shine) => {
+      const t = hexc(trim), id = 'shine' + body.toString(16), b = shine ? `url(#${id})` : hexc(body);
+      return svg('120 64', (shine ? `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${hexc(body)}"/><stop offset=".42" stop-color="${hexc((body >> 2 & 0x3f3f3f) + 0xc0c0c0)}"/><stop offset=".62" stop-color="${hexc(body)}"/><stop offset="1" stop-color="${hexc((body >> 1) & 0x7f7f7f)}"/></linearGradient></defs>` : '') + `<path d="M14 24l10 14H8z" fill="${t}"/><path d="M12 36c20-12 62-16 82-6 7 3 7 12 0 15-22 7-60 4-82-9z" fill="${b}"/><path d="M12 36c20 13 60 16 82 9 4-2 6-5 5-8-26 5-62 5-87-1z" fill="${t}" opacity=".22"/>` +
         `<path d="M56 27c3-9 16-9 20-1z" fill="#cfefff" stroke="${t}" stroke-width="2"/><path d="M40 42h44c3 0 4 5 0 5H46c-4 0-7-2-6-5z" fill="${b}" stroke="${t}" stroke-width="2"/><path d="M42 18h42c4 0 4 5 0 5H46c-4 0-6-2-4-5z" fill="${b}" stroke="${t}" stroke-width="2"/>` +
-        `<path d="M52 23l-3 19M76 23l3 19" stroke="${t}" stroke-width="2"/><circle cx="102" cy="37" r="4" fill="${t}"/><ellipse cx="106" cy="37" rx="2.600" ry="19" fill="${t}" opacity=".45"/><path d="M66 47l-3 8M74 47l3 8" stroke="${t}" stroke-width="2.500"/><circle cx="70" cy="57" r="5.500" fill="#2b2f38"/><circle cx="70" cy="57" r="2" fill="#cfd6df"/>`);
+        `<path d="M52 23l-3 19M76 23l3 19" stroke="${t}" stroke-width="2"/><circle cx="102" cy="37" r="4" fill="${t}"/><ellipse cx="106" cy="37" rx="2.600" ry="19" fill="${t}" opacity=".45"/><path d="M66 47l-3 8M74 47l3 8" stroke="${t}" stroke-width="2.500"/><circle cx="70" cy="57" r="5.500" fill="#2b2f38"/><circle cx="70" cy="57" r="2" fill="#cfd6df"/>` +
+        (shine ? '<path d="M34 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM94 8l1.500 4.500 4.500 1.500-4.500 1.500L94 20l-1.500-4.500L88 14l4.500-1.500z" fill="#fff6c8" stroke="#e8a013" stroke-width="1"/>' : ''));
     }
   };
 })();

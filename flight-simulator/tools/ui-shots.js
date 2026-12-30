@@ -66,7 +66,7 @@ const PROJECT = `if (!Scene3D.project) Scene3D.project = (x, y, z) => {
 }; 1`;
 // the simulation goes on for s seconds at once, with nobody at the stick or flown by the marker
 const run = (s, fly) => `(() => { for (let i = 0; i < ${s} * 30 && G.mode === 'play'; i++) { ${fly ? `{ const n = Mission.nav(), g = n && (n.aim || n); if (g && P.state === 'fly') { CTRL.turn = clamp(angDiff(headingTo(P.x, P.z, g.x, g.z), P.heading) * 2.5, -1, 1); CTRL.climb = clamp((Math.atan2(g.y - P.y, Math.max(30, Math.hypot(g.x - P.x, g.z - P.z))) - P.pitch) * 5, -1, 1); } }` : ''} Sim.update(1 / 30); HUD.update(1 / 30); } Input.release(); return G.mode + ' ' + P.state; })()`;
-const save = (o) => `Object.assign(Progress.data, ${JSON.stringify(o)}); 1`;
+const save = (o) => `Object.assign(Progress.data, ${JSON.stringify(o)}); Progress.mend(); 1`;
 
 module.exports = async (first) => {
   const { log, sleep, tab } = first;
@@ -179,12 +179,22 @@ module.exports = async (first) => {
       for (const [n, sec] of [[1, 3], [2, 12]]) { await go(run(sec, true)); await look(type + n, 80); }
     }
     if (all) {
-      const res = (stars, id) => `(() => { Flow.mission('${id || ids[0]}', { read: true }); G.mode = 'over'; G.stats.pops = 8; const m = G.mission; GameEvents.emit('missionDone', { mission: m, stars: ${stars}, goals: m.goals.map((g, i) => ({ goal: g, met: i < ${stars} - 1 })), coins: Progress.missionDone(m, ${stars}), stats: G.stats }); Radio.clear(); return 1; })()`;
-      await go(save({ stars: {}, coins: 0, upgrades: {} }));
-      await go(res(1)); await look('result-1', 4800);
-      await go(res(3)); await look('result-3', 4800);
+      // the last step of a mission ended by hand: its two goals met or not
+      const res = (met, id, level) => `(() => { Settings.set('difficulty', '${level || 'easy'}'); Flow.mission('${id || ids[0]}', { read: true }); const m = G.mission, s = G.stats, met = ${JSON.stringify(met)};
+        while (G.stepIndex < m.steps.length - 1) Mission.endStep();
+        G.score = 640; G.time = 96; s.pops = 8; s.landing = 'perfect';
+        m.goals.forEach((g, i) => { if (g.type === 'time') G.time = g.s * G.D.time * (met[i] ? 0.7 : 1.3); else if (g.type === 'landing') s.landing = met[i] ? 'perfect' : 'bumpy'; else s[g.type === 'damage' ? 'damage' : g.key] = g.type === 'stat' ? (met[i] ? g.n : 0) : (met[i] ? g.n : g.n + 1); });
+        Mission.endStep(); Radio.clear(); return 1; })()`;
+      await go(save({ stars: {}, log: {}, coins: 0, upgrades: {}, paints: ['yellow'], paint: 'yellow' }));
+      await go(res([false, true])); await look('result-1', 4800);
+      await go(`Object.assign(Progress.data.log['first-mail'].easy, { score: 700, time: 120 }); 1`);
+      await go(res([true, false])); await look('result-3', 4800);
+      // on Hard: a flight without records that earns a paint
+      await go(save({ log: Object.fromEntries(ids.map((id) => [id, { hard: { stars: 2, met: [false, true], score: 4230, time: 71 } }])) }));
+      await go(`Progress.winPaints(); Progress.data.paints = ['yellow', 'silver']; 1`);
+      await go(res([true, false], 'medicine', 'hard')); await look('result-paint', 4800);
       // the last words after the last landing: only the radio over the picture; a tap goes on to the end of the story
-      await go(res(2, 'great-storm') + `; GameEvents.emit('radio', { who: 'kid', text: 'We found your letter, the one to "Anybody". This is the answer: come in!' }); 1`); await look('last-words', 2600);
+      await go(save({ log: {}, stars: Object.fromEntries(ids.map((id) => [id, 1])) })); await go(res([true, false], 'great-storm') + `; GameEvents.emit('radio', { who: 'kid', text: 'We found your letter, the one to "Anybody". This is the answer: come in!' }); 1`); await look('last-words', 2600);
       { const m = await go(`UI.name + ''`); if (m === 'result') { bad++; log('BAD ' + name + 'the result did not wait for the radio'); } }
       await go(`dispatchEvent(new Event('pointerdown')); 1`); await sleep(200);
       { const m = await go('UI.name'); if (m !== 'result') { bad++; log('BAD ' + name + 'a tap does not open the result: ' + m); } }
@@ -193,12 +203,47 @@ module.exports = async (first) => {
       { const m = await go(`G.mode + document.querySelectorAll('#sceneLost').length`); if (m !== 'pause0') { bad++; log('BAD ' + name + 'after a lost picture: ' + m); } }
       await go(`Flow.mission(MISSIONS[0].id, { read: true }); GameEvents.emit('crash', { water: true }); Mission.fail('The Swift needs a day in the workshop.'); 1`); await look('failed', 1800);
       await go(`GameEvents.emit('endlessDone', { score: 3240, record: false, best: 5100, legs: 7, coins: 54 }); 1`); await look('endless', 2200);
+      // endless mail asks for the next letter: the longest cards; the world waits; the answer flies on
+      await go(`Flow.other('endless'); 1`); await go(run(4, true));
+      await go(`(() => { const o = (id, to) => ({ letter: LETTERS.find((l) => l.id === id), to, dist: 3000, seconds: 74, points: 2670 }), list = [o('party', 'west'), o('glass', 'north')]; G.s.choice = list; GameEvents.emit('letterChoice', { list, leg: 5, neat: 3 }); return 1; })()`); await look('letters', 700);
+      { const m = await go(`G.mode + UI.name`); if (m !== 'chooseletters') { bad++; log('BAD ' + name + 'no choice of letters: ' + m); } }
+      if (phone) { const r = JSON.parse(await go(`(() => { const r = document.querySelector('[data-id=letter1]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`)); await tap(...r); }
+      else for (const k of ['ArrowRight', 'Enter']) { await api.key(k, k); await sleep(60); }
+      await sleep(300);
+      { const m = await go(`G.mode + G.s.letter.id`); if (m !== 'playglass') { bad++; log('BAD ' + name + 'the second letter is not taken: ' + m); } }
+      await go(`Progress.data.daily = undefined; Flow.menu('mail'); 1`); await look('mail-new');
+      await go(`{ const day = Daily.today(); Progress.data.daily = { stamps: Array.from({ length: 14 }, (_, i) => Daily.today(new Date(Date.now() - (i + 1) * 864e5))), best: {} }; Flow.other('daily'); G.mode = 'over'; Daily.done(day, G.difficulty, 12340, 5); GameEvents.emit('endlessDone', { score: 12340, record: true, best: 12340, legs: 5, coins: 112, day, stamp: true, paints: [PAINTS.find((p) => p.id === 'bee')] }); } 1`); await look('daily-done', 2600);
+      await go(`Flow.menu('mail'); 1`); await look('mail');
       const some = {}; ids.slice(0, Math.max(1, Math.min(5, ids.length - 1))).forEach((id, i) => { some[id] = 1 + (i * 2) % 3; });
-      await go(save({ stars: some, coins: 135, upgrades: { engine: 1, boost: 3 }, paints: ['yellow', 'sky'], paint: 'sky' }));
+      const book = { 'first-mail': { easy: { stars: 3, met: [true, true], score: 775, time: 68 }, medium: { stars: 2, met: [false, true], score: 640, time: 83 } }, balloons: { easy: { stars: 3, met: [true, true], score: 3410, time: 141 }, medium: { stars: 3, met: [true, true], score: 3820, time: 133 }, hard: { stars: 3, met: [true, true], score: 4105, time: 128 } }, parcels: { medium: { stars: 3, met: [true, true], score: 1100, time: 92 } } };
+      await go(`Settings.set('difficulty', 'medium'); 1`);
+      await go(save({ stars: some, log: book, coins: 135, upgrades: { engine: 1, boost: 3 }, paints: ['yellow', 'sky'], paint: 'sky' }));
       await go(`Flow.menu(); 1`); await look('title');
       await go(`UI.open('missions'); 1`); await look('map');
-      await go(`document.querySelectorAll('.stop')[MISSIONS.length - 1].click(); 1`); await look('map-locked');
+      for (const [n, i] of [['map-log', 0], ['map-hard', 1], ['map-old', 3], ['map-locked', ids.length - 1]]) {
+        await go(`document.querySelectorAll('.stop')[${i}].click(); 1`);
+        if (n === 'map-hard') await go(`document.querySelector('[data-id=level-hard]').click(); 1`);
+        await look(n);
+      }
       await go(`UI.open('workshop'); 1`); await look('workshop');
+      await go(`document.querySelector('[data-id=tab-paints]').click(); 1`); await look('paints');
+      // the shop at its fullest: everything earned, every kind of paint
+      await go(save({ log: Object.fromEntries(ids.map((id, i) => [id, { hard: { stars: 3, met: [true, true], score: 1, time: 1 } }])), paint: 'gold', feathers: [0, 1, 2, 3], daily: { stamps: Array.from({ length: 11 }, (_, i) => '2027-01-' + (i + 10)), best: {} } }));
+      await go(`UI.redraw(); 1`); await look('paints-full');
+      await go(`Flow.menu(); 1`); await look('title-gold');
+      // the card and the result of every mission: only what `look` finds, no pictures
+      for (const what of ['new', 'log', 'paint']) for (const id of ids) {
+        const l = { easy: { stars: 1, met: [false, false], score: 4230, time: 171 } };
+        await go(save({ stars: Object.fromEntries(ids.map((x) => [x, what === 'new' && x === id ? 0 : 1])), log: what === 'new' ? {} : { [id]: l }, upgrades: what === 'paint' ? { engine: 3, boost: 3, guns: 3, aim: 3, armour: 3 } : {}, paints: ['yellow'], paint: 'yellow' }));
+        await go(`Settings.set('difficulty', 'easy'); Flow.menu('missions', { at: ${ids.indexOf(id)} }); 1`);
+        const check = async (where) => { const r = await ev(LOOK); for (const s of Array.isArray(r) ? r : [r]) { bad++; log('BAD ' + name + where + ' ' + what + ' ' + id + ' ' + s); } };
+        await check('card');
+        await go(`(() => { const m = MISSIONS.find((x) => x.id === '${id}'), was = ${what === 'new'} ? null : Progress.logOf(m.id, 'easy'); Object.assign(G, { difficulty: 'easy', D: DIFFICULTY.easy, cheated: false, mode: 'over' });
+          UI.open('result', { mission: m, level: 'easy', stars: 1, coins: 115, played: true, score: 4120, time: 168, was, newScore: false, newTime: !!was, paints: ${what === 'paint'} ? [PAINTS[6]] : [],
+            goals: m.goals.map((goal, i) => ({ goal, met: false, had: !!i && !!was })), bonus: [{ key: 'landing', grade: 'perfect', n: 300 }, { key: 'hits', hits: ${what === 'new' ? 0 : 2}, n: 300 }, { key: 'time', n: 415 }] }); return 1; })()`);
+        await check('result');
+        await go(`Flow.menu(); 1`);
+      }
     }
   }
 

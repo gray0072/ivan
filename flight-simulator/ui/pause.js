@@ -14,7 +14,7 @@ Screens.pause = {
     const acts = !!G.mission && G.kind === 'story' && G.mission.steps.some((s) => ['drop', 'fires', 'search'].includes(s.type));
     const rows = touch
       ? [[tr('Left thumb'), tr('steer')], guns && [tr('Hold on the right'), tr('fire')], [tr('Arrow button'), tr('boost')], acts && [tr('Round button'), tr('drop, pour')]]
-      : [['← →', tr('turn')], ['↑ ↓', Settings.is('invert') ? tr('descend, climb') : tr('climb, descend')], guns && [tr('Space'), tr('fire')], ['Shift', tr('boost')], acts && ['E', tr('drop, pour')], ['C', tr('view')], ['Esc', tr('pause')]];
+      : [['← →  A D', tr('turn')], ['↑ ↓  W S', Settings.is('invert') ? tr('descend, climb') : tr('climb, descend')], guns && [tr('Space'), tr('fire')], ['Shift', tr('boost')], acts && ['E', tr('drop, pour')], ['C', tr('view')], ['Esc', tr('pause')]];
     return h('dl', rows.filter(Boolean).map(([k, v]) => h('div', h('dt', k), h('dd', v))));
   },
   draw() {

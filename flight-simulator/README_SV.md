@@ -35,7 +35,8 @@ Tornsvalan rätar upp sig själv när du släpper styrningen och saktar in själ
 
 - **Äventyret: 12 uppdrag med något nytt att göra i varje.** Ringar och en första landning, bilder av ballonger, paket till gårdarna och till en färja i rörelse, ett race genom en snökanjon, en brand som släcks med havsvatten, drönare som stjäl posten, en natt mellan strålkastare, båtar vilse i dimman, en vulkan, en skolklass i en långsam ballong, ett 300 meter långt luftskepp och en stor storm.
 - **Upp till tre stjärnor** per uppdrag: en för att klara det och en för vart och ett av de två målen.
-- **Ändlös post:** från flygplats till flygplats mot klockan. Varje landning ger mer tid, himlen blir allt livligare och rekordet sparas för varje svårighetsgrad.
+- **Ändlös post:** från flygplats till flygplats mot klockan. Efter varje landning väljer du nästa brev: ett lugnt, eller ett vågat som ger mer betalt. Rekordet sparas för varje svårighetsgrad.
+- **Dagens post:** en ny rutt varje dag, samma för alla. Lämna tre brev så får du ett nytt frimärke i albumet.
 - **Fri flygning:** ingen klocka och inga fiender, men 15 gyllene fjädrar och en gåta till var och en.
 - **Verkstaden:** för mynt får du bättre motor, turbotank, kanoner, pansar och sikte, och ny färg på planet.
 

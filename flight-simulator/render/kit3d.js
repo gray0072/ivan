@@ -50,6 +50,11 @@ const Kit = (() => {
 
   const lit = patch(new THREE.MeshLambertMaterial({ vertexColors: true }));
   const litTwo = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  // the earned paints of metal (PAINTS: shine): the sun glints on it, a band of light runs over it again and again
+  const glint = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <output_fragment>', `#include <output_fragment>
+          gl_FragColor.rgb += vec3(1.0, 0.97, 0.86) * 0.75 * pow(max(0.0, sin(dot(vViewPosition, vec3(0.3, 0.12, 0.1)) - uTime * 1.7)), 28.0);`); };
+  glint.key = 'metal';
+  const metal = patch(new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0xfff2c8, shininess: 16 }), glint);
   // shines by itself, no light: tracers, the next ring, lamps
   const bright = new THREE.MeshBasicMaterial({ vertexColors: true });
   // adds light: searchlights, glows; black is invisible
@@ -233,5 +238,5 @@ const Kit = (() => {
     return f(16) | f(8) | f(0);
   }
 
-  return { U, GLOW, lit, litTwo, bright, add, soft, dark, patch, Builder, pool, pools, mix };
+  return { U, GLOW, lit, litTwo, metal, bright, add, soft, dark, patch, Builder, pool, pools, mix };
 })();

@@ -37,7 +37,7 @@ MISSIONS.push(
         } },
       { type: 'land', field: 'south', say: [['marta', 'Runway lights ahead. White is the line, green is the start. Softly now.']], hint: 'Land by the lights' }
     ],
-    goals: [{ type: 'max', key: 'alarms', n: 0, text: 'Raise no alarm' }, { type: 'stat', key: 'lamps', n: 3, text: 'Shoot out {n} searchlights' }],
+    goals: [{ type: 'max', key: 'alarms', n: 0, text: 'Raise no alarm' }, { type: 'time', s: 140, text: 'Deliver the letter in {s} seconds' }],
     end: ['marta', 'It was a birthday card, for a grandmother. She turned 90 at midnight. Worth it.']
   },
   {

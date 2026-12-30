@@ -8,7 +8,8 @@
 
 const Flow = (() => {
   let wait = 0, then = null, most = 0;   // what opens a moment after the end of a flight; how long it waits for the radio
-  const modes = { endless: () => typeof Endless !== 'undefined' && Endless, free: () => typeof Free !== 'undefined' && Free };
+  const modes = { endless: () => typeof Endless !== 'undefined' && Endless,
+    daily: () => ({ start: (d) => Endless.start(d, undefined, Daily.today()) }), free: () => typeof Free !== 'undefined' && Free };
 
   function begin(start) {
     Snd.unlock();
@@ -35,7 +36,7 @@ const Flow = (() => {
     const it = modes[kind]();
     if (it) begin(() => { G.cheated = false; it.start(Settings.get('difficulty')); });
   }
-  function again() { if (G.kind === 'story') mission(G.mission.id, { read: true }); else other(G.kind); }
+  function again() { if (G.kind === 'story') mission(G.mission.id, { read: true }); else other(G.kind === 'endless' && G.s.day ? 'daily' : G.kind); }
 
   function menu(screen, arg) {
     wait = 0; then = null;
@@ -62,6 +63,19 @@ const Flow = (() => {
     Input.release();
     UI.close();
     G.mode = 'play';
+  }
+
+  // endless mail asks which letter comes next: the world waits for the answer
+  GameEvents.on('letterChoice', (e) => {
+    G.mode = 'choose';
+    Input.release();
+    UI.open('letters', e, true);
+  });
+  function letter(i) {
+    if (G.mode !== 'choose') return;
+    UI.close();
+    G.mode = 'play';
+    Endless.choose(i);
   }
 
   function applyDifficulty() { G.difficulty = Settings.get('difficulty'); G.D = DIFFICULTY[G.difficulty]; }
@@ -92,5 +106,5 @@ const Flow = (() => {
   GameEvents.on('missionFailed', (e) => later(FAIL_WAIT_S, () => { HUD.show(false); UI.open('failed', e, true); }));
   GameEvents.on('endlessDone', (e) => { G.mode = 'over'; later(RESULT_WAIT_S, () => { HUD.show(false); UI.open('endless', e, true); }); });
 
-  return { mission, other, again, menu, pause, resume, setDifficulty, update, has: (kind) => !!modes[kind]() };
+  return { letter, mission, other, again, menu, pause, resume, setDifficulty, update, has: (kind) => !!modes[kind]() };
 })();

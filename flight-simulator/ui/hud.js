@@ -160,7 +160,15 @@ const HUD = (() => {
   }
 
   // ---------- the landing helper ----------
-  function landing(n) {
+  let sinkT = 0;
+  // over the runway or behind its beginning, in line with it: no marker any more, it would point back
+  function overRunway(n) {
+    const f = G.landField && AIRFIELDS[G.landField];
+    if (!f || !n || n.kind !== 'runway') return false;
+    const l = Plane.line(f);
+    return P.state === 'ground' ? P.field === f : Math.abs(l.along) < RUNWAY_LEN / 2 && Math.abs(l.off) < RUNWAY_WID * 1.5 && Math.abs(l.turn) < 0.7;
+  }
+  function landing(n, dt) {
     const f = G.landField && AIRFIELDS[G.landField];
     const near = !!f && P.state === 'fly' && !!n && n.kind === 'runway' && Math.hypot(f.x - P.x, f.z - P.z) < LAND_HELP_DIST;
     on($.land, near);
@@ -168,9 +176,12 @@ const HUD = (() => {
     const l = Plane.line(f), sink = -P.vy, above = P.y - f.elev, good = LAND_GRADES.good;
     $.landDot.style.left = (50 + clamp(l.off / LAND_HELP_OFF, -1, 1) * 50).toFixed(1) + '%';
     $.sinkDot.style.top = (clamp(sink / LAND_HELP_SINK, 0, 1) * 100).toFixed(1) + '%';
-    const offLine = Math.abs(l.off) > good.off, fast = sink > good.sink && above < 90;
+    // judged by where the plane is in a moment: who is on the way back to the line hears nothing
+    const soon = l.off - Math.sin(l.turn) * P.speed * LAND_SOON_S, offLine = Math.abs(l.off) > good.off && Math.abs(soon) > good.off;
+    sinkT = sink > good.sink && above < 90 ? sinkT + dt : 0;
+    const fast = sinkT > 0 && (above < 30 || sinkT > LAND_SINK_S), over = overRunway(n) && Math.abs(l.off) < RUNWAY_WID / 2, short = l.along < -RUNWAY_LEN / 2;
     $.landDot.className = offLine ? 'bad' : ''; $.sinkDot.className = fast ? 'bad' : '';
-    text($.landText, fast ? tr('Gently, pull up!') : offLine ? (l.off > 0 ? '← ' + tr('to the left') : tr('to the right') + ' →') : above > 12 ? tr('Good, come down') : tr('Touch down!'));
+    text($.landText, fast ? tr('Gently, pull up!') : offLine ? (soon > 0 ? '← ' + tr('to the left') : tr('to the right') + ' →') : above < 10 && short ? tr('A little higher') : above > 12 || !over ? tr('Good, come down') : tr('Touch down!'));
   }
 
   // ---------- the rest ----------
@@ -232,9 +243,9 @@ const HUD = (() => {
     if (G.mode !== 'play') return;
     const p = Mission.progress(), n = Mission.nav();
     task(p, dt);
-    marker(n, dt);
+    marker(overRunway(n) ? null : n, dt);
     sights();
-    landing(n);
+    landing(n, dt);
     const hearts = P.hp + '/' + P.hpMax;
     if (was.get($.hearts) !== hearts) {
       was.set($.hearts, hearts);
@@ -242,7 +253,8 @@ const HUD = (() => {
       $.hearts.classList.toggle('low', P.hp <= 1);
       $.hearts.classList.toggle('many', P.hpMax > 6);
     }
-    $.boost.style.transform = `scaleX(${P.boost.toFixed(3)})`;
+    // never quite 1: the browser prepares the drawing of a scaled bar once, for a third of a second, and that must not be at the first boost
+    $.boost.style.transform = `scaleX(${Math.min(0.995, P.boost).toFixed(3)})`;
     $.boostBtn.style.setProperty('--fill', (P.boost * 100).toFixed(0) + '%');
     on($.meters, P.state !== 'ground');
     text($.alt, tr('{n} m', { n: Math.max(0, Math.round((P.y - PLANE_CLEAR - Math.max(0, Terrain.height(P.x, P.z))) / 5) * 5) }));
@@ -305,7 +317,7 @@ const HUD = (() => {
   ev('raceCount', ({ n }) => bigNow(String(n)));
   ev('raceGo', () => bigNow(tr('Go!'), 'gold'));
   ev('raceEnd', ({ won }) => { if (won) big(tr('You won!'), 'gold'); else big(tr('So close! Once more!')); });
-  ev('feather', () => big(tr('A golden feather!'), 'gold'));
+  ev('feather', ({ paints }) => big(paints && paints[0] ? tr('New paint: {name}!', { name: tr(paints[0].title) }) : tr('A golden feather!'), 'gold'));
   ev('takeoff', () => { if (G.stepIndex > 0) big(tr('And up again!'), 'small'); });
   ev('crash', ({ water }) => { hideHint(); bigNow(water ? tr('Splash!') : tr('Ouch!')); });
   ev('damage', () => { $.hurt.className = 'hurt'; void $.hurt.offsetWidth; $.hurt.className = 'hurt on'; });
@@ -319,7 +331,7 @@ const HUD = (() => {
   ev('hook', ({ n, of }) => big(tr('Hooked! {n} of {of}', { n, of }), n === of ? 'gold' : ''));
   ev('boltWarn', ({ on: here }) => { if (here) big(tr('Lightning! Turn away!'), 'small'); });
   ev('gust', () => big(tr('Hold on, a gust!'), 'small'));
-  ev('endlessLeg', ({ points, clock }) => big(tr('+{points} and {n} seconds', { points, n: clock }), 'gold'));
+  ev('endlessLeg', ({ points }) => big(tr('Delivered! +{n}', { n: points }), 'gold'));
   ev('endlessTime', ({ s: n }) => float(tr('+{n} s', { n }), ahead(), 'gold'));
   ev('lang', () => was.clear());
 

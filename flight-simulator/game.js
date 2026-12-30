@@ -34,6 +34,7 @@
   });
   GameEvents.on('sceneBack', () => { if (lost) lost.remove(); lost = null; });
 
+  let soundMade = false;
   function loop(now) {
     frame = requestAnimationFrame(loop);
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
@@ -47,6 +48,7 @@
     else Scene3D.render(G.mode === 'pause' ? 0 : dt);
     HUD.update(dt);
     Sounds.update(dt);
+    if (!soundMade && G.mode === 'menu' && !Scene3D.stats().left) { soundMade = true; Snd.prepare(); }
   }
   function run() { cancelAnimationFrame(frame); last = performance.now(); frame = requestAnimationFrame(loop); }
   function rest() {

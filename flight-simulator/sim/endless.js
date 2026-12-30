@@ -2,48 +2,77 @@
 
 // ============================================================
 // Aeropilot — endless mail: a letter from airfield to airfield
-// against the clock. A landing gives seconds (a little less each
-// leg), a golden balloon too; drones come from the third leg, the
-// sky changes, the storm comes. The clock at zero ends the run.
-// Endless.start(difficulty, seed); the marker and the HUD ask
+// against the clock. After each landing the pilot takes one of two
+// letters (data/letters.js): a calm one or a daring one that pays
+// more; it gives the seconds of its way, a little less each time.
+// Seconds left over become points, but for a few. Neat landings in
+// a row multiply the pay. Drones come from the third leg, the sky
+// changes, the storm comes. The clock at zero ends the run.
+// Endless.start(difficulty, seed, day) — day: the mail of the day
+// (sim/daily.js); Endless.choose(i); the marker and the HUD ask
 // Mission.nav() and .progress(), which find Steps.endless here.
 // ============================================================
 
 const Endless = (() => {
   let s = null;
 
-  function start(difficulty, seed) {
+  function start(difficulty, seed, day) {
     clearWorld();
     const old = Progress.data.records.endless, rec = Progress.data.records.endless = old && typeof old === 'object' ? old : {};
     rec.runs = (rec.runs || 0) + 1;
-    seedRnd(seed === undefined ? 5000 + rec.runs * 7919 : seed);
+    const first = day ? Daily.seed(day) : seed === undefined ? 5000 + rec.runs * 7919 : seed;
+    seedRnd(first);
     Object.assign(G, { kind: 'endless', mission: null, mode: 'play', difficulty, D: DIFFICULTY[difficulty], time: 0, score: 0, combo: 0, comboT: 0, crashes: 0,
       cheated: false, landField: null, dropKind: null, noGuns: false, safe: false, chain: 0, stats: newStats(), stepIndex: 0, step: { type: 'endless' } });
-    s = G.s = { leg: 0, clock: ENDLESS.clock, from: 'west', to: null, land: null, sky: -1, wait: 0, crashT: 0, droneT: 0 };
+    s = G.s = { seed: first, day: day || null, neat: 0, letter: LETTERS[0], choice: null, leg: 0, clock: ENDLESS.clock, from: 'west', to: null, land: null, sky: -1, wait: 0, crashT: 0, droneT: 0 };
     P.cargo = null;
     Progress.fitPlane();
+    if (day) { P.engine = P.boostTank = P.gunRate = P.gunDmg = P.aim = 1; P.hpMax = G.D.hp; }      // the same plane for everybody
     Plane.onRunway('west');
     P.hp = P.hpMax;
     P.boost = 1;
     G.env = ENDLESS.skies[0];
-    pick();
-    s.clock += seconds();
+    take(offer(true)[0]);
     leg();
     GameEvents.emit('stepStart', { step: G.step, index: 0 });
-    GameEvents.emit('radio', { who: 'marta', text: 'A full bag today! Every landing gives you time. Golden balloons too.' });
+    GameEvents.emit('radio', { who: 'marta', text: day ? 'The mail of the day! Everybody flies the same letters today, in the same plane.' : 'A full bag today! Every landing gives you time. Golden balloons too.' });
   }
 
-  // the next letter: another airfield than the last two
-  function pick() {
-    const all = Object.keys(AIRFIELDS).filter((f) => f !== s.from && f !== s.before);
+  // the next leg's letters: a calm one and a daring one, to different airfields, not back to the last two. They hang only on
+  // the seed and the leg, not on what the pilot did: the mail of the day is the same for everybody
+  function offer(calm) {
+    const old = rndState;
     s.leg++;
-    s.to = all[Math.floor(rnd() * all.length)];
-    const a = AIRFIELDS[s.from], b = AIRFIELDS[s.to];
-    s.dist = Math.hypot(a.x - b.x, a.z - b.z);
+    seedRnd(s.seed * 131 + s.leg * 977);
+    for (let i = 0; i < 4; i++) rnd();
+    const one = (l) => l[Math.floor(rnd() * l.length)], open = LETTERS.filter((l) => (l.from || 0) <= s.leg);
+    const to = Object.keys(AIRFIELDS).filter((f) => f !== s.from && f !== s.before), first = one(to);
+    const list = [[calm ? LETTERS[0] : one(open.filter((l) => !l.dare)), first], [one(open.filter((l) => l.dare && l !== s.letter)), one(to.filter((f) => f !== first))]].map(([letter, f]) => {
+      const a = AIRFIELDS[s.from], b = AIRFIELDS[f], o = { letter, to: f, dist: Math.hypot(a.x - b.x, a.z - b.z) };
+      o.seconds = (o.dist * ENDLESS.perMetre + ENDLESS.extra) * Math.max(ENDLESS.shrinkMin, Math.pow(ENDLESS.shrink, s.leg - 1)) * ENDLESS.time[G.difficulty] * letter.time;
+      o.points = pay(o, 'good');           // for the card: what a good landing brings
+      return o;
+    });
+    rndState = old;
+    return list;
   }
-  // ... and the time it gets
-  function seconds() {
-    return (s.dist * ENDLESS.perMetre + ENDLESS.extra) * Math.max(ENDLESS.shrinkMin, Math.pow(ENDLESS.shrink, s.leg - 1)) * ENDLESS.time[G.difficulty];
+  function pay(o, grade) {
+    const k = (o.letter.grade || ENDLESS.grade)[grade], neat = grade === 'bumpy' ? 0 : Math.min(s.neat, ENDLESS.neatMax);
+    return Math.round((ENDLESS.delivery + o.dist * ENDLESS.metrePoints) * o.letter.pay * k * (1 + neat * ENDLESS.neat) / 10) * 10;
+  }
+  function take(o) {
+    s.letter = o.letter; s.to = o.to; s.dist = o.dist; s.taken = o;
+    s.clock += o.seconds;
+  }
+  // the pilot has chosen: off again
+  function choose(i) {
+    if (!s || !s.choice) return;
+    take(s.choice[i] || s.choice[0]);
+    s.choice = null;
+    const f = AIRFIELDS[s.from];
+    Plane.onRunway(s.from, Math.abs(angDiff(P.heading, f.heading)) > Math.PI / 2 ? 1 : 0);
+    leg();
+    GameEvents.emit('letterTaken', { letter: s.letter, to: s.to });
   }
 
   // off to it: the sky, the balloons
@@ -58,10 +87,10 @@ const Endless = (() => {
   }
 
   function sky() {
-    const i = Math.floor((s.leg - 1) / ENDLESS.skyEvery) % ENDLESS.skies.length;
-    if (i === s.sky) return;
-    s.sky = i;
-    G.env = ENDLESS.skies[i];
+    const next = s.letter.env || ENDLESS.skies[Math.floor((s.leg - 1) / ENDLESS.skyEvery) % ENDLESS.skies.length];
+    if (next === s.sky) return;
+    s.sky = next;
+    G.env = next;
     if (G.env === 'storm') Weather.start(ENDLESS.storm);
     else Weather.stop();
     GameEvents.emit('env', { env: G.env });
@@ -72,7 +101,7 @@ const Endless = (() => {
 
   // chains along the way, a golden one after each: worth a small turn
   function balloons(b) {
-    const h = P.heading, x0 = P.x + Math.sin(h) * 700, z0 = P.z - Math.cos(h) * 700, chains = ENDLESS.gold, n = ENDLESS.balloons / chains;
+    const h = P.heading, x0 = P.x + Math.sin(h) * 700, z0 = P.z - Math.cos(h) * 700, chains = ENDLESS.gold * (s.letter.chains || 1), n = ENDLESS.balloons / ENDLESS.gold;
     for (let c = 0; c < chains; c++) {
       const k = (c + 0.6) / (chains + 0.6), side = rand(-140, 140), dir = headingTo(x0, z0, b.x, b.z), len = Math.hypot(b.x - x0, b.z - z0);
       for (let i = 0; i <= n; i++) {
@@ -83,29 +112,31 @@ const Endless = (() => {
   }
 
   function delivered() {
-    const grade = P.grade, points = Math.round((ENDLESS.delivery + s.dist * ENDLESS.metrePoints) * ENDLESS.grade[grade]), done = { leg: s.leg, from: s.from, to: s.to, grade, points };
+    const grade = P.grade, spare = Math.floor(Math.max(0, s.clock - ENDLESS.keep[G.difficulty])), points = pay(s.taken, grade) + spare * ENDLESS.secondPoints;
+    s.neat = grade === 'bumpy' ? 0 : s.neat + 1;
     Steps.land.clear(s.land);
     G.score += points;
     P.hp = Math.min(P.hpMax, P.hp + 1);
     s.before = s.from;
     s.from = s.to;
     s.wait = ENDLESS.field;
-    pick();
-    const give = seconds();
-    s.clock += give;
-    GameEvents.emit('endlessLeg', Object.assign(done, { next: s.to, clock: Math.round(give) }));
+    s.clock -= spare;
+    GameEvents.emit('endlessLeg', { leg: s.leg, from: s.before, to: s.from, letter: s.letter, grade, points, spare, neat: s.neat });
   }
 
   function over() {
-    const rec = Progress.data.records.endless, best = rec[G.difficulty] || 0, record = !G.cheated && G.score > best, coins = G.cheated ? 0 : Math.round(G.score / ENDLESS.pointsPerCoin);
+    const day = s.day && !G.cheated ? Daily.done(s.day, G.difficulty, G.score, s.leg - 1) : null;
+    const rec = Progress.data.records.endless, best = s.day ? (day ? day.best : 0) : rec[G.difficulty] || 0, record = s.day ? !!day && day.record : !G.cheated && G.score > best;
+    const coins = G.cheated ? 0 : Math.round(G.score / ENDLESS.pointsPerCoin) + (day && day.stamp ? DAILY.coins : 0);
     G.mode = 'over';
     G.stats.time = G.time;
     Weather.stop();
     G.landField = null;
-    if (record) rec[G.difficulty] = G.score;
+    if (record && !s.day) rec[G.difficulty] = G.score;
+    const paints = day && day.stamp ? Progress.winPaints() : [];
     Progress.data.coins += coins;
     Progress.save();
-    GameEvents.emit('endlessDone', { score: G.score, record, best: Math.max(best, G.score), legs: s.leg - 1, coins, time: G.time, stats: G.stats });
+    GameEvents.emit('endlessDone', { score: G.score, record, best: Math.max(best, G.score), legs: s.leg - 1, coins, day: s.day, stamp: !!day && day.stamp, paints, time: G.time, stats: G.stats });
   }
 
   function crashed(dt) {
@@ -126,16 +157,16 @@ const Endless = (() => {
     if (P.state === 'fly') Weather.update(dt);
     if (s.wait > 0) {
       if ((s.wait -= dt) <= 0) {
-        const f = AIRFIELDS[s.from];
-        Plane.onRunway(s.from, Math.abs(angDiff(P.heading, f.heading)) > Math.PI / 2 ? 1 : 0);
-        leg();
+        s.choice = offer();
+        GameEvents.emit('letterChoice', { list: s.choice, leg: s.leg, neat: s.neat });
+        if (s.choice && G.mode === 'play') choose(0);       // nobody asked the player (a check without a page)
       }
       return;
     }
     if (Steps.land.update(s.land, dt, { field: s.to })) return delivered();
     if (P.state === 'fly' || P.state === 'takeoff') s.clock -= dt;
     if (s.clock <= 0) return over();
-    const most = s.leg < ENDLESS.dronesFrom ? 0 : Math.min(ENDLESS.dronesMax, Math.ceil((s.leg - ENDLESS.dronesFrom + 1) * 0.7 * G.D.enemies));
+    const most = s.leg < ENDLESS.dronesFrom ? 0 : Math.min(ENDLESS.dronesMax, Math.ceil((s.leg - ENDLESS.dronesFrom + 1) * 0.7 * G.D.enemies)) + Math.round((s.letter.drones || 0) * G.D.enemies);
     s.droneT -= dt;
     if (P.state === 'fly' && s.droneT <= 0 && !Plane.approaching() && Enemies.count() < most) {
       s.droneT = ENDLESS.droneEvery / G.D.fire;
@@ -151,8 +182,8 @@ const Endless = (() => {
 
   Steps.endless = {
     nav() { return s.wait > 0 ? null : Steps.land.nav(s.land); },
-    progress() { return { text: 'Letter {n}: to {field}', params: { field: AIRFIELDS[s.to].name }, n: s.leg, timeLeft: Math.max(0, s.clock) }; }
+    progress() { return { text: 'Letter {n}: to {field}', params: { field: AIRFIELDS[s.wait > 0 ? s.from : s.to].name }, n: s.leg, timeLeft: Math.max(0, s.clock) }; }
   };
 
-  return { start, update };
+  return { start, update, choose };
 })();

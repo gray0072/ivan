@@ -22,6 +22,8 @@ check syntax '' syntax
 check data $G/tools/data-check.js node $G/tools/data-check.js
 check texts $G/tools/texts-check.js node $G/tools/texts-check.js
 check shop $G/tools/shop-check.js node $G/tools/shop-check.js
+check daily $G/tools/daily-check.js node $G/tools/daily-check.js
+check progress $G/tools/progress-check.js node $G/tools/progress-check.js
 check stray $G/tools/stray-check.js node $G/tools/stray-check.js
 check landing $G/tools/landing-check.js node $G/tools/landing-check.js
 check i18n tools/i18n-check.js node tools/i18n-check.js $G

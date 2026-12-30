@@ -80,10 +80,12 @@ const Mission = (() => {
     else finish();
   }
 
+  // the seconds of a time goal, on the level the mission counts for
+  function timeOf(g) { return g.s * DIFFICULTY[G.paid || G.difficulty].time; }
   // one star for finishing, one for each of the mission's two goals
   function goalMet(g) {
     const s = G.stats;
-    if (g.type === 'time') return G.time <= g.s * G.D.time;
+    if (g.type === 'time') return G.time <= timeOf(g);
     if (g.type === 'damage') return s.damage <= g.n;
     if (g.type === 'pops') return s.pops >= g.n;
     if (g.type === 'landing') return s.landing === 'perfect' || (g.grade === 'good' && s.landing === 'good');
@@ -98,15 +100,27 @@ const Mission = (() => {
     return tr(g.text, { n: g.n, s: g.s && Math.round(g.s * D.time) });
   }
 
+  // the points for a clean flight, added at its end: the landing (not when the mission ends in the air), few hits, the seconds left
+  function points() {
+    const s = G.stats, t = G.mission.goals.find((g) => g.type === 'time'), list = [];
+    if (!G.mission.air) list.push({ key: 'landing', grade: s.landing, n: SCORE_LANDING[s.landing] || 0 });
+    list.push({ key: 'hits', hits: s.damage, n: SCORE_HITS[s.damage] || 0 });
+    if (t) list.push({ key: 'time', n: Math.max(0, Math.floor(timeOf(t) - G.time)) * SCORE_SECOND });
+    return list;
+  }
+
+  // stars: all collected on this level; a goal has `met` (now) and `had` (in a flight before); was: this level's log before the flight
   function finish() {
     G.stats.time = G.time;
     G.mode = 'over';
-    const goals = G.mission.goals.map((g) => ({ goal: g, met: goalMet(g) }));
-    const stars = 1 + goals.filter((g) => g.met).length;
-    let coins = Progress.missionDone(G.mission, stars);
+    const bonus = points(), level = G.paid || G.difficulty, had = Progress.logOf(G.mission.id, level);
+    for (const b of bonus) G.score += b.n;
+    const goals = G.mission.goals.map((g, i) => ({ goal: g, met: goalMet(g), had: !!had && had.met[i] }));
+    const run = { met: goals.map((g) => g.met), score: G.score, time: Math.ceil(G.time) };
+    const done = Progress.missionDone(G.mission, run);
     // and the coins found on the way
-    if (G.stats.coins && !G.cheated) { coins += G.stats.coins; Progress.data.coins += G.stats.coins; Progress.save(); }
-    GameEvents.emit('missionDone', { mission: G.mission, stars, goals, coins, stats: G.stats });
+    if (G.stats.coins && !G.cheated) { done.coins += G.stats.coins; Progress.data.coins += G.stats.coins; Progress.save(); }
+    GameEvents.emit('missionDone', Object.assign({ mission: G.mission, level, goals, bonus, score: run.score, time: run.time, stats: G.stats }, done));
   }
 
   function fail(why) {
