@@ -8,7 +8,7 @@
 const Plane = (() => {
   function reset(o) {
     Object.assign(P, { x: 0, y: 200, z: 0, heading: 0, pitch: 0, roll: 0, vy: 0, speed: V_CRUISE, boosting: false,
-      state: 'fly', t: 0, lock: null, invuln: 0, fireT: 0, field: null, skim: 0, wake: false, bounce: 0 }, o);
+      state: 'fly', t: 0, lock: null, invuln: 0, fireT: 0, field: null, skim: 0, wake: false, bounce: 0, hold: false }, o);
   }
 
   // on a runway, at its start, ready to take off; `end` = 1: from the other end
@@ -145,6 +145,7 @@ const Plane = (() => {
     if (P.state === 'fly') return fly(dt);
     if (P.state === 'ground') {
       P.roll = P.pitch = 0;
+      if (P.hold) { P.t = 0; return; }           // the telegram is being read (ui/flow.js)
       if (P.t > 0.8) { P.state = 'takeoff'; P.t = 0; GameEvents.emit('takeoff', { field: P.field && P.field.id }); }
       return;
     }

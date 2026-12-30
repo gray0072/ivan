@@ -109,6 +109,7 @@ const Sounds = (() => {
   on('endlessTime', () => chord([1047, 1319], 0.1, 0.05));
   on('missionDone', () => { Snd.duck(3); chord([392, 523, 659, 784], 0.16, 0.13); [523, 659, 784, 1047].forEach((f) => tone({ f, t: 1.3, v: 0.1, at: 0.56, type: 'triangle' })); });
   on('missionFailed', () => { Snd.duck(1.5); chord([392, 349, 294], 0.13, 0.18); });
+  on('dayStamp', () => { Snd.duck(1.4); chord([784, 988, 1175, 1568, 1976], 0.13, 0.08); });
   on('endlessDone', () => { Snd.duck(2.5); chord([392, 494, 587, 784, 988], 0.15, 0.12); });
 
   function splash(v) { noise({ f: 1800, to: 350, t: 0.7, v, q: 0.4 }); noise({ f: 5000, t: 0.25, v: v * 0.4, type: 'highpass' }); }

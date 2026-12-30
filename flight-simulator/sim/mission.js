@@ -145,7 +145,7 @@ const Mission = (() => {
   }
 
   function update(dt) {
-    G.time += dt;
+    if (!P.hold) G.time += dt;
     if (P.state === 'crashed') {
       crashT += dt;
       if (crashT > CRASH_S) { crashT = 0; respawn(); }
@@ -170,7 +170,8 @@ const Mission = (() => {
     if (key !== idle.key || d < idle.d - 150) { idle.key = key; idle.d = d; idle.t = 0; }
     if (P.state !== 'fly' || p.rival !== undefined || (idle.t += dt) < NUDGE_S) return;
     idle.t = 0; idle.d = d;
-    say([NUDGES[idle.n++ % NUDGES.length]], true);
+    // (who circles over a small thing on the ground knows the way: first the wide circle)
+    say([NUDGES[(idle.n++ + (n && n.low ? 1 : 0)) % NUDGES.length]], true);
   }
 
   // a big moment: the picture leaves the plane for `s` seconds and looks at the thing; the plane waits in the air

@@ -22,7 +22,8 @@ const G = {
 const P = {
   x: 0, y: 0, z: 0, heading: 0, pitch: 0, roll: 0, speed: V_CRUISE, vy: 0,
   hp: 4, hpMax: 4, boost: 1, boosting: false, state: 'fly', t: 0,
-  lock: null, cargo: null, skim: 0, wake: false, invuln: 0, fireT: 0, field: null
+  lock: null, cargo: null, skim: 0, wake: false, invuln: 0, fireT: 0, field: null,
+  hold: false              // waits on the runway until the telegram has been read
 };
 
 const CTRL = { turn: 0, climb: 0, boost: false, fire: false, action: false };

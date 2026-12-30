@@ -3,8 +3,8 @@
 // ============================================================
 // Aeropilot — the mail of the day: one endless run that is the same
 // for everybody on this date (the seed), with a plane as it left the
-// factory. Whoever delivers DAILY.letters gets the stamp of the day;
-// a missed day costs nothing. Kept in Progress.data.daily:
+// factory. Whoever delivers DAILY.letters gets the stamp of the day,
+// at that very landing; a missed day costs nothing. Kept in Progress.data.daily:
 // { stamps: ['2026-12-30', …], best: { '2026-12-30': { easy: n } } }.
 // ============================================================
 
@@ -26,14 +26,19 @@ const Daily = (() => {
   function best(day, difficulty) { const b = data().best[day]; return (isObject(b) && +b[difficulty]) || 0; }
   const has = (day) => data().stamps.includes(day);
 
-  // the end of a run → { best, record, stamp: a new one }
-  function done(day, difficulty, score, letters) {
-    const d = data(), old = best(day, difficulty), record = score > old, stamp = letters >= DAILY.letters && !has(day);
+  // letters delivered so far → true: a new stamp
+  function stamp(day, letters) {
+    if (letters < DAILY.letters || has(day)) return false;
+    data().stamps.push(day);
+    return true;
+  }
+  // the end of a run → { best, record }
+  function done(day, difficulty, score) {
+    const d = data(), old = best(day, difficulty), record = score > old;
     if (record) d.best[day] = Object.assign({}, isObject(d.best[day]) ? d.best[day] : {}, { [difficulty]: score });
-    if (stamp) d.stamps.push(day);
     // the best of the last days only
     for (const k of Object.keys(d.best).sort().slice(0, -DAILY.keep)) delete d.best[k];
-    return { best: Math.max(old, score), record, stamp };
+    return { best: Math.max(old, score), record };
   }
 
   // the picture of a day's stamp: the same for everybody, another one every day (ui/art.js draws it)
@@ -42,5 +47,5 @@ const Daily = (() => {
     return { motif: n % DAILY.motifs, colour: Math.floor(n / DAILY.motifs + n) % DAILY.colours };
   }
 
-  return { today, seed, best, has, done, look, stamps: () => data().stamps.slice().sort() };
+  return { today, seed, best, has, stamp, done, look, stamps: () => data().stamps.slice().sort() };
 })();

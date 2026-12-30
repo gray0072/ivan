@@ -46,8 +46,8 @@ const HUD = (() => {
     climb: { keys: ['↑', '↓'], thumb: 'up', touch: () => tr('Slide your left thumb up to climb, down to descend'), done: () => Math.abs(CTRL.climb) > 0.3 },
     boost: { keys: ['Shift'], at: 'boostBtn', touch: () => tr('Hold the arrow button to boost'), done: () => P.boosting },
     fire: { keys: ['Space'], thumb: 'fire', touch: () => tr('Hold the right side of the screen to fire'), done: () => CTRL.fire },
-    drop: { keys: ['E'], at: 'action', touch: () => tr('Tap the round button to drop'), done: () => dropped },
-    pour: { keys: ['E'], at: 'action', touch: () => tr('Tap the round button to pour'), done: () => dropped }
+    drop: { keys: ['E'], at: 'action', touch: () => (G.dropKind === 'raft' ? tr('Tap the round button to drop') : tr('Is the ring green? Tap the round button!')), done: () => dropped },
+    pour: { keys: ['E'], at: 'action', touch: () => tr('Is the ring green? Tap the round button!'), done: () => dropped }
   };
   const taught = new Set();
   let hint = null, hintT = 0, hintDone = 0, dropped = false, again = null;
@@ -271,6 +271,7 @@ const HUD = (() => {
       const [sign, word] = (ACTION[kind] || ACTION.parcel)();
       $.action.replaceChildren(pic(sign), h('span', Input.touch ? word : 'E'));
     }
+    $.action.classList.toggle('now', !!kind && Models3D.aimed);
     if (kind) $.action.style.setProperty('--fill', (p.fill === undefined ? 100 : p.fill * 100).toFixed(0) + '%');
     const j = Input.joy, held = j.id !== null;
     on($.joy, held);
@@ -332,6 +333,7 @@ const HUD = (() => {
   ev('boltWarn', ({ on: here }) => { if (here) big(tr('Lightning! Turn away!'), 'small'); });
   ev('gust', () => big(tr('Hold on, a gust!'), 'small'));
   ev('endlessLeg', ({ points }) => big(tr('Delivered! +{n}', { n: points }), 'gold'));
+  ev('dayStamp', ({ paints }) => { big(tr('The stamp of the day is yours!'), 'gold'); if (paints[0]) big(tr('New paint: {name}!', { name: tr(paints[0].title) }), 'gold'); });
   ev('endlessTime', ({ s: n }) => float(tr('+{n} s', { n }), ahead(), 'gold'));
   ev('lang', () => was.clear());
 

@@ -22,7 +22,7 @@ Plain scripts in the order of `index.html`: `lib/`, `constants.js`, `data/`, `co
 | Kind | Fields | How it looks |
 |---|---|---|
 | `ring` | `r` (inside radius), `heading` (flown through along it), `state` `next` / `later` / `done` / `missed`, `boost` (refills the tank: **blue**), `finish` (the race's last one: chequered) | a hoop standing upright; `next` glows, `done` bursts and fades, `missed` turns grey |
-| `mark` | `r`, `state` `next` / `later` / `done`, `hit` `bull` / `good` / `null`, `on` `land` / `boat`, `heading` | a target painted on the ground: a circle of `r`, the bull's-eye of `0.35 r`; a post with a flag; `on: 'boat'`: it moves, a flat ferry carries it (do not draw a second boat) |
+| `mark` | `r`, `state` `next` / `later` / `done`, `hit` `bull` / `good` / `null`, `on` `land` / `boat`, `heading` | a target painted on the ground: a circle of `r`, the bull's-eye of `0.35 r0` (`r` grows after misses, `r0` does not); a post with a flag; `on: 'boat'`: it moves, a flat ferry carries it (do not draw a second boat) |
 | `fire` | `r` (grows with the size), `size` 0–1, `state` `burn` / `out` (keeps smoking for a while), `fresh` (has just started: 1 → 0) | flames and a smoke column seen from far |
 | `scoop` | `r` | a ring of orange buoys on the water: the place to skim |
 | `bag` | `r` (the catching radius), `state` `fall` (under a parachute), `sea` (floats), `lift` (hangs under a small white balloon above the boat) | a brown mail bag, a soft glow so that it is found |
@@ -71,7 +71,7 @@ Same rules as for the first chapters: `kind, x, y, z`, changed in place each fra
 
 **A landing nobody asked for** never holds a mission: `Mission.update` sends the plane off again, unless the step lands by itself (`Steps.<type>.lands(s, step)`). `tools/stray-check.js` tries it in every step. **Inside `Targets.move` a target leaves with `t.dead = true`**, never with `dropTarget` (the list is being walked).
 
-**Endless and free** have no mission: `Endless.start(difficulty, seed, day)` (`day`, `'2026-12-30'`: the mail of the day, `sim/daily.js`), `Free.start(difficulty)`; `G.step.type` is `endless` / `free`, so `Mission.nav()` and `Mission.progress()` work as in the story.
+**Endless and free** have no mission: `Endless.start(difficulty, seed, day)` (`day`, `'2026-12-30'`: the mail of the day, `sim/daily.js`; `Endless.finish(quiet)`: the pilot goes home, a run with a letter delivered is paid like any other, once), `Free.start(difficulty)`; `G.step.type` is `endless` / `free`, so `Mission.nav()` and `Mission.progress()` work as in the story.
 
 ## Modules of the simulation
 
@@ -130,18 +130,19 @@ On the approach: hands off, the plane turns to the centre line, a hand on the st
 | `sceneLost`, `sceneBack` | — the graphics were taken away: `game.js` pauses and shows a word / they are back |
 | `feather` | `{ index, n, of, coins }` |
 | `endlessLeg` | `{ leg, from, to, letter, grade, points, spare, neat }` — a letter is delivered; `spare` seconds became points, `neat` good landings in a row |
-| `letterChoice` | `{ list: [{ letter, to, dist, seconds, points }, …], leg, neat }` — which letter next? The listener sets `G.mode = 'choose'` at once and later calls `Endless.choose(i)`; when the mode stays `play`, the first is taken |
+| `letterChoice` | `{ list: [{ letter, to, dist, seconds, points }, …], leg, neat, stamp }` — which letter next? The listener sets `G.mode = 'choose'` at once and later calls `Endless.choose(i)`; when the mode stays `play`, the first is taken |
 | `letterTaken` | `{ letter, to }` — off to the next airfield |
 | `endlessTime` | `{ s }` — a golden balloon gave seconds |
-| `endlessDone` | `{ score, record, legs, best, coins, day, stamp }` — record: true for a new one; `day`: it was the mail of the day, `stamp`: true for a new stamp, `paints`: the paints it earned |
+| `dayStamp` | `{ day, paints }` — the stamp of the day, at the landing with letter `DAILY.letters`; its coins and paints are saved at once |
+| `endlessDone` | `{ score, record, legs, best, coins, day, stamp }` — record: true for a new one; `day`: it was the mail of the day, `stamp`: it was won in this run, `paints`: the paints it earned; `coins` count the stamp's too |
 
 ## The screens, the controls and the sound (`ui/`, `core/input.js`, `core/audio.js`)
 
 - **`Flow`** (`ui/flow.js`) is the way through the game: `mission(id, { read, cheat })`, `other('endless' | 'daily' | 'free')`, `letter(i)`, `again()`, `menu(screen, arg)`, `pause()`, `resume()`, `setDifficulty(d)`. The mode buttons appear when `Endless` / `Free` exist. A level changed in the pause counts at once (not in an endless run: its record belongs to the level it was started on).
 - **`Screens.<name>`** = `{ draw(arg) → element, back(), after(el, arg), leave(), lang }`; `UI.open(name, arg, sudden)` shows one at a time over the scene, `UI.close()` returns to the flight. `title`, `missions` (the map and the briefing card), `workshop`, `pause`, `result`, `failed`, `mail` (the mail room), `letters` (the choice), `endless`. A button marked `def` is pressed by Space and Enter, never one that spends coins. `sudden`: the screen opened by itself, so the keys are ignored for `MENU_KEY_GUARD_S`.
-- **One tap starts the first mission** (and, when the story is done, any): its briefing comes as a telegram over the take-off (`HUD.telegram`). Every later mission starts from its card on the map (`Flow.brief(m)`): there the briefing is read in peace, and the radio of the first seconds is not late.
+- **One tap starts the first mission** (and, when the story is done, any): its briefing comes as a telegram over the runway (`HUD.telegram`), and the plane waits (`P.hold`) until a touch or a key, `BRIEF_S` at most. Every later mission starts from its card on the map (`Flow.brief(m)`): there the briefing is read in peace, and the radio of the first seconds is not late.
 - **In the air the middle of the sky stays free:** the goal bar is one line (the sentence for `TASK_S` when it is new, then the step's sign from `Art.task(type)` and the count; the sentence comes back after `TASK_AGAIN_S` without progress), the radio is small at the left edge, the big words come one after the other under the goal bar, a hint stays at the bottom for `HINT_S` or until it is done. `ui-shots.js` checks it, and that the sentence of every step's `progress()` fits. A new type of step needs its sign in `Art.task`.
-- **`Radio`** shows one line at a time; at a `stepStart` the lines still waiting are dropped: they are about the step before. A crash brings a joke from Bolt.
+- **`Radio`** shows one line at a time, by `RADIO_CHAR_S` of the level: on Easy long enough for 90 words a minute, faster while a line of the story waits; the last two (`Radio.heard`) are on the pause sheet; at a `stepStart` the lines still waiting are dropped: they are about the step before. A crash brings a joke from Bolt.
 - **`HUD`** reads `Mission.progress()` and `Mission.nav()` once a frame and writes only what has changed. A hint with `teach` shows the keys, or on a touch screen the first time what the thumb does; it goes when the player has done it, and comes back once when it was not tried. Needed from the renderer: `Scene3D.project(x, y, z)` → `{ x, y, front }` in CSS pixels; optional `Scene3D.menuScene(dt)`, `Scene3D.view`.
 - **`Input.read()`** fills `CTRL`; the listeners are on the document, so a replaced canvas loses nothing. `Settings` (`difficulty`, `sound`, `view`, `invert`, `tilt`; event `setting`) keeps the choices.
 - **`Snd`** makes the sounds (`tone`, `noise`, the engine, the music's moods `menu`, `day`, `night`, `danger`), `Sounds` decides which event makes which. A hidden page pauses the flight, stops the loop and suspends the audio.

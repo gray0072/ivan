@@ -9,7 +9,8 @@
 // a row multiply the pay. Drones come from the third leg, the sky
 // changes, the storm comes. The clock at zero ends the run.
 // Endless.start(difficulty, seed, day) — day: the mail of the day
-// (sim/daily.js); Endless.choose(i); the marker and the HUD ask
+// (sim/daily.js); Endless.choose(i); Endless.finish(): the pilot goes
+// home, the run is paid like any other; the marker and the HUD ask
 // Mission.nav() and .progress(), which find Steps.endless here.
 // ============================================================
 
@@ -24,7 +25,7 @@ const Endless = (() => {
     seedRnd(first);
     Object.assign(G, { kind: 'endless', mission: null, mode: 'play', difficulty, D: DIFFICULTY[difficulty], time: 0, score: 0, combo: 0, comboT: 0, crashes: 0,
       cheated: false, landField: null, dropKind: null, noGuns: false, safe: false, chain: 0, stats: newStats(), stepIndex: 0, step: { type: 'endless' } });
-    s = G.s = { seed: first, day: day || null, neat: 0, letter: LETTERS[0], choice: null, leg: 0, clock: ENDLESS.clock, from: 'west', to: null, land: null, sky: -1, wait: 0, crashT: 0, droneT: 0 };
+    s = G.s = { seed: first, day: day || null, neat: 0, letter: LETTERS[0], choice: null, leg: 0, done: 0, stamp: false, paints: [], paid: false, clock: ENDLESS.clock, from: 'west', to: null, land: null, sky: -1, wait: 0, crashT: 0, droneT: 0 };
     P.cargo = null;
     Progress.fitPlane();
     if (day) { P.engine = P.boostTank = P.gunRate = P.gunDmg = P.aim = 1; P.hpMax = G.D.hp; }      // the same plane for everybody
@@ -114,6 +115,7 @@ const Endless = (() => {
   function delivered() {
     const grade = P.grade, spare = Math.floor(Math.max(0, s.clock - ENDLESS.keep[G.difficulty])), points = pay(s.taken, grade) + spare * ENDLESS.secondPoints;
     s.neat = grade === 'bumpy' ? 0 : s.neat + 1;
+    s.done++;
     Steps.land.clear(s.land);
     G.score += points;
     P.hp = Math.min(P.hpMax, P.hp + 1);
@@ -122,21 +124,39 @@ const Endless = (() => {
     s.wait = ENDLESS.field;
     s.clock -= spare;
     GameEvents.emit('endlessLeg', { leg: s.leg, from: s.before, to: s.from, letter: s.letter, grade, points, spare, neat: s.neat });
+    // the stamp at once: who must stop now has it already
+    if (s.day && !G.cheated && Daily.stamp(s.day, s.done)) {
+      s.stamp = true;
+      s.paints = Progress.winPaints();
+      Progress.data.coins += DAILY.coins;
+      Progress.save();
+      GameEvents.emit('dayStamp', { day: s.day, paints: s.paints });
+    }
   }
 
-  function over() {
-    const day = s.day && !G.cheated ? Daily.done(s.day, G.difficulty, G.score, s.leg - 1) : null;
+  // the run is paid, once: the record and the coins
+  function bank() {
+    s.paid = true;
+    const day = s.day && !G.cheated ? Daily.done(s.day, G.difficulty, G.score) : null;
     const rec = Progress.data.records.endless, best = s.day ? (day ? day.best : 0) : rec[G.difficulty] || 0, record = s.day ? !!day && day.record : !G.cheated && G.score > best;
-    const coins = G.cheated ? 0 : Math.round(G.score / ENDLESS.pointsPerCoin) + (day && day.stamp ? DAILY.coins : 0);
+    const coins = G.cheated ? 0 : Math.round(G.score / ENDLESS.pointsPerCoin);
+    if (record && !s.day) rec[G.difficulty] = G.score;
+    Progress.data.coins += coins;
+    Progress.save();
+    return { score: G.score, record, best: Math.max(best, G.score), legs: s.done, coins: coins + (s.stamp ? DAILY.coins : 0), day: s.day, stamp: s.stamp, paints: s.paints, time: G.time, stats: G.stats };
+  }
+  function over() {
     G.mode = 'over';
     G.stats.time = G.time;
     Weather.stop();
     G.landField = null;
-    if (record && !s.day) rec[G.difficulty] = G.score;
-    const paints = day && day.stamp ? Progress.winPaints() : [];
-    Progress.data.coins += coins;
-    Progress.save();
-    GameEvents.emit('endlessDone', { score: G.score, record, best: Math.max(best, G.score), legs: s.leg - 1, coins, day: s.day, stamp: !!day && day.stamp, paints, time: G.time, stats: G.stats });
+    GameEvents.emit('endlessDone', bank());
+  }
+  // the pilot stops in the middle. quiet: he starts again at once. false: nothing was delivered, nothing to pay
+  function finish(quiet) {
+    if (G.kind !== 'endless' || !s || s !== G.s || s.paid || !s.done) return false;
+    if (quiet) bank(); else over();
+    return true;
   }
 
   function crashed(dt) {
@@ -158,7 +178,7 @@ const Endless = (() => {
     if (s.wait > 0) {
       if ((s.wait -= dt) <= 0) {
         s.choice = offer();
-        GameEvents.emit('letterChoice', { list: s.choice, leg: s.leg, neat: s.neat });
+        GameEvents.emit('letterChoice', { list: s.choice, leg: s.leg, neat: s.neat, stamp: s.stamp && s.done === DAILY.letters });
         if (s.choice && G.mode === 'play') choose(0);       // nobody asked the player (a check without a page)
       }
       return;
@@ -185,5 +205,5 @@ const Endless = (() => {
     progress() { return { text: 'Letter {n}: to {field}', params: { field: AIRFIELDS[s.wait > 0 ? s.from : s.to].name }, n: s.leg, timeLeft: Math.max(0, s.clock) }; }
   };
 
-  return { start, update, choose };
+  return { start, update, choose, finish };
 })();

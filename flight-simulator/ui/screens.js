@@ -81,7 +81,7 @@ const UI = (() => {
     langPill.hidden = !Screens[name].lang;
     if (Screens[name].after) Screens[name].after(el, arg);
   }
-  // `sudden`: it opens by itself, so a key still held from the flight must not press its button
+  // `sudden`: it opens by itself, so a key or a quick tap still meant for the flight must not press its button
   function open(n, a, sudden) {
     if (name && name !== n && Screens[name].leave) Screens[name].leave();
     name = n; arg = a || {}; openedAt = performance.now(); guard = sudden ? MENU_KEY_GUARD_S * 1000 : 0; byKeys = false;
@@ -175,6 +175,7 @@ const UI = (() => {
       if (!e.repeat && Screens[name].back) Screens[name].back(arg);
     }
   });
+  root.addEventListener('click', (e) => { if (performance.now() - openedAt < guard) { e.stopPropagation(); e.preventDefault(); } }, true);
   addEventListener('pointerdown', () => { byKeys = false; Snd.unlock(); }, true);
   addEventListener('keydown', () => Snd.unlock(), true);
   GameEvents.on('lang', redraw);

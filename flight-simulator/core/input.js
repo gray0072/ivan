@@ -56,6 +56,10 @@ const Input = (() => {
   function move(e) {
     if (!flying()) return;
     if (e.cancelable && !e.target.closest('.screen')) e.preventDefault();
+    // a thumb that lay there all through a pause or a choice steers again as soon as it moves
+    if (joy.id === null) for (const t of e.changedTouches) if (joy.id === null && t.clientX < innerWidth / 2 && !fingers.fire.has(t.identifier) && !fingers.boost.has(t.identifier) && !e.target.closest('button, .screen')) {
+      joy.id = t.identifier; joy.x0 = t.clientX; joy.y0 = t.clientY;
+    }
     for (const t of e.changedTouches) if (t.identifier === joy.id) {
       joy.x = t.clientX; joy.y = t.clientY;
       // a thumb that goes further takes the joystick along, so the way back is short
@@ -70,6 +74,17 @@ const Input = (() => {
       fingers.boost.delete(t.identifier);
     }
   }
+  // the browser makes no click of a tap while another finger rests on the screen: the pause, the letters
+  const taps = new Map();
+  document.addEventListener('touchstart', (e) => { for (const t of e.changedTouches) { const b = t.target.closest && t.target.closest('button'); if (b) taps.set(t.identifier, b); } }, { passive: true, capture: true });
+  document.addEventListener('touchend', (e) => {
+    for (const t of e.changedTouches) {
+      const b = taps.get(t.identifier), at = b && e.touches.length && document.elementFromPoint(t.clientX, t.clientY);
+      taps.delete(t.identifier);
+      if (at && at.closest('button') === b) { e.preventDefault(); b.click(); }
+    }
+  }, { passive: false, capture: true });
+  document.addEventListener('touchcancel', (e) => { for (const t of e.changedTouches) taps.delete(t.identifier); });
   document.addEventListener('touchstart', start, { passive: false });
   document.addEventListener('touchmove', move, { passive: false });
   document.addEventListener('touchend', end);
@@ -125,7 +140,7 @@ const Input = (() => {
   function read() {
     let turn = axis(['ArrowRight', 'KeyD'], ['ArrowLeft', 'KeyA']), climb = axis(['ArrowUp', 'KeyW'], ['ArrowDown', 'KeyS']);
     if (tilt.on) { turn += tilt.turn; climb += tilt.climb; }
-    if (joy.id !== null) { turn += curve((joy.x - joy.x0) / JOY_R); climb -= curve((joy.y - joy.y0) / JOY_R); }
+    if (joy.id !== null) { const dx = joy.x - joy.x0; turn += curve(dx / (dx < 0 ? clamp(joy.x0, JOY_EDGE, JOY_R) : JOY_R)); climb -= curve((joy.y - joy.y0) / JOY_R); }
     if (Settings.is('invert')) climb = -climb;
     CTRL.turn = clamp(turn, -1, 1);
     CTRL.climb = clamp(climb, -1, 1);

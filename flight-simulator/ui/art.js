@@ -90,6 +90,7 @@ const Art = (() => {
     starOpen: () => svg('24 24', `<path d="${STAR}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/>`),
     heart: () => one('M12 21S2.500 15 2.500 8.500A5 5 0 0 1 12 6a5 5 0 0 1 9.500 2.500C21.500 15 12 21 12 21z'),
     coin: () => svg('24 24', '<circle cx="12" cy="12" r="10.500" fill="#e8a013"/><circle cx="12" cy="12" r="8.200" fill="#ffd34d"/><path d="M6 13.500c2-3 4-3 6-.6 2-2.400 4-2.400 6 .6-2-1.200-4-1-6 1.400-2-2.400-4-2.600-6-1.400z" fill="#b87406"/>'),
+    clock: () => svg('24 24', '<circle cx="12" cy="13" r="8.500" fill="none" stroke="currentColor" stroke-width="2.400"/><path d="M12 8.500V13l3 2M9.500 2h5" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/>'),
     lock: () => svg('24 24', '<path d="M7.500 11V8a4.500 4.500 0 0 1 9 0v3" fill="none" stroke="currentColor" stroke-width="2.400"/><rect x="5" y="10.500" width="14" height="10" rx="2.500" fill="currentColor"/>'),
     pause: () => one('M6 4h4.200v16H6zM13.800 4H18v16h-4.200z'),
     // the letters of endless mail (data/letters.js)

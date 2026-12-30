@@ -50,11 +50,17 @@ ok('too few letters, no stamp', !few.stamp && !few.has && few.legs === need - 1,
 ok('the stamp', enough.stamp && enough.has && enough.record, JSON.stringify(enough));
 ok('one stamp a day', !more.stamp && more.has && more.record && run('Daily.stamps().length') === 1, JSON.stringify(more));
 ok('the endless record is another one', !(+run(`(Progress.data.records.endless || {}).medium`) > 0));
-run(`G.cheated = false; fakeRun('2027-01-07', 0, ${need}, 'good'); G.cheated = true; stop(); G.cheated = false; 1`);
+run(`GameEvents.on('stepStart', () => { G.cheated = !!this.cheatNow; }); this.cheatNow = true; fakeRun('2027-01-07', 0, ${need}, 'good'); stop(); this.cheatNow = G.cheated = false; 1`);
 ok('a cheated run has no stamp', !run(`Daily.has('2027-01-07')`));
 
+// the stamp comes with the landing, not with the end of the run; who goes home is paid once
+const early = JSON.parse(run(`JSON.stringify((() => { let got = 0; GameEvents.on('dayStamp', () => { got++; }); const c0 = Progress.data.coins; fakeRun('2027-01-09', 0, ${need}, 'good'); const o = { got, has: Daily.has('2027-01-09'), coins: Progress.data.coins - c0 }; last = null; o.paid = Endless.finish(); o.again = Endless.finish(); o.legs = last.legs; o.stamp = last.stamp; o.sum = last.coins; o.all = Progress.data.coins - c0; return o; })())`));
+ok('the stamp at the landing', early.got === 1 && early.has && early.coins === run('DAILY.coins'), JSON.stringify(early));
+ok('going home pays once', early.paid && !early.again && early.legs === need && early.stamp && early.sum === early.all && early.sum > early.coins, JSON.stringify(early));
+ok('no letter, no sheet', run(`(fakeRun('2027-01-10', 0, 0, 'good'), Endless.finish())`) === false);
+
 for (const broken of ['null', '7', '"x"', '[]', '{ stamps: 5, best: [] }', '{ stamps: ["x", null, "2027-01-05", "2027-01-05"], best: { "2027-01-05": 3 } }']) {
-  let r; try { r = run(`Progress.data.daily = ${broken}; Daily.done('2027-01-08', 'easy', 100, 9); Daily.best('2027-01-08', 'easy') + ':' + Daily.stamps().length`); } catch (e) { r = String(e); }
+  let r; try { r = run(`Progress.data.daily = ${broken}; Daily.stamp('2027-01-08', 9); Daily.done('2027-01-08', 'easy', 100); Daily.best('2027-01-08', 'easy') + ':' + Daily.stamps().length`); } catch (e) { r = String(e); }
   ok('a damaged save ' + broken, r === '100:' + (broken.includes('2027') ? 2 : 1), r);
 }
 

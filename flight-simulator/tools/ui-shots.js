@@ -64,8 +64,8 @@ const PROJECT = `if (!Scene3D.project) Scene3D.project = (x, y, z) => {
   const r = r0 * cr - u0 * sr, u = r0 * sr + u0 * cr, k = innerHeight / 2 / Math.tan(34 * Math.PI / 180) / Math.max(1, Math.abs(f));
   return { x: innerWidth / 2 + r * k, y: innerHeight / 2 - u * k, front: f > 1 };
 }; 1`;
-// the simulation goes on for s seconds at once, with nobody at the stick or flown by the marker
-const run = (s, fly) => `(() => { for (let i = 0; i < ${s} * 30 && G.mode === 'play'; i++) { ${fly ? `{ const n = Mission.nav(), g = n && (n.aim || n); if (g && P.state === 'fly') { CTRL.turn = clamp(angDiff(headingTo(P.x, P.z, g.x, g.z), P.heading) * 2.5, -1, 1); CTRL.climb = clamp((Math.atan2(g.y - P.y, Math.max(30, Math.hypot(g.x - P.x, g.z - P.z))) - P.pitch) * 5, -1, 1); } }` : ''} Sim.update(1 / 30); HUD.update(1 / 30); } Input.release(); return G.mode + ' ' + P.state; })()`;
+// the simulation goes on for s seconds at once (the first telegram has been read), with nobody at the stick or flown by the marker
+const run = (s, fly) => `(() => { P.hold = false; for (let i = 0; i < ${s} * 30 && G.mode === 'play'; i++) { ${fly ? `{ const n = Mission.nav(), g = n && (n.aim || n); if (g && P.state === 'fly') { CTRL.turn = clamp(angDiff(headingTo(P.x, P.z, g.x, g.z), P.heading) * 2.5, -1, 1); CTRL.climb = clamp((Math.atan2(g.y - P.y, Math.max(30, Math.hypot(g.x - P.x, g.z - P.z))) - P.pitch) * 5, -1, 1); } }` : ''} Sim.update(1 / 30); HUD.update(1 / 30); } Input.release(); return G.mode + ' ' + P.state; })()`;
 const save = (o) => `Object.assign(Progress.data, ${JSON.stringify(o)}); Progress.mend(); 1`;
 
 module.exports = async (first) => {
@@ -99,6 +99,9 @@ module.exports = async (first) => {
       const mode = await go('G.mode');
       if (mode !== 'play') { bad++; log('BAD ' + name + 'one tap did not start: ' + mode); }
       await look('telegram', 700);
+      { const m = await go('P.state + P.hold'); if (m !== 'groundtrue') { bad++; log('BAD ' + name + 'the plane does not wait for the reader: ' + m); } }
+      await tap(w * 0.6, H * 0.5);
+      { const m = await go('String(P.hold)'); if (m !== 'false') { bad++; log('BAD ' + name + 'a tap does not start the plane: ' + m); } }
       await go(run(7));
       const send = (type, x, y) => api.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
       await send('touchStart', w * 0.2, H * 0.7);
@@ -107,18 +110,31 @@ module.exports = async (first) => {
       const turn = await go('CTRL.turn');
       if (!(turn > 0.3)) { bad++; log('BAD ' + name + 'the joystick does not turn: ' + turn); }
       await look('fly', 100);
+      // the thumb stays on the joystick, another finger taps; after the pause the thumb steers again
+      const thumb = { x: w * 0.2 + 45, y: H * 0.7 - 20, id: 1 }, two = async (q) => {
+        const [x, y] = await at(q), points = (type, touchPoints) => api.send('Input.dispatchTouchEvent', { type, touchPoints });
+        await points('touchStart', [thumb, { x, y, id: 2 }]); await sleep(60); await points('touchEnd', [{ x, y, id: 2 }]); await sleep(300);      // (touchEnd: the finger that is lifted)
+      };
       await send('touchEnd');
-      await tap(...await at('.pause'));
-      await sleep(300);
-      if (await go('G.mode') !== 'pause') { bad++; log('BAD ' + name + 'the pause button does not pause'); }
+      await api.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [thumb] });
+      await two('.pause');
+      if (await go('G.mode') !== 'pause') { bad++; log('BAD ' + name + 'the pause button does not pause beside a thumb'); }
       await look('pause');
-      await tap(...await at('[data-id=resume]'));
-      await sleep(300);
+      await two('[data-id=resume]');
+      if (await go('G.mode') !== 'play') { bad++; log('BAD ' + name + 'the flight does not go on beside a thumb'); }
+      for (const dx of [5, 45]) { await api.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [Object.assign({}, thumb, { x: thumb.x + dx })] }); await sleep(120); }
+      { const m = await go('CTRL.turn'); if (!(m > 0.2)) { bad++; log('BAD ' + name + 'the resting thumb does not steer after the pause: ' + m); } }
+      await send('touchEnd');
+      await tap(...await at('.pause')); await sleep(300);
+      if (await go('G.mode') !== 'pause') { bad++; log('BAD ' + name + 'the pause button does not pause'); }
+      await tap(...await at('[data-id=resume]')); await sleep(300);
       if (await go('G.mode') !== 'play') { bad++; log('BAD ' + name + 'the flight does not go on'); }
     } else {
       await api.key('Enter', 'Enter'); await sleep(500);
       if (await go('G.mode') !== 'play') { bad++; log('BAD ' + name + 'Enter did not start'); }
       await look('telegram', 700);
+      await api.key('ArrowUp', 'ArrowUp'); await sleep(100);
+      { const m = await go('String(P.hold)'); if (m !== 'false') { bad++; log('BAD ' + name + 'a key does not start the plane: ' + m); } }
       await go(run(7));
       await look('fly');
       await api.key('Escape', 'Escape'); await sleep(300);
@@ -208,14 +224,14 @@ module.exports = async (first) => {
       await go(`GameEvents.emit('endlessDone', { score: 3240, record: false, best: 5100, legs: 7, coins: 54 }); 1`); await look('endless', 2200);
       // endless mail asks for the next letter: the longest cards; the world waits; the answer flies on
       await go(`Flow.other('endless'); 1`); await go(run(4, true));
-      await go(`(() => { const o = (id, to) => ({ letter: LETTERS.find((l) => l.id === id), to, dist: 3000, seconds: 74, points: 2670 }), list = [o('party', 'west'), o('glass', 'north')]; G.s.choice = list; GameEvents.emit('letterChoice', { list, leg: 5, neat: 3 }); return 1; })()`); await look('letters', 700);
+      await go(`(() => { const o = (id, to) => ({ letter: LETTERS.find((l) => l.id === id), to, dist: 3000, seconds: 74, points: 2670 }), list = [o('party', 'west'), o('glass', 'north')]; G.s.choice = list; GameEvents.emit('letterChoice', { list, leg: 5, neat: 3, stamp: true }); return 1; })()`); await look('letters', 800);
       { const m = await go(`G.mode + UI.name`); if (m !== 'chooseletters') { bad++; log('BAD ' + name + 'no choice of letters: ' + m); } }
       if (phone) { const r = JSON.parse(await go(`(() => { const r = document.querySelector('[data-id=letter1]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`)); await tap(...r); }
       else for (const k of ['ArrowRight', 'Enter']) { await api.key(k, k); await sleep(60); }
       await sleep(300);
       { const m = await go(`G.mode + G.s.letter.id`); if (m !== 'playglass') { bad++; log('BAD ' + name + 'the second letter is not taken: ' + m); } }
       await go(`Progress.data.daily = undefined; Flow.menu('mail'); 1`); await look('mail-new');
-      await go(`{ const day = Daily.today(); Progress.data.daily = { stamps: Array.from({ length: 14 }, (_, i) => Daily.today(new Date(Date.now() - (i + 1) * 864e5))), best: {} }; Flow.other('daily'); G.mode = 'over'; Daily.done(day, G.difficulty, 12340, 5); GameEvents.emit('endlessDone', { score: 12340, record: true, best: 12340, legs: 5, coins: 112, day, stamp: true, paints: [PAINTS.find((p) => p.id === 'bee')] }); } 1`); await look('daily-done', 2600);
+      await go(`{ const day = Daily.today(); Progress.data.daily = { stamps: Array.from({ length: 14 }, (_, i) => Daily.today(new Date(Date.now() - (i + 1) * 864e5))), best: {} }; Flow.other('daily'); G.mode = 'over'; Daily.stamp(day, 5); Daily.done(day, G.difficulty, 12340); GameEvents.emit('endlessDone', { score: 12340, record: true, best: 12340, legs: 5, coins: 112, day, stamp: true, paints: [PAINTS.find((p) => p.id === 'bee')] }); } 1`); await look('daily-done', 2600);
       await go(`Flow.menu('mail'); 1`); await look('mail');
       const some = {}; ids.slice(0, Math.max(1, Math.min(5, ids.length - 1))).forEach((id, i) => { some[id] = 1 + (i * 2) % 3; });
       const book = { 'first-mail': { easy: { stars: 3, met: [true, true], score: 775, time: 68 }, medium: { stars: 2, met: [false, true], score: 640, time: 83 } }, balloons: { easy: { stars: 3, met: [true, true], score: 3410, time: 141 }, medium: { stars: 3, met: [true, true], score: 3820, time: 133 }, hard: { stars: 3, met: [true, true], score: 4105, time: 128 } }, parcels: { medium: { stars: 3, met: [true, true], score: 1100, time: 92 } } };

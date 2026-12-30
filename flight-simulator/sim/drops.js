@@ -41,6 +41,13 @@ const Drops = {
     }
   },
 
+  // would a drop that lands at a (from aim) hit this prop? A ferry goes on meanwhile. share: of the circle
+  hits(o, a, share) {
+    if (!(o.kind === 'mark' ? o.state === 'next' : o.kind === 'fire' && o.state === 'burn')) return false;
+    const q = o.track ? o.track.at(o.d + o.v * a.t) : o;
+    return Math.hypot(q.x - a.x, q.z - a.z) < o.r * (share || 1);
+  },
+
   // where one let go now would land; the kind is the step's (G.dropKind), null: nothing to drop now
   aim(kind) {
     kind = kind || G.dropKind;

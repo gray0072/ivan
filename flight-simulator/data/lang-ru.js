@@ -45,7 +45,7 @@ const TEXT_RU = {
   'Harbour is ahead. Line up with the runway and come down softly, like a seagull.': 'Впереди Гавань. Лети ровно вдоль полосы и садись мягко, как чайка.',
   'Follow the marker down to the runway': 'Снижайся к полосе по метке',
   'Land well: Good or Perfect': 'Посадка «Хорошо» или «Идеально»',   // context: the grades of a landing, Good / Perfect
-  'Fly through the middle of {n} rings': 'Колец точно по центру: {n}',
+  'Fly through the middle of {n} rings': 'Пролети через самый центр колец: {n}',
   'The letters are dry and the plane is in one piece. You are hired!': 'Письма сухие, самолёт целый. Берём тебя на работу!',
 
   // 2
@@ -60,8 +60,8 @@ const TEXT_RU = {
   'Pop a whole picture without a break! That counts double at my school.': 'Лопни целую фигуру без передышки! У нас в школе за такое ставят две пятёрки.',
   'Another picture gone! It cost the Baron eleven coins!': 'Ещё одной картины нет! Барон отдал за неё одиннадцать монет!',
   'The sky is open again. Come home, the soup is hot.': 'Небо снова открыто. Возвращайся, суп горячий.',
-  'Pop {n} whole groups without a break': 'Лопнуть целых фигур без передышки: {n}',
-  'Be back in {s} seconds': 'Вернуться за {s} сек.',
+  'Pop {n} whole groups without a break': 'Лопни {n} фигуры целиком, без передышки',
+  'Be back in {s} seconds': 'Вернись за {s} сек.',
   'The seagulls say thank you. One of them said it on my hat.': 'Чайки передают спасибо. Одна — прямо мне на шляпу.',
 
   // 3
@@ -81,7 +81,7 @@ const TEXT_RU = {
   'Splash! Fish get mail too.': 'Плюх! Рыбам тоже пишут.',
   'Drop it a little ahead of the ferry.': 'Целься чуть впереди парома.',
   'Bring her home. I will warm up the good brush.': 'Веди его домой. Я уже достал самую мягкую щётку.',
-  'Hit the bull\'s-eye {n} times': 'Попаданий в яблочко: {n}',
+  'Hit the bull\'s-eye {n} times': 'Попади в яблочко {n} раза',
   'Do not miss a single circle': 'Ни одного промаха',
   'My radio works! And there is a man on it who says the sky is now for sale.': 'Рация работает! И какой-то дядька там говорит, что небо теперь продаётся.',
 
@@ -122,7 +122,7 @@ const TEXT_RU = {
   'There is a new fire! It jumped over!': 'Там новый пожар! Огонь перепрыгнул!',
   'All out. Land here, the whole village wants to shake your hand.': 'Всё потушено. Садись здесь: вся деревня хочет пожать тебе руку.',
   'Let no new fire start': 'Ни одного нового пожара',
-  'Use at most {n} pours of water': 'Вылить воду не больше {n} раз',
+  'Use at most {n} pours of water': 'Вылей воду не больше {n} раз',
   'They gave us forty coconuts. She flies a little to the left now.': 'Нам подарили сорок кокосов. «Стрижа» теперь немного заносит влево.',
 
   // 6
@@ -138,7 +138,7 @@ const TEXT_RU = {
   'The last ones are in the west. Those are quick ones!': 'Последние — на западе. Ух и резвые!',
   'The Baron does not steal! He ... borrows. To read.': 'Барон не ворует! Барон… берёт на время. Почитать.',
   'That is all of them. Bring the bags home.': 'Все мешки снова наши. Вези их домой.',
-  'Catch every bag in the air': 'Поймать все мешки в воздухе',
+  'Catch every bag in the air': 'Поймай все мешки в воздухе',
   'One letter is from the Baron himself. The address only says: "Anybody".': 'Там одно письмо от самого Барона. А вместо адреса только: «Кому-нибудь».',
 
   // ---------- the texts of sim/: the task in the HUD, hints, why a mission failed ----------
@@ -179,7 +179,7 @@ const TEXT_RU = {
   'Runway lights ahead. White is the line, green is the start. Softly now.': 'Впереди огни полосы: зелёные — начало, белые — сама полоса. Теперь мягко.',
   'Land by the lights': 'Садись по огням',
   'Raise no alarm': 'Ни одной тревоги',
-  'Deliver the letter in {s} seconds': 'Доставить письмо за {s} сек.',
+  'Deliver the letter in {s} seconds': 'Доставь письмо за {s} сек.',
   'It was a birthday card, for a grandmother. She turned 90 at midnight. Worth it.': 'Это была открытка для одной бабушки. В полночь ей исполнилось 90. Оно того стоило.',
 
   // 8
@@ -197,8 +197,8 @@ const TEXT_RU = {
   'Hm. Th ... thank you. What a strange word. Baron Puff has not used it for years.': 'Хм. Спа… спасибо. Какое странное слово. Барон Пуф не говорил его много лет.',
   'All safe! The nearest runway is Frost Cape. The marker shows the way down.': 'Все спасены! Ближайшая полоса — Морозный мыс. Метка покажет, где садиться.',
   'Trust the marker': 'Доверься метке',
-  'Save each boat with the first raft': 'Спасти каждую лодку первым же плотом',
-  'Bring everybody home in {s} seconds': 'Всех спасти и сесть за {s} сек.',
+  'Save each boat with the first raft': 'Спаси каждую лодку первым же плотом',
+  'Bring everybody home in {s} seconds': 'Спаси всех и сядь за {s} сек.',
   'The Baron sent a raft back, folded, with a bow on it. No letter. But a bow!': 'Барон вернул плот. Сложенный, с бантиком. Письма нет. Но бантик!',
 
   // 9
@@ -218,7 +218,7 @@ const TEXT_RU = {
   'Not the ash again! I have just cleaned her!': 'Опять пепел! Я же «Стрижа» только что вымыл!',
   'Ada says: again! That is Ada, not me!': 'Ада говорит: «Ещё!» Это Ада, а не я!',
   'The doctor is waiting at the runway. Come home!': 'Доктор уже ждёт у полосы. Летите домой!',
-  'Show Ada the crater from above': 'Показать Аде кратер сверху',
+  'Show Ada the crater from above': 'Покажи Аде кратер сверху',
   'Be hit at most {n} time': 'Попаданий по «Стрижу» не больше: {n}',
   'Ada will dance again in a month. She has asked for the same pilot.': 'Через месяц Ада снова будет танцевать. И летать просит только с тобой.',
 
@@ -238,8 +238,8 @@ const TEXT_RU = {
   'Stop it! Bad drones! That is a SCHOOL! ... They do not listen to me.': 'Прекратить! Плохие дроны! Это же ШКОЛА!.. Они меня не слушаются.',
   'We threw out the sandbags! And the homework! We still fly!': 'Мы выбросили мешки с песком! И домашку! Летим дальше!',
   'The balloon has more patches than balloon! Get those drones!': 'Там уже больше заплаток, чем шара! Сбей эти дроны!',
-  'Fly through {n} rings for the children': 'Пролететь для детей через кольца: {n}',
-  'Keep the balloon almost whole': 'Сберечь шар почти целым',
+  'Fly through {n} rings for the children': 'Пролети для детей через кольца: {n}',
+  'Keep the balloon almost whole': 'Сбереги шар почти целым',
 
   // 11
   'It hangs over Harbour: the Colossus, 300 metres of Baron. It covers the sun and lets no plane out. Nobody will be hurt. But this ship has to come down a little.': 'Он висит над Гаванью: «Колосс», триста метров Барона. Закрыл солнце и не выпускает ни один самолёт. Никто не пострадает. Но кое-кому пора спуститься с небес на землю.',
@@ -266,7 +266,7 @@ const TEXT_RU = {
   'All right. All right! The sky is yours. Take it.': 'Ладно. Ладно! Небо ваше. Забирайте.',
   'He sounds sad. Do you think that he has anybody to have dinner with?': 'Голос у него грустный. Как думаешь, ему есть с кем поужинать?',
   'Be hit at most {n} times': 'Попаданий по «Стрижу» не больше: {n}',
-  'Win in {s} seconds': 'Победить за {s} сек.',
+  'Win in {s} seconds': 'Победи за {s} сек.',
   'The mail flies again. But I do not like that sky. A storm is coming, and he is out there.': 'Почта снова летает. Но не нравится мне это небо. Идёт шторм, а Барон всё ещё там.',
 
   // 12
@@ -293,7 +293,7 @@ const TEXT_RU = {
   'Side wind: hold the line': 'Боковой ветер: держи линию',
   'Is there ... would there be tea? I could wash the cups. I have never washed a cup.': 'А можно… можно мне чаю? Я помою чашки. Я ещё никогда не мыл чашку.',
   'We found your letter, the one to "Anybody". This is the answer: come in!': 'Мы нашли ваше письмо, то самое, «Кому-нибудь». Вот ответ: заходите!',
-  'Land well in the side wind': 'Хорошо сесть при боковом ветре',
+  'Land well in the side wind': 'Хорошо сядь при боковом ветре',
   'He carries letters now, in his smallest balloon. And every morning he waves first!': 'Теперь он развозит письма на своём самом маленьком шаре. И каждое утро машет первым!',
 
   // the task in the HUD, why a mission failed
@@ -525,7 +525,9 @@ const TEXT_RU = {
   'Raft': 'Плот',
   '{n} of {of} feathers': 'перья: {n} из {of}',
   'Tap the round button to drop': 'Нажми круглую кнопку — сброс',
-  'Tap the round button to pour': 'Нажми круглую кнопку — вылить воду',
+  'Is the ring green? Tap the round button!': 'Кольцо зелёное? Жми круглую кнопку!',
+  'Tap the screen to take off!': 'Коснись экрана — и полетели!',
+  'Press any key to take off!': 'Нажми любую клавишу — и полетели!',
   'They have seen you!': 'Тебя заметили!',
   'You shook them off!': 'Погоня отстала!',
   'A boat! There it is!': 'Лодка! Вот она!',
@@ -552,6 +554,7 @@ const TEXT_RU = {
   'Missed. Come round again!': 'Мимо. Зайди ещё раз!',
   'It is smaller! Once more!': 'Огонь слабеет! Ещё раз!',
   'Lightning! Turn away!': 'Молния! Сворачивай!',
+  'Let me pull the lever, pilot! Just fly over the circle, I drop it in time.': 'Давай я дёрну рычаг, пилот! Просто лети над кругом, я сброшу вовремя.',
   'Follow the yellow arrow, pilot. It always knows the way.': 'Лети за жёлтой стрелкой, пилот. Она всегда знает дорогу.',
   'No hurry. Fly a wide circle and come at it again, calm and straight.': 'Не спеши. Сделай широкий круг и зайди ещё раз, спокойно и прямо.',
   'Slower is easier! Let go of the boost for a moment.': 'Медленнее — проще! Отпусти ускорение на минутку.',
@@ -606,6 +609,7 @@ const TEXT_RU = {
   'The stamp comes with letter {n}.': 'Марку дают за {n} письма.',
   'stamps: {n}': 'марки: {n}',
   'a new stamp today!': 'сегодня новая марка!',
+  'points': 'очков',
   'Which letter now?': 'Какое письмо повезёшь?',
   '{n} good landings in a row: more pay!': 'Хороших посадок подряд: {n}. Платят больше!',
   'To {field}': '{field}',

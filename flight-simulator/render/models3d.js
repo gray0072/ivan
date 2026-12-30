@@ -327,17 +327,17 @@ const Models3D = (() => {
   def('ball', (b) => { b.add('ball9', (i) => i % 3 ? 0xffffff : 0xfff0a0, 0, 0, 0, 1, 1, 1, 0, 0, 0, A); }, 80, null, true);
   def('unknown', (b) => { b.add('octa', 0xff3fd0, 0, 0, 0, 1, 1.4, 1, 0, 0, 0, A); }, 20);
   def('arrow', (b) => { b.jit = 0; for (const s of [-1, 1]) b.quad([0, 0, -1], [s, 0, 0.1], [s, 0, 0.75], [0, 0, -0.35], 0xffffff); }, 24, Kit.soft, true);
-  // where a drop would land: white and blue with a dark edge, seen on grass, sand, sea and fire; over the target its middle is green
+  // where a drop would land: white and blue with a dark edge, seen on grass, sand, sea and fire; over the target its band and its middle are green
   const RING = [[0.86, 1, 0x0a1a30], [0.66, 0.88, 0xffffff], [0.46, 0.68, 0x1583ff], [0.38, 0.48, 0x0a1a30]];
-  function dropRing(b, dot) {
+  function dropRing(b, dot, band) {
     b.jit = 0;
     const n = 32, p = (r, k) => [Math.cos(k / n * TAU) * r, 0, Math.sin(k / n * TAU) * r];
-    for (const [r0, r1, c] of RING) for (let k = 0; k < n; k++) b.quad(p(r0, k + 1), p(r0, k), p(r1, k), p(r1, k + 1), c);
+    for (const [r0, r1, c] of RING) for (let k = 0; k < n; k++) b.quad(p(r0, k + 1), p(r0, k), p(r1, k), p(r1, k + 1), c === 0x1583ff ? band || c : c);
     b.add('disc12', 0x0a1a30, 0, 0, 0, 0.24); b.add('disc12', dot, 0, 0, 0, 0.17);
   }
   // drawn after everything else, the cockpit too: nothing covers it
   const over = new THREE.Scene(), top = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false });
-  def('aim', (b) => dropRing(b, 0xffffff), 1, top); def('aimOn', (b) => dropRing(b, 0x3df06a), 1, top);
+  def('aim', (b) => dropRing(b, 0xffffff), 1, top); def('aimOn', (b) => dropRing(b, 0x3df06a, 0x1fd655), 1, top);
   list.push(() => over.add(M.aim.mesh, M.aimOn.mesh));
 
   // the great banner: LOOK AT ME, a cloth that waves
@@ -620,10 +620,11 @@ const Models3D = (() => {
     return (nav && nav.kind === 'scoop') || !P.cargo || !P.cargo.fill || P.state !== 'fly' || (G.mode !== 'play' && G.mode !== 'pause') || G.show ? null : Drops.aim();
   }
   const AIM = { size: 0.095, r: [4, 30] };       // its radius: a share of the way to it, so many metres
-  const hits = (o, a) => (o.kind === 'mark' ? o.state === 'next' : o.kind === 'fire' && o.state === 'burn') && Math.hypot(o.x - a.x, o.z - a.z) < o.r;
+  let aimed = false;                             // a drop now would hit: the action button shows it too (ui/hud.js)
   function aim(a) {
+    aimed = !!a && props.some((o) => Drops.hits(o, a));
     if (!a) return;
-    const on = props.some((o) => hits(o, a)), s = clamp(distTo(a) * AIM.size, ...AIM.r) * (on ? 1.12 + 0.1 * Math.sin(E.t * 12) : 1);
+    const on = aimed, s = clamp(distTo(a) * AIM.size, ...AIM.r) * (on ? 1.12 + 0.1 * Math.sin(E.t * 12) : 1);
     onGround(on ? M.aimOn : M.aim, a.x, Math.max(0, a.y), a.z, 12, s, 2);
   }
   // the ropes of the tow, from the ship's bow to the Swift's tail (drawn `size` times larger)
@@ -669,5 +670,5 @@ const Models3D = (() => {
     return { id, body: p && p.body !== undefined ? p.body : 0xffc21a, trim: p && p.trim !== undefined ? p.trim : 0x2b3a55, shine: !!(p && p.shine) };
   }
 
-  return { list, over, dropPoint, sync, plane, propeller, paint, local, at, get banner() { return banner; } };
+  return { list, over, dropPoint, sync, plane, propeller, paint, local, at, get banner() { return banner; }, get aimed() { return aimed; } };
 })();

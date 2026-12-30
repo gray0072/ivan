@@ -14,12 +14,12 @@
   // ---------- the next letter ----------
   // list: two of Endless's offers. A key held from the flight must not press a card (UI.open's `sudden`)
   Screens.letters = {
-    draw({ list, neat }) {
+    draw({ list, neat, stamp: won }) {
       const card = (o, i) => h('button.letter' + (o.letter.dare ? '.dare' : ''), { 'data-id': 'letter' + i, 'data-default': !i, onclick: () => { Sounds.ui.tap(); Flow.letter(i); } },
         pic(Art.letter(o.letter.id), 'sign'), h('b', tr(o.letter.title)), h('p', tr(o.letter.text)),
-        h('div.facts', h('span', tr('To {field}', { field: tr(AIRFIELDS[o.to].name) })), h('span.pay', '+' + o.points), h('span', '+' + mins(o.seconds))));
+        h('div.facts', h('span', tr('To {field}', { field: tr(AIRFIELDS[o.to].name) })), h('span.pay', '+' + o.points, h('small', ' ' + tr('points'))), h('span', pic(Art.clock()), '+' + mins(o.seconds))));
       return h('div', h('div.letters', h('h2', tr('Which letter now?')),
-        neat > 1 ? h('p.neat', tr('{n} good landings in a row: more pay!', { n: neat })) : null,
+        won ? h('p.neat', tr('The stamp of the day is yours!')) : neat > 1 ? h('p.neat', tr('{n} good landings in a row: more pay!', { n: neat })) : null,
         h('div.two', list.map(card))));
     }
   };

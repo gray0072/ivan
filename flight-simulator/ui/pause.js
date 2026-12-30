@@ -31,7 +31,9 @@ Screens.pause = {
         h('div.stack',
           UI.button(tr('Fly on'), () => Flow.resume(), { main: true, def: true, id: 'resume' }),
           UI.button(tr('Start again'), () => Flow.again(), { id: 'again' }),
-          UI.button(tr('Menu'), () => Flow.menu(), { id: 'menu' })),
+          UI.button(tr('Menu'), () => Flow.leave(), { id: 'menu' }),
+          // who reads slowly finds the last words here
+          Radio.heard.map((l) => h('p.heard', h('b', Words.who(l.who) + ': '), l.text))),
         h('div', UI.difficulty(G.kind === 'endless' ? tr('Counts from the next start') : null), h('div.chips',
           UI.sound(),
           h('button.chip', { 'data-id': 'view', onclick: () => { Sounds.ui.tap(); flip('view'); } }, Settings.get('view') === 'cockpit' ? tr('View: cockpit') : tr('View: from behind')),
