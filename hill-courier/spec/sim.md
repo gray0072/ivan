@@ -111,7 +111,30 @@ Mean 34 %. The low way under a loop goes down as well, else the loop hangs into 
 | 29 SkyDrop falls | 21 % | yes | stone steps for the long ones, then an avalanche downhill at 9.4 m/s | winch, booster; diesel, large tank | carry him gently, but quickly |
 | 30 The lamp | 14 % | no: stuck in the snow | everything in small, 474 m | **solar battery 29, large tank 25, small tank 4** (like for like); diesel 25, electric 21 | one machine for everything does not exist, a wise one gets there |
 
-Mean 21 %. Over all 30 deliveries no kind of shape passes more than 65 % (middle length, middle height), and every engine, energy, gear and gadget is the best somewhere. The storm is daylight: the solar battery works there. The **wing** carries only in the air (`GADGET.wing.lift` 24 N per (m/s)², at most 55 % of the weight) and calms the spin. A gap is a real pit: who falls into it has failed, so each comes after a mailbox and a long run-up. Hidden parcels: a kite over the road (26, a jump spring) and a nest on the cliff behind the start (29, sticky wheels).
+Mean 21 %. Over all 30 deliveries (the goals over the whole journey leave the Moon out) no kind of shape passes more than 65 % (middle length, middle height), and every engine, energy, gear and gadget is the best somewhere. The storm is daylight: the solar battery works there. The **wing** carries only in the air (`GADGET.wing.lift` 24 N per (m/s)², at most 55 % of the weight) and calms the spin. A gap is a real pit: who falls into it has failed, so each comes after a mailbox and a long run-up. Hidden parcels: a kite over the road (26, a jump spring) and a nest on the cliff behind the start (29, sticky wheels).
+
+## Region 7, the Moon
+
+`gravity: 0.3, airless: true` for the region. Solar batteries work (weather `space`). What the sim does there, all of it exactly nothing at gravity 1 with air (180 drives over the roads 1 to 30 are equal to the last digit before and after):
+
+- A jump lasts more than three times as long (0.43 s here, 1.57 s there). The pedals turn the machine slower in it by `run.lite` = √gravity, so half a flight still gives about the same turn.
+- Little weight holds the nose down: full gas would put every machine on its back from a stand. The pull eases off while the front wheel is up and the rear one is not (`DRIVE.liteNose`, `liteSpin`, `liteLeast`). The driver still has to let go of the gas on a crest.
+- **The brake is the way out.** A jump of three seconds with the brake held was a somersault over the nose (17 of 18 places on No. 32): who only wants to stop must not lose for it. Without air the brake turns the machine level with the road below and holds it there (`DRIVE.levelBy`, `levelCalm`, `levelAhead`), and off the gas a hand holds the tail while only the front wheels touch. The gas **held since the ground** does the same (`car.fresh` is false): a child that holds it turned over at the first hill of No. 32 again and again, 5 tries, now 2. The gas **pressed again in the air** turns the machine backwards as everywhere, for somersaults. `sim-check.js` presses the brake at every 40 m.
+- No air: no drag, no wind, a wing does nothing, balloons do not pull, the turbo is not cooled by the speed. An engine that burns takes `RULES.bottle` (1.5) times as much from the tank.
+- **Dust** (`MATS.dust`): as deep as sand under so little weight, because its depth is measured against its own pressure (`soft.pRef`). Thin wheels get 49 m into it, tracks on big wheels 102 m in the same time.
+- **1204 parcels**: event `parcels`, an avalanche without the wind before it; the bodies are boxes.
+
+`balance.js --only moon` (90 machines) and `--choice --m 20`:
+
+| Delivery | Pass | Usual | What decides | Best parts | What the player learns |
+|---|---|---|---|---|---|
+| 31 Three short, one long | 44 % | yes | climbs of 24 m at 48° and 53° between the flights | **long low 90, long middle 70, short middle 10**; turbo 25, the others 45 to 50; the gear hardly matters | nothing is heavy here, not even the nose |
+| 32 The sea of dust | 32 % | yes | 26 and 30 m of dust, a climb in it, craters of 3.4 m | **big wheels 60, small 5**; **middle low 90**, short low 30, middle high 10; winch 75, tracks 40 | the pressure, once more, and the belly |
+| 33 1204 parcels | 31 % | yes | a front that starts 16 m behind, a roof of 1.55 m or a jump over it, a stone, gaps of 14 and 16 m | plain 60, fast 50, **tracks 10, sticky 0**; turbo 55, booster 55; big wheels 45, **small 0**; long high 80, the other shapes 60 to 70 | quick, and high over the stone |
+
+Mean 36 % (the summit: 21 %; the goal of `balance.js` is 25 to 45 % for each of the three). A child's hand (`child-check.js`, Easy, 9 children) needs 1 to 2 tries with the right shape and 4, 3 and 1 with the usual one. The second climb of 31 was 28 m: a longer climb costs children more than a steeper one (10 to 16 tries, now 4), the balance table does not see it. **Tried and thrown away:** a loop on the main road (children fell out of it 33 times in 10 deliveries: slow and weightless at the top), roofs over waves (nobody fits), jumps alone (every shape passes: 85 to 99 %). Hidden parcels: 11 m over the first long flight, only for those who leave the ramp fast (31), and 6 m over the road, only with a jump spring (32).
+
+Its endless road gets hard sooner than others (`Track.hardness(x, 340)`): 570 to 920 m, with all upgrades 3.3 km, with the electric engine and the heavy battery the check finds no end.
 
 ## Events
 
@@ -125,7 +148,7 @@ The race and the rockfall have `keep`: a rival or a front that is farther behind
 
 All start with `bash hill-courier/tools/cpu4.sh node hill-courier/tools/…`.
 
-- `sim-check.js [section]`: determinism, calm rest, no tunnelling, energy, every engine and gear, each surface, bridge, gadget, the forks, trenches, loose rocks, the race, the rockfall, the snow pass, the volcano, the summit, the endless roads, the hidden parcels, legal builds, the time of a frame. After every change of `sim/` or `constants.js`.
+- `sim-check.js [section]`: determinism, calm rest, no tunnelling, energy, every engine and gear, each surface, bridge, gadget, the forks, trenches, loose rocks, the race, the rockfall, the snow pass, the volcano, the summit, the Moon, the endless roads, the hidden parcels, legal builds, the time of a frame. After every change of `sim/` or `constants.js`.
 - `feel.js [--all]`: the figures above with the ranges that count as right.
 - `balance.js [--quick] [--only valley-3] [--diff hard] [--builds] [--tol 0] [--fresh]`: the table and the goals of the difficulty curve. The results are kept in the temp folder by a hash of the sim's code and of the delivery, so only what has changed is driven again.
 - `film.js <delivery | '[["flat",20],["crest",4,1]]'> <out.png>`: a run as a strip of pictures without a browser; `--end` shows how it failed, `--sheet` a sheet of random machines. The quickest way to see why something fails.

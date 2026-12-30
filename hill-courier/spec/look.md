@@ -36,7 +36,7 @@ Metres, **y up**, angles counter-clockwise, as in the sim. The caller sets the t
 | `render/sky.js` | the sky, clouds, three far layers as strips |
 | `render/ground.js` | the road in chunks of 12 m; its coat is kept as pictures of at most 3 × 3 m that follow slopes and walls, the soil is three fills over the whole picture; plants and inhabitants beside the road, water, soft ground over the wheels; `Blocks`: what stands over a tunnel, and the hollow behind |
 | `render/things.js` | the live things of a run, bridges, thin ice, both villages, the winch's rope |
-| `render/dangers.js` | `Dangers`: the avalanche and the rock fall at `run.event.x`, their warning at the left edge, SkyDrop in a race |
+| `render/dangers.js` | `Dangers`: the avalanche, the rock fall and the heap of 1204 parcels at `run.event.x`, their warning at the left edge, SkyDrop in a race |
 | `render/effects.js` | particles from events and from wheel spin and exhaust, speed lines, the region's air |
 | `render/camera.js` | the camera |
 | `render/profile.js` | the scouting picture and the strip |
@@ -45,8 +45,9 @@ Metres, **y up**, angles counter-clockwise, as in the sim. The caller sets the t
 | `render/lava.js` | layer: pools of lava and pits with lava, hot ground, the rising lava of an event `lava` |
 | `render/weather.js` | layer: the storm (`gale`), wind socks, streaks, scraps of cloud, the cable road, lightning |
 | `render/finale.js` | layer: the last delivery, the lighthouse and the view over all villages |
+| `render/telescope.js` | layer: the last picture of the Moon (after delivery 33), drawn in CSS pixels over the road |
 
-The four **layers** load after `render/render.js` and join the frame with `Render.add({ … })` (its hooks are described there). Without a layer's file the game runs, only that picture is missing.
+The five **layers** load after `render/render.js` and join the frame with `Render.add({ … })` (its hooks are described there). Without a layer's file the game runs, only that picture is missing.
 
 ## Render for the screens
 

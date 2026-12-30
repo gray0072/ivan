@@ -38,19 +38,19 @@ const Gauges = {
     return { g, mass: m, cargo, x: mx / m, y: my / m };
   },
   of(b, kinds, o = {}) {
-    const up = o.upgrades || {}, s = Build.stats(b, up), c = Gauges.loaded(b, kinds), g = c.g, half = g.wheelbase / 2, kg = c.mass * PHYS.g;
+    const up = o.upgrades || {}, s = Build.stats(b, up), c = Gauges.loaded(b, kinds), g = c.g, half = g.wheelbase / 2, light = o.track && o.track.gravity || 1, air = !(o.track && o.track.airless), kg = c.mass * PHYS.g * light;
     const mu = MATS.grass.mu * PARTS.gear[b.gear].grip * (1 + UPGRADES.grip * (up.grip || 0));
     const pull = Math.asin(Math.min(0.99, s.pull / kg)), slip = Math.atan(mu);
     // it goes over backwards where the wheels push it so hard that the front lifts: at full gas well before the slope of rest
-    const rest = Math.atan2(c.x + half, c.y - g.road), push = Math.min(s.pull / kg, mu * Gauges.SLIDE) / Math.tan(Math.max(0.05, rest));
+    const rest = Math.atan2(c.x + half, c.y - g.road), push = light < 1 ? 0.5 : Math.min(s.pull / kg, mu * Gauges.SLIDE) / Math.tan(Math.max(0.05, rest));      // where everything is light the pull eases off by itself (sim/vehicle.js)
     const tip = Math.max(Gauges.TIP_MIN, Math.min(rest, push >= 1 ? 0 : Math.acos(push)));
     const climb = Math.min(tip, pull, slip);
     // the work on one metre of this road: the hills, the wheels, the air, the running engine
     const h = Gauges.hills(o.track, o.until), e = PARTS.engine[b.engine], v = Math.min(s.topSpeed * 0.7, h ? h.v * 1.2 : 9);
     let soft = 0;
     for (const k in h ? h.soft : {}) soft += h.soft[k] * MATS[k].soft.plow * Math.sqrt(MATS[k].soft.depth * Gauges.SINK / PARTS.gear[b.gear].width / (g.rF + g.rR));
-    const work = kg * (h ? h.up : Gauges.UP) + kg * (MATS.grass.roll * PARTS.gear[b.gear].roll + soft) + DRIVE.airDrag * g.height * v * v + (DRIVE.idlePower - (PARTS.energy[b.energy].solar || 0) * 0.5) / v;
-    const store = PARTS.energy[b.energy].store * (1 + UPGRADES.energy * (up.energy || 0)) * DIFF[o.difficulty || 'medium'].energy * e.eff;
+    const work = kg * (h ? h.up : Gauges.UP) + kg * (MATS.grass.roll * PARTS.gear[b.gear].roll + soft) + DRIVE.airDrag * (air ? 1 : 0) * g.height * v * v + (DRIVE.idlePower - (PARTS.energy[b.energy].solar || 0) * 0.5) / v;
+    const store = PARTS.energy[b.energy].store * (1 + UPGRADES.energy * (up.energy || 0)) * DIFF[o.difficulty || 'medium'].energy * e.eff / (!air && e.fuel ? RULES.bottle : 1);
     return {
       mass: g.mass, cargo: c.cargo, x: c.x, y: c.y, balance: Math.max(-1, Math.min(1, c.x / half)),
       climb, why: climb === tip ? 'tip' : climb === pull ? 'pull' : 'slip',
@@ -62,12 +62,13 @@ const Gauges = {
   ANGLES: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55], HILL: 34,       // degrees; metres along the slope
   FAR: 5,                                                             // a range of so many roads is "enough" and is not said larger
   _roads: {}, _seen: new Map(),
-  hillRoad(d) {
-    return Gauges._roads[d] || (Gauges._roads[d] = Track.compile({ id: 'gauge', region: 'valley', par: 60, pieces: [['on', 'grass'], ['flat', 8], ['climb', Gauges.HILL * Math.sin(d * Math.PI / 180), d], ['flat', 20]] }, 1));
+  hillRoad(d, moon) {      // moon: the road is there, where everything is light and there is no air
+    const k = d + (moon ? 'm' : '');
+    return Gauges._roads[k] || (Gauges._roads[k] = Track.compile({ id: 'gauge', region: 'valley', par: 60, gravity: moon ? moon.gravity : 1, airless: !!moon, pieces: [['on', 'grass'], ['flat', 8], ['climb', Gauges.HILL * Math.sin(d * Math.PI / 180), d], ['flat', 20]] }, 1));
   },
   // a hill with full gas: { step(): undefined | true (it is up) | 'tip' | 'pull' | 'slip' | 'belly' }
   _hill(b, kinds, o, d) {
-    const track = Gauges.hillRoad(d), r = Sim.create({ track, build: b, cargo: kinds, quiet: true, difficulty: o.difficulty, upgrades: o.upgrades, seed: 1 });
+    const track = Gauges.hillRoad(d, o.track && o.track.airless ? o.track : null), r = Sim.create({ track, build: b, cargo: kinds, quiet: true, difficulty: o.difficulty, upgrades: o.upgrades, seed: 1 });
     const top = track.startX + 8 + Gauges.HILL * Math.cos(d * Math.PI / 180), gas = { gas: 1, brake: 0 };
     let still = 0;
     return {

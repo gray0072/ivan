@@ -57,6 +57,7 @@ const DRIVE = {
   bodyMu: 0.32,                     // friction of the sides and the roof
   bellyMu: 1.0,                     // of the frame: a belly on a sharp top digs in
   headMu: 0.5,
+  liteNose: 1.6, liteSpin: 0.55, liteLeast: 0.12,   // where little gravity holds the nose down: how much the pull eases off by the angle and the spin of a nose that has left the ground, and the least share of it that is left
   airDrag: 0.55,                    // N per (m/s)² and m² of side height
   brakeMu: 0.62,                    // brake torque as a share of what the load can hold
   tailUp: 0.06, tailEase: 0.16,     // rad: how far the tail may come up under the brake before it eases, and until it lets go
@@ -69,6 +70,7 @@ const DRIVE = {
   tiltAcc: 7.0,                     // rad/s² from a full pedal in the air
   tiltMaxW: 4.2,                    // rad/s, the tilt does not spin the machine faster than this
   tiltDamp: 1.1,                    // 1/s, calms the spin in the air when no pedal is pressed
+  levelBy: 2.4, levelCalm: 1.4, levelAhead: 0.4, levelGas: 0.1,      // without air the brake, and the gas held since the ground (levelGas, rad: the nose a little up), turn the machine level with the road (so many s ahead): how hard by the lean (1/rad) and by the spin (s)
   tiltIref: 420,                    // kg·m²: a machine with more inertia tilts slower
   tiltOnBack: 0.55,                 // share of the tilt that still works when the body lies on the ground
   hotPull: 0.5, hotUntil: 0.6,      // an overheated engine: share of its pull, and the heat below which it is well again
@@ -99,6 +101,8 @@ const MATS = {
   ice:    { mu: 0.11, roll: 0.006, stick: 0.04, clog: 0,    solid: 0.06 },
   mud:    { mu: 0.6,  roll: 0.03,  stick: 0.1,  clog: 0.5,  solid: 0.4, soft: { depth: 0.2, n: 1.4, tan: 0.24, c: 2.2, tau: 0.03, plow: 0.72 } },
   sand:   { mu: 0.7,  roll: 0.02,  stick: 0,    clog: 0.9,  solid: 0.6, soft: { depth: 0.24, n: 1.2,  tan: 0.42, c: 0.3, tau: 0.075, plow: 0.95 } },
+  // the dust of the Moon: as deep as sand, although everything weighs so little there (pRef: the pressure of the usual machine on the Moon)
+  dust:   { mu: 0.7,  roll: 0.02,  stick: 0.1,  clog: 0.6,  solid: 0.6, soft: { depth: 0.24, n: 1.4,  tan: 0.42, c: 0.25, tau: 0.075, plow: 0.95, pRef: 6.6 } },
   // hot ground (cooled lava): standing on it burns the wheels, see RULES.scorchS
   lava:   { mu: 1.05, roll: 0.02,  stick: 0.6,  clog: 0,    solid: 0.5, burn: 1 },
   snow:   { mu: 0.45, roll: 0.02,  stick: 0.05, clog: 0.35, solid: 0.25, soft: { depth: 0.23, n: 1.3, tan: 0.27,  c: 1.5, tau: 0.04, plow: 0.6 } },
@@ -136,6 +140,7 @@ const RULES = {
   grabCoin: 0.55, grabParcel: 0.6, grabCan: 0.6,
   canEnergy: 0.4,
   hornRange: 11,
+  bottle: 1.5,                // where there is no air a burning engine breathes from a bottle: it takes this much more from the tank
   scorchS: 1.5, scorchSpeed: 5.5, scorchCool: 0.6,   // s of standing on hot ground until the wheels burn, m/s from which only a tenth of it counts, 1/s of cooling beside it
   heatFuel: 0.52, heatElectric: 0.035,   // how fast a load that hates heat suffers in a hot place (share of its `heat` per s): a burning engine makes it worse, an electric one stays cool
   hotGround: 0.5,             // heat of the air over hot ground, for the cargo and the turbo (a zone 'hot' has its own)

@@ -37,7 +37,7 @@ const CARGO_TEXT = {
 };
 
 const SURFACE_TEXT = {
-  grass: 'Grass', dirt: 'Dirt road', rock: 'Rock', mud: 'Mud', sand: 'Sand', snow: 'Snow', ice: 'Ice', water: 'Water', metal: 'Metal',
+  grass: 'Grass', dirt: 'Dirt road', rock: 'Rock', mud: 'Mud', sand: 'Sand', dust: 'Moon dust', snow: 'Snow', ice: 'Ice', water: 'Water', metal: 'Metal',
   lava: 'Lava', bridge: 'Bridge', tunnel: 'Low tunnel', wall: 'Wall'
 };
 

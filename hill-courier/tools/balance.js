@@ -108,7 +108,7 @@ async function choice(d) {
 
 (async () => {
   if (has('--choice')) { for (const d of list) await choice(d); for (const w of workers) w.terminate(); return; }
-  let bad = 0; const rows = [], byShape = new Map(), winners = { engine: {}, energy: {}, gear: {}, gadget: {} }, close = {};
+  let bad = 0; const secret = (d) => d.region === 'moon', rows = [], byShape = new Map(), winners = { engine: {}, energy: {}, gear: {}, gadget: {} }, close = {};
   const goal = (cond, text) => { if (!cond) bad++; console.log((cond ? '  ok  ' : 'FAIL: ') + text); };
   for (const d of list) {
     const open = G.Track.partsAt(d.n), rnd = G.Utils.rng(1000 + d.n), memo = known(d), builds = [G.Build.default()];
@@ -116,9 +116,9 @@ async function choice(d) {
     while (builds.length < N) { const b = randomBuild(G, rnd, open), l = Object.keys(G.PARTS.gear).filter((k) => open.includes(k) && k !== b.gear); if (d.n >= 16 && rnd() < 0.3) b.spare = l[Math.floor(rnd() * l.length)]; builds.push(b); }
     const res = await runKnown(d, memo, builds);
     const pass = builds.filter((b, i) => res[i].pass), kinds = {};
-    builds.forEach((b, i) => { const q = kindOf(b), e = kinds[q] || (kinds[q] = [0, 0]); e[1]++; if (res[i].pass) e[0]++; for (const s of [formOf(b), wheelsOf(b)]) { const all = byShape.get(s) || [0, 0]; all[1]++; if (res[i].pass) all[0]++; byShape.set(s, all); } });
-    // the best engine, energy and gear here, counting those with at least 5 machines
-    for (const table in winners) { const l = Object.keys(G.PARTS[table]).concat(table === 'gadget' ? 'null' : []).map((k) => [k, res.filter((r, i) => String(builds[i][table]) === k)]).filter(([, r]) => r.length >= 5).map(([k, r]) => [k, share(r)]).sort((a, b) => b[1] - a[1]); if (l.length > 1) for (const [k, v] of l) { if (v >= l[0][1] - 0.02) (winners[table][k] || (winners[table][k] = [])).push(d.n); else if (v >= l[0][1] - 0.2) (close[table + ' ' + k] || (close[table + ' ' + k] = [])).push(d); } }
+    builds.forEach((b, i) => { const q = kindOf(b), e = kinds[q] || (kinds[q] = [0, 0]); e[1]++; if (res[i].pass) e[0]++; if (!secret(d)) for (const s of [formOf(b), wheelsOf(b)]) { const all = byShape.get(s) || [0, 0]; all[1]++; if (res[i].pass) all[0]++; byShape.set(s, all); } });
+    // the best engine, energy and gear here, counting those with at least 5 machines; the goals over the whole journey leave the secret Moon out: it is a reward with laws of its own
+    if (!secret(d)) for (const table in winners) { const l = Object.keys(G.PARTS[table]).concat(table === 'gadget' ? 'null' : []).map((k) => [k, res.filter((r, i) => String(builds[i][table]) === k)]).filter(([, r]) => r.length >= 5).map(([k, r]) => [k, share(r)]).sort((a, b) => b[1] - a[1]); if (l.length > 1) for (const [k, v] of l) { if (v >= l[0][1] - 0.02) (winners[table][k] || (winners[table][k] = [])).push(d.n); else if (v >= l[0][1] - 0.2) (close[table + ' ' + k] || (close[table + ' ' + k] = [])).push(d); } }
     const near = [];
     for (const b of pass.slice(0, TOL)) for (const [f, s] of STEPS) { const c = Object.assign({}, b, { [f]: b[f] + s }); if (!G.Build.check(c, open).length) near.push(c); }
     const tol = await runKnown(d, memo, near);
@@ -159,13 +159,14 @@ async function choice(d) {
       // from delivery 3 on a shape is asked for, kindly: many pass, not all (what a beginner needs with the usual one: child-check.js)
       if (r.d.region === 'valley' && r.d.n > 1) goal(to(r.share, r.d.n === 2 ? 0.85 : 0.65, r.d.n === 2 ? 1 : 0.9), `delivery ${r.d.n}: ${pc(r.share)} pass (region 1: ${r.d.n === 2 ? '85 to 100' : '65 to 90'} %)`);
       goal(r.share >= 0.1 - SLACK / 2, `delivery ${r.d.n}: ${pc(r.share)} pass (never under 10 %)`);
+      if (secret(r.d)) goal(to(r.share, 0.25, 0.45), `delivery ${r.d.n}: ${pc(r.share)} pass (the Moon is a reward: each road 25 to 45 %)`);
       if (r.d.n === 30) goal(to(r.share, 0.1, 0.15), `the last delivery: ${pc(r.share)} pass (10 to 15 %)`);
       if (r.d.event && (r.d.region === 'forest' || r.d.region === 'canyon')) goal(r.share >= 0.35 - SLACK, `delivery ${r.d.n}: the event, ${pc(r.share)} pass (at least 35 %)`);
     }
     const regions = {}; for (const r of rows) (regions[r.d.region] || (regions[r.d.region] = [])).push(r.share);
     const mean = Object.entries(regions).map(([k, l]) => [k, l.reduce((a, b) => a + b, 0) / l.length]), MEAN = { forest: 0.65, canyon: 0.5, snow: 0.4, volcano: 0.3, summit: 0.2 };
     if (!only || regions[only]) for (const [k, v] of mean) if (MEAN[k]) goal(to(v, MEAN[k] - 0.05, MEAN[k] + 0.05), `${k}: ${pc(v)} pass on average (about ${pc(MEAN[k]).trim()})${near}`);
-    for (let i = 1; i < mean.length; i++) goal(mean[i][1] < mean[i - 1][1] + 0.02 + SLACK / 2, `${mean[i][0]} is harder than ${mean[i - 1][0]}: ${pc(mean[i][1])} after ${pc(mean[i - 1][1])}`);
+    for (let i = 1; i < mean.length; i++) if (mean[i][0] !== 'moon') goal(mean[i][1] < mean[i - 1][1] + 0.02 + SLACK / 2, `${mean[i][0]} is harder than ${mean[i - 1][0]}: ${pc(mean[i][1])} after ${pc(mean[i - 1][1])}`);
     for (let i = 1; i < rows.length; i++) if (rows[i].d.region !== rows[i - 1].d.region) goal(rows[i].share > rows[i - 1].share - SLACK / 2, `${rows[i].d.region} begins easier than ${rows[i - 1].d.region} ended: ${pc(rows[i].share)} after ${pc(rows[i - 1].share)}`);
     if (!only) {
       const later = rows.filter((r) => r.d.n >= 6 && r.d.n <= 15), lost = later.filter((r) => !r.usual);

@@ -52,7 +52,7 @@ const Cargo = {
           b.pull(fx, fy, b.x, b.y); car.pull(-fx, -fy, b.x, b.y);
         }
       }
-      if (def.lift) b.pull(0, def.lift, b.x, b.y + 0.25);
+      if (def.lift && !run.airless) b.pull(0, def.lift, b.x, b.y + 0.25);
     }
   },
 

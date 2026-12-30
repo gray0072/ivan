@@ -125,6 +125,14 @@ const Flow = (() => {
     ctx.walls[w.x0] = true;
     if (Sounds.on) HUD.message(tr('A wall! These wheels do not climb it. Slow down!'), 'bad', 2.6);
   }
+  // where there is no air some parts work differently: that is said, once in a drive, as soon as it rolls
+  function noAir() {
+    if (!run.airless || ctx.aired || run.t < 2) return;
+    ctx.aired = true;
+    if (!Sounds.on) return;
+    if (run.gadget && run.gadget.type === 'wing') HUD.message(tr('No air, no lift: here the wing is only for show.'), 'bad', 4);
+    else if (run.enginePart.fuel) HUD.message(tr('No air here! The engine breathes from a bottle and drinks more.'), 'bad', 4);
+  }
   function go() {
     mode = 'drive'; acc = 0; overT = 0; slow = 0;
     Input.clear();
@@ -240,13 +248,14 @@ const Flow = (() => {
       acc -= Sim.DT;
       Sim.step(run, input);
       if (mode === 'drive' && ctx.kind !== 'test' && run.t * 10 >= ctx.trace.length) { const b = run.car.body; ctx.trace.push([+b.x.toFixed(2), +b.y.toFixed(2), +b.a.toFixed(2)]); }
-      if (mode === 'drive') { flight(run.car); if (Sim.atWall(run)) ctx.wallT = run.t; wallAhead(); }
+      if (mode === 'drive') { flight(run.car); if (Sim.atWall(run)) ctx.wallT = run.t; wallAhead(); noAir(); }
       if (run.over && mode === 'drive') { mode = 'over'; overT = run.over === 'failed' ? 0.75 : Math.max(1.3, typeof Render !== 'undefined' && Render.hold ? Render.hold(run) : 0);     // the lamp's last picture stands longer
         if (run.over === 'failed') slow = 0.35; }
     }
     if (demoOn) { if (run.over || run.t > 60) demo(true); return; }
     if (input.gas) HUD.tipDone('pedals');
     if (mode === 'over' && overT > 0 && (overT -= dt) <= 0) { if (run.over === 'failed') failed(); else if (ctx.kind === 'test') restart(); else delivered(); }
+    if (mode === 'over' && typeof Telescope !== 'undefined' && Telescope.covers(run)) HUD.stop();      // the last picture of the Moon stands alone
     Sounds.frame(run, input, dt);
     HUD.frame(run, dt);
   }
@@ -351,7 +360,7 @@ const Flow = (() => {
   window.addEventListener('pageshow', wake);
   // the bridge between the events of the run and the line of messages
   Events.on('mailbox', () => { if (Sounds.on) HUD.message(tr('Mailbox!'), 'good'); });
-  Events.on('eventStart', (e) => { const t = { race: tr('SkyDrop is off! Be there first!'), rockfall: tr('The rocks are coming! Do not stop!'), avalanche: tr('The snow is coming! Do not stop!'), lava: tr('The lava is rising! Up, up!') }[e.type]; if (t && Sounds.on) HUD.message(t, 'bad', 3); });
+  Events.on('eventStart', (e) => { const t = { race: tr('SkyDrop is off! Be there first!'), rockfall: tr('The rocks are coming! Do not stop!'), avalanche: tr('The snow is coming! Do not stop!'), parcels: tr('1204 parcels want to go home! Step on it!'), lava: tr('The lava is rising! Up, up!') }[e.type]; if (t && Sounds.on) HUD.message(t, 'bad', 3); });
   Events.on('energyLow', () => { if (Sounds.on) HUD.message(tr('Little energy is left'), 'bad'); });
   Events.on('overheat', () => { if (Sounds.on) HUD.message(tr('Too hot! Off the gas for a moment'), 'bad'); });
   Events.on('cargoLost', (e) => { if (Sounds.on) HUD.message(tr('{what} is lost!', { what: tr(CARGO_TEXT[e.kind] || e.kind) }), 'bad'); });

@@ -137,7 +137,7 @@ const Render = (() => {
     return list;
   }
   function ahead(run, m, x1) {
-    if (queued.build !== run.build || queued.track !== track || queued.ppm !== Sprites.ppm) { queued = { build: run.build, track, ppm: Sprites.ppm }; queue = plan(run, m); Ground.cold(); Ground.warm(x1, AHEAD, true); return; }
+    if (queued.build !== run.build || queued.track !== track || queued.ppm !== Sprites.ppm) { queued = { build: run.build, track, ppm: Sprites.ppm }; Sprites.road = Sprites.stamp; queue = plan(run, m); Ground.cold(); Ground.warm(x1, AHEAD, true); return; }
     if (Ground.warm(x1, AHEAD)) return; const f = queue.shift(); if (f) f();
     else if (++turn % 40 === 0 && Sprites.pixels > Sprites.room * 0.72) for (const l of layers) if (l.plan) for (const g of l.plan(scrap, run, Ground.art)) { scrap.save(); scrap.setTransform(1, 0, 0, 1, 0, 0); g(); scrap.restore(); }      // little room: what the layers will need is still wanted
   }

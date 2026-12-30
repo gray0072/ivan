@@ -149,7 +149,7 @@ const Bot = {
 
   // the speed that still allows to pass everything in sight
   speedFor(run, x, v, frail) {
-    const T = run.track, W = run.geometry.wheelbase, look = 5 + Math.max(0, v) * 1.5, d = Math.max(0.9, W * 0.45), e = run.event;
+    const T = run.track, W = run.geometry.wheelbase, look = 5 + Math.max(0, v) * 1.5, d = Math.max(0.9, W * 0.45), e = run.event, g = PHYS.g * run.lite;      // where one lands softly it dares more than the weight allows
     const chased = e && e.state === 'on' && (e.type === 'race' || run.car.body.x - e.x < 22), way = run.bot.way;
     const nerve = Bot.NERVE * (run.driver && run.driver.nerve || 1) * (1 - 0.45 * frail) * (chased ? 1.35 : 1);
     let best = 40;
@@ -168,8 +168,8 @@ const Bot = {
     for (let s = 0; s < look; s += 0.8) {
       const q = x + s, h0 = Bot.height(run, q - d), h1 = Bot.height(run, q), h2 = Bot.height(run, q + d), bend = (h0 + h2 - 2 * h1) / (d * d);
       let lim = 40;
-      if (bend < -0.02) lim = Math.sqrt(PHYS.g * nerve / -bend);
-      else if (bend > 0.05) lim = Math.sqrt(PHYS.g * nerve * 1.7 / bend);
+      if (bend < -0.02) lim = Math.sqrt(g * nerve / -bend);
+      else if (bend > 0.05) lim = Math.sqrt(g * nerve * 1.7 / bend);
       for (const [x0, x1] of T.trenches) if (q > x0 - 1.6 && q < x1 + 1.6) lim = Math.max(lim, 8 - 3 * frail);     // a trench is taken with a swing
       for (const x0 of T.drops) if (Math.abs(q - x0) < d + 1) lim = Math.max(lim, 8.5 - 2 * frail);      // off an edge with speed, or the nose goes down first
       const mat = Track.matAt(T, q);

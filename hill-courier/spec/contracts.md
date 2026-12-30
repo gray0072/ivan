@@ -33,10 +33,10 @@ Parts are plain tables in `data/parts.js` (`PARTS.engine|energy|gear|gadget`), t
   bridges: [{ x0,y0,x1,y1, planks, limitKg|null, type:'rope'|'weak'|'falling' }],
   zones: [{ type:'mud'|'water'|'lava'|'wind'|'dark'|'cold'|'hot'|'pit', x0,x1,y0,y1, value }],
   things: [{ type:'mailbox'|'coin'|'can'|'cow'|'boulder'|'log'|'sign'|'parcel'|'puddle'|'house'|…, x, y, … }],
-  event: null | { type:'collapse'|'race'|'rockfall'|'avalanche'|'lava', … },
+  event: null | { type:'collapse'|'race'|'rockfall'|'avalanche'|'lava'|'parcels', … },
   profile: [[x,y,mat],…] }                                                  // for the scouting picture
 ```
-A chain with `gate` is one half of a loop (`{id, side, x, y, r}`). Mud, sand and snow are surfaces (`mat`), not zones. `kind: 'platform'` is a closed block or a loop. Things carry their own fields: `mailbox {i}`, `parcel {id}`, `puddle {w}`, `boulder {r, loose, fell` (run.t when it broke loose)`}`, `rockdrop {r, lead, high}` (invisible: becomes a loose boulder in the air when the machine is `lead` m away), `log {r}`, `sign {key}`, `house {kind: 'start'|'finish'}`, `cow` (about 1.5 m long, 1.4 m high, `push`: s it has been pushed); coins, cans and parcels have their y at their centre, the others on the road. `Track.find(id)`, `Track.all()` (by number), `Track.heightAt(track, x)`, `Track.slopeAt(track, x)`, `Track.matAt(track, x)`. The piece language is described at the top of `sim/track.js`.
+A chain with `gate` is one half of a loop (`{id, side, x, y, r}`). Mud, sand, dust and snow are surfaces (`mat`), not zones. `kind: 'platform'` is a closed block or a loop. Things carry their own fields: `mailbox {i}`, `parcel {id}`, `puddle {w}`, `boulder {r, loose, fell` (run.t when it broke loose)`}`, `rockdrop {r, lead, high}` (invisible: becomes a loose boulder in the air when the machine is `lead` m away), `log {r}`, `sign {key}`, `house {kind: 'start'|'finish'}`, `cow` (about 1.5 m long, 1.4 m high, `push`: s it has been pushed); coins, cans and parcels have their y at their centre, the others on the road. `Track.find(id)`, `Track.all()` (by number), `Track.heightAt(track, x)`, `Track.slopeAt(track, x)`, `Track.matAt(track, x)`. The piece language is described at the top of `sim/track.js`.
 
 **Two ways on one road (forks).** No switch: the driving chooses. `track.road` is the low way (the main road); the high one is in `track.ways[]`: `{x0, x1` (the fork), `from` (its surface begins here, after the opening), `road: [[x, y, mat], …], kind: 'tunnel'|'deck'|'wall', clear` (m of room below, or null)`, air` (m of the opening to fly over)`, wall` (m)`, foot0` (x of the wall's foot)`, limitKg, depth, end` (here the block ends and the deck over the way out begins)`}`. Its block is a chain `{kind: 'platform', way: index}`, the deck `{kind: 'platform', open: true, oneway: true, way, x0, x1, mat: ['wood']}`: solid only from above (draw it as boards). Boards over a hollow are a bridge with `soft: true` (they lie still, then all fall away and let the machine down) and `once: true` (they carry one crossing; `run.bridges[i].crossed`). Things on a high way carry `way`. `Track.heightAt/matAt/slopeAt(track, x, …, y)`: with a y they answer for the way under that point; `Track.wayAt(track, x, y)` → the high way or null. `track.trenches: [[x0, x1]]`, `track.drops: [x]`, `track.lips: [[x, slope]]` (ramps over a canyon): for the bot.
 
@@ -52,7 +52,7 @@ run = { t, over: null|'delivered'|'failed', cause, causeX, energy: 0..1, heat: 0
   cargo: [{ kind, x,y,a, shape, hp:0..1, lost, data }], bridges:[{planks:[{x,y,a}], broken}],
   things: […live state…], event: {…}, coins, stars, mailbox, geometry, gear }
 Sim.respawn(run)      // at the last mailbox
-Sim.result(run)       // { delivered, stars:[b,b,b], coins, time, cargoHp, cause, causeX, shape }
+Sim.result(run)       // { delivered, stars:[b,b,b], coins, time (at the finish, also when the run rolls on), cargoHp, cause, causeX, shape }
 Bot.drive(run)        // input for this step: a fair driver (looks ahead some metres, keeps speed, levels in the air)
 ```
 `x, y` of a body are its centre of mass; the renderer takes `run.geometry.com` away to go back to chassis coordinates (a chassis point p is at `body + R(a)·(p − com)`). Every body also has `px, py, pa`, its place before the step: draw `px + (x − px)·alpha`. Bodies of a run are replaced by `Sim.respawn`, so read them from `run` every frame.
@@ -62,7 +62,7 @@ Bot.drive(run)        // input for this step: a fair driver (looks ahead some me
 - `bridges[i]`: `planks[] {x, y, a, len}`, `thick`, `type`, `limitKg`, `load` (kg now), `broken`. `things[i]`: the track's thing plus `taken`, `gone`, `a`, `angry` (cow, leaves within 2.5 s: `t`).
 - `event`: `{type, state: 'wait'|'on'|'won'|'lost', x (the front that chases), t}`; more: `warn` (s left between the first sign and the start), `y`, `v`, `doing: 'fly'|'pick'` (the rival drone: its place, speed, and when it picks up what it dropped), `left` (its stops still to come), `must` (a lost race ends the run), `keep` (m: a front or rival that is farther behind closes up). `run.rocks[]`: the falling rocks of a rockfall, bodies `{x, y, a, r, live}`, draw those with `live`; the falling bridge's front is `bridges[i].front`.
 - `gadget`: `{type, ready: 0..1, active, rope: null | {x, y (the hook), dist, len}}`. `overheated`, `dark`, `hot`, `cold`, `turns`, `parcels`, `best.air`, `track`, `build`.
-- **Causes:** `tipBack`, `tipFront`, `belly`, `energy`, `mud`, `snow`, `sand`, `grip`, `weak` (the engine cannot pull it up), `roof`, `bridge`, `fell` (into a gap), `cargo`, `event`, `drown`, `burn`, `trench` (both wheels in a trench), `wall` (stood at a wall without wheels that climb it), `jump` (flew too short and hit the edge: faster, or low enough for the tunnel). After `run.over` the sim can still be stepped, so the machine rolls out or comes to rest.
+- **Causes:** `tipBack`, `tipFront`, `belly`, `energy`, `mud`, `snow`, `sand`, `dust`, `grip`, `weak` (the engine cannot pull it up), `roof`, `bridge`, `fell` (into a gap), `cargo`, `event`, `drown`, `burn`, `trench` (both wheels in a trench), `wall` (stood at a wall without wheels that climb it), `jump` (flew too short and hit the edge: faster, or low enough for the tunnel). After `run.over` the sim can still be stepped, so the machine rolls out or comes to rest.
 - `Sim.result` also gives `par, cargoLeft, cargoTotal, broke, distance, parcels, turns`. `broke`: a run that failed with `cargo` ended because a piece broke in the bed (`run.lastBroke {x, t}`) and not because one fell out (`run.lastLost {kind, x, t}`): the card then says `cargoBroken`. After a return to a mailbox every piece that is still there has at least `RULES.mailboxCargo` of its condition, as the energy has `RULES.mailboxEnergy`. Its `coins` are not paid: the game pays through `Progress.pay` (a known road pays less, a star only once). On Hard the game starts the delivery again with `Sim.create` instead of `Sim.respawn`. `Sim.swapGear(run)` changes to the spare gear at a mailbox (standing within 6 m of it).
 
 ## Events (`core/events.js`: `Events.on(name, fn)`, `Events.emit(name, data)`)
@@ -90,6 +90,14 @@ Since session 3b: `Render.hold(run)` → seconds the picture wants after `delive
 ## Folders
 
 `constants.js` · `data/` (icons, lang-ru, lang-sv, regions, tracks/, test-hill, parts, part-texts, cargo, story, blueprints) · `core/` (utils, events, i18n, icons, audio, input, save, progress, cursor, update) · `sim/` (physics, collide, build, track, surfaces, vehicle, cargo, hazards, sim, bot: load them in this order, after `constants.js`, `data/parts`, `data/cargo`, `data/blueprints`, `data/tracks/*`, `core/utils`, `core/events`) · `art/` (ink, palettes, gear, parts, people, cargo, car, things: in this order) · `render/` (camera, sky, ground, things, effects, profile, render: in this order) · `ui/` (ui, glyphs, faces, strip, sketch, menu, map-art, map, scout, gauges, garage, workshop, hud, result, sounds) · `game.js` · `tools/`.
+
+## The Moon (additions of session 3d)
+
+- A delivery or a region may have `gravity` (share of the Earth's, left out: 1) and `airless: true`; the endless road takes them from its region. `run.gravity`, `run.airless`, `run.lite` (√gravity: a spin in a jump is slower by it).
+- Surface `dust` and cause `dust`; `MATS.<soft>.soft.pRef` (kPa): the pressure its depth is measured against (left out: `GROUND.pRef`).
+- Event `parcels` (like `avalanche`, without the wind; bodies in `run.rocks` of kind `box`). `Dangers.box(ctx, i)` draws one of its five parcels, about 0.45 m, at 0, 0.
+- Weather `space` (sun without air). Region `moon` is `secret`: the map leaves it and its stars out until it is open.
+- `render/telescope.js` after `render/finale.js`: the last picture. `Telescope.covers(run)`: it hides the whole road now (the game takes the HUD away), `Telescope.scene(ctx, W, H, D, s, t, build)` paints it at second `s`. It adds itself to `Render.hold`.
 
 ## Regions 4 to 6 in the sim (additions of session 3a)
 

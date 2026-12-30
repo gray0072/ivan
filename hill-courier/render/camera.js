@@ -23,7 +23,7 @@ const Camera = (() => {
     const g = height(c.x), over = c.y - g, sp = Math.max(0, vx + (S.hold > 0.25 ? 0 : S.acc * 0.25));
     // where a jump ends
     let land = null;
-    if (!c.grounded && c.airTime > 0.12 && S.hold < 0.25) for (let t = 0.1; t < 3; t += 0.1) { const x = c.x + c.vx * t, y = c.y + c.vy * t - 4.9 * (track.gravity || 1) * t * t; if (y < height(x) + 0.5) { land = [x, height(x)]; break; } }
+    if (!c.grounded && c.airTime > 0.12 && S.hold < 0.25) for (let t = 0.1; t < 3 / (track.gravity || 1); t += 0.1) { const x = c.x + c.vx * t, y = c.y + c.vy * t - 4.9 * (track.gravity || 1) * t * t; if (y < height(x) + 0.5) { land = [x, height(x)]; break; } }
     S.air += ((land ? 1 : 0) - S.air) * ease(dt, land ? 0.18 : 0.8);
 
     // zoom: the speed first, then what a jump needs

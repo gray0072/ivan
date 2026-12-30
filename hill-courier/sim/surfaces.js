@@ -32,7 +32,7 @@ const Surfaces = {
   depth(gear, m, load, area, len, speed, slip, r) {
     if (!m.soft) return 0;
     const s = m.soft, p = load / area / 1000, stay = len / Math.max(0.05, speed);
-    const z = s.depth * Math.pow(p / GROUND.pRef, s.n) * (1 - Math.exp(-stay / s.tau)) * (1 + GROUND.slipDig * slip);
+    const z = s.depth * Math.pow(p / (s.pRef || GROUND.pRef), s.n) * (1 - Math.exp(-stay / s.tau)) * (1 + GROUND.slipDig * slip);
     return Math.min(z, r * GROUND.maxSink);
   },
 

@@ -34,7 +34,7 @@ const MapArt = (() => {
   };
   function house(x, y, look, roof, on, i) {
     const r = on ? roof : '#7d86a8', w = on ? '#fff6e0' : '#a7afc9', glass = on ? '#ffd94a' : '#4d5476';
-    return '<g transform="translate(' + x + ' ' + y + ')">' + (on ? '<g class="sSmoke s' + i % 3 + '"><circle cx="8" cy="-35" r="4" fill="#fff" opacity=".9"/><circle cx="12" cy="-43" r="5.500" fill="#fff" opacity=".7"/></g>' : '') +
+    return '<g transform="translate(' + x + ' ' + y + ')">' + (on && look !== 'craters' ? '<g class="sSmoke s' + i % 3 + '"><circle cx="8" cy="-35" r="4" fill="#fff" opacity=".9"/><circle cx="12" cy="-43" r="5.500" fill="#fff" opacity=".7"/></g>' : '') +
       (HOUSES[look] || HOUSES.hills)(r, w) + '<path d="M-8 0v-9h7V0" fill="' + (on ? '#a4713f' : '#5d6488') + '" ' + S + '/><rect x="3" y="-10" width="6" height="6" fill="' + glass + '" stroke="' + O + '" stroke-width="1.6"/></g>';
   }
   // where the village of a place stands: under a place at the top of a hill, over one in a dip, so that the road and the stars stay free
@@ -57,11 +57,15 @@ const MapArt = (() => {
   };
   const cloud = (x, y, k) => '<path transform="translate(' + x + ' ' + y + ') scale(' + k + ')" d="M0 0c-14 0-14-18 0-18 2-14 24-16 28-3 12-5 22 8 14 15 4 3 1 6-3 6z" fill="#fff" opacity=".85"/>';
 
+  const night = () => { let q = ''; for (let i = 1; i < 46; i++) q += '<circle cx="' + Math.round(i * 0.618034 % 1 * 800) + '" cy="' + Math.round(i * 0.754878 % 1 * 400 - 270) + '" r="' + (i % 5 ? 1.100 : 1.900) + '"/>';
+    return '<g fill="#fff6dc" opacity=".85">' + q + '</g><g transform="translate(600 42)"><circle r="42" fill="#8fd0ff" opacity=".18"/><circle r="27" fill="#4f9fdc" ' + S + '/><path d="M-22-10c6-12 18-14 22-8s-2 12-10 12-10 6-12-4zM2 8c6-8 20-6 20 0s-8 16-16 15-8-9-4-15z" fill="#6cc45c"/><path d="M-12 3c6-3 12-1 16 1M6-14c5-2 9 0 12 2" stroke="#fff" stroke-width="3.500" stroke-linecap="round" fill="none" opacity=".9"/></g>'; };
+
   // state(i): { n: the number of the delivery at place i, on, fresh }
   function region(r, state) {
     const n = r.nodes, seed = r.id.length + r.nodes[0][1] / 50, plant = PLANTS[r.look] || PLANTS.hills;
     let s = '<svg class="land" viewBox="0 0 800 340" aria-hidden="true">';
-    s += cloud(140, 60, 1) + cloud(560, 44, 1.200) + cloud(330, 30, 0.800);
+    // where there is no air there are no clouds, but one sees home
+    s += r.look === 'craters' ? night() : cloud(140, 60, 1) + cloud(560, 44, 1.200) + cloud(330, 30, 0.800);
     s += hill(118, 20, seed, r.land[0]) + hill(176, 22, seed + 2, r.land[1]) + hill(262, 12, seed + 4, r.land[2]);
     // the road: from the left edge through the places to the right edge, a dark line under a light one
     const last = n[n.length - 1], road = smooth([[-20, 200], ...n, [Math.max(820, last[0] + 120), 200]]);

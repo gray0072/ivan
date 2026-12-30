@@ -62,7 +62,7 @@ const Track = {
   // how hard the endless road is at x: 1 after m metres, 2 after 2 m, then slower, but it never stops before 3.4. (The cans get rarer without end.)
   hardness(x, m) { const q = x / m; return q < 2 ? q : Math.min(3.4, 2 + (q - 2) * 0.35); },
   endless(region, seed) {
-    const R = TRACKS[region], def = { id: 'endless-' + region, region, event: null, weather: R.weather, mat: R.mat, cold: R.cold, dark: R.dark, hot: R.hot };
+    const R = TRACKS[region], def = { id: 'endless-' + region, region, event: null, weather: R.weather, mat: R.mat, cold: R.cold, dark: R.dark, hot: R.hot, gravity: R.gravity, airless: R.airless };
     const t = Track._begin(def.id, region, def, seed);
     t.endless = true; t.finishX = Infinity; t.length = Infinity; t.rng = Utils.rng(seed || 1); t.part = 0;
     Track.extend(t, 160);

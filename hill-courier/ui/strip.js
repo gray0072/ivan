@@ -6,7 +6,7 @@
 // same place on the endless road: the stretch between two flags with the machine, the ghost and the record.
 
 const Strip = (() => {
-  const COLORS = { grass: '#74c14b', dirt: '#c08a4e', rock: '#a49fb8', mud: '#7a5535', sand: '#ffd27a', snow: '#ffffff', ice: '#9fe0ff', water: '#3fa7e0', metal: '#c5c1d6', wood: '#b98550', lava: '#ff6a2b' };
+  const COLORS = { grass: '#74c14b', dirt: '#c08a4e', rock: '#a49fb8', mud: '#7a5535', sand: '#ffd27a', dust: '#eadfc9', snow: '#ffffff', ice: '#9fe0ff', water: '#3fa7e0', metal: '#c5c1d6', wood: '#b98550', lava: '#ff6a2b' };
   const cache = new WeakMap();
   // the profile's limits, once per track
   function limits(track) {
@@ -50,7 +50,7 @@ const Strip = (() => {
         const m = p[i][2];
         ctx.beginPath(); ctx.moveTo(X(p[i][0]), Y(p[i][1]));
         while (i < p.length - 1 && p[i][2] === m) { i++; ctx.lineTo(X(p[i][0]), Y(p[i][1])); }
-        ctx.strokeStyle = col || COLORS[m] || COLORS.dirt;
+        ctx.strokeStyle = col || (m === 'dirt' && track.region === 'moon' ? '#d3cee6' : COLORS[m]) || COLORS.dirt;
         ctx.stroke();
       }
     }
@@ -77,7 +77,7 @@ const Strip = (() => {
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x - 10, y - 17); ctx.lineTo(x + 10, y - 17); ctx.stroke();
         ctx.beginPath(); ctx.ellipse(x, y - 12, 6.5, 5, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#22304f'; ctx.fillRect(x - 3.5, y - 13.5, 7, 3.4);
       } else {
-        ctx.fillStyle = marks.chase.type === 'avalanche' ? '#fff' : marks.chase.type === 'lava' ? '#ff6a2b' : '#a49fb8';
+        ctx.fillStyle = marks.chase.type === 'avalanche' ? '#fff' : marks.chase.type === 'lava' ? '#ff6a2b' : marks.chase.type === 'parcels' ? '#e2a45c' : '#a49fb8';
         for (const [dx, dy, r] of [[-9, 4, 4], [-3, 9, 4.5], [2, 4, 4.5]]) { ctx.beginPath(); ctx.arc(x + dx, y - dy, r, 0, 7); ctx.fill(); ctx.stroke(); }
       }
     }

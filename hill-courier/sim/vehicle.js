@@ -81,6 +81,8 @@ const Vehicle = {
     // the other wheels at a wall: full gas would throw the machine over its tail, so the pull ends while the nose stands up against it, a hand holds the nose, and it rolls back
     const nose = body.s > DRIVE.wallNose || body.c < 0;
     car.rolls = nose && Sim.atWall(run) ? DRIVE.wallRolls : car.rolls - dt;
+    // where everything is light, nothing but this holds the nose down: the pull eases off while it stands up from the road
+    if (run.gravity < 1 && !wheels[0].contact && wheels[1].contact && gas > 0) rear *= Utils.clamp(1 - DRIVE.liteNose * Math.max(0, Utils.angle(body.a - Math.atan2(-wheels[1].nx, wheels[1].ny))) - DRIVE.liteSpin * Math.max(0, body.w), DRIVE.liteLeast, 1);
     if (car.rolls > 0 || car.rolls > -DRIVE.wallRolls && (nose || !car.grounded)) {      // on its way down (the boards break under it) there is no pull either until it stands on its wheels again
       if (nose && body.w > -1.2) body.tq -= body.I * (DRIVE.wallHold * (body.c < 0 ? 1 : body.s - DRIVE.wallNose) + DRIVE.wallCalm * Math.max(0, body.w));
       rear = 0;
@@ -115,10 +117,11 @@ const Vehicle = {
       if (power > 0 && car.throttle > 0) use = power / e.eff + (e.fuel ? DRIVE.idlePower : DRIVE.idlePower * 0.4);
       else if (e.fuel) use = DRIVE.idlePower * 0.5;
       else if (power < 0 && e.regen && car.throttle === 0) use = power * Math.min(0.95, e.regen * (run.energyPart.regen || 1) ** 0.5) * (brake > 0 ? DRIVE.regenBrake : 1);
+      if (use > 0 && e.fuel && run.airless) use *= RULES.bottle;      // the bottle of air
       if (run.energyPart.solar && !run.dark && run.track.weather !== 'night') use -= run.energyPart.solar;
       if (run.energy > 0 || use < 0) run.energy = Utils.clamp(run.energy - use * dt / (run.store * (run.cold && run.energyPart.cold ? 1 - (1 - run.energyPart.cold) * run.cold : 1)), 0, 1);
       // heat: only a turbo makes its own
-      let heat = -(e.cool || 0.08) * (0.5 + Math.min(1, Math.abs(v) / 12));
+      let heat = -(e.cool || 0.08) * (0.5 + (run.airless ? 0 : Math.min(1, Math.abs(v) / 12)));      // the wind of the road cools it, where there is one
       if (e.heat && car.throttle > 0) heat += e.heat * car.pull;                // by the work it does: a long climb heats it, a fast flat road cools it
       if (run.hot) heat += 0.05 * run.hot * (e.heat ? 1.6 : 1);
       run.heat = Utils.clamp(run.heat + heat * dt, 0, 1);
@@ -126,11 +129,23 @@ const Vehicle = {
       if (run.overheated && run.heat < DRIVE.hotUntil) run.overheated = false;
     }
 
+    // where everything is light, dust or a rim that holds the front wheels would turn a slow machine over them: off the gas a hand holds the tail
+    if (run.gravity < 1 && gas === 0 && wheels[0].contact && !wheels[1].contact) {
+      const lean = Utils.angle(body.a - Math.atan2(-wheels[0].nx, wheels[0].ny));
+      if (lean < 0) body.tq += DRIVE.tiltAcc * run.lite * body.I * Utils.clamp(-lean * DRIVE.levelBy - body.w * DRIVE.levelCalm, 0, 1);
+    }
+
     // the tilt in the air
+    if (car.grounded) car.fresh = false;      // fresh: the gas was off since the wheels left the ground
     if (!car.grounded && car.air > DRIVE.airDelay) {
-      const dir = gas - brake;
+      let dir = gas - brake;
+      if (gas === 0) car.fresh = true;
+      if (run.airless && dir !== 0 && (dir < 0 || !car.fresh)) {      // a jump takes seconds here: who only wants to stop, or only holds the gas, is not thrown over. The brake, and the gas held since the ground, turn the machine level with the road below and hold it there; the gas pressed again in the air turns it over
+        const lean = Utils.angle(body.a - Track.slopeAt(run.track, body.x + body.vx * DRIVE.levelAhead, 0.6, body.y)) - (dir > 0 ? DRIVE.levelGas : 0);
+        dir = -Math.abs(dir) * Utils.clamp(lean * DRIVE.levelBy + body.w * DRIVE.levelCalm, -1, 1);
+      }
       if (dir !== 0) {
-        if (body.w * dir < DRIVE.tiltMaxW) body.tq += dir * DRIVE.tiltAcc * body.I * Math.min(1.15, Math.sqrt(DRIVE.tiltIref / body.I)) * (car.touching ? DRIVE.tiltOnBack : 1) * (body.w * dir < 0 ? 1.5 : 1);
+        if (body.w * dir < DRIVE.tiltMaxW * run.lite) body.tq += dir * DRIVE.tiltAcc * run.lite * body.I * Math.min(1.15, Math.sqrt(DRIVE.tiltIref / body.I)) * (car.touching ? DRIVE.tiltOnBack : 1) * (body.w * dir < 0 ? 1.5 : 1);
       } else body.tq -= body.w * DRIVE.tiltDamp * body.I;
     }
 
@@ -141,7 +156,7 @@ const Vehicle = {
     if (run.energyPart.slosh && run.energy > 0) {
       const m = run.energyPart.mass * run.energyPart.slosh, acc = (v - (car.lastV || 0)) / dt;
       car.sloshV += (-car.slosh * 38 - car.sloshV * 1.6 - Utils.clamp(acc, -20, 20)) * dt; car.slosh = Utils.clamp(car.slosh + car.sloshV * dt, -0.28, 0.28);
-      body.tq -= m * PHYS.g * car.slosh * 2.2 * body.c;
+      body.tq -= m * PHYS.g * run.gravity * car.slosh * 2.2 * body.c;
     }
     car.lastV = v;
     Vehicle.gadget(run, input);

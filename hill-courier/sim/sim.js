@@ -15,7 +15,7 @@ const Sim = {
       t: 0, over: null, cause: null, causeX: 0, energy: 1, heat: 0, distance: 0, speed: 0, coins: 0, stars: [false, false, false], mailbox: -1,
       car: null, cargo: [], bridges: [], things: null, event: null, geometry, gear: build.gear, gadget: null, parcels: [], turns: 0,
       track, build, difficulty: o.difficulty || 'medium', diff, upgrades: up, seed: o.seed || track.seed || 1,
-      enginePart, energyPart, gearPart, gravity: track.gravity || 1, airless: !!track.airless,
+      enginePart, energyPart, gearPart, gravity: track.gravity || 1, airless: !!track.airless, lite: Math.sqrt(track.gravity || 1),      // lite: a jump takes 1 / lite² as long there, the spin in it is slower by lite
       torque: enginePart.torque * gearPart.torque * (1 + UPGRADES.engine * (up.engine || 0)), omegaMax: enginePart.omega * gearPart.omega,
       store: energyPart.store * (1 + UPGRADES.energy * (up.energy || 0)) * diff.energy, overheated: false,
       kinds: (o.cargo || []).concat(build.spare ? ['spare'] : []), cargoMass: 0, best: { air: 0 }, saved: null, quiet: !!o.quiet,
@@ -64,7 +64,7 @@ const Sim = {
     const car = run.car, body = car.body, dt = PHYS.dt;
     if (body.x > run.distance) run.distance = body.x;
     if (body.x > run.track.finishX) {
-      run.over = 'delivered'; const c = Cargo.state(run);
+      run.over = 'delivered'; run.endT = run.t; const c = Cargo.state(run);
       run.stars = [true, c.hp >= RULES.cargoStar, run.t <= Sim.par(run)];
       run.emit('delivered', { stars: run.stars }); return;
     }
@@ -120,7 +120,7 @@ const Sim = {
     if (car.stalled) return 'drown';
     if (Sim.atWall(run)) return 'wall';
     if (run.roofT > 0) return 'roof';
-    const hung = car.touching && (off > 0 || load < run.geometry.mass * PHYS.g * 0.92);
+    const hung = car.touching && (off > 0 || load < run.geometry.mass * PHYS.g * run.gravity * 0.92);
     if (hung && !soft) return 'belly';
     if (soft) return soft;
     if (run.energy <= 0) return 'energy';
@@ -167,7 +167,7 @@ const Sim = {
   result(run) {
     const c = Cargo.state(run), delivered = run.over === 'delivered', stars = delivered ? run.stars.slice() : [false, false, false];
     return { delivered, stars, coins: run.coins * RULES.coinValue + run.parcels.length * RULES.parcelValue + stars.filter(Boolean).length * RULES.starValue,
-      time: run.t, par: Sim.par(run), cargoHp: c.hp, cargoLeft: c.left, cargoTotal: c.total, broke: run.broke, cause: run.cause, causeX: run.causeX, distance: run.distance,
+      time: delivered && run.endT || run.t, par: Sim.par(run), cargoHp: c.hp, cargoLeft: c.left, cargoTotal: c.total, broke: run.broke, cause: run.cause, causeX: run.causeX, distance: run.distance,
       shape: Build.shapeName(run.build), parcels: run.parcels.slice(), turns: run.turns };
   },
 };

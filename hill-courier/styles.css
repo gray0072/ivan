@@ -334,7 +334,7 @@ li.ok { color: var(--greenD); } li.miss { color: var(--redD); }
   .side { min-height: 285px; }
   .acts { flex-wrap: wrap; } .acts .btn { flex: 1 1 auto; } .acts .grow { display: none; } .acts .btn.go { flex: 1 1 100%; order: 9; } .row:not(.low) .btn { flex: 1 1 auto; } .builds .dlgTop { flex-wrap: wrap; } .builds .dlgTop h2 { flex: 1 1 100%; }
   #turn { top: 186px; }
-  .hudTop { flex-wrap: wrap; } #hudStrip { order: 3; width: 100%; max-width: none; } .hudMsg, #testBack { top: 134px; } #swapBtn { top: 268px; }
+  .hudTop { flex-wrap: wrap; } #hudStrip { order: 3; width: 100%; max-width: none; } .hudMsg, #testBack { top: 134px; } .hudMsg { white-space: normal; width: max-content; max-width: calc(100vw - 24px); text-align: center; line-height: 1.2; } #swapBtn { top: 268px; }
   .hudTip { white-space: normal; width: 80%; bottom: 210px; text-align: center; }
   .endWords { flex-wrap: wrap; } .endWords p { flex: 1 1 60%; font-size: 17px; } .endWords .btn { flex: 1 1 100%; } .far { flex-wrap: wrap; }
   .cols, .resBody { grid-template-columns: 1fr; } .resBody { align-content: center; overflow-y: auto; }

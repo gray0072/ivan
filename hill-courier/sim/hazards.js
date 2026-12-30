@@ -15,7 +15,7 @@ const Hazards = {
     run.rocks = [];
     if (T.event && (!run.event || run.event.state !== 'won')) {
       run.event = Object.assign({ state: 'wait', x: 0, y: 0, t: 0, warn: 0 }, T.event);
-      if (T.event.type === 'rockfall' || T.event.type === 'avalanche') Hazards.pile(run);
+      if (T.event.type === 'rockfall' || T.event.type === 'avalanche' || T.event.type === 'parcels') Hazards.pile(run);
       if (T.event.type === 'lava') run.event.y = Track.heightAt(T, T.startX) - (T.event.deep || 8);
       if (T.event.type === 'race') { run.event.x = T.event.from || T.startX; run.event.y = Track.heightAt(T, run.event.x) + EVENT.flyHigh; }
     }
@@ -292,7 +292,7 @@ const Hazards = {
     if (e.keep && x - e.x > e.keep) v += (x - e.x - e.keep) * EVENT.pull;      // never out of sight behind a fast one
     if (e.legs) for (const [from, speed] of e.legs) if (e.x >= from) v = speed * run.diff.event;
     if (e.type === 'lava') { Hazards.lava(run, e); return; }
-    if (e.type === 'avalanche') v += Math.max(-1.5, -Math.tan(Track.slopeAt(run.track, e.x, 2)) * EVENT.slope) * run.diff.event;
+    if (e.type === 'avalanche' || e.type === 'parcels') v += Math.max(-1.5, -Math.tan(Track.slopeAt(run.track, e.x, 2)) * EVENT.slope) * run.diff.event;
     if (e.type === 'race') {
       const stop = e.left[0], road = Track.heightAt(run.track, e.x);
       e.doing = stop && e.x >= stop[0] ? 'pick' : 'fly';
@@ -325,15 +325,15 @@ const Hazards = {
     if (b.x > (e.to || run.track.finishX) - 0.1) { e.state = 'won'; run.emit('eventEnd', { type: e.type, won: true }); }
   },
 
-  // the falling rocks of a rockfall, the lumps of an avalanche: a few bodies used again and again. They come down along the front, roll after the machine
+  // the falling rocks of a rockfall, the lumps of an avalanche, the parcels that all want to go home at once (on the Moon): a few bodies used again and again. They come down along the front, roll after the machine
   // and hit it, so the front is something one sees and feels, not a line
   pile(run) {
-    const e = run.event, snow = e.type === 'avalanche';
+    const e = run.event, post = e.type === 'parcels', snow = post || e.type === 'avalanche';      // parcels are as light and slippery as lumps of snow
     for (let i = 0; i < (e.rocks || (snow ? EVENT.lumps : EVENT.rocks)); i++) {
       const r = (snow ? 0.3 : 0.22) + (snow ? 0.4 : 0.34) * Utils.hash(i, 11), m = (snow ? 110 : 900) * r * r + 5;
       const b = new Body({ x: -9999, y: 0, m, I: 0.45 * m * r * r, cat: CAT.thing, mask: CAT.road | CAT.car | CAT.wheel | CAT.cargo, angDamp: 0.3 });
-      b.kind = snow ? 'lump' : 'boulder'; b.mat = snow ? 'snow' : 'rock'; b.slick = true; b.r = r; b.live = false; b.frozen = true; b.i = i;
-      b.poly(Array.from({ length: 7 }, (_, k) => { const a = k * Math.PI * 2 / 7, q = r * (0.85 + 0.15 * Utils.hash(k, i)); return [q * Math.cos(a), q * Math.sin(a)]; }), 0.7, snow ? 0 : 0.15);
+      b.kind = post ? 'box' : snow ? 'lump' : 'boulder'; b.mat = post ? 'wood' : snow ? 'snow' : 'rock'; b.slick = true; b.r = r; b.live = false; b.frozen = true; b.i = i;
+      if (post) b.poly(Cargo.box(r * 1.7, r * 1.4), 0.7, 0); else b.poly(Array.from({ length: 7 }, (_, k) => { const a = k * Math.PI * 2 / 7, q = r * (0.85 + 0.15 * Utils.hash(k, i)); return [q * Math.cos(a), q * Math.sin(a)]; }), 0.7, snow ? 0 : 0.15);
       run.rocks.push(run.world.add(b));
     }
     run.nextRock = 0;
@@ -344,7 +344,7 @@ const Hazards = {
     if (e.state !== 'on' || run.over && run.cause !== 'event' || x - e.x > 34) return;
     run.nextRock -= PHYS.dt;
     if (run.nextRock > 0) return;
-    const snow = e.type === 'avalanche';
+    const snow = e.type === 'avalanche' || e.type === 'parcels';
     run.nextRock = (snow ? EVENT.lumpEvery : EVENT.rockEvery) * (0.6 + 0.8 * run.rng());
     const b = run.rocks.find((q) => !q.live);
     if (!b) return;

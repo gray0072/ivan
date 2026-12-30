@@ -62,7 +62,7 @@ UI.define('map', (() => {
         if (!open) break;
         before = list[list.length - 1];
       }
-      const total = Progress.list().length * 3;
+      const total = Progress.list().filter((d) => Progress.regionOpen(d.region) || !REGIONS.find((r) => r.id === d.region).secret).length * 3;      // the secret region is not betrayed by the sum
       return '<header class="bar">' + UI.btn('home', '', { glyph: 'undo', title: tr('Title screen') }) + '<h1>' + esc(tr('Post office')) + '</h1><span class="grow"></span>' +
         '<span class="coins">' + Glyph.svg('star', 20) + '<b>' + Save.totalStars() + ' / ' + total + '</b></span>' + UI.coins(Save.data.coins) +
         UI.btn('album', tr('Album'), { glyph: 'book' }) + '</header>' +

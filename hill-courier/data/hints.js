@@ -15,8 +15,10 @@ STORY.fails = {
   mud: { title: 'The mud says: mine!', text: 'The machine is stuck in the mud.' },
   snow: { title: 'A very big snowman', text: 'The machine is stuck in the snow.' },
   sand: { title: 'A sandcastle with wheels', text: 'The machine is stuck in the sand.' },
+  dust: { title: 'Gone in a puff', text: 'The machine is stuck in the moon dust.' },
   grip: { title: 'The wheels dance', text: 'The wheels spin, the machine stays.' },
   weak: { title: 'Uff!', text: 'The engine is too weak for this place.' },
+  'weak.moon': { title: 'Wheels up!', text: 'The nose rises, and the pull is gone.' },      // never the engine: the pull eases off while the nose is up
   roof: { title: 'Bonk!', text: 'The machine is too tall to go under.' },
   bridge: { title: 'Crack!', text: 'The machine went down with the bridge.' },
   'bridge.snow': { title: 'Knock, knock, fish!', text: 'The ice broke under the machine.' },
@@ -36,6 +38,7 @@ STORY.fails = {
   'event.race': { title: 'Beep, beep, hooray!', text: 'SkyDrop was there first.' },
   'event.rockfall': { title: 'Rolling stones', text: 'The rocks caught up with you.' },
   'event.avalanche': { title: 'Snow, special delivery', text: 'The avalanche caught up with you.' },
+  'event.parcels': { title: 'The parcels deliver you', text: '1204 parcels caught up with you.' },
   'event.lava': { title: 'Hot on your heels', text: 'The lava caught up with you.' },
   drown: { title: 'Glug!', text: 'The machine went under water.' },
   burn: { title: 'Well done. Too well done!', text: 'The machine got too hot.' }
@@ -45,11 +48,12 @@ STORY.fails = {
 // player met: { region, event: its type or null, cargo: [kinds], has(part): is it open }. A list ends with one that always fits.
 STORY.hints = {
   // the machine turned over in the air: that is the pedals, not the shape. Said once at any level (Flow.failed)
-  air: [{ when: () => true, text: 'The pedals work in the air too: the gas lifts the nose, the brake drops it. Let go of the gas when you fly!' }],
-  airFront: [{ when: () => true, text: 'The pedals work in the air too: the brake drops the nose, a little gas lifts it again.' }],
+  air: [{ when: (b, q) => q.region === 'moon', text: 'A jump takes seconds here. Let go of the gas and press the brake: it makes the machine level again.' }, { when: (b, q) => q.region !== 'moon', text: 'The pedals work in the air too: the gas lifts the nose, the brake drops it. Let go of the gas when you fly!' }],
+  airFront: [{ when: (b, q) => q.region === 'moon', text: 'A jump takes seconds here. Let go of the gas and press the brake: it makes the machine level again.' }, { when: (b, q) => q.region !== 'moon', text: 'The pedals work in the air too: the brake drops the nose, a little gas lifts it again.' }],
   wrongWay: [{ when: () => true, text: 'The green pedal drives, the red one brakes and goes back.' }],
   tipBack: [
     { when: (b) => b.engineAt === 'rear', text: 'The nose is as light as a feather. Could something heavy move forward?' },
+    { when: (b, q) => q.region === 'moon' && b.engineAt !== 'front', text: 'Up here nothing is heavy, not even your nose. What could hold it down?' },
     { when: (b) => b.engineHigh || b.energyHigh, text: 'Something heavy sits very high. Maybe lower?' },
     { when: (b) => b.length <= 2, text: 'A short dog likes to stand on its hind legs. A long dog does not.' },
     { when: (b) => b.clearance >= 2, text: 'High up there is a fine view. But on a steep hill? Maybe lower?' },
@@ -69,6 +73,7 @@ STORY.hints = {
     { when: (b) => b.clearance > 2, text: 'So high, and still it sat down! Maybe shorter?' }
   ],
   energy: [
+    { when: (b, q) => b.engine !== 'electric' && q.region === 'moon', text: 'Without air an engine drinks for two: for itself and for its bottle. A battery never breathes.' },
     { when: (b, q) => b.energy === 'batSolar' && q.region === 'volcano', text: 'How much sun is there in a cave? Your battery has counted: none.' },
     { when: (b, q) => b.engine === 'electric' && q.region === 'snow', text: 'In the cold every battery only wants to sleep. Fuel does not freeze so quickly.' },
     { when: (b) => b.energy === 'tankS' || b.energy === 'batLight', text: 'That was a very small lunch for such a long road.' },
@@ -89,6 +94,11 @@ STORY.hints = {
     { when: (b) => b.gear !== 'tracks', text: 'A camel has wide feet and never stops to think. In the sand both help.' },
     { when: () => true, text: 'Take a run-up while the road is hard. Then the sand has no time to grab you.' }
   ],
+  dust: [
+    { when: (b) => b.gear !== 'tracks', text: 'Ballet shoes sink in the dust. Snowshoes do not.' },
+    { when: () => true, text: 'The dust only holds those who think it over. Come in with a run-up!' },
+    { when: () => true, text: 'What is the heaviest thing on board? Does it have to come along?' }
+  ],
   grip: [
     { when: (b, q) => q.region === 'snow' && b.gear !== 'studs', text: 'Ice laughs at smooth soles. A cat would put out its claws.' },
     { when: (b, q) => b.gear === 'sticky' && q.region === 'canyon', text: 'Sticky wheels full of sand stick to nothing. They would love a puddle.' },
@@ -96,6 +106,8 @@ STORY.hints = {
     { when: () => true, text: 'Less gas, more grip. Strange, but true.' }
   ],
   weak: [
+    { when: (b, q) => q.region === 'moon' && b.length <= 2, text: 'A short dog likes to stand on its hind legs. A long dog does not.' },
+    { when: (b, q) => q.region === 'moon' && b.clearance >= 2, text: 'High up there is a fine view. But on a steep hill? Maybe lower?' },
     { when: (b) => b.engine === 'turbo', text: 'The turbo is a late riser. Wake it up before the hill, not on it.' },
     { when: (b) => b.wheelF >= 3 || b.wheelR >= 3, text: 'Big wheels are fast, but hard to turn. Maybe smaller?' },
     { when: (b, q) => b.engine !== 'diesel' && q.has('diesel') && q.has('electric') && q.has('turbo'), text: 'One engine runs, one hurries, one hums, and one pulls. Which one is it?' },
@@ -140,6 +152,7 @@ STORY.hints = {
     { when: (b, q) => q.event === 'race', text: 'He flies faster than you drive. But he keeps picking up his parcel.' },
     { when: (b, q) => q.event === 'rockfall', text: 'Stones roll faster and faster. What on board is slowing you down?' },
     { when: (b, q) => q.event === 'avalanche', text: 'Snow never brakes. On the way down you need not brake either.' },
+    { when: (b, q) => q.event === 'parcels', text: 'They have waited for years, and now they are in a hurry. Which wheels are in a hurry too?' },
     { when: (b, q) => q.event === 'lava', text: 'Lava climbs slowly, but it takes no breaks. Better take none either.' },
     { when: () => true, text: 'Do not look back! Every kilogram less is a step faster.' }
   ],

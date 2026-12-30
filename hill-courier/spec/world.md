@@ -59,7 +59,17 @@ Starts with: petrol, small tank, plain wheels.
 | 30 | The lamp | the lamp | the long last climb, all regions in small | the Moon |
 
 ## 7. The Moon (secret)
-Low gravity, no air: three deliveries (31–33) and the endless road.
+Low gravity, no air: a reward, easier than the summit and new to play. No parts to win. The Moon stays a secret (also in the star count of the map) until the lamp burns.
+
+| # | Delivery | Cargo | New | Shape it asks for |
+|---|---|---|---|---|
+| 31 | Three short, one long | crates | jumps of three seconds, climbs of 48° and 53° | long and low |
+| 32 | The sea of dust | SkyDrop himself | moon dust, rows of craters | fat wheels, not long and low |
+| 33 | 1204 parcels (event) | crates | all lost parcels want to go home at once and roll after the machine | quick big wheels under a high, long machine; the flat one takes the low door |
+
+The last picture (`render/telescope.js`): at home people sit on the roofs, Otto and Selma stand at the telescope, and the pickup signs the Moon with an envelope and a heart. SkyDrop flies past with the parcels on one string. Then the Moon blinks three short, one long. Otto's letter 33 tells the same.
+
+Said in words, never found out by a silent failure: an engine that burns breathes from a bottle and drinks more, a wing is only for show (a message as soon as the drive rolls, a hint after a failure).
 
 ## People
 - **Grandpa Otto**, the old postman: short letters, dry humour. **Greta**, the mechanic: the hints. **SkyDrop**, the drone: boasts, then apologises. One person per village writes the letters (`data/story.js`). The jokes that come back: Berta the baker once was the postwoman who rolled down Granny's hill, Agatha's biscuits, the chick called Parcel, Ole who sleeps, the fish, the bear and his fir tree, SkyDrop's 1204 lost parcels (they landed on the Moon) and the snail, Otto's letter to Selma.

@@ -1,11 +1,12 @@
-// What chases the machine or races it: the avalanche and the rock fall with their front, SkyDrop in the race. Also the warning at the edge of the picture.
+// What chases the machine or races it: the avalanche, the rock fall and the 1204 parcels with their front, SkyDrop in the race. Also the warning at the edge of the picture.
 // Reads run.event (its x is the front that kills), changes nothing in the run. World metres, y up. Used by render/render.js.
 
 const Dangers = (() => {
   const TAU = Math.PI * 2, H = Ink.hash;
   const LOOK = {
     avalanche: { line: '#3d5596', back: '#5f82c6', mid: '#a7c5ee', top: '#ffffff', spray: '#f4f9ff', high: 7.4 },
-    rockfall: { line: '#6b2f2c', back: '#97543f', mid: '#cf9162', top: '#f3cd9a', spray: '#ecc796', high: 6.2 }
+    rockfall: { line: '#6b2f2c', back: '#97543f', mid: '#cf9162', top: '#f3cd9a', spray: '#ecc796', high: 6.2 },
+    parcels: { line: '#4a2f3c', back: '#8a5f42', mid: '#c08c58', top: '#e8bd84', spray: '#dcd6ea', high: 6.4 }
   };
   const S = { run: null, x: 0, power: 0, off: 0, state: '', shift: 0, sky: null };
 
@@ -38,11 +39,22 @@ const Dangers = (() => {
     // the outline, the dark mass, then the lit heads
     const mass = () => { ctx.beginPath(); ctx.moveTo(X, g(X) - 0.1); for (let i = 1; i <= 9; i++) { const q = i / 10, x = X - 0.75 - 5.4 * q * q + 1.25 * Math.sin(Math.min(1, q * 1.5) * Math.PI); ctx.lineTo(x, g(x) + 0.2 + Hm * (1 - Math.pow(1 - q, 2.3)) * 0.98); } for (let x = X - 6; x > V.x0 - 2; x -= 1.5) ctx.lineTo(x, g(x) + Hm * 0.95); ctx.lineTo(V.x0 - 2, g(V.x0 - 2) + Hm * 0.95); for (let x = V.x0 - 2; x < X; x += 1.5) ctx.lineTo(x, g(x) - 0.15); ctx.closePath(); };
     discs(ctx, list, 0, 0, 1); Ink.stroke(ctx, L.line, 0.2); mass(); ctx.fillStyle = L.back; ctx.fill(); discs(ctx, list, 0, 0, 1); ctx.fill();
+    if (kind === 'parcels') { heap(ctx, V, list, X, t, g, Hm, p); return; }
     if (p > 0.45) curls(ctx, V, X, t, g, Hm, L, p);
     discs(ctx, list, 0.08, 0.16, 0.8); ctx.fillStyle = L.mid; ctx.fill();
     if (p > 0.3) tumble(ctx, kind, X, p, t, g, Hm);
     discs(ctx, list, 0.12, 0.42, 0.5); ctx.fillStyle = L.top; ctx.fill();
   }
+  // a wave of parcels: boxes inside, boxes on top, every one turns, and a few hop ahead
+  function heap(ctx, V, list, X, t, g, Hm, p) {
+    const one = (x, y, z, a, i) => { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(z, z); box(ctx, i); ctx.restore(); };
+    for (let i = Math.floor((V.x0 - t * 2) / 1.5) - 1; ; i++) { const x = i * 1.5 + t * 2; if (x > X - 2.6) break; for (let j = 0; j < 4; j++) { const u = x + (j % 2) * 0.75, n = i * 5 + j * 3; one(u, g(u) + Hm * (0.12 + j * 0.23), (2.5 + 1.1 * H(n)) * Math.max(0.3, p), H(n + 1) * 6 - t * (0.5 + H(n + 2)), n); } }
+    list.forEach((c, i) => one(c[0], c[1], c[2] * 3.1, H(i * 7) * 6 - t * (1.2 + 2 * H(i * 5)), i));
+    if (S.state === 'on') for (let i = 0; i < 4; i++) { const q = (t * 0.7 + i / 4) % 1, x = X - 0.3 + q * 2.6 + i * 0.3; one(x, g(x) + 0.3 + Math.sin(q * Math.PI) * (1.3 + i * 0.35), 1.2 + 0.4 * H(i), i - t * 5, i + 2); }
+  }
+  // five kinds of parcels
+  const WRAP = [['#e2a45c', '#ff6a3c'], ['#c98a4e', '#f6efe0'], ['#f0d9ae', '#4f8fd0'], ['#8fb4dc', '#ffd23f'], ['#e58b86', '#fff3d6']];
+  const box = (ctx, i) => { const k = Math.abs(i) % 5; Sprites.put(ctx, Sprites.get('post' + k, [-0.27, -0.24, 0.27, 0.24], (c) => { const [a, b] = WRAP[k], w = k === 2 ? 0.17 : 0.22, h = k === 3 ? 0.14 : 0.185; Ink.shape(c, () => Ink.box(c, -w, -h, w, h, 0.03), a, () => { c.fillStyle = Ink.light(a, 0.25); c.fillRect(-0.3, h - 0.07, 0.6, 0.1); c.fillStyle = b; c.fillRect(-0.035, -0.3, 0.07, 0.6); if (k % 2) c.fillRect(-0.3, -0.03, 0.6, 0.06); else { c.fillStyle = '#fffaf0'; c.fillRect(0.07, -0.1, 0.09, 0.08); } }, 0.045); }, 1.5)); };
   // it turns inside: curls that roll to the right, so that the mass never is one flat colour
   function curls(ctx, V, X, t, g, Hm, L, p) {
     ctx.beginPath(); for (let i = Math.floor((V.x0 - t * 2) / 2.6); ; i++) { const x = i * 2.6 + t * 2; if (x > X - 3.2) break; for (let j = 0; j < 3; j++) { const u = x + (j % 2) * 1.3, y = g(u) + Hm * (0.17 + j * 0.27), r = 0.55 + 0.4 * H(i * 3 + j), a = H(i + j * 7) * 6 - t * 1.5; ctx.moveTo(u + Math.cos(a) * r, y + Math.sin(a) * r); ctx.arc(u, y, r, a, a + 2.5); } }
@@ -67,6 +79,7 @@ const Dangers = (() => {
   function warn(ctx, V, t, kind) {
     const L = LOOK[kind], gap = V.x0 - S.x, k = S.power * Math.min(1, 1.25 - gap / 16); if (gap < 0 || k <= 0) return; const list = [], h = V.y1 - V.y0;
     for (let i = 0; i < 9; i++) list.push([V.x0 - 0.75 + k * (0.55 + 0.35 * Math.sin(t * 3.2 + i * 1.7)), V.y0 + h * (0.12 + i * 0.1), 0.5 + 0.55 * k * (0.7 + 0.3 * H(i))]);
+    if (kind === 'parcels') { list.forEach((c, i) => { ctx.save(); ctx.translate(c[0] + 0.5 * k, c[1]); ctx.rotate(Math.sin(t * 3 + i) * 0.5 + i); ctx.scale(c[2] * 2.7, c[2] * 2.7); box(ctx, i); ctx.restore(); }); return; }
     discs(ctx, list, 0, 0, 1); Ink.stroke(ctx, L.line, 0.14); ctx.fillStyle = L.mid; ctx.fill(); discs(ctx, list, -0.1, 0.25, 0.72); ctx.fillStyle = L.top; ctx.fill();
   }
 
@@ -103,6 +116,6 @@ const Dangers = (() => {
   function draw(ctx, run, V, o) { const e = run.event; if (!e || S.run !== run) return; if (LOOK[e.type]) { if (e.state !== 'lost') wave(ctx, run, V, o.t, e.type); if (e.type === 'rockfall' && e.state === 'on') hop(ctx, run, S.x, o.t, S.power); } else if (e.type === 'race') sky(ctx, V, e); }
   function front(ctx, run, V, o) { const e = run.event; if (!e || S.run !== run || !LOOK[e.type]) return; if (e.state === 'lost') wave(ctx, run, V, o.t, e.type); else if (e.state === 'on') warn(ctx, V, o.t, e.type); }
   // paints what an event will need, before it starts
-  function prepare(ctx, track) { const e = track.event; if (e.type === 'race') { for (const mood of SkyDropArt.MOODS) SkyDropArt.draw(ctx, 0, 0, 0, { mood, parcel: true }); for (const s of SkyDropArt.SAYS) SkyDropArt.say(ctx, s, 0, 0, 1); } else if (LOOK[e.type]) { tumble(ctx, e.type, 0, 1, 0, () => 0, 5); for (let i = 0; i < 6; i++) rock(ctx, i < 3 ? 0.2 + i * 0.05 : 0.42 + H(i * 11) * 0.42); } }
-  return { update, draw, front, prepare, state: S, reset: () => { S.run = null; } };
+  function prepare(ctx, track) { const e = track.event; if (e.type === 'race') { for (const mood of SkyDropArt.MOODS) SkyDropArt.draw(ctx, 0, 0, 0, { mood, parcel: true }); for (const s of SkyDropArt.SAYS) SkyDropArt.say(ctx, s, 0, 0, 1); } else if (e.type === 'parcels') for (let i = 0; i < 5; i++) box(ctx, i); else if (LOOK[e.type]) { tumble(ctx, e.type, 0, 1, 0, () => 0, 5); for (let i = 0; i < 6; i++) rock(ctx, i < 3 ? 0.2 + i * 0.05 : 0.42 + H(i * 11) * 0.42); } }
+  return { update, draw, front, prepare, box, state: S, reset: () => { S.run = null; } };
 })();
