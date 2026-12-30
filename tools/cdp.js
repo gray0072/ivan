@@ -117,7 +117,7 @@ process.on('SIGTERM', () => stop(143));
   await acquireLock();
   profile = fs.mkdtempSync(path.join(os.tmpdir(), 'cdp-profile-'));
   chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=' + port, '--user-data-dir=' + profile,
-    '--enable-unsafe-swiftshader', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+    '--enable-unsafe-swiftshader', '--no-first-run', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
   setTimeout(() => { console.error('time limit of ' + limitS + ' s reached'); stop(1); }, limitS * 1000).unref();
 
   let tabs = null;
