@@ -12,19 +12,21 @@ const SURFACE_LOOK = {
   grass:  { top: '#79c843', edge: '#b9ec62', deep: '#4c9a38', thick: 0.30, kind: 'blades' },
   dirt:   { top: '#c08a52', edge: '#e6b981', deep: '#94613a', thick: 0.22, kind: 'pebbles' },
   rock:   { top: '#a9a3ad', edge: '#d6d0d2', deep: '#7d7489', thick: 0.42, kind: 'cracks' },
-  mud:    { top: '#7a5136', edge: '#a87b52', deep: '#573725', thick: 0.36, kind: 'wet' },
+  mud:    { top: '#6b442f', edge: '#dcc4a6', deep: '#432819', thick: 0.86, kind: 'wet' },
   sand:   { top: '#f0cb7c', edge: '#fdebb0', deep: '#d3a354', thick: 0.40, kind: 'ripples' },
-  snow:   { top: '#f3f8ff', edge: '#ffffff', deep: '#b9d0ee', thick: 0.48, kind: 'soft' },
-  ice:    { top: '#a6e2f6', edge: '#e9fcff', deep: '#6bb4dc', thick: 0.34, kind: 'shine' },
+  snow:   { top: '#f3f8ff', edge: '#ffffff', deep: '#a9c4ea', thick: 0.56, kind: 'soft' },
+  ice:    { top: '#8fd6f2', edge: '#f2fdff', deep: '#4f9ed0', thick: 0.40, kind: 'shine' },
   water:  { top: '#4fb3e2', edge: '#c4f0ff', deep: '#2f86c0', thick: 0.30, kind: 'soft' },
   metal:  { top: '#8f9bb0', edge: '#d5deea', deep: '#5f6a80', thick: 0.24, kind: 'rivets' },
   wood:   { top: '#c68a4e', edge: '#eab87a', deep: '#8f5a30', thick: 0.24, kind: 'planks' },
   lava:   { top: '#ff8a2a', edge: '#ffe27a', deep: '#c93a1c', thick: 0.30, kind: 'soft' }
 };
 
-// shape of a far layer: 'peaks' | 'hills' | 'mesas' | 'cones' | 'craters' | 'woods'
+// shape of a far layer: 'peaks' | 'hills' | 'mesas' | 'cones' | 'craters' | 'woods' | 'shrooms'
 //   at = where its base line stands (share of the view's height), h = how high it rises, par = its speed against the road,
 //   wave = px between two tops at a view 400 px high, c = colour, lit = its sunny side, snow = caps, deco = small things on it.
+//   fog = how white the foot of every far layer is (0.55), mist = the colour of the fog that drifts over the road, block = what a tunnel is made of (Blocks in render/ground.js),
+//   strata = colour of the level layers in the soil, life = kinds of small inhabitants (CRITTER in art/plants.js).
 const REGION_ART = {
   valley: {
     n: 1, sky: ['#3f9fe0', '#8ed2f3', '#fdeec4'], sun: { x: 0.74, y: 0.24, r: 0.07, c: '#fffbe0', glow: '#fff0a8' }, cloud: ['#ffffff', '#cfe4f4'],
@@ -38,37 +40,37 @@ const REGION_ART = {
     haze: '#c8e6d8', air: 'pollen', light: 1
   },
   forest: {
-    n: 2, sky: ['#7fa9b4', '#b9d3cc', '#f3ead0'], sun: { x: 0.7, y: 0.3, r: 0.06, c: '#fffbe6', glow: '#fdf3cc' }, cloud: ['#e9f1ec', '#c2d4d0'],
+    n: 2, sky: ['#7db4b6', '#bfe0cf', '#fdf0c8'], sun: { x: 0.7, y: 0.26, r: 0.06, c: '#fffbe6', glow: '#fff1b4' }, cloud: null, fog: 0.95,
     layers: [
-      { shape: 'peaks', at: 0.66, h: 0.30, par: 0.03, wave: 380, c: '#a4c0c0', lit: '#b7cfcb', seed: 13 },
-      { shape: 'woods', at: 0.76, h: 0.26, par: 0.08, wave: 120, c: '#8fb3a6', lit: '#a5c5b3', seed: 15 },
-      { shape: 'woods', at: 0.88, h: 0.32, par: 0.16, wave: 160, c: '#6f9c87', lit: '#88b398', seed: 19 }
+      { shape: 'woods', at: 0.62, h: 0.34, par: 0.03, wave: 150, c: '#a3cbc2', lit: '#b5d8ca', seed: 13 },
+      { shape: 'shrooms', at: 0.74, h: 0.46, par: 0.08, wave: 210, c: '#7fb0a4', lit: '#a3cbb2', caps: ['#bfa19c', '#a9a3c0', '#c6b491'], seed: 15, beams: true },
+      { shape: 'shrooms', at: 0.89, h: 0.40, par: 0.16, wave: 260, c: '#5d9483', lit: '#86b592', caps: ['#b08580', '#8d86ad', '#b89f78'], seed: 19 }
     ],
     soil: ['#7f5a45', '#664639', '#4e3531'], soilLine: '#3e2828', stone: ['#a79a86', '#76695f'], bury: ['roots', 'shell', 'bone'],
-    lip: '#4f7f42', leaf: ['#4f9a55', '#7bb85c', '#39794d'], trunk: '#6d4a3c', trees: ['fir', 'fir', 'oak', 'mushroom'], small: ['mushrooms', 'fern', 'stump', 'stone', 'bush'],
-    haze: '#bfd6cc', air: 'mist', light: 0.92
+    lip: '#4f7f42', leaf: ['#4f9a55', '#7bb85c', '#39794d'], trunk: '#7d5644', trees: ['giant', 'fir', 'mushroom', 'slender', 'mushroom', 'rootArch'], small: ['mushrooms', 'fern', 'stump', 'fern', 'lantern', 'bush'],
+    haze: '#cfe6d6', air: 'mist', light: 0.92, block: 'roots', life: ['shroom', 'snail', 'shroom'], mist: '#eef8ea'
   },
   canyon: {
-    n: 3, sky: ['#38a5d8', '#9adbe2', '#ffe3ae'], sun: { x: 0.8, y: 0.16, r: 0.08, c: '#fffce8', glow: '#ffe28c' }, cloud: ['#fff8ec', '#f3d9bd'],
+    n: 3, sky: ['#2f9fd6', '#a5dcd6', '#ffd99a'], sun: { x: 0.8, y: 0.17, r: 0.085, c: '#fffce8', glow: '#ffdc7a' }, cloud: ['#fff8ec', '#f6d7b4'],
     layers: [
-      { shape: 'mesas', at: 0.68, h: 0.30, par: 0.03, wave: 420, c: '#e2a78a', lit: '#f2c4a0', seed: 23 },
-      { shape: 'mesas', at: 0.78, h: 0.30, par: 0.08, wave: 330, c: '#dd8d66', lit: '#f0ad7e', seed: 25 },
-      { shape: 'hills', at: 0.88, h: 0.14, par: 0.15, wave: 420, c: '#e5a566', lit: '#f5c485', seed: 29 }
+      { shape: 'mesas', at: 0.68, h: 0.32, par: 0.03, wave: 420, c: '#e0a48c', lit: '#f4c5a2', seed: 23 },
+      { shape: 'mesas', at: 0.80, h: 0.36, par: 0.08, wave: 330, c: '#d98764', lit: '#f2ad7c', seed: 25, gate: true },
+      { shape: 'hills', at: 0.90, h: 0.15, par: 0.15, wave: 420, c: '#e3a067', lit: '#f7c888', seed: 29, deco: 'cacti' }
     ],
     soil: ['#c9693f', '#a94f36', '#883c33'], soilLine: '#6e2c2a', stone: ['#e79a68', '#a35a48'], bury: ['bone', 'shell', 'pot'],
-    lip: '#cf8a48', leaf: ['#6fa84f', '#93c25a', '#4d8748'], trunk: '#8d5a42', trees: ['cactus', 'cactus', 'arch', 'dry'], small: ['stone', 'tumble', 'skull', 'cactusS', 'stone'],
-    haze: '#f3cfa6', air: 'dust', light: 1
+    lip: '#cf8a48', leaf: ['#6fa84f', '#93c25a', '#4d8748'], trunk: '#8d5a42', trees: ['cactus', 'arch', 'cactus', 'hoodoo', 'dry'], small: ['stone', 'tumble', 'skull', 'cactusS', 'cactusS', 'mineCart'],
+    haze: '#f6cd9c', air: 'dust', light: 1, block: 'rock', strata: 'rgba(246,176,116,.38)', life: ['meerkat', 'lizard', 'meerkat']
   },
   snow: {
     n: 4, sky: ['#5a83c8', '#a8c6ec', '#fbdcd0'], sun: { x: 0.68, y: 0.36, r: 0.06, c: '#fff6e6', glow: '#ffdcc0' }, cloud: ['#f8fbff', '#c5d5ee'],
     layers: [
       { shape: 'peaks', at: 0.70, h: 0.46, par: 0.03, wave: 300, c: '#93aedb', lit: '#c0d2ee', snow: '#ffffff', seed: 33 },
       { shape: 'peaks', at: 0.80, h: 0.30, par: 0.08, wave: 260, c: '#a9c2e6', lit: '#d3e1f5', snow: '#ffffff', seed: 35 },
-      { shape: 'hills', at: 0.90, h: 0.18, par: 0.15, wave: 380, c: '#cddff5', lit: '#eef5ff', seed: 39, deco: 'firs' }
+      { shape: 'hills', at: 0.90, h: 0.18, par: 0.15, wave: 380, c: '#c3d7f2', lit: '#eef5ff', seed: 39, deco: 'cabins' }
     ],
     soil: ['#7d8fb5', '#63749f', '#4d5b86'], soilLine: '#3d476e', stone: ['#a9b8d6', '#6b7ba6'], bury: ['shell', 'bone', 'pot'],
-    lip: '#cfe0f5', leaf: ['#4d8f86', '#79b3a2', '#37716f'], trunk: '#7a5a58', trees: ['firSnow', 'firSnow', 'dry'], small: ['drift', 'stone', 'snowman', 'drift'],
-    haze: '#d8e4f7', air: 'snow', light: 0.95
+    lip: '#cfe0f5', leaf: ['#4d8f86', '#79b3a2', '#37716f'], trunk: '#7a5a58', trees: ['firSnow', 'firSnow', 'den', 'firSnow', 'dry'], small: ['drift', 'iceRock', 'snowman', 'drift', 'snowLamp'],
+    haze: '#d8e4f7', air: 'snow', light: 0.95, block: 'ice', life: ['penguin']
   },
   volcano: {
     n: 5, sky: ['#241b46', '#5b2a56', '#d9583c'], sun: { x: 0.3, y: 0.2, r: 0.045, c: '#ffe9c9', glow: '#ff9d6b' }, cloud: ['#5a3a5c', '#3e2a4a'],

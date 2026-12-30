@@ -1,5 +1,5 @@
 'use strict';
-// The sheets of tools/look.html: Look.sheet('cars'|'garage'|'parts'|'cargo'|'faces') and Look.scene(delivery, options).
+// The sheets of tools/look.html: Look.sheet('cars' | 'parts' | 'cargo' | 'faces' | 'plants' | 'folk2' | 'profiles') and Look.scene(delivery, options).
 
 // To measure: look.html?soft keeps every canvas in main memory, drawn by the processor alone; ?card keeps the bitmaps on the graphics card.
 // (Without either, reading a pixel back throws Chrome from one way into the other in every frame.)
@@ -52,37 +52,54 @@ const Look = (() => {
   }
 
   function plants(region = 'valley') {
-    back(); const art = regionArt(region), P = ThingsArt.PLANTS, T = ['house', 'postbox', 'coin', 'can', 'parcel'], cols = 9, w = W / cols, h = H / 5; Sprites.stamp++; Sprites.ppm = 40 * dpr;
-    P.forEach((k, i) => { const x = (i % cols + 0.5) * w, y = (Math.floor(i / cols) + 0.9) * h, q = i < 9 ? h / 6 : h / 3; ctx.save(); ctx.translate(x, y); ctx.scale(q, -q); Sprites.put(ctx, ThingsArt.plant(k, art, 1)); ctx.restore(); text(k, x, y + 14); });
+    back(); const art = regionArt(region), P = PlantsArt.PLANTS, T = ['house', 'postbox', 'coin', 'can', 'parcel'], cols = 12, w = W / cols, h = H / 5; Sprites.stamp++; Sprites.ppm = 40 * dpr;
+    P.forEach((k, i) => { const x = (i % cols + 0.5) * w, y = (Math.floor(i / cols) + 0.9) * h, q = h / 5.6; ctx.save(); ctx.translate(x, y); ctx.scale(q, -q); Sprites.put(ctx, PlantsArt.plant(k, art, 1)); ctx.restore(); text(k, x, y + 14); });
     Sprites.ppm = 60 * dpr; T.forEach((k, i) => { const q = k === 'house' ? h / 3.6 : h / 1.6; ctx.save(); ctx.translate((i + 0.6) * W / 8, H * 0.8 - (i > 1 ? h * 0.3 : 0)); ctx.scale(q, -q); ThingsArt.pic(ctx, k, k === 'house' ? 1 : ''); ctx.restore(); });
     ThingsArt.SIGNS.forEach((k, i) => { ctx.save(); ctx.translate((i + 0.5) * W / 13, H * 0.98); ctx.scale(50, -50); ThingsArt.pic(ctx, 'sign', k); ctx.restore(); });
     ['graze', 'look', 'moo', 'run'].forEach((m, i) => { ctx.save(); ctx.translate(W * (0.66 + i * 0.09), H * 0.8); ctx.scale(60, -60); ThingsArt.cow(ctx, 0, 0, 1.3 + i, { mood: m }); ctx.restore(); });
   }
-  function profiles() { back(); const list = Track.all(), n = list.length; list.forEach((d, i) => { const t = Track.compile(d, 1), h = (H - 20) / n; Render.profile(ctx, t, { x: 8, y: 6 + i * h, w: W - 16, h: h * 0.72 }, { fail: i % 2 ? 90 : undefined }); Render.profile(ctx, t, { x: W * 0.2, y: 8 + i * h + h * 0.74, w: W * 0.6, h: h * 0.2 }, { strip: true, car: 40 + i * 20, fail: 120 }); }); }
+  // the houses, the landmarks asleep and awake, SkyDrop's moods, the inhabitants
+  function folk2(t = 1.3) {
+    back(); Sprites.stamp++; Sprites.ppm = 46 * dpr; const put = (x, y, k, fn) => { ctx.save(); ctx.translate(x, y); ctx.scale(k, -k); fn(); ctx.restore(); };
+    ['valley', 'forest', 'canyon', 'snow'].forEach((r, i) => [0, 1].forEach((on) => { const x = (i * 2 + on + 0.5) * W / 8, art = regionArt(r); put(x - 38, H * 0.24, 34, () => VillageArt.house(ctx, art, i, on, t)); put(x, H * 0.56, 34, () => VillageArt.mark(ctx, art, on, t)); if (!on) text(r, x + 60, 16); }));
+    Sprites.ppm = 95 * dpr; SkyDropArt.MOODS.forEach((m, i) => { put((i + 0.4) * W / 5, H * 0.78, 95, () => SkyDropArt.draw(ctx, 0, 0, t + i, { mood: m, parcel: i < 2, say: [null, 'snail', 'clock', null, 'cup'][i], ground: m === 'sulk' })); text(m, (i + 0.4) * W / 5, H * 0.86); });
+    PlantsArt.CRITTERS.forEach((k, i) => [0, 1].forEach((n) => put((i * 2 + n + 0.5) * W / 12, H * 0.985, 95, () => PlantsArt.critter(ctx, k, 0, 0, t + 0.6 + i, n, i))));
+  }
+  function profiles() { back(); const list = Track.all().filter((d) => d.region !== 'look' && d.n < 200), n = list.length; list.forEach((d, i) => { const t = Track.compile(d, 1), h = (H - 20) / n; Render.profile(ctx, t, { x: 8, y: 6 + i * h, w: W - 16, h: h * 0.72 }, { fail: i % 2 ? 90 : undefined }); Render.profile(ctx, t, { x: W * 0.2, y: 8 + i * h + h * 0.74, w: W * 0.6, h: h * 0.2 }, { strip: true, car: 40 + i * 20, fail: 120 }); }); }
 
   // ---------- scenes: a delivery driven by the bot up to a place, then drawn as in the game ----------
   let run = null;
-  // o: { build, x (metres to reach) | t (seconds), input: fn(run) instead of the bot, endless, region (other colours), weather, view }
+  // o: { build, at (metres: the machine is put there first), x (metres to reach) | t (seconds more), input: fn(run) instead of the bot, endless, region (other colours), weather, event: false (no avalanche), view }
   function scene(id, o = {}) {
-    stop(); if (!Render.canvas) Render.init(canvas); size();
-    const track = o.endless ? Track.endless(id, o.seed || 3) : Track.compile(Track.find(id), 7); if (o.region) track.region = o.region; if (o.weather) track.weather = o.weather;
+    stop(); if (!Render.canvas) Render.init(canvas); size(); Render.resize();
+    const track = o.endless ? Track.endless(id, o.seed || 3) : Track.compile(Track.find(id), 7); if (o.region) track.region = o.region; if (o.weather) track.weather = o.weather; if (o.event === false) track.event = null;
     run = Sim.create({ track, build: B(o.build || {}), cargo: o.cargo || (o.endless ? ['crate', 'crate'] : Track.find(id).cargo), difficulty: 'medium', seed: 5 });
-    const goal = () => (o.x !== undefined ? run.car.body.x >= o.x : run.t >= (o.t || 0)) && (!o.air || run.car.airTime > o.air); let n = 0;
-    const view = { dt: 1 / 60, ...o.view }; Render.frame(run, 1, { ...view, time: 0 });
+    if (o.at !== undefined) { Sim._place(run, o.at, null); Render.frame(run, 1, { dt: 0 }); } const t0 = run.t;
+    const goal = () => (o.x !== undefined ? run.car.body.x >= o.x : run.t - t0 >= (o.t || 0)) && (!o.air || run.car.airTime > o.air); let n = 0;
+    const view = { dt: 1 / 60, ...o.view }; if (o.view && o.view.prepare) Render.prepare(run); Render.frame(run, 1, { ...view, time: 0 });
     while (n++ < 120 * 90 && !run.over && !goal()) { Sim.step(run, o.input ? o.input(run) : Bot.drive(run)); if (n % 2 === 0) { if (o.fast) Camera.update({ x: run.car.body.x, y: run.car.body.y, vx: run.car.body.vx, vy: run.car.body.vy, grounded: run.car.grounded, airTime: run.car.airTime }, track, { w: W, h: H, top: 40, bottom: 0 }, 1 / 60); else Render.frame(run, 1, { ...view, time: run.t }); } }
     for (let i = 0; i < (o.after || 0) * 120; i++) { Sim.step(run, { gas: 0, brake: 0 }); if (i % 2) Render.frame(run, 1, { ...view, time: run.t + i / 120 }); }
     Render.frame(run, 1, { ...view, time: run.t }); return { x: +run.car.body.x.toFixed(1), t: +run.t.toFixed(1), over: run.over, cause: run.cause, live: Effects.live, sprites: Sprites.count + ' / ' + (Sprites.pixels / 1e6).toFixed(1) + ' Mpx', sky: (Sky.pixels / 1e6).toFixed(1) + ' Mpx' };
   }
-  // ms per frame with the raster really done: every frame is followed by reading a pixel back
+  // Waits until everything that was drawn is really there. ?soft, ?card: a pixel of the canvas is read; without either the canvas lives on the graphics card and is copied
+  // into a small canvas that is read (reading the big one itself would move it off the card).
+  let probe = null;
+  function settle() { const c = Render.canvas; if (location.search) { c.getContext('2d').getImageData(0, 0, 1, 1); return; } if (!probe) { probe = document.createElement('canvas'); probe.width = probe.height = 1; probe = probe.getContext('2d', { willReadFrequently: true }); } probe.drawImage(c, 0, 0, 1, 1, 0, 0, 1, 1); probe.getImageData(0, 0, 1, 1); }
+  // ms per frame with the raster really done: every frame is followed by settle(). `worst`: [frame, ms, new pictures] of the slowest ones; the work that waits from before is done first
   function perf(frames = 240) {
-    const c = Render.canvas.getContext('2d'), all = [], js = []; for (let i = 0; i < frames; i++) { Sim.step(run, Bot.drive(run)); Sim.step(run, Bot.drive(run)); const a = performance.now(); Render.frame(run, 1, { dt: 1 / 60, time: run.t }); const b = performance.now(); c.getImageData(0, 0, 1, 1); js.push(b - a); all.push(performance.now() - a); if (run.over) break; }
-    const med = (l, q) => +l.sort((a, b) => a - b)[Math.floor(l.length * q)].toFixed(2); return { frames: all.length, size: Render.canvas.width + 'x' + Render.canvas.height, best10: med(all, 0.1), median: med(all, 0.5), p95: med(all, 0.95), p99: med(all, 0.99), max: med(all, 0.999), jsOnly: med(js, 0.5), quality: Render.quality };
+    settle(); settle(); const all = [], js = [], slow = [];
+    for (let i = 0; i < frames; i++) { Sim.step(run, Bot.drive(run)); Sim.step(run, Bot.drive(run)); const n = Sprites.made, a = performance.now(); Render.frame(run, 1, { dt: 1 / 60, time: run.t }); const b = performance.now(); settle(); const e = performance.now() - a; js.push(b - a); all.push(e); slow.push([i, +e.toFixed(1), Sprites.made - n]); if (run.over) break; }
+    const med = (l, q) => +l.sort((a, b) => a - b)[Math.floor(l.length * q)].toFixed(2); slow.sort((a, b) => b[1] - a[1]); return { frames: all.length, size: Render.canvas.width + 'x' + Render.canvas.height, best10: med(all, 0.1), median: med(all, 0.5), p95: med(all, 0.95), p99: med(all, 0.99), max: med(all, 0.999), jsOnly: med(js, 0.5), jsMax: med(js, 0.999), worst: slow.slice(0, 4), quality: Render.quality };
+  }
+  // a real drive on the screen's own clock, nothing read back: the longest gaps between two frames and the longest work of our own
+  function smooth(seconds = 8) {
+    return new Promise((done) => { const gaps = [], work = [], made = Sprites.made; let last = 0, acc = 0; const t0 = performance.now(); const loop = (now) => { if (last) gaps.push(now - last); acc = Math.min(0.1, acc + (last ? (now - last) / 1000 : 0)); last = now; while (acc >= Sim.DT) { Sim.step(run, Bot.drive(run)); acc -= Sim.DT; } const a = performance.now(); Render.frame(run, acc / Sim.DT, { dt: 1 / 60 }); work.push(performance.now() - a); if (now - t0 < seconds * 1000 && !run.over) return requestAnimationFrame(loop); const top = (l) => l.sort((x, y) => y - x).slice(0, 5).map((v) => +v.toFixed(1)); const n = work.length, mid = +work.slice().sort((x, y) => x - y)[n >> 1].toFixed(2); done({ frames: n, gaps: top(gaps), work: top(work), workMedian: mid, newPictures: Sprites.made - made }); }; requestAnimationFrame(loop); });
   }
   // ms of each part of a frame: every part is followed by reading a pixel back, so its raster work is counted with it
   function cost(frames = 80) {
-    const c = Render.canvas.getContext('2d'), sum = {}, undo = []; let inner = 0, now = {};
-    const wrap = (o, n, k) => { const f = o[n]; undo.push(() => { o[n] = f; }); o[n] = function (...a) { if (inner) return f.apply(o, a); inner = 1; c.getImageData(0, 0, 1, 1); const t = performance.now(), r = f.apply(o, a); c.getImageData(0, 0, 1, 1); now[k] = (now[k] || 0) + performance.now() - t; inner = 0; return r; }; };
-    wrap(Sky, 'draw', 'sky'); wrap(Ground, 'drawBack', 'plants'); wrap(Things, 'back', 'things'); wrap(Ground, 'drawRoad', 'road'); wrap(Ground, 'drawFront', 'front'); wrap(CarArt, 'back', 'car back'); wrap(CarArt, 'front', 'car front'); wrap(CargoArt, 'draw', 'cargo'); wrap(Effects, 'draw', 'effects'); wrap(Effects, 'air', 'air');
+    const sum = {}, undo = []; let inner = 0, now = {}; const read = settle;
+    const wrap = (o, n, k) => { const f = o[n]; undo.push(() => { o[n] = f; }); o[n] = function (...a) { if (inner) return f.apply(o, a); inner = 1; read(); const t = performance.now(), r = f.apply(o, a); read(); now[k] = (now[k] || 0) + performance.now() - t; inner = 0; return r; }; };
+    wrap(Sky, 'draw', 'sky'); wrap(Ground, 'drawBack', 'plants'); wrap(Things, 'back', 'things'); wrap(Ground, 'drawLife', 'life'); wrap(Dangers, 'draw', 'danger'); wrap(Ground, 'drawRoad', 'road'); wrap(Ground, 'drawFront', 'front'); wrap(CarArt, 'back', 'car back'); wrap(CarArt, 'front', 'car front'); wrap(CargoArt, 'draw', 'cargo'); wrap(Effects, 'draw', 'effects'); wrap(Effects, 'air', 'air');
     wrap(Effects, 'speedLines', 'nothing (the cost of reading back)');
     for (let i = 0; i < frames && !run.over; i++) { Sim.step(run, Bot.drive(run)); Sim.step(run, Bot.drive(run)); now = {}; Render.frame(run, 1, { dt: 1 / 60, time: run.t }); for (const k in now) (sum[k] = sum[k] || []).push(now[k]); }
     undo.forEach((f) => f()); for (const k in sum) { const l = sum[k].sort((a, b) => a - b), q = (p) => +l[Math.floor(l.length * p)].toFixed(2); sum[k] = [q(0.1), q(0.5)]; } return sum;      // [the best tenth, the middle]: the first is the cost on a quiet computer
@@ -90,11 +107,11 @@ const Look = (() => {
   // drive yourself: arrows
   function play(id = 'valley-1', o = {}) { scene(id, { ...o, t: 0 }); const K = {}; onkeydown = (e) => { K[e.key] = 1; }; onkeyup = (e) => { K[e.key] = 0; }; let last = performance.now(), acc = 0; const loop = (now) => { raf = requestAnimationFrame(loop); acc = Math.min(0.1, acc + (now - last) / 1000); last = now; while (acc >= Sim.DT) { Sim.step(run, { gas: K.ArrowRight || 0, brake: K.ArrowLeft || 0, horn: !!K[' '], gadget: !!K.ArrowUp }); acc -= Sim.DT; } Render.frame(run, acc / Sim.DT); }; raf = requestAnimationFrame(loop); }
 
-  const SHEETS = { cars, parts, cargo, faces, plants, profiles };
+  const SHEETS = { cars, parts, cargo, faces, plants, folk2, profiles };
   function sheet(name, ...a) { stop(); Sprites.stamp++; SHEETS[name](...a); }
   let raf = 0; function stop() { cancelAnimationFrame(raf); raf = 0; }
   const nav = document.getElementById('nav');
   for (const n of Object.keys(SHEETS)) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => sheet(n); nav.append(b); }
-  for (const id of ['valley-1', 'valley-3', 'valley-5']) { const b = document.createElement('button'); b.textContent = 'drive ' + id; b.onclick = () => play(id); nav.append(b); }
-  return { sheet, scene, play, perf, cost, SHEETS, CARS, B, get run() { return run; } };
+  for (const id of ['valley-1', 'valley-3', 'valley-5', 'look-forest', 'look-canyon', 'look-snow', 'look-race']) { const b = document.createElement('button'); b.textContent = 'drive ' + id; b.onclick = () => play(id); nav.append(b); }
+  return { sheet, scene, play, perf, cost, smooth, SHEETS, CARS, B, get run() { return run; } };
 })();

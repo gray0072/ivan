@@ -85,14 +85,10 @@ const GearArt = (() => {
   // one wheel in the present transform. o: { x, y, r, a, w (rad/s), clog 0..1, mud 0..1, far, dirt colour }
   function wheel(ctx, gear, o, paint) {
     const { x, y, r, a = 0 } = o, fast = Math.abs(o.w || 0) * r > 7 && gear !== 'road';
-    const key = 'w|' + gear + id(r) + (gear === 'plain' ? paint : '') + (fast ? '|b' : '') + (o.far ? '|f' : '');
-    const s = Sprites.get(key, B(r), (c) => { if (fast) blurred(c, gear, r, paint); else DRAW[gear](c, r, paint); if (o.far) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = Ink.alpha('#33204a', 0.42); c.fillRect(-2, -2, 4, 4); } });
+    const dirt = o.far ? 0 : Math.max(o.clog || 0, (o.mud || 0) * 0.55), q = dirt > 0.08 ? Math.min(3, Math.ceil(dirt * 3)) : 0, col = o.dirt || '#7a5136';
+    const key = 'w|' + gear + id(r) + (gear === 'plain' ? paint : '') + (fast ? '|b' : '') + (o.far ? '|f' : q ? '|' + q + col : '');      // the dirt is a part of the picture: a second turned picture would cost as much as the wheel
+    const s = Sprites.get(key, B(r), (c) => { if (fast) blurred(c, gear, r, paint); else DRAW[gear](c, r, paint); if (q) clogOn(c, r, q / 3, col); if (o.far) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = Ink.alpha('#33204a', 0.42); c.fillRect(-2, -2, 4, 4); } });
     ctx.save(); ctx.translate(x, y); ctx.save(); ctx.rotate(a); Sprites.put(ctx, s); if (o.far) { ctx.restore(); ctx.restore(); return; }
-    const dirt = Math.max(o.clog || 0, (o.mud || 0) * 0.55);
-    if (dirt > 0.08) {
-      const q = Math.min(3, Math.ceil(dirt * 3)), col = o.dirt || '#7a5136';
-      Sprites.put(ctx, Sprites.get('clog|' + id(r) + '|' + q + col, B(r), (c) => clogOn(c, r, q / 3, col)));
-    }
     ctx.restore();
     Sprites.put(ctx, Sprites.get('gloss|' + id(r), B(r), (c) => {      // the light stands still while the wheel turns
       c.beginPath(); c.arc(0, 0, r * 0.8, 1.75, 2.9); Ink.stroke(c, 'rgba(255,250,235,0.4)', r * 0.1);

@@ -15,6 +15,8 @@ run $H/constants.js syntax
 run $H/tools/sim-check.js node $H/tools/sim-check.js '-time of a frame'
 run $H/tools/feel.js node $H/tools/feel.js
 run $H/tools/balance.js node $H/tools/balance.js --quick
+run $H/tools/render-check.js node $H/tools/render-check.js
+run $H/tools/camera-check.js node $H/tools/camera-check.js
 run $H/data/lang-ru.js node tools/i18n-check.js $H
 run $H/tools/texts-check.js node $H/tools/texts-check.js
 run $H/tools/gauges-check.js node $H/tools/gauges-check.js 40

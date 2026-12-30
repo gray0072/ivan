@@ -1,4 +1,4 @@
-// Pictures of the drawing board (tools/look.html), a steps file for tools/cdp.js. LOOK=cars,parts chooses sheets.
+// Pictures of the drawing board (tools/look.html), a steps file for tools/cdp.js. LOOK=cars,parts chooses sheets, GREY=1 takes every scene once more in grey.
 // Usage: bash hill-courier/tools/cpu4.sh node --experimental-websocket tools/cdp.js hill-courier/tools/look.js <outdir> --port 9412
 const path = require('path');
 
@@ -13,8 +13,10 @@ module.exports = async ({ page, phone, desktop, ev, shot, log }) => {
   await sheet('faces', `Look.sheet('faces')`);
   await sheet('plants', `Look.sheet('plants')`);
   await sheet('profiles', `Look.sheet('profiles')`);
+  await sheet('folk', `Look.sheet('folk2')`);
+  for (const r of ['forest', 'canyon', 'snow']) await sheet('grow-' + r, `Look.sheet('plants', '${r}')`);
   // the road, at the reference phone
-  const scene = async (name, id, o = '{}') => { if (!want(name)) return; log(name, JSON.stringify(await ev(`Look.scene('${id}', ${o})`))); await shot(name); };
+  const scene = async (name, id, o = '{}') => { if (!want(name)) return; log(name, JSON.stringify(await ev(`Look.scene('${id}', ${o})`))); await shot(name); if (process.env.GREY) { await ev(`Render.canvas.style.filter = 'grayscale(1)'; 0`); await shot(name + '-grey'); await ev(`Render.canvas.style.filter = ''; 0`); } };
   await phone(873, 393);
   await scene('s1-start', 'valley-1', '{ t: 0.4 }');
   await scene('s1-hill', 'valley-1', '{ x: 34 }');
@@ -26,10 +28,38 @@ module.exports = async ({ page, phone, desktop, ev, shot, log }) => {
   await scene('night', 'valley-1', "{ x: 40, weather: 'night' }");
   await scene('jump', 'valley-3', "{ x: 40, air: 1.5, build: { gear: 'fast', paint: 'violet' } }");
   await scene('endless', 'valley', '{ endless: true, x: 150 }');
+  // regions 2 to 4: f = forest, c = canyon, w = winter
+  const T = `build: { gear: 'tracks', engine: 'diesel', paint: 'red' }`;
+  await scene('f-mud', 'look-forest', `{ at: 14, t: 1.4, ${T} }`);
+  await scene('f-tunnel', 'look-forest', '{ at: 60, t: 0.8 }');
+  await scene('f-bridge', 'look-forest', '{ at: 90, t: 1.6 }');
+  await scene('f-race', 'look-race', '{ t: 3.4 }');
+  await scene('f-sulk', 'look-race', `{ at: 60, t: 4, build: { gear: 'fast' } }`);
+  await scene('f-end', 'look-forest', '{ at: 168, t: 0.6 }');
+  await scene('f-alive', 'look-forest', '{ at: 168, t: 99, after: 2.6 }');
+  await scene('c-sand', 'look-canyon', '{ at: 18, t: 1.5, input: () => ({ gas: 1, brake: 0 }) }');
+  await scene('c-rocks', 'look-canyon', '{ at: 48, t: 0.7 }');
+  await scene('c-fall', 'look-canyon', '{ at: 88, t: 2.6 }');
+  await scene('c-lost', 'look-canyon', '{ at: 88, t: 9, after: 3.4, input: (r) => ({ gas: r.car.body.x < 96 ? 1 : 0, brake: r.car.body.x > 96 && r.speed > 0.4 ? 1 : 0 }) }');
+  await scene('c-tunnel', 'look-canyon', '{ at: 113, t: 0.8, view: { } }');
+  await scene('c-wall', 'look-canyon', `{ at: 170, t: 3.2, input: () => ({ gas: 1, brake: 0 }), build: { gear: 'sticky', paint: 'blue' } }`);
+  await scene('c-end', 'look-canyon', '{ at: 225, t: 0.4 }');
+  await scene('c-alive', 'look-canyon', '{ at: 225, t: 99, after: 2.6 }');
+  await scene('w-ice', 'look-snow', `{ at: 18, t: 1, build: { gear: 'studs', paint: 'orange' } }`);
+  await scene('w-den', 'look-snow', `{ at: 62, t: 0.5, build: { gear: 'tracks' } }`);
+  await scene('w-lake', 'look-snow', `{ at: 84, t: 1.1, build: { engine: 'diesel' } }`);
+  await scene('w-avalanche', 'look-snow', `{ at: 116, t: 2.4, build: { gear: 'tracks' } }`);
+  await scene('w-near', 'look-snow', `{ at: 116, t: 1.1, build: { gear: 'tracks' } }`);
+  await scene('w-alive', 'look-snow', `{ at: 214, t: 99, after: 2.6, event: false, build: { gear: 'tracks' } }`);
+  await scene('w-night', 'look-snow', `{ at: 62, t: 0.5, weather: 'night', build: { gear: 'tracks' } }`);
+  // the camera: a long jump, and a fast machine
+  await scene('jump-long', 'look-jump', `{ x: 60, air: 0.9, input: () => ({ gas: 1, brake: 0 }), build: { gear: 'fast', engine: 'turbo' } }`);
+  await scene('fast', 'look-jump', `{ x: 78, input: () => ({ gas: 1, brake: 0 }), build: { gear: 'fast', engine: 'turbo' } }`);
   for (const r of ['forest', 'canyon', 'snow', 'volcano', 'summit', 'moon']) await scene('region-' + r, 'valley-1', `{ x: 34, region: '${r}' }`);
   await scene('s1-end', 'valley-1', '{ t: 99, after: 0.6 }');
   await phone(393, 873); await scene('portrait', 'valley-1', '{ x: 34 }');
   await desktop(1366, 768); await scene('desktop', 'valley-1', '{ x: 34 }');
-  // a frame in ms, drawn by the graphics card and by the processor alone, with the reading back of one pixel
-  if (want('perf')) for (const q of ['?card', '?soft']) { await phone(873, 393); await page(url + q, 900); const at = "Render.setQuality('high'); Look.scene('valley-1', { x: 30 });"; await ev("Look.scene('valley-1', { t: 0 }); 0"); await ev(at + '0'); await ev('Look.perf(); 0'); await ev(at + '0'); log('perf' + q, JSON.stringify(await ev('Look.perf()'))); await ev(at + '0'); log('cost' + q, JSON.stringify(await ev('Look.cost()'))); }
+  // LOOK=smooth: a real drive, the longest gaps. LOOK=perf: a frame in ms with the raster done; WAY= the ways: '' the graphics card, ?soft the processor alone, ?card in between (ROAD=look-forest AT=40: another place)
+  if (want('smooth')) { await phone(873, 393); await page(url, 900); await ev("Look.scene('valley-1', { t: 0, view: { prepare: true } }); 0"); log('smooth', JSON.stringify(await ev('Look.smooth(8)'))); }
+  if (want('perf')) for (const q of (process.env.WAY || ',?card,?soft').split(',')) { await phone(873, 393); await page(url + q, 900); const at = `Render.setQuality('high'); Look.scene('${process.env.ROAD || 'valley-1'}', ${process.env.ROAD ? `{ at: ${process.env.AT || 20}, t: 0.5 }` : '{ x: 30 }'});`; await ev("Look.scene('valley-1', { t: 0 }); 0"); await ev(at + '0'); await ev('Look.perf(); 0'); await ev(at + '0'); log('perf' + q, JSON.stringify(await ev('Look.perf()'))); await ev(at + '0'); log('cost' + q, JSON.stringify(await ev('Look.cost()'))); }
 };

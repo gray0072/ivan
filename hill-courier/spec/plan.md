@@ -9,7 +9,7 @@ Super mode: the coordinator starts agents (at most four at a time), merges, chec
 | 1c | The page: menu, map, scouting, garage, HUD, pedals, result, save, sounds, languages | built, see [screens.md](screens.md) |
 | 1d | Joined: region 1 is played from the start to the end by a fresh player, the screens and the feel improved | in work |
 | 2a | Regions 2 and 3: surfaces, tunnels, walls, boulders, events, the bot's balance table | built, see [sim.md](sim.md); open: sticky wheels are not the best at the wall (13), the turbo is the best nowhere |
-| 2b | The look of regions 2–4, the speed of the drawing | in work |
+| 2b | The look of regions 2–4, the speed of the drawing | built, see [look.md](look.md); on the processor alone the goal of 4 ms is reached only at quality `low` |
 | 2c | Story, letters, album, hints, upgrades, ghosts, endless road | |
 | 3a | First sticky wheels and turbo made worth it; then regions 4, 5, 6: ice, snow, caves, ceilings, lava, wind, events | in work |
 | 3b | The look of regions 5–7, the ending | |
@@ -22,4 +22,4 @@ syntax · `sim-check.js` (physics and determinism) · `feel.js` · `balance.js -
 
 In Chrome, after a change of a screen: `flow-check.js` (real touches through the whole flow) and `shots.js` (every screen, cut texts, overlaps).
 
-Every heavy command goes through `bash hill-courier/tools/cpu4.sh <command>`: it binds the command and its children to logical processors 0–3.
+Every heavy command goes through `bash hill-courier/tools/cpu4.sh <command>`: it binds the command and its children to logical processors 12–15.

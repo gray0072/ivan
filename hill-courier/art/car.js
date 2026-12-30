@@ -98,7 +98,7 @@ const CarArt = (() => {
     const far = ws.map((w) => ({ ...w, x: w.x + 0.1, y: w.y + 0.05, r: w.r * 0.97, far: true }));
     if (gear === 'tracks') GearArt.tracks(ctx, far, { far: true, paint: P });
     else for (const w of far.slice(0, 2)) GearArt.wheel(ctx, gear, w, P);
-    Sprites.put(ctx, Sprites.get('back|' + shapeKey(b, g), bounds(g), (c) => backPicture(c, b, g)));
+    Sprites.put(ctx, Sprites.get('back|' + shapeKey(b, g), bounds(g), (c) => backPicture(c, b, g), 1, true));
     if (p.driver !== false) People.courier(ctx, { x: g.head.x, y: g.head.y - 0.02, r: g.head.r * 1.08 }, { mood: p.mood, t: p.t, wind: Math.abs(p.speed || 0), lean: p.lean, up: p.up, cheer: p.cheer, wheel: [g.cab.x + g.cab.w - 0.2, g.top + g.cab.h * 0.98] });
     const sx = g.cab.x + g.cab.w - 0.17, sy = g.top + g.cab.h * 0.96; ctx.beginPath(); ctx.moveTo(sx - 0.07, sy + 0.11); ctx.lineTo(sx + 0.03, sy - 0.1); Ink.stroke(ctx, LINE, 0.075); Ink.stroke(ctx, '#7c6f8c', 0.028);
   }
@@ -116,7 +116,7 @@ const CarArt = (() => {
     }
     if (b.gadget === 'spring') PartsArt.gadget(ctx, 'spring', 0, g.belly + 0.02 - (p.springOut || 0) * 0.25);
     exhaust(ctx, b, g, p, false);
-    Sprites.put(ctx, Sprites.get('front|' + shapeKey(b, g) + '|' + wear + mud, bounds(g), (c) => frontPicture(c, b, g, wear, mud)));
+    Sprites.put(ctx, Sprites.get('front|' + shapeKey(b, g) + '|' + wear + mud, bounds(g), (c) => frontPicture(c, b, g, wear, mud), 1, true));
     // the headlight is an eye: it looks where the driver looks
     const lx = g.x1 - 0.045, ly = g.top + 0.1; Ink.circle(ctx, lx, ly, 0.105); Ink.ink(ctx, '#fff3bd', W * 0.9); Ink.circle(ctx, lx + 0.03, ly + (p.up ? -0.03 : 0), 0.045); ctx.fillStyle = LINE; ctx.fill(); Ink.circle(ctx, lx + 0.045, ly + 0.018, 0.016); ctx.fillStyle = '#fff'; ctx.fill();
     ctx.beginPath(); const lid = p.mood === 'scared' ? 0.02 : (t % 4.3) < 0.12 ? 1.5 : p.mood === 'focus' ? 0.55 : 0.32; ctx.arc(lx, ly, 0.108, Math.PI / 2 - lid + 0.2, Math.PI / 2 + lid + 0.2); ctx.closePath(); Ink.ink(ctx, Ink.dark(P, 0.12), W * 0.6);

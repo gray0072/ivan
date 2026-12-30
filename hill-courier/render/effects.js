@@ -11,7 +11,7 @@ const Effects = (() => {
   }
   const burst = (n, fn) => { for (let i = 0; i < (quality ? n : Math.ceil(n / 2)); i++) fn(i); };
 
-  const S = { run: null, x: 0, y: 0, vx: 0, vy: 0, front: 0, mat: 'grass', ouch: 0, glee: 0, mud: 0, wear: 0, dirt: '#7a5136', boost: false };
+  const S = { run: null, x: 0, y: 0, vx: 0, vy: 0, front: 0, mat: 'grass', ouch: 0, glee: 0, mud: 0, wear: 0, dirt: '#7a5136', boost: false, cold: false, breath: 0, goo: [] };
   const dustOf = (m) => ({ grass: '#b9cf8a', dirt: '#dcb68a', sand: '#f3d999', rock: '#c9c2cc', snow: '#ffffff', mud: '#7a5136', ice: '#e2f8ff', wood: '#dcb68a', metal: '#c5cbd8' }[m] || '#d8cbb2');
   const ON = {
     land(d) { const v = d.speed || 0; if (v < 2.2) return; Camera.kick(v); const c = dustOf(S.mat); burst(Math.min(10, 2 + v), (i) => add('puff', S.x + r(-1.2, 1.2), S.y - S.low + 0.1, r(-1.6, 1.6) + S.vx * 0.15, r(0.2, 1.1), r(0.16, 0.3) * Math.min(1.5, v / 4), r(0.35, 0.6), c)); if (v > 6) { S.ouch = 0.7; S.wear += 0.05; } },
@@ -30,6 +30,9 @@ const Effects = (() => {
     gadget(d) { if (d.type === 'spring') { add('ring', S.x, S.y - S.low + 0.1, 0, 0, 0.7, 0.35, '#c9ffb0'); burst(6, () => add('puff', S.x + r(-0.7, 0.7), S.y - S.low, r(-1.4, 1.4), r(0, 0.5), 0.22, 0.45, '#f2ead8')); } },
     overheat() { S.ouch = 1; burst(8, () => add('puff', S.x + 0.8 + r(-0.2, 0.2), S.y + 0.5, r(-0.6, 0.3), r(0.8, 1.8), r(0.2, 0.34), 0.9, '#fdfdfd')); },
     horn() { for (let i = 0; i < 2; i++) add('ring', S.x + S.front, S.y + 0.25, 3, 0.3, 0.16 + i * 0.16, 0.35, '#fff6cf'); },
+    // SkyDrop's parcel hits the road; a rocket over the village
+    dropped(d) { burst(9, () => add('chip', d.x + r(-0.2, 0.2), d.y + 0.1, r(-2.4, 2.4), r(1, 3.4), r(0.05, 0.1), 0.9, rnd() > 0.4 ? '#e2a45c' : '#ff6a3c')); burst(5, () => add('puff', d.x + r(-0.4, 0.4), d.y, r(-1, 1), r(0.2, 1), 0.24, 0.6, '#efe3cc')); },
+    rocket(d) { const c = CONF[Math.floor(rnd() * 5)]; add('ring', d.x, d.y, 0, 0, 0.35, 0.4, '#fff6cf'); burst(16, (i) => add('star', d.x, d.y, Math.cos(i * 0.3927) * r(2.6, 3.4), Math.sin(i * 0.3927) * r(2.6, 3.4) + 1.2, 0.11, r(0.7, 1), i % 4 ? c : '#fff2ad')); },
     delivered() { S.glee = 9; for (let i = 0; i < 3; i++) confetti(S.x + i * 1.6, S.y + 1.6, 16); }
   };
   const roadY = (x) => (S.run ? Track.heightAt(S.run.track, x) : S.y);
@@ -41,19 +44,25 @@ const Effects = (() => {
   let acc = 0, puffAt = 0;
   // the steady effects and the movement. c: the machine as render/render.js knows it
   function update(run, c, dt, q) {
-    quality = q; if (S.run !== run) { S.run = run; S.mud = S.wear = 0; S.ouch = S.glee = 0; live = 0; lines = 0; }
+    quality = q; if (S.run !== run) { S.run = run; S.cold = regionArt(run.track.region).air === 'snow'; S.goo.length = 0; S.mud = S.wear = 0; S.ouch = S.glee = 0; live = 0; lines = 0; }
     const car = run.car, g = c.g; S.x = c.x; S.y = c.y; S.vx = c.vx; S.vy = c.vy; S.low = -g.road; S.front = g.x1; S.ouch = Math.max(0, S.ouch - dt); S.glee = Math.max(0, S.glee - dt);
     acc += dt; const tick = acc > 0.04; if (tick) acc = 0;
     car.wheels.forEach((w, i) => {
       if (!w.contact || i > 1) return; S.mat = w.contact; const slip = Math.abs(w.slip || 0), sp = Math.abs(run.speed || 0), soft = w.contact === 'mud', col = dustOf(w.contact);
       if (soft || w.contact === 'sand') { S.dirt = soft ? '#7a5136' : '#d9b264'; S.mud = Math.min(1, S.mud + dt * 0.28 * Math.min(1, sp / 4 + slip)); } else if (w.contact === 'dirt') { S.mud = Math.min(0.45, S.mud + dt * 0.012 * Math.min(1, sp / 6)); if (!S.mud) S.dirt = '#94613a'; }
       if (!tick || run.over) return; const back = -Math.sign(w.w || -1) * -1, x = w.x, y = w.y - w.r;
+      // a sticky tread leaves its marks where the way is steep
+      if (run.gear === 'sticky' && (w.contact === 'rock' || w.contact === 'metal') && Math.abs(w.nx || 0) > 0.6) { const l = S.goo[S.goo.length - 1], px = w.x - (w.nx || 0) * (w.r - 0.02), py = w.y - (w.ny || 0) * (w.r - 0.02); if (!l || Math.hypot(l[0] - px, l[1] - py) > 0.16) { S.goo.push([px, py]); if (S.goo.length > 110) S.goo.shift(); } }
+      // sand and snow fly up behind the wheels in a fan
+      if ((w.contact === 'sand' || w.contact === 'snow') && (sp > 2.5 || slip > 0.2)) { const f = Math.min(1.4, 0.35 + sp / 11 + slip * 0.6), sand = w.contact === 'sand', d = Math.sign(-w.w || 1); for (let k = 0; k < 2; k++) if (rnd() < f) add('blob', x - 0.2 * d, y + 0.12, S.vx * 0.25 - d * r(1.2, 3.6) * f, r(1.4, 3.8) * f, r(0.035, 0.075), 0.75, sand ? (rnd() > 0.5 ? '#f7dc98' : '#dba95a') : (rnd() > 0.5 ? '#ffffff' : '#c9dcf6')); if (rnd() < f * 0.8) add('puff', x - 0.35 * d, y + 0.15, S.vx * 0.2 - d * r(0.4, 1.3), r(0.5, 1.5) * f, r(0.16, 0.28) * f, r(0.5, 0.85), sand ? '#f3d999' : '#e6effc'); return; }
       if (slip > 0.22 && Math.abs(w.w * w.r) > 1) { if (soft) for (let k = 0; k < 2; k++) add('blob', x - 0.15, y + 0.1, -r(1, 3.4) * Math.sign(-w.w || 1), r(1, 3.4), r(0.04, 0.09), 0.7, rnd() > 0.5 ? '#7a5136' : '#93663f'); else if (w.contact === 'ice') add('spark', x, y + 0.03, -r(1, 3), r(0.4, 1.4), 0.04, 0.25, '#f2fdff'); else { if (rnd() < 0.7) add('puff', x - 0.2, y + 0.08, -r(0.4, 1.4) * Math.sign(-w.w || 1), r(0.2, 0.8), r(0.12, 0.2), r(0.35, 0.55), col); if (w.contact === 'grass' && rnd() < 0.4) add('leaf', x - 0.1, y + 0.08, -r(0.6, 2), r(0.8, 2.2), 0.05, 0.6, '#79c843'); } }
       else if (sp > 6 && w.contact !== 'grass' && w.contact !== 'metal' && w.contact !== 'rock' && rnd() < sp / 34) add('puff', x - 0.25, y + 0.06, S.vx * 0.12, r(0.1, 0.5), r(0.1, 0.17), 0.45, col);
     });
     // the exhaust: petrol small and grey, diesel dark clouds, turbo none; the engine only when it pulls
     puffAt -= dt; const e = CarArt.pipeEnd(run.build, g, run.gear), gas = c.gas;
     if (e && puffAt <= 0 && !run.over && run.energy > 0 && run.build.engine !== 'turbo') { const d = run.build.engine === 'diesel', p = c.toWorld(e.x, e.y); puffAt = d ? 0.2 - gas * 0.1 : 0.32 - gas * 0.17; add('puff', p[0], p[1], S.vx * 0.35 - (e.up ? 0 : 0.7), e.up ? 1.4 : 0.35, d ? 0.09 + gas * 0.06 : 0.055 + gas * 0.03, 0.55, d ? (gas > 0.5 ? '#6e6478' : '#a399ab') : '#d9d2da'); }
+    // breath in the cold
+    if ((S.cold || run.cold) && !run.over) { S.breath -= dt; if (S.breath <= 0) { S.breath = 1.5 - Math.min(0.7, Math.abs(run.speed) / 14); const p = c.toWorld(g.head.x + 0.24, g.head.y - 0.06); for (let i = 0; i < 2; i++) add('puff', p[0] + i * 0.1, p[1], S.vx * 0.86 + 0.5, 0.35 + i * 0.12, 0.05 + i * 0.025, 0.8, '#ffffff'); } }
     if (run.heat > 0.7 && tick && rnd() < run.heat - 0.4) { const p = c.toWorld(g.engineBox.x, g.engineBox.y + 0.2); add('puff', p[0], p[1], S.vx * 0.5, 1.3, 0.12, 0.6, '#ffffff'); }
     S.boost = !!(run.gadget && run.gadget.type === 'booster' && run.gadget.active); if (S.boost && tick) { const p = c.toWorld(g.x0 - 0.7, g.top - 0.1); add('puff', p[0], p[1], S.vx * 0.3 - 2, r(-0.3, 0.3), 0.16, 0.4, rnd() > 0.5 ? '#ffb45a' : '#f2e6da'); }
     if (run.over === 'failed' && tick && rnd() < 0.25) { const p = c.toWorld(g.engineBox.x, g.engineBox.y + 0.1); add('puff', p[0], p[1], 0.2, 1, 0.14, 1, '#b9b0bf'); }
@@ -66,8 +75,10 @@ const Effects = (() => {
   }
 
   const puffPic = (c) => Sprites.get('puff' + c, [-1.08, -1.08, 1.08, 1.08], (x) => { const b = [[-0.42, -0.2, 0.52], [0.4, -0.26, 0.48], [0.05, 0.3, 0.6], [-0.02, -0.3, 0.5]]; x.fillStyle = Ink.dark(c, 0.14); for (const p of b) { x.beginPath(); x.arc(p[0], p[1], p[2], 0, 7); x.fill(); } x.fillStyle = c; for (const p of b) { x.beginPath(); x.arc(p[0] - 0.05, p[1] + 0.13, p[2] * 0.82, 0, 7); x.fill(); } }, 0.35);
+  function prepare() { for (const c of ['#7a5136', '#e8d2b0', '#e2f8ff', '#fdfdfd', '#b9cf8a', '#dcb68a', '#f3d999', '#c9c2cc', '#ffffff', '#e6effc', '#d9d2da', '#6e6478', '#a399ab', '#efe3cc', '#e8dccb', '#f2ead8', '#b9b0bf']) puffPic(c); }
   // smoke and dust go behind the machine, everything else before it
   function draw(ctx, behind) {
+    if (behind && S.goo.length) { ctx.beginPath(); for (const p of S.goo) { ctx.moveTo(p[0] + 0.075, p[1]); ctx.arc(p[0], p[1], 0.075, 0, 7); } ctx.fillStyle = 'rgba(214,96,236,.85)'; ctx.fill(); }
     for (let i = 0; i < live; i++) {
       const p = pool[i], q = p.life / p.max; if ((p.kind === 'puff') !== behind) continue;
       if (p.kind === 'puff') { const s = p.s * (1 + (1 - q) * 1.5), pic = puffPic(p.c); ctx.globalAlpha = Math.min(0.8, q * 1.6); ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a * 0.3); ctx.scale(1, -1); ctx.drawImage(pic.c, -s, -s, s * 2, s * 2); ctx.restore(); }
@@ -91,12 +102,12 @@ const Effects = (() => {
   const AIR = { pollen: ['#fffbd0', 14, 0.6, 1.4, 5, -3], glow: ['#e9ff9a', 12, 0.9, 1.9, 7, -4], mist: ['#ffffff', 10, 0.35, 1.6, 7, -2], dust: ['#fff0cc', 18, 0.5, 1.2, 40, 4], snow: ['#ffffff', 60, 0.9, 2.1, 16, 34], ash: ['#ffb07a', 34, 0.8, 1.6, 10, -16], rain: ['#d6e6ff', 60, 0.45, 1, -60, 420], stars: null };
   function air(ctx, art, W, H, t, camX, px) {
     const A = AIR[art.air]; if (!A || !quality) return; const n = quality > 1 ? A[1] : A[1] >> 1; ctx.fillStyle = ctx.strokeStyle = A[0]; ctx.lineWidth = 1.2;
-    for (let i = 0; i < n; i++) {
-      const d = 0.5 + Ink.hash(i * 3) * 0.8, x = (((Ink.hash(i * 7) * W * 1.2 + t * A[4] * d - camX * px * 0.5 * d) % (W * 1.2)) + W * 1.2) % (W * 1.2) - W * 0.1, y = (((Ink.hash(i * 11) * H + t * A[5] * d + Math.sin(t * 0.8 + i) * 9) % H) + H) % H;
-      ctx.globalAlpha = A[2] * (0.5 + 0.5 * Math.sin(t * 1.3 + i * 2.1)) + (art.air === 'snow' ? 0.3 : 0);
-      if (art.air === 'rain') { ctx.globalAlpha = A[2]; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 3 * d, y - 13 * d); ctx.stroke(); } else { ctx.beginPath(); ctx.arc(x, y, A[3] * d, 0, 7); ctx.fill(); }
-    }
+    const rain = art.air === 'rain', snow = art.air === 'snow', G = rain ? 1 : 3;
+    for (let g = 0; g < G; g++) { ctx.beginPath(); ctx.globalAlpha = rain ? A[2] : snow ? 0.6 + g * 0.2 : A[2] * (0.55 + 0.45 * Math.sin(t * 1.3 + g * 2.1)); for (let i = g; i < n; i += G) {
+      const d = (0.5 + Ink.hash(i * 3) * 0.8) * (snow && i % 9 === 0 ? 2 : 1), x = (((Ink.hash(i * 7) * W * 1.2 + t * A[4] * d - camX * px * 0.5 * d) % (W * 1.2)) + W * 1.2) % (W * 1.2) - W * 0.1, y = (((Ink.hash(i * 11) * H + t * A[5] * d + Math.sin(t * 0.8 + i) * 9) % H) + H) % H;
+      ctx.moveTo(rain ? x : x + A[3] * d, y); if (rain) ctx.lineTo(x + 3 * d, y - 13 * d); else ctx.arc(x, y, A[3] * d, 0, 7);
+    } if (rain) ctx.stroke(); else ctx.fill(); }
     ctx.globalAlpha = 1;
   }
-  return { bind, update, draw, speedLines, air, state: S, burst: (k, d) => ON[k] && ON[k](d || {}), clear() { live = 0; S.run = null; }, get live() { return live; } };
+  return { bind, update, draw, prepare, speedLines, air, state: S, burst: (k, d) => ON[k] && ON[k](d || {}), clear() { live = 0; S.run = null; }, get live() { return live; } };
 })();
