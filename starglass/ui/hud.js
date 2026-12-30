@@ -52,6 +52,7 @@ const HUD = (() => {
     else if (k === 'drop') Play.drop();
     else if (k === 'choose') Play.select(id, true);
     else if (k === 'enter' || k === 'castle') Play.openCastle(id);
+    else if (k === 'tavern') Play.openCastle(id, { tab: 'tavern' });
     else if (k === 'about') UI.open('what', { id });
     else if (k === 'hero') { if (Play.sel === id) UI.open('hero', { hero: id }).then(Play.sync); else Play.select(id, true); }
   }
@@ -77,15 +78,15 @@ const HUD = (() => {
   }
 
   function dock() {
-    const plans = Regent.plans().length, tasks = UiTasks.open(), ready = tasks.some((t) => t.state === 'ready');
+    const plans = Regent.plans().length, tasks = UiTasks.open(), ready = tasks.some((t) => t.state === 'ready'), bare = Play.home().find((c) => CastleAdvice.lead(c));
     q('.dock').innerHTML = Play.mine().map((h) => {
       const part = clamp(h.oil / Math.max(1, h.oilMax), 0, 1);
       return '<button type="button" class="face' + (h.id === Play.sel ? ' on' : '') + (h.offers.length ? ' news' : '') + '" data-hud="hero" data-id="' + h.id + '" style="--oil:' + Math.round(part * 100) + '%" aria-label="' + esc(tr('{name}, oil {n} of {all}', { name: UiParts.name(h), n: Math.floor(h.oil), all: h.oilMax })) + '">' + UiParts.hero(h.who, 44, 44) + '<small>' + Math.floor(h.oil) + '</small></button>';
-    }).join('') + Play.home().map((c) => {
-      const b = !c.builtToday && CastleAdvice.build(c);
-      return '<button type="button" class="keep' + (b ? ' can' : '') + '" data-hud="castle" data-id="' + c.id + '" aria-label="' + esc(tr(c.name) + (b ? ': ' + tr('can build') : '')) + '">' + I('build') + '<span>' + esc(tr(c.name)) + (b ? '<small>' + esc(tr('can build')) + '</small>' : '') + '</span></button>';
+    }).join('') + (bare ? '<button type="button" class="keep lead" data-hud="tavern" data-id="' + bare.id + '">' + I('heroes') + '<span>' + esc(tr('Hire a hero')) + '</span></button>' : '') + Play.home().map((c) => {
+      const b = !c.builtToday && (CastleAdvice.build(c) || CastleAdvice.buy(c)), more = b ? tr('can build') : CastleAdvice.hireAll(c).list.length ? tr('can hire') : '';
+      return '<button type="button" class="keep' + (more ? ' can' : '') + '" data-hud="castle" data-id="' + c.id + '" aria-label="' + esc(tr(c.name) + (more ? ': ' + more : '')) + '">' + I('build') + '<span>' + esc(tr(c.name)) + (more ? '<small>' + esc(more) + '</small>' : '') + '</span></button>';
     }).join('') + (plans ? '<button type="button" class="keep plans" data-hud="plans">' + I('plan') + '<span>' + esc(tr('Plans of the Regent')) + '<small>' + plans + '</small></span></button>' : '') +
-      (tasks.length ? '<button type="button" class="keep tasks' + (ready ? ' can' : '') + '" data-hud="tasks">' + I('task') + '<span>' + esc(tr('Tasks')) + '<small>' + (ready ? esc(tr('ready')) : tasks.length) + '</small></span></button>' : '');
+      (tasks.length ? '<button type="button" class="keep tasks' + (ready ? ' can' : '') + '" data-hud="tasks">' + I('task') + '<span>' + esc(tr('Tasks')) + '<small>' + (ready ? esc(trIn('task', 'ready')) : tasks.length) + '</small></span></button>' : '');
     UiParts.paint(q('.dock'));
   }
 
@@ -109,10 +110,12 @@ const HUD = (() => {
     const c = G.castles.find((k) => k.x === w.x && k.y === w.y), o = World.objectAt(w.x, w.y, h.l), foe = w.ends === 'fight' ? UiThing.foe(h, w) : null;
     const other = Play.mine().find((k) => k !== h && k.x === w.x && k.y === w.y), thing = foe || c || o;
     const name = foe ? UiThing.name(foe) : other ? UiParts.name(other) : thing ? UiThing.name(thing) : tr('Walk there');
+    // not enough oil for one step: nothing to press today, the way waits for the morning
+    const spent = w.steps[0].cost > h.oil + 1e-9;
     const days = w.days + (w.steps[0].day ? 0 : 1), time = w.days ? tr('{n} oil, {days} days', { count: days, n: Math.ceil(w.cost), days }) : tr('{n} of {all} oil', { n: Math.ceil(w.cost), all: Math.floor(h.oil) });
     el.innerHTML = '<div><b>' + esc(name) + '</b><small>' + I('oil') + esc(time) + '</small>' + (foe ? '<p>' + UiThing.odds(h, foe) + '</p>' : thing ? '<p>' + esc(UiThing.what(thing, h)) + '</p>' : '') + (w.waits !== undefined ? '<p class="ice">' + esc(tr('Waits for the ice, then goes on: day {day}.', { day: G.day + w.waits })) + '</p>' : '') + '</div>' +
       (other ? '<button type="button" class="btn" data-hud="choose" data-id="' + other.id + '">' + esc(tr('Choose')) + '</button>' : c && c.side === 'you' ? '<button type="button" class="btn" data-hud="enter" data-id="' + c.id + '">' + esc(tr('Look in')) + '</button>' : '') +
-      '<button type="button" class="btn main" data-hud="go">' + esc(tr(foe ? 'Go up to them' : 'Go')) + '</button><button type="button" class="round" data-hud="drop" aria-label="' + esc(tr('Forget this way')) + '">' + I('close') + '</button>';
+      (spent ? '<span class="rest">' + esc(tr('Goes on tomorrow')) + '</span>' : '<button type="button" class="btn main" data-hud="go">' + esc(tr(foe ? 'Go up to them' : 'Go')) + '</button>') + '<button type="button" class="round" data-hud="drop" aria-label="' + esc(tr('Forget this way')) + '">' + I('close') + '</button>';
     apart(true, w);
   }
   // neither the card nor the hint may lie over the chosen place: a second tap there means "go". The card steps up, the hint away

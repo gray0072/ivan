@@ -37,7 +37,7 @@ Object.assign(Visits, {
     if (q.n < q.need) {
       q.told = true;
       if (!o.by.includes('you')) o.by.push('you');                     // nothing more to do here until the posts are read
-      return { ok: true, say: o.text || '{name}: "Read {n} more ice post for me, then we talk."|{name}: "Read {n} more ice posts for me, then we talk."', params: { name: who, n: q.need - q.n }, got: { plan: 'lodge' } };
+      return { ok: true, say: o.text || '{name}: "Read {n} more ice post for me, then I come with you. They are striped and stand by the water."|{name}: "Read {n} more ice posts for me, then I come with you. They are striped and stand by the water."', params: { name: who, n: q.need - q.n }, got: { plan: 'lodge' } };
     }
     const at = this.beside(o);
     if (!at) return { ok: false, why: 'There is no room beside the house.', params: {}, go: { screen: 'map', x: o.x, y: o.y } };
@@ -49,7 +49,7 @@ Object.assign(Visits, {
     delete o.hero;
     Fog.touch('you');
     GameEvents.emit('quest', { id: o.id, done: true });
-    return { ok: true, say: '{name}: "The numbers agree with the sky. So do I. Wait, I need my skates." She joins you.', params: { name: who }, got: { plan: 'lodge', hero: n.id } };
+    return { ok: true, say: '{name}: "The numbers agree with the sky. So do I. Wait, I need my skates." She is your hero now: her portrait stands below.', params: { name: who }, got: { plan: 'lodge', hero: n.id } };
   },
   beside(o) {
     let best = null;
@@ -63,7 +63,7 @@ Object.assign(Visits, {
     if (h.side === 'regent') choice = 'gold';
     if (choice !== 'folk' && choice !== 'gold') {
       return { ok: true, ask: { text: 'The village can spare a few willing hands or a little gold, once a week.', params: {},
-        options: [{ id: 'folk', name: '{n} {unit}', params: { n: VILLAGE.folk, unit: UNITS[unit].name }, ok: true }, { id: 'gold', name: '{n} gold', params: { n: VILLAGE.gold }, ok: true }] } };
+        options: [{ id: 'folk', name: '{unit} ×{n}', params: { n: VILLAGE.folk, unit: UNITS[unit].name }, ok: true }, { id: 'gold', name: '{n} gold', params: { n: VILLAGE.gold }, ok: true }] } };
     }
     if (choice === 'folk' && !Army.add(h.army, unit, VILLAGE.folk)) return { ok: false, why: 'The army is full: {n} stacks.', params: { n: ARMY_SLOTS }, go: { screen: 'hero', hero: h.id } };
     if (choice === 'gold') Economy.give(h.side, { gold: VILLAGE.gold });

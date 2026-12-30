@@ -21,13 +21,34 @@ const CastleAdvice = {
     }
     return { list, cost };
   },
+  // only goods are missing for a building, and the market sells them for gold that is there: { id, list: [{ res, n, gold }], gold } or null
+  buy(c) {
+    if (c.builtToday || !c.built.market || this.build(c)) return null;
+    for (const id of this.ORDER) {
+      const r = c.built[id] ? null : Castles.canBuild(c, id), short = r && r.params && r.params.all;
+      if (!short || short.gold) continue;
+      const list = Object.keys(short).map((res) => { let gold = RES[res].worth; while (Economy.quote('you', 'gold', res, gold) < short[res]) gold += 10; return { res, n: Economy.quote('you', 'gold', res, gold), gold }; }), gold = list.reduce((s, k) => s + k.gold, 0);
+      if (gold + (BUILDINGS[id].cost.gold || 0) <= Economy.stock('you').gold) return { id, list, gold };
+    }
+    return null;
+  },
+  // no hero is left: the one of the tavern who can be hired now, the most experienced first; null when a hero is on the way or none can come
+  lead(c) {
+    if (Play.mine().length || !c.built.tavern) return null;
+    const level = (w) => (G.tavern.out.find((o) => o.who === w) || { level: 1 }).level;
+    return G.tavern.offer.filter((w) => Castles.canHireHero(c, w).ok).sort((a, b) => level(b) - level(a))[0] || null;
+  },
   // the bar on top: { text, why, act, id, label, spend } or null
   next(c) {
+    const who = this.lead(c);
+    if (who) return { text: tr('You have no hero now. {name} waits in the tavern.', { name: tr(HEROES[who].name) }), act: 'hireHero', id: who, label: esc(tr('Hire')) + ' ' + UiParts.cost({ gold: HERO_PRICE }), spend: true };
     const b = !c.builtToday && this.build(c), h = World.hero(c.guest);
     if (b) return { text: tr('Build today: {name}', { name: tr(BUILDINGS[b].name) }), why: CastleText.build(c, b), act: 'build', id: b, label: esc(tr('Build')) + ' ' + UiParts.cost(BUILDINGS[b].cost), spend: true };
     if (c.built.lens && c.lens && c.lens.length) return { text: tr('Choose the blessing of this week.'), act: 'tab', id: 'lens', label: esc(tr('Choose')) };
     const all = this.hireAll(c);
     if (all.list.length) return { text: tr('Hire: {list}', { list: all.list.map((k) => tr(UNITS[k.unit].name) + ' ×' + fmtNum(k.n)).join(', ') }), act: 'hireAll', label: esc(tr('Hire all')) + ' ' + UiParts.cost(all.cost), spend: true };
+    const m = this.buy(c);
+    if (m) return { text: tr('Buy at the market: {list}', { list: m.list.map((k) => tr(RES[k.res].name) + ' ×' + fmtNum(k.n)).join(', ') }), why: tr('Then you can build: {name}.', { name: tr(BUILDINGS[m.id].name) }), act: 'buy', label: esc(tr('Buy')) + ' ' + UiParts.cost({ gold: m.gold }), spend: true };
     if (h && !Army.isEmpty(c.garrison)) return { text: tr('Troops wait in the castle. {name} can take them along.', { name: UiParts.name(h) }), act: 'takeAll', label: esc(tr('Take all')) };
     return null;
   }
@@ -79,6 +100,7 @@ UI.def('castle', {
     build(d, a) { const r = Castles.build(World.castle(a.castle), d.id); if (!r.ok) { UI.toast(UiParts.say(r), 'no'); return; } a.fresh = d.id; a.show = null; a.tab = 'build'; UI.toast(tr('{name} stands. Its windows light up.', { name: tr(BUILDINGS[d.id].name) }), 'good'); },
     hire(d, a) { const r = Castles.hire(World.castle(a.castle), d.id, +d.n); if (!r.ok) UI.toast(UiParts.say(r), 'no'); },
     hireAll(d, a) { const c = World.castle(a.castle); for (const k of CastleAdvice.hireAll(c).list) { const r = Castles.hire(c, k.unit, k.n); if (!r.ok) { UI.toast(UiParts.say(r), 'no'); break; } } a.tab = 'hire'; },
+    buy(d, a) { const m = CastleAdvice.buy(World.castle(a.castle)); for (const k of m ? m.list : []) { const r = Economy.trade('you', 'gold', k.res, k.gold); if (!r.ok) { UI.toast(UiParts.say(r), 'no'); break; } } a.tab = 'build'; },
     takeAll(d, a) { const c = World.castle(a.castle); if (!Army.merge(c.garrison, World.hero(c.guest).army)) UI.toast(tr('The army is full: {n} stacks.', { n: ARMY_SLOTS }), 'no'); a.tab = 'troops'; },
     hero(d) { UI.open('hero', { hero: d.id }); return false; },
     find(d) { const c = World.castle(d.id); UI.clear(); MapView.centre(c.x, c.y, true); return false; },

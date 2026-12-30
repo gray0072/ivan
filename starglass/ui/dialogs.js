@@ -28,7 +28,7 @@ const UiThing = {
     if (o.t === 'dwelling') return o.pool ? tr('{n} are ready to join for gold.', { n: o.pool }) : tr('Nobody is free this week.');
     if (o.t === 'shrine') { const S = typeof SPELLS === 'undefined' ? null : SPELLS[o.spell]; return S ? tr(h && h.spells.includes(o.spell) ? 'Teaches {name}: already known.' : 'Teaches the spell {name}.', { name: tr(S.name) }) : tr('Teaches a spell.'); }
     if (o.t === 'grove') return this.grove(o);
-    if (o.t === 'person') { const q = UiTasks.list().find((k) => k.id === o.quest); return q ? q.title + ': ' + q.text : tr('Somebody who wants to talk.'); }
+    if (o.t === 'person') { const q = UiTasks.list().find((k) => k.id === o.quest); return q ? q.title + '. ' + (q.todo || q.text) : tr('Somebody who wants to talk.'); }
     if (o.t === 'council') return tr('The Rootfolk count their groves here.') + (Treaty.state().bands.length ? ' ' + tr('A band waits for you.') : '');
     if (o.pact && Treaty.refuse(o)) return UiParts.say(Treaty.refuse(o));
     if (o.t === 'lodge') { const q = G.quests[o.id]; return q && !q.done ? tr('The river warden wants the ice posts read: {n} of {all}.', { n: q.n, all: q.need }) : tr('Nobody is at home.'); }
@@ -43,8 +43,8 @@ const UiThing = {
   grove(o) {
     if (o.state === 'felled') return tr('Only stumps are left. It can be planted again.');
     if (o.state === 'young') return tr('Saplings: a grove again in {n} day.|Saplings: a grove again in {n} days.', { n: Math.max(1, o.ripe - G.day) });
-    if (o.falls) return tr('A felling notice of the Regent: {days}.', { days: TreatyPanel.days(Math.max(0, o.falls - G.day)) });
-    return tr(Treaty.watched(o) ? 'Your watch stands here.' : o.owner === 'you' ? 'It looks out for you.' : 'It stands. Greet it, and it looks out for you.');
+    if (o.falls) return tr('The Regent wants to cut it: {days}. Take his paper down.', { days: TreatyPanel.days(Math.max(0, o.falls - G.day)) });
+    return tr(Treaty.watched(o) ? 'Your watch stands here.' : o.owner === 'you' ? 'Your friend: you see what happens round it.' : 'Greet it, and you see what happens round it.');
   },
   // who stands at the end of a way that ends in a fight
   foe(h, w) {
@@ -85,6 +85,8 @@ UI.def('visit', {
     const Q = a.ask, text = '<p>' + esc(tr(Q.text, UiParts.trParams(Q.params))) + '</p>', leave = UiParts.btn(esc(tr('Not now')), 'close', { safe: true });
     // somebody speaks, or the wood answers: a picture beside the words; cutting stands apart and never looks like an invitation
     const lone = ['person', 'grove', 'council'].includes(a.kind), axe = (k) => k.id === 'cut' || k.id === 'axe';
+    // nothing to choose: one button, and it is the way out
+    if (lone && Q.options.length === 1 && Q.options[0].id === 'go') return '<div class="unitcard speak">' + UiParts.thing(a.thing, 124, 130) + '<div>' + text + '</div></div><div class="foot">' + UiParts.btn(esc(tr(Q.options[0].name)), 'close', { safe: true, cls: 'main' }) + '</div>';
     if (lone && !Q.hire) return '<div class="unitcard speak">' + UiParts.thing(a.thing, 124, 130) + '<div>' + text + '</div></div>' +
       '<div class="choices col">' + Q.options.filter((k) => !axe(k)).map((k, i) => UiParts.btn('<b>' + esc(tr(k.name, UiParts.trParams(k.params))) + '</b>', 'pick', { id: k.id, cls: i ? '' : 'main', spend: k.id === 'plant' || k.id === 'give' })).join('') + '</div>' +
       '<div class="foot">' + Q.options.filter(axe).map((k) => UiParts.btn(esc(tr(k.name, UiParts.trParams(k.params))), 'pick', { id: k.id, cls: 'axe', spend: true })).join('') + UiParts.btn(esc(tr(Q.options.some((k) => k.id === 'axe') ? 'Leave it standing' : 'Not now')), 'close', { safe: true, cls: Q.options.every(axe) ? 'main' : '' }) + '</div>';
@@ -125,7 +127,7 @@ UI.def('income', {
 UI.def('sky', {
   title: () => tr('The sky of the next days'), cls: 'small',
   html() {
-    return '<table class="sheet">' + Sky.strip(WEEK).map((d, i) => '<tr class="' + (i ? '' : 'now') + '"><td class="phase ' + d.phase + '">' + UiParts.icon(d.phase) + '</td><td>' + esc(i ? tr('Day {n}', { n: d.day }) : tr('Today')) + '</td><td>' + esc(tr(PHASES[d.phase].name)) + '<small>' + esc(tr(PHASES[d.phase].text)) + '</small></td></tr>').join('') + '</table>' +
+    return '<table class="sheet">' + Sky.strip(WEEK).map((d, i) => '<tr class="' + (i ? '' : 'now') + '"><td class="phase ' + d.phase + '">' + UiParts.icon(d.phase) + '</td><td>' + esc(i ? tr('Day {n}', { n: d.day }) : tr('Today')) + '</td><td>' + esc(tr(PHASES[d.phase].name)) + '<small>' + esc(tr(PHASES[d.phase].text)) + '</small>' + (World.phased && (!i || Thaw.on(d.day) || Thaw.on(d.day - 1)) ? '<small class="ice">' + esc(tr(Thaw.on(d.day) ? 'The river is ice: one can walk on it.' : 'The river is open water.')) + '</small>' : '') + '</td></tr>').join('') + '</table>' +
       '<div class="foot">' + UiParts.btn(esc(tr('Close')), 'close', { safe: true }) + '</div>';
   }
 });
@@ -142,7 +144,7 @@ UI.def('plans', {
 UI.def('evening', {
   title: () => tr('The day is not over yet'), cls: 'small',
   html(a) {
-    return '<ul class="list">' + a.list.map((t, i) => '<li>' + (t.hero ? UiParts.hero(World.hero(t.hero).who, 44, 44) : UiParts.icon('build')) + '<p' + (t.warn ? ' class="warned"' : '') + '>' + esc(t.text) + '</p>' + UiParts.btn(esc(tr('Show')), 'close', { data: { result: i } }) + '</li>').join('') + '</ul>' +
+    return '<ul class="list">' + a.list.map((t, i) => '<li>' + (t.hero ? UiParts.hero(World.hero(t.hero).who, 44, 44) : UiParts.icon(t.tab === 'tavern' ? 'heroes' : 'build')) + '<p' + (t.warn ? ' class="warned"' : '') + '>' + esc(t.text) + '</p>' + UiParts.btn(esc(tr('Show')), 'close', { data: { result: i } }) + '</li>').join('') + '</ul>' +
       '<div class="foot">' + UiParts.btn(esc(tr('End the day')), 'close', { data: { result: 'end' } }) + UiParts.btn(esc(tr('Not yet')), 'close', { safe: true, cls: 'main' }) + '</div>';
   }
 });

@@ -148,6 +148,17 @@ const Ground = (() => {
     if (!k.small) { const o = Paint.overview(k.build, layer); if (ph) markPhase(o, k.build.layers[layer].fine); k.small = G2(o.w, o.h); k.small.getContext('2d').putImageData(new ImageData(o.data, o.w, o.h), 0, 0); }
     return k.small;
   }
+  // what shows where a chunk is not painted yet: the overview without its cells, four soft copies laid over each other, twice as fine
+  function veil(ph) {
+    const k = kind(ph); if (k.veil) return k.veil;
+    let a = overview(ph); const w = a.width, h = a.height;
+    for (const [z, r] of [[1, 0.9], [2, 1.1]]) {
+      const b = G2(w * z, h * z), g = b.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(a, 0, 0, b.width, b.height);
+      [[-r, -r * 0.4], [r, r * 0.4], [-r * 0.4, r], [r * 0.4, -r]].forEach(([x, y], i) => { g.globalAlpha = 1 / (i + 2); g.drawImage(a, x * z, y * z, b.width, b.height); });
+      if (a !== k.small) a.width = a.height = 0; a = b;
+    }
+    return (k.veil = a);
+  }
   // on the small map the river that has frozen must be told from the snow at a glance: a clear blue road
   function markPhase(o, fine) {
     const was = build.layers[layer].fine.mat, C = [96, 208, 250];
@@ -214,7 +225,7 @@ const Ground = (() => {
     if (now !== shown && !fade && !late) startFade(now);
     const p = fade ? clamp((performance.now() - fade.t0) / fade.ms, 0, 1) : 0;
     if (fade) fadeMask(p * p * (3 - 2 * p));
-    if (holes) ctx.drawImage(small, sx(0), sy(0), W * v.k, H * v.k);
+    if (holes) ctx.drawImage(veil(shown), sx(0), sy(0), W * v.k, H * v.k);
     for (const [cx, cy, c, n] of show) {
       const x = Math.floor(sx(cx * CHUNK - CHUNK_PAD)), y = Math.floor(sy(cy * CHUNK - CHUNK_PAD)), x2 = Math.ceil(sx((cx + 1) * CHUNK + CHUNK_PAD)), y2 = Math.ceil(sy((cy + 1) * CHUNK + CHUNK_PAD));
       ctx.drawImage(c.c, x, y, x2 - x, y2 - y);
@@ -248,7 +259,7 @@ const Ground = (() => {
   function over(ctx, x0, y0, x1, y1, footY) {
     if (!plants) return;
     let on = false; const seen = new Set();
-    for (let cy = Math.floor(y0 / CHUNK); cy <= Math.floor(y1 / CHUNK); cy++) for (let cx = Math.floor(x0 / CHUNK); cx <= Math.floor(x1 / CHUNK); cx++) for (const i of plants.cells.get(key(cx, cy)) || []) {
+    for (let cy = Math.floor(y0 / CHUNK); cy <= Math.floor(y1 / CHUNK); cy++) for (let cx = Math.floor(x0 / CHUNK); cx <= Math.floor(x1 / CHUNK); cx++) for (const i of (chunks.has(keyIn(cx, cy, shown)) && plants.cells.get(key(cx, cy))) || []) {   // where nothing is painted yet no half trees
       const p = plants.list[i]; if (p.y <= footY || p.x1 < x0 || p.x0 > x1 || p.y1 < y0 || p.y0 > y1 || seen.has(i)) continue;
       seen.add(i); if (!on) { on = true; ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip(); } put(ctx, p);
     }

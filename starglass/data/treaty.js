@@ -7,10 +7,10 @@
 const TREATY = {
   // `at` groves standing open a step, one less closes it again. `gives` is said before and when it opens, `loses` before and when it closes
   steps: [
-    { at: 3, id: 'truce',   name: 'Truce',          gives: 'The Moss Hedgehogs open their home to you.', loses: 'The Moss Hedgehogs close their home.' },
-    { at: 4, id: 'ways',    name: 'Root ways',      gives: 'The root ways under the wood open to you.', loses: 'The root ways close.' },
-    { at: 5, id: 'friends', name: 'Friendship',     gives: 'Antler Runners and Old Oakbacks open their homes to you.', loses: 'Antler Runners and Old Oakbacks close their homes.' },
-    { at: 6, id: 'march',   name: 'March',          gives: 'A band of the Rootfolk waits for you at the Moot.', loses: 'The band at the Moot goes home.' },
+    { at: 3, id: 'truce',   name: 'Truce',          gives: 'You can hire Moss Hedgehogs in their home.', loses: 'Moss Hedgehogs close their home: nobody can be hired there.' },
+    { at: 4, id: 'ways',    name: 'Root ways',      gives: 'You can walk the root ways under the wood.', loses: 'The root ways under the wood close.' },
+    { at: 5, id: 'friends', name: 'Friendship',     gives: 'You can hire Antler Runners and Old Oakbacks in their homes.', loses: 'Antler Runners and Old Oakbacks close their homes: nobody can be hired there.' },
+    { at: 6, id: 'march',   name: 'March',          gives: 'A band of the Rootfolk waits at the Moot and goes with you for nothing.', loses: 'The band at the Moot goes home.' },
     { at: 7, id: 'whole',   name: 'The whole wood', gives: 'The Rootfolk ask less gold, and a second band gets ready at the Moot.', loses: 'The Rootfolk ask the full price, and the second band goes home.' }
   ],
   bands: { march: [['hedgehog', 12], ['antlerRunner', 6]], whole: [['oakback', 3]] },   // each once in a mission
@@ -23,6 +23,7 @@ const TREATY = {
   plant: { gold: 500 }, grow: 7,   // new saplings: the price, and the days until they count as a grove
   passing: 2,                      // a captain who camps so many tiles from a grove hangs up a notice too
   sight: 5,                        // tiles a greeted grove shows you
+  shown: 3,                        // tiles the Rootfolk show you round a grove with a paper on it
   greeting: 150,                   // experience for the first greeting of a grove
   watchPart: 0.5,                  // the part of a stack that stays as a watch
   wayOil: 3                        // oil for the walk through a root way

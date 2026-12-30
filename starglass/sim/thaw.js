@@ -45,7 +45,7 @@ const Thaw = {
   tell() {
     const now = this.on(G.day), next = this.on(G.day + 1), was = this.on(G.day - 1);
     if (now && !next) Turn.news('The river is ice today and water tomorrow. Nobody should sleep on it.', {}, 'sky');
-    else if (now && !was) Turn.news('The river has frozen: a road for everybody, with {n} night on it.|The river has frozen: a road for everybody, with {n} nights on it.', { n: this.until(G.day) - G.day - 1 }, 'sky');
+    else if (now && !was) Turn.news('The river has frozen: everybody can walk on it. It thaws in {n} day.|The river has frozen: everybody can walk on it. It thaws in {n} days.', { n: this.until(G.day) - G.day }, 'sky');
     else if (!now && next) Turn.news('Tomorrow the river freezes, for {n} day.|Tomorrow the river freezes, for {n} days.', { n: this.until(G.day + 1) - G.day - 1 }, 'sky');
     else if (!now && was) { Turn.news('The river is open water again.', {}, 'sky'); GameEvents.emit('linkDone', { kind: 'thaw' }); }
   },

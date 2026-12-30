@@ -1,7 +1,8 @@
 'use strict';
 
 // Starglass — the first days, gently: one short hint at a time, tied to what the player can do next. A hint goes when its act is
-// done or it is closed; all can be switched off (Settings hints). They come in every new game of mission 1. Never over a window.
+// done or it is closed; all can be switched off (Settings hints). Mission 1 teaches the game, missions 2 and 3 only what is new in
+// them (`in`: the river and its warden; the groves). They come in every new game. Never over a window.
 //   Guide.start(newGame) · show() · close() · off() · stop()
 
 const Guide = (() => {
@@ -16,8 +17,18 @@ const Guide = (() => {
     { id: 'hire', text: () => tr('Creatures wait in the castle. Bring your hero home to take them along.'), when: () => G.day > 1 && Play.home().some((c) => CastleAdvice.hireAll(c).list.length), done: () => did.has('hired'), mark: '.keep' },
     { id: 'guard', text: () => tr('Guards bar the ways out of the valley. The forecast tells how a fight would go; you may always turn back.'), find: () => near((o) => o.t === 'guards'), when: () => G.day > 1 && Object.values(G.objects).some((o) => o.t === 'guards' && Fog.knows('you', o)), done: () => did.has('fight') },
     { id: 'week', text: () => tr('Every seventh day new creatures come to the castle. Plan to be home then.'), when: () => G.day >= 5, done: () => G.day > 8, mark: '.sky' },
-    { id: 'tower', text: () => tr('Somebody lives in the watchtower behind the river. A visit may be worth it.'), find: () => near((o) => o.t === 'tower'), when: () => G.day >= 6 && did.has('fight'), done: () => did.has('tower') }
+    { id: 'tower', text: () => tr('Somebody lives in the watchtower behind the river. A visit may be worth it.'), find: () => near((o) => o.t === 'tower'), when: () => G.day >= 6 && did.has('fight'), done: () => did.has('tower') },
+    // mission 2: the river and its warden
+    { in: 'm2', id: 'river', text: () => tr('The river bars the way. On a day with the violet moon it is ice, and you can walk over it.'), when: () => !Thaw.on(G.day), done: () => G.day > 6, mark: '.sky' },
+    { in: 'm2', id: 'post', text: () => tr('This striped post measures the ice. Read two posts, and the river warden comes with you: a second hero.'), find: () => near((o) => o.t === 'post' && !(o.by || []).includes('you')), when: () => did.has('moved') && !!HINTS.find((h) => h.id === 'post').find(), done: () => did.has('post') },
+    { in: 'm2', id: 'two', text: () => tr('You have two heroes now. Tap a portrait to choose who walks.'), when: () => Play.mine().length > 1, done: () => did.has('second'), mark: '.face:not(.on)' },
+    // mission 3: the groves
+    { in: 'm3', id: 'paper', now: true, text: () => tr('The Regent wants to cut a grove. Go there and take his paper down before the axes come.'), find: () => near((o) => o.t === 'grove' && o.falls), when: () => !!HINTS.find((h) => h.id === 'paper').find(), done: () => did.has('torn'), mark: '.treaty' },
+    { in: 'm3', id: 'wood', text: () => tr('The Rootfolk help you as long as their groves stand. The little tree shows how many stand now.'), when: () => true, done: () => did.has('greeted'), mark: '.treaty' },
+    { in: 'm3', id: 'greet', text: () => tr('Here is a grove. Greet it: you get experience, and from then on you always see what happens there.'), find: () => near((o) => o.t === 'grove' && o.state === 'stands' && o.owner !== 'you'), when: () => did.has('moved') && !!HINTS.find((h) => h.id === 'greet').find(), done: () => did.has('greeted') },
+    { in: 'm3', id: 'stumps', text: () => tr('Only stumps are left here. Plant new trees: one more grove, and the Rootfolk give you more.'), find: () => near((o) => o.t === 'grove' && o.state === 'felled'), when: () => !!HINTS.find((h) => h.id === 'stumps').find(), done: () => did.has('planted') }
   ];
+  const mine = (h) => (h.in || CAMPAIGN[0]) === G.mission;
 
   // the nearest thing of the map that fits, as far as the player knows the land
   function near(fits) {
@@ -34,9 +45,12 @@ const Guide = (() => {
     hear('captured', (e) => e.side === 'you' && e.t === 'mine' && 'mine');
     hear('fight', (e) => yours(e.hero) && 'fight');
     hear('visited', (e) => e.side === 'you' && e.t === 'tower' && 'tower');
+    hear('moved', (e) => yours(e.hero) && Play.mine().length > 1 && e.hero !== Play.mine()[0].id && 'second');
+    hear('visited', (e) => e.side === 'you' && e.t === 'post' && 'post');
+    hear('visited', (e) => { const o = e.side === 'you' && e.t === 'grove' && G.objects[e.id]; if (o && o.owner === 'you') did.add('greeted'); if (o && o.state === 'young') did.add('planted'); if (o && (o.calm || 0) > G.day) did.add('torn'); return o && 'grove'; });
     hear('dayEnd', () => 'day' + G.day);
   }
-  function start(fresh) { did = new Set(!fresh && G.day > 1 ? ['moved', 'built'] : []); read = new Set(); cur = null; running = G.mission === CAMPAIGN[0]; show(); }
+  function start(fresh) { did = new Set(!fresh && G.day > 1 ? ['moved', 'built'] : []); read = new Set(); cur = null; running = HINTS.some(mine); show(); }
   function stop() { running = false; cur = null; }
   function hide() { if (!HUD.box) return; const n = HUD.box.querySelector('.hint'); if (n) { n.hidden = true; n.innerHTML = ''; } HUD.box.querySelectorAll('.marked').forEach((m) => m.classList.remove('marked')); }
 
@@ -45,7 +59,9 @@ const Guide = (() => {
     // its act is done: it goes, and counts as read when it was on the screen long enough
     if (cur && cur.done()) { if (performance.now() - since > HINT_READ_MS) read.add(cur.id); cur = null; }
     if (!Settings.get('hints') || UI.busy || UI.speaking || Play.busy === 'regent' || G.over) { hide(); return; }
-    const next = cur && !read.has(cur.id) && cur.when() ? cur : HINTS.find((h) => !read.has(h.id) && !h.done() && h.when());
+    const can = (h) => mine(h) && !read.has(h.id) && !h.done() && h.when();
+    // `now`: it does not wait for the hint on the screen
+    const next = HINTS.find((h) => h.now && can(h)) || (cur && !read.has(cur.id) && cur.when() ? cur : HINTS.find(can));
     hide();
     if (!next) { cur = null; return; }
     if (next !== cur) since = performance.now();

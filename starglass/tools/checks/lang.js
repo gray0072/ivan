@@ -79,6 +79,12 @@ module.exports = { name: 'lang', run() {
       for (const m of src.matchAll(new RegExp('\\bnews\\([^;\\n]*?\\? ' + str + ' : ' + str, 'g'))) { add(un(m[1]), at); add(un(m[2]), at); }
       for (const m of src.matchAll(new RegExp('\\bsay: [^\',]*\\? ' + str, 'g'))) add(un(m[1]), at);
       for (const m of src.matchAll(new RegExp('refuse\\([^;\\n]*?\\? ' + str + ' : ' + str, 'g'))) { add(un(m[1]), at); add(un(m[2]), at); }
+      for (const m of src.matchAll(new RegExp('\\btext: [^\',]*\\? ' + str + ' : ' + str, 'g'))) { add(un(m[1]), at); add(un(m[2]), at); }
+      for (const m of src.matchAll(new RegExp('\\bchange\\(o, \'\\w+\', ' + str, 'g'))) add(un(m[1]), at);      // the groves
+      // the answers a place offers: { id, name: '…' } and put(id, '…')
+      if (/treaty|quests|wayside|visits/.test(f)) for (const m of src.matchAll(new RegExp('(?:\\bname: |\\bput\\(\'\\w+\', )' + str, 'g'))) add(un(m[1]), at);
+      // and every sentence chosen by a condition there
+      if (/treaty|quests|wayside|visits|thaw/.test(f)) for (const m of src.matchAll(new RegExp('[?:] ' + str, 'g'))) if (/^[A-Z+].*[a-z] /.test(m[1])) add(un(m[1]), at);
       if (f === 'battle.js') for (const m of src.matchAll(new RegExp("\\badd\\(" + str, 'g'))) add(un(m[1]), at);
       if (f === 'regent.js') for (const m of src.slice(src.indexOf('words(p)'), src.indexOf('reveal(quiet)')).matchAll(new RegExp(str, 'g'))) if (/\{name\}/.test(m[1])) add(un(m[1]), at);
     }

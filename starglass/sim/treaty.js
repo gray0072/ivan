@@ -56,14 +56,15 @@ const Treaty = {
     for (const s of moved) Turn.news(n >= s.at ? s.gives : s.loses, {}, 'treaty');
     GameEvents.emit('treaty', { id: o.id, state, from: before, to: n, steps: moved.map((s) => s.id) });
   },
-  // the Regent's paper on a grove: from now on the axes have a date
-  notice(o) {
+  // the Regent's paper on a grove: from now on the axes have a date. The Rootfolk show the place, seen or not: who is asked to help must
+  // be able to find it. `tonight`: hung while the day ends, so in the morning, when it is read, one day less is left
+  notice(o, tonight) {
     if (o.state !== 'stands' || o.falls) return;
     o.falls = G.day + TREATY.notice[G.difficulty];
     o.by = ['regent'];
     G.treaty.next = G.day + TREATY.pace[G.difficulty];
-    Fog.touch();
-    Turn.news('A felling notice hangs in {place}: the axes come in {n} days. Visit the grove and take it down.', { place: o.name, n: TREATY.notice[G.difficulty] }, 'treaty');
+    Fog.touch(); Fog.reveal('you', o.x, o.y, o.l, TREATY.shown);
+    Turn.news('The Regent wants to cut {place}. His paper hangs there for {n} more day. Go there and take it down.|The Regent wants to cut {place}. His paper hangs there for {n} more days. Go there and take it down.', { place: o.name, n: Math.max(1, TREATY.notice[G.difficulty] - (tonight ? 1 : 0)) }, 'treaty');
     GameEvents.emit('treaty', { id: o.id, state: 'notice' });
   },
   watched(o) { return o.owner === 'you' && !!o.guard && !Army.isEmpty(o.guard); },
@@ -75,8 +76,8 @@ const Treaty = {
   morning() {
     if (!this.on()) return;
     for (const o of this.groves()) {
-      if (o.state === 'young' && G.day >= o.ripe) { delete o.ripe; delete o.by; this.change(o, 'stands', 'The saplings of {place} have grown: standing groves {from} → {to} of {all}.'); }
-      if (o.falls && G.day >= o.falls) { this.change(o, 'felled', '{place} has been cut: standing groves {from} → {to} of {all}.', 'regent'); Economy.give('regent', { timber: TREATY.timber.regent }); }
+      if (o.state === 'young' && G.day >= o.ripe) { delete o.ripe; delete o.by; this.change(o, 'stands', 'The saplings of {place} have grown. Groves: {from} → {to} of {all}.'); }
+      if (o.falls && G.day >= o.falls) { this.change(o, 'felled', 'The Regent has cut {place}. Groves: {from} → {to} of {all}. You can plant it again.', 'regent'); Economy.give('regent', { timber: TREATY.timber.regent }); }
       if (o.calm && G.day >= o.calm) { delete o.calm; if (o.state === 'stands' && !o.falls) delete o.by; }
       if (o.falls && o.falls - G.day === 1) Turn.news('Tomorrow the axes come to {place}.', { place: o.name }, 'treaty');
       // a captain who has camped beside it has had the time to hang up a paper
@@ -93,22 +94,22 @@ const Treaty = {
   // ── a hero at a grove ──
   visit(h, o, choice) {
     if (h.side === 'regent') {
-      if (this.marked(o)) this.notice(o);
+      if (this.marked(o)) this.notice(o, true);
       o.by = ['regent'];
       return { ok: true, say: '', params: {} };
     }
     if (o.state === 'felled') return this.replant(h, o, choice);
-    if (o.state === 'young') return { ok: true, say: 'Saplings in rows, each with a scarf. {place} counts again in {n} days.', params: { place: o.name, n: Math.max(1, o.ripe - G.day) } };
+    if (o.state === 'young') return { ok: true, say: 'Saplings in rows, each with a scarf. In {n} day {place} is a grove again.|Saplings in rows, each with a scarf. In {n} days {place} is a grove again.', params: { place: o.name, n: Math.max(1, o.ripe - G.day) } };
     const C = String(choice === undefined ? '' : choice), loss = this.forecast(-1);
-    if (C === 'tear') { delete o.falls; o.calm = G.day + TREATY.calm; this.greet(h, o); return { ok: true, say: 'The notice comes down and makes a good fire. {place} is left in peace for {n} days.', params: { place: o.name, n: TREATY.calm }, got: { grove: o.id } }; }
-    if (C === 'greet') { const xp = this.greet(h, o); return { ok: true, say: 'The trees lean a little nearer: {place} will tell you what it sees.', params: { place: o.name }, got: { grove: o.id, xp } }; }
+    if (C === 'tear') { delete o.falls; o.calm = G.day + TREATY.calm; const xp = this.greet(h, o); return { ok: true, say: 'The paper burns well. {place} is saved, and for {n} days the Regent leaves it alone.', params: { place: o.name, n: TREATY.calm }, got: { grove: o.id, xp }, ...this.learnt(xp) }; }
+    if (C === 'greet') { const xp = this.greet(h, o); return { ok: true, say: 'The trees lean a little nearer. Now you always see what happens round {place}.', params: { place: o.name }, got: { grove: o.id, xp }, ...this.learnt(xp) }; }
     if (C.startsWith('watch')) return this.watch(h, o, +C.slice(5));
     if (C === 'back') return this.unwatch(h, o);
-    if (C === 'post') return { ok: true, ask: { text: 'Who keeps watch in {place}? No notice is hung while they stand. You can call them back here.', params: { place: o.name }, options: h.army.map((s, i) => ({ s, i, n: this.part(h, i) })).filter((q) => q.n).map((q) => ({ id: 'watch' + q.i, name: '{n} × {name}', params: { n: q.n, name: UNITS[q.s.u].name }, ok: true })) } };
+    if (C === 'post') return { ok: true, ask: { text: 'Who stays in {place} as a watch? While they stand here, the Regent hangs no paper. You can take them back here later.', params: { place: o.name }, options: h.army.map((s, i) => ({ s, i, n: this.part(h, i) })).filter((q) => q.n).map((q) => ({ id: 'watch' + q.i, name: '{n} × {name}', params: { n: q.n, name: UNITS[q.s.u].name }, ok: true })) } };
     if (C === 'cut') return { ok: true, ask: { text: 'Cut {place}? Standing groves: {from} → {to} of {all}. {line} Your axes take it down today.', params: { place: o.name, from: loss.from, to: loss.to, all: loss.all, line: loss.line }, options: [{ id: 'axe', name: 'Cut it: +{n} timber', params: { n: TREATY.timber.you }, ok: true }] } };
     if (C === 'axe') {
       if (this.watched(o)) return this.busy(h, o);
-      this.change(o, 'felled', 'You have cut {place}: standing groves {from} → {to} of {all}.', 'you');
+      this.change(o, 'felled', 'You have cut {place}. Groves: {from} → {to} of {all}.', 'you');
       Economy.give('you', { timber: TREATY.timber.you });
       return { ok: true, say: '+{n} timber. It is very quiet here now.', params: { n: TREATY.timber.you }, got: { timber: TREATY.timber.you } };
     }
@@ -118,8 +119,11 @@ const Treaty = {
     if (this.watched(o)) put('back', 'Call the watch back');
     else if (h.army.some((s, i) => this.part(h, i))) put('post', 'Leave a watch');
     if (!this.watched(o)) put('cut', 'Cut it for {n} timber', { n: TREATY.timber.you });
-    const text = o.falls ? 'A felling notice hangs in {place}: the axes come in {days} days. Standing groves: {n} of {all}.' : '{place}: a grove of the Rootfolk. Greeted, it looks out for you. Standing groves: {n} of {all}. If one falls: {line}';
-    return { ok: true, ask: { text, params: { place: o.name, days: Math.max(0, (o.falls || 0) - G.day), n: loss.from, all: loss.all, line: loss.line }, options } };
+    // first what the grove gives; what its loss would cost is said only where it is in danger: under a paper and before the axe
+    if (o.falls) return { ok: true, ask: { text: 'The Regent wants to cut {place}: the axes come in {n} day. Take his paper down! If the grove falls: {line}|The Regent wants to cut {place}: the axes come in {n} days. Take his paper down! If the grove falls: {line}', params: { place: o.name, n: Math.max(1, o.falls - G.day), line: loss.line }, options } };
+    if (this.watched(o)) return { ok: true, ask: { text: 'Your watch stands in {place}. The Regent cannot hang a paper here.', params: { place: o.name }, options } };
+    if (o.owner === 'you') return { ok: true, ask: { text: '{place} is your friend: you always see what happens round it. Leave a watch, and the Regent cannot hang a paper here.', params: { place: o.name }, options } };
+    return { ok: true, ask: { text: '{place} is a grove of the Rootfolk. Greet it: you get experience, and from then on you always see what happens round it.', params: { place: o.name }, options } };
   },
   busy(h, o) { return { ok: false, why: 'Your own watch stands in the way. Call it back first.', params: {}, go: { screen: 'map', x: o.x, y: o.y } }; },
   greet(h, o) {
@@ -129,6 +133,7 @@ const Treaty = {
     G.treaty.greeted[o.id] = true;
     return Heroes.gainXp(h, TREATY.greeting);
   },
+  learnt: (xp) => (xp ? { also: { say: '+{n} experience.', params: { n: xp } } } : {}),
   // how many of a stack can stay as a watch: a part of it, and never the whole army
   part(h, i) { const s = h.army[i]; return s ? Math.min(Math.ceil(s.n * TREATY.watchPart), Army.count(h.army) - 1) : 0; },
   watch(h, o, i) {
@@ -139,7 +144,7 @@ const Treaty = {
     o.guard = [{ u: s.u, n }];
     s.n -= n; if (!s.n) h.army[i] = null;
     Fog.touch(); World.touch();
-    return { ok: true, say: '{n} × {name} on watch in {place}. No notice is hung while they stand.', params: { n, name: UNITS[s.u].name, place: o.name }, got: { grove: o.id } };
+    return { ok: true, say: '{n} × {name} stay in {place} as your watch. The Regent cannot hang a paper there now.', params: { n, name: UNITS[s.u].name, place: o.name }, got: { grove: o.id } };
   },
   unwatch(h, o) {
     const s = (o.guard || []).find(Boolean);
@@ -150,14 +155,14 @@ const Treaty = {
   },
   replant(h, o, choice) {
     const F = this.forecast(1), price = { gold: TREATY.plant.gold };
-    if (choice !== 'plant') return { ok: true, ask: { text: 'Only stumps are left of {place}. New trees count after {days} days. Standing groves then: {from} → {to} of {all}. {line}', params: { place: o.name, days: TREATY.grow, from: F.from, to: F.to, all: F.all, line: F.line }, options: [{ id: 'plant', name: 'Plant again for {n} gold', params: { n: price.gold }, ok: true }] } };
+    if (choice !== 'plant') return { ok: true, ask: { text: 'Only stumps are left of {place}. Plant new trees, and in {days} days it is a grove again. Groves: {from} → {to} of {all}. Then: {line}', params: { place: o.name, days: TREATY.grow, from: F.from, to: F.to, all: F.all, line: F.line }, options: [{ id: 'plant', name: 'Plant again for {n} gold', params: { n: price.gold }, ok: true }] } };
     const short = Economy.short('you', price);
     if (short) return Economy.refuse('you', short);
     Economy.pay('you', price);
     o.state = 'young'; o.ripe = G.day + TREATY.grow; o.owner = 'you'; o.by = ['regent'];
     Fog.touch();
     GameEvents.emit('treaty', { id: o.id, state: 'young' });
-    return { ok: true, say: 'Planted. {place} counts again in {n} days.', params: { place: o.name, n: TREATY.grow }, got: { grove: o.id } };
+    return { ok: true, say: 'Planted! In {n} days {place} is a grove again. The Regent does not touch saplings.', params: { place: o.name, n: TREATY.grow }, got: { grove: o.id } };
   },
 
   // ── the Moot, the homes and the root ways ──
@@ -176,7 +181,7 @@ const Treaty = {
     }
     const last = TREATY.steps.filter((s) => s.at <= S.standing).pop(), options = S.bands.map((b) => { const B = TREATY.bands[b]; return B.length > 1 ? { id: b, name: 'Take the band along: {n} × {a}, {m} × {b}', params: { n: B[0][1], a: UNITS[B[0][0]].name, m: B[1][1], b: UNITS[B[1][0]].name }, ok: true } : { id: b, name: 'Take the band along: {n} × {a}', params: { n: B[0][1], a: UNITS[B[0][0]].name }, ok: true }; });
     if (!options.length) options.push({ id: 'go', name: 'Back to the road', params: {}, ok: true });
-    return { ok: true, ask: { text: S.next ? 'The Moot counts trees, not promises: {n} of {all} groves stand. {now} With {at}: {next}' : 'The Moot counts trees, not promises: all {all} groves stand. {now}',
+    return { ok: true, ask: { text: S.next ? 'The Rootfolk count their groves here. Now {n} of {all} stand. {now} When {at} stand: {next}' : 'The Rootfolk count their groves here. All {all} stand! {now}',
       params: { n: S.standing, all: S.all, now: last ? last.gives : 'The Rootfolk keep their doors shut.', at: S.next ? S.next.at : 0, next: S.next ? S.next.gives : '' }, options } };
   },
   // a home or a way that wants a step of the treaty: null, or the refusal

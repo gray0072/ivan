@@ -11,8 +11,19 @@
 // TRACE=1 prints every fight and hiring · The last line: "PLAY OK: won on day n …" or "PLAY FAIL: …".
 
 const BRAIN = `window.Brain = { skip: new Set(), day: 0, was: -9, tried: {},
+  // a player cannot tap land he has not seen: then the known place nearest to the castle, from there he sees further
+  known(t, h, c, reach) {
+    if (!t || Fog.seen('you', t.x, t.y, h.l)) return t;
+    let best = null;
+    for (let y = 0; y < World.h; y++) for (let x = 0; x < World.w; x++) {
+      const d = Math.hypot(x - c.x, y - c.y);
+      if ((best && d >= best.d) || (x === h.x && y === h.y) || !Fog.seen('you', x, y, h.l) || reach(x, y) === Infinity || this.skip.has('to' + x + ':' + y)) continue;
+      best = { x, y, d };
+    }
+    return best;
+  },
   next() {
-    if (this.day !== G.day) { this.day = G.day; this.skip.clear(); }
+    if (this.day !== G.day) { this.day = G.day; this.skip.clear(); if (G.day % 7 === 1) this.tried = {}; }
     const heroes = Play.mine().slice().sort((a, b) => Heroes.power(b) - Heroes.power(a)), h = heroes[0];
     if (!h) return null;
     if (h.id !== Play.sel) return { choose: h.id };
@@ -20,7 +31,7 @@ const BRAIN = `window.Brain = { skip: new Set(), day: 0, was: -9, tried: {},
     const near = (o) => { let v = reach(o.x, o.y); for (let d = 0; d < 9; d++) v = Math.min(v, reach(o.x + d % 3 - 1, o.y + Math.floor(d / 3) - 1)); return v; };
     const put = (o, value, id) => { const oil = near(o); if (oil < Infinity && !this.skip.has(id) && (G.castles.some((c) => c.id === id) || !(this.tried[id] > 4))) list.push({ x: o.x, y: o.y, id, score: value / (1.5 + oil / h.oilMax) }); };
     for (const c of G.castles) {
-      if (c.side === 'regent') { if (power > 1.5 * Fights.guess(h, c)) { const t = near(c) === Infinity ? Regent.toward(h, c, reach) : null; if (t) put(t, G.day < 15 ? 600 : 5000, 'to' + t.x + ':' + t.y); else put(c, 14000, c.id); } }
+      if (c.side === 'regent') { if (power > 1.5 * Fights.guess(h, c)) { const t = near(c) === Infinity ? this.known(Regent.toward(h, c, reach), h, c, reach) : null; if (t) put(t, G.day < 15 ? 600 : 5000, 'to' + t.x + ':' + t.y); else put(c, 14000, c.id); } }
       else if (c.guest === h.id) this.was = G.day; else if (!c.guest) { const wait = Army.power(c.garrison) + Castles.hirelings(c).reduce((s, r) => s + Army.unitPower(r.unit) * Castles.most(c, r.unit), 0); put(c, wait > power * 0.35 && G.day - this.was > 5 ? 4000 : 0.1, c.id); }
     }
     for (const f of G.heroes) if (f.side === 'regent' && Fog.inSight('you', f.x, f.y, f.l) && power > 1.4 * Heroes.power(f)) put(f, 6000, f.id);
@@ -62,6 +73,8 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
   await page('starglass', 1500);
   await ev(`localStorage.clear(); I18N.set('${process.env.PLAYLANG || 'en'}'); UI.refresh(); window.__err = []; addEventListener('error', (e) => __err.push(e.message)); addEventListener('unhandledrejection', (e) => __err.push(String(e.reason && e.reason.stack || e.reason))); 1`);
   await ev(BRAIN);
+  // in Russian and Swedish: every text the game asks for in this play and the table does not hold (English on the screen)
+  await ev(`window.__plain = new Set(); { const t0 = tr; tr = (s, p) => { const t = I18N.lang === 'en' ? null : I18N.tables()[I18N.lang], k = String(s || ''); if (t && /[A-Za-z]{2}/.test(k.replace(/\\{\\w+\\}/g, '')) && !Object.prototype.hasOwnProperty.call(t, k) && !Object.values(t).includes(k)) __plain.add(k); return t0(s, p); }; } 1`);
   if (process.env.TRACE) await ev(TRACE);
   let hand = process.env.FIGHT !== 'quick', acts = 0, stuck = 0, trouble = '', day = 0, who = 'battle';
   const mission = process.env.MISSION || 'm1', LONG = 1000 * (process.env.TIME || 565), count = {}, once = new Set(), tag = (mission === 'm1' ? '' : mission + '-') + (touch ? 'play-p-' : 'play-'), pic = async (n) => { if (!once.has(n)) { once.add(n); await shot(tag + n); } };
@@ -119,13 +132,13 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
   }
   // brings a place into the middle with the small map, then taps it: the way; then again or Go: the walk
   async function walk(t) {
-    const on = () => ev(`(() => { const [x, y] = MapView.toScreen(${t.x}, ${t.y}), e = document.elementFromPoint(x, y); return { x, y, ok: !!e && e.id === 'map' }; })()`);
+    const on = () => ev(`(() => { const [x, y] = MapView.toScreen(${t.x}, ${t.y}), e = document.elementFromPoint(x, y); return { x: Math.round(x), y: Math.round(y), ok: !!e && e.id === 'map', by: e && e.id !== 'map' ? ((e.closest('#hud > *, .win, #toasts, body > *') || e).className || e.tagName) + ' / ' + e.className : UI.name || '' }; })()`);
     let p = await on();
     if (!p.ok || p.x < 60 || p.x > W - 60 || p.y < 60 || p.y > H - 60) {
       const m = await ev(`(() => { const r = document.querySelector('.lens').getBoundingClientRect(), k = Math.min(r.width / World.w, r.height / World.h); return { x: r.left + (r.width - World.w * k) / 2 + (${t.x} + 0.5) * k, y: r.top + (r.height - World.h * k) / 2 + (${t.y} + 0.5) * k }; })()`);
       await hit(m.x, m.y); await sleep(120); p = await on();
     }
-    if (!p.ok) return 'under a panel: ' + t.x + ',' + t.y;
+    if (!p.ok) return 'under a panel: ' + t.x + ',' + t.y + ' at ' + p.x + ':' + p.y + ' (' + p.by + ')';
     // the way of yesterday is still set: then the first tap already goes
     const set = await ev(`!!Play.way && Play.way.x === ${t.x} && Play.way.y === ${t.y}`), where = 'Play.hero() ? JSON.stringify([Play.hero().x, Play.hero().y, Play.hero().oil]) : ""', from = await ev(where);
     await hit(p.x, p.y);
@@ -174,6 +187,7 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
   const r = await ev('({ over: G.over, day: G.day, lamps: Turn.result().lamps, fights: Turn.result().fights, record: (Campaign.data().missions || {})[G.mission] || null, err: __err })');
   log(JSON.stringify(count));
   if (process.env.TRACE) log((await ev('__log.join("\\n")')));
+  const plain = await ev('[...__plain]'); if (plain.length) log('NOT TRANSLATED: ' + JSON.stringify(plain));
   if (r.err && r.err.length) trouble = trouble || 'errors: ' + r.err.slice(0, 3).join(' | ');
   if (r.over === 'won' && !trouble) {
     // on to the next mission by its button: the campaign, the briefing, the first day with what was carried

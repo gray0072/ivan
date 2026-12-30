@@ -100,10 +100,18 @@ const Play = (() => {
   function closed(s) { UI.toast(tr('The ice will not hold on day {day}.', { day: s.day }), 'no'); }
   // the way to a place somebody spoke of, with the hero and the place on the screen
   function show(o) {
-    const h = hero();
+    const h = hero(), p = h && Fog.seen('you', o.x, o.y, h.l) && Path.find(h, o.x, o.y), here = h && h.x === o.x && h.y === o.y;
     touched = null;
-    if (!h) { MapView.centre(o.x, o.y, true); return; }
-    MapView.centre((h.x + o.x) / 2, (h.y + o.y) / 2);
+    if (!p || !p.steps.length) {
+      // no way yet: at least the place itself, with its ring
+      drop(); MapView.centre(o.x, o.y, true);
+      MapView.ring({ x: o.x, y: o.y, thing: lookOf().find((k) => k.x === o.x && k.y === o.y) || null });
+      if (h && !here) UI.toast(tr('It is here. The way there is not known yet: walk towards it.'), 'no');
+      return;
+    }
+    // both on the screen when they fit, else the place: the trail leads to it
+    const far = Math.abs(h.x - o.x) * TILE * MapView.zoom > innerWidth * 0.7 || Math.abs(h.y - o.y) * TILE * MapView.zoom > innerHeight * 0.55;
+    if (far) MapView.centre(o.x, o.y); else MapView.centre((h.x + o.x) / 2, (h.y + o.y) / 2);
     plan(o.x, o.y);
   }
   // a spell of the map (sim/spells/mapspells.js): the Beacon works at once, the lamp asks where it should float (`aim`)
@@ -128,7 +136,8 @@ const Play = (() => {
   function behind(h) {
     if (!touched) return null;
     const [ox, oy] = MapView.toScreen(0, 0), k = TILE * MapView.zoom, x = Math.round((touched[0] - ox) / k), y = Math.round((touched[1] - oy) / k);
-    return (y < h.y - 1 || x !== h.x) && x >= 0 && y >= 0 && x < World.w && y < World.h ? { x, y, kind: 'ground', id: null, thing: null } : null;
+    // he stands right before a thing: a touch on its foot, behind his hat, means the thing
+    return (y < h.y - 1 || x !== h.x || (y === h.y - 1 && World.objectAt(x, y, h.l))) && x >= 0 && y >= 0 && x < World.w && y < World.h ? { x, y, kind: 'ground', id: null, thing: null } : null;
   }
   function tap(hit) {
     if (UI.busy || !on) return;
@@ -143,6 +152,8 @@ const Play = (() => {
     if (c && c.side === 'you' && (!h || (h.x === c.x && h.y === c.y))) { openCastle(c.id); return; }
     if (!h) { UI.toast(tr('Choose a hero first, or hire one in the castle.'), 'no'); return; }
     if (way && way.x === hit.x && way.y === hit.y) { go(); return; }
+    // the thing he stands at already: it is visited again, no step needed
+    if (hit.thing && hit.x === h.x && hit.y === h.y && G.objects[hit.id]) { visited(h, hit.id, Heroes.visit(h, G.objects[hit.id])).then(() => { sync(); levels(); ending(); }); return; }
     plan(hit.x, hit.y);
   }
   function info(hit) { if (on && !busy && !UI.busy) { const t = hit.id && (World.castle(hit.id) || World.hero(hit.id) || G.objects[hit.id]); if (t || hit.kind === 'ground') UI.open('what', { id: t ? t.id : null, x: hit.x, y: hit.y }); } }
@@ -251,7 +262,8 @@ const Play = (() => {
   // ---- the end of the day ----
   // what could still be done: [{ hero | castle, text }]
   function todo() {
-    const list = [];
+    const list = [], bare = home().find((c) => CastleAdvice.lead(c));
+    if (bare) list.push({ castle: bare.id, tab: 'tavern', warn: true, text: tr('You have no hero now. {name} waits in the tavern.', { name: tr(HEROES[CastleAdvice.lead(bare)].name) }) });
     // whoever stands on ice that breaks tomorrow is told first
     for (const h of mine()) { const w = Thaw.warn(h); if (w) list.push({ hero: h.id, warn: true, text: tr(w.text, UiParts.trParams(w.params)) }); }
     for (const h of mine()) {
@@ -268,7 +280,7 @@ const Play = (() => {
       }
       if (best) list.push({ hero: h.id, x: best.x, y: best.y, text: best.name ? tr('{hero} has {n} oil left; near by: {name}.', { hero: UiParts.name(h), n: Math.floor(h.oil), name: best.name }) : tr('{hero} has {n} oil left and is on the way.', { hero: UiParts.name(h), n: Math.floor(h.oil) }) });
     }
-    for (const c of home()) { const b = !c.builtToday && CastleAdvice.build(c); if (b) list.push({ castle: c.id, text: tr('{castle} can build today: {name}.', { castle: tr(c.name), name: tr(BUILDINGS[b].name) }) }); }
+    for (const c of home()) { const m = CastleAdvice.buy(c), b = !c.builtToday && CastleAdvice.build(c) || m && m.id; if (b) list.push({ castle: c.id, text: tr('{castle} can build today: {name}.', { castle: tr(c.name), name: tr(BUILDINGS[b].name) }) }); }
     return list;
   }
   async function endDay(sure) {
@@ -277,7 +289,7 @@ const Play = (() => {
       const list = todo();
       if (list.length) {
         const a = await UI.open('evening', { list });
-        if (a !== 'end') { const it = list[+a]; if (it) { if (it.hero) { select(it.hero, true); if (it.x !== undefined) show(it); } else openCastle(it.castle, { tab: 'build' }); } return; }
+        if (a !== 'end') { const it = list[+a]; if (it) { if (it.hero) { select(it.hero, true); if (it.x !== undefined) show(it); } else openCastle(it.castle, { tab: it.tab || 'build' }); } return; }
         if (!canAct()) return;
       }
     }

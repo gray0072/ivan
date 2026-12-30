@@ -1004,7 +1004,7 @@ const TEXT_SV = {
 
   // ---- the river and its people ----
   "Open water. It freezes in {d} day.|Open water. It freezes in {d} days.": "Öppet vatten. Fryser om {d} dag.|Öppet vatten. Fryser om {d} dagar.",
-  "{name}: \"Read {n} more ice post for me, then we talk.\"|{name}: \"Read {n} more ice posts for me, then we talk.\"": "{name}: ”Läs av {n} ispåle till åt mig, sedan pratar vi.”|{name}: ”Läs av {n} ispålar till åt mig, sedan pratar vi.”",
+  "{name}: \"Read {n} more ice post for me, then I come with you. They are striped and stand by the water.\"|{name}: \"Read {n} more ice posts for me, then I come with you. They are striped and stand by the water.\"": "{name}: ”Läs av {n} ispåle till åt mig, så följer jag med dig. De är randiga och står vid vattnet.”|{name}: ”Läs av {n} ispålar till åt mig, så följer jag med dig. De är randiga och står vid vattnet.”",
   "Trade road, east. The river is not a road. Except when it is.": "Handelsvägen, österut. Floden är ingen väg. Utom när den är det.",
   "The village can spare a few willing hands or a little gold, once a week.": "En gång i veckan kan byn avvara några villiga händer eller lite guld.",
   "The box of the toll house: +{n} gold. The receipt is in three copies.": "Tullstugans låda: +{n} guld. Kvittot är i tre exemplar.",
@@ -1028,7 +1028,7 @@ const TEXT_SV = {
   "Nodding Birches": "Nickande björkarna",   // context: a grove
   "axes in {n} day|axes in {n} days": "yxor om {n} dag|yxor om {n} dagar",
   "Lantern Larches": "Lyktlärkarna",   // context: a grove; larches are trees
-  "stands": "står",   // context: a grove stands, it is not cut
+  "stands, not greeted yet": "står, ni har inte hälsat än",   // context: a grove stands, it is not cut
   "Old Choir": "Gamla kören",   // context: a grove
   "Three Sisters": "Tre systrar",   // context: a grove
   "Mother Rowan": "Moder Rönn",   // context: a grove; the rowan is a tree
@@ -1037,24 +1037,24 @@ const TEXT_SV = {
   "Short Wood": "Korta skogen",   // context: a grove, cut already
   "What the groves give": "Vad lundarna ger",
   "Truce": "Vapenvila",   // context: a step of the treaty
-  "The Moss Hedgehogs open their home to you.": "Mossigelkottarna öppnar sitt hem för dig.",
+  "You can hire Moss Hedgehogs in their home.": "Du kan anlita Mossigelkottar i deras hem.",
   "Root ways": "Rotvägarna",   // context: a step of the treaty: ways under the wood
-  "The root ways under the wood open to you.": "Rotvägarna under skogen öppnas för dig.",
+  "You can walk the root ways under the wood.": "Du kan gå rotvägarna under skogen.",
   "Friendship": "Vänskap",   // context: a step of the treaty
-  "Antler Runners and Old Oakbacks open their homes to you.": "Hornlöparna och de gamla ekryggarna öppnar sina hem för dig.",
+  "You can hire Antler Runners and Old Oakbacks in their homes.": "Du kan anlita Hornlöpare och Gamla ekryggar i deras hem.",
   "March": "Marsch",   // context: a step of the treaty: the Rootfolk march with you
-  "A band of the Rootfolk waits for you at the Moot.": "En skara ur Rotfolket väntar på dig vid Tinget.",
+  "A band of the Rootfolk waits at the Moot and goes with you for nothing.": "En skara av Rotfolket väntar vid Tinget och följer med dig gratis.",
   "The whole wood": "Hela skogen",   // context: the last step of the treaty
   "The Rootfolk ask less gold, and a second band gets ready at the Moot.": "Rotfolket begär mindre guld, och en andra skara gör sig redo vid Tinget.",
-  "A grove greeted by a hero looks out for you. A watch keeps the papers of the Regent away. Stumps can be planted again.": "En lund som en hjälte har hälsat på håller utkik åt dig. En vakt håller Regentens papper borta. Där det bara finns stubbar kan man plantera igen.",
+  "Greet a grove, and you always see what happens round it. Leave a watch, and the Regent cannot hang a paper there. Stumps can be planted again.": "Hälsa på en lund, så ser du alltid vad som händer runt den. Lämna en vakt, så kan Regenten inte sätta upp något anslag där. Stubbar kan planteras på nytt.",
   "The treaty": "Fördraget",   // context: the treaty with the Rootfolk
   "Fold": "Fäll ihop",   // context: makes the panel small
   "Now": "Nu",
-  "With {n}": "Med {n}",   // context: when so many groves stand
-  "Antler Runners and Old Oakbacks close their homes.": "Hornlöparna och de gamla ekryggarna stänger sina hem.",
+  "With {n}": "Med {n} lundar:",   // context: when so many groves stand
+  "Antler Runners and Old Oakbacks close their homes: nobody can be hired there.": "Hornlöpare och Gamla ekryggar stänger sina hem: där kan ingen anlitas.",
   "Tasks: {n}": "Uppdrag: {n}",   // context: how many tasks are open
-  "A felling notice of the Regent: {days}.": "Ett huggningsanslag från Regenten: {days}.",
-  "It stands. Greet it, and it looks out for you.": "Den står. Hälsa på den, så håller den utkik åt dig.",   // context: a grove
+  "The Regent wants to cut it: {days}. Take his paper down.": "Regenten vill hugga ner den: {days}. Ta ner hans anslag.",
+  "Greet it, and you see what happens round it.": "Hälsa på den, så ser du vad som händer runt den.",   // context: a grove
   "Only stumps are left. It can be planted again.": "Bara stubbar är kvar. Den kan planteras igen.",   // context: a grove
   "The Moot": "Tinget",   // context: the place where the Rootfolk meet and count
   "The Rootfolk count their groves here.": "Här räknar Rotfolket sina lundar.",
@@ -1073,22 +1073,22 @@ const TEXT_SV = {
   "The Old Gentleman": "Den Gamle Herrn",   // context: a very old oak who talks
   "Something lost": "Något borttappat",
   "Lock-up": "Finkan",   // context: a small jail
-  "A felling notice hangs in {place}: the axes come in {days} days. Standing groves: {n} of {all}.": "Ett huggningsanslag hänger i {place}. Dagar tills yxorna kommer: {days}. Lundar som står: {n} av {all}.",
+  "The Regent wants to cut {place}: the axes come in {n} day. Take his paper down! If the grove falls: {line}|The Regent wants to cut {place}: the axes come in {n} days. Take his paper down! If the grove falls: {line}": "Regenten vill hugga ner {place}: yxorna kommer om {n} dag. Ta ner hans anslag! Om lunden faller: {line}|Regenten vill hugga ner {place}: yxorna kommer om {n} dagar. Ta ner hans anslag! Om lunden faller: {line}",
   "Take the notice down": "Ta ner anslaget",
   "Leave a watch": "Lämna en vakt",
   "Cut it for {n} timber": "Hugg ner den för {n} timmer",
-  "The notice comes down and makes a good fire. {place} is left in peace for {n} days.": "Anslaget tas ner och brinner fint. {place} får vara i fred i {n} dag.|Anslaget tas ner och brinner fint. {place} får vara i fred i {n} dagar.",
-  "Who keeps watch in {place}? No notice is hung while they stand. You can call them back here.": "Vem håller vakt i {place}? Inget anslag sätts upp medan de står där. Du kan kalla tillbaka dem här.",
+  "The paper burns well. {place} is saved, and for {n} days the Regent leaves it alone.": "Anslaget brinner bra. {place} är räddad, och i {n} dagar låter Regenten den vara.",
+  "Who stays in {place} as a watch? While they stand here, the Regent hangs no paper. You can take them back here later.": "Vem stannar i {place} som vakt? Så länge de står här sätter Regenten inte upp något anslag. Du kan hämta dem här senare.",
   "Cut {place}? Standing groves: {from} → {to} of {all}. {line} Your axes take it down today.": "Hugga ner {place}? Lundar som står: {from} → {to} av {all}. {line} Dina yxor fäller den i dag.",
   "Cut it: +{n} timber": "Hugg ner den: +{n} timmer",
   "Leave it standing": "Låt den stå",
-  "{place}: a grove of the Rootfolk. Greeted, it looks out for you. Standing groves: {n} of {all}. If one falls: {line}": "{place}: en av Rotfolkets lundar. Hälsar du på den håller den utkik åt dig. Lundar som står: {n} av {all}. Om en faller: {line}",
+  "{place} is a grove of the Rootfolk. Greet it: you get experience, and from then on you always see what happens round it.": "{place} är en av Rotfolkets lundar. Hälsa på den: du får erfarenhet, och sedan ser du alltid vad som händer runt den.",
   "Greet the grove": "Hälsa på lunden",
-  "The trees lean a little nearer: {place} will tell you what it sees.": "Träden lutar sig lite närmare: {place} berättar för dig vad den ser.",
-  "Only stumps are left of {place}. New trees count after {days} days. Standing groves then: {from} → {to} of {all}. {line}": "Bara stubbar är kvar av {place}. Nya träd räknas först senare, dagar att vänta: {days}. Lundar som står då: {from} → {to} av {all}. {line}",
+  "The trees lean a little nearer. Now you always see what happens round {place}.": "Träden lutar sig lite närmare. Nu ser du alltid vad som händer runt {place}.",
+  "Only stumps are left of {place}. Plant new trees, and in {days} days it is a grove again. Groves: {from} → {to} of {all}. Then: {line}": "Bara stubbar är kvar av {place}. Plantera nya träd, så är det en lund igen om {days} dagar. Lundar: {from} → {to} av {all}. Då: {line}",
   "Plant again for {n} gold": "Plantera igen för {n} guld",
-  "Planted. {place} counts again in {n} days.": "Planterat. {place} räknas igen om {n} dag.|Planterat. {place} räknas igen om {n} dagar.",
-  "The Moot counts trees, not promises: {n} of {all} groves stand. {now} With {at}: {next}": "Tinget räknar träd, inte löften: {n} av {all} lundar står. {now} Med {at}: {next}",
+  "Planted! In {n} days {place} is a grove again. The Regent does not touch saplings.": "Planterat! Om {n} dagar är {place} en lund igen. Regenten rör inte plantorna.",
+  "The Rootfolk count their groves here. Now {n} of {all} stand. {now} When {at} stand: {next}": "Här räknar Rotfolket sina lundar. Nu står {n} av {all}. {now} När {at} står: {next}",
   "Back to the road": "Tillbaka till vägen",
   "A stair between the roots, and a warm draught. It comes out at: {place}. The walk takes {n} oil.": "En trappa mellan rötterna och ett varmt drag. Den kommer ut här: {place}. Vandringen tar {n} olja.",
   "Go down": "Gå ner",
@@ -1111,8 +1111,8 @@ const TEXT_SV = {
   "The Ruled Road. Keep to the line. The line is being checked.": "Linjalvägen. Håll dig till linjen. Linjen kontrolleras.",
   "A desk stands on the ice. The ink is frozen, the lamp is not. The tray marked OUT holds one sheet: a request for a holiday, forty years old.": "Ett skrivbord står på isen. Bläcket har frusit, men inte lampan. I facket UT ligger ett enda papper: en ansökan om semester, fyrtio år gammal.",
   "Ready: go and tell.": "Klart: gå och berätta.",
-  "looks out for you": "håller utkik åt dig",   // context: a grove
-  "It looks out for you.": "Den håller utkik åt dig.",   // context: a grove
+  "your friend": "din vän",   // context: a grove that was greeted
+  "Your friend: you see what happens round it.": "Din vän: du ser vad som händer runt den.",   // context: a grove
   "{who} smells the salt from afar. \"Now that is a treaty.\"": "{who} känner lukten av saltet på långt håll. ”Se där, det är ett fördrag.”",
   "Hand over: {n} {res}": "Lämna över: {n} {res}",
   "{who}: \"Take the ladle. It has ended more quarrels than your sword has begun.\"": "{who}: ”Ta sleven. Den har avslutat fler gräl än ditt svärd har börjat.”",
@@ -1123,8 +1123,8 @@ const TEXT_SV = {
   "Grove": "Lund",
   "Root way": "Rotväg",
   "Village": "By",
-  "The Moss Hedgehogs close their home.": "Mossigelkottarna stänger sitt hem.",
-  "The root ways close.": "Rotvägarna stängs.",
+  "Moss Hedgehogs close their home: nobody can be hired there.": "Mossigelkottarna stänger sitt hem: där kan ingen anlitas.",
+  "The root ways under the wood close.": "Rotvägarna under skogen stängs.",
   "The band at the Moot goes home.": "Skaran vid Tinget går hem.",
   "The Rootfolk ask the full price, and the second band goes home.": "Rotfolket begär fullt pris, och den andra skaran går hem.",
   "A mailbag, frozen shut and very full. One letter on top says: Urgent.": "En postsäck, fastfrusen och mycket full. På det översta brevet står det: Brådskande.",
@@ -1159,18 +1159,18 @@ const TEXT_SV = {
   "{name} is on the way to help {place}: {days} day.|{name} is on the way to help {place}: {days} days.": "{name} är på väg för att hjälpa {place}: {days} dag.|{name} är på väg för att hjälpa {place}: {days} dagar.",
   "The ice broke in the night. {name} was carried ashore and dries the lamp: no oil today.": "Isen brast i natt. {name} bars i land och torkar lampan: ingen olja i dag.",
   "The river is ice today and water tomorrow. Nobody should sleep on it.": "Floden är is i dag och vatten i morgon. Ingen borde sova på den.",
-  "The river has frozen: a road for everybody, with {n} night on it.|The river has frozen: a road for everybody, with {n} nights on it.": "Floden har frusit: en väg för alla, med {n} natt på sig.|Floden har frusit: en väg för alla, med {n} nätter på sig.",
+  "The river has frozen: everybody can walk on it. It thaws in {n} day.|The river has frozen: everybody can walk on it. It thaws in {n} days.": "Floden har frusit: nu kan alla gå på den. Den tinar om {n} dag.|Floden har frusit: nu kan alla gå på den. Den tinar om {n} dagar.",
   "Tomorrow the river freezes, for {n} day.|Tomorrow the river freezes, for {n} days.": "I morgon fryser floden, i {n} dag.|I morgon fryser floden, i {n} dagar.",
   "The river is open water again.": "Floden är öppet vatten igen.",
   "{name} stands on ice that is water tomorrow. The river carries a sleeper ashore and takes the oil of a day.": "{name} står på is som är vatten i morgon. Floden bär i land den som sover där och tar en dags olja.",
-  "A felling notice hangs in {place}: the axes come in {n} days. Visit the grove and take it down.": "Ett huggningsanslag hänger i {place}: yxorna kommer om {n} dag. Besök lunden och ta ner det.|Ett huggningsanslag hänger i {place}: yxorna kommer om {n} dagar. Besök lunden och ta ner det.",
+  "The Regent wants to cut {place}. His paper hangs there for {n} more day. Go there and take it down.|The Regent wants to cut {place}. His paper hangs there for {n} more days. Go there and take it down.": "Regenten vill hugga ner {place}. Hans anslag hänger där i {n} dag till. Gå dit och ta ner det.|Regenten vill hugga ner {place}. Hans anslag hänger där i {n} dagar till. Gå dit och ta ner det.",
   "Tomorrow the axes come to {place}.": "I morgon kommer yxorna till {place}.",
   "The wood hears boots: {name} is on the way to {place}, {n} days.": "Skogen hör stövlar: {name} är på väg till {place}, {n} dag.|Skogen hör stövlar: {name} är på väg till {place}, {n} dagar.",
-  "Saplings in rows, each with a scarf. {place} counts again in {n} days.": "Små träd i rader, alla med halsduk. {place} räknas igen om {n} dag.|Små träd i rader, alla med halsduk. {place} räknas igen om {n} dagar.",
+  "Saplings in rows, each with a scarf. In {n} day {place} is a grove again.|Saplings in rows, each with a scarf. In {n} days {place} is a grove again.": "Plantor i rader, var och en med halsduk. Om {n} dag är {place} en lund igen.|Plantor i rader, var och en med halsduk. Om {n} dagar är {place} en lund igen.",
   "+{n} timber. It is very quiet here now.": "+{n} timmer. Nu är det väldigt tyst här.",
   "Your own watch stands in the way. Call it back first.": "Din egen vakt står i vägen. Kalla tillbaka den först.",
   "The last creature stays with its hero.": "Den sista varelsen stannar hos sin hjälte.",
-  "{n} × {name} on watch in {place}. No notice is hung while they stand.": "{n} × {name} på vakt i {place}. Inget anslag sätts upp medan de står där.",
+  "{n} × {name} stay in {place} as your watch. The Regent cannot hang a paper there now.": "{n} × {name} stannar i {place} som din vakt. Nu kan Regenten inte sätta upp något anslag där.",
   "Nobody keeps watch here.": "Ingen håller vakt här.",
   "Back with you: {n} × {name}.": "Tillbaka hos dig: {n} × {name}.",
   "The band needs {n} free places in the army.": "Skaran behöver {n} ledig plats i armén.|Skaran behöver {n} lediga platser i armén.",
@@ -1181,7 +1181,7 @@ const TEXT_SV = {
   "Somebody stands on the lid at the other end.": "Någon står på luckan i andra änden.",
   "Nobody is at home.": "Ingen är hemma.",
   "There is no room beside the house.": "Det finns ingen plats bredvid huset.",
-  "{name}: \"The numbers agree with the sky. So do I. Wait, I need my skates.\" She joins you.": "{name}: ”Siffrorna håller med himlen. Det gör jag också. Vänta, jag behöver mina skridskor.” Hon följer med dig.",
+  "{name}: \"The numbers agree with the sky. So do I. Wait, I need my skates.\" She is your hero now: her portrait stands below.": "{name}: ”Siffrorna håller med himlen. Det gör jag med. Vänta, jag behöver mina skridskor.” Nu är hon din hjälte: hennes porträtt finns där nere.",
   "The village has given what it can spare; come again in {n} day.|The village has given what it can spare; come again in {n} days.": "Byn har gett vad den kan avvara; kom tillbaka om {n} dag.|Byn har gett vad den kan avvara; kom tillbaka om {n} dagar.",
   "The box is empty; it fills again in {n} day.|The box is empty; it fills again in {n} days.": "Lådan är tom; den fylls igen om {n} dag.|Lådan är tom; den fylls igen om {n} dagar.",
   "{n} spells fit in. Take one out first.": "Det får plats {n} trollformler. Ta ut en först.",
@@ -1196,7 +1196,6 @@ const TEXT_SV = {
   "{name} waits here for the ice.": "{name} väntar här på isen.",
   "Done.": "Klart.",   // context: a task
   "Too late.": "För sent.",   // context: a task whose days are over
-  "Not done yet.": "Inte klart än.",   // context: a task
   "A grove nobody has seen yet": "En lund som ingen har sett än",
   "The Rootfolk keep their doors shut.": "Rotfolket håller sina dörrar stängda.",
   "grows back in {n} day|grows back in {n} days": "växer upp om {n} dag|växer upp om {n} dagar",   // context: a grove
@@ -1204,5 +1203,44 @@ const TEXT_SV = {
   "−{n} % next blow": "−{n} % på nästa slag",
   "Frozen to the ground": "Fastfrusen i marken",
   "A new reflection": "En ny spegelbild",
-  "your watch stands here": "din vakt står här"   // context: a grove
+  "your watch stands here": "din vakt står här",   // context: a grove
+
+  // ---- missions 2 and 3 played as a child: hints, tasks, the watch, a hero lost ----
+  "The Rootfolk count their groves here. All {all} stand! {now}": "Här räknar Rotfolket sina lundar. Alla {all} står! {now}",
+  "Your watch stands in {place}. The Regent cannot hang a paper here.": "Din vakt står i {place}. Regenten kan inte sätta upp något anslag här.",
+  "{place} is your friend: you always see what happens round it. Leave a watch, and the Regent cannot hang a paper here.": "{place} är din vän: du ser alltid vad som händer runt den. Lämna en vakt, så kan Regenten inte sätta upp något anslag här.",
+  "Call the watch back": "Ta med vakten igen",   // context: a button in a grove
+  "Take the band along: {n} × {a}, {m} × {b}": "Ta med skaran: {n} × {a}, {m} × {b}",
+  "Take the band along: {n} × {a}": "Ta med skaran: {n} × {a}",
+  "+{n} experience.": "+{n} erfarenhet.",
+  "Light the lamp in Hob's sawmill and keep it for {of} days in a row.": "Tänd lampan i Hobs sågverk och behåll det så här många dagar i rad: {of}.",
+  "Bring {of} frostsalt to the pot beside the Moot.": "Ta med {of} frostsalt till grytan vid Tinget.",
+  "Find the mailbag. It lies in the south, by the round pools.": "Hitta postväskan. Den ligger i söder, vid de runda dammarna.",
+  "Free Osric. The lock-up stands on the Ruled Road, west of the Moot.": "Befria Osric. Finkan står vid Linjalvägen, väster om Tinget.",
+  "Send the persons with the saw away. They stand a little to the east of the oak.": "Kör bort herrarna med sågen. De står lite öster om eken.",
+  "They are striped and stand by the water. When they are read, the river warden comes with you.": "De är randiga och står vid vattnet. När de är avlästa följer flodvakten med dig.",   // context: the ice posts of a task
+  "The river is ice: one can walk on it.": "Floden är is: man kan gå på den.",
+  "The river is open water.": "Floden är öppet vatten.",
+  "You have no hero now. {name} waits in the tavern.": "Du har ingen hjälte nu. {name} väntar på värdshuset.",
+  "Hire a hero": "Anlita en hjälte",   // context: a button on the map when no hero is left
+  "can hire": "kan anlita",   // context: under the name of a castle: creatures wait there and the gold is enough
+  "ready [task]": "klart",   // context: a task: go and tell
+  "Goes on tomorrow": "Går vidare i morgon",   // context: the hero has no oil left today
+  "It is here. The way there is not known yet: walk towards it.": "Det är här. Vägen dit är inte känd än: gå åt det hållet.",
+  "Not found yet: {n}. Look for them in the wood.": "Inte hittade än: {n}. Leta efter dem i skogen.",   // context: groves
+  "The river bars the way. On a day with the violet moon it is ice, and you can walk over it.": "Floden spärrar vägen. De dagar som har en violett måne är den is, och då kan du gå över.",
+  "This striped post measures the ice. Read two posts, and the river warden comes with you: a second hero.": "Den randiga pålen mäter isen. Läs av två pålar, så följer flodvakten med dig: en hjälte till.",
+  "You have two heroes now. Tap a portrait to choose who walks.": "Nu har du två hjältar. Tryck på ett porträtt för att välja vem som går.",
+  "The Rootfolk help you as long as their groves stand. The little tree shows how many stand now.": "Rotfolket hjälper dig så länge deras lundar står. Det lilla trädet visar hur många som står nu.",
+  "The Regent wants to cut a grove. Go there and take his paper down before the axes come.": "Regenten vill hugga ner en lund. Gå dit och ta ner hans anslag innan yxorna kommer.",
+  "Here is a grove. Greet it: you get experience, and from then on you always see what happens there.": "Här är en lund. Hälsa på den: du får erfarenhet, och sedan ser du alltid vad som händer där.",
+  "Only stumps are left here. Plant new trees: one more grove, and the Rootfolk give you more.": "Här finns bara stubbar kvar. Plantera nya träd: med en lund till ger Rotfolket dig mer.",
+  "The saplings of {place} have grown. Groves: {from} → {to} of {all}.": "Plantorna i {place} har vuxit upp. Lundar: {from} → {to} av {all}.",
+  "The Regent has cut {place}. Groves: {from} → {to} of {all}. You can plant it again.": "Regenten har huggit ner {place}. Lundar: {from} → {to} av {all}. Du kan plantera den igen.",
+  "You have cut {place}. Groves: {from} → {to} of {all}.": "Du har huggit ner {place}. Lundar: {from} → {to} av {all}.",
+  "Buy at the market: {list}": "Köp på marknaden: {list}",
+  "Then you can build: {name}.": "Sedan kan du bygga: {name}.",
+  "Buy": "Köp",
+  "Take the thanks": "Ta emot tacket",
+  "Nothing else changes yet.": "Inget annat ändras än."
 };

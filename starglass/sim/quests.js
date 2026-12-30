@@ -2,7 +2,7 @@
 
 // Starglass — the tasks people on the map give, as data of a mission (MISSIONS[id].quests, e.g. data/quests-m3.js). A task can be
 // refused, left lying or missed without any punishment; what was found or done before it was asked for counts too.
-//   Quest = { who: the person's name, title, aim, days?: the deadline, reward, text: { ask, no, wait, done, late? } }
+//   Quest = { who: the person's name, title, aim, days?: the deadline, reward, text: { todo, ask, no, wait, done, late? } }   todo: what to do and where, for the list of tasks
 //   aim    { k:'bring', res:{ glass: 4 } } | { k:'find', obj } | { k:'free', obj } | { k:'defeat', obj } or { k:'defeat', captains: n }
 //          | { k:'hold', obj, days }                  hold: so many mornings in a row the working is yours
 //   reward { gold, timber …, xp, artifact, army:[[unit, n]] }

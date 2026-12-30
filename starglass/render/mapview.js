@@ -110,8 +110,14 @@ const MapView = (() => {
   function down(e) {
     if (e.button === 2) return;
     cv.setPointerCapture && cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.offsetX, e.offsetY]); cam.vx = cam.vy = 0; cam.to = null;
-    if (ptr.size === 1) { const p = { x: e.offsetX, y: e.offsetY, lx: e.offsetX, ly: e.offsetY, t: performance.now(), drag: false, long: 0, touch: e.pointerType === 'touch' }; press = p; if (p.touch) p.long = setTimeout(() => { if (press === p && !p.drag) { p.asked = true; if (on.info) on.info(hitAt(p.x, p.y)); } }, LONG_PRESS_MS); }
+    if (ptr.size === 1) { const p = { x: e.offsetX, y: e.offsetY, lx: e.offsetX, ly: e.offsetY, t: performance.now(), drag: false, long: 0, touch: e.pointerType === 'touch' }; press = p; if (p.touch) p.long = setTimeout(() => ask(p, 3), LONG_PRESS_MS); }
     else if (ptr.size === 2) { if (press) clearTimeout(press.long); press = null; const [a, b] = [...ptr.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z: cam.z, at: toWorld((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) }; }
+  }
+  // a slow frame can keep the finger's lift waiting behind this timer: a few turns more, and only a finger still down asks
+  function ask(p, turns) {
+    if (press !== p || p.drag) return;
+    if (turns) { p.long = setTimeout(() => ask(p, turns - 1), 16); return; }
+    p.asked = true; if (on.info) on.info(hitAt(p.x, p.y));
   }
   function move(e) {
     if (ptr.has(e.pointerId)) ptr.set(e.pointerId, [e.offsetX, e.offsetY]);
