@@ -43,6 +43,7 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
     if (!await ev('Play.on')) fault('the mission does not begin');
   };
   // End day; what stands in the way is answered; stops at the forecast of an attack
+  const met = new Set();
   const evening = async () => {
     const day = await ev('G.day');
     await press('.dusk'); await sleep(200);
@@ -51,7 +52,7 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
       if (n === 'evening') await press('[data-result="end"]');
       else if (n === 'fight') return 'fight';
       else if (n === 'over') return 'over';
-      else if (n) { if (!await press('.win [data-safe]')) await press('.win .x'); }
+      else if (n) { if (!met.has(n)) { met.add(n); await sleep(250); await shot(tag + 'window-' + n); } if (!await press('.win [data-safe]')) await press('.win .x'); }
       else if (await ev('!Play.busy && G.day > ' + day)) return 'day';
       await sleep(120);
     }
@@ -124,6 +125,7 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
     const r = await evening();
     if (r === 'fight') await settle(name, C.hand); else if (C.hand) fault(name + ': no attack came (' + r + ')');
     await after(name);
+    if (name === 'empty' && !met.has('lostCastle') && await ev('UI.name') !== 'lostCastle') fault('empty: no window tells of the lost castle');
     if (!await ev(`(() => { const c = World.castle('vesper'); return ${C.want}; })()`)) fault(name + ': not as it should be: ' + C.want);
   }
   log(faults.length ? 'DEFEND: ' + faults.length + ' faults' : 'DEFEND OK: ' + want.join(', '));

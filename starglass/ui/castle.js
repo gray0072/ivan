@@ -47,12 +47,13 @@ UI.def('castle', {
     const S = Economy.stock('you');
     return '<span class="purse">' + RESOURCES.map((r) => '<span>' + UiParts.res(r) + fmtNum(S[r]) + '</span>').join('') + '</span><span class="muted rate">' + esc(tr('+{n} gold a day', { n: fmtNum(Castles.gold(World.castle(a.castle))) })) + '</span>';
   },
-  tabs(c) { return [['build', 'Build'], ['hire', 'Hire'], ['troops', 'Troops']].concat(c.built.tavern ? [['tavern', 'Heroes']] : [], c.built.market ? [['market', 'Market']] : [], c.built.dial ? [['dial', 'Sky Dial']] : [], c.built.lens ? [['lens', 'Lens Hall']] : []); },
+  // [tab, its short name, its sign]: seven of them share the row, whatever the language
+  tabs(c) { return [['build', 'Build', 'build'], ['hire', 'Hire', 'hire'], ['troops', 'Troops', 'troops']].concat(c.built.tavern ? [['tavern', 'Heroes', 'heroes']] : [], c.built.market ? [['market', 'Market', 'market']] : [], c.built.dial ? [['dial', 'Sky', 'noon']] : [], c.built.lens ? [['lens', 'Lenses', 'lens']] : []); },
   html(a) {
     const c = World.castle(a.castle), tabs = UI.defs.castle.tabs(c), N = CastleAdvice.next(c);
     if (!a.tab || !tabs.some(([k]) => k === a.tab)) a.tab = c.builtToday ? (Castles.hirelings(c).some((r) => r.n) ? 'hire' : 'troops') : 'build';
     return '<div class="plateau"><canvas></canvas></div><div class="side"><div class="best">' + (N ? '<p><b>' + esc(N.text) + '</b>' + (N.why ? '<small>' + esc(N.why) + '</small>' : '') + '</p>' + UiParts.btn(N.label, N.act, { id: N.id, cls: 'main', spend: N.spend }) : '<p>' + esc(tr('Everything is done here for today.')) + '</p>' + UiParts.btn(esc(tr('Back to the map')), 'close', { cls: 'main' })) + '</div>' +
-      '<nav class="tabs">' + tabs.map(([k, n]) => '<button type="button" data-do="tab" data-id="' + k + '" aria-pressed="' + (a.tab === k) + '">' + esc(tr(n)) + '</button>').join('') + '</nav><div class="scroll" data-scroll="' + a.tab + '">' + CastleTabs[a.tab](c, a) + '</div></div>';
+      '<nav class="tabs signs">' + tabs.map(([k, n, s]) => '<button type="button" data-do="tab" data-id="' + k + '" aria-pressed="' + (a.tab === k) + '">' + UiParts.icon(s) + '<span>' + esc(trIn('tab', n)) + '</span></button>').join('') + '</nav><div class="scroll" data-scroll="' + a.tab + '">' + CastleTabs[a.tab](c, a) + '</div></div>';
   },
   drawn(win, a) {
     const cv = win.querySelector('.plateau canvas'), box = cv.parentNode, w = box.clientWidth, h = box.clientHeight, k = Math.min(2, window.devicePixelRatio || 1), c = World.castle(a.castle);
@@ -80,6 +81,7 @@ UI.def('castle', {
     hireAll(d, a) { const c = World.castle(a.castle); for (const k of CastleAdvice.hireAll(c).list) { const r = Castles.hire(c, k.unit, k.n); if (!r.ok) { UI.toast(UiParts.say(r), 'no'); break; } } a.tab = 'hire'; },
     takeAll(d, a) { const c = World.castle(a.castle); if (!Army.merge(c.garrison, World.hero(c.guest).army)) UI.toast(tr('The army is full: {n} stacks.', { n: ARMY_SLOTS }), 'no'); a.tab = 'troops'; },
     hero(d) { UI.open('hero', { hero: d.id }); return false; },
+    find(d) { const c = World.castle(d.id); UI.clear(); MapView.centre(c.x, c.y, true); return false; },
     hireHero(d, a) { const r = Castles.hireHero(World.castle(a.castle), d.id); UI.toast(r.ok ? tr('{name} joins you.', { name: tr(HEROES[d.id].name) }) : UiParts.say(r), r.ok ? 'good' : 'no'); },
     from(d, a) { a.from = d.id; if (a.want === d.id) a.want = null; a.n = null; }, want(d, a) { a.want = d.id; if (a.from === d.id) a.from = null; a.n = null; },
     amount(d, a, el) { a.n = +el.value; el.closest('.trade').querySelector('.deal').innerHTML = CastleTabs.deal(a); return false; },
@@ -102,9 +104,20 @@ const CastleTabs = {
     }
     if (best) now.sort((x, y) => (y === best) - (x === best));
     const card = (id, r) => '<li class="' + (a.show === id ? 'flash' : '') + '"><p><b>' + esc(tr(BUILDINGS[id].name)) + '</b><small>' + esc(CastleText.build(c, id)) + '</small></p>' + (r ? UiParts.cost(BUILDINGS[id].cost) + (c.builtToday ? '' : UiParts.refusal(r)) : UiParts.btn(esc(tr('Build')) + ' ' + UiParts.cost(BUILDINGS[id].cost), 'build', { id, spend: true })) + '</li>';
-    if (!now.length && !soon.length && !later.length) return '<p class="muted">' + esc(tr('Everything stands here. Its lamps are seen far away.')) + '</p>';
+    if (!now.length && !soon.length && !later.length) return this.finished(c);
     return (c.builtToday ? '<p class="muted">' + esc(tr('One building a day: the next one tomorrow.')) + '</p>' : '') + '<ul class="list cards">' + now.map((id) => card(id)).join('') + soon.map(([id, r]) => card(id, r)).join('') + '</ul>' +
       (later.length ? '<ul class="later">' + later.map(([id, miss]) => '<li class="' + (a.show === id ? 'flash' : '') + '">' + esc(tr('{name}: after {need}', { name: tr(BUILDINGS[id].name), need: miss.map((n) => tr(BUILDINGS[n].name)).join(', ') })) + '</li>').join('') + '</ul>' : '');
+  },
+  // nothing is left to build: what is worth doing here instead, and then his castle
+  finished(c) {
+    const h = World.hero(c.guest), his = G.castles.find((k) => k.side === 'regent'), rows = [];
+    const row = (text, button) => rows.push('<li><p>' + esc(text) + '</p>' + button + '</li>'), tab = (id, label) => UiParts.btn(esc(tr(label)), 'tab', { id });
+    if (CastleAdvice.hireAll(c).list.length) row(tr('Creatures are free and there is gold for them.'), tab('hire', 'Hire'));
+    if (c.built.lens && c.lens && c.lens.length) row(tr('Choose the blessing of this week.'), tab('lens', 'Choose'));
+    if (h && !Army.isEmpty(c.garrison)) row(tr('Troops wait in the castle. {name} can take them along.', { name: UiParts.name(h) }), tab('troops', 'Look'));
+    if (c.built.dial && !c.dialUsed) row(tr('The sky of tomorrow can still be moved.'), tab('dial', 'Turn'));
+    if (his) row(tr('An army grown here may now try {name}.', { name: tr(his.name) }), UiParts.btn(esc(tr('Show on the map')), 'find', { id: his.id }));
+    return '<p class="tale">' + esc(tr('Everything is built. The lamps of {name} are seen from far away.', { name: tr(c.name) })) + '</p><h3>' + esc(tr('Worth doing now')) + '</h3><ul class="list">' + rows.join('') + '</ul>';
   },
   // the biggest step the stock allows is the button: all, ten, one
   hire(c, a) {
@@ -112,7 +125,7 @@ const CastleTabs = {
     if (!list.length) return UiParts.refusal({ why: 'First build: {name}.', params: { name: BUILDINGS.home1.name }, go: { screen: 'castle', castle: c.id, build: 'home1' } });
     return '<p class="muted">' + esc(h ? tr('They join the army of {name}.', { name: UiParts.name(h) }) : tr('They wait in the castle until a hero comes.')) + '</p><ul class="list">' + list.slice().reverse().map((r) => {
       const most = Castles.most(c, r.unit), step = r.n && most >= r.n ? r.n : most >= 10 ? 10 : most >= 1 ? 1 : 0, can = Castles.canHire(c, r.unit, Math.max(1, step)), U = UNITS[r.unit];
-      return '<li class="' + (a.show === r.base ? 'flash' : '') + '"><button type="button" class="see" data-do="about" data-id="' + r.unit + '" aria-label="' + esc(tr('About') + ': ' + tr(U.name)) + '">' + UiParts.unit(r.unit, 50, 50) + '</button><p><b>' + esc(tr(U.name)) + '</b><small>' + esc(r.n ? tr('{n} free, +{more} a week', { n: r.n, more: Castles.growth(c, r.tier) }) : tr('+{more} in {days} days', { count: days, more: Castles.growth(c, r.tier), days })) + '</small>' + UiParts.cost(U.cost) + '</p>' +
+      return '<li class="' + (a.show === r.base ? 'flash' : '') + '"><button type="button" class="see" data-do="about" data-id="' + r.unit + '" aria-label="' + esc(tr('About') + ': ' + tr(U.name)) + '">' + UiParts.unit(r.unit, 50, 50) + '</button><p><b>' + esc(tr(U.name)) + '</b><small>' + esc(r.n ? tr('{n} free, +{more} a week', { n: r.n, more: Castles.growth(c, r.tier) }) : tr('+{more} in {days} day|+{more} in {days} days', { count: days, more: Castles.growth(c, r.tier), days })) + '</small>' + UiParts.cost(U.cost) + '</p>' +
         (can.ok ? (step > 1 ? UiParts.btn('+1', 'hire', { id: r.unit, data: { n: 1 }, spend: true }) : '') + UiParts.btn(esc(step === r.n ? tr('All {n}', { n: step }) : '+' + step), 'hire', { id: r.unit, data: { n: step }, cls: 'main', spend: true }) : r.n ? UiParts.refusal(can) : '') + '</li>';
     }).join('') + '</ul>';
   },
@@ -140,10 +153,10 @@ const CastleTabs = {
   dial(c) {
     const now = Sky.phase(G.day + 1), at = PHASE_RING.indexOf(now), side = (d) => PHASE_RING[(at + d + 3) % 3];
     const choice = (d) => '<li>' + UiParts.icon(side(d)) + '<p><b>' + esc(tr(PHASES[side(d)].name)) + '</b><small>' + esc(tr(PHASES[side(d)].text)) + '</small></p>' + UiParts.btn(esc(tr('Turn')), 'dial', { data: { n: d }, spend: true }) + '</li>';
-    return '<p>' + esc(tr('Tomorrow: {name}.', { name: tr(PHASES[now].name) })) + '</p>' + (c.dialUsed ? '<p class="why">' + esc(tr('The dial turns once a week: again in {n} days.', { n: WEEK - (G.day - 1) % WEEK })) + '</p>' : '<ul class="list">' + choice(1) + choice(-1) + '</ul>');
+    return '<p>' + esc(tr('Tomorrow: {name}.', { name: tr(PHASES[now].name) })) + '</p>' + (c.dialUsed ? '<p class="why">' + esc(tr('The dial turns once a week: again in {n} day.|The dial turns once a week: again in {n} days.', { n: WEEK - (G.day - 1) % WEEK })) + '</p>' : '<ul class="list">' + choice(1) + choice(-1) + '</ul>');
   },
   lens(c) {
     return c.lens && c.lens.length ? '<ul class="list">' + c.lens.map((id) => '<li><p><b>' + esc(tr(BLESSINGS[id].name)) + '</b><small>' + esc(tr(BLESSINGS[id].text, { n: fmtNum(BLESSINGS[id].n) })) + '</small></p>' + UiParts.btn(esc(tr('Take')), 'bless', { id, cls: 'main', spend: true }) + '</li>').join('') + '</ul>'
-      : '<p class="why">' + esc(tr('This week\'s blessing is taken; the next choice comes in {n} days.', { n: WEEK - (G.day - 1) % WEEK })) + '</p>';
+      : '<p class="why">' + esc(tr('This week\'s blessing is taken; the next choice comes in {n} day.|This week\'s blessing is taken; the next choice comes in {n} days.', { n: WEEK - (G.day - 1) % WEEK })) + '</p>';
   }
 };

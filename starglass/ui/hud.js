@@ -5,7 +5,7 @@
 // of the day, the news, the sign of the Regent's turn. Layout: spec/look.md › Screens. Used by ui/play.js.
 
 const HUD = (() => {
-  let box = null, newsTimer = 0, miniAt = 0, listening = false;
+  let box = null, miniAt = 0, listening = false;
   const q = (s) => box.querySelector(s);
   const I = (k) => UiParts.icon(k);
 
@@ -13,7 +13,7 @@ const HUD = (() => {
     box = document.getElementById('hud');
     box.hidden = false;
     box.innerHTML = '<div class="top"><button type="button" class="round" data-hud="menu">' + I('menu') + '</button><button type="button" class="stores" data-hud="income"></button><button type="button" class="sky" data-hud="sky"></button></div>' +
-      '<div class="news" hidden></div><div class="turn" hidden></div><div class="tip" hidden></div><div class="hint" hidden></div>' +
+      '<div class="turn" hidden></div><div class="tip" hidden></div><div class="hint" hidden></div>' +
       '<div class="lens"><canvas></canvas></div><div class="dock"></div><div class="way" hidden></div><button type="button" class="dusk" data-hud="end"></button>';
     if (!listening) {
       listening = true;
@@ -22,7 +22,8 @@ const HUD = (() => {
       const look = (e) => { const c = q('.lens canvas'), r = c.getBoundingClientRect(), t = MapView.fromMinimap(e.clientX - r.left, e.clientY - r.top, r.width, r.height); MapView.centre(t.x, t.y); };
       box.addEventListener('pointerdown', (e) => { if (e.target.closest('.lens')) { e.target.setPointerCapture(e.pointerId); look(e); } });
       box.addEventListener('pointermove', (e) => { if (e.buttons && e.target.closest('.lens')) look(e); });
-      GameEvents.on('planNews', (n) => news(tr(n.text, UiParts.trParams(n.params))));
+      GameEvents.on('planNews', (n) => { if (box && !box.hidden && !Play.hear(n)) UI.news(UiParts.news(n)); });
+      GameEvents.on('line', () => { if (box && !box.hidden) Guide.show(); });
       GameEvents.on('window', () => { if (box && !box.hidden) Guide.show(); });
     }
     refresh();
@@ -36,7 +37,7 @@ const HUD = (() => {
     if (k === 'skip') { Play.skipDay(); return; }
     if (k === 'hintOff') { Guide.close(); return; }
     if (k === 'hintsOff') { Guide.off(); return; }
-    if (k === 'news') { b.closest('.news').hidden = true; return; }
+    if (k === 'hintShow') { Guide.point(); return; }
     if (k === 'menu') { UI.open('pause'); return; }
     if (Play.busy) return;
     if (k === 'income') UI.open('income');
@@ -78,15 +79,20 @@ const HUD = (() => {
     }).join('') + Play.home().map((c) => {
       const b = !c.builtToday && CastleAdvice.build(c);
       return '<button type="button" class="keep' + (b ? ' can' : '') + '" data-hud="castle" data-id="' + c.id + '" aria-label="' + esc(tr(c.name) + (b ? ': ' + tr('can build') : '')) + '">' + I('build') + '<span>' + esc(tr(c.name)) + (b ? '<small>' + esc(tr('can build')) + '</small>' : '') + '</span></button>';
-    }).join('') + (plans ? '<button type="button" class="keep plans" data-hud="plans">' + I('plan') + '<span>' + esc(tr('His plans')) + '<small>' + plans + '</small></span></button>' : '');
+    }).join('') + (plans ? '<button type="button" class="keep plans" data-hud="plans">' + I('plan') + '<span>' + esc(tr('Plans of the Regent')) + '<small>' + plans + '</small></span></button>' : '');
     UiParts.paint(q('.dock'));
   }
 
   // the chosen way: where to, how long, who stands there
   function card() {
     const w = Play.way, el = q('.way'), h = Play.hero();
+    if (Play.aim && !Play.busy) {
+      el.hidden = false;
+      el.innerHTML = '<div><b>' + esc(tr(SPELLS[Play.aim].name)) + '</b><p>' + esc(tr('Choose the place on the map, up to {n} tiles away.', { n: Math.floor(MapSpells.reach(h)) })) + '</p></div><button type="button" class="round" data-hud="drop" aria-label="' + esc(tr('Not now')) + '">' + I('close') + '</button>';
+      apart(false); return;
+    }
     el.hidden = !w || !!Play.busy;
-    if (el.hidden) return;
+    if (el.hidden) { apart(false); return; }
     const c = G.castles.find((k) => k.x === w.x && k.y === w.y), o = World.objectAt(w.x, w.y, h.l), foe = w.ends === 'fight' ? UiThing.foe(h, w) : null;
     const other = Play.mine().find((k) => k !== h && k.x === w.x && k.y === w.y), thing = foe || c || o;
     const name = foe ? UiThing.name(foe) : other ? UiParts.name(other) : thing ? UiThing.name(thing) : tr('Walk there');
@@ -94,6 +100,18 @@ const HUD = (() => {
     el.innerHTML = '<div><b>' + esc(name) + '</b><small>' + I('oil') + esc(time) + '</small>' + (foe ? '<p>' + UiThing.odds(h, foe) + '</p>' : thing ? '<p>' + esc(UiThing.what(thing, h)) + '</p>' : '') + '</div>' +
       (other ? '<button type="button" class="btn" data-hud="choose" data-id="' + other.id + '">' + esc(tr('Choose')) + '</button>' : c && c.side === 'you' ? '<button type="button" class="btn" data-hud="enter" data-id="' + c.id + '">' + esc(tr('Look in')) + '</button>' : '') +
       '<button type="button" class="btn main" data-hud="go">' + esc(tr(foe ? 'Go up to them' : 'Go')) + '</button><button type="button" class="round" data-hud="drop" aria-label="' + esc(tr('Forget this way')) + '">' + I('close') + '</button>';
+    apart(true, w);
+  }
+  // neither the card nor the hint may lie over the chosen place: a second tap there means "go". The card steps up, the hint away
+  function apart(on, w) {
+    const el = q('.way'), n = q('.hint');
+    el.classList.remove('high'); n.classList.remove('away');
+    if (!on) return;
+    const [x, y] = MapView.toScreen(w.x, w.y), k = TILE * MapView.zoom, at = [[x - k * 0.7, y - k * 1.6, x + k * 0.7, y + k * 0.6]], t = Play.touched;
+    if (t) at.push([t[0] - 6, t[1] - 6, t[0] + 6, t[1] + 6]);
+    const over = (e) => { const r = e.getBoundingClientRect(); return at.some((p) => p[0] < r.right && p[2] > r.left && p[1] < r.bottom && p[3] > r.top); };
+    if (over(el)) el.classList.add('high');
+    if (el.classList.contains('high') || (!n.hidden && over(n))) n.classList.add('away');
   }
 
   // what is under the mouse: one line, the full card opens with the right button
@@ -102,14 +120,6 @@ const HUD = (() => {
     if (!t) return;
     t.hidden = !o;
     if (o) t.textContent = UiThing.name(o) + ': ' + (o.who ? tr('level {n}', { n: o.level }) : UiThing.what(o, Play.hero()));
-  }
-  function news(text) {
-    if (!box || box.hidden) return;
-    const n = q('.news');
-    n.innerHTML = '<span>' + esc(text) + '</span><button type="button" class="round" data-hud="news" aria-label="' + esc(tr('Close')) + '">' + I('close') + '</button>';
-    n.hidden = false;
-    clearTimeout(newsTimer);
-    newsTimer = setTimeout(() => { n.hidden = true; }, NEWS_MS);
   }
   function turn(yes) {
     const t = q('.turn');
@@ -130,5 +140,5 @@ const HUD = (() => {
   // called every frame by game.js: the lens follows the camera, a few times a second
   function frame(now) { if (box && !box.hidden && Play.on && now - miniAt > 160) { miniAt = now; lens(); } }
 
-  return { open, close, refresh, hover, news, frame, fold() { if (box) q('.tip').hidden = true; }, get box() { return box; } };
+  return { open, close, refresh, hover, frame, fold() { if (box) q('.tip').hidden = true; }, get box() { return box; } };
 })();

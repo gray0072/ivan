@@ -138,7 +138,7 @@ const Orders = {
   // beaten on the road before he reached the castle
   lost(h) { const p = Regent.plan(h); if (p && p.kind === 'raid' && G.orders[p.order].out === 'told') this.mark(p, p.near ? 'held' : 'met'); },
   // no way, no castle, too late: he goes home, and the player hears it
-  off(h, p) { this.mark(p, 'off'); Turn.news('{name} has changed his mind.', { name: Heroes.name(h) }); this.back(h, p); },
+  off(h, p) { this.mark(p, 'off'); Turn.news('{name} has other plans now.', { name: Heroes.name(h) }); this.back(h, p); },
   back(h, p) { const k = World.castle(p.home); Object.assign(p, { kind: 'home', target: { castle: k.id, x: k.x, y: k.y }, due: G.day + 2 }); },
   // home again: a captain like the others; the guards know him no longer
   end(h) { delete h.passes; Regent.drop(h); }

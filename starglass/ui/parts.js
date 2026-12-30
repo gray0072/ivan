@@ -10,7 +10,8 @@ const UiParts = (() => {
     close: 'M6 6l12 12M18 6 6 18', menu: 'M5 7h14M5 12h14M5 17h9', music: 'M9 17.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM9 17.500V6l10-2v11.500M19 15.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z', sound: 'M4 10v4h4l5 4V6l-5 4zM16.5 9a4 4 0 0 1 0 6M18.800 6.500a8 8 0 0 1 0 11', mute: 'M4 10v4h4l5 4V6l-5 4zM17 10l4 4M21 10l-4 4',
     oil: 'M12 3c3 4.500 5.500 7 5.500 10.500a5.500 5.500 0 0 1-11 0C6.500 10 9 7.500 12 3z', build: 'M4 20h16M6 20v-8l6-5 6 5v8M12 7V3M10 20v-5h4v5', hire: 'M9 8a3 3 0 1 0 .01 0zM3.500 20c0-4 2.500-6.500 5.500-6.500s5.500 2.500 5.500 6.500M18 7v6M15 10h6',
     go: 'M4 12h14M13 7l5 5-5 5', back: 'M20 12H6M11 7l-5 5 5 5', plan: 'M12 5c-5 0-8.500 4.500-9.500 7 1 2.500 4.500 7 9.500 7s8.500-4.500 9.500-7c-1-2.500-4.500-7-9.500-7zM12 9.500a2.500 2.500 0 1 0 .01 0z',
-    find: 'M10.500 4a6.500 6.500 0 1 0 .01 0zM15.500 15.500 21 21', tick: 'M5 12.500 10 18 19.500 6.500', hint: 'M9 18h6M10 21h4M8.500 15C6.500 13.500 6 11.500 6 10a6 6 0 0 1 12 0c0 1.500-.5 3.500-2.500 5z', full: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
+    heroes: 'M9.500 9a3 3 0 1 0 .01 0zM3.500 21c0-4 2.500-6 6-6s6 2 6 6M18.500 21V4M18.500 4c2 1 2 3.500 0 4.500', troops: 'M12 3l7 3v5.500c0 4.500-3 7.500-7 9.500-4-2-7-5-7-9.500V6zM12 7.500v8.500M8.500 11h7', market: 'M12 4v16M8 20h8M5 7h14M5 7l-2.500 6h5zM19 7l-2.500 6h5z', lens: 'M10.500 4.500a6 6 0 1 0 .01 0zM15 15l5.500 5.500M7.500 10a3 3 0 0 1 2.500-2.500',
+    find: 'M10.500 4a6.500 6.500 0 1 0 .01 0zM15.500 15.500 21 21', warn: 'M12 4 2.500 20h19zM12 10v4.500M12 17v.5', tick: 'M5 12.500 10 18 19.500 6.500', hint: 'M9 18h6M10 21h4M8.500 15C6.500 13.500 6 11.500 6 10a6 6 0 0 1 12 0c0 1.500-.5 3.500-2.500 5z', full: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
     dawn: 'M3 18h18M6.500 18a5.500 5.500 0 0 1 11 0M12 4v4M4.500 9.500l2.500 2M19.500 9.500l-2.500 2', noon: 'M12 8a4 4 0 1 0 .01 0zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2', eclipse: 'M12 4a8 8 0 1 0 .01 0zM15.500 5.500a7 7 0 0 0 0 13',
     drill: 'M5 19 17 7V4h3v3L8 19M5 15l4 4', cover: 'M12 3l7 3v5.500c0 4.500-3 7.500-7 9.500-4-2-7-5-7-9.500V6z', focus: 'M12 7a5 5 0 1 0 .01 0zM12 2v5M12 17v5M2 12h5M17 12h5', breath: 'M12 3c1 4 5 5.500 5 10a5 5 0 0 1-10 0c0-2 1-3.500 2-4.500.5 1.500 1.500 2 2 2C11 8 11 5.500 12 3z'
   };
@@ -40,9 +41,15 @@ const UiParts = (() => {
     return '<button type="button" class="btn ' + (o.cls || '') + '" data-do="' + what + '"' + data + (o.spend ? ' data-spend' : '') + (o.safe ? ' data-safe' : '') +
       (o.why ? ' aria-disabled="true" title="' + esc(o.why) + '"' : o.title ? ' title="' + esc(o.title) + '"' : '') + '>' + label + '</button>';
   }
-  const say = (r) => tr(r.why || r.say || '', trParams(r.params));
+  // `also` = one more sentence with parameters of its own { say, params }
+  const say = (r) => tr(r.why || r.say || '', trParams(r.params)) + (r.also ? ' ' + say(r.also) : '');
+  // creatures in a sentence are always many: "a band of Dusk Pages", "Home of the Paper Kites"; the tables hold "Name [many]"
+  let byName = null;
+  const many = (name) => { const s = trIn('many', name); return I18N.lang === 'en' ? s.replace(/us$/, '') + (/us$/.test(s) ? 'i' : 's') : s; };
+  function word(s) { byName = byName || new Set(Object.values(UNITS).map((u) => u.name)); return byName.has(s) ? many(s) : tr(s); }
   // names inside params are texts too
-  function trParams(p) { const o = {}; for (const k in p || {}) o[k] = typeof p[k] === 'string' ? tr(p[k]) : typeof p[k] === 'number' ? fmtNum(p[k]) : p[k]; return o; }
+  function trParams(p) { const o = {}; for (const k in p || {}) o[k] = typeof p[k] === 'string' ? word(p[k]) : typeof p[k] === 'number' ? fmtNum(p[k]) : p[k]; return o; }
+  const news = (n) => tr(n.text, trParams(n.params));
   // why not, and the way out
   function refusal(r) {
     const w = r.go && UiGo.label(r.go);
@@ -65,7 +72,7 @@ const UiParts = (() => {
   function drawUnit(cv) {
     const [c, w, h] = canvas(cv), id = cv.dataset.unit;
     if (typeof UNIT_ART === 'undefined' || !UNIT_ART[id]) { letter(c, w, h, tr(UNITS[id].name)); return; }
-    const A = UNIT_ART[id], fly = A.fly || 0, k = Math.min((h * 0.9) / A.h, (w * 0.94) / A.w);
+    const A = UNIT_ART[id], fly = A.fly || 0, k = Math.min((h * 0.9) / A.h, (w * 0.8) / A.w);      // a wide body reaches over its measure on one side
     c.translate(w / 2, h * 0.95 + fly * k);
     Art.unit(c, id, { pose: 'idle', t: 0, size: k * 100, facing: 1, side: UNITS[id].people === 'regency' ? 'regent' : 'you', bare: true });
   }
@@ -86,7 +93,7 @@ const UiParts = (() => {
     root.querySelectorAll('canvas[data-hero]').forEach(drawHero);
   }
 
-  return { name, icon, res, cost, btn, say, trParams, refusal, lamps, unit, hero, paint, canvas };
+  return { name, many, icon, res, cost, btn, say, news, trParams, refusal, lamps, unit, hero, paint, canvas };
 })();
 
 // ---- a refusal's way out: { screen, … } of sim/ → the place of the act ----

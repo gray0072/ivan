@@ -6,7 +6,7 @@
 const PHASES = {
   dawn:    { name: 'Dawn',    text: 'Movement +10 %; your side has +1 spirit' },
   noon:    { name: 'Noon',    text: 'Sight +1; shooters +10 %' },
-  eclipse: { name: 'Eclipse', text: 'Sight -2; the Regency hits 10 % harder' }
+  eclipse: { name: 'Eclipse', text: 'Sight −2; the Regency hits 10 % harder' }
 };
 const PHASE_RING = ['dawn', 'noon', 'eclipse'];
 

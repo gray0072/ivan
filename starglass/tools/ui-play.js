@@ -5,6 +5,7 @@
 // Auto), the others by the quick result. A steps file, about 5 minutes:
 //   node starglass/tools/t.js --experimental-websocket tools/cdp.js starglass/tools/ui-play.js <out-dir> --port 9344 --limit 590
 // PLAY=phone plays at 873 × 393 with taps · LEVEL=easy|medium|hard (medium) · FIGHT=quick never leads by hand
+// PLAYLANG=ru plays in Russian (the pictures of a release: map, castle, hero, plans, forecast, battle)
 // TRACE=1 prints every fight and hiring · The last line: "PLAY OK: won on day n …" or "PLAY FAIL: …".
 
 const BRAIN = `window.Brain = { skip: new Set(), day: 0,
@@ -44,7 +45,7 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
   const touch = process.env.PLAY === 'phone', level = process.env.LEVEL || 'medium', W = touch ? 873 : 1280, H = touch ? 393 : 720, t0 = Date.now();
   await (touch ? phone : desktop)(W, H);
   await page('starglass', 1500);
-  await ev(`localStorage.clear(); I18N.set('en'); UI.refresh(); window.__err = []; addEventListener('error', (e) => __err.push(e.message)); addEventListener('unhandledrejection', (e) => __err.push(String(e.reason && e.reason.stack || e.reason))); 1`);
+  await ev(`localStorage.clear(); I18N.set('${process.env.PLAYLANG || 'en'}'); UI.refresh(); window.__err = []; addEventListener('error', (e) => __err.push(e.message)); addEventListener('unhandledrejection', (e) => __err.push(String(e.reason && e.reason.stack || e.reason))); 1`);
   await ev(BRAIN);
   if (process.env.TRACE) await ev(TRACE);
   let hand = process.env.FIGHT !== 'quick', acts = 0, stuck = 0, trouble = '', day = 0;
@@ -128,6 +129,13 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
       day = d; stuck = 0;
       if (d % 7 === 1 || d < 3) log('day ' + d + ': ' + await ev(`(() => { const h = Play.mine()[0]; return (h ? 'level ' + h.level + ', power ' + Math.round(Heroes.power(h)) : 'no hero') + ', gold ' + Economy.stock('you').gold + ', workings ' + Object.values(G.objects).filter((o) => o.t === 'mine' && o.owner === 'you').length; })()`));
       if (d === 8 || d === 15) await pic('day' + d);
+      // the pictures of a release: the ground painted, no message standing
+      if ((d === 12 || d === 18 || d === 30) && await ev('!!Play.hero() && !UI.busy')) {
+        await ev('UI.hush(); { const h = Play.hero(); MapView.centre(h.x, h.y); } 1'); await sleep(5000); await pic('map' + d);
+        await press('.dock .face.on'); if (await ev(`UI.name === 'hero'`)) { await sleep(400); await pic('hero' + d); await press('.win .x'); }
+        if (await press('.dock .plans')) { await sleep(400); await pic('plans' + d); await press('.win .x'); }
+        await press('.dock .keep'); if (await ev(`UI.name === 'castle'`)) { await sleep(500); await pic('castle' + d); }
+      }
       await press('.dock .keep'); continue;
     }
     const t = await ev('Brain.next()');

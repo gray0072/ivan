@@ -83,6 +83,9 @@ const FOG_REDRAW_MS = 90;          // the fog drifts at this pace
 
 // ── the screens (session 1d) ──
 const TOAST_MS = 2600;             // a short line that needs no answer
+const TOAST_LEAST_MS = 1500;       // … when another line waits
+const TOAST_LETTER_MS = 42;        // … and longer for a long line: ms a letter
+const TOAST_WAIT = 5;              // lines that wait at most: the oldest short one goes first
 const NEWS_MS = 6500;              // a line of news over the map
 const FACE_PX = 44, FACE_CUT = 26; // a portrait: so many px of the hero's figure of the map, cut so far above the feet
 const REGENT_WALK_MS = 1100;       // his captain's walk is shown at most so long

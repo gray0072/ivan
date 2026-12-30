@@ -4,7 +4,8 @@
 // when it closes; what the game wants to say waits in a queue until the screen is free. Used by every file of ui/.
 //   UI.def(name, { title(a), html(a), on: { act(data, a, el) }, cls, must, drawn(root, a) })   a window; must = no Esc, no tap outside
 //   UI.open(name, args) → Promise(result)   now · UI.queue(name, args) → Promise   when the screen is free
-//   UI.close(result) · UI.refresh() · UI.clear() · UI.busy → is a window open · UI.toast(text) · UI.hold = true: the queue waits
+//   UI.close(result) · UI.refresh() · UI.clear() · UI.busy → is a window open · UI.hold = true: the queue waits
+//   UI.toast(text, cls) a short line, UI.news(text) a longer one with a cross: one at a time, in one place · UI.hush() · UI.speaking
 // In a window: data-do = the act of `on` (after it the window is drawn again), data-safe = what Space, Enter and Esc press,
 // data-spend = never pressed by a key.
 
@@ -42,11 +43,11 @@ const UI = (() => {
     if (defs[w.name].closed) defs[w.name].closed(w.args);
     w.done(result);
     // whoever waits for this window goes first, then the queue
-    setTimeout(next, 0);
+    setTimeout(next, 0); speak();
     GameEvents.emit('window', { name: cur ? cur.name : null });
   }
   // everything away (a new game, back to the start); the waiting ones get no answer
-  function clear() { queue.length = 0; under.length = 0; cur = null; root().innerHTML = ''; }
+  function clear() { queue.length = 0; under.length = 0; cur = null; root().innerHTML = ''; setTimeout(speak, 0); }
   function keep() { root().querySelectorAll('[data-scroll]').forEach((n) => { cur.scroll[n.dataset.scroll] = n.scrollTop; }); }
 
   function draw(first) {
@@ -63,7 +64,7 @@ const UI = (() => {
     if (first) win.focus({ preventScroll: true });
     const flash = win.querySelector('.flash');
     if (flash) flash.scrollIntoView({ block: 'nearest' });
-    if (first) GameEvents.emit('window', { name });
+    if (first) { if (line && line.cls === 'news') { lines.unshift(line); quiet(); } GameEvents.emit('window', { name }); }
   }
 
   function act(el) {
@@ -77,6 +78,7 @@ const UI = (() => {
 
   function listen() {
     let downOn = null;
+    document.getElementById('toasts').addEventListener('click', (e) => { if (e.target.closest('button')) { quiet(); speak(); } });
     root().addEventListener('pointerdown', (e) => { downOn = e.target; });
     root().addEventListener('click', (e) => {
       if (!cur) return;
@@ -99,22 +101,54 @@ const UI = (() => {
   }
   function safe() { const s = root().querySelector('[data-safe]'); if (s) s.click(); }
 
-  // ---- short lines that need no answer: at most three, the same one is counted ----
-  function toast(text, cls = '') {
-    const box = document.getElementById('toasts');
-    if (!box || !text) return;
-    GameEvents.emit('toast', { kind: cls });
-    const same = [...box.children].find((n) => n.dataset.text === text);
-    if (same) { same.dataset.n = +same.dataset.n + 1; same.textContent = text + ' ×' + same.dataset.n; return; }
-    while (box.children.length >= 3) box.firstChild.remove();
-    const n = document.createElement('div');
-    n.className = 'toast ' + cls; n.dataset.text = text; n.dataset.n = 1; n.textContent = text;
-    box.append(n);
-    setTimeout(() => n.classList.add('gone'), TOAST_MS);
-    setTimeout(() => n.remove(), TOAST_MS + 400);
+  // ---- lines that need no answer: one at a time, always in the same place ----
+  // A refusal answers a tap: it comes at once and takes the place of what stands there. Everything else waits its turn; news
+  // waits until no window is open and nobody walks. While a line stands, the hint of ui/guide.js is away ('line' tells it).
+  const lines = [];
+  let line = null, timer = 0;
+  function toast(text, cls = '') { if (text) put({ text, cls, n: 1 }); }
+  function news(text) { if (text) put({ text, cls: 'news', n: 1 }); }
+  function put(l) {
+    const same = [line, ...lines].find((k) => k && k.text === l.text && k.cls === l.cls);
+    if (same) { same.n++; if (same === line) { write(); wait(); } return; }
+    if (l.cls === 'no') { lines.unshift(l); if (line) { if (line.cls === 'news') lines.push(line); quiet(); } }
+    else lines.push(l);
+    while (lines.length > TOAST_WAIT) { const i = lines.findIndex((k) => k.cls !== 'news'); lines.splice(Math.max(0, i), 1); }
+    if (line) wait(); else speak();
   }
+  function speak() {
+    if (line) return;
+    const i = lines.findIndex((k) => k.cls !== 'news' || (!cur && !hold));
+    if (i < 0) return;
+    line = lines.splice(i, 1)[0];
+    line.at = performance.now();
+    write(); wait();
+    GameEvents.emit('toast', { kind: line.cls });
+    GameEvents.emit('line', { on: true });
+  }
+  function write() {
+    const box = document.getElementById('toasts'), n = document.createElement('div');
+    if (!box) return;
+    n.className = 'toast ' + line.cls;
+    n.innerHTML = '<span>' + esc(line.text + (line.n > 1 ? ' ×' + line.n : '')) + '</span>' + (line.cls === 'news' ? '<button type="button" class="round" aria-label="' + esc(tr('Close')) + '">' + UiParts.icon('close') + '</button>' : '');
+    box.replaceChildren(n);
+  }
+  // how long it stands: long enough to read, shorter when others wait
+  function wait() {
+    const read = Math.max(TOAST_LEAST_MS, line.text.length * TOAST_LETTER_MS), full = line.cls === 'news' ? NEWS_MS : Math.max(TOAST_MS, read);
+    clearTimeout(timer);
+    timer = setTimeout(() => { quiet(); speak(); }, Math.max(0, line.at + (lines.length ? Math.min(read, full) : full) - performance.now()) + (line.n > 1 ? TOAST_LEAST_MS : 0));
+  }
+  function quiet() {
+    clearTimeout(timer); line = null;
+    const box = document.getElementById('toasts');
+    if (box) box.replaceChildren();
+    GameEvents.emit('line', { on: false });
+  }
+  function hush() { lines.length = 0; quiet(); }
 
-  return { def, open, queue: later, close, refresh: () => draw(), clear, toast, listen, defs,
+  return { def, open, queue: later, close, refresh: () => draw(), clear, toast, news, hush, listen, defs,
+    get speaking() { return !!line || lines.some((k) => k.cls !== 'news' || (!cur && !hold)); },
     get busy() { return !!cur; }, get name() { return cur ? cur.name : null; }, get args() { return cur ? cur.args : null; }, get waiting() { return queue.length; },
-    get hold() { return hold; }, set hold(v) { hold = v; if (!v) setTimeout(next, 0); } };
+    get hold() { return hold; }, set hold(v) { hold = v; if (!v) setTimeout(() => { next(); speak(); }, 0); } };
 })();

@@ -1,0 +1,69 @@
+<div align="center">
+
+<img src="icon.svg" alt="" width="96" height="96">
+
+# Starglass
+
+[![Spela online](https://img.shields.io/badge/▶_Spela_online-gray0072.github.io%2Fivan%2Fstarglass-1b4f8a?style=for-the-badge)](https://gray0072.github.io/ivan/starglass/)
+
+*[Read in English](README.md)* · *[Читать по-русски](README_RU.md)*
+
+<img src="screenshot.png" alt="Starglass: ett snöigt land uppifrån, en hjälte med en lampa nära sitt slott, och varje dag har sin egen himmel" width="800">
+
+</div>
+
+**Någon har stannat himlen.** I tre vintrar har den stått stilla över Aftonhöjden, och Regenten vaktar skymningen som en tjänsteman sina papper. Tänd den första lampan, samla dem som vill följa den och ta hans slott.
+
+Starglass är ett **turordningsbaserat strategispel för en spelare**, i genren hjältar och slott: dagar på en karta, ett slott som växer, en armé av märkliga varelser och strider på sexkantiga rutor. Det är ett **eget spel**: världen, varelserna, namnen, bilderna, kartorna, siffrorna, texterna och musiken är gjorda för det och kommer inte från något annat spel.
+
+Du kan spela på svenska, engelska eller ryska: välj språk högst upp på startsidan.
+
+## Det här finns nu
+
+Det här är en tidig version. **Av tio planerade uppdrag går ett att spela**, från startsidan till segern: *Den första lampan*. Det räcker en kväll eller två.
+
+- Ett slott, Aftonhöjden, där byggnaderna tänds en efter en. Sju sorters varelser, och en bättre form av varje.
+- Regentens eget folk och tre sorters varelser som bor i landet.
+- Sjutton trollformler (två av dem för kartan), saker att hitta och bära, åtta hjältar att hyra.
+- Finns inte än: de andra nio uppdragen, världen under isen och de starkare trollformlerna. Slottet nämner några byggnader som öppnas i senare uppdrag.
+
+## Så startar du
+
+Öppna [index.html](index.html) i en webbläsare. Inget behöver byggas och ingen server behövs. Från webbadressen kan spelet installeras som en app, och då startar det även utan internet.
+
+## Så spelar du
+
+- **Målet:** ta Regentens slott, Stillporten, och förlora inte ditt eget.
+- **En dag:** gå med dina hjältar, bygg en sak i slottet, hyr varelser och avsluta dagen. **Oljan** i lampan är hur långt en hjälte kommer på en dag; på vägar går det åt minst.
+- **Verkstäder** (sågverket, stenbrottet, glasbruket och andra): tänd en med en hjälte, så ger den sina varor varje dag.
+- **Vakter** spärrar de bra platserna. Före varje strid ser du en **prognos** över vad den skulle kosta, och du kan alltid vända om.
+- **Himlen** är ny varje dag, och hela veckan är känd i förväg. Gryningen hjälper dig att gå, middagen hjälper skyttar, en förmörkelse hjälper Regenten.
+- **Regenten har egna planer.** Vakttorn och värdshuset avslöjar en del av dem: vem som kommer, vart och när.
+- **Var sjunde dag** kommer nya varelser till slottet.
+- **En strid** kan du leda själv eller låta avgöras på en gång. Varelser av samma sort står tillsammans i en trupp. Varje sort har sitt eget knep; håll fingret på en varelse för att läsa om det.
+- **Tips** hjälper de första dagarna. De går att stänga av, och menyn tar tillbaka dem.
+- **Sparande:** spelet sparar varje dag av sig självt, och i menyn finns platser för dina egna sparningar.
+
+## Kontroller
+
+| | Mus och tangentbord | Telefon och surfplatta |
+|---|---|---|
+| Gå | klicka på en plats, klicka igen för att gå | tryck på en plats, tryck igen för att gå |
+| Se dig omkring | dra kartan, piltangenterna eller den runda lilla kartan; hjulet zoomar | dra kartan; två fingrar zoomar |
+| Vad är det? | högerklicka | håll fingret på det |
+| Nästa hjälte, slott, avsluta dagen | **H**, **C**, **E** | knapparna |
+| Meny, stäng | **Esc** | knappen, eller ett tryck bredvid fönstret |
+
+Håll telefonen på sidan. Spelet fyller skärmen när ett uppdrag börjar, om webbläsaren tillåter det.
+
+## Svårighet
+
+Välj den på startsidan eller när ett uppdrag börjar om. Valet sparas.
+
+- **Lätt:** mer att börja med, svagare vakter och en Regent som tar det lugnt och inte anfaller före dag 21. Dag 12 kommer en kapten för att ta en avgift; det får du veta tre dagar innan. Varje drag i en strid kan ångras.
+- **Medel:** en jämn kamp. Regenten anfaller inte före dag 16. Ett drag per strid kan ångras.
+- **Svår:** lite att börja med, starkare vakter och en rik Regent som kan komma efter dag 8. Inget kan ångras.
+
+## Ljud
+
+Alla ljud och all musik skapas av spelet självt medan du spelar. **Ljud** och **Musik** slås på och av var för sig på startsidan och i menyn; valet sparas.

@@ -8,7 +8,9 @@ const HeroText = {
   BONUS: { drill: '+{n} Drill', cover: '+{n} Cover', focus: '+{n} Focus', breath: '+{n} Breath', sight: 'sees {n} tile further|sees {n} tiles further', oil: '+{n} oil a day', carry: '{n} more oil kept overnight', gold: '+{n} gold a day', xp: '{n} % more experience', spirit: '+{n} spirit in battle', ground: 'no step costs more than {n} oil' },
   bonus(id) { const b = ARTIFACTS[id].bonus; return UiThing.cap(Object.keys(b).map((k) => tr(this.BONUS[k], { n: b[k] })).join(', ')) + '.'; },
   trait(h) { const d = Heroes.data(h); return d.says ? tr(d.says, d.trait) : ''; },
-  spell(id, h) { const S = SPELLS[id]; return tr(S.text, { n: fmtNum(S.base + S.per * (h ? Heroes.stat(h, 'focus') : 1)), rounds: S.rounds }); },
+  spell(id, h) { const S = SPELLS[id]; return tr(S.text, { n: fmtNum(h ? MapSpells.power(h, id) : Math.round(S.base + S.per)), rounds: S.rounds }); },
+  // a spell of the map has its button here, grey with the reason when it cannot be cast now
+  mapSpell(id, h) { const r = MapSpells.can(h, id); return UiParts.btn(esc(tr('Cast')), 'cast', { id, cls: r.ok ? 'main' : '', spend: true, why: r.ok ? '' : UiParts.say(r) }) + (r.ok ? '' : '<p class="why">' + esc(UiParts.say(r)) + '</p>'); },
   SLOT: { head: 'Head', eyes: 'Eyes', neck: 'Neck', cloak: 'Cloak', body: 'Body', main: 'Right hand', off: 'Left hand', belt: 'Belt', ring1: 'Ring', ring2: 'Other ring', boots: 'Boots', satchel: 'Satchel' }
 };
 
@@ -24,15 +26,16 @@ UI.def('hero', {
       UiTroops.row('hero:' + h.id) + UiTroops.line(c) + '<ul class="skills">' + (HeroText.trait(h) ? '<li class="own">' + UiParts.icon('hint') + '<p>' + esc(HeroText.trait(h)) + '</p></li>' : '') +
       Object.keys(h.skills).map((s) => '<li>' + UiParts.lamps(h.skills[s]) + '<p><b>' + esc(tr(SKILLS[s].name)) + '</b> ' + esc(HeroText.skill(s, h.skills[s])) + '</p></li>').join('') + '</ul></section>';
     const worn = Object.keys(GEAR_SLOTS).filter((s) => h.gear[s]), empty = Object.keys(GEAR_SLOTS).filter((s) => !h.gear[s]);
-    const piece = (id, what, data, label) => '<li><p><b>' + esc(tr(ARTIFACTS[id].name)) + '</b> <small>' + esc(tr(RANKS[ARTIFACTS[id].rank].name)) + '</small><br>' + esc(HeroText.bonus(id)) + '</p>' + UiParts.btn(esc(tr(label)), what, { data }) + '</li>';
+    const piece = (id, what, data, label) => '<li><p><b>' + esc(tr(ARTIFACTS[id].name)) + '</b> <small>' + esc(tr(RANKS[ARTIFACTS[id].rank].name)) + '</small>' + esc(HeroText.bonus(id)) + '</p>' + UiParts.btn(esc(tr(label)), what, { data }) + '</li>';
     const gear = '<section>' + (h.bag.length ? '<h3>' + esc(tr('In the bag')) + '</h3><ul class="list">' + h.bag.map((id) => piece(id, 'wear', { id }, 'Put on')).join('') + '</ul>' : '') + (worn.length ? '<h3>' + esc(tr('Worn')) + '</h3><ul class="list">' + worn.map((s) => piece(h.gear[s], 'off', { slot: s }, 'Take off')).join('') + '</ul>' : '<p>' + esc(tr('No gear yet. Look for it on the map: guarded pieces are the best.')) + '</p>') +
       '<p class="muted">' + esc(tr('Free places: {list}', { list: empty.map((s) => tr(HeroText.SLOT[s])).join(', ') })) + '</p></section>';
-    const spells = '<section>' + (h.spells.length ? '<ul class="list">' + h.spells.map((s) => '<li><p><b>' + esc(tr(SPELLS[s].name)) + '</b> <small>' + esc(tr('{n} glow', { n: SPELLS[s].glow })) + '</small><br>' + esc(HeroText.spell(s, h)) + '</p></li>').join('') + '</ul>' : '<p>' + esc(tr('No spells yet. A shrine on the map or a Reading Room in the castle teaches them.')) + '</p>') + '</section>';
+    const spells = '<section>' + (h.spells.length ? '<ul class="list">' + h.spells.map((s) => '<li><p><b>' + esc(tr(SPELLS[s].name)) + '</b> <small>' + esc(tr('{n} glow', { n: SPELLS[s].map ? MapSpells.cost(h, s) : SPELLS[s].glow })) + '</small>' + esc(HeroText.spell(s, h)) + '</p>' + (SPELLS[s].map ? HeroText.mapSpell(s, h) : '') + '</li>').join('') + '</ul>' : '<p>' + esc(tr('No spells yet. A shrine on the map or a Reading Room in the castle teaches them.')) + '</p>') + '</section>';
     return '<div class="cols">' + side + '<div class="scroll" data-scroll="' + tab + '">' + level + { army, gear, spells }[tab] + '</div></div>';
   },
   on: { ...UiTroops.on,
     tab(d, a) { a.tab = d.id; },
     level(d, a) { UI.open('level', { hero: a.hero }); return false; },
+    cast(d, a) { UI.close(); setTimeout(() => Play.cast(a.hero, d.id), 0); return false; },
     wear(d, a) { const r = Heroes.wear(World.hero(a.hero), d.id); if (!r.ok) UI.toast(UiParts.say(r), 'no'); },
     off(d, a) { const r = Heroes.takeOff(World.hero(a.hero), d.slot); if (!r.ok) UI.toast(UiParts.say(r), 'no'); }
   },

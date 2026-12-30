@@ -40,7 +40,7 @@ const Play = (() => {
 
   // ---- begin and leave ----
   function enter(first) {
-    on = true; busy = null; sel = null; way = null; view = []; result = null; asked.clear();
+    on = true; busy = null; sel = null; way = null; aim = null; view = []; result = null; asked.clear();
     UI.clear(); UI.hold = false;
     document.body.classList.add('playing');
     MapView.open({ canvas: document.getElementById('map'), build: World.build, l: 0, things: lookOf(), heroes: people(), seen: fogOf(),
@@ -55,7 +55,7 @@ const Play = (() => {
   }
   function start(o) { Turn.newGame({ ...o, seed: o.seed || 1 + Math.floor(Math.random() * 1e6) }); Save.write('week'); Save.write('day'); enter(true); }
   function load(slot) { const r = Save.read(slot); if (r.ok) enter(false); return r; }
-  function leave() { if (!on) return; on = false; UI.clear(); UI.hold = false; HUD.close(); Guide.stop(); MapView.close(); document.body.classList.remove('playing'); StartScreen.open(); }
+  function leave() { if (!on) return; on = false; UI.clear(); UI.hush(); UI.hold = false; HUD.close(); Guide.stop(); MapView.close(); document.body.classList.remove('playing'); StartScreen.open(); }
 
   // the farthest zoom still covers the screen: a small map shows no empty rim
   function fit(e) {
@@ -68,7 +68,7 @@ const Play = (() => {
   function select(id, look) {
     const h = World.hero(id);
     if (!h || h.side !== 'you') return;
-    sel = id; way = null;
+    sel = id; way = null; aim = null;
     MapView.trail(null); MapView.ring(null);
     if (look) MapView.centre(h.x, h.y, true);
     if (h.path) plan(h.path.x, h.path.y, true);
@@ -87,6 +87,7 @@ const Play = (() => {
       return false;
     }
     const last = p.steps[p.steps.length - 1];
+    if (!quiet && p.shut) closed(p.shut);
     way = { ...p, x, y, at: last };
     h.path = { x, y };
     MapView.trail(stepsFrom(h, p.steps));
@@ -94,7 +95,31 @@ const Play = (() => {
     HUD.refresh();
     return true;
   }
-  function drop() { way = null; if (hero()) hero().path = null; MapView.trail(null); MapView.ring(null); HUD.refresh(); }
+  // the way meets ground that is closed on the day he would come there (Path.find: shut)
+  function closed(s) { UI.toast(tr('The ice will not hold on day {day}.', { day: s.day }), 'no'); }
+  // the way to a place somebody spoke of, with the hero and the place on the screen
+  function show(o) {
+    const h = hero();
+    touched = null;
+    if (!h) { MapView.centre(o.x, o.y, true); return; }
+    MapView.centre((h.x + o.x) / 2, (h.y + o.y) / 2);
+    plan(o.x, o.y);
+  }
+  // a spell of the map (sim/spells/mapspells.js): the Beacon works at once, the lamp asks where it should float (`aim`)
+  let aim = null;
+  function cast(heroId, id) {
+    if (!canAct()) return;
+    if (sel !== heroId) select(heroId);
+    if (id === 'guidingLamp') { drop(); aim = id; HUD.refresh(); return; }
+    done(MapSpells.cast(hero(), id));
+  }
+  function done(r) {
+    UI.toast(UiParts.say(r), r.ok ? 'good' : 'no');
+    if (!r.ok) return;
+    aim = null; drop(); sync();
+    MapView.centre(r.x, r.y, true);
+  }
+  function drop() { aim = null; way = null; if (hero()) hero().path = null; MapView.trail(null); MapView.ring(null); HUD.refresh(); }
 
   // the ground under the last touch: a tall figure also covers the land behind it
   let touched = null;
@@ -109,6 +134,7 @@ const Play = (() => {
     if (busy) { if (busy === 'regent') skipDay(); return; }
     if (G.over) return;
     HUD.fold();
+    if (aim) { done(MapSpells.cast(hero(), aim, { x: hit.x, y: hit.y })); return; }
     if (hit.kind === 'hero' && hit.id === sel) hit = behind(hero()) || hit;
     const h = hero(), own = hit.kind === 'hero' && World.hero(hit.id) && World.hero(hit.id).side === 'you' ? World.hero(hit.id) : null;
     if (own && (!h || own === h)) { if (!h) select(own.id); else UI.open('hero', { hero: own.id }).then(sync); return; }
@@ -234,9 +260,9 @@ const Play = (() => {
         if (!World.rule(o).worth || o.owner === 'you' || used || !Fog.knows('you', o) || (o.t === 'dwelling' && !o.pool) || (o.t === 'shrine' && h.spells.includes(o.spell))) continue;
         if (Fights.guarded(h, o) && Heroes.power(h) < Fights.guess(h, o) * 1.1) continue;
         const v = near(o);
-        if (v <= h.oil && (!best || v < best.oil)) best = { name: UiThing.name(o), oil: v };
+        if (v <= h.oil && (!best || v < best.oil)) best = { name: UiThing.name(o), oil: v, x: o.x, y: o.y };
       }
-      if (best) list.push({ hero: h.id, text: best.name ? tr('{hero} has {n} oil left; near by: {name}.', { hero: UiParts.name(h), n: Math.floor(h.oil), name: best.name }) : tr('{hero} has {n} oil left and is on the way.', { hero: UiParts.name(h), n: Math.floor(h.oil) }) });
+      if (best) list.push({ hero: h.id, x: best.x, y: best.y, text: best.name ? tr('{hero} has {n} oil left; near by: {name}.', { hero: UiParts.name(h), n: Math.floor(h.oil), name: best.name }) : tr('{hero} has {n} oil left and is on the way.', { hero: UiParts.name(h), n: Math.floor(h.oil) }) });
     }
     for (const c of home()) { const b = !c.builtToday && CastleAdvice.build(c); if (b) list.push({ castle: c.id, text: tr('{castle} can build today: {name}.', { castle: tr(c.name), name: tr(BUILDINGS[b].name) }) }); }
     return list;
@@ -247,17 +273,22 @@ const Play = (() => {
       const list = todo();
       if (list.length) {
         const a = await UI.open('evening', { list });
-        if (a !== 'end') { const it = list[+a]; if (it) { if (it.hero) select(it.hero, true); else openCastle(it.castle, { tab: 'build' }); } return; }
+        if (a !== 'end') { const it = list[+a]; if (it) { if (it.hero) { select(it.hero, true); if (it.x !== undefined) show(it); } else openCastle(it.castle, { tab: 'build' }); } return; }
         if (!canAct()) return;
       }
     }
     await regentTurn();
   }
   function skipDay() { skip = true; }
+  // what is told while the Regent moves waits for the morning: one line over the map, or a window when there is more
+  let heard = [], taken = [];
+  function hear(n) { if (busy !== 'regent') return false; heard.push(n); return true; }
+  GameEvents.on('captured', (e) => { if (busy === 'regent' && e.t === 'castle' && e.from === 'you') taken.push(e.id); });
   const breath = () => new Promise((r) => { let done = false; const f = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(f); setTimeout(f, 50); });
 
   async function regentTurn() {
-    busy = 'regent'; skip = false; UI.hold = true;
+    aim = null;
+    busy = 'regent'; skip = false; UI.hold = true; heard = []; taken = [];
     MapView.trail(null); MapView.ring(null); way = null;
     HUD.refresh();
     GameEvents.emit('hisTurn');
@@ -299,9 +330,14 @@ const Play = (() => {
     people(); MapView.update({ heroes: view });
   }
   function dawn(e) {
-    const got = (e && e.income) || {};
+    const got = (e && e.income) || {}, gains = RESOURCES.filter((r) => got[r]).map((r) => tr('+{n} {res}', { n: fmtNum(got[r]), res: tr(RES[r].name) })).join(', ');
+    // a castle taken in the night and taken back the same night is only a line of the news
+    const lost = taken.filter((id) => World.castle(id).side !== 'you');
+    if (lost.length) UI.queue('lostCastle', { castle: lost[lost.length - 1], news: heard }).then((a) => { if (a === 'show') { const c = World.castle(lost[lost.length - 1]); show(c); } });
+    else if (heard.length > 1) UI.queue('news', { news: heard });
+    else if (heard.length) UI.news(UiParts.news(heard[0]));
     if ((G.day - 1) % WEEK === 0) UI.queue('week', { income: got }).then(sync);
-    else UI.toast(tr('Day {day}.', { day: G.day }) + ' ' + RESOURCES.filter((r) => got[r]).map((r) => '+' + fmtNum(got[r]) + ' ' + tr(RES[r].name)).join(', '), 'good');
+    else UI.toast(gains ? tr('Day {day}.', { day: G.day }) + ' ' + gains : tr('Day {n}', { n: G.day }), gains ? 'good' : '');
   }
   // the mission is over: the last window
   function ending() {
@@ -320,6 +356,6 @@ const Play = (() => {
     MapView.ring({ x: list[0].x, y: list[0].y, thing: lookOf().find((o) => o.id === list[0].id) });
   }
 
-  return { start, load, leave, fit, select, tap, info, plan, drop, go, endDay, skipDay, sync, todo, visited, openCastle, levels, ending, findMine, mine, home, hero, canAct,
-    get on() { return on; }, get busy() { return busy; }, get way() { return way; }, get sel() { return sel; } };
+  return { start, load, leave, fit, select, tap, info, plan, show, cast, drop, go, endDay, skipDay, hear, sync, todo, visited, openCastle, levels, ending, findMine, mine, home, hero, canAct,
+    get on() { return on; }, get busy() { return busy; }, get way() { return way; }, get aim() { return aim; }, get sel() { return sel; }, get touched() { return touched; } };
 })();

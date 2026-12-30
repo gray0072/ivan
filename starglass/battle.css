@@ -29,6 +29,8 @@
 #battle .panel p { margin: 6px 0; }
 #battle .panel .foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
 #battle .panel .foot button { min-width: 120px; }
+#battle .panel.book { display: flex; flex-direction: column; overflow: hidden; } #battle .panel.book .spells { flex: 1 1 auto; min-height: 0; grid-auto-rows: max-content; align-content: start; overflow-y: auto; margin-right: -8px; padding: 1px 8px 1px 1px; } #battle .panel.book .foot, #battle .panel.book h2 { flex: none; }
+body:has(#battle:not([hidden])) #toasts { visibility: hidden; }   /* the battle has a line of its own */
 #battle .spells { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #battle .spells button { text-align: left; padding: 8px 12px 8px 14px; border-left: 4px solid var(--school, var(--brass)); }
 #battle .spells .top { display: flex; justify-content: space-between; font-weight: 600; }

@@ -18,7 +18,7 @@ const StartScreen = {
   // it stays behind the briefing and the other windows until a mission is on
   scene() {
     let cv = document.getElementById('backdrop');
-    if (!cv) { cv = document.createElement('canvas'); cv.id = 'backdrop'; document.body.prepend(cv); addEventListener('resize', () => { if (!Play.on) this.paint(cv); }); }
+    if (!cv) { cv = document.createElement('canvas'); cv.id = 'backdrop'; document.body.prepend(cv); addEventListener('resize', () => { if (!Play.on) this.paint(document.getElementById('backdrop')); }); }
     this.paint(cv);
   },
   // the plateau with its lamps lit

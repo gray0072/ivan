@@ -3,6 +3,7 @@
 // Starglass — every screen by real taps, at 1280 × 720 (mouse) and 873 × 393 (a phone lying down): opens it, measures it, takes
 // a picture. Reports overlapping buttons, cut text, targets under 40 px, text off the screen, undefined and NaN. A steps file:
 //   node starglass/tools/t.js --experimental-websocket tools/cdp.js starglass/tools/ui-tour.js <out-dir> --port 9344 --limit 240
+// Which languages: TOUR=en,ru,sv (en when it is not given); in Russian every Latin word left on a screen is a fault.
 // The last line is "TOUR OK" or "TOUR: n faults". Only the rare windows (a meeting, a level, the end) are set up by a script.
 
 const AUDIT = `(() => {
@@ -21,20 +22,23 @@ const AUDIT = `(() => {
     if (!el.closest('.foot')) seen.push([el, c]);
   }
   for (let i = 0; i < seen.length; i++) for (let j = i + 1; j < seen.length; j++) { const [a, p] = seen[i], [b, q] = seen[j]; if (a.contains(b) || b.contains(a)) continue; const w = Math.min(p.r, q.r) - Math.max(p.l, q.l), h = Math.min(p.b, q.b) - Math.max(p.t, q.t); if (w > 2 && h > 2) bad.push('overlap: ' + label(a) + ' / ' + label(b)); }
-  if (top.id === 'hud') { const parts = [...top.querySelectorAll('.stores, .sky, .hint, .way, .news, .turn, .lens, .dock, .dusk, .round[data-hud=menu]')].filter((e) => e.offsetWidth && !e.hidden); for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) { const a = parts[i].getBoundingClientRect(), b = parts[j].getBoundingClientRect(); if (parts[i].contains(parts[j]) || parts[j].contains(parts[i])) continue; if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) bad.push('overlap: .' + parts[i].className + ' / .' + parts[j].className); } }
+  if (top.id === 'hud') { const parts = [...top.querySelectorAll('.stores, .sky, .hint, .way, .turn, .lens, .dock, .dusk, .round[data-hud=menu]')].filter((e) => e.offsetWidth && !e.hidden); for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) { const a = parts[i].getBoundingClientRect(), b = parts[j].getBoundingClientRect(); if (parts[i].contains(parts[j]) || parts[j].contains(parts[i])) continue; if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) bad.push('overlap: .' + parts[i].className + ' / .' + parts[j].className); } }
   for (const el of top.querySelectorAll('*')) { const o = getComputedStyle(el); if (o.overflow === 'hidden' && el.scrollWidth > el.clientWidth + 2 && el.textContent.trim() && el !== top) bad.push('cut text: ' + label(el)); }
+  const say = document.querySelector('#toasts .toast');
+  if (say) { const a = say.getBoundingClientRect(); if (a.left < 0 || a.right > W || a.top < 0 || a.bottom > H) bad.push('the message is off the screen'); for (const el of top.id === 'hud' ? top.querySelectorAll('.stores, .sky, .hint, .way, .turn, .lens, .dock, .dusk, .round[data-hud=menu]') : top.querySelectorAll('button, input')) { if (!el.offsetWidth || el.hidden) continue; const b = clip(el); if (Math.min(a.right, b.r) - Math.max(a.left, b.l) > 2 && Math.min(a.bottom, b.b) - Math.max(a.top, b.t) > 2) bad.push('the message "' + label(say) + '" covers ' + label(el)); } }
+  if (I18N.lang === 'ru') { const w = (top.innerText + ' ' + (say ? say.innerText : '')).replace(/Starglass|English|Svenska|\\b(EN|RU|SV|Esc|E|H|C)\\b/g, '').match(/[A-Za-z][A-Za-z ]+/); if (w) bad.push('not in Russian: ' + w[0]); }
   const wide = top.querySelector('.body'); if (wide && wide.scrollWidth > wide.clientWidth + 2) bad.push('wider than its window');
   const t = top.innerText; for (const w of ['undefined', 'NaN', '[object', 'Infinity']) if (t.includes(w)) bad.push('says ' + w);
   if (/\\{\\w+\\}/.test(t)) bad.push('open parameter');
   return bad;
 })()`;
 
-async function tour(api, tag, W, H, touch) {
+async function tour(api, tag, W, H, touch, lang) {
   const { page, desktop, phone, ev, shot, tap, click, sleep, log, send } = api, faults = [];
   const fault = (s) => { faults.push(tag + ' ' + s); log('  FAULT ' + tag + ' ' + s); };
   await (touch ? phone : desktop)(W, H);
   await page('starglass', 1200);
-  await ev(`localStorage.clear(); I18N.set('en'); Settings.load(); UI.refresh(); 1`);
+  await ev(`localStorage.clear(); I18N.set('${lang}'); Settings.load(); UI.refresh(); 1`);
   await sleep(200);
   const hit = async (x, y) => { await (touch ? tap(x, y) : click(x, y)); await sleep(140); };
   // the middle of the element, when it is really what a finger would reach
@@ -106,10 +110,14 @@ async function tour(api, tag, W, H, touch) {
   await set('meet', `const c = Play.home()[0]; Economy.give('you', { gold: 9000 }); let b = Play.mine()[1]; if (!b) { c.guest = null; Castles.hireHero(c, G.tavern.offer[0]); b = Play.mine()[1]; } UI.open('meet', { a: Play.mine()[0].id, b: b.id })`);
   await set('plans', `UI.open('plans')`);
   await set('week', `UI.open('week', { income: { gold: 900, timber: 2, stone: 2 } })`);
+  const told = `[{ kind: 'regent', text: '{name} will call at {place} for a fee: {days} day. Leave troops in the castle and build a wall.|{name} will call at {place} for a fee: {days} days. Leave troops in the castle and build a wall.', params: { name: 'Captain Hedda Crane', place: 'Vesper Height', days: 3 } }, { kind: 'loss', text: '{name} has taken the {place} from you.', params: { name: 'Captain Hedda Crane', place: 'Sawmill' } }, { kind: 'loss', text: '{name} has taken {place}.', params: { name: 'Captain Hedda Crane', place: 'Vesper Height' } }]`;
+  await set('news', `UI.open('news', { news: ${told} })`);
+  await set('lost-castle', `UI.open('lostCastle', { castle: Play.home()[0].id, news: ${told}.slice(2) })`);
   await set('won', `UI.open('over', { result: { over: 'won', day: 26, lost: 3400, fights: 9, lamps: 2, cheated: false } })`);
   await set('lost', `UI.open('over', { result: { over: 'lost', day: 26, lost: 3400, fights: 9, lamps: 0, cheated: false } })`);
   await set('sure', `UI.open('sure', { text: 'The mission begins again on day 1. The automatic saves of this game are written over.', yes: 'Begin again' })`);
   for (const t of ['market', 'dial', 'lens', 'hire', 'build']) await set('full-' + t, `const c = Play.home()[0]; for (const b in BUILDINGS) if (b !== 'home7b') c.built[b] = true; c.builtToday = false; if (!c.lens || !c.lens.length) c.lens = Object.keys(BLESSINGS).slice(0, 3); UI.open('castle', { castle: c.id, tab: '${t}', want: 'glass', from: 'gold' })`);
+  await set('all-built', `const c = Play.home()[0]; for (const b in BUILDINGS) c.built[b] = true; UI.open('castle', { castle: c.id, tab: 'build' })`);
   // back to the title: the game of yesterday is offered
   await ev('UI.clear(); Save.write("day"); Play.leave(); 1'); await sleep(300); await look('title-again');
   await press('[data-do="last"]'); await sleep(600); if (!await ev('Play.on')) fault('Continue does not load');
@@ -117,6 +125,9 @@ async function tour(api, tag, W, H, touch) {
 }
 
 module.exports = async (api) => {
-  const all = [...await tour(api, 'd', 1280, 720, false), ...await tour(api, 'p', 873, 393, true)];
+  const all = [], langs = (process.env.TOUR || 'en').split(',');
+  // the mouse first in every language: once a phone was emulated, this Chrome no longer answers a mouse click
+  for (const lang of langs) all.push(...await tour(api, lang + '-d', 1280, 720, false, lang));
+  for (const lang of langs) all.push(...await tour(api, lang + '-p', 873, 393, true, lang));
   api.log(all.length ? 'TOUR: ' + all.length + ' faults' : 'TOUR OK');
 };

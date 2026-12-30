@@ -29,9 +29,18 @@ const Game = {
     if (e.code === 'KeyH') { const ids = Play.mine().map((h) => h.id); if (ids.length) Play.select(ids[(ids.indexOf(Play.sel) + 1) % ids.length], true); }
     else if (e.code === 'KeyC') { const c = Play.home()[0]; if (c) Play.openCastle(c.id); }
     else if (e.code === 'KeyE') Play.endDay();
-    else if (e.key === 'Escape') { if (Play.way) Play.drop(); else UI.open('pause'); }
+    else if (e.key === 'Escape') { if (Play.way || Play.aim) Play.drop(); else UI.open('pause'); }
     else return;
     e.preventDefault();
+  },
+  // the page is seen again: a phone may have emptied the canvases of a hidden page (docs/mobile.md). The map and the battle look
+  // after their own; the windows, the small map and the picture behind the title are painted again here
+  back() {
+    if (document.hidden) return;
+    const old = document.getElementById('backdrop');
+    if (old && !Play.on) { const n = old.cloneNode(false); old.replaceWith(n); StartScreen.paint(n); }
+    if (Play.on) HUD.refresh();
+    if (UI.busy) UI.refresh();
   },
   frame(now) { HUD.frame(now); requestAnimationFrame(Game.frame); }
 };
@@ -45,6 +54,8 @@ addEventListener('keydown', Game.key);
 // after the map has moved its own camera: the zoom stops where the map would no longer cover the screen
 for (const type of ['wheel', 'pointermove', 'resize']) addEventListener(type, (e) => Play.fit(e), { passive: true });
 addEventListener('resize', () => { if (UI.busy) UI.refresh(); });
+document.addEventListener('visibilitychange', Game.back);
+addEventListener('pageshow', (e) => { if (e.persisted) Game.back(); });
 AppUpdate.watch(() => !Play.on);
 StartScreen.open();
 requestAnimationFrame(Game.frame);

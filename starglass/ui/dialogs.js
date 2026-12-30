@@ -10,8 +10,8 @@ const UiThing = {
     if (o.who) return UiParts.name(o);
     if (o.t === 'mine') return tr(RES[o.res].working);
     if (o.t === 'pile') return tr(RES[o.res].name);
-    if (o.t === 'guards') { const v = Fights.look(Play.hero(), o); return tr('{word}: {name}', { word: this.cap(tr(v.word)), name: tr(UNITS[v.units[0]].name) }); }
-    if (o.t === 'dwelling') return tr('Home of the {name}', { name: tr(UNITS[o.unit].name) });
+    if (o.t === 'guards') { const v = Fights.look(Play.hero(), o); return tr('{word}: {name}', { word: this.cap(tr(v.word)), name: UiParts.many(UNITS[v.units[0]].name) }); }
+    if (o.t === 'dwelling') return tr('Home of the {name}', { name: UiParts.many(UNITS[o.unit].name) });
     if (o.t === 'artifact') return tr(ARTIFACTS[o.artifact].name);
     return tr(OBJECT_RULES[o.t] ? OBJECT_RULES[o.t].name : 'Place');
   },
@@ -20,7 +20,7 @@ const UiThing = {
     const used = h && o.by && (o.by.includes ? o.by.includes(h.id) || o.by.includes('you') : o.by[h.id] === G.day);
     if (o.garrison) return o.side === 'you' ? tr('Your castle: {n} gold a day.', { n: fmtNum(Castles.gold(o)) }) : tr('A castle of the Regent. Take it to win.');
     if (o.who) return o.side === 'you' ? tr('Your hero, level {n}.', { n: o.level }) : tr('A captain of the Regent, level {n}.', { n: o.level });
-    if (o.guard && !Army.isEmpty(o.guard) && o.owner !== 'you' && o.t !== 'guards') return tr('Guarded by {word}: {name}.', { word: tr(Fights.look(h, o).word), name: tr(UNITS[o.guard.find(Boolean).u].name) });
+    if (o.guard && !Army.isEmpty(o.guard) && o.owner !== 'you' && o.t !== 'guards') return tr('Guarded by {word}: {name}.', { word: tr(Fights.look(h, o).word), name: UiParts.many(UNITS[o.guard.find(Boolean).u].name) });
     if (o.t === 'mine') return o.owner === 'you' ? tr('Yours: {n} {res} a day.', { n: Economy.mineGives(o), res: tr(RES[o.res].name) }) : tr('Light it: {n} {res} a day.', { n: RES[o.res].mine, res: tr(RES[o.res].name) });
     if (o.t === 'pile') return tr('{n} to pick up.', { n: fmtNum(o.n) });
     if (o.t === 'dwelling') return o.pool ? tr('{n} are ready to join for gold.', { n: o.pool }) : tr('Nobody is free this week.');
@@ -123,6 +123,26 @@ UI.def('evening', {
       '<div class="foot">' + UiParts.btn(esc(tr('End the day')), 'close', { data: { result: 'end' } }) + UiParts.btn(esc(tr('Not yet')), 'close', { safe: true, cls: 'main' }) + '</div>';
   }
 });
+// ---- the morning: what happened in the night (ui/play.js › dawn) ----
+const newsList = (list) => '<ul class="list">' + list.map((n) => '<li>' + UiParts.icon(n.kind === 'loss' ? 'warn' : 'plan') + '<p>' + esc(UiParts.news(n)) + '</p></li>').join('') + '</ul>';
+UI.def('news', {
+  title: () => tr('What happened'), cls: 'small',
+  html: (a) => newsList(a.news) + '<div class="foot">' + UiParts.btn(esc(tr('Continue')), 'close', { safe: true, cls: 'main' }) + '</div>'
+});
+// a castle is lost: how long the game goes on without one, and what can be done
+UI.def('lostCastle', {
+  title: (a) => tr('{name} is taken', { name: tr(World.castle(a.castle).name) }), cls: 'small',
+  html(a) {
+    const left = LOST_DAYS - G.homeless, own = Play.home(), h = Play.mine();
+    const todo = [own.length ? tr('You still hold {name}. Hire troops there and take the other one back.', { name: tr(own[0].name) }) : tr('Win a castle back in {n} day, or the mission is lost.|Win a castle back in {n} days, or the mission is lost.', { n: left }),
+      h.length ? tr('Send a hero to its gate: before a storm you see how strong they are.') : tr('Hire a hero in the castle first.'),
+      tr('The dwellings of the land still have creatures for gold.')];
+    // the line about the days is said above in larger words
+    const rest = a.news.filter((n) => !(n.kind === 'loss' && n.params.n !== undefined));
+    return newsList(rest) + '<h3>' + esc(tr('What to do')) + '</h3><ul class="plain">' + todo.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>' +
+      '<div class="foot">' + (h.length ? UiParts.btn(esc(tr('Show the castle')), 'close', { data: { result: 'show' } }) : '') + UiParts.btn(esc(tr('Continue')), 'close', { safe: true, cls: 'main' }) + '</div>';
+  }
+});
 UI.def('week', {
   title: () => tr('Week {n} begins', { n: Math.ceil(G.day / WEEK) }), cls: 'small',
   html(a) {
@@ -140,9 +160,11 @@ UI.def('over', {
   html(a) {
     const R = a.result, won = R.over === 'won', par = MISSIONS[G.mission].par || [28, 40], more = won && R.lamps < 3 ? par[2 - R.lamps] : 0;
     const row = (n, v) => '<tr><td>' + esc(tr(n)) + '</td><td class="num">' + esc(v) + '</td></tr>';
+    const at = CAMPAIGN.indexOf(G.mission), building = won && at + 1 < CAMPAIGN.length && !RELEASED.includes(CAMPAIGN[at + 1]);
     return (won ? '<div class="prize">' + UiParts.lamps(R.lamps) + '</div>' : '') + '<p class="tale">' + esc(tr(won ? 'The Regent\'s flag comes down, and for the first time in three winters somebody opens the shutters.' : 'The Regent keeps the dusk for now. The lamp can be lit again.')) + '</p>' +
       '<table class="sheet">' + row('Days', fmtNum(R.day)) + row('Fights', fmtNum(R.fights)) + row('Creatures lost, in gold', fmtNum(R.lost)) + '</table>' +
       (more ? '<p class="muted">' + esc(tr('{n} lamps: win by day {day}.', { count: R.lamps + 1, n: R.lamps + 1, day: more })) + '</p>' : '') + (R.cheated ? '<p class="muted">' + esc(tr('Help from outside: no record is kept.')) + '</p>' : '') +
+      (building ? '<p>' + esc(tr('The next mission is still being built. Come back for it.')) + '</p>' : '') +
       '<div class="foot">' + UiParts.btn(esc(tr('Play again')), 'close', { data: { result: 'again' } }) + (won ? '' : UiParts.btn(esc(tr('Back to the start of the week')), 'close', { data: { result: 'week' }, cls: 'main' })) +
       UiParts.btn(esc(tr('To the title')), 'close', { data: { result: 'title' }, safe: true, cls: won ? 'main' : '' }) + '</div>';
   }

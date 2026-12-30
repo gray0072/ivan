@@ -52,7 +52,7 @@ const Regent = {
       retake: soon ? '{name} marches on the {place} today.' : '{name} will march on the {place}: {days} day.|{name} will march on the {place}: {days} days.',
       besiege: soon ? '{name} marches on {place} today.' : '{name} will march on {place}: {days} day.|{name} will march on {place}: {days} days.',
       hunt: '{name} is looking for {place}.', scout: '{name} is looking round the country.',
-      raid: soon ? '{name} calls at {place} for a fee today. Troops in the castle and a wall send him away.' : '{name} will call at {place} for a fee: {days} day. Leave troops in the castle and build a wall.|{name} will call at {place} for a fee: {days} days. Leave troops in the castle and build a wall.',
+      raid: soon ? '{name} calls at {place} for a fee today. Troops in the castle and a wall send the captain away.' : '{name} will call at {place} for a fee: {days} day. Leave troops in the castle and build a wall.|{name} will call at {place} for a fee: {days} days. Leave troops in the castle and build a wall.',
       home: '{name} is on the way home.' }[p.kind];
     return { text, params: { name: h ? Heroes.name(h) : '', place, days }, days };
   },
@@ -74,7 +74,7 @@ const Regent = {
       p.known = true;
       // the same again (he still stays, still looks round, still wants that place) is no news
       if (old.kind === kind && (kind === 'scout' || this.key(old.target) === this.key(target))) return p;
-      Turn.news('{name} has changed his mind.', { name: Heroes.name(h) });
+      Turn.news('{name} has other plans now.', { name: Heroes.name(h) });
       const w = this.words(p);
       Turn.news(w.text, w.params);
     }

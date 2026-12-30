@@ -75,7 +75,7 @@ const Castles = {
     if (!c.built[home]) return { ok: false, why: 'First build: {name}.', params: { name: BUILDINGS[home].name }, go: { ...here, build: home } };
     if (unitId !== base && !c.built[home + 'b']) return { ok: false, why: 'First build: {name}.', params: { name: BUILDINGS[home + 'b'].name }, go: { ...here, build: home + 'b' } };
     const free = c.pool[base] || 0;
-    if (free < n || n < 1) return { ok: false, why: '{n} are free now; {more} more come in {days} days.', params: { n: free, more: this.growth(c, u.tier), days: WEEK - (G.day - 1) % WEEK }, go: { ...here, unit: base } };
+    if (free < n || n < 1) return { ok: false, why: '{n} are free now; {more} more come in {days} day.|{n} are free now; {more} more come in {days} days.', params: { count: WEEK - (G.day - 1) % WEEK, n: free, more: this.growth(c, u.tier), days: WEEK - (G.day - 1) % WEEK }, go: { ...here, unit: base } };
     if (!Army.room(this.place(c, to), unitId)) return { ok: false, why: 'The army is full: {n} stacks.', params: { n: ARMY_SLOTS }, go: { ...here, troops: true } };
     const short = Economy.short(c.side, UNITS[unitId].cost, n);
     return short ? Economy.refuse(c.side, short) : { ok: true };
@@ -179,7 +179,7 @@ const Castles = {
   turnDial(c, step) {
     const here = { screen: 'castle', castle: c.id };
     if (!c.built.dial) return { ok: false, why: 'First build: {name}.', params: { name: BUILDINGS.dial.name }, go: { ...here, build: 'dial' } };
-    if (c.dialUsed) return { ok: false, why: 'The dial turns once a week: again in {n} days.', params: { n: WEEK - (G.day - 1) % WEEK }, go: here };
+    if (c.dialUsed) return { ok: false, why: 'The dial turns once a week: again in {n} day.|The dial turns once a week: again in {n} days.', params: { n: WEEK - (G.day - 1) % WEEK }, go: here };
     c.dialUsed = true;
     return { ok: true, phase: Sky.shift(step < 0 ? -1 : 1) };
   },
@@ -187,7 +187,7 @@ const Castles = {
   bless(c, id) {
     const here = { screen: 'castle', castle: c.id };
     if (!c.built.lens) return { ok: false, why: 'First build: {name}.', params: { name: BUILDINGS.lens.name }, go: { ...here, build: 'lens' } };
-    if (!c.lens || !c.lens.length) return { ok: false, why: 'This week\'s blessing is taken; the next choice comes in {n} days.', params: { n: WEEK - (G.day - 1) % WEEK }, go: here };
+    if (!c.lens || !c.lens.length) return { ok: false, why: 'This week\'s blessing is taken; the next choice comes in {n} day.|This week\'s blessing is taken; the next choice comes in {n} days.', params: { n: WEEK - (G.day - 1) % WEEK }, go: here };
     if (!c.lens.includes(id)) return { ok: false, why: 'Choose one of the three blessings.', params: {}, go: here };
     const b = BLESSINGS[id];
     if (b.now) Economy.give(c.side, b.now);

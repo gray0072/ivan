@@ -91,7 +91,7 @@ function tr(s, params) {
   }
   if (out.indexOf('|') >= 0) out = pluralForm(out.split('|'), pluralCount(params));
   if (params) out = out.replace(/\{(\w+)\}/g, (all, k) => (params[k] !== undefined ? params[k] : all));
-  return out;
+  return out.indexOf(' %') < 0 ? out : out.replace(/ %/g, NBSP + '%');
 }
 
 

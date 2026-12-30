@@ -67,7 +67,7 @@ const Visits = {
   price(h, o) { const t = Heroes.trait(h, 'hire'), c = UNITS[o.unit].cost, out = {}; for (const r in c) out[r] = Math.ceil(c[r] * (1 - (t ? t.pct : 0) / 100)); return out; },
   dwelling(h, o, choice) {
     const cost = this.price(h, o), name = UNITS[o.unit].name;
-    if (!o.pool) return this.used('Nobody of the {name} is free now; new ones come in {n} days.', { name, n: WEEK - (G.day - 1) % WEEK }, h);
+    if (!o.pool) return this.used('Nobody of the {name} is free now; new ones come in {n} day.|Nobody of the {name} is free now; new ones come in {n} days.', { name, n: WEEK - (G.day - 1) % WEEK }, h);
     let most = o.pool;
     for (const r in cost) if (cost[r]) most = Math.min(most, Math.floor(Economy.stock(h.side)[r] / cost[r]));
     if (!choice || !choice.n) return { ok: true, ask: { text: '{n} of the {name} would come with you.', params: { n: o.pool, name }, hire: { unit: o.unit, pool: o.pool, most, cost }, options: [] } };
@@ -90,8 +90,8 @@ const Visits = {
     const joins = o.keeper && h.side === 'you' && !o.away ? this.keeper(h, { ...o, army: o.army || KEEPER_ARMY[o.keeper], text: '', stays: true }) : null;
     if (joins && !joins.ok) { o.by.pop(); return joins; }
     const plan = h.side === 'you' ? Regent.reveal() : null;
-    if (joins) return { ok: true, say: joins.say + (plan ? ' ' + plan.text : ''), params: { ...(plan ? plan.params : {}), ...joins.params }, got: { seen: fresh, ...joins.got } };
-    if (plan) return { ok: true, say: 'From the top you see far. ' + plan.text, params: plan.params, got: { seen: fresh, plan: plan.id } };
+    if (joins) return { ok: true, say: joins.say, params: joins.params, also: plan ? { say: plan.text, params: plan.params } : null, got: { seen: fresh, ...joins.got } };
+    if (plan) return { ok: true, say: 'From the top you see far.', params: {}, also: { say: plan.text, params: plan.params }, got: { seen: fresh, plan: plan.id } };
     return { ok: true, say: 'From the top you see far.', params: {}, got: { seen: fresh } };
   },
   shrine(h, o) {
@@ -129,7 +129,7 @@ const Visits = {
   // the mill pays the first hero who comes in a week
   mill(h, o) {
     const week = Math.ceil(G.day / WEEK);
-    if (o.week === week) return this.used('The mill has been paid out; it grinds until next week: {n} days.', { n: WEEK - (G.day - 1) % WEEK }, h);
+    if (o.week === week) return this.used('The mill has been paid out; it grinds until next week: {n} day.|The mill has been paid out; it grinds until next week: {n} days.', { n: WEEK - (G.day - 1) % WEEK }, h);
     o.week = week;
     Economy.give(h.side, { gold: MILL_GOLD });
     return { ok: true, say: '+{n} {res}', params: { n: MILL_GOLD, res: RES.gold.name }, got: { gold: MILL_GOLD } };

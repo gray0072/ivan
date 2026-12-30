@@ -220,6 +220,8 @@ const BattleView = (() => {
 
   // ── playing what happened ──
   const nameOf = (id) => tr(UNITS[Battle.byId(V.B, id).u].name);
+  // the first fights led by hand say what to do, as long as the hints are on
+  const taught = () => !Settings.get('hints') || V.B.round > 2 || (typeof G !== 'undefined' && !!G && !!G.stats.you && G.stats.you.fights > 2);
   function say(text) { V.news.innerHTML = text; }
   // a cast as render/spellfx.js paints it: from the side of the caster to the stack
   function castFx(id, a, side) {
@@ -325,7 +327,7 @@ const BattleView = (() => {
         s, R, places, shoot, done: (a) => { V.waiting = null; V.pick = null; V.mode = null; hint(); card(); done(a); },
         targets() { return V.mode ? Battle.alive(B).filter((t) => (V.mode.t === 'spell' ? Battle.canCast(B, s.side, V.mode.id, t) : Battle.canUse(B, s, V.mode.id, t)).ok).map((t) => t.id) : foes.filter((e) => shoot || places[e.id]).map((e) => e.id); }
       };
-      say('<b>' + esc(where()) + '</b> · ' + esc(tr('{who}: your move', { who: tr(UNITS[s.u].name) })));
+      say('<b>' + esc(where()) + '</b> · ' + esc(tr('{who}: your move', { who: tr(UNITS[s.u].name) })) + (taught() ? '' : '<br>' + esc(tr('Choose an enemy to strike, or a light place to walk to.'))));
       buttons();
     });
   }
@@ -499,6 +501,7 @@ const BattleView = (() => {
       const S = SPELLS[id], c = Battle.canCast(B, side, id);
       return '<button type="button" class="school-' + S.school + '" data-spell="' + id + '"' + (c.ok ? '' : ' aria-disabled="true"') + '><span class="top"><span>' + esc(tr(S.name)) + '</span><span>' + Battle.glowCost(B, side, id) + '</span></span><small>' + esc(spellText(id, side)) + '</small>' + (c.ok ? '' : '<small class="why">' + esc(tr(c.why, c.params)) + '</small>') + '</button>';
     }).join('') + '</div>', [[tr('Close'), shut, true]]);
+    el.classList.add('book');
     el.querySelectorAll('[data-spell]').forEach((b) => { b.onclick = () => { if (b.getAttribute('aria-disabled')) return; shut(); mode({ t: 'spell', id: b.dataset.spell }); }; });
   }
   function flee() { panel('<h2>' + esc(tr('Leave the field?')) + '</h2><p>' + esc(tr('The hero gets away with the artifacts. The army is lost.')) + '</p>', [[tr('Stay'), shut, true], [tr('Retreat'), () => { shut(); if (V.waiting) V.waiting.done({ t: 'retreat' }); }]]); }
@@ -541,8 +544,21 @@ const BattleView = (() => {
     on(V.turns, 'pointerleave', () => { V.hover = null; });
     on(V.turns, 'click', (e) => { const x = V.chain && V.chain[Math.floor(e.offsetY / V.chainRow)]; if (x) about(Battle.byId(V.B, x.id)); });
     on(window, 'resize', size);
-    on(document, 'visibilitychange', () => { if (!V) return; cancelAnimationFrame(V.raf); if (!document.hidden) { size(); frame(); } });
+    on(document, 'visibilitychange', () => { if (!V) return; cancelAnimationFrame(V.raf); if (!document.hidden) back(); });
+    on(window, 'pageshow', () => { if (V && !document.hidden) { cancelAnimationFrame(V.raf); back(); } });
     on(window, 'keydown', keys);
+  }
+  // the page is seen again (docs/mobile.md): a phone may have taken the canvases away, so new ones come in their places
+  function back() {
+    const lost = (cv) => { const c = cv.getContext('2d'); return !c || (c.isContextLost && c.isContextLost()); };
+    if (lost(V.cv) || lost(V.turns)) {
+      for (const f of V.off) f();
+      V.off = [];
+      for (const k of ['cv', 'turns']) { const n = V[k].cloneNode(false); V[k].replaceWith(n); V[k] = n; }
+      listen();
+    }
+    for (const id in V.actors) { V.actors[id].cv = document.createElement('canvas'); V.actors[id].last = -1; }
+    size(); frame();
   }
   function keys(e) {
     if (!V) return;

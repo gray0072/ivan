@@ -86,6 +86,7 @@ MISSIONS.m1 = {
     { id: 'p3', t: 'pile', res: 'stone', n: 5, x: 7, y: 33 },
     { id: 'c1', t: 'chest', x: 20, y: 45 },
     { id: 'p4', t: 'pile', res: 'glass', n: 3, x: 3, y: 33 },
+    { id: 'a1', t: 'artifact', artifact: 'quilt', x: 9, y: 44 },
     // the bridge and the ford
     { id: 'gBridge', t: 'guard', x: 27, y: 30, guard: [{ u: 'page', n: 14 }] },
     { id: 'gFord', t: 'guard', x: 28, y: 41, guard: [{ u: 'crow', n: 9 }] },
@@ -98,6 +99,7 @@ MISSIONS.m1 = {
     { id: 'p5', t: 'pile', res: 'copper', n: 4, x: 14, y: 5 },
     { id: 'p6', t: 'pile', res: 'gold', n: 600, x: 9, y: 16 },
     { id: 'c3', t: 'chest', x: 13, y: 17 },
+    { id: 'a2', t: 'artifact', artifact: 'corkboots', x: 17, y: 13, guard: [{ u: 'moth', n: 10 }] },
     { id: 'gGorge', t: 'guard', x: 20, y: 8, guard: [{ u: 'fencer', n: 11 }] },
     // the middle
     { id: 'mill', t: 'mill', x: 33, y: 27 },
@@ -115,6 +117,8 @@ MISSIONS.m1 = {
     { id: 'c4', t: 'chest', x: 45, y: 43 },
     { id: 'c5', t: 'chest', x: 37, y: 27 },
     { id: 'p10', t: 'pile', res: 'stone', n: 6, x: 25, y: 19 },
+    { id: 'a3', t: 'artifact', artifact: 'meltring', x: 29, y: 34 },
+    { id: 'a4', t: 'artifact', artifact: 'spanner', x: 39, y: 40, guard: [{ u: 'page', n: 20 }] },
     // the Regent's land
     { id: 'gPass', t: 'guard', x: 30, y: 18, guard: [{ u: 'seal', n: 13 }, { u: 'page', n: 26 }] },
     { id: 'saw2', t: 'working', res: 'timber', x: 33, y: 11, owner: 'regent' },
@@ -123,7 +127,8 @@ MISSIONS.m1 = {
     { id: 'well2', t: 'well', x: 29, y: 10 },
     { id: 'p11', t: 'pile', res: 'frostsalt', n: 4, x: 25, y: 4 },
     { id: 'p12', t: 'pile', res: 'gold', n: 800, x: 38, y: 4 },
-    { id: 'c6', t: 'chest', x: 38, y: 19 }
+    { id: 'c6', t: 'chest', x: 38, y: 19 },
+    { id: 'a5', t: 'artifact', artifact: 'thimble', x: 37, y: 9, guard: [{ u: 'seal', n: 10 }] }
   ],
   script: [
     // Easy: the first defence of a new player. An inspection, not a siege: he can win a fee, never the castle

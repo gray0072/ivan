@@ -29,7 +29,7 @@ const CODE = `(() => {
   function all() {
     const h = Play.mine()[0], c = Play.home()[0];
     for (const n of ['title', 'help', 'pause', 'income', 'sky', 'plans']) win(n);
-    for (const m of CAMPAIGN) if (MISSIONS[m] && MISSIONS[m].things) win('briefing', { mission: m });
+    for (const m of RELEASED) if (MISSIONS[m] && MISSIONS[m].things) win('briefing', { mission: m });
     win('sure', { text: 'The mission begins again on day 1. The automatic saves of this game are written over.', yes: 'Begin again' });
     win('saves', { load: true }); Save.write('own1'); win('saves', { load: true }); win('saves', { load: false });
     for (const u in UNITS) win('unit', { unit: u });
@@ -38,6 +38,8 @@ const CODE = `(() => {
     win('what', { x: 1, y: 1 }); win('what', { x: 20, y: 20 });
     for (const over of ['won', 'lost']) for (const lamps of [1, 3]) win('over', { result: { over, day: 30, lost: 1200, fights: 5, lamps: over === 'won' ? lamps : 0, cheated: lamps === 1 } });
     win('week', { income: { gold: 500, timber: 2 } }); win('evening', { list: Play.todo() });
+    const news = [{ kind: 'regent', text: '{name} is on the way home.', params: { name: 'Captain Hedda Crane' } }, { kind: 'loss', text: '{name} has taken {place}.', params: { name: 'The Regent', place: 'Vesper Height' } }];
+    win('news', { news }); for (const g of G.castles) win('lostCastle', { castle: g.id, news });
     if (c) { for (const b in BUILDINGS) text('castle.text', CastleText.build(c, b)); for (const tab of Object.keys(CastleTabs)) if (tab !== 'deal') win('castle', { castle: c.id, tab, want: 'glass', from: 'gold' }); }
     if (!h) return;
     for (const tab of ['army', 'gear', 'spells']) win('hero', { hero: h.id, tab });
@@ -64,13 +66,18 @@ const CODE = `(() => {
   return { all, visits, errors, seen };
 })()`;
 
-module.exports = { name: 'ui-text', run() {
+// the game's logic with its windows, without a browser; `before` runs after the files (checks/lang.js puts its own tr there)
+function load(before) {
   const ctx = world(), root = path.resolve(__dirname, '../..');
   ctx.run('var window = { devicePixelRatio: 1, innerWidth: 1280, innerHeight: 720 }, document = { getElementById: () => null, addEventListener() {} }, matchMedia = () => ({ matches: false }), performance = { now: () => 0 }, setTimeout = () => 0, clearTimeout = () => 0, addEventListener = () => {};');
   for (const f of ['core/settings.js', 'ui/ui.js', 'ui/parts.js', 'ui/hud.js', 'ui/start.js', 'ui/castlescene.js', 'ui/castle.js', 'ui/hero.js', 'ui/dialogs.js', 'ui/fights.js', 'ui/guide.js', 'ui/play.js']) ctx.run(fs.readFileSync(path.join(root, f), 'utf8'));
   ctx.run('Play.hero = () => Play.mine()[0] || null;');
-  ctx.run('var tr0 = tr; tr = (s, p) => { const t = tr0(s, p); return t === "" ? "" : "\\u27e6" + t + "\\u27e7"; };');
+  ctx.run(before);
   ctx.run('var UiProbe = ' + CODE + ';');
+  return ctx;
+}
+// every window in the first days, the middle and a rich castle of a game
+function states(ctx) {
   let games = 0;
   for (const [difficulty, seed, days] of [['easy', 1, 1], ['medium', 2, 9], ['easy', 3, 17]]) {
     if (days === 1) ctx.run('Turn.newGame({ mission: "m1", difficulty: "easy", seed: 1 })'); else play(ctx, { mission: 'm1', difficulty, seed, style: 'careful', days });
@@ -79,8 +86,13 @@ module.exports = { name: 'ui-text', run() {
     ctx.run('(() => { const c = Play.home()[0]; if (!c) return; for (const b in BUILDINGS) c.built[b] = true; Economy.give("you", { gold: 30000 }); if (!c.guest && G.tavern.offer.length) Castles.hireHero(c, G.tavern.offer[0]); const h = Play.mine()[0]; if (h && !h.offers.length) Heroes.gainXp(h, 5000); UiProbe.all(); })()');
     games++;
   }
+  return games * 2;
+}
+
+module.exports = { name: 'ui-text', load, states, run() {
+  const ctx = load('var tr0 = tr; tr = (s, p) => { const t = tr0(s, p); return t === "" ? "" : "\\u27e6" + t + "\\u27e7"; };'), n = states(ctx);
   const errors = ctx.run('[...UiProbe.errors]'), left = ctx.run('Object.keys(UI.defs).filter((n) => !UiProbe.seen.has(n))');
   if (left.length) errors.push('windows never opened: ' + left.join(', '));
   if (errors.length) throw new Error(errors.length + ' faults\n  ' + errors.slice(0, 40).join('\n  '));
-  return ctx.run('UiProbe.seen.size') + ' windows in ' + games * 2 + ' states, every word through tr';
+  return ctx.run('UiProbe.seen.size') + ' windows in ' + n + ' states, every word through tr';
 } };
