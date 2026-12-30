@@ -1,6 +1,6 @@
 # Plan
 
-Super mode: the coordinator starts agents (at most four at a time), merges, checks. Only checked playable versions are pushed, to the branch `hill-courier-super`.
+Built in super mode: a coordinator starts agents (at most four at a time), merges, checks. Only checked playable versions are pushed.
 
 | Session | What | State |
 |---|---|---|
@@ -14,9 +14,18 @@ Super mode: the coordinator starts agents (at most four at a time), merges, chec
 | 3a | First sticky wheels and turbo made worth it; then regions 4, 5, 6: ice, snow, caves, ceilings, lava, wind, events | built, see [sim.md](sim.md); the full balance meets every goal, some narrowly |
 | 3b | The look of regions 5–7, the ending | built, see [look.md](look.md) |
 | 3c | The cost of the caves, one ending instead of two, the levels of the sound, READMEs, icons, the showcase's slides | built, see [look.md](look.md) and [screens.md](screens.md) |
-| 3d | The Moon in the sim: three roads, dust, 1204 parcels, the picture in the telescope | built, see [sim.md](sim.md); open: the gallery card (when the game goes to `main`) |
+| 3d | The Moon in the sim: three roads, dust, 1204 parcels, the picture in the telescope | built, see [sim.md](sim.md) |
 | 4a | Deliveries 1 to 15 played by a fresh player: the failure card, the sign of the steepest place, No. 5, 6, 10, 12, 14 | built, see [sim.md](sim.md) |
-| 4… | Rounds of improvement: a fresh player finds the weakest place, it is fixed and measured | |
+| 4b | The brake, cargo that breaks, the bear's horn, the signs at the road, "150 cm more" on the failure card | built, see [sim.md](sim.md) and [screens.md](screens.md) |
+| 4c | Deliveries 16 to 30: No. 18, 21, 24, 25, 29, 30, the lava in view, the pace on ceilings | built, see [sim.md](sim.md) |
+| 4d | The load seen with every wheel and track; No. 11 to 14 | built, see [look.md](look.md) and [sim.md](sim.md) |
+
+## Open
+
+- Never tested: a real phone, a real child, the sound by ear, a native reader of the Swedish texts. All numbers come from the bot and from simulated hands.
+- Several goals of the balance are met by about one machine of 90, so a small change of a road can break one: run the full balance after it.
+- A long diesel on tracks still passes 7 of the deliveries 3 to 15, always without the star for the time.
+- No. 30 on Hard is very hard; the star for the whole cake of No. 14 is rare.
 
 ## Checks (one command: `bash hill-courier/tools/run-order.sh`)
 

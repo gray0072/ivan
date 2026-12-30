@@ -33,7 +33,7 @@ module.exports = {
     drive('06-race', 9, 'forest-10', 24, { clearance: 3, wheelF: 3, wheelR: 3, paint: 'blue' }),
     drive('07-wall', 12, 'canyon-13', 81, { gear: 'sticky', length: 3, clearance: 2, engine: 'diesel', paint: 'violet' }),
     drive('08-lake', 17, 'snow-18', 142, { length: 1, clearance: 2, wheelF: 3, wheelR: 3, gear: 'studs', paint: 'green' }),
-    drive('09-lava', 24, 'volcano-25', 100, { length: 1, clearance: 1, wheelF: 4, wheelR: 1, engineAt: 'rear', engine: 'electric', energy: 'batLight', gear: 'fast', gadget: 'magnet' }),
+    drive('09-lava', 24, 'volcano-25', 200, { length: 1, clearance: 1, wheelF: 4, wheelR: 1, engineAt: 'rear', engine: 'electric', energy: 'batLight', gear: 'fast', gadget: 'magnet' }),
     drive('10-skydrop', 28, 'summit-29', 90, { length: 2, clearance: 2, wheelF: 3, wheelR: 3, gear: 'fast', engine: 'diesel', paint: 'yellow' }),
     screen('11-lamp', 30, `UI.show('ending')`, { length: 3, clearance: 3, wheelF: 3, wheelR: 3 }, 1500)
   ]

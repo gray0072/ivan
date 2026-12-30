@@ -8,7 +8,7 @@
 
 *[Read in English](README.md)* · *[Читать на русском](README_RU.md)*
 
-<a href="https://gray0072.github.io/ivan/hill-courier/"><img src="screenshot.png" alt="Hill Courier: en lila pickup med klibbiga hjul kör uppför en brant kanjonvägg med paket på det öppna flaket" width="800"></a>
+<a href="https://gray0072.github.io/ivan/hill-courier/"><img src="docs/showcase.gif" alt="Hill Courier i rörelse: den röda pickupen med sina två första paket i dalen, en lång dieselbil i garaget, en bro av plankor, ett lopp mot drönaren SkyDrop i svampskogen, klibbiga hjul på en kanjonvägg, en frusen sjö, lava som stiger, en storm på väg mot toppen och fyrens lampa" width="800"></a>
 
 </div>
 

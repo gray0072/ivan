@@ -8,7 +8,7 @@
 
 *[Read in English](README.md)* · *[Läs på svenska](README_SV.md)*
 
-<a href="https://gray0072.github.io/ivan/hill-courier/"><img src="screenshot.png" alt="Hill Courier: фиолетовый пикап на липких колёсах едет вверх по отвесной стене каньона с посылками в открытом кузове" width="800"></a>
+<a href="https://gray0072.github.io/ivan/hill-courier/"><img src="docs/showcase.gif" alt="Hill Courier в движении: красный пикап с первыми двумя посылками в долине, длинная машина с дизелем в гараже, дощатый мост, гонка с дроном SkyDrop в грибном лесу, липкие колёса на стене каньона, ледяное озеро, лава, которая поднимается, буря по дороге к вершине и лампа маяка" width="800"></a>
 
 </div>
 

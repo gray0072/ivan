@@ -2,7 +2,7 @@
 
 A physics driving game in the spirit of Hill Climb Racing: two pedals, hills, air tilt, energy, coins. Two things make it its own game: **the cargo in the open bed is a real physical load**, and **the player finds the shape of the machine that fits the road**.
 
-Status: in construction on the branch `hill-courier-super`. The plan and what is built: [spec/plan.md](spec/plan.md).
+Status: complete: 30 deliveries in six regions, three on the secret Moon, an endless road in each region. What was built when, and what is still open: [spec/plan.md](spec/plan.md).
 
 | Working on… | Read |
 |---|---|

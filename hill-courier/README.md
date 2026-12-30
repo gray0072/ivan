@@ -8,7 +8,7 @@
 
 *[Читать на русском](README_RU.md)* · *[Läs på svenska](README_SV.md)*
 
-<a href="https://gray0072.github.io/ivan/hill-courier/"><img src="screenshot.png" alt="Hill Courier: a purple pickup with sticky wheels drives up a steep canyon wall with parcels in its open bed" width="800"></a>
+<a href="https://gray0072.github.io/ivan/hill-courier/"><img src="docs/showcase.gif" alt="Hill Courier in motion: the red pickup and its first two parcels in the valley, a long diesel machine in the garage, a bridge of planks, a race against the drone SkyDrop in the mushroom forest, sticky wheels on a canyon wall, a frozen lake, rising lava, a storm on the way to the summit and the lamp of the lighthouse" width="800"></a>
 
 </div>
 
