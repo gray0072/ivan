@@ -101,6 +101,12 @@ Above, Vesper's people hold Underlight in the south-west; the Regent holds Sealw
 
 The Echofolk grow up: Hollow Moth to Choir Moth, Ice Angler to Deep Angler, Mirror Stag to Second Stag. The relic of the mission is The Lamp That Answers. In the Reading Room a page lies in the ice, the first one of Regent Mor's day book: he measured the mainspring of the sky, and nobody else knows the figure.
 
+## The city besieged (mission 5)
+
+Vesper Height stands in the middle of its town, and the town is laid out like a clock: streets to noon, four and eight, a gate at the end of each with a clock that shows its own hour and nothing else. Round the wall lies the Bathwater, a moat the bath house keeps warm. Outside are the Plank Yard, the Crumb Mill (it grinds only crumbs, with baker's peels for sails), the Warm Well with somebody always in it, Slipper Lane and the Kite Mast, whose kites carry the letters. The Regent has put three Temporary Camps in front of them, numbered, and closed the hills of the Collar with a notice. Beyond it lie Overtime (high walls, few people, working hours: yes) on the North Shelf, Small Print (low walls, many people) in the southern corner, and between them the Long Blotter, a lake of ink ice on which everything he ever signed can be read backwards. In the north-west the Snow Regiment stands to attention; his scouts have counted eleven hundred men.
+
+The lamps outside the walls are the point: on the last night the river wardens look for the one at the yard, the Rootfolk for the mill, the Echofolk for the well, the kites for the mast, and Slipper Lane comes out by itself.
+
 ## Missions
 
 | # | Name | Map | New thing | His castles | The turn in the middle |

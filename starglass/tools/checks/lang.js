@@ -15,7 +15,7 @@ const root = path.resolve(__dirname, '../..');
 // what may read the same as in English
 const SAME = { ru: ['Starglass', 'Esc', 'E', 'H, C'], sv: null };      // sv: many short words are the same, SAME_SV says how long at most
 const SAME_SV = 12;
-const WAITS = { 'sim/wayside.js': 'm2', 'sim/thaw.js': 'm2', 'sim/gates.js': 'm4', 'sim/links.js': 'm4', 'sim/regent-below.js': 'm4', 'data/units-echofolk.js': 'm4', 'data/artifacts-m4.js': 'm4', 'data/below.js': 'm4' };       // files whose texts a player meets from this mission on
+const WAITS = { 'sim/wayside.js': 'm2', 'sim/thaw.js': 'm2', 'sim/gates.js': 'm4', 'sim/links.js': 'm4', 'sim/regent-below.js': 'm4', 'data/units-echofolk.js': 'm4', 'data/artifacts-m4.js': 'm4', 'data/below.js': 'm4', 'sim/siege.js': 'm5', 'data/siege.js': 'm5', 'data/artifacts-m5.js': 'm5' };       // files whose texts a player meets from this mission on
 const LATIN_RU = /^(Starglass|Esc|E|H, C)$/;
 
 // the first argument of every tr( and trIn( in a file: its string literals, but not those something is compared with
@@ -85,6 +85,8 @@ module.exports = { name: 'lang', run() {
       if (/treaty|quests|wayside|visits/.test(f)) for (const m of src.matchAll(new RegExp('(?:\\bname: |\\bput\\(\'\\w+\', )' + str, 'g'))) add(un(m[1]), at);
       // and every sentence chosen by a condition there
       if (/treaty|quests|wayside|visits|thaw/.test(f)) for (const m of src.matchAll(new RegExp('[?:] ' + str, 'g'))) if (/^[A-Z+].*[a-z] /.test(m[1])) add(un(m[1]), at);
+      // a siege says much through variables: everything there that reads like a sentence
+      if (f === 'siege.js') for (const m of src.replace(/(^|\s)\/\/.*$/gm, '').matchAll(new RegExp(str, 'g'))) if (/^[A-Z{].* /.test(m[1])) add(un(m[1]), at);
       if (f === 'battle.js') for (const m of src.matchAll(new RegExp("\\badd\\(" + str, 'g'))) add(un(m[1]), at);
       if (f === 'regent.js') for (const m of src.slice(src.indexOf('words(p)'), src.indexOf('reveal(quiet)')).matchAll(new RegExp(str, 'g'))) if (/\{name\}/.test(m[1])) add(un(m[1]), at);
     }

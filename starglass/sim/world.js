@@ -65,7 +65,7 @@ const World = (() => {
     const put = (o, t) => {
       things.push(o);
       const l = o.l || 0, k = things.length, r = OBJECT_RULES[t] || {};
-      for (const [dx, dy] of footprint(t)) if (inside(o.x + dx, o.y + dy, l) && !layers[l].occ[(o.y + dy) * W + o.x + dx]) layers[l].occ[(o.y + dy) * W + o.x + dx] = -1;
+      for (const [dx, dy] of o.block ? footprint(t).concat(o.block) : footprint(t)) if (inside(o.x + dx, o.y + dy, l) && !layers[l].occ[(o.y + dy) * W + o.x + dx]) layers[l].occ[(o.y + dy) * W + o.x + dx] = -1;
       if (!r.walk) layers[l].occ[o.y * W + o.x] = k;
       if (r.zone) for (let y = o.y - 1; y <= o.y + 1; y++) for (let x = o.x - 1; x <= o.x + 1; x++) if (inside(x, y, l)) layers[l].zone[y * W + x] = k;
     };

@@ -48,7 +48,7 @@ const Things = (() => {
   // … and amber on snow: a picture to multiply with
   let warmC = null;
   function warmPic() { if (!warmC) { warmC = document.createElement('canvas'); warmC.width = warmC.height = 128; const g = warmC.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,196,122,.72)'); r.addColorStop(0.35, 'rgba(255,200,140,.42)'); r.addColorStop(0.7, 'rgba(255,206,170,.14)'); r.addColorStop(1, 'rgba(255,220,200,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); } return warmC; }
-  const LIGHT = { castle: 8.6, working: 3.6, mine: 3.6, dwelling: 3.8, tower: 3.4, mill: 3.6, workshop: 3, well: 2.7, camp: 3.2, chest: 1.5, post: 1.7, lodge: 3.6, village: 4.8, toll: 3.2, council: 5.4, rootway: 2.4, person: 2.2, twin: 0, link: 0 }, LAMPLIT = { lamp: 4.6, bell: 3.4, boiler: 3.8 };
+  const LIGHT = { castle: 8.6, working: 3.6, mine: 3.6, dwelling: 3.8, tower: 3.4, mill: 3.6, workshop: 3, well: 2.7, camp: 3.2, chest: 1.5, post: 1.7, lodge: 3.6, village: 4.8, toll: 3.2, council: 5.4, rootway: 2.4, person: 2.2, twin: 0, link: 0, work: 5, citygate: 4, house: 2, siegecamp: 5, tents: 1.6 }, LAMPLIT = { lamp: 4.6, bell: 3.4, boiler: 3.8 };
 
   // ctx in ground px; box: the visible part
   // l: the layer; under the ice the ground is so dark that a lamp has to add its light to it
@@ -58,7 +58,7 @@ const Things = (() => {
     near.sort((a, b) => a.y - b.y || (a.o.who ? 1 : -1));
     for (const mode of l ? ['screen', 'soft-light'] : ['multiply', 'soft-light']) for (const { o, x, y } of near) {     // the snow round a lamp grows warm
       ctx.globalCompositeOperation = mode; const pic = mode === 'multiply' ? warmPic() : lightPic();
-      const r = (o.who ? (o.side === 'regent' ? 0 : 3.1) : o.owner === 'regent' ? 0 : o.state === 'done' ? (o.t === 'twin' ? 5 : LAMPLIT[o.look] || 0) : o.state === 'cold' ? 0 : LIGHT[o.t] || 0) * TILE * (o.t === 'castle' ? (o.lit === undefined ? (o.owner === 'you' ? 1 : 0) : o.lit) : 1); if (!r) continue;
+      const r = (o.who ? (o.side === 'regent' ? 0 : 3.1) : o.owner === 'regent' ? 0 : o.state === 'done' ? (o.t === 'twin' ? 5 : LAMPLIT[o.look] || 0) : o.state === 'cold' || o.state === 'down' ? 0 : LIGHT[o.t] || 0) * TILE * (o.t === 'castle' ? (o.lit === undefined ? (o.owner === 'you' ? 1 : 0) : o.lit) : 1); if (!r) continue;
       ctx.globalAlpha = mode === 'screen' ? 0.55 : 1;
       const f = 1 + Math.sin(t / 730 + x) * 0.012 + Math.sin(t / 311 + y) * 0.01, cy = y - (o.t === 'castle' ? 44 : 8); ctx.drawImage(pic, x - r * f, cy - r * f * 0.74, 2 * r * f, 1.48 * r * f); ctx.drawImage(pic, x - r * f * 0.7, cy - r * f * 0.52, 1.4 * r * f, 1.04 * r * f);
     }

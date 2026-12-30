@@ -7,7 +7,7 @@
 //   Music.begin(mood, { seed, figure }) → S       the state of a piece; S.mood may be changed between two phrases
 //   Music.phrase(S) → { len, notes: [{ t, i, f, d, v, p }], end?, rest? }   seconds from the start of the phrase, i = an instrument of
 //                                                core/instruments.js; end = the piece is over, rest = seconds of silence (null = for good)
-//   MOODS[mood] = { vol, … }                    the moods: dawn, noon, eclipse (the map), below (the map under the ice), castle, battle, win, loss
+//   MOODS[mood] = { vol, … }                    the moods: dawn, noon, eclipse (the map), below (the map under the ice), siege (a city behind its walls), castle, battle, win, loss
 
 const MOODS = {
   // cold clear air: a raised fourth, glass far above, much space
@@ -22,6 +22,9 @@ const MOODS = {
   // under the ice: low bowed glass that stays, a figure answered from far away, now and then water that falls into still water
   below:   { map: true, vol: 0.9, root: 58, scale: [0, 2, 3, 7, 9, 10], beat: 1.42, beats: [8, 10], grounds: [0, 3, 1, 4], lead: 'bow', second: 'glass', pad: 0.21, wind: [170, 0.06], ticks: 0, drip: 0.7,
     plan: { air: 3, figure: 2, answer: 3, hush: 3 }, phrases: [5, 7], rest: [45, 85] },
+  // a city behind its walls: the watchman's round, a kitchen that hums, now and then the drums of the camps, far off and always one beat short
+  siege:   { map: true, vol: 0.95, root: 62, scale: [0, 2, 3, 5, 7, 9, 10], beat: 0.78, grounds: [0, 3, 2, 4], phrases: [7, 9], rest: [40, 70],
+    plan: { round: 3, kitchen: 3, camps: 2, lamps: 3 } },
   // a warm room with a clock in it: threes, a comb over a low string
   castle:  { vol: 1.2, root: 60, scale: [0, 2, 4, 5, 7, 9, 10], beat: 0.7, bars: 4, grounds: [0, 3, 4, 1], phrases: [8, 11], rest: [25, 45] },
   // seven uneven beats of a machine that runs
@@ -103,6 +106,27 @@ const Music = (() => {
     return len;
   }
 
+  // ── the city besieged: four things one hears from a wall at night ──
+  function rampart(S, M, N) {
+    const B = M.beat, g = ground(S, M);
+    let kind = S.n === 0 ? 'round' : weighted(S, M.plan); if (kind === S.last) kind = kind === 'lamps' ? 'round' : 'lamps'; S.last = kind;
+    const beats = kind === 'camps' ? 15 : kind === 'kitchen' ? 12 : 14;
+    N(0, 'wind', 380 * between(S, 0.85, 1.2), beats * B + 2, 0.035); N(0, 'pad', hz(M, g, -1), beats * B + 1.4, kind === 'camps' ? 0.13 : 0.18, -0.2); if (kind !== 'camps') N(0.6, 'pad', hz(M, g + 4, -1), beats * B + 0.8, 0.12, 0.25);
+    if (kind === 'round') {                     // his steps on the wall, there and back; at the end he strikes the hour
+      for (let k = 0; k < 9; k++) N(k * B + between(S, 0, 0.03), 'tick', k % 2 ? 620 : 700, 0.05, 0.15 * (1 - Math.abs(k - 4) * 0.13), -0.7 + k * 0.17);
+      const n = int(S, 2, 4); for (let k = 0; k < n; k++) N((9.4 + k * 1.1) * B, 'bell', hz(M, g, 0), 2.6, 0.24 - k * 0.03, 0.3); N(3 * B, 'glass', hz(M, g + pick(S, [2, 4, 6]), 1), 3, 0.12, -0.4);
+    } else if (kind === 'kitchen') {            // threes, like the castle: somebody is baking
+      const F = turn(S, S.F); for (let b = 0; b < 4; b++) { N(b * 3 * B, 'pluck', hz(M, b === 2 ? g + 2 : g, -1), 1.5, 0.23, -0.15); N((b * 3 + 1) * B, 'comb', hz(M, g + 2), 0.9, 0.1, 0.2); if (b % 2) N((b * 3 + 2) * B, 'comb', hz(M, g + 4), 0.9, 0.09, 0.3); }
+      let x = 1; F.deg.forEach((d, k) => { if (x < 11) N(x * B + between(S, -0.01, 0.02), 'comb', hz(M, d + g, 1), 1.5, 0.2 * between(S, 0.8, 1.05), 0.1); x += F.len[k] * 1.3; });
+    } else if (kind === 'camps') {              // three bars of five with a hole in them, and a low voice that does not like it
+      for (let b = 0; b < 3; b++) for (const [k, v] of [[0, 0.24], [1.5, 0.12], [3, 0.17]]) N((b * 5 + k) * B, 'drum', k ? 92 : 74, 0.4, v * (b === 1 ? 1 : 0.7), 0.55);
+      N(1 * B, 'bow', hz(M, g, -1), 4.4, 0.19, -0.2); N(6.5 * B, 'bow', hz(M, g + pick(S, [1, 2, 5]), -1), 4.2, 0.17, -0.2); N(12.5 * B, 'bell', hz(M, g + 4, 0), 3, 0.13, -0.4);
+    } else {                                    // the lamps outside: the figure on a bell, and each note is answered from another hill
+      const F = turn(S, S.F); let x = 0.8; F.deg.forEach((d, k) => { if (x < beats - 3) { N(x * B, 'bell', hz(M, d + g, 0), 2.8, 0.22 * between(S, 0.8, 1.05), -0.3); if (k % 2 === 0) N((x + 1.4) * B, 'glass', hz(M, d + g, 1), 2.6, 0.12, 0.6); } x += F.len[k] * 1.4; });
+    }
+    return beats * B;
+  }
+
   // ── the castle: four bars of three ──
   function hearth(S, M, N) {
     const B = M.beat, g = ground(S, M), sing = S.n % 3 !== 0, still = S.n % 4 === 3, F = turn(S, S.F);
@@ -160,7 +184,7 @@ const Music = (() => {
     return beats * B;
   }
 
-  const FORM = { castle: hearth, battle: machine, win: lamps, loss: embers };
+  const FORM = { siege: rampart, castle: hearth, battle: machine, win: lamps, loss: embers };
   function phrase(S) {
     const M = MOODS[S.mood];
     let notes, len, key;

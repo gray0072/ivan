@@ -133,7 +133,19 @@ Rendering: `MapView` (camera, input to tiles, draw), `Ground` (chunks), `Things`
 - **Abilities:** `dust`, `freeze` (`fx.frost { until, k }`: no walking), `brittle`, `reflect` (`fx.copy` = the creature it last faced; `has(s, id)` counts its passive abilities), `foreseen`. A forecast of a blow already knows the new reflection.
 - **More story:** `G.truth` = the numbers of the Regent's pages read in this mission (`page` things, `truth: n`).
 
+### A city besieged as built (session 5a)
+- **Files:** numbers and things `data/siege.js` (`SIEGE`), rules `sim/siege.js` (`Siege`), artifacts `data/artifacts-m5.js`, drawings `art/city.js`, the mood `siege` in `core/music.js`. Pictures: `tools/city-demo.js`. Players who know the siege: `tools/siege-player.js`, their table `tools/siege-table.js` (`then` = the bot plays on after day 14).
+- **The mission's part**, `MISSIONS[…].siege`: `until` (the morning the ring breaks), `gates { id: { road, front, inside, level, watch } }`, `camps { id: { gate, spot, barrier } }`, `works { id: { gate, says, day | oil | watch | letters, guest, army, text } }`, `attacks [{ id, camp, who, level, tell, day, way, army, early?, levels?, engines? }]`, `after { stock, captains, chart }`, `news`, `dark`. A mission without it never enters `Siege`.
+- **State:** `G.siege = { on, gates: { id: { level, worn, open, watch, snow } }, wait, burnt, pulled, calls, job, held, fallen, broke?, helped }` and `G.orders[attack].out` = `told | held | met | inside | fee | taken | off`.
+- **An attack** is a real captain with a real plan (`storm`, later `inside`), so the plans window and the map show him. He leaves `early` days before his day, puts out the lamps on his `way`, and **storms on the day he has announced** (the check holds it). A delay (snowmen 1, a work pulled down 2, his camp burnt 1) adds up but never goes past the last evening. A hero who stands by a lamp meets him in the open: that costs him a day. The storm is a fight of the kind `gate` (`F.target` = the gate), with the walls of the gate and its watch under the hero in the guardhouse or in the arch; `Fights.finish` hands it to `Siege.finish`.
+- **A gate that falls:** Easy = a fee, he goes home; else he stands in the streets and goes for the castle the next evening. A lost castle is the usual seven days; the mission is lost by nothing else.
+- **For the screens:** `Visits.citygate` asks with `mend, raise, call, snow, take, leave`; `Siege.price(gate, job)` → cost or null, `Siege.job(gate, job)` → ok or a refusal (one job a day in the whole city), `Siege.wall(gate)`, `Siege.lit(work)`, `Siege.storm(gate)` → the plan, `Siege.on()`. `Economy.income` lists the works as `{ kind: 'work', id, res, n }`.
+- **`state` of a thing** for the picture: a gate `level-worn-open-snow`, a camp `cold`, a work `down`. **`block` on a thing of a map** = tiles it takes besides its footprint (a piece of the city wall).
+- After the ring `Regent.homePart` is `SIEGE.homePart`: most of his people stay behind his walls.
+
 ## Events (`GameEvents.emit`)
+Session 5a: `siegeBroken { lit }`; a job at a gate is `built { castle: null, id: job, side }`, a lamp put out or lit is `captured { id, t: 'work', side, from }`.
+
 Session 4a: `crossed { hero, side, x, y, l }`, `linkSeen { id, ends }`, `linkDone { id, name, x, y, l, from }`.
 
 moved, seen, picked, visited, captured, fight, fightDone, levelUp, built, hired, dayEnd, weekStart, planNews, linkDone, quest, treaty, won, lost. Battle events come as the array returned by `Battle.act` (`moved, struck, shot, answered, marked, fell, cast, effect, spirit, roundStart, siege, turret, wait, done, refused`), each with its kind in `e`; `BattleView` sends every one it plays as the game event `battle` (for the sounds).
