@@ -34,7 +34,7 @@ const Economy = {
     for (const c of G.castles) if (c.side === side) put('castle', c.id, 'gold', Castles.gold(c));
     for (const id in G.objects) { const o = G.objects[id]; if (o.t === 'mine' && o.owner === side) put('mine', id, o.res, this.mineGives(o)); }
     for (const h of G.heroes) if (h.side === side) put('hero', h.id, 'gold', Heroes.gold(h));
-    if (side === 'regent') { const k = DIFFICULTY[G.difficulty].regent; for (const r in total) total[r] = Math.round(total[r] * k * 100) / 100; }
+    if (side === 'regent') { const k = DIFFICULTY[G.difficulty].regent * (((MISSIONS[G.mission].regent || {}).share || {})[G.difficulty] || 1); for (const r in total) total[r] = Math.round(total[r] * k * 100) / 100; }
     return { total, from };
   },
   // the Regent's part of a rare thing below one is kept for the next day (stock.rest)

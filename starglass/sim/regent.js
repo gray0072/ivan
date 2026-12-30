@@ -4,7 +4,8 @@
 // through the same functions (Path, Heroes.move, Castles), with the difficulty's income and growth, and knows only what his
 // side has seen (Fog); castles are on everybody's chart. A plan is kept from day to day until it is done or the ground for
 // it is gone; a plan the player has learned of (known) brings a line of news when it changes.
-//   Plan = { id, hero, kind:'guard'|'collect'|'retake'|'hunt'|'besiege'|'scout', target:{ castle|obj|hero, x, y }, day, due, known }
+//   Plan = { id, hero, kind:'guard'|'help'|'collect'|'retake'|'fell'|'hunt'|'besiege'|'scout', target:{ castle|obj|hero, x, y }, day, due, known }
+// help = to the other castle of his that is in danger; fell = to a grove with a felling notice (sim/treaty.js).
 // A plan with `order` (kind 'raid' | 'home') was given by the mission: sim/orders.js leads that captain.
 // Used by sim/turn.js; Regent.plans() by the tavern and the map; Regent.reveal() by towers and beaten captains.
 
@@ -46,11 +47,13 @@ const Regent = {
   plans() { return G.plans.filter((p) => p.known).map((p) => ({ ...p, ...this.words(p) })); },
   words(p) {
     const h = World.hero(p.hero), days = Math.max(0, p.due - G.day), t = p.target, c = t.castle && World.castle(t.castle), o = t.obj && G.objects[t.obj], foe = t.hero && World.hero(t.hero);
-    const place = c ? c.name : o ? (o.t === 'mine' ? RES[o.res].working : OBJECT_RULES[o.t].name) : foe ? Heroes.name(foe) : '';
+    const place = c ? c.name : o ? (o.t === 'mine' ? RES[o.res].working : o.name || OBJECT_RULES[o.t].name) : foe ? Heroes.name(foe) : '';
     const soon = days < 1, text = { guard: '{name} stays at {place} and gathers troops.',
       collect: soon ? '{name} reaches the {place} today.' : '{name} is on the way to the {place}: {days} day.|{name} is on the way to the {place}: {days} days.',
       retake: soon ? '{name} marches on the {place} today.' : '{name} will march on the {place}: {days} day.|{name} will march on the {place}: {days} days.',
       besiege: soon ? '{name} marches on {place} today.' : '{name} will march on {place}: {days} day.|{name} will march on {place}: {days} days.',
+      fell: soon ? '{name} hangs a felling notice in {place} today.' : '{name} is on the way to {place} with a felling notice: {days} day.|{name} is on the way to {place} with a felling notice: {days} days.',
+      help: soon ? '{name} brings help to {place} today.' : '{name} is on the way to help {place}: {days} day.|{name} is on the way to help {place}: {days} days.',
       hunt: '{name} is looking for {place}.', scout: '{name} is looking round the country.',
       raid: soon ? '{name} calls at {place} for a fee today. Troops in the castle and a wall send the captain away.' : '{name} will call at {place} for a fee: {days} day. Leave troops in the castle and build a wall.|{name} will call at {place} for a fee: {days} days. Leave troops in the castle and build a wall.',
       home: '{name} is on the way home.' }[p.kind];
@@ -58,7 +61,7 @@ const Regent = {
   },
   // the player learns the next plan he does not know (the most pressing first); quiet = as news, not as an answer
   reveal(quiet) {
-    const weight = { besiege: 0, hunt: 1, retake: 2, collect: 3, scout: 4, guard: 5 };
+    const weight = { besiege: 0, hunt: 1, fell: 2, retake: 2, help: 3, collect: 3, scout: 4, guard: 5 };
     const p = G.plans.filter((q) => !q.known).sort((a, b) => weight[a.kind] - weight[b.kind] || a.due - b.due || a.id - b.id)[0];
     if (!p) return null;
     p.known = true;
@@ -87,6 +90,8 @@ const Regent = {
     const t = p.target;
     if (p.done || p.failed || (p.kind !== 'guard' && this.fear(h))) return false;
     if (p.kind === 'guard') { const c = World.castle(t.castle); return !!c && c.side === 'regent' && G.day - p.day < 3 && !(c.guest === h.id && G.day > p.day); }
+    if (p.kind === 'help') { const c = World.castle(t.castle); return !!c && c.side === 'regent' && !(c.guest && c.guest !== h.id) && this.danger(c); }
+    if (p.kind === 'fell') return Treaty.marked(G.objects[t.obj]);
     if (p.kind === 'scout') return !Fog.inSight('regent', t.x, t.y, h.l) && G.day - p.day < 6;
     if (p.kind === 'besiege') { const c = World.castle(t.castle); return !!c && c.side === 'you' && this.odds(h, c) >= REGENT_EDGE.castle * 0.85; }
     if (p.kind === 'hunt') {
@@ -133,6 +138,8 @@ const Regent = {
         if (c.guest && c.guest !== h.id) { const t = this.camp(h, c, reach); if (t) put('guard', { castle: c.id, x: t.x, y: t.y }, fear ? 1e6 : 40, t.oil); continue; }
         const wait = this.waiting(c), poor = mine < REGENT_REST * (mine + wait);
         const threat = this.danger(c);
+        // the other castle is in danger: whoever is nearest goes there with his troops, one captain a castle
+        if (threat && !fear && oil > 0 && !G.plans.some((p) => p.kind === 'help' && p.hero !== h.id && p.target.castle === c.id)) { put('help', at, 12000, oil); continue; }
         put('guard', at, fear ? 1e6 : threat ? 9000 : poor ? 5000 : 60, oil);
       } else if (war && !fear && this.odds(h, c) >= REGENT_EDGE.castle) {
         // a castle on the chart but not seen yet: he sets out for it all the same
@@ -144,10 +151,11 @@ const Regent = {
       const taken = new Set(G.plans.filter((p) => p.hero !== h.id).map((p) => p.target.obj));
       for (const id in G.objects) {
         const o = G.objects[id], worth = World.rule(o).worth;
+        if (o.t === 'grove' && !(Treaty.marked(o) && !G.plans.some((p) => p.kind === 'fell' && p.hero !== h.id))) continue;
         if (!worth || o.l !== h.l || o.owner === 'regent' || taken.has(id) || !Fog.knows('regent', o) || this.tooEarly(o)) continue;
         if (o.t === 'keeper' || o.t === 'dwelling' || o.t === 'mill' || (o.by && (o.by.includes('regent') || o.by.includes(h.id)))) continue;
         if (Fights.guarded(h, o) && this.odds(h, o) < REGENT_EDGE.guard) continue;
-        put(o.owner === 'you' ? 'retake' : 'collect', { obj: id, x: o.x, y: o.y }, o.owner === 'you' ? worth * 1.4 : worth, near(o));
+        put(o.t === 'grove' ? 'fell' : o.owner === 'you' ? 'retake' : 'collect', { obj: id, x: o.x, y: o.y }, o.owner === 'you' ? worth * 1.4 : worth, near(o));
       }
       if (war) for (const id in G.regent.seen) {
         const s = G.regent.seen[id], foe = World.hero(id);
@@ -241,7 +249,9 @@ const Regent = {
   recruit() {
     const M = MISSIONS[G.mission].regent || {}, R = G.regent, own = G.heroes.filter((h) => h.side === 'regent');
     if (own.length >= (M.max || REGENT_CAPTAINS)) return null;
-    const c = G.castles.find((k) => k.side === 'regent' && k.built.tavern && !World.heroAt(k.x, k.y, k.l));
+    const free = G.castles.filter((k) => k.side === 'regent' && k.built.tavern && !World.heroAt(k.x, k.y, k.l));
+    // of two castles the one in danger, then the one with more troops to lead
+    const c = free.sort((a, b) => this.danger(b) - this.danger(a) || Army.power(b.garrison) - Army.power(a.garrison))[0];
     if (!c || Economy.short('regent', { gold: HERO_PRICE })) return null;
     const back = R.out.find((o) => o.day <= G.day);
     const who = back ? back.who : Object.keys(CAPTAINS).find((w) => !own.some((h) => h.who === w) && !R.out.some((o) => o.who === w));

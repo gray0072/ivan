@@ -64,8 +64,9 @@ const Visits = {
   },
 
   // choice = { n }: how many join
-  price(h, o) { const t = Heroes.trait(h, 'hire'), c = UNITS[o.unit].cost, out = {}; for (const r in c) out[r] = Math.ceil(c[r] * (1 - (t ? t.pct : 0) / 100)); return out; },
+  price(h, o) { const t = Heroes.trait(h, 'hire'), c = UNITS[o.unit].cost, k = Treaty.price(o), out = {}; for (const r in c) out[r] = Math.ceil(c[r] * k * (1 - (t ? t.pct : 0) / 100)); return out; },
   dwelling(h, o, choice) {
+    const shut = Treaty.refuse(o); if (shut) return shut;
     const cost = this.price(h, o), name = UNITS[o.unit].name;
     if (!o.pool) return this.used('Nobody of the {name} is free now; new ones come in {n} day.|Nobody of the {name} is free now; new ones come in {n} days.', { name, n: WEEK - (G.day - 1) % WEEK }, h);
     let most = o.pool;
@@ -143,5 +144,13 @@ const Visits = {
     if (!o.stays) Fights.removeThing(o);
     GameEvents.emit('quest', { id: o.id, done: true });
     return { ok: true, say: o.text || '{n} of the {unit} join you.', params: { n: list[0][1], unit: UNITS[list[0][0]].name }, got: Object.fromEntries(list) };
-  }
+  },
+
+  // ── the wood of mission 3 (session 3a): the rules are in sim/treaty.js and sim/quests.js ──
+  grove(h, o, choice) { return Treaty.visit(h, o, choice); },
+  council(h, o, choice) { return Treaty.council(h, o, choice); },
+  rootway(h, o, choice) { return Treaty.way(h, o, choice); },
+  person(h, o, choice) { return Quests.visit(h, o, choice); },
+  find(h, o) { return Quests.find(h, o); },
+  captive(h, o) { return Quests.find(h, o); }
 };

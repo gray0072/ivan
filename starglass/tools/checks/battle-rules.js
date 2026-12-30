@@ -121,6 +121,35 @@ const TESTS = {
     const { B, S: [a, m, d] } = scene([['att', 'stargazer', 9, 2, 4], ['def', 'moth', 60, 8, 4], ['def', 'paperKite', 60, 8, 6]], { castle: { walls: 1 } });
     const by = (t) => Battle.range(B, a, t, 'shoot').mods.some((x) => x[0] === 'Hollow' && x[1] === -30); assert(by(m) && !by(d)); assert(Battle.reach(B, m).d[Hex.i(11, 5)] > 0);
   },
+  // the Rootfolk (session 3a)
+  snag() {
+    const { B, S: [a, d] } = scene([['att', 'clockworkRam', 20, 5, 4], ['def', 'briarHedgehog', 60, 6, 4]]), v = Battle.speed(B, a);
+    strike(B, d); assert.strictEqual(Battle.speed(B, a), v - ABILITIES.snag.n);
+    const c = scene([['att', 'haltedColossus', 2, 5, 4], ['def', 'briarHedgehog', 60, 6, 4]]); strike(c.B, c.S[1]); assert.strictEqual(Battle.speed(c.B, c.S[0]), UNITS.haltedColossus.speed, 'halted');
+  },
+  bound() {
+    // a row of stacks from edge to edge: who walks stays before it, the runner jumps, a standing wall stops both
+    const row = [['att', 'antlerRunner', 9, 3, 4], ...[0, 2, 4, 6, 8].map((r) => ['def', 'inkCrow', 9, 5, r])], { B, S: [a] } = scene(row);
+    B.obstacles = [1, 3, 5, 7].map((r) => ({ h: Hex.i(5, r), k: 0 }));
+    const R = Battle.reach(B, a); assert(R.d[Hex.i(8, 4)] === 5, 'over the row'); assert.strictEqual(R.d[Hex.i(5, 4)], -1, 'no landing on a stack'); assert.strictEqual(R.d[Hex.i(5, 3)], -1, 'nor on a stone');
+    const p = Battle.pathTo(R, Hex.i(8, 4)); assert(p.length === 6 && p.every((h, i) => !i || Hex.dist(h, p[i - 1]) === 1), 'step by step');
+    a.u = 'shadowFencer'; assert.strictEqual(Battle.reach(B, a, 9).d[Hex.i(8, 4)], -1, 'nobody walks through');
+    const c = scene([['att', 'antlerRunner', 9, 7, 2], ['def', 'inkCrow', 9, 12, 4]], { castle: { walls: 1 } }); assert.strictEqual(Battle.reach(c.B, c.S[0], 9).d[Hex.i(11, 2)], -1, 'the wall stops it');
+  },
+  unasked() {
+    const { B, S: [a, d] } = scene([['att', 'antlerHerald', 9, 5, 4], ['def', 'sealbearer', 90, 6, 4]]), hit = { t: 'strike', target: d.id };
+    assert(!Battle.forecast(B, hit).answer); assert(!did(strike(B, d), 'answered')); turn(B, a); d.answered = false; assert(Battle.forecast(B, hit).answer); assert(did(strike(B, d), 'answered'), 'the second one is');
+  },
+  sap() {
+    const { B, S: [a] } = scene([['att', 'oakback', 10, 3, 4], ['def', 'inkCrow', 9, 12, 0]]), r = B.round; a.n = 7; a.hp = 5; const v = Battle.totalHp(a); let ev = [];
+    for (let k = 0; B.round === r && k < 9; k++) ev = Battle.act(B, { t: 'defend' });
+    assert.strictEqual(Battle.totalHp(a), v + 7 * ABILITIES.sap.n); assert(did(ev, 'effect', 'mend')); a.n = 10; a.hp = Battle.maxHp(a); const s = B.round; for (let k = 0; B.round === s && k < 9; k++) Battle.act(B, { t: 'defend' }); assert.strictEqual(a.n, 10, 'never more than came');
+  },
+  shade() {
+    const { B, S: [a, b, c] } = scene([['att', 'councilOakback', 4, 3, 4], ['att', 'clockworkRam', 10, 4, 4], ['att', 'clockworkRam', 10, 8, 8], ['def', 'inkCrow', 9, 12, 0]]), r = B.round; b.n = c.n = 6; b.hp = c.hp = 3;
+    for (let k = 0; B.round === r && k < 9; k++) Battle.act(B, { t: 'defend' });
+    assert.strictEqual(b.hp, Math.min(Battle.maxHp(b), 3 + 4 * ABILITIES.shade.n)); assert(b.n === 6 && c.hp === 3, 'nobody is woken, nobody far off is mended');
+  },
   traits() {
     const of = (trait) => scene([['att', 'clockworkRam', 9, 5, 4], ['def', 'inkCrow', 60, 6, 4]], { attHero: hero({ trait, spirit: 1 }) });
     let x = of({ k: 'unitSpeed', tier: 3, n: 1 }); assert.strictEqual(Battle.speed(x.B, x.S[0]), UNITS.clockworkRam.speed + 1); assert.strictEqual(Battle.spirit(x.B, x.S[0]), 1);

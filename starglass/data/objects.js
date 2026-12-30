@@ -32,4 +32,11 @@ Object.assign(OBJECTS, {
 });
 OBJECTS.keeper = { name: 'Keeper', size: [1.7, 1.8], clear: 0.4, block: [], pick: true };
 OBJECTS.mine = OBJECTS.working; OBJECTS.guards = OBJECTS.guard;      // the names the running game uses (OBJECT_ALIAS in data/objectrules.js)
+// ── the wood of mission 3 (session 3a; drawn in art/forest.js, the rules in sim/treaty.js and sim/quests.js) ──
+OBJECTS.grove   = { name: 'Grove',            size: [5, 5.2],   clear: 0.9, sight: 5, block: [...OBJ_ROW(-1, 1, -1), [-1, 0], [1, 0]] };
+OBJECTS.council = { name: 'The Moot',         size: [7, 5.6],   clear: 1.2, block: [...OBJ_ROW(-2, 2, -1), ...OBJ_ROW(-2, 2, -2), [-2, 0], [-1, 0], [1, 0], [2, 0]] };
+OBJECTS.rootway = { name: 'Root way',         size: [2.8, 2.4], clear: 0.6, block: [[-1, 0], [1, 0], [0, -1]] };
+OBJECTS.person  = { name: 'Somebody',         size: [2.2, 2.4], clear: 0.5, block: [[0, -1]] };
+OBJECTS.captive = { name: 'Lock-up',          size: [2.6, 2.6], clear: 0.6, block: [[-1, -1], [0, -1], [1, -1]] };
+OBJECTS.find    = { name: 'Something lost',   size: [1.3, 1.1], clear: 0.4, block: [], pick: true };
 const HERO_SIZE = [1.9, 2.1];      // the picture of a hero, tiles

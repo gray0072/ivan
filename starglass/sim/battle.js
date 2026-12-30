@@ -128,11 +128,19 @@ const Battle = (() => {
       return { d, prev };
     }
     const todo = [s.h];
+    if (has(s, 'bound')) return leap(B, s, far, m, d, prev);
     for (let i = 0; i < todo.length; i++) {
       const h = todo[i];
       if (d[h] >= far) continue;
       for (const n of Hex.near(h)) if (d[n] < 0 && fits(s, n, m)) { d[n] = d[h] + 1; prev[n] = h; todo.push(n); }
     }
+    return { d, prev };
+  }
+  // Bound: over stacks and stones, not over a standing wall; it lands only where there is room
+  function leap(B, s, far, m, d, prev) {
+    const todo = [s.h], wall = (h) => stands(B, wallAt(B, h)) && !(wallAt(B, h) === 'gate' && s.side === 'def');
+    for (let i = 0; i < todo.length; i++) if (d[todo[i]] < far) for (const n of Hex.near(todo[i])) if (d[n] < 0 && !wall(n)) { d[n] = d[todo[i]] + 1; prev[n] = todo[i]; todo.push(n); }
+    for (const h of todo) if (h !== s.h && !fits(s, h, m)) d[h] = -1;
     return { d, prev };
   }
   function pathTo(R, h) { const p = [h]; while (R.prev[h] >= 0) p.unshift(h = R.prev[h]); return p; }
@@ -257,7 +265,7 @@ const Battle = (() => {
     if (x >= 0 && cells(t).includes(x)) x = Hex.step(x, c.d);
     return x < 0 ? null : alive(B, other(a.side)).find((e) => e.id !== t.id && cells(e).includes(x)) || null;
   }
-  const answers = (B, t, a, h) => !t.answered && !t.fx.sleep && t.fx.seal !== B.round && !has(a, 'seal') && pushTo(B, a, h, t) < 0;
+  const answers = (B, t, a, h) => !t.answered && !t.fx.sleep && t.fx.seal !== B.round && !has(a, 'seal') && !(has(a, 'unasked') && !a.fx.met) && pushTo(B, a, h, t) < 0;
 
   // ── spells ──
   function glowCost(B, side, id) {
@@ -358,8 +366,13 @@ const Battle = (() => {
       delete s.fx.late;
       if (s.n && s.fx.burn) { const x = hurt(s, s.fx.burn.n); ev.push({ e: 'effect', id: s.id, what: 'burn', dmg: x.dmg, fell: x.fell, ward: x.ward }); if (!s.n) ev.push({ e: 'fell', id: s.id }); }
     }
+    if (B.round > 1) for (const s of alive(B)) {
+      if (has(s, 'sap')) heals(ev, s, s, mend(s, ABILITIES.sap.n * s.n));
+      if (has(s, 'shade')) for (const t of alive(B, s.side)) if (t !== s && gap(s, t) === 1) heals(ev, s, t, mend(t, Math.min(ABILITIES.shade.n * s.n, t.n * maxHp(t) - totalHp(t))));
+    }
     if (B.castle) siege(B, ev);
   }
+  function heals(ev, by, t, r) { if (r.healed > 0) ev.push({ e: 'effect', id: t.id, by: by.id, what: 'mend', n: r.healed, woke: r.woke }); }
   // the machines of the attacker and the turrets of the castle, at the start of a round
   function siege(B, ev) {
     const C = B.castle, skill = step(B, 'att', 'sieges');
@@ -544,6 +557,7 @@ const Battle = (() => {
       const w = walk(a.from ? Hex.i(a.from.q, a.from.r) : s.h), also = prismTarget(B, s, s.h, t), answer = answers(B, t, s, s.h), to = pushTo(B, s, s.h, t);
       const x = hurt2(B, s, t, 'strike', w.d), y = also && hurt2(B, s, also, 'strike', w.d);
       ev.push({ e: 'struck', id: s.id, target: t.id, dmg: x.dmg, fell: x.fell, ward: x.ward });
+      if (has(s, 'unasked')) s.fx.met = true;
       if (y) ev.push({ e: 'struck', id: s.id, target: also.id, dmg: y.dmg, fell: y.fell, ward: y.ward, through: true });
       onHit(B, s, t, ev, x.dmg); fell(t); if (also) fell(also);
       if (t.n && to >= 0) { ev.push({ e: 'moved', id: t.id, path: [Hex.at(t.h), Hex.at(to)], pushed: true }); t.h = to; }
@@ -555,6 +569,7 @@ const Battle = (() => {
       }
       mirror(s, t, x, ev);                                   // after the answer, as the forecast counts it
       if (s.n && has(t, 'thorns')) { const z = hurt(s, prick(x.dmg)); ev.push({ e: 'effect', id: s.id, by: t.id, what: 'thorns', dmg: z.dmg, fell: z.fell, ward: z.ward }); fell(s); }
+      if (s.n && has(t, 'snag') && !has(s, 'halted')) { s.fx.static = { n: ABILITIES.snag.n, until: B.round + 1 }; ev.push({ e: 'effect', id: s.id, by: t.id, what: 'static', n: ABILITIES.snag.n }); }
       if (s.n && has(s, 'stepBack') && w.d > 0 && !(t.n && t.shots > 0)) { s.h = w.p[0]; ev.push({ e: 'moved', id: s.id, path: w.p.slice().reverse().map(Hex.at), back: true }); }
       endTurn(B, s, ev, true);
       return ev;

@@ -34,7 +34,7 @@ const BattleAI = (() => {
 
   // steps from every hex to a place beside t, round what stands in the way (for one who walks)
   function wayTo(B, s, t) {
-    const d = new Int16Array(Hex.N).fill(-1), todo = [], m = Battle.blocked(B, s), fly = Battle.unit(s).fly;
+    const d = new Int16Array(Hex.N).fill(-1), todo = [], m = Battle.blocked(B, s), fly = Battle.unit(s).fly || (Battle.has(s, 'bound') && !B.castle);
     if (fly) { for (let h = 0; h < Hex.N; h++) d[h] = Math.max(0, Battle.gap(s, t, h) - 1); return d; }
     const fits = (h) => !m[h] && (!Battle.unit(s).wide || Battle.cells(s, h).every((c) => c >= 0 && !m[c]));
     for (let h = 0; h < Hex.N; h++) if (fits(h) && Battle.gap(s, t, h) === 1) { d[h] = 0; todo.push(h); }

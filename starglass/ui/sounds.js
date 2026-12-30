@@ -9,6 +9,7 @@
 
 // what a creature is made of: how its blow sounds; the shot is the moment it leaves
 const UNIT_SOUND = {
+  briarHedgehog: { hit: 'moss' }, antlerRunner: { hit: 'moss' }, antlerHerald: { hit: 'moss' }, oakback: { hit: 'moss' }, councilOakback: { hit: 'moss' },
   lamplighter: { hit: 'wax', shot: 'lamp' }, lanternWarden: { hit: 'wax', shot: 'lamp' },
   paperKite: { hit: 'paper' }, stormKite: { hit: 'paper' },
   clockworkRam: { hit: 'brass' }, brassRam: { hit: 'brass' },

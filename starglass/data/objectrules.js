@@ -22,6 +22,15 @@ const OBJECT_RULES = {
   mill:     { name: 'Old mill',      once: 'week', worth: 0 },
   keeper:   { name: 'Keeper',        away: true, worth: 0 }
 };
+// ── the wood of mission 3 (session 3a) ── `worth` of a grove is what his axes want: the Regent's captains plan for it like for a working
+Object.assign(OBJECT_RULES, {
+  grove:   { name: 'Grove',          worth: 1600, sight: 5 },
+  council: { name: 'The Moot',       worth: 0 },
+  rootway: { name: 'Root way',       worth: 0 },
+  person:  { name: 'Somebody',       worth: 0 },
+  captive: { name: 'Lock-up',        away: true, worth: 0 },
+  find:    { name: 'Something lost', away: true, worth: 0 }
+});
 // places of the villages and the river (session 2a, sim/wayside.js)
 Object.assign(OBJECT_RULES, {
   post:     { name: 'Ice post',      once: 'game', worth: 900 },

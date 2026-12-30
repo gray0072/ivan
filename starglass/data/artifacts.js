@@ -22,7 +22,14 @@ const ARTIFACTS = {
   matches:   { name: 'Satchel of Dry Matches',   slot: 'satchel', rank: 'plain', bonus: { carry: 4 },           text: 'What is saved in the evening burns in the morning.' },
   firstlens: { name: 'The First Good Lens',      slot: 'eyes',    rank: 'rare',  bonus: { focus: 3 },           text: 'There were two hundred bad ones before it.' },
   pointer:   { name: 'The Lecturer\'s Pointer',  slot: 'main',    rank: 'rare',  bonus: { drill: 2, focus: 1 }, text: 'Points at the enemy. The enemy feels examined.' },
-  almanac:   { name: 'An Almanac without an End', slot: 'satchel', rank: 'rare', bonus: { xp: 20 },             text: 'The last pages are blank. That is the good news.' }
+  almanac:   { name: 'An Almanac without an End', slot: 'satchel', rank: 'rare', bonus: { xp: 20 },             text: 'The last pages are blank. That is the good news.' },
+  // the wood of mission 3 (session 3a)
+  acorncap:  { name: 'Acorn-Cap Helmet',         slot: 'head',    rank: 'fine',  bonus: { cover: 2 },           text: 'One size. Ask no squirrel where it came from.' },
+  barkcoat:  { name: 'Coat of Borrowed Bark',    slot: 'body',    rank: 'fine',  bonus: { cover: 1, carry: 3 }, text: 'The tree wants it back in spring.' },
+  ladle:     { name: 'The Moot\'s Ladle',        slot: 'main',    rank: 'fine',  bonus: { drill: 1, spirit: 1 }, text: 'Everybody gets some. That is the whole trick.' },
+  beelamp:   { name: 'A Hive in a Lantern',      slot: 'off',     rank: 'rare',  bonus: { focus: 2, breath: 1 }, text: 'The bees regard themselves as staff.' },
+  treering:  { name: 'Ring of the Old Gentleman', slot: 'ring',   rank: 'rare',  bonus: { cover: 1, breath: 1, xp: 10 }, text: 'He says he has some four hundred more.' },
+  mailbag:   { name: 'Mailbag of Three Winters', slot: 'satchel', rank: 'fine',  bonus: { gold: 200 },          text: 'Mostly bills. Some people have paid.' }
 };
 // six of the river (session 2a)
 Object.assign(ARTIFACTS, {

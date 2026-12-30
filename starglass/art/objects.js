@@ -161,7 +161,7 @@ const ObjectArt = (() => {
     (KIND[type] || (typeof WaysideArt === 'object' && WaysideArt[type]) || KIND.sign)(c, o);     // art/wayside.js: villages and the river
     c.restore();
   }
-  return { draw, RES };
+  return { draw, RES, KIND };                    // KIND: art/forest.js adds the things of the wood
 })();
 Art.object = (ctx, type, o) => ObjectArt.draw(ctx, type, o);
 
