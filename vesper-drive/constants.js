@@ -176,3 +176,64 @@ const BLOCK_STYLES = {
   cottage: { w: [10, 16], d: [9, 13], h: [5, 9], gap: [12, 60], uneven: 5, back: 0.1 },
 };
 // ===== end of city =====
+
+// ===== career =====
+// Money and Board points. A race pays: class pay × kind × place × difficulty × night × tired (Career.prize).
+const CAREER = {
+  start: { pip: 3000, civet: 1800, regent: 1200 },     // credits a new game begins with, by the car taken: the slower car gets more
+  // the class of a race is the build rating of its field, so a better car meets better rivals and earns more
+  classes: [
+    { id: 'street', name: 'Street', from: 0, pay: 620, points: 30 },
+    { id: 'club', name: 'Club', from: 300, pay: 1100, points: 39 },
+    { id: 'city', name: 'City', from: 430, pay: 2250, points: 50 },
+    { id: 'halo', name: 'Halo', from: 570, pay: 3600, points: 62 },
+    { id: 'crown', name: 'Crown', from: 710, pay: 4600, points: 70 },
+  ],
+  kinds: {
+    circuit: { pay: 1, points: 1 }, sprint: { pay: 0.9, points: 0.95 }, drift: { pay: 0.95, points: 0.95 }, drag: { pay: 0.6, points: 0.6 },
+    trial: { pay: 0.7, points: 0.6 }, chase: { pay: 0.9, points: 0.95 }, duel: { pay: 0.8, points: 0.9 },
+  },
+  placePay: [1, 0.62, 0.45, 0.3, 0.24, 0.2],           // 1st, 2nd … last: a loss still pays
+  placePoints: [1, 0.5, 0.3, 0.12, 0.06, 0.04],
+  difficulty: { easy: { pay: 0.9, points: 0.95 }, medium: { pay: 1, points: 1 }, hard: { pay: 1.2, points: 1.1 } },
+  night: 1.5,                                          // money and points at night (hours.night … hours.dawn)
+  hours: { dawn: 5, day: 7, dusk: 18, night: 21 },     // when each begins
+  // a race won again and again: the share left after 0, 1, 2 … wins; a loss tires it by `lost`; `rest` comes back each day
+  tired: { pay: [1, 0.75, 0.55, 0.4, 0.3], points: [1, 0.6, 0.35, 0.2, 0.12], lost: 0.25, rest: 0.4 },
+  call: 1.3,                                           // a race a rival asked for pays this much more
+  route: { wins: 3, pay: 0.6 },                        // own routes: wins until the street has a name; share of the pay
+  // the field of a race, in points of build rating round the player's own, for five rivals; skill: of the drivers, 0..1
+  grid: {
+    easy: { from: -120, to: -50, skill: [0.2, 0.45] },
+    medium: { from: -95, to: -6, skill: [0.4, 0.65] },
+    hard: { from: -82, to: 2, skill: [0.6, 0.85] },
+    help: 26, most: 104,                               // each race lost in a row, any race, makes the next field this much slower
+    away: 25, foe: 30, luck: 40,                       // points a rival of another district is counted worse, one with a grudge better, chance
+  },
+  pacePerPoint: 0.0004,                                // Driver.pace against build rating: 100 points are worth 4 % of speed (to be measured by the races)
+  pace: [0.9, 1.06],
+  leader: { easy: -80, medium: -45, hard: -35, help: 22, most: 110, champion: -70 },   // a leader's build rating is moved by this; each lost try takes `help` more
+  sell: { car: 0.6, part: 0.5 },
+  kindPrice: 0.2,                                      // another kind of a level 3 part, share of its price
+  shop: [0, 0, 1, 3],                                  // leaders beaten before parts of level 0..3 are sold
+  step: 60,                                            // points of build rating a new car must bring to be advised
+  spend: 0.95,                                         // the goal chip advises a part that costs at most this share of the money
+  jobs: { perDay: 3, pay: [620, 950, 1400, 1950, 2550, 3100, 3500], points: 6, late: 0.35 },   // pay by leaders beaten; late or scratched: this share
+  find: { part: 350, tape: 500 },                      // credits for a found part and a tape
+  open: 2,                                             // unbeaten districts open at the same time
+  fresh: { run: 2.5, win: 1.6, lost: 0.8 },            // the goal chip counts a race never driven, or never won, as worth this much more; × lost for each loss in a row
+  lap: { pay: 25000, need: 100, move: -70, help: 30, most: 90 },     // need: build % of one own car; move, help, most: as for a leader, for the whole field
+  days: 5,                                             // days worked out at most when the clock has jumped
+};
+const BOARD = {
+  low: 100, top: 3000, bend: 1.4,                      // points: low at place 100, low + top at place 1, denser below
+  form: { step: 2.4, max: 15, calm: 0.07 },            // places a rival's form moves a day and at most; leaders and the top ten × calm
+  pull: 0.24,                                          // a day, back to where the form says
+  races: 45, far: 4,                                   // races between rivals a day; places between two who meet at most
+  win: { base: 3, up: 0.14, max: 36, sigma: 90 },      // points won: base + up × the lead of the beaten one; sigma: chance by build rating
+  grudge: { lost: 22, dirty: 25, passed: 9, fade: 4, call: 30 },     // 0..100; call: from here on they ask for a race
+  respect: { lost: 6, clean: 9, beat: 3, call: 45 },
+  calls: { most: 3, days: 2, chance: 1, near: 16, power: 170 },   // open challenges, how long, places and build rating away at most
+  news: 4,
+  marks: [90, 80, 70, 60, 50, 40, 30, 20, 10, 5, 2],    // places worth a word when the player reaches them for the first time
+};

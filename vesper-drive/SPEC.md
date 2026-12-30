@@ -21,7 +21,7 @@ You come home to the port city of **Vesper** and inherit your grandfather Viggo'
 
 Drive in the city → find a race, a job, a shop, a hidden thing → win money and rating → build the car in the garage → a new district, a stronger rival. A race takes 1–4 minutes, the whole story 6–9 hours.
 
-- **Day and night.** One day lasts 24 minutes; the garage can skip to dawn, noon, dusk or night. By day: dense traffic, shops, jobs, finds, time trials. By night: races, rivals on the street, rating × 1.5.
+- **Day and night.** One day lasts 24 minutes; the garage can skip to dawn, noon, dusk or night. By day: dense traffic, shops, jobs, finds, time trials. By night: races, rivals on the street, money and rating × 1.5.
 - **Race kinds:** circuit, sprint, drift, drag (manual gears), time trial, chase (stay with a leader), duel (started in the free city: get 300 m ahead).
 - **Cars:** ten invented ones, three open at the start. Parts are trade-offs: no build is best everywhere.
 - **Difficulty** (start screen, garage, every restart): **Easy** (steering and braking help, slower rivals, rewind ×5), **Medium** (light help, rewind ×2), **Hard** (no help, faster rivals, no rewind).

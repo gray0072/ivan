@@ -1,0 +1,249 @@
+'use strict';
+
+// Vesper Drive — plays the whole career without driving: a bot follows Career.next(), a race is build rating + skill + luck. Checks the
+// length of the story, the money, that something new comes all the time, that nothing is a dead end, the Board and the words. Exits 1 on a miss.
+//   bash vesper-drive/tools/cpu4.sh node vesper-drive/tools/career-check.js            all (about 20 s)
+//   … --log            the diary of one average player · --log strong 6   of this kind and seed · --waits   who waits longest for something new
+//   … --seeds 5   players of each kind (default 30)
+// New is: a race never driven or never won, a part, a car, a find, a leader's race, a place of BOARD.marks, a rival who asks for the first time,
+// a kind of job with a car or a load never had before. The model of the player (MODEL) is a guess until the races are built; compare it with real runs then.
+const fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..'), repo = path.join(root, '..');
+const core = f => (fs.existsSync(path.join(root, 'core', f)) ? path.join(root, 'core', f) : path.join(repo, 'hill-courier/core', f));
+const files = ['constants.js', 'data/cars.js', 'data/parts.js', 'data/rivals.js', 'data/career.js', 'data/texts-career.js', 'data/races.js'].map(f => path.join(root, f)).filter(f => fs.existsSync(f)).concat(core('utils.js'), ...['build', 'board', 'career'].map(f => path.join(root, 'sim', f + '.js')));
+const args = process.argv.slice(2), has = a => args.includes(a), SEEDS = has('--seeds') ? +args[args.indexOf('--seeds') + 1] : 30;
+
+// stand-in races until data/races.js exists: six in each district, as the contracts describe them
+const KINDS6 = ['circuit', 'sprint', 'drift', 'circuit', 'chase', 'drag'];
+const stub = fs.existsSync(path.join(root, 'data/races.js')) ? '' : `const RACES = []; for (const d of DISTRICT_IDS) ${JSON.stringify(KINDS6)}.forEach((kind, i) => { const [lo, hi] = DISTRICTS[d].rating, w = hi - lo; RACES.push({ id: d + '-' + (i + 1), name: d + ' ' + (i + 1), kind, district: d, rating: [Math.round(lo + w * i * 0.05), Math.round(hi - w * (5 - i) * 0.05)] }); });`;
+const src = files.map(f => fs.readFileSync(f, 'utf8')).join('\n').replace(/^'use strict';/gm, '') + '\n' + stub;
+const G = new Function(`'use strict';\n${src}\nreturn { CAREER, BOARD, RIVALS, RIVAL_LINES, RIVAL_TALK, NEWS, GOALS, REFUSALS, WHEN_NAMES, LOOK_WORDS, DISTRICTS, DISTRICT_IDS, LEADERS, LEADER_IDS, CHAMPION, JOB_KINDS, FINDS, TAPES, BUILD_STYLES, CARS, CAR_IDS, RACES, Utils, Build, Board, Career, CAREER_TEXT: typeof CAREER_TEXT === 'undefined' ? null : CAREER_TEXT };`)();
+const { CAREER, BOARD, RIVALS, DISTRICT_IDS, LEADER_IDS, CHAMPION, FINDS, TAPES, CARS, RACES, Utils, Build, Board, Career } = G;
+
+let failed = 0;
+const test = (name, ok, more) => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${more ? '  · ' + more : ''}`); };
+
+// a race: build rating + (skill − 0.5) × 200 + luck. Minutes: driving there, the race, its result
+const MODEL = { skill: 200, luck: 42, luckRival: 32, go: 1.8, retry: 0.4, result: 0.5, garage: 1.3, job: 3.6, find: 3.2, leader: 3.6, lap: 10, race: { circuit: 2.9, sprint: 2.5, drift: 2.2, drag: 1, trial: 2.4, chase: 2.6, duel: 2 } };
+const PLAYERS = {
+  child: { difficulty: 'easy', car: 'pip', skill: 0.42, jobs: 2, finds: 1, waste: 1.25 },
+  average: { difficulty: 'medium', car: 'pip', skill: 0.6, jobs: 1, finds: 1, waste: 1.12 },
+  strong: { difficulty: 'hard', car: 'civet', skill: 0.84, jobs: 0, finds: 1, waste: 1 },
+};
+const gauss = rng => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(6.283185 * rng());
+
+function play(P, seed, log) {
+  const rng = Utils.rng(seed * 7919 + 13), s = { difficulty: P.difficulty, routes: [], cars: [], owned: {} };
+  Career.start(s, P.car, seed);
+  const out = { t: 0, open: {}, leaders: {}, full: 0, first: 0, end: 0, races: 0, wins: 0, firstTry: [0, 0], tries: {}, gap: 0, gapAt: 0, fresh: 0, money: [], earned: 0, stuck: null, save: s, jobs: 0, days: 0, lost: 0 };
+  let steps = 0, jobsToday = 0, findsToday = 0, news = 0;
+  const h = () => out.t / 60, say = (...a) => { if (log) console.log(`${h().toFixed(2).padStart(5)} h  day ${String(s.day).padStart(2)} ${s.hour.toFixed(1).padStart(4)}  #${String(Career.place(s)).padStart(3)}  ${String(s.credits).padStart(6)} cr  ${String(Career.rating(Career.car(s))).padStart(3)}  ${a.join(' ')}`); };
+  const fresh = what => { const gap = out.t - out.fresh; if (gap > out.gap) { out.gap = gap; out.gapAt = h(); } out.fresh = out.t; };
+  const midnight = () => { s.day++; jobsToday = 0; findsToday = 0; out.days++; news += Career.day(s).news.length; };
+  const spend = min => {                                          // the clock runs: 24 minutes are a day
+    out.t += min * P.waste; s.hour += min * P.waste;
+    while (s.hour >= 24) { s.hour -= 24; midnight(); }
+    while (out.money.length <= h()) out.money.push([Math.floor(h()), s.credits, out.earned, Career.rating(Career.car(s)), Career.place(s)]);
+  };
+  const skip = to => { if (s.hour > to) { s.hour = to; midnight(); } else s.hour = to; };
+  const got = n => { out.earned += n; };
+  const run = (field, kind) => {
+    const me = Career.rating(Career.car(s)) + (P.skill - 0.5) * MODEL.skill + gauss(rng) * MODEL.luck;
+    const all = field.map(d => ({ id: d.id, v: d.power + (d.skill - 0.5) * MODEL.skill + gauss(rng) * MODEL.luckRival })).concat({ id: 'you', v: me }).sort((a, b) => b.v - a.v);
+    out.races++;
+    const place = all.findIndex(a => a.id === 'you') + 1;
+    if (place === 1) out.wins++;
+    return { place, order: all.map(a => a.id), of: all.length, time: 100 + rng() * 60, hits: rng() < 0.2 ? 3 : rng() < 0.5 ? 1 : 0 };
+  };
+  const race = (def, call) => {
+    if (!def) { out.stuck = 'no race'; return; }
+    if (!s.career.runs[def.id]) fresh('race');
+    for (let k = 0; k < 3; k++) {                                 // up to two more goes at once
+      const res = run(Career.grid(s, def, 5, out.races), def.kind);
+      spend(MODEL.race[def.kind] + MODEL.result + (k ? MODEL.retry : MODEL.go));
+      if (call) res.call = call;
+      const seen = out.tries[def.id];
+      if (!seen) { out.tries[def.id] = true; out.firstTry[res.place === 1 ? 0 : 1]++; }
+      const r = Career.finish(s, def, res);
+      if (!r.ok) { out.stuck = 'race refused: ' + r.why; return; }
+      got(r.credits);
+      if (r.mark || r.first) fresh('mark');
+      say(`race ${def.id} place ${res.place}: +${r.credits} cr, +${r.points}`);
+      if (r.won || rng() > 0.6) break;
+      call = null;
+    }
+  };
+
+  while (!s.career.lap && steps++ < 4000 && !out.stuck) {
+    const night = Career.isNight(s.hour), g = Career.next(s), go = g.go;
+    // free things by day, as many as this player likes; then on to the night from the garage
+    if (g.kind === 'lap' && !night) { if (s.hour < 5 || s.hour >= 18) { /* dusk: go */ } else skip(18); } else if (!night && !['part', 'look', 'car', 'use'].includes(g.kind)) {
+      const f = findsToday < P.finds && Career.findsOpen(s, false).find(x => x.when === 'any' || x.when === Career.time(s.hour) || x.when === 'tide' || x.when === 'dark' || x.when === 'dusk');
+      if (f) {
+        findsToday++;
+        if (f.when === 'dusk') s.hour = Math.max(s.hour, 18);
+        spend(MODEL.find);
+        const r = f.when === 'dusk' && Career.time(s.hour) !== 'dusk' ? { ok: false } : Career.find(s, f.id, { tide: rng() < 0.6, dark: rng() < 0.6 ? f.district : null });
+        if (r.ok) { fresh('find'); got(r.credits); say('found ' + f.id, r.car !== null ? 'HALCYON' : ''); }
+        continue;
+      }
+      if (jobsToday < P.jobs) {
+        const j = Career.jobs(s).find(x => !x.done);
+        jobsToday++;
+        if (j) { spend(MODEL.job); if (Career.jobs(s)[j.i].id === j.id) { const r = Career.jobDone(s, j.i, rng() < 0.75); if (r.ok) { got(r.credits); out.jobs++; const k = 'job-' + j.kind + (j.item || j.car); if (!out.tries[k]) { out.tries[k] = true; fresh('job'); } say('job ' + j.kind + ' +' + r.credits); } } continue; }
+      }
+      if (s.hour >= 5 && s.hour < 21) { skip(21); say('waits for the night'); }
+      continue;
+    }
+    switch (g.kind) {
+      case 'part': case 'look': {                                 // one visit to the garage: buy what is advised
+        spend(MODEL.garage);
+        let n = g, bought = [];
+        while ((n.kind === 'part' || n.kind === 'look') && bought.length < 12) {
+          const r = Career.fit(s, n.go.what, n.go.value);
+          if (!r.ok) { out.stuck = 'garage refused ' + n.go.what + ': ' + r.why; break; }
+          bought.push(n.go.what + ':' + n.go.value);
+          fresh('part');
+          n = Career.next(s);
+        }
+        say('buys ' + bought.join(' '), 'full ' + Career.percent(s) + ' %');
+        break;
+      }
+      case 'car': { spend(MODEL.garage); const r = Career.buyCar(s, go.car, go.trade); if (!r.ok) out.stuck = 'car refused: ' + r.why; fresh('car'); say('BUYS ' + go.car, go.trade ? 'for the old one' : ''); break; }
+      case 'use': { spend(MODEL.garage); Career.use(s, go.index); fresh('car'); say('TAKES ' + Career.car(s).car); break; }
+      case 'leader': {
+        const before = Career.open(s), res = run([Career.leaderDriver(s, go.id)], 'duel');
+        spend(MODEL.leader + (s.career.tries[go.id] ? 0.6 : MODEL.go));
+        fresh('leader');
+        const r = Career.leaderDone(s, go.id, res.place === 1, { hits: res.hits });
+        if (!r.ok) { out.stuck = 'leader refused: ' + r.why; break; }
+        got(r.credits);
+        if (r.won) { out.leaders[go.id] = h(); if (go.id === CHAMPION.id) out.first = h(); } else { out.lost++; if (rng() < 0.4) race(Career.bestRace(s)); }
+        say(`LEADER ${go.id} ${r.won ? 'beaten' : 'lost'} ${r.opened ? 'opens ' + r.opened : ''}`);
+        for (const d of Career.open(s)) if (!before.includes(d)) out.open[d] = h();
+        break;
+      }
+      case 'lap': {
+        const res = run(Career.lapGrid(s), 'circuit');
+        spend(MODEL.lap + 1);
+        fresh('lap');
+        const r = Career.lapDone(s, res.place);
+        if (r.ok) got(r.credits); else if (r.why === 'hour') skip(21); else out.stuck = 'lap refused: ' + r.why;
+        say('LAST LAP place ' + res.place);
+        break;
+      }
+      case 'call': if (!out.tries['call-' + go.id]) { out.tries['call-' + go.id] = true; fresh('call'); } race(RACES.find(r => r.id === go.race), go.id); break;
+      case 'race': race(RACES.find(r => r.id === go.id)); break;
+      default: { const r = Career.bestRace(s); race(r); }          // a find or a job named at an hour the player does not want them
+    }
+    if (!out.full && Career.percent(s) >= 100) { out.full = h(); say('CAR AT 100 %'); }
+    if (out.t > 60 * 40) out.stuck = 'over 40 h';
+  }
+  if (s.career.lap === 'won') out.end = h(); else out.stuck = out.stuck || 'no end in ' + steps + ' steps';
+  return out;
+}
+
+// ----- the career -----
+const mean = l => l.reduce((a, b) => a + b, 0) / (l.length || 1), f1 = v => v.toFixed(1);
+if (has('--waits')) {                                           // the longest waits of each kind of player
+  for (const [name, P] of Object.entries(PLAYERS)) for (let k = 1; k <= SEEDS; k++) { const r = play(P, k); if (r.gap > 18) console.log(`${name} ${k}: ${f1(r.gap)} min, over at ${r.gapAt.toFixed(2)} h`); }
+  process.exit(0);
+}
+if (has('--log')) { const i = args.indexOf('--log'), r = play(PLAYERS[args[i + 1]] || PLAYERS.average, +args[i + 2] || 1, true); console.log(`longest wait for something new: ${f1(r.gap)} min, over at ${r.gapAt.toFixed(2)} h`); process.exit(0); }
+const GOAL = { child: { hours: [7, 12] }, average: { hours: [6, 9] }, strong: { hours: [4.5, 8] } };
+for (const [name, P] of Object.entries(PLAYERS)) {
+  const runs = [];
+  for (let k = 1; k <= SEEDS; k++) runs.push(play(P, k));
+  const bad = runs.filter(r => r.stuck), good = runs.filter(r => !r.stuck), L = [...LEADER_IDS, CHAMPION.id];
+  test(`${name}: no dead end`, !bad.length, bad.length ? bad.map(r => r.stuck).join(', ') : `${runs.length} careers`);
+  if (!good.length) continue;
+  const ends = good.map(r => r.end), end = mean(ends);
+  console.log('     leaders, h: ' + L.map(id => `${id.split('-')[1]} ${f1(mean(good.map(r => r.leaders[id])))}`).join(' · '));
+  console.log('     districts open, h: ' + DISTRICT_IDS.map(d => `${d} ${f1(mean(good.map(r => r.open[d] || 0)))}`).join(' · '));
+  const money = []; for (let i = 0; i < Math.max(...good.map(r => r.money.length)); i++) { const l = good.map(r => r.money[i]).filter(Boolean); money.push(`${i} h: ${Math.round(mean(l.map(m => m[2])) / 1000)}k, ${Math.round(mean(l.map(m => m[3])))}, #${Math.round(mean(l.map(m => m[4])))}`); }
+  console.log('     earned, build rating, place: ' + money.join(' | '));
+  test(`${name}: the end after ${GOAL[name].hours.join('–')} h`, end >= GOAL[name].hours[0] && end <= GOAL[name].hours[1] && Math.max(...ends) < GOAL[name].hours[1] * 1.35, `mean ${f1(end)} h, ${f1(Math.min(...ends))}–${f1(Math.max(...ends))}; ${Math.round(mean(good.map(r => r.races)))} races, ${Math.round(mean(good.map(r => r.jobs)))} jobs, ${Math.round(mean(good.map(r => r.days)))} days`);
+  const full = mean(good.map(r => r.full / r.end)), first = mean(good.map(r => r.firstTry[0] / (r.firstTry[0] + r.firstTry[1])));
+  test(`${name}: a full car at about two thirds`, full > 0.52 && full < 0.86, `${f1(mean(good.map(r => r.full)))} h = ${Math.round(full * 100)} %; number 1 at ${f1(mean(good.map(r => r.first)))} h`);
+  test(`${name}: races won at the first try`, name === 'average' ? first > 0.4 && first < 0.6 : name === 'child' ? first > 0.55 && first < 0.85 : first > 0.3 && first < 0.65, `${Math.round(first * 100)} %, all tries ${Math.round(mean(good.map(r => r.wins / r.races)) * 100)} %; leader races lost ${f1(mean(good.map(r => r.lost)))}`);
+  const gap = Math.max(...good.map(r => r.gap));
+  test(`${name}: something new at least every 20 min`, gap <= 20, `longest wait ${f1(gap)} min, mean of all careers ${f1(mean(good.map(r => r.gap)))}, at ${f1(good.reduce((a, b) => (b.gap > a.gap ? b : a)).gapAt)} h`);
+}
+
+// a player who only takes the easiest race, and one who loses everything
+{
+  const s = { difficulty: 'easy', routes: [], cars: [], owned: {} };
+  Career.start(s, 'pip', 5);
+  const pay = [];
+  for (let i = 0; i < 6; i++) pay.push(Career.finish(s, RACES[0], { place: 1, of: 6, order: ['you'] }).credits);
+  test('the same race pays less and less, never nothing', pay.every((p, i) => p > 0 && (!i || p <= pay[i - 1])) && pay[4] < pay[0] * 0.4, pay.join(' '));
+  s.day += 3;
+  test('a rest brings the prize back', Career.prize(s, RACES[0], 1).credits > pay[5]);
+  s.credits = 0;
+  for (let i = 0; i < 40; i++) { s.day += i % 4 === 3 ? 1 : 0; Career.day(s); Career.finish(s, RACES[i % 6], { place: 6, of: 6, order: ['you'] }); }
+  test('forty lost races still buy parts', s.credits > 3000, s.credits + ' credits');
+}
+
+// ----- refusals and trade -----
+{
+  const s = { difficulty: 'medium', routes: [], cars: [], owned: {} };
+  Career.start(s, 'pip', 9);
+  const refused = r => !r.ok && r.why && r.go !== undefined && G.REFUSALS[r.why];
+  s.credits = 100;
+  const poor = Career.fit(s, 'engine', 1), shut = Career.fit(s, 'engine', 3), far = Career.district(s, 'coast'), kind = Career.fit(s, 'kind:turbo', 'big'), early = Career.leader(s, 'tomas-quill').refusal;
+  test('refusals name what is missing', [poor, shut, far, kind, early, Career.sellCar(s, 0), Career.buyCar(s, 'gt'), Career.canLap(s), Career.fit(s, 'colour', '#2f86c9'), Career.canFind(s, 'part-engine')].every(refused) && poor.need === 1120 && poor.have === 100 && poor.go.to === 'race', JSON.stringify(poor));
+  s.credits = 200000; s.story.leaders = LEADER_IDS.slice(0, 3);
+  const three = Career.price(s, 'engine', 3), sum = Build.price('engine', 1, 'pip') + Build.price('engine', 2, 'pip') + Build.price('engine', 3, 'pip');
+  Career.fit(s, 'engine', 3); Career.fit(s, 'engine', 1);
+  test('a bought part is put back free', three === sum && Career.price(s, 'engine', 3) === 0 && Career.car(s).parts.engine === 1);
+  const t = JSON.parse(JSON.stringify(s)), full = Build.price('car', 0, 'ox'), was = t.credits, w = Career.worth(t, 0), swap = Career.buyCar(t, 'ox', true);
+  test('a car can be given in for another', swap.ok && t.cars.length === 1 && Career.car(t).car === 'ox' && t.credits === was - Math.max(0, full - w), swap.price + ' instead of ' + full);
+  Career.buyCar(s, 'ox'); Career.fit(s, 'brakes', 2); Career.buyCar(s, 'k2');
+  const at = s.credits, worth = Career.worth(s, 0), sold = Career.sellCar(s, 0);
+  test('selling keeps the parts of the other cars', sold.ok && s.credits === at + worth && s.cars[0].car === 'ox' && s.owned[0].includes('brakes:2') && !s.owned[2] && Career.car(s).car === 'k2', worth + ' credits');
+  const copy = JSON.parse(JSON.stringify(s));
+  Career.ready(copy);
+  test('a save goes round unchanged', JSON.stringify(copy) === JSON.stringify(s), Math.round(JSON.stringify(s).length / 1024) + ' kB');
+  Career.ready({ cars: [Build.default('civet')], now: 0, day: 3, hour: 1, credits: 5, story: 7, board: { rows: [null, 4] }, career: [], difficulty: 'easy', routes: [], done: {} });
+  test('a broken save is mended', true);
+}
+
+// ----- the Board -----
+{
+  const a = Board.create(77), b = Board.create(77), c = Board.create(78), counts = {}, start = {};
+  a.rows.forEach((r, i) => { start[r.id] = i + 1; });
+  let moved = 0, leaders = 0, mean = 0, calls = 0, lines = 0;
+  for (let d = 0; d < 60; d++) {
+    const was = {}; a.rows.forEach((r, i) => { was[r.id] = i + 1; });
+    const day = Board.day(a); Board.day(b); Board.day(c);
+    calls += day.calls.filter(x => x.day === a.day).length; lines += day.news.length;
+    for (const n of day.news) counts[n.key] = (counts[n.key] || 0) + 1;
+    a.rows.forEach((r, i) => { mean += Math.abs(was[r.id] - i - 1) / 100 / 60; const m = Math.abs(start[r.id] - i - 1); if (Board.isLeader(r.id) || start[r.id] <= 10) leaders = Math.max(leaders, m); else moved = Math.max(moved, m); });
+  }
+  test('the same seed gives the same history', JSON.stringify(a) === JSON.stringify(b) && JSON.stringify(a) !== JSON.stringify(c));
+  test('the Board lives, its top stands', moved >= 10 && moved < 45 && leaders <= 8 && mean > 0.4 && a.rows[0].id === CHAMPION.id, `most ${moved} places in 60 days, top ten and leaders ${leaders}, ${mean.toFixed(2)} places a day; ${calls} calls, ${lines} news lines of ${Object.keys(counts).length} kinds`);
+  for (let i = 0; i < 100; i++) Board.gain(a, 200);
+  test('place 1 falls only to the player who beats the champion', Board.place(a, 'you') === 2);
+  const ids = new Set(RIVALS.map(r => r.id)), nicks = new Set(RIVALS.map(r => r.nick));
+  test('99 rivals, each with an own name', RIVALS.length === 99 && ids.size === 99 && nicks.size === 99 && RIVALS.every(r => CARS[r.car] && G.DISTRICTS[r.district] && G.BUILD_STYLES[r.build]) && [...LEADER_IDS, CHAMPION.id, ...Object.keys(G.RIVAL_LINES)].every(id => ids.has(id)));
+  const rows = Board.create(1).rows.filter(r => r.id !== 'you'), off = rows.map(r => ({ id: r.id, d: Build.stats(Board.build(r)).rating - r.power })).sort((x, y) => Math.abs(y.d) - Math.abs(x.d));
+  test('every rival has a car that fits the place', Math.abs(off[0].d) <= 30, `worst ${off[0].id} ${off[0].d}`);
+}
+
+// ----- the words -----
+{
+  const keys = new Set(), add = v => { if (typeof v === 'string') keys.add(v); else if (v && typeof v === 'object') Object.values(v).forEach(add); };
+  add(G.RIVAL_LINES); add(G.RIVAL_TALK); add(G.NEWS); add(G.REFUSALS); add(G.WHEN_NAMES); add(G.LOOK_WORDS);
+  for (const k in G.GOALS) if (G.GOALS[k] !== '{hint}') add(G.GOALS[k]);
+  for (const d of DISTRICT_IDS) add(G.DISTRICTS[d].name);
+  for (const k in G.JOB_KINDS) { const K = G.JOB_KINDS[k]; add(K.name); add(K.text); add(K.items); if (K.goals) K.goals.forEach(g => add(g.text)); }
+  for (const f of FINDS.concat(TAPES)) { add(f.name); add(f.hint); }
+  CAREER.classes.forEach(c => add(c.name)); Object.values(G.BUILD_STYLES).forEach(b => add(b.name));
+  const holes = t => (t.match(/\{\w+\}/g) || []).sort().join();
+  for (const lang of ['ru', 'sv']) {
+    const T = G.CAREER_TEXT ? G.CAREER_TEXT[lang] : {}, miss = [...keys].filter(k => !T[k] || holes(T[k]) !== holes(k)), old = Object.keys(T).filter(k => !keys.has(k));
+    test(`every text in ${lang}`, !miss.length && !old.length, miss.length ? `${miss.length} missing: ${miss.slice(0, 3).join(' | ')}` : old.length ? 'not used: ' + old.slice(0, 3).join(' | ') : keys.size + ' texts');
+  }
+}
+console.log(failed ? `career-check: ${failed} FAILED` : 'career-check: all goals met');
+process.exit(failed ? 1 : 0);

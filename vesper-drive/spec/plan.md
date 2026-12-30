@@ -10,13 +10,14 @@ State: `-` not started, `run`, `done`. The coordinator keeps this table.
 | 1d | **Shell**: `core/`, `index.html`, `styles.css`, `game.js`, title, pause, HUD, touch, gamepad, sounds and music | flow check in Chrome with stubs, phone sizes, three languages | run |
 | 2a | **City on screen**: roads, markings, buildings, lamps, signs, water, trees of all districts in chunks | pictures per district × day/night; budget | - |
 | 2b | **Races and streets**: `sim/world.js`, `traffic.js`, `race.js` (circuit, sprint, drift, then the others), `data/races.js` | bot drives every race; no stuck cars | run |
-| 2e | **Board and career, the rules only**: `sim/board.js`, `sim/career.js`, `data/rivals.js`, `data/career.js`, a bot career | `tools/career-check.js`: length, money, no dead end | run |
+| 2e | **Board and career, the rules only**: `sim/board.js`, `sim/career.js`, `data/rivals.js`, `data/career.js`, a bot career | `tools/career-check.js`: length, money, no dead end | done |
 | 2c | **Garage and Board**: garage screens, buy, look, tune, dyno, `sim/board.js`, `sim/career.js`, map screen | a bot career; screens in three languages | - |
 | 2d | **First hour**: story start, hints, race cards, results, jobs, balance of the first two districts | fresh-player review | - |
 | R1 | **Release 1**: icon, manifest, READMEs, gallery card, `sw.js`, push to `main` | run-order, pages open on the site | - |
 | 3a | Drag, chase, duel, time trial, own routes, street names | | - |
 | 3b | Tide and Low Road, power cuts, weather | | - |
-| 3c | Story: six leaders, tapes, Viggo's car, the Last Lap, ending | | - |
+| 2f | **Story as data and rules**: `data/story.js`, `data/hints.js`, `sim/story.js`, the hiding places of nine parts and nine tapes in the city | `tools/story-check.js` | run |
+| 3c | Story on the screen: six leaders, tapes, Viggo's car, the Last Lap, ending | | - |
 | 3d | Look 2: district landmarks, crowds, effects, replays / photo mode | | - |
 | R2 | **Release 2**: the whole game | a bot reaches the end; 6–9 h | - |
 | 4+ | Rounds of review and improvement until the owner stops | | - |
