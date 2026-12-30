@@ -27,7 +27,15 @@ No rule says "this shape is good here". What decides:
 - **Sharp tops in a row** (`crests` with a small gap, about 2.6 m long and 0.7–0.8 m high): a low belly lies on two tops and its wheels hang. A single sharp top does not stop anybody at speed; do not build a delivery on it.
 - **Soft ground:** the pressure (weight on the wheel / contact area) gives the depth, the depth gives the resistance, the area gives the grip. A wheel needs time to sink, so speed helps, most of all on sand; a spinning wheel digs.
 - **Sticky wheels** pull themselves to the surface with a force per contact area: a light machine drives on the ceiling, a heavy one falls off. Sand clogs, puddles wash. They have a low gear (pull × 1.6), else nobody would get up a wall. A foot or a lip of a wall needs a radius of about 2 m.
-- **Bridges** break by the measured load (`limitKg`, averaged over 0.18 s). The planks of a falling one drop faster behind a heavier machine.
+- **Bridges** break by the measured load (`limitKg`, averaged over 0.18 s). The planks of a falling one drop faster behind a heavier machine. A rope bridge swings: a fast heavy machine loads it with twice its weight.
+- **Low tunnels:** the height of a machine is its clearance plus about 1 m: 1.21, 1.34, 1.49, 1.71, 1.99 m for the five steps. The springs give another 7 cm, so a machine scrapes through a little less.
+- **Openings to fly over** (`air`): with a kicker of 7 m by 1 m the usual machine (12.2 m/s) flies 9 m, tracks and diesel (7 to 8 m/s) about 6.5 m, big wheels more than 10 m.
+- **Rows of humps** stop low machines (`crests` 2.6 m long, 0.8 m high), **rows of steep dips** long ones (5 m long, 1.35 m deep). A fixed boulder of 0.3 m stops a low belly, from 0.34 m on also small wheels.
+- **Walls:** sticky wheels need a light, low machine and small wheels: pull at the road is torque / radius, and a tall one falls over backwards where the wall begins.
+
+## Two ways on one road
+
+`['fork', …]` in `sim/track.js`. There is no switch and no sign that asks: the driving chooses. Slow machines roll down into the tunnel, fast ones fly over its opening onto the block; boards carry the light and let the heavy down into the mud; at a wall sticky wheels go up, the others go back, and the old boards, which carry one crossing only, break and let them down into the mine. Every low way comes up again through a deck that is solid only from above. A new fork must have: a sign and at least 14 m of flat road before it, a kicker of 7 m before an opening, and an opening long enough for the slope (the compiler says so). Boards lie rigid until they break: as ropes they sagged, and sticky wheels tore at them.
 
 ## Small helps that are not physics
 
@@ -45,16 +53,39 @@ A loose **net** over the bed (`RULES.netPull`, `netDamp`, by difficulty): withou
 | 4 Granny's hill | 84 % | 100 % | 92 % | 80 % | over backwards |
 | 5 The old bridge | 83 % | 91 % | 75 % | 68 % | the bridge, cargo |
 
-"One step off", "clean" and "in time" are shares of the machines that passed. The usual machine passes all five. Long and high passes all of region 1 with nearly every build: the next regions must answer it (low tunnels, wind, weight limits).
+"One step off", "clean" and "in time" are shares of the machines that passed. The usual machine passes all five. Long and high passes all of region 1 with nearly every build; the tunnels, weight limits and steep dips of the next two answer it.
+
+## Regions 2 and 3, measured
+
+`tools/balance.js`, 90 machines from the parts open at each delivery, the bot, Medium. "Usual" is the machine with everything in the middle, petrol and plain wheels.
+
+| Delivery | Pass | Usual | One step off | Decides | Best parts | What the player learns |
+|---|---|---|---|---|---|---|
+| 6 Boots for everybody | 77 % | yes | 98 % | mud: pressure and speed; boards for 690 kg | tracks, petrol | do not stop in mud; a light machine takes the boards |
+| 7 Under the roots | 42 % | no: jump | 93 % | tunnels of 1.88 m and 1.4 m, or an opening of 9.4 m to fly over | plain, petrol | one step lower, or bigger and faster wheels: the middle is wrong here |
+| 8 Swinging bridges | 76 % | yes | 94 % | weight and speed on rope bridges (1250, 1250, 1200 kg), boards for 560 kg | electric with the light battery | slowly, and what does not weigh is worth much |
+| 9 The flock moves house | 56 % | yes | 76 % | room and walls of the bed, logs, trenches, a row of humps | electric, tracks | a deep, long bed; ground clearance |
+| 10 Race with SkyDrop | 51 % | yes | 78 % | time; two ways again, humps | plain, petrol | when it pays to be fast; he stops, you do not |
+| 11 Water for the miners | 47 % | yes | 85 % | boulders, a tunnel of 1.42 m, water that spills | fast, petrol | a soft foot; wheels against boulders, height against the tunnel |
+| 12 The long sand | 53 % | yes | 93 % | sand, steep dips against long machines | tracks, electric | speed before the sand, never stop in it |
+| 13 Up the wall | 47 % | yes | 72 % | walls of 4 m and 5.5 m or the mine below (sand, dips, a boulder, 31 degrees) | plain, diesel, petrol; sticky goes up, low ones best | sticky wheels want a low machine; the wall is not the only way |
+| 14 Canyon jump | 49 % | no: cargo | 83 % | landings of a cake; fast big wheels fly over all three canyons | electric, sticky | land softly, or be so fast that you do not land inside |
+| 15 Rockfall | 38 % | no: energy | 83 % | the front, weight, energy for 400 m | quick battery, fast | carry enough energy and do not stand |
+
+Means: valley 87 %, forest 60 %, canyon 47 %. By shape over all 15: middle and low 83 %, long and middle 80 %, long and low 72 %, long and high 65 %, short and high 30 %. Missed goals: "no shape over 75 %" for the first two, and the turbo is nowhere the best engine (26 %, 30 %, 22 % in its three deliveries: it has no pull after a stop). Region 1 lets nearly every shape pass, so the first two would have to fall under 65 % in the other ten, close to the mean of all shapes (54 %).
+
+## Events
+
+The race and the rockfall have `keep`: a rival or a front that is farther behind than this many metres closes up. So a fast machine still sees it in the mirror, and a slow one meets the plain speed. SkyDrop flies at 11 m/s, faster than most, and stands three times for six seconds to pick up what he lost: the lead changes up to seven times. The rockfall rumbles 1.2 s, then a few bodies fall along its front again and again (`run.rocks`). Before that single rocks fall 26 m ahead of the machine (`rockdrop`); a loose rock is slippery and falls to pieces after 1.2 s of pushing (`EVENT.crumble`), else three of them pile up before the wheels on every hill.
 
 ## Tools
 
 All start with `bash hill-courier/tools/cpu4.sh node hill-courier/tools/…`.
 
-- `sim-check.js [section]`: determinism, calm rest, no tunnelling, energy, every engine and gear, each surface, bridge, gadget, the hidden parcels, legal builds, the time of a frame. After every change of `sim/` or `constants.js`.
+- `sim-check.js [section]`: determinism, calm rest, no tunnelling, energy, every engine and gear, each surface, bridge, gadget, the forks, trenches, loose rocks, the race, the rockfall, the endless roads, the hidden parcels, legal builds, the time of a frame. After every change of `sim/` or `constants.js`.
 - `feel.js [--all]`: the figures above with the ranges that count as right.
-- `balance.js [--quick] [--only valley-3] [--diff hard] [--builds]`: the table and the goals of the difficulty curve.
+- `balance.js [--quick] [--only valley-3] [--diff hard] [--builds] [--tol 0] [--fresh]`: the table and the goals of the difficulty curve. The results are kept in the temp folder by a hash of the sim's code and of the delivery, so only what has changed is driven again.
 - `film.js <delivery | '[["flat",20],["crest",4,1]]'> <out.png>`: a run as a strip of pictures without a browser; `--end` shows how it failed, `--sheet` a sheet of random machines. The quickest way to see why something fails.
 - `run-order.sh`: everything.
 
-Not used by a delivery yet, tried only on the short roads of `sim-check.js`: logs, boulders, wind, water, lava, mud, sand, snow, ice, walls, loops, weak bridges, the chase and the race. The front of an avalanche or a rockfall is only a line that moves (`Hazards.happen`), without falling bodies.
+Not used by a delivery yet, tried only on the short roads of `sim-check.js`: water, lava, snow, ice, loops, weak bridges over a pit, the avalanche.

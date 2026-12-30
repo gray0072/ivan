@@ -1,7 +1,8 @@
 'use strict';
 
 // Hill Courier — a fair driver for the checks and the balance table: decides ten times a second like a person, looks some
-// metres ahead, slows down for sharp tops and frail cargo, levels the machine in the air, takes a run-up when it gets stuck.
+// metres ahead, slows down for sharp tops and frail cargo, levels the machine in the air, takes a run-up when it gets stuck,
+// and picks a way at a fork: under the rock when it fits, over it with a run-up when it does not.
 // It knows only what a player sees. Used by tools/; the game can use it for a demo drive.
 
 const Bot = {
@@ -9,10 +10,11 @@ const Bot = {
   NERVE: 1.9,           // how much faster than "all wheels stay on the road" it takes a top
 
   drive(run) {
-    const b = run.bot || (run.bot = { n: 0, slow: 0, mode: 'go', until: 0, tries: 0, tryX: 0, input: { gas: 0, brake: 0, horn: false, gadget: false }, frail: Bot.frail(run) });
+    const b = run.bot || (run.bot = { n: 0, slow: 0, mode: 'go', until: 0, tries: 0, tryX: 0, input: { gas: 0, brake: 0, horn: false, gadget: false }, frail: Bot.frail(run), slosh: run.kinds.some((k) => CARGO[k].slosh), tall: Bot.tall(run), way: [], backTo: 0, leaps: 0 });
     if (b.n++ % Bot.EVERY) return b.input;
     const car = run.car, body = car.body, T = run.track, x = body.x, v = car.speed, inp = b.input;
     inp.gas = 0; inp.brake = 0; inp.horn = false; inp.gadget = false;
+    const fork = Bot.fork(run, b, x);
 
     if (!car.grounded) {
       // level it to the road where it will come down
@@ -22,10 +24,19 @@ const Bot = {
     }
     for (const q of run.things) if (q.type === 'cow' && !q.gone && !q.angry && q.x > x && q.x - x < 9 && !run.kinds.includes('bear')) inp.horn = true;
 
-    // stuck: go back for a run-up, then full gas
+    // stuck: go back for a run-up, then full gas. Too tall for a tunnel: far back, and over it
+    const nose = b.mode === 'leap' || b.mode === 'back' ? Utils.angle(body.a - Track.slopeAt(T, x, run.geometry.wheelbase / 2, body.y)) : 0;      // backwards with a soft foot when the tail comes up
+    if (nose < -0.16 && v < -0.5) return inp;
+    if (b.mode === 'leap') { if (x > b.backTo && run.t < b.until) { inp.brake = 1; return inp; } b.mode = 'rush'; b.until = run.t + 9; }
     if (b.mode === 'back') { if (run.t < b.until && x > 3) { inp.brake = 1; return inp; } b.mode = 'rush'; b.until = run.t + 4; }
     if (b.mode === 'rush' && run.t > b.until) b.mode = 'go';
     if (Math.abs(v) < 0.6 && b.mode === 'go') b.slow += 0.1; else b.slow = Math.max(0, b.slow - 0.2);
+    if (fork && fork.air && run.roofT > 0.8 && b.leaps < 2 && Math.abs(v) < 0.8) {
+      b.leaps++; b.way[T.ways.indexOf(fork)] = 'high'; b.mode = 'leap'; b.backTo = Math.max(2, fork.x0 - Bot.RUNUP); b.until = run.t + 16; b.slow = 0;
+      inp.brake = 1; return inp;
+    }
+    // a wall it cannot climb: back to look for another way (the boards break, the long way goes on below)
+    if (fork && fork.wall && b.mode === 'go' && (b.slow > (run.gearPart.stick && b.tries < 2 ? 3 : 0.6) || !run.gearPart.stick && car.wheels[0].x > fork.foot0 + 0.4) && b.way[T.ways.indexOf(fork)] === 'high' && x > fork.x0) { b.mode = 'leap'; b.backTo = fork.x0 - 6; b.until = run.t + 12; b.slow = 0; }
     if (b.slow > 1 && run.t > 2) {
       b.slow = 0;
       if (run.build.gadget === 'winch' || run.build.gadget === 'spring') { if (!run.gadget.active) inp.gadget = true; }
@@ -33,14 +44,23 @@ const Bot = {
       if (b.tries < 3 && !run.gadget.active) { b.mode = 'back'; b.until = run.t + 1.6 + b.tries * 0.9; b.tries++; }
     }
 
-    const target = b.mode === 'rush' ? 99 : Bot.speedFor(run, x, v, b.frail);
-    const lift = Utils.angle(body.a - Track.slopeAt(T, x, run.geometry.wheelbase / 2));      // the nose rises from the road
-    if (lift > 0.3 && body.w > -0.3) { if (lift > 0.6) inp.brake = 0.6; return inp; }
+    const lift0 = Utils.angle(body.a - Math.atan2(-car.wheels[1].nx, car.wheels[1].ny));
+    if (fork && fork.wall && run.gearPart.stick && b.way[T.ways.indexOf(fork)] === 'high' && x > fork.foot0 - 1 && x < fork.foot0 + fork.wall && b.mode === 'go') {
+      const over = car.wheels[0].y > Track.heightOn(fork.road, fork.foot0) + fork.wall - 0.1;      // the front wheel is over the edge
+      const up = !car.wheels[0].contact && (body.w > 0.15 || lift0 > 0.5 && !over);          // the nose comes off the wall: foot off, or it goes over backwards
+      if (!up) inp.gas = 1; else if (v > 2) inp.brake = 0.3;
+      return inp;
+    }
+    const target = b.mode === 'rush' && !(fork && fork.wall) ? 99 : Bot.speedFor(run, x, v, b.frail);
+    const lift = Utils.angle(body.a - Track.slopeAt(T, x, run.geometry.wheelbase / 2, body.y));      // the nose rises from the road
+    if (lift > (car.wheels[0].contact === 'wood' ? 0.75 : 0.3) && body.w > -0.3) { if (lift > 0.6) inp.brake = 0.6; return inp; }
     if (lift < -0.45 && v > 1) { inp.gas = 1; return inp; }
-    if (v < target - 0.4) inp.gas = 1;
+    if (v < target - 0.4) inp.gas = b.slosh && b.mode === 'go' && target < 90 && lift < 0.12 && Track.slopeAt(T, x, 1, body.y) < 0.12 ? 0.55 : 1;      // water aboard: a soft foot
     else if (v > target + 1.2) inp.brake = v > target + 3 ? 1 : 0.6;
+    if (target > 90 && run.build.gadget === 'booster' && v > 3) inp.gadget = true;
     return inp;
   },
+  RUNUP: 30,            // m, the run-up for a jump over an opening
 
   // 0 (tough) .. 1 (an egg): how careful the load makes it
   frail(run) {
@@ -48,28 +68,84 @@ const Bot = {
     for (const k of run.kinds) { const c = CARGO[k]; if (!c.extra) f = Math.max(f, Utils.clamp((3.8 - c.knock) / 2, 0, 1), c.roll ? 0.35 : 0); }
     return f;
   },
+  // height of the machine with its load over the road
+  tall(run) {
+    let top = run.geometry.height; const road = Track.heightAt(run.track, run.car.body.x);
+    for (const c of run.cargo) if (!c.lost) top = Math.max(top, c.y1 - road);
+    return top;
+  },
+
+  // the next fork in sight or the one it is in, with the way it will take in b.way
+  fork(run, b, x) {
+    const list = run.track.ways, y = run.car.body.y;
+    for (let i = 0; i < list.length; i++) {
+      const w = list[i];
+      if (x > w.x1 || x < w.x0 - 60) continue;
+      if (!b.way[i]) b.way[i] = w.air ? (b.tall < w.clear - 0.05 ? 'low' : 'high') : 'high';
+      if (w.wall && y < Track.heightOn(w.road, w.x0) - 0.2 && x > w.x0 && b.way[i] === 'high') { b.way[i] = 'low'; if (b.mode === 'leap') b.mode = 'go'; }
+      else if (x > w.from + 1 && !w.wall) { const up = !!Track.wayAt(run.track, x, y); if (b.mode !== 'leap') b.way[i] = up ? 'high' : 'low'; }
+      return w;
+    }
+    return null;
+  },
+  // the road as the driver sees it on the way it takes
+  height(run, x) {
+    const list = run.track.ways, way = run.bot.way;
+    for (let i = 0; i < list.length; i++) if (way[i] === 'high' && x > list[i].x0 && x < list[i].x1) return Track.heightOn(list[i].road, x);
+    return Track.heightAt(run.track, x);
+  },
 
   // the speed that still allows to pass everything in sight
   speedFor(run, x, v, frail) {
-    const T = run.track, W = run.geometry.wheelbase, look = 5 + Math.max(0, v) * 1.5, d = Math.max(0.9, W * 0.45), nerve = Bot.NERVE * (1 - 0.45 * frail);
+    const T = run.track, W = run.geometry.wheelbase, look = 5 + Math.max(0, v) * 1.5, d = Math.max(0.9, W * 0.45), e = run.event;
+    const chased = e && e.state === 'on' && (e.type === 'race' || run.car.body.x - e.x < 22), way = run.bot.way;
+    const nerve = Bot.NERVE * (1 - 0.45 * frail) * (chased ? 1.35 : 1);
     let best = 40;
+    // over the opening of a fork: all it has from the run-up on, and no look at what lies under it
+    for (let i = 0; i < T.ways.length; i++) {
+      const w = T.ways[i];
+      if (w.air && way[i] === 'high' && x > w.x0 - Bot.RUNUP * 0.8 && x < w.from) return 99;
+      if (w.air && way[i] === 'low' && x < w.from && x > w.x0 - look) best = Math.min(best, Math.sqrt(16 + 9 * Math.max(0, w.x0 - x)));       // slowly over the lip, down into the tunnel
+      if (w.wall && x <= w.x0) best = Math.min(best, Math.sqrt(25 + 6 * (w.x0 - x)));
+      if (w.wall && x > w.x0 && x < w.x1 && way[i] === 'high') return run.gearPart.stick ? (x < w.foot0 - 1 ? 6 : 99) : x > w.foot0 - 3 ? 1.6 : 4;    // plain wheels only touch the wall
+    }
+    // a canyon that this machine can fly over: all it has
+    for (const lip of T.lips) if (x > lip[0] - Bot.RUNUP * 0.85 && x < lip[0] + 0.5 && Bot.leaps(run, lip)) return 99;
     for (let s = 0; s < look; s += 0.8) {
-      const q = x + s, h0 = Track.heightAt(T, q - d), h1 = Track.heightAt(T, q), h2 = Track.heightAt(T, q + d), bend = (h0 + h2 - 2 * h1) / (d * d);
+      const q = x + s, h0 = Bot.height(run, q - d), h1 = Bot.height(run, q), h2 = Bot.height(run, q + d), bend = (h0 + h2 - 2 * h1) / (d * d);
       let lim = 40;
       if (bend < -0.02) lim = Math.sqrt(PHYS.g * nerve / -bend);
       else if (bend > 0.05) lim = Math.sqrt(PHYS.g * nerve * 1.7 / bend);
-      lim = Math.max(lim, 2.6);
+      for (const [x0, x1] of T.trenches) if (q > x0 - 1.6 && q < x1 + 1.6) lim = Math.max(lim, 8 - 3 * frail);     // a trench is taken with a swing
+      for (const x0 of T.drops) if (Math.abs(q - x0) < d + 1) lim = Math.max(lim, 8.5 - 2 * frail);      // off an edge with speed, or the nose goes down first
+      const mat = Track.matAt(T, q);
+      lim = Math.max(lim, mat === 'sand' ? 8 : mat === 'mud' ? 5 : 2.6);                          // in soft ground speed is the only help
+      if (mat === 'wood' && lim > 8 - 4 * frail && !T.bridges.some((r) => r.type === 'falling' && q > r.x0 && q < r.x1)) lim = 8 - 4 * frail;                             // boards swing
       const now = Math.sqrt(lim * lim + 2 * 4.5 * s);
       if (now < best) best = now;
+    }
+    // what lies on the road: slowly over it
+    for (const q of run.things) if (q.body && !q.gone && q.x > x && q.x < x + look && !(q.loose && q.body.vx > 1.5)) {
+      const lim = (q.loose ? 8 : Utils.clamp(8.5 - 11 * q.r, 2.6, 7)), now = Math.sqrt(lim * lim + 2 * 4.5 * Math.max(0, q.x - x - 1.5)); if (now < best) best = now;
     }
     return best;
   },
 
+  // does its speed carry it from the lip of a ramp to the far side?
+  leaps(run, [x0, slope]) {
+    const known = run.bot.leap || (run.bot.leap = {}); if (known[x0] !== undefined) return known[x0];
+    const T = run.track, h0 = Track.heightAt(T, x0), W = run.geometry.wheelbase; let deep = false, far = null;
+    for (let q = x0 + 1; q < x0 + 26; q += 0.5) { const h = Track.heightAt(T, q); if (h < h0 - 1.6) deep = true; else if (deep && h > h0 - 1.2 && Math.abs(Track.slopeAt(T, q + 0.5)) < 0.25) { far = q; break; } }
+    if (far === null) return known[x0] = false;
+    const v = run.omegaMax * run.car.wheels[0].r * 0.9, c = Math.cos(Math.atan(slope)), up = v * slope * c, dy = h0 - Track.heightAt(T, far), s = up * up + 2 * PHYS.g * run.gravity * dy;
+    return known[x0] = s > 0 && v * c * (up + Math.sqrt(s)) / (PHYS.g * run.gravity) > far - x0 + W * 0.5;
+  },
+
   // the slope of the road at the point where the machine comes down
   landing(run) {
-    const b = run.car.body, T = run.track, g = PHYS.g * run.gravity, h = b.y - Track.heightAt(T, b.x);
+    const b = run.car.body, T = run.track, g = PHYS.g * run.gravity, h = b.y - Track.heightAt(T, b.x, b.y);
     let x = b.x, y = b.y - Math.min(h, run.geometry.com.y - run.geometry.road), vy = b.vy;
-    for (let i = 0; i < 40; i++) { x += b.vx * 0.06; vy -= g * 0.06; y += vy * 0.06; if (y < Track.heightAt(T, x)) break; }
-    return Track.slopeAt(T, x, run.geometry.wheelbase / 2);
+    for (let i = 0; i < 40; i++) { x += b.vx * 0.06; vy -= g * 0.06; y += vy * 0.06; if (y < Track.heightAt(T, x, y + 0.6)) break; }
+    return Track.slopeAt(T, x, run.geometry.wheelbase / 2, y + 0.6);
   },
 };

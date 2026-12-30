@@ -98,7 +98,7 @@ const MATS = {
 };
 
 const STICKY = {
-  kPa: 46,          // pull of a clean sticky tread per contact area
+  kPa: 54,          // pull of a clean sticky tread per contact area
   reach: 0.05,      // m, closer than this it holds fully
   far: 0.3,         // m, and up to here it still pulls the wheel back, weaker with the distance
   calm: 5,          // 1/s, damps the swing of the machine while at least one sticky wheel holds
@@ -128,10 +128,11 @@ const RULES = {
   countdownSettle: 0.7,       // s the cargo settles before the run starts
 };
 
+// event: speed of what chases the machine and of the rival
 const DIFF = {
-  easy:   { energy: 1.3, net: 1.8, tough: 1.5, time: 1.3, hintAfter: 1, onePiece: true },
-  medium: { energy: 1,   net: 1,   tough: 1,   time: 1,   hintAfter: 3, onePiece: false },
-  hard:   { energy: 0.9, net: 0.7, tough: 0.8, time: 0.9, hintAfter: null, onePiece: false, noMailbox: true },
+  easy:   { energy: 1.3, net: 1.8, tough: 1.5, time: 1.3, event: 0.85, hintAfter: 1, onePiece: true },
+  medium: { energy: 1,   net: 1,   tough: 1,   time: 1,   event: 1,    hintAfter: 3, onePiece: false },
+  hard:   { energy: 0.9, net: 0.7, tough: 0.8, time: 0.9, event: 1.08, hintAfter: null, onePiece: false, noMailbox: true },
 };
 
 // per level (0..3)
@@ -160,6 +161,17 @@ const BRIDGE = {
   breakS: 0.22,              // s above the limit before it breaks
   crackAt: 0.8,
   fallPlankS: 0.05,
+};
+
+// the big events: the rival drone and the falling rocks (their speeds stand in the deliveries)
+const EVENT = {
+  flyHigh: 2.7, pickHigh: 0.7,   // m over the road, flying and picking up what it dropped
+  rivalAcc: 6,                   // m/s²
+  pull: 0.7,                     // 1/s, how fast a front closes the distance beyond its `keep`
+  crumble: 1.2,                  // s a loose rock is pushed by the machine before it falls to pieces
+  rocks: 9,                      // bodies of a rockfall
+  rockEvery: 0.2, rockHigh: 7, rockSpread: 5,   // s between two, m over the road, m behind the front
+  rockBehind: 12,                // m behind the front a rock is taken away and used again
 };
 
 const CURSOR_HIDE_MS = 2000;   // a mouse that lies still over the driving disappears (core/cursor.js)

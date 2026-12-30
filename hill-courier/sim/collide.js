@@ -90,10 +90,15 @@ const Collide = {
       const b = live[i];
       if (b.im !== 0 && b.mask & CAT.road) Collide.road(world, T, b);
     }
+    // planks never touch each other: they are tried only against the rest, or a long bridge would cost more than the machine
+    const rest = Collide.rest; rest.length = 0;
+    for (let i = 0; i < n; i++) if (live[i].cat !== CAT.plank) rest.push(i);
+    let from = 0;
     for (let i = 0; i < n; i++) {
-      const a = live[i];
-      for (let j = i + 1; j < n; j++) {
-        const b = live[j];
+      const a = live[i], plank = a.cat === CAT.plank;
+      while (from < rest.length && rest[from] <= i) from++;
+      for (let k = plank ? from : i + 1, e = plank ? rest.length : n; k < e; k++) {
+        const b = live[plank ? rest[k] : k];
         if (!(a.cat & b.mask) || !(b.cat & a.mask) || (a.im === 0 && b.im === 0)) continue;
         const m = PHYS.margin + (Math.abs(a.vx - b.vx) + Math.abs(a.vy - b.vy)) * PHYS.dt * 1.3;
         if (a.x0 > b.x1 + m || b.x0 > a.x1 + m || a.y0 > b.y1 + m || b.y0 > a.y1 + m) continue;
@@ -101,6 +106,7 @@ const Collide = {
       }
     }
   },
+  rest: [],
 
   road(world, T, b) {
     const m = PHYS.margin + (Math.abs(b.vx) + Math.abs(b.vy)) * PHYS.dt * 1.3 + (b.round ? 0 : Math.abs(b.w) * b.reach * PHYS.dt);

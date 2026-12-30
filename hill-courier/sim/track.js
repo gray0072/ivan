@@ -24,10 +24,21 @@
 //   ['loop', r]
 //   ['pool', len, depth, level]     a dip filled with water up to level below the banks
 //   ['zone', type, len, value]      wind (N/m², minus: head wind, 500 breeze, 1500 storm), dark, cold (0..1), hot: over the next len metres
+//   ['ditch', len, depth]           a sharp trench: a short machine drives through, a long one hangs on its edges
+//   ['fork', {depth, clear, in, out, sign}, [low pieces], [high pieces]]   two ways, see below
+//   ['air', len, dy]                only in a high way: nothing, the far side is dy higher (minus: lower)
+//   ['planks', len, {limit, once}]   only in a high way: boards; they break under more than limit kg, or (once) under a machine that
+//                                   comes back over them, and let it down softly to the low way
 //   ['coins', n, len, dy, arc]      n coins over the next len metres, dy over the road, arc: higher in the middle
 //   ['mailbox'] ['can'] ['cow'] ['puddle', len] ['sign', key] ['boulder', r, loose] ['log', r] ['parcel', id, dx, dy] ['thing', type, dx, dy, data]
 // The things of the last line stand on the road at the cursor (dx metres after it) and do not move it. A boulder sits in the
 // ground unless loose.
+//
+// A fork needs no switch, the driving chooses: the low way goes down by `depth` (left out: what `clear` needs; a slope of `in` degrees, left out: 26 or as steep as the opening asks) and runs under a block
+// of rock with `clear` metres of room; the high way goes on over an opening ('air': who is fast flies over it, who is slow
+// rolls down) or over boards. At the end the low way comes up again (a slope of `out` degrees) under a wooden deck that carries
+// only from above. The compiler makes the two ways equally long and high at their end: it stretches the shorter one. Without
+// `clear` there is no block (boards over a hollow). The low way is the main road (`track.road`), the high one is in `track.ways`.
 
 const Track = {
   DS: 0.5,
@@ -47,7 +58,7 @@ const Track = {
 
   // a road without an end; extend(track, x) makes sure it exists up to x
   endless(region, seed) {
-    const def = { id: 'endless-' + region, region, event: null };
+    const def = { id: 'endless-' + region, region, event: null, weather: TRACKS[region].weather, mat: TRACKS[region].mat };
     const t = Track._begin(def.id, region, def, seed);
     t.endless = true; t.finishX = Infinity; t.length = Infinity; t.rng = Utils.rng(seed || 1); t.part = 0;
     Track.extend(t, 160);
@@ -77,17 +88,33 @@ const Track = {
     return lo;
   },
   // height of the way one drives (bridges count as road, hidden caves do not)
-  heightAt(t, x) {
-    const r = t.road, i = Track._index(t, x), a = r[i], b = r[i + 1] || a;
+  // with y (the centre of the machine) the high way of a fork counts when the machine is on it or over it
+  heightAt(t, x, y) {
+    if (y !== undefined) { const w = Track.wayAt(t, x, y); if (w) return Track.heightOn(w.road, x); }
+    return Track.heightOn(t.road, x, Track._index(t, x));
+  },
+  heightOn(r, x, i) {
+    if (i === undefined) { i = 0; while (i < r.length - 2 && r[i + 1][0] <= x) i++; }
+    const a = r[i], b = r[i + 1] || a;
     return b[0] - a[0] < 1e-6 ? b[1] : a[1] + (b[1] - a[1]) * Utils.clamp((x - a[0]) / (b[0] - a[0]), 0, 1);
   },
-  matAt(t, x) { return t.road[Track._index(t, x)][2]; },
-  slopeAt(t, x, d = 0.6) { return Math.atan2(Track.heightAt(t, x + d) - Track.heightAt(t, x - d), 2 * d); },
+  // the high way whose surface is under a point, or null
+  wayAt(t, x, y) {
+    for (const w of t.ways) if (x >= w.from && x <= w.x1) return y > Track.heightOn(w.road, x) + 0.35 ? w : null;
+    return null;
+  },
+  matAt(t, x, y) {
+    const w = y === undefined ? null : Track.wayAt(t, x, y);
+    if (!w) return t.road[Track._index(t, x)][2];
+    let i = 0; while (i < w.road.length - 2 && w.road[i + 1][0] <= x) i++;
+    return w.road[i][2];
+  },
+  slopeAt(t, x, d = 0.6, y) { return Math.atan2(Track.heightAt(t, x + d, y) - Track.heightAt(t, x - d, y), 2 * d); },
 
   // ---- building ----
   _begin(id, region, def, seed) {
     const ground = { pts: [], mat: [], kind: 'ground', open: true };
-    const t = { id, region, seed: seed || 1, version: 1, length: 0, startX: 0, finishX: 0, chains: [ground], bridges: [], zones: [], things: [],
+    const t = { id, region, seed: seed || 1, version: 1, length: 0, startX: 0, finishX: 0, chains: [ground], bridges: [], zones: [], things: [], ways: [], trenches: [], drops: [], lips: [],
       event: def.event || null, weather: def.weather || 'day', par: def.par || 60, gravity: def.gravity || 1, airless: !!def.airless, road: [], profile: [], endless: false,
       cur: { x: 0, y: 0, mat: def.mat || 'grass', later: [], profX: 0 } };
     const c = t.cur;
@@ -121,9 +148,13 @@ const Track = {
     for (let i = 1; i <= n; i++) Track._point(t, x + len * i / n, y + f(i / n));
   },
   _place(t, type, dx, dy, data) { t.cur.later.push({ type, x: t.cur.x + dx, dy, data }); },
+  _slopeForm(h, deg) {
+    const a = Math.abs(deg) * Math.PI / 180, H = Math.abs(h), R = Math.min(7, H / (2 * (1 - Math.cos(a)) + 0.6));
+    const e = R * Math.sin(a), eh = R * (1 - Math.cos(a)), sh = H - 2 * eh, sl = sh / Math.tan(a);
+    return { a, H, R, e, eh, sl, len: 2 * e + sl };
+  },
   _slope(t, h, deg) {
-    const a = Math.abs(deg) * Math.PI / 180, dir = Math.sign(h), H = Math.abs(h), R = Math.min(7, H / (2 * (1 - Math.cos(a)) + 0.6));
-    const e = R * Math.sin(a), eh = R * (1 - Math.cos(a)), sh = H - 2 * eh, sl = sh / Math.tan(a), len = 2 * e + sl;
+    const dir = Math.sign(h), { a, H, R, e, eh, sl, len } = Track._slopeForm(h, deg);
     Track._shape(t, len, (q) => {
       const x = q * len;
       const v = x < e ? R - Math.sqrt(R * R - x * x) : x < e + sl ? eh + (x - e) * Math.tan(a) : H - (R - Math.sqrt(Math.max(0, R * R - (len - x) ** 2)));
@@ -135,6 +166,58 @@ const Track = {
     Track._point(t, x + 0.25, y - depth, true); Track._point(t, x + len - 0.25, y - depth, true);
     t.zones.push({ type: 'pit', x0: x, x1: x + len, y0: y - depth - 2, y1: y - 2.2, value: 0 });
     Track._point(t, x + len, y);
+  },
+
+  // two ways to the same place, see the head of this file
+  _fork(t, o, low, high) {
+    const c = t.cur, x0 = c.x, y0 = c.y, mat = c.mat, out = o.out || 24, BLOCK = 0.5;
+    // the high way on its own cursor
+    const chain = { pts: [], mat: [], kind: 'platform' };
+    const u = { id: t.id, region: t.region, chains: [chain], bridges: t.bridges, zones: t.zones, things: t.things, trenches: t.trenches, drops: t.drops, lips: [], ways: [], road: [], cur: { x: x0, y: y0, mat: o.mat || mat, later: [], first: null } };
+    Track._point(u, x0, y0);
+    for (const p of high) Track._piece(u, p);
+    // `depth` left out: just enough for the room below and BLOCK metres of rock
+    const top0 = (u.cur.solidY === undefined ? y0 : u.cur.solidY), depth = o.depth || y0 - top0 + o.clear + BLOCK, open = o.clear && u.cur.solid !== undefined ? u.cur.solid - x0 + 0.3 : 99;
+    let fall = o.in || 26; if (!o.in) while (fall < 36 && Track._slopeForm(depth, fall).len > open) fall++;
+    const fallLen = Track._slopeForm(depth, fall).len;
+    if (fallLen > open + 0.1) throw new Error(`fork in ${t.id} at ${x0.toFixed(0)}: the opening must be ${fallLen.toFixed(1)} m long`);
+    // the low way: down, along, and up to the end of the high one
+    Track._slope(t, -depth, fall);
+    for (const p of low) Track._piece(t, p);
+    const rise = u.cur.y - c.y, up = Track._slopeForm(rise, out).len, room = u.cur.x - c.x - up;
+    if (rise < 0.5) throw new Error('fork in ' + t.id + ' at ' + x0.toFixed(0) + ': the high way ends below the low one');
+    if (room > 0.05) Track._shape(t, room, () => 0, 2);
+    const foot = c.x;
+    Track._slope(t, rise, out);
+    c.mat = mat;
+    if (c.x - u.cur.x > 0.05) Track._shape(u, c.x - u.cur.x, () => 0, 2);
+    const way = { x0, x1: c.x, from: u.cur.first === null ? x0 : u.cur.first, road: u.road, clear: o.clear || null, foot, depth, kind: o.kind || (o.clear ? 'tunnel' : 'deck'), limitKg: null, wall: null };
+    for (const p of high) { if (p[0] === 'planks' && p[2] && p[2].limit) way.limitKg = p[2].limit; if (p[0] === 'wall') { way.wall = p[1]; way.kind = 'wall'; way.foot0 = u.cur.wallX; } if (p[0] === 'air') way.air = p[1]; }
+    t.ways.push(way);
+    for (const q of u.cur.later) { const { dy, data, ...rest } = q; t.things.push(Object.assign(rest, { y: Track.heightOn(u.road, q.x) + dy, way: t.ways.length - 1 }, data || {})); }
+    if (!o.clear) return;
+    // the block under the high way: its top is the road, its lower side keeps `clear` over the low way (more on slopes)
+    const from = u.cur.solid === undefined ? x0 : u.cur.solid, top = [], topMat = [], under = [];
+    const roof = (x) => { const s = Math.abs(Track.slopeAt(t, x, 0.5)); return Track.heightAt(t, x) + o.clear + s * 0.9; };
+    let end = o.kind === 'tunnel' ? foot : c.x - 1;
+    while (end > from + 2 && Track.heightOn(u.road, end) - roof(end) < 0.38) end -= 0.5;
+    if (end <= from + 2) throw new Error('fork in ' + t.id + ' at ' + x0.toFixed(0) + ': no room for the block');
+    for (let i = u.cur.solidAt || 0; i < chain.pts.length; i++) { const p = chain.pts[i]; if (p[0] >= end - 0.05) break; top.push(p); topMat.push(chain.mat[i] || mat); }
+    top.push([end, Track.heightOn(u.road, end)]); topMat.push('rock');
+    const nose = from + 0.45;
+    for (let x = end - 0.25; x > nose; x -= 1) under.push([x, roof(x)]);
+    under.push([nose, roof(nose)]);
+    // a straight ceiling needs only its corners
+    for (let i = under.length - 2; i > 0; i--) { const [a, b, d] = [under[i - 1], under[i], under[i + 1]]; if (Math.abs((b[1] - a[1]) * (d[0] - b[0]) - (d[1] - b[1]) * (b[0] - a[0])) < 1e-4) under.splice(i, 1); }
+    const first = top[0], y1 = top[top.length - 1][1];
+    const pts = top.concat([[end, Math.max(under[0][1] + 0.2, y1 - 0.3)]], under, [[from, Math.max(under[under.length - 1][1] + 0.25, first[1] - 0.25)], first.slice()]);
+    while (topMat.length < pts.length - 1) topMat.push('rock');
+    t.chains.push({ kind: 'platform', way: t.ways.length - 1, pts, mat: topMat });
+    // the deck over the way out: solid only from above
+    const deck = [[end, Track.heightOn(u.road, end)]];
+    for (const p of u.road) if (p[0] > end + 0.05) deck.push([p[0], p[1]]);
+    t.chains.push({ kind: 'platform', open: true, oneway: true, way: t.ways.length - 1, x0: end, x1: c.x, pts: deck, mat: ['wood'] });
+    way.end = end;
   },
 
   _piece(t, p) {
@@ -151,8 +234,24 @@ const Track = {
       case 'fall': Track._slope(t, -a, b); break;
       case 'crest': { const y = c.y, x = c.x; Track._point(t, x + a / 2, y + b); Track._point(t, x + a, y); break; }
       case 'crests': for (let i = 0; i < a; i++) { Track._piece(t, ['crest', b, d]); if (i < a - 1) Track._piece(t, ['flat', e]); } break;
-      case 'ramp': Track._shape(t, a, (q) => b * q * q * (1.5 - 0.5 * q)); Track._point(t, c.x + 0.05, c.y - (d === undefined ? b : d)); break;
+      case 'ramp': if (d === 0 && t.lips) t.lips.push([c.x + a, 1.5 * b / a]); Track._shape(t, a, (q) => b * q * q * (1.5 - 0.5 * q)); Track._point(t, c.x + 0.05, c.y - (d === undefined ? b : d)); break;
       case 'step': Track._point(t, c.x + 0.02, c.y + a); break;
+      case 'ditch': t.trenches.push([c.x, c.x + a]); Track._point(t, c.x + a * 0.28, c.y - b); Track._point(t, c.x + a * 0.44, c.y); Track._point(t, c.x + a * 0.28, c.y + b); break;
+      case 'fork': Track._fork(t, a, b, d); break;
+      case 'air': {
+        if (c.first === undefined) throw new Error("'air' only in the high way of a fork: " + t.id);
+        const y = c.y + (b || 0); t.road[t.road.length - 1][2] = 'air'; c.x += a; c.y = y;
+        t.road.push([c.x, y, c.mat]); c.first = c.solid = c.x; c.solidY = y; t.chains[0].pts = [[c.x, y]]; t.chains[0].mat = []; c.solidAt = 0;
+        break;
+      }
+      case 'planks': {
+        if (c.first === undefined) throw new Error("'planks' only in the high way of a fork: " + t.id);
+        const o = b || {}, x0 = c.x, y = c.y, mat = c.mat;
+        c.mat = 'wood'; Track._shape(t, a, () => 0, 2); c.mat = mat;
+        t.bridges.push({ x0, y0: y, x1: c.x, y1: y, planks: Math.max(3, Math.round(a / BRIDGE.plank)), limitKg: o.limit || null, type: 'weak', sag: 0, speed: 0, once: !!o.once, soft: true });
+        c.solid = c.x; c.solidY = y; t.chains[0].pts = [[c.x, y]]; t.chains[0].mat = []; c.solidAt = 0;
+        break;
+      }
       case 'gap': Track._pit(t, a, b || 9); break;
       case 'bridge': {
         const o = d || {}, x0 = c.x, y0 = c.y;
@@ -170,14 +269,15 @@ const Track = {
       }
       case 'cave': {
         const x = c.x, y = c.y, drop = b + 0.5, floor = y - drop;
+        t.drops.push(x);
         Track._point(t, x - 0.35, y - 0.5, true); Track._point(t, x - a, floor + b, true); Track._point(t, x - a - 0.5, floor + b * 0.6, true);
         Track._point(t, x - a - 0.5, floor, true); Track._point(t, x + 0.05, floor);
         t.things.push({ type: 'parcel', id: d, x: x - a + 0.3, y: floor + 0.45 });
         break;
       }
       case 'wall': {
-        const R = Math.min(2.6, a * 0.45), r = Math.min(1.8, a * 0.3), x = c.x, y = c.y;
-        c.mat = 'rock';
+        const R = Math.min(2.6, a * 0.5), r = Math.min(2.3, a * 0.48), x = c.x, y = c.y;
+        c.mat = 'rock'; c.wallX = x;
         Track._arc(t, x, y + R, R, -Math.PI / 2, 0, 9); Track._arc(t, x + R + r, y + a - r, r, Math.PI, Math.PI / 2, 7);
         break;
       }

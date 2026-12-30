@@ -8,10 +8,10 @@ Super mode: the coordinator starts agents (at most four at a time), merges, chec
 | 1b | The look: the machine drawn from its build, cargo, things, region 1's scenery, effects, the camera | built, see [look.md](look.md); a frame costs 9.2 ms when the processor alone draws (goal 4), 3.9 ms with the graphics card |
 | 1c | The page: menu, map, scouting, garage, HUD, pedals, result, save, sounds, languages | built, see [screens.md](screens.md) |
 | 1d | Joined: region 1 is played from the start to the end by a fresh player, the screens and the feel improved | in work |
-| 2a | Regions 2 and 3: surfaces, tunnels, walls, boulders, events, the bot's balance table | in work |
+| 2a | Regions 2 and 3: surfaces, tunnels, walls, boulders, events, the bot's balance table | built, see [sim.md](sim.md); open: sticky wheels are not the best at the wall (13), the turbo is the best nowhere |
 | 2b | The look of regions 2–4, the speed of the drawing | in work |
 | 2c | Story, letters, album, hints, upgrades, ghosts, endless road | |
-| 3a | Regions 4, 5, 6: ice, snow, caves, ceilings, lava, wind, events | |
+| 3a | First sticky wheels and turbo made worth it; then regions 4, 5, 6: ice, snow, caves, ceilings, lava, wind, events | in work |
 | 3b | The look of regions 5–7, the ending | |
 | 3c | The Moon, hidden parcels, READMEs, icons, showcase, the gallery card | |
 | 4… | Rounds of improvement: a fresh player finds the weakest place, it is fixed and measured | |

@@ -1,7 +1,7 @@
 'use strict';
 
 // Hill Courier — what stands, lies and happens on the road: bridges, coins, cans, mailboxes, parcels, cows, boulders, puddles,
-// the zones (water, wind, dark, cold, hot, lava, pits), loops and the big events. Works on `run` (sim/sim.js).
+// the zones (water, wind, dark, cold, hot, lava, pits), loops, the decks of forks and the big events. Works on `run` (sim/sim.js).
 
 const Hazards = {
   // the bodies of the road; called for a new run and again after a return to a mailbox (what was taken stays taken)
@@ -11,9 +11,22 @@ const Hazards = {
     if (!run.things) { run.things = []; run.thingN = 0; }
     for (const q of run.things) if (!q.gone) Hazards.body(run, q);
     Hazards.sync(run);
-    run.gates = {};
-    T.chains.forEach((c, i) => { if (c.gate) { run.terrain.solid[i] = c.gate.side === 0; } });
-    if (T.event && (!run.event || run.event.state !== 'won')) run.event = Object.assign({ state: 'wait', x: 0, t: 0 }, T.event);
+    run.gates = []; run.gateN = 0; Hazards.gates(run);
+    run.rocks = [];
+    if (T.event && (!run.event || run.event.state !== 'won')) {
+      run.event = Object.assign({ state: 'wait', x: 0, y: 0, t: 0, warn: 0 }, T.event);
+      if (T.event.type === 'rockfall') Hazards.pile(run);
+      if (T.event.type === 'race') { run.event.x = T.event.from || T.startX; run.event.y = Track.heightAt(T, run.event.x) + EVENT.flyHigh; }
+    }
+  },
+  // the halves of loops and the decks of forks: chains that are solid only sometimes
+  gates(run) {
+    const list = run.track.chains;
+    for (; run.gateN < list.length; run.gateN++) {
+      const c = list[run.gateN];
+      if (c.gate) run.terrain.solid[run.gateN] = c.gate.side === 0;
+      if (c.gate || c.oneway) run.gates.push(run.gateN);
+    }
   },
   // takes over the things and bridges that the endless road has added
   sync(run) {
@@ -23,12 +36,13 @@ const Hazards = {
       const q = Object.assign({ a: 0, taken: false, gone: false, body: null, t: 0 }, list[run.thingN]);
       run.things.push(q); Hazards.body(run, q);
     }
+    if (run.gates) Hazards.gates(run);
   },
   body(run, q) {
     if (q.type === 'boulder' || q.type === 'log') {
-      const rock = q.type === 'boulder', m = (rock ? 1500 : 420) * q.r * q.r + 5;
+      const rock = q.type === 'boulder', m = (rock ? (q.loose ? 750 : 1500) : 420) * q.r * q.r + 5;
       const b = new Body({ x: q.x, y: q.y, m, I: 0.5 * m * q.r * q.r, fixed: rock && !q.loose, cat: CAT.thing, mask: 0xffff & ~CAT.lost, angDamp: rock ? 0.5 : 0.9 });
-      b.kind = q.type; b.mat = rock ? 'rock' : 'wood';
+      b.kind = q.type; b.mat = rock ? 'rock' : 'wood'; b.slick = rock && !!q.loose; if (b.slick) b.push = 0;
       if (rock) b.poly(Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4 + 0.2, r = q.r * (0.88 + 0.12 * Utils.hash(i, Math.round(q.x * 10))); return [r * Math.cos(a), r * Math.sin(a)]; }), 0.8, 0.05);
       else { b.circle(0, 0, q.r, 0.8, 0.05); }
       q.body = run.world.add(b);
@@ -38,20 +52,22 @@ const Hazards = {
   bridge(run, def, index) {
     const dx = def.x1 - def.x0, dy = def.y1 - def.y0, n = def.planks, W = run.world, th = BRIDGE.thick, off = th / 2;
     const at = (q) => [def.x0 + dx * q, def.y0 + dy * q - off - def.sag * 4 * q * (1 - q)];
+    const rigid = def.type === 'falling' || !!def.soft;      // lying boards do not swing
     const br = { type: def.type, planks: [], joints: [], broken: false, load: 0, over: 0, cracked: 0, def, limitKg: def.limitKg, len: 0, thick: th, front: null, wait: 0 };
     for (let i = 0; i < n; i++) {
       const p = at(i / n), q = at((i + 1) / n), len = Math.hypot(q[0] - p[0], q[1] - p[1]), m = BRIDGE.massPerM * len;
       const b = new Body({ x: (p[0] + q[0]) / 2, y: (p[1] + q[1]) / 2, a: Math.atan2(q[1] - p[1], q[0] - p[0]), m, I: m * (len * len + th * th) / 12,
-        fixed: def.type === 'falling', cat: CAT.plank, mask: CAT.car | CAT.wheel | CAT.cargo | CAT.lost | CAT.thing, linDamp: 0.15, angDamp: 0.3 });
+        fixed: rigid, cat: CAT.plank, mask: CAT.car | CAT.wheel | CAT.cargo | CAT.lost | CAT.thing, linDamp: 0.15, angDamp: 0.3 });
       b.kind = 'plank'; b.mat = 'wood'; b.i = i; b.data = index; b.len = len;
-      b.poly(Cargo.box(len + 0.02, th), 0.8, 0); b.frozen = def.type !== 'falling' ? true : false;
+      b.poly(Cargo.box(len + 0.02, th), 0.8, 0); b.frozen = !rigid;
       W.add(b); br.planks.push(b);
-      if (def.type !== 'falling') {
+      if (!rigid) {
         const prev = br.planks[i - 1];
         br.joints.push(W.joint(prev ? new PinJoint(prev, b, prev.len / 2, 0, -len / 2, 0, 3) : new PinJoint(null, b, p[0], p[1], -len / 2, 0, 3)));
         if (i === n - 1) br.joints.push(W.joint(new PinJoint(null, b, q[0], q[1], len / 2, 0, 3)));
       }
     }
+    br.crossed = false;
     return br;
   },
   release(b) {
@@ -60,7 +76,9 @@ const Hazards = {
   },
   breakBridge(run, br, i) {
     br.broken = true;
-    for (const k of [i, i + 1]) if (br.joints[k]) br.joints[k].broken = true;
+    if (br.def.soft) {                                  // boards over a hollow: all fall away and let the machine down
+      for (const p of br.planks) { p.fixed = false; p.im = 1 / p.m; p.ii = 1 / p.I; p.mask = 0; p.cat = CAT.lost; p.w += (Utils.hash(p.i, 3) - 0.5) * 5; p.vy -= 1.5; }
+    } else for (const k of [i, i + 1]) if (br.joints[k]) br.joints[k].broken = true;
     run.emit('bridgeBreaks', { x: br.planks[i].x });
   },
 
@@ -132,6 +150,7 @@ const Hazards = {
     for (const br of run.bridges) br.now = 0;
     for (let i = 0; i < world.count; i++) {
       const c = cs[i]; if (c.sum <= 0) continue;
+      if (c.a && c.a.push !== undefined && c.b.cat & (CAT.car | CAT.wheel)) c.a.push += dt; else if (c.a && c.b.push !== undefined && c.a.cat & (CAT.car | CAT.wheel)) c.b.push += dt;
       const p = c.a && c.a.kind === 'plank' ? c.a : c.b.kind === 'plank' ? c.b : null;
       if (!p) continue;
       const br = run.bridges[p.data], other = p === c.a ? c.b : c.a;
@@ -149,19 +168,27 @@ const Hazards = {
         br.over = k > 1 ? br.over + dt * (k > 1.3 ? 2 : 1) : Math.max(0, br.over - dt);
         if (br.over > BRIDGE.breakS) Hazards.breakBridge(run, br, worst);
       }
+      if (br.def.once && !br.broken) {                    // old boards carry one crossing: they creak, and break when it comes back
+        if (!br.crossed && x > br.def.x1 + 1.2) { br.crossed = true; run.emit('crack', { x: br.def.x1 }); }
+        if (br.crossed && br.load > 60 && x < br.def.x1 - 0.4) Hazards.breakBridge(run, br, worst);
+      }
       for (const p of br.planks) p.load *= 0.9;
     }
 
     // things
     for (const q of run.things) {
       if (q.body && !q.gone) { q.x = q.body.x; q.y = q.body.y; q.a = q.body.a; }
+      // a loose rock that is pushed along crumbles: nobody has to push a heap of them up a hill
+      if (q.loose && !q.gone && q.body.push > EVENT.crumble) { q.gone = true; q.body.frozen = true; q.body.mask = 0; q.body.cat = CAT.lost; run.emit('crumble', { x: q.x, y: q.y, r: q.r }); }
       if (q.taken || q.gone || q.x < x - 30) continue;
       if (q.x > x + 30) break;
       const near = q.x > x0 - RULES.grabCoin && q.x < x1 + RULES.grabCoin && q.y > body.y0 - 1 && q.y < body.y1 + RULES.grabCoin;
       if (q.type === 'coin') { if (near) { q.taken = true; run.coins++; run.emit('coin', { x: q.x, y: q.y }); } }
       else if (q.type === 'can') { if (near) { q.taken = true; run.energy = Math.min(1, run.energy + RULES.canEnergy); run.emit('can', { x: q.x, y: q.y }); } }
       else if (q.type === 'parcel') { if (near) { q.taken = true; run.parcels.push(q.id); run.emit('parcel', { id: q.id, x: q.x, y: q.y }); } }
-      else if (q.type === 'mailbox') { if (x > q.x && !run.over) { q.taken = true; Sim.checkpoint(run, q); } }
+      else if (q.type === 'rockdrop') {                   // hangs over the road, falls when the machine comes near, then it is a boulder
+        if (x > q.x - q.lead && !run.over) { q.type = 'boulder'; q.loose = true; q.y += q.high; q.fell = run.t; Hazards.body(run, q); q.body.vy = -2; run.emit('rock', { x: q.x, y: q.y, r: q.r }); }
+      } else if (q.type === 'mailbox') { if (x > q.x && !run.over) { q.taken = true; Sim.checkpoint(run, q); } }
       else if (q.type === 'puddle') {
         for (const w of car.wheels) if (w.contact && Math.abs(w.x - q.x) < q.w / 2) {
           const was = w.clog; w.clog = Math.max(0, w.clog - STICKY.washPerS * dt);
@@ -209,28 +236,89 @@ const Hazards = {
     if (run.event && run.event.state === 'on' && run.car.body.x > br.def.x1 + 1.5) { run.event.state = 'won'; run.emit('eventEnd', { type: 'collapse', won: true }); }
   },
 
-  // a loop lets the machine in on the right half and out on the left one
+  // a loop lets the machine in on the right half and out on the left one; a deck carries only who comes from above
   loops(run) {
-    const b = run.car.body;
-    run.track.chains.forEach((c, i) => {
-      const g = c.gate; if (!g || g.side !== 0) return;
-      const dx = b.x - g.x, dy = b.y - g.y, S = run.terrain.solid;
+    const b = run.car.body, S = run.terrain.solid, T = run.track;
+    for (const i of run.gates) {
+      const c = T.chains[i], g = c.gate;
+      if (c.oneway) {
+        if (b.x < c.x0 - 6 || b.x > c.x1 + 6) continue;
+        let any = false, above = true, below = false;
+        for (const w of run.car.wheels) {
+          if (w.x < c.x0 - 0.2 || w.x > c.x1 + 0.1) continue;
+          const gap = w.y - w.r - Track.heightOn(T.ways[c.way].road, w.x);
+          any = true; if (gap < -0.02) above = false; if (gap < -0.35) below = true;
+        }
+        if (any) { if (S[i] && below) S[i] = false; else if (!S[i] && above) S[i] = true; }
+        continue;
+      }
+      if (g.side !== 0) continue;
+      const dx = b.x - g.x, dy = b.y - g.y;
       if (Math.hypot(dx, dy) < g.r) { if (S[i] && dy > 0 && dx < 0) { S[i] = false; S[i + 1] = true; } else if (!S[i] && dy > 0 && dx > 0) { S[i] = true; S[i + 1] = false; } }
       else if (Math.abs(dx) > g.r + 2) { S[i] = dx < 0; S[i + 1] = !S[i]; }
-    });
+    }
   },
 
-  // events that chase the machine (rockfall, avalanche, lava, race): a front that moves at its own speed.
-  // def.event = { type, from: x where it starts, gap: m behind the machine at the start, speed, grow, to: x where it is over }
-  start(run) { const e = run.event; e.state = 'on'; e.t = 0; e.x = run.car.body.x - (e.gap || 20); run.emit('eventStart', { type: e.type }); },
-  happen(run) {
+  // The big events. A front that chases (rockfall, avalanche, lava) or a rival who flies ahead (race), both at their own speed.
+  // def.event = { type, from: x where it starts, gap: m behind the machine at the start, speed, grow (m/s²), to: x where it is over,
+  //   warn: s between the first sign and the start, must: a lost race ends the run, legs: [[from x, speed], …] another speed from
+  //   there on, stops: [[x, s], …] the rival drops his parcel there and picks it up again, rocks: how many bodies a rockfall has }
+  start(run) {
     const e = run.event, x = run.car.body.x;
+    e.state = 'on'; e.t = 0; e.warn = e.warn || 0; e.x = x - (e.gap === undefined ? 20 : e.gap);
+    e.left = (e.stops || []).filter((q) => q[0] > e.x + 2).map((q) => q.slice()); e.doing = 'fly';
+    run.emit('eventStart', { type: e.type });
+  },
+  happen(run) {
+    const e = run.event, x = run.car.body.x, dt = PHYS.dt;
+    if (run.rocks.length) Hazards.rocks(run);
     if (!e || e.type === 'collapse' || run.over) return;
-    if (e.state === 'wait') { if (e.from !== undefined && x > e.from) Hazards.start(run); return; }
+    if (e.state === 'wait') { if (e.from !== undefined && x > e.from && !run.settling) Hazards.start(run); return; }
     if (e.state !== 'on') return;
-    e.t += PHYS.dt; e.x += (e.speed + (e.grow || 0) * e.t) * PHYS.dt;
-    if (e.type === 'race') { if (e.x > (e.to || run.track.finishX)) { e.state = 'lost'; run.emit('eventEnd', { type: e.type, won: false }); } }
-    else if (e.x > x) { e.state = 'lost'; run.emit('eventEnd', { type: e.type, won: false }); Sim.fail(run, 'event'); return; }
+    if (e.warn > 0) { e.warn -= dt; return; }
+    e.t += dt;
+    let v = (e.speed + (e.grow || 0) * e.t) * run.diff.event;
+    if (e.keep && x - e.x > e.keep) v += (x - e.x - e.keep) * EVENT.pull;      // never out of sight behind a fast one
+    if (e.legs) for (const [from, speed] of e.legs) if (e.x >= from) v = speed * run.diff.event;
+    if (e.type === 'race') {
+      const stop = e.left[0], road = Track.heightAt(run.track, e.x);
+      e.doing = stop && e.x >= stop[0] ? 'pick' : 'fly';
+      if (e.doing === 'pick') { v = 0; stop[1] -= dt * run.diff.event; if (stop[1] <= 0) e.left.shift(); }
+      e.y += (road + (e.doing === 'pick' ? EVENT.pickHigh : EVENT.flyHigh + Math.sin(e.t * 2.3) * 0.25) - e.y) * Math.min(1, dt * 3);
+      e.v = Utils.toward(e.v || 0, v, dt * EVENT.rivalAcc); e.x += e.v * dt;
+      if (e.x > (e.to || run.track.finishX)) { e.state = 'lost'; run.emit('eventEnd', { type: e.type, won: false }); if (e.must) { Sim.fail(run, 'event'); return; } }
+    } else {
+      e.x += v * dt;
+      if (e.x > x) { e.state = 'lost'; run.emit('eventEnd', { type: e.type, won: false }); Sim.fail(run, run.energy <= 0 ? 'energy' : 'event'); return; }
+    }
     if (x > (e.to || run.track.finishX) - 0.1) { e.state = 'won'; run.emit('eventEnd', { type: e.type, won: true }); }
+  },
+
+  // the falling rocks of a rockfall: a few bodies used again and again. They come down along the front, roll after the machine
+  // and hit it, so the front is something one sees and feels, not a line
+  pile(run) {
+    const e = run.event;
+    for (let i = 0; i < (e.rocks || EVENT.rocks); i++) {
+      const r = 0.22 + 0.34 * Utils.hash(i, 11), m = 900 * r * r + 5;
+      const b = new Body({ x: -9999, y: 0, m, I: 0.45 * m * r * r, cat: CAT.thing, mask: CAT.road | CAT.car | CAT.wheel | CAT.cargo, angDamp: 0.3 });
+      b.kind = 'boulder'; b.mat = 'rock'; b.slick = true; b.r = r; b.live = false; b.frozen = true; b.i = i;
+      b.poly(Array.from({ length: 7 }, (_, k) => { const a = k * Math.PI * 2 / 7, q = r * (0.85 + 0.15 * Utils.hash(k, i)); return [q * Math.cos(a), q * Math.sin(a)]; }), 0.7, 0.15);
+      run.rocks.push(run.world.add(b));
+    }
+    run.nextRock = 0;
+  },
+  rocks(run) {
+    const e = run.event, x = run.car.body.x;
+    for (const b of run.rocks) if (b.live && (b.x < e.x - EVENT.rockBehind || Math.abs(b.x - x) > PHYS.freezeDist)) { b.live = false; b.frozen = true; b.x = b.px = -9999; }
+    if (e.state !== 'on' || run.over && run.cause !== 'event' || x - e.x > 34) return;
+    run.nextRock -= PHYS.dt;
+    if (run.nextRock > 0) return;
+    run.nextRock = EVENT.rockEvery * (0.6 + 0.8 * run.rng());
+    const b = run.rocks.find((q) => !q.live);
+    if (!b) return;
+    const at = e.x - run.rng() * EVENT.rockSpread + (e.warn > 0 ? 0 : 1);
+    b.live = true; b.frozen = false; b.x = b.px = at; b.y = b.py = Track.heightAt(run.track, Math.max(-12, at), 1e6) + EVENT.rockHigh * (0.8 + 0.4 * run.rng()); b.a = b.pa = run.rng() * 6;
+    b.vx = e.speed * 0.75; b.vy = -4; b.w = -b.vx / b.r * 0.5; b.update();
+    run.emit('rock', { x: b.x, y: b.y, r: b.r });
   },
 };

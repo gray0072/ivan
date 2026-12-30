@@ -12,13 +12,13 @@ const FILES = ['constants.js', 'data/parts.js', 'data/cargo.js', 'data/blueprint
   ...fs.readdirSync(path.join(ROOT, 'data/tracks')).filter((f) => f.endsWith('.js')).sort().map((f) => 'data/tracks/' + f),
   'core/utils.js', 'core/events.js', 'sim/physics.js', 'sim/collide.js', 'sim/build.js', 'sim/track.js', 'sim/surfaces.js',
   'sim/vehicle.js', 'sim/cargo.js', 'sim/hazards.js', 'sim/sim.js', 'sim/bot.js'];
-const NAMES = ['SHAPE', 'MASS', 'PHYS', 'DRIVE', 'GROUND', 'MATS', 'STICKY', 'RULES', 'DIFF', 'UPGRADES', 'GADGET', 'BRIDGE', 'WATER', 'PARTS', 'START_PARTS', 'CARGO', 'BLUEPRINTS',
+const NAMES = ['SHAPE', 'MASS', 'PHYS', 'DRIVE', 'GROUND', 'MATS', 'STICKY', 'RULES', 'DIFF', 'UPGRADES', 'GADGET', 'BRIDGE', 'WATER', 'EVENT', 'PARTS', 'START_PARTS', 'CARGO', 'BLUEPRINTS',
   'TRACKS', 'Utils', 'Events', 'CAT', 'Body', 'World', 'Terrain', 'Collide', 'PinJoint', 'Build', 'Track', 'Surfaces', 'Vehicle', 'Cargo', 'Hazards', 'Sim', 'Bot'];
 
 function load() {
   // the same realm (no vm context): the numbers of the speed test are then those of a normal page
   const src = FILES.map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^'use strict';/, '')).join('\n');
-  return vm.runInThisContext(`(function () { 'use strict';\n${src.replace('var TRACKS = typeof TRACKS === \'undefined\' ? {} : TRACKS;', '')}\nreturn { ${NAMES.join(', ')} }; })`.replace("'use strict';\n", "'use strict'; const TRACKS = {};\n"), { filename: 'hill-courier-sim.js' })();
+  return vm.runInThisContext(`(function () { 'use strict';\n${src.replaceAll('var TRACKS = typeof TRACKS === \'undefined\' ? {} : TRACKS;', '')}\nreturn { ${NAMES.join(', ')} }; })`.replace("'use strict';\n", "'use strict'; const TRACKS = {};\n"), { filename: 'hill-courier-sim.js' })();
 }
 
 // one delivery from start to end. o: { build, track | id, difficulty, input: fn(run) (default: the bot), limit: s, seed, onStep }
@@ -26,7 +26,8 @@ function drive(G, o) {
   const def = o.id ? G.Track.find(o.id) : null, track = o.track || G.Track.compile(def, 1);
   const run = G.Sim.create({ track, build: o.build || G.Build.default(), cargo: o.cargo || (def ? def.cargo : []), difficulty: o.difficulty || 'medium', upgrades: o.upgrades, seed: o.seed || 1, quiet: !o.loud });
   const input = o.input || G.Bot.drive, limit = o.limit || Math.max(90, (track.par || 60) * 3);
-  while (!run.over && run.t < limit) { G.Sim.step(run, input(run)); if (o.onStep) o.onStep(run); }
+  let far = 0, farT = 0;                                                    // a driver who has not come any farther for 30 s gives up
+  while (!run.over && run.t < limit && run.t - farT < 30) { G.Sim.step(run, input(run)); if (run.distance > far + 0.5) { far = run.distance; farT = run.t; } if (o.onStep) o.onStep(run); }
   if (!run.over) { run.over = 'failed'; run.cause = 'slow'; run.causeX = run.car.body.x; }
   return run;
 }

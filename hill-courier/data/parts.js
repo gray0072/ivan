@@ -12,7 +12,7 @@ const PARTS = {
     diesel:   { mass: 215, torque: 2600, omega: 19.5, curve: [[-1, 1], [0, 1], [0.45, 1], [0.75, 0.78], [1, 0]], eff: 1.12, fuel: true, box: [0.62, 0.34] },
     electric: { mass: 85,  torque: 1650, omega: 28, curve: [[-1, 1], [0, 1], [0.35, 1], [0.6, 0.68], [0.85, 0.45], [1, 0]], eff: 1.25, fuel: false, regen: 0.7, box: [0.42, 0.26] },
     // spool: how fast the turbine wakes up (1/s) and falls asleep; the pull is low..1 of the torque by the spool
-    turbo:    { mass: 135, torque: 2200, omega: 42, curve: [[-1, 1], [0, 1], [0.5, 1], [0.8, 0.8], [1, 0]], eff: 0.82, fuel: true, low: 0.36, spoolUp: 0.55, spoolDown: 0.8, heat: 0.085, cool: 0.045, box: [0.56, 0.32] },
+    turbo:    { mass: 135, torque: 2300, omega: 42, curve: [[-1, 1], [0, 1], [0.5, 1], [0.8, 0.8], [1, 0]], eff: 0.95, fuel: true, low: 0.55, spoolUp: 0.85, spoolDown: 0.4, heat: 0.085, cool: 0.045, box: [0.56, 0.32] },
   },
   // store: joules of work; slosh: share of the weight that swings
   energy: {
@@ -29,7 +29,7 @@ const PARTS = {
     plain:  { grip: 1,    width: 1,    tread: 1,    omega: 1,    torque: 1,    roll: 1,   mass: 0,  wheelMass: 1 },
     fast:   { grip: 1.08, width: 0.62, tread: 0.7,  omega: 1.34, torque: 0.96, roll: 0.6, mass: 0,  wheelMass: 0.85, ice: 0.6 },
     tracks: { grip: 0.98, width: 1.9,  tread: 1.3,  omega: 0.6,  torque: 1.12, roll: 1.8, mass: 95, wheelMass: 0.9, ice: 1.9, roadR: 0.2, roadGap: 0.44 },
-    sticky: { grip: 1.05, width: 1.1,  tread: 0.75, omega: 0.72, torque: 1.6,  roll: 1.5, mass: 0,  wheelMass: 1.15, stick: true },
+    sticky: { grip: 1.05, width: 1.1,  tread: 0.75, omega: 0.72, torque: 2.2, roll: 1.5, mass: 0,  wheelMass: 1.15, stick: true },
     studs:  { grip: 0.9,  width: 1,    tread: 1.05, omega: 0.9,  torque: 1,    roll: 1.3, mass: 0,  wheelMass: 1.1, ice: 6.6, rockAdd: 0.045 },
   },
   gadget: { winch: {}, wing: {}, booster: {}, floats: {}, magnet: {}, spring: {} },

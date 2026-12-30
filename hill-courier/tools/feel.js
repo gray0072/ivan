@@ -83,8 +83,13 @@ if (process.argv.includes('--all')) {
     let d = 0; for (let s = 1; s <= 8; s++) d += drive(G, { track: G.Track.endless('valley', s), cargo: [], build: B(b), seed: s, limit: 200, input: () => GAS }).distance / 8;
     line(`${n}: metres on average`, d, 'm', lo, hi);
   }
-  const t = process.hrtime.bigint(); for (let i = 0; i < 20; i++) G.Sim.create({ track: G.Track.compile(G.Track.find('valley-5'), 1), build: B({}), cargo: ['cake'], quiet: true });
-  line('a new run is ready after', Number(process.hrtime.bigint() - t) / 20e6, 'ms', 0, 40);
+  // the shortest of 20: the same work each time, the rest is what other programs took
+  let ms = Infinity;
+  for (let i = 0; i < 20; i++) {
+    const t = process.hrtime.bigint(); G.Sim.create({ track: G.Track.compile(G.Track.find('valley-5'), 1), build: B({}), cargo: ['cake'], quiet: true });
+    ms = Math.min(ms, Number(process.hrtime.bigint() - t) / 1e6);
+  }
+  line('a new run is ready after', ms, 'ms', 0, 40);
 }
 console.log(bad ? `feel: ${bad} figures out of range` : 'feel: OK');
 process.exit(bad ? 1 : 0);

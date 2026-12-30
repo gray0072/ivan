@@ -20,7 +20,7 @@ const Sim = {
       store: energyPart.store * (1 + UPGRADES.energy * (up.energy || 0)) * diff.energy, overheated: false,
       kinds: (o.cargo || []).concat(build.spare ? ['spare'] : []), cargoMass: 0, best: { air: 0 }, saved: null, quiet: !!o.quiet,
       dark: false, hot: 0, cold: 0, burn: 0, inWater: 0, wetNow: false, splashed: 0, horn: false, lastLost: null, low: false,
-      world: null, terrain: null, rng: null, bot: null, stuck: null, tip: 0, empty: 0, roofT: 0,
+      world: null, terrain: null, rng: null, bot: null, stuck: null, tip: 0, empty: 0, roofT: 0, flew: -99, short: -99,
       emit(name, data) { if (!run.quiet && run.t > 0) Events.emit(name, data); },
     };
     for (const k of run.kinds) run.cargoMass += CARGO[k].mass;
@@ -33,7 +33,7 @@ const Sim = {
   _place(run, x, saved) {
     run.rng = Utils.rng(run.seed * 7919 + 13 + (run.mailbox + 1) * 104729);
     run.world = new World(run.terrain); run.world.gy = -PHYS.g * run.gravity;
-    run.bot = null; run.over = null; run.cause = null; run.tip = 0; run.empty = 0; run.roofT = 0; run.burn = 0; run.drown = 0; run.heat = 0; run.overheated = false; run.lastLost = null;
+    run.bot = null; run.over = null; run.cause = null; run.tip = 0; run.empty = 0; run.roofT = 0; run.flew = -99; run.short = -99; run.burn = 0; run.drown = 0; run.heat = 0; run.overheated = false; run.lastLost = null;
     Hazards.create(run);
     Vehicle.create(run, x);
     Cargo.create(run, run.kinds, saved);
@@ -47,7 +47,7 @@ const Sim = {
 
   step(run, input) {
     const world = run.world, car = run.car;
-    if (run.track.endless && Track.extend(run.track, car.body.x + 120)) { run.track.chains.forEach((c, i) => run.terrain.extend(i)); Hazards.sync(run); }
+    if (run.track.endless && Track.extend(run.track, car.body.x + 120)) { run.track.chains.forEach((c, i) => { if (i < run.terrain.chains.length) run.terrain.extend(i); else run.terrain.addChain(c); }); Hazards.sync(run); }
     if (!run.settling) run.t += PHYS.dt;
     Hazards.before(run);
     if (run.settling) { Vehicle.control(run, NO_INPUT); for (const j of car.joints) { j.motorTarget = 0; j.motorMax = 400; } } else Vehicle.control(run, input);
@@ -71,7 +71,7 @@ const Sim = {
     if (run.energy < 0.2 && !run.low) { run.low = true; run.emit('energyLow', {}); } else if (run.energy > 0.3) run.low = false;
 
     // on its back or on its nose
-    const slope = Track.slopeAt(run.track, body.x), up = body.c * Math.cos(slope) + body.s * Math.sin(slope);
+    const slope = Track.slopeAt(run.track, body.x, 0.6, body.y), up = body.c * Math.cos(slope) + body.s * Math.sin(slope);
     const hangs = !car.wheels[0].contact || !car.wheels[1].contact, lies = car.touching || (car.grounded && !run.gearPart.stick);
     if (up < RULES.tipUp && hangs && lies && Math.hypot(body.vx, body.vy) < 1.6) run.tip += dt; else run.tip = Math.max(0, run.tip - dt * 2);
     if (run.tip > RULES.tipS) return Sim.fail(run, body.a - car.turned > 0 ? 'tipBack' : 'tipFront');
@@ -85,11 +85,25 @@ const Sim = {
     if (run.energy <= 0 && Math.abs(run.speed) < RULES.emptySpeed) { run.empty += dt; if (run.empty > RULES.emptyS) return Sim.fail(run, 'energy'); } else run.empty = 0;
     // pressing without getting anywhere
     const st = run.stuck, press = (input.gas || 0) > 0.5 || (input.brake || 0) > 0.5;
-    for (let i = 0; i < run.world.count; i++) { const c = run.world.contacts[i]; if (c.b.kind === 'car' && c.sum > 0 && !c.a && c.ny < -0.5) { run.roofT = 1; break; } }
+    for (let i = 0; i < run.world.count; i++) { const c = run.world.contacts[i]; if (c.b.kind === 'car' && c.sum > 0 && !c.a && (c.ny < -0.5 || (c.ny < 0.35 && c.nx < 0 && run.terrain.chains[run.terrain.chain[c.seg]].way !== undefined && c.y > body.y - 0.1))) { run.roofT = 1; break; } }
     run.roofT = Math.max(0, run.roofT - dt * 0.4);
+    // it flew too short and hit the front edge of the high way
+    if (car.air > 0.12) run.flew = run.t;
+    if (run.t - run.flew < 0.3) for (let i = 0; i < run.world.count; i++) { const c = run.world.contacts[i]; if (c.b.cat & (CAT.car | CAT.wheel) && c.sum > 0 && !c.a && c.nx < -0.5 && run.terrain.chains[run.terrain.chain[c.seg]].way !== undefined && run.track.ways[run.terrain.chains[run.terrain.chain[c.seg]].way].air) { run.short = run.t; break; } }
     if (Math.hypot(body.x - st.x, body.y - st.y) > RULES.stuckDist || (run.gadget && run.gadget.active && run.gadget.type === 'winch')) { st.x = body.x; st.y = body.y; st.t = 0; }
     else if (press) st.t += dt; else st.t = Math.max(0, st.t - dt * 0.5);
-    if (st.t > RULES.stuckS) Sim.fail(run, up < RULES.tipUp && hangs ? (body.a - car.turned > 0 ? 'tipBack' : 'tipFront') : Sim.why(run));
+    // at a wall there is another way: time to go back, and a word about it
+    const wall = st.t > 0.6 && Sim.atWall(run);
+    if (wall) { run.told = run.told || {}; if (!run.told[wall.x0]) { run.told[wall.x0] = true; run.emit('wall', { x: wall.foot0 }); } }
+    if (st.t > RULES.stuckS * (wall ? 2.5 : 1)) Sim.fail(run, up < RULES.tipUp && hangs ? (body.a - car.turned > 0 ? 'tipBack' : 'tipFront') : Sim.why(run));
+  },
+
+  // the way whose wall the machine stands at without wheels that climb it, or null
+  atWall(run) {
+    if (run.gearPart.stick) return null;
+    const b = run.car.body;
+    for (const w of run.track.ways) if (w.wall && b.x > w.foot0 - 2.5 && b.x < w.foot0 + 3 && b.y > Track.heightOn(w.road, w.x0) - 0.2) return w;
+    return null;
   },
 
   // why a machine does not move although the pedal is pressed
@@ -100,16 +114,19 @@ const Sim = {
       if (!w.contact) off++; else if (MATS[w.contact].soft && w.sink > w.r * 0.15) soft = w.contact;
     }
     if (car.stalled) return 'drown';
+    if (Sim.atWall(run)) return 'wall';
     if (run.roofT > 0) return 'roof';
-    const hung = car.touching && (off > 0 || load < run.geometry.mass * PHYS.g * 0.7);
+    const hung = car.touching && (off > 0 || load < run.geometry.mass * PHYS.g * 0.92);
     if (hung && !soft) return 'belly';
     if (soft) return soft;
     if (run.energy <= 0) return 'energy';
-    return slip > 0.3 ? 'grip' : 'weak';
+    for (const [x0, x1] of run.track.trenches) if (car.wheels[0].x > x0 && car.wheels[1].x < x1) return 'trench';
+    return car.touching ? 'belly' : slip > 0.3 ? 'grip' : 'weak';
   },
 
   fail(run, cause, x) {
     if (run.over || run.settling) return;
+    if (run.t - run.short < 7 && ['tipFront', 'tipBack', 'roof', 'belly', 'weak', 'grip'].includes(cause)) cause = 'jump';
     run.over = 'failed'; run.cause = cause; run.causeX = x === undefined ? run.car.body.x : x;
     run.emit('crash', { cause, x: run.causeX }); run.emit('failed', { cause, x: run.causeX });
   },

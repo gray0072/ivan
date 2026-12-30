@@ -28,7 +28,7 @@ class Body {
     // fields of the game, declared here so that all bodies look the same to the engine
     this.kind = o.kind || null; this.mat = o.mat || null; this.r = 0; this.data = null;
     this.load = 0; this.slip = 0; this.contact = null; this.clog = 0; this.susp = 0; this.sink = 0;
-    this.nx = 0; this.ny = 1; this.gripF = 1; this.i = 0; this.round = false;
+    this.nx = 0; this.ny = 1; this.gripF = 1; this.i = 0; this.round = false; this.slick = false;
     this.hp = 1; this.lost = false; this.shape = null; this.aboard = true; this.shock = 0; this.peak = 0; this.ground = 0;
     this.area = 0; this.len = 0; this.share = 0; this.drag = null; this.road = false; this.force = 0; this.deep = 9; this.on = null; this.volume = 0; this.gearK = 1;
   }
@@ -257,7 +257,7 @@ class World {
   constructor(terrain) {
     this.terrain = terrain; this.bodies = []; this.joints = []; this.live = [];
     this.contacts = []; this.count = 0; this.pool = [[], []]; this.flip = 0;
-    this.old = new Map(); this.nextId = 1;
+    this.last = []; this.lastCount = 0; this.lastAt = 0; this.nextId = 1;
     const h = PHYS.dt / PHYS.substeps;
     this.h = h;
     this.softC = softness(PHYS.contactHz, PHYS.contactZeta, h);
@@ -280,10 +280,10 @@ class World {
     let c = pool[this.count];
     if (!c) pool.push(c = new Contact());
     this.count++;
-    const k = ((a ? a.id : 0) * 4096 + b.id) * 4096 + key, o = this.old.get(k);
-    c.a = a; c.b = b; c.key = k; c.nx = nx; c.ny = ny; c.x = x; c.y = y; c.sa = sa; c.sb = sb;
+    const o = this.before(a, b, key);
+    c.a = a; c.b = b; c.key = key; c.nx = nx; c.ny = ny; c.x = x; c.y = y; c.sa = sa; c.sb = sb;
     c.pn = 0; c.pt = 0;
-    if (o !== undefined && o.nx * nx + o.ny * ny > 0.8) { c.pn = o.pn; c.pt = o.pt; }
+    if (o !== null && o.nx * nx + o.ny * ny > 0.8) { c.pn = o.pn; c.pt = o.pt; }
     c.sum = 0; c.sumT = 0; c.mat = null; c.seg = -1; c.vn0 = vn;
     c.ra = a ? a.round : false; c.rb = b.round;
     c.rax = a ? x - a.x : 0; c.ray = a ? y - a.y : 0; c.rbx = x - b.x; c.rby = y - b.y;
@@ -298,6 +298,18 @@ class World {
     return c;
   }
 
+  // the same contact in the last step, or null. Contacts are found in nearly the same order every step, so the search starts
+  // behind the last hit (a Map with these keys made a third of the whole time garbage)
+  before(a, b, key) {
+    const l = this.last, n = this.lastCount;
+    for (let k = 0, i = this.lastAt; k < n; k++, i++) {
+      if (i >= n) i = 0;
+      const o = l[i];
+      if (o.key === key && o.b === b && o.a === a) { this.lastAt = i + 1; return o; }
+    }
+    return null;
+  }
+
   // onContacts: called with the contacts found, before they are solved (grip and sinking are set there)
   step(onContacts) {
     const live = this.live; live.length = 0;
@@ -308,9 +320,7 @@ class World {
       b.update(); live.push(b);
     }
     // the contacts of the last step give this one its start values
-    this.old.clear();
-    const last = this.pool[this.flip];
-    for (let i = 0; i < this.count; i++) this.old.set(last[i].key, last[i]);
+    this.last = this.pool[this.flip]; this.lastCount = this.count; this.lastAt = 0;
     this.flip = 1 - this.flip; this.count = 0;
     Collide.all(this, live);
     const cs = this.contacts = this.pool[this.flip];

@@ -184,8 +184,8 @@ const Vehicle = {
     for (const t of run.track.things) if (t.type === 'hook' && t.x > x + 1 && Math.hypot(t.x - x, t.y - y) < R * 1.4) best = [t.x, t.y, Math.hypot(t.x - x, t.y - y)];
     if (best) return best;
     for (let d = R; d > 2.5; d -= 0.5) {
-      const hx = x + d, hy = Track.heightAt(run.track, hx) + 0.12, l = Math.hypot(hx - x, hy - y);
-      if (l > R || Track.matAt(run.track, hx) === 'wood') continue;
+      const hx = x + d, hy = Track.heightAt(run.track, hx, run.car.body.y) + 0.12, l = Math.hypot(hx - x, hy - y);
+      if (l > R || Track.matAt(run.track, hx, run.car.body.y) === 'wood') continue;
       const hit = T.ray(x, y, hx, hy);
       if (!hit || hit.t > 0.97) return [hx, hy, l];
     }
@@ -207,6 +207,7 @@ const Vehicle = {
       const other = w === c.b ? c.a : c.b, name = c.mat || (other && other.mat) || 'dirt', m = MATS[name];
       if (m.soft) c.sep += w.sink;
       c.mu = Surfaces.grip(gear, m, name, w.load, w.area, up);
+      if (other && other.slick) c.mu *= 0.2;                           // a wheel does not climb a loose rock, it rolls it along
       if (c.sep < STICKY.reach) {
         // the main contact decides the ground of the wheel
         if (c.sep < w.deep) { w.deep = c.sep; w.contact = name; w.nx = nx; w.ny = ny; w.on = other; }

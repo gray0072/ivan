@@ -96,7 +96,7 @@ const Cargo = {
         // the water's surface follows the felt gravity, with a swing; over the edge it is lost
         const ax = dvx / dt, ay = dvy / dt + 0.01, want = Utils.clamp(Math.atan2(-ax, Math.max(2, ay)) - b.a, -1.2, 1.2);
         d.tiltV += ((want - d.tilt) * 42 - d.tiltV * 2.4) * dt; d.tilt += d.tiltV * dt;
-        if (Math.abs(d.tilt) > def.spill && run.t > 0) { Cargo.harm(run, b, (Math.abs(d.tilt) - def.spill) * 0.55 * dt); d.spill = 1; } else d.spill = Math.max(0, d.spill - dt * 3);
+        if (Math.abs(d.tilt) > def.spill && run.t > 0) { Cargo.harm(run, b, (Math.abs(d.tilt) - def.spill) * 0.4 * dt); d.spill = 1; } else d.spill = Math.max(0, d.spill - dt * 3);
       }
       if (def.heat && (run.hot || run.heat > 0.6)) Cargo.harm(run, b, def.heat * (run.hot * 0.35 + Math.max(0, run.heat - 0.6)) * dt);
     }
