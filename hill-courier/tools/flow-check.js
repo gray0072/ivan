@@ -20,9 +20,11 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, send,
   const touch = (type, pts) => send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) });
   const state = () => ev(`({ screen: UI.name, dialog: UI.hasDialog, mode: Flow.mode, t: Flow.run ? Flow.run.t : 0, x: Flow.run ? Flow.run.car.body.x : 0, kind: Flow.ctx && Flow.ctx.kind })`);
   const game = process.env.GAME || 'hill-courier';
+  // a busy computer loads the page slowly
+  const open = async (ms) => { await page(game, ms); for (let i = 0; i < 80 && await ev(`typeof Flow === 'object' && UI.name`) !== 'title'; i++) await sleep(250); };
 
   await phone(873, 393);
-  await page(game, 1500);
+  await open(1500);
   await ev(`Object.keys(localStorage).filter((k) => k.startsWith('hillCourier.')).forEach((k) => localStorage.removeItem(k)); Save.load(); I18N.set('en'); UI.show('title'); 1`);
   await sleep(500);
   let s = await state();
@@ -94,10 +96,22 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, send,
   await shot('flow-pulled');
   const steps = await ev(`document.querySelector('[data-act="undo"]').disabled`);
   is(steps === false, 'undo is open');
-  await ev(`window.clicks = 0; document.addEventListener('click', () => { clicks++; }); 1`);
+  // where every finger really comes down: a touch that Chrome gets while it still puts the page back after a screenshot lands at
+  // half its place (seen: 380, 150 for 760, 300), so no picture is taken right before a press
+  await ev(`window.downs = []; document.addEventListener('pointerdown', (e) => { downs.push(Math.round(e.clientX) + ',' + Math.round(e.clientY)); }, true); 1`);
+  await sleep(250);
+  const undoAt = (await at('[data-act="undo"]')).map(Math.round).join(',');
   for (let k = 0; k < 5; k++) await press('[data-act="undo"]');
-  const now = JSON.stringify(await b());
-  is(now === JSON.stringify(await ev(`Build.default()`)), 'five times undo is the start (' + await ev('clicks') + ' clicks)' + (now === JSON.stringify(await ev(`Build.default()`)) ? '' : ' ' + now));
+  const now = JSON.stringify(await b()), start = JSON.stringify(await ev(`Build.default()`));
+  is(now === start, 'five times undo is the start' + (now === start ? '' : ' ' + now + ', the button at ' + undoAt + ', the fingers at ' + await ev(`downs.join(' ')`)));
+  // a finger that rests, slides a little, or comes down on a button that is drawn anew under it still presses, and only once
+  const slow = async (sel, ms, dx, js) => { const p = await at(sel); await touch('touchStart', [[...p, 1]]); await sleep(ms); if (js) await ev(js); if (dx) await touch('touchMove', [[p[0] + dx, p[1] + 3, 1]]); await touch('touchEnd', []); await sleep(120); };
+  await ev(`Save.data.build = Build.default(); Flow.garage('valley-1'); 1`); await sleep(150);
+  await slow('[data-act="more"]', 900, 0); is((await b()).length === 3, 'a finger that rests on + for a second presses once');
+  await slow('[data-act="more"]', 60, 11); is((await b()).length === 4, 'a finger that slides 11 px on + presses once');
+  await slow('[data-act="less"]', 60, 0, 'Garage.update(); 1'); is((await b()).length === 3, 'a press on a button that is drawn anew meanwhile is not lost');
+  await slow('[data-act="less"]', 60, 300); is((await b()).length === 3, 'a finger that goes up elsewhere presses nothing');
+  await ev(`Save.data.build = Build.default(); Flow.garage('valley-1'); 1`); await sleep(150);
   await press('[data-item="length"]'); await press('[data-act="more"]'); is((await b()).length === 3, 'the + button');
   await press('[data-act="less"]'); is((await b()).length === 2, 'the − button');
 
@@ -108,7 +122,7 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, send,
   // the mouse and the keyboard on a desktop
   await desktop(1366, 768);
   await send('Emulation.setEmitTouchEventsForMouse', { enabled: false });      // phone() turned it on; the mouse would hang
-  await page(game, 1200);
+  await open(1200);
   await ev(`I18N.set('en'); Save.data.coins = 500; Save.data.build = Build.default(); Save.data.seen.intro = true; Flow.garage('valley-1'); 1`);
   await sleep(200);
   await pull('length', -34, 0, 'mouse'); is((await b()).length === 1, 'the mouse pulls the length to 1');

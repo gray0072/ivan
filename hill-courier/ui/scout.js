@@ -13,7 +13,7 @@ UI.define('scout', {
       UI.stars(Save.stars(id), 24) + '</header>' +
       '<div class="scoutBody"><div class="view"><canvas id="sCanvas"></canvas>' + (last ? '<p class="lastFail">' + Glyph.svg('none', 16) + esc(tr('Last time')) + ': ' + esc(tr(failText(last.cause).text)) + '</p>' : '') + '</div>' +
       '<div class="facts">' +
-      '<div class="fact"><small>' + esc(tr('Cargo')) + '</small><div>' + UI.cargoIcons(d.cargo, 32) + '</div><b>' + esc(cargoText(d.cargo)) + '</b></div>' +
+      '<div class="fact"><small>' + esc(tr('Cargo')) + '</small><div>' + UI.cargoIcons([...new Set(d.cargo)], 32) + '</div><b>' + esc(cargoText(d.cargo)) + '</b></div>' +
       '<div class="fact"><small>' + esc(tr('Road')) + '</small><div>' + mats.map((m) => '<span class="cg" title="' + esc(tr(SURFACE_TEXT[m] || m)) + '">' + Glyph.svg(m, 32) + '</span>').join('') + '</div><b>' + esc(tr('{n} m', { n: Math.round((t.finishX - t.startX) / 10) * 10 })) + '</b></div>' +
       '<div class="fact"><small>' + esc(tr('Weather')) + '</small><div>' + Glyph.svg(d.weather && Glyph.has(d.weather) ? d.weather : r.weather, 32) + '</div><b>' + esc(tr(r.weatherText)) + '</b></div>' +
       '<div class="fact"><small>' + esc(tr('Time for the star')) + '</small><div>' + Glyph.svg('clock', 32) + '</div><b>' + UI.time(star) + '</b></div>' +

@@ -103,6 +103,10 @@ const Glyph = (() => {
     note: p('M12 24V6l14-3v18', null, 2.600) + c(8.500, 24, 3.800, '#3fa7e0') + c(22.500, 21, 3.800, '#3fa7e0'),
     endless: line('M16 16c-3-5-5-7-8-7a7 7 0 0 0 0 14c3 0 5-2 8-7s5-7 8-7a7 7 0 0 1 0 14c-3 0-5-2-8-7z', O, 5.500) + line('M16 16c-3-5-5-7-8-7a7 7 0 0 0 0 14c3 0 5-2 8-7s5-7 8-7a7 7 0 0 1 0 14c-3 0-5-2-8-7z', '#ffd35a', 2.400),
     lock: r(6, 14, 20, 14, 3, '#c9c4da') + p('M10 14v-4a6 6 0 0 1 12 0v4', null, 2.600),
+    // a small machine in the air with its nose up or down, and a pointing hand (the finger tip at 13, 3)
+    noseUp: '<g transform="rotate(-28 16 18)">' + p('M4 13h11l2-5h6v5h5v6H4z', '#e8553f') + c(9, 21, 4, '#4a4560') + c(23, 21, 4, '#4a4560') + '</g>' + line('M4 9C5 5 9 3 13 4', O, 2.200),
+    noseDown: '<g transform="rotate(28 16 18)">' + p('M4 13h11l2-5h6v5h5v6H4z', '#e8553f') + c(9, 21, 4, '#4a4560') + c(23, 21, 4, '#4a4560') + '</g>' + line('M20 3c4 0 7 3 8 7', O, 2.200),
+    hand: p('M10 6a3 3 0 0 1 6 0v9l1-1c1-1 4-.5 4 1.500 1-1 4-.5 4 1.700 1.500-.6 3 .3 3 2V23c0 4-3 7-7 7h-4c-3 0-5-1.500-6.500-4L6 20.500c-1.500-2.600 1.500-4.500 3-2.700L10 19z', '#ffe0bd', 2.200),
     // the handles of the garage
     hLength: p('M3 16l6-6v4h14v-4l6 6-6 6v-4H9v4z', '#fff', 1.800),
     hHeight: p('M16 3l6 6h-4v14h4l-6 6-6-6h4V9h-4z', '#fff', 1.800),

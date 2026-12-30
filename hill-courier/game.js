@@ -6,11 +6,12 @@
 
 const Flow = (() => {
   const tracks = {};
-  const fails = {};            // id -> { x, cause }: the last failure of this visit
+  const fails = {};            // id -> { x, cause, far }: the last failure of this visit and the farthest place so far
   let run = null;              // the run on the screen: the player's or the demo's
   let ctx = null;              // { id, kind, region, track, star, build, best, ghost, trace, cheated, started, mailbox }
   let mode = 'menu';           // 'menu' | 'drive' | 'over' | 'paused'
   let acc = 0, overT = 0, slow = 0, seedN = 1;
+  let painted = null;          // the road whose pictures are painted: once per road, so that the next try starts at once
 
   const isEndless = (id) => typeof id === 'string' && id.startsWith('endless:');
   function track(id) {
@@ -67,10 +68,11 @@ const Flow = (() => {
 
   function begin(c) {
     const build = Build.fix(Save.data.build || Build.default(), Save.data.parts), diff = Save.data.difficulty;
-    ctx = Object.assign({ build, difficulty: diff, trace: [], cheated: false, started: false }, c);
+    ctx = Object.assign({ build, difficulty: diff, trace: [], cheated: false, started: false, flew: false, rolled: null, coinValue: Progress.coinValue(c.kind, c.id) }, c);
     if (ctx.kind === 'delivery') { ctx.star = starTime(ctx.d); ctx.ghost = Save.ghost(ctx.id, diff); ctx.ghostBuild = Build.fix(Save.data.builds[ctx.id] || build); }
     ctx.failX = ctx.kind === 'delivery' && fails[ctx.id] ? fails[ctx.id].x : null;
     run = Sim.create({ track: ctx.track, build, cargo: ctx.cargo, difficulty: diff, upgrades: Save.data.upgrades, seed: ctx.kind === 'endless' ? seedN++ : Utils.hashText(ctx.id) });
+    if (typeof Render !== 'undefined' && painted !== ctx.track) { Render.prepare(run); painted = ctx.track; }     // while the screen still covers the road
     UI.show(null);
     go();
     HUD.start(run, ctx);
@@ -110,14 +112,23 @@ const Flow = (() => {
     ctx.canRespawn = !DIFF[ctx.difficulty].noMailbox && run.mailbox >= 0;
     const a = { id, kind: ctx.kind, track: ctx.track, cause: run.cause, x, distance: run.distance, mailbox: ctx.canRespawn, best: ctx.best, hint: null };
     if (ctx.kind === 'test') { restart(); return; }                     // on the test hill a failure is only a new start
-    if (ctx.kind === 'delivery') {
-      fails[id] = { x, cause: run.cause };
+    const load = Sim.result(run);
+    if (run.cause === 'cargo' && load.cargoLeft === load.cargoTotal) a.cause = 'cargoBroken';              // nothing fell out, it is broken
+    if (ctx.kind === 'delivery' && x < ctx.track.startX - 3) { a.cause = 'wrongWay'; a.hint = hintFor('wrongWay', ctx.build); }        // no lesson about the machine
+    else if (ctx.kind === 'delivery') {
+      const was = fails[id] ? fails[id].far : 0, left = ctx.track.finishX - run.distance;
+      if (left < 45) a.left = Math.max(1, Math.round(left)); else if (was && run.distance > was + 4) a.farther = Math.round(run.distance - was);
+      fails[id] = { x, cause: a.cause, far: Math.max(was, run.distance) };
       ctx.failX = x;
       if (!ctx.cheated) { Save.data.fails[id] = (Save.data.fails[id] || 0) + 1; Save.write(); }
-      const after = DIFF[ctx.difficulty].hintAfter;
-      if (after && (Save.data.fails[id] || 0) >= after) a.hint = hintFor(run.cause, ctx.build);
+      const after = DIFF[ctx.difficulty].hintAfter, tries = Save.data.fails[id] || 0;
+      // turned over in a flight (or the cargo fell out of that somersault): how the pedals work in the air is told at once, at every
+      // level and with pictures, the first time; later it takes turns with the hint about the shape
+      const roll = ctx.rolled && run.t - ctx.rolled.t < 3 && /^(tip|cargo)/.test(run.cause) ? (ctx.rolled.back ? 'air' : 'airFront') : null;
+      if (after && tries >= after) a.hint = hintFor(roll && tries % 2 ? roll : a.cause, ctx.build);
+      if (roll && !Save.data.seen['tip.air']) { Save.data.seen['tip.air'] = true; Save.write(); a.hint = hintFor(roll, ctx.build); a.air = true; }
     } else {
-      const coins = run.coins * RULES.coinValue;
+      const coins = run.coins * ctx.coinValue;
       if (!ctx.cheated) {
         const e = Save.data.endless[ctx.region] = Save.data.endless[ctx.region] || {};
         if (run.distance > (e[ctx.difficulty] || 0)) { a.record = true; e[ctx.difficulty] = Math.round(run.distance); }
@@ -129,9 +140,9 @@ const Flow = (() => {
   function delivered() {
     const result = Sim.result(run), id = ctx.id;
     const had = Save.data.done[id] && Save.data.done[id][ctx.difficulty], oldTime = had ? had.time : 0;
-    const gain = Progress.finish(ctx.d, ctx.difficulty, result, ctx.cheated);
+    const gain = Progress.finish(ctx.d, ctx.difficulty, result, ctx.cheated), coins = Progress.pay(run, ctx.coinValue, gain);
     if (!ctx.cheated) {
-      Save.data.coins += result.coins;
+      Save.data.coins += coins;
       Save.data.builds[id] = Object.assign({}, ctx.build);
       for (const p of result.parcels || []) if (!Save.data.parcels.includes(p)) Save.data.parcels.push(p);
       gain.parts.forEach((p) => { Save.data.seen['new.' + p] = true; });
@@ -141,7 +152,7 @@ const Flow = (() => {
     }
     HUD.stop();
     const next = Progress.after(id);
-    UI.show('result', { d: ctx.d, result, gain, coins: result.coins, star: ctx.star, cargoStar: RULES.cargoStar, next: next && Progress.isOpen(next) ? next : null, cheated: ctx.cheated });
+    UI.show('result', { d: ctx.d, result, gain, coins, again: ctx.coinValue < RULES.coinValue, star: ctx.star, cargoStar: RULES.cargoStar, next: next && Progress.isOpen(next) ? next : null, cheated: ctx.cheated });
   }
 
   // ---------- the drive behind the title screen ----------
@@ -151,6 +162,14 @@ const Flow = (() => {
     ctx = { demo: true, id: d.id, kind: 'demo', region: d.region, track: track(d.id), build };
     run = Sim.create({ track: ctx.track, build, cargo: d.cargo, difficulty: 'easy', upgrades: {}, seed: 7 });
     mode = 'menu'; acc = 0;
+  }
+
+  // did it turn over because of a flight? A flight: a moment in the air with the wheels under the machine (one that falls over from a
+  // climb has none). It lasts until it stands on its wheels again, so lying on the roof belongs to it. ctx.rolled = { back, t }: the last time
+  function flight(car) {
+    const lean = Utils.angle(car.body.a - Track.slopeAt(run.track, car.body.x, 1, car.body.y));
+    if (Math.abs(lean) < 0.6) ctx.flew = car.air > 0.25 || (car.air > 0 && ctx.flew);
+    if (ctx.flew && Math.abs(lean) > 1.6) ctx.rolled = { back: car.body.a - car.turned > 0, t: run.t };
   }
 
   // ---------- every frame ----------
@@ -165,6 +184,7 @@ const Flow = (() => {
       acc -= Sim.DT;
       Sim.step(run, input);
       if (mode === 'drive' && ctx.kind === 'delivery' && run.t * 10 >= ctx.trace.length) { const b = run.car.body; ctx.trace.push([+b.x.toFixed(2), +b.y.toFixed(2), +b.a.toFixed(2)]); }
+      if (mode === 'drive') flight(run.car);
       if (run.over && mode === 'drive') { mode = 'over'; overT = run.over === 'failed' ? 0.75 : 1.3; if (run.over === 'failed') slow = 0.35; }
     }
     if (demoOn) { if (run.over || run.t > 60) demo(true); return; }
@@ -175,7 +195,7 @@ const Flow = (() => {
   }
   function view() {
     const g = ctx && ctx.ghost && mode !== 'menu' ? ctx.ghost[Math.floor(run.t * 10)] : null;
-    return { top: ctx && ctx.demo ? 0 : 50, bottom: 0, ghost: g ? { x: g[0], y: g[1], a: g[2], build: ctx.ghostBuild } : null };
+    return { top: ctx && ctx.demo ? 0 : 50, bottom: 0, alive: !!ctx && Save.isDone(ctx.id), ghost: g ? { x: g[0], y: g[1], a: g[2], build: ctx.ghostBuild } : null };
   }
   function draw() { if (run && ctx && (ctx.demo || mode !== 'menu' || UI.name === 'result')) { Draw.frame(run, acc / Sim.DT, view()); return true; } return false; }
 
@@ -254,8 +274,6 @@ const Flow = (() => {
   I18N.load();
   Progress.sync();
   I18N.onChange(() => UI.refresh());
-  document.getElementById('pauseBtn').addEventListener('click', () => Flow.pause());
-  document.getElementById('testBack').addEventListener('click', () => Flow.toGarage());
 
   window.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && !e.altKey) return;
@@ -278,6 +296,7 @@ const Flow = (() => {
   Events.on('cargoLost', (e) => { if (Sounds.on) HUD.message(tr('{what} is lost!', { what: tr(CARGO_TEXT[e.kind] || e.kind) }), 'bad'); });
   Events.on('flip', (e) => { if (Sounds.on) HUD.message(e.turns > 1 ? tr('A double somersault!') : tr('A somersault!'), 'good'); });
   Events.on('parcel', () => { if (Sounds.on) HUD.message(tr('A hidden parcel!'), 'good'); });
+  Events.on('wall', () => { if (Sounds.on) HUD.message(tr('It does not go up here. There is another way!'), 'bad', 3.2); });
   Events.on('clog', () => { if (Sounds.on) HUD.message(tr('Sand on the sticky wheels'), 'bad'); });
 
   UI.show('title');

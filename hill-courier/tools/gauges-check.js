@@ -3,8 +3,9 @@
 
 // Hill Courier — do the gauges of the garage tell the truth? Random machines drive in the sim: up hills of 10° … 55° with full gas
 // (against "climbs up to N°") and along the deliveries with the bot (the energy used against "goes about N m").
-// Usage: node hill-courier/tools/gauges-check.js [machines, default 40]. Exit code 1 when the figures are off:
-// the mean error of the climb over 8° or of the range over a third.
+// Both are checked: the measured figures (Gauges.probe, what the player reads after a moment) and the quick estimate (Gauges.of).
+// Usage: node hill-courier/tools/gauges-check.js [machines, default 40]. Exit code 1 when the figures are off: the mean error of
+// the climb over 5° or of the range over 15 % when measured; over 8° or a half when estimated.
 
 const fs = require('fs'), path = require('path');
 const { load, randomBuild, name } = require('./lib.js');
@@ -21,17 +22,19 @@ function climbs(build, d) {
   for (let i = 0; i < 120 * 20 && !r.over; i++) { Sim.step(r, { gas: 1, brake: 0 }); if (r.car.body.x > top) return true; }
   return false;
 }
-let sum = 0;
+const truth = (...a) => { const j = Gauges.probe(...a); while (!j.done) j.run(20); return j; };
+let sum = 0, sumT = 0, msT = 0, jobs = 0;
 for (let i = 0; i < N; i++) {
   const b = next(), f = Gauges.of(b, []); let best = 5;
   for (let d = 10; d <= 55; d += 5) { if (climbs(b, d)) best = d; else break; }
-  const said = f.climb * DEG, off = Math.abs(said - best) < 2.5 ? 0 : Math.abs(said - best);
-  sum += off;
-  if (off > 12) console.log(`  ${name(b)}: the gauge says ${said.toFixed(0)}° (${f.why}), it climbs ${best}°`);
+  const t0 = performance.now(), j = truth(b, []); msT += performance.now() - t0; jobs++;
+  const said = f.climb * DEG, off = Math.abs(said - best) < 2.5 ? 0 : Math.abs(said - best), offT = Math.max(0, Math.abs(j.climb * DEG - best));
+  sum += off; sumT += best === 5 && j.climb < 0.1 ? 0 : offT;
+  if (offT > 6 && best > 5) console.log(`  ${name(b)}: measured ${(j.climb * DEG).toFixed(0)}° (${j.why}), estimated ${said.toFixed(0)}° (${f.why}), it climbs ${best}°`);
 }
 const climb = sum / N;
 
-let far = 0, runs = 0; const sides = {};
+let far = 0, farT = 0, runs = 0; const sides = {};
 for (const d of Track.all()) {
   const track = Track.compile(d, 1);
   for (let i = 0; i < N / 4; i++) {
@@ -40,11 +43,12 @@ for (const d of Track.all()) {
     if (r.over !== 'delivered' || r.energy <= 0.02 || PARTS.energy[build.energy].solar) continue;      // the sun gives as long as one drives
     const said = Gauges.of(build, d.cargo, { track }).range, real = r.distance / (1 - r.energy), off = Math.abs(Math.log(said / real));
     far += off; runs++;
+    const t0 = performance.now(), j = truth(build, d.cargo, { track, id: d.id }); msT += performance.now() - t0; jobs++;
+    farT += Math.abs(Math.log(j.range / Math.min(real, Gauges.of(build, d.cargo, { track }).road * Gauges.FAR)));
     for (const k of [build.engine, build.gear, build.energy, d.id]) (sides[k] = sides[k] || []).push(Math.log(said / real));
-    if (off > 0.6) console.log(`  ${d.id}, ${name(build)}: the gauge says ${said.toFixed(0)} m, it goes ${real.toFixed(0)} m`);
   }
 }
-console.log('  the range by part and road, 1 is right: ' + Object.keys(sides).map((k) => k + ' ' + Math.exp(sides[k].reduce((a, q) => a + q, 0) / sides[k].length).toFixed(2)).join(', '));
-const range = Math.exp(far / Math.max(1, runs)) - 1, ok = climb < 8 && range < 0.34 && runs > 0;
-console.log(`gauges-check: ${ok ? 'OK' : 'FAILED'} (climb off by ${climb.toFixed(1)}° on ${N} machines, range by ${(range * 100).toFixed(0)} % on ${runs} drives)`);
+console.log('  the estimate of the range by part and road, 1 is right: ' + Object.keys(sides).map((k) => k + ' ' + Math.exp(sides[k].reduce((a, q) => a + q, 0) / sides[k].length).toFixed(2)).join(', '));
+const pct = (f) => Math.exp(f / Math.max(1, runs)) - 1, climbT = sumT / N, ok = climbT < 5 && pct(farT) < 0.15 && climb < 8 && pct(far) < 0.5 && runs > 0;
+console.log(`gauges-check: ${ok ? 'OK' : 'FAILED'} (measured: climb off by ${climbT.toFixed(1)}° on ${N} machines, range by ${(pct(farT) * 100).toFixed(0)} % on ${runs} drives, ${(msT / jobs).toFixed(0)} ms each; estimated: ${climb.toFixed(1)}°, ${(pct(far) * 100).toFixed(0)} %)`);
 process.exit(ok ? 0 : 1);

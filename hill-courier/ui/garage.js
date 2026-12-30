@@ -27,7 +27,25 @@ const Garage = (() => {
 
   const parts = () => Save.data.parts;
   const legal = (b) => Build.fix(b, parts());
-  const figures = () => { const d = Progress.get(G.id); return Gauges.of(G.build, d ? d.cargo : [], { upgrades: Save.data.upgrades, difficulty: Save.data.difficulty, track: Flow.track(G.id) }); };
+  const load = () => { const d = Progress.get(G.id); return d ? d.cargo : []; };
+  const settings = () => ({ id: G.id, upgrades: Save.data.upgrades, difficulty: Save.data.difficulty, track: Flow.track(G.id) });
+  // the estimate at once; the climb and the range measured in the sim as soon as they are known (measure() below)
+  function figures() {
+    const f = Gauges.of(G.build, load(), settings()), j = G.job;
+    f.sureClimb = !!j && j.climb !== null; f.sureRange = !!j && j.range !== null;
+    if (f.sureClimb) { f.climb = j.climb; f.why = j.why; }
+    if (f.sureRange) f.range = j.range;
+    return f;
+  }
+  // a few milliseconds of every frame while the player looks at the machine; a pulled handle and a new change come first
+  function measure(dt) {
+    const j = G.job;
+    if (!j || j.done || G.drag) return;
+    if ((G.wait -= dt) > 0) return;
+    const had = [j.climb, j.range];
+    j.run(5);
+    if (had[0] !== j.climb || had[1] !== j.range) document.querySelector('.gauges').innerHTML = gauges();
+  }
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const placeIndex = (b, what) => PLACES.findIndex(([at, high]) => b[what + 'At'] === at && b[what + 'High'] === high);
   const value = (item) => (ITEMS[item].place ? placeIndex(G.build, item) : G.build[item]);
@@ -120,7 +138,7 @@ const Garage = (() => {
     return { w: extreme.w, h: extreme.h + (G.build.gadget === 'wing' ? 0.42 : 0) };        // the wing stands above the bed
   }
   function layout(w, h) {
-    const floor = 56, big = biggest(), g = Build.geometry(G.build), note = document.querySelector('.tip'), top = note ? note.offsetHeight + 10 : 0;
+    const floor = 56, big = biggest(), g = Build.geometry(shown()), note = document.querySelector('.tip'), top = note ? note.offsetHeight + 10 : 0;
     let S = Math.min((w - 20) / big.w, (h - floor - 8) / big.h, 190);
     if (top && g.height * S > h - floor - top - 26) S = Math.min(S, (h - floor - top - 8) / big.h);      // the tip lies over the machine: smaller
     const cx = w / 2 - 0.05 * S, roadY = h - floor;
@@ -180,7 +198,7 @@ const Garage = (() => {
     }
   }
   function balance(ctx, L) {                                  // the centre of the whole weight with the cargo, and where it presses on the road
-    const { X, Y, roadY } = L, c = figures(), x = X(c.x), y = Y(c.y), r = 8;
+    const { X, Y, roadY } = L, c = Gauges.loaded(shown(), load()), x = X(c.x), y = Y(c.y), r = 8;
     ctx.setLineDash([4, 4]); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y + r); ctx.lineTo(x, roadY); ctx.stroke(); ctx.setLineDash([]);
     ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#2b2740'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#2b2740';
@@ -203,6 +221,32 @@ const Garage = (() => {
     return { x: L.X(b.x), y: L.roadY - (b.y - g.road) * L.S, w: b.w * L.S, h: b.h * L.S };
   }
 
+  // ---------- the hand that shows how: until the player has shaped something, it pulls the length and then the height, the
+  // machine follows, and everything goes back. Only the picture changes (G.show), never the build.
+  const SHOW = [['length', 1], ['clearance', 1]], LAP = 2.7, REST = 1.1;
+  function teach(dt) {
+    if (Save.data.seen.pull || G.drag || G.open || UI.hasDialog || G.touched) { if (G.show || G.lap) { G.show = null; G.lap = 0; hand(null); draw(); } return; }
+    G.lap = (G.lap || 0) + dt;
+    const all = SHOW.length * LAP + REST, t = (G.lap % all) - REST, i = Math.floor(t / LAP), q = t - i * LAP;
+    let show = null;
+    if (t < 0) { hand(null); G.handAt = null; }
+    else {
+      const [item, d] = SHOW[i], p = plan(item, value(item) + d), way = q < 0.5 ? 0 : q < 1 ? (q - 0.5) * 2 : q < 1.7 ? 1 : q < 2.2 ? 1 - (q - 1.7) * 2 : 0;
+      if (p.build && way > 0.5) show = p.build;
+      if (p.build && geo) hand(item, way, q < 2.4);
+    }
+    if (show !== (G.show || null)) { if (!show || !G.show || !same(show, G.show)) { G.show = show; G.pulse = 1; draw(); } }
+  }
+  function hand(item, way, seen) {
+    const el = document.getElementById('hand');
+    if (!el) return;
+    el.style.opacity = item && seen ? 1 : 0;
+    if (!item) return;
+    const [x, y] = G.handAt && G.handAt.item === item ? G.handAt.p : (G.handAt = { item, p: geo.pos[item].slice() }).p, k = way * ITEMS[item].step * 0.8;
+    el.style.transform = 'translate(' + (x - 20 + (item === 'length' ? k : 0)).toFixed(1) + 'px,' + (y - 4 - (item === 'clearance' ? k : 0)).toFixed(1) + 'px)';
+  }
+  const shown = () => G.show || G.build;
+
   function draw() {
     const cv = document.getElementById('gCanvas');
     if (!cv) return;
@@ -213,7 +257,7 @@ const Garage = (() => {
     const k = G.pulse * G.pulse * 0.035;
     ctx.save();
     ctx.translate(L.cx, L.roadY); ctx.scale(1 + k, 1 - k); ctx.translate(-L.cx, -L.roadY);
-    Machine.draw(ctx, G.build, L.cx, L.roadY, L.S, { t: 1, cargo: (Progress.get(G.id) || {}).cargo || [], shadow: false });
+    Machine.draw(ctx, shown(), L.cx, L.roadY, L.S, { t: 1, cargo: (Progress.get(G.id) || {}).cargo || [], shadow: false });
     ctx.restore();
     measures(ctx, L);
     if (G.drag && ITEMS[G.drag.item].place) slotsPicture(ctx, L, G.drag.item);
@@ -271,15 +315,15 @@ const Garage = (() => {
   }
   const DEG = 180 / Math.PI;
   function gauges() {
-    const f = figures(), x = f.balance, road = f.road, up = Math.round(f.climb * DEG / 5) * 5, range = Math.round(f.range / 50) * 50;
-    const why = { tip: tr('then it tips'), pull: tr('then no pull'), slip: tr('then it slips') }[f.why];
+    const f = figures(), x = f.balance, road = f.road, up = Math.max(5, Math.round(f.climb * DEG / 5) * 5), range = Math.max(50, Math.round(f.range / 50) * 50);
+    const why = { tip: tr('then it tips'), pull: tr('then no pull'), slip: tr('then it slips'), belly: tr('then it hangs') }[f.why];
     const top = Math.max(road * 3, 750);
-    const row = (glyph, name, text, bar, title) => '<div class="gauge" title="' + esc(title || '') + '">' + Glyph.svg(glyph, 24) + '<div><p><span>' + esc(name) + '</span><b>' + esc(text) + '</b></p>' + bar + '</div></div>';
+    const row = (glyph, name, text, bar, title, sure = true) => '<div class="gauge' + (sure ? '' : ' rough') + '" title="' + esc(title || '') + '">' + Glyph.svg(glyph, 24) + '<div><p><span>' + esc(name) + '</span><b>' + esc(text) + '</b></p>' + bar + '</div></div>';
     const fill = (k, mark, cls = '') => '<div class="gbar ' + cls + '"><i style="transform:scaleX(' + Math.max(0.02, Math.min(1, k)).toFixed(3) + ')"></i>' + (mark !== undefined ? '<u style="left:' + (Math.min(1, mark) * 100).toFixed(1) + '%"></u>' : '') + '</div>';
     return row('weight', tr('Weight'), tr('{n} kg', { n: Math.round(f.mass / 5) * 5 }) + (f.cargo ? ' + ' + f.cargo : ''), fill((f.mass + f.cargo - 250) / 1100), tr('The machine and its cargo')) +
       row('balance', tr('Balance'), Math.abs(x) < 0.12 ? tr('in the middle') : x > 0 ? tr('to the nose') : tr('to the back'), '<div class="gbar two"><s style="left:' + (50 + x * 48).toFixed(1) + '%"></s></div>') +
-      row('pull', tr('Climbs'), tr('up to {n}°', { n: up }) + ', ' + why, fill(up / 60, undefined, f.why === 'tip' ? 'warn' : '')) +
-      row('range', tr('Goes'), tr('about {n} m', { n: range }), fill(range / top, road ? road / top : undefined, road && range < road ? 'warn' : ''), road ? tr('The flag is the length of this road.') : '');
+      row('pull', tr('Climbs'), tr('up to {n}°', { n: up }) + ', ' + why, fill(up / 60, undefined, f.why === 'tip' ? 'warn' : ''), '', f.sureClimb) +
+      row('range', tr('Goes'), f.range >= road * Gauges.FAR * 0.99 && road ? tr('over {n} m', { n: range }) : tr('about {n} m', { n: range }), fill(range / top, road ? road / top : undefined, road && range < road ? 'warn' : ''), road ? tr('The flag is the length of this road.') : '', f.sureRange);
   }
   function stepper() {
     const it = ITEMS[G.sel], v = value(G.sel);
@@ -298,6 +342,8 @@ const Garage = (() => {
   function update() {
     const root = document.getElementById('screen');
     if (UI.name !== 'garage' || !root.querySelector('.stage')) return;
+    const job = Gauges.probe(G.build, load(), settings());
+    if (!G.job || G.job.key !== job.key) { G.job = job; G.wait = 0.25; }
     root.querySelector('.stepper').innerHTML = stepper();
     root.querySelector('.slots').innerHTML = slots();
     root.querySelector('.gauges').innerHTML = gauges();
@@ -317,6 +363,8 @@ const Garage = (() => {
       for (const k of ORDER) { const d = Math.hypot(geo.pos[k][0] - x, geo.pos[k][1] - y); if (d < far) { far = d; best = k; } }
       if (!best) return;
       e.preventDefault();
+      G.touched = true;                                            // the hand has shown enough
+      if (G.show) { G.show = null; draw(); }
       try { stage.setPointerCapture(e.pointerId); } catch (err) { /* already gone */ }
       G.sel = best;
       G.drag = { item: best, id: e.pointerId, x0: x, y0: y, x, y, from: value(best), before: G.build, moved: false };
@@ -353,6 +401,8 @@ const Garage = (() => {
     stage.addEventListener('pointercancel', up);
   }
 
+  // enough coins for an upgrade: a dot on the workshop
+  const canBuy = () => Object.values(Save.data.upgrades).some((l) => l < UPGRADE_PRICES.length && Save.data.coins >= UPGRADE_PRICES[l]);
   function tip() {
     const news = parts().some((p) => Save.data.seen['new.' + p]);
     const text = news ? STORY.tips.parts : Save.data.seen.pull ? null : STORY.tips.shape;
@@ -367,16 +417,16 @@ const Garage = (() => {
       const d = Progress.get(G.id), last = Flow.lastFail(G.id);
       return '<header class="bar">' + UI.btn('back', '', { glyph: 'map', title: tr('To the map') }) +
         '<h1>' + (d ? '<small>' + d.n + '</small> ' + esc(tr(d.name)) : esc(tr('Garage'))) + '</h1><span class="cargoRow">' + (d ? UI.cargoIcons(d.cargo, 24) : '') + '</span><span class="grow"></span>' +
-        UI.btn('undo', '', { glyph: 'undo', title: tr('Undo') }) + UI.btn('builds', '', { glyph: 'save', title: tr('My machines') }) + UI.btn('shop', '', { glyph: 'wrench', title: tr('Workshop') }) +
+        UI.btn('undo', '', { glyph: 'undo', title: tr('Undo') }) + UI.btn('builds', '', { glyph: 'save', title: tr('My machines') }) + UI.btn('shop', '', { glyph: 'wrench', title: tr('Workshop'), cls: canBuy() ? 'has' : '' }) +
         UI.btn('test', tr('Test hill'), { glyph: 'hill' }) + UI.btn('go', tr('Start'), { cls: 'go', def: true, glyph: 'go' }) + '</header>' +
         '<div class="shop"><div class="stage"><canvas id="gCanvas"></canvas><div id="handles">' +
         ORDER.map((k) => '<button type="button" class="handle' + (ITEMS[k].place ? ' place' : '') + '" tabindex="-1" data-item="' + k + '" title="' + esc(ITEMS[k].name()) + '" aria-label="' + esc(ITEMS[k].name()) + '"><span></span></button>').join('') +
-        '</div>' + tip() + '<div class="stepper"></div></div>' +
+        '</div><span id="hand">' + Glyph.svg('hand', 54) + '</span>' + tip() + '<div class="stepper"></div></div>' +
         '<aside class="side"><div class="slots"></div><div class="gauges"></div><div class="drawerBox"></div></aside></div>' +
         (d ? '<footer class="road"><canvas id="gStrip"></canvas>' + (last ? '<p' + (atLeft(last) ? ' class="right"' : '') + '>' + Glyph.svg('none', 16) + esc(tr('Last time')) + ': ' + esc(tr(failText(last.cause).text)) + '</p>' : '') + '</footer>' : '');
     },
     after(root) { bind(root.querySelector('.stage')); update(); strip(); },
-    leave() { if (G) G.drag = null; },
+    leave() { if (G) { G.drag = null; G.show = null; } },
     acts: {
       back() { Flow.map(); },
       undo() { undo(); },
@@ -411,7 +461,7 @@ const Garage = (() => {
       return true;
     },
     // the picture is drawn again only while something moves
-    frame(dt) { if (G.pulse > 0) { G.pulse = Math.max(0, G.pulse - dt * 6); draw(); } },
+    frame(dt) { measure(dt); teach(dt); if (G.pulse > 0) { G.pulse = Math.max(0, G.pulse - dt * 6); draw(); } },
     resize() { update(); strip(); }
   });
 

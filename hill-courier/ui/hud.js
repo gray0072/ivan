@@ -28,6 +28,9 @@ const HUD = (() => {
     $('testBack').hidden = c.kind !== 'test';
     $('testBack').innerHTML = Glyph.svg('wrench', 22) + '<span>' + esc(tr('Back to the garage')) + '</span>';
     message(null); tip(null);
+    // the very first start: the gas pedal calls until it is pressed
+    $('hud').classList.toggle('teach', c.kind === 'delivery' && !Save.data.seen['tip.pedals']);
+    if (!Save.data.seen['tip.pedals']) $('padGas').innerHTML += '<span class="hand">' + Glyph.svg('hand', 58) + '</span>';
     askTurn();
   }
   function stop() { on = false; $('hud').hidden = true; $('turn').hidden = true; }
@@ -72,23 +75,34 @@ const HUD = (() => {
       el.lastElementChild.style.transform = 'scaleX(' + Math.max(0, q.lost ? 0 : q.hp) + ')';
       if (worse) setTimeout(() => el.classList.remove('hit'), 250);
     });
-    put('hudCoins', 'coins', String(run.coins * RULES.coinValue));
+    put('hudCoins', 'coins', String(run.coins * C.coinValue));
     if (C.kind === 'delivery') {
       put('hudTime', 'time', UI.time(run.t) + ' / ' + UI.time(C.star));
       const late = run.t > C.star;
       if (last.late !== late) { last.late = late; $('hudTimeBox').classList.toggle('late', late); }
     } else if (C.kind === 'endless') put('hudTime', 'time', tr('{n} m', { n: Math.max(0, Math.round(run.distance)) }) + (C.best ? ' / ' + Math.round(C.best) : ''));
     if ((stripT -= dt) <= 0) { stripT = 0.1; if (C.kind !== 'endless') strip(run); }
+    if ((cowT -= dt) <= 0) { cowT = 0.2; cows(run); }
     if (msgT > 0 && (msgT -= dt) <= 0) message(null);
     if (tipT > 0 && (tipT -= dt) <= 0) tip(null);
   }
 
+  // a cow ahead: the horn calls, the first time with a word (the sign at the road is easy to miss)
+  let cowT = 0;
+  function cows(run) {
+    const x = run.car.body.x, near = !run.over && (run.things || []).some((q) => q.type === 'cow' && !q.gone && !q.angry && q.x > x && q.x - x < 42);
+    if (last.cow === near) return;
+    last.cow = near;
+    $('padHorn').classList.toggle('call', near);
+    if (near) tip('cow', esc(Input.touch ? tr('A cow! Press the horn.') : tr('A cow! Space is the horn.')), 5); else if (tipName === 'cow') tipDone('cow');
+  }
+
   // one line under the row; a new message replaces the old one
-  function message(text, cls = '') {
+  function message(text, cls = '', s = 1.8) {
     const m = $('hudMsg');
     m.hidden = !text;
     if (!text) { msgT = 0; return; }
-    m.textContent = text; m.className = 'hudMsg ' + cls; msgT = 1.8;
+    m.textContent = text; m.className = 'hudMsg ' + cls; msgT = s;
   }
   // a tip for the hands, above the pedals; name: shown once in a game, null: hide
   function tip(name, text, s = 6) {
@@ -100,6 +114,7 @@ const HUD = (() => {
   }
   function tipDone(name) {
     if (Save.data.seen['tip.' + name]) return;
+    if (name === 'pedals') $('hud').classList.remove('teach');
     Save.data.seen['tip.' + name] = true;
     if (tipName === name) tip(null);
   }

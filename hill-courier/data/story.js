@@ -54,6 +54,8 @@ const STORY = {
 
   // how a failure is told: a joke first, then the plain cause. The keys are the causes of sim/ (Sim.fail).
   fails: {
+    // not from the sim: the player pressed the wrong pedal at the start (Flow.failed)
+    wrongWay: { title: 'The post is over there!', text: 'That was backwards. The road goes to the right.' },
     tipBack: { title: 'Wheels up!', text: 'The machine tipped over backwards.' },
     tipFront: { title: 'Nose first!', text: 'The machine tipped over forwards.' },
     belly: { title: 'Like a turtle on a rock', text: 'It hangs on its belly, the wheels turn in the air.' },
@@ -67,6 +69,11 @@ const STORY = {
     bridge: { title: 'Crack!', text: 'The machine went down with the bridge.' },
     fell: { title: 'Aaaaa!', text: 'The machine fell into the gap.' },
     cargo: { title: 'The cargo went for a walk', text: 'Too much cargo is lost.' },
+    // not from the sim: a cargo failure with every piece still in the bed (Flow.failed)
+    cargoBroken: { title: 'All there. In pieces.', text: 'The cargo is ruined.' },
+    trench: { title: 'Parked in a ditch', text: 'Both wheels are down in the trench.' },
+    wall: { title: 'Hello, wall!', text: 'These wheels do not climb a wall.' },
+    jump: { title: 'Almost a bird!', text: 'The jump was too short.' },
     event: { title: 'Too late!', text: 'It caught up with you.' },
     drown: { title: 'Glug!', text: 'The machine went under water.' },
     burn: { title: 'Well done. Too well done!', text: 'The machine got too hot.' }
@@ -74,6 +81,10 @@ const STORY = {
 
   // Greta's hints: the first whose test fits the build is said. A word, never the answer.
   hints: {
+    // the machine turned over in the air: that is the pedals, not the shape. Said once at any level (Flow.failed)
+    air: [{ when: () => true, text: 'The pedals work in the air too: the gas lifts the nose, the brake drops it. Let go of the gas when you fly!' }],
+    airFront: [{ when: () => true, text: 'The pedals work in the air too: the brake drops the nose, a little gas lifts it again.' }],
+    wrongWay: [{ when: () => true, text: 'The green pedal drives, the red one brakes and goes back.' }],
     tipBack: [
       { when: (b) => b.engineAt === 'rear', text: 'The nose is as light as a feather. Could something heavy move forward?' },
       { when: (b) => b.engineHigh || b.energyHigh, text: 'Something heavy sits very high. Maybe lower?' },
@@ -84,7 +95,7 @@ const STORY = {
     tipFront: [
       { when: (b) => b.engineAt === 'front' && b.energyAt === 'front', text: 'Everything heavy sits in the nose. Maybe not everything?' },
       { when: (b) => b.length <= 1, text: 'It is so short that it turns somersaults. Maybe longer?' },
-      { when: () => true, text: 'In the air the gas lifts the nose and the brake drops it.' }
+      { when: () => true, text: 'The brake pushes the nose down. Let go of it before the machine kneels.' }
     ],
     belly: [
       { when: (b) => b.length >= 3 && b.clearance <= 2, text: 'A long belly likes to lie down on humps. Maybe shorter? Or higher?' },
@@ -116,6 +127,19 @@ const STORY = {
     cargo: [
       { when: (b) => b.bed < 2, text: 'Your bed is like a plate. Some things would rather have a bowl.' },
       { when: () => true, text: 'The cargo flies when the machine flies. Softer over the top!' }
+    ],
+    cargoBroken: [
+      { when: (b) => b.bed < 1, text: 'Your bed is like a plate. Some things would rather have a bowl.' },
+      { when: () => true, text: 'Some cargo wants to be carried like a sleeping cat. Slower over the bumps!' }
+    ],
+    trench: [
+      { when: (b) => b.wheelF <= 2 && b.wheelR <= 2, text: 'Small feet fall into small holes.' },
+      { when: () => true, text: 'A long dog steps over the ditch. A short one takes a bath.' }
+    ],
+    wall: [{ when: () => true, text: 'A fly can do it. What does a fly have on its feet? Or go back and take the other way.' }],
+    jump: [
+      { when: (b) => b.clearance <= 1, text: 'A run-up is half of the jump. And low machines find a door under it.' },
+      { when: () => true, text: 'A run-up is half of the jump.' }
     ],
     event: [{ when: () => true, text: 'Do not look back! Every kilogram less is a step faster.' }],
     drown: [{ when: () => true, text: 'High feet stay dry.' }],

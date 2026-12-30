@@ -37,6 +37,9 @@ const SCREENS = {
   test: ['shotSave(2); Flow.garage("valley-3"); Flow.test()', 500],
   pause: ['shotSave(2); Flow.start("valley-3"); Flow.pause()', 300],
   fail: ['shotSave(3); shotFail("valley-4","tipBack",95)', 1800], failBridge: ['shotSave(4); shotFail("valley-5","bridge",150)', 1800],
+  failAir: ['shotSave(1); Flow.start("valley-2"); Flow.run.t = 20; Flow.run.mailbox = 0; Flow.run.saved = { x: 60, energy: 1, cargo: null }; Flow.run.distance = 300; Flow.ctx.rolled = { back: true, t: 20 }; Sim.fail(Flow.run, "tipBack", 120)', 1800],
+  failLeft: ['shotSave(3); Flow.start("valley-4"); Flow.run.t = 20; Flow.run.mailbox = 0; Flow.run.saved = { x: 60, energy: 1, cargo: null }; Flow.run.distance = 320; Save.data.fails["valley-4"] = 5; Sim.fail(Flow.run, "tipBack", 320)', 1800],
+  wrongWay: ['shotSave(0); Flow.start("valley-1"); Flow.run.t = 6; Sim.fail(Flow.run, "tipFront", -11)', 1800],
   endless: ['shotSave(4); Flow.start("endless:valley"); Flow.run.distance = 1312; Flow.run.t = 3; Sim.fail(Flow.run, "energy")', 1800],
   garage0: ['shotSave(1); Save.data.seen.pull = false; Flow.garage("valley-2")', 350],
   garage: ['shotSave(3); shotFail("valley-4","belly",60); Flow.garage("valley-4")', 350],
@@ -50,7 +53,7 @@ const SCREENS = {
   album: ['shotSave(4); Flow.map(); document.querySelector("[data-act=album]").click()', 300],
   result3: ['shotSave(2); shotDone("valley-3", 2)', 3600], result1: ['shotSave(3); shotDone("valley-4", 0)', 3600]
 };
-const LONGEST_SV = ['title', 'intro', 'garage0', 'garage', 'garageLong', 'gears', 'fail', 'result1', 'scout4', 'workshop', 'pause'];
+const LONGEST_SV = ['title', 'intro', 'garage0', 'garage', 'garageLong', 'gears', 'fail', 'failAir', 'failLeft', 'result1', 'scout4', 'workshop', 'pause'];
 
 // runs in the page: [problem, …]
 const AUDIT = `(() => {
@@ -97,6 +100,7 @@ module.exports = async ({ page, phone, desktop, ev, shot, sleep, log }) => {
     const [kind, w, h] = SIZES[size];
     await (kind === 'phone' ? phone : desktop)(w, h);
     await page(process.env.GAME || 'hill-courier', 1500);
+    for (let i = 0; i < 60 && await ev(`typeof Flow === 'object' && UI.name`) !== 'title'; i++) await sleep(250);          // a busy computer loads the page slowly
     const ok = await ev(SAVES + ' typeof Flow');
     if (ok !== 'object') throw new Error('the game did not start: ' + ok);
     for (const lang of pick('LANGS', ['en', 'ru', 'sv'])) {

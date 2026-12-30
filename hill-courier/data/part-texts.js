@@ -56,15 +56,15 @@ const BLUEPRINT_TEXT = {
 // the paints of the workshop; the colours themselves are PAINTS in art/palettes.js, `color` is only for the button
 const PAINT_SHOP = [
   { id: 'red', name: 'Post red', color: '#e8463a', price: 0 },
-  { id: 'yellow', name: 'Sunny yellow', color: '#f7c531', price: 20 },
-  { id: 'green', name: 'Frog green', color: '#58b04a', price: 20 },
-  { id: 'blue', name: 'Sky blue', color: '#3f8fe0', price: 20 },
-  { id: 'orange', name: 'Carrot', color: '#f58a2c', price: 40 },
-  { id: 'pink', name: 'Bubble gum', color: '#f27da8', price: 40 },
-  { id: 'violet', name: 'Plum', color: '#8a63d2', price: 40 },
-  { id: 'white', name: 'Vanilla', color: '#f4eee2', price: 60 },
-  { id: 'black', name: 'Midnight', color: '#4a4458', price: 60 },
-  { id: 'gold', name: 'Pure gold', color: '#e5b13a', price: 200 }
+  { id: 'yellow', name: 'Sunny yellow', color: '#f7c531', price: 60 },
+  { id: 'green', name: 'Frog green', color: '#58b04a', price: 60 },
+  { id: 'blue', name: 'Sky blue', color: '#3f8fe0', price: 60 },
+  { id: 'orange', name: 'Carrot', color: '#f58a2c', price: 100 },
+  { id: 'pink', name: 'Bubble gum', color: '#f27da8', price: 100 },
+  { id: 'violet', name: 'Plum', color: '#8a63d2', price: 100 },
+  { id: 'white', name: 'Vanilla', color: '#f4eee2', price: 150 },
+  { id: 'black', name: 'Midnight', color: '#4a4458', price: 150 },
+  { id: 'gold', name: 'Pure gold', color: '#e5b13a', price: 500 }
 ];
 
 const UPGRADE_TEXT = {
@@ -73,5 +73,10 @@ const UPGRADE_TEXT = {
   suspension: { name: 'Springs', glyph: 'spring', good: 'softer landings' },
   energy: { name: 'Energy', glyph: 'energy', good: 'goes a little farther' }
 };
+// What a run pays (Progress.pay): the coins of the road, every star and every hidden parcel in full (RULES) the first time; a road
+// that is delivered already and the endless one pay `again` a coin, so that nobody has to drive No. 1 forty times to be rich.
+// A new delivery brings about 125 coins, so the prices give a new upgrade about every second delivery and last until region 6
+// (tools/coins-check.js).
+const PAY = { again: 2 };
 // coins for level 1, 2, 3 of an upgrade
-const UPGRADE_PRICES = [60, 140, 280];
+const UPGRADE_PRICES = [140, 290, 460];

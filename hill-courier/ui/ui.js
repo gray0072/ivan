@@ -8,7 +8,7 @@
 const UI = (() => {
   const screens = {};
   const $ = (id) => document.getElementById(id);
-  let name = null, arg = null, dlg = null;
+  let name = null, arg = null, dlg = null, dlgAt = 0;
   const queue = [];
 
   const esc = (s) => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -36,6 +36,7 @@ const UI = (() => {
   function dialog(def, a, wait) {
     if (dlg && wait) { queue.push([def, a]); return; }
     if (dlg && dlg.def.leave) dlg.def.leave();
+    if (!dlg) dlgAt = performance.now();
     dlg = { def, arg: a };
     renderDialog();
   }
@@ -116,31 +117,64 @@ const UI = (() => {
   const COMMON = {
     sound() { Sound.set(!Save.data.sound); refreshToggles(); },
     music() { Sound.setMusic(!Save.data.music); refreshToggles(); },
+    pause() { Flow.pause(); },
+    leaveTest() { Flow.toGarage(); },
     close() { close(); }
   };
   function refreshToggles() {
     document.querySelectorAll('[data-act="sound"]').forEach((b) => { b.setAttribute('aria-pressed', Save.data.sound); b.querySelector('span').textContent = Save.data.sound ? tr('Sound: on') : tr('Sound: off'); });
     document.querySelectorAll('[data-act="music"]').forEach((b) => { b.setAttribute('aria-pressed', Save.data.music); b.querySelector('span').textContent = Save.data.music ? tr('Music: on') : tr('Music: off'); });
   }
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest) return;
-    const d = e.target.closest('[data-diff]');
-    if (d) {
-      Save.data.difficulty = d.dataset.diff;
+  // what lies under a press: a level, or a button with an act
+  const target = (el) => (el && el.closest ? el.closest('[data-diff], [data-act]') : null);
+  function press(b) {
+    if (b.disabled) return;
+    if (b.dataset.diff) {
+      Save.data.difficulty = b.dataset.diff;
       Save.write();
-      d.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === d)));
+      b.parentNode.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       Sound.play('tick');
       Flow.difficultyChanged();
       return;
     }
-    const b = e.target.closest('[data-act]');
-    if (!b || b.disabled) return;
     const act = b.dataset.act, layer = dlg && $('dialog').contains(b) ? dlg.def : screens[name];
     const fn = (layer && layer.acts && layer.acts[act]) || COMMON[act];
     if (!fn) return;
     Sound.play(b.dataset.snd || 'press');
     fn(b.dataset.arg, b);
+  }
+  // A finger presses when it goes up over the button where it came down. The browser's own "click" is not used for it: it gives none
+  // when the finger stayed for half a second or slid a little, and none when the button was drawn anew meanwhile, so a press was
+  // lost now and then. A scroll ends in pointercancel and presses nothing. The mouse and the keys still come as a click.
+  // A dialog that has just come up takes no finger for a moment: it may have been meant for a pedal.
+  const downs = new Map();                     // pointerId -> what the finger came down on
+  let echo = null;                             // the last press of a finger: the click that follows it at the same place is not a second one
+  const same = (a, b) => a === b || (a.dataset.act === b.dataset.act && a.dataset.arg === b.dataset.arg && a.dataset.diff === b.dataset.diff);
+  document.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') return;
+    const b = target(e.target);
+    if (b) downs.set(e.pointerId, dlg && dlg.def.sudden && performance.now() - dlgAt < 280 ? null : b); else downs.delete(e.pointerId);
+  }, true);
+  document.addEventListener('pointercancel', (e) => { downs.delete(e.pointerId); }, true);
+  document.addEventListener('pointerup', (e) => {
+    if (!downs.has(e.pointerId)) return;
+    const from = downs.get(e.pointerId);
+    downs.delete(e.pointerId);
+    echo = { t: e.timeStamp, x: e.clientX, y: e.clientY };
+    const b = target(document.elementFromPoint(e.clientX, e.clientY));
+    if (b && from && same(from, b)) press(b);
   });
+  document.addEventListener('click', (e) => {
+    if (e.detail && e.pointerType !== 'mouse' && echo) {
+      const own = e.timeStamp - echo.t < 800 && Math.hypot(e.clientX - echo.x, e.clientY - echo.y) < 40;
+      echo = null;
+      if (own) { e.preventDefault(); e.stopPropagation(); return; }
+    }
+    const b = target(e.target);
+    if (b) press(b);
+  }, true);
+  // a finger that rests on a button is not a wish for a menu
+  document.addEventListener('contextmenu', (e) => { if (e.pointerType !== 'mouse' && isCoarsePointer) e.preventDefault(); });
 
   // Space and Enter press the default button; the focused one only when it was reached with Tab (a click leaves its focus behind)
   let tabbed = false;

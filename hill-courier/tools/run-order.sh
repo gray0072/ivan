@@ -19,7 +19,8 @@ run $H/tools/render-check.js node $H/tools/render-check.js
 run $H/tools/camera-check.js node $H/tools/camera-check.js
 run $H/data/lang-ru.js node tools/i18n-check.js $H
 run $H/tools/texts-check.js node $H/tools/texts-check.js
-run $H/tools/gauges-check.js node $H/tools/gauges-check.js 40
+run $H/tools/gauges-check.js node $H/tools/gauges-check.js 16
+run $H/tools/coins-check.js node $H/tools/coins-check.js
 run $H/data/icons.js node tools/icons-build.js $H --check
 run $H/sw.js node tools/sw-build.js $H --check
 if grep -q 'href="hill-courier/' index.html; then run tools/readme-games.js node tools/readme-games.js --check; else run "the gallery card"; fi

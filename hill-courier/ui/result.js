@@ -13,12 +13,15 @@ function hintFor(cause, build) {
 }
 
 const FailDialog = {
-  cls: 'fail',
-  // a: { id, track, cause, x, hint: text | null, mailbox, distance, kind, best, record }
+  cls: 'fail', sudden: true,           // it comes while the fingers are on the pedals: UI ignores them for a moment
+  // a: { id, track, cause, x, hint: text | null, air: the pedals in a flight, left | farther (m): what makes one try again, mailbox, distance, kind, best, record }
   html(a) {
     const f = failText(a.cause), far = Math.max(0, Math.round(a.distance));
-    const place = a.kind === 'endless' ? '<p class="far"><b>' + tr('{n} m', { n: far }) + '</b> ' + (a.record ? '<span class="new">' + esc(tr('a new record!')) + '</span>' : a.best ? esc(tr('The record: {n} m', { n: Math.round(a.best) })) : '') + '</p>' : '<canvas id="fStrip"></canvas>';
-    return '<h2>' + esc(tr(f.title)) + '</h2><p class="why">' + esc(tr(f.text)) + (a.kind === 'delivery' ? ' <small>' + esc(tr('{n} m of {all} m', { n: far, all: Math.round(a.track.finishX - a.track.startX) })) + '</small>' : '') + '</p>' + place +
+    const place = a.kind === 'endless' ? '<p class="far"><b>' + tr('{n} m', { n: far }) + '</b> ' + (a.record ? '<span class="new">' + esc(tr('a new record!')) + '</span>' : a.best ? esc(tr('The record: {n} m', { n: Math.round(a.best) })) : '') + '</p>'
+      // the pictures of the pedals in the air take the place of the road: the card has to fit a phone
+      : a.air ? '<p class="airTip"><span>' + Glyph.svg('gas', 38) + Glyph.svg('noseUp', 46) + '</span><span>' + Glyph.svg('brake', 38) + Glyph.svg('noseDown', 46) + '</span></p>' : '<canvas id="fStrip"></canvas>';
+    return '<h2>' + esc(tr(f.title)) + '</h2><p class="why">' + esc(tr(f.text)) + (a.kind === 'delivery' ? ' <small>' + esc(tr('{n} m of {all} m', { n: far, all: Math.round(a.track.finishX - a.track.startX) })) + '</small>' : '') +
+      (a.left ? ' <span class="new">' + esc(tr('Only {n} m were left!', { n: a.left })) + '</span>' : a.farther ? ' <span class="new good">' + esc(tr('{n} m farther than before!', { n: a.farther })) + '</span>' : '') + '</p>' + place +
       (a.hint ? UI.say('greta', a.hint, 'mini') : '') +
       '<div class="row">' + UI.btn('again', a.mailbox ? tr('Try again from the mailbox') : tr('Try again'), { cls: 'go big', def: true }) + UI.btn('garage', tr('Garage'), { glyph: 'wrench', cls: 'big' }) + '</div>' +
       '<div class="row low">' + (a.mailbox ? UI.btn('restart', tr('From the start'), { cls: 'plain' }) : '') + UI.btn('map', tr('Map'), { cls: 'plain' }) + '<span class="grow"></span>' + UI.difficulty() + '</div>';
@@ -27,7 +30,7 @@ const FailDialog = {
     const cv = root.querySelector('#fStrip');
     if (!cv) return;
     const { ctx, w, h } = fitCanvas(cv);
-    Strip.draw(ctx, { x: 6, y: 4, w: w - 12, h: h - 6 }, a.track, { fail: a.x });
+    Strip.draw(ctx, { x: 6, y: 4, w: w - 12, h: h - 6 }, a.track, { fail: Math.max(a.x, a.track.startX) });
   },
   acts: { again() { Flow.retry(); }, restart() { Flow.restart(); }, garage() { Flow.toGarage(); }, map() { Flow.map(); }, close: false },
   key(e) {
@@ -58,7 +61,7 @@ UI.define('result', (() => {
       return '<div class="resBody"><section class="resLeft"><h1>' + esc(tr('The post has arrived!')) + '</h1>' +
         '<div class="bigStars">' + list.map(([ok]) => '<span class="' + (ok ? 'got' : 'no') + '">' + Glyph.svg('starOff', 64) + (ok ? '<i>' + Glyph.svg('star', 64) + '</i>' : '') + '</span>').join('') + '</div>' +
         '<ul class="why">' + list.map(([ok, t]) => '<li class="' + (ok ? 'ok' : 'miss') + '">' + esc(t) + '</li>').join('') + '</ul>' +
-        '<p class="gain">' + UI.coins('+' + a.coins) + (g.record && !g.first ? '<span class="new">' + esc(tr('your best time')) + '</span>' : '') + (g.shape ? '<span class="new">' + esc(tr('A shape for the album: {name}', { name: tr(BLUEPRINT_TEXT[g.shape].name) })) + '</span>' : '') + (a.cheated ? '<span class="new">' + esc(tr('a cheated run: nothing is written down')) + '</span>' : '') + '</p>' +
+        '<p class="gain">' + UI.coins('+' + a.coins) + (a.again && !a.cheated ? '<small class="grey">' + esc(tr('a known road pays less')) + '</small>' : '') + (g.record && !g.first ? '<span class="new">' + esc(tr('your best time')) + '</span>' : '') + (g.shape ? '<span class="new">' + esc(tr('A shape for the album: {name}', { name: tr(BLUEPRINT_TEXT[g.shape].name) })) + '</span>' : '') + (a.cheated ? '<span class="new">' + esc(tr('a cheated run: nothing is written down')) + '</span>' : '') + '</p>' +
         '</section><section class="resRight">' + (letter ? letterHtml(letter) : '') +
         (part ? '<div class="gift">' + Pic.part(part, 48) + '<div><small>' + esc(tr('New part')) + '</small><b>' + esc(tr(PART_TEXT[part].name)) + '</b><em class="good">+ ' + esc(tr(PART_TEXT[part].good)) + '</em></div>' + UI.btn('try', tr('Try it'), { arg: part, cls: 'blue' }) + '</div>' : '') +
         '</section></div>' +

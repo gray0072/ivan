@@ -46,5 +46,13 @@ const Progress = (() => {
     return out;
   }
 
-  return { list, get, inRegion, isOpen, next, after, regionOpen, endlessOpen, opener, has, givePart, sync, finish };
+  // coins: what one coin of the road is worth on this drive, and what a delivered run pays. Ask pay() before the parcels are
+  // written down; gain is what finish() returned.
+  const coinValue = (kind, id) => (kind === 'delivery' && !Save.isDone(id) ? RULES.coinValue : PAY.again);
+  function pay(run, value, gain) {
+    const parcels = (run.parcels || []).filter((p) => !Save.data.parcels.includes(p)).length;
+    return run.coins * value + parcels * RULES.parcelValue + gain.newStars.filter(Boolean).length * RULES.starValue;
+  }
+
+  return { coinValue, pay, list, get, inRegion, isOpen, next, after, regionOpen, endlessOpen, opener, has, givePart, sync, finish };
 })();
