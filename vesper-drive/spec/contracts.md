@@ -134,4 +134,18 @@ HIDES[id] = {x, z, thing, riddle}      // y = City.ground(city, x, z, null).y; t
 
 ## Shell, session 1d
 
-`Flow` (`game.js`): states `title, drive, map, garage, card, result, pause`; `UI.open(name, data)`, `UI.close()`; `HUD.frame(world)`; `Input.read()` → `input` plus pressed actions `{act, map, camera, rewind, horn, pause}`; `Audio.engine(car)`, `Audio.play(name, {volume,pan})`, `Audio.music(mood)`; one master gain, 0 when the sound is off. Space and Enter press the marked safe button of a screen.
+**Flow** (`game.js`): `Flow.state` = `title, drive, pause, settings, map, garage, card, result`; the world steps only in `drive`. `Flow.world`, `Flow.player()` (the car), `Flow.open(name, data)` puts a screen over the stopped city (a screen that is not defined yet says so), `Flow.drive()` goes back to the city, `Flow.keep()` writes place and hour into the save. The loop calls `World.step(world, input, PHYS.dt)` in fixed steps, then `Scene.frame(world, {cam:'near'|'far'|'bonnet', state}, dt, alpha)` (dt 0 while a screen is open), `HUD.frame(world, dt)`, `Sounds.frame(world, input, dt)`.
+
+Optional functions, used when they exist: `World.act(world, place)` → true when the act was done on the spot; `World.rewind(world)` → true; `World.restartRace`, `World.leaveRace`, `World.setDifficulty(world, d)`, `World.keep(world, save)`; `Career.cheat(n, world, save)` (Alt+1…6, 8, 9) → the text of the banner or null. Alt+7 and Alt+0 are done by Flow. `world.route` = `{pts}` is drawn on the minimap.
+
+**Screens**: `UI.define(name, {html(data), after(root, data), acts, key(e), frame(dt), leave(), back})`, `UI.open(name, data)`, `UI.close()`, `UI.dialog(def, data, wait)`, `UI.confirm(text, yes, then)`, `UI.toast(text, 'warn'|'cheat')`; pieces `UI.btn(act, label, {cls, arg, def, glyph, spend, off, title})`, `UI.seg`, `UI.difficulty()`, `UI.count`, `UI.credits`, `UI.time`, `UI.clock`. A press on `[data-act]` calls `acts[act](arg, element)`. Space and Enter press `data-default`; arrows, Tab and the pad move the focus. **Whatever costs money or cannot be undone gets `spend: true`**: a click, a tap, or two presses of the pad's A.
+
+**HUD**: `HUD.goal({text, params, x, z} | null)`, `HUD.message(text, 'good'|'bad', s)`, `HUD.big(text)`. A place is entered by the events `at {id, type}` / `leave`. **People**: `PEOPLE`, `Faces.svg(id, size, 'calm'|'glad'|'cross')` with ids `mira noor iris tomas juno elio berta sunny pelle`; `Dialog.talk([{who, text, mood, params}], then)`, `Dialog.radio(who, text)` or the event `radio`.
+
+**Input**: `Input.read(dt)` → `{steer, gas, brake, hand, nitro, shift, manual, horn, pressed:{act, map, camera, rewind, pause}}`; keys turn the wheel in about 0.1 s, the car filters by speed. `shift` is given to one step only. `Input.device` = `keys | touch | pad`.
+
+**Sound**: `Audio.play(name, {k, volume, pan})`, `Audio.engine(state | null)` with `{voice, rpm, load, boost, big, nitro, speed, slip, surface, wet, air}`, `Audio.rival`, `Audio.rain(k)`, `Audio.music('day'|'night'|'race'|'garage'|null)`; one master gain, 0 when the sound is off. `voice` = `four | six | eight | electric` from `CARS[id].voice`, else `CAR_VOICE`. Hit force is taken as m/s (12 = full), landing 10 = full.
+
+**Save**, added fields: `manual` (gearbox); `music` is `'on'|'off'`; `pos` is `{x,y,z,a}` or null, and null means there is no game to continue.
+
+**Stubs**: `tools/stub.html` is `index.html` with `tools/stubs.js`, whose stand-ins lie on `window`; a real module declared with `const` hides its stand-in. Keep both lists of scripts equal. `Stub.race('circuit'|'drift'|'trial')` starts a small race.

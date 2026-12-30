@@ -237,3 +237,32 @@ const BOARD = {
   news: 4,
   marks: [90, 80, 70, 60, 50, 40, 30, 20, 10, 5, 2],    // places worth a word when the player reaches them for the first time
 };
+
+// ===== shell =====
+const CURSOR_HIDE_MS = 2000;        // the mouse cursor hides in fullscreen after this rest
+const STEP_FALLBACK = 1 / 120;      // s: the fixed step while PHYS (the car's block) is not there
+const FRAME_MAX = 0.1;              // s: a longer frame is cut, the game slows down instead of jumping
+const DIFFICULTIES = ['easy', 'medium', 'hard'];
+const HELP = { easy: 1, medium: 0.5, hard: 0 };            // steering and braking help of the player's car
+const QUALITIES = ['auto', 'low', 'medium', 'high'];
+const CAMERAS = ['near', 'far', 'bonnet'];
+const START_CREDITS = 1500;
+const MAX_CARS = 12;
+const CHEAT_CREDITS = 100000, CHEAT_HOURS = 3;
+// controls
+const KEY_STEER_IN = 9, KEY_STEER_OUT = 12;                // 1/s: how fast a key turns the wheel and lets it go (the car filters again by speed)
+const JOY = { r: 62, dead: 0.09, curve: 1.45 };            // px, share, power: the floating stick for steering
+const PAD_DEAD = 0.14, PAD_CURVE = 1.4;
+const PAD_REPEAT = [0.38, 0.13];                           // s: the first and the next repeats of a held direction in a menu
+const SPEND_ARM = 3;                                       // s: a spending button asked for by the pad or a key waits so long for the second press
+// what the HUD shows
+const HUD_NUM = {
+  minimapM: 190, minimapFast: 330, fastAt: 60,             // m of the city from the middle of the minimap to its edge: slow, and at fastAt m/s
+  tileM: 1500,                                             // m: side of the painted piece of the map around the player
+  message: 2.6, radio: 6, radioGap: 1.2, district: 3.4,    // s on the screen
+  slowTick: 0.2                                            // s between the refreshes of clock, tide and place
+};
+const TIDE_DISTRICTS = ['harbour'];                        // the tide chip is shown here, and while a tide road is near
+// the voice of each car: how its engine is synthesised (core/engine.js); CARS[id].voice wins when the car data gives one
+const CAR_VOICE = { pip: 'four', civet: 'four', regent: 'six', zest: 'four', ox: 'eight', dray: 'six', k2: 'six', aria: 'electric', gt: 'eight', halcyon: 'six' };
+const HEAR_M = 90;                                         // m: other cars are heard inside this distance
