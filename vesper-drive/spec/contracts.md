@@ -86,6 +86,40 @@ As built (2e). Data: `RIVALS`, `RIVAL_BY_ID`, `BUILD_STYLES`, `RIVAL_LINES`, `RI
 - **Fairness.** The field stands round the player's build rating (`CAREER.grid`); each race lost in a row and each lost try against a leader makes the next field slower. `CAREER.pacePerPoint` (100 points of rating = 4 % of pace) is a guess: 2b measures it.
 - Check: `bash vesper-drive/tools/cpu4.sh node vesper-drive/tools/career-check.js` (10 s); `--log strong 6` a diary, `--waits` the longest waits. It uses `data/races.js` when it is there, else 36 stand-in races.
 
+## Story (`data/story.js`, `data/hints.js`, `data/finds.js` → `sim/story.js`), session 2f
+
+As built (2f). Data: `STORY` (80 scenes: the moment, the conditions, the lines), `STORY_IDS`, `STORY_TITLES`, `STORY_RULES`, `CAST` (people who are not on the Board), `RADIO`; `HINTS`, `HINT_IDS`; `HIDES`. How a scene is written is at the top of `data/story.js`. Texts are `{key, params}` for `tr()`; `params.district` is an English key too. Russian and Swedish: `data/texts-story.js`, loaded **after** `lang-ru.js` and `lang-sv.js`, next to `texts-career.js`; it also has the names of streets and places that the riddles use: show those on the map.
+
+```js
+Story.ready(save)                      // after Career.start and, after every load, after Career.ready
+Story.on(save, name, data) → [scene]   // puts what belongs to the event in the queue; each scene once in a game
+Story.next(save, live) → scene|null    // false: a window, only when nothing moves (never in a race) · true: the strip while driving
+Story.done(save, id)                   // read or skipped; Story.list(save) → everything to read again
+scene = {id, live, title:{key, params}, lines:[{who, name|null, role|null, key, params}]}   // name null = the story itself speaks; tr(role)
+Story.radio(save, {weather, tide /* the Low Road is dry */, dark /* district id | null */, district}) → {id, who:'pelle', key, params} | null
+Story.hint(save, name, {input: Input.device, t /* seconds of play */}) → {id, key, params} | null
+Story.near(save, x, z, max = 150) → {id, dist, here} | null   // the nearest hidden thing open for this career; the hour: Career.canFind
+HIDES[id] = {x, z, thing, riddle}      // y = City.ground(city, x, z, null).y; thing: what render/ draws there
+```
+
+| After | Call |
+|---|---|
+| `Career.start` + `Story.ready` | `'start'`; when the player gets the wheel `'drive'` |
+| the player stops at a place, enters a district, comes into the garage | `'at' {type, id}` · `'district' {id}` · `'garage'` |
+| `Career.finish` | `'raceEnd' {won}`, then `'board'` if the place is better; `'street' {words:{street: name}}` if `named` |
+| a leader's race, Noor's too: before the start, after `leaderDone` | `'leader' {id}` · `'leaderEnd' {id, won}`, then `'opened' {id}` if `opened`, `'board'` |
+| `fit`, `buyCar`, `sellCar` | `'fit'` · `'carBuy'` or, with the old one given in, `'carTrade'`, both `{words:{car: name}}` · `'carSell'` |
+| `find` | `'found' {id, built: car !== null}` |
+| `Career.day` | `'day'` |
+| the Last Lap: before the start, entering a district on the way, after `lapDone` | `'lap'` · `'lapDistrict' {id}` · `'lapEnd' {won}` |
+
+- **Save.** `save.story` also holds `seen, queue, words, hints, radio` (about 1.5 kB). `Save.clean` must keep the whole object `story` as it is, like `career`; `Story.ready` checks and mends it.
+- **Radio.** Ask as often as you like: a line comes every 1.5 h of the game (90 s), in turn with the news of the Board, and not again before 36 others.
+- **Hints.** The names and the moment for each are in `data/hints.js`. The texts name the controls of `core/input.js`.
+- **The Last Lap** must pass the harbour gate (`low-west`) with the Low Road on the left: there Viggo turned off, and the lines say "you go right".
+- **Portraits:** `CAST` and rival ids (`'noor-adair'`) are not the short ids of `PEOPLE` in `ui/faces.js` (`noor`); take the part before the hyphen.
+- Check: `bash vesper-drive/tools/cpu4.sh node vesper-drive/tools/story-check.js` (10 s); `--log average 3 [--unlucky] [--collector]` prints the story as one player meets it, `--radio` sixty days of Dusk FM. It patches the bot out of `career-check.js` and says so if that file has changed.
+
 ## Render, sessions 1c, 2a
 
 `Scene.init(canvas, quality)`, `Scene.setQuality('low'|'medium'|'high'|'auto')`, `Scene.resize(w,h)`, `Scene.frame(world, view, dt, alpha)`; `Sky.set({hour, weather, fog})` → also gives `Light.now` (sun, ambient, lamps 0..1, exposure); `Car3D.make(build, {detail:0..2})` → `THREE.Group` with `userData.update(car, {brake, lights, hour, glow})`, wheels turn and steer; `Car3D.dispose(group)`; `CityView.build(city)`, `CityView.update(camera, hour, wet, dt)`; `Camera.update(car, mode, dt)` (`near`, `far`, `bonnet`, `orbit`); `Studio.show(canvasOrScene, build, {part})` the garage view. All shapes and textures are made in code (canvas textures, shared materials, `InstancedMesh`, merged geometry per 250 m chunk). `Scene.info()` → `{calls, triangles}`. `render/` reads the sim and never changes it.

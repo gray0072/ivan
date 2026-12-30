@@ -16,7 +16,7 @@ State: `-` not started, `run`, `done`. The coordinator keeps this table.
 | R1 | **Release 1**: icon, manifest, READMEs, gallery card, `sw.js`, push to `main` | run-order, pages open on the site | - |
 | 3a | Drag, chase, duel, time trial, own routes, street names | | - |
 | 3b | Tide and Low Road, power cuts, weather | | - |
-| 2f | **Story as data and rules**: `data/story.js`, `data/hints.js`, `sim/story.js`, the hiding places of nine parts and nine tapes in the city | `tools/story-check.js` | run |
+| 2f | **Story as data and rules**: `data/story.js`, `data/hints.js`, `sim/story.js`, the hiding places of nine parts and nine tapes in the city | `tools/story-check.js` | done |
 | 3c | Story on the screen: six leaders, tapes, Viggo's car, the Last Lap, ending | | - |
 | 3d | Look 2: district landmarks, crowds, effects, replays / photo mode | | - |
 | R2 | **Release 2**: the whole game | a bot reaches the end; 6–9 h | - |
