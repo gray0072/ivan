@@ -3,7 +3,7 @@
 | Session | What | State |
 |---|---|---|
 | 0 | spec, skeleton, test wrapper | done |
-| 1a | the ground and the map view: MapBuild, ground chunks, objects' art, camera, trail, mission 1's map, grid-check | |
+| 1a | the ground and the map view: MapBuild, ground chunks, objects' art, camera, trail, mission 1's map, grid-check | done; the owner looks at the picture |
 | 1b | battle: units' data, rules, AI, battle screen, the art of the Observatory and the Regency | |
 | 1c | adventure and economy without a screen: world, path, heroes, castle, economy, Regent, save, the bot | done |
 | 1d | the screens: start, briefing, HUD, castle, hero, dialogs, result; everything joined into a playable mission 1 | |
@@ -22,3 +22,4 @@
 
 ## As built
 - **1c** The adventure and the economy without a screen (`spec/code.md` › The adventure as built), four checks, the bot. Left: tune on the merged mission 1 (Hard is never won, Medium takes about 43 days instead of 20–35, the careless player wins Medium too often), 21 of 36 artifacts, spells of levels 2–4, portals, links and scripts, creatures of the peoples for hire (`G.missing`), Russian and Swedish texts (1e).
+- **1a** The ground painted pixel by pixel from a fine ground (`render/paint.js`), chunks in slices, both castles, 7 workings, 3 dwellings, piles and places, Ilva and other heroes, a captain, camera, trail, ring, walk, fog, small map function, mission 1's map, checks `grid`, `seams`, `map-m1`. Left: the owner's word on the look; dwellings of the other peoples (they show the stump); guards show hooded watchmen until `Art.unit` is there; the frame time on a real phone.

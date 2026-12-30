@@ -62,3 +62,16 @@ const REGENT_FEAR = 1.5;           // an enemy hero this much stronger in sight 
 const REGENT_REST = 0.45;          // below this part of what his side could give him a captain goes home for troops
 const REGENT_FORGET = 4;           // days he remembers where a hero was seen
 const REGENT_ACTS = 14;            // moves and visits of one captain in a day at most (a stop for a mistake, not a rule)
+
+// ── the map picture (session 1a) ──
+const CHUNK = 256;                 // ground px of a painted chunk (8 tiles)
+const CHUNK_PAD = 2;               // px a chunk is painted wider on each side, so that no seam shows
+const GROUND_CACHE_MP = 26;        // megapixels of painted chunks kept (a phone and a desktop alike)
+const PAINT_MS_BUSY = 5;           // ms of painting a frame while the camera moves
+const PAINT_MS_IDLE = 22;          // … and while it stands
+const DRAG_START = 7;              // CSS px a pointer moves before it drags the map
+const DRAG_GLIDE = 0.0042;         // 1/ms: how fast the glide after a drag dies away
+const LONG_PRESS_MS = 480;         // a press this long asks "what is it?"
+const KEY_PAN = 0.9;               // CSS px a ms with the arrow keys
+const HERO_STEP_MS = 190;          // a hero walks one tile
+const FOG_REDRAW_MS = 90;          // the fog drifts at this pace

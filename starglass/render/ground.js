@@ -1,3 +1,169 @@
 'use strict';
 
-// Starglass — the ground in chunks, without a grid (session 1a).
+// Starglass — the ground of the map in chunks: the painter's pixels (render/paint.js), small plants and stones, bridges, and the trees and
+// rocks that stand on it, all painted once in slices (Ground.work) and kept. Until a chunk is ready the small overview shows through.
+// Nothing here is placed by a tile: plants and trees stand on turned, jittered lattices of their own. Used by render/mapview.js.
+//   Ground.open(build, l, things) · Ground.draw(ctx, view) · Ground.work(ms) → busy · Ground.over(ctx, x0, y0, x1, y1, footY): the
+//   trees in front of a moving thing · Ground.release()
+const Ground = (() => {
+  let build = null, layer = 0, things = [], chunks = new Map(), queue = [], job = null, small = null, scale = 1, plants = null, sprites = new Map(), tick = 0, nx = 0, ny = 0;
+  const stats = { chunks: 0, ms: 0, worst: 0, slice: 0 };
+  const G2 = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+  // ---- what stands where ----
+  function matAt(x, y) { const f = build.layers[layer].fine, i = Math.floor(x * MapBuild.FINE), j = Math.floor(y * MapBuild.FINE); return i < 0 || j < 0 || i >= f.w || j >= f.h ? -1 : f.mat[j * f.w + i]; }
+  function toneAt(x, y) { const f = build.layers[layer].fine, i = Math.max(0, Math.min(f.w - 1, Math.floor(x * MapBuild.FINE))), j = Math.max(0, Math.min(f.h - 1, Math.floor(y * MapBuild.FINE))); return f.tone[j * f.w + i] / 255; }
+
+  // the points of a lattice turned by `turn`, jittered, over the map: f(x, y, r1, r2, r3) in tiles
+  function scatter(step, turn, salt, f) {
+    const { w, h } = build, c = Math.cos(turn), s = Math.sin(turn), R = Math.ceil(Math.hypot(w, h) / step) + 1;
+    for (let j = -R; j < R; j++) for (let i = -R; i < R; i++) {
+      const u = (i + 0.5 * (j & 1) + hash2(i, j, salt) * 0.86) * step, v = (j + hash2(i, j, salt + 1) * 0.86) * step * 0.88, x = w / 2 + u * c - v * s, y = h / 2 + u * s + v * c;
+      if (x < -0.5 || y < -0.5 || x > w + 0.5 || y > h + 1.2) continue;
+      f(x, y, hash2(i, j, salt + 2), hash2(i, j, salt + 3), hash2(i, j, salt + 4));
+    }
+  }
+
+  function plant() {
+    const list = [], L = build.layers[layer], roads = L.roads, near = new Uint8Array(build.w * build.h);
+    for (const r of roads) for (let i = 0; i < r.pts.length; i += 3) for (let a = 0; a < 6; a++) { const x = Math.floor(r.pts[i] + Math.cos(a * 1.05) * 0.75), y = Math.floor(r.pts[i + 1] + Math.sin(a * 1.05) * 0.75); if (x >= 0 && y >= 0 && x < build.w && y < build.h) near[y * build.w + x] = 1; }
+    // a thing keeps the place it is drawn on, and a little in front, free
+    const boxes = things.map((o) => { const s = OBJECTS[o.t].size; return [o.x + 0.5 - s[0] / 2 - 0.2, o.y + 0.9 - s[1] * 0.8, o.x + 0.5 + s[0] / 2 + 0.2, o.y + 1.5]; });
+    const free = (x, y) => { for (const b of boxes) if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) return false; return true; };
+    const onRoad = (x, y) => { const i = Math.floor(x), j = Math.floor(y); return i >= 0 && j >= 0 && i < build.w && j < build.h && near[j * build.w + i]; };
+    const add = (kind, x, y, r, s, flip) => list.push({ kind, v: Math.floor(r * 1e4) % SceneryArt.KINDS[kind][0], x: x * TILE, y: y * TILE, s, flip });
+    const wall = (x, y) => { const m = matAt(x, y); return m === T_THICKET || m === -1; };
+    scatter(0.66, 0.31, 501, (x, y, a, b, c) => {
+      const inX = Math.max(0.05, Math.min(build.w - 0.05, x)), inY = Math.max(0.05, Math.min(build.h - 0.05, y)), m = matAt(inX, inY);
+      if (m !== T_THICKET || !free(x, y) || onRoad(x, y)) return;
+      const so = toneAt(inX, inY), edge = !(wall(x - 0.6, y) && wall(x + 0.6, y) && wall(x, y - 0.6) && wall(x, y + 0.6));
+      const grove = Paint.noise(x * 7, y * 7), kind = so > 0.35 + a * 0.5 ? (b < 0.62 ? 'dead' : 'spruce') : edge && b < 0.24 ? 'young' : grove > 0.34 && b < 0.72 ? 'larch' : grove < -0.42 && b < 0.6 ? 'birch' : 'spruce';
+      add(kind, x, y, c, (edge ? 0.72 : 0.86) + a * 0.34, b * 97 % 1 < 0.5);
+    });
+    scatter(1.5, 0.52, 601, (x, y, a, b, c) => {
+      const m = matAt(x, y); if (m === -1 || m === T_THICKET || !free(x, y) || onRoad(x, y)) return;
+      const so = toneAt(x, y), clump = Paint.noise(x * 9 + 100, y * 9), flip = c < 0.5;
+      if (m === T_WOOD && a < 0.62) add(so > 0.4 ? 'dead' : b < 0.3 ? 'spruce' : b < 0.55 ? 'young' : b < 0.7 ? 'birch' : b < 0.86 ? 'larch' : 'bush', x, y, c, 0.66 + b * 0.3, flip);
+      else if (m === T_SNOW && clump > 0.2 && a < 0.42) add(b < 0.34 ? 'young' : b < 0.6 ? 'bush' : b < 0.82 ? 'rock' : so > 0.3 ? 'dead' : 'birch', x, y, c, 0.6 + b * 0.35, flip);
+      else if (m === T_HEATH && a < 0.2) add(b < 0.5 ? 'bush' : b < 0.8 ? 'rock' : 'birch', x, y, c, 0.7 + b * 0.3, flip);
+      else if (m === T_GRAVEL && a < 0.3) add(b < 0.75 ? 'rock' : so > 0.3 ? 'dead' : 'stump', x, y, c, 0.6 + b * 0.4, flip);
+      else if (m === T_BOG && a < 0.24) add(b < 0.5 ? 'dead' : 'bush', x, y, c, 0.6 + b * 0.3, flip);
+    });
+    // stones that fell from the mountains, along their feet
+    scatter(0.8, 0.77, 701, (x, y, a, b, c) => { const m = matAt(x, y); if (m === T_MOUNTAIN || m === T_WATER || m === T_ICE || m === T_THICKET || m === -1 || a > 0.4 || !free(x, y) || onRoad(x, y)) return; if (matAt(x, y - 0.7) === T_MOUNTAIN || matAt(x - 0.7, y) === T_MOUNTAIN || matAt(x + 0.7, y) === T_MOUNTAIN) add('rock', x, y, c, 0.45 + b * 0.75, b < 0.5); });
+    list.sort((p, q) => p.y - q.y);
+    // buckets by chunk, for painting and for what stands in front of a hero
+    const cells = new Map();
+    list.forEach((p, i) => {
+      const k = SceneryArt.KINDS[p.kind]; p.x0 = p.x - k[1] * p.s; p.x1 = p.x + k[1] * p.s; p.y0 = p.y - k[2] * p.s; p.y1 = p.y + k[3] * p.s;
+      for (let cy = Math.floor((p.y0 - CHUNK_PAD) / CHUNK); cy <= Math.floor((p.y1 + CHUNK_PAD) / CHUNK); cy++) for (let cx = Math.floor((p.x0 - CHUNK_PAD) / CHUNK); cx <= Math.floor((p.x1 + CHUNK_PAD) / CHUNK); cx++) { const id = cy * 4096 + cx; if (!cells.has(id)) cells.set(id, []); cells.get(id).push(i); }
+    });
+    return { list, cells };
+  }
+
+  // a tree or a stone as a picture, one for each variant and scale
+  function sprite(kind, v) {
+    const id = kind + v; let s = sprites.get(id);
+    if (!s) { const k = SceneryArt.KINDS[kind], r = scale * 1.15; s = { c: G2(Math.ceil(k[1] * 2 * r), Math.ceil((k[2] + k[3]) * r)), k }; const g = s.c.getContext('2d'); g.scale(r, r); g.translate(k[1], k[2]); SceneryArt.draw(g, kind, v); sprites.set(id, s); }
+    return s;
+  }
+  function put(g, p) {
+    const s = sprite(p.kind, p.v), k = s.k;
+    if (p.flip && p.kind !== 'rock') { g.save(); g.translate(p.x, p.y); g.scale(-p.s, p.s); g.drawImage(s.c, -k[1], -k[2], k[1] * 2, k[2] + k[3]); g.restore(); }
+    else g.drawImage(s.c, p.x - k[1] * p.s, p.y - k[2] * p.s, k[1] * 2 * p.s, (k[2] + k[3]) * p.s);
+  }
+
+  // grass, reeds, pebbles, glints of the snow: single strokes on lattices of their own
+  function* small1(g, X, Y, S) {
+    const { css, mix } = Brush, step = 11, c = Math.cos(0.41), s = Math.sin(0.41); let n = 0;
+    const m = 14, corners = [[X - m, Y - m], [X + S + m, Y - m], [X - m, Y + S + m], [X + S + m, Y + S + m]].map(([x, y]) => [(x * c + y * s) / step, (y * c - x * s) / step]);
+    const i0 = Math.floor(Math.min(...corners.map((p) => p[0]))), i1 = Math.ceil(Math.max(...corners.map((p) => p[0]))), j0 = Math.floor(Math.min(...corners.map((p) => p[1]))), j1 = Math.ceil(Math.max(...corners.map((p) => p[1])));
+    g.lineCap = 'round';
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const u = (i + hash2(i, j, 31)) * step, v = (j + hash2(i, j, 32)) * step, x = u * c - v * s, y = u * s + v * c;
+      if (x < X - m || y < Y - m || x > X + S + m || y > Y + S + m) continue;
+      const t = matAt(x / TILE, y / TILE), a = hash2(i, j, 33), b = hash2(i, j, 34), so = toneAt(x / TILE, y / TILE);
+      if (t === T_HEATH || t === T_BOG || (t === T_WOOD && a < 0.3) || (t === T_SNOW && a < 0.05 && Paint.noise(x * 0.5 + 60, y * 0.5) > 0.22)) {
+        if (a > 0.6 || (t === T_BOG && a > 0.45)) continue;
+        const tall = t === T_BOG ? 7 + b * 8 : 3 + b * 4.5, col = mix(t === T_BOG ? [156, 130, 92] : b < 0.4 ? [166, 146, 92] : [86, 106, 92], [104, 102, 122], so * 0.8);
+        for (let k = 0, q = 3 + Math.floor(b * 3); k < q; k++) { const o = (k - q / 2) * 1.7 + b, dx = o * 0.8 + 1.4; g.strokeStyle = css(mix(col, k & 1 ? [40, 44, 82] : [236, 214, 170], 0.22 + 0.2 * hash2(k, i + j, 35)), 0.85); g.lineWidth = 0.8 + (k === 1 ? 0.4 : 0); g.beginPath(); g.moveTo(x + o, y); g.quadraticCurveTo(x + o + dx * 0.2, y - tall * 0.6, x + o + dx, y - tall * (0.7 + 0.4 * hash2(k, i * 3 + j, 36))); g.stroke(); }
+        if (t === T_BOG && b > 0.6) { g.strokeStyle = css([98, 66, 66]); g.lineWidth = 2; g.beginPath(); g.moveTo(x + 2, y - tall); g.lineTo(x + 2.5, y - tall - 3.6); g.stroke(); }
+      } else if ((t === T_GRAVEL && a < 0.34) || (t === T_WOOD && a > 0.93) || (t === T_SNOW && a > 0.985)) {
+        const r = 1.1 + b * 2.4; g.fillStyle = css([44, 40, 88], 0.4); g.beginPath(); g.ellipse(x + r * 0.5, y + r * 0.35, r * 1.2, r * 0.6, 0, 0, 7); g.fill(); g.fillStyle = css(mix([112, 106, 134], [146, 134, 146], b)); g.beginPath(); g.ellipse(x, y, r, r * 0.72, b, 0, 7); g.fill(); g.fillStyle = css([230, 226, 238], 0.8); g.beginPath(); g.ellipse(x - r * 0.25, y - r * 0.3, r * 0.55, r * 0.28, 0, 0, 7); g.fill();
+      } else if (t === T_SNOW && a > 0.915) { g.fillStyle = 'rgba(255,255,255,' + (0.5 + b * 0.4) + ')'; g.fillRect(x, y, 1.1, 1.1); }
+      if (!(++n & 127)) yield;
+    }
+  }
+
+  // ---- painting ----
+  function* paintChunk(cx, cy, rs) {
+    const S = CHUNK + 2 * CHUNK_PAD, X = cx * CHUNK - CHUNK_PAD, Y = cy * CHUNK - CHUNK_PAD;
+    const px = yield* Paint.region(build, layer, X, Y, S, S);
+    const raw = G2(S, S); raw.getContext('2d').putImageData(new ImageData(px, S, S), 0, 0);
+    const c = rs === 1 ? raw : G2(Math.round(S * rs), Math.round(S * rs)), g = c.getContext('2d');
+    if (c !== raw) { g.imageSmoothingQuality = 'high'; g.drawImage(raw, 0, 0, c.width, c.height); }
+    yield;
+    g.setTransform(rs, 0, 0, rs, -X * rs, -Y * rs);
+    yield* small1(g, X, Y, S);
+    for (const b of build.layers[layer].bridges) if (Math.max(b.x0, b.x1) * TILE > X - 60 && Math.min(b.x0, b.x1) * TILE < X + S + 60 && Math.max(b.y0, b.y1) * TILE > Y - 60 && Math.min(b.y0, b.y1) * TILE < Y + S + 60) drawBridge(g, b.x0 * TILE, b.y0 * TILE, b.x1 * TILE, b.y1 * TILE, 30);
+    const list = plants.cells.get(cy * 4096 + cx) || [];
+    let n = 0, made = sprites.size; for (const i of list) { put(g, plants.list[i]); if (sprites.size !== made || !(++n & 15)) { made = sprites.size; yield; } }
+    return c;
+  }
+
+  const key = (cx, cy) => cy * 4096 + cx;
+  function open(b, l, list) {
+    release(); build = b; layer = l || 0; things = list || []; nx = Math.ceil(b.w * TILE / CHUNK); ny = Math.ceil(b.h * TILE / CHUNK);
+    Paint.init(); plants = plant(); const o = Paint.overview(b, layer); small = G2(o.w, o.h); small.getContext('2d').putImageData(new ImageData(o.data, o.w, o.h), 0, 0);
+  }
+  function release() { for (const c of chunks.values()) c.c.width = c.c.height = 0; for (const s of sprites.values()) s.c.width = s.c.height = 0; chunks.clear(); sprites.clear(); job = null; queue = []; }
+
+  // the scale the chunks are painted in: a phone keeps one for every zoom
+  function pickScale(dpr, zoom) { return dpr >= 1.5 ? 2 : dpr * zoom > 1.12 ? 1.5 : 1; }
+
+  // view: { x0, y0, x1, y1 (ground px), k (device px per ground px), dpr, zoom }; ctx is in device px
+  function draw(ctx, v) {
+    const want = pickScale(v.dpr, v.zoom); tick++;
+    if (want !== scale) { scale = want; for (const s of sprites.values()) s.c.width = s.c.height = 0; sprites.clear(); job = null; }
+    ctx.imageSmoothingEnabled = true;
+    const W = build.w * TILE, H = build.h * TILE, sx = (x) => (x - v.x0) * v.k, sy = (y) => (y - v.y0) * v.k;
+    const cx0 = Math.max(0, Math.floor(v.x0 / CHUNK)), cx1 = Math.min(nx - 1, Math.floor(v.x1 / CHUNK)), cy0 = Math.max(0, Math.floor(v.y0 / CHUNK)), cy1 = Math.min(ny - 1, Math.floor(v.y1 / CHUNK));
+    queue = []; let holes = false;
+    const show = [];
+    for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) { const c = chunks.get(key(cx, cy)); if (c) { c.used = tick; show.push([cx, cy, c]); } else holes = true; if (!c || c.rs !== scale) queue.push([cx, cy]); }
+    if (holes) ctx.drawImage(small, sx(0), sy(0), W * v.k, H * v.k);
+    for (const [cx, cy, c] of show) { const x = Math.floor(sx(cx * CHUNK - CHUNK_PAD)), y = Math.floor(sy(cy * CHUNK - CHUNK_PAD)), x2 = Math.ceil(sx((cx + 1) * CHUNK + CHUNK_PAD)), y2 = Math.ceil(sy((cy + 1) * CHUNK + CHUNK_PAD)); ctx.drawImage(c.c, x, y, x2 - x, y2 - y); }
+    // the nearest to the middle first, then a ring round the view
+    const mx = (v.x0 + v.x1) / 2 / CHUNK - 0.5, my = (v.y0 + v.y1) / 2 / CHUNK - 0.5, d = (p) => (p[0] - mx) * (p[0] - mx) + (p[1] - my) * (p[1] - my);
+    queue.sort((a, b) => d(a) - d(b));
+    if (!queue.length) for (let cy = Math.max(0, cy0 - 1); cy <= Math.min(ny - 1, cy1 + 1); cy++) for (let cx = Math.max(0, cx0 - 1); cx <= Math.min(nx - 1, cx1 + 1); cx++) { const c = chunks.get(key(cx, cy)); if (!c || c.rs !== scale) queue.push([cx, cy]); else c.used = Math.max(c.used, tick - 1); }
+    return holes;
+  }
+
+  function work(ms) {
+    if (!build) return false;
+    const t0 = performance.now(); let last = t0;
+    while (last - t0 < ms) {
+      if (!job) { const q = queue.shift(); if (!q) return false; const old = chunks.get(key(q[0], q[1])); if (old && old.rs === scale) continue; job = { q, rs: scale, gen: paintChunk(q[0], q[1], scale), ms: 0 }; }
+      const s = job.gen.next(), now = performance.now(); job.ms += now - last; stats.slice = Math.max(stats.slice, now - last); last = now;
+      if (s.done) { const old = chunks.get(key(job.q[0], job.q[1])); if (old) old.c.width = old.c.height = 0; chunks.set(key(job.q[0], job.q[1]), { c: s.value, rs: job.rs, used: tick }); stats.chunks++; stats.ms += job.ms; stats.worst = Math.max(stats.worst, job.ms); job = null; trim(); }
+    }
+    return true;
+  }
+  function trim() {
+    let sum = 0; for (const c of chunks.values()) sum += c.c.width * c.c.height;
+    if (sum < GROUND_CACHE_MP * 1e6) return;
+    for (const [k, c] of [...chunks].sort((a, b) => a[1].used - b[1].used)) { if (c.used >= tick - 1 || sum < GROUND_CACHE_MP * 0.85e6) break; sum -= c.c.width * c.c.height; c.c.width = c.c.height = 0; chunks.delete(k); }
+  }
+
+  // the trees whose foot is below footY and that reach into the box, again, over what was just drawn there (ctx in ground px)
+  function over(ctx, x0, y0, x1, y1, footY) {
+    let on = false; const seen = new Set();
+    for (let cy = Math.floor(y0 / CHUNK); cy <= Math.floor(y1 / CHUNK); cy++) for (let cx = Math.floor(x0 / CHUNK); cx <= Math.floor(x1 / CHUNK); cx++) for (const i of plants.cells.get(key(cx, cy)) || []) {
+      const p = plants.list[i]; if (p.y <= footY || p.x1 < x0 || p.x0 > x1 || p.y1 < y0 || p.y0 > y1 || seen.has(i)) continue;
+      seen.add(i); if (!on) { on = true; ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip(); } put(ctx, p);
+    }
+    if (on) ctx.restore();
+  }
+  return { open, draw, work, over, release, stats, get small() { return small; }, get ready() { return !job && !queue.length; }, get plants() { return plants; }, pickScale };
+})();

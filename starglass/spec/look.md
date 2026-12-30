@@ -12,7 +12,7 @@ The owner disliked the visible squares of `kingdoms-of-life`. The logic has a gr
 5. Roads and rivers are smooth curves with a changing width.
 6. The hero's way is a trail of small lantern dots on a smooth curve: warm = today, cool = later days, the day count at the end. The place under the pointer gets a soft ring, not a square.
 7. Fog has a soft, drifting edge.
-Check: `tools/grid-check.js` measures edges in a rendered map at multiples of the tile against other offsets; the ratio must stay ≤ 1.05. And a fresh pair of eyes says "I see no squares".
+Check: `tools/checks/grid.js` (the ground) and `tools/grid-shot.js` (the full picture, in the browser) measure edges in a rendered map at multiples of the tile against other offsets, the ratio must stay ≤ 1.05. And a fresh pair of eyes says "I see no squares".
 
 ## Battle
 Hexes almost invisible; only reachable hexes get a soft glow, targets a ring. The ground is the terrain of the map place. Creatures 1.5–2.5 hexes tall, idle movement, a strike, a hit, a fall; count badge below.
