@@ -105,7 +105,12 @@ const Save = (() => {
     ghost(id, d) {
       try { const g = JSON.parse(read(GHOST_KEY + id + '.' + d)); return Array.isArray(g) && g.length > 5 && Array.isArray(g[0]) ? g : null; } catch (e) { return null; }
     },
-    setGhost(id, d, points) { write(GHOST_KEY + id + '.' + d, JSON.stringify(points)); }
+    setGhost(id, d, points) { write(GHOST_KEY + id + '.' + d, JSON.stringify(points)); },
+    // the best run on an endless road. road: a number made from the road itself; a ghost of another road (an update changed it) is void
+    roadGhost(region, d, road) {
+      try { const g = JSON.parse(read(GHOST_KEY + 'endless-' + region + '.' + d)); return g && g.road === road && Array.isArray(g.points) && g.points.length > 5 ? g : null; } catch (e) { return null; }
+    },
+    setRoadGhost(region, d, road, build, points) { write(GHOST_KEY + 'endless-' + region + '.' + d, JSON.stringify({ road, build, points })); }
   };
   api.load();
   return api;

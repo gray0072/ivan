@@ -43,14 +43,14 @@ const SURFACE_TEXT = {
 
 // the named shapes of the album: what the machine is like, a hint that never gives the steps
 const BLUEPRINT_TEXT = {
-  dachshund: { name: 'Dachshund', hint: 'Long and low. Good friends with steep hills.' },
-  grasshopper: { name: 'Grasshopper', hint: 'Tall, on big wheels. Steps over everything.' },
-  mosquito: { name: 'Mosquito', hint: 'Short and light. Quick and a little nervous.' },
-  bull: { name: 'Bull', hint: 'Long and heavy. Nobody argues with it.' },
-  giraffe: { name: 'Giraffe', hint: 'Sees far. Falls far, too.' },
-  kangaroo: { name: 'Kangaroo', hint: 'Small feet in front, big feet behind.' },
-  mole: { name: 'Mole', hint: 'So low that a tunnel feels like home.' },
-  chopper: { name: 'Chopper', hint: 'A big wheel far in front and plenty of style.' }
+  dachshund: { name: 'Dachshund', line: 'Arrives in two parts: first the nose, and much later the rest.', riddle: 'It climbs the steepest hill, but it cannot look over the grass.' },
+  grasshopper: { name: 'Grasshopper', line: 'Steps over everything, even over good advice.', riddle: 'Others drive round a stone. This one only lifts its feet.' },
+  mosquito: { name: 'Mosquito', line: 'Quick and a little nervous. The mud does not even notice it.', riddle: 'There is so little of it that a bridge forgets to count it.' },
+  bull: { name: 'Bull', line: 'Nobody argues with it. Bridges tried, but not for long.', riddle: 'Very long, and it has put on everything heavy that hung in the garage.' },
+  giraffe: { name: 'Giraffe', line: 'Sees far. Falls far, too.', riddle: 'Its head is in the clouds, and its shoes are small.' },
+  kangaroo: { name: 'Kangaroo', line: 'It does not hop. But everybody asks.', riddle: 'Little hands in front, big feet behind, and a passenger in the pouch.' },
+  mole: { name: 'Mole', line: 'So low that a tunnel feels like home.', riddle: 'Tiny feet, belly on the ground. It has never seen the sky and does not miss it.' },
+  chopper: { name: 'Chopper', line: 'Always looks as if it drove into the sunset. Even at breakfast.', riddle: 'Very long. A giant runs in front, a button rolls behind.' }
 };
 
 // the paints of the workshop; the colours themselves are PAINTS in art/palettes.js, `color` is only for the button

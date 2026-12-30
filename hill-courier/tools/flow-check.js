@@ -18,6 +18,8 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, send,
   const at = (sel) => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
   const press = async (sel) => { const p = await at(sel); if (!p) { is(false, 'no ' + sel); return; } await tap(...p); await sleep(60); };
   const touch = (type, pts) => send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) });
+  // the first start of a road paints its pictures behind the curtain
+  const ready = async () => { for (let k = 0; k < 120 && await ev(`Flow.mode === 'load'`); k++) await sleep(100); await sleep(60); };
   const state = () => ev(`({ screen: UI.name, dialog: UI.hasDialog, mode: Flow.mode, t: Flow.run ? Flow.run.t : 0, x: Flow.run ? Flow.run.car.body.x : 0, kind: Flow.ctx && Flow.ctx.kind })`);
   const game = process.env.GAME || 'hill-courier';
   // a busy computer loads the page slowly
@@ -31,7 +33,11 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, send,
   is(s.screen === 'title', 'the title is shown');
   await press('[data-act="play"]');
   is(await ev(`!!document.querySelector('.letter')`), 'Play opens Grandpa\'s letter');
+  await ev(`(() => { const c = document.getElementById('curtain'), t0 = performance.now(); let up = 0; window.veil = {}; new MutationObserver(() => { if (!c.hidden && !up) { up = performance.now(); veil.at = up; } else if (c.hidden && up) { veil.gone = performance.now(); } }).observe(c, { attributes: true }); document.addEventListener('pointerup', () => { if (!up) veil.press = performance.now(); }, true); })(); 1`);
   await press('[data-act="ok"]');
+  await ready();
+  const veil = await ev(`veil`);
+  is(veil.at - veil.press < 100, 'the curtain is there ' + Math.round(veil.at - veil.press) + ' ms after the press, the road ' + Math.round(veil.gone - veil.press) + ' ms after it');
   s = await state();
   is(s.mode === 'drive' && s.screen === null, 'after the letter the first delivery starts at once');
 
@@ -58,7 +64,7 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, send,
 
   // a failure and the next try
   await ev(`Flow.start('valley-1'); Flow.run.t = 5; Sim.fail(Flow.run, 'tipBack', 40); 1`);
-  await sleep(1900);
+  await ready(); await sleep(1900);
   is(await ev(`UI.hasDialog && !!document.querySelector('.fail')`), 'a failure shows its card');
   await ev(`window.t0 = performance.now(); 1`);
   await press('[data-act="again"]');
@@ -69,7 +75,7 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, send,
   await sleep(1900);
   await press('[data-act="garage"]');
   is((await state()).screen === 'garage', 'one press to the garage');
-  await press('[data-act="go"]');
+  await press('[data-act="go"]'); await ready();
   s = await state();
   is(s.mode === 'drive' && s.screen === null, 'a second press and it drives');
 
@@ -116,7 +122,7 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, send,
   await press('[data-act="less"]'); is((await b()).length === 2, 'the − button');
 
   // the test hill and back
-  await press('[data-act="test"]'); s = await state(); is(s.kind === 'test' && s.mode === 'drive', 'the test hill');
+  await press('[data-act="test"]'); await ready(); s = await state(); is(s.kind === 'test' && s.mode === 'drive', 'the test hill');
   await sleep(200); await press('#testBack'); is((await state()).screen === 'garage', 'and back to the garage');
 
   // the mouse and the keyboard on a desktop
@@ -132,7 +138,7 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, send,
   await click(...await at('[data-act="shop"]')); await sleep(80);
   await key('Enter', 'Enter'); await sleep(80);
   is(await ev(`!UI.hasDialog && Save.data.coins === 500`), 'Enter in the workshop closes it and buys nothing');
-  await key(' ', 'Space'); await sleep(120); is((await state()).mode === 'drive', 'Space starts, though the workshop button was clicked last');
+  await key(' ', 'Space'); await sleep(120); await ready(); is((await state()).mode === 'drive', 'Space starts, though the workshop button was clicked last');
   await key('Escape', 'Escape'); await sleep(80); is((await state()).mode === 'paused', 'Esc: the pause');
   await key('Escape', 'Escape'); await sleep(80); is((await state()).mode === 'drive', 'Esc: on');
   await key('r', 'KeyR'); await sleep(80); is((await state()).t < 0.5, 'R: again from the start');
@@ -145,6 +151,29 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, send,
   await shot('flow-result');
   await key('Enter', 'Enter'); await sleep(150); is(await ev(`UI.name === 'scout' && UI.arg === 'valley-2'`), 'Enter leads to delivery 2');
 
+  // the story: a region begins with Grandpa's letter, once; its last delivery leads to the map, where the villages wake up once
+  await ev(`Progress.list().slice(0, 5).forEach((d) => { Save.data.done[d.id] = { easy: { stars: [true, true, true], time: 40 } }; }); Progress.sync(); Flow.scout('forest-6'); 1`); await sleep(150);
+  is(await ev(`UI.hasDialog && !!document.querySelector('.letter')`), 'a new region begins with a letter');
+  await key('Enter', 'Enter'); await sleep(100); is(await ev(`!UI.hasDialog && UI.name === 'scout' && UI.arg === 'forest-6'`), 'then its first delivery');
+  await ev(`Flow.scout('forest-6'); 1`); is(await ev(`!UI.hasDialog`), 'the letter comes once');
+  await ev(`Flow.onward(Progress.get('valley-5'), Progress.get('forest-6')); 1`); await sleep(100);
+  is(await ev(`UI.name === 'map' && document.querySelectorAll('.village.fresh').length === 5`), 'after the last delivery of a region the map, five villages wake up');
+  await ev(`Flow.map(); 1`); is(await ev(`!document.querySelector('.village.fresh') && document.querySelectorAll('.village.on').length === 5`), 'they wake up once');
+
+  // the endless road: the same road, the record, the ghost of the best run, the next try at once
+  const far = await ev(`(() => { Flow.start('endless:valley'); const r = Flow.run; let k = 0; while (!r.over && k++ < 20 * 120) { Sim.step(r, Bot.drive(r)); if (k % 12 === 0) Flow.ctx.trace.push([r.car.body.x, r.car.body.y, r.car.body.a]); } const m = r.distance; if (!r.over) Sim.fail(r, 'energy'); return m; })()`);
+  await ready(); await sleep(1900);
+  is(await ev(`UI.hasDialog && Progress.record('valley') === ${Math.round(far)} && !!document.querySelector('#fFlags')`), 'the endless road writes down its record: ' + Math.round(far) + ' m');
+  await ev(`window.t0 = performance.now(); 1`); await key('Enter', 'Enter'); ms = 1e9;
+  for (let k = 0; k < 40; k++) { const r = await ev(`Flow.mode === 'drive' && Flow.run.t > 0 ? performance.now() - t0 : 0`); if (r) { ms = r; break; } await sleep(20); }
+  is(ms < 1000 && await ev(`Flow.ctx.best === ${Math.round(far)} && Flow.ctx.ghost.length > 20`), 'the next try starts in ' + Math.round(ms) + ' ms, with the ghost of the best one');
+
+  // the end of the story
+  await ev(`Flow.onward({ n: LAMP, id: 'summit-30', region: 'summit' }, null); 1`); await sleep(400);
+  is(await ev(`UI.name === 'ending'`), 'after the lamp the lighthouse');
+  for (let k = 0; k < 4; k++) { await key('Enter', 'Enter'); await sleep(250); }
+  is(await ev(`UI.name === 'map'`), 'four lines later the map');
+
   // broken saves
   for (const bad of ['{', '[]', '{"coins":"x","build":{"length":99,"engine":"rocket"},"done":{"valley-1":5},"parts":[7],"saved":[{"build":null}]}', '{"done":null,"seen":3,"upgrades":[9],"endless":{"valley":2}}']) {
     const r = await ev(`localStorage.setItem('hillCourier.v1', ${JSON.stringify(bad)}); Save.load(); Progress.sync(); Flow.map(); Flow.garage('valley-1'); JSON.stringify([Build.check(Garage.build, Save.data.parts), Save.data.coins, Save.data.parts])`);
@@ -155,7 +184,7 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, send,
   await click(...await at('[data-act="back"]')); await sleep(200);
   await ev(`Sound.set(false); 1`); is(await ev(`Save.data.sound === false`), 'the sound is off and saved');
   await ev(`Sound.set(true); Flow.start('valley-1'); Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); 1`);
-  await sleep(80); is((await state()).mode === 'paused', 'a hidden page pauses the drive');
+  await sleep(80); await ready(); is((await state()).mode === 'paused', 'a hidden page pauses the drive');
   const played = await ev(`(() => { try { Sound.names.forEach((n) => Sound.play(n, 0.6)); for (const e of ['petrol', 'diesel', 'electric', 'turbo']) Sound.engine(e, 0.5, 1); Sound.engine(null); return 'fine'; } catch (e) { return String(e); } })()`);
   is(played === 'fine', 'every sound plays without an error: ' + played);
 

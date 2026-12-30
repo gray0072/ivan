@@ -62,4 +62,4 @@ Starts with: petrol, small tank, plain wheels.
 Low gravity, no air: three deliveries (31–33) and the endless road.
 
 ## People
-- **Grandpa Otto**, the old postman: short letters, dry humour. **Greta**, the mechanic: the hints. **SkyDrop**, the drone: boasts, then apologises. One person per village writes the letters.
+- **Grandpa Otto**, the old postman: short letters, dry humour. **Greta**, the mechanic: the hints. **SkyDrop**, the drone: boasts, then apologises. One person per village writes the letters (`data/story.js`). The jokes that come back: Berta the baker once was the postwoman who rolled down Granny's hill, Agatha's biscuits, the chick called Parcel, Ole who sleeps, the fish, the bear and his fir tree, SkyDrop's 1204 lost parcels (they landed on the Moon) and the snail, Otto's letter to Selma.

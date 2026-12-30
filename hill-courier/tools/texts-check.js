@@ -14,7 +14,7 @@ const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 
 const box = { console };
 vm.createContext(box);
-const files = ['constants.js', 'data/parts.js', 'data/blueprints.js', 'data/cargo.js', 'data/regions.js', 'data/part-texts.js', 'data/story.js', 'data/lang-ru.js', 'data/lang-sv.js',
+const files = ['constants.js', 'data/parts.js', 'data/blueprints.js', 'data/cargo.js', 'data/regions.js', 'data/part-texts.js', 'data/story.js', 'data/hints.js', 'data/lang-ru.js', 'data/lang-sv.js',
   ...fs.readdirSync(path.join(root, 'data/tracks')).map((f) => 'data/tracks/' + f)];
 vm.runInContext(files.map(read).join('\n;\n') + `
 ;this.D = { REGIONS, PART_TEXT, CARGO_TEXT, SURFACE_TEXT, BLUEPRINT_TEXT, PAINT_SHOP, UPGRADE_TEXT, STORY, TRACKS, PARTS, CARGO, BLUEPRINTS, TEXT_RU, TEXT_SV };`, box);
@@ -22,16 +22,17 @@ const D = box.D, keys = new Map();
 const add = (s, where) => { if (typeof s === 'string' && s && !keys.has(s)) keys.set(s, where); };
 
 for (const r of D.REGIONS) { add(r.name, 'regions'); add(r.weatherText, 'regions'); }
-for (const [id, t] of [...Object.entries(D.PART_TEXT), ...Object.entries(D.UPGRADE_TEXT), ...Object.entries(D.BLUEPRINT_TEXT)]) for (const k of ['name', 'good', 'bad', 'hint']) add(t[k], 'part-texts ' + id);
+for (const [id, t] of [...Object.entries(D.PART_TEXT), ...Object.entries(D.UPGRADE_TEXT), ...Object.entries(D.BLUEPRINT_TEXT)]) for (const k of ['name', 'good', 'bad', 'line', 'riddle']) add(t[k], 'part-texts ' + id);
 for (const t of [D.CARGO_TEXT, D.SURFACE_TEXT]) for (const k in t) add(t[k], 'part-texts ' + k);
 D.PAINT_SHOP.forEach((p) => add(p.name, 'part-texts ' + p.id));
 const S = D.STORY;
 for (const [id, p] of Object.entries(S.people)) { add(p.name, 'story ' + id); add(p.role, 'story ' + id); }
-[S.intro, ...Object.values(S.letters)].forEach((l) => l.lines.forEach((t) => add(t, 'story letter')));
+[S.intro, ...Object.values(S.regions), ...Object.values(S.letters)].forEach((l) => l.lines.forEach((t) => add(t, 'story letter')));
 Object.values(S.before).forEach((b) => add(b.text, 'story before'));
 for (const [id, f] of Object.entries(S.fails)) { add(f.title, 'story fail ' + id); add(f.text, 'story fail ' + id); }
 for (const [id, l] of Object.entries(S.hints)) l.forEach((h) => add(h.text, 'story hint ' + id));
 Object.values(S.tips).forEach((t) => add(t, 'story tip'));
+S.ending.forEach((t) => add(t, 'story ending'));
 for (const r in D.TRACKS) D.TRACKS[r].deliveries.forEach((d) => add(d.name, d.id));
 
 // every part, cargo and shape of the sim has its words
@@ -40,6 +41,9 @@ const fail = (t) => { bad++; console.log(t); };
 for (const kind in D.PARTS) for (const id in D.PARTS[kind]) if (!D.PART_TEXT[id]) fail('no PART_TEXT for ' + id);
 for (const id in D.CARGO) if (!D.CARGO[id].extra && !D.CARGO_TEXT[id]) fail('no CARGO_TEXT for ' + id);
 for (const b of D.BLUEPRINTS) if (!D.BLUEPRINT_TEXT[b.id]) fail('no BLUEPRINT_TEXT for ' + b.id);
+// a letter and a word before it for every delivery of the plan, and everybody who writes is known
+for (let n = 1; n <= 33; n++) { if (!S.letters[n]) fail('no letter for No. ' + n); if (!S.before[n]) fail('no words before No. ' + n); }
+for (const l of [S.intro, ...Object.values(S.regions), ...Object.values(S.letters), ...Object.values(S.before)]) if (!S.people[l.who]) fail('nobody is called ' + l.who);
 
 // the literal texts of the code
 const re = /\btr\(\s*(['"`])((?:\\.|(?!\1).)*)\1/g, attr = /data-i18n-title="([^"]*)"/g;

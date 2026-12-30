@@ -80,26 +80,39 @@ const BuildsDialog = {
   }
 };
 
-// what a blueprint looks like in the album: a build that Build.shapeName() calls by this name
+// what a blueprint looks like in the album: a build that Build.shapeName() calls by this name; "Build this one" takes its shape
 const ALBUM_BUILDS = {
   dachshund: { length: 4, clearance: 1, wheelF: 1, wheelR: 1 }, grasshopper: { length: 2, clearance: 4, wheelF: 3, wheelR: 3 },
-  mosquito: { length: 1, clearance: 1, wheelF: 1, wheelR: 1, bed: 0 }, bull: { length: 4, clearance: 2, wheelF: 3, wheelR: 3, engine: 'diesel', energy: 'tankL', bed: 2 },
+  mosquito: { length: 1, clearance: 1, wheelF: 1, wheelR: 1, bed: 0 }, bull: { length: 4, clearance: 2, wheelF: 4, wheelR: 4, engine: 'diesel', energy: 'tankL', bed: 2 },
   giraffe: { length: 1, clearance: 4, wheelF: 2, wheelR: 2 }, kangaroo: { length: 2, clearance: 2, wheelF: 1, wheelR: 4 },
   mole: { length: 2, clearance: 0, wheelF: 0, wheelR: 0 }, chopper: { length: 4, clearance: 2, wheelF: 4, wheelR: 1 }
 };
 const AlbumDialog = {
   cls: 'wide',
-  builds() { return BLUEPRINTS.map((b) => Object.assign(Build.default(), ALBUM_BUILDS[b.id] || {})); },
-  html() {
-    const have = Save.data.album, secret = BLUEPRINTS.filter((b) => b.secret && !have.includes(b.id)).length;
+  builds() { return BLUEPRINTS.map((b) => (b.secret && !Save.data.album.includes(b.id) ? null : Object.assign(Build.default(), { paint: (Save.data.build || {}).paint || 'red' }, ALBUM_BUILDS[b.id] || {}))); },
+  // a: the shape that has just been found
+  html(a) {
+    const have = Save.data.album;
     const cards = BLUEPRINTS.map((b, i) => {
-      const t = BLUEPRINT_TEXT[b.id] || { name: b.id, hint: '' }, got = have.includes(b.id);
-      if (!got && b.secret) return '';
-      return '<div class="card print' + (got ? '' : ' unknown') + '"><div class="pic"><canvas data-pic="' + i + '"></canvas><b>' + (got ? esc(tr(t.name)) : '?') + '</b><small>' + esc(tr(t.hint)) + '</small></div></div>';
+      // found: its name, a joke, and a press takes its shape. Not found: a riddle; a secret one does not even show its shadow
+      const t = BLUEPRINT_TEXT[b.id], got = have.includes(b.id), pic = !got && b.secret ? '<i class="q">?</i>' : '<canvas data-pic="' + i + '"></canvas>';
+      if (!got) return '<div class="card print unknown"><div class="pic">' + pic + '<small>' + esc(tr(t.riddle)) + '</small></div></div>';
+      return '<div class="card print' + (a === b.id ? ' fresh' : '') + '"><button type="button" class="pic" data-act="take" data-arg="' + b.id + '" title="' + esc(tr('Build this one')) + '">' + pic + '<b>' + esc(tr(t.name)) + '</b><small>' + esc(tr(t.line)) + '</small></button></div>';
     }).join('');
     return '<div class="dlgTop"><h2>' + esc(tr('Album of shapes')) + ' <small>' + have.length + ' / ' + BLUEPRINTS.length + '</small></h2>' + UI.btn('close', tr('Close'), { def: true }) + '</div>' +
-      '<p class="grey">' + esc(tr('Deliver with a machine of a special shape, and its drawing lands here.')) + (secret ? ' ' + esc(trN(tr('And {n} shape is a secret.|And {n} shapes are secret.'), secret)) : '') + '</p><div class="cards album">' + cards + '</div>';
+      '<p class="grey">' + esc(tr('Deliver with a machine of a special shape, and its drawing lands here. Who can guess the riddles?')) + '</p><div class="cards album">' + cards + '</div>';
   },
   after(root) { paintPics(root, this.builds()); },
-  acts: {}
+  acts: {
+    // the shape goes to the garage: of the delivery in work there, else of the next one
+    take(id) {
+      const s = ALBUM_BUILDS[id], d = Progress.next() || Progress.list()[0], at = UI.name === 'garage' ? Garage.id : d.id;
+      UI.close();
+      if (UI.name !== 'garage') Flow.garage(at);
+      const shape = {}; for (const k of ['length', 'clearance', 'wheelF', 'wheelR', 'bed']) if (s[k] !== undefined) shape[k] = s[k];
+      for (const k of ['engine', 'energy']) if (s[k] && Progress.has(s.engine) && Progress.has(s.energy)) shape[k] = s[k];          // the bull is its weight
+      Garage.load(Object.assign({}, Garage.build, shape));
+      Sound.play('notch');
+    }
+  }
 };

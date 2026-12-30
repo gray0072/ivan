@@ -211,6 +211,7 @@ const UI = (() => {
 
   return {
     $, esc, define, show, dialog, close, closeAll, confirm, btn, difficulty, sounds, coins, stars, cargoIcons, time, say, toast, onKey, frame, refresh, resized,
+    press(act, a) { const l = dlg ? dlg.def : screens[name]; l.acts[act](a); },       // for the checks: an act without a finger
     get name() { return name; }, get arg() { return arg; }, get hasDialog() { return !!dlg; }, get dialogDef() { return dlg && dlg.def; }
   };
 })();

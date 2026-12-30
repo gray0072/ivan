@@ -2,7 +2,7 @@
 
 // Hill Courier — the controls of the driving: the arrow keys or A / D, Space the horn, ↑ / W / Shift the gadget, and on a
 // touch screen two big zones: the left lower part of the screen is the brake, the right one the gas, with round buttons for the
-// horn and the gadget above the gas. Every finger is followed by its own id, so gas and horn work together and a finger may slide
+// horn and the gadget above the brake. Every finger is followed by its own id, so gas and horn work together and a finger may slide
 // from one pedal to the other. game.js reads Input.read() for each step of the sim. Also: fullscreen on a phone.
 
 const isCoarsePointer = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);

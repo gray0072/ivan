@@ -1,10 +1,12 @@
 'use strict';
 
 // Hill Courier — the post office: a map that scrolls sideways, region after region, with a round button for every delivery (its
-// number, its best stars), the next one marked, and the endless road of a region. The region after the last open one is shown in
-// fog with what opens it; later ones are not shown at all (docs/game-ui.md, rule 3).
+// number, its best stars), the next one marked, and the endless road of a region with its record and the next flag. The villages wake
+// up with their deliveries (ui/map-art.js); one that was woken since the last look does it before one's eyes. The region after the last
+// open one is shown in fog with what opens it; later ones are not shown at all (docs/game-ui.md, rule 3).
 
 UI.define('map', (() => {
+  let goOn = 0;
   function node(d, r, i) {
     const [x, y] = r.nodes[i], open = Progress.isOpen(d), next = Progress.next(), isNext = next && next.id === d.id, done = Save.isDone(d.id);
     return '<div class="node' + (open ? '' : ' shut') + (isNext ? ' next' : '') + (done ? ' done' : '') + (d.event ? ' event' : '') + '" data-x="' + x + '" data-y="' + y + '">' +
@@ -14,13 +16,15 @@ UI.define('map', (() => {
   }
   function endless(r) {
     if (!Progress.endlessOpen(r.id)) return '';
-    const best = (Save.data.endless[r.id] || {})[Save.data.difficulty] || 0, [x, y] = r.endless;
+    const best = Progress.record(r.id), [x, y] = r.endless;
     return '<div class="node loop" data-x="' + x + '" data-y="' + y + '"><button type="button" data-act="endless" data-arg="' + r.id + '" aria-label="' + esc(tr('Endless road')) + '">' + Glyph.svg('endless', 34) + '</button>' +
-      '<b class="nodeName">' + esc(tr('Endless road')) + (best ? ' · ' + tr('{n} m', { n: Math.round(best) }) : '') + '</b></div>';
+      '<b class="nodeName">' + (best ? Glyph.svg('star', 16) + tr('{n} m', { n: best }) + '<i>' + Glyph.svg('flag', 16) + tr('{n} m', { n: Progress.nextFlag(best) }) + '</i>' : esc(tr('Endless road'))) + '</b></div>';
   }
   function region(r, open, before) {
     const list = Progress.inRegion(r.id);
-    let inner = MapArt.region(r) + '<h2 class="regName">' + esc(tr(r.name)) + '</h2>';
+    const state = (i) => (list[i] ? { n: list[i].n, on: Save.isDone(list[i].id), fresh: Save.isDone(list[i].id) && !Save.data.seen['map.' + list[i].n] } : null);
+    const got = list.reduce((n, d) => n + Save.bestStars(d.id).filter(Boolean).length, 0);
+    let inner = MapArt.region(r, state) + '<h2 class="regName">' + esc(tr(r.name)) + (open ? ' <small>' + Glyph.svg('star', 16) + got + ' / ' + list.length * 3 + '</small>' : '') + '</h2>';
     if (open) inner += list.slice(0, r.nodes.length).map((d, i) => node(d, r, i)).join('') + endless(r);
     else inner += '<div class="fog"><p>' + Glyph.svg('lock', 26) + ' ' + esc(before && list.length ? tr('First deliver No. {n}, "{name}"', { n: before.n, name: tr(before.name) }) : tr('The road there is still being cleared of stones.')) + '</p></div>';
     return '<section class="region" data-region="' + r.id + '">' + inner + '</section>';
@@ -37,8 +41,14 @@ UI.define('map', (() => {
       sec.style.setProperty('--sky0', r.sky[0]); sec.style.setProperty('--sky1', r.sky[1]); sec.style.setProperty('--top', top + 'px');
       sec.querySelectorAll('.node').forEach((n) => { n.style.left = n.dataset.x * s + 'px'; n.style.top = top + n.dataset.y * s + 'px'; });
     });
-    const mark = box.querySelector('.node.next') || [...box.querySelectorAll('.node.done')].pop();
-    if (mark) box.scrollLeft = mark.parentNode.offsetLeft + mark.offsetLeft - box.clientWidth / 2;
+    const fresh = box.querySelector('.village.fresh');
+    const mark = box.querySelector('.node.next') || [...box.querySelectorAll('.node.done')].pop(), to = mark ? mark.parentNode.offsetLeft + mark.offsetLeft - box.clientWidth / 2 : 0;
+    clearTimeout(goOn);
+    if (fresh) {                                                      // first the woken villages, then on to the next delivery, unless a finger is quicker
+      const q = fresh.closest('.region'), r = REGIONS.find((x) => x.id === q.dataset.region), i = Progress.inRegion(r.id).findIndex((d) => d.n === +fresh.dataset.n);
+      box.scrollLeft = q.offsetLeft + r.nodes[i][0] * s - box.clientWidth * 0.36;
+      goOn = setTimeout(() => { if (box.isConnected && !UI.hasDialog) box.scrollTo({ left: to, behavior: 'smooth' }); }, 2800);
+    } else box.scrollLeft = to;
   }
 
   return {
@@ -60,9 +70,13 @@ UI.define('map', (() => {
     },
     after(root) {
       place(root);
+      // the woken villages are seen once
+      const woken = [...root.querySelectorAll('.village.fresh')];
+      if (woken.length) { woken.forEach((v) => { Save.data.seen['map.' + v.dataset.n] = true; }); Save.write(); Sound.play('gift'); }
       // the wheel of a mouse and a drag scroll the map sideways
       const box = root.querySelector('.mapScroll');
       box.addEventListener('wheel', (e) => { if (!e.deltaX) { box.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+      for (const ev of ['pointerdown', 'wheel']) box.addEventListener(ev, () => clearTimeout(goOn), { passive: true });
       let from = null;
       box.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') from = { x: e.clientX, s: box.scrollLeft }; });
       box.addEventListener('pointermove', (e) => { if (from) box.scrollLeft = from.s - (e.clientX - from.x); });

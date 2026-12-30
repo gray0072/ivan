@@ -8,24 +8,28 @@ The page is one canvas `#game` (the drive, painted by `render/`), the driving ro
 
 ## The flow (`game.js`, `Flow`)
 
-title → post office (map) → scouting → garage → drive → result → scouting of the next delivery.
+title → post office (map) → scouting → garage → drive → result → scouting of the next delivery. After the last delivery of a region the map comes in between: its villages wake up there, then the map goes on to the next delivery by itself. After No. 30 the ending comes (`LAMP` in `game.js`).
 
 - **The first start is shorter:** Play → Grandpa's letter → delivery 1 drives at once. The pedals explain themselves on an easy road; scouting and the garage come with delivery 2, when there is a reason to shape the machine.
 - **Behind the start** ends with the card "The post is over there!" (`wrongWay`): it explains the two pedals and is no failure of the machine.
 - **After a failure:** 0.75 s of the crash in slow motion, then the card. "Try again" (Enter, R) drives from the last mailbox, or from the start when there was none, on Hard always, and after a change of the level. "Garage" (G) and then "Start" are two presses. R or Enter during the slow motion skips the card.
 - **The test hill** (`data/test-hill.js`) starts and ends with one press; a failure there is only a new start.
-- **The endless road** of a region opens after its first two deliveries; it goes through the garage too, with two crates.
+- **A new region** begins with Grandpa's letter over the scouting, once (`seen['region.<id>']`).
+- **The first start of a road** paints its pictures (`Render.prepare`, 0.2–1.3 s on a work computer, more on a phone). The curtain (`#curtain`, `Flow.mode === 'load'`) is on the screen before that begins; only transforms move on it, so its wheels turn while the page is busy. A road that was painted last starts at once: the next try takes under 0.2 s.
+- **The endless road** of a region opens after its first two deliveries; it goes through the garage too, with two crates. It is the same road at every start: it can be learned, the record means something, and the ghost of the best run drives along. Flags stand on it (`FLAGS` in `data/regions.js`, 100 m apart at first, later 500 m). The next flag, the record (a star) and the ghost are on the bar at the top while driving; the card at the end names what is nearest: the record or the next flag.
 
 | Screen | File | Notes |
 |---|---|---|
 | Title | `ui/menu.js` | the bot drives delivery 1 behind it, pushed to the right (`html.titled`); level, language, sound and music |
-| Letters | `ui/menu.js` | `showLetter(letter, label, then)`; the words are in `data/story.js` |
-| Post office | `ui/map.js`, `ui/map-art.js`, `data/regions.js` | scrolls sideways; the next delivery pulses; one closed region in fog says what opens it, later ones are not shown |
+| Letters | `ui/menu.js`, `ui/faces.js`, `ui/stamps.js` | `showLetter(letter, label, then)`; the words are in `data/story.js`. The stamp shows what the village got |
+| Post office | `ui/map.js`, `ui/map-art.js`, `data/regions.js` | scrolls sideways; the next delivery pulses; one closed region in fog says what opens it, later ones are not shown. A village sleeps (blue walls, dark windows) until its delivery; then it has light, smoke and the picture of its stamp: a bakery, a bridge, a workshop. The endless road shows the record and the next flag |
 | Scouting | `ui/scout.js` | the profile (`Render.profile`), cargo, surfaces, weather, the time for the star, one line of a person. Never the answer |
 | Garage | `ui/garage.js` | below |
-| Workshop, my machines, album | `ui/workshop.js` | upgrades and paint for coins (a yellow dot on its button in the garage when an upgrade can be bought); 12 saved machines; the named shapes, secret ones only counted |
+| Workshop, my machines, album | `ui/workshop.js` | upgrades and paint for coins (a yellow dot on its button in the garage when an upgrade can be bought); 12 saved machines; the named shapes: found ones with a name and a joke (a press builds the shape), the others as a riddle, four with their shadow, four secret ones with a question mark. When the machine in the garage takes a shape that is still a riddle, one line says so, once |
 | Drive | `ui/hud.js`, `core/input.js` | below |
 | Failure, result, pause | `ui/result.js` | a joke, the cause, the place, a hint; "Only N m were left!" under 45 m, else "N m farther than before!". After the first somersault out of a flight two pictures of the pedals in the air stand in place of the road (`seen['tip.air']`). Three stars one by one with the reason of each missing one |
+
+| Ending | `ui/ending.js` | four small pictures with one line each, from `STORY.ending`: the light runs down the mountain, buns in the valley, tea on the bench, the Moon that blinks. The letter of No. 30 opens it again |
 
 ## The garage
 
@@ -40,8 +44,8 @@ title → post office (map) → scouting → garage → drive → result → sco
 
 ## The drive
 
-- The HUD is one row of 44 px at the top. At the first start the gas pedal calls with a hand; near a cow the horn does, with one line the first time (`seen['tip.cow']`). Heat shows from 40 %. The strip in the middle is the road with the machine, the mailboxes, the ghost and the last failure.
-- **Touch:** the left half of the screen below the row is the brake, the right half the gas; the pictures of the pedals only show it. Horn and gadget are round buttons above the gas. Each finger is followed by its id and may slide from one pedal to the other.
+- The HUD is one row of 44 px at the top. At the first start the gas pedal calls with a hand; near a cow the horn does, with one line the first time (`seen['tip.cow']`). Heat shows from 40 %. The strip in the middle is the road with a mark for SkyDrop in the race and for the front that chases (rocks, snow, lava), the machine, the mailboxes, the ghost and the last failure.
+- **Touch:** the left half of the screen below the row is the brake, the right half the gas; the pictures of the pedals only show it. Horn and gadget are round buttons above the brake: the road ahead comes from the right, and the right thumb stays on the gas while the left one honks at a cow. After the first delivery the pedals are paler, so that the dangers are seen through them. Each finger is followed by its id and may slide from one pedal to the other.
 - The coins on the road fly to the counter as they are worth: 5 at the first drive, 2 on a road that is delivered already and on the endless one.
 - In portrait a line asks to turn the phone; the game goes on without it.
 
@@ -51,7 +55,7 @@ title → post office (map) → scouting → garage → drive → result → sco
 
 ## The save
 
-`core/save.js` checks every field on its own; a machine from the save goes through `Build.fix` before it is used. In addition to the contract: `music`, `openTo` (the cheat Alt+1…7), `seen` keys `intro`, `pull`, `tip.*`, `new.<part>`.
+`core/save.js` checks every field on its own; a machine from the save goes through `Build.fix` before it is used. In addition to the contract: `music`, `openTo` (the cheat Alt+1…7), the `seen` keys (contracts.md, Save).
 
 ## Coins
 
@@ -60,7 +64,7 @@ title → post office (map) → scouting → garage → drive → result → sco
 ## Adding things
 
 - A delivery: its track in `data/tracks/`, its place comes from `data/regions.js`; its line and its letter by number in `data/story.js`.
-- A cause of failure: `STORY.fails` and `STORY.hints`. The game makes three of its own from what the sim says (`Flow.failed`): `wrongWay` (behind the start), `cargoBroken` (a `cargo` failure with every piece still aboard) and the hints `air` / `airFront` (it turned over in a flight). A part: `PART_TEXT` and a small drawing in `ui/glyphs.js`.
+- A cause of failure: `STORY.fails` and `STORY.hints` in `data/hints.js`. The game makes four of its own from what the sim says (`Flow.failed`): `wrongWay` (behind the start), `wall` (it tipped over within 4 s of standing up against a wall), `cargoBroken` (a `cargo` failure with every piece still aboard) and the hints `air` / `airFront` (it turned over in a flight). A part: `PART_TEXT` and a small drawing in `ui/glyphs.js`.
 - Every text in both tables; `tools/texts-check.js` finds missing and spare keys, also those of the data.
 
 ## Checks
@@ -71,7 +75,9 @@ title → post office (map) → scouting → garage → drive → result → sco
 | `node hill-courier/tools/gauges-check.js` | the climb and the range of the garage against drives of random machines in the sim, measured and estimated |
 | `node hill-courier/tools/coins-check.js` | after which delivery each upgrade can be bought |
 | `node hill-courier/tools/child-check.js` | no pass or fail: how many tries a late and learning hand needs at each delivery, where and why it fails, which stars it gets (`--diff --build --only --max`). `balance.js` says what a shape can do, this one what a first meeting is like |
-| `tools/shots.js` (steps for `tools/cdp.js`) | every screen on 873 × 393, 393 × 873, 1366 × 768: cut texts, overlaps, buttons under 40 px |
+| `tools/shots.js` (steps for `tools/cdp.js`) | every screen on 873 × 393, 393 × 873, 1366 × 768: cut texts, overlaps, buttons under 40 px; every letter beside a new part and in its dialog |
+| `node hill-courier/tools/endless-check.js` | the endless road of each region driven by the bot with several shapes: nobody ends at once, another shape comes farther; `--find 30` looks for good seeds |
+| `tools/play.js` (steps for `tools/cdp.js`) | no pass or fail: a delivery played on the page with real touches by a hand like a child's; a picture 1.2 s before every danger and of every failure card, and a diary of the tries |
 | `tools/flow-check.js` (steps for `tools/cdp.js`) | the way through the game with real touches, mouse and keys; the speed of a new try; broken saves |
 
 `GAME=<url>` lets both run on another copy of the page.

@@ -35,17 +35,19 @@ function DIFF_TEXT() {
 // { who, lines } as a letter with an air mail border; then() runs when it is closed
 const LetterDialog = {
   cls: 'letterDlg',
-  html(a) { return letterHtml(a.letter) + '<div class="row end">' + UI.btn('ok', a.label || tr('Close'), { cls: 'go', def: true }) + '</div>'; },
+  html(a) { return letterHtml(a.letter, a.n) + '<div class="row end">' + UI.btn('ok', a.label || tr('Close'), { cls: 'go', def: true }) + '</div>'; },
   after() { Sound.play('paper'); },
   acts: { ok() { const a = UI.letterArg; UI.close(); if (a && a.then) a.then(); }, close: false },
   key(e) { if (e.code === 'Escape') { LetterDialog.acts.ok(); return true; } return false; }
 };
-function letterHtml(l) {
+// n: the number of its delivery, for the stamp
+function letterHtml(l, n) {
   const p = STORY.people[l.who];
-  return '<div class="letter"><div class="stamp">' + Faces.svg(l.who, 64) + '</div>' + l.lines.map((t, i) => '<p' + (i ? '' : ' class="hello"') + '>' + esc(tr(t)) + '</p>').join('') +
+  return '<div class="letter"><div class="stamp">' + (n ? Stamps.svg(n, 62) : '') + Faces.svg(l.who, n ? 52 : 64) + '</div>' + l.lines.map((t, i) => '<p' + (i ? '' : ' class="hello"') + '>' + esc(tr(t)) + '</p>').join('') +
     '<p class="sign">' + esc(tr(p.name)) + ', ' + esc(tr(p.role)) + '</p></div>';
 }
 function showLetter(letter, label, then) {
-  UI.letterArg = { letter, label, then };
+  const n = Object.keys(STORY.letters).find((k) => STORY.letters[k] === letter);
+  UI.letterArg = { letter, label, then, n: n && +n };
   UI.dialog(LetterDialog, UI.letterArg);
 }

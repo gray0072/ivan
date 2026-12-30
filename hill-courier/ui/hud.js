@@ -7,11 +7,11 @@
 
 const HUD = (() => {
   const $ = (id) => document.getElementById(id);
-  let on = false, C = null, last = {}, cargo = [], back = null, msgT = 0, tipT = 0, tipName = null;
+  let on = false, C = null, last = {}, cargo = [], back = null, msgT = 0, tipT = 0, tipName = null, flag = 0, beaten = false;
 
   // c: { id, kind: 'delivery' | 'endless' | 'test', track, star (s), ghost }
   function start(run, c) {
-    C = c; on = true; last = {}; back = null; tipName = null;
+    C = c; on = true; last = {}; back = null; tipName = null; flag = Progress.nextFlag(0); beaten = false;
     $('hud').hidden = false;
     $('hud').className = 'k-' + c.kind;
     $('hudCargo').innerHTML = run.cargo.map((q) => '<span class="hc" title="' + esc(tr(CARGO_TEXT[q.kind] || q.kind)) + '">' + (q.kind === 'spare' ? Pic.part(run.build.spare, 26) : Pic.cargo(q.kind, 26)) + '<i></i></span>').join('');
@@ -27,8 +27,10 @@ const HUD = (() => {
     if (run.build.gadget) $('padGadget').innerHTML = Glyph.svg(run.build.gadget, 34);
     $('testBack').hidden = c.kind !== 'test';
     $('testBack').innerHTML = Glyph.svg('wrench', 22) + '<span>' + esc(tr('Back to the garage')) + '</span>';
+    $('hudTimeBox').classList.remove('late');
     message(null); tip(null);
     // the very first start: the gas pedal calls until it is pressed
+    $('hud').classList.toggle('known', Object.keys(Save.data.done).length > 0);
     $('hud').classList.toggle('teach', c.kind === 'delivery' && !Save.data.seen['tip.pedals']);
     if (!Save.data.seen['tip.pedals']) $('padGas').innerHTML += '<span class="hand">' + Glyph.svg('hand', 58) + '</span>';
     askTurn();
@@ -50,7 +52,18 @@ const HUD = (() => {
     ctx.clearRect(0, 0, w, h);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(back.cv, 0, 0); ctx.restore();
     const g = C.ghost && C.ghost[Math.min(C.ghost.length - 1, Math.floor(run.t * 10))];
-    Strip.over(ctx, box, C.track, { car: run.car.body.x, ghost: g ? g[0] : null, fail: C.failX });
+    const e = run.event, chase = e && e.type !== 'collapse' && (e.state === 'on' || e.type === 'race') && isFinite(e.x) ? { type: e.type, x: e.x } : null;
+    Strip.over(ctx, box, C.track, { car: run.car.body.x, ghost: g ? g[0] : null, fail: C.failX, chase });
+  }
+
+  // the endless road: the stretch between two flags with the record on it, and the moment when one of them is passed
+  function goals(run) {
+    const { ctx, w, h } = fitCanvas($('hudStrip')), m = Math.max(0, run.distance), g = C.ghost && C.ghost[Math.min(C.ghost.length - 1, Math.floor(run.t * 10))];
+    ctx.clearRect(0, 0, w, h);
+    Strip.flags(ctx, { x: 4, y: 0, w: w - 8, h }, { m, best: C.best, ghost: g ? g[0] - C.track.startX : null });
+    if (run.over) return;
+    if (!beaten && C.best >= 50 && m > C.best) { beaten = true; message(tr('A new record!'), 'record', 2.6); Sound.play('win'); while (flag <= m) flag = Progress.nextFlag(m); return; }
+    if (m >= flag) { const at = flag; flag = Progress.nextFlag(m); message(tr('{n} m! Next flag: {m} m', { n: at, m: flag }), 'good', 2.2); Sound.play('mailbox'); }
   }
 
   let stripT = 0;
@@ -80,8 +93,8 @@ const HUD = (() => {
       put('hudTime', 'time', UI.time(run.t) + ' / ' + UI.time(C.star));
       const late = run.t > C.star;
       if (last.late !== late) { last.late = late; $('hudTimeBox').classList.toggle('late', late); }
-    } else if (C.kind === 'endless') put('hudTime', 'time', tr('{n} m', { n: Math.max(0, Math.round(run.distance)) }) + (C.best ? ' / ' + Math.round(C.best) : ''));
-    if ((stripT -= dt) <= 0) { stripT = 0.1; if (C.kind !== 'endless') strip(run); }
+    } else if (C.kind === 'endless') put('hudTime', 'time', tr('{n} m', { n: Math.max(0, Math.round(run.distance)) }));
+    if ((stripT -= dt) <= 0) { stripT = 0.1; if (C.kind === 'endless') goals(run); else strip(run); }
     if ((cowT -= dt) <= 0) { cowT = 0.2; cows(run); }
     if (msgT > 0 && (msgT -= dt) <= 0) message(null);
     if (tipT > 0 && (tipT -= dt) <= 0) tip(null);

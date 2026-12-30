@@ -4,20 +4,24 @@
 // the result of a delivery (three stars one after another with the reason of every missing one, the letter, a new part with "Try
 // it", the coins). Also the card of the endless road and the pause. The game canvas with the last moment stays behind them.
 
-// what a failure is called; an unknown cause gets the general one
-function failText(cause) { return STORY.fails[cause] || STORY.fails.weak; }
-function hintFor(cause, build) {
-  const list = STORY.hints[cause] || STORY.hints.weak;
-  const h = list.find((x) => x.when(build)) || list[list.length - 1];
-  return tr(h.text);
+// what a failure is called: with the words of its event, its cargo or its region when there are any; an unknown cause gets the general
+// one. q: Flow.about(delivery)
+function failText(cause, q) {
+  const f = STORY.fails, one = q && q.cargo.every((k) => k === q.cargo[0]) ? q.cargo[0] : '';
+  return (q && (cause === 'event' ? f['event.' + q.event] : f[cause + '.' + one] || f[cause + '.' + q.region])) || f[cause] || f.weak;
+}
+// the hint number k (0, 1, 2 …) for a cause: all that fit the machine in turn, so that Greta does not repeat herself
+function hintFor(cause, build, q, k = 0) {
+  const list = (STORY.hints[cause] || STORY.hints.weak).filter((h) => h.when(build, q));
+  return tr(list[k % list.length].text);
 }
 
 const FailDialog = {
   cls: 'fail', sudden: true,           // it comes while the fingers are on the pedals: UI ignores them for a moment
   // a: { id, track, cause, x, hint: text | null, air: the pedals in a flight, left | farther (m): what makes one try again, mailbox, distance, kind, best, record }
   html(a) {
-    const f = failText(a.cause), far = Math.max(0, Math.round(a.distance));
-    const place = a.kind === 'endless' ? '<p class="far"><b>' + tr('{n} m', { n: far }) + '</b> ' + (a.record ? '<span class="new">' + esc(tr('a new record!')) + '</span>' : a.best ? esc(tr('The record: {n} m', { n: Math.round(a.best) })) : '') + '</p>'
+    const f = failText(a.cause, a.about), far = Math.max(0, Math.round(a.distance));
+    const place = a.kind === 'endless' ? '<p class="far"><b>' + tr('{n} m', { n: far }) + '</b> ' + (a.record ? '<span class="new">' + esc(tr('a new record!')) + '</span>' : a.best ? esc(tr('The record: {n} m', { n: Math.round(a.best) })) : '') + '<span class="goal">' + esc(this.goal(a, far)) + '</span></p><canvas id="fFlags"></canvas>'
       // the pictures of the pedals in the air take the place of the road: the card has to fit a phone
       : a.air ? '<p class="airTip"><span>' + Glyph.svg('gas', 38) + Glyph.svg('noseUp', 46) + '</span><span>' + Glyph.svg('brake', 38) + Glyph.svg('noseDown', 46) + '</span></p>' : '<canvas id="fStrip"></canvas>';
     return '<h2>' + esc(tr(f.title)) + '</h2><p class="why">' + esc(tr(f.text)) + (a.kind === 'delivery' ? ' <small>' + esc(tr('{n} m of {all} m', { n: far, all: Math.round(a.track.finishX - a.track.startX) })) + '</small>' : '') +
@@ -26,7 +30,14 @@ const FailDialog = {
       '<div class="row">' + UI.btn('again', a.mailbox ? tr('Try again from the mailbox') : tr('Try again'), { cls: 'go big', def: true }) + UI.btn('garage', tr('Garage'), { glyph: 'wrench', cls: 'big' }) + '</div>' +
       '<div class="row low">' + (a.mailbox ? UI.btn('restart', tr('From the start'), { cls: 'plain' }) : '') + UI.btn('map', tr('Map'), { cls: 'plain' }) + '<span class="grow"></span>' + UI.difficulty() + '</div>';
   },
+  // what is nearest: the record, the flag
+  goal(a, far) {
+    const flag = Progress.nextFlag(far), rec = a.best - far;
+    return !a.record && rec > 0 && rec <= 60 ? tr('Only {n} m to the record!', { n: rec }) : flag - far <= 40 ? tr('Only {n} m to the flag!', { n: flag - far }) : tr('Next flag: {n} m', { n: flag });
+  },
   after(root, a) {
+    const fl = root.querySelector('#fFlags');
+    if (fl) { const { ctx, w, h } = fitCanvas(fl); Strip.flags(ctx, { x: 6, y: 0, w: w - 12, h: h - 5 }, { m: Math.max(0, a.distance), best: a.best }); }
     const cv = root.querySelector('#fStrip');
     if (!cv) return;
     const { ctx, w, h } = fitCanvas(cv);
@@ -61,12 +72,12 @@ UI.define('result', (() => {
       return '<div class="resBody"><section class="resLeft"><h1>' + esc(tr('The post has arrived!')) + '</h1>' +
         '<div class="bigStars">' + list.map(([ok]) => '<span class="' + (ok ? 'got' : 'no') + '">' + Glyph.svg('starOff', 64) + (ok ? '<i>' + Glyph.svg('star', 64) + '</i>' : '') + '</span>').join('') + '</div>' +
         '<ul class="why">' + list.map(([ok, t]) => '<li class="' + (ok ? 'ok' : 'miss') + '">' + esc(t) + '</li>').join('') + '</ul>' +
-        '<p class="gain">' + UI.coins('+' + a.coins) + (a.again && !a.cheated ? '<small class="grey">' + esc(tr('a known road pays less')) + '</small>' : '') + (g.record && !g.first ? '<span class="new">' + esc(tr('your best time')) + '</span>' : '') + (g.shape ? '<span class="new">' + esc(tr('A shape for the album: {name}', { name: tr(BLUEPRINT_TEXT[g.shape].name) })) + '</span>' : '') + (a.cheated ? '<span class="new">' + esc(tr('a cheated run: nothing is written down')) + '</span>' : '') + '</p>' +
-        '</section><section class="resRight">' + (letter ? letterHtml(letter) : '') +
+        '<p class="gain">' + UI.coins('+' + a.coins) + (a.again && !a.cheated ? '<small class="grey">' + esc(tr('a known road pays less')) + '</small>' : '') + (g.record && !g.first ? '<span class="new">' + esc(tr('your best time')) + '</span>' : '') + (g.shape ? '<button type="button" class="found" data-act="album">' + Glyph.svg('book', 24) + esc(tr('A shape for the album: {name}', { name: tr(BLUEPRINT_TEXT[g.shape].name) })) + '</button>' : '') + (a.cheated ? '<span class="new">' + esc(tr('a cheated run: nothing is written down')) + '</span>' : '') + '</p>' +
+        '</section><section class="resRight">' + (letter ? letterHtml(letter, a.d.n) : '') +
         (part ? '<div class="gift">' + Pic.part(part, 48) + '<div><small>' + esc(tr('New part')) + '</small><b>' + esc(tr(PART_TEXT[part].name)) + '</b><em class="good">+ ' + esc(tr(PART_TEXT[part].good)) + '</em></div>' + UI.btn('try', tr('Try it'), { arg: part, cls: 'blue' }) + '</div>' : '') +
         '</section></div>' +
         '<footer class="acts">' + UI.btn('again', tr('Again'), { glyph: 'go' }) + UI.btn('garage', tr('Garage'), { glyph: 'wrench' }) + UI.difficulty() + '<span class="grow"></span>' +
-        UI.btn('next', a.next ? tr('Next delivery') : tr('To the map'), { cls: 'go', def: true, glyph: 'mail' }) + '</footer>';
+        UI.btn('next', a.d.n === LAMP ? tr('To the lighthouse') : a.next && !Progress.isLast(a.d) ? tr('Next delivery') : tr('To the map'), { cls: 'go', def: true, glyph: 'mail' }) + '</footer>';
     },
     after(root, a) {
       timers.forEach(clearTimeout); timers = [];
@@ -80,7 +91,8 @@ UI.define('result', (() => {
     },
     leave() { timers.forEach(clearTimeout); timers = []; },
     acts: {
-      next() { const n = UI.arg.next; if (n) Flow.scout(n.id); else Flow.map(); },
+      next() { Flow.onward(UI.arg.d, UI.arg.next); },
+      album() { UI.dialog(AlbumDialog, UI.arg.gain.shape); },
       again() { Flow.restart(); },
       garage() { Flow.toGarage(); },
       try(p) { Flow.tryPart(p); }

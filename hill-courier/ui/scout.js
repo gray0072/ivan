@@ -11,7 +11,7 @@ UI.define('scout', {
     const mats = surfaces(t, d);
     return '<header class="bar">' + UI.btn('back', '', { glyph: 'map', title: tr('To the map') }) + '<h1><small>' + d.n + '</small> ' + esc(tr(d.name)) + '</h1><span class="grow"></span>' +
       UI.stars(Save.stars(id), 24) + '</header>' +
-      '<div class="scoutBody"><div class="view"><canvas id="sCanvas"></canvas>' + (last ? '<p class="lastFail">' + Glyph.svg('none', 16) + esc(tr('Last time')) + ': ' + esc(tr(failText(last.cause).text)) + '</p>' : '') + '</div>' +
+      '<div class="scoutBody"><div class="view"><canvas id="sCanvas"></canvas>' + (last ? '<p class="lastFail">' + Glyph.svg('none', 16) + esc(tr('Last time')) + ': ' + esc(tr(failText(last.cause, Flow.about(d)).text)) + '</p>' : '') + '</div>' +
       '<div class="facts">' +
       '<div class="fact"><small>' + esc(tr('Cargo')) + '</small><div>' + UI.cargoIcons([...new Set(d.cargo)], 32) + '</div><b>' + esc(cargoText(d.cargo)) + '</b></div>' +
       '<div class="fact"><small>' + esc(tr('Road')) + '</small><div>' + mats.map((m) => '<span class="cg" title="' + esc(tr(SURFACE_TEXT[m] || m)) + '">' + Glyph.svg(m, 32) + '</span>').join('') + '</div><b>' + esc(tr('{n} m', { n: Math.round((t.finishX - t.startX) / 10) * 10 })) + '</b></div>' +
@@ -33,7 +33,7 @@ UI.define('scout', {
     back() { Flow.map(); },
     garage() { Flow.garage(UI.arg); },
     go() { Flow.start(UI.arg); },
-    letter() { showLetter(STORY.letters[Progress.get(UI.arg).n]); }
+    letter() { const n = Progress.get(UI.arg).n; if (n === LAMP) showLetter(STORY.letters[n], tr('To the lighthouse'), () => UI.show('ending')); else showLetter(STORY.letters[n]); }
   },
   key(e) { if (e.code === 'Escape') { Flow.map(); return true; } return false; },
   resize() { this.paint(UI.arg); }

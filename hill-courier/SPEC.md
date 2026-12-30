@@ -112,7 +112,7 @@ Measured by the bot (`tools/balance.js`), not guessed. **Pass share** = the shar
 ## Controls
 
 - Gas: → or D. Brake and reverse: ← or A. In the air they tilt the machine. Horn: Space. Gadget: ↑, W or Shift. Restart: R. Pause: Esc or P.
-- Touch: the brake pedal at the left bottom, the gas pedal at the right bottom, the horn and the gadget above the gas. Two pedals instead of the repo's joystick, because the game has one direction.
+- Touch: the brake pedal at the left bottom, the gas pedal at the right bottom, the horn and the gadget above the brake (the road ahead comes from the right). Two pedals instead of the repo's joystick, because the game has one direction.
 
 ## Cheats (keyboard only, marks the run or the save as cheated)
 

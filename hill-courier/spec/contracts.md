@@ -71,7 +71,13 @@ Bot.drive(run)        // input for this step: a fair driver (looks ahead some me
 
 ## Save (`core/save.js`, key `hillCourier.v1`)
 
-`{ v:1, coins, difficulty, sound, lang, build, builds:{deliveryId:build}, saved:[{name,build}], done:{ deliveryId:{ easy:{stars:[b,b,b],time}, medium:…, hard:… } }, fails:{id:n}, parts:[…], upgrades:{engine,grip,suspension,energy}, paints, album:[ids], parcels:[ids], endless:{region:{easy,medium,hard}}, seen:{}, cheated, music /* the music has its own switch */, openTo /* the cheat Alt+1…7: deliveries up to this number are open */ }`. Ghosts: `hillCourier.ghost.<id>.<difficulty>` (positions at 10 Hz, rounded).
+`{ v:1, coins, difficulty, sound, lang, build, builds:{deliveryId:build}, saved:[{name,build}], done:{ deliveryId:{ easy:{stars:[b,b,b],time}, medium:…, hard:… } }, fails:{id:n}, parts:[…], upgrades:{engine,grip,suspension,energy}, paints, album:[ids], parcels:[ids], endless:{region:{easy,medium,hard}}, seen:{}, cheated, music /* the music has its own switch */, openTo /* the cheat Alt+1…7: deliveries up to this number are open */ }`. Ghosts: `hillCourier.ghost.<id>.<difficulty>` (positions at 10 Hz, rounded); of an endless road `hillCourier.ghost.endless-<region>.<difficulty>` = `{ road, build, points }`: `road` is the hash of its first 600 m, a ghost of another road is not shown. `seen` keys: `intro`, `pull`, `tip.*`, `new.<part>`, `region.<id>` (Grandpa's letter of the region was read), `map.<n>` (the village of delivery n woke before the player's eyes).
+
+## Story (`data/story.js`, `data/hints.js`)
+
+`STORY.people[id] = { name, role, color }` (each has a portrait in `ui/faces.js`), `STORY.intro`, `STORY.regions[region]`, `STORY.letters[n]` = `{ who, lines }` (the first line is the greeting), `STORY.before[n] = { who, text }`, `STORY.ending` (four lines), `STORY.tips`. `data/hints.js` adds `STORY.fails` (`cause`, or `cause.<event | cargo | region>` for an own text) and `STORY.hints[cause] = [{ when(build, q), text }]` with `q = { region, event, cargo: [kinds], has(part) }`; those that fit come one after another. A new delivery needs its number in `letters` and `before` and a picture in `ui/stamps.js`; `tools/texts-check.js` asks for the words of 1–33.
+
+Endless roads: `REGIONS[].seed` (`data/regions.js`) makes the road of a region the same at every start; `tools/endless-check.js` drives it with several shapes and finds good seeds. After a change of a region's `endless` pieces run it again.
 
 ## Render
 

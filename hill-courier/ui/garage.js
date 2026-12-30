@@ -88,6 +88,14 @@ const Garage = (() => {
     keep();
     update();
   }
+  // a shape that is still a riddle in the album says so once: found by trying shapes, not by luck
+  const told = new Set();
+  function resembles() {
+    const id = Build.shapeName(G.build);
+    if (!id || told.has(id) || Save.data.album.includes(id)) return;
+    told.add(id); Sound.play('star', 1);
+    UI.toast(tr('Somebody from the album looks like that … Deliver with it!'), 'album');
+  }
   // the tip about the handles is gone after the first change
   function shaped() {
     Save.data.seen.pull = true;
@@ -107,7 +115,7 @@ const Garage = (() => {
       v += d;
       if (v < 0 || v >= n) { Sound.play('refuse'); return; }
       const p = plan(item, v);
-      if (p.build) { Sound.play('tick'); shaped(); change(p.build); if (p.note) UI.toast(p.note); return; }
+      if (p.build) { Sound.play('tick'); shaped(); change(p.build); if (p.note) UI.toast(p.note); resembles(); return; }
       UI.toast(WHY[p.why]());
     }
     Sound.play('refuse');
@@ -125,6 +133,7 @@ const Garage = (() => {
     b = legal(b);
     Sound.play('notch');
     change(b);
+    resembles();
   }
 
   // ---------- the drawing ----------
@@ -333,9 +342,10 @@ const Garage = (() => {
   }
   function strip() {
     const cv = document.getElementById('gStrip'), t = Flow.track(G.id);
-    if (!cv || !t) return;
+    if (!cv) return;
     const { ctx, w, h } = fitCanvas(cv), last = Flow.lastFail(G.id);
     ctx.clearRect(0, 0, w, h);
+    if (!t) { const m = Progress.record(G.id.slice(8)); Strip.flags(ctx, { x: 6, y: 0, w: w - 12, h: h - 9 }, { m, best: m, car: false }); return; }        // the endless road: the record and the next flag
     Strip.draw(ctx, { x: 6, y: 3, w: w - 12, h: h - 4 }, t, { fail: last ? last.x : null });
   }
 
@@ -394,7 +404,7 @@ const Garage = (() => {
       const d = G && G.drag;
       if (!d || d.id !== e.pointerId) return;
       G.drag = null;
-      if (!same(d.before, G.build)) { G.undo.push(d.before); shaped(); }
+      if (!same(d.before, G.build)) { G.undo.push(d.before); shaped(); resembles(); }
       update();
     };
     stage.addEventListener('pointerup', up);
@@ -416,14 +426,14 @@ const Garage = (() => {
     html() {
       const d = Progress.get(G.id), last = Flow.lastFail(G.id);
       return '<header class="bar">' + UI.btn('back', '', { glyph: 'map', title: tr('To the map') }) +
-        '<h1>' + (d ? '<small>' + d.n + '</small> ' + esc(tr(d.name)) : esc(tr('Garage'))) + '</h1><span class="cargoRow">' + (d ? UI.cargoIcons(d.cargo, 24) : '') + '</span><span class="grow"></span>' +
+        '<h1>' + (d ? '<small>' + d.n + '</small> ' + esc(tr(d.name)) : esc(G.id && G.id.startsWith('endless:') ? tr('Endless road') : tr('Garage'))) + '</h1><span class="cargoRow">' + (d ? UI.cargoIcons(d.cargo, 24) : '') + '</span><span class="grow"></span>' +
         UI.btn('undo', '', { glyph: 'undo', title: tr('Undo') }) + UI.btn('builds', '', { glyph: 'save', title: tr('My machines') }) + UI.btn('shop', '', { glyph: 'wrench', title: tr('Workshop'), cls: canBuy() ? 'has' : '' }) +
         UI.btn('test', tr('Test hill'), { glyph: 'hill' }) + UI.btn('go', tr('Start'), { cls: 'go', def: true, glyph: 'go' }) + '</header>' +
         '<div class="shop"><div class="stage"><canvas id="gCanvas"></canvas><div id="handles">' +
         ORDER.map((k) => '<button type="button" class="handle' + (ITEMS[k].place ? ' place' : '') + '" tabindex="-1" data-item="' + k + '" title="' + esc(ITEMS[k].name()) + '" aria-label="' + esc(ITEMS[k].name()) + '"><span></span></button>').join('') +
         '</div><span id="hand">' + Glyph.svg('hand', 54) + '</span>' + tip() + '<div class="stepper"></div></div>' +
         '<aside class="side"><div class="slots"></div><div class="gauges"></div><div class="drawerBox"></div></aside></div>' +
-        (d ? '<footer class="road"><canvas id="gStrip"></canvas>' + (last ? '<p' + (atLeft(last) ? ' class="right"' : '') + '>' + Glyph.svg('none', 16) + esc(tr('Last time')) + ': ' + esc(tr(failText(last.cause).text)) + '</p>' : '') + '</footer>' : '');
+        (d || G.id && G.id.startsWith('endless:') ? '<footer class="road' + (d ? '' : ' flags') + '"><canvas id="gStrip"></canvas>' + (last ? '<p' + (atLeft(last) ? ' class="right"' : '') + '>' + Glyph.svg('none', 16) + esc(tr('Last time')) + ': ' + esc(tr(failText(last.cause).text)) + '</p>' : '') + '</footer>' : '');
     },
     after(root) { bind(root.querySelector('.stage')); update(); strip(); },
     leave() { if (G) { G.drag = null; G.show = null; } },

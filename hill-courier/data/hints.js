@@ -1,0 +1,155 @@
+'use strict';
+
+// Hill Courier — how a failure is told and what Greta the mechanic says about it. Loaded after data/story.js, which it adds to.
+// Every text here is a key of the language tables (tools/texts-check.js). Used by ui/result.js, ui/scout.js.
+
+// A joke first, then the plain cause. The keys are the causes of sim/ (Sim.fail). A cause may have words of its own for an event, a
+// cargo (when the bed carries only this kind) or a region: 'cause.event', 'cause.cargo', 'cause.region', tried in this order (failText).
+STORY.fails = {
+  // not from the sim: the player pressed the wrong pedal at the start (Flow.failed)
+  wrongWay: { title: 'The post is over there!', text: 'That was backwards. The road goes to the right.' },
+  tipBack: { title: 'Wheels up!', text: 'The machine tipped over backwards.' },
+  tipFront: { title: 'Nose first!', text: 'The machine tipped over forwards.' },
+  belly: { title: 'Like a turtle on a rock', text: 'It hangs on its belly, the wheels turn in the air.' },
+  energy: { title: 'All gone!', text: 'No energy is left.' },
+  mud: { title: 'The mud says: mine!', text: 'The machine is stuck in the mud.' },
+  snow: { title: 'A very big snowman', text: 'The machine is stuck in the snow.' },
+  sand: { title: 'A sandcastle with wheels', text: 'The machine is stuck in the sand.' },
+  grip: { title: 'The wheels dance', text: 'The wheels spin, the machine stays.' },
+  weak: { title: 'Uff!', text: 'The engine is too weak for this place.' },
+  roof: { title: 'Bonk!', text: 'The machine is too tall to go under.' },
+  bridge: { title: 'Crack!', text: 'The machine went down with the bridge.' },
+  'bridge.snow': { title: 'Knock, knock, fish!', text: 'The ice broke under the machine.' },
+  fell: { title: 'Aaaaa!', text: 'The machine fell into the gap.' },
+  cargo: { title: 'The cargo went for a walk', text: 'Too much cargo is lost.' },
+  'cargo.sheep': { title: 'Baa, bye!', text: 'Too many sheep hopped off.' },
+  'cargo.balloons': { title: 'Up, up and away', text: 'The balloons flew off.' },
+  // not from the sim: a cargo failure with every piece still in the bed (Flow.failed)
+  cargoBroken: { title: 'All there. In pieces.', text: 'The cargo is ruined.' },
+  'cargoBroken.eggs': { title: 'Who wants an omelette?', text: 'The eggs are broken.' },
+  'cargoBroken.aquarium': { title: 'Low tide', text: 'Too much water is spilled.' },
+  'cargoBroken.cake': { title: 'Now it is a pudding', text: 'The cake is ruined.' },
+  trench: { title: 'Parked in a ditch', text: 'Both wheels are down in the trench.' },
+  wall: { title: 'Hello, wall!', text: 'These wheels do not climb a wall.' },
+  jump: { title: 'Almost a bird!', text: 'The jump was too short.' },
+  event: { title: 'Too late!', text: 'It caught up with you.' },
+  'event.race': { title: 'Beep, beep, hooray!', text: 'SkyDrop was there first.' },
+  'event.rockfall': { title: 'Rolling stones', text: 'The rocks caught up with you.' },
+  'event.avalanche': { title: 'Snow, special delivery', text: 'The avalanche caught up with you.' },
+  'event.lava': { title: 'Hot on your heels', text: 'The lava caught up with you.' },
+  drown: { title: 'Glug!', text: 'The machine went under water.' },
+  burn: { title: 'Well done. Too well done!', text: 'The machine got too hot.' }
+};
+
+// Greta's hints: words, never the answer. All whose test fits are said in turn, the best first (hintFor): b is the build, q what the
+// player met: { region, event: its type or null, cargo: [kinds], has(part): is it open }. A list ends with one that always fits.
+STORY.hints = {
+  // the machine turned over in the air: that is the pedals, not the shape. Said once at any level (Flow.failed)
+  air: [{ when: () => true, text: 'The pedals work in the air too: the gas lifts the nose, the brake drops it. Let go of the gas when you fly!' }],
+  airFront: [{ when: () => true, text: 'The pedals work in the air too: the brake drops the nose, a little gas lifts it again.' }],
+  wrongWay: [{ when: () => true, text: 'The green pedal drives, the red one brakes and goes back.' }],
+  tipBack: [
+    { when: (b) => b.engineAt === 'rear', text: 'The nose is as light as a feather. Could something heavy move forward?' },
+    { when: (b) => b.engineHigh || b.energyHigh, text: 'Something heavy sits very high. Maybe lower?' },
+    { when: (b) => b.length <= 2, text: 'A short dog likes to stand on its hind legs. A long dog does not.' },
+    { when: (b) => b.clearance >= 2, text: 'High up there is a fine view. But on a steep hill? Maybe lower?' },
+    { when: (b, q) => q.cargo.includes('anvil'), text: 'An anvil at the back pulls the nose up. What could hold the nose down?' },
+    { when: (b) => b.energyAt === 'rear', text: 'The energy hangs at the back like a full rucksack. Must it sit there?' },
+    { when: () => true, text: 'A little less gas at the steepest place helps too.' }
+  ],
+  tipFront: [
+    { when: (b) => b.engineAt === 'front' && b.energyAt === 'front', text: 'Everything heavy sits in the nose. Maybe not everything?' },
+    { when: (b) => b.length <= 1, text: 'It is so short that it turns somersaults. Maybe longer?' },
+    { when: (b) => b.wheelR - b.wheelF >= 2, text: 'Little wheels in front, big ones behind: that way every road goes downhill.' },
+    { when: () => true, text: 'The brake pushes the nose down. Let go of it before the machine kneels.' }
+  ],
+  belly: [
+    { when: (b) => b.length >= 3 && b.clearance <= 2, text: 'A long belly likes to lie down on humps. Maybe shorter? Or higher?' },
+    { when: (b) => b.clearance <= 2, text: 'The belly scratches the hill. Maybe higher?' },
+    { when: (b) => b.clearance > 2, text: 'So high, and still it sat down! Maybe shorter?' }
+  ],
+  energy: [
+    { when: (b, q) => b.energy === 'batSolar' && q.region === 'volcano', text: 'How much sun is there in a cave? Your battery has counted: none.' },
+    { when: (b, q) => b.engine === 'electric' && q.region === 'snow', text: 'In the cold every battery only wants to sleep. Fuel does not freeze so quickly.' },
+    { when: (b) => b.energy === 'tankS' || b.energy === 'batLight', text: 'That was a very small lunch for such a long road.' },
+    { when: (b) => b.engine === 'electric', text: 'An electric engine drinks when it rolls downhill. So let it roll!' },
+    { when: () => true, text: 'You can roll downhill without gas. It is free!' }
+  ],
+  mud: [
+    { when: (b) => b.gear === 'fast', text: 'Thin wheels in mud are like a spoon in porridge.' },
+    { when: (b) => b.gear !== 'tracks', text: 'Mud swallows what is heavy and narrow.' },
+    { when: () => true, text: 'What is the heaviest thing on board? Does it have to come along?' }
+  ],
+  snow: [
+    { when: (b) => b.gear !== 'tracks', text: 'Snow carries what is wide and light. Ask any hare.' },
+    { when: () => true, text: 'Keep rolling! Whoever stops in the snow gets a carrot for a nose.' }
+  ],
+  sand: [
+    { when: () => true, text: 'Do not stop in the sand. Whoever stops is planted.' },
+    { when: (b) => b.gear !== 'tracks', text: 'A camel has wide feet and never stops to think. In the sand both help.' },
+    { when: () => true, text: 'Take a run-up while the road is hard. Then the sand has no time to grab you.' }
+  ],
+  grip: [
+    { when: (b, q) => q.region === 'snow' && b.gear !== 'studs', text: 'Ice laughs at smooth soles. A cat would put out its claws.' },
+    { when: (b, q) => b.gear === 'sticky' && q.region === 'canyon', text: 'Sticky wheels full of sand stick to nothing. They would love a puddle.' },
+    { when: (b) => b.engineAt === 'front' && b.energyAt === 'front', text: 'All the weight is on one end. The other wheels only tickle the road.' },
+    { when: () => true, text: 'Less gas, more grip. Strange, but true.' }
+  ],
+  weak: [
+    { when: (b) => b.engine === 'turbo', text: 'The turbo is a late riser. Wake it up before the hill, not on it.' },
+    { when: (b) => b.wheelF >= 3 || b.wheelR >= 3, text: 'Big wheels are fast, but hard to turn. Maybe smaller?' },
+    { when: (b, q) => b.engine !== 'diesel' && q.has('diesel') && q.has('electric') && q.has('turbo'), text: 'One engine runs, one hurries, one hums, and one pulls. Which one is it?' },
+    { when: () => true, text: 'Too much luggage for this engine. Maybe lighter?' }
+  ],
+  roof: [
+    { when: () => true, text: 'You can duck. Can your machine? Maybe lower?' },
+    { when: (b) => b.wheelF >= 3 || b.wheelR >= 3, text: 'Whoever wears high shoes must bow lower.' }
+  ],
+  bridge: [
+    { when: (b, q) => q.region === 'snow', text: 'Thin ice counts kilograms too. Maybe lighter? Or along the shore?' },
+    { when: (b, q) => q.region !== 'snow', text: 'The bridge has counted your kilograms. Maybe lighter? Or faster?' },
+    { when: () => true, text: 'What is the heaviest thing on board? Does it have to come along?' }
+  ],
+  fell: [{ when: () => true, text: 'A run-up is half of the jump.' }],
+  cargo: [
+    { when: (b, q) => q.cargo.includes('sheep') && b.bed < 2, text: 'A sheep looks for the lowest fence. How high is yours?' },
+    { when: (b, q) => q.cargo.includes('balloons'), text: 'Balloons want to go up, and the wind helps them. What could hold them?' },
+    { when: (b) => b.bed < 2, text: 'Your bed is like a plate. Some things would rather have a bowl.' },
+    { when: () => true, text: 'The cargo flies when the machine flies. Softer over the top!' }
+  ],
+  cargoBroken: [
+    { when: (b, q) => q.cargo.includes('aquarium'), text: 'Water does not like surprises. Start gently, stop gently.' },
+    { when: (b, q) => q.cargo.includes('fireworks'), text: 'Fireworks and a hot floor do not like each other. Do not stand there!' },
+    { when: () => true, text: 'Some cargo wants to be carried like a sleeping cat. Slower over the bumps!' },
+    { when: (b) => b.bed < 1, text: 'Your bed is like a plate. Some things would rather have a bowl.' }
+  ],
+  trench: [
+    { when: (b) => b.wheelF <= 2 && b.wheelR <= 2, text: 'Small feet fall into small holes.' },
+    { when: () => true, text: 'A long dog steps over the ditch. A short one takes a bath.' }
+  ],
+  wall: [
+    { when: () => true, text: 'A fly can do it. What does a fly have on its feet? Or go back and take the other way.' },
+    { when: () => true, text: 'Come to the wall slowly, then brake: you roll back. The old planks crack, and there is a road below.' }
+  ],
+  jump: [
+    { when: (b) => b.clearance <= 1, text: 'A run-up is half of the jump. And low machines find a door under it.' },
+    { when: (b) => b.clearance > 1, text: 'A run-up is half of the jump.' },
+    { when: (b) => b.clearance > 1, text: 'Under the jump there is a little door. Tall guests bump their heads there.' }
+  ],
+  event: [
+    { when: (b, q) => q.event === 'race', text: 'He flies faster than you drive. But he keeps picking up his parcel.' },
+    { when: (b, q) => q.event === 'rockfall', text: 'Stones roll faster and faster. What on board is slowing you down?' },
+    { when: (b, q) => q.event === 'avalanche', text: 'Snow never brakes. On the way down you need not brake either.' },
+    { when: (b, q) => q.event === 'lava', text: 'Lava climbs slowly, but it takes no breaks. Better take none either.' },
+    { when: () => true, text: 'Do not look back! Every kilogram less is a step faster.' }
+  ],
+  drown: [
+    { when: () => true, text: 'High feet stay dry.' },
+    { when: (b, q) => b.gadget !== 'floats' && q.has('floats'), text: 'A duck does not drive through the water. What does a duck do?' }
+  ],
+  burn: [
+    { when: (b, q) => q.region === 'volcano', text: 'The floor is hot. Dance over it, do not stand on it!' },
+    { when: (b) => b.engine === 'turbo', text: 'A turbo at full gas is an oven. A cooler engine is a calmer engine.' },
+    { when: () => true, text: 'Let it catch its breath: off the gas for a moment.' }
+  ]
+};

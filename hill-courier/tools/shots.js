@@ -51,14 +51,26 @@ const SCREENS = {
   workshop: ['shotSave(4); Flow.garage("valley-5"); document.querySelector("[data-act=shop]").click()', 300],
   builds: ['shotSave(4); Flow.garage("valley-4"); document.querySelector("[data-act=builds]").click()', 300],
   album: ['shotSave(4); Flow.map(); document.querySelector("[data-act=album]").click()', 300],
-  result3: ['shotSave(2); shotDone("valley-3", 2)', 3600], result1: ['shotSave(3); shotDone("valley-4", 0)', 3600]
+  // the story: Grandpa's letter of a region, the villages of three regions, the end
+  region2: ['shotSave(5); Flow.scout("forest-6")', 300], region3: ['shotSave(10); Flow.scout("canyon-11")', 300],
+  map10: ['shotSave(10); for (let i = 1; i < 8; i++) Save.data.seen["map." + i] = true; Flow.map()', 1900], map15: ['shotSave(15); Flow.map()', 1900],
+  scout8: ['shotSave(7); Save.data.seen["region.forest"] = true; Flow.scout("forest-8")', 300], scout13: ['shotSave(12); Save.data.seen["region.canyon"] = true; Flow.scout("canyon-13")', 300],
+  fail13: ['shotSave(12); shotFail("canyon-13", "wall", 80)', 1800], fail10: ['shotSave(9); shotFail("forest-10", "event", 200)', 1800],
+  albumFound: ['shotSave(4); Save.data.album = ["dachshund", "bull", "chopper"]; Flow.map(); UI.dialog(AlbumDialog, "chopper")', 300],
+  endlessDrive: ['shotSave(4); Flow.start("endless:valley"); Input.press({ code: "ArrowRight" })', 2600],
+  endlessRecord: ['shotSave(4); Flow.start("endless:valley"); HUD.message(tr("A new record!"), "record", 9)', 700],
+  endlessNew: ['shotSave(4); Save.data.endless = {}; Flow.start("endless:valley"); Flow.run.distance = 582; Flow.run.t = 3; Sim.fail(Flow.run, "energy")', 1800],
+  garageEndless: ['shotSave(4); Flow.endless("valley")', 350],
+  curtain: ['shotSave(3); { const f = requestAnimationFrame; window.requestAnimationFrame = () => 0; Flow.start("valley-4"); window.requestAnimationFrame = f; }', 300],
+  end1: ['shotSave(15); UI.show("ending")', 5200], end2: ['shotSave(15); UI.show("ending"); for (let i = 0; i < 1; i++) UI.press("next")', 1200], end3: ['shotSave(15); UI.show("ending"); for (let i = 0; i < 2; i++) UI.press("next")', 1200], end4: ['shotSave(15); UI.show("ending"); for (let i = 0; i < 3; i++) UI.press("next")', 1900],
+  result3: ['shotSave(2); shotDone("valley-3", 2)', 3600], result10: ['shotSave(9); shotDone("forest-10", 2)', 3600], result1: ['shotSave(3); shotDone("valley-4", 0)', 3600]
 };
-const LONGEST_SV = ['title', 'intro', 'garage0', 'garage', 'garageLong', 'gears', 'fail', 'failAir', 'failLeft', 'result1', 'scout4', 'workshop', 'pause'];
+const LONGEST_SV = ['region3', 'albumFound', 'endlessNew', 'endlessDrive', 'curtain', 'end2', 'map15', 'title', 'intro', 'garage0', 'garage', 'garageLong', 'gears', 'fail', 'failAir', 'failLeft', 'result1', 'scout4', 'workshop', 'pause'];
 
 // runs in the page: [problem, …]
 const AUDIT = `(() => {
   const out = [], W = innerWidth, H = innerHeight, name = (e) => (e.id ? '#' + e.id : e.tagName.toLowerCase() + (e.className && e.className.baseVal === undefined ? '.' + String(e.className).trim().split(/\\s+/).join('.') : '')) + ' "' + (e.textContent || '').trim().slice(0, 34) + '"';
-  const dlg = document.getElementById('dialog'), roots = !dlg.hidden ? [dlg] : [document.getElementById('screen'), document.getElementById('hud'), document.getElementById('turn')].filter((r) => !r.hidden);
+  const dlg = document.getElementById('dialog'), roots = !dlg.hidden ? [dlg] : [document.getElementById('screen'), document.getElementById('hud'), document.getElementById('turn'), document.getElementById('curtain')].filter((r) => !r.hidden);
   const seen = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05; };
   const scrollers = '.mapScroll, .parts, .album';
   for (const root of roots) {
@@ -93,6 +105,17 @@ const AUDIT = `(() => {
   return out;
 })()`;
 
+// every letter of the story as it stands on the result beside a new part, and as a dialog: does it fit? No pictures of them
+const LETTERS = `(() => {
+  const out = [], look = (what) => { const l = ${AUDIT}; if (l.length) out.push(what + ': ' + l.slice(0, 2).join(' | ')); };
+  shotSave(15);
+  const gain = { newStars: [true, true, true], first: true, record: true, parts: ['sticky'], shape: 'grasshopper' }, result = { stars: [true, true, true], cargoHp: 1, time: 50, coins: 3 };
+  for (const n in STORY.letters) { UI.show('result', { d: { n: +n, name: 'x', region: 'valley', id: 'valley-1', cargo: ['crate'] }, result, gain, coins: 99, star: 60, cargoStar: 0.8, next: null, shown: true }); look('result ' + n); showLetter(STORY.letters[n], tr('Close')); look('letter ' + n); }
+  for (const r in STORY.regions) { showLetter(STORY.regions[r], tr('To the pickup!')); look('region ' + r); }
+  for (const id in STORY.people) if (Faces.svg(id).length < 700) out.push('no face: ' + id);
+  UI.closeAll(); return out;
+})()`;
+
 module.exports = async ({ page, phone, desktop, ev, shot, sleep, log }) => {
   let n = 0, bad = 0;
   const only = pick('ONLY', Object.keys(SCREENS));
@@ -105,10 +128,12 @@ module.exports = async ({ page, phone, desktop, ev, shot, sleep, log }) => {
     if (ok !== 'object') throw new Error('the game did not start: ' + ok);
     for (const lang of pick('LANGS', ['en', 'ru', 'sv'])) {
       for (const id of only) {
+        if (id === 'letters') continue;
         if (lang === 'sv' && !process.env.LANGS && !LONGEST_SV.includes(id)) continue;
         const [js, wait] = SCREENS[id];
         const e = await ev(`Flow.map(); I18N.set('${lang}'); ${js}; 1`);
         if (typeof e === 'string') { log(size + ' ' + lang + ' ' + id + ': ' + e); bad++; continue; }
+        for (let i = 0; i < 80 && id !== 'curtain' && await ev(`Flow.mode === 'load'`); i++) await sleep(150);        // the pictures of a road are being painted
         await sleep(wait);
         const list = await ev(AUDIT);
         n++;
@@ -116,6 +141,10 @@ module.exports = async ({ page, phone, desktop, ev, shot, sleep, log }) => {
         if (process.env.PNG !== '0') await shot([id, size, lang].join('-'));
         await ev('Input.clear(); 1');
       }
+      if (process.env.ONLY && !only.includes('letters')) continue;
+      const list = await ev(`I18N.set('${lang}'); ` + LETTERS);
+      n++;
+      if (!Array.isArray(list) || list.length) { bad += Array.isArray(list) ? list.length : 1; log(size + ' ' + lang + ' letters:\n   ' + [].concat(list).join('\n   ')); }
     }
   }
   log('shots: ' + n + ' screens, ' + bad + ' problems');

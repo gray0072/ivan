@@ -21,6 +21,12 @@ const Progress = (() => {
   // the endless road of a region waits for its first two deliveries
   const endlessOpen = (r) => inRegion(r).slice(0, 2).every((d) => Save.isDone(d.id)) && !!inRegion(r).length;
 
+  const isLast = (d) => { const l = inRegion(d.region); return l[l.length - 1].id === d.id; };
+  // the best distance on the endless road of a region (m), the flags before and after a distance
+  const record = (r, diff = Save.data.difficulty) => Math.round((Save.data.endless[r] || {})[diff] || 0);
+  const nextFlag = (m) => FLAGS.find((f) => f > m) || (Math.floor(m / 1000) + 1) * 1000;
+  const lastFlag = (m) => (m >= FLAGS[FLAGS.length - 1] ? Math.floor(m / 1000) * 1000 : FLAGS.slice().reverse().find((f) => f <= m) || 0);
+
   // the delivery that opens a part, or null
   const opener = (part) => list().find((d) => (d.opens || []).includes(part)) || null;
   const has = (part) => Save.data.parts.includes(part);
@@ -54,5 +60,5 @@ const Progress = (() => {
     return run.coins * value + parcels * RULES.parcelValue + gain.newStars.filter(Boolean).length * RULES.starValue;
   }
 
-  return { coinValue, pay, list, get, inRegion, isOpen, next, after, regionOpen, endlessOpen, opener, has, givePart, sync, finish };
+  return { coinValue, pay, list, get, inRegion, isOpen, next, after, regionOpen, endlessOpen, isLast, record, nextFlag, lastFlag, opener, has, givePart, sync, finish };
 })();

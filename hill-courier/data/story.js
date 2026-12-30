@@ -1,9 +1,16 @@
 'use strict';
 
-// Hill Courier — the words of the story: Grandpa's first letter, what people say before a delivery, the letters after it, the
-// funny line of each failure and the hints of Greta the mechanic. Short and funny, for a child of 10. Every text here is a key
-// of the language tables (tools/texts-check.js). A later region adds its deliveries to `before` and `letters` by their number.
-// Used by ui/menu.js, ui/scout.js, ui/fail.js, ui/result.js.
+// Hill Courier — the words of the story: who writes, Grandpa's first letter and his letter when a region opens, what somebody says
+// before a delivery, the letter after it, the end. The failures and the hints are in data/hints.js. Short and funny, for a child of 10
+// and the parent. Every text here is a key of the language tables (tools/texts-check.js).
+//
+// It is one story, so a change in one letter may break a joke in another. The threads: the last postman who rolled down Granny's hill and
+// became a baker is Berta (4, the end) · the soft hats of Bumpton (3, 24) and Agatha's biscuits (4, 26) · the chick that hatched and takes
+// the pickup for its mother (8, 31, 33) · Ole falls asleep at two (9, 22) · the fish that became the boss (11, 23) · Nino's wish (14, 30)
+// · Hanna's hammer, which Greta forgot at Lars's and sent by SkyDrop (15, 16, 17, 32) · the bear and his fir tree (19, 30) · SkyDrop's 1204
+// parcels and the snail (10, 28, 29, 31, 32) · Otto, Selma and the lamp (forest, canyon, snow, volcano, 30, the end).
+// The player is never "he" or "she": in Russian no past tense about the player, in letters as well.
+// Used by ui/menu.js, ui/scout.js, ui/result.js, ui/ending.js.
 
 const STORY = {
   people: {
@@ -14,15 +21,60 @@ const STORY = {
     pip: { name: 'Mr. Pip', role: 'the judge of the melon fair', color: '#4fae4a' },
     twins: { name: 'Tim and Tam', role: 'the twins from Bumpton', color: '#c08a3e' },
     agatha: { name: 'Granny Agatha', role: 'lives on the steep hill', color: '#8e63c9' },
-    bruno: { name: 'Bruno', role: 'the keeper of the old bridge', color: '#8a6b4d' }
+    bruno: { name: 'Bruno', role: 'the keeper of the old bridge', color: '#8a6b4d' },
+    pola: { name: 'Pola', role: 'keeps the shop in Puddle End', color: '#4aa3a0' },
+    ugo: { name: 'Uncle Ugo', role: 'the plumber under the roots', color: '#a9793f' },
+    hilda: { name: 'Hilda', role: 'the cook of the forest school', color: '#d9774f' },
+    ole: { name: 'Ole', role: 'the shepherd', color: '#7fae5a' },
+    rosa: { name: 'Rosa', role: 'a miner from the Deep Hole', color: '#c8553d' },
+    omar: { name: 'Omar', role: 'has a stand in the desert', color: '#e0a23c' },
+    ella: { name: 'Ella', role: 'lives on the wall', color: '#6b7fd0' },
+    nino: { name: 'Nino', role: 'seven years and one day old', color: '#e58bb0' },
+    hanna: { name: 'Hanna', role: 'the smith', color: '#8a6b4d' },
+    lars: { name: 'Lars', role: 'the cook on the pass', color: '#5b86c9' },
+    frida: { name: 'Frida', role: 'measures the weather', color: '#7cc0e0' },
+    nils: { name: 'Nils', role: 'the fisherman on the ice', color: '#4f7fa0' },
+    dora: { name: 'Dora', role: 'the forest ranger', color: '#4fae4a' },
+    karla: { name: 'Karla', role: 'teaches skiing', color: '#d0503f' },
+    zita: { name: 'Professor Zita', role: 'studies bats', color: '#8e63c9' },
+    bubble: { name: 'Mr. Bubble', role: 'has the hotel at the hot springs', color: '#3fb0b8' },
+    bimbam: { name: 'Bim and Bam', role: 'make fireworks', color: '#e8553f' },
+    tessa: { name: 'Tessa', role: 'the night watch of the volcano', color: '#b5583a' },
+    lotta: { name: 'Miss Lotta', role: 'the teacher on the windy hill', color: '#6aa84f' },
+    igor: { name: 'Igor', role: 'mends the road', color: '#e07b39' },
+    gerda: { name: 'Gerda', role: 'runs the cable road', color: '#7b6aa8' },
+    selma: { name: 'Selma', role: 'the keeper of the lighthouse', color: '#f0b43c' },
+    stella: { name: 'Stella', role: 'the lost and found office of the Moon', color: '#9793c8' }
   },
 
   intro: {
     who: 'otto',
     lines: ['Hello, my dear courier!',
-      'Last night a piece of the mountain came down and sat on our road. Now the villages have no post, no jam and nobody to complain to.',
+      'Three weeks ago a piece of the mountain came down and sat on our road. Since then the villages have no post, no jam and nobody to complain to.',
       'My old pickup is in the shed. It starts at the second kick. Sometimes it kicks back.',
       'Take it and open the post again!']
+  },
+
+  // Otto's letter when a region opens (Flow.scout shows it once)
+  regions: {
+    forest: { who: 'otto', lines: ['My dear courier!',
+      'Green Valley has its post again, and Berta sings so loudly that my windows shake. Now the way leads into Mushroom Forest.',
+      'The lighthouse on the summit used to shine right into the fog there. But its lamp went out in the night when the mountain came down. So keep your eyes open, and do not lend the mud anything: it never gives it back.'] },
+    canyon: { who: 'otto', lines: ['My dear courier!',
+      'Behind the forest it gets hot. For forty years I drove through the Red Canyon every Thursday, up to the lighthouse, with the post for Selma. She keeps the lamp there.',
+      'Now nothing comes from her. If anybody asks, I am not worried. I only look out of the window a lot.'] },
+    snow: { who: 'otto', lines: ['My dear courier!',
+      'On the Snow Pass I once lost my way for three days. Then I saw Selma\'s light and smelled Lars\'s soup, and I knew where I was.',
+      'There is no light now. So follow your nose. And take warm socks, also for the batteries.'] },
+    volcano: { who: 'otto', lines: ['My dear courier!',
+      'Selma has written! On a paper plane, it hit me on the nose. She is well, only the lamp is broken.',
+      'A new one can be made in only one place: in Kettle Volcano, where the fire never goes out. The people there are friendly and a little burnt. Bring them their post, and they will blow us a lamp.'] },
+    summit: { who: 'otto', lines: ['My dear courier!',
+      'The lamp is ready. It is as big as a bucket and stands on my kitchen table. I look at it through sunglasses.',
+      'SkyDrop offered to bring it up in four minutes. I looked at him, then at your pickup, and said: thank you, we have somebody. Only the storm is still in the way.'] },
+    moon: { who: 'otto', lines: ['My dear courier!',
+      'Look up tonight! Since the lamp has been burning, somebody on the Moon blinks back: three short, one long. In the language of the post that means: "And what about us?"',
+      'Greta has screwed something on to the pickup. She says that it is quite safe. She said it twice.'] }
   },
 
   // the line on the scouting screen, by the delivery's number
@@ -31,7 +83,35 @@ const STORY = {
     2: { who: 'greta', text: 'Melons like to roll. They never come back by themselves.' },
     3: { who: 'skydrop', text: 'BEEP! I fly over the humps. My parcels fly too. Separately.' },
     4: { who: 'agatha', text: 'My hill is steep, dear. The last postman rolled down and became a baker.' },
-    5: { who: 'bruno', text: 'The bridge is strong! Just do not stop on it. And do not breathe on it.' }
+    5: { who: 'bruno', text: 'The bridge is strong! Just do not stop on it. And do not breathe on it.' },
+    6: { who: 'pola', text: 'We have only one street. Nobody has seen it yet: it lies under the mud.' },
+    7: { who: 'ugo', text: 'Come in, but mind your head! My roots do not move aside for anybody.' },
+    8: { who: 'hilda', text: 'Our bridges swing like a cradle. The eggs like it. I shut my eyes.' },
+    9: { who: 'greta', text: 'Sheep hop when they are bored. And they are always bored.' },
+    10: { who: 'skydrop', text: 'BEEP! I have already won. Now I only have to fly there.' },
+    11: { who: 'rosa', text: 'There are stones on the road. We did tidy up, but only in the mine.' },
+    12: { who: 'omar', text: 'Our sand is very friendly. Whoever stops for a minute may stay for ever.' },
+    13: { who: 'ella', text: 'My door is halfway up the wall. Those who do not walk on walls come through the old mine.' },
+    14: { who: 'skydrop', text: 'BEEP! Canyon? What canyon? I never look down. My parcels are down there.' },
+    15: { who: 'hanna', text: 'Sometimes a stone comes down here. Sometimes they all come.' },
+    16: { who: 'lars', text: 'The soup is hot and the road is icy. The other way round would be worse!' },
+    17: { who: 'greta', text: 'A hammer? Oh, that hammer. Lars must send it to Hanna at once! By SkyDrop, it is quicker.' },
+    18: { who: 'nils', text: 'Here the ice is thick. There it is thin. And the fish do not tell me where exactly.' },
+    19: { who: 'dora', text: 'The bear is asleep. If you have something to say to a cow on the road, whisper it.' },
+    20: { who: 'karla', text: 'It is so quiet on the mountain today. I do not like it when a mountain is thinking.' },
+    21: { who: 'zita', text: 'It is very dark in our cave. The bats bump into each other and say sorry.' },
+    22: { who: 'ole', text: 'The road goes over the ceiling here. I have not told the sheep yet.' },
+    23: { who: 'bubble', text: 'Some guests say that our ground is too hot. I tell them: do not stand about!' },
+    24: { who: 'skydrop', text: 'BEEP! I do not carry fireworks any more. Last time I arrived in nine places at once.' },
+    25: { who: 'tessa', text: 'The Kettle is humming a little. It always does that before it … oh.' },
+    26: { who: 'lotta', text: 'It is windy here. On Monday the wind brought us a goat. We are still looking for the owner.' },
+    27: { who: 'igor', text: 'My road has two halves. They do not get on with each other.' },
+    28: { who: 'skydrop', text: 'Beep. My battery is at four per cent. But I never need a rest. It says so on my box.' },
+    29: { who: 'otto', text: 'SkyDrop has crashed up there, and the storm is coming. The post leaves nobody behind. Not even him.' },
+    30: { who: 'otto', text: 'The last hill. Do you still have Nino\'s wish? Good. Keep it, you will not need it.' },
+    31: { who: 'greta', text: 'Up there everything is six times lighter. You will jump six times farther and brake six times later.' },
+    32: { who: 'stella', text: 'Mind the craters! Our whole lost and found office got lost in one. We had to look for ourselves.' },
+    33: { who: 'otto', text: 'From here you are a little light that moves. The whole valley sits on the roofs and waves.' }
   },
 
   letters: {
@@ -49,102 +129,100 @@ const STORY = {
       'Come and have some. Bring a friend with strong teeth.'] },
     5: { who: 'bruno', lines: ['Dear courier!',
       'First I saw you. Then I saw the cake. Then I did not see the bridge any more.',
-      'We ate the cake at once, so that nothing else could happen to it. The bridge says sorry.'] }
+      'We ate the cake at once, so that nothing else could happen to it. The bridge says sorry.'] },
+    6: { who: 'pola', lines: ['Dear courier!',
+      'Three crates of boots for the whole village! The centipede was the first in the queue and took two crates.',
+      'The rest of us share the third one. Now we jump into the puddles one after another, and it is much more fun that way.'] },
+    7: { who: 'ugo', lines: ['Hello from down here!',
+      'I ordered water pipes. Organ pipes came. What can you do? I put them in.',
+      'Now my bath plays a waltz, and when somebody upstairs washes a cup, the whole house dances. Nobody wants the old pipes back.'] },
+    8: { who: 'hilda', lines: ['Dear post!',
+      'The eggs are here. One of them hatched on the way.',
+      'The chick is sure that your pickup is its mother. It does not say "cheep", it says "beep", and it runs after everything on wheels. We call it Parcel.'] },
+    9: { who: 'ole', lines: ['Good evening!',
+      'The flock is here. I began to count it and fell asleep at two. After lunch I tried again: two. Now the sheep put me to bed.',
+      'How many are there? Please write it down for me. I will read it standing up.'] },
+    10: { who: 'skydrop', lines: ['BEEP. To the post office.',
+      'That was no race. That was training. I was first everywhere, only my parcel was not. Three times.',
+      'Besides, the wind came from the front, and a snail gave me a strange look. I demand a new race!'] },
+    11: { who: 'rosa', lines: ['Hello from the Deep Hole!',
+      'We asked for water, and in the water sat a fish. He says nothing, looks serious and opens his mouth when he sees us working.',
+      'So we made him our boss. We have never had a better one.'] },
+    12: { who: 'omar', lines: ['Dear post!',
+      'For three years a sign has hung on my stand: "Fresh melons tomorrow". Nobody believed it any more, not even I.',
+      'Today I wrote a new one: "Fresh melons today!" My first customer was a camel. He ate a melon. Then he ate the sign.'] },
+    13: { who: 'ella', lines: ['Hello from up here!',
+      'My spoons have come at last! I live on the wall, you know. When a spoon falls off my table, it falls for a while.',
+      'The neighbour at the bottom has two hundred of them. He thinks that it rains spoons here.'] },
+    14: { who: 'nino', lines: ['Hello, courier!',
+      'I was seven yesterday, and my cake came flying! Nobody in my class ever had a flying cake.',
+      'The candles went out on the way. Mum says that the wish is yours then. Do not waste it on homework. Keep it for something big!'] },
+    15: { who: 'hanna', lines: ['Dear courier!',
+      'The anvil is here. So is the rock that ran after you. It lies in front of my door, and the cat already sleeps on it.',
+      'Say hello to my sister Greta. And ask her where my hammer is. I have been asking for three years.'] },
+    16: { who: 'lars', lines: ['Dear post!',
+      'It is so cold here that your eggs came as stones. I needed a hammer to crack them.',
+      'Luckily I have one. A lady with a spanner forgot it here three years ago. It says "Hanna" on it. The soup is hot, come in! Wipe your wheels.'] },
+    17: { who: 'frida', lines: ['Dear courier!',
+      'Your crates stand right in front of my door. There are snow shovels in them. I need the shovels to get to the door.',
+      'So I am writing at the upstairs window. The weather today: snow up to this window. The view is very good.'] },
+    18: { who: 'nils', lines: ['Dear courier!',
+      'I live on the ice, and the fish live under me. When you drove past, they knocked on the ceiling with a broom.',
+      'I said sorry through the hole. They want it quiet after nine. Thank you for the stove pipes: my feet are warm again!'] },
+    19: { who: 'dora', lines: ['Psst, courier!',
+      'The bear lies in his new bed. He did not wake up, and he does not know that he has moved.',
+      'In spring he will come out and look for his fir tree. If he asks, you have never seen him before. Neither have I.'] },
+    20: { who: 'karla', lines: ['Dear courier!',
+      'We ordered skis. First came the skis, and half a minute later came the snow for them, the whole mountainside.',
+      'That is what I call a complete delivery! The children say thank you. Now we are looking for the café. It was here somewhere.'] },
+    21: { who: 'zita', lines: ['Dear courier!',
+      'There is light in our cave at last! For twenty years I greeted the tall gentleman in the corner. He never answered.',
+      'Now I see that he is a coat stand. I still say good evening. It would be rude to stop now.'] },
+    22: { who: 'ole', lines: ['Good evening from the volcano!',
+      'The sheep have been on the ceiling. Since then they sleep with their legs in the air and look very pleased.',
+      'I tried to count them upside down too. It works much better! This time I fell asleep only at three.'] },
+    23: { who: 'bubble', lines: ['Dear post!',
+      'The boss of the miners has arrived for his holiday. We gave him our best room, with a view of the lava.',
+      'He has been looking at it for three days with his mouth open. We think that he likes it. He does not need a towel.'] },
+    24: { who: 'bimbam', lines: ['Bang, dear courier!',
+      'We are the cousins of Tim and Tam, only louder. Yesterday we shot ten rockets at the sky. The volcano shot one back.',
+      'We call it a draw. Our cousins have sent us their soft hats. Eyebrows grow again, they say.'] },
+    25: { who: 'tessa', lines: ['Dear courier!',
+      'Our volcano is called Kettle, and yesterday it boiled. So we cut the cake and said that tea was ready.',
+      'We have put the anvil on the lid. It will hold until Tuesday. What happens on Tuesday, we will see on Wednesday.'] },
+    26: { who: 'lotta', lines: ['Dear post!',
+      'We tied the balloons to the school for the summer party. Now it hangs one metre above the ground.',
+      'The children do not want it back. No steps, no lessons, they say. For an anchor we use one of Granny Agatha\'s biscuits. It holds very well.'] },
+    27: { who: 'igor', lines: ['Dear courier!',
+      'I have been mending this road for thirty years. When one end is ready, the other end is broken.',
+      'In your crates were signs: "Bad road". I have put up forty of them. Now nobody can see how bad it is.'] },
+    28: { who: 'gerda', lines: ['Dear courier!',
+      'My husband has been sitting in cabin four since the cable broke. We have laid a pipe down to him, and every morning we roll an egg through it.',
+      'He writes that we need not hurry with the repair. It is so nice and quiet there.'] },
+    29: { who: 'skydrop', lines: ['Beep. Dear post.',
+      'You carried me. Nobody has ever carried me. On the way I counted: parcels dropped 1204, parcels delivered 0.',
+      'I am sorry. Please tell the snail too. I would like to learn how to arrive. Slowly is fine. I bring my own battery.'] },
+    30: { who: 'selma', lines: ['Dear courier!',
+      'The lamp is burning! From here I see all the villages. Berta waves a bun. The bear asks about his fir tree.',
+      'On my bench sits Otto with a letter for me. He has carried it in his pocket for forty years. No stamp, he says.'] },
+    31: { who: 'stella', lines: ['Hello from the Moon!',
+      'This is the lost and found office. Everything that SkyDrop ever dropped has landed here: 1204 parcels.',
+      'And since today one chick. It climbed out of your pickup and says "beep". Please collect it. It is asking for its mother, the one with four wheels.'] },
+    32: { who: 'skydrop', lines: ['Beep! Dear post!',
+      'I have found them all! I am taking 1204 parcels home, one by one. I ring the bell. I say good day. I drop nothing.',
+      'The first was a hammer for Hanna. She laughed. Then Greta laughed. Then I laughed. I did not know that I could.'] },
+    33: { who: 'otto', lines: ['My dear courier!',
+      'I looked through Selma\'s telescope and saw the tracks of your wheels on the Moon. It looks as if somebody signed it.',
+      'All my life I brought letters to others. This one is for you. Come home, the soup is warm. And bring the chick.'] }
   },
 
-  // how a failure is told: a joke first, then the plain cause. The keys are the causes of sim/ (Sim.fail).
-  fails: {
-    // not from the sim: the player pressed the wrong pedal at the start (Flow.failed)
-    wrongWay: { title: 'The post is over there!', text: 'That was backwards. The road goes to the right.' },
-    tipBack: { title: 'Wheels up!', text: 'The machine tipped over backwards.' },
-    tipFront: { title: 'Nose first!', text: 'The machine tipped over forwards.' },
-    belly: { title: 'Like a turtle on a rock', text: 'It hangs on its belly, the wheels turn in the air.' },
-    energy: { title: 'All gone!', text: 'No energy is left.' },
-    mud: { title: 'The mud says: mine!', text: 'The machine is stuck in the mud.' },
-    snow: { title: 'A very big snowman', text: 'The machine is stuck in the snow.' },
-    sand: { title: 'A sandcastle with wheels', text: 'The machine is stuck in the sand.' },
-    grip: { title: 'The wheels dance', text: 'The wheels spin, the machine stays.' },
-    weak: { title: 'Uff!', text: 'The engine is too weak for this place.' },
-    roof: { title: 'Bonk!', text: 'The machine is too tall to go under.' },
-    bridge: { title: 'Crack!', text: 'The machine went down with the bridge.' },
-    fell: { title: 'Aaaaa!', text: 'The machine fell into the gap.' },
-    cargo: { title: 'The cargo went for a walk', text: 'Too much cargo is lost.' },
-    // not from the sim: a cargo failure with every piece still in the bed (Flow.failed)
-    cargoBroken: { title: 'All there. In pieces.', text: 'The cargo is ruined.' },
-    trench: { title: 'Parked in a ditch', text: 'Both wheels are down in the trench.' },
-    wall: { title: 'Hello, wall!', text: 'These wheels do not climb a wall.' },
-    jump: { title: 'Almost a bird!', text: 'The jump was too short.' },
-    event: { title: 'Too late!', text: 'It caught up with you.' },
-    drown: { title: 'Glug!', text: 'The machine went under water.' },
-    burn: { title: 'Well done. Too well done!', text: 'The machine got too hot.' }
-  },
-
-  // Greta's hints: the first whose test fits the build is said. A word, never the answer.
-  hints: {
-    // the machine turned over in the air: that is the pedals, not the shape. Said once at any level (Flow.failed)
-    air: [{ when: () => true, text: 'The pedals work in the air too: the gas lifts the nose, the brake drops it. Let go of the gas when you fly!' }],
-    airFront: [{ when: () => true, text: 'The pedals work in the air too: the brake drops the nose, a little gas lifts it again.' }],
-    wrongWay: [{ when: () => true, text: 'The green pedal drives, the red one brakes and goes back.' }],
-    tipBack: [
-      { when: (b) => b.engineAt === 'rear', text: 'The nose is as light as a feather. Could something heavy move forward?' },
-      { when: (b) => b.engineHigh || b.energyHigh, text: 'Something heavy sits very high. Maybe lower?' },
-      { when: (b) => b.length <= 2, text: 'A short dog likes to stand on its hind legs. A long dog does not.' },
-      { when: (b) => b.clearance >= 2, text: 'High up there is a fine view. But on a steep hill? Maybe lower?' },
-      { when: () => true, text: 'A little less gas at the steepest place helps too.' }
-    ],
-    tipFront: [
-      { when: (b) => b.engineAt === 'front' && b.energyAt === 'front', text: 'Everything heavy sits in the nose. Maybe not everything?' },
-      { when: (b) => b.length <= 1, text: 'It is so short that it turns somersaults. Maybe longer?' },
-      { when: () => true, text: 'The brake pushes the nose down. Let go of it before the machine kneels.' }
-    ],
-    belly: [
-      { when: (b) => b.length >= 3 && b.clearance <= 2, text: 'A long belly likes to lie down on humps. Maybe shorter? Or higher?' },
-      { when: (b) => b.clearance <= 2, text: 'The belly scratches the hill. Maybe higher?' },
-      { when: () => true, text: 'So high, and still it sat down! Maybe shorter?' }
-    ],
-    energy: [
-      { when: (b) => b.energy === 'tankS' || b.energy === 'batLight', text: 'That was a very small lunch for such a long road.' },
-      { when: () => true, text: 'You can roll downhill without gas. It is free!' }
-    ],
-    mud: [
-      { when: (b) => b.gear === 'fast', text: 'Thin wheels in mud are like a spoon in porridge.' },
-      { when: (b) => b.gear !== 'tracks', text: 'Mud swallows what is heavy and narrow.' },
-      { when: () => true, text: 'Too heavy even so. What can stay at home?' }
-    ],
-    snow: [{ when: () => true, text: 'Snow carries what is wide and light. Ask any hare.' }],
-    sand: [{ when: () => true, text: 'Do not stop in the sand. Whoever stops is planted.' }],
-    grip: [
-      { when: (b) => b.engineAt === 'front' && b.energyAt === 'front', text: 'All the weight is on one end. The other wheels only tickle the road.' },
-      { when: () => true, text: 'Less gas, more grip. Strange, but true.' }
-    ],
-    weak: [
-      { when: (b) => b.wheelF >= 3 || b.wheelR >= 3, text: 'Big wheels are fast, but hard to turn. Maybe smaller?' },
-      { when: () => true, text: 'Too much luggage for this engine. Maybe lighter?' }
-    ],
-    roof: [{ when: () => true, text: 'You can duck. Can your machine? Maybe lower?' }],
-    bridge: [{ when: () => true, text: 'The bridge has counted your kilograms. Maybe lighter? Or faster?' }],
-    fell: [{ when: () => true, text: 'A run-up is half of the jump.' }],
-    cargo: [
-      { when: (b) => b.bed < 2, text: 'Your bed is like a plate. Some things would rather have a bowl.' },
-      { when: () => true, text: 'The cargo flies when the machine flies. Softer over the top!' }
-    ],
-    cargoBroken: [
-      { when: (b) => b.bed < 1, text: 'Your bed is like a plate. Some things would rather have a bowl.' },
-      { when: () => true, text: 'Some cargo wants to be carried like a sleeping cat. Slower over the bumps!' }
-    ],
-    trench: [
-      { when: (b) => b.wheelF <= 2 && b.wheelR <= 2, text: 'Small feet fall into small holes.' },
-      { when: () => true, text: 'A long dog steps over the ditch. A short one takes a bath.' }
-    ],
-    wall: [{ when: () => true, text: 'A fly can do it. What does a fly have on its feet? Or go back and take the other way.' }],
-    jump: [
-      { when: (b) => b.clearance <= 1, text: 'A run-up is half of the jump. And low machines find a door under it.' },
-      { when: () => true, text: 'A run-up is half of the jump.' }
-    ],
-    event: [{ when: () => true, text: 'Do not look back! Every kilogram less is a step faster.' }],
-    drown: [{ when: () => true, text: 'High feet stay dry.' }],
-    burn: [{ when: () => true, text: 'Let it catch its breath: off the gas for a moment.' }]
-  },
+  // under the picture of the lighthouse, one after another (ui/ending.js)
+  ending: [
+    'The lamp went on, and the light ran down the mountain, from village to village.',
+    'Berta gave everybody a bun. "When I rolled down Granny\'s hill," she said, "I thought that my days at the post were over."',
+    'Selma opened Otto\'s letter. After forty years it had only one line: "Is there any tea?" There was.',
+    'And high above them, on the Moon, somebody blinked back: three short, one long.'
+  ],
 
   // the first machine tips, one at a time, in the garage (ui/garage.js)
   tips: {
