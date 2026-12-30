@@ -8,7 +8,7 @@
 
 *[Read in English](README.md)* · *[Читать по-русски](README_RU.md)*
 
-<img src="screenshot.png" alt="Starglass: ett snöigt land uppifrån, en hjälte med en lampa nära sitt slott, och varje dag har sin egen himmel" width="800">
+<a href="https://gray0072.github.io/ivan/starglass/"><img src="docs/showcase.gif" alt="Starglass i rörelse: startsidan, hemdalen, slottet som lyser upp, en strid på sexkantiga rutor, floden som fryser vid förmörkelsen, den gamla skogen och fördraget, kampanjens stannade himmel" width="800"></a>
 
 </div>
 

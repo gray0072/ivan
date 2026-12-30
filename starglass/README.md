@@ -8,7 +8,7 @@
 
 *[Читать по-русски](README_RU.md)* · *[Läs på svenska](README_SV.md)*
 
-<img src="screenshot.png" alt="Starglass: a snowy land from above, a hero with a lamp near her castle, a day of the week with its own sky" width="800">
+<a href="https://gray0072.github.io/ivan/starglass/"><img src="docs/showcase.gif" alt="Starglass in motion: the title, the home valley, the castle that lights up, a battle on hexes, a river frozen in the eclipse, the old wood and its treaty, the stopped sky of the campaign" width="800"></a>
 
 </div>
 

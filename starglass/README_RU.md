@@ -8,7 +8,7 @@
 
 *[Read in English](README.md)* · *[Läs på svenska](README_SV.md)*
 
-<img src="screenshot.png" alt="Starglass: заснеженная земля сверху, героиня с лампой возле своего замка, у каждого дня недели своё небо" width="800">
+<a href="https://gray0072.github.io/ivan/starglass/"><img src="docs/showcase.gif" alt="Starglass в движении: стартовый экран, родная долина, замок с зажжёнными окнами, бой на шестиугольных клетках, замёрзшая в затмение река, старый лес и договор, остановленное небо кампании" width="800"></a>
 
 </div>
 

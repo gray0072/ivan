@@ -63,6 +63,10 @@ Calm idle life strategy about a programmer's life from the first day of universi
 
 Airport economy game in free play, built from an empty field: six countries (Sweden, Norway, Finland, Iceland, Spain, Greece) with their sites (near the capital, coast, island, mountain valley, north), maps generated from a seed; building on a grid as in City Builder (runways, taxiways, aprons, stands C / E / F, towers, roads, land bought) under an isometric Canvas 2D map with the countries' palettes, the real sun and weather; three kinds of terminal (domestic, international, low-cost) in three sizes, each growing on the plot of its large size; a played day per month (flight by flight, with approach, taxi, turnaround and apron vehicles, queues at check-in, security, passports and baggage claim) and a night that books the rest; a task tray by hand, then teams with chiefs, unions and strikes, then systems and integrated systems with licences, IT, breakdowns and drills; real airlines (simplified liveries, tempers from their public business models) with offers and "Who comes if…", real shop chains, the bottleneck line, charges, loans and payback; six ranks from Airfield to World hub, the owner's asks, weather and events by country, debt, bankruptcy and checkpoints; a deterministic headless sim with a bot for the balance; saved every few seconds and resumed on the same minute; playable in English, Russian or Swedish. Full spec: [`sky-hub/SPEC.md`](sky-hub/SPEC.md).
 
+### starglass
+
+A turn-based strategy for one player in the genre of heroes and castles, with a world, creatures, names, numbers, maps, pictures, texts and music of its own: somebody has stopped the sky, and Ilva Tarn lights the lamps of the plateau again and takes the castles of the Regent. Days on a painted map without visible squares, a lamp's oil as the length of a day, one building a day in the castle, creatures hired by the week, battles of stacks on hexes with a forecast before each; a sky whose phases are known a week ahead, a river that is a road of ice only in the eclipse, a treaty with the people of the wood that depends on the groves left standing, a Regent who plays by his own plans. Missions 1 to 3 of a campaign of ten are open to the player; the heroine takes her level, some spells and one piece of gear along. A deterministic headless sim with bots for the balance, everything drawn on Canvas 2D and synthesized; playable in English, Russian or Swedish. Full spec: [`starglass/SPEC.md`](starglass/SPEC.md).
+
 ### hill-courier
 
 A physics driving game in the spirit of Hill Climb Racing for a child of 8–12 and an adult: the post of the mountain villages, with real loose cargo in an open bed. The shape of the machine (length, height, wheels, places of the engine and the energy) is free from the start, only parts are unlocked (four engines, tanks and batteries, five kinds of running gear, gadgets), and every road asks for another shape; the pass shares of many random machines are measured so that no shape is good everywhere. Thirty deliveries in six regions, each with an event at its end, and a seeded endless road per region with a ghost of the best try; mailboxes as checkpoints, three stars, hints that never say what to build, a story in letters. An own deterministic rigid-body sim that runs in Node for the bot and the checks, everything drawn on Canvas 2D and synthesized; playable in English, Russian or Swedish. Full spec: [`hill-courier/SPEC.md`](hill-courier/SPEC.md).
@@ -309,6 +313,20 @@ Playable prototype: chapters 1 and 2 (the Ordovician seas; onto land in the Silu
 │   ├── ui/                   # screens, newgame, hud, buildbar, placing, tray, cards, terminalcard, mapmodes, airlines, finance, opscenter, people, nightreport, sounds
 │   ├── tools/                # sim-files, minimal-airport, mapgen-check, placement-check, day-check, people-check, shots and the art sheet
 │   ├── docs/                 # generated map plans and art sheets
+│   ├── README.md, README_RU.md, README_SV.md
+│   ├── icon.svg, icon-maskable.svg, icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png
+│   ├── manifest.webmanifest  # PWA manifest
+│   ├── sw.js                # offline service worker (tools/sw-build.js)
+│   └── screenshot.png
+├── starglass/
+│   ├── SPEC.md, spec/*.md    # the game's own spec: the core and index, world, rules, look, code (contracts and recipes), plan
+│   ├── index.html, styles.css, battle.css, constants.js, game.js # markup with versioned links, styles, tuning, the entry with the keys and cheats
+│   ├── data/                 # terrain, creatures by people, heroes, buildings, spells, artifacts, objects, treaty, missions, maps/ (one file a mission), lang-ru / lang-sv, icons
+│   ├── core/                 # utils, rng, events, storage, i18n, settings, the synthesized sound and music, cursor, update, icons
+│   ├── sim/                  # state, map building, ways, fog, heroes, castles, economy, sky, treaty, quests, the Regent, battles and their AI, spells/, saves
+│   ├── art/, render/, ui/    # the drawings (units/ by people), the ground, map and battle views, the screens, as listed in starglass/spec/code.md
+│   ├── tools/                # t.js (every test runs through it), check.js with checks/, the bots and balance tables, tours of the screens in Chrome, showcase-slides
+│   ├── docs/                 # super-mode-rules.md; showcase.gif (English UI) used by the READMEs
 │   ├── README.md, README_RU.md, README_SV.md
 │   ├── icon.svg, icon-maskable.svg, icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png
 │   ├── manifest.webmanifest  # PWA manifest

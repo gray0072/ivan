@@ -16,6 +16,10 @@ Status: **release 2: missions 1 to 3 of 10 are playable from the title to the wi
 | code: files, the state, module APIs, events, the map format, tools, recipes | [spec/code.md](spec/code.md) |
 | what is built and what is next | [spec/plan.md](spec/plan.md) |
 
+Pictures for the READMEs and the gallery: `docs/showcase.gif`, joined from the slides of `tools/showcase-slides.js` (made again with
+`node starglass/tools/t.js --experimental-websocket tools/showcase.js starglass` when a mission is released or the look changes), and
+`screenshot.png`, in English.
+
 ## In one page
 
 - **Player:** one human. A campaign of 10 missions, each a large map with an aim: take every castle of Regent Mor.
