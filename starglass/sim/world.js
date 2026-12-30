@@ -20,7 +20,7 @@ const World = (() => {
     layers = b.layers.map((y) => {
       const cost = new Float32Array(W * H);
       for (let i = 0; i < cost.length; i++) cost[i] = tileCost(kinds, y.t[i], y.road && y.road[i], y.pass ? y.pass[i] : 1);
-      return { t: y.t, road: y.road, cost, occ: new Int32Array(W * H), zone: new Int32Array(W * H) };
+      return { t: y.t, road: y.road, cost, occ: new Int32Array(W * H), zone: new Int32Array(W * H), daily: y.daily || null, day: 0 };
     });
     World.build = b;
     dirty = true;
@@ -50,7 +50,21 @@ const World = (() => {
     for (const c of G.castles) put(c, 'castle');
     for (const id in G.objects) put(G.objects[id], G.objects[id].t);
   }
-  function layer(l) { if (dirty) refresh(); return layers[l]; }
+  // ground that depends on the day (a river that bears only in an eclipse): MapBuild gives the layer `daily: { tiles: [index…],
+  // cost(day) → oil of a step, 0 = blocked }`. `cost` of a layer always holds today's; a layer without `daily` pays nothing
+  function layer(l) {
+    if (dirty) refresh();
+    const y = layers[l];
+    if (y.daily && y.day !== G.day) { y.day = G.day; const c = y.daily.cost(G.day); for (const i of y.daily.tiles) y.cost[i] = c; }
+    return y;
+  }
+  function costOn(x, y, l = 0, day = G.day) {
+    if (!inside(x, y, l)) return 0;
+    const L = layer(l), i = y * W + x;
+    if (!L.daily || day === G.day) return L.cost[i];
+    L.set = L.set || new Set(L.daily.tiles);
+    return L.set.has(i) ? L.daily.cost(day) : L.cost[i];
+  }
 
   return {
     load, rule, kindOf, footprint, inside, build: null,
@@ -59,13 +73,15 @@ const World = (() => {
     get w() { return W; }, get h() { return H; }, get depth() { return layers.length; },
     thing(k) { return k > 0 ? things[k - 1] : null; },
     terrain(x, y, l = 0) { return inside(x, y, l) ? layers[l].t[y * W + x] : -1; },
-    cost(x, y, l = 0) { return inside(x, y, l) ? layers[l].cost[y * W + x] : 0; },
+    cost(x, y, l = 0) { return inside(x, y, l) ? layer(l).cost[y * W + x] : 0; },
+    costOn,
     objectAt(x, y, l = 0) { return inside(x, y, l) ? this.thing(layer(l).occ[y * W + x]) : null; },
-    guardNear(x, y, l = 0) { return inside(x, y, l) ? this.thing(layer(l).zone[y * W + x]) : null; },
+    // the guard who watches this tile; not one who lets this hero by (hero.passes: sim/orders.js)
+    guardNear(x, y, l = 0, hero = null) { const o = inside(x, y, l) ? this.thing(layer(l).zone[y * W + x]) : null; return o && hero && hero.passes && hero.passes.includes(o.id) ? null : o; },
     heroAt(x, y, l = 0) { return G.heroes.find((h) => h.x === x && h.y === y && h.l === l) || null; },
     // may this hero stand here on his way (a thing is entered, not crossed)
     passable(x, y, l = 0, hero) {
-      if (!inside(x, y, l) || !layers[l].cost[y * W + x] || layer(l).occ[y * W + x]) return false;
+      if (!inside(x, y, l) || !layer(l).cost[y * W + x] || layer(l).occ[y * W + x]) return false;
       const h = this.heroAt(x, y, l);
       return !h || h === hero;
     },

@@ -35,6 +35,7 @@ const Visits = {
     const from = o.owner || null;
     o.owner = h.side; o.lit = G.day;
     Fog.touch();
+    if (from === 'you') Turn.news('{name} has taken the {place} from you.', { name: Heroes.name(h), place: RES[o.res].working }, 'loss');
     GameEvents.emit('captured', { id: o.id, t: o.t, side: h.side, from });
     return { ok: true, say: 'The {name} is lit: {n} {res} a day, more each week.', params: { name: RES[o.res].working, n: Economy.mineGives(o), res: RES[o.res].name }, got: { mine: o.res } };
   },

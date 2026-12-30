@@ -125,5 +125,9 @@ MISSIONS.m1 = {
     { id: 'p12', t: 'pile', res: 'gold', n: 800, x: 38, y: 4 },
     { id: 'c6', t: 'chest', x: 38, y: 19 }
   ],
-  script: []
+  script: [
+    // Easy: the first defence of a new player. An inspection, not a siege: he can win a fee, never the castle
+    { id: 'inspection', t: 'raid', levels: ['easy'], hire: true, tell: 9, notice: 3, until: 16, target: 'vesper', army: [['duskPage', 6]], fee: 400,
+      passes: ['gPass', 'gBridge'], chart: [[36, 15], [32, 17], [30, 19], [30, 24], [28, 29], [25, 31], [20, 33], [16, 37], [13, 41], [9, 41]] }
+  ]
 };

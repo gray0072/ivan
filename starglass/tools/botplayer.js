@@ -17,8 +17,11 @@ const CODE = `const Bot = (() => {
   const foes = () => G.heroes.filter((h) => h.side === 'regent' && Fog.inSight('you', h.x, h.y, h.l));
   const main = () => you().slice().sort((a, b) => Heroes.power(b) - Heroes.power(a))[0];
   const gold = () => Economy.stock('you').gold;
-  // is his castle in danger: a stronger captain in sight near it, or a plan against it that is known
-  const threat = (c) => foes().some((f) => Math.abs(f.x - c.x) < 16 && Math.abs(f.y - c.y) < 16 && Heroes.power(f) > Army.power(c.garrison)) || Regent.plans().some((p) => p.kind === 'besiege' && p.target.castle === c.id);
+  // is his castle in danger: a stronger captain in sight near it, or a plan against it that is known. The announced raid is
+  // no siege: raid() leaves troops for it, the main hero does not turn round
+  const threat = (c) => foes().some((f) => !f.passes && Math.abs(f.x - c.x) < 16 && Math.abs(f.y - c.y) < 16 && Heroes.power(f) > Army.power(c.garrison)) || Regent.plans().some((p) => p.kind === 'besiege' && p.target.castle === c.id);
+  // the careful player leaves troops for a captain who comes for a fee (sim/orders.js)
+  const raid = (c) => S.second && Regent.plans().some((p) => p.kind === 'raid' && p.target.castle === c.id);
   const next = (c) => S.build.find((b) => !c.built[b] && (BUILDINGS[b].need || []).every((n) => c.built[n]));
   // the careful player at the market: sells what no planned building needs, buys the thing the next building lacks
   function market(c) {
@@ -43,12 +46,12 @@ const CODE = `const Bot = (() => {
     // the careful player keeps the gold for the next building and hires the free ones when his army is there to take them
     const h = World.hero(c.guest), m = main(), b = S.second && next(c);
     let spare = gold() - (b && !threat(c) && !(h && h === m) ? BUILDINGS[b].cost.gold : 0);
-    if (S.second && !h && !threat(c) && G.day > 1) spare = 0;
+    if (S.second && !h && !threat(c) && G.day > 1) spare = raid(c) && Army.power(c.garrison) < 100 ? Math.min(gold(), 900) : 0;
     for (const r of Castles.hirelings(c).reverse()) { const n = Math.min(Castles.most(c, r.unit), Math.floor(spare / UNITS[r.unit].cost.gold)); if (n > 0 && Castles.hire(c, r.unit, n, 'garrison').ok) spare -= n * UNITS[r.unit].cost.gold; }
     if (!h) return;
     // the strongest hero takes the troops; a part of the garrison stays with a careful player
     if (h === m || Heroes.power(h) < 60) {
-      const keep = h === m ? Army.power(c.garrison) * S.home * (G.day < 7 ? 0 : 1) : Army.power(c.garrison) * 0.8;
+      const keep = h === m ? raid(c) ? Math.min(100, Army.power(c.garrison)) : Army.power(c.garrison) * S.home * (G.day < 7 ? 0 : 1) : Army.power(c.garrison) * 0.8;
       if (S.second) for (let i = 0; i < ARMY_SLOTS; i++) { if (c.garrison[i]) Castles.upgrade(c, c.garrison, i); if (h.army[i]) Castles.upgrade(c, h.army, i); }
       // six places are full: the weakest stack changes places with a much stronger one of the garrison
       if (S.second && h === m) for (let k = 0; k < 3; k++) {
@@ -64,7 +67,7 @@ const CODE = `const Bot = (() => {
   function waiting() {
     let p = 0, left = gold();
     for (const c of G.castles) if (c.side === 'you') {
-      p += Army.power(c.garrison);
+      p += Math.max(0, Army.power(c.garrison) - (raid(c) ? 100 : 0));
       for (const r of Castles.hirelings(c).reverse()) { const n = Math.min(r.n, Math.floor(left / UNITS[r.unit].cost.gold)); p += n * Army.unitPower(r.unit); left -= n * UNITS[r.unit].cost.gold; }
     }
     return p;
@@ -154,10 +157,10 @@ const CODE = `const Bot = (() => {
   }
   return {
     start(o) { S = STYLE[o.style]; errors = []; goal = {}; gates = 0; Save.auto = false; Turn.newGame(o); },
-    // the first day a captain stands within 5 tiles of the player's own castle (not of one he has taken)
-    watch() { if (!gates && G.castles.some((c) => c.side === 'you' && !G.changes.some((q) => q.t === 'castle' && q.id === c.id) && G.heroes.some((h) => h.side === 'regent' && Math.max(Math.abs(h.x - c.x), Math.abs(h.y - c.y)) <= 5))) gates = G.day; },
+    // the first day a captain stands within 5 tiles of the player's own castle (not of one he has taken; not the announced raid)
+    watch() { if (!gates && G.castles.some((c) => c.side === 'you' && !G.changes.some((q) => q.t === 'castle' && q.id === c.id) && G.heroes.some((h) => h.side === 'regent' && !h.passes && Math.max(Math.abs(h.x - c.x), Math.abs(h.y - c.y)) <= 5))) gates = G.day; },
     today() { for (const c of G.castles) if (c.side === 'you') castle(c); for (const h of you()) hero(h); },
-    row(o) { const r = Turn.result(), m = you().sort((a, b) => b.level - a.level)[0]; return { style: o.style, difficulty: o.difficulty, seed: o.seed, over: G.over || 'time', day: G.day, fights: r.fights, lost: r.lost, level: m ? m.level : 0, gates, castles: G.castles.filter((c) => c.side === 'you').length, errors }; }
+    row(o) { const r = Turn.result(), m = you().sort((a, b) => b.level - a.level)[0]; return { style: o.style, difficulty: o.difficulty, seed: o.seed, over: G.over || 'time', day: G.day, fights: r.fights, lost: r.lost, level: m ? m.level : 0, gates, orders: Object.fromEntries(Object.entries(G.orders).map(([k, v]) => [k, v.out + ':' + v.day])), castles: G.castles.filter((c) => c.side === 'you').length, errors }; }
   };
 })();`;
 

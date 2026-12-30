@@ -11,7 +11,7 @@ const Turn = {
     G = { v: SAVE_VERSION, mission, difficulty, seed, rng: Rng.seed(seed), day: 1, map: { w: 0, h: 0, layers: 1 }, changes: [],
       sides: { you: { stock: stock(M.start.stock || START_STOCK.you, D.stock), seen: '' }, regent: { stock: stock((M.regent && M.regent.stock) || START_STOCK.regent, D.regent), seen: '' } },
       heroes: [], castles: [], objects: {}, quests: {}, plans: [], news: [], stats: {}, bless: {}, dial: {}, tavern: { offer: [], out: [] },
-      regent: { memory: {}, seen: {}, castles: {}, out: [], next: 1 }, homeless: 0, cheated: false, over: null };
+      regent: { memory: {}, seen: {}, castles: {}, out: [], next: 1 }, orders: {}, homeless: 0, cheated: false, over: null };
     World.load(mission);
     G.map = { w: World.w, h: World.h, layers: World.depth };
     this.things(M, D);
@@ -99,9 +99,11 @@ const Turn = {
     for (const c of G.castles) c.builtToday = false;
     for (const h of G.heroes) Heroes.morning(h);
     Fog.touch();
+    Orders.morning();
     if ((G.day - 1) % 3 === 0 && G.castles.some((c) => c.side === 'you' && c.built.tavern)) Regent.reveal(true);
     G.homeless = G.castles.some((c) => c.side === 'you') ? 0 : G.homeless + 1;
     this.check();
+    if (G.homeless && !G.over) this.news('You have no castle: {n} day is left to win one back.|You have no castle: {n} days are left to win one back.', { n: LOST_DAYS - G.homeless }, 'loss');
     Fog.pack();
     GameEvents.emit('dayEnd', { day: G.day, income: got, news: G.news.filter((n) => n.day >= G.day - 1) });
     if (monday) GameEvents.emit('weekStart', { week: Math.ceil(G.day / WEEK) });

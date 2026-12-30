@@ -85,15 +85,21 @@ const Heroes = {
   pickLevel(h, { ability, skill } = {}) {
     const o = h.offers[0], go = { screen: 'level', hero: h.id };
     if (!o) return { ok: false, why: 'The next level needs {n} more experience.', params: { n: this.xpFor(h.level + 1) - h.xp }, go: { screen: 'hero', hero: h.id } };
-    // an older offer may hold a skill that is full by now
-    o.skills = o.skills.filter((s) => (h.skills[s] || 0) < SKILLS[s].by.length && (h.skills[s] || Object.keys(h.skills).length < SKILL_LIMIT));
-    if (!o.skills.length) o.skills = this.offerSkills(h);
     if (!o.abilities.includes(ability)) return { ok: false, why: 'Choose one of the two abilities.', params: {}, go };
     if (o.skills.length && !o.skills.includes(skill)) return { ok: false, why: 'Choose one of the skills offered.', params: {}, go };
     h[ability]++;
     if (o.skills.length) h.skills[skill] = (h.skills[skill] || 0) + 1;
     h.offers.shift();
+    this.freshOffers(h);
     return { ok: true };
+  },
+  // an open offer may hold a skill that is full by now, or a new one when there is no room for it: it is taken out at once,
+  // so that what the player sees can always be chosen
+  freshOffers(h) {
+    for (const o of h.offers) {
+      o.skills = o.skills.filter((s) => (h.skills[s] || 0) < SKILLS[s].by.length && (h.skills[s] || Object.keys(h.skills).length < SKILL_LIMIT));
+      if (!o.skills.length) o.skills = this.offerSkills(h);
+    }
   },
   // for captains and the bot: the first ability offered, a skill he has before a new one
   autoLevel(h) {
@@ -176,7 +182,7 @@ const Heroes = {
       GameEvents.emit('moved', { hero: h.id, x: h.x, y: h.y, l: h.l });
       if (fresh) GameEvents.emit('seen', { side: h.side, n: fresh });
       if (h.side === 'regent') Regent.look(); else Regent.lookCastles(h.side);
-      const guard = World.guardNear(h.x, h.y, h.l);
+      const guard = World.guardNear(h.x, h.y, h.l, h);
       if (guard && !thing) { out.end = 'fight'; out.fight = Fights.setup(h, guard); break; }
       if (thing) { out.end = 'visit'; out.thing = thing.id; out.visit = this.visit(h, thing); break; }
       const now = foes().find((id) => !before.includes(id));

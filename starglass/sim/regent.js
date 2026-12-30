@@ -5,6 +5,7 @@
 // side has seen (Fog); castles are on everybody's chart. A plan is kept from day to day until it is done or the ground for
 // it is gone; a plan the player has learned of (known) brings a line of news when it changes.
 //   Plan = { id, hero, kind:'guard'|'collect'|'retake'|'hunt'|'besiege'|'scout', target:{ castle|obj|hero, x, y }, day, due, known }
+// A plan with `order` (kind 'raid' | 'home') was given by the mission: sim/orders.js leads that captain.
 // Used by sim/turn.js; Regent.plans() by the tavern and the map; Regent.reveal() by towers and beaten captains.
 
 const REGENT_BUILD = ['home1', 'home2', 'hall2', 'home3', 'tavern', 'wall1', 'market', 'home4', 'home1b', 'hall3', 'forge', 'home5', 'home3b', 'home2b', 'wall2', 'home6', 'tower1', 'home4b', 'home7', 'tower2', 'home5b', 'hall4', 'home6b', 'wall3', 'home7b', 'lamp'];
@@ -50,7 +51,9 @@ const Regent = {
       collect: soon ? '{name} reaches the {place} today.' : '{name} is on the way to the {place}: {days} day.|{name} is on the way to the {place}: {days} days.',
       retake: soon ? '{name} marches on the {place} today.' : '{name} will march on the {place}: {days} day.|{name} will march on the {place}: {days} days.',
       besiege: soon ? '{name} marches on {place} today.' : '{name} will march on {place}: {days} day.|{name} will march on {place}: {days} days.',
-      hunt: '{name} is looking for {place}.', scout: '{name} is looking round the country.' }[p.kind];
+      hunt: '{name} is looking for {place}.', scout: '{name} is looking round the country.',
+      raid: soon ? '{name} calls at {place} for a fee today. Troops in the castle and a wall send him away.' : '{name} will call at {place} for a fee: {days} day. Leave troops in the castle and build a wall.|{name} will call at {place} for a fee: {days} days. Leave troops in the castle and build a wall.',
+      home: '{name} is on the way home.' }[p.kind];
     return { text, params: { name: h ? Heroes.name(h) : '', place, days }, days };
   },
   // the player learns the next plan he does not know (the most pressing first); quiet = as news, not as an answer
@@ -69,6 +72,8 @@ const Regent = {
     G.plans.push(p);
     if (old && old.known && !old.done) {
       p.known = true;
+      // the same again (he still stays, still looks round, still wants that place) is no news
+      if (old.kind === kind && (kind === 'scout' || this.key(old.target) === this.key(target))) return p;
       Turn.news('{name} has changed his mind.', { name: Heroes.name(h) });
       const w = this.words(p);
       Turn.news(w.text, w.params);
@@ -191,13 +196,14 @@ const Regent = {
     }
   },
   castle(c) {
-    this.tradeFor(c);
-    const id = REGENT_BUILD.find((b) => Castles.canBuild(c, b).ok);
+    const saved = Orders.saves();   // the pay of a captain an order needs soon
+    if (!saved) this.tradeFor(c);
+    const id = REGENT_BUILD.find((b) => Castles.canBuild(c, b).ok && Economy.stock('regent').gold - saved >= (BUILDINGS[b].cost.gold || 0));
     if (id) Castles.build(c, id);
     if (c.lens && c.lens.length) Castles.bless(c, c.lens[0]);
     // the first two days of a week go to troops; later gold is kept back for the next building and a missing captain
     const next = REGENT_BUILD.find((b) => !c.built[b] && (BUILDINGS[b].need || []).every((n) => c.built[n])), early = (G.day - 1) % WEEK < 2;
-    let spare = Economy.stock('regent').gold - (this.missing() ? HERO_PRICE : 0) - (early || !next ? 0 : BUILDINGS[next].cost.gold);
+    let spare = Economy.stock('regent').gold - (saved || (this.missing() ? HERO_PRICE : 0)) - (early || !next ? 0 : BUILDINGS[next].cost.gold);
     if (this.danger(c)) spare = Economy.stock('regent').gold;
     for (const r of Castles.hirelings(c).reverse()) {
       const price = UNITS[r.unit].cost.gold, n = Math.min(Castles.most(c, r.unit), Math.floor(spare / price));
@@ -228,13 +234,18 @@ const Regent = {
     }
   },
   hireCaptain() {
+    if (G.heroes.some((h) => h.side === 'regent') && this.unpaid()) return;
+    this.recruit();
+  },
+  // a captain from the tavern of a castle with a free gate, for the usual price; null when there is no room, gold or man
+  recruit() {
     const M = MISSIONS[G.mission].regent || {}, R = G.regent, own = G.heroes.filter((h) => h.side === 'regent');
-    if (own.length >= (M.max || REGENT_CAPTAINS) || (own.length && this.unpaid())) return;
+    if (own.length >= (M.max || REGENT_CAPTAINS)) return null;
     const c = G.castles.find((k) => k.side === 'regent' && k.built.tavern && !World.heroAt(k.x, k.y, k.l));
-    if (!c || Economy.short('regent', { gold: HERO_PRICE })) return;
+    if (!c || Economy.short('regent', { gold: HERO_PRICE })) return null;
     const back = R.out.find((o) => o.day <= G.day);
     const who = back ? back.who : Object.keys(CAPTAINS).find((w) => !own.some((h) => h.who === w) && !R.out.some((o) => o.who === w));
-    if (!who) return;
+    if (!who) return null;
     Economy.pay('regent', { gold: HERO_PRICE });
     const h = Heroes.make(who, 'regent', c.x, c.y, c.l);
     if (back) {
@@ -247,6 +258,7 @@ const Regent = {
     Heroes.place(h, c.x, c.y);
     Heroes.morning(h, true);
     Fog.touch('regent');
+    return h;
   },
   // troops of the castle → the captain, the ones that answer his last defeat first; a part stays at home
   arm(h, c) {
@@ -261,6 +273,8 @@ const Regent = {
   },
 
   *captain(h) {
+    const order = this.plan(h);
+    if (order && order.order) return yield* Orders.captain(h, order);
     for (let act = 0; act < REGENT_ACTS; act++) {
       if (!World.hero(h.id) || G.over) return;
       const home = G.castles.find((c) => c.guest === h.id);
@@ -318,6 +332,7 @@ const Regent = {
   // ── what he remembers ──
   remember(h, style) { G.regent.memory[h.who] = { style, day: G.day, n: ((G.regent.memory[h.who] || {}).n || 0) + 1 }; if (G.plans.some((p) => p.hero !== h.id && !p.known)) this.reveal(true); },
   lost(h) {
+    Orders.lost(h);
     this.drop(h);
     const keep = {};
     for (const k of ['level', 'xp', 'drill', 'cover', 'focus', 'breath', 'skills', 'spells', 'offers']) keep[k] = h[k];

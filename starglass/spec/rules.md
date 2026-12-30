@@ -33,6 +33,8 @@ Level from experience (first at 600, each step ×1.25). Each level: +1 to one ab
 ## The Regent
 - Plays by the same rules on what he sees, with the multipliers of the difficulty. Captains have a task: guard, collect, retake, hunt, besiege.
 - **Plans:** the tavern, towers and beaten captains reveal the task of a captain ("Captain Rusk will march on the glassworks in 3 days"). The plan is real: the AI commits to it unless the situation changes, and then the news says so.
+- **Orders** of a mission (`script` in the map's file) are real plans of a captain: he is hired and armed from the Regent's own, walks, can be met and beaten on the way. A **raid** is told three days ahead with what to do about it; he wants a fee (400 gold at most) when the gate is empty or the garrison is beaten, and never the castle. Mission 1 has one on Easy, day 12, six Dusk Pages: the first defence of a new player.
+- A working or a castle he takes is told in the news; without a castle the days left are told every morning.
 - **Memory:** a captain beaten by shooters brings flyers next time, by rams brings Sealbearers; and says a line about it.
 
 ## Win and lose
@@ -42,4 +44,4 @@ Win: every castle of the Regent is taken. Lose: no castle and no hero, or 7 days
 Ilva keeps her level up to the mission's cap, up to 6 spells and one relic.
 
 ## Balance goals (the bot, `tools/bot.js`)
-Careful bot wins: Easy 100 %, Medium ≥ 80 %, Hard 30–60 %. Careless bot (never upgrades, attacks at "fair"): Easy ≥ 80 %, Medium ≤ 40 %, Hard ≤ 10 %. Mission 1 on Medium takes 20–35 days, about 45 minutes for a new player. Before the first attack day no captain comes for anything near the player's castle.
+Careful bot wins: Easy 100 %, Medium ≥ 80 %, Hard 30–60 %. Careless bot (never upgrades, attacks at "fair"): Easy ≥ 80 %, Medium ≤ 40 %, Hard ≤ 10 %. Mission 1 on Medium takes 20–35 days, about 45 minutes for a new player. Before the first attack day no captain comes for anything near the player's castle, but for an announced raid; a raid never costs the castle.

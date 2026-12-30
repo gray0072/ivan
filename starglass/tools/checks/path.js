@@ -28,7 +28,9 @@ module.exports = { name: 'path', run() {
     const r = JSON.parse(ctx.run(`(() => {
       Turn.newGame({ mission: '${mission}', seed: 5 });
       const h = G.heroes[0]; Fog.lift('you'); h.l = ${l}; h.skills = { roads: 2 };
-      const d = plain(h), bad = [], flood = Path.flood(h); let n = 0, reached = 0;
+      const d = plain(h), bad = [], flood = Path.flood(h), short = Path.flood(h, 40); let n = 0, reached = 0;
+      // the flood on every tile, and the one that stops at 40 oil
+      for (let y = 0; y < World.h; y++) for (let x = 0; x < World.w; x++) { const v = d[y * World.w + x], a = flood(x, y), b = short(x, y); if (v === Infinity ? a !== Infinity : Math.abs(a - v) > 1e-6) bad.push('flood ' + x + ',' + y + ' ' + a + ' for ' + v); if (b !== (a <= 40 ? a : Infinity)) bad.push('short flood ' + x + ',' + y); }
       for (let t = 0; t < ${tries}; t++) {
         const x = Math.floor(hash2(t, 1, 9) * World.w), y = Math.floor(hash2(t, 2, 9) * World.h), want = d[y * World.w + x];
         if (x === h.x && y === h.y) continue;
@@ -61,7 +63,21 @@ module.exports = { name: 'path', run() {
     G.objects = { gap: { id: 'gap', t: 'guards', x: 22, y: 20, l: 0, guard: [{ u: Army.unitOf('regent', 1), n: 9 }] } }; World.touch(); Heroes.place(h, 19, 20);
     const p = Path.find(h, 25, 20); return JSON.stringify(p && { stop: p.stop, ends: p.ends, x: p.steps[p.steps.length - 1].x }); })()`));
   need(g && g.ends === 'fight' && g.stop === 'gap' && g.x === 21, 'the gap is not watched: ' + JSON.stringify(g));
+  // a guard who lets this hero by (hero.passes) stops only the others
+  const p = JSON.parse(ctx.run(`(() => { const h = G.heroes[0], w = () => { const q = Path.find(h, 25, 20); return q && { stop: q.stop || null, x: q.steps[q.steps.length - 1].x }; };
+    World.layer(0).cost[19 * World.w + 22] = 2; World.layer(0).cost[21 * World.w + 22] = 2;
+    h.passes = ['gap']; const by = w(), oil = Path.flood(h)(25, 20), r = Heroes.move(h, Path.find(h, 25, 20).steps.slice(0, 4)); delete h.passes; Heroes.place(h, 19, 20); return JSON.stringify({ by, oil: oil < Infinity, end: r.end, other: w(), shut: Path.flood(h)(25, 20) === Infinity }); })()`));
+  need(p.by && !p.by.stop && p.by.x === 25 && p.oil && p.end !== 'fight' && p.other.stop === 'gap' && p.shut, 'the guard who knows him: ' + JSON.stringify(p));
+  // ground of the day: a river on t1's gap that bears on day 1 and from day 5 on. Today it is crossed; a way that would reach it
+  // tomorrow ends before it; the next day it is shut for find and flood; G.day decides, nothing is told to World
+  const v = JSON.parse(ctx.run(`(() => { const L = World.layer(0), W = World.w, h = G.heroes[0], out = {}, tiles = []; for (let y = 0; y < World.h; y++) if (L.cost[y * W + 22]) tiles.push(y * W + 22);
+    G.objects = {}; World.touch(); L.daily = { tiles, cost: (day) => (day === 1 || day > 4 ? 1.5 : 0) }; Heroes.place(h, 19, 20); h.oil = 30;
+    out.today = !!Path.find(h, 25, 20) && !Path.find(h, 25, 20).shut; out.on = [World.costOn(22, 20, 0, 1), World.costOn(22, 20, 0, 2), World.costOn(22, 20, 0, 5), World.costOn(21, 20, 0, 2) > 0];
+    h.oil = 1; const w = Path.find(h, 25, 20); out.cut = w && { shut: w.shut, x: w.steps[w.steps.length - 1].x, ends: w.ends };
+    h.oil = 30; G.day = 2; out.shut = !Path.find(h, 25, 20) && Path.flood(h)(25, 20) === Infinity && !World.passable(22, 20, 0, h);
+    G.day = 5; out.open = !!Path.find(h, 25, 20) && Path.flood(h)(25, 20) < Infinity; return JSON.stringify(out); })()`));
+  need(v.today && v.shut && v.open && v.cut && v.cut.shut && v.cut.shut.x === 22 && v.cut.shut.day === 2 && v.cut.x === 21 && v.cut.ends === 'free' && JSON.stringify(v.on) === '[1.5,0,1.5,true]', 'the ground of the day: ' + JSON.stringify(v));
   // unseen ground is not walked through
   need(ctx.run(`(() => { Turn.newGame({ mission: 't1', seed: 5 }); return Path.find(G.heroes[0], 31, 8); })()`) === null, 'a way through the fog');
-  return compared + ' goals as the plain search';
+  return compared + ' goals and every tile of 3 floods as the plain search';
 } };

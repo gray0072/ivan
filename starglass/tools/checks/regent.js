@@ -31,6 +31,16 @@ module.exports = { name: 'regent', run() {
       if (r.over) break;
     }
   }
+  // two castles: both build and hire, captains work from both, and when one falls the other goes on
+  const two = JSON.parse(ctx.run(`(() => { MISSIONS.t2 = deepCopy(MISSIONS.t1); MISSIONS.t2.id = 't2'; MISSIONS.t2.things.push({ t: 'castle', id: 'dusk2', name: 'Test Gloom', side: 'regent', x: 34, y: 24, built: ['hall1', 'home1', 'home2', 'tavern'], garrison: [[1, 30], [2, 12]] });
+    const rows = []; for (const seed of [1, 2, 3]) { Turn.newGame({ mission: 't2', difficulty: 'hard', seed }); G.castles[0].garrison = Army.from([[Army.unitOf('you', 1), 900]]); const his = G.castles.filter((c) => c.side === 'regent'), n0 = his.map((c) => Object.keys(c.built).length), at = {};
+      for (let d = 0; d < 14; d++) { Turn.endDay(); for (const c of his) if (c.guest) at[c.id] = 1; }
+      const row = { built: his.map((c, i) => Object.keys(c.built).length - n0[i]), troops: his.map((c) => Army.count(c.garrison)), at: Object.keys(at).length };
+      const gone = his[seed % 2], left = his[1 - seed % 2], b0 = Object.keys(left.built).length; Castles.capture(gone, 'you'); gone.garrison = Army.from([[Army.unitOf('you', 1), 900]]);
+      for (let d = 0; d < 10; d++) Turn.endDay();
+      row.after = Object.keys(left.built).length - b0; row.plans = G.heroes.filter((h) => h.side === 'regent').length; row.over = G.over; rows.push(row); }
+    return JSON.stringify(rows); })()`));
+  for (const r of two) need(r.built.every((n) => n > 2) && r.troops.every((n) => n > 0) && !r.over && r.after > 0 && r.plans > 0, 'two castles: ' + JSON.stringify(two));
   const out = JSON.parse(ctx.run('JSON.stringify({ bad: [...new Set(bad)], early, kept })'));
   need(!out.bad.length, out.bad.join('; '));
   need(!out.early, out.early + ' attacks before the first attack day');
@@ -41,5 +51,5 @@ module.exports = { name: 'regent', run() {
   // the time of a day on the largest map, everything seen (the worst case)
   const ms = ctx.run(`(() => { Turn.newGame({ mission: 'big', difficulty: 'hard', seed: 2 }); Fog.lift('regent'); let most = 0; for (let i = 0; i < 12; i++) { const t0 = Date.now(); Turn.endDay(); most = Math.max(most, Date.now() - t0); } return most; })()`);
   need(ms < 3000, 'a day of the Regent takes ' + ms + ' ms');
-  return days + ' days, ' + plans + ' captain days with a plan (' + Object.entries(idle).map(([k, n]) => k + ' ' + n).join(', ') + '); the longest day on 128 × 128: ' + ms + ' ms';
+  return 'two castles ok; ' + days + ' days, ' + plans + ' captain days with a plan (' + Object.entries(idle).map(([k, n]) => k + ' ' + n).join(', ') + '); the longest day on 128 × 128: ' + ms + ' ms';
 } };

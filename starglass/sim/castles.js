@@ -201,6 +201,7 @@ const Castles = {
     c.side = side; c.garrison = Army.empty(); c.pool = {}; c.guest = null; c.builtToday = true; c.lens = null; c.dialUsed = false;
     G.changes.push({ t: 'castle', id: c.id, side, day: G.day });
     Fog.touch(); World.touch();
+    if (from === 'you') { const h = World.heroAt(c.x, c.y, c.l); Turn.news('{name} has taken {place}.', { name: h ? Heroes.name(h) : 'The Regent', place: c.name }, 'loss'); }
     GameEvents.emit('captured', { id: c.id, t: 'castle', side, from });
     Turn.check();
   }

@@ -29,7 +29,7 @@ module.exports = { name: 'rules', run() {
     [c, h, s] = fresh(); const saw = G.objects.saw;
     Heroes.visit(h, saw); ok(saw.owner === 'you' && Economy.mineGives(saw) === 3, 'a working is lit');
     G.day = 8; ok(Economy.mineGives(saw) === 4, 'a week of light'); G.day = 60; ok(Economy.mineGives(saw) === 5, 'the most of a streak');
-    Visits.mine({ side: 'regent' }, saw); ok(Economy.mineGives(saw) === 3, 'the streak is broken');
+    Visits.mine({ side: 'regent', who: 'rusk' }, saw); ok(Economy.mineGives(saw) === 3, 'the streak is broken');
     ok(Object.keys(RES).every((k) => RESOURCES.includes(k)) && RESOURCES.every((k) => RES[k]), 'every resource is described');
 
     // hiring

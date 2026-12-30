@@ -108,7 +108,8 @@ const Fights = {
       else if (c) {
         // what found no room under the guest's command still holds the castle
         if (!foe) c.garrison = Army.empty();
-        if (Army.isEmpty(c.garrison)) { if (F.step) Heroes.place(h, c.x, c.y); Castles.capture(c, h.side); Heroes.place(h, h.x, h.y); out.captured = c.id; }
+        // a raid comes for a fee, not for the castle (sim/orders.js)
+        if (Army.isEmpty(c.garrison) && !F.raid) { if (F.step) Heroes.place(h, c.x, c.y); Castles.capture(c, h.side); Heroes.place(h, h.x, h.y); out.captured = c.id; }
       }
     } else {
       const left = clean(R.left.def);

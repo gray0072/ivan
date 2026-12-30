@@ -7,7 +7,7 @@ const SAVE_VERSION = 1;
 const DEFAULT_DIFFICULTY = 'medium';
 const DIFFICULTY = {               // spec/../SPEC.md › Difficulty
   easy:   { name: 'Easy',   stock: 1.5, guards: 0.7,  regent: 0.6, firstAttackDay: 21, undo: Infinity },
-  medium: { name: 'Medium', stock: 1,   guards: 1,    regent: 1,   firstAttackDay: 14, undo: 1 },
+  medium: { name: 'Medium', stock: 1,   guards: 1,    regent: 1,   firstAttackDay: 16, undo: 1 },
   hard:   { name: 'Hard',   stock: 0.7, guards: 1.25, regent: 1.5, firstAttackDay: 8,  undo: 0 }
 };
 const SETTINGS_DEFAULTS = { hints: true, battleSpeed: 1, music: true };
@@ -63,6 +63,9 @@ const REGENT_DISTANCE = 10;        // tiles round a castle of the player where h
 const REGENT_FEAR = 1.5;           // an enemy hero this much stronger in sight sends a captain home
 const REGENT_REST = 0.45;          // below this part of what his side could give him a captain goes home for troops
 const REGENT_FORGET = 4;           // days he remembers where a hero was seen
+const ORDER_CHART = 3;             // tiles on both sides of a road that is on his maps (an order of the mission: sim/orders.js)
+const ORDER_SAVE = 3;              // days before an order from which the Regent lays the pay of its captain aside
+const ORDER_LATE = 3;              // days after the day he was due on which a captain gives up an order
 const REGENT_ACTS = 14;            // moves and visits of one captain in a day at most (a stop for a mistake, not a rule)
 
 // ── the map picture (session 1a) ──
