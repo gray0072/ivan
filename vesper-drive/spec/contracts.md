@@ -42,6 +42,16 @@ Driver.create({path, skill:0..1, style:{brave,clean,dirty}, seed}) ; Driver.inpu
 ```
 Collisions: with the city through `City.hits` (3 circles per car, slide along walls, lose speed by the angle, never get stuck), between cars through `Cars.collide(list)`. The car is fun first: quick turn-in, a drift starts with handbrake or a lift and is held with steering and gas, landings are kind.
 
+As built (1b). Data: `CARS`, `CAR_IDS`, `CURVES` (`data/cars.js`); `PARTS`, `PART_IDS`, `KINDS`, `TUNE`, `LOOK`, `LOOK_IDS`, `PAINT_KINDS`, `PAINTS`, `PATTERNS`, `GLOW`, `LAMP_COLOURS`, `TINT` (`data/parts.js`); numbers in `PHYS`, `BOT`, `RATING`. Names and texts there are English keys for `tr()`.
+- **Signs.** `car.a` grows to the left, so steering right gives `w < 0`. `slip` and `drift.angle` > 0: the nose points to the right of the way it moves. `pitch` > 0 nose up, `roll` > 0 right side down: `rotation.set(-pitch, a, roll, 'YXZ')`. `car.y` is the road under the car at rest. `wheels[i].x` > 0 is the **left** side (car space of a model facing +z), `y` the wheel's centre, `steer` its `rotation.y`, `spin` its turned angle, `slip` 0..1 for smoke and tyre noise.
+- **Kinds** work only at level 3 (`Build.kindOf(build, part)`). `stats` also has `pull` (s from 80 to 160 km/h), `gears`, `redline`, `powerAt`, `lamps` (m), `nitro {push,time}` and `c`, the compiled numbers for the car only. `top` km/h, `power` kW, `grip` side grip in g, `drift` 0..1.2.
+- `Build.level(carId, level, kinds)` all parts at one level (rivals) · `Build.dyno(build)` → `{curve:[[rpm,kW,Nm]…], run:[[s,km/h]…], stats}` · `Build.price(what, level, carId)`: a part or look id with its level, or `'paint'` (kind), `'twotone'`, `'pattern'` (id), `'glow'`, `'lamp'` (hex), `'tint'` (0..2), `'car'`.
+- `Car.place(car, {x,y,z,a,speed})` · `Car.rebuild(car, build)` new parts on the spot · `Car.snapshot(car, array)` / `Car.restore(car, array)` for the rewind, exact · `Car.sideGrip(car)` m/s² · `Car.steerFor(car, curvature)`. More fields: `nitroOn`, `hand`, `draft` 0..1 (slipstream, needs `env.others`), `spinning` 0..1, `sunk` (in deep water: the world puts it back), `water`, `surface`, `road`, `lastAir`, `mass`, `hw`, `hl`. Gear 0: standing with the handbrake on, the engine turns free (the grid).
+- `Cars.collide(list)` once a step after all moved; anything with `x,y,z,a,vx,vz,w,mass,hl,hw` may be in the list (traffic too). `hit` also carries `prop` or `other`; `driftEnd` also `time`; `shift` also `up`.
+- `City.hits`: the normal points from the wall to the car, `depth` > 0 is the overlap; the car first asks once with a circle round the whole car, then for three small ones.
+- `Driver.create({path, loop?, skill, style, seed, pace?})` works out the driving line once. Read `driver.s` (m, grows over laps), `lap`, `done` (end of an open path), `lost` (s without progress); set `driver.pace` 0.9…1.08 to keep a field together. `Driver.input` returns an object it reuses; call it once per step.
+- Check: `bash vesper-drive/tools/cpu4.sh node vesper-drive/tools/feel.js` (10 s), on the made-up ground of `tools/test-ground.js`.
+
 ## World and races (`sim/world.js`, `sim/traffic.js`, `sim/race.js`, `sim/board.js`, `sim/career.js`), sessions 2b–2c
 
 ```js

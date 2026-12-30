@@ -1,0 +1,170 @@
+'use strict';
+
+// Vesper Drive — a bot at the wheel: follows a path {x, y, z, w, s, surface} and returns the same input a player gives.
+// Used by sim/race.js for rivals and by the checks. It works out a driving line once (Driver.create), then looks ahead
+// along it: steers to a point in front, brakes for the bends from the grip the car has, passes other cars, uses nitro on
+// straights, and gets itself out when it is stuck or turned round.
+//   driver.s   metres driven along the path (grows over laps) · driver.lap · driver.done at the end of an open path
+//   driver.pace  1 = as skilled; the race may set 0.9…1.08 to keep the field together · driver.lost: s without progress
+const Driver = {
+  create(opt) {
+    const path = opt.path, a = path[0], b = path[path.length - 1], n0 = path.length;
+    const loop = opt.loop !== undefined ? opt.loop : Math.hypot(a.x - b.x, a.z - b.z) < 12;
+    const style = Object.assign({ brave: 0.5, clean: 0.5, dirty: 0 }, opt.style), rng = Utils.rng((opt.seed || 1) >>> 0);
+    const skill = Utils.clamp(opt.skill === undefined ? 0.5 : opt.skill, 0, 1), mix = k => BOT[k][0] + (BOT[k][1] - BOT[k][0]) * skill;
+    // even points along the path
+    const len = []; let L = 0;
+    for (let i = 0; i < n0; i++) { len.push(L); const q = path[i + 1]; if (q) L += Math.hypot(q.x - path[i].x, q.z - path[i].z); }
+    const n = Math.max(4, Math.round(L / BOT.step)), step = L / n, count = loop ? n : n + 1, P = [];
+    for (let i = 0, k = 0; i < count; i++) {
+      const s = i * step;
+      while (k < n0 - 2 && len[k + 1] < s) k++;
+      const p = path[k], q = path[k + 1], t = Utils.clamp((s - len[k]) / Math.max(1e-6, len[k + 1] - len[k]), 0, 1), l = (x, y) => x + (y - x) * t;
+      P.push({ x: l(p.x, q.x), z: l(p.z, q.z), y: l(p.y || 0, q.y || 0), w: l(p.w || 8, q.w || 8), surface: p.surface || 'asphalt', tx: 0, tz: 1, side: 0, X: 0, Z: 0, curve: 0, v: 99 });
+    }
+    const at = i => P[loop ? (i % count + count) % count : i < 0 ? 0 : i >= count ? count - 1 : i];
+    for (let i = 0; i < count; i++) { const p = at(i - 1), q = at(i + 1), l = Math.hypot(q.x - p.x, q.z - p.z) || 1; P[i].tx = (q.x - p.x) / l; P[i].tz = (q.z - p.z) / l; }
+    // the line: a rubber band inside the road, smoothed at three scales
+    const X = P.map(p => p.x), Z = P.map(p => p.z), use = mix('line');
+    const idx = i => loop ? (i % count + count) % count : Utils.clamp(i, 0, count - 1);
+    for (const hop of [6, 3, 1]) for (let round = 0; round < BOT.relax / hop; round++) for (let i = loop ? 0 : 1; i < (loop ? count : count - 1); i++) {
+      const p = P[i], e = idx(i - hop), f = idx(i + hop), room = Math.max(0, p.w / 2 - BOT.margin) * use;
+      const mx = (X[e] + X[f]) / 2 - X[i], mz = (Z[e] + Z[f]) / 2 - Z[i], rx = -p.tz, rz = p.tx;
+      p.side = Utils.clamp(p.side + (mx * rx + mz * rz) * 0.6, -room, room);
+      X[i] = p.x + rx * p.side; Z[i] = p.z + rz * p.side;
+    }
+    for (let i = 0; i < count; i++) {
+      const p = idx(i - 2), q = idx(i + 2), ax = X[i] - X[p], az = Z[i] - Z[p], bx = X[q] - X[i], bz = Z[q] - Z[i], la = Math.hypot(ax, az), lb = Math.hypot(bx, bz), lc = Math.hypot(ax + bx, az + bz);
+      const w = P[i];
+      w.X = X[i]; w.Z = Z[i]; w.curve = la * lb * lc > 1e-6 ? 2 * (az * bx - ax * bz) / (la * lb * lc) : 0;   // + = to the left
+    }
+    for (let i = 0; i < count; i++) P[i].bend = Math.max(Math.abs(at(i - 1).curve), Math.abs(P[i].curve), Math.abs(at(i + 1).curve));
+    return {
+      points: P, count, step, loop, length: L, skill, style, rng, pace: opt.pace || 1,
+      corner: mix('corner') + (style.brave - 0.5) * 2 * BOT.brave, brake: mix('brake'), gas: mix('gas'), nitroUse: mix('nitro'),
+      i: -1, s: 0, lap: 0, done: false, off: 0, offWant: 0, limit: 99, lo: -99, hi: 99, still: 0, back: 0, backSteer: 0, lost: 0, phase: rng() * 6.28, t: 0, nitroOk: true, wasStraight: false, tick: 0,
+      input: { steer: 0, gas: 0, brake: 0, hand: false, nitro: false, shift: 0, manual: false },
+    };
+  },
+
+  // the nearest point: near the last one, or anywhere at the start and after a long loss
+  locate(d, car) {
+    const P = d.points, n = d.count;
+    let best = -1, dist = 1e12;
+    if (d.i < 0) for (let i = 0; i < n; i++) { const q = (P[i].x - car.x) ** 2 + (P[i].z - car.z) ** 2 + (P[i].y - car.y) ** 2 * 4; if (q < dist) { dist = q; best = i; } }
+    else for (let k = -6; k <= 14; k++) {
+      let i = d.i + k;
+      if (d.loop) i = (i + n) % n; else if (i < 0 || i >= n) continue;
+      const q = (P[i].x - car.x) ** 2 + (P[i].z - car.z) ** 2;
+      if (q < dist) { dist = q; best = i; }
+    }
+    if (d.i >= 0 && d.loop) { const m = best - d.i; if (m < -n / 2) d.lap++; else if (m > n / 2) d.lap--; }
+    if (d.i >= 0 && best > d.i) d.lost = 0;
+    d.i = best;
+    const p = P[best];
+    d.s = d.lap * d.length + best * d.step + (car.x - p.x) * p.tx + (car.z - p.z) * p.tz;
+    if (!d.loop && d.s > d.length - 4) d.done = true;
+    return p;
+  },
+
+  input(d, car, env) {
+    const out = d.input, dt = car.simple ? PHYS.dtSimple : PHYS.dt, P = d.points, n = d.count, c = car.stats.c;
+    d.t += dt; d.tick++; d.lost += dt;
+    const here = Driver.locate(d, car), V = Math.sqrt(car.vx * car.vx + car.vz * car.vz);
+    const get = i => P[d.loop ? i % n : i < n ? i : n - 1];
+    const sin = Math.sin(car.a), cos = Math.cos(car.a), along = sin * here.tx + cos * here.tz;
+    const mine = (car.x - here.x) * -here.tz + (car.z - here.z) * here.tx;       // m to the right of the middle
+    out.shift = 0; out.manual = false; out.hand = false; out.nitro = false;
+    if (d.done) { out.steer = 0; out.gas = 0; out.brake = V > 1 ? 0.7 : 0; return out; }
+
+    // ---- stuck or turned round ----
+    if (d.back > 0) {
+      d.back -= dt;
+      out.gas = 0; out.brake = 1; out.steer = d.backSteer;
+      if (d.back <= 0 || (along > 0.8 && Math.abs(mine) < here.w * 0.3)) { d.back = 0; d.still = -0.8; }
+      return out;
+    }
+    d.still = V < BOT.stuck.v ? d.still + dt : Math.min(d.still, 0) + (d.still < 0 ? dt : 0);
+    if (d.still > BOT.stuck.after) {
+      d.back = BOT.stuck.back; d.still = 0;
+      // backwards the nose swings against the wheel: steer away from the way we want to look
+      const toX = get(d.i + 3).x - car.x, toZ = get(d.i + 3).z - car.z, left = toX * cos - toZ * sin;
+      d.backSteer = left > 0 ? 1 : -1;
+      return out;
+    }
+
+    // ---- other cars ----
+    if (env.others && d.tick % 3 === 0) {
+      const B = BOT.pass, look = B.near + V * B.look;
+      let near = look, who = null, whoSide = 0, whoV = 0, lo = -99, hi = 99;
+      for (let i = 0; i < env.others.length; i++) {
+        const o = env.others[i];
+        if (o === car) continue;
+        const dx = o.x - car.x, dz = o.z - car.z, f = dx * here.tx + dz * here.tz;
+        if (f < -6 || f > look || Math.abs(o.y - car.y) > 4) continue;
+        // side by side: leave it room
+        if (Math.abs(f) < car.hl + o.hl + 1) {
+          const s = (o.x - here.x) * -here.tz + (o.z - here.z) * here.tx, g = car.hw + o.hw + B.gap * (1 - 0.7 * d.style.dirty);
+          if (Math.abs(s - mine) > car.hw + o.hw - 0.4) { if (s > mine) hi = Math.min(hi, s - g); else lo = Math.max(lo, s + g); }
+        }
+        if (f < -1) continue;
+        const q = get(d.i + Math.max(0, Math.round(f / d.step))), side = (o.x - q.x) * -q.tz + (o.z - q.z) * q.tx, ov = o.vx * q.tx + o.vz * q.tz;
+        if (Math.abs(side) > q.w / 2 + 2 || ov > V + 1 || f - car.hl - o.hl > Math.max(3, (V - ov) * 2.6)) continue;
+        if (f < near) { near = f; who = o; whoSide = side; whoV = ov; }
+      }
+      d.offWant = 0; d.limit = 99; d.lo = lo; d.hi = hi;
+      if (who) {
+        const q = get(d.i + Math.round(near / d.step)), gap = car.hw + who.hw + B.gap * (1.5 - d.style.dirty + 0.4 * d.style.clean), edge = q.w / 2 - car.hw - 0.25, line = q.side;
+        const right = whoSide + gap, left = whoSide - gap, okR = right < edge, okL = left > -edge;
+        if (Math.abs(line - whoSide) < gap) {
+          let go;
+          if (okR && okL) go = Math.abs(right - mine) < Math.abs(left - mine) ? right : left; else if (okR) go = right; else if (okL) go = left;
+          if (go === undefined) d.limit = Math.max(0, whoV) + Math.max(0, near - car.hl - who.hl - 2) * 0.7;      // no room: stay behind
+          else { d.offWant = go - line; if (near < car.hl + who.hl + 4 && Math.abs(mine - whoSide) < gap - 0.5 && V > whoV) d.limit = whoV + 2 + near * 0.3; }
+        }
+      }
+    }
+    d.off = Utils.toward(d.off, d.offWant, BOT.pass.rate * dt);
+
+    // ---- steering to a point ahead ----
+    const ahead = BOT.look + V * BOT.lookT, k = ahead / d.step, i0 = d.i + Math.floor(k), fr = k - Math.floor(k), p = get(i0), q = get(i0 + 1);
+    const weave = Math.sin(d.t * 0.55 + d.phase) * BOT.wander * (1 - d.skill) + d.off, room = p.w / 2 - car.hw - 0.2;
+    const lo = Math.max(-room, Math.min(d.lo, room)), hi = Math.min(room, Math.max(d.hi, -room));
+    const o1 = Utils.clamp(p.side + weave, lo, Math.max(lo, hi)) - p.side, o2 = Utils.clamp(q.side + weave, lo, Math.max(lo, hi)) - q.side;
+    const tx = (p.X - p.tz * o1) * (1 - fr) + (q.X - q.tz * o2) * fr - car.x, tz = (p.Z + p.tx * o1) * (1 - fr) + (q.Z + q.tx * o2) * fr - car.z;
+    // against the way it moves, not the way it looks: a slide is caught by itself
+    const mv = V > 6 && car.speed > 0 ? 0.55 : 0, hx = sin * (1 - mv) + (mv ? car.vx / V : 0) * mv, hz = cos * (1 - mv) + (mv ? car.vz / V : 0) * mv;
+    const f = tx * hx + tz * hz, r = -tx * hz + tz * hx, dist2 = tx * tx + tz * tz;
+    let steer = Car.steerFor(car, 2 * r / Math.max(dist2, 9));
+    if (f < 0) steer = r > 0 ? 1 : -1;
+    if (car.drift.on) steer = Utils.clamp(steer - car.slip * 1.6, -1, 1);
+    out.steer = steer;
+
+    // ---- the speed the road ahead allows ----
+    const side = Car.sideGrip(car) * d.corner * d.corner * d.pace * d.pace, stop = c.brake * d.brake * Car.surfaceGrip(c, car.surface, car.wet) * 0.92;
+    const far = V * V / (2 * stop) + 12, m = Math.min(Math.ceil(far / d.step), d.loop ? n - 1 : n - 1 - d.i), wetG = car.wet, near = car.surface;
+    let vNow = d.limit, straight = 0, open = true, lastName = near, lastG = 1;
+    for (let j = 1; j <= m; j++) {
+      const w = get(d.i + j);
+      if (w.surface !== lastName) { lastName = w.surface; lastG = Car.surfaceGrip(c, lastName, wetG) / Math.max(0.2, Car.surfaceGrip(c, near, wetG)); }
+      const v2 = side * lastG / Math.max(w.bend, 1e-4), can = v2 + 2 * stop * Math.min(1, lastG) * Math.max(0, j * d.step - 3);
+      if (can < vNow * vNow) vNow = Math.sqrt(can);
+    }
+    for (let j = 1, e = Math.ceil(BOT.nitroRoom / d.step); j <= e && open; j++) { if (get(d.i + j).bend > 0.0045) open = false; else straight += d.step; }
+    // off the road or looking away: slowly back
+    if (Math.abs(mine) > here.w / 2 + 1.5) vNow = Math.min(vNow, 16);
+    if (along < 0.5) vNow = Math.min(vNow, along < 0 ? 6 : 11);
+    const over = V - vNow;
+    out.gas = over > 0.4 ? 0 : over > -1.5 ? Utils.clamp(0.25 - over * 0.45, 0, 1) * d.gas : d.gas;
+    if (d.pace < 1) out.gas = Math.min(out.gas, V > c.vTop * (0.86 + (d.pace - 0.9)) ? 0.4 : 1);
+    out.brake = over > 0.8 && V > 3 ? Utils.clamp(over * 0.32, 0.12, 1) : 0;
+    if (car.gear < 0 && V > 0.5) { out.gas = 1; out.brake = 0; }
+    if (along < -0.3 && V > 7) { out.brake = 1; out.gas = 0; }
+
+    // ---- nitro: once per straight it decides whether to use it ----
+    if (open && !d.wasStraight) d.nitroOk = d.rng() < d.nitroUse;
+    d.wasStraight = open;
+    out.nitro = open && d.nitroOk && out.gas > 0.7 && V > 12 && Math.abs(steer) < 0.35 && (car.nitroOn || car.nitro > 0.35) && V < c.vTop * 1.08;
+    return out;
+  },
+};
