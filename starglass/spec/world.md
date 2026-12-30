@@ -1,0 +1,105 @@
+# The world of Starglass
+
+## Story
+
+On an ice plateau stands **Vesper Height**, the city of the Observatory. Its **Great Escapement** turns the sky: days,
+seasons, tides. Three winters ago **Regent Casimir Mor** stopped it. The sky hangs in dusk, rivers freeze where they
+stood, and the Regent's grey garrisons "keep order until further notice".
+
+**Ilva Tarn**, a lens grinder's apprentice, finds a piece of **starglass** in which the sky still moves. She lights the
+first lamp and gathers those who want the morning back.
+
+The truth comes in pieces (missions 4, 7, 9): the mainspring was nearly run down, and Mor stopped the sky to save its last
+turns. He told nobody, because he did not believe that people would share the work. In mission 10 the player chooses:
+**Wind it together** (every people gives a turn of the key; Mor holds the first one) or **Let it run free** (break the
+Escapement; the sky turns by itself, unmeasured and wild). Both are good endings with a price told honestly.
+
+Tone: warm, dry humour, short lines. No gore: beaten creatures fall asleep, stop, scatter or fold up.
+
+## The Observatory (the player's faction)
+
+Seven creatures, each with an upgrade. The numbers live in `data/units.js`; here is what each is for.
+
+| Tier | Creature → upgrade | Role | Ability |
+|---|---|---|---|
+| 1 | Lamplighter → Lantern Warden | weak shooter | **Mark**: the target takes +10 % from the next stack that hits it (Warden +20 %) |
+| 2 | Paper Kite → Storm Kite | quick flyer | Storm Kite: **Static**, the target loses 2 speed next round |
+| 3 | Clockwork Ram → Brass Ram | front line | **Run-up**: +6 % damage per hex walked; Brass Ram pushes the target one hex |
+| 4 | Stargazer → Astronomer | main shooter | Astronomer: **Forecast**, once a battle sends an enemy stack to the end of the round |
+| 5 | Glass Heron → Prism Heron | fragile striker | **Glint**: the first hit it takes is halved; Prism Heron's strike goes through to the hex behind |
+| 6 | Pendulum Guard → Great Pendulum | the wall | **Swing**: odd rounds strike +40 %, even rounds take −40 %; the Great Pendulum picks its swing |
+| 7 | Sky Whale → Aurora Whale | large flyer (2 hexes) | **Deep song**: friends next to it +1 spirit; Aurora Whale mends a stack once a battle |
+
+## The Dusk Regency (the enemy)
+
+Dusk Page (1, quick infantry) · Ink Crow (2, flyer that blots: −1 attack) · Sealbearer (3, its hit forbids answering) ·
+Shadow Fencer (4, strikes and steps back) · Grey Auditor (5, shooter that takes some of the enemy hero's glow) · Eclipse
+Knight (6, stronger in eclipse) · Halted Colossus (7, a clock hand that walks: slow, enormous, immune to slowing).
+Ranks: a captain's stacks may be "veteran" (+15 % health) instead of upgraded.
+
+## Peoples for hire (dwellings on the map)
+
+| People | Where | Creatures |
+|---|---|---|
+| Rootfolk | woods | Moss Hedgehog (thorns: hurts who strikes it) · Antler Runner (fast) · Old Oakback (heals each round) |
+| Cinderwrights | hills, forges | Cinder Newt (burns for 2 rounds) · Bellowsman (shooter in a line of 2) · Slag Ox (armoured) |
+| Reedmarsh | bogs | Reed Piper (lowers spirit) · Lamp Toad (pulls a target closer) · Fen Serpent (large, never answered) |
+| Echofolk | the Underside | Hollow Moth (passes through walls) · Ice Angler (freezes) · Mirror Stag (copies the ability of what it faces) |
+
+A mixed army loses 1 spirit for each people beyond two; the Diplomacy skill lifts that. Mission 7 makes one people an ally.
+
+## Heroes
+
+Classes: **Lensmaster** (magic) and **Watch Captain** (might). Four abilities: **Drill** (the army's attack), **Cover** (its defence), **Focus** (spell strength),
+**Breath** (8 glow each; glow is spent on spells). Eight heroes for hire, each with a trait: Ilva Tarn (starglass: +1 sight, one free re-roll of a skill
+offer), Bram Oke (rams +1 speed), Sefa Lindqvist (kites), Odo Pell (+250 gold a day), Yrsa Vane (frost spells), Tobias
+Quill (roads), Maren Holt (sieges), Junia Reck (mercenaries).
+
+Skills (3 steps each, up to 6 per hero, three offered at a level): Roads, Scouting, Supply, Diplomacy, Tactics, Archery,
+Shieldwork, Sieges, Lenscraft (Light), Frostcraft, Gearcraft, Echocraft.
+
+## Spells: 32 in four schools
+
+- **Light:** Kindle (damage), Clear Sight (shooters stronger), Guiding Lamp (reveals the map), Dazzle (target misses its answer), Daybreak (large damage, stronger at noon), Lens Ward (magic shield), Beacon (go to own castle), Mend.
+- **Frost:** Icicle, Rime (slow), Frozen Ground (barrier hexes), Cold Snap (area), Glacier Shield (defence), Thaw (removes effects), Black Ice (the target slides back), Long Winter (all enemies slower).
+- **Gears:** Wind Up (haste), Loosen Bolts (armour down), Spare Parts (rebuilds constructs), Tick (extra step), Overwind (attack up, defence down), Grapple (pull), Turret (a small ally for 3 rounds), Reset (an ability can be used again).
+- **Echo:** Whisper (spirit down), Double (a paper copy of a stack), Swap Places, Hush (the enemy hero casts nothing for a round), Sleep, Echo Step (jump on the map), Mirror Wound (returns damage), Recall (some of the fallen return after a win).
+
+## Artifacts
+
+12 slots: head, eyes, neck, cloak, body, main hand, off hand, belt, ring ×2, boots, satchel. About 36 pieces of our own in
+three ranks (plain, fine, rare) plus 5 relics; one relic travels between missions.
+
+## The sky
+
+Each day has a phase shown on a strip for the next 7 days; a mission sets the pattern.
+
+| Phase | On the map | In battle |
+|---|---|---|
+| Dawn | movement +10 % | Frost costs less; the player's side +1 spirit |
+| Noon | sight +1 | shooters +10 %; Light stronger |
+| Eclipse | sight −2; portals to the Underside open everywhere | Regency +10 %; Echo costs less |
+
+The castle's **Sky Dial** may move tomorrow's phase by one step, once a week.
+
+## The Underside
+
+A second map layer under the ice: dark, blue-violet, lit by what lives there. Same coordinates as above. **Links** join a
+place below and above: melt the root of a glacier below and the pass opens above; light a dead lamp below and the fog lifts
+above; break a dam below and a lake above drains, leaving a road. Every link is shown to the player as soon as one end of it
+has been seen. Way in: portals (blue rings) and the castle's Ice Well.
+
+## Missions
+
+| # | Name | Map | New thing | His castles | The turn in the middle |
+|---|---|---|---|---|---|
+| 1 | The First Lamp | 48×48 | map, battle, castle | 1 | the watchtower's keeper joins with rams |
+| 2 | The Frozen Road | 64×64 | mines, a second hero, magic | 1 | the river ices over in eclipse and becomes a road for both sides |
+| 3 | The Forest Treaty | 72×72 | Rootfolk | 2 | the forest helps only if you leave its groves standing |
+| 4 | Under the Ice | 72×72 ×2 | the Underside, links | 2 | a captain follows you below |
+| 5 | The City Besieged | 80×80 | defence, walls | 2 | hold out 14 days, then counter-attack |
+| 6 | The Archipelago | 96×96 | ships | 3 | when the dam breaks, the sea falls and joins islands |
+| 7 | Two Forges | 96×96 ×2 | choosing an ally | 3 | the people you refuse stands with the Regent |
+| 8 | The Long Eclipse | 96×96 | eclipse every day | 3 | three great lamps give back noon round them |
+| 9 | The Mirror March | 112×112 ×2 | two fronts | 4 | what you take below falls above |
+| 10 | The Stopped Sky | 128×128 ×2 | everything, the choice | 5 | each castle taken starts one gear of the sky |

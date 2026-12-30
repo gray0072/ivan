@@ -1,0 +1,23 @@
+# Plan
+
+| Session | What | State |
+|---|---|---|
+| 0 | spec, skeleton, test wrapper | done |
+| 1a | the ground and the map view: MapBuild, ground chunks, objects' art, camera, trail, mission 1's map, grid-check | |
+| 1b | battle: units' data, rules, AI, battle screen, the art of the Observatory and the Regency | |
+| 1c | adventure and economy without a screen: world, path, heroes, castle, economy, Regent, save, the bot | |
+| 1d | the screens: start, briefing, HUD, castle, hero, dialogs, result; everything joined into a playable mission 1 | |
+| 1e | EN/RU/SV, sound and music, touch, PWA, READMEs; the first playable version → push to the branch with 3–5 screenshots | |
+| 2 | mission 2: spells, second hero, artifacts, phases | |
+| 3 | mission 3: Rootfolk, quests, two castles | |
+| 4 | mission 4: the Underside, links | |
+| 5–10 | missions 5–10, one session each, two at a time | |
+| 11+ | rounds of independent review and improvement (super mode) until the owner stops it | |
+
+## Decisions of the owner
+- 2026-12-30: publish to `main` only when the owner says so; push checked playable versions to `starglass-super`, each with 3–5 screenshots.
+- At most 4 agents at once; at most 8 CPUs in all, at most 4 for tests; every test without sound.
+- The map must not show squares. One screen of the map is shown to the owner before other maps are made.
+- Easy for a child of about 10, Hard for an experienced player. Name and folder: Starglass, `starglass/`.
+
+## As built

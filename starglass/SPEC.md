@@ -1,0 +1,55 @@
+# Starglass: spec (core and index)
+
+A single-player, turn-based fantasy strategy: days on an adventure map, one castle faction, heroes who grow, battles of
+stacks on hexes. Genre: classic hero-and-castle strategy. **Everything concrete is our own**: the world, names, creatures,
+their looks and abilities, the numbers, the maps, the texts, the screens and the music. Never take a creature, a name, a
+spell or artifact list, a stat table, a map, an interface picture or a tune from an existing game; when a design starts to
+look like a particular one, change it (`docs/super-mode-rules.md` › Originality).
+
+Status: **plan written, session 1 running** (`spec/plan.md`).
+
+| Working on… | Read |
+|---|---|
+| story, missions, creatures, heroes, spells, artifacts, sky phases, the Underside | [spec/world.md](spec/world.md) |
+| the rules: days, movement, economy, castle, heroes, battle, the Regent's AI, difficulty | [spec/rules.md](spec/rules.md) |
+| how it looks: the map without a grid, art direction, screens, sound | [spec/look.md](spec/look.md) |
+| code: files, the state, module APIs, events, the map format, tools, recipes | [spec/code.md](spec/code.md) |
+| what is built and what is next | [spec/plan.md](spec/plan.md) |
+
+## In one page
+
+- **Player:** one human. A campaign of 10 missions, each a large map with an aim: take every castle of Regent Mor.
+- **A day:** move heroes, fight, collect, build one thing in each castle, hire, end the day. Creatures grow every 7th day.
+- **Three difficulty levels:** Easy (a child of about 10 finishes it), Medium, Hard (for a player who knows the genre).
+- **What is special:** the Underside (a mirrored world under the ice whose changes alter the map above); the sky phases
+  known in advance; a Regent whose plans scouting reveals and whose captains remember you; a heroine who carries her
+  level, some spells and one relic to the next mission.
+- **Platforms:** browser, no build step, desktop and phone (landscape first: 873 × 393), offline PWA, EN / RU / SV.
+- **Storage prefix:** `starglass.` · folder `starglass/` · PWA id `/ivan/starglass/`.
+
+## Controls
+
+| | Mouse and keys | Touch |
+|---|---|---|
+| Move a hero | click a place: the trail and its cost; click again: go | tap, tap again |
+| Look around | drag, arrows / WASD, the mini-map; wheel zooms | drag, pinch |
+| What is it? | right click or hover | long press |
+| Next hero / castle / end day | H / C / E | buttons |
+| Menu, close | Esc | button, a tap outside |
+
+Space and Enter press the safe default of a dialog and never spend anything.
+
+## Difficulty
+
+| | Easy | Medium | Hard |
+|---|---|---|---|
+| Your start stock | ×1.5 | ×1 | ×0.7 |
+| Neutral guards | ×0.7 | ×1 | ×1.25 |
+| The Regent's income and growth | ×0.6 | ×1 | ×1.3 |
+| First attack by his captains | after day 21 | after day 14 | after day 8 |
+| Undo in battle | every turn | one per battle | none |
+
+## Cheats (keyboard, not in the instructions; a cheated run sets no records)
+
+Alt+1…0 = mission 1…10 · Alt+G = gold and resources · Alt+F = lift the fog · Alt+M = full movement · Alt+W = win the
+battle or, on the map, the mission.

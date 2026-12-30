@@ -1,0 +1,45 @@
+# Rules
+
+Numbers here are the starting point; tuned ones live in `constants.js` and `data/`, which win over this text.
+
+## Adventure map
+- A square logic grid that is **never drawn** (`look.md`). 8 directions; a diagonal step costs ×1.5.
+- **Lamp oil** is the movement of a day: 24 + the slowest stack's speed. Step cost: road 1, ice 1.5, meadow 2, snow 2.5, wood edge 3, bog 4. Oil left in the evening warms the camp: up to 4 carry over to the next day. Mountains, thick forest and deep water block.
+- Fog: unseen (painted cloud) → seen (dimmed, no moving things) → in sight. Hero sight 6 tiles, castle 8, mine 3.
+- Objects: castles, mines (daily income), piles, chests (gold or experience), dwellings, shrines (spells), workshops (+1 ability), camps, towers (sight), wells (glow), portals, gates with keys, signs, quest people, graves of machines (guarded loot), links.
+- Guards stand on the way; within 1 tile they stop a hero. Their size is shown as a word and a range, exact with Scouting. Guards grow 5 % a week. The forecast (easy / fair / hard / hopeless) is always shown before a fight.
+- A weak guard may offer to join or to leave; the player decides.
+
+## Economy
+- Gold and six resources: timber, stone, glass, copper, stardust, frostsalt. A working gives 3 a day (timber, stone), 1 (the rare four) or 600 gold, and one more for each week it has been lit without a break (up to +2, gold +200).
+- Market: rates improve with each castle held.
+
+## Castle
+One building a day. Hall 1–4 (400 / 750 / 1300 / 2100 gold a day), walls 1–3, seven dwellings and their upgrades, spell tower 1–4, market, tavern (heroes, news of the Regent's plans), forge (siege tools), **Sky Dial** (move a phase), **Ice Well** (way to the Underside, from mission 4), **Lens Hall** (a weekly choice of one of three small blessings), Great Lamp (the crown building: sight 20, growth +50 %). Growth on day 1 of each week; walls add to it. A refusal names what is missing and leads there.
+
+## Heroes
+Level from experience (first at 600, each step ×1.25). Each level: +1 to one ability of the player's choice from two, and one of three skills. Army: 6 stacks. A beaten hero may be hired again in the tavern. Limit: 6 heroes. A fled hero keeps artifacts, not the army.
+
+## Battle
+- Field 13 × 9 hexes, 3–8 obstacles from the terrain. A deployment phase with Tactics.
+- Order by speed; ties by side in turns. Actions: move, strike, shoot, wait, defend, ability; the hero casts one spell a round.
+- Damage = count × roll(min…max) × clamp((10 + attack) / (10 + defence), 0.35, 3) × modifiers. Shooters: half beyond 7 hexes, half in melee.
+- One answer per round per stack. Spirit −3…+3: a chance of 5 % per point to act again or to hesitate.
+- Every aimed action shows its forecast: damage range, falls, the answer.
+- Sieges: walls in 5 parts, a gate, 1–3 turrets; the forge's Rammer and Lens Cannon.
+- Auto-battle by the same AI as the enemy; quick result with the option to replay by hand (Easy, Medium). Retreat; ransom.
+- Fair luck: seeded; reload gives the same roll.
+
+## The Regent
+- Plays by the same rules on what he sees, with the multipliers of the difficulty. Captains have a task: guard, collect, retake, hunt, besiege.
+- **Plans:** the tavern, towers and beaten captains reveal the task of a captain ("Captain Rusk will march on the glassworks in 3 days"). The plan is real: the AI commits to it unless the situation changes, and then the news says so.
+- **Memory:** a captain beaten by shooters brings flyers next time, by rams brings Sealbearers; and says a line about it.
+
+## Win and lose
+Win: every castle of the Regent is taken. Lose: no castle and no hero, or 7 days without a castle. Result: days, losses, a rank of 1–3 lamps; a lost mission can be restarted from a week's start (autosaves: every day, every week).
+
+## Between missions
+Ilva keeps her level up to the mission's cap, up to 6 spells and one relic.
+
+## Balance goals (the bot, `tools/bot.js`)
+Careful bot wins: Easy 100 %, Medium ≥ 80 %, Hard 30–60 %. Careless bot (never upgrades, attacks at "fair"): Easy ≥ 80 %, Medium ≤ 40 %, Hard ≤ 10 %. Mission 1 on Medium takes 20–35 days, about 45 minutes for a new player.
