@@ -102,3 +102,17 @@ const BATTLE = {
 };
 const FORESEE = { easy: 0.45, fair: 0.85, hard: 1.25 };     // Battle.estimate: the enemy's strength over yours, up to which a fight is called that
 const BATTLE_SPEEDS = [1, 2, 4];   // the speed button of the battle screen
+
+// ── sound and music (session 1g; core/audio.js, ui/sounds.js) ──
+const SOUND_VOL = 1.25;            // all effects
+const MUSIC_VOL = 0.42;            // the music: it stays behind the effects
+const MUSIC_ECHO = 0.32;           // its share of echo
+const SOUND_LOUD = { small: [-34, -28], mid: [-27, -20], large: [-21, -15] };   // LUFS (the loudest 0.4 s) an effect of a size may have
+const MUSIC_LOUD = [-31, -24];     // LUFS of a minute of any piece
+const SOUND_GAP_MS = 45;           // the same effect again only after this
+const SOUND_VOICES = 12;           // effects at the same time
+const SOUND_IDLE_MS = 5000;        // silence after which the audio thread rests
+const MUSIC_FADE = 1.6;            // s a piece takes to fade out
+const MUSIC_AHEAD = 1.2;           // s the notes are handed over in advance
+const MUSIC_TAIL = 4;              // s the last notes ring on before a rest
+const MUSIC_AWAY_MS = 240000;      // nobody has touched the game for so long: the music stops until the next touch

@@ -16,14 +16,15 @@ if (process.argv[2] === '--one') {
 } else {
   const want = process.argv.slice(2);
   const list = fs.readdirSync(dir).filter((f) => f.endsWith('.js') && (!want.length || want.includes(f.slice(0, -3))));
-  let failed = 0, next = 0;
-  const one = () => new Promise((done) => {
-    const f = list[next++];
+  const timed = list.filter((f) => /-speed\.js$/.test(f)), queue = list.filter((f) => !timed.includes(f));   // the timed ones alone, at the end
+  let failed = 0;
+  const one = (list) => new Promise((done) => {
+    const f = list.shift();
     if (!f) return done();
     const t0 = Date.now(), p = spawn(process.execPath, [__filename, '--one', f]);
     let out = '';
     p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; });
-    p.on('close', (code) => { if (code) failed++; console.log(out.trimEnd() + '  (' + ((Date.now() - t0) / 1000).toFixed(1) + ' s)'); one().then(done); });
+    p.on('close', (code) => { if (code) failed++; console.log(out.trimEnd() + '  (' + ((Date.now() - t0) / 1000).toFixed(1) + ' s)'); one(list).then(done); });
   });
-  Promise.all([one(), one(), one(), one()]).then(() => { console.log(failed ? 'FAIL: ' + failed + ' of ' + list.length : 'ALL OK: ' + list.length + ' checks'); process.exit(failed ? 1 : 0); });
+  Promise.all([one(queue), one(queue), one(queue), one(queue)]).then(() => one(timed)).then(() => { console.log(failed ? 'FAIL: ' + failed + ' of ' + list.length : 'ALL OK: ' + list.length + ' checks'); process.exit(failed ? 1 : 0); });
 }

@@ -1,0 +1,177 @@
+'use strict';
+
+// Starglass — the music: rules that write it, no melody is stored anywhere. A mission's seed gives a "lamp figure" of 4–6 notes (a
+// short random walk over a scale); every piece of that mission turns it about: higher, upside down, backwards, slower, thinner,
+// so the map, the castle and the battle are related. A piece is a chain of phrases, then a long rest. Pure and seeded with a
+// generator of its own (it never touches G.rng): tools/checks/music.js reads the notes in Node. Used by core/audio.js.
+//   Music.begin(mood, { seed, figure }) → S       the state of a piece; S.mood may be changed between two phrases
+//   Music.phrase(S) → { len, notes: [{ t, i, f, d, v, p }], end?, rest? }   seconds from the start of the phrase, i = an instrument of
+//                                                core/instruments.js; end = the piece is over, rest = seconds of silence (null = for good)
+//   MOODS[mood] = { vol, … }                    the moods: dawn, noon, eclipse (the map), castle, battle, win, loss
+
+const MOODS = {
+  // cold clear air: a raised fourth, glass far above, much space
+  dawn:    { map: true, vol: 1.05, root: 62, scale: [0, 2, 4, 6, 7, 9, 11], beat: 1.08, beats: [9, 12], grounds: [0, 1, 4, 5], lead: 'glass', second: 'bell', pad: 0.2, wind: [420, 0.05], ticks: 0,
+    plan: { air: 3, figure: 3, answer: 2, hush: 2 }, phrases: [6, 8], rest: [40, 75] },
+  // light at its highest: five open notes, a plucked comb, the clock heard now and then
+  noon:    { map: true, vol: 0.9, root: 67, scale: [0, 2, 4, 7, 9], beat: 0.92, beats: [10, 12], grounds: [0, 3, 4, 2], lead: 'comb', second: 'glass', pad: 0.17, wind: [560, 0.03], ticks: 0.5,
+    plan: { air: 2, figure: 4, answer: 3, hush: 1 }, phrases: [6, 8], rest: [40, 75] },
+  // the light is gone: a low narrow scale, bowed glass, wind
+  eclipse: { map: true, vol: 0.85, root: 64, scale: [0, 1, 3, 5, 7, 8, 10], beat: 1.25, beats: [8, 11], grounds: [0, 0, 3, 5], lead: 'bow', second: 'bell', pad: 0.22, wind: [300, 0.08], ticks: 0.2,
+    plan: { air: 2, figure: 3, answer: 1, hush: 3 }, phrases: [5, 7], rest: [45, 80] },
+  // a warm room with a clock in it: threes, a comb over a low string
+  castle:  { vol: 1.2, root: 60, scale: [0, 2, 4, 5, 7, 9, 10], beat: 0.7, bars: 4, grounds: [0, 3, 4, 1], phrases: [8, 11], rest: [25, 45] },
+  // seven uneven beats of a machine that runs
+  battle:  { vol: 1.55, root: 57, scale: [0, 2, 3, 5, 7, 9, 10], beat: 0.225, bars: 4, grounds: [0, 0, 3, 6, 4], phrases: [16, 20], rest: [8, 14] },
+  // the lamps go on all over the plateau, then it is quiet
+  win:     { vol: 1, root: 62, scale: [0, 2, 4, 7, 9], beat: 0.62, grounds: [0, 3, 1, 0], phrases: [5, 5], rest: null },
+  // the lamps are out but for one
+  loss:    { vol: 0.9, root: 57, scale: [0, 2, 3, 5, 7, 8, 10], beat: 1.3, grounds: [0, 5, 3, 0], phrases: [4, 4], rest: null }
+};
+
+const Music = (() => {
+  // mulberry32 on S.r
+  function rnd(S) { let t = (S.r = (S.r + 0x6D2B79F5) >>> 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+  const between = (S, a, b) => a + rnd(S) * (b - a);
+  const int = (S, a, b) => a + Math.floor(rnd(S) * (b - a + 1));
+  const pick = (S, list) => list[Math.floor(rnd(S) * list.length)];
+  const chance = (S, p) => rnd(S) < p;
+  function weighted(S, table) { let sum = 0; for (const k in table) sum += table[k]; let x = rnd(S) * sum; for (const k in table) if ((x -= table[k]) < 0) return k; return Object.keys(table)[0]; }
+
+  // Hz of a degree of the mood's scale (0 = the root; it goes on below and above), some octaves away
+  function hz(M, deg, oct = 0) { const n = M.scale.length, o = Math.floor(deg / n); return 440 * Math.pow(2, (M.root - 69 + 12 * (o + oct) + M.scale[deg - o * n]) / 12); }
+
+  // the lamp figure: degrees and lengths in beats
+  function figure(seed) {
+    const S = { r: (seed ^ 0x51a7e) >>> 0 }, n = int(S, 4, 6), deg = [pick(S, [0, 2, 4])], len = [];
+    while (deg.length < n) {
+      const last = deg[deg.length - 1], next = last + pick(S, [-3, -2, -1, 1, 2, 3, 4]);
+      if (next < -2 || next > 7 || next === deg[deg.length - 2]) continue;
+      deg.push(next);
+    }
+    for (let i = 0; i < n; i++) len.push(i === n - 1 ? 3 : pick(S, [1, 1, 1.5, 2, 0.5]));
+    return { deg, len };
+  }
+  // the figure turned about
+  function turn(S, F) {
+    let deg = F.deg.slice(), len = F.len.slice();
+    const how = pick(S, ['plain', 'up', 'mirror', 'back', 'slow', 'thin']);
+    if (how === 'up') { const k = pick(S, [-2, 2, 3]); deg = deg.map((d) => d + k); }
+    if (how === 'mirror') deg = deg.map((d) => 2 * F.deg[0] - d + 2);
+    if (how === 'back') { deg.reverse(); len.reverse(); }
+    if (how === 'slow') len = len.map((l) => l * 1.5);
+    if (how === 'thin' && deg.length > 3) { const k = int(S, 1, deg.length - 2); deg.splice(k, 1); len[k - 1] += len.splice(k, 1)[0]; }
+    // one note strays by a step: it is never quite the same twice
+    if (chance(S, 0.5)) deg[int(S, 1, deg.length - 1)] += pick(S, [-1, 1]);
+    return { deg, len, how };
+  }
+
+  function begin(mood, o = {}) {
+    const seed = (o.seed === undefined ? 1 : o.seed) >>> 0, S = { r: Math.imul(seed + 1, 0x9e3779b1) >>> 0, mood, n: 0, ground: 0, last: null, F: figure(o.figure === undefined ? seed : o.figure) };
+    S.of = int(S, ...MOODS[mood].phrases);
+    return S;
+  }
+  function ground(S, M) { let g = pick(S, M.grounds); if (g === S.ground) g = pick(S, M.grounds); return (S.ground = g); }
+
+  // ── the map: no bar lines, a breath between everything ──
+  function open(S, M, N) {
+    const beats = int(S, ...M.beats), B = M.beat, len = beats * B, g = ground(S, M);
+    let kind = S.n === 0 ? pick(S, ['air', 'figure']) : weighted(S, M.plan);
+    if (kind === S.last && kind !== 'figure') kind = 'figure';
+    S.last = kind;
+    N(0, 'wind', M.wind[0] * between(S, 0.85, 1.2), len + 2.5, M.wind[1]);
+    if (kind !== 'hush') { N(0, 'pad', hz(M, g, -1), len + 1.5, M.pad, -0.25); N(0.8, 'pad', hz(M, g + (M.scale.length === 5 ? 3 : 4), -1), len + 0.7, M.pad * 0.75, 0.25); }
+    const line = (F, at, i, oct, v, hold) => { let x = at; F.deg.forEach((d, k) => { if (x < beats - 0.6) N(x * B + between(S, -0.02, 0.03), i, hz(M, d + g, oct), Math.max(hold, F.len[k] * B * 1.25), v * between(S, 0.75, 1.05), between(S, -0.35, 0.35)); x += F.len[k]; }); return x; };
+    const hold = M.lead === 'bow' ? 2.6 : 2.8;
+    if (kind === 'figure') {
+      const end = line(turn(S, S.F), between(S, 0.8, 1.6), M.lead, M.lead === 'glass' ? 1 : M.lead === 'comb' ? 0 : 0, 0.3, hold);
+      if (chance(S, 0.5) && end < beats) N(Math.min(end, beats - 1) * B, M.second, hz(M, g + S.F.deg[0], 1), 3.2, 0.12, 0.45);
+    } else if (kind === 'answer') {
+      line(turn(S, S.F), between(S, 1, 2.2), M.second, M.second === 'glass' ? 1 : 0, 0.26, 3);
+      N(0.2, M.lead, hz(M, g, 1), 3.4, 0.12, -0.45);
+    } else if (kind === 'air') {
+      const n = int(S, 2, 4);
+      for (let k = 0; k < n; k++) N((0.8 + (beats - 2.5) * (k + between(S, 0, 0.7)) / n) * B, k % 2 ? M.second : 'glass', hz(M, g + pick(S, [0, 2, 4, 5]), k % 2 ? 0 : 1), 3.4, between(S, 0.13, 0.22), between(S, -0.5, 0.5));
+    } else {
+      N(1.1 * B, 'bell', hz(M, 0, -1), 4, 0.24); if (chance(S, 0.6)) N((beats - 3) * B, 'glass', hz(M, g + 4, 1), 3, 0.11, 0.4);
+    }
+    if (M.ticks && chance(S, M.ticks)) for (let x = 1; x < beats - 1; x += 2) { N(x * B, 'tick', 1900, 0.03, 0.055, -0.5); N((x + 1) * B, 'tick', 1500, 0.03, 0.045, 0.5); }
+    return len;
+  }
+
+  // ── the castle: four bars of three ──
+  function hearth(S, M, N) {
+    const B = M.beat, g = ground(S, M), sing = S.n % 3 !== 0, still = S.n % 4 === 3, F = turn(S, S.F);
+    for (let b = 0; b < M.bars; b++) {
+      const x = b * 3 * B, h = b < 2 ? g : g + (b === 2 ? 2 : -1);
+      N(x, 'pluck', hz(M, h, -1), 1.7, 0.27, -0.15);
+      if (!still) { N(x + B + between(S, 0, 0.02), 'comb', hz(M, h + pick(S, [2, 2, 3, 5])), 1, 0.12, 0.2); if (chance(S, 0.8)) N(x + 2 * B + between(S, 0, 0.02), 'comb', hz(M, h + pick(S, [4, 4, 6, 1])), 1, 0.1, 0.3); }
+      N(x, 'tick', 1300, 0.03, 0.07, 0.55); if (b % 2) N(x + 1.5 * B, 'tick', 1000, 0.03, 0.05, 0.55);
+    }
+    N(0, 'pad', hz(M, g, -1), M.bars * 3 * B + 1, 0.12);
+    if (sing) { let x = 1; F.deg.forEach((d, k) => { if (x < M.bars * 3 - 1) N(x * B + between(S, -0.01, 0.02), S.n % 2 ? 'glass' : 'bell', hz(M, d + g, S.n % 2 ? 1 : 0), 1.9, 0.2 * between(S, 0.8, 1.05), 0.1); x += F.len[k] * 1.5; }); }
+    return M.bars * 3 * B;
+  }
+
+  // ── the battle: bars of seven, 4 + 3; the layers come and go so that a long fight does not press ──
+  function machine(S, M, N) {
+    const B = M.beat, g = ground(S, M), part = S.n % 8, quiet = part === 7, full = part >= 2 && part <= 5;
+    if (!S.wheel || part === 0) { const F = turn(S, S.F); S.wheel = [0, 1, 2, 3, 4, 5, 6].map((k) => (k === 0 || rnd(S) < 0.62 ? F.deg[k % F.deg.length] : null)); }
+    for (let b = 0; b < M.bars; b++) {
+      const x = b * 7 * B;
+      if (quiet) { N(x, 'tick', 1200, 0.03, 0.13, -0.4); N(x + 4 * B, 'tick', 950, 0.03, 0.1, 0.4); if (b === 0) N(x, 'bow', hz(M, g + 4, 0), 4.6, 0.2); continue; }
+      N(x, 'drum', 82, 0.34, 0.36); N(x + 4 * B, 'drum', 98, 0.24, 0.2); if (full && b % 2) N(x + 6 * B, 'drum', 110, 0.18, 0.13);
+      N(x, 'pluck', hz(M, g, -1), 0.9, 0.27, -0.2); if (full) N(x + 4 * B, 'pluck', hz(M, g + 4, -1), 0.7, 0.18, -0.2);
+      for (let k = 0; k < 7; k++) {
+        if (k % 2 || k === 4) N(x + k * B, 'tick', k === 4 ? 1300 : 1900, 0.03, k === 4 ? 0.1 : 0.065, k % 2 ? 0.45 : -0.45);
+        if (S.wheel[k] !== null && (part !== 0 || b > 1) && !(b === 3 && k > 4)) N(x + k * B + between(S, 0, 0.012), 'comb', hz(M, S.wheel[k] + g, 0), 0.75, (k === 0 ? 0.2 : 0.14) * between(S, 0.85, 1.05), 0.25);
+      }
+    }
+    if (full && S.n % 2 === 0) turn(S, S.F).deg.slice(0, 4).forEach((d, k) => N(k * 7 * B, 'bell', hz(M, d + g, 0), 1.8, 0.2, 0.05));
+    return M.bars * 7 * B;
+  }
+
+  // ── the two endings ──
+  function lamps(S, M, N) {
+    const B = M.beat, g = ground(S, M), first = S.n < 2, beats = first ? 14 : 16;
+    N(0, 'pad', hz(M, g, -1), beats * B + 2, 0.24, -0.2); N(0.3, 'pad', hz(M, g + 3, -1), beats * B + 1.7, 0.18, 0.2);
+    if (first) {
+      for (let k = 0; k < 9; k++) N((0.2 + k * 0.5) * B, k % 3 === 2 ? 'glass' : 'comb', hz(M, g + k + (S.n ? pick(S, [0, 1, 2]) : 0)), 1.6, 0.15 + k * 0.008, -0.4 + k * 0.1);
+      N(0, 'pluck', hz(M, g, -1), 2, 0.26); N(5 * B, 'bell', hz(M, g, 0), 3.2, 0.26); N(5 * B, 'bell', hz(M, g + 3, 0), 3, 0.18);
+      S.F.deg.slice(0, 4).forEach((d, k) => N((7 + k * 1.5) * B, 'bell', hz(M, d + g + 2, 0), 2.6, 0.22, 0.1));
+    } else {
+      const F = turn(S, S.F); let x = 1; F.deg.forEach((d, k) => { if (x < beats - 2) N(x * B, 'glass', hz(M, d + g, 1), 3, 0.2 - S.n * 0.02, between(S, -0.4, 0.4)); x += F.len[k] * 1.6; });
+      N(0, 'pluck', hz(M, g, -1), 2.2, 0.2);
+    }
+    return beats * B;
+  }
+  function embers(S, M, N) {
+    const B = M.beat, g = ground(S, M), beats = 10, over = S.n === S.of - 1;
+    N(0, 'wind', 320, beats * B + 2, 0.06);
+    N(0, 'pad', hz(M, g, -1), beats * B + 1.5, 0.2);
+    if (over) { N(1.5 * B, 'glass', hz(M, 0, 1), 4.5, 0.24); N(4.5 * B, 'glass', hz(M, 4, 1), 4.5, 0.15); return beats * B; }
+    const down = S.F.deg.slice().sort((a, b) => b - a).slice(0, 4);
+    down.forEach((d, k) => N((0.6 + k * 1.9) * B, k % 2 ? 'bell' : 'bow', hz(M, d + g - S.n, 0), 3.4, 0.24 - k * 0.02, between(S, -0.3, 0.3)));
+    N(0.1, 'bell', hz(M, 0, -1), 4, 0.24);
+    return beats * B;
+  }
+
+  const FORM = { castle: hearth, battle: machine, win: lamps, loss: embers };
+  function phrase(S) {
+    const M = MOODS[S.mood];
+    let notes, len, key;
+    // the same notes as a moment ago: write the phrase again
+    for (let k = 0; k < 6; k++) {
+      notes = [];
+      len = (FORM[S.mood] || open)(S, M, (t, i, f, d, v, p = 0) => notes.push({ t: Math.max(0, t), i, f, d, v: v * M.vol, p }));
+      key = notes.map((n) => n.i + Math.round(n.f)).join(' ');
+      if (!(S.past = S.past || []).includes(key)) break;
+    }
+    S.past = S.past.concat(key).slice(-4);
+    notes.sort((a, b) => a.t - b.t);
+    const out = { len, notes };
+    if (++S.n >= S.of) { out.end = true; out.rest = M.rest ? between(S, ...M.rest) : null; }
+    return out;
+  }
+  return { begin, phrase, figure, hz };
+})();

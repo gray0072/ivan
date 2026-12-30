@@ -53,6 +53,20 @@ Rendering: `MapView` (camera, input to tiles, draw), `Ground` (chunks), `Things`
 ## Events (`GameEvents.emit`)
 moved, seen, picked, visited, captured, fight, fightDone, levelUp, built, hired, dayEnd, weekStart, planNews, linkDone, quest, won, lost. Battle events come as the array returned by `Battle.act` (`moved, struck, shot, answered, marked, fell, cast, effect, spirit, roundStart, siege, turret, wait, done, refused`), each with its kind in `e`; `BattleView` sends every one it plays as the game event `battle` (for the sounds).
 
+`picked` carries `res` (a pile's resource). Three more are for the screens to send (nothing in sim/ does): `toast { kind }`, `hisTurn {}`, `window { name }`.
+
+## Sound and music as built (session 1g)
+- **Files:** `core/instruments.js` (tone, noise, glass, bell, comb, bow, pad, pluck, wood, tick, drum, wind: every envelope starts and ends at 0), `core/effects.js` (`EFFECTS[id] = { size, gain, wet, make }`), `core/music.js` (`MOODS`, `Music.begin / phrase`: pure, seeded, own dice, never `G.rng`), `core/audio.js` (`AudioEngine`: the graph, unlocking, the scheduler, `offline`), `ui/sounds.js` (`Sounds`: the only place that plays anything; `UNIT_SOUND` = what a creature is made of). Numbers in `constants.js` › sound and music.
+- **It wires itself:** it listens to `GameEvents` and watches the page: `body.playing` = a mission is on the screen, `#battle` not hidden = a battle, `#screens .win[data-name="castle"]` = the castle. Those three names are a contract. Any `<button>` click without a sound of its own gives a soft knock, one with `aria-disabled="true"` the refusal.
+- **Lines the screens (1d) or the coordinator must add:**
+  1. in `UI.toast(text, cls)`: `GameEvents.emit('toast', { kind: cls });` (`'no'` = the refusal);
+  2. in `Play`, where the Regent's day begins (`regentTurn`): `GameEvents.emit('hisTurn');`
+  3. the Sound switch calls `Settings.setSound(on)` (it reaches the engine); a Music switch, if there is one: `Settings.set('music', on); AudioEngine.setMusic(on);`
+- **Walks:** the rules move a hero at once and the picture walks after; `Sounds` plays a step every `HERO_STEP_MS` while `MapView.walking`, and what the hero finds when he is there. So call `MapView.walk` in the same tick as `Heroes.move`.
+- **Music:** `AudioEngine.music(mood, { seed, figure, gap })`. The mission's seed gives a figure of 4–6 notes that all its pieces vary. Between dawn, noon and eclipse a piece goes over at its next phrase; other changes fade. After 5–8 phrases on the map comes a rest of 40–80 s; the audio thread sleeps in a rest, with the page hidden, with Sound Off and after 4 minutes without a touch.
+- **A new creature** needs a line in `UNIT_SOUND`, **a new school** an effect `spell-<school>`, **a new resource** `take-<id>`: `checks/sounds-events.js` fails without it. A new effect: write it, run the check with `SHOW=1`, set `gain` so that `loud` is in the range of its `size`.
+- **Installing:** `icon.svg`, `icon-maskable.svg` (PNGs by `tools/pwa-icons.sh starglass`), `manifest.webmanifest`. Offline and updates need `AppUpdate.watch(() => <start screen is open>)` in `game.js` and `sw.js` from `tools/sw-build.js`.
+
 ## Battle as built (session 1b)
 - **A battle B** is JSON-safe and changed in place; `deepCopy(B)` is an undo or a save. A stack of it: `{ id:'a0'…'d5', side, slot, u, n, n0, hp, h: Hex.i(q, r), shots, fx }`. `create` plays the first round's start: what happened is in `B.opening` (the view shows it).
 - **What the adventure passes in:** `side` is `'you'`, `'regent'` or `'neutral'` (the view gives the player the side `'you'`); `hero` = the Hero (it reads drill, cover, focus, glow, spells, skills) or null; the traits `unitSpeed`, `unitHit`, `school`, `sieges` and the `spirit` of `Fights.card` are read from the hero; `mods: [{ u?, people?, tier?, stat:'speed'|'att'|'def'|'hit'|'spirit', add }]` is for anything else (it counts for the stacks that fit all it names); `siege: { rammer, cannon }` from the forge; `castle: { walls: 1…3 }`; `phase`: `'dusk'|'dawn'|'noon'|'eclipse'`.
@@ -81,6 +95,7 @@ Strokes: `blob`, `line`, `river` (`t:'ice'|'water'`), `road`, `tone` (soot on th
 - `node starglass/tools/t.js tools/cdp.js <steps.js> <outdir> --port <yours>`: one browser at a time (it has a lock).
 - `node starglass/tools/t.js starglass/tools/check.js`: all checks (`tools/checks/*.js`, each exports `{ name, run }` and throws on a failure). Of the adventure: `rules`, `path`, `save`, `regent`; they run on `tools/testworld.js` (mission `t1`), whose stand-ins step back when the real ground, creatures or battle are loaded.
 - `node starglass/tools/t.js starglass/tools/bot.js [--quick] [--mission m1] [--seeds n] [--days n] [--rows]`: the careful and the careless player (`tools/botplayer.js`), a table of wins, days and losses.
+- Checks of the sound, never audible: `sound` (renders all effects and a minute of each piece in a muted browser without speakers, about 45 s plus the wait for the browser; `SHOW=1` prints the table), `music` (the notes), `sounds-events` (each event asks for its sound).
 - Checks of the map: `grid` (no tiles in the ground), `seams` (chunks meet), `map-m1` (reach, ways, guards, the build's time).
 - `node starglass/tools/t.js starglass/tools/ground-png.js <out.png> [mission] [x y w h]`: the bare ground without a browser, in seconds.
 - `node starglass/tools/t.js --experimental-websocket tools/cdp.js starglass/tools/map-demo.js <outdir> --port <yours> --limit 240`: screenshots of a map without the rules (`SHOTS=home,fog` takes some, `MISSION=m2` another map) and the painting and frame times; `tools/grid-shot.js` the same way: the grid measure on the full picture.

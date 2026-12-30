@@ -1,8 +1,8 @@
 'use strict';
 
 // Starglass — mission 1's map: the format, the footprints, every thing within reach, both ways through the ridge open and each of them
-// needed, the home valley closed by its guards, no land that matters cut off, and the time of a build of the largest map.
-const load = require('../sim-load'), { painter } = require('../ground-png');
+// needed, the home valley closed by its guards, no land that matters cut off. The time of a build: map-speed.js.
+const load = require('../sim-load');
 module.exports = { name: 'map-m1', run() {
   const c = load(), { B, M, O, T } = c.run(`({ B: MapBuild.build('m1'), M: MISSIONS.m1, O: OBJECTS, T: TERRAIN_BLOCKS })`), L = B.layers[0], w = B.w, h = B.h, bad = [];
   if (L.t.length !== w * h || L.road.length !== w * h || L.pass.length !== w * h || L.h.length !== w * h) bad.push('a layer has the wrong size');
@@ -38,12 +38,6 @@ module.exports = { name: 'map-m1', run() {
   const home = M.things.filter((o) => safe[at(o.x, o.y)]); if (safe[at(his.x, his.y)]) bad.push('a way to his castle passes no guard: ' + ['gBridge', 'gFord', 'gNorth', 'gGorge', 'gPass'].map((id) => { const g = M.things.find((o) => o.id === id); return id + ' free tiles near ' + [...Array(9)].map((_, i) => [g.x + (i % 3 - 1) * 2, g.y + (Math.floor(i / 3) - 1) * 2]).filter(([x, y]) => safe[at(x, y)]).join(' '); }).join('; '));
   const leak = home.filter((o) => o.x > 25 || o.y < 28); if (leak.length) bad.push('the home valley is open: ' + leak.map((o) => o.id).join(', ') + ' without a fight');
   if (!L.bridges.length) bad.push('no bridge on the mill road');
-  // the largest map: mission 1's strokes over 128 × 128 × 2
-  // (timed in Node's own context: in the vm of sim-load every global is slow and the figure says nothing)
-  const ms = painter().run(`(() => { const k = 128 / 48, m = JSON.parse(JSON.stringify(MISSIONS.m1)), big = { ...m, w: 128, h: 128, layers: 2, things: [], strokes: [] };
-    for (const l of [0, 1]) for (const s of m.strokes) big.strokes.push({ ...s, l, at: s.at && s.at.map((v) => v * k), r: s.r && s.r.map((v) => v * k), pts: s.pts && s.pts.map((p) => p.map((v) => v * k)), w: s.w && s.w * (s.k === 'road' ? 1 : k) });
-    const t = Date.now(); MapBuild.build(big); return Date.now() - t; })()`);
-  if (ms > 1500) bad.push('128 × 128 × 2 took ' + ms + ' ms (limit 1500)');
   if (bad.length) throw new Error(bad.join('\n      '));
-  return M.things.length + ' things within reach, ' + home.length + ' in the home valley before the first guard, land cut off ' + lost + ' of ' + land + ', both ways open; 128×128×2 built in ' + ms + ' ms';
+  return M.things.length + ' things within reach, ' + home.length + ' in the home valley before the first guard, land cut off ' + lost + ' of ' + land + ', both ways open';
 } };

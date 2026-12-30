@@ -24,7 +24,7 @@ All art is code (Canvas 2D, SVG): `art/`. Creatures are built from parts with a 
 Phone landscape first. Map: resources on top (one line), the sky strip, mini-map, hero and castle buttons, End day. The castle is a picture of the plateau where buildings appear; the best next act is on top. `docs/game-ui.md` of the repo is binding.
 
 ## Sound
-Synthesized: soft bells, wood, wind, glass. Music: generative, our own, by phase and place (map, castle, battle). Sound On / Off by one master gain. **Every test runs muted.**
+Synthesized: soft bells, wood, wind, glass; blows by what a creature is made of (paper, brass, glass, bell, wax, blade, moss, ember). Music: generative, our own, by phase and place (map, castle, battle). Sound On / Off by one master gain. **Every test runs muted.**
 
 ## Speed
 Poco X3 Pro: 60 fps while the map is dragged, a day of the AI under 3 s on the largest map, no pause above 100 ms while ground is painted (chunks in slices).

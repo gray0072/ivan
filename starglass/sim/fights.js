@@ -72,7 +72,7 @@ const Fights = {
     return { ok: true, talk: p };
   },
 
-  removeThing(o) { delete G.objects[o.id]; World.touch(); Fog.touch(); GameEvents.emit('picked', { id: o.id, t: o.t }); },
+  removeThing(o) { delete G.objects[o.id]; World.touch(); Fog.touch(); GameEvents.emit('picked', { id: o.id, t: o.t, res: o.res }); },
 
   // the fight is on: the garrison steps under the guest's command; a hero is remembered by what he brought
   begin(F) {
