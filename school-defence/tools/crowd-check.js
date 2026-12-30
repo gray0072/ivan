@@ -105,7 +105,8 @@ module.exports = async ({ tap, page, phone, desktop, ev, shot, sleep, log }) => 
     log('   ' + JSON.stringify(m));
     { const p = await ev('CrowdLook.target()'); if (Array.isArray(p) && !env.URL) { await tap(p[0], p[1]); await ev('View.draw(0.05)'); await shot('crowd-' + name + '-tap-' + w); } }
     if (typeof m === 'string') { bad++; continue; }
-    if (m.taps < GOAL.taps) { bad++; log('FAIL day ' + d + ': only ' + Math.round(m.taps * 100) + ' % of the taps reach the zombie that is seen'); }
+    if (!m.points) log('day ' + name + ': no zombie in the yard to tap at this moment, the taps are not measured');
+    else if (m.taps < GOAL.taps) { bad++; log('FAIL day ' + d + ': only ' + Math.round(m.taps * 100) + ' % of the taps reach the zombie that is seen'); }
     if (m.pairs) { bad++; log('FAIL day ' + d + ': numbers lie on each other: ' + m.numbers); }
     }
   }

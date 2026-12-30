@@ -80,6 +80,7 @@ Not to be lost (2a): signs that need no reading (the red lane, the broken heart,
 | Day 28 says nobody pays, but "Next wave" pays and a slammed door too | 2 | done in 5e |
 | Day 20: the posts picked by default have no Desk Wall, the lost screen advises it | 2 | done in 5e |
 | The cured Mayor is seen for 1–2 s only before the results | 1 | done in 5e |
+| Day 24, 38 zombies in the yard (crowd-check): 88 % of the taps reach the zombie that is seen, the goal is 90 %; bucket zombies at a barricade lean over the post behind it and the tap opens the post | 1 | open |
 
 Not to be lost (3): the red ring, a stone and "Stopped!"; the hints that teach (the desk before a boss turned a loss into a win); the last morning and the ending.
 
@@ -94,5 +95,8 @@ Not to be lost (3): the red ring, a stone and "Stopped!"; the hints that teach (
 | 5 | Bosses and the lost day (5c) | taps on a boss that throw a stone: 9–15 of 27 → 27 of 27; the balloons of the Mayor 2 of 8 → 8 of 8; "a boss that gets in ends the day" is said at five places; advice only about what the player has (926 lines checked) | yes; the last test before the release judges |
 | 6 | The last test before the release: the mop and four small things | of 303 taps on bosses 291 gave a stone and none a card by mistake; all 71 taps of the cure a dose; the mop: a life lost 0–1.5 s after it → the lane asleep | yes; the first release |
 | 7 | A readable crowd, a lost day that helps (5e) | taps that hit the zombie seen there, at the fullest moments of days 12–28: 54–71 → 95–99 %; numbers on top of each other 6–34 pairs → 0; the lost screen says how close it was | yes |
+| 8 | Medium is a real try, shorter days (5f) | *human* on Medium: days 4–30 won 10 of 10: 17 → 12 of 27, danger in 52 → 73 % of the games; the month 148 → 140 min, usual days ≤ 5.5 min | yes; not met: 12 days still always won, a player who saves parts wins 10 % at the first try |
+
+**Stopped by the owner on 2026-12-30 after round 8.** What is left stands in the backlog as "open", and in docs/balance.md under the goals not met. Never checked: a real phone, the sounds by ear, a real child, a native Swede.
 
 ## Tried and rejected

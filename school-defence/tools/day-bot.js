@@ -7,6 +7,7 @@
 //   node school-defence/tools/day-bot.js [--days 1-30] [--difficulty easy,medium,hard] [--policy simple,human,good] [--seeds 5]
 //        --campaign   day after day with the stars earned being spent (a lost day is tried again up to 3 times, then
 //                     counts as one star); without it a day starts with the upgrades its stars would have bought
+//        --tries 5    how often a lost day is played in a --campaign at most (3)
 //        --margin     instead of the table: how many times healthier the zombies may be before the player wins less than
 //                     half of the days (1.00 = on the edge; the measure of how hard a day is)
 //        --edge       how wide the middle ground of a day is: won % · stars at 0.7 … 2.0 times the health of the zombies
@@ -61,7 +62,7 @@ async function main() {
   }
   const jobs = [];
   for (const player of players) for (const difficulty of difficulties) {
-    if (flag('campaign')) for (let s = 1; s <= seeds; s++) jobs.push({ job: 'campaign', player, difficulty, days, seed: s + Number(arg('from', 1)) - 1 });
+    if (flag('campaign')) for (let s = 1; s <= seeds; s++) jobs.push({ job: 'campaign', player, difficulty, days, seed: s + Number(arg('from', 1)) - 1, tries: Number(arg('tries', 3)) });
     else for (const day of days) {
       const what = player.match(/\+(?:only|no|with):(\w+)/), post = what && POSTS[what[1]];
       if (post && post.opens > day) continue;
@@ -181,7 +182,7 @@ function work(j) {
       list.push(r);
       let stars = r.stars;
       r.tries = 1;
-      for (; r.tries < 3 && !stars; r.tries++) stars = Bot.playDay(day, j.difficulty, j.player, j.seed + 100 * r.tries, p, 1).stars;
+      for (; r.tries < j.tries && !stars; r.tries++) stars = Bot.playDay(day, j.difficulty, j.player, j.seed + 100 * r.tries, p, 1).stars;
       if (!stars) r.tries = 9;
       p.stars[j.difficulty][day] = stars || 1;
       Bot.shop(p, j.player);

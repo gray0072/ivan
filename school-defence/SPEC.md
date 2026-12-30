@@ -88,15 +88,15 @@ Two animated stories drawn by code with the game's own figures (`ui/cartoon.js` 
 
 1. **Getting ready.** The day starts paused: the player builds with the starting parts for as long as they like. **Start the day** (or the first wave's timer on Hard) lets the zombies in.
 2. **Waves.** 3 waves on day 1, up to 10 on day 30. A wave is groups of zombies written by hand in `data/days.js` (kind, count, lanes, gaps). A zombie's lane is shown a moment before it enters (a shadow at the gate). There is always somebody in the yard and never too many: when it is empty the next one comes at once, with `CROWD_MAX` 40 in it the next ones wait outside. From day 4 most days have fewer zombies than their strength would need, each with more health and parts (`strong` in `data/days.js`); the health of a day grows with the posts (`tough`), smoothly: the same zombie has at most about a quarter more or less health than the day before, up to 30 % less after a boss (`tools/sim-check.js`).
-3. **Breaks.** After a wave's last zombie enters, a break of `WAVE_BREAK` 12 s (7 or 9 on many days from day 12). The zombies of the wave are still in the yard then: one wave runs into the next. While more than `CROWD` 12 zombies are in the yard its clock runs at `CROWD_CLOCK` 0.7 of its speed: a player who falls behind gets time. **Next wave now** ends it and pays `EARLY_BONUS` 2 parts for each second left.
+3. **Breaks.** After a wave's last zombie enters, a break of `WAVE_BREAK` 12 s (4–10 from day 5 on, `breakTime` in `data/days.js`). The zombies of the wave are still in the yard then: one wave runs into the next. While more than `CROWD` 12 zombies are in the yard its clock runs at `CROWD_CLOCK` 0.7 of its speed: a player who falls behind gets time. **Next wave now** ends it and pays `EARLY_BONUS` 2 parts for each second left.
 4. **The last wave** is announced ("The last wave!"). A boss comes in it.
-5. **The end.** The day is won when the last wave is in and no zombie is left; it is lost when the lives reach 0. A day takes 3–6 minutes at × 1: 2–3 on the first two, up to 6.5 with a boss, about 8 on day 30.
+5. **The end.** The day is won when the last wave is in and no zombie is left; it is lost when the lives reach 0. A day takes 3–5.5 minutes at × 1: 2–3 on the first two, up to 6.5 with a boss, about 7 on day 30.
 
 The day is not saved in the middle: leaving it loses it.
 
 ## Parts
 
-The only resource inside a day, drawn as a nut and bolt. A day gives its starting parts (`parts` in `data/days.js`: 100 on day 1, 270–360 in week 2, 450–650 in weeks 3–4). A knocked-out zombie drops parts (they fly to the counter by themselves, no tap). A wave cleared pays `WAVE_BONUS` 25. Parts do not carry over to the next day.
+The only resource inside a day, drawn as a nut and bolt. A day gives its starting parts (`parts` in `data/days.js`: 100 on day 1, 270–340 in week 2, 450–650 in weeks 3–4). A knocked-out zombie drops parts (they fly to the counter by themselves, no tap). A wave cleared pays `WAVE_BONUS` 25. Parts do not carry over to the next day.
 
 Spent on: building a post, upgrading a post, repairing a barricade.
 
@@ -177,7 +177,7 @@ Each teacher has two upgrades on the Upgrades board (2 and 3 stars): the first m
 ## The school
 
 - **A barricade** closes each lane at the school wall: `BARRICADE_HP` 200 (desks). Zombies stop at it and bang. A tap on its repair button, or on the damaged barricade itself where no zombie is, repairs it for `REPAIR_PRICE` 1 part per 4 health (the button shows the price and repairs as much as the parts allow). A broken barricade is first put up again in a hurry, to `REBUILD_SHARE` half of its health for the same price a health (25 parts at the start, 69 with Lockers, 100 with Steel shutters); the button then shows the price of the other half, and the next repair makes it whole.
-- **Lives.** A zombie that walks through a broken barricade gets into the school: one life is lost (a boss takes all of them), and the zombie is gone. Then **the door is slammed**: the other zombies in that lane (`SLAM_REACH` 9 cells) fall asleep, not a boss; everybody empties their pockets (`SLAM_PARTS` 40 parts and `SLAM_PARTS_DAY` 4 more for each day: 44 on day 1, 160 on day 30; three times as many on Easy) and the barricade is whole again (a cupboard in front of the door). From the 4th life lost in a day on (the 9th on Easy; `slamFull` in `DIFFICULTY`) the others are only thrown back `SLAM_PUSH` 4 cells and lose 0.6 of their health (`SLAM_LATER`); on days 1–3 always, and only 0.3, 0.3 and 0.6 (`slam` in `data/days.js`), so that doing nothing is not enough. So a broken lane costs lives one by one and leaves time to mend it. The lives are full again every day.
+- **Lives.** A zombie that walks through a broken barricade gets into the school: one life is lost (a boss takes all of them), and the zombie is gone. Then **the door is slammed**: the other zombies in that lane (`SLAM_REACH` 9 cells) fall asleep, not a boss; everybody empties their pockets (`SLAM_PARTS` 40 parts and `SLAM_PARTS_DAY` 4 more for each day: 44 on day 1, 160 on day 30; twice as many on Easy) and the barricade is whole again (a cupboard in front of the door). From the 4th life lost in a day on (the 9th on Easy; `slamFull` in `DIFFICULTY`) the others are only thrown back `SLAM_PUSH` 4 cells and lose 0.6 of their health (`SLAM_LATER`); on days 1–3 always, and only 0.3, 0.3 and 0.6 (`slam` in `data/days.js`), so that doing nothing is not enough. So a broken lane costs lives one by one and leaves time to mend it. The lives are full again every day.
 - **Fortifying** is done between days, with stars (below): stronger barricades, more lives, the caretaker's mop.
 
 ## Zombies
@@ -324,10 +324,10 @@ Day 26 is many fast zombies in short waves (Runners, Football players, Shouters)
 | Zombies in a wave | × 0.85 | × 1 | × 1.12 |
 | Lives | 10 | 7 | 5 |
 | Starting parts | × 1.2 | × 1 | × 0.9 |
-| Parts when the door is slammed | × 3 | × 1 | × 1 |
+| Parts when the door is slammed | × 2 | × 1 | × 1 |
 | A stumble lasts | 1.5 s | 1.0 s | 0.8 s |
 | Barricades repaired for free in a break | by 30 % | by 10 % | no |
-| Zombies for any lane walk in packs of | 3 | 1 | 1 |
+| Zombies for any lane walk in packs of | 3 | 1; 2–7 on nearly every day from day 4 | 1 |
 | The first wave | waits for **Start the day** | waits | starts after 30 s |
 
 Every day has its own health of the zombies on top of that (`tough` in `data/days.js`, and `easy`, `hard` for these two levels). **Easy is easier than Medium in every number a player can see:** no zombie and no boss has more health, no wave has more of them, there are never fewer parts (`tools/sim-check.js` checks all 30 days). Its moments of danger come only from how the waves walk: `pack` of them one behind the other in one lane (`DIFFICULTY`, or `pack` of a day).

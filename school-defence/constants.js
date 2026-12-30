@@ -123,7 +123,7 @@ const CHEAT_PARTS = 500;
 // slamParts: the parts that a lost life brings, times this, slamFull: the lives lost after which the door slams less hard,
 // pack: so many zombies of a group for any lane walk in one behind the other in the same lane (a day may say it: `pack`)
 const DIFFICULTY = {
-  easy:   { hp: 1,    count: 0.85, lives: 10, parts: 1.2, stumble: 1.5, freeRepair: 0.3, firstWave: 0,  slamParts: 3, slamFull: 8, pack: 3 },
+  easy:   { hp: 1,    count: 0.85, lives: 10, parts: 1.2, stumble: 1.5, freeRepair: 0.3, firstWave: 0,  slamParts: 2, slamFull: 8, pack: 3 },
   medium: { hp: 1,    count: 1,    lives: 7,  parts: 1,   stumble: 1,   freeRepair: 0.1, firstWave: 0,  slamParts: 1, slamFull: 3, pack: 1 },
   hard:   { hp: 1.3, count: 1.12, lives: 5,  parts: 0.9, stumble: 0.8, freeRepair: 0,   firstWave: 30, slamParts: 1, slamFull: 3, pack: 1 }
 };
