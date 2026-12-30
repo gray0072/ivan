@@ -3,15 +3,17 @@
 | Session | What | State |
 |---|---|---|
 | 0 | spec, skeleton, test wrapper | done |
-| 1a | the ground and the map view: MapBuild, ground chunks, objects' art, camera, trail, mission 1's map, grid-check | done; the owner looks at the picture |
+| 1a | the ground and the map view: MapBuild, ground chunks, objects' art, camera, trail, mission 1's map, grid-check | done; the owner likes the picture |
 | 1b | battle: units' data, rules, AI, battle screen, the art of the Observatory and the Regency | done |
 | 1c | adventure and economy without a screen: world, path, heroes, castle, economy, Regent, save, the bot | done |
 | 1d | the screens: start, briefing, HUD, castle, hero, dialogs, result; everything joined into a playable mission 1 | done |
 | 1g | sound and music, icons, manifest | done; the owner judges the sound by ear; `sw.js` and `AppUpdate.watch` with the first release |
 | 1f | the balance of mission 1 on the real map, creatures and battle | done |
 | 1e | EN/RU/SV, READMEs, touch; the first playable version → push to the branch with 3–5 screenshots | |
-| 2 | mission 2: spells, second hero, artifacts, phases | |
-| 3 | mission 3: Rootfolk, quests, two castles | |
+| 2a | mission 2, The Frozen Road: the map, the river that ices over, the spells, a second hero | |
+| 2b | mission 2 on the screens, its balance, three languages | |
+| 3a | mission 3, The Forest Treaty: the map, the Rootfolk, quests, two castles of the Regent | |
+| 3b | mission 3 on the screens, its balance, three languages | |
 | 4 | mission 4: the Underside, links | |
 | 5–10 | missions 5–10, one session each, two at a time | |
 | 11+ | rounds of independent review and improvement (super mode) until the owner stops it | |
@@ -20,6 +22,7 @@
 - 2026-12-30: publish to `main` only when the owner says so; push checked playable versions to `starglass-super`, each with 3–5 screenshots.
 - At most 4 agents at once; at most 8 CPUs in all, at most 4 for tests; every test without sound.
 - The map must not show squares. One screen of the map is shown to the owner before other maps are made.
+- 2026-12-30: the owner approved the look of the map (mission 1) and asked for the maps of missions 2 and 3.
 - Easy for a child of about 10, Hard for an experienced player. Name and folder: Starglass, `starglass/`.
 
 ## As built
