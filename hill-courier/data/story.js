@@ -102,7 +102,7 @@ const STORY = {
     21: { who: 'zita', text: 'It is very dark in our cave. The bats bump into each other and say sorry.' },
     22: { who: 'ole', text: 'The road goes over the ceiling here. I have not told the sheep yet.' },
     23: { who: 'bubble', text: 'Some guests say that our ground is too hot. I tell them: do not stand about!' },
-    24: { who: 'skydrop', text: 'BEEP! I do not carry fireworks any more. Last time I arrived in nine places at once.' },
+    24: { who: 'skydrop', text: 'BEEP! Fireworks? My motor only hums, it never burns. Yours burns? Then please start after me.' },
     25: { who: 'tessa', text: 'The Kettle is humming a little. It always does that before it … oh.' },
     26: { who: 'lotta', text: 'It is windy here. On Monday the wind brought us a goat. We are still looking for the owner.' },
     27: { who: 'igor', text: 'My road has two halves. They do not get on with each other.' },

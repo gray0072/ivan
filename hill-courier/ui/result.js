@@ -32,14 +32,22 @@ function missedBy(run, trace) {
   return null;
 }
 
+// a load that hates heat was cooked and not shaken to pieces: how much of the heat came from the engine (0..1), or null
+function cookedBy(run) {
+  const list = run.cargo.filter((c) => CARGO[c.kind].heat && !c.lost && c.hp < 0.5);
+  return list.length && run.enginePart.fuel && Math.max(...list.map((c) => c.data.cooked || 0)) > 0.45 ? 1 - RULES.heatElectric / RULES.heatFuel : null;
+}
+
 const FailDialog = {
   cls: 'fail', sudden: true,           // it comes while the fingers are on the pedals: UI ignores them for a moment
   // a: { id, track, cause, x, hint: text | null, air: the pedals in a flight, left | farther (m), short (cm, missedBy): what makes one try again, mailbox, distance, kind, best, record }
   html(a) {
-    const f = failText(a.cause, a.about), far = Math.max(0, Math.round(a.distance));
+    const cook = a.kind === 'delivery' && Flow.run && /^cargo/.test(a.cause) ? cookedBy(Flow.run) : null, f = cook ? STORY.fails.cooked : failText(a.cause, a.about), far = Math.max(0, Math.round(a.distance));
     const place = a.kind === 'endless' ? '<p class="far"><b>' + tr('{n} m', { n: far }) + '</b> ' + (a.record ? '<span class="new">' + esc(tr('a new record!')) + '</span>' : a.best ? esc(tr('The record: {n} m', { n: Math.round(a.best) })) : '') + '<span class="goal">' + esc(this.goal(a, far)) + '</span></p><canvas id="fFlags"></canvas>'
       // the pictures of the pedals in the air take the place of the road: the card has to fit a phone
-      : a.air ? '<p class="airTip"><span>' + Glyph.svg('gas', 38) + Glyph.svg('noseUp', 46) + '</span><span>' + Glyph.svg('brake', 38) + Glyph.svg('noseDown', 46) + '</span></p>' : '<canvas id="fStrip"></canvas>';
+      : a.air ? '<p class="airTip"><span>' + Glyph.svg('gas', 38) + Glyph.svg('noseUp', 46) + '</span><span>' + Glyph.svg('brake', 38) + Glyph.svg('noseDown', 46) + '</span></p>'
+        // who heated the load: the ground and the engine, each with its bar
+        : cook ? '<p class="heatTip"><span>' + Glyph.svg('lava', 26) + '<i data-w="' + (1 - cook) + '"></i></span><span>' + Pic.part(Flow.run.build.engine, 30) + '<i data-w="' + cook + '"></i></span></p>' : '<canvas id="fStrip"></canvas>';
     // what makes one try again stands beside the title: under the text it took a line of its own
     const near = a.short ? '<span class="new">' + esc(tr('Only {n} cm more, and you are over!', { n: a.short })) + '</span>' : a.left ? '<span class="new">' + esc(tr('Only {n} m were left!', { n: a.left })) + '</span>' : a.farther ? '<span class="new good">' + esc(tr('{n} m farther than before!', { n: a.farther })) + '</span>' : '';
     return '<div class="failTop"><h2>' + esc(tr(f.title)) + '</h2>' + near + '</div><p class="why">' + esc(tr(f.text)) + (a.kind === 'delivery' ? ' <small>' + esc(tr('{n} m of {all} m', { n: far, all: Math.round(a.track.finishX - a.track.startX) })) + '</small>' : '') + '</p>' + place +
@@ -53,6 +61,7 @@ const FailDialog = {
     return !a.record && rec > 0 && rec <= 60 ? tr('Only {n} m to the record!', { n: rec }) : flag - far <= 40 ? tr('Only {n} m to the flag!', { n: flag - far }) : tr('Next flag: {n} m', { n: flag });
   },
   after(root, a) {
+    for (const b of root.querySelectorAll('.heatTip i')) b.style.transform = 'scaleX(' + b.dataset.w + ')';
     const fl = root.querySelector('#fFlags');
     if (fl) { const { ctx, w, h } = fitCanvas(fl); Strip.flags(ctx, { x: 6, y: 0, w: w - 12, h: h - 5 }, { m: Math.max(0, a.distance), best: a.best }); }
     const cv = root.querySelector('#fStrip');

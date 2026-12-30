@@ -115,6 +115,7 @@ const STICKY = {
   calm: 5,          // 1/s, damps the swing of the machine while at least one sticky wheel holds
   droop: 0.3, damp: 3, // the legs of a sticky machine: shorter travel down and a stiffer damper than others (factors), or the body swings away from the wall
   noseEase: 0.3,    // share of the pull that is left while the front wheel is off the wall: full pull would turn the machine over it
+  overhead: -0.3, overheadV: 5.5,   // the ground's normal points down by more than this: a ceiling; m/s at which the pull ends there
   minHold: 0.12,    // share left when fully clogged
   washPerS: 3,      // a puddle cleans it at this rate
 };

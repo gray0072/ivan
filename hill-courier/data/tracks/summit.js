@@ -42,20 +42,20 @@ TRACKS.summit = {
       ledge: { h: 8, parcel: 'summit-29-nest' },
       event: { type: 'avalanche', from: 250, gap: 32, warn: 1.4, speed: 9.4, grow: 0.05, keep: 20, to: 420 },
       pieces: [
-        ['flat', 16], ['coins', 5, 12, 0.8], ['hill', 26, 2.4], ['flat', 9], ['boulder', 0.26], ['flat', 9], ['on', 'snow'], ['flat', 12], ['on', 'rock'], ['flat', 9], ['climb', 3, 42], ['flat', 3.4], ['climb', 3, 42], ['flat', 9], ['crests', 3, 5, 1.35, 0], ['flat', 9], ['mailbox'], ['flat', 9],
+        ['flat', 16], ['coins', 5, 12, 0.8], ['hill', 26, 2.4], ['flat', 9], ['boulder', 0.26], ['flat', 9], ['on', 'snow'], ['flat', 12], ['on', 'rock'], ['flat', 5], ['mailbox'], ['flat', 9], ['climb', 3, 38], ['flat', 3.4], ['climb', 3, 38], ['flat', 3], ['sign', 'bumps'], ['flat', 7], ['crests', 3, 5, 1.35, 0], ['flat', 9], ['mailbox'], ['flat', 9],
         ['zone', 'wind', 40, -1300], ['climb', 6, 28], ['flat', 9], ['sign', 'low'], ['flat', 18], ['ramp', 7, 1, 0], ['fork', { clear: 1.46 }, [['flat', 20]], [['air', 7, -0.5], ['flat', 24]]], ['flat', 14], ['mailbox'], ['flat', 10],
         ['coins', 5, 26, 0.8], ['down', 30, 7], ['flat', 9], ['on', 'ice'], ['down', 20, 4], ['on', 'rock'], ['flat', 9], ['waves', 2, 11, 1], ['flat', 9], ['on', 'snow'], ['flat', 9], ['on', 'rock'], ['climb', 4, 22], ['flat', 9], ['coins', 5, 22, 0.8], ['down', 26, 6], ['flat', 14],
       ] },
 
-    // the last climb: all regions in small
+    // the last climb: all regions in small. The humps in the middle grow one by one behind a sign, and a mailbox stands before every danger: long, never unfair
     { id: 'summit-30', n: 30, region: 'summit', name: 'The lamp', cargo: ['lamp'], par: 92, event: null, opens: [], weather: 'storm', letter: 'summit-30', mat: 'grass',
       pieces: [
         ['flat', 16], ['coins', 5, 12, 0.8], ['hill', 26, 2.4], ['flat', 9], ['on', 'dirt'], ['climb', 6, 24], ['flat', 9], ['mailbox'], ['flat', 9],
         ['on', 'mud'], ['flat', 13], ['on', 'grass'], ['flat', 9], ['sign', 'low'], ['flat', 16], ['ramp', 7, 1, 0], ['fork', { clear: 1.62 }, [['flat', 18]], [['air', 6.4, -0.5], ['flat', 22]]], ['flat', 9], ['mailbox'], ['flat', 9],
-        ['on', 'dirt'], ['coins', 5, 18, 0.8], ['climb', 5, 25], ['flat', 9], ['on', 'sand'], ['flat', 12], ['on', 'rock'], ['flat', 9], ['boulder', 0.26], ['flat', 9], ['crests', 3, 5, 1.32, 0], ['flat', 9], ['mailbox'], ['flat', 9],
+        ['on', 'dirt'], ['coins', 5, 18, 0.8], ['climb', 5, 25], ['flat', 9], ['on', 'sand'], ['flat', 12], ['on', 'rock'], ['flat', 4], ['mailbox'], ['flat', 8], ['boulder', 0.26], ['flat', 3], ['sign', 'bumps'], ['flat', 11], ['crests', 1, 5, 0.8, 0], ['crests', 1, 5, 1, 0], ['crests', 1, 5, 1.15, 0], ['flat', 9], ['mailbox'], ['flat', 9],
         ['on', 'snow'], ['coins', 4, 10, 0.8], ['flat', 12], ['on', 'rock'], ['flat', 9], ['on', 'ice'], ['climb', 2.4, 13], ['on', 'rock'], ['flat', 9], ['mailbox'], ['flat', 9],
         ['on', 'lava'], ['flat', 14], ['on', 'rock'], ['flat', 9], ['crests', 3, 2.6, 0.77, 0.15], ['flat', 9], ['climb', 6, 26], ['flat', 9], ['mailbox'], ['flat', 9],
-        ['zone', 'wind', 90, -1000], ['bridge', 18, 'rope', { sag: 1, depth: 14 }], ['flat', 5], ['can'], ['flat', 4], ['climb', 9, 27], ['flat', 9], ['climb', 5, 24], ['flat', 14],
+        ['zone', 'wind', 90, -1100], ['bridge', 18, 'rope', { sag: 1, depth: 14 }], ['flat', 5], ['can'], ['mailbox'], ['flat', 7], ['climb', 9, 27], ['flat', 9], ['climb', 5, 24], ['flat', 14],
       ] },
   ],
 

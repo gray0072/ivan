@@ -95,7 +95,7 @@ section('sticky wheels', () => {
   const room = () => { const t = road([['flat', 30]]); t.chains = [{ kind: 'ground', pts: [], mat: ['rock'] }]; const p = t.chains[0].pts, q = (cx, cy, a0) => { for (let i = 0; i <= 8; i++) { const a = a0 + i * Math.PI / 16; p.push([cx + 2.4 * Math.cos(a), cy + 2.4 * Math.sin(a)]); } }; q(16, 2.4, -Math.PI / 2); q(16, 9, 0); q(-4, 9, Math.PI / 2); q(-4, 2.4, Math.PI); p.push(p[0].slice()); t.finishX = 1e9; return t; };
   const ceiling = (b, cargo) => { const r = make(room(), b, cargo); let top = 0, dx = 0, lx = 0; go(r, GAS, 24, (q) => { q.stuck.t = 0; q.kinds = []; if (q.car.body.y > 9 && q.car.body.c < -0.7) { dx += Math.abs(q.car.body.x - lx) < 1 ? Math.abs(q.car.body.x - lx) : 0; top = q.t; } lx = q.car.body.x; return !q.over; }); return dx; };
   const light = ceiling({ gear: 'sticky', length: 1, wheelF: 2, wheelR: 2 }), heavy = ceiling({ gear: 'sticky', length: 1, engine: 'diesel', energy: 'tankL', bed: 2 });
-  ok(light > 12, `along a ceiling: a light machine drives ${n2(light)} m`); ok(heavy < light * 0.8, `a heavy one ${n2(heavy)} m`);
+  ok(light > 12, `along a ceiling: a light machine drives ${n2(light)} m`); ok(heavy > 12 && heavy < light + 1, `a heavy one ${n2(heavy)} m, both at the pace of the ceiling (STICKY.overheadV)`);
   const loop = go(make(road([['flat', 30], ['loop', 3.2], ['flat', 30]]), { gear: 'sticky' }), GAS, 14, (q) => !q.over); ok(loop.over === 'delivered' && loop.turns >= 0, `a loop: ${loop.over || 'not through'} ${loop.cause || ''}`);
   const dirty = reach('sand', { gear: 'sticky' }, { pieces: [['flat', 12], ['on', 'rock'], ['flat', 10], ['puddle', 6], ['flat', 14]], s: 14 }); let most = 0;
   { const r = make(dirty.r.track, { gear: 'sticky' }); go(r, GAS, 14, (q) => { most = Math.max(most, q.car.wheels[0].clog); return !q.over; }); ok(most > 0.6 && r.car.wheels[0].clog < 0.3, `sand clogs the tread (${n2(most)}), a puddle washes it (${n2(r.car.wheels[0].clog)})`); }
@@ -293,6 +293,8 @@ section('a broken load', () => {
 });
 
 section('mailbox and result', () => {
+  const v = make(road([['flat', 20], ['mailbox'], ['flat', 30]]), {}, ['crate']); go(v, GAS, 6, (z) => z.car.body.x < 18); v.cargo.forEach((c) => G.Cargo.lose(v, c)); G.Sim._judge = ((f) => (run, i) => { if (run !== v) f(run, i); })(G.Sim._judge); go(v, GAS, 4, (z) => z.car.body.x < 24);
+  ok(v.mailbox < 0 && v.car.body.x > 20, 'a machine that tumbles past a mailbox with the load already lost does not get its return there');
   const r = drive(G, { id: 'valley-1', input: () => GAS }); ok(r.over === 'delivered' && r.mailbox === 0, 'delivery 1 is won by holding the gas'); const q = G.Sim.result(r); ok(q.delivered && q.stars[0] && q.coins > 0 && q.time > 10, `result: ${JSON.stringify(q)}`);
   for (let i = 0; i < 240; i++) G.Sim.step(r, { gas: 0, brake: 0 }); ok(G.Sim.result(r).time === q.time, 'the time of the result does not run on after the finish');
   const s = make(road([['flat', 20], ['mailbox'], ['flat', 30]]), {}, ['crate']); go(s, GAS, 5, (z) => z.car.body.x < 40); G.Sim.fail(s, 'tipBack'); const t = s.t; G.Sim.respawn(s); ok(!s.over && Math.abs(s.car.body.x - 20) < 1 && s.t === t && !s.cargo[0].lost, 'back at the mailbox, the clock goes on'); go(s, GAS, 12, (z) => !z.over); ok(s.over === 'delivered', 'and on to the end');

@@ -197,7 +197,7 @@ const Hazards = {
       else if (q.type === 'parcel') { if (near) { q.taken = true; run.parcels.push(q.id); run.emit('parcel', { id: q.id, x: q.x, y: q.y }); } }
       else if (q.type === 'rockdrop') {                   // hangs over the road, falls when the machine comes near, then it is a boulder
         if (x > q.x - q.lead && !run.over) { q.type = 'boulder'; q.loose = true; q.y += q.high; q.fell = run.t; Hazards.body(run, q); q.body.vy = -2; run.emit('rock', { x: q.x, y: q.y, r: q.r }); }
-      } else if (q.type === 'mailbox') { if (x > q.x && !run.over) { q.taken = true; Sim.checkpoint(run, q); } }
+      } else if (q.type === 'mailbox') { if (x > q.x && !run.over && Cargo.enough(run)) { q.taken = true; Sim.checkpoint(run, q); } }      // who tumbles past it with the load already lost gets no return to here: every try would end at once
       else if (q.type === 'puddle') {
         for (const w of car.wheels) if (w.contact && Math.abs(w.x - q.x) < q.w / 2) {
           const was = w.clog; w.clog = Math.max(0, w.clog - STICKY.washPerS * dt);

@@ -98,7 +98,10 @@ const Cargo = {
         d.tiltV += ((want - d.tilt) * 42 - d.tiltV * 2.4) * dt; d.tilt += d.tiltV * dt;
         if (Math.abs(d.tilt) > def.spill && run.t > 0) { Cargo.harm(run, b, (Math.abs(d.tilt) - def.spill) * 0.4 * dt); d.spill = 1; } else d.spill = Math.max(0, d.spill - dt * 3);
       }
-      if (def.heat && (run.hot || run.heat > 0.6)) Cargo.harm(run, b, def.heat * (run.hot * (run.enginePart.fuel ? RULES.heatFuel : RULES.heatElectric) + Math.max(0, run.heat - 0.6)) * dt);
+      if (def.heat && (run.hot || run.heat > 0.6)) {
+        const q = def.heat * (run.hot * (run.enginePart.fuel ? RULES.heatFuel : RULES.heatElectric) + Math.max(0, run.heat - 0.6)) * dt;
+        d.cooked = (d.cooked || 0) + q / run.diff.tough; Cargo.harm(run, b, q);              // cooked: the share of the harm that the heat did (the failure card)
+      }
     }
   },
 
@@ -113,6 +116,8 @@ const Cargo = {
   },
   wake(run) { for (const b of run.cargo) if (CARGO[b.kind].sleep && !b.lost && b.data.awake <= 0) { b.data.awake = 5; b.data.t = 0.3; run.emit('bearWakes', {}); } },
 
+  // is enough left for a delivery?
+  enough(run) { const c = Cargo.state(run); return !c.total || c.left >= (run.diff.onePiece ? 1 : Math.max(1, Math.ceil(c.total * RULES.minCargoShare))); },
   // {left, total, hp}: pieces still aboard, and the mean condition with a lost piece counted as 0
   state(run) {
     let left = 0, total = 0, hp = 0;

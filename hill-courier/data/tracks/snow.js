@@ -33,8 +33,8 @@ TRACKS.snow = {
       pieces: [
         ['flat', 16], ['coins', 5, 12, 0.8], ['hill', 24, 2], ['flat', 9], ['sign', 'ice'], ['flat', 7], ['fork', { depth: 1.2, in: 16, out: 15 }, [['pool', 12, 0.2, -0.25]], [['planks', 22, { limit: 600, ice: true }]]], ['flat', 9],
         ['on', 'snow'], ['flat', 8], ['on', 'dirt'], ['coins', 5, 14, 0.8], ['up', 16, 3], ['flat', 8], ['on', 'ice'], ['down', 18, 3], ['on', 'dirt'], ['flat', 9], ['mailbox'], ['flat', 8],
-        ['sign', 'ice'], ['flat', 8], ['fork', { depth: 1.6, in: 20, out: 20 }, [['pool', 20, 0.3, -0.55]], [['planks', 32, { limit: 480, ice: true }]]], ['flat', 9], ['coins', 5, 12, 0.8], ['climb', 3, 42], ['flat', 2.2], ['climb', 3, 42], ['flat', 9], ['mailbox'], ['flat', 9],
-        ['on', 'rock'], ['crests', 3, 5, 1.32, 0], ['on', 'dirt'], ['flat', 10], ['on', 'ice'], ['flat', 10], ['on', 'dirt'], ['down', 18, 3], ['flat', 14],
+        ['sign', 'ice'], ['flat', 8], ['fork', { depth: 1.6, in: 20, out: 20 }, [['pool', 20, 0.3, -0.55]], [['planks', 32, { limit: 480, ice: true }]]], ['flat', 9], ['coins', 5, 12, 0.8], ['climb', 3, 40], ['flat', 2.2], ['climb', 3, 40], ['flat', 9], ['mailbox'], ['flat', 4],
+        ['sign', 'bumps'], ['flat', 9], ['on', 'rock'], ['crests', 1, 5, 0.95, 0], ['crests', 2, 5, 1.2, 0], ['on', 'dirt'], ['flat', 10], ['on', 'ice'], ['flat', 10], ['on', 'dirt'], ['down', 18, 3], ['flat', 14],
       ] },
 
     // the bear: no horn, no hard knocks; cows leave by themselves. A cold river, and an old sheet of ice over it

@@ -11,7 +11,7 @@ const Render = (() => {
   // What only some roads have lives in files of its own (render/caves.js, lava.js, weather.js, finale.js). A layer is { reset(track, art), update(run, m, dt), gale(x, t), and, in the order of the
   // frame: far(ctx, V, o) (behind the plants), back (on the verge, before the road), road (on the road's coat, behind the machine), front (over the machine), shine (after the darkness: what gives light),
   // glow(p, V, o) (soft lights, drawn into the small canvas of the darkness: only when it is dark), covers(V) -> [x0, x1] (the stretch where it hides the whole sky, or null),
-  // over(ctx, W, H, o) (CSS pixels, over all), dim(run) (how dark it makes the picture, 0 to 1), hides(cargo), dry(run) (no rain or snow now), release(), plan(ctx, run, art) -> [functions that paint its pictures ahead] }; all but over are drawn in world metres, y up
+  // over(ctx, W, H, o) (CSS pixels, over all), dim(run) (how dark it makes the picture, 0 to 1), hides(cargo), dry(run) (no rain or snow now), floor(run) (a height the camera keeps in the picture, or null), release(), plan(ctx, run, art) -> [functions that paint its pictures ahead] }; all but over are drawn in world metres, y up
   const layers = [], add = (l) => layers.push(l), each = (what, ...a) => { for (const l of layers) if (l[what]) l[what](...a); };
   const stats = { work: 0, gap: 16, frames: 0, get quality() { return NAMES[level]; } };
 
@@ -91,7 +91,7 @@ const Render = (() => {
     if (run !== seenRun) { seenRun = run; Camera.reset(); M.lean = M.up = 0; M.night = -1; }
     Sprites.stamp++;
     const m = machine(run, alpha); Effects.update(run, m, dt, level); Dangers.update(run, m, dt); each('update', run, m, dt, t);
-    const cam = Camera.update(m, track, { w: W, h: H, top: view.top === undefined ? 40 : view.top, bottom: view.bottom || 0 }, dt), k = cam.k; Sprites.ppm = cam.base * D; Sky.reset(art, W, H, D);
+    const cam = Camera.update(m, track, { w: W, h: H, top: view.top === undefined ? 40 : view.top, bottom: view.bottom || 0, floor: layers.reduce((y, l) => (y === null && l.floor ? l.floor(run) : y), null) }, dt), k = cam.k; Sprites.ppm = cam.base * D; Sky.reset(art, W, H, D);
     const dark = Math.max(run.dark ? 0.66 : 0, track.weather === 'night' && !art.dark ? 0.55 : 0, ...layers.map((l) => (l.dim ? l.dim(run) : 0))); M.night = M.night < 0 ? dark : M.night + (dark - M.night) * Math.min(1, dt * 3);
     const kk0 = k * D, V = { x0: cam.x - W / 2 / k, x1: cam.x + W / 2 / k, y0: cam.y - H / 2 / k, y1: cam.y + H / 2 / k }, o = { t, dt, alpha, quality: level, art, alive: !!view.alive, calm: !!view.calm, wind: 1 + Math.sin(t * 0.37) * 0.5, gale, m, run, W, H, D, px: kk0, night: Math.max(0, M.night), lit: globalThis.Caves && Caves.lit(m, Math.max(0, M.night)), solid: (c) => !run.terrain || run.terrain.solid[track.chains.indexOf(c.src)] !== false };
 

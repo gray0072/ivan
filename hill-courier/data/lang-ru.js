@@ -341,7 +341,7 @@ const TEXT_RU = {
   "It is very dark in our cave. The bats bump into each other and say sorry.": "В нашей пещере очень темно. Летучие мыши натыкаются друг на друга и извиняются.",
   "The road goes over the ceiling here. I have not told the sheep yet.": "Дорога тут идёт по потолку. Овцам я пока не говорил.",
   "Some guests say that our ground is too hot. I tell them: do not stand about!": "Гости жалуются, что у нас горячая земля. А я говорю: не стойте на месте!",
-  "BEEP! I do not carry fireworks any more. Last time I arrived in nine places at once.": "БИП! Фейерверки больше не вожу. В прошлый раз я прилетел сразу в девять мест.",
+  "BEEP! Fireworks? My motor only hums, it never burns. Yours burns? Then please start after me.": "БИП! Фейерверк? Мой мотор только жужжит, он никогда не горит. Твой горит? Тогда, пожалуйста, стартуй после меня.",
   "The Kettle is humming a little. It always does that before it … oh.": "Чайник немного гудит. Он всегда так гудит, перед тем как… ой.",
   "It is windy here. On Monday the wind brought us a goat. We are still looking for the owner.": "У нас ветрено. В понедельник ветер принёс козу. Хозяина ищем до сих пор.",
   "My road has two halves. They do not get on with each other.": "У моей дороги две половины. Они друг с другом не ладят.",
@@ -753,4 +753,6 @@ const TEXT_RU = {
   "Look at the speed at the edge. What would run faster than these wheels?": "Посмотри на скорость у края. Что бежит быстрее, чем эти колёса?",
   "Every kilogram falls down. Which ones do you not need up there?": "Каждый килограмм тянет вниз. Какие из них в полёте лишние?",
   "Boots for the ice, boots for the mud. At a mailbox you can change your shoes, if you have packed a second pair.": "Для льда одни сапоги, для грязи другие. У почтового ящика можно переобуться, если взять с собой вторую пару.",
+  "The fireworks got too hot. Look who heated them!": "Фейерверк перегрелся. Смотри, кто его грел!",
+  "On the ceiling every bed is upside down, the deepest one too. What could hold the load there?": "На потолке любой кузов вверх дном, даже самый глубокий. Что удержит там груз?",
 };

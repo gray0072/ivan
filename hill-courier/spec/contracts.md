@@ -51,7 +51,7 @@ run = { t, over: null|'delivered'|'failed', cause, causeX, energy: 0..1, heat: 0
   car: { body:{x,y,a,vx,vy,w}, wheels:[{x,y,a,r,slip,contact:mat|null,clog:0..1,susp}], grounded, airTime },
   cargo: [{ kind, x,y,a, shape, hp:0..1, lost, data }], bridges:[{planks:[{x,y,a}], broken}],
   things: […live state…], event: {…}, coins, stars, mailbox, geometry, gear }
-Sim.respawn(run)      // at the last mailbox
+Sim.respawn(run)      // at the last mailbox (a mailbox counts only while enough of the load is left: Cargo.enough(run))
 Sim.result(run)       // { delivered, stars:[b,b,b], coins, time (at the finish, also when the run rolls on), cargoHp, cause, causeX, shape }
 Bot.drive(run)        // input for this step: a fair driver (looks ahead some metres, keeps speed, levels in the air)
 ```
@@ -85,7 +85,7 @@ Endless roads: `REGIONS[].seed` (`data/regions.js`) makes the road of a region t
 
 Since session 2b: `Render.prepare(run)` paints all pictures of a drive ahead, behind a screen that covers the road (not a duty); `view.alive: true` when this delivery was done before (the village at its end is awake). A bridge of type `weak` in region 4 is drawn as thin ice. New files and their place in the load order: `art/plants`, `art/villages`, `art/skydrop` after `art/things`; `render/dangers` between `render/things` and `render/effects`.
 
-Since session 3b: `Render.hold(run)` → seconds the picture wants after `delivered` before the result covers it (0, for the lamp 9); `Render.vista(t)` paints the view of the last delivery on the main canvas (credits); `Render.add(layer)` for drawing layers. New files and their place: `art/plants-far` after `art/plants`, `art/villages-far` after `art/villages`, and `render/caves`, `render/lava`, `render/weather`, `render/finale` in this order after `render/render`. Since session 3c: `Render.vista(t, { bottom })`; two more hooks of a layer, `glow(p, V, o)` into the small canvas of the darkness and `covers(V)` → `[x0, x1]` where it hides the sky; `Flow.swap()` calls `Sim.swapGear(run)` at a mailbox. The picture reads: zones `dark`, `hot`, `lava` (surface at `y1`; a gap when the road's height there is above it), `wind` (`value`), `pit` (floor at `y0 + 2`); the surface `lava`; chains `roof`, `gate`, `way`, `oneway`; `run.event` of type `lava` (`y`: its surface everywhere, `state`); the thing `skydrop` (scenery); `track.airless`, `track.gravity`.
+Since session 3b: `Render.hold(run)` → seconds the picture wants after `delivered` before the result covers it (0, for the lamp 9, after rising lava 4.2; a layer that sets it asks the one before it for all other deliveries); `Render.vista(t)` paints the view of the last delivery on the main canvas (credits); `Render.add(layer)` for drawing layers. New files and their place: `art/plants-far` after `art/plants`, `art/villages-far` after `art/villages`, and `render/caves`, `render/lava`, `render/weather`, `render/finale` in this order after `render/render`. Since session 3c: `Render.vista(t, { bottom })`; two more hooks of a layer, `glow(p, V, o)` into the small canvas of the darkness and `covers(V)` → `[x0, x1]` where it hides the sky; `floor(run)` → the height the camera should still show at the bottom of the picture (`null` for none; the road ahead goes first); `Flow.swap()` calls `Sim.swapGear(run)` at a mailbox. The picture reads: zones `dark`, `hot`, `lava` (surface at `y1`; a gap when the road's height there is above it), `wind` (`value`), `pit` (floor at `y0 + 2`); the surface `lava`; chains `roof`, `gate`, `way`, `oneway`; `run.event` of type `lava` (`y`: its surface everywhere, `state`); the thing `skydrop` (scenery); `track.airless`, `track.gravity`.
 
 ## Folders
 
@@ -110,5 +110,5 @@ Since session 3b: `Render.hold(run)` → seconds the picture wants after `delive
 - Weathers: `'snow'`, `'night'` (volcano; a solar battery gives nothing), `'storm'`. Sign keys: `ice`, `bear`, `snow`, `loop`, `ceiling`, `hot`, `lava`, `wind`, `gears`. Every key has a picture of its own in `art/things.js` (`SIGNS`); an unknown one gets the exclamation mark.
 - `run.gained {x, t}`: the farthest point since the last mailbox and how long a pedal was pressed without getting farther.
 - `run.car.rolls`: above 0 while a machine without sticky wheels rolls back from a wall (no pull).
-- `RULES.heatFuel`, `heatElectric`: how much a load with `heat` suffers in a hot zone beside a burning or an electric engine.
+- `RULES.heatFuel`, `heatElectric`: how much a load with `heat` suffers in a hot zone beside a burning or an electric engine. `piece.data.cooked`: the share of its harm that came from heat (0 to 1, the failure card reads it).
 - `run.driver {every, nerve}` and `run.wantSwap` belong to the bot (`tools/lib.js` changes the gear for it).

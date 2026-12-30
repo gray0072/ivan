@@ -27,7 +27,7 @@ title → post office (map) → scouting → garage → drive → result → sco
 | Garage | `ui/garage.js` | below |
 | Workshop, my machines, album | `ui/workshop.js` | upgrades and paint for coins (a yellow dot on its button in the garage when an upgrade can be bought); 12 saved machines; the named shapes: found ones with a name and a joke (a press builds the shape), the others as a riddle, four with their shadow, four secret ones with a question mark. When the machine in the garage takes a shape that is still a riddle, one line says so, once |
 | Drive | `ui/hud.js`, `core/input.js` | below |
-| Failure, result, pause | `ui/result.js` | a joke, the cause, the place, a hint; beside the title "Only N m were left!" under 45 m, else "N m farther than before!". Every card fits a phone of 873 x 393 without a scroll bar, also with the longest hint (`ONLY=cards tools/shots.js`). After the first somersault out of a flight two pictures of the pedals in the air stand in place of the road (`seen['tip.air']`). Three stars one by one with the reason of each missing one |
+| Failure, result, pause | `ui/result.js` | a joke, the cause, the place, a hint; beside the title "Only N m were left!" under 45 m, else "N m farther than before!". Every card fits a phone of 873 x 393 without a scroll bar, also with the longest hint (`ONLY=cards tools/shots.js`). After the first somersault out of a flight two pictures of the pedals in the air stand in place of the road (`seen['tip.air']`). When heat broke the load, two bars stand there: how much of it came from the ground and how much from the engine of this machine. Three stars one by one with the reason of each missing one |
 
 | Ending | `ui/ending.js` | four pictures with one line each, from `STORY.ending`: the view over all villages in which the drive has just ended (`Render.vista`; it is not told twice), buns in the valley, tea on the bench, the Moon that blinks. The letter of No. 30 opens it again with `UI.show('ending', 'again')`: then the villages light up once more. The letter of No. 33 opens the last picture of the Moon in the same way (`telescope` in `ui/scout.js`, painted by `Telescope.scene`) |
 
@@ -44,7 +44,7 @@ title → post office (map) → scouting → garage → drive → result → sco
 
 ## The drive
 
-- The HUD is one row of 44 px at the top. At the first start the gas pedal calls with a hand; near a cow the horn does, with one line the first time (`seen['tip.cow']`). Heat shows from 40 %. The strip in the middle is the road with a mark for SkyDrop in the race and for the front that chases (rocks, snow, lava), the machine, the mailboxes, the ghost and the last failure.
+- The HUD is one row of 44 px at the top. At the first start the gas pedal calls with a hand; near a cow the horn does, with one line the first time (`seen['tip.cow']`). Heat shows from 40 %. The clock stops with the delivery (`run.endT`). The strip in the middle is the road with a mark for SkyDrop in the race and for the front that chases (rocks, snow, lava), the machine, the mailboxes, the ghost and the last failure.
 - **Touch:** the left half of the screen below the row is the brake, the right half the gas; the pictures of the pedals only show it. Horn and gadget are round buttons above the brake: the road ahead comes from the right, and the right thumb stays on the gas while the left one honks at a cow. After the first delivery the pedals are paler, so that the dangers are seen through them. Each finger is followed by its id and may slide from one pedal to the other.
 - **Spare wheels:** near a mailbox that was reached, a green button (E on the keyboard) changes to the wheels in the bed. The machine has to stand; a line says so, the first time as a tip (`seen['tip.swap']`). The rule is `Sim.swapGear`.
 - The coins on the road fly to the counter as they are worth: 5 at the first drive, 2 on a road that is delivered already and on the endless one.
@@ -74,7 +74,7 @@ title → post office (map) → scouting → garage → drive → result → sco
 ## Adding things
 
 - A delivery: its track in `data/tracks/`, its place comes from `data/regions.js`; its line and its letter by number in `data/story.js`.
-- A cause of failure: `STORY.fails` and `STORY.hints` in `data/hints.js`. The game makes four of its own from what the sim says (`Flow.failed`): `wrongWay` (behind the start), `wall` (it tipped over within 4 s of standing up against a wall), `cargoBroken` (a `cargo` failure where the last piece broke in the bed and did not fall out) and the hints `air` / `airFront` (it turned over in a flight). A part: `PART_TEXT` and a small drawing in `ui/glyphs.js`.
+- A cause of failure: `STORY.fails` and `STORY.hints` in `data/hints.js`. The game makes five of its own from what the sim says (`Flow.failed`): `wrongWay` (behind the start), `wall` (it tipped over within 4 s of standing up against a wall), `cargoBroken` (a `cargo` failure where the last piece broke in the bed and did not fall out), `cooked` (most of the harm was heat; `ui/result.js` decides) and the hints `air` / `airFront` (it turned over in a flight). A part: `PART_TEXT` and a small drawing in `ui/glyphs.js`.
 - Every text in both tables; `tools/texts-check.js` finds missing and spare keys, also those of the data.
 
 ## Checks

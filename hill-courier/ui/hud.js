@@ -98,8 +98,8 @@ const HUD = (() => {
     });
     put('hudCoins', 'coins', String(run.coins * C.coinValue));
     if (C.kind === 'delivery') {
-      put('hudTime', 'time', UI.time(run.t) + ' / ' + UI.time(C.star));
-      const late = run.t > C.star;
+      const t = run.endT || run.t, late = t > C.star;              // after the finish the machine rolls on, the clock does not
+      put('hudTime', 'time', UI.time(t) + ' / ' + UI.time(C.star));
       if (last.late !== late) { last.late = late; $('hudTimeBox').classList.toggle('late', late); }
     } else if (C.kind === 'endless') put('hudTime', 'time', tr('{n} m', { n: Math.max(0, Math.round(run.distance)) }));
     if ((stripT -= dt) <= 0) { stripT = 0.1; if (C.kind === 'endless') goals(run); else strip(run); }
@@ -109,7 +109,7 @@ const HUD = (() => {
     // spare wheels aboard: the word comes while there is still room to stop
     if (run.build.spare && !box && !tipName && !run.over && run.things.some((q) => q.type === 'mailbox' && !q.taken && q.x > run.car.body.x && q.x - run.car.body.x < 26)) tip('swap', esc(tr('Stop at the mailbox to change the wheels.')), 5);
     // a load that hates heat, beside an engine that burns: said when the first damage is done, once a drive
-    if (!warned && run.hot > 0 && run.enginePart.fuel && !run.over) { const q = run.cargo.find((c) => CARGO[c.kind].heat && !c.lost && c.hp < 0.93); if (q) { warned = true; message(tr('It is hot here, and the engine burns too. {what} will not like that!', { what: tr(CARGO_TEXT[q.kind]) }), 'bad', 3.4); } }
+    if (!warned && run.hot > 0 && run.enginePart.fuel && !run.over) { const q = run.cargo.find((c) => CARGO[c.kind].heat && !c.lost && c.hp < 0.97); if (q) { warned = true; message(tr('It is hot here, and the engine burns too. {what} will not like that!', { what: tr(CARGO_TEXT[q.kind]) }), 'bad', 3.4); } }
     if (msgT > 0 && (msgT -= dt) <= 0) message(null);
     if (tipT > 0 && (tipT -= dt) <= 0) tip(null);
   }

@@ -3,14 +3,14 @@
 // Calm springs, no shaking: only a small nod when the machine lands hard. It never turns: in a loop it stands still before the whole circle, on a ceiling it only looks a little lower. State in metres; k = CSS px per metre. Used by render/render.js.
 
 const Camera = (() => {
-  const S = { x: 0, y: 0, k: 50, off: 0, zoom: 1, vy: 0, nod: 0, nodV: 0, lastX: null, base: 50, air: 0, hold: 0, flip: 0, acc: 0, lastV: 0, road: null, loops: [] };
+  const S = { x: 0, y: 0, k: 50, off: 0, zoom: 1, vy: 0, nod: 0, nodV: 0, lastX: null, base: 50, air: 0, hold: 0, flip: 0, acc: 0, lastV: 0, road: null, loops: [], low: 0, floor: 0 };
 
   // px per metre of the calm view: the machine is about a sixth of a phone's width
   function base(w, h) { return w > h ? Math.max(30, Math.min(w / 16.6, h / 6.6, 84)) : Math.max(30, Math.min(w / 10.2, h / 12)); }
 
   const AHEAD = 1.6, LEAST = 0.365;           // s of road in front of the machine; the widest view against the calm one
   const ease = (dt, s) => 1 - Math.exp(-dt / s);
-  // c: { x, y, vx, vy, grounded, airTime } of the machine; v: { w, h, top, bottom } the picture and what the HUD covers
+  // c: { x, y, vx, vy, grounded, airTime } of the machine; v: { w, h, top, bottom } the picture and what the HUD covers, v.floor: a height that has to stay in the picture (the lava that rises), or null
   function update(c, track, v, dt, calm) {
     const k0 = base(v.w, v.h), portrait = v.h > v.w, height = (x) => Track.heightAt(track, x); if (goal && glide(dt, k0)) return S;
     if (S.lastX === null || Math.abs(c.x - S.lastX) > 12) { S.lastX = null; }
@@ -32,6 +32,9 @@ const Camera = (() => {
     let z = Math.max(least, Math.min(1 - 0.26 * Utils.smooth((sp - 5) / 11), (1 - stand) * v.w / k0 / ((portrait ? 1 : AHEAD) * sp + 2.1)));
     if (land) { const needX = (land[0] - c.x + 4) / (0.66 * v.w / k0), needY = (c.y - Math.min(land[1], g) + 3) / (0.8 * v.h / k0); z = Math.min(z, Math.max(least, 1 / Math.max(1, needX, needY))); }
     if (S.hold > 0.02 && S.ring) z = Math.min(z, 1 + (Math.min(1, v.h / k0 / (S.ring.r * 2 + 3.4 + v.top / k0)) - 1) * Utils.smooth(S.hold * 2));
+    const deep = v.floor !== null && v.floor !== undefined; if (deep) S.floor = v.floor; S.low += ((deep ? 1 : 0) - S.low) * ease(dt, 0.5);
+    const over0 = Math.max(1.6, height(c.x + 9) + 0.9 - c.y);                       // with a floor the road ahead comes first, then the floor
+    if (S.low > 0.01) z += (Math.min(z, Math.max(least + 0.1, (v.h - v.top) / k0 / Math.max(4, over0 + c.y - S.floor))) - z) * S.low;
     S.zoom += (z - S.zoom) * (S.lastX === null ? 1 : ease(dt, z < S.zoom ? 0.2 : 1.3));
     if (z === 1 && S.zoom > 0.997) S.zoom = 1;                  // exactly the calm view: the pictures are painted for it and only copied (render/render.js)
     const k = k0 * S.zoom, W = v.w / k, H = v.h / k;
@@ -44,6 +47,7 @@ const Camera = (() => {
     const ahead = (height(c.x + 3) + height(c.x + 6) + height(c.x + 10) * 0.8 + height(c.x + 15) * 0.5) / 3.3;
     let y = c.y * 0.62 + Math.max(c.y - 7, Math.min(c.y + 7, ahead)) * 0.38 + H * (portrait ? 0.12 : 0.1) * (1 - 1.7 * S.flip); if (S.hold > 0.001 && S.ring) y += (S.ring.y + v.top / k * 0.5 - y) * S.hold;
     if (land) y = y * (1 - S.air * 0.9) + ((c.y + land[1]) / 2 + H * 0.03) * S.air * 0.9;
+    if (S.low > 0.01) y += (Math.max(c.y + over0 + v.top / k - H / 2, Math.min(y, S.floor + H / 2)) - y) * S.low;
     if (S.lastX === null) { S.y = y; S.vy = 0; } else { const w = 4.6 + S.air * 4.5; S.vy += ((y - S.y) * w * w - S.vy * 2 * w) * dt; S.y += S.vy * dt; }
     const up = v.top / k + 1.6, down = v.bottom / k + 1.9; S.y = Math.max(c.y + up - H / 2, Math.min(c.y - down + H / 2, S.y));   // never lose the machine
     // the nod
@@ -56,5 +60,5 @@ const Camera = (() => {
   function show(g) { goal = g ? { ...g, t: 0, from: null } : null; }
   function glide(dt, k0) { const g = goal; g.t += dt; if (g.t < (g.after || 0)) return false; if (!g.from) g.from = [S.x, S.y, S.zoom]; const q = Utils.smooth((g.t - (g.after || 0)) / g.time), e = q * q * (3 - 2 * q), m = (a, b) => a + (b - a) * e; S.x = m(g.from[0], g.x); S.y = m(g.from[1], g.y); S.zoom = m(g.from[2], g.zoom); S.k = k0 * S.zoom; S.base = k0; S.nod = 0; return true; }
   const kick = (v) => { S.nodV -= Math.min(1, v / 9) * 0.9; };       // about 3 px at most
-  return { update, kick, show, base, state: S, reset() { S.lastX = null; S.nod = S.nodV = S.air = S.hold = S.flip = 0; S.zoom = 1; goal = null; } };
+  return { update, kick, show, base, state: S, reset() { S.lastX = null; S.nod = S.nodV = S.air = S.hold = S.flip = S.low = 0; S.zoom = 1; goal = null; } };
 })();

@@ -27,7 +27,7 @@ No rule says "this shape is good here". What decides:
 - **Sharp tops in a row** (`crests` with a small gap, about 2.6 m long and 0.7–0.8 m high): a low belly lies on two tops and its wheels hang. One **sharp roof** of 2.8 m by 1.15 m holds just the usual shape by its belly: any one step (longer, higher, shorter, other wheels) is over it, and so is a run-up. That makes it the kindest first question about the shape (delivery 3).
 - **Stone steps** (two climbs of 3 m at 40–42° with a landing of 2.2 m between): a short machine stands on its tail, a long one leans on both steps. A driver with full gas needs 4 to 6 tries with the usual length and one with a longer one (deliveries 4 and 9).
 - **Soft ground:** the pressure (weight on the wheel / contact area) gives the depth, the depth gives the resistance, the area gives the grip. A wheel needs time to sink, so speed helps, most of all on sand; a spinning wheel digs.
-- **Sticky wheels** pull themselves to the surface with a force per contact area: a light machine drives on the ceiling, a heavy one falls off. Sand clogs, puddles wash. They have a low gear (pull × 1.6), else nobody would get up a wall. A foot or a lip of a wall needs a radius of about 2 m; a high wall gets more (`Track`, about half of its height, up to 3.6 m), so long and short ones climb it. Their legs travel down only 0.3 of the way of others and are damped three times as much (`STICKY.droop`, `damp`), or the body swings away from the wall; while the front wheel is off, the pull eases (`noseEase`). On a wall "tipped over" is judged against the wall.
+- **Sticky wheels** pull themselves to the surface with a force per contact area: a light machine drives on the ceiling, a heavy one falls off. Sand clogs, puddles wash. They have a low gear (pull × 1.6), else nobody would get up a wall. A foot or a lip of a wall needs a radius of about 2 m; a high wall gets more (`Track`, about half of its height, up to 3.6 m), so long and short ones climb it. Their legs travel down only 0.3 of the way of others and are damped three times as much (`STICKY.droop`, `damp`), or the body swings away from the wall; while the front wheel is off, the pull eases (`noseEase`). On a ceiling (`STICKY.overhead`) the pull eases above `overheadV`: at full gas a machine stays slow enough to get round the edge instead of falling off there. On a wall "tipped over" is judged against the wall.
 - **Bridges** break by the measured load (`limitKg`, averaged over 0.18 s). The planks of a falling one drop faster behind a heavier machine. A rope bridge swings: a fast heavy machine loads it with twice its weight.
 - **Low tunnels:** the height of a machine is its clearance plus about 1 m: 1.21, 1.34, 1.49, 1.71, 1.99 m for the five steps. The springs give another 7 cm, so a machine scrapes through a little less.
 - **Openings to fly over** (`air`): with a kicker of 7 m by 1 m the usual machine (12.2 m/s) flies 9 m, tracks and diesel (7 to 8 m/s) about 6.5 m, big wheels more than 10 m.
@@ -81,11 +81,11 @@ Everything is cold there (`cold: 0.7` over the whole road): batteries give 55 to
 |---|---|---|---|---|---|
 | 16 Hot soup | 53 % | yes | an icy hill of 4.5 m right behind three humps that eat the run-up | studs 93, tracks 74, plain 33 | ice needs speed from before it, or studs |
 | 17 Deep snow | 42 % | yes | snow like mud, only longer, with drifts; a way under it of 1.46 m | big wheels 67, small 20; like for like tracks | the pressure, once more |
-| 18 The frozen lake | 39 % | yes | ice for 600 and 480 kg over water; stone steps after it | winch, spring; heavy battery (it breaks in and wades) | light over the ice, or tall and without a petrol engine through the water |
+| 18 The frozen lake | 54 % | yes | ice for 600 and 480 kg over water; stone steps of 40° after it, then humps that grow, behind a sign | long machines, plain wheels 74; heavy battery 65 (it breaks in and wades) | light over the ice, or tall and without a petrol engine through the water |
 | 19 The bear sleeps | 32 % | drowns | a river under ice for 500 kg: the engine must stay dry | floats 63, next 46 (like for like) | the floats; no horn, no knocks |
 | 20 Avalanche | 39 % | caught | a front of 8.4 m/s and faster downhill | turbo 79, next 50 (like for like); fast wheels 82; booster | flee, and do not lie on the humps at the end |
 
-Mean 41 %. The **avalanche** pushes a wind before it (`EVENT.windFar`, `windPush`) and throws lumps of snow (bodies of kind `lump`), so one feels it before it bites. **Thin ice** is a bridge of planks with `ice: true`: it cracks and breaks like boards. With **floats** the wheels are the paddles and the engine stays over the water. Behind the start of 17 lies a glacier (`ledge` with `angle` and `mat`): only studs reach the parcel. Whoever tries the same hill again and again for 20 s without getting farther fails with the reason (`RULES.nowhereS`), on ice with `grip`.
+Mean 44 %. The **avalanche** pushes a wind before it (`EVENT.windFar`, `windPush`) and throws lumps of snow (bodies of kind `lump`), so one feels it before it bites. **Thin ice** is a bridge of planks with `ice: true`: it cracks and breaks like boards. With **floats** the wheels are the paddles and the engine stays over the water. Behind the start of 17 lies a glacier (`ledge` with `angle` and `mat`): only studs reach the parcel. Whoever tries the same hill again and again for 20 s without getting farther fails with the reason (`RULES.nowhereS`), on ice with `grip`.
 
 ## Region 5, Kettle Volcano
 
@@ -93,13 +93,13 @@ Night, so a solar battery gives nothing there. Rock is the road, orange is hot g
 
 | Delivery | Pass | Usual | What decides | Best parts | What the player learns |
 |---|---|---|---|---|---|
-| 21 Lanterns for the cave | 50 % | yes | a cave of 1.5 m with humps on its floor, or a jump over it | turbo 63, booster | low, but not on its belly |
-| 22 The ceiling road | 36 % | yes, by the long ways | a loop (speed) and a ceiling (sticky wheels, slowly) | sticky and magnet together 58, fast wheels 42 (like for like) | upside down everything falls out, unless something holds it |
+| 21 Lanterns for the cave | 46 % | yes | a cave of 1.5 m with humps on its floor, or a jump over it | turbo 63, booster | low, but not on its belly |
+| 22 The ceiling road | 36 % | yes, by the long ways | a loop (speed) and a ceiling (sticky wheels, also at full gas) | sticky and magnet together 58, fast wheels 42 (like for like) | upside down everything falls out, unless something holds it |
 | 23 Lava steps | 37 % | yes | sharp humps, on hot ground too | big wheels 45, small ones 10; sticky 0; winch | do not stop, do not hang |
-| 24 Fireworks | 27 % | at the edge | heat: a burning engine makes it worse (`RULES.heatFuel`, `heatElectric`) | **electric 58**, petrol 4; quick and heavy battery | an engine can be wrong for a load |
+| 24 Fireworks | 32 % | at the edge | heat and nothing else: a burning engine makes it worse (`RULES.heatFuel`, `heatElectric`) and one sees it (render/lava.js, the failure card) | **electric 65**, petrol 4; quick and heavy battery | an engine can be wrong for a load |
 | 25 The kettle boils | 23 % | yes | lava that rises 0.78 m/s and is never more than 7.8 m below | turbo 52, booster 50, big wheels fly over the cave | up and out, no breaks |
 
-Mean 34 %. The low way under a loop goes down as well, else the loop hangs into it (the compiler refuses such a road). Hidden parcels: on top of the ceiling (22), and up a hot slope behind the start (23), where only the fast ones get before their wheels burn.
+Mean 35 %. The low way under a loop goes down as well, else the loop hangs into it (the compiler refuses such a road). Hidden parcels: on top of the ceiling (22), and up a hot slope behind the start (23), where only the fast ones get before their wheels burn.
 
 ## Region 6, Storm Summit
 
@@ -108,10 +108,10 @@ Mean 34 %. The low way under a loop goes down as well, else the loop hangs into 
 | 26 Kites | 28 % | at the edge | head wind of 1000 to 1250 N/m² that takes balloons and light machines | diesel, heavy battery, tracks, a deep bed; **cargo magnet 44, next 25** | here weight helps |
 | 27 The two-gear road | 23 % | no: ice | steep ice, then 30 m of mud, then ice again | **studs with tracks as the spare gear 78**, one gear alone 44 (like for like) | the mailbox is a garage: with petrol, diesel or electric the change is needed, only a strong turbo gets through on one gear |
 | 28 The broken cable road | 19 % | no: falls short | four gaps of 3, 9, 9.5 and 10.5 m | **wing 23, none 13** (like for like), fast wheels, big wheels, turbo | the usual machine flies 9 m, with a wing 13.5 m |
-| 29 SkyDrop falls | 21 % | yes | stone steps for the long ones, then an avalanche downhill at 9.4 m/s | winch, booster; diesel, large tank | carry him gently, but quickly |
-| 30 The lamp | 14 % | no: stuck in the snow | everything in small, 474 m | **solar battery 29, large tank 25, small tank 4** (like for like); diesel 25, electric 21 | one machine for everything does not exist, a wise one gets there |
+| 29 SkyDrop falls | 24 % | yes | stone steps of 38° behind a mailbox, high humps, then an avalanche downhill at 9.4 m/s | winch, booster; diesel, large tank | carry him gently, but quickly |
+| 30 The lamp | 14 % | no: stuck in the snow | everything in small, 485 m, a mailbox before every danger | **solar battery 36, large tank 21, small tank 0**; diesel 23, electric 15 | one machine for everything does not exist, a wise one gets there |
 
-Mean 21 %. Over all 30 deliveries (the goals over the whole journey leave the Moon out) no kind of shape passes more than 65 % (middle length, middle height), and every engine, energy, gear and gadget is the best somewhere. The storm is daylight: the solar battery works there. The **wing** carries only in the air (`GADGET.wing.lift` 24 N per (m/s)², at most 55 % of the weight) and calms the spin. A gap is a real pit: who falls into it has failed, so each comes after a mailbox and a long run-up. Hidden parcels: a kite over the road (26, a jump spring) and a nest on the cliff behind the start (29, sticky wheels).
+Mean 22 %. Over all 30 deliveries (the goals over the whole journey leave the Moon out) no kind of shape passes more than 65 % (middle length, middle height), and every engine, energy, gear and gadget is the best somewhere. The storm is daylight: the solar battery works there. The **wing** carries only in the air (`GADGET.wing.lift` 24 N per (m/s)², at most 55 % of the weight) and calms the spin. A gap is a real pit: who falls into it has failed, so each comes after a mailbox and a long run-up. Hidden parcels: a kite over the road (26, a jump spring) and a nest on the cliff behind the start (29, sticky wheels).
 
 ## Region 7, the Moon
 

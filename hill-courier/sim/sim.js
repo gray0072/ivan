@@ -79,8 +79,7 @@ const Sim = {
 
     // the cargo (while the machine lies on its back that is the cause, not the load that fell out)
     if (up > 0.35 && run.kinds.length) {
-      const c = Cargo.state(run), need = run.diff.onePiece ? 1 : Math.max(1, Math.ceil(c.total * RULES.minCargoShare));
-      if (c.total && c.left < need) { const out = run.lastLost, bad = run.lastBroke; run.broke = !!bad && (!out || bad.t >= out.t); return Sim.fail(run, 'cargo', run.broke ? bad.x : out ? out.x : body.x); }      // what ended it: a piece that fell out, or one that broke in the bed
+      if (!Cargo.enough(run)) { const out = run.lastLost, bad = run.lastBroke; run.broke = !!bad && (!out || bad.t >= out.t); return Sim.fail(run, 'cargo', run.broke ? bad.x : out ? out.x : body.x); }      // what ended it: a piece that fell out, or one that broke in the bed
     }
     // no energy and standing
     if (run.energy <= 0 && Math.abs(run.speed) < RULES.emptySpeed) { run.empty += dt; if (run.empty > RULES.emptyS) return Sim.fail(run, 'energy'); } else run.empty = 0;

@@ -74,7 +74,7 @@
     if (k > 0.01) beam(ctx, X, Y, k, o.t, 26); else if (o.alive) beam(ctx, X, Y, 1, o.t, 26);
   }
   Render.add({ dry: (run) => S.on && S.run === run && S.since > ON + 0.4, reset: () => { S.run = null; release(); Sky.hide(false); }, update, dim, far: farLayer, back, shine, release, hides: (c) => S.on && c === S.item && S.since > T0, plan: (c, run) => (isOn(run) ? [() => VillageArt.lighthouse(c, 0, 0), () => VillageArt.lighthouse(c, 1, 0), () => Caves.glow('#ffd98a', 2), () => beam(c, 0, 0, 1, 0, 1), () => { for (const p of PLACE) star(p[3], 1); }] : []) });
-  Render.hold = (run) => (isOn(run) && run.over === 'delivered' ? HOLD : 0);
+  const others = Render.hold; Render.hold = (run) => (run.over !== 'delivered' ? 0 : isOn(run) ? HOLD : others(run));
   // the view alone on the main canvas; t in seconds since it was opened: the villages light up one after another, after 5 s all are lit. still: { w (CSS px of the canvas), bottom (px covered by words) }
   Render.vista = (t = 99, still = {}) => {
     let c = Render.canvas; if (!still.w && Math.abs(c.width / c.height - c.clientWidth / c.clientHeight) > 0.01) { Render.resize(); c = Render.canvas; } const x = c.getContext('2d'), D = c.width / (still.w || c.clientWidth || innerWidth), W = c.width / D, H = c.height / D - (still.bottom || 0), u = Math.min(H / 15.4, W / 24); Sprites.stamp++; const was = Sprites.ppm; Sprites.ppm = Math.round(u * D); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; view(x, W, H, D, 1, t + FIRST, t);

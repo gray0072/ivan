@@ -78,6 +78,8 @@ const Vehicle = {
     let rear = Utils.clamp(1 - (body.w - 0.9) * 0.45, 0.5, 1);
     // sticky wheels on a wall: the pull waits until the nose holds again
     if (run.gearPart.stick && !wheels[0].contact && wheels[1].contact && wheels[1].ny < 0.75) rear *= STICKY.noseEase;
+    // on a ceiling the tread has to be peeled off with every turn: it goes slowly there, or full gas would throw every machine off at the round edge
+    if (run.gearPart.stick && v > 0 && Math.min(...wheels.map((w) => (w.contact ? w.ny : 1))) < STICKY.overhead) rear *= Utils.clamp((STICKY.overheadV - v) / 1.5, 0, 1);
     // the other wheels at a wall: full gas would throw the machine over its tail, so the pull ends while the nose stands up against it, a hand holds the nose, and it rolls back
     const nose = body.s > DRIVE.wallNose || body.c < 0;
     car.rolls = nose && Sim.atWall(run) ? DRIVE.wallRolls : car.rolls - dt;

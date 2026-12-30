@@ -17,7 +17,7 @@ TRACKS.volcano = {
         ['flat', 16], ['coins', 5, 12, 0.8], ['on', 'dirt'], ['hill', 24, 2], ['flat', 9], ['sign', 'low'], ['flat', 7], ['on', 'rock'], ['zone', 'dark', 34], ['flat', 5], ['tunnel', 22, 2.1, 5], ['flat', 9], ['mailbox'], ['flat', 9],
         ['on', 'dirt'], ['coins', 5, 16, 0.8], ['climb', 4, 22], ['flat', 10], ['on', 'rock'], ['sign', 'low'], ['flat', 18], ['ramp', 7, 1, 0], ['zone', 'dark', 46],
         ['fork', { clear: 1.5 }, [['flat', 10], ['crests', 2, 2.6, 0.35, 0.2], ['flat', 12]], [['air', 7, -0.5], ['flat', 30]]], ['flat', 9], ['mailbox'], ['flat', 9],
-        ['on', 'dirt'], ['coins', 5, 20, 0.8], ['fall', 4, 19], ['on', 'rock'], ['flat', 9], ['boulder', 0.24], ['flat', 9], ['crests', 3, 2.6, 0.75, 0.15], ['flat', 9], ['on', 'dirt'], ['climb', 5, 25], ['flat', 14],
+        ['on', 'dirt'], ['coins', 5, 20, 0.8], ['fall', 4, 19], ['on', 'rock'], ['flat', 9], ['boulder', 0.24], ['flat', 9], ['crests', 3, 2.6, 0.78, 0.15], ['flat', 9], ['on', 'dirt'], ['climb', 5, 25], ['flat', 14],
       ] },
 
     // a loop: speed, or sticky wheels; and a ceiling: sticky wheels, slowly, with something that holds the load
@@ -39,12 +39,13 @@ TRACKS.volcano = {
         ['on', 'lava'], ['waves', 2, 9, 0.7], ['on', 'rock'], ['flat', 9], ['mailbox'], ['flat', 7], ['climb', 4.5, 24], ['flat', 9], ['on', 'lava'], ['flat', 10], ['on', 'rock'], ['flat', 14],
       ] },
 
-    // the load hates heat: do not stay in it, and do not shake it either. A turbo overheats here
+    // the load hates heat: do not stay in it. The engine heats it most (render/lava.js shows it, the failure card counts it), so the humps before the last hot hill are
+    // low: who has a cool engine arrives at the first try, and nothing else is to blame when it burns. A turbo overheats here
     { id: 'volcano-24', n: 24, region: 'volcano', name: 'Fireworks', cargo: ['fireworks', 'fireworks'], par: 50, event: null, opens: ['batSolar'], weather: 'night', letter: 'volcano-24', mat: 'rock',
       pieces: [
         ['flat', 16], ['coins', 5, 12, 0.8], ['zone', 'hot', 22, 0.8], ['flat', 6], ['hill', 18, 1.4], ['on', 'dirt'], ['flat', 10], ['coins', 5, 22, 0.8], ['waves', 2, 12, 1], ['flat', 9], ['sign', 'hot'], ['flat', 7], ['on', 'rock'],
         ['zone', 'hot', 62, 1], ['flat', 7], ['climb', 3.5, 36], ['flat', 3], ['climb', 3.5, 36], ['flat', 8], ['on', 'lava'], ['flat', 9], ['on', 'rock'], ['coins', 5, 18, 0.8], ['down', 20, 3], ['flat', 9], ['mailbox'], ['flat', 9], ['on', 'dirt'], ['fall', 3, 18], ['flat', 22], ['on', 'rock'],
-        ['ramp', 7, 1, 0], ['fork', { clear: 1.46 }, [['flat', 20]], [['air', 6.4, -0.5], ['flat', 24]]], ['flat', 9], ['crests', 3, 2.6, 0.7, 0.15], ['flat', 9], ['mailbox'], ['flat', 8],
+        ['ramp', 7, 1, 0], ['fork', { clear: 1.46 }, [['flat', 20]], [['air', 6.4, -0.5], ['flat', 24]]], ['flat', 9], ['crests', 3, 2.6, 0.55, 0.15], ['flat', 9], ['mailbox'], ['flat', 8],
         ['zone', 'hot', 74, 1], ['climb', 8, 25], ['flat', 9], ['on', 'lava'], ['hill', 12, 1], ['on', 'rock'], ['flat', 9], ['climb', 3, 20], ['flat', 14],
       ] },
 
