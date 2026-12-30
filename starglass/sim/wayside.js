@@ -32,7 +32,7 @@ Object.assign(Visits, {
   },
   // `got.plan` opens the window that keeps a longer text on the screen (ui/play.js)
   lodge(h, o) {
-    const q = G.quests[o.id], who = HEROES[o.hero].name;
+    const q = G.quests[o.id], who = HEROES[o.hero] ? HEROES[o.hero].name : '';   // she has moved out once she has joined
     if (h.side !== 'you' || !q || q.done) return { ok: false, why: 'Nobody is at home.', params: {}, go: { screen: 'map', hero: h.id } };
     if (q.n < q.need) {
       q.told = true;

@@ -125,8 +125,13 @@ const Ground = (() => {
   }
   function overview(ph) {
     const k = kind(ph);
-    if (!k.small) { const o = Paint.overview(k.build, layer); k.small = G2(o.w, o.h); k.small.getContext('2d').putImageData(new ImageData(o.data, o.w, o.h), 0, 0); }
+    if (!k.small) { const o = Paint.overview(k.build, layer); if (ph) markPhase(o, k.build.layers[layer].fine); k.small = G2(o.w, o.h); k.small.getContext('2d').putImageData(new ImageData(o.data, o.w, o.h), 0, 0); }
     return k.small;
+  }
+  // on the small map the river that has frozen must be told from the snow at a glance: a clear blue road
+  function markPhase(o, fine) {
+    const was = build.layers[layer].fine.mat, C = [96, 208, 250];
+    for (let i = 0; i < was.length; i++) if (was[i] !== fine.mat[i]) for (let j = 0; j < 3; j++) o.data[i * 4 + j] = o.data[i * 4 + j] * 0.25 + C[j] * 0.75;
   }
   // which chunks another phase paints otherwise (a cell of its edge counts for the neighbour too)
   function findVary() {

@@ -52,7 +52,7 @@ const Thaw = {
   // what the evening should say about a hero: null | { text, params }
   warn(h) {
     if (!World.phased || !World.costOn(h.x, h.y, h.l)) return null;
-    if (!World.costOn(h.x, h.y, h.l, G.day + 1)) return { text: '{name} stands on ice that is water tomorrow. The river will carry him ashore and take the oil of a day.', params: { name: Heroes.name(h) } };
+    if (!World.costOn(h.x, h.y, h.l, G.day + 1)) return { text: '{name} stands on ice that is water tomorrow. The river carries a sleeper ashore and takes the oil of a day.', params: { name: Heroes.name(h) } };
     return null;
   }
 };

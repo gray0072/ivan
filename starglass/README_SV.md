@@ -20,12 +20,18 @@ Du kan spela på svenska, engelska eller ryska: välj språk högst upp på star
 
 ## Det här finns nu
 
-Det här är en tidig version. **Av tio planerade uppdrag går ett att spela**, från startsidan till segern: *Den första lampan*. Det räcker en kväll eller två.
+Det här är en tidig version. **Av tio planerade uppdrag går tre att spela**, från startsidan till segern. Varje uppdrag räcker en kväll eller två.
 
-- Ett slott, Aftonhöjden, där byggnaderna tänds en efter en. Sju sorters varelser, och en bättre form av varje.
-- Regentens eget folk och tre sorters varelser som bor i landet.
+1. *Den första lampan:* tänd Aftonhöjdens lampa och ta Regentens närmaste slott.
+2. *Den frusna vägen:* en flod som blir till is under förmörkelsen. Då är den en väg, för dig och för Regenten.
+3. *Skogsfördraget:* en gammal skog, sju lundar och två av Regentens slott. Ju fler lundar som står, desto mer hjälper Rotfolket dig.
+
+- **Kampanjen:** en seger tänder en lampa på den stannade himlen och öppnar nästa uppdrag. Din hjältinna Ilva tar med sig det hon har lärt sig, upp till sex trollformler och en sak ur utrustningen.
+- Ditt slott, där byggnaderna tänds en efter en. Sju sorters varelser, och en bättre form av varje.
+- Regentens eget folk, skogens Rotfolk och varelser som bor i landet.
+- Folk som ber dig om något, byar, tullstugor och vägar under rötterna.
 - Sjutton trollformler (två av dem för kartan), saker att hitta och bära, åtta hjältar att hyra.
-- Finns inte än: de andra nio uppdragen, världen under isen och de starkare trollformlerna. Slottet nämner några byggnader som öppnas i senare uppdrag.
+- Finns inte än: de andra sju uppdragen, världen under isen och de starkare trollformlerna. Slottet nämner några byggnader som öppnas i senare uppdrag.
 
 ## Så startar du
 
@@ -33,12 +39,15 @@ Det här är en tidig version. **Av tio planerade uppdrag går ett att spela**, 
 
 ## Så spelar du
 
-- **Målet:** ta Regentens slott, Stillporten, och förlora inte ditt eget.
+- **Målet:** ta alla Regentens slott, och förlora inte ditt eget.
 - **En dag:** gå med dina hjältar, bygg en sak i slottet, hyr varelser och avsluta dagen. **Oljan** i lampan är hur långt en hjälte kommer på en dag; på vägar går det åt minst.
 - **Verkstäder** (sågverket, stenbrottet, glasbruket och andra): tänd en med en hjälte, så ger den sina varor varje dag.
 - **Vakter** spärrar de bra platserna. Före varje strid ser du en **prognos** över vad den skulle kosta, och du kan alltid vända om.
 - **Himlen** är ny varje dag, och hela veckan är känd i förväg. Gryningen hjälper dig att gå, middagen hjälper skyttar, en förmörkelse hjälper Regenten.
 - **Regenten har egna planer.** Vakttorn och värdshuset avslöjar en del av dem: vem som kommer, vart och när.
+- **Floden i uppdrag 2** kan korsas till fots bara medan den är is. Ispålarna berättar vilken dag; den som sover på is som brister bärs i land.
+- **Fördraget i uppdrag 3** syns i en liten panel: hur många lundar som står, vad de ger och var Regenten har satt upp ett huggningsanslag. Gå dit och ta ner det i tid.
+- **Uppdrag** som folk ger dig samlas i en egen lista, och **Visa** leder till platsen.
 - **Var sjunde dag** kommer nya varelser till slottet.
 - **En strid** kan du leda själv eller låta avgöras på en gång. Varelser av samma sort står tillsammans i en trupp. Varje sort har sitt eget knep; håll fingret på en varelse för att läsa om det.
 - **Tips** hjälper de första dagarna. De går att stänga av, och menyn tar tillbaka dem.

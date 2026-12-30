@@ -4,6 +4,7 @@
 // a picture. Reports overlapping buttons, cut text, targets under 40 px, text off the screen, undefined and NaN. A steps file:
 //   node starglass/tools/t.js --experimental-websocket tools/cdp.js starglass/tools/ui-tour.js <out-dir> --port 9344 --limit 240
 // Which languages: TOUR=en,ru,sv (en when it is not given); in Russian every Latin word left on a screen is a fault.
+// PART=1 the screens of mission 1 · PART=2 the campaign and the screens of missions 2 and 3 (both when it is not given).
 // The last line is "TOUR OK" or "TOUR: n faults". Only the rare windows (a meeting, a level, the end) are set up by a script.
 
 const AUDIT = `(() => {
@@ -22,10 +23,10 @@ const AUDIT = `(() => {
     if (!el.closest('.foot')) seen.push([el, c]);
   }
   for (let i = 0; i < seen.length; i++) for (let j = i + 1; j < seen.length; j++) { const [a, p] = seen[i], [b, q] = seen[j]; if (a.contains(b) || b.contains(a)) continue; const w = Math.min(p.r, q.r) - Math.max(p.l, q.l), h = Math.min(p.b, q.b) - Math.max(p.t, q.t); if (w > 2 && h > 2) bad.push('overlap: ' + label(a) + ' / ' + label(b)); }
-  if (top.id === 'hud') { const parts = [...top.querySelectorAll('.stores, .sky, .hint, .way, .turn, .lens, .dock, .dusk, .round[data-hud=menu]')].filter((e) => e.offsetWidth && !e.hidden); for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) { const a = parts[i].getBoundingClientRect(), b = parts[j].getBoundingClientRect(); if (parts[i].contains(parts[j]) || parts[j].contains(parts[i])) continue; if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) bad.push('overlap: .' + parts[i].className + ' / .' + parts[j].className); } }
+  if (top.id === 'hud') { const parts = [...top.querySelectorAll('.stores, .sky, .hint, .treaty:not(.away), .way, .turn, .lens, .dock, .dusk, .round[data-hud=menu]')].filter((e) => e.offsetWidth && !e.hidden); for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) { const a = parts[i].getBoundingClientRect(), b = parts[j].getBoundingClientRect(); if (parts[i].contains(parts[j]) || parts[j].contains(parts[i])) continue; if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) bad.push('overlap: .' + parts[i].className + ' / .' + parts[j].className); } }
   for (const el of top.querySelectorAll('*')) { const o = getComputedStyle(el); if (o.overflow === 'hidden' && el.scrollWidth > el.clientWidth + 2 && el.textContent.trim() && el !== top) bad.push('cut text: ' + label(el)); }
   const say = document.querySelector('#toasts .toast');
-  if (say) { const a = say.getBoundingClientRect(); if (a.left < 0 || a.right > W || a.top < 0 || a.bottom > H) bad.push('the message is off the screen'); for (const el of top.id === 'hud' ? top.querySelectorAll('.stores, .sky, .hint, .way, .turn, .lens, .dock, .dusk, .round[data-hud=menu]') : top.querySelectorAll('button, input')) { if (!el.offsetWidth || el.hidden) continue; const b = clip(el); if (Math.min(a.right, b.r) - Math.max(a.left, b.l) > 2 && Math.min(a.bottom, b.b) - Math.max(a.top, b.t) > 2) bad.push('the message "' + label(say) + '" covers ' + label(el)); } }
+  if (say) { const a = say.getBoundingClientRect(); if (a.left < 0 || a.right > W || a.top < 0 || a.bottom > H) bad.push('the message is off the screen'); for (const el of top.id === 'hud' ? top.querySelectorAll('.stores, .sky, .hint, .treaty:not(.away), .way, .turn, .lens, .dock, .dusk, .round[data-hud=menu]') : top.querySelectorAll('button, input')) { if (!el.offsetWidth || el.hidden) continue; const b = clip(el); if (Math.min(a.right, b.r) - Math.max(a.left, b.l) > 2 && Math.min(a.bottom, b.b) - Math.max(a.top, b.t) > 2) bad.push('the message "' + label(say) + '" covers ' + label(el)); } }
   if (I18N.lang === 'ru') { const w = (top.innerText + ' ' + (say ? say.innerText : '')).replace(/Starglass|English|Svenska|\\b(EN|RU|SV|Esc|E|H|C)\\b/g, '').match(/[A-Za-z][A-Za-z ]+/); if (w) bad.push('not in Russian: ' + w[0]); }
   const wide = top.querySelector('.body'); if (wide && wide.scrollWidth > wide.clientWidth + 2) bad.push('wider than its window');
   const t = top.innerText; for (const w of ['undefined', 'NaN', '[object', 'Infinity']) if (t.includes(w)) bad.push('says ' + w);
@@ -33,7 +34,8 @@ const AUDIT = `(() => {
   return bad;
 })()`;
 
-async function tour(api, tag, W, H, touch, lang) {
+// opens the page and gives the hands and eyes of a tour
+async function begin(api, tag, W, H, touch, lang) {
   const { page, desktop, phone, ev, shot, tap, click, sleep, log, send } = api, faults = [];
   const fault = (s) => { faults.push(tag + ' ' + s); log('  FAULT ' + tag + ' ' + s); };
   await (touch ? phone : desktop)(W, H);
@@ -53,6 +55,12 @@ async function tour(api, tag, W, H, touch, lang) {
   const name = () => ev('UI.name');
   const want = async (w) => { const n = await name(); if (n !== w) fault('expected window ' + w + ', there is ' + n); };
   const close = async () => { await press('.win .x, .win [data-safe]'); };
+
+  return { ...api, faults, fault, hit, press, look, name, want, close, W, H, touch, tag };
+}
+
+async function tour(...args) {
+  const { ev, sleep, send, faults, fault, hit, press, look, name, want, close, W, H, touch } = await begin(...args);
 
   // the title, the briefing
   await look('title'); await press('[data-do="help"]'); await want('help'); await look('help'); await close();
@@ -124,10 +132,52 @@ async function tour(api, tag, W, H, touch, lang) {
   return faults;
 }
 
+// the campaign, the river of mission 2, the treaty of mission 3
+async function tour2(...args) {
+  const { ev, sleep, faults, fault, hit, press, look, name, want, close } = await begin(...args);
+  const set = async (what, js) => { const r = await ev(`(() => { UI.clear(); ${js}; return UI.name; })()`); if (typeof r !== 'string' || /^EXC/.test(r)) { fault(what + ' did not open: ' + r); return; } await sleep(200); await look(what); };
+  const calm = async () => { for (let i = 0; i < 60 && await ev('Play.busy'); i++) await sleep(120); };
+  // mission 1 is won: Ilva knows eight spells and has two pieces of gear; Next leads to the campaign
+  await ev(`(() => { Play.start({ mission: 'm1', difficulty: 'easy' }); const h = Play.hero(); Heroes.gainXp(h, 9000); while (h.offers.length && Heroes.pickLevel(h, { ability: h.offers[0].abilities[0], skill: h.offers[0].skills[0] }).ok); h.spells = Object.keys(SPELLS).slice(0, 8); h.bag.push(...Object.keys(ARTIFACTS).slice(0, 3)); G.day = 26; G.over = 'won'; Play.ending(); return 1; })()`);
+  await sleep(400); await sleep(300);
+  await want('over'); await look('over-next'); await press('[data-result="next"]'); await sleep(400); await want('campaign'); await look('campaign');
+  if (await press('[data-do="pack"]')) { await want('pack'); await look('pack'); await press('.picks [data-do="spell"][aria-pressed="false"]'); await look('pack-full'); await press('.picks [data-do="piece"][aria-pressed="false"]'); await close(); }
+  await want('campaign'); await press('.star[data-id="m1"]'); await look('campaign-m1'); await press('.star[data-id="m2"]'); await press('[data-do="play"]'); await want('briefing'); await look('briefing-m2');
+  await press('[data-do="begin"]'); await sleep(2600);
+  const c = await ev(`({ m: G.mission, level: Play.hero().level, spells: Play.hero().spells.length, gear: Object.values(Play.hero().gear).filter(Boolean).length + Play.hero().bag.length })`);
+  if (c.m !== 'm2' || c.level !== 4 || c.spells < 6 || c.gear < 1) fault('mission 2 begins with ' + JSON.stringify(c));
+  await look('m2-map');
+  // things of the river: what their windows and cards say
+  const thing = (t, i = 0) => `const h = Play.hero(), o = Object.values(G.objects).filter((k) => k.t === '${t}')[${i}], v = Heroes.visit(h, o)`, ask = `UI.open('visit', { hero: h.id, thing: o.id, ask: v.ask, kind: o.t })`, tell = `UI.open('found', { visit: v, kind: o.t, name: UiThing.name(o), thing: o.id })`;
+  const show = (t) => `${thing(t)}; if (v.ask) ${ask}; else ${tell}`;
+  await set('m2-post', show('post')); await set('m2-lodge', show('lodge')); await set('m2-village', show('village')); await set('m2-toll', show('toll')); await set('m2-tasks', `UI.open('tasks')`);
+  await set('m2-what', `const o = Object.values(G.objects).find((k) => k.t === 'post'); UI.open('what', { id: o.id, kind: 'thing', x: o.x, y: o.y })`);
+  // in the eclipse the hero stands on the river the evening before the thaw
+  await ev(`(() => { UI.clear(); let last = 0; for (let d = 1; d < 15; d++) if (Sky.phase(d) === 'eclipse') { last = d; if (Sky.phase(d + 1) !== 'eclipse') break; } G.day = last; const h = Play.hero(); let best = null; for (let y = 0; y < World.h; y++) for (let x = 0; x < World.w; x++) { if (!World.costOn(x, y, h.l, last) || World.costOn(x, y, h.l, last + 1)) continue; const q = Math.abs(x - h.x) + Math.abs(y - h.y); if (!best || q < best.q) best = { x, y, q }; } Heroes.place(h, best.x, best.y); World.turn(); Fog.step(h); World.touch(); Play.sync(); MapView.centre(h.x, h.y); return 1; })()`);
+  for (let i = 0; i < 60 && !await ev('Ground.ready'); i++) await sleep(150); await look('m2-ice'); await press('.dusk'); if (await name() !== 'evening') fault('no evening window on the ice'); else { await look('m2-evening'); await close(); }
+  // mission 3: the panel, its windows, a grove, the persons
+  await ev(`UI.clear(); Play.leave(); Play.start({ mission: 'm3', difficulty: 'easy' }); 1`); await sleep(2600); await calm(); while (await name()) await close();
+  await look('m3-map'); await press('[data-hud="treatyFold"]'); await look('m3-fold');
+  await ev(`(() => { const all = Treaty.groves(); for (const o of all) Fog.reveal('you', o.x, o.y, o.l, 3); const st = all.filter((o) => o.state === 'stands'); st[0].falls = G.day + 3; st[1].falls = G.day + 1; Play.sync(); return 1; })()`);
+  await look('m3-notice'); await press('[data-hud="treatyFold"]'); await look('m3-notice-2'); await ev('TreatyPanel.folded && TreatyPanel.fold(); Play.sync(); 1');
+  await press('[data-hud="treaty"]'); await want('treaty'); await look('m3-treaty'); await close();
+  await set('m3-grove', `const h = Play.hero(), o = Treaty.groves().filter((k) => k.state === 'stands')[2], v = Heroes.visit(h, o); ${ask}`);
+  await set('m3-grove-notice', `const h = Play.hero(), o = Treaty.groves().find((k) => k.falls), v = Heroes.visit(h, o); ${ask}`);
+  await set('m3-cut', `const h = Play.hero(), o = Treaty.groves().filter((k) => k.state === 'stands')[2], v = Heroes.visit(h, o, 'cut'); ${ask}`);
+  await set('m3-watch', `const h = Play.hero(), o = Treaty.groves().filter((k) => k.state === 'stands')[2], v = Heroes.visit(h, o, 'post'); ${ask}`);
+  await set('m3-stumps', `const h = Play.hero(), o = Treaty.groves().find((k) => k.state === 'felled'), v = Heroes.visit(h, o); ${ask}`);
+  for (let i = 0; i < 5; i++) await set('m3-person' + i, `${thing('person', i)}; if (v.ask) ${ask}; else ${tell}`);
+  await set('m3-council', show('council')); await set('m3-rootway', show('rootway'));
+  await ev(`(() => { UI.clear(); for (const o of Object.values(G.objects)) if (o.t === 'person') Heroes.visit(Play.hero(), o, 'yes'); Play.sync(); return 1; })()`);
+  await set('m3-tasks', `UI.open('tasks')`); await ev('UI.clear(); 1'); await look('m3-dock');
+  await ev(`UI.open('briefing', { mission: 'm3' }); 1`); await look('briefing-m3');
+  return faults;
+}
+
 module.exports = async (api) => {
-  const all = [], langs = (process.env.TOUR || 'en').split(',');
+  const all = [], part = process.env.PART, langs = (process.env.TOUR || 'en').split(',');
   // the mouse first in every language: once a phone was emulated, this Chrome no longer answers a mouse click
-  for (const lang of langs) all.push(...await tour(api, lang + '-d', 1280, 720, false, lang));
-  for (const lang of langs) all.push(...await tour(api, lang + '-p', 873, 393, true, lang));
+  for (const lang of langs) for (const t of [tour, tour2]) if (!part || part === (t === tour ? '1' : '2')) all.push(...await t(api, lang + '-d', 1280, 720, false, lang));
+  for (const lang of langs) for (const t of [tour, tour2]) if (!part || part === (t === tour ? '1' : '2')) all.push(...await t(api, lang + '-p', 873, 393, true, lang));
   api.log(all.length ? 'TOUR: ' + all.length + ' faults' : 'TOUR OK');
 };

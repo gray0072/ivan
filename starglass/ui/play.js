@@ -8,6 +8,7 @@
 
 const Play = (() => {
   const VIEW_T = { mine: 'working', guards: 'guard', keeper: 'tower' };   // names of the rules → names of the pictures
+  const TALKS = ['sign', 'tower', 'keeper', 'person', 'council', 'captive', 'find'];   // their words stand in a window until read
   let on = false, busy = null, sel = null, way = null, seen = null, view = [], skip = false, result = null;
 
   const mine = () => G.heroes.filter((h) => h.side === 'you');
@@ -211,7 +212,8 @@ const Play = (() => {
     ending();
   }
   async function arrive(h, r) {
-    if (r.end === 'oil') UI.toast(tr('The oil of today is used up. {name} goes on tomorrow.', { name: UiParts.name(h) }));
+    if (r.end === 'oil' && r.wait) UI.toast(tr('{name} waits here for the ice.', { name: UiParts.name(h) }), 'good');
+    else if (r.end === 'oil') UI.toast(tr('The oil of today is used up. {name} goes on tomorrow.', { name: UiParts.name(h) }));
     else if (r.end === 'seen') UI.toast(tr('{name} is in sight.', { name: UiParts.name(World.hero(r.hero)) }), 'no');
     else if (r.end === 'meet') await UI.open('meet', { a: h.id, b: r.hero });
     else if (r.end === 'fight') await FightFlow.attack(h, r.fight);
@@ -222,14 +224,14 @@ const Play = (() => {
   function told(v) { if (v && (v.say || v.why)) UI.toast(UiParts.say(v), v.ok ? 'good' : 'no'); }
   async function visited(h, id, v, t) {
     if (!v) return;
-    const o = G.objects[id], kind = t || (o && o.t);
+    const o = G.objects[id], kind = t || (o && o.t), name = o && UiThing.name(o);
     while (v && v.ok && v.ask) {
       const choice = await UI.open('visit', { hero: h.id, thing: id, ask: v.ask, kind });
       if (choice === undefined) return;
       v = Heroes.visit(h, G.objects[id], choice);
     }
     if (!v) return;
-    if (v.ok && (v.got && (v.got.artifact || v.got.spell || v.got.plan) || (['sign', 'tower', 'keeper'].includes(kind) && v.say))) await UI.open('found', { visit: v, kind });
+    if (v.ok && (v.got && (v.got.artifact || v.got.spell || v.got.plan) || (TALKS.includes(kind) && v.say))) await UI.open('found', { visit: v, kind, name, thing: id });
     else told(v);
     sync();
   }
@@ -250,6 +252,8 @@ const Play = (() => {
   // what could still be done: [{ hero | castle, text }]
   function todo() {
     const list = [];
+    // whoever stands on ice that breaks tomorrow is told first
+    for (const h of mine()) { const w = Thaw.warn(h); if (w) list.push({ hero: h.id, warn: true, text: tr(w.text, UiParts.trParams(w.params)) }); }
     for (const h of mine()) {
       if (h.oil < IDLE_OIL) continue;
       const reach = Path.flood(h, h.oil), near = (o) => { let v = reach(o.x, o.y); for (let d = 0; d < 9 && o.guard; d++) v = Math.min(v, reach(o.x + d % 3 - 1, o.y + Math.floor(d / 3) - 1)); return v; };
@@ -344,7 +348,7 @@ const Play = (() => {
     if (!on || !G.over || result) return;
     result = Turn.result();
     Campaign.record(result);
-    UI.queue('over', { result }).then((a) => { if (a === 'week') load('week'); else if (a === 'again') start({ mission: G.mission, difficulty: G.difficulty }); else leave(); });
+    UI.queue('over', { result }).then((a) => { if (a === 'week') load('week'); else if (a === 'again') start({ mission: G.mission, difficulty: G.difficulty, carry: Campaign.carry(G.mission) }); else { const next = a === 'next' && Campaign.next(G.mission); leave(); if (next) UI.open('campaign', { pick: next }); } });
   }
 
   // the nearest working of a kind that is not the player's yet

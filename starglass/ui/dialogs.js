@@ -13,6 +13,8 @@ const UiThing = {
     if (o.t === 'guards') { const v = Fights.look(Play.hero(), o); return tr('{word}: {name}', { word: this.cap(tr(v.word)), name: UiParts.many(UNITS[v.units[0]].name) }); }
     if (o.t === 'dwelling') return tr('Home of the {name}', { name: UiParts.many(UNITS[o.unit].name) });
     if (o.t === 'artifact') return tr(ARTIFACTS[o.artifact].name);
+    if (o.t === 'rootway') return tr('Root way: {name}', { name: tr(o.name) });
+    if (o.name && OBJECT_RULES[o.t]) return tr(o.name);
     return tr(OBJECT_RULES[o.t] ? OBJECT_RULES[o.t].name : 'Place');
   },
   cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); },
@@ -25,9 +27,24 @@ const UiThing = {
     if (o.t === 'pile') return tr('{n} to pick up.', { n: fmtNum(o.n) });
     if (o.t === 'dwelling') return o.pool ? tr('{n} are ready to join for gold.', { n: o.pool }) : tr('Nobody is free this week.');
     if (o.t === 'shrine') { const S = typeof SPELLS === 'undefined' ? null : SPELLS[o.spell]; return S ? tr(h && h.spells.includes(o.spell) ? 'Teaches {name}: already known.' : 'Teaches the spell {name}.', { name: tr(S.name) }) : tr('Teaches a spell.'); }
+    if (o.t === 'grove') return this.grove(o);
+    if (o.t === 'person') { const q = UiTasks.list().find((k) => k.id === o.quest); return q ? q.title + ': ' + q.text : tr('Somebody who wants to talk.'); }
+    if (o.t === 'council') return tr('The Rootfolk count their groves here.') + (Treaty.state().bands.length ? ' ' + tr('A band waits for you.') : '');
+    if (o.pact && Treaty.refuse(o)) return UiParts.say(Treaty.refuse(o));
+    if (o.t === 'lodge') { const q = G.quests[o.id]; return q && !q.done ? tr('The river warden wants the ice posts read: {n} of {all}.', { n: q.n, all: q.need }) : tr('Nobody is at home.'); }
+    if (o.t === 'village' && used) return tr('Has given its share this week.');
+    if (o.t === 'toll' && used) return tr('The box is empty this week.');
     if (used) return tr('Already visited.');
     return tr({ guards: 'They bar the way.', chest: 'Gold or experience: you choose.', artifact: 'A piece of gear for a hero.', tower: 'Shows the land far round.', workshop: 'A lesson: +1 to an ability, once for each hero.', well: 'Fills the glow and adds {n} oil, once a day.', sign: 'Something is written here.',
-      camp: 'Somebody left things behind.', mill: '{gold} gold once a week.', keeper: 'Somebody lives here.' }[o.t] || 'A place on the way.', { n: WELL_OIL, gold: MILL_GOLD });
+      camp: 'Somebody left things behind.', mill: '{gold} gold once a week.', keeper: 'Somebody lives here.',
+      post: 'Tells when the river freezes and when it thaws.', village: 'Spares {folk} willing hands or {pay} gold, once a week.', toll: '{toll} gold in the box, once a week, for whoever comes first.',
+      rootway: 'A way under the wood to another place.', captive: 'Somebody sits behind the lock.', find: 'Somebody is looking for this.' }[o.t] || 'A place on the way.', { n: WELL_OIL, gold: MILL_GOLD, folk: VILLAGE.folk, pay: VILLAGE.gold, toll: TOLL_GOLD });
+  },
+  grove(o) {
+    if (o.state === 'felled') return tr('Only stumps are left. It can be planted again.');
+    if (o.state === 'young') return tr('Saplings: a grove again in {n} day.|Saplings: a grove again in {n} days.', { n: Math.max(1, o.ripe - G.day) });
+    if (o.falls) return tr('A felling notice of the Regent: {days}.', { days: TreatyPanel.days(Math.max(0, o.falls - G.day)) });
+    return tr(Treaty.watched(o) ? 'Your watch stands here.' : o.owner === 'you' ? 'It looks out for you.' : 'It stands. Greet it, and it looks out for you.');
   },
   // who stands at the end of a way that ends in a fight
   foe(h, w) {
@@ -66,6 +83,11 @@ UI.def('visit', {
   title: (a) => UiThing.name(G.objects[a.thing]), cls: 'small',
   html(a) {
     const Q = a.ask, text = '<p>' + esc(tr(Q.text, UiParts.trParams(Q.params))) + '</p>', leave = UiParts.btn(esc(tr('Not now')), 'close', { safe: true });
+    // somebody speaks, or the wood answers: a picture beside the words; cutting stands apart and never looks like an invitation
+    const lone = ['person', 'grove', 'council'].includes(a.kind), axe = (k) => k.id === 'cut' || k.id === 'axe';
+    if (lone && !Q.hire) return '<div class="unitcard speak">' + UiParts.thing(a.thing, 124, 130) + '<div>' + text + '</div></div>' +
+      '<div class="choices col">' + Q.options.filter((k) => !axe(k)).map((k, i) => UiParts.btn('<b>' + esc(tr(k.name, UiParts.trParams(k.params))) + '</b>', 'pick', { id: k.id, cls: i ? '' : 'main', spend: k.id === 'plant' || k.id === 'give' })).join('') + '</div>' +
+      '<div class="foot">' + Q.options.filter(axe).map((k) => UiParts.btn(esc(tr(k.name, UiParts.trParams(k.params))), 'pick', { id: k.id, cls: 'axe', spend: true })).join('') + UiParts.btn(esc(tr(Q.options.some((k) => k.id === 'axe') ? 'Leave it standing' : 'Not now')), 'close', { safe: true, cls: Q.options.every(axe) ? 'main' : '' }) + '</div>';
     if (!Q.hire) return text + '<div class="choices">' + Q.options.map((o) => UiParts.btn('<b>' + esc(tr(o.name, UiParts.trParams(o.params))) + '</b>', 'pick', { id: o.id, cls: 'main' })).join('') + '</div><div class="foot">' + leave + '</div>';
     const H = Q.hire, n = a.n = clamp(a.n === undefined ? H.most : a.n, 0, Math.max(1, H.most)), room = Army.room(World.hero(a.hero).army, H.unit);
     return '<div class="unitcard">' + UiParts.unit(H.unit, 96, 100) + '<div>' + text + '<p>' + esc(tr('One of them:')) + ' ' + UiParts.cost(H.cost) + '</p>' +
@@ -80,10 +102,11 @@ UI.def('visit', {
   }
 });
 UI.def('found', {
-  title: (a) => { const g = a.visit.got || {}; return g.artifact ? tr(ARTIFACTS[g.artifact].name) : g.spell ? tr(SPELLS[g.spell].name) : tr((OBJECT_RULES[a.kind] || { name: 'News' }).name); }, cls: 'small',
+  title: (a) => { const g = a.visit.got || {}; if (a.name && !g.artifact && !g.spell) return a.name; return g.artifact ? tr(ARTIFACTS[g.artifact].name) : g.spell ? tr(SPELLS[g.spell].name) : tr((OBJECT_RULES[a.kind] || { name: 'News' }).name); }, cls: 'small',
   html(a) {
     const g = a.visit.got || {}, unit = Object.keys(g).find((k) => UNITS[k]), spell = g.spell && SPELLS[g.spell];
-    return (unit ? '<div class="faces"><span>' + UiParts.unit(unit, 96, 96) + '<small>' + esc(tr(UNITS[unit].name)) + ' ×' + g[unit] + '</small></span></div>' : '') + '<p class="tale">' + esc(UiParts.say(a.visit)) + '</p>' +
+    const face = !unit && ['person', 'council'].includes(a.kind) && G.objects[a.thing];
+    return (face ? '<div class="unitcard speak">' + UiParts.thing(a.thing, 124, 130) + '<div><p class="tale">' + esc(UiParts.say(a.visit)) + '</p></div></div>' : '') + (unit ? '<div class="faces"><span>' + UiParts.unit(unit, 96, 96) + '<small>' + esc(tr(UNITS[unit].name)) + ' ×' + g[unit] + '</small></span></div>' : '') + (face ? '' : '<p class="tale">' + esc(UiParts.say(a.visit)) + '</p>') + (g.gold && a.kind === 'person' ? '<p>' + UiParts.cost(Object.fromEntries(RESOURCES.filter((r) => g[r]).map((r) => [r, g[r]]))) + '</p>' : '') +
       (g.artifact ? '<p>' + esc(HeroText.bonus(g.artifact)) + '</p><p class="muted">' + esc(tr(ARTIFACTS[g.artifact].text)) + '</p>' : '') + (spell ? '<p>' + esc(HeroText.spell(g.spell, Play.hero())) + '</p>' : '') +
       '<div class="foot">' + UiParts.btn(esc(tr('Continue')), 'close', { safe: true, cls: 'main' }) + '</div>';
   }
@@ -119,12 +142,12 @@ UI.def('plans', {
 UI.def('evening', {
   title: () => tr('The day is not over yet'), cls: 'small',
   html(a) {
-    return '<ul class="list">' + a.list.map((t, i) => '<li>' + (t.hero ? UiParts.hero(World.hero(t.hero).who, 44, 44) : UiParts.icon('build')) + '<p>' + esc(t.text) + '</p>' + UiParts.btn(esc(tr('Show')), 'close', { data: { result: i } }) + '</li>').join('') + '</ul>' +
+    return '<ul class="list">' + a.list.map((t, i) => '<li>' + (t.hero ? UiParts.hero(World.hero(t.hero).who, 44, 44) : UiParts.icon('build')) + '<p' + (t.warn ? ' class="warned"' : '') + '>' + esc(t.text) + '</p>' + UiParts.btn(esc(tr('Show')), 'close', { data: { result: i } }) + '</li>').join('') + '</ul>' +
       '<div class="foot">' + UiParts.btn(esc(tr('End the day')), 'close', { data: { result: 'end' } }) + UiParts.btn(esc(tr('Not yet')), 'close', { safe: true, cls: 'main' }) + '</div>';
   }
 });
 // ---- the morning: what happened in the night (ui/play.js › dawn) ----
-const newsList = (list) => '<ul class="list">' + list.map((n) => '<li>' + UiParts.icon(n.kind === 'loss' ? 'warn' : 'plan') + '<p>' + esc(UiParts.news(n)) + '</p></li>').join('') + '</ul>';
+const newsList = (list) => '<ul class="list">' + list.map((n) => '<li>' + UiParts.icon({ loss: 'warn', treaty: 'warn', quest: 'task', sky: 'eclipse' }[n.kind] || 'plan') + '<p>' + esc(UiParts.news(n)) + '</p></li>').join('') + '</ul>';
 UI.def('news', {
   title: () => tr('What happened'), cls: 'small',
   html: (a) => newsList(a.news) + '<div class="foot">' + UiParts.btn(esc(tr('Continue')), 'close', { safe: true, cls: 'main' }) + '</div>'
@@ -160,12 +183,12 @@ UI.def('over', {
   html(a) {
     const R = a.result, won = R.over === 'won', par = MISSIONS[G.mission].par || [28, 40], more = won && R.lamps < 3 ? par[2 - R.lamps] : 0;
     const row = (n, v) => '<tr><td>' + esc(tr(n)) + '</td><td class="num">' + esc(v) + '</td></tr>';
-    const at = CAMPAIGN.indexOf(G.mission), building = won && at + 1 < CAMPAIGN.length && !RELEASED.includes(CAMPAIGN[at + 1]);
+    const next = won && Campaign.next(G.mission), building = won && !next && G.mission !== CAMPAIGN[CAMPAIGN.length - 1];
     return (won ? '<div class="prize">' + UiParts.lamps(R.lamps) + '</div>' : '') + '<p class="tale">' + esc(tr(won ? 'The Regent\'s flag comes down, and for the first time in three winters somebody opens the shutters.' : 'The Regent keeps the dusk for now. The lamp can be lit again.')) + '</p>' +
       '<table class="sheet">' + row('Days', fmtNum(R.day)) + row('Fights', fmtNum(R.fights)) + row('Creatures lost, in gold', fmtNum(R.lost)) + '</table>' +
       (more ? '<p class="muted">' + esc(tr('{n} lamps: win by day {day}.', { count: R.lamps + 1, n: R.lamps + 1, day: more })) + '</p>' : '') + (R.cheated ? '<p class="muted">' + esc(tr('Help from outside: no record is kept.')) + '</p>' : '') +
       (building ? '<p>' + esc(tr('The next mission is still being built. Come back for it.')) + '</p>' : '') +
       '<div class="foot">' + UiParts.btn(esc(tr('Play again')), 'close', { data: { result: 'again' } }) + (won ? '' : UiParts.btn(esc(tr('Back to the start of the week')), 'close', { data: { result: 'week' }, cls: 'main' })) +
-      UiParts.btn(esc(tr('To the title')), 'close', { data: { result: 'title' }, safe: true, cls: won ? 'main' : '' }) + '</div>';
+      UiParts.btn(esc(tr('To the title')), 'close', { data: { result: 'title' }, safe: !next, cls: won && !next ? 'main' : '' }) + (next ? UiParts.btn(esc(tr('Next: {name}', { name: tr(MISSIONS[next].name) })), 'close', { data: { result: 'next' }, safe: true, cls: 'main' }) : '') + '</div>';
   }
 });

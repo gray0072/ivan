@@ -15,7 +15,8 @@
 //               Sky / Aurora Whale Небесный / Полярный кит · Dusk Page Сумеречный паж · Ink Crow Чернильная ворона ·
 //               Sealbearer Хранитель печати · Shadow Fencer Теневой фехтовальщик · Grey Auditor Серый ревизор ·
 //               Eclipse Knight Рыцарь затмения · Halted Colossus Застывший колосс · Moss Hedgehog Мшистый ёж ·
-//               Cinder Newt Угольный тритон · Hollow Moth Полый мотылёк
+//               Cinder Newt Угольный тритон · Hollow Moth Полый мотылёк · Briar Hedgehog Терновый ёж · Antler Runner Рогатый бегун →
+//               Antler Herald Рогатый вестник · Old Oakback Старый дубоспин → Council Oakback Дубоспин совета
 //   goods       Gold Золото, Timber Дерево, Stone Камень, Glass Стекло, Copper Медь, Stardust Звёздная пыль, Frostsalt Морозная соль
 //   places      Vesper Height Вечерняя Вершина, Stillgate Тихие Врата, the Underside Изнанка; a working мастерская (light it:
 //               зажечь лампу), a workshop Дом мастера, a dwelling жилище, a shrine святилище; the buildings: see their part
@@ -23,6 +24,11 @@
 //               способность, skill умение, gear вещи, spell заклинание, blessing подарок
 //   the sky     Dawn Рассвет, Noon Полдень, Eclipse Затмение, Dusk Сумерки
 //   battle      stack отряд, hex клетка, round раунд, answer ответ, fell выбыл (nobody dies here), a tile on the map шаг
+//   the river   ice post ледовый столб, village деревня, toll house дом сборщика, the river warden смотрительница реки
+//   the wood    Rootfolk Корневой народ, grove роща (its name in «»), the Moot Сход, treaty договор, felling notice объявление
+//               о рубке, watch дозор, root way корневой ход, the Ruled Road Линованная дорога; task поручение, mission миссия
+//   castles     Kettle Landing Чайная Пристань, Paywater Платная Вода, Northlight Северное Сияние, Straightedge Линейка,
+//               Ledgermain Гроссбух
 //   people      the Regent Регент, the Regency Регентство, captain капитан; names of people are transcribed
 const TEXT_RU = {
   // ---- the title, the menu, saved games ----
@@ -933,5 +939,268 @@ const TEXT_RU = {
   "{n} of {of} lamps": "ламп: {n} из {of}",
   "Help from outside: no record is kept.": "Была помощь со стороны: рекорд не записан.",
   "Play again": "Сыграть ещё раз",
-  "Back to the start of the week": "Вернуться к началу недели"
+  "Back to the start of the week": "Вернуться к началу недели",
+
+  // ---- missions 2 and 3: the campaign, the river, the treaty, the tasks ----
+  "Tasks": "Поручения",
+  "Nobody has asked you for anything yet.": "Пока никто ни о чём вас не просил.",
+  "A task can wait or be left alone: nobody is cross about it.": "Поручение может подождать, а можно и отказаться: никто не обидится.",
+  "The stopped sky": "Остановленное небо",
+  "Mission {n} of {all}": "Миссия {n} из {all}",   // context: a mission of the campaign, not a task
+  "To the mission": "К миссии",
+  "The Frozen Road": "Замёрзшая дорога",   // context: the name of mission 2
+  "{n} more mission is being built.|{n} more missions are being built.": "Ещё {n} миссия строится.|Ещё {n} миссии строятся.|Ещё {n} миссий строятся.",
+  "Best: day {n}": "Лучший результат: день {n}",
+  "The Forest Treaty": "Лесной договор",   // context: the name of mission 3
+  "Ilva takes along": "Ильва берёт с собой",
+  "What goes into the satchel?": "Что положить в сумку?",
+  "Spells: {n} of {all}": "Заклинания: {n} из {all}",
+  "One piece of gear": "Одна из вещей",
+  "Missions": "Миссии",   // context: the button that opens the campaign
+  "{n} lamp lit|{n} lamps lit": "горит {n} лампа|горят {n} лампы|горят {n} ламп",
+  "Paywater": "Платная Вода",   // context: a castle of the Regent on the river
+  "The river Slow has two banks, three bridges and one opinion: it freezes only in the eclipse. Then it is a road, for you and for the Regent. Read the sky, find the river warden, and take Paywater before he takes Kettle Landing.": "У реки Неспешной два берега, три моста и одно мнение: замерзать только в затмение. Тогда она дорога, и для вас, и для Регента. Читайте небо, найдите смотрительницу реки и займите Платную Воду раньше, чем он займёт Чайную Пристань.",
+  "Straightedge": "Линейка",   // context: a castle of the Regent; he rules lines there
+  "Ledgermain": "Гроссбух",   // context: a castle of the Regent, called after a book of accounts
+  "The Regent is ruling a road through the oldest wood of the plateau, with a ruler. The Rootfolk keep a list of who cut what. Leave their groves standing, and take Straightedge and Ledgermain.": "Регент чертит дорогу через самый старый лес плато, по линейке. Корневой народ ведёт список, кто что срубил. Сберегите его рощи и займите замки Линейка и Гроссбух.",
+  "Take every castle of the Regent: {name}. Do not lose your own.": "Займите все замки Регента: {name}. И не потеряйте свой.",
+  "Briar Hedgehog": "Терновый ёж",
+  "Snag": "Колючки",   // context: an ability: who strikes it gets stuck
+  "Who strikes it hangs in the thorns: {n} less speed until the end of the next round.": "Кто его ударит, застрянет в колючках: скорость меньше на {n} до конца следующего раунда.",
+  "Antler Runner": "Рогатый бегун",
+  "Bound": "Прыжок",   // context: an ability: it jumps over things
+  "Jumps over stacks and stones on its way, but not over a wall.": "Перепрыгивает отряды и камни на пути, но не стену.",
+  "Antler Herald": "Рогатый вестник",
+  "Unannounced": "Без доклада",   // context: an ability
+  "Its first strike in a battle is not answered.": "На его первый удар в бою не отвечают.",
+  "Old Oakback": "Старый дубоспин",
+  "Sap": "Сок",   // context: an ability: the sap of a tree mends
+  "From round 2 on it mends {n} health for each of its own at the start of a round and wakes the fallen.": "Со второго раунда в начале раунда лечит {n} здоровья за каждого в отряде и будит выбывших.",
+  "Council Oakback": "Дубоспин совета",
+  "Wide crown": "Широкая крона",   // context: an ability: the crown of a tree
+  "Friends next to it mend {n} health for each oakback at the start of a round. Does not wake the fallen.": "В начале раунда лечит друзей рядом: {n} здоровья за каждого дубоспина. Выбывших не будит.",
+  "Next: {name}": "Дальше: {name}",
+  "Acorn-Cap Helmet": "Шлем из шляпки жёлудя",
+  "One size. Ask no squirrel where it came from.": "Размер один. Не спрашивайте белок, откуда он.",
+  "Coat of Borrowed Bark": "Кафтан из одолженной коры",
+  "The tree wants it back in spring.": "Дерево просит вернуть его к весне.",
+  "The Moot's Ladle": "Половник Схода",   // context: a big soup spoon of the Moot
+  "Everybody gets some. That is the whole trick.": "Достаётся всем. В этом весь секрет.",
+  "A Hive in a Lantern": "Улей в фонаре",
+  "The bees regard themselves as staff.": "Пчёлы считают себя персоналом.",
+  "Ring of the Old Gentleman": "Кольцо Старого Господина",   // context: a ring of a tree: a year
+  "He says he has some four hundred more.": "Говорит, у него таких ещё около четырёхсот.",
+  "Mailbag of Three Winters": "Почтовая сумка трёх зим",
+  "Mostly bills. Some people have paid.": "В основном счета. Некоторые даже оплачены.",
+  "she had {n}, this mission begins with {cap} at most": "было {n}, но эта миссия начинается не выше чем с {cap}",   // context: the level of Ilva
+  "Kettle Landing": "Чайная Пристань",   // context: the castle of the player in mission 2
+  "Ice post": "Ледовый столб",   // context: a post on the bank that tells when the river freezes
+  "Tells when the river freezes and when it thaws.": "Скажет, когда река замёрзнет и когда растает.",
+  "House of the river warden": "Дом смотрительницы реки",
+  "The river warden wants the ice posts read: {n} of {all}.": "Смотрительница реки просит обойти ледовые столбы: {n} из {all}.",
+  "Upper Sock": "Верхний Носок",   // context: a village; the other one is Lower Sock
+  "Spares {folk} willing hands or {pay} gold, once a week.": "Раз в неделю даёт на выбор: добровольцы ({folk}) или золото ({pay}).",
+  "Lower Sock": "Нижний Носок",   // context: a village
+  "Toll house": "Дом сборщика",   // context: a house where a toll is paid
+  "{toll} gold in the box, once a week, for whoever comes first.": "Раз в неделю в ящике {toll} золота, для того, кто придёт первым.",
+
+  // ---- the river and its people ----
+  "Open water. It freezes in {d} day.|Open water. It freezes in {d} days.": "Открытая вода. Замёрзнет через {d} день.|Открытая вода. Замёрзнет через {d} дня.|Открытая вода. Замёрзнет через {d} дней.",
+  "{name}: \"Read {n} more ice post for me, then we talk.\"|{name}: \"Read {n} more ice posts for me, then we talk.\"": "{name}: «Прочтите мне ещё {n} ледовый столб, тогда и поговорим».|{name}: «Прочтите мне ещё {n} ледовых столба, тогда и поговорим».|{name}: «Прочтите мне ещё {n} ледовых столбов, тогда и поговорим».",
+  "Trade road, east. The river is not a road. Except when it is.": "Торговая дорога, на восток. Река не дорога. Кроме тех дней, когда дорога.",
+  "The village can spare a few willing hands or a little gold, once a week.": "Раз в неделю деревня может отпустить несколько добровольцев или дать немного золота.",
+  "The box of the toll house: +{n} gold. The receipt is in three copies.": "Ящик сборщика: +{n} золота. Квитанция в трёх экземплярах.",
+  "Upper Sock is south. Lower Sock is east. The pair was never found.": "Верхний Носок на юге. Нижний Носок на востоке. Пару так и не нашли.",
+  "You are here. We checked twice.": "Вы здесь. Мы проверили дважды.",
+  "The bell is not broken. It is waiting to be asked politely.": "Колокол не сломан. Он ждёт, чтобы его вежливо попросили.",
+  "Read the ice posts": "Обойти ледовые столбы",   // context: the name of a task
+  "{n} of {all}": "{n} из {all}",
+  "The ice carries. It breaks in {d} day.|The ice carries. It breaks in {d} days.": "Лёд держит. Сломается через {d} день.|Лёд держит. Сломается через {d} дня.|Лёд держит. Сломается через {d} дней.",
+  "Northlight": "Северное Сияние",   // context: the castle of the player in mission 3
+  "A week of honest sawing": "Неделя честной распилки",   // context: the name of a task
+  "Hob Kindling": "Хоб Киндлинг",
+  "{n} day left|{n} days left": "остался {n} день|осталось {n} дня|осталось {n} дней",
+  "Salt for the Moot's soup": "Соль для супа на Сходе",   // context: the name of a task
+  "Mother Bolete": "Матушка Болете",   // context: a woman of the Rootfolk
+  "The post of three winters": "Почта за три зимы",   // context: the name of a task
+  "Fennick Stile": "Фенник Стайл",
+
+  // ---- the groves, the treaty, the Rootfolk ----
+  "The treaty: {n} of {all} groves stand": "Договор: стоят рощи — {n} из {all}",
+  "Nodding Birches": "Кивающие берёзы",   // context: a grove
+  "axes in {n} day|axes in {n} days": "рубка через {n} день|рубка через {n} дня|рубка через {n} дней",
+  "Lantern Larches": "Фонарные лиственницы",   // context: a grove; larches are trees
+  "stands": "стоит",   // context: a grove stands, it is not cut
+  "Old Choir": "Старый хор",   // context: a grove
+  "Three Sisters": "Три сестры",   // context: a grove
+  "Mother Rowan": "Матушка Рябина",   // context: a grove; the rowan is a tree
+  "Quiet Ring": "Тихий круг",   // context: a grove
+  "only stumps": "одни пни",   // context: a grove that is cut
+  "Short Wood": "Короткий лес",   // context: a grove, cut already
+  "What the groves give": "Что дают рощи",
+  "Truce": "Перемирие",   // context: a step of the treaty
+  "The Moss Hedgehogs open their home to you.": "Мшистые ежи открывают вам своё жилище.",
+  "Root ways": "Корневые ходы",   // context: a step of the treaty: ways under the wood
+  "The root ways under the wood open to you.": "Корневые ходы под лесом открываются для вас.",
+  "Friendship": "Дружба",   // context: a step of the treaty
+  "Antler Runners and Old Oakbacks open their homes to you.": "Рогатые бегуны и старые дубоспины открывают вам свои жилища.",
+  "March": "Поход",   // context: a step of the treaty: the Rootfolk march with you
+  "A band of the Rootfolk waits for you at the Moot.": "Отряд Корневого народа ждёт вас на Сходе.",
+  "The whole wood": "Весь лес",   // context: the last step of the treaty
+  "The Rootfolk ask less gold, and a second band gets ready at the Moot.": "Корневой народ просит меньше золота, а на Сходе собирается второй отряд.",
+  "A grove greeted by a hero looks out for you. A watch keeps the papers of the Regent away. Stumps can be planted again.": "Роща, с которой герой поздоровался, смотрит по сторонам для вас. Дозор не подпускает бумаги Регента. На месте пней можно посадить новую рощу.",
+  "The treaty": "Договор",   // context: the treaty with the Rootfolk
+  "Fold": "Свернуть",   // context: makes the panel small
+  "Now": "Сейчас",
+  "With {n}": "При {n}",   // context: when so many groves stand
+  "Antler Runners and Old Oakbacks close their homes.": "Рогатые бегуны и старые дубоспины закрывают свои жилища.",
+  "Tasks: {n}": "Поручения: {n}",   // context: how many tasks are open
+  "A felling notice of the Regent: {days}.": "Объявление Регента о рубке: {days}.",
+  "It stands. Greet it, and it looks out for you.": "Стоит. Поздоровайтесь, и она будет смотреть по сторонам для вас.",   // context: a grove
+  "Only stumps are left. It can be planted again.": "Остались одни пни. Можно посадить её снова.",   // context: a grove
+  "The Moot": "Сход",   // context: the place where the Rootfolk meet and count
+  "The Rootfolk count their groves here.": "Здесь Корневой народ считает свои рощи.",
+  "Antler Runner [many]": "Рогатые бегуны",
+  "Old Oakback [many]": "Старые дубоспины",
+  "under Northlight": "у замка Северное Сияние",   // context: where a root way comes out
+  "Root way: {name}": "Корневой ход: {name}",
+  "A way under the wood to another place.": "Ход под лесом в другое место.",
+  "the Moot, east side": "Сход, восточная сторона",   // context: where a root way comes out
+  "the Moot, west side": "Сход, западная сторона",   // context: where a root way comes out
+  "behind Straightedge": "за замком Линейка",   // context: where a root way comes out
+  "by Mother Rowan": "у рощи «Матушка Рябина»",   // context: where a root way comes out
+  "behind Ledgermain": "за замком Гроссбух",   // context: where a root way comes out
+  "Linnea Humble": "Линнея Хамбл",
+  "Somebody who wants to talk.": "Кто-то хочет поговорить.",
+  "The Old Gentleman": "Старый Господин",   // context: a very old oak who talks
+  "Something lost": "Чья-то пропажа",
+  "Lock-up": "Кутузка",   // context: a small jail
+  "A felling notice hangs in {place}: the axes come in {days} days. Standing groves: {n} of {all}.": "В роще «{place}» висит объявление о рубке. Дней до топоров: {days}. Стоят рощи: {n} из {all}.",
+  "Take the notice down": "Снять объявление",
+  "Leave a watch": "Оставить дозор",
+  "Cut it for {n} timber": "Срубить (дерево: {n})",
+  "The notice comes down and makes a good fire. {place} is left in peace for {n} days.": "Объявление снято и отлично горит. Рощу «{place}» не тронут {n} день.|Объявление снято и отлично горит. Рощу «{place}» не тронут {n} дня.|Объявление снято и отлично горит. Рощу «{place}» не тронут {n} дней.",
+  "Who keeps watch in {place}? No notice is hung while they stand. You can call them back here.": "Кто останется в дозоре? Роща «{place}». Пока дозор стоит, объявлений не вешают. Отозвать его можно здесь же.",
+  "Cut {place}? Standing groves: {from} → {to} of {all}. {line} Your axes take it down today.": "Срубить рощу «{place}»? Стоят рощи: {from} → {to} из {all}. {line} Ваши топоры управятся сегодня же.",
+  "Cut it: +{n} timber": "Срубить (дерево: +{n})",
+  "Leave it standing": "Пусть стоит",
+  "{place}: a grove of the Rootfolk. Greeted, it looks out for you. Standing groves: {n} of {all}. If one falls: {line}": "«{place}», роща Корневого народа. Поздоровайтесь, и она будет смотреть по сторонам для вас. Стоят рощи: {n} из {all}. Если одна падёт: {line}",
+  "Greet the grove": "Поздороваться с рощей",
+  "The trees lean a little nearer: {place} will tell you what it sees.": "Деревья наклоняются чуть ближе: роща «{place}» расскажет вам, что видит.",
+  "Only stumps are left of {place}. New trees count after {days} days. Standing groves then: {from} → {to} of {all}. {line}": "Роща «{place}»: остались одни пни. Новые деревья считаются не сразу, ждать дней: {days}. Тогда стоят рощи: {from} → {to} из {all}. {line}",
+  "Plant again for {n} gold": "Посадить снова за {n} золота",
+  "Planted. {place} counts again in {n} days.": "Посажено. Роща «{place}» снова считается через {n} день.|Посажено. Роща «{place}» снова считается через {n} дня.|Посажено. Роща «{place}» снова считается через {n} дней.",
+  "The Moot counts trees, not promises: {n} of {all} groves stand. {now} With {at}: {next}": "На Сходе считают деревья, а не обещания: стоят рощи — {n} из {all}. {now} Когда будет {at}: {next}",
+  "Back to the road": "Снова в путь",
+  "A stair between the roots, and a warm draught. It comes out at: {place}. The walk takes {n} oil.": "Лестница между корнями и тёплый сквозняк. Выход: {place}. Дорога возьмёт {n} масла.",
+  "Go down": "Спуститься",
+  "Out again, with earth in the collar: {place}.": "Снова наверху, с землёй за воротником: {place}.",
+  "{who}: \"{n} days of {of} so far. If it stands still for one day, we count again. I like counting.\"": "{who}: «Пока дней: {n} из {of}. Если она простоит хоть день, начнём счёт сначала. Я люблю считать».",
+  "Somebody": "Кто-то",
+  "{who}: \"{n} of {of} frostsalt. The pot has {left} days. Do not run with it, it is salt, not news.\"": "{who}: «Морозная соль: {n} из {of}. Котёл ждёт ещё дней: {left}. Бегать с ней не надо: это соль, а не новости».",
+  "{who}: \"In the south, by the round pools. If something hisses, it is the parcel for Mister Grieve.\"": "{who}: «На юге, у круглых прудов. Если что-то шипит, это посылка для господина Грива».",
+  "{who}: \"They have taken my brother Osric for unlicensed humming. It was the bees! He sits in the lock-up on the Ruled Road, and the bees will not talk to anybody else.\"": "{who}: «Моего брата Осрика забрали за гудение без разрешения. А гудели пчёлы! Он сидит в кутузке на Линованной дороге, а пчёлы больше ни с кем не разговаривают».",
+  "I will see to it": "Я этим займусь",   // context: the answer to a person who asks for help
+  "Not me, sorry": "Простите, не я",   // context: the answer to a person who asks for help
+  "{who}: \"The lock-up is on the Ruled Road, in the middle of all that grey. You will hear him. He hums.\"": "{who}: «Кутузка на Линованной дороге, посреди всего этого серого. Вы его услышите. Он гудит».",
+  "{who}: \"I understand. The bees do not, but they never do.\"": "{who}: «Я понимаю. Пчёлы нет, но они никогда не понимают».",
+  "{who} is an oak, or very nearly. \"Some persons with a saw wish to establish my age. They stand a little to the east and sharpen it. One does not ask that. Would you send them away?\"": "{who} — дуб или почти дуб. «Некие особы с пилой желают установить мой возраст. Они стоят чуть восточнее и точат её. О таком не спрашивают. Не могли бы вы их отослать?»",
+  "{who}: \"They are still sharpening. I can hear it in my knees, and I have forty of those.\"": "{who}: «Всё ещё точат. Я чувствую это коленями, а их у меня сорок».",
+  "{who}: \"Quite. I have waited out worse. Not many, but worse.\"": "{who}: «Понимаю. Я пережидал и похуже. Нечасто, но похуже».",
+  "South: the wood. It was here before the road, before the Regent and before this sign.": "На юг: лес. Он был здесь раньше дороги, раньше Регента и раньше этого указателя.",
+  "The Icicle Stair. Steps are numbered. Number nine has been withdrawn.": "Ледяная лестница. Ступени пронумерованы. Номер девять отозван.",
+  "The mint is closed for counting. It was closed for counting last winter too.": "Монетный двор закрыт на пересчёт. Прошлой зимой он тоже был закрыт на пересчёт.",
+  "The Ruled Road. Keep to the line. The line is being checked.": "Линованная дорога. Держитесь линии. Линия на проверке.",
+  "A desk stands on the ice. The ink is frozen, the lamp is not. The tray marked OUT holds one sheet: a request for a holiday, forty years old.": "На льду стоит письменный стол. Чернила замёрзли, лампа нет. В лотке «Исходящие» один лист: прошение об отпуске, которому сорок лет.",
+  "Ready: go and tell.": "Готово: идите и расскажите.",
+  "looks out for you": "смотрит по сторонам для вас",   // context: a grove
+  "It looks out for you.": "Она смотрит по сторонам для вас.",   // context: a grove
+  "{who} smells the salt from afar. \"Now that is a treaty.\"": "{who} чует соль издалека. «Вот это я понимаю, договор».",
+  "Hand over: {n} {res}": "Отдать: {res}, {n}",
+  "{who}: \"Take the ladle. It has ended more quarrels than your sword has begun.\"": "{who}: «Возьмите половник. Он закончил больше ссор, чем ваш меч начал».",
+  "{name} brings help to {place} today.": "{name} сегодня ведёт помощь. Замок: {place}.",
+  "Briar Hedgehog [many]": "Терновые ежи",
+  "Antler Herald [many]": "Рогатые вестники",
+  "Council Oakback [many]": "Дубоспины совета",
+  "Grove": "Роща",
+  "Root way": "Корневой ход",
+  "Village": "Деревня",
+  "The Moss Hedgehogs close their home.": "Мшистые ежи закрывают своё жилище.",
+  "The root ways close.": "Корневые ходы закрываются.",
+  "The band at the Moot goes home.": "Отряд на Сходе расходится по домам.",
+  "The Rootfolk ask the full price, and the second band goes home.": "Корневой народ просит полную цену, а второй отряд расходится по домам.",
+  "A mailbag, frozen shut and very full. One letter on top says: Urgent.": "Почтовая сумка, замёрзшая наглухо и очень полная. На верхнем письме написано: «Срочно».",
+  "The lock opens. Osric Humble steps out, humming, and forty bees with him.": "Замок открывается. Выходит Осрик Хамбл, гудя, а с ним сорок пчёл.",
+  "{who}: \"I had a sawmill. Now it has a form. The Rootfolk say a mill can live on fallen wood. Keep mine running {of} days in a row and I can show it to both sides.\"": "{who}: «Была у меня лесопилка. Теперь у неё есть бланк. Корневой народ говорит, что пила может жить упавшим лесом. Пусть моя поработает {of} дней подряд, и я покажу это обеим сторонам».",
+  "{who}: \"Fair enough. I will sit here and look employed.\"": "{who}: «Что ж, справедливо. Посижу тут с занятым видом».",
+  "{who}: \"A whole week, and not one live tree. The Regent's office has asked me to stop being an example.\"": "{who}: «Целая неделя, и ни одного живого дерева. Канцелярия Регента просит меня перестать быть примером».",
+  "{who} pays his debt, and adds planks nobody had to cut down.": "{who} отдаёт долг и добавляет доски, ради которых никого не рубили.",
+  "{who}: \"Fallen wood. It was lying there all the time.\"": "{who}: «Упавший лес. Он всё это время просто лежал».",
+  "{who}: \"Seven groves, nine opinions, one pot. They only agree when the soup is right, and it wants {of} frostsalt. It keeps warm for {left} days.\"": "{who}: «Семь рощ, девять мнений, один котёл. Они соглашаются, только когда суп удался, а в него нужна морозная соль: {of}. Тёплым он останется ещё дней: {left}».",
+  "{who}: \"Then they will argue hungry. It is louder, but it is a tradition too.\"": "{who}: «Тогда будут спорить голодными. Так громче, но это тоже традиция».",
+  "{who}: \"There is some left. There is always some left.\"": "{who}: «Там ещё осталось. Там всегда ещё остаётся».",
+  "The soup at the Moot has gone cold. Nobody is angry. They only look at the pot.": "Суп на Сходе остыл. Никто не сердится. Все только смотрят на котёл.",
+  "{who}: \"Cold soup is called a salad here. Next winter, perhaps.\"": "{who}: «Холодный суп у нас зовётся салатом. Может, следующей зимой».",
+  "{who}, postman, one antler tied up with string: \"I jumped the bog. The mailbag did not. It lies in the south by the round pools. Three winters of letters, and somebody waits for each.\"": "{who}, почтальон, один рог подвязан верёвочкой: «Я через болото перепрыгнул. А почтовая сумка нет. Она лежит на юге, у круглых прудов. Письма за три зимы, и каждое кто-то ждёт».",
+  "{who}: \"I will tell them it is in the post. It is what one says.\"": "{who}: «Скажу им, что письма в пути. Так принято говорить».",
+  "{who} counts the letters twice. \"All here. Even the bills. Oh well.\"": "{who} пересчитывает письма дважды. «Все здесь. Даже счета. Ну что ж».",
+  "{who}: \"Some of us will run for you now. We were going that way anyway: every way.\"": "{who}: «Кое-кто из наших теперь побежит с вами. Нам всё равно было по пути: нам всюду по пути».",
+  "{who}: \"Nothing for you today. I looked.\"": "{who}: «Сегодня для вас ничего. Я проверил».",
+  "Unlicensed humming": "Гудение без разрешения",   // context: the name of a task
+  "{who}: \"He came home humming louder than before. The bees have voted: they want to see the world.\"": "{who}: «Он вернулся домой и гудит громче прежнего. Пчёлы проголосовали: они хотят посмотреть мир».",
+  "{who} hands you a lantern with a very small door. It is warm, and it is busy.": "{who} протягивает вам фонарь с очень маленькой дверцей. Он тёплый, и в нём кипит работа.",
+  "{who}: \"He is asleep. The bees are not. Speak softly.\"": "{who}: «Он спит. Пчёлы нет. Говорите тихо».",
+  "A question of age": "Вопрос возраста",   // context: the name of a task
+  "{who}: \"Gone? How restful. I shall tell you my age, then. Bend down.\" It takes a while.": "{who}: «Ушли? Какой покой. Тогда я скажу вам свой возраст. Наклонитесь». Это занимает некоторое время.",
+  "{who} gives you a ring. \"One of the early ones. I hardly feel it.\"": "{who} дарит вам кольцо. «Одно из ранних. Я почти не замечаю».",
+  "{who} is asleep, or thinking. With him it is the same.": "{who} спит или думает. У него это одно и то же.",
+  "{who} will be glad: {title}.": "{who} будет рад вам: «{title}».",
+  "Two days are left for a promise: {title}.": "До конца срока два дня: «{title}».",
+  "{name} hangs a felling notice in {place} today.": "{name} сегодня вешает объявление о рубке. Роща: «{place}».",
+  "{name} is on the way to {place} with a felling notice: {days} day.|{name} is on the way to {place} with a felling notice: {days} days.": "{name} несёт объявление о рубке. Роща «{place}», через {days} день.|{name} несёт объявление о рубке. Роща «{place}», через {days} дня.|{name} несёт объявление о рубке. Роща «{place}», через {days} дней.",
+  "{name} is on the way to help {place}: {days} day.|{name} is on the way to help {place}: {days} days.": "{name} идёт на помощь. Замок: {place}, через {days} день.|{name} идёт на помощь. Замок: {place}, через {days} дня.|{name} идёт на помощь. Замок: {place}, через {days} дней.",
+  "The ice broke in the night. {name} was carried ashore and dries the lamp: no oil today.": "Ночью лёд сломался. {name} уже на берегу и сушит лампу: масла сегодня нет.",
+  "The river is ice today and water tomorrow. Nobody should sleep on it.": "Сегодня река — лёд, а завтра вода. Ночевать на ней не стоит.",
+  "The river has frozen: a road for everybody, with {n} night on it.|The river has frozen: a road for everybody, with {n} nights on it.": "Река замёрзла: дорога для всех, и на ней {n} ночь.|Река замёрзла: дорога для всех, и на ней {n} ночи.|Река замёрзла: дорога для всех, и на ней {n} ночей.",
+  "Tomorrow the river freezes, for {n} day.|Tomorrow the river freezes, for {n} days.": "Завтра река замёрзнет, на {n} день.|Завтра река замёрзнет, на {n} дня.|Завтра река замёрзнет, на {n} дней.",
+  "The river is open water again.": "Река снова открыта.",
+  "{name} stands on ice that is water tomorrow. The river carries a sleeper ashore and takes the oil of a day.": "{name} стоит на льду, а завтра здесь вода: река вынесет на берег и заберёт масло за день.",
+  "A felling notice hangs in {place}: the axes come in {n} days. Visit the grove and take it down.": "В роще «{place}» висит объявление о рубке: топоры придут через {n} день. Зайдите в рощу и снимите его.|В роще «{place}» висит объявление о рубке: топоры придут через {n} дня. Зайдите в рощу и снимите его.|В роще «{place}» висит объявление о рубке: топоры придут через {n} дней. Зайдите в рощу и снимите его.",
+  "Tomorrow the axes come to {place}.": "Завтра сюда придут топоры: роща «{place}».",
+  "The wood hears boots: {name} is on the way to {place}, {n} days.": "Лес слышит сапоги: {name}, путь к роще «{place}», {n} день.|Лес слышит сапоги: {name}, путь к роще «{place}», {n} дня.|Лес слышит сапоги: {name}, путь к роще «{place}», {n} дней.",
+  "Saplings in rows, each with a scarf. {place} counts again in {n} days.": "Саженцы рядами, каждый в шарфике. Роща «{place}» снова считается через {n} день.|Саженцы рядами, каждый в шарфике. Роща «{place}» снова считается через {n} дня.|Саженцы рядами, каждый в шарфике. Роща «{place}» снова считается через {n} дней.",
+  "+{n} timber. It is very quiet here now.": "Дерево: +{n}. Теперь здесь очень тихо.",
+  "Your own watch stands in the way. Call it back first.": "Здесь стоит ваш собственный дозор. Сначала отзовите его.",
+  "The last creature stays with its hero.": "Последнее существо остаётся со своим героем.",
+  "{n} × {name} on watch in {place}. No notice is hung while they stand.": "{name}, {n}: в дозоре, роща «{place}». Пока он стоит, объявлений не вешают.",
+  "Nobody keeps watch here.": "Здесь никто не стоит в дозоре.",
+  "Back with you: {n} × {name}.": "Снова с вами: {name}, {n}.",
+  "The band needs {n} free places in the army.": "Отряду нужно свободных мест в войске: {n}.",
+  "The drum of the Moot is beaten once. The band marches with you.": "Барабан Схода бьёт один раз. Отряд идёт с вами.",
+  "The Rootfolk open this when {at} groves stand. Now: {n}.": "Корневой народ откроет это, когда рощ будет {at}. Сейчас стоят: {n}.",
+  "This way ends in a cellar full of acorns.": "Этот ход кончается погребом, полным желудей.",
+  "The walk takes {n} oil. A new day brings more.": "Дорога возьмёт {n} масла. Новый день принесёт ещё.",
+  "Somebody stands on the lid at the other end.": "Кто-то стоит на крышке с другой стороны.",
+  "Nobody is at home.": "Дома никого нет.",
+  "There is no room beside the house.": "Рядом с домом нет места.",
+  "{name}: \"The numbers agree with the sky. So do I. Wait, I need my skates.\" She joins you.": "{name}: «Цифры согласны с небом. И я тоже. Подождите, мне нужны коньки». Теперь вы вместе.",
+  "The village has given what it can spare; come again in {n} day.|The village has given what it can spare; come again in {n} days.": "Деревня отдала всё, что могла; приходите через {n} день.|Деревня отдала всё, что могла; приходите через {n} дня.|Деревня отдала всё, что могла; приходите через {n} дней.",
+  "The box is empty; it fills again in {n} day.|The box is empty; it fills again in {n} days.": "Ящик пуст; он наполнится через {n} день.|Ящик пуст; он наполнится через {n} дня.|Ящик пуст; он наполнится через {n} дней.",
+  "{n} spells fit in. Take one out first.": "Помещается заклинаний: {n}. Сначала выньте одно.",
+  "A band waits for you.": "Вас ждёт отряд.",
+  "Has given its share this week.": "На этой неделе уже поделились.",   // context: a village
+  "The box is empty this week.": "На этой неделе ящик пуст.",
+  "Somebody sits behind the lock.": "За замком кто-то сидит.",
+  "Somebody is looking for this.": "Кто-то это ищет.",
+  "Saplings: a grove again in {n} day.|Saplings: a grove again in {n} days.": "Саженцы: снова роща через {n} день.|Саженцы: снова роща через {n} дня.|Саженцы: снова роща через {n} дней.",
+  "Your watch stands here.": "Здесь стоит ваш дозор.",
+  "Waits for the ice, then goes on: day {day}.": "Подождёт льда и пойдёт дальше: день {day}.",
+  "{name} waits here for the ice.": "{name}: здесь ждём льда.",
+  "Done.": "Сделано.",   // context: a task
+  "Too late.": "Слишком поздно.",   // context: a task whose days are over
+  "Not done yet.": "Ещё не сделано.",   // context: a task
+  "A grove nobody has seen yet": "Роща, которую ещё никто не видел",
+  "The Rootfolk keep their doors shut.": "Корневой народ не открывает дверей.",
+  "grows back in {n} day|grows back in {n} days": "вырастет через {n} день|вырастет через {n} дня|вырастет через {n} дней",   // context: a grove
+  "your watch stands here": "здесь стоит ваш дозор"   // context: a grove
 };

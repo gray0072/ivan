@@ -1,14 +1,16 @@
 'use strict';
 
-// Starglass — mission 1 from the title to the win by real clicks or taps only: a script in the page looks and thinks (BRAIN,
-// with the player's fog), every act goes through the mouse or a finger. It leads the first fight by hand (three turns, then
+// Starglass — a mission from the title to the win by real clicks or taps only: a script in the page looks and thinks (BRAIN,
+// with the player's fog; the first two weeks go to the land, then to his castles), every act goes through the mouse or a finger. It leads the first fight by hand (three turns, then
 // Auto), the others by the quick result. A steps file, about 5 minutes:
 //   node starglass/tools/t.js --experimental-websocket tools/cdp.js starglass/tools/ui-play.js <out-dir> --port 9344 --limit 590
+// MISSION=m2|m3 (m1 when it is not given) begins on the campaign screen, as if the missions before were won; TIME=900 seconds of play
+// at most (565; give --limit a little more). After the win it goes on to the next mission and looks at what Ilva has brought along.
 // PLAY=phone plays at 873 × 393 with taps · LEVEL=easy|medium|hard (medium) · FIGHT=quick never leads by hand
 // PLAYLANG=ru plays in Russian (the pictures of a release: map, castle, hero, plans, forecast, battle)
 // TRACE=1 prints every fight and hiring · The last line: "PLAY OK: won on day n …" or "PLAY FAIL: …".
 
-const BRAIN = `window.Brain = { skip: new Set(), day: 0,
+const BRAIN = `window.Brain = { skip: new Set(), day: 0, was: -9, tried: {},
   next() {
     if (this.day !== G.day) { this.day = G.day; this.skip.clear(); }
     const heroes = Play.mine().slice().sort((a, b) => Heroes.power(b) - Heroes.power(a)), h = heroes[0];
@@ -16,21 +18,34 @@ const BRAIN = `window.Brain = { skip: new Set(), day: 0,
     if (h.id !== Play.sel) return { choose: h.id };
     const reach = Path.flood(h), power = Heroes.power(h), list = [];
     const near = (o) => { let v = reach(o.x, o.y); for (let d = 0; d < 9; d++) v = Math.min(v, reach(o.x + d % 3 - 1, o.y + Math.floor(d / 3) - 1)); return v; };
-    const put = (o, value, id) => { const oil = near(o); if (oil < Infinity && !this.skip.has(id)) list.push({ x: o.x, y: o.y, id, score: value / (1.5 + oil / h.oilMax) }); };
+    const put = (o, value, id) => { const oil = near(o); if (oil < Infinity && !this.skip.has(id) && (G.castles.some((c) => c.id === id) || !(this.tried[id] > 4))) list.push({ x: o.x, y: o.y, id, score: value / (1.5 + oil / h.oilMax) }); };
     for (const c of G.castles) {
-      if (c.side === 'regent') { if (power > 1.5 * Fights.guess(h, c)) { const t = near(c) === Infinity ? Regent.toward(h, c, reach) : null; if (t) put(t, 5000, 'to' + t.x + ':' + t.y); else put(c, 14000, c.id); } }
-      else if (!c.guest) { const wait = Army.power(c.garrison) + Castles.hirelings(c).reduce((s, r) => s + Army.unitPower(r.unit) * Castles.most(c, r.unit), 0); put(c, wait > power * 0.35 ? 4000 : 0.1, c.id); }
+      if (c.side === 'regent') { if (power > 1.5 * Fights.guess(h, c)) { const t = near(c) === Infinity ? Regent.toward(h, c, reach) : null; if (t) put(t, G.day < 15 ? 600 : 5000, 'to' + t.x + ':' + t.y); else put(c, 14000, c.id); } }
+      else if (c.guest === h.id) this.was = G.day; else if (!c.guest) { const wait = Army.power(c.garrison) + Castles.hirelings(c).reduce((s, r) => s + Army.unitPower(r.unit) * Castles.most(c, r.unit), 0); put(c, wait > power * 0.35 && G.day - this.was > 5 ? 4000 : 0.1, c.id); }
     }
     for (const f of G.heroes) if (f.side === 'regent' && Fog.inSight('you', f.x, f.y, f.l) && power > 1.4 * Heroes.power(f)) put(f, 6000, f.id);
+    // the wood of mission 3: a notice comes down first, groves are greeted, persons are heard and get what they asked for
+    const wood = (o) => {
+      const q = o.quest && Quests.at(o.quest), aim = (id) => Object.entries(Quests.all()).some(([k, Q]) => Q.aim.obj === id && Quests.at(k).s === 'taken');
+      if (o.t === 'grove') return o.state !== 'stands' ? 0 : o.falls ? 7000 : o.owner === 'you' ? 0 : 1600;
+      if (o.t === 'person') return q.s === 'new' ? 2500 : q.s === 'taken' && Quests.ready(o.quest) ? 5000 : 0;
+      if (o.t === 'council') return Treaty.state().bands.length && h.army.filter(Boolean).length < ARMY_SLOTS - 1 ? 6000 : 0;
+      return (o.t === 'find' || o.t === 'captive') && aim(o.id) ? 2500 : 0;
+    };
     for (const id in G.objects) {
-      const o = G.objects[id], worth = o.t === 'keeper' ? 4000 : o.t === 'guards' ? 1100 : World.rule(o).worth;
+      const o = G.objects[id], special = wood(o);
+      if (special) { if (Fog.knows('you', o) && !(Fights.guarded(h, o) && power < 1.6 * Fights.guess(h, o))) put(o, special, id); continue; }
+      if (['grove', 'person', 'council', 'rootway', 'find', 'captive'].includes(o.t) || Treaty.on() && Treaty.refuse(o)) continue;
+      const worth = o.t === 'keeper' ? 4000 : o.t === 'guards' ? 1100 : World.rule(o).worth;
       if (!worth || o.owner === 'you' || !Fog.knows('you', o) || (o.t === 'dwelling' && !o.pool) || (o.by && o.by.includes && (o.by.includes(h.id) || o.by.includes('you')))) continue;
       if (Fights.guarded(h, o) && power < 1.6 * Fights.guess(h, o)) continue;
       if (o.t === 'shrine' && h.spells.includes(o.spell)) continue;
       put(o, worth, id);
     }
     const e = Regent.edge(h, reach); if (e) put(e, 500, 'e' + e.x + ':' + e.y);
-    return list.sort((a, b) => b.score - a.score)[0] || null;
+    const best = list.sort((a, b) => b.score - a.score)[0] || null;
+    if (best) this.tried[best.id] = (this.tried[best.id] || 0) + 1;
+    return best;
   } }; 1`;
 
 // TRACE=1 prints every fight, step of an army and spending of the game itself
@@ -48,8 +63,8 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
   await ev(`localStorage.clear(); I18N.set('${process.env.PLAYLANG || 'en'}'); UI.refresh(); window.__err = []; addEventListener('error', (e) => __err.push(e.message)); addEventListener('unhandledrejection', (e) => __err.push(String(e.reason && e.reason.stack || e.reason))); 1`);
   await ev(BRAIN);
   if (process.env.TRACE) await ev(TRACE);
-  let hand = process.env.FIGHT !== 'quick', acts = 0, stuck = 0, trouble = '', day = 0;
-  const count = {}, once = new Set(), tag = touch ? 'play-p-' : 'play-', pic = async (n) => { if (!once.has(n)) { once.add(n); await shot(tag + n); } };
+  let hand = process.env.FIGHT !== 'quick', acts = 0, stuck = 0, trouble = '', day = 0, who = 'battle';
+  const mission = process.env.MISSION || 'm1', LONG = 1000 * (process.env.TIME || 565), count = {}, once = new Set(), tag = (mission === 'm1' ? '' : mission + '-') + (touch ? 'play-p-' : 'play-'), pic = async (n) => { if (!once.has(n)) { once.add(n); await shot(tag + n); } };
   const hit = async (x, y) => { acts++; await (touch ? tap(x, y) : click(x, y)); await sleep(110); };
   const press = async (sel) => {
     const p = await ev(`(() => { const el = [...document.querySelectorAll(${JSON.stringify(sel)})].find((e) => e.offsetWidth && e.getAttribute('aria-disabled') !== 'true' && !e.disabled); if (!el) return null; el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, t = document.elementFromPoint(x, y); return t && el.contains(t) ? { x, y } : null; })()`);
@@ -57,6 +72,8 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
     await hit(p.x, p.y);
     return true;
   };
+  // the words of persons, posts and groves: each kind is photographed once
+  const said = async (n) => { const k = await ev(`(UI.args && UI.args.kind) || ''`); if (['post', 'lodge', 'village', 'toll', 'grove', 'person', 'council', 'rootway', 'captive', 'find'].includes(k)) { count[k] = (count[k] || 0) + 1; await pic(n + '-' + k); } };
   const skip = (id) => ev(`Brain.skip.add(${JSON.stringify(id)}); 1`);
 
   // answers whatever window is open; true = there was one
@@ -64,6 +81,7 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
     const n = await ev('UI.name');
     if (!n) return false;
     count[n] = (count[n] || 0) + 1;
+    if (n === 'visit' || n === 'found') await said(n);
     if (n === 'castle') {
       for (let i = 0; i < 6; i++) {
         if (!await ev(`(() => { const b = document.querySelector('.best .main'); return !!b && b.dataset.do !== 'close'; })()`) || !await press('.best .main')) break;
@@ -73,9 +91,11 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
       await press('.win .x');
     } else if (n === 'fight') {
       await pic('forecast');
+      // a fight with the people of the wood on one side is led by hand too, once
+      if (mission === 'm3' && !once.has('rootfolk') && await ev(`UI.args.F.att.army.concat(UI.args.F.def.army).some((s) => s && UNITS[s.u].people === 'rootfolk')`)) { hand = true; once.add('rootfolk'); who = 'battle-rootfolk'; }
       const f = await ev(`({ word: UI.args.F.say && UI.args.F.say.word, defend: !!UI.args.defend, id: UI.args.F.target })`);
       if (await press('.talk .btn')) count.talk = (count.talk || 0) + 1;
-      else if (f.defend || f.word === 'easy' || f.word === 'fair') { if (hand && await press('[data-result="hand"]')) { hand = false; await battle(); } else await press('[data-result="quick"]'); }
+      else if (f.defend || f.word === 'easy' || f.word === 'fair') { if (hand && await press('[data-result="hand"]')) { hand = false; await battle(who); who = 'battle'; } else await press('[data-result="quick"]'); }
       else { await skip(f.id); await press('[data-result="leave"]'); }
     } else if (n === 'visit') { if (!await press('.win .main')) await press('.win [data-safe]'); }
     else if (n === 'level') { await pic('level'); await press('[data-do="ability"]'); await press('[data-do="skill"]'); await press('[data-do="learn"]'); }
@@ -84,16 +104,16 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
     return true;
   }
   // the battle: three strokes on the first enemy by two taps each (or Defend), then Auto
-  async function battle() {
-    await sleep(1200); await pic('battle');
+  async function battle(as) {
+    await sleep(1200); await pic(as);
     for (let turn = 0; turn < 3; turn++) {
       const s = await ev(`(() => { const B = BattleView.state && BattleView.state.B, s = B && !B.result && Battle.active(B); if (!s) return null; const foe = B.stacks.find((k) => k.side !== s.side && k.n > 0); return foe ? BattleView.spot(foe.id) : null; })()`);
-      if (s && s.x !== undefined) { await hit(s.x, s.y); await sleep(250); await pic('battle-aim'); await hit(s.x, s.y); await sleep(1500); }
-      await press('#battle .acts [data-id="defend"]'); await sleep(1200);
+      if (s && s.x !== undefined) { await hit(s.x, s.y); await sleep(250); await pic(as + '-aim'); await hit(s.x, s.y); await sleep(1500); }
+      await press('#battle .acts [data-id="defend"]'); await sleep(1200); if (turn === 1) await pic(as + '-met');
     }
     if (!await press('#battle .acts [data-id="auto"]')) log('  no Auto button to press');
     for (let i = 0; i < 240 && !await ev(`!!document.querySelector('#battle .over .foot button')`); i++) await sleep(250);
-    await pic('battle-end'); count.byHand = 1;
+    await pic(as + '-end'); count.byHand = (count.byHand || 0) + 1;
     for (let i = 0; i < 10 && !await ev(`document.getElementById('battle').hidden`); i++) { await press('#battle .over .foot button:last-child'); await sleep(400); }
     if (!await ev(`document.getElementById('battle').hidden`)) trouble = 'the battle does not close';
   }
@@ -118,9 +138,14 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
     return '';
   }
 
-  await press('.levels [data-id="' + level + '"]'); await press('[data-do="fresh"]'); await press('[data-do="begin"]'); await sleep(1500);
+  // the missions before count as won; Ilva begins fresh (the chain with her satchel is the run of the mission before)
+  if (mission !== 'm1') await ev(`(() => { const d = { missions: {} }; for (const id of CAMPAIGN.slice(0, CAMPAIGN.indexOf('${mission}'))) d.missions[id] = { lamps: 3, day: 24, difficulty: '${level}', ilva: null }; Store.setJSON(STORE_KEYS.campaign, d); UI.refresh(); return 1; })()`);
+  await press('.levels [data-id="' + level + '"]');
+  if (mission === 'm1') await press('[data-do="fresh"]'); else { await press('[data-do="missions"]'); await sleep(300); await pic('campaign'); await press('.star[data-id="' + mission + '"]'); await press('[data-do="play"]'); await sleep(200); await pic('briefing'); }
+  await press('[data-do="begin"]'); await sleep(1500);
+  if (await ev('G.mission') !== mission) trouble = 'another mission begins: ' + await ev('G.mission');
   if (!await ev('Play.on')) trouble = 'the mission does not begin';
-  while (Date.now() - t0 < 565000 && !trouble) {
+  while (Date.now() - t0 < LONG && !trouble) {
     if (await ev('UI.name') === 'over') break;
     if (await answer()) { if (++stuck > 60) trouble = 'stuck in the window ' + await ev('UI.name'); continue; }
     if (await ev('!!Play.busy || !!G.over')) { await sleep(120); continue; }
@@ -129,6 +154,7 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
       day = d; stuck = 0;
       if (d % 7 === 1 || d < 3) log('day ' + d + ': ' + await ev(`(() => { const h = Play.mine()[0]; return (h ? 'level ' + h.level + ', power ' + Math.round(Heroes.power(h)) : 'no hero') + ', gold ' + Economy.stock('you').gold + ', workings ' + Object.values(G.objects).filter((o) => o.t === 'mine' && o.owner === 'you').length; })()`));
       if (d === 8 || d === 15) await pic('day' + d);
+      if (mission === 'm2' && d > 5 && !once.has('eclipse') && await ev(`Sky.phase() === 'eclipse' && !!Play.hero() && !UI.busy`)) { await ev('UI.hush(); { const c = Play.home()[0]; MapView.centre(c.x + 6, c.y); } 1'); await sleep(400); for (let i = 0; i < 80 && !await ev('Ground.ready'); i++) await sleep(150); await pic('eclipse'); }
       // the pictures of a release: the ground painted, no message standing
       if ((d === 12 || d === 18 || d === 30) && await ev('!!Play.hero() && !UI.busy')) {
         await ev('UI.hush(); { const h = Play.hero(); MapView.centre(h.x, h.y); } 1'); await sleep(5000); await pic('map' + d);
@@ -136,7 +162,8 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
         if (await press('.dock .plans')) { await sleep(400); await pic('plans' + d); await press('.win .x'); }
         await press('.dock .keep'); if (await ev(`UI.name === 'castle'`)) { await sleep(500); await pic('castle' + d); }
       }
-      await press('.dock .keep'); continue;
+      for (const id of await ev(`Play.home().map((c) => c.id)`)) if (!await ev('UI.busy || !!Play.busy')) { await press('.dock .keep[data-id="' + id + '"]'); await answer(); }
+      continue;
     }
     const t = await ev('Brain.next()');
     if (t && t.choose) { await press('.dock .face[data-id="' + t.choose + '"]'); if (++stuck > 60) trouble = 'a hero cannot be chosen'; continue; }
@@ -144,10 +171,21 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
     if (!await press('.dusk')) { await sleep(200); if (++stuck > 60) trouble = 'End day cannot be pressed'; }
   }
   await sleep(500); await shot(tag + 'end');
-  const r = await ev('({ over: G.over, day: G.day, lamps: Turn.result().lamps, fights: Turn.result().fights, record: Campaign.data().missions.m1 || null, err: __err })');
+  const r = await ev('({ over: G.over, day: G.day, lamps: Turn.result().lamps, fights: Turn.result().fights, record: (Campaign.data().missions || {})[G.mission] || null, err: __err })');
   log(JSON.stringify(count));
   if (process.env.TRACE) log((await ev('__log.join("\\n")')));
   if (r.err && r.err.length) trouble = trouble || 'errors: ' + r.err.slice(0, 3).join(' | ');
-  if (r.over === 'won' && !trouble) { await press('[data-result="title"]'); await sleep(300); if (await ev('UI.name') !== 'title') trouble = 'the end does not lead to the title'; }
+  if (r.over === 'won' && !trouble) {
+    // on to the next mission by its button: the campaign, the briefing, the first day with what was carried
+    const next = await ev(`Campaign.next('${mission}')`);
+    if (typeof next === 'string') {
+      const had = await ev(`Campaign.kept('${next}')`);
+      await press('[data-result="next"]'); await sleep(500); if (await ev('UI.name') !== 'campaign') trouble = 'Next does not lead to the campaign'; await pic('next-campaign');
+      await press('[data-do="play"]'); await sleep(200); await press('[data-do="begin"]'); await sleep(2000); await pic('next-begins');
+      const b = await ev(`({ m: G.mission, day: G.day, level: Play.hero() && Play.hero().level, cap: Carry.cap(G.mission), spells: Play.hero() && Play.hero().spells.length, gear: Play.hero() && Object.values(Play.hero().gear).filter(Boolean).length + Play.hero().bag.length })`);
+      log('  had ' + JSON.stringify(had && { level: had.level, spells: had.spells.length, gear: had.gear.length }) + ', begins ' + JSON.stringify(b));
+      if (b.m !== next || b.day !== 1 || (had && b.level !== Math.min(had.level, b.cap) && b.level < 1) || (had && b.spells < Math.min(6, had.spells.length))) trouble = trouble || 'the next mission begins wrong';
+    } else { await press('[data-result="title"]'); await sleep(300); if (await ev('UI.name') !== 'title') trouble = 'the end does not lead to the title'; }
+  }
   log(r.over === 'won' && !trouble ? 'PLAY OK: won on day ' + r.day + ', lamps ' + r.lamps + ', fights ' + r.fights + ', ' + acts + (touch ? ' taps' : ' clicks') + ', record ' + JSON.stringify(r.record) + ', ' + Math.round((Date.now() - t0) / 1000) + ' s' : 'PLAY FAIL: ' + (trouble || r.over || 'time is over') + ' on day ' + r.day);
 };

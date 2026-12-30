@@ -51,12 +51,13 @@ const DATA = `(() => {
   each(HERO_ABILITIES, (a) => put(a.name, a.text)); each(CLASSES, (c) => put(c.name)); each(HEROES, (h) => put(h.name, h.says)); each(CAPTAINS, (c) => put(c.name)); each(SKILLS, (s) => put(s.name, s.text));
   each(RANKS, (r) => put(r.name)); each(ARTIFACTS, (a) => put(a.name, a.text)); each(HeroText.BONUS, (s) => put(s)); each(HeroText.SLOT, (s) => put(s));
   { const kinds = new Set(RELEASED.flatMap((id) => MISSIONS[id].things.map((t) => OBJECT_ALIAS[t.t] || t.t))); each(OBJECT_RULES, (o, k) => kinds.has(k) && put(o.name)); } each(PHASES, (p) => put(p.name, p.text)); each(REGENT_LINES, (s) => put(s)); each(UiThing.ODDS, (s) => put(s));
-  for (const id of RELEASED) { const M = MISSIONS[id]; if (M) { put(M.name, M.brief); for (const t of M.things) put(t.t === 'castle' ? t.name : t.text); for (const s of M.script || []) put(s.say, s.text); } }
+  each(TREATY.steps, (s) => put(s.name, s.gives, s.loses));
+  for (const id of RELEASED) { const M = MISSIONS[id]; if (M) { put(M.name, M.brief); for (const t of M.things) put(t.name, t.text); for (const q of Object.values(M.quests || {})) put(q.who, q.title, ...Object.values(q.text)); for (const s of M.script || []) put(s.say, s.text); } }
   return L;
 })()`;
 
 module.exports = { name: 'lang', run() {
-  const need = new Map(), later = new Map(), words = (s) => /[A-Za-z]/.test(s.replace(/\{\w+\}/g, '')), waits = (f) => WAITS[f] && !ctxReleased.has(WAITS[f]), add = (s, where) => { if (s && !need.has(s)) (waits(where) ? later : need).set(s, where); };
+  const need = new Map(), later = new Map(), words = (s) => /[A-Za-z]/.test(s.replace(/\{\w+\}/g, '')), waits = (f) => WAITS[f] && !ctxReleased.has(WAITS[f]), add = (s, where) => { if (s && s !== 'you' && !need.has(s)) (waits(where) ? later : need).set(s, where); };
   let ctxReleased = new Set();
   // the windows, with a tr that writes down what it is asked for (the English text or the entry of a place)
   const ctx = probe.load('var asked = new Set(); { const t0 = tr; tr = (s, p) => { if (s) asked.add(String(s)); return t0(s, p); }; trIn = (place, s, p) => { if (place === "many") asked.add(s + " [many]"); else tr(s, p); return t0(s, p); }; }');

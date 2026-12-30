@@ -13,7 +13,7 @@ const HUD = (() => {
     box = document.getElementById('hud');
     box.hidden = false;
     box.innerHTML = '<div class="top"><button type="button" class="round" data-hud="menu">' + I('menu') + '</button><button type="button" class="stores" data-hud="income"></button><button type="button" class="sky" data-hud="sky"></button></div>' +
-      '<div class="turn" hidden></div><div class="tip" hidden></div><div class="hint" hidden></div>' +
+      '<div class="turn" hidden></div><div class="tip" hidden></div><div class="hint" hidden></div><div class="treaty" hidden></div>' +
       '<div class="lens"><canvas></canvas></div><div class="dock"></div><div class="way" hidden></div><button type="button" class="dusk" data-hud="end"></button>';
     if (!listening) {
       listening = true;
@@ -43,6 +43,10 @@ const HUD = (() => {
     if (k === 'income') UI.open('income');
     else if (k === 'sky') UI.open('sky');
     else if (k === 'plans') UI.open('plans');
+    else if (k === 'tasks') UI.open('tasks');
+    else if (k === 'treaty') UI.open('treaty');
+    else if (k === 'treatyFold') { TreatyPanel.fold(); treaty(); }
+    else if (k === 'place') Play.show(G.objects[id]);
     else if (k === 'end') Play.endDay();
     else if (k === 'go') Play.go();
     else if (k === 'drop') Play.drop();
@@ -63,6 +67,7 @@ const HUD = (() => {
       strip.map((d, i) => '<i class="' + d.phase + (i ? '' : ' now') + ((d.day - 1) % WEEK === 0 && i ? ' monday' : '') + '">' + I(d.phase) + '</i>').join('') + '</span>';
     q('.sky').setAttribute('aria-label', tr('The sky today: {name}', { name: tr(PHASES[strip[0].phase].name) }));
     dock();
+    treaty();
     card();
     const end = q('.dusk');
     end.innerHTML = I('eclipse') + '<span>' + esc(tr('End day')) + '</span>';
@@ -72,15 +77,23 @@ const HUD = (() => {
   }
 
   function dock() {
-    const plans = Regent.plans().length;
+    const plans = Regent.plans().length, tasks = UiTasks.open(), ready = tasks.some((t) => t.state === 'ready');
     q('.dock').innerHTML = Play.mine().map((h) => {
       const part = clamp(h.oil / Math.max(1, h.oilMax), 0, 1);
       return '<button type="button" class="face' + (h.id === Play.sel ? ' on' : '') + (h.offers.length ? ' news' : '') + '" data-hud="hero" data-id="' + h.id + '" style="--oil:' + Math.round(part * 100) + '%" aria-label="' + esc(tr('{name}, oil {n} of {all}', { name: UiParts.name(h), n: Math.floor(h.oil), all: h.oilMax })) + '">' + UiParts.hero(h.who, 44, 44) + '<small>' + Math.floor(h.oil) + '</small></button>';
     }).join('') + Play.home().map((c) => {
       const b = !c.builtToday && CastleAdvice.build(c);
       return '<button type="button" class="keep' + (b ? ' can' : '') + '" data-hud="castle" data-id="' + c.id + '" aria-label="' + esc(tr(c.name) + (b ? ': ' + tr('can build') : '')) + '">' + I('build') + '<span>' + esc(tr(c.name)) + (b ? '<small>' + esc(tr('can build')) + '</small>' : '') + '</span></button>';
-    }).join('') + (plans ? '<button type="button" class="keep plans" data-hud="plans">' + I('plan') + '<span>' + esc(tr('Plans of the Regent')) + '<small>' + plans + '</small></span></button>' : '');
+    }).join('') + (plans ? '<button type="button" class="keep plans" data-hud="plans">' + I('plan') + '<span>' + esc(tr('Plans of the Regent')) + '<small>' + plans + '</small></span></button>' : '') +
+      (tasks.length ? '<button type="button" class="keep tasks' + (ready ? ' can' : '') + '" data-hud="tasks">' + I('task') + '<span>' + esc(tr('Tasks')) + '<small>' + (ready ? esc(tr('ready')) : tasks.length) + '</small></span></button>' : '');
     UiParts.paint(q('.dock'));
+  }
+
+  // the treaty of a mission with groves: always in sight, open or as a chip
+  function treaty() {
+    const el = q('.treaty'), h = TreatyPanel.html();
+    el.hidden = !h; el.classList.toggle('folded', TreatyPanel.folded);
+    el.innerHTML = h;
   }
 
   // the chosen way: where to, how long, who stands there
@@ -97,21 +110,24 @@ const HUD = (() => {
     const other = Play.mine().find((k) => k !== h && k.x === w.x && k.y === w.y), thing = foe || c || o;
     const name = foe ? UiThing.name(foe) : other ? UiParts.name(other) : thing ? UiThing.name(thing) : tr('Walk there');
     const days = w.days + (w.steps[0].day ? 0 : 1), time = w.days ? tr('{n} oil, {days} days', { count: days, n: Math.ceil(w.cost), days }) : tr('{n} of {all} oil', { n: Math.ceil(w.cost), all: Math.floor(h.oil) });
-    el.innerHTML = '<div><b>' + esc(name) + '</b><small>' + I('oil') + esc(time) + '</small>' + (foe ? '<p>' + UiThing.odds(h, foe) + '</p>' : thing ? '<p>' + esc(UiThing.what(thing, h)) + '</p>' : '') + '</div>' +
+    el.innerHTML = '<div><b>' + esc(name) + '</b><small>' + I('oil') + esc(time) + '</small>' + (foe ? '<p>' + UiThing.odds(h, foe) + '</p>' : thing ? '<p>' + esc(UiThing.what(thing, h)) + '</p>' : '') + (w.waits !== undefined ? '<p class="ice">' + esc(tr('Waits for the ice, then goes on: day {day}.', { day: G.day + w.waits })) + '</p>' : '') + '</div>' +
       (other ? '<button type="button" class="btn" data-hud="choose" data-id="' + other.id + '">' + esc(tr('Choose')) + '</button>' : c && c.side === 'you' ? '<button type="button" class="btn" data-hud="enter" data-id="' + c.id + '">' + esc(tr('Look in')) + '</button>' : '') +
       '<button type="button" class="btn main" data-hud="go">' + esc(tr(foe ? 'Go up to them' : 'Go')) + '</button><button type="button" class="round" data-hud="drop" aria-label="' + esc(tr('Forget this way')) + '">' + I('close') + '</button>';
     apart(true, w);
   }
   // neither the card nor the hint may lie over the chosen place: a second tap there means "go". The card steps up, the hint away
   function apart(on, w) {
-    const el = q('.way'), n = q('.hint');
-    el.classList.remove('high'); n.classList.remove('away');
+    const el = q('.way'), n = q('.hint'), P = q('.treaty');
+    el.classList.remove('high'); n.classList.remove('away'); P.classList.remove('away');
     if (!on) return;
     const [x, y] = MapView.toScreen(w.x, w.y), k = TILE * MapView.zoom, at = [[x - k * 0.7, y - k * 1.6, x + k * 0.7, y + k * 0.6]], t = Play.touched;
     if (t) at.push([t[0] - 6, t[1] - 6, t[0] + 6, t[1] + 6]);
     const over = (e) => { const r = e.getBoundingClientRect(); return at.some((p) => p[0] < r.right && p[2] > r.left && p[1] < r.bottom && p[3] > r.top); };
     if (over(el)) el.classList.add('high');
     if (el.classList.contains('high') || (!n.hidden && over(n))) n.classList.add('away');
+    // the open panel steps aside; the chip stays, but never under the card
+    const a = el.getBoundingClientRect(), b = P.getBoundingClientRect();
+    if (!P.hidden && (over(P) || (a.right > b.left - 4 && a.bottom > b.top && a.top < b.bottom))) P.classList.add('away');
   }
 
   // what is under the mouse: one line, the full card opens with the right button

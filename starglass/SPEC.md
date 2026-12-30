@@ -6,7 +6,7 @@ their looks and abilities, the numbers, the maps, the texts, the screens and the
 spell or artifact list, a stat table, a map, an interface picture or a tune from an existing game; when a design starts to
 look like a particular one, change it (`docs/super-mode-rules.md` › Originality).
 
-Status: **release 1: mission 1 of 10 is playable from the title to the win, in three languages** (`spec/plan.md`).
+Status: **release 2: missions 1 to 3 of 10 are playable from the title to the win, in three languages** (`spec/plan.md`).
 
 | Working on… | Read |
 |---|---|
@@ -23,7 +23,7 @@ Status: **release 1: mission 1 of 10 is playable from the title to the win, in t
 - **Three difficulty levels:** Easy (a child of about 10 finishes it), Medium, Hard (for a player who knows the genre).
 - **What is special:** the Underside (a mirrored world under the ice whose changes alter the map above); the sky phases
   known in advance; a Regent whose plans scouting reveals and whose captains remember you; a heroine who carries her
-  level, some spells and one relic to the next mission.
+  level, some spells and one piece of gear to the next mission.
 - **Platforms:** browser, no build step, desktop and phone (landscape first: 873 × 393), offline PWA, EN / RU / SV.
 - **Storage prefix:** `starglass.` · folder `starglass/` · PWA id `/ivan/starglass/`.
 

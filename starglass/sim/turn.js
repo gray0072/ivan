@@ -70,7 +70,7 @@ const Turn = {
       return h;
     };
     for (const d of s.heroes || [{ ...s, hero: s.hero || 'ilva' }]) add(d.hero, 'you', d);
-    if (carry) { const h = G.heroes[0]; for (const k of ['level', 'xp', 'drill', 'cover', 'focus', 'breath', 'skills', 'spells']) if (carry[k] !== undefined) h[k] = deepCopy(carry[k]); if (carry.relic) Heroes.takeArtifact(h, carry.relic); h.glow = Heroes.glowMax(h); }
+    if (carry) Carry.unpack(G.heroes[0], carry);          // what Ilva brings from the mission before (sim/carry.js)
     for (const d of (M.regent && M.regent.captains) || []) { const h = add(d.who || d.hero, 'regent', d); Heroes.autoLevel(h); }
   },
 

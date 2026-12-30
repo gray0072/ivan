@@ -9,7 +9,7 @@ const Heroes = {
   make(who, side, x, y, l = 0, extra = {}) {
     const d = HEROES[who] || CAPTAINS[who], cls = CLASSES[d.cls];
     const h = { id: who, who, side, x, y, l, oil: 0, oilMax: 0, level: 1, xp: 0, ...cls.start, glow: 0, skills: { ...d.skills }, spells: [], gear: {}, bag: [],
-      army: Army.from((extra.army || d.army).map(([u, n]) => [typeof u === 'number' ? Army.unitOf(side, u) : u, n])), offers: [], path: null };
+      army: Army.from((extra.army || d.army).map(([u, n]) => [typeof u === 'number' ? Army.unitOf(side, u) : u, n])), offers: [], learned: [], path: null };
     for (let v = 2; v <= (extra.level || 1); v++) { h.level = v; this.addOffer(h); this.autoLevel(h); }
     h.xp = this.xpFor(h.level);
     h.glow = this.glowMax(h);
@@ -89,6 +89,7 @@ const Heroes = {
     if (o.skills.length && !o.skills.includes(skill)) return { ok: false, why: 'Choose one of the skills offered.', params: {}, go };
     h[ability]++;
     if (o.skills.length) h.skills[skill] = (h.skills[skill] || 0) + 1;
+    (h.learned = h.learned || []).push({ ability, skill: o.skills.length ? skill : null });      // Carry reads it
     h.offers.shift();
     this.freshOffers(h);
     return { ok: true };

@@ -13,7 +13,8 @@
 //               Sky / Aurora Whale Himmelsval / Norrskensval · Dusk Page Skymningspage · Ink Crow Bläckkråka ·
 //               Sealbearer Sigillbärare · Shadow Fencer Skuggfäktare · Grey Auditor Grå revisor ·
 //               Eclipse Knight Förmörkelseriddare · Halted Colossus Stannad koloss · Moss Hedgehog Mossigelkott ·
-//               Cinder Newt Glödsalamander · Hollow Moth Ihålig mal
+//               Cinder Newt Glödsalamander · Hollow Moth Ihålig mal · Briar Hedgehog Törnigelkott · Antler Runner Hornlöpare →
+//               Antler Herald Hornhärold · Old Oakback Gammal ekrygg → Council Oakback Rådets ekrygg
 //   goods       Gold Guld, Timber Timmer, Stone Sten, Glass Glas, Copper Koppar, Stardust Stjärnstoft, Frostsalt Frostsalt
 //   places      Vesper Height Aftonhöjden, Stillgate Stillporten, the Underside Undersidan; a working verkstad (light it: tända),
 //               a workshop Mästarens hus, a dwelling boning, a shrine helgedom; the buildings: see their part
@@ -21,6 +22,11 @@
 //               skill färdighet, gear utrustning, spell trollformel, blessing gåva
 //   the sky     Dawn Gryning, Noon Middag, Eclipse Förmörkelse, Dusk Skymning
 //   battle      stack trupp, hex ruta, round runda, answer svar, a tile on the map steg
+//   the river   ice post ispåle, village by, toll house tullstuga, the river warden flodvakten
+//   the wood    Rootfolk Rotfolket, grove lund, the Moot Tinget, treaty fördrag, felling notice huggningsanslag, watch vakt,
+//               root way rotväg, the Ruled Road Linjalvägen; task and mission uppdrag
+//   castles     Kettle Landing Kittelbryggan, Paywater Betalvattnet, Northlight Norrskenet, Straightedge Linjalen,
+//               Ledgermain Huvudboken
 //   people      the Regent Regenten, the Regency Regentskapet, captain kapten; names of people stay as they are
 const TEXT_SV = {
   // ---- the title, the menu, saved games ----
@@ -931,5 +937,268 @@ const TEXT_SV = {
   "{n} of {of} lamps": "{n} av {of} lampor",
   "Help from outside: no record is kept.": "Hjälp utifrån: inget rekord sparas.",
   "Play again": "Spela igen",
-  "Back to the start of the week": "Tillbaka till veckans början"
+  "Back to the start of the week": "Tillbaka till veckans början",
+
+  // ---- missions 2 and 3: the campaign, the river, the treaty, the tasks ----
+  "Tasks": "Uppdrag",
+  "Nobody has asked you for anything yet.": "Ingen har bett dig om något än.",
+  "A task can wait or be left alone: nobody is cross about it.": "Ett uppdrag kan vänta eller lämnas: ingen blir sur för det.",
+  "The stopped sky": "Den stannade himlen",
+  "Mission {n} of {all}": "Uppdrag {n} av {all}",   // context: a mission of the campaign, not a task
+  "To the mission": "Till uppdraget",
+  "The Frozen Road": "Den frusna vägen",   // context: the name of mission 2
+  "{n} more mission is being built.|{n} more missions are being built.": "{n} uppdrag till håller på att byggas.|{n} uppdrag till håller på att byggas.",
+  "Best: day {n}": "Bäst: dag {n}",
+  "The Forest Treaty": "Skogsfördraget",   // context: the name of mission 3
+  "Ilva takes along": "Ilva tar med sig",
+  "What goes into the satchel?": "Vad ska ner i väskan?",
+  "Spells: {n} of {all}": "Trollformler: {n} av {all}",
+  "One piece of gear": "En sak ur utrustningen",
+  "Missions": "Alla uppdrag",   // context: the button that opens the campaign
+  "{n} lamp lit|{n} lamps lit": "{n} lampa tänd|{n} lampor tända",
+  "Paywater": "Betalvattnet",   // context: a castle of the Regent on the river
+  "The river Slow has two banks, three bridges and one opinion: it freezes only in the eclipse. Then it is a road, for you and for the Regent. Read the sky, find the river warden, and take Paywater before he takes Kettle Landing.": "Floden Sakta har två stränder, tre broar och en åsikt: den fryser bara under förmörkelsen. Då är den en väg, för dig och för Regenten. Läs himlen, hitta flodvakten och ta Betalvattnet innan han tar Kittelbryggan.",
+  "Straightedge": "Linjalen",   // context: a castle of the Regent; he rules lines there
+  "Ledgermain": "Huvudboken",   // context: a castle of the Regent, called after a book of accounts
+  "The Regent is ruling a road through the oldest wood of the plateau, with a ruler. The Rootfolk keep a list of who cut what. Leave their groves standing, and take Straightedge and Ledgermain.": "Regenten drar en väg genom platåns äldsta skog, med linjal. Rotfolket för lista över vem som har huggit vad. Låt deras lundar stå och ta Linjalen och Huvudboken.",
+  "Take every castle of the Regent: {name}. Do not lose your own.": "Ta alla Regentens slott: {name}. Och förlora inte ditt eget.",
+  "Briar Hedgehog": "Törnigelkott",
+  "Snag": "Törnen",   // context: an ability: who strikes it gets stuck
+  "Who strikes it hangs in the thorns: {n} less speed until the end of the next round.": "Den som slår den fastnar i törnena: {n} mindre fart till slutet av nästa runda.",
+  "Antler Runner": "Hornlöpare",
+  "Bound": "Språng",   // context: an ability: it jumps over things
+  "Jumps over stacks and stones on its way, but not over a wall.": "Hoppar över trupper och stenar på vägen, men inte över en mur.",
+  "Antler Herald": "Hornhärold",
+  "Unannounced": "Oanmäld",   // context: an ability
+  "Its first strike in a battle is not answered.": "Dess första slag i en strid får inget svar.",
+  "Old Oakback": "Gammal ekrygg",
+  "Sap": "Sav",   // context: an ability: the sap of a tree mends
+  "From round 2 on it mends {n} health for each of its own at the start of a round and wakes the fallen.": "Från runda 2 läker den {n} hälsa för var och en i truppen när rundan börjar, och väcker de fallna.",
+  "Council Oakback": "Rådets ekrygg",
+  "Wide crown": "Bred krona",   // context: an ability: the crown of a tree
+  "Friends next to it mend {n} health for each oakback at the start of a round. Does not wake the fallen.": "Vänner intill läker {n} hälsa för varje ekrygg när rundan börjar. Väcker inte de fallna.",
+  "Next: {name}": "Nästa: {name}",
+  "Acorn-Cap Helmet": "Ekollonhjälm",
+  "One size. Ask no squirrel where it came from.": "En storlek. Fråga ingen ekorre var den kommer ifrån.",
+  "Coat of Borrowed Bark": "Rock av lånad bark",
+  "The tree wants it back in spring.": "Trädet vill ha tillbaka den till våren.",
+  "The Moot's Ladle": "Tingets slev",   // context: a big soup spoon of the Moot
+  "Everybody gets some. That is the whole trick.": "Alla får lite. Det är hela knepet.",
+  "A Hive in a Lantern": "En bikupa i en lykta",
+  "The bees regard themselves as staff.": "Bina ser sig själva som personal.",
+  "Ring of the Old Gentleman": "Den Gamle Herrns ring",   // context: a ring of a tree: a year
+  "He says he has some four hundred more.": "Han säger att han har ungefär fyrahundra till.",
+  "Mailbag of Three Winters": "Tre vintrars postsäck",
+  "Mostly bills. Some people have paid.": "Mest räkningar. Några har faktiskt betalat.",
+  "she had {n}, this mission begins with {cap} at most": "hon hade {n}, men här börjar man på högst {cap}",   // context: the level of Ilva
+  "Kettle Landing": "Kittelbryggan",   // context: the castle of the player in mission 2
+  "Ice post": "Ispåle",   // context: a post on the bank that tells when the river freezes
+  "Tells when the river freezes and when it thaws.": "Berättar när floden fryser och när isen går.",
+  "House of the river warden": "Flodvaktens hus",
+  "The river warden wants the ice posts read: {n} of {all}.": "Flodvakten vill ha ispålarna avlästa: {n} av {all}.",
+  "Upper Sock": "Övre Sockan",   // context: a village; the other one is Lower Sock
+  "Spares {folk} willing hands or {pay} gold, once a week.": "Bjuder en gång i veckan på {folk} villiga händer eller {pay} guld.",
+  "Lower Sock": "Nedre Sockan",   // context: a village
+  "Toll house": "Tullstugan",   // context: a house where a toll is paid
+  "{toll} gold in the box, once a week, for whoever comes first.": "{toll} guld i lådan, en gång i veckan, för den som kommer först.",
+
+  // ---- the river and its people ----
+  "Open water. It freezes in {d} day.|Open water. It freezes in {d} days.": "Öppet vatten. Fryser om {d} dag.|Öppet vatten. Fryser om {d} dagar.",
+  "{name}: \"Read {n} more ice post for me, then we talk.\"|{name}: \"Read {n} more ice posts for me, then we talk.\"": "{name}: ”Läs av {n} ispåle till åt mig, sedan pratar vi.”|{name}: ”Läs av {n} ispålar till åt mig, sedan pratar vi.”",
+  "Trade road, east. The river is not a road. Except when it is.": "Handelsvägen, österut. Floden är ingen väg. Utom när den är det.",
+  "The village can spare a few willing hands or a little gold, once a week.": "En gång i veckan kan byn avvara några villiga händer eller lite guld.",
+  "The box of the toll house: +{n} gold. The receipt is in three copies.": "Tullstugans låda: +{n} guld. Kvittot är i tre exemplar.",
+  "Upper Sock is south. Lower Sock is east. The pair was never found.": "Övre Sockan ligger söderut. Nedre Sockan ligger österut. Paret hittades aldrig.",
+  "You are here. We checked twice.": "Du är här. Vi kontrollerade två gånger.",
+  "The bell is not broken. It is waiting to be asked politely.": "Klockan är inte trasig. Den väntar på att bli artigt tillfrågad.",
+  "Read the ice posts": "Läs av ispålarna",   // context: the name of a task
+  "{n} of {all}": "{n} av {all}",
+  "The ice carries. It breaks in {d} day.|The ice carries. It breaks in {d} days.": "Isen bär. Den brister om {d} dag.|Isen bär. Den brister om {d} dagar.",
+  "Northlight": "Norrskenet",   // context: the castle of the player in mission 3
+  "A week of honest sawing": "En vecka av ärligt sågande",   // context: the name of a task
+  "Hob Kindling": "Hob Kindling",
+  "{n} day left|{n} days left": "{n} dag kvar|{n} dagar kvar",
+  "Salt for the Moot's soup": "Salt till Tingets soppa",   // context: the name of a task
+  "Mother Bolete": "Mor Bolete",   // context: a woman of the Rootfolk
+  "The post of three winters": "Tre vintrars post",   // context: the name of a task
+  "Fennick Stile": "Fennick Stile",
+
+  // ---- the groves, the treaty, the Rootfolk ----
+  "The treaty: {n} of {all} groves stand": "Fördraget: {n} av {all} lundar står",
+  "Nodding Birches": "Nickande björkarna",   // context: a grove
+  "axes in {n} day|axes in {n} days": "yxor om {n} dag|yxor om {n} dagar",
+  "Lantern Larches": "Lyktlärkarna",   // context: a grove; larches are trees
+  "stands": "står",   // context: a grove stands, it is not cut
+  "Old Choir": "Gamla kören",   // context: a grove
+  "Three Sisters": "Tre systrar",   // context: a grove
+  "Mother Rowan": "Moder Rönn",   // context: a grove; the rowan is a tree
+  "Quiet Ring": "Tysta ringen",   // context: a grove
+  "only stumps": "bara stubbar",   // context: a grove that is cut
+  "Short Wood": "Korta skogen",   // context: a grove, cut already
+  "What the groves give": "Vad lundarna ger",
+  "Truce": "Vapenvila",   // context: a step of the treaty
+  "The Moss Hedgehogs open their home to you.": "Mossigelkottarna öppnar sitt hem för dig.",
+  "Root ways": "Rotvägarna",   // context: a step of the treaty: ways under the wood
+  "The root ways under the wood open to you.": "Rotvägarna under skogen öppnas för dig.",
+  "Friendship": "Vänskap",   // context: a step of the treaty
+  "Antler Runners and Old Oakbacks open their homes to you.": "Hornlöparna och de gamla ekryggarna öppnar sina hem för dig.",
+  "March": "Marsch",   // context: a step of the treaty: the Rootfolk march with you
+  "A band of the Rootfolk waits for you at the Moot.": "En skara ur Rotfolket väntar på dig vid Tinget.",
+  "The whole wood": "Hela skogen",   // context: the last step of the treaty
+  "The Rootfolk ask less gold, and a second band gets ready at the Moot.": "Rotfolket begär mindre guld, och en andra skara gör sig redo vid Tinget.",
+  "A grove greeted by a hero looks out for you. A watch keeps the papers of the Regent away. Stumps can be planted again.": "En lund som en hjälte har hälsat på håller utkik åt dig. En vakt håller Regentens papper borta. Där det bara finns stubbar kan man plantera igen.",
+  "The treaty": "Fördraget",   // context: the treaty with the Rootfolk
+  "Fold": "Fäll ihop",   // context: makes the panel small
+  "Now": "Nu",
+  "With {n}": "Med {n}",   // context: when so many groves stand
+  "Antler Runners and Old Oakbacks close their homes.": "Hornlöparna och de gamla ekryggarna stänger sina hem.",
+  "Tasks: {n}": "Uppdrag: {n}",   // context: how many tasks are open
+  "A felling notice of the Regent: {days}.": "Ett huggningsanslag från Regenten: {days}.",
+  "It stands. Greet it, and it looks out for you.": "Den står. Hälsa på den, så håller den utkik åt dig.",   // context: a grove
+  "Only stumps are left. It can be planted again.": "Bara stubbar är kvar. Den kan planteras igen.",   // context: a grove
+  "The Moot": "Tinget",   // context: the place where the Rootfolk meet and count
+  "The Rootfolk count their groves here.": "Här räknar Rotfolket sina lundar.",
+  "Antler Runner [many]": "Hornlöpare",
+  "Old Oakback [many]": "Gamla ekryggar",
+  "under Northlight": "nedanför Norrskenet",   // context: where a root way comes out
+  "Root way: {name}": "Rotväg: {name}",
+  "A way under the wood to another place.": "En väg under skogen till en annan plats.",
+  "the Moot, east side": "Tinget, östra sidan",   // context: where a root way comes out
+  "the Moot, west side": "Tinget, västra sidan",   // context: where a root way comes out
+  "behind Straightedge": "bakom Linjalen",   // context: where a root way comes out
+  "by Mother Rowan": "vid Moder Rönn",   // context: where a root way comes out
+  "behind Ledgermain": "bakom Huvudboken",   // context: where a root way comes out
+  "Linnea Humble": "Linnea Humble",
+  "Somebody who wants to talk.": "Någon som vill prata.",
+  "The Old Gentleman": "Den Gamle Herrn",   // context: a very old oak who talks
+  "Something lost": "Något borttappat",
+  "Lock-up": "Finkan",   // context: a small jail
+  "A felling notice hangs in {place}: the axes come in {days} days. Standing groves: {n} of {all}.": "Ett huggningsanslag hänger i {place}. Dagar tills yxorna kommer: {days}. Lundar som står: {n} av {all}.",
+  "Take the notice down": "Ta ner anslaget",
+  "Leave a watch": "Lämna en vakt",
+  "Cut it for {n} timber": "Hugg ner den för {n} timmer",
+  "The notice comes down and makes a good fire. {place} is left in peace for {n} days.": "Anslaget tas ner och brinner fint. {place} får vara i fred i {n} dag.|Anslaget tas ner och brinner fint. {place} får vara i fred i {n} dagar.",
+  "Who keeps watch in {place}? No notice is hung while they stand. You can call them back here.": "Vem håller vakt i {place}? Inget anslag sätts upp medan de står där. Du kan kalla tillbaka dem här.",
+  "Cut {place}? Standing groves: {from} → {to} of {all}. {line} Your axes take it down today.": "Hugga ner {place}? Lundar som står: {from} → {to} av {all}. {line} Dina yxor fäller den i dag.",
+  "Cut it: +{n} timber": "Hugg ner den: +{n} timmer",
+  "Leave it standing": "Låt den stå",
+  "{place}: a grove of the Rootfolk. Greeted, it looks out for you. Standing groves: {n} of {all}. If one falls: {line}": "{place}: en av Rotfolkets lundar. Hälsar du på den håller den utkik åt dig. Lundar som står: {n} av {all}. Om en faller: {line}",
+  "Greet the grove": "Hälsa på lunden",
+  "The trees lean a little nearer: {place} will tell you what it sees.": "Träden lutar sig lite närmare: {place} berättar för dig vad den ser.",
+  "Only stumps are left of {place}. New trees count after {days} days. Standing groves then: {from} → {to} of {all}. {line}": "Bara stubbar är kvar av {place}. Nya träd räknas först senare, dagar att vänta: {days}. Lundar som står då: {from} → {to} av {all}. {line}",
+  "Plant again for {n} gold": "Plantera igen för {n} guld",
+  "Planted. {place} counts again in {n} days.": "Planterat. {place} räknas igen om {n} dag.|Planterat. {place} räknas igen om {n} dagar.",
+  "The Moot counts trees, not promises: {n} of {all} groves stand. {now} With {at}: {next}": "Tinget räknar träd, inte löften: {n} av {all} lundar står. {now} Med {at}: {next}",
+  "Back to the road": "Tillbaka till vägen",
+  "A stair between the roots, and a warm draught. It comes out at: {place}. The walk takes {n} oil.": "En trappa mellan rötterna och ett varmt drag. Den kommer ut här: {place}. Vandringen tar {n} olja.",
+  "Go down": "Gå ner",
+  "Out again, with earth in the collar: {place}.": "Uppe igen, med jord innanför kragen: {place}.",
+  "{who}: \"{n} days of {of} so far. If it stands still for one day, we count again. I like counting.\"": "{who}: ”{n} dagar av {of} hittills. Står den stilla en enda dag börjar vi om. Jag tycker om att räkna.”",
+  "Somebody": "Någon",
+  "{who}: \"{n} of {of} frostsalt. The pot has {left} days. Do not run with it, it is salt, not news.\"": "{who}: ”{n} av {of} frostsalt. Grytan väntar så här många dagar till: {left}. Spring inte med det, det är salt, inte nyheter.”",
+  "{who}: \"In the south, by the round pools. If something hisses, it is the parcel for Mister Grieve.\"": "{who}: ”I söder, vid de runda dammarna. Om något väser är det paketet till herr Grieve.”",
+  "{who}: \"They have taken my brother Osric for unlicensed humming. It was the bees! He sits in the lock-up on the Ruled Road, and the bees will not talk to anybody else.\"": "{who}: ”De har tagit min bror Osric för olovligt nynnande. Det var bina! Han sitter i finkan på Linjalvägen, och bina vägrar prata med någon annan.”",
+  "I will see to it": "Jag ordnar det",   // context: the answer to a person who asks for help
+  "Not me, sorry": "Tyvärr, inte jag",   // context: the answer to a person who asks for help
+  "{who}: \"The lock-up is on the Ruled Road, in the middle of all that grey. You will hear him. He hums.\"": "{who}: ”Finkan ligger på Linjalvägen, mitt i allt det grå. Du kommer att höra honom. Han nynnar.”",
+  "{who}: \"I understand. The bees do not, but they never do.\"": "{who}: ”Jag förstår. Det gör inte bina, men det gör de aldrig.”",
+  "{who} is an oak, or very nearly. \"Some persons with a saw wish to establish my age. They stand a little to the east and sharpen it. One does not ask that. Would you send them away?\"": "{who} är en ek, eller nästan. ”Några personer med en såg vill fastställa min ålder. De står en bit österut och slipar den. Sådant frågar man inte om. Skulle du kunna skicka iväg dem?”",
+  "{who}: \"They are still sharpening. I can hear it in my knees, and I have forty of those.\"": "{who}: ”De slipar fortfarande. Jag känner det i knäna, och jag har fyrtio stycken.”",
+  "{who}: \"Quite. I have waited out worse. Not many, but worse.\"": "{who}: ”Jaså. Jag har väntat ut värre. Inte ofta, men värre.”",
+  "South: the wood. It was here before the road, before the Regent and before this sign.": "Söderut: skogen. Den fanns här före vägen, före Regenten och före den här skylten.",
+  "The Icicle Stair. Steps are numbered. Number nine has been withdrawn.": "Istapptrappan. Stegen är numrerade. Nummer nio har dragits in.",
+  "The mint is closed for counting. It was closed for counting last winter too.": "Myntverket är stängt för räkning. Det var stängt för räkning förra vintern också.",
+  "The Ruled Road. Keep to the line. The line is being checked.": "Linjalvägen. Håll dig till linjen. Linjen kontrolleras.",
+  "A desk stands on the ice. The ink is frozen, the lamp is not. The tray marked OUT holds one sheet: a request for a holiday, forty years old.": "Ett skrivbord står på isen. Bläcket har frusit, men inte lampan. I facket UT ligger ett enda papper: en ansökan om semester, fyrtio år gammal.",
+  "Ready: go and tell.": "Klart: gå och berätta.",
+  "looks out for you": "håller utkik åt dig",   // context: a grove
+  "It looks out for you.": "Den håller utkik åt dig.",   // context: a grove
+  "{who} smells the salt from afar. \"Now that is a treaty.\"": "{who} känner lukten av saltet på långt håll. ”Se där, det är ett fördrag.”",
+  "Hand over: {n} {res}": "Lämna över: {n} {res}",
+  "{who}: \"Take the ladle. It has ended more quarrels than your sword has begun.\"": "{who}: ”Ta sleven. Den har avslutat fler gräl än ditt svärd har börjat.”",
+  "{name} brings help to {place} today.": "{name} kommer med hjälp till {place} i dag.",
+  "Briar Hedgehog [many]": "Törnigelkottar",
+  "Antler Herald [many]": "Hornhärolder",
+  "Council Oakback [many]": "Rådets ekryggar",
+  "Grove": "Lund",
+  "Root way": "Rotväg",
+  "Village": "By",
+  "The Moss Hedgehogs close their home.": "Mossigelkottarna stänger sitt hem.",
+  "The root ways close.": "Rotvägarna stängs.",
+  "The band at the Moot goes home.": "Skaran vid Tinget går hem.",
+  "The Rootfolk ask the full price, and the second band goes home.": "Rotfolket begär fullt pris, och den andra skaran går hem.",
+  "A mailbag, frozen shut and very full. One letter on top says: Urgent.": "En postsäck, fastfrusen och mycket full. På det översta brevet står det: Brådskande.",
+  "The lock opens. Osric Humble steps out, humming, and forty bees with him.": "Låset går upp. Osric Humble kliver ut, nynnande, och fyrtio bin med honom.",
+  "{who}: \"I had a sawmill. Now it has a form. The Rootfolk say a mill can live on fallen wood. Keep mine running {of} days in a row and I can show it to both sides.\"": "{who}: ”Jag hade en såg. Nu har den en blankett. Rotfolket säger att en såg kan leva på fallna träd. Håll min i gång {of} dagar i rad, så kan jag visa det för båda sidor.”",
+  "{who}: \"Fair enough. I will sit here and look employed.\"": "{who}: ”Gott så. Jag sitter här och ser anställd ut.”",
+  "{who}: \"A whole week, and not one live tree. The Regent's office has asked me to stop being an example.\"": "{who}: ”En hel vecka, och inte ett enda levande träd. Regentens kontor har bett mig sluta vara ett exempel.”",
+  "{who} pays his debt, and adds planks nobody had to cut down.": "{who} betalar sin skuld och lägger till plankor som ingen behövde hugga ner.",
+  "{who}: \"Fallen wood. It was lying there all the time.\"": "{who}: ”Fallna träd. De låg där hela tiden.”",
+  "{who}: \"Seven groves, nine opinions, one pot. They only agree when the soup is right, and it wants {of} frostsalt. It keeps warm for {left} days.\"": "{who}: ”Sju lundar, nio åsikter, en gryta. De är bara överens när soppan är rätt, och den vill ha {of} frostsalt. Den håller sig varm så här många dagar: {left}.”",
+  "{who}: \"Then they will argue hungry. It is louder, but it is a tradition too.\"": "{who}: ”Då får de gräla hungriga. Det låter mer, men det är också en tradition.”",
+  "{who}: \"There is some left. There is always some left.\"": "{who}: ”Det finns lite kvar. Det finns alltid lite kvar.”",
+  "The soup at the Moot has gone cold. Nobody is angry. They only look at the pot.": "Soppan vid Tinget har kallnat. Ingen är arg. De bara tittar på grytan.",
+  "{who}: \"Cold soup is called a salad here. Next winter, perhaps.\"": "{who}: ”Kall soppa kallas sallad här. Nästa vinter, kanske.”",
+  "{who}, postman, one antler tied up with string: \"I jumped the bog. The mailbag did not. It lies in the south by the round pools. Three winters of letters, and somebody waits for each.\"": "{who}, brevbärare, med ett horn uppbundet med snöre: ”Jag hoppade över mossen. Det gjorde inte postsäcken. Den ligger i söder vid de runda dammarna. Tre vintrar av brev, och någon väntar på vartenda ett.”",
+  "{who}: \"I will tell them it is in the post. It is what one says.\"": "{who}: ”Jag säger att det är på väg med posten. Det är så man säger.”",
+  "{who} counts the letters twice. \"All here. Even the bills. Oh well.\"": "{who} räknar breven två gånger. ”Alla är här. Till och med räkningarna. Nåja.”",
+  "{who}: \"Some of us will run for you now. We were going that way anyway: every way.\"": "{who}: ”Några av oss springer åt dig nu. Vi skulle ändå åt det hållet: åt alla håll.”",
+  "{who}: \"Nothing for you today. I looked.\"": "{who}: ”Inget till dig i dag. Jag har tittat.”",
+  "Unlicensed humming": "Olovligt nynnande",   // context: the name of a task
+  "{who}: \"He came home humming louder than before. The bees have voted: they want to see the world.\"": "{who}: ”Han kom hem och nynnar högre än förut. Bina har röstat: de vill se världen.”",
+  "{who} hands you a lantern with a very small door. It is warm, and it is busy.": "{who} räcker dig en lykta med en mycket liten dörr. Den är varm, och den är upptagen.",
+  "{who}: \"He is asleep. The bees are not. Speak softly.\"": "{who}: ”Han sover. Det gör inte bina. Tala tyst.”",
+  "A question of age": "En fråga om ålder",   // context: the name of a task
+  "{who}: \"Gone? How restful. I shall tell you my age, then. Bend down.\" It takes a while.": "{who}: ”Borta? Så vilsamt. Då ska jag berätta min ålder. Böj dig ner.” Det tar en stund.",
+  "{who} gives you a ring. \"One of the early ones. I hardly feel it.\"": "{who} ger dig en ring. ”En av de tidiga. Jag märker det knappt.”",
+  "{who} is asleep, or thinking. With him it is the same.": "{who} sover, eller tänker. För honom är det samma sak.",
+  "{who} will be glad: {title}.": "{who} blir glad: {title}.",
+  "Two days are left for a promise: {title}.": "Två dagar återstår av ett löfte: {title}.",
+  "{name} hangs a felling notice in {place} today.": "{name} sätter upp ett huggningsanslag i {place} i dag.",
+  "{name} is on the way to {place} with a felling notice: {days} day.|{name} is on the way to {place} with a felling notice: {days} days.": "{name} är på väg till {place} med ett huggningsanslag: {days} dag.|{name} är på väg till {place} med ett huggningsanslag: {days} dagar.",
+  "{name} is on the way to help {place}: {days} day.|{name} is on the way to help {place}: {days} days.": "{name} är på väg för att hjälpa {place}: {days} dag.|{name} är på väg för att hjälpa {place}: {days} dagar.",
+  "The ice broke in the night. {name} was carried ashore and dries the lamp: no oil today.": "Isen brast i natt. {name} bars i land och torkar lampan: ingen olja i dag.",
+  "The river is ice today and water tomorrow. Nobody should sleep on it.": "Floden är is i dag och vatten i morgon. Ingen borde sova på den.",
+  "The river has frozen: a road for everybody, with {n} night on it.|The river has frozen: a road for everybody, with {n} nights on it.": "Floden har frusit: en väg för alla, med {n} natt på sig.|Floden har frusit: en väg för alla, med {n} nätter på sig.",
+  "Tomorrow the river freezes, for {n} day.|Tomorrow the river freezes, for {n} days.": "I morgon fryser floden, i {n} dag.|I morgon fryser floden, i {n} dagar.",
+  "The river is open water again.": "Floden är öppet vatten igen.",
+  "{name} stands on ice that is water tomorrow. The river carries a sleeper ashore and takes the oil of a day.": "{name} står på is som är vatten i morgon. Floden bär i land den som sover där och tar en dags olja.",
+  "A felling notice hangs in {place}: the axes come in {n} days. Visit the grove and take it down.": "Ett huggningsanslag hänger i {place}: yxorna kommer om {n} dag. Besök lunden och ta ner det.|Ett huggningsanslag hänger i {place}: yxorna kommer om {n} dagar. Besök lunden och ta ner det.",
+  "Tomorrow the axes come to {place}.": "I morgon kommer yxorna till {place}.",
+  "The wood hears boots: {name} is on the way to {place}, {n} days.": "Skogen hör stövlar: {name} är på väg till {place}, {n} dag.|Skogen hör stövlar: {name} är på väg till {place}, {n} dagar.",
+  "Saplings in rows, each with a scarf. {place} counts again in {n} days.": "Små träd i rader, alla med halsduk. {place} räknas igen om {n} dag.|Små träd i rader, alla med halsduk. {place} räknas igen om {n} dagar.",
+  "+{n} timber. It is very quiet here now.": "+{n} timmer. Nu är det väldigt tyst här.",
+  "Your own watch stands in the way. Call it back first.": "Din egen vakt står i vägen. Kalla tillbaka den först.",
+  "The last creature stays with its hero.": "Den sista varelsen stannar hos sin hjälte.",
+  "{n} × {name} on watch in {place}. No notice is hung while they stand.": "{n} × {name} på vakt i {place}. Inget anslag sätts upp medan de står där.",
+  "Nobody keeps watch here.": "Ingen håller vakt här.",
+  "Back with you: {n} × {name}.": "Tillbaka hos dig: {n} × {name}.",
+  "The band needs {n} free places in the army.": "Skaran behöver {n} ledig plats i armén.|Skaran behöver {n} lediga platser i armén.",
+  "The drum of the Moot is beaten once. The band marches with you.": "Tingets trumma slås en gång. Skaran marscherar med dig.",
+  "The Rootfolk open this when {at} groves stand. Now: {n}.": "Rotfolket öppnar det här när {at} lundar står. Nu: {n}.",
+  "This way ends in a cellar full of acorns.": "Den här vägen slutar i en källare full av ekollon.",
+  "The walk takes {n} oil. A new day brings more.": "Vandringen tar {n} olja. En ny dag ger mer.",
+  "Somebody stands on the lid at the other end.": "Någon står på luckan i andra änden.",
+  "Nobody is at home.": "Ingen är hemma.",
+  "There is no room beside the house.": "Det finns ingen plats bredvid huset.",
+  "{name}: \"The numbers agree with the sky. So do I. Wait, I need my skates.\" She joins you.": "{name}: ”Siffrorna håller med himlen. Det gör jag också. Vänta, jag behöver mina skridskor.” Hon följer med dig.",
+  "The village has given what it can spare; come again in {n} day.|The village has given what it can spare; come again in {n} days.": "Byn har gett vad den kan avvara; kom tillbaka om {n} dag.|Byn har gett vad den kan avvara; kom tillbaka om {n} dagar.",
+  "The box is empty; it fills again in {n} day.|The box is empty; it fills again in {n} days.": "Lådan är tom; den fylls igen om {n} dag.|Lådan är tom; den fylls igen om {n} dagar.",
+  "{n} spells fit in. Take one out first.": "Det får plats {n} trollformler. Ta ut en först.",
+  "A band waits for you.": "En skara väntar på dig.",
+  "Has given its share this week.": "Har gett sin del den här veckan.",   // context: a village
+  "The box is empty this week.": "Lådan är tom den här veckan.",
+  "Somebody sits behind the lock.": "Någon sitter bakom låset.",
+  "Somebody is looking for this.": "Någon letar efter det här.",
+  "Saplings: a grove again in {n} day.|Saplings: a grove again in {n} days.": "Små träd: en lund igen om {n} dag.|Små träd: en lund igen om {n} dagar.",
+  "Your watch stands here.": "Din vakt står här.",
+  "Waits for the ice, then goes on: day {day}.": "Väntar på isen och går sedan vidare: dag {day}.",
+  "{name} waits here for the ice.": "{name} väntar här på isen.",
+  "Done.": "Klart.",   // context: a task
+  "Too late.": "För sent.",   // context: a task whose days are over
+  "Not done yet.": "Inte klart än.",   // context: a task
+  "A grove nobody has seen yet": "En lund som ingen har sett än",
+  "The Rootfolk keep their doors shut.": "Rotfolket håller sina dörrar stängda.",
+  "grows back in {n} day|grows back in {n} days": "växer upp om {n} dag|växer upp om {n} dagar",   // context: a grove
+  "your watch stands here": "din vakt står här"   // context: a grove
 };

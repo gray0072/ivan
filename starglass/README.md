@@ -20,12 +20,18 @@ You can play in English, Russian or Swedish: choose the language at the top of t
 
 ## What there is now
 
-This is an early version. **One mission of the ten that are planned can be played**, from the title to the win: *The First Lamp*. It takes an evening or two.
+This is an early version. **Three missions of the ten that are planned can be played**, from the title to the win. Each takes an evening or two.
 
-- One castle, Vesper Height, with buildings that light up one by one; seven kinds of its creatures, and a better form of each.
-- The Regent's own people, and three kinds of creatures that live in the land.
+1. *The First Lamp:* light the lamp of Vesper Height and take the Regent's nearest castle.
+2. *The Frozen Road:* a river that turns to ice in the eclipse. Then it is a road, for you and for the Regent.
+3. *The Forest Treaty:* an old wood, seven groves and two castles of the Regent. The more groves stand, the more the Rootfolk help you.
+
+- **The campaign:** a win lights a lamp on the stopped sky and opens the next mission. Your heroine Ilva takes along what she has learned, up to six spells and one piece of gear.
+- Your castle, with buildings that light up one by one; seven kinds of its creatures, and a better form of each.
+- The Regent's own people, the Rootfolk of the wood, and creatures that live in the land.
+- People who ask you for something, villages, toll houses, and ways under the roots.
 - Seventeen spells (two of them for the map), pieces of gear to find, eight heroes to hire.
-- Not there yet: the other nine missions, the world under the ice, the stronger spells. The castle names some buildings that open in later missions.
+- Not there yet: the other seven missions, the world under the ice, the stronger spells. The castle names some buildings that open in later missions.
 
 ## How to run
 
@@ -33,12 +39,15 @@ Open [index.html](index.html) in a browser. There is nothing to build and no ser
 
 ## How to play
 
-- **The aim:** take the Regent's castle, Stillgate, and do not lose your own.
+- **The aim:** take every castle of the Regent, and do not lose your own.
 - **A day:** walk with your heroes, build one thing in the castle, hire creatures, end the day. Lamp **oil** is how far a hero gets in a day; roads burn the least.
 - **Workings** (a sawmill, a quarry, a glassworks and others): light one with a hero, and it gives its goods every day.
 - **Guards** bar the good places. Before every fight you see a **forecast** of what it would cost, and you may always turn back.
 - **The sky** changes from day to day, and you know the whole week in advance. Dawn helps you to walk, noon helps shooters, an eclipse helps the Regent.
 - **The Regent plays by his own plans.** Watchtowers and the tavern tell you some of them: who is coming, where and when.
+- **The river of mission 2** can be crossed on foot only while it is ice. The ice posts tell the day; whoever sleeps on ice that breaks is carried ashore.
+- **The treaty of mission 3** stands in a small panel: how many groves are left, what they give, and where the Regent has hung a felling notice. Go there and take it down in time.
+- **Tasks** wait in a list of their own, and **Show** leads to the place.
 - **Every seventh day** new creatures come to the castle.
 - **A battle** can be led by hand or counted at once. Creatures of one kind stand together as a stack. Each kind has its own trick; press on a creature for a moment to read it.
 - **Hints** help in the first days. They can be switched off, and the menu brings them back.

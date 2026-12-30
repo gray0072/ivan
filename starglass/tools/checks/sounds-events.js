@@ -31,6 +31,11 @@ module.exports = { name: 'sounds-events', async run() {
   expect('level', ['levelUp', { hero: me.id }]); expect('quest', ['quest', {}]); expect('iceBreak', ['linkDone', {}]);
   expect('day', ['dayEnd', { day: 3 }]); expect('week', ['dayEnd', { day: 8 }], ['weekStart', { week: 2 }]);
   expect('paper', ['planNews', { kind: 'regent' }]); expect('hisTurn', ['hisTurn', {}]); expect('refuse', ['toast', { kind: 'no' }]); expect('', ['toast', { kind: 'good' }]);
+  // the wood: one sound for a change of a grove, none for the lines of news about it; news alone rustles
+  for (const [state, want] of [['notice', 'nailed'], ['felled', 'treeFalls'], ['young', 'planted'], ['stands', 'grown']]) expect(want, ['planNews', { kind: 'treaty' }], ['treaty', { id: 'g', state }], ['planNews', { kind: 'treaty' }]);
+  { const real = Date.now; ctx.run('Date.now = () => ' + (real() + 5000)); expect('paper', ['planNews', { kind: 'treaty' }]); ctx.run('Date.now = () => ' + (real() + 10000)); }
+  expect('lampOut', ['mapSpell', { hero: me.id, spell: 'guidingLamp' }]); expect('homeward', ['mapSpell', { hero: me.id, spell: 'beacon' }]); if (foe) expect('', ['mapSpell', { hero: foe.id, spell: 'beacon' }]);
+  for (const t of ['post', 'village', 'toll', 'council', 'rootway']) expect(/^\S+$/, ['visited', { id: 'q', t, side: 'you' }]);
   const fight = (d, won, want) => expect(want, ['fight', { kind: 'guards', target: 'x', ...d }], ['fightDone', { won, ...d }]);
   fight({ hero: me.id }, true, 'fightWon'); fight({ hero: me.id }, false, 'fightLost');
   if (foe) { fight({ hero: foe.id }, true, ''); fight({ hero: foe.id, kind: 'castle', target: castle }, false, 'threat fightWon'); fight({ hero: foe.id, kind: 'castle', target: castle }, true, 'threat fightLost'); }
@@ -46,7 +51,7 @@ module.exports = { name: 'sounds-events', async run() {
   for (const id in SPELLS) expect('spell-' + SPELLS[id].school, ['battle', { e: 'cast', spell: id, target: 'a0' }]);
   for (const s in SCHOOLS) must(EFFECTS['spell-' + s], 'no sound of ' + s);
   for (const e of [{ e: 'fell', id: 'a0' }, { e: 'marked', id: 'a0' }, { e: 'turret', target: 'a0' }, { e: 'siege', left: 1 }, { e: 'siege', left: 0 }, { e: 'roundStart' }, { e: 'spirit', what: 'again' }, { e: 'spirit', what: 'hesitate' }]) expect(/^\S+( \S+)?$/, ['battle', e]);
-  for (const what of ['burn', 'alight', 'thorns', 'defend', 'ward', 'mend', 'swing', 'forecast', 'static', 'blot', 'seal', 'tithe']) expect(/^\S+$/, ['battle', { e: 'effect', id: 'a0', what }]);
+  for (const what of ['burn', 'alight', 'thorns', 'defend', 'ward', 'mend', 'swing', 'forecast', 'static', 'blot', 'seal', 'tithe', 'glacierShield', 'blackIce', 'loosenBolts', 'overwind', 'grapple', 'mirrorWound', 'mirrored', 'hush', 'sleep', 'asleep']) expect(/^\S+$/, ['battle', { e: 'effect', id: 'a0', what }]);
   expect('fightWon', ['fight', { hero: me.id, kind: 'guards' }], ['battle', { e: 'done', winner: 'att' }], ['fightDone', { hero: me.id, won: true }]);
   const text = src('ui/sounds.js'), idle = Object.keys(EFFECTS).filter((id) => !used.has(id) && !text.includes("'" + id + "'"));
   must(!idle.length, 'nobody plays: ' + idle.join(', '));

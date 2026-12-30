@@ -149,10 +149,18 @@ const MapView = (() => {
   // ---- the small map: the overview, the fog, the owners' lights, the view ----
   const OWNER = { you: '#ffc76b', regent: '#4a4468' };
   function miniFit(w, h) { const k = Math.min(w / build.w, h / build.h); return [k, (w - build.w * k) / 2, (h - build.h * k) / 2]; }
+  // a grove on the small map: a green crown, a brown stump, a ring when a notice hangs there
+  function groveMark(c, o, x, y, r) {
+    c.beginPath();
+    if (o.state === 'felled') c.rect(x - r * 0.7, y - r * 0.5, r * 1.4, r); else { c.moveTo(x, y - r * 1.5); c.lineTo(x + r * 1.15, y + r * 0.8); c.lineTo(x - r * 1.15, y + r * 0.8); c.closePath(); }
+    c.fillStyle = o.state === 'felled' ? '#b07a4e' : o.state === 'young' ? '#c9f0b8' : '#6fd08a'; c.strokeStyle = 'rgba(20,18,50,.9)'; c.lineWidth = 1.2; c.stroke(); c.fill();
+    if (o.falls && o.state === 'stands') { c.strokeStyle = '#ff8a72'; c.lineWidth = 1.6; c.beginPath(); c.arc(x, y - r * 0.2, r * 2, 0, 7); c.stroke(); }
+  }
   function minimap(c, w, h) {
     const [k, ox, oy] = miniFit(w, h);
     if (!mini) { mini = document.createElement('canvas'); mini.width = build.w; mini.height = build.h; const g = mini.getContext('2d'), im = g.createImageData(build.w, build.h); for (let i = 0; i < build.w * build.h; i++) { const s = seen ? seen[i] : 2; im.data[i * 4] = 44; im.data[i * 4 + 1] = 46; im.data[i * 4 + 2] = 88; im.data[i * 4 + 3] = s ? (s === 1 ? 70 : 0) : 255; } g.putImageData(im, 0, 0); }
     c.imageSmoothingEnabled = true; c.drawImage(Ground.small, ox, oy, build.w * k, build.h * k); c.drawImage(mini, ox, oy, build.w * k, build.h * k);
+    for (const o of shown()) if (o.t === 'grove') groveMark(c, o, ox + (o.x + 0.5) * k, oy + (o.y + 0.5) * k, Math.max(2.4, k * 1.3));
     for (const o of shown()) { const big = o.t === 'castle', me = o.who; if (!big && !me && o.t !== 'working' && o.t !== 'mine') continue; const x = ox + (o.x + 0.5) * k, y = oy + (o.y + 0.5) * k, r = Math.max(big ? 3.6 : me ? 2.8 : 1.8, k * (big ? 1.5 : 0.8)); c.beginPath(); c.arc(x, y, r + 1, 0, 7); c.fillStyle = 'rgba(20,18,50,.85)'; c.fill(); c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = me ? (o.side === 'regent' ? '#8c84b0' : '#fff4d4') : OWNER[o.owner] || '#d8dcec'; c.fill(); }
     const v = view(); c.strokeStyle = 'rgba(255,236,196,.9)'; c.lineWidth = 1.5; c.strokeRect(ox + v.x0 / TILE * k, oy + v.y0 / TILE * k, (v.x1 - v.x0) / TILE * k, (v.y1 - v.y0) / TILE * k);
   }

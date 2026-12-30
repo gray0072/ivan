@@ -91,6 +91,24 @@ const EFFECTS = (() => {
     ward: { size: 'mid', gain: 0.35, wet: 0.35, make(a, t) { bow(a, t, { f: D5, d: 0.8, v: 0.24 }); bow(a, t, { f: A5, d: 0.8, v: 0.12 }); return 1.2; } },
     good: { size: 'small', gain: 0.55, wet: 0.2, make(a, t) { comb(a, t, { f: A5, d: 0.35, v: 0.15 }); comb(a, t + 0.07, { f: D6, d: 0.4, v: 0.12 }); return 0.5; } },
     bad: { size: 'small', gain: 1.1, wet: 0.1, make(a, t) { tone(a, t, 330, 262, 0.2, 0.14, 'triangle', 0.01); return 0.25; } },
+    // spells and tricks with a voice of their own (after the sound of their school)
+    glacier: { size: 'mid', gain: 1, wet: 0.35, make(a, t) { noise(a, t, 0.3, 0.12, 'bandpass', 900, 2600, 2, 0.09); [G4, D5, A5].forEach((f, i) => glass(a, t + 0.12 + i * 0.09, { f, d: 0.7, v: 0.13 })); return 1; } },
+    slide: { size: 'mid', gain: 2.1, wet: 0.2, make(a, t) { noise(a, t, 0.42, 0.13, 'bandpass', 3400, 1300, 2.6, 0.03); tone(a, t, 1320, 620, 0.4, 0.05, 'sine', 0.03); return 0.5; } },
+    bolts: { size: 'mid', gain: 2.2, wet: 0.08, make(a, t) { for (let i = 0; i < 6; i++) tick(a, t + i * 0.05 + i * i * 0.012, { f: 1500 - i * 130, v: 0.34 }); tone(a, t + 0.52, 520, 180, 0.16, 0.12, 'triangle', 0.003); return 0.74; } },
+    overwind: { size: 'mid', gain: 0.8, wet: 0.1, make(a, t) { for (let i = 0; i < 12; i++) tick(a, t + i * 0.036, { f: 900 + i * 110, v: 0.24 + i * 0.012 }); pluck(a, t + 0.45, { f: A5, d: 0.5, v: 0.22 }); return 0.95; } },
+    chain: { size: 'mid', gain: 1.1, wet: 0.1, make(a, t) { grains(a, t, 9, 0.042, (x, v, i) => { tone(a, x, 1200 + (i * 317) % 800, 0, 0.05, 0.12 * v, 'triangle', 0.002); }); wood(a, t + 0.4, { f: 170, d: 0.15, v: 0.34 }); return 0.58; } },
+    mirror: { size: 'mid', gain: 0.8, wet: 0.45, make(a, t) { glass(a, t, { f: E5, d: 0.5, v: 0.16 }); glass(a, t + 0.17, { f: E5 / 1.012, d: 0.6, v: 0.11 }); glass(a, t + 0.34, { f: E5 / 1.025, d: 0.7, v: 0.07 }); return 1.05; } },
+    hush: { size: 'mid', gain: 1.75, wet: 0.25, make(a, t) { noise(a, t, 0.75, 0.13, 'bandpass', 3800, 700, 0.8, 0.12); tone(a, t + 0.1, A4, G3, 0.6, 0.05, 'sine', 0.1); return 0.85; } },
+    lull: { size: 'mid', gain: 0.75, wet: 0.45, make(a, t) { [[0, E5], [0.26, D5], [0.52, A4]].forEach(([d, f]) => comb(a, t + d, { f, d: 0.9, v: 0.17 })); return 1.5; } },
+    snooze: { size: 'small', gain: 1.3, wet: 0.2, make(a, t) { noise(a, t, 0.42, 0.12, 'bandpass', 900, 520, 0.8, 0.2); tone(a, t + 0.12, 440, 330, 0.32, 0.04, 'sine', 0.12); return 0.5; } },
+    // spells of the map
+    lampOut: { size: 'mid', gain: 0.6, wet: 0.45, make(a, t) { noise(a, t, 0.5, 0.05, 'bandpass', 600, 2200, 1, 0.15); [D5, G4 * 2, A5, D6].forEach((f, i) => glass(a, t + 0.1 + i * 0.16, { f, d: 1, v: 0.14 - i * 0.018 })); return 1.7; } },
+    homeward: { size: 'mid', gain: 0.55, wet: 0.45, make(a, t) { pad(a, t, { f: D4, d: 1.1, v: 0.26 }); tone(a, t, 220, 880, 0.6, 0.07, 'sine', 0.2); bell(a, t + 0.62, { f: D5, d: 1.3, v: 0.22 }); bell(a, t + 0.74, { f: A5, d: 1.1, v: 0.1 }); return 2; } },
+    // the wood: a paper is nailed up, a grove falls, saplings go in, a grove stands again
+    nailed: { size: 'mid', gain: 1.1, wet: 0.2, make(a, t) { noise(a, t, 0.12, 0.09, 'bandpass', 2200, 3300, 1, 0.04); [0.18, 0.36, 0.52].forEach((d) => { wood(a, t + d, { f: 290, d: 0.09, v: 0.32 }); tone(a, t + d, 1850, 1800, 0.04, 0.05, 'triangle', 0.002); }); return 0.72; } },
+    treeFalls: { size: 'large', gain: 1.2, wet: 0.25, make(a, t) { [0, 0.3].forEach((d) => { wood(a, t + d, { f: 230, d: 0.1, v: 0.4 }); noise(a, t + d, 0.05, 0.16, 'bandpass', 1500, 700, 1.2, 0.002); }); grains(a, t + 0.56, 9, 0.07, (x, v, i) => noise(a, x, 0.05, 0.05 + i * 0.02, 'bandpass', 420 + i * 25, 0, 7, 0.01)); noise(a, t + 1.0, 0.5, 0.26, 'bandpass', 1800, 500, 0.7, 0.18); drum(a, t + 1.36, { f: 62, d: 0.5, v: 0.5 }); return 2.4; } },
+    planted: { size: 'mid', gain: 1.3, wet: 0.2, make(a, t) { [0, 0.2].forEach((d) => noise(a, t + d, 0.12, 0.17, 'lowpass', 1100, 420, 0.8, 0.02)); comb(a, t + 0.42, { f: G4, d: 0.5, v: 0.13 }); comb(a, t + 0.54, { f: D5, d: 0.6, v: 0.12 }); return 1.15; } },
+    grown: { size: 'large', gain: 0.7, wet: 0.4, make(a, t) { noise(a, t, 1.1, 0.045, 'bandpass', 1400, 2600, 0.7, 0.4); [G3, D4, G4, A4, D5].forEach((f, i) => pluck(a, t + 0.15 + i * 0.15, { f, d: 0.9, v: 0.22 })); pad(a, t + 0.3, { f: G3, d: 1.9, v: 0.32 }); return 2.5; } },
     // nobody dies here: they fall asleep, stop, fold up
     fall: { size: 'mid', gain: 0.92, wet: 0.25, make(a, t, o, p) { tone(a, t, 392 * p, 147 * p, 0.55, 0.18, 'sine', 0.03); tone(a, t + 0.06, 588 * p, 220 * p, 0.45, 0.06, 'triangle', 0.03); noise(a, t + 0.36, 0.2, 0.12, 'lowpass', 600, 250, 0.8, 0.03); return 0.7; } },
     wallHit: { size: 'mid', gain: 0.68, make(a, t) { drum(a, t, { f: 68, d: 0.35, v: 0.45 }); noise(a, t, 0.22, 0.6, 'bandpass', 1000, 500, 0.8, 0.003); return 0.4; } },

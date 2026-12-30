@@ -12,7 +12,7 @@ const UiParts = (() => {
     go: 'M4 12h14M13 7l5 5-5 5', back: 'M20 12H6M11 7l-5 5 5 5', plan: 'M12 5c-5 0-8.500 4.500-9.500 7 1 2.500 4.500 7 9.500 7s8.500-4.500 9.500-7c-1-2.500-4.500-7-9.500-7zM12 9.500a2.500 2.500 0 1 0 .01 0z',
     heroes: 'M9.500 9a3 3 0 1 0 .01 0zM3.500 21c0-4 2.500-6 6-6s6 2 6 6M18.500 21V4M18.500 4c2 1 2 3.500 0 4.500', troops: 'M12 3l7 3v5.500c0 4.500-3 7.500-7 9.500-4-2-7-5-7-9.500V6zM12 7.500v8.500M8.500 11h7', market: 'M12 4v16M8 20h8M5 7h14M5 7l-2.500 6h5zM19 7l-2.500 6h5z', lens: 'M10.500 4.500a6 6 0 1 0 .01 0zM15 15l5.500 5.500M7.500 10a3 3 0 0 1 2.500-2.500',
     find: 'M10.500 4a6.500 6.500 0 1 0 .01 0zM15.500 15.500 21 21', warn: 'M12 4 2.500 20h19zM12 10v4.500M12 17v.5', tick: 'M5 12.500 10 18 19.500 6.500', hint: 'M9 18h6M10 21h4M8.500 15C6.500 13.500 6 11.500 6 10a6 6 0 0 1 12 0c0 1.500-.5 3.500-2.500 5z', full: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
-    dawn: 'M3 18h18M6.500 18a5.500 5.500 0 0 1 11 0M12 4v4M4.500 9.500l2.500 2M19.500 9.500l-2.500 2', noon: 'M12 8a4 4 0 1 0 .01 0zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2', eclipse: 'M12 4a8 8 0 1 0 .01 0zM15.500 5.500a7 7 0 0 0 0 13',
+    fold: 'M6 9.500l6 6 6-6', task: 'M7 4h10v16H7zM10 9h4M10 13h4M9 3.500h6', dawn: 'M3 18h18M6.500 18a5.500 5.500 0 0 1 11 0M12 4v4M4.500 9.500l2.500 2M19.500 9.500l-2.500 2', noon: 'M12 8a4 4 0 1 0 .01 0zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2', eclipse: 'M12 4a8 8 0 1 0 .01 0zM15.500 5.500a7 7 0 0 0 0 13',
     drill: 'M5 19 17 7V4h3v3L8 19M5 15l4 4', cover: 'M12 3l7 3v5.500c0 4.500-3 7.500-7 9.500-4-2-7-5-7-9.500V6z', focus: 'M12 7a5 5 0 1 0 .01 0zM12 2v5M12 17v5M2 12h5M17 12h5', breath: 'M12 3c1 4 5 5.500 5 10a5 5 0 0 1-10 0c0-2 1-3.500 2-4.500.5 1.500 1.500 2 2 2C11 8 11 5.500 12 3z'
   };
   const icon = (k) => '<svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d="' + SIGN[k] + '"/></svg>';
@@ -60,6 +60,8 @@ const UiParts = (() => {
   const pic = (kind, id, w, h) => '<canvas class="pic" data-' + kind + '="' + id + '" data-w="' + w + '" data-h="' + h + '" style="width:' + w + 'px;height:' + h + 'px"></canvas>';
   const unit = (u, w = 56, h = 56) => pic('unit', u, w, h);
   const hero = (who, w = 56, h = 56) => pic('hero', who, w, h);
+  // a thing of the map as it stands there: a person, a grove, the Moot
+  const thing = (id, w = 96, h = 96) => pic('thing', id, w, h);
 
   // ---- the pictures ----
   function canvas(cv) {
@@ -83,6 +85,13 @@ const UiParts = (() => {
     c.translate(w / 2, h + FACE_CUT * k); c.scale(k, k);
     Art.hero(c, who, { side: CAPTAINS[who] ? 'regent' : 'you' });
   }
+  function drawThing(cv) {
+    const o = G && G.objects[cv.dataset.thing];
+    if (!o) return;
+    const [c, w, h] = canvas(cv), S = (OBJECTS[o.t] || OBJECTS.sign).size, k = Math.min(w / (S[0] * TILE), h * 0.92 / (S[1] * TILE)) * (o.look === 'oldoak' ? 0.8 : 0.98);
+    c.translate(w / 2, h * 0.93); c.scale(k, k);
+    Art.object(c, o.t, { ...o, t: 0 });
+  }
   // a plain lamp with a letter where there is no picture
   function letter(c, w, h, name) {
     c.fillStyle = '#ffc76b'; c.beginPath(); c.ellipse(w / 2, h / 2, w * 0.34, h * 0.38, 0, 0, 7); c.fill();
@@ -91,9 +100,10 @@ const UiParts = (() => {
   function paint(root) {
     root.querySelectorAll('canvas[data-unit]').forEach(drawUnit);
     root.querySelectorAll('canvas[data-hero]').forEach(drawHero);
+    root.querySelectorAll('canvas[data-thing]').forEach(drawThing);
   }
 
-  return { name, many, icon, res, cost, btn, say, news, trParams, refusal, lamps, unit, hero, paint, canvas };
+  return { name, many, icon, res, cost, btn, say, news, trParams, refusal, lamps, unit, hero, thing, paint, canvas };
 })();
 
 // ---- a refusal's way out: { screen, … } of sim/ → the place of the act ----

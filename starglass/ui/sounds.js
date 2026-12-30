@@ -23,12 +23,14 @@ const UNIT_SOUND = {
 };
 
 const Sounds = (() => {
-  const VISIT = { shrine: 'learn', well: 'well', sign: 'paper', tower: 'lookout', keeper: 'joined', workshop: 'quest', dwelling: 'visit', camp: 'take-gold', mill: 'take-gold', chest: 'chest', artifact: 'relic' };
-  const EFFECT = { kindle: null, burn: 'hit-ember', alight: 'hit-ember', thorns: 'hit-moss', defend: 'ward', ward: 'ward', mend: 'mend', swing: 'round', forecast: 'round', windUp: null, rime: null, whisper: null, static: 'bad', blot: 'bad', seal: 'bad', tithe: 'bad' };
+  const VISIT = { shrine: 'learn', well: 'well', sign: 'paper', tower: 'lookout', keeper: 'joined', workshop: 'quest', dwelling: 'visit', camp: 'take-gold', mill: 'take-gold', chest: 'chest', artifact: 'relic', post: 'lookout', village: 'take-gold', toll: 'take-gold', council: 'visit', rootway: 'visit' };
+  const EFFECT = { kindle: null, burn: 'hit-ember', alight: 'hit-ember', thorns: 'hit-moss', defend: 'ward', ward: 'ward', mend: 'mend', swing: 'round', forecast: 'round', windUp: null, rime: null, whisper: null, static: 'bad', blot: 'bad', seal: 'bad', tithe: 'bad',
+    glacierShield: 'glacier', blackIce: 'slide', loosenBolts: 'bolts', overwind: 'overwind', grapple: 'chain', mirrorWound: 'mirror', mirrored: 'mirror', hush: 'hush', sleep: 'lull', asleep: 'snooze' };
+  const GROVE = { notice: 'nailed', felled: 'treeFalls', young: 'planted', stands: 'grown' };
   const GROUND = { ice: 'stepIce', gravel: 'stepHard' };
   const hasDom = typeof document !== 'undefined';
   // the walk of a tick: the rules move a hero at once, the picture walks him tile by tile, and what he finds is heard when he is there
-  let feet = [], later = 0, fight = null, last = { id: null, t: 0 }, over = null;
+  let feet = [], later = 0, fight = null, last = { id: null, t: 0 }, over = null, wood = 0;
 
   function play(id, o) { last = { id, t: Date.now() }; return AudioEngine.play(id, o); }
   const mine = (e) => e.side === 'you';
@@ -64,9 +66,15 @@ const Sounds = (() => {
     levelUp(e) { if (heroSide(e.hero) === 'you') after('level', { at: fight ? 0.9 : 0.25 }); },
     quest() { after('quest'); },
     linkDone() { after('iceBreak'); },
+    // a grove changes: its own sound, and the lines of news about it are silent then
+    treaty(e) { wood = Date.now(); after(GROVE[e.state]); },
+    mapSpell(e) { if (heroSide(e.hero) === 'you') play(e.spell === 'beacon' ? 'homeward' : 'lampOut'); },
     dayEnd(e) { if ((e.day - 1) % WEEK) play('day'); scene(); },
     weekStart() { play('week'); },
-    planNews(e) { play(e.kind === 'regent' ? 'paper' : 'visit', { at: 0.9 }); },
+    planNews(e) {
+      if (e.kind === 'treaty') { setTimeout(() => { if (Date.now() - wood > 60) play('paper', { at: 0.9 }); }, 0); return; }
+      play(e.kind === 'regent' ? 'paper' : 'visit', { at: 0.9 });
+    },
     fight(e) {
       const c = e.kind === 'castle' ? World.castle(e.target) : null, foe = e.kind === 'hero' ? World.hero(e.target) : null;
       const att = heroSide(e.hero) === 'you', def = !att && ((c && c.side === 'you') || (foe && foe.side === 'you'));
