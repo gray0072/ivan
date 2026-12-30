@@ -5,7 +5,7 @@
 | 0 | spec, skeleton, test wrapper | done |
 | 1a | the ground and the map view: MapBuild, ground chunks, objects' art, camera, trail, mission 1's map, grid-check | |
 | 1b | battle: units' data, rules, AI, battle screen, the art of the Observatory and the Regency | |
-| 1c | adventure and economy without a screen: world, path, heroes, castle, economy, Regent, save, the bot | |
+| 1c | adventure and economy without a screen: world, path, heroes, castle, economy, Regent, save, the bot | done |
 | 1d | the screens: start, briefing, HUD, castle, hero, dialogs, result; everything joined into a playable mission 1 | |
 | 1e | EN/RU/SV, sound and music, touch, PWA, READMEs; the first playable version → push to the branch with 3–5 screenshots | |
 | 2 | mission 2: spells, second hero, artifacts, phases | |
@@ -21,3 +21,4 @@
 - Easy for a child of about 10, Hard for an experienced player. Name and folder: Starglass, `starglass/`.
 
 ## As built
+- **1c** The adventure and the economy without a screen (`spec/code.md` › The adventure as built), four checks, the bot. Left: tune on the merged mission 1 (Hard is never won, Medium takes about 43 days instead of 20–35, the careless player wins Medium too often), 21 of 36 artifacts, spells of levels 2–4, portals, links and scripts, creatures of the peoples for hire (`G.missing`), Russian and Swedish texts (1e).

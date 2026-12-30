@@ -1,3 +1,75 @@
 'use strict';
 
-// Starglass — the map as the rules see it (session 1c).
+// Starglass — the map as the rules see it: the cost of a tile, what stands on it, whose guard watches it. The ground comes
+// from MapBuild.build(mission) and is never saved; the things are G.objects, G.castles and G.heroes. World.touch() after a
+// thing appears or goes. Used by sim/path.js, sim/heroes.js, sim/regent.js, render/.
+
+const World = (() => {
+  let W = 0, H = 0, layers = [], things = [], dirty = true;
+
+  // oil of a step on a tile from data/terrain.js (a list or a table in the order of the numbers of the build); 0 = blocked
+  function tileCost(kinds, t, road, pass) {
+    if (!pass) return 0;
+    if (road) return ROAD_OIL;
+    const k = kinds[t];
+    return k && !k.block && k.cost > 0 ? k.cost : 0;
+  }
+  function load(mission) {
+    const b = MapBuild.build(mission), kinds = Array.isArray(TERRAIN) ? TERRAIN : Object.values(TERRAIN);
+    W = b.w; H = b.h;
+    layers = b.layers.map((y) => {
+      const cost = new Float32Array(W * H);
+      for (let i = 0; i < cost.length; i++) cost[i] = tileCost(kinds, y.t[i], y.road && y.road[i], y.pass ? y.pass[i] : 1);
+      return { t: y.t, road: y.road, cost, occ: new Int32Array(W * H), zone: new Int32Array(W * H) };
+    });
+    World.build = b;
+    dirty = true;
+    return b;
+  }
+  const inside = (x, y, l = 0) => x >= 0 && y >= 0 && x < W && y < H && l >= 0 && l < layers.length;
+  const kindOf = (t) => OBJECT_ALIAS[t] || t;
+  const rule = (o) => OBJECT_RULES[kindOf(o.t || 'castle')] || {};
+  function footprint(t) {
+    if (typeof OBJECTS === 'undefined') return [];
+    const o = OBJECTS[t] || OBJECTS[kindOf(t)] || Object.entries(OBJECT_ALIAS).filter(([, k]) => k === t).map(([a]) => OBJECTS[a]).find(Boolean);
+    return (o && o.block) || [];
+  }
+
+  // occ: 0 free, -1 taken by a body, k = things[k - 1] is entered here; zone: k = the guard things[k - 1] watches here
+  function refresh() {
+    dirty = false;
+    things = [];
+    for (const y of layers) { y.occ.fill(0); y.zone.fill(0); }
+    const put = (o, t) => {
+      things.push(o);
+      const l = o.l || 0, k = things.length, r = OBJECT_RULES[t] || {};
+      for (const [dx, dy] of footprint(t)) if (inside(o.x + dx, o.y + dy, l) && !layers[l].occ[(o.y + dy) * W + o.x + dx]) layers[l].occ[(o.y + dy) * W + o.x + dx] = -1;
+      if (!r.walk) layers[l].occ[o.y * W + o.x] = k;
+      if (r.zone) for (let y = o.y - 1; y <= o.y + 1; y++) for (let x = o.x - 1; x <= o.x + 1; x++) if (inside(x, y, l)) layers[l].zone[y * W + x] = k;
+    };
+    for (const c of G.castles) put(c, 'castle');
+    for (const id in G.objects) put(G.objects[id], G.objects[id].t);
+  }
+  function layer(l) { if (dirty) refresh(); return layers[l]; }
+
+  return {
+    load, rule, kindOf, footprint, inside, build: null,
+    touch() { dirty = true; },
+    layer,
+    get w() { return W; }, get h() { return H; }, get depth() { return layers.length; },
+    thing(k) { return k > 0 ? things[k - 1] : null; },
+    terrain(x, y, l = 0) { return inside(x, y, l) ? layers[l].t[y * W + x] : -1; },
+    cost(x, y, l = 0) { return inside(x, y, l) ? layers[l].cost[y * W + x] : 0; },
+    objectAt(x, y, l = 0) { return inside(x, y, l) ? this.thing(layer(l).occ[y * W + x]) : null; },
+    guardNear(x, y, l = 0) { return inside(x, y, l) ? this.thing(layer(l).zone[y * W + x]) : null; },
+    heroAt(x, y, l = 0) { return G.heroes.find((h) => h.x === x && h.y === y && h.l === l) || null; },
+    // may this hero stand here on his way (a thing is entered, not crossed)
+    passable(x, y, l = 0, hero) {
+      if (!inside(x, y, l) || !layers[l].cost[y * W + x] || layer(l).occ[y * W + x]) return false;
+      const h = this.heroAt(x, y, l);
+      return !h || h === hero;
+    },
+    castle(id) { return G.castles.find((c) => c.id === id) || null; },
+    hero(id) { return G.heroes.find((h) => h.id === id) || null; }
+  };
+})();

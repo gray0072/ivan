@@ -21,3 +21,44 @@ const ZOOM_MIN = 0.6, ZOOM_MAX = 1.6;
 
 // ── the page ──
 const CURSOR_HIDE_MS = 2000;       // a still mouse hides in fullscreen after this
+
+// ── the adventure and the economy (session 1c; used by sim/, the bot and the screens) ──
+const OIL_BASE = 24;               // lamp oil of a day + the speed of the slowest stack
+const OIL_CARRY = 4;               // oil left in the evening that warms the camp: carried over at most
+const OIL_DAWN = 1.1;              // × oil on a day of dawn
+const ROAD_OIL = 1;                // oil of a step on a road, the least a step can cost (the ground is in data/terrain.js)
+const DIAGONAL = 1.5;              // × the cost of a diagonal step
+const SIGHT = { hero: 6, castle: 8, mine: 3, lamp: 20, noon: 1, eclipse: -2 };   // tiles
+const HERO_LIMIT = 6;              // heroes of one side
+const HERO_PRICE = 1700;           // gold for a hero in the tavern
+const SKILL_LIMIT = 6;             // different skills of one hero
+const SPELL_LIMIT = 14;            // spells a hero knows
+const LEVEL_FIRST = 600, LEVEL_STEP = 1.25;   // experience to level 2; each next step × this
+const XP_PER_HP = 0.75;            // experience for a point of health beaten
+const BREATH_GLOW = 8;             // glow for a point of Breath
+const GLOW_DAY = 0.2;              // part of the glow that comes back overnight (all of it in an own castle)
+const GUARD_GROWTH = 0.05;         // neutral guards per week
+const GUARD_WORDS = [[5, 'a few'], [12, 'a handful'], [25, 'a band'], [50, 'a crowd'], [100, 'a throng'], [Infinity, 'a host']];   // up to n
+const PARLEY_RATIO = 3;            // a guard this many times weaker than the hero may talk instead of fight
+const PARLEY_JOIN = 0.4, PARLEY_LEAVE = 0.7;   // which share of such guards joins; up to which share leaves; the rest fights
+const PARLEY_PRICE = 0.5;          // × the price of the creatures that want to join
+const STREAK_MAX = 2;              // a working gives +1 for each week it is lit without a break, at most this
+const DWELLING_WEEKS = 2;          // a dwelling on the map never holds more than so many weeks of growth
+const WALL_GROWTH = 0.15;          // growth of a castle per wall level
+const LAMP_GROWTH = 0.5;           // growth of a castle with the Great Lamp
+const UPGRADE_FEE = 1;             // × the difference of the prices when a stack is upgraded
+const MARKET_RATE = [0, 0.4, 0.5, 0.58, 0.64, 0.7];   // what the market gives of the full worth, by castles held (5+ = the last)
+const LOST_DAYS = 7;               // days without a castle until the mission is lost
+const TAVERN_OFFER = 2;            // heroes who wait in the tavern
+const WATCH_SIGHT = 13;            // tiles a watchtower shows
+const WELL_OIL = 5;                // oil a well gives, once a day for a hero
+
+// ── the Regent (sim/regent.js) ──
+const REGENT_CAPTAINS = 3;         // captains he keeps when the mission does not say
+const REGENT_RETURN = 7;           // days until a beaten captain can be hired again
+const REGENT_EDGE = { guard: 1.35, castle: 1.25, hero: 1.2 };   // how much stronger a captain must be before he starts a fight
+const REGENT_HOME = { peace: 0.6, war: 0.35 };   // the part of his troops that stays in the castle, before and after his first attack day
+const REGENT_FEAR = 1.5;           // an enemy hero this much stronger in sight sends a captain home
+const REGENT_REST = 0.45;          // below this part of what his side could give him a captain goes home for troops
+const REGENT_FORGET = 4;           // days he remembers where a hero was seen
+const REGENT_ACTS = 14;            // moves and visits of one captain in a day at most (a stop for a mistake, not a rule)
