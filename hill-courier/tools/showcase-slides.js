@@ -4,8 +4,7 @@
 // tools/showcase.js and docs/testing.md): the story of the post from the first letter to the lamp. A drive is brought to its moment by
 // the bot with a machine that suits the road and goes on by itself while the picture is taken. The save is set in the page, nothing is
 // a cheat key, so no banner is seen.
-// To add when the roads of regions 4 to 6 are in: the thin ice of the frozen lake (snow-18), the cave of the volcano (volcano-21),
-// SkyDrop in the bed (summit-29); then drop 04-hump and 09-map to stay at ten.
+// The Moon is not in it: it is a secret of the game.
 
 const SETUP = `window.toMoment = async (n, id, at, build, o = {}) => {
   I18N.set('en'); const d = Save.data, all = Progress.list();
@@ -30,12 +29,12 @@ module.exports = {
     screen('01-title', 0, `UI.show('title')`, {}, 2600),
     drive('02-first', 0, 'valley-1', 40, {}),
     screen('03-garage', 3, `Flow.garage('valley-4')`, { length: 4, clearance: 1, wheelF: 2, wheelR: 2, engine: 'diesel', paint: 'orange' }, 1400),
-    drive('04-hump', 2, 'valley-3', 104, { clearance: 3, wheelF: 3, wheelR: 3, paint: 'green' }),
     drive('05-bridge', 4, 'valley-5', 236, { length: 3, paint: 'yellow' }, 500),
     drive('06-race', 9, 'forest-10', 24, { clearance: 3, wheelF: 3, wheelR: 3, paint: 'blue' }),
     drive('07-wall', 12, 'canyon-13', 81, { gear: 'sticky', length: 3, clearance: 2, engine: 'diesel', paint: 'violet' }),
-    drive('08-rocks', 14, 'canyon-15', 120, { engine: 'turbo', gear: 'fast', length: 3, wheelF: 3, wheelR: 3 }),
-    screen('09-map', 13, `for (let i = 1; i < 14; i++) Save.data.seen['map.' + i] = true; Flow.map()`, {}, 1900),
-    screen('10-lamp', 15, `UI.show('ending')`, { length: 3, clearance: 3, wheelF: 3, wheelR: 3 }, 1500)
+    drive('08-lake', 17, 'snow-18', 142, { length: 1, clearance: 2, wheelF: 3, wheelR: 3, gear: 'studs', paint: 'green' }),
+    drive('09-lava', 24, 'volcano-25', 100, { length: 1, clearance: 1, wheelF: 4, wheelR: 1, engineAt: 'rear', engine: 'electric', energy: 'batLight', gear: 'fast', gadget: 'magnet' }),
+    drive('10-skydrop', 28, 'summit-29', 90, { length: 2, clearance: 2, wheelF: 3, wheelR: 3, gear: 'fast', engine: 'diesel', paint: 'yellow' }),
+    screen('11-lamp', 30, `UI.show('ending')`, { length: 3, clearance: 3, wheelF: 3, wheelR: 3 }, 1500)
   ]
 };
