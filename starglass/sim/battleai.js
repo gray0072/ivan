@@ -23,7 +23,7 @@ const BattleAI = (() => {
     for (const e of Battle.alive(B, Battle.other(s.side))) {
       const shoots = e.shots > 0, v = taken(s, mid(Battle.range(B, e, s, shoots ? 'shoot' : 'strike')));
       if (shoots) continue;                                 // a shot reaches everywhere: no place is safer
-      const far = Battle.speed(B, e) + 1, wall = B.castle && s.side === 'def' && B.castle.gate > 0 && !Battle.unit(e).fly;
+      const far = (e.fx.frost ? 0 : Battle.speed(B, e)) + 1, wall = B.castle && s.side === 'def' && B.castle.gate > 0 && !Battle.unit(e).fly;
       for (let h = 0; h < Hex.N; h++) {
         if (wall && h % FIELD_W > BATTLE.wallColumn) continue;
         if (Hex.dist(e.h, h) <= far) m[h] += v;
@@ -57,6 +57,8 @@ const BattleAI = (() => {
     const T = stackWorth(t);
     if (Battle.has(s, 'mark') || Battle.has(s, 'brightMark')) if (!t.fx.mark) x += v * 0.1;
     if (Battle.has(s, 'static') && !t.fx.static && !Battle.has(t, 'halted')) x += T * 0.02;
+    if (Battle.has(s, 'freeze') && !t.fx.frost && !t.shots && !Battle.has(t, 'halted')) x += T * 0.05;
+    if (Battle.has(s, 'dust') && !t.fx.dust) x += T * 0.04;
     if (Battle.has(s, 'blot') && (t.fx.blot || 0) < ABILITIES.blot.max) x += T * 0.02;
     if (Battle.has(s, 'seal') && !t.answered) x += T * 0.03;
     if (Battle.has(s, 'burn')) x += v * ABILITIES.burn.n * (t.fx.burn ? 0.6 : 1.6);

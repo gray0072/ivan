@@ -2,10 +2,10 @@
 
 // Starglass — the picture of the fog (what a side has seen is sim/fog.js): slow painted clouds over the unseen, a cold dusk over what is
 // seen but not in sight. The map ends in the same clouds, not in a straight side. The edge is a smoothed field torn by drifting noise: soft and never along a tile. Used by render/mapview.js.
-//   FogView.set(w, h, seen: Uint8Array 0 unseen · 1 seen · 2 in sight; null: no fog, only the clouds round the map) · FogView.draw(ctx, view, now) · FogView.clear()
+//   FogView.set(w, h, seen: Uint8Array 0 unseen · 1 seen · 2 in sight; null: no fog, only the clouds round the map, l: 1 = the dark under the ice) · FogView.draw(ctx, view, now) · FogView.clear()
 const FogView = (() => {
   const Q = 2;                                   // cells of the field a tile
-  let w = 0, h = 0, F = null, D = null, pic = null, g = null, img = null, area = null, last = -1e9, tex = null, step = 6;
+  let w = 0, h = 0, F = null, D = null, pic = null, g = null, img = null, area = null, last = -1e9, tex = null, step = 6, low = false;
 
   function smooth(a, W, H, r, passes) {
     const t = new Float32Array(a.length), k = 1 / (2 * r + 1);
@@ -15,7 +15,8 @@ const FogView = (() => {
     }
     return a;
   }
-  function set(W, H, seen) {
+  function set(W, H, seen, l) {
+    low = l > 0;
     w = W * Q; h = H * Q; F = new Float32Array(w * h); D = new Float32Array(w * h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const s = seen ? seen[(y >> 1) * W + (x >> 1)] : 2; F[y * w + x] = s ? 0 : 1; D[y * w + x] = s === 2 ? 0 : 1; }
     smooth(F, w, h, 1, 3); smooth(D, w, h, 1, 3); last = -1e9; tex = Paint.tex();
@@ -32,11 +33,12 @@ const FogView = (() => {
       const a = (1 - fu) * (1 - fv), b = fu * (1 - fv), c = (1 - fu) * fv, e = fu * fv;
       const out = Math.max(-x, x - w / Q * TILE, -y, y - h / Q * TILE) / TILE + Math.max(0, S(x * 0.17 + 60, y * 0.17 + 210) + 0.25) * 1.9, rim = out < -1.9 ? 0 : Math.min(1.3, 1 + out * 0.52);      // closed at the border itself, open two tiles inside
       const f = Math.max(rim, F[k] * a + F[k + 1] * b + F[k + w] * c + F[k + w + 1] * e), dim = D[k] * a + D[k + 1] * b + D[k + w] * c + D[k + w + 1] * e;
-      const cloud = ss(0.30, 0.74, f + n1 * 0.13 + n2 * 0.09), shade = ss(0.2, 0.9, dim + n1 * 0.08) * 0.40;
+      const cloud = ss(0.30, 0.74, f + n1 * 0.13 + n2 * 0.09), shade = ss(0.2, 0.9, dim + n1 * 0.08) * (low ? 0.24 : 0.40);
       // clouds: rolls lit from above on a deep violet
       const r = S(x * 0.62 + n2 * 16 - drift * 4, y * 1.0 + n1 * 18), up = S(x * 0.62 + n2 * 16 - drift * 4 + 3, y * 1.0 + n1 * 18 + 8), lit = Math.max(-0.5, Math.min(1, (r - up) * 2.0 + r * 0.55 + 0.1));
       const al = cloud + shade * (1 - cloud); if (al < 0.004) { d[o + 3] = 0; continue; }
       const cr = 58 + lit * 50 + n1 * 8, cg = 60 + lit * 46 + n1 * 6, cb = 104 + lit * 52, q = cloud / al;
+      if (low) { const dr = 14 + lit * 20 + n1 * 5, dg = 17 + lit * 25 + n1 * 6, db = 44 + lit * 40 + n1 * 8; d[o] = 8 + (dr - 8) * q; d[o + 1] = 8 + (dg - 8) * q; d[o + 2] = 30 + (db - 30) * q; d[o + 3] = al * 255; continue; }
       d[o] = 30 + (cr - 30) * q; d[o + 1] = 32 + (cg - 32) * q; d[o + 2] = 78 + (cb - 78) * q; d[o + 3] = al * 255;
     }
     g.putImageData(img, 0, 0);

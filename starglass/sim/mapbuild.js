@@ -12,6 +12,9 @@
 // Result: { id, w, h, layers: [{ t, road, pass, h, fine: { w, h, mat, dist, tone }, roads, rivers, bridges }], strokes }
 //   t terrain number of a tile · road, pass 0/1 (pass: the ground only, without the footprints of things) · h height (tiles)
 //   fine.mat terrain number of a cell · fine.dist distance into a mountain (tiles) · fine.tone 0…255 soot
+// Ground that a deed changes for good (mission.links, sim/links.js): change(build, turns, id) gives the strokes named by `is` another kind and lays
+//   the roads that wait for it ({ k:'road', …, after: 'dam' }). A layer then holds new arrays (the old ones stay as they are), and
+//   build.log has one more entry { [layer]: changed cells, of: the link, was: the layers before }, so the picture can pass from the old ground to the new one (render/ground.js).
 //   phases { eclipse: { t, pass, mat, oil, turned: 1 for each tile that is another kind } } · roads, rivers [{ w, pts: [x, y, halfWidth, …] }] in tiles · bridges [{ x0, y0, x1, y1, w }]
 const MapBuild = (() => {
   const FINE = 4, BLOCKS = TERRAIN_BLOCKS, imul = Math.imul, { floor, min, max, sqrt, ceil, hypot, abs } = Math;   // locals: globals are slow in a vm context
@@ -100,7 +103,7 @@ const MapBuild = (() => {
       });
     } else if (s.k === 'road') {
       const c = curve(s.pts, s.w, seed, 0.5, 0.5);
-      L.roads.push({ w: s.w, pts: c });
+      if (s.after) L.later.push({ after: s.after, w: s.w, pts: c }); else L.roads.push({ w: s.w, pts: c });
     }
   }
 
@@ -193,8 +196,8 @@ const MapBuild = (() => {
     }
   }
 
-  function roadTiles(L, w, h) {
-    for (const r of L.roads) {
+  function roadTiles(L, w, h, roads = L.roads) {
+    for (const r of roads) {
       let from = null;
       for (let i = 0; i < r.pts.length; i += 3) {
         const x = floor(r.pts[i]), y = floor(r.pts[i + 1]);
@@ -210,12 +213,12 @@ const MapBuild = (() => {
   function build(mission) {
     const m = typeof mission === 'string' ? MISSIONS[mission] : mission, w = m.w, h = m.h, layers = [], seed = m.seed || 1;
     const count = m.layers || 1 + max(0, ...m.strokes.map((s) => s.l || 0));
-    const phases = Object.entries(m.phases || {}), names = [...new Set(phases.map(([, r]) => r.of))];
+    const phases = Object.entries(m.phases || {}), names = [...new Set([...phases.map(([, r]) => r.of), ...(m.links || []).flatMap((k) => (k.turn || []).map((t) => t.of))])];
     const things = [...(m.things || []), ...(m.start ? [{ t: 'sign', x: m.start.x, y: m.start.y, l: m.start.l }] : [])];
     for (let l = 0; l < count; l++) {
       const fw = w * FINE, fh = h * FINE, n = fw * fh;
       const base = TERRAIN_IDS.indexOf((l ? m.baseBelow : m.base) || 'snow');
-      const L = { fw, fh, mat: new Uint8Array(n).fill(base), soft: new Uint8Array(n).fill(base), dist: new Float32Array(n), tone: new Uint8Array(n), tag: new Uint8Array(n), mark: 0,
+      const L = { fw, fh, later: [], mat: new Uint8Array(n).fill(base), soft: new Uint8Array(n).fill(BLOCKS[base] ? T_SNOW : base), dist: new Float32Array(n), tone: new Uint8Array(n), tag: new Uint8Array(n), mark: 0,
         t: new Uint8Array(w * h), road: new Uint8Array(w * h), pass: new Uint8Array(w * h), h: new Float32Array(w * h), roads: [], rivers: [], bridges: [] };
       m.strokes.forEach((s, i) => { if ((s.l || 0) === l) { L.mark = names.indexOf(s.is) + 1; paint(L, s, seed + i * 31); } });
       for (const r of L.roads) nearCurve(L, r.pts, { k: 0, add: 1.05 }, (id) => clear(L, id, false));
@@ -226,12 +229,40 @@ const MapBuild = (() => {
       distances(L);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) L.h[y * w + x] = L.dist[(y * FINE + 2) * fw + x * FINE + 2];
       layers.push({ t: L.t, road: L.road, pass: L.pass, h: L.h, fine: { w: fw, h: fh, mat: L.mat, dist: L.dist, tone: L.tone }, roads: L.roads, rivers: L.rivers, bridges: L.bridges,
+        tag: names.length ? L.tag : null, later: L.later,
         ...(phases.length ? { phases: Object.fromEntries(phases.map(([p, r]) => [p, inPhase(L, w, h, r, names.indexOf(r.of) + 1)])) } : null) });
     }
-    return { id: m.id, w, h, seed, layers, strokes: m.strokes, phase: null };
+    return { id: m.id, w, h, seed, layers, strokes: m.strokes, names, phase: null, log: [] };
+  }
+
+  // turns: [{ l, of: name of the strokes, to: kind, from?: only cells of this kind }]; id: the roads that wait for it. In place.
+  function change(b, turns, id) {
+    const { w, h } = b, log = Object.assign([], { of: id, was: b.layers.map((L) => ({ ...L })) });
+    b.layers.forEach((y, l) => {
+      const mine = turns.filter((t) => (t.l || 0) === l), roads = y.later.filter((r) => r.after === id);
+      if (!mine.length && !roads.length) return;
+      const L = { fw: y.fine.w, fh: y.fine.h, mat: y.fine.mat.slice(), dist: new Float32Array(y.fine.mat.length), t: y.t.slice(), road: y.road.slice(), pass: y.pass.slice(), roads: y.roads.concat(roads), bridges: y.bridges.slice() };
+      const cells = [], tiles = new Set();
+      for (const t of mine) {
+        const mark = b.names.indexOf(t.of) + 1, to = TERRAIN_IDS.indexOf(t.to), from = t.from ? TERRAIN_IDS.indexOf(t.from) : -1;
+        for (let i = 0; i < L.mat.length; i++) if (y.tag[i] === mark && L.mat[i] !== to && (from < 0 || L.mat[i] === from)) { L.mat[i] = to; cells.push(i); const x = i % L.fw; tiles.add(floor((i - x) / L.fw / FINE) * w + floor(x / FINE)); }
+      }
+      for (const r of roads) nearCurve(L, r.pts, { k: 0, add: 1 }, (i) => cells.push(i));
+      const V = { fw: L.fw, mat: L.mat, t: new Uint8Array(w * h), pass: new Uint8Array(w * h) };
+      vote(V, w, h);
+      for (const i of tiles) { L.t[i] = V.t[i]; L.pass[i] = L.road[i] ? 1 : V.pass[i]; }
+      roadTiles(L, w, h, roads);
+      distances(L);
+      const high = new Float32Array(w * h);
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) high[j * w + i] = L.dist[(j * FINE + 2) * L.fw + i * FINE + 2];
+      log[l] = cells;
+      Object.assign(y, { t: L.t, road: L.road, pass: L.pass, h: high, fine: { ...y.fine, mat: L.mat, dist: L.dist }, roads: L.roads, bridges: L.bridges, later: y.later.filter((r) => r.after !== id) });
+    });
+    b.log.push(log);
+    return b;
   }
   // the fine ground of a layer as it is in a phase (render/ground.js, the checks)
   const fineIn = (L, phase) => (L.phases && L.phases[phase] ? { ...L.fine, mat: L.phases[phase].mat } : L.fine);
 
-  return { build, fineIn, FINE, fbm, vnoise };
+  return { build, change, fineIn, FINE, fbm, vnoise };
 })();

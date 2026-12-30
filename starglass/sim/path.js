@@ -47,10 +47,9 @@ const Path = (() => {
   }
   // the tiles guards watch, without the guards who let this hero by
   function watched(hero, L) {
-    if (!hero.passes || !hero.passes.length) return L.zone;
     const free = new Set();
-    for (const id of hero.passes) for (let k = 1; World.thing(k); k++) if (World.thing(k).id === id) free.add(k);
-    return L.zone.map((k) => (free.has(k) ? 0 : k));
+    for (let k = 1; World.thing(k); k++) if (World.rule(World.thing(k)).zone && World.lets(World.thing(k), hero)) free.add(k);
+    return free.size ? L.zone.map((k) => (free.has(k) ? 0 : k)) : L.zone;
   }
   function others(hero, W) {
     const body = new Set();

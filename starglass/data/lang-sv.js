@@ -1200,5 +1200,9 @@ const TEXT_SV = {
   "A grove nobody has seen yet": "En lund som ingen har sett än",
   "The Rootfolk keep their doors shut.": "Rotfolket håller sina dörrar stängda.",
   "grows back in {n} day|grows back in {n} days": "växer upp om {n} dag|växer upp om {n} dagar",   // context: a grove
+  "Frozen to the ground until the end of round {n}.": "Fastfrusen i marken till slutet av runda {n}.",
+  "−{n} % next blow": "−{n} % på nästa slag",
+  "Frozen to the ground": "Fastfrusen i marken",
+  "A new reflection": "En ny spegelbild",
   "your watch stands here": "din vakt står här"   // context: a grove
 };

@@ -95,6 +95,12 @@ has been seen. Way in: portals (blue rings) and the castle's Ice Well.
 
 Two banks, three bridges and one opinion: it freezes only in the eclipse. South of it the trade road with the villages Upper Sock and Lower Sock and three toll houses nobody remembers building; north of it three bowls of wild hills with the workings. Kettle Landing lies in the western bend, Paywater, where the Regent counts, in the eastern one. Striped ice posts tell when the river turns; Yrsa Vane, the river warden, joins whoever reads two of them for her. In the corner by Lower Sock hangs a bell that waits to be asked politely.
 
+## The two sides of the ice (mission 4)
+
+Above, Vesper's people hold Underlight in the south-west; the Regent holds Sealwax in the north-east and Countersign on an island in the lake called the Blank, which the ice does not reach. Between them stand the Comb and the Long Tooth, the pass of the Shut Door and the Paper Gate, where papers are checked. Below, under the same hills, lie the Cellar, Moth Row, the Blue Vault, the Cathedral of Roots, the Drowned Street with its bell and its lamp posts, the Dry Gutter behind the Old Dam, the Wax Cellars, the Reading Room, the Cold Store and the Long Pantry. A ring in the ice takes three oil a passage; the Ice Well of a castle leads down too.
+
+The Echofolk grow up: Hollow Moth to Choir Moth, Ice Angler to Deep Angler, Mirror Stag to Second Stag. The relic of the mission is The Lamp That Answers. In the Reading Room a page lies in the ice, the first one of Regent Mor's day book: he measured the mainspring of the sky, and nobody else knows the figure.
+
 ## Missions
 
 | # | Name | Map | New thing | His castles | The turn in the middle |

@@ -140,9 +140,12 @@ const Paint = (() => {
     const L = build.layers[l], cell = PAINT_PX / MapBuild.FINE;
     let P = patch(L.fine, cell, X, Y, W, H), below = 0;
     if (P.rock || patch(L.fine, cell, X, Y + H, W, 96).rock) { below = 112; P = patch(L.fine, cell, X, Y, W, H + below); }
+    // the Underside: other matter (render/paintbelow.js), and the ground of the layer above, seen by the light it lets through
+    const low = l > 0, PB = low ? PaintBelow : null, Q = low ? PB.Q : null, T = low ? { F, R, B, C } : null, U = low ? patch(build.layers[l - 1].fine, cell, X, Y, W, H + below) : null;
+    const above = (k) => { const i = U.kinds.indexOf(k); return i < 0 ? null : U.f[i]; }, uw = low && above(T_WATER), ui = low && above(T_ICE), ut = low && above(T_THICKET), um = low && above(T_MOUNTAIN);
     // one pixel more on each side for the slopes; more below, for the mountains that rise into the region
     const w = W + 2, h = H + below + 2, n = w * h, ox = X - 1, oy = Y - 1;
-    const Z = new Float32Array(n), RISEN = below ? new Float32Array(n) : null, col = new Float32Array(n * 3), dim = new Float32Array(n), lift = below ? new Float32Array(n) : null;
+    const Z = new Float32Array(n), RISEN = below ? new Float32Array(n) : null, col = new Float32Array(n * 3), dim = new Float32Array(n), own = low ? new Float32Array(n * 3) : null, lift = below ? new Float32Array(n) : null;
     const road = roadField(L.roads, ox, oy, w, h);
     const K = P.kinds, nk = K.length, f = P.f, wt = new Float32Array(nk), iw = K.indexOf(T_WATER), ii = K.indexOf(T_ICE), im = K.indexOf(T_MOUNTAIN);
     const pw = P.w, inv = 1 / cell;
@@ -164,11 +167,18 @@ const Paint = (() => {
         for (let k = 0; k < nk; k++) { let a = rd(f[k], q, pw, c00, c10, c01, c11); if (a > 0.004) a += PUSH[K[k]] * (b * 0.09 + n3 * 0.16); else a = 0; wt[k] = a; if (a > top) top = a; }
         let sum = 0;
         for (let k = 0; k < nk; k++) { const a = wt[k] - top + 0.42; wt[k] = a > 0 ? a * a : 0; sum += wt[k]; }
-        let r = 0, g = 0, bl = 0, z = n2 * 7 + n1 * 5, sh = 0, up = 0;
+        let r = 0, g = 0, bl = 0, z = n2 * 7 + n1 * 5, sh = 0, up = 0, er = 0, eg = 0, eb = 0;
         const rawW = iw < 0 ? 0 : rd(f[iw], q, pw, c00, c10, c01, c11), rawI = ii < 0 ? 0 : rd(f[ii], q, pw, c00, c10, c01, c11), wet = rawW + rawI;
         for (let k = 0; k < nk; k++) {
           const a = wt[k] / sum; if (!a) continue;
           const t = K[k], m = MID[t];
+          if (low) {
+            let D = 0;
+            if (t === T_MOUNTAIN) { const mu = max(0, min(pw - 1.01, (x + n1 * 15 + n3 * 2.5) * inv - P.x0 - 0.5)), mv = max(0, min(P.h - 1.01, (y + n2 * 15 + n4 * 2.5) * inv - P.y0 - 0.5)), mi = floor(mu), mj = floor(mv), mx = mu - mi, my = mv - mj; D = rd(P.dist, mj * pw + mi, pw, (1 - mx) * (1 - my), mx * (1 - my), (1 - mx) * my, mx * my); }
+            PB.kind(t, x, y, n1, n2, n3, n4, b, b2, D, t === T_WATER ? rawW : rawI, S, T);
+            r += Q[0] * a; g += Q[1] * a; bl += Q[2] * a; z += Q[3] * a; sh += Q[4] * a; er += Q[5] * a; eg += Q[6] * a; eb += Q[7] * a; if (Q[8]) up = Q[8] * min(1, a * 1.15);
+            continue;
+          }
           let cr = m[0], cg = m[1], cb = m[2], dz = 0;
           if (t === T_SNOW) {
             const drift = S(R, x * 0.62 + y * 0.34, y * 1.02 - x * 0.36), far = S(F, x * 0.13 + 77, y * 0.12);
@@ -219,6 +229,10 @@ const Paint = (() => {
           const foot = ss(0.16, 0, abs(wet - 0.36 + n4 * 0.05)) * 0.12; sh -= foot;
           if (rawI > 0.05) { const rim = ss(0.05, 0, abs(wet - 0.6 + n3 * 0.07)) * 0.4 * ss(-0.3, 0.2, n2 + n4); r += (222 - r) * rim; g += (232 - g) * rim; bl += (244 - bl) * rim; }
         }
+        if (low) {
+          PB.ceiling(x, y, n1, n2, n3, n4, (uw ? rd(uw, q, pw, c00, c10, c01, c11) : 0) + (ui ? rd(ui, q, pw, c00, c10, c01, c11) * 0.7 : 0), ut ? rd(ut, q, pw, c00, c10, c01, c11) : 0, um ? rd(um, q, pw, c00, c10, c01, c11) : 0, im < 0 ? 0 : min(1, rd(f[im], q, pw, c00, c10, c01, c11)), S, T);
+          er += Q[5]; eg += Q[6]; eb += Q[7]; sh += Q[4];
+        }
         // the shadow a mountain throws to the lower right
         if (P.rock) {
           const su = max(0, min(pw - 2, round(u - 4))), sv = max(0, min(P.h - 2, round(v - 3)));
@@ -228,13 +242,15 @@ const Paint = (() => {
           const d = road[o] + n3 * 6 + n1 * 3 + b * 1.2;
           if (d < 12) {
             const rw = ss(5, -5, d) * (wet > 0.5 ? 0 : 1), bank = ss(9, 4, d) * ss(-2, 3, d) * (wet > 0.4 ? 0 : 1), rut = ss(2.6, 0, abs(road[o] + 6 + n4 * 3)) * ss(-0.2, 0.35, n2 + n4 * 0.7);
-            r += (146 + b2 * 16 + b * 8 + n4 * 12 - r) * rw * 0.8; g += (126 + b2 * 13 + b * 7 + n4 * 11 - g) * rw * 0.8; bl += (132 + b2 * 9 + b * 6 + n4 * 10 - bl) * rw * 0.8;
+            const kr = low ? 112 : 146, kg = low ? 100 : 126, kb = low ? 128 : 132;
+            r += (kr + b2 * 16 + b * 8 + n4 * 12 - r) * rw * 0.8; g += (kg + b2 * 13 + b * 7 + n4 * 11 - g) * rw * 0.8; bl += (kb + b2 * 9 + b * 6 + n4 * 10 - bl) * rw * 0.8;
             z += bank * 0.9 - rw * 1.7 - rut * rw * 1; sh -= rut * rw * 0.07; up *= 1 - rw;
           }
         }
         // soot on the Regent's land: greyer, darker, no warmth
         const so = rd(P.tone, q, pw, c00, c10, c01, c11);
         if (so > 0.01) { const y1 = (r * 0.3 + g * 0.55 + bl * 0.15) * 0.70, e = so * (0.8 + n1 * 0.12); r += (y1 * 0.99 - r) * e; g += (y1 * 0.97 - g) * e; bl += (y1 * 1.12 + 5 - bl) * e; }
+        if (low) { own[o * 3] = er; own[o * 3 + 1] = eg; own[o * 3 + 2] = eb; }
         const c = o * 3; col[c] = r; col[c + 1] = g; col[c + 2] = bl; Z[o] = z + up; dim[o] = sh; if (below) { lift[o] = up; RISEN[o] = im < 0 ? 0 : min(1, up / 16); }
       }
       work += w; if (work > 5000) { work = 0; yield; }
@@ -250,12 +266,17 @@ const Paint = (() => {
         const len = 1 / sqrt(zx * zx + zy * zy + 1), nz = len;
         let s = (-zx * LX - zy * LY + LZ) * len - LZ + dim[o];
         let r = col[o * 3], g = col[o * 3 + 1], b = col[o * 3 + 2];
-        if (hill > 0.05) {                         // snow lies where the rock is not steep, thicker high up
+        if (low) {                                 // a dim cold light on the slopes, then what shines by itself
+          if (hill > 0.05) { const wall = ss(0.75, 0.3, nz) * hill, n = S(B, (X + i) * 1.3, (Y + j) * 0.35); r += (64 + n * 20 - r) * wall * 0.6; g += (100 + n * 26 - g) * wall * 0.6; b += (164 + n * 30 - b) * wall * 0.6; }
+          if (s > 0) { const e = min(1, s * 1.7); r += (150 - r) * e * 0.42; g += (172 - g) * e * 0.44; b += (226 - b) * e * 0.46; }
+          else { const e = min(1, -s * 1.6); r += (r * 0.3 + 5 - r) * e; g += (g * 0.32 + 6 - g) * e; b += (b * 0.44 + 16 - b) * e; }
+          const q = 1 + max(-0.6, min(0.5, s * 1.4)); r += own[o * 3] * q; g += own[o * 3 + 1] * q; b += own[o * 3 + 2] * q;
+        } else if (hill > 0.05) {                         // snow lies where the rock is not steep, thicker high up
           const x = X + i, y = Y + j, n = S(F, x * 1.1, y * 1.2) * 0.12 + S(B, x * 0.9, y * 0.9) * 0.07;
           const sn = ss(0.60, 0.80, nz + up * 0.0016 + n + s * 0.3) * hill;
           r += (196 - r) * sn; g += (201 - g) * sn; b += (230 - b) * sn; s += (1 - sn) * hill * -0.05;
         }
-        if (s > 0) { const e = min(1, s * 1.75); r += (250 - r) * e * 0.62; g += (238 - g) * e * 0.60; b += (232 - b) * e * 0.55; }
+        if (low) { /* done above */ } else if (s > 0) { const e = min(1, s * 1.75); r += (250 - r) * e * 0.62; g += (238 - g) * e * 0.60; b += (232 - b) * e * 0.55; }
         else { const e = min(1, -s * 1.5); r += (r * 0.34 + 10 - r) * e; g += (g * 0.36 + 10 - g) * e; b += (b * 0.52 + 26 - b) * e; }
         const to = max(0, sy);
         for (let k = to; k < top; k++) { const p = (k * W + i - 1) * 4; out[p] = r; out[p + 1] = g; out[p + 2] = b; out[p + 3] = 255; }
@@ -269,10 +290,10 @@ const Paint = (() => {
   // the whole map small, one pixel a fine cell: the mini-map and what shows while a chunk is being painted
   function overview(build, l) {
     init();
-    const f = build.layers[l].fine, out = new Uint8ClampedArray(f.w * f.h * 4), map = TERRAIN_IDS.map((id) => TERRAIN[id].map);
+    const f = build.layers[l].fine, out = new Uint8ClampedArray(f.w * f.h * 4), low = l > 0, map = low ? PaintBelow.MAP : TERRAIN_IDS.map((id) => TERRAIN[id].map), up = low ? build.layers[l - 1].fine.mat : null;
     for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
       const i = y * f.w + x, c = map[f.mat[i]], d = f.dist[i], lee = d - f.dist[max(0, y - 2) * f.w + max(0, x - 2)];
-      const k = 1 + S(F, x * 3.1, y * 3.3) * 0.09 + max(-0.35, min(0.5, lee * 0.5)), so = f.tone[i] / 255 * 0.6, g = (c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15) * 0.82;
+      const wet = up && (up[i] === T_WATER || up[i] === T_ICE) ? 0.34 : 0, k = 1 + S(F, x * 3.1, y * 3.3) * 0.09 + (low ? wet * (f.mat[i] === T_MOUNTAIN ? 0.6 : 1) : max(-0.35, min(0.5, lee * 0.5))), so = f.tone[i] / 255 * 0.6, g = (c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15) * 0.82;
       out[i * 4] = (c[0] + (g - c[0]) * so) * k; out[i * 4 + 1] = (c[1] + (g * 0.97 - c[1]) * so) * k; out[i * 4 + 2] = (c[2] + (g * 1.14 - c[2]) * so) * k; out[i * 4 + 3] = 255;
     }
     for (const r of build.layers[l].roads) for (let i = 0; i < r.pts.length; i += 3) {

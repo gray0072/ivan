@@ -15,7 +15,7 @@ const root = path.resolve(__dirname, '../..');
 // what may read the same as in English
 const SAME = { ru: ['Starglass', 'Esc', 'E', 'H, C'], sv: null };      // sv: many short words are the same, SAME_SV says how long at most
 const SAME_SV = 12;
-const WAITS = { 'sim/wayside.js': 'm2', 'sim/thaw.js': 'm2' };       // files whose texts a player meets from this mission on
+const WAITS = { 'sim/wayside.js': 'm2', 'sim/thaw.js': 'm2', 'sim/gates.js': 'm4', 'sim/links.js': 'm4', 'sim/regent-below.js': 'm4', 'data/units-echofolk.js': 'm4', 'data/artifacts-m4.js': 'm4', 'data/below.js': 'm4' };       // files whose texts a player meets from this mission on
 const LATIN_RU = /^(Starglass|Esc|E|H, C)$/;
 
 // the first argument of every tr( and trIn( in a file: its string literals, but not those something is compared with
@@ -57,16 +57,18 @@ const DATA = `(() => {
 })()`;
 
 module.exports = { name: 'lang', run() {
-  const need = new Map(), later = new Map(), words = (s) => /[A-Za-z]/.test(s.replace(/\{\w+\}/g, '')), waits = (f) => WAITS[f] && !ctxReleased.has(WAITS[f]), add = (s, where) => { if (s && s !== 'you' && !need.has(s)) (waits(where) ? later : need).set(s, where); };
+  const need = new Map(), later = new Map(), words = (s) => /[A-Za-z]/.test(s.replace(/\{\w+\}/g, '')), waits = (f) => WAITS[f] && !ctxReleased.has(WAITS[f]), add = (s, where) => { if (s && s !== 'you' && !need.has(s)) (waits(where) || early.has(s.replace(/ \[\w+\]$/, '')) ? later : need).set(s, where); };
   let ctxReleased = new Set();
+  const early = new Set();      // what the data files of a mission not released yet say
   // the windows, with a tr that writes down what it is asked for (the English text or the entry of a place)
   const ctx = probe.load('var asked = new Set(); { const t0 = tr; tr = (s, p) => { if (s) asked.add(String(s)); return t0(s, p); }; trIn = (place, s, p) => { if (place === "many") asked.add(s + " [many]"); else tr(s, p); return t0(s, p); }; }');
   probe.states(ctx);
+  ctxReleased = new Set(ctx.run('[...RELEASED]'));
+  for (const f in WAITS) if (f.startsWith('data/') && waits(f)) for (const m of fs.readFileSync(path.join(root, f), 'utf8').replace(/(^|\s)\/\/.*$/gm, '').matchAll(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"/g)) { const s = vm.runInNewContext(m[0]); if (/[A-Z ]/.test(s)) early.add(s); }
   // a text already put together from other texts comes back through tr nowhere: what is asked for is a key
   for (const s of ctx.run('[...asked]')) add(s, 'a window');
   for (const s of ctx.run(DATA)) add(s, 'data/');
   for (const s of ctx.run('Object.values(OBJECT_RULES).map((o) => o.name)')) if (!need.has(s)) later.set(s, 'data/objectrules.js');
-  ctxReleased = new Set(ctx.run('[...RELEASED]'));
   for (const dir of ['sim', 'sim/spells', 'ui', 'render', '.']) for (const f of fs.readdirSync(path.join(root, dir))) {
     if (!f.endsWith('.js') || f === 'constants.js') continue;
     const src = fs.readFileSync(path.join(root, dir, f), 'utf8'), at = (dir === '.' ? '' : dir + '/') + f, str = "'((?:\\\\.|[^'\\\\])*)'", un = (s) => vm.runInNewContext("'" + s + "'");

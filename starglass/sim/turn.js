@@ -19,6 +19,7 @@ const Turn = {
     Treaty.start();
     this.people(M, carry);
     Wayside.start(M);
+    Links.start(); Gates.morning();
     for (const c of G.castles) if (c.built.tavern) this.freshTavern(c);
     for (const h of G.heroes) Heroes.morning(h, true);
     Fog.touch();
@@ -43,7 +44,7 @@ const Turn = {
         return;
       }
       const o = { id, t, x, y, l };
-      for (const k of ['res', 'n', 'size', 'artifact', 'unit', 'spell', 'offers', 'text', 'army', 'owner', 'variant', 'give', 'keeper', 'people', 'name', 'look', 'state', 'pact', 'to', 'quest', 'hero', 'need', 'river']) if (d[k] !== undefined) o[k] = deepCopy(d[k]);
+      for (const k of ['res', 'n', 'size', 'artifact', 'unit', 'spell', 'offers', 'text', 'army', 'owner', 'variant', 'give', 'keeper', 'people', 'name', 'look', 'state', 'pact', 'to', 'quest', 'hero', 'need', 'river', 'phase', 'truth']) if (d[k] !== undefined) o[k] = deepCopy(d[k]);
       if (d.guard) o.guard = d.guard.map((s) => { const [u, n] = Array.isArray(s) ? s : [s.u, s.n], f = Math.max(1, n * D.guards); return { u: this.creature(u), n: Math.round(f), f }; });
       if (t === 'pile' && !o.n) { const [a, b] = RES[o.res].pile; o.n = Math.round(lerp(a, b, roll) / (o.res === 'gold' ? 50 : 1)) * (o.res === 'gold' ? 50 : 1); }
       if (t === 'chest' && o.size === undefined) o.size = roll < 0.5 ? 0 : roll < 0.85 ? 1 : 2;
@@ -104,6 +105,7 @@ const Turn = {
     for (const c of G.castles) c.builtToday = false;
     for (const h of G.heroes) Heroes.morning(h);
     Thaw.morning();
+    Gates.morning();
     Fog.touch();
     Treaty.morning();
     Quests.morning();

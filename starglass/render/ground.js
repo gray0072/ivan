@@ -8,15 +8,18 @@
 // Ground that hangs on the sky (build.phase, set by World.turn): the chunks it touches are kept in each kind they were seen in. When the
 // phase changes the old picture stays until every chunk in sight is painted anew; then one soft mask over all of them lets the ice grow
 // from the banks, or the water open from the middle, in FREEZE_MS.
+// The same passes the picture on when a link has changed the ground for good (MapBuild.change, sim/links.js): the state on the screen is
+// phase + '~' + the number of changes, each state keeps its own build, plants and overview. The lower layer is planted by render/paintbelow.js.
 const Ground = (() => {
   let build = null, layer = 0, things = [], chunks = new Map(), queue = [], job = null, small = null, scale = 1, plants = null, sprites = new Map(), tick = 0, nx = 0, ny = 0;
-  let shown = '', fade = null, vary = new Set(), kinds = {};     // the phase on the screen, the change under way, chunks that change, builds and overviews by phase
+  let shown = '', fade = null, vary = new Set(), touched = [], kinds = {};     // the state on the screen, the change under way, chunks a phase or the nth change paints anew, builds, plants and overviews by state
   const stats = { chunks: 0, ms: 0, worst: 0, slice: 0 };
   const G2 = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
   // ---- what stands where ----
-  function matAt(x, y) { const f = build.layers[layer].fine, i = Math.floor(x * MapBuild.FINE), j = Math.floor(y * MapBuild.FINE); return i < 0 || j < 0 || i >= f.w || j >= f.h ? -1 : f.mat[j * f.w + i]; }
-  function toneAt(x, y) { const f = build.layers[layer].fine, i = Math.max(0, Math.min(f.w - 1, Math.floor(x * MapBuild.FINE))), j = Math.max(0, Math.min(f.h - 1, Math.floor(y * MapBuild.FINE))); return f.tone[j * f.w + i] / 255; }
+  let soil = null;                               // the ground plants stand on: that of the state being painted, without the ice of a phase
+  function matAt(x, y) { const f = soil.fine, i = Math.floor(x * MapBuild.FINE), j = Math.floor(y * MapBuild.FINE); return i < 0 || j < 0 || i >= f.w || j >= f.h ? -1 : f.mat[j * f.w + i]; }
+  function toneAt(x, y) { const f = soil.fine, i = Math.max(0, Math.min(f.w - 1, Math.floor(x * MapBuild.FINE))), j = Math.max(0, Math.min(f.h - 1, Math.floor(y * MapBuild.FINE))); return f.tone[j * f.w + i] / 255; }
 
   // the points of a lattice turned by `turn`, jittered, over the map: f(x, y, r1, r2, r3) in tiles
   function scatter(step, turn, salt, f) {
@@ -29,7 +32,7 @@ const Ground = (() => {
   }
 
   function plant() {
-    const list = [], L = build.layers[layer], roads = L.roads, near = new Uint8Array(build.w * build.h);
+    const list = [], L = soil, roads = L.roads, near = new Uint8Array(build.w * build.h);
     for (const r of roads) for (let i = 0; i < r.pts.length; i += 3) for (let a = 0; a < 6; a++) { const x = Math.floor(r.pts[i] + Math.cos(a * 1.05) * 0.75), y = Math.floor(r.pts[i + 1] + Math.sin(a * 1.05) * 0.75); if (x >= 0 && y >= 0 && x < build.w && y < build.h) near[y * build.w + x] = 1; }
     // a thing keeps the place it is drawn on, and a little in front, free
     const boxes = things.map((o) => { const s = OBJECTS[o.t].size; return [o.x + 0.5 - s[0] / 2 - 0.2, o.y + 0.9 - s[1] * 0.8, o.x + 0.5 + s[0] / 2 + 0.2, o.y + 1.5]; });
@@ -37,6 +40,8 @@ const Ground = (() => {
     const onRoad = (x, y) => { const i = Math.floor(x), j = Math.floor(y); return i >= 0 && j >= 0 && i < build.w && j < build.h && near[j * build.w + i]; };
     const add = (kind, x, y, r, s, flip) => list.push({ kind, v: Math.floor(r * 1e4) % SceneryArt.KINDS[kind][0], x: x * TILE, y: y * TILE, s, flip });
     const wall = (x, y) => { const m = matAt(x, y); return m === T_THICKET || m === -1; };
+    if (layer) PaintBelow.plant({ scatter, matAt, toneAt, free, onRoad, add, w: build.w, h: build.h });
+    else {
     scatter(0.66, 0.31, 501, (x, y, a, b, c) => {
       const inX = Math.max(0.05, Math.min(build.w - 0.05, x)), inY = Math.max(0.05, Math.min(build.h - 0.05, y)), m = matAt(inX, inY);
       if (m !== T_THICKET || !free(x, y) || onRoad(x, y)) return;
@@ -55,6 +60,7 @@ const Ground = (() => {
     });
     // stones that fell from the mountains, along their feet
     scatter(0.8, 0.77, 701, (x, y, a, b, c) => { const m = matAt(x, y); if (m === T_MOUNTAIN || m === T_WATER || m === T_ICE || m === T_THICKET || m === -1 || a > 0.4 || !free(x, y) || onRoad(x, y)) return; if (matAt(x, y - 0.7) === T_MOUNTAIN || matAt(x - 0.7, y) === T_MOUNTAIN || matAt(x + 0.7, y) === T_MOUNTAIN) add('rock', x, y, c, 0.45 + b * 0.75, b < 0.5); });
+    }
     list.sort((p, q) => p.y - q.y);
     // buckets by chunk, for painting and for what stands in front of a hero
     const cells = new Map();
@@ -87,6 +93,7 @@ const Ground = (() => {
       const u = (i + hash2(i, j, 31)) * step, v = (j + hash2(i, j, 32)) * step, x = u * c - v * s, y = u * s + v * c;
       if (x < X - m || y < Y - m || x > X + S + m || y > Y + S + m) continue;
       const t = matAt(x / TILE, y / TILE), a = hash2(i, j, 33), b = hash2(i, j, 34), so = toneAt(x / TILE, y / TILE);
+      if (layer) { PaintBelow.stroke(g, t, x, y, a, b, i, j); if (!(++n & 127)) yield; continue; }
       if (t === T_HEATH || t === T_BOG || (t === T_WOOD && a < 0.3) || (t === T_SNOW && a < 0.05 && Paint.noise(x * 0.5 + 60, y * 0.5) > 0.22)) {
         if (a > 0.6 || (t === T_BOG && a > 0.45)) continue;
         const tall = t === T_BOG ? 7 + b * 8 : 3 + b * 4.5, col = mix(t === T_BOG ? [156, 130, 92] : b < 0.4 ? [166, 146, 92] : [86, 106, 92], [104, 102, 122], so * 0.8);
@@ -102,26 +109,39 @@ const Ground = (() => {
   // ---- painting ----
   function* paintChunk(cx, cy, rs, ph) {
     const S = CHUNK + 2 * CHUNK_PAD, X = cx * CHUNK - CHUNK_PAD, Y = cy * CHUNK - CHUNK_PAD;
-    const px = yield* Paint.region(kind(ph).build, layer, X, Y, S, S);
+    const K = kind(ph), P = kind(ph.replace(/^[^~]*/, '')), px = yield* Paint.region(K.build, layer, X, Y, S, S);
     const raw = G2(S, S); raw.getContext('2d').putImageData(new ImageData(px, S, S), 0, 0);
     const c = rs === 1 ? raw : G2(Math.round(S * rs), Math.round(S * rs)), g = c.getContext('2d');
     if (c !== raw) { g.imageSmoothingQuality = 'high'; g.drawImage(raw, 0, 0, c.width, c.height); }
     yield;
     g.setTransform(rs, 0, 0, rs, -X * rs, -Y * rs);
-    yield* small1(g, X, Y, S);
-    for (const b of build.layers[layer].bridges) if (Math.max(b.x0, b.x1) * TILE > X - 60 && Math.min(b.x0, b.x1) * TILE < X + S + 60 && Math.max(b.y0, b.y1) * TILE > Y - 60 && Math.min(b.y0, b.y1) * TILE < Y + S + 60) drawBridge(g, b.x0 * TILE, b.y0 * TILE, b.x1 * TILE, b.y1 * TILE, 30);
-    const list = plants.cells.get(cy * 4096 + cx) || [];
+    const G1 = small1(g, X, Y, S); soil = P.build.layers[layer]; while (!G1.next().done) { yield; soil = P.build.layers[layer]; }
+    for (const b of K.build.layers[layer].bridges) if (Math.max(b.x0, b.x1) * TILE > X - 60 && Math.min(b.x0, b.x1) * TILE < X + S + 60 && Math.max(b.y0, b.y1) * TILE > Y - 60 && Math.min(b.y0, b.y1) * TILE < Y + S + 60) drawBridge(g, b.x0 * TILE, b.y0 * TILE, b.x1 * TILE, b.y1 * TILE, 30);
+    const plants = P.plants || (P.plants = planted(P)), list = plants.cells.get(cy * 4096 + cx) || [];
     let n = 0, made = sprites.size; for (const i of list) { put(g, plants.list[i]); if (sprites.size !== made || !(++n & 15)) { made = sprites.size; yield; } }
     return c;
   }
 
   const key = (cx, cy) => cy * 4096 + cx;
-  // ---- the phases of the ground ----
-  const phaseNow = () => (build.phase && build.layers[layer].phases && build.layers[layer].phases[build.phase] ? build.phase : '');
-  const keyIn = (cx, cy, ph) => key(cx, cy) + (ph && vary.has(key(cx, cy)) ? '|' + ph : '');
-  function kind(ph) {
-    if (!kinds[ph]) kinds[ph] = { build: ph ? { ...build, layers: build.layers.map((L) => ({ ...L, fine: MapBuild.fineIn(L, ph) })) } : build, small: null };
-    return kinds[ph];
+  // ---- the states of the ground: 'phase~changes' ----
+  const rev = () => (build.log || []).length, split = (st) => { const i = st.indexOf('~'); return i < 0 ? [st, 0] : [st.slice(0, i), +st.slice(i + 1)]; };
+  const phaseNow = () => (build.phase && build.layers[layer].phases && build.layers[layer].phases[build.phase] ? build.phase : '') + (rev() ? '~' + rev() : '');
+  function keyIn(cx, cy, st) { const k = key(cx, cy), [ph, n] = split(st); let r = n; while (r && !(touched[r] && touched[r].has(k))) r--; return k + (ph && vary.has(k) ? '|' + ph : '') + (r ? '~' + r : ''); }
+  const differs = (cx, cy, a, b) => a !== b && keyIn(cx, cy, a) !== keyIn(cx, cy, b);
+  // the ground before a change stays in build.log (MapBuild.change)
+  function kind(st) {
+    if (!kinds[st]) { const [ph, n] = split(st); kinds[st] = { build: { ...build, layers: (n < rev() ? build.log[n].was : build.layers).map((L) => ({ ...L, fine: ph ? MapBuild.fineIn(L, ph) : L.fine })) }, small: null, plants: null }; if (ph) kind(st.slice(ph.length)); }
+    return kinds[st];
+  }
+  function planted(K) { soil = K.build.layers[layer]; return plant(); }
+  const plantsNow = () => { const K = kind(shown.replace(/^[^~]*/, '')); return K.plants || (K.plants = planted(K)); };
+  // the chunks the changes of links have touched; below also those whose light from above has changed
+  function findTouched() {
+    const f = build.layers[layer].fine, per = CHUNK / TILE * MapBuild.FINE;
+    for (let r = touched.length || 1; r <= rev(); r++) {
+      const set = new Set(), mark = (cells, edge) => { for (const i of cells || []) { const x = i % f.w, y = (i - x) / f.w; for (const a of [-edge, edge]) for (const b of [-edge, edge]) { const cx = Math.floor((x + a) / per), cy = Math.floor((y + b) / per); if (cx >= 0 && cy >= 0 && cx < nx && cy < ny) set.add(key(cx, cy)); } } };
+      mark(build.log[r - 1][layer], 14); if (layer) mark(build.log[r - 1][layer - 1], 10); touched[r] = set;
+    }
   }
   function overview(ph) {
     const k = kind(ph);
@@ -140,12 +160,13 @@ const Ground = (() => {
   }
   // the order in which the cells turn, 0…1: by the way from the bank, with a ragged edge
   function startFade(to) {
-    const f = build.layers[layer].fine, a = kind(shown).build.layers[layer].fine.mat, b = kind(to).build.layers[layer].fine.mat, n = f.w * f.h, d = new Float32Array(n), ice = !!to;
+    const f = build.layers[layer].fine, a = kind(shown).build.layers[layer].fine.mat, b = kind(to).build.layers[layer].fine.mat, n = f.w * f.h, d = new Float32Array(n), link = split(shown)[1] !== split(to)[1], ice = link || !!to;
     for (let i = 0; i < n; i++) d[i] = a[i] === b[i] ? 0 : 99;
     for (let i = 0; i < n; i++) if (d[i]) { if (i % f.w) d[i] = Math.min(d[i], d[i - 1] + 1); if (i >= f.w) d[i] = Math.min(d[i], d[i - f.w] + 1); }
     for (let i = n - 1; i >= 0; i--) if (d[i]) { if (i % f.w < f.w - 1) d[i] = Math.min(d[i], d[i + 1] + 1); if (i < n - f.w) d[i] = Math.min(d[i], d[i + f.w] + 1); }
-    for (let i = 0; i < n; i++) { const far = Math.min(1, d[i] / 9), rag = 0.5 + 0.5 * Paint.noise((i % f.w) * 5, Math.floor(i / f.w) * 5); d[i] = d[i] ? (ice ? far : 1 - far) * 0.68 + clamp(rag, 0, 1) * 0.32 : ice ? 0 : 0.5; }
-    const mask = G2(f.w, f.h); fade = { to, t0: performance.now(), order: d, mask, g: mask.getContext('2d'), pic: null, tmp: G2(8, 8) }; fade.pic = fade.g.createImageData(f.w, f.h);
+    let wide = 9; if (link) for (let i = 0; i < n; i++) wide = Math.max(wide, d[i]);
+    for (let i = 0; i < n; i++) { const far = Math.min(1, d[i] / wide), rag = 0.5 + 0.5 * Paint.noise((i % f.w) * 5, Math.floor(i / f.w) * 5); d[i] = d[i] ? (ice ? far : 1 - far) * 0.68 + clamp(rag, 0, 1) * 0.32 : ice ? 0 : 0.5; }
+    const mask = G2(f.w, f.h); fade = { to, ms: link ? LINK_MS : FREEZE_MS, t0: performance.now(), order: d, mask, g: mask.getContext('2d'), pic: null, tmp: G2(8, 8) }; fade.pic = fade.g.createImageData(f.w, f.h);
   }
   function fadeMask(p) {
     const e = p * 1.25, D = fade.order, px = fade.pic.data;
@@ -160,11 +181,12 @@ const Ground = (() => {
     return t;
   }
 
-  function open(b, l, list) {
+  // changes: begin with the ground as it was after so many changes; the next draws pass on to the newest
+  function open(b, l, list, changes) {
     release(); build = b; layer = l || 0; things = list || []; nx = Math.ceil(b.w * TILE / CHUNK); ny = Math.ceil(b.h * TILE / CHUNK);
-    Paint.init(); plants = plant(); findVary(); shown = phaseNow(); small = overview(shown);
+    Paint.init(); findVary(); touched = []; findTouched(); shown = phaseNow(); if (changes !== undefined && changes < rev()) shown = shown.replace(/~.*$/, '') + (changes ? '~' + changes : ''); plants = plantsNow(); small = overview(shown);
   }
-  function release() { for (const c of chunks.values()) c.c.width = c.c.height = 0; for (const s of sprites.values()) s.c.width = s.c.height = 0; chunks.clear(); sprites.clear(); job = null; queue = []; fade = null; kinds = {}; if (build) shown = phaseNow(); }
+  function release() { for (const c of chunks.values()) c.c.width = c.c.height = 0; for (const s of sprites.values()) s.c.width = s.c.height = 0; chunks.clear(); sprites.clear(); job = null; queue = []; fade = null; kinds = {}; if (build) { shown = phaseNow(); plants = null; } }
 
   // the scale the chunks are painted in: a phone keeps one for every zoom
   function pickScale(dpr, zoom) { return dpr >= 1.5 ? 2 : dpr * zoom > 1.12 ? 1.5 : 1; }
@@ -178,17 +200,19 @@ const Ground = (() => {
     const cx0 = Math.max(0, Math.floor(v.x0 / CHUNK)), cx1 = Math.min(nx - 1, Math.floor(v.x1 / CHUNK)), cy0 = Math.max(0, Math.floor(v.y0 / CHUNK)), cy1 = Math.min(ny - 1, Math.floor(v.y1 / CHUNK));
     queue = []; let holes = false;
     const now = phaseNow(), show = [];
-    if (fade && fade.to !== now) { shown = fade.to; fade = null; small = overview(shown); }      // it changed again on the way
+    if (!plants) plants = plantsNow(); if (touched.length <= rev()) findTouched(); kind(now);
+    if (fade && fade.to !== now) { shown = fade.to; fade = null; small = overview(shown); plants = plantsNow(); }      // it changed again on the way
     let late = false;
     for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
-      const c = chunks.get(keyIn(cx, cy, shown)), two = now !== shown && vary.has(key(cx, cy)), n = two ? chunks.get(keyIn(cx, cy, now)) : null;
+      const c = chunks.get(keyIn(cx, cy, shown)), two = differs(cx, cy, now, shown), n = two ? chunks.get(keyIn(cx, cy, now)) : null;
       if (c) c.used = tick; if (n) n.used = tick;
       if (c || n) show.push([cx, cy, c || n, c ? n : null]); else holes = true;
+      if (two && !c && split(now)[1] !== split(shown)[1]) late = true;      // the change of a link is shown from the old picture to the new one
       if (two && (!n || n.rs !== scale)) { late = true; queue.push([cx, cy, now]); }
       if ((!c || c.rs !== scale) && !(two && fade)) queue.push([cx, cy, shown]);
     }
     if (now !== shown && !fade && !late) startFade(now);
-    const p = fade ? clamp((performance.now() - fade.t0) / FREEZE_MS, 0, 1) : 0;
+    const p = fade ? clamp((performance.now() - fade.t0) / fade.ms, 0, 1) : 0;
     if (fade) fadeMask(p * p * (3 - 2 * p));
     if (holes) ctx.drawImage(small, sx(0), sy(0), W * v.k, H * v.k);
     for (const [cx, cy, c, n] of show) {
@@ -196,7 +220,7 @@ const Ground = (() => {
       ctx.drawImage(c.c, x, y, x2 - x, y2 - y);
       if (fade && n) ctx.drawImage(through(n, cx, cy), x, y, x2 - x, y2 - y);
     }
-    if (fade && p >= 1) { shown = fade.to; fade = null; small = overview(shown); }
+    if (fade && p >= 1) { shown = fade.to; fade = null; small = overview(shown); plants = plantsNow(); }
     // the nearest to the middle first, then a ring round the view
     const mx = (v.x0 + v.x1) / 2 / CHUNK - 0.5, my = (v.y0 + v.y1) / 2 / CHUNK - 0.5, d = (p) => (p[0] - mx) * (p[0] - mx) + (p[1] - my) * (p[1] - my);
     queue.sort((a, b) => d(a) - d(b));
@@ -208,7 +232,7 @@ const Ground = (() => {
     if (!build) return false;
     const t0 = performance.now(); let last = t0;
     while (last - t0 < ms) {
-      if (!job) { const q = queue.shift(); if (!q) return false; const old = chunks.get(keyIn(...q)); if (old && old.rs === scale) continue; job = { q, rs: scale, gen: paintChunk(q[0], q[1], scale, vary.has(key(q[0], q[1])) ? q[2] : ''), ms: 0 }; }
+      if (!job) { const q = queue.shift(); if (!q) return false; const old = chunks.get(keyIn(...q)); if (old && old.rs === scale) continue; job = { q, rs: scale, gen: paintChunk(q[0], q[1], scale, vary.has(key(q[0], q[1])) ? q[2] : q[2].replace(/^[^~]*/, '')), ms: 0 }; }
       const s = job.gen.next(), now = performance.now(); job.ms += now - last; stats.slice = Math.max(stats.slice, now - last); last = now;
       if (s.done) { const id = keyIn(...job.q), old = chunks.get(id); if (old) old.c.width = old.c.height = 0; chunks.set(id, { c: s.value, rs: job.rs, used: tick }); stats.chunks++; stats.ms += job.ms; stats.worst = Math.max(stats.worst, job.ms); job = null; trim(); }
     }
@@ -222,6 +246,7 @@ const Ground = (() => {
 
   // the trees whose foot is below footY and that reach into the box, again, over what was just drawn there (ctx in ground px)
   function over(ctx, x0, y0, x1, y1, footY) {
+    if (!plants) return;
     let on = false; const seen = new Set();
     for (let cy = Math.floor(y0 / CHUNK); cy <= Math.floor(y1 / CHUNK); cy++) for (let cx = Math.floor(x0 / CHUNK); cx <= Math.floor(x1 / CHUNK); cx++) for (const i of plants.cells.get(key(cx, cy)) || []) {
       const p = plants.list[i]; if (p.y <= footY || p.x1 < x0 || p.x0 > x1 || p.y1 < y0 || p.y0 > y1 || seen.has(i)) continue;
@@ -229,5 +254,5 @@ const Ground = (() => {
     }
     if (on) ctx.restore();
   }
-  return { open, draw, work, over, release, stats, get small() { return small; }, get ready() { return !job && !queue.length && !fade; }, get phase() { return shown; }, get fading() { return !!fade; }, get plants() { return plants; }, pickScale };
+  return { open, draw, work, over, release, stats, get small() { return small; }, get ready() { return !job && !queue.length && !fade; }, get phase() { return split(shown)[0]; }, get changes() { return split(shown)[1]; }, get fading() { return !!fade; }, get plants() { return plants; }, pickScale };
 })();

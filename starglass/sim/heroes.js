@@ -164,7 +164,17 @@ const Heroes = {
     const out = { moved: 0, end: 'free' };
     const foes = () => (h.side === 'you' ? G.heroes.filter((o) => o.side !== h.side && Fog.inSight(h.side, o.x, o.y, o.l)).map((o) => o.id) : []);
     const before = foes(), cost = this.ground(h);
-    for (const s of steps) {
+    for (let i = 0; i < steps.length; i++) {
+      const s = steps[i];
+      // through a ring in the ice or an Ice Well: the same place of the other layer (sim/gates.js)
+      if (s.l !== undefined && s.l !== h.l) {
+        const g = Gates.cross(h);
+        if (!g.ok) { out.end = h.oil < GATE_OIL ? 'oil' : 'blocked'; out.why = g; break; }
+        out.moved++;
+        if (i === steps.length - 1) { out.end = 'free'; out.crossed = true; }
+        continue;
+      }
+      const through = steps[i + 1] && steps[i + 1].l !== undefined && steps[i + 1].l !== h.l;
       if (s.wait) { out.end = 'oil'; out.wait = true; break; }      // the way waits here for tomorrow's sky (sim/phasepath.js)
       const dx = Math.abs(s.x - h.x), dy = Math.abs(s.y - h.y), c0 = World.cost(s.x, s.y, h.l);
       if (Math.max(dx, dy) !== 1 || !c0 || (World.layer(h.l).occ[s.y * World.w + s.x] < 0)) { out.end = 'blocked'; break; }
@@ -186,7 +196,7 @@ const Heroes = {
       if (h.side === 'regent') Regent.look(); else Regent.lookCastles(h.side);
       const guard = World.guardNear(h.x, h.y, h.l, h);
       if (guard && !thing) { out.end = 'fight'; out.fight = Fights.setup(h, guard); break; }
-      if (thing) { out.end = 'visit'; out.thing = thing.id; out.visit = this.visit(h, thing); break; }
+      if (thing && !(through && Gates.other(thing))) { out.end = 'visit'; out.thing = thing.id; out.visit = this.visit(h, thing); break; }
       const now = foes().find((id) => !before.includes(id));
       if (now) { out.end = 'seen'; out.hero = now; break; }
     }

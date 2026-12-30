@@ -150,6 +150,31 @@ const TESTS = {
     for (let k = 0; B.round === r && k < 9; k++) Battle.act(B, { t: 'defend' });
     assert.strictEqual(b.hp, Math.min(Battle.maxHp(b), 3 + 4 * ABILITIES.shade.n)); assert(b.n === 6 && c.hp === 3, 'nobody is woken, nobody far off is mended');
   },
+  // the Echofolk (session 4a)
+  dust() {
+    const { B, S: [a, d] } = scene([['att', 'choirMoth', 20, 5, 4], ['def', 'sealbearer', 60, 6, 4]]), plain = Battle.range(B, d, a, 'strike').max;
+    strike(B, d); assert(d.fx.dust); assert(Math.abs(Battle.range(B, d, a, 'strike').max / (plain * d.n / 60) - 1 + ABILITIES.dust.n) < 0.03, 'less with the next strike');
+    const c = scene([['att', 'choirMoth', 20, 5, 4], ['def', 'sealbearer', 60, 6, 4]]); strike(c.B, c.S[1]); c.S[0].answered = true; turn(c.B, c.S[1]); strike(c.B, c.S[0]); assert(!c.S[1].fx.dust, 'used up');
+  },
+  freeze() {
+    const { B, S: [a, d] } = scene([['att', 'iceAngler', 9, 5, 4], ['def', 'sealbearer', 60, 6, 4]]); strike(B, d); assert(d.fx.frost);
+    turn(B, d); const w = Battle.check(B, { t: 'move', to: { q: 8, r: 4 } }); assert(!w.ok && /Frozen/.test(w.why)); assert(Battle.check(B, { t: 'strike', target: a.id }).ok, 'it may still strike');
+    const until = d.fx.frost.until; for (let k = 0; k < 20 && B.round <= until; k++) Battle.act(B, { t: 'defend' }); assert(!d.fx.frost, 'and thaws');
+    const c = scene([['att', 'iceAngler', 9, 5, 4], ['def', 'haltedColossus', 4, 6, 4]]); strike(c.B, c.S[1]); assert(!c.S[1].fx.frost, 'halted');
+  },
+  brittle() {
+    const { B, S: [a, d, b] } = scene([['att', 'deepAngler', 9, 5, 4], ['def', 'sealbearer', 90, 6, 4], ['att', 'clockworkRam', 9, 6, 5]]), plain = Battle.range(B, b, d, 'strike').max;
+    strike(B, d); assert.strictEqual(Battle.range(B, b, d, 'strike').max, Math.round(plain * (1 + ABILITIES.brittle.n)));
+  },
+  reflect() {
+    const { B, S: [a, d, e] } = scene([['att', 'mirrorStag', 9, 5, 4], ['def', 'sealbearer', 90, 6, 4], ['def', 'inkCrow', 90, 4, 4]]), f = Battle.forecast(B, { t: 'strike', target: d.id });
+    assert(!f.answer, 'the seal is on its hoof already'); const ev = strike(B, d); assert(did(ev, 'effect', 'copy') && !did(ev, 'answered') && Battle.has(a, 'seal') && Battle.has(a, 'reflect'));
+    turn(B, e); strike(B, a); assert(Battle.has(a, 'blot') && !Battle.has(a, 'seal'), 'struck by another it is another');
+    const c = scene([['att', 'mirrorStag', 9, 5, 4], ['def', 'astronomer', 9, 6, 4]]); strike(c.B, c.S[1]); assert(!Battle.has(c.S[0], 'forecast'), 'nothing that is used by hand');
+  },
+  foreseen() {
+    const { B, S: [a] } = scene([['att', 'secondStag', 9, 5, 4], ['def', 'sealbearer', 5, 8, 4], ['def', 'hedgehog', 200, 9, 4]]); assert(Battle.has(a, 'thorns') && !Battle.has(a, 'seal')); assert(B.stage === 'fight');
+  },
   traits() {
     const of = (trait) => scene([['att', 'clockworkRam', 9, 5, 4], ['def', 'inkCrow', 60, 6, 4]], { attHero: hero({ trait, spirit: 1 }) });
     let x = of({ k: 'unitSpeed', tier: 3, n: 1 }); assert.strictEqual(Battle.speed(x.B, x.S[0]), UNITS.clockworkRam.speed + 1); assert.strictEqual(Battle.spirit(x.B, x.S[0]), 1);

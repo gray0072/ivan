@@ -45,7 +45,7 @@ const Fights = {
     const F = { hero: h.id, kind: castle ? 'castle' : foe ? 'hero' : 'guards', target: castle ? castle.id : target.id, step,
       att: { hero: this.card(h), army: deepCopy(h.army), side: h.side, siege: castle && G.castles.some((c) => c.side === h.side && c.built.forge) ? { rammer: 1, cannon: 1 } : null },
       def: { hero: this.card(foe), army, side: castle ? castle.side : foe ? foe.side : 'neutral', castle: castle ? { id: castle.id, walls: Castles.walls(castle) } : null },
-      terrain: World.terrain(x, y, h.l), phase: Sky.phase(), seed: hashString([G.seed, G.day, h.id, target.id, x, y].join(':')) };
+      terrain: h.l ? 'under' : World.terrain(x, y, h.l), phase: Sky.phase(), seed: hashString([G.seed, G.day, h.id, target.id, x, y].join(':')) };
     F.say = Battle.estimate ? Battle.estimate(F.att.army, F.def.army, { attHero: F.att.hero, defHero: F.def.hero, castle: F.def.castle, phase: F.phase, terrain: F.terrain }) : null;
     F.talk = !castle && !foe ? this.parley(h, target) : null;
     return F;

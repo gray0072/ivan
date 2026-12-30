@@ -7,7 +7,7 @@
 //   Music.begin(mood, { seed, figure }) → S       the state of a piece; S.mood may be changed between two phrases
 //   Music.phrase(S) → { len, notes: [{ t, i, f, d, v, p }], end?, rest? }   seconds from the start of the phrase, i = an instrument of
 //                                                core/instruments.js; end = the piece is over, rest = seconds of silence (null = for good)
-//   MOODS[mood] = { vol, … }                    the moods: dawn, noon, eclipse (the map), castle, battle, win, loss
+//   MOODS[mood] = { vol, … }                    the moods: dawn, noon, eclipse (the map), below (the map under the ice), castle, battle, win, loss
 
 const MOODS = {
   // cold clear air: a raised fourth, glass far above, much space
@@ -19,6 +19,9 @@ const MOODS = {
   // the light is gone: a low narrow scale, bowed glass, wind
   eclipse: { map: true, vol: 0.85, root: 64, scale: [0, 1, 3, 5, 7, 8, 10], beat: 1.25, beats: [8, 11], grounds: [0, 0, 3, 5], lead: 'bow', second: 'bell', pad: 0.22, wind: [300, 0.08], ticks: 0.2,
     plan: { air: 2, figure: 3, answer: 1, hush: 3 }, phrases: [5, 7], rest: [45, 80] },
+  // under the ice: low bowed glass that stays, a figure answered from far away, now and then water that falls into still water
+  below:   { map: true, vol: 0.9, root: 58, scale: [0, 2, 3, 7, 9, 10], beat: 1.42, beats: [8, 10], grounds: [0, 3, 1, 4], lead: 'bow', second: 'glass', pad: 0.21, wind: [170, 0.06], ticks: 0, drip: 0.7,
+    plan: { air: 3, figure: 2, answer: 3, hush: 3 }, phrases: [5, 7], rest: [45, 85] },
   // a warm room with a clock in it: threes, a comb over a low string
   castle:  { vol: 1.2, root: 60, scale: [0, 2, 4, 5, 7, 9, 10], beat: 0.7, bars: 4, grounds: [0, 3, 4, 1], phrases: [8, 11], rest: [25, 45] },
   // seven uneven beats of a machine that runs
@@ -96,6 +99,7 @@ const Music = (() => {
       N(1.1 * B, 'bell', hz(M, 0, -1), 4, 0.24); if (chance(S, 0.6)) N((beats - 3) * B, 'glass', hz(M, g + 4, 1), 3, 0.11, 0.4);
     }
     if (M.ticks && chance(S, M.ticks)) for (let x = 1; x < beats - 1; x += 2) { N(x * B, 'tick', 1900, 0.03, 0.055, -0.5); N((x + 1) * B, 'tick', 1500, 0.03, 0.045, 0.5); }
+    if (M.drip && chance(S, M.drip)) for (let x = between(S, 0.6, 1.8), k = 0; x < beats - 1 && k < 5; x += between(S, 0.7, 2.6), k++) N(x * B, 'comb', hz(M, pick(S, [0, 1, 3, 4]), 2), 0.7, between(S, 0.04, 0.085), between(S, -0.7, 0.7));
     return len;
   }
 

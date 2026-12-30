@@ -1202,5 +1202,9 @@ const TEXT_RU = {
   "A grove nobody has seen yet": "Роща, которую ещё никто не видел",
   "The Rootfolk keep their doors shut.": "Корневой народ не открывает дверей.",
   "grows back in {n} day|grows back in {n} days": "вырастет через {n} день|вырастет через {n} дня|вырастет через {n} дней",   // context: a grove
+  "Frozen to the ground until the end of round {n}.": "Примёрз к земле до конца раунда {n}.",
+  "−{n} % next blow": "−{n} % к следующему удару",
+  "Frozen to the ground": "Примёрз к земле",
+  "A new reflection": "Новое отражение",
   "your watch stands here": "здесь стоит ваш дозор"   // context: a grove
 };

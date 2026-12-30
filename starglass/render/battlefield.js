@@ -13,7 +13,7 @@ const Battlefield = (() => {
     wood:   { near: '#8a9a8c', far: '#647b86', mark: '#a9b894', deep: '#4c6468', hills: '#3f5670', trees: '#24384f' },
     bog:    { near: '#8b9688', far: '#69808a', mark: '#b3b58c', deep: '#4a6468', hills: '#4a5c78', trees: '#2f4358' },
     rock:   { near: '#a5a4b0', far: '#7f86a2', mark: '#c9c6cc', deep: '#646a88', hills: '#535e88', trees: '#3a4268' },
-    under:  { near: '#6a66a6', far: '#494a86', mark: '#8f8ad0', deep: '#36376c', hills: '#2f2f66', trees: '#20214c' }
+    under:  { near: '#565a9c', far: '#383c78', mark: '#7f88d2', deep: '#2b2f66', hills: '#2f2f66', trees: '#20214c' }
   };
   const SKY = {
     dusk:    ['#2a3366', '#6a6aa4', '#d79a86'], dawn: ['#46588f', '#a18fb4', '#f3bd8e'],
@@ -29,19 +29,33 @@ const Battlefield = (() => {
     }
     c.lineTo(W, y + 4); c.fill();
   }
+  // under the ice there is no sky: a ceiling that lets a little light through, roots and shards that hang from it, fungi where the wood would be
+  function cavern(c, W, w, L, seed, horizon) {
+    const r = (i, k) => hash2(i, seed, k), low = horizon + w * 0.25; let g = c.createLinearGradient(0, 0, 0, low);
+    g.addColorStop(0, '#2c4688'); g.addColorStop(0.3, '#1c2a62'); g.addColorStop(1, '#12163f'); c.fillStyle = g; c.fillRect(0, 0, W, low + w);
+    for (let i = 0; i < 7; i++) { const x = (i + r(i, 41)) / 7 * W, R = w * (1 + 2 * r(i, 42)); g = c.createRadialGradient(x, -R * 0.2, 0, x, -R * 0.2, R); g.addColorStop(0, 'rgba(120,196,255,.34)'); g.addColorStop(1, 'rgba(90,150,230,0)'); c.fillStyle = g; c.fillRect(x - R, 0, 2 * R, R); }
+    c.globalAlpha = 0.6; hills(c, W, low - w * 0.1, w * 1.2, '#1b2358', seed + 5); c.globalAlpha = 1; hills(c, W, low, w * 0.5, L.trees, seed + 9);
+    for (let i = 0; i < W / (w * 0.34); i++) { const x = i * w * 0.34 + r(i, 43) * w * 0.3, h = w * (0.18 + 0.75 * r(i, 44) * r(i, 45)), b = w * (0.05 + 0.09 * r(i, 46)); c.fillStyle = i % 3 ? '#0f1338' : '#1d2a66'; c.beginPath(); c.moveTo(x - b, 0); c.quadraticCurveTo(x - b * 0.3, h * 0.6, x + b * (r(i, 47) - 0.5), h); c.quadraticCurveTo(x + b * 0.4, h * 0.5, x + b, 0); c.fill(); }
+    for (let i = 0; i < W / (w * 0.5); i++) {
+      const x = (i + r(i, 48)) * w * 0.5, h = w * (0.12 + 0.3 * r(i, 49)), y = low - w * 0.02, col = r(i, 50) < 0.55 ? '178,140,250' : '120,222,228', q = h * 0.34;
+      g = c.createRadialGradient(x, y - h, 0, x, y - h, h * 1.3); g.addColorStop(0, 'rgba(' + col + ',.5)'); g.addColorStop(1, 'rgba(' + col + ',0)'); c.fillStyle = g; c.fillRect(x - h * 1.3, y - h * 2.3, h * 2.6, h * 2.6);
+      c.strokeStyle = 'rgba(' + col + ',.6)'; c.lineWidth = Math.max(1, h * 0.08); c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - h); c.stroke(); c.fillStyle = 'rgba(' + col + ',.92)'; c.beginPath(); c.ellipse(x, y - h, q, q * 0.8, 0, Math.PI, 0); c.fill();
+    }
+  }
   // the whole background for a field whose top row stands at yTop and whose bottom row at yBottom
   function paint(c, W, H, B, w, yTop, yBottom, lit) {
     const L = land(B.terrain), S = SKY[B.phase] || SKY.dusk, seed = B.seed % 997, horizon = yTop - w * 0.75;
     let g = c.createLinearGradient(0, 0, 0, horizon + w);
     g.addColorStop(0, S[0]); g.addColorStop(0.62, S[1]); g.addColorStop(1, S[2]);
     c.fillStyle = g; c.fillRect(0, 0, W, H);
+    if (B.terrain === 'under') cavern(c, W, w, L, seed, horizon); else {
     for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(255,240,210,' + (B.phase === 'noon' ? 0 : 0.5 * hash2(i, seed, 1)) + ')'; c.beginPath(); c.arc(hash2(i, seed, 5) * W, hash2(i, seed, 6) * horizon * 0.8, 0.6 + hash2(i, seed, 7), 0, 7); c.fill(); }
     if (B.phase === 'eclipse') { const x = W * 0.8, y = Math.max(w * 0.42, horizon * 0.4), r = w * 0.3; const e = c.createRadialGradient(x, y, r * 0.9, x, y, r * 2.6); e.addColorStop(0, 'rgba(255,214,170,0.85)'); e.addColorStop(1, 'rgba(255,170,140,0)'); c.fillStyle = e; c.beginPath(); c.arc(x, y, r * 2.6, 0, 7); c.fill(); c.fillStyle = '#0c0d20'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
     c.globalAlpha = 0.55; hills(c, W, horizon + w * 0.2, w * 1.15, L.hills, seed); c.globalAlpha = 1; hills(c, W, horizon + w * 0.25, w * 0.55, L.trees, seed + 9);
     // a fringe of firs on the near hill
     c.fillStyle = L.trees;
     for (let i = 0; i < W / (w * 0.22); i++) { const x = i * w * 0.22 + hash2(i, seed, 8) * w * 0.2, h = w * (0.18 + 0.36 * hash2(i, seed, 9)), y = horizon + w * 0.2; c.beginPath(); c.moveTo(x - h * 0.24, y); c.quadraticCurveTo(x - h * 0.05, y - h * 0.5, x, y - h); c.quadraticCurveTo(x + h * 0.05, y - h * 0.5, x + h * 0.24, y); c.fill(); }
-
+    }
     g = c.createLinearGradient(0, horizon, 0, H);
     g.addColorStop(0, L.far); g.addColorStop(0.5, L.near); g.addColorStop(1, L.far);
     c.fillStyle = g; c.beginPath(); c.moveTo(0, horizon + w * 0.16); c.bezierCurveTo(W * 0.3, horizon + w * 0.02, W * 0.62, horizon + w * 0.34, W, horizon + w * 0.1); c.lineTo(W, H); c.lineTo(0, H); c.fill();
@@ -69,7 +83,7 @@ const Battlefield = (() => {
   }
 
   // ── things that stand on hexes; (0, 0) is the middle of the hex, units of 1/100 of its width ──
-  const snowy = (t) => t === 'snow' || t === 'ice' || t === 'rock' || !LAND[t];
+  const snowy = (t) => t === 'snow' || t === 'ice' || t === 'rock' || t === 'under' || !LAND[t];
   function obstacle(c, B, o, w) {
     const k = w / 100, flip = hash2(o.h, B.seed, 31) < 0.5 ? -1 : 1, b = UnitBrush, cap = snowy(B.terrain) ? '#eef3fa' : '#8fa27a';
     c.save(); c.scale(k * flip, k); b.use(c, -flip);

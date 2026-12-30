@@ -9,7 +9,14 @@
 const Battle = (() => {
   const other = (side) => (side === 'att' ? 'def' : 'att');
   const unit = (s) => UNITS[s.u];
-  const has = (s, id) => UNITS[s.u].abilities.includes(id);
+  // Reflection (the Mirror Stag): beside its own abilities a stack has those of the creature it last faced (fx.copy), except the ones used by hand
+  const passive = (id) => !ABILITIES[id].target && !ABILITIES[id].modes && id !== 'reflect' && id !== 'foreseen';
+  const abilities = (s) => (s.fx.copy ? [...new Set(UNITS[s.u].abilities.concat(UNITS[s.fx.copy].abilities.filter(passive)))] : UNITS[s.u].abilities);
+  const has = (s, id) => UNITS[s.u].abilities.includes(id) || (!!s.fx.copy && UNITS[s.fx.copy].abilities.includes(id) && passive(id));
+  // two stacks meet hand to hand: who reflects takes the look of the other; ev: tell of it
+  function face(a, t, ev) {
+    for (const [x, y] of [[a, t], [t, a]]) if (UNITS[x.u].abilities.includes('reflect') && x.fx.copy !== y.u) { x.fx.copy = y.u; if (ev && UNITS[y.u].abilities.some(passive)) ev.push({ e: 'effect', id: x.id, by: y.id, what: 'copy', u: y.u }); }
+  }
   const byId = (B, id) => B.stacks.find((s) => s.id === id);
   const alive = (B, side) => B.stacks.filter((s) => s.n > 0 && (!side || s.side === side));
   const maxHp = (s) => Math.round(unit(s).hp * (s.vet ? BATTLE.veteranHp : 1));
@@ -69,6 +76,7 @@ const Battle = (() => {
       const tools = spec.att.siege || {};
       B.castle = { level, gate: BATTLE.gateHits[level], walls: BATTLE.wallParts.map(() => BATTLE.wallHits[level]), rammer: tools.rammer || 0, cannon: tools.cannon || 0 };
     }
+    for (const s of B.stacks) if (has(s, 'foreseen')) { const foe = alive(B, other(s.side)).sort((a, b) => b.n * unitWorth(b.u) - a.n * unitWorth(a.u) || a.slot - b.slot)[0]; if (foe) s.fx.copy = foe.u; }
     scatter(B);
     if (B.sides.att.columns || B.sides.def.columns) B.stage = 'deploy';
     if (!finish(B, [])) { if (B.stage === 'fight') { B.opening = []; advance(B, B.opening); } }
@@ -120,7 +128,7 @@ const Battle = (() => {
   const fits = (s, h, m) => { if (h < 0 || m[h]) return false; if (!unit(s).wide) return true; const t = tail(s, h); return t >= 0 && !m[t]; };
 
   // where the stack can go: { d: hexes to each head place or -1, prev } within `far` hexes (its speed)
-  function reach(B, s, far = speed(B, s), m = blocked(B, s)) {
+  function reach(B, s, far = s.fx.frost ? 0 : speed(B, s), m = blocked(B, s)) {
     const d = new Int16Array(Hex.N).fill(-1), prev = new Int16Array(Hex.N).fill(-1);
     d[s.h] = 0;
     if (unit(s).fly) {
@@ -189,6 +197,8 @@ const Battle = (() => {
       if (kind === 'strike' && has(a, 'runup') && walked) add('Run-up', 1 + ABILITIES.runup.n * walked);
     }
     add('Hero', 1 + mod(B, a, 'hit') / 100);
+    if (a.fx.dust && kind !== 'answer') add('Wing dust', 1 - a.fx.dust);
+    if (t.fx.frost && t.fx.frost.k) add('Brittle', 1 + t.fx.frost.k);
     if (kind === 'shoot' && has(t, 'hollow')) add('Hollow', 1 - ABILITIES.hollow.n);
     if (swing(B, a) === 'strike') add('Swing', 1 + ABILITIES.swing.n);
     if (t.fx.mark && kind !== 'answer') add('Mark', 1 + t.fx.mark);
@@ -481,7 +491,7 @@ const Battle = (() => {
     const s = active(B);
     if (!s) return refuse('Not now.');
     const t = a.target && byId(B, a.target);
-    if (a.t === 'move') { const h = Hex.inside(a.to.q, a.to.r) ? Hex.i(a.to.q, a.to.r) : -1; return h >= 0 && h !== s.h && reach(B, s).d[h] > 0 ? OK : refuse('Too far: this stack goes {n} hexes.', { n: speed(B, s) }); }
+    if (a.t === 'move') { const h = Hex.inside(a.to.q, a.to.r) ? Hex.i(a.to.q, a.to.r) : -1; return h >= 0 && h !== s.h && reach(B, s).d[h] > 0 ? OK : s.fx.frost ? refuse('Frozen to the ground until the end of round {n}.', { n: s.fx.frost.until }) : refuse('Too far: this stack goes {n} hexes.', { n: speed(B, s) }); }
     if (a.t === 'strike' || a.t === 'shoot') {
       if (!t || t.n <= 0 || t.side === s.side) return refuse('Nobody to fight there.');
       if (a.t === 'shoot') return !unit(s).shots ? refuse('This creature does not shoot.') : s.shots <= 0 ? refuse('No shots left.') : crowded(B, s) ? refuse('An enemy stands too close to shoot.') : OK;
@@ -498,12 +508,13 @@ const Battle = (() => {
   // what an aimed action will do: { min, max, fallMin, fallMax, mods, answer, also? } (heal, wake, effect for the kind ones); null when it does not hurt or help
   function forecast(B, a) {
     if (!check(B, a).ok) return null;
-    const s = active(B), t = a.target && byId(B, a.target);
+    let s = active(B), t = a.target && byId(B, a.target);
+    if (a.t === 'strike') { s = Object.assign({}, s, { fx: Object.assign({}, s.fx) }); t = Object.assign({}, t, { fx: Object.assign({}, t.fx) }); face(s, t); }      // what Reflection will have made of them
     const hit = (x, y, kind, walked, n) => { const r = range(B, x, y, kind, walked, n); return { min: r.min, max: r.max, fallMin: fallen(y, r.min), fallMax: fallen(y, r.max), mods: r.mods }; };
     const mirrored = (out) => { if (t.fx.mirrorWound) { const r = [out.min, out.max].map((v) => reflect(t, Math.min(totalHp(t), Math.max(0, v - (t.fx.ward ? t.fx.ward.n : 0))))); out.mirror = { min: r[0], max: r[1], fallMin: fallen(s, r[0]), fallMax: fallen(s, r[1]) }; } return out; };
     if (a.t === 'shoot') return mirrored(Object.assign(hit(s, t, 'shoot'), { answer: null }));
     if (a.t === 'strike') {
-      const h = a.from ? Hex.i(a.from.q, a.from.r) : s.h, walked = reach(B, s).d[h], out = hit(s, t, 'strike', walked);
+      const h = a.from ? Hex.i(a.from.q, a.from.r) : s.h, walked = reach(B, active(B)).d[h], out = hit(s, t, 'strike', walked);
       out.answer = null;
       if (answers(B, t, s, h) && out.fallMin < t.n) {
         // an ink blot lands before the answer
@@ -540,7 +551,7 @@ const Battle = (() => {
       return ev;
     }
     const s = active(B), t = a.target && byId(B, a.target);
-    const walk = (h) => { const R = reach(B, s), p = pathTo(R, h), d = R.d[h]; if (h !== s.h) { s.h = h; ev.push({ e: 'moved', id: s.id, path: p.map(Hex.at), fly: !!unit(s).fly }); } return { p, d }; };
+    const walk = (h, R = reach(B, s)) => { const p = pathTo(R, h), d = R.d[h]; if (h !== s.h) { s.h = h; ev.push({ e: 'moved', id: s.id, path: p.map(Hex.at), fly: !!unit(s).fly }); } return { p, d }; };
     const fell = (x) => { if (!x.n) ev.push({ e: 'fell', id: x.id }); };
     if (a.t === 'wait') { s.waited = true; ev.push({ e: 'wait', id: s.id }); advance(B, ev); return ev; }
     if (a.t === 'defend') { s.fx.defend = true; ev.push({ e: 'effect', id: s.id, what: 'defend' }); endTurn(B, s, ev, false); return ev; }
@@ -554,7 +565,8 @@ const Battle = (() => {
       return ev;
     }
     if (a.t === 'strike') {
-      const w = walk(a.from ? Hex.i(a.from.q, a.from.r) : s.h), also = prismTarget(B, s, s.h, t), answer = answers(B, t, s, s.h), to = pushTo(B, s, s.h, t);
+      const w0 = reach(B, s); face(s, t, ev);
+      const w = walk(a.from ? Hex.i(a.from.q, a.from.r) : s.h, w0), also = prismTarget(B, s, s.h, t), answer = answers(B, t, s, s.h), to = pushTo(B, s, s.h, t);
       const x = hurt2(B, s, t, 'strike', w.d), y = also && hurt2(B, s, also, 'strike', w.d);
       ev.push({ e: 'struck', id: s.id, target: t.id, dmg: x.dmg, fell: x.fell, ward: x.ward });
       if (has(s, 'unasked')) s.fx.met = true;
@@ -595,7 +607,7 @@ const Battle = (() => {
   }
   function hurt2(B, a, t, kind, walked) {
     const dmg = roll(B, a, t, kind, walked);
-    if (kind !== 'answer') delete t.fx.mark;
+    if (kind !== 'answer') { delete t.fx.mark; delete a.fx.dust; }
     return hurt(t, dmg);
   }
   // Mirror Wound: who hurt t feels a part of it
@@ -610,9 +622,11 @@ const Battle = (() => {
   // what a hit of `dmg` leaves behind
   function onHit(B, a, t, ev, dmg) {
     if (!t.n) return;
-    for (const id of unit(a).abilities) {
+    for (const id of abilities(a)) {
       const A = ABILITIES[id];
-      if (id === 'mark' || id === 'brightMark') { t.fx.mark = A.n; ev.push({ e: 'marked', id: t.id, n: A.n }); }
+      if (id === 'dust') { t.fx.dust = A.n; ev.push({ e: 'effect', id: t.id, by: a.id, what: 'dust', n: Math.round(A.n * 100) }); }
+      else if (id === 'freeze' && !has(t, 'halted')) { t.fx.frost = { n: 1, k: has(a, 'brittle') ? ABILITIES.brittle.n : 0, until: B.round + 1 }; ev.push({ e: 'effect', id: t.id, by: a.id, what: 'frost' }); }
+      else if (id === 'mark' || id === 'brightMark') { t.fx.mark = A.n; ev.push({ e: 'marked', id: t.id, n: A.n }); }
       else if (id === 'static' && !has(t, 'halted')) { t.fx.static = { n: A.n, until: B.round + 1 }; ev.push({ e: 'effect', id: t.id, what: 'static', n: A.n }); }
       else if (id === 'blot' && (t.fx.blot || 0) < A.max) { t.fx.blot = (t.fx.blot || 0) + A.n; ev.push({ e: 'effect', id: t.id, what: 'blot', n: t.fx.blot }); }
       else if (id === 'burn') { const n = Math.max(1, Math.round(dmg * A.n)); if (!t.fx.burn || t.fx.burn.n <= n) t.fx.burn = { n, until: B.round + A.rounds }; ev.push({ e: 'effect', id: t.id, what: 'alight', n }); }

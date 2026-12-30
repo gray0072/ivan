@@ -56,8 +56,8 @@ const Fog = (() => {
     touch(side) { if (side) stale[side] = true; else for (const s in stale) stale[s] = true; },
     refresh(side) { refresh(side); },
     // the light of a hero who walks: quick, without the rest of the side
-    step(hero) { need(hero.side); return disc(hero.side, hero.x, hero.y, hero.l, Heroes.sight(hero), true); },
-    reveal(side, x, y, l, r) { need(side); return disc(side, x, y, l, r, false); },
+    step(hero) { need(hero.side); const n = disc(hero.side, hero.x, hero.y, hero.l, Heroes.sight(hero), true); if (n && hero.side === 'you') Links.look(); return n; },
+    reveal(side, x, y, l, r) { need(side); const n = disc(side, x, y, l, r, false); if (n && side === 'you') Links.look(); return n; },
     lift(side) { bits[side].fill(1); },
     seen(side, x, y, l = 0) { return World.inside(x, y, l) && !!bits[side][l * size() + y * World.w + x]; },
     inSight(side, x, y, l = 0) { need(side); return World.inside(x, y, l) && !!lit[side][l * size() + y * World.w + x]; },

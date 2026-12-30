@@ -19,7 +19,8 @@ const UNIT_SOUND = {
   skyWhale: { hit: 'deep' }, auroraWhale: { hit: 'deep' },
   duskPage: { hit: 'blade' }, inkCrow: { hit: 'paper' }, sealbearer: { hit: 'wax' }, shadowFencer: { hit: 'blade' },
   greyAuditor: { hit: 'paper', shot: 'ink' }, eclipseKnight: { hit: 'brass' }, haltedColossus: { hit: 'bell' },
-  hedgehog: { hit: 'moss' }, newt: { hit: 'ember' }, moth: { hit: 'paper' }
+  hedgehog: { hit: 'moss' }, newt: { hit: 'ember' }, moth: { hit: 'paper' },
+  choirMoth: { hit: 'paper' }, iceAngler: { hit: 'glass' }, deepAngler: { hit: 'glass' }, mirrorStag: { hit: 'glass' }, secondStag: { hit: 'glass' }
 };
 
 const Sounds = (() => {

@@ -55,6 +55,7 @@ const Castles = {
     if (id === 'tavern') this.freshTavern(c.side);
     if (id === 'lens') this.freshLens(c);
     if (id === 'lamp') Fog.touch(c.side);
+    if (id === 'well') Gates.morning();
     GameEvents.emit('built', { castle: c.id, id, side: c.side });
     return { ok: true };
   },

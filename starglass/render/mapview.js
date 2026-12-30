@@ -3,10 +3,11 @@
 // Starglass — the adventure map on the screen: the camera (drag with a glide, pinch, wheel, keys, bounds), what is under the pointer,
 // the trail of lamps, the soft ring, a hero's walk, the small map. It knows nothing of the rules: it is given the build of a map and
 // plain lists, and answers with calls. Used by game.js and ui/hud.js.
-//   MapView.open({ canvas, build, l, things, heroes, seen, on }) · update({ things, heroes, seen, l }) · close()
+//   MapView.open({ canvas, build, l, things, heroes, seen, on }) · update({ things, heroes, seen, l, changes }) · close() · l: the layer shown (render/layers.js)
 //     on = { tap(hit), info(hit), hover(hit), camera() }; hit = { x, y, l, kind: 'hero'|'thing'|'ground', id, thing }
 //     seen: Uint8Array w × h, 0 unseen · 1 seen · 2 in sight; null: no fog
-//   centre(x, y, smooth) in tiles · setZoom(z, sx, sy) · trail(steps | null): Path's steps [{ x, y, day }], from the hero's tile on ·
+//   centre(x, y, smooth) in tiles · setZoom(z, sx, sy) · trail(steps | null): Path's steps [{ x, y, day, l? }], from the hero's tile on (l: only the part
+//   on the layer shown is drawn, and a walk takes the view through a ring) ·
 //   ring({ x, y } | null) · walk(heroId, steps, done) · minimap(ctx, w, h) · fromMinimap(px, py, w, h) → tile · start() / stop()
 const MapView = (() => {
   let cv = null, ctx = null, build = null, l = 0, things = [], heroes = [], seen = null, on = {}, raf = 0, W = 0, H = 0, dpr = 1;
@@ -40,21 +41,23 @@ const MapView = (() => {
 
   // ---- the trail: lamps on a smooth curve through the steps ----
   function curveOf(steps) {
-    const P = steps.map((s) => [s.x * TILE + TILE / 2, s.y * TILE + TILE / 2 + 5, s.day || 1]), Q = P.map((p, i) => i && i < P.length - 1 ? [(P[i - 1][0] + p[0] * 2 + P[i + 1][0]) / 4, (P[i - 1][1] + p[1] * 2 + P[i + 1][1]) / 4, p[2]] : p), out = [];
-    for (let i = 0; i < Q.length - 1; i++) { const a = Q[i - 1] || Q[i], b = Q[i], c = Q[i + 1], d = Q[i + 2] || c; for (let k = 0; k < 10; k++) { const t = k / 10, t2 = t * t, t3 = t2 * t, f = (n) => 0.5 * (2 * b[n] + (c[n] - a[n]) * t + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * t2 + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * t3); out.push([f(0), f(1), c[2]]); } }
+    const P = steps.map((s) => [s.x * TILE + TILE / 2, s.y * TILE + TILE / 2 + 5, s.day || 1, s.l]), Q = P.map((p, i) => i && i < P.length - 1 ? [(P[i - 1][0] + p[0] * 2 + P[i + 1][0]) / 4, (P[i - 1][1] + p[1] * 2 + P[i + 1][1]) / 4, p[2], p[3]] : p), out = [];
+    for (let i = 0; i < Q.length - 1; i++) { const a = Q[i - 1] || Q[i], b = Q[i], c = Q[i + 1], d = Q[i + 2] || c; for (let k = 0; k < 10; k++) { const t = k / 10, t2 = t * t, t3 = t2 * t, f = (n) => 0.5 * (2 * b[n] + (c[n] - a[n]) * t + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * t2 + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * t3); out.push([f(0), f(1), c[2], b[3]]); } }
     out.push(Q[Q.length - 1]); return out;
   }
   function trail(steps) {
     dots = null; if (!steps || steps.length < 2) return;
     const c = curveOf(steps), list = []; let rest = 15;
-    for (let i = 1; i < c.length; i++) { const dx = c[i][0] - c[i - 1][0], dy = c[i][1] - c[i - 1][1], d = Math.hypot(dx, dy); let at = rest; while (at <= d) { list.push([c[i - 1][0] + dx * at / d, c[i - 1][1] + dy * at / d, c[i][2]]); at += 15; } rest = at - d; }
+    for (let i = 1; i < c.length; i++) { const dx = c[i][0] - c[i - 1][0], dy = c[i][1] - c[i - 1][1], d = Math.hypot(dx, dy); let at = rest; while (at <= d) { list.push([c[i - 1][0] + dx * at / d, c[i - 1][1] + dy * at / d, c[i][2], c[i][3]]); at += 15; } rest = at - d; }
     const end = c[c.length - 1]; while (list.length && Math.hypot(list[list.length - 1][0] - end[0], list[list.length - 1][1] - end[1]) < 12) list.pop();
-    dots = { list, end, days: end[2] };
+    dots = { list, end, days: end[2], l: end[3] };
   }
   function drawTrail(t) {
     if (!dots) return;
     const bead = (x, y, r, warm, glow) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r * 3.4); g.addColorStop(0, warm ? 'rgba(255,196,96,' + glow + ')' : 'rgba(140,196,255,' + glow + ')'); g.addColorStop(1, warm ? 'rgba(255,170,80,0)' : 'rgba(120,170,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - r * 3.4, y - r * 3.4, r * 6.8, r * 6.8); ctx.beginPath(); ctx.ellipse(x + 0.8, y + 1.6, r, r * 0.8, 0, 0, 7); ctx.fillStyle = 'rgba(32,28,70,.55)'; ctx.fill(); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = warm ? '#d9863a' : '#5f8fc6'; ctx.fill(); ctx.beginPath(); ctx.arc(x - r * 0.15, y - r * 0.2, r * 0.68, 0, 7); ctx.fillStyle = warm ? '#fff0c0' : '#e4f3ff'; ctx.fill(); };
-    dots.list.forEach((p, i) => { const wave = Math.max(0, Math.sin(t / 420 - i * 0.55)); bead(p[0], p[1], 3 + wave * 0.6, p[2] <= 1, 0.4 + wave * 0.35); });
+    const here = (q) => q === undefined || q === l;
+    dots.list.forEach((p, i) => { if (!here(p[3])) return; const wave = Math.max(0, Math.sin(t / 420 - i * 0.55)); bead(p[0], p[1], 3 + wave * 0.6, p[2] <= 1, 0.4 + wave * 0.35); });
+    if (!here(dots.l)) return;
     const [x, y] = dots.end, warm = dots.days <= 1; bead(x, y, 7, warm, 0.75);
     if (dots.days > 1) { ctx.font = '700 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fillStyle = '#e4f3ff'; ctx.fill(); ctx.fillStyle = '#24305c'; ctx.fillText(dots.days, x, y + 0.6); }
   }
@@ -69,11 +72,12 @@ const MapView = (() => {
   // ---- walking ----
   function walk(id, steps, done) {
     const h = heroes.find((q) => q.id === id); if (!h || steps.length < 2) { if (done) done(); return; }
-    walking = { h, c: curveOf(steps), t: 0, n: steps.length - 1, done };
+    walking = { h, c: curveOf(steps), t: 0, n: steps.length - 1, steps, done };
   }
   function stepWalk(dt) {
     if (!walking) return; const w = walking; w.t += dt / HERO_STEP_MS; const u = Math.min(w.c.length - 1, w.t * 10), i = Math.floor(u), a = w.c[i], b = w.c[Math.min(w.c.length - 1, i + 1)], f = u - i;
     w.h.px = a[0] + (b[0] - a[0]) * f; w.h.py = a[1] - 5 + (b[1] - a[1]) * f; w.h.walk = (w.t * 0.8 % 1) || 0.01; if (Math.abs(b[0] - a[0]) > 0.4) w.h.facing = b[0] < a[0] ? -1 : 1;
+    const s = w.steps[Math.min(w.n, Math.floor(w.t))]; if (s.l !== undefined && s.l !== w.h.l) { w.h.l = s.l; if (w.h.side === 'you') Layers.show(s.l, s.x, s.y); }
     if (w.t >= w.n) { walking = null; delete w.h.px; delete w.h.py; w.h.walk = 0; if (w.done) w.done(); }
   }
 
@@ -92,7 +96,8 @@ const MapView = (() => {
     const holes = Ground.draw(ctx, v);
     ctx.setTransform(v.k, 0, 0, v.k, -v.x0 * v.k, -v.y0 * v.k);
     drawTrail(now); if (ringAt) drawRing(ringAt, now, true); if (hover && !press) drawRing(hover, now, false);
-    Things.draw(ctx, shown(), v, now);
+    Things.draw(ctx, shown(), v, now, l);
+    Layers.draw(ctx, l, v, now, seen, build);
     ctx.setTransform(1, 0, 0, 1, 0, 0); FogView.draw(ctx, v, now);
     if (!edge || edge.w !== cv.width || edge.h !== cv.height) { const g = ctx.createRadialGradient(cv.width / 2, cv.height / 2, Math.min(cv.width, cv.height) * 0.45, cv.width / 2, cv.height / 2, Math.hypot(cv.width, cv.height) * 0.56); g.addColorStop(0, 'rgba(22,20,62,0)'); g.addColorStop(1, 'rgba(22,20,62,.36)'); edge = { g, w: cv.width, h: cv.height }; }
     ctx.fillStyle = edge.g; ctx.fillRect(0, 0, cv.width, cv.height);          // dusk gathers at the edges
@@ -136,11 +141,12 @@ const MapView = (() => {
 
   function open(o) {
     if (cv !== o.canvas) bind(o.canvas); build = o.build; l = o.l || 0; on = o.on || {}; dots = ringAt = hover = walking = null; cam.vx = cam.vy = 0; cam.to = null;
-    things = o.things || []; heroes = o.heroes || []; seen = o.seen || null; Ground.open(build, l, things.filter((q) => (q.l || 0) === l)); FogView.set(build.w, build.h, seen); mini = null; size(); bound(); start();
+    things = o.things || []; heroes = o.heroes || []; seen = o.seen || null; Ground.open(build, l, things.filter((q) => (q.l || 0) === l)); FogView.set(build.w, build.h, seen, l); mini = null; size(); bound(); start();
   }
   function update(o) {
-    if (o.things) things = o.things; if (o.heroes) heroes = o.heroes; if (o.seen !== undefined) { seen = o.seen; FogView.set(build.w, build.h, seen); mini = null; }
-    if (o.l !== undefined && o.l !== l) { l = o.l; dots = null; mini = null; Ground.open(build, l, things.filter((q) => (q.l || 0) === l)); }
+    if (o.things) things = o.things; if (o.heroes) heroes = o.heroes;
+    if (o.l !== undefined && (o.l !== l || o.changes !== undefined)) { l = o.l; mini = null; hover = null; Ground.open(build, l, things.filter((q) => (q.l || 0) === l), o.changes); if (o.seen === undefined) FogView.set(build.w, build.h, seen, l); }
+    if (o.seen !== undefined) { seen = o.seen; FogView.set(build.w, build.h, seen, l); mini = null; }
   }
   function start() { if (!raf) { prev = 0; raf = requestAnimationFrame(frame); } }
   function stop() { cancelAnimationFrame(raf); raf = 0; keys.clear(); }
@@ -158,13 +164,14 @@ const MapView = (() => {
   }
   function minimap(c, w, h) {
     const [k, ox, oy] = miniFit(w, h);
-    if (!mini) { mini = document.createElement('canvas'); mini.width = build.w; mini.height = build.h; const g = mini.getContext('2d'), im = g.createImageData(build.w, build.h); for (let i = 0; i < build.w * build.h; i++) { const s = seen ? seen[i] : 2; im.data[i * 4] = 44; im.data[i * 4 + 1] = 46; im.data[i * 4 + 2] = 88; im.data[i * 4 + 3] = s ? (s === 1 ? 70 : 0) : 255; } g.putImageData(im, 0, 0); }
+    if (!mini) { mini = document.createElement('canvas'); mini.width = build.w; mini.height = build.h; const g = mini.getContext('2d'), im = g.createImageData(build.w, build.h); for (let i = 0; i < build.w * build.h; i++) { const s = seen ? seen[i] : 2; im.data[i * 4] = l ? 22 : 44; im.data[i * 4 + 1] = l ? 24 : 46; im.data[i * 4 + 2] = l ? 58 : 88; im.data[i * 4 + 3] = s ? (s === 1 ? 70 : 0) : 255; } g.putImageData(im, 0, 0); }
     c.imageSmoothingEnabled = true; c.drawImage(Ground.small, ox, oy, build.w * k, build.h * k); c.drawImage(mini, ox, oy, build.w * k, build.h * k);
     for (const o of shown()) if (o.t === 'grove') groveMark(c, o, ox + (o.x + 0.5) * k, oy + (o.y + 0.5) * k, Math.max(2.4, k * 1.3));
     for (const o of shown()) { const big = o.t === 'castle', me = o.who; if (!big && !me && o.t !== 'working' && o.t !== 'mine') continue; const x = ox + (o.x + 0.5) * k, y = oy + (o.y + 0.5) * k, r = Math.max(big ? 3.6 : me ? 2.8 : 1.8, k * (big ? 1.5 : 0.8)); c.beginPath(); c.arc(x, y, r + 1, 0, 7); c.fillStyle = 'rgba(20,18,50,.85)'; c.fill(); c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = me ? (o.side === 'regent' ? '#8c84b0' : '#fff4d4') : OWNER[o.owner] || '#d8dcec'; c.fill(); }
+    if (build.layers.length > 1) Layers.mini(c, l, things, ox, oy, k, sees);
     const v = view(); c.strokeStyle = 'rgba(255,236,196,.9)'; c.lineWidth = 1.5; c.strokeRect(ox + v.x0 / TILE * k, oy + v.y0 / TILE * k, (v.x1 - v.x0) / TILE * k, (v.y1 - v.y0) / TILE * k);
   }
   function fromMinimap(px, py, w, h) { const [k, ox, oy] = miniFit(w, h); return { x: clamp((px - ox) / k - 0.5, 0, build.w - 1), y: clamp((py - oy) / k - 0.5, 0, build.h - 1) }; }
 
-  return { open, update, close, start, stop, centre, setZoom, trail, walk, minimap, fromMinimap, hitAt, toScreen, draw, times, cam, ring: (p) => { ringAt = p; }, get walking() { return !!walking; }, get zoom() { return cam.z; } };
+  return { open, update, close, start, stop, centre, setZoom, trail, walk, minimap, fromMinimap, hitAt, toScreen, draw, times, cam, ring: (p) => { ringAt = p; }, get walking() { return !!walking; }, get l() { return l; }, get on() { return !!build; }, get zoom() { return cam.z; } };
 })();

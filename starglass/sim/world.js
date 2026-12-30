@@ -15,8 +15,16 @@ const World = (() => {
     return k && !k.block && k.cost > 0 ? k.cost : 0;
   }
   function load(mission) {
-    const b = MapBuild.build(mission), kinds = Array.isArray(TERRAIN) ? TERRAIN : Object.values(TERRAIN);
+    const b = MapBuild.build(mission);
     W = b.w; H = b.h;
+    World.build = b;
+    if (G && G.mission === b.id && typeof Links !== 'undefined') Links.ground();      // what the links of a saved game have changed
+    derive();
+    return b;
+  }
+  // the ground of the build → the tables of the rules; again after a link has changed it (sim/links.js)
+  function derive() {
+    const b = World.build, kinds = Array.isArray(TERRAIN) ? TERRAIN : Object.values(TERRAIN);
     layers = b.layers.map((y) => {
       const cost = new Float32Array(W * H);
       for (let i = 0; i < cost.length; i++) cost[i] = tileCost(kinds, y.t[i], y.road && y.road[i], y.pass ? y.pass[i] : 1);
@@ -29,11 +37,9 @@ const World = (() => {
       }
       return { t: y.t, road: y.road, cost, plain: { t: y.t, cost }, by, occ: new Int32Array(W * H), zone: new Int32Array(W * H), daily: y.daily || null, day: 0 };
     });
-    World.build = b;
     dirty = true;
     phased = b.layers.some((y) => y.phases);
     turn();
-    return b;
   }
   // the ground of today: called after a load and each morning. The picture reads build.phase and lets the river freeze in sight.
   function turn() {
@@ -86,7 +92,7 @@ const World = (() => {
   }
 
   return {
-    load, turn, rule, kindOf, footprint, inside, build: null,
+    load, derive, turn, rule, kindOf, footprint, inside, build: null,
     // does the ground of this mission change with the sky; the costs of all tiles of a layer on a day (sim/phasepath.js, sim/thaw.js)
     get phased() { return phased; },
     costsOn,
@@ -99,7 +105,9 @@ const World = (() => {
     costOn,
     objectAt(x, y, l = 0) { return inside(x, y, l) ? this.thing(layer(l).occ[y * W + x]) : null; },
     // the guard who watches this tile; not one who lets this hero by (hero.passes: sim/orders.js)
-    guardNear(x, y, l = 0, hero = null) { const o = inside(x, y, l) ? this.thing(layer(l).zone[y * W + x]) : null; return o && hero && hero.passes && hero.passes.includes(o.id) ? null : o; },
+    guardNear(x, y, l = 0, hero = null) { const o = inside(x, y, l) ? this.thing(layer(l).zone[y * W + x]) : null; return o && hero && this.lets(o, hero) ? null : o; },
+    // the guard steps aside for him: he knows the man (hero.passes), or it is his own side's watch (owner of a 'guard')
+    lets(o, hero) { return (!!hero.passes && hero.passes.includes(o.id)) || (o.t === 'guard' && o.owner === hero.side); },
     heroAt(x, y, l = 0) { return G.heroes.find((h) => h.x === x && h.y === y && h.l === l) || null; },
     // may this hero stand here on his way (a thing is entered, not crossed)
     passable(x, y, l = 0, hero) {

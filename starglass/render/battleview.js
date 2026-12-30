@@ -136,7 +136,7 @@ const BattleView = (() => {
     c.fillStyle = mine ? '#f4d9a2' : '#394056'; c.strokeStyle = mine ? '#6b4a1e' : '#c3585c'; c.lineWidth = 1.5;
     c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, 6 * k); c.fill(); c.stroke();
     c.fillStyle = mine ? '#33230d' : '#f3e9d6'; c.fillText(text, x, y + 0.5);
-    const f = s.fx, dots = [[f.mark, '#ffc76b'], [f.rime || f.static, '#9fdcff'], [f.windUp, '#e8a05c'], [f.burn, '#ff7a3c'], [f.whisper, '#c4a8f4'], [f.ward, '#fff0c0'], [f.blot, '#20223a'], [f.seal === V.B.round, '#c8474d'], [f.defend, '#9fd3a0'], [f.late, '#ffffff'], [f.glacierShield, '#5fa8d8'], [f.overwind, '#ff9a5c'], [f.loosenBolts, '#a58a78'], [f.mirrorWound, '#8f6fe0'], [f.sleep, '#4f4a9c']].filter((d) => d[0]);
+    const f = s.fx, dots = [[f.mark, '#ffc76b'], [f.rime || f.static, '#9fdcff'], [f.frost, '#e8f8ff'], [f.dust, '#a493e6'], [f.windUp, '#e8a05c'], [f.burn, '#ff7a3c'], [f.whisper, '#c4a8f4'], [f.ward, '#fff0c0'], [f.blot, '#20223a'], [f.seal === V.B.round, '#c8474d'], [f.defend, '#9fd3a0'], [f.late, '#ffffff'], [f.glacierShield, '#5fa8d8'], [f.overwind, '#ff9a5c'], [f.loosenBolts, '#a58a78'], [f.mirrorWound, '#8f6fe0'], [f.sleep, '#4f4a9c']].filter((d) => d[0]);
     dots.forEach((d, i) => { c.fillStyle = d[1]; c.strokeStyle = 'rgba(19,26,43,0.9)'; c.lineWidth = 1; c.beginPath(); c.arc(x - w / 2 + 5 * k + i * 9 * k, y + h / 2 + 5 * k, 3.4 * k, 0, 7); c.fill(); c.stroke(); });
   }
   // the ground under the stacks: a soft glow where the active one can go, rings under targets
@@ -236,7 +236,8 @@ const BattleView = (() => {
     defend: ['Defends', '#a9e0aa'], static: ['−{n} speed', '#9fdcff'], rime: ['−{n} speed', '#9fdcff'], windUp: ['+{n} speed', '#ffc08a'], whisper: ['−{n} spirit', '#d0b8ff'], ward: ['Ward {n}', '#fff0c0'],
     blot: ['−1 attack', '#c3c7dc'], seal: ['No answer', '#f0888c'], alight: ['Burns', '#ffb07a'], tithe: ['−{n} glow', '#c3c7dc'], forecast: ['Acts last', '#ffffff'], mend: ['+{n}', '#a9e0aa'],
     glacierShield: ['−{n} % damage taken', '#9fdcff'], blackIce: ['Slides {n}', '#9fdcff'], loosenBolts: ['−{n} defence', '#ffc08a'], overwind: ['+{n} attack', '#ffb07a'], grapple: ['Pulled {n}', '#ffc08a'],
-    mirrorWound: ['Mirrors {n} %', '#d0b8ff'], hush: ['Hushed', '#d0b8ff'], sleep: ['Falls asleep', '#d0b8ff'], asleep: ['Sleeps through its turn', '#d0b8ff']
+    mirrorWound: ['Mirrors {n} %', '#d0b8ff'], hush: ['Hushed', '#d0b8ff'], sleep: ['Falls asleep', '#d0b8ff'], asleep: ['Sleeps through its turn', '#d0b8ff'],
+    dust: ['−{n} % next blow', '#c9bdf4'], frost: ['Frozen to the ground', '#9fdcff'], copy: ['A new reflection', '#e6f4ff']
   };
   async function play(events) {
     const me = V;
