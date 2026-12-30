@@ -1,0 +1,73 @@
+Closed rounds for data/races.js, made by tools/city-check.js --loops: gates (node ids), length, sharp bends (over 50° within 40 m), climb, surfaces.
+Drive them in this order with City.route from gate to gate. "wide" = the round leaves its district for a part.
+
+== Glass Quarter (glass)
+2.42 km   4 bends   11 m up  asphalt 97%  ['glass:0,3', 'glass:5,6', 'glass:4,2']
+2.51 km   9 bends    5 m up  asphalt 97%  ['glass:3,2', 'glass:1,1', 'glass:4,7', 'glass:5,5']
+3.28 km   6 bends    7 m up  asphalt 98%  ['glass:0,1', 'glass:0,4', 'glass:7,5']
+3.42 km  10 bends    8 m up  asphalt 98%  ['glass:1,2', 'glass:0,6', 'glass:7,4']
+3.95 km  17 bends    8 m up  asphalt 99%  ['glass:0,1', 'glass:1,2', 'glass:0,6', 'glass:4,3', 'glass:6,0']
+4.04 km   6 bends   15 m up  asphalt 98%  wide  ['glass:3,1', 'glass:5,4', 'halo-out.oval-road.off+halo-out.oval-road.on', 'glass:7,3']
+4.31 km  12 bends   27 m up  asphalt 99%  wide  ['glass:2,0', 'glass:0,4', 'glass:4,4', 'glass:4,0']
+4.92 km  17 bends   28 m up  asphalt 99%  wide  ['glass:0,2', 'glass:2,7', 'glass:5,5', 'crown+halo-in.crown.off']
+5.16 km  13 bends   35 m up  asphalt 98%  wide  ['glass:3,3', 'glass:0,3', 'glass:2,5', 'glass:6,7', 'crown+halo-out.crown.off']
+5.37 km   9 bends   19 m up  asphalt 99%  wide  ['glass:0,7', 'halo-out.oval-road.off+halo-out.oval-road.on', 'glass:5,5']
+
+== Old Vesper (old)
+2.40 km   9 bends   17 m up  cobble 70% asphalt 28%  ['old:0,0', 'old:1,4', 'old:2,6']
+3.08 km  15 bends   15 m up  cobble 74% asphalt 25%  ['old:2,3', 'old:1,5', 'old:8,3', 'old:8,1']
+3.32 km   6 bends   11 m up  asphalt 67% cobble 31%  ['old:4,8', 'old:8,4', 'old:7,1']
+3.65 km   9 bends   16 m up  asphalt 55% cobble 43%  ['old:2,0', 'old:1,2', 'old:3,3', 'old:8,8']
+3.68 km  21 bends   30 m up  cobble 91% asphalt 8%  ['old:2,5', 'old:4,5', 'old:9,2', 'old:6,3']
+3.93 km  14 bends   24 m up  asphalt 56% cobble 43%  wide  ['old:2,5', 'garage-bridge+viggo-quay', 'old:7,6']
+4.42 km  19 bends   27 m up  cobble 62% asphalt 37%  ['old:3,1', 'old:1,3', 'old:1,6', 'old:4,6', 'old:9,4']
+4.47 km   9 bends   19 m up  asphalt 57% cobble 42%  ['old:1,0', 'old:4,5', 'old:8,2']
+4.93 km  14 bends   28 m up  cobble 73% asphalt 26%  ['old:3,0', 'old:1,7', 'old:6,3', 'old:8,1']
+5.48 km   8 bends   59 m up  asphalt 75% cobble 24%  wide  ['abbey+salt', 'old:8,8', 'old:5,1', 'old:2,0']
+
+== Tern Harbour (harbour)
+2.04 km   9 bends    1 m up  concrete 97%  ['harbour:1,0', 'harbour:1,1', 'harbour:2,2', 'harbour:3,2', 'harbour:4,1']
+2.05 km   6 bends    2 m up  concrete 97%  ['harbour:0,1', 'harbour:1,1', 'harbour:3,0']
+2.14 km   7 bends    1 m up  concrete 105% asphalt 1%  ['harbour:0,0', 'harbour:2,2', 'harbour:3,1', 'harbour:2,0']
+2.47 km  10 bends    2 m up  concrete 98%  ['harbour:2,0', 'harbour:1,1', 'harbour:2,2', 'harbour:4,2']
+2.50 km   6 bends    2 m up  concrete 98%  ['harbour:1,0', 'harbour:0,2', 'harbour:4,0']
+3.34 km   5 bends   25 m up  asphalt 78% concrete 21%  wide  ['harbour:0,0', 'harbour:2,0', 'halo-in.tern.off+halo-in.tern.on']
+4.20 km   6 bends   11 m up  concrete 57% asphalt 41%  wide  ['harbour:0,0', 'harbour:0,2', 'halo-in.tern.off+halo-in.tern.on']
+4.48 km   9 bends   26 m up  asphalt 58% concrete 41%  wide  ['harbour:0,0', 'harbour:3,2', 'harbour:4,0']
+4.62 km  10 bends   12 m up  concrete 61% asphalt 38%  ['harbour:2,0', 'harbour:0,1', 'harbour:4,2', 'harbour:4,1', 'halo-in.tern.off+halo-in.tern.on']
+4.93 km  12 bends   27 m up  asphalt 53% concrete 46%  wide  ['harbour:0,0', 'harbour:1,1', 'harbour:0,2', 'harbour:4,0']
+
+== Amber Coast (coast)
+2.10 km   5 bends    8 m up  asphalt 97%  wide  ['estuary+halo-out.estuary.off', 'estuary+palm', 'halo-in.prism-south.off+halo-in.prism-south.on']
+2.64 km   4 bends    5 m up  asphalt 98%  ['palm+shell', 'amber-mile+gull', 'lido+palm']
+2.97 km   8 bends    5 m up  asphalt 106%  ['amber-mile+pier~2', 'amber-mile+gull', 'amber-mile+kiln-south']
+3.20 km   3 bends    6 m up  asphalt 98% metal 0%  ['amber-mile+estuary', 'amber-mile+pier~2', 'amber-mile+kiln-south']
+3.46 km   5 bends    6 m up  asphalt 98%  ['palm+parasol', 'palm+shell', 'gull+palm']
+4.22 km   4 bends    7 m up  asphalt 98%  ['palm+prism-south', 'amber-mile+gull', 'lido+palm']
+4.24 km  10 bends   23 m up  asphalt 98%  wide  ['kiln-south+palm', 'amber-mile+shell', 'amber-mile+kiln-south', 'gull+palm']
+4.70 km   3 bends    9 m up  asphalt 99%  ['amber-mile+estuary', 'amber-mile+shell', 'amber-mile+lido', 'kiln-south+palm']
+5.54 km   8 bends   15 m up  asphalt 99%  ['estuary+halo-out.estuary.off', 'amber-mile+estuary', 'amber-mile+prism-south', 'amber-mile+gull', 'palm+shell']
+5.99 km   9 bends   18 m up  asphalt 99%  ['halo-out.prism-south.off+halo-out.prism-south.on', 'estuary+palm', 'amber-mile+kiln-south', 'gull+palm', 'kiln-south+palm']
+
+== Ironworks (iron)
+2.82 km   7 bends    5 m up  asphalt 86% gravel 12%  ['iron:1,2', 'iron:2,4', 'iron:4,3']
+3.64 km  11 bends    7 m up  asphalt 78% gravel 20%  ['iron:1,3', 'iron:4,4', 'iron:4,2']
+4.10 km  10 bends    9 m up  asphalt 98%  ['iron:2,3', 'iron:2,4', 'oval+oval-back']
+4.14 km   6 bends    9 m up  asphalt 98%  ['iron:1,2', 'oval+oval-gate', 'infield+oval']
+4.26 km  14 bends   54 m up  asphalt 46% dirt 42%  ['millrace+quarry-road', 'iron:1,2', 'iron:3,0']
+4.60 km   9 bends   10 m up  asphalt 99%  ['iron:0,2', 'kiln-south+oval-gate', 'iron:3,2']
+5.13 km   8 bends   12 m up  asphalt 99%  ['iron:0,0', 'iron:0,4', 'oval+oval-back', 'iron:3,0']
+5.14 km  12 bends   10 m up  asphalt 99% dirt 0%  ['iron:2,3', 'oval+oval-gate', 'iron:4,0']
+5.33 km  18 bends   10 m up  asphalt 99% dirt 0%  ['iron:1,0', 'iron:1,4', 'infield+oval', 'infield+oval~2', 'iron:4,0']
+5.98 km  16 bends   12 m up  asphalt 93% gravel 6%  ['iron:1,2', 'kiln-south+oval-gate', 'iron:4,4', 'iron:3,1']
+
+== Lantern Hills (hills)
+2.15 km   4 bends   57 m up  asphalt 68% gravel 28%  wide  ['crown+millrace', 'fernside+pinewind', 'pinewind+quarry-road']
+2.27 km   7 bends   78 m up  asphalt 97%  ['cedar-link+viaduct', 'millrace+salt', 'heron-meadow+millrace']
+2.71 km  10 bends   85 m up  asphalt 99%  ['lantern-climb+weir-track', 'lantern-climb+millrace', 'crown+millrace']
+3.21 km  14 bends  127 m up  asphalt 98%  ['millrace+salt', 'cedar+heron-meadow', 'cedar+viaduct']
+3.33 km  11 bends  158 m up  asphalt 99% gravel 0%  ['fernside+lantern-climb', 'fernside+pinewind', 'pinewind+quarry-road']
+4.53 km  12 bends   77 m up  asphalt 99%  wide  ['cedar-link+viaduct', 'cedar+millrace', 'lantern-climb+millrace']
+4.64 km  17 bends  181 m up  asphalt 99%  ['lantern-climb+pinewind', 'lantern-climb+millrace', 'fernside+pinewind']
+4.90 km  22 bends  241 m up  asphalt 84% dirt 14%  ['lantern-climb+weir-track', 'millrace+weir-track', 'fernside+pinewind']
+5.10 km  13 bends  207 m up  asphalt 88% gravel 17%  ['pinewind+viaduct', 'fernside+pinewind', 'pinewind+quarry-road']

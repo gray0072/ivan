@@ -134,3 +134,45 @@ const RATING = {
   t100: [9.2, 3.0, 0.34], top: [165, 320, 0.26], corner: [1.1, 1.52, 0.22], brake: [43, 28, 0.1], nitro: [0, 1, 0.08],
   low: 150, high: 1000, from: 0.08, to: 0.985,
 };
+
+// ===== city =====
+// How a line of data/city.js becomes a street (sim/city-roads.js). Metres; g = steepest gradient, bend = the usual radius of a corner,
+// crest = smallest radius of a hilltop or a dip, ease = over how many metres the height follows the land, clear = height of a bridge over water,
+// step = metres between the points of a straight, build = share of the street front with houses, free = metres between the edge and a house.
+const ROAD_KINDS = {
+  motorway: { w: 12.5, lanes: 3, g: 0.045, bend: 420, crest: 1500, ease: 90, clear: 5, step: 12, build: 0, free: 7, surface: 'asphalt' },
+  ramp: { w: 7, lanes: 1, g: 0.075, bend: 110, crest: 350, ease: 40, clear: 5, step: 9, build: 0, free: 6, surface: 'asphalt' },
+  avenue: { w: 17, lanes: 4, g: 0.075, bend: 90, crest: 600, ease: 50, clear: 4.2, step: 11, build: 0.9, free: 5, surface: 'asphalt' },
+  street: { w: 11, lanes: 2, g: 0.085, bend: 24, crest: 300, ease: 34, clear: 3.8, step: 10, build: 0.9, free: 4, surface: 'asphalt' },
+  lane: { w: 7.6, lanes: 2, g: 0.095, bend: 10, crest: 110, ease: 20, clear: 2.6, step: 8, build: 0.95, free: 2, surface: 'cobble' },
+  dirt: { w: 8.5, lanes: 2, g: 0.115, bend: 26, crest: 90, ease: 24, clear: 3, step: 8, build: 0, free: 4, surface: 'dirt' },
+  seabed: { w: 11, lanes: 2, g: 0.09, bend: 120, crest: 300, ease: 30, clear: 0, step: 10, build: 0, free: 4, surface: 'seabed' },
+};
+const CITY_RULES = {
+  gridStep: 10,        // the terrain grid
+  cell: 16,            // the look-up grid of roads and solid things
+  apron: 4,            // over how many metres the edge of a road melts into the land
+  snap: 24,            // an end this near to another road is joined to it
+  merge: 12,           // crossings nearer than this become one
+  over: 6.4,           // height of a road over the road below it
+  flat: 14,            // the land is level with the road this far beyond its edge…
+  slope: 24,           // …and reaches its own height over at least this many metres more
+  tunnelDepth: 5.2,    // so much land above a road makes a tunnel
+  viaduct: 2.8, embankment: 7.5,   // a motorway / another road this high above the land stands on pillars
+  haloGap: 7.4,        // from the middle of the motorway to the middle of each half
+  rampLength: 215, rampSide: 25,   // an interchange: how far along the motorway a ramp leaves, how far beside it it meets the avenue
+  railDrop: 2.2,       // the land falls this much beside a road: a rail
+  forest: 2600,        // trees of the hills
+};
+// Houses by style: front, depth, height (from, to), gap between two, how uneven the ground under one may be, chance of a second row behind.
+const BLOCK_STYLES = {
+  tower: { w: [24, 42], d: [24, 38], h: [60, 200], gap: [5, 14], uneven: 4, back: 0.75 },
+  podium: { w: [22, 46], d: [18, 30], h: [12, 34], gap: [3, 9], uneven: 4, back: 0.4 },
+  townhouse: { w: [9, 17], d: [10, 14], h: [10, 18], gap: [0, 0.4], uneven: 3.5, back: 0.35 },
+  warehouse: { w: [28, 58], d: [18, 28], h: [8, 14], gap: [6, 26], uneven: 2.5, back: 0.3 },
+  brick: { w: [24, 60], d: [18, 34], h: [9, 20], gap: [8, 30], uneven: 4, back: 0.6 },
+  villa: { w: [13, 21], d: [10, 15], h: [6, 10], gap: [14, 44], uneven: 7, back: 0.12 },
+  hotel: { w: [24, 42], d: [14, 20], h: [16, 40], gap: [6, 20], uneven: 4, back: 0.3 },
+  cottage: { w: [10, 16], d: [9, 13], h: [5, 9], gap: [12, 60], uneven: 5, back: 0.1 },
+};
+// ===== end of city =====

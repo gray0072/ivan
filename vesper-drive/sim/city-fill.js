@@ -1,0 +1,285 @@
+'use strict';
+
+// Vesper Drive — what stands beside the roads: plots of the places, rails and walls, houses, containers, lamps, trees.
+// Used only by City.compile (sim/city.js), after the roads have their heights. Everything is repeatable by the seed of the city.
+
+const CityFill = {
+  // a turned box: x, z the middle, a its heading, w across, d along
+  corners(b) {
+    const s = Math.sin(b.a), c = Math.cos(b.a), w = b.w / 2, d = b.d / 2;
+    return [[-w, -d], [w, -d], [w, d], [-w, d]].map(([p, q]) => [b.x + c * p + s * q, b.z - s * p + c * q]);
+  },
+  boxesMeet(a, b, gap) {
+    const dx = b.x - a.x, dz = b.z - a.z, sa = Math.sin(a.a), ca = Math.cos(a.a), sb = Math.sin(b.a), cb = Math.cos(b.a);
+    const c = Math.abs(ca * cb + sa * sb), s = Math.abs(ca * sb - sa * cb), aw = a.w / 2 + gap, ad = a.d / 2 + gap, bw = b.w / 2, bd = b.d / 2;
+    return Math.abs(dx * ca - dz * sa) < aw + bw * c + bd * s && Math.abs(dx * sa + dz * ca) < ad + bw * s + bd * c
+      && Math.abs(dx * cb - dz * sb) < bw + aw * c + ad * s && Math.abs(dx * sb + dz * cb) < bd + aw * s + ad * c;
+  },
+  // the shortest way between a straight piece and a box (0 when they meet)
+  segBox(ax, az, bx, bz, b) {
+    const s = Math.sin(b.a), c = Math.cos(b.a), w = b.w / 2, d = b.d / 2;
+    const p0 = (ax - b.x) * c - (az - b.z) * s, q0 = (ax - b.x) * s + (az - b.z) * c, p1 = (bx - b.x) * c - (bz - b.z) * s, q1 = (bx - b.x) * s + (bz - b.z) * c;
+    let t0 = 0, t1 = 1; const dp = p1 - p0, dq = q1 - q0; let hit = true;
+    for (const [o, v, m] of [[p0, dp, w], [q0, dq, d]]) {
+      if (Math.abs(v) < 1e-9) { if (Math.abs(o) > m) hit = false; continue; }
+      let u = (-m - o) / v, r = (m - o) / v; if (u > r) { const x = u; u = r; r = x; } if (u > t0) t0 = u; if (r < t1) t1 = r;
+    }
+    if (hit && t0 <= t1) return 0;
+    const out = (p, q) => Math.hypot(Math.max(0, Math.abs(p) - w), Math.max(0, Math.abs(q) - d)); let best = Math.min(out(p0, q0), out(p1, q1));
+    const l2 = dp * dp + dq * dq || 1;
+    for (const u of [-w, w]) for (const v of [-d, d]) { const t = Utils.clamp(((u - p0) * dp + (v - q0) * dq) / l2, 0, 1); best = Math.min(best, Math.hypot(u - p0 - dp * t, v - q0 - dq * t)); }
+    return best;
+  },
+
+  // the plot of a place lies beside the nearest road and looks at it
+  plots(C, city) {
+    const out = [];
+    for (const p of C.places) {
+      const [w, d] = p.plot, n = City.nearestRoad(city, p.x, p.z, null, (r) => r.level === 'ground' && !['motorway', 'ramp', 'seabed'].includes(r.kind)), r = city.roads[n.road];
+      let s = Utils.clamp(n.s, Math.min(r.length / 2, w / 2 + r.a0), Math.max(r.length / 2, r.length - w / 2 - r.b0));
+      const side = n.side >= 0 ? 1 : -1, off = side * (r.width / 2 + 1 + d / 2), q = City.at(city, n.road, s, off), a = q.a + (side > 0 ? Math.PI / 2 : -Math.PI / 2);
+      const plot = { id: p.id, type: p.type, x: q.x, z: q.z, y: q.y, a: Utils.angle(a), w, d, road: n.road, def: p };
+      out.push(plot);
+    }
+    return out;
+  },
+
+  run(C, city) {
+    this.city = city; this.C = C; this.cells = new Map(); city.walls = []; city.blocks = []; city.props = []; city.places = []; city.landmarks = []; city.halls = [];
+    this.keep = [];         // boxes that stay free of houses
+    this.placesOf(); this.landmarksOf(); this.hallsOf(); this.wallsOf(); this.housesOf(); this.yardsOf(); this.propsOf();
+  },
+  // nothing solid may reach into a road: free metres to every road near a box
+  clear(b, extra, own) {
+    const c = this.city, R = c.index, r = Math.hypot(b.w, b.d) / 2 + 16, x0 = R.cx(b.x - r), x1 = R.cx(b.x + r), z0 = R.cz(b.z - r), z1 = R.cz(b.z + r), S = c.seg;
+    for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) for (let k = R.start[j * R.nx + i], e = R.start[j * R.nx + i + 1]; k < e; k++) {
+      const q = R.items[k], o = q * 12, road = c.roads[S.road[q]];
+      if (road.level === 'tunnel' && !S.mouth[q]) continue;
+      const free = extra !== null ? extra : ROAD_KINDS[road.kind].free;
+      if (this.segBox(S.f[o], S.f[o + 1], S.f[o + 3], S.f[o + 4], b) < road.width / 2 + (S.road[q] === own ? Math.min(free, ROAD_KINDS[road.kind].free) - 0.05 : free)) return false;
+    }
+    for (const n of c.nodesNear(b.x, b.z, r + 12)) if (n.r && this.segBox(n.x, n.z, n.x + 0.01, n.z, b) < n.r + (extra === null ? 2 : extra * 0.5)) return false;
+    return true;
+  },
+  // the same for a small thing: a circle
+  clearSpot(x, z, r, extra) {
+    const c = this.city, R = c.index, S = c.seg, f = S.f, k = R.cz(z) * R.nx + R.cx(x);           // the cells reach 5 m beyond a road
+    for (let j = R.start[k], e = R.start[k + 1]; j < e; j++) {
+      const q = R.items[j], o = q * 12; if (S.level[q] === 2 && !S.mouth[q]) continue;
+      const dx = f[o + 3] - f[o], dz = f[o + 4] - f[o + 1]; let t = ((x - f[o]) * dx + (z - f[o + 1]) * dz) / (dx * dx + dz * dz || 1); t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const ex = x - f[o] - dx * t, ez = z - f[o + 1] - dz * t, m = S.hw[q] + extra + r; if (ex * ex + ez * ez < m * m) return false;
+    }
+    const p = c.plate.get(k); if (p) for (const i of p) { const n = c.nodes[i]; if (Math.hypot(n.x - x, n.z - z) < n.r + extra * 0.5 + r) return false; }
+    return true;
+  },
+  hashAdd(b) {
+    const r = Math.hypot(b.w, b.d) / 2;
+    for (let i = Math.floor((b.x - r) / 50); i <= Math.floor((b.x + r) / 50); i++) for (let j = Math.floor((b.z - r) / 50); j <= Math.floor((b.z + r) / 50); j++) { const k = i * 4096 + j; let l = this.cells.get(k); if (!l) this.cells.set(k, l = []); l.push(b); }
+  },
+  taken(b, gap) {
+    const r = Math.hypot(b.w, b.d) / 2 + gap;
+    for (let i = Math.floor((b.x - r) / 50); i <= Math.floor((b.x + r) / 50); i++) for (let j = Math.floor((b.z - r) / 50); j <= Math.floor((b.z + r) / 50); j++) for (const o of this.cells.get(i * 4096 + j) || []) if (this.boxesMeet(b, o, gap)) return true;
+    return false;
+  },
+  // dry and even enough? gives the height of the foot, or null
+  foot(b, uneven) {
+    const c = this.city, T = c.terrain; let lo = 1e9, hi = -1e9;
+    for (const [x, z] of [...this.corners(b), [b.x, b.z]]) {
+      const y = City.terrain(c, x, z), k = Math.round((z - T.z0) / T.step) * T.nx + Math.round((x - T.x0) / T.step), w = T.wet[k];
+      if (w && y < T.water[w - 1].y + 1.1) return null;
+      if (Math.abs(y - T.natural[k]) > 6) return null;
+      lo = Math.min(lo, y); hi = Math.max(hi, y);
+    }
+    return hi - lo > uneven ? null : lo;
+  },
+
+  placesOf() {
+    const c = this.city, look = { garage: 0.5, shop: 0.5, paint: 0.5, fuel: 0.3 };
+    for (const p of c.plots) {
+      const f = [Math.sin(p.a), Math.cos(p.a)], y = p.y;
+      c.places.push({ id: p.id, type: p.type, name: p.def.name, x: p.x + f[0] * p.d * 0.22, y, z: p.z + f[1] * p.d * 0.22, a: p.a, road: p.road });
+      c.lots.push({ id: 'plot-' + p.id, kind: 'plot', name: p.def.name, surface: p.type === 'view' ? 'gravel' : 'concrete', district: City.districtAt(c, p.x, p.z), y, poly: this.corners(p), place: p.id });
+      this.hashAdd(p);
+      if (look[p.type]) {
+        const d = p.d * look[p.type] - 2, b = { x: p.x - f[0] * (p.d / 2 - d / 2 - 1), z: p.z - f[1] * (p.d / 2 - d / 2 - 1), y, a: p.a, w: p.w - 6, d, h: p.type === 'fuel' ? 5 : 8, style: p.type, district: City.districtAt(c, p.x, p.z), seed: Utils.hashText(p.id) % 65536, place: p.id };
+        c.blocks.push(b);
+      }
+    }
+  },
+  landmarksOf() {
+    const c = this.city;
+    for (const m of this.C.landmarks) {
+      const lot = m.lot && c.lots.find((l) => l.id === m.lot), x = lot ? lot.x + m.dx : m.x, z = lot ? lot.z + m.dz : m.z, a = (m.a || 0) * Math.PI / 180;
+      const o = { type: m.type, name: m.name || null, x, z, y: City.terrain(c, x, z), a, w: m.w || m.r * 2, d: m.d || m.r * 2, r: m.r || 0, h: m.h, solid: true };
+      c.landmarks.push(o); this.hashAdd(o);
+    }
+  },
+  hallsOf() {
+    const c = this.city;
+    for (const h of this.C.halls) {
+      const n = City.nearestRoad(c, h.x, h.z, null, (r) => r.line === h.road), r = c.roads[n.road], hw = r.width / 2 + 2.2, q = City.at(c, n.road, n.s, 0);
+      const hall = { x: q.x, y: q.y, z: q.z, a: q.a, w: hw * 2 + 1, d: h.length, h: h.h, road: n.road, s: n.s };
+      c.halls.push(hall); this.keep.push(hall);
+      const box = { x: q.x, z: q.z, a: q.a, w: hw * 2 + 16, d: h.length + 6 }; this.hashAdd(box);
+      for (const side of [-1, 1]) for (let s = n.s - h.length / 2; s < n.s + h.length / 2 - 1; s += 5) {
+        const a = City.at(c, n.road, s, side * hw), b = City.at(c, n.road, Math.min(s + 5, n.s + h.length / 2), side * hw);
+        c.walls.push({ x0: a.x, z0: a.z, x1: b.x, z1: b.z, y: Math.min(a.y, b.y), h: h.h, kind: 'wall', hall: c.halls.length - 1 });
+      }
+    }
+  },
+
+  // rails on bridges and above steep land, barriers of the motorway, the sides of tunnels; open wherever another road joins
+  wallsOf() {
+    const c = this.city, R = CITY_RULES;
+    const openAt = (x, y, z, own) => {
+      const I = c.index, k = I.cz(z) * I.nx + I.cx(x), S = c.seg;
+      for (let q = I.start[k]; q < I.start[k + 1]; q++) {
+        const g = I.items[q], r = S.road[g]; if (r === own) continue;
+        const o = g * 12, ax = S.f[o], az = S.f[o + 1], dx = S.f[o + 3] - ax, dz = S.f[o + 4] - az, t = Utils.clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+        if (Math.abs(S.f[o + 2] + (S.f[o + 5] - S.f[o + 2]) * t - y) < 3 && Math.hypot(x - ax - dx * t, z - az - dz * t) < c.roads[r].width / 2 + 0.9) return true;
+      }
+      for (const n of c.nodesNear(x, z, 26)) if (n.r && Math.hypot(n.x - x, n.z - z) < n.r + 1.5 && Math.abs(n.y - y) < 3) return true;
+      for (const p of c.plots) if (Math.abs(p.x - x) < 40 && Math.abs(p.z - z) < 40 && Math.abs((x - p.x) * Math.cos(p.a) - (z - p.z) * Math.sin(p.a)) < p.w / 2 + 1 && Math.abs((x - p.x) * Math.sin(p.a) + (z - p.z) * Math.cos(p.a)) < p.d / 2 + 3) return true;
+      return false;
+    };
+    c.roads.forEach((r, i) => {
+      const big = r.kind === 'motorway' || r.kind === 'ramp', q = r.pts, hw = r.width / 2;
+      for (const side of [-1, 1]) {
+        const mid = r.kind === 'motorway' && side < 0;           // the middle of the motorway: one barrier for both halves
+        if (mid && !r.first && r.level !== 'tunnel') continue;
+        let off = r.level === 'tunnel' ? hw + (mid ? 0.6 : 0.9) : r.level === 'bridge' ? hw + 0.6 : hw + (big ? 0.9 : 1.1);
+        if (mid && r.level !== 'tunnel') off = R.haloGap;
+        const drop = q.map((p) => {
+          if (r.level !== 'ground' || big) return true;
+          if (r.kind === 'dirt' || r.kind === 'seabed') return false;
+          const f = (d) => City.terrain(c, p.x - p.tz * side * (hw + d), p.z + p.tx * side * (hw + d));
+          return p.y - Math.min(f(8), f(16)) > R.railDrop + (p.y - f(8) > 1.6 ? 0 : 1.2);
+        });
+        const kind = r.level === 'tunnel' ? 'tunnel' : big ? 'barrier' : 'rail', h = r.level === 'tunnel' ? 5.4 : big ? 0.95 : 0.85;
+        const pt = (p) => ({ x: p.x - p.tz * side * off, z: p.z + p.tx * side * off, y: p.y });
+        for (let k = 0; k + 1 < q.length; k++) {
+          if (!(drop[k] && drop[k + 1]) && !(r.level === 'bridge')) continue;
+          const a = pt(q[k]), b = pt(q[k + 1]), L = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(1, Math.round(L / 3)); let from = -1;
+          for (let m = 0; m <= n; m++) {                          // cut to the part that is not open
+            const t = m / n, open = !mid && r.level !== 'tunnel' && openAt(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, i);
+            if (!open && from < 0) from = m;
+            if ((open || m === n) && from >= 0) {
+              const e = open ? m - 1 : m;
+              if (e > from) c.walls.push({ x0: a.x + (b.x - a.x) * from / n, z0: a.z + (b.z - a.z) * from / n, x1: a.x + (b.x - a.x) * e / n, z1: a.z + (b.z - a.z) * e / n, y: a.y + (b.y - a.y) * (from + e) / 2 / n, h, kind, road: i });
+              from = -1;
+            }
+          }
+        }
+      }
+    });
+  },
+
+  housesOf() {
+    const c = this.city, inLot = (x, z) => { const l = City.lotAt(c, x, z); return l >= 0; };
+    const put = (b, style, road) => {
+      if (inLot(b.x, b.z)) return false;
+      for (const [x, z] of this.corners(b)) if (inLot(x, z)) return false;
+      if (this.taken(b, 0.05) || !this.clear(b, null, road)) return false;
+      const y = this.foot(b, style.uneven); if (y === null) return false;
+      b.y = y; c.blocks.push(b); this.hashAdd(b); return true;
+    };
+    const order = c.roads.map((r, i) => i).filter((i) => c.roads[i].level === 'ground' && c.roads[i].build > 0).sort((a, b) => c.roads[b].width - c.roads[a].width || a - b);
+    const backs = [];
+    for (const i of order) {
+      const r = c.roads[i], rnd = Utils.rng(this.C.seed * 977 + Utils.hashText(r.name + r.id) + i), free = ROAD_KINDS[r.kind].free;
+      for (const side of [-1, 1]) {
+        let s = r.a0 + 2;
+        while (s < r.length - r.b0 - 8) {
+          const mid = City.at(c, i, Math.min(r.length, s + 12), side * 25), D = City.districtAt(c, mid.x, mid.z), base = c.districts.find((d) => d.id === D).style;
+          let name = base; const core = Utils.clamp(1 - Math.hypot(mid.x - 150, mid.z - 40) / 720, 0, 1);
+          if (base === 'tower' && rnd() > 0.35 + core * 0.55) name = 'podium';
+          if ((base === 'hotel' && (mid.z < 1180 || rnd() < 0.25)) || (base !== 'villa' && r.line === 'salt') || (base === 'townhouse' && mid.x < -1760)) name = 'cottage';
+          const st = BLOCK_STYLES[name], pick = (a, k = 1) => a[0] + (a[1] - a[0]) * Math.pow(rnd(), k), w = pick(st.w), d = pick(st.d), gap = pick(st.gap);
+          if (rnd() > r.build) { s += w * 0.8 + gap; continue; }
+          const back = free + (name === 'villa' || name === 'cottage' ? 3 + rnd() * 7 : name === 'townhouse' ? rnd() * 0.5 : rnd() * 3);
+          const q = City.at(c, i, Math.min(r.length, s + w / 2), side * (r.width / 2 + back + d / 2));
+          const h = name === 'tower' ? 60 + 140 * Math.pow(core, 1.1) * (0.35 + 0.65 * rnd()) : pick(st.h, 1.3);
+          const b = { x: q.x, z: q.z, y: 0, a: Utils.angle(q.a + (side > 0 ? Math.PI / 2 : -Math.PI / 2)), w, d, h, style: name, district: D, seed: Math.floor(rnd() * 65536) };
+          if (put(b, st, i)) { backs.push([b, st, name, core, rnd()]); s += w + gap; } else s += name === 'townhouse' ? 3 : 7;
+        }
+      }
+    }
+    // a second row in the yards behind
+    for (const [b, st, name, core, chance] of backs) {
+      if (chance > st.back) continue;
+      const rnd = Utils.rng(b.seed), f = [Math.sin(b.a), Math.cos(b.a)], d = st.d[0] + (st.d[1] - st.d[0]) * rnd(), away = b.d / 2 + d / 2 + 4 + rnd() * 6;
+      put({ x: b.x - f[0] * away, z: b.z - f[1] * away, y: 0, a: b.a, w: b.w * (0.7 + 0.3 * rnd()), d, h: name === 'tower' ? 50 + 90 * core * rnd() : b.h * (0.6 + 0.5 * rnd()), style: name, district: b.district, seed: Math.floor(rnd() * 65536) }, st, -1);
+    }
+  },
+
+  // rows of containers with wide ways between them
+  yardsOf() {
+    const c = this.city;
+    for (const l of c.lots) {
+      if (l.kind !== 'yard') continue;
+      const rnd = Utils.rng(this.C.seed + Utils.hashText(l.id)), p = l.poly, a0 = Math.atan2(p[1][0] - p[0][0], p[1][1] - p[0][1]);   // rows along the first edge
+      const u = [Math.sin(a0), Math.cos(a0)], v = [Math.cos(a0), -Math.sin(a0)], R = Math.hypot(p[2][0] - p[0][0], p[2][1] - p[0][1]) / 2;
+      for (let i = -R; i < R; i += 26) for (let j = -R; j < R; j += 13.2) {
+        if (rnd() < 0.34 || Math.abs(j) < 14) continue;
+        const b = { x: l.x + v[0] * i + u[0] * j, z: l.z + v[1] * i + u[1] * j, y: 0, a: a0, w: 2.5 * (1 + Math.floor(rnd() * 3)), d: 12.2, h: 2.6 * (1 + Math.floor(rnd() * 4)), style: 'container', district: l.district, seed: Math.floor(rnd() * 65536) };
+        if (!this.corners(b).every(([x, z]) => CityRoads.inside(l.poly, x, z)) || this.taken(b, 0.5) || !this.clear(b, 6, -1)) continue;
+        if (c.ramps.some((q) => Math.hypot(q.x - b.x, q.z - b.z) < 34)) continue;
+        b.y = City.terrain(c, b.x, b.z); c.blocks.push(b); this.hashAdd(b);
+      }
+    }
+  },
+
+  propsOf() {
+    const c = this.city, T = c.terrain;
+    const add = (type, x, z, a, solid, r, free) => {
+      if (!this.clearSpot(x, z, r, free) || this.taken({ x, z, a: 0, w: r * 2, d: r * 2 }, 0.3)) return false;
+      const k = Math.round((z - T.z0) / T.step) * T.nx + Math.round((x - T.x0) / T.step), y = City.ground(c, x, z, null).y, w = T.wet[k];
+      if (w && y < T.water[w - 1].y + 0.4) return false;
+      if (c.ramps.some((q) => Math.hypot(q.x - x, q.z - z) < 24)) return false;
+      c.props.push({ type, x, y, z, a, solid, r }); return true;
+    };
+    const tree = { glass: 'planetree', old: 'linden', harbour: null, iron: 'birch', coast: 'palm', hills: 'pine' };
+    c.roads.forEach((r, i) => {
+      if (r.level !== 'ground') return;
+      const rnd = Utils.rng(this.C.seed * 31 + i * 7919), hw = r.width / 2;
+      const D = r.district, city = r.build > 0 || r.kind === 'motorway' || r.kind === 'ramp', lampStep = r.kind === 'motorway' ? 60 : r.kind === 'lane' ? 34 : 42;
+      if (r.kind === 'seabed') { for (let s = 12; s < r.length; s += 22) for (const side of [-1, 1]) { const p = City.at(c, i, s, side * (hw + 1)); c.props.push({ type: 'tidepole', x: p.x, y: p.y, z: p.z, a: p.a, solid: false, r: 0.12 }); } return; }
+      if (city || r.kind === 'street' || r.kind === 'avenue') {
+        let side = r.first === false ? 1 : rnd() < 0.5 ? 1 : -1;
+        for (let s = r.a0 + 6; s < r.length - r.b0 - 4; s += lampStep) {
+          const p = City.at(c, i, s, side * (hw + 1.6)); add('lamp', p.x, p.z, Utils.angle(p.a + (side > 0 ? Math.PI / 2 : -Math.PI / 2)), true, 0.18, 1.2);
+          if (r.kind !== 'motorway' && r.kind !== 'ramp') side = -side;
+        }
+      }
+      if (r.kind === 'motorway' || r.kind === 'ramp' || r.kind === 'dirt') return;
+      const type = tree[D], dense = r.kind === 'lane' ? 90 : D === 'coast' ? 19 : D === 'glass' ? 24 : 38;
+      if (type) for (const side of [-1, 1]) for (let s = r.a0 + 10 + rnd() * 10; s < r.length - r.b0 - 6; s += dense * (0.7 + rnd() * 0.6)) { const p = City.at(c, i, s, side * (hw + 2.7)); add(type, p.x, p.z, rnd() * 6, true, 0.3, 2); }
+      const small = { glass: ['bench', 'kiosk', 'bin'], old: ['bench', 'barrel', 'planter'], harbour: ['bollard', 'crates', 'cone'], iron: ['crates', 'cone', 'barrel'], coast: ['bench', 'parasol', 'kiosk'], hills: ['bench', 'milestone'] }[D];
+      for (let s = r.a0 + 14 + rnd() * 30; s < r.length - r.b0 - 8; s += 55 + rnd() * 60) {
+        const t = small[Math.floor(rnd() * small.length)], side = rnd() < 0.5 ? 1 : -1, p = City.at(c, i, s, side * (hw + 2.4)); add(t, p.x, p.z, Utils.angle(p.a + (side > 0 ? Math.PI / 2 : -Math.PI / 2)), t === 'kiosk', t === 'kiosk' ? 1.1 : 0.4, 1.3);
+      }
+    });
+    // names of the streets at the crossings, lights at the big ones
+    for (const n of c.nodes) {
+      if (n.kind !== 'cross') continue;
+      const list = n.roads.map((i) => c.roads[i]), names = new Set(list.map((r) => r.name)), big = list.filter((r) => r.kind === 'avenue' || r.kind === 'street');
+      n.signal = list.length > 2 && list.some((r) => r.kind === 'avenue') && big.length > 2 && !list.some((r) => r.line === 'oval' || r.kind === 'ramp');
+      n.roads.forEach((i) => {
+        const r = c.roads[i], start = r.a === n.id, s = start ? n.r + 1 : r.length - n.r - 1, side = start ? -1 : 1, p = City.at(c, i, Utils.clamp(s, 0, r.length), side * (r.width / 2 + 1.5));   // on the right of a driver who comes to the crossing
+        if (n.signal && !(r.oneway && start)) add('signal', p.x, p.z, Utils.angle(p.a + (start ? 0 : Math.PI)), true, 0.16, 1);
+      });
+      if (names.size > 1) { const r = c.roads[n.roads[0]], s = r.a === n.id ? n.r + 2.5 : r.length - n.r - 2.5, p = City.at(c, n.roads[0], Utils.clamp(s, 0, r.length), r.width / 2 + 2.6); add('sign', p.x, p.z, p.a, false, 0.1, 1.5); }
+    }
+    // the woods of the hills and single trees of the fields
+    const rnd = Utils.rng(this.C.seed * 13), S = this.C.size;
+    for (let i = 0, n = 0; i < 30000 && n < CITY_RULES.forest; i++) {
+      const x = S.x0 + rnd() * (S.x1 - S.x0), z = S.z0 + rnd() * 3500, D = City.districtAt(c, x, z), wood = CityRoads.noise(x / 210, z / 210, 5);
+      const p = D === 'hills' ? (wood > 0.45 ? 0.9 : 0.1) : (D === 'iron' && x > 2300) || x < -1950 || (D === 'coast' && z < 1180) ? (wood > 0.55 ? 0.35 : 0.04) : 0;
+      if (rnd() < p && City.lotAt(c, x, z) < 0 && add(D === 'hills' ? 'pine' : rnd() < 0.5 ? 'birch' : 'linden', x, z, rnd() * 6, true, 0.35, 4.5)) n++;
+    }
+    for (const l of c.lots) if (l.kind === 'park' || l.kind === 'plaza' || l.kind === 'square') {
+      const box = l.box;
+      for (let i = 0; i < (l.kind === 'park' ? 90 : 26); i++) { const x = box[0] + rnd() * (box[2] - box[0]), z = box[1] + rnd() * (box[3] - box[1]); if (CityRoads.inside(l.poly, x, z)) add(l.kind === 'park' || rnd() < 0.4 ? tree[l.district] : 'bench', x, z, rnd() * 6, true, 0.35, 5); }
+    }
+  },
+};

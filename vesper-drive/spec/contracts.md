@@ -6,26 +6,38 @@ Load order: `lib/three.min.js` · `constants.js` · `data/*` · `core/*` · `sim
 
 ## City (`data/city.js` → `sim/city.js`), session 1a
 
-`CITY` holds plain data: districts (polygons, style), nodes `[id, x, y, z]`, roads as node lists with kind and width, bridges, tunnels, lots (yards, squares, beach, quarry, oval), places, landmarks, ramps, water. `City.compile(CITY)` → `city` (once, under 1 s on a laptop, the same every time):
+`CITY` holds plain data: the land (hills, flats, sea, rivers), webs (crooked street grids), roads as lines, tunnels, pins (fixed heights), lots, halls, jumps, landmarks, places. How to write a line is at the top of `data/city.js`. Crossings, bridges over water, interchanges and heights are made by the compile, not typed. Load order: `data/city.js` · `core/utils.js` · `sim/city-roads.js` · `sim/city-fill.js` · `sim/city.js`. `City.compile(CITY)` → `city` (once, the same every time):
 
 ```js
-city = { size:{x0,x1,z0,z1},
-  districts:[{id,name,poly:[[x,z]…]}],
-  nodes:[{id,x,y,z,roads:[roadIndex…],kind:'cross'|'join'|'end',signal:bool,r}],     // r: radius of the junction plate
-  roads:[{i,id,name,kind:'motorway'|'avenue'|'street'|'lane'|'dirt'|'ramp'|'seabed',district,width,lanes,oneway,surface,
-          level:'ground'|'bridge'|'tunnel', a,b /* nodes */, length, closed:null|'tide',
-          pts:[{x,y,z,s,tx,tz,w}] /* every 6–12 m, closer in bends; s along, t the direction */ }],
-  lots:[{id,kind,surface,district,poly,y}], blocks:[{x,z,y,a,w,d,h,style,district,seed}],   // buildings: a box turned by a, y its foot
-  walls:[{x0,z0,x1,z1,y,h,kind:'rail'|'wall'|'barrier'|'tunnel'}], props:[{type,x,y,z,a,solid,r}],
-  places:[{id,type:'garage'|'shop'|'paint'|'fuel'|'race'|'view'|…,name,x,y,z,a}], ramps:[…], water:[{poly,y,tide:bool}] }
-City.ground(city, x, z, y) → {y, nx,ny,nz, surface, road:index|-1, lot, district, water:depth}   // y: the height now, picks bridge / road below; the returned object is reused
-City.hits(city, x, z, y, r, out) → n solid things near a circle: out[k] = {nx,nz,depth,kind,prop}
-City.nearestRoad(city, x, z, y?) → {road, s, side /* m to the right */, dist}
+city = { size:{x0,x1,z0,z1},                                    // −2700…2700, −2200…2200
+  districts:[{id,name,style,poly:[[x,z]…]}],                    // they cover the whole map
+  nodes:[{id,x,y,z,roads:[roadIndex…],kind:'cross'|'join'|'end',signal,r}],   // r: radius of the flat plate, 0 = none (plain joints, ramps on the motorway)
+  roads:[{i,id,line,name,kind:'motorway'|'avenue'|'street'|'lane'|'dirt'|'ramp'|'seabed',district,width,lanes,oneway,surface,
+          level:'ground'|'bridge'|'tunnel', a,b /* node ids */, ai,bi /* node indexes */, a0,b0 /* plate radius at each end */, length,
+          closed:null|'tide', bank /* 0..1, for later */, steps:bool /* a stepped lane */, first /* motorway: the half that owns the middle barrier */,
+          pts:[{x,y,z,s,tx,tz,w,k /* 1/radius, + = right */,g /* gradient */}] /* 8–12 m, down to 3 m in bends */}],
+  lots:[{id,name,kind,surface,district,poly,y,place?}],         // plaza park square yard slab gravel quarry infield funfair beach island plot
+  blocks:[{x,z,y,a,w,d,h,style,district,seed,place?}],          // w across, d along the heading a; +d looks at the street
+  walls:[{x0,z0,x1,z1,y,h,kind:'rail'|'wall'|'barrier'|'tunnel',road?,hall?}], props:[{type,x,y,z,a,solid,r}],
+  places:[{id,type:'garage'|'shop'|'paint'|'fuel'|'race'|'view'|'oval'|'tide',name,x,y,z,a,road}],   // the stopping point in front, a looks at the road
+  landmarks:[{type,name,x,y,z,a,w,d,r,h}], halls:[{x,y,z,a,w,d,h,road,s}] /* open at both ends: draw a roof */, ramps:[{x,y,z,a,w,l,h}] /* rises along a */,
+  water:[{id,name?,poly,y,tide}], tide:{level,y,low,high},
+  terrain:{x0,z0,step:10,nx,nz,h:Float32Array,natural,hole:Uint8Array,wet:Uint8Array} }
+City.terrain(city, x, z) → height of the land alone             // h[j*nx+i] at (x0+i*step, z0+j*step); two triangles a cell, diagonal (i,j)–(i+1,j+1)
+City.setTide(city, level /* 0 dry … 1 high */)                  // moves the bay between −3 and 0 m; after compile it is high
+City.ground(city, x, z, y) → {y, nx,ny,nz, surface, road:index|-1, lot:index|-1, district:id, water:depth}   // y: the height now, picks bridge / road / tunnel; null = from above; reused
+City.hits(city, x, z, y, r, out) → n solid things near a circle: out[k] = {nx,nz /* the way out */,depth,kind,prop}   // kind: rail wall barrier tunnel block landmark prop ramp
+City.nearestRoad(city, x, z, y?, ok?(road)) → {road, s, side /* m to the right */, dist}
 City.at(city, road, s, side) → {x,y,z,a}
-City.route(city, from:{x,z}, to:{x,z}, {avoid}) → {pts:[{x,y,z,w,s,surface}], length}          // for GPS, bots, own routes
-City.districtAt(city, x, z)   City.lane(city, road, dir, k) → side in metres   (traffic keeps right)
+City.route(city, from:{x,z,y?}, to:{x,z,y?}, {avoid /* Set of indexes or fn(road) */, tide /* true: Low Road open */, strict /* never the wrong way */}) → {pts:[{x,y,z,w,s,surface,road,turn}], length, roads}
+City.districtAt(city, x, z)   City.lotAt(city, x, z)   City.lane(city, road, dir, k) → side in metres   // traffic keeps right; k = 0 at the kerb; oneway roads use their whole width
 ```
-Surfaces: `asphalt, wet` (added by the weather, not in the data)`, cobble, concrete, gravel, dirt, grass, sand, metal, seabed`.
+
+- **The motorway is two one-way halves** (`line` `halo-out`, `halo-in`), 14.8 m apart, one barrier between them (a wall of the `first` half).
+- **The land lies 0.14 m under every road at ground level**; draw roads as strips along `pts` and plates as discs of radius `r` at the node's `y`. Cells with `terrain.hole` = 1 hang in the mouth of a tunnel: leave them out and build a portal there. `natural` is the land before the roads.
+- **Node ids** are stable names: `'glass:3,4'` (column, row of a web) or `'amber-mile+gull'` (two lines, sorted). Good closed rounds for `RACES` are in `docs/loops.txt`.
+- Surfaces: `asphalt, wet` (added by the weather, not in the data)`, cobble, concrete, gravel, dirt, grass, sand, metal, seabed`.
+- Checks: `node tools/city-check.js [--loops]`; the picture: `node tools/city-map.js` → `docs/map.svg`.
 
 ## Build and car (`sim/build.js`, `sim/car.js`, `sim/driver.js`), session 1b
 

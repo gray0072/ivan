@@ -1,6 +1,6 @@
 # The world of Vesper
 
-Map: x −2500…2500 (east +), z −2000…2000 (south +). About 70 km of road, no loading between districts. The bay lies in the south-west, the sea along the south edge, the river Vey runs from the northern hills through the centre into the bay. The ring motorway, the **Halo**, joins all districts; a tunnel takes it under the centre's edge, a long bridge over the river mouth.
+Map: x −2500…2500 (east +), z −2000…2000 (south +). About 100 km of road, no loading between districts. The bay lies in the south-west, the sea along the south edge, the river Vey runs from the northern hills through the centre into the bay. The ring motorway, the **Halo**, joins all districts; a tunnel takes it under the centre's edge, a long bridge over the river mouth.
 
 | id | District | Place | Style | Roads and driving | Leader |
 |---|---|---|---|---|---|
