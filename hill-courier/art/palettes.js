@@ -100,7 +100,7 @@ const REGION_ART = {
     ],
     soil: ['#7d7887', '#645f73', '#4c475d'], soilLine: '#353146', stone: ['#b0aab8', '#736c82'], bury: ['shell', 'gear', 'bone'], fog: 0.4,
     lip: '#7d9a50', leaf: ['#93ad55', '#bccb70', '#5d8453'], trunk: '#6d564e', trees: ['windFir', 'windFir', 'fir'], small: ['cairn', 'heather', 'heather', 'stone', 'bush'],
-    haze: '#c2cbe2', air: 'rain', light: 0.65, block: 'rock', life: ['flag', 'marmot', 'whirl', 'flag'], folk: ['keeper', 'granny', 'girl', 'boy'],
+    haze: '#c2cbe2', air: 'rain', light: 0.65, block: 'rock', life: ['flag', 'marmot', 'whirl', 'flag'], folk: ['selma', 'granny', 'girl', 'boy'],
     coat: { grass: { top: '#a3b85a', edge: '#e2e994', deep: '#728f48', thick: 0.30, kind: 'blades' } }
   },
   moon: {

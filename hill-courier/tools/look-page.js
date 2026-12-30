@@ -102,7 +102,7 @@ const Look = (() => {
     wrap(Sky, 'draw', 'sky'); wrap(Ground, 'drawBack', 'plants'); wrap(Things, 'back', 'things'); wrap(Ground, 'drawLife', 'life'); wrap(Dangers, 'draw', 'danger'); wrap(Ground, 'drawRoad', 'road'); wrap(Ground, 'drawFront', 'front'); wrap(CarArt, 'back', 'car back'); wrap(CarArt, 'front', 'car front'); wrap(CargoArt, 'draw', 'cargo'); wrap(Effects, 'draw', 'effects'); wrap(Effects, 'air', 'air');
     wrap(CarArt, 'beam', 'beam'); Render.layers.forEach((l, i) => { for (const n of ['far', 'back', 'road', 'front', 'shine', 'over']) if (l[n]) wrap(l, n, ['caves', 'lava', 'weather', 'finale'][i] + ' ' + n); });
     wrap(Effects, 'speedLines', 'nothing (the cost of reading back)');
-    for (let i = 0; i < frames && !run.over; i++) { Sim.step(run, Bot.drive(run)); Sim.step(run, Bot.drive(run)); now = {}; Render.frame(run, 1, { dt: 1 / 60, time: run.t }); for (const k in now) (sum[k] = sum[k] || []).push(now[k]); }
+    for (let i = 0; i < frames && !run.over; i++) { Sim.step(run, Bot.drive(run)); Sim.step(run, Bot.drive(run)); now = {}; if (i % 2) { inner = 1; read(); const a = performance.now(); Render.frame(run, 1, { dt: 1 / 60, time: run.t }); read(); now['whole frame'] = performance.now() - a; inner = 0; } else Render.frame(run, 1, { dt: 1 / 60, time: run.t }); for (const k in now) (sum[k] = sum[k] || []).push(now[k]); }
     undo.forEach((f) => f()); for (const k in sum) { const l = sum[k].sort((a, b) => a - b), q = (p) => +l[Math.floor(l.length * p)].toFixed(2); sum[k] = [q(0.1), q(0.5)]; } return sum;      // [the best tenth, the middle]: the first is the cost on a quiet computer
   }
   // drive yourself: arrows

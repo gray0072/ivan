@@ -186,10 +186,10 @@ const CarArt = (() => {
     }
   }
 
-  // the light of the headlamp at night, drawn over the road
+  // the light of the headlamp at night, drawn over the road: seven cones, one in the other, so that its edge is soft (it is painted on a small canvas)
   function beam(ctx, g, k) {
-    const x = g.x1 + 0.02, y = g.top + 0.1, gr = ctx.createLinearGradient(x, 0, x + 8, 0); gr.addColorStop(0, 'rgba(255,240,176,' + 0.22 * k + ')'); gr.addColorStop(1, 'rgba(255,232,160,0)');
-    ctx.save(); ctx.fillStyle = gr; for (const f of [0.95, 0.5]) { ctx.beginPath(); ctx.moveTo(x, y + 0.06); ctx.lineTo(x + 8, y - 0.35 + 1.5 * f); ctx.lineTo(x + 8, y - 0.35 - 1.6 * f); ctx.lineTo(x, y - 0.06); ctx.closePath(); ctx.fill(); } ctx.restore();
+    const x = g.x1 + 0.02, y = g.top + 0.1, gr = ctx.createLinearGradient(x, 0, x + 8, 0); gr.addColorStop(0, 'rgba(255,240,176,' + 0.065 * k + ')'); gr.addColorStop(1, 'rgba(255,232,160,0)');
+    ctx.save(); ctx.fillStyle = gr; for (let i = 0; i < 7; i++) { const f = 1.05 - i * 0.14; ctx.beginPath(); ctx.moveTo(x, y + 0.06); ctx.lineTo(x + 8, y - 0.35 + 1.5 * f); ctx.lineTo(x + 8, y - 0.35 - 1.6 * f); ctx.lineTo(x, y - 0.06); ctx.closePath(); ctx.fill(); } ctx.restore();
   }
 
   // cargo kinds laid into the bed for a picture (garage, scouting): items for CargoArt.draw in chassis coordinates

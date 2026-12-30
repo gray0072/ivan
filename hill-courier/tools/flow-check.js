@@ -168,6 +168,13 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, send,
   for (let k = 0; k < 40; k++) { const r = await ev(`Flow.mode === 'drive' && Flow.run.t > 0 ? performance.now() - t0 : 0`); if (r) { ms = r; break; } await sleep(20); }
   is(ms < 1000 && await ev(`Flow.ctx.best === ${Math.round(far)} && Flow.ctx.ghost.length > 20`), 'the next try starts in ' + Math.round(ms) + ' ms, with the ghost of the best one');
 
+  // the spare wheels: a button at a mailbox, by touch and with E
+  await ev(`(() => { for (const g in PARTS.gear) Progress.givePart(g); Save.data.build = Build.fix(Object.assign(Build.default(), { length: 3, spare: 'tracks' }), Save.data.parts); Flow.start('valley-5'); return 1; })()`);
+  await ready(); is(await ev(`document.getElementById('swapBtn').hidden`), 'on the road no button for the spare wheels');
+  await ev(`(() => { const r = Flow.run, i = r.things.findIndex((q) => q.type === 'mailbox'), b = r.things[i]; Sim._place(r, b.x, null); Sim.checkpoint(r, b); return 1; })()`); await sleep(500);
+  await press('#swapBtn'); is(await ev(`Flow.run.build.gear === 'tracks' && Flow.run.build.spare === 'plain'`), 'at a mailbox a press changes the wheels');
+  await key('e', 'KeyE'); await sleep(100); is(await ev(`Flow.run.build.gear === 'plain' && Flow.run.build.spare === 'tracks'`), 'and E changes them back');
+
   // the end of the story
   await ev(`Flow.onward({ n: LAMP, id: 'summit-30', region: 'summit' }, null); 1`); await sleep(400);
   is(await ev(`UI.name === 'ending'`), 'after the lamp the lighthouse');

@@ -33,7 +33,8 @@ const Ground = (() => {
       k.chunks = cut.slice(0, -1).map((from, j) => (old && old[j] === from && old[j + 1] === cut[j + 1] ? k.chunks[j] : null));
       k.x0 = cut.slice(0, -1).map((from) => c.pts[from][0]);
     });
-    waters = track.zones.filter((z) => z.type === 'water').map((z) => ({ z, path: null })); pits = track.zones.filter((z) => z.type === 'pit' || (z.type === 'lava' && Track.heightAt(track, (z.x0 + z.x1) / 2) > z.y1 + 0.3)).map((z) => (z.type === 'pit' ? z : { x0: z.x0, x1: z.x1, y0: z.y0, y1: Math.min(Track.heightAt(track, z.x0), Track.heightAt(track, z.x1)) - 2.2 }));      // a pit may have lava at its bottom hot = track.zones.filter((z) => z.type === 'lava' || z.type === 'hot');
+    waters = track.zones.filter((z) => z.type === 'water').map((z) => ({ z, path: null })); pits = track.zones.filter((z) => z.type === 'pit' || (z.type === 'lava' && Track.heightAt(track, (z.x0 + z.x1) / 2) > z.y1 + 0.3)).map((z) => (z.type === 'pit' ? z : { x0: z.x0, x1: z.x1, y0: z.y0, y1: Math.min(Track.heightAt(track, z.x0), Track.heightAt(track, z.x1)) - 2.2 }));      // a pit may have lava at its bottom
+    hot = track.zones.filter((z) => z.type === 'lava' || z.type === 'hot');
   }
 
   const steepMat = { grass: 1, dirt: 1, sand: 1, snow: 1, mud: 1 };
@@ -146,7 +147,7 @@ const Ground = (() => {
       const h = Ink.hash(cell * 3 + 11), wood = N(cell * 0.21, 33), near = (d) => busy.some((t) => Math.abs(t.x - p[0]) < (t.type === 'house' || t.type === 'den' || t.type === 'skydrop' ? d + 2.2 : d)), x = p[0] + (Ink.hash(cell + 77) - 0.5) * 0.9, y = p[1] + 0.08, v = Math.floor(Ink.hash(cell * 7) * 3), A = caves.some((z) => p[0] > z.x0 && p[0] < z.x1) ? art.cave : art, same = smallOf(cell, A) === smallOf(cell - 1, A);
       if (cell % 3 === 0 && h < 0.2 + wood * 0.6 && !near(1.6)) ch.plants.push({ tall: true, kind: tree(cell, A), x, y: y + 0.06, v, k: [0.72, 0.86, 1][v] });
       else if (h > 0.8 && A.life && cell % 4 === 1 && !near(2.4) && Math.abs(slope) < 0.25) ch.life.push({ kind: A.life[Math.floor(Ink.hash(cell * 23) * A.life.length)], x, y: y + 0.02, v: Math.floor(Ink.hash(cell * 29) * 6) });
-      else if (h < 0.8 && !near(0.8) && Math.abs(slope) < 0.5 && !((art.bare || A !== art) && (h < 0.42 || same))) ch.plants.push({ kind: same ? 'grass' : smallOf(cell, A), x, y: y + 0.03, v, k: [0.86, 1, 1.14][v], a: Math.abs(slope) < 0.06 ? 0 : Math.atan(slope) * 0.8 });
+      else if (h < 0.8 && !near(0.8) && Math.abs(slope) < 0.5 && !((art.bare || A !== art) && (h < 0.42 || same))) ch.plants.push({ kind: same ? 'grass' : smallOf(cell, A), x, y: y + 0.03, v, k: [0.86, 1, 1.14][v], a: Math.abs(slope) < 0.06 || PlantsArt.LIGHT[same ? 'grass' : smallOf(cell, A)] ? 0 : Math.atan(slope) * 0.8 });      // a lamp stands upright, also on a hill
     }
   }
 
@@ -183,13 +184,14 @@ const Ground = (() => {
 
   // o: { t, quality 0..2, wind (a breath, 0.5 to 1.5), gale(x): the storm at a place, -1 to 1 (render/weather.js) }
   function drawBack(ctx, v, o) {
+    const shines = o.night > 0.03 ? (p) => { if (!PlantsArt.LIGHT[p.kind]) return false; if (!o.lit || o.lit(p) < 0.98) Sprites.at(ctx, PlantsArt.plant(p.kind, art, p.v, p.k), p.x, p.y, p.a || 0, p.k); return true; } : () => false;      // what glows in the dark is painted after the darkness, not twice, and stands still
     const list = v.chunks, q = o.quality, gale = o.gale || (() => 0);
     const lip = Ink.mix(art.lip, art.haze, 0.2), T = o.t;
     for (const z of pits) { if (z.x1 < v.x0 || z.x0 > v.x1) continue; const y = z.y1 + 1.15; ctx.beginPath(); ctx.moveTo(z.x0 - 0.5, z.y0 - 4); ctx.lineTo(z.x0 - 0.5, y); for (let x = z.x0; x < z.x1; x += 0.9) ctx.lineTo(x, y - Math.sin((x - z.x0) / (z.x1 - z.x0) * Math.PI) * 1.1 - N(x * 1.3, 2) * 0.8); ctx.lineTo(z.x1 + 0.5, y); ctx.lineTo(z.x1 + 0.5, z.y0 - 4); ctx.closePath(); ctx.fillStyle = Ink.mix(art.soil[1], art.haze, 0.42); ctx.fill(); Ink.stroke(ctx, Ink.mix(art.lip, art.haze, 0.45), 0.16); }
-    for (const c of list) for (const p of c.plants) if (p.tall && p.x > v.x0 - 2.5 && p.x < v.x1 + 2.5) if (q && Math.abs(gale(p.x)) > 0.12) Sprites.at(ctx, PlantsArt.plant(p.kind, art, p.v, p.k), p.x, p.y, 0, p.k, -gale(p.x) * (0.1 + 0.025 * Math.sin(T * 7 + p.x))); else Sprites.breathe(ctx, PlantsArt.plant(p.kind, art, p.v, p.k), p.x, p.y, p.k, q ? Math.sin(T * 1.1 + p.x * 0.7) * 0.014 * o.wind : 0);
+    for (const c of list) for (const p of c.plants) if (p.tall && p.x > v.x0 - 2.5 && p.x < v.x1 + 2.5 && !shines(p)) if (q && Math.abs(gale(p.x)) > 0.12) Sprites.at(ctx, PlantsArt.plant(p.kind, art, p.v, p.k), p.x, p.y, 0, p.k, -gale(p.x) * (0.1 + 0.025 * Math.sin(T * 7 + p.x))); else Sprites.breathe(ctx, PlantsArt.plant(p.kind, art, p.v, p.k), p.x, p.y, p.k, q ? Math.sin(T * 1.1 + p.x * 0.7) * 0.014 * o.wind : 0);
     const E = land(list); if (E.length) { ctx.beginPath(); for (const c of E) for (let j = 0; j < c.pts.length; j++) ctx.lineTo(c.pts[j][0], c.up[j]); for (let i = E.length - 1; i >= 0; i--) for (let c = E[i], j = c.pts.length - 1; j >= 0; j--) ctx.lineTo(c.pts[j][0], c.pts[j][1] - 0.4); ctx.closePath(); ctx.fillStyle = lip; ctx.fill(); }
     Blocks.legs(ctx, v, track, art); Blocks.behind(ctx, v, track, art, T); Blocks.posts(ctx, v, track);
-    for (const c of list) for (const p of c.plants) if (!p.tall && p.x > v.x0 - 1.5 && p.x < v.x1 + 1.5 && (q || p.kind !== 'grass')) { const pic = PlantsArt.plant(p.kind, art, p.v, p.k), w = q ? Math.sin(T * 1.7 + p.x * 1.3) * o.wind : 0, g = q && soft[p.kind] ? gale(p.x) : 0; if (Math.abs(g) > 0.08) Sprites.at(ctx, pic, p.x, p.y, p.a, p.k, -g * (0.85 + 0.16 * Math.sin(T * 13 + p.x * 3))); else if (p.kind === 'bush') Sprites.breathe(ctx, pic, p.x, p.y, p.k, w * 0.02); else Sprites.at(ctx, pic, p.x, p.y, p.a, p.k, p.kind === 'grass' || p.kind === 'flowers' ? w * 0.1 : 0); }
+    for (const c of list) for (const p of c.plants) if (!p.tall && p.x > v.x0 - 1.5 && p.x < v.x1 + 1.5 && (q || p.kind !== 'grass') && !shines(p)) { const pic = PlantsArt.plant(p.kind, art, p.v, p.k), w = q ? Math.sin(T * 1.7 + p.x * 1.3) * o.wind : 0, g = q && soft[p.kind] ? gale(p.x) : 0; if (Math.abs(g) > 0.08) Sprites.at(ctx, pic, p.x, p.y, p.a, p.k, -g * (0.85 + 0.16 * Math.sin(T * 13 + p.x * 3))); else if (p.kind === 'bush') Sprites.breathe(ctx, pic, p.x, p.y, p.k, w * 0.02); else Sprites.at(ctx, pic, p.x, p.y, p.a, p.k, p.kind === 'grass' || p.kind === 'flowers' ? w * 0.1 : 0); }
   }
   // the small ones who live here: they stand on the verge and mind the machine
   function drawLife(ctx, v, o, carX) { if (!o.quality) return; for (const c of v.chunks) for (const p of c.life) if (p.x > v.x0 - 1 && p.x < v.x1 + 1) PlantsArt.critter(ctx, p.kind, p.x, p.y, o.t, Utils.clamp((6.5 - Math.abs(p.x - carX)) / 3.5, 0, 1), p.v, o.gale ? o.gale(p.x) : 0.2); }

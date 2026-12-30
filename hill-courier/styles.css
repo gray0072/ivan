@@ -202,6 +202,7 @@ html.touch .pad:not([hidden]) { display: grid; }
 /* both stand over the brake: the road ahead comes from the right, and the right thumb has to stay on the gas */
 #padHorn { left: calc(14px + var(--l)); } #padGadget { left: calc(86px + var(--l)); }
 /* who knows the pedals sees more of the road through them */
+.done #pads { opacity: 0; transition: opacity .4s; }
 .known .pad:not(.down):not(.call) { opacity: .5; background: rgba(255, 255, 255, .16); }
 .hudTop { position: absolute; left: calc(8px + var(--l)); right: calc(8px + var(--r)); top: calc(6px + var(--t)); display: flex; align-items: flex-start; gap: 10px; pointer-events: none; }
 .hudBox { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; }
@@ -233,6 +234,7 @@ html.touch .pad:not([hidden]) { display: grid; }
 .hudTip { bottom: calc(18px + var(--b)); background: var(--paper); padding: 8px 16px 9px; font-size: 17px; }
 @keyframes pop { from { transform: translateX(-50%) scale(.7); } }
 #testBack { position: absolute; left: 50%; transform: translateX(-50%); top: calc(50px + var(--t)); }
+#swapBtn { position: absolute; left: 50%; transform: translateX(-50%); top: calc(88px + var(--t)); } #swapBtn:active { transform: translate(-50%, 3px); }
 #testBack:active { transform: translate(-50%, 3px); }
 #turn { position: fixed; left: 12px; right: 12px; top: 110px; display: flex; align-items: center; gap: 10px; background: var(--yellow); border: var(--line); border-radius: 14px; padding: 9px 12px; font-weight: 800; }
 
@@ -330,7 +332,7 @@ li.ok { color: var(--greenD); } li.miss { color: var(--redD); }
   .side { min-height: 285px; }
   .acts { flex-wrap: wrap; } .acts .btn { flex: 1 1 auto; } .acts .grow { display: none; } .acts .btn.go { flex: 1 1 100%; order: 9; } .row:not(.low) .btn { flex: 1 1 auto; } .builds .dlgTop { flex-wrap: wrap; } .builds .dlgTop h2 { flex: 1 1 100%; }
   #turn { top: 186px; }
-  .hudTop { flex-wrap: wrap; } #hudStrip { order: 3; width: 100%; max-width: none; } .hudMsg, #testBack { top: 134px; }
+  .hudTop { flex-wrap: wrap; } #hudStrip { order: 3; width: 100%; max-width: none; } .hudMsg, #testBack { top: 134px; } #swapBtn { top: 268px; }
   .hudTip { white-space: normal; width: 80%; bottom: 210px; text-align: center; }
   .endWords { flex-wrap: wrap; } .endWords p { flex: 1 1 60%; font-size: 17px; } .endWords .btn { flex: 1 1 100%; } .far { flex-wrap: wrap; }
   .cols, .resBody { grid-template-columns: 1fr; } .resBody { align-content: center; overflow-y: auto; }

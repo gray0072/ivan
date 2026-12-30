@@ -138,6 +138,12 @@ const Flow = (() => {
     else start(ctx.id);
   }
   // from the last mailbox when there is one and the level allows it, else from the start
+  // the spare wheels, at a mailbox (Sim.swapGear says when); the machine has to stand for it
+  function swap() {
+    if (mode !== 'drive' || !run.build.spare || !HUD.atMailbox(run)) return;
+    if (document.activeElement) document.activeElement.blur();           // else Space, the horn, would press the button again
+    if (Sim.swapGear(run)) { HUD.swapped(run); Sound.play('notch'); } else HUD.message(tr('Stop at the mailbox to change the wheels.'), 'bad');
+  }
   const fromMailbox = () => ctx.kind === 'delivery' && run.over === 'failed' && ctx.canRespawn && Save.data.difficulty === ctx.difficulty;
   function retry() {
     if (!fromMailbox()) return restart();
@@ -261,6 +267,7 @@ const Flow = (() => {
     if (e.code === 'Escape' || e.code === 'KeyP') { pause(); return true; }
     if (e.code === 'KeyR') { restart(); return true; }
     if (e.code === 'KeyG' && ctx.kind === 'test') { toGarage(); return true; }
+    if (e.code === 'KeyE') { swap(); return true; }
     return Input.press(e);
   }
   // Alt+1…7 a region with its parts, Alt+E energy, Alt+F the next mailbox, Alt+C coins (SPEC.md, "Cheats")
@@ -300,7 +307,7 @@ const Flow = (() => {
   }
 
   return {
-    play, map, scout, onward, garage, toGarage, start, test, tryPart, restart, retry, pause, resume, demo, step, draw, key, changed, difficultyChanged, track, starTime,
+    play, map, scout, onward, garage, toGarage, start, test, tryPart, restart, swap, retry, pause, resume, demo, step, draw, key, changed, difficultyChanged, track, starTime,
     endless(r) { garage('endless:' + r); },
     lastFail: (id) => fails[id] || null,
     about: (d) => about({ region: d.region, d, cargo: d.cargo }),

@@ -61,11 +61,12 @@ const SCREENS = {
   endlessRecord: ['shotSave(4); Flow.start("endless:valley"); HUD.message(tr("A new record!"), "record", 9)', 700],
   endlessNew: ['shotSave(4); Save.data.endless = {}; Flow.start("endless:valley"); Flow.run.distance = 582; Flow.run.t = 3; Sim.fail(Flow.run, "energy")', 1800],
   garageEndless: ['shotSave(4); Flow.endless("valley")', 350],
+  spare: ['shotSave(5); shotParts(); Save.data.build = Build.fix(Object.assign(Build.default(), { length: 3, spare: "tracks" }), Save.data.parts); Flow.start("valley-5"); { const r = Flow.run, b = r.things.find((q) => q.type === "mailbox"); r.t = 9; Sim._place(r, b.x + 1, null); r.mailbox = b.i || 0; r.saved = { x: b.x, energy: 1, cargo: null }; }', 700],
   curtain: ['shotSave(3); { const f = requestAnimationFrame; window.requestAnimationFrame = () => 0; Flow.start("valley-4"); window.requestAnimationFrame = f; }', 300],
   end1: ['shotSave(15); UI.show("ending")', 5200], end2: ['shotSave(15); UI.show("ending"); for (let i = 0; i < 1; i++) UI.press("next")', 1200], end3: ['shotSave(15); UI.show("ending"); for (let i = 0; i < 2; i++) UI.press("next")', 1200], end4: ['shotSave(15); UI.show("ending"); for (let i = 0; i < 3; i++) UI.press("next")', 1900],
   result3: ['shotSave(2); shotDone("valley-3", 2)', 3600], result10: ['shotSave(9); shotDone("forest-10", 2)', 3600], result1: ['shotSave(3); shotDone("valley-4", 0)', 3600]
 };
-const LONGEST_SV = ['region3', 'albumFound', 'endlessNew', 'endlessDrive', 'curtain', 'end2', 'map15', 'title', 'intro', 'garage0', 'garage', 'garageLong', 'gears', 'fail', 'failAir', 'failLeft', 'result1', 'scout4', 'workshop', 'pause'];
+const LONGEST_SV = ['region3', 'albumFound', 'endlessNew', 'endlessDrive', 'curtain', 'spare', 'end2', 'end3', 'map15', 'title', 'intro', 'garage0', 'garage', 'garageLong', 'gears', 'fail', 'failAir', 'failLeft', 'result1', 'scout4', 'workshop', 'pause'];
 
 // runs in the page: [problem, …]
 const AUDIT = `(() => {
@@ -112,6 +113,8 @@ const LETTERS = `(() => {
   const gain = { newStars: [true, true, true], first: true, record: true, parts: ['sticky'], shape: 'grasshopper' }, result = { stars: [true, true, true], cargoHp: 1, time: 50, coins: 3 };
   for (const n in STORY.letters) { UI.show('result', { d: { n: +n, name: 'x', region: 'valley', id: 'valley-1', cargo: ['crate'] }, result, gain, coins: 99, star: 60, cargoStar: 0.8, next: null, shown: true }); look('result ' + n); showLetter(STORY.letters[n], tr('Close')); look('letter ' + n); }
   for (const r in STORY.regions) { showLetter(STORY.regions[r], tr('To the pickup!')); look('region ' + r); }
+  // what people say before every delivery, also of the regions whose roads do not exist yet: each on the scouting screen of the first
+  const own = STORY.before[1]; for (const n in STORY.before) { STORY.before[1] = STORY.before[n]; UI.show('scout', 'valley-1'); look('before ' + n); } STORY.before[1] = own;
   for (const id in STORY.people) if (Faces.svg(id).length < 700) out.push('no face: ' + id);
   UI.closeAll(); return out;
 })()`;

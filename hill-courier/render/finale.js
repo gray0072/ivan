@@ -13,16 +13,19 @@
   function update(run, m, dt) {
     if (S.run !== run) { S.run = run; S.on = isOn(run); S.since = 0; S.from = S.item = null; Camera.show(null); Sky.hide(false); if (S.on) { S.x = run.track.finishX + 1.5 + 10.5; S.y = Track.heightAt(run.track, S.x) + 0.05; } }
     if (!S.on) return; if (run.over !== 'delivered') { S.since = 0; return; }
-    if (!S.since) { S.item = run.cargo.find((c) => c.kind === 'lamp' && !c.lost) || null; Camera.show({ x: S.x - 5.6, y: S.y + 4.7, zoom: 0.5, after: 0.35, time: 2.1 }); } S.since += dt;
+    if (!S.since) { S.item = run.cargo.find((c) => c.kind === 'lamp' && !c.lost) || null; Camera.show({ x: S.x - (Render.canvas.height > Render.canvas.width ? 2.8 : 5.6), y: S.y + 4.7, zoom: 0.5, after: 0.35, time: 2.1 }); } S.since += dt;
     if (S.since < T0 || !S.from) S.from = S.item ? [S.item.x, S.item.y] : [m.x, m.y + 1];
   }
   const lamp = () => (S.on ? Utils.smooth((S.since - ON) / 0.7) : 0);
   // the light of the day goes on the way up, and comes back with the lamp
   function dim(run) { if (!S.on || S.run !== run) return 0; const T = run.track, q = Math.max(0, Math.min(1, (run.car.body.x - T.startX) / Math.max(1, T.finishX - T.startX))); return (0.1 + 0.46 * q) * (1 - Utils.smooth((S.since - ON) / 2.2)); }
 
+  // the measure of everything in the view: 1 on the reference phone; an upright one is narrow, there the width decides
+  const unit = (W, H) => Math.min(H / 393, W / 640);
+
   // ---------- the view: painted once for the size of the screen, CSS pixels, y down ----------
   function paint(W, H, D) {
-    const k = [W, H, D].join(); if (far && key === k) return far; release(); key = k; const c = Sprites.make(Math.round(W * D), Math.round(H * D)), x = c.getContext('2d', { alpha: false }); x.scale(D, D); const r = Ink.rng(8), u = H / 393;
+    const k = [W, H, D].join(); if (far && key === k) return far; release(); key = k; const c = Sprites.make(Math.round(W * D), Math.round(H * D)), x = c.getContext('2d', { alpha: false }); x.scale(D, D); const r = Ink.rng(8), u = unit(W, H);
     const g = x.createLinearGradient(0, 0, 0, H * 0.62); g.addColorStop(0, '#1a2458'); g.addColorStop(0.5, '#4d4c92'); g.addColorStop(0.8, '#d98a8c'); g.addColorStop(1, '#ffd08a'); x.fillStyle = g; x.fillRect(0, 0, W, H);
     for (let i = 0; i < 80; i++) { x.globalAlpha = 0.35 + r() * 0.6; x.fillStyle = '#fff8e0'; const q = (0.6 + r() * 1.2) * u; x.fillRect(r() * W, r() * H * 0.36, q, q); } x.globalAlpha = 1;
     // the clouds have opened: their torn edges left and right are lit from below
@@ -46,7 +49,7 @@
   const star = (col, u) => Sprites.get('star|' + col + Math.round(u * 10), [-1, -1, 1, 1], (c) => { const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, Ink.alpha(col, 0.95)); g.addColorStop(0.25, Ink.alpha(col, 0.42)); g.addColorStop(1, Ink.alpha(col, 0)); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); });
   // the lights of the villages: px, y down; s = seconds since the lamp set off
   function lights(ctx, W, H, s, t) {
-    const u = H / 393; PLACE.forEach((p, i) => {
+    const u = unit(W, H); PLACE.forEach((p, i) => {
       const a = Utils.smooth((s - FIRST - i * NEXT) / 0.5); if (a <= 0) return; const X = p[1] * W, Y = p[2] * H + 4 * u, pop = 1 + 0.8 * Math.max(0, 1 - (s - FIRST - i * NEXT) / 0.9);
       const pic = star(p[3], u), z = 46 * u * pop; ctx.globalAlpha = a * (0.8 + 0.1 * Math.sin(t * 2 + i * 1.7)); ctx.drawImage(pic.c, X - z, Y - z * 0.8, z * 2, z * 1.6); ctx.globalAlpha = a; ctx.fillStyle = Ink.mix(p[3], '#ffffff', 0.5);
       for (let j = 0; j < 4; j++) { const x = X + (j - 1.5) * 13 * u, y = Y + (j % 2) * 5 * u; ctx.fillRect(x - 3 * u, y - 2 * u, 2.4 * u, 3 * u); ctx.fillRect(x + 0.8 * u, y - 2 * u, 2.4 * u, 3 * u); } ctx.globalAlpha = 1;
@@ -72,9 +75,9 @@
   }
   Render.add({ dry: (run) => S.on && S.run === run && S.since > ON + 0.4, reset: () => { S.run = null; release(); Sky.hide(false); }, update, dim, far: farLayer, back, shine, release, hides: (c) => S.on && c === S.item && S.since > T0, plan: (c, run) => (isOn(run) ? [() => VillageArt.lighthouse(c, 0, 0), () => VillageArt.lighthouse(c, 1, 0), () => Caves.glow('#ffd98a', 2), () => beam(c, 0, 0, 1, 0, 1), () => { for (const p of PLACE) star(p[3], 1); }] : []) });
   Render.hold = (run) => (isOn(run) && run.over === 'delivered' ? HOLD : 0);
-  // the view alone on the main canvas, everything lit; t in seconds since it was opened: the villages light up one after another once more
+  // the view alone on the main canvas; t in seconds since it was opened: the villages light up one after another, after 5 s all are lit. still: { w (CSS px of the canvas), bottom (px covered by words) }
   Render.vista = (t = 99, still = {}) => {
-    const c = Render.canvas, x = c.getContext('2d'), D = c.width / (still.w || c.clientWidth || innerWidth), W = c.width / D, H = c.height / D, u = H / 15.4; Sprites.stamp++; const was = Sprites.ppm; Sprites.ppm = Math.round(u * D); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; view(x, W, H, D, 1, t + FIRST, t);
+    let c = Render.canvas; if (!still.w && Math.abs(c.width / c.height - c.clientWidth / c.clientHeight) > 0.01) { Render.resize(); c = Render.canvas; } const x = c.getContext('2d'), D = c.width / (still.w || c.clientWidth || innerWidth), W = c.width / D, H = c.height / D - (still.bottom || 0), u = Math.min(H / 15.4, W / 24); Sprites.stamp++; const was = Sprites.ppm; Sprites.ppm = Math.round(u * D); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; view(x, W, H, D, 1, t + FIRST, t);
     x.setTransform(u * D, 0, 0, -u * D, W * 0.69 * D, H * 0.86 * D); x.beginPath(); x.moveTo(-60, -9); for (let q = -60; q <= 30; q += 2) x.lineTo(q, 0.1 - Math.pow(Math.abs(q) / 14, 1.6) + Ink.noise(q * 0.3, 2) * 0.5); x.lineTo(30, -9); x.fillStyle = '#3c4a5e'; x.fill(); Ink.stroke(x, '#86a05c', 0.28); VillageArt.lighthouse(x, 1, t); beam(x, VillageArt.LAMP[0], VillageArt.LAMP[1], 1, t, 26); x.setTransform(D, 0, 0, D, 0, 0); Sprites.ppm = was;
   };
   globalThis.Finale = { on: isOn, state: S };

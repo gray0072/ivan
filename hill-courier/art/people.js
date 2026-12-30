@@ -94,6 +94,7 @@ const People = (() => {
     const h = k.h || 1.5, r = h * 0.17, y = h - r * 1.25, skin = k.skin || SKIN;
     for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * h * 0.06, h * 0.3); c.lineTo(s * h * 0.07, 0.04); Ink.stroke(c, LINE, h * 0.11); c.beginPath(); c.moveTo(s * h * 0.06, h * 0.3); c.lineTo(s * h * 0.07, 0.05); Ink.stroke(c, k.legs || '#5a4a6a', h * 0.055); Ink.oval(c, s * h * 0.07 + h * 0.02, 0.035, h * 0.06, h * 0.03); Ink.ink(c, '#3a2c40', W * 0.5); }
     Ink.shape(c, () => Ink.poly(c, [[-h * (k.dress ? 0.2 : 0.14), h * 0.2], [h * (k.dress ? 0.2 : 0.14), h * 0.2], [h * 0.12, h * 0.66], [-h * 0.12, h * 0.66]], h * 0.05), k.coat, () => { c.fillStyle = 'rgba(50,10,80,.16)'; c.fillRect(-h, 0, h * 0.95, h); if (k.apron) { Ink.box(c, -h * 0.05, h * 0.2, h * 0.16, h * 0.5, 0.03); c.fillStyle = k.apron === true ? '#fff4e0' : k.apron; c.fill(); } }, W * 0.9);
+    if (k.long) { Ink.blob(c, [[-r * 1.3, y - r * 1.55], [-r * 1.2, y + r * 0.3], [0, y + r * 0.9], [r * 0.6, y + r * 0.3], [-r * 0.1, y - r * 0.9], [-r * 0.45, y - r * 1.6]]); Ink.ink(c, k.long, W * 0.8); }
     Ink.shape(c, () => Ink.circle(c, 0, y, r), skin, () => { Ink.circle(c, -r * 0.4, y - r * 0.4, r); c.fillStyle = 'rgba(240,150,105,.25)'; c.fill(); }, W * 0.9);
     for (const x of [0.12, 0.6]) { Ink.circle(c, x * r, y + r * 0.08, r * 0.12); c.fillStyle = LINE; c.fill(); }
     Ink.oval(c, r * 0.1, y - r * 0.32, r * 0.18, r * 0.1); c.fillStyle = 'rgba(244,110,90,.4)'; c.fill();
@@ -116,7 +117,7 @@ const People = (() => {
     baker: { h: 1.55, coat: '#f4eee2', hair: '#3f3046', apron: true, beard: '#4c3a50' },
     boy: { h: 1.1, coat: '#e8523f', hair: '#e0a040', legs: '#3f6fae' },
     smith: { h: 1.6, coat: '#8f4a3c', hair: '#3a2a3c', apron: '#5c4a52', beard: '#5a3a34', legs: '#4c4058' },
-    keeper: { h: 1.55, coat: '#f2c02e', hat: 'rain', beard: '#eeeaf2', legs: '#3f6fae' },
+    selma: { h: 1.45, coat: '#f2c02e', hat: 'rain', long: '#e6e3f0', legs: '#3f6fae' },      // the keeper of the lighthouse
     astro: { h: 1.5, coat: '#f1f0fa', hair: '#7c3f2a', legs: '#e4e2f2', glass: true }, astroS: { h: 1.1, coat: '#ffd9a0', hair: '#e0a040', legs: '#ffe6c0', glass: true }
   };
   // a villager; arms wave when `wave`

@@ -2,9 +2,10 @@
 // Usage: bash hill-courier/tools/cpu4.sh node --experimental-websocket tools/cdp.js hill-courier/tools/look.js <outdir> --port 9412
 const path = require('path');
 
-module.exports = async ({ page, phone, desktop, ev, shot, log }) => {
+module.exports = async ({ page: load, phone, desktop, ev, shot, log }) => {
   const url = 'file:///' + path.join(__dirname, 'look.html').replace(/\\/g, '/'), only = (process.env.LOOK || '').split(',').filter(Boolean), want = (n) => !only.length || only.some((o) => n.startsWith(o));
   const sheet = async (name, js) => { if (!want(name)) return; const r = await ev(js); if (r) log(name, r); await shot(name); };
+  const page = async (u, ms) => { await load(u, ms); for (let i = 0; i < 80 && await ev(`typeof Look`) !== 'object'; i++) await new Promise((r) => setTimeout(r, 250)); };          // a busy computer loads the page slowly
   await desktop(1500, 900); await page(url, 900); await ev(`document.documentElement.classList.add('shot')`);
   await sheet('cars', `Look.sheet('cars')`);
   await sheet('cars-close', `Look.sheet('cars', 0, 3, 2)`);

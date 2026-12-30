@@ -119,6 +119,7 @@ const UI = (() => {
     music() { Sound.setMusic(!Save.data.music); refreshToggles(); },
     pause() { Flow.pause(); },
     leaveTest() { Flow.toGarage(); },
+    swap() { Flow.swap(); },
     close() { close(); }
   };
   function refreshToggles() {

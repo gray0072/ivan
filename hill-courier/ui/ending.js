@@ -1,14 +1,14 @@
 'use strict';
 
-// Hill Courier — the end of the story: the lamp burns in the lighthouse, and the light runs down the mountain. Four small pictures, one
-// for every line of STORY.ending, made of what the game already draws (the far hills, the houses, the villagers, the machine,
-// SkyDrop); only the lighthouse, the bench and the Moon are drawn here. Shown by Flow.onward after the delivery with the lamp and
-// again from the letter of No. 30. The hills are on the game canvas, everything else on #endCv over it; the words lie below.
+// Hill Courier — the end of the story. Four pictures, one for every line of STORY.ending: the first is the view the last drive ends
+// with (Render.vista: the lighthouse over all the villages), three are small ones made of what the game already draws (the far
+// hills, the houses, the villagers, the machine, SkyDrop); only the bench and the Moon are drawn here. Shown by
+// Flow.onward after the delivery with the lamp, when the player has just seen the villages light up, and again from the letter of
+// No. 30: UI.show('ending', 'again'), where they light up once more. The hills are on the game canvas, everything else on #endCv over it; the words lie below.
 
 UI.define('ending', (() => {
   const TELLS = ['selma', 'berta', 'otto', 'stella'];                       // whose portrait stands beside each line
-  const DOWN = ['summit', 'volcano', 'snow', 'canyon', 'forest', 'valley'];  // the way of the light
-  let at = 0, t = 0, W = 0, H = 0, c = null;
+  let at = 0, t = 0, W = 0, H = 0, U = 0, c = null, again = false;      // U: the measure of the figures, the height of the picture; on an upright phone the width decides
 
   // the hills at night without the rain, and without the Moon of the game, which would stand beside the one that blinks
   function night(x) {
@@ -31,23 +31,9 @@ UI.define('ending', (() => {
   }
   function stars(n) { for (let i = 1; i <= n; i++) { const x = (i * 0.618034 % 1) * W, y = (i * 0.381966 * 1.7 % 1) * H * 0.7; c.globalAlpha = 0.45 + 0.45 * Math.sin(t * 1.6 + i * 2.1); c.fillStyle = '#fff6dc'; c.beginPath(); c.arc(x, y, i % 5 ? 1.2 : 2.1, 0, 7); c.fill(); } c.globalAlpha = 1; }
 
-  // the lighthouse, 9.6 m high; on: 0 dark … 1
-  const LAMP_Y = 7.75;
-  function lighthouse(on) {
-    const wide = (y) => 1.35 - y * 0.075;
-    Ink.shape(c, () => Ink.poly(c, [[-wide(0), 0], [wide(0), 0], [wide(6.9), 6.9], [-wide(6.9), 6.9]], 0.05), '#fbf4e6', () => {
-      c.fillStyle = '#e2503f'; for (const y of [1.5, 4.1]) c.fillRect(-2, y, 4, 1.3);
-      c.fillStyle = 'rgba(50,30,110,.2)'; c.fillRect(-2, 0, 1.35, 7);
-    });
-    Ink.box(c, -0.36, 0, 0.36, 1.15, [0.01, 0.01, 0.3, 0.3]); Ink.ink(c, '#8a5a3c', 0.07);
-    for (const y of [3.3, 5.9]) { Ink.circle(c, 0.1, y, 0.24); Ink.ink(c, on > 0.5 ? '#ffdf78' : '#443f66', 0.07); }
-    Ink.box(c, -1.15, 6.85, 1.15, 7.1, 0.05); Ink.ink(c, '#4a4560', 0.07);
-    Ink.box(c, -0.62, 7.1, 0.62, 8.4, 0.05); Ink.ink(c, on > 0.02 ? '#fff0a8' : '#6d7596', 0.07);
-    if (on > 0) { c.globalAlpha = on; Ink.circle(c, 0, LAMP_Y, 0.36); c.fillStyle = '#fffbe2'; c.fill(); c.globalAlpha = 1; }
-    c.beginPath(); c.moveTo(-0.2, 7.1); c.lineTo(-0.2, 8.4); c.moveTo(0.2, 7.1); c.lineTo(0.2, 8.4); Ink.stroke(c, '#4a4560', 0.05);
-    Ink.poly(c, [[-0.85, 8.4], [0.85, 8.4], [0, 9.3]], 0.05); Ink.ink(c, '#e2503f', 0.07);
-    Ink.circle(c, 0, 9.4, 0.13); Ink.ink(c, '#ffcf3d', 0.06);
-  }
+  // the lighthouse of the last road; k px per metre of its 9.6 m here
+  const TALL = 0.82, LAMP_Y = VillageArt.LAMP[1] * TALL, lighthouse = () => { c.scale(TALL, TALL); VillageArt.lighthouse(c, 1, t); };
+
   // the light of the lamp from x, y (px): a glow and a beam to each side of the angle a
   function shine(x, y, r, on, a) {
     if (on <= 0) return;
@@ -70,69 +56,56 @@ UI.define('ending', (() => {
 
   // ---------- the four pictures ----------
   const SCENES = [
-    // the light runs from village to village
-    () => {
-      night(40); veil('rgba(16,14,58,.35)', 'rgba(48,32,92,.3)');
-      const line = (u) => 0.96 - 0.5 * Math.pow(clamp((u - 0.02) / 0.84), 1.15) + Math.sin(u * 17) * 0.012, on = clamp((t - 0.7) * 2), x = 0.86 * W, k = H * 0.045;
-      const run = 1.2, gap = 0.55, y0 = line(0.86) * H;
-      shine(x, y0 - LAMP_Y * k, H * 0.42, on, Math.PI - 0.22 + Math.sin(t * 0.6) * 0.16);
-      ground(line, '#3b3560');
-      stand(x, y0 + 3, k, () => lighthouse(on));
-      DOWN.forEach((id, i) => {
-        const u = 0.71 - i * 0.125, lit = clamp((t - run - i * gap) * 2.5), s = H * (0.036 + i * 0.0028), y = line(u) * H + 4;
-        if (lit) { const g = c.createRadialGradient(u * W, y - s * 1.5, 0, u * W, y - s * 1.5, s * 6); g.addColorStop(0, 'rgba(255,214,110,' + 0.55 * lit + ')'); g.addColorStop(1, 'rgba(255,214,110,0)'); c.fillStyle = g; c.fillRect(u * W - s * 6, y - s * 7.5, s * 12, s * 12); }
-        stand(u * W - s * 1.7, line(u - s * 1.7 / W) * H + 4, s, () => VillageArt.house(c, regionArt(id), i, lit, t));
-        stand(u * W + s * 2.1, line(u + s * 2.1 / W) * H + 4, s * 0.86, () => VillageArt.mark(c, regionArt(id), lit, t * lit));
-      });
-    },
+    // the light has run from village to village
+    () => { Render.vista(again ? t : t + 9, { bottom: Math.max(0, innerHeight - H) }); },
     // buns in the valley
     () => {
       Render.backdrop('valley', t, 25, {}); veil('rgba(30,22,84,.6)', 'rgba(255,150,80,.18)');
-      const y = H * 0.9, k = H / 6.6;
+      const y = H * 0.9, k = U / 6.6, tall = W < H;
       ground((u) => 0.88 + Math.sin(u * 5) * 0.012, '#4c8a45');
       [[0.1, 0], [0.33, 1], [0.93, 2]].forEach(([u, v]) => stand(u * W, y, k, () => VillageArt.house(c, regionArt('valley'), v, 1, t)));
       stand(0.72 * W, y, k * 0.95, () => VillageArt.mark(c, regionArt('valley'), 1, t));
       const y2 = H * 0.985, f = k * 1.02;
       Render.car(c, Save.data.build || Build.default(), { x: 0.52 * W, y: y2, scale: f, t, mood: 'joy', cheer: true });
-      wave('girl', 0.2 * W, y2, f); wave('farmer', 0.27 * W, y2, f); wave('granny', 0.68 * W, y2, f); wave('boy', 0.77 * W, y2, f);
+      const P = tall ? [0.08, 0.2, 0.84, 0.95] : [0.2, 0.27, 0.68, 0.77]; ['girl', 'farmer', 'granny', 'boy'].forEach((q, i) => wave(q, P[i] * W, y2, f));
       for (let i = 0; i < 6; i++) {                       // the buns fly from hand to hand
-        const q = (t * 0.45 + i / 6) % 1, a = i % 2 ? 0.27 : 0.68, b = i % 2 ? 0.68 : 0.2, x = (a + (b - a) * q) * W, up = y2 - f * (1.2 + Math.sin(q * Math.PI) * 2.6);
+        const q = (t * 0.45 + i / 6) % 1, a = i % 2 ? P[1] : P[2], b = i % 2 ? P[2] : P[0], x = (a + (b - a) * q) * W, up = y2 - f * (1.2 + Math.sin(q * Math.PI) * 2.6);
         c.save(); c.translate(x, up); c.rotate(q * 7); c.beginPath(); c.ellipse(0, 0, f * 0.21, f * 0.15, 0, 0, 7); c.fillStyle = '#e3a04f'; c.fill(); c.strokeStyle = '#2b2740'; c.lineWidth = 2.2; c.stroke(); c.beginPath(); c.arc(0, 0, f * 0.07, 0, 5); c.strokeStyle = '#fff3d6'; c.lineWidth = 2; c.stroke(); c.restore();
       }
     },
     // tea on the bench
     () => {
       night(90); veil('rgba(18,15,62,.25)', 'rgba(110,54,96,.35)');
-      const k = H / 5.4, y = H * 0.93, lx = 0.17 * W, lk = H * 0.088;
-      shine(lx, H * 0.86 - LAMP_Y * lk, H * 0.5, 1, -0.12 + Math.sin(t * 0.5) * 0.12);
+      const tall = W < H, k = U / (tall ? 6.4 : 5.4), y = H * 0.93, lx = 0.17 * W, lk = U * 0.088;
+      shine(lx, H * 0.88 - LAMP_Y * lk, U * 0.5, 1, -0.12 + Math.sin(t * 0.5) * 0.12);
       ground((u) => 0.86 + Math.sin(u * 4 + 1) * 0.02, '#544a78');
-      stand(lx, H * 0.88, lk, () => lighthouse(1));
+      stand(lx, H * 0.88, lk, () => lighthouse());
       ground((u) => 0.95 + Math.sin(u * 6) * 0.01, '#6a5f8e');
-      const x = 0.5 * W;
+      const x = (tall ? 0.3 : 0.5) * W;
       stand(x, y, k, () => {
         for (const s of [-1.2, 1.2]) Ink.tube(c, [[s, 0], [s, 1.05]], 0.12, '#8a5a3c');
         Ink.box(c, -1.4, 0.72, 1.4, 0.86, 0.04); Ink.ink(c, '#b98550', 0.05); Ink.box(c, -1.4, 0.98, 1.4, 1.12, 0.04); Ink.ink(c, '#b98550', 0.05);
       });
-      wave('otto', x - k * 0.55, y - k * 0.12, k, false); wave('granny', x + k * 0.5, y - k * 0.14, k, false);
+      wave('otto', x - k * 0.55, y - k * 0.12, k, false); wave('selma', x + k * 0.5, y - k * 0.14, k, false);
       stand(x, y, k, () => {
         Ink.box(c, -1.4, 0.4, 1.4, 0.56, 0.04); Ink.ink(c, '#c9955c', 0.05); for (const s of [-1.25, 1.25]) { Ink.box(c, s - 0.07, 0, s + 0.07, 0.42); Ink.ink(c, '#8a5a3c', 0.05); }
         for (const s of [-0.12, 0.98]) { Ink.box(c, s, 0.56, s + 0.2, 0.76, 0.05); Ink.ink(c, '#fff', 0.04); for (let i = 0; i < 2; i++) { const q = (t * 0.5 + i * 0.5 + s) % 1; c.globalAlpha = 0.6 * Math.sin(q * Math.PI); Ink.circle(c, s + 0.1 + Math.sin(q * 6) * 0.05, 0.84 + q * 0.5, 0.05 + q * 0.05); c.fillStyle = '#fff'; c.fill(); c.globalAlpha = 1; } }
       });
-      Render.car(c, Save.data.build || Build.default(), { x: 0.83 * W, y: y + 4, scale: k * 0.95, t, mood: 'happy' });
-      stand(0.68 * W, H * 0.36, k * 0.95, () => SkyDropArt.draw(c, 0, Math.sin(t * 2) * 0.09, t, { mood: 'joy', say: 'heart' }));
+      Render.car(c, Save.data.build || Build.default(), { x: (tall ? 0.74 : 0.83) * W, y: y + 4, scale: k * (tall ? 0.8 : 0.95), t, mood: 'happy' });
+      stand((tall ? 0.62 : 0.68) * W, y - U * 0.57, k * 0.95, () => SkyDropArt.draw(c, 0, Math.sin(t * 2) * 0.09, t, { mood: 'joy', say: 'heart' }));
     },
     // three short, one long
     () => {
       night(140); veil('rgba(10,9,42,.5)', 'rgba(38,26,82,.45)');
       stars(40);
-      const q = t % 4.4, on = q < 1.5 ? (q % 0.5 < 0.24 ? 1 : 0) : q < 2.7 ? 1 : 0, mx = 0.3 * W, my = 0.36 * H, lx = 0.84 * W, lk = H * 0.07, ly = H * 0.93 - LAMP_Y * lk;
-      shine(lx, ly, H * 0.4, 1, Math.PI + Math.atan2(ly - my, lx - mx) - 0.02 + Math.sin(t * 0.7) * 0.03);
-      moon(mx, my, H * 0.2, on);
+      const q = t % 4.4, on = q < 1.5 ? (q % 0.5 < 0.24 ? 1 : 0) : q < 2.7 ? 1 : 0, tall = W < H, mx = 0.3 * W, my = 0.36 * H, lx = 0.84 * W, lk = U * 0.07, ly = H * 0.93 - LAMP_Y * lk;
+      shine(lx, ly, U * 0.4, 1, Math.PI + Math.atan2(ly - my, lx - mx) - 0.02 + Math.sin(t * 0.7) * 0.03);
+      moon(mx, my, U * 0.2, on);
       ground((u) => 0.93 + Math.sin(u * 5) * 0.018, '#3b3560');
-      stand(lx, H * 0.945, lk, () => lighthouse(1));
-      const k = H / 5.8;
-      Render.car(c, Save.data.build || Build.default(), { x: 0.58 * W, y: H * 0.96, scale: k, t, mood: 'joy', cheer: true });
-      wave('otto', 0.44 * W, H * 0.96, k); wave('granny', 0.395 * W, H * 0.96, k);
+      stand(lx, H * 0.945, lk, () => lighthouse());
+      const k = U / (tall ? 6.6 : 5.8), P = tall ? [0.5, 0.18, 0.07] : [0.58, 0.44, 0.395];
+      Render.car(c, Save.data.build || Build.default(), { x: P[0] * W, y: H * 0.96, scale: k, t, mood: 'joy', cheer: true });
+      wave('otto', P[1] * W, H * 0.96, k); wave('selma', P[2] * W, H * 0.96, k);
     }
   ];
 
@@ -148,12 +121,12 @@ UI.define('ending', (() => {
   }
   return {
     html() { at = 0; t = 0; return '<canvas id="endCv"></canvas><div class="endWords" id="endWords">' + words() + '</div>'; },
-    after() { Sound.play('win'); },
+    after(root, arg) { again = arg === 'again'; Sound.play('win'); },
     frame(dt) {
       const cv = document.getElementById('endCv'); if (!cv) return;
       t += dt;
       ({ ctx: c, w: W } = fitCanvas(cv));
-      H = cv.offsetHeight - document.getElementById('endWords').offsetHeight;
+      H = cv.offsetHeight - document.getElementById('endWords').offsetHeight; U = Math.min(H, W * 0.82);
       c.clearRect(0, 0, W, cv.offsetHeight);
       SCENES[at]();
     },

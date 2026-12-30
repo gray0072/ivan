@@ -29,7 +29,7 @@ title → post office (map) → scouting → garage → drive → result → sco
 | Drive | `ui/hud.js`, `core/input.js` | below |
 | Failure, result, pause | `ui/result.js` | a joke, the cause, the place, a hint; "Only N m were left!" under 45 m, else "N m farther than before!". After the first somersault out of a flight two pictures of the pedals in the air stand in place of the road (`seen['tip.air']`). Three stars one by one with the reason of each missing one |
 
-| Ending | `ui/ending.js` | four small pictures with one line each, from `STORY.ending`: the light runs down the mountain, buns in the valley, tea on the bench, the Moon that blinks. The letter of No. 30 opens it again |
+| Ending | `ui/ending.js` | four pictures with one line each, from `STORY.ending`: the view over all villages in which the drive has just ended (`Render.vista`; it is not told twice), buns in the valley, tea on the bench, the Moon that blinks. The letter of No. 30 opens it again with `UI.show('ending', 'again')`: then the villages light up once more |
 
 ## The garage
 
@@ -46,12 +46,22 @@ title → post office (map) → scouting → garage → drive → result → sco
 
 - The HUD is one row of 44 px at the top. At the first start the gas pedal calls with a hand; near a cow the horn does, with one line the first time (`seen['tip.cow']`). Heat shows from 40 %. The strip in the middle is the road with a mark for SkyDrop in the race and for the front that chases (rocks, snow, lava), the machine, the mailboxes, the ghost and the last failure.
 - **Touch:** the left half of the screen below the row is the brake, the right half the gas; the pictures of the pedals only show it. Horn and gadget are round buttons above the brake: the road ahead comes from the right, and the right thumb stays on the gas while the left one honks at a cow. After the first delivery the pedals are paler, so that the dangers are seen through them. Each finger is followed by its id and may slide from one pedal to the other.
+- **Spare wheels:** near a mailbox that was reached, a green button (E on the keyboard) changes to the wheels in the bed. The machine has to stand; a line says so, the first time as a tip (`seen['tip.swap']`). The rule is `Sim.swapGear`.
 - The coins on the road fly to the counter as they are worth: 5 at the first drive, 2 on a road that is delivered already and on the endless one.
 - In portrait a line asks to turn the phone; the game goes on without it.
 
 ## Sound
 
-`core/audio.js` makes every sound; `ui/sounds.js` decides which event makes which. One master gain, a gain for the effects and one for the music; at most 26 short sounds at once. Engines: petrol, diesel (a slow knock), electric (a whine), turbo (a whistle that follows the spool). The music is a quiet pluck over a bass from the scale of each region; two of eight bars rest. Music and sound have their own switches.
+`core/audio.js` makes every sound; `ui/sounds.js` decides which event makes which. One master gain, a gain for the effects and one for the music; at most 26 short sounds at once. Engines: petrol, diesel (a slow knock), electric (a whine), turbo (a whistle that follows the spool). `LOUD` says how much louder than written a sound is that has to be heard over the engine. The music is a quiet pluck over a bass from the scale of each region; two of eight bars rest. Music and sound have their own switches.
+
+**Measured, not heard** (`tools/sound-check.js` renders the game's own code and compares it with its `LIMITS`; LUFS is loudness as the ear weighs it): an engine is at about -44 at idle and -32 at full load, all four within 1 dB; the music lies 6 to 8 dB under it; what tells something (coin, can, mailbox, landing, metal, crack, crash, horn, moo) at least 3 dB over it; nothing that lasts has more than a trace above 3 kHz: the whines stay under 2 kHz, the wind is cut at 1.3 kHz. Nothing clips, nothing clicks, the longest hole in the music is a second.
+
+**Only an ear can decide:**
+- whether the diesel's knock and the electric whine are pleasant after twenty minutes, and whether the four engines can be told apart with closed eyes;
+- whether the low half of the petrol and the diesel engine is missed on a phone: at idle a small loudspeaker gives almost nothing of it, at full load it is there;
+- whether the cow is a cow, the sheep a sheep, and the failure (a shrugging tuba) funny the tenth time;
+- whether the melodies fit their regions, and whether 6 of 8 bars with notes are too many for the garage, where one stays long;
+- the way from the coin (-28) to the crash (-25): enough of a difference for a surprise, or not.
 
 ## The save
 
@@ -78,6 +88,8 @@ title → post office (map) → scouting → garage → drive → result → sco
 | `tools/shots.js` (steps for `tools/cdp.js`) | every screen on 873 × 393, 393 × 873, 1366 × 768: cut texts, overlaps, buttons under 40 px; every letter beside a new part and in its dialog |
 | `node hill-courier/tools/endless-check.js` | the endless road of each region driven by the bot with several shapes: nobody ends at once, another shape comes farther; `--find 30` looks for good seeds |
 | `tools/play.js` (steps for `tools/cdp.js`) | no pass or fail: a delivery played on the page with real touches by a hand like a child's; a picture 1.2 s before every danger and of every failure card, and a diary of the tries |
+| `tools/sound-check.js` (steps for `tools/cdp.js`) | every sound, engine, tune and three drives rendered and measured: loudness, peaks, clicks, holes, what lies above 3 kHz. `WAV=1` writes them as files for a person who can listen |
+| `tools/showcase-slides.js` (for `tools/showcase.js`) | the ten pictures of the README and the gallery |
 | `tools/flow-check.js` (steps for `tools/cdp.js`) | the way through the game with real touches, mouse and keys; the speed of a new try; broken saves |
 
 `GAME=<url>` lets both run on another copy of the page.

@@ -110,13 +110,14 @@ const CargoArt = (() => {
       const r = Math.min(w, h); Ink.circle(c, 0, 0, r * 0.96); Ink.ink(c, GearArt.RUBBER, W); Ink.circle(c, 0, 0, r * 0.55); Ink.ink(c, '#f4e6c6', W * 0.8); Ink.circle(c, 0, 0, r * 0.2); Ink.ink(c, '#e8463a', W * 0.7);
       for (const q of [0.5, 2.6, 4.7]) { c.beginPath(); c.moveTo(Math.cos(q) * r * 0.5, Math.sin(q) * r * 0.5); c.lineTo(Math.cos(q) * r, Math.sin(q) * r); Ink.stroke(c, LINE, 0.07); c.beginPath(); c.moveTo(Math.cos(q) * r * 0.5, Math.sin(q) * r * 0.5); c.lineTo(Math.cos(q) * r, Math.sin(q) * r); Ink.stroke(c, '#e9c078', 0.035); }
     },
-    drone(c, w, h, s) {                       // SkyDrop: white, proud, one screen for a face; bandaged and sad here
-      const H = h * 1.25;
-      for (const x of [-1, 1]) { c.beginPath(); c.moveTo(x * w * 0.4, 0); c.lineTo(x * w * 0.78, H * 0.55); Ink.stroke(c, LINE, 0.075); c.beginPath(); c.moveTo(x * w * 0.4, 0); c.lineTo(x * w * 0.78, H * 0.55); Ink.stroke(c, '#aeb9d2', 0.032); c.save(); c.translate(x * w * 0.78, H * 0.8); c.rotate(x > 0 ? -0.45 : 0.06); Ink.oval(c, 0, 0, w * 0.4, 0.035); Ink.ink(c, '#dfe7f5', W * 0.7); c.restore(); Ink.circle(c, x * w * 0.78, H * 0.6, 0.035); Ink.ink(c, '#ff6a3c', W * 0.6); }
-      shape(c, () => Ink.box(c, -w * 0.56, -h, w * 0.56, H * 0.62, 0.13), '#f6f8fc', () => { c.fillStyle = '#ff6a3c'; c.fillRect(-w, H * 0.34, 2 * w, H * 0.14); c.fillStyle = 'rgba(60,40,120,.16)'; c.fillRect(-w, -h, 2 * w, h * 0.4); });
-      Ink.box(c, -w * 0.38, -h * 0.72, w * 0.46, H * 0.24, 0.07); Ink.ink(c, '#22304f', W * 0.6);
-      for (const x of [-0.14, 0.24]) { c.beginPath(); c.arc(w * x, -h * 0.28, h * 0.17, 0.2, Math.PI - 0.2, false); Ink.stroke(c, '#7be8ff', 0.026); }
-      c.save(); c.translate(-w * 0.32, H * 0.42); c.rotate(0.6); Ink.box(c, -0.1, -0.03, 0.1, 0.03, 0.01); Ink.ink(c, '#ffd9a0', W * 0.5); c.restore();
+    drone(c, w, h, s) {                       // SkyDrop: white, proud, one screen for a face; bandaged and sad here. It sits taller than its box, so that one sees over the boards of the bed who it is
+      const T = h * 2.7;
+      for (const x of [-1, 1]) { const X = x * w * 0.8, Y = x > 0 ? T * 0.72 : T * 0.95; c.beginPath(); c.moveTo(x * w * 0.4, T * 0.5); c.lineTo(X, Y); Ink.stroke(c, LINE, 0.075); c.beginPath(); c.moveTo(x * w * 0.4, T * 0.5); c.lineTo(X, Y); Ink.stroke(c, '#aeb9d2', 0.032); c.save(); c.translate(X, Y + 0.05); c.rotate(x > 0 ? -0.5 : 0.06); Ink.oval(c, 0, 0, w * 0.36, 0.03); Ink.ink(c, '#dfe7f5', W * 0.7); c.restore(); Ink.circle(c, X, Y, 0.035); Ink.ink(c, '#ff6a3c', W * 0.6); }
+      shape(c, () => Ink.box(c, -w * 0.58, -h, w * 0.58, T, 0.12), '#f6f8fc', () => { c.fillStyle = '#ff6a3c'; c.fillRect(-w, T * 0.8, 2 * w, T * 0.12); c.fillStyle = 'rgba(60,40,120,.16)'; c.fillRect(-w, -h, 2 * w, h * 0.7); });
+      Ink.box(c, -w * 0.43, h * 0.1, w * 0.47, T * 0.74, 0.07); Ink.ink(c, '#22304f', W * 0.6);
+      for (const x of [-0.17, 0.21]) { c.beginPath(); c.arc(w * x, T * 0.48, h * 0.3, Math.PI + 0.3, -0.3, true); Ink.stroke(c, '#7be8ff', 0.028); }
+      c.beginPath(); c.arc(w * 0.02, h * 0.38, h * 0.24, 0.5, Math.PI - 0.5, false); Ink.stroke(c, '#7be8ff', 0.024);
+      c.save(); c.translate(-w * 0.34, T * 0.86); c.rotate(0.6); Ink.box(c, -0.1, -0.03, 0.1, 0.03, 0.01); Ink.ink(c, '#ffd9a0', W * 0.5); c.restore();
     }
   };
 
@@ -210,7 +211,7 @@ const CargoArt = (() => {
     if (LIVE[kind]) LIVE[kind](ctx, w, h, s, it, o);
     else {
       const b = kind === 'lamp' ? h * 1.7 : 0;
-      Sprites.put(ctx, Sprites.get('cg|' + kind + Math.round(w * 100) + '|' + Math.round(h * 100) + s, b ? [-b, -b, b, b] : [-w - 0.08, -h - 0.08, w + 0.08, h * (kind === 'fireworks' || kind === 'drone' ? 1.4 : 1.1) + 0.08], (c) => DRAW[kind](c, w, h, s)));
+      Sprites.put(ctx, Sprites.get('cg|' + kind + Math.round(w * 100) + '|' + Math.round(h * 100) + s, b ? [-b, -b, b, b] : [-w - 0.08, -h - 0.08, w + 0.08, h * (kind === 'drone' ? 3.6 : kind === 'fireworks' ? 1.4 : 1.1) + 0.08], (c) => DRAW[kind](c, w, h, s)));
       if (kind === 'balloons') bunch(ctx, w, h, s, it, o.t || 0);
       if (kind === 'fireworks' && it.data && it.data.heat > 0.5) { const t = o.t || 0; for (let i = 0; i < 4; i++) { ctx.beginPath(); const q = t * 30 + i * 1.6; ctx.moveTo(0, -h * 0.4); ctx.lineTo(Math.cos(q) * 0.2, -h * 0.4 + Math.sin(q) * 0.2); Ink.stroke(ctx, '#ffe05a', 0.03); } }
     }

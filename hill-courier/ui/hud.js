@@ -14,8 +14,7 @@ const HUD = (() => {
     C = c; on = true; last = {}; back = null; tipName = null; flag = Progress.nextFlag(0); beaten = false;
     $('hud').hidden = false;
     $('hud').className = 'k-' + c.kind;
-    $('hudCargo').innerHTML = run.cargo.map((q) => '<span class="hc" title="' + esc(tr(CARGO_TEXT[q.kind] || q.kind)) + '">' + (q.kind === 'spare' ? Pic.part(run.build.spare, 26) : Pic.cargo(q.kind, 26)) + '<i></i></span>').join('');
-    cargo = [...$('hudCargo').children];
+    load(run); $('swapBtn').hidden = true;
     $('hudEnergyIcon').innerHTML = Glyph.svg('energy', 22);
     $('hudHeat').firstElementChild.innerHTML = Glyph.svg('heat', 22);
     $('hudCoinIcon').innerHTML = Glyph.svg('coin', 20);
@@ -35,6 +34,14 @@ const HUD = (() => {
     if (!Save.data.seen['tip.pedals']) $('padGas').innerHTML += '<span class="hand">' + Glyph.svg('hand', 58) + '</span>';
     askTurn();
   }
+  // the cargo in the bed, and what stands on the button at a mailbox: the wheels that lie in the bed now
+  function load(run) {
+    $('hudCargo').innerHTML = run.cargo.map((q) => '<span class="hc" title="' + esc(tr(CARGO_TEXT[q.kind] || q.kind)) + '">' + (q.kind === 'spare' ? Pic.part(run.build.spare, 26) : Pic.cargo(q.kind, 26)) + '<i></i></span>').join('');
+    cargo = [...$('hudCargo').children];
+    if (run.build.spare) $('swapBtn').innerHTML = Pic.part(run.build.spare, 30) + '<span>' + esc(tr('Change the wheels')) + (Input.touch ? '' : ' (E)') + '</span>';
+  }
+  const atMailbox = (run) => !!run.build.spare && run.mailbox >= 0 && !run.over && Math.abs(run.car.body.x - run.saved.x) < 6;
+  function swapped(run) { for (const k in last) if (/^c\d/.test(k)) delete last[k]; load(run); tipDone('swap'); message(tr('Now: {what}', { what: tr(PART_TEXT[run.build.gear].name) }), 'good'); }
   function stop() { on = false; $('hud').hidden = true; $('turn').hidden = true; }
 
   function put(id, key, v) { if (last[key] !== v) { last[key] = v; $(id).textContent = v; } }
@@ -96,6 +103,8 @@ const HUD = (() => {
     } else if (C.kind === 'endless') put('hudTime', 'time', tr('{n} m', { n: Math.max(0, Math.round(run.distance)) }));
     if ((stripT -= dt) <= 0) { stripT = 0.1; if (C.kind === 'endless') goals(run); else strip(run); }
     if ((cowT -= dt) <= 0) { cowT = 0.2; cows(run); }
+    if (last.over !== run.over) { last.over = run.over; $('hud').classList.toggle('done', run.over === 'delivered'); if (run.over) $('turn').hidden = true; }      // delivered: the pedals leave the picture to the village
+    const box = atMailbox(run); if (last.box !== box) { last.box = box; $('swapBtn').hidden = !box; if (box) tip('swap', esc(tr('Stop at the mailbox to change the wheels.')), 5); }
     if (msgT > 0 && (msgT -= dt) <= 0) message(null);
     if (tipT > 0 && (tipT -= dt) <= 0) tip(null);
   }
@@ -138,5 +147,5 @@ const HUD = (() => {
     $('turn').hidden = !ask;
     if (ask) { $('turn').innerHTML = '<span>' + esc(tr('Turn the phone: you will see more of the road.')) + '</span><button type="button" class="btn" id="turnOk">' + esc(tr('All right')) + '</button>'; $('turnOk').onclick = () => { turnSeen = true; $('turn').hidden = true; }; }
   }
-  return { start, stop, frame, message, tip, tipDone, resize() { back = null; stripT = 0; if (on) askTurn(); }, get on() { return on; } };
+  return { start, stop, frame, atMailbox, swapped, message, tip, tipDone, resize() { back = null; stripT = 0; if (on) askTurn(); }, get on() { return on; } };
 })();

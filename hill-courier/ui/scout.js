@@ -33,7 +33,7 @@ UI.define('scout', {
     back() { Flow.map(); },
     garage() { Flow.garage(UI.arg); },
     go() { Flow.start(UI.arg); },
-    letter() { const n = Progress.get(UI.arg).n; if (n === LAMP) showLetter(STORY.letters[n], tr('To the lighthouse'), () => UI.show('ending')); else showLetter(STORY.letters[n]); }
+    letter() { const n = Progress.get(UI.arg).n; if (n === LAMP) showLetter(STORY.letters[n], tr('To the lighthouse'), () => UI.show('ending', 'again')); else showLetter(STORY.letters[n]); }
   },
   key(e) { if (e.code === 'Escape') { Flow.map(); return true; } return false; },
   resize() { this.paint(UI.arg); }
