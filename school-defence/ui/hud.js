@@ -70,7 +70,7 @@ const Hud = (() => {
       $('hBoss').classList.toggle('three', k === 'mayor');
       Dom.paint($('hud'));
     });
-    if (boss) on('bossHp', Math.round(bossLeft(boss) * 200), (v) => { $('hBossFill').style.transform = 'scaleX(' + v / 200 + ')'; });
+    if (boss) on('bossHp', Math.round(Advice.bossLeft(boss) * 200), (v) => { $('hBossFill').style.transform = 'scaleX(' + v / 200 + ')'; });
     // the last morning: the bar counts the doses
     on('doses', boss && S.curing && boss.def.doses ? boss.hp : 0, (n) => { $('hBoss').classList.toggle('cure', n > 0); if (n) $('hBossName').textContent = tr('One more dose|{n} more doses', { n }); });
     on('waves', S.waves, (n) => {
@@ -89,12 +89,6 @@ const Hud = (() => {
     Repairs.update();
     PostCard.update();
     Plan.update();
-  }
-  // the Mayor's bar has three parts: the float, on foot, the cure
-  function bossLeft(z) {
-    const k = Util.clamp(z.hp / z.hpMax, 0, 1), from = ZOMBIES[z.kind].walkFrom;
-    if (!from) return k;
-    return z.phase === 1 ? 2 / 3 + Math.max(0, k - from) / (1 - from) / 3 : z.phase === 2 ? 1 / 3 + Math.min(1, k / from) / 3 : k / 3;
   }
   // the parts are short: the counter shakes where the player has to look
   function shakeParts() { const b = $('hParts'); if (!b) return; b.classList.remove('short'); void b.offsetWidth; b.classList.add('short'); clearTimeout(shakeParts.t); shakeParts.t = setTimeout(() => b.classList.remove('short'), 600); }

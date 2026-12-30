@@ -60,6 +60,13 @@ const Flow = (() => {
     View.prepare(day);
     Hud.update(0);
   }
+  // the last morning ends with the town that is well and waves
+  const endWait = () => (!S.result.won ? DAY_LOST_WAIT : S.curing && !S.cheated ? DAY_CURED_WAIT : DAY_END_WAIT);
+  function skipEnd() {
+    if (screen !== 'battle' || !S || !S.result || !S.curing || over < CURED_READ) return false;
+    finish();
+    return true;
+  }
   const restart = () => play(day, loadout);
   function pause() {
     if (screen !== 'battle' || !S || S.result || over) return;
@@ -107,7 +114,7 @@ const Flow = (() => {
       View.blend = acc / SIM_DT;                       // drawn between the last two steps
       Hints.tick(dt);
       Hud.update(dt);
-      if (S.result) { over += dt; if (over > (S.result.won ? DAY_END_WAIT : DAY_LOST_WAIT)) finish(); }
+      if (S.result) { over += dt; if (over > endWait()) finish(); }
     }
     // nothing walks: time to draw the frames of the figures ahead
     if (screen === 'briefing' || (screen === 'battle' && S && (S.phase === 'ready' || S.phase === 'break'))) View.warm(WARM_MS);
@@ -120,7 +127,7 @@ const Flow = (() => {
   function shown() { Sfx.resume(); View.restore(); run(); }
 
   return {
-    open, toStart, toCalendar, toBriefing, play, restart, pause, resume, finish, firstStart, ending, cartoon, setSound, toggleSpeed, run, hide, shown, step,
+    open, toStart, toCalendar, toBriefing, play, restart, pause, resume, finish, skipEnd, firstStart, ending, cartoon, setSound, toggleSpeed, run, hide, shown, step,
     get screen() { return screen; }, set screen(v) { screen = v; document.body.dataset.screen = v; }
   };
 })();
@@ -141,14 +148,14 @@ GameEvents.on('waveClear', (d) => {
   Hud.plus(d.bonus);
   if (!S.zombies.some((z) => !zombieOut(z)) && !S.queue.length) Notify.banner(tr('Wave cleared: +{n} parts', { n: d.bonus }), { kind: 'good', key: 'clear' });
 });
-GameEvents.on('through', (d) => Notify.banner(d.z.boss ? tr('{boss} got into the school!', { boss: tr(ZOMBIES[d.z.kind].name) }) : tr('A zombie got into the school!'), { kind: 'bad', key: 'through' }));
+GameEvents.on('through', (d) => Notify.banner(d.z.boss ? tr('{boss} got into the school!', { boss: tr(ZOMBIES[d.z.kind].name) }) : tr('A zombie got into the school!'), { kind: 'bad', key: 'through', rare: !d.z.boss }));
 GameEvents.on('mop', () => Notify.banner(tr('The caretaker swept it out!'), { kind: 'good', key: 'mop' }));
 GameEvents.on('supplies', (d) => Notify.banner(d.left ? tr('A box of parts over the fence: +{n}', { n: d.n }) : tr('The last box of parts: +{n}', { n: d.n }), { kind: 'good', art: 'parts', key: 'supplies' }));
 // a boss is two cells from the door (render/shows.js): what happens when it gets in is said while there is time to act
 GameEvents.on('bossNear', (d) => Notify.banner(d.z.guest ? tr('Do not let the boss in: it takes {n} life!|Do not let the boss in: it takes {n} lives!', { n: GUEST_LIVES }) : tr('Do not let the boss in, or the day is lost!'), { kind: 'alarm', art: d.z.kind, key: 'bossNear' }));
 // a barricade that breaks is seen in its lane (render/marks.js): no text names a lane
 GameEvents.on('dayEnd', () => { Bar.cancel(); Field.release(); Notify.clear(); });         // the end is said first
-GameEvents.on('dayEnd', (d) => { if (d.won) Notify.banner(tr('{name}, the school is safe!', { name: Dom.name() }), { kind: 'end', key: 'end' }); });
+GameEvents.on('dayEnd', (d) => { if (d.won) Notify.banner(tr('{name}, the school is safe!', { name: Dom.name() }), { kind: 'end', key: 'end', small: S.curing }); });         // the town that waves is not hidden
 
 // ---------- keys (SPEC › Controls) ----------
 const Cheats = {
@@ -182,6 +189,7 @@ Input.key = (e) => {
     e.preventDefault();
     if (e.repeat) return;
     if (marked) { f.click(); return; }
+    if (Flow.skipEnd()) return;
     const b = scr && scr.root.querySelector('[data-default]');
     if (b) b.click();
     return;

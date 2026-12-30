@@ -55,12 +55,13 @@ async function measure(frames) {
   return { rules: say(t.rules), draw: say(t.draw), paint: say(t.paint), gap: say(t.gap), mb: s.mb, frames: s.frames, made: s.made - made0, walking: S.zombies.filter((z) => !zombieOut(z)).length, zoneShots: [S.zones.length, S.shots.length] };
 }
 
-module.exports = async ({ send, page, phone, ev, shot, log }) => {
+module.exports = async ({ send, page, phone, ev, shot, sleep, log }) => {
   let bad = 0;
   for (const [w, h, touch, day, n] of CASES) {
     await phone(w, h);
     if (!touch) { await send('Emulation.setTouchEmulationEnabled', { enabled: false }); await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 2, mobile: false }); }
     await page('school-defence', 900);
+    for (let i = 0; i < 100 && (await ev('document.readyState === "complete" && typeof Flow !== "undefined" && typeof View !== "undefined"')) !== true; i++) await sleep(100);      // a busy machine loads the page slower
     const what = await ev(`(${scene})(${day}, ${n})`), r = await ev(`(${measure})(${FRAMES})`);
     if (typeof r === 'string') { log('FAIL ' + what + ' ' + r); bad++; continue; }
     log(`${w}×${h} day ${day}, ${what.split(':')[0]}`);

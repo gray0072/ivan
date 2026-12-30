@@ -22,9 +22,19 @@ const Briefing = {
     return list.filter((k) => ZOMBIES[k]).sort((a, b) => rank(a) - rank(b));
   },
   // the posts and teachers offered on a day, and the last pick as far as it is still open
+  // On the day of a boss the Desk Wall is in the bag when it is open: a desk in front of a boss is what wins time. It takes the
+  // place of the first post nobody recommends against those who come today. Who left it at home on that day is not asked again.
+  leftDesk: {},
+  withDesk(day, open, k) {
+    const def = DAYS[day];
+    if (!def.boss || this.leftDesk[day] || !open.includes('desk') || k.includes('desk')) return k;
+    if (k.length < LOADOUT_POSTS) return k.concat('desk');
+    const need = this.kinds(def).flatMap((z) => Advice.helps(z)).concat(def.opens || []), out = k.slice().sort((a, b) => open.indexOf(a) - open.indexOf(b)).find((id) => !need.includes(id)) || k[k.length - 1];
+    return k.filter((id) => id !== out).concat('desk');
+  },
   offer(day) {
     const p = Prefs.progress, posts = Progress.openPosts(p, day), teachers = Progress.openTeachers(p, day);
-    const keep = (was, open, max) => { const k = (was || []).filter((x) => open.includes(x)); for (const x of open.slice().reverse()) if (k.length < max && !k.includes(x)) k.push(x); return open.filter((x) => k.slice(0, max).includes(x)); };
+    const keep = (was, open, max) => { const k = (was || []).filter((x) => open.includes(x)); for (const x of open.slice().reverse()) if (k.length < max && !k.includes(x)) k.push(x); const best = open === posts ? this.withDesk(day, open, k.slice(0, max)) : k.slice(0, max); return open.filter((x) => best.includes(x)); };
     return {
       posts, teachers,
       choosePosts: posts.length > LOADOUT_POSTS, chooseTeachers: teachers.length > LOADOUT_TEACHERS,
@@ -50,7 +60,7 @@ const BriefingScreen = makeScreen('briefing', {
       delivery: ['📦', '', tr('Free posts come on a belt. Build what you get!')],
       slingshot: ['🎯', '', tr('No new posts today: the hero shoots twice as fast and four times as hard.')],
       blackout: ['🕯', '', tr('The school has no light. You get lanterns to put in the yard.')],
-      supplies: ['🧰', '', tr('One box of parts now, two more over the fence: after wave {a} and after wave {b}. Zombies and waves pay nothing.', { a: def.supplies && def.supplies[0].after, b: def.supplies && def.supplies[1].after })]
+      supplies: ['🧰', '', tr('One box of parts now, two more over the fence: after wave {a} and after wave {b}. Zombies and cleared waves pay nothing. Only an early next wave and a slammed door still pay a little.', { a: def.supplies && def.supplies[0].after, b: def.supplies && def.supplies[1].after })]
     }[def.special];
     if (special) wx.unshift(special);
     const many = !pick && kinds.length > 4;
@@ -101,6 +111,7 @@ const BriefingScreen = makeScreen('briefing', {
       const order = (all, on) => all.filter((x) => on.includes(x));
       const loadout = { posts: order(o.posts, o.loadout.posts), teachers: order(o.teachers, o.loadout.teachers) };
       const p = Prefs.progress;
+      Briefing.leftDesk[a.day] = !loadout.posts.includes('desk');
       if (o.choosePosts) p.loadout.posts = loadout.posts;
       if (o.chooseTeachers) p.loadout.teachers = loadout.teachers;
       for (const k of Briefing.kinds(DayInfo.def(a.day))) { p.seen.zombies[k] = true; if (k === 'piggy') p.seen.zombies.rider = true; }

@@ -33,6 +33,21 @@ const Effects = (() => {
     words.push(Object.assign({ text, x, y, t: 0, T: 0.95, size: 19, colour: '#ffffff' }, o));
     if (words.length > 12) words.shift();
   }
+  // Numbers: one for each lane at a time, that counts up while more comes, not a pile of them. Parts go before damage.
+  const COUNT_ON = 0.3, COUNT_MAX = 1.8;                    // s: a number that grows is as fresh as after so long; … it lives no longer than this
+  function count(lane, what, n, x, y) {
+    const w = words.find((q) => q.lane === lane), gold = what === 'parts', of = (v) => (gold ? '+' : '') + I18N.num(Math.round(v));
+    if (w && w.t < w.T * 0.8) {
+      if (w.what === 'parts' && !gold) return;
+      w.n = w.what === what ? w.n + n : n;
+      if (w.what !== what) { w.what = what; w.colour = '#a8f07a'; w.live = 0; }
+      w.text = of(w.n);
+      if (w.live < COUNT_MAX) w.t = Math.min(w.t, COUNT_ON);
+      return;
+    }
+    if (w) words.splice(words.indexOf(w), 1);
+    word(of(n), x, y, { colour: gold ? '#a8f07a' : '#ffe27a', lane, what, n, live: 0 });
+  }
   const land = (x, y) => dust(x, y, 4, 8);
 
   // parts fly out of a zombie, hang for a moment and go to the counter
@@ -71,7 +86,7 @@ const Effects = (() => {
     if (d.kind === 'heavy') { burst('star', 5, b.x, y, 210, { fill: '#ffffff' }); shake(2.5); }
     else if (d.kind === 'light') burst('dot', 3, b.x + r(-4, 4), y, 120, { fill: d.damage < 10 ? '#d8f05a' : '#ffffff', T: 0.28 });
     else if (d.kind === 'splash') burst('drop', 3, b.x, y, 130, { fill: d.z.foamUntil > S.time ? '#ffffff' : '#9fdcf5', r: 4.5, T: 0.32 });
-    if (d.damage >= BIG_HIT) word(String(Math.round(d.damage)), b.x, b.y - b.tall, { colour: '#ffe27a' });
+    if (d.damage >= BIG_HIT && slams[d.z.lane] !== S.time) count(d.z.lane, 'damage', d.damage, b.x, b.y - b.tall);
   });
   E('stumble', (d) => { const b = at(d.z); burst('star', 4, b.x, b.y - b.tall * 0.85, 170, { T: 0.5 }); add({ type: 'bonk', x: b.x, y: b.y - b.tall * 0.78, T: 0.2 }); if (d.z.boss) shake(2); });
   E('interrupt', (d) => { const b = at(d.z); if (d.what === 'balloon' && !d.z.boss) popped(b.x, b.y - b.tall * 0.8); burst('star', 7, b.x, b.y - b.tall * 0.8, 240, { r: 7 }); if (d.z.boss) { shake(4); add({ type: 'bonk', x: b.x, y: b.y - b.tall * 0.8, T: 0.3, big: 2.2 }); } });
@@ -139,7 +154,7 @@ const Effects = (() => {
     const b = at(d.z), big = d.z.boss;
     burst('star', big ? 22 : 6, b.x, b.y - b.tall * 0.6, big ? 420 : 230, { r: big ? r(8, 14) : 6, T: big ? 1 : 0.55 });
     dust(b.x, b.y, big ? 9 : 4, big ? 18 : 9);
-    if (d.parts > 0) { parts(d.parts, b.x, b.y); word('+' + d.parts, b.x, b.y - b.tall * 0.9, { colour: '#a8f07a' }); }
+    if (d.parts > 0) { parts(d.parts, b.x, b.y); count(d.z.lane, 'parts', d.parts, b.x, b.y - b.tall * 0.9); }
     if (big) { shake(9); flash = 0.7; }
   });
   E('splash', (d) => {
@@ -169,7 +184,9 @@ const Effects = (() => {
   E('barricadeBreak', (d) => { const p = View.toPx(d.lane, 0.1); burst('chip', 18, p.x, p.y - 40 * u(), 330, { fill: C.wood, T: 0.8, r: 8 }); dust(p.x, p.y, 8, 14); shake(6); knocks[d.lane] = 1.6; });
   E('repair', (d) => { const p = View.toPx(d.lane, 0.1); for (let i = 0; i < 3; i++) add({ type: 'later', wait: i * 0.13, T: 0.01, fn: () => { knocks[d.lane] = 0.6; burst('star', 3, p.x, p.y - r(25, 60) * u(), 150, { fill: '#ffffff' }); } }); });
   E('through', (d) => { const p = View.toPx(d.lane, 0.1); shake(7); flash = -0.8; add({ type: 'heart', top: true, x: p.x + 10 * u(), y: p.y - 60 * u(), T: 1.3 }); });
-  E('slam', (d) => { const p = View.toPx(d.lane, 0.2); dust(p.x, p.y, 8, 15); });
+  // a door that slams hits everybody at once: the crowd that flies back says it, not a number of five digits
+  const slams = [];
+  E('slam', (d) => { slams[d.lane] = S.time; const p = View.toPx(d.lane, 0.2); dust(p.x, p.y, 8, 15); });
   E('mop', (d) => { const p = View.toPx(d.z.lane, 0.3); dust(p.x, p.y, 8, 12); });
   E('spawn', (d) => { if (d.z.x > SPAWN_X - 1 && !d.z.boss) { const p = View.toPx(d.z.lane, d.z.x); dust(p.x, p.y, 2, 6); } });
   // the last wave: the ground trembles, dust rises along the whole gate, the day darkens for a breath
@@ -191,6 +208,7 @@ const Effects = (() => {
   });
 
   // ---------- a frame ----------
+  const faded = (w) => w.t > w.T;
   function tick(dt) {
     mayor();
     for (const p of list) {
@@ -200,8 +218,8 @@ const Effects = (() => {
       if (p.fn) { p.fn(); p.fn = null; p.t = p.T; }
     }
     list = list.filter((p) => p.t < p.T);
-    for (const w of words) w.t += dt;
-    if (words.length && words[0].t > words[0].T) words.shift();
+    for (const w of words) { w.t += dt; w.live += dt; }
+    if (words.some(faded)) words = words.filter((w) => !faded(w));
     power *= Math.exp(-dt * 7); shakeT += dt;
     if (power < 0.15) power = 0;
     for (let i = 0; i < LANES; i++) knocks[i] = Math.max(0, knocks[i] - dt * 5);
@@ -310,13 +328,19 @@ const Effects = (() => {
     const ctx = View.ctx, m = Math.max(1, u() * 1.15);
     View.flat();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-    const top = View.geo.field.y;                      // under the strip nothing can be read
+    const top = View.geo.field.y, boxes = [];          // under the strip nothing can be read
     for (const w of words) {
       const k = w.t / w.T, up = out(clamp(k * 1.6)) * 26 * m, size = w.size * m * (k < 0.15 ? 0.7 + k * 2.6 : 1.09 - Math.min(0.09, (k - 0.15) * 0.5)), y = Math.max(top + size * 0.65, w.y - up);
       ctx.globalAlpha = 1 - clamp((k - 0.7) / 0.3);
       ctx.font = '900 ' + size.toFixed(1) + 'px ui-rounded, "Segoe UI", Roboto, "Noto Sans", system-ui, sans-serif';
-      ctx.strokeStyle = INK; ctx.lineWidth = size * 0.26; ctx.strokeText(w.text, w.x, y);
-      ctx.fillStyle = w.colour; ctx.fillText(w.text, w.x, y);
+      // two that would lie on each other stand side by side
+      const half = ctx.measureText(w.text).width / 2 + 4;
+      let x = w.x;
+      for (let i = 0; i < 4; i++) { const b = boxes.find((q) => Math.abs(q.y - y) < (q.h + size) / 2 - 2 && Math.abs(q.x - x) < q.half + half - 1); if (!b) break; x = b.x + b.half + half; }
+      x = Math.min(x, View.size.w - half);
+      boxes.push({ x, y, half, h: size });
+      ctx.strokeStyle = INK; ctx.lineWidth = size * 0.26; ctx.strokeText(w.text, x, y);
+      ctx.fillStyle = w.colour; ctx.fillText(w.text, x, y);
     }
     ctx.globalAlpha = 1;
   }

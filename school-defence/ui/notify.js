@@ -8,7 +8,8 @@
 // tap, so it comes at once and replaces the refusal before it. Hints wait until no dialog is open and nothing else is
 // said, and count as seen only after they were on the screen for HINT_READ seconds.
 //
-//   Notify.banner(text, { kind: 'wave' | 'last' | 'boss' | 'good' | 'end' | 'bad' | 'alarm' | 'cure' | 'cheat', sub, art, key })    texts already translated
+//   Notify.banner(text, { kind: 'wave' | 'last' | 'boss' | 'good' | 'end' | 'bad' | 'alarm' | 'cure' | 'cheat', sub, art, key, small, rare })    texts already translated;
+//        small: in the strip from the start; rare: once in RARE s at most, and short from the second time on
 //   Notify.refuse(text)
 //   Notify.hint({ id, text, art, stay })          shown once in a campaign (progress.hints[id]); stay: until it is done
 //   Notify.dropHint(id)                            what it asks for was done already
@@ -18,6 +19,9 @@ const Notify = (() => {
   const BIG = ['last', 'boss', 'cure', 'end'], LOOK = 0.1;      // s between two looks at who walks under a big banner
   const ROOM = 14, WIDEST = 34;                                 // rem: the bar's middle is wide enough for a sentence from here on; a box is no wider
   const LETTERS = [1.05, 0.95, 0.88, 0.8, 0.73, 0.68];          // rem: the biggest that fits is taken
+  // news that comes again and again in a bad moment: the red lane, the broken heart and the hearts say it, too
+  const RARE = 9, BRIEF = 1.1;                                  // s: said once in so long at most; from the second time on it is short
+  let rare = {}, said = {};
   let look = 0;
   let queue = [], now = null, left = 0, gap = 0;
   let refuseLeft = 0;
@@ -55,7 +59,12 @@ const Notify = (() => {
   }
   function banner(text, o = {}) {
     const key = o.key || text;
-    if (now && now.key === key) { now.count++; draw(); left = Math.max(left, 1); return; }
+    if (o.rare) {
+      const t = View.clock, before = t - (rare[key] === undefined ? -99 : rare[key]);
+      if (before < RARE && !(now && now.key === key)) return;
+      if (!(now && now.key === key)) rare[key] = t;
+    }
+    if (now && now.key === key) { now.count++; draw(); if (!o.rare) left = Math.max(left, 1); return; }
     // a boss does not wait for good news to be read, at the door least of all
     if (o.kind === 'boss' || o.kind === 'alarm') {
       queue = queue.filter((q) => q.kind === 'boss');
@@ -63,7 +72,8 @@ const Notify = (() => {
     }
     const same = queue.find((q) => q.key === key);
     if (same) { same.count++; same.text = text; return; }
-    queue.push({ text, key, count: 1, kind: o.kind || '', sub: o.sub || '', art: o.art || '', age: 0 });
+    queue.push({ text, key, count: 1, kind: o.kind || '', sub: o.sub || '', art: o.art || '', small: !!o.small, brief: !!o.rare && !!said[key], age: 0 });
+    said[key] = true;
     if (queue.length > 4) queue.splice(queue.findIndex((q) => !BIG.includes(q.kind)), 1);
   }
   function draw() {
@@ -140,7 +150,7 @@ const Notify = (() => {
     } else if (gap > 0) gap -= dt;
     for (const q of queue) q.age += dt;
     queue = queue.filter((q) => q.age < STALE || BIG.includes(q.kind));
-    if (!now && gap <= 0 && queue.length && !quiet) { now = queue.shift(); left = now.kind === 'alarm' ? ALARM : BIG.includes(now.kind) ? SHOW + 0.7 : SHOW; draw(); }
+    if (!now && gap <= 0 && queue.length && !quiet) { now = queue.shift(); left = now.brief ? BRIEF : now.kind === 'alarm' ? ALARM : BIG.includes(now.kind) ? SHOW + 0.7 : SHOW; draw(); }
     if (hint) { if (!quiet) hintT += dt; if (hintT > HINT_MAX && !hint.stay) closeHint(true); Dom.$('hint').classList.toggle('under', quiet || PostCard.openId !== null); }
     else if (hints.length && !quiet && (!now || hints[0].stay)) showHint(hints.shift());
   }
@@ -151,5 +161,6 @@ const Notify = (() => {
     Dom.$('refusal').classList.remove('on'); refuseLeft = 0;
     closeHint(!!hint && !hint.stay && hintT > HINT_READ);
   }
+  GameEvents.on('dayStart', () => { rare = {}; said = {}; });
   return { banner, refuse, why, hint: addHint, dropHint, tick, clear, get busy() { return !!(now || hint); }, get hintId() { return hint ? hint.id : null; } };
 })();

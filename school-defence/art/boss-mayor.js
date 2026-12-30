@@ -224,6 +224,14 @@
       ink(g, 'M7-14C12-12 15-7 14-2C10-4 7-8 7-14Z', '#fffdf4', 0);
     });
   }
+  function wall(g, n, t) {
+    for (let i = 0; i < n; i++) {
+      const [cx, cy] = LAYOUT[i],
+        wob = Math.sin(t * 3 + i * 1.3) * 2;
+      balloon(g, 84 + cx * 32 + wob + (cy % 2) * 6, -30 - cy * 36 + wob * 0.4, 21, COLOURS[i], wob);
+    }
+  }
+  Art.mayorBalloons = wall; // the wall alone, for the night: (ctx, how many, t)
   function speaker(ctx, x, y, s, beat) {
     at(ctx, x, y, 0, s, (g) => {
       celBox(g, -20, -50, 40, 50, 4, '#4b4560', 5, 3);
@@ -313,11 +321,7 @@
         oval(g, -106 + i * 26, -61, 3, undefined, (Math.floor(((((t / BEAT) * 6) % 6) + 6) % 6) + i) % 3 === 0 ? '#ffffff' : C.orange, 1.4);
       g.restore();
       // ---- the wall of balloons in front ----
-      for (let i = 0; i < n; i++) {
-        const [cx, cy] = LAYOUT[i],
-          wob = Math.sin(t * 3 + i * 1.3) * 2;
-        balloon(g, 84 + cx * 32 + wob + (cy % 2) * 6, -30 - cy * 36 + wob * 0.4, 21, COLOURS[i], wob);
-      }
+      wall(g, n, t);
       if (n < 8 && n > 0) line(g, 'M96-10L92-1', 2.2, C.red);
       if (loud)
         for (const [x, y] of [

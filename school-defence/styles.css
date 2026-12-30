@@ -263,8 +263,11 @@ kbd { font-family: inherit; font-size: 0.62rem; font-weight: 800; line-height: 1
 .resDlg { width: min(94vw, 46rem); gap: 0.55rem; } .resDlg.lost { width: min(94vw, 42rem); } .resDlg h2 { font-size: 1.8rem; } .resDlg .toggles { width: min(100%, 24rem); } .resDlg .big { font-size: 1.05rem; } .resDlg .hintLine { min-height: 0; }
 /* the lost day: the yard in small, the red lane let most of them in; or the boss that ended it */
 .bossIn, .hold { display: flex; align-items: center; gap: 0.6rem; } .bossIn b { font-size: 1.15rem; font-weight: 900; line-height: 1.1; color: var(--redDark); flex: 1 1 0; min-width: 0; } .bossIn .art { flex: none; } .hold { gap: 0.45rem; font-weight: 700; line-height: 1.15; } .hold span:not(.art) { flex: 1 1 0; min-width: 0; } .hold .art { flex: none; }
+/* what was left of the boss: its bar from the strip, and the words */
+.closeBy { display: flex; align-items: center; gap: 0.6rem; font-weight: 800; line-height: 1.15; } .closeBy .track { flex: 0 0 5.5rem; height: 0.8rem; margin: 0; background: #d8cdb4; box-shadow: 0 0 0 2px var(--ink); border-radius: 0.5rem; overflow: hidden; position: relative; } .closeBy .fill { display: block; position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 0 50%; background: var(--red); transition: none; } .closeBy > span:last-child { flex: 1 1 0; min-width: 0; }
 /* a small phone: what helps against the boss is worth more than the joke */
-@media (max-height: 375px) { .bossIn ~ .joke { display: none; } .bossIn b { font-size: 1.05rem; } }
+@media (max-height: 400px) { .closeBy ~ .joke { display: none; } }
+@media (max-height: 375px) { .bossIn ~ .joke, .byBoss > .lbl, .byBoss > .hintLine { display: none; } .bossIn b { font-size: 1.05rem; } .byBoss { gap: 0.4rem; } .byBoss h2 { font-size: 1.5rem; } .byBoss .big { font-size: 0.95rem; line-height: 1.2; } .byBoss .closeBy, .byBoss .hold { font-size: 0.92rem; } .byBoss .lostWhy > div:last-child { gap: 0.3rem; } }
 #hud .btn.slow { background: #bfe3ff; }
 .banner.home.alarm { animation: newsIn 0.7s; }
 .lostWhy { display: flex; gap: 1.1rem; align-items: center; width: 100%; text-align: left; } .lostWhy > div:last-child { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 0.4rem; } .gotIn { display: flex; align-items: center; flex-wrap: wrap; gap: 0.2rem 0.8rem; font-size: 1.05rem; font-weight: 800; } .gotIn span:not(.art) { display: inline-flex; align-items: center; gap: 0.2rem; }

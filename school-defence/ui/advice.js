@@ -4,7 +4,8 @@
 // can be had on that day (open, on the belt of day 7, nothing but stones on day 14), so nobody is sent for a thing that is
 // locked; tools/advice-check.js reads every line on every day. The briefing says it before the day, the results
 // after a lost one: Advice.lost() counts who got into the school today and says what stops the most frequent of them; a boss
-// that ended the day by itself is the only one it speaks of. Advice.bossLine() says what a boss does when it gets in.
+// that ended the day by itself is the only one it speaks of: how much of its strength was left, and, when the player stopped most of
+// its moves already, what else to try. Advice.bossLine() says what a boss does when it gets in.
 // ZOMBIES.*.stop (the Cards) is the full list; a new kind of zombie gets a line here.
 
 const Advice = (() => {
@@ -33,14 +34,19 @@ const Advice = (() => {
   };
   let gotIn = {}, last = null;             // how many of each kind; the one that came in last
   let guarded = [], broken = [];           // the lanes a post that shoots stood for today; … and where the zombies broke one
+  let fallen = [], desks = [];             // how many posts that shoot fell in each lane; … desks were built in it
+  let casts = 0, stopped = 0;              // moves of the boss that began today, … and that a stone stopped
+  const CASTS = 3, MOST = 0.6, FEW_POSTS = 4, DESKS = 3;      // so many moves say something; most of them; fewer posts for his lane are few; so many desks were tried
   // the lanes a post shoots into; none for a wall or a floor
   const reach = (q) => { const p = postStats(q.kind, q.level, q.mastery), n = p.sides || 0; return p.rate ? S.lanes.filter((l) => Math.abs(l - q.lane) <= n) : []; };
   const note = (list, q) => { for (const l of reach(q)) list[l] = true; };
-  GameEvents.on('dayStart', () => { gotIn = {}; last = null; guarded = []; broken = []; for (const q of S.posts) note(guarded, q); });
-  GameEvents.on('build', (d) => note(guarded, d.post));
+  GameEvents.on('dayStart', () => { gotIn = {}; last = null; guarded = []; broken = []; fallen = []; desks = []; casts = stopped = 0; for (const q of S.posts) note(guarded, q); });
+  GameEvents.on('build', (d) => { note(guarded, d.post); if (d.post.kind === 'desk') desks[d.post.lane] = (desks[d.post.lane] || 0) + 1; });
+  GameEvents.on('bossCast', () => { casts++; });
+  GameEvents.on('bossCancel', () => { stopped++; });
   GameEvents.on('upgrade', (d) => note(guarded, d.post));
-  GameEvents.on('postFall', (d) => note(broken, d.post));
-  GameEvents.on('through', (d) => { gotIn[d.z.kind] = (gotIn[d.z.kind] || 0) + 1; last = { kind: d.z.kind, boss: d.z.boss, lane: d.lane, wide: !!d.z.flags.wide, ended: d.lives <= 0 }; });
+  GameEvents.on('postFall', (d) => { note(broken, d.post); for (const l of reach(d.post)) fallen[l] = (fallen[l] || 0) + 1; });
+  GameEvents.on('through', (d) => { gotIn[d.z.kind] = (gotIn[d.z.kind] || 0) + 1; last = { z: d.z, kind: d.z.kind, boss: d.z.boss, lane: d.lane, wide: !!d.z.flags.wide, ended: d.lives <= 0 }; });
 
   // can the player have it on that day: the belt brings only its boxes, on the day of the slingshot nothing is built
   function canHave(id, day) {
@@ -60,21 +66,43 @@ const Advice = (() => {
   const bossLine = (kind, day) => (day && isGuest(kind, day)
     ? tr('This boss is only a guest today: if it gets in, that costs {n} life.|This boss is only a guest today: if it gets in, that costs {n} lives.', { n: GUEST_LIVES })
     : tr('If this boss gets into the school, the day is lost at once.'));
+  // The strength left in a boss, 0–1, as its bar shows it: the Mayor's bar has three parts, the float, on foot, the cure
+  function bossLeft(z) {
+    const k = Math.min(1, Math.max(0, z.hp / z.hpMax)), from = ZOMBIES[z.kind].walkFrom;
+    if (!from) return k;
+    return z.phase === 1 ? 2 / 3 + Math.max(0, k - from) / (1 - from) / 3 : z.phase === 2 ? 1 / 3 + Math.min(1, k / from) / 3 : k / 3;
+  }
+  // how close it was, in words that are glad about it
+  function closeLine(z, left) {
+    if (S.curing) return tr('So close! The town needed only {n} more dose.|So close! The town needed only {n} more doses.', { n: z.hp });
+    return left <= 0.03 ? tr('So close! This boss had one spoonful of strength left.') : left <= 0.15 ? tr('So close! This boss could hardly stand any more.')
+      : left <= 0.5 ? tr('More than half is done: this boss had only {n} % of its strength left.', { n: Math.round(left * 100) })
+        : left <= 0.9 ? tr('A good start: this boss is {n} % weaker than this morning.', { n: Math.round((1 - left) * 100) }) : tr('Now you know what this boss does. That helps next time.');
+  }
+  // most of its moves were stopped: the stones were right, so what else is there to try?
+  function nextStep(lanes) {
+    if (S.curing || casts < CASTS || stopped / casts < MOST) return '';
+    const here = S.posts.filter((q) => reach(q).some((l) => lanes.includes(l))), n = here.length + Math.max(0, ...lanes.map((l) => fallen[l] || 0)), top = Progress.maxLevel(S.day);
+    return tr('You stopped most of its moves, well done!') + ' ' + (n < FEW_POSTS ? tr('Next time: more posts that shoot into its lane.')
+      : top > 1 && (!here.length || here.some((q) => q.level < top)) ? tr('Next time: make the posts in its lane stronger. Tap a post for that.') : tr('Next time: keep the teachers for the moment when it stands at your posts.'));
+  }
   // how to hold a boss on its way: measured in the rules, a desk costs the Digger 2 s (9 with a stone for each dig), the Mayor 5,
   // the others 10 to 20
-  function holdLine(kind) {
-    if (S.curing) return '';
+  function holdLine(kind, lanes) {
+    if (S.curing || lanes.some((l) => desks[l] >= DESKS)) return '';
     if (kind === 'digger') return tr('A desk holds the Digger only if a stone stops the bucket each time.');
     if (S.loadout.posts.includes('desk')) return tr('Put desks in front of a boss, one after another: each one wins you time.');
     return Progress.openPosts(Prefs.progress, S.day).includes('desk') ? tr('Take the Desk Wall with you: each desk in front of a boss wins you time.') : '';
   }
   // of the day in S that was lost: { kinds: [[kind, n] …] the most frequent first, lanes: how many in each, open: the open lanes,
-  // worst: the lane, wide: and the next one, text, boss: the kind of the boss that ended it, hold: how to hold it }
+  // worst: the lane, wide: and the next one, text, boss: the kind of the boss that ended it, hold: how to hold it, left: 0–1 of its
+  // strength, close: that in words }
   function lost() {
     const lanes = S.stats.through.slice(), most = Math.max(...lanes), end = last && last.ended ? last : null;
     if (end && end.boss) {
-      const text = S.curing ? tr('At dawn every tap is a dose, and every dose counts: do not stop tapping.') : of(end.kind, S.day);
-      return { kinds: [[end.kind, 1]], lanes, open: S.lanes.slice(), worst: end.lane, wide: end.wide, text, boss: end.kind, hold: holdLine(end.kind) };
+      const his = end.wide ? [end.lane, end.lane + 1] : [end.lane], left = end.z.hpMax ? bossLeft(end.z) : null;
+      const text = nextStep(his) || (S.curing ? tr('At dawn every tap is a dose, and every dose counts: do not stop tapping.') : of(end.kind, S.day));
+      return { kinds: [[end.kind, 1]], lanes, open: S.lanes.slice(), worst: end.lane, wide: end.wide, text, boss: end.kind, hold: holdLine(end.kind, his), left, close: left === null ? '' : closeLine(end.z, left) };
     }
     const late = (k) => (end && end.kind === k ? 1 : 0);
     const kinds = Object.entries(gotIn).sort((a, b) => b[1] - a[1] || late(b[0]) - late(a[0]) || ZOMBIES[b[0]].from - ZOMBIES[a[0]].from);
@@ -89,5 +117,7 @@ const Advice = (() => {
     const text = kinds.length && ZOMBIES[kinds[0][0]].boss ? of(kinds[0][0], S.day) : lane ? lane : kinds.length ? of(kinds[0][0], S.day, S.loadout.posts.concat(S.loadout.teachers)) : '';
     return { kinds, lanes, open: S.lanes.slice(), worst, text };
   }
-  return { of, lost, bossLine, isGuest };
+  // the posts and teachers all the lines about a kind speak of
+  const helps = (kind) => (LINES[kind] || []).flatMap(([ids]) => ids.split(' '));
+  return { of, lost, bossLine, bossLeft, closeLine, helps, isGuest };
 })();

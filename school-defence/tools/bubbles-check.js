@@ -19,7 +19,9 @@ function look() {
   return { text: s.textContent, side: n.dataset.side, at: [r.left, r.top, r.right, r.bottom].map(Math.round), over, cut, out: r.left < 0 || r.right > innerWidth, lines: Math.round(q.height / 18) };
 }
 
-module.exports = async ({ send, page, phone, desktop, ev, shot, sleep, log }) => {
+module.exports = async ({ send, page: open, phone, desktop, ev, shot, sleep, log }) => {
+  // a busy machine loads the page slower
+  const page = async (...a) => { await open(...a); for (let i = 0; i < 100 && (await ev('document.readyState === "complete" && typeof Flow !== "undefined" && typeof Fixtures !== "undefined"')) !== true; i++) await sleep(100); };
   await send('Page.addScriptToEvaluateOnNewDocument', { source: fs.readFileSync(path.join(__dirname, 'fixtures.js'), 'utf8') });
   let bad = 0;
   const problem = (s) => { bad++; log('PROBLEM ' + s); };

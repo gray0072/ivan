@@ -345,7 +345,7 @@ const DAYS = {
     ]
   },
   28: {
-    day: 28, name: 'The last supplies', story: 'These are the last boxes of parts, {name}: one now, the others over the fence later. Nobody pays today and nobody drops a thing. Count twice, the maths teacher is watching.',
+    day: 28, name: 'The last supplies', story: 'These are the last boxes of parts, {name}: one now, the others over the fence later. Zombies drop nothing today. Count twice, the maths teacher is watching.',
     weather: WEATHER.CLEAR, lanes: [0, 1, 2, 3, 4], parts: 700, supplies: [{ after: 3, parts: 400 }, { after: 6, parts: 400 }], tough: 1.96, pack: { easy: 8 }, breakTime: 7, hard: 0.84, strong: 1.6, waveBonus: 0, drops: 0, blocked: [[2, 3, 'sandpit']], opens: [], reward: null, special: 'supplies', boss: null,
     waves: [
       [waveGroup('walker', 12, 'any', 1, 1.26)],

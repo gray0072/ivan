@@ -93,6 +93,16 @@ const Light = (() => {
     if (S.def.dusk) { const k = Util.lerp(DUSK[0], DUSK[1], clamp((S.wave - (S.phase === 'break' ? S.breakLeft / WAVE_BREAK : 0)) / S.waves)); return dark + clamp(k - dark, -dt * 0.05, dt * 0.05); }
     return 0;
   }
+  // the balloons of the Mayor have little lamps in them: they are seen in the dark before the one who hides behind them
+  function partyLights(z, x, y) {
+    const ctx = View.ctx, n = z.flags.balloons || 0;
+    if (!n) return;
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5 + 0.08 * Math.sin(View.clock * 5);
+    ctx.drawImage(glow, -40, -190, 280, 230);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.92;
+    View.at(x, y); Art.mayorBalloons(ctx, n, View.clock);
+    ctx.globalAlpha = 1;
+  }
   function over(dt) {
     const ctx = View.ctx, { w, h } = View.size;
     if (S.time < 0.1) dark = S.def.dusk ? DUSK[0] : 0;
@@ -101,7 +111,7 @@ const Light = (() => {
       Art.night(ctx, w, h, { lights: lights(), dark, warm: 0 });
       shine(clamp(dark * 1.4) * 0.22);
     }
-    for (const [z, x, y, walk] of eyesOf) { View.at(x, y); Art.eyes(ctx, z.kind, { t: View.clock, seed: z.seed, walk, y: Crowd.fit(z).y, boss: z.boss, act: z.act }); }
+    for (const [z, x, y, walk] of eyesOf) { View.at(x, y); Art.eyes(ctx, z.kind, { t: View.clock, seed: z.seed, walk, y: Crowd.fit(z).y, boss: z.boss, act: z.act }); if (z.kind === 'mayor' && z.phase === 1) partyLights(z, x, y); }
     View.flat();
     if (S.weather.rain) Art.rain(ctx, w, h, { t: View.clock, k: S.weather.night ? 0.55 : 0.8 });
     if (morning()) Art.rain(ctx, w, h, { t: View.clock, k: 0.75 * clamp((since() - 1.6) / 1.5), vaccine: true });

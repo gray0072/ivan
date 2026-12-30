@@ -10,7 +10,9 @@
 const Field = (() => {
   const DRAG = 12;                       // px a finger moves before a card is dragged
   const ON_POST = 1, ON_POST_LOW = 0.82; // px round a zombie, and the share of the cell where heads of the next lane count
-  const ON_ZOMBIE = 4;                   // px round a zombie that still are the zombie while a card is picked
+  const LOOK = 0.1;                      // s between two looks at what is under the mouse
+  let look = 0;
+  const SKIP_CALM = 700;                 // ms without a tap before one that skips the last picture of day 30
   const fingers = new Map();             // pointerId → { x, y, act: 'place' | 'throw' | 'tap', post }
   let drag = null, dragged = false, waiting = null, mouse = null, node = null;
   const battle = () => Flow.screen === 'battle' && !!S && !S.result;
@@ -50,16 +52,21 @@ const Field = (() => {
     return { post, z: View.zombieAtPx(x, y, ON_POST, low ? null : c.lane) };
   }
   // a tap made while the hero picks up the next stone is not lost
-  function stone(z) { waiting = throwStone(z.id).ok ? null : { id: z.id, left: STONE_WAIT }; }
+  function stone(z) { Marks.meantFor(z); waiting = throwStone(z.id).ok ? null : { id: z.id, left: STONE_WAIT }; }
 
+  let tapAt = 0;
   function start(e) {
+    // the town is well and waves: a tap goes on, but not the last ones of those that threw the doses
+    const calm = performance.now() - tapAt > SKIP_CALM;
+    tapAt = performance.now();
+    if (S && S.result && calm && Flow.skipEnd()) { e.preventDefault(); return; }
     if (!battle() || (e.pointerType === 'mouse' && e.button !== 0)) return;
     e.preventDefault();
     const x = e.clientX, y = e.clientY, pk = Bar.picked, f = { x, y, act: 'tap', post: null };
     const u = S.curing && !pk ? { z: View.zombieToCure(x, y), post: null } : under(x, y);
     if (pk) {
       // the finger on a zombie means the zombie; beside one, where the card cannot be used anyway, too
-      const c = View.cellAtPx(x, y), no = pk.post && u.z && (u.z === View.zombieAtPx(x, y, ON_ZOMBIE) || (!!POSTS[pk.post] && (!c || !canBuild(pk.post, c.lane, c.col).ok)));
+      const c = View.cellAtPx(x, y), no = pk.post && u.z && (u.z === View.zombieAtPx(x, y, View.ON_ZOMBIE) || (!!POSTS[pk.post] && (!c || !canBuild(pk.post, c.lane, c.col).ok)));
       const busy = [...fingers.values()].some((g) => g.act === 'place');
       if (!no && !busy) { f.act = 'place'; hover(x, y); fingers.set(e.pointerId, f); return; }
       if (no && pk.built) Bar.cancel();
@@ -109,10 +116,12 @@ const Field = (() => {
     if (S.hero.reload <= 0) for (const f of fingers.values()) {
       if (f.act !== 'throw') continue;
       const z = S.curing ? View.zombieToCure(f.x, f.y) : View.zombieNear(f.x, f.y, HOLD_REACH);
-      if (z) { throwStone(z.id); Hints.did('hold'); break; }
+      if (z) { throwStone(z.id); Marks.meantFor(z); Hints.did('hold'); break; }
     }
-    if (!mouse) return;
-    const pk = Bar.picked, u = !mouse.on || (pk && pk.teacher) ? null : pk ? { z: View.zombieAtPx(mouse.x, mouse.y, ON_ZOMBIE) } : under(mouse.x, mouse.y), cur = u && (u.z || u.post) ? 'pointer' : 'default';
+    // what the mouse points at is looked up ten times a second: a crowd takes a while
+    if (!mouse || (look -= dt) > 0) return;
+    look = LOOK;
+    const pk = Bar.picked, u = !mouse.on || (pk && pk.teacher) ? null : pk ? { z: View.zombieAtPx(mouse.x, mouse.y, View.ON_ZOMBIE) } : under(mouse.x, mouse.y), cur = u && (u.z || u.post) ? 'pointer' : 'default';
     View.mark.aim = u && u.z ? u.z.id : null;
     if (pk && u && u.z && !fingers.size && !drag) View.mark.hover = null;
     if (node.style.cursor !== cur) node.style.cursor = cur;

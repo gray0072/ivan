@@ -19,6 +19,8 @@ const Crowd = (() => {
   const SPREAD = 1.3, SHUFFLE = 0.05;  // cells: the picture is moved back this much at most, in a step
   const BODY = 100, LOW = 0.06, SMALL = 0.64;      // in the top lane a flying one flies lower and the tall ones are drawn smaller: a body's height; cells; the least size
   const BAR_NEAR = 0.4, BAR_HOLD = 0.5; // cells: one health bar in so much room; s a bar keeps its place
+  const LESS = { big: 0.86, piggy: 0.88 };           // the tall and wide ones are drawn a little smaller: they hide the lane behind them
+  const FULL = [3, 7], CLOSE = 1, TIGHT = 0.84, EASE = 0.012;   // from 3 to 7 zombies of a lane within a cell, everybody in it is drawn smaller, down to this; a step of the change
   const SEEDS = 6;                      // of a walker (Art.fast): the phase of the blow of a kept figure hangs on it
   const DRONE_Y = 1.35;                 // cells over the ground
   const OVER = { burst: true, wave: true, bell: true, dust: true, aim: true };       // zones drawn over everybody
@@ -37,7 +39,7 @@ const Crowd = (() => {
     if (S.result) after += SIM_DT;
     for (const z of S.zombies) {
       let v = zs.get(z.id);
-      if (!v) { zs.set(z.id, (v = { x0: z.x, x1: z.x, walk: rnd(z.seed, 3), hop: null, dy: (rows[z.lane] - 1) * ROW + ((z.seed % 3) - 1) * 0.012, row: rows[z.lane], off0: 0, off1: 0, bar: false, flags: {}, live: 0 })); if (!z.boss) rows[z.lane] = (rows[z.lane] + 1) % ROWS; }
+      if (!v) { zs.set(z.id, (v = { x0: z.x, x1: z.x, walk: rnd(z.seed, 3), hop: null, dy: (rows[z.lane] - 1) * ROW + ((z.seed % 3) - 1) * 0.012, row: rows[z.lane], off0: 0, off1: 0, k: LESS[z.kind] || 1, bar: false, flags: {}, live: 0 })); if (!z.boss) rows[z.lane] = (rows[z.lane] + 1) % ROWS; }
       const d = z.x - v.x1;
       // a push, a slam, a pulled pole: the rules move it at once, the picture lets it fly there
       if (d > 0.3 || d < -0.6) { v.hop = { from: place(z).x, at: View.clock }; v.x0 = z.x; } else { v.x0 = v.x1; v.walk += S.phase === 'lost' ? 0.045 : Math.abs(d) / STEP; }
@@ -62,21 +64,26 @@ const Crowd = (() => {
       v.off0 = v.off1;
       v.off1 += clamp(to - v.off1, -SHUFFLE, SHUFFLE);
       ends[v.row] = last = z.x + to;
+      let near = 0;
+      for (const q of lined) if (Math.abs(q.x - z.x) < CLOSE) near++;
+      const size = (LESS[z.kind] || 1) * (1 - (1 - TIGHT) * clamp((near - FULL[0]) / (FULL[1] - FULL[0])));
+      v.k += clamp(size - v.k, -EASE, EASE);
     }
   }
   // the height a zombie is drawn at, cells, and its size: in the top lane a balloon or a tall head would be hidden by the strip
   const whole = { y: 0, k: 1 }, small = { y: 0, k: SMALL };
   function fit(z) {
-    whole.y = z.y || 0;
+    const v = zs.get(z.id), k = z.boss || !v ? 1 : v.k;
+    whole.y = z.y || 0; whole.k = k;
     if (z.lane > 0 || z.boss) return whole;
     const g = View.geo, room = (View.toPx(0, 0).y - (ROW + 0.04) * g.ch - g.field.y) / g.s;      // from the row at the back
     if (!whole.y) {
-      if (room >= tall(z)) return whole;
-      small.k = clamp(room / tall(z), SMALL, 1); small.y = 0;
+      if (room >= tall(z) * k) return whole;
+      small.k = clamp(room / tall(z), SMALL, k); small.y = 0;
       return small;
     }
     if (z.kind !== 'floater' || room > tall(z) + z.y * ART_CELL_H) { whole.y = Math.min(z.y, Math.max(LOW, (room - BODY) / ART_CELL_H)); return whole; }
-    small.k = clamp(room / (tall(z) + LOW * ART_CELL_H), SMALL, 1);
+    small.k = clamp(room / (tall(z) + LOW * ART_CELL_H), SMALL, k);
     small.y = Math.min(z.y, Math.max(LOW, (room - tall(z) * small.k) / ART_CELL_H));
     return small;
   }
@@ -231,6 +238,8 @@ const Crowd = (() => {
   // those lying asleep behind the ones who still walk, then the lower ones in front
   const depth = (z) => { const v = zs.get(z.id); return (z.act === 'ko' ? -1 : 0) + (v ? v.dy : 0) - z.x * 1e-4; };
   const byDepth = (a, b) => depth(a) - depth(b);
+  // who is drawn later lies in front: the finger means the one it sees (View.zombieAtPx)
+  const front = (z) => (z.flight ? 9 : z.flags.wide ? z.lane + 1 : z.lane) * 10 + depth(z);
 
   function post(p, t) {
     let v = ps.get(p.id);
@@ -271,6 +280,8 @@ const Crowd = (() => {
     if (z.kind === 'bus') f.door = z.phase === 2 ? clamp(1 - Math.abs(z.unloadT - ZOMBIES.bus.unloadEvery + 0.8) / 1) : 0;
     let act = z.act, k = z.actT > 0 ? clamp(a / z.actT) : 0;
     if (act === 'ko') k = clamp(a / KO_TIME);
+    // the town is well: it stands in the yard and waves until the results open
+    if (act === 'cured' && S.result && S.curing && k > 0.3) k = 0.3 + 0.5 * Math.abs((((View.clock * 0.9 + z.seed * 0.13) % 1) + 1) % 1 * 2 - 1);
     // the last morning: who has come as far as it goes waits for the vaccine with a hand up, and does not walk on the spot
     if (S.curing && act === 'walk' && !z.boss && v.still > 3) act = 'wait';
     if (v.hop) { act = z.act === 'walk' || z.act === 'bang' ? 'fly' : act; }
@@ -279,12 +290,14 @@ const Crowd = (() => {
     const fits = fit(z), high = fits.y, size = fits.k, top = tall(z) * size;
     View.at(p.x, p.y, size);
     const lift = (p.lift || 0) / (g.s * ART_CELL_H);
-    Art.fast.zombie(ctx, z.kind, {
+    const look = {
       // the fists of the picture land when the rules count the blow
       t: act === 'bang' ? a + 0.15 - rnd((z.seed % (z.kind === 'walker' ? SEEDS : 2)), 12) + 1 : t,
       act, k, walk: v.walk, seed: z.seed, look: z.look || undefined, hurt, armour: z.armourMax > 0 ? z.armour / z.armourMax : act === 'ko' ? 0 : 1,
       flags: f, y: high + lift, boss: z.boss, phase: z.boss && z.kind !== 'bus' && z.kind !== 'strongman' ? z.phase : 0
-    });
+    };
+    Art.fast.zombie(ctx, z.kind, look);
+    v.look = look; v.at = p;
     ctx.globalAlpha = 1;
     if (act === 'ko' || act === 'cured') return;
     if (f.cough) coughs(z, t);
@@ -297,6 +310,44 @@ const Crowd = (() => {
       const y = Math.max(g.field.y + 12 * g.s + 3, p.y - (high + lift) * ART_CELL_H * g.s - (top + 6) * g.s);
       laneBars.push({ v, x: p.x, y, hp: z.hp / z.hpMax, alpha: clamp((BAR - since) * 3), armour: z.armourMax > 0 ? Math.max(0, z.armour / z.armourMax) : 0, at: z.hitAt + (v.bar ? BAR_HOLD : 0) });
     } else v.bar = false;
+  }
+
+  // the seed of the kept figure of a zombie (Art.fast keeps only a few of a kind)
+  const like = (z) => Math.abs(Math.round(z.seed)) % (z.boss ? 1 : z.kind === 'walker' && !z.look ? SEEDS : 2);
+  // is a point (px) on the picture of a zombie, as it is drawn now? Its figure is drawn once more, only this point of it
+  let dot = null;
+  function covers(z, px, py) {
+    const v = zs.get(z.id);
+    if (!v || !v.look) return false;
+    if (!dot) { const c = document.createElement('canvas'); c.width = c.height = 3; dot = c.getContext('2d', { willReadFrequently: true }); }
+    const s = View.geo.s * fit(z).k;
+    dot.setTransform(1, 0, 0, 1, 0, 0); dot.clearRect(0, 0, 3, 3);
+    dot.setTransform(s, 0, 0, s, v.at.x - px + 1.5, v.at.y - py + 1.5);
+    dot.save(); Art.zombie(dot, z.kind, Object.assign({}, v.look, { seed: like(z), hurt: 0, noShadow: true, solid: true })); dot.restore();
+    return dot.getImageData(1, 1, 1, 1).data[3] > 100;
+  }
+  // The one a stone is meant for, once more over the whole crowd, with a line round it: so everybody sees who it is.
+  const EDGE = 3.4;                     // art units
+  let cut = null, tint = null;
+  function outlined(z, colour, alpha) {
+    const v = zs.get(z.id);
+    if (!v || !v.look || zombieOut(z) || !Light.shown(z)) return false;
+    const ctx = View.ctx, k = View.size.k, size = fit(z).k, px = View.geo.s * k * size, w = Math.ceil((z.boss ? 400 : 270) * px), h = Math.ceil((z.boss ? 330 : 270) * px), x = Math.round(w * 0.55), y = Math.round(h * 0.9);
+    if (!cut) { cut = document.createElement('canvas'); tint = document.createElement('canvas'); }
+    for (const c of [cut, tint]) if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); }
+    const g = cut.getContext('2d'), e = tint.getContext('2d');
+    for (const q of [g, e]) { q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, w, h); }
+    g.setTransform(px, 0, 0, px, x, y);
+    g.save(); Art.zombie(g, z.kind, Object.assign({}, v.look, { seed: like(z), hurt: 0, noShadow: true, solid: true })); g.restore();
+    e.drawImage(cut, 0, 0, w, h, 0, 0, w, h);
+    e.globalCompositeOperation = 'source-in'; e.fillStyle = colour; e.fillRect(0, 0, w, h);
+    ctx.setTransform(1, 0, 0, 1, k * v.at.x - x, k * v.at.y - y);
+    ctx.globalAlpha = alpha;
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.drawImage(tint, 0, 0, w, h, Math.cos(a) * EDGE * px, Math.sin(a) * EDGE * px, w, h); }
+    ctx.drawImage(cut, 0, 0, w, h, 0, 0, w, h);
+    ctx.globalAlpha = 1;
+    View.flat();
+    return true;
   }
 
   // ---------- small signs of a state, over the figure (its own units) ----------
@@ -402,5 +453,5 @@ const Crowd = (() => {
       ctx.fillStyle = share > 0.6 ? '#7ed957' : share > 0.3 ? '#ffc83d' : '#ff5a4f'; ctx.fillRect(x, y - w * share, h, w * share);
     }
   }
-  return { clear, stepped, place, fit, tall, ground, school, lane, air, stones, bars, flyers, hand, time: T, ease };
+  return { clear, stepped, place, fit, front, covers, outlined, tall, ground, school, lane, air, stones, bars, flyers, hand, time: T, ease };
 })();

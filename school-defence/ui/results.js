@@ -28,9 +28,9 @@ const ResultsScreen = makeScreen('results', {
     const cheat = a.cheated ? '<p class="fine warn">' + tr('Cheats were used: no stars are saved.') + '</p>' : '';
     if (!r.won) {
       const w = r.why, told = w && w.worst !== null;
-      return '<div class="dialog paper resDlg lost"><h2>' + tr('The school is overrun!') + '</h2>' +
+      return '<div class="dialog paper resDlg lost' + (told && w.boss ? ' byBoss' : '') + '"><h2>' + tr('The school is overrun!') + '</h2>' +
         (told ? '<div class="lostWhy">' + this.spec.yard(w) + '<div>' +
-          (w.boss ? '<p class="bossIn">' + Dom.art(w.boss, 3.4) + '<b>' + tr('{boss} got into the school, and that ends the day.', { boss: tr(ZOMBIES[w.boss].name) }) + '</b></p>' : w.kinds.length ? '<p class="gotIn"><b>' + tr('Got in:') + '</b>' + w.kinds.slice(0, 3).map(([k, n]) => '<span title="' + Dom.text(ZOMBIES[k].name) + '">' + Dom.art(k, 2.1) + '× ' + n + '</span>').join('') + '</p>' : '') +
+          (w.boss ? '<p class="bossIn">' + Dom.art(w.boss, 3.4) + '<b>' + tr('{boss} got into the school, and that ends the day.', { boss: tr(ZOMBIES[w.boss].name) }) + '</b></p>' + (w.close ? '<p class="closeBy"><span class="track" title="' + Math.ceil(w.left * 100) + ' %"><span class="fill" style="transform:scaleX(' + Math.max(0.02, w.left).toFixed(3) + ')"></span></span><span>' + w.close + '</span></p>' : '') : w.kinds.length ? '<p class="gotIn"><b>' + tr('Got in:') + '</b>' + w.kinds.slice(0, 3).map(([k, n]) => '<span title="' + Dom.text(ZOMBIES[k].name) + '">' + Dom.art(k, 2.1) + '× ' + n + '</span>').join('') + '</p>' : '') +
           (w.text ? '<p class="big">' + w.text + '</p>' : '') + (w.hold ? '<p class="hold">' + Dom.art('desk', 1.9) + '<span>' + w.hold + '</span></p>' : '') + joke + '</div></div>' : joke) + cheat +
         '<div class="lbl">' + tr('Difficulty') + '</div>' + Dom.difficulty() + '<p class="hintLine">' + Dom.difficultyLine() + '</p>' +
         '<div class="row">' + Dom.btn('calendar', tr('Calendar'), { cls: 'soft' }) + Dom.btn('again', tr('Try again'), { cls: 'go big', def: true }) + '</div></div>';

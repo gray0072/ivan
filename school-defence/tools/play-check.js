@@ -13,17 +13,17 @@
 // stone, whatever the barricade is; the repair button is clear of the zombies and the hero; a card stays picked; no tap
 // without an answer. All the time (COVER) nothing that is said may hide an open lane with a zombie on it, or a button.
 // Then the bosses (boss): 27 taps over the drawn body of each, in an empty yard and in one full of posts, are 27 stones; the
-// Mayor's balloons. Then what is said (more): when a boss comes to the door and when it got in, the hint about
-// desks, the slow clock of the masteries, the shot of the Circus, the day of the slingshot, the things that lie unused. Then (cure) the last morning
+// Mayor's balloons; the cells beside a boss while a card is picked. Then what is said (more): when a boss comes to the door and when it got in, the hint about
+// desks, how close a lost boss was and what else to try, the banner that comes again and again, the slow clock of the masteries, the shot of the Circus, the day of the slingshot, the things that lie unused. Then (cure) the last morning
 // to the end, the boxes of day 28 and the two halves of a broken barricade.
-// PART=hand, boss, more, cure, early (the taps of a first day) or late (the last weeks) runs one part. Prints FAIL lines and ends with "N problems".
+// PART=hand, boss, more, cure, early (the taps of a first day) or late (the last weeks) runs one part, SIZE=873 or 1366 only one size of boss, more or cure. Prints FAIL lines and ends with "N problems".
 
 const FAST = 5;
 const COVER_MS = 350;
 const LOST_DAY = 4;        // the day that is lost, on Hard
 const LATE = (process.env.DAYS || '16,21,25,30').split(',').map(Number), LATE_FAST = 16;
 const Watch = require('./page-bot.js');
-const PART = process.env.PART || '';
+const PART = process.env.PART || '', SIZE = +process.env.SIZE || 0;      // SIZE=873 or 1366: only that size of boss, more and cure
 
 // runs in the page: ten looks a second; what is wrong for longer than COVER_MS (a big banner jumps away in 0.1 s) is kept
 const COVER = `var Cover = { bad: {}, since: {}, looks: 0, said: 0, look() {
@@ -77,7 +77,7 @@ const YARD = `var Yard = {
   },
   // the pixels of the figure at these moments of what it does (a drawing of its own, not the outline the taps are measured with)
   pixels(ks = [0.5]) {
-    const z = Yard.z, c = document.createElement('canvas'), g = c.getContext('2d'), b = View.headPx(z), s = View.geo.s, f = Hud.field();
+    const z = Yard.z, c = document.createElement('canvas'), g = c.getContext('2d'), b = View.headPx(z), s = View.geo.s * Crowd.fit(z).k, f = Hud.field();
     c.width = innerWidth; c.height = innerHeight; g.setTransform(s, 0, 0, s, b.x, b.y);
     for (const k of ks) Art.zombie(g, z.kind, { t: 0.3, act: z.act, k, walk: 0.2, seed: z.seed, armour: 1, flags: Object.assign({}, z.flags), boss: true, phase: z.phase, noShadow: true, solid: true });
     const d = g.getImageData(0, 0, c.width, c.height).data;
@@ -117,7 +117,9 @@ const YARD = `var Yard = {
   }
 }; 1`;
 
-module.exports = async ({ send, page, phone, desktop, ev, shot, tap, click, key, sleep, log }) => {
+module.exports = async ({ send, page: open, phone, desktop, ev, shot, tap, click, key, sleep, log }) => {
+  // a busy machine loads the page slower
+  const page = async (...a) => { await open(...a); for (let i = 0; i < 100 && (await ev('document.readyState === "complete" && typeof Flow !== "undefined" && typeof View !== "undefined"')) !== true; i++) await sleep(100); };
   let bad = 0, checks = 0;
   const is = async (what, js) => { checks++; const v = await ev(js); if (v !== true) { bad++; log('FAIL ' + what + ' (' + JSON.stringify(v) + ')'); } return v === true; };
   const middle = (sel) => ev(`(() => { const n = document.querySelector(${JSON.stringify(sel)}); if (!n || !n.offsetParent && getComputedStyle(n).position !== 'fixed') return null; const r = n.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
@@ -187,7 +189,7 @@ module.exports = async ({ send, page, phone, desktop, ev, shot, tap, click, key,
   }
 
   // ---------- the bosses ----------
-  if (!PART || PART === 'boss') for (const [w, h, finger] of [[873, 393, 1], [1366, 768, 0]]) {
+  if (!PART || PART === 'boss') for (const [w, h, finger] of [[873, 393, 1], [1366, 768, 0]].filter((q) => !SIZE || q[0] === SIZE)) {
     const who = 'boss ' + w, hit = finger ? tap : click;
     await (finger ? phone(w, h) : desktop(w, h));
     if (!finger) await send('Emulation.setEmitTouchEventsForMouse', { enabled: false });
@@ -215,10 +217,32 @@ module.exports = async ({ send, page, phone, desktop, ev, shot, tap, click, key,
         await is(who + ': a picked card builds nothing on the Mayor', '!!Bar.picked && S.stats.stones === Yard.stones + 1'); await ev('Bar.cancel()');
       }
     }
+    // a card is picked: a tap in the middle of a cell that is marked as free builds, one in the middle of a cell a boss covers is a stone
+    for (const kind of ['strongman', 'bus', 'mayor']) {
+      await ev(`Yard.boss('${kind}', 0, {})`);
+      const cells = await ev("(() => { const out = []; for (let l = 0; l < 5; l++) for (let c = 0; c < 8; c++) if (canBuild('chalk', l, c).ok || S.parts < 50 && !postAt(l, c) && !S.blocked[l + ',' + c]) out.push([l, c, View.bossOver(l, c)]); return out; })()"), wrong = [];
+      const near = cells.filter(([l, c, over]) => over || cells.some(([a, b, o]) => o && Math.abs(a - l) + Math.abs(b - c) === 1));
+      for (const [l, c, over] of near) {
+        // of a cell he covers only a part of, the ground still builds: one of the three places a finger lands on is a stone
+        let got = '';
+        for (const q of over ? [0.45, 0.58, 0.7] : [0.6]) {
+          await ev("S.posts.length = 0; S.parts = 900; Hud.update(0.1); Yard.ready(); Bar.cancel()"); await press2('.pcard'); await ev('S.hero.reload = 0; Yard.stones = S.stats.stones');
+          const p = await ev(`(() => { const r = View.cellRect(${l}, ${c}); return [r.x + r.w / 2, r.y + r.h * ${q}]; })()`); await hit(p[0], p[1]); await sleep(30);
+          got = await ev(`postAt(${l}, ${c}) ? 'post' : S.stats.stones > Yard.stones ? 'stone' : 'nothing'`);
+          if (got === 'stone') break;
+        }
+        if (got !== (over ? 'stone' : 'post')) wrong.push(l + ',' + c + ' ' + (over ? 'covered' : 'free') + ': ' + got);
+      }
+      checks++;
+      if (wrong.length || !near.some((q) => q[2]) || near.every((q) => q[2])) { bad++; log('FAIL ' + who + ': cells beside ' + kind + ': ' + (wrong.join('; ') || 'nothing to look at')); }
+      else log(who + ': cells round ' + kind + ': ' + near.filter((q) => q[2]).length + ' covered, ' + near.filter((q) => !q[2]).length + ' free: a tap does what is shown');
+      if (kind === 'mayor') { await ev("S.posts.length = 0; S.parts = 900; Hud.update(0.1); Bar.cancel()"); await press2('.pcard'); await sleep(80); await shot('play-marked-' + w); }
+      await ev('Bar.cancel()');
+    }
     await quiet(who);
   }
 
-  if (!PART || PART === 'more') for (const [w, h, finger] of [[873, 393, 1], [1366, 768, 0]]) {
+  if (!PART || PART === 'more') for (const [w, h, finger] of [[873, 393, 1], [1366, 768, 0]].filter((q) => !SIZE || q[0] === SIZE)) {
     const who = 'more ' + w, hit = finger ? tap : click;
     await (finger ? phone(w, h) : desktop(w, h));
     if (!finger) await send('Emulation.setEmitTouchEventsForMouse', { enabled: false });
@@ -236,8 +260,16 @@ module.exports = async ({ send, page, phone, desktop, ev, shot, tap, click, key,
       await ev('Prefs.speed = 6'); for (let i = 0; i < 80 && (await ev('Flow.screen')) !== 'results'; i++) await sleep(100);
       await sleep(400);
       await is(who + ': the lost screen speaks of ' + kind, `!!document.querySelector('#results .bossIn') && document.querySelector('#results .bossIn').textContent.includes(tr(ZOMBIES['${kind}'].name)) && [...document.querySelectorAll('#results .miniYard > div')].findIndex((n) => n.className === 'worst') === ${lane} && document.querySelector('#results .lostWhy .big').textContent === Advice.of('${kind}', ${day})`);
+      await is(who + ': … and says how close it was', `!!document.querySelector('#results .closeBy .fill') && document.querySelector('#results .closeBy').textContent.length > 12`);
       await shot('play-lost-' + kind + '-' + w);
     }
+    // most of its moves were stopped and it is nearly down: not "a stone for every move" again
+    await ev(`Yard.set(15, [['chalk', 2, 0]], 0); S.lives = 9; for (const b of S.barricades) { b.broken = true; b.hp = 0; } Yard.z = spawnZombie('rockstar', 2, 0.4, 1); Yard.z.x = 0.4; Yard.z.hp = Yard.z.hpMax * 0.1; Yard.z.castT = 99; for (let i = 0; i < 5; i++) { GameEvents.emit('bossCast', { z: Yard.z }); if (i) GameEvents.emit('bossCancel', { z: Yard.z }); } S.posts.length = 0; Prefs.speed = 6`);
+    for (let i = 0; i < 80 && (await ev('Flow.screen')) !== 'results'; i++) await sleep(100);
+    await sleep(400); await is(who + ': a boss that was stopped again and again: something new to try', "(() => { const t = document.querySelector('#results .lostWhy').textContent; return t.includes(tr('You stopped most of its moves, well done!')) && t.includes(tr('Next time: more posts that shoot into its lane.')) && t.includes(tr('So close! This boss could hardly stand any more.')) || t; })()"); await shot('play-lost-close-' + w);
+    // zombies get in again and again: the words do not cover the strip of the waves for long
+    await ev(`Yard.set(12, [], 0); S.lives = 9; Notify.clear(); window.ON = [0, 0]; Prefs.speed = 0; Yard.z = spawnZombie('walker', 2, 8, 1)`);
+    await is(who + ': the banner of a zombie that got in is on for less than a third of the time', "(() => { for (let i = 0; i < 600; i++) { if (i % 40 === 0) GameEvents.emit('through', { z: Yard.z, lane: 2, lives: 8 }); Notify.tick(1 / 30); View.draw(1 / 30); ON[1]++; if (document.querySelector('#banner').classList.contains('on')) ON[0]++; } return ON[0] > 20 && ON[0] / ON[1] < 1 / 3 || ON.join(); })()");
     // … and without a boss: of two lanes that let in as many, the one of the last life
     await ev(`Yard.set(4, [], 0); S.lives = 2; for (const b of S.barricades) { b.broken = true; b.hp = 0; } spawnZombie('walker', 1, 0.2, 1); for (let i = 0; i < 90; i++) Flow.step(1 / 30); for (const b of S.barricades) { b.broken = true; b.hp = 0; } spawnZombie('runner', 3, 0.3, 1); Prefs.speed = 6`);
     for (let i = 0; i < 60 && (await ev('Flow.screen')) !== 'results'; i++) await sleep(100);
@@ -280,7 +312,7 @@ module.exports = async ({ send, page, phone, desktop, ev, shot, tap, click, key,
     await quiet(who);
   }
 
-  if (!PART || PART === 'cure') for (const [w, h, finger] of [[873, 393, 1], [1366, 768, 0]]) {
+  if (!PART || PART === 'cure') for (const [w, h, finger] of [[873, 393, 1], [1366, 768, 0]].filter((q) => !SIZE || q[0] === SIZE)) {
     const who = 'cure ' + w, hit = finger ? tap : click;
     await (finger ? phone(w, h) : desktop(w, h));
     if (!finger) await send('Emulation.setEmitTouchEventsForMouse', { enabled: false });
@@ -300,7 +332,14 @@ module.exports = async ({ send, page, phone, desktop, ev, shot, tap, click, key,
         // most of them have come as far as they go by now: they stand with a hand up
         if (!shown && (await ev('S.time - Yard.from > 9')) === true) { shown = true; await shot('play-queue-' + target.split(' ')[1].toLowerCase() + '-' + w); }
       }
-      await is(who + ': the cure, tapped at ' + target + ', wins the day', '!!S && !!S.result && S.result.won === true'); log(who + ': ' + doses + ' taps at ' + target + ', ' + (await ev('(S.time - Yard.from).toFixed(0)')) + ' s of the day');
+      await is(who + ': the cure, tapped at ' + target + ', wins the day', '!!S && !!S.result && S.result.won === true');
+      // the town is well: it is seen for some seconds; the last taps do not end that, a calm one does
+      { const from = Date.now(), at = await ev("[innerWidth * 0.6, innerHeight * 0.5]"), open = async () => (await ev('Flow.screen')) === 'results'; let left = 0;
+        await hit(at[0], at[1]); await sleep(1500); await shot('play-cured-' + target.split(' ')[1].toLowerCase() + '-' + w);
+        await is(who + ': the cured town is seen', "Flow.screen === 'battle' && S.zombies.some((z) => z.act === 'cured')");
+        if (target === 'the crowd') await hit(at[0], at[1]);
+        while (!left && Date.now() - from < 9000) { if (await open()) left = (Date.now() - from) / 1000; else await sleep(60); }
+        await is(who + ': … ' + (target === 'the crowd' ? 'until a calm tap' : 'for 4 to 6 seconds'), left + (target === 'the crowd' ? ' > 1.4 && ' + left + ' < 2.8' : ' >= 4 && ' + left + ' < 6.5') + ' || ' + left); } log(who + ': ' + doses + ' taps at ' + target + ', ' + (await ev('(S.time - Yard.from).toFixed(0)')) + ' s of the day');
     }
     // the supplies: the boxes to come at the counter and on the plan, one flies over the fence
     await ev(`Yard.set(28, [], 0); Prefs.progress.hints.supplies = false; Flow.play(28); Hud.update(0.1)`); await sleep(900);

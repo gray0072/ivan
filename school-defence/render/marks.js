@@ -1,9 +1,9 @@
 'use strict';
 
-// School Defence — what the player is about to do, drawn over the yard: the free cells for a picked card with a ghost of the
-// post and the cells it reaches, the area of a teacher under the finger with the zombies it will catch, the ring of the post
+// School Defence — what the player is about to do, drawn over the yard: the free cells for a picked card (without those a boss
+// covers: a tap there is a stone) with a ghost of the post and the cells it reaches, the area of a teacher under the finger with the zombies it will catch, the ring of the post
 // whose card is open, the aim under the mouse, the arrow of a hint, the red light and the sign of a lane whose barricade does
-// not hold, and a ring where a tap did nothing else. Reads View.mark (spec/contracts.md › Render).
+// not hold, the sign of the lane that breaks first, the one a stone is meant for, and a ring where a tap did nothing else. Reads View.mark (spec/contracts.md › Render).
 
 const Marks = (() => {
   const YES = '#fff6b0', NO = '#ff6a5e', EDGE = '#35263f';
@@ -49,6 +49,16 @@ const Marks = (() => {
     }
   }
 
+  // The lane that breaks first: its ground from the door to its first zombie is orange, arrows on it run to the door.
+  function worstLane() {
+    const lane = Danger.worst();
+    if (lane === null || S.barricades[lane].broken || Shows.near().some((z) => lanesOf(z).includes(lane))) return;
+    const ctx = View.ctx, g = View.geo, a = View.cellRect(lane, 0), first = Math.min(COLS, ...S.zombies.filter((z) => !zombieOut(z) && inLane(z, lane)).map((z) => z.x)), x0 = a.x - g.cw * 0.1, x1 = Math.max(a.x + g.cw * 0.6, View.toPx(lane, first).x);
+    const now = Danger.urgent(), rgb = now ? '255,58,48' : '255,140,30', k = (now ? 0.34 : 0.26) + 0.12 * wave(now ? 3 : 1.5), fill = ctx.createLinearGradient(x0, 0, x1, 0);
+    fill.addColorStop(0, 'rgba(' + rgb + ',' + k.toFixed(3) + ')'); fill.addColorStop(1, 'rgba(' + rgb + ',' + (k * 0.5).toFixed(3) + ')');
+    ctx.fillStyle = fill; ctx.fillRect(x0, a.y + 1, x1 - x0, a.h - 2);
+  }
+
   // A boss is two cells from the door: from its feet to the door its lane (the bus: both) is red, arrows run to the door, and
   // on the door hangs its face: this is the one that ends the day.
   const lanesOf = (z) => (z.flags.wide ? [z.lane, z.lane + 1] : [z.lane]);
@@ -80,6 +90,7 @@ const Marks = (() => {
   function under() {
     const m = View.mark, ctx = View.ctx;
     alarmed();
+    worstLane();
     bossPath();
     if (m.build) {
       const lantern = !POSTS[m.build], glow = 0.3 + 0.2 * wave(2), at = m.hover ? { lane: m.hover.lane, col: Math.floor(m.hover.x) } : null;
@@ -88,7 +99,7 @@ const Marks = (() => {
         const free = lantern ? !S.blocked[lane + ',' + col] && !postAt(lane, col) : canBuild(m.build, lane, col).ok;
         if (!free) continue;
         const here = at && at.lane === lane && at.col === col;
-        if (here) ok = true;
+        if (here) ok = true; else if (View.bossOver(lane, col)) continue;
         cellBox(View.cellRect(lane, col), here ? 'rgba(255,240,130,0.85)' : 'rgba(255,255,255,' + glow + ')', here ? EDGE : 'rgba(255,255,255,0.95)', here ? 3 : 2);
       }
       if (at && !ok) cellBox(View.cellRect(at.lane, at.col), 'rgba(255,90,80,0.4)', NO, 3);
@@ -144,10 +155,16 @@ const Marks = (() => {
     bossAtDoor();
     if (S.weather.night) blind();
     taps();
-    const z = m.aim && !m.teacher ? S.zombies.find((q) => q.id === m.aim) : null;
-    if (z && !zombieOut(z)) aimAt(z);
+    const z = m.aim && !m.teacher ? S.zombies.find((q) => q.id === m.aim) : null, k = (View.clock - meantAt) / MEANT, hit = k < 1 ? S.zombies.find((q) => q.id === meant) : null;
+    if (z && !zombieOut(z)) { Crowd.outlined(z, YES, 1); aimAt(z); }
+    if (hit && hit !== z) Crowd.outlined(hit, YES, Math.min(1, (1 - k) * 4));
     if (m.tip) arrow(m.tip);
   }
+  // a finger has no pointer: the zombie a tap or a held finger throws at stands out for a moment, until the stone is there
+  const MEANT = 0.55;                   // s
+  let meant = 0, meantAt = -9;
+  function meantFor(z) { meant = z.id; meantAt = View.clock; }
+  GameEvents.on('dayStart', () => { meantAt = -9; });
   function aimAt(z) {
     const ctx = View.ctx, b = View.headPx(z), y = b.y - b.tall * 0.55, r = 17 + 2 * wave(2), ready = S.hero.reload <= 0;
     for (const [c, w] of [[EDGE, 5.5], [ready ? '#ffffff' : '#ffd24a', 2.8]]) {
@@ -171,16 +188,19 @@ const Marks = (() => {
     }
     ctx.globalAlpha = 1;
   }
-  // A barricade that will not hold much longer, or does not hold any more: a sign at the top of it, beside the repair button
-  // and off the zombies at the door.
+  // A barricade that will not hold much longer, or does not hold any more: a small sign at the top of it, beside the repair
+  // button and off the zombies at the door. The lane that breaks first (render/danger.js) has the one big sign that beats: orange
+  // while there is time, then red.
   function danger() {
     const ctx = View.ctx, g = View.geo;
     const taken = Shows.near().flatMap(lanesOf);          // a boss at the door has a sign of its own
     for (const lane of S.lanes) {
       const b = S.barricades[lane];
-      if (S.result || taken.includes(lane) || (!b.broken && b.hp / b.hpMax > BARRICADE_DANGER)) continue;
-      const p = View.toPx(lane, 0), q = wave(4), x = p.x - 32 * g.s, y = p.y - 78 * g.s, r = (9 + q * 2.5) * Math.max(1, g.s);
-      ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = q > 0.5 ? '#ff4b41' : '#e02f2a'; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.stroke();
+      const worst = lane === Danger.worst();
+      if (S.result || taken.includes(lane) || (!worst && !b.broken && b.hp / b.hpMax > BARRICADE_DANGER)) continue;
+      const p = View.toPx(lane, 0), q = worst ? wave(4) : 0, x = p.x - 32 * g.s, y = p.y - 78 * g.s, r = (worst ? 13 + q * 3 : 8) * Math.max(1, g.s), soon = worst && !Danger.urgent() && !b.broken;
+      if (worst) { const k = (View.clock * 1.4) % 1; ctx.globalAlpha = 1 - k; ctx.strokeStyle = soon ? '#ff9a2e' : '#ff4b41'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, r * (1 + k), 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = soon ? '#f58a1f' : q > 0.5 ? '#ff4b41' : '#e02f2a'; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.stroke();
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = r * 0.28; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, y - r * 0.5); ctx.lineTo(x, y + r * 0.05); ctx.moveTo(x, y + r * 0.5); ctx.lineTo(x, y + r * 0.51); ctx.stroke();
     }
   }
@@ -227,5 +247,5 @@ const Marks = (() => {
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-13, -15); ctx.lineTo(-5.5, -15); ctx.lineTo(-5.5, -32); ctx.lineTo(5.5, -32); ctx.lineTo(5.5, -15); ctx.lineTo(13, -15); ctx.closePath();
     ctx.fillStyle = '#ffd24a'; ctx.fill(); ctx.strokeStyle = EDGE; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
   }
-  return { under, over, tapped };
+  return { under, over, tapped, meantFor };
 })();

@@ -16,6 +16,8 @@ const View = (() => {
   const FLAT = 0.72;                 // a cell is never flatter than this, …
   const TALL = 0.84;                 // … nor taller (height / width)
   const DOOR = 0.52;                 // of a cell's width left of the lanes: no zombie comes further; the repair buttons end here
+  const ON_ZOMBIE = 4;               // px round a zombie that still are the zombie while a card is picked
+  const OVER_AT = [0.45, 0.58, 0.7]; // of a cell's height: where a finger lands that means the cell
   const HAND = 27;                   // how far the hero reaches to the right, art units
   // build: a post's kind, teacher: an id, hover: { lane, x }, post: the id of the one whose card is open;
   // aim: the id of the zombie under the mouse, tip: what a hint points at: 'zombie' | { lane, col } | null
@@ -24,7 +26,7 @@ const View = (() => {
   let geo = null, still = null, stillKey = '', clock = 0;
   const api = {
     mark, blend: 1,
-    resize, draw, stepped, release, restore, prepare, warm, cellRect, mendRect, toPx, cellAtPx, laneXAtPx, zombieAtPx, zombieNear, zombieToCure, barricadeAtPx, headPx,
+    resize, draw, stepped, release, restore, prepare, warm, cellRect, mendRect, toPx, cellAtPx, laneXAtPx, zombieAtPx, zombieNear, zombieToCure, bossOver, ON_ZOMBIE, barricadeAtPx, headPx,
     get geo() { return geo; }, get ctx() { return ctx; }, get clock() { return clock; }, get size() { return { w: W, h: H, k }; }
   };
 
@@ -96,22 +98,34 @@ const View = (() => {
     const dx = Math.max(0, Math.abs(px - b.x) - b.half), dy = Math.max(0, b.y - b.tall * 0.95 - py, py - b.y);
     return Math.hypot(dx, dy);
   }
+  const ROUND = 60;                    // art units: arms and hats reach so far out of the box round a body
   // The zombie a tap means. The finger's own zombie first: of several under it the one whose middle it is on; of those as
   // near as the nearest one, the one nearest the school. lane: only those of this lane (a finger on a post)
-  // and the drawn bodies of the big ones, that cover it from other lanes. Who asks for a stone right now goes first
+  // and the drawn bodies of the big ones, that cover it from other lanes. Who asks for a stone right now goes first; then, in a
+  // crowd, the one whose picture is on top under the finger
   function zombieAtPx(px, py, reach = TAP_RADIUS, lane = null) {
     let best = null, near = Infinity, mid = Infinity;
     const list = [];
+    let seen = null, top = -Infinity;
     for (const z of S.zombies) {
       if (zombieOut(z)) continue;
       const d = away(z, px, py), sign = Effects.signOf(z);
       if (d === 0 && sign) return z;
-      if (d > reach || (lane !== null && !inLane(z, lane) && !(d === 0 && Bodies.has(z)))) continue;
+      if (lane !== null && !inLane(z, lane) && !(d === 0 && Bodies.has(z))) continue;
+      // a raised road sign or a hat is a part of the picture too, however far it is from the body (not with a card in the hand)
+      if ((d === 0 || (lane === null && reach >= TAP_BESIDE && d < ROUND * geo.s)) && Light.shown(z) && Crowd.front(z) > top && Crowd.covers(z, px, py)) { seen = z; top = Crowd.front(z); }
+      if (d > reach) continue;
       const m = d > 0 ? Infinity : Math.abs(px - headPx(z).x);
       list.push([z, d, m]); near = Math.min(near, d); mid = Math.min(mid, m);
     }
+    if (seen) return seen;
     for (const [z, d, m] of list) if ((near > 0 ? d <= near + TAP_SAME : m <= mid + TAP_SAME / 2) && (!best || z.x < best.x)) best = z;
     return best;
+  }
+  // is a boss drawn over the middle of a cell? A tap there is a stone, so the cell is not shown as a free one
+  function bossOver(lane, col) {
+    const r = cellRect(lane, col);
+    return S.zombies.some((z) => z.boss && !zombieOut(z) && OVER_AT.some((q) => away(z, r.x + r.w / 2, r.y + r.h * q) <= ON_ZOMBIE));
   }
   // the zombie nearest to a finger that stays down, whatever is under it
   function zombieNear(px, py, cells) {
