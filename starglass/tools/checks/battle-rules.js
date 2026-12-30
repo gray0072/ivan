@@ -92,6 +92,7 @@ const TESTS = {
   stepBack() {
     const { B, S: [a, d] } = scene([['att', 'shadowFencer', 9, 3, 4], ['def', 'inkCrow', 50, 7, 4]]), ev = strike(B, d, 6, 4);
     assert(did(ev, 'answered')); assert.strictEqual(a.h, Hex.i(3, 4));
+    const c = scene([['att', 'shadowFencer', 9, 3, 4], ['def', 'stargazer', 50, 7, 4]]); strike(c.B, c.S[1], 6, 4); assert.strictEqual(c.S[0].h, Hex.i(6, 4), 'it stays beside a shooter');
   },
   tithe() {
     const { B, S: [a, d] } = scene([['att', 'greyAuditor', 9, 3, 4], ['def', 'inkCrow', 90, 9, 4]], { defHero: hero({ glow: 9 }) });

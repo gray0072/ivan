@@ -151,7 +151,7 @@ const BattleAI = (() => {
           if (left > 0) cost = taken(s, mid(Battle.range(B, t, s, 'answer', 0, left)));
         }
         if (Battle.has(t, 'thorns')) cost += taken(s, dealt * ABILITIES.thorns.n);
-        const end = Battle.has(s, 'stepBack') && R.d[h] > 0 ? s.h : h, risk = Math.max(0, T[end] - stay) * (U.shots ? 1 : W.threat);
+        const end = Battle.has(s, 'stepBack') && R.d[h] > 0 && !(t.shots > 0) ? s.h : h, risk = Math.max(0, T[end] - stay) * (U.shots ? 1 : W.threat);
         const beside = shooters.some((x) => Battle.gap(t, x) === 1) ? v * 0.25 : 0, silence = t.shots > 0 && !Battle.crowded(B, t) && end === h ? taken(foesFriend(s, mine), mid(Battle.range(B, t, foesFriend(s, mine), 'shoot'))) * W.block : 0;
         const p = Battle.prismTarget(B, s, h, t), prism = p ? taken(p, mid(Battle.range(B, s, p, 'strike', R.d[h]))) : 0;
         offer({ t: 'strike', target: t.id, from: Hex.at(h) }, v + extra(B, s, t, v) + beside + silence + prism + cover(end) + song(end) - (cost * W.answer + risk) * bold);

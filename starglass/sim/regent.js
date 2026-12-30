@@ -94,11 +94,21 @@ const Regent = {
   fear(h) {
     return G.heroes.some((o) => o.side === 'you' && Fog.inSight('regent', o.x, o.y, o.l) && o.l === h.l && Math.max(Math.abs(o.x - h.x), Math.abs(o.y - h.y)) <= 9 && Heroes.power(o) > Heroes.power(h) * REGENT_FEAR);
   },
+  // before his first attack day the land round the player's castles is left alone
+  tooEarly(o) { return G.day < DIFFICULTY[G.difficulty].firstAttackDay && G.castles.some((c) => c.side === 'you' && c.l === (o.l || 0) && Math.max(Math.abs(o.x - c.x), Math.abs(o.y - c.y)) <= REGENT_DISTANCE); },
   // the part of the troops that stays in a castle when a captain leaves: more before his war begins
   homePart() { return G.day >= DIFFICULTY[G.difficulty].firstAttackDay ? REGENT_HOME.war : REGENT_HOME.peace; },
+  // … a part of all his troops, not of what the last captain left: else each captain who comes by thins the garrison again
+  keep(c) {
+    let all = Army.power(c.garrison);
+    for (const h of G.heroes) if (h.side === 'regent') all += Army.power(h.army);
+    return all * this.homePart() / G.castles.filter((k) => k.side === 'regent').length;
+  },
+  // creatures wait for their pay in his castles: they come before one more captain
+  unpaid() { return G.castles.filter((c) => c.side === 'regent').reduce((n, c) => n + Castles.hirelings(c).reduce((m, r) => m + r.n * UNITS[r.unit].cost.gold, 0), 0) > REGENT_UNPAID; },
   // the troops he could pick up at a castle
   waiting(c) {
-    let p = Army.power(c.garrison) * (1 - this.homePart());
+    let p = Math.max(0, Army.power(c.garrison) - this.keep(c));
     for (const r of Castles.hirelings(c)) p += Castles.most(c, r.unit) * Army.unitPower(r.unit) * 0.5;
     return p;
   },
@@ -126,7 +136,7 @@ const Regent = {
       const taken = new Set(G.plans.filter((p) => p.hero !== h.id).map((p) => p.target.obj));
       for (const id in G.objects) {
         const o = G.objects[id], worth = World.rule(o).worth;
-        if (!worth || o.l !== h.l || o.owner === 'regent' || taken.has(id) || !Fog.knows('regent', o)) continue;
+        if (!worth || o.l !== h.l || o.owner === 'regent' || taken.has(id) || !Fog.knows('regent', o) || this.tooEarly(o)) continue;
         if (o.t === 'keeper' || o.t === 'dwelling' || o.t === 'mill' || (o.by && (o.by.includes('regent') || o.by.includes(h.id)))) continue;
         if (Fights.guarded(h, o) && this.odds(h, o) < REGENT_EDGE.guard) continue;
         put(o.owner === 'you' ? 'retake' : 'collect', { obj: id, x: o.x, y: o.y }, o.owner === 'you' ? worth * 1.4 : worth, near(o));
@@ -136,7 +146,7 @@ const Regent = {
         if (foe && s.l === h.l && G.day - s.day <= REGENT_FORGET && mine >= s.power * REGENT_EDGE.hero) put('hunt', { hero: id, x: s.x, y: s.y }, 5000, near(s));
       }
       const edge = this.edge(h, reach);
-      if (edge) put('scout', { x: edge.x, y: edge.y }, 450, edge.oil);
+      if (edge && !this.tooEarly(edge)) put('scout', { x: edge.x, y: edge.y }, 450, edge.oil);
     }
     all.sort((a, b) => b.score - a.score || (a.target.y * 1000 + a.target.x) - (b.target.y * 1000 + b.target.x));
     const best = all[0];
@@ -196,7 +206,7 @@ const Regent = {
   // is a captain short who could be hired within two days
   missing() {
     const n = G.heroes.filter((h) => h.side === 'regent').length, R = G.regent;
-    if (n >= ((MISSIONS[G.mission].regent || {}).max || REGENT_CAPTAINS) || !G.castles.some((c) => c.side === 'regent' && c.built.tavern)) return false;
+    if (n >= ((MISSIONS[G.mission].regent || {}).max || REGENT_CAPTAINS) || !G.castles.some((c) => c.side === 'regent' && c.built.tavern) || (n && this.unpaid())) return false;
     return R.out.some((o) => o.day <= G.day + 2) || Object.keys(CAPTAINS).some((w) => !World.hero(w) && !R.out.some((o) => o.who === w));
   },
   // the next building fails only for a rare thing: the market gives it for spare gold
@@ -216,7 +226,7 @@ const Regent = {
   },
   hireCaptain() {
     const M = MISSIONS[G.mission].regent || {}, R = G.regent, own = G.heroes.filter((h) => h.side === 'regent');
-    if (own.length >= (M.max || REGENT_CAPTAINS)) return;
+    if (own.length >= (M.max || REGENT_CAPTAINS) || (own.length && this.unpaid())) return;
     const c = G.castles.find((k) => k.side === 'regent' && k.built.tavern && !World.heroAt(k.x, k.y, k.l));
     if (!c || Economy.short('regent', { gold: HERO_PRICE })) return;
     const back = R.out.find((o) => o.day <= G.day);
@@ -237,7 +247,7 @@ const Regent = {
   },
   // troops of the castle → the captain, the ones that answer his last defeat first; a part stays at home
   arm(h, c) {
-    const m = G.regent.memory[h.who], likes = m ? REGENT_ANSWER[m.style] : () => false, keep = (Army.power(c.garrison) + Army.power(h.army)) * this.homePart();
+    const m = G.regent.memory[h.who], likes = m ? REGENT_ANSWER[m.style] : () => false, keep = this.keep(c);
     const order = c.garrison.map((s, i) => i).filter((i) => c.garrison[i])
       .sort((a, b) => likes(UNITS[c.garrison[b].u]) - likes(UNITS[c.garrison[a].u]) || UNITS[c.garrison[b].u].tier - UNITS[c.garrison[a].u].tier);
     for (const i of order) {

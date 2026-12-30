@@ -42,4 +42,4 @@ Win: every castle of the Regent is taken. Lose: no castle and no hero, or 7 days
 Ilva keeps her level up to the mission's cap, up to 6 spells and one relic.
 
 ## Balance goals (the bot, `tools/bot.js`)
-Careful bot wins: Easy 100 %, Medium ≥ 80 %, Hard 30–60 %. Careless bot (never upgrades, attacks at "fair"): Easy ≥ 80 %, Medium ≤ 40 %, Hard ≤ 10 %. Mission 1 on Medium takes 20–35 days, about 45 minutes for a new player.
+Careful bot wins: Easy 100 %, Medium ≥ 80 %, Hard 30–60 %. Careless bot (never upgrades, attacks at "fair"): Easy ≥ 80 %, Medium ≤ 40 %, Hard ≤ 10 %. Mission 1 on Medium takes 20–35 days, about 45 minutes for a new player. Before the first attack day no captain comes for anything near the player's castle.

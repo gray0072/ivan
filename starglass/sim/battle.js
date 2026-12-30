@@ -553,7 +553,7 @@ const Battle = (() => {
         onHit(B, t, s, ev, z.dmg); fell(s);
       }
       if (s.n && has(t, 'thorns')) { const z = hurt(s, prick(x.dmg)); ev.push({ e: 'effect', id: s.id, by: t.id, what: 'thorns', dmg: z.dmg, fell: z.fell, ward: z.ward }); fell(s); }
-      if (s.n && has(s, 'stepBack') && w.d > 0) { s.h = w.p[0]; ev.push({ e: 'moved', id: s.id, path: w.p.slice().reverse().map(Hex.at), back: true }); }
+      if (s.n && has(s, 'stepBack') && w.d > 0 && !(t.n && t.shots > 0)) { s.h = w.p[0]; ev.push({ e: 'moved', id: s.id, path: w.p.slice().reverse().map(Hex.at), back: true }); }
       endTurn(B, s, ev, true);
       return ev;
     }

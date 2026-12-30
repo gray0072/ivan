@@ -21,7 +21,7 @@ const ABILITIES = {
   auroraMend:{ name: 'Aurora', n: 60, once: true, target: 'friend', text: 'Once a battle: mends {n} health for each whale in a friendly stack and wakes the fallen.' },
   blot:      { name: 'Blot', n: 1, max: 4, text: 'Its hit takes {n} attack from the target for the whole battle, up to {max}.' },
   seal:      { name: 'Seal', n: 1, text: 'The stack it hits cannot answer until the end of the round.' },
-  stepBack:  { name: 'Step back', n: 1, text: 'Goes back to where it came from after the strike.' },
+  stepBack:  { name: 'Step back', n: 1, text: 'Goes back to where it came from after the strike, but stays beside a shooter to keep it from shooting.' },
   tithe:     { name: 'Tithe', n: 1, per: 8, text: 'Its hit takes {n} glow from the enemy hero, and one more for every {per} auditors.' },
   eclipse:   { name: 'Dark hour', n: 0.25, pct: true, text: 'In an eclipse it strikes {n} harder and takes {n} less damage.' },
   thorns:    { name: 'Thorns', n: 0.25, pct: true, text: 'Who strikes it takes {n} of the damage back. A shot or an answer does not count.' },
@@ -44,8 +44,8 @@ const UNITS = {};
   add('stormKite',      'Storm Kite',      O, 2, 5, 3, [3, 5], 17, 9, 9, 130,   { fly: true, abilities: ['static'] });
   add('clockworkRam',   'Clockwork Ram',   O, 3, 5, 6, [4, 6], 25, 5, 7, 190,   { abilities: ['runup'], up: 'brassRam' });
   add('brassRam',       'Brass Ram',       O, 3, 6, 6, [4, 6], 26, 6, 7, 250,   { abilities: ['runup', 'push'] });
-  add('stargazer',      'Stargazer',       O, 4, 7, 5, [7, 10], 37, 5, 5, 330,   { shots: 12, up: 'astronomer' });
-  add('astronomer',     'Astronomer',      O, 4, 8, 7, [8, 12], 42, 5, 5, 430,  { shots: 14, abilities: ['forecast'] });
+  add('stargazer',      'Stargazer',       O, 4, 7, 5, [7, 10], 43, 5, 5, 330,   { shots: 12, up: 'astronomer' });
+  add('astronomer',     'Astronomer',      O, 4, 8, 7, [8, 12], 48, 5, 5, 430,  { shots: 14, abilities: ['forecast'] });
   add('glassHeron',     'Glass Heron',     O, 5, 10, 6, [14, 19], 49, 7, 3, 560, { fly: true, abilities: ['glint'], res: { glass: 1 }, up: 'prismHeron' });
   add('prismHeron',     'Prism Heron',     O, 5, 12, 8, [14, 20], 54, 8, 3, 720, { fly: true, abilities: ['glint', 'prism'], res: { glass: 1 } });
   add('pendulumGuard',  'Pendulum Guard',  O, 6, 11, 13, [11, 16], 88, 5, 2, 1000, { abilities: ['swing'], res: { copper: 1 }, up: 'greatPendulum' });
@@ -56,15 +56,15 @@ const UNITS = {};
   add('duskPage',       'Dusk Page',       R, 1, 4, 2, [2, 3], 8, 7, 13, 60);
   add('inkCrow',        'Ink Crow',        R, 2, 4, 3, [2, 4], 14, 8, 9, 100,   { fly: true, abilities: ['blot'] });
   add('sealbearer',     'Sealbearer',      R, 3, 5, 7, [3, 6], 24, 5, 7, 190,   { abilities: ['seal'] });
-  add('shadowFencer',   'Shadow Fencer',   R, 4, 9, 5, [7, 10], 37, 7, 5, 330,  { abilities: ['stepBack'] });
-  add('greyAuditor',    'Grey Auditor',    R, 5, 8, 6, [17, 25], 60, 4, 3, 560,  { shots: 10, abilities: ['tithe'], res: { frostsalt: 1 } });
+  add('shadowFencer',   'Shadow Fencer',   R, 4, 8, 5, [7, 10], 35, 7, 5, 330,  { abilities: ['stepBack'] });
+  add('greyAuditor',    'Grey Auditor',    R, 5, 8, 6, [17, 25], 62, 4, 3, 560,  { shots: 10, abilities: ['tithe'], res: { frostsalt: 1 } });
   add('eclipseKnight',  'Eclipse Knight',  R, 6, 12, 11, [15, 23], 88, 6, 2, 1000, { abilities: ['eclipse'], res: { copper: 1 } });
   add('haltedColossus', 'Halted Colossus', R, 7, 17, 18, [26, 37], 222, 3, 1, 2600, { wide: true, abilities: ['halted'], res: { stardust: 1 } });
 
   // the peoples for hire: dwellings and guards on the map (session 1b has the three of mission 1)
-  add('hedgehog',       'Moss Hedgehog',   'rootfolk', 2, 3, 6, [2, 4], 17, 4, 8, 110,       { abilities: ['thorns'] });
-  add('newt',           'Cinder Newt',     'cinderwrights', 3, 6, 4, [4, 6], 25, 6, 6, 190,  { abilities: ['burn'] });
-  add('moth',           'Hollow Moth',     'echofolk', 2, 4, 3, [3, 4], 18, 8, 8, 120,       { fly: true, abilities: ['hollow'] });
+  add('hedgehog',       'Moss Hedgehog',   'rootfolk', 2, 3, 6, [2, 4], 16, 5, 8, 110,       { abilities: ['thorns'] });
+  add('newt',           'Cinder Newt',     'cinderwrights', 3, 6, 4, [4, 6], 26, 5, 6, 190,  { abilities: ['burn'] });
+  add('moth',           'Hollow Moth',     'echofolk', 2, 4, 3, [3, 4], 20, 8, 8, 120,       { fly: true, abilities: ['hollow'] });
 })();
 const RES_WORTH = { gold: 1, timber: 40, stone: 40, glass: 90, copper: 90, stardust: 120, frostsalt: 90 };   // gold a resource counts for in the worth of a creature
 
