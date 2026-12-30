@@ -29,7 +29,9 @@ Metres, **y up**, angles counter-clockwise, as in the sim. The caller sets the t
 | `art/cargo.js` | every kind, whole / hurt / broken (`hp` over 0.88 / over 0.45 / below) |
 | `art/things.js` | coins, cans, mailbox, signs, cow, boulder, log, a plain house |
 | `art/plants.js` | `PlantsArt`: plants and rocks beside the road (`plant`, list `PLANTS`), buried things (`bury`), the small inhabitants (`critter`, list `CRITTERS`) |
+| `art/plants-far.js` | adds the plants and inhabitants of regions 5 to 7, and `LIGHT`: what shines in the dark |
 | `art/villages.js` | `VillageArt`: the house and the landmark of a region, asleep (0) to awake (1) |
+| `art/villages-far.js` | adds the smiths, the stone huts, the Moon base, and the lighthouse |
 | `art/skydrop.js` | `SkyDropArt`: the rival, its moods, its parcel, its speech pictures (no words) |
 | `render/sky.js` | the sky, clouds, three far layers as strips |
 | `render/ground.js` | the road in chunks of 12 m; its coat is kept as pictures of at most 3 × 3 m that follow slopes and walls, the soil is three fills over the whole picture; plants and inhabitants beside the road, water, soft ground over the wheels; `Blocks`: what stands over a tunnel, and the hollow behind |
@@ -39,6 +41,12 @@ Metres, **y up**, angles counter-clockwise, as in the sim. The caller sets the t
 | `render/camera.js` | the camera |
 | `render/profile.js` | the scouting picture and the strip |
 | `render/render.js` | `Render`: the frame, quality, single drawings for the screens |
+| `render/caves.js` | layer: dark zones as caves (wall, face of the mountain, stalactites), lights after the darkness, the edges of low roofs |
+| `render/lava.js` | layer: pools of lava and pits with lava, hot ground, the rising lava of an event `lava` |
+| `render/weather.js` | layer: the storm (`gale`), wind socks, streaks, scraps of cloud, the cable road, lightning |
+| `render/finale.js` | layer: the last delivery, the lighthouse and the view over all villages |
+
+The four **layers** load after `render/render.js` and join the frame with `Render.add({ … })` (its hooks are described there). Without a layer's file the game runs, only that picture is missing.
 
 ## Render for the screens
 
@@ -70,9 +78,29 @@ Calm view: 16.6 m wide in landscape (51 px per metre on 873 × 393), 10.2 m in p
 
 **Thin ice** is a bridge of type `weak` in region 4 (or with `ice: true`).
 
+## Regions 5 to 7
+
+| Region | Light and colour | Its signs | Road |
+|---|---|---|---|
+| Kettle Volcano | warm night: indigo over ember orange | volcanoes with a plume, basalt columns, trees with glowing leaves, kettles on legs that whistle, the giant kettle of the smiths | caves with crystals, glowing mushrooms and lanterns; hot ground with glowing cracks; lava |
+| Storm Summit | cool blue over a pale warm horizon, a sea of clouds below | firs grown to one side, cairns, heather, the old cable road, flags, a marmot that holds on to its post | rope bridges in the wind |
+| The Moon | violet night, bright dust, the Earth with six lights and the turning lamp on its dark side | spires with holes, craters, stiff flags, a rover, flowers under glass, moonlings, a base of domes | pale dust, no smoke, dust that falls in slow bows |
+
+- **The rule of the caves:** what is safe glows cool and calm (crystals, mushrooms, lanterns stand behind the road); what one can hit or burn on glows warm: the underside of a low roof has an orange line with lamps, its nose a striped board; below 2.35 m of room the line is redder. Nothing is painted over the machine: a light fades out as the machine comes near, there its own lamp does the work.
+- **A zone `dark`** needs nothing else: the mountain with both mouths, the wall and the ceiling come from it. `art.cave` gives the tones and what grows there; a region without it gets a plain wall.
+- **Darkness** is fifteen steps round the machine and along the beam, painted on a small canvas and laid over the picture with the nearest pixel (`darkness` in `render/render.js`); things that shine are painted after it (hook `shine`), their glow with `Sprites.glow` (the nearest pixel: a sixth of the price of a smooth scale).
+- **Lava** (zone `lava`): its surface stands at `y1`, or on the road when the zone is higher than the road. A pit with lava at its bottom (`['gap', len, depth, 'lava']`) is known by its zone lying below the road. **Hot ground** is a zone `hot` or the surface `lava`: dark crust, glowing cracks. **The rising lava** (event `lava`, `run.event.y`) is one level under the whole road: the road is a cut through the earth, so one sees it climb there as a glowing line, and where the road lies lower it is a lake. While it is still below the picture a red light rises from the lower edge.
+- **Loops** stand on two feet, lamps run round them the way one drives, and the half that lets the machine pass is pale. The camera never turns: near a loop it stands before the whole circle, on a ceiling it looks a little lower. The foot, the ceiling and the edge of an `overhang` are the block of a fork; its real underside has the warm line of a low roof, the ceiling one drives on has none. `camera-check.js` proves both.
+- **Wind:** `gale(x)` (`render/weather.js`) is the wind of the zones with the gusts of the sim, 1 = 1500 N/m². Grass, flags, wind socks, gondolas, the marmot, the scarf and the rain all read it, so the picture shows what the machine feels.
+- **Lightning** is one thin bolt far away every 9 to 16 s; the sky grows 15 % lighter and dark again within a second. `view.calm` and low quality switch it off.
+- **The last delivery** (the cargo is the lamp): the day goes on the way up; at the finish the lamp flies into its room, the light turns, the clouds open and the six villages light up one after another in their colours, 9 s in all. `Render.hold(run)` tells the game how many seconds the picture wants before a screen covers it (0 for every other road). `Render.vista(t)` paints the same view alone.
+- A crashed SkyDrop as scenery: `['thing', 'skydrop', dx, 0]`. As a cargo it is `drone`.
+
 ## Quality and memory
 
-`high` 2 device pixels per CSS pixel, `medium` 1.5, `low` 1.25 with fewer specks, no moving grass and pictures copied without a filter (the machine keeps it). `auto` starts high and goes one step down after three seconds of frames longer than 21 ms; it never goes up by itself. `Render.release()` gives every kept picture back; it runs by itself when the page is hidden, and the next frame paints them again (docs/mobile.md). A dead canvas is replaced; set `Render.onCanvas = (canvas) => …` to bind listeners again, or keep them on a parent.
+`high` 2 device pixels per CSS pixel, `medium` 1.5, `low` 1.25 with fewer specks, no moving grass and pictures copied without a filter (the machine keeps it). `auto` lets 20 frames pass, then looks at 31: when the middle one took longer than 21 ms it goes one step down and looks again. It comes to rest within some seconds. If the lowest step is hardly faster than the highest was, the screen itself is slow (30 Hz) and it returns to high once. Later only three slow looks in a row lower it, and it never goes up while the game is open. The next visit begins where the last one ended (`hillCourier.quality`), one step higher after a week. `render-check.js` tests it with five kinds of phone.
+
+At most 12 megapixels of pictures are kept, the sky included (`Sprites.room`). `Render.prepare` paints the road ahead only up to 72 % of it, the rest follows during the drive; pieces far behind are given back. `Render.release()` gives every kept picture back; it runs by itself when the page is hidden, and the next frame paints them again (docs/mobile.md). A dead canvas is replaced; set `Render.onCanvas = (canvas) => …` to bind listeners again, or keep them on a parent.
 
 ## Speed
 
@@ -84,7 +112,7 @@ What a drawing costs when the processor draws it (measured, 100 pictures of 100 
 - a big picture that is turned or scaled has no empty border (`trim` of `Sprites.get`); what lies on a turned thing is painted into its picture (the dirt on a wheel);
 - fog keeps its size on the screen, so that it is a plain copy.
 
-**No picture is painted in the middle of a drive.** `Render` makes a list of all the pictures the drive will need (`plan`) and paints one a frame, and the road 45 m ahead; `Render.prepare` does it all at once (0.2 s to 1.3 s in headless Chrome on the work PC). A new thing that is drawn from `Sprites` belongs into `plan`, `Things.prepare` or `Dangers.prepare`. `node tools/render-check.js` fails when a prepared drive still paints more than three.
+**No picture is painted in the middle of a drive.** `Render` makes a list of all the pictures the drive will need (`plan`) and paints one a frame, and the road 32 m ahead; `Render.prepare` does it all at once (0.2 s to 1.3 s in headless Chrome on the work PC). A new thing that is drawn from `Sprites` belongs into `plan`, `Things.prepare` or `Dangers.prepare`. `node tools/render-check.js` fails when a prepared drive still paints more than three.
 
 Measured in headless Chrome on the work PC (shared with other jobs), `valley-1`, 873 × 393 at 2 device pixels, 240 frames, three runs each, ms per frame, best tenth / median:
 
@@ -93,7 +121,22 @@ Measured in headless Chrome on the work PC (shared with other jobs), `valley-1`,
 | graphics card (`?card`) | 4.2–4.7 / 4.7–5.3, longest 13–202 | 4.0–5.0 / 4.8–5.7, longest 18–29 |
 | processor alone (`?soft`), high | 8.0–10.7 / 10.0–13.7, longest 22–26 | 8.4–8.7 / 9.8–10.0, longest 14–18 |
 
-The processor alone, after, one run each: medium 5.0 / 6.0, low 3.3 / 4.0; at high the forest 14.4 / 16.5, the canyon 7.7 / 9.9, the snow 15.7 / 16.2. The goal of 4 ms is reached only at `low`. In a real drive after `Render.prepare` (6 s each in valley, forest, snow) no picture was painted, and our own work took at most 7.5 ms in a frame.
+The processor alone, after session 2b, one run each: medium 5.0 / 6.0, low 3.3 / 4.0. The goal of 4 ms is reached only at `low`. In a real drive after `Render.prepare` (6 s each in valley, forest, snow) no picture was painted, and our own work took at most 7.5 ms in a frame.
+
+Session 3b, the processor alone, `high`, median of each of three runs, ms per frame (the PC is shared: the same code differs by up to a third from one hour to another):
+
+| road | before | after |
+|---|---|---|
+| `look-forest` | 17.2, 17.0, 15.9 | 7.6, 7.7, 7.6 |
+| `look-snow` | 15.9, 15.9, 15.8 | 10.2, 10.1, 9.8 |
+| `look-canyon` | 16.0, 16.3, 16.4 | 7.3, 7.0, 7.1 |
+| `valley-1` | 10.2, 10.4, 10.2 | 7.6, 7.4, 7.3 |
+| `look-summit` | new | 10.2, 10.2, 13.7 |
+| `look-moon` | new | 8.3, 8.5, 8.6 |
+| `look-lava` | new | 9.4, 9.3, 12.3 |
+| `look-volcano`, mostly cave | new | 18.5, 18.5, 18.0 |
+
+All but the last row were measured shortly before the last changes to darkness, glows and high blocks. **A cave is the dearest picture of the game:** the darkness, the glows and the beam lie over one another on the whole screen. On a phone without a graphics card the automatic quality goes down there.
 
 `LOOK=perf` logs both ways of drawing, 240 frames of a drive at 873 × 393 with 2 device pixels, each followed by reading one pixel back so that the raster work is counted: `?card` (the graphics card) and `?soft` (the processor alone).
 
@@ -103,9 +146,9 @@ The processor alone, after, one run each: medium 5.0 / 6.0, low 3.3 / 4.0; at hi
 
 ## How to add
 
-**A region:** an entry in `REGION_ART` (`art/palettes.js`) is enough to be playable: sky (3 colours from the top), sun, cloud, `layers` (shape, height, speed, colours, seed), `soil` (3 tones), `lip` (the verge), `leaf` (3 greens), `trees` and `small` (kinds of `PLANT`), `bury`, `haze`, `air`, `light` (below 0.6 the lamps are on). Optional: `fog` (strength of the haze), `mist` (banks of fog over the verge, a colour), `block` (what a tunnel is made of: `roots`, `rock`, `ice`), `strata` (level layers in the soil, a colour), `life` (kinds of `CRITTERS`). Regions 1 to 4 are finished. Regions 5 to 7 have a palette and stand-ins: the plants in `NEAR` of `art/plants.js` show the nearest existing one, their villages look like the valley's, they have no inhabitants.
+**A region:** an entry in `REGION_ART` (`art/palettes.js`) is enough to be playable: sky (3 colours from the top), sun, cloud, `layers` (shape, height, speed, colours, seed), `soil` (3 tones), `lip` (the verge), `leaf` (3 greens), `trees` and `small` (kinds of `PLANT`), `bury`, `haze`, `air`, `light` (below 0.6 the lamps are on). Optional: `fog` (strength of the haze), `mist` (banks of fog over the verge, a colour), `block` (what a tunnel is made of: `roots`, `rock`, `ice`), `strata` (level layers in the soil, a colour), `life` (kinds of `CRITTERS`). `coat` gives surfaces colours of their own (ash for grass), `cave` what stands in dark zones, `folk` who waits in the village, `bare` no blades of grass, `dark` it is night already in these colours. All seven regions are finished.
 
-**A plant or an inhabitant:** a function in `PLANT` or `CRITTER` of `art/plants.js`. Its box must hold all of it, also the glow. A road can place any plant as scenery: `['thing', 'den', dx, dy]`; chance then keeps its own plants away from it.
+**A plant or an inhabitant:** a function in `PLANT` or `CRITTER` of `art/plants.js`. For the far regions the same in `art/plants-far.js`. Its box must hold all of it, also the glow; what shines gets an entry in `LIGHT`. A road can place any plant as scenery: `['thing', 'den', dx, dy]`; chance then keeps its own plants away from it.
 
 **A village:** a style in `art/villages.js` (house and landmark, both take `on` 0 to 1).
 
@@ -123,4 +166,4 @@ The processor alone, after, one run each: medium 5.0 / 6.0, low 3.3 / 4.0; at hi
 
 `tools/look.html` opened from `file://`: sheets of machines, parts, cargo, faces, plants, villages with SkyDrop and the inhabitants (`folk`), and profiles, and three deliveries to drive with the arrow keys. Pictures:
 
-`LOOK=cars,s1 bash hill-courier/tools/cpu4.sh node --experimental-websocket tools/cdp.js hill-courier/tools/look.js <outdir> --port <port>` (`LOOK` = the beginnings of the names; empty: all; `f-` forest, `c-` canyon, `w-` snow; `GREY=1` takes each scene once more in grey). The scenes of regions 2 to 4 stand on short show roads, `tools/look-roads.js`, which are not a part of the game. `LOOK=perf` measures a frame: drawn, then one pixel read back, so that the raster work is counted.
+`LOOK=cars,s1 bash hill-courier/tools/cpu4.sh node --experimental-websocket tools/cdp.js hill-courier/tools/look.js <outdir> --port <port>` (`LOOK` = the beginnings of the names; empty: all; `f-` forest, `c-` canyon, `w-` snow, `v-` volcano, `u-` summit, `l-` the lamp, `m-` Moon; `GREY=1` takes each scene once more in grey). The scenes of regions 2 to 7 stand on short show roads, `tools/look-roads.js`, which are not a part of the game. `LOOK=perf` measures a frame: drawn, then one pixel read back, so that the raster work is counted.

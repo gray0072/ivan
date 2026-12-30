@@ -13,7 +13,7 @@ class FakeContext {
     return new Proxy(this, {
       get(t, k) {
         if (k === 'getTransform') return () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }); if (k === 'isContextLost') return () => false; if (k in t || typeof k === 'symbol') return t[k]; if (k in state) return state[k];
-        if (k === 'getImageData') return (x, y, w, h) => { const d = new Uint8ClampedArray(w * h * 4); d.fill(255); return { data: d }; };
+        if (k === 'getImageData') return (x, y, w, h) => { const d = new Uint8ClampedArray(w * h * 4), a = Math.floor(h * 0.08), b = Math.floor(w * 0.08); for (let q = a; q < h - a; q++) d.fill(255, (q * w + b) * 4, (q * w + w - b) * 4); return { data: d }; };      // a drawing fills its box but for a twelfth on every side (the canvas of this check knows no pixels)
         return (...a) => {
           me.calls++; for (const v of a) if (typeof v === 'number' && !Number.isFinite(v)) report(k + '(' + a.map((q) => (typeof q === 'number' ? Math.round(q * 100) / 100 : typeof q)).join(', ') + ')');
           if (k === 'arc' && a[2] < 0) report('arc with a radius below 0'); if (k === 'ellipse' && (a[2] < 0 || a[3] < 0)) report('ellipse with a radius below 0');
@@ -32,8 +32,8 @@ Object.assign(globalThis, { innerWidth: 873, innerHeight: 393, devicePixelRatio:
 
 // the files in the order of the drawing board's page
 const html = fs.readFileSync(path.join(L.ROOT, 'tools/look.html'), 'utf8'), files = [...html.matchAll(/src="\.\.\/([^"]+)"/g)].map((m) => m[1]).concat('tools/look-roads.js');
-for (const f of files) vm.runInThisContext(fs.readFileSync(path.join(L.ROOT, f), 'utf8'), { filename: f });
-const G = vm.runInThisContext('({ Render, Sprites, Track, Sim, Bot, Build, REGION_ART, VillageArt, PlantsArt, SkyDropArt, ThingsArt, Dangers, Ground })');
+for (const f of files) if (fs.existsSync(path.join(L.ROOT, f))) vm.runInThisContext(fs.readFileSync(path.join(L.ROOT, f), 'utf8'), { filename: f });
+const G = vm.runInThisContext('({ Render, Sprites, Track, Sim, Bot, Build, REGION_ART, VillageArt, PlantsArt, SkyDropArt, ThingsArt, Dangers, Ground, Finale, Camera })');
 
 // which pictures were painted by a frame itself, not ahead of time (those come from Render's plan and Ground.warm)
 let fresh = [], ahead = 0; const get = G.Sprites.get, warm = G.Ground.warm; G.Sprites.get = function (key, ...a) { const n = G.Sprites.made, s = get.call(G.Sprites, key, ...a); if (G.Sprites.made > n && !ahead) fresh.push(key); return s; }; G.Ground.warm = (...a) => { ahead++; try { return warm(...a); } finally { ahead--; } };
@@ -46,18 +46,29 @@ function drive(def, region, o, start) {
   for (let i = 0, after = 0; i < 120 * 40 && after < 360; i++) { if (run.over) after++; const input = G.Bot.drive(run); G.Sim.step(run, input); if (i % 2) { const n = G.Sprites.made; fresh = []; G.Render.frame(run, 1, { dt: 1 / 60, time: run.t }); const d = G.Sprites.made - n; if (frames++ > 60) { painted += d; worst = Math.max(worst, d); for (const key of fresh) { const k = key.split('|')[0] + (key.startsWith('road') ? '' : '|' + (key.split('|')[1] || '')); late.set(k, (late.get(k) || 0) + 1); } } if (ctx.depth) { report('save without restore'); ctx.depth = 0; } } }
   lines.push(where.padEnd(34) + (run.over || 'on the way').padEnd(11) + ' new pictures after the first second: ' + String(painted).padStart(3) + ', at most ' + worst + ' in one frame');
 }
-for (const d of G.Track.all()) if (d.id.includes(only)) for (const o of d.region === 'look' || d.id.startsWith('look') ? MACHINES : [MACHINES[0]]) drive(d, null, o);
+if (process.argv[3] !== 'prepared') for (const d of G.Track.all()) if (d.id.includes(only)) for (const o of d.region === 'look' || d.id.startsWith('look') ? MACHINES : [MACHINES[0]]) drive(d, null, o);
+// what the kept pictures are, for `render-check.js look-forest prepared`
+let kinds = ''; const shares = () => { const n = { sky: G.Sprites.sky }; for (const [k, p] of G.Sprites.list) { const a = k.split(/[|\d]/)[0]; n[a] = (n[a] || 0) + p; } return Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 12).map((e) => e[0] + ' ' + (e[1] / 1e6).toFixed(2)).join(', '); };
 // Render.prepare paints everything ahead: the drive after it paints (nearly) nothing
-for (const id of ['valley-1', 'look-forest', 'look-canyon', 'look-snow']) {
-  if (only && !id.includes(only)) continue; const def = G.Track.find(id), run = G.Sim.create({ track: G.Track.compile(def, 7), build: G.Build.default(), cargo: def.cargo, difficulty: 'medium', seed: 5 }); where = id + ' prepared'; const before = G.Sprites.made; G.Render.prepare(run); const made = G.Sprites.made, all = made - before; fresh = [];
-  for (let i = 0; i < 120 * 40 && !run.over; i++) { G.Sim.step(run, G.Bot.drive(run)); if (i % 2) G.Render.frame(run, 1, { dt: 1 / 60, time: run.t }); }
-  const late2 = G.Sprites.made - made; lines.push(where.padEnd(34) + String(run.over).padEnd(11) + ' painted ahead: ' + all + ', during the drive: ' + late2); if (late2 > 3) report('pictures painted after Render.prepare (' + fresh.slice(0, 6).join(', ') + ')');
+for (const id of ['valley-1', 'look-forest', 'look-canyon', 'look-snow', 'look-volcano', 'look-lava', 'look-summit', 'look-lamp', 'look-moon', 'look-over']) {
+  if ((only && !id.includes(only)) || !G.Track.find(id)) continue; const def = G.Track.find(id), run = G.Sim.create({ track: G.Track.compile(def, 7), build: G.Build.default(), cargo: def.cargo, difficulty: 'medium', seed: 5 }); where = id + ' prepared'; const before = G.Sprites.made; G.Render.prepare(run); const made = G.Sprites.made, all = made - before; fresh = []; let most = 0;
+  for (let i = 0; i < 120 * 40 && !run.over; i++) { G.Sim.step(run, G.Bot.drive(run)); if (i % 2) G.Render.frame(run, 1, { dt: 1 / 60, time: run.t }); if (G.Sprites.pixels + G.Sprites.sky > most) { most = G.Sprites.pixels + G.Sprites.sky; if (process.argv[3]) kinds = shares(); } }
+  if (process.argv[3]) lines.push('    ' + kinds);
+  const late2 = fresh.length, later = G.Sprites.made - made - late2; lines.push(where.padEnd(34) + String(run.over).padEnd(11) + ' painted ahead: ' + all + ', road painted ahead during the drive: ' + later + ', by a frame itself: ' + late2 + ', kept at most ' + (most / 1e6).toFixed(1) + ' Mpx'); if (most > 12.5e6) report('more than 12.5 Mpx of pictures'); if (late2 > 3) report('pictures painted after Render.prepare (' + fresh.slice(0, 6).join(', ') + ')');
 }
 if (!only) {
   for (const r in G.REGION_ART) drive(G.Track.find('valley-2'), r, {});
   for (const x of [168, 60]) drive(G.Track.find('look-forest'), null, { gear: 'tracks' }, x); drive(G.Track.find('look-canyon'), null, { gear: 'sticky', engine: 'electric', energy: 'batLight' }, 172); drive(G.Track.find('look-snow'), null, { gear: 'tracks' }, 116);
-  where = 'the single drawings'; G.Sprites.stamp++; for (const r in G.REGION_ART) { const art = G.REGION_ART[r]; for (const on of [0, 0.5, 1]) { G.VillageArt.house(ctx, art, 1, on, 1); G.VillageArt.mark(ctx, art, on, 1); } for (const p of G.PlantsArt.PLANTS) G.PlantsArt.plant(p, art, 2); G.Render.backdrop(r, 1, 5); }
-  for (const k of G.PlantsArt.CRITTERS) for (const n of [0, 0.5, 1]) G.PlantsArt.critter(ctx, k, 0, 0, 1, n, 1);
+  // the places a bot may not reach: the loop, the lava, the flood that wins, the storm, and the whole end of the last road
+  for (const [id, x] of [['look-volcano', 40], ['look-volcano', 136], ['look-volcano', 164], ['look-lava', 60], ['look-summit', 78], ['look-moon', 100]]) drive(G.Track.find(id), null, { gear: 'tracks' }, x);
+  for (const D of [2, 1]) { devicePixelRatio = D; G.Render.setQuality(D > 1 ? 'high' : 'low'); drive(G.Track.find('look-lamp'), null, { gear: 'tracks' }, 84); } devicePixelRatio = 2; G.Render.setQuality('high');
+  where = 'the end of the last road'; if (!(G.Render.hold({ track: { n: 30 }, cargo: [], over: 'delivered' }) > 5)) report('Render.hold'); G.Render.vista(2);
+  // the automatic quality: [ms a frame costs at low, medium, high] -> where it must come to rest, and after how many steps
+  for (const [cost, end, most] of [[[8, 12, 16], 2, 0], [[10, 16, 27], 1, 1], [[15, 30, 48], 0, 2], [[33.3, 33.3, 33.4], 2, 3], [[40, 60, 90], 0, 2]]) {
+    const J = G.Render.Judge(); J.start(2); let steps = 0, last = 0, ms = 0; const rnd = Math.sin; for (let i = 0; i < 6000; i++) { const c = cost[J.level] * (1 + 0.12 * rnd(i * 7.3)) + (i % 97 === 0 ? 60 : 0); ms += c; if (J.push(c)) { steps++; last = ms; } } where = 'quality for ' + cost.join('/') + ' ms'; if (J.level !== end || steps > most) report('it rests at ' + J.level + ' after ' + steps + ' steps'); if (last > 14000) report('it rests only after ' + Math.round(last / 1000) + ' s'); lines.push(where.padEnd(34) + 'rests at ' + ['low', 'medium', 'high'][J.level] + ' after ' + steps + ' steps, ' + (last / 1000).toFixed(1) + ' s');
+  }
+  where = 'the single drawings'; G.Sprites.stamp++; for (const r in G.REGION_ART) { const art = G.REGION_ART[r]; for (const on of [0, 0.5, 1]) { G.VillageArt.house(ctx, art, 1, on, 1); G.VillageArt.mark(ctx, art, on, 1); } for (const p of G.PlantsArt.PLANTS) G.PlantsArt.plant(p, art, 2); G.Render.backdrop(r, 1, 5); } for (const on of [0, 0.5, 1]) G.VillageArt.lighthouse(ctx, on, 1);
+  for (const k of G.PlantsArt.CRITTERS) for (const n of [0, 0.5, 1]) for (const w of [-1, 0, 1]) G.PlantsArt.critter(ctx, k, 0, 0, 1, n, 1, w);
 }
 console.log(lines.join('\n')); console.log('painted by a frame itself: ' + ([...late].sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + n).join(', ') || 'nothing')); for (const [k, v] of problems) console.log('PROBLEM ' + k + '   ' + v);
 console.log(problems.size ? problems.size + ' problems' : 'render: ' + lines.length + ' drives, no problems'); process.exit(problems.size ? 1 : 0);

@@ -1,5 +1,5 @@
 // The village at the end of a road, by region, before the post comes (dark, still) and after it (lit windows, turning wheels, lights): houses and one landmark each.
-// Metres, y up, the foot at 0,0. on: 0 asleep … 1 alive. Used by render/things.js and the screens (map, result).
+// Metres, y up, the foot at 0,0. on: 0 asleep … 1 alive. Used by render/things.js and the screens (map, result). The far regions add theirs in art/villages-far.js.
 
 const VillageArt = (() => {
   const { LINE, W } = Ink, TAU = Math.PI * 2, NIGHT = '#443f66', GLOW = '#ffdf78';
@@ -7,9 +7,9 @@ const VillageArt = (() => {
   const pane = (c, x, y, w, h, glass, frame = '#fffaf0') => { Ink.box(c, x - w / 2, y, x + w / 2, y + h, 0.03); Ink.ink(c, frame, W); Ink.box(c, x - w / 2 + 0.05, y + 0.05, x + w / 2 - 0.05, y + h - 0.05, 0.01); c.fillStyle = glass; c.fill(); c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + h); c.moveTo(x - w / 2, y + h / 2); c.lineTo(x + w / 2, y + h / 2); Ink.stroke(c, frame, 0.04); };
   const door = (c, x, w, h, col) => { Ink.shape(c, () => Ink.box(c, x - w / 2, 0, x + w / 2, h, [0.01, 0.01, w / 2.2, w / 2.2]), col, () => { c.fillStyle = Ink.light(col, 0.18); c.fillRect(x - 0.05, 0, 0.1, h); }); Ink.circle(c, x + w * 0.28, h * 0.46, 0.04); c.fillStyle = '#ffd34d'; c.fill(); };
 
-  // [bounds, draw(c, variant, glass colour)], the place of the chimney's smoke
+  // [bounds, draw(c, variant, glass colour)], the place of the chimney's smoke; post: how high the post's sign hangs when it is the post office
   const HOUSE = {
-    valley: { b: [-1.75, -0.05, 1.75, 3.25], smoke: [0.72, 3.25], draw: (c, v, g) => ThingsArt.house(c, 1 + v % 3, g) },
+    valley: { b: [-1.75, -0.05, 1.75, 3.25], smoke: [0.72, 3.25], post: 1.5, draw: (c, v, g) => ThingsArt.house(c, 1 + v % 3, g) },
     forest: { b: [-1.95, -0.05, 1.95, 3.75], smoke: [0.95, 3.35], draw(c, v, g) {                    // a fat mushroom with a door
       const col = ['#e4543f', '#8d63c9', '#e8973a'][v % 3];
       Ink.shape(c, () => { c.beginPath(); c.moveTo(-1.2, 0); c.quadraticCurveTo(-0.95, 0.9, -1.02, 1.8); c.lineTo(1.02, 1.8); c.quadraticCurveTo(0.95, 0.9, 1.2, 0); c.closePath(); }, '#fbeed6', () => { c.fillStyle = 'rgba(120,70,130,.16)'; c.fillRect(-2, 0, 1.15, 3); c.fillRect(-2, 1.4, 4, 1); });
@@ -25,7 +25,7 @@ const VillageArt = (() => {
       door(c, 0, 0.62, 1.15, '#8d4f36'); pane(c, -0.88, 0.6, 0.52, 0.6, g, '#7f4c36'); pane(c, 0.88, 0.6, 0.52, 0.6, g, '#7f4c36');
       Ink.poly(c, [[-1.75, 1.42], [1.75, 1.42], [1.5, 1.72], [-1.5, 1.72]], 0.03); Ink.ink(c, ['#b8483a', '#4f8fa8', '#a8623a'][v % 3], W); for (const x of [-1.6, 1.6]) { Ink.box(c, x - 0.05, 0, x + 0.05, 1.45); Ink.ink(c, '#8d5a3c', 0.04); }
     } },
-    snow: { b: [-1.95, -0.05, 1.95, 3.45], smoke: [0.78, 3.4], draw(c, v, g) {                       // round logs, a thick white roof
+    snow: { b: [-1.95, -0.05, 1.95, 3.45], smoke: [0.78, 3.4], post: 1.62, draw(c, v, g) {                       // round logs, a thick white roof
       const wall = ['#b0764a', '#a2684a', '#bd855a'][v % 3];
       Ink.shape(c, () => Ink.box(c, -1.35, 0, 1.35, 1.75, 0.04), wall, () => { for (let y = 0.12; y < 1.8; y += 0.27) { c.fillStyle = Ink.light(wall, 0.16); c.fillRect(-2, y + 0.04, 4, 0.06); c.fillStyle = Ink.dark(wall, 0.35); c.fillRect(-2, y + 0.18, 4, 0.03); } c.fillStyle = 'rgba(60,40,130,.18)'; c.fillRect(-2, 0, 1.1, 2); });
       for (const x of [-1.38, 1.38]) for (let y = 0.15; y < 1.7; y += 0.27) { Ink.circle(c, x, y, 0.12); Ink.ink(c, '#e0b07a', 0.035); }
@@ -40,13 +40,13 @@ const VillageArt = (() => {
 
   // the same picture twice, asleep and awake, faded into each other
   function both(ctx, key, b, on, draw) {
-    if (on < 1) Sprites.put(ctx, Sprites.get(key + '|0', b, (c) => { draw(c, NIGHT); asleep(c); }));
-    if (on > 0) { const was = ctx.globalAlpha; ctx.globalAlpha = was * on; Sprites.put(ctx, Sprites.get(key + '|1', b, (c) => draw(c, GLOW))); ctx.globalAlpha = was; }
+    if (on < 1) Sprites.put(ctx, Sprites.get(key + '|0', b, (c) => { draw(c, NIGHT); asleep(c); }, 1, true));
+    if (on > 0) { const was = ctx.globalAlpha; ctx.globalAlpha = was * on; Sprites.put(ctx, Sprites.get(key + '|1', b, (c) => draw(c, GLOW), 1, true)); ctx.globalAlpha = was; }
   }
   // a house with smoke when it is awake
   function house(ctx, art, v, on, t) {
     const s = styleOf(art), H = HOUSE[s];
-    if (on > 0.3) for (let i = 0; i < 3; i++) { const k = (t * 0.28 + i / 3 + v * 0.17) % 1; ctx.globalAlpha = 0.6 * on * Math.sin(k * Math.PI); Ink.circle(ctx, H.smoke[0] + Math.sin(k * 5 + i) * 0.12 + k * 0.5, H.smoke[1] + k * 1.3, 0.1 + k * 0.17); ctx.fillStyle = '#ffffff'; ctx.fill(); } ctx.globalAlpha = 1;
+    if (on > 0.3 && H.smoke) for (let i = 0; i < 3; i++) { const k = (t * 0.28 + i / 3 + v * 0.17) % 1; ctx.globalAlpha = 0.6 * on * Math.sin(k * Math.PI); Ink.circle(ctx, H.smoke[0] + Math.sin(k * 5 + i) * 0.12 + k * 0.5, H.smoke[1] + k * 1.3, 0.1 + k * 0.17); ctx.fillStyle = '#ffffff'; ctx.fill(); } ctx.globalAlpha = 1;
     both(ctx, 'hs|' + s + v % 3, H.b, on, (c, g) => H.draw(c, v, g));
   }
 
@@ -75,5 +75,8 @@ const VillageArt = (() => {
     }
   };
   const mark = (ctx, art, on, t) => (MARK[styleOf(art)])(ctx, art, on, t);
-  return { house, mark, styleOf, STYLES: Object.keys(HOUSE) };
+  const add = (houses, marks) => { Object.assign(HOUSE, houses); Object.assign(MARK, marks); };
+  // the post office at the start: the region's own house where it has one that can carry the sign, else the valley's
+  const office = (art) => (HOUSE[styleOf(art)].post ? art : REGION_ART.valley), signAt = (art) => HOUSE[styleOf(office(art))].post;
+  return { house, mark, both, add, office, signAt, styleOf, get STYLES() { return Object.keys(HOUSE); } };
 })();

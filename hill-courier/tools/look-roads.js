@@ -1,5 +1,5 @@
 'use strict';
-// Short roads that only show things: every surface, thing and event of regions 2 to 4 once. For the drawing board (tools/look.html), not a part of the game.
+// Short roads that only show things: every surface, thing and event of regions 2 to 7 once. For the drawing board (tools/look.html), not a part of the game.
 
 TRACKS.look = { id: 'look', endless: () => [['flat', 20]], deliveries: [
   { id: 'look-forest', n: 201, region: 'forest', name: 'Look: forest', cargo: ['crate', 'crate', 'crate'], par: 60, event: null, opens: [],
@@ -11,5 +11,26 @@ TRACKS.look = { id: 'look', endless: () => [['flat', 20]], deliveries: [
   { id: 'look-race', n: 204, region: 'forest', name: 'Look: race', cargo: ['crate'], par: 60, event: { type: 'race', from: 12, gap: -4, speed: 5.5 }, opens: [],
     pieces: [['flat', 24], ['hill', 24, 2.4], ['on', 'dirt'], ['flat', 20], ['waves', 2, 14, 1], ['on', 'grass'], ['flat', 24]] },
   { id: 'look-jump', n: 205, region: 'canyon', name: 'Look: jump', cargo: ['cake'], par: 60, event: null, opens: [], mat: 'dirt',
-    pieces: [['flat', 30], ['down', 40, 9], ['flat', 10], ['ramp', 12, 3, 9], ['flat', 50], ['hill', 24, 2], ['flat', 40]] }
+    pieces: [['flat', 30], ['down', 40, 9], ['flat', 10], ['ramp', 12, 3, 9], ['flat', 50], ['hill', 24, 2], ['flat', 40]] },
+  // region 5: a cave with low roofs, a loop, hot ground, a pool of lava to jump over, the rising lava on steps
+  { id: 'look-volcano', n: 206, region: 'volcano', name: 'Look: volcano', cargo: ['crate', 'fireworks'], par: 60, event: null, opens: [], mat: 'rock',
+    pieces: [['flat', 24], ['zone', 'dark', 72], ['flat', 14], ['hill', 14, 1.2], ['tunnel', 9, 2.1, 1.6], ['flat', 12], ['dip', 12, 1], ['flat', 11], ['on', 'dirt'], ['flat', 14], ['zone', 'hot', 22, 1], ['flat', 24], ['on', 'rock'], ['flat', 12], ['loop', 3.6], ['flat', 14], ['ramp', 8, 1.4, 1.2], ['lava', 7, 1.6], ['flat', 24]] },
+  { id: 'look-lava', n: 207, region: 'volcano', name: 'Look: the kettle boils', cargo: ['anvil'], par: 60, event: { type: 'lava', from: 8, deep: 3.4, speed: 0.55, keep: 5 }, opens: [], mat: 'rock',
+    pieces: [['flat', 26], ['up', 14, 3], ['flat', 8], ['up', 12, 3], ['down', 10, 1.4], ['flat', 10], ['up', 18, 5], ['flat', 24], ['up', 16, 4], ['flat', 26]] },
+  // region 6: wind from behind and against, a rope bridge in it, the way up to the lighthouse
+  { id: 'look-summit', n: 208, region: 'summit', name: 'Look: summit', cargo: ['balloons'], par: 60, event: null, opens: [],
+    pieces: [['flat', 22], ['zone', 'wind', 34, 900], ['flat', 16], ['hill', 18, 2], ['flat', 10], ['zone', 'wind', 46, -1400], ['flat', 14], ['bridge', 14, 'rope', { sag: 0.5, depth: 9 }], ['flat', 18], ['on', 'rock'], ['up', 16, 4], ['flat', 14], ['thing', 'skydrop', 3, 0], ['flat', 18]] },
+  { id: 'look-lamp', n: 209, region: 'summit', name: 'Look: the lamp', cargo: ['lamp'], par: 60, event: null, opens: [],
+    pieces: [['flat', 24], ['up', 26, 6], ['flat', 10], ['up', 26, 7], ['flat', 20]] },
+  // region 7
+  { id: 'look-moon', n: 210, region: 'moon', name: 'Look: the Moon', gravity: 0.4, airless: true, cargo: ['crate', 'cake'], par: 60, event: null, opens: [],
+    pieces: [['flat', 22], ['hill', 18, 2], ['on', 'dirt'], ['dip', 14, 1.4], ['on', 'rock'], ['flat', 10], ['ramp', 9, 1.6, 2.2], ['on', 'grass'], ['flat', 34], ['hill', 16, 1.5], ['flat', 20]] },
+  // a wide stretch, a high way over a wooden deck
+  { id: 'look-fork', n: 211, region: 'volcano', name: 'Look: a fork', cargo: ['crate'], par: 60, event: null, opens: [], mat: 'rock',
+    pieces: [['flat', 24], ['fork', { clear: 2 }, [['flat', 18]], [['air', 5, 0], ['flat', 13]]], ['flat', 24]] }
 ] };
+// a wall that leads into a ceiling and over its edge onto the top (sticky wheels), a loop in the high way, a pit with lava: as soon as the piece language knows them
+if (/'overhang'/.test(String(Track._piece))) TRACKS.look.deliveries.push({ id: 'look-over', n: 212, region: 'volcano', name: 'Look: a ceiling', cargo: ['crate'], par: 60, event: null, opens: [], mat: 'rock',
+  pieces: [['flat', 24], ['fork', { clear: 2.2 }, [['flat', 26]], [['planks', 6, { once: true }], ['flat', 12], ['overhang', 5.6, 5], ['flat', 14]]], ['flat', 14], ['ramp', 8, 1.4, 1.2], ['gap', 6, 5, 'lava'], ['flat', 10], ['on', 'lava'], ['flat', 14], ['on', 'rock'], ['flat', 20]] });
+// the pool of lava until the piece language has one: a pit whose floor is a zone of lava
+if (!/'lava'/.test(String(Track._piece).split("case 'pool'")[1] || '')) { const piece = Track._piece; Track._piece = function (t, p) { if (p[0] !== 'lava') return piece.call(Track, t, p); const x = t.cur.x, y = t.cur.y; piece.call(Track, t, ['dip', p[1], p[2]]); t.zones.push({ type: 'lava', x0: x, x1: t.cur.x, y0: y - p[2] - 1, y1: y - 0.35, value: 1 }); }; }

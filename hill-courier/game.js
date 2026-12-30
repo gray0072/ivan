@@ -238,7 +238,8 @@ const Flow = (() => {
       Sim.step(run, input);
       if (mode === 'drive' && ctx.kind !== 'test' && run.t * 10 >= ctx.trace.length) { const b = run.car.body; ctx.trace.push([+b.x.toFixed(2), +b.y.toFixed(2), +b.a.toFixed(2)]); }
       if (mode === 'drive') { flight(run.car); if (Sim.atWall(run)) ctx.wallT = run.t; wallAhead(); }
-      if (run.over && mode === 'drive') { mode = 'over'; overT = run.over === 'failed' ? 0.75 : 1.3; if (run.over === 'failed') slow = 0.35; }
+      if (run.over && mode === 'drive') { mode = 'over'; overT = run.over === 'failed' ? 0.75 : Math.max(1.3, typeof Render !== 'undefined' && Render.hold ? Render.hold(run) : 0);     // the lamp's last picture stands longer
+        if (run.over === 'failed') slow = 0.35; }
     }
     if (demoOn) { if (run.over || run.t > 60) demo(true); return; }
     if (input.gas) HUD.tipDone('pedals');

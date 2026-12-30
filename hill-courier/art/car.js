@@ -99,7 +99,8 @@ const CarArt = (() => {
     if (gear === 'tracks') GearArt.tracks(ctx, far, { far: true, paint: P });
     else for (const w of far.slice(0, 2)) GearArt.wheel(ctx, gear, w, P);
     Sprites.put(ctx, Sprites.get('back|' + shapeKey(b, g), bounds(g), (c) => backPicture(c, b, g), 1, true));
-    if (p.driver !== false) People.courier(ctx, { x: g.head.x, y: g.head.y - 0.02, r: g.head.r * 1.08 }, { mood: p.mood, t: p.t, wind: Math.abs(p.speed || 0), lean: p.lean, up: p.up, cheer: p.cheer, wheel: [g.cab.x + g.cab.w - 0.2, g.top + g.cab.h * 0.98] });
+    if (p.driver !== false) People.courier(ctx, { x: g.head.x, y: g.head.y - 0.02, r: g.head.r * 1.08 }, { mood: p.mood, t: p.t, wind: p.gale ? (p.speed || 0) - p.gale * 17 : Math.abs(p.speed || 0), lean: p.lean, up: p.up, cheer: p.cheer, wheel: [g.cab.x + g.cab.w - 0.2, g.top + g.cab.h * 0.98] });
+    if (p.bowl) { const r = g.head.r * 1.95, x = g.head.x + 0.02, y = g.head.y + 0.03 + (p.up || 0) * 0.05; Ink.circle(ctx, x, y, r); ctx.fillStyle = 'rgba(205,235,255,.2)'; ctx.fill(); Ink.stroke(ctx, LINE, 0.06); Ink.circle(ctx, x, y, r); Ink.stroke(ctx, '#e4f4ff', 0.03); ctx.beginPath(); ctx.arc(x, y, r * 0.76, 2.0, 2.9); Ink.stroke(ctx, 'rgba(255,255,255,.9)', 0.045); }      // no air: a glass bowl over the head
     const sx = g.cab.x + g.cab.w - 0.17, sy = g.top + g.cab.h * 0.96; ctx.beginPath(); ctx.moveTo(sx - 0.07, sy + 0.11); ctx.lineTo(sx + 0.03, sy - 0.1); Ink.stroke(ctx, LINE, 0.075); Ink.stroke(ctx, '#7c6f8c', 0.028);
   }
 
@@ -185,10 +186,10 @@ const CarArt = (() => {
     }
   }
 
-  // the light of the headlamp at night, drawn over the road (additive)
+  // the light of the headlamp at night, drawn over the road
   function beam(ctx, g, k) {
-    const x = g.x1 + 0.02, y = g.top + 0.1, gr = ctx.createLinearGradient(x, 0, x + 8, 0); gr.addColorStop(0, 'rgba(255,240,170,' + 0.2 * k + ')'); gr.addColorStop(1, 'rgba(255,230,150,0)');
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; for (const f of [1, 0.66, 0.36]) { ctx.beginPath(); ctx.moveTo(x, y + 0.06); ctx.lineTo(x + 8, y - 0.35 + 1.5 * f); ctx.lineTo(x + 8, y - 0.35 - 1.6 * f); ctx.lineTo(x, y - 0.06); ctx.closePath(); ctx.fill(); } ctx.restore();
+    const x = g.x1 + 0.02, y = g.top + 0.1, gr = ctx.createLinearGradient(x, 0, x + 8, 0); gr.addColorStop(0, 'rgba(255,240,176,' + 0.22 * k + ')'); gr.addColorStop(1, 'rgba(255,232,160,0)');
+    ctx.save(); ctx.fillStyle = gr; for (const f of [0.95, 0.5]) { ctx.beginPath(); ctx.moveTo(x, y + 0.06); ctx.lineTo(x + 8, y - 0.35 + 1.5 * f); ctx.lineTo(x + 8, y - 0.35 - 1.6 * f); ctx.lineTo(x, y - 0.06); ctx.closePath(); ctx.fill(); } ctx.restore();
   }
 
   // cargo kinds laid into the bed for a picture (garage, scouting): items for CargoArt.draw in chassis coordinates

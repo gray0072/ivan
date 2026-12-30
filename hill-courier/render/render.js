@@ -1,17 +1,22 @@
 // The picture of a drive, and single drawings for the screens. Global: Render (see spec/contracts.md "Render").
 //   Render.init(canvas), Render.frame(run, alpha, view), Render.car(ctx, build, pose), Render.part(ctx, id, x, y, size, paint),
 //   Render.cargo(ctx, kind, x, y, scale, o), Render.driver(ctx, x, y, size, o), Render.profile(ctx, track, box, marks), Render.backdrop(region, t, x),
+//   Render.add(layer) (more to draw in a frame: caves, lava, weather, the last delivery; see `layers`),
 //   Render.prepare(run) (paints everything the drive will need: call it while a screen still covers the road), Render.setQuality('auto' | 'high' | 'medium' | 'low'), Render.release(), Render.stats.
 // No game rule lives here: the run is only read.
 
 const Render = (() => {
-  let canvas = null, ctx = null, W = 0, H = 0, D = 1, art = null, track = null, last = 0, auto = true, level = 2, slow = 0, dead = false, night = null, seenRun = null, screenW = 0, screenH = 0;
+  let canvas = null, ctx = null, W = 0, H = 0, D = 1, art = null, track = null, last = 0, auto = true, level = 2, seenRun = null, screenW = 0, screenH = 0;
   const CAP = [1.25, 1.5, 2], NAMES = ['low', 'medium', 'high'];
+  // What only some roads have lives in files of its own (render/caves.js, lava.js, weather.js, finale.js). A layer is { reset(track, art), update(run, m, dt), gale(x, t), and, in the order of the
+  // frame: far(ctx, V, o) (behind the plants), back (on the verge, before the road), road (on the road's coat, behind the machine), front (over the machine), shine (after the darkness: what gives light),
+  // over(ctx, W, H, o) (CSS pixels, over all), dim(run) (how dark it makes the picture, 0 to 1), hides(cargo), dry(run) (no rain or snow now), release(), plan(ctx, run, art) -> [functions that paint its pictures ahead] }; all but over are drawn in world metres, y up
+  const layers = [], add = (l) => layers.push(l), each = (what, ...a) => { for (const l of layers) if (l[what]) l[what](...a); };
   const stats = { work: 0, gap: 16, frames: 0, get quality() { return NAMES[level]; } };
 
   // ---------- the canvas ----------
   function init(c) {
-    canvas = c; ctx = c.getContext('2d', { alpha: false }); Effects.bind(); resize();
+    canvas = c; ctx = c.getContext('2d', { alpha: false }); Effects.bind(); if (auto) { judge.start(remembered()); level = judge.level; } resize();
     if (init.bound) return; init.bound = true;
     addEventListener('resize', () => { W = 0; }); addEventListener('orientationchange', () => { W = 0; });
     const hide = () => { if (document.visibilityState === 'hidden') release(); };
@@ -25,21 +30,36 @@ const Render = (() => {
     Camera.reset();
   }
   // a hidden page gives its pictures back (docs/mobile.md)
-  function release() { Sprites.release(); Sky.release(); if (night) { night.width = night.height = 0; night = null; } }
+  function release() { Sprites.release(); Sky.release(); each('release'); }
   function restore() {
-    if (!canvas) return; last = 0; slow = 0;
+    if (!canvas) return; last = 0; judge.rest();
     let ok = !(ctx.isContextLost && ctx.isContextLost());
     if (ok) try { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#fe0102'; ctx.fillRect(0, 0, 1, 1); ok = ctx.getImageData(0, 0, 1, 1).data[0] > 200; } catch (e) { ok = false; }
     if (!ok) { const n = canvas.cloneNode(false); canvas.replaceWith(n); canvas = n; ctx = n.getContext('2d', { alpha: false }); if (Render.onCanvas) Render.onCanvas(n); }
     W = 0;
   }
-  function setLevel(n) { level = n; release(); W = 0; slow = 0; }
-  function setQuality(q) { auto = q === 'auto' || !NAMES.includes(q); setLevel(auto ? 2 : NAMES.indexOf(q)); }
-  // three seconds of slow frames lower the quality by one step; it never goes up by itself, so it cannot swing
-  function watch(gap) { if (gap <= 0 || gap > 250) return; stats.gap += (gap - stats.gap) * 0.05; if (!auto || level === 0) return; slow = Math.max(0, slow + (gap > 21 ? gap : -gap * 1.5)); if (slow > 3000) setLevel(level - 1); }
+  function setLevel(n) { if (n !== level || W) release(); level = n; W = 0; }
+  function setQuality(q) { auto = q === 'auto' || !NAMES.includes(q); judge.start(auto ? remembered() : 2); setLevel(auto ? judge.level : NAMES.indexOf(q)); }
+  // The automatic quality. It looks at 31 frames at a time (the middle one counts, so a single hitch does not) after it let 20 pass: at 25 pictures a second it has found its place after four seconds.
+  // Too slow: one step down. If even the lowest is hardly faster than the highest was, the screen itself is slow (30 pictures a second), so it goes back to high once and stays there.
+  // Later only three slow looks in a row lower it, and it never goes up again while the game is open: it cannot swing.
+  function Judge(slow = 21) {
+    const J = { level: 2, fixed: false, start(n) { J.level = n; J.fixed = false; at = {}; bad = seen = 0; J.rest(); }, rest() { skip = 20; list.length = 0; }, push }; let list = [], at = {}, skip = 20, bad = 0, seen = 0;
+    function push(gap) {                        // true: the level has changed
+      if (J.fixed || gap <= 0 || gap > 250) return false; if (skip > 0) { skip--; return false; } list.push(gap); if (list.length < 31) return false;
+      const mid = list.sort((a, b) => a - b)[15], was = J.level; list = []; at[was] = mid; seen++; if (mid <= slow) { bad = 0; return false; }
+      if (was === 0) { if (at[2] && seen < 8 && mid > at[2] * 0.93) { J.level = 2; J.fixed = true; J.rest(); return true; } J.fixed = true; return false; }
+      if (seen > 4 && ++bad < 3) return false; bad = 0; J.level--; J.rest(); return true;
+    }
+    return J;
+  }
+  const judge = Judge(), KEY = 'hillCourier.quality', DAY = 864e5;
+  // the next visit begins where this one ended; after a week it tries one step more
+  function remembered() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.level >= 0 && s.level < 2) return Date.now() - s.at > 7 * DAY ? s.level + 1 : s.level; } catch (e) { /* no storage */ } return 2; }
+  function watch(gap) { if (gap <= 0 || gap > 250) return; stats.gap += (gap - stats.gap) * 0.05; if (!auto || !judge.push(gap)) return; setLevel(judge.level); try { localStorage.setItem(KEY, JSON.stringify({ level: level, at: Date.now() })); } catch (e) { /* no storage */ } }
 
   // ---------- the machine of the run in the drawing's words ----------
-  const M = { lean: 0, up: 0, night: 0 };
+  const M = { lean: 0, up: 0, night: 0 };      // night: how dark it is now, 0 to 1
   function machine(run, alpha) {
     const b = run.car.body, g = run.geometry, p = Things.lerp(b, alpha), c = Math.cos(p[2]), s = Math.sin(p[2]), X = p[0] - (c * g.com.x - s * g.com.y), Y = p[1] - (s * g.com.x + c * g.com.y);
     return { x: p[0], y: p[1], a: p[2], ox: X, oy: Y, vx: b.vx, vy: b.vy, g, gas: run.car.throttle ? Math.abs(run.car.throttle) : 0, grounded: run.car.grounded !== false, airTime: run.car.airTime || 0,
@@ -60,38 +80,41 @@ const Render = (() => {
 
   // view: { w, h (CSS px; the canvas's own size if left out), top, bottom (px covered by the HUD), dt (s), time (s, for a still picture), calm: true (no nod), ghost: { x, y, a, build } }
   const artOf = (tr) => (tr.weather === 'night' ? nightArt : (a) => a)(regionArt(tr.region));
+  const gale = (x) => { let g = 0; for (const l of layers) if (l.gale) g += l.gale(x); return g; };
   function frame(run, alpha = 1, view = {}) {
     const now = performance.now(), gap = last ? now - last : 16; last = now; if (view.dt === undefined) watch(gap);
     const dt = view.dt !== undefined ? view.dt : Math.min(0.05, gap / 1000), t = view.time !== undefined ? view.time : now / 1000;
     if (!view.w && (innerWidth !== screenW || innerHeight !== screenH)) W = 0;
     if (!W || (view.w && view.w !== W) || (view.h && view.h !== H)) resize(view.w, view.h);
-    if (run.track !== track || artOf(run.track) !== art) { track = run.track; art = artOf(track); Ground.reset(track, art); Camera.reset(); }
-    if (run !== seenRun) { seenRun = run; Camera.reset(); M.lean = M.up = 0; }
+    if (run.track !== track || artOf(run.track) !== art) { track = run.track; art = artOf(track); Ground.reset(track, art); each('reset', track, art); Camera.reset(); }
+    if (run !== seenRun) { seenRun = run; Camera.reset(); M.lean = M.up = 0; M.night = -1; }
     Sprites.stamp++;
-    const m = machine(run, alpha); Effects.update(run, m, dt, level); Dangers.update(run, m, dt);
+    const m = machine(run, alpha); Effects.update(run, m, dt, level); Dangers.update(run, m, dt); each('update', run, m, dt, t);
     const cam = Camera.update(m, track, { w: W, h: H, top: view.top === undefined ? 40 : view.top, bottom: view.bottom || 0 }, dt), k = cam.k; Sprites.ppm = cam.base * D; Sky.reset(art, W, H, D);
-    const V = { x0: cam.x - W / 2 / k, x1: cam.x + W / 2 / k, y0: cam.y - H / 2 / k, y1: cam.y + H / 2 / k }, o = { t, dt, alpha, quality: level, art, alive: !!view.alive, wind: 1 + Math.sin(t * 0.37) * 0.5 };
+    const kk0 = k * D, V = { x0: cam.x - W / 2 / k, x1: cam.x + W / 2 / k, y0: cam.y - H / 2 / k, y1: cam.y + H / 2 / k }, o = { t, dt, alpha, quality: level, art, alive: !!view.alive, calm: !!view.calm, wind: 1 + Math.sin(t * 0.37) * 0.5, gale, m, run, W, H, D, px: kk0, night: Math.max(0, M.night), solid: (c) => !run.terrain || run.terrain.solid[track.chains.indexOf(c.src)] !== false };
 
     Ground.see(V); ahead(run, m, V.x1);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; Sprites.upload(ctx);
     ctx.setTransform(D, 0, 0, D, 0, 0); Sky.draw(ctx, cam.x, cam.y, cam.base, t, H / 2 + (cam.y - Ground.floor(V)) * k); if (!level) ctx.imageSmoothingEnabled = false;      // a slow phone: the pictures are copied without a filter, a third to a half cheaper
-    const kk = k * D; ctx.setTransform(kk, 0, 0, -kk, (W / 2 - cam.x * k) * D, (H / 2 + (cam.y + (view.calm ? 0 : cam.nod)) * k) * D);
-    Ground.drawBack(ctx, V, o); if (art.mist && level) mist(V, t, kk); Things.back(ctx, run, V, o); Ground.drawLife(ctx, V, o, m.x); Ground.drawRoad(ctx, V, o); Things.solid(ctx, run, V, o); Dangers.draw(ctx, run, V, o);
-    if (view.ghost) ghost(view.ghost, t);
+    const kk = k * D, px = (v) => (cam.zoom === 1 ? Math.round(v) : v); ctx.setTransform(kk, 0, 0, -kk, px((W / 2 - cam.x * k) * D), px((H / 2 + (cam.y + (view.calm ? 0 : cam.nod)) * k) * D));
+    const still = (on) => { Sprites.copy = on; ctx.imageSmoothingEnabled = !on || (level > 0 && cam.zoom < 0.66); }; still(true); each('far', ctx, V, o);      // between the calm view and a wide one the pictures are copied without a filter: at two device pixels nobody sees it, and it costs a seventh
+    Ground.drawBack(ctx, V, o); if (art.mist && level) mist(V, t, kk); Things.back(ctx, run, V, o); each('back', ctx, V, o); Ground.drawLife(ctx, V, o, m.x); Ground.drawRoad(ctx, V, o); each('road', ctx, V, o); Things.solid(ctx, run, V, o); Dangers.draw(ctx, run, V, o);
+    still(false); if (view.ghost) ghost(view.ghost, t);
     lost(run, alpha, t, V); Effects.draw(ctx, true);
-    ctx.imageSmoothingEnabled = true; drawMachine(run, m, alpha, t, dt); ctx.imageSmoothingEnabled = level > 0;
-    Things.winch(ctx, run, m); Ground.drawFront(ctx, V, o, m.x); Dangers.front(ctx, run, V, o); Effects.draw(ctx, false);
+    drawMachine(run, m, alpha, t, dt);
+    Things.winch(ctx, run, m); still(true); Ground.drawFront(ctx, V, o, m.x); still(false); each('front', ctx, V, o); Dangers.front(ctx, run, V, o); Effects.draw(ctx, false);
 
-    ctx.setTransform(D, 0, 0, D, 0, 0);
-    const dark = Math.max(run.dark ? 0.86 : 0, track.weather === 'night' ? 0.55 : art.light < 0.6 ? 0.42 : 0); M.night += (dark - M.night) * Math.min(1, dt * 3); if (M.night > 0.03) darkness(run, m, cam, k);
-    Effects.air(ctx, art, W, H, t, cam.x, cam.base); Effects.speedLines(ctx, W, H, t, Math.hypot(m.vx, m.vy), dt);
+    const world = ctx.getTransform(); ctx.setTransform(D, 0, 0, D, 0, 0);
+    const dark = Math.max(run.dark ? 0.66 : 0, track.weather === 'night' && !art.dark ? 0.55 : 0, ...layers.map((l) => (l.dim ? l.dim(run) : 0))); M.night = M.night < 0 ? dark : M.night + (dark - M.night) * Math.min(1, dt * 3); if (M.night > 0.03) darkness(run, m, cam, k, t);
+    if (layers.length) { ctx.setTransform(world); o.night = M.night; still(true); each('shine', ctx, V, o); still(false); ctx.setTransform(D, 0, 0, D, 0, 0); each('over', ctx, W, H, o, cam); }
+    if (!layers.some((l) => l.dry && l.dry(run))) Effects.air(ctx, art, W, H, t, cam.x, cam.base, gale(cam.x)); Effects.speedLines(ctx, W, H, t, Math.hypot(m.vx, m.vy), dt);
     stats.frames++; stats.work += (performance.now() - now - stats.work) * 0.05;
     return cam;
   }
 
   // ---------- pictures made before they are needed ----------
   // Painting a picture takes some milliseconds: what a drive will need is painted at its start or a little in every frame, never when it comes into the picture.
-  let queue = [], queued = {}, scrap = null;
+  let queue = [], queued = {}, scrap = null; const AHEAD = 32;      // m of road right of the picture
   function plan(run, m) {
     const c = scrap || (scrap = Sprites.make(4, 4).getContext('2d', { willReadFrequently: true })), g = run.geometry, b = run.build, art = Ground.art, list = [], base = { t: 1, energy: 1, wheels: m.wheels, gear: run.gear };
     const on = (fn) => list.push(() => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(0, 0, 4, 4); c.clip(); fn(); c.restore(); });
@@ -101,15 +124,15 @@ const Render = (() => {
     for (const k of run.cargo) for (const hp of [0.7, 0.2]) on(() => CargoArt.draw(c, { kind: k.kind, x: 0, y: 0, a: 0, shape: k.shape, hp, data: k.data || {} }, { t: 1, fear: 0 }));
     on(() => Effects.prepare()); if (art.mist) on(bank); on(() => Blocks.behind(c, { x0: -1e9, x1: 1e9 }, track, art, 0)); on(() => { for (const k of ['coin', 'can', 'parcel']) ThingsArt.floating(c, k, 0, 0, 0); });
     for (const k of art.life || []) for (const n of [0, 1]) for (const v of [0, 1, 2]) on(() => PlantsArt.critter(c, k, 0, 0, 0, n, v));
-    for (const fn of Things.prepare(c, run, art)) on(fn); if (track.event) on(() => Dangers.prepare(c, track));
+    for (const fn of Things.prepare(c, run, art)) on(fn); for (const l of layers) if (l.plan) for (const fn of l.plan(c, run, art)) on(fn); if (track.event) on(() => Dangers.prepare(c, track));
     return list;
   }
   function ahead(run, m, x1) {
-    if (queued.build !== run.build || queued.track !== track || queued.ppm !== Sprites.ppm) { queued = { build: run.build, track, ppm: Sprites.ppm }; queue = plan(run, m); Ground.cold(); Ground.warm(x1, 45, true); return; }
-    if (Ground.warm(x1, 45)) return; const f = queue.shift(); if (f) f();
+    if (queued.build !== run.build || queued.track !== track || queued.ppm !== Sprites.ppm) { queued = { build: run.build, track, ppm: Sprites.ppm }; queue = plan(run, m); Ground.cold(); Ground.warm(x1, AHEAD, true); return; }
+    if (Ground.warm(x1, AHEAD)) return; const f = queue.shift(); if (f) f();
   }
   // everything at once, behind a screen that still covers the road
-  function prepare(run) { frame(run, 1, { dt: 0 }); Ground.warm(track.startX, 1e9, true); for (const f of queue) f(); queue = []; frame(run, 1, { dt: 0 }); last = 0; }
+  function prepare(run) { frame(run, 1, { dt: 0 }); for (const f of queue) f(); queue = []; Ground.warm(track.startX, 1e9, true); frame(run, 1, { dt: 0 }); last = 0; }
 
   // Banks of fog that drift over the verge. They keep their size on the screen, whatever the zoom: so they are copied pixel by pixel, seven times cheaper than a scaled picture.
   const bank = () => Sprites.get('mist' + art.mist, [-3.6, -0.75, 3.6, 0.95], (c) => { for (const b of [[-1.7, 0, 1.7, 0.5], [0.4, 0.12, 2.1, 0.62], [2.0, -0.05, 1.4, 0.42]]) { c.save(); c.translate(b[0], b[1]); c.scale(b[2], b[3]); const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, Ink.alpha(art.mist, 0.55)); g.addColorStop(0.55, Ink.alpha(art.mist, 0.28)); g.addColorStop(1, Ink.alpha(art.mist, 0)); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore(); } });
@@ -125,32 +148,32 @@ const Render = (() => {
   function drawMachine(run, m, alpha, t, dt) {
     const E = Effects.state, mood = moodOf(run, m, E), acc = m.grounded ? 0 : Math.max(-1, Math.min(1, -m.vy / 7)), k = Math.min(1, dt * 8);
     M.lean += ((m.grounded ? Math.max(-0.7, Math.min(1, m.a * 1.4 + m.gas * 0.15)) : -m.a * 0.4) - M.lean) * k; M.up += (Math.max(0, acc) * 1.2 - M.up) * k;
-    const pose = { wheels: m.wheels, t, gas: m.gas, speed: m.vx, heat: run.heat, energy: run.energy, mood, lean: Math.max(-1, Math.min(1, M.lean)), up: M.up, cheer: run.over === 'delivered' || (mood === 'joy' && m.airTime > 0.3), mud: E.mud, wear: Math.min(1, E.wear), dirt: E.dirt, gear: run.gear, boost: E.boost, still: run.energy <= 0 || run.over === 'failed',
+    const pose = { wheels: m.wheels, t, gas: m.gas, speed: m.vx, heat: run.heat, energy: run.energy, mood, lean: Math.max(-1, Math.min(1, M.lean)), up: M.up, cheer: run.over === 'delivered' || (mood === 'joy' && m.airTime > 0.3), mud: E.mud, wear: Math.min(1, E.wear), dirt: E.dirt, gear: run.gear, boost: E.boost, still: run.energy <= 0 || run.over === 'failed', gale: gale(m.x), bowl: E.airless,
       springOut: run.gadget && run.gadget.type === 'spring' ? Math.max(0, 1 - (run.gadget.ready || 0) * 4) : 0 };
     // a soft shadow on the road keeps the machine on the ground
     const gy = Track.heightAt(run.track, m.x), up = Math.max(0, m.y - gy), sh = Math.max(0, 0.3 - up * 0.035);
-    if (sh > 0.02 && !run.bridges.some((b) => b.type !== 'falling' && m.x > b.def.x0 && m.x < b.def.x1)) { ctx.save(); ctx.translate(m.x, gy - 0.05); ctx.rotate(Track.slopeAt(run.track, m.x)); Ink.oval(ctx, 0, 0, (m.g.x1 - m.g.x0) * 0.52, 0.1); ctx.fillStyle = 'rgba(35,15,50,' + sh + ')'; ctx.fill(); ctx.restore(); }
+    if (sh > 0.02 && !run.track.zones.some((z) => (z.type === 'pit' || z.type === 'lava') && m.x > z.x0 && m.x < z.x1) && !run.bridges.some((b) => b.type !== 'falling' && m.x > b.def.x0 && m.x < b.def.x1)) { ctx.save(); ctx.translate(m.x, gy - 0.05); ctx.rotate(Track.slopeAt(run.track, m.x)); Ink.oval(ctx, 0, 0, (m.g.x1 - m.g.x0) * 0.52, 0.1); ctx.fillStyle = 'rgba(35,15,50,' + sh + ')'; ctx.fill(); ctx.restore(); }
     // ice shows the machine once more, upside down and pale
     if (sh > 0.05 && Track.matAt(run.track, m.x) === 'ice' && level) { ctx.save(); ctx.translate(m.x, gy); ctx.rotate(Track.slopeAt(run.track, m.x)); ctx.beginPath(); ctx.rect(-4, -0.37, 8, 0.34); ctx.clip(); ctx.globalAlpha = 0.42; Ink.oval(ctx, 0, -0.34 - up * 0.1, (m.g.x1 - m.g.x0) * 0.42, 0.24); ctx.fillStyle = CarArt.paintOf(run.build); ctx.fill(); for (const w of m.wheels.slice(0, 2)) { Ink.oval(ctx, w.x, -0.1, w.r * 0.8, 0.2); ctx.fillStyle = '#41679a'; ctx.fill(); } ctx.restore(); }
     const local = () => { ctx.save(); ctx.translate(m.ox, m.oy); ctx.rotate(m.a); };
     local(); CarArt.back(ctx, run.build, m.g, pose); ctx.restore();
     const fear = run.over ? 0 : Math.min(1, (m.airTime > 0.25 ? 0.6 : 0) + Math.abs(m.vx) / 26 + (E.ouch > 0 ? 0.4 : 0));
-    for (const c of run.cargo) if (!c.lost) CargoArt.draw(ctx, cargoOf(c, alpha), { t, fear });
+    for (const c of run.cargo) if (!c.lost && !layers.some((l) => l.hides && l.hides(c))) CargoArt.draw(ctx, cargoOf(c, alpha), { t, fear });
     local(); CarArt.front(ctx, run.build, m.g, pose); ctx.restore();
   }
   function ghost(gh, t) { const g = Build.geometry(gh.build); ctx.save(); ctx.globalAlpha = 0.34; ctx.translate(gh.x, gh.y); ctx.rotate(gh.a || 0); ctx.translate(-g.com.x, -g.com.y); CarArt.draw(ctx, gh.build, g, { t, still: true, mood: 'happy' }); ctx.restore(); ctx.globalAlpha = 1; }
 
-  // night and caves: a small dark picture with holes of light, laid over everything
-  function darkness(run, m, cam, k) {
-    const q = 5, w = Math.ceil(W / q), h = Math.ceil(H / q); if (!night) night = document.createElement('canvas'); if (night.width !== w || night.height !== h) { night.width = w; night.height = h; }
-    const n = night.getContext('2d'), S = (p) => [((p[0] - cam.x) * k + W / 2) / q, (H / 2 - (p[1] - cam.y) * k) / q], u = k / q; n.setTransform(1, 0, 0, 1, 0, 0); n.globalCompositeOperation = 'copy'; n.fillStyle = 'rgba(16,9,44,' + M.night + ')'; n.fillRect(0, 0, w, h); n.globalCompositeOperation = 'destination-out';
-    const hole = (p, r, a) => { const c = S(p), g = n.createRadialGradient(c[0], c[1], 0, c[0], c[1], r * u); g.addColorStop(0, 'rgba(0,0,0,' + a + ')'); g.addColorStop(0.5, 'rgba(0,0,0,' + a * 0.62 + ')'); g.addColorStop(1, 'rgba(0,0,0,0)'); n.fillStyle = g; n.fillRect(c[0] - r * u, c[1] - r * u, r * u * 2, r * u * 2); };
-    hole([m.x, m.y + 0.2], 3.4, 0.95);
-    if (art.sun.moon && !run.dark) { const p = [art.sun.x * W / q, art.sun.y * H / q], r = art.sun.r * Math.max(Math.min(H, W * 1.05), W * 0.45) / q * 3, g = n.createRadialGradient(p[0], p[1], 0, p[0], p[1], r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.33, 'rgba(0,0,0,.9)'); g.addColorStop(1, 'rgba(0,0,0,0)'); n.fillStyle = g; n.fillRect(p[0] - r, p[1] - r, r * 2, r * 2); }
-    // the lamp: wedges in each other, so that its edge is soft
-    const a = S(m.toWorld(m.g.x1, m.g.top + 0.12)), g = n.createRadialGradient(a[0], a[1], 0, a[0], a[1], 12 * u); g.addColorStop(0, 'rgba(0,0,0,.4)'); g.addColorStop(0.55, 'rgba(0,0,0,.34)'); g.addColorStop(1, 'rgba(0,0,0,0)'); n.fillStyle = g;
-    for (const f of [1, 0.84, 0.68, 0.52, 0.36]) { const e1 = S(m.toWorld(m.g.x1 + 12, m.g.top - 0.5 + 2.5 * f)), e2 = S(m.toWorld(m.g.x1 + 12, m.g.top - 0.5 - 2.6 * f)); n.beginPath(); n.moveTo(a[0], a[1] - 1); n.lineTo(e1[0], e1[1]); n.lineTo(e2[0], e2[1]); n.lineTo(a[0], a[1] + 1); n.fill(); }
-    ctx.imageSmoothingEnabled = true; ctx.drawImage(night, 0, 0, W, H);
+  // Night and caves: the dark lies round the machine in soft steps, a round light and the beam of the lamp together, one outline in the other. Painted on a small canvas, a quarter of the screen each way,
+  // and laid over the picture with the nearest pixel: 2 ms for the processor; the same steps as paths on the screen cost 6 ms, a smooth scale 10 ms.
+  let shade = null;
+  function darkness(run, m, cam, k, t) {
+    const cw = Math.ceil(W * D / 4), ch = Math.ceil(H * D / 4); if (!shade || shade.c.width !== cw || shade.c.height !== ch) { const c = Sprites.make(cw, ch); shade = { c, x: c.getContext('2d', { willReadFrequently: true }) }; }
+    const N = 15, p = shade.x, x = W / 2 + (m.x - cam.x) * k, y = H / 2 - (m.y + 0.25 - cam.y) * k, A = -m.a + 0.02, c = Math.cos(A), s = Math.sin(A), a = M.night, half = 0.3 * k;
+    const hole = (f) => { const r = k * (1.35 + 2.5 * f), L = k * (6.2 + 5.4 * f), v = 0.07 + 0.13 * f, w = half + L * v, q = Math.asin(Math.min(1, half / r + v)); p.moveTo(x + Math.cos(A + q) * r, y + Math.sin(A + q) * r); p.arc(x, y, r, A + q, A - q + Math.PI * 2); p.arc(x + c * L, y + s * L, w, A - Math.PI / 2, A + Math.PI / 2); p.closePath(); };
+    p.setTransform(1, 0, 0, 1, 0, 0); p.globalCompositeOperation = 'copy'; p.fillStyle = 'rgba(16,9,44,' + a + ')'; p.fillRect(0, 0, cw, ch); p.setTransform(D / 4, 0, 0, D / 4, 0, 0); p.globalCompositeOperation = 'destination-out';
+    for (let i = N - 1; i >= 0; i--) { p.beginPath(); hole(i / (N - 1)); p.fillStyle = 'rgba(0,0,0,' + (1 - Utils.smooth(i / N) / Utils.smooth((i + 1) / N)) + ')'; p.fill(); }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(shade.c, 0, 0, cw * 4, ch * 4); ctx.restore();
+    if (art.sun.moon && !run.dark) Sky.moon(ctx);
     ctx.save(); ctx.translate(W / 2 - cam.x * k, H / 2 + cam.y * k); ctx.scale(k, -k); ctx.translate(m.ox, m.oy); ctx.rotate(m.a); CarArt.beam(ctx, m.g, Math.min(1, M.night * 0.7)); ctx.restore();
   }
 
@@ -176,5 +199,5 @@ const Render = (() => {
   // the far scenery alone on the main canvas (title, map); x in metres lets it drift
   function backdrop(region, t = 0, x = 0, view = {}) { if (!W || (view.w && view.w !== W) || (view.h && view.h !== H)) resize(view.w, view.h); const a = regionArt(region); last = 0; track = null; Sky.reset(a, W, H, D); ctx.setTransform(D, 0, 0, D, 0, 0); ctx.globalAlpha = 1; Sky.draw(ctx, x, 0, Camera.base(W, H), t); Effects.air(ctx, a, W, H, t, x, 50); }
 
-  return { init, frame, prepare, car, part, cargo, driver, profile, backdrop, setQuality, release, restore, resize, stats, onCanvas: null, get canvas() { return canvas; }, get quality() { return NAMES[level]; } };
+  return { init, frame, prepare, car, part, cargo, driver, profile, backdrop, setQuality, release, restore, resize, stats, add, layers, Judge, onCanvas: null, hold: () => 0, get canvas() { return canvas; }, get quality() { return NAMES[level]; } };
 })();

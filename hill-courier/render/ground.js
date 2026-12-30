@@ -1,15 +1,15 @@
 // The road and what is under it. Every polyline of the track is cut into chunks of about 12 m; a chunk keeps its shapes as Path2D in metres,
 // so a frame only strokes and fills. Layers: verge behind the road, soil in three tones with stones, the coat of the surface, its details,
 // the lit edge, the outline, blades of grass. Also places the plants beside the road. Used by render/render.js.
-// Blocks: the rock, the roots or the ice over a tunnel, and what one sees inside and behind it.
+// Blocks: the rock, the roots, the ice or the basalt over a tunnel, what one sees inside and behind it, the wooden decks, the loops, the roofs.
 
 const Ground = (() => {
   const CHUNK = 12, DEPTH = 24;                  // m
   const { LINE } = Ink;
-  let track = null, art = null, chains = [], version = -1, waters = [], pits = [];
+  let hot = [], track = null, art = null, chains = [], version = -1, waters = [], pits = [];
 
   let gen = 0;
-  function reset(t, a) { Sprites.forget('road|'); track = t; art = a; chains = []; version = -1; waters = []; pits = []; }
+  function reset(t, a) { if (a !== art) Sprites.release(); else Sprites.forget('road|'); track = t; art = a; chains = []; version = -1; waters = []; pits = []; }
 
   // the points of a chain where it can be cut: nothing before is farther right, nothing after is farther left
   function cuts(p) {
@@ -33,40 +33,44 @@ const Ground = (() => {
       k.chunks = cut.slice(0, -1).map((from, j) => (old && old[j] === from && old[j + 1] === cut[j + 1] ? k.chunks[j] : null));
       k.x0 = cut.slice(0, -1).map((from) => c.pts[from][0]);
     });
-    waters = track.zones.filter((z) => z.type === 'water').map((z) => ({ z, path: null })); pits = track.zones.filter((z) => z.type === 'pit');
+    waters = track.zones.filter((z) => z.type === 'water').map((z) => ({ z, path: null })); pits = track.zones.filter((z) => z.type === 'pit' || (z.type === 'lava' && Track.heightAt(track, (z.x0 + z.x1) / 2) > z.y1 + 0.3)).map((z) => (z.type === 'pit' ? z : { x0: z.x0, x1: z.x1, y0: z.y0, y1: Math.min(Track.heightAt(track, z.x0), Track.heightAt(track, z.x1)) - 2.2 }));      // a pit may have lava at its bottom hot = track.zones.filter((z) => z.type === 'lava' || z.type === 'hot');
   }
 
   const steepMat = { grass: 1, dirt: 1, sand: 1, snow: 1, mud: 1 };
-  const N = Ink.noise;
+  const N = Ink.noise, lookOf = (m) => (art.coat && art.coat[m]) || SURFACE_LOOK[m];      // a region may colour a surface its own way: ash instead of grass
+  // the finer points of one segment of a chain, without its end, and their surface
+  function fine(c, j) {
+    const p = c.pts[j], q = c.pts[j + 1]; if (!p || !q) return []; const l = Math.hypot(q[0] - p[0], q[1] - p[1]), m = c.mat[Math.min(j, c.mat.length - 1)] || 'grass', n = Math.max(1, Math.ceil(l / 0.5)), out = [];
+    const steep = Math.abs(q[1] - p[1]) > Math.abs(q[0] - p[0]) * 2 || q[0] < p[0] - 0.001, mat = steep && steepMat[m] ? (c.kind === 'roof' ? 'rock' : 'bare') : m;
+    for (let s = 0; s < n; s++) out.push([p[0] + (q[0] - p[0]) * s / n, p[1] + (q[1] - p[1]) * s / n, mat]);
+    return out;
+  }
 
   function build(k, i) {
-    const c = k.src, a = k.cut[i], b = k.cut[i + 1], platform = c.kind !== 'ground', closed = platform && !c.open, pts = [], mats = [];
+    const c = k.src, a = k.cut[i], b = k.cut[i + 1], platform = c.kind !== 'ground', roof = c.kind === 'roof', closed = platform && !c.open && !roof, pts = [], mats = []; let r0 = 0, r1 = 0;
     // finer points with the surface of the stretch after each
-    for (let j = a; j < b; j++) {
-      const p = c.pts[j], q = c.pts[j + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]), m = c.mat[Math.min(j, c.mat.length - 1)] || 'grass', n = Math.max(1, Math.ceil(l / 0.5));
-      const steep = Math.abs(q[1] - p[1]) > Math.abs(q[0] - p[0]) * 2 || q[0] < p[0] - 0.001;
-      for (let s = 0; s < n; s++) { pts.push([p[0] + (q[0] - p[0]) * s / n, p[1] + (q[1] - p[1]) * s / n]); mats.push(steep && steepMat[m] ? 'bare' : m); }
-    }
-    pts.push(c.pts[b].slice()); mats.push(mats[mats.length - 1]);
-    // a little of the neighbours, so that no seam shows; far out at the ends of the road
-    const step = (p, q, d) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [p[0] + (q[0] - p[0]) * d / l, p[1] + (q[1] - p[1]) * d / l]; };
-    if (!platform) { const f = i === 0, e = i === k.cut.length - 2; if (f) for (let q = 1; q <= 40; q++) { pts.unshift([c.pts[a][0] - q, c.pts[a][1]]); mats.unshift(mats[0]); } if (e) { const z = pts[pts.length - 1]; for (let q = 1; q <= 40; q++) { pts.push([z[0] + q, z[1]]); mats.push(mats[mats.length - 1]); } } if (!f) { pts.unshift(step(c.pts[a], c.pts[a - 1], 0.12)); mats.unshift(mats[0]); } if (!e) { pts.push(step(c.pts[b], c.pts[b + 1], 0.12)); mats.push(mats[mats.length - 1]); } }
+    for (let j = a; j < b; j++) for (const p of fine(c, j)) { pts.push([p[0], p[1]]); mats.push(p[2]); }
+    pts.push(c.pts[b].slice()); mats.push(mats[mats.length - 1]); r1 = pts.length - 1;
+    // the same first points of the neighbours that they have themselves (one to draw, one more for its normal), so that two pieces meet without a notch; far out at the ends of the road
+    let more = [0, 0];
+    if (!platform) { const f = i === 0, e = i === k.cut.length - 2; if (f) for (let q = 1; q <= 40; q++) { pts.unshift([c.pts[a][0] - q, c.pts[a][1]]); mats.unshift(mats[0]); } if (e) { const z = pts[pts.length - 1]; for (let q = 1; q <= 40; q++) { pts.push([z[0] + q, z[1]]); mats.push(mats[mats.length - 1]); } } if (!f) { const l = [...(a > 1 ? fine(c, a - 2) : []), ...fine(c, a - 1)].slice(-2); for (const p of l.reverse()) { pts.unshift([p[0], p[1]]); mats.unshift(p[2]); } if (l.length > 1) more[0] = 1; r0 = l.length; r1 += l.length; } else { r0 = 40; r1 += 40; } if (!e) { const l = [...fine(c, b), ...fine(c, b + 1)]; mats[mats.length - 1] = l[0][2]; for (const p of l.slice(1, 3)) { pts.push([p[0], p[1]]); mats.push(p[2]); } if (l.length > 2) more[1] = 1; } }
+    // the way into the ground at every point, to the right of the direction: the mean of the two sides, whatever their length
+    const dir = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; }, nor = pts.map((p, j) => { const u = j ? dir(pts[j - 1], p) : null, w = j < pts.length - 1 ? dir(p, pts[j + 1]) : u, x = (u || w)[0] + w[0], y = (u || w)[1] + w[1], l = Math.hypot(x, y) || 1; return [y / l, -x / l]; });
+    if (more[1]) { pts.pop(); mats.pop(); nor.pop(); } if (more[0]) { pts.shift(); mats.shift(); nor.shift(); r0--; r1--; }
     const n = pts.length; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, over = false;
     pts.forEach((p, j) => { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); if (j && p[0] < pts[j - 1][0] - 0.02) over = true; });
-    // the way into the ground at every point: to the right of the direction
-    const nor = pts.map((p, j) => { const q = pts[Math.min(n - 1, j + 1)], o = pts[Math.max(0, j - 1)], l = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1; return [(q[1] - o[1]) / l, -(q[0] - o[0]) / l]; });
-    const ch = { id: ++gen, pts, x0, x1, y0, y1, over, platform, coats: [], items: [], plants: [], life: [], body: new Path2D(), top: new Path2D(), soft: null, ring: platform && c.open };
+    const ch = { id: ++gen, src: c, pts, x0, x1, y0, y1, over, platform, coats: [], items: [], plants: [], life: [], body: new Path2D(), top: new Path2D(), soft: null, closed, roof, ring: !!c.gate, gate: c.gate, deck: !!(platform && c.open && !c.gate && !roof) };
     const line = (path, off, from = 0, to = n - 1, first = true) => { for (let j = from; j <= to; j++) { const o = typeof off === 'function' ? off(j) : off; path[first && j === from ? 'moveTo' : 'lineTo'](pts[j][0] + nor[j][0] * o, pts[j][1] + nor[j][1] * o); } };
 
     if (ch.ring) { line(ch.top, 0); return ch; }                       // a loop: only a band
-    if (closed) { line(ch.body, 0); ch.body.closePath(); } else {
+    if (closed) { line(ch.body, 0); ch.body.closePath(); } else if (roof) { line(ch.body, 0); ch.body.lineTo(pts[n - 1][0], y1 + 18); ch.body.lineTo(pts[0][0], y1 + 18); ch.body.closePath(); } else {
       ch.d1 = pts.map((p) => p[1] - 1.05 - N(p[0] * 0.35, 3) * 0.9); ch.d2 = pts.map((p) => p[1] - 2.9 - N(p[0] * 0.35, 7) * 1.5);      // where the second and the third soil begin
       ch.up = pts.map((p, j) => p[1] + (mats[j] !== 'bare' && Math.abs(nor[j][0]) < 0.72 ? 0.2 + N(p[0] * 0.8, 21) * 0.24 : -0.3));      // the verge behind the road
     }
     // the coat: one band per surface
     for (let j = 0; j < n - 1;) {
       let e = j; while (e < n - 1 && mats[e] === mats[j]) e++;
-      const name = mats[j], look = SURFACE_LOOK[name];
+      const name = mats[j], look = lookOf(name);
       if (look) {
         const band = new Path2D(), low = new Path2D(), edge = new Path2D(), det = new Path2D(), lit = new Path2D(), hair = new Path2D(), wet = new Path2D(), th = (q) => { const x = pts[q][0] * 1.0 + pts[q][1] * 0.6; return look.thick * (0.62 + 0.6 * N(x * 1.9, 5) + (look.kind === 'blades' ? 0.22 * N(x * 7, 9) : 0)); };
         line(band, 0, j, e); for (let q = e; q >= j; q--) { const o = th(q); band.lineTo(pts[q][0] + nor[q][0] * o, pts[q][1] + nor[q][1] * o); low[q === e ? 'moveTo' : 'lineTo'](pts[q][0] + nor[q][0] * o, pts[q][1] + nor[q][1] * o); } band.closePath();
@@ -77,17 +81,15 @@ const Ground = (() => {
       j = e;
     }
     line(ch.top, 0); if (closed) ch.top.closePath();
-    if (!closed) {
-      bury(ch, pts, mats, x0, x1); grow(ch, pts, mats);
-    }
+    if (!platform) { bury(ch, pts, mats, r0 === 40 ? x0 : pts[r0][0], pts.length - r1 > 20 ? x1 : pts[r1][0]); grow(ch, pts, mats, r0, r1); }
     cutTiles(ch, pts, nor, closed);
     return ch;
   }
 
-  // The coat is kept as pictures: pieces of the road at most 3 m wide and high, so that a slope and a wall leave little empty picture; a block of rock or roots by its columns
+  // The coat is kept as pictures: pieces of the road at most 3 m wide and high, so that a slope and a wall leave little empty picture; a block of rock or roots by its columns, a high one (an overhang) in rows as well
   function cutTiles(ch, pts, nor, closed) {
     const n = pts.length, deep = Math.max(0.2, ...ch.coats.map((m) => m.look.thick)) * 1.45 + 0.06; ch.tiles = [];
-    if (closed) { for (let x = ch.x0 - 0.2; x < ch.x1 + 0.2; x += 4) ch.tiles.push([x - 0.02, ch.y0 - 0.2, Math.min(ch.x1 + 0.2, x + 4) + 0.02, ch.y1 + 0.3]); return; }
+    if (closed) { const lo = ch.y0 - 0.2, hi = ch.y1 + 0.3, rows = Math.ceil((hi - lo) / 5), H = (hi - lo) / rows; for (let x = ch.x0 - 0.2; x < ch.x1 + 0.2; x += 4) for (let r = 0; r < rows; r++) ch.tiles.push([x - 0.02, lo + r * H - (r ? 0.02 : 0), Math.min(ch.x1 + 0.2, x + 4) + 0.02, lo + (r + 1) * H + (r < rows - 1 ? 0.02 : 0)]); return; }
     for (let j = 0; j < n - 1;) {
       let a = pts[j][0], b = a, c = pts[j][1], d = c, e = j, steep = false;
       while (e < n - 1) { const p = pts[e + 1], a2 = Math.min(a, p[0]), b2 = Math.max(b, p[0]), c2 = Math.min(c, p[1]), d2 = Math.max(d, p[1]); if (e > j && (b2 - a2 > 3.05 || d2 - c2 > 3.05)) break; a = a2; b = b2; c = c2; d = d2; e++; if (Math.abs(nor[e][0]) > 0.62 || Math.abs(nor[e - 1][0]) > 0.62) steep = true; }
@@ -132,18 +134,19 @@ const Ground = (() => {
   }, 0.8, true);
 
   // plants on the verge: tall ones behind, small ones nearer; none where something of the road stands
-  function grow(ch, pts, mats) {
-    let last = Math.floor(pts[0][0] / 1.55);                                 // that cell belongs to the piece before: else its plant would stand twice
-    const busy = track.things.filter((t) => (/house|mailbox|sign|cow|boulder/.test(t.type) || PlantsArt.PLANTS.includes(t.type)) && t.x > ch.x0 - 5 && t.x < ch.x1 + 5), plat = track.chains.filter((c) => c.kind !== 'ground').map((c) => [Math.min(...c.pts.map((p) => p[0])), Math.max(...c.pts.map((p) => p[0]))]);
-    const tree = (n) => { const k = art.trees[Math.floor(Ink.hash(n * 11) * art.trees.length)]; return k === 'den' && n % 5 ? art.trees[0] : k; };      // a den is a rare sight
-    for (let j = 1; j < pts.length; j++) {
+  const smallOf = (cell, A) => { const h = Ink.hash(cell * 3 + 11); return h < 0.42 ? 'grass' : A.small[Math.floor(Ink.hash(cell * 17) * A.small.length)]; };
+  function grow(ch, pts, mats, r0, r1) {
+    let last = r0 === 40 ? -1e9 : Math.floor(pts[r0][0] / 1.55);                                 // that cell belongs to the piece before: else its plant would stand twice
+    const busy = track.things.filter((t) => (/house|mailbox|sign|cow|boulder|skydrop/.test(t.type) || PlantsArt.PLANTS.includes(t.type)) && t.x > ch.x0 - 5 && t.x < ch.x1 + 5), plat = track.chains.filter((c) => c.kind !== 'ground').map((c) => [Math.min(...c.pts.map((p) => p[0])), Math.max(...c.pts.map((p) => p[0]))]);
+    const tree = (n, A) => { const k = A.trees[Math.floor(Ink.hash(n * 11) * A.trees.length)]; return k === 'den' && n % 5 ? A.trees[0] : k; }, caves = art.cave ? track.zones.filter((z) => z.type === 'dark') : [];      // a den is a rare sight
+    for (let j = r0 === 40 ? 1 : r0 + 1; j < (r1 >= pts.length - 2 ? r1 + 1 : pts.length); j++) {
       const p = pts[j], q = pts[j - 1], cell = Math.floor(p[0] / 1.55); if (cell === last || ch.over) continue; last = cell;
       const slope = (p[1] - q[1]) / Math.max(0.01, p[0] - q[0]); if (mats[j] === 'bare' || mats[j] === 'wood' || Math.abs(slope) > 0.75) continue;
-      if (pits.some((z) => p[0] > z.x0 - 1.2 && p[0] < z.x1 + 1.2) || waters.some((w) => p[0] > w.z.x0 && p[0] < w.z.x1) || plat.some((z) => p[0] > z[0] - 0.8 && p[0] < z[1] + 0.8)) continue;
-      const h = Ink.hash(cell * 3 + 11), wood = N(cell * 0.21, 33), near = (d) => busy.some((t) => Math.abs(t.x - p[0]) < (t.type === 'house' || t.type === 'den' ? d + 2.2 : d)), x = p[0] + (Ink.hash(cell + 77) - 0.5) * 0.9, y = p[1] + 0.08, v = Math.floor(Ink.hash(cell * 7) * 3);
-      if (cell % 3 === 0 && h < 0.2 + wood * 0.6 && !near(1.6)) ch.plants.push({ tall: true, kind: tree(cell), x, y: y + 0.06, v, k: 0.7 + Ink.hash(cell * 13) * 0.3 });
-      else if (h > 0.8 && art.life && cell % 4 === 1 && !near(2.4) && Math.abs(slope) < 0.25) ch.life.push({ kind: art.life[Math.floor(Ink.hash(cell * 23) * art.life.length)], x, y: y + 0.02, v: Math.floor(Ink.hash(cell * 29) * 6) });
-      else if (h < 0.8 && !near(0.8) && Math.abs(slope) < 0.5) ch.plants.push({ kind: h < 0.42 ? 'grass' : art.small[Math.floor(Ink.hash(cell * 17) * art.small.length)], x, y: y + 0.03, v, k: 0.85 + Ink.hash(cell * 19) * 0.35, a: Math.abs(slope) < 0.06 ? 0 : Math.atan(slope) * 0.8 });
+      if (pits.some((z) => p[0] > z.x0 - 1.2 && p[0] < z.x1 + 1.2) || waters.some((w) => p[0] > w.z.x0 && p[0] < w.z.x1) || plat.some((z) => p[0] > z[0] - 0.8 && p[0] < z[1] + 0.8) || hot.some((z) => p[0] > z.x0 - 1 && p[0] < z.x1 + 1)) continue;
+      const h = Ink.hash(cell * 3 + 11), wood = N(cell * 0.21, 33), near = (d) => busy.some((t) => Math.abs(t.x - p[0]) < (t.type === 'house' || t.type === 'den' || t.type === 'skydrop' ? d + 2.2 : d)), x = p[0] + (Ink.hash(cell + 77) - 0.5) * 0.9, y = p[1] + 0.08, v = Math.floor(Ink.hash(cell * 7) * 3), A = caves.some((z) => p[0] > z.x0 && p[0] < z.x1) ? art.cave : art, same = smallOf(cell, A) === smallOf(cell - 1, A);
+      if (cell % 3 === 0 && h < 0.2 + wood * 0.6 && !near(1.6)) ch.plants.push({ tall: true, kind: tree(cell, A), x, y: y + 0.06, v, k: [0.72, 0.86, 1][v] });
+      else if (h > 0.8 && A.life && cell % 4 === 1 && !near(2.4) && Math.abs(slope) < 0.25) ch.life.push({ kind: A.life[Math.floor(Ink.hash(cell * 23) * A.life.length)], x, y: y + 0.02, v: Math.floor(Ink.hash(cell * 29) * 6) });
+      else if (h < 0.8 && !near(0.8) && Math.abs(slope) < 0.5 && !((art.bare || A !== art) && (h < 0.42 || same))) ch.plants.push({ kind: same ? 'grass' : smallOf(cell, A), x, y: y + 0.03, v, k: [0.86, 1, 1.14][v], a: Math.abs(slope) < 0.06 ? 0 : Math.atan(slope) * 0.8 });
     }
   }
 
@@ -158,14 +161,19 @@ const Ground = (() => {
     }
   }
 
-  // Paints the road before it comes into the picture: up to `more` metres right of x1. One piece a call (returns true while it did something), or all of them.
+  // Paints the road before it comes into the picture: up to `more` metres right of x1. One piece a call (returns true while it did something), or all of them, as far as
+  // the memory allows (the rest follows during the drive); what lies far behind is given back
+  let turn = 0;
   function warm(x1, more, all) {
-    sync(); let did = false;
+    sync(); let did = false; const full = Sprites.pixels > Sprites.room * 0.72;
+    if (full) for (const k of chains) for (const c of k.chunks) if (c && c.warm && c.x1 < x1 - 48) { c.warm = 0; Sprites.forget('road|' + c.id + '|'); }
+    if (full && all && more > 100) return false;
+    if (full && !all && ++turn % 24 === 0) for (const k of chains) for (const c of k.chunks) if (c && c.grown && c.x1 > x1 && c.x0 < x1 + more) { for (const p of c.plants) if (p.x > x1 - 2 && p.x < x1 + more) PlantsArt.plant(p.kind, art, p.v, p.k); for (let j = 0; j < (c.warm || 0); j++) if (c.tiles[j][2] > x1 && c.tiles[j][0] < x1 + (c.closed ? Math.min(more, 14) : more)) picture(c, j, quality); }      // what is painted ahead is still wanted: not the first to go
     for (const k of chains) for (let i = 0; i < k.chunks.length; i++) {
       if (k.x0 ? k.x0[i] > x1 + more : k.src.pts[0][0] > x1 + more) break; const c = k.chunks[i];
-      if (!c || !c.grown) { const n = c || (k.chunks[i] = build(k, i)); n.grown = true; for (const p of n.plants) PlantsArt.plant(p.kind, art, p.v); for (const p of n.items) if (p.bury) PlantsArt.bury(p.bury, art); else pebble(p.v); did = true; if (!all) return true; }
+      if (!c || !c.grown) { const n = c || (k.chunks[i] = build(k, i)); n.grown = true; for (const p of n.plants) PlantsArt.plant(p.kind, art, p.v, p.k); for (const p of n.items) if (p.bury) PlantsArt.bury(p.bury, art); else pebble(p.v); did = true; if (!all) return true; }
       const ch = k.chunks[i]; if (!ch.tiles || ch.x1 < x1 - 40) continue;
-      for (let j = ch.warm || 0; j < ch.tiles.length; j++) { ch.warm = j + 1; picture(ch, j, quality); did = true; if (!all) return true; }
+      for (let j = ch.warm || 0; j < ch.tiles.length; j++) { if (ch.closed && ch.tiles[j][0] > x1 + Math.min(more, 14)) break; ch.warm = j + 1; picture(ch, j, quality); did = true; if (!all) return true; if (more > 100 && Sprites.pixels > Sprites.room * 0.72) return true; }
     }
     return did;
   }
@@ -173,28 +181,30 @@ const Ground = (() => {
   // the lowest point of the road in the picture: below it nothing far away is seen
   function floor(v) { let y = 1e9; for (const c of v.chunks) if (!c.platform) y = Math.min(y, c.y0); return y - 0.4; }
 
-  // o: { t, quality 0..2, wind }
+  // o: { t, quality 0..2, wind (a breath, 0.5 to 1.5), gale(x): the storm at a place, -1 to 1 (render/weather.js) }
   function drawBack(ctx, v, o) {
-    const list = v.chunks, q = o.quality;
+    const list = v.chunks, q = o.quality, gale = o.gale || (() => 0);
     const lip = Ink.mix(art.lip, art.haze, 0.2), T = o.t;
     for (const z of pits) { if (z.x1 < v.x0 || z.x0 > v.x1) continue; const y = z.y1 + 1.15; ctx.beginPath(); ctx.moveTo(z.x0 - 0.5, z.y0 - 4); ctx.lineTo(z.x0 - 0.5, y); for (let x = z.x0; x < z.x1; x += 0.9) ctx.lineTo(x, y - Math.sin((x - z.x0) / (z.x1 - z.x0) * Math.PI) * 1.1 - N(x * 1.3, 2) * 0.8); ctx.lineTo(z.x1 + 0.5, y); ctx.lineTo(z.x1 + 0.5, z.y0 - 4); ctx.closePath(); ctx.fillStyle = Ink.mix(art.soil[1], art.haze, 0.42); ctx.fill(); Ink.stroke(ctx, Ink.mix(art.lip, art.haze, 0.45), 0.16); }
-    for (const c of list) for (const p of c.plants) if (p.tall && p.x > v.x0 - 2.5 && p.x < v.x1 + 2.5) Sprites.breathe(ctx, PlantsArt.plant(p.kind, art, p.v), p.x, p.y, p.k, q ? Math.sin(T * 1.1 + p.x * 0.7) * 0.014 * o.wind : 0);
+    for (const c of list) for (const p of c.plants) if (p.tall && p.x > v.x0 - 2.5 && p.x < v.x1 + 2.5) if (q && Math.abs(gale(p.x)) > 0.12) Sprites.at(ctx, PlantsArt.plant(p.kind, art, p.v, p.k), p.x, p.y, 0, p.k, -gale(p.x) * (0.1 + 0.025 * Math.sin(T * 7 + p.x))); else Sprites.breathe(ctx, PlantsArt.plant(p.kind, art, p.v, p.k), p.x, p.y, p.k, q ? Math.sin(T * 1.1 + p.x * 0.7) * 0.014 * o.wind : 0);
     const E = land(list); if (E.length) { ctx.beginPath(); for (const c of E) for (let j = 0; j < c.pts.length; j++) ctx.lineTo(c.pts[j][0], c.up[j]); for (let i = E.length - 1; i >= 0; i--) for (let c = E[i], j = c.pts.length - 1; j >= 0; j--) ctx.lineTo(c.pts[j][0], c.pts[j][1] - 0.4); ctx.closePath(); ctx.fillStyle = lip; ctx.fill(); }
-    Blocks.behind(ctx, v, track, art, T);
-    for (const c of list) for (const p of c.plants) if (!p.tall && p.x > v.x0 - 1.5 && p.x < v.x1 + 1.5 && (q || p.kind !== 'grass')) { const pic = PlantsArt.plant(p.kind, art, p.v), w = q ? Math.sin(T * 1.7 + p.x * 1.3) * o.wind : 0; if (p.kind === 'bush') Sprites.breathe(ctx, pic, p.x, p.y, p.k, w * 0.02); else Sprites.at(ctx, pic, p.x, p.y, p.a, p.k, p.kind === 'grass' || p.kind === 'flowers' ? w * 0.1 : 0); }
+    Blocks.legs(ctx, v, track, art); Blocks.behind(ctx, v, track, art, T); Blocks.posts(ctx, v, track);
+    for (const c of list) for (const p of c.plants) if (!p.tall && p.x > v.x0 - 1.5 && p.x < v.x1 + 1.5 && (q || p.kind !== 'grass')) { const pic = PlantsArt.plant(p.kind, art, p.v, p.k), w = q ? Math.sin(T * 1.7 + p.x * 1.3) * o.wind : 0, g = q && soft[p.kind] ? gale(p.x) : 0; if (Math.abs(g) > 0.08) Sprites.at(ctx, pic, p.x, p.y, p.a, p.k, -g * (0.85 + 0.16 * Math.sin(T * 13 + p.x * 3))); else if (p.kind === 'bush') Sprites.breathe(ctx, pic, p.x, p.y, p.k, w * 0.02); else Sprites.at(ctx, pic, p.x, p.y, p.a, p.k, p.kind === 'grass' || p.kind === 'flowers' ? w * 0.1 : 0); }
   }
   // the small ones who live here: they stand on the verge and mind the machine
-  function drawLife(ctx, v, o, carX) { if (!o.quality) return; for (const c of v.chunks) for (const p of c.life) if (p.x > v.x0 - 1 && p.x < v.x1 + 1) PlantsArt.critter(ctx, p.kind, p.x, p.y, o.t, Utils.clamp((6.5 - Math.abs(p.x - carX)) / 3.5, 0, 1), p.v); }
+  function drawLife(ctx, v, o, carX) { if (!o.quality) return; for (const c of v.chunks) for (const p of c.life) if (p.x > v.x0 - 1 && p.x < v.x1 + 1) PlantsArt.critter(ctx, p.kind, p.x, p.y, o.t, Utils.clamp((6.5 - Math.abs(p.x - carX)) / 3.5, 0, 1), p.v, o.gale ? o.gale(p.x) : 0.2); }
+  const soft = { grass: 1, flowers: 1, heather: 1, fern: 1 };
   const land = (list) => list.filter((c) => !c.platform);
   function coat(ctx, c, q) {
-    ctx.lineCap = 'butt'; ctx.lineJoin = 'round'; if (c.platform) Blocks.body(ctx, c, art);
+    ctx.lineCap = 'butt'; ctx.lineJoin = 'round'; if (c.closed) Blocks.body(ctx, c, art); if (c.deck) Blocks.boards(ctx, c);
     for (const m of c.coats) {
-      if (c.platform && m.name === 'rock' && art.block === 'roots') continue;
+      if (c.closed && m.name === 'rock' && (art.block === 'roots' || art.block === 'ice')) continue;
       ctx.fillStyle = m.look.top; ctx.fill(m.band); ctx.strokeStyle = m.look.deep; ctx.lineWidth = 0.05; ctx.stroke(m.low);
       if (m.look.kind === 'wet') { ctx.save(); ctx.clip(m.band); ctx.lineCap = 'square'; ctx.strokeStyle = Ink.dark(m.look.deep, 0.1); ctx.lineWidth = 0.62; ctx.globalAlpha = 0.55; ctx.stroke(m.low); ctx.globalAlpha = 0.45; ctx.strokeStyle = Ink.mix('#c9a58c', art.haze, 0.55); ctx.lineWidth = 0.34; ctx.stroke(m.edge); ctx.globalAlpha = 0.75; ctx.fillStyle = Ink.mix('#ffffff', art.haze, 0.4); ctx.fill(m.wet); ctx.restore(); }
       if (q) { ctx.lineWidth = 0.04; ctx.lineCap = 'round'; ctx.strokeStyle = m.look.deep; ctx.stroke(m.det); ctx.strokeStyle = m.look.edge; ctx.stroke(m.lit); ctx.lineCap = 'butt'; }
       ctx.strokeStyle = m.look.edge; ctx.lineWidth = 0.075; ctx.stroke(m.edge);
     }
+    if (c.closed && art.block === 'ice') { ctx.strokeStyle = '#e9fbff'; ctx.lineWidth = 0.2; ctx.stroke(c.top); }
     if (c.coats.length !== 1 || c.coats[0].look.kind !== 'blades') { ctx.strokeStyle = LINE; ctx.lineWidth = 0.055; ctx.stroke(c.top); } else { ctx.strokeStyle = Ink.dark(c.coats[0].look.deep, 0.45); ctx.lineWidth = 0.05; ctx.stroke(c.top); }
     for (const m of c.coats) { if (m.look.kind === 'blades' || m.look.kind === 'wet') { ctx.fillStyle = m.look.top; ctx.fill(m.hair); if (m.look.kind === 'wet') { ctx.strokeStyle = m.look.edge; ctx.lineWidth = 0.03; ctx.stroke(m.hair); } } if (m.goo) { ctx.fillStyle = 'rgba(206,92,228,.62)'; ctx.fill(m.goo); } }
   }
@@ -212,7 +222,7 @@ const Ground = (() => {
       if (over) ctx.restore();
     }
     for (const c of v.chunks) {
-      if (c.ring) { ctx.lineCap = 'butt'; ctx.lineWidth = 0.34; ctx.strokeStyle = LINE; ctx.stroke(c.top); ctx.lineWidth = 0.22; ctx.strokeStyle = SURFACE_LOOK.metal.top; ctx.stroke(c.top); ctx.lineWidth = 0.06; ctx.strokeStyle = SURFACE_LOOK.metal.edge; ctx.stroke(c.top); continue; }
+      if (c.ring) { Blocks.loop(ctx, c, o); continue; } if (c.roof) { ctx.fillStyle = Blocks.dark(art); ctx.fill(c.body); }
       for (const p of c.items) if (p.y > v.y0 - 0.5 && p.x > v.x0 - 0.5 && p.x < v.x1 + 0.5) Sprites.at(ctx, p.bury ? PlantsArt.bury(p.bury, art) : pebble(p.v), p.x, p.y, p.a, p.k);
       for (let i = 0; i < c.tiles.length; i++) { const t = c.tiles[i]; if (t[2] < v.x0 || t[0] > v.x1 || t[3] < v.y0 || t[1] > v.y1) continue; tile(ctx, c, i, q); }
     }
@@ -242,7 +252,7 @@ const Ground = (() => {
   return { reset, warm, cold, floor, see(v) { sync(); v.chunks = [...visible(v.x0 - 2, v.x1 + 2, v.y0, v.y1)]; }, drawBack, drawLife, drawRoad, drawFront, get art() { return art; } };
 })();
 
-// The solid blocks one drives under and over. art.block: 'roots' | 'rock' | 'ice'. Drawn into the pictures of Ground, except what is behind.
+// The solid blocks one drives under and over. art.block: 'roots' | 'rock' | 'ice' | 'basalt'. Drawn into the pictures of Ground, except what is behind.
 const Blocks = (() => {
   const { LINE } = Ink, N = Ink.noise;
   function body(ctx, c, art) {
@@ -254,6 +264,8 @@ const Blocks = (() => {
     } else if (art.block === 'ice') {
       for (let i = 0; i < (x1 - x0) / 1.3; i++) { const x = x0 + i * 1.3 + Ink.hash(i) * 0.8; Ink.poly(ctx, [[x, y1], [x + 0.35, y1], [x - 0.5, y0], [x - 0.9, y0]]); ctx.fillStyle = i % 2 ? 'rgba(236,252,255,.5)' : 'rgba(92,158,210,.3)'; ctx.fill(); }
       ctx.fillStyle = 'rgba(70,120,190,.28)'; ctx.fillRect(x0, y0, x1 - x0, 0.5);
+    } else if (art.block === 'basalt') {                                  // six-sided columns side by side
+      for (let i = Math.floor(x0 / 0.55); i * 0.55 < x1; i++) { const x = i * 0.55, h = Ink.hash(i * 7), col = Ink.mix(base, i & 1 ? art.stone[0] : art.soil[2], 0.2 + h * 0.3); ctx.fillStyle = col; ctx.fillRect(x, y0 - 1, 0.56, y1 - y0 + 2); ctx.fillStyle = Ink.light(col, 0.13); ctx.fillRect(x + 0.03, y0 - 1, 0.12, y1 - y0 + 2); ctx.fillStyle = Ink.dark(col, 0.42); ctx.fillRect(x, y0 - 1, 0.035, y1 - y0 + 2); for (let y = y0 + h * 0.9; y < y1; y += 0.8 + h * 0.6) ctx.fillRect(x, y, 0.56, 0.035); }
     } else {
       for (let y = Math.floor(y0 / 0.62) * 0.62, i = Math.round(y / 0.62); y < y1; y += 0.62, i++) { ctx.beginPath(); for (let x = x0 - 0.5; x <= x1 + 0.5; x += 0.7) ctx.lineTo(x, y + N(x * 0.6, i & 15) * 0.2); for (let x = x1 + 0.5; x >= x0 - 0.5; x -= 0.7) ctx.lineTo(x, y + 0.3 + N(x * 0.5, (i + 5) & 15) * 0.2); ctx.fillStyle = Ink.mix(base, i & 1 ? art.stone[0] : art.soil[2], 0.4); ctx.fill(); }
     }
@@ -262,17 +274,43 @@ const Blocks = (() => {
   // the hollow under a block: darker than the day, lighter than the machine's outline; beams, lamps, hanging things
   function behind(ctx, v, track, art, t) {
     for (const c of track.chains) {
-      if (c.kind !== 'platform' || c.open) continue; const p = c.pts; if (p[1][0] > v.x1 + 5 || p[2][0] < v.x0 - 5 || p.length < 7) continue;
+      if (c.kind !== 'platform' || c.open) continue; const p = c.pts;
+      if (c.way !== undefined) {                                         // the block under the high way of a fork is as long as the way: no room behind it, only props every few metres
+        const top = [p[0]]; for (let i = 1; i < p.length && p[i][0] >= top[top.length - 1][0] - 0.01; i++) top.push(p[i]); const a = top[0][0], b = top[top.length - 1][0]; if (a > v.x1 + 2 || b < v.x0 - 2) continue; const n = Math.max(1, Math.round((b - a) / 4.5)); ctx.beginPath();
+        for (let i = 0; i <= n; i++) { const x = a + 0.7 + (b - a - 1.4) * i / n, j = Math.max(1, top.findIndex((q) => q[0] >= x)), y = Math.min(top[j - 1][1], top[j][1]), g = Track.heightAt(track, x); if (y - g > 1.6) { ctx.moveTo(x, y - 0.3); ctx.lineTo(x, g - 0.1); } }
+        const col = art.block === 'ice' ? '#7fb2e0' : '#8a5a3c'; Ink.stroke(ctx, Ink.dark(col, 0.55), 0.26); Ink.stroke(ctx, Ink.mix(col, art.haze, 0.15), 0.16); continue;
+      } if (p[1][0] > v.x1 + 5 || p[2][0] < v.x0 - 5 || p.length < 7) continue;
       const a = p[1][0], b = p[2][0], roof = p[4][1], floor = Track.heightAt(track, (a + b) / 2), h = roof - floor; if (h > 5 || h < 0.3) continue;
       if (art.block === 'roots' && b - a > 5) { const x = (a + b) / 2; Sprites.at(ctx, PlantsArt.plant('stumpHouse', art, Math.round(a) % 3), x, p[1][1] - 0.15, 0, 1); }
-      ctx.beginPath(); ctx.moveTo(a + 0.12, Track.heightAt(track, a) - 0.2); ctx.lineTo(a + 0.12, roof + 0.4); ctx.lineTo(b - 0.12, roof + 0.4); ctx.lineTo(b - 0.12, Track.heightAt(track, b) - 0.2); ctx.closePath(); ctx.fillStyle = Ink.mix(art.soil[1], art.block === 'ice' ? '#2f5f9e' : LINE, 0.42); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(a + 0.12, Track.heightAt(track, a) - 0.2); ctx.lineTo(a + 0.12, roof + 0.4); ctx.lineTo(b - 0.12, roof + 0.4); ctx.lineTo(b - 0.12, Track.heightAt(track, b) - 0.2); ctx.closePath(); ctx.fillStyle = Ink.mix(art.soil[1], art.block === 'ice' ? '#2f5f9e' : LINE, art.block === 'basalt' ? 0.25 : 0.42); ctx.fill();
       const n = Math.max(2, Math.round((b - a) / 3)), w = (b - a - 0.6) / n;
-      if (art.block === 'rock') { ctx.beginPath(); for (let i = 0; i <= n; i++) { const x = a + 0.3 + i * w; ctx.moveTo(x, floor - 0.1); ctx.lineTo(x, roof + 0.2); } Ink.stroke(ctx, Ink.dark('#8a5a3c', 0.55), 0.24); Ink.stroke(ctx, '#8a5a3c', 0.15); }
+      if (art.block === 'rock' || art.block === 'basalt') { ctx.beginPath(); for (let i = 0; i <= n; i++) { const x = a + 0.3 + i * w; ctx.moveTo(x, floor - 0.1); ctx.lineTo(x, roof + 0.2); } Ink.stroke(ctx, Ink.dark('#8a5a3c', 0.55), 0.24); Ink.stroke(ctx, '#8a5a3c', 0.15); }
       for (let i = 0; i < n; i++) {                                       // one light between two beams
         const x = a + 0.3 + (i + 0.5) * w, y = roof - 0.12 + (art.block === 'roots' ? -h * 0.35 : 0), c2 = art.block === 'roots' ? '#9ff0d0' : art.block === 'ice' ? '#d9f6ff' : '#ffd873'; ctx.save(); ctx.translate(x, y); ctx.globalAlpha = 0.8 + Math.sin(t * 2 + i) * 0.15; Sprites.put(ctx, Sprites.get('glow' + c2, [-1.1, -1.1, 1.1, 1.1], (q) => { const g = q.createRadialGradient(0, 0, 0, 0, 0, 1.1); g.addColorStop(0, Ink.alpha(c2, 0.55)); g.addColorStop(0.4, Ink.alpha(c2, 0.2)); g.addColorStop(1, Ink.alpha(c2, 0)); q.fillStyle = g; q.fillRect(-1.1, -1.1, 2.2, 2.2); }, 0.3)); ctx.restore();
         if (art.block === 'roots') { ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 0.1, y - 0.14, x + 0.02, y - 0.28); Ink.stroke(ctx, '#d9c7b0', 0.04); ctx.beginPath(); ctx.arc(x, y - 0.02, 0.13, 0, Math.PI); ctx.closePath(); Ink.ink(ctx, c2, 0); } else { Ink.oval(ctx, x, y, 0.07, 0.09); Ink.ink(ctx, c2, 0.03); }
       }
     }
   }
-  return { body, behind };
+  const dark = (art) => Ink.mix(art.soil[2], LINE, 0.25);
+  // a wooden deck that carries only from above: boards on two beams, its posts stand behind the road (posts)
+  function boards(ctx, c) {
+    const P = c.pts, n = P.length - 1; ctx.lineCap = 'butt'; ctx.beginPath(); P.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p[0], p[1] - 0.2)); ctx.strokeStyle = LINE; ctx.lineWidth = 0.2; ctx.stroke(); ctx.strokeStyle = '#8a5a3c'; ctx.lineWidth = 0.1; ctx.stroke();
+    for (let i = 0; i < n; i++) { const a = P[i], b = P[i + 1]; ctx.beginPath(); ctx.moveTo(b[0], b[1] - 0.02); ctx.lineTo(b[0], b[1] - 0.2); ctx.strokeStyle = '#7c4c2c'; ctx.lineWidth = 0.04; ctx.stroke(); }
+  }
+  function posts(ctx, v, track) {
+    for (const c of track.chains) if (c.open && !c.gate && c.kind === 'platform' && c.pts[0][0] < v.x1 + 2 && c.pts[c.pts.length - 1][0] > v.x0 - 2) {
+      const P = c.pts, a = P[0][0], b = P[P.length - 1][0], n = Math.max(1, Math.round((b - a) / 3.4)); ctx.beginPath();
+      for (let i = 0; i <= n; i++) { const x = a + 0.15 + (b - a - 0.3) * i / n, j = Math.max(1, P.findIndex((p) => p[0] >= x)), k = (x - P[j - 1][0]) / Math.max(0.01, P[j][0] - P[j - 1][0]), y = P[j - 1][1] + (P[j][1] - P[j - 1][1]) * k, g = Track.heightAt(track, x); if (y - g > 0.4) { ctx.moveTo(x, y - 0.1); ctx.lineTo(x, g - 0.1); if (i < n && y - g > 1) { ctx.moveTo(x, y - 0.3); ctx.lineTo(x + 0.6, y - 0.12); } } }
+      Ink.stroke(ctx, LINE, 0.24); Ink.stroke(ctx, '#a86a3c', 0.14);
+    }
+  }
+  // A loop of steel: two feet that carry it and lamps that run round it the way one drives. The half that lets the machine pass (o.solid: which chains are solid now) is paler
+  function legs(ctx, v, track, art) {
+    for (const c of track.chains) { const g = c.gate; if (!g || g.side || g.x + g.r < v.x0 - 1 || g.x - g.r > v.x1 + 1) continue; ctx.beginPath(); for (const s of [-1, 1]) for (const q of [0.35, -0.25]) { const x = g.x + s * Math.cos(q) * g.r, y = g.y + Math.sin(q) * g.r, f = g.x + s * (g.r + 1.1); ctx.moveTo(x, y); ctx.lineTo(f, Track.heightAt(track, f) - 0.1); } ctx.moveTo(g.x - 0.5, g.y + g.r); ctx.lineTo(g.x, g.y + g.r + 0.9); ctx.lineTo(g.x + 0.5, g.y + g.r); Ink.stroke(ctx, Ink.mix(LINE, art.haze, 0.25), 0.2); Ink.stroke(ctx, Ink.mix('#8f7f9c', art.haze, 0.3), 0.1); Ink.star(ctx, g.x, g.y + g.r + 0.95, 0.3); Ink.ink(ctx, '#ffd23f', 0.05); }
+  }
+  function loop(ctx, c, o) {
+    const g = c.gate, on = !o.solid || o.solid(c); ctx.lineCap = 'butt'; ctx.lineWidth = 0.36; ctx.strokeStyle = on ? LINE : '#6a5c78'; ctx.stroke(c.top); ctx.lineWidth = 0.24; ctx.strokeStyle = on ? '#d9694c' : '#a98f9c'; ctx.stroke(c.top); ctx.lineWidth = 0.06; ctx.strokeStyle = on ? '#ffc7a0' : '#cbb9c4'; ctx.stroke(c.top);
+    const n = 9, r = g.r + 0.02; for (let i = 0; i < n; i++) { const q = -Math.PI / 2 + (g.side ? Math.PI : 0) + (i + 0.5) / n * Math.PI, lit = ((i + (g.side ? n : 0)) / 18 - o.t * 0.55 % 1 + 2) % 1 > 0.72, x = g.x + Math.cos(q) * r, y = g.y + Math.sin(q) * r; if (lit) { Ink.circle(ctx, x, y, 0.26); ctx.fillStyle = 'rgba(255,220,110,.4)'; ctx.fill(); } Ink.circle(ctx, x, y, 0.075); ctx.fillStyle = lit ? '#fff2b0' : '#7c4a4e'; ctx.fill(); }
+  }
+  return { body, behind, dark, boards, posts, legs, loop };
 })();

@@ -1,5 +1,5 @@
 // What grows and lives beside the road, by region: trees, giant mushrooms, cacti, rocks, small things, the little inhabitants, and what lies under the ground.
-// Metres, y up, the foot at 0,0. PlantsArt.plant(kind, art, variant) and .bury(kind, art) give kept pictures, .critter draws a live one. Used by render/ground.js.
+// Metres, y up, the foot at 0,0. PlantsArt.plant(kind, art, variant) and .bury(kind, art) give kept pictures, .critter draws a live one. Used by render/ground.js. The far regions add theirs in art/plants-far.js.
 
 const PlantsArt = (() => {
   const { LINE, W } = Ink, TAU = Math.PI * 2;
@@ -39,12 +39,15 @@ const PlantsArt = (() => {
     dry: [[-1.3, -0.1, 1.3, 3.6], (c, art, r) => { trunk(c, [[0, 0], [-0.1, 1.2], [0.1, 2.4]], 0.26, art.trunk); for (const p of [[-0.05, 1.3, -0.9, 2.3], [0.02, 1.7, 0.95, 2.7], [0.08, 2.2, -0.35, 3.2], [0.1, 2.3, 0.45, 3.3], [0.5, 2.2, 1.1, 2.15]]) trunk(c, [[p[0], p[1]], [(p[0] + p[2]) / 2 + 0.05, (p[1] + p[3]) / 2 - 0.08], [p[2], p[3]]], 0.1, art.trunk); }],
     cactus: [[-1, -0.1, 1, 3.1], (c, art, r) => { const g = art.leaf[0]; for (const s of [-1, 1]) { const y = s > 0 ? 1.0 : 1.35; Ink.tube(c, [[0, y], [s * 0.62, y], [s * 0.66, y + 0.2], [s * 0.66, y + 0.8]], 0.3, g, Ink.dark(g, 0.5), 0.05); } Ink.tube(c, [[0, 0], [0, 1.4], [0, 2.7]], 0.46, g, Ink.dark(g, 0.5), 0.05); for (const x of [-0.12, 0.08]) { c.beginPath(); c.moveTo(x, 0.1); c.lineTo(x, 2.7); Ink.stroke(c, x < 0 ? Ink.dark(g, 0.2) : Ink.light(g, 0.35), 0.05); } Ink.star(c, 0.05, 2.95, 0.16, 6); Ink.ink(c, '#ff8fb0', 0.03); }],
     mushroom: [[-1.6, -0.1, 1.6, 3.2], (c, art, r) => { Ink.shape(c, () => Ink.poly(c, [[-0.34, 0], [0.34, 0], [0.22, 1.9], [-0.22, 1.9]], 0.1), '#fbf0dc', () => { c.fillStyle = 'rgba(120,70,120,.18)'; c.fillRect(-1, 0, 0.9, 3); }, 0.055); const col = r() > 0.5 ? '#e8563f' : '#e79a3a'; Ink.shape(c, () => { c.beginPath(); c.moveTo(-1.45, 1.65); c.bezierCurveTo(-1.3, 3.4, 1.3, 3.4, 1.45, 1.65); c.quadraticCurveTo(0, 1.95, -1.45, 1.65); c.closePath(); }, col, () => { Ink.oval(c, 0.35, 2.7, 0.9, 0.35); c.fillStyle = Ink.light(col, 0.25); c.fill(); for (const p of [[-0.8, 2.15, 0.17], [-0.1, 2.55, 0.22], [0.65, 2.25, 0.19], [0.15, 2.0, 0.11], [1.15, 1.9, 0.1]]) { Ink.oval(c, p[0], p[1], p[2], p[2] * 0.8); c.fillStyle = '#fff6e4'; c.fill(); } }, 0.055); }],
-    crystal: [[-1.3, -0.1, 1.3, 2.9], (c, art, r) => { const col = r() > 0.5 ? '#8fe0ff' : '#d79cff'; for (const p of [[-0.5, 0.35, 1.5, 0.28], [0.5, 0.3, 1.8, -0.3], [0, 0.42, 2.7, 0.04]]) { c.save(); c.translate(p[0], 0); c.rotate(p[3]); Ink.shape(c, () => Ink.poly(c, [[-p[1] * 0.7, -0.1], [p[1] * 0.7, -0.1], [p[1], p[2] * 0.75], [0, p[2]], [-p[1], p[2] * 0.72]]), col, () => { Ink.poly(c, [[0.05, -0.1], [p[1], -0.1], [p[1], p[2]], [0.05, p[2]]]); c.fillStyle = Ink.dark(col, 0.25); c.fill(); }, 0.05); c.restore(); } }],
     bush: [[-0.9, -0.1, 0.9, 1.15], (c, art, r) => { crown(c, [[-0.42, 0.28, 0.32], [0.42, 0.3, 0.34], [0, 0.5, 0.42]], art.leaf[r() > 0.5 ? 0 : 2], art); if (r() > 0.4) for (let i = 0; i < 6; i++) { Ink.circle(c, -0.5 + r(), 0.2 + r() * 0.55, 0.05); c.fillStyle = '#ff6f7d'; c.fill(); } }],
     flowers: [[-0.5, -0.06, 0.5, 0.75], (c, art, r) => { for (let i = 0; i < 4; i++) { const x = -0.34 + i * 0.22, h = 0.3 + r() * 0.28, col = ['#ff7d9c', '#ffd23f', '#ffffff', '#a98bf0'][Math.floor(r() * 4)]; Ink.curve(c, [[x, 0], [x + 0.03, h * 0.5], [x + 0.05, h]]); Ink.stroke(c, art.leaf[2], 0.035); for (let k = 0; k < 5; k++) { const q = k / 5 * TAU; Ink.circle(c, x + 0.05 + Math.cos(q) * 0.062, h + Math.sin(q) * 0.062, 0.048); c.fillStyle = col; c.fill(); } Ink.circle(c, x + 0.05, h, 0.04); c.fillStyle = col === '#ffd23f' ? '#e07a2a' : '#ffbe2e'; c.fill(); } }],
     grass: [[-0.35, -0.05, 0.35, 0.6], (c, art, r) => { for (let i = 0; i < 7; i++) { const x = -0.22 + i * 0.07, h = 0.25 + r() * 0.28, d = (i - 3) * 0.05; Ink.poly(c, [[x - 0.035, 0], [x + 0.035, 0], [x + d, h]]); c.fillStyle = i % 2 ? art.leaf[0] : art.leaf[1]; c.fill(); } }],
     fence: [[-1.1, -0.05, 1.1, 0.95], (c) => { for (const y of [0.32, 0.62]) { Ink.box(c, -1.05, y, 1.05, y + 0.12, 0.02); Ink.ink(c, '#d9a56a', 0.035, '#7a5140'); } for (const x of [-0.8, 0, 0.8]) { Ink.poly(c, [[x - 0.08, 0], [x + 0.08, 0], [x + 0.08, 0.78], [x, 0.88], [x - 0.08, 0.78]]); Ink.ink(c, '#e9bd83', 0.035, '#7a5140'); } }],
-    hay: [[-0.62, -0.05, 0.62, 1.15], (c) => { c.scale(0.8, 0.8); Ink.shape(c, () => Ink.circle(c, 0, 0.54, 0.52), '#f2cb62', () => { for (const k of [0.38, 0.24, 0.1]) { Ink.circle(c, 0.02, 0.54, k); Ink.stroke(c, '#cf9a3a', 0.035); } }, 0.05, '#8f6430'); }],
+    hay: [[-1.0, -0.06, 1.1, 1.6], (c, art, r) => {                      // a shaggy stack with a fork in it: nothing round and yellow, that is a coin
+      Ink.tube(c, [[0.62, 1.5], [0.36, 0.9]], 0.055, '#a8764c', '#5c3b2c', 0.035); Ink.shape(c, () => Ink.blob(c, [[-1.0, -0.1], [-0.86, 0.42], [-0.48, 0.98], [-0.1, 1.36], [0.2, 1.3], [0.52, 0.86], [0.84, 0.4], [1.0, -0.1]]), '#c9ad5c', () => { c.fillStyle = 'rgba(110,70,60,.26)'; c.fillRect(-2, -1, 1.5, 3); for (let i = 0; i < 46; i++) { const x = -0.85 + r() * 1.7, y = r() * 1.2, d = (x - 0.02) * 0.28; c.beginPath(); c.moveTo(x, y); c.lineTo(x + d, y - 0.2 - r() * 0.1); Ink.stroke(c, i % 3 ? '#a8894a' : '#e3ce86', 0.035); } }, 0.045, '#74572f');
+      for (let i = 0; i < 9; i++) { const x = -0.8 + i * 0.2; c.beginPath(); c.moveTo(x, 0.05); c.lineTo(x + (i - 4) * 0.035, -0.04); Ink.stroke(c, '#a8894a', 0.045); }
+    }],
+    logs: [[-0.85, -0.05, 0.85, 1.0], (c) => { for (const p of [[-0.52, 0.2], [0, 0.2], [0.52, 0.2], [-0.26, 0.55], [0.26, 0.55]]) { Ink.box(c, p[0] - 0.24, p[1] - 0.2, p[0] + 0.24, p[1] + 0.2, 0.2); Ink.ink(c, '#8f6248', 0.04, '#553628'); Ink.circle(c, p[0], p[1], 0.17); c.fillStyle = '#dcb588'; c.fill(); for (const q of [0.11, 0.05]) { Ink.circle(c, p[0], p[1], q); Ink.stroke(c, '#b08359', 0.02); } } Ink.blob(c, [[-0.5, 0.72], [-0.2, 0.86], [0.25, 0.84], [0.5, 0.7]]); Ink.ink(c, '#6fae4c', 0.03, '#3e6d34'); }],
     stone: [[-0.5, -0.06, 0.5, 0.6], (c, art, r) => { const s = art.stone[0]; Ink.shape(c, () => Ink.poly(c, [[-0.42, 0], [0.42, 0], [0.36, 0.26], [0.08, 0.48], [-0.28, 0.36]], 0.09), s, () => { Ink.poly(c, [[-0.5, -0.1], [0.1, -0.1], [-0.1, 0.3], [-0.4, 0.4]]); c.fillStyle = art.stone[1]; c.fill(); Ink.oval(c, 0.12, 0.36, 0.13, 0.05, -0.4); c.fillStyle = Ink.light(s, 0.5); c.fill(); }, 0.045, Ink.dark(art.stone[1], 0.45)); }],
     stump: [[-0.5, -0.06, 0.5, 0.6], (c, art) => { Ink.poly(c, [[-0.36, 0], [0.36, 0], [0.26, 0.42], [-0.26, 0.42]], 0.03); Ink.ink(c, art.trunk, 0.045); Ink.oval(c, 0, 0.43, 0.27, 0.08); Ink.ink(c, '#efc48b', 0.04); }],
     mushrooms: [[-0.5, -0.05, 0.5, 0.75], (c, art, r) => { for (const p of [[-0.2, 0.34, 0.2], [0.18, 0.52, 0.26], [0.36, 0.22, 0.13]]) { Ink.box(c, p[0] - p[2] * 0.25, 0, p[0] + p[2] * 0.25, p[1], 0.03); Ink.ink(c, '#fbf0dc', 0.03); c.beginPath(); c.arc(p[0], p[1] - 0.03, p[2], 0, Math.PI); c.closePath(); Ink.ink(c, '#e8563f', 0.035); Ink.circle(c, p[0] + p[2] * 0.2, p[1] + p[2] * 0.45, p[2] * 0.17); c.fillStyle = '#fff6e4'; c.fill(); } }],
@@ -83,13 +86,12 @@ const PlantsArt = (() => {
     }],
     drift: [[-1.2, -0.05, 1.2, 0.6], (c) => { Ink.blob(c, [[-1.3, -0.05], [-0.5, 0.42], [0.2, 0.5], [0.9, 0.25], [1.3, -0.05]]); Ink.ink(c, '#ffffff', 0.04, '#a9c2e6'); }]
   };
-  // kinds a region names before they are drawn: the nearest that exists
-  const NEAR = { windmill: 'fir', crystalS: 'crystal', ventS: 'stone', cairn: 'stone', flags: 'fence', flagS: 'stone', crater: 'stone' };
-  const plantKind = (k) => (PLANT[k] ? k : PLANT[NEAR[k]] ? NEAR[k] : 'stone');
-  function plant(kind, art, variant = 0) { const k = plantKind(kind), p = PLANT[k]; return Sprites.get('pl|' + art.n + k + variant, p[0], (c) => {
+  const LIGHT = {}, plantKind = (k) => (PLANT[k] ? k : 'stone');      // LIGHT: what shines in the dark: [colour, m of light, m over the ground]
+  // size: how large it will stand; the picture is painted at that size, so that it can be copied pixel by pixel
+  function plant(kind, art, variant = 0, size = 1) { const k = plantKind(kind), p = PLANT[k]; return Sprites.get('pl|' + art.n + k + variant + (size === 1 ? '' : '*' + size), p[0], (c) => {
     p[1](c, art, Ink.rng(variant * 31 + k.length * 7 + 3));          // then a breath of the region's air, so that the machine stays in front
-    c.globalCompositeOperation = 'source-atop'; c.fillStyle = Ink.alpha(art.haze, /flowers|amp|lantern/.test(k) ? 0 : k === 'giant' || k === 'den' ? 0.12 : p[0][3] > 2 ? 0.26 : 0.14); c.fillRect(-9, -9, 18, 18); c.globalCompositeOperation = 'source-over';
-  }, p[0][3] > 2 ? 0.8 : 1, true); }
+    c.globalCompositeOperation = 'source-atop'; c.fillStyle = Ink.alpha(art.haze, /flowers|amp|lantern/.test(k) || LIGHT[k] ? 0 : k === 'giant' || k === 'den' ? 0.12 : p[0][3] > 2 ? 0.26 : 0.14); c.fillRect(-9, -9, 18, 18); c.globalCompositeOperation = 'source-over';
+  }, size, true); }
 
   // small things under the ground, for those who look: kinds of art.bury
   const BURY = {
@@ -97,7 +99,10 @@ const PlantsArt = (() => {
     shell(c) { c.beginPath(); for (let i = 0; i < 40; i++) { const q = i * 0.36, r = 0.03 + i * 0.0055; c[i ? 'lineTo' : 'moveTo'](Math.cos(q) * r, Math.sin(q) * r); } Ink.stroke(c, c.fillStyle, 0.06); },
     roots(c) { for (const p of [[-0.3, -0.5], [0.05, -0.7], [0.35, -0.45]]) { Ink.curve(c, [[0, 0.3], [p[0] * 0.3, 0], [p[0], p[1]]]); Ink.stroke(c, c.fillStyle, 0.06); } },
     pot(c) { Ink.blob(c, [[-0.16, 0.2], [-0.3, 0], [-0.14, -0.26], [0.14, -0.26], [0.3, 0], [0.16, 0.2]]); c.fill(); c.fillRect(-0.18, 0.16, 0.36, 0.08); },
-    ember(c) { Ink.poly(c, [[-0.2, -0.05], [0.02, -0.2], [0.22, 0], [0.05, 0.2]], 0.03); c.fillStyle = '#ff7a3a'; c.fill(); Ink.circle(c, 0, 0, 0.08); c.fillStyle = '#ffd96a'; c.fill(); }
+    ember(c) { Ink.poly(c, [[-0.2, -0.05], [0.02, -0.2], [0.22, 0], [0.05, 0.2]], 0.03); c.fillStyle = '#ff7a3a'; c.fill(); Ink.circle(c, 0, 0, 0.08); c.fillStyle = '#ffd96a'; c.fill(); },
+    gem(c) { for (const p of [[-0.16, 0.5, '#7fc3d6'], [0.14, -0.4, '#a58ad8'], [0, 0, '#8fd0c0']]) { c.save(); c.rotate(p[1]); Ink.poly(c, [[p[0] - 0.07, -0.18], [p[0] + 0.07, -0.18], [p[0] + 0.09, 0.12], [p[0], 0.24], [p[0] - 0.09, 0.12]]); c.fillStyle = p[2]; c.fill(); c.restore(); } },
+    gear(c) { for (let i = 0; i < 8; i++) { c.save(); c.rotate(i * Math.PI / 4); c.fillRect(-0.05, 0.14, 0.1, 0.12); c.restore(); } Ink.circle(c, 0, 0, 0.14); Ink.stroke(c, c.fillStyle, 0.09); },
+    cheese(c) { Ink.poly(c, [[-0.26, -0.14], [0.26, -0.14], [0.2, 0.18]], 0.02); c.fill(); }
   };
   const bury = (kind, art) => Sprites.get('bu|' + art.n + kind, [-0.5, -0.75, 0.5, 0.45], (c) => { c.fillStyle = Ink.light(art.soil[1], kind === 'roots' ? 0.12 : 0.34); (BURY[kind] || BURY.bone)(c); }, 0.8);
   // ---------- the little inhabitants ----------
@@ -142,7 +147,9 @@ const PlantsArt = (() => {
       Sprites.put(ctx, keep('penguin' + v % 2, [-0.32, -0.05, 0.4, 0.98], (c) => { for (const x of [-0.09, 0.11]) { Ink.oval(c, x, 0.02, 0.1, 0.045); Ink.ink(c, '#ff9d3a', 0.03); } Ink.shape(c, () => Ink.oval(c, 0, 0.42, 0.25, 0.4), '#48578c', () => { Ink.oval(c, 0.08, 0.36, 0.18, 0.33); c.fillStyle = '#ffffff'; c.fill(); Ink.oval(c, 0.1, 0.65, 0.13, 0.11); c.fill(); }, 0.045); Ink.poly(c, [[0.18, 0.67], [0.37, 0.6], [0.18, 0.56]], 0.02); Ink.ink(c, '#ff9d3a', 0.03); Ink.circle(c, 0.12, 0.69, 0.035); c.fillStyle = LINE; c.fill(); if (v % 2) { Ink.box(c, -0.17, 0.77, 0.15, 0.93, 0.06); Ink.ink(c, '#2f6fc9', 0.035); Ink.box(c, 0.08, 0.76, 0.3, 0.82, 0.02); Ink.ink(c, '#214f9c', 0.03); } else { Ink.box(c, -0.2, 0.5, 0.2, 0.59, 0.04); Ink.ink(c, '#e8463a', 0.03); } }));
     }
   };
-  function critter(ctx, kind, x, y, t, near, v = 0) { ctx.save(); ctx.translate(x, y); CRITTER[kind](ctx, t, near, v); ctx.restore(); }
+  function critter(ctx, kind, x, y, t, near, v = 0, wind = 0.2) { ctx.save(); ctx.translate(x, y); CRITTER[kind](ctx, t, near, v, wind); ctx.restore(); }
+  // more kinds: art/plants-far.js
+  const add = (plants, life, light) => { Object.assign(PLANT, plants); Object.assign(CRITTER, life); Object.assign(LIGHT, light); };
 
-  return { plant, bury, cap: mushroomCap, critter, CRITTERS: Object.keys(CRITTER), PLANTS: Object.keys(PLANT) };
+  return { plant, bury, cap: mushroomCap, critter, add, LIGHT, get CRITTERS() { return Object.keys(CRITTER); }, get PLANTS() { return Object.keys(PLANT); } };
 })();

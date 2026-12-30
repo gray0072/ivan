@@ -90,10 +90,8 @@ const GearArt = (() => {
     const s = Sprites.get(key, B(r), (c) => { if (fast) blurred(c, gear, r, paint); else DRAW[gear](c, r, paint); if (q) clogOn(c, r, q / 3, col); if (o.far) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = Ink.alpha('#33204a', 0.42); c.fillRect(-2, -2, 4, 4); } });
     ctx.save(); ctx.translate(x, y); ctx.save(); ctx.rotate(a); Sprites.put(ctx, s); if (o.far) { ctx.restore(); ctx.restore(); return; }
     ctx.restore();
-    Sprites.put(ctx, Sprites.get('gloss|' + id(r), B(r), (c) => {      // the light stands still while the wheel turns
-      c.beginPath(); c.arc(0, 0, r * 0.8, 1.75, 2.9); Ink.stroke(c, 'rgba(255,250,235,0.4)', r * 0.1);
-      c.beginPath(); c.arc(0, 0, r * 0.79, -1.7, 0.2); Ink.stroke(c, 'rgba(30,12,50,0.2)', r * 0.24);
-    }));
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.8, 1.75, 2.9); Ink.stroke(ctx, 'rgba(255,250,235,0.4)', r * 0.1);      // the light stands still while the wheel turns
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.79, -1.7, 0.2); Ink.stroke(ctx, 'rgba(30,12,50,0.2)', r * 0.24);
     ctx.restore();
   }
   function clogOn(c, r, k, col) {

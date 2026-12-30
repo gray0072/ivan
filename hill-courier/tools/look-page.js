@@ -1,5 +1,5 @@
 'use strict';
-// The sheets of tools/look.html: Look.sheet('cars' | 'parts' | 'cargo' | 'faces' | 'plants' | 'folk2' | 'profiles') and Look.scene(delivery, options).
+// The sheets of tools/look.html: Look.sheet('cars' | 'parts' | 'cargo' | 'faces' | 'plants' | 'folk2' | 'far' | 'profiles') and Look.scene(delivery, options).
 
 // To measure: look.html?soft keeps every canvas in main memory, drawn by the processor alone; ?card keeps the bitmaps on the graphics card.
 // (Without either, reading a pixel back throws Chrome from one way into the other in every frame.)
@@ -48,22 +48,22 @@ const Look = (() => {
   function faces() {
     back(); const n = People.MOODS.length, w = W / n, k = w / 0.75; Sprites.ppm = k * dpr;
     People.MOODS.forEach((m, i) => { const x = (i + 0.55) * w; ctx.save(); ctx.translate(x, H * 0.32); ctx.scale(k, -k); People.courier(ctx, { x: 0, y: 0, r: 0.17 }, { mood: m, t: 1 + i, wind: i * 2, cheer: m === 'joy', up: m === 'scared' ? 1 : 0 }); ctx.restore(); text(m, x, H * 0.62); });
-    const kk = H * 0.3 / 1.7; Sprites.ppm = kk * dpr; Object.keys(People.FOLK).forEach((f, i) => { ctx.save(); ctx.translate((i + 0.5) * W / 6, H * 0.97); ctx.scale(kk, -kk); People.folk(ctx, f, 0, 0, 1 + i, i % 2 === 0); ctx.restore(); });
+    const kk = H * 0.3 / 1.7; Sprites.ppm = kk * dpr; Object.keys(People.FOLK).forEach((f, i) => { ctx.save(); ctx.translate((i + 0.5) * W / 10, H * 0.97); ctx.scale(kk, -kk); People.folk(ctx, f, 0, 0, 1 + i, i % 2 === 0); ctx.restore(); });
   }
 
   function plants(region = 'valley') {
-    back(); const art = regionArt(region), P = PlantsArt.PLANTS, T = ['house', 'postbox', 'coin', 'can', 'parcel'], cols = 12, w = W / cols, h = H / 5; Sprites.stamp++; Sprites.ppm = 40 * dpr;
+    back(); const art = regionArt(region), P = PlantsArt.PLANTS, T = ['house', 'postbox', 'coin', 'can', 'parcel'], cols = 13, w = W / cols, h = H / 5.6; Sprites.stamp++; Sprites.ppm = 40 * dpr;
     P.forEach((k, i) => { const x = (i % cols + 0.5) * w, y = (Math.floor(i / cols) + 0.9) * h, q = h / 5.6; ctx.save(); ctx.translate(x, y); ctx.scale(q, -q); Sprites.put(ctx, PlantsArt.plant(k, art, 1)); ctx.restore(); text(k, x, y + 14); });
     Sprites.ppm = 60 * dpr; T.forEach((k, i) => { const q = k === 'house' ? h / 3.6 : h / 1.6; ctx.save(); ctx.translate((i + 0.6) * W / 8, H * 0.8 - (i > 1 ? h * 0.3 : 0)); ctx.scale(q, -q); ThingsArt.pic(ctx, k, k === 'house' ? 1 : ''); ctx.restore(); });
     ThingsArt.SIGNS.forEach((k, i) => { ctx.save(); ctx.translate((i + 0.5) * W / 13, H * 0.98); ctx.scale(50, -50); ThingsArt.pic(ctx, 'sign', k); ctx.restore(); });
     ['graze', 'look', 'moo', 'run'].forEach((m, i) => { ctx.save(); ctx.translate(W * (0.66 + i * 0.09), H * 0.8); ctx.scale(60, -60); ThingsArt.cow(ctx, 0, 0, 1.3 + i, { mood: m }); ctx.restore(); });
   }
   // the houses, the landmarks asleep and awake, SkyDrop's moods, the inhabitants
-  function folk2(t = 1.3) {
+  function folk2(t = 1.3, regions = ['valley', 'forest', 'canyon', 'snow'], from = 0) {
     back(); Sprites.stamp++; Sprites.ppm = 46 * dpr; const put = (x, y, k, fn) => { ctx.save(); ctx.translate(x, y); ctx.scale(k, -k); fn(); ctx.restore(); };
-    ['valley', 'forest', 'canyon', 'snow'].forEach((r, i) => [0, 1].forEach((on) => { const x = (i * 2 + on + 0.5) * W / 8, art = regionArt(r); put(x - 38, H * 0.24, 34, () => VillageArt.house(ctx, art, i, on, t)); put(x, H * 0.56, 34, () => VillageArt.mark(ctx, art, on, t)); if (!on) text(r, x + 60, 16); }));
+    regions.forEach((r, i) => [0, 1].forEach((on) => { const x = (i * 2 + on + 0.5) * W / (regions.length * 2), art = regionArt(r); put(x - 38, H * 0.24, 34, () => VillageArt.house(ctx, art, i, on, t)); put(x, H * 0.56, 34, () => VillageArt.mark(ctx, art, on, t)); if (!on) text(r, x + 60, 16); }));
     Sprites.ppm = 95 * dpr; SkyDropArt.MOODS.forEach((m, i) => { put((i + 0.4) * W / 5, H * 0.78, 95, () => SkyDropArt.draw(ctx, 0, 0, t + i, { mood: m, parcel: i < 2, say: [null, 'snail', 'clock', null, 'cup'][i], ground: m === 'sulk' })); text(m, (i + 0.4) * W / 5, H * 0.86); });
-    PlantsArt.CRITTERS.forEach((k, i) => [0, 1].forEach((n) => put((i * 2 + n + 0.5) * W / 12, H * 0.985, 95, () => PlantsArt.critter(ctx, k, 0, 0, t + 0.6 + i, n, i))));
+    PlantsArt.CRITTERS.slice(from, from + 8).forEach((k, i) => [0, 1].forEach((n) => put((i * 2 + n + 0.5) * W / 16, H * 0.985, 70, () => PlantsArt.critter(ctx, k, 0, 0, t + 0.6 + i, n, i, n * 0.9))));
   }
   function profiles() { back(); const list = Track.all().filter((d) => d.region !== 'look' && d.n < 200), n = list.length; list.forEach((d, i) => { const t = Track.compile(d, 1), h = (H - 20) / n; Render.profile(ctx, t, { x: 8, y: 6 + i * h, w: W - 16, h: h * 0.72 }, { fail: i % 2 ? 90 : undefined }); Render.profile(ctx, t, { x: W * 0.2, y: 8 + i * h + h * 0.74, w: W * 0.6, h: h * 0.2 }, { strip: true, car: 40 + i * 20, fail: 120 }); }); }
 
@@ -100,6 +100,7 @@ const Look = (() => {
     const sum = {}, undo = []; let inner = 0, now = {}; const read = settle;
     const wrap = (o, n, k) => { const f = o[n]; undo.push(() => { o[n] = f; }); o[n] = function (...a) { if (inner) return f.apply(o, a); inner = 1; read(); const t = performance.now(), r = f.apply(o, a); read(); now[k] = (now[k] || 0) + performance.now() - t; inner = 0; return r; }; };
     wrap(Sky, 'draw', 'sky'); wrap(Ground, 'drawBack', 'plants'); wrap(Things, 'back', 'things'); wrap(Ground, 'drawLife', 'life'); wrap(Dangers, 'draw', 'danger'); wrap(Ground, 'drawRoad', 'road'); wrap(Ground, 'drawFront', 'front'); wrap(CarArt, 'back', 'car back'); wrap(CarArt, 'front', 'car front'); wrap(CargoArt, 'draw', 'cargo'); wrap(Effects, 'draw', 'effects'); wrap(Effects, 'air', 'air');
+    wrap(CarArt, 'beam', 'beam'); Render.layers.forEach((l, i) => { for (const n of ['far', 'back', 'road', 'front', 'shine', 'over']) if (l[n]) wrap(l, n, ['caves', 'lava', 'weather', 'finale'][i] + ' ' + n); });
     wrap(Effects, 'speedLines', 'nothing (the cost of reading back)');
     for (let i = 0; i < frames && !run.over; i++) { Sim.step(run, Bot.drive(run)); Sim.step(run, Bot.drive(run)); now = {}; Render.frame(run, 1, { dt: 1 / 60, time: run.t }); for (const k in now) (sum[k] = sum[k] || []).push(now[k]); }
     undo.forEach((f) => f()); for (const k in sum) { const l = sum[k].sort((a, b) => a - b), q = (p) => +l[Math.floor(l.length * p)].toFixed(2); sum[k] = [q(0.1), q(0.5)]; } return sum;      // [the best tenth, the middle]: the first is the cost on a quiet computer
@@ -107,7 +108,8 @@ const Look = (() => {
   // drive yourself: arrows
   function play(id = 'valley-1', o = {}) { scene(id, { ...o, t: 0 }); const K = {}; onkeydown = (e) => { K[e.key] = 1; }; onkeyup = (e) => { K[e.key] = 0; }; let last = performance.now(), acc = 0; const loop = (now) => { raf = requestAnimationFrame(loop); acc = Math.min(0.1, acc + (now - last) / 1000); last = now; while (acc >= Sim.DT) { Sim.step(run, { gas: K.ArrowRight || 0, brake: K.ArrowLeft || 0, horn: !!K[' '], gadget: !!K.ArrowUp }); acc -= Sim.DT; } Render.frame(run, acc / Sim.DT); }; raf = requestAnimationFrame(loop); }
 
-  const SHEETS = { cars, parts, cargo, faces, plants, folk2, profiles };
+  const far = () => folk2(1.3, ['volcano', 'summit', 'moon'], 5);
+  const SHEETS = { cars, parts, cargo, faces, plants, folk2, far, profiles };
   function sheet(name, ...a) { stop(); Sprites.stamp++; SHEETS[name](...a); }
   let raf = 0; function stop() { cancelAnimationFrame(raf); raf = 0; }
   const nav = document.getElementById('nav');

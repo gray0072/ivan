@@ -11,7 +11,7 @@ const Effects = (() => {
   }
   const burst = (n, fn) => { for (let i = 0; i < (quality ? n : Math.ceil(n / 2)); i++) fn(i); };
 
-  const S = { run: null, x: 0, y: 0, vx: 0, vy: 0, front: 0, mat: 'grass', ouch: 0, glee: 0, mud: 0, wear: 0, dirt: '#7a5136', boost: false, cold: false, breath: 0, goo: [] };
+  const S = { run: null, g: 1, airless: false, x: 0, y: 0, vx: 0, vy: 0, front: 0, mat: 'grass', ouch: 0, glee: 0, mud: 0, wear: 0, dirt: '#7a5136', boost: false, cold: false, breath: 0, goo: [] };
   const dustOf = (m) => ({ grass: '#b9cf8a', dirt: '#dcb68a', sand: '#f3d999', rock: '#c9c2cc', snow: '#ffffff', mud: '#7a5136', ice: '#e2f8ff', wood: '#dcb68a', metal: '#c5cbd8' }[m] || '#d8cbb2');
   const ON = {
     land(d) { const v = d.speed || 0; if (v < 2.2) return; Camera.kick(v); const c = dustOf(S.mat); burst(Math.min(10, 2 + v), (i) => add('puff', S.x + r(-1.2, 1.2), S.y - S.low + 0.1, r(-1.6, 1.6) + S.vx * 0.15, r(0.2, 1.1), r(0.16, 0.3) * Math.min(1.5, v / 4), r(0.35, 0.6), c)); if (v > 6) { S.ouch = 0.7; S.wear += 0.05; } },
@@ -39,12 +39,14 @@ const Effects = (() => {
   const feathers = (x, y, n, c) => burst(n, () => add('leaf', x + r(-0.3, 0.3), y + r(0, 0.4), r(-1.4, 1.4), r(0.6, 2), 0.085, r(0.9, 1.5), c));
   const CONF = ['#ff6a8c', '#ffd23f', '#4fb3f0', '#8df26a', '#c78bea'];
   const confetti = (x, y, n) => burst(n, (i) => add('leaf', x + r(-0.4, 0.4), y, r(-2.6, 2.6), r(1.6, 4.4), 0.085, r(1, 1.9), CONF[i % 5]));
+  // what other files let fly: Effects.spray(n, () => [kind, x, y, vx, vy, size, life, colour])
+  const spray = (n, fn) => burst(n, (i) => add(...fn(i, r)));
   function bind() { if (bound || typeof Events === 'undefined') return; bound = true; for (const k in ON) Events.on(k, ON[k]); }
 
   let acc = 0, puffAt = 0;
   // the steady effects and the movement. c: the machine as render/render.js knows it
   function update(run, c, dt, q) {
-    quality = q; if (S.run !== run) { S.run = run; S.cold = regionArt(run.track.region).air === 'snow'; S.goo.length = 0; S.mud = S.wear = 0; S.ouch = S.glee = 0; live = 0; lines = 0; }
+    quality = q; if (S.run !== run) { S.run = run; S.cold = regionArt(run.track.region).air === 'snow'; S.g = run.track.gravity || 1; S.airless = !!run.track.airless || regionArt(run.track.region).air === 'stars'; S.goo.length = 0; S.mud = S.wear = 0; S.ouch = S.glee = 0; live = 0; lines = 0; }
     const car = run.car, g = c.g; S.x = c.x; S.y = c.y; S.vx = c.vx; S.vy = c.vy; S.low = -g.road; S.front = g.x1; S.ouch = Math.max(0, S.ouch - dt); S.glee = Math.max(0, S.glee - dt);
     acc += dt; const tick = acc > 0.04; if (tick) acc = 0;
     car.wheels.forEach((w, i) => {
@@ -60,7 +62,7 @@ const Effects = (() => {
     });
     // the exhaust: petrol small and grey, diesel dark clouds, turbo none; the engine only when it pulls
     puffAt -= dt; const e = CarArt.pipeEnd(run.build, g, run.gear), gas = c.gas;
-    if (e && puffAt <= 0 && !run.over && run.energy > 0 && run.build.engine !== 'turbo') { const d = run.build.engine === 'diesel', p = c.toWorld(e.x, e.y); puffAt = d ? 0.2 - gas * 0.1 : 0.32 - gas * 0.17; add('puff', p[0], p[1], S.vx * 0.35 - (e.up ? 0 : 0.7), e.up ? 1.4 : 0.35, d ? 0.09 + gas * 0.06 : 0.055 + gas * 0.03, 0.55, d ? (gas > 0.5 ? '#6e6478' : '#a399ab') : '#d9d2da'); }
+    if (e && puffAt <= 0 && !S.airless && !run.over && run.energy > 0 && run.build.engine !== 'turbo') { const d = run.build.engine === 'diesel', p = c.toWorld(e.x, e.y); puffAt = d ? 0.2 - gas * 0.1 : 0.32 - gas * 0.17; add('puff', p[0], p[1], S.vx * 0.35 - (e.up ? 0 : 0.7), e.up ? 1.4 : 0.35, d ? 0.09 + gas * 0.06 : 0.055 + gas * 0.03, 0.55, d ? (gas > 0.5 ? '#6e6478' : '#a399ab') : '#d9d2da'); }
     // breath in the cold
     if ((S.cold || run.cold) && !run.over) { S.breath -= dt; if (S.breath <= 0) { S.breath = 1.5 - Math.min(0.7, Math.abs(run.speed) / 14); const p = c.toWorld(g.head.x + 0.24, g.head.y - 0.06); for (let i = 0; i < 2; i++) add('puff', p[0] + i * 0.1, p[1], S.vx * 0.86 + 0.5, 0.35 + i * 0.12, 0.05 + i * 0.025, 0.8, '#ffffff'); } }
     if (run.heat > 0.7 && tick && rnd() < run.heat - 0.4) { const p = c.toWorld(g.engineBox.x, g.engineBox.y + 0.2); add('puff', p[0], p[1], S.vx * 0.5, 1.3, 0.12, 0.6, '#ffffff'); }
@@ -70,25 +72,29 @@ const Effects = (() => {
     for (let i = live - 1; i >= 0; i--) {
       const p = pool[i]; p.life -= dt; if (p.life <= 0) { live--; pool[i] = pool[live]; pool[live] = p; continue; }
       p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt;
-      if (p.kind === 'puff') { p.vx *= 1 - 2.2 * dt; p.vy *= 1 - 1.6 * dt; } else if (p.kind === 'leaf') { p.vx *= 1 - 1.8 * dt; p.vy = Math.max(-0.9, p.vy - 6 * dt); p.x += Math.sin(p.a * 2) * dt * 0.5; } else if (p.kind === 'ring') p.vx *= 1 - 3 * dt; else p.vy -= (p.kind === 'star' ? 5 : 9.8) * dt;
+      if (p.kind === 'puff') { if (S.airless) p.vy -= 9.8 * S.g * dt; else { p.vx *= 1 - 2.2 * dt; p.vy *= 1 - 1.6 * dt; } } else if (p.kind === 'leaf') { p.vx *= 1 - 1.8 * dt; p.vy = Math.max(-0.9, p.vy - 6 * dt); p.x += Math.sin(p.a * 2) * dt * 0.5; } else if (p.kind === 'ring') p.vx *= 1 - 3 * dt; else p.vy -= (p.kind === 'star' ? 5 : 9.8) * S.g * dt;
     }
   }
 
-  const puffPic = (c) => Sprites.get('puff' + c, [-1.08, -1.08, 1.08, 1.08], (x) => { const b = [[-0.42, -0.2, 0.52], [0.4, -0.26, 0.48], [0.05, 0.3, 0.6], [-0.02, -0.3, 0.5]]; x.fillStyle = Ink.dark(c, 0.14); for (const p of b) { x.beginPath(); x.arc(p[0], p[1], p[2], 0, 7); x.fill(); } x.fillStyle = c; for (const p of b) { x.beginPath(); x.arc(p[0] - 0.05, p[1] + 0.13, p[2] * 0.82, 0, 7); x.fill(); } }, 0.35);
+  const puffPic = (c) => Sprites.get('puff' + c, [-1.08, -1.08, 1.08, 1.08], (x) => { const b = [[-0.42, -0.2, 0.52], [0.4, -0.26, 0.48], [0.05, 0.3, 0.6], [-0.02, -0.3, 0.5]]; x.fillStyle = Ink.dark(c, 0.14); for (const p of b) { x.beginPath(); x.arc(p[0], p[1], p[2], 0, 7); x.fill(); } x.fillStyle = c; for (const p of b) { x.beginPath(); x.arc(p[0] - 0.05, p[1] + 0.13, p[2] * 0.82, 0, 7); x.fill(); } }, 0.7);
   function prepare() { for (const c of ['#7a5136', '#e8d2b0', '#e2f8ff', '#fdfdfd', '#b9cf8a', '#dcb68a', '#f3d999', '#c9c2cc', '#ffffff', '#e6effc', '#d9d2da', '#6e6478', '#a399ab', '#efe3cc', '#e8dccb', '#f2ead8', '#b9b0bf']) puffPic(c); }
-  // smoke and dust go behind the machine, everything else before it
+  // smoke and dust go behind the machine, everything else before it. The many small drops are one path for each colour; they shrink instead of fading, so that they need no transparency of their own
+  const heap = new Map();
   function draw(ctx, behind) {
     if (behind && S.goo.length) { ctx.beginPath(); for (const p of S.goo) { ctx.moveTo(p[0] + 0.075, p[1]); ctx.arc(p[0], p[1], 0.075, 0, 7); } ctx.fillStyle = 'rgba(214,96,236,.85)'; ctx.fill(); }
+    if (!behind) {
+      for (let i = 0; i < live; i++) { const p = pool[i]; if (p.kind !== 'blob' && p.kind !== 'drop') continue; let l = heap.get(p.c); if (!l) heap.set(p.c, l = []); l.push(p); }
+      for (const [c, l] of heap) { if (!l.length) continue; ctx.beginPath(); for (const p of l) { const s = p.s * Math.min(1, p.life / p.max * 3), a = Math.atan2(p.vy, p.vx), w = s * (p.kind === 'drop' ? 1.5 : 1.15); ctx.moveTo(p.x + Math.cos(a) * w, p.y + Math.sin(a) * w); ctx.ellipse(p.x, p.y, w, s, a, 0, Math.PI * 2); } ctx.fillStyle = c; ctx.fill(); l.length = 0; }
+    } else ctx.imageSmoothingEnabled = false;
     for (let i = 0; i < live; i++) {
-      const p = pool[i], q = p.life / p.max; if ((p.kind === 'puff') !== behind) continue;
-      if (p.kind === 'puff') { const s = p.s * (1 + (1 - q) * 1.5), pic = puffPic(p.c); ctx.globalAlpha = Math.min(0.8, q * 1.6); ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a * 0.3); ctx.scale(1, -1); ctx.drawImage(pic.c, -s, -s, s * 2, s * 2); ctx.restore(); }
-      else if (p.kind === 'blob' || p.kind === 'drop') { ctx.globalAlpha = Math.min(1, q * 3); const l = p.kind === 'drop' ? 1.5 : 1.15; ctx.beginPath(); ctx.ellipse(p.x, p.y, p.s * l, p.s, Math.atan2(p.vy, p.vx), 0, 7); ctx.fillStyle = p.c; ctx.fill(); }
+      const p = pool[i], q = p.life / p.max; if ((p.kind === 'puff') !== behind || p.kind === 'blob' || p.kind === 'drop') continue;
+      if (p.kind === 'puff') { const s = p.s * (1 + (1 - q) * 1.5), pic = puffPic(p.c); ctx.globalAlpha = Math.min(0.8, q * 1.6); const f = p.a > 3 ? -1 : 1; ctx.save(); ctx.translate(p.x, p.y); ctx.scale(f, p.va > 0 ? -1 : 1); ctx.drawImage(pic.c, -s, -s, s * 2, s * 2); ctx.restore(); }
       else if (p.kind === 'spark') { ctx.globalAlpha = q; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.06, p.y - p.vy * 0.06); ctx.strokeStyle = p.c; ctx.lineWidth = p.s; ctx.lineCap = 'round'; ctx.stroke(); }
       else if (p.kind === 'star') { ctx.globalAlpha = Math.min(1, q * 2); Ink.star(ctx, p.x, p.y, p.s * (0.6 + q * 0.6), 5, 0.45, p.a); ctx.fillStyle = p.c; ctx.fill(); }
       else if (p.kind === 'ring') { ctx.globalAlpha = q; ctx.beginPath(); ctx.arc(p.x, p.y, p.s * (1 + (1 - q) * 2.2), 0, 7); ctx.strokeStyle = p.c; ctx.lineWidth = 0.09 * q + 0.02; ctx.stroke(); }
       else { ctx.globalAlpha = Math.min(1, q * 3); ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.scale(1, p.kind === 'leaf' ? Math.abs(Math.cos(p.a * 1.7)) * 0.8 + 0.2 : 1); ctx.fillStyle = p.c; if (p.kind === 'chip') { ctx.fillRect(-p.s * 1.5, -p.s * 0.45, p.s * 3, p.s * 0.9); ctx.strokeStyle = Ink.LINE; ctx.lineWidth = 0.025; ctx.strokeRect(-p.s * 1.5, -p.s * 0.45, p.s * 3, p.s * 0.9); } else ctx.fillRect(-p.s, -p.s * 0.6, p.s * 2, p.s * 1.2); ctx.restore(); }
     }
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true;
   }
   // thin white strokes behind and over the machine at a high speed; screen pixels
   function speedLines(ctx, W, H, t, speed, dt) {
@@ -100,14 +106,14 @@ const Effects = (() => {
 
   // ---------- the air of a region: a few specks that drift through the picture (screen pixels) ----------
   const AIR = { pollen: ['#fffbd0', 14, 0.6, 1.4, 5, -3], glow: ['#e9ff9a', 12, 0.9, 1.9, 7, -4], mist: ['#ffffff', 10, 0.35, 1.6, 7, -2], dust: ['#fff0cc', 18, 0.5, 1.2, 40, 4], snow: ['#ffffff', 60, 0.9, 2.1, 16, 34], ash: ['#ffb07a', 34, 0.8, 1.6, 10, -16], rain: ['#d6e6ff', 60, 0.45, 1, -60, 420], stars: null };
-  function air(ctx, art, W, H, t, camX, px) {
+  function air(ctx, art, W, H, t, camX, px, gale = 0) {
     const A = AIR[art.air]; if (!A || !quality) return; const n = quality > 1 ? A[1] : A[1] >> 1; ctx.fillStyle = ctx.strokeStyle = A[0]; ctx.lineWidth = 1.2;
-    const rain = art.air === 'rain', snow = art.air === 'snow', G = rain ? 1 : 3;
+    const rain = art.air === 'rain', slant = rain ? (A[4] + gale * 330) * 13 / A[5] : 0, snow = art.air === 'snow', G = rain ? 1 : 3;
     for (let g = 0; g < G; g++) { ctx.beginPath(); ctx.globalAlpha = rain ? A[2] : snow ? 0.6 + g * 0.2 : A[2] * (0.55 + 0.45 * Math.sin(t * 1.3 + g * 2.1)); for (let i = g; i < n; i += G) {
-      const d = (0.5 + Ink.hash(i * 3) * 0.8) * (snow && i % 9 === 0 ? 2 : 1), x = (((Ink.hash(i * 7) * W * 1.2 + t * A[4] * d - camX * px * 0.5 * d) % (W * 1.2)) + W * 1.2) % (W * 1.2) - W * 0.1, y = (((Ink.hash(i * 11) * H + t * A[5] * d + Math.sin(t * 0.8 + i) * 9) % H) + H) % H;
-      ctx.moveTo(rain ? x : x + A[3] * d, y); if (rain) ctx.lineTo(x + 3 * d, y - 13 * d); else ctx.arc(x, y, A[3] * d, 0, 7);
+      const d = (0.5 + Ink.hash(i * 3) * 0.8) * (snow && i % 9 === 0 ? 2 : 1), x = (((Ink.hash(i * 7) * W * 1.2 + t * (A[4] + gale * 330) * d - camX * px * 0.5 * d) % (W * 1.2)) + W * 1.2) % (W * 1.2) - W * 0.1, y = (((Ink.hash(i * 11) * H + t * A[5] * d + Math.sin(t * 0.8 + i) * 9) % H) + H) % H;
+      ctx.moveTo(rain ? x : x + A[3] * d, y); if (rain) ctx.lineTo(x - slant * d, y - 13 * d); else ctx.arc(x, y, A[3] * d, 0, 7);
     } if (rain) ctx.stroke(); else ctx.fill(); }
     ctx.globalAlpha = 1;
   }
-  return { bind, update, draw, prepare, speedLines, air, state: S, burst: (k, d) => ON[k] && ON[k](d || {}), clear() { live = 0; S.run = null; }, get live() { return live; } };
+  return { bind, update, draw, prepare, spray, speedLines, air, state: S, burst: (k, d) => ON[k] && ON[k](d || {}), clear() { live = 0; S.run = null; }, get live() { return live; } };
 })();

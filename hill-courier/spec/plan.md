@@ -10,10 +10,11 @@ Super mode: the coordinator starts agents (at most four at a time), merges, chec
 | 1d | Joined: region 1 is played from the start to the end by a fresh player, the screens and the feel improved | built; the findings for the roads are in session 3a |
 | 2a | Regions 2 and 3: surfaces, tunnels, walls, boulders, events, the bot's balance table | built, see [sim.md](sim.md); open: sticky wheels are not the best at the wall (13), the turbo is the best nowhere |
 | 2b | The look of regions 2–4, the speed of the drawing | built, see [look.md](look.md); on the processor alone the goal of 4 ms is reached only at quality `low` |
-| 2c | Story, letters, album, hints, endless road; regions 2 and 3 played by hand | in work |
+| 2c | Story, letters, album, hints, endless road; regions 2 and 3 played by hand | built |
 | 3a | First sticky wheels and turbo made worth it; then regions 4, 5, 6: ice, snow, caves, ceilings, lava, wind, events | in work |
-| 3b | The look of regions 5–7, the ending | in work |
-| 3c | The Moon, hidden parcels, READMEs, icons, showcase, the gallery card | |
+| 3b | The look of regions 5–7, the ending | built, see [look.md](look.md); open: a volcano cave costs 18 ms a frame on the processor alone |
+| 3c | The cost of the caves, one ending instead of two, the levels of the sound, READMEs, icons, the showcase's slides | in work |
+| 3d | The Moon in the sim, the gallery card (when the game goes to `main`) | |
 | 4… | Rounds of improvement: a fresh player finds the weakest place, it is fixed and measured | |
 
 ## Checks (one command: `bash hill-courier/tools/run-order.sh`)

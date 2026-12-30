@@ -13,8 +13,8 @@ module.exports = async ({ page, phone, desktop, ev, shot, log }) => {
   await sheet('faces', `Look.sheet('faces')`);
   await sheet('plants', `Look.sheet('plants')`);
   await sheet('profiles', `Look.sheet('profiles')`);
-  await sheet('folk', `Look.sheet('folk2')`);
-  for (const r of ['forest', 'canyon', 'snow']) await sheet('grow-' + r, `Look.sheet('plants', '${r}')`);
+  await sheet('folk', `Look.sheet('folk2')`); await sheet('far', `Look.sheet('far')`);
+  for (const r of ['forest', 'canyon', 'snow', 'volcano', 'summit', 'moon']) await sheet('grow-' + r, `Look.sheet('plants', '${r}')`);
   // the road, at the reference phone
   const scene = async (name, id, o = '{}') => { if (!want(name)) return; log(name, JSON.stringify(await ev(`Look.scene('${id}', ${o})`))); await shot(name); if (process.env.GREY) { await ev(`Render.canvas.style.filter = 'grayscale(1)'; 0`); await shot(name + '-grey'); await ev(`Render.canvas.style.filter = ''; 0`); } };
   await phone(873, 393);
@@ -52,6 +52,24 @@ module.exports = async ({ page, phone, desktop, ev, shot, log }) => {
   await scene('w-near', 'look-snow', `{ at: 116, t: 1.1, build: { gear: 'tracks' } }`);
   await scene('w-alive', 'look-snow', `{ at: 214, t: 99, after: 2.6, event: false, build: { gear: 'tracks' } }`);
   await scene('w-night', 'look-snow', `{ at: 62, t: 0.5, weather: 'night', build: { gear: 'tracks' } }`);
+  // regions 5 to 7: v = volcano, u = summit, l = the lamp, m = Moon
+  await scene('v-start', 'look-volcano', '{ t: 0.4 }');
+  await scene('v-cave', 'look-volcano', '{ at: 30, t: 1.0 }');
+  await scene('v-low', 'look-volcano', '{ at: 46, t: 0.8 }');
+  await scene('v-hot', 'look-volcano', '{ at: 112, t: 0.8 }');
+  await scene('v-loop', 'look-volcano', '{ at: 138, t: 0.6 }');
+  await scene('v-lava', 'look-volcano', '{ at: 166, t: 0.8 }');
+  await scene('v-flood', 'look-lava', '{ at: 20, t: 5 }');
+  await scene('v-alive', 'look-lava', '{ at: 128, t: 99, after: 2.6, event: false }');
+  await scene('u-start', 'look-summit', '{ t: 0.4 }');
+  await scene('u-wind', 'look-summit', '{ at: 26, t: 1.2 }');
+  await scene('u-bridge', 'look-summit', '{ at: 80, t: 0.8 }');
+  await scene('u-crash', 'look-summit', '{ at: 128, t: 0.9 }');
+  await scene('l-up', 'look-lamp', '{ at: 60, t: 0.6 }');
+  await scene('l-end', 'look-lamp', '{ at: 88, t: 99, after: 6.6 }');
+  await scene('m-start', 'look-moon', '{ t: 0.4 }');
+  await scene('m-road', 'look-moon', '{ at: 24, t: 0.8 }');
+  await scene('m-alive', 'look-moon', '{ at: 140, t: 99, after: 2.6 }');
   // the camera: a long jump, and a fast machine
   await scene('jump-long', 'look-jump', `{ x: 60, air: 0.9, input: () => ({ gas: 1, brake: 0 }), build: { gear: 'fast', engine: 'turbo' } }`);
   await scene('fast', 'look-jump', `{ x: 78, input: () => ({ gas: 1, brake: 0 }), build: { gear: 'fast', engine: 'turbo' } }`);
@@ -61,5 +79,11 @@ module.exports = async ({ page, phone, desktop, ev, shot, log }) => {
   await desktop(1366, 768); await scene('desktop', 'valley-1', '{ x: 34 }');
   // LOOK=smooth: a real drive, the longest gaps. LOOK=perf: a frame in ms with the raster done; WAY= the ways: '' the graphics card, ?soft the processor alone, ?card in between (ROAD=look-forest AT=40: another place)
   if (want('smooth')) { await phone(873, 393); await page(url, 900); await ev("Look.scene('valley-1', { t: 0, view: { prepare: true } }); 0"); log('smooth', JSON.stringify(await ev('Look.smooth(8)'))); }
-  if (want('perf')) for (const q of (process.env.WAY || ',?card,?soft').split(',')) { await phone(873, 393); await page(url + q, 900); const at = `Render.setQuality('high'); Look.scene('${process.env.ROAD || 'valley-1'}', ${process.env.ROAD ? `{ at: ${process.env.AT || 20}, t: 0.5 }` : '{ x: 30 }'});`; await ev("Look.scene('valley-1', { t: 0 }); 0"); await ev(at + '0'); await ev('Look.perf(); 0'); await ev(at + '0'); log('perf' + q, JSON.stringify(await ev('Look.perf()'))); await ev(at + '0'); log('cost' + q, JSON.stringify(await ev('Look.cost()'))); }
+  // ROAD may be a list; TIMES=3 repeats every measurement (the least of the medians is the cost on a quiet computer)
+  if (want('perf')) for (const q of (process.env.WAY || ',?card,?soft').split(',')) for (const road of (process.env.ROAD || 'valley-1').split(',')) {
+    await phone(873, 393); await page(url + q, 900); const from = process.env.ROAD && road !== 'valley-1' ? `{ at: ${process.env.AT || 20}, t: 0.5 }` : '{ x: 30 }', at = `Render.setQuality('${process.env.LEVEL || 'high'}'); Look.scene('${road}', ${from}); 0`;
+    await ev("Look.scene('valley-1', { t: 0 }); 0"); await ev(at); await ev('Look.perf(); 0');
+    for (let i = 0; i < +(process.env.TIMES || 1); i++) { await ev(at); log('perf' + q, road, JSON.stringify(await ev('Look.perf()'))); }
+    await ev(at); log('cost' + q, road, JSON.stringify(await ev('Look.cost()')));
+  }
 };

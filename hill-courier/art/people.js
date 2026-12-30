@@ -59,17 +59,17 @@ const People = (() => {
     Ink.box(c, r * 0.1, r * 0.55, r * 0.66, r * 0.93, r * 0.05); Ink.ink(c, '#ffd85a', r * 0.08); c.beginPath(); c.moveTo(r * 0.12, r * 0.9); c.lineTo(r * 0.38, r * 0.7); c.lineTo(r * 0.64, r * 0.9); Ink.stroke(c, LINE, r * 0.06);
   }
 
-  // The courier. at: { x, y, r } the middle of the head. o: { mood, t, wind (m/s against the face), lean -1..1, up 0..1 (body lifted in the air), wheel: [x, y], cheer }
+  // The courier. at: { x, y, r } the middle of the head. o: { mood, t, wind (m/s against the face, minus: from behind), lean -1..1, up 0..1 (body lifted in the air), wheel: [x, y], cheer }
   function courier(ctx, at, o = {}) {
     const r = at.r, t = o.t || 0, up = (o.up || 0) * r * 0.45, lean = o.lean || 0, mood = MOODS.includes(o.mood) ? o.mood : 'calm';
     const hx = at.x + lean * r * 0.28, hy = at.y + up, nx = at.x - r * 0.12 + lean * r * 0.14, ny = at.y - r * 0.92 + up * 0.7, by = at.y - r * 2.6;
     // body: a blue post jacket
     Ink.poly(ctx, [[at.x - r * 0.85, by], [at.x + r * 0.65, by], [nx + r * 0.62, ny - r * 0.05], [nx - r * 0.7, ny - r * 0.05]], r * 0.3); Ink.ink(ctx, '#3a78cf', r * 0.13);
     // scarf tails in the wind
-    const wind = Math.max(0.12, Math.min(1, (o.wind || 0) / 11)), l = r * (1.1 + wind * 1.1);
+    const wind = Math.max(0.12, Math.min(1, Math.abs(o.wind || 0) / 11)), from = o.wind < 0 ? -1 : 1, l = r * (1.1 + wind * 1.1);
     for (let k = 0; k < 2; k++) {
       const p = [[nx - r * 0.4, ny + r * 0.12]];
-      for (let i = 1; i < 5; i++) { const s = i / 4, f = Math.sin(t * (6 + wind * 9) - i * 1.25 + k * 0.9) * r * 0.24 * s * (0.5 + wind); p.push([p[0][0] - l * s * (0.32 + wind * 0.68) - k * r * 0.1, p[0][1] - l * s * (1 - wind) * 0.85 + f - k * r * 0.26 * s]); }
+      for (let i = 1; i < 5; i++) { const s = i / 4, f = Math.sin(t * (6 + wind * 9) - i * 1.25 + k * 0.9) * r * 0.24 * s * (0.5 + wind); p.push([p[0][0] - from * l * s * (0.32 + wind * 0.68) - k * r * 0.1, p[0][1] - l * s * (1 - wind) * 0.85 + f - k * r * 0.26 * s]); }
       Ink.tube(ctx, p, r * 0.34, k ? '#ffd968' : SCARF, LINE, r * 0.13);
     }
     // arms: to the steering wheel, or up
@@ -93,7 +93,7 @@ const People = (() => {
   function person(c, k) {
     const h = k.h || 1.5, r = h * 0.17, y = h - r * 1.25, skin = k.skin || SKIN;
     for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * h * 0.06, h * 0.3); c.lineTo(s * h * 0.07, 0.04); Ink.stroke(c, LINE, h * 0.11); c.beginPath(); c.moveTo(s * h * 0.06, h * 0.3); c.lineTo(s * h * 0.07, 0.05); Ink.stroke(c, k.legs || '#5a4a6a', h * 0.055); Ink.oval(c, s * h * 0.07 + h * 0.02, 0.035, h * 0.06, h * 0.03); Ink.ink(c, '#3a2c40', W * 0.5); }
-    Ink.shape(c, () => Ink.poly(c, [[-h * (k.dress ? 0.2 : 0.14), h * 0.2], [h * (k.dress ? 0.2 : 0.14), h * 0.2], [h * 0.12, h * 0.66], [-h * 0.12, h * 0.66]], h * 0.05), k.coat, () => { c.fillStyle = 'rgba(50,10,80,.16)'; c.fillRect(-h, 0, h * 0.95, h); if (k.apron) { Ink.box(c, -h * 0.05, h * 0.2, h * 0.16, h * 0.5, 0.03); c.fillStyle = '#fff4e0'; c.fill(); } }, W * 0.9);
+    Ink.shape(c, () => Ink.poly(c, [[-h * (k.dress ? 0.2 : 0.14), h * 0.2], [h * (k.dress ? 0.2 : 0.14), h * 0.2], [h * 0.12, h * 0.66], [-h * 0.12, h * 0.66]], h * 0.05), k.coat, () => { c.fillStyle = 'rgba(50,10,80,.16)'; c.fillRect(-h, 0, h * 0.95, h); if (k.apron) { Ink.box(c, -h * 0.05, h * 0.2, h * 0.16, h * 0.5, 0.03); c.fillStyle = k.apron === true ? '#fff4e0' : k.apron; c.fill(); } }, W * 0.9);
     Ink.shape(c, () => Ink.circle(c, 0, y, r), skin, () => { Ink.circle(c, -r * 0.4, y - r * 0.4, r); c.fillStyle = 'rgba(240,150,105,.25)'; c.fill(); }, W * 0.9);
     for (const x of [0.12, 0.6]) { Ink.circle(c, x * r, y + r * 0.08, r * 0.12); c.fillStyle = LINE; c.fill(); }
     Ink.oval(c, r * 0.1, y - r * 0.32, r * 0.18, r * 0.1); c.fillStyle = 'rgba(244,110,90,.4)'; c.fill();
@@ -101,7 +101,12 @@ const People = (() => {
     else { Ink.curve(c, [[r * 0.08, y - r * 0.38], [r * 0.4, y - r * 0.62], [r * 0.72, y - r * 0.36]]); Ink.stroke(c, LINE, r * 0.1); }
     if (k.hat === 'cap') { c.save(); c.translate(0, y + r * 0.02); cap(c, r); c.restore(); }
     else if (k.hat === 'straw') { Ink.oval(c, 0, y + r * 0.5, r * 1.7, r * 0.26); Ink.ink(c, '#f3cf72', W * 0.8); Ink.box(c, -r * 0.8, y + r * 0.5, r * 0.8, y + r * 1.25, r * 0.3); Ink.ink(c, '#f7dc8c', W * 0.8); c.fillStyle = '#e8463a'; c.fillRect(-r * 0.78, y + r * 0.55, r * 1.56, r * 0.2); }
+    else if (k.hat === 'rain') { Ink.blob(c, [[-r * 1.7, y + r * 0.2], [-r * 0.9, y + r * 0.62], [r * 0.9, y + r * 0.62], [r * 1.35, y + r * 0.34], [r * 0.8, y + r * 0.4], [-r * 0.9, y + r * 0.3]]); Ink.ink(c, '#e0a81c', W * 0.8); Ink.blob(c, [[-r * 0.95, y + r * 0.45], [-r * 0.8, y + r * 1.35], [r * 0.7, y + r * 1.35], [r * 0.95, y + r * 0.45]]); Ink.ink(c, '#f7cd48', W * 0.8); }
     else { Ink.blob(c, [[-r * 1.15, y - r * (k.dress ? 0.7 : 0)], [-r * 0.9, y + r * 1.0], [r * 0.2, y + r * 1.3], [r * 1.05, y + r * 0.6], [r * 0.3, y + r * 0.55], [-r * 0.5, y + r * 0.2]]); Ink.ink(c, k.hair || HAIR, W * 0.8); if (k.bun) { Ink.circle(c, -r * 0.7, y + r * 1.25, r * 0.42); Ink.ink(c, k.hair, W * 0.8); } }
+    if (k.glass) {      // the glass bowl of those who live on the Moon
+      const R = r * 1.5, v = y + r * 0.08; Ink.circle(c, 0, v, R); c.fillStyle = 'rgba(205,235,255,.22)'; c.fill(); Ink.stroke(c, LINE, W * 1.3); Ink.circle(c, 0, v, R); Ink.stroke(c, '#e4f4ff', W * 0.6);
+      c.beginPath(); c.arc(0, v, R * 0.76, 1.9, 2.8); Ink.stroke(c, 'rgba(255,255,255,.85)', W); Ink.box(c, -r * 0.8, y - r * 1.5, r * 0.8, y - r * 1.15, r * 0.12); Ink.ink(c, '#c9c6da', W * 0.7);
+    }
   }
   const FOLK = {
     otto: { h: 1.62, coat: '#35579c', hat: 'cap', beard: '#eeeaf2', legs: '#3c3c5c' },
@@ -109,7 +114,10 @@ const People = (() => {
     farmer: { h: 1.6, coat: '#4f9a58', hat: 'straw', legs: '#3f6fae' },
     girl: { h: 1.15, coat: '#f2a23a', dress: true, hair: '#7c3f2a' },
     baker: { h: 1.55, coat: '#f4eee2', hair: '#3f3046', apron: true, beard: '#4c3a50' },
-    boy: { h: 1.1, coat: '#e8523f', hair: '#e0a040', legs: '#3f6fae' }
+    boy: { h: 1.1, coat: '#e8523f', hair: '#e0a040', legs: '#3f6fae' },
+    smith: { h: 1.6, coat: '#8f4a3c', hair: '#3a2a3c', apron: '#5c4a52', beard: '#5a3a34', legs: '#4c4058' },
+    keeper: { h: 1.55, coat: '#f2c02e', hat: 'rain', beard: '#eeeaf2', legs: '#3f6fae' },
+    astro: { h: 1.5, coat: '#f1f0fa', hair: '#7c3f2a', legs: '#e4e2f2', glass: true }, astroS: { h: 1.1, coat: '#ffd9a0', hair: '#e0a040', legs: '#ffe6c0', glass: true }
   };
   // a villager; arms wave when `wave`
   function folk(ctx, kind, x, y, t = 0, wave = true, k = 1) {

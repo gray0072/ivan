@@ -107,7 +107,7 @@ const Ink = (() => {
 
 // Drawings kept as pictures. A sprite is drawn once (metres, y up) at Sprites.ppm device pixels per metre and then blitted.
 const Sprites = (() => {
-  const LIMIT = 12e6;               // pixels of all kept pictures together (about 48 MB); the oldest go first
+  const LIMIT = 12e6;               // pixels of all kept pictures together with the sky (about 48 MB); the oldest go first
   let kept = new Map(), pixels = 0; const fresh = [];
   // A picture is painted on a canvas and kept as an ImageBitmap: turned and scaled it is drawn five times faster than a canvas (measured on software canvases), and close() gives its memory back at once.
   const make = (w, h) => { if (typeof OffscreenCanvas !== 'undefined' && OffscreenCanvas.prototype.transferToImageBitmap) return new OffscreenCanvas(w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -121,9 +121,16 @@ const Sprites = (() => {
     return x1 < 0 ? null : [Math.max(0, x0 - 1), Math.max(0, y0 - 1), Math.min(w, x1 + 2), Math.min(h, y1 + 2)];
   }
 
+  function whole(ctx, s, m, x, y, k) {
+    if (Math.abs(m.b) + Math.abs(m.c) > 1e-6 || Math.abs(m.a * k * s.w - s.c.width) > 0.3 || m.d > 0) return false;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(s.c, Math.round(m.a * (x + s.x * k) + m.e), Math.round(m.d * (y - s.y * k) + m.f)); ctx.setTransform(m); return true;
+  }
+
   const S = {
     ppm: 80,                        // device pixels per metre of new sprites: the camera's or the garage's
     stamp: 0,
+    sky: 0,                         // pixels that render/sky.js keeps
+    get room() { return LIMIT - S.sky; },
     made: 0,                        // how many pictures were painted: a drive should need (nearly) none
     // the picture `key` of the box [x0, y0, x1, y1]; draw(ctx) is called only when it is not kept. trim: cut the empty borders off (a big picture that is drawn turned or scaled costs by its area)
     get(key, bounds, draw, scale = 1, trim = false) {
@@ -137,27 +144,35 @@ const Sprites = (() => {
       if (trim) { const q = full(ctx, w, h); if (q && (q[2] - q[0]) * (q[3] - q[1]) < w * h * 0.92) { const n = make(q[2] - q[0], q[3] - q[1]); n.getContext('2d', { willReadFrequently: true }).drawImage(c, -q[0], -q[1]); c = n; left += q[0] / ppm; high += q[1] / ppm; } }
       s = { x: left, y: high, w: c.width / ppm, h: c.height / ppm, used: S.stamp, c: null }; pixels += c.width * c.height; s.c = freeze(c);
       kept.set(k, s); fresh.push(s);
-      if (pixels > LIMIT) {
-        const old = [...kept.entries()].filter((e) => e[1].used < S.stamp).sort((a, b) => a[1].used - b[1].used);
-        for (const [key2] of old) { if (pixels < LIMIT * 0.8) break; drop(key2); }
+      if (pixels > S.room) {                                      // not what the last frames showed, and not the small ones (faces, dust): they give little back and are missed at once
+        const old = [...kept.entries()].filter((e) => e[1].used < S.stamp - 2 && e[1].c.width * e[1].c.height > (e[0].startsWith('road') ? 2e4 : 5e4)).sort((a, b) => a[1].used - b[1].used);
+        for (const [key2] of old) { if (pixels < S.room * 0.9) break; drop(key2); }
       }
       return s;
     },
     // shows every new picture to the graphics card on one pixel, so that it is there before it is needed (the sky covers the pixel)
     upload(ctx) { if (!fresh.length) return; for (const s of fresh) if (s.c.width) ctx.drawImage(s.c, 0, 0, 1, 1); fresh.length = 0; },
-    // blit in the present transform (metres, y up)
-    put(ctx, s) { ctx.scale(1, -1); ctx.drawImage(s.c, s.x, s.y, s.w, s.h); ctx.scale(1, -1); },
+    // blit in the present transform (metres, y up). With `copy` on (the still things of the road) a picture that is needed at its own size is laid on whole device
+    // pixels: a plain copy, twenty times cheaper for the processor than the same picture half a pixel beside them
+    copy: false,
+    put(ctx, s) {
+      if (S.copy) { const m = ctx.getTransform(); if (whole(ctx, s, m, 0, 0, 1)) return; }
+      ctx.scale(1, -1); ctx.drawImage(s.c, s.x, s.y, s.w, s.h); ctx.scale(1, -1);
+    },
     // blit at a place, turned and scaled, with a sway (shear) for plants
     at(ctx, s, x, y, a = 0, k = 1, sway = 0) {
+      if (S.copy && !a && !sway && whole(ctx, s, ctx.getTransform(), x, y, k)) return;
       ctx.save(); ctx.translate(x, y); if (a) ctx.rotate(a); ctx.transform(k, 0, sway * k, -Math.abs(k), 0, 0);
       ctx.drawImage(s.c, s.x, s.y, s.w, s.h); ctx.restore();
     },
+    // a glow: only a soft change of colour, so the nearest pixel is good enough at any zoom, and a sixth of the price
+    glow(ctx, s, x, y) { const was = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; S.at(ctx, s, x, y); ctx.imageSmoothingEnabled = was; },
     // the same for something big that breathes in the wind: wider and lower in turn. Without a turn or a shear the processor draws it in a third of the time
     breathe(ctx, s, x, y, k, b) { ctx.save(); ctx.translate(x, y); ctx.scale(k * (1 + b), -k * (1 - b * 0.7)); ctx.drawImage(s.c, s.x, s.y, s.w, s.h); ctx.restore(); },
     make, freeze, free,
     forget(start) { for (const k of [...kept.keys()]) if (k.startsWith(start)) drop(k); },
     release() { for (const k of [...kept.keys()]) drop(k); pixels = 0; fresh.length = 0; },
-    get pixels() { return pixels; }, get count() { return kept.size; }
+    get pixels() { return pixels; }, get list() { return [...kept.entries()].map(([k, s]) => [k, s.c.width * s.c.height]); }, get count() { return kept.size; }
   };
   return S;
 })();
