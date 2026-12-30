@@ -753,6 +753,8 @@ const TEXT_SV = {
   "Look at the speed at the edge. What would run faster than these wheels?": "Titta på farten vid kanten. Vad rullar fortare än de här hjulen?",
   "Every kilogram falls down. Which ones do you not need up there?": "Varje kilo drar nedåt. Vilka behöver du inte där uppe?",
   "Boots for the ice, boots for the mud. At a mailbox you can change your shoes, if you have packed a second pair.": "Stövlar för isen, stövlar för leran. Vid en brevlåda kan du byta skor, om du har packat ett par till.",
+  "High heels sink in the sand, big feet do not. What does your machine have on its feet?": "Höga klackar sjunker i sanden, stora fötter gör det inte. Vad har din bil på fötterna?",
+  "Only the quick ones fly. What on board is slow, or heavy?": "Bara de snabba flyger. Vad ombord är långsamt eller tungt?",
   "The fireworks got too hot. Look who heated them!": "Fyrverkeriet blev för hett. Titta vem som värmde det!",
   "On the ceiling every bed is upside down, the deepest one too. What could hold the load there?": "I taket är varje flak upp och ner, även det djupaste. Vad kan hålla kvar lasten där?",
 };

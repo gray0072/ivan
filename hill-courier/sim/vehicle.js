@@ -132,7 +132,9 @@ const Vehicle = {
     }
 
     // where everything is light, dust or a rim that holds the front wheels would turn a slow machine over them: off the gas a hand holds the tail
-    if (run.gravity < 1 && gas === 0 && wheels[0].contact && !wheels[1].contact) {
+    // (and behind a wall that threw it back: it comes down on its nose, and who presses the brake to roll back is not to be turned over by it)
+    const thrown = car.rolls > 0 && !run.gearPart.stick;
+    if ((run.gravity < 1 && gas === 0 || thrown && wheels[0].ny > 0.7) && wheels[0].contact && !wheels[1].contact) {
       const lean = Utils.angle(body.a - Math.atan2(-wheels[0].nx, wheels[0].ny));
       if (lean < 0) body.tq += DRIVE.tiltAcc * run.lite * body.I * Utils.clamp(-lean * DRIVE.levelBy - body.w * DRIVE.levelCalm, 0, 1);
     }
@@ -142,7 +144,9 @@ const Vehicle = {
     if (!car.grounded && car.air > DRIVE.airDelay) {
       let dir = gas - brake;
       if (gas === 0) car.fresh = true;
-      if (run.airless && dir !== 0 && (dir < 0 || !car.fresh)) {      // a jump takes seconds here: who only wants to stop, or only holds the gas, is not thrown over. The brake, and the gas held since the ground, turn the machine level with the road below and hold it there; the gas pressed again in the air turns it over
+      if (thrown) {      // off the wall: the pedals do not turn it, the hand that held the nose sets it down on its wheels
+        dir = -Utils.clamp(Utils.angle(body.a - Track.slopeAt(run.track, body.x, 0.6, body.y)) * DRIVE.levelBy + body.w * DRIVE.levelCalm, -1, 1);
+      } else if (run.airless && dir !== 0 && (dir < 0 || !car.fresh)) {      // a jump takes seconds here: who only wants to stop, or only holds the gas, is not thrown over. The brake, and the gas held since the ground, turn the machine level with the road below and hold it there; the gas pressed again in the air turns it over
         const lean = Utils.angle(body.a - Track.slopeAt(run.track, body.x + body.vx * DRIVE.levelAhead, 0.6, body.y)) - (dir > 0 ? DRIVE.levelGas : 0);
         dir = -Math.abs(dir) * Utils.clamp(lean * DRIVE.levelBy + body.w * DRIVE.levelCalm, -1, 1);
       }

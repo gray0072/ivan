@@ -753,6 +753,8 @@ const TEXT_RU = {
   "Look at the speed at the edge. What would run faster than these wheels?": "Посмотри на скорость у края. Что бежит быстрее, чем эти колёса?",
   "Every kilogram falls down. Which ones do you not need up there?": "Каждый килограмм тянет вниз. Какие из них в полёте лишние?",
   "Boots for the ice, boots for the mud. At a mailbox you can change your shoes, if you have packed a second pair.": "Для льда одни сапоги, для грязи другие. У почтового ящика можно переобуться, если взять с собой вторую пару.",
+  "High heels sink in the sand, big feet do not. What does your machine have on its feet?": "Каблуки в песке тонут, а большие ступни — нет. Что на ногах у твоей машины?",
+  "Only the quick ones fly. What on board is slow, or heavy?": "Летают только быстрые. Что у тебя на борту медленное или тяжёлое?",
   "The fireworks got too hot. Look who heated them!": "Фейерверк перегрелся. Смотри, кто его грел!",
   "On the ceiling every bed is upside down, the deepest one too. What could hold the load there?": "На потолке любой кузов вверх дном, даже самый глубокий. Что удержит там груз?",
 };

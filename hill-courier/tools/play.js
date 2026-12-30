@@ -67,7 +67,7 @@ module.exports = async ({ page, phone, ev, shot, tap, send, sleep, log }) => {
       log('   try ' + n + ': ' + s.cause + ' at ' + Math.round(s.x) + ' m — ' + await ev(`document.querySelector('.box').innerText.replace(/\\s+/g, ' ').slice(0, 260)`));
       await sleep(250); if (pics && n < 4) { await shot(id + '-fail' + n); await sleep(300); }
       if (/^tip/.test(s.cause)) { kid.calm = Math.min(2, kid.calm + 1); kid.nose = Math.max(0.4, kid.nose - 0.12); if (kid.calm > 1) kid.top = Math.max(8, Math.min(13, kid.top) - 1); }
-      else if (s.cause === 'cargo' || s.cause === 'fell') kid.top = Math.max(6.5, Math.min(13, kid.top) - 1.5);
+      else if (s.cause === 'cargo') kid.top = Math.max(6.5, Math.min(13, kid.top) - 1.5);
       else kid.top = Math.min(99, kid.top + 4);
       if (n < tries) { const p = await ev(`(() => { const r = document.querySelector('[data-act="again"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`); await tap(...p); await sleep(120); await wait(); kid.back = 0; }
     }

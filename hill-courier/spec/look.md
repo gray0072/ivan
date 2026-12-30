@@ -24,7 +24,7 @@ Metres, **y up**, angles counter-clockwise, as in the sim. The caller sets the t
 | `art/palettes.js` | `PAINTS`, `SURFACE_LOOK` (each surface's coat), `REGION_ART` (each region), `regionArt(id)` |
 | `art/gear.js` | wheels of every gear, clogging, the tracks' belt, springs |
 | `art/parts.js` | engines, energies with their live gauge, gadgets, `icon` |
-| `art/car.js` | the machine from `Build.geometry`, layers `back` and `front` with the cargo between them |
+| `art/car.js` | the machine from `Build.geometry`, layers `back` and `front` with the cargo between them. **The load is always seen:** a rear wheel or a belt that stands high before the bed (`covers`) is painted first, then the bed and the load, and `front` is only the near wall; otherwise the rear wheel stands in `front`. After a change look at the sheets `loads`, `loads-mixed` and `loads-small` of `tools/look.js` (gears, wheels, lengths, heights and beds in one picture) |
 | `art/people.js` | the courier, the villagers (`FOLK`) |
 | `art/cargo.js` | every kind, whole / hurt / broken (`hp` over 0.88 / over 0.45 / below) |
 | `art/things.js` | coins, cans, mailbox, signs, cow, boulder, log, a plain house |

@@ -7,17 +7,17 @@
 // too steep it holds the gas longer. It goes on from the mailbox, as in the game. The bot of balance.js is a good driver and
 // says what a shape can do; this one says how the road feels at the first meeting.
 //
-// Usage: node hill-courier/tools/child-check.js [children, default 12] [--diff easy|medium|hard] [--build '{"length":3}'] [--only valley-3] [--max 15]
+// Usage: node hill-courier/tools/child-check.js [children, default 12] [--diff easy|medium|hard] [--build '{"length":3}'] [--only valley-3,forest-6] [--max 15] [--know '{"calm":2,"top":9}']
 // Prints for each delivery: tries until delivered (median, worst), who gave up after --max tries, the causes and the places, the
-// stars of the delivered run. A road is unfair for a beginner when the median is over about 6 tries or many give up.
+// stars of the delivered run. The children learn from road to road; --know: what they know before the first one (see child()). A road is unfair for a beginner when the median is over about 6 tries or many give up.
 
 const L = require('./lib.js'), G = L.load(), args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args.splice(i, 2)[1]; };
-const diff = opt('--diff', 'easy'), only = opt('--only', null), MAX = +opt('--max', 15), build = Object.assign(G.Build.default(), JSON.parse(opt('--build', '{}')));
+const diff = opt('--diff', 'easy'), only = opt('--only', null), know = JSON.parse(opt('--know', '{}')), MAX = +opt('--max', 15), build = Object.assign(G.Build.default(), JSON.parse(opt('--build', '{}')));
 const N = +args[0] || 12, rnd = G.Utils.rng(5);
 
 // what a child has learned so far
-const child = () => ({ calm: 0, top: 99, nose: 0.75 });
+const child = () => ({ calm: 0, top: 99, nose: 0.75, ...know });
 function hand(k) {
   let next = 0, now = [0, 0]; const q = [];
   return (r) => {
@@ -37,15 +37,15 @@ function hand(k) {
 }
 function learn(k, cause) {
   if (cause === 'tipBack' || cause === 'tipFront') { k.calm = Math.min(2, k.calm + (rnd() < 0.6 ? 1 : 0)); if (rnd() < 0.5) k.nose = Math.max(0.35, k.nose - 0.12); if (k.calm > 1 && rnd() < 0.5) k.top = Math.max(7, Math.min(13, k.top) - 1); }
-  else if (cause === 'cargo' || cause === 'fell') k.top = Math.max(6.5, Math.min(13, k.top) - 1.5);
-  else if (cause === 'weak' || cause === 'grip' || cause === 'event' || cause === 'energy' || !cause) { k.top = Math.min(99, k.top + 4); k.nose = Math.min(0.9, k.nose + 0.1); }
+  else if (cause === 'cargo') k.top = Math.max(6.5, Math.min(13, k.top) - 1.5);
+  else if (cause === 'jump' || cause === 'fell' || cause === 'weak' || cause === 'grip' || cause === 'event' || cause === 'energy' || !cause) { k.top = Math.min(99, k.top + 4); k.nose = Math.min(0.9, k.nose + 0.1); }
 }
 
 const med = (l) => l.slice().sort((a, b) => a - b)[l.length >> 1];
 console.log(`child-check: ${N} children, ${diff}, ${L.name(build)}`);
 const kids = Array.from({ length: N }, child);
 for (const d of G.Track.all()) {
-  if (only && d.id !== only) continue;
+  if (only && !only.split(',').includes(d.id)) continue;
   const track = G.Track.compile(d, 1), tries = [], why = {}, stars = [0, 0, 0]; let gone = 0, sec = 0;
   for (const k of kids) {
     const r = G.Sim.create({ track, build, cargo: d.cargo, difficulty: diff, quiet: true, seed: 1 }); let n = 1;

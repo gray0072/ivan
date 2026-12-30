@@ -37,6 +37,15 @@ const Look = (() => {
       Render.car(ctx, B(o), { x, y, scale: k, t: 1.2 + i, cargo: LOADS[i % LOADS.length], mood: People.MOODS[i % 7], energy: 0.9 - (i % 5) * 0.18, still: true, ...pose }); text(name, x, y + 14, 10);
     });
   }
+  // is the load seen? The same melons in every running gear, wheel size, clearance and depth of the bed; k: px per metre (small: as in a fast jump)
+  function loads(k = 0, kinds = ['melon', 'melon', 'melon'], pose = {}) {
+    back(); const rows = [['plain', 2], ['tracks', 2], ['tracks', 3], ['plain', 4], ['tracks', 4], ['sticky', 3]], cols = []; for (const [length, clearance] of [[1, 2], [2, 1], [2, 2], [2, 3], [4, 0], [4, 2]]) for (const bed of [0, 1, 2]) if (length !== 1 || bed === 1) cols.push([length, clearance, bed]);
+    const w = W / 8, h = H / 12, q = k || Math.min(w / 4, h / 1.9); Sprites.stamp++; Sprites.ppm = q * dpr;
+    rows.forEach(([gear, r], j) => cols.forEach(([length, clearance, bed], i) => {
+      const x = (i % 8 + 0.5) * w, y = (j * 2 + Math.floor(i / 8) + 0.86) * h, o = { gear, wheelF: r, wheelR: r, length, clearance, bed, paint: ['red', 'blue', 'green', 'yellow', 'white', 'violet'][j] }; ctx.fillStyle = '#8fc46a'; ctx.fillRect(x - w * 0.46, y, w * 0.92, 2);
+      Render.car(ctx, B(o), { x, y, scale: q, t: 1.2 + i, cargo: kinds, energy: 0.8, still: true, ...pose }); text(gear + ' ' + r + ' L' + length + ' H' + clearance + ' bed ' + bed, x, y + 9, 8);
+    }));
+  }
   function parts() {
     back(); const list = [...PartsArt.engines, ...PartsArt.energies, 'plain', 'fast', 'tracks', 'sticky', 'studs', ...PartsArt.gadgets], cols = 7, w = W / cols, h = H / 3, k = Math.min(w, h) / 0.85; Sprites.ppm = k * dpr;
     list.forEach((id, i) => { const x = (i % cols + 0.5) * w, y = (Math.floor(i / cols) + 0.45) * h; ctx.save(); ctx.translate(x, y); ctx.scale(k, -k); const p = (PARTS.engine[id] || PARTS.energy[id] || {}).box, q = p ? Math.min(0.62 / p[0], 0.5 / p[1]) : 1; if (p) ctx.scale(q, q); PartsArt.icon(ctx, id, p ? p[0] / 0.88 : 0.62, p ? p[1] / 0.8 : 0.52); ctx.restore(); text(id, x, y + h * 0.46); });
@@ -109,7 +118,7 @@ const Look = (() => {
   function play(id = 'valley-1', o = {}) { scene(id, { ...o, t: 0 }); const K = {}; onkeydown = (e) => { K[e.key] = 1; }; onkeyup = (e) => { K[e.key] = 0; }; let last = performance.now(), acc = 0; const loop = (now) => { raf = requestAnimationFrame(loop); acc = Math.min(0.1, acc + (now - last) / 1000); last = now; while (acc >= Sim.DT) { Sim.step(run, { gas: K.ArrowRight || 0, brake: K.ArrowLeft || 0, horn: !!K[' '], gadget: !!K.ArrowUp }); acc -= Sim.DT; } Render.frame(run, acc / Sim.DT); }; raf = requestAnimationFrame(loop); }
 
   const far = () => folk2(1.3, ['volcano', 'summit', 'moon'], 5);
-  const SHEETS = { cars, parts, cargo, faces, plants, folk2, far, profiles };
+  const SHEETS = { cars, loads, parts, cargo, faces, plants, folk2, far, profiles };
   function sheet(name, ...a) { stop(); Sprites.stamp++; SHEETS[name](...a); }
   let raf = 0; function stop() { cancelAnimationFrame(raf); raf = 0; }
   const nav = document.getElementById('nav');

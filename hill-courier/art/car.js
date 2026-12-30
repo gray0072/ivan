@@ -1,5 +1,6 @@
 // The whole machine from Build.geometry: frame, hood, open cab, bed, the parts at their places, wheels, driver, gadgets, dirt.
-// Two layers with the cargo between them: back (far wheels, far wall, driver) and front (body, near wall, parts, near wheels).
+// Two layers with the cargo between them: back (far wheels, far wall, driver, body, parts, near wheels) and front (the near wall of the bed,
+// gadgets). The load is the heart of the game: a wheel or a track that would hide it goes behind the bed (see covers).
 // Metres, y up, chassis coordinates (see spec/contracts.md). Used by render/render.js, the garage, the album.
 
 const CarArt = (() => {
@@ -21,12 +22,15 @@ const CarArt = (() => {
   const bounds = (g) => [g.x0 - 0.14, g.belly - 0.06, g.x1 + 0.14, g.top + Math.max(0.9, g.bed.wall + 0.1)];
 
   // ---------- the still pictures ----------
-  function backPicture(c, b, g) {
-    const P = paintOf(b), { bed, cab, top } = g;
-    // far wall of the bed and its floor
-    const h = bed.wall + 0.05;
+  // the far wall of the bed
+  function tray(c, g) {
+    const { bed, top } = g, h = bed.wall + 0.05;
     Ink.box(c, bed.x0 - 0.04, top - 0.05, bed.x1, top + h, 0.03); Ink.ink(c, '#a5683f', W * 0.8);
     c.strokeStyle = '#7d4a2e'; c.lineWidth = 0.022; for (let y = top + 0.1; y < top + h - 0.04; y += 0.12) { c.beginPath(); c.moveTo(bed.x0, y); c.lineTo(bed.x1, y); c.stroke(); }
+  }
+  function backPicture(c, b, g, inFront) {
+    const P = paintOf(b), { cab, top } = g;
+    if (!inFront) tray(c, g);
     // cab inside, seat, roll bar
     Ink.poly(c, [[cab.x + 0.02, top], [cab.x + cab.w, top], [cab.x + cab.w - 0.04, top + cab.h + 0.02], [cab.x + 0.02, top + cab.h + 0.02]], 0.06); Ink.ink(c, Ink.dark(P, 0.6), W * 0.8);
     Ink.box(c, cab.x + 0.05, top + 0.1, cab.x + 0.2, top + cab.h + 0.2, 0.06); Ink.ink(c, '#a8643e', W * 0.9); Ink.box(c, cab.x + 0.08, top + cab.h - 0.02, cab.x + 0.15, top + cab.h + 0.15, 0.03); Ink.ink(c, '#cf8a55', 0);
@@ -43,8 +47,8 @@ const CarArt = (() => {
     c.quadraticCurveTo(x + 0.15, t + h * 1.05, x + 0.06, t + h * 1.05); c.quadraticCurveTo(x - 0.01, t + h * 1.05, x - 0.01, t + h * 0.92); c.closePath();
   }
 
-  function frontPicture(c, b, g, wear, mud) {
-    const P = paintOf(b), PL = Ink.light(P, 0.38), PD = Ink.dark(P, 0.26), { bed, cab, top, belly, x0, x1 } = g;
+  function bodyPicture(c, b, g, wear, mud) {
+    const P = paintOf(b), PL = Ink.light(P, 0.38), PD = Ink.dark(P, 0.26), { cab, top, belly, x0, x1 } = g;
     // the frame: a riveted steel boat
     const fr = g.chassis[0];
     Ink.shape(c, () => Ink.poly(c, fr, 0.05), STEEL, () => {
@@ -57,7 +61,20 @@ const CarArt = (() => {
     Ink.shape(c, () => tubPath(c, g), P, () => { c.fillStyle = PD; c.fillRect(cab.x - 1, top - 0.1, 3, 0.13); c.save(); c.translate(0.02, -0.045); tubPath(c, g); Ink.stroke(c, PL, 0.04); c.restore(); });
     const dx = cab.x + cab.w * 0.46, dy = top + cab.h * 0.32;
     Ink.box(c, dx - 0.13, dy - 0.085, dx + 0.13, dy + 0.085, 0.02); Ink.ink(c, '#fff8e8', W * 0.55); c.beginPath(); c.moveTo(dx - 0.12, dy + 0.075); c.lineTo(dx, dy - 0.015); c.lineTo(dx + 0.12, dy + 0.075); Ink.stroke(c, P === PAINTS.white ? '#e8463a' : P, 0.028);
-    // near wall of the bed: one plank below and steel rails above it, so that the cargo is seen through the wall
+    // bumpers, tail lamp, windscreen
+    c.beginPath(); c.moveTo(x1 + 0.03, belly + 0.13); c.lineTo(x1 + 0.03, top - 0.02); Ink.stroke(c, LINE, 0.12); c.beginPath(); c.moveTo(x1 + 0.03, belly + 0.13); c.lineTo(x1 + 0.03, top - 0.02); Ink.stroke(c, '#e6e2ee', 0.055);
+    Ink.box(c, x0 - 0.035, top - 0.17, x0 + 0.035, top - 0.04, 0.02); Ink.ink(c, '#ff5a4e', W * 0.7);
+    const wx = cab.x + cab.w - 0.09, wy = top + cab.h;
+    Ink.poly(c, [[wx, wy], [wx - 0.15, wy + 0.36], [wx - 0.09, wy + 0.36], [wx + 0.05, wy]], 0.01); c.fillStyle = 'rgba(190,240,255,.6)'; c.fill();
+    c.beginPath(); c.moveTo(wx + 0.03, wy); c.lineTo(wx - 0.12, wy + 0.37); Ink.stroke(c, LINE, 0.085); c.beginPath(); c.moveTo(wx + 0.03, wy); c.lineTo(wx - 0.12, wy + 0.37); Ink.stroke(c, '#eef2f8', 0.035);
+    if (b.gadget === 'floats') { c.save(); c.translate(0, belly + 0.02); c.restore(); }
+    dirty(c, b, g, wear, mud);
+  }
+
+  // the near wall of the bed, with the load behind it
+  function wallPicture(c, b, g, wear, mud) {
+    const { bed, top } = g;
+    // one plank below and steel rails above it, so that the cargo is seen through the wall
     const posts = [bed.x0 + 0.03, bed.x1 - 0.05], len = bed.x1 - bed.x0, wall = bed.wall + 0.02; for (let i = 1, m = Math.round(len / 0.62); i < m; i++) posts.splice(i, 0, posts[0] + (bed.x1 - 0.05 - posts[0]) * i / m);
     const rail = (y) => { c.beginPath(); c.moveTo(bed.x0 - 0.02, y); c.lineTo(bed.x1 - 0.02, y); Ink.stroke(c, LINE, 0.085); c.beginPath(); c.moveTo(bed.x0 - 0.02, y); c.lineTo(bed.x1 - 0.02, y); Ink.stroke(c, '#d9d2e2', 0.035); };
     if (b.bed) for (const x of posts) { c.beginPath(); c.moveTo(x, top); c.lineTo(x, top + wall); Ink.stroke(c, LINE, 0.085); c.beginPath(); c.moveTo(x, top); c.lineTo(x, top + wall); Ink.stroke(c, '#a79dba', 0.035); }
@@ -66,14 +83,12 @@ const CarArt = (() => {
     Ink.shape(c, () => Ink.box(c, bed.x0 - 0.07, top - 0.005, bed.x1 - 0.005, top + h, 0.02), WOOD, () => { c.fillStyle = '#f2bd78'; c.fillRect(bed.x0 - 0.1, top + h * 0.7, 9, h); c.fillStyle = WOOD_D; c.fillRect(bed.x0 - 0.1, top - 0.02, 9, h * 0.3); }, W * 0.8);
     for (const x of posts) { Ink.circle(c, x, top + h * 0.5, 0.018); c.fillStyle = '#5b3a2c'; c.fill(); }
     Ink.box(c, bed.x0 - 0.1, top - 0.04, bed.x0 - 0.01, top + wall + 0.03, 0.02); Ink.ink(c, WOOD, W * 0.8);
-    // bumpers, tail lamp, windscreen
-    c.beginPath(); c.moveTo(x1 + 0.03, belly + 0.13); c.lineTo(x1 + 0.03, top - 0.02); Ink.stroke(c, LINE, 0.12); c.beginPath(); c.moveTo(x1 + 0.03, belly + 0.13); c.lineTo(x1 + 0.03, top - 0.02); Ink.stroke(c, '#e6e2ee', 0.055);
-    Ink.box(c, x0 - 0.035, top - 0.17, x0 + 0.035, top - 0.04, 0.02); Ink.ink(c, '#ff5a4e', W * 0.7);
-    const wx = cab.x + cab.w - 0.09, wy = top + cab.h;
-    Ink.poly(c, [[wx, wy], [wx - 0.15, wy + 0.36], [wx - 0.09, wy + 0.36], [wx + 0.05, wy]], 0.01); c.fillStyle = 'rgba(190,240,255,.6)'; c.fill();
-    c.beginPath(); c.moveTo(wx + 0.03, wy); c.lineTo(wx - 0.12, wy + 0.37); Ink.stroke(c, LINE, 0.085); c.beginPath(); c.moveTo(wx + 0.03, wy); c.lineTo(wx - 0.12, wy + 0.37); Ink.stroke(c, '#eef2f8', 0.035);
-    if (b.gadget === 'floats') { c.save(); c.translate(0, belly + 0.02); c.restore(); }
-    // dirt and scratches only on what is painted already
+    dirty(c, b, g, wear, mud);
+  }
+
+  // dirt and scratches, only on what is painted already
+  function dirty(c, b, g, wear, mud) {
+    const P = paintOf(b), { top, belly, x0, x1 } = g;
     c.save(); c.globalCompositeOperation = 'source-atop';
     if (wear) {
       const r = Ink.rng(77);
@@ -91,22 +106,27 @@ const CarArt = (() => {
   // ---------- the machine alive ----------
   // p: { wheels: [{x, y, a, w, clog}] in chassis coordinates (default: at rest), t, a (tilt, for the driver), gear,
   //      xray (parts shown over the wheels), energy 0..1, heat 0..1, gas 0..1, speed m/s, mood, lean, up, cheer, mud 0..1, wear 0..1, night 0..1, dirt, ghost, driver:false, cap:false }
+  // Does the rear wheel, or the belt of the tracks, stand so high before the bed that the load is not seen? (a mudguard at the low edge may stay)
+  const covers = (g, gear) => { const up = g.axleR.y + g.rR - g.top; return gear === 'tracks' ? up > 0.09 : up > 0.17 || (g.rR > 0.45 && up > 0.1); };
   function wheelsOf(g, p) { return g.wheels.map((w, i) => { const q = p.wheels && p.wheels[i]; return q ? { x: q.x, y: q.y, r: q.r || w.r, a: q.a || 0, w: q.w || 0, clog: q.clog || 0 } : { x: w.x, y: w.y, r: w.r, a: (p.roll || 0) / w.r * -1, w: 0, clog: 0 }; }); }
 
   function back(ctx, b, g, p) {
-    const gear = p.gear || b.gear, P = paintOf(b), ws = wheelsOf(g, p);
+    const gear = p.gear || b.gear, P = paintOf(b), ws = wheelsOf(g, p), over = covers(g, gear);
     const far = ws.map((w) => ({ ...w, x: w.x + 0.1, y: w.y + 0.05, r: w.r * 0.97, far: true }));
     if (gear === 'tracks') GearArt.tracks(ctx, far, { far: true, paint: P });
     else for (const w of far.slice(0, 2)) GearArt.wheel(ctx, gear, w, P);
-    Sprites.put(ctx, Sprites.get('back|' + shapeKey(b, g), bounds(g), (c) => backPicture(c, b, g), 1, true));
+    Sprites.put(ctx, Sprites.get('back|' + over + shapeKey(b, g), bounds(g), (c) => backPicture(c, b, g, over), 1, true));
     if (p.driver !== false) People.courier(ctx, { x: g.head.x, y: g.head.y - 0.02, r: g.head.r * 1.08 }, { mood: p.mood, t: p.t, wind: p.gale ? (p.speed || 0) - p.gale * 17 : Math.abs(p.speed || 0), lean: p.lean, up: p.up, cheer: p.cheer, wheel: [g.cab.x + g.cab.w - 0.2, g.top + g.cab.h * 0.98] });
     if (p.bowl) { const r = g.head.r * 1.95, x = g.head.x + 0.02, y = g.head.y + 0.03 + (p.up || 0) * 0.05; Ink.circle(ctx, x, y, r); ctx.fillStyle = 'rgba(205,235,255,.2)'; ctx.fill(); Ink.stroke(ctx, LINE, 0.06); Ink.circle(ctx, x, y, r); Ink.stroke(ctx, '#e4f4ff', 0.03); ctx.beginPath(); ctx.arc(x, y, r * 0.76, 2.0, 2.9); Ink.stroke(ctx, 'rgba(255,255,255,.9)', 0.045); }      // no air: a glass bowl over the head
     const sx = g.cab.x + g.cab.w - 0.17, sy = g.top + g.cab.h * 0.96; ctx.beginPath(); ctx.moveTo(sx - 0.07, sy + 0.11); ctx.lineTo(sx + 0.03, sy - 0.1); Ink.stroke(ctx, LINE, 0.075); Ink.stroke(ctx, '#7c6f8c', 0.028);
+    body(ctx, b, g, p, ws, over);
   }
 
-  function front(ctx, b, g, p) {
-    const gear = p.gear || b.gear, P = paintOf(b), ws = wheelsOf(g, p), t = p.t || 0, gas = p.gas || 0, step = (v) => Math.min(3, Math.ceil((v || 0) * 3 - 0.15));
-    const wear = Math.max(0, step(p.wear)), mud = Math.max(0, step(p.mud));
+  // how scratched and how dirty, in steps: [wear, mud] 0..3
+  const dirtOf = (p) => [p.wear, p.mud].map((v) => Math.max(0, Math.min(3, Math.ceil((v || 0) * 3 - 0.15))));
+
+  function body(ctx, b, g, p, ws, over) {
+    const [wear, mud] = dirtOf(p), gear = p.gear || b.gear, P = paintOf(b), t = p.t || 0, gas = p.gas || 0;
     // the legs of a high machine go behind the body
     for (let i = 0; i < 2; i++) {
       const w = ws[i], s = i ? 1 : -1, mx = (i ? g.axleR.x : g.axleF.x) + s * 0.05, my = g.belly + 0.16;
@@ -117,7 +137,7 @@ const CarArt = (() => {
     }
     if (b.gadget === 'spring') PartsArt.gadget(ctx, 'spring', 0, g.belly + 0.02 - (p.springOut || 0) * 0.25);
     exhaust(ctx, b, g, p, false);
-    Sprites.put(ctx, Sprites.get('front|' + shapeKey(b, g) + '|' + wear + mud, bounds(g), (c) => frontPicture(c, b, g, wear, mud), 1, true));
+    Sprites.put(ctx, Sprites.get('body|' + shapeKey(b, g) + '|' + wear + mud, bounds(g), (c) => bodyPicture(c, b, g, wear, mud), 1, true));
     // the headlight is an eye: it looks where the driver looks
     const lx = g.x1 - 0.045, ly = g.top + 0.1; Ink.circle(ctx, lx, ly, 0.105); Ink.ink(ctx, '#fff3bd', W * 0.9); Ink.circle(ctx, lx + 0.03, ly + (p.up ? -0.03 : 0), 0.045); ctx.fillStyle = LINE; ctx.fill(); Ink.circle(ctx, lx + 0.045, ly + 0.018, 0.016); ctx.fillStyle = '#fff'; ctx.fill();
     ctx.beginPath(); const lid = p.mood === 'scared' ? 0.02 : (t % 4.3) < 0.12 ? 1.5 : p.mood === 'focus' ? 0.55 : 0.32; ctx.arc(lx, ly, 0.108, Math.PI / 2 - lid + 0.2, Math.PI / 2 + lid + 0.2); ctx.closePath(); Ink.ink(ctx, Ink.dark(P, 0.12), W * 0.6);
@@ -132,17 +152,28 @@ const CarArt = (() => {
     parts();
     if (p.heat > 0.35) { ctx.globalAlpha = Math.min(0.75, (p.heat - 0.35) * 1.2) * (0.8 + Math.sin(t * 14) * 0.2); Ink.oval(ctx, e.x + e.w / 2, e.y + e.h / 2, e.w * 0.62, e.h * 0.7); ctx.fillStyle = '#ff5a22'; ctx.globalCompositeOperation = 'lighter'; ctx.fill(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
     exhaust(ctx, b, g, p, true);
-    // near wheels with their mudguards
+    near(ctx, gear, ws, p, P, over ? [0, 1] : [0]);
+    if (over) Sprites.put(ctx, Sprites.get('tray|' + [b.length, b.clearance, b.wheelF, b.wheelR, b.bed, Math.round(g.bed.x0 * 100), Math.round(g.bed.x1 * 100)], bounds(g), (c) => tray(c, g), 1, true));      // the bed stands before the wheel
+    if (p.xray) parts();
+  }
+
+  // the near wheels with their mudguards: 0 in front, 1 at the rear; tracks come with the rear one
+  function near(ctx, gear, ws, p, P, which) {
     const o = { paint: P, mud: p.mud, dirt: p.dirt };
-    if (gear === 'tracks') GearArt.tracks(ctx, ws, o);
-    else for (let i = 0; i < 2; i++) {
+    if (gear === 'tracks') { if (which[which.length - 1]) GearArt.tracks(ctx, ws, o); }
+    else for (const i of which) {
       const w = ws[i]; GearArt.wheel(ctx, gear, { ...w, mud: p.mud, dirt: p.dirt }, P);
       if (w.r > 0.45) continue;                      // a big wheel goes bare, it would hide the machine
       const r = w.r + 0.045, a0 = i ? 0.75 : 0.35, a1 = i ? 2.8 : 2.4; ctx.translate(w.x, w.y);
       Sprites.put(ctx, Sprites.get('guard|' + i + Math.round(r * 100) + P, [-r - 0.08, -0.1, r + 0.08, r + 0.08], (c) => { c.beginPath(); c.arc(0, 0, r, a0, a1); Ink.stroke(c, LINE, 0.115); c.beginPath(); c.arc(0, 0, r, a0, a1); Ink.stroke(c, Ink.dark(P, 0.1), 0.06); c.beginPath(); c.arc(0, 0, r + 0.01, 1.5, a1 - 0.12); Ink.stroke(c, Ink.light(P, 0.42), 0.02); }));
       ctx.translate(-w.x, -w.y);
     }
-    if (p.xray) parts();
+  }
+
+  function front(ctx, b, g, p) {
+    const [wear, mud] = dirtOf(p), gear = p.gear || b.gear;
+    Sprites.put(ctx, Sprites.get('wall|' + shapeKey(b, g) + '|' + wear + mud, bounds(g), (c) => wallPicture(c, b, g, wear, mud), 1, true));
+    if (!covers(g, gear)) near(ctx, gear, wheelsOf(g, p), p, paintOf(b), [1]);
     gadgets(ctx, b, g, p);
   }
 

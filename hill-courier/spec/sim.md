@@ -43,7 +43,7 @@ No rule says "this shape is good here". What decides:
 
 A loose **net** over the bed (`RULES.netPull`, `netDamp`, by difficulty): without it every piece flies out on the first real jump. One knock costs at most 35 % of a piece. The **cow** is a cushion, not a wall: it throws the machine back softly and leaves after 1.4 s of pushing or at the horn. `Sim` fails a run when a pedal is pressed for 3 s without 45 cm of movement, and names the cause.
 
-A **wall without sticky wheels** is not a somersault: while the nose stands up against it (`DRIVE.wallNose`) the pull ends, a hand holds the machine (`wallHold`, `wallCalm`) and for `wallRolls` seconds, or until it stands on its wheels again, it rolls back. The old boards before the wall (`once`) break under a machine that comes back, and it is in the mine. So who only holds the gas gets through too, only slower. A road builds it like this: `cow` (slows down), `planks once`, `up 7 1.4`, `wall`, with nothing flat between them, or it does not roll back far enough. The game says a word at the first touch of each wall (event `wall`).
+A **wall without sticky wheels** is not a somersault: while the nose stands up against it (`DRIVE.wallNose`) the pull ends, a hand holds the machine (`wallHold`, `wallCalm`) and for `wallRolls` seconds, or until it stands on its wheels again, it rolls back. The old boards before the wall (`once`) break under a machine that comes back, and it is in the mine. So who only holds the gas gets through too, only slower. A road builds it like this: `cow` (slows down), `planks once`, `up 7 1.4`, `wall`, with nothing flat between them, or it does not roll back far enough. The game says a word at the first touch of each wall (event `wall`). On the way back it falls some metres: until it stands again the pedals do not turn it in the air (`thrown` in `sim/vehicle.js`), it is set down on its wheels; who had learned to brake in the air was turned over its nose there every time.
 
 ## Regions 1 to 3, measured
 
@@ -61,17 +61,21 @@ A **wall without sticky wheels** is not a somersault: while the nose stands up a
 | 8 Swinging bridges | 76 % | yes | weight | plain +4 | electric +8 | span 33: only short high is wrong |
 | 9 The flock moves house | 59 % | at the edge | stone steps, a sharp roof, a deep bed | tracks +4 | all equal | span 75: long 75, short high 0 |
 | 10 Race with SkyDrop | 50 % | yes, a full-gas driver not | time | plain 75, **+63** | petrol +13 | big wheels +25; span 42: high ones lose |
-| 11 Water for the miners | 51 % | no: the water spills; one step longer or bigger front wheels bring it home | boulders, a tunnel, water that spills | plain 42, +17 | diesel +8 | big wheels 88, **+63**; span 67: low and middle 83, high 17 to 25 |
-| 12 The long sand | 46 % | no: stuck in the third sand | sand | tracks +17, fast 0 | petrol +4; winch +21 | big wheels **+42**; span 25 |
+| 11 Water for the miners | 53 % | at the edge: the bot spills the water, children do not | boulders, water that spills, and an opening of 5 m over a tunnel of 1.36 m: the usual height is too tall for the tunnel and must fly; slow and tall (tracks at the usual height) do neither | plain and fast alike, tracks 13 | petrol +4 | big wheels 63, **+42**; span 75: low ones 58 to 92, high 17 to 33 |
+| 12 The long sand | 52 % | no: always stuck in the same place, 100 m, 12 s after the start | one long flat sand (44 m); a run-up does not help, another wheel does | **tracks 67, +21**, fast 25 | petrol and electric +21 on diesel; winch +25 | big wheels 67, **+37**; short high 8, the other shapes 33 to 58 |
 | 13 Up the wall | 38 % | yes, 1.4 times slower | the wall or the mine | **sticky 67, +38** (in the sample 93, the next 42) | turbo +4 | span 25: high ones fall off |
-| 14 Canyon jump | 51 % | no (cargo) | the jump: at 14 m/s (fast wheels, turbo) the cake stays whole, at 10 to 12 it hits the far wall; who creeps through climbs 40° | sticky +25 | electric +4 | span 50: middle middle and long 75, short high 25 |
+| 14 Canyon jump | 51 % | yes, children in 2 tries (median) | three canyons: into the first and the last one can creep down and climb out, the second has no ground and stops the slow and heavy; one step longer lands the cake at the first try | plain +4, tracks 21 | turbo +8, diesel 25 | span 42: long middle and high 67, low ones 33 to 42; small wheels 17 |
 | 15 Rockfall | 51 % | yes | the front is fast, the road long | fast +4, tracks 13 | **turbo 67, +17** | span 33 |
 
-Where the choice matters less than 10 points: 1 and 2 (they teach the pedals and the cargo, not a choice), the gear at 8, 9 and the engine at 9, 11, 12, 14 (there the shape or the wheels decide, by 20 points or more), the shape at 5, 13 and 15 (there the engine or the gear decides). No delivery is indifferent to everything from 3 on.
+Where the choice matters less than 10 points: 1 and 2 (they teach the pedals and the cargo, not a choice), the gear at 8, 9, 11, 14 (only tracks lose there) and the engine at 9, 11, 12, 14 (there the shape or the wheels decide, by 20 points or more), the shape at 5, 12, 13 and 15 (there the engine or the gear decides). No delivery is indifferent to everything from 3 on.
 
-Deliveries 3 to 5 and 9 ask for a shape: a beginner's hand (`tools/child-check.js`, full gas at first) with the usual machine against one with one step more length needs, in the median, 2 : 2 tries at 3 (at the worst 5 : 3; the hand jumps over the roof), 2 : 1 at 4, 4 : 1 at 9, 10 : 2 at 10, 4 : 1 at 14 and at 15 (Easy).
+Deliveries 3 to 5 and 9 ask for a shape: a beginner's hand (`tools/child-check.js`, full gas at first) with the usual machine against one with one step more length needs, in the median, 2 : 2 tries at 3 (at the worst 5 : 3; the hand jumps over the roof), 2 : 1 at 4, 4 : 1 at 9, 10 : 2 at 10, 4 : 1 at 15 (Easy).
 
-Means: valley 84 %, forest 60 %, canyon 47 %. The usual machine fails 6, 11, 12 and 14 of the deliveries 6 to 15 (the goal is three). Narrow: 6 passes one machine of the 90 more than 5, and 11 more than 10; after a change of one of these four measure its neighbour too.
+Children who carry over what they learned (`child-check.js 12 --diff medium --max 6`, all roads in turn, the usual machine): median 1 try at 11, 2 at 14, 1 at 13 and 15, nobody gives up; 6 and 12 ask for another machine and nobody passes them with the usual one. At 12 one bigger wheel, tracks or a light electric machine need 1 to 2 tries. Measure a road like this as well (or with `--know`), not only with fresh children: 11 and 14 looked good with fresh ones and stopped half of the others.
+
+**No machine for everything:** a long diesel on tracks (length 3, big tank) fails 5 and 8 (the bridge), 10 and 15 (time), 11 (tunnel) and 14 (the deep canyon has no ground, `gap` 4.4 m). It still passes 3, 4, 6, 7, 9, 12 and 13 at the first or second try, but slowly, without the star for time. The low and long one (length 4, clearance 1, big wheels) fails 14 as well.
+
+Means: valley 84 %, forest 60 %, canyon 49 %. The usual machine fails 6, 11 and 12 of the deliveries 6 to 15 (the goal is three, so none to spare). Narrow: 6 passes one machine of the 90 more than 5, 11 three more than 10; after a change of one of these four measure its neighbour too.
 
 ## Region 4, Snow Pass
 

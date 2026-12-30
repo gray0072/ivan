@@ -114,11 +114,11 @@ const Ground = (() => {
     else if (kind === 'planks') { seg(det, at(0, 0), at(0, look.thick * 0.8)); }
   }
 
-  // faded marks of sticky wheels on a high wall: somebody has been up here
+  // faded marks of sticky wheels on a high wall: somebody has been up here (not on the walls of a pit: nobody comes back from there)
   function prints(m, pts, nor, a, b) {
-    const up = []; for (let q = a; q < b; q++) if (Math.abs(nor[q][0]) > 0.85 && Math.abs(pts[q + 1][1] - pts[q][1]) > 0.02) up.push(q); if (up.length < 3 || Math.abs(pts[up[up.length - 1]][1] - pts[up[0]][1]) < 1.4) return;
+    const up = []; for (let q = a; q < b; q++) if (Math.abs(nor[q][0]) > 0.85 && Math.abs(pts[q + 1][1] - pts[q][1]) > 0.02 && !pits.some((z) => pts[q][0] > z.x0 - 0.1 && pts[q][0] < z.x1 + 0.1)) up.push(q); if (up.length < 3 || Math.abs(pts[up[up.length - 1]][1] - pts[up[0]][1]) < 1.4) return;
     m.goo = new Path2D(); let last = -9;
-    for (const q of up) { const p = pts[q], u = nor[q]; if (Math.abs(p[1] - last) < 0.42) continue; last = p[1]; for (const d of [0.03, 0.17]) m.goo.ellipse(p[0] + u[0] * d, p[1] + u[1] * d + (d > 0.1 ? 0.07 : 0), 0.035 + d * 0.12, 0.085, 0, 0, 7); }
+    for (const q of up) { const p = pts[q], u = nor[q]; if (Math.abs(p[1] - last) < 0.42) continue; last = p[1]; for (const d of [0.03, 0.17]) { const x = p[0] + u[0] * d, y = p[1] + u[1] * d + (d > 0.1 ? 0.07 : 0), r = 0.035 + d * 0.12; m.goo.moveTo(x + r, y); m.goo.ellipse(x, y, r, 0.085, 0, 0, 7); } }
   }
   function bury(ch, pts, mats, x0, x1) {
     const top = (x) => { let y = -1e9; for (let j = 1; j < pts.length; j++) { const a = pts[j - 1], b = pts[j]; if ((a[0] <= x && b[0] >= x)) y = Math.max(y, a[1] + (b[1] - a[1]) * (x - a[0]) / Math.max(0.001, b[0] - a[0])); } return y; };

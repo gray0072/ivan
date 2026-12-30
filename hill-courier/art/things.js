@@ -70,6 +70,7 @@ const ThingsArt = (() => {
     // no horn: somebody sleeps
     bear(c) { SIGNS.horn(c); ln(c, [[-0.21, 0.21], [0.21, -0.21]], 0.1); c.beginPath(); c.moveTo(-0.2, 0.2); c.lineTo(0.2, -0.2); Ink.stroke(c, '#e2503f', 0.055); },
     snow(c) { ln(c, [[-0.27, 0.14], [0.22, -0.2]], 0.055); for (const [x, y, r] of [[-0.02, 0.12, 0.11], [0.17, -0.02, 0.07], [-0.17, 0.2, 0.05]]) { Ink.circle(c, x, y, r); c.fillStyle = LINE; c.fill(); } },
+    sand(c) { c.beginPath(); c.arc(0, -0.02, 0.15, -0.35, Math.PI + 0.35); Ink.stroke(c, LINE, 0.06); Ink.circle(c, 0, 0, 0.035); c.fillStyle = LINE; c.fill(); for (const x of [-0.27, 0.11]) ln(c, [[x, -0.06], [x + 0.16, -0.06]], 0.05); ln(c, [[-0.2, -0.18], [0.2, -0.18]], 0.05); },      // a wheel half sunk
     rocks(c) { for (const [x, y, r] of [[-0.12, 0.13, 0.08], [0.09, 0.03, 0.1], [-0.06, -0.12, 0.09]]) { Ink.circle(c, x, y, r); c.fillStyle = LINE; c.fill(); } ln(c, [[-0.25, -0.24], [0.25, -0.24]], 0.05); },
     loop(c) { c.beginPath(); c.arc(0, 0.04, 0.17, 0, TAU); Ink.stroke(c, LINE, 0.06); ln(c, [[-0.27, -0.16], [0.27, -0.16]], 0.05); ln(c, [[-0.06, 0.29], [-0.01, 0.21], [-0.09, 0.15]], 0.045); },
     // up the wall and back along the ceiling

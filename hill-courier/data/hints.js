@@ -188,6 +188,10 @@ Object.assign(STORY.fails, {
   put('grip', { when: (b, q) => summit(q) && b.gear !== 'studs' && b.gear !== 'tracks', text: 'Ice laughs at smooth soles. A cat would put out its claws.' }, boots);
 }
 
+// ---- added in session 4d: No. 12 asks for other wheels, not for another drive, No. 14 has a canyon that only the slow and heavy do not cross ----
+STORY.hints.sand.unshift({ when: (b, q) => q.region === 'canyon' && b.gear !== 'tracks' && b.wheelF <= 2, text: 'High heels sink in the sand, big feet do not. What does your machine have on its feet?' });
+STORY.hints.fell.unshift({ when: (b, q) => q.region === 'canyon' && (b.gear === 'tracks' || b.engine === 'diesel'), text: 'Only the quick ones fly. What on board is slow, or heavy?' });
+
 // ---- added in session 4c: the load was cooked, the card shows by whom (ui/result.js, cookedBy) ----
 STORY.fails.cooked = { title: 'The party began too early', text: 'The fireworks got too hot. Look who heated them!' };
 // the ceiling: no bed is deep enough there
