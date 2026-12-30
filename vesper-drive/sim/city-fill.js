@@ -20,14 +20,15 @@ const CityFill = {
     const s = Math.sin(b.a), c = Math.cos(b.a), w = b.w / 2, d = b.d / 2;
     const p0 = (ax - b.x) * c - (az - b.z) * s, q0 = (ax - b.x) * s + (az - b.z) * c, p1 = (bx - b.x) * c - (bz - b.z) * s, q1 = (bx - b.x) * s + (bz - b.z) * c;
     let t0 = 0, t1 = 1; const dp = p1 - p0, dq = q1 - q0; let hit = true;
-    for (const [o, v, m] of [[p0, dp, w], [q0, dq, d]]) {
+    for (let k = 0; k < 2; k++) {
+      const o = k ? q0 : p0, v = k ? dq : dp, m = k ? d : w;
       if (Math.abs(v) < 1e-9) { if (Math.abs(o) > m) hit = false; continue; }
       let u = (-m - o) / v, r = (m - o) / v; if (u > r) { const x = u; u = r; r = x; } if (u > t0) t0 = u; if (r < t1) t1 = r;
     }
     if (hit && t0 <= t1) return 0;
-    const out = (p, q) => Math.hypot(Math.max(0, Math.abs(p) - w), Math.max(0, Math.abs(q) - d)); let best = Math.min(out(p0, q0), out(p1, q1));
+    const out = (p, q) => { const e = Math.max(0, Math.abs(p) - w), f = Math.max(0, Math.abs(q) - d); return e === 0 ? f : f === 0 ? e : Math.hypot(e, f); }; let best = Math.min(out(p0, q0), out(p1, q1));
     const l2 = dp * dp + dq * dq || 1;
-    for (const u of [-w, w]) for (const v of [-d, d]) { const t = Utils.clamp(((u - p0) * dp + (v - q0) * dq) / l2, 0, 1); best = Math.min(best, Math.hypot(u - p0 - dp * t, v - q0 - dq * t)); }
+    for (let k = 0; k < 4; k++) { const u = k < 2 ? -w : w, v = k & 1 ? d : -d, t = Utils.clamp(((u - p0) * dp + (v - q0) * dq) / l2, 0, 1); best = Math.min(best, Math.hypot(u - p0 - dp * t, v - q0 - dq * t)); }
     return best;
   },
 
@@ -51,12 +52,15 @@ const CityFill = {
   },
   // nothing solid may reach into a road: free metres to every road near a box
   clear(b, extra, own) {
-    const c = this.city, R = c.index, r = Math.hypot(b.w, b.d) / 2 + 16, x0 = R.cx(b.x - r), x1 = R.cx(b.x + r), z0 = R.cz(b.z - r), z1 = R.cz(b.z + r), S = c.seg;
+    const c = this.city, R = c.index, round = Math.hypot(b.w, b.d) / 2, r = round + 16, x0 = R.cx(b.x - r), x1 = R.cx(b.x + r), z0 = R.cz(b.z - r), z1 = R.cz(b.z + r), S = c.seg;
     for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) for (let k = R.start[j * R.nx + i], e = R.start[j * R.nx + i + 1]; k < e; k++) {
       const q = R.items[k], o = q * 12, road = c.roads[S.road[q]];
       if (road.level === 'tunnel' && !S.mouth[q]) continue;
-      const free = extra !== null ? extra : ROAD_KINDS[road.kind].free;
-      if (this.segBox(S.f[o], S.f[o + 1], S.f[o + 3], S.f[o + 4], b) < road.width / 2 + (S.road[q] === own ? Math.min(free, ROAD_KINDS[road.kind].free) - 0.05 : free)) return false;
+      const free = extra !== null ? extra : ROAD_KINDS[road.kind].free, need = road.width / 2 + (S.road[q] === own ? Math.min(free, ROAD_KINDS[road.kind].free) - 0.05 : free);
+      // too far for the round hull of the box: no need to ask closely
+      const f = S.f, ax = f[o], az = f[o + 1], dx = f[o + 3] - ax, dz = f[o + 4] - az; let t = ((b.x - ax) * dx + (b.z - az) * dz) / (dx * dx + dz * dz || 1); t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const ex = b.x - ax - dx * t, ez = b.z - az - dz * t, far = need + round + 0.01; if (ex * ex + ez * ez > far * far) continue;
+      if (this.segBox(ax, az, f[o + 3], f[o + 4], b) < need) return false;
     }
     for (const n of c.nodesNear(b.x, b.z, r + 12)) if (n.r && this.segBox(n.x, n.z, n.x + 0.01, n.z, b) < n.r + (extra === null ? 2 : extra * 0.5)) return false;
     return true;
@@ -77,8 +81,14 @@ const CityFill = {
     for (let i = Math.floor((b.x - r) / 50); i <= Math.floor((b.x + r) / 50); i++) for (let j = Math.floor((b.z - r) / 50); j <= Math.floor((b.z + r) / 50); j++) { const k = i * 4096 + j; let l = this.cells.get(k); if (!l) this.cells.set(k, l = []); l.push(b); }
   },
   taken(b, gap) {
-    const r = Math.hypot(b.w, b.d) / 2 + gap;
-    for (let i = Math.floor((b.x - r) / 50); i <= Math.floor((b.x + r) / 50); i++) for (let j = Math.floor((b.z - r) / 50); j <= Math.floor((b.z + r) / 50); j++) for (const o of this.cells.get(i * 4096 + j) || []) if (this.boxesMeet(b, o, gap)) return true;
+    const own = Math.hypot(b.w, b.d) / 2, r = own + gap;
+    for (let i = Math.floor((b.x - r) / 50); i <= Math.floor((b.x + r) / 50); i++) for (let j = Math.floor((b.z - r) / 50); j <= Math.floor((b.z + r) / 50); j++) {
+      const l = this.cells.get(i * 4096 + j); if (!l) continue;
+      for (let k = 0; k < l.length; k++) {          // round hulls apart: the boxes cannot meet
+        const o = l[k], dx = o.x - b.x, dz = o.z - b.z, far = own + gap * 1.42 + Math.sqrt(o.w * o.w + o.d * o.d) / 2 + 0.01;
+        if (dx * dx + dz * dz <= far * far && this.boxesMeet(b, o, gap)) return true;
+      }
+    }
     return false;
   },
   // dry and even enough? gives the height of the foot, or null

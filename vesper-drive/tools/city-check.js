@@ -1,6 +1,7 @@
 'use strict';
 
-// Vesper Drive — checks the compiled city: node tools/city-check.js [--loops] [--all]
+// Vesper Drive — checks the compiled city: node tools/city-check.js [--loops] [--all] [--part lanes|rest]
+// Two processes share the work: "lanes" samples every metre of every lane, "rest" does all other checks; both compile the same city.
 //   connected      every crossing can be reached from the garage, also while the Low Road is under water
 //   gradients      no road steeper than 14 %; no step over 0.15 m between two samples 1 m apart on any lane
 //   free lanes     nothing solid within a car's width on any lane; no house on a road
@@ -12,6 +13,17 @@
 // --loops also writes good closed rounds of every district into docs/loops.txt (node ids for data/races.js). --all lists every finding.
 // Ends with "city-check: OK" or the number of failures (exit code 1).
 
+const PART = process.argv.includes('--part') ? process.argv[process.argv.indexOf('--part') + 1] : null;
+if (!PART) {
+  const { spawn } = require('child_process'), more = process.argv.slice(2), t0 = Date.now();
+  const run = (part) => new Promise((done) => { const p = spawn(process.execPath, [__filename, ...more, '--part', part]); let out = ''; p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; }); p.on('close', (code) => done({ out, code })); });
+  Promise.all(['rest', 'lanes'].map(run)).then((all) => {
+    for (const r of all) process.stdout.write(r.out); const failed = all.filter((r) => r.code).length;
+    console.log((failed ? `city-check: FAILED in ${failed} of 2 parts` : 'city-check: OK') + ` (${((Date.now() - t0) / 1000).toFixed(0)} s)`); process.exit(failed ? 1 : 0);
+  });
+  return;
+}
+const LANES = PART === 'lanes', REST = PART === 'rest';
 const fs = require('fs'), path = require('path'), L = require('./lib.js'), G = L.load(), { City, CITY, Utils } = G, ALL = process.argv.includes('--all');
 let failures = 0;
 const report = (name, list, info = '') => { if (list.length) failures++; console.log(`${list.length ? 'FAIL' : 'ok  '} ${name}${info ? ': ' + info : ''}${list.length ? ` — ${list.length} found` : ''}`); for (const l of list.slice(0, ALL ? 1e9 : 8)) console.log('       ' + l); };
@@ -20,14 +32,16 @@ let t = cpu(); const w0 = performance.now(), c = City.compile(CITY), first = cpu
 const at = (p) => `(${p.x.toFixed(0)}, ${p.z.toFixed(0)})`, km = (v) => (v / 1000).toFixed(1);
 
 // ---------- figures ----------
+if (REST) {
 const kinds = {}; for (const r of c.roads) kinds[r.kind] = (kinds[r.kind] || 0) + r.length; kinds.motorway /= 2;
 console.log(`city: ${km(Object.values(kinds).reduce((a, b) => a + b))} km of road (${Object.entries(kinds).map(([k, v]) => `${k} ${km(v)}`).join(', ')}), ${c.roads.length} roads, ${c.nodes.length} nodes, ${c.blocks.length} blocks, ${c.walls.length} walls, ${c.props.length} props, ${c.lots.length} lots, ${c.places.length} places`);
 const by = {}; for (const r of c.roads) if (r.kind !== 'motorway' && r.kind !== 'ramp') by[r.district] = (by[r.district] || 0) + r.length; console.log('      by district: ' + Object.entries(by).map(([k, v]) => `${k} ${km(v)}`).join(', '));
 const bends = {}; for (const r of c.roads) for (const p of r.pts) if (p.k) (bends[r.district] = bends[r.district] || []).push(1 / Math.abs(p.k));
 console.log(`      bridges ${c.roads.filter((r) => r.level === 'bridge').length}, tunnels ${c.roads.filter((r) => r.level === 'tunnel').map((r) => `${r.name} ${r.length.toFixed(0)} m`).join(', ')}; highest road ${Math.max(...c.roads.flatMap((r) => r.pts.map((p) => p.y))).toFixed(0)} m`);
+}
 
 // ---------- connected ----------
-{
+if (REST) {
   const from = City.nearestRoad(c, c.places.find((p) => p.id === c.garage).x, c.places.find((p) => p.id === c.garage).z).road;
   const reach = (tide, directed) => { const seen = new Set([c.roads[from].ai]), q = [...seen]; while (q.length) { const i = q.pop(); for (const k of c.nodes[i].roads) { const r = c.roads[k]; if (r.closed === 'tide' && !tide) continue; for (const j of directed && r.oneway ? (r.ai === i ? [r.bi] : []) : [r.ai, r.bi]) if (!seen.has(j)) { seen.add(j); q.push(j); } } } return c.nodes.filter((n, i) => !seen.has(i)); };
   const only = (l) => l.filter((n) => !n.roads.every((k) => c.roads[k].closed === 'tide')).map((n) => `${n.id} ${at(n)}`);
@@ -37,7 +51,7 @@ console.log(`      bridges ${c.roads.filter((r) => r.level === 'bridge').length}
 }
 
 // ---------- gradients, steps, free lanes ----------
-{
+if (LANES) {
   const steep = [], steps = [], blocked = [], curb = [], float = [], out = [], worst = {}; let top = 0, samples = 0, maxStep = 0;
   for (const r of c.roads) {
     for (let i = 0; i + 1 < r.pts.length; i++) { const a = r.pts[i], b = r.pts[i + 1], g = Math.abs(b.y - a.y) / (Math.hypot(b.x - a.x, b.z - a.z) || 1); worst[r.kind] = Math.max(worst[r.kind] || 0, g); top = Math.max(top, g); if (g > 0.14) steep.push(`${r.id} ${at(a)} ${(g * 100).toFixed(1)} %`); }
@@ -66,7 +80,7 @@ console.log(`      bridges ${c.roads.filter((r) => r.level === 'bridge').length}
 }
 
 // ---------- houses ----------
-{
+if (REST) {
   const bad = [];
   for (const b of c.blocks) for (const r of c.roads) {
     if (r.level === 'tunnel') continue; const R = Math.hypot(b.w, b.d) / 2 + r.width / 2 + 14;
@@ -77,14 +91,14 @@ console.log(`      bridges ${c.roads.filter((r) => r.level === 'bridge').length}
 }
 
 // ---------- rivers ----------
-{
+if (REST) {
   const T = c.terrain, dry = []; let n = 0;
   for (const r of CITY.rivers) if (r.path) for (let i = 0; i + 1 < r.path.length; i++) for (let t = 0; t < 1; t += 0.1) { const x = r.path[i][0] + (r.path[i + 1][0] - r.path[i][0]) * t, z = r.path[i][1] + (r.path[i + 1][1] - r.path[i][1]) * t; n++; if (City.terrain(c, x, z) > r.y - 0.3) dry.push(`${r.id} ${at({ x, z })} land ${City.terrain(c, x, z).toFixed(1)}`); }
   report('the river is open', dry, `${n} points`);
 }
 
 // ---------- crossings ----------
-{
+if (REST) {
   const near = []; for (let i = 0; i < c.nodes.length; i++) for (let j = i + 1; j < c.nodes.length; j++) { const a = c.nodes[i], b = c.nodes[j]; if (a.r && b.r && Math.hypot(a.x - b.x, a.z - b.z) < Math.min(26, a.r + b.r - 2)) near.push(`${a.id} and ${b.id} ${at(a)}`); }
   report('crossings apart', near);
   report('air under bridges', c.over.filter((o) => o.gap < 5).map((o) => `${o.up} over ${o.low} ${at(o)} ${o.gap.toFixed(1)} m`), `${c.over.length} crossings on two levels, least ${Math.min(...c.over.map((o) => o.gap)).toFixed(1)} m`);
@@ -93,7 +107,7 @@ console.log(`      bridges ${c.roads.filter((r) => r.level === 'bridge').length}
 }
 
 // ---------- places and jumps ----------
-{
+if (REST) {
   const bad = [], out = [];
   for (const p of c.places) { const g = City.ground(c, p.x, p.z, p.y); if (g.water > 0 || g.y < 0.8) bad.push(`${p.id} under water`); if (City.hits(c, p.x, p.z, g.y, 2.2, out)) bad.push(`${p.id} ${at(p)} blocked: ${out[0].kind}`); if (g.road >= 0) bad.push(`${p.id} stands on ${c.roads[g.road].id}`);
     for (let d = 0; d < 26; d += 1) { const x = p.x + Math.sin(p.a) * d, z = p.z + Math.cos(p.a) * d; if (City.ground(c, x, z, p.y).road >= 0) break; if (City.hits(c, x, z, p.y, 1.2, out)) { bad.push(`${p.id} ${at(p)}: no way to the road, ${out[0].kind}`); break; } } }
@@ -103,7 +117,7 @@ console.log(`      bridges ${c.roads.filter((r) => r.level === 'bridge').length}
 }
 
 // ---------- repeatable, fast ----------
-{
+if (REST) {
   const pick = (q) => JSON.stringify([q.roads.map((r) => [r.id, r.length, r.pts[1]]), q.blocks.length, q.blocks[100], q.props.length, q.walls.length]);
   t = cpu(); const again = City.compile(CITY), second = cpu() - t; report('the same twice', pick(again) === pick(c) ? [] : ['two compiles differ']);
   const rnd = Utils.rng(5), N = 200000, xs = new Float64Array(N), zs = new Float64Array(N), ys = new Float64Array(N);
@@ -115,7 +129,7 @@ console.log(`      bridges ${c.roads.filter((r) => r.level === 'bridge').length}
 }
 
 // ---------- good rounds for the races ----------
-if (process.argv.includes('--loops')) {
+if (REST && process.argv.includes('--loops')) {
   const lines = ['Closed rounds for data/races.js, made by tools/city-check.js --loops: gates (node ids), length, sharp bends (over 50° within 40 m), climb, surfaces.', 'Drive them in this order with City.route from gate to gate. "wide" = the round leaves its district for a part.', ''];
   const few = [];
   for (const d of c.districts) {
@@ -148,4 +162,4 @@ if (process.argv.includes('--loops')) {
   }
   fs.writeFileSync(path.join(L.ROOT, 'docs/loops.txt'), lines.join('\n')); report('rounds of 2–6 km in every district', few, 'docs/loops.txt');
 }
-console.log(failures ? `city-check: ${failures} FAILED` : 'city-check: OK'); process.exit(failures ? 1 : 0);
+if (failures) console.log(`${PART}: ${failures} FAILED`); process.exit(failures ? 1 : 0);

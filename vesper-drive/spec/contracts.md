@@ -120,13 +120,33 @@ HIDES[id] = {x, z, thing, riddle}      // y = City.ground(city, x, z, null).y; t
 - **Portraits:** `CAST` and rival ids (`'noor-adair'`) are not the short ids of `PEOPLE` in `ui/faces.js` (`noor`); take the part before the hyphen.
 - Check: `bash vesper-drive/tools/cpu4.sh node vesper-drive/tools/story-check.js` (10 s); `--log average 3 [--unlucky] [--collector]` prints the story as one player meets it, `--radio` sixty days of Dusk FM. It patches the bot out of `career-check.js` and says so if that file has changed.
 
+As built (2b). Numbers in `WORLD`, `TRAFFIC`, `RACE`, `BOT`; the races are our own (`data/races.js`: how to write one is at its top).
+
+World:
+- `World.create({city, save, seed, difficulty})`; `World.step(world, input, PHYS.dt)` 120 times a second: the player's car every step, rivals, traffic, collisions, race and clock every second one. **Draw** with `World.alpha(world, car, alpha)`: cars other than the player's move 60 times a second.
+- `World.startRace(world, id | def, {rivals:[{id,name,build,skill,style}], level})` → race (without `rivals` a field near the player's rating is made) · `World.endRace(world)` · `World.duel(world, rival)` from where the player is, in traffic · `World.reset(world)` · `World.rewind(world, seconds)` → seconds gone back, 0 = refused (steps of 0.2 s, at most 8 s; car, rivals, traffic and race exactly, the clock goes on; in a race it takes one of `race.rewinds`, never on Hard) · `World.skip(world, hour)` for the garage · `World.autopilot(world, skill | null)` a bot at the player's wheel.
+- `world.at` the place it stands at or null · `world.stuck` s of gas without moving (reset by itself after 5 s, and out of deep water) · `world.view = {x,z,a}` the camera, if it looks another way than the car: traffic never appears or goes in view. `startRace` sets the hour when `def.night` asks for it.
+- One hour = 60 s. The weather is a plan by seed and day (`World.weatherPlan`). The Low Road is open below tide level 0.25, a third of the time; `tide.next` = hours until it opens or closes; the sea waits for a race with `def.tide`.
+
+Traffic: `world.traffic` = `[{id, kind:'town'|'sedan'|'estate'|'van'|'lorry'|'bus', colour:0..11, x,y,z,a,pitch, px,py,pz,pa, speed, hl,hw,h, brake, blink:−1 left|0|1 right, hazard, state:'drive'|'loose'|'rest'}]`; objects are reused, so key a model by `id`. `Traffic.signal(city, nodeIndex, roadIndex, world.t)` → 2 green, 1 amber, 0 red. Traffic stays off ramps, the tide road, gravel, stepped lanes and the oval; motorway cars stay on the motorway.
+
+Race:
+- `race` also has `gates:[{s,x,y,z,a,w}]` (the last one is the finish; `race.me.gate` the next), `barriers:[{x0,z0,x1,z1,x,z,y,a,w,h}]` to draw (solid through `City.setBarriers`), `order` (cars by place), `me`, `wrong`, `left` (s until it is lost), `gap` (m, chase and duel), `rewinds`, `length`, `loop`, `goal`. `race.path` is `City.route`'s line. `c.dist` = metres along it, `c.chain`, `c.mult` the running drift.
+- `def.gates`: node ids, `[x,z]` or `[x,z,'line']`; `laps` 0 = open road; also `halo`, `tide`, `count`, `par:[gold,silver,bronze]` (s of a trial, points of a drift).
+- `result = {id, kind, place, of, won, medal:0..3, time, best, score, hits, launch, good, shifts, out, cars:[{id,name,car,me,time,score,place,guess}]}`; `guess`: the time of a rival still on the way. Trial and drift are driven alone, the place is the medal (4 = none). Money and rating are the career's.
+- Drag: before "go" the gas holds the needle; 0.52–0.66 is a perfect start; a change up at 0.93–0.995 pushes. A catch-up of at most 6 % engine power (`car.power`), off on Hard.
+
+Changes to earlier parts: `City.route` and `City.follow` also return `legs`; `City.setBarriers(city, list | null)`; `Car` has `power` (× engine) and `kick`, `kickT` (m/s² for s). `Driver`: the bend it is in counts for its speed, not only those ahead; it reaches the speed of a bend 5.5 m before it; `lost` counts from real progress only, and slow jitter against a wall is standing, so it backs out; `style.drift` slides through bends with the handbrake.
+
+Check: `bash vesper-drive/tools/cpu4.sh node vesper-drive/tools/races-check.js` (half a minute; `--full` 1.5 minutes; `--race <id> --log` one race).
+
 ## Render, sessions 1c, 2a
 
 `Scene.init(canvas, quality)`, `Scene.setQuality('low'|'medium'|'high'|'auto')`, `Scene.resize(w,h)`, `Scene.frame(world, view, dt, alpha)`; `Sky.set({hour, weather, fog})` → also gives `Light.now` (sun, ambient, lamps 0..1, exposure); `Car3D.make(build, {detail:0..2})` → `THREE.Group` with `userData.update(car, {brake, lights, hour, glow})`, wheels turn and steer; `Car3D.dispose(group)`; `CityView.build(city)`, `CityView.update(camera, hour, wet, dt)`; `Camera.update(car, mode, dt)` (`near`, `far`, `bonnet`, `orbit`); `Studio.show(canvasOrScene, build, {part})` the garage view. All shapes and textures are made in code (canvas textures, shared materials, `InstancedMesh`, merged geometry per 250 m chunk). `Scene.info()` → `{calls, triangles}`. `render/` reads the sim and never changes it.
 
 ## Events (`Events.on`, `Events.emit`)
 
-`shift {car,gear}`, `hit {car,force,x,z,kind}`, `land {car,force}`, `nitro {car,on}`, `driftStart/driftEnd {car,score}`, `splash`, `count {n}`, `go`, `gate {i,left}`, `lap {n,time}`, `place {n,was}`, `raceEnd {result}`, `buy {what,price}`, `money {sum}`, `board {place,was}`, `district {id}`, `at {id,type}` / `leave {id}`, `hour {hour}`, `found {id}`, `radio {who,text}`. Only `ui/sounds.js`, `render/effects.js`, the HUD and `game.js` listen.
+`shift {car,gear}`, `hit {car,force,x,z,kind}`, `land {car,force}`, `nitro {car,on}`, `driftStart/driftEnd {car,score}`, `splash`, `count {n}`, `go`, `gate {i,left}`, `lap {n,time}`, `place {n,was}`, `wrongWay {on}`, `putBack {car}`, `chain {car,score,mult,lost}`, `launch {car,grade}` and `shiftGrade {car,grade}` (2 perfect, 1 good, 0), `raceEnd {result}`, `horn {car,x,z}`, `weather {kind}`, `tide {state:'open'|'warn'|'closed',hours}`, `buy {what,price}`, `money {sum}`, `board {place,was}`, `district {id}`, `at {id,type}` / `leave {id}`, `hour {hour}`, `found {id}`, `radio {who,text}`. Only `ui/sounds.js`, `render/effects.js`, the HUD and `game.js` listen.
 
 ## Save (`core/save.js`, key `vesperDrive.v1`)
 

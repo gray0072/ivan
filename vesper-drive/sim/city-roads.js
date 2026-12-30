@@ -61,14 +61,21 @@ class CityPath {
     const p = this.at(this.length); out.push({ s: this.length, x: p.x, z: p.z });
     return this._d = out;
   }
-  nearest(x, z) {
-    const d = this.dense(); let best = { d: 1e9, s: 0, x: 0, z: 0 };
-    for (let i = 0; i + 1 < d.length; i++) {
-      const a = d[i], b = d[i + 1], dx = b.x - a.x, dz = b.z - a.z, t = Utils.clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
-      const px = a.x + dx * t, pz = a.z + dz * t, q = Math.hypot(x - px, z - pz);
-      if (q < best.d) best = { d: q, s: a.s + (b.s - a.s) * t, x: px, z: pz };
+  // max: a line farther away than this may answer { d: 1e9 }
+  nearest(x, z, max) {
+    const d = this.dense();
+    if (max !== undefined) {
+      if (!this._box) { const b = this._box = [1e9, 1e9, -1e9, -1e9]; for (const p of d) { if (p.x < b[0]) b[0] = p.x; if (p.z < b[1]) b[1] = p.z; if (p.x > b[2]) b[2] = p.x; if (p.z > b[3]) b[3] = p.z; } }
+      const b = this._box, m = max + 0.1; if (x < b[0] - m || z < b[1] - m || x > b[2] + m || z > b[3] + m) return { d: 1e9, s: 0, x: 0, z: 0 };
     }
-    return best;
+    let best = 1e9, bi = -1, bt = 0, bx = 0, bz = 0, lim = 1e18;
+    for (let i = 0; i + 1 < d.length; i++) {
+      const a = d[i], b = d[i + 1], dx = b.x - a.x, dz = b.z - a.z; let t = ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1); t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const px = a.x + dx * t, pz = a.z + dz * t, ex = x - px, ez = z - pz; if (ex * ex + ez * ez > lim) continue;     // hypot is slow: only for those that may win
+      const q = Math.hypot(ex, ez);
+      if (q < best) { best = q; bi = i; bt = t; bx = px; bz = pz; lim = q * q * 1.000001 + 1e-9; }
+    }
+    return bi < 0 ? { d: 1e9, s: 0, x: 0, z: 0 } : { d: best, s: d[bi].s + (d[bi + 1].s - d[bi].s) * bt, x: bx, z: bz };
   }
   // the same line, moved to the right by d
   offset(d) {
@@ -219,11 +226,12 @@ const CityRoads = {
   hills(T, L) {
     const { nx, nz, h, step } = T, M = L.hills, cell = 170, gx = Math.ceil(nx * step / cell) + 2, gz = Math.ceil(nz * step / cell) + 2, g = new Float64Array(gx * gz);
     for (let k = 0; k < g.length; k++) g[k] = Utils.hash(k, 1);
+    const col = new Int32Array(nx), part = new Float64Array(nx); for (let i = 0; i < nx; i++) { const u = i * step / cell; col[i] = u | 0; part[i] = Utils.smooth(u - col[i]); }
     for (let j = 0; j < nz; j++) {
-      const z = T.z0 + j * step, v = j * step / cell, vj = v | 0, vs = Utils.smooth(v - vj);
+      const z = T.z0 + j * step, v = j * step / cell, vj = v | 0, vs = Utils.smooth(v - vj), row = M.filter((m) => Math.abs(z - m.z) <= m.rz);     // the hills this row meets
       for (let i = 0; i < nx; i++) {
-        const x = T.x0 + i * step, u = i * step / cell, ui = u | 0, us = Utils.smooth(u - ui), k = vj * gx + ui; let hill = 0;
-        for (let q = 0; q < M.length; q++) { const m = M[q], a = (x - m.x) / m.rx, b = (z - m.z) / m.rz, d = a * a + b * b; if (d < 1) hill += m.h * (1 - d) * (1 - d); }
+        const x = T.x0 + i * step, us = part[i], k = vj * gx + col[i]; let hill = 0;
+        for (let q = 0; q < row.length; q++) { const m = row[q], a = (x - m.x) / m.rx; if (a >= 1 || a <= -1) continue; const b = (z - m.z) / m.rz, d = a * a + b * b; if (d < 1) hill += m.h * (1 - d) * (1 - d); }
         const n = (g[k] * (1 - us) + g[k + 1] * us) * (1 - vs) + (g[k + gx] * (1 - us) + g[k + gx + 1] * us) * vs;
         h[j * nx + i] = L.base + hill + (n - 0.5) * 2 * (L.rough + Math.min(6, hill * 0.08)) + Math.max(0, -1700 - z) * 0.04;
       }
@@ -326,7 +334,7 @@ const CityRoads = {
       if (l.path.closed) continue;
       for (const end of [0, 1]) {
         const v = l.path.verts, p = end ? v[v.length - 1] : v[0]; let best = null;
-        for (const o of lines) { if (o === l) continue; const n = o.path.nearest(p.x, p.z); if (n.d < CITY_RULES.snap && (!best || n.d < best.d - 0.01)) best = n; }
+        for (const o of lines) { if (o === l) continue; const n = o.path.nearest(p.x, p.z, CITY_RULES.snap); if (n.d < CITY_RULES.snap && (!best || n.d < best.d - 0.01)) best = n; }
         if (best) { p.x = best.x; p.z = best.z; l.path = new CityPath(v, false, l.K.bend); }
       }
     }
@@ -412,7 +420,7 @@ const CityRoads = {
         const p = l.path.at(s), list = [[l, s]];
         if (l.kind === 'ramp') {
           const o = (s === 0) === l.id.endsWith('.off') ? l.of : l.avenue, n = o.path.nearest(p.x, p.z); list.push([o, n.s]);
-        } else for (const o of lines) { if (o === l || o.kind === 'motorway' || o.kind === 'ramp') continue; const n = o.path.nearest(p.x, p.z); if (n.d < 1.6) list.push([o, n.s]); }
+        } else for (const o of lines) { if (o === l || o.kind === 'motorway' || o.kind === 'ramp') continue; const n = o.path.nearest(p.x, p.z, 1.6); if (n.d < 1.6) list.push([o, n.s]); }
         join(list, p.x, p.z);
       }
     }
@@ -573,22 +581,26 @@ const CityRoads = {
   // every height is pulled to the land and to its neighbours, then the rules are applied again and again until they hold together
   solve(out, tgt0, stiff0, min0, links, bends, glue, cross) {
     const N = out.length, y = Float64Array.from(out), tgt = Float64Array.from(tgt0), stiff = Float64Array.from(stiff0), min = Float64Array.from(min0);
-    const flat = (l, idx) => ({ n: l.length, i: idx.map((k) => Int32Array.from(l, (q) => q[k])), f: l.length ? l[0].map((_, k) => Float64Array.from(l, (q) => q[k])) : [] });
+    const column = (l, k, A) => { const a = new A(l.length); for (let i = 0; i < l.length; i++) a[i] = l[i][k]; return a; };
+    const flat = (l, idx) => ({ n: l.length, i: idx.map((k) => column(l, k, Int32Array)), f: l.length ? l[0].map((_, k) => column(l, k, Float64Array)) : [] });
     const K = flat(links, [0, 1]), B = flat(bends, [0, 1, 2]), G = flat(glue, [0, 1, 2]), wsum = new Float64Array(N), acc = new Float64Array(N);
     const [ka, kb] = K.i, kL = K.f[2], kg = K.f[3], kw = kL.map((L) => 1 / L), [ba, bb, bc] = B.i, bl = new Float64Array(B.n), bm = new Float64Array(B.n), [ga, gu, gv] = G.i, gt = G.f[3];
     for (let i = 0; i < B.n; i++) { const L = B.f[3][i], M = B.f[4][i]; bl[i] = B.f[5][i] * L * M / 2; bm[i] = L / (L + M); }
     for (let i = 0; i < K.n; i++) { wsum[ka[i]] += kw[i]; wsum[kb[i]] += kw[i]; }
+    // flat copies: the rules run some 1000 times over 9000 links
+    const km = new Float64Array(K.n); for (let i = 0; i < K.n; i++) km[i] = kg[i] * kL[i];
+    const X = flat(cross, [0, 1, 3, 4]), [xa, xb, xc, xd] = X.i, xt = X.f[2], xu = X.f[5], xg = X.f[6], xs = X.f[7], low = []; for (let i = 0; i < N; i++) if (min[i] > -1e8) low.push(i);
     let back = false;                                                  // to and fro, so that a long climb settles soon
     const rules = (loose) => {
       back = !back;
       for (let i = 0; i < G.n; i++) { const a = ga[i], u = gu[i], v = gv[i], t = gt[i], d = y[u] + (y[v] - y[u]) * t - y[a]; y[a] += d * 0.8; y[u] -= d * 0.2 * (1 - t); y[v] -= d * 0.2 * t; }
-      for (const [a, b, t, c, d, u, gap, share] of cross) { const m = gap - (y[a] + (y[b] - y[a]) * t - y[c] - (y[d] - y[c]) * u); if (m > 0) { y[a] += m * share; y[b] += m * share; y[c] -= m * (1 - share); y[d] -= m * (1 - share); } }
+      for (let i = 0; i < X.n; i++) { const a = xa[i], b = xb[i], t = xt[i], c = xc[i], d = xd[i], u = xu[i], share = xs[i], m = xg[i] - (y[a] + (y[b] - y[a]) * t - y[c] - (y[d] - y[c]) * u); if (m > 0) { y[a] += m * share; y[b] += m * share; y[c] -= m * (1 - share); y[d] -= m * (1 - share); } }
       for (let j = 0; j < B.n; j++) {
         const i = back ? B.n - 1 - j : j, a = ba[i], b = bb[i], c = bc[i], d = y[b] - y[a] - (y[c] - y[a]) * bm[i], lim = bl[i] * loose, over = d > lim ? d - lim : d < -lim ? d + lim : 0;
         if (over) { y[b] -= over * 0.5; y[a] += over * 0.25; y[c] += over * 0.25; }
       }
-      for (let j = 0; j < K.n; j++) { const i = back ? K.n - 1 - j : j, a = ka[i], b = kb[i], d = y[b] - y[a], m = kg[i] * kL[i], over = d > m ? d - m : d < -m ? d + m : 0; if (over) { y[b] -= over / 2; y[a] += over / 2; } }
-      for (let i = 0; i < N; i++) if (y[i] < min[i]) y[i] = min[i];
+      for (let j = 0; j < K.n; j++) { const i = back ? K.n - 1 - j : j, a = ka[i], b = kb[i], d = y[b] - y[a], m = km[i], over = d > m ? d - m : d < -m ? d + m : 0; if (over) { y[b] -= over / 2; y[a] += over / 2; } }
+      for (let k = 0; k < low.length; k++) { const i = low[k]; if (y[i] < min[i]) y[i] = min[i]; }
     };
     for (let it = 0; it < 160; it++) {
       acc.fill(0);
@@ -638,13 +650,16 @@ const CityRoads = {
     const seg = (a, b, hw, mode) => {
       const reach = mode === 'deck' ? hw + 5 : hw + R.flat + R.slope + 26, box = [Math.min(a.x, b.x), Math.min(a.z, b.z), Math.max(a.x, b.x), Math.max(a.z, b.z)];
       const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz || 1;
-      this.eachVertex(T, box, reach, (k, x, z) => {
-        let t = ((x - a.x) * dx + (z - a.z) * dz) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
-        const ex = x - a.x - dx * t, ez = z - a.z - dz * t, d = Math.sqrt(ex * ex + ez * ez) - hw, y = a.y + (b.y - a.y) * t;
-        if (mode === 'deck') { if (d < 5 && y - 1.4 < lim[k]) lim[k] = y - 1.4; return; }
+      const deck = mode === 'deck', ax = a.x, az = a.z, ay = a.y, dy = b.y - a.y, G = T.step, most = (reach + 0.01) * (reach + 0.01);
+      const i0 = Math.max(0, Math.ceil((box[0] - reach - T.x0) / G)), i1 = Math.min(T.nx - 1, Math.floor((box[2] + reach - T.x0) / G)), j0 = Math.max(0, Math.ceil((box[1] - reach - T.z0) / G)), j1 = Math.min(T.nz - 1, Math.floor((box[3] + reach - T.z0) / G));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const x = T.x0 + i * G, z = T.z0 + j * G; let t = ((x - ax) * dx + (z - az) * dz) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const ex = x - ax - dx * t, ez = z - az - dz * t, e2 = ex * ex + ez * ez; if (e2 > most) continue;                 // the corners of the box
+        const k = j * T.nx + i, d = Math.sqrt(e2) - hw, y = ay + dy * t;
+        if (deck) { if (d < 5 && y - 1.4 < lim[k]) lim[k] = y - 1.4; continue; }
         if (d < R.flat && y - 0.14 < lim[k]) lim[k] = y - 0.14;
         if (d < reach - hw) { const e = d > 0 ? d + 1.5 : 1.5, w = 1 / (e * e * e); sum[k] += (y - 0.14) * w; wt[k] += w; if (d < far[k]) far[k] = d; }
-      });
+      }
     };
     for (const r of roads) {
       const q = r.pts, hw = r.line.w / 2;

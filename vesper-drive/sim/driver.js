@@ -42,7 +42,7 @@ const Driver = {
     return {
       points: P, count, step, loop, length: L, skill, style, rng, pace: opt.pace || 1,
       corner: mix('corner') + (style.brave - 0.5) * 2 * BOT.brave, brake: mix('brake'), gas: mix('gas'), nitroUse: mix('nitro'),
-      i: -1, s: 0, lap: 0, done: false, off: 0, offWant: 0, limit: 99, lo: -99, hi: 99, still: 0, back: 0, backSteer: 0, lost: 0, phase: rng() * 6.28, t: 0, nitroOk: true, wasStraight: false, tick: 0,
+      i: -1, s: 0, lap: 0, done: false, off: 0, offWant: 0, limit: 99, lo: -99, hi: 99, still: 0, back: 0, backSteer: 0, lost: 0, far: -1e9, slide: 0, phase: rng() * 6.28, t: 0, nitroOk: true, wasStraight: false, tick: 0,
       input: { steer: 0, gas: 0, brake: 0, hand: false, nitro: false, shift: 0, manual: false },
     };
   },
@@ -59,10 +59,10 @@ const Driver = {
       if (q < dist) { dist = q; best = i; }
     }
     if (d.i >= 0 && d.loop) { const m = best - d.i; if (m < -n / 2) d.lap++; else if (m > n / 2) d.lap--; }
-    if (d.i >= 0 && best > d.i) d.lost = 0;
     d.i = best;
     const p = P[best];
     d.s = d.lap * d.length + best * d.step + (car.x - p.x) * p.tx + (car.z - p.z) * p.tz;
+    if (d.s > d.far + 2 || d.s < d.far - 60) { d.far = d.s; d.lost = 0; }        // real progress only: to and fro before a wall is none
     if (!d.loop && d.s > d.length - 4) d.done = true;
     return p;
   },
@@ -84,7 +84,7 @@ const Driver = {
       if (d.back <= 0 || (along > 0.8 && Math.abs(mine) < here.w * 0.3)) { d.back = 0; d.still = -0.8; }
       return out;
     }
-    d.still = V < BOT.stuck.v ? d.still + dt : Math.min(d.still, 0) + (d.still < 0 ? dt : 0);
+    d.still = V < BOT.stuck.v || (V < BOT.stuck.push && d.lost > BOT.stuck.after) ? d.still + dt : Math.min(d.still, 0) + (d.still < 0 ? dt : 0);
     if (d.still > BOT.stuck.after) {
       d.back = BOT.stuck.back; d.still = 0;
       // backwards the nose swings against the wheel: steer away from the way we want to look
@@ -143,11 +143,13 @@ const Driver = {
     // ---- the speed the road ahead allows ----
     const side = Car.sideGrip(car) * d.corner * d.corner * d.pace * d.pace, stop = c.brake * d.brake * Car.surfaceGrip(c, car.surface, car.wet) * 0.92;
     const far = V * V / (2 * stop) + 12, m = Math.min(Math.ceil(far / d.step), d.loop ? n - 1 : n - 1 - d.i), wetG = car.wet, near = car.surface;
-    let vNow = d.limit, straight = 0, open = true, lastName = near, lastG = 1;
+    // the bend it is in counts as well as those ahead: no gas before the way out
+    const inBend = Math.max(here.bend, get(d.i + 1).bend);
+    let vNow = Math.min(d.limit, Math.sqrt(side / Math.max(inBend, 1e-4)) + BOT.inBend), straight = 0, open = true, lastName = near, lastG = 1;
     for (let j = 1; j <= m; j++) {
       const w = get(d.i + j);
       if (w.surface !== lastName) { lastName = w.surface; lastG = Car.surfaceGrip(c, lastName, wetG) / Math.max(0.2, Car.surfaceGrip(c, near, wetG)); }
-      const v2 = side * lastG / Math.max(w.bend, 1e-4), can = v2 + 2 * stop * Math.min(1, lastG) * Math.max(0, j * d.step - 3);
+      const v2 = side * lastG / Math.max(w.bend, 1e-4), can = v2 + 2 * stop * Math.min(1, lastG) * Math.max(0, j * d.step - BOT.early);
       if (can < vNow * vNow) vNow = Math.sqrt(can);
     }
     for (let j = 1, e = Math.ceil(BOT.nitroRoom / d.step); j <= e && open; j++) { if (get(d.i + j).bend > 0.0045) open = false; else straight += d.step; }
@@ -160,6 +162,21 @@ const Driver = {
     out.brake = over > 0.8 && V > 3 ? Utils.clamp(over * 0.32, 0.12, 1) : 0;
     if (car.gear < 0 && V > 0.5) { out.gas = 1; out.brake = 0; }
     if (along < -0.3 && V > 7) { out.brake = 1; out.gas = 0; }
+
+    // ---- style.drift: throws the car into the bends with the handbrake and holds it there with gas (drift events) ----
+    if (d.style.drift) {
+      let bend = here.curve; for (let j = 1; j <= 2; j++) { const w = get(d.i + j); if (Math.abs(w.curve) > Math.abs(bend)) bend = w.curve; }
+      const D = BOT.drift, fit = Math.sqrt(side / Math.max(Math.abs(bend), 1e-4)), near = Math.abs(mine) < here.w / 2 && along > 0.6;
+      if (!car.drift.on) {
+        if (d.slide <= 0 && near && Math.abs(bend) > D.bend && V > D.minV && V < fit * D.fast) d.slide = D.pull;
+        if (d.slide > 0) { d.slide -= dt; out.hand = true; out.steer = bend > 0 ? -1 : 1; out.gas = 0.5; out.brake = 0; }
+      } else {
+        d.slide = 0; out.gas = over > 2 ? 0.2 : Math.max(out.gas, 0.9); out.brake = over > 4 ? 0.3 : 0;
+        // the body angle comes from the bend: more steering into it where it is tight, against it where the road opens
+        const turn = 2 * r / Math.max(dist2, 9), need = turn * V * V / Math.max(side, 1);
+        out.steer = Math.abs(bend) < D.bend * 0.6 ? steer : Utils.clamp(need * D.hold - car.slip * D.counter, -1, 1);
+      }
+    }
 
     // ---- nitro: once per straight it decides whether to use it ----
     if (open && !d.wasStraight) d.nitroOk = d.rng() < d.nitroUse;

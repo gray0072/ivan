@@ -11,7 +11,8 @@ State: `-` not started, `run`, `done`. The coordinator keeps this table.
 | 2a | **City on screen**: roads, markings, buildings, lamps, signs, water, trees of all districts in chunks | pictures per district × day/night; budget | - |
 | 2b | **Races and streets**: `sim/world.js`, `traffic.js`, `race.js` (circuit, sprint, drift, then the others), `data/races.js` | bot drives every race; no stuck cars | done |
 | 2e | **Board and career, the rules only**: `sim/board.js`, `sim/career.js`, `data/rivals.js`, `data/career.js`, a bot career | `tools/career-check.js`: length, money, no dead end | done |
-| 2c | **Garage and Board**: garage screens, buy, look, tune, dyno, `sim/board.js`, `sim/career.js`, map screen | a bot career; screens in three languages | - |
+| 2c | **Screens**: race card, result, garage (parts, look, tune, dyno, cars), map, Board, story and hints on the screen | flow check with taps, three languages | run |
+| 2g | **Balance on the real races**: career and story checks green again, chases, duels, drags, rivals on the streets at night, power cuts, cheats | all Node checks | run |
 | 2d | **First hour**: story start, hints, race cards, results, jobs, balance of the first two districts | fresh-player review | - |
 | R1 | **Release 1**: icon, manifest, READMEs, gallery card, `sw.js`, push to `main` | run-order, pages open on the site | - |
 | 3a | Drag, chase, duel, time trial, own routes, street names | | - |

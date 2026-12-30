@@ -124,7 +124,9 @@ const BOT = {
   nitro: [0.25, 1],       // chance to use a straight for nitro
   nitroRoom: 90,          // m of straight road that make nitro worth it
   pass: { look: 1.1, near: 9, gap: 0.75, rate: 3.2 },   // s and m ahead, m between the cars, m/s sideways
-  stuck: { v: 1.6, after: 1.1, back: 1.5, lost: 9 },
+  stuck: { v: 1.6, push: 4, after: 1.1, back: 1.5, lost: 9 },   // push: slower than this without progress counts as standing
+  early: 5.5, inBend: 0.6, // m before a bend where its speed is reached; m/s more than planned that are kept inside one
+  drift: { bend: 0.014, minV: 8, fast: 1.18, pull: 0.25, hold: 1.1, counter: 0.9 },     // style.drift: 1/m of a bend worth a slide, its slowest speed, × the speed of the bend, s of handbrake
 };
 
 // ===== rating =====
@@ -266,3 +268,85 @@ const TIDE_DISTRICTS = ['harbour'];                        // the tide chip is s
 // the voice of each car: how its engine is synthesised (core/engine.js); CARS[id].voice wins when the car data gives one
 const CAR_VOICE = { pip: 'four', civet: 'four', regent: 'six', zest: 'four', ox: 'eight', dray: 'six', k2: 'six', aria: 'electric', gt: 'eight', halcyon: 'six' };
 const HEAR_M = 90;                                         // m: other cars are heard inside this distance
+
+// ===== races and traffic =====
+const WORLD = {
+  hourSeconds: 60,        // s of play for one hour of the city: a day lasts 24 minutes
+  start: { hour: 19.2, day: 1 },
+  tide: { period: 12.4, open: 0.25, warn: 0.6, first: 3.1 },   // h; the Low Road is open below this level (a third of the time); h of warning; hour of the first high water
+  weather: {              // chance of each kind; a spell lasts from … to … hours
+    kinds: { clear: 0.46, overcast: 0.26, rain: 0.18, fog: 0.1 }, spell: [2.5, 6],
+    wetUp: 1 / 45, wetDown: 1 / 150, fog: 1 / 40,              // a second: how fast the road gets wet, dries, and the fog comes and goes
+    fogOf: { clear: 0, overcast: 0.12, rain: 0.3, fog: 1 },
+  },
+  place: { near: 9, off: 14 },       // m to a place: where it begins to count and where it ends
+  districtHold: 0.8,      // s in a new district before it is told
+  rewind: { every: 0.2, seconds: 8 },
+  reset: { sunk: 0.9, stuck: 5, below: 6, clear: 7, speed: 0, side: 0.25 },   // s in deep water; s of gas without moving; m under the land; m free of other cars
+  far: 420,               // m, rivals farther away than this from the player do not collide with traffic
+};
+
+const TRAFFIC = {
+  max: 24,
+  // share of max by hour (0–24) and by district
+  hours: [[0, 0.3], [3, 0.16], [5, 0.24], [7, 0.8], [9, 0.95], [12, 0.85], [16, 1], [18, 1], [20, 0.7], [22, 0.45], [24, 0.3]],
+  district: { glass: 1, old: 0.62, harbour: 0.55, iron: 0.6, coast: 0.85, hills: 0.42 },
+  halo: 0.85,             // on the motorway, wherever it runs
+  // spawning: outside of `near`, beyond `seen` inside the view; taken away behind `gone` out of view and `lost` in it
+  ring: { near: 95, seen: 270, far: 330, gone: 175, lost: 380, cone: 0.95 },   // m, cone: half the angle of the view
+  tries: 3,               // places tried 15 times a second
+  gap: 26,                // m to the next car on the lane when one appears
+  speed: { motorway: 26, avenue: 14.5, street: 12, lane: 7.5, ramp: 14 },      // m/s
+  turnSpeed: 5.6, bend: 2.6,         // m/s through a crossing, m/s² sideways in a bend
+  accel: 2.4, brake: 3.4, hard: 8.5, // m/s²
+  room: 2.6, headway: 1.25,          // m and s to the car in front
+  look: 26,               // m before a crossing where it plans its way
+  claim: 13,              // m before it where it asks for the crossing
+  swing: 2.4,             // m/s sideways when it finds its lane
+  signal: { green: 11, amber: 2.4, clear: 1.6 },               // s: green, amber, all red
+  horn: { wait: 3.5, pause: 6, cut: 6.5 },                     // s behind a standing car, s between two, m/s² of braking that make it use the horn
+  loose: { from: 1.6, slide: 6, roll: 3, turn: 2.4, rest: 1.6, back: 5 },      // knocked out of its lane: m/s of push, m/s², 1/s, s, m of drive until it is straight again
+  cross: 1,               // m, two ways over a crossing nearer than the cars are wide plus this do not go together
+  // share of the traffic, size, weight, pace; own shapes for the renderer
+  kinds: {
+    town: { share: 0.24, l: 3.6, w: 1.64, h: 1.5, mass: 950, pace: 1 },
+    sedan: { share: 0.34, l: 4.5, w: 1.78, h: 1.42, mass: 1350, pace: 1.05 },
+    estate: { share: 0.16, l: 4.7, w: 1.8, h: 1.48, mass: 1450, pace: 1 },
+    van: { share: 0.14, l: 5.1, w: 1.96, h: 2.1, mass: 2100, pace: 0.94 },
+    lorry: { share: 0.08, l: 7.4, w: 2.3, h: 3.0, mass: 6500, pace: 0.82 },
+    bus: { share: 0.04, l: 9.6, w: 2.4, h: 3.0, mass: 9000, pace: 0.8 },
+  },
+  colours: 12,            // how many paints the renderer has for them
+};
+
+const RACE = {
+  count: 3,               // s of the count-down after the grid is shown
+  grid: 1.2,              // s on the grid before the count starts
+  slot: 7.2, first: 5,    // m between two places of the grid, m from the line to the first
+  gate: 190,              // m between two gates at the most
+  gateReach: 6,           // m beyond the edge of the road that still count as through the gate
+  wrong: 1.6,             // s the wrong way before it is told
+  off: { m: 26, s: 3.5 }, // m from the way and s: put back
+  stuck: 2.8,             // s without progress until a rival is put back
+  back: 11,               // m/s a car has when it is put back
+  after: 45,              // s the others have after the player's finish is worked out; and the player after the first three
+  field: { circuit: 6, sprint: 6, drift: 1, drag: 4, trial: 1, chase: 2, duel: 2 },   // cars at the start, the player with them
+  traffic: { sprint: 7, duel: 14 },    // cars on the road during a race; the other kinds have none
+  // the rivals by difficulty: skill of the last and of the first one, rating against the player's car, rewinds of the player
+  level: {
+    easy: { skill: [0.16, 0.42], rating: 0.92, rewinds: 5, help: 0.9 },
+    medium: { skill: [0.4, 0.7], rating: 1, rewinds: 2, help: 0.5 },
+    hard: { skill: [0.68, 0.96], rating: 1.05, rewinds: 0, help: 0 },
+  },
+  catchUp: { power: 0.06, from: 25, full: 220 },   // at most 6 % more or less power, by the metres to the player; never on Hard
+  drift: { point: 6.5, chain: 1.6, step: 1100, max: 5, min: 0.16, wall: 1.4 },   // points per rad·m; s a chain lives; points of a chain for the next ×; m/s against a wall
+  drag: {
+    launch: [0.52, 0.66, 0.42, 0.76],   // the needle at "go": the perfect part, and around it the good one
+    kick: [2.6, 1.3], kickTime: 1.5,    // m/s² for a perfect and a good start, s
+    shift: [0.93, 0.995, 0.86], push: [1.8, 0.8], pushTime: 0.45,   // the needle at a change up: perfect from … to, good from
+    lost: 0.35,                         // s without push after a start with spinning wheels
+  },
+  chase: { near: 75, wide: 130, lost: 6, start: 26 },   // m that count as close, m that are the limit, s beyond it until it is over, m to the leader at the start
+  duel: { gap: 300, time: 120, end: 300 },              // m ahead, s in front altogether, s until the one in front wins
+  barrier: { w: 2.2, h: 1.0, clear: 1.6 },
+};

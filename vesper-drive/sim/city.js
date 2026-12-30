@@ -2,7 +2,7 @@
 
 // Vesper Drive — the city the game drives in. City.compile(CITY) builds it once from data/city.js with the help of sim/city-roads.js
 // (roads, heights, land) and sim/city-fill.js (houses, walls, props); the rest are quick questions about it (spec/contracts.md, "City").
-// Used by the car, traffic, races, the map and the renderer. Nothing here changes a compiled city except City.setTide.
+// Used by the car, traffic, races, the map and the renderer. Nothing here changes a compiled city except City.setTide and City.setBarriers.
 
 const City = {
   compile(C) {
@@ -54,9 +54,21 @@ const City = {
     for (let k = list.length - 1; k >= 0; k--) {
       const p = list[k].poly, xs = p.map((q) => q[0]), zs = p.map((q) => q[1]), clampI = (x, n) => Utils.clamp(x, 0, n - 1);
       const i0 = clampI(Math.floor((Math.min(...xs) - S.x0) / step), nx), i1 = clampI(Math.floor((Math.max(...xs) - S.x0) / step), nx), j0 = clampI(Math.floor((Math.min(...zs) - S.z0) / step), nz), j1 = clampI(Math.floor((Math.max(...zs) - S.z0) / step), nz);
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-        const x = S.x0 + (i + 0.5) * step, z = S.z0 + (j + 0.5) * step, q = j * nx + i;
-        if (CityRoads.edgeDist(p, x, z) < step * 0.72) v[q] = 255; else if (CityRoads.inside(p, x, z)) v[q] = k + 1;
+      // the edges mark the cells they touch; what is left of a row between them is all inside or all outside
+      const w = i1 - i0 + 1, edge = new Uint8Array(w * (j1 - j0 + 1)), near = step * 0.72;
+      for (let a = 0, b = p.length - 1; a < p.length; b = a++) {
+        const ax = p[b][0], az = p[b][1], dx = p[a][0] - ax, dz = p[a][1] - az, l2 = dx * dx + dz * dz || 1;
+        const n0 = Math.max(j0, Math.floor((Math.min(az, p[a][1]) - near - S.z0) / step - 0.5)), n1 = Math.min(j1, Math.ceil((Math.max(az, p[a][1]) + near - S.z0) / step));
+        const m0 = Math.max(i0, Math.floor((Math.min(ax, p[a][0]) - near - S.x0) / step - 0.5)), m1 = Math.min(i1, Math.ceil((Math.max(ax, p[a][0]) + near - S.x0) / step));
+        for (let j = n0; j <= n1; j++) for (let i = m0; i <= m1; i++) {
+          const x = S.x0 + (i + 0.5) * step - ax, z = S.z0 + (j + 0.5) * step - az; let t = (x * dx + z * dz) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+          const ex = x - dx * t, ez = z - dz * t; if (Math.sqrt(ex * ex + ez * ez) < near) edge[(j - j0) * w + i - i0] = 1;
+        }
+      }
+      for (let j = j0; j <= j1; j++) for (let i = i0, known = false, is = false; i <= i1; i++) {
+        const q = j * nx + i; if (edge[(j - j0) * w + i - i0]) { v[q] = 255; known = false; continue; }
+        if (!known) { is = CityRoads.inside(p, S.x0 + (i + 0.5) * step, S.z0 + (j + 0.5) * step); known = true; }
+        if (is) v[q] = k + 1;
       }
     }
     return { step, nx, nz, v, list, x0: S.x0, z0: S.z0 };
@@ -205,7 +217,18 @@ const City = {
       }
       const h = out[n] || (out[n] = {}); h.nx = nx; h.nz = nz; h.depth = d; h.kind = o.kind; h.prop = o.prop; n++;
     }
+    const B = city.barriers; if (B) for (let k = 0; k < B.length; k++) {
+      const b = B[k], px = x - b.x, pz = z - b.z; if (px > b.reach + r || px < -b.reach - r || pz > b.reach + r || pz < -b.reach - r || y < b.y - 1.6 || y > b.y + 3) continue;
+      let t = ((x - b.x0) * (b.x1 - b.x0) + (z - b.z0) * (b.z1 - b.z0)) / b.l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const ex = x - b.x0 - (b.x1 - b.x0) * t, ez = z - b.z0 - (b.z1 - b.z0) * t, l = Math.sqrt(ex * ex + ez * ez), rr = r + 0.3; if (l >= rr || l < 1e-6) continue;
+      const h = out[n] || (out[n] = {}); h.nx = ex / l; h.nz = ez / l; h.depth = rr - l; h.kind = 'barrier'; h.prop = -1; n++;
+    }
     return n;
+  },
+  // barriers of a race, solid as long as they stand: [{x0, z0, x1, z1, y}] or null
+  setBarriers(city, list) {
+    if (list) for (const b of list) { b.x = (b.x0 + b.x1) / 2; b.z = (b.z0 + b.z1) / 2; b.l2 = (b.x1 - b.x0) ** 2 + (b.z1 - b.z0) ** 2 || 1; b.reach = Math.sqrt(b.l2) / 2 + 0.5; }
+    city.barriers = list && list.length ? list : null;
   },
 
   // ok(road) may refuse roads; y (optional) prefers the road at that height. road −1 when nothing is within 600 m
@@ -303,6 +326,6 @@ const City = {
       out.push(p);
     }
     let s = 0; const roads = []; out.forEach((p, i) => { if (i) s += Math.hypot(p.x - out[i - 1].x, p.z - out[i - 1].z); p.s = s; delete p.rs; if (roads[roads.length - 1] !== p.road) roads.push(p.road); });
-    return { pts: out, length: s, roads };
+    return { pts: out, length: s, roads, legs };
   },
 };

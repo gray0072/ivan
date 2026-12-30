@@ -21,6 +21,7 @@ const Car = {
       build, stats, mass: c.mass, hw: c.hw, hl: c.hl, help: o.help === undefined ? 0.5 : o.help, simple: !!o.simple,
       wheels: [wheel(c.tr / 2, c.lf), wheel(-c.tr / 2, c.lf), wheel(c.tr / 2, -c.lr), wheel(-c.tr / 2, -c.lr)],
       drift: { on: false, angle: 0, time: 0, score: 0 },
+      power: 1,                       // × the engine: the catch-up of a race, 0.94…1.06
     };
     return Car.place(car, at || { x: 0, y: 0, z: 0, a: 0 });
   },
@@ -35,7 +36,7 @@ const Car = {
     car.nitro = 1; car.nitroOn = false; car.boost = 0; car.spinning = 0; car.air = 0; car.airT = 0; car.lastAir = 0;
     car.k = 0; car.dir = 0; car.endT = 0; car.dist = 0; car.draft = 0; car.hitT = 0; car.wallT = 0; car.tick = 0;
     car.wet = 0; car.braking = false; car.hand = false; car.water = 0; car.sunk = false; car.surface = 'asphalt'; car.road = -1;
-    car.nx = 0; car.ny = 1; car.nz = 0; car.shakeP = 0;
+    car.nx = 0; car.ny = 1; car.nz = 0; car.shakeP = 0; car.kick = 0; car.kickT = 0;      // kick: m/s² for kickT seconds, a good start or a good shift
     car.drift.on = false; car.drift.angle = car.drift.time = car.drift.score = 0;
     if (v) { const c = car.stats.c; while (car.gear < c.n && v > c.up[car.gear] * 0.92) car.gear++; car.rpm = Math.min(1, v / c.vg[car.gear]); }
     for (const w of car.wheels) { w.steer = w.susp = w.slip = 0; w.comp = 0; w.y = car.stats.c.wheel; }
@@ -53,7 +54,7 @@ const Car = {
 
   // rewind: all that moves as a flat list of numbers; restore puts it back exactly
   KEYS: ['x', 'y', 'z', 'a', 'vx', 'vy', 'vz', 'w', 'speed', 'slip', 'pitch', 'roll', 'wp', 'wr', 'ax', 'ay', 'steer', 'rpm', 'gear', 'shiftT', 'sinceShift', 'gasEase', 'wasGas',
-    'liftT', 'nitro', 'boost', 'spinning', 'air', 'airT', 'lastAir', 'k', 'dir', 'endT', 'dist', 'draft', 'hitT', 'wallT', 'tick', 'shakeP', 'nx', 'ny', 'nz', 'water'],
+    'liftT', 'nitro', 'boost', 'spinning', 'air', 'airT', 'lastAir', 'k', 'dir', 'endT', 'dist', 'draft', 'hitT', 'wallT', 'tick', 'shakeP', 'nx', 'ny', 'nz', 'water', 'kick', 'kickT'],
   snapshot(car, out) {
     const s = out || [], K = Car.KEYS, d = car.drift;
     let n = 0;
@@ -173,7 +174,7 @@ const Car = {
       car.rpm += (Math.min(1, 0.15 + Math.abs(u) / PHYS.brake.reverse * 0.6) - car.rpm) * Math.min(1, dt * 10);
       car.boost = Math.max(0, car.boost - dt / PHYS.boost.off);
     } else {
-      push = Car.engine(car, c, input, gas, u, V, hand, dt);
+      push = Car.engine(car, c, input, gas, u, V, hand, dt) * car.power;
       brake = foot * c.brake;
     }
     car.braking = car.gear < 0 ? gas > 0.05 : foot > 0.05;
@@ -278,6 +279,7 @@ const Car = {
       if (V < 0.5 && !push && Math.abs(car.nx) + Math.abs(car.nz) < 0.4) { au = -u / dt * 0.5; av = -v / dt * 0.5; ar = -r / dt * 0.5; }
       else { au += sx * sin + sz * cos; av += -sx * cos + sz * sin; }
       if (nitro) au += nitro;
+      if (car.kickT > 0) { car.kickT -= dt; if (gas > 0.3) au += car.kick; }
     } else {
       // in the air: the nose may be turned a little, the body comes level
       if (car.drift.on) Car.endDrift(car);
