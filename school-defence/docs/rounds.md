@@ -52,6 +52,22 @@ Not to be lost (the same playtest): the humour, the look and the intro, the gent
 
 Not to be lost (2b): the picture stays clear in chaos (the stone sign with its ring, the eyes in the dark, the red lane), the jokes everywhere, the ending.
 
+| Finding (playtest 2a: days 1–14 at f22a7346; 15 days played, a script with real taps) | Criterion | State |
+|---|---|---|
+| Easy day 5 is lost 3 of 3 by a child who throws a stone every 5 s: zombies tougher than on Medium | 3 | 5d, before the release |
+| The lost screen says "nobody was on guard here" about a lane whose posts were broken | 2 | 5c, before the release |
+| Days 12–13 on Medium jump in difficulty (four tries lost in wave 5) | 3 | 5d |
+| The same zombie has 64–173 health on days 1–12 without a sign: day 10 weak, day 11 strong | 3 | 5d |
+| The last wave is the longest: 168 s on day 14, a few Big Guys pushed around with stones | 3 | 5d |
+| Parts for many posts or a ready teacher are not noticed: the hint comes once | 2 | 5c |
+| Day 14: the build cards look usable; "hold your finger down" comes at 45 s | 2 | 5c |
+| The briefing of day 11 cuts the advice at 873 × 393; the Soapy Floor card says "Upgrade" without what it gives | 2 | 5c |
+| From day 7 a crowd with Big Guys hides the lane above, desks and numbers ("+++11+198") | 2 | next round |
+| Days 1 and 2 have one card: nothing to choose | 1 | next round |
+| The same joke comes back on several days of week 1 | 5 | 5c |
+
+Not to be lost (2a): signs that need no reading (the red lane, the broken heart, the ring), the humour, a new thing nearly every day, the kind way to lose.
+
 ## Rounds
 
 | N | Changed | Before → after | Accepted |
