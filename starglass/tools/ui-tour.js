@@ -170,6 +170,8 @@ async function tour2(...args) {
   await set('m3-council', show('council')); await set('m3-rootway', show('rootway'));
   await ev(`(() => { UI.clear(); for (const o of Object.values(G.objects)) if (o.t === 'person') Heroes.visit(Play.hero(), o, 'yes'); Play.sync(); return 1; })()`);
   await set('m3-tasks', `UI.open('tasks')`); await ev('UI.clear(); 1'); await look('m3-dock');
+  // the fullest dock: a second hero, both castles taken, plans of the Regent and tasks
+  await ev(`(() => { for (const c of G.castles) c.side = 'you'; const p = Regent.plans; Regent.plans = () => [1, 2]; Play.sync(); Regent.plans = p; return 1; })()`); await look('m3-dock-full');
   await ev(`UI.open('briefing', { mission: 'm3' }); 1`); await look('briefing-m3');
   return faults;
 }

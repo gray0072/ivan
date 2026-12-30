@@ -72,11 +72,21 @@ const HUD = (() => {
     card();
     const end = q('.dusk');
     end.innerHTML = I('eclipse') + '<span>' + esc(tr('End day')) + '</span>';
-    end.disabled = !!Play.busy;
+    end.disabled = !!Play.busy; fit();
     turn(Play.busy === 'regent');
     lens();
   }
 
+  addEventListener('resize', () => { if (box && !box.hidden) fit(); });
+  // the dock never runs under the end of the day: first the words of plans and tasks go (sign and number stay), then those of the
+  // castles, at last a second row
+  function fit() {
+    const d = q('.dock'), end = q('.dusk'); if (!d.offsetWidth || !end) return;
+    const room = end.getBoundingClientRect().left - d.getBoundingClientRect().left - 9;
+    d.style.maxWidth = ''; d.classList.remove('tight', 'tiny');
+    for (const c of ['tight', 'tiny']) if (d.offsetWidth > room) d.classList.add(c);
+    d.style.maxWidth = Math.max(120, Math.floor(room)) + 'px';
+  }
   function dock() {
     const plans = Regent.plans().length, tasks = UiTasks.open(), ready = tasks.some((t) => t.state === 'ready'), bare = Play.home().find((c) => CastleAdvice.lead(c));
     q('.dock').innerHTML = Play.mine().map((h) => {
