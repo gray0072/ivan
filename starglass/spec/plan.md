@@ -23,6 +23,7 @@
 
 ## Decisions of the owner
 - 2026-12-30: publish to `main` only when the owner says so; push checked playable versions to `starglass-super`, each with 3–5 screenshots.
+- 2026-12-30, later: finish the running work and the balance, then publish to `main` with a linear history (no merge commits), then go on in super mode on `main`. Only what can be played to the win is in `RELEASED`.
 - At most 4 agents at once; at most 8 CPUs in all, at most 4 for tests; every test without sound.
 - The map must not show squares. One screen of the map is shown to the owner before other maps are made.
 - 2026-12-30: the owner approved the look of the map (mission 1) and asked for the maps of missions 2 and 3.
