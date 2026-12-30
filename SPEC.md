@@ -21,7 +21,7 @@ Every project has its own `SPEC.md` inside its folder — that file is the sourc
 
 ### flight-simulator
 
-First-person arcade flight game: fly over varied terrain, shoot balloons, land on target airports. Full spec: [`flight-simulator/SPEC.md`](flight-simulator/SPEC.md).
+A flying adventure with a story: the new pilot of the Seagull Post and the balloons of Baron Puff. Twelve missions, each with another thing to do in the air (rings, balloons, parcels, a race, fires, thieves, searchlights, fog, a volcano, an escort, an airship, a storm), endless mail, free flight, a workshop. Full spec: [`flight-simulator/SPEC.md`](flight-simulator/SPEC.md).
 
 ### fish-frenzy
 
@@ -102,10 +102,16 @@ Playable prototype: chapters 1 and 2 (the Ordovician seas; onto land in the Silu
 │   ├── SPEC.md               # the game's own spec
 │   ├── index.html           # markup only, links versioned CSS/JS
 │   ├── styles.css
-│   ├── lang.js              # texts in English, Russian and Swedish, tr(), the language switcher
-│   ├── game.js              # the whole game: world, plane, balloons, rendering, screens
+│   ├── constants.js, game.js  # every number of the game; the main loop
+│   ├── data/                # the islands, the missions, the feathers, the upgrades, the Russian and Swedish texts
+│   ├── core/                # events, languages, icons, input, sound engine, settings, updates
+│   ├── sim/                 # the simulation without a page: plane, terrain, missions, enemies; sim/steps/: one file for each kind of mission step
+│   ├── render/              # the 3D world (three.js)
+│   ├── ui/                  # the screens, the HUD, the radio, the sounds, the way through the game
 │   ├── flag-gb.svg, flag-ru.svg, flag-se.svg  # the language switcher's flags
-│   ├── update.js            # picks up a new deploy, reloading only on the start screen; registers sw.js
+│   ├── lib/three.min.js     # three.js, vendored
+│   ├── spec/, docs/         # the missions and the code in detail; the map, the showcase, the state of the work
+│   ├── tools/               # the bots and the checks (run-order.sh runs them all), screenshots, showcase slides
 │   ├── README.md             # project documentation (English, player-facing)
 │   ├── README_RU.md           # project documentation (Russian, player-facing)
 │   ├── README_SV.md           # project documentation (Swedish, player-facing)

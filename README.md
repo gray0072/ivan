@@ -121,9 +121,9 @@
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://gray0072.github.io/ivan/flight-simulator/"><img src="flight-simulator/screenshot.png" alt="Flight Simulator screenshot"></a>
+      <a href="https://gray0072.github.io/ivan/flight-simulator/"><img src="flight-simulator/docs/showcase.gif" alt="Flight Simulator screenshot"></a>
       <h3><img src="flight-simulator/icon.svg" alt="" width="28" height="28" align="center"> Flight Simulator</h3>
-      <p>First-person arcade flight: steer with the arrow keys, pop balloons with the twin gun for points and land on the highlighted airport's runway.</p>
+      <p>Fly the yellow mail plane of the Seagull Post over five islands: twelve story missions, each with a new thing to do, from a first landing to a duel with Baron Puff's giant airship, plus endless mail, hidden golden feathers and a workshop.</p>
       <p><code>Aviation</code> <code>Arcade</code> <code>Shooter</code></p>
       <p><a href="https://gray0072.github.io/ivan/flight-simulator/"><b>▶ Play</b></a> · <a href="flight-simulator/">Source</a> · <sub>2026-09-05</sub></p>
     </td>

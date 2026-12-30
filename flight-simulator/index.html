@@ -2,52 +2,100 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Aeropilot</title>
 <link rel="icon" type="image/svg+xml" href="icon.svg?v=1">
 <link rel="manifest" href="manifest.webmanifest?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
 <meta name="theme-color" content="#0d1b2a">
-<link rel="stylesheet" href="styles.css?v=2">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
 <canvas id="game"></canvas>
 
-<div id="hud">
-  <div class="score"><span data-i18n="score">Score:</span> <span id="score">0</span></div>
-  <div><span data-i18n="destination">Destination airport:</span> <span id="targetName">-</span></div>
-</div>
+<div id="hud"></div>
 
-<div id="bars">
-  <div data-i18n="altitude">Altitude</div>
-  <div class="barBg"><div class="barFill" id="altBar" style="background:linear-gradient(90deg,#81c784,#4caf50)"></div></div>
-  <div data-i18n="speed">Speed</div>
-  <div class="barBg"><div class="barFill" id="spdBar"></div></div>
-</div>
-
-<div id="compass"></div>
-
-<div id="overlay">
-  <div class="lang" id="langSwitch" role="group" aria-label="Language">
+<div id="ui">
+  <div id="screens"></div>
+  <div class="lang" id="langSwitch" role="group" aria-label="Language" hidden>
     <button type="button" data-lang="en" aria-pressed="true"><img src="flag-gb.svg" alt="">EN</button>
     <button type="button" data-lang="ru" aria-pressed="false"><img src="flag-ru.svg" alt="">RU</button>
     <button type="button" data-lang="sv" aria-pressed="false"><img src="flag-se.svg" alt="">SV</button>
   </div>
-  <div id="panel">
-  <h1>✈ <span data-i18n="title">Aeropilot</span></h1>
-  <p data-i18n="intro1">First-person view from the pilot's cockpit. Controls: ← → — turn the plane, ↑ ↓ — climb or descend.</p>
-  <p data-i18n="intro2">Hold Ctrl to fire from the crosshair at the center of the screen and pop the balloons — each one popped earns you points.</p>
-  <p data-i18n="intro3">Fly to the highlighted airport (check the hint at the bottom), reduce altitude and line up with the runway — a successful landing also earns points. Don't crash into the ground short of the runway!</p>
-  <p data-i18n="intro4">On phone and tablet: tilt the device left/right and forward/back instead of the arrow keys, tap the screen instead of Ctrl.</p>
-  <button class="btn" id="startBtn" data-i18n="start">Start Flight</button>
-  </div>
-  <button type="button" class="soundBtn" id="soundBtn" data-i18n="soundOn">🔊 Sound: on</button>
 </div>
+<div id="turn"><span data-i18n>Turn the phone sideways to fly</span></div>
+<div id="banner" hidden></div>
 
-<script src="icons-data.js?v=1"></script>
-<script src="icons.js?v=1"></script>
-<script src="update.js?v=2"></script>
-<script src="lang.js?v=2"></script>
-<script src="game.js?v=3"></script>
+<script src="data/icons.js?v=1"></script>
+<script src="core/icons.js?v=1"></script>
+<script src="lib/three.min.js?v=1"></script>
+<script src="constants.js?v=1"></script>
+<script src="data/world.js?v=1"></script>
+<script src="data/missions-1.js?v=1"></script>
+<script src="data/missions-2.js?v=1"></script>
+<script src="data/feathers.js?v=1"></script>
+<script src="data/upgrades.js?v=1"></script>
+<script src="data/lang-ru.js?v=1"></script>
+<script src="data/lang-sv.js?v=1"></script>
+<script src="core/utils.js?v=1"></script>
+<script src="core/events.js?v=1"></script>
+<script src="core/i18n.js?v=1"></script>
+<script src="core/settings.js?v=1"></script>
+<script src="core/audio.js?v=1"></script>
+<script src="core/update.js?v=2"></script>
+<script src="core/cursor.js?v=1"></script>
+<script src="sim/state.js?v=1"></script>
+<script src="sim/terrain.js?v=1"></script>
+<script src="sim/plane.js?v=1"></script>
+<script src="sim/targets.js?v=1"></script>
+<script src="sim/track.js?v=1"></script>
+<script src="sim/drops.js?v=1"></script>
+<script src="sim/progress.js?v=1"></script>
+<script src="sim/mission.js?v=1"></script>
+<script src="sim/steps/rings.js?v=1"></script>
+<script src="sim/steps/land.js?v=1"></script>
+<script src="sim/steps/pop.js?v=1"></script>
+<script src="sim/steps/drop.js?v=1"></script>
+<script src="sim/steps/race.js?v=1"></script>
+<script src="sim/steps/fires.js?v=1"></script>
+<script src="sim/steps/thieves.js?v=1"></script>
+<script src="sim/story.js?v=1"></script>
+<script src="sim/enemies.js?v=1"></script>
+<script src="sim/weather.js?v=1"></script>
+<script src="sim/colossus.js?v=1"></script>
+<script src="sim/steps/stealth.js?v=1"></script>
+<script src="sim/steps/search.js?v=1"></script>
+<script src="sim/steps/dodge.js?v=1"></script>
+<script src="sim/steps/escort.js?v=1"></script>
+<script src="sim/steps/boss.js?v=1"></script>
+<script src="sim/steps/rescue.js?v=1"></script>
+<script src="sim/endless.js?v=1"></script>
+<script src="sim/free.js?v=1"></script>
+<script src="render/kit3d.js?v=1"></script>
+<script src="render/sky3d.js?v=1"></script>
+<script src="render/terrain3d.js?v=1"></script>
+<script src="render/landmarks3d.js?v=1"></script>
+<script src="render/scenery3d.js?v=1"></script>
+<script src="render/models3d.js?v=1"></script>
+<script src="render/effects3d.js?v=1"></script>
+<script src="render/cockpit3d.js?v=1"></script>
+<script src="render/scene3d.js?v=1"></script>
+<script src="core/input.js?v=1"></script>
+<script src="ui/art.js?v=1"></script>
+<script src="ui/sounds.js?v=1"></script>
+<script src="ui/screens.js?v=1"></script>
+<script src="ui/workshop.js?v=1"></script>
+<script src="ui/title.js?v=1"></script>
+<script src="ui/missions.js?v=1"></script>
+<script src="ui/pause.js?v=1"></script>
+<script src="ui/result.js?v=1"></script>
+<script src="ui/radio.js?v=1"></script>
+<script src="ui/hud.js?v=1"></script>
+<script src="ui/flow.js?v=1"></script>
+<script src="ui/cheats.js?v=1"></script>
+<script src="game.js?v=5"></script>
 </body>
 </html>

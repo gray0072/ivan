@@ -30,7 +30,7 @@ const GALLERY_LANG = {
       'turn-based': 'Turn-based', multiplayer: 'Multiplayer'
     },
     fsAlt: 'Flight Simulator screenshot',
-    fsDesc: 'First-person arcade flight: steer with the arrow keys, pop balloons with the twin gun for points and land on the highlighted airport\'s runway.',
+    fsDesc: 'Fly the yellow mail plane of the Seagull Post over five islands: twelve story missions, each with a new thing to do, from a first landing to a duel with Baron Puff\'s giant airship, plus endless mail, hidden golden feathers and a workshop.',
     ffAlt: 'Fish Frenzy screenshot',
     ffDesc: 'Eat-and-grow arcade: steer a fish with the arrow keys or a touch joystick, eat plankton and smaller fish, dodge bigger ones and jellyfish, and climb the food chain to the Sea King. Three difficulty levels and best-time records.',
     ftAlt: 'Fun Training screenshot',
@@ -78,7 +78,7 @@ const GALLERY_LANG = {
       'turn-based': 'Пошаговая', multiplayer: 'Для компании'
     },
     fsAlt: 'Скриншот Flight Simulator',
-    fsDesc: 'Аркадный полёт от первого лица: управляйте стрелками, сбивайте воздушные шары из спаренного пулемёта ради очков и садитесь на полосу подсвеченного аэропорта.',
+    fsDesc: 'Водите жёлтый почтовый самолёт над пятью островами: двенадцать сюжетных заданий, и в каждом новое занятие, от первой посадки до поединка с огромным дирижаблем Барона Пуфа. А ещё бесконечная почта, спрятанные золотые перья и мастерская.',
     ffAlt: 'Скриншот Fish Frenzy',
     ffDesc: 'Аркада «ешь и расти»: управляйте рыбкой стрелками или сенсорным джойстиком, ешьте планктон и рыб поменьше, избегайте крупных и медуз и поднимайтесь по пищевой цепочке до Морского короля. Три уровня сложности и рекорды лучшего времени.',
     ftAlt: 'Скриншот Fun Training',
@@ -126,7 +126,7 @@ const GALLERY_LANG = {
       'turn-based': 'Turbaserat', multiplayer: 'Flera spelare'
     },
     fsAlt: 'Skärmbild från Flight Simulator',
-    fsDesc: 'Arkadflyg i förstapersonsvy: styr med piltangenterna, skjut ballonger med dubbelkanonen för poäng och landa på banan vid den markerade flygplatsen.',
+    fsDesc: 'Flyg Måspostens gula postplan över fem öar: tolv uppdrag i en berättelse, med något nytt att göra i varje, från den första landningen till duellen med Baron Puffs jättelika luftskepp. Dessutom ändlös post, gömda gyllene fjädrar och en verkstad.',
     ffAlt: 'Skärmbild från Fish Frenzy',
     ffDesc: 'Ett ät-och-väx-arkadspel: styr en fisk med piltangenterna eller en joystick på skärmen, ät plankton och mindre fiskar, undvik större fiskar och maneter och klättra uppför näringskedjan till Havskungen. Tre svårighetsgrader och rekord för bästa tid.',
     ftAlt: 'Skärmbild från Fun Training',

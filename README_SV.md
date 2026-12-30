@@ -121,9 +121,9 @@
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://gray0072.github.io/ivan/flight-simulator/"><img src="flight-simulator/screenshot.png" alt="Skärmbild från Flight Simulator"></a>
+      <a href="https://gray0072.github.io/ivan/flight-simulator/"><img src="flight-simulator/docs/showcase.gif" alt="Skärmbild från Flight Simulator"></a>
       <h3><img src="flight-simulator/icon.svg" alt="" width="28" height="28" align="center"> Flight Simulator</h3>
-      <p>Arkadflyg i förstapersonsvy: styr med piltangenterna, skjut ballonger med dubbelkanonen för poäng och landa på banan vid den markerade flygplatsen.</p>
+      <p>Flyg Måspostens gula postplan över fem öar: tolv uppdrag i en berättelse, med något nytt att göra i varje, från den första landningen till duellen med Baron Puffs jättelika luftskepp. Dessutom ändlös post, gömda gyllene fjädrar och en verkstad.</p>
       <p><code>Flyg</code> <code>Arkad</code> <code>Skjutspel</code></p>
       <p><a href="https://gray0072.github.io/ivan/flight-simulator/"><b>▶ Spela</b></a> · <a href="flight-simulator/">Källkod</a> · <sub>2026-09-05</sub></p>
     </td>

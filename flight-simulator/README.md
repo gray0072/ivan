@@ -6,38 +6,54 @@
 
 [![Play online](https://img.shields.io/badge/▶_Play_online-gray0072.github.io%2Fivan%2Fflight--simulator-1b4f8a?style=for-the-badge)](https://gray0072.github.io/ivan/flight-simulator/)
 
-*[Читать на русском](README_RU.md)*
+*[Читать на русском](README_RU.md) · [Läs på svenska](README_SV.md)*
 
-<a href="https://gray0072.github.io/ivan/flight-simulator/"><img src="screenshot.png" alt="Aeropilot screenshot" width="800"></a>
+<a href="https://gray0072.github.io/ivan/flight-simulator/"><img src="docs/showcase.gif" alt="Aeropilot in motion: from the first letter to the great storm" width="800"></a>
 
 </div>
 
-A small arcade flight-sim game in the browser: first-person cockpit view, flying between airports, landing, and shooting down balloons.
+You are the new pilot of the **Seagull Post**, a tiny air-mail company on the five Wind Islands, with one yellow plane, the Swift. Then Baron Puff fills the sky with his balloons, all of them with his face on. A first-person flying adventure in the browser, for children from about 8 and for adults who have ten good minutes.
 
 ## How to run
 
-Open [index.html](index.html) in a browser — no build step, no server required.
+Open [index.html](index.html) in a browser: no build step, no server. It can be installed on a phone and works offline.
 
 ## Controls
 
-- **← →** — turn the aircraft (smooth, with visual bank)
-- **↑ ↓** — climb / descend
-- **Ctrl** (hold) — fire a twin-gun at the crosshair in the center of the screen
-- Mouse is not used — keyboard only
+| | Keyboard | Phone, tablet |
+|---|---|---|
+| Turn, climb, descend | arrows or W A S D | a thumb anywhere in the left half |
+| Fire | hold Space or Ctrl | hold the right half |
+| Boost | hold Shift | the button with the arrows |
+| Drop, pour | E or Enter | the button that appears when it is needed |
+| Cockpit or view from behind | C | in the pause |
+| Pause | Esc or P | the pause button |
 
-**On phone/tablet:** tilt the device left/right and forward/back to steer instead of the arrow keys, tap and hold the screen to fire instead of Ctrl. On iOS you'll get a one-time motion-sensor permission prompt when you tap "Start".
+The Swift levels herself when you let go, and slows down by herself before a runway.
 
-## Gameplay
+## The game
 
-- The cockpit has an instrument panel: airspeed gauge, artificial horizon (mirrors bank and pitch), and altimeter.
-- A compass hint at the bottom of the screen shows the direction and distance to the current target airport.
-- Fly to the highlighted airport, descend to near-zero altitude exactly over the runway, and align your heading with it — a successful landing scores +50 points and a new target is assigned.
-- If altitude reaches zero anywhere off the runway, it's a crash and the game restarts.
-- Shoot down balloons along the way (+10 points each), with gunfire sound effects.
-- The sound can be switched off with the button under the start and game-over screens; the choice is remembered.
-- The game speaks **English, Russian or Swedish** — pick the flag at the top of the start screen; the choice is remembered.
-- The terrain beneath the aircraft smoothly shifts in color and texture across different regions of the map (meadows, forest, fields, wetlands).
+- **Story: 12 missions, each with a new thing to do.** Rings and a first landing, balloon pictures, parcels for the farms and for a moving ferry, a race through a snow canyon, a fire to put out with sea water, drones that steal the mail, a night between searchlights, boats lost in the fog, a volcano, a school in a slow balloon, a 300-metre airship and a great storm.
+- **Up to three stars** for a mission: one for finishing it and one for each of its two goals.
+- **Endless mail:** airfield to airfield against the clock. Every landing gives time, the sky gets busier, the record is kept for each difficulty.
+- **Free flight:** no clock and no enemies, but 15 golden feathers and a riddle for each.
+- **The workshop:** coins buy a better engine, boost tank, guns, armour and aim, and new paint.
+
+## Difficulty
+
+| | Easy | Medium | Hard |
+|---|---|---|---|
+| Hearts | 6 | 4 | 3 |
+| Help with landing and low flying | full | some | none |
+| Help with aiming | wide | normal | narrow |
+| Time limits | longer | normal | shorter |
+| Drones | fewer, slower to fire | normal | more, faster to fire |
+| After a crash | goes on from the last checkpoint, any number of times | the same, twice | the mission starts again |
+
+## Settings
+
+English, Russian or Swedish (the flags on the start screen), sound on or off, the difficulty: all are remembered on this device, like your stars and coins.
 
 ## Tech stack
 
-Plain HTML + CSS + JavaScript (`styles.css`, `lang.js` with the texts in three languages, `game.js`): Canvas 2D, vanilla JavaScript (no frameworks, no build step), sound via the Web Audio API.
+Plain HTML, CSS and JavaScript, no build step. The islands are drawn with [three.js](https://threejs.org/) (included), all sounds and music are made in the browser with the Web Audio API.

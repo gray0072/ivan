@@ -121,9 +121,9 @@
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://gray0072.github.io/ivan/flight-simulator/"><img src="flight-simulator/screenshot.png" alt="Скриншот Flight Simulator"></a>
+      <a href="https://gray0072.github.io/ivan/flight-simulator/"><img src="flight-simulator/docs/showcase.gif" alt="Скриншот Flight Simulator"></a>
       <h3><img src="flight-simulator/icon.svg" alt="" width="28" height="28" align="center"> Flight Simulator</h3>
-      <p>Аркадный полёт от первого лица: управляйте стрелками, сбивайте воздушные шары из спаренного пулемёта ради очков и садитесь на полосу подсвеченного аэропорта.</p>
+      <p>Водите жёлтый почтовый самолёт над пятью островами: двенадцать сюжетных заданий, и в каждом новое занятие, от первой посадки до поединка с огромным дирижаблем Барона Пуфа. А ещё бесконечная почта, спрятанные золотые перья и мастерская.</p>
       <p><code>Авиация</code> <code>Аркада</code> <code>Стрелялка</code></p>
       <p><a href="https://gray0072.github.io/ivan/flight-simulator/"><b>▶ Играть</b></a> · <a href="flight-simulator/">Исходники</a> · <sub>2026-09-05</sub></p>
     </td>
