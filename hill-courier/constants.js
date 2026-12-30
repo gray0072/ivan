@@ -47,6 +47,9 @@ const PHYS = {
 
 // ---- the machine in motion ----
 const DRIVE = {
+  wallNose: 0.35,                   // sine of the nose-up angle from which wheels that do not stick stop pulling at a wall
+  wallHold: 15, wallCalm: 20,        // 1/s² and 1/s: the hand that holds the nose there
+  wallRolls: 2.5,                   // s without pull after that, so it rolls back down to the old boards
   suspHz: 1.75, suspZeta: 0.42,     // springy, one and a half swings after a landing
   travelBase: 0.13, travelPerClear: 0.24, travelMax: 0.32,   // m, wheel travel up from rest
   droop: 0.75,                      // wheel travel down as a share of the travel up
@@ -92,7 +95,7 @@ const MATS = {
   rock:   { mu: 1.35, roll: 0.012, stick: 1,    clog: 0,    solid: 0.6 },
   metal:  { mu: 0.85, roll: 0.008, stick: 1,    clog: 0,    solid: 0.35 },
   wood:   { mu: 1.1,  roll: 0.018, stick: 0.8,  clog: 0,    solid: 0.5 },
-  ice:    { mu: 0.11, roll: 0.006, stick: 0.25, clog: 0,    solid: 0.06 },
+  ice:    { mu: 0.11, roll: 0.006, stick: 0.04, clog: 0,    solid: 0.06 },
   mud:    { mu: 0.6,  roll: 0.03,  stick: 0.1,  clog: 0.5,  solid: 0.4, soft: { depth: 0.2, n: 1.4, tan: 0.24, c: 2.2, tau: 0.03, plow: 0.72 } },
   sand:   { mu: 0.7,  roll: 0.02,  stick: 0,    clog: 0.9,  solid: 0.6, soft: { depth: 0.24, n: 1.2,  tan: 0.42, c: 0.3, tau: 0.075, plow: 0.95 } },
   // hot ground (cooled lava): standing on it burns the wheels, see RULES.scorchS
@@ -118,6 +121,7 @@ const RULES = {
   tipS: 0.75,                 // s on the back before the run is over
   tipUp: 0.3,                 // cosine between the machine's up and the ground's: below it the machine lies
   stuckS: 3.0, stuckDist: 0.45,   // pressing the gas this long without moving this far
+  nowhereS: 20,                   // trying this long (a pedal pressed) without getting farther than before
   emptyS: 1.2, emptySpeed: 0.35,
   loseS: 0.25,                // s a piece of cargo may touch the ground before it counts as lost
   minCargoShare: 0.5,         // fewer pieces than this share: the delivery has failed (Easy: one piece is enough)
@@ -131,6 +135,7 @@ const RULES = {
   canEnergy: 0.4,
   hornRange: 11,
   scorchS: 1.5, scorchSpeed: 5.5, scorchCool: 0.6,   // s of standing on hot ground until the wheels burn, m/s from which only a tenth of it counts, 1/s of cooling beside it
+  heatFuel: 0.52, heatElectric: 0.035,   // how fast a load that hates heat suffers in a hot place (share of its `heat` per s): a burning engine makes it worse, an electric one stays cool
   hotGround: 0.5,             // heat of the air over hot ground, for the cargo and the turbo (a zone 'hot' has its own)
   countdownSettle: 0.7,       // s the cargo settles before the run starts
 };
@@ -152,9 +157,9 @@ const UPGRADES = {
 
 const GADGET = {
   winch:   { range: 16, force: 6500, speed: 1.7, drain: 2500, mass: 28 },
-  wing:    { lift: 9.5, damp: 2.4, mass: 16 },           // N per (m/s)²
+  wing:    { lift: 24, damp: 3.5, mass: 16 },           // N per (m/s)²
   booster: { force: 5200, time: 2.6, mass: 26 },
-  floats:  { volume: 0.75, mass: 24 },                    // m³ of water pushed away
+  floats:  { volume: 1.4, mass: 24 },                    // m³ of water pushed away
   magnet:  { force: 26, mass: 34 },                       // m/s² towards the bed's floor
   spring:  { speed: 5.6, reload: 2.2, mass: 22 },
 };

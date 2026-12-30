@@ -43,6 +43,8 @@ No rule says "this shape is good here". What decides:
 
 A loose **net** over the bed (`RULES.netPull`, `netDamp`, by difficulty): without it every piece flies out on the first real jump. One knock costs at most 35 % of a piece. The **cow** is a cushion, not a wall: it throws the machine back softly and leaves after 1.4 s of pushing or at the horn. `Sim` fails a run when a pedal is pressed for 3 s without 45 cm of movement, and names the cause.
 
+A **wall without sticky wheels** is not a somersault: while the nose stands up against it (`DRIVE.wallNose`) the pull ends, a hand holds the machine (`wallHold`, `wallCalm`) and for `wallRolls` seconds, or until it stands on its wheels again, it rolls back. The old boards before the wall (`once`) break under a machine that comes back, and it is in the mine. So who only holds the gas gets through too, only slower. A road builds it like this: `cow` (slows down), `planks once`, `up 7 1.4`, `wall`, with nothing flat between them, or it does not roll back far enough. The game says a word at the first touch of each wall (event `wall`).
+
 ## Regions 1 to 3, measured
 
 `tools/balance.js`, 90 machines from the parts open at each delivery, the bot, Medium. "Usual" is the machine with everything in the middle, petrol and plain wheels. The last three columns are `balance.js --choice --m 24`: the same machines with every gear, every engine and every shape (length and height) in turn, so chance does not hide the choice. A number after a name is its pass share; "+n" is the lead over the second, for shapes "span" is the distance from the best to the worst.
@@ -52,37 +54,81 @@ A loose **net** over the bed (`RULES.netPull`, `netDamp`, by difficulty): withou
 | 1 The first letter | 99 % | yes | nothing yet | - | - | all pass (short high 83) |
 | 2 Melons for the fair | 97 % | yes | gentle driving: 33 % arrive with clean cargo | - | - | middle and long 100, span 17; middle wheels +13 |
 | 3 The hump road | 82 % | hangs on its belly | one sharp roof for the usual shape, rows of humps against low ones | - | - | span 58: worst short high 42, middle low 75 |
-| 4 Granny's hill | 74 % | yes, a full-gas driver needs a second try | stone steps against short and tall ones | - | petrol +8 | span 100: middle low, long middle 100; short high 0, middle high 8 |
+| 4 Granny's hill | 73 % | yes, a full-gas driver needs a second try | stone steps against short and tall ones | - | petrol +8 | span 100: middle low, long middle 100; short high 0, middle high 8 |
 | 5 The old bridge | 71 % | yes | speed | - | petrol 96, **+54** | big wheels 96, **+33**; the shape matters little (span 25) |
 | 6 Boots for everybody | 77 % | yes | mud | plain and tracks 79: equal, plain faster | petrol +4 | big wheels +13; span 58 |
-| 7 Under the roots | 42 % | no: flies too short | a low tunnel or a long jump | plain +8 | petrol +13 | span 83: low 83 to 92, the middle 25, high 8 |
+| 7 Under the roots | 48 % | yes, at full gas | a low tunnel or a long jump | plain +8 | petrol +13 | span 83: low 83 to 92, the middle 25, high 8 |
 | 8 Swinging bridges | 76 % | yes | weight | plain +4 | electric +8 | span 33: only short high is wrong |
 | 9 The flock moves house | 59 % | at the edge | stone steps, a sharp roof, a deep bed | tracks +4 | all equal | span 75: long 75, short high 0 |
 | 10 Race with SkyDrop | 49 % | yes, a full-gas driver not | time | plain 75, **+63** | petrol +17 | big wheels +29; span 42: high ones lose |
-| 11 Water for the miners | 51 % | yes | boulders, a tunnel, water that spills | plain 42, fast 38 | equal | big wheels 83, **+38**; span 83: low 83 to 92, high 8 |
-| 12 The long sand | 46 % | yes | sand | tracks +8, fast 13 | electric +4 | big wheels +33; span 42 |
-| 13 Up the wall | 39 % | yes, 1.7 times slower | the wall or the mine | **sticky 71, +38** (in the sample 93, the next 46) | turbo +4 | span 25: high ones fall off |
-| 14 Canyon jump | 60 % | at the edge | soft landings, or so fast that one flies over | sticky +8, tracks 71 | electric 92, +17 | long middle +8, high ones good |
+| 11 Water for the miners | 50 % | no: the water spills; one step longer or bigger front wheels bring it home | boulders, a tunnel, water that spills | plain 42, +17 | diesel +8 | big wheels 88, **+63**; span 67: low and middle 83, high 17 to 25 |
+| 12 The long sand | 49 % | no: sand | sand | tracks +8, fast 13 | electric +4 | big wheels +33; span 42 |
+| 13 Up the wall | 38 % | yes, 1.4 times slower | the wall or the mine | **sticky 67, +38** (in the sample 93, the next 42) | turbo +4 | span 25: high ones fall off |
+| 14 Canyon jump | 60 % | no, by a hair (cargo) | soft landings, or so fast that one flies over | sticky +8, tracks 71 | electric 92, +17 | long middle +8, high ones good |
 | 15 Rockfall | 47 % | yes | the front is fast, the road long | fast +4, tracks 13 | **turbo 67, +17** | span 33 |
 
-Where the choice matters less than 10 points: 1 and 2 (they teach the pedals and the cargo, not a choice), the gear at 6, 8, 9, 11 and the engine at 6, 9, 11, 12 (there the shape or the wheels decide, by 20 points or more), the shape at 5, 13 and 15 (there the engine or the gear decides). No delivery is indifferent to everything from 3 on.
+Where the choice matters less than 10 points: 1 and 2 (they teach the pedals and the cargo, not a choice), the gear at 6, 8, 9 and the engine at 6, 9, 11, 12 (there the shape or the wheels decide, by 20 points or more), the shape at 5, 13 and 15 (there the engine or the gear decides). No delivery is indifferent to everything from 3 on.
 
 Deliveries 3 to 5 and 9 ask for a shape: a beginner's hand (`tools/child-check.js`, full gas at first) with the usual machine against one with one step more length needs, in the median, 2 : 2 tries at 3 (at the worst 5 : 3; the hand jumps over the roof), 2 : 1 at 4, 4 : 1 at 9, 10 : 2 at 10, 4 : 1 at 14 and at 15 (Easy).
 
-Means: valley 85 %, forest 61 %, canyon 49 %.
+Means: valley 84 %, forest 62 %, canyon 49 %. The usual machine fails 11, 12 and 14 of the deliveries 6 to 15.
+
+## Region 4, Snow Pass
+
+Everything is cold there (`cold: 0.7` over the whole road): batteries give 55 to 70 % of their pull and store. The cleared road is dirt, white is deep snow, blue is ice (`mu` 0.11: tracks hold twice as well, studs nearly seven times, sticky wheels not at all).
+
+| Delivery | Pass | Usual | What decides | Best parts | What the player learns |
+|---|---|---|---|---|---|
+| 16 Hot soup | 50 % | at the edge | an icy hill of 4.6 m right behind three humps that eat the run-up | studs 93, tracks 74, plain 33 | ice needs speed from before it, or studs |
+| 17 Deep snow | 40 % | yes | snow like mud, only longer, with drifts; a way under it of 1.46 m | big wheels 67, small 20; like for like tracks | the pressure, once more |
+| 18 The frozen lake | 40 % | yes | ice for 600 and 480 kg over water; stone steps after it | winch, spring; heavy battery (it breaks in and wades) | light over the ice, or tall and without a petrol engine through the water |
+| 19 The bear sleeps | 32 % | drowns | a river under ice for 500 kg: the engine must stay dry | floats 63, next 46 (like for like) | the floats; no horn, no knocks |
+| 20 Avalanche | 36 % | caught | a front of 8.4 m/s and faster downhill | turbo 79, next 50 (like for like); fast wheels 82; booster | flee, and do not lie on the humps at the end |
+
+Mean 40 %. The **avalanche** pushes a wind before it (`EVENT.windFar`, `windPush`) and throws lumps of snow (bodies of kind `lump`), so one feels it before it bites. **Thin ice** is a bridge of planks with `ice: true`: it cracks and breaks like boards. With **floats** the wheels are the paddles and the engine stays over the water. Behind the start of 17 lies a glacier (`ledge` with `angle` and `mat`): only studs reach the parcel. Whoever tries the same hill again and again for 20 s without getting farther fails with the reason (`RULES.nowhereS`), on ice with `grip`.
+
+## Region 5, Kettle Volcano
+
+Night, so a solar battery gives nothing there. Rock is the road, orange is hot ground (`lava`): wheels that stand on it burn (`run.scorch`).
+
+| Delivery | Pass | Usual | What decides | Best parts | What the player learns |
+|---|---|---|---|---|---|
+| 21 Lanterns for the cave | 48 % | yes | a cave of 1.5 m with humps on its floor, or a jump over it | turbo 63, booster | low, but not on its belly |
+| 22 The ceiling road | 34 % | yes, by the long ways | a loop (speed) and a ceiling (sticky wheels, slowly) | sticky and magnet together 58, fast wheels 42 (like for like) | upside down everything falls out, unless something holds it |
+| 23 Lava steps | 36 % | yes | sharp humps, on hot ground too | big wheels 45, small ones 10; sticky 0; winch | do not stop, do not hang |
+| 24 Fireworks | 28 % | at the edge | heat: a burning engine makes it worse (`RULES.heatFuel`, `heatElectric`) | **electric 58**, petrol 4; quick and heavy battery | an engine can be wrong for a load |
+| 25 The kettle boils | 21 % | caught | lava that rises 0.78 m/s and is never more than 7.8 m below | turbo 52, booster 50, big wheels fly over the cave | up and out, no breaks |
+
+Mean 33 %. The low way under a loop goes down as well, else the loop hangs into it (the compiler refuses such a road). Hidden parcels: on top of the ceiling (22), and up a hot slope behind the start (23), where only the fast ones get before their wheels burn.
+
+## Region 6, Storm Summit
+
+| Delivery | Pass | Usual | What decides | Best parts | What the player learns |
+|---|---|---|---|---|---|
+| 26 Kites | 28 % | at the edge | head wind of 1000 to 1250 N/m² that takes balloons and light machines | diesel, heavy battery, tracks, a deep bed; **cargo magnet 44, next 25** | here weight helps |
+| 27 The two-gear road | 23 % | no: ice | steep ice, then 30 m of mud, then ice again | **studs with tracks as the spare gear 78**, one gear alone 44 (like for like) | the mailbox is a garage: with petrol, diesel or electric the change is needed, only a strong turbo gets through on one gear |
+| 28 The broken cable road | 19 % | no: falls short | four gaps of 3, 9, 9.5 and 10.5 m | **wing 23, none 13** (like for like), fast wheels, big wheels, turbo | the usual machine flies 9 m, with a wing 13.5 m |
+| 29 SkyDrop falls | 21 % | yes | stone steps for the long ones, then an avalanche downhill at 9.4 m/s | winch, booster; diesel, large tank | carry him gently, but quickly |
+| 30 The lamp | 13 % | no: stuck on the last climbs | everything in small, 474 m | **solar battery 29, large tank 25, small tank 4** (like for like); diesel 25, electric 21 | one machine for everything does not exist, a wise one gets there |
+
+Mean 21 %. Over all 30 deliveries no kind of shape passes more than 65 % (middle length, middle height), and every engine, energy, gear and gadget is the best somewhere. The storm is daylight: the solar battery works there. The **wing** carries only in the air (`GADGET.wing.lift` 24 N per (m/s)², at most 55 % of the weight) and calms the spin. A gap is a real pit: who falls into it has failed, so each comes after a mailbox and a long run-up. Hidden parcels: a kite over the road (26, a jump spring) and a nest on the cliff behind the start (29, sticky wheels).
 
 ## Events
 
 The race and the rockfall have `keep`: a rival or a front that is farther behind than this many metres closes up. So a fast machine still sees it in the mirror, and a slow one meets the plain speed. SkyDrop flies at 11.3 m/s, faster than most, and stands three times for six seconds to pick up what he lost: the lead changes up to seven times. The rockfall rumbles 1.2 s, then a few bodies fall along its front again and again (`run.rocks`). Before that single rocks fall 26 m ahead of the machine (`rockdrop`); a loose rock is slippery and falls to pieces after 1.2 s of pushing (`EVENT.crumble`), else three of them pile up before the wheels on every hill.
 
+## Endless roads
+
+`Track.hardness(x, m)`: 1 after m metres, 2 after 2 m, then slower up to 3.4; the cans get rarer without end. So every machine meets its end: with the best one `endless-check.js` drives 2.5 to 4.2 km, the usual one 0.6 to 2 km.
+
 ## Tools
 
 All start with `bash hill-courier/tools/cpu4.sh node hill-courier/tools/…`.
 
-- `sim-check.js [section]`: determinism, calm rest, no tunnelling, energy, every engine and gear, each surface, bridge, gadget, the forks, trenches, loose rocks, the race, the rockfall, the endless roads, the hidden parcels, legal builds, the time of a frame. After every change of `sim/` or `constants.js`.
+- `sim-check.js [section]`: determinism, calm rest, no tunnelling, energy, every engine and gear, each surface, bridge, gadget, the forks, trenches, loose rocks, the race, the rockfall, the snow pass, the volcano, the summit, the endless roads, the hidden parcels, legal builds, the time of a frame. After every change of `sim/` or `constants.js`.
 - `feel.js [--all]`: the figures above with the ranges that count as right.
 - `balance.js [--quick] [--only valley-3] [--diff hard] [--builds] [--tol 0] [--fresh]`: the table and the goals of the difficulty curve. The results are kept in the temp folder by a hash of the sim's code and of the delivery, so only what has changed is driven again.
 - `film.js <delivery | '[["flat",20],["crest",4,1]]'> <out.png>`: a run as a strip of pictures without a browser; `--end` shows how it failed, `--sheet` a sheet of random machines. The quickest way to see why something fails.
 - `run-order.sh`: everything.
 
-Not used by a delivery yet, tried only on the short roads of `sim-check.js`: water, lava, snow, ice, loops, weak bridges over a pit, the avalanche.
+Not used by a delivery yet, tried only on the short roads of `sim-check.js`: weak bridges over a pit.

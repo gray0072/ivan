@@ -20,7 +20,7 @@ const Sim = {
       store: energyPart.store * (1 + UPGRADES.energy * (up.energy || 0)) * diff.energy, overheated: false,
       kinds: (o.cargo || []).concat(build.spare ? ['spare'] : []), cargoMass: 0, best: { air: 0 }, saved: null, quiet: !!o.quiet,
       dark: false, hot: 0, cold: 0, burn: 0, scorch: 0, inWater: 0, wetNow: false, splashed: 0, horn: false, lastLost: null, low: false,
-      world: null, terrain: null, rng: null, bot: null, stuck: null, tip: 0, empty: 0, roofT: 0, flew: -99, short: -99,
+      world: null, terrain: null, rng: null, bot: null, stuck: null, gained: null, tip: 0, empty: 0, roofT: 0, flew: -99, short: -99,
       emit(name, data) { if (!run.quiet && run.t > 0) Events.emit(name, data); },
     };
     for (const k of run.kinds) run.cargoMass += CARGO[k].mass;
@@ -37,7 +37,7 @@ const Sim = {
     Hazards.create(run);
     Vehicle.create(run, x);
     Cargo.create(run, run.kinds, saved);
-    run.stuck = { x, y: 0, t: 0 };
+    run.stuck = { x, y: 0, t: 0 }; run.gained = { x, t: 0 };
     const t = run.t, e = run.energy, quiet = run.quiet, none = { gas: 0, brake: 0.5 };
     run.quiet = true; run.settling = true;
     for (let i = Math.round(RULES.countdownSettle / PHYS.dt); i > 0; i--) Sim.step(run, none);
@@ -86,7 +86,7 @@ const Sim = {
     if (run.energy <= 0 && Math.abs(run.speed) < RULES.emptySpeed) { run.empty += dt; if (run.empty > RULES.emptyS) return Sim.fail(run, 'energy'); } else run.empty = 0;
     // pressing without getting anywhere
     const st = run.stuck, press = (input.gas || 0) > 0.5 || (input.brake || 0) > 0.5;
-    for (let i = 0; i < run.world.count; i++) { const c = run.world.contacts[i]; if (c.b.kind === 'car' && c.sum > 0 && !c.a && (c.ny < -0.5 || (c.ny < 0.35 && c.nx < 0 && run.terrain.chains[run.terrain.chain[c.seg]].way !== undefined && c.y > body.y - 0.1))) { run.roofT = 1; break; } }
+    for (let i = 0; i < run.world.count; i++) { const c = run.world.contacts[i]; if ((c.b.kind === 'car' || c.b.cat === CAT.cargo) && c.sum > 0 && !c.a && (c.ny < -0.5 || (c.ny < 0.35 && c.nx < 0 && run.terrain.chains[run.terrain.chain[c.seg]].way !== undefined && c.y > body.y - 0.1))) { run.roofT = 1; break; } }
     run.roofT = Math.max(0, run.roofT - dt * 0.4);
     // it flew too short and hit the front edge of the high way
     if (car.air > 0.12) run.flew = run.t;
@@ -94,8 +94,11 @@ const Sim = {
     if (Math.hypot(body.x - st.x, body.y - st.y) > RULES.stuckDist || (run.gadget && run.gadget.active && run.gadget.type === 'winch')) { st.x = body.x; st.y = body.y; st.t = 0; }
     else if (press) st.t += dt; else st.t = Math.max(0, st.t - dt * 0.5);
     // at a wall there is another way: time to go back, and a word about it
-    const wall = st.t > 0.6 && Sim.atWall(run);
+    const wall = (st.t > 0.6 || car.rolls > 0) && Sim.atWall(run);
     if (wall) { run.told = run.told || {}; if (!run.told[wall.x0]) { run.told[wall.x0] = true; run.emit('wall', { x: wall.foot0 }); } }
+    // tried again and again and not a step farther: an icy hill, a hill too steep
+    const far = run.gained; if (body.x > far.x + 0.5) { far.x = body.x; far.t = 0; } else if ((input.gas || 0) > 0.5) far.t += dt;
+    if (far.t > RULES.nowhereS) return Sim.fail(run, car.wheels.some((w) => w.contact === 'ice') || Track.matAt(run.track, far.x) === 'ice' ? 'grip' : run.track.ways.some((w) => w.air && far.x > w.x0 - 8 && far.x < w.x1 + 1) ? 'jump' : Sim.why(run), far.x);
     if (st.t > RULES.stuckS * (wall ? 2.5 : 1)) Sim.fail(run, up < RULES.tipUp && hangs ? (body.a - car.turned > 0 ? 'tipBack' : 'tipFront') : Sim.why(run));
   },
 
@@ -127,8 +130,9 @@ const Sim = {
 
   fail(run, cause, x) {
     if (run.over || run.settling) return;
-    if (run.t - run.short < 7 && ['tipFront', 'tipBack', 'roof', 'belly', 'weak', 'grip'].includes(cause)) cause = 'jump';
-    run.over = 'failed'; run.cause = cause; run.causeX = x === undefined ? run.car.body.x : x;
+    const at = x === undefined ? run.car.body.x : x;      // the short jump counts only as long as the machine is still at that opening
+    if (run.t - run.short < 7 && run.track.ways.some((w) => w.air && at > w.x0 - 8 && at < w.x1 + 1) && ['tipFront', 'tipBack', 'roof', 'belly', 'weak', 'grip'].includes(cause)) cause = 'jump';
+    run.over = 'failed'; run.cause = cause; run.causeX = at;
     run.emit('crash', { cause, x: run.causeX }); run.emit('failed', { cause, x: run.causeX });
   },
 

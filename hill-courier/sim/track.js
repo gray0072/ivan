@@ -59,6 +59,8 @@ const Track = {
   },
 
   // a road without an end; extend(track, x) makes sure it exists up to x
+  // how hard the endless road is at x: 1 after m metres, 2 after 2 m, then slower, but it never stops before 3.4. (The cans get rarer without end.)
+  hardness(x, m) { const q = x / m; return q < 2 ? q : Math.min(3.4, 2 + (q - 2) * 0.35); },
   endless(region, seed) {
     const R = TRACKS[region], def = { id: 'endless-' + region, region, event: null, weather: R.weather, mat: R.mat, cold: R.cold, dark: R.dark, hot: R.hot };
     const t = Track._begin(def.id, region, def, seed);
@@ -121,7 +123,13 @@ const Track = {
       cur: { x: 0, y: 0, mat: def.mat || 'grass', later: [], profX: 0 } };
     const c = t.cur;
     for (const type of ['cold', 'dark', 'hot']) if (def[type]) t.zones.push({ type, x0: -1e4, x1: 1e9, y0: -1e4, y1: 1e4, value: def[type], all: true });      // over the whole road
-    if (def.ledge) {                                    // a cliff behind the start, with something on top
+    if (def.ledge && def.ledge.angle) {                 // a slope behind the start (of ice: only studs), with something on top
+      const L = def.ledge, a = L.angle * Math.PI / 180, foot = -7, w = L.h / Math.tan(a), mat = c.mat, y = (q) => L.h * (q - Math.sin(2 * Math.PI * q) / (2 * Math.PI) * 0.35);
+      Track._point(t, foot - w - 9, L.h + 30, true); Track._point(t, foot - w - 9, L.h, true); Track._point(t, foot - w, L.h, true);
+      c.mat = L.mat || mat; for (let i = 1; i <= 14; i++) Track._point(t, foot - w * (1 - i / 14), y(1 - i / 14), true);
+      c.mat = mat;
+      t.things.push({ type: 'parcel', id: L.parcel, x: foot - w - 5, y: L.h + 0.7 });
+    } else if (def.ledge) {                             // a cliff behind the start, with something on top
       const h = def.ledge.h, back = -13;
       Track._point(t, back - 14, h + 30, true); Track._point(t, back - 14, h, true); Track._point(t, back - 1.8, h, true);
       Track._arc(t, back - 1.8, h - 1.8, 1.8, Math.PI / 2, 0, 7, true);
@@ -205,6 +213,7 @@ const Track = {
     const wayAt = t.ways.length - (top_ ? 2 : 1);        // the way of the end
     for (const k of u.chains.slice(1)) t.chains.push(k);  // the halves of a loop
     t.loops.push(...u.loops);
+    for (const q of u.loops) if (o.clear && Track.heightOn(hi, q.x - q.r * 0.7) - Math.max(Track.heightAt(t, q.x), Track.heightAt(t, q.x - q.r)) < o.clear) throw new Error('fork in ' + t.id + ': the loop hangs into the low way (take it down as well)');
     if (!o.clear) return;
     // the block under the high way: its top is the road, its lower side keeps `clear` over the low way (more on slopes)
     const from = u.cur.solid === undefined ? x0 : u.cur.solid, top = [], topMat = [], under = [];
@@ -293,7 +302,7 @@ const Track = {
       }
       case 'overhang': {
         if (c.first === undefined) throw new Error("'overhang' only in the high way of a fork: " + t.id);
-        const x = c.x, y = c.y, R = 2.6, N = 2.2, E = 2.6, back = b || 5;     // radius of the foot, of the edge, of the corner under the ceiling
+        const x = c.x, y = c.y, R = 2.6, N = 2.8, E = 3, back = b || 5;     // radius of the foot, of the edge, of the corner under the ceiling
         c.behind = x + R + 0.5; c.mat = 'rock'; c.over = { x: x + R, foot: x, h: a, back, tip: 0, at: 0, edge: x + R - E - back, top: y + a + 2 * N, r: N };
         Track._arc(t, x, y + R, R, -Math.PI / 2, 0, 9); c.over.at = t.road.length;
         Track._arc(t, x + R - E, y + a - E, E, 0, Math.PI / 2, 9, true);

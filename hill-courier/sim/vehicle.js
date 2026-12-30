@@ -41,7 +41,7 @@ const Vehicle = {
       for (let i = 1; i < order.length; i++) W.joint(new BeltJoint(order[i - 1], order[i]));
     }
     run.car = { body, wheels, joints, grounded: true, airTime: 0, air: 0, reverse: false, spool: 0, turned: 0, turns: 0, slosh: 0, sloshV: 0,
-      wet: 0, stalled: false, touching: false, headHit: 0, speed: 0, pull: 0, throttle: 0, belt: 0 };
+      wet: 0, stalled: false, touching: false, headHit: 0, speed: 0, pull: 0, throttle: 0, belt: 0, rolls: -9 };
     run.gadget = { type: b.gadget, ready: 1, active: false, rope: null, fuel: b.gadget === 'booster' ? GADGET.booster.time : 0, held: false };
   },
 
@@ -76,6 +76,13 @@ const Vehicle = {
     let rear = Utils.clamp(1 - (body.w - 0.9) * 0.45, 0.5, 1);
     // sticky wheels on a wall: the pull waits until the nose holds again
     if (run.gearPart.stick && !wheels[0].contact && wheels[1].contact && wheels[1].ny < 0.75) rear *= STICKY.noseEase;
+    // the other wheels at a wall: full gas would throw the machine over its tail, so the pull ends while the nose stands up against it, a hand holds the nose, and it rolls back
+    const nose = body.s > DRIVE.wallNose || body.c < 0;
+    car.rolls = nose && Sim.atWall(run) ? DRIVE.wallRolls : car.rolls - dt;
+    if (car.rolls > 0 || car.rolls > -DRIVE.wallRolls && (nose || !car.grounded)) {      // on its way down (the boards break under it) there is no pull either until it stands on its wheels again
+      if (nose && body.w > -1.2) body.tq -= body.I * (DRIVE.wallHold * (body.c < 0 ? 1 : body.s - DRIVE.wallNose) + DRIVE.wallCalm * Math.max(0, body.w));
+      rear = 0;
+    }
     car.push = gas > 0 && brake === 0 ? Math.min(gas, (car.push || 0) + dt / DRIVE.throttleRise) : 0;
     const T0 = run.torque; let power = 0, pulled = 0;
     for (let i = 0; i < wheels.length; i++) {

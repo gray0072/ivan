@@ -63,7 +63,7 @@ TRACKS.valley = {
 
   // part n of the endless road, starting at x: a list of pieces. It gets harder all the time, and the cans get rarer.
   endless(n, x, rng) {
-    const r = (a, b) => a + rng() * (b - a), hard = Math.min(2, x / 800), h1 = Math.min(1, hard), out = [];
+    const r = (a, b) => a + rng() * (b - a), hard = Track.hardness(x, 800), h1 = Math.min(1, hard), out = [];
     if (n === 0) return [['flat', 16], ['coins', 5, 12, 0.7], ['hill', 26, 1.8], ['flat', 6]];
     out.push(['on', rng() < 0.55 ? 'grass' : 'dirt']);
     const pick = Math.floor(rng() * (4 + h1 * 6));
@@ -79,7 +79,7 @@ TRACKS.valley = {
     else out.push(['ramp', 6, r(1, 1.3) + hard * 0.2], ['flat', 9], ['waves', 2, 8.5, r(0.7, 0.9)]);
     if (rng() < 0.6) out.push(['coins', 4 + Math.floor(rng() * 4), 10, 0.8]);
     out.push(['flat', r(6, 10)]);
-    if (n % Math.round(5 + hard * 3) === 0) out.push(['can'], ['flat', 5]);
+    if (n % Math.round(5 + x / 800 * 3) === 0) out.push(['can'], ['flat', 5]);
     return out;
   },
 };

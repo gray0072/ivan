@@ -122,10 +122,10 @@ const Hazards = {
       return f;
     };
     const f = swim(car.body, 0.2 + (floats ? GADGET.floats.volume : 0));
-    if (f > 0 && floats) car.body.tq -= Math.sin(car.body.a) * car.body.I * 40 * f;
+    if (f > 0 && floats) car.body.tq -= Math.sin(car.body.a) * car.body.I * 90 * f;
     for (const w of car.wheels) {
       const k = swim(w, 0.03);
-      if (k > 0) { w.clog = Math.max(0, w.clog - STICKY.washPerS * dt); if (floats && !w.contact) car.body.fx += Utils.clamp(-w.w * w.r * 90, -700, 700) * k; }
+      if (k > 0) { w.clog = Math.max(0, w.clog - STICKY.washPerS * dt); if (floats && !w.contact) car.body.fx += Utils.clamp(-w.w * w.r * 160, -1200, 1200) * k; }
     }
     for (const c of run.cargo) if (!c.lost) swim(c, c.volume * 0.5);
     if (f > 0) {

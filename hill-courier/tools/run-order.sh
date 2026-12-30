@@ -2,7 +2,7 @@
 # Hill Courier — all checks of spec/plan.md, for the coordinator after each merge. The checks do not depend on each other and
 # run at the same time; cpu4.sh keeps them together on 4 processors (balance.js uses 2 workers, the others 1). A check whose
 # file is not there yet prints SKIP. Prints the last lines of each check, FAIL lines, and ALLDONE at the end; exit code 1 when one failed.
-# Usage, from anywhere: bash hill-courier/tools/cpu4.sh bash hill-courier/tools/run-order.sh   (about a minute)
+# Usage, from anywhere: bash hill-courier/tools/cpu4.sh bash hill-courier/tools/run-order.sh   (a few minutes; the balance is the full one, it is remembered while sim/ and data/ do not change)
 cd "$(dirname "$0")/../.." || exit 2
 H=hill-courier; bad=0; n=0; dir=$(mktemp -d); pids=(); names=()
 run() { # run <file that must exist> <command...>: starts it, its output is printed later in this order
@@ -14,12 +14,12 @@ syntax() { node -e "const fs=require('fs'),vm=require('vm');let n=0,bad=0;for(co
 run $H/constants.js syntax
 run $H/tools/sim-check.js node $H/tools/sim-check.js '-time of a frame'
 run $H/tools/feel.js node $H/tools/feel.js
-run $H/tools/balance.js node $H/tools/balance.js --quick
+run $H/tools/balance.js node $H/tools/balance.js
 run $H/tools/render-check.js node $H/tools/render-check.js
 run $H/tools/camera-check.js node $H/tools/camera-check.js
 run $H/data/lang-ru.js node tools/i18n-check.js $H
 run $H/tools/texts-check.js node $H/tools/texts-check.js
-run $H/tools/gauges-check.js node $H/tools/gauges-check.js 16
+run $H/tools/gauges-check.js node $H/tools/gauges-check.js 32
 run $H/tools/coins-check.js node $H/tools/coins-check.js
 run $H/data/icons.js node tools/icons-build.js $H --check
 run $H/sw.js node tools/sw-build.js $H --check

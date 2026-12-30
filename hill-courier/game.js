@@ -167,10 +167,6 @@ const Flow = (() => {
     if (ctx.kind === 'test') { restart(); return; }                     // on the test hill a failure is only a new start
     const load = Sim.result(run);
     if (run.cause === 'cargo' && load.cargoLeft === load.cargoTotal) a.cause = 'cargoBroken';              // nothing fell out, it is broken
-    if (run.cause === 'jump' && !ctx.track.ways.some((w) => w.air && x > w.x0 - 8 && x < w.x1 + 1)) {                       // the short jump was long over: what is it now?
-      const b = run.car.body, lean = Utils.angle(b.a - Track.slopeAt(run.track, b.x, 1, b.y));
-      a.cause = lean > 0.9 ? 'tipBack' : lean < -0.9 ? 'tipFront' : 'belly';
-    }
     if (ctx.wallT !== undefined && run.t - ctx.wallT < 4 && /^(tip|weak|grip|belly)/.test(run.cause)) a.cause = 'wall';            // it fell over because it stood up against a wall
     if (ctx.kind === 'delivery' && x < ctx.track.startX - 3) { a.cause = 'wrongWay'; a.hint = hintFor('wrongWay', ctx.build, about(ctx)); }        // no lesson about the machine
     else if (ctx.kind === 'delivery') {

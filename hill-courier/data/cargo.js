@@ -17,7 +17,7 @@ const CARGO = {
   aquarium:  { mass: 26,  shape: ['box', 0.56, 0.4],  knock: 3.2, frail: 0.085, mu: 0.7,  bounce: 0,    slosh: 26, spill: 0.75 },
   balloons:  { mass: 7,   shape: ['box', 0.34, 0.3],  knock: 3, frail: 0.12, mu: 0.6,  bounce: 0.1,  lift: 52 },
   bear:      { mass: 150, shape: ['poly', [[-0.44, -0.24], [0.44, -0.24], [0.5, -0.05], [0.3, 0.2], [-0.1, 0.27], [-0.42, 0.12]]], knock: 5, frail: 0.05, mu: 0.75, bounce: 0, sleep: true },
-  fireworks: { mass: 16,  shape: ['box', 0.4, 0.44],  knock: 3.2, frail: 0.12, mu: 0.6,  bounce: 0,    heat: 0.12 },
+  fireworks: { mass: 16,  shape: ['box', 0.4, 0.44],  knock: 3.5, frail: 0.1,  mu: 0.6,  bounce: 0,    heat: 0.12 },
   lamp:      { mass: 22,  shape: ['box', 0.32, 0.56], knock: 2.7, frail: 0.15, mu: 0.7,  bounce: 0 },
   drone:     { mass: 30,  shape: ['box', 0.7, 0.26],  knock: 3.5,   frail: 0.09,  mu: 0.6,  bounce: 0 },
   // the second running gear carried in the bed: takes the room of a piece, is not part of the delivery

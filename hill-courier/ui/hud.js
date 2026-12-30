@@ -109,10 +109,10 @@ const HUD = (() => {
     if (tipT > 0 && (tipT -= dt) <= 0) tip(null);
   }
 
-  // a cow ahead: the horn calls, the first time with a word (the sign at the road is easy to miss)
+  // a cow ahead: the horn calls, the first time with a word (the sign at the road is easy to miss); not while a bear sleeps in the bed, the horn wakes it
   let cowT = 0;
   function cows(run) {
-    const x = run.car.body.x, near = !run.over && (run.things || []).some((q) => q.type === 'cow' && !q.gone && !q.angry && q.x > x && q.x - x < 42);
+    const x = run.car.body.x, near = !run.over && !run.kinds.includes('bear') && (run.things || []).some((q) => q.type === 'cow' && !q.gone && !q.angry && q.x > x && q.x - x < 42);
     if (last.cow === near) return;
     last.cow = near;
     $('padHorn').classList.toggle('call', near);

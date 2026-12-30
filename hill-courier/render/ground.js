@@ -164,11 +164,13 @@ const Ground = (() => {
 
   // Paints the road before it comes into the picture: up to `more` metres right of x1. One piece a call (returns true while it did something), or all of them, as far as
   // the memory allows (the rest follows during the drive); what lies far behind is given back
+  const NEAR = 8;                         // m
   let turn = 0;
   function warm(x1, more, all) {
     sync(); let did = false; const full = Sprites.pixels > Sprites.room * 0.72;
     if (full) for (const k of chains) for (const c of k.chunks) if (c && c.warm && c.x1 < x1 - 48) { c.warm = 0; Sprites.forget('road|' + c.id + '|'); }
     if (full && all && more > 100) return false;
+    if (full && !all) more = Math.min(more, NEAR);                // little room (a road on two floors): look less far ahead, else the pictures push each other out in turns
     if (full && !all && ++turn % 24 === 0) for (const k of chains) for (const c of k.chunks) if (c && c.grown && c.x1 > x1 && c.x0 < x1 + more) { for (const p of c.plants) if (p.x > x1 - 2 && p.x < x1 + more) PlantsArt.plant(p.kind, art, p.v, p.k); for (let j = 0; j < (c.warm || 0); j++) if (c.tiles[j][2] > x1 && c.tiles[j][0] < x1 + (c.closed ? Math.min(more, 14) : more)) picture(c, j, quality); }      // what is painted ahead is still wanted: not the first to go
     for (const k of chains) for (let i = 0; i < k.chunks.length; i++) {
       if (k.x0 ? k.x0[i] > x1 + more : k.src.pts[0][0] > x1 + more) break; const c = k.chunks[i];

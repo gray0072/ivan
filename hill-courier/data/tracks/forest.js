@@ -26,7 +26,7 @@ TRACKS.forest = {
         ['flat', 16], ['coins', 5, 12, 0.8], ['waves', 2, 13, 0.9], ['flat', 9], ['sign', 'low'], ['flat', 6], ['tunnel', 9, 2.1, 0.8], ['flat', 9], ['hill', 24, 2.4], ['flat', 12],
         ['sign', 'low'], ['flat', 14], ['ramp', 7, 1, 0], ['fork', { clear: 1.88 }, [['coins', 5, 14, 0.7], ['flat', 16]], [['air', 6.6, -0.5], ['coins', 5, 14, 0.8], ['flat', 20]]],
         ['flat', 9], ['mailbox'], ['flat', 8], ['on', 'mud'], ['flat', 7], ['on', 'grass'], ['flat', 6], ['on', 'dirt'], ['crest', 5, 0.8], ['flat', 9], ['on', 'grass'], ['up', 16, 2.4], ['flat', 8], ['fall', 3, 17],
-        ['sign', 'low'], ['flat', 20], ['ramp', 7, 1, 0], ['fork', { clear: 1.4 }, [['flat', 8], ['on', 'mud'], ['flat', 5], ['on', 'grass'], ['flat', 9]], [['air', 9.4, -0.5], ['flat', 12], ['crest', 4, 0.5], ['flat', 9]]],
+        ['sign', 'low'], ['flat', 20], ['ramp', 7, 1, 0], ['fork', { clear: 1.4 }, [['flat', 8], ['on', 'mud'], ['flat', 5], ['on', 'grass'], ['flat', 9]], [['air', 13.5, -0.5], ['flat', 12], ['crest', 4, 0.5], ['flat', 9]]],
         ['flat', 8], ['hill', 22, 2.4], ['flat', 14],
       ] },
 
@@ -66,7 +66,7 @@ TRACKS.forest = {
   // part n of the endless road, starting at x: a list of pieces. It gets harder all the time, and the cans get rarer.
   weather: 'fog',
   endless(n, x, rng) {
-    const r = (a, b) => a + rng() * (b - a), hard = Math.min(2, x / 800), h1 = Math.min(1, hard), out = [];
+    const r = (a, b) => a + rng() * (b - a), hard = Track.hardness(x, 800), h1 = Math.min(1, hard), out = [];
     if (n === 0) return [['flat', 16], ['coins', 5, 12, 0.7], ['hill', 26, 1.8], ['flat', 8], ['on', 'mud'], ['flat', 5], ['on', 'grass'], ['flat', 7]];
     out.push(['on', rng() < 0.6 ? 'grass' : 'dirt']);
     const pick = Math.floor(rng() * (5 + h1 * 6));
@@ -84,7 +84,7 @@ TRACKS.forest = {
     out.push(['flat', r(7, 10)]);
     if (rng() < 0.6) out.push(['coins', 4 + Math.floor(rng() * 4), 10, 0.8]);
     out.push(rng() < 0.5 ? ['waves', 2, r(9, 12), r(0.5, 0.8)] : ['flat', r(4, 8)]);
-    if (n % Math.round(4 + hard * 2) === 0) out.push(['can'], ['flat', 5]);
+    if (n % Math.round(4 + x / 800 * 2) === 0) out.push(['can'], ['flat', 5]);
     return out;
   },
 };

@@ -21,10 +21,10 @@ const REGIONS = [
     nodes: [[95, 140], [230, 210], [380, 125], [530, 205], [675, 125]], endless: [305, 50], seed: 1 },
   { id: 'volcano', name: 'Kettle Volcano', weather: 'night', weatherText: 'night and heat', look: 'volcano',
     sky: ['#4b3a63', '#c4574a'], land: ['#6d5470', '#54415c', '#3c2f48'], road: '#ffb066',
-    nodes: [[95, 215], [235, 145], [385, 215], [530, 135], [675, 210]], endless: [385, 75], seed: 1 },
+    nodes: [[95, 215], [235, 145], [385, 215], [530, 135], [675, 210]], endless: [385, 75], seed: 8 },
   { id: 'summit', name: 'Storm Summit', weather: 'wind', weatherText: 'a storm wind', look: 'peaks',
     sky: ['#7b93b8', '#d5e0ec'], land: ['#93a4bd', '#71839f', '#526480'], road: '#e3e8f0',
-    nodes: [[95, 230], [235, 175], [385, 205], [530, 120], [675, 65]], endless: [385, 80], seed: 1 },
+    nodes: [[95, 230], [235, 175], [385, 205], [530, 120], [675, 65]], endless: [385, 80], seed: 11 },
   { id: 'moon', name: 'The Moon', weather: 'night', weatherText: 'no air at all', look: 'craters', secret: true,
     sky: ['#171430', '#3a3563'], land: ['#d8d5e6', '#b9b5cd', '#9793b0'], road: '#f5f3ff',
     nodes: [[150, 200], [390, 130], [640, 205]], endless: [390, 40], seed: 1 }

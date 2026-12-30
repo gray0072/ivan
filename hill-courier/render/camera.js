@@ -3,7 +3,7 @@
 // Calm springs, no shaking: only a small nod when the machine lands hard. It never turns: in a loop it stands still before the whole circle, on a ceiling it only looks a little lower. State in metres; k = CSS px per metre. Used by render/render.js.
 
 const Camera = (() => {
-  const S = { x: 0, y: 0, k: 50, off: 0, zoom: 1, vy: 0, nod: 0, nodV: 0, lastX: null, base: 50, air: 0, hold: 0, flip: 0, road: null, loops: [] };
+  const S = { x: 0, y: 0, k: 50, off: 0, zoom: 1, vy: 0, nod: 0, nodV: 0, lastX: null, base: 50, air: 0, hold: 0, flip: 0, acc: 0, lastV: 0, road: null, loops: [] };
 
   // px per metre of the calm view: the machine is about a sixth of a phone's width
   function base(w, h) { return w > h ? Math.max(30, Math.min(w / 16.6, h / 6.6, 84)) : Math.max(30, Math.min(w / 10.2, h / 12)); }
@@ -16,9 +16,11 @@ const Camera = (() => {
     if (S.lastX === null || Math.abs(c.x - S.lastX) > 12) { S.lastX = null; }
     // a loop near: hold = how much the camera belongs to the circle and not to the machine
     if (S.road !== track || S.chains !== track.chains.length) { S.road = track; S.chains = track.chains.length; S.loops = track.chains.filter((q) => q.gate && !q.gate.side).map((q) => q.gate); }
-    const early = 5 + 0.6 * Math.abs(c.vx), ring = S.loops.find((q) => Math.abs(c.x - q.x) < q.r + early), want0 = ring ? Utils.smooth((ring.r + early - Math.abs(c.x - ring.x)) / 4) : 0; S.hold += (want0 - S.hold) * (S.lastX === null ? 1 : ease(dt, 0.3)); if (ring) S.ring = ring;
+    const early = 5 + 0.6 * Math.abs(c.vx), out = (q) => (c.vx < 0 ? q.x - c.x : c.x - q.x) > q.r + 0.3;                    // out of the circle: the road ahead counts again at once
+    const ring = S.loops.find((q) => Math.abs(c.x - q.x) < q.r + early && !(c.grounded && out(q))), want0 = ring ? Utils.smooth((ring.r + early - Math.abs(c.x - ring.x)) / 4) : 0; S.hold += (want0 - S.hold) * (S.lastX === null ? 1 : ease(dt, ring ? 0.3 : 0.2)); if (ring) S.ring = ring;
     const vx = S.hold > 0.25 ? Math.max(5, Math.abs(c.vx)) : c.vx; S.flip += ((c.grounded && Math.cos(c.a || 0) < -0.4 ? 1 : 0) - S.flip) * ease(dt, 0.5);
-    const g = height(c.x), over = c.y - g, sp = Math.max(0, vx);
+    if (S.lastX === null) { S.acc = 0; S.lastV = c.vx; } S.acc += ((c.grounded && dt > 0 ? Math.max(0, Math.min(12, (c.vx - S.lastV) / dt)) : 0) - S.acc) * ease(dt, 0.12); S.lastV = c.vx;     // a machine that is getting faster: the view opens for the speed of the next moment
+    const g = height(c.x), over = c.y - g, sp = Math.max(0, vx + (S.hold > 0.25 ? 0 : S.acc * 0.25));
     // where a jump ends
     let land = null;
     if (!c.grounded && c.airTime > 0.12 && S.hold < 0.25) for (let t = 0.1; t < 3; t += 0.1) { const x = c.x + c.vx * t, y = c.y + c.vy * t - 4.9 * (track.gravity || 1) * t * t; if (y < height(x) + 0.5) { land = [x, height(x)]; break; } }
@@ -30,13 +32,13 @@ const Camera = (() => {
     let z = Math.max(least, Math.min(1 - 0.26 * Utils.smooth((sp - 5) / 11), (1 - stand) * v.w / k0 / ((portrait ? 1 : AHEAD) * sp + 2.1)));
     if (land) { const needX = (land[0] - c.x + 4) / (0.66 * v.w / k0), needY = (c.y - Math.min(land[1], g) + 3) / (0.8 * v.h / k0); z = Math.min(z, Math.max(least, 1 / Math.max(1, needX, needY))); }
     if (S.hold > 0.02 && S.ring) z = Math.min(z, 1 + (Math.min(1, v.h / k0 / (S.ring.r * 2 + 3.4 + v.top / k0)) - 1) * Utils.smooth(S.hold * 2));
-    S.zoom += (z - S.zoom) * (S.lastX === null ? 1 : ease(dt, z < S.zoom ? 0.32 : 1.3));
+    S.zoom += (z - S.zoom) * (S.lastX === null ? 1 : ease(dt, z < S.zoom ? 0.2 : 1.3));
     if (z === 1 && S.zoom > 0.997) S.zoom = 1;                  // exactly the calm view: the pictures are painted for it and only copied (render/render.js)
     const k = k0 * S.zoom, W = v.w / k, H = v.h / k;
 
     // across: from 37 % of the width at rest to 14 % at full speed; the middle when it backs up
     const at = vx < -0.8 && !portrait ? 0.5 : stand, want = (0.5 - at) * W;
-    S.off = S.lastX === null ? want : S.off + (want - S.off) * ease(dt, 0.45); S.x = c.x + S.off; if (S.hold > 0.001 && S.ring) S.x += (S.ring.x + W * 0.1 - S.x) * S.hold;
+    S.off = S.lastX === null ? want : S.off + (want - S.off) * ease(dt, 0.35); S.x = c.x + S.off; if (S.hold > 0.001 && S.ring) S.x += (S.ring.x + W * 0.1 - S.x) * S.hold;
 
     // up and down: between the machine and the road ahead, so that a hill's far side and a landing come into the picture
     const ahead = (height(c.x + 3) + height(c.x + 6) + height(c.x + 10) * 0.8 + height(c.x + 15) * 0.5) / 3.3;

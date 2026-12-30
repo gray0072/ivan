@@ -26,7 +26,7 @@ function hand(k) {
       next = r.t + 0.18 + rnd() * 0.09;
       let gas = 1, brake = 0; const v = r.speed, air = r.car.air || 0, bend = G.Track.slopeAt(r.track, b.x + 3 + v * 0.5) - G.Track.slopeAt(r.track, b.x + 1);
       if (k.calm > 0 && air > 0.1) { gas = b.a < -0.35 ? 1 : 0; if (k.calm > 1 && b.a > 0.35) brake = 1; }             // the pedals turn the machine in the air
-      else { const lift = b.a - G.Track.slopeAt(r.track, b.x, 1); if (lift > k.nose || (lift > k.nose * 0.6 && b.w > 0.6)) gas = 0; }       // the nose rises from the road: off the gas
+      else { const w = r.car.wheels, both = w[0].contact && w[w.length - 1].contact, lift = both ? 0 : b.a - G.Track.slopeAt(r.track, b.x, 1); if (lift > k.nose || (lift > k.nose * 0.6 && b.w > 0.6)) gas = 0; }       // the nose rises from the road: off the gas
       if (v > k.top || (k.top < 13 && bend < -0.25 && v > k.top * 0.75)) gas = 0;
       if (v > k.top + 3) brake = 1;
       q.push([r.t + 0.2 + rnd() * 0.15, [gas, brake]]);

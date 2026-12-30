@@ -31,7 +31,8 @@ for (const [name, o] of RUNS) {
       flights++; const x = b.x, y = G.Track.heightAt(run.track, x); let k = rows.length - 1; while (k >= 0 && rows[k].x1 > x + 1 && rows[k].y0 < y - 0.5) k--; worstLand = Math.min(worstLand, (rows.length - 1 - k) / 60 / Math.min(0.45, jump * 0.6));
     }
     jump = 0; steady = Math.abs(b.vx - was) < 0.05 ? steady + 1 / 60 : steady * 0.9; was = b.vx; fastest = Math.max(fastest, b.vx);
-    if (steady > 0.5 && b.vx > 5) least = Math.min(least, (c.x + W - b.x - run.geometry.wheelbase / 2) / b.vx);
+    const foot = run.track.chains.some((q) => q.gate && !q.gate.side && b.x > q.gate.x - q.gate.r - 2 && b.x < q.gate.x + q.gate.r);     // here the circle is the road ahead, see 3
+    if (steady > 0.5 && b.vx > 5 && !foot) least = Math.min(least, (c.x + W - b.x - run.geometry.wheelbase / 2) / b.vx);
   } });
   const ok = (least >= SEE || least === 9) && worstLand >= 1; if (!ok) bad++;
   console.log((ok ? 'ok   ' : 'FAIL ') + name.padEnd(40) + ' top ' + fastest.toFixed(1).padStart(4) + ' m/s, sees ahead ' + (least === 9 ? '  - ' : least.toFixed(2) + ' s') + ', jumps ' + flights + (flights ? ', landing seen ' + (worstLand > 5 ? 'all the time' : worstLand.toFixed(1) + ' x the need') : '') + ', widest view x' + (1 / zoom).toFixed(2));

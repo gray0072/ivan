@@ -90,3 +90,17 @@ Since session 3b: `Render.hold(run)` → seconds the picture wants after `delive
 ## Folders
 
 `constants.js` · `data/` (icons, lang-ru, lang-sv, regions, tracks/, test-hill, parts, part-texts, cargo, story, blueprints) · `core/` (utils, events, i18n, icons, audio, input, save, progress, cursor, update) · `sim/` (physics, collide, build, track, surfaces, vehicle, cargo, hazards, sim, bot: load them in this order, after `constants.js`, `data/parts`, `data/cargo`, `data/blueprints`, `data/tracks/*`, `core/utils`, `core/events`) · `art/` (ink, palettes, gear, parts, people, cargo, car, things: in this order) · `render/` (camera, sky, ground, things, effects, profile, render: in this order) · `ui/` (ui, glyphs, faces, strip, sketch, menu, map-art, map, scout, gauges, garage, workshop, hud, result, sounds) · `game.js` · `tools/`.
+
+## Regions 4 to 6 in the sim (additions of session 3a)
+
+- Surface `lava`: hot ground, `run.scorch` 0..1 grows on it while the machine is slow, at 1 the run fails with `burn`; event `sizzle {x}`. The zone `lava` (`run.burn`) is the liquid one.
+- `bridges[i].def.ice`: a sheet of thin ice, its planks have the surface `ice`. The piece: `['planks', len, { limit, ice: true }]`.
+- `ledge` can also be `{ h, angle, mat, parcel }`: a slope behind the start instead of a cliff.
+- Whole-road zones: `cold`, `dark`, `hot` in a delivery or a region (`zone.all` is true).
+- `ways[i].kind`: `'loop'` (`way.loop`), `'overhang'` (`way.over = {x, foot, h, back, tip, at, edge, top, r}`: a wall, then the ceiling to the left, round the edge and on the top) with a second way of kind `'top'`. `track.loops: [{x, y, r}]`.
+- Events: `avalanche` (`run.event.x` is the front; lumps of snow in `run.rocks`, kind `lump`), `lava` (`run.event.y` is the surface of the rising lava, `event.x` the place in the profile that is under it).
+- Weathers: `'snow'`, `'night'` (volcano; a solar battery gives nothing), `'storm'`. Sign keys: `ice`, `bear`, `snow`, `loop`, `ceiling`, `hot`, `lava`, `wind`, `gears`.
+- `run.gained {x, t}`: the farthest point since the last mailbox and how long a pedal was pressed without getting farther.
+- `run.car.rolls`: above 0 while a machine without sticky wheels rolls back from a wall (no pull).
+- `RULES.heatFuel`, `heatElectric`: how much a load with `heat` suffers in a hot zone beside a burning or an electric engine.
+- `run.driver {every, nerve}` and `run.wantSwap` belong to the bot (`tools/lib.js` changes the gear for it).

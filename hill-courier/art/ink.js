@@ -144,8 +144,8 @@ const Sprites = (() => {
       if (trim) { const q = full(ctx, w, h); if (q && (q[2] - q[0]) * (q[3] - q[1]) < w * h * 0.92) { const n = make(q[2] - q[0], q[3] - q[1]); n.getContext('2d', { willReadFrequently: true }).drawImage(c, -q[0], -q[1]); c = n; left += q[0] / ppm; high += q[1] / ppm; } }
       s = { x: left, y: high, w: c.width / ppm, h: c.height / ppm, used: S.stamp, c: null }; pixels += c.width * c.height; s.c = freeze(c);
       kept.set(k, s); fresh.push(s);
-      if (pixels > S.room) {                                      // not what the last frames showed, and not the small ones (faces, dust): they give little back and are missed at once
-        const old = [...kept.entries()].filter((e) => e[1].used < S.stamp - 2 && e[1].c.width * e[1].c.height > (e[0].startsWith('road') ? 2e4 : 5e4)).sort((a, b) => a[1].used - b[1].used);
+      if (pixels > S.room) {                                      // not what the last frames showed, not the small ones (faces, dust): they give little back and are missed at once, and not the few of a cave, which come all together
+        const old = [...kept.entries()].filter((e) => e[1].used < S.stamp - 2 && e[1].c.width * e[1].c.height > (e[0].startsWith('road') ? 2e4 : 5e4) && !/^(cave|shine)/.test(e[0])).sort((a, b) => a[1].used - b[1].used);
         for (const [key2] of old) { if (pixels < S.room * 0.9) break; drop(key2); }
       }
       return s;

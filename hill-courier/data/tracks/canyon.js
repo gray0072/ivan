@@ -15,8 +15,8 @@ TRACKS.canyon = {
       ledge: { h: 7, parcel: 'canyon-11-cliff' },
       pieces: [
         ['flat', 16], ['coins', 5, 12, 0.8], ['hill', 26, 1.8], ['flat', 9], ['on', 'rock'], ['boulder', 0.16], ['flat', 10], ['boulder', 0.19], ['flat', 9], ['on', 'dirt'],
-        ['up', 16, 2.4], ['flat', 8], ['on', 'rock'], ['boulder', 0.21], ['flat', 7], ['boulder', 0.3], ['flat', 9], ['on', 'dirt'], ['coins', 5, 20, 0.8], ['hill', 24, 2], ['flat', 6], ['mailbox'], ['flat', 7],
-        ['sign', 'low'], ['flat', 18], ['ramp', 7, 1, 0], ['fork', { clear: 1.42 }, [['flat', 18]], [['air', 5.8, -0.5], ['on', 'rock'], ['flat', 12], ['boulder', 0.2], ['flat', 13]]], ['flat', 9],
+        ['up', 16, 2.4], ['flat', 8], ['on', 'rock'], ['boulder', 0.21], ['flat', 7], ['boulder', 0.32], ['flat', 9], ['on', 'dirt'], ['coins', 5, 20, 0.8], ['hill', 24, 2], ['flat', 6], ['mailbox'], ['flat', 7],
+        ['sign', 'low'], ['flat', 18], ['ramp', 7, 1, 0], ['fork', { clear: 1.5 }, [['flat', 18]], [['air', 5.8, -0.5], ['on', 'rock'], ['flat', 12], ['boulder', 0.2], ['flat', 13]]], ['flat', 9],
         ['on', 'dirt'], ['coins', 5, 14, 0.8], ['fall', 3, 17], ['flat', 9], ['on', 'rock'], ['boulder', 0.2], ['flat', 12], ['boulder', 0.32, true], ['flat', 14], ['boulder', 0.2], ['flat', 9], ['on', 'dirt'], ['up', 18, 2.4], ['flat', 14],
       ] },
 
@@ -25,17 +25,17 @@ TRACKS.canyon = {
       pieces: [
         ['flat', 18], ['coins', 5, 12, 0.8], ['on', 'sand'], ['flat', 7], ['on', 'dirt'], ['flat', 10], ['hill', 26, 2], ['flat', 9], ['on', 'sand'], ['flat', 18], ['on', 'dirt'], ['flat', 10],
         ['coins', 5, 16, 0.8], ['up', 18, 3], ['flat', 8], ['fall', 3, 18], ['flat', 4], ['on', 'sand'], ['flat', 8], ['hill', 9, 0.8], ['flat', 7], ['on', 'dirt'], ['flat', 9], ['mailbox'], ['flat', 9],
-        ['on', 'rock'], ['crests', 3, 5, 1.35, 0], ['flat', 26], ['ramp', 7, 1, 0], ['fork', { clear: 1.76 }, [['flat', 2], ['on', 'sand'], ['flat', 11], ['on', 'rock'], ['flat', 2]], [['air', 6.4, -0.5], ['flat', 18]]], ['flat', 9],
+        ['on', 'rock'], ['crests', 3, 5, 1.12, 0], ['flat', 26], ['ramp', 7, 1, 0], ['fork', { clear: 1.76 }, [['flat', 2], ['on', 'sand'], ['flat', 11], ['on', 'rock'], ['flat', 2]], [['air', 9, -0.5], ['flat', 18]]], ['flat', 9],
         ['on', 'dirt'], ['climb', 5, 23], ['flat', 9], ['coins', 6, 24, 0.8], ['down', 26, 5], ['on', 'sand'], ['flat', 12], ['hill', 10, 1], ['flat', 9], ['on', 'dirt'], ['flat', 14],
       ] },
 
     // a wall: sticky wheels go up, the others go back and fall into the old mine, the long way round
     { id: 'canyon-13', n: 13, region: 'canyon', name: 'Up the wall', cargo: ['crate', 'crate'], par: 58, event: null, gives: ['sticky'], opens: [], weather: 'hot', letter: 'canyon-13', mat: 'dirt',
       pieces: [
-        ['flat', 16], ['coins', 5, 12, 0.8], ['hill', 24, 2], ['flat', 9], ['on', 'rock'], ['flat', 9], ['sign', 'wall'], ['flat', 8],
-        ['fork', { clear: 1.88, out: 28 }, [['flat', 16]], [['planks', 9, { once: true }], ['flat', 8], ['wall', 6], ['coins', 6, 12, 0.8], ['flat', 8], ['can'], ['flat', 8]]], ['flat', 9],
-        ['on', 'dirt'], ['mailbox'], ['flat', 8], ['fall', 4, 20], ['flat', 9], ['on', 'sand'], ['flat', 7], ['on', 'rock'], ['flat', 5], ['puddle', 5], ['flat', 7], ['sign', 'wall'], ['flat', 8],
-        ['fork', { clear: 1.76, out: 35 }, [['flat', 8], ['on', 'sand'], ['flat', 9], ['on', 'rock'], ['flat', 5], ['crests', 3, 4, 1.05, 0], ['flat', 7], ['boulder', 0.32], ['flat', 10]], [['planks', 9, { once: true }], ['flat', 8], ['wall', 7.5], ['coins', 8, 20, 0.8], ['flat', 24]]], ['flat', 9],
+        ['flat', 16], ['coins', 5, 12, 0.8], ['hill', 24, 2], ['flat', 9], ['on', 'rock'], ['flat', 9], ['sign', 'wall'], ['flat', 6], ['cow'], ['flat', 3],
+        ['fork', { clear: 1.88, out: 28 }, [['flat', 16]], [['planks', 9, { once: true }], ['up', 7, 1.4], ['wall', 6], ['coins', 6, 12, 0.8], ['flat', 8], ['can'], ['flat', 8]]], ['flat', 9],
+        ['on', 'dirt'], ['mailbox'], ['flat', 5], ['can'], ['flat', 3], ['fall', 4, 20], ['flat', 9], ['on', 'sand'], ['flat', 7], ['on', 'rock'], ['flat', 5], ['puddle', 5], ['flat', 7], ['sign', 'wall'], ['flat', 6], ['cow'], ['flat', 3],
+        ['fork', { clear: 1.76, out: 33 }, [['flat', 8], ['on', 'sand'], ['flat', 9], ['on', 'rock'], ['flat', 5], ['crests', 3, 4, 0.95, 0], ['flat', 7], ['boulder', 0.32], ['flat', 10]], [['planks', 9, { once: true }], ['up', 7, 1.4], ['wall', 7.5], ['coins', 8, 20, 0.8], ['flat', 24]]], ['flat', 9],
         ['on', 'dirt'], ['down', 26, 4], ['flat', 14],
       ] },
 
@@ -62,7 +62,7 @@ TRACKS.canyon = {
   // part n of the endless road, starting at x: a list of pieces. It gets harder all the time, and the cans get rarer.
   weather: 'hot', mat: 'dirt',
   endless(n, x, rng) {
-    const r = (a, b) => a + rng() * (b - a), hard = Math.min(2, x / 700), h1 = Math.min(1, hard), out = [];
+    const r = (a, b) => a + rng() * (b - a), hard = Track.hardness(x, 700), h1 = Math.min(1, hard), out = [];
     if (n === 0) return [['flat', 16], ['coins', 5, 12, 0.7], ['hill', 26, 2], ['flat', 8], ['on', 'sand'], ['flat', 6], ['on', 'dirt'], ['flat', 8]];
     out.push(['on', rng() < 0.5 ? 'dirt' : 'rock']);
     const pick = Math.floor(rng() * (5 + h1 * 5));
@@ -73,13 +73,13 @@ TRACKS.canyon = {
     else if (pick === 4) out.push(['hill', r(20, 26), r(2, 3) + hard]);
     else if (pick === 5) out.push(['thing', 'rockdrop', 0, 0, { r: r(0.28, 0.34) + hard * 0.05, lead: 27, high: 8 }], ['flat', 10], ['thing', 'rockdrop', 0, 0, { r: r(0.28, 0.36) + hard * 0.05, lead: 27, high: 8 }]);
     else if (pick === 6) out.push(['sign', 'low'], ['flat', 24], ['ramp', 7, 1, 0], ['fork', { clear: hard > 1.2 ? 1.42 : 1.6 }, [['flat', 16]], [['air', 6.4 + h1 * 0.8, -0.5], ['coins', 5, 14, 0.8], ['flat', 18]]]);
-    else if (pick === 7) out.push(['sign', 'wall'], ['flat', 9], ['fork', { clear: 2.1, out: 25 }, [['flat', 14]], [['planks', 9, { once: true }], ['flat', 8], ['wall', 4], ['coins', 8, 14, 0.8], ['flat', 16]]]);
+    else if (pick === 7) out.push(['sign', 'wall'], ['flat', 6], ['cow'], ['flat', 3], ['fork', { clear: 2.1, out: 28 }, [['flat', 14]], [['planks', 9, { once: true }], ['up', 7, 1.4], ['wall', 5], ['coins', 8, 14, 0.8], ['flat', 16]]]);
     else if (pick === 8) out.push(['on', 'rock'], ['crests', 3, 3, r(0.5, 0.65) + hard * 0.1, 0.3]);
     else out.push(['down', 24, 5], ['on', 'sand'], ['flat', 16 + hard * 6], ['on', 'dirt']);
     out.push(['flat', r(8, 11)]);
     if (rng() < 0.6) out.push(['coins', 4 + Math.floor(rng() * 4), 10, 0.8]);
     out.push(rng() < 0.4 ? ['waves', 2, r(10, 13), r(0.6, 0.9)] : ['flat', r(4, 8)]);
-    if (n % Math.round(4 + hard * 2) === 0) out.push(['can'], ['flat', 5]);
+    if (n % Math.round(4 + x / 700 * 2) === 0) out.push(['can'], ['flat', 5]);
     return out;
   },
 };
