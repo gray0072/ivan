@@ -1,0 +1,21 @@
+# Plan of the sessions
+
+State: `-` not started, `run`, `done`. The coordinator keeps this table.
+
+| Session | What | Checks | State |
+|---|---|---|---|
+| 1a | **City as data**: `data/city.js`, `sim/city.js` (compile, ground, walls, blocks, lanes, routes), all six districts, `docs/map.svg` | `tools/city-check.js`: everything connected, no road steeper than 14 %, no block on a road, ground() continuous, speed | - |
+| 1b | **Car**: `data/cars.js`, `data/parts.js`, `sim/build.js`, `sim/car.js`, `sim/driver.js` (follows a path) | `tools/feel.js`: table 0–100, top speed, brake way, grip, drift hold per car and level; bot round a test loop | - |
+| 1c | **Look 1**: `render/scene.js`, `sky.js`, `light.js`, `materials.js`, `car3d.js` (ten cars with their visual parts), `camera.js`, `studio.js` | pictures of every car, four times of day; calls and triangles | - |
+| 1d | **Shell**: `core/`, `index.html`, `styles.css`, `game.js`, title, pause, HUD, touch, gamepad, sounds and music | flow check in Chrome with stubs, phone sizes, three languages | - |
+| 2a | **City on screen**: roads, markings, buildings, lamps, signs, water, trees of all districts in chunks | pictures per district × day/night; budget | - |
+| 2b | **Races and streets**: `sim/world.js`, `traffic.js`, `race.js` (circuit, sprint, drift, then the others), `data/races.js` | bot drives every race; no stuck cars | - |
+| 2c | **Garage and Board**: garage screens, buy, look, tune, dyno, `sim/board.js`, `sim/career.js`, map screen | a bot career; screens in three languages | - |
+| 2d | **First hour**: story start, hints, race cards, results, jobs, balance of the first two districts | fresh-player review | - |
+| R1 | **Release 1**: icon, manifest, READMEs, gallery card, `sw.js`, push to `main` | run-order, pages open on the site | - |
+| 3a | Drag, chase, duel, time trial, own routes, street names | | - |
+| 3b | Tide and Low Road, power cuts, weather | | - |
+| 3c | Story: six leaders, tapes, Viggo's car, the Last Lap, ending | | - |
+| 3d | Look 2: district landmarks, crowds, effects, replays / photo mode | | - |
+| R2 | **Release 2**: the whole game | a bot reaches the end; 6–9 h | - |
+| 4+ | Rounds of review and improvement until the owner stops | | - |
