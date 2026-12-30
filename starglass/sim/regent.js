@@ -46,8 +46,11 @@ const Regent = {
   words(p) {
     const h = World.hero(p.hero), days = Math.max(0, p.due - G.day), t = p.target, c = t.castle && World.castle(t.castle), o = t.obj && G.objects[t.obj], foe = t.hero && World.hero(t.hero);
     const place = c ? c.name : o ? (o.t === 'mine' ? RES[o.res].working : OBJECT_RULES[o.t].name) : foe ? Heroes.name(foe) : '';
-    const text = { guard: '{name} stays at {place} and gathers troops.', collect: '{name} is on the way to the {place}: {days} days.', retake: '{name} will march on the {place}: {days} days.',
-      hunt: '{name} is looking for {place}.', besiege: '{name} will march on {place}: {days} days.', scout: '{name} is looking round the country.' }[p.kind];
+    const soon = days < 1, text = { guard: '{name} stays at {place} and gathers troops.',
+      collect: soon ? '{name} reaches the {place} today.' : '{name} is on the way to the {place}: {days} day.|{name} is on the way to the {place}: {days} days.',
+      retake: soon ? '{name} marches on the {place} today.' : '{name} will march on the {place}: {days} day.|{name} will march on the {place}: {days} days.',
+      besiege: soon ? '{name} marches on {place} today.' : '{name} will march on {place}: {days} day.|{name} will march on {place}: {days} days.',
+      hunt: '{name} is looking for {place}.', scout: '{name} is looking round the country.' }[p.kind];
     return { text, params: { name: h ? Heroes.name(h) : '', place, days }, days };
   },
   // the player learns the next plan he does not know (the most pressing first); quiet = as news, not as an answer

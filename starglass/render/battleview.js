@@ -63,7 +63,7 @@ const BattleView = (() => {
     const W = window.innerWidth, H = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1), small = H <= 480;
     const L = small ? 64 : 84, R = small ? 98 : 112;
     const w = Math.min((W - L - R) / (FIELD_W + 0.7), (H - (small ? 4 : 30)) / (SQUASH * (FIELD_H - 1) + 2.35)), tall = SQUASH * w * (FIELD_H - 1);
-    V.W = W; V.H = H; V.dpr = dpr; V.w = w;
+    V.W = W; V.H = H; V.dpr = dpr; V.w = w; V.small = small;
     V.x0 = L + (W - L - R - w * (FIELD_W + 0.5)) / 2; V.y0 = H - w * 0.72 - tall - Math.max(0, (H - tall - w * 2.6) * 0.38);
     V.cv.width = Math.round(W * dpr); V.cv.height = Math.round(H * dpr);
     V.bg = document.createElement('canvas'); V.bg.width = V.cv.width; V.bg.height = V.cv.height;
@@ -78,16 +78,17 @@ const BattleView = (() => {
     const m = mid(h), x = X(m.x), y = Y(m.y), a = V.w * 0.5 * k, b = V.w * SQUASH * 0.667 * k;
     c.beginPath(); c.moveTo(x, y - b); c.lineTo(x + a, y - b / 2); c.lineTo(x + a, y + b / 2); c.lineTo(x, y + b); c.lineTo(x - a, y + b / 2); c.lineTo(x - a, y - b / 2); c.closePath();
   }
+  const bodySize = (u) => V.w * (UNITS[u].wide ? 0.94 : 0.77) * (V.small ? 0.86 : 1);   // on a phone a little smaller: six stacks stand close
   const ART = 3.1;                  // the side of a creature's small canvas in hex widths (wide ones reach over it a little: 1.15 more)
   function sprite(a, s, now) {
     const every = a.pose === 'idle' ? 90 : 0;      // a still creature is drawn again about 11 times a second, one that moves on every frame
     if (a.last >= 0 && every && now - a.last < every) return;
-    const k = Math.round(V.w * ART * V.dpr), cv = a.cv, U = UNITS[s.u];
+    const k = Math.round(V.w * ART * V.dpr), cv = a.cv;
     if (cv.width !== k) { cv.width = k; cv.height = k; }
     const c = cv.getContext('2d');
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, k, k);
     c.translate(k / 2, k * 0.9);
-    Art.unit(c, s.u, { pose: a.pose, t: a.pose === 'idle' || a.pose === 'move' ? (now - V.t0) / 1000 + s.slot * 0.7 : a.t, size: V.w * V.dpr * (U.wide ? 0.94 : 0.77), facing: a.facing });
+    Art.unit(c, s.u, { pose: a.pose, t: a.pose === 'idle' || a.pose === 'move' ? (now - V.t0) / 1000 + s.slot * 0.7 : a.t, size: bodySize(s.u) * V.dpr, facing: a.facing });
     a.last = now;
   }
 
@@ -118,7 +119,7 @@ const BattleView = (() => {
     }
     if (V.pick && V.pick.from !== undefined && V.pick.from !== V.pick.s.h && !V.busy) {      // where it would stand
       const s = V.pick.s, p = spot(s, V.pick.from);
-      list.push({ y: p.y, draw() { c.save(); c.globalAlpha = 0.45; c.translate(X(p.x), Y(p.y) + V.w * 0.12); Art.unit(c, s.u, { t: T, size: V.w * (UNITS[s.u].wide ? 0.94 : 0.77), facing: V.actors[s.id].facing }); c.restore(); } });
+      list.push({ y: p.y, draw() { c.save(); c.globalAlpha = 0.45; c.translate(X(p.x), Y(p.y) + V.w * 0.12); Art.unit(c, s.u, { t: T, size: bodySize(s.u), facing: V.actors[s.id].facing }); c.restore(); } });
     }
     list.sort((p, q) => p.y - q.y);
     for (const o of list) o.draw();
@@ -405,6 +406,16 @@ const BattleView = (() => {
     if (p.touch) html += '<div class="go">' + esc(tr('Tap again to do it')) + '</div>';
     el.innerHTML = html; el.hidden = false;
     const a = V.actors[t.id], w = el.offsetWidth, h = el.offsetHeight, right = X(a.x) < V.W * 0.55;
+    if (V.small) {                 // a phone: the corner of the field where it hides the fewest stacks, never the two who fight
+      let best = null;
+      for (const x of [68, V.W - w - 102]) for (const y of [34, V.H - h - 6]) {
+        let n = 0;
+        for (const s of B.stacks) { const q = V.actors[s.id]; if (!q || q.gone) continue; const sx = X(q.x), sy = Y(q.y), r = V.w * 0.45; if (sx + r > x && sx - r < x + w && sy + r > y && sy - V.w * 1.2 < y + h) n += s === t ? 20 : s === p.s ? 10 : 1; }
+        if (!best || n < best.n) best = { n, x, y };
+      }
+      el.style.left = best.x + 'px'; el.style.top = best.y + 'px';
+      return;
+    }
     // beside the target, on the side away from the one who strikes, never over the buttons or the chain
     const x = right ? X(a.x) + V.w * 0.75 : X(a.x) - V.w * 0.75 - w;
     el.style.left = clamp(x, 80, V.W - w - 112) + 'px'; el.style.top = clamp(Y(a.y) - V.w * 1.5, 36, V.H - h - 8) + 'px';

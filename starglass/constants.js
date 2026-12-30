@@ -77,6 +77,18 @@ const LONG_PRESS_MS = 480;         // a press this long asks "what is it?"
 const KEY_PAN = 0.9;               // CSS px a ms with the arrow keys
 const HERO_STEP_MS = 190;          // a hero walks one tile
 const FOG_REDRAW_MS = 90;          // the fog drifts at this pace
+
+// ── the screens (session 1d) ──
+const TOAST_MS = 2600;             // a short line that needs no answer
+const NEWS_MS = 6500;              // a line of news over the map
+const FACE_PX = 44, FACE_CUT = 26; // a portrait: so many px of the hero's figure of the map, cut so far above the feet
+const REGENT_WALK_MS = 1100;       // his captain's walk is shown at most so long
+const SLICE_MS = 12;               // the Regent thinks so long, then the page breathes
+const IDLE_OIL = 4;                // a hero with less oil has done his day
+const SAVE_SLOTS = 3;              // places for games saved by hand
+const HINT_READ_MS = 2500;         // a hint counts as read after so long on the screen
+const CHEAT_STOCK = { gold: 20000, timber: 40, stone: 40, glass: 20, copper: 20, stardust: 20, frostsalt: 20 };
+
 // ── battle (sim/battle.js, sim/battleai.js; creatures in data/units.js, spells in data/spells.js) ──
 const FIELD_W = 13, FIELD_H = 9;   // hexes of the battlefield
 const BATTLE = {

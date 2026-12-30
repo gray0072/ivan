@@ -50,6 +50,19 @@ Rendering: `MapView` (camera, input to tiles, draw), `Ground` (chunks), `Things`
 - **More state in G:** `tavern { offer, out }`, `regent { memory, seen, castles, out }`, `bless`, `dial`, `stats`, `homeless`, `missing` (creatures a map names that `UNITS` does not have; the first of the Regency stands in). `Fog.pack()` before reading `sides[…].seen`.
 - **The Regent** sees by `Fog` only; castles are on everybody's chart. Plans `{ id, hero, kind, target, day, due, known }`, kind = `guard | collect | retake | hunt | besiege | scout`; `Regent.reveal()` tells the next one, `Regent.plans()` lists the known ones with `text` and `params`. A part of **all** his troops stays in the castle (`Regent.keep`, `REGENT_HOME`); creatures that wait for their pay come before a second captain (`REGENT_UNPAID`); before his first attack day he wants nothing within `REGENT_DISTANCE` tiles of a castle of the player.
 
+### The screens as built (session 1d)
+- **Files:** `ui/ui.js` (windows, queue, toasts, keys), `parts.js` (`UiParts` icons, prices, buttons, portraits; `UiGo` = the way out of a refusal; `UiTroops` = an army row with moving and splitting), `play.js` (`Play`: tap → way → walk → visit or fight; the Regent's day; the end), `hud.js`, `dialogs.js`, `fights.js` (`FightFlow`), `hero.js`, `castle.js` (`CastleAdvice` = the best next act, `CastleTabs`), `castlescene.js` (the picture), `start.js` (`Campaign`, `StartScreen`), `guide.js` (hints), `game.js` (keys, cheats).
+- **A window:** `UI.def(name, { title(a), head(a), html(a), on: { act(data, a, el) }, cls, must, drawn, closed })`; `UI.open(name, args)` → Promise of what `UI.close(result)` gives. One at a time: a window opened from another suspends it; what the game wants to say goes through `UI.queue`, which waits while `UI.hold` or another window. After an act the window is drawn again unless the act returns `false`.
+- **Buttons:** `data-do` = the act, `data-safe` = what Space, Enter and Esc press, `data-spend` = never pressed by a key. Use `UiParts.btn` (it sets them) and `UiParts.refusal(r)` for every `{ ok:false, why, params, go }`.
+- **Names** of heroes go through `UiParts.name(h)`, params of the rules through `UiParts.trParams`: both are translated there, the save keeps English.
+- **A quick battle** is fought on a copy; `Fights.finish` runs only after Continue, so "Lead it myself" (Easy, Medium) plays the untouched one.
+- **The zoom** stops where the map no longer covers the screen (`Play.fit`). In the lower left corner of a map the small map steps up, so that nothing lies under it.
+- **Campaign:** `Campaign.record(Turn.result())` keeps lamps and days of the missions won, never of a cheated run. A new mission needs its file, a place in `CAMPAIGN` and, if it differs from [28, 40], `par`.
+- **Cheats:** Alt+1…0 mission, Alt+G stores, Alt+F fog, Alt+M oil, Alt+W win the mission (in a battle: the battle).
+- **`Heroes.give(hero, artifact, to, slot)`** passes gear to a hero on a neighbouring tile (`slot` when it is worn).
+- **`Things.look`** draws a guard as its strongest creature (`Art.unit`).
+- **Tools:** `checks/ui-text.js` (every window's words in Node), `tools/ui-tour.js` (every screen by real taps at 1280 × 720 and 873 × 393: overlaps, cut text, targets under 40 px), `tools/ui-play.js` (mission 1 from the title to the win by clicks only; `PLAY=phone`, `TRACE=1`).
+
 ## Events (`GameEvents.emit`)
 moved, seen, picked, visited, captured, fight, fightDone, levelUp, built, hired, dayEnd, weekStart, planNews, linkDone, quest, won, lost. Battle events come as the array returned by `Battle.act` (`moved, struck, shot, answered, marked, fell, cast, effect, spirit, roundStart, siege, turret, wait, done, refused`), each with its kind in `e`; `BattleView` sends every one it plays as the game event `battle` (for the sounds).
 
@@ -58,7 +71,7 @@ moved, seen, picked, visited, captured, fight, fightDone, levelUp, built, hired,
 ## Sound and music as built (session 1g)
 - **Files:** `core/instruments.js` (tone, noise, glass, bell, comb, bow, pad, pluck, wood, tick, drum, wind: every envelope starts and ends at 0), `core/effects.js` (`EFFECTS[id] = { size, gain, wet, make }`), `core/music.js` (`MOODS`, `Music.begin / phrase`: pure, seeded, own dice, never `G.rng`), `core/audio.js` (`AudioEngine`: the graph, unlocking, the scheduler, `offline`), `ui/sounds.js` (`Sounds`: the only place that plays anything; `UNIT_SOUND` = what a creature is made of). Numbers in `constants.js` › sound and music.
 - **It wires itself:** it listens to `GameEvents` and watches the page: `body.playing` = a mission is on the screen, `#battle` not hidden = a battle, `#screens .win[data-name="castle"]` = the castle. Those three names are a contract. Any `<button>` click without a sound of its own gives a soft knock, one with `aria-disabled="true"` the refusal.
-- **Lines the screens (1d) or the coordinator must add:**
+- **Lines in the screens (added by 1d):**
   1. in `UI.toast(text, cls)`: `GameEvents.emit('toast', { kind: cls });` (`'no'` = the refusal);
   2. in `Play`, where the Regent's day begins (`regentTurn`): `GameEvents.emit('hisTurn');`
   3. the Sound switch calls `Settings.setSound(on)` (it reaches the engine); a Music switch, if there is one: `Settings.set('music', on); AudioEngine.setMusic(on);`

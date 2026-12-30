@@ -1,0 +1,56 @@
+'use strict';
+
+// Starglass — the first days, gently: one short hint at a time, tied to what the player can do next. A hint goes when its act is
+// done or it is closed; all can be switched off (Settings hints). They come in every new game of mission 1. Never over a window.
+//   Guide.start(newGame) · show() · close() · off() · stop()
+
+const Guide = (() => {
+  let did = new Set(), read = new Set(), cur = null, since = 0, running = false;
+  // when: may it be shown now · done: is it no longer needed · mark: what it speaks of (a part of the HUD)
+  const HINTS = [
+    { id: 'walk', text: () => tr(StartScreen.touch() ? 'Tap a place near your hero: lamps show the way. Tap it again to go.' : 'Click a place near your hero: lamps show the way. Click it again to go.'), when: () => true, done: () => did.has('moved') },
+    { id: 'build', text: () => tr('Your castle can build one thing a day. Open it here.'), when: () => did.has('moved') && Play.home().some((c) => !c.builtToday && CastleAdvice.build(c)), done: () => did.has('built'), mark: '.keep' },
+    { id: 'evening', text: () => tr('The oil is nearly used up. End the day: your heroes get new oil, the castle new gold.'), when: () => Play.mine().every((h) => h.oil < IDLE_OIL * 2), done: () => G.day > 1, mark: '.dusk' },
+    { id: 'oil', text: () => tr('The ring round the portrait is the oil of today. Every step burns some; roads burn the least.'), when: () => did.has('moved'), done: () => G.day > 1, mark: '.face' },
+    { id: 'mine', text: () => tr('A working gives its goods every day once a hero has lit it.'), when: () => did.has('moved'), done: () => did.has('mine') },
+    { id: 'hire', text: () => tr('Creatures wait in the castle. Bring your hero home to take them along.'), when: () => G.day > 1 && Play.home().some((c) => CastleAdvice.hireAll(c).list.length), done: () => did.has('hired'), mark: '.keep' },
+    { id: 'guard', text: () => tr('Guards bar the ways out of the valley. The forecast tells how a fight would go; you may always turn back.'), when: () => G.day > 1 && Object.values(G.objects).some((o) => o.t === 'guards' && Fog.knows('you', o)), done: () => did.has('fight') },
+    { id: 'week', text: () => tr('Every seventh day new creatures come to the castle. Plan to be home then.'), when: () => G.day >= 5, done: () => G.day > 8, mark: '.sky' },
+    { id: 'tower', text: () => tr('Somebody lives in the watchtower behind the river. A visit may be worth it.'), when: () => G.day >= 6 && did.has('fight'), done: () => did.has('tower') }
+  ];
+
+  const yours = (id) => { const h = World.hero(id); return h && h.side === 'you'; };
+  function listen() {
+    const hear = (type, f) => GameEvents.on(type, (e) => { const k = running && f(e); if (k) { did.add(k); setTimeout(show, 0); } });
+    hear('moved', (e) => yours(e.hero) && 'moved');
+    hear('built', (e) => e.side === 'you' && 'built');
+    hear('hired', (e) => e.side === 'you' && 'hired');
+    hear('captured', (e) => e.side === 'you' && e.t === 'mine' && 'mine');
+    hear('fight', (e) => yours(e.hero) && 'fight');
+    hear('visited', (e) => e.side === 'you' && e.t === 'tower' && 'tower');
+    hear('dayEnd', () => 'day' + G.day);
+  }
+  function start(fresh) { did = new Set(!fresh && G.day > 1 ? ['moved', 'built'] : []); read = new Set(); cur = null; running = G.mission === CAMPAIGN[0]; show(); }
+  function stop() { running = false; cur = null; }
+  function hide() { if (!HUD.box) return; const n = HUD.box.querySelector('.hint'); if (n) { n.hidden = true; n.innerHTML = ''; } HUD.box.querySelectorAll('.marked').forEach((m) => m.classList.remove('marked')); }
+
+  function show() {
+    if (!running || !HUD.box || HUD.box.hidden) return;
+    // its act is done: it goes, and counts as read when it was on the screen long enough
+    if (cur && cur.done()) { if (performance.now() - since > HINT_READ_MS) read.add(cur.id); cur = null; }
+    if (!Settings.get('hints') || UI.busy || Play.busy === 'regent' || G.over) { hide(); return; }
+    const next = cur && !read.has(cur.id) && cur.when() ? cur : HINTS.find((h) => !read.has(h.id) && !h.done() && h.when());
+    hide();
+    if (!next) { cur = null; return; }
+    if (next !== cur) since = performance.now();
+    cur = next;
+    const n = HUD.box.querySelector('.hint');
+    n.innerHTML = '<p>' + esc(next.text()) + '</p><button type="button" class="link" data-hud="hintsOff">' + esc(tr('No more hints')) + '</button><button type="button" class="round" data-hud="hintOff" aria-label="' + esc(tr('Close')) + '">' + UiParts.icon('close') + '</button>';
+    n.hidden = false;
+    const m = next.mark && HUD.box.querySelector(next.mark);
+    if (m) m.classList.add('marked');
+  }
+  function close() { if (cur) read.add(cur.id); cur = null; show(); }
+  function off() { Settings.set('hints', false); hide(); UI.toast(tr('Hints are off. The menu brings them back.')); }
+  return { start, stop, show, close, off, listen, get cur() { return cur ? cur.id : null; } };
+})();

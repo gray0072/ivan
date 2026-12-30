@@ -1,3 +1,134 @@
 'use strict';
 
-// Starglass — resources, sky strip, buttons (session 1d).
+// Starglass — the panels over the map: the stores in one line, the sky as a string of seven lamps, the round lens with the small map,
+// the dock with heroes (a ring = today's oil) and castles (a lit dot = something can be built), the card of a chosen way, the end
+// of the day, the news, the sign of the Regent's turn. Layout: spec/look.md › Screens. Used by ui/play.js.
+
+const HUD = (() => {
+  let box = null, newsTimer = 0, miniAt = 0, listening = false;
+  const q = (s) => box.querySelector(s);
+  const I = (k) => UiParts.icon(k);
+
+  function open() {
+    box = document.getElementById('hud');
+    box.hidden = false;
+    box.innerHTML = '<div class="top"><button type="button" class="round" data-hud="menu">' + I('menu') + '</button><button type="button" class="stores" data-hud="income"></button><button type="button" class="sky" data-hud="sky"></button></div>' +
+      '<div class="news" hidden></div><div class="turn" hidden></div><div class="tip" hidden></div><div class="hint" hidden></div>' +
+      '<div class="lens"><canvas></canvas></div><div class="dock"></div><div class="way" hidden></div><button type="button" class="dusk" data-hud="end"></button>';
+    if (!listening) {
+      listening = true;
+      box.addEventListener('click', click);
+      // the lens: a tap or a drag shows that part of the map
+      const look = (e) => { const c = q('.lens canvas'), r = c.getBoundingClientRect(), t = MapView.fromMinimap(e.clientX - r.left, e.clientY - r.top, r.width, r.height); MapView.centre(t.x, t.y); };
+      box.addEventListener('pointerdown', (e) => { if (e.target.closest('.lens')) { e.target.setPointerCapture(e.pointerId); look(e); } });
+      box.addEventListener('pointermove', (e) => { if (e.buttons && e.target.closest('.lens')) look(e); });
+      GameEvents.on('planNews', (n) => news(tr(n.text, UiParts.trParams(n.params))));
+      GameEvents.on('window', () => { if (box && !box.hidden) Guide.show(); });
+    }
+    refresh();
+  }
+  function close() { if (box) { box.hidden = true; box.innerHTML = ''; } }
+
+  function click(e) {
+    const b = e.target.closest('[data-hud]');
+    if (!b || UI.busy) return;
+    const k = b.dataset.hud, id = b.dataset.id;
+    if (k === 'skip') { Play.skipDay(); return; }
+    if (k === 'hintOff') { Guide.close(); return; }
+    if (k === 'hintsOff') { Guide.off(); return; }
+    if (k === 'news') { b.closest('.news').hidden = true; return; }
+    if (k === 'menu') { UI.open('pause'); return; }
+    if (Play.busy) return;
+    if (k === 'income') UI.open('income');
+    else if (k === 'sky') UI.open('sky');
+    else if (k === 'plans') UI.open('plans');
+    else if (k === 'end') Play.endDay();
+    else if (k === 'go') Play.go();
+    else if (k === 'drop') Play.drop();
+    else if (k === 'choose') Play.select(id, true);
+    else if (k === 'enter' || k === 'castle') Play.openCastle(id);
+    else if (k === 'about') UI.open('what', { id });
+    else if (k === 'hero') { if (Play.sel === id) UI.open('hero', { hero: id }).then(Play.sync); else Play.select(id, true); }
+  }
+
+  function refresh() {
+    if (!box || box.hidden || !G) return;
+    const S = Economy.stock('you');
+    q('.stores').innerHTML = RESOURCES.map((r) => '<span>' + UiParts.res(r) + '<b>' + fmtNum(S[r]) + '</b></span>').join('');
+    q('.stores').setAttribute('aria-label', tr('Stores and income'));
+    q('[data-hud="menu"]').setAttribute('aria-label', tr('Menu'));
+    const strip = Sky.strip(WEEK);
+    q('.sky').innerHTML = '<span class="day"><b>' + esc(tr('Day {n}', { n: G.day })) + '</b><small>' + esc(tr('week {n}', { n: Math.ceil(G.day / WEEK) })) + '</small></span><span class="string">' +
+      strip.map((d, i) => '<i class="' + d.phase + (i ? '' : ' now') + ((d.day - 1) % WEEK === 0 && i ? ' monday' : '') + '">' + I(d.phase) + '</i>').join('') + '</span>';
+    q('.sky').setAttribute('aria-label', tr('The sky today: {name}', { name: tr(PHASES[strip[0].phase].name) }));
+    dock();
+    card();
+    const end = q('.dusk');
+    end.innerHTML = I('eclipse') + '<span>' + esc(tr('End day')) + '</span>';
+    end.disabled = !!Play.busy;
+    turn(Play.busy === 'regent');
+    lens();
+  }
+
+  function dock() {
+    const plans = Regent.plans().length;
+    q('.dock').innerHTML = Play.mine().map((h) => {
+      const part = clamp(h.oil / Math.max(1, h.oilMax), 0, 1);
+      return '<button type="button" class="face' + (h.id === Play.sel ? ' on' : '') + (h.offers.length ? ' news' : '') + '" data-hud="hero" data-id="' + h.id + '" style="--oil:' + Math.round(part * 100) + '%" aria-label="' + esc(tr('{name}, oil {n} of {all}', { name: UiParts.name(h), n: Math.floor(h.oil), all: h.oilMax })) + '">' + UiParts.hero(h.who, 44, 44) + '<small>' + Math.floor(h.oil) + '</small></button>';
+    }).join('') + Play.home().map((c) => {
+      const b = !c.builtToday && CastleAdvice.build(c);
+      return '<button type="button" class="keep' + (b ? ' can' : '') + '" data-hud="castle" data-id="' + c.id + '" aria-label="' + esc(tr(c.name) + (b ? ': ' + tr('can build') : '')) + '">' + I('build') + '<span>' + esc(tr(c.name)) + (b ? '<small>' + esc(tr('can build')) + '</small>' : '') + '</span></button>';
+    }).join('') + (plans ? '<button type="button" class="keep plans" data-hud="plans">' + I('plan') + '<span>' + esc(tr('His plans')) + '<small>' + plans + '</small></span></button>' : '');
+    UiParts.paint(q('.dock'));
+  }
+
+  // the chosen way: where to, how long, who stands there
+  function card() {
+    const w = Play.way, el = q('.way'), h = Play.hero();
+    el.hidden = !w || !!Play.busy;
+    if (el.hidden) return;
+    const c = G.castles.find((k) => k.x === w.x && k.y === w.y), o = World.objectAt(w.x, w.y, h.l), foe = w.ends === 'fight' ? UiThing.foe(h, w) : null;
+    const other = Play.mine().find((k) => k !== h && k.x === w.x && k.y === w.y), thing = foe || c || o;
+    const name = foe ? UiThing.name(foe) : other ? UiParts.name(other) : thing ? UiThing.name(thing) : tr('Walk there');
+    const days = w.days + (w.steps[0].day ? 0 : 1), time = w.days ? tr('{n} oil, {days} days', { count: days, n: Math.ceil(w.cost), days }) : tr('{n} of {all} oil', { n: Math.ceil(w.cost), all: Math.floor(h.oil) });
+    el.innerHTML = '<div><b>' + esc(name) + '</b><small>' + I('oil') + esc(time) + '</small>' + (foe ? '<p>' + UiThing.odds(h, foe) + '</p>' : thing ? '<p>' + esc(UiThing.what(thing, h)) + '</p>' : '') + '</div>' +
+      (other ? '<button type="button" class="btn" data-hud="choose" data-id="' + other.id + '">' + esc(tr('Choose')) + '</button>' : c && c.side === 'you' ? '<button type="button" class="btn" data-hud="enter" data-id="' + c.id + '">' + esc(tr('Look in')) + '</button>' : '') +
+      '<button type="button" class="btn main" data-hud="go">' + esc(tr(foe ? 'Go up to them' : 'Go')) + '</button><button type="button" class="round" data-hud="drop" aria-label="' + esc(tr('Forget this way')) + '">' + I('close') + '</button>';
+  }
+
+  // what is under the mouse: one line, the full card opens with the right button
+  function hover(hit) {
+    const t = box && q('.tip'), o = hit && (World.castle(hit.id) || World.hero(hit.id) || G.objects[hit.id]);
+    if (!t) return;
+    t.hidden = !o;
+    if (o) t.textContent = UiThing.name(o) + ': ' + (o.who ? tr('level {n}', { n: o.level }) : UiThing.what(o, Play.hero()));
+  }
+  function news(text) {
+    if (!box || box.hidden) return;
+    const n = q('.news');
+    n.innerHTML = '<span>' + esc(text) + '</span><button type="button" class="round" data-hud="news" aria-label="' + esc(tr('Close')) + '">' + I('close') + '</button>';
+    n.hidden = false;
+    clearTimeout(newsTimer);
+    newsTimer = setTimeout(() => { n.hidden = true; }, NEWS_MS);
+  }
+  function turn(yes) {
+    const t = q('.turn');
+    t.hidden = !yes;
+    if (yes) t.innerHTML = '<span>' + esc(tr('The Regent moves')) + '</span><button type="button" class="btn" data-hud="skip">' + esc(tr('Skip')) + '</button>';
+  }
+  function lens() {
+    // in the corner of the land the camera cannot go on: the lens steps up, so that nothing lies under it for good
+    const m = MapView.cam, z = MapView.zoom, corner = m.x - innerWidth / 2 / z < 40 && m.y + innerHeight / 2 / z > World.h * TILE - 40;
+    q('.lens').classList.toggle('up', corner);
+    const c = q('.lens canvas'), w = c.clientWidth, k = Math.min(2, window.devicePixelRatio || 1);
+    if (!w) return;
+    if (c.width !== Math.round(w * k)) c.width = c.height = Math.round(w * k);
+    const g = c.getContext('2d');
+    g.setTransform(k, 0, 0, k, 0, 0); g.fillStyle = '#20244a'; g.fillRect(0, 0, w, w);
+    MapView.minimap(g, w, w);
+  }
+  // called every frame by game.js: the lens follows the camera, a few times a second
+  function frame(now) { if (box && !box.hidden && Play.on && now - miniAt > 160) { miniAt = now; lens(); } }
+
+  return { open, close, refresh, hover, news, frame, fold() { if (box) q('.tip').hidden = true; }, get box() { return box; } };
+})();

@@ -27,6 +27,14 @@ const Things = (() => {
       const f = o.walk ? Math.floor(o.walk * 8) % 8 + 1 : 0, b = o.walk ? 0 : Math.floor((t / 2600 % 1) * 6), face = o.facing < 0 ? -1 : 1;
       return picture('h:' + o.who + (o.side === 'regent' ? 'r' : 'y') + f + '.' + b + '.' + face, HERO_SIZE[0] + 0.3, HERO_SIZE[1] + 0.4, (g) => Art.hero(g, o.who, { side: o.side, walk: f ? (f - 1) / 8 + 0.06 : 0, t: b / 6, facing: face }));
     }
+    // a standing guard shows its strongest creature (session 1d); without a picture of it the three hooded watchmen stay
+    if (o.t === 'guard' && o.guard && typeof UNIT_ART !== 'undefined') {
+      const s = o.guard.filter((q) => q && q.n > 0 && UNIT_ART[q.u]).sort((a, b) => UNITS[b.u].tier - UNITS[a.u].tier || b.n - a.n)[0];
+      if (s) {
+        const A = UNIT_ART[s.u], k = Math.min(1.9 * TILE / A.h, 2.3 * TILE / A.w), b = Math.floor((t / 2600 % 1) * 6);
+        return picture('g:' + s.u + b + (hash2(o.x, o.y, 5) < 0.5 ? 'l' : 'r'), 2.4, 2.4, (g) => Art.unit(g, s.u, { pose: 'idle', t: b / 2, size: k * 100, facing: hash2(o.x, o.y, 5) < 0.5 ? -1 : 1 }));
+      }
+    }
     const d = OBJECTS[o.t] || OBJECTS.sign, lit = o.lit === undefined ? (o.owner === 'you' ? 1 : o.owner === 'regent' ? 0 : o.t === 'castle' ? 0 : 1) : o.lit;
     return picture([o.t, o.style, o.res, o.people, o.owner, Math.round(lit * 26)].join(':'), d.size[0], d.size[1], (g) => Art.object(g, o.t, { ...o, lit }));
   }

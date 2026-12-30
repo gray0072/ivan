@@ -49,9 +49,9 @@ const CAPTAINS = {
 // by[step - 1] = the figure of a step; the text shows it as {n}. Battle skills are read by sim/battle.js.
 const SKILLS = {
   roads:      { name: 'Roads',      by: [12, 21, 30],    text: 'Rough ground takes {n} % less oil.' },
-  scouting:   { name: 'Scouting',   by: [1, 2, 4],       text: 'Sees {n} tiles further and counts guards exactly.' },
+  scouting:   { name: 'Scouting',   by: [1, 2, 4],       text: 'Sees {n} tile further and counts guards exactly.|Sees {n} tiles further and counts guards exactly.' },
   supply:     { name: 'Supply',     by: [110, 230, 380], text: 'Brings {n} gold a day.' },
-  diplomacy:  { name: 'Diplomacy',  by: [1, 2, 3],       text: 'Guards are readier to talk; {n} more peoples march without a quarrel.' },
+  diplomacy:  { name: 'Diplomacy',  by: [1, 2, 3],       text: 'Guards are readier to talk; {n} more people marches without a quarrel.|Guards are readier to talk; {n} more peoples march without a quarrel.' },
   tactics:    { name: 'Tactics',    by: [1, 2, 3],       text: 'Before a battle: place the army up to {n} rows further.', battle: true },
   archery:    { name: 'Archery',    by: [8, 16, 26],     text: 'Shots hit {n} % harder.', battle: true },
   shieldwork: { name: 'Shieldwork', by: [5, 10, 16],     text: 'The army takes {n} % less damage.', battle: true },

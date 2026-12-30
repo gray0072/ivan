@@ -131,6 +131,15 @@ const Heroes = {
     delete h.gear[slot];
     return { ok: true };
   },
+  // a piece goes to another hero he meets: from the place it is worn (slot) or from the bag
+  give(h, id, to, slot) {
+    const go = { screen: 'hero', hero: h.id };
+    if (to === h || Math.max(Math.abs(h.x - to.x), Math.abs(h.y - to.y)) > 1 || h.l !== to.l) return { ok: false, why: '{name} is too far away.', params: { name: this.name(to) }, go };
+    if (slot ? h.gear[slot] !== id : !h.bag.includes(id)) return { ok: false, why: 'This is not in the bag.', params: {}, go };
+    if (slot) delete h.gear[slot]; else h.bag.splice(h.bag.indexOf(id), 1);
+    this.takeArtifact(to, id);
+    return { ok: true };
+  },
 
   // ── the walk ──
   place(h, x, y) {

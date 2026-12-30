@@ -77,6 +77,15 @@ module.exports = { name: 'rules', run() {
     no(Castles.turnDial(c, 1), 'no dial'); c.built.dial = true; const sky = Sky.phase(G.day + 1); ok(Castles.turnDial(c, 1).ok && Sky.phase(G.day + 1) !== sky, 'the sky moves'); no(Castles.turnDial(c, 1), 'once a week');
     no(Castles.bless(c, 'purse'), 'no lens'); c.built.lens = true; Castles.freshLens(c); ok(new Set(c.lens).size === 3, 'three blessings'); no(Castles.bless(c, 'nothing'), 'not offered'); ok(Castles.bless(c, c.lens[0]).ok, 'a blessing'); no(Castles.bless(c, 'purse'), 'taken');
 
+    // gear from hand to hand
+    [c, h, s] = fresh(); s.gold = 9999; c.guest = null; c.built.tavern = true; h.bag = []; h.gear = {}; h.bag.push('spanner');
+    const h2 = Castles.hireHero(c, G.tavern.offer[0]).ok && G.heroes.find((q) => q.side === 'you' && q !== h);
+    if (h2) {
+      Heroes.place(h2, h.x, h.y + 1); const id = h.bag[0], all = h.bag.length;
+      ok(Heroes.give(h, id, h2).ok && h.bag.length === all - 1 && (h2.bag.includes(id) || Object.values(h2.gear).includes(id)), 'a gift changes hands'); no(Heroes.give(h, id, h2), 'given away already');
+      const slot = Object.keys(h2.gear).find((k) => h2.gear[k] === id); ok(Heroes.give(h2, id, h, slot).ok && !(slot && h2.gear[slot]), 'and back'); Heroes.place(h2, h.x, h.y + 5); no(Heroes.give(h, id, h2), 'too far away');
+    } else ok(false, 'no second hero for the gift');
+
     // the things of mission 1
     [c, h, s] = fresh(); const at = (t) => Object.values(G.objects).find((x) => x.t === t);
     no(Heroes.visit(h, G.objects.mint), 'a guarded working');
