@@ -74,7 +74,7 @@ const Cargo = {
       b.shock = b.shock * keep + hit; b.peak = Math.min(b.peak, Math.max(b.shock, def.knock));
       if (b.peak < def.knock) b.peak = def.knock;
       if (b.shock > b.peak && run.t > 0) {
-        if (b.shock > def.knock + 0.4 && b.peak === def.knock) run.emit('knock', { kind: b.kind, force: b.shock, x: b.x, y: b.y });
+        if (b.shock > def.knock + 0.4 && b.peak === def.knock) { run.emit('knock', { kind: b.kind, force: b.shock, x: b.x, y: b.y }); if (def.sleep) Cargo.wake(run); }      // a hard knock wakes the bear too
         Cargo.harm(run, b, (b.shock - b.peak) * def.frail); b.peak = b.shock;
       }
       // in the bed?

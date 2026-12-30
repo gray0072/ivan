@@ -112,6 +112,11 @@ section('shape against the road', () => {
   ok(s1.cause === 'tipBack', `32 degrees: short, tall, engine behind -> ${s1.cause || s1.over || 'on the way'}`); ok(s2.over !== 'failed', `long, low, engine in front -> ${s2.cause || s2.over || 'on the way'}`);
 });
 
+section('on its back', () => {
+  const r = make(road([['flat', 200]]), {}); go(r, GAS, 4); const b = r.car.body, cx = b.x, cy = b.y + 0.6; for (const q of [b, ...r.car.wheels]) { q.x = 2 * cx - q.x; q.y = 2 * cy - q.y; q.a += Math.PI; q.vx = 9; q.vy = 0; q.w = 0; } r.car.turned = 0; const t = r.t; let at = 0; go(r, NONE, 8, (q) => { if (!at && q.car.touching) at = q.t; return !q.over; });
+  ok(r.over === 'failed' && /tip/.test(r.cause) && r.t - at < 1.6, `sliding on its roof at 9 m/s it is over after ${n2(r.t - at)} s (${r.cause})`);
+});
+
 section('bridges', () => {
   const t = road([['flat', 12], ['bridge', 12, 'weak', { limit: 640, sag: 0.3 }], ['flat', 12]]), easy = (r) => ({ gas: r.car.speed < 5 ? 1 : 0, brake: 0 });
   const a = go(make(t, { length: 0, wheelF: 1, wheelR: 1, bed: 0 }), easy, 14, (q) => !q.over), b = go(make(t, { length: 4, engine: 'diesel', energy: 'tankL' }, ['anvil']), easy, 14, (q) => !q.over);
@@ -127,7 +132,7 @@ section('energy, heat, water', () => {
   const use = (b, o, z) => { const r = make(road([...(z ? [['zone', z, 400, 1]] : []), ['flat', 300]]), b, [], o); go(r, GAS, 15); return 1 - r.energy; };
   const el = { engine: 'electric', energy: 'batSolar' }; ok(use(el, {}, 'cold') > use(el, {}) * 1.2, 'cold weakens a battery'); ok(use(el, {}, 'dark') > use(el, {}), 'a solar battery gives less in the dark');
   ok(use({ energy: 'tankL' }) < use({}) * 0.6, 'the large tank goes farther'); ok(use({}, { difficulty: 'easy' }) < use({}), 'Easy has more energy');
-  const t = make(road([['climb', 110, 20], ['flat', 5]]), { engine: 'turbo', energy: 'tankL' }); let hot = false; go(t, GAS, 20, (r) => { hot = hot || r.overheated; return !r.over; }); ok(hot, 'a turbo overheats on a long climb'); const c = make(road([['flat', 300]]), {}); go(c, GAS, 15); ok(c.heat < 0.05, 'a petrol engine does not');
+  const t = make(road([['climb', 110, 24], ['flat', 5]]), { engine: 'turbo', energy: 'tankL', length: 3 }); let hot = false; go(t, GAS, 20, (r) => { hot = hot || r.overheated; return !r.over; }); ok(hot, 'a turbo overheats on a long climb'); const c = make(road([['flat', 300]]), {}); go(c, GAS, 15); ok(c.heat < 0.05, 'a petrol engine does not');
   const e = make(road([['flat', 300]]), {}); e.energy = 0.01; go(e, GAS, 30, (r) => !r.over); ok(e.cause === 'energy', `an empty tank -> ${e.cause}`);
   const pool = road([['flat', 8], ['pool', 24, 2.6, 0.3], ['flat', 12]]), w1 = go(make(pool, {}), GAS, 20, (r) => !r.over), w2 = go(make(pool, { gadget: 'floats', gear: 'plain' }), GAS, 30, (r) => !r.over);
   ok(w1.cause === 'drown', `deep water: petrol -> ${w1.cause || w1.over}`); ok(w2.over === 'delivered', `with floats -> ${w2.cause || w2.over || 'n2'}`);
@@ -207,8 +212,8 @@ section('endless roads', () => {
 
 section('hidden parcels', () => {
   const find = (id, build, input, s) => { const d = G.Track.find(id), r = make(G.Track.compile(d, 1), build, []); go(r, input, s, (q) => !q.parcels.length && !q.over); return r; };
-  const cliff = { gear: 'sticky', length: 2, clearance: 0, engine: 'diesel' }, a = find('valley-1', cliff, { gas: 0, brake: 1 }, 20), b = find('valley-1', { length: 1 }, { gas: 0, brake: 1 }, 20);
-  ok(a.parcels[0] === 'valley-1-cliff', `the cliff behind the start: a low sticky diesel ${a.parcels[0] ? 'gets it' : 'does not: ' + a.cause}`); ok(!b.parcels.length, 'plain wheels do not');
+  const cliff = { gear: 'sticky', length: 1, clearance: 1 }, a = find('valley-1', cliff, { gas: 0, brake: 1 }, 20), b = find('valley-1', { length: 1 }, { gas: 0, brake: 1 }, 20);
+  ok(a.parcels[0] === 'valley-1-cliff', `the cliff behind the start: a short sticky machine ${a.parcels[0] ? 'gets it' : 'does not: ' + a.cause}`); ok(!b.parcels.length, 'plain wheels do not');
   // drive past the drop, stop, go back into the cave
   const cave = (r) => { const lip = 30 + r.track.things.find((t) => t.type === 'parcel').x - 25.3; r.back = r.back || (r.car.body.x > lip + 4.5); return r.back ? { gas: 0, brake: r.car.speed > 1 ? 0.5 : 1 } : G.Bot.drive(r); };
   const c = find('valley-3', { clearance: 0, length: 1, wheelF: 2, wheelR: 2 }, cave, 60), e = find('valley-3', {}, cave, 60);

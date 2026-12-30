@@ -67,6 +67,7 @@ const DRIVE = {
   tiltDamp: 1.1,                    // 1/s, calms the spin in the air when no pedal is pressed
   tiltIref: 420,                    // kg·m²: a machine with more inertia tilts slower
   tiltOnBack: 0.55,                 // share of the tilt that still works when the body lies on the ground
+  hotPull: 0.5, hotUntil: 0.6,      // an overheated engine: share of its pull, and the heat below which it is well again
   idlePower: 700,                   // W, drain of the running engine
   regenTorque: 0.4,                 // an electric engine's braking when coasting, share of its full torque
   regenBrake: 0.75,                 // share of the braking that goes through an electric engine
@@ -94,14 +95,18 @@ const MATS = {
   ice:    { mu: 0.11, roll: 0.006, stick: 0.25, clog: 0,    solid: 0.06 },
   mud:    { mu: 0.6,  roll: 0.03,  stick: 0.1,  clog: 0.5,  solid: 0.4, soft: { depth: 0.2, n: 1.4, tan: 0.24, c: 2.2, tau: 0.03, plow: 0.72 } },
   sand:   { mu: 0.7,  roll: 0.02,  stick: 0,    clog: 0.9,  solid: 0.6, soft: { depth: 0.24, n: 1.2,  tan: 0.42, c: 0.3, tau: 0.075, plow: 0.95 } },
+  // hot ground (cooled lava): standing on it burns the wheels, see RULES.scorchS
+  lava:   { mu: 1.05, roll: 0.02,  stick: 0.6,  clog: 0,    solid: 0.5, burn: 1 },
   snow:   { mu: 0.45, roll: 0.02,  stick: 0.05, clog: 0.35, solid: 0.25, soft: { depth: 0.23, n: 1.3, tan: 0.27,  c: 1.5, tau: 0.04, plow: 0.6 } },
 };
 
 const STICKY = {
-  kPa: 54,          // pull of a clean sticky tread per contact area
+  kPa: 72,          // pull of a clean sticky tread per contact area
   reach: 0.05,      // m, closer than this it holds fully
   far: 0.3,         // m, and up to here it still pulls the wheel back, weaker with the distance
   calm: 5,          // 1/s, damps the swing of the machine while at least one sticky wheel holds
+  droop: 0.3, damp: 3, // the legs of a sticky machine: shorter travel down and a stiffer damper than others (factors), or the body swings away from the wall
+  noseEase: 0.3,    // share of the pull that is left while the front wheel is off the wall: full pull would turn the machine over it
   minHold: 0.12,    // share left when fully clogged
   washPerS: 3,      // a puddle cleans it at this rate
 };
@@ -125,6 +130,8 @@ const RULES = {
   grabCoin: 0.55, grabParcel: 0.6, grabCan: 0.6,
   canEnergy: 0.4,
   hornRange: 11,
+  scorchS: 1.5, scorchSpeed: 5.5, scorchCool: 0.6,   // s of standing on hot ground until the wheels burn, m/s from which only a tenth of it counts, 1/s of cooling beside it
+  hotGround: 0.5,             // heat of the air over hot ground, for the cargo and the turbo (a zone 'hot' has its own)
   countdownSettle: 0.7,       // s the cargo settles before the run starts
 };
 
@@ -172,6 +179,11 @@ const EVENT = {
   rocks: 9,                      // bodies of a rockfall
   rockEvery: 0.2, rockHigh: 7, rockSpread: 5,   // s between two, m over the road, m behind the front
   rockBehind: 12,                // m behind the front a rock is taken away and used again
+  // the avalanche: rolling lumps of snow, a wind before the front that pushes, faster downhill
+  lumps: 9, lumpEvery: 0.16, windFar: 14, windPush: 2.6,   // m before the front where its wind begins, m/s² at the front
+  slope: 5,                      // m/s more per 1 of slope
+  // the rising lava: m between its surface and the lowest wheel that already burns, s until the run is over
+  lavaNear: 0.05, lavaS: 0.5
 };
 
 const CURSOR_HIDE_MS = 2000;   // a mouse that lies still over the driving disappears (core/cursor.js)

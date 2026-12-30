@@ -19,7 +19,7 @@ const Sim = {
       torque: enginePart.torque * gearPart.torque * (1 + UPGRADES.engine * (up.engine || 0)), omegaMax: enginePart.omega * gearPart.omega,
       store: energyPart.store * (1 + UPGRADES.energy * (up.energy || 0)) * diff.energy, overheated: false,
       kinds: (o.cargo || []).concat(build.spare ? ['spare'] : []), cargoMass: 0, best: { air: 0 }, saved: null, quiet: !!o.quiet,
-      dark: false, hot: 0, cold: 0, burn: 0, inWater: 0, wetNow: false, splashed: 0, horn: false, lastLost: null, low: false,
+      dark: false, hot: 0, cold: 0, burn: 0, scorch: 0, inWater: 0, wetNow: false, splashed: 0, horn: false, lastLost: null, low: false,
       world: null, terrain: null, rng: null, bot: null, stuck: null, tip: 0, empty: 0, roofT: 0, flew: -99, short: -99,
       emit(name, data) { if (!run.quiet && run.t > 0) Events.emit(name, data); },
     };
@@ -33,7 +33,7 @@ const Sim = {
   _place(run, x, saved) {
     run.rng = Utils.rng(run.seed * 7919 + 13 + (run.mailbox + 1) * 104729);
     run.world = new World(run.terrain); run.world.gy = -PHYS.g * run.gravity;
-    run.bot = null; run.over = null; run.cause = null; run.tip = 0; run.empty = 0; run.roofT = 0; run.flew = -99; run.short = -99; run.burn = 0; run.drown = 0; run.heat = 0; run.overheated = false; run.lastLost = null;
+    run.bot = null; run.over = null; run.cause = null; run.tip = 0; run.empty = 0; run.roofT = 0; run.flew = -99; run.short = -99; run.burn = 0; run.scorch = 0; run.drown = 0; run.heat = 0; run.overheated = false; run.lastLost = null;
     Hazards.create(run);
     Vehicle.create(run, x);
     Cargo.create(run, run.kinds, saved);
@@ -71,9 +71,10 @@ const Sim = {
     if (run.energy < 0.2 && !run.low) { run.low = true; run.emit('energyLow', {}); } else if (run.energy > 0.3) run.low = false;
 
     // on its back or on its nose
-    const slope = Track.slopeAt(run.track, body.x, 0.6, body.y), up = body.c * Math.cos(slope) + body.s * Math.sin(slope);
+    const slope = Track.slopeAt(run.track, body.x, 0.6, body.y); let up = body.c * Math.cos(slope) + body.s * Math.sin(slope);
+    if (run.gearPart.stick) for (const w of car.wheels) if (w.contact) { up = body.c * w.ny - body.s * w.nx; break; }      // on a wall: against the wall, not against the road below
     const hangs = !car.wheels[0].contact || !car.wheels[1].contact, lies = car.touching || (car.grounded && !run.gearPart.stick);
-    if (up < RULES.tipUp && hangs && lies && Math.hypot(body.vx, body.vy) < 1.6) run.tip += dt; else run.tip = Math.max(0, run.tip - dt * 2);
+    if (up < RULES.tipUp && hangs && lies && (Math.hypot(body.vx, body.vy) < 1.6 || car.touching && !car.wheels[0].contact && !car.wheels[1].contact)) run.tip += dt * (Math.hypot(body.vx, body.vy) < 1.6 ? 1 : 0.75); else run.tip = Math.max(0, run.tip - dt * 2);
     if (run.tip > RULES.tipS) return Sim.fail(run, body.a - car.turned > 0 ? 'tipBack' : 'tipFront');
 
     // the cargo (while the machine lies on its back that is the cause, not the load that fell out)

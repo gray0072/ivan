@@ -104,8 +104,10 @@ Measured by the bot (`tools/balance.js`), not guessed. **Pass share** = the shar
 - Delivery 1: at least 90 %. It falls through the game to 10–25 % at the end; inside a region it goes up and down (a rest after an event), region averages only fall.
 - A new thing comes alone first, in a safe place, before it is mixed with others.
 - Every delivery: at least two clearly different shapes pass; a passing shape still passes with one setting moved by one step (no pixel hunting), at least for most settings.
-- The default "all in the middle" machine passes region 1 and is not enough later.
-- No shape passes more than 70 % of all deliveries; every engine, gear and energy is the best somewhere.
+- The default "all in the middle" machine passes deliveries 1 and 2 easily. From delivery 3 on each delivery asks for a shape, clearly but kindly: the default one may get stuck at one place, and one or two clear steps (longer, higher, bigger wheels) solve it. Delivery 1 about 99 %, delivery 2 about 90 %, then slowly down, none of region 1 under about 65 %. What a beginner needs with the default machine and with the right one is measured by `tools/child-check.js`.
+- Region averages: forest about 65 %, canyon 50 %, snow 40 %, volcano 30 %, summit 20 %; each region begins easier than the one before it ended; the last delivery 10–15 %, none under 10 %.
+- A hard road is hard because of the machine, not because of luck: its best machines pass with other hands too (at least 80 % of the repeats).
+- No shape passes more than 70 % of all 30 deliveries; every engine, gear, energy and gadget is the best somewhere.
 
 ## Controls
 

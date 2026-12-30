@@ -15,7 +15,7 @@ Read this before changing `sim/`, `constants.js`, `data/parts.js`, `data/cargo.j
 
 ## The feel
 
-As built, the usual machine with two crates (`tools/feel.js`): 0 to 5 m/s in 1.0 s, to 8 m/s in 1.7 s, top speed 12.2 m/s; 11.4 m/s on a slope of 12°, 10.3 m/s on 20°. It stops from full speed in 11 m with a nose dive of 5°. Dropped from 1.5 m the springs go in by 24 cm, bounce back by 6 cm and are calm after 0.7 s: one swing, no jelly, no brick. In the air a pedal turns the machine by 45° in half a second, up to 4.2 rad/s, and with no pedal the spin calms down; a ramp of 1.4 m at full speed gives 0.65 s of flight, the hills of region 1 up to 0.9 s. Forgiving at low speed, risky at high speed: a driver who only holds the gas wins delivery 1, tips over on the endless road after 263 m with the usual machine and after 800 m with a long low one. A run on its back ends after 0.75 s, a new one is ready in about 6 ms.
+As built, the usual machine with two crates (`tools/feel.js`): 0 to 5 m/s in 1.0 s, to 8 m/s in 1.7 s, top speed 12.2 m/s; 11.4 m/s on a slope of 12°, 10.3 m/s on 20°. It stops from full speed in 11 m with a nose dive of 5°. Dropped from 1.5 m the springs go in by 24 cm, bounce back by 6 cm and are calm after 0.7 s: one swing, no jelly, no brick. In the air a pedal turns the machine by 45° in half a second, up to 4.2 rad/s, and with no pedal the spin calms down; a ramp of 1.4 m at full speed gives 0.65 s of flight, the hills of region 1 up to 0.9 s. Forgiving at low speed, risky at high speed: a driver who only holds the gas wins delivery 1, tips over on the endless road after 263 m with the usual machine and after 800 m with a long low one. A run on its back ends after 0.75 s, also when it slides on its roof (after 1 s), a new one is ready in about 6 ms.
 
 What makes it so: springs of 1.75 Hz with a damping of 0.42; the reaction of the engine lifts the nose; the pull rises within 0.14 s and eases off while the nose jumps up, the brake while it dives; the centre of mass lies 26 cm higher than the parts say (`MASS.lift`), because with the true one nothing ever tipped over. These figures were tuned by numbers and by the film strip, not yet by a person with a pedal under the finger.
 
@@ -24,14 +24,16 @@ What makes it so: springs of 1.75 Hz with a damping of 0.42; the reaction of the
 No rule says "this shape is good here". What decides:
 
 - **Steep hill:** the centre of mass against the wheelbase. Short, tall, engine behind → over backwards from about 30°. Pull at the road is torque / radius: small wheels climb, big wheels are fast.
-- **Sharp tops in a row** (`crests` with a small gap, about 2.6 m long and 0.7–0.8 m high): a low belly lies on two tops and its wheels hang. A single sharp top does not stop anybody at speed; do not build a delivery on it.
+- **Sharp tops in a row** (`crests` with a small gap, about 2.6 m long and 0.7–0.8 m high): a low belly lies on two tops and its wheels hang. One **sharp roof** of 2.8 m by 1.15 m holds just the usual shape by its belly: any one step (longer, higher, shorter, other wheels) is over it, and so is a run-up. That makes it the kindest first question about the shape (delivery 3).
+- **Stone steps** (two climbs of 3 m at 40–42° with a landing of 2.2 m between): a short machine stands on its tail, a long one leans on both steps. A driver with full gas needs 4 to 6 tries with the usual length and one with a longer one (deliveries 4 and 9).
 - **Soft ground:** the pressure (weight on the wheel / contact area) gives the depth, the depth gives the resistance, the area gives the grip. A wheel needs time to sink, so speed helps, most of all on sand; a spinning wheel digs.
-- **Sticky wheels** pull themselves to the surface with a force per contact area: a light machine drives on the ceiling, a heavy one falls off. Sand clogs, puddles wash. They have a low gear (pull × 1.6), else nobody would get up a wall. A foot or a lip of a wall needs a radius of about 2 m.
+- **Sticky wheels** pull themselves to the surface with a force per contact area: a light machine drives on the ceiling, a heavy one falls off. Sand clogs, puddles wash. They have a low gear (pull × 1.6), else nobody would get up a wall. A foot or a lip of a wall needs a radius of about 2 m; a high wall gets more (`Track`, about half of its height, up to 3.6 m), so long and short ones climb it. Their legs travel down only 0.3 of the way of others and are damped three times as much (`STICKY.droop`, `damp`), or the body swings away from the wall; while the front wheel is off, the pull eases (`noseEase`). On a wall "tipped over" is judged against the wall.
 - **Bridges** break by the measured load (`limitKg`, averaged over 0.18 s). The planks of a falling one drop faster behind a heavier machine. A rope bridge swings: a fast heavy machine loads it with twice its weight.
 - **Low tunnels:** the height of a machine is its clearance plus about 1 m: 1.21, 1.34, 1.49, 1.71, 1.99 m for the five steps. The springs give another 7 cm, so a machine scrapes through a little less.
 - **Openings to fly over** (`air`): with a kicker of 7 m by 1 m the usual machine (12.2 m/s) flies 9 m, tracks and diesel (7 to 8 m/s) about 6.5 m, big wheels more than 10 m.
 - **Rows of humps** stop low machines (`crests` 2.6 m long, 0.8 m high), **rows of steep dips** long ones (5 m long, 1.35 m deep). A fixed boulder of 0.3 m stops a low belly, from 0.34 m on also small wheels.
-- **Walls:** sticky wheels need a light, low machine and small wheels: pull at the road is torque / radius, and a tall one falls over backwards where the wall begins.
+- **Walls:** sticky wheels climb with every shape that is not very tall (at delivery 13 the clearance steps 0 to 2 pass, 3 and 4 fall over backwards where the wall begins). The way over it takes half the time of the mine.
+- **The turbo** has the highest top speed and the weakest start. It heats by the work it does (`heat` × share of the pull) and cools by the air: a long steep climb overheats it (then half the pull, `DRIVE.hotPull`, until the heat is down to 60 %), a fast road keeps it cool. It drinks the small tank empty on a long road. So its places are the roads where something chases (15) and the long jumps.
 
 ## Two ways on one road
 
@@ -41,42 +43,37 @@ No rule says "this shape is good here". What decides:
 
 A loose **net** over the bed (`RULES.netPull`, `netDamp`, by difficulty): without it every piece flies out on the first real jump. One knock costs at most 35 % of a piece. The **cow** is a cushion, not a wall: it throws the machine back softly and leaves after 1.4 s of pushing or at the horn. `Sim` fails a run when a pedal is pressed for 3 s without 45 cm of movement, and names the cause.
 
-## Region 1, measured
+## Regions 1 to 3, measured
 
-`tools/balance.js`, 120 machines from the parts open at each delivery, the bot, Medium:
+`tools/balance.js`, 90 machines from the parts open at each delivery, the bot, Medium. "Usual" is the machine with everything in the middle, petrol and plain wheels. The last three columns are `balance.js --choice --m 24`: the same machines with every gear, every engine and every shape (length and height) in turn, so chance does not hide the choice. A number after a name is its pass share; "+n" is the lead over the second, for shapes "span" is the distance from the best to the worst.
 
-| Delivery | Pass | One step off | Clean cargo | In time | Fails by |
-|---|---|---|---|---|---|
-| 1 The first letter | 99 % | 100 % | 92 % | 80 % | tipping |
-| 2 Melons for the fair | 92 % | 94 % | 20 % | 74 % | tipping, cargo |
-| 3 The hump road | 83 % | 94 % | 66 % | 91 % | tipping, belly |
-| 4 Granny's hill | 84 % | 100 % | 92 % | 80 % | over backwards |
-| 5 The old bridge | 83 % | 91 % | 75 % | 68 % | the bridge, cargo |
-
-"One step off", "clean" and "in time" are shares of the machines that passed. The usual machine passes all five. Long and high passes all of region 1 with nearly every build; the tunnels, weight limits and steep dips of the next two answer it.
-
-## Regions 2 and 3, measured
-
-`tools/balance.js`, 90 machines from the parts open at each delivery, the bot, Medium. "Usual" is the machine with everything in the middle, petrol and plain wheels.
-
-| Delivery | Pass | Usual | One step off | Decides | Best parts | What the player learns |
+| Delivery | Pass | Usual | What decides | Gear | Engine | Shape and wheels |
 |---|---|---|---|---|---|---|
-| 6 Boots for everybody | 77 % | yes | 98 % | mud: pressure and speed; boards for 690 kg | tracks, petrol | do not stop in mud; a light machine takes the boards |
-| 7 Under the roots | 42 % | no: jump | 93 % | tunnels of 1.88 m and 1.4 m, or an opening of 9.4 m to fly over | plain, petrol | one step lower, or bigger and faster wheels: the middle is wrong here |
-| 8 Swinging bridges | 76 % | yes | 94 % | weight and speed on rope bridges (1250, 1250, 1200 kg), boards for 560 kg | electric with the light battery | slowly, and what does not weigh is worth much |
-| 9 The flock moves house | 56 % | yes | 76 % | room and walls of the bed, logs, trenches, a row of humps | electric, tracks | a deep, long bed; ground clearance |
-| 10 Race with SkyDrop | 51 % | yes | 78 % | time; two ways again, humps | plain, petrol | when it pays to be fast; he stops, you do not |
-| 11 Water for the miners | 47 % | yes | 85 % | boulders, a tunnel of 1.42 m, water that spills | fast, petrol | a soft foot; wheels against boulders, height against the tunnel |
-| 12 The long sand | 53 % | yes | 93 % | sand, steep dips against long machines | tracks, electric | speed before the sand, never stop in it |
-| 13 Up the wall | 47 % | yes | 72 % | walls of 4 m and 5.5 m or the mine below (sand, dips, a boulder, 31 degrees) | plain, diesel, petrol; sticky goes up, low ones best | sticky wheels want a low machine; the wall is not the only way |
-| 14 Canyon jump | 49 % | no: cargo | 83 % | landings of a cake; fast big wheels fly over all three canyons | electric, sticky | land softly, or be so fast that you do not land inside |
-| 15 Rockfall | 38 % | no: energy | 83 % | the front, weight, energy for 400 m | quick battery, fast | carry enough energy and do not stand |
+| 1 The first letter | 99 % | yes | nothing yet | - | - | all pass (short high 83) |
+| 2 Melons for the fair | 97 % | yes | gentle driving: 33 % arrive with clean cargo | - | - | middle and long 100, span 17; middle wheels +13 |
+| 3 The hump road | 82 % | hangs on its belly | one sharp roof for the usual shape, rows of humps against low ones | - | - | span 58: worst short high 42, middle low 75 |
+| 4 Granny's hill | 74 % | yes, a full-gas driver needs a second try | stone steps against short and tall ones | - | petrol +8 | span 100: middle low, long middle 100; short high 0, middle high 8 |
+| 5 The old bridge | 71 % | yes | speed | - | petrol 96, **+54** | big wheels 96, **+33**; the shape matters little (span 25) |
+| 6 Boots for everybody | 77 % | yes | mud | plain and tracks 79: equal, plain faster | petrol +4 | big wheels +13; span 58 |
+| 7 Under the roots | 42 % | no: flies too short | a low tunnel or a long jump | plain +8 | petrol +13 | span 83: low 83 to 92, the middle 25, high 8 |
+| 8 Swinging bridges | 76 % | yes | weight | plain +4 | electric +8 | span 33: only short high is wrong |
+| 9 The flock moves house | 59 % | at the edge | stone steps, a sharp roof, a deep bed | tracks +4 | all equal | span 75: long 75, short high 0 |
+| 10 Race with SkyDrop | 49 % | yes, a full-gas driver not | time | plain 75, **+63** | petrol +17 | big wheels +29; span 42: high ones lose |
+| 11 Water for the miners | 51 % | yes | boulders, a tunnel, water that spills | plain 42, fast 38 | equal | big wheels 83, **+38**; span 83: low 83 to 92, high 8 |
+| 12 The long sand | 46 % | yes | sand | tracks +8, fast 13 | electric +4 | big wheels +33; span 42 |
+| 13 Up the wall | 39 % | yes, 1.7 times slower | the wall or the mine | **sticky 71, +38** (in the sample 93, the next 46) | turbo +4 | span 25: high ones fall off |
+| 14 Canyon jump | 60 % | at the edge | soft landings, or so fast that one flies over | sticky +8, tracks 71 | electric 92, +17 | long middle +8, high ones good |
+| 15 Rockfall | 47 % | yes | the front is fast, the road long | fast +4, tracks 13 | **turbo 67, +17** | span 33 |
 
-Means: valley 87 %, forest 60 %, canyon 47 %. By shape over all 15: middle and low 83 %, long and middle 80 %, long and low 72 %, long and high 65 %, short and high 30 %. Missed goals: "no shape over 75 %" for the first two, and the turbo is nowhere the best engine (26 %, 30 %, 22 % in its three deliveries: it has no pull after a stop). Region 1 lets nearly every shape pass, so the first two would have to fall under 65 % in the other ten, close to the mean of all shapes (54 %).
+Where the choice matters less than 10 points: 1 and 2 (they teach the pedals and the cargo, not a choice), the gear at 6, 8, 9, 11 and the engine at 6, 9, 11, 12 (there the shape or the wheels decide, by 20 points or more), the shape at 5, 13 and 15 (there the engine or the gear decides). No delivery is indifferent to everything from 3 on.
+
+Deliveries 3 to 5 and 9 ask for a shape: a beginner's hand (`tools/child-check.js`, full gas at first) with the usual machine against one with one step more length needs, in the median, 2 : 2 tries at 3 (at the worst 5 : 3; the hand jumps over the roof), 2 : 1 at 4, 4 : 1 at 9, 10 : 2 at 10, 4 : 1 at 14 and at 15 (Easy).
+
+Means: valley 85 %, forest 61 %, canyon 49 %.
 
 ## Events
 
-The race and the rockfall have `keep`: a rival or a front that is farther behind than this many metres closes up. So a fast machine still sees it in the mirror, and a slow one meets the plain speed. SkyDrop flies at 11 m/s, faster than most, and stands three times for six seconds to pick up what he lost: the lead changes up to seven times. The rockfall rumbles 1.2 s, then a few bodies fall along its front again and again (`run.rocks`). Before that single rocks fall 26 m ahead of the machine (`rockdrop`); a loose rock is slippery and falls to pieces after 1.2 s of pushing (`EVENT.crumble`), else three of them pile up before the wheels on every hill.
+The race and the rockfall have `keep`: a rival or a front that is farther behind than this many metres closes up. So a fast machine still sees it in the mirror, and a slow one meets the plain speed. SkyDrop flies at 11.3 m/s, faster than most, and stands three times for six seconds to pick up what he lost: the lead changes up to seven times. The rockfall rumbles 1.2 s, then a few bodies fall along its front again and again (`run.rocks`). Before that single rocks fall 26 m ahead of the machine (`rockdrop`); a loose rock is slippery and falls to pieces after 1.2 s of pushing (`EVENT.crumble`), else three of them pile up before the wheels on every hill.
 
 ## Tools
 

@@ -33,7 +33,7 @@ const Vehicle = {
       q.gearK = gear.roadR ? (g.rF + g.rR) / 2 / w.r : 1;
       q.share = part; q.load = mass * PHYS.g;
       joints.push(W.joint(new WheelJoint(body, q, w.x - g.com.x, w.y - g.com.y, {
-        k: mass * om * om, d: 2 * DRIVE.suspZeta * suspK * mass * om, preload: mass * PHYS.g, up: travel, down: travel * DRIVE.droop })));
+        k: mass * om * om, d: 2 * DRIVE.suspZeta * suspK * mass * om * (gear.stick ? STICKY.damp : 1), preload: mass * PHYS.g, up: travel, down: travel * DRIVE.droop * (gear.stick ? STICKY.droop : 1) })));
       q.drag = W.joint(new DragJoint(q));
     });
     if (gear.roadR) {
@@ -50,7 +50,7 @@ const Vehicle = {
     const e = run.enginePart, car = run.car;
     let k = Utils.curve(e.curve, omega / run.omegaMax);
     if (e.low) k *= e.low + (1 - e.low) * car.spool;
-    if (run.overheated) k *= 0.35;
+    if (run.overheated) k *= DRIVE.hotPull;
     return k;
   },
 
@@ -73,7 +73,9 @@ const Vehicle = {
     // the brake eases off while the nose dives, so that a short machine does not roll over it at once
     const dive = Utils.clamp(1 + (body.w * Math.sign(v) + 0.5) * 0.9, 0.3, 1);
     // and the pull eases off a little while the nose jumps up
-    const rear = Utils.clamp(1 - (body.w - 0.9) * 0.45, 0.5, 1);
+    let rear = Utils.clamp(1 - (body.w - 0.9) * 0.45, 0.5, 1);
+    // sticky wheels on a wall: the pull waits until the nose holds again
+    if (run.gearPart.stick && !wheels[0].contact && wheels[1].contact && wheels[1].ny < 0.75) rear *= STICKY.noseEase;
     car.push = gas > 0 && brake === 0 ? Math.min(gas, (car.push || 0) + dt / DRIVE.throttleRise) : 0;
     const T0 = run.torque; let power = 0, pulled = 0;
     for (let i = 0; i < wheels.length; i++) {
@@ -104,15 +106,15 @@ const Vehicle = {
       if (power > 0 && car.throttle > 0) use = power / e.eff + (e.fuel ? DRIVE.idlePower : DRIVE.idlePower * 0.4);
       else if (e.fuel) use = DRIVE.idlePower * 0.5;
       else if (power < 0 && e.regen && car.throttle === 0) use = power * Math.min(0.95, e.regen * (run.energyPart.regen || 1) ** 0.5) * (brake > 0 ? DRIVE.regenBrake : 1);
-      if (run.energyPart.solar && !run.dark) use -= run.energyPart.solar;
+      if (run.energyPart.solar && !run.dark && run.track.weather !== 'night') use -= run.energyPart.solar;
       if (run.energy > 0 || use < 0) run.energy = Utils.clamp(run.energy - use * dt / (run.store * (run.cold && run.energyPart.cold ? 1 - (1 - run.energyPart.cold) * run.cold : 1)), 0, 1);
       // heat: only a turbo makes its own
       let heat = -(e.cool || 0.08) * (0.5 + Math.min(1, Math.abs(v) / 12));
-      if (e.heat && car.throttle > 0) heat += e.heat * (0.4 + 0.6 * car.spool) * 1.7;
+      if (e.heat && car.throttle > 0) heat += e.heat * car.pull;                // by the work it does: a long climb heats it, a fast flat road cools it
       if (run.hot) heat += 0.05 * run.hot * (e.heat ? 1.6 : 1);
       run.heat = Utils.clamp(run.heat + heat * dt, 0, 1);
       if (run.heat >= 1 && !run.overheated) { run.overheated = true; run.emit('overheat', {}); }
-      if (run.overheated && run.heat < 0.55) run.overheated = false;
+      if (run.overheated && run.heat < DRIVE.hotUntil) run.overheated = false;
     }
 
     // the tilt in the air

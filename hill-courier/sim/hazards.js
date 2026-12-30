@@ -15,7 +15,8 @@ const Hazards = {
     run.rocks = [];
     if (T.event && (!run.event || run.event.state !== 'won')) {
       run.event = Object.assign({ state: 'wait', x: 0, y: 0, t: 0, warn: 0 }, T.event);
-      if (T.event.type === 'rockfall') Hazards.pile(run);
+      if (T.event.type === 'rockfall' || T.event.type === 'avalanche') Hazards.pile(run);
+      if (T.event.type === 'lava') run.event.y = Track.heightAt(T, T.startX) - (T.event.deep || 8);
       if (T.event.type === 'race') { run.event.x = T.event.from || T.startX; run.event.y = Track.heightAt(T, run.event.x) + EVENT.flyHigh; }
     }
   },
@@ -53,12 +54,12 @@ const Hazards = {
     const dx = def.x1 - def.x0, dy = def.y1 - def.y0, n = def.planks, W = run.world, th = BRIDGE.thick, off = th / 2;
     const at = (q) => [def.x0 + dx * q, def.y0 + dy * q - off - def.sag * 4 * q * (1 - q)];
     const rigid = def.type === 'falling' || !!def.soft;      // lying boards do not swing
-    const br = { type: def.type, planks: [], joints: [], broken: false, load: 0, over: 0, cracked: 0, def, limitKg: def.limitKg, len: 0, thick: th, front: null, wait: 0 };
+    const br = { type: def.type, ice: !!def.ice, planks: [], joints: [], broken: false, load: 0, over: 0, cracked: 0, def, limitKg: def.limitKg, len: 0, thick: th, front: null, wait: 0 };
     for (let i = 0; i < n; i++) {
       const p = at(i / n), q = at((i + 1) / n), len = Math.hypot(q[0] - p[0], q[1] - p[1]), m = BRIDGE.massPerM * len;
       const b = new Body({ x: (p[0] + q[0]) / 2, y: (p[1] + q[1]) / 2, a: Math.atan2(q[1] - p[1], q[0] - p[0]), m, I: m * (len * len + th * th) / 12,
         fixed: rigid, cat: CAT.plank, mask: CAT.car | CAT.wheel | CAT.cargo | CAT.lost | CAT.thing, linDamp: 0.15, angDamp: 0.3 });
-      b.kind = 'plank'; b.mat = 'wood'; b.i = i; b.data = index; b.len = len;
+      b.kind = 'plank'; b.mat = def.ice ? 'ice' : 'wood'; b.i = i; b.data = index; b.len = len;
       b.poly(Cargo.box(len + 0.02, th), 0.8, 0); b.frozen = !rigid;
       W.add(b); br.planks.push(b);
       if (!rigid) {
@@ -84,7 +85,7 @@ const Hazards = {
 
   before(run) {
     const body = run.car.body, x = body.x, dt = PHYS.dt;
-    run.dark = false; run.hot = 0; run.cold = 0; run.inWater = 0;
+    run.dark = false; run.hot = run.scorch > 0 ? RULES.hotGround : 0; run.cold = 0; run.inWater = 0;
     for (const z of run.track.zones) {
       if (x < z.x0 - 6 || x > z.x1 + 6) continue;
       const inside = x >= z.x0 && x <= z.x1 && body.y >= z.y0 && body.y <= z.y1;
@@ -95,7 +96,7 @@ const Hazards = {
         body.pull(f, 0, body.x, body.y + run.geometry.height * 0.25);
         for (const c of run.cargo) if (!c.lost) c.fx += z.value * c.volume * 0.7;
       } else if (z.type === 'dark') run.dark = true;
-      else if (z.type === 'hot') run.hot = z.value;
+      else if (z.type === 'hot') run.hot = Math.max(run.hot, z.value);
       else if (z.type === 'cold') run.cold = z.value;
       else if (z.type === 'lava') { run.burn = (run.burn || 0) + dt; if (run.burn > 0.7) Sim.fail(run, 'burn'); }
       else if (z.type === 'pit') Sim.fail(run, run.bridges.some((b) => b.def.x0 < z.x1 && b.def.x1 > z.x0) ? 'bridge' : 'fell');
@@ -144,6 +145,14 @@ const Hazards = {
     run.drown = run.inWater ? (run.drown || 0) + dt : 0;
     if (run.drown > WATER.drownS) Sim.fail(run, 'drown');
     if (run.splashed) run.splashed = Math.max(0, run.splashed - dt);
+
+    // hot ground burns wheels that stand on it: run.scorch 0..1
+    let burns = 0; for (const w of car.wheels) if (w.contact && MATS[w.contact].burn) burns = MATS[w.contact].burn;
+    if (burns) {
+      const was = run.scorch; run.scorch += dt * burns / RULES.scorchS * Math.max(0.1, 1 - Math.abs(car.speed) / RULES.scorchSpeed);
+      if (was < 0.35 && run.scorch >= 0.35) run.emit('sizzle', { x });
+      if (run.scorch >= 1) Sim.fail(run, 'burn');
+    } else run.scorch = Math.max(0, run.scorch - dt * RULES.scorchCool);
 
     // the load on bridges
     const cs = world.contacts;
@@ -254,7 +263,8 @@ const Hazards = {
       }
       if (g.side !== 0) continue;
       const dx = b.x - g.x, dy = b.y - g.y;
-      if (Math.hypot(dx, dy) < g.r) { if (S[i] && dy > 0 && dx < 0) { S[i] = false; S[i + 1] = true; } else if (!S[i] && dy > 0 && dx > 0) { S[i] = true; S[i + 1] = false; } }
+      // in the upper half both are solid (the wheels are on both), below it the one on whose side the machine came down
+      if (Math.hypot(dx, dy) < g.r) { if (dy > 0) S[i] = S[i + 1] = true; else if (S[i] && S[i + 1]) { S[i] = dx > 0; S[i + 1] = !S[i]; } }
       else if (Math.abs(dx) > g.r + 2) { S[i] = dx < 0; S[i + 1] = !S[i]; }
     }
   },
@@ -266,6 +276,7 @@ const Hazards = {
   start(run) {
     const e = run.event, x = run.car.body.x;
     e.state = 'on'; e.t = 0; e.warn = e.warn || 0; e.x = x - (e.gap === undefined ? 20 : e.gap);
+    if (e.type === 'lava') e.y = Math.min(...run.car.wheels.map((w) => w.y - w.r)) - (e.deep || 8);
     e.left = (e.stops || []).filter((q) => q[0] > e.x + 2).map((q) => q.slice()); e.doing = 'fly';
     run.emit('eventStart', { type: e.type });
   },
@@ -280,6 +291,8 @@ const Hazards = {
     let v = (e.speed + (e.grow || 0) * e.t) * run.diff.event;
     if (e.keep && x - e.x > e.keep) v += (x - e.x - e.keep) * EVENT.pull;      // never out of sight behind a fast one
     if (e.legs) for (const [from, speed] of e.legs) if (e.x >= from) v = speed * run.diff.event;
+    if (e.type === 'lava') { Hazards.lava(run, e); return; }
+    if (e.type === 'avalanche') v += Math.max(-1.5, -Math.tan(Track.slopeAt(run.track, e.x, 2)) * EVENT.slope) * run.diff.event;
     if (e.type === 'race') {
       const stop = e.left[0], road = Track.heightAt(run.track, e.x);
       e.doing = stop && e.x >= stop[0] ? 'pick' : 'fly';
@@ -288,21 +301,39 @@ const Hazards = {
       e.v = Utils.toward(e.v || 0, v, dt * EVENT.rivalAcc); e.x += e.v * dt;
       if (e.x > (e.to || run.track.finishX)) { e.state = 'lost'; run.emit('eventEnd', { type: e.type, won: false }); if (e.must) { Sim.fail(run, 'event'); return; } }
     } else {
-      e.x += v * dt;
+      e.x += v * dt; e.v = v;
+      if (e.type === 'avalanche') {                      // the wind before it pushes the machine on, more the nearer it is
+        const near = Utils.clamp(1 - (x - e.x) / EVENT.windFar, 0, 1) * EVENT.windPush;
+        if (near > 0) { run.car.body.fx += near * run.car.body.m; for (const c of run.cargo) if (!c.lost) c.fx += near * c.m * 0.8; }
+      }
       if (e.x > x) { e.state = 'lost'; run.emit('eventEnd', { type: e.type, won: false }); Sim.fail(run, run.energy <= 0 ? 'energy' : 'event'); return; }
     }
     if (x > (e.to || run.track.finishX) - 0.1) { e.state = 'won'; run.emit('eventEnd', { type: e.type, won: true }); }
   },
 
-  // the falling rocks of a rockfall: a few bodies used again and again. They come down along the front, roll after the machine
+  // lava that rises: event.y is its surface everywhere, event.x a figure for the HUD (as far behind as it is below, three times).
+  // def: { type: 'lava', from, deep: m below the start of the road at first, warn, speed: m/s upwards, grow, keep: m it is below the machine at most, to }
+  lava(run, e) {
+    const b = run.car.body, dt = PHYS.dt; let low = Infinity;
+    for (const w of run.car.wheels) low = Math.min(low, w.y - w.r);
+    let v = (e.speed + (e.grow || 0) * e.t) * run.diff.event;
+    if (e.keep && low - e.y > e.keep) v += (low - e.y - e.keep) * EVENT.pull;
+    e.v = v; e.y += v * dt; e.x = b.x - Math.max(0, low - e.y) * 3;
+    e.over = low < e.y + EVENT.lavaNear ? (e.over || 0) + dt : 0;
+    if (e.over > 0) run.hot = 1;
+    if (e.over > EVENT.lavaS) { e.state = 'lost'; run.emit('eventEnd', { type: e.type, won: false }); Sim.fail(run, run.energy <= 0 ? 'energy' : 'event'); return; }
+    if (b.x > (e.to || run.track.finishX) - 0.1) { e.state = 'won'; run.emit('eventEnd', { type: e.type, won: true }); }
+  },
+
+  // the falling rocks of a rockfall, the lumps of an avalanche: a few bodies used again and again. They come down along the front, roll after the machine
   // and hit it, so the front is something one sees and feels, not a line
   pile(run) {
-    const e = run.event;
-    for (let i = 0; i < (e.rocks || EVENT.rocks); i++) {
-      const r = 0.22 + 0.34 * Utils.hash(i, 11), m = 900 * r * r + 5;
+    const e = run.event, snow = e.type === 'avalanche';
+    for (let i = 0; i < (e.rocks || (snow ? EVENT.lumps : EVENT.rocks)); i++) {
+      const r = (snow ? 0.3 : 0.22) + (snow ? 0.4 : 0.34) * Utils.hash(i, 11), m = (snow ? 110 : 900) * r * r + 5;
       const b = new Body({ x: -9999, y: 0, m, I: 0.45 * m * r * r, cat: CAT.thing, mask: CAT.road | CAT.car | CAT.wheel | CAT.cargo, angDamp: 0.3 });
-      b.kind = 'boulder'; b.mat = 'rock'; b.slick = true; b.r = r; b.live = false; b.frozen = true; b.i = i;
-      b.poly(Array.from({ length: 7 }, (_, k) => { const a = k * Math.PI * 2 / 7, q = r * (0.85 + 0.15 * Utils.hash(k, i)); return [q * Math.cos(a), q * Math.sin(a)]; }), 0.7, 0.15);
+      b.kind = snow ? 'lump' : 'boulder'; b.mat = snow ? 'snow' : 'rock'; b.slick = true; b.r = r; b.live = false; b.frozen = true; b.i = i;
+      b.poly(Array.from({ length: 7 }, (_, k) => { const a = k * Math.PI * 2 / 7, q = r * (0.85 + 0.15 * Utils.hash(k, i)); return [q * Math.cos(a), q * Math.sin(a)]; }), 0.7, snow ? 0 : 0.15);
       run.rocks.push(run.world.add(b));
     }
     run.nextRock = 0;
@@ -313,12 +344,13 @@ const Hazards = {
     if (e.state !== 'on' || run.over && run.cause !== 'event' || x - e.x > 34) return;
     run.nextRock -= PHYS.dt;
     if (run.nextRock > 0) return;
-    run.nextRock = EVENT.rockEvery * (0.6 + 0.8 * run.rng());
+    const snow = e.type === 'avalanche';
+    run.nextRock = (snow ? EVENT.lumpEvery : EVENT.rockEvery) * (0.6 + 0.8 * run.rng());
     const b = run.rocks.find((q) => !q.live);
     if (!b) return;
     const at = e.x - run.rng() * EVENT.rockSpread + (e.warn > 0 ? 0 : 1);
-    b.live = true; b.frozen = false; b.x = b.px = at; b.y = b.py = Track.heightAt(run.track, Math.max(-12, at), 1e6) + EVENT.rockHigh * (0.8 + 0.4 * run.rng()); b.a = b.pa = run.rng() * 6;
-    b.vx = e.speed * 0.75; b.vy = -4; b.w = -b.vx / b.r * 0.5; b.update();
-    run.emit('rock', { x: b.x, y: b.y, r: b.r });
+    b.live = true; b.frozen = false; b.x = b.px = at; b.y = b.py = Track.heightAt(run.track, Math.max(-12, at), 1e6) + (snow ? 1.4 : EVENT.rockHigh) * (0.8 + 0.4 * run.rng()); b.a = b.pa = run.rng() * 6;
+    b.vx = snow ? (e.v || e.speed) * 1.1 : e.speed * 0.75; b.vy = snow ? 1 : -4; b.w = -b.vx / b.r * 0.5; b.update();
+    if (!snow) run.emit('rock', { x: b.x, y: b.y, r: b.r });
   },
 };

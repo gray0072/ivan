@@ -14,28 +14,28 @@ TRACKS.canyon = {
     { id: 'canyon-11', n: 11, region: 'canyon', name: 'Water for the miners', cargo: ['aquarium'], par: 50, event: null, opens: [], weather: 'hot', letter: 'canyon-11', mat: 'dirt',
       ledge: { h: 7, parcel: 'canyon-11-cliff' },
       pieces: [
-        ['flat', 16], ['coins', 5, 12, 0.8], ['hill', 26, 1.8], ['flat', 9], ['on', 'rock'], ['boulder', 0.18], ['flat', 10], ['boulder', 0.22], ['flat', 9], ['on', 'dirt'],
-        ['up', 16, 2.4], ['flat', 8], ['on', 'rock'], ['boulder', 0.23], ['flat', 7], ['boulder', 0.3], ['flat', 9], ['on', 'dirt'], ['hill', 24, 2], ['flat', 6], ['mailbox'], ['flat', 7],
-        ['sign', 'low'], ['flat', 18], ['ramp', 7, 1, 0], ['fork', { clear: 1.42 }, [['flat', 18]], [['air', 6.2, -0.5], ['on', 'rock'], ['flat', 12], ['boulder', 0.2], ['flat', 13]]], ['flat', 9],
-        ['on', 'dirt'], ['fall', 3, 17], ['flat', 9], ['on', 'rock'], ['boulder', 0.22], ['flat', 12], ['boulder', 0.42, true], ['flat', 14], ['boulder', 0.2], ['flat', 9], ['on', 'dirt'], ['up', 18, 2.4], ['flat', 14],
+        ['flat', 16], ['coins', 5, 12, 0.8], ['hill', 26, 1.8], ['flat', 9], ['on', 'rock'], ['boulder', 0.16], ['flat', 10], ['boulder', 0.19], ['flat', 9], ['on', 'dirt'],
+        ['up', 16, 2.4], ['flat', 8], ['on', 'rock'], ['boulder', 0.21], ['flat', 7], ['boulder', 0.3], ['flat', 9], ['on', 'dirt'], ['coins', 5, 20, 0.8], ['hill', 24, 2], ['flat', 6], ['mailbox'], ['flat', 7],
+        ['sign', 'low'], ['flat', 18], ['ramp', 7, 1, 0], ['fork', { clear: 1.42 }, [['flat', 18]], [['air', 5.8, -0.5], ['on', 'rock'], ['flat', 12], ['boulder', 0.2], ['flat', 13]]], ['flat', 9],
+        ['on', 'dirt'], ['coins', 5, 14, 0.8], ['fall', 3, 17], ['flat', 9], ['on', 'rock'], ['boulder', 0.2], ['flat', 12], ['boulder', 0.32, true], ['flat', 14], ['boulder', 0.2], ['flat', 9], ['on', 'dirt'], ['up', 18, 2.4], ['flat', 14],
       ] },
 
     // deep sand: who comes with speed or on wide gear is through, who stops digs himself in
     { id: 'canyon-12', n: 12, region: 'canyon', name: 'The long sand', cargo: ['melon', 'melon', 'melon'], par: 48, event: null, opens: ['turbo'], weather: 'hot', letter: 'canyon-12', mat: 'dirt',
       pieces: [
-        ['flat', 18], ['coins', 5, 12, 0.8], ['on', 'sand'], ['flat', 7], ['on', 'dirt'], ['flat', 10], ['hill', 26, 2], ['flat', 9], ['on', 'sand'], ['flat', 14], ['on', 'dirt'], ['flat', 10],
-        ['up', 18, 3], ['flat', 8], ['fall', 3, 18], ['flat', 4], ['on', 'sand'], ['flat', 20], ['on', 'dirt'], ['flat', 9], ['mailbox'], ['flat', 9],
+        ['flat', 18], ['coins', 5, 12, 0.8], ['on', 'sand'], ['flat', 7], ['on', 'dirt'], ['flat', 10], ['hill', 26, 2], ['flat', 9], ['on', 'sand'], ['flat', 18], ['on', 'dirt'], ['flat', 10],
+        ['coins', 5, 16, 0.8], ['up', 18, 3], ['flat', 8], ['fall', 3, 18], ['flat', 4], ['on', 'sand'], ['flat', 8], ['hill', 9, 0.8], ['flat', 7], ['on', 'dirt'], ['flat', 9], ['mailbox'], ['flat', 9],
         ['on', 'rock'], ['crests', 3, 5, 1.35, 0], ['flat', 26], ['ramp', 7, 1, 0], ['fork', { clear: 1.76 }, [['flat', 2], ['on', 'sand'], ['flat', 11], ['on', 'rock'], ['flat', 2]], [['air', 6.4, -0.5], ['flat', 18]]], ['flat', 9],
-        ['on', 'dirt'], ['climb', 5, 23], ['flat', 9], ['down', 26, 5], ['on', 'sand'], ['flat', 26], ['on', 'dirt'], ['flat', 14],
+        ['on', 'dirt'], ['climb', 5, 23], ['flat', 9], ['coins', 6, 24, 0.8], ['down', 26, 5], ['on', 'sand'], ['flat', 12], ['hill', 10, 1], ['flat', 9], ['on', 'dirt'], ['flat', 14],
       ] },
 
     // a wall: sticky wheels go up, the others go back and fall into the old mine, the long way round
     { id: 'canyon-13', n: 13, region: 'canyon', name: 'Up the wall', cargo: ['crate', 'crate'], par: 58, event: null, gives: ['sticky'], opens: [], weather: 'hot', letter: 'canyon-13', mat: 'dirt',
       pieces: [
         ['flat', 16], ['coins', 5, 12, 0.8], ['hill', 24, 2], ['flat', 9], ['on', 'rock'], ['flat', 9], ['sign', 'wall'], ['flat', 8],
-        ['fork', { clear: 2.1, out: 25 }, [['flat', 16]], [['planks', 9, { once: true }], ['flat', 8], ['wall', 4], ['coins', 6, 12, 0.8], ['flat', 16]]], ['flat', 9],
+        ['fork', { clear: 1.88, out: 28 }, [['flat', 16]], [['planks', 9, { once: true }], ['flat', 8], ['wall', 6], ['coins', 6, 12, 0.8], ['flat', 8], ['can'], ['flat', 8]]], ['flat', 9],
         ['on', 'dirt'], ['mailbox'], ['flat', 8], ['fall', 4, 20], ['flat', 9], ['on', 'sand'], ['flat', 7], ['on', 'rock'], ['flat', 5], ['puddle', 5], ['flat', 7], ['sign', 'wall'], ['flat', 8],
-        ['fork', { clear: 2.1, out: 31 }, [['flat', 8], ['on', 'sand'], ['flat', 9], ['on', 'rock'], ['flat', 5], ['crests', 3, 4, 1.2, 0], ['flat', 7], ['boulder', 0.24], ['flat', 10]], [['planks', 9, { once: true }], ['flat', 8], ['wall', 5.5], ['coins', 8, 20, 0.8], ['flat', 24]]], ['flat', 9],
+        ['fork', { clear: 1.76, out: 35 }, [['flat', 8], ['on', 'sand'], ['flat', 9], ['on', 'rock'], ['flat', 5], ['crests', 3, 4, 1.05, 0], ['flat', 7], ['boulder', 0.32], ['flat', 10]], [['planks', 9, { once: true }], ['flat', 8], ['wall', 7.5], ['coins', 8, 20, 0.8], ['flat', 24]]], ['flat', 9],
         ['on', 'dirt'], ['down', 26, 4], ['flat', 14],
       ] },
 
@@ -50,11 +50,11 @@ TRACKS.canyon = {
 
     // the rockfall: it comes with a rumble and a warning, and it gets faster
     { id: 'canyon-15', n: 15, region: 'canyon', name: 'Rockfall', cargo: ['anvil', 'crate', 'crate'], par: 46, opens: ['booster'], weather: 'hot', letter: 'canyon-15', mat: 'dirt',
-      event: { type: 'rockfall', from: 62, gap: 40, warn: 1.2, speed: 5, grow: 0.03, keep: 20 },
+      event: { type: 'rockfall', from: 62, gap: 40, warn: 1.2, speed: 6.7, grow: 0.045, keep: 20 },
       pieces: [
         ['flat', 18], ['coins', 5, 12, 0.8], ['hill', 26, 2], ['flat', 10], ['sign', 'rocks'], ['flat', 14], ['down', 26, 4], ['flat', 10], ['on', 'rock'], ['thing', 'rockdrop', 0, 0, { r: 0.3, lead: 26, high: 8 }], ['flat', 12],
-        ['on', 'dirt'], ['waves', 2, 12, 0.9], ['flat', 10], ['on', 'sand'], ['flat', 6], ['on', 'dirt'], ['flat', 16], ['ramp', 7, 1, 0], ['fork', { clear: 1.6 }, [['flat', 16]], [['air', 6.4, -0.5], ['flat', 18]]], ['flat', 9],
-        ['climb', 4, 20], ['flat', 9], ['thing', 'rockdrop', 0, 0, { r: 0.36, lead: 28, high: 8 }], ['flat', 9], ['down', 20, 4], ['flat', 8], ['bridge', 14, 'rope', { sag: 0.5, depth: 12 }], ['flat', 9],
+        ['on', 'dirt'], ['coins', 5, 22, 0.8], ['waves', 2, 12, 0.9], ['flat', 10], ['on', 'sand'], ['flat', 6], ['on', 'dirt'], ['flat', 16], ['ramp', 7, 1, 0], ['fork', { clear: 1.6 }, [['flat', 16]], [['air', 6.4, -0.5], ['flat', 18]]], ['flat', 9],
+        ['climb', 4, 20], ['coins', 5, 14, 0.8], ['flat', 9], ['thing', 'rockdrop', 0, 0, { r: 0.36, lead: 28, high: 8 }], ['flat', 9], ['down', 20, 4], ['flat', 8], ['bridge', 14, 'rope', { sag: 0.5, depth: 12 }], ['can'], ['flat', 9],
         ['thing', 'rockdrop', 0, 0, { r: 0.4, lead: 28, high: 8 }], ['flat', 12], ['up', 28, 7], ['flat', 10], ['thing', 'rockdrop', 0, 0, { r: 0.42, lead: 26, high: 8 }], ['flat', 16], ['up', 20, 4.6], ['flat', 14],
       ] },
   ],

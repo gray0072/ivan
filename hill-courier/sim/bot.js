@@ -11,7 +11,7 @@ const Bot = {
 
   drive(run) {
     const b = run.bot || (run.bot = { n: 0, slow: 0, mode: 'go', until: 0, tries: 0, tryX: 0, input: { gas: 0, brake: 0, horn: false, gadget: false }, frail: Bot.frail(run), slosh: run.kinds.some((k) => CARGO[k].slosh), tall: Bot.tall(run), way: [], backTo: 0, leaps: 0 });
-    if (b.n++ % Bot.EVERY) return b.input;
+    if (b.n++ % (run.driver && run.driver.every || Bot.EVERY)) return b.input;
     const car = run.car, body = car.body, T = run.track, x = body.x, v = car.speed, inp = b.input;
     inp.gas = 0; inp.brake = 0; inp.horn = false; inp.gadget = false;
     const fork = Bot.fork(run, b, x);
@@ -23,6 +23,10 @@ const Bot = {
       return inp;
     }
     for (const q of run.things) if (q.type === 'cow' && !q.gone && !q.angry && q.x > x && q.x - x < 9 && !run.kinds.includes('bear')) inp.horn = true;
+
+    // in a loop: all it has (sticky wheels: slowly), no levelling against the road below
+    for (const q of T.loops) if (Math.hypot(x - q.x, body.y - q.y) < q.r && (body.y > q.y - q.r * 0.45 || Math.abs(body.a - car.turned) > 0.5)) { const slow = run.gearPart.stick && v > 5; inp.gas = slow ? 0 : 1; b.slow = Math.abs(v) < 0.5 ? b.slow + 0.1 : 0; if (b.slow > 1.5) { inp.gas = 0; } return inp; }
+    if (fork && fork.over && run.gearPart.stick && (x > fork.foot0 - 1 || body.y > fork.over.top - fork.over.h) && x > fork.over.edge - 3) return Bot.overhang(run, b, fork, v, inp);
 
     // stuck: go back for a run-up, then full gas. Too tall for a tunnel: far back, and over it
     const nose = b.mode === 'leap' || b.mode === 'back' ? Utils.angle(body.a - Track.slopeAt(T, x, run.geometry.wheelbase / 2, body.y)) : 0;      // backwards with a soft foot when the tail comes up
@@ -36,6 +40,9 @@ const Bot = {
       inp.brake = 1; return inp;
     }
     // a wall it cannot climb: back to look for another way (the boards break, the long way goes on below)
+    if (fork && fork.loop && b.mode === 'go' && b.slow > 0.5 && x > fork.loop.x - 3 * fork.loop.r && b.way[T.ways.indexOf(fork)] === 'high') {      // too slow for the loop: once more with all the run-up, then the other way
+      b.slow = 0; b.leaps++; b.mode = 'leap'; b.until = run.t + 14; b.backTo = b.leaps < 2 ? fork.from + 11 : fork.x0 - 6;
+    }
     if (fork && fork.wall && b.mode === 'go' && (b.slow > (run.gearPart.stick && b.tries < 2 ? 3 : 0.6) || !run.gearPart.stick && car.wheels[0].x > fork.foot0 + 0.4) && b.way[T.ways.indexOf(fork)] === 'high' && x > fork.x0) { b.mode = 'leap'; b.backTo = fork.x0 - 6; b.until = run.t + 12; b.slow = 0; }
     if (b.slow > 1 && run.t > 2) {
       b.slow = 0;
@@ -48,17 +55,55 @@ const Bot = {
     if (fork && fork.wall && run.gearPart.stick && b.way[T.ways.indexOf(fork)] === 'high' && x > fork.foot0 - 1 && x < fork.foot0 + fork.wall && b.mode === 'go') {
       const over = car.wheels[0].y > Track.heightOn(fork.road, fork.foot0) + fork.wall - 0.1;      // the front wheel is over the edge
       const up = !car.wheels[0].contact && (body.w > 0.15 || lift0 > 0.5 && !over);          // the nose comes off the wall: foot off, or it goes over backwards
-      if (!up) inp.gas = 1; else if (v > 2) inp.brake = 0.3;
+      if (!up && v < 5) inp.gas = 1; else if (up && v > 2) inp.brake = 0.3;                  // and not too fast, or it flies over the edge
       return inp;
     }
+    // a mailbox and a spare gear that suits the next stretch better: stop and change (tools/lib.js does the change)
+    if (run.build.spare && Bot.swap(run, b, x, v, inp)) return inp;
     const target = b.mode === 'rush' && !(fork && fork.wall) ? 99 : Bot.speedFor(run, x, v, b.frail);
     const lift = Utils.angle(body.a - Track.slopeAt(T, x, run.geometry.wheelbase / 2, body.y));      // the nose rises from the road
     if (lift > (car.wheels[0].contact === 'wood' ? 0.75 : 0.3) && body.w > -0.3) { if (lift > 0.6) inp.brake = 0.6; return inp; }
     if (lift < -0.45 && v > 1) { inp.gas = 1; return inp; }
     if (v < target - 0.4) inp.gas = b.slosh && b.mode === 'go' && target < 90 && lift < 0.12 && Track.slopeAt(T, x, 1, body.y) < 0.12 ? 0.55 : 1;      // water aboard: a soft foot
     else if (v > target + 1.2) inp.brake = v > target + 3 ? 1 : 0.6;
-    if (target > 90 && run.build.gadget === 'booster' && v > 3) inp.gadget = true;
+    const e = run.event;
+    if (run.build.gadget === 'booster' && v > 3 && inp.gas && (target > 90 || e && e.state === 'on' && e.type !== 'race' && x - e.x < 13 && v < target - 1)) inp.gadget = true;
     return inp;
+  },
+  // up a wall, along the ceiling and round its edge: slowly, and the foot off when the nose lets go
+  overhang(run, b, fork, v, inp) {
+    const car = run.car, F = car.wheels[0], R = car.wheels[1], loose = !F.contact && R.contact;
+    b.slow = Math.abs(v) < 0.4 ? b.slow + 0.1 : 0;
+    if (b.slow > 3) { b.slow = 0; if (car.body.y < fork.over.top - fork.over.h) { b.mode = 'leap'; b.backTo = fork.x0 - 6; b.until = run.t + 12; } }
+    if (loose && car.body.w > 0.4) { inp.brake = v > 2.5 ? 0.3 : 0; return inp; }
+    if (v < (car.body.c < 0.3 ? 3 : 4.2)) inp.gas = 1; else if (v > 5) inp.brake = 0.4;
+    return inp;
+  },
+
+  // which of two gears suits the road from x to the next mailbox (or the end): the surfaces' weak gears, weighed by their length
+  suits(run, gear, from, to) {
+    const T = run.track, g = PARTS.gear[gear]; let bad = 0;
+    for (let q = from; q < to; q += 1) {
+      const m = Track.matAt(T, q), up = Math.max(0, Track.slopeAt(T, q));
+      if (m === 'ice') bad += up > 0.05 ? 4 / (g.ice || 1) : 1.5 / (g.ice || 1);
+      else if (MATS[m].soft) bad += 1.2 / (g.width * g.tread);
+      else bad += 0.6 / g.omega + (g.rockAdd && m === 'rock' ? 0.3 : 0);
+    }
+    for (const w of T.ways) if (w.wall && w.x0 > from && w.x0 < to) bad += g.stick ? -40 : 0;
+    return bad;
+  },
+  swap(run, b, x, v, inp) {
+    const box = run.things.find((q) => q.type === 'mailbox' && q.x > x - 5 && q.x < x + 14);
+    if (!box || b.swapped === box.x) return false;
+    if (b.better === undefined || b.asked !== box.x) {
+      const next = run.things.find((q) => q.type === 'mailbox' && q.x > box.x + 1), to = Math.min(next ? next.x : run.track.finishX, box.x + 400);
+      b.asked = box.x; b.better = Bot.suits(run, run.build.spare, box.x, to) < Bot.suits(run, run.build.gear, box.x, to) * 0.9;
+    }
+    if (!b.better) return false;
+    if (x > box.x + 0.3) { if (Math.abs(v) > 0.7) { inp.brake = 1; return true; } b.swapped = box.x; run.wantSwap = true; return true; }
+    const lim = Math.max(1.2, Math.sqrt(2 * 3.5 * Math.max(0, box.x - x)));
+    if (v > lim) { inp.brake = 1; return true; }
+    return false;
   },
   RUNUP: 30,            // m, the run-up for a jump over an opening
 
@@ -81,6 +126,7 @@ const Bot = {
     for (let i = 0; i < list.length; i++) {
       const w = list[i];
       if (x > w.x1 || x < w.x0 - 60) continue;
+      if (w.kind === 'top') { if (Track.wayAt(run.track, x, y) !== w || run.car.body.c < 0.3) { b.way[i] = 'low'; continue; } b.way[i] = 'high'; return w; }
       if (!b.way[i]) b.way[i] = w.air ? (b.tall < w.clear - 0.05 ? 'low' : 'high') : 'high';
       if (w.wall && y < Track.heightOn(w.road, w.x0) - 0.2 && x > w.x0 && b.way[i] === 'high') { b.way[i] = 'low'; if (b.mode === 'leap') b.mode = 'go'; }
       else if (x > w.from + 1 && !w.wall) { const up = !!Track.wayAt(run.track, x, y); if (b.mode !== 'leap') b.way[i] = up ? 'high' : 'low'; }
@@ -99,16 +145,18 @@ const Bot = {
   speedFor(run, x, v, frail) {
     const T = run.track, W = run.geometry.wheelbase, look = 5 + Math.max(0, v) * 1.5, d = Math.max(0.9, W * 0.45), e = run.event;
     const chased = e && e.state === 'on' && (e.type === 'race' || run.car.body.x - e.x < 22), way = run.bot.way;
-    const nerve = Bot.NERVE * (1 - 0.45 * frail) * (chased ? 1.35 : 1);
+    const nerve = Bot.NERVE * (run.driver && run.driver.nerve || 1) * (1 - 0.45 * frail) * (chased ? 1.35 : 1);
     let best = 40;
     // over the opening of a fork: all it has from the run-up on, and no look at what lies under it
     for (let i = 0; i < T.ways.length; i++) {
       const w = T.ways[i];
       if (w.air && way[i] === 'high' && x > w.x0 - Bot.RUNUP * 0.8 && x < w.from) return 99;
       if (w.air && way[i] === 'low' && x < w.from && x > w.x0 - look) best = Math.min(best, Math.sqrt(16 + 9 * Math.max(0, w.x0 - x)));       // slowly over the lip, down into the tunnel
+      if (w.loop && x > w.from && x < w.loop.x + 1 && way[i] === 'high') return run.gearPart.stick ? 5 : 99;
       if (w.wall && x <= w.x0) best = Math.min(best, Math.sqrt(25 + 6 * (w.x0 - x)));
       if (w.wall && x > w.x0 && x < w.x1 && way[i] === 'high') return run.gearPart.stick ? (x < w.foot0 - 1 ? 6 : 99) : x > w.foot0 - 3 ? 1.6 : 4;    // plain wheels only touch the wall
     }
+    for (const q of T.loops) if (x > q.x - 30 && x < q.x + 1 && !T.ways.some((w) => w.loop === q)) return run.gearPart.stick ? 6 : 99;
     // a canyon that this machine can fly over: all it has
     for (const lip of T.lips) if (x > lip[0] - Bot.RUNUP * 0.85 && x < lip[0] + 0.5 && Bot.leaps(run, lip)) return 99;
     for (let s = 0; s < look; s += 0.8) {
@@ -119,7 +167,7 @@ const Bot = {
       for (const [x0, x1] of T.trenches) if (q > x0 - 1.6 && q < x1 + 1.6) lim = Math.max(lim, 8 - 3 * frail);     // a trench is taken with a swing
       for (const x0 of T.drops) if (Math.abs(q - x0) < d + 1) lim = Math.max(lim, 8.5 - 2 * frail);      // off an edge with speed, or the nose goes down first
       const mat = Track.matAt(T, q);
-      lim = Math.max(lim, mat === 'sand' ? 8 : mat === 'mud' ? 5 : 2.6);                          // in soft ground speed is the only help
+      lim = Math.max(lim, mat === 'sand' ? 8 : mat === 'mud' || mat === 'snow' ? 5 : mat === 'lava' ? 6 : 2.6);                          // in soft ground speed is the only help
       if (mat === 'wood' && lim > 8 - 4 * frail && !T.bridges.some((r) => r.type === 'falling' && q > r.x0 && q < r.x1)) lim = 8 - 4 * frail;                             // boards swing
       const now = Math.sqrt(lim * lim + 2 * 4.5 * s);
       if (now < best) best = now;
