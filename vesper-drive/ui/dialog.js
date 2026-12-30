@@ -5,6 +5,9 @@
 // the others wait, the same line is not repeated. Texts are English keys. Listens to the event `radio`. Used by the story and the hints.
 
 const Dialog = (() => {
+  const nameOf = (l) => (l.name !== undefined ? l.name : (PEOPLE[l.who] || PEOPLE.pelle).name);
+  const face = (l, size) => (l.who ? '<div class="who">' + Faces.svg(Words.face(l.who), size, l.mood) + '</div>' : '');
+  // a line: { who, text, params, mood, name (null: the story itself speaks), role, title }
   function talk(lines, then) {
     let i = 0;
     const last = () => i >= lines.length - 1;
@@ -12,8 +15,8 @@ const Dialog = (() => {
     UI.dialog({
       cls: 'talk',
       html: () => {
-        const l = lines[i], p = PEOPLE[l.who] || PEOPLE.pelle;
-        return '<div class="who">' + Faces.svg(l.who, 128, l.mood) + '</div><div class="say"><h3>' + esc(tr(p.name)) + '</h3><p>' + esc(tr(l.text, l.params)) + '</p>' +
+        const l = lines[i], name = nameOf(l);
+        return face(l, 128) + '<div class="say' + (name ? '' : ' tale') + '"><h3>' + (name ? esc(tr(name)) + (l.role ? ' <small>' + esc(tr(l.role)) + '</small>' : '') : l.title ? esc(Words.say(l.title)) : '') + '</h3><p>' + esc(tr(l.text, l.params)) + '</p>' +
           '<div class="row end">' + (lines.length > 1 ? '<span class="steps">' + lines.map((x, k) => '<i class="' + (k <= i ? 'on' : '') + '"></i>').join('') + '</span>' : '') + '<span class="grow"></span>' +
           (last() ? '' : UI.btn('skip', tr('Skip'), { cls: 'plain' })) + UI.btn('next', last() ? tr('Go on') : tr('Next'), { cls: 'go', def: true, glyph: 'next' }) + '</div></div>';
       },
@@ -25,16 +28,18 @@ const Dialog = (() => {
   // ---------- the radio ----------
   const wait = [];
   let now = null, t = 0;
-  function radio(who, text, params) {
+  function radio(who, text, params, more) {
     if ((now && now.text === text) || wait.some((l) => l.text === text)) return;
-    wait.push({ who, text, params });
-    if (wait.length > 4) wait.shift();
+    // the radio gives way when the line is long, the story and the hints do not
+    if (!more && wait.length > 2) return;
+    wait.push({ who, text, params, ...more });
   }
   function show(l) {
     const box = document.getElementById('radio');
     box.hidden = !l;
     if (!l) return;
-    box.innerHTML = Faces.svg(l.who, 46) + '<div><b>' + esc(tr((PEOPLE[l.who] || PEOPLE.pelle).name)) + '</b><p>' + esc(tr(l.text, l.params)) + '</p></div>';
+    box.classList.toggle('hint', !!l.hint);
+    box.innerHTML = (l.hint ? Glyph.svg('bulb', 30) : l.who ? Faces.svg(Words.face(l.who), 46) : '') + '<div>' + (l.hint || nameOf(l) === null ? '' : '<b>' + esc(tr(nameOf(l))) + '</b>') + '<p>' + esc(tr(l.text, l.params)) + '</p></div>';
     Audio.play('radio');
   }
   // called by the HUD while driving; quiet = the start of a race: the line waits
@@ -47,5 +52,5 @@ const Dialog = (() => {
   }
   function clear() { wait.length = 0; now = null; t = 0; show(null); }
   Events.on('radio', (e) => { if (e.text) radio(e.who || 'pelle', e.text, e.params); });
-  return { talk, radio, frame, clear, get radioOn() { return !!now; } };
+  return { talk, radio, frame, clear, get radioOn() { return !!now || wait.length > 0; } };
 })();

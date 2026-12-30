@@ -110,8 +110,21 @@ const Faces = (() => {
       x: () => '<rect x="25" y="50" width="12" height="24" rx="6" fill="#3b3363"/><rect x="83" y="50" width="12" height="24" rx="6" fill="#3b3363"/><rect x="86" y="54" width="4" height="16" rx="2" fill="#b79bf0"/>' + L('M33 72c2 14 8 16 14 17', '#2b2547', 2.6) + E(48, 89, 3.6, 3, '#2b2547') }
   };
 
+  // everybody else of the city: a face made from the name, the same every time
+  const SKIN = [['#f4cdb0', '#d6a386', '#a56f58'], ['#e8b48c', '#c58f69', '#8f5f40'], ['#c98e62', '#a36c46', '#73472c'], ['#9a6644', '#7a4c30', '#54321e'], ['#6f4730', '#553421', '#3a2215']], HAIR = ['#1d1b26', '#3b2a22', '#6b4427', '#a5622e', '#d8a552', '#8c919c', '#d9d6cf', '#7d3340'];
+  const COAT = ['#33507e', '#7a3f3a', '#3f6a55', '#6a5a35', '#5b4a7c', '#2f6470', '#84553a'], LIGHT = ['#7fb4ff', '#e0a06a', '#3fd0b4', '#a8c66c', '#f0805a', '#ffd76a', '#b79bf0'];
+  const made = {};
+  function other(id) {
+    if (made[id]) return made[id];
+    const n = Utils.hashText(String(id)) % 99991, h = (k, m) => Math.floor(Utils.hash(n, k) * m), [skin, dark, deep] = SKIN[h(1, 5)], hair = HAIR[h(2, 8)], c = COAT[h(3, 7)], cut = h(4, 5), glasses = h(5, 4) === 0, beard = cut !== 1 && cut !== 4 && h(6, 3) === 0;
+    return (made[id] = { skin, dark, deep, hair, w: 20 + h(7, 6), chin: 95 + h(8, 5), jaw: h(9, 9) / 10, lid: 0.75 + h(10, 3) * 0.1, gap: 10 + h(11, 3), lash: cut === 1 || cut === 4 ? 1 : 0, color: LIGHT[h(12, 7)],
+      b: () => (cut === 1 ? P('M32 98C22 28 98 28 88 98z', hair) : cut === 4 ? E(60, 20, 12, 10, hair) : ''),
+      h: () => [P('M36 58C32 26 88 26 84 58 80 44 70 41 58 42 46 42 40 48 36 58z', hair), P('M37 62C32 24 88 24 83 62 80 46 70 40 62 38 50 46 42 48 37 62z', hair), P('M36 54C34 30 86 30 84 54 84 44 78 38 60 38S36 44 36 54z', hair) + L('M44 36l6-8M56 34l3-9M68 34l1-9M77 38l5-6', hair, 6), P('M35 50C36 26 84 26 85 50z', c) + P('M34 49h54l4 5H34z', hair), P('M36 60C32 26 88 26 84 60 80 46 72 42 60 42S40 46 36 60z', hair)][cut],
+      c: () => coat(c, 'rgba(8,12,28,.32)', P('M50 94l10 12 10-12 5 4-15 20-15-20z', '#eaf0fb')),
+      x: () => (beard ? P('M' + (60 - 17) + ' 72c0 18 8 27 17 27s17-9 17-27c-4 6-8 7-17 7s-13-1-17-7z', hair, 'opacity=".9"') + L('M53 83q7 3 14 0', '#f3e8df', 2.4) : '') + (glasses ? L('M41 61a8 7 0 1 0 16 0a8 7 0 1 0 -16 0M63 61a8 7 0 1 0 16 0a8 7 0 1 0 -16 0M57 60h6', '#1b2036', 2.2) : '') });
+  }
   function svg(id, size = 64, mood = 'calm') {
-    const f = F[id] || F.pelle, col = (PEOPLE[id] || PEOPLE.pelle).color, n = 'fc' + (++uid);
+    const f = F[id] || other(id), col = (PEOPLE[id] || f).color, n = 'fc' + (++uid);
     return '<svg class="face" width="' + size + '" height="' + size + '" viewBox="0 0 120 120" aria-hidden="true"><defs><clipPath id="' + n + '"><path d="M10 0h110l-10 120H0z"/></clipPath></defs><g clip-path="url(#' + n + ')">' +
       '<path d="M0 0h120v120H0z" fill="#1b2a50"/><path d="M0 0h120v120H0z" fill="' + col + '" opacity=".3"/>' + P('M78 0h42v120H58z', col, 'opacity=".42"') +
       f.b() + neck(f) + f.c() + ears(f) + head(f) + shade(f) + (id === 'pelle' || id === 'elio' ? f.h() + eyes(f, mood) + nose(f) : eyes(f, mood) + nose(f) + f.h()) + mouth(f, mood) + f.x() + '</g></svg>';

@@ -63,7 +63,7 @@ const Input = (() => {
   }
   function start(e) {
     used('touch');
-    if (!on || !e.target.closest || e.target.closest('#screen, #dialog, #hud button')) return;
+    if (!on || !e.target.closest || e.target.closest('#screen, #dialog, #hud [data-act]')) return;
     if (e.cancelable) e.preventDefault();
     for (const t of e.changedTouches) {
       const b = t.target.closest('[data-hold], [data-press]');

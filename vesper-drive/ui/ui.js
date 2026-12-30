@@ -261,6 +261,7 @@ const UI = (() => {
   return {
     $, esc, define, open, close, dialog, closeDialog, confirm, btn, seg, toggle, difficulty, DIFF_NAMES, DIFF_NOTES, sounds, credits, count, time, clock, toast, onKey, frame, refresh,
     has: (id) => !!screens[id],
+    def: (id) => screens[id],                                         // for the checks: a screen's own helpers
     press(act, a) { const l = layer(); ((l.acts && l.acts[act]) || COMMON[act])(a); },          // for the checks: an act without a finger
     get name() { return name; }, get data() { return arg; }, get hasDialog() { return !!dlg; }
   };

@@ -9,8 +9,8 @@ const HUD = (() => {
   const $ = (id) => document.getElementById(id);
   const C = { ink: '#0d1730', dim: 'rgba(157,176,211,.30)', text: '#eaf0fb', soft: '#9db0d3', amber: '#ffb648', sea: '#3fd0b4', red: '#ff6b5e' };
   const FONT = '"Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif';
-  const PLACE = { garage: 'home', shop: 'wrench', paint: 'paint', fuel: 'fuel', race: 'flag', view: 'eye', oval: 'flag' };
-  let slow = 0, wheelTurn = 0, goal = null, folded = false, at = null, msgT = 0, bigT = 0, nameT = 0, place = 0, near = '';
+  const PLACE = { garage: 'home', shop: 'wrench', paint: 'paint', fuel: 'fuel', race: 'flag', view: 'eye', oval: 'loop', tide: 'tide', job: 'box', find: 'star' };
+  let jobs = [], quit = 0, slow = 0, wheelTurn = 0, goal = null, folded = false, at = null, msgT = 0, bigT = 0, nameT = 0, place = 0, near = '', later = null;
   const last = {};
 
   // a text is written only when it has changed
@@ -19,7 +19,7 @@ const HUD = (() => {
   function show(id, on) { const k = '?' + id; if (last[k] !== on) { last[k] = on; $(id).hidden = !on; } }
 
   // ---------- the instrument: 18 bars that grow with the rpm, the speed, the gear, the nitro line ----------
-  function gauge(car) {
+  function gauge(car, race) {
     const cv = $('hudSpeed');
     if (!cv.clientWidth) return;
     const { ctx, w, h } = fitCanvas(cv), kmh = Math.round(Math.abs(car.speed || 0) * 3.6), N = 18, lean = 0.22, rpm = Utils.clamp(car.rpm || 0, 0, 1);
@@ -30,6 +30,10 @@ const HUD = (() => {
       ctx.fillStyle = on ? (hot ? C.red : C.amber) : hot ? 'rgba(255,107,94,.28)' : C.dim;
       ctx.beginPath(); ctx.moveTo(x, base); ctx.lineTo(x + bw, base); ctx.lineTo(x + bw + bh * lean, base - bh); ctx.lineTo(x + bh * lean, base - bh); ctx.fill();
     }
+    // a drag race: where the needle belongs at the start and at a change of gear
+    if (race && race.kind === 'drag' && (race.state !== 'done')) {
+      const D = RACE.drag, [z0, z1] = race.state === 'run' ? D.shift : D.launch, X = (t) => (t * N - 1) * step + 2, y1 = h * 0.045; ctx.fillStyle = C.sea; ctx.fillRect(X(z0) + h * 0.06, base + h * 0.02, X(z1) - X(z0) + bw, y1); if (rpm >= z0 && rpm <= z1) ctx.fillRect(2, 0, w - 6, y1);
+    }
     ctx.textBaseline = 'alphabetic';
     ctx.shadowColor = 'rgba(8,14,32,.75)'; ctx.shadowBlur = 6;
     ctx.fillStyle = C.text; ctx.textAlign = 'right'; ctx.font = '800 ' + h * 0.44 + 'px ' + FONT;
@@ -37,7 +41,7 @@ const HUD = (() => {
     ctx.fillStyle = C.soft; ctx.textAlign = 'left'; ctx.font = '700 ' + Math.max(10, h * 0.115) + 'px ' + FONT;
     ctx.fillText(tr('km/h'), w * 0.685, h * 0.88);
     const g = car.gear, gear = car.build && carVoice(car) === 'electric' && g > 0 ? 'D' : g < 0 ? 'R' : g === 0 ? 'N' : String(g);
-    ctx.fillStyle = car.wheels && Save.data.manual && rpm > 0.93 ? C.red : C.sea; ctx.font = '800 ' + h * 0.25 + 'px ' + FONT;
+    ctx.fillStyle = (Save.data.manual || (race && race.kind === 'drag')) && rpm > 0.93 ? C.red : C.sea; ctx.font = '800 ' + h * 0.25 + 'px ' + FONT;
     ctx.fillText(gear, w * 0.69, h * 0.74);
     ctx.shadowBlur = 0;
     // nitro
@@ -56,21 +60,7 @@ const HUD = (() => {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.fillStyle = '#16244a'; c.fillRect(0, 0, px, px);
     c.setTransform(k, 0, 0, k, px / 2 - x * k, px / 2 - z * k);
-    const half = M / 2, out = (p, w) => p.x < x - half - w || p.x > x + half + w || p.z < z - half - w || p.z > z + half + w;
-    c.fillStyle = '#1f5a74';
-    for (const w of city.water || []) if (w.poly) { c.beginPath(); w.poly.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.fill(); }
-    c.fillStyle = '#26365f';
-    for (const l of city.lots || []) if (l.poly) { c.beginPath(); l.poly.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.fill(); }
-    c.lineCap = c.lineJoin = 'round';
-    const roads = (city.roads || []).filter((r) => r.pts && r.pts.some((p) => !out(p, 60)));
-    const order = { ground: 0, tunnel: -1, bridge: 1 };
-    roads.sort((a, b) => (order[a.level] || 0) - (order[b.level] || 0));
-    for (const edge of [true, false]) for (const r of roads) {
-      const wide = Math.max(r.width || 8, 9);
-      c.lineWidth = wide + (edge ? 7 : 0);
-      c.strokeStyle = edge ? '#0d1730' : r.kind === 'motorway' || r.kind === 'ramp' ? '#c9a46a' : r.kind === 'seabed' ? '#5fc7bb' : r.kind === 'dirt' ? '#8f7f6a' : r.level === 'tunnel' ? '#5a6890' : r.kind === 'avenue' ? '#b9c6e6' : '#8ea0c8';
-      c.beginPath(); r.pts.forEach((p, i) => (i ? c.lineTo(p.x, p.z) : c.moveTo(p.x, p.z))); c.stroke();
-    }
+    const half = M / 2; Plan.paint(c, city, { box: { x0: x - half, x1: x + half, z0: z - half, z1: z + half } });
   }
   function minimap(world) {
     const cv = $('hudMap'), car = world.player.car, city = world.city;
@@ -107,9 +97,10 @@ const HUD = (() => {
       ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(q[0], q[1], 8, 0, 7); ctx.fill();
       Glyph.draw(ctx, PLACE[p.type] || 'star', q[0], q[1], 11, p.type === 'garage' ? C.amber : C.text);
     }
+    if (!world.race) for (const p of jobs) { const q = spot(p.x, p.z, false); if (q) { ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(q[0], q[1], 8, 0, 7); ctx.fill(); Glyph.draw(ctx, 'box', q[0], q[1], 11, C.sea); } }
     const others = world.race ? world.race.cars.filter((x) => x.car !== car).map((x) => x.car) : (world.rivals || []).map((r) => r.car || r);
     for (const o of others) { const q = o && spot(o.x, o.z, !!world.race); if (q) { ctx.fillStyle = C.red; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(q[0], q[1], 4, 0, 7); ctx.fill(); ctx.stroke(); } }
-    if (goal && goal.x !== undefined) { const q = spot(goal.x, goal.z, true); ctx.fillStyle = C.amber; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(q[0], q[1] - 7); ctx.lineTo(q[0] + 7, q[1]); ctx.lineTo(q[0], q[1] + 7); ctx.lineTo(q[0] - 7, q[1]); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    if (goal && goal.x !== undefined && !world.race && !(goal.job && goal.job())) { const q = spot(goal.x, goal.z, true); ctx.fillStyle = C.amber; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(q[0], q[1] - 7); ctx.lineTo(q[0] + 7, q[1]); ctx.lineTo(q[0], q[1] + 7); ctx.lineTo(q[0] - 7, q[1]); ctx.closePath(); ctx.fill(); ctx.stroke(); }
     // the player, always looking up; north on the rim
     ctx.fillStyle = C.sea; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(cx, cy - 9); ctx.lineTo(cx + 6.5, cy + 7); ctx.lineTo(cx, cy + 3.5); ctx.lineTo(cx - 6.5, cy + 7); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -131,11 +122,13 @@ const HUD = (() => {
       html('hudTide', Glyph.svg('tide', 18) + '<b>' + esc(tide.open ? tr('Low Road open') : tr('Low Road under water')) + '</b><span>' + left + '</span>');
       $('hudTide').classList.toggle('good', !!tide.open);
     }
+    jobs = world.race || Trips.job ? [] : Trips.jobsNow().map(Trips.jobFrom);
     if (goal) {
-      const far = goal.x !== undefined ? Math.hypot(goal.x - car.x, goal.z - car.z) : 0;
-      put('goalFar', far ? (far >= 1000 ? I18N.num(far / 1000, 1) + ' ' + tr('km') : Math.round(far / 10) * 10 + ' ' + tr('m')) : '');
+      const far = goal.x !== undefined ? Math.hypot(goal.x - car.x, goal.z - car.z) : 0, job = goal.job && goal.job();
+      put('goalText', job ? job.text : goalWords());
+      put('goalFar', job ? job.note : far ? Words.dist(far) : '');
     }
-    show('hudGoal', !!goal && !world.race);
+    show('hudGoal', !!goal && !world.race); show('goalFold', !!goal && !world.race && !folded);
   }
 
   // ---------- the race ----------
@@ -155,17 +148,26 @@ const HUD = (() => {
     if ((r.laps || 1) > 1) put('raceLap', Math.min((me.lap || 0) + (r.state === 'done' ? 0 : 1), r.laps) + '/' + r.laps);
     put('raceTime', UI.time(r.state === 'run' || r.state === 'done' ? (me.done && me.time ? me.time : r.t) : 0));
     show('raceScoreBox', drift);
-    if (drift) put('raceScore', UI.count(me.score || 0));
+    if (drift) put('raceScore', UI.count((me.score || 0) + Math.round(me.chain || 0)) + (me.mult > 1 ? ' ×' + me.mult : ''));
+    // the mark still in reach, alone against the clock or the points
+    const par = r.def && r.def.par, kth = !par ? -1 : drift ? par.map((p, i) => i).reverse().find((i) => me.score < par[i]) : par.findIndex((p) => r.t < p);
+    show('raceParBox', !!par && kth !== undefined && kth >= 0); if (par && kth >= 0) html('racePar', '<i class="medal m' + (kth + 1) + '"></i>' + (drift ? UI.count(par[kth]) : UI.time(par[kth], 0)));
+    // metres to the other car: a chase, a duel; the seconds before the race is lost
+    const gap = r.gap !== undefined && r.state === 'run'; show('raceGapBox', gap);
+    if (gap) { put('raceGap', (r.kind === 'duel' && r.gap > 0 ? '+' : r.kind === 'duel' ? '−' : '') + Math.abs(Math.round(r.gap)) + ' ' + tr('m')); $('raceGapBox').classList.toggle('bad', r.kind === 'chase' ? r.gap > RACE.chase.near : r.gap < 0); }
+    const left = r.state === 'run' && r.left !== undefined && (r.kind === 'chase' ? me.lostT > 0.3 : r.over > 0); if (left && Math.ceil(r.left) !== quit) { quit = Math.ceil(r.left); if (quit > 0 && (quit <= 5 || quit % 10 === 0)) message(r.kind === 'chase' ? tr('Closer! {n}', { n: quit }) : tr('{n} s until the race closes', { n: quit }), 'bad', 1.1); }
+    show('raceBackBox', r.rewinds > 0 && r.state === 'run' && !drift && !gap); put('raceBack', String(r.rewinds));
   }
 
   // ---------- messages ----------
-  function message(text, cls = '', s = HUD_NUM.message) { nameT = 0; show('hudDistrict', false); put('hudMsg', text); $('hudMsg').className = 'hudMsg ' + cls; last['?hudMsg'] = null; show('hudMsg', true); msgT = s; }
+  // a big word is alone in the middle: a message waits until it is gone
+  function message(text, cls = '', s = HUD_NUM.message) { if (bigT > 0) { later = [text, cls, s]; return; } nameT = 0; show('hudDistrict', false); put('hudMsg', text); $('hudMsg').className = 'hudMsg ' + cls; last['?hudMsg'] = null; show('hudMsg', true); msgT = s; }
   function big(text, cls = '', s = 0.9) { const b = $('hudBig'); b.textContent = text; b.className = 'hudBig'; void b.offsetWidth; b.className = 'hudBig pop ' + cls; b.hidden = false; bigT = s; msgT = nameT = 0; show('hudMsg', false); show('hudDistrict', false); }
   // one text at a time in the middle: the name of a district gives way to the rest
   function district(name) { if (!name || msgT > 0 || bigT > 0 || Flow.world.race) return; put('hudDistrict', tr(name)); show('hudDistrict', true); nameT = HUD_NUM.district; }
 
   // the button of a place: what a press does is said on it
-  const ACT = { garage: () => tr('Into the garage'), shop: () => tr('Into the shop'), paint: () => tr('Into the paint shop'), race: () => tr('Take part in the race'), view: () => tr('Look around'), fuel: () => tr('Fill up nitro') };
+  const ACT = { garage: () => tr('Into the garage'), shop: () => tr('Into the shop'), paint: () => tr('Into the paint shop'), race: () => tr('Races of this district'), oval: () => tr('To the oval race'), view: () => tr('Look around'), tide: () => tr('When is it dry?'), fuel: () => tr('Fill up nitro'), job: () => tr('Look at the job'), find: () => tr('Something is hidden here') };
   function atPlace(p) {
     at = p;
     show('actBtn', !!p);
@@ -173,23 +175,24 @@ const HUD = (() => {
     const key = Input.device === 'touch' ? '' : '<kbd>' + (Input.device === 'pad' ? 'X' : 'Enter') + '</kbd>';
     html('actBtn', Glyph.svg(PLACE[p.type] || 'door', 24) + '<span>' + esc((ACT[p.type] || (() => tr('Go in')))()) + '</span>' + key);
   }
+  const goalWords = () => (goal.said ? goal.text : tr(goal.text, goal.params));
   function drawGoal() {
     if (!goal) return;
     const b = $('hudGoal');
     b.classList.toggle('folded', folded);
     b.setAttribute('aria-expanded', String(!folded));
-    $('goalText').textContent = tr(goal.text, goal.params);
+    last.goalText = undefined; put('goalText', (goal.job && goal.job() || { text: goalWords() }).text);
   }
-  function setGoal(g) { goal = g || null; if (goal) { folded = false; drawGoal(); } else show('hudGoal', false); }
+  function setGoal(g) { const new_ = !goal || !g || goal.text !== g.text; goal = g || null; if (goal) { if (new_) folded = false; drawGoal(); } else show('hudGoal', false); }
 
   function frame(world, dt) {
     const car = world.player.car;
-    gauge(car);
+    gauge(car, world.race);
     if ((wheelTurn ^= 1) || !isCoarsePointer) minimap(world);            // a phone paints the map every other frame
     raceBlock(world);
     if ((slow -= dt) <= 0) { slow = HUD_NUM.slowTick; chips(world); }
     if (msgT > 0 && (msgT -= dt) <= 0) show('hudMsg', false);
-    if (bigT > 0 && (bigT -= dt) <= 0) $('hudBig').hidden = true;
+    if (bigT > 0 && (bigT -= dt) <= 0) { $('hudBig').hidden = true; if (later) { message(...later); later = null; } }
     if (nameT > 0 && (nameT -= dt) <= 0) show('hudDistrict', false);
     Dialog.frame(dt, !!world.race && (world.race.state === 'grid' || world.race.state === 'count'));
     Touch.frame(car);
@@ -197,7 +200,7 @@ const HUD = (() => {
   function start() {
     $('hud').hidden = false; slow = 0; near = ''; place = 0;
     for (const k in last) delete last[k];
-    msgT = bigT = nameT = 0;
+    msgT = bigT = nameT = 0; later = null;
     for (const id of ['hudMsg', 'hudBig', 'hudDistrict']) $(id).hidden = true;
     drawGoal(); atPlace(at);
   }
@@ -211,8 +214,13 @@ const HUD = (() => {
   on('count', (e) => big(String(e.n), 'n'));
   on('go', () => big(tr('Go!'), 'go', 1.1));
   on('lap', (e) => message(tr('Lap {n}: {time}', { n: e.n, time: UI.time(e.time) }), 'good'));
-  on('driftEnd', (e) => { if (e.score >= 100 && e.car && e.car === Flow.player()) message('+' + UI.count(e.score) + ' ' + tr('drift'), 'good', 1.6); });
-  on('found', () => message(tr('You found something!'), 'good'));
+  on('driftEnd', (e) => { if (!(Flow.world.race && Flow.world.race.kind === 'drift') && e.score >= 100 && e.car && e.car === Flow.player()) message('+' + UI.count(e.score) + ' ' + tr('drift'), 'good', 1.6); });
+  on('launch', (e) => { if (e.car === Flow.player()) message([tr('The start was late'), tr('Good start'), tr('Perfect start!')][e.grade], e.grade ? 'good' : 'bad', 1.4); });
+  on('shiftGrade', (e) => { if (e.car === Flow.player() && e.grade) message(e.grade > 1 ? tr('Perfect shift!') : tr('Good shift'), 'good', 0.9); });
+  on('chain', (e) => { if (e.score >= 60) message(e.lost ? tr('The wall took {n} points', { n: UI.count(e.score) }) : '+' + UI.count(e.score) + (e.mult > 1 ? ' ×' + e.mult : ''), e.lost ? 'bad' : 'good', 1.4); });
+  on('wrongWay', (e) => { if (e.on) message(tr('The other way!'), 'bad', 2.4); });
+  on('putBack', (e) => { if (e.car === Flow.player()) message(tr('Back on the road'), '', 1.4); });
+  on('tide', (e) => { if (near !== 'harbour' && near !== 'coast') return; if (e.state === 'warn') message(tr('The water comes back to the Low Road soon'), 'bad', 3); else if (e.state === 'open') message(tr('The Low Road is dry now'), 'good', 3); });
   on('at', (e) => atPlace(e));
   on('leave', () => atPlace(null));
 
@@ -221,6 +229,6 @@ const HUD = (() => {
     refresh() { for (const k in last) delete last[k]; near = ''; drawGoal(); atPlace(at); },
     get place() { return at; }, get goalNow() { return goal; },
     get live() { return live; }, set live(v) { live = v; },
-    acts: { goal() { folded = !folded; drawGoal(); }, act() { Flow.act(); }, map() { Flow.map(); }, camera() { Flow.camera(); } }
+    acts: { goal() { if (folded) { folded = false; drawGoal(); } else if (Trips.job) Flow.map(Trips.job.to ? { x: Trips.job.to.x, z: Trips.job.to.z } : null); else if (Guide.aim) Flow.map({ x: Guide.aim.x, z: Guide.aim.z }); else if (Guide.now) Flow.go(Guide.now.go); }, fold() { folded = true; drawGoal(); }, act() { Flow.act(); }, map() { Flow.map(); }, camera() { Flow.camera(); } }
   };
 })();

@@ -16,7 +16,7 @@
     ],
     touch: () => [
       [tr('Left half'), tr('Put a thumb down and slide: steering')], [tr('Right half'), Save.data.autoGas ? tr('Hold: nitro. The gas is automatic') : tr('Hold: gas')],
-      [Glyph.svg('brake', 20), tr('Brake, reverse')], [Glyph.svg('hand', 20), tr('Handbrake: hold it in a bend to slide')], [Glyph.svg('rewind', 20), tr('Rewind')]
+      [Glyph.svg('brake', 20), tr('Brake, reverse')], [Glyph.svg('hand', 20), tr('Handbrake: hold it in a bend to slide')], [Glyph.svg('rewind', 20), tr('Rewind')], [Glyph.svg('map', 20), tr('The small map opens the big one')]
     ]
   };
   const NAMES = () => ({ keys: tr('Keyboard'), pad: tr('Gamepad'), touch: tr('Touch') });
@@ -28,11 +28,11 @@
 
   UI.define('pause', {
     html: () => '<div class="panel pausePanel"><div class="col"><h2>' + Glyph.pennant(3, 18) + tr('Pause') + '</h2><div class="stack">' +
-      UI.btn('go', tr('Continue'), { cls: 'go big', def: true, glyph: 'play' }) + (Flow.canRestart() ? UI.btn('again', tr('Start the race again'), { glyph: 'rewind' }) + UI.btn('leaveRace', tr('Leave the race'), { glyph: 'back' }) : '') +
+      UI.btn('go', tr('Continue'), { cls: 'go big', def: true, glyph: 'play' }) + (Flow.canRestart() ? UI.btn('again', tr('Start the race again'), { glyph: 'rewind' }) + UI.btn('leaveRace', tr('Leave the race'), { glyph: 'back' }) : '') + (Trips.job ? UI.btn('leaveJob', tr('Give up the job'), { glyph: 'back' }) : '') +
       UI.btn('settings', tr('Settings'), { glyph: 'gear' }) + UI.btn('title', tr('To the title screen'), { glyph: 'door' }) + '</div></div><div class="col wide">' + UI.controls() + '</div></div>',
     acts: {
       go: () => Flow.resume(), settings: () => Flow.settings(), title: () => Flow.toTitle(),
-      again: () => Flow.restartRace(), leaveRace: () => Flow.leaveRace()
+      again: () => Flow.restartRace(), leaveRace: () => Flow.leaveRace(), leaveJob: () => Flow.leaveJob()
     },
     key(e) { if (e.code === 'KeyP') { Flow.resume(); return true; } return false; },
     back: () => Flow.resume()

@@ -251,6 +251,8 @@ const CAMERAS = ['near', 'far', 'bonnet'];
 const START_CREDITS = 1500;
 const MAX_CARS = 12;
 const CHEAT_CREDITS = 100000, CHEAT_HOURS = 3;
+const REWIND_S = 3;                 // s: one press of the rewind
+const RESULT_WAIT = 2.2;            // s: the car rolls out behind the place before the result opens
 // controls
 const KEY_STEER_IN = 9, KEY_STEER_OUT = 12;                // 1/s: how fast a key turns the wheel and lets it go (the car filters again by speed)
 const JOY = { r: 62, dead: 0.09, curve: 1.45 };            // px, share, power: the floating stick for steering

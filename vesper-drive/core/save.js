@@ -10,7 +10,7 @@ const Save = (() => {
   const PARTS9 = ['engine', 'turbo', 'gearbox', 'suspension', 'tyres', 'brakes', 'weight', 'nitro', 'lamps'];
   const KINDS = { turbo: ['small', 'big'], gearbox: ['short', 'long'], suspension: ['soft', 'stiff'], tyres: ['road', 'slick', 'slide', 'dirt'] };
   const LOOKS = ['front', 'rear', 'bonnet', 'wing', 'skirts', 'wheels', 'exhaust'];
-  const SETTINGS = ['lang', 'difficulty', 'sound', 'music', 'quality', 'autoGas', 'manual'];
+  const SETTINGS = ['lang', 'difficulty', 'sound', 'music', 'quality', 'autoGas', 'manual', 'hints'];
 
   const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
   const num = (v, def, lo = 0, hi = 1e9) => (typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def);
@@ -35,7 +35,7 @@ const Save = (() => {
   }
 
   const fresh = () => ({
-    v: 1, lang: null, difficulty: 'easy', sound: 'on', music: 'on', quality: 'auto', autoGas: true, manual: false,
+    v: 1, lang: null, difficulty: 'easy', sound: 'on', music: 'on', quality: 'auto', autoGas: true, manual: false, hints: true,
     credits: START_CREDITS, cars: [cleanBuild({ car: 'pip' })], now: 0, owned: {}, hour: 18.5, day: 1, pos: null, board: null, done: {},
     story: { step: 0, leaders: [], tapes: [], finds: [] }, routes: [], jobs: 0, seen: {}, cheated: false
   });
@@ -51,6 +51,7 @@ const Save = (() => {
     s.quality = pick(raw.quality, QUALITIES, 'auto');
     s.autoGas = raw.autoGas !== false;
     s.manual = raw.manual === true;
+    s.hints = raw.hints !== false;
     s.credits = Math.floor(num(raw.credits, s.credits));
     if (Array.isArray(raw.cars)) {
       const cars = raw.cars.map(cleanBuild);
@@ -67,7 +68,7 @@ const Save = (() => {
     // the rules own the rest of these two: Career.ready and Story.ready check and mend them after a load
     if (isObj(raw.career)) s.career = raw.career;
     if (isObj(raw.story)) s.story = { ...raw.story, step: int(raw.story.step, 0, 0, 999), leaders: ids(raw.story.leaders), tapes: ids(raw.story.tapes), finds: ids(raw.story.finds) };
-    if (Array.isArray(raw.routes)) s.routes = raw.routes.filter((r) => isObj(r) && Array.isArray(r.gates)).slice(0, 20).map((r) => ({ name: text(r.name, '', 24) || '', gates: r.gates.slice(0, 40), wins: int(r.wins, 0, 0, 999) }));
+    if (Array.isArray(raw.routes)) s.routes = raw.routes.filter((r) => isObj(r) && Array.isArray(r.gates)).slice(0, 20).map((r) => ({ name: text(r.name, '', 24) || '', gates: r.gates.slice(0, 40), wins: int(r.wins, 0, 0, 999), laps: int(r.laps, 1, 1, 3), district: text(r.district, 'old', 20) }));
     if (isObj(raw.jobs) || typeof raw.jobs === 'number') s.jobs = raw.jobs;
     if (isObj(raw.seen)) for (const k in raw.seen) if (raw.seen[k]) s.seen[k] = true;
     s.cheated = raw.cheated === true;

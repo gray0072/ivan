@@ -23,17 +23,22 @@
     <div class="tb" id="tNitro" data-hold="nitro" hidden></div>
     <div class="tb" id="tHand" data-hold="hand"></div>
     <div class="tb big" id="tBrake" data-hold="brake"></div>
+    <div class="tb" id="tUp" data-press="up" hidden></div>
+    <div class="tb" id="tDown" data-press="down" hidden></div>
   </div>
-  <canvas id="hudMap"></canvas>
+  <canvas id="hudMap" data-act="map"></canvas>
   <div id="hudLeft">
     <div class="chips"><span class="chip" id="hudClock"></span><span class="chip" id="hudTide" hidden></span></div>
-    <button type="button" id="hudGoal" data-act="goal" aria-expanded="true" hidden><span id="goalPin"></span><span id="goalBody"><b id="goalText"></b><small id="goalFar"></small></span></button>
+    <div class="goalRow"><button type="button" id="hudGoal" data-act="goal" aria-expanded="true" hidden><span id="goalPin"></span><span id="goalBody"><b id="goalText"></b><small id="goalFar"></small></span></button><button type="button" id="goalFold" class="hb" data-act="fold" data-i18n-title="Fold" hidden></button></div>
   </div>
   <div id="hudRace" hidden>
     <span class="rb" id="racePlaceBox"><b id="racePlace"></b><small id="raceOf"></small></span>
     <span class="rb" id="raceLapBox"><small data-i18n>Lap</small><b id="raceLap"></b></span>
     <span class="rb" id="raceTimeBox"><small data-i18n>Time</small><b id="raceTime"></b></span>
     <span class="rb" id="raceScoreBox" hidden><small data-i18n>Drift</small><b id="raceScore"></b></span>
+    <span class="rb" id="raceParBox" hidden><b id="racePar"></b></span>
+    <span class="rb" id="raceGapBox" hidden><small data-i18n>Gap</small><b id="raceGap"></b></span>
+    <span class="rb" id="raceBackBox" hidden><small data-i18n>Rewinds</small><b id="raceBack"></b></span>
   </div>
   <div id="hudRight">
     <button type="button" class="hb" id="camBtn" data-act="camera" data-i18n-title="Camera"></button>
@@ -63,6 +68,7 @@
 <script src="data/lang-sv.js?v=1"></script>
 <script src="data/texts-career.js?v=1"></script>
 <script src="data/texts-story.js?v=1"></script>
+<script src="data/texts-screens.js?v=1"></script>
 <script src="data/music.js?v=1"></script>
 <script src="data/city.js?v=1"></script>
 <script src="data/races.js?v=1"></script>
@@ -109,6 +115,9 @@
 <script src="ui/glyphs.js?v=1"></script>
 <script src="ui/faces.js?v=1"></script>
 <script src="ui/ui.js?v=1"></script>
+<script src="ui/words.js?v=1"></script>
+<script src="ui/plan.js?v=1"></script>
+<script src="ui/car-art.js?v=1"></script>
 <script src="ui/dialog.js?v=1"></script>
 <script src="ui/hud.js?v=1"></script>
 <script src="ui/touch.js?v=1"></script>
@@ -116,6 +125,15 @@
 <script src="ui/pause.js?v=1"></script>
 <script src="ui/settings.js?v=1"></script>
 <script src="ui/sounds.js?v=1"></script>
+<script src="ui/trips.js?v=1"></script>
+<script src="ui/guide.js?v=1"></script>
+<script src="ui/start.js?v=1"></script>
+<script src="ui/card.js?v=1"></script>
+<script src="ui/result.js?v=1"></script>
+<script src="ui/garage.js?v=1"></script>
+<script src="ui/map.js?v=1"></script>
+<script src="ui/board.js?v=1"></script>
+<script src="ui/job.js?v=1"></script>
 <script src="game.js?v=1"></script>
 </body>
 </html>
