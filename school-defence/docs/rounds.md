@@ -62,8 +62,8 @@ Not to be lost (2b): the picture stays clear in chaos (the stone sign with its r
 | Parts for many posts or a ready teacher are not noticed: the hint comes once | 2 | done in 5c |
 | Day 14: the build cards look usable; "hold your finger down" comes at 45 s | 2 | done in 5c |
 | The briefing of day 11 cuts the advice at 873 × 393; the Soapy Floor card says "Upgrade" without what it gives | 2 | done in 5c |
-| From day 7 a crowd with Big Guys hides the lane above, desks and numbers ("+++11+198") | 2 | next round |
-| Days 1 and 2 have one card: nothing to choose | 1 | next round |
+| From day 7 a crowd with Big Guys hides the lane above, desks and numbers ("+++11+198") | 2 | round 7 |
+| Days 1 and 2 have one card: nothing to choose | 1 | round 7 |
 | The same joke comes back on several days of week 1 | 5 | done in 5c |
 
 Not to be lost (2a): signs that need no reading (the red lane, the broken heart, the ring), the humour, a new thing nearly every day, the kind way to lose.
@@ -74,12 +74,12 @@ Not to be lost (2a): signs that need no reading (the red lane, the broken heart,
 | The hint of the cure hides the counter of the doses for half of it | 2 | done: 8 doses, then the counter |
 | Boss briefings: two sentences without a full stop between | 5 | done |
 | The red sign of a boss at the door stays during the cure; "Wave cleared" after a lost day | 2 | done |
-| The lost screen after a boss repeats the advice the player followed; it does not say how close it was (the Mayor had 1 % left) | 2 | next round |
-| With a card picked, 2–7 white cells behind a boss throw a stone instead of building | 2 | next round |
-| Day 30: the hint about balloons comes while the Mayor is two eyes in the dark | 2 | next round |
-| Day 28 says nobody pays, but "Next wave" pays and a slammed door too | 2 | next round |
-| Day 20: the posts picked by default have no Desk Wall, the lost screen advises it | 2 | next round |
-| The cured Mayor is seen for 1–2 s only before the results | 1 | next round |
+| The lost screen after a boss repeats the advice the player followed; it does not say how close it was (the Mayor had 1 % left) | 2 | round 7 |
+| With a card picked, 2–7 white cells behind a boss throw a stone instead of building | 2 | round 7 |
+| Day 30: the hint about balloons comes while the Mayor is two eyes in the dark | 2 | round 7 |
+| Day 28 says nobody pays, but "Next wave" pays and a slammed door too | 2 | round 7 |
+| Day 20: the posts picked by default have no Desk Wall, the lost screen advises it | 2 | round 7 |
+| The cured Mayor is seen for 1–2 s only before the results | 1 | round 7 |
 
 Not to be lost (3): the red ring, a stone and "Stopped!"; the hints that teach (the desk before a boss turned a loss into a win); the last morning and the ending.
 
