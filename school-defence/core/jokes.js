@@ -10,12 +10,13 @@
 //   Jokes.award(stats)          the award that is true for the figures of the day (S.stats and what S still knows)
 
 const Jokes = (() => {
-  const KEY = 'schoolDefence.jokes', KEPT = ['lost', 'pause', 'loading', 'awards'];
+  const KEY = 'schoolDefence.jokes', KEPT = ['bubbles', 'lost', 'pause', 'loading', 'awards'];
   const OWN = 0.6;                   // how often a zombie says a line of its own kind and not one of `any`
+  const AWAY = 0.5, AWAY_BUBBLES = 0.8;      // the share of a list that is told before a line may come again; a zombie speaks often
   const AWARDS_AWAY = 6;             // the last awards that are not given again while another one is true
   const recent = {};
   let lastName = '';
-  // what was told lately: { 'en.pause': [indexes] }; the pools of the screens are kept in the browser
+  // what was told lately: { 'en.pause': [indexes] }; kept in the browser, from day to day
   try { Object.assign(recent, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* no storage */ }
   const told = (key) => (Array.isArray(recent[key]) ? recent[key] : (recent[key] = []));
   function remember(key, what, keep) {
@@ -32,7 +33,7 @@ const Jokes = (() => {
     const k = I18N.lang + '.' + key, was = told(k);
     const free = list.map((s, i) => i).filter((i) => !was.includes(i));
     const i = free.length ? free[Math.floor(Math.random() * free.length)] : Math.floor(Math.random() * list.length);
-    remember(k, i, Math.floor(list.length / 2));
+    remember(k, i, Math.floor(list.length * (key.startsWith('bubbles') ? AWAY_BUBBLES : AWAY)));
     return list[i];
   }
   const table = () => (typeof JOKES !== 'undefined' && (JOKES[I18N.lang] || JOKES.en)) || {};

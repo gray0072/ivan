@@ -43,6 +43,26 @@ const Effects = (() => {
     for (let i = 0; i < many; i++) add({ type: 'nut', top: true, x, y: y - 40 * s, px: x + r(-34, 34) * s, py: y - r(55, 95) * s, tx: to.left + to.height * 0.55, ty: to.top + to.height * 0.6, T: 0.75, wait: i * 0.05 });
   }
 
+  // day 28: a box of parts comes over the fence, lands near the school and is empty at once
+  function box(n) {
+    const p = View.toPx(1, 1.6), s = u();
+    add({ type: 'box', top: true, x: p.x + 330 * s, y: View.geo.field.y - 30 * s, tx: p.x, ty: p.y, T: 0.85 });
+    add({ type: 'later', wait: 0.85, T: 0.01, fn: () => {
+      dust(p.x, p.y, 8, 13); shake(4); burst('chip', 9, p.x, p.y - 22 * s, 260, { fill: '#d9a056', T: 0.6 });
+      word('+' + n, p.x, p.y - 60 * s, { size: 30, T: 1.6, colour: '#ffe27a' });
+      for (let i = 0; i < 3; i++) parts(24, p.x + (i - 1) * 26 * s, p.y);
+    } });
+  }
+  E('supplies', (d) => box(d.n));
+  function flyBox(p, k) {
+    const ctx = View.ctx;
+    View.at(Util.lerp(p.x, p.tx, k), Util.lerp(p.y, p.ty, k * k) - Math.sin(k * Math.PI) * 50 * u());
+    ctx.rotate((1 - k) * 2.2);
+    ctx.fillStyle = '#d9a056'; ctx.strokeStyle = INK; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.rect(-27, -44, 54, 42); ctx.fill();
+    ctx.fillStyle = '#f3cf8d'; ctx.fillRect(-27, -44, 54, 11); ctx.fillStyle = '#e5484d'; ctx.fillRect(-5, -44, 10, 42);
+    ctx.stroke(); ctx.beginPath(); ctx.moveTo(-27, -33); ctx.lineTo(27, -33); ctx.stroke();
+  }
+
   // ---------- what makes them ----------
   const at = (z) => View.headPx(z);
   E('hit', (d) => {
@@ -191,7 +211,7 @@ const Effects = (() => {
   // the wall of balloons of the Mayor: every one that is gone bursts
   function mayor() {
     const z = S.boss, n = z && z.phase === 1 && z.flags.balloons || 0;
-    if (n < pops) { const b = at(z); popped(b.x - r(40, 80) * u(), b.y - r(40, 150) * u(), [C.red, C.yellow, C.blue, C.pink][n % 4]); UiSounds.play('pop', { every: 120 }); }
+    if (z && n < pops) { const b = at(z); popped(b.x - r(40, 80) * u(), b.y - r(40, 150) * u(), [C.red, C.yellow, C.blue, C.pink][n % 4]); UiSounds.play('pop', { every: 120 }); }
     pops = n;
   }
   const shaken = () => (power ? { x: Math.round(Math.sin(shakeT * 61) * power * 0.9), y: Math.round(Math.sin(shakeT * 47 + 1) * power * 0.7) } : { x: 0, y: 0 });
@@ -227,17 +247,25 @@ const Effects = (() => {
     run(ctx, p, k) { ctx.scale(-1, 1); Art.pupil(ctx, { t: p.t, seed: p.seed, act: 'run' }); },
     heart(ctx, p, k) { ctx.globalAlpha = 1 - clamp((k - 0.6) / 0.4); ctx.translate(Math.sin(p.t * 9) * 5, -k * 60); const q = 2.6 * out(clamp(k * 5)); ctx.scale(q, q); Art.kit.ink(ctx, Art.kit.HEART, '#ec5548', 1.6); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(1, -7); ctx.lineTo(-2.5, -2.5); ctx.lineTo(2, 1); ctx.lineTo(-0.5, 7); ctx.stroke(); }
   };
-  // a boss prepares its move: a ring that closes round it, the time left for a stone
-  function call(p, k) {
-    const ctx = View.ctx, z = p.z;
-    if (z.act !== 'cast') { p.t = p.T; return; }
-    const b = at(z), y = b.y - b.tall * 0.62, s = Math.max(1, u());
+  // Who asks for a stone now: a boss that prepares its move, the one in the air from the cannon. The place of the sign, px, and
+  // its reach for the finger; null: nobody is asked
+  function signOf(z) {
+    const s = Math.max(1, u());
+    if (z.flight) { const b = at(z); return { x: b.x, y: b.y - b.tall * 0.55, s: s * 0.8, r: 46 * s }; }
+    if (!z.boss || z.act !== 'cast' || z.castDone || z.kind === 'circus') return null;
+    const b = at(z);
+    return { x: b.x, y: b.y - b.tall * 0.62, s, r: 62 * s };
+  }
+  function call(p, k) { const q = p.z.act === 'cast' && signOf(p.z); if (q) sign(q, k, p.t); else p.t = p.T; }
+  // a ring that closes round it, the time left for a stone (k 0–1 of it is over), and the stone
+  function sign({ x, y, s }, k, t) {
+    const ctx = View.ctx;
     View.flat();
     ctx.lineCap = 'round';
-    for (const [c, w] of [[INK, 9], ['#ff5a4f', 5]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(b.x, y, 46 * s * (1.35 - k * 0.35), -Math.PI / 2, -Math.PI / 2 + TAU * (1 - k)); ctx.stroke(); }
-    ctx.save(); ctx.translate(b.x + 40 * s, y - 40 * s); const q = 1 + 0.18 * Math.sin(p.t * 16); ctx.scale(q * s, q * s);
+    for (const [c, w] of [[INK, 9], ['#ff5a4f', 5]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, y, 46 * s * (1.35 - k * 0.35), -Math.PI / 2, -Math.PI / 2 + TAU * (1 - k)); ctx.stroke(); }
+    ctx.save(); ctx.translate(x + 40 * s, y - 40 * s); const q = 1 + 0.18 * Math.sin(t * 16); ctx.scale(q * s, q * s);
     // the stone in it is the answer
-    star(ctx, 0, 0, 25, '#ff5a4f', 3, 0.2, 0.72, 9); ctx.rotate(-0.3 + Math.sin(p.t * 16) * 0.25); ctx.scale(1.05, 1.05); Art.shot(ctx, 'stone', { t: 0, k: 1, seed: 1, still: true }); ctx.restore();
+    star(ctx, 0, 0, 25, '#ff5a4f', 3, 0.2, 0.72, 9); ctx.rotate(-0.3 + Math.sin(t * 16) * 0.25); ctx.scale(1.05, 1.05); Art.shot(ctx, 'stone', { t: 0, k: 1, seed: 1, still: true }); ctx.restore();
   }
   function pieces(top) {
     const ctx = View.ctx, s = u(), { k: px } = View.size;
@@ -246,6 +274,7 @@ const Effects = (() => {
       if (p.t < 0 || p.type === 'later' || !!p.top !== top) continue;
       const k = clamp(p.t / p.T);
       if (p.type === 'nut') { flyNut(ctx, p, k, px); continue; }
+      if (p.type === 'box') { flyBox(p, k); continue; }
       if (p.type === 'call') { call(p, k); continue; }
       if (p.type === 'zap') { View.flat(); Art.zap(ctx, p.points, { k, t: p.t }); continue; }
       const e = k * k, x = p.type === 'run' ? Util.lerp(p.x, p.tx, k) : p.home ? Util.lerp(p.x0, p.tx, e) : p.x;
@@ -291,5 +320,5 @@ const Effects = (() => {
     }
     ctx.globalAlpha = 1;
   }
-  return { tick, draw, over, add, dust, burst, word, words: drawWords, clear, shake, shaken, land, knockOf: (lane) => knocks[lane], get count() { return list.length; } };
+  return { tick, draw, over, add, sign, signOf, dust, burst, word, words: drawWords, clear, shake, shaken, land, knockOf: (lane) => knocks[lane], get count() { return list.length; } };
 })();

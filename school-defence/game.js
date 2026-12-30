@@ -103,7 +103,7 @@ const Flow = (() => {
     if (screen === 'cartoon') { Cartoon.tick(dt); return; }
     if (screen === 'battle' && S) {
       Field.tick(dt);
-      for (acc += dt * Prefs.speed * Shows.pace(); acc >= SIM_DT; acc -= SIM_DT) { simStep(SIM_DT); View.stepped(); }
+      for (acc += dt * Prefs.speed * Shows.pace() * PostCard.pace(); acc >= SIM_DT; acc -= SIM_DT) { simStep(SIM_DT); View.stepped(); }
       View.blend = acc / SIM_DT;                       // drawn between the last two steps
       Hints.tick(dt);
       Hud.update(dt);
@@ -141,8 +141,11 @@ GameEvents.on('waveClear', (d) => {
   Hud.plus(d.bonus);
   if (!S.zombies.some((z) => !zombieOut(z)) && !S.queue.length) Notify.banner(tr('Wave cleared: +{n} parts', { n: d.bonus }), { kind: 'good', key: 'clear' });
 });
-GameEvents.on('through', (d) => Notify.banner(tr('A zombie got into the school!'), { kind: 'bad', key: 'through' }));
+GameEvents.on('through', (d) => Notify.banner(d.z.boss ? tr('{boss} got into the school!', { boss: tr(ZOMBIES[d.z.kind].name) }) : tr('A zombie got into the school!'), { kind: 'bad', key: 'through' }));
 GameEvents.on('mop', () => Notify.banner(tr('The caretaker swept it out!'), { kind: 'good', key: 'mop' }));
+GameEvents.on('supplies', (d) => Notify.banner(d.left ? tr('A box of parts over the fence: +{n}', { n: d.n }) : tr('The last box of parts: +{n}', { n: d.n }), { kind: 'good', art: 'parts', key: 'supplies' }));
+// a boss is two cells from the door (render/shows.js): what happens when it gets in is said while there is time to act
+GameEvents.on('bossNear', (d) => Notify.banner(d.z.guest ? tr('Do not let the boss in: it takes {n} life!|Do not let the boss in: it takes {n} lives!', { n: GUEST_LIVES }) : tr('Do not let the boss in, or the day is lost!'), { kind: 'alarm', art: d.z.kind, key: 'bossNear' }));
 // a barricade that breaks is seen in its lane (render/marks.js): no text names a lane
 GameEvents.on('dayEnd', () => { Bar.cancel(); Field.release(); Notify.clear(); });         // the end is said first
 GameEvents.on('dayEnd', (d) => { if (d.won) Notify.banner(tr('{name}, the school is safe!', { name: Dom.name() }), { kind: 'end', key: 'end' }); });

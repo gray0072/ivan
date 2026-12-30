@@ -22,6 +22,7 @@ echo "== syntax"; node -e "const fs=require('fs'),vm=require('vm');let n=0;for(c
 run $G/tools/texts-check.js
 run $G/tools/names-check.js
 run $G/tools/jokes-check.js
+run $G/tools/advice-check.js
 run $G/tools/sim-check.js
 run $G/tools/day-bot.js --check
 run tools/i18n-check.js $G

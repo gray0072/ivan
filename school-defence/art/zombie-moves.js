@@ -157,6 +157,22 @@
       p.near = [lerp(16, L.neck[0] + 14, q), lerp(-10, L.neck[1] + 20, q)];
       p.far = [L.far[0] + 10, -10];
       p.head = [1, q * 1.5, 0.06];
+    } else if (act === 'wait') {
+      // in the queue for the vaccine: both feet on the ground, a hand up, "me, me!"
+      stand();
+      const s = Math.sin((t / Art.kit.BEAT) * TAU);
+      p.eyes = 'happy';
+      p.mouth = 'smile';
+      p.head = [s, 0, s * 0.05];
+      if (L.gripped) {
+        p.near = [18, -14 + s * 2];
+        p.far = [22, -18 + s * 2];
+        p.signTilt = s * 0.06;
+      } else {
+        p.near = [L.near[0] + 8 + s * 4, L.near[1] - A * 0.8];
+        p.far = [L.far[0] + 6, L.far[1] + A - 3];
+        p.nearBend = 1;
+      }
     } else if (act === 'charge') {
       p.legs = steps(w, L.stride + 7, L.lift + 8, 1);
       p.lean = 0.34;

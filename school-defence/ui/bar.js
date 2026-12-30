@@ -10,21 +10,24 @@ const Bar = (() => {
   const $ = Dom.$;
   const mark = () => (typeof View !== 'undefined' ? View.mark : {});
   // what stands on the cards now: { kind, price, n }
+  const sling = () => S.def.special === 'slingshot';      // nothing is built on that day: its slingshot lies in the place of the cards
   function list() {
+    if (sling()) return [];
     if (S.belt) return S.belt.map((kind) => ({ kind, free: true }));
     const l = S.loadout.posts.map((kind) => ({ kind, price: POSTS[kind].price }));
     if (S.lanterns !== null && S.lanterns !== undefined) l.push({ kind: 'lantern', free: true, count: true });
     return l;
   }
   const nameOf = (kind) => (kind === 'lantern' ? tr('Lantern') : tr(POSTS[kind].name));
-  const signature = () => I18N.lang + (S.belt ? 'belt:' + S.belt.join() : S.loadout.posts.join() + (S.lanterns !== null && S.lanterns !== undefined)) + '|' + S.loadout.teachers.join();
+  const signature = () => I18N.lang + (sling() ? 'sling' : S.belt ? 'belt:' + S.belt.join() : S.loadout.posts.join() + (S.lanterns !== null && S.lanterns !== undefined)) + '|' + S.loadout.teachers.join();
 
   function build() {
     if (typeof S === 'undefined' || !S) return;
     const was = sig, wasN = cards.length;
     sig = signature(); last = {};
     const l = list(), key = (k) => (isCoarsePointer ? '' : '<kbd>' + k + '</kbd>');
-    let h = '<div class="cards' + (S.belt ? ' belt' : '') + '">';
+    let h = '<div class="cards' + (S.belt ? ' belt' : sling() ? ' sling' : '') + '">';
+    if (sling()) h += Dom.art('slingshot', 2.7) + '<span>' + tr('Only the slingshot today: nothing can be built') + '</span>';
     if (S.belt && !l.length) h += '<span class="beltWait">' + tr('A box is on its way…') + '</span>';
     l.forEach((c, i) => {
       h += '<button type="button" class="pcard' + (S.belt && was && i >= wasN ? ' fresh' : '') + '" data-i="' + i + '" title="' + Dom.esc(nameOf(c.kind)) + '" aria-label="' + Dom.esc(nameOf(c.kind)) + '">' +
@@ -50,7 +53,7 @@ const Bar = (() => {
 
   function choose(i) {
     const k = cards[i];
-    if (!k) return;
+    if (!k) { if (sling()) Notify.refuse(tr('No new posts today: the stones do the work')); return; }
     PostCard.hide();
     if (picked && picked.i === i && picked.post) {
       // in the first days a second tap means "this one, please", not "put it back": it hops and stays
@@ -84,10 +87,13 @@ const Bar = (() => {
     mark().teacher = id;
   }
   function cancel() { picked = null; const m = mark(); m.build = null; m.teacher = null; m.hover = null; }
+  // a card or a teacher that has waited long is shown once more, without a word (ui/hints.js)
+  function call(n) { n.classList.remove('hop', 'rdy', 'call'); void n.offsetWidth; n.classList.add('call'); }
   function hop(n) { n.classList.remove('hop'); void n.offsetWidth; n.classList.add('hop'); }
   // a tap on a free cell with nothing picked: the cards that can be paid jump; when there is none, how much is short
   function nudge() {
-    if (S.def.special === 'slingshot' || !cards.length) return;
+    if (sling()) { hop($('bar').querySelector('.sling')); UiSounds.play('tap'); return; }
+    if (!cards.length) return;
     const can = cards.filter((k) => !short(k.c) && !(k.c.count && !S.lanterns));
     if (can.length) { can.forEach((k) => hop(k.n)); UiSounds.play('tap'); return; }
     Hud.shakeParts();
@@ -137,7 +143,7 @@ const Bar = (() => {
     }
   }
   return {
-    build, update, choose, chooseTeacher, cancel, go, nudge, room, kindOf: (i) => (cards[i] ? cards[i].c.kind : null), can: (i) => !!cards[i] && !short(cards[i].c) && !(cards[i].c.count && !S.lanterns),
+    build, update, choose, chooseTeacher, cancel, go, nudge, call, room, kindOf: (i) => (cards[i] ? cards[i].c.kind : null), can: (i) => !!cards[i] && !short(cards[i].c) && !(cards[i].c.count && !S.lanterns),
     get picked() { return picked; },
     // the button of a post card, a teacher or 'go', for the hints
     node: (id) => { if (id === 'go') return $('goBtn'); const k = cards.find((x) => x.c.kind === id) || teachers.find((x) => x.id === id); return k ? k.n : null; },

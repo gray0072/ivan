@@ -36,7 +36,7 @@ const CardsScreen = makeScreen('cards', {
     const note = Jokes.pick('notes', x.id);
     const pic = tab === 'zombies' ? Dom.fig('zombie', x.id, x.boss ? 8.4 : 7.2, 8.6) : tab === 'posts' && !x.floor ? Dom.fig('post', x.id, 7.2, 7.2) : Dom.art(x.id, 6.4);
     return '<div class="bigCard paper"><div class="cardPic">' + pic + '</div><div class="cardText scroll"><h3>' + Dom.text(x.name) + '</h3>' + (tab === 'teachers' ? '<p class="ab">' + Dom.text(x.ability) + '</p>' : '') +
-      '<p>' + Dom.text(x.desc) + '</p>' + (x.stop ? '<p class="stop"><b>' + tr('What stops it:') + '</b> ' + Dom.text(x.stop) + '</p>' : '') +
+      '<p>' + Dom.text(x.desc) + '</p>' + (x.stop ? '<p class="stop"><b>' + tr('What stops it:') + '</b> ' + Dom.text(x.stop) + '</p>' : '') + (x.boss ? '<p class="loses">' + Advice.bossLine(x.id) + '</p>' : '') +
       '<table class="figs">' + rows.map(([n, v]) => '<tr><td>' + n + '</td><td>' + v + '</td></tr>').join('') + '</table>' +
       (note ? '<p class="teacherNote"><b>' + tr("Teacher's note:") + '</b> ' + Dom.esc(note) + '</p>' : '') + '</div></div>';
   },

@@ -150,6 +150,8 @@ const Sfx = (() => {
     upgrade(v) { tune(v, [67, 72, 76, 79], 0.065, 0.16, 0.35); },
     sell(v) { bar(v, NOTE(76), 0.13); bar(v, NOTE(69), 0.13, 0.08); clinks(v, 3, 0.1); },
     parts(v) { clinks(v, 2, 0); },
+    // a box of parts comes over the fence and lands
+    supplies(v) { tone(v, 1100, 380, 0.7, 'sine', 0.07, 0, 0.05); tone(v, 120, 45, 0.3, 'sine', 0.5, 0.8); hiss(v, 0.16, 0.3, 'lowpass', 1400, 300, 1, 0.8); clinks(v, 9, 0.88); },
     through(v) { tone(v, 415, 392, 0.18, 'triangle', 0.2); tone(v, 311, 262, 0.4, 'triangle', 0.2, 0.17); tone(v, 100, 60, 0.3, 'sine', 0.3); },
     mop(v) { [0, 0.16, 0.32].forEach((d, i) => hiss(v, 0.15, 0.17, 'bandpass', i % 2 ? 1500 : 800, i % 2 ? 700 : 1700, 1.4, d, 0.05)); },
     // the day
@@ -173,6 +175,8 @@ const Sfx = (() => {
     circus(v) { [72, 71, 70, 71, 72, 71, 70, 67].forEach((n, i) => tone(v, NOTE(n), NOTE(n), 0.1, 'square', 0.045, i * 0.09)); tone(v, 90, 40, 0.3, 'sine', 0.4, 0.75); },
     mayor(v) { [[67, 0], [67, 0.16], [72, 0.32], [76, 0.62]].forEach(([n, d]) => { tone(v, NOTE(n), NOTE(n), 0.28, 'sawtooth', 0.055, d, 0.02); tone(v, NOTE(n) / 2, NOTE(n) / 2, 0.28, 'triangle', 0.09, d, 0.02); }); },
     cancel(v) { tone(v, 700, 140, 0.35, 'triangle', 0.18); RECIPES.pop({ vol: v.vol, delay: (v.delay || 0) + 0.02 }); },
+    // a boss is at the door: a siren, twice up and down
+    alarm(v) { [0, 0.42].forEach((d) => { tone(v, 520, 1040, 0.2, 'sawtooth', 0.075, d, 0.02); tone(v, 1040, 520, 0.2, 'sawtooth', 0.075, d + 0.2, 0.02); tone(v, 260, 520, 0.2, 'triangle', 0.14, d, 0.02); tone(v, 520, 260, 0.2, 'triangle', 0.14, d + 0.2, 0.02); }); },
     // a move is coming (a stone now!), what the moves are, the end of a boss
     warn(v) { [0, 0.16, 0.32].forEach((d, i) => { tone(v, 520 + i * 130, 560 + i * 130, 0.12, 'square', 0.07, d, 0.008); tone(v, 1040 + i * 260, 1100 + i * 260, 0.12, 'triangle', 0.06, d, 0.008); }); },
     drum(v) { for (let i = 0; i < 12; i++) { hiss(v, 0.05, 0.06 + i * 0.012, 'bandpass', 1900, 1300, 1.2, i * 0.07); tone(v, 190, 150, 0.05, 'triangle', 0.05 + i * 0.008, i * 0.07); } },
@@ -205,7 +209,8 @@ const Sfx = (() => {
     through: 1.5, mop: 5.9, horn: 2.6, lastwave: 1.0, clear: 0.9, bell: 1.9, won: 1.1, lost: 1.5, star: 1.4,
     sticky: 2.0, repair: 1.4, soup: 2.0, surge: 2.4, strongman: 0.5, bus: 3.5, rockstar: 1.9, digger: 4.1, circus: 0.8,
     mayor: 3.9, cancel: 2.5, tap: 7.5, pick: 3.5, page: 5.0, refuse: 1.7, buy: 1.1, warn: 2.6, drum: 3.2, cannon: 1.1, bossdown: 1.1,
-    magnet: 2.6, boing: 4.0, geyser: 3.0, net: 2.8, cough: 5.0, dawn: 1.0, heli: 2.4, dose: 1.6, dice: 1.1, break: 1.4, creak: 5.0
+    magnet: 2.6, boing: 4.0, geyser: 3.0, net: 2.8, cough: 5.0, dawn: 1.0, heli: 2.4, dose: 1.6, dice: 1.1, break: 1.4, creak: 5.0,
+    alarm: 2.3, supplies: 0.6
   };
   function clinks(v, n, delay) {
     for (let i = 0; i < n; i++) { const f = r(2100, 3100); tone(v, f, f * 0.97, 0.07, 'triangle', 0.06, delay + i * 0.05); tone(v, f * 1.52, f * 1.5, 0.05, 'sine', 0.03, delay + i * 0.05); }

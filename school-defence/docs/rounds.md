@@ -39,32 +39,32 @@ Not to be lost (the same playtest): the humour, the look and the intro, the gent
 
 | Finding (playtest 2b: days 15–30 at f22a7346) | Criterion | State |
 |---|---|---|
-| A tap on a boss's face or body opens the card of the post under it: only 9–15 of 27 taps give a stone; the finale can be lost while tapping the Mayor | 2 | 5c, before the release |
-| The Mayor's balloons: the hint says to stone them, 2 of 8 can be hit | 2 | 5c, before the release |
-| A boss that gets in takes all lives: said nowhere; the lost screen then blames a bucket in another lane | 2 | 5c, before the release |
+| A tap on a boss's face or body opens the card of the post under it: only 9–15 of 27 taps give a stone; the finale can be lost while tapping the Mayor | 2 | done in 5c |
+| The Mayor's balloons: the hint says to stone them, 2 of 8 can be hit | 2 | done in 5c |
+| A boss that gets in takes all lives: said nowhere; the lost screen then blames a bucket in another lane | 2 | done in 5c |
 | Easy: zombies and bosses have more health than on Medium on 25 of 30 days (`easy` in data/days.js up to 1.5) | 3 | done in 5d |
-| Day 15 is a wall without desks in front of the boss; the trick is never shown | 2 | 5c: a hint |
+| Day 15 is a wall without desks in front of the boss; the trick is never shown | 2 | done in 5c |
 | The cure lasts 12–13 s and nearly nobody but the Mayor is left to cure | 1 | done in 5d |
 | Day 28: two minutes without a decision after everything is spent | 1 | done in 5d |
-| The Circus's target lies under the posts, the flying one is lost in the foam | 2 | 5c |
+| The Circus's target lies under the posts, the flying one is lost in the foam | 2 | done in 5c |
 | Rebuilding a barricade (275) is out of reach when it is needed | 3 | done in 5d |
-| The card with the masteries covers three lanes while the game goes on; "1 stars short" | 2 | 5c |
+| The card with the masteries covers three lanes while the game goes on; "1 stars short" | 2 | done in 5c |
 
 Not to be lost (2b): the picture stays clear in chaos (the stone sign with its ring, the eyes in the dark, the red lane), the jokes everywhere, the ending.
 
 | Finding (playtest 2a: days 1–14 at f22a7346; 15 days played, a script with real taps) | Criterion | State |
 |---|---|---|
 | Easy day 5 is lost 3 of 3 by a child who throws a stone every 5 s: zombies tougher than on Medium | 3 | done in 5d |
-| The lost screen says "nobody was on guard here" about a lane whose posts were broken | 2 | 5c, before the release |
+| The lost screen says "nobody was on guard here" about a lane whose posts were broken | 2 | done in 5c |
 | Days 12–13 on Medium jump in difficulty (four tries lost in wave 5) | 3 | done in 5d |
 | The same zombie has 64–173 health on days 1–12 without a sign: day 10 weak, day 11 strong | 3 | done in 5d |
 | The last wave is the longest: 168 s on day 14, a few Big Guys pushed around with stones | 3 | done in 5d |
-| Parts for many posts or a ready teacher are not noticed: the hint comes once | 2 | 5c |
-| Day 14: the build cards look usable; "hold your finger down" comes at 45 s | 2 | 5c |
-| The briefing of day 11 cuts the advice at 873 × 393; the Soapy Floor card says "Upgrade" without what it gives | 2 | 5c |
+| Parts for many posts or a ready teacher are not noticed: the hint comes once | 2 | done in 5c |
+| Day 14: the build cards look usable; "hold your finger down" comes at 45 s | 2 | done in 5c |
+| The briefing of day 11 cuts the advice at 873 × 393; the Soapy Floor card says "Upgrade" without what it gives | 2 | done in 5c |
 | From day 7 a crowd with Big Guys hides the lane above, desks and numbers ("+++11+198") | 2 | next round |
 | Days 1 and 2 have one card: nothing to choose | 1 | next round |
-| The same joke comes back on several days of week 1 | 5 | 5c |
+| The same joke comes back on several days of week 1 | 5 | done in 5c |
 
 Not to be lost (2a): signs that need no reading (the red lane, the broken heart, the ring), the humour, a new thing nearly every day, the kind way to lose.
 
@@ -76,5 +76,6 @@ Not to be lost (2a): signs that need no reading (the red lane, the broken heart,
 | 2 | Balance (3c), the *human* bot | Medium 86 → 93 % won, days of 6–9 and 11 min → 153 min for all 30 (day 30: 7.2), no single post wins (3 days at the edge), Easy without danger → danger in half of the games | yes; not met: Medium is safe on 18 days |
 | 3 | Texts read (5b) | Russian 67 and Swedish 110 lines corrected | yes; a native Swede has not read them |
 | 4 | Fair numbers (5d) | Easy: more health than Medium on 25 days → on none (a check holds it); a child who throws every 5 s wins Easy day 5: 50 → 100 %; the cure 12 s with nobody → 24–28 s with a crowd; a Walker's health jumps by up to 2.5 times → 25 % a day | yes; not met: Medium is safe on 20 days |
+| 5 | Bosses and the lost day (5c) | taps on a boss that throw a stone: 9–15 of 27 → 27 of 27; the balloons of the Mayor 2 of 8 → 8 of 8; "a boss that gets in ends the day" is said at five places; advice only about what the player has (926 lines checked) | yes; the last test before the release judges |
 
 ## Tried and rejected

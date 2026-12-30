@@ -55,6 +55,8 @@ const UiSounds = (() => {
   E('spawn', () => play('uuh', { pitch: vary(0.22), vol: 0.6, every: 1600 }));
   E('bang', (d) => {
     play('bang', { pitch: vary(0.12), vol: 0.7, every: 140 });
+    // a boss at the door: the siren again
+    if (d.z && d.z.boss && d.target && !d.target.kind) play('alarm', { every: 2600, loud: true });
     // the barricade will not hold much longer: it is heard, too
     if (d.target && !d.target.kind && d.target.hp / d.target.hpMax < BARRICADE_DANGER) play('creak', { pitch: vary(0.15), every: 900, loud: true });
   });
@@ -68,11 +70,13 @@ const UiSounds = (() => {
   E('mop', () => play('mop', { loud: true }));
   E('parts', () => play('parts', { pitch: vary(), vol: 0.55, every: 110 }));
   E('waveStart', (d) => play(d.last ? 'lastwave' : 'horn', { loud: true }));
+  E('supplies', () => play('supplies', { loud: true }));
   E('waveClear', () => play('clear', { loud: true }));
   E('bossCome', (d) => play(bossSound(d.z && d.z.kind), { loud: true }));
   // a warning says "a stone now!"; the Circus rolls the drum: its show cannot be stopped
   E('bossCast', (d) => play(d.z.kind === 'circus' ? 'drum' : 'warn', { loud: true }));
   E('bossMove', (d) => play(d.move === 'cannon' ? 'cannon' : bossSound(d.z.kind), { vol: 0.9, loud: true }));
+  E('bossNear', () => play('alarm', { every: 1500, loud: true }));
   E('bossCancel', () => play('cancel', { loud: true }));
   const TEACH = { chemistry: 'sticky', craft: 'repair', pe: 'burst', cook: 'soup', physics: 'surge', head: 'bell' };
   E('teacher', (d) => play(TEACH[d.id] || 'pick', { loud: true }));

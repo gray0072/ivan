@@ -49,10 +49,38 @@ const Marks = (() => {
     }
   }
 
+  // A boss is two cells from the door: from its feet to the door its lane (the bus: both) is red, arrows run to the door, and
+  // on the door hangs its face: this is the one that ends the day.
+  const lanesOf = (z) => (z.flags.wide ? [z.lane, z.lane + 1] : [z.lane]);
+  function bossPath() {
+    const ctx = View.ctx, g = View.geo;
+    for (const z of Shows.near()) for (const lane of lanesOf(z)) {
+      const a = View.cellRect(lane, 0), x0 = a.x - g.cw * 0.1, x1 = Math.max(a.x + g.cw * 0.9, View.toPx(lane, z.x).x + g.cw * 0.35), beat = 0.5 + 0.5 * Math.sin(View.clock * 9), step = g.cw * 0.42, h = a.h * 0.3, y = a.y + a.h / 2;
+      ctx.fillStyle = 'rgba(255,58,48,' + (0.42 + 0.3 * beat).toFixed(3) + ')'; ctx.fillRect(x0, a.y + 1, x1 - x0, a.h - 2);
+      ctx.save(); ctx.beginPath(); ctx.rect(x0, a.y, x1 - x0, a.h); ctx.clip();
+      ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = Math.max(4, 7 * g.s); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+      for (let x = x1 - (View.clock * g.cw * 0.9) % step; x > x0 - step; x -= step) { ctx.moveTo(x + h * 0.45, y - h); ctx.lineTo(x - h * 0.45, y); ctx.lineTo(x + h * 0.45, y + h); }
+      ctx.stroke(); ctx.restore();
+    }
+  }
+  const faces = {};
+  function bossAtDoor() {
+    const ctx = View.ctx, g = View.geo, r = Math.min(g.cw * 0.27, g.ch * 0.44), size = Math.round(r * 1.5), key = size + '|' + View.size.k;
+    if (faces.key !== key) { for (const k of Object.keys(faces)) delete faces[k]; faces.key = key; }
+    for (const z of Shows.near()) for (const lane of lanesOf(z)) {
+      const pic = faces[z.kind] || (faces[z.kind] = Art.iconEl(z.kind, size)), q = 1 + 0.12 * wave(4), x = View.toPx(lane, 0).x - g.cw * 0.26, y = View.cellRect(lane, 0).y + g.ch * 0.46;
+      ctx.save(); ctx.translate(x, y); ctx.scale(q, q);
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = EDGE; ctx.lineWidth = r * 0.36; ctx.stroke(); ctx.strokeStyle = '#ff3b30'; ctx.lineWidth = r * 0.24; ctx.stroke();
+      ctx.drawImage(pic, -size / 2, -size / 2, size, size);
+      ctx.restore();
+    }
+  }
+
   // under the figures
   function under() {
     const m = View.mark, ctx = View.ctx;
     alarmed();
+    bossPath();
     if (m.build) {
       const lantern = !POSTS[m.build], glow = 0.3 + 0.2 * wave(2), at = m.hover ? { lane: m.hover.lane, col: Math.floor(m.hover.x) } : null;
       let ok = false;
@@ -113,6 +141,7 @@ const Marks = (() => {
       View.flat();
     }
     danger();
+    bossAtDoor();
     if (S.weather.night) blind();
     taps();
     const z = m.aim && !m.teacher ? S.zombies.find((q) => q.id === m.aim) : null;
@@ -146,9 +175,10 @@ const Marks = (() => {
   // and off the zombies at the door.
   function danger() {
     const ctx = View.ctx, g = View.geo;
+    const taken = Shows.near().flatMap(lanesOf);          // a boss at the door has a sign of its own
     for (const lane of S.lanes) {
       const b = S.barricades[lane];
-      if (S.result || (!b.broken && b.hp / b.hpMax > BARRICADE_DANGER)) continue;
+      if (S.result || taken.includes(lane) || (!b.broken && b.hp / b.hpMax > BARRICADE_DANGER)) continue;
       const p = View.toPx(lane, 0), q = wave(4), x = p.x - 32 * g.s, y = p.y - 78 * g.s, r = (9 + q * 2.5) * Math.max(1, g.s);
       ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = q > 0.5 ? '#ff4b41' : '#e02f2a'; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.stroke();
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = r * 0.28; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, y - r * 0.5); ctx.lineTo(x, y + r * 0.05); ctx.moveTo(x, y + r * 0.5); ctx.lineTo(x, y + r * 0.51); ctx.stroke();

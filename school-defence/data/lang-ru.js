@@ -42,6 +42,8 @@ const TEXT_RU = {
   "Tap a teacher, then the place in the yard. Then the teacher needs a rest.": "Нажми на учителя, потом на место во дворе. После этого учителю нужен отдых.",
   "Repair": "Чини",
   "Tap a post to make it stronger, tap a broken barricade to mend it. Behind the barricades is the school!": "Нажми на пост, чтобы его усилить, или на сломанную баррикаду, чтобы починить. За баррикадами — школа!",
+  "Stop the boss": "Останови босса", // context: a heading of How to play
+  "Every fifth day brings one. If a boss gets into the school, the day is lost at once. Put desks in its way!": "Боссы приходят каждый пятый день. Если босс войдёт в школу, день сразу проигран. Ставь парты у него на пути!",
   "Collect stars": "Собирай звёзды",
   "No zombie got in: three stars. Spend them on the Upgrades board; you can always take them back.": "Ни один зомби не прошёл — три звезды. Трать их на доске улучшений: вернуть их можно всегда.",
   "<b>Keys:</b> 1–6 a post, Q W E a teacher, U upgrade, N the next wave, F speed, P pause. The right button cancels.": "<b>Клавиши:</b> 1–6 пост, Q W E учитель, U улучшить, N следующая волна, F скорость, P пауза. Правая кнопка мыши отменяет выбор.",
@@ -67,7 +69,7 @@ const TEXT_RU = {
   "Free posts come on a belt. Build what you get!": "Бесплатные посты едут по ленте. Строй то, что приехало!",
   "No new posts today: the hero shoots twice as fast and four times as hard.": "Новых постов сегодня нет: стреляем с крыши вдвое быстрее и вчетверо сильнее.",
   "The school has no light. You get lanterns to put in the yard.": "В школе нет света. Зато есть фонари: ставь их во дворе.",
-  "All the parts come at the start, and there will be no more.": "Все детали выдают сразу, больше их не будет.",
+  "One box of parts now, two more over the fence: after wave {a} and after wave {b}. Zombies and waves pay nothing.": "Одна коробка деталей сейчас, ещё две перебросят через забор: после волны {a} и после волны {b}. Зомби и волны сегодня не платят.",
   "New": "Новое",
   "Who is coming": "Кто идёт",
   "Take {max} posts": "Возьми {max} постов",
@@ -102,6 +104,7 @@ const TEXT_RU = {
   "Hits a second": "Ударов в секунду",
   "Health": "Здоровье",
   "Reach in cells": "Дальность в клетках",
+  "Zombies walk at": "Скорость зомби", // context: a row on the card of the Soapy Floor: "Zombies walk at 40 % → 30 %" of their speed
   "Upgrade": "Улучшить", // context: a button on the card of a post
   "Take": "Взять", // context: a button that picks one of two masteries of a post
   "Level {level}: from day {day}": "Уровень {level}: с дня {day}",
@@ -152,6 +155,9 @@ const TEXT_RU = {
   "the last wave": "последняя волна",
   "everything is open, nothing is saved": "всё открыто, ничего не сохраняется",
   "10 more stars, nothing is saved": "ещё 10 звёзд, ничего не сохраняется",
+  "Do not let the boss in, or the day is lost!": "Не пускай босса в школу, иначе день проигран!",
+  "Do not let the boss in: it takes {n} life!|Do not let the boss in: it takes {n} lives!": "Не пускай босса в школу: заберёт {n} жизнь!|Не пускай босса в школу: заберёт {n} жизни!|Не пускай босса в школу: заберёт {n} жизней!",
+  "{boss} got into the school!": "{boss} уже в школе!",
   "{boss}: sweet dreams!": "{boss}: сладких снов!",
   "The float is broken!": "Платформа сломана!",
   "Now the Mayor walks, and has a speech": "Теперь мэр идёт пешком и с речью",
@@ -441,6 +447,16 @@ const TEXT_RU = {
   "Nobody was on guard here. Put a post into this lane first.": "Здесь никто не дежурил. Первый пост — на эту дорожку!",
   "A water balloon hits a whole crowd at once.": "Один шарик с водой накрывает сразу всю толпу.",
   "Two Chalk Throwers in a lane stop twice as many. The maths teacher has checked.": "Два меломёта на дорожке остановят вдвое больше. Учитель математики проверил.",
+  "If this boss gets into the school, the day is lost at once.": "Если этот босс войдёт в школу, день сразу проигран.",
+  "This boss is only a guest today: if it gets in, that costs {n} life.|This boss is only a guest today: if it gets in, that costs {n} lives.": "Сегодня босс в гостях: войдёт — минус {n} жизнь.|Сегодня босс в гостях: войдёт — минус {n} жизни.|Сегодня босс в гостях: войдёт — минус {n} жизней.",
+  "{boss} got into the school, and that ends the day.": "{boss} уже в школе, а это конец дня.", // context: the lost day; {boss} is any of the six, also "The School Bus"
+  "The boss came along the red lane": "Босс прошёл по красной дорожке",
+  "At dawn every tap is a dose, and every dose counts: do not stop tapping.": "На рассвете каждое нажатие — доза вакцины, и каждая идёт в счёт: нажимай без остановки.",
+  "A desk holds the Digger only if a stone stops the bucket each time.": "Парты задержат экскаватор, только если каждый раз останавливать ковш камнем.",
+  "Put desks in front of a boss, one after another: each one wins you time.": "Ставь перед боссом стены из парт, одну за другой: каждая даёт тебе время.",
+  "Take the Desk Wall with you: each desk in front of a boss wins you time.": "Возьми с собой стену из парт: каждая на пути босса даёт тебе время.",
+  "The zombies broke your posts here. Next time: a Desk Wall in front of them, a stone at the first zombie, and a repaired barricade.": "Здесь зомби сломали твои посты. В следующий раз: стена из парт перед ними, камень в первого зомби и ремонт баррикады.",
+  "The zombies broke your posts here. Next time: a stone at the first zombie, and a repaired barricade.": "Здесь зомби сломали твои посты. В следующий раз: камень в первого зомби и ремонт баррикады.",
   "Runners run round your posts, but not through a Desk Wall.": "Бегун обегает посты, но не стену из парт.",
   "A stone trips a runner.": "Бегун споткнётся о камень.",
   "Nothing dents a bucket like a heavy book.": "Против ведра нет ничего лучше тяжёлой книги.",
@@ -476,11 +492,13 @@ const TEXT_RU = {
   "Keep your finger on a zombie to throw again and again": "Держи палец на зомби: камни полетят один за другим",
   "Tap the wrench: the barricade is repaired": "Нажми на гаечный ключ: баррикаду починят",
   "Tap a post to make it stronger": "Нажми на пост, чтобы сделать его сильнее",
+  "The way is free for the boss: a desk in front of it holds it up": "Путь для босса свободен: поставь перед ним стену из парт, она его задержит",
   "Runners do not stop for chalk: put a Desk Wall in their way": "Бегунов мел не остановит: поставь на пути стену из парт",
   "Tap the teacher, then a place among the zombies": "Нажми на учителя, потом на место среди зомби",
   "He lifts a dumbbell? A stone makes him drop it": "Поднял гантель? Брось камень, и он её уронит",
   "The boxes are free: take one, then tap the yard": "Коробки бесплатные: возьми одну и нажми на двор",
   "A stone makes the sign drop: then the posts can hit": "От камня знак опустится: тогда посты попадут",
+  "Only the slingshot today: nothing can be built": "Сегодня только рогатка: строить нельзя", // context: day 14, in the place of the cards
   "Hold your finger down and lead it from zombie to zombie": "Не отпускай палец и веди его от зомби к зомби",
   "The guitar goes up? A stone stops the chord": "Гитара поднялась? Камень сорвёт аккорд",
   "Posts shoot only at what is lit. {name} can hit the eyes!": "Посты стреляют только туда, где светло. Видишь глаза? Жми: {name} добросит!",
@@ -500,9 +518,12 @@ const TEXT_RU = {
   "The Foam Volcano hits everybody just ahead: put it close to the crowd": "Пенный вулкан бьёт всех прямо перед собой: ставь его ближе к толпе",
   "A zombie from the cannon lands on the target: hit it in the air": "Зомби из пушки приземлится на мишень: сбей его в воздухе",
   "The bell makes every zombie step back: keep it for a bad moment": "От звонка все зомби отступают: прибереги его для трудной минуты",
-  "These are all the parts of the day: no wave and no zombie pays": "Это все детали на сегодня: ни волны, ни зомби ничего не дадут",
+  "The next boxes come after waves {a} and {b}: no wave and no zombie pays today": "Следующие коробки — после волн {a} и {b}: сами волны и зомби сегодня не платят",
+  "The next box: +{n} after wave {wave}": "Следующая коробка: +{n} после волны {wave}",
+  "A box of parts over the fence: +{n}": "Коробка деталей через забор: +{n}",
+  "The last box of parts: +{n}": "Последняя коробка деталей: +{n}",
   "His balloons stop straight shots: a stone pops one at once": "Шарики мэра ловят прямые выстрелы: камень сразу сбивает один",
-  "Tap everybody: every stone is a dose. The Mayor needs {n}": "Нажимай на всех: каждый камень теперь — доза. Мэру нужно {n}",
+  "Tap everybody: every stone is a dose. The town needs {n}": "Нажимай на всех: каждый камень теперь — доза. Городу нужно {n}",
 
   // ── cartoons ──
   "Skip": "Пропустить", // context: a button that ends the cartoon

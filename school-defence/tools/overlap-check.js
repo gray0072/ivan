@@ -11,6 +11,7 @@
 //   - the card of a post that covers its post, or anything of it outside the free part of the yard.
 // It prints each problem once, takes a picture of the screen it is on, and ends with "N problems". It also taps the
 // main way through the game with a real finger: start → hero → calendar → briefing → build → pause → calendar.
+// The whole takes about four minutes; SHOTS=name,name looks at these screens only, the way through the game is the name taps.
 
 const fs = require('fs'), path = require('path');
 const SIZES = [[873, 393, 1], [740, 360, 1], [1024, 600, 1], [1366, 768, 0]];
@@ -54,6 +55,8 @@ function look() {
     const w = Math.min(a.c.r, b.c.r) - Math.max(a.c.l, b.c.l), h = Math.min(a.c.b, b.c.b) - Math.max(a.c.t, b.c.t);
     if (w > 5 && h > 5) out.push('controls overlap (' + w.toFixed(0) + ' × ' + h.toFixed(0) + '): ' + name(a.e) + ' and ' + name(b.e));
   }
+  // the card that says how to stop a zombie is read without scrolling
+  for (const e of all) if (e.matches('#briefing .infoCard')) { const r = e.getBoundingClientRect(), s = e.closest('.scroll').getBoundingClientRect(); if (r.bottom > s.bottom + 1 || r.top < s.top - 1) out.push('the card of the briefing is cut (' + Math.round(r.bottom - s.bottom) + ' px)'); }
   // 3. lines of text on top of each other or outside
   const lines = [], walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
@@ -92,10 +95,12 @@ module.exports = async ({ send, page, phone, desktop, ev, shot, tap, key, sleep,
   await send('Page.addScriptToEvaluateOnNewDocument', { source: fs.readFileSync(path.join(__dirname, 'fixtures.js'), 'utf8') });
   const only = process.env.SHOTS ? process.env.SHOTS.split(',') : null;
   let bad = 0, seen = 0;
+  // a busy machine loads the page slower
+  const open = async () => { await page('school-defence', 900); for (let i = 0; i < 100 && (await ev('document.readyState === "complete" && typeof Flow !== "undefined"')) !== true; i++) await sleep(100); };
   const problem = (s) => { bad++; log('PROBLEM ' + s); };
   for (const [w, h, isPhone] of SIZES) {
     await (isPhone ? phone(w, h) : desktop(w, h));
-    await page('school-defence', 900);
+    await open();
     const names = await ev('typeof Fixtures === "undefined" ? "none" : Fixtures.names()');
     if (!Array.isArray(names)) { problem('the page did not start: ' + names); break; }
     for (const lang of ['en', 'ru', 'sv']) {
@@ -114,12 +119,12 @@ module.exports = async ({ send, page, phone, desktop, ev, shot, tap, key, sleep,
       }
     }
   }
-  if (!only) {
+  if (!only || only.includes('taps')) {
     // the way through the game by real taps, from an empty browser
     await phone(873, 393);
-    await page('school-defence', 900);
+    await open();
     await ev('localStorage.removeItem("schoolDefence.progress.v1")');
-    await page('school-defence', 900);
+    await open();
     await ev(`I18N.set('en', false)`);
     const press = async (sel) => { const p = await ev(`(() => { const n = document.querySelector(${JSON.stringify(sel)}); if (!n) return null; const r = n.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`); if (!p || typeof p === 'string') { problem('taps: no ' + sel); return; } await tap(p[0], p[1]); await sleep(350); };
     const is = async (what, js) => { const v = await ev(js); if (v !== true) problem('taps: ' + what + ' (' + v + ')'); };

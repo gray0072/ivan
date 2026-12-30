@@ -8,13 +8,13 @@
 // tap, so it comes at once and replaces the refusal before it. Hints wait until no dialog is open and nothing else is
 // said, and count as seen only after they were on the screen for HINT_READ seconds.
 //
-//   Notify.banner(text, { kind: 'wave' | 'last' | 'boss' | 'good' | 'end' | 'bad' | 'cure' | 'cheat', sub, art, key })    texts already translated
+//   Notify.banner(text, { kind: 'wave' | 'last' | 'boss' | 'good' | 'end' | 'bad' | 'alarm' | 'cure' | 'cheat', sub, art, key })    texts already translated
 //   Notify.refuse(text)
 //   Notify.hint({ id, text, art, stay })          shown once in a campaign (progress.hints[id]); stay: until it is done
 //   Notify.dropHint(id)                            what it asks for was done already
 
 const Notify = (() => {
-  const SHOW = 1.9, GAP = 0.35, REFUSE_SHOW = 1.8, HINT_READ = 2.5, HINT_MAX = 14, STALE = 6;      // seconds
+  const SHOW = 1.9, ALARM = 3.2, GAP = 0.35, REFUSE_SHOW = 1.8, HINT_READ = 2.5, HINT_MAX = 14, STALE = 6;      // seconds
   const BIG = ['last', 'boss', 'cure', 'end'], LOOK = 0.1;      // s between two looks at who walks under a big banner
   const ROOM = 14, WIDEST = 34;                                 // rem: the bar's middle is wide enough for a sentence from here on; a box is no wider
   const LETTERS = [1.05, 0.95, 0.88, 0.8, 0.73, 0.68];          // rem: the biggest that fits is taken
@@ -56,8 +56,8 @@ const Notify = (() => {
   function banner(text, o = {}) {
     const key = o.key || text;
     if (now && now.key === key) { now.count++; draw(); left = Math.max(left, 1); return; }
-    // a boss does not wait for good news to be read
-    if (o.kind === 'boss') {
+    // a boss does not wait for good news to be read, at the door least of all
+    if (o.kind === 'boss' || o.kind === 'alarm') {
       queue = queue.filter((q) => q.kind === 'boss');
       if (now && !BIG.includes(now.kind)) { now = null; gap = 0; }
     }
@@ -140,7 +140,7 @@ const Notify = (() => {
     } else if (gap > 0) gap -= dt;
     for (const q of queue) q.age += dt;
     queue = queue.filter((q) => q.age < STALE || BIG.includes(q.kind));
-    if (!now && gap <= 0 && queue.length && !quiet) { now = queue.shift(); left = BIG.includes(now.kind) ? SHOW + 0.7 : SHOW; draw(); }
+    if (!now && gap <= 0 && queue.length && !quiet) { now = queue.shift(); left = now.kind === 'alarm' ? ALARM : BIG.includes(now.kind) ? SHOW + 0.7 : SHOW; draw(); }
     if (hint) { if (!quiet) hintT += dt; if (hintT > HINT_MAX && !hint.stay) closeHint(true); Dom.$('hint').classList.toggle('under', quiet || PostCard.openId !== null); }
     else if (hints.length && !quiet && (!now || hints[0].stay)) showHint(hints.shift());
   }

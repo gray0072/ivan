@@ -24,7 +24,7 @@ const View = (() => {
   let geo = null, still = null, stillKey = '', clock = 0;
   const api = {
     mark, blend: 1,
-    resize, draw, stepped, release, restore, prepare, warm, cellRect, mendRect, toPx, cellAtPx, laneXAtPx, zombieAtPx, zombieNear, barricadeAtPx, headPx,
+    resize, draw, stepped, release, restore, prepare, warm, cellRect, mendRect, toPx, cellAtPx, laneXAtPx, zombieAtPx, zombieNear, zombieToCure, barricadeAtPx, headPx,
     get geo() { return geo; }, get ctx() { return ctx; }, get clock() { return clock; }, get size() { return { w: W, h: H, k }; }
   };
 
@@ -88,21 +88,25 @@ const View = (() => {
     const p = Crowd.place(z), f = Crowd.fit(z), tall = Crowd.tall(z) * geo.s * f.k;
     return { x: p.x, y: p.y - f.y * ART_CELL_H * geo.s, tall, half: (z.boss ? 0.42 : 0.17) * geo.cw };
   }
-  // how far a point is from the picture of a zombie: 0 on it
+  // how far a point is from the picture of a zombie: 0 on it. The sign over one that asks for a stone is a part of it
   function away(z, px, py) {
-    const b = headPx(z);
+    const b = headPx(z), sign = Effects.signOf(z);
+    if (sign && Math.hypot(px - sign.x, py - sign.y) <= sign.r) return 0;
+    if (Bodies.has(z)) { const q = geo.s * Crowd.fit(z).k; return Bodies.away(z, (px - b.x) / q, (py - b.y) / q) * q; }
     const dx = Math.max(0, Math.abs(px - b.x) - b.half), dy = Math.max(0, b.y - b.tall * 0.95 - py, py - b.y);
     return Math.hypot(dx, dy);
   }
   // The zombie a tap means. The finger's own zombie first: of several under it the one whose middle it is on; of those as
   // near as the nearest one, the one nearest the school. lane: only those of this lane (a finger on a post)
+  // and the drawn bodies of the big ones, that cover it from other lanes. Who asks for a stone right now goes first
   function zombieAtPx(px, py, reach = TAP_RADIUS, lane = null) {
     let best = null, near = Infinity, mid = Infinity;
     const list = [];
     for (const z of S.zombies) {
-      if (zombieOut(z) || (lane !== null && !inLane(z, lane))) continue;
-      const d = away(z, px, py);
-      if (d > reach) continue;
+      if (zombieOut(z)) continue;
+      const d = away(z, px, py), sign = Effects.signOf(z);
+      if (d === 0 && sign) return z;
+      if (d > reach || (lane !== null && !inLane(z, lane) && !(d === 0 && Bodies.has(z)))) continue;
       const m = d > 0 ? Infinity : Math.abs(px - headPx(z).x);
       list.push([z, d, m]); near = Math.min(near, d); mid = Math.min(mid, m);
     }
@@ -111,10 +115,13 @@ const View = (() => {
   }
   // the zombie nearest to a finger that stays down, whatever is under it
   function zombieNear(px, py, cells) {
-    let best = null, near = cells * geo.cw;
+    let best = zombieAtPx(px, py, 0), near = cells * geo.cw;
+    if (best) return best;
     for (const z of S.zombies) { if (zombieOut(z)) continue; const d = away(z, px, py); if (d < near) { near = d; best = z; } }
     return best;
   }
+  // the last morning: every tap is a dose for somebody, and every dose counts: who is under the finger, else the nearest one
+  function zombieToCure(px, py) { return zombieNear(px, py, COLS * 2); }
   // a barricade leans with the wall, so its picture is higher than its lane
   function barricadeAtPx(px, py) {
     if (px < geo.x0 - geo.cw * 0.95 || px > geo.x0 + geo.cw * 0.2) return null;
@@ -202,6 +209,7 @@ const View = (() => {
     Crowd.bars();
     Marks.over();
     Effects.words();
+    Crowd.flyers();
     ctx.globalAlpha = 1;
   }
 

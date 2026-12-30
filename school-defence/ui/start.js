@@ -99,6 +99,7 @@ const HelpScreen = makeScreen('help', {
       step(Dom.art('slingshot', 3.2), tr('Throw'), tr('Tap a zombie: the hero on the roof throws a stone and it stumbles. Hold to keep throwing.')) +
       step(Dom.art('chemistry', 3.2), tr('Call a teacher'), tr('Tap a teacher, then the place in the yard. Then the teacher needs a rest.')) +
       step(Dom.art('planks', 3.2), tr('Repair'), tr('Tap a post to make it stronger, tap a broken barricade to mend it. Behind the barricades is the school!')) +
+      step(Dom.art('strongman', 3.2), tr('Stop the boss'), tr('Every fifth day brings one. If a boss gets into the school, the day is lost at once. Put desks in its way!')) +
       step(Dom.art('star', 3.2), tr('Collect stars'), tr('No zombie got in: three stars. Spend them on the Upgrades board; you can always take them back.')) +
       (isCoarsePointer ? '' : '<p class="keys">' + tr('<b>Keys:</b> 1–6 a post, Q W E a teacher, U upgrade, N the next wave, F speed, P pause. The right button cancels.') + '</p>') +
       '</div></div>';

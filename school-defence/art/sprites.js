@@ -181,7 +181,7 @@ Art.fast = (function () {
   };
 
   // ---- zombies ----
-  const FR = { walk: 14, charge: 10, bang: 8, stumble: 8, ko: 6, cast: 12, jump: 6, cured: 8, stun: 8, eat: 8, fly: 8, fall: 4 };
+  const FR = { walk: 14, charge: 10, bang: 8, stumble: 8, ko: 6, cast: 12, jump: 6, cured: 8, stun: 8, eat: 8, wait: 8, fly: 8, fall: 4 };
   const SHORT = { stumble: 0.8, ko: 0.8, stun: 0.8, jump: 0.8, fall: 0.8, eat: 0.8, cured: 0.8 }; // soon over: less sharp
   const STATES = { slowed: 6, wet: 8, netted: 6 }; // frames of a picture that lies over the figure
   // what of the flags changes the figure: all that is taken from it (false), and these
@@ -211,7 +211,7 @@ Art.fast = (function () {
           ? num(o.walk, 0)
           : act === 'bang'
             ? t
-            : act === 'stun' || act === 'eat' || act === 'fly' || act === 'fall'
+            : act === 'stun' || act === 'eat' || act === 'wait' || act === 'fly' || act === 'fall'
               ? t / BEAT + off
               : Math.min(k, 0.999),
       i = Math.floor((q - Math.floor(q)) * n) % n;

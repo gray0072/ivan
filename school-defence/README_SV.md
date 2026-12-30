@@ -86,7 +86,7 @@ De kommer när du ropar och måste vila efteråt. Välj en lärare och sedan en 
 
 ## Bossar och specialdagar
 
-Var femte dag kommer någon stor med den sista vågen: **Starke mannen**, **Skolbussen** (för en gångs skull i tid), **Rockstjärnan**, **Grävaren**, **Cirkusen** och på dag 30 **Borgmästaren** med en parad. Bossarnas trick syns alltid i förväg: en ring krymper runt en sten ovanför huvudet. Hinn kasta!
+Var femte dag kommer någon stor med den sista vågen: **Starke mannen**, **Skolbussen** (för en gångs skull i tid), **Rockstjärnan**, **Grävaren**, **Cirkusen** och på dag 30 **Borgmästaren** med en parad. Bossarnas trick syns alltid i förväg: en ring krymper runt en sten ovanför huvudet. Hinn kasta! Och håll bossen ute: tar den sig in i skolan är dagen förlorad direkt. Bänkmurar i vägen ger dig tid.
 
 En gång i veckan ändras reglerna: en dag kastar föräldrarna gratis lådor över staketet, en dag har du bara slangbellan, en dag är det strömavbrott, och en dag får du tre lådor med delar och inte en skruv till.
 

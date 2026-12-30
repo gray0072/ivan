@@ -4,7 +4,8 @@
 // shows the place and letting go does it; a post card can also be dragged from the bar. With nothing picked: a zombie
 // takes the tap (a stone; held: stones at the zombie nearest to the finger), then a post (its card), then a barricade
 // (repair), then a free cell (the cards jump); no tap stays without an answer. A zombie is a zombie with a card picked, too:
-// the stone flies, and a card that has built something goes back into the bar. Every finger is followed on its own, so one can hold on to the zombies while another builds.
+// the stone flies, and a card that has built something goes back into the bar. A boss is a zombie wherever it is drawn, over
+// the posts of other lanes too; on the last morning no tap opens a card: each one is a dose for somebody (View.zombieToCure). Every finger is followed on its own, so one can hold on to the zombies while another builds.
 
 const Field = (() => {
   const DRAG = 12;                       // px a finger moves before a card is dragged
@@ -40,7 +41,7 @@ const Field = (() => {
 
   // ---------- stones ----------
   // what lies under a point: the zombie a tap would hit, and the post. In a crowd both are there. On a post that stands the
-  // finger means the post, unless it is right on a zombie of the same lane or low in the cell, on a head of the lane below;
+  // finger means the post, unless it is right on a zombie of the same lane or low in the cell, on a head of the lane below, or on the drawn body of a big one (render/bodies.js);
   // over a floor the zombie is meant, a little less easily than on the bare yard.
   function under(x, y) {
     const c = View.cellAtPx(x, y), solid = c ? postAt(c.lane, c.col) : null, post = solid || (c ? postAt(c.lane, c.col, true) : null);
@@ -55,7 +56,7 @@ const Field = (() => {
     if (!battle() || (e.pointerType === 'mouse' && e.button !== 0)) return;
     e.preventDefault();
     const x = e.clientX, y = e.clientY, pk = Bar.picked, f = { x, y, act: 'tap', post: null };
-    const u = under(x, y);
+    const u = S.curing && !pk ? { z: View.zombieToCure(x, y), post: null } : under(x, y);
     if (pk) {
       // the finger on a zombie means the zombie; beside one, where the card cannot be used anyway, too
       const c = View.cellAtPx(x, y), no = pk.post && u.z && (u.z === View.zombieAtPx(x, y, ON_ZOMBIE) || (!!POSTS[pk.post] && (!c || !canBuild(pk.post, c.lane, c.col).ok)));
@@ -82,7 +83,7 @@ const Field = (() => {
     if (!battle() || e.type === 'pointercancel') { if (f.act === 'place') View.mark.hover = null; return; }
     if (f.act === 'place') { if (Bar.picked) place(f.x, f.y); return; }
     if (f.act === 'throw') return;
-    if (f.post) { if (S.posts.includes(f.post)) PostCard.show(f.post); return; }
+    if (f.post) { if (S.posts.includes(f.post) && !S.curing) PostCard.show(f.post); return; }
     const lane = View.barricadeAtPx(f.x, f.y);
     if (lane !== null && S.lanes.includes(lane)) { Marks.tapped(f.x, f.y); Repairs.mend(lane); return; }
     if (PostCard.openId !== null) { PostCard.hide(); return; }
@@ -107,7 +108,7 @@ const Field = (() => {
     }
     if (S.hero.reload <= 0) for (const f of fingers.values()) {
       if (f.act !== 'throw') continue;
-      const z = View.zombieNear(f.x, f.y, HOLD_REACH);
+      const z = S.curing ? View.zombieToCure(f.x, f.y) : View.zombieNear(f.x, f.y, HOLD_REACH);
       if (z) { throwStone(z.id); Hints.did('hold'); break; }
     }
     if (!mouse) return;

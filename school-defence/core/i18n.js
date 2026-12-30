@@ -6,10 +6,17 @@
 //
 // Plurals: a text or its translation may hold its forms with | between them, picked by the param n:
 //   '{n} day|{n} days' with { n }       Russian: '{n} день|{n} дня|{n} дней', Swedish: '{n} dag|{n} dagar'
-// A Russian entry may have forms even when its English key has none ('{n} parts short').
+// The rules (sim/) name a text by one key without forms ('{n} parts short'): its translations may have forms all the same,
+// and its English ones are in FORMS_EN.
 
 const LANGS = { en: 'English', ru: 'Русский', sv: 'Svenska' };
 const LANG_KEY = 'schoolDefence.lang';
+const FORMS_EN = {
+  '{n} parts short': '{n} part short|{n} parts short',
+  '{n} stars short': '{n} star short|{n} stars short',
+  '{name}: {n} parts short': '{name}: {n} part short|{name}: {n} parts short',
+  'Wave cleared: +{n} parts': 'Wave cleared: +{n} part|Wave cleared: +{n} parts'
+};
 const LANG_FLAGS = { en: 'gb', ru: 'ru', sv: 'se' };
 
 const I18N = {
@@ -68,7 +75,7 @@ function tr(s, params) {
   if (I18N.lang !== 'en') {
     const t = I18N.tables()[I18N.lang];
     if (t && Object.prototype.hasOwnProperty.call(t, out)) out = t[out];
-  }
+  } else if (Object.prototype.hasOwnProperty.call(FORMS_EN, out)) out = FORMS_EN[out];
   if (params) {
     if (params.n !== undefined && out.includes('|')) { const f = out.split('|'); out = f[I18N.form(params.n, f.length)]; }
     out = out.replace(/\{(\w+)\}/g, (all, k) => (params[k] === undefined ? all : typeof params[k] === 'number' ? I18N.num(params[k]) : params[k]));

@@ -3,16 +3,21 @@
 // School Defence — the big moments: every boss comes in with a show of its own (about two seconds over the yard; the game
 // goes on under it and takes every tap, so nothing has to be skipped), a boss that falls asleep gets a breath of slow motion
 // and confetti, and on the last morning the helicopter hangs over the yard. Pictures only. View calls draw() over the dark;
-// Flow.step asks pace(): how fast the clock of the day runs now.
+// Flow.step asks pace(): how fast the clock of the day runs now. It also watches the door: a boss within BOSS_NEAR cells of
+// it is in near() (render/marks.js draws the alarm), and the event 'bossNear' { z } goes out once for each (the line of the
+// strip in game.js, the siren in ui/sounds.js).
 
 const Shows = (() => {
   const { C, INK, TAU, clamp, out, ease, rnd } = Art.kit;
   const LONG = 2.4, GUEST = 1.1;        // s of an entrance; a boss that comes back as a guest (day 29) is brief
   const SLOW = 0.3, SLOW_TIME = 0.75;   // the pace at the end of a boss, real seconds
   const HELI = [0.3, 1.7];              // s after dawn: the helicopter comes, … and how long it flies in
-  let now = null, slow = 0;
+  let now = null, slow = 0, told = new Set();
 
-  function clear() { now = null; slow = 0; }
+  function clear() { now = null; slow = 0; told.clear(); }
+  const atDoor = (z) => z.boss && !zombieOut(z) && z.x <= BOSS_NEAR;
+  const near = () => (S.result ? [] : S.zombies.filter(atDoor));
+  function watch() { for (const z of near()) if (!told.has(z.id)) { told.add(z.id); GameEvents.emit('bossNear', { z }); } }
   const pace = () => (slow > 0 ? SLOW : 1);
   const u = () => View.geo.s;
 
@@ -130,6 +135,7 @@ const Shows = (() => {
   }
   function draw(dt) {
     slow = Math.max(0, slow - dt);
+    watch();
     helicopter();
     if (!now) return;
     now.t += dt;
@@ -139,5 +145,5 @@ const Shows = (() => {
     ENTER[kind](now, now.t / now.T, Crowd.place(now.z));
     View.ctx.globalAlpha = 1; View.ctx.globalCompositeOperation = 'source-over';
   }
-  return { under, draw, clear, pace, get busy() { return !!now; } };
+  return { under, draw, clear, pace, near, get busy() { return !!now; } };
 })();

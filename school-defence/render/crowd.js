@@ -2,7 +2,7 @@
 
 // School Defence — everything of S that stands, walks and flies, drawn with the kept frames of Art.fast. What the picture
 // needs and the rules do not know (the phase of the steps, a flight after a push, when a post was built) is kept here by id.
-// Drawing order: ground() → school() → lane(0…4) → air() → [the night] → stones() → bars(). A zombie that is gone is dropped
+// Drawing order: ground() → school() → lane(0…4) → air() → [the night] → stones() → bars() → flyers(). A zombie that is gone is dropped
 // from here by itself; one in the dark is left to Light.eyes().
 
 const Crowd = (() => {
@@ -21,7 +21,7 @@ const Crowd = (() => {
   const BAR_NEAR = 0.4, BAR_HOLD = 0.5; // cells: one health bar in so much room; s a bar keeps its place
   const SEEDS = 6;                      // of a walker (Art.fast): the phase of the blow of a kept figure hangs on it
   const DRONE_Y = 1.35;                 // cells over the ground
-  const OVER = { burst: true, wave: true, bell: true, dust: true };       // zones drawn over everybody
+  const OVER = { burst: true, wave: true, bell: true, dust: true, aim: true };       // zones drawn over everybody
   const STANDS = { soup: true, cola: true };                               // … and those that stand in their lane
   let zs = new Map(), ps = new Map(), drums = [], throwAt = -9, throwLen = 0.5, aim = 0.2;
   let order = [], barList = [], laneBars = [], lined = [];
@@ -41,6 +41,7 @@ const Crowd = (() => {
       const d = z.x - v.x1;
       // a push, a slam, a pulled pole: the rules move it at once, the picture lets it fly there
       if (d > 0.3 || d < -0.6) { v.hop = { from: place(z).x, at: View.clock }; v.x0 = z.x; } else { v.x0 = v.x1; v.walk += S.phase === 'lost' ? 0.045 : Math.abs(d) / STEP; }
+      v.still = d ? 0 : (v.still || 0) + 1;
       v.x1 = z.x;
       v.live = S.time;
     }
@@ -185,12 +186,24 @@ const Crowd = (() => {
     for (const l of S.lamps) if (l.lane === n) lamp(l);
     for (const p of S.posts) if (p.lane === n && !POSTS[p.kind].floor) post(p, t);
     order.length = 0;
-    for (const z of S.zombies) if ((z.flags.wide ? z.lane + 1 : z.lane) === n) order.push(z);
+    for (const z of S.zombies) if ((!z.flight || zombieOut(z)) && (z.flags.wide ? z.lane + 1 : z.lane) === n) order.push(z);
     if (order.length > 1) order.sort(byDepth);
     for (const z of S.zones) if (STANDS[z.kind] && z.lane === n) zone(z, t);
     for (const z of order) zombie(z, t);
     if (laneBars.length) pickBars();
     for (const s of S.shots) if (s.straight && s.lane === n) straight(s, t);
+  }
+  // the one shot from the cannon of the Circus is the target of the moment: over the foam, the bars and the numbers, with the
+  // stone sign of a boss, whose ring closes until it lands
+  function flyers() {
+    const t = T();
+    for (const z of S.zombies) {
+      if (!z.flight || zombieOut(z)) continue;
+      zombie(z, t);
+      Effects.sign(Effects.signOf(z), clamp((t - z.flight.at) / z.flight.T), t);
+    }
+    laneBars.length = 0;
+    View.flat();
   }
   // the health bars of a lane: in a crowd only that of the one hit last, not a pile of them
   const byHit = (a, b) => b.at - a.at;
@@ -230,6 +243,8 @@ const Crowd = (() => {
     let sx = 1, sy = 1, dx = 0;
     if (born < 1) { sy = Math.max(0.05, back(clamp(born))); sx = 2 - sy; at.y -= (1 - out(clamp(born * 1.6))) * g.ch * 0.5; }
     else if (up < 1) { const q = Math.sin(up * Math.PI); sy = 1 + q * 0.16; sx = 1 - q * 0.08; }
+    // from dawn on nobody shoots: the pupils jump for joy
+    else if (S.curing) { sy = 1 + 0.05 * Math.abs(Math.sin(View.clock * 5 + p.id * 1.7)); sx = 2 - sy; }
     if (hit >= 0 && hit < 0.25) dx = -Math.sin((hit / 0.25) * Math.PI) * 5 * g.s;
     View.at(at.x + dx, at.y);
     if (sx !== 1 || sy !== 1) ctx.scale(sx, sy);
@@ -256,6 +271,8 @@ const Crowd = (() => {
     if (z.kind === 'bus') f.door = z.phase === 2 ? clamp(1 - Math.abs(z.unloadT - ZOMBIES.bus.unloadEvery + 0.8) / 1) : 0;
     let act = z.act, k = z.actT > 0 ? clamp(a / z.actT) : 0;
     if (act === 'ko') k = clamp(a / KO_TIME);
+    // the last morning: who has come as far as it goes waits for the vaccine with a hand up, and does not walk on the spot
+    if (S.curing && act === 'walk' && !z.boss && v.still > 3) act = 'wait';
     if (v.hop) { act = z.act === 'walk' || z.act === 'bang' ? 'fly' : act; }
     const fresh = t - z.bornAt, hurt = 0.6 * clamp(1 - (t - z.hitAt) / HURT);
     if (fresh < COMING && z.x > SPAWN_X - 1) ctx.globalAlpha = 0.5 + 0.5 * clamp(fresh / COMING);
@@ -292,6 +309,7 @@ const Crowd = (() => {
   }
   // somebody shouts or plays loudly: it hurries
   function hurried(z) {
+    if (S.curing) return false;
     if (S.hasteUntil > S.time) return true;
     if (z.boss) return false;
     for (const s of S.shouters) if (s !== z && inArea(z, s.lane, s.x, s.def.shoutRange)) return true;
@@ -384,5 +402,5 @@ const Crowd = (() => {
       ctx.fillStyle = share > 0.6 ? '#7ed957' : share > 0.3 ? '#ffc83d' : '#ff5a4f'; ctx.fillRect(x, y - w * share, h, w * share);
     }
   }
-  return { clear, stepped, place, fit, tall, ground, school, lane, air, stones, bars, hand, time: T, ease };
+  return { clear, stepped, place, fit, tall, ground, school, lane, air, stones, bars, flyers, hand, time: T, ease };
 })();

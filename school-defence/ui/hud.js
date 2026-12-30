@@ -2,8 +2,9 @@
 
 // School Defence — the strip at the top of a day: the day, the lives as hearts, the parts, the wave bar with its flags (the
 // boss's health bar takes its place once the boss is in the yard), the speed and the pause. Hud.update() is called every
-// frame and touches the page only where something changed. On day 28 the counter of the parts also shows how much of the
-// only box is left, and the plan of all waves hangs at the gate until the day begins (Plan). Hud.field() is the free
+// frame and touches the page only where something changed. On day 28 the counter of the parts also shows how much is
+// left since the last box came and how many boxes are still to come, and the plan of all waves with the boxes hangs at the
+// gate until the day begins (Plan). Hud.field() is the free
 // rectangle between the strip and the bottom bar: what render/ has for the yard.
 
 const NUT = '<span class="nut art" data-art="parts" data-size="1.35"></span>';
@@ -11,7 +12,9 @@ const NUT = '<span class="nut art" data-art="parts" data-size="1.35"></span>';
 const Hud = (() => {
   let last = {}, parts = 0, bumpT = 0, box = 0;
   const supplies = () => S.def.special === 'supplies';
+  const toCome = () => (S.supplies || []).length;
   GameEvents.on('dayStart', () => { box = S.parts; });
+  GameEvents.on('supplies', (d) => { box = S.parts; plus(d.n); });
   const $ = Dom.$;
   // runs fn only when the value under this key is a new one
   function on(key, v, fn) { if (last[key] !== v) { last[key] = v; fn(v); } }
@@ -24,7 +27,7 @@ const Hud = (() => {
   function build() {
     last = {};
     $('hud').innerHTML = '<div class="hudDay" id="hDay"></div><div class="hearts" id="hHearts"></div>' +
-      '<div class="partsBox' + (supplies() ? ' only' : '') + '" id="hParts">' + NUT + '<b id="hPartsN"></b>' + (supplies() ? '<small>/ ' + I18N.num(box) + '</small><span class="boxLeft"><i id="hBox"></i></span>' : '') + '</div>' +
+      '<div class="partsBox' + (supplies() ? ' only' : '') + '" id="hParts">' + NUT + '<b id="hPartsN"></b>' + (supplies() ? '<small id="hBoxes"></small><span class="boxLeft"><i id="hBox"></i></span>' : '') + '</div>' +
       '<div class="waveBox"><div id="hWave"><span class="waveText" id="hWaveText"></span><div class="track"><div class="fill" id="hFill"></div><div class="flags" id="hFlags"></div></div></div>' +
         '<div id="hBoss" hidden><span class="art" id="hBossPic"></span><div><span class="waveText" id="hBossName"></span><div class="track bossTrack"><div class="fill" id="hBossFill"></div><i></i><i></i></div></div></div></div>' +
       '<button type="button" class="btn soft icon" id="hSpeed" title="' + tr('Speed (F)') + '" aria-label="' + tr('Speed (F)') + '"></button>' +
@@ -52,7 +55,8 @@ const Hud = (() => {
     if (last.partsN === undefined) parts = S.parts;
     parts = Math.abs(S.parts - parts) < 1 ? S.parts : Util.lerp(parts, S.parts, Math.min(1, dt * 12));
     on('partsN', Math.round(parts), (n) => { $('hPartsN').textContent = I18N.num(n); });
-    if (supplies()) on('box', Math.round((100 * S.parts) / Math.max(1, box)), (v) => { $('hBox').style.transform = 'scaleX(' + v / 100 + ')'; $('hParts').classList.toggle('low', v < 25); });
+    if (supplies()) on('box', Math.min(100, Math.round((100 * S.parts) / Math.max(1, box))), (v) => { $('hBox').style.transform = 'scaleX(' + v / 100 + ')'; $('hParts').classList.toggle('low', v < 25); });
+    if (supplies()) on('boxes', toCome(), (n) => { const b = $('hBoxes'); b.textContent = n ? '📦 × ' + n : ''; b.title = n ? tr('The next box: +{n} after wave {wave}', { n: S.supplies[0].parts, wave: S.supplies[0].after }) : ''; });
     bumpT -= dt;
     on('partsReal', S.parts, (n) => { if (last.partsWas !== undefined && n > last.partsWas && bumpT <= 0) { bumpT = 0.3; const b = $('hParts'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); } last.partsWas = n; });
 
@@ -79,7 +83,8 @@ const Hud = (() => {
       $('hFill').style.transform = 'scaleX(' + S.wave / S.waves + ')';
       [...$('hFlags').children].forEach((n, i) => n.classList.toggle('up', i < S.wave));
     });
-    on('speed', Prefs.speed, (v) => { $('hSpeed').textContent = '× ' + v; $('hSpeed').classList.toggle('fast', v === 2); });
+    // the wide card of the masteries slows the clock: the button says so
+    on('speed', PostCard.pace() < 1 ? '¼' : Prefs.speed, (v) => { $('hSpeed').textContent = '× ' + v; $('hSpeed').classList.toggle('fast', v === 2); $('hSpeed').classList.toggle('slow', v === '¼'); });
     Bar.update();
     Repairs.update();
     PostCard.update();
@@ -113,7 +118,7 @@ const Hud = (() => {
   return { show, update, field, strip, plus, shakeParts, relabel };
 })();
 
-// Day 28: every wave of the day on a sheet at the gate, while the player plans where the only box of parts goes. It takes no
+// Day 28: every wave of the day on a sheet at the gate, while the player plans where the boxes of parts go. It takes no
 // taps and goes away with the first wave.
 const Plan = (() => {
   let n = null;
@@ -124,7 +129,7 @@ const Plan = (() => {
     if (!n) {
       n = document.createElement('div');
       n.className = 'dayPlan';
-      n.innerHTML = '<b>' + tr('The plan for today') + '</b><ol>' + S.def.waves.map((w, i) => '<li><span>' + (i + 1) + '</span>' + [...new Set(w.map((g) => g.kind))].map((k) => Dom.art(k, 1.7)).join('') + '</li>').join('') + '</ol>';
+      n.innerHTML = '<b>' + tr('The plan for today') + '</b><ol>' + S.def.waves.map((w, i) => '<li><span>' + (i + 1) + '</span>' + [...new Set(w.map((g) => g.kind))].map((k) => Dom.art(k, 1.7)).join('') + S.supplies.filter((b) => b.after === i + 1).map((b) => '<b class="boxAt">📦 +' + b.parts + '</b>').join('') + '</li>').join('') + '</ol>';
       Dom.$('overYard').appendChild(n);
       Dom.paint(n);
     }

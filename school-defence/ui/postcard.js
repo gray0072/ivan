@@ -2,9 +2,11 @@
 
 // School Defence — the card of a post: its level, what the next one gives with its price, the two masteries side by side
 // at level 3, and Sell. It opens beside the post and never covers it or leaves the yard; the game goes on under it.
+// The card with the two masteries has a text to read and is as wide as three lanes are high: while it is open in a running
+// day the clock goes at CARD_PACE (pace(), asked by Flow.step), so that nothing happens behind it unseen.
 
 const PostCard = (() => {
-  let id = null, sig = '', armed = 0;
+  let id = null, sig = '', armed = 0, wide = false;
   const box = () => Dom.$('postCard');
   const post = () => (typeof S !== 'undefined' && S && id !== null ? S.posts.find((p) => p.id === id) : null);
 
@@ -26,9 +28,10 @@ const PostCard = (() => {
   // the rows of what changes from one level to the next, only the figures both have and that differ
   function rows(p) {
     const a = postStats(p.kind, p.level, p.mastery), b = p.level < 3 ? postStats(p.kind, p.level + 1, null) : null;
-    const names = [['damage', tr('Damage')], ['rate', tr('Hits a second')], ['hp', tr('Health')], ['range', tr('Reach in cells')]];
+    const names = [['damage', tr('Damage')], ['rate', tr('Hits a second')], ['hp', tr('Health')], ['range', tr('Reach in cells')], ['slow', tr('Zombies walk at')]];
+    const num = (k, v) => (k === 'slow' ? I18N.num(Math.round(v * 100)) + ' %' : I18N.num(Math.round(v * 10) / 10));
     return names.filter(([k]) => typeof a[k] === 'number' && a[k] > 0 && isFinite(a[k]) && (b ? b[k] !== a[k] : k === 'damage' || k === 'hp')).slice(0, 3)
-      .map(([k, n]) => '<tr><td>' + n + '</td><td>' + I18N.num(Math.round(a[k] * 10) / 10) + '</td>' + (b ? '<td class="arr">→</td><td class="up">' + I18N.num(Math.round(b[k] * 10) / 10) + '</td>' : '') + '</tr>').join('');
+      .map(([k, n]) => '<tr><td>' + n + '</td><td>' + num(k, a[k]) + '</td>' + (b ? '<td class="arr">→</td><td class="up">' + num(k, b[k]) + '</td>' : '') + '</tr>').join('');
   }
   const price = (n) => NUT + '<b>' + n + '</b>';
   // a button to buy; when it is refused, its reason stands on it
@@ -59,6 +62,7 @@ const PostCard = (() => {
       } else body = '<table>' + rows(p) + '</table><p class="later">' + tr('Masteries: from day {day}', { day: masteryDay() }) + '</p>';
     } else body = '<p class="mdesc">' + tr(def[p.mastery].desc) + '</p>';
     n.classList.toggle('two', two);
+    wide = two;
     h += body + (two ? '' : sell);
     n.innerHTML = h;
     Dom.paint(n);
@@ -107,6 +111,8 @@ const PostCard = (() => {
     armed = 0;
     refresh();
   }
+  const pace = () => (id !== null && wide && S && !S.result && S.phase !== 'ready' ? CARD_PACE : 1);
+  GameEvents.on('dawn', hide);
   let clock = 0;
   function update() {
     if (id === null) return;
@@ -117,5 +123,5 @@ const PostCard = (() => {
     if (armed > 0 && (armed -= dt) <= 0) { armed = 0; }
     if (signature(p) !== sig) refresh();
   }
-  return { show, hide, refresh, update, up, place: () => { const p = post(); if (p) place(p); }, get openId() { return id; } };
+  return { show, hide, refresh, update, up, pace, place: () => { const p = post(); if (p) place(p); }, get openId() { return id; } };
 })();

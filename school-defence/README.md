@@ -86,7 +86,7 @@ They come when you call and need a rest afterwards. Pick a teacher, then the pla
 
 ## Bosses and special days
 
-Every fifth day somebody big comes with the last wave: the **Strongman**, the **School Bus** (for once on time), the **Rock Star**, the **Digger**, the **Circus**, and on day 30 the **Mayor** with a parade. You always see a boss's trick coming: a ring closes round a stone over its head. Throw yours before it does.
+Every fifth day somebody big comes with the last wave: the **Strongman**, the **School Bus** (for once on time), the **Rock Star**, the **Digger**, the **Circus**, and on day 30 the **Mayor** with a parade. You always see a boss's trick coming: a ring closes round a stone over its head. Throw yours before it does. And keep the boss out: if it gets into the school, the day is lost at once. Desks in its way win you time.
 
 Once a week the rules change: a day when parents throw free boxes over the fence, a day with nothing but your slingshot, a day without electricity, a day with three boxes of parts and not one bolt more.
 

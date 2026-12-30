@@ -12,7 +12,11 @@
 // The first part is the hand of the player on a yard set up by the tool, at three sizes: a tap on a zombie at a door is a
 // stone, whatever the barricade is; the repair button is clear of the zombies and the hero; a card stays picked; no tap
 // without an answer. All the time (COVER) nothing that is said may hide an open lane with a zombie on it, or a button.
-// PART=hand, early (the taps of a first day) or late (the last weeks) runs one part. Prints FAIL lines and ends with "N problems".
+// Then the bosses (boss): 27 taps over the drawn body of each, in an empty yard and in one full of posts, are 27 stones; the
+// Mayor's balloons. Then what is said (more): when a boss comes to the door and when it got in, the hint about
+// desks, the slow clock of the masteries, the shot of the Circus, the day of the slingshot, the things that lie unused. Then (cure) the last morning
+// to the end, the boxes of day 28 and the two halves of a broken barricade.
+// PART=hand, boss, more, cure, early (the taps of a first day) or late (the last weeks) runs one part. Prints FAIL lines and ends with "N problems".
 
 const FAST = 5;
 const COVER_MS = 350;
@@ -60,6 +64,39 @@ const YARD = `var Yard = {
     for (let i = 0; i < 3; i++) Flow.step(1 / 30);
     Prefs.speed = 0; Hud.update(0.1);
   },
+  // a boss in the middle of the yard, alone or with a post in every cell it does not stand on; the clock stands
+  boss(kind, full, more, day = 28) {
+    Yard.set(day, [], 0); S.weather.night = false; Prefs.speed = 1;
+    const lane = 2, z = spawnZombie(kind, lane, 4.6, 1); z.x = 4.6; S.boss = z; if (kind === 'circus' || kind === 'bus') z.phase = 2; Object.assign(z, more);
+    const kinds = ['books', 'chalk', 'static', 'desk', 'drone'];
+    if (full) for (let l = 0; l < 5; l++) for (let c = 0; c < 8; c++) if (!S.blocked[l + ',' + c] && !(inLane(z, l) && c >= 3 && c <= 5)) placePost(kinds[(l + c) % 5], l, c, 1 + (c % 3), 0);
+    for (let i = 0; i < 3; i++) { z.x = 4.6; Flow.step(1 / 30); }
+    if (more && more.act) { z.act = more.act; z.actAt = S.time; z.actT = 2; z.castDone = false; }
+    S.shots.length = 0; Notify.clear(); Bubbles.hide(); PostCard.hide(); Prefs.speed = 0; Hud.update(0.1); View.draw(0.01);
+    Yard.z = z; return 1;
+  },
+  // the pixels of the figure at these moments of what it does (a drawing of its own, not the outline the taps are measured with)
+  pixels(ks = [0.5]) {
+    const z = Yard.z, c = document.createElement('canvas'), g = c.getContext('2d'), b = View.headPx(z), s = View.geo.s, f = Hud.field();
+    c.width = innerWidth; c.height = innerHeight; g.setTransform(s, 0, 0, s, b.x, b.y);
+    for (const k of ks) Art.zombie(g, z.kind, { t: 0.3, act: z.act, k, walk: 0.2, seed: z.seed, armour: 1, flags: Object.assign({}, z.flags), boss: true, phase: z.phase, noShadow: true, solid: true });
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    return { w: c.width, y0: Math.ceil(f.y), y1: Math.floor(f.y + f.h) - 1, on: (x, y) => x >= 0 && x < c.width && d[(Math.round(y) * c.width + Math.round(x)) * 4 + 3] > 200 };
+  },
+  // nine heights of it, three places on each
+  spots() {
+    const p = Yard.pixels(), rows = [], out = [];
+    for (let y = p.y0; y <= p.y1; y++) { const xs = []; for (let x = 1; x < p.w - 1; x++) if (p.on(x, y)) xs.push(x); if (xs.length > 5) rows.push([y, xs]); }
+    for (let i = 0; i < 9; i++) { const [y, xs] = rows[Math.floor(((i + 0.5) / 9) * rows.length)]; for (const k of [1 / 6, 1 / 2, 5 / 6]) out.push([xs[Math.floor(k * xs.length)], y]); }
+    return out;
+  },
+  // a post the boss covers a part of: a point of its cell that is clear of him by 16 px, whatever step he takes
+  beside() {
+    const p = Yard.pixels([0.1, 0.3, 0.5, 0.7, 0.9]), near = (x, y, r) => { for (let i = -r; i <= r; i += 2) for (let j = -r; j <= r; j += 2) if (p.on(x + i, y + j)) return true; return false; };
+    for (const q of S.posts) { const c = View.cellRect(q.lane, q.col); if (inLane(Yard.z, q.lane)) continue; let hid = 0, free = null; for (let y = c.y + 4; y < c.y + c.h * 0.8; y += 3) for (let x = c.x + 4; x < c.x + c.w - 4; x += 3) { if (p.on(x, y)) hid++; else if (!near(x, y, 16)) free = [x, y, q.id]; } if (hid > 20 && free) return free; }
+    return null;
+  },
+  ready() { S.hero.reload = 0; Yard.stones = S.stats.stones; PostCard.hide(); return 1; },
   tap(lane, share) { S.hero.reload = 0; Yard.stones = S.stats.stones; Yard.parts = S.parts; Yard.hp = S.barricades[lane].hp; const b = View.headPx(S.zombies.find((z) => z.lane === lane)); return [b.x, b.y - b.tall * share]; },
   stone: (lane) => S.stats.stones === Yard.stones + 1 && S.parts === Yard.parts && S.barricades[lane].hp === Yard.hp || [S.stats.stones - Yard.stones, S.parts - Yard.parts, S.barricades[lane].hp - Yard.hp].join(' '),
   // the repair buttons: big enough, in the window, on nobody
@@ -93,6 +130,10 @@ module.exports = async ({ send, page, phone, desktop, ev, shot, tap, click, key,
   const covered = async (who) => { const r = await ev('JSON.stringify([Object.keys(Cover.bad), Cover.looks, Cover.said])'); checks++; const [l, looks, said] = JSON.parse(r); if (l.length || !looks) { bad++; log('FAIL ' + who + ': ' + (l.join('; ') || 'nobody looked')); } else log(who + ': nothing hid a lane (' + looks + ' looks, ' + said + ' boxes)'); };
 
   // ---------- the hand ----------
+  // no error of the page, counted by the text and the first lines of where it was
+  const quiet = async (who) => is(who + ': no error in the page', 'Object.keys(PAGE_ERRORS).length === 0 || JSON.stringify(PAGE_ERRORS)');
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: "window.PAGE_ERRORS = {}; addEventListener('error', (e) => { const k = String(e.error && e.error.stack || e.message).split('\\n').slice(0, 5).join(' | '); PAGE_ERRORS[k] = (PAGE_ERRORS[k] || 0) + 1; })" });
+
   if (!PART || PART === 'hand') for (const [w, h, finger] of [[873, 393, 1], [740, 360, 1], [1366, 768, 0]]) {
     const who = 'hand ' + w, hit = finger ? tap : click;
     await (finger ? phone(w, h) : desktop(w, h));
@@ -113,7 +154,7 @@ module.exports = async ({ send, page, phone, desktop, ev, shot, tap, click, key,
       if (state === 'whole') continue;
       const n = await ev('S.stats.stones');
       for (const lane of [0, 4]) { const r = await ev(`(() => { const r = View.mendRect(${lane}); return [r.x + r.w / 2, r.y + r.h / 2]; })()`); await hit(r[0], r[1]); await sleep(60); }
-      await is(who + ': the button repairs and throws nothing, ' + state, `S.barricades[0].hp === S.barricades[0].hpMax && !S.barricades[4].broken && S.parts < 900 && S.stats.stones === ${n}`);
+      await is(who + ': the button repairs and throws nothing, ' + state, `S.barricades[0].hp === S.barricades[0].hpMax * ${state === 'broken' ? 'REBUILD_SHARE' : 1} && !S.barricades[4].broken && S.parts < 900 && S.stats.stones === ${n}`);
     }
     // every kind in the top lane from the feet to the hat (a boss walks in the lanes below; the ones on stilts are of the Circus)
     await is(who + ': the top lane is seen whole', `(() => { const f = Hud.field().y, out = []; Yard.set(22, [], 40);
@@ -145,6 +186,135 @@ module.exports = async ({ send, page, phone, desktop, ev, shot, tap, click, key,
     await covered(who);
   }
 
+  // ---------- the bosses ----------
+  if (!PART || PART === 'boss') for (const [w, h, finger] of [[873, 393, 1], [1366, 768, 0]]) {
+    const who = 'boss ' + w, hit = finger ? tap : click;
+    await (finger ? phone(w, h) : desktop(w, h));
+    if (!finger) await send('Emulation.setEmitTouchEventsForMouse', { enabled: false });
+    await page('school-defence', 900);
+    await ev(`I18N.set('en', false); ${YARD}`);
+    const stone = async (x, y) => { await ev('Yard.ready()'); await hit(x, y); await sleep(12); return ev('S.stats.stones === Yard.stones + 1 && PostCard.openId === null'); };
+    for (const [kind, more, name] of [['strongman'], ['strongman', { act: 'cast' }, 'strongman lifting'], ['bus'], ['rockstar'], ['digger'], ['circus'], ['mayor'], ['mayor', { phase: 2 }, 'mayor on foot'], ['big']]) for (const full of [0, 1]) {
+      await ev(`Yard.boss('${kind}', ${full}, ${JSON.stringify(more || {})})`);
+      const list = await ev('Yard.spots()'), miss = [];
+      for (const [x, y] of list) if ((await stone(x, y)) !== true) miss.push(x + ',' + y);
+      checks++;
+      if (miss.length || list.length !== 27) { bad++; log('FAIL ' + who + ': ' + (name || kind) + (full ? ' among posts' : ' alone') + ': ' + (list.length - miss.length) + ' of ' + list.length + ' taps are stones; not at ' + miss.join(' ')); }
+      else log(who + ': ' + (name || kind) + (full ? ' among posts' : ' alone') + ': 27 of 27');
+      if (!full) continue;
+      if (!more) await shot('play-boss-' + kind + '-' + w);
+      const p = await ev('Yard.beside()');
+      if (Array.isArray(p)) { await ev('Yard.ready()'); await hit(p[0], p[1]); await sleep(40); await is(who + ': ' + kind + ': a post opens where he does not cover it, ' + p.map(Math.round), `PostCard.openId === ${p[2]} && S.stats.stones === Yard.stones`); }
+      if (kind === 'mayor' && !more) {
+        // the eight balloons, where art/boss-mayor.js hangs them
+        let hits = 0;
+        for (const [cx, cy] of [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2], [0.5, 3], [1.3, 2.9]]) { const q = await ev(`(() => { const b = View.headPx(Yard.z), s = View.geo.s; return [b.x - (84 + ${cx} * 32) * s, b.y + (-30 - ${cy} * 36) * s]; })()`); if ((await stone(q[0], q[1])) === true) hits++; }
+        await is(who + ': the balloons of the Mayor', hits + ' === 8 || ' + hits);
+        // with a card picked he is a zombie like any other
+        await ev('S.parts = 900; Hud.update(0.1)'); await press2('.pcard'); const m = list[13]; await ev('S.hero.reload = 0; Yard.stones = S.stats.stones'); await hit(m[0], m[1]); await sleep(40);
+        await is(who + ': a picked card builds nothing on the Mayor', '!!Bar.picked && S.stats.stones === Yard.stones + 1'); await ev('Bar.cancel()');
+      }
+    }
+    await quiet(who);
+  }
+
+  if (!PART || PART === 'more') for (const [w, h, finger] of [[873, 393, 1], [1366, 768, 0]]) {
+    const who = 'more ' + w, hit = finger ? tap : click;
+    await (finger ? phone(w, h) : desktop(w, h));
+    if (!finger) await send('Emulation.setEmitTouchEventsForMouse', { enabled: false });
+    await page('school-defence', 900);
+    await ev(`I18N.set('en', false); ${YARD}`);
+    // a card that calls jumps; for who wants no motion it stands in a yellow ring
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: finger ? 'no-preference' : 'reduce' }] });
+    // a boss at the door, and in it
+    for (const [day, kind, lane] of [[5, 'strongman', 3], [10, 'bus', 1], [30, 'mayor', 2]]) {
+      await ev(`Yard.set(${day}, [], 0); S.weather.night = false; for (const l of [0, 0, 4]) { S.barricades[l].broken = true; const q = spawnZombie('walker', l, 0.2, 1); } for (let i = 0; i < 90; i++) Flow.step(1 / 30); for (const b of S.barricades) { b.broken = true; b.hp = 0; }
+        Yard.z = spawnZombie('${kind}', ${lane}, 2.4, 1); Yard.z.x = 2.4; if ('${kind}' === 'bus') { Yard.z.phase = 4; Yard.z.speed = Yard.z.def.lastSpeed; } Yard.z.castT = 99; S.stats.through[4] = Math.max(1, S.stats.through[4]); Prefs.speed = 6; Notify.clear()`);
+      for (let i = 0; i < 60 && (await ev('Shows.near().length')) !== 1; i++) await sleep(60);
+      await ev('Prefs.speed = 0.4'); for (let i = 0; i < 20 && (await ev('document.querySelector("#banner").className.includes("alarm")')) !== true; i++) await sleep(100);
+      await sleep(350); await is(who + ': ' + kind + ' at the door is said in the strip', 'document.querySelector("#banner").classList.contains("alarm") && document.querySelector("#banner").classList.contains("home")'); await shot('play-bossdoor-' + kind + '-' + w);
+      await ev('Prefs.speed = 6'); for (let i = 0; i < 80 && (await ev('Flow.screen')) !== 'results'; i++) await sleep(100);
+      await sleep(400);
+      await is(who + ': the lost screen speaks of ' + kind, `!!document.querySelector('#results .bossIn') && document.querySelector('#results .bossIn').textContent.includes(tr(ZOMBIES['${kind}'].name)) && [...document.querySelectorAll('#results .miniYard > div')].findIndex((n) => n.className === 'worst') === ${lane} && document.querySelector('#results .lostWhy .big').textContent === Advice.of('${kind}', ${day})`);
+      await shot('play-lost-' + kind + '-' + w);
+    }
+    // … and without a boss: of two lanes that let in as many, the one of the last life
+    await ev(`Yard.set(4, [], 0); S.lives = 2; for (const b of S.barricades) { b.broken = true; b.hp = 0; } spawnZombie('walker', 1, 0.2, 1); for (let i = 0; i < 90; i++) Flow.step(1 / 30); for (const b of S.barricades) { b.broken = true; b.hp = 0; } spawnZombie('runner', 3, 0.3, 1); Prefs.speed = 6`);
+    for (let i = 0; i < 60 && (await ev('Flow.screen')) !== 'results'; i++) await sleep(100);
+    await is(who + ': equal lanes: the one of the last life', "[...document.querySelectorAll('#results .miniYard > div')].findIndex((n) => n.className === 'worst') === 3 && ResultsScreen.args.result.why.kinds[0][0] === 'runner'");
+    // the desk that holds a boss: said once, when nothing stands before it
+    await ev(`Yard.set(15, [], 200); delete Prefs.progress.hints.bossdesk; S.lives = 7; Yard.z = spawnZombie('rockstar', 2, 5, 1); Yard.z.x = 4.4; Yard.z.castT = 99`);
+    for (let i = 0; i < 70 && (await ev('Notify.hintId')) !== 'bossdesk'; i++) await sleep(100);
+    await sleep(300); await is(who + ': a boss with a free way: the hint about desks', 'Notify.hintId === "bossdesk" && !!document.querySelector("#bar .look")'); await shot('play-bossdesk-' + w);
+    await press2('.pcard.look'); { const c = await cell(2, 2); await hit(c[0], c[1]); } await sleep(300); await is(who + ': … done with a desk', 'S.posts.length === 1 && Notify.hintId === null && !!Prefs.progress.hints.bossdesk');
+    // the wide card of the masteries slows the clock
+    await ev(`Yard.set(17, [['chalk', 2, 2]], 40); S.posts[0].level = 3; PostCard.show(S.posts[0]); Yard.t = S.time; Yard.at = performance.now()`); await sleep(1500);
+    await is(who + ': the clock is slow while the masteries are read', '(S.time - Yard.t) / ((performance.now() - Yard.at) / 1000) < 0.4 && document.querySelector("#hSpeed").textContent.includes("¼")'); await shot('play-masteries-' + w);
+    await ev('PostCard.hide()');
+    // the Circus: the target over the posts, the one in the air with its sign
+    await ev(`Yard.boss('circus', 1, {}); S.lives = 7; Prefs.speed = 1; Yard.z.x = 7.5; Yard.z.patience = 99; Yard.z.castT = 0; Yard.z.act2 = 0; for (let i = 0; i < 20; i++) Flow.step(1 / 30)`); await sleep(500); await shot('play-circus-aim-' + w);
+    for (let i = 0; i < 40 && (await ev('S.zombies.forEach((z) => { if (z.flight) z.hp = 9999; }); S.zombies.some((z) => z.flight && S.time - z.flight.at > 1.3)')) !== true; i++) await sleep(80);
+    await ev('Prefs.speed = 0'); await sleep(80); await shot('play-circus-fly-' + w);
+    { const q = await ev('(() => { const z = S.zombies.find((q) => q.flight), b = z && View.headPx(z); return b && [b.x, b.y - b.tall * 0.5]; })()'); await ev('Yard.ready(); Prefs.speed = 1'); if (Array.isArray(q)) { await hit(q[0], q[1]); await sleep(500); } await is(who + ': a stone brings the flying one down', 'S.stats.stones > Yard.stones && !S.zombies.some((z) => z.flight)'); }
+    // the day of the slingshot: no card to pick, its slingshot in their place, the hint at the first zombie
+    await ev(`Yard.set(14, [], 80); delete Prefs.progress.hints.sling; S.lives = 7; Yard.z = spawnZombie('walker', 2, 8, 1)`);
+    for (let i = 0; i < 50 && (await ev('Notify.hintId')) !== 'sling'; i++) await sleep(100);
+    await sleep(300); await is(who + ': the slingshot day has no cards and says how to throw', 'document.querySelectorAll(".pcard").length === 0 && !!document.querySelector("#bar .sling") && Notify.hintId === "sling"'); await shot('play-sling-' + w);
+    // a teacher nobody uses while a zombie bangs on a weak door; parts for many posts that lie there
+    // the jump stopped at its top, for the picture
+    const jump = "(() => { const n = document.querySelector('#bar .call'), a = n ? n.getAnimations() : []; a.forEach((x) => { x.pause(); x.currentTime = 150; }); return a.length > 0 && a[0].animationName === '" + (finger ? 'hop' : 'lit') + "'; })()";
+    const calls = "window.CALLS = []; Yard.call = Yard.call || Bar.call; Bar.call = (n) => { CALLS.push([n.dataset.id || Bar.kindOf(+n.dataset.i), Math.round(performance.now() / 100) / 10]); Yard.call(n); }";
+    await ev(`Yard.set(12, [['chalk', 0, 1]], 0); S.lives = 7; S.barricades[2].hp = S.barricades[2].hpMax * 0.2; Yard.z = spawnZombie('walker', 2, 0.2, 1); Yard.z.def = Object.assign({}, Yard.z.def, { bang: 0 }); ${calls}`);
+    for (let i = 0; i < 60 && (await ev('S.barricades[2].hp = S.barricades[2].hpMax * 0.2; CALLS.length')) < 1; i++) await sleep(100);
+    await is(who + ': the teacher jumps', jump); await shot('play-call-teacher-' + w); await sleep(1500);
+    await is(who + ': a teacher at rest calls when a lane is in danger, once', 'CALLS.length === 1 && !!TEACHERS[CALLS[0][0]] || JSON.stringify(CALLS)');
+    await ev(`Yard.set(12, [['chalk', 0, 1]], 900); S.lives = 7; ${calls}; Yard.at = Math.round(performance.now() / 100) / 10`);
+    for (let i = 0; i < 260 && (await ev('CALLS.length')) < 1; i++) { await ev('S.breakLeft = Math.max(S.breakLeft, 5)'); await sleep(100); }
+    await is(who + ': the card jumps', jump); await shot('play-call-card-' + w);
+    await is(who + ': a card calls after 20 s with parts for three posts', 'CALLS.length === 1 && !!POSTS[CALLS[0][0]] && CALLS[0][1] - Yard.at > 18 && CALLS[0][1] - Yard.at < 25 || JSON.stringify([CALLS, Yard.at])');
+    // the lane whose posts were broken is not called empty
+    await ev(`Yard.set(12, [], 500); S.lives = 1; for (const b of S.barricades) { b.broken = true; b.hp = 0; } build('chalk', 1, 1); S.posts[0].hp = 1; Yard.z = spawnZombie('big', 1, 1.9, 1); Prefs.speed = 6`);
+    for (let i = 0; i < 200 && (await ev('Flow.screen')) !== 'results'; i++) await sleep(100);
+    await sleep(400); await is(who + ': the posts of this lane were broken, and that is what is said', `/broke your posts/.test(document.querySelector('#results .lostWhy .big').textContent) || document.querySelector('#results .lostWhy .big').textContent`); await shot('play-lost-broken-' + w);
+    await send('Emulation.setEmulatedMedia', { features: [] });
+    await quiet(who);
+  }
+
+  if (!PART || PART === 'cure') for (const [w, h, finger] of [[873, 393, 1], [1366, 768, 0]]) {
+    const who = 'cure ' + w, hit = finger ? tap : click;
+    await (finger ? phone(w, h) : desktop(w, h));
+    if (!finger) await send('Emulation.setEmitTouchEventsForMouse', { enabled: false });
+    await page('school-defence', 900);
+    await ev(`I18N.set('en', false); ${YARD}`);
+    // the last morning, twice: the finger stays on the middle of the Mayor; it goes from one of the crowd to the next
+    for (const target of ['the Mayor', 'the crowd']) {
+      await ev(`Yard.boss('mayor', 1, { phase: 2 }, 30); delete Prefs.progress.hints.cure; Prefs.speed = 1; S.wave = S.waves; S.cleared = S.waves - 1; S.phase = 'wave'; for (let i = 0; i < 6; i++) spawnZombie(['walker', 'bucket', 'big', 'sign'][i % 4], i % 5, 3.2 + (i * 0.37) % 4.5, S.waves); PostCard.show(S.posts[3]); dawnBreaks(Yard.z); Yard.from = S.time`);
+      await sleep(300); await is(who + ': the dawn closes the card of a post', 'S.curing && PostCard.openId === null');
+      const far = await ev('(() => { const q = S.posts.find((p) => p.lane === 0 && p.col === 0) || S.posts[0], r = View.cellRect(q.lane, q.col); return [r.x + r.w / 2, r.y + r.h * 0.4]; })()');
+      await ev('Yard.ready()'); await hit(far[0], far[1]); await sleep(60); await is(who + ': … and a tap on a post is a dose for somebody', 'PostCard.openId === null && S.stats.stones === Yard.stones + 1');
+      if (target === 'the Mayor') await shot('play-cure-' + w);
+      let doses = 1, shown = false;
+      for (; doses < 90 && (await ev('!!S && !S.result')) === true; doses++) {
+        const m = await ev(`(() => { const o = '${target}' === 'the Mayor' ? Yard.z : S.zombies.filter((z) => !z.boss && !zombieOut(z) && z.x < 9).sort((a, b) => a.x - b.x)[0] || Yard.z, b = View.headPx(o); return [b.x, b.y - b.tall * 0.5]; })()`);
+        await hit(m[0], m[1]); await sleep(280);
+        // most of them have come as far as they go by now: they stand with a hand up
+        if (!shown && (await ev('S.time - Yard.from > 9')) === true) { shown = true; await shot('play-queue-' + target.split(' ')[1].toLowerCase() + '-' + w); }
+      }
+      await is(who + ': the cure, tapped at ' + target + ', wins the day', '!!S && !!S.result && S.result.won === true'); log(who + ': ' + doses + ' taps at ' + target + ', ' + (await ev('(S.time - Yard.from).toFixed(0)')) + ' s of the day');
+    }
+    // the supplies: the boxes to come at the counter and on the plan, one flies over the fence
+    await ev(`Yard.set(28, [], 0); Prefs.progress.hints.supplies = false; Flow.play(28); Hud.update(0.1)`); await sleep(900);
+    await is(who + ': the plan and the counter show the boxes', 'document.querySelectorAll(".dayPlan .boxAt").length === S.supplies.length && S.supplies.length === 2 && /2/.test(document.getElementById("hBoxes").textContent) && Notify.hintId === "supplies"'); await shot('play-supplies-plan-' + w);
+    await ev('startWaves(); S.queue = []; S.parts = 60; Yard.parts = S.parts; Yard.more = S.supplies[0].parts; Notify.clear(); openBoxes(S.supplies[0].after)'); await sleep(500); await shot('play-supplies-box-' + w); await sleep(700); await shot('play-supplies-lands-' + w);
+    await is(who + ': a box pays, and the bar is full and not more', 'S.parts === Yard.parts + Yard.more && document.getElementById("hBox").style.transform === "scaleX(1)" && /1/.test(document.getElementById("hBoxes").textContent)');
+    // a broken barricade: half of it for the first tap on the button, the other half for the second
+    await ev(`Yard.set(12, [], 400); S.lives = 7; S.barricades[2].broken = true; S.barricades[2].hp = 0; spawnZombie('big', 0, 8.5, 1).speed = 0`); await sleep(300);
+    const price = await ev('repairPrice(2)'), press = async () => { const q = await middle('.repair'); await hit(q[0], q[1]); await sleep(300); };
+    await is(who + ': the price of the first half', `document.querySelector('.repair b').textContent === String(${price}) && ${price} * REPAIR_HP === S.barricades[2].hpMax * REBUILD_SHARE`);
+    await press(); await is(who + ': the first tap puts up a half, the button asks for the other', `!S.barricades[2].broken && S.barricades[2].hp === S.barricades[2].hpMax * REBUILD_SHARE && S.parts === 400 - ${price} && document.querySelector('.repair b').textContent === String(repairPrice(2)) && repairPrice(2) === ${price} || [S.barricades[2].hp, S.parts, repairPrice(2)].join()`); await shot('play-half-' + w);
+    await press(); await is(who + ': the second makes it whole', `S.barricades[2].hp === S.barricades[2].hpMax && S.parts === 400 - 2 * ${price} && !document.querySelector('.repair')`);
+    await quiet(who);
+  }
   if (!PART || PART === 'early') for (const finger of [true, false]) {
     const who = finger ? 'finger' : 'mouse', hit = finger ? tap : click;
     await (finger ? phone(873, 393) : desktop(1366, 768));
@@ -311,10 +481,12 @@ module.exports = async ({ send, page, phone, desktop, ev, shot, tap, click, key,
       await is(who + ': the results open', 'Flow.screen === "results" && !!document.querySelector("#results .won")');
     }
     await covered('the last weeks');
-    await is('day 30 ends the story: the ending is next', '!!document.querySelector("#results [data-default]")');
-    await ev('document.querySelector("#results [data-default]").click()'); await sleep(1500);
-    await is('the ending plays', 'Flow.screen === "cartoon"'); await shot('play-late-ending');
-    await tap(800, 30); await sleep(600);
+    if (LATE.includes(30)) {
+      await is('day 30 ends the story: the ending is next', '!!document.querySelector("#results [data-default]")');
+      await ev('document.querySelector("#results [data-default]").click()'); await sleep(1500);
+      await is('the ending plays', 'Flow.screen === "cartoon"'); await shot('play-late-ending');
+      await tap(800, 30); await sleep(600);
+    }
     await is('no errors in the page', 'pageErrors.length === 0 || pageErrors.join()');
   }
   log(checks + ' checks, ' + bad + ' problems');

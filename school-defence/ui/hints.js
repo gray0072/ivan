@@ -7,9 +7,13 @@
 //   day: the days it may come on, from … to     when(): it is time     text(): already translated     art: a picture
 //   tip(): what the arrow points at      look(): the id of a post, a teacher or 'go' in the bar that jumps
 //   done: [event, test]                  stay: it waits for the player and does not leave by itself
+//
+// A hint comes once; what it taught can be forgotten. So a thing that lies unused for long jumps again without a word, at
+// most once in CALL_AGAIN: a teacher who is ready while a lane is in danger, a card when there are parts for RICH posts.
 
 const Hints = (() => {
   const CHECK = 0.2;                     // s between two looks at the conditions
+  const RICH = 3, RICH_WAIT = 20, CALL_AGAIN = 30;      // posts; s with parts for so many and nothing built; s
   const picked = () => !!Bar.picked;
   const walking = (n = 1, x = 8.7) => S.zombies.filter((z) => !zombieOut(z) && z.x < x).length >= n;
   const has = (kind) => S.zombies.some((z) => z.kind === kind && !zombieOut(z) && z.x < 8.8 && (z.boss || zombieVisible(z)));
@@ -22,6 +26,10 @@ const Hints = (() => {
   const affords = (kind) => S.loadout.posts.includes(kind) && S.parts >= POSTS[kind].price && !S.posts.some((p) => p.kind === kind);
   const ready = (id) => S.teachers[id] && S.teachers[id].cd <= 0;
   const stronger = () => S.posts.find((p) => canUpgrade(p).ok);
+  // a boss on its way in the school's half of the yard with no post before it (the Digger only throws a desk away)
+  const ahead = (z) => S.posts.some((p) => !POSTS[p.kind].floor && inLane(z, p.lane) && p.col < z.x);
+  const freeBoss = () => !S.curing && S.zombies.find((z) => z.boss && z.kind !== 'digger' && !zombieOut(z) && z.x < 4.5 && z.x > 1.2 && !ahead(z));
+  const before = (z) => { for (let col = Math.min(BUILD_COLS, Math.floor(z.x)) - 1; col >= 0; col--) if (!S.blocked[z.lane + ',' + col] && !postAt(z.lane, col)) return { lane: z.lane, col }; return null; };
   const teacher = () => S.loadout.teachers.find((id) => S.teachers[id].cd <= 0);
 
   const LIST = [
@@ -35,9 +43,11 @@ const Hints = (() => {
     { id: 'desk', from: 3, to: 4, when: () => S.phase !== 'ready' && S.parts >= POSTS.desk.price && (S.incoming.some((q) => q.kind === 'runner') || has('runner')), text: () => tr('Runners do not stop for chalk: put a Desk Wall in their way'), art: 'desk', look: () => (picked() ? null : 'desk'), done: ['build', (d) => d.post.kind === 'desk'] },
     { id: 'teacher', from: 4, to: 8, when: () => !!teacher() && walking(3, 7.5), text: () => tr('Tap the teacher, then a place among the zombies'), art: 'chemistry', look: () => (picked() ? null : teacher()), done: ['teacher'] },
     { id: 'strongman', from: 5, to: 5, when: () => has('strongman'), text: () => tr('He lifts a dumbbell? A stone makes him drop it'), art: 'strongman', done: ['bossCancel'] },
+    { id: 'bossdesk', from: 5, to: 30, when: () => S.loadout.posts.includes('desk') && !S.belt && S.parts >= POSTS.desk.price && !!freeBoss(), text: () => tr('The way is free for the boss: a desk in front of it holds it up'), art: 'desk',
+      look: () => (picked() ? null : 'desk'), tip: () => { const z = freeBoss(); return z ? before(z) : null; }, done: ['build', (d) => d.post.kind === 'desk' && S.zombies.some((z) => z.boss && !zombieOut(z) && inLane(z, d.post.lane) && d.post.col < z.x)] },
     { id: 'belt', from: 7, to: 7, when: () => S.phase === 'ready' && !!S.belt, text: () => tr('The boxes are free: take one, then tap the yard'), art: 'parts', look: () => (picked() || !S.belt.length ? null : S.belt[0]), done: ['build'] },
     { id: 'sign', from: 6, to: 12, when: () => has('sign'), text: () => tr('A stone makes the sign drop: then the posts can hit'), art: 'sign', done: ['stumble', (d) => d.z.kind === 'sign'] },
-    { id: 'sling', from: 14, to: 14, when: () => walking(2), text: () => tr('Hold your finger down and lead it from zombie to zombie'), art: 'slingshot', done: null },
+    { id: 'sling', from: 14, to: 14, when: () => walking(1, 9.5), text: () => tr('Hold your finger down and lead it from zombie to zombie'), art: 'slingshot', done: null },
 
     // the last two weeks
     { id: 'guitar', from: 15, to: 15, when: () => has('rockstar'), text: () => tr('The guitar goes up? A stone stops the chord'), art: 'rockstar', tip: () => one('rockstar'), done: ['bossCancel'] },
@@ -58,9 +68,9 @@ const Hints = (() => {
     { id: 'foam', from: 24, to: 26, when: () => S.wave > 0 && affords('foam'), text: () => tr('The Foam Volcano hits everybody just ahead: put it close to the crowd'), art: 'foam', look: () => (picked() ? null : 'foam'), done: ['build', (d) => d.post.kind === 'foam'] },
     { id: 'circus', from: 25, to: 25, when: () => S.zones.some((z) => z.kind === 'aim'), text: () => tr('A zombie from the cannon lands on the target: hit it in the air'), art: 'circus', tip: () => at(S.zombies.find((z) => z.flight)), done: ['interrupt', (d) => d.what === 'flight'] },
     { id: 'bell', from: 26, to: 28, when: () => ready('head') && walking(9), text: () => tr('The bell makes every zombie step back: keep it for a bad moment'), art: 'head', look: () => (picked() ? null : 'head'), done: ['teacher', (d) => d.id === 'head'] },
-    { id: 'supplies', from: 28, to: 28, when: () => S.phase === 'ready', text: () => tr('These are all the parts of the day: no wave and no zombie pays'), art: 'parts', done: null },
+    { id: 'supplies', from: 28, to: 28, when: () => S.phase === 'ready' && S.supplies.length > 1, text: () => tr('The next boxes come after waves {a} and {b}: no wave and no zombie pays today', { a: S.supplies[0].after, b: S.supplies[1].after }), art: 'parts', done: null },
     { id: 'balloons', from: 30, to: 30, when: () => has('mayor') && S.boss && S.boss.phase === 1, text: () => tr('His balloons stop straight shots: a stone pops one at once'), art: 'mayor', tip: () => at(S.boss), done: ['bossPart'] },
-    { id: 'cure', from: 30, to: 30, stay: true, when: () => S.curing, text: () => tr('Tap everybody: every stone is a dose. The Mayor needs {n}', { n: ZOMBIES.mayor.doses }), art: 'vaccine', tip: () => at(S.boss), done: ['dose', (d) => d.left <= ZOMBIES.mayor.doses / 2] }
+    { id: 'cure', from: 30, to: 30, stay: true, when: () => S.curing, text: () => tr('Tap everybody: every stone is a dose. The town needs {n}', { n: ZOMBIES.mayor.doses }), art: 'vaccine', tip: () => at(S.boss), done: ['dose', (d) => d.left <= ZOMBIES.mayor.doses / 2] }
   ];
   let wait = 0, shown = null;
   const seen = (h) => Prefs.progress.hints[h.id];
@@ -69,18 +79,37 @@ const Hints = (() => {
 
   for (const h of LIST) if (h.done) GameEvents.on(h.done[0], (d) => { if (S && S.day >= h.from && !seen(h) && (!h.done[1] || h.done[1](d)) && (h.id !== 'call' || S.wave > 1)) did(h.id); });
 
+  // every dose counts for the town, whoever gets it
+  GameEvents.on('cured', () => { if (S && S.curing && S.boss && S.boss.hp <= ZOMBIES.mayor.doses / 2) did('cure'); });
+
   function point(h) {
     const id = h && h.look ? h.look() : null, was = document.querySelector('#bar .look'), n = id ? Bar.node(id) : null;
     if (was && was !== n) was.classList.remove('look');
     if (n && n !== was) n.classList.add('look');
     View.mark.tip = h && h.tip ? h.tip() : null;
   }
+  let rich = 0, calm = 0;
+  const danger = (l) => { const b = S.barricades[l]; return (b.broken || b.hp / b.hpMax <= BARRICADE_DANGER) && S.zombies.some((z) => !zombieOut(z) && inLane(z, l) && z.x < 2.5); };
+  function remind() {
+    calm -= CHECK;
+    const cards = S.belt || S.def.special === 'slingshot' || S.def.special === 'supplies' ? [] : S.loadout.posts, sum = cards.reduce((n, k) => n + POSTS[k].price, 0);
+    rich = cards.length && S.parts >= (sum / cards.length) * RICH && free(1, 2, 3, 4, 5) ? rich + CHECK : 0;
+    if (calm > 0 || S.phase === 'ready' || S.curing || Prefs.progress.hintsOff || picked() || Notify.hintId || PostCard.openId !== null) return;
+    const ready = S.lanes.some(danger) ? S.loadout.teachers.filter((id) => S.teachers[id].cd <= 0) : [], used = S.stats.usedTeachers || {};
+    const id = ready.find((t) => !used[t]) || ready[0] || (rich >= RICH_WAIT && cards.filter((k) => POSTS[k].rate && POSTS[k].price <= S.parts).sort((a, b) => POSTS[b].price - POSTS[a].price)[0]);
+    if (!id || !Bar.node(id)) return;
+    calm = CALL_AGAIN; rich = 0;
+    Bar.call(Bar.node(id));
+  }
+  for (const e of ['build', 'upgrade']) GameEvents.on(e, () => { rich = 0; });
+  GameEvents.on('dayStart', () => { rich = calm = 0; });
   // every frame of a day
   function tick(dt) {
     if (!S || S.result) { if (shown) { shown = null; point(null); } return; }
     if ((wait -= dt) <= 0) {
       wait = CHECK;
       for (const h of LIST) if (S.day >= h.from && S.day <= h.to && !seen(h) && h.when()) Notify.hint({ id: h.id, text: h.text(), art: h.art, stay: h.stay });
+      remind();
     }
     const now = LIST.find((h) => h.id === Notify.hintId) || null;
     if (now || shown) point(now);

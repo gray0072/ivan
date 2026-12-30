@@ -39,9 +39,9 @@ const BriefingScreen = makeScreen('briefing', {
     if (!a.offer) a.offer = Briefing.offer(a.day);
     const o = a.offer, pick = o.choosePosts || o.chooseTeachers;
     const kinds = Briefing.kinds(def);
-    // a new zombie (or the boss) tells about itself at once, when there is room for its card
-    if (a.look === undefined) a.look = !pick && kinds.length && (!p.seen.zombies[kinds[0]] || ZOMBIES[kinds[0]].boss) ? kinds[0] : null;
     const news = (def.opens || []).filter((id) => thingOf(id) && !ZOMBIES[id]);
+    // a new zombie (or the boss) tells about itself at once, when there is room for its card
+    if (a.look === undefined) a.look = kinds.length && (ZOMBIES[kinds[0]].boss ? !pick || !news.length : !pick && !p.seen.zombies[kinds[0]]) ? kinds[0] : null;
     const wx = [];
     // only of what the player has: the zap is no news before there is a generator
     if (def.weather.rain) wx.push(['🌧', tr('Rain'), o.posts.includes('static') ? tr('Every zombie is wet: the zap hits twice as hard. Chalk gets soggy.') : tr('Chalk gets soggy and hits less hard. Nobody can build in a puddle.')]);
@@ -50,10 +50,10 @@ const BriefingScreen = makeScreen('briefing', {
       delivery: ['📦', '', tr('Free posts come on a belt. Build what you get!')],
       slingshot: ['🎯', '', tr('No new posts today: the hero shoots twice as fast and four times as hard.')],
       blackout: ['🕯', '', tr('The school has no light. You get lanterns to put in the yard.')],
-      supplies: ['🧰', '', tr('All the parts come at the start, and there will be no more.')]
+      supplies: ['🧰', '', tr('One box of parts now, two more over the fence: after wave {a} and after wave {b}. Zombies and waves pay nothing.', { a: def.supplies && def.supplies[0].after, b: def.supplies && def.supplies[1].after })]
     }[def.special];
     if (special) wx.unshift(special);
-    const many = !pick && kinds.length > 5;
+    const many = !pick && kinds.length > 4;
     const who = kinds.map((k) => {
       const z = ZOMBIES[k], isNew = !p.seen.zombies[k];
       return '<button type="button" class="who' + (z.boss ? ' boss' : '') + (pick ? '' : ' large') + '" data-act="who" data-arg="' + k + '" aria-pressed="' + (a.look === k) + '">' + (pick ? Dom.art(k, kinds.length > 8 ? 2.45 : 2.9) : many ? Dom.fig('zombie', k, 3.9, 3.35) : Dom.fig('zombie', k, 4.7, 4.9)) +
@@ -64,16 +64,18 @@ const BriefingScreen = makeScreen('briefing', {
     const lo = o.loadout;
     // the card of what was tapped last: a zombie, a post or a teacher
     const seen = a.look && thingOf(a.look);
-    const info = seen ? '<div class="infoCard">' + Dom.art(a.look, 2.8) + '<div><b>' + Dom.text(seen.name) + '</b><p>' + thingText(seen) +
-      (seen.stop ? ' <span class="stop">' + (Advice.of(a.look, a.day) || Dom.text(seen.stop)) + '</span>' : '') + '</p></div>' + Dom.btn('unlook', '✖', { cls: 'x', title: tr('Close') }) + '</div>' : '';
+    const info = seen ? '<div class="infoCard">' + Dom.art(a.look, 2.8) + '<div><b>' + Dom.text(seen.name) + '</b><p>' + (seen.boss && Advice.isGuest(a.look, a.day) ? '' : thingText(seen)) +
+      (seen.stop ? ' <span class="stop">' + (Advice.of(a.look, a.day) || Dom.text(seen.stop)) + '</span>' : '') + (seen.boss ? ' <span class="loses">' + Advice.bossLine(a.look, a.day) + '</span>' : '') + '</p></div>' + Dom.btn('unlook', '✖', { cls: 'x', title: tr('Close') }) + '</div>' : '';
+    // on the day of a boss its card has three things to say: it stands on the left, where the news of other days are
+    const left = pick || (kinds.length && ZOMBIES[kinds[0]].boss && !news.length);
     const newCard = news.map((id) => '<div class="newThing">' + Dom.art(id, pick ? 2.6 : 3.4) + '<div><span class="new">' + tr('New') + '</span> <b>' + Dom.text(thingOf(id).name) + '</b><p>' + thingText(thingOf(id)) + '</p></div></div>').join('');
     return '<div class="briefHead"><span class="dayTag">' + tr('Day {day}', { day: a.day }) + '</span><h2>' + Dom.text(def.name) + '</h2>' + DayInfo.medal(DayInfo.best(a.day).level) +
         (DayInfo.best(a.day).stars ? Dom.stars(DayInfo.best(a.day).stars) : '') + '</div>' +
       '<div class="briefBody' + (pick ? ' picking' : '') + '"><div class="briefL scroll">' +
         '<div class="radio">' + RADIO + '<p>' + Dom.text(def.story) + '</p></div>' +
         wx.map(([i, n, t]) => '<div class="wx"><span class="wxI">' + i + '</span><p>' + (n ? '<b>' + n + '.</b> ' : '') + t + '</p></div>').join('') +
-        (pick && info ? info : newCard) + '</div>' +
-      '<div class="briefR scroll"><div class="lbl">' + tr('Who is coming') + '</div><div class="whoRow' + (many ? ' many' : '') + '">' + who + '</div>' + (pick ? '' : info) +
+        (left && info ? info : newCard) + '</div>' +
+      '<div class="briefR scroll"><div class="lbl">' + tr('Who is coming') + '</div><div class="whoRow' + (many ? ' many' : '') + '">' + who + '</div>' + (left ? '' : info) +
         (o.choosePosts ? '<div class="lbl pickLbl">' + tr('Take {max} posts', { max: LOADOUT_POSTS }) + ' <span class="count' + (lo.posts.length < LOADOUT_POSTS ? ' low' : '') + '">' + lo.posts.length + ' / ' + LOADOUT_POSTS + '</span></div><div class="chips">' + o.posts.map((id) => chip(id, lo.posts.includes(id))).join('') + '</div>' : '') +
         (o.chooseTeachers ? '<div class="lbl pickLbl">' + tr('Take {max} teachers', { max: LOADOUT_TEACHERS }) + ' <span class="count' + (lo.teachers.length < LOADOUT_TEACHERS ? ' low' : '') + '">' + lo.teachers.length + ' / ' + LOADOUT_TEACHERS + '</span></div><div class="chips">' + o.teachers.map((id) => chip(id, lo.teachers.includes(id))).join('') + '</div>' : '') +
       '</div></div>' +
