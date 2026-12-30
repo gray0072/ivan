@@ -24,7 +24,7 @@ TRACKS.canyon = {
     { id: 'canyon-12', n: 12, region: 'canyon', name: 'The long sand', cargo: ['melon', 'melon', 'melon'], par: 48, event: null, opens: ['turbo'], weather: 'hot', letter: 'canyon-12', mat: 'dirt',
       pieces: [
         ['flat', 18], ['coins', 5, 12, 0.8], ['on', 'sand'], ['flat', 7], ['on', 'dirt'], ['flat', 10], ['hill', 26, 2], ['flat', 9], ['on', 'sand'], ['flat', 18], ['on', 'dirt'], ['flat', 10],
-        ['coins', 5, 16, 0.8], ['up', 18, 3], ['flat', 8], ['fall', 3, 18], ['flat', 4], ['on', 'sand'], ['flat', 8], ['hill', 9, 0.8], ['flat', 7], ['on', 'dirt'], ['flat', 9], ['mailbox'], ['flat', 9],
+        ['coins', 5, 16, 0.8], ['up', 18, 3], ['flat', 8], ['fall', 3, 18], ['flat', 4], ['on', 'sand'], ['flat', 10], ['hill', 9, 0.8], ['flat', 7], ['on', 'dirt'], ['flat', 9], ['mailbox'], ['flat', 9],
         ['on', 'rock'], ['crests', 3, 5, 1.12, 0], ['flat', 26], ['ramp', 7, 1, 0], ['fork', { clear: 1.76 }, [['flat', 2], ['on', 'sand'], ['flat', 11], ['on', 'rock'], ['flat', 2]], [['air', 9, -0.5], ['flat', 18]]], ['flat', 9],
         ['on', 'dirt'], ['climb', 5, 23], ['flat', 9], ['coins', 6, 24, 0.8], ['down', 26, 5], ['on', 'sand'], ['flat', 12], ['hill', 10, 1], ['flat', 9], ['on', 'dirt'], ['flat', 14],
       ] },
@@ -39,13 +39,14 @@ TRACKS.canyon = {
         ['on', 'dirt'], ['down', 26, 4], ['flat', 14],
       ] },
 
-    // canyons to jump over; who is too slow lands on the ground and has to climb out
+    // canyons to jump over: with fast wheels or the turbo the cake stays whole; who is too slow lands on the ground and has to climb out,
+    // steeper from canyon to canyon
     { id: 'canyon-14', n: 14, region: 'canyon', name: 'Canyon jump', cargo: ['cake'], par: 46, event: null, opens: ['wing'], weather: 'hot', letter: 'canyon-14', mat: 'dirt',
       pieces: [
         ['flat', 18], ['coins', 5, 12, 0.8], ['on', 'rock'], ['ramp', 7, 0.8, 0.9], ['flat', 14], ['on', 'dirt'], ['hill', 24, 2], ['flat', 24], ['on', 'rock'], ['coins', 6, 16, 1.4, 1],
         ['ramp', 8, 1.2, 0], ['fall', 3, 45], ['flat', 2], ['climb', 2.4, 31], ['flat', 14], ['on', 'dirt'], ['down', 18, 2.6], ['flat', 7], ['mailbox'], ['flat', 26],
-        ['on', 'rock'], ['ramp', 8, 1.3, 0], ['fall', 3.6, 45], ['flat', 2], ['climb', 2.8, 33], ['flat', 16], ['on', 'dirt'], ['waves', 2, 12, 1], ['flat', 8], ['up', 16, 3], ['flat', 26],
-        ['zone', 'wind', 40, -700], ['on', 'rock'], ['ramp', 8, 1.4, 0], ['fall', 4, 45], ['flat', 3], ['climb', 3, 30], ['flat', 18], ['flat', 14],
+        ['on', 'rock'], ['ramp', 8, 1.3, 0], ['fall', 3.4, 45], ['flat', 2], ['climb', 2.5, 40], ['flat', 16], ['on', 'dirt'], ['waves', 2, 12, 1], ['flat', 8], ['up', 16, 3], ['flat', 26],
+        ['zone', 'wind', 40, -500], ['on', 'rock'], ['ramp', 8, 1.5, 0], ['fall', 3.6, 45], ['flat', 2], ['climb', 2.2, 40], ['flat', 18], ['flat', 14],
       ] },
 
     // the rockfall: it comes with a rumble and a warning, and it gets faster

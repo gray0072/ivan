@@ -19,7 +19,7 @@ const PART_TEXT = {
   // running gears
   plain: { name: 'Plain wheels', good: 'fair everywhere', bad: 'the best nowhere' },
   fast: { name: 'Fast wheels', good: 'speed and rock', bad: 'slide on ice, sink in mud' },
-  tracks: { name: 'Tracks', good: 'mud, deep snow, ditches', bad: 'slow' },
+  tracks: { name: 'Tracks', good: 'mud, sand, deep snow, ditches', bad: 'slow' },
   sticky: { name: 'Sticky wheels', good: 'walls and even ceilings', bad: 'sand clogs them' },
   studs: { name: 'Studs', good: 'ice', bad: 'slow on rock' },
   // gadgets

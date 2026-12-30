@@ -55,23 +55,23 @@ A **wall without sticky wheels** is not a somersault: while the nose stands up a
 | 2 Melons for the fair | 97 % | yes | gentle driving: 33 % arrive with clean cargo | - | - | middle and long 100, span 17; middle wheels +13 |
 | 3 The hump road | 82 % | hangs on its belly | one sharp roof for the usual shape, rows of humps against low ones | - | - | span 58: worst short high 42, middle low 75 |
 | 4 Granny's hill | 73 % | yes, a full-gas driver needs a second try | stone steps against short and tall ones | - | petrol +8 | span 100: middle low, long middle 100; short high 0, middle high 8 |
-| 5 The old bridge | 74 % | yes | speed | - | petrol 96, **+54** | big wheels 96, **+33**; the shape matters little (span 25) |
-| 6 Boots for everybody | 77 % | yes | mud | plain and tracks 79: equal, plain faster | petrol +4 | big wheels +13; span 58 |
+| 5 The old bridge | 68 % | yes | speed: the bridge falls at 9.8 m/s (9.2 before session 4a had no drama) | - | petrol 96, **+58** | big wheels 96, **+46**; the shape matters little (span 17) |
+| 6 Boots for everybody | 69 % | no: stuck at the end of the last, climbing mud; tracks, one bigger wheel or one step lower bring it home | mud | tracks +21, but plain is nearly twice as fast | petrol +13 | big wheels +21; span 50 |
 | 7 Under the roots | 48 % | yes, at full gas | a low tunnel or a long jump | plain +8 | petrol +13 | span 83: low 83 to 92, the middle 25, high 8 |
 | 8 Swinging bridges | 76 % | yes | weight | plain +4 | electric +8 | span 33: only short high is wrong |
 | 9 The flock moves house | 59 % | at the edge | stone steps, a sharp roof, a deep bed | tracks +4 | all equal | span 75: long 75, short high 0 |
-| 10 Race with SkyDrop | 53 % | yes, a full-gas driver not | time | plain 75, **+63** | petrol +17 | big wheels +29; span 42: high ones lose |
+| 10 Race with SkyDrop | 50 % | yes, a full-gas driver not | time | plain 75, **+63** | petrol +13 | big wheels +25; span 42: high ones lose |
 | 11 Water for the miners | 51 % | no: the water spills; one step longer or bigger front wheels bring it home | boulders, a tunnel, water that spills | plain 42, +17 | diesel +8 | big wheels 88, **+63**; span 67: low and middle 83, high 17 to 25 |
-| 12 The long sand | 51 % | yes | sand | tracks +8, fast 13 | electric +4 | big wheels +33; span 42 |
+| 12 The long sand | 46 % | no: stuck in the third sand | sand | tracks +17, fast 0 | petrol +4; winch +21 | big wheels **+42**; span 25 |
 | 13 Up the wall | 38 % | yes, 1.4 times slower | the wall or the mine | **sticky 67, +38** (in the sample 93, the next 42) | turbo +4 | span 25: high ones fall off |
-| 14 Canyon jump | 59 % | no, by a hair (cargo) | soft landings, or so fast that one flies over | sticky +8, tracks 71 | electric 92, +17 | long middle +8, high ones good |
+| 14 Canyon jump | 51 % | no (cargo) | the jump: at 14 m/s (fast wheels, turbo) the cake stays whole, at 10 to 12 it hits the far wall; who creeps through climbs 40° | sticky +25 | electric +4 | span 50: middle middle and long 75, short high 25 |
 | 15 Rockfall | 51 % | yes | the front is fast, the road long | fast +4, tracks 13 | **turbo 67, +17** | span 33 |
 
-Where the choice matters less than 10 points: 1 and 2 (they teach the pedals and the cargo, not a choice), the gear at 6, 8, 9 and the engine at 6, 9, 11, 12 (there the shape or the wheels decide, by 20 points or more), the shape at 5, 13 and 15 (there the engine or the gear decides). No delivery is indifferent to everything from 3 on.
+Where the choice matters less than 10 points: 1 and 2 (they teach the pedals and the cargo, not a choice), the gear at 8, 9 and the engine at 9, 11, 12, 14 (there the shape or the wheels decide, by 20 points or more), the shape at 5, 13 and 15 (there the engine or the gear decides). No delivery is indifferent to everything from 3 on.
 
 Deliveries 3 to 5 and 9 ask for a shape: a beginner's hand (`tools/child-check.js`, full gas at first) with the usual machine against one with one step more length needs, in the median, 2 : 2 tries at 3 (at the worst 5 : 3; the hand jumps over the roof), 2 : 1 at 4, 4 : 1 at 9, 10 : 2 at 10, 4 : 1 at 14 and at 15 (Easy).
 
-Means: valley 84 %, forest 62 %, canyon 50 %. The usual machine fails 11 and 14 of the deliveries 6 to 15 (the goal is three; since the softer brake, `DRIVE.tailUp`, it brings 12 home too).
+Means: valley 84 %, forest 60 %, canyon 47 %. The usual machine fails 6, 11, 12 and 14 of the deliveries 6 to 15 (the goal is three). Narrow: 6 passes one machine of the 90 more than 5, and 11 more than 10; after a change of one of these four measure its neighbour too.
 
 ## Region 4, Snow Pass
 

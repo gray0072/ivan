@@ -59,7 +59,17 @@ const Strip = (() => {
     ctx.strokeStyle = '#2b2740'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - h); ctx.stroke();
     ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x + h * 0.7, y - h * 0.72); ctx.lineTo(x, y - h * 0.44); ctx.closePath(); ctx.fill(); ctx.lineWidth = 1.2; ctx.stroke();
   }
-  // marks: { fail: x, car: x, ghost: x, chase: { type, x } of the run's event, ground: false }
+  // the road sign of a steep place, its foot at x, y: a hill and its degrees, in the unit of the garage's "Climbs". s: its size, top: not higher than this
+  function steepSign(ctx, x, y, deg, s = 1, lean = 0, top = 0) {
+    const w = 46 * s, h = 19 * s, a = x + lean - w / 2, b = Math.max(top, y - 13 * s - h);
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = '#2b2740'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x, y - 3); ctx.lineTo(x + lean * 0.7, b + h - 1); ctx.stroke();
+    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(a, b, w, h, 5 * s); else ctx.rect(a, b, w, h); ctx.fillStyle = '#ffcf3d'; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(a + 5 * s, b + h - 5 * s); ctx.lineTo(a + 16 * s, b + h - 5 * s); ctx.lineTo(a + 16 * s, b + 4.5 * s); ctx.closePath(); ctx.fillStyle = '#2b2740'; ctx.fill();
+    ctx.font = '900 ' + 12.5 * s + 'px "Trebuchet MS", "Segoe UI", system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(deg + '°', a + 19 * s, b + h / 2 + 0.5);
+    ctx.restore();
+  }
+  // marks: { fail: x, steep: { deg, x } (Gauges.steepest), car: x, ghost: x, chase: { type, x } of the run's event, ground: false }
   function draw(ctx, box, track, marks = {}) {
     road(ctx, box, track, marks.ground);
     over(ctx, box, track, marks);
@@ -69,6 +79,9 @@ const Strip = (() => {
     const finite = isFinite(track.finishX);
     for (const t of track.things || []) if (t.type === 'mailbox') { const [x, y] = at(t.x); ctx.fillStyle = '#e2503f'; ctx.strokeStyle = '#2b2740'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y - 6, 3.6, 0, 7); ctx.fill(); ctx.stroke(); }
     if (finite) flag(ctx, ...at(track.finishX), '#ffcf3d', Math.min(16, box.h * 0.5));
+    if (marks.steep && marks.steep.deg >= Gauges.SIGN) {              // beside its place and not on the words of the garage: the hill itself stays free
+      const [x, y] = at(marks.steep.x); steepSign(ctx, x, y, marks.steep.deg, 1, -36, box.y);
+    }
     if (marks.ghost !== undefined && marks.ghost !== null) { const [x, y] = at(marks.ghost); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.strokeStyle = '#2b2740'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y - 5, 3.5, 0, 7); ctx.fill(); ctx.stroke(); }
     if (marks.chase) {                                              // the drone of the race, or the front of what comes from behind
       const [x, y] = at(Math.max(track.startX, marks.chase.x));
@@ -106,5 +119,5 @@ const Strip = (() => {
     if (o.car === false) return;
     const x = X(o.m); ctx.fillStyle = '#ffcf3d'; ctx.strokeStyle = '#2b2740'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - 3); ctx.lineTo(x - 6, y - 14); ctx.lineTo(x + 6, y - 14); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
-  return { draw, road, flags, over, heightAt, scale, COLORS };
+  return { draw, road, flags, steepSign, over, heightAt, scale, COLORS };
 })();

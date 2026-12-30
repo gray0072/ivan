@@ -52,7 +52,7 @@ With a third kind of wheels in the garage you may take **spare wheels** along an
 |---|---|
 | **Engine** | Petrol: simple · Diesel: pulls up steep hills, slow · Electric: full pull at once, charges downhill · Turbo: the fastest, but wakes up late and gets hot |
 | **Energy** | a small or a large tank; a light, a heavy, a quick or a solar battery |
-| **Wheels** | Plain · Fast: speed and rock · Tracks: mud and deep snow · Sticky: walls and even ceilings, until sand clogs them · Studs: ice |
+| **Wheels** | Plain · Fast: speed and rock · Tracks: mud, sand and deep snow · Sticky: walls and even ceilings, until sand clogs them · Studs: ice |
 | **Gadget** | Winch, Wing, Booster, Floats, Cargo magnet or Jump spring |
 
 For **coins** the workshop makes the engine, the grip, the springs and the energy a little better and paints the machine. That helps, but the shape matters more.

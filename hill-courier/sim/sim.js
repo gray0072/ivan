@@ -48,7 +48,7 @@ const Sim = {
   step(run, input) {
     const world = run.world, car = run.car;
     if (run.track.endless && Track.extend(run.track, car.body.x + 120)) { run.track.chains.forEach((c, i) => { if (i < run.terrain.chains.length) run.terrain.extend(i); else run.terrain.addChain(c); }); Hazards.sync(run); }
-    if (!run.settling) run.t += PHYS.dt;
+    if (!run.settling && !run.over) run.t += PHYS.dt;           // the clock of a finished run stands: a card is read without haste
     Hazards.before(run);
     if (run.settling) { Vehicle.control(run, NO_INPUT); for (const j of car.joints) { j.motorTarget = 0; j.motorMax = 400; } } else Vehicle.control(run, input);
     Cargo.before(run);

@@ -56,7 +56,7 @@ TRACKS.valley = {
       pieces: [
         ['flat', 14], ['hill', 24, 2], ['on', 'dirt'], ['waves', 2, 12, 0.6], ['flat', 7], ['coins', 4, 9, 0.9, 0.3], ['bridge', 11, 'rope', { sag: 0.5, depth: 7 }], ['flat', 10],
         ['on', 'grass'], ['up', 18, 3.5], ['flat', 6], ['fall', 3.5, 16], ['flat', 9], ['on', 'dirt'], ['crest', 6.4, 0.65], ['flat', 9], ['climb', 5, 24], ['flat', 9], ['on', 'grass'], ['down', 24, 4],
-        ['flat', 7], ['mailbox'], ['flat', 7], ['sign', 'bridge'], ['flat', 9], ['coins', 8, 42, 0.8], ['bridge', 46, 'falling', { speed: 9.2, depth: 12 }], ['flat', 14],
+        ['flat', 7], ['mailbox'], ['flat', 7], ['sign', 'bridge'], ['flat', 9], ['coins', 8, 42, 0.8], ['bridge', 46, 'falling', { speed: 9.8, depth: 12 }], ['flat', 14],
         ['hill', 24, 2.6], ['dip', 18, 1.3], ['coins', 5, 14, 0.8], ['up', 18, 3], ['flat', 14],
       ] },
   ],

@@ -15,6 +15,7 @@ Super mode: the coordinator starts agents (at most four at a time), merges, chec
 | 3b | The look of regions 5–7, the ending | built, see [look.md](look.md) |
 | 3c | The cost of the caves, one ending instead of two, the levels of the sound, READMEs, icons, the showcase's slides | built, see [look.md](look.md) and [screens.md](screens.md) |
 | 3d | The Moon in the sim: three roads, dust, 1204 parcels, the picture in the telescope | built, see [sim.md](sim.md); open: the gallery card (when the game goes to `main`) |
+| 4a | Deliveries 1 to 15 played by a fresh player: the failure card, the sign of the steepest place, No. 5, 6, 10, 12, 14 | built, see [sim.md](sim.md) |
 | 4… | Rounds of improvement: a fresh player finds the weakest place, it is fixed and measured | |
 
 ## Checks (one command: `bash hill-courier/tools/run-order.sh`)

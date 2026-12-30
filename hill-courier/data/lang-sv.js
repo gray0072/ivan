@@ -59,7 +59,7 @@ const TEXT_SV = {
   "speed and rock": "fart och sten",
   "slide on ice, sink in mud": "halkar på is, sjunker i lera",
   "Tracks": "Larvband", // context: caterpillar tracks instead of wheels
-  "mud, deep snow, ditches": "lera, djup snö, diken",
+  "mud, sand, deep snow, ditches": "lera, sand, djup snö, diken",
   "slow": "långsamma",
   "Sticky wheels": "Klibbiga hjul",
   "walls and even ceilings": "väggar och till och med tak",
@@ -246,8 +246,8 @@ const TEXT_SV = {
   "First I saw you. Then I saw the cake. Then I did not see the bridge any more.": "Först såg jag dig. Sedan såg jag tårtan. Sedan såg jag inte bron längre.",
   "We ate the cake at once, so that nothing else could happen to it. The bridge says sorry.": "Vi åt upp tårtan direkt, så att inget mer kunde hända den. Bron ber om ursäkt.",
   "Dear courier!": "Kära kurir!",
-  "Three crates of boots for the whole village! The centipede was the first in the queue and took two crates.": "Tre lådor stövlar till hela byn! Tusenfotingen stod först i kön och tog två lådor.",
-  "The rest of us share the third one. Now we jump into the puddles one after another, and it is much more fun that way.": "Vi andra delar på den tredje. Nu hoppar vi i pölarna i tur och ordning, och det är mycket roligare så.",
+  "Two crates of boots for the whole village! The centipede was the first in the queue and took one of them.": "Två lådor stövlar till hela byn! Tusenfotingen stod först i kön och tog den ena.",
+  "The rest of us share the other one. Now we jump into the puddles one after another, and it is much more fun that way.": "Vi andra delar på den andra. Nu hoppar vi i pölarna i tur och ordning, och det är mycket roligare så.",
   "Hello from down here!": "Hej härnerifrån!",
   "I ordered water pipes. Organ pipes came. What can you do? I put them in.": "Jag beställde vattenrör. Det kom orgelpipor. Vad gör man? Jag satte in dem.",
   "Now my bath plays a waltz, and when somebody upstairs washes a cup, the whole house dances. Nobody wants the old pipes back.": "Nu spelar badkaret vals, och när någon där uppe diskar en kopp dansar hela huset. Ingen vill ha tillbaka de gamla rören.",
@@ -643,6 +643,7 @@ const TEXT_SV = {
   "about {n} m": "ungefär {n} m",
   "over {n} m": "över {n} m",
   "The flag is the length of this road.": "Det röda strecket är vägens längd.",
+  "The flag is the steepest place of this road: {n}°.": "Det röda strecket är vägens brantaste ställe: {n}°.",
   "Another place": "Annan plats",
   "Less": "Mindre",
   "More": "Mer",
@@ -711,6 +712,7 @@ const TEXT_SV = {
   "Only {n} m to the record!": "Bara {n} m till rekordet!",
   "Only {n} m to the flag!": "Bara {n} m till flaggan!",
   "To the lighthouse": "Till fyren",
+  "To the telescope": "Till teleskopet",
 
   // scouting
   "Cargo": "Last",

@@ -79,6 +79,20 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, send,
   s = await state();
   is(s.mode === 'drive' && s.screen === null, 'a second press and it drives');
 
+  // what the card says: a load that is spoilt in the bed is not "lost"; and nobody pays with time for reading it
+  await ev(`Flow.start('canyon-11'); 1`); await ready();
+  await ev(`{ const r = Flow.run; r.t = 30; r.mailbox = 0; r.saved = { x: 60, energy: 1, cargo: null }; for (let i = 0; i < 40; i++) Cargo.harm(r, r.cargo[0], 1); } 1`); await sleep(1900);
+  const said = await ev(`document.querySelector('.fail h2').textContent`), t1 = await ev(`Flow.run.t`); await sleep(1500);
+  is(said === 'Low tide', 'a spoilt aquarium that is still in the bed: "' + said + '"');
+  is(await ev(`Flow.run.t`) === t1 && Math.abs(t1 - 30) < 0.1, 'the clock stands while the card is read');
+  await ev(`Flow.start('canyon-11'); 1`); await ready();
+  await ev(`{ const r = Flow.run; r.t = 30; Cargo.lose(r, r.cargo[0]); } 1`); await sleep(1900);
+  is(await ev(`document.querySelector('.fail h2').textContent`) === 'The cargo went for a walk', 'an aquarium on the road is lost');
+
+  await ev(`Flow.start('valley-4'); 1`); await ready();
+  await ev(`{ const r = Flow.run; r.t = 30; r.distance = r.track.finishX - 16; Sim.fail(r, 'tipBack', 190); } 1`); await sleep(1900);
+  is(await ev(`!document.querySelector('.fail .failTop .new:not(.good)') && /^190 /.test(document.querySelector('.fail .why small').textContent)`), 'from a mailbox the card tells how far this try came, not the last one');
+
   // the garage: pull a handle with a finger
   await ev(`Save.data.build = Build.default(); Flow.garage('valley-1'); 1`);
   await sleep(200);
@@ -141,7 +155,7 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, send,
   await key(' ', 'Space'); await sleep(120); await ready(); is((await state()).mode === 'drive', 'Space starts, though the workshop button was clicked last');
   await key('Escape', 'Escape'); await sleep(80); is((await state()).mode === 'paused', 'Esc: the pause');
   await key('Escape', 'Escape'); await sleep(80); is((await state()).mode === 'drive', 'Esc: on');
-  await key('r', 'KeyR'); await sleep(80); is((await state()).t < 0.5, 'R: again from the start');
+  await ev(`Flow.run.t = 30; 1`); await key('r', 'KeyR'); await sleep(80); await ready(); is((await state()).t < 10, 'R: again from the start');
 
   // the bot delivers No. 1, as fast as the page can step
   const done = await ev(`(() => { Flow.start('valley-1'); const r = Flow.run; let n = 0; while (!r.over && n++ < 120 * 120) Sim.step(r, Bot.drive(r)); return r.over + ' ' + (r.cause || '') + ' ' + r.t.toFixed(1); })()`);
@@ -180,6 +194,10 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, send,
   is(await ev(`UI.name === 'ending'`), 'after the lamp the lighthouse');
   for (let k = 0; k < 4; k++) { await key('Enter', 'Enter'); await sleep(250); }
   is(await ev(`UI.name === 'map'`), 'four lines later the map');
+
+  await ev(`Save.data.done['moon-33'] = { easy: { stars: [true, false, false], time: 90 } }; Flow.scout('moon-33'); 1`); await press('[data-act="letter"]'); await sleep(400); await key('Enter', 'Enter'); await sleep(600);
+  is(await ev(`UI.name === 'telescope'`), 'the letter of No. 33 shows the signed Moon again');
+  await key('Enter', 'Enter'); await sleep(250); is(await ev(`UI.name === 'map'`), 'and then the map');
 
   // broken saves
   for (const bad of ['{', '[]', '{"coins":"x","build":{"length":99,"engine":"rocket"},"done":{"valley-1":5},"parts":[7],"saved":[{"build":null}]}', '{"done":null,"seen":3,"upgrades":[9],"endless":{"valley":2}}']) {

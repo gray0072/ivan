@@ -25,6 +25,17 @@ const Gauges = {
     for (const k in soft) soft[k] /= len;
     return { len, up: up / len, soft /* the share of mud, sand, snow */, v: (track.finishX - track.startX) / track.par };
   },
+  // the steepest place of a road: the slope over 3 m (about a machine), so that a kerb does not count: { deg, x }
+  STEEP: 3, SIGN: 30,                                                 // m; degrees from which the scouting and the strip put a sign there
+  steepest(track) {
+    const best = { deg: 0, x: 0 };
+    if (track && isFinite(track.finishX)) for (let x = track.startX; x < track.finishX - Gauges.STEEP; x += 0.5) {
+      const d = Math.atan2(Track.heightAt(track, x + Gauges.STEEP) - Track.heightAt(track, x), Gauges.STEEP) * 180 / Math.PI;
+      if (d > best.deg) { best.deg = d; best.x = x + Gauges.STEEP / 2; }
+    }
+    best.deg = Math.round(best.deg);
+    return best;
+  },
   // the cargo is packed as sim/cargo.js does it: rows from the cab to the back wall
   loaded(b, kinds) {
     const g = Build.geometry(b), bed = g.bed;

@@ -10,14 +10,15 @@ var TRACKS = typeof TRACKS === 'undefined' ? {} : TRACKS;
 TRACKS.forest = {
   id: 'forest',
   deliveries: [
-    // mud: wide or big wheels, a light machine; boards over the worst of it carry only the light ones
-    { id: 'forest-6', n: 6, region: 'forest', name: 'Boots for everybody', cargo: ['crate', 'crate', 'crate'], par: 46, event: null, opens: [], weather: 'fog', letter: 'forest-6',
+    // mud: wide or big wheels, a light machine; boards over the worst of it carry only the light ones. The last mud goes uphill: there the usual machine stays,
+    // and one step helps (tracks, one bigger wheel, lower)
+    { id: 'forest-6', n: 6, region: 'forest', name: 'Boots for everybody', cargo: ['crate', 'crate'], par: 46, event: null, opens: [], weather: 'fog', letter: 'forest-6',
       pieces: [
-        ['flat', 14], ['coins', 5, 14, 0.8], ['hill', 24, 1.8], ['flat', 8], ['on', 'mud'], ['flat', 5], ['on', 'grass'], ['flat', 10],
-        ['waves', 2, 11, 0.7], ['flat', 8], ['on', 'mud'], ['flat', 11], ['on', 'grass'], ['flat', 9], ['coins', 5, 14, 0.8], ['up', 14, 2], ['flat', 8],
+        ['flat', 14], ['coins', 5, 14, 0.8], ['hill', 24, 1.4], ['flat', 8], ['on', 'mud'], ['flat', 5], ['on', 'grass'], ['flat', 10],
+        ['waves', 2, 11, 0.7], ['flat', 8], ['on', 'mud'], ['flat', 11], ['on', 'grass'], ['flat', 9], ['coins', 5, 14, 0.8], ['up', 16, 1.8], ['flat', 8],
         ['sign', 'boards'], ['flat', 8], ['coins', 6, 20, 0.8], ['fork', { depth: 1.5, in: 18, out: 17 }, [['on', 'mud'], ['flat', 14], ['on', 'grass']], [['planks', 24, { limit: 690 }]]],
         ['flat', 8], ['mailbox'], ['flat', 7], ['parcel', 'forest-6-hat', 0, 3.35], ['flat', 6], ['on', 'mud'], ['climb', 1.5, 6], ['on', 'grass'], ['flat', 9], ['down', 18, 2.6], ['flat', 6],
-        ['on', 'mud'], ['waves', 2, 8, 0.5], ['on', 'grass'], ['flat', 9], ['coins', 5, 14, 0.8], ['hill', 22, 2.4], ['flat', 7], ['on', 'mud'], ['flat', 13], ['on', 'grass'], ['up', 14, 1.5], ['flat', 14],
+        ['on', 'mud'], ['waves', 2, 8, 0.5], ['on', 'grass'], ['flat', 9], ['coins', 5, 14, 0.8], ['hill', 24, 1.8], ['flat', 7], ['on', 'mud'], ['flat', 10], ['climb', 2, 10], ['flat', 9], ['on', 'grass'], ['up', 14, 1.5], ['flat', 14],
       ] },
 
     // a low tunnel, or with a run-up over it
@@ -53,7 +54,7 @@ TRACKS.forest = {
 
     // the race: SkyDrop is faster, but drops his parcel all the time
     { id: 'forest-10', n: 10, region: 'forest', name: 'Race with SkyDrop', cargo: ['crate', 'crate'], par: 42, opens: ['fast'], weather: 'fog', letter: 'forest-10',
-      event: { type: 'race', from: 6, gap: -4, warn: 0.6, speed: 11.3, must: true, keep: 18, stops: [[110, 6], [215, 6], [312, 6.5]] },
+      event: { type: 'race', from: 6, gap: -4, warn: 0.6, speed: 11.5, must: true, keep: 18, stops: [[110, 6], [215, 6], [312, 6.5]] },
       pieces: [
         ['coins', 5, 14, 0.8], ['flat', 22], ['hill', 26, 2.2], ['flat', 9], ['on', 'mud'], ['flat', 8], ['on', 'grass'], ['flat', 9], ['waves', 2, 13, 1], ['flat', 16],
         ['sign', 'low'], ['flat', 12], ['ramp', 7, 1, 0], ['fork', { clear: 1.76 }, [['flat', 14]], [['air', 6.4, -0.5], ['coins', 5, 14, 0.8], ['flat', 18]]], ['flat', 10],

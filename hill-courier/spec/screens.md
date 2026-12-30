@@ -27,20 +27,20 @@ title → post office (map) → scouting → garage → drive → result → sco
 | Garage | `ui/garage.js` | below |
 | Workshop, my machines, album | `ui/workshop.js` | upgrades and paint for coins (a yellow dot on its button in the garage when an upgrade can be bought); 12 saved machines; the named shapes: found ones with a name and a joke (a press builds the shape), the others as a riddle, four with their shadow, four secret ones with a question mark. When the machine in the garage takes a shape that is still a riddle, one line says so, once |
 | Drive | `ui/hud.js`, `core/input.js` | below |
-| Failure, result, pause | `ui/result.js` | a joke, the cause, the place, a hint; "Only N m were left!" under 45 m, else "N m farther than before!". After the first somersault out of a flight two pictures of the pedals in the air stand in place of the road (`seen['tip.air']`). Three stars one by one with the reason of each missing one |
+| Failure, result, pause | `ui/result.js` | a joke, the cause, the place, a hint; beside the title "Only N m were left!" under 45 m, else "N m farther than before!". Every card fits a phone of 873 x 393 without a scroll bar, also with the longest hint (`ONLY=cards tools/shots.js`). After the first somersault out of a flight two pictures of the pedals in the air stand in place of the road (`seen['tip.air']`). Three stars one by one with the reason of each missing one |
 
-| Ending | `ui/ending.js` | four pictures with one line each, from `STORY.ending`: the view over all villages in which the drive has just ended (`Render.vista`; it is not told twice), buns in the valley, tea on the bench, the Moon that blinks. The letter of No. 30 opens it again with `UI.show('ending', 'again')`: then the villages light up once more |
+| Ending | `ui/ending.js` | four pictures with one line each, from `STORY.ending`: the view over all villages in which the drive has just ended (`Render.vista`; it is not told twice), buns in the valley, tea on the bench, the Moon that blinks. The letter of No. 30 opens it again with `UI.show('ending', 'again')`: then the villages light up once more. The letter of No. 33 opens the last picture of the Moon in the same way (`telescope` in `ui/scout.js`, painted by `Telescope.scene`) |
 
 ## The garage
 
 - **Seven handles:** length, height, front wheels, rear wheels, bed, the place of the engine, the place of the energy (6 places each). They are pulled with a finger or the mouse; the nearest handle within 40 px answers. The handles push each other apart to at least 46 px, a thread leads to what each one holds.
 - The same with − / + (42 px high), ← → for the value, ↑ ↓ for the next handle, Z undo, T test hill, Enter start.
 - What does not fit: a longer machine is made at once when that helps ("Longer now, so that everything fits."); otherwise the refusal says what to do first.
-- **Gauges** (`ui/gauges.js`) count the cargo of the delivery in the bed, packed as the sim does it: weight, balance (also the black and white mark on the machine with the line to the road), climbs up to N° on grass with what happens then (it tips, it slips, no pull: the smallest of the three wins), range on this road, with a red line at its length.
+- **Gauges** (`ui/gauges.js`) count the cargo of the delivery in the bed, packed as the sim does it: weight, balance (also the black and white mark on the machine with the line to the road), climbs up to N° on grass with what happens then (it tips, it slips, no pull: the smallest of the three wins), range on this road, with a red line at its length. The climb has a red line too: the steepest place of this road (`Gauges.steepest`, the slope over 3 m), and its bar turns orange when it ends before the line. From 30° on (`Gauges.SIGN`) the scouting picture and the strip show a yellow sign with the same number at that place. It says what the road is like, not what to build.
   - `Gauges.of` is a quick estimate while a handle is pulled; its figures are half faded. After 0.25 s of rest `Gauges.probe` drives the machine in the sim, up straight hills with full gas and once along this road with the bot, 5 ms a frame, and the true figures appear. It is right by itself when 2a changes engines, masses or friction; `SLIDE` and `WORK` only improve the estimate.
 - **Showing instead of telling:** until the first change (`seen.pull`) a hand pulls the length and then the height, and the picture of the machine follows. The machine itself does not change.
 - **Parts:** good and bad in few words (`data/part-texts.js`); the next closed part of a kind is one grey line with its delivery; new parts carry a red dot until their drawer was open.
-- The strip below is the road with a cross at the last failure.
+- The strip below is the road with a cross at the last failure and the sign of the steepest place.
 
 ## The drive
 
@@ -74,7 +74,7 @@ title → post office (map) → scouting → garage → drive → result → sco
 ## Adding things
 
 - A delivery: its track in `data/tracks/`, its place comes from `data/regions.js`; its line and its letter by number in `data/story.js`.
-- A cause of failure: `STORY.fails` and `STORY.hints` in `data/hints.js`. The game makes four of its own from what the sim says (`Flow.failed`): `wrongWay` (behind the start), `wall` (it tipped over within 4 s of standing up against a wall), `cargoBroken` (a `cargo` failure with every piece still aboard) and the hints `air` / `airFront` (it turned over in a flight). A part: `PART_TEXT` and a small drawing in `ui/glyphs.js`.
+- A cause of failure: `STORY.fails` and `STORY.hints` in `data/hints.js`. The game makes four of its own from what the sim says (`Flow.failed`): `wrongWay` (behind the start), `wall` (it tipped over within 4 s of standing up against a wall), `cargoBroken` (a `cargo` failure where the last piece broke in the bed and did not fall out) and the hints `air` / `airFront` (it turned over in a flight). A part: `PART_TEXT` and a small drawing in `ui/glyphs.js`.
 - Every text in both tables; `tools/texts-check.js` finds missing and spare keys, also those of the data.
 
 ## Checks

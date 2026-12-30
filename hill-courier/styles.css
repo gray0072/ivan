@@ -252,6 +252,7 @@ html.touch .pad:not([hidden]) { display: grid; }
 .keys { font-size: 13px; color: var(--grey); }
 .fail .box { width: min(560px, 100%); gap: 8px; }
 .fail h2 { color: var(--redD); font-size: 25px; }
+.failTop { display: flex; align-items: center; gap: 3px 12px; flex-wrap: wrap; } .failTop .new { font-size: 14px; padding: 2px 10px 3px; border-radius: 12px; }
 .why { font-size: 16px; } .why small { color: var(--grey); font-size: 13.5px; white-space: nowrap; }
 .airTip { display: flex; gap: 34px; justify-content: center; } .airTip span { display: inline-flex; align-items: center; gap: 7px; }
 .far { display: flex; align-items: center; gap: 10px; } .far b { font-size: 26px; } .goal { margin-left: auto; font-weight: 900; color: var(--redD); }
@@ -319,6 +320,7 @@ li.ok { color: var(--greenD); } li.miss { color: var(--redD); }
   .slot { min-height: 70px; }
   .bar { min-height: 48px; padding: 3px 9px 5px; }
   .logo { font-size: 50px; } .titleBox { gap: 9px; }
+  .fail .box { width: min(660px, 100%); padding: 9px 16px 11px; gap: 7px; } #fStrip { height: 38px; }
 }
 /* ---------- a phone held upright ---------- */
 @media (max-aspect-ratio: 1/1) {

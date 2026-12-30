@@ -52,7 +52,7 @@ När garaget har en tredje sorts hjul kan du ta med **reservhjul** och byta till
 |---|---|
 | **Motor** | Bensin: enkel · Diesel: drar uppför branta backar, långsam · Elmotor: full kraft direkt, laddar nedför · Turbo: snabbast, men vaknar sent och blir het |
 | **Energi** | en liten eller en stor tank; ett lätt, ett tungt, ett snabbt batteri eller ett solbatteri |
-| **Hjul** | Vanliga · Snabba: fart och sten · Larvband: lera och djup snö · Klibbiga: väggar och till och med tak, tills sanden täpper till dem · Dubbar: is |
+| **Hjul** | Vanliga · Snabba: fart och sten · Larvband: lera, sand och djup snö · Klibbiga: väggar och till och med tak, tills sanden täpper till dem · Dubbar: is |
 | **Pryl** | Vinsch, Vinge, Raket, Pontoner, Lastmagnet eller Hoppfjäder |
 
 För **mynt** gör verkstaden motorn, greppet, fjädringen och energin lite bättre och målar bilen. Det hjälper, men formen betyder mer.

@@ -63,6 +63,7 @@ const SCREENS = {
   garageEndless: ['shotSave(4); Flow.endless("valley")', 350],
   spare: ['shotSave(5); shotParts(); Save.data.build = Build.fix(Object.assign(Build.default(), { length: 3, spare: "tracks" }), Save.data.parts); Flow.start("valley-5"); { const r = Flow.run, b = r.things.find((q) => q.type === "mailbox"); r.t = 9; Sim._place(r, b.x + 1, null); r.mailbox = b.i || 0; r.saved = { x: b.x, energy: 1, cargo: null }; }', 700],
   curtain: ['shotSave(3); { const f = requestAnimationFrame; window.requestAnimationFrame = () => 0; Flow.start("valley-4"); window.requestAnimationFrame = f; }', 300],
+  moon1: ['shotSave(33); UI.show("telescope")', 4500], moon2: ['shotSave(33); UI.show("telescope")', 8600], moonLetter: ['shotSave(33); Flow.scout("moon-33"); UI.press("letter")', 500],
   end1: ['shotSave(15); UI.show("ending")', 5200], end2: ['shotSave(15); UI.show("ending"); for (let i = 0; i < 1; i++) UI.press("next")', 1200], end3: ['shotSave(15); UI.show("ending"); for (let i = 0; i < 2; i++) UI.press("next")', 1200], end4: ['shotSave(15); UI.show("ending"); for (let i = 0; i < 3; i++) UI.press("next")', 1900],
   result3: ['shotSave(2); shotDone("valley-3", 2)', 3600], result10: ['shotSave(9); shotDone("forest-10", 2)', 3600], result1: ['shotSave(3); shotDone("valley-4", 0)', 3600]
 };
@@ -119,6 +120,18 @@ const LETTERS = `(() => {
   UI.closeAll(); return out;
 })()`;
 
+// every failure card with the longest hint of its cause and the badge, on a road that can be tried again from the mailbox: no scroll bar?
+const CARDS = `(() => {
+  const out = [], track = Track.compile(Track.find('valley-4'), 1), about = { region: 'valley', cargo: ['crate'], event: null }, words = failText;
+  for (const k in STORY.fails) {
+    const list = STORY.hints[k.split('.')[0]] || STORY.hints.weak, hint = list.map((h) => tr(h.text)).sort((a, b) => b.length - a.length)[0];
+    window.failText = () => STORY.fails[k];
+    UI.closeAll(); UI.dialog(FailDialog, { id: 'valley-4', kind: 'delivery', track, cause: 'weak', about, x: 200, distance: 200, mailbox: true, hint, farther: k.length % 3 ? 128 : 0, short: k.length % 3 ? 0 : 120 });
+    const l = ${AUDIT}; if (l.length) out.push('card ' + k + ': ' + l.slice(0, 2).join(' | '));
+  }
+  window.failText = words; UI.closeAll(); return out;
+})()`;
+
 module.exports = async ({ page, phone, desktop, ev, shot, sleep, log }) => {
   let n = 0, bad = 0;
   const only = pick('ONLY', Object.keys(SCREENS));
@@ -131,7 +144,7 @@ module.exports = async ({ page, phone, desktop, ev, shot, sleep, log }) => {
     if (ok !== 'object') throw new Error('the game did not start: ' + ok);
     for (const lang of pick('LANGS', ['en', 'ru', 'sv'])) {
       for (const id of only) {
-        if (id === 'letters') continue;
+        if (id === 'letters' || id === 'cards') continue;
         if (lang === 'sv' && !process.env.LANGS && !LONGEST_SV.includes(id)) continue;
         const [js, wait] = SCREENS[id];
         const e = await ev(`Flow.map(); I18N.set('${lang}'); ${js}; 1`);
@@ -143,6 +156,11 @@ module.exports = async ({ page, phone, desktop, ev, shot, sleep, log }) => {
         if (!Array.isArray(list) || list.length) { bad += Array.isArray(list) ? list.length : 1; log(size + ' ' + lang + ' ' + id + ':\n   ' + [].concat(list).slice(0, 9).join('\n   ')); }
         if (process.env.PNG !== '0') await shot([id, size, lang].join('-'));
         await ev('Input.clear(); 1');
+      }
+      if (!process.env.ONLY || only.includes('cards')) {
+        const list = await ev(`I18N.set('${lang}'); ` + CARDS);
+        n++;
+        if (!Array.isArray(list) || list.length) { bad += Array.isArray(list) ? list.length : 1; log(size + ' ' + lang + ' cards:\n   ' + [].concat(list).join('\n   ')); }
       }
       if (process.env.ONLY && !only.includes('letters')) continue;
       const list = await ev(`I18N.set('${lang}'); ` + LETTERS);

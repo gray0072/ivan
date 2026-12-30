@@ -1,7 +1,7 @@
 'use strict';
 
 // Hill Courier — scouting: before a delivery the player sees the whole road from the side with its surfaces, the place of the last
-// failure, the cargo, the weather, the time for the star, and what somebody has to say about it. Never the answer. From here
+// failure, how steep the steepest hill is, the cargo, the weather, the time for the star, and what somebody has to say about it. Never the answer. From here
 // to the garage, or straight to the start with the machine as it is. Used by game.js (Flow.scout).
 
 UI.define('scout', {
@@ -27,17 +27,36 @@ UI.define('scout', {
     if (!cv) return;
     const { ctx, w, h } = fitCanvas(cv);
     ctx.clearRect(0, 0, w, h);
-    Draw.profile(ctx, t, { x: 0, y: 0, w, h }, { fail: last ? last.x : null });
+    const at = Draw.profile(ctx, t, { x: 0, y: 0, w, h }, { fail: last ? last.x : null }), steep = Gauges.steepest(t);
+    if (at && steep.deg >= Gauges.SIGN) Strip.steepSign(ctx, at.X(steep.x), at.Y(steep.x) - 4, steep.deg, 1.25, -34);
   },
   acts: {
     back() { Flow.map(); },
     garage() { Flow.garage(UI.arg); },
     go() { Flow.start(UI.arg); },
-    letter() { const n = Progress.get(UI.arg).n; if (n === LAMP) showLetter(STORY.letters[n], tr('To the lighthouse'), () => UI.show('ending', 'again')); else showLetter(STORY.letters[n]); }
+    letter() { const n = Progress.get(UI.arg).n; if (n === LAMP) showLetter(STORY.letters[n], tr('To the lighthouse'), () => UI.show('ending', 'again')); else if (n === SIGNED) showLetter(STORY.letters[n], tr('To the telescope'), () => UI.show('telescope')); else showLetter(STORY.letters[n]); }
   },
   key(e) { if (e.code === 'Escape') { Flow.map(); return true; } return false; },
   resize() { this.paint(UI.arg); }
 });
+
+// the last picture of the Moon once more (render/telescope.js), from the letter of No. 33; it starts from the beginning and stays as long as one likes
+const SIGNED = 33;
+UI.define('telescope', (() => {
+  let t = 0;
+  return {
+    html() { t = 0; const l = STORY.letters[SIGNED]; return '<canvas id="endCv"></canvas><div class="endWords" id="endWords">' + Faces.svg(l.who, 68) + '<p>' + esc(tr(l.lines[1])) + '</p>' + UI.btn('map', tr('To the map'), { cls: 'go big', def: true, glyph: 'map' }) + '</div>'; },
+    after() { Sound.play('win'); },
+    frame(dt) {
+      const cv = document.getElementById('endCv'); if (!cv) return;
+      t += dt; Sprites.stamp++;
+      const { ctx, w } = fitCanvas(cv);
+      Telescope.scene(ctx, w, cv.offsetHeight - document.getElementById('endWords').offsetHeight, cv.width / w, t, t, Save.data.build || Build.default());
+    },
+    acts: { map() { Flow.map(); } },
+    key(e) { if (e.code === 'Escape') { Flow.map(); return true; } return false; }
+  };
+})());
 
 // the surfaces and special places of a road, the most common first
 function surfaces(t, d) {

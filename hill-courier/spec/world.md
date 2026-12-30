@@ -16,7 +16,7 @@ Starts with: petrol, small tank, plain wheels.
 ## 2. Mushroom Forest (morning fog, mud)
 | # | Delivery | Cargo | New | Opens |
 |---|---|---|---|---|
-| 6 | Boots for everybody | 3 crates | mud: tracks, light machines, big wheels | |
+| 6 | Boots for everybody | 2 crates | mud: tracks, light machines, big wheels | |
 | 7 | Under the roots | pipes | a low tunnel, with a way over it for the brave | electric, light battery |
 | 8 | Swinging bridges | eggs | rope bridges, calm speed | jump spring |
 | 9 | The flock moves house | 3 sheep | logs, cargo that hops | quick battery |

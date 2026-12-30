@@ -179,10 +179,11 @@ const Flow = (() => {
     if (ctx.kind === 'delivery' && x < ctx.track.startX - 3) { a.cause = 'wrongWay'; a.hint = hintFor('wrongWay', ctx.build, about(ctx)); }        // no lesson about the machine
     else if (ctx.kind === 'delivery') {
       if (run.cause === 'fell') a.short = missedBy(run, ctx.trace);
-      const was = fails[id] ? fails[id].far : 0, left = ctx.track.finishX - run.distance;
-      if (left < 45) a.left = Math.max(1, Math.round(left)); else if (was && run.distance > was + 4) a.farther = Math.round(run.distance - was);
+      const was = fails[id] ? fails[id].far : 0, reach = Math.min(run.distance, x), left = ctx.track.finishX - reach;      // how far this try came: run.distance keeps the best one since the start, also when it goes on from a mailbox
+      a.distance = reach;
+      if (left < 45) a.left = Math.max(1, Math.round(left)); else if (was && reach > was + 4) a.farther = Math.round(reach - was);
       const said = fails[id] ? fails[id].said : {};
-      fails[id] = { x, cause: a.cause, far: Math.max(was, run.distance), said };
+      fails[id] = { x, cause: a.cause, far: Math.max(was, reach), said };
       ctx.failX = x;
       if (!ctx.cheated) { Save.data.fails[id] = (Save.data.fails[id] || 0) + 1; Save.write(); }
       const after = DIFF[ctx.difficulty].hintAfter, tries = Save.data.fails[id] || 0;

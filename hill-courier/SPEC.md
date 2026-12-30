@@ -55,7 +55,7 @@ Cold weakens every battery.
 |---|---|---|
 | Plain wheels | fair everywhere | the best nowhere |
 | Fast wheels | speed, rock | slide on ice, sink in mud |
-| Tracks | mud, deep snow, ditches | slow |
+| Tracks | mud, sand, deep snow, ditches | slow |
 | Sticky wheels | walls, loops, even ceilings | clog with sand; a puddle washes them |
 | Studs | ice | slow on rock |
 
