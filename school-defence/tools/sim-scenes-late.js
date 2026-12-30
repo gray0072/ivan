@@ -127,9 +127,22 @@ module.exports = ({ ok, near, got, events, yard, put, run, until, place, scene }
     ok(z.phase === 2 && z.flags.balloons === 0 && got('bossPart').some((e) => e.d.part === 2) && S.zombies.filter((o) => o.kind === 'sign').length === def.guards, 'on foot, with guards'); const guards = S.zombies.length; z.hp = z.hpMax; warned(z, 'the speech'); ok(S.zombies.length === guards + def.guardsMore, 'more guards after a speech'); cancelled(z, 'the speech');
     const w = put('walker', 1, 5); ok(S.weather.night, 'still night'); damageZombie(z, 1e6, 'heavy'); ok(z.phase === 3 && !zombieOut(z) && S.curing && !S.weather.night && got('dawn').length === 1 && z.hp === def.doses, 'dawn: nobody is knocked out');
     damageZombie(z, 1e6, 'heavy'); ok(z.hp === def.doses, 'hits do nothing any more'); run(DAWN_PAUSE + 0.2); ok(heroStats().reload <= CURE_RELOAD, 'the hero is quick now');
-    S.hero.reload = 0; throwStone(w.id); ok(S.shots.some((s) => s.kind === 'vaccine'), 'throws the vaccine'); run(STONE_FLIGHT + 0.1); ok(w.act === 'cured' && S.stats.cured === 1, 'one dose cures a zombie');
-    for (let i = 0; i < def.doses; i++) { until(() => S.hero.reload <= 0, 5); throwStone(z.id); run(STONE_FLIGHT + 0.1); if (i === 0) near(z.flags.cure, 1 / def.doses, 'the cure grows'); }
-    ok(z.act === 'cured' && got('dose').length === def.doses && !S.queue.length && S.zombies.every(zombieOut), 'the last dose cures the whole town');
+    S.hero.reload = 0; throwStone(w.id); ok(S.shots.some((s) => s.kind === 'vaccine'), 'throws the vaccine'); run(STONE_FLIGHT + 0.1); ok(w.act === 'cured' && S.stats.cured === 1, 'one dose cures a zombie'); ok(z.hp === def.doses - 1 && !got('dose').length, 'and counts for the town');
+    for (let i = 1; i < def.doses; i++) { until(() => S.hero.reload <= 0, 5); throwStone(z.id); run(STONE_FLIGHT + 0.1); if (i === 1) near(z.flags.cure, 2 / def.doses, 'the cure grows'); }
+    ok(z.act === 'cured' && got('dose').length === def.doses - 1 && !S.queue.length && S.zombies.every(zombieOut), 'the last dose cures the whole town');
+  }
+  // the worst morning: the sun rises with the Mayor in a broken door; whoever is tapped twice a second, the day is won, and it lasts
+  for (const who of ['the Mayor', 'the others first', 'nobody']) {
+    yard('cure, tapping ' + who, 30, { night: true }); for (const b of S.barricades) { b.hp = 0; b.broken = true; }
+    const z = put('mayor', 2, 0.1), had = ['walker', 'cart', 'football', 'floater', 'jumper'].map((kind, lane) => put(kind, lane, 0.6 + lane)), lives = S.lives; S.waves = 1; S.cleared = 0; place('chalk', 1, 3); dawnBreaks(z);
+    let most = 0, next = 0; const from = S.time;
+    while (!S.result && S.time - from < 90) {
+      if (who !== 'nobody' && S.time >= next) { const o = who === 'the Mayor' ? z : S.zombies.find((q) => q !== z && !zombieOut(q)) || z; throwStone(o.id); next = S.time + 0.5; }
+      run(SIM_DT); most = Math.max(most, S.zombies.filter((q) => !zombieOut(q)).length);
+      if (who === 'nobody' && S.time - from > CURE_TIME - 1) break;
+    }
+    if (who === 'nobody') { ok(S.lives === lives && !S.result && had.every((q) => !zombieOut(q)), 'nobody but the Mayor gets in, and he takes his time'); ok(got('bang').length === 0 && S.stats.knocked === 0, 'nobody bangs, no post shoots'); ok(most >= 15 && most <= CROWD_MAX, 'a last crowd comes: ' + most); continue; }
+    ok(S.result && S.result.won && S.lives === lives, 'won without losing a life'); ok(S.time - from >= 17 && S.time - from <= 26, `the cure lasts ${(S.time - from).toFixed(0)} s`); ok(S.zombies.every(zombieOut) && !S.queue.length, 'everybody is well');
   }
   yard('guests', 29); { const g = spawnZombie('strongman', 2, 0.1, 1, { guest: true }); S.barricades[2].hp = 0; S.barricades[2].broken = true; const lives = S.lives; until(() => g.gone, 30); ok(S.lives === lives - GUEST_LIVES && !S.result, 'a guest takes some lives, not all'); ok(DAYS[29].waves.some((w) => w.some((q) => q.guest && q.kind === 'strongman')) && DAYS[29].waves.some((w) => w.some((q) => q.guest && q.kind === 'bus')), 'the Strongman and the School Bus come again'); const a = put('strongman', 1, 6), b = put('bus', 3, 6); knockOut(b, 'heavy'); ok(S.boss === a, 'the bar shows the one that is left'); }
   scene('warnings'); { for (const id in ZOMBIES) { const z = ZOMBIES[id]; if (z.boss) ok(z.castTime * (z.castHit || 1) >= 1.2, id + ': at least 1.2 s of warning'); } }
@@ -153,7 +166,8 @@ module.exports = ({ ok, near, got, events, yard, put, run, until, place, scene }
   yard('lantern, other day', 22); ok(!canBuild('lantern', 2, 5).ok && !POST_IDS.includes('lantern'), 'only on that day');
 
   // ── special days and the course of a day ──
-  scene('supplies'); { startDay(28, { difficulty: 'medium', seed: 2 }); const had = S.parts; ok(DAYS[28].special === 'supplies' && had >= 1000, 'all the parts of the day at once'); startWaves(); run(3); cheat(5); ok(S.parts === had, 'zombies drop nothing'); }
+  scene('supplies'); { startDay(28, { difficulty: 'medium', seed: 2 }); const had = S.parts; ok(DAYS[28].special === 'supplies' && had >= POSTS.books.price * 4, 'a box of parts at the start'); startWaves(); run(3); cheat(5); ok(S.parts === had, 'zombies drop nothing');
+    const boxes = DAYS[28].supplies; ok(S.supplies.length === boxes.length && !S.supplies.some((b) => b.after < 1), 'the others are announced'); events.length = 0; until(() => { for (const z of S.zombies.slice()) knockOut(z, 'light'); return !S.supplies.length; }, 400); ok(S.wave === boxes[boxes.length - 1].after && got('supplies').length === boxes.length, 'and come when they were promised'); near(S.parts, had + boxes.reduce((n, b) => n + b.parts, 0), 'nobody else pays'); }
   scene('loadout'); { startDay(26, { difficulty: 'medium' }); ok(S.loadout.posts.length === LOADOUT_POSTS && S.loadout.teachers.length === LOADOUT_TEACHERS, 'six posts and three teachers'); const no = POST_IDS.find((id) => !S.loadout.posts.includes(id)); S.blocked = {}; S.parts = 9999; ok(canBuild(no, 0, 0).why === 'This post was not picked for today', 'only those can be built'); ok(useTeacher(TEACHER_IDS.find((id) => !S.teachers[id]), 2, 2).why === 'This teacher was not picked for today', 'only those can be called'); }
   scene('a full yard'); {
     yard('a full yard', 20); S.queue = []; for (let i = 0; i < CROWD_MAX + 20; i++) S.queue.push({ kind: 'walker', lane: i % 5, t: S.time + 0.1, wave: 1 }); run(1); ok(S.zombies.length === CROWD_MAX && S.queue.length === 20, 'the next ones wait outside'); for (let i = 0; i < 5; i++) knockOut(S.zombies[i], 'light'); run(0.5); ok(S.queue.length === 15, 'and come when there is room');

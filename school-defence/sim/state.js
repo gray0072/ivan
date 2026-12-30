@@ -25,6 +25,7 @@ function startDay(day, opts) {
     posts: [], zombies: [], shots: [], zones: [], barricades: [], teachers: {},
     hero: { reload: 0, shots: 0 },
     boss: null, belt: null, lanterns: null,
+    supplies: (def.supplies || []).map((box) => ({ after: box.after, parts: Math.round(box.parts * diff.parts) })),
     lamps: (def.lamps || []).map(([lane, col]) => ({ lane, col })), curing: false, dawnAt: 0, hasteUntil: 0, hasteBy: 1,
     stats: {
       through: [0, 0, 0, 0, 0], knocked: 0, stones: 0, partsEarned: 0,
@@ -33,7 +34,7 @@ function startDay(day, opts) {
     cheated: false, rng, result: null,
     // the sim's own (not for the UI)
     up: Object.assign({}, p.upgrades), firstWin: !Progress.best(p, day), tough: diff.hp * (def.tough || 1) * (def[difficulty] || 1) * (o.hpFactor || 1),
-    crowdMax: day <= CROWD_EARLY_DAYS ? CROWD_MAX_EARLY : CROWD_MAX, nextId: 1, queue: [], nextQueue: null, countCarry: 0, laneBag: [], cleared: 0, mopLeft: 0, beltT: BELT_PERIOD, beltBag: [], shouters: [], puddles: []
+    crowdMax: day <= CROWD_EARLY_DAYS ? CROWD_MAX_EARLY : CROWD_MAX, nextId: 1, queue: [], nextQueue: null, countCarry: 0, laneBag: [], pack: (def.pack && def.pack[difficulty]) || diff.pack, packLane: 0, packLeft: 0, cleared: 0, mopLeft: 0, beltT: BELT_PERIOD, beltBag: [], shouters: [], puddles: []
   };
   for (const [lane, col, what] of def.blocked) { S.blocked[lane + ',' + col] = what; if (what === 'puddle') S.puddles[lane * COLS + col] = true; }
   S.parts = Math.round(def.parts * diff.parts) + upgradeSum('parts');

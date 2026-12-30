@@ -56,7 +56,7 @@ const ZOMBIES = {
     patience: 75, lastSpeed: 0.15 },
   mayor: { id: 'mayor', name: 'The Mayor', desc: 'A parade float behind a wall of balloons, then long speeches. Very long speeches.', stop: 'Everything you have learnt.',
     from: 30, hp: 6000, armour: 0, speed: 0.07, speed2: 0.1, speed3: 0.06, bang: 200, parts: 0, boss: true,
-    balloons: 8, balloonHp: 120, balloonEvery: 4, walkFrom: 0.5, guards: 4, guardsMore: 2, doses: 20,
+    balloons: 8, balloonHp: 120, balloonEvery: 4, walkFrom: 0.5, guards: 4, guardsMore: 2, doses: 36,
     castFirst: 6, castEvery: 11, castTime: 2, castHit: 0.75, castRetry: 6, haste: 1.4, hasteTime: 4 }
 };
 

@@ -12,6 +12,7 @@ const DAYS_IN_ALL = 30;
 const PARTS = {
   scenes: (kit) => require('./sim-scenes')(kit),
   late: (kit) => require('./sim-scenes-late')(kit),
+  easy: easierThanMedium,
   days1: (kit) => wholeDays(kit, 1, 3), days2: (kit) => wholeDays(kit, 2, 3), days3: (kit) => wholeDays(kit, 3, 3),
   same1: campaign, same2: campaign
 };
@@ -23,7 +24,7 @@ const FIELDS = {
   spawn: ['z'], shoot: ['post', 'shot'], zap: ['post', 'points'], skill: ['post', 'mastery'], magnet: ['post', 'z'], stone: ['shot'],
   hit: ['z', 'damage', 'kind', 'x', 'y', 'lane'], armourBreak: ['z', 'what'], stumble: ['z'], interrupt: ['z', 'what'], slip: ['z'], push: ['z'], ko: ['z', 'parts'],
   jump: ['z'], bang: ['target', 'z'], build: ['post'], upgrade: ['post'], sell: ['post', 'parts'], postFall: ['post', 'parts'], repair: ['lane'], barricadeBreak: ['lane'],
-  through: ['z', 'lane', 'lives'], slam: ['lane'], mop: ['z'], teacher: ['id', 'lane', 'x', 'r'], teacherReady: ['id'], splash: ['lane', 'x', 'r', 'kind'], parts: ['n', 'lane', 'x']
+  through: ['z', 'lane', 'lives'], slam: ['lane'], mop: ['z'], teacher: ['id', 'lane', 'x', 'r'], teacherReady: ['id'], splash: ['lane', 'x', 'r', 'kind'], supplies: ['n', 'left'], parts: ['n', 'lane', 'x']
 };
 
 function makeKit(verbose) {
@@ -61,6 +62,35 @@ function makeKit(verbose) {
   kit.until = (cond, limit) => { const from = S.time; while (!cond() && S.time - from < (limit || 60) && !S.result) simStep(SIM_DT); return S.time - from; };
   kit.place = (kind, lane, col, level, mastery) => { const p = placePost(kind, lane, col, level || 1, 0); if (mastery) { p.mastery = mastery; p.hp = p.hpMax = postStats(kind, p.level, mastery).hp; } return p; };
   return kit;
+}
+
+// Easy is easier in every number a player can see: on no day more health, more zombies in a wave, fewer parts or lives
+function easierThanMedium({ ok, scene }) {
+  scene('easy');
+  const look = (day, difficulty) => {
+    startDay(day, { difficulty, seed: 1, progress: Progress.empty() });
+    const waves = S.def.waves.map((w, i) => (i ? planWave(i + 1) : S.nextQueue).length), health = {};
+    if (S.def.dawn) waves.push(planGroups(S.def.dawn, S.waves).length);
+    for (const kind of [...Progress.dayZombies(day), ...(S.def.special ? [] : ['rider'])]) { const z = spawnZombie(kind, 2, 9, 1); health[kind] = [z.hpMax, z.armourMax, z.def.speed, z.def.bang]; }
+    return { waves, health, parts: S.parts, lives: S.lives, boxes: S.supplies.map((b) => b.parts), stumble: heroStats().stumble };
+  };
+  for (let day = 1; day <= DAY_COUNT; day++) {
+    const e = look(day, 'easy'), m = look(day, 'medium');
+    for (const kind in m.health) ok(e.health[kind].every((v, i) => v <= m.health[kind][i]), `day ${day}: ${kind} is not stronger than on Medium (${e.health[kind]} and ${m.health[kind]})`);
+    ok(e.waves.every((n, i) => n <= m.waves[i]), `day ${day}: not more zombies in any wave (${e.waves} and ${m.waves})`);
+    ok(e.parts >= m.parts && e.boxes.every((n, i) => n >= m.boxes[i]), `day ${day}: not fewer parts`);
+    ok(e.lives > m.lives && e.stumble > m.stumble, `day ${day}: more lives, longer stumbles`);
+  }
+  // the same zombie does not change its health in a jump from one day to the next; after a boss a day may be a little easier
+  for (const level in DIFFICULTY) {
+    let before = 0;
+    for (let day = 1; day <= DAY_COUNT; day++) {
+      startDay(day, { difficulty: level, seed: 1, progress: Progress.empty() });
+      const hp = spawnZombie('walker', 2, 9, 1).hpMax, least = DAYS[day - 1] && DAYS[day - 1].boss ? 0.69 : 0.74;
+      if (before) ok(hp / before <= 1.26 && hp / before >= least, `day ${day} ${level}: a Walker has ${hp}, the day before ${before}`);
+      before = hp;
+    }
+  }
 }
 
 // every `of`-th day: played by three players, it ends, nothing turns into NaN, no zombie leaves the yard

@@ -4,11 +4,14 @@
 
 function barricadeAt(lane) { return S.barricades[lane]; }
 
-// health bought for one part: a broken barricade costs more, the Workshop makes it cheaper
-function repairRate(b) { return REPAIR_HP / (b.broken ? REBUILD_FACTOR : 1) / upgradeValue('repair', 1); }
+// health bought for one part: the Workshop makes it cheaper
+function repairRate() { return REPAIR_HP / upgradeValue('repair', 1); }
+// what one repair brings back: a broken barricade is first nailed up in a hurry, for a price that can be paid at such a
+// moment; the next repair makes it whole
+function repairGoal(b) { return b.broken ? b.hpMax * REBUILD_SHARE : b.hpMax; }
 function repairPrice(lane) {
   const b = S.barricades[lane];
-  return b ? Math.ceil((b.hpMax - b.hp) / repairRate(b) - 1e-9) : 0;
+  return b ? Math.ceil((repairGoal(b) - b.hp) / repairRate() - 1e-9) : 0;
 }
 
 // repairs as much as the parts allow
@@ -21,7 +24,7 @@ function repair(lane) {
   if (S.parts < 1) return refuse('{n} parts short', { n: price });
   const spent = Math.min(price, S.parts);
   S.parts -= spent;
-  b.hp = Math.min(b.hpMax, b.hp + spent * repairRate(b));
+  b.hp = Math.min(repairGoal(b), b.hp + spent * repairRate());
   b.broken = false;
   S.stats.repairs++;
   GameEvents.emit('repair', { lane });

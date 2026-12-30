@@ -13,7 +13,7 @@ function simStep(dt) {
   if (S.phase !== 'ready') {
     stepBelt(dt);
     lightZombies();
-    stepPosts(dt);
+    if (!S.curing) stepPosts(dt); // from dawn on the pupils only watch
     stepShots(dt);
     stepZombies(dt);
     S.zones = S.zones.filter((zone) => zone.until > S.time);
@@ -28,9 +28,8 @@ function simStep(dt) {
 
 // The zombies of a wave as a list { kind, lane, at }, at: s from its start, with the difficulty's count. What is left of
 // a share is carried to the next group, so the sum is right; a boss and a lone zombie of a new kind always come.
-function planWave(n) {
-  const groups = S.def.waves[n - 1];
-  if (!groups) return null;
+function planWave(n) { return S.def.waves[n - 1] ? planGroups(S.def.waves[n - 1], n) : null; }
+function planGroups(groups, n) {
   const list = [];
   for (const g of groups) {
     const boss = ZOMBIES[g.kind].boss;
@@ -38,14 +37,20 @@ function planWave(n) {
     const count = boss ? g.n : Math.max(1, Math.round(exact));
     if (!boss) S.countCarry = exact - count;
     const lanes = g.lanes === 'any' ? null : g.lanes, first = lanes ? Math.floor(S.rng() * lanes.length) : 0;
-    for (let i = 0; i < count; i++) list.push({ kind: g.kind, lane: lanes ? lanes[(first + i) % lanes.length] : anyLane(), at: g.at + i * g.gap, wave: n, guest: !!g.guest });
+    for (let i = 0; i < count; i++) {
+      const lane = lanes ? lanes[(first + i) % lanes.length] : anyLane(), behind = lanes ? 0 : Math.min(i, S.pack - 1 - S.packLeft); // its place in its pack
+      list.push({ kind: g.kind, lane, at: g.at + (i - behind * (1 - PACK_GAP)) * g.gap, wave: n, guest: !!g.guest });
+    }
   }
   return list.sort((a, b) => a.at - b.at);
 }
-// open lanes from a shuffled bag, so that no lane is forgotten and none is flooded by chance
+// Open lanes from a shuffled bag, so that no lane is forgotten and none is flooded by chance. `pack` of them come one behind the
+// other in the same lane before the next lane has its turn.
 function anyLane() {
+  if (S.packLeft > 0) { S.packLeft--; return S.packLane; }
   if (!S.laneBag.length) S.laneBag = rngShuffled(S.lanes);
-  return S.laneBag.pop();
+  S.packLeft = (S.pack) - 1;
+  return S.packLane = S.laneBag.pop();
 }
 function rngShuffled(list) {
   const a = list.slice();
@@ -78,6 +83,7 @@ function startBreak() {
   S.phase = 'break';
   S.breakLeft = S.def.breakTime || WAVE_BREAK;
   S.nextQueue = planWave(S.wave + 1);
+  openBoxes(S.wave);
   if (S.diff.freeRepair) for (const lane of S.lanes) if (!S.barricades[lane].broken) mendBarricade(S.barricades[lane], S.diff.freeRepair);
   GameEvents.emit('breakStart', { left: S.breakLeft });
 }
@@ -85,11 +91,21 @@ function startWave() {
   S.phase = 'wave';
   S.breakLeft = 0;
   S.wave++;
+  openBoxes(S.wave - 1);
   const list = S.nextQueue || planWave(S.wave) || [];
   S.nextQueue = null;
   for (const q of list) S.queue.push({ kind: q.kind, lane: q.lane, wave: q.wave, guest: q.guest, t: S.time + q.at });
   S.queue.sort((a, b) => a.t - b.t);
   GameEvents.emit('waveStart', { wave: S.wave, last: S.wave >= S.waves });
+}
+// day 28: the boxes of parts that come over the fence after wave n
+function openBoxes(n) {
+  while (S.supplies.length && S.supplies[0].after <= n) {
+    const { parts } = S.supplies.shift();
+    S.parts += parts;
+    S.stats.partsEarned += parts;
+    GameEvents.emit('supplies', { n: parts, left: S.supplies.length });
+  }
 }
 // the shadows at the gate
 function comingSoon() {

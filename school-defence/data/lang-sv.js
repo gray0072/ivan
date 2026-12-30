@@ -431,7 +431,7 @@ const TEXT_SV = {
   "Iron day": "Järndagen",
   "The scrap yard is empty: the zombies are wearing it. Buckets, signs, carts. Heavy books beat iron, and always have.": "Skroten är tom: zombierna har den på sig. Hinkar, skyltar, vagnar. Tunga böcker slår järn, det har de alltid gjort.",
   "The last supplies": "Sista lådan",
-  "This is the last box of parts, {name}. Nobody pays today and nobody drops a thing. Count twice, the maths teacher is watching.": "Det här är den sista lådan med delar, {name}. I dag betalar ingen och ingen tappar något. Räkna två gånger, matteläraren håller koll.",
+  "These are the last boxes of parts, {name}: one now, the others over the fence later. Nobody pays today and nobody drops a thing. Count twice, the maths teacher is watching.": "Det här är de sista lådorna med delar, {name}: en nu, resten över staketet senare. I dag betalar ingen och ingen tappar något. Räkna två gånger, matteläraren håller koll.",
   "The longest night": "Den längsta natten",
   "The longest night, and it rains. Old friends come back to say hello: do not open. The vaccine is almost ready, and so is our coffee.": "Den längsta natten, och det regnar. Gamla bekanta kommer och hälsar på: öppna inte. Vaccinet är nästan klart, och kaffet också.",
   "The Mayor's parade": "Borgmästarens parad",

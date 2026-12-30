@@ -5,11 +5,14 @@
 //
 //   nothing   builds nothing, throws nothing
 //   simple    the cheapest shooter lane by lane, a stone now and then
+//   child     eight years old: like simple, but a stone only every 5 s, a wall of desks now and then, one teacher and that
+//             one late, some days slower than others
 //   good      looks at what comes: mixed posts, walls, levels, masteries, teachers on packs, repairs, stones that interrupt
 //   human     a child of ten who likes the game: like good, but looks at the yard once in 1.2 s, reacts 0.6 s late, throws
 //             at the wrong zombie one time in four, forgets repairs, picks masteries, teachers and one post at random
 // A restriction can follow after a plus: good+only:chalk, good+no:teachers, good+no:stones, good+no:desk (is there one way
 // to win everything?), good+with:band (likes the School Band most of all: is a post worth its parts?),
+// human+saves:a (never spends the last third of what the day gave so far),
 // good+a:band, good+b:band (likes it too and always takes the first or the second mastery).
 //
 //   Bot.playDay(day, difficulty, player, seed, progress, hpFactor, log)   Bot.usualProgress(day, player)   Bot.shop(p, player)
@@ -31,6 +34,7 @@ const DAY_LIMIT = 1500;       // s: longer means a day that does not end
 const PLAYERS = {
   nothing: { act: 9, look: 9, late: 0, hits: 0, wrong: 0, tap: 9, forgets: 0 },
   simple: { act: 0.7, look: 0.2, late: 0, hits: 0.7, wrong: 0, tap: 1.6, forgets: 0 },
+  child: { act: 1.5, look: 1, late: 0.6, hits: 0.8, wrong: 0, tap: 5, forgets: 0.5, moody: true },
   good: { act: 0.7, look: 0.2, late: 0, hits: 0.7, wrong: 0, tap: 0.3, forgets: 0 },
   human: { act: 1.4, look: 1.2, late: 0.6, hits: 0.85, wrong: 0.25, tap: 0.45, forgets: 0.5, random: true }
 };
@@ -38,10 +42,11 @@ const FOND = 2.5;             // +with:<post>: how many times more it likes that
 const KEEN = 1.3, LEARNS = 5;    // +a:, +b:: it builds that post a little more often and takes it to its mastery first
 const NEW_TOY = 1.25;          // … and a child the post that is new today
 const MOOD = [0.7, 1.35];
-const STARS = { nothing: [1], simple: [2, 1, 2], good: [3, 2, 3], human: [2, 3, 2] }; // what each has earned by a day
+const STARS = { nothing: [1], simple: [2, 1, 2], child: [2, 1, 2], good: [3, 2, 3], human: [2, 3, 2] }; // what each has earned by a day
 const SHOPPING = {
   nothing: [],
   simple: ['slingshot', 'planks', 'pocket', 'room1', 'hands', 'lockers', 'fund', 'mop'],
+  child: ['slingshot', 'planks', 'pocket', 'room1', 'hands', 'lockers', 'fund', 'mop'],
   good: ['slingshot', 'pocket', 'hands', 'planks', 'marbles', 'fund', 'ricochet', 'chemistry1', 'room1', 'pe1', 'lockers', 'bell', 'bigshot', 'chemistry2', 'mop', 'workshop', 'pe2',
     'room2', 'lamps', 'cook1', 'physics1', 'shutters', 'head1', 'receipts'],
   human: ['slingshot', 'planks', 'hands', 'pocket', 'room1', 'marbles', 'chemistry1', 'lockers', 'fund', 'mop', 'ricochet', 'pe1', 'bell', 'room2', 'bigshot', 'cook1', 'chemistry2',
@@ -51,7 +56,7 @@ const LATE_BUYS = ['craft1', 'cook2', 'physics2', 'head2', 'craft2'];
 const base = (player) => player.split('+')[0];
 
 function shop(p, player) {
-  for (const id of player.startsWith('nothing') || player === 'simple' ? SHOPPING[base(player)] : [...SHOPPING[base(player)], ...LATE_BUYS]) {
+  for (const id of player.startsWith('nothing') || ['simple', 'child'].includes(player) ? SHOPPING[base(player)] : [...SHOPPING[base(player)], ...LATE_BUYS]) {
     if (p.upgrades[id]) continue;
     const r = Progress.buy(p, id);
     if (!r.ok && r.why === '{n} stars short') break;
@@ -133,6 +138,17 @@ function simpleAct() {
   const lane = S.lanes.slice().sort((a, b) => shooters(a).length - shooters(b).length)[0];
   const col = free(kind, lane, [0, 1, 2, 3, 4, 5, 6, 7]);
   return col !== undefined && build(kind, lane, col).ok;
+}
+// a child that builds what it knows: a repair when it is thought of, the teacher when somebody is nearly in, every fifth a wall
+function childAct(bot) {
+  if (goodRepair(bot)) return true;
+  const near = alive().filter((z) => z.x < 2.5).sort((a, b) => a.x - b.x)[0], teacher = Object.keys(S.teachers)[0];
+  if (near && teacher && S.teachers[teacher].cd <= 0 && useTeacher(teacher, near.lane, Math.max(0.5, near.x)).ok) return true;
+  if (S.day >= POSTS.desk.opens && !S.belt && S.posts.length % 5 === 4) {
+    const lane = S.lanes.slice().sort((a, b) => count('desk', a) - count('desk', b))[0], col = free('desk', lane, [5, 6, 4, 7]);
+    if (!count('desk', lane) && col !== undefined) return build('desk', lane, col).ok;
+  }
+  return simpleAct();
 }
 const simpleStone = () => alive().sort((a, b) => a.x - b.x)[0];
 
@@ -240,13 +256,17 @@ const GOOD_MASTERY = { chalk: 'a', desk: 'a', balloon: 'a', soap: 'b', tennis: '
 // a wall is worth this share of the firepower behind it, soap this one; much more when a pack is running
 const WALL_WORTH = 0.8, SOAP_WORTH = 0.15;
 function goodBuild(bot) {
+  const kept = bot.saves ? (S.def.parts * S.diff.parts + S.stats.partsEarned) / 3 : 0;
   const open = (kind) => (S.belt ? S.belt.includes(kind) : S.loadout.posts.includes(kind)) && !bot.no.has(kind) && (!bot.only || bot.only === kind);
   if (S.def.special === 'slingshot') {
     const p = S.posts.filter((q) => q.kind === 'desk' && canUpgrade(q).ok).sort((a, b) => a.hp - b.hp)[0];
     return !!p && S.parts >= upgradePrice(p) + 60 && upgradePost(p).ok;
   }
-  // everything has to be bought from the parts of the morning: half of them stay for later
-  if (S.def.special === 'supplies' && S.parts < S.def.parts * [0.45, 0.36, 0.28, 0.2, 0.12, 0.06, 0, 0, 0][S.wave]) return false;
+  // nobody pays for zombies today: a share of each box stays for the waves until the next one
+  if (S.def.special === 'supplies') {
+    const open = S.def.supplies.filter((b) => b.after <= S.wave).pop() || { after: 0, parts: S.def.parts };
+    if (S.parts < open.parts * S.diff.parts * ([0.45, 0.25, 0.1][S.wave - open.after] || 0)) return false;
+  }
   if (S.lanterns) {
     const lane = [2, 0, 4, 1, 3].find((l) => !count('lantern', l)), col = lane === undefined ? undefined : free('lantern', lane, [5, 4, 6]);
     if (col !== undefined && build('lantern', lane, col).ok) return true;
@@ -303,6 +323,7 @@ function goodBuild(bot) {
     }
   }
   if (!best) return false;
+  if (kept && best.price > S.parts - kept) return false;
   if (best.price > S.parts) {
     // saves for it while nothing presses, else takes the quick help
     const pressed = lanes[0].threat > lanes[0].power * 6 || (S.phase === 'ready' && !shooters(lanes[0].lane).length);
@@ -329,11 +350,11 @@ function goodCall() {
 function makePlayer(name, chance) {
   const bot = Object.assign({ chance, no: new Set(), only: null, fond: null }, PLAYERS[base(name)]);
   // a child has better and worse days: everything a third slower and wilder, or quicker and more careful
-  if (bot.random) { const mood = MOOD[0] + chance() * (MOOD[1] - MOOD[0]); for (const k of ['act', 'look', 'late', 'wrong', 'tap']) bot[k] *= mood; }
-  for (const part of name.split('+').slice(1)) { const [how, what] = part.split(':'); if (how === 'only') bot.only = what; else if (how === 'with') bot.fond = what; else if (how === 'a' || how === 'b') { bot.fond = what; bot.learns = how; } else bot.no.add(what); }
+  if (bot.random || bot.moody) { const mood = MOOD[0] + chance() * (MOOD[1] - MOOD[0]); for (const k of ['act', 'look', 'late', 'wrong', 'tap']) bot[k] *= mood; }
+  for (const part of name.split('+').slice(1)) { const [how, what] = part.split(':'); if (how === 'only') bot.only = what; else if (how === 'with') bot.fond = what; else if (how === 'saves') bot.saves = true; else if (how === 'a' || how === 'b') { bot.fond = what; bot.learns = how; } else bot.no.add(what); }
   const clever = () => goodRepair(bot) || (!bot.no.has('teachers') && goodTeacher()) || goodBuild(bot) || goodCall();
-  bot.hand = base(name) === 'nothing' ? () => false : base(name) === 'simple' ? simpleAct : clever;
-  bot.aim = base(name) === 'nothing' || bot.no.has('stones') ? () => null : base(name) === 'simple' ? simpleStone : goodStone;
+  bot.hand = base(name) === 'nothing' ? () => false : base(name) === 'simple' ? simpleAct : base(name) === 'child' ? () => childAct(bot) : clever;
+  bot.aim = base(name) === 'nothing' || bot.no.has('stones') ? () => null : ['simple', 'child'].includes(base(name)) ? simpleStone : goodStone;
   bot.clever = base(name) === 'good' || base(name) === 'human';
   return bot;
 }
@@ -345,6 +366,7 @@ function playDay(day, difficulty, player, seed, progress, hpFactor, log, watch) 
   if (loadout && day < LOADOUT_POSTS_DAY) loadout.posts = undefined;
   if (bot.only && loadout) loadout.posts = [bot.only];
   if (base(player) === 'simple') loadout = { posts: ['chalk'] };
+  if (base(player) === 'child') loadout = { posts: ['chalk', 'desk'] };
   startDay(day, { difficulty, seed, progress, hpFactor, loadout });
   let handAt = 0, stoneAt = 0, aimed = null, startedAt = null, emptyFor = 0, longestEmpty = 0, partsSum = 0, steps = 0, most = 0, busy = 0;
   koSum = koCount = 0;

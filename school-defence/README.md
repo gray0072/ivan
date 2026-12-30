@@ -30,7 +30,7 @@ Open [index.html](index.html) in a browser. There is no build step and no server
 2. **Build.** Pick a post in the bar at the bottom, then tap a free cell of the yard. Take your time: on Easy and Medium the zombies wait politely until you press **Start the day**.
 3. **Throw.** Tap a zombie and your hero throws a stone at it. It stumbles, and it also forgets what it was about to do: a jumper drops the pole, a balloon pops, a boss stops in the middle of a trick.
 4. **Earn parts.** Every zombie that sits down drops a few nuts and bolts, and so does every wave you clear. They pay for posts, upgrades and repairs.
-5. **Look after the doors.** Each lane ends at a barricade. A tap repairs it. If a zombie gets through, you lose a life, the door is slammed in front of the others and they fly back.
+5. **Look after the doors.** Each lane ends at a barricade. A tap repairs it. If a zombie gets through, you lose a life, and the door is slammed right in front of the others.
 6. **Collect stars.** Nobody got in: three stars. More than half of the lives left: two. The school is still standing: one, and that is not bad for a Monday.
 
 Stars buy upgrades between the days: a slingshot instead of the stone, stronger barricades, faster teachers, a caretaker with a mop. You can **take all the stars back** at any time and spend them another way, so no choice is a mistake. You can also play a day again for more stars.
@@ -88,7 +88,7 @@ They come when you call and need a rest afterwards. Pick a teacher, then the pla
 
 Every fifth day somebody big comes with the last wave: the **Strongman**, the **School Bus** (for once on time), the **Rock Star**, the **Digger**, the **Circus**, and on day 30 the **Mayor** with a parade. You always see a boss's trick coming: a ring closes round a stone over its head. Throw yours before it does.
 
-Once a week the rules change: a day when parents throw free boxes over the fence, a day with nothing but your slingshot, a day without electricity, a day when all the parts come at once and there will be no more.
+Once a week the rules change: a day when parents throw free boxes over the fence, a day with nothing but your slingshot, a day without electricity, a day with three boxes of parts and not one bolt more.
 
 The **weather** plays too. Rain makes the zombies wet (hello, Static Generator) and the chalk soggy. At **night** posts shoot only where there is light, and in the dark you see only eyes. Aim at the eyes.
 

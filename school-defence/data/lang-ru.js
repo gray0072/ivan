@@ -429,7 +429,7 @@ const TEXT_RU = {
   "Iron day": "Железный день",
   "The scrap yard is empty: the zombies are wearing it. Buckets, signs, carts. Heavy books beat iron, and always have.": "Свалка металла пуста: зомби всё надели на себя. Вёдра, знаки, тележки. Тяжёлая книга сильнее железа, так было всегда.",
   "The last supplies": "Последние запасы",
-  "This is the last box of parts, {name}. Nobody pays today and nobody drops a thing. Count twice, the maths teacher is watching.": "Это последняя коробка деталей, {name}. Сегодня никто не платит и никто ничего не роняет. Считай дважды: учитель математики смотрит.",
+  "These are the last boxes of parts, {name}: one now, the others over the fence later. Nobody pays today and nobody drops a thing. Count twice, the maths teacher is watching.": "Это последние коробки с деталями, {name}: одна сейчас, остальные потом перебросят через забор. Сегодня никто не платит и никто ничего не роняет. Считай дважды: учитель математики смотрит.",
   "The longest night": "Самая длинная ночь",
   "The longest night, and it rains. Old friends come back to say hello: do not open. The vaccine is almost ready, and so is our coffee.": "Самая длинная ночь, и льёт дождь. Старые знакомые вернулись поздороваться: не открывайте. Вакцина почти готова, наш кофе тоже.",
   "The Mayor's parade": "Парад мэра",

@@ -47,7 +47,7 @@ async function main() {
   const days = [];
   for (const part of arg('days', '1-30').split(',')) { const [from, to] = part.split('-').map(Number); for (let d = from; d <= (to || from); d++) days.push(d); }
   const difficulties = arg('difficulty', flag('ways') ? 'medium' : 'easy,medium,hard').split(',');
-  let players = arg('policy', flag('ways') ? 'good' : flag('check') ? 'nothing,simple,human,good' : 'simple,human,good').split(',');
+  let players = arg('policy', flag('ways') ? 'good' : flag('check') ? 'nothing,simple,child,human,good' : 'simple,human,good').split(',');
   const seeds = Number(arg('seeds', flag('ways') ? 4 : 5));
 
   if (flag('log')) { logDay(days[0], difficulties[0], players[0], Number(arg('seed', 1)), Number(arg('hp', 1))); return; }
@@ -65,6 +65,7 @@ async function main() {
     else for (const day of days) {
       const what = player.match(/\+(?:only|no|with):(\w+)/), post = what && POSTS[what[1]];
       if (post && post.opens > day) continue;
+      if (flag('check') && player === 'child' && day > CHILD_DAYS) continue;
       if (flag('check') && CHECK_NOT.includes(player + ' ' + difficulty)) continue;
       const n = flag('check') ? CHECK_SEEDS[player] : seeds;
       jobs.push({ job: kind, player, difficulty, day, seeds: n, from: Number(arg('from', 1)), hp: Number(arg('hp', 1)), at });
@@ -120,20 +121,26 @@ async function main() {
   if (fails.length) process.exitCode = 1;
 }
 
-// The goals of docs/balance.md, loose enough for few seeds: a day out of its band by chance is not an alarm, a month is.
-const CHECK_SEEDS = { nothing: 1, simple: 2, human: 3, good: 2 }; // the games of a day …
-const CHECK_NOT = ['human hard', 'good easy'];                     // … and what is not played: known to be lost, known to be won
-const DANGER_EASY = 45;            // % of the days from day 3 on: a zombie at the school or a barricade below half (80 is wished, see docs/balance.md)
+// The goals of docs/balance.md: the means of a month as they stand there, a single day looser, as few seeds need it (the
+// list is there too, "What --check allows"): a day out of its band by chance is not an alarm, a month is.
+const CHECK_SEEDS = { nothing: 1, simple: 2, child: 5, human: 3, good: 2 }; // the games of a day …
+const CHECK_NOT = ['human hard', 'good easy', 'child medium', 'child hard']; // … and what is not played: known to be lost, known to be won
+const CHILD_DAYS = 10;             // the days an eight-year-old has to win on Easy
+const DANGER_EASY = 35;            // % of the games from day 3 on: a zombie at the school or a barricade below half (the goal is 40, 3 games a day give ± 5)
+const LIVES_NOISE = 2.5;           // lives: so many more may be lost on Easy than on Medium on one day by chance
 function checkGoals(table, days, difficulties, fails) {
   const want = (ok, text) => { if (!ok) fails.push(text); };
   for (const day of days) for (const d of difficulties) {
     const at = (player) => table[player + d + day], nothing = at('nothing'), simple = at('simple'), good = at('good'), human = at('human');
     if (nothing) want(day === 1 ? nothing.stars <= 1 : nothing.won === 0, `day ${day} ${d}: won with nothing built`);
     if (simple && d === 'easy' && day <= 12) want(simple.won >= 50, `day ${day} easy: the simple player wins only ${simple.won.toFixed(0)} %`);
+    if (at('child')) want(at('child').won >= 60, `day ${day} ${d}: the child wins only ${at('child').won.toFixed(0)} %`);
     if (simple && d === 'medium' && day >= 15) want(simple.won <= 50, `day ${day} medium: chalk alone wins ${simple.won.toFixed(0)} %`);
     if (simple && d === 'hard' && day >= 5) want(simple.won <= 50, `day ${day} hard: the simple player wins ${simple.won.toFixed(0)} %`);
     if (good && d === 'medium') want(good.won >= 100 && good.stars >= 2, `day ${day} medium: the good player wins ${good.won.toFixed(0)} % with ${good.stars.toFixed(1)} stars`);
     if (human && d === 'easy') want(human.won >= 66, `day ${day} easy: the human player wins only ${human.won.toFixed(0)} %`);
+    const easy = table['humaneasy' + day];
+    if (human && d === 'medium' && easy) want(easy.lost <= human.lost + LIVES_NOISE, `day ${day}: ${easy.lost.toFixed(1)} lives lost on easy, ${human.lost.toFixed(1)} on medium`);
     if (human && d === 'medium') {
       const boss = DAYS[day].boss, longest = day === 30 ? 8.8 : boss || day === 28 ? 7.8 : 7;
       want(human.won >= 33, `day ${day} medium: the human player wins only ${human.won.toFixed(0)} %`);
@@ -141,12 +148,19 @@ function checkGoals(table, days, difficulties, fails) {
       if (human.won >= 66) want(human.minutes >= (day === 1 ? 1.3 : day <= 2 ? 1.7 : 2.4) && human.minutes <= longest, `day ${day} medium: ${human.minutes.toFixed(1)} minutes`);
     }
   }
-  for (const [player, d, from, low, high] of [['human', 'easy', 1, 96, 100], ['human', 'medium', 5, 65, 96], ['good', 'hard', 5, 55, 95]]) {
+  const young = days.map((day) => table['childeasy' + day]).filter(Boolean);
+  if (young.length) want(mean(young, (t) => t.won) >= 80, `the child wins ${mean(young, (t) => t.won).toFixed(0)} % of the first days on easy: 80 wanted`);
+  for (const [player, d, from, low, high] of [['human', 'easy', 1, 97, 100], ['human', 'medium', 5, 65, 96], ['good', 'hard', 5, 55, 95]]) {
     const late = days.filter((day) => day >= from).map((day) => table[player + d + day]).filter(Boolean);
     if (late.length < 10) continue;
     const won = mean(late, (t) => t.won), stars = mean(late, (t) => t.stars), danger = mean(late.filter((t) => t.day >= 3), (t) => t.danger);
     want(won >= low && won <= high, `the ${player} player wins ${won.toFixed(0)} % of the days on ${d}: ${low}–${high} wanted`);
-    if (d === 'easy') want(danger >= DANGER_EASY, `on easy only ${danger.toFixed(0)} % of the days have a moment of danger`);
+    if (d === 'easy') {
+      const both = days.filter((day) => table['humanmedium' + day]), lost = (level) => mean(both, (day) => table['human' + level + day].lost);
+      want(danger >= DANGER_EASY, `on easy only ${danger.toFixed(0)} % of the games have a moment of danger`);
+      want(stars >= 2.3, `the human player gets ${stars.toFixed(1)} stars a day on easy: 2.3–3 wanted`);
+      if (both.length) want(lost('easy') < lost('medium'), `${lost('easy').toFixed(1)} lives a day are lost on easy, ${lost('medium').toFixed(1)} on medium`);
+    }
     if (player + d !== 'humanmedium') continue;
     const x = mean(late, (t) => t.koX), busy = mean(late, (t) => t.busy), minutes = late.reduce((n, t) => n + t.minutes, 0) / late.length * 26;
     want(stars >= 1.8 && stars <= 2.7, `the human player gets ${stars.toFixed(1)} stars a day on medium: about 2–2.5 wanted`);

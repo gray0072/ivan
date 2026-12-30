@@ -76,8 +76,8 @@ module.exports = ({ ok, near, got, events, yard, put, run, until, place, scene }
     ok(got('slam').length === 1 && !b.broken && b.hp === b.hpMax * SLAM_BARRICADE, 'the door is slammed, the barricade stands again');
     const next = put('walker', 2, 0.5), far = put('walker', 2, SLAM_REACH + 0.5), side = put('walker', 1, 0.5); slamDoor(2); near(next.x, 0.5 + SLAM_PUSH, 'the others fly back'); ok(far.x === SLAM_REACH + 0.5 && side.x === 0.5, 'only those near, only in that lane'); S.zombies = [];
     b.hp = 0; b.broken = true;
-    near(repairPrice(2), Math.ceil(b.hpMax / REPAIR_HP * REBUILD_FACTOR), 'a broken one costs twice'); S.parts = 10; const r = repair(2); ok(r.ok && r.spent === 10 && !b.broken && S.parts === 0, 'repairs what the parts allow'); ok(!repair(2).ok, 'no parts, no repair');
-    ok(S.stats.repairs === 1, 'counted');
+    const whole = b.hpMax / REPAIR_HP; near(repairPrice(2), Math.ceil(whole * REBUILD_SHARE), 'a broken one is put up in a hurry, for a part of the price'); ok(repair(2).ok && !b.broken && b.hp === b.hpMax * REBUILD_SHARE, 'and stands again, a weak one'); near(repairPrice(2), Math.ceil(whole * (1 - REBUILD_SHARE)), 'the rest is the next repair'); b.hp = 0; b.broken = true; S.parts = 10; const r = repair(2); ok(r.ok && r.spent === 10 && !b.broken && S.parts === 0, 'repairs what the parts allow'); ok(!repair(2).ok, 'no parts, no repair');
+    ok(S.stats.repairs === 2, 'counted');
   }
 
   // ── bosses ──

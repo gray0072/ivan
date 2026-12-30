@@ -117,6 +117,7 @@ function stepZombie(z, dt) {
   if (z.heldUntil > S.time) { setAct(z, 'stun', z.heldUntil - S.time); return; }
   if (z.stunUntil > S.time) { setAct(z, 'stun', z.stunUntil - S.time); return; }
   if (z.stumbleUntil > S.time) { setAct(z, 'stumble', z.stumbleUntil - S.time); return; }
+  if (S.curing && !z.def.doses) { comeForDose(z, dt); return; }
   if (z.moves.step && z.moves.step(z, dt)) return;
   if (!z.boss && followSoup(z, dt)) return;
   walkOrBang(z, dt);
@@ -234,7 +235,7 @@ function followSoup(z, dt) {
 
 // kind: 'light' | 'heavy' | 'splash' | 'zap' | 'wave'; straight: flew along the lane, a shield in front takes it
 function damageZombie(z, damage, kind, straight) {
-  if (zombieOut(z) || damage <= 0) return;
+  if (zombieOut(z) || damage <= 0 || S.curing) return;
   if (z.moves.shield) damage = z.moves.shield(z, damage, straight);
   if (damage <= 0) return;
   const def = z.def;

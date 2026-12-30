@@ -18,6 +18,7 @@ const SIM_DT = 1 / 30;           // a step of the sim, s
 const KO_TIME = 1.2;             // a knocked-out zombie stays this long for the drawing, s
 const INCOMING_TIME = 3;         // a zombie's shadow shows at the gate this long before it enters, s
 const WAVE_BREAK = 12;           // the break after a wave's last zombie entered, s
+const PACK_GAP = 0.4;            // in a pack (`pack` in DIFFICULTY and data/days.js) they follow each other in this share of the group's gap
 const CROWD = 12;                // with more zombies than this in the yard …
 const CROWD_CLOCK = 0.7;         // … the clock of a break runs this many times as fast
 const CROWD_MAX = 38;            // … and with this many the next ones wait outside the gate
@@ -30,7 +31,7 @@ const WAVE_BONUS = 25;           // parts for a wave with no zombie left
 const SELL_SHARE = 0.7;          // of everything spent on a post, times the share of health it has left
 const FALL_SHARE = 0.5;          // … and of a post that fell: the pupil carries this share back to the school
 const REPAIR_HP = 4;             // health of a barricade repaired for one part
-const REBUILD_FACTOR = 2;        // a broken barricade costs this many times more
+const REBUILD_SHARE = 0.5;       // a broken barricade is first put up again to this share of its health, the rest is the next repair
 const BARRICADE_HP = 200;        // without upgrades
 const SLAM_PUSH = 4;             // a zombie got in: the door is slammed, the others in its lane fly back this many cells
 const SLAM_REACH = 9;            // … those nearer than this many cells
@@ -50,6 +51,8 @@ const BOSS_STUMBLE = 0.3;        // s a boss stumbles
 const BOSS_STUN = 0.33;          // the share of a stun that works on a boss
 const GUEST_LIVES = 3;           // a boss that comes back as a guest (day 29) takes this many lives, not all
 const CURE_RELOAD = 0.3;         // day 30, dawn: s between two doses of the vaccine
+const CURE_TIME = 45;            // … the Mayor needs at least this long to the school, wherever the sun finds him, s
+const CURE_PACE = 0.35;          // … and everybody else comes for a dose this fast, cells a second
 const DAWN_PAUSE = 3;            // … and everybody stands and looks at the helicopter this long
 const RICOCHET_FLIGHT = 0.15;    // s of the bounce to the next zombie
 const TAP_RADIUS = 28;           // CSS px around a zombie in which a tap counts
@@ -117,11 +120,12 @@ const CHEAT_PARTS = 500;
 // ── difficulty ──
 // hp: the zombies' health, count: how many come in a wave, parts: the starting parts, stumble: s,
 // freeRepair: the share of a barricade repaired in a break, firstWave: s until it comes by itself (0: it waits),
-// slamParts: the parts that a lost life brings, times this
+// slamParts: the parts that a lost life brings, times this, slamFull: the lives lost after which the door slams less hard,
+// pack: so many zombies of a group for any lane walk in one behind the other in the same lane (a day may say it: `pack`)
 const DIFFICULTY = {
-  easy:   { hp: 1,    count: 0.85, lives: 10, parts: 1.2, stumble: 1.5, freeRepair: 0.3, firstWave: 0,  slamParts: 3, slamFull: 8 },
-  medium: { hp: 1,    count: 1,    lives: 7,  parts: 1,   stumble: 1,   freeRepair: 0.1, firstWave: 0,  slamParts: 1, slamFull: 3 },
-  hard:   { hp: 1.3, count: 1.12, lives: 5,  parts: 0.9, stumble: 0.8, freeRepair: 0,   firstWave: 30, slamParts: 1, slamFull: 3 }
+  easy:   { hp: 1,    count: 0.85, lives: 10, parts: 1.2, stumble: 1.5, freeRepair: 0.3, firstWave: 0,  slamParts: 3, slamFull: 8, pack: 3 },
+  medium: { hp: 1,    count: 1,    lives: 7,  parts: 1,   stumble: 1,   freeRepair: 0.1, firstWave: 0,  slamParts: 1, slamFull: 3, pack: 1 },
+  hard:   { hp: 1.3, count: 1.12, lives: 5,  parts: 0.9, stumble: 0.8, freeRepair: 0,   firstWave: 30, slamParts: 1, slamFull: 3, pack: 1 }
 };
 
 // ── interface ──

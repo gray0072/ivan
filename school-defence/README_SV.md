@@ -30,7 +30,7 @@ Spelbart på svenska, engelska eller ryska: välj språk högst upp på startsk�
 2. **Bygg.** Välj ett bygge längst ner och tryck på en ledig ruta på gården. Ta det lugnt: på Lätt och Medel väntar zombierna artigt tills du trycker på **Starta dagen**.
 3. **Kasta.** Tryck på en zombie så kastar hjälten en sten. Zombien snubblar och glömmer dessutom vad den höll på med: en hoppare tappar staven, en ballong spricker, en boss kommer av sig mitt i sitt trick.
 4. **Samla delar.** Varje zombie som sätter sig tappar några muttrar och skruvar, och varje klarad våg ger också delar. De räcker till byggen, uppgraderingar och lagningar.
-5. **Håll koll på dörrarna.** Varje spår slutar vid en barrikad. Ett tryck lagar den. Tar sig en zombie in förlorar du ett liv, dörren smälls igen mitt framför de andra och de flyger bakåt.
+5. **Håll koll på dörrarna.** Varje spår slutar vid en barrikad. Ett tryck lagar den. Tar sig en zombie in förlorar du ett liv, och dörren smälls igen mitt framför näsan på de andra.
 6. **Samla stjärnor.** Ingen kom in: tre stjärnor. Mer än hälften av liven kvar: två. Skolan står kvar: en, och det är inte illa för en måndag.
 
 Mellan dagarna byter du stjärnorna mot uppgraderingar: en slangbella i stället för stenen, starkare barrikader, snabbare lärare, en vaktmästare med mopp. Du kan **ta tillbaka alla stjärnor** när som helst och använda dem på något annat, så inget val blir fel. En klarad dag går att spela igen för fler stjärnor.
@@ -88,7 +88,7 @@ De kommer när du ropar och måste vila efteråt. Välj en lärare och sedan en 
 
 Var femte dag kommer någon stor med den sista vågen: **Starke mannen**, **Skolbussen** (för en gångs skull i tid), **Rockstjärnan**, **Grävaren**, **Cirkusen** och på dag 30 **Borgmästaren** med en parad. Bossarnas trick syns alltid i förväg: en ring krymper runt en sten ovanför huvudet. Hinn kasta!
 
-En gång i veckan ändras reglerna: en dag kastar föräldrarna gratis lådor över staketet, en dag har du bara slangbellan, en dag är det strömavbrott, och en dag kommer alla delar på en gång och sedan inga fler.
+En gång i veckan ändras reglerna: en dag kastar föräldrarna gratis lådor över staketet, en dag har du bara slangbellan, en dag är det strömavbrott, och en dag får du tre lådor med delar och inte en skruv till.
 
 **Vädret** är också med. Regn gör zombierna blöta (hej, gnistgeneratorn) och kritan mjuk. På **natten** skjuter byggena bara där det är ljust, och i mörkret syns bara ögon. Sikta på ögonen.
 

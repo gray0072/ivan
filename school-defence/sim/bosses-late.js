@@ -194,7 +194,7 @@ ZOMBIE_MOVES.mayor = {
 function dawnBreaks(z) {
   cancelCast(z);
   z.phase = 3;
-  z.speed = z.def.speed3;
+  z.speed = Math.min(z.def.speed3, (z.x - THROUGH_X) / CURE_TIME);
   z.hp = z.hpMax = z.def.doses;
   z.flags.cure = 0;
   S.curing = true;
@@ -202,22 +202,31 @@ function dawnBreaks(z) {
   S.weather.night = false;
   S.hasteUntil = 0;
   for (const o of S.zombies) if (!zombieOut(o)) { putDown(o, 'stun'); o.stunUntil = Math.max(o.stunUntil, S.time + DAWN_PAUSE); }
+  // the rest of the town comes for its dose, instead of those who still waited at the gate
+  S.queue = planGroups(S.def.dawn || [], S.wave).map((q) => ({ kind: q.kind, lane: q.lane, wave: q.wave, t: S.time + q.at }));
   GameEvents.emit('bossPart', { z, part: 3 });
   GameEvents.emit('dawn', { z });
 }
-// a dose of the vaccine: one tap cures anybody but the Mayor, and with the Mayor the whole town
+// From dawn on nobody but the Mayor bangs or breaks in: they walk up to the first post or to the door and wait there.
+function comeForDose(z, dt) {
+  const step = CURE_PACE * z.baseSpeed / z.def.speed * dt, flies = z.flags.balloon;
+  z.flags.charge = false;
+  setAct(z, flies ? 'fly' : 'walk', 0);
+  if (z.x - step >= BARRICADE_X && (flies || !postInWay(z, step))) z.x -= step;
+}
+// A dose of the vaccine: one tap cures anybody but the Mayor. Every dose counts for the town, whoever gets it; with the
+// last of them the Mayor and all the others are well.
 function cureZombie(z) {
   if (zombieOut(z)) return;
-  if (z.def.doses) {
-    z.hp--;
-    z.flags.cure = 1 - z.hp / z.def.doses;
-    z.hitAt = S.time;
-    GameEvents.emit('dose', { z, left: z.hp });
-    if (z.hp > 0) return;
-    S.queue = [];
-    for (const o of S.zombies.slice()) if (o !== z) becomeWell(o);
-  }
-  becomeWell(z);
+  const mayor = S.zombies.find((o) => o.def.doses && !zombieOut(o));
+  if (z !== mayor) becomeWell(z);
+  if (!mayor) return;
+  mayor.hp--;
+  mayor.flags.cure = 1 - mayor.hp / mayor.def.doses;
+  if (z === mayor) { z.hitAt = S.time; GameEvents.emit('dose', { z, left: z.hp }); }
+  if (mayor.hp > 0) return;
+  S.queue = [];
+  for (const o of S.zombies.slice()) becomeWell(o);
 }
 function becomeWell(z) {
   if (zombieOut(z)) return;

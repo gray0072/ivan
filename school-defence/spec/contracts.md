@@ -164,6 +164,8 @@ As built in 3a: `Shows` (`render/shows.js`: a boss's entrance, the slow end, the
 
 As built in 5a: `View.mendRect(lane)` (the repair button on the school's wall), `Crowd.fit(z)` (the drawn height and size, smaller in the top lane), `Marks.tapped(x, y)` (the ring of an empty tap), `Hud.strip` and `Hud.plus(n)` (news and "+25" in the top strip; nothing but a big banner may stand over the yard), `Bar.room()` and `Bar.nudge()`, `Advice.of(kind, day)` and `Advice.lost()` (`ui/advice.js`: only what the player has; a new zombie gets a line there), `result.why` (set by `game.js` for a lost day), the banner kind `end`.
 
+As built in 5d, all optional: a day has `pack { easy, medium, hard }`, `supplies [{ after, parts }]` (day 28) and `dawn` (groups like a wave, day 30); `S.supplies` lists the boxes still to come (`parts` with the share of the level), the event `supplies { n, left }` says that one came over the fence. `repairPrice(lane)` of a broken barricade is the price of `REBUILD_SHARE` of it, a second repair makes it whole. While `S.curing`: posts do not shoot, nothing is hurt, everybody but the Mayor walks up to a post or a door and stands there (act 'walk', a floater 'fly', x does not change); every dose lowers the Mayor's `hp`, `dose` is emitted only when the Mayor was hit.
+
 As built in 3c, optional fields: `easy`, `hard` (the health on one level only) and `slam` of a day; `slamParts`, `slamFull` of `DIFFICULTY`; `S.crowdMax`. How to tune: `docs/balance.md`.
 
 ## UI and flow
