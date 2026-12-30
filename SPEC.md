@@ -63,6 +63,10 @@ Calm idle life strategy about a programmer's life from the first day of universi
 
 Airport economy game in free play, built from an empty field: six countries (Sweden, Norway, Finland, Iceland, Spain, Greece) with their sites (near the capital, coast, island, mountain valley, north), maps generated from a seed; building on a grid as in City Builder (runways, taxiways, aprons, stands C / E / F, towers, roads, land bought) under an isometric Canvas 2D map with the countries' palettes, the real sun and weather; three kinds of terminal (domestic, international, low-cost) in three sizes, each growing on the plot of its large size; a played day per month (flight by flight, with approach, taxi, turnaround and apron vehicles, queues at check-in, security, passports and baggage claim) and a night that books the rest; a task tray by hand, then teams with chiefs, unions and strikes, then systems and integrated systems with licences, IT, breakdowns and drills; real airlines (simplified liveries, tempers from their public business models) with offers and "Who comes if…", real shop chains, the bottleneck line, charges, loans and payback; six ranks from Airfield to World hub, the owner's asks, weather and events by country, debt, bankruptcy and checkpoints; a deterministic headless sim with a bot for the balance; saved every few seconds and resumed on the same minute; playable in English, Russian or Swedish. Full spec: [`sky-hub/SPEC.md`](sky-hub/SPEC.md).
 
+### hill-courier
+
+A physics driving game in the spirit of Hill Climb Racing for a child of 8–12 and an adult: the post of the mountain villages, with real loose cargo in an open bed. The shape of the machine (length, height, wheels, places of the engine and the energy) is free from the start, only parts are unlocked (four engines, tanks and batteries, five kinds of running gear, gadgets), and every road asks for another shape; the pass shares of many random machines are measured so that no shape is good everywhere. Thirty deliveries in six regions, each with an event at its end, and a seeded endless road per region with a ghost of the best try; mailboxes as checkpoints, three stars, hints that never say what to build, a story in letters. An own deterministic rigid-body sim that runs in Node for the bot and the checks, everything drawn on Canvas 2D and synthesized; playable in English, Russian or Swedish. Full spec: [`hill-courier/SPEC.md`](hill-courier/SPEC.md).
+
 ### school-defence
 
 A funny lane tower defence for a child of 8–12 and an adult: a town of sleepy zombies walks to a school, and the vaccine will be ready in 30 days; every day is a level on a yard of five lanes. Pupils build ten kinds of posts from school things (levels and two masteries each), a tap on a zombie throws the hero's stone and interrupts what it is doing, six teachers help on a cooldown, twelve kinds of zombies, six bosses, four special days, rain and night; stars buy upgrades that can be taken back. Nobody is killed: zombies are knocked out and cured at the end. Two drawn cartoons, jokes written anew in each language, everything procedural on Canvas 2D, a headless sim with a bot for the balance; playable in English, Russian or Swedish. Full spec: [`school-defence/SPEC.md`](school-defence/SPEC.md).
@@ -305,6 +309,18 @@ Playable prototype: chapters 1 and 2 (the Ordovician seas; onto land in the Silu
 │   ├── ui/                   # screens, newgame, hud, buildbar, placing, tray, cards, terminalcard, mapmodes, airlines, finance, opscenter, people, nightreport, sounds
 │   ├── tools/                # sim-files, minimal-airport, mapgen-check, placement-check, day-check, people-check, shots and the art sheet
 │   ├── docs/                 # generated map plans and art sheets
+│   ├── README.md, README_RU.md, README_SV.md
+│   ├── icon.svg, icon-maskable.svg, icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png
+│   ├── manifest.webmanifest  # PWA manifest
+│   ├── sw.js                # offline service worker (tools/sw-build.js)
+│   └── screenshot.png
+├── hill-courier/
+│   ├── SPEC.md, spec/*.md    # the game's own spec: the core, contracts, world, sim, look, screens, plan
+│   ├── index.html, styles.css, constants.js, game.js # markup with versioned links, styles, tuning, the loop and the flow
+│   ├── data/                 # parts, cargo, regions, tracks/ (the roads region by region), story, hints, lang-ru / lang-sv, icons
+│   ├── core/, sim/, art/, render/, ui/ # the code by role, as listed in hill-courier/SPEC.md
+│   ├── tools/                # balance (the pass shares), sim-, feel-, child-, endless-, coins-, gauges-, render-, camera-, sound- and texts-check, flow-check and shots (Chrome), run-order.sh, showcase-slides
+│   ├── docs/                 # super-mode-rules.md; showcase.gif (English UI) used by the READMEs
 │   ├── README.md, README_RU.md, README_SV.md
 │   ├── icon.svg, icon-maskable.svg, icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png
 │   ├── manifest.webmanifest  # PWA manifest

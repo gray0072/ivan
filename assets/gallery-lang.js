@@ -29,6 +29,8 @@ const GALLERY_LANG = {
       learning: 'Learning', kids: 'For kids', tabletop: 'Tabletop',
       'turn-based': 'Turn-based', multiplayer: 'Multiplayer'
     },
+    hcAlt: 'Hill Courier screenshot',
+    hcDesc: 'A mountain postman, an old pickup and real, loose cargo: crates, melons, a sleeping bear. Long and low, high on big wheels, on tracks or upside down on sticky ones: find the shape that suits each road. Thirty deliveries, six regions, an endless road in each, no perfect machine.',
     fsAlt: 'Flight Simulator screenshot',
     fsDesc: 'Fly the yellow mail plane of the Seagull Post over five islands: twelve story missions, each with a new thing to do, from a first landing to a duel with Baron Puff\'s giant airship, plus endless mail, hidden golden feathers and a workshop.',
     ffAlt: 'Fish Frenzy screenshot',
@@ -77,6 +79,8 @@ const GALLERY_LANG = {
       learning: 'Обучение', kids: 'Для детей', tabletop: 'Настольная',
       'turn-based': 'Пошаговая', multiplayer: 'Для компании'
     },
+    hcAlt: 'Скриншот Hill Courier',
+    hcDesc: 'Горный почтальон, старый пикап и настоящий груз, который не привязан: ящики, арбузы, спящий медведь. Длинная и низкая машина, высокая на больших колёсах, на гусеницах или вверх ногами на липких: найди форму для каждой дороги. Тридцать доставок в шести краях, бесконечные дороги и ни одной идеальной машины.',
     fsAlt: 'Скриншот Flight Simulator',
     fsDesc: 'Водите жёлтый почтовый самолёт над пятью островами: двенадцать сюжетных заданий, и в каждом новое занятие, от первой посадки до поединка с огромным дирижаблем Барона Пуфа. А ещё бесконечная почта, спрятанные золотые перья и мастерская.',
     ffAlt: 'Скриншот Fish Frenzy',
@@ -125,6 +129,8 @@ const GALLERY_LANG = {
       learning: 'Lärande', kids: 'För barn', tabletop: 'Sällskapsspel',
       'turn-based': 'Turbaserat', multiplayer: 'Flera spelare'
     },
+    hcAlt: 'Skärmbild från Hill Courier',
+    hcDesc: 'En brevbärare i bergen, en gammal pickup och riktig, lös last: lådor, meloner, en sovande björn. Lång och låg, hög på stora hjul, på larvband eller upp och ner på klibbiga: hitta formen för varje väg. Trettio leveranser i sex områden, en ändlös väg i varje och ingen perfekt bil.',
     fsAlt: 'Skärmbild från Flight Simulator',
     fsDesc: 'Flyg Måspostens gula postplan över fem öar: tolv uppdrag i en berättelse, med något nytt att göra i varje, från den första landningen till duellen med Baron Puffs jättelika luftskepp. Dessutom ändlös post, gömda gyllene fjädrar och en verkstad.',
     ffAlt: 'Skärmbild från Fish Frenzy',
