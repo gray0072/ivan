@@ -142,7 +142,25 @@ Check: `bash vesper-drive/tools/cpu4.sh node vesper-drive/tools/races-check.js` 
 
 ## Render, sessions 1c, 2a
 
-`Scene.init(canvas, quality)`, `Scene.setQuality('low'|'medium'|'high'|'auto')`, `Scene.resize(w,h)`, `Scene.frame(world, view, dt, alpha)`; `Sky.set({hour, weather, fog})` → also gives `Light.now` (sun, ambient, lamps 0..1, exposure); `Car3D.make(build, {detail:0..2})` → `THREE.Group` with `userData.update(car, {brake, lights, hour, glow})`, wheels turn and steer; `Car3D.dispose(group)`; `CityView.build(city)`, `CityView.update(camera, hour, wet, dt)`; `Camera.update(car, mode, dt)` (`near`, `far`, `bonnet`, `orbit`); `Studio.show(canvasOrScene, build, {part})` the garage view. All shapes and textures are made in code (canvas textures, shared materials, `InstancedMesh`, merged geometry per 250 m chunk). `Scene.info()` → `{calls, triangles}`. `render/` reads the sim and never changes it.
+Order of the files: `materials · sky · light · car-geo · car-parts · car3d · (city view) · camera · scene · studio`. All shapes and textures are made in code (canvas textures, shared materials, `InstancedMesh`, merged geometry per 250 m chunk). `render/` reads the sim and never changes it.
+
+```js
+Scene.init(canvas, 'auto'|'low'|'medium'|'high')   Scene.setQuality(level)   Scene.resize(w, h)   Scene.info() → {calls, triangles, geometries, textures, quality, share}
+Scene.frame(world, {mode:'near'|'far'|'bonnet'|'orbit', ground:(x,z,y)=>height, free:bool}, dt, alpha)   // sky, light, cars, traffic, camera, picture; free: the camera is left alone
+Scene.three /* THREE.Scene for the city */, Scene.renderer
+Sky.set({hour, weather:'clear'|'overcast'|'rain'|'fog'|{clear:0.4, rain:0.6}, wet, fog}, dt) → state = Light.now
+Sky.at(hour, weather, fog) → the same state as plain numbers {lamps:0..1, day:0..1, wet, fog, fogColor, exposure, light, power, from /* towards the sun or the moon */, …}
+Camera.update(car, mode, dt, {alpha, ground})   Camera.hit(0..1)   Camera.reset() /* after a jump to another place */   Camera.look(x,y,z, tx,ty,tz, fov)   Camera.eye
+Car3D.make(build, {detail:0 player | 1 rival | 2 traffic, driver}) → Group; userData.update(car|null, {brake, lights:0..1, glow, rev, alpha}), userData.shell.flames [[x,y,z]…] in car space
+Car3D.shine(group, Scene.fields, {ground, near}) /* its glows, pools and shadow for this frame */   Car3D.dispose(group)   Car3D.tidy()
+Car3D.fleet(id, max) → {mesh, set(i,x,y,z,a,colour,{brake,lights,pitch,roll}), shine(…), end(n)}      // traffic: one call per kind
+Studio.show(null, build, {part, hour}), Studio.frame(dt), Studio.part(name), Studio.drag(dx, dy), Studio.hide()   // draws on Scene's canvas instead of Scene.frame
+```
+
+- **Signs:** `pitch` > 0 nose up, `roll` > 0 right side down, `wheels[i].steer` > 0 to the right (radians), `spin` grows driving forward, `wheels[i].y` the height of the hub; `car.lean = [pitch, roll, heave]` (optional) moves the body on its springs only. `car.ground` (optional): height of the road under a car in the air, for its shadow.
+- **Sizes:** `data/car-shapes.js` › `CAR_SHAPES[id]`: `L, W, H, wheelbase, track, wheelR, wheelW, zF, zR` (nose and tail from the middle between the axles). `CAR_IDS` (ten cars), `TRAFFIC_IDS` (`mini, van, bus`), `CAR_LOOK` (how many variants, names of wheels, patterns, paints). `look.wheels` 0–4, all other look parts 0–3; `paint.b` colours the body below its side line.
+- **For the city (2a):** `Materials.ground('asphalt'|'cobble'|'concrete'|'grass'|'sand'|'dirt'|'gravel', {color, puddles})` gets wet by itself; `Materials.wall(name)` (also `brick, plaster, tiles, metal, wood`); `Materials.facade('tower'|'office'|'old'|'brick'|'hotel')` lights its windows one by one; one repeat of a facade is about 15 m (tower 26 m). `new Light.LampField(max)` → `add(x,y,z,colour,size,{when, dir, ground, power})`, `end()`, `group`: glows and wet reflections of any number of lamps in two calls (`when` 0–1: the moment it comes on at dusk). `new Light.PoolField(max, {always:false})` → `add(x,y,z,halfWidth,halfLength,a,colour,{shape:3, power, when})`: light on the road in one call.
+- **Quality** changes the kind of materials: what was made before has an old `Materials.version` and must be made again (Scene does it for cars; CityView must do it for the city).
 
 ## Events (`Events.on`, `Events.emit`)
 

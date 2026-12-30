@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<!-- The drawing board of cars, sky and light: any car, hour, weather, view and part. Open it from file://, or let tools/look-shots.js take the pictures.
+     Keys: arrows = car and hour, V = view, W = weather, G = garage. Look.* in the console does the rest (tools/look.js). -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vesper Drive: the drawing board</title>
+  <link rel="stylesheet" href="look.css">
+  <script src="../lib/three.min.js"></script>
+  <script src="../constants.js"></script>
+  <script src="../data/cars.js"></script>
+  <script src="../data/car-shapes.js"></script>
+  <script src="../render/materials.js"></script>
+  <script src="../render/sky.js"></script>
+  <script src="../render/light.js"></script>
+  <script src="../render/car-geo.js"></script>
+  <script src="../render/car-parts.js"></script>
+  <script src="../render/car3d.js"></script>
+  <script src="../render/camera.js"></script>
+  <script src="../render/scene.js"></script>
+  <script src="../render/studio.js"></script>
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <canvas id="sheet" class="off"></canvas>
+  <p id="note"></p>
+  <script src="look.js"></script>
+</body>
+</html>

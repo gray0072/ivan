@@ -350,3 +350,31 @@ const RACE = {
   duel: { gap: 300, time: 120, end: 300 },              // m ahead, s in front altogether, s until the one in front wins
   barrier: { w: 2.2, h: 1.0, clear: 1.6 },
 };
+
+// ===== look =====
+const VIEW = {
+  // what each quality level may cost; 'auto' picks one of them by the device and then only moves the resolution
+  quality: {
+    low:    { dpr: 1.0, aa: false, standard: false, env: 32,  shadow: 0,    clouds: 1, coat: false, spot: false, far: 1400 },
+    medium: { dpr: 1.5, aa: true,  standard: true,  env: 64,  shadow: 1024, clouds: 2, coat: false, spot: true,  far: 2600 },
+    high:   { dpr: 2.0, aa: true,  standard: true,  env: 128, shadow: 2048, clouds: 3, coat: true,  spot: true,  far: 4000 }
+  },
+  autoSlow: 1 / 34, autoFast: 1 / 56,   // seconds per frame: above the first the resolution goes down, below the second up
+  autoStep: 0.12, autoMin: 0.6,         // share of the resolution per step, the least share
+  envEvery: 0.2,                        // hours of the game between two pictures of the surroundings for reflections
+  shadowReach: 55,                      // metres round the player with real shadows
+  sunrise: 5.6, sunset: 19.6,           // hours
+  lampsOn: 18.2, lampsAll: 20.6, lampsOff: 5.0, lampsNone: 6.6,   // street lamps and windows come on and go off one by one
+  maxGlows: 420, maxPools: 160          // lights of the cars in one frame
+};
+const CAMERA = {
+  near: { back: 5.1, up: 1.75, look: 0.95, ahead: 3.2, fov: 58 },
+  far: { back: 7.6, up: 2.7, look: 1.0, ahead: 4.0, fov: 56 },
+  bonnet: { fov: 66 },
+  orbit: { back: 6.2, up: 1.3, look: 0.55, fov: 38, turn: 0.18 },   // turn: radians per second
+  wide: 17, wideAt: 75,                 // degrees added to the view at this speed, m/s
+  follow: 6.5, rise: 9,                 // how fast the camera turns behind the car and follows its height, 1/s
+  slipShare: 0.45,                      // how much of the drift angle the camera takes over
+  shake: 0.018, shakeFrom: 45,          // metres at double this speed; from this speed, m/s
+  clear: 0.7                            // metres the camera stays above the ground
+};

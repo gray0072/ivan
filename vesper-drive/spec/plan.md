@@ -6,9 +6,9 @@ State: `-` not started, `run`, `done`. The coordinator keeps this table.
 |---|---|---|---|
 | 1a | **City as data**: `data/city.js`, `sim/city.js` (compile, ground, walls, blocks, lanes, routes), all six districts, `docs/map.svg` | `tools/city-check.js`: everything connected, no road steeper than 14 %, no block on a road, ground() continuous, speed | done |
 | 1b | **Car**: `data/cars.js`, `data/parts.js`, `sim/build.js`, `sim/car.js`, `sim/driver.js` (follows a path) | `tools/feel.js`: table 0–100, top speed, brake way, grip, drift hold per car and level; bot round a test loop | done |
-| 1c | **Look 1**: `render/scene.js`, `sky.js`, `light.js`, `materials.js`, `car3d.js` (ten cars with their visual parts), `camera.js`, `studio.js` | pictures of every car, four times of day; calls and triangles | run |
+| 1c | **Look 1**: `render/scene.js`, `sky.js`, `light.js`, `materials.js`, `car3d.js` (ten cars with their visual parts), `camera.js`, `studio.js` | pictures of every car, four times of day; calls and triangles | done |
 | 1d | **Shell**: `core/`, `index.html`, `styles.css`, `game.js`, title, pause, HUD, touch, gamepad, sounds and music | flow check in Chrome with stubs, phone sizes, three languages | done |
-| 2a | **City on screen**: roads, markings, buildings, lamps, signs, water, trees of all districts in chunks | pictures per district × day/night; budget | - |
+| 2a | **City on screen**: roads, markings, buildings, lamps, signs, water, trees of all districts in chunks | pictures per district × day/night; budget | run |
 | 2b | **Races and streets**: `sim/world.js`, `traffic.js`, `race.js` (circuit, sprint, drift, then the others), `data/races.js` | bot drives every race; no stuck cars | done |
 | 2e | **Board and career, the rules only**: `sim/board.js`, `sim/career.js`, `data/rivals.js`, `data/career.js`, a bot career | `tools/career-check.js`: length, money, no dead end | done |
 | 2c | **Screens**: race card, result, garage (parts, look, tune, dyno, cars), map, Board, story and hints on the screen | flow check with taps, three languages | run |
