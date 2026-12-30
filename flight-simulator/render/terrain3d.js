@@ -249,7 +249,8 @@ const Terrain3D = (() => {
     const roof = { farm: 0xe8573f, town: 0x3f7fd0, palm: 0x18b5a4, rock: 0xf08a2c, snow: 0xd9455b }[isl.style], wall = 0xfff3dc;
     const hx = -W - 66;
     b.add('cube', wall, hx, 0, 14, 26, 9, 34);
-    b.add('cyl12', (i) => i % 2 ? roof : Kit.mix(roof, 0xffffff, 0.16), hx, 9, -3, 13, 34, 6, Math.PI / 2, 0, 0);
+    // half a barrel: its lower half would lie in the plane of the walls and flicker (tools/zfight-check.js)
+    b.add('cyl12', (i, x, y, z) => z > 0 ? -1 : i % 2 ? roof : Kit.mix(roof, 0xffffff, 0.16), hx, 9, -3, 13, 34, 6, Math.PI / 2, 0, 0);
     b.add('box', 0x4a5568, hx + 13.1, 4.4, 14, 0.4, 8.4, 22);
     for (let k = -1; k <= 1; k++) b.add('box', 0x6b7a93, hx + 13.4, 4.4, 14 + k * 7.2, 0.3, 8, 0.6);
     // the tower

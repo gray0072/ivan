@@ -84,7 +84,7 @@ const Models3D = (() => {
   }
   function propeller(b, spinner) {
     b.add('cone7', spinner, 0, 0, 0.15, 0.5, 0.95, 0.5, -Math.PI / 2);
-    for (const s of [-1, 1]) { b.add('box', 0x7a4a2c, 0, s * 1.15, -0.1, 0.34, 1.9, 0.1, 0, s * 0.4); b.add('box', 0xffd23f, 0, s * 2.05, -0.1, 0.34, 0.24, 0.11, 0, s * 0.4); }
+    for (const s of [-1, 1]) { b.add('box', 0x7a4a2c, 0, s * 1.15, -0.1, 0.34, 1.9, 0.1, 0, s * 0.4); b.add('box', 0xffd23f, 0, s * 2.05, -0.1, 0.36, 0.24, 0.12, 0, s * 0.4); }
   }
 
   // ---------- the balloons: radius 1, the middle at 0; drawn as wide as the target ----------
@@ -300,7 +300,7 @@ const Models3D = (() => {
   def('chuteRed', (b) => parachute(b, [0xffffff, 0xf0452f]), 16);
   def('parcel', (b) => {
     b.add('box', 0xd29a5a, 0, 0, 0, 1.6, 1.2, 1.6); b.add('box', 0xf0452f, 0, 0.02, 0, 1.64, 1.22, 0.3); b.add('box', 0xf0452f, 0, 0.02, 0, 0.3, 1.22, 1.64);
-    for (const s of [-1, 1]) b.add('box', 0xf0452f, s * 0.25, 0.75, 0, 0.5, 0.3, 0.2, 0, 0, s * 0.4);
+    for (const s of [-1, 1]) b.add('box', 0xf0452f, s * 0.25, 0.75, 0, 0.5, 0.3, 0.21 + s * 0.01, 0, 0, s * 0.4);
   }, 24);
   def('drop', (b) => { b.add('ico', 0x58c8f0, 0, 0, 0, 1, 1, 1, 0, 0, 0, A); b.add('ico', 0xbff0ff, 0.3, 0.35, -0.2, 0.5, 0.5, 0.5, 1, 1, 0, A); }, 60);
   def('raft', (b) => { b.add('torus10', 0xff7a1e, 0, 0.3, 0, 1, 1, 1.4, Math.PI / 2, 0, 0, A); b.add('disc10', 0xffc36a, 0, 0.2, 0, 0.95, 1, 0.95); b.add('cyl5', 0xffffff, 0.5, 0.2, 0.3, 0.04, 1.3, 0.04); b.add('box', 0xffffff, 0.68, 1.3, 0.3, 0.36, 0.26, 0.03); }, 10);
@@ -333,7 +333,7 @@ const Models3D = (() => {
     b.jit = 0;
     const n = 32, p = (r, k) => [Math.cos(k / n * TAU) * r, 0, Math.sin(k / n * TAU) * r];
     for (const [r0, r1, c] of RING) for (let k = 0; k < n; k++) b.quad(p(r0, k + 1), p(r0, k), p(r1, k), p(r1, k + 1), c === 0x1583ff ? band || c : c);
-    b.add('disc12', 0x0a1a30, 0, 0, 0, 0.24); b.add('disc12', dot, 0, 0, 0, 0.17);
+    b.add('disc12', 0x0a1a30, 0, 0, 0, 0.24); b.add('disc12', dot, 0, 0.004, 0, 0.17);
   }
   // drawn after everything else, the cockpit too: nothing covers it
   const over = new THREE.Scene(), top = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false });

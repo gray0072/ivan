@@ -87,7 +87,7 @@ const Scenery3D = (() => {
         const x = x0 + (hash2(i * 5 + k, j) - 0.5) * CELL, z = z0 + (hash2(i, j * 5 + k) - 0.5) * CELL, y = Terrain.height(x, z);
         if (Terrain3D.nearLandmark(x, z, 0.9) || Terrain3D.nearRunway(x, z, 30, 30)) continue;
         const f = st === 'snow' ? 0xffffff : [0x6fc044, 0xffe04a, 0xff8fb0, 0xffffff, 0x7fd052][Math.floor(hash2(i + k * 31, j) * 5)];
-        b.add('cone4', f, x, y - 0.2, z, 0.5 + r * 0.4, st === 'snow' ? 0.7 : 0.9 + r2, 0.5 + r * 0.4, 0, r3 * 6);
+        b.add('cone4', f, x, y - 0.2, z, 0.5 + r * 0.4, st === 'snow' ? 0.7 : 0.9 + r2, 0.5 + r * 0.4, 0, r3 * 6 + k * 0.37);
       }
       return;
     }

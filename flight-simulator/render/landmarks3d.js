@@ -77,7 +77,7 @@ const Landmarks3D = (() => {
       b.add('cube', 0xffc93c, 0, -2, 4, 36, 13, 34);
       b.add('cyl14', (i) => i % 4 < 2 ? 0x3f7fc4 : 0x4d90d6, 0, 10.5, 22, 18.8, 36, 10, -Math.PI / 2);
       b.add('box', 0x47536b, 0, 5, -13.2, 26, 10, 0.5); b.add('box', 0x20283a, 0, 4.2, -13.5, 15, 8.4, 0.4);
-      b.add('box', 0xffffff, 0, 15.4, -14.4, 17, 9.4, 0.8); b.add('box', 0xff6b4a, 0, 14.6, -14.9, 3.4, 3.4, 0.5, 0, 0, Math.PI / 4);
+      b.add('box', 0xffffff, 0, 15.4, -14.4, 17, 9.4, 0.8); b.add('box', 0xff6b4a, 0, 14.6, -15.05, 3.4, 3.4, 0.5, 0, 0, Math.PI / 4);
       b.bar(0xa9b8c8, -8.4, 20, -14.9, 0, 15, -14.9, 0.5); b.bar(0xa9b8c8, 8.4, 20, -14.9, 0, 15, -14.9, 0.5);
       gull(b, 0, 23.4, -8, 4.2, 0, true);
       if (far) return;
@@ -150,7 +150,7 @@ const Landmarks3D = (() => {
     },
     pier(b, l) {
       const L = l.size;                                       // from the shore (+z) out to the sea (−z)
-      b.add('box', 0xc48a55, 0, 3, 0, 13, 1, L * 1.5); b.add('box', 0xb57a48, 0, 3, -L * 0.72, 44, 1, 12);
+      b.add('box', 0xc48a55, 0, 3, 0, 13, 1, L * 1.5); b.add('box', 0xb57a48, 0, 3.15, -L * 0.72, 44, 1, 12);
       for (let z = -L * 0.72; z < L * 0.75; z += 14) for (const s of [-1, 1]) b.add('cyl5', 0x7a5232, s * 5.6, -8, z, 0.9, 12.6, 0.9);
       for (const s of [-1, 1]) for (let k = 0; k < 2; k++) {    // boats at rest
         boat(b, s * 15, 0, -L * 0.3 + k * 38, 6.2, k ? 0 : Math.PI, [0x3f7fc4, 0xe8573f, 0x2fae9a, 0xf08a3c][k * 2 + (s > 0 ? 1 : 0)], k === 0);
@@ -215,13 +215,13 @@ const Landmarks3D = (() => {
       }
       // a sand castle as big as a house: Palm Bay is proud of it
       const g = yAt(l, -8, 0) - y; b.add('cube', 0xf0cf8a, -8, g - 3, 0, 18, 9, 18);
-      for (const s of [-1, 1]) for (const t of [-1, 1]) { b.add('cyl8', 0xf6dba0, -8 + s * 9, g - 3, t * 9, 4, 14, 4); b.add('cone8', 0xeabf72, -8 + s * 9, g + 11, t * 9, 4.6, 6, 4.6); b.bar(0xffffff, -8 + s * 9, g + 16, t * 9, -8 + s * 9, g + 20, t * 9, 0.3); b.add('box', 0xff5a5a, -8 + s * 9 + 1.5, g + 19, t * 9, 3, 1.8, 0.2); }
+      for (const s of [-1, 1]) for (const t of [-1, 1]) { b.add('cyl8', 0xf6dba0, -8 + s * 9, g - 3, t * 9, 4, 14, 4); b.add('cone8', 0xeabf72, -8 + s * 9, g + 11, t * 9, 4.6, 6, 4.6); b.bar(0xffffff, -8 + s * 9, g + 16, t * 9, -8 + s * 9, g + 20, t * 9, 0.3); b.add('box', 0xff5a5a, -8 + s * 9 + 1.5, g + 19, t * 9, 3, 1.8, 0.06); }
     },
     pyramid(b, l) {
       const h = l.size;
       for (let k = 0; k < 5; k++) { const w = h * (2.1 - k * 0.36); b.add('cube', k & 1 ? 0xe0c78c : 0xd2b678, 0, k * h * 0.15 - (k ? 0 : 14), 0, w, h * 0.15 + (k ? 0 : 14), w); if (k < 4) b.add('cube', 0x6fbd55, w * 0.42 * (k & 1 ? 1 : -1), k * h * 0.15 + h * 0.15, w * 0.44, w * 0.16, 1.2, w * 0.1); }
       const top = h * 0.75;
-      for (let k = 0; k < 15; k++) b.add('cube', 0xf0dcae, 0, k * top / 15, -h * 1.12 + k * h * 0.052, h * 0.3, top / 15, h * 0.09);
+      for (let k = 0; k < 15; k++) b.add('cube', 0xf0dcae, 0, k * top / 15, -h * 1.12 + k * h * 0.052, h * 0.3, top / 15 + 0.3, h * 0.09);     // (a little higher than the terraces)
       b.add('cube', 0xf0dcae, 0, top, 0, h * 0.44, h * 0.2, h * 0.4); b.add('cube', 0xd2b678, 0, top + h * 0.2, 0, h * 0.54, h * 0.06, h * 0.5); b.add('cube', 0x3a3040, 0, top, -h * 0.19, h * 0.14, h * 0.15, h * 0.05);
       b.add('ball8', 0xffd23f, 0, top + h * 0.35, 0, h * 0.085, h * 0.085, h * 0.085, 0, 0, 0, N);
     },
@@ -276,7 +276,7 @@ const Landmarks3D = (() => {
     },
     castle(b, l) {
       const ice = [0xbfeaff, 0x9fdcff, 0xdff6ff], h = l.size;
-      const tower = (x, z, r, t) => { b.add('cyl8', (i) => ice[i % 3], x, -22, z, r, t + 22, r); b.add('cyl8', 0xffffff, x, t, z, r * 1.2, 2.6, r * 1.2); b.add('cone8', (i) => i & 1 ? 0x6fb8f0 : 0x8accff, x, t + 2.6, z, r * 1.15, r * 2.9, r * 1.15); b.bar(0xffffff, x, t + r * 2.8, z, x, t + r * 3.9, z, 0.4); b.add('box', 0xff5a7a, x + 2, t + r * 3.7, z, 4, 2.2, 0.3); for (let q = 0; q < 3; q++) b.add('box', 0xfff0a0, x, t * (0.4 + q * 0.2), z - r * 0.96, 1.8, 3.2, 0.6, 0, 0, 0, N); };
+      const tower = (x, z, r, t) => { b.add('cyl8', (i) => ice[i % 3], x, -22, z, r, t + 22, r); b.add('cyl8', 0xffffff, x, t, z, r * 1.2, 2.6, r * 1.2); b.add('cone8', (i) => i & 1 ? 0x6fb8f0 : 0x8accff, x, t + 2.6, z, r * 1.15, r * 2.9, r * 1.15); b.bar(0xffffff, x, t + r * 2.8, z, x, t + r * 3.9, z, 0.4); b.add('box', 0xff5a7a, x + 2, t + r * 3.7, z, 4, 2.2, 0.1); for (let q = 0; q < 3; q++) b.add('box', 0xfff0a0, x, t * (0.4 + q * 0.2), z - r * 0.96, 1.8, 3.2, 0.6, 0, 0, 0, N); };
       b.add('cube', 0xd2f0ff, 0, -20, 0, h * 0.72, 20 + h * 0.36, h * 0.6);
       tower(-h * 0.38, -h * 0.32, 7, h * 0.52); tower(h * 0.38, -h * 0.32, 7, h * 0.52); tower(-h * 0.38, h * 0.32, 7, h * 0.6); tower(h * 0.38, h * 0.32, 7, h * 0.6); tower(0, 4, 11, h * 0.86);
       b.add('box', 0x4f8fd0, 0, 4, -h * 0.305, 10, 14, 0.8); for (let k = -4; k <= 4; k++) b.add('cube', 0xffffff, k * h * 0.075, h * 0.36, -h * 0.29, 3.2, 3, 3);
@@ -291,7 +291,7 @@ const Landmarks3D = (() => {
       b.bar(0xffffff, 0, 0, 0, 0, 13, 0, 0.6); b.add('box', 0xff5a7a, 3.4, 11.6, 0, 6, 3, 0.3);
     },
     station(b, l, y) {
-      for (let k = -1; k <= 1; k++) { const x = k * 18; for (const s of [-1, 1]) for (const t of [-1, 1]) b.bar(0x47536b, x + s * 6, -6, t * 5, x + s * 5, 5, t * 4, 0.9); b.add('cyl8', k ? 0xe8453c : 0xf4f8ff, x, 8.4, 8, 6, 16, 5, -Math.PI / 2); for (let q = -1; q <= 1; q++) b.add('box', 0xffe08a, x + 5.6, 9, q * 4.6, 0.8, 2.4, 2.4, 0, 0, 0, N); if (k < 1) b.add('box', 0xc9d4e0, x + 9, 8.4, 0, 9, 3.6, 3.6); }
+      for (let k = -1; k <= 1; k++) { const x = k * 18; for (const s of [-1, 1]) for (const t of [-1, 1]) b.bar(0x47536b, x + s * 6, -6, t * 5, x + s * 5, 5, t * 4, 0.9); b.add('cyl8', k ? 0xe8453c : 0xf4f8ff, x, 8.4, 8, 6, 16, 5, -Math.PI / 2); for (let q = -1; q <= 1; q++) b.add('box', 0xffe08a, x + 5.6, 9, q * 4.6, 0.8, 2.1, 2.4, 0, 0, 0, N); if (k < 1) b.add('box', 0xc9d4e0, x + 9, 8.4, 0, 9, 3.6, 3.6); }
       b.add('ball9', (i) => i % 2 ? 0xffffff : 0xe2ecf6, 18, 19, 3, 7); b.add('cyl8', 0xc9d4e0, 18, 12, 3, 3, 4, 3); b.bar(0xff5a3c, -18, 12, 0, -18, 34, 0, 0.7); b.add('ball5', 0xff4030, -18, 34.5, 0, 1, 1, 1, 0, 0, 0, A);
       b.add('cube', 0xffb52e, 2, 0, -18, 6, 5, 9); b.add('cube', 0x8fd8f2, 2, 5, -19, 5, 3, 5); for (const s of [-1, 1]) b.add('box', 0x2b2f3a, 2 + s * 3.4, 1.4, -18, 1.4, 2.8, 11);
     },
@@ -303,7 +303,7 @@ const Landmarks3D = (() => {
       b.add('cyl9', 0xe8453c, 0, 17.8 * s, 0, 4 * s, 1.8 * s, 4 * s); b.add('box', 0xe8453c, 2.4 * s, 15 * s, -5 * s, 1.8 * s, 5.6 * s, 0.8 * s); b.add('cyl9', 0x2b3350, 0, 24.6 * s, 0, 5 * s, 0.8 * s, 5 * s); b.add('cyl9', 0x2b3350, 0, 25.2 * s, 0, 3.2 * s, 5 * s, 3.2 * s);
     },
     ruin(b, l, y) {
-      for (let k = 0; k < 11; k++) { const a = k / 11 * TAU, h = l.size * (0.3 + 0.75 * hash2(k, 71)); b.add('cube', k & 1 ? 0xc9bfae : 0xb3a897, Math.cos(a) * 11, -10, Math.sin(a) * 11, 6.6, h + 10, 4.4, 0, a + Math.PI / 2); }
+      for (let k = 0; k < 11; k++) { const a = k / 11 * TAU, h = l.size * (0.3 + 0.75 * hash2(k, 71)); b.add('cube', k & 1 ? 0xc9bfae : 0xb3a897, Math.cos(a) * 11, -10, Math.sin(a) * 11, 6.6, h + 10 + (k & 1) * 0.3, 4.4, 0, a + Math.PI / 2); }
       for (let k = 0; k < 7; k++) { const x = 16 + k * 6, g = yAt(l, x, 4) - y; b.add('cube', 0xbdb2a0, x, g - 6, 4, 5.6, 9 + 6 * hash2(k, 72), 4); }
       b.add('ico', 0x6fbd55, 4, l.size * 0.55, 9, 5, 4, 3); b.add('ico', 0x55a84a, -9, 6, -7, 4, 5, 4); b.bar(0x7a5232, 0, 0, 0, 0, l.size * 1.15, 0, 0.8); b.add('box', 0xffd23f, 4.4, l.size * 1.05, 0, 8, 5, 0.3);
     },
