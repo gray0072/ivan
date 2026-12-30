@@ -4,7 +4,8 @@
 // waves: [{ at: 0–1 of the way, groups: [[angle from the balloon's way, number], …], carrier: true }]. Between the waves
 // the children ask for a trick: rings round the balloon, each mends it a little (stats: `tricks`). stats: `patches` — how much
 // of its health is left, in tenths. With none left it throws out its ballast and flies on
-// with a half (as many times as the plane may crash); after that it has to go home and the mission is lost.
+// with a half (as many times as the plane may crash); after that it has to go home and the mission is lost. With nothing
+// to do the wind carries it faster. At the end the picture shows what waits behind the clouds: the Colossus.
 Steps.escort = {
   start(s, step) {
     const [x, y, z] = step.from, hp = ESCORT.hp;
@@ -65,6 +66,11 @@ Steps.escort = {
 
   update(s, dt, step) {
     const f = s.f, d = Math.hypot(f.x - P.x, f.z - P.z);
+    if (s.c) {
+      const v = COLOSSUS.v * dt, h = s.c.heading;
+      Colossus.move(s.c, s.c.x + Math.sin(h) * v, s.c.y, s.c.z - Math.cos(h) * v, dt);
+      return !G.show;
+    }
     s.t += dt;
     Enemies.update(dt);
     if (!s.met && (d < ESCORT.meetR || s.t > ESCORT.waitS)) { s.met = true; Mission.checkpoint(); tell(s, step, 'met'); }
@@ -72,7 +78,7 @@ Steps.escort = {
     // a carrier's children belong to the wave too
     const busy = s.foes.length > 0 || Enemies.count() > 0;
     const stop = s.way >= 1 || (busy && s.wave === step.waves.length && s.way > 0.97);
-    const v = stop ? 0 : ESCORT.v;
+    const v = stop ? 0 : s.met && s.wave && !busy && !s.rings.length ? ESCORT.vCalm : ESCORT.v;
     s.way = Math.min(1, s.way + v * dt / s.len);
     f.vx = Math.sin(f.heading) * v; f.vz = -Math.cos(f.heading) * v;
     f.x = lerp(step.from[0], step.to[0], s.way);
@@ -97,17 +103,21 @@ Steps.escort = {
 
     const w = step.waves[s.wave];
     if (s.met && w && s.way >= w.at && !busy && (!s.rings.length || s.trickT > ESCORT.trickS)) { this.noRings(s); this.launch(s, w, step); }
-    else if (!busy && s.wave > 0 && s.trickFor !== s.wave && w) { s.trickFor = s.wave; Mission.checkpoint(); this.trick(s, step); }
+    else if (!busy && s.wave > 0 && s.trickFor !== s.wave) { s.trickFor = s.wave; Mission.checkpoint(); this.trick(s, step); }
     if (s.rings.length) {
       this.tricks(s, step, dt);
       if (s.ringsGone && (s.ringsGone += dt) > 2.5) this.noRings(s);
     }
     keepLast(s);
-    if (s.way >= 1 && !busy && !w) {
+    if (s.way >= 1 && !busy && !w && (!s.rings.length || s.trickT > ESCORT.trickS)) {
       f.state = 'safe';
       f.happy = 1;
       G.stats.patches = Math.round(f.hp / f.hpMax * 10);
-      return true;
+      this.noRings(s);
+      const [x, y, z, heading] = ESCORT.ship;
+      s.c = Colossus.get({ x, y, z, heading });
+      Mission.show('colossus', s.c, ESCORT.showS);
+      tell(s, step, 'ship');
     }
   },
 
@@ -124,7 +134,8 @@ Steps.escort = {
     const n = Enemies.count(), bar = { text: 'The balloon', v: s.f.hp / s.f.hpMax };
     if (n) return { text: 'Drones, wave {n} of {of}', n: s.wave, of: step.waves.length, bar };
     if (s.rings.length) return { text: 'A trick: {n} of {of}', n: s.rings.filter((g) => g.state === 'done').length, of: s.rings.length, bar };
+    if (s.c) return { text: 'What is that?', bar };
     return { text: s.met ? 'Stay with the balloon' : 'Fly to the balloon', bar };
   },
-  clear(s) { this.noRings(s); dropProp(s.f); Enemies.clear(); }
+  clear(s) { if (s.c) dropProp(s.c); this.noRings(s); dropProp(s.f); Enemies.clear(); }
 };

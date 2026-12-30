@@ -9,7 +9,7 @@ Limits and permissions: at most 4 CPU cores for everything (what was started bef
 | # | Criterion | How it is checked | Good enough | Baseline | Now |
 |---|---|---|---|---|---|
 | 1 | There is a reason to go on: varied goals, a story, things to earn | number of different mission types; an independent reviewer who plays it answers "would a 10-year-old start the next mission, and why" (1–10) | ≥ 10 types; ≥ 8 | 1 type (land), no progress, no record | 13 step types, 12 missions, a new route every day, 8 paints to earn; 7 / 10 (round 1, before its fixes; not asked again) |
-| 2 | Every mission can be finished and is fair | `tools/bot.js`: all missions done on Easy, Medium and Hard; a careless bot loses stars | 100 %; careless < careful | no missions; hits ignore the height, the crosshair is not where the bullets go | 36 of 36 runs; stars 36 / 35 / 33 of 36 (Easy / Medium / Hard); a slow pilot (0.5 s late) on Medium: slow-balloon 4 of 4 (was 1 of 8) |
+| 2 | Every mission can be finished and is fair | `tools/bot.js`: all missions done on Easy, Medium and Hard; a careless bot loses stars | 100 %; careless < careful | no missions; hits ignore the height, the crosshair is not where the bullets go | 36 of 36 runs; stars 36 / 36 / 35 of 36 (Easy / Medium / Hard); a slow pilot (0.5 s late) on Medium: slow-balloon 4 of 4 (was 1 of 8) |
 | 3 | The first minute: a new player knows what to do, on a phone and a keyboard | screenshots at 873 × 393 and 1280 × 720 in EN, RU, SV; reviewer | nothing cut; start in one tap; each control explained when needed | on a phone the Start button is off the screen; steering only by tilting | shots at three sizes and languages: ok; reviewer D (keyboard): clear, keys are shown when needed, the steering is right |
 | 4 | It looks and feels good | blind comparison of screenshots; frame time; reviewer | better in 9 of 10; draw calls < 250, triangles < 250 k | flat ellipses on a green plane | at most 113 draw calls, 209 k triangles; reviewer: "strong"; a frame costs 3 ms of processor on a laptop, 95 % under 13 ms with it slowed 4 times, no leak in 30 flights; not checked: a real phone |
 
@@ -19,7 +19,7 @@ Limits and permissions: at most 4 CPU cores for everything (what was started bef
 
 ## Now
 
-Round 2 is finished: checks, the showcase and the push. Next, round 3: a new reviewer; the backlog below.
+Round 3 is finished. Round 4: a new angle (a parent and a small child on a phone: reading, thumbs, the first ten minutes; or the free flight and what to find there).
 
 ## Backlog
 
@@ -29,7 +29,9 @@ Round 2 is finished: checks, the showcase and the push. Next, round 3: a new rev
 | Mission 11 is much circling after the first pass | 1 | may be dull | reviewer A |
 | The fog of mission 8 is thin | 1 | less mystery | reviewer A |
 | Colossus on Hard has no checkpoint between its phases | 2 | a long repeat after a loss | reviewer C |
-| 10 of 12 missions end with the same quiet landing; dull stretches in the parcels, the fog, the fire | 1 | the middle of the story sags | reviewer C |
+| Every landing is the same calm approach; missions 7, 8, 9 and 12 still end with 20–30 s of it | 1 | a pause, not a fault | reviewers C, E |
+| The race: a weak pilot repeats the same second half two or three times; the good one hardly sees the red plane | 1, 2 | Easy, clumsy: 390–516 s | reviewer E |
+| Mission 8: ordinary sailing boats look like the lost one | 3 | a raft counts as a miss | reviewer E |
 | In a drop the blue ring lies over height and speed | 3 | small | reviewer D |
 | Never tried: a real phone (speed, tilt, thumbs), a person playing, the sound by ear | 3, 4 | unknown | — |
 
@@ -40,6 +42,7 @@ Round 2 is finished: checks, the showcase and the push. Next, round 3: a new rev
 | 0 | the new game: story, 12 missions, endless mail, free flight, workshop, 3D world | baseline → criteria above | yes |
 | 1 | no way to get stuck on a runway (`tools/stray-check.js`); free flight does not land by itself; a lost race goes on from the middle; time run out repeats the step, not the mission; drones run out of confetti; the radio says the story to its end; an ending | a mission hung for ever on Medium and Hard → 0 cases; race for a pilot who never boosts, Easy: 1036 s → 388 s; slow pilot in slow-balloon, Medium: 1 of 8 → 4 of 4 | yes |
 | 2 | endless mail: a choice of two letters after each landing; the mail of the day with a stamp album; the pilot's log (stars, points, time for each level); 8 paints that are earned; the map by keys; calm words of a landing; the sound device and the shaders are made ready behind the title; the splash is water; night mail's and thieves' goals | reviewer C: "nothing left to do after the story" → log on 3 levels, a new route every day, 8 earned paints; missions that can be started again by keys only: 5 of 12 → 12; bot stars 34 / 33 / 31 → 36 / 35 / 33; words in one landing: 10 warnings in 16 s → 0 ; pauses at the first take-off: four, 1030 ms → one of about 600 ms still on the runway; at the first boost 300–410 ms → none | yes |
+| 3 | mission 10: the wind carries the balloon when nothing happens, a third trick, the Colossus behind the clouds is seen; mission 11: 4 hatches in place of 5, the ship rocks at the last two, the banner falls before the eyes; balloons on the way home in 3, 5, 6; the briefing is read on the map's card before the start; a time-out just after a crash costs one life; held flight keys do not skip the last words | mission 10, a good pilot on Easy: 70 of 118 s with nothing to do → 30 of 102 s; mission 11, a careless pilot on Medium: 486–516 s → 310–338 s; bot stars 36 / 35 / 33 → 36 / 36 / 35; reviewer E before the fixes: 7 / 10 | yes |
 
 ## Tried and rejected
 

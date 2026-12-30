@@ -192,7 +192,6 @@ const TEXT_SV = {
   'A sailing boat! That is my teacher! Please do not tell him about my homework.': 'En segelbåt! Det är min lärare! Snälla, säg inget till honom om min läxa.',
   'Safe! But one signal out there is odd: it plays a march. About the Baron.': 'Räddade! Men en av signalerna är konstig: den spelar en marsch. Om Baronen.',
   'Baron Puff is not lost! He sails in circles because he LIKES circles.': 'Baron Puff är inte vilse! Han åker i cirklar för att han GILLAR cirklar.',
-  'His wheel is stuck. Drop the raft where he is going to be.': 'Hans ratt har fastnat. Släpp flotten dit han är på väg.',
   'Hm. Th ... thank you. What a strange word. Baron Puff has not used it for years.': 'Hm. Ta … tack. Vilket konstigt ord. Baron Puff har inte använt det på många år.',
   'All safe! The nearest runway is Frost Cape. The marker shows the way down.': 'Alla är räddade! Närmaste bana är Frostudden. Markören visar vägen ner.',
   'Trust the marker': 'Lita på markören',
@@ -237,9 +236,8 @@ const TEXT_SV = {
   'Stop it! Bad drones! That is a SCHOOL! ... They do not listen to me.': 'Sluta! Dumma drönare! Det är ju en SKOLA! … De lyssnar inte på mig.',
   'We threw out the sandbags! And the homework! We still fly!': 'Vi slängde ut sandsäckarna! Och läxorna! Vi flyger fortfarande!',
   'The balloon has more patches than balloon! Get those drones!': 'Snart är det mer lappar än ballong! Ta de där drönarna!',
-  'Do every trick for the children': 'Gör alla trick för barnen',
+  'Fly through {n} rings for the children': 'Flyg genom {n} ringar åt barnen',
   'Keep the balloon almost whole': 'Håll ballongen nästan hel',
-  'We are down! Pilot ... what is that behind the clouds? It is as long as our street.': 'Vi är nere! Du, piloten … vad är det där bakom molnen? Det är lika långt som vår gata.',
 
   // 11
   'It hangs over Harbour: the Colossus, 300 metres of Baron. It covers the sun and lets no plane out. Nobody will be hurt. But this ship has to come down a little.': 'Den hänger över Hamnen: Kolossen, 300 meter Baron. Den skymmer solen och släpper inte ut ett enda plan. Ingen ska bli skadad. Men någon behöver komma ner på jorden lite.',
@@ -576,6 +574,18 @@ const TEXT_SV = {
   'The paint! My beautiful paint!': 'Lacken! Min vackra lack!',
   'The hill was there first. Try again!': 'Berget var där först. Försök igen!',
   'Nothing broken but my heart. Off you go!': 'Inget gick sönder utom mitt hjärta. Iväg med dig!',
+
+  // ---------- the ways home, the end of the slow balloon ----------
+  'The farmers let balloons go for you. Pop them with your nose, they like that!': 'Bönderna släpper upp ballonger åt dig. Smäll dem med nosen, det gillar de!',
+  'The whole village sends you balloons! Straight through the middle!': 'Hela byn skickar ballonger till dig! Rakt igenom!',
+  "The Baron's last balloons are running for it. Not all of them have to arrive!": 'Baronens sista ballonger smiter. Alla behöver inte komma fram!',
+  'It is the Baron! His wheel is stuck. Drop the raft where he is going to be.': 'Det är Baronen! Hans ratt har fastnat. Släpp flotten dit han är på väg.',
+  'One more, one more! The goat goes first!': 'En gång till! Geten får åka först!',
+  'That was the best school trip of the world! We can see Harbour already!': 'Det var världens bästa skolresa! Vi ser redan Hamnen!',
+  'Pilot ... what is THAT behind the clouds?': 'Piloten ... vad är DET DÄR bakom molnen?',
+  'A surprise! From Baron Puff! For everybody!': 'En överraskning! Från Baron Puff! Till alla!',
+  'We are down, the goat too! That ship is as long as our street. And it has a moustache.': 'Vi är nere, geten också! Skeppet är lika långt som vår gata. Och det har mustasch.',
+  'What is that?': 'Vad är det där?',
 
   // ---------- the mail room, the letters ----------
   'Mail room': 'Posten',

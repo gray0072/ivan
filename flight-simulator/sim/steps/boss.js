@@ -2,7 +2,7 @@
 
 // Step `boss`: a phase of the fight with the Colossus, which flies a circle round `center` [x, z].
 // 1: its four engines, drones guard them; 2: the confetti cannons — a hatch opens on the plane's side, glows, shoots a
-// pattern and stays open for a moment: open is when it can be hit, and one is always open; 3: the four ropes of the banner
+// pattern and stays open for a moment: open is when it can be hit, and one is always open; for the last two the ship rises and falls; 3: the four ropes of the banner
 // under the belly, the ship is fast and rises and falls, drones start; 4: it gives up and goes (nothing to shoot, the talk).
 Steps.boss = {
   start(s, step) {
@@ -20,7 +20,7 @@ Steps.boss = {
     if (n === 3) s.parts = COLOSSUS.ropes.map((p) => Colossus.part(c, 'rope', p, { hp: hp('rope'), hpMax: hp('rope') }));
     s.all = s.parts.length;
     s.total = s.parts.reduce((v, t) => v + t.hpMax, 0);
-    if (n === 4) { c.state = 'sinking'; s.quiet = true; Enemies.clear(); Mission.show('colossus', c, BOSS.showS); }
+    if (n === 4) { c.state = 'sinking'; s.quiet = true; Enemies.clear(); c.fall = { t: 0, x: c.x, y: c.y - c.r - 52, z: c.z, heading: c.heading }; Mission.show('colossus', c, BOSS.showS); }
     if (n > 1) P.hp = Math.min(P.hpMax, P.hp + BOSS.heal);
     GameEvents.emit('bossPhase', { n });
   },
@@ -30,7 +30,8 @@ Steps.boss = {
     const v = n === 1 ? COLOSSUS.v * (0.5 + left / 2) : n === 3 ? BOSS.v3 : n === 4 ? BOSS.vEnd : COLOSSUS.v;
     c.v += (v - c.v) * ease(0.5, dt);
     c.a += c.v / COLOSSUS.circle * dt;
-    const up = n === 3 ? BOSS.wave * Math.sin(s.t * TAU / BOSS.waveS) : n === 4 ? -BOSS.fall * s.t : 0;
+    const up = n === 3 || (n === 2 && s.parts && s.parts.length < 3) ? (n === 3 ? BOSS.wave : BOSS.rock) * Math.sin(s.t * TAU / BOSS.waveS) : n === 4 ? -BOSS.fall * s.t : 0;
+    if (c.fall) { c.fall.t += dt; c.fall.y -= BOSS.bannerV * Math.min(1, c.fall.t) * dt; c.fall.x += Math.cos(c.fall.t * 1.3) * 7 * dt; }     // the banner goes its own way
     c.wave += (up - c.wave) * ease(0.8, dt);
     c.heading = c.a + Math.PI / 2;
     c.roll += (clamp((c.v - COLOSSUS.v) / 60, 0, 0.2) + (n === 4 ? 0.12 * Math.sin(s.t) : 0) - c.roll) * ease(1, dt);
@@ -144,8 +145,9 @@ Steps.boss = {
   nav(s) { const t = this.best(s) || s.c; return { x: t.x, y: t.y, z: t.z, r: t.r, kind: s.quiet ? 'ship' : 'part' }; },
   progress(s, step) {
     const n = s.all - s.parts.length, v = s.parts.reduce((a, t) => a + Math.max(0, t.hp), 0) / (s.total || 1);
-    const text = step.phase === 1 ? 'Engines: {n} of {of}' : step.phase === 2 ? 'Cannons: {n} of {of}' : step.phase === 3 ? 'Ropes: {n} of {of}' : 'The Colossus gives up';
-    return { text, n, of: s.all, bar: s.quiet ? null : { text: 'The Colossus', v } };
+    if (s.quiet) return { text: 'The Colossus gives up' };
+    const text = step.phase === 1 ? 'Engines: {n} of {of}' : step.phase === 2 ? 'Cannons: {n} of {of}' : 'Ropes: {n} of {of}';
+    return { text, n, of: s.all, bar: { text: 'The Colossus', v } };
   },
   clear(s) {
     P.gunDmg = s.gun;

@@ -9,6 +9,7 @@
 const Steps = {};
 
 const Mission = (() => {
+  let lostAt = -99;        // when a life was lost
   let check = null, from = null, crashT = 0, idle = { n: 0 };
 
   function start(id, difficulty) {
@@ -20,6 +21,7 @@ const Mission = (() => {
     G.difficulty = G.paid = difficulty; G.D = DIFFICULTY[difficulty];
     G.env = m.env || 'day';
     G.time = G.score = G.combo = G.comboT = G.crashes = 0;
+    lostAt = -99;
     G.cheated = false; G.landField = G.dropKind = null; G.noGuns = !!m.noGuns; G.safe = !!m.safe; G.chain = 0;
     G.stats = newStats();
     crashT = 0;
@@ -54,7 +56,9 @@ const Mission = (() => {
 
   // time ran out: the same step from its beginning, as long as there are lives left. It costs one, like a crash
   function stepAgain(why) {
-    if (++G.crashes > G.D.lives) return fail(why);
+    // just after a crash it costs nothing more: one mistake, one life
+    if (G.time - lostAt > LOST_TOGETHER_S && ++G.crashes > G.D.lives) return fail(why);
+    lostAt = G.time;
     const t = Steps[G.step.type];
     if (t.clear) t.clear(G.s, G.step);
     G.s = {};
@@ -134,6 +138,7 @@ const Mission = (() => {
     const n = nav(), y = Math.max(check.y, Terrain.ground(check.x, check.z) + 140);
     Plane.reset({ x: check.x, y, z: check.z, heading: n ? headingTo(check.x, check.z, n.x, n.z) : check.heading, invuln: INVULN_S * 1.5 });
     P.hp = P.hpMax;
+    lostAt = G.time;
     const t = Steps[G.step.type];
     if (t.respawn) t.respawn(G.s, G.step);
     GameEvents.emit('respawn', { x: P.x, y: P.y, z: P.z });

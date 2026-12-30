@@ -194,7 +194,6 @@ const TEXT_RU = {
   'A sailing boat! That is my teacher! Please do not tell him about my homework.': 'Парусник! Там мой учитель! Только не говори ему про мою домашку, ладно?',
   'Safe! But one signal out there is odd: it plays a march. About the Baron.': 'Спасены! А один сигнал там какой-то странный: играет марш. Про Барона.',
   'Baron Puff is not lost! He sails in circles because he LIKES circles.': 'Барон Пуф не заблудился! Он плавает кругами, потому что ЛЮБИТ круги.',
-  'His wheel is stuck. Drop the raft where he is going to be.': 'Руль у него заклинило. Бросай плот туда, куда он сейчас приплывёт.',
   'Hm. Th ... thank you. What a strange word. Baron Puff has not used it for years.': 'Хм. Спа… спасибо. Какое странное слово. Барон Пуф не говорил его много лет.',
   'All safe! The nearest runway is Frost Cape. The marker shows the way down.': 'Все спасены! Ближайшая полоса — Морозный мыс. Метка покажет, где садиться.',
   'Trust the marker': 'Доверься метке',
@@ -239,9 +238,8 @@ const TEXT_RU = {
   'Stop it! Bad drones! That is a SCHOOL! ... They do not listen to me.': 'Прекратить! Плохие дроны! Это же ШКОЛА!.. Они меня не слушаются.',
   'We threw out the sandbags! And the homework! We still fly!': 'Мы выбросили мешки с песком! И домашку! Летим дальше!',
   'The balloon has more patches than balloon! Get those drones!': 'Там уже больше заплаток, чем шара! Сбей эти дроны!',
-  'Do every trick for the children': 'Сделать для детей все трюки',
+  'Fly through {n} rings for the children': 'Пролететь для детей через кольца: {n}',
   'Keep the balloon almost whole': 'Сберечь шар почти целым',
-  'We are down! Pilot ... what is that behind the clouds? It is as long as our street.': 'Мы сели! Пилот… а что это там, за облаками? Оно длиной с нашу улицу.',
 
   // 11
   'It hangs over Harbour: the Colossus, 300 metres of Baron. It covers the sun and lets no plane out. Nobody will be hurt. But this ship has to come down a little.': 'Он висит над Гаванью: «Колосс», триста метров Барона. Закрыл солнце и не выпускает ни один самолёт. Никто не пострадает. Но кое-кому пора спуститься с небес на землю.',
@@ -579,6 +577,18 @@ const TEXT_RU = {
   'The paint! My beautiful paint!': 'Краска! Моя чудесная краска!',
   'The hill was there first. Try again!': 'Гора стояла тут раньше. Ещё раз!',
   'Nothing broken but my heart. Off you go!': 'Разбито только моё сердце. Лети!',
+
+  // ---------- the ways home, the end of the slow balloon ----------
+  'The farmers let balloons go for you. Pop them with your nose, they like that!': 'Фермеры выпустили для тебя шары. Лопай их прямо носом, им это нравится!',
+  'The whole village sends you balloons! Straight through the middle!': 'Вся деревня пускает тебе шары! Лети прямо насквозь!',
+  "The Baron's last balloons are running for it. Not all of them have to arrive!": 'Последние шары Барона удирают. Долететь должны не все!',
+  'It is the Baron! His wheel is stuck. Drop the raft where he is going to be.': 'Это же Барон! У него заклинило руль. Бросай плот туда, куда он сейчас приплывёт.',
+  'One more, one more! The goat goes first!': 'Ещё разок, ещё! Коза просит первой!',
+  'That was the best school trip of the world! We can see Harbour already!': 'Лучшая школьная поездка в мире! Уже видно Гавань!',
+  'Pilot ... what is THAT behind the clouds?': 'Пилот… а ЧТО это там, за облаками?',
+  'A surprise! From Baron Puff! For everybody!': 'Сюрприз! От Барона Пуфа! Для всех!',
+  'We are down, the goat too! That ship is as long as our street. And it has a moustache.': 'Мы сели, и коза тоже! Этот корабль длиной с нашу улицу. И у него усы.',
+  'What is that?': 'Что это?',
 
   // ---------- the mail room, the letters ----------
   'Mail room': 'Почта',

@@ -82,7 +82,7 @@ const MISSIONS = [
         say: [['marta', 'One more: the ferry has the circle on its deck. And the ferry does not stop.']],
         at: { 1: [['marta', 'On a moving deck! I needed three tries for that, long ago.']] },
         miss: [['bolt', 'Splash! Fish get mail too.'], ['marta', 'Drop it a little ahead of the ferry.']] },
-      { type: 'land', field: 'west', say: [['bolt', 'Bring her home. I will warm up the good brush.']] }
+      { type: 'land', field: 'west', trail: 12, say: [['bolt', 'Bring her home. I will warm up the good brush.'], ['kid', 'The farmers let balloons go for you. Pop them with your nose, they like that!']] }
     ],
     goals: [{ type: 'stat', key: 'bulls', n: 3, text: 'Hit the bull\'s-eye {n} times' }, { type: 'max', key: 'misses', n: 0, text: 'Do not miss a single circle' }],
     end: ['kid', 'My radio works! And there is a man on it who says the sky is now for sale.']
@@ -121,7 +121,7 @@ const MISSIONS = [
         at: { 1: [['kid', 'One is out! It went PSSSSH, I heard it on the radio!']], 2: [['baron', 'It was only a small firework. It wrote the Baron\'s name. It was beautiful.']], 3: [['marta', 'Baron, bring a bucket or be quiet, please.']], 4: [['baron', 'The Baron has no bucket. He is ... sorry about the palms.']] },
         rain: [['marta', 'Is that rain? It is! The sky wants to help us.']],
         spread: [['kid', 'There is a new fire! It jumped over!']] },
-      { type: 'land', field: 'south', say: [['marta', 'All out. Land here, the whole village wants to shake your hand.']] }
+      { type: 'land', field: 'south', trail: 12, say: [['marta', 'All out. Land here, the whole village wants to shake your hand.'], ['kid', 'The whole village sends you balloons! Straight through the middle!']] }
     ],
     goals: [{ type: 'max', key: 'spread', n: 0, text: 'Let no new fire start' }, { type: 'max', key: 'pours', n: 5, text: 'Use at most {n} pours of water' }],
     end: ['bolt', 'They gave us forty coconuts. She flies a little to the left now.']
@@ -140,7 +140,7 @@ const MISSIONS = [
         say: [['marta', 'There is one, over the sea in the east. They jump aside when you are behind them.']], hint: 'Shoot the drone, then catch its bag', teach: 'fire',
         at: { 1: [['bolt', 'Got it! The letters smell of machine oil. Lovely.']], 3: [['kid', 'Why does he take letters? He has everything!']] },
         lost: [['marta', 'In the sea! Our boat is on its way. It will hold the bag up for you.'], ['bolt', 'Wet letters are still letters. The boat will fish them out.']] },
-      { type: 'land', field: 'central', say: [['marta', 'That is all of them. Bring the bags home.']] }
+      { type: 'land', field: 'central', trail: 14, say: [['marta', 'That is all of them. Bring the bags home.'], ['bolt', 'The Baron\'s last balloons are running for it. Not all of them have to arrive!']] }
     ],
     goals: [{ type: 'max', key: 'lost', n: 0, text: 'Catch every bag in the air' }, { type: 'time', s: 220, text: 'Be back in {s} seconds' }],
     end: ['kid', 'One letter is from the Baron himself. The address only says: "Anybody".']

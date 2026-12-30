@@ -33,6 +33,8 @@ const Radio = (() => {
   function update(dt) {
     // the telegram is big only as long as the plane rolls
     if (now && now.brief && !rolls() && !box.classList.contains('side')) box.classList.add('side');
+    // in the air it gives way to what is said about the moment
+    if (now && now.brief && !rolls() && queue.some((l) => !l.idle)) t = Math.min(t, RADIO_MIN_S);
     if (now) { if ((t -= dt) <= 0) hide(); return; }
     if ((gap -= dt) <= 0 && queue.length) show(queue.shift());
   }

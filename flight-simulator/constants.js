@@ -37,6 +37,8 @@ const TIME_LOW_S = 15;            // the clock turns red
 const LAND_HELP_DIST = 1300;      // the landing helper shows within this distance of the runway
 const LAND_HELP_OFF = 60;         // metres off the centre line = the end of its bar
 const LAND_HELP_SINK = 24;        // m/s down = the end of its bar
+const LOST_TOGETHER_S = 15;       // time run out so soon after a crash: one life, not two
+const LAND_TRAIL = { least: 700, over: 45 };   // the balloons on the way home: not for a shorter way; metres over the ground
 const LAND_SOON_S = 1.5, LAND_SINK_S = 0.5;   // it looks so far ahead; high up a fast sink is told after so long
 const CHEAT_COINS = 500;
 
@@ -267,11 +269,13 @@ const DODGE = {
 
 // ---------- mission 10: the school's balloon ----------
 const ESCORT = {
-  v: 10, r: 17, hp: 18, again: 0.5, // a balloon without health flies on with this share of it, as many times as D.lives
+  v: 10, vCalm: 32,               // metres per second; with the wind, when there is nothing to do
+  r: 17, hp: 18, again: 0.5, // a balloon without health flies on with this share of it, as many times as D.lives
   meetR: 420, waitS: 30,
   trickS: 18,                     // the next wave waits so long for a trick
   rings: 3, ringR: 24, ringAt: 105, heal: 1,     // the trick between two waves: rings round the balloon
-  from: 720                       // the drones come from so far
+  from: 720,                      // the drones come from so far
+  ship: [900, 330, 250, 5.1], showS: 6.5   // the Colossus at the end: x, y, z, heading; the picture looks at it for so long
 };
 
 // ---------- the Colossus (missions 11 and 12) ----------
@@ -280,7 +284,7 @@ const COLOSSUS = {
   push: 5, bounce: 0.35,          // the plane is pushed off the hull by so much, its nose turned away
   // places on the ship: right, up, forward from its middle
   engines: [[-52, -14, 62], [52, -14, 62], [-50, -14, -72], [50, -14, -72]],
-  cannons: [[0, 37, 25], [-36, 4, 48], [36, 4, 48], [-34, 4, -55], [34, 4, -55]],
+  cannons: [[0, 37, 25], [-36, 4, 30], [36, 4, 30], [0, -29, -92]],
   ropes: [[0, -44, 84], [0, -45, 28], [0, -45, -28], [0, -44, -84]],
   hooks: [[-82, 0, -85], [-82, 0, 85], [82, 0, 85], [82, 0, -85]]
 };
@@ -291,6 +295,8 @@ const BOSS = {
   ballV: 100, fan: 5, fanA: 0.17, ringN: 8, ringA: 0.2,
   hearts: [[1000, 0.9], [1000, 3.9]], heartEvery: 40, heartY: 260,   // balloons with a heart round the town: distance and angle from the middle
   v3: 30, wave: 45, waveS: 16,            // the last phase: faster, up and down
+  rock: 32,                               // the last two hatches: the ship goes up and down by so many metres
+  bannerV: 17,                            // the banner falls: metres per second
   vEnd: 14, fall: 6,                      // it gives up: slow, sinks metres per second
   tough: { easy: 0.7, medium: 1, hard: 1.2 },   // times the health of the parts
   helpS: 75, help: 2,                     // a phase that takes longer than this: the guns get so many times stronger

@@ -51,7 +51,7 @@
           h('div', next ? null : pic(Art.ending(), 'ending' + (paints && paints.length ? ' low' : '')), end ? UI.speech(end[0], tr(end[1])) : null, next ? UI.difficulty() : paints && paints.length ? null : h('p.waves', tr('Everybody waves. And up there somebody waves back.')), next || (paints && paints.length) ? thing : null)),
         h('div.row', UI.button(tr('Map'), toMap, { id: 'map' }), UI.button(tr('Fly it again'), () => Flow.again(), { id: 'again' }),
           !next && Flow.has('endless') ? UI.button(tr('Mail room'), () => Flow.menu('mail'), { main: true, def: true, id: 'endless' }) : null,
-          next ? UI.button(tr('Next: {mission}', { mission: tr(next.title) }), () => Flow.mission(next.id, { cheat: G.cheated }), { main: true, def: true, id: 'next' }) : null)));
+          next ? UI.button(tr('Next: {mission}', { mission: tr(next.title) }), () => (G.cheated ? Flow.mission(next.id, { cheat: true }) : Flow.brief(next)), { main: true, def: true, id: 'next' }) : null)));
     },
     after(el, arg) {
       if (arg.played) return;

@@ -55,7 +55,7 @@ MISSIONS.push(
           'saved:fisher': [['kid', 'They say thank you! They offer you a fish. A big one.']],
           'found:sail': [['kid', 'A sailing boat! That is my teacher! Please do not tell him about my homework.']],
           'saved:sail': [['bolt', 'Safe! But one signal out there is odd: it plays a march. About the Baron.']],
-          'found:baron': [['baron', 'Baron Puff is not lost! He sails in circles because he LIKES circles.'], ['bolt', 'His wheel is stuck. Drop the raft where he is going to be.']],
+          'found:baron': [['bolt', 'It is the Baron! His wheel is stuck. Drop the raft where he is going to be.'], ['baron', 'Baron Puff is not lost! He sails in circles because he LIKES circles.']],
           'saved:baron': [['baron', 'Hm. Th ... thank you. What a strange word. Baron Puff has not used it for years.']]
         } },
       { type: 'land', field: 'north', say: [['marta', 'All safe! The nearest runway is Frost Cape. The marker shows the way down.']], hint: 'Trust the marker' }
@@ -111,13 +111,16 @@ MISSIONS.push(
           trick2: [['kid', 'Again! Again! The goat liked it most!']],
           cheer1: [['kid', 'WOOOW! We patched a hole while you did that!']],
           cheer2: [['kid', 'Nobody is afraid any more. Only the teacher.']],
+          trick3: [['kid', 'One more, one more! The goat goes first!']],
+          cheer3: [['kid', 'That was the best school trip of the world! We can see Harbour already!']],
+          ship: [['kid', 'Pilot ... what is THAT behind the clouds?'], ['baron', 'A surprise! From Baron Puff! For everybody!']],
           hurt: [['baron', 'Stop it! Bad drones! That is a SCHOOL! ... They do not listen to me.']],
           again: [['kid', 'We threw out the sandbags! And the homework! We still fly!']],
           low: [['marta', 'The balloon has more patches than balloon! Get those drones!']]
         } }
     ],
-    goals: [{ type: 'stat', key: 'tricks', n: 6, text: 'Do every trick for the children' }, { type: 'stat', key: 'patches', n: 8, text: 'Keep the balloon almost whole' }],
-    end: ['kid', 'We are down! Pilot ... what is that behind the clouds? It is as long as our street.']
+    goals: [{ type: 'stat', key: 'tricks', n: 7, text: 'Fly through {n} rings for the children' }, { type: 'stat', key: 'patches', n: 8, text: 'Keep the balloon almost whole' }],
+    end: ['kid', 'We are down, the goat too! That ship is as long as our street. And it has a moustache.']
   },
   {
     id: 'colossus', chapter: 4, title: 'The Colossus', who: 'marta',

@@ -188,6 +188,9 @@ module.exports = async (first) => {
       await go(save({ stars: {}, log: {}, coins: 0, upgrades: {}, paints: ['yellow'], paint: 'yellow' }));
       await go(res([false, true])); await look('result-1', 4800);
       await go(`Object.assign(Progress.data.log['first-mail'].easy, { score: 700, time: 120 }); 1`);
+      // the next mission: first its card with the briefing, then the flight
+      await go(`document.querySelector('[data-id=next]').click(); 1`); await sleep(250);
+      { const m = await go(`UI.name + UI.arg.at + !!document.querySelector('.card .brief')`); if (m !== 'missions1true') { bad++; log('BAD ' + name + 'Next does not open the briefing: ' + m); } }
       await go(res([true, false])); await look('result-3', 4800);
       // on Hard: a flight without records that earns a paint
       await go(save({ log: Object.fromEntries(ids.map((id) => [id, { hard: { stars: 2, met: [false, true], score: 4230, time: 71 } }])) }));

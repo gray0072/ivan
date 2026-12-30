@@ -143,7 +143,7 @@ const Scene3D = (() => {
   // ---------- a scene of the story: the thing is shown from outside, slowly round it ----------
   function showPose(dt, q) {
     const c = q.kind === 'colossus' ? props.find((o) => o.kind === 'colossus') : null, o = c || q, r = q.r || 20;
-    const wide = c ? (c.len || 300) * 0.5 : r, hang = c && c.banner ? 34 : 0, tall = c ? (c.r || 36) + 22 + hang : r, y = o.y - hang;
+    const wide = c ? (c.len || 300) * 0.5 : r, hang = c && (c.banner || c.fall) ? 34 : 0, tall = c ? (c.r || 36) + 22 + hang : r, y = o.y - hang;
     const tv = Math.tan(SHOW.fov * Math.PI / 360), d0 = Math.max(wide / (tv * cam.aspect), tall / tv, 30) * SHOW.room + (c ? wide * 0.35 : 0);
     const d = d0 * (1.1 - 0.1 * smooth((q.t || 0) / 1.6)), place = (a) => [o.x + Math.sin(a) * d, o.z - Math.cos(a) * d];
     if (shown !== q) {                           // from the first side with no hill before the eye

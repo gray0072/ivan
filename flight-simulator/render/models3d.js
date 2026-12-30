@@ -558,6 +558,11 @@ const Models3D = (() => {
       if (fl > 0) glow(o.x, o.y, o.z, 130 * fl, 0.8 * fl, 0.5 * fl, 0.2 * fl);
       if (w > 0) for (let i = o.state === 'towed' ? 3 : 0; i < 1 + w * 4; i++) { local(o, (i % 2 ? 24 : -20) * q, 22 * q, (60 - i * 38) * k); Effects3D.smoke(at.x, at.y, at.z, 4 + w * 3, E.dt * (4 + w * 5), 0.42, 0.38, 0.42); }
       for (const s of [-1, 1]) { local(o, s * 36 * q, 0, 0); glow(at.x, at.y, at.z, 7, s < 0 ? 1 : 0.1, s < 0 ? 0.1 : 1, 0.15); }
+      if (banner && o.fall && o.fall.y > 6) {     // cut off: it sails down like a leaf
+        const f = o.fall, a = f.t * 1.3;
+        banner.visible = true; banner.position.set(f.x, f.y, f.z); banner.rotation.set(0.5 * Math.sin(a) * Math.min(1, f.t), Math.PI / 2 - f.heading + 0.12 * f.t, 0.16 * Math.sin(a * 0.7 + 0.4) * Math.min(1, f.t));
+        return;
+      }
       if (!banner || o.banner === 0) return;
       const n = o.banner === undefined ? 4 : o.banner, sw = o.sway || 0, h = o.heading || 0;
       local(o, Math.sin(sw) * 52, -36 * q - 52, 0);

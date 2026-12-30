@@ -96,7 +96,7 @@ const Flow = (() => {
   function later(s, fn, max) { wait = s; then = fn; most = max || 0; }
   const hurry = () => { if (then && wait <= 0) most = 0; };
   addEventListener('pointerdown', hurry);
-  addEventListener('keydown', hurry);
+  addEventListener('keydown', (e) => { if (!e.repeat && ['Enter', 'NumpadEnter', 'Space', 'Escape'].includes(e.code)) hurry(); });     // (not the keys of the flight)
   // once a frame, in every mode
   function update(dt) {
     if (then && (wait -= dt) <= 0 && ((most -= dt) <= 0 || !Radio.busy)) { const fn = then; then = null; fn(); }
@@ -106,5 +106,8 @@ const Flow = (() => {
   GameEvents.on('missionFailed', (e) => later(FAIL_WAIT_S, () => { HUD.show(false); UI.open('failed', e, true); }));
   GameEvents.on('endlessDone', (e) => { G.mode = 'over'; later(RESULT_WAIT_S, () => { HUD.show(false); UI.open('endless', e, true); }); });
 
-  return { letter, mission, other, again, menu, pause, resume, setDifficulty, update, has: (kind) => !!modes[kind]() };
+  // the next mission: its card on the map, the briefing is read before the take-off
+  function brief(m) { menu('missions', { at: MISSIONS.indexOf(m) }); }
+
+  return { letter, brief, mission, other, again, menu, pause, resume, setDifficulty, update, has: (kind) => !!modes[kind]() };
 })();
