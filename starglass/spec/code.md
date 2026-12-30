@@ -37,7 +37,7 @@ Save.write(slot) · Save.read(slot) · Save.list()
 ```
 Battle action = `{ t:'move'|'strike'|'shoot'|'wait'|'defend'|'ability'|'spell'|'retreat'|'deploy'|'ready', to:{q,r}, target, from:{q,r}, id, mode }`. Refusals everywhere are `{ ok:false, why:'English text with {params}', params, go }`.
 
-Rendering: `MapView` (camera, input to tiles, draw), `Ground` (chunks), `Things` (objects by y), `FogView` (the picture of the fog; the name `Fog` is free for `sim/fog.js`); `BattleView.open(B, onDone, { undo })`; `Art.unit(ctx, id, { pose, t, size, facing, side })`; `Art.object(ctx, type, { size, t, owner, variant })`; `UI.open(screen, args)`, one window at a time.
+Rendering: `MapView` (camera, input to tiles, draw), `Ground` (chunks), `Things` (objects by y), `FogView` (the picture of the fog; the name `Fog` is free for `sim/fog.js`); `BattleView.open(B, onDone, { undo })`; `Art.unit(ctx, id, { pose, t, size, facing, side })`; `Art.object(ctx, type, { size, t, owner, variant, style, res, people, lit })`; `Art.hero(ctx, who, { size, t, side, facing, walk })`. `Art` is one shared object: declare it in every art file as `var Art = typeof Art === 'object' && Art ? Art : {};`, never with `const`. `UI.open(screen, args)`, one window at a time.
 
 ### The adventure as built (session 1c)
 - **Files:** `sim/army.js` (sums over stacks, `Army.unitOf(side, tier, up)`), `world.js`, `fog.js`, `path.js`, `heroes.js`, `fights.js` (map ↔ battle), `visits.js` (what a thing does), `castles.js`, `economy.js`, `sky.js`, `turn.js`, `regent.js`, `save.js`; data in `resources.js`, `buildings.js`, `heroes.js` (`HERO_ABILITIES`, `CLASSES`, `HEROES`, `CAPTAINS`, `SKILLS`), `artifacts.js`, `objectrules.js` (`OBJECT_RULES`, `OBJECT_ALIAS`, chests, start stocks and castles).
