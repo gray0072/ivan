@@ -65,6 +65,8 @@ Shieldwork, Sieges, Lenscraft (Light), Frostcraft, Gearcraft, Echocraft.
 - **Gears:** Wind Up (haste), Loosen Bolts (armour down), Spare Parts (rebuilds constructs), Tick (extra step), Overwind (attack up, defence down), Grapple (pull), Turret (a small ally for 3 rounds), Reset (an ability can be used again).
 - **Echo:** Whisper (spirit down), Double (a paper copy of a stack), Swap Places, Hush (the enemy hero casts nothing for a round), Sleep, Echo Step (jump on the map), Mirror Wound (returns damage), Recall (some of the fallen return after a win).
 
+Written so far (session 2a), numbers in `data/spells.js`: step 1 Kindle, Mend, Lens Ward, Guiding Lamp, Rime, Icicle, Wind Up, Loosen Bolts, Whisper, Mirror Wound; step 2 Beacon, Glacier Shield, Black Ice, Overwind, Grapple, Hush, Sleep.
+
 ## Artifacts
 
 12 slots: head, eyes, neck, cloak, body, main hand, off hand, belt, ring ×2, boots, satchel. About 36 pieces of our own in
@@ -88,6 +90,10 @@ A second map layer under the ice: dark, blue-violet, lit by what lives there. Sa
 place below and above: melt the root of a glacier below and the pass opens above; light a dead lamp below and the fog lifts
 above; break a dam below and a lake above drains, leaving a road. Every link is shown to the player as soon as one end of it
 has been seen. Way in: portals (blue rings) and the castle's Ice Well.
+
+## The river Slow (mission 2)
+
+Two banks, three bridges and one opinion: it freezes only in the eclipse. South of it the trade road with the villages Upper Sock and Lower Sock and three toll houses nobody remembers building; north of it three bowls of wild hills with the workings. Kettle Landing lies in the western bend, Paywater, where the Regent counts, in the eastern one. Striped ice posts tell when the river turns; Yrsa Vane, the river warden, joins whoever reads two of them for her. In the corner by Lower Sock hangs a bell that waits to be asked politely.
 
 ## Missions
 

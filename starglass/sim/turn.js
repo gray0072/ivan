@@ -17,6 +17,7 @@ const Turn = {
     this.things(M, D);
     Fog.load();
     this.people(M, carry);
+    Wayside.start(M);
     for (const c of G.castles) if (c.built.tavern) this.freshTavern(c);
     for (const h of G.heroes) Heroes.morning(h, true);
     Fog.touch();
@@ -41,7 +42,7 @@ const Turn = {
         return;
       }
       const o = { id, t, x, y, l };
-      for (const k of ['res', 'n', 'size', 'artifact', 'unit', 'spell', 'offers', 'text', 'army', 'owner', 'variant', 'give', 'keeper', 'people']) if (d[k] !== undefined) o[k] = deepCopy(d[k]);
+      for (const k of ['res', 'n', 'size', 'artifact', 'unit', 'spell', 'offers', 'text', 'army', 'owner', 'variant', 'give', 'keeper', 'people', 'hero', 'need', 'river']) if (d[k] !== undefined) o[k] = deepCopy(d[k]);
       if (d.guard) o.guard = d.guard.map((s) => { const [u, n] = Array.isArray(s) ? s : [s.u, s.n], f = Math.max(1, n * D.guards); return { u: this.creature(u), n: Math.round(f), f }; });
       if (t === 'pile' && !o.n) { const [a, b] = RES[o.res].pile; o.n = Math.round(lerp(a, b, roll) / (o.res === 'gold' ? 50 : 1)) * (o.res === 'gold' ? 50 : 1); }
       if (t === 'chest' && o.size === undefined) o.size = roll < 0.5 ? 0 : roll < 0.85 ? 1 : 2;
@@ -75,6 +76,7 @@ const Turn = {
   // ── the end of a day ──
   *endDaySteps() {
     if (G.over) return;
+    MapSpells.captains();
     yield* Regent.daySteps();
     if (G.over) return;
     this.morning();
@@ -83,6 +85,7 @@ const Turn = {
   endDay() { const it = this.endDaySteps(); while (!it.next().done); return G.over; },
   morning() {
     G.day++;
+    World.turn();
     const monday = (G.day - 1) % WEEK === 0;
     if (monday) {
       G.bless = {};
@@ -93,11 +96,13 @@ const Turn = {
         if (o.t === 'dwelling') o.pool = Math.min(UNITS[o.unit].growth * DWELLING_WEEKS, o.pool + UNITS[o.unit].growth);
       }
       Castles.freshTavern('you');
+      Wayside.week();
     }
     const got = Economy.daily('you');
     Economy.daily('regent');
     for (const c of G.castles) c.builtToday = false;
     for (const h of G.heroes) Heroes.morning(h);
+    Thaw.morning();
     Fog.touch();
     Orders.morning();
     if ((G.day - 1) % 3 === 0 && G.castles.some((c) => c.side === 'you' && c.built.tavern)) Regent.reveal(true);

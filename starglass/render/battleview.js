@@ -136,7 +136,7 @@ const BattleView = (() => {
     c.fillStyle = mine ? '#f4d9a2' : '#394056'; c.strokeStyle = mine ? '#6b4a1e' : '#c3585c'; c.lineWidth = 1.5;
     c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, 6 * k); c.fill(); c.stroke();
     c.fillStyle = mine ? '#33230d' : '#f3e9d6'; c.fillText(text, x, y + 0.5);
-    const f = s.fx, dots = [[f.mark, '#ffc76b'], [f.rime || f.static, '#9fdcff'], [f.windUp, '#e8a05c'], [f.burn, '#ff7a3c'], [f.whisper, '#c4a8f4'], [f.ward, '#fff0c0'], [f.blot, '#20223a'], [f.seal === V.B.round, '#c8474d'], [f.defend, '#9fd3a0'], [f.late, '#ffffff']].filter((d) => d[0]);
+    const f = s.fx, dots = [[f.mark, '#ffc76b'], [f.rime || f.static, '#9fdcff'], [f.windUp, '#e8a05c'], [f.burn, '#ff7a3c'], [f.whisper, '#c4a8f4'], [f.ward, '#fff0c0'], [f.blot, '#20223a'], [f.seal === V.B.round, '#c8474d'], [f.defend, '#9fd3a0'], [f.late, '#ffffff'], [f.glacierShield, '#5fa8d8'], [f.overwind, '#ff9a5c'], [f.loosenBolts, '#a58a78'], [f.mirrorWound, '#8f6fe0'], [f.sleep, '#4f4a9c']].filter((d) => d[0]);
     dots.forEach((d, i) => { c.fillStyle = d[1]; c.strokeStyle = 'rgba(19,26,43,0.9)'; c.lineWidth = 1; c.beginPath(); c.arc(x - w / 2 + 5 * k + i * 9 * k, y + h / 2 + 5 * k, 3.4 * k, 0, 7); c.fill(); c.stroke(); });
   }
   // the ground under the stacks: a soft glow where the active one can go, rings under targets
@@ -217,15 +217,24 @@ const BattleView = (() => {
   // something that flies from one stack to another: a spark for the lamps, a bead for the auditors, a stone from a turret
   function shot(from, to, col, ms = 260) { return tween(ms, (k) => { V.dart = k < 1 ? { x: lerp(from.x, to.x, k), y: lerp(from.y, to.y, k), up: Math.sin(k * Math.PI) * 0.5, col } : null; }); }
   function dart(c) { const d = V && V.dart; if (!d) return; const x = X(d.x), y = Y(d.y) - V.w * (0.75 + d.up); UnitBrush.use(c, -1); UnitBrush.glow(x, y, V.w * 0.42, d.col, 0.9); c.fillStyle = '#fff6dd'; c.beginPath(); c.arc(x, y, V.w * 0.06, 0, 7); c.fill(); }
-  function burst(a, col) { if (V.skip) return Promise.resolve(); let k = 0; const f = (c) => { UnitBrush.use(c, -1); UnitBrush.glow(X(a.x), Y(a.y) - V.w * 0.6, V.w * (0.5 + 1.1 * k), col, 0.85 * (1 - k)); }; V.fx.push(f); return tween(TIME.effect, (x) => { k = x; if (x >= 1 && V) V.fx.splice(V.fx.indexOf(f), 1); }); }
 
   // ── playing what happened ──
   const nameOf = (id) => tr(UNITS[Battle.byId(V.B, id).u].name);
   function say(text) { V.news.innerHTML = text; }
+  // a cast as render/spellfx.js paints it: from the side of the caster to the stack
+  function castFx(id, a, side) {
+    if (V.skip) return Promise.resolve();
+    let k = 0; const from = side === 'att' ? 0.4 : FIELD_W - 0.4;
+    const f = (c) => SpellFx.draw(c, id, k, { x: X(a.x), y: Y(a.y), w: V.w, sx: X(from), sy: Y(FIELD_H / 2) - V.w, side: side === 'att' ? 1 : -1 });
+    V.fx.push(f);
+    return tween(TIME.effect * (SpellFx.TIME[id] || 1.2), (x) => { k = x; if (x >= 1 && V) V.fx.splice(V.fx.indexOf(f), 1); });
+  }
   function where() { return tr('Round {n}', { n: V.B.round }) + ' · ' + tr(PHASE_NAME[V.B.phase] || 'Dusk'); }
   const EFFECT = {
     defend: ['Defends', '#a9e0aa'], static: ['−{n} speed', '#9fdcff'], rime: ['−{n} speed', '#9fdcff'], windUp: ['+{n} speed', '#ffc08a'], whisper: ['−{n} spirit', '#d0b8ff'], ward: ['Ward {n}', '#fff0c0'],
-    blot: ['−1 attack', '#c3c7dc'], seal: ['No answer', '#f0888c'], alight: ['Burns', '#ffb07a'], tithe: ['−{n} glow', '#c3c7dc'], forecast: ['Acts last', '#ffffff'], mend: ['+{n}', '#a9e0aa']
+    blot: ['−1 attack', '#c3c7dc'], seal: ['No answer', '#f0888c'], alight: ['Burns', '#ffb07a'], tithe: ['−{n} glow', '#c3c7dc'], forecast: ['Acts last', '#ffffff'], mend: ['+{n}', '#a9e0aa'],
+    glacierShield: ['−{n} % damage taken', '#9fdcff'], blackIce: ['Slides {n}', '#9fdcff'], loosenBolts: ['−{n} defence', '#ffc08a'], overwind: ['+{n} attack', '#ffb07a'], grapple: ['Pulled {n}', '#ffc08a'],
+    mirrorWound: ['Mirrors {n} %', '#d0b8ff'], hush: ['Hushed', '#d0b8ff'], sleep: ['Falls asleep', '#d0b8ff'], asleep: ['Sleeps through its turn', '#d0b8ff']
   };
   async function play(events) {
     const me = V;
@@ -271,9 +280,9 @@ const BattleView = (() => {
       }
       else if (e.e === 'siege') { say(esc(tr(e.part === 'gate' ? (e.left ? 'The beam hits the gate.' : 'The gate is broken!') : e.left ? 'The wall cracks.' : 'A part of the wall falls!'))); await shot({ x: 1, y: 4 }, { x: BATTLE.wallColumn + 0.5, y: e.part === 'gate' ? BATTLE.gateRow : BATTLE.wallParts[e.part][0] }, '#d9a566', 380); }
       else if (e.e === 'marked') float(t || a, tr('Marked'), '#ffd98f');
-      else if (e.e === 'cast') { say('<b>' + esc(tr(SPELLS[e.spell].name)) + '</b>: ' + esc(nameOf(e.target))); await burst(t, SCHOOLS[SPELLS[e.spell].school].colour); }
+      else if (e.e === 'cast') { say('<b>' + esc(tr(SPELLS[e.spell].name)) + '</b>: ' + esc(nameOf(e.target))); await castFx(e.spell, t, e.side); }
       else if (e.e === 'effect') {
-        if (e.what === 'kindle' || e.what === 'burn' || e.what === 'thorns') { hurt(a, e); await pose(a, 'hit', TIME.hit, 1); }
+        if (e.what === 'kindle' || e.what === 'burn' || e.what === 'thorns' || e.what === 'icicle' || e.what === 'mirrored') { hurt(a, e); await pose(a, 'hit', TIME.hit, 1); }
         else if (e.what === 'swing') float(a, tr(e.mode === 'strike' ? 'Swings to strike' : 'Swings to guard'), '#ffd98f');
         else if (EFFECT[e.what]) { if (e.woke) a.n += e.woke; float(a, tr(EFFECT[e.what][0], { n: e.n }), EFFECT[e.what][1]); }
       }
@@ -400,6 +409,7 @@ const BattleView = (() => {
       if (f.also) html += '<div>' + esc(tr('Behind it: {n}', { n: range(f.also.min, f.also.max) })) + '</div>';
       if (p.a.t === 'strike') html += f.answer ? '<div class="back">' + esc(tr('Answer: {n}', { n: range(f.answer.min, f.answer.max) }) + (f.answer.fallMax ? ', ' + tr('{n} will fall', { n: range(f.answer.fallMin, f.answer.fallMax) }) : '')) + '</div>' : '<div class="none">' + esc(tr('No answer')) + '</div>';
       if (f.thorns) html += '<div class="back">' + esc(tr('Thorns: {n}', { n: range(f.thorns.min, f.thorns.max) }) + (f.thorns.fallMax ? ', ' + tr('{n} will fall', { n: range(f.thorns.fallMin, f.thorns.fallMax) }) : '')) + '</div>';
+      if (f.mirror) html += '<div class="back">' + esc(tr('Mirror Wound: {n}', { n: range(f.mirror.min, f.mirror.max) }) + (f.mirror.fallMax ? ', ' + tr('{n} will fall', { n: range(f.mirror.fallMin, f.mirror.fallMax) }) : '')) + '</div>';
       if (f.mods.length) html += '<div class="mods">' + f.mods.map((m) => esc(tr(m[0])) + ' ' + (m[1] > 0 ? '+' : '−') + Math.abs(m[1]) + ' %').join(' · ') + '</div>';
     } else if (f.heal !== undefined) html += '<div class="hit">' + esc(tr('Mends {n}', { n: fmtNum(f.heal) })) + '</div><div>' + esc(f.wake ? tr('{n} will wake', { n: f.wake }) : '') + '</div>';
     else html += '<div>' + esc(spellText(p.a.id, p.s.side)) + '</div>';

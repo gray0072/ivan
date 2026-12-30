@@ -143,6 +143,7 @@ const Castles = {
   freshTavern(side) {
     if (side !== 'you') return;
     const out = G.tavern.out.map((h) => h.who), busy = new Set([...G.heroes.map((h) => h.who), ...out]);
+    for (const id in G.objects) if (G.objects[id].hero) busy.add(G.objects[id].hero);      // somebody of the story waits on the map, not here
     const pool = Object.keys(HEROES).filter((w) => !busy.has(w));
     G.tavern.offer = out.slice(0, TAVERN_OFFER);
     while (G.tavern.offer.length < TAVERN_OFFER && pool.length) G.tavern.offer.push(pool.splice(Rng.int(0, pool.length - 1), 1)[0]);

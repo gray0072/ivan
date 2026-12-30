@@ -133,3 +133,13 @@ const MUSIC_FADE = 1.6;            // s a piece takes to fade out
 const MUSIC_AHEAD = 1.2;           // s the notes are handed over in advance
 const MUSIC_TAIL = 4;              // s the last notes ring on before a rest
 const MUSIC_AWAY_MS = 240000;      // nobody has touched the game for so long: the music stops until the next touch
+
+// ── the river, the wayside and the map spells (session 2a) ──
+const PHASE_DAYS = 24;             // days a way over ground that hangs on the sky may plan ahead
+const POST_SIGHT = 7;              // tiles an ice post shows
+const VILLAGE = { folk: 6, gold: 350 };   // what a village gives once a week: creatures of the first home or gold
+const TOLL_GOLD = 500;             // the box of a toll house, once a week, for whoever comes first
+const LODGE_SPELLS = { yrsa: ['rime', 'icicle'] };   // what a hero who joins on the map knows already
+const BEACON_OIL = 8;              // oil a hero needs for Beacon; the spell takes all that is left of the day
+const LAMP_REACH = 3;              // Guiding Lamp may be set this many times its own circle away from the hero
+const FREEZE_MS = 2600;            // the river freezes or thaws on the screen

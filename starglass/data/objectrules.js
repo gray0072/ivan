@@ -22,6 +22,13 @@ const OBJECT_RULES = {
   mill:     { name: 'Old mill',      once: 'week', worth: 0 },
   keeper:   { name: 'Keeper',        away: true, worth: 0 }
 };
+// places of the villages and the river (session 2a, sim/wayside.js)
+Object.assign(OBJECT_RULES, {
+  post:     { name: 'Ice post',      once: 'game', worth: 900 },
+  lodge:    { name: 'House of the river warden', once: 'game', worth: 3000 },
+  village:  { name: 'Village',       once: 'week', worth: 600 },
+  toll:     { name: 'Toll house',    once: 'week', worth: 700 }
+});
 const OBJECT_ALIAS = { working: 'mine', watchtower: 'tower', guard: 'guards', signpost: 'sign' };
 
 const CAMP_GIFT = { gold: 350, yard: 3 };

@@ -3,7 +3,7 @@
 
 // Starglass — a picture of a mission's bare ground without a browser (render/paint.js): for a quick look after a change of the
 // strokes, the colours or the painter. Prints the time of the build and of a chunk.
-//   node starglass/tools/t.js starglass/tools/ground-png.js <out.png> [mission=m1] [x y w h in tiles] [layer]
+//   node starglass/tools/t.js starglass/tools/ground-png.js <out.png> [mission=m1] [x y w h in tiles] [layer] [phase]
 
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const load = require('./sim-load');
@@ -25,9 +25,10 @@ function painter() {
 module.exports = { png, painter };
 
 if (require.main === module) {
-  const [out, id = 'm1', x = 0, y = 0, w, h, l = 0] = process.argv.slice(2), c = painter();
+  const [out, id = 'm1', x = 0, y = 0, w, h, l = 0, phase] = process.argv.slice(2), c = painter();
   c.run(`var t0 = Date.now(), B = MapBuild.build('${id}'), t1 = Date.now(); Paint.init(); var t2 = Date.now();`);
   const W = +(w || c.run('B.w')) * 32, H = +(h || c.run('B.h')) * 32;
+  if (phase) c.run(`B = { ...B, layers: B.layers.map((L) => ({ ...L, fine: MapBuild.fineIn(L, '${phase}') })) }`);      // the ground of a day of that phase
   const px = c.run(`Paint.all(Paint.region(B, ${+l}, ${x * 32}, ${y * 32}, ${W}, ${H}))`);
   fs.writeFileSync(out, png(W, H, px));
   console.log(c.run(`'build ' + (t1 - t0) + ' ms, textures ' + (t2 - t1) + ' ms, picture ' + (Date.now() - t2) + ' ms'`) + ' = ' + (W * H / 65536).toFixed(1) + ' chunks');

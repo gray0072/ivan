@@ -5,7 +5,7 @@
 // thing appears or goes. Used by sim/path.js, sim/heroes.js, sim/regent.js, render/.
 
 const World = (() => {
-  let W = 0, H = 0, layers = [], things = [], dirty = true;
+  let W = 0, H = 0, layers = [], things = [], dirty = true, phased = false;
 
   // oil of a step on a tile from data/terrain.js (a list or a table in the order of the numbers of the build); 0 = blocked
   function tileCost(kinds, t, road, pass) {
@@ -20,11 +20,27 @@ const World = (() => {
     layers = b.layers.map((y) => {
       const cost = new Float32Array(W * H);
       for (let i = 0; i < cost.length; i++) cost[i] = tileCost(kinds, y.t[i], y.road && y.road[i], y.pass ? y.pass[i] : 1);
-      return { t: y.t, road: y.road, cost, occ: new Int32Array(W * H), zone: new Int32Array(W * H), daily: y.daily || null, day: 0 };
+      // ground that hangs on the sky (mission.phases): the costs and kinds of each such phase beside the everyday ones
+      const by = {};
+      for (const p in y.phases || {}) {
+        const q = y.phases[p], c = cost.slice();
+        for (let i = 0; i < c.length; i++) if (q.turned[i]) c[i] = tileCost(kinds, q.t[i], y.road && y.road[i], q.pass[i]) && (y.road[i] ? ROAD_OIL : q.oil || kinds[q.t[i]].cost);
+        by[p] = { t: q.t, cost: c };
+      }
+      return { t: y.t, road: y.road, cost, plain: { t: y.t, cost }, by, occ: new Int32Array(W * H), zone: new Int32Array(W * H), daily: y.daily || null, day: 0 };
     });
     World.build = b;
     dirty = true;
+    phased = b.layers.some((y) => y.phases);
+    turn();
     return b;
+  }
+  // the ground of today: called after a load and each morning. The picture reads build.phase and lets the river freeze in sight.
+  function turn() {
+    if (!phased) return;
+    const p = G && G.mission === World.build.id ? Sky.phase() : null;
+    World.build.phase = layers.some((y) => y.by[p]) ? p : null;
+    for (const y of layers) Object.assign(y, y.by[p] || y.plain);
   }
   const inside = (x, y, l = 0) => x >= 0 && y >= 0 && x < W && y < H && l >= 0 && l < layers.length;
   const kindOf = (t) => OBJECT_ALIAS[t] || t;
@@ -58,8 +74,11 @@ const World = (() => {
     if (y.daily && y.day !== G.day) { y.day = G.day; const c = y.daily.cost(G.day); for (const i of y.daily.tiles) y.cost[i] = c; }
     return y;
   }
+  // all tiles of a layer on a day, for ground that hangs on the phase of the sky (mission.phases)
+  function costsOn(day, l = 0) { const y = layers[l]; return phased ? (y.by[Sky.phase(day)] || y.plain).cost : layer(l).cost; }
   function costOn(x, y, l = 0, day = G.day) {
     if (!inside(x, y, l)) return 0;
+    if (phased) return costsOn(day, l)[y * W + x];
     const L = layer(l), i = y * W + x;
     if (!L.daily || day === G.day) return L.cost[i];
     L.set = L.set || new Set(L.daily.tiles);
@@ -67,7 +86,10 @@ const World = (() => {
   }
 
   return {
-    load, rule, kindOf, footprint, inside, build: null,
+    load, turn, rule, kindOf, footprint, inside, build: null,
+    // does the ground of this mission change with the sky; the costs of all tiles of a layer on a day (sim/phasepath.js, sim/thaw.js)
+    get phased() { return phased; },
+    costsOn,
     touch() { dirty = true; },
     layer,
     get w() { return W; }, get h() { return H; }, get depth() { return layers.length; },

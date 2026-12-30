@@ -164,6 +164,7 @@ const Heroes = {
     const foes = () => (h.side === 'you' ? G.heroes.filter((o) => o.side !== h.side && Fog.inSight(h.side, o.x, o.y, o.l)).map((o) => o.id) : []);
     const before = foes(), cost = this.ground(h);
     for (const s of steps) {
+      if (s.wait) { out.end = 'oil'; out.wait = true; break; }      // the way waits here for tomorrow's sky (sim/phasepath.js)
       const dx = Math.abs(s.x - h.x), dy = Math.abs(s.y - h.y), c0 = World.cost(s.x, s.y, h.l);
       if (Math.max(dx, dy) !== 1 || !c0 || (World.layer(h.l).occ[s.y * World.w + s.x] < 0)) { out.end = 'blocked'; break; }
       const c = cost(c0) * (dx && dy ? DIAGONAL : 1);

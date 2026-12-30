@@ -82,14 +82,7 @@ const BattleAI = (() => {
       const p = Battle.spellPower(B, s.side, id), cost = Battle.glowCost(B, s.side, id);
       for (const t of SPELLS[id].on === 'enemy' ? foes : mine) {
         if (!Battle.canCast(B, s.side, id, t).ok) continue;
-        const T = stackWorth(t), near = Math.min(...Battle.alive(B, Battle.other(t.side)).map((e) => Battle.gap(t, e)));
-        let v = 0;
-        if (id === 'kindle') v = taken(t, p * (Battle.has(t, 'glint') && !t.fx.glinted ? 0.5 : 1));
-        else if (id === 'mend') v = Math.min(p, t.n0 * Battle.maxHp(t) - Battle.totalHp(t)) / Battle.maxHp(t) * worth(t);
-        else if (id === 'lensWard') v = t.fx.ward ? 0 : Math.min(p, Battle.totalHp(t)) / Battle.maxHp(t) * worth(t) * (near <= 6 ? 0.7 : 0.3);
-        else if (id === 'rime') v = t.fx.rime || t.shots || near < 2 ? 0 : T * 0.02 * Math.min(p, Battle.speed(B, t) - 1);
-        else if (id === 'windUp') v = t !== s || t.fx.windUp || t.shots || near < 2 ? 0 : T * 0.02 * p;
-        else if (id === 'whisper') v = t.fx.whisper ? 0 : T * 0.045 * p;
+        let v = SpellRules[id].worth(B, s.side, t, p, s);                 // the rules of a spell know it (sim/spells/)
         v /= cost;
         if (v > most) { most = v; best = { t: 'spell', id, target: t.id }; }
       }
@@ -151,6 +144,7 @@ const BattleAI = (() => {
           if (left > 0) cost = taken(s, mid(Battle.range(B, t, s, 'answer', 0, left)));
         }
         if (Battle.has(t, 'thorns')) cost += taken(s, dealt * ABILITIES.thorns.n);
+        if (t.fx.mirrorWound) cost += taken(s, Math.min(dealt, Battle.totalHp(t)) * t.fx.mirrorWound.n / 100);
         const end = Battle.has(s, 'stepBack') && R.d[h] > 0 && !(t.shots > 0) ? s.h : h, risk = Math.max(0, T[end] - stay) * (U.shots ? 1 : W.threat);
         const beside = shooters.some((x) => Battle.gap(t, x) === 1) ? v * 0.25 : 0, silence = t.shots > 0 && !Battle.crowded(B, t) && end === h ? taken(foesFriend(s, mine), mid(Battle.range(B, t, foesFriend(s, mine), 'shoot'))) * W.block : 0;
         const p = Battle.prismTarget(B, s, h, t), prism = p ? taken(p, mid(Battle.range(B, s, p, 'strike', R.d[h]))) : 0;
@@ -181,5 +175,5 @@ const BattleAI = (() => {
   // the friend a silenced shooter would most likely have hit
   function foesFriend(s, mine) { return mine.reduce((b, x) => (stackWorth(x) > stackWorth(b) ? x : b), s); }
 
-  return { choose };
+  return { choose, taken, stackWorth, worth, mid };
 })();

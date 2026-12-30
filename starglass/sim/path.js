@@ -158,6 +158,7 @@ const Path = (() => {
   function trail(goal) { const t = []; for (let i = goal; from[i] >= 0; i = from[i]) t.push(i); return t.reverse(); }
 
   return {
+    watched,                                               // also for sim/phasepath.js
     find(hero, x, y) {
       if (!World.inside(x, y, hero.l) || (x === hero.x && y === hero.y)) return null;
       const W = World.w, goal = y * W + x;

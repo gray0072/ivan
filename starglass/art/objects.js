@@ -158,7 +158,7 @@ const ObjectArt = (() => {
     c.save();
     const k = (o.size || 32) / 32; if (k !== 1) c.scale(k, k);
     start(hashString(type + (o.res || o.people || o.style || '')) % 9973 + (o.variant || 0) * 37);
-    (KIND[type] || KIND.sign)(c, o);
+    (KIND[type] || (typeof WaysideArt === 'object' && WaysideArt[type]) || KIND.sign)(c, o);     // art/wayside.js: villages and the river
     c.restore();
   }
   return { draw, RES };

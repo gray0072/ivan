@@ -6,11 +6,13 @@
 //
 // Strokes: { k:'blob', t, at:[x,y], r:[rx,ry], rough } · { k:'line', t, pts, w, rough } · { k:'river', t:'ice'|'water', pts, w } ·
 //   { k:'road', pts, w } · { k:'tone', t:'grey', at, r }; `l: 1` paints the Underside; `under: true` only the soft ground under a
-//   thicket, a mountain or water (what is left there when a road or a thing clears it).
+//   thicket, a mountain or water (what is left there when a road or a thing clears it). `is: 'river'` gives a stroke a name for `phases`.
+// Ground that hangs on the sky: mission.phases = { eclipse: { of: 'river', from: 'water', to: 'ice', oil: 1 } }: on days of that phase the
+//   cells of the strokes with that name change their kind (oil: what a step there costs then). One rule a phase.
 // Result: { id, w, h, layers: [{ t, road, pass, h, fine: { w, h, mat, dist, tone }, roads, rivers, bridges }], strokes }
 //   t terrain number of a tile · road, pass 0/1 (pass: the ground only, without the footprints of things) · h height (tiles)
 //   fine.mat terrain number of a cell · fine.dist distance into a mountain (tiles) · fine.tone 0…255 soot
-//   roads, rivers [{ w, pts: [x, y, halfWidth, …] }] in tiles · bridges [{ x0, y0, x1, y1, w }]
+//   phases { eclipse: { t, pass, mat, oil, turned: 1 for each tile that is another kind } } · roads, rivers [{ w, pts: [x, y, halfWidth, …] }] in tiles · bridges [{ x0, y0, x1, y1, w }]
 const MapBuild = (() => {
   const FINE = 4, BLOCKS = TERRAIN_BLOCKS, imul = Math.imul, { floor, min, max, sqrt, ceil, hypot, abs } = Math;   // locals: globals are slow in a vm context
   const rnd = (x, y, s) => { let h = (imul(x, 374761393) + imul(y, 668265263) + imul(s, 2147483647)) | 0; h = imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -65,6 +67,7 @@ const MapBuild = (() => {
   }
 
   function set(L, id, t, under) {
+    if (!under) L.tag[id] = L.mark;
     if (BLOCKS[t]) L.mat[id] = t;
     else { L.soft[id] = t; if (!under || !BLOCKS[L.mat[id]]) L.mat[id] = t; }
   }
@@ -148,8 +151,17 @@ const MapBuild = (() => {
     }
   }
 
+  // the same ground on a day of a phase: the named cells in their other kind; everything else, the roads and the edges stay as they are
+  function inPhase(L, w, h, rule, mark) {
+    const from = TERRAIN_IDS.indexOf(rule.from), to = TERRAIN_IDS.indexOf(rule.to), V = { fw: L.fw, mat: L.mat.slice(), t: new Uint8Array(w * h), pass: new Uint8Array(w * h) }, turned = new Uint8Array(w * h);
+    for (let i = 0; i < V.mat.length; i++) if (L.tag[i] === mark && V.mat[i] === from) V.mat[i] = to;
+    vote(V, w, h);
+    for (let i = 0; i < turned.length; i++) { if (L.road[i]) V.pass[i] = 1; turned[i] = V.t[i] !== L.t[i] ? 1 : 0; }
+    return { t: V.t, pass: V.pass, mat: V.mat, oil: rule.oil || 0, turned };
+  }
+
   // pockets of walkable ground nobody can reach become what surrounds them; the pockets with a thing in them stay (a check finds them)
-  function closePockets(L, w, h, keep) {
+  function closePockets(L, w, h, keep, names) {
     const comp = new Int32Array(w * h), sizes = [0], queue = new Int32Array(w * h);
     let n = 0;
     for (let s = 0; s < w * h; s++) {
@@ -177,7 +189,7 @@ const MapBuild = (() => {
       }
       const t = +(Object.keys(count).sort((a, b) => count[b] - count[a])[0] || T_MOUNTAIN);
       L.t[s] = t; L.pass[s] = 0;
-      for (let j = 0; j < FINE; j++) for (let i = 0; i < FINE; i++) { const id = (y * FINE + j) * L.fw + x * FINE + i; if (!BLOCKS[L.mat[id]]) L.mat[id] = t; }
+      for (let j = 0; j < FINE; j++) for (let i = 0; i < FINE; i++) { const id = (y * FINE + j) * L.fw + x * FINE + i; if (!BLOCKS[L.mat[id]]) { L.mat[id] = t; if (t === T_WATER && names.length) L.tag[id] = 1; } }
     }
   }
 
@@ -198,24 +210,28 @@ const MapBuild = (() => {
   function build(mission) {
     const m = typeof mission === 'string' ? MISSIONS[mission] : mission, w = m.w, h = m.h, layers = [], seed = m.seed || 1;
     const count = m.layers || 1 + max(0, ...m.strokes.map((s) => s.l || 0));
+    const phases = Object.entries(m.phases || {}), names = [...new Set(phases.map(([, r]) => r.of))];
     const things = [...(m.things || []), ...(m.start ? [{ t: 'sign', x: m.start.x, y: m.start.y, l: m.start.l }] : [])];
     for (let l = 0; l < count; l++) {
       const fw = w * FINE, fh = h * FINE, n = fw * fh;
       const base = TERRAIN_IDS.indexOf((l ? m.baseBelow : m.base) || 'snow');
-      const L = { fw, fh, mat: new Uint8Array(n).fill(base), soft: new Uint8Array(n).fill(base), dist: new Float32Array(n), tone: new Uint8Array(n),
+      const L = { fw, fh, mat: new Uint8Array(n).fill(base), soft: new Uint8Array(n).fill(base), dist: new Float32Array(n), tone: new Uint8Array(n), tag: new Uint8Array(n), mark: 0,
         t: new Uint8Array(w * h), road: new Uint8Array(w * h), pass: new Uint8Array(w * h), h: new Float32Array(w * h), roads: [], rivers: [], bridges: [] };
-      m.strokes.forEach((s, i) => { if ((s.l || 0) === l) paint(L, s, seed + i * 31); });
+      m.strokes.forEach((s, i) => { if ((s.l || 0) === l) { L.mark = names.indexOf(s.is) + 1; paint(L, s, seed + i * 31); } });
       for (const r of L.roads) nearCurve(L, r.pts, { k: 0, add: 1.05 }, (id) => clear(L, id, false));
       for (const o of things) if ((o.l || 0) === l) clearThing(L, o.x, o.y, OBJECTS[o.t].block, OBJECTS[o.t].clear);
       vote(L, w, h);
       roadTiles(L, w, h);
-      closePockets(L, w, h, things.filter((o) => (o.l || 0) === l).map((o) => [o.x, o.y]));
+      closePockets(L, w, h, things.filter((o) => (o.l || 0) === l).map((o) => [o.x, o.y]), names);
       distances(L);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) L.h[y * w + x] = L.dist[(y * FINE + 2) * fw + x * FINE + 2];
-      layers.push({ t: L.t, road: L.road, pass: L.pass, h: L.h, fine: { w: fw, h: fh, mat: L.mat, dist: L.dist, tone: L.tone }, roads: L.roads, rivers: L.rivers, bridges: L.bridges });
+      layers.push({ t: L.t, road: L.road, pass: L.pass, h: L.h, fine: { w: fw, h: fh, mat: L.mat, dist: L.dist, tone: L.tone }, roads: L.roads, rivers: L.rivers, bridges: L.bridges,
+        ...(phases.length ? { phases: Object.fromEntries(phases.map(([p, r]) => [p, inPhase(L, w, h, r, names.indexOf(r.of) + 1)])) } : null) });
     }
-    return { id: m.id, w, h, seed, layers, strokes: m.strokes };
+    return { id: m.id, w, h, seed, layers, strokes: m.strokes, phase: null };
   }
+  // the fine ground of a layer as it is in a phase (render/ground.js, the checks)
+  const fineIn = (L, phase) => (L.phases && L.phases[phase] ? { ...L.fine, mat: L.phases[phase].mat } : L.fine);
 
-  return { build, FINE, fbm, vnoise };
+  return { build, fineIn, FINE, fbm, vnoise };
 })();

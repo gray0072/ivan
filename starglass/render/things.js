@@ -48,7 +48,7 @@ const Things = (() => {
   // … and amber on snow: a picture to multiply with
   let warmC = null;
   function warmPic() { if (!warmC) { warmC = document.createElement('canvas'); warmC.width = warmC.height = 128; const g = warmC.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,196,122,.72)'); r.addColorStop(0.35, 'rgba(255,200,140,.42)'); r.addColorStop(0.7, 'rgba(255,206,170,.14)'); r.addColorStop(1, 'rgba(255,220,200,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); } return warmC; }
-  const LIGHT = { castle: 8.6, working: 3.6, mine: 3.6, dwelling: 3.8, tower: 3.4, mill: 3.6, workshop: 3, well: 2.7, camp: 3.2, chest: 1.5 };
+  const LIGHT = { castle: 8.6, working: 3.6, mine: 3.6, dwelling: 3.8, tower: 3.4, mill: 3.6, workshop: 3, well: 2.7, camp: 3.2, chest: 1.5, post: 1.7, lodge: 3.6, village: 4.8, toll: 3.2 };
 
   // ctx in ground px; box: the visible part
   function draw(ctx, list, box, t) {

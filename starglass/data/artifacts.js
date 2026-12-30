@@ -1,6 +1,6 @@
 'use strict';
 
-// Starglass — the artifacts, first 15 (sim/heroes.js, ui/hero.js). `slot` is a kind of GEAR_SLOTS (a ring fits both ring
+// Starglass — the artifacts (sim/heroes.js, ui/hero.js). `slot` is a kind of GEAR_SLOTS (a ring fits both ring
 // slots). Bonuses: the four abilities, sight, oil, carry (oil kept overnight), gold a day, xp %, spirit (battle),
 // ground (no step costs more than this).
 
@@ -24,3 +24,12 @@ const ARTIFACTS = {
   pointer:   { name: 'The Lecturer\'s Pointer',  slot: 'main',    rank: 'rare',  bonus: { drill: 2, focus: 1 }, text: 'Points at the enemy. The enemy feels examined.' },
   almanac:   { name: 'An Almanac without an End', slot: 'satchel', rank: 'rare', bonus: { xp: 20 },             text: 'The last pages are blank. That is the good news.' }
 };
+// six of the river (session 2a)
+Object.assign(ARTIFACTS, {
+  ferryskates: { name: 'The Ferryman\'s Skates', slot: 'boots',   rank: 'rare',  bonus: { oil: 4 },             text: 'He works in the summer and leaves in the winter.' },
+  tollpurse:   { name: 'Purse of the Third Toll', slot: 'belt',    rank: 'fine',  bonus: { gold: 200 },          text: 'Nobody remembers what the third toll was for.' },
+  ferrylamp:   { name: 'Lamp of the Night Ferry', slot: 'off',     rank: 'plain', bonus: { sight: 1, carry: 2 }, text: 'Still waiting for the last passenger.' },
+  icegauge:    { name: 'The Honest Ice Gauge',    slot: 'main',    rank: 'rare',  bonus: { focus: 2, breath: 1 }, text: 'It has only two marks: yes, and swim.' },
+  longscarf:   { name: 'Scarf Three Winters Long', slot: 'neck',   rank: 'fine',  bonus: { cover: 1, carry: 3 }, text: 'Knitted without looking up.' },
+  sailcloak:   { name: 'Cloak of Sewn Sails',     slot: 'cloak',   rank: 'fine',  bonus: { cover: 1, oil: 2 },   text: 'Leans a little to the east on windy days.' }
+});

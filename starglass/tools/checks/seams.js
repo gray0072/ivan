@@ -6,8 +6,9 @@
 const { painter } = require('../ground-png');
 module.exports = { name: 'seams', run() {
   const c = painter(); let pairs = 0, worst = 0;
-  for (const id of c.run('Object.keys(MISSIONS)')) {
-    c.run(`var B = MapBuild.build('${id}')`);
+  // … and once more for each phase that changes the ground (a frozen river)
+  for (const [id, ph] of c.run('Object.keys(MISSIONS).flatMap((id) => ["", ...Object.keys(MISSIONS[id].phases || {})].map((ph) => [id, ph]))')) {
+    c.run(`var B = MapBuild.build('${id}'); if ('${ph}') B = { ...B, layers: B.layers.map((L) => ({ ...L, fine: MapBuild.fineIn(L, '${ph}') })) }`);
     const nx = Math.min(6, c.run('B.w') / 8), ny = Math.min(6, c.run('B.h') / 8);
     // strips along the borders: the last px of one chunk, the first of the next, each painted as its own chunk would
     const chunk = (x, y) => c.run(`Paint.all(Paint.region(B, 0, ${x * 256 - 2}, ${y * 256 - 2}, 260, 260))`), kept = {};
@@ -19,7 +20,7 @@ module.exports = { name: 'seams', run() {
         const b = get(x + dx, y + dy); let sum = 0, far = 0;
         for (let i = 0; i < 260; i++) for (let k = 0; k < 4; k++) { const p = dx ? i * 260 + 256 + k : (256 + k) * 260 + i, q = dx ? i * 260 + k : k * 260 + i, d = Math.abs(a[p * 4] - b[q * 4]) + Math.abs(a[p * 4 + 2] - b[q * 4 + 2]); sum += d; if (d > 60) far++; }
         const mean = sum / 1040; pairs++; worst = Math.max(worst, mean);
-        if (mean > 2 || far > 40) throw new Error(id + ': chunks ' + x + ', ' + y + ' and ' + (x + dx) + ', ' + (y + dy) + ' do not meet (mean step ' + mean.toFixed(1) + ', ' + far + ' px far off)');
+        if (mean > 2 || far > 40) throw new Error(id + ' ' + ph + ': chunks ' + x + ', ' + y + ' and ' + (x + dx) + ', ' + (y + dy) + ' do not meet (mean step ' + mean.toFixed(1) + ', ' + far + ' px far off)');
       }
     }
   }
