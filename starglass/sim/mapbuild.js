@@ -222,7 +222,7 @@ const MapBuild = (() => {
         t: new Uint8Array(w * h), road: new Uint8Array(w * h), pass: new Uint8Array(w * h), h: new Float32Array(w * h), roads: [], rivers: [], bridges: [] };
       m.strokes.forEach((s, i) => { if ((s.l || 0) === l) { L.mark = names.indexOf(s.is) + 1; paint(L, s, seed + i * 31); } });
       for (const r of L.roads) nearCurve(L, r.pts, { k: 0, add: 1.05 }, (id) => clear(L, id, false));
-      for (const o of things) if ((o.l || 0) === l) clearThing(L, o.x, o.y, OBJECTS[o.t].block, OBJECTS[o.t].clear);
+      for (const o of things) if ((o.l || 0) === l && !o.sea) clearThing(L, o.x, o.y, OBJECTS[o.t].block, OBJECTS[o.t].clear);
       vote(L, w, h);
       roadTiles(L, w, h);
       closePockets(L, w, h, things.filter((o) => (o.l || 0) === l).map((o) => [o.x, o.y]), names);

@@ -15,7 +15,7 @@ const root = path.resolve(__dirname, '../..');
 // what may read the same as in English
 const SAME = { ru: ['Starglass', 'Esc', 'E', 'H, C', 'L'], sv: null };      // sv: many short words are the same, SAME_SV says how long at most
 const SAME_SV = 12;
-const WAITS = { 'sim/wayside.js': 'm2', 'sim/thaw.js': 'm2', 'sim/siege.js': 'm5', 'data/siege.js': 'm5', 'data/artifacts-m5.js': 'm5' };       // files whose texts a player meets from this mission on
+const WAITS = { 'sim/wayside.js': 'm2', 'sim/thaw.js': 'm2', 'sim/siege.js': 'm5', 'data/siege.js': 'm5', 'data/artifacts-m5.js': 'm5', 'sim/sea.js': 'm6', 'data/sea.js': 'm6', 'data/artifacts-m6.js': 'm6' };       // files whose texts a player meets from this mission on
 const LATIN_RU = /^(Starglass|Esc|E|H, C|L)$/;
 
 // the first argument of every tr( and trIn( in a file: its string literals, but not those something is compared with
@@ -82,7 +82,7 @@ module.exports = { name: 'lang', run() {
       for (const m of src.matchAll(new RegExp('\\btext: [^\',]*\\? ' + str + ' : ' + str, 'g'))) { add(un(m[1]), at); add(un(m[2]), at); }
       for (const m of src.matchAll(new RegExp('\\bchange\\(o, \'\\w+\', ' + str, 'g'))) add(un(m[1]), at);      // the groves
       // the answers a place offers: { id, name: '…' } and put(id, '…')
-      if (/treaty|quests|wayside|visits/.test(f)) for (const m of src.matchAll(new RegExp('(?:\\bname: |\\bput\\(\'\\w+\', )' + str, 'g'))) add(un(m[1]), at);
+      if (/treaty|quests|wayside|visits|^sea\.js/.test(f)) for (const m of src.matchAll(new RegExp('(?:\\bname: |\\bput\\(\'\\w+\', )' + str, 'g'))) add(un(m[1]), at);
       // and every sentence chosen by a condition there
       if (/treaty|quests|wayside|visits|thaw|gates|links/.test(f)) for (const m of src.matchAll(new RegExp('[?:] ' + str, 'g'))) if (/^[A-Z+].*[a-z] /.test(m[1])) add(un(m[1]), at);
       // a siege says much through variables: everything there that reads like a sentence
@@ -101,7 +101,7 @@ module.exports = { name: 'lang', run() {
   for (const f of files('data')) {
     if (/\/(lang-\w+|icons|terrain|objects)\.js$/.test(f)) continue;      // the kinds of ground, the pictures of things and the schools of spells are never named on a screen
     const src = fs.readFileSync(path.join(root, f), 'utf8').replace(/^\s*\/\/.*$/gm, ''), mission = /maps\/(\w+)\.js$/.exec(f), now = html.includes('"' + f) && (!mission || released.has(mission[1]));
-    for (const m of src.matchAll(/\b(?:name|text|say|says|brief|ask|title|hint|deed|done|after|gives):\s*('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")/g)) { const s = vm.runInNewContext(m[1]); if (/^[a-z]\w*$/.test(s) || silent.has(s) || later.has(s)) continue; if (now) add(s, f); else if (!need.has(s)) later.set(s, f); }
+    for (const m of src.matchAll(/\b(?:name|text|say|says|brief|ask|title|hint|deed|done|after|late|gives):\s*('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")/g)) { const s = vm.runInNewContext(m[1]); if (/^[a-z]\w*$/.test(s) || silent.has(s) || later.has(s)) continue; if (now) add(s, f); else if (!need.has(s)) later.set(s, f); }
   }
 
   const T = ctx.run('({ ru: TEXT_RU, sv: TEXT_SV })'), bad = [], params = (s) => [...new Set(s.match(/\{\w+\}/g) || [])].sort().join(' ');

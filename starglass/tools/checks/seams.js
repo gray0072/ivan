@@ -7,7 +7,7 @@ const { painter } = require('../ground-png');
 module.exports = { name: 'seams', run() {
   const c = painter(); let pairs = 0, worst = 0;
   // … and once more for each phase that changes the ground (a frozen river)
-  for (const [id, ph, l] of c.run('Object.keys(MISSIONS).flatMap((id) => { const M = MISSIONS[id], two = M.layers > 1; return ["", ...Object.keys(M.phases || {})].map((ph) => [id, ph, 0]).concat(two ? [[id, "", 1], [id, "links", 0]] : []); })')) {
+  for (const [id, ph, l] of c.run('Object.keys(MISSIONS).flatMap((id) => { const M = MISSIONS[id], two = M.layers > 1; return ["", ...Object.keys(M.phases || {})].map((ph) => [id, ph, 0]).concat(two ? [[id, "", 1]] : [], M.links && M.links.length ? [[id, "links", 0]] : []); })')) {
     c.run(`var B = MapBuild.build('${id}'); if ('${ph}' === 'links') for (const k of MISSIONS['${id}'].links) MapBuild.change(B, k.turn || [], k.id); else if ('${ph}') B = { ...B, layers: B.layers.map((L) => ({ ...L, fine: MapBuild.fineIn(L, '${ph}') })) }`);
     const two = c.run('B.layers.length') > 1, from = two ? 3 : 0, nx = Math.min(two ? 4 : 6, c.run('B.w') / 8), ny = Math.min(two ? 4 : 6, c.run('B.h') / 8);      // of two layers the middle, where the links are
     // strips along the borders: the last px of one chunk, the first of the next, each painted as its own chunk would

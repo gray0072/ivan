@@ -176,9 +176,9 @@ const Heroes = {
       }
       const through = steps[i + 1] && steps[i + 1].l !== undefined && steps[i + 1].l !== h.l;
       if (s.wait) { out.end = 'oil'; out.wait = true; break; }      // the way waits here for tomorrow's sky (sim/phasepath.js)
-      const dx = Math.abs(s.x - h.x), dy = Math.abs(s.y - h.y), c0 = World.cost(s.x, s.y, h.l);
-      if (Math.max(dx, dy) !== 1 || !c0 || (World.layer(h.l).occ[s.y * World.w + s.x] < 0)) { out.end = 'blocked'; break; }
-      const c = cost(c0) * (dx && dy ? DIAGONAL : 1);
+      const dx = Math.abs(s.x - h.x), dy = Math.abs(s.y - h.y), c0 = World.cost(s.x, s.y, h.l), sea = Sea.step(h, s.x, s.y);      // sea: the oil of a step on, onto or off the water (sim/sea.js), 0 = on land
+      if (Math.max(dx, dy) !== 1 || !(c0 || sea) || (World.layer(h.l).occ[s.y * World.w + s.x] < 0)) { out.end = 'blocked'; break; }
+      const c = sea || cost(c0) * (dx && dy ? DIAGONAL : 1);
       if (h.oil + 1e-9 < c) { out.end = 'oil'; break; }
       const other = World.heroAt(s.x, s.y, h.l), thing = World.objectAt(s.x, s.y, h.l);
       if (other && other.side === h.side) { out.end = 'meet'; out.hero = other.id; break; }

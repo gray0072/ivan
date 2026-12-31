@@ -109,9 +109,11 @@ const Regent = {
     return G.heroes.some((o) => o.side === 'you' && Fog.inSight('regent', o.x, o.y, o.l) && o.l === h.l && Math.max(Math.abs(o.x - h.x), Math.abs(o.y - h.y)) <= 9 && Heroes.power(o) > Heroes.power(h) * REGENT_FEAR);
   },
   // before his first attack day the land round the player's castles is left alone
-  tooEarly(o) { return G.day < DIFFICULTY[G.difficulty].firstAttackDay && G.castles.some((c) => c.side === 'you' && c.l === (o.l || 0) && Math.max(Math.abs(o.x - c.x), Math.abs(o.y - c.y)) <= REGENT_DISTANCE); },
+  // the first day he goes for the player's castles and heroes: the difficulty's, or the mission's own (regent.war), where nothing stands between them
+  warDay() { return ((MISSIONS[G.mission].regent || {}).war || {})[G.difficulty] || DIFFICULTY[G.difficulty].firstAttackDay; },
+  tooEarly(o) { return G.day < this.warDay() && G.castles.some((c) => c.side === 'you' && c.l === (o.l || 0) && Math.max(Math.abs(o.x - c.x), Math.abs(o.y - c.y)) <= REGENT_DISTANCE); },
   // the part of the troops that stays in a castle when a captain leaves: more before his war begins
-  homePart() { return G.day >= DIFFICULTY[G.difficulty].firstAttackDay ? REGENT_HOME.war : REGENT_HOME.peace; },
+  homePart() { return G.day >= this.warDay() ? REGENT_HOME.war : REGENT_HOME.peace; },
   // … a part of all his troops, not of what the last captain left: else each captain who comes by thins the garrison again
   keep(c) {
     let all = Army.power(c.garrison);
@@ -127,7 +129,7 @@ const Regent = {
     return p;
   },
   choose(h) {
-    const reach = Path.flood(h), skip = h.skip || {}, war = G.day >= DIFFICULTY[G.difficulty].firstAttackDay, mine = Heroes.power(h), all = [];
+    const reach = Path.flood(h), skip = h.skip || {}, war = G.day >= this.warDay(), mine = Heroes.power(h), all = [];
     const near = (o) => { let v = reach(o.x, o.y); if (v === Infinity) for (let d = 0; d < 9; d++) v = Math.min(v, reach(o.x + d % 3 - 1, o.y + Math.floor(d / 3) - 1)); return v; };
     const put = (kind, target, value, oil) => { if (oil < Infinity && !(skip[this.key(target)] > G.day)) all.push({ kind, target, oil, score: value / (2 + Path.daysFor(h, oil)) }); };
     const fear = this.fear(h);
@@ -305,7 +307,7 @@ const Regent = {
       yield { t: 'captain', hero: h.id, kind: p.kind, end: r.end, moved: r.moved, seen: Fog.inSight('you', h.x, h.y, h.l) };
       if (r.end === 'fight') {
         const F = r.fight, foe = F.kind === 'castle' ? World.castle(F.target) : F.kind === 'hero' ? World.hero(F.target) : G.objects[F.target];
-        const war = G.day >= DIFFICULTY[G.difficulty].firstAttackDay || F.kind === 'guards';
+        const war = G.day >= this.warDay() || F.kind === 'guards';
         if (!war || this.odds(h, foe) < (F.kind === 'guards' ? REGENT_EDGE.guard : F.kind === 'castle' ? REGENT_EDGE.castle : REGENT_EDGE.hero) * 0.85) { this.skip(h, p); continue; }
         const byHand = F.def.side === 'you' ? yield { t: 'fight', fight: F } : null;
         const done = byHand ? Fights.finish(F, byHand) : Fights.run(F);

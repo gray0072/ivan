@@ -7,12 +7,13 @@
 // Used by render/mapview.js (draw, mini) and the screens; hears the events of sim/gates.js and sim/links.js.
 const Layers = (() => {
   let sprite = {}, job = 0, going = 0, cut = false;
-  const on = () => typeof G !== 'undefined' && !!G && World.depth > 1 && MapView.on, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  // live: there is a map on the screen; a link may also change a map of one layer (session 6a)
+  const live = () => typeof G !== 'undefined' && !!G && MapView.on, on = () => live() && World.depth > 1, wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   function fog(l) { const a = new Uint8Array(World.w * World.h); for (let y = 0, i = 0; y < World.h; y++) for (let x = 0; x < World.w; x++) a[i++] = Fog.at('you', x, y, l); return a; }
   // changes: how many of the changes of the ground are shown already (Ground.open): the next draw passes on to the newest
   function show(l, x, y, changes) {
-    if (!on()) return;
+    if (!live()) return;
     if (l !== MapView.l || changes !== undefined) MapView.update({ l, seen: fog(l), changes });
     if (x !== undefined) MapView.centre(x, y);
     dispatchEvent(new Event('layer'));
@@ -24,19 +25,19 @@ const Layers = (() => {
   async function until(f, ms) { const t0 = performance.now(); while (!f() && performance.now() - t0 < ms && MapView.on) await wait(60); }
   // a link has done its work: there, the change, back to the hero unless the player has taken the view elsewhere
   async function change(e) {
-    if (!on()) return;
+    if (!live() || (World.depth < 2 && e.x === undefined)) return;
     const mine = ++job, back = { l: MapView.l, x: MapView.cam.x / TILE - 0.5, y: MapView.cam.y / TILE - 0.5 }, n = World.build.log.length, grown = n && (World.build.log[n - 1].of === e.id);
     cut = false;
     // first the words of the deed are read (ui/play.js opens them), then the view goes
     await until(() => !MapView.walking, 4000); await wait(500); await until(() => typeof UI === 'undefined' || !UI.busy, 600000); cut = false;
     if (mine !== job) return;
-    if (!on()) { job = 0; return; }
+    if (!live()) { job = 0; return; }
     show(e.l, e.x, e.y, grown ? n - 1 : undefined);
     // both pictures of the place are painted first, quicker than usual: nothing moves meanwhile
     MapView.draw(performance.now());
     const t0 = performance.now(); while (!Ground.ready && !Ground.fading && performance.now() - t0 < 12000 && MapView.on) { Ground.work(24); await wait(0); }
     await until(() => Ground.changes === n && !Ground.fading, LINK_MS + 1500); await wait(1500);
-    if (mine === job && !cut && on()) show(back.l, back.x, back.y);
+    if (mine === job && !cut && live()) show(back.l, back.x, back.y);
     if (mine === job) { job = 0; dispatchEvent(new Event('layer')); }
   }
   addEventListener('pointerdown', () => { cut = true; }, true);

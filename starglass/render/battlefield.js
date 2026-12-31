@@ -20,6 +20,10 @@ const Battlefield = (() => {
     ice:    { also: ['snow', 0.16],  trees: ['dead', 'spruce', 'young'], cap: 'snow' },
     bog:    { also: ['heath', 0.3],  trees: ['dead', 'birch', 'dead', 'bush'], cap: 'moss' },
     gravel: { also: ['snow', 0.42],  trees: ['dead', 'spruce', 'rock', 'larch'], cap: 'none' },
+    // at sea (render/battlesea.js): old forms on dark water; a coast with the sea on the side of whoever attacks, or of whoever defends
+    deck:    { also: ['water', 9], trees: ['dead'], cap: 'none', sea: true },
+    landing: { also: ['snow', 9], trees: ['dead', 'spruce', 'young', 'birch'], cap: 'none', sea: true },
+    sally:   { also: ['snow', 9], trees: ['dead', 'spruce', 'young', 'birch'], cap: 'none', sea: true },
     under:  { also: ['heath', 0.2],  trees: ['glasscap', 'glasstree', 'icestone', 'glasscap', 'shards'], cap: 'rime' }
   };
   const SAME = { meadow: 'heath', rock: 'gravel', mountain: 'gravel', thicket: 'wood', water: 'ice' };
@@ -47,17 +51,18 @@ const Battlefield = (() => {
       const X = x / F, Y = y / F, i = y * N + x;
       f.mat[i] = MapBuild.vnoise(X / 5.2, Y / 3.6, seed) * 0.75 + MapBuild.vnoise(X / 1.9, Y / 1.5, seed + 7) * 0.3 > L.also[1] ? also : main;
       const k = (X - x0) / wide, so = grey('def') ? (k - 0.66) / 0.34 : grey('att') ? (0.34 - k) / 0.34 : 0;
-      f.tone[i] = clamp(so, 0, 1) * 120;
+      if (L.sea) f.mat[i] = BattleSea.ground(t, k, X, Y, seed);
+      f.tone[i] = f.mat[i] === T_WATER || f.mat[i] === T_SHALLOW ? 0 : clamp(so, 0, 1) * 120;
       if (up) { const n = MapBuild.vnoise(X / 6, Y / 4, seed + 31); up.mat[i] = n > 0.2 ? T_WATER : n < -0.55 ? T_THICKET : T_SNOW; }
     }
     // a road: to the gate of a castle; else on every second field one that crosses it
     const roads = [], way = B.castle ? [[-0.5, 5.6], [2.5, 5.1], [6, 4.1], [9, 4], [11, 4.2], [14.5, 3.4]] : hash2(seed, 5, 1) < 0.5 ? null : hash2(seed, 5, 2) < 0.5 ? [[-0.5, 6.4], [3, 6], [6, 3.4], [9, 2.6], [12, 1], [14.5, -0.4]] : [[-0.5, 1.6], [4, 2.4], [7, 5], [10, 5.4], [14.5, 7.4]];
-    if (way && !low) {
+    if (way && !low && !L.sea) {
       const pts = [], P = way.map(([q, r]) => S.toLand(S.x0 + (q + 0.5) * S.w, S.yTop + r * S.w * S.sq)); P[0][0] -= 8; P[P.length - 1][0] += 8;
       for (let i = 0; i < P.length - 1; i++) { const a = P[i - 1] || P[i], b = P[i], c = P[i + 1], d = P[i + 2] || c, n = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 0.12); for (let j = 0; j < n; j++) { const u = j / n, e = (p, q, r, s) => 0.5 * (2 * q + (r - p) * u + (2 * p - 5 * q + 4 * r - s) * u * u + (3 * q - p - 3 * r + s) * u * u * u); pts.push(e(a[0], b[0], c[0], d[0]), e(a[1], b[1], c[1], d[1]), 0.5 + 0.08 * Math.sin(pts.length * 0.03)); } }
       roads.push({ pts });
     }
-    const layer = (q) => ({ fine: q, roads: q === f ? roads : [], bridges: [] });
+    const layer = (q) => ({ fine: q, roads: q === f ? roads : [], bridges: [], later: [] });
     S.build = { layers: up ? [layer(up), layer(f)] : [layer(f)] }; S.l = up ? 1 : 0; S.fine = f;
   }
   const matAt = (S, x, y) => { const F = MapBuild.FINE, i = clamp(Math.floor(x * F), 0, N - 1), j = clamp(Math.floor(y * F), 0, M - 1); return S.fine.mat[j * N + i]; };
@@ -98,7 +103,7 @@ const Battlefield = (() => {
     // the ground, squeezed towards the horizon: thin strips of the painted land
     const edge = hz + w * 0.12, n = 48; c.save(); c.beginPath(); c.moveTo(0, edge + w * 0.04); c.bezierCurveTo(W * 0.3, edge - w * 0.08, W * 0.62, edge + w * 0.14, W, edge - w * 0.02); c.lineTo(W, H); c.lineTo(0, H); c.clip();
     for (let i = 0; i < n; i++) { const a = S.near(i / n), b = S.near((i + 1) / n), y = hz + (H - hz) * a, h = (H - hz) * (b - a); c.drawImage(px, px.sx, px.sy + px.sh * i / n, px.sw, px.sh / n + 0.01, 0, y - 0.4, W, h + 0.9); }
-    c.restore(); yield;
+    c.restore(); if (S.sea) { BattleSea.far(c, S, B, edge); if (S.t === 'deck') BattleSea.sheet(c, S); } yield;
     const full = !px.rough, trees = LAND[kind(B.terrain)].trees;
     // the edge of the wood: hazy and small far away, darker and larger in front of it
     if (full) {
@@ -106,7 +111,7 @@ const Battlefield = (() => {
       for (const [rank, step, big, y, haze] of [[0, 0.24, 0.0072, -0.02, 0.62], [1, 0.4, 0.0104, 0.12, 0.36]]) {
         const lay = G2(W * dpr, (hz + w) * dpr), q = lay.getContext('2d'); q.scale(dpr, dpr);
         for (let i = -1; i < W / (w * step) + 1; i++) {
-          if (hash2(i, S.seed, 60 + rank) < (rank ? 0.42 : 0.12)) continue;
+          if (hash2(i, S.seed, 60 + rank) < (rank ? 0.42 : 0.12) || (S.sea && !BattleSea.dry(S, i * w * step))) continue;
           const k = trees[Math.floor(hash2(i, S.seed, 62 + rank) * trees.length)], v = Math.floor(hash2(i, S.seed, 64 + rank) * SceneryArt.KINDS[k][0]), t = tree(k, v), s = w * big * (0.72 + 0.6 * hash2(i, S.seed, 66 + rank)), x = (i + hash2(i, S.seed, 68 + rank)) * w * step, Y = edge + w * (y + 0.1 * hash2(i, S.seed, 70 + rank));
           q.drawImage(t.c, x - t.K[1] * s, Y - t.K[2] * s, t.K[1] * 2 * s, (t.K[2] + t.K[3]) * s); if (!(i & 7)) yield;
         }
@@ -141,7 +146,7 @@ const Battlefield = (() => {
       c.restore();
     }
     const near = S.l ? ['icestone', 'reedlight', 'icestone'] : S.trees.includes('dead') ? ['rock', 'bush', 'stump'] : ['bush', 'rock', 'bush', 'young'];
-    for (let i = 0; i < W / (w * 0.9); i++) { const a = hash2(i, S.seed, 81); if (a < 0.45) continue; const k = near[Math.floor(hash2(i, S.seed, 82) * near.length)], y = Math.min(H + w * 0.1, S.yBottom + w * (0.62 + 0.25 * hash2(i, S.seed, 83))), s = w / 56 * (0.8 + 0.3 * a) * (k === 'young' ? 0.7 : 1); c.save(); c.translate((i + hash2(i, S.seed, 84)) * w * 0.9, y); c.scale(s, s); SceneryArt.draw(c, k, Math.floor(a * 97) % SceneryArt.KINDS[k][0]); c.restore(); yield; }
+    for (let i = 0; i < W / (w * 0.9); i++) { const a = hash2(i, S.seed, 81); if (a < 0.45 || (S.sea && !BattleSea.dry(S, i * w * 0.9))) continue; const k = near[Math.floor(hash2(i, S.seed, 82) * near.length)], y = Math.min(H + w * 0.1, S.yBottom + w * (0.62 + 0.25 * hash2(i, S.seed, 83))), s = w / 56 * (0.8 + 0.3 * a) * (k === 'young' ? 0.7 : 1); c.save(); c.translate((i + hash2(i, S.seed, 84)) * w * 0.9, y); c.scale(s, s); SceneryArt.draw(c, k, Math.floor(a * 97) % SceneryArt.KINDS[k][0]); c.restore(); yield; }
   }
   // behind the first row: small lamps and pennants where the player's army came from, square banners behind the Regent's
   function camp(c, S, B) {
@@ -153,7 +158,7 @@ const Battlefield = (() => {
   }
 
   function scene(B, o) {
-    const S = { ...o, seed: B.seed % 997, P: PHASE[B.phase] || PHASE.dusk, pics: new Map(), cap: land(B.terrain).cap, trees: land(B.terrain).trees, busy: true, cv: null, next: null, from: 0 };
+    const S = { ...o, t: kind(B.terrain), sea: !!land(B.terrain).sea, seed: B.seed % 997, P: PHASE[B.phase] || PHASE.dusk, pics: new Map(), cap: land(B.terrain).cap, trees: land(B.terrain).trees, busy: true, cv: null, next: null, from: 0 };
     S.hz = o.yTop - o.w * 0.62; S.g = Math.max(1, o.w / 50);                 // css px of a ground pixel: a hex is about 50 of them
     S.near = (s) => s * (FAR + (1 - FAR) * s);                              // 0…1 on the land → 0…1 on the screen below the horizon
     S.toLand = (x, y) => { const f = clamp((y - S.hz) / (S.H - S.hz), 0, 1), s = (Math.sqrt(FAR * FAR + 4 * (1 - FAR) * f) - FAR) / (2 * (1 - FAR)); return [(S.X + x / S.g) / PAINT_PX, (S.Y + s * (S.H - S.hz) / S.g) / PAINT_PX]; };
@@ -212,7 +217,7 @@ const Battlefield = (() => {
       stone(c, S, -9, 6, 8, 8, 1.4); stone(c, S, 7, 7, 9, 7, 1.6); poly(c, [[-6, 6], [-4, -3], [4, -3], [6, 6]], [96, 100, 132], { marks: 6 });
     }
   ];
-  function obstacle(c, S, B, o) { S.earth = S.earth || (S.l ? [66, 70, 120] : mix(TERRAIN[kind(B.terrain)].mid, NIGHT, 0.12)); const flip = hash2(o.h, B.seed, 31) < 0.5; c.save(); if (flip && o.k !== 0) c.scale(-1, 1); put(c, S, 'o' + o.k + '.' + o.h, (g) => OBSTACLE[o.k](g, S)); c.restore(); }
+  function obstacle(c, S, B, o) { S.earth = S.earth || (S.l ? [66, 70, 120] : mix(TERRAIN[S.sea ? 'gravel' : S.t].mid, NIGHT, 0.12)); const flip = hash2(o.h, B.seed, 31) < 0.5; c.save(); if (flip && o.k !== 0) c.scale(-1, 1); put(c, S, 'o' + o.k + '.' + o.h, (g) => (S.t === 'deck' ? BattleSea.OBSTACLE : OBSTACLE)[o.k](g, S)); c.restore(); }
 
   // the wall runs into the depth of the field: of a whole part one sees the walk on top between its teeth; the face shows where the next part is broken.
   // `state` 0 rubble … 1 whole; `short`: the part in front of the gate, which leaves the door in sight

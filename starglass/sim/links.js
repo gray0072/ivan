@@ -54,7 +54,7 @@ const Links = {
     const k = this.def(id), from = G.objects[k.from];
     G.links[id].day = G.day; G.links[id].seen = G.links[id].seen || G.day;
     G.changes.push({ t: 'link', id, day: G.day });
-    if (this.shift(k)) { World.derive(); for (const i in G.objects) { const o = G.objects[i]; if (!World.cost(o.x, o.y, o.l || 0)) delete G.objects[i]; } }      // what lay there is under water
+    if (this.shift(k)) { World.derive(); for (const i in G.objects) { const o = G.objects[i]; if (!World.cost(o.x, o.y, o.l || 0) && !Sea.at(o.x, o.y, o.l)) delete G.objects[i]; } }      // what lay there is under water
     for (const d of k.things || []) { const o = deepCopy(d); o.t = World.kindOf(d.t); o.l = d.l || 0; if (o.t === 'pile' && !o.n) o.n = RES[o.res].pile[1]; if (o.t === 'chest' && o.size === undefined) o.size = 1; G.objects[o.id] = o; }
     for (const g of k.leave || []) delete G.objects[g];
     for (const w of [k.from, ...(k.wake || [])]) if (G.objects[w]) { const o = G.objects[w]; o.state = 'done'; if ((k.wake || []).length) o.owner = 'you'; }
@@ -76,7 +76,7 @@ const Links = {
   // whoever stood where there is no ground now finds himself on the nearest dry place
   save() {
     for (const h of G.heroes) {
-      if (World.cost(h.x, h.y, h.l)) continue;
+      if (World.cost(h.x, h.y, h.l) || Sea.sails(h, h.x, h.y, h.l)) continue;
       let best = null;
       for (let r = 1; r < 12 && !best; r++) for (let y = h.y - r; y <= h.y + r; y++) for (let x = h.x - r; x <= h.x + r; x++) { const d = Math.hypot(x - h.x, y - h.y); if (World.passable(x, y, h.l, h) && !World.guardNear(x, y, h.l) && (!best || d < best.d)) best = { x, y, d }; }
       if (best) { Heroes.place(h, best.x, best.y); h.path = null; Fog.step(h); }

@@ -7,7 +7,7 @@
 //   Music.begin(mood, { seed, figure }) → S       the state of a piece; S.mood may be changed between two phrases
 //   Music.phrase(S) → { len, notes: [{ t, i, f, d, v, p }], end?, rest? }   seconds from the start of the phrase, i = an instrument of
 //                                                core/instruments.js; end = the piece is over, rest = seconds of silence (null = for good)
-//   MOODS[mood] = { vol, … }                    the moods: dawn, noon, eclipse (the map), below (the map under the ice), siege (a city behind its walls), castle, battle, win, loss
+//   MOODS[mood] = { vol, … }                    the moods: dawn, noon, eclipse (the map), below (the map under the ice), siege (a city behind its walls), sea (a map of islands), castle, battle, win, loss
 
 const MOODS = {
   // cold clear air: a raised fourth, glass far above, much space
@@ -25,6 +25,9 @@ const MOODS = {
   // a city behind its walls: the watchman's round, a kitchen that hums, now and then the drums of the camps, far off and always one beat short
   siege:   { map: true, vol: 0.95, root: 62, scale: [0, 2, 3, 5, 7, 9, 10], beat: 0.78, grounds: [0, 3, 2, 4], phrases: [7, 9], rest: [40, 70],
     plan: { round: 3, kitchen: 3, camps: 2, lamps: 3 } },
+  // open water: a slow rocking on two sides, a paper ship that hums, a bell on a buoy that never keeps time, somebody who answers from an island
+  sea:     { map: true, vol: 0.95, root: 65, scale: [0, 2, 4, 7, 9, 11], beat: 0.62, grounds: [0, 3, 1, 4], phrases: [6, 8], rest: [42, 75],
+    plan: { rock: 3, hum: 4, buoy: 2, still: 2 } },
   // a warm room with a clock in it: threes, a comb over a low string
   castle:  { vol: 1.2, root: 60, scale: [0, 2, 4, 5, 7, 9, 10], beat: 0.7, bars: 4, grounds: [0, 3, 4, 1], phrases: [8, 11], rest: [25, 45] },
   // seven uneven beats of a machine that runs
@@ -127,6 +130,24 @@ const Music = (() => {
     return beats * B;
   }
 
+  // ── the sea: bars of six, one wave a bar; the wave comes a little late every time ──
+  function swell(S, M, N) {
+    const B = M.beat, g = ground(S, M);
+    let kind = S.n === 0 ? 'rock' : weighted(S, M.plan); if (kind === S.last) kind = kind === 'hum' ? 'rock' : 'hum'; S.last = kind;
+    const bars = kind === 'still' ? 3 : 4, at = []; let len = 0; for (let b = 0; b < bars; b++) { at.push(len); len += (6 + between(S, 0, 0.7)) * B; }
+    N(0, 'pad', hz(M, g, -1), len + 1.6, kind === 'still' ? 0.13 : 0.18, -0.25); if (kind !== 'still') N(0.7, 'pad', hz(M, g + 3, -1), len + 0.9, 0.12, 0.25);
+    // the wave goes over from one side to the other
+    at.forEach((x, b) => N(x, 'wind', 260 + 90 * (b % 2) + between(S, -20, 20), 5.4 * B, kind === 'still' ? 0.075 : 0.05, b % 2 ? 0.6 : -0.6));
+    if (kind === 'rock' || kind === 'hum') at.forEach((x, b) => { const h = b === 2 ? g + 1 : g; N(x, 'pluck', hz(M, h, -1), 1.9, 0.22, -0.2); N(x + 3 * B + between(S, 0, 0.04), 'pluck', hz(M, h + 3, -1), 1.6, 0.13, 0.2); });
+    if (kind === 'rock') at.forEach((x, b) => { if (b && chance(S, 0.8)) N(x + (pick(S, [1, 2, 4])) * B, 'glass', hz(M, g + pick(S, [2, 3, 5]), 1), 3, between(S, 0.12, 0.18), b % 2 ? 0.4 : -0.4); });
+    else if (kind === 'hum') {                  // the figure in threes, long and short; its last note is taken up from an island
+      const F = turn(S, S.F); let x = 1, last = 0; F.deg.forEach((d, k) => { if (x * B < len - 2.4) { N(x * B + between(S, -0.01, 0.03), 'comb', hz(M, d + g, 1), 1.8, 0.21 * between(S, 0.82, 1.05), 0.12); last = d; } x += k % 2 ? 1 : 2; if (F.len[k] > 1.5) x += 1; });
+      N(Math.min(x * B, len - 2) + 0.3, 'bow', hz(M, last + g, 0), 3.2, 0.13, -0.6);
+    } else if (kind === 'buoy') { let x = between(S, 0.4, 1.2); for (let k = 0; k < 6 && x < len - 1.5; k++) { N(x, 'bell', hz(M, k % 3 === 2 ? g + 2 : g, 0), 3, 0.21 - k * 0.018, 0.45); x += between(S, 1.3, 3.1); } N(2.2, 'glass', hz(M, g + pick(S, [4, 5]), 1), 3.4, 0.11, -0.5); }
+    else { N(1.2, 'glass', hz(M, g + S.F.deg[0], 1), 4, 0.15, -0.3); N(between(S, 4.2, 6), 'glass', hz(M, g + S.F.deg[1], 1), 4, 0.11, 0.35); if (chance(S, 0.6)) for (let k = 0; k < 3; k++) N(7 + k * between(S, 0.5, 0.9), 'comb', hz(M, pick(S, [0, 2, 3]), 2), 0.7, 0.06, between(S, -0.6, 0.6)); }
+    return len;
+  }
+
   // ── the castle: four bars of three ──
   function hearth(S, M, N) {
     const B = M.beat, g = ground(S, M), sing = S.n % 3 !== 0, still = S.n % 4 === 3, F = turn(S, S.F);
@@ -184,7 +205,7 @@ const Music = (() => {
     return beats * B;
   }
 
-  const FORM = { siege: rampart, castle: hearth, battle: machine, win: lamps, loss: embers };
+  const FORM = { siege: rampart, sea: swell, castle: hearth, battle: machine, win: lamps, loss: embers };
   function phrase(S) {
     const M = MOODS[S.mood];
     let notes, len, key;

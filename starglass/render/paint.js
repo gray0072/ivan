@@ -104,7 +104,7 @@ const Paint = (() => {
       if (!byKind[k]) { byKind[k] = new Float32Array(pw * ph); kinds.push(k); }
       byKind[k][o] = 1; dist[o] = fine.dist[id]; tone[o] = fine.tone[id] / 255; rock = max(rock, dist[o]);
     }
-    for (const k of kinds) blur(byKind[k], pw, ph, k === T_ICE || k === T_WATER || k === T_MOUNTAIN ? 1 : 2, k === T_ICE || k === T_WATER ? 2 : 3);
+    for (const k of kinds) blur(byKind[k], pw, ph, k === T_ICE || k === T_WATER || k === T_MOUNTAIN ? 1 : 2, k === T_ICE || k === T_WATER ? 2 : 3);      // shallow water runs out softly into the deep
     if (rock) blur(dist, pw, ph, 1, 2);
     blur(tone, pw, ph, 2, 2);
     return { x0, y0, w: pw, h: ph, kinds, f: kinds.map((k) => byKind[k]), dist, tone, rock };
@@ -132,7 +132,7 @@ const Paint = (() => {
 
   const LX = -0.58, LY = -0.46, LZ = 0.67;           // the light: from the upper left, half way up
   const MID = TERRAIN_IDS.map((id) => TERRAIN[id].mid);
-  const PUSH = [-1, 1, 0.4, 1, 0.6, 0.8, -0.8, 1.2, 0.7];   // which way a kind's own texture bends its edge: by the kind, never by its order in a chunk
+  const PUSH = [-1, 1, 0.4, 1, 0.6, 0.8, -0.8, 1.2, 0.7, -0.6];   // which way a kind's own texture bends its edge: by the kind, never by its order in a chunk
   const RISE = 34;                                   // px of height for a tile of depth into a mountain
 
   function* region(build, l, X, Y, W, H) {
@@ -146,7 +146,7 @@ const Paint = (() => {
     // one pixel more on each side for the slopes; more below, for the mountains that rise into the region
     const w = W + 2, h = H + below + 2, n = w * h, ox = X - 1, oy = Y - 1;
     const Z = new Float32Array(n), RISEN = below ? new Float32Array(n) : null, col = new Float32Array(n * 3), dim = new Float32Array(n), own = low ? new Float32Array(n * 3) : null, lift = below ? new Float32Array(n) : null;
-    const road = roadField(L.roads, ox, oy, w, h);
+    const road = roadField(L.roads, ox, oy, w, h), is = P.kinds.indexOf(T_SHALLOW), sunk = is >= 0 && L.later.length ? roadField(L.later, ox, oy, w, h) : null;      // streets under the shallow water, until the sea falls
     const K = P.kinds, nk = K.length, f = P.f, wt = new Float32Array(nk), iw = K.indexOf(T_WATER), ii = K.indexOf(T_ICE), im = K.indexOf(T_MOUNTAIN);
     const pw = P.w, inv = 1 / cell;
     let work = 0;
@@ -168,7 +168,7 @@ const Paint = (() => {
         let sum = 0;
         for (let k = 0; k < nk; k++) { const a = wt[k] - top + 0.42; wt[k] = a > 0 ? a * a : 0; sum += wt[k]; }
         let r = 0, g = 0, bl = 0, z = n2 * 7 + n1 * 5, sh = 0, up = 0, er = 0, eg = 0, eb = 0;
-        const rawW = iw < 0 ? 0 : rd(f[iw], q, pw, c00, c10, c01, c11), rawI = ii < 0 ? 0 : rd(f[ii], q, pw, c00, c10, c01, c11), wet = rawW + rawI;
+        const rawW = iw < 0 ? 0 : rd(f[iw], q, pw, c00, c10, c01, c11), rawI = ii < 0 ? 0 : rd(f[ii], q, pw, c00, c10, c01, c11), rawS = is < 0 ? 0 : rd(f[is], q, pw, c00, c10, c01, c11), wet = rawW + rawI + rawS;
         for (let k = 0; k < nk; k++) {
           const a = wt[k] / sum; if (!a) continue;
           const t = K[k], m = MID[t];
@@ -204,6 +204,18 @@ const Paint = (() => {
             cr += -deep * 26 + sheen * 24 + crack * 58; cg += -deep * 18 + sheen * 20 + crack * 44; cb += -deep * 8 + sheen * 12 + crack * 30;
             cr += (186 - cr) * sn * 0.72; cg += (194 - cg) * sn * 0.72; cb += (222 - cb) * sn * 0.72;
             dz = sn * 2.2 - crack * 0.8 + b * 0.2;
+          } else if (t === T_SHALLOW || (t === T_WATER && rawS > 0.01)) {
+            // one sea, deep or shallow: the bottom shows where it is shallow — sand, weed, a net of light, and the streets somebody has left there
+            const all = min(1, rawW + rawS), deep = ss(0.46, 1, all + n4 * 0.08), sand = ss(-0.3, 0.4, n1 * 0.8 + n3 * 0.35), weed = ss(0.16, 0.5, n2 * 0.7 + n4 * 0.5 + b * 0.1), p = ss(0.12, 0.86, rawS + n1 * 0.14 + b * 0.05);
+            const net = (1 - ss(0.03, 0.2, S(C, x * 1.5 + n3 * 26, y * 1.9 + n4 * 26))) * ss(-0.3, 0.3, n4 + n1 * 0.5) * 0.2, rip = S(F, x * 0.9 + n4 * 12, y * 2.9 + n3 * 12), fo = all + n3 * 0.06 + b * 0.025;
+            let sr = 58 + sand * 36 + b2 * 7 - weed * 22, sg = 112 + sand * 28 + b2 * 7 - weed * 20, sb = 128 + sand * 10 + b2 * 5 - weed * 34;
+            if (sunk) { const d = sunk[o] + n3 * 8 + n1 * 5, st = ss(5, -4, d) * 0.62, kerb = ss(3, 0, abs(d - 2)) * 0.22, slab = S(R, x * 2.1 + 17, y * 2.3 + 5) * 9; sr += (128 + slab - sr) * st; sg += (142 + slab - sg) * st; sb += (156 + slab - sb) * st; sr -= sr * kerb; sg -= sg * kerb; sb -= sb * kerb * 0.8; }
+            sr += (196 - sr) * net; sg += (222 - sg) * net; sb += (226 - sb) * net;
+            cr = MID[T_WATER][0]; cg = MID[T_WATER][1]; cb = MID[T_WATER][2]; cr += (sr - cr) * p; cg += (sg - cg) * p; cb += (sb - cb) * p;
+            const near = (1 - deep) * (1 - p * 0.45); cr += near * 44; cg += near * 84; cb += near * 70;
+            const foam = ss(0.05, 0, abs(fo - 0.56)) * 0.85 + ss(0.028, 0, abs(fo - 0.72)) * ss(-0.1, 0.3, n4) * 0.45, gl = ss(0.3, 0.62, rip) * (0.32 - p * 0.16);
+            cr += (206 - cr) * foam + (120 - cr) * gl * (1 - foam); cg += (222 - cg) * foam + (160 - cg) * gl * (1 - foam); cb += (238 - cb) * foam + (200 - cb) * gl * (1 - foam);
+            dz = rip * 0.9 - 4;
           } else if (t === T_WATER) {
             const deep = ss(0.46, 1, rawW + n4 * 0.08), rip = S(F, x * 0.9 + n4 * 12, y * 2.9 + n3 * 12), fo = rawW + n3 * 0.06 + b * 0.025;
             cr += (1 - deep) * 44; cg += (1 - deep) * 84; cb += (1 - deep) * 70;

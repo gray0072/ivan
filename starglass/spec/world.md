@@ -107,6 +107,14 @@ Vesper Height stands in the middle of its town, and the town is laid out like a 
 
 The lamps outside the walls are the point: on the last night the river wardens look for the one at the yard, the Rootfolk for the mill, the Echofolk for the well, the kites for the mast, and Slipper Lane comes out by itself.
 
+## The Archipelago (mission 6)
+
+The sky stopped while the tide was in, and Regent Mor liked it: high water keeps people where they are registered. So the sea has stayed for three winters behind the Stopgap, a dam of doors, wardrobes and one bolt, built for an afternoon. No tide and no wind, so nothing that needs either sails any more. What sails is paper: the Folding Harbour folds ships out of his old forms, and they move towards light. Captain and guards of the ministry fold their own, on official paper, and do not believe in lamps.
+
+In the south-west lies the Doorstep with the castle Highwater and the harbour. North of it the Three Chimneys stand on their island and smoke, though nobody lights them, and beside them lies the Cat: an island that has curled up round a warm wood, and nobody has dared to find out. In the middle the Stair, all terraces, its shrine on the last step. North of it Saltcellar, a town up to its roofs in the lagoon; its people have moved up one floor and hang their washing between the chimneys. In the south the Teapot, with a spout and a spring that is warm, and the Odd Glove with five long fingers of land. The Regent's castles: Dry Dock in the north-west, a yard that has never seen a ship; Final Notice in the north-east; and Paperweight on a rock in the deepest water, so that nothing blows away. In a dry valley in the far north stands the Stopgap. Out in the lagoon the lamps on their poles are dark: the Doormat Light, the Whisker Light, the Last Word and the others.
+
+When the sea goes out, Herring Street comes up, with its lamps and doors: it leads from the Doorstep over the Stair to Saltcellar, and from there to Dry Dock and to Final Notice, and it leads back just as well. The beds of weed are heath, the mud is mud, four wrecks lie on their sides, and in the middle of the lagoon hangs the bell that used to ring for low tide. The deep water round Paperweight, the Teapot and the Glove stays.
+
 ## Missions
 
 | # | Name | Map | New thing | His castles | The turn in the middle |

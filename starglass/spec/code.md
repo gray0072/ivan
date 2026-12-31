@@ -158,7 +158,19 @@ Rendering: `MapView` (camera, input to tiles, draw), `Ground` (chunks), `Things`
 - **`state` of a thing** for the picture: a gate `level-worn-open-snow`, a camp `cold`, a work `down`. **`block` on a thing of a map** = tiles it takes besides its footprint (a piece of the city wall).
 - After the ring `Regent.homePart` is `SIEGE.homePart`: most of his people stay behind his walls.
 
+### Ships and the sea as built (session 6a)
+- **Files:** numbers and things `data/sea.js` (`SEA`), rules `sim/sea.js` (`Sea`, visits of harbour, sealamp, stopgap, crate, bottle, mast, attic, wreck, sleeper), ways `sim/seapath.js`, artifacts `data/artifacts-m6.js`, drawings `art/sea.js` (`SeaArt`), the sea on the map `render/seaview.js` (`SeaView`), its battles `render/battlesea.js` (`BattleSea`), the mood `sea`. Pictures: `tools/sea-demo.js`.
+- **A map has a sea** when its mission has `sea: { tide? }`. Without it every answer of `Sea` is 0, false or null and nothing changes. The sea is the closed water of the upper layer: `water` (deep) and the kind of ground `shallow` (`T_SHALLOW`, 9), which only a link turns into land.
+- **A ship** is one flag of a hero, `hero.ship`; he is afloat when his tile is water (`Sea.afloat(h)`), nothing else is saved. The Regent's captains always have one. `Sea.step(h, x, y)` = the oil of a step on, onto or off the water, 0 on land: 2 on dark water, 1 in the light of a sea lamp of the player (8 tiles, only for him), 3 more to unfold or fold the ship, nothing more from or to the tile of a harbour.
+- **Ways:** `Path.find` and `Path.flood` go to `SeaPath` for whoever has a ship on a map with a sea: one search over sea and land. A step has `sea: true` when he is afloat after it and `fold: true` when the ship opens or closes on it.
+- **A lamp** (`sealamp`, `owner`, `lit`) is lit for 3 oil out of the hero's own; a captain of the Regent who passes puts it out. **Battles:** `Sea.field` → `deck` (both afloat), `landing` (the attacker comes from the sea), `sally` (from the shore), else null; they are names of `B.terrain` and change only the picture.
+- **The tide**, `sea.tide = { link, keeper, tell: { easy, medium, hard }, days, joins, text, done, late }`: from the day `tell` on the Regent announces that he will open the dam (a link) in `days` days, unless its `keeper` has been beaten; then it is the player's to open or to leave. State `G.sea = { told, due, by }`. **`regent.war`** `{ easy, medium, hard }` of a mission = the first day he goes for the player's castles and heroes (`Regent.warDay()`), else the difficulty's `firstAttackDay`. Things of the map with `sea: true` stand in the water; no ground is cleared for them. Who is afloat over a bed that falls dry stands on dry ground; who has no ground is put on the nearest.
+- **For the screens:** `Sea.tide()` → `{ day, days, link }` or null; `Sea.preview()` → `{ link, tiles, lost, joins }`, what the fall will change; `SeaView.show(true)` shows it on the map (by itself while a hero stands at the dam). `Layers.show` and the change of a link now work on a map of one layer too.
+- `World.lets`: on a map with a sea the guards of the Regent let his captains by. On the other maps the same rule has never worked (it asks for `t: 'guard'`, a running game says `guards`); it is left so because their balance was made with it.
+
 ## Events (`GameEvents.emit`)
+Session 6a: `ship { hero }` (folded and paid), `tide { day }` (the Regent has announced it); a sea lamp lit or put out is `captured { id, t: 'sealamp', side, from }`, the sea falling is `linkDone`.
+
 Session 5a: `siegeBroken { lit }`; a job at a gate is `built { castle: null, id: job, side }`, a lamp put out or lit is `captured { id, t: 'work', side, from }`.
 
 Session 4a: `crossed { hero, side, x, y, l }`, `linkSeen { id, ends }`, `linkDone { id, name, x, y, l, from }` (the thaw sends one without `id`). Session 4b, from the screens: `flipped { l }`.
@@ -202,6 +214,8 @@ Added for mission 3: `grove` (`look`, `name`, `state?`), `council`, `rootway` (`
 
 Added for mission 4: `layers: 2`, `baseBelow`, `links`, a stroke's `is` and a road's `after`, the things `link` (`look: 'root' | 'dam' | 'bell' | 'lamp' | 'boiler'`), `twin`, `shaft`, `page` (`truth`), a `phase` on a `portal`, `people: 'echofolk'`. `map-m4` tries each of the five ways alone.
 
+Added for mission 6: `base: 'water'`, the ground `shallow`, `sea` (see Ships and the sea), `sea: true` on a thing that stands in the water, the things of `data/sea.js`; a bottle's `text` and `to: { x, y, r }` (the place it shows). Put new strokes at the end of the list: the bends hang on the place in it, and the guarded doors of this map are three tiles wide.
+
 ## The map picture (as built, session 1a)
 - `MapBuild.build(id | mission)` → each layer `{ t, road, pass, h, fine: { w, h, mat, dist, tone }, roads, rivers, bridges }`. Strokes are painted on a fine grid of 4 cells a tile with edges bent by noise; tiles are a vote of their cells. `pass` is the ground only: footprints are `OBJECTS[t].block`.
 - `render/paint.js` (no DOM): `Paint.region(build, l, x, y, w, h)`, a generator that returns RGBA. Reads the fine ground only. Mountains are a height field drawn at a slant. Whatever bends an edge must hang on the place and the kind of ground, never on the order in a chunk (`checks/seams.js`).
@@ -209,6 +223,7 @@ Added for mission 4: `layers: 2`, `baseBelow`, `links`, a stroke's `is` and a ro
 - `render/mapview.js`: `MapView.open({ canvas, build, l, things, heroes, seen, on: { tap, info, hover, camera, keys } })`, `update`, `centre`, `setZoom`, `trail(steps)` (from the hero's own tile on), `ring`, `walk(heroId, steps, done)`, `minimap(ctx, w, h)`, `fromMinimap`, `hitAt`, `close`. `seen`: Uint8Array, 0 unseen, 1 seen, 2 in sight. Castles are given as things with `t: 'castle'`; `lit` 0…1 lights the windows one by one.
 
 ## Tests
+- `ships` (buying, oil, lamps, ways against a slow search, battles, captains at sea, the tide three ways, saves, no sea elsewhere, about 45 s), `map-m6` (before and after the sea falls), the second half of `path-speed` (a flood over sea and land), `seams` also after the links of a map of one layer.
 - **Everything heavy goes through `node starglass/tools/t.js <script> [args]`**: it ties itself and its children to 4 logical CPUs (mask F0) at low priority and starts Chrome muted. No other way to run a test, a bot or a browser.
 - `node starglass/tools/t.js tools/cdp.js <steps.js> <outdir> --port <yours>`: one browser at a time (it has a lock).
 - `node starglass/tools/t.js starglass/tools/check.js`: all checks (`tools/checks/*.js`, each exports `{ name, run }` and throws on a failure). Of the adventure: `rules`, `path`, `save`, `regent`; they run on `tools/testworld.js` (mission `t1`), whose stand-ins step back when the real ground, creatures or battle are loaded.

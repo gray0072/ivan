@@ -95,6 +95,7 @@ const MapView = (() => {
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#20244a'; if (v.x0 < 0 || v.y0 < 0 || v.x1 > build.w * TILE || v.y1 > build.h * TILE) ctx.fillRect(0, 0, cv.width, cv.height);
     const holes = Ground.draw(ctx, v);
     ctx.setTransform(v.k, 0, 0, v.k, -v.x0 * v.k, -v.y0 * v.k);
+    SeaView.draw(ctx, l, v, now, seen);
     drawTrail(now); if (ringAt && (ringAt.l === undefined || ringAt.l === l)) drawRing(ringAt, now, true); if (hover && !press) drawRing(hover, now, false);
     Things.draw(ctx, shown(), v, now, l);
     Layers.draw(ctx, l, v, now, seen, build);
@@ -174,7 +175,7 @@ const MapView = (() => {
     c.imageSmoothingEnabled = true; c.drawImage(Ground.small, ox, oy, build.w * k, build.h * k); c.drawImage(mini, ox, oy, build.w * k, build.h * k);
     for (const o of shown()) if (o.t === 'grove') groveMark(c, o, ox + (o.x + 0.5) * k, oy + (o.y + 0.5) * k, Math.max(2.4, k * 1.3));
     for (const o of shown()) { const big = o.t === 'castle', me = o.who; if (!big && !me && o.t !== 'working' && o.t !== 'mine') continue; const x = ox + (o.x + 0.5) * k, y = oy + (o.y + 0.5) * k, r = Math.max(big ? 3.6 : me ? 2.8 : 1.8, k * (big ? 1.5 : 0.8)); c.beginPath(); c.arc(x, y, r + 1, 0, 7); c.fillStyle = 'rgba(20,18,50,.85)'; c.fill(); c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = me ? (o.side === 'regent' ? '#8c84b0' : '#fff4d4') : OWNER[o.owner] || '#d8dcec'; c.fill(); }
-    if (build.layers.length > 1) Layers.mini(c, l, things, ox, oy, k, sees);
+    if (build.layers.length > 1) Layers.mini(c, l, things, ox, oy, k, sees); else SeaView.mini(c, ox, oy, k, sees);
     const v = view(); c.strokeStyle = 'rgba(255,236,196,.9)'; c.lineWidth = 1.5; c.strokeRect(ox + v.x0 / TILE * k, oy + v.y0 / TILE * k, (v.x1 - v.x0) / TILE * k, (v.y1 - v.y0) / TILE * k);
   }
   function fromMinimap(px, py, w, h) { const [k, ox, oy] = miniFit(w, h); return { x: clamp((px - ox) / k - 0.5, 0, build.w - 1), y: clamp((py - oy) / k - 0.5, 0, build.h - 1) }; }

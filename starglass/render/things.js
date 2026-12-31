@@ -32,6 +32,8 @@ const Things = (() => {
   }
   function look(o, t) {
     if (o.who) {
+      // on the water: in the ship folded for him (art/sea.js)
+      if (SeaView.afloat(o)) { const b = Math.floor((t / 2600 % 1) * 6), go = o.walk ? 1 : 0, face = o.facing < 0 ? -1 : 1; return picture('s:' + o.who + (o.side === 'regent' ? 'r' : 'y') + go + b + face, 4.4, 2.6, (g) => SeaArt.ship(g, o.who, { side: o.side, t: b / 6, walk: go, facing: face })); }
       const f = o.walk ? Math.floor(o.walk * 8) % 8 + 1 : 0, b = o.walk ? 0 : Math.floor((t / 2600 % 1) * 6), face = o.facing < 0 ? -1 : 1;
       return picture('h:' + o.who + (o.side === 'regent' ? 'r' : 'y') + f + '.' + b + '.' + face, HERO_SIZE[0] + 0.3, HERO_SIZE[1] + 0.4, (g) => Art.hero(g, o.who, { side: o.side, walk: f ? (f - 1) / 8 + 0.06 : 0, t: b / 6, facing: face }));
     }
@@ -39,8 +41,8 @@ const Things = (() => {
     if (o.t === 'guard' && o.guard && typeof UNIT_ART !== 'undefined') {
       const s = strongest(o);
       if (s) {
-        const A = UNIT_ART[s.u], k = Math.min(1.9 * TILE / A.h, 2.3 * TILE / A.w), b = Math.floor((t / 2600 % 1) * 6);
-        return picture('g:' + s.u + b + (hash2(o.x, o.y, 5) < 0.5 ? 'l' : 'r'), 2.4, 2.4, (g) => Art.unit(g, s.u, { pose: 'idle', t: b / 2, size: k * 100, facing: hash2(o.x, o.y, 5) < 0.5 ? -1 : 1 }));
+        const A = UNIT_ART[s.u], k = Math.min(1.9 * TILE / A.h, 2.3 * TILE / A.w), b = Math.floor((t / 2600 % 1) * 6), sea = SeaView.afloat(o);
+        return picture('g:' + s.u + b + (hash2(o.x, o.y, 5) < 0.5 ? 'l' : 'r') + (sea ? '~' : ''), 2.4, 2.4, (g) => { if (sea) { SeaArt.floe(g, 17 + o.x % 5); g.translate(0, -2); } Art.unit(g, s.u, { pose: 'idle', t: b / 2, size: k * 100, facing: hash2(o.x, o.y, 5) < 0.5 ? -1 : 1 }); });
       }
     }
     const d = OBJECTS[o.t] || OBJECTS.sign, lit = o.lit === undefined ? (o.owner === 'you' ? 1 : o.owner === 'regent' ? 0 : o.t === 'castle' ? 0 : 1) : o.lit;
@@ -58,7 +60,7 @@ const Things = (() => {
   // … and amber on snow: a picture to multiply with
   let warmC = null;
   function warmPic() { if (!warmC) { warmC = document.createElement('canvas'); warmC.width = warmC.height = 128; const g = warmC.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,196,122,.72)'); r.addColorStop(0.35, 'rgba(255,200,140,.42)'); r.addColorStop(0.7, 'rgba(255,206,170,.14)'); r.addColorStop(1, 'rgba(255,220,200,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); } return warmC; }
-  const LIGHT = { castle: 8.6, working: 3.6, mine: 3.6, dwelling: 3.8, tower: 3.4, mill: 3.6, workshop: 3, well: 2.7, camp: 3.2, chest: 1.5, post: 1.7, lodge: 3.6, village: 4.8, toll: 3.2, council: 5.4, rootway: 2.4, person: 2.2, twin: 0, link: 0, work: 5, citygate: 4, house: 2, siegecamp: 5, tents: 1.6 }, LAMPLIT = { lamp: 4.6, bell: 3.4, boiler: 3.8 };
+  const LIGHT = { castle: 8.6, working: 3.6, mine: 3.6, dwelling: 3.8, tower: 3.4, mill: 3.6, workshop: 3, well: 2.7, camp: 3.2, chest: 1.5, post: 1.7, lodge: 3.6, village: 4.8, toll: 3.2, council: 5.4, rootway: 2.4, person: 2.2, twin: 0, link: 0, work: 5, citygate: 4, house: 2, siegecamp: 5, tents: 1.6, harbour: 3.6, sealamp: 4.6, attic: 4, chimney: 1.8, crate: 0.9, wreck: 0, stopgap: 0 }, LAMPLIT = { lamp: 4.6, bell: 3.4, boiler: 3.8 };
 
   // ctx in ground px; box: the visible part
   // l: the layer; under the ice the ground is so dark that a lamp has to add its light to it
