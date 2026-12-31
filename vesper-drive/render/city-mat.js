@@ -120,10 +120,16 @@ const CityMat = (() => {
   function L(name) { return (CityTex.L[name] - 0.5).toFixed(1) === 'NaN' ? '0.0' : name === 'arrows' ? CityTex.L[name].toFixed(1) : (CityTex.L[name] - 0.5).toFixed(1); }
 
   // ---------- leaves: instanced cards; normals point out of the crown ----------
-  const LEAF_V = `attribute vec4 color; attribute vec4 data; attribute vec4 iTint; uniform float uTime, uWind; ${SHADOW_V} varying vec3 vP, vN; varying vec2 vUv; varying vec4 vC; varying float vD; flat varying float vL;
-    void main() { vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); float k = position.y * 0.02 * (1.0 + uWind); w.x += sin(uTime * 1.3 + w.x * 0.2 + position.y) * k; w.z += cos(uTime * 1.1 + w.z * 0.2) * k * 0.7; vP = w.xyz; vN = mat3(instanceMatrix) * normal; vUv = uv; vC = vec4(color.rgb * iTint.rgb, color.a); vL = data.x; vSh = uShadowM * vec4(w.xyz, 1.0); vec4 m = viewMatrix * w; vD = length(m.xyz); gl_Position = projectionMatrix * m; }`;
+  const LEAF_V = `attribute vec4 color; attribute vec4 data; attribute vec4 iTint; attribute vec4 mid; uniform float uTime, uWind; ${SHADOW_V} varying vec3 vP, vN; varying vec2 vUv; varying vec4 vC; varying float vD; flat varying float vL;
+    void main() { vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vN = mat3(instanceMatrix) * normal;
+      if (mid.w > 0.0) {      // a bunch of leaves always turns its face to the eye: seen from the edge it would be a ragged line
+        float a = mid.x * 7.0 + mid.z * 5.0 + mid.y * 3.0; vec2 q = mat2(cos(a), sin(a), -sin(a), cos(a)) * (uv * 2.0 - 1.0); vec3 o = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) * q.x + vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]) * q.y;
+        w = modelMatrix * instanceMatrix * vec4(mid.xyz, 1.0); w.xyz += o * mid.w * length(instanceMatrix[1].xyz); vN = normalize(vN) + o * 0.55; }
+      float k = position.y * 0.02 * (1.0 + uWind); w.x += sin(uTime * 1.3 + w.x * 0.2 + position.y) * k; w.z += cos(uTime * 1.1 + w.z * 0.2) * k * 0.7; vP = w.xyz; vUv = uv; vC = vec4(color.rgb * iTint.rgb, color.a); vL = data.x; vSh = uShadowM * vec4(w.xyz, 1.0); vec4 m = viewMatrix * w; vD = length(m.xyz); gl_Position = projectionMatrix * m; }`;
   const LEAF_F = () => COMMON + SHADOW_F + `varying vec3 vP, vN; varying vec2 vUv; varying vec4 vC; varying float vD; flat varying float vL;
-    void main() { vec4 t = texture(uTex, vec3(vUv, vL)); if (vC.a < 0.5) t.a = 1.0; if (t.a < 0.42) discard; vec3 n = normalize(vN); float sun = clamp(dot(n, uSun) * 0.72 + 0.22, 0.0, 1.0) * mix(0.35, 1.0, shade()); vec3 a = t.rgb * vC.rgb * (1.0 - 0.25 * uWet), c = a * (uSunC * sun + mix(uLow, uTop, 0.5 + 0.5 * n.y) + lampAt(vP.xz, 2.0) * 0.9 + beamAt(vP, n) * 0.8); gl_FragColor = vec4(foggy(c, vD), 1.0); ${OUT} }`;
+    void main() { vec4 t = texture(uTex, vec3(vUv, vL)); if (vC.a < 0.5) t.a = 1.0;
+      else { vec2 e = fwidth(vUv) * 512.0; t.rgb *= 0.62 / max(t.a, 0.42); t.rgb = mix(vec3(dot(t.rgb, vec3(0.3, 0.6, 0.1))), t.rgb, 0.86); t.a *= 1.0 + 0.22 * max(0.0, log2(max(e.x, e.y))); }      // no dark rim from the empty points beside a leaf; a far crown stays full
+      if (t.a < 0.42) discard; vec3 n = normalize(vN); float sun = clamp(dot(n, uSun) * 0.72 + 0.22, 0.0, 1.0) * mix(0.35, 1.0, shade()); vec3 a = t.rgb * vC.rgb * (1.0 - 0.25 * uWet), c = a * (uSunC * sun + mix(uLow, uTop, 0.5 + 0.5 * n.y) + lampAt(vP.xz, 2.0) * 0.9 + beamAt(vP, n) * 0.8); gl_FragColor = vec4(foggy(c, vD), 1.0); ${OUT} }`;
 
   // ---------- water ----------
   const WATER_V = 'attribute float still; varying vec3 vP; varying float vD, vS; uniform float uTide; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vS = still; vec4 m = viewMatrix * w; vD = length(m.xyz); gl_Position = projectionMatrix * m; }';

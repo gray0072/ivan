@@ -24,5 +24,8 @@ State: `-` not started, `run`, `done`. The coordinator keeps this table.
 | 3d | Look 2: district landmarks, crowds, effects, replays / photo mode | | - |
 | R2 | **Release 2**: the whole game | a bot reaches the end; 6–9 h | done 2026-12-31, together with R1 |
 | 4a | **Safe roads and better bots**: steps and gaps without a barrier, bad drivers all over the city, rivals beside the player | tables before and after | run |
-| 4b | **Review round 1**: an independent look at the whole game, findings by value | report | run |
+| 4b | **Review round 1**: an independent look at the whole game, findings by value | report | done |
+| 5a | **Findings of review 1**: the first win, headlights, chases, money at the end, parts one can feel, phone upright, texts | the figures of the review again | run |
+| 5b | **A city that is fun by itself**: a score for driving, boards, people, night traffic, small surprises | five minutes of free driving before and after | run |
+| 5c | **Ghosts and "my car"**: a ghost in every trial, stickers, a number, a name plate, a photo mode | | - |
 | 4+ | Rounds of review and improvement until the owner stops | | - |
