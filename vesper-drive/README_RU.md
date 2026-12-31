@@ -8,7 +8,7 @@
 
 *[Read in English](README.md)* · *[Läs på svenska](README_SV.md)*
 
-<a href="https://gray0072.github.io/ivan/vesper-drive/"><img src="screenshot.png" alt="Vesper Drive: машина на улице портового города Веспер" width="800"></a>
+<a href="https://gray0072.github.io/ivan/vesper-drive/"><img src="docs/showcase.gif" alt="Vesper Drive в движении: титул, гараж, гонки в Стеклянном квартале, в Старом Веспере, на побережье, на холмах и в порту, карта города, таблица гонщиков" width="800"></a>
 
 </div>
 

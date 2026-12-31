@@ -63,6 +63,10 @@ Calm idle life strategy about a programmer's life from the first day of universi
 
 Airport economy game in free play, built from an empty field: six countries (Sweden, Norway, Finland, Iceland, Spain, Greece) with their sites (near the capital, coast, island, mountain valley, north), maps generated from a seed; building on a grid as in City Builder (runways, taxiways, aprons, stands C / E / F, towers, roads, land bought) under an isometric Canvas 2D map with the countries' palettes, the real sun and weather; three kinds of terminal (domestic, international, low-cost) in three sizes, each growing on the plot of its large size; a played day per month (flight by flight, with approach, taxi, turnaround and apron vehicles, queues at check-in, security, passports and baggage claim) and a night that books the rest; a task tray by hand, then teams with chiefs, unions and strikes, then systems and integrated systems with licences, IT, breakdowns and drills; real airlines (simplified liveries, tempers from their public business models) with offers and "Who comes if…", real shop chains, the bottleneck line, charges, loans and payback; six ranks from Airfield to World hub, the owner's asks, weather and events by country, debt, bankruptcy and checkpoints; a deterministic headless sim with a bot for the balance; saved every few seconds and resumed on the same minute; playable in English, Russian or Swedish. Full spec: [`sky-hub/SPEC.md`](sky-hub/SPEC.md).
 
+### vesper-drive
+
+An original street racing game in an open city for one player: the port of Vesper with its own story, people, cars, streets, pictures and music. Six districts in different styles and about 100 km of road without loading, a day of 24 minutes with rain, fog, tides and power cuts; seven kinds of race (circuit, sprint, drift, drag, time trial, chase, duel), paid better at night; ten cars with parts, tuning and looks in a 3D garage; the Board, a table of a hundred drivers who race each other without the player. The win: six leaders beaten, number 1 on the Board and one car at 100 % open the Last Lap. Three.js with procedural geometry, textures and sound; the simulation runs in Node, so bots drive every race and play whole careers in the checks. Spec: [vesper-drive/SPEC.md](vesper-drive/SPEC.md).
+
 ### starglass
 
 A turn-based strategy for one player in the genre of heroes and castles, with a world, creatures, names, numbers, maps, pictures, texts and music of its own: somebody has stopped the sky, and Ilva Tarn lights the lamps of the plateau again and takes the castles of the Regent. Days on a painted map without visible squares, a lamp's oil as the length of a day, one building a day in the castle, creatures hired by the week, battles of stacks on hexes with a forecast before each; a sky whose phases are known a week ahead, a river that is a road of ice only in the eclipse, a treaty with the people of the wood that depends on the groves left standing, a second map under the ice where a deed below changes the land above, a Regent who plays by his own plans. Missions 1 to 4 of a campaign of ten are open to the player; the heroine takes her level, some spells and one piece of gear along. A deterministic headless sim with bots for the balance, everything drawn on Canvas 2D and synthesized; playable in English, Russian or Swedish. Full spec: [`starglass/SPEC.md`](starglass/SPEC.md).
@@ -313,6 +317,21 @@ Playable prototype: chapters 1 and 2 (the Ordovician seas; onto land in the Silu
 │   ├── ui/                   # screens, newgame, hud, buildbar, placing, tray, cards, terminalcard, mapmodes, airlines, finance, opscenter, people, nightreport, sounds
 │   ├── tools/                # sim-files, minimal-airport, mapgen-check, placement-check, day-check, people-check, shots and the art sheet
 │   ├── docs/                 # generated map plans and art sheets
+│   ├── README.md, README_RU.md, README_SV.md
+│   ├── icon.svg, icon-maskable.svg, icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png
+│   ├── manifest.webmanifest  # PWA manifest
+│   ├── sw.js                # offline service worker (tools/sw-build.js)
+│   └── screenshot.png
+├── vesper-drive/
+│   ├── SPEC.md, spec/*.md    # the game's own spec: the core, contracts, world, plan
+│   ├── index.html, styles.css, constants.js, game.js # markup with versioned links, styles, tuning, the loop and the flow
+│   ├── lib/                  # three.js
+│   ├── data/                 # city, cars and their shapes, parts, races, rivals, career, finds, story, hints, music, icons, texts, lang-ru / lang-sv
+│   ├── core/                 # utils, events, save, i18n, input, sound and music, the city built in a worker
+│   ├── sim/                  # city, car, drivers, traffic, races, streets at night, world, the Board, career, story (all runs in Node)
+│   ├── render/, ui/          # the city, cars, sky, light, effects and the garage in 3D; the HUD, touch and every screen
+│   ├── tools/                # cpu4.sh and run-order.sh (the Node checks), the checks of the screens and the real page in Chrome, tools for pictures
+│   ├── docs/                 # super-mode-rules.md, a drawn map and the loops
 │   ├── README.md, README_RU.md, README_SV.md
 │   ├── icon.svg, icon-maskable.svg, icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png
 │   ├── manifest.webmanifest  # PWA manifest

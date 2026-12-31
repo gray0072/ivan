@@ -8,7 +8,7 @@
 
 *[Читать на русском](README_RU.md)* · *[Läs på svenska](README_SV.md)*
 
-<a href="https://gray0072.github.io/ivan/vesper-drive/"><img src="screenshot.png" alt="Vesper Drive: a car on a street of the port city of Vesper" width="800"></a>
+<a href="https://gray0072.github.io/ivan/vesper-drive/"><img src="docs/showcase.gif" alt="Vesper Drive in motion: the title, the garage, races in the Glass Quarter, Old Vesper, on the coast, in the hills and in the harbour, the city map, the Board" width="800"></a>
 
 </div>
 

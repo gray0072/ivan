@@ -29,6 +29,8 @@ const GALLERY_LANG = {
       learning: 'Learning', kids: 'For kids', tabletop: 'Tabletop',
       'turn-based': 'Turn-based', multiplayer: 'Multiplayer'
     },
+    vdAlt: 'Vesper Drive screenshot',
+    vdDesc: 'You inherit a garage and an unfinished car in a port city. Drive freely through six districts by day and night, race, drift and duel, build and paint your car, climb a table of a hundred rivals and win the Last Lap, the night when every road is closed.',
     sgAlt: 'Starglass screenshot',
     sgDesc: 'Somebody stopped the sky. Take Ilva\'s lamp across a snowy land: light up your castle, lead paper kites and clockwork rams into battle and take the Regent\'s castles. In an eclipse a river turns to ice, and under the ice lies a second map. Four missions of ten.',
     hcAlt: 'Hill Courier screenshot',
@@ -81,6 +83,8 @@ const GALLERY_LANG = {
       learning: 'Обучение', kids: 'Для детей', tabletop: 'Настольная',
       'turn-based': 'Пошаговая', multiplayer: 'Для компании'
     },
+    vdAlt: 'Скриншот Vesper Drive',
+    vdDesc: 'Дедушка оставил вам гараж и недостроенную машину в портовом городе. Ездите где хотите по шести районам днём и ночью, участвуйте в гонках, дрифте и дуэлях, улучшайте и красьте машину, поднимайтесь в таблице из ста гонщиков и выиграйте Последний круг, единственную ночь, когда город закрывает все дороги.',
     sgAlt: 'Скриншот Starglass',
     sgDesc: 'Кто-то остановил небо. Возьмите лампу Ильвы и идите по снежной земле: зажигайте окна своего замка, ведите в бой бумажных змеев и заводных баранов, занимайте замки Регента. В затмение река становится ледяной дорогой, а подо льдом лежит вторая карта. Готовы четыре миссии из десяти.',
     hcAlt: 'Скриншот Hill Courier',
@@ -133,6 +137,8 @@ const GALLERY_LANG = {
       learning: 'Lärande', kids: 'För barn', tabletop: 'Sällskapsspel',
       'turn-based': 'Turbaserat', multiplayer: 'Flera spelare'
     },
+    vdAlt: 'Skärmbild från Vesper Drive',
+    vdDesc: 'Du ärver ett garage och en ofärdig bil i en hamnstad vid havet. Kör fritt genom sex stadsdelar dag och natt, tävla, drifta och duellera, bygg och måla din bil, klättra i en tabell med hundra förare och vinn Sista varvet, den enda natten då alla vägar stängs.',
     sgAlt: 'Skärmbild från Starglass',
     sgDesc: 'Någon har stannat himlen. Ta Ilvas lampa och gå genom ett snöigt land: tänd ljusen i ditt slott, led pappersdrakar och urverksbaggar i strid och ta Regentens slott. Vid förmörkelse fryser en flod till is, och under isen ligger en andra karta. Fyra uppdrag av tio går att spela.',
     hcAlt: 'Skärmbild från Hill Courier',

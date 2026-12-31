@@ -8,7 +8,7 @@
 
 *[Read in English](README.md)* · *[Читать на русском](README_RU.md)*
 
-<a href="https://gray0072.github.io/ivan/vesper-drive/"><img src="screenshot.png" alt="Vesper Drive: en bil på en gata i hamnstaden Vesper" width="800"></a>
+<a href="https://gray0072.github.io/ivan/vesper-drive/"><img src="docs/showcase.gif" alt="Vesper Drive i rörelse: titeln, garaget, lopp i stadsdelarna, vid kusten, bland kullarna och i hamnen, stadskartan och förartabellen" width="800"></a>
 
 </div>
 
