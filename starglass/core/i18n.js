@@ -15,7 +15,7 @@ const LANGS = { en: 'English', ru: 'Русский', sv: 'Svenska' };
 const LANGS_LATER = {};   // a language to come: shown in the switcher, greyed, { code: 'its tooltip in its own language' }
 const LANG_KEY = 'starglass.lang';
 const LANG_FLAGS = { en: 'gb', ru: 'ru', sv: 'se' };
-const NBSP = ' ';          // between a number's thousands and before its unit: never broken across lines
+const NBSP = '\u00a0';          // between a number's thousands and before its unit: never broken across lines
 
 const I18N = {
   lang: 'en',
