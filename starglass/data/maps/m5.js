@@ -125,11 +125,11 @@ MISSIONS.m5 = {
     heroes: [{ hero: 'ilva', x: 30, y: 43 }, { hero: 'maren', x: 34, y: 42 }] },
   regent: {
     // ── the levers of the balance, all in one place ──
-    max: 3, incomePart: { easy: 0.6, medium: 0.55, hard: 0.6 },
-    fresh: { hard: 0.7 },                               // × all of his, storms too, for who comes without a satchel
-    storms: { easy: 0.6, medium: 1, hard: 1.35 },       // × the troops of every storm
+    max: 3, incomePart: { easy: 0.6, medium: 0.5, hard: 0.4 },
+    fresh: { medium: 0.8, hard: 0.7 },                // × all of his, storms too, for who comes without a satchel
+    storms: { easy: 0.6, medium: 1, hard: 1.12 },       // × the troops of every storm
     garrison: { easy: 1, medium: 1, hard: 1 },          // × the garrisons of Overtime and Small Print on the first day (over the guards of the difficulty)
-    homePart: { easy: 1.7, medium: 1.4, hard: 1.1 },    // after the ring he sits behind his walls: for REGENT_HOME, of a castle and all his captains, shared by two castles
+    homePart: { easy: 1.2, medium: 0.95, hard: 0.78 },    // after the ring he sits behind his walls: for REGENT_HOME, of a castle and all his captains, shared by two castles
     // the turn of the tide on the last morning: % of the garrison of a castle that goes home with each captain beaten in the open, and with a camp that
     // burns; at most so many in all; days without building and hiring for every lit lamp; and when his first castle falls: % that leaves the other, for every lamp
     tide: { met: 12, burnt: 20, most: 60, calm: 1, shaken: 9 },
