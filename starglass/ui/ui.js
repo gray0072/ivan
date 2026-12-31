@@ -64,7 +64,7 @@ const UI = (() => {
     if (first) win.focus({ preventScroll: true });
     const flash = win.querySelector('.flash');
     if (flash) flash.scrollIntoView({ block: 'nearest' });
-    if (first) { if (line && line.cls === 'news') { lines.unshift(line); quiet(); } GameEvents.emit('window', { name }); }
+    if (first) { if (line && !may(line)) { lines.unshift(line); quiet(); } GameEvents.emit('window', { name }); }
   }
 
   function act(el) {
@@ -103,14 +103,15 @@ const UI = (() => {
 
   // ---- lines that need no answer: one at a time, always in the same place ----
   // A refusal answers a tap: it comes at once and takes the place of what stands there. Everything else waits its turn; news
-  // waits until no window is open and nobody walks. While a line stands, the hint of ui/guide.js is away ('line' tells it).
+  // waits until no window is open and nobody walks. A line stands over the window it was said in, never over another. While a line stands, the hint of ui/guide.js is away ('line' tells it).
   const lines = [];
   let line = null, timer = 0;
-  function toast(text, cls = '') { if (text) put({ text, cls, n: 1 }); }
+  function toast(text, cls = '') { if (text) put({ text, cls, n: 1, win: cur }); }
+  const may = (k) => k.cls === 'news' ? !cur && !hold : !cur || k.cls === 'no' || k.win === cur;
   function news(text) { if (text) put({ text, cls: 'news', n: 1 }); }
   function put(l) {
     const same = [line, ...lines].find((k) => k && k.text === l.text && k.cls === l.cls);
-    if (same) { same.n++; if (same === line) { write(); wait(); } return; }
+    if (same) { same.n++; same.win = l.win; if (same === line) { write(); wait(); } return; }
     if (l.cls === 'no') { lines.unshift(l); if (line) { if (line.cls === 'news') lines.push(line); quiet(); } }
     else lines.push(l);
     while (lines.length > TOAST_WAIT) { const i = lines.findIndex((k) => k.cls !== 'news'); lines.splice(Math.max(0, i), 1); }
@@ -118,7 +119,7 @@ const UI = (() => {
   }
   function speak() {
     if (line) return;
-    const i = lines.findIndex((k) => k.cls !== 'news' || (!cur && !hold));
+    const i = lines.findIndex(may);
     if (i < 0) return;
     line = lines.splice(i, 1)[0];
     line.at = performance.now();
@@ -150,7 +151,7 @@ const UI = (() => {
   function evening() { for (let i = lines.length; i--;) if (lines[i].cls !== 'news') lines.splice(i, 1); if (line && line.cls !== 'news') { quiet(); speak(); } }
 
   return { def, open, queue: later, close, refresh: () => draw(), clear, toast, news, hush, evening, listen, defs,
-    get speaking() { return !!line || lines.some((k) => k.cls !== 'news' || (!cur && !hold)); },
+    get speaking() { return !!line || lines.some(may); },
     get busy() { return !!cur; }, get name() { return cur ? cur.name : null; }, get args() { return cur ? cur.args : null; }, get waiting() { return queue.length; },
     get hold() { return hold; }, set hold(v) { hold = v; if (!v) setTimeout(() => { next(); speak(); }, 0); } };
 })();

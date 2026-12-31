@@ -19,7 +19,7 @@ const Guide = (() => {
     { id: 'week', text: () => tr('Every seventh day new creatures come to the castle. Plan to be home then.'), when: () => G.day >= 5, done: () => G.day > 8, mark: '.sky' },
     { id: 'tower', text: () => tr('Somebody lives in the watchtower behind the river. A visit may be worth it.'), find: () => near((o) => o.t === 'tower'), when: () => G.day >= 6 && did.has('fight'), done: () => did.has('tower') },
     // mission 2: the river and its warden
-    { in: 'm2', id: 'river', text: () => tr('The river bars the way. On a day with the violet moon it is ice, and you can walk over it.'), when: () => !Thaw.on(G.day), done: () => G.day > 6, mark: '.sky' },
+    { in: 'm2', id: 'river', text: () => tr('The river bars the way. On a day with the violet moon it is ice, and you can walk over it.'), when: () => !Thaw.on(G.day), done: () => G.day > 6 + ((MISSIONS[G.mission].skyFirst || {})[G.difficulty] || []).length, mark: '.sky' },
     { in: 'm2', id: 'post', text: () => tr('This striped post measures the ice. Read two posts, and the river warden comes with you: a second hero.'), find: () => near((o) => o.t === 'post' && !(o.by || []).includes('you')), when: () => did.has('moved') && !!HINTS.find((h) => h.id === 'post').find(), done: () => did.has('post') },
     { in: 'm2', id: 'two', text: () => tr('You have two heroes now. Tap a portrait to choose who walks.'), when: () => Play.mine().length > 1, done: () => did.has('second'), mark: '.face:not(.on)' },
     // mission 3: the groves

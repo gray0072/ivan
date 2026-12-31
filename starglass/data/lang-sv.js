@@ -54,6 +54,7 @@ const TEXT_SV = {
   "Take {name}, the castle of the Regent. Do not lose your own.": "Ta {name}, Regentens slott. Och förlora inte ditt eget.",
   "Your aim: take {name}.": "Ditt mål: ta {name}.",
   "The sky of each week": "Himlen varje vecka",
+  "The sky of each week after the first": "Himlen varje vecka från den andra",
   "Win by day {n}.": "Vinn senast dag {n}.",
   "Back": "Tillbaka",
   "Begin": "Börja",

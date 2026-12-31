@@ -61,7 +61,7 @@ UI.def('briefing', {
   html(a) {
     const M = MISSIONS[a.mission], his = M.things.filter((t) => t.t === 'castle' && (t.owner || t.side) === 'regent').map((t) => tr(t.name)), par = M.par || [28, 40];
     return '<p class="tale">' + esc(tr(M.brief || '')) + '</p><div class="aim"><b>' + esc(tr('Your aim')) + '</b><p>' + esc(his.length > 1 ? tr('Take every castle of the Regent: {name}. Do not lose your own.', { name: his.join(', ') }) : tr('Take {name}, the castle of the Regent. Do not lose your own.', { name: his[0] })) + '</p></div>' +
-      '<div class="aim"><b>' + esc(tr('The sky of each week')) + '</b><p class="string">' + M.sky.map((p) => '<i class="' + p + '" title="' + esc(tr(PHASES[p].name)) + '">' + UiParts.icon(p) + '</i>').join('') + '</p></div>' +
+      '<div class="aim"><b>' + esc((M.skyFirst || {})[Settings.difficulty()] ? tr('The sky of each week after the first') : tr('The sky of each week')) + '</b><p class="string">' + M.sky.map((p) => '<i class="' + p + '" title="' + esc(tr(PHASES[p].name)) + '">' + UiParts.icon(p) + '</i>').join('') + '</p></div>' +
       '<div class="aim"><b>' + UiParts.lamps(3) + '</b><p>' + esc(tr('Win by day {n}.', { n: par[0] })) + '</p></div>' +
       '<div class="foot">' + StartScreen.levels() + UiParts.btn(esc(tr('Back')), 'close') + UiParts.btn(esc(tr('Begin')), 'begin', { cls: 'main', safe: true }) + '</div>';
   },

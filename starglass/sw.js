@@ -16,7 +16,7 @@
 // e.g. "/ivan/lift-logic/offline.<version>": every app on the shared origin keeps its own and
 // deletes only its own old ones.
 
-const VERSION = "332b3d38b7df";
+const VERSION = "72bc5d18d212";
 // Paths relative to this folder; './' is the page itself, ?v=N as the page links them.
 const FILES = [
   "./",
@@ -63,8 +63,8 @@ const FILES = [
   "data/buildings.js?v=1",
   "data/heroes.js?v=1",
   "data/icons.js?v=2",
-  "data/lang-ru.js?v=6",
-  "data/lang-sv.js?v=6",
+  "data/lang-ru.js?v=7",
+  "data/lang-sv.js?v=7",
   "data/maps/m1.js?v=2",
   "data/maps/m2.js?v=4",
   "data/maps/m3.js?v=4",
@@ -140,22 +140,22 @@ const FILES = [
   "sim/visits.js?v=3",
   "sim/wayside.js?v=3",
   "sim/world.js?v=4",
-  "styles.css?v=5",
+  "styles.css?v=6",
   "ui/campaign.js?v=1",
   "ui/castle.js?v=3",
   "ui/castlescene.js?v=1",
   "ui/dialogs.js?v=4",
   "ui/fights.js?v=1",
-  "ui/guide.js?v=3",
+  "ui/guide.js?v=4",
   "ui/hero.js?v=1",
   "ui/hud.js?v=5",
   "ui/links.js?v=1",
   "ui/parts.js?v=3",
   "ui/play.js?v=4",
   "ui/sounds.js?v=5",
-  "ui/start.js?v=3",
-  "ui/treaty.js?v=2",
-  "ui/ui.js?v=2",
+  "ui/start.js?v=4",
+  "ui/treaty.js?v=3",
+  "ui/ui.js?v=3",
 ];
 // false for the root gallery: its scope contains every game's folder, which belong to the games'
 // own workers, so it serves only the files in its list.

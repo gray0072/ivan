@@ -56,6 +56,7 @@ const TEXT_RU = {
   "Take {name}, the castle of the Regent. Do not lose your own.": "Займите замок Регента: {name}. И не потеряйте свой.",
   "Your aim: take {name}.": "Ваша цель — занять замок: {name}.",
   "The sky of each week": "Небо каждой недели",
+  "The sky of each week after the first": "Небо каждой недели, начиная со второй",
   "Win by day {n}.": "Победите не позже {n}-го дня.",
   "Back": "Назад",
   "Begin": "Начать",
