@@ -5,7 +5,7 @@
 
 (() => {
   let sel = null;
-  const MOOD = () => ({ grudge: ['swords', tr('has a score to settle'), 'bad'], respect: ['star', tr('respects you'), 'good'], even: ['', '', ''] });
+  const MOOD = () => ({ grudge: ['swords', tr('wants revenge'), 'bad'], respect: ['star', tr('respects you'), 'good'], even: ['', '', ''] });
   function rows(b) {
     const M = MOOD();
     return b.rows.map((r, i) => {
@@ -21,11 +21,11 @@
     const r = Board.row(b, sel), place = Board.place(b, sel), m = MOOD()[Board.mood(r)], lead = Board.isLeader(sel), met = r.met;
     const who = lead ? (sel === CHAMPION.id ? tr('number 1 of the Board') : tr('leads {district}', { district: tr(DISTRICTS[LEADERS[sel].district].name) })) : tr(DISTRICTS[r.district].name);
     let act;
-    if (lead) { const L = Career.leader(Save.data, sel); act = L.beaten ? '<p class="fitted">' + Glyph.svg('check', 18) + tr('Beaten') + '</p>' : UI.btn('leader', tr('What the race asks for'), { cls: 'go', arg: sel, glyph: 'flag' }); }
+    if (lead) { const L = Career.leader(Save.data, sel); act = L.beaten ? '<p class="fitted">' + Glyph.svg('check', 18) + tr('You beat this leader') + '</p>' : UI.btn('leader', tr('What the race asks for'), { cls: 'go', arg: sel, glyph: 'flag' }); }
     else if (Board.mayAsk(b, sel)) act = UI.btn('duel', met && met.last === 'lost' ? tr('Ask for a rematch') : tr('Ask for a duel'), { cls: 'go', arg: sel, glyph: 'swords', def: true });
-    else act = '<div class="refuse">' + Glyph.svg('lock', 20) + '<p>' + tr('Drives only against neighbours: {n} places away at most. You are {m} away.', { n: BOARD.calls.near, m: Math.abs(place - Board.place(b, YOU)) }) + '</p></div>';
+    else act = '<div class="refuse">' + Glyph.svg('lock', 20) + '<p>' + tr('Races only drivers near on the Board: up to {n} places away. You are {m} away.', { n: BOARD.calls.near, m: Math.abs(place - Board.place(b, YOU)) }) + '</p></div>';
     return '<div class="person">' + Faces.svg(Words.face(sel), 84, Board.mood(r) === 'grudge' ? 'cross' : 'calm') + '<div><h3>' + esc(tr(r.name)) + '</h3><p class="note">' + Words.place(place) + ' · ' + who + '</p>' + (m[1] ? '<p class="' + m[2] + '">' + m[1] + '</p>' : '') + '</div></div>' + CarArt.html(Board.build(r)) +
-      '<table class="tab"><tr><td>' + tr('Car') + '</td><td class="n">' + esc(CARS[r.car].name) + '</td></tr><tr><td>' + tr('Strength') + '</td><td class="n">' + r.power + ' <small>(' + tr('you: {n}', { n: Career.rating(Career.car(Save.data)) }) + ')</small></td></tr>' + (met ? '<tr><td>' + tr('You won, lost') + '</td><td class="n">' + met.won + ' : ' + met.lost + '</td></tr>' : '') + '</table>' + act + UI.btn('row', tr('Back to the news'), { cls: 'plain', arg: YOU });
+      '<table class="tab"><tr><td>' + tr('Car') + '</td><td class="n">' + esc(CARS[r.car].name) + '</td></tr><tr><td>' + tr('Strength') + '</td><td class="n">' + Career.rating(Board.build(r)) + ' <small>(' + tr('you: {n}', { n: Career.rating(Career.car(Save.data)) }) + ')</small></td></tr>' + (met ? '<tr><td>' + tr('You won, lost') + '</td><td class="n">' + met.won + ' : ' + met.lost + '</td></tr>' : '') + '</table>' + act + UI.btn('row', tr('Back to the news'), { cls: 'plain', arg: YOU });
   }
   UI.define('board', {
     html(data) {

@@ -4,6 +4,8 @@
 //   bash vesper-drive/tools/cpu4.sh node vesper-drive/tools/pace.js            the figures of CAREER.pacePerPoint, CAREER.skillPoints, CAREER.time and MODEL.luck (career-check.js), about a minute
 //   … --times       seconds of every race for data/races.js (`time`: skill 0.6 in a car of the middle rating, alone), about a minute
 //   … --drift       points of every drift event by skill and rating, for `par`
+//   … --chase       chases by track, level and skill: how often they are won, and the seconds behind the leader (RACE.chase, `lag` in data/races.js)
+//   … --parts       writes data/laps.js: seconds a lap that each part saves on each car, for the garage; again after a change of data/parts.js, data/cars.js or sim/car.js (about 5 minutes)
 //   … --field [kind] [--seeds 2] [--rows]   whole races against the field of Career.rivals: how often the three players of career-check.js win, and by how much
 //                   the start from the last place, passing and luck move the result against rating + skill alone (MODEL.start, MODEL.luck)
 // The model: ln(time) = race + rating × a + skill × b + ln(pace) × c. So 100 points of rating are −100·a of time, pacePerPoint = a / c, one skill = b / a points.
@@ -30,14 +32,43 @@ function fit(X, y) {
   return A.map((r, i) => r[n] / r[i]);
 }
 
-if (has('--field')) {
+const beaten = (s) => { s.career.runs.before = { n: 1, wins: 1, lost: 0, tired: 0, day: 0 }; return s; };      // a player who has won before: the field gives no help for a beginner
+if (has('--parts')) {
+  // one step of a part, measured on the car whose other parts are one level lower: the steps of all parts add up to the way from the stock car to the full one
+  const { CAR_IDS, PART_IDS } = G, rounds = ['old-lamplighter', 'coast-parasol'].map((id) => Object.assign({}, G.RACES.find((r) => r.id === id), { laps: 1 })), mean = (b) => { let s = 0; for (const d of rounds) for (const k of [0.45, 0.6, 0.75]) s += drive(d, b, k).t; return s / 6; }, rows = [];
+  const cars = CAR_IDS.concat(CAR_IDS.includes('halcyon') ? [] : ['halcyon']);
+  for (const car of cars) {
+    const row = {}; for (const p of PART_IDS) if (p !== 'lamps') row[p] = [];
+    for (let l = 1; l <= 3; l++) { const base = mean(Build.level(car, l - 1)); for (const p in row) { const b = Build.level(car, l - 1); b.parts[p] = l; row[p].push(Math.max(0, Math.round((base - mean(b)) * 10) / 10)); } }
+    rows.push(`  ${car}: { ${Object.keys(row).map((p) => p + ': [' + row[p].join(', ') + ']').join(', ')} },`); console.log(rows[rows.length - 1]);
+  }
+  require('fs').writeFileSync(require('path').join(__dirname, '../data/laps.js'), `'use strict';
+
+// Vesper Drive — seconds a lap that each level of a part saves on each car: [level 1, level 2, level 3]. Written by tools/pace.js --parts, not by hand:
+// bots of three skills on two rounds of the city of about 95 s. Headlights are not in it: they are for seeing.
+// Used by the garage: Words.lapGain. races-check.js drives one of them again.
+const LAP_GAIN = {
+${rows.join('\n')}
+};
+`);
+} else if (has('--chase')) {
+  const seeds = has('--seeds') ? +args[args.indexOf('--seeds') + 1] : 5, { Career } = G;
+  for (const def of G.RACES.filter((r) => r.kind === 'chase')) for (const [difficulty, skill] of [['easy', 0.2], ['easy', 0.4], ['medium', 0.4], ['medium', 0.7], ['hard', 0.7], ['hard', 0.95]]) {
+    let wins = 0, out = []; for (let k = 0; k < seeds; k++) {
+      const e = near(def.rating[0] + (Math.min(def.rating[1], 800) - def.rating[0]) * (k + 0.5) / seeds, k % 2), save = { difficulty, routes: [], cars: [], owned: {}, credits: 0 }; Career.start(save, 'pip', 3 + k); save.cars = [e.b]; save.owned = {}; Career.ready(save); beaten(save).hour = 22;
+      const w = World.create({ city, seed: 10 + k, difficulty, save }); w.save = save; w._plan = [{ from: 0, kind: 'clear' }]; w._planDay = w.clock.day; w.weather.wet = 0; const race = World.startRace(w, def, { rivals: Career.rivals(save, def, k + 1) }); World.autopilot(w, skill); let sum = 0, n = 0;
+      for (let i = 0; i < 120 * 500 && race.state !== 'done'; i++) { World.step(w, null, PHYS.dt); if (race.state === 'run' && race.t > 5) { sum += race.lag; n++; } } if (race.result.won) wins++; out.push(sum / n); World.endRace(w);
+    }
+    console.log(`${def.id.padEnd(18)} limit ${(def.lag || G.RACE.chase.lag).toFixed(1)} s  ${difficulty.padEnd(6)} skill ${String(skill).padEnd(4)} wins ${wins} of ${seeds}  mean seconds behind ${out.map((x) => x.toFixed(1)).join(' ')}`);
+  }
+} else if (has('--field')) {
   const kinds = ['circuit', 'sprint', 'drag', 'chase', 'duel', 'trial', 'drift'].filter((k) => !args.includes(k) ? !args.some((a) => /^(circuit|sprint|drag|chase|duel|trial|drift)$/.test(a)) : true), seeds = has('--seeds') ? +args[args.indexOf('--seeds') + 1] : 2;
   const P = { child: ['easy', 0.42], average: ['medium', 0.6], strong: ['hard', 0.84] }, { Career, CAREER } = G;
   for (const kind of kinds) for (const who in P) {
     const [difficulty, skill] = P[who]; let n = 0, wins = 0, sum = 0, sq = 0, m = 0, time = 0, least = 1e9, places = 0; const list = G.RACES.filter((r) => r.kind === kind);
     for (const def of list) for (let k = 0; k < seeds; k++) {
       const want = def.rating[0] + (Math.min(def.rating[1], 800) - def.rating[0]) * (k + 0.5) / seeds, e = near(want, k % 2), save = { difficulty, routes: [], cars: [], owned: {}, credits: 0 };
-      Career.start(save, 'pip', 3 + k); save.cars = [e.b]; save.owned = {}; Career.ready(save); save.hour = def.night === false ? 12 : 22;
+      Career.start(save, 'pip', 3 + k); save.cars = [e.b]; save.owned = {}; Career.ready(save); beaten(save).hour = def.night === false ? 12 : 22;
       const rivals = Career.rivals(save, def, k + 1), w = World.create({ city, seed: 10 + k, difficulty, save }); w.save = save; w._plan = [{ from: 0, kind: 'clear' }]; w._planDay = w.clock.day; w.weather.wet = 0;
       const race = World.startRace(w, def, { rivals }); World.autopilot(w, skill);
       for (let i = 0; i < 120 * 500 && race.state !== 'done'; i++) World.step(w, null, PHYS.dt);

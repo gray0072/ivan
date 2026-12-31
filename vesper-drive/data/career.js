@@ -28,7 +28,12 @@ const LEADER_IDS = Object.keys(LEADERS);
 const CHAMPION = { id: 'noor-adair', place: 2, build: 770, pay: 25000, points: 0 };
 
 // leaders beaten before a car is sold
-const CAR_SHOP = { pip: 0, civet: 0, regent: 0, zest: 0, dray: 1, ox: 1, aria: 2, k2: 3, gt: 4 };
+const CAR_SHOP = { pip: 0, civet: 0, regent: 0, zest: 0, dray: 1, ox: 1, aria: 1, k2: 2, gt: 3 };
+// every car has a goal of its own: so many races of one kind won in it (own races of a leader do not count). It brings points and a star
+const CAR_GOALS = {
+  pip: { kind: 'circuit', n: 3 }, civet: { kind: 'drift', n: 3 }, regent: { kind: 'chase', n: 2 }, zest: { kind: 'sprint', n: 4 }, dray: { kind: 'trial', n: 2 },
+  ox: { kind: 'drag', n: 3 }, aria: { kind: 'trial', n: 3 }, k2: { kind: 'circuit', n: 5 }, gt: { kind: 'duel', n: 4 }, halcyon: { kind: 'sprint', n: 5 },
+};
 
 const JOB_KINDS = {
   courier: {
@@ -107,7 +112,7 @@ const GOALS = {
   look: 'Finish the look of your car: {part}, {price} credits.',
   car: 'Buy the {car}: {price} credits.',
   second: 'You have money for a second car: the {car}, {price} credits.',
-  trade: 'Give in your {old} and take the {car}: {price} credits.',
+  trade: 'Swap your {old} for the {car}: {price} credits.',
   use: 'Take the {car}: it can become faster than your car.',
   save: 'Win races for the {car}: {have} of {need} credits.',
   saveTrade: 'Win races to swap your {old} for the {car}: {have} of {need} credits.',
@@ -118,7 +123,7 @@ const GOALS = {
   wins: 'Win races in {district}: {have} of {need}.',
   place: 'Climb to place {need} on the Board. You are at {have}.',
   build: 'Win money for parts: strength {have} of {need}.',
-  percent: 'Build one car to 100 %: {have} % now.',
+  percent: 'Fit every part to one car: {have} % now.',
   free: 'The city is yours. Race where you like.',
 };
 

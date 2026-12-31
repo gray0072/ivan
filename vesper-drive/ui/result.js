@@ -14,7 +14,12 @@
   const bar = (glyph, title, text, have, need, cls) => '<li class="' + (cls || '') + '">' + Glyph.svg(glyph, 20) + '<div><b>' + title + '</b><small>' + text + '</small><i class="fill"><i style="--p:' + Math.round(Utils.clamp(have / Math.max(1, need), 0, 1) * 100) + '%"></i></i></div></li>';
   function near() {
     const s = Save.data, out = [], a = Career.advice(s), me = Career.place(s), over = me > 1 && !s.board.crown ? s.board.rows[me - 2] : null, mine = Board.row(s.board, YOU).rating;
-    if (a) out.push(bar('wrench', esc(tr(PARTS[a.what].name)) + ' ' + a.value, s.credits >= a.price ? tr('You have the money for it') : tr('{n} credits to go', { n: UI.count(a.price - s.credits) }), s.credits, a.price, s.credits >= a.price ? 'ok' : ''));
+    if (a) out.push(bar('wrench', esc(tr(PARTS[a.what].name)) + ' ' + a.value, s.credits >= a.price ? tr('You have the money for it') : tr('{n} more credits needed', { n: UI.count(a.price - s.credits) }), s.credits, a.price, s.credits >= a.price ? 'ok' : ''));
+    else {
+      const g = Career.carGoal(s, Career.car(s).car), w = Career.wish(s), name = (id) => esc(CARS[id].name);
+      if (!g.done) out.push(bar('star', tr('Goal of the {car}', { car: name(g.car) }), Words.carGoal(g), g.have, g.n));
+      if (w) out.push(bar(w.what === 'car' ? 'home' : 'paint', w.what === 'car' ? tr('A new car: {car}', { car: name(w.id) }) : tr('A rare paint: {paint}', { paint: tr(PAINT_KINDS[w.id].name) }), w.ok ? tr('You have the money for it') : tr('{n} more credits needed', { n: UI.count(w.price - s.credits) }), s.credits, w.price, w.ok ? 'ok' : ''));
+    }
     if (over) out.push(bar('board', tr('Place {n}', { n: me - 1 }) + ' · ' + esc(tr(over.name)), tr('{n} points ahead of you', { n: UI.count(Math.max(1, Math.ceil(over.rating - mine))) }), mine, over.rating));
     const L = Career.nearest(s), shut = DISTRICT_IDS.find((d) => !Career.open(s).includes(d));
     if (L) {
@@ -32,24 +37,34 @@
   function extra(t) {
     const r = t.result, o = t.out, out = [];
     if (o.start) out.push(tr('A race new to you: +{n} credits', { n: UI.count(o.start) }));
-    if (o.first) out.push(tr('This race is won for the first time'));
+    if (o.first) out.push(tr('Your first win in this race'));
+    if (o.goal) out.push(o.goal.now ? tr('The goal of the {car} is reached: +{n} points', { car: CARS[o.goal.car].name, n: CAREER.carGoal }) : tr('Goal of the {car}', { car: CARS[o.goal.car].name }) + ': ' + o.goal.have + ' / ' + o.goal.n);
     if (o.mark) out.push(tr('First time at place {n} or better', { n: o.mark }));
     if (o.opened) out.push(tr('{district} is open now', { district: tr(DISTRICTS[o.opened].name) }));
     if (o.named) out.push(tr('Three wins: the street carries your name now'));
+    out.push(Ghosts.result());
     if (r.best && r.kind === 'circuit') out.push(tr('Best lap {time}', { time: UI.time(r.best) }));
     if (r.kind === 'drag') out.push(tr('Good shifts: {n} of {m}', { n: r.good, m: r.shifts }));
-    if (!r.won && t.type !== 'lap') out.push(t.type === 'leader' || Save.data.career.streak ? tr('The next field is a little slower') : '');
+    if (!r.won && t.type !== 'lap') out.push(t.type === 'leader' || Save.data.career.streak ? tr('The next rivals are a little slower') : '');
     return out.filter(Boolean).slice(0, 4).map((s) => '<li>' + s + '</li>').join('');
   }
   UI.define('result', {
     html(t) {
       const o = t.out, r = t.result, who = t.type === 'leader' || t.type === 'duel' ? t.leader || t.rivals[0].id : null, line = who && Board.say(who, r.won ? 'loss' : 'win'), next = Guide.next(), door = t.type === 'lap' ? '' : Words.door(next.go), news = extra(t);
-      return '<div class="page resultPage"><div class="bar"><h2 class="' + (r.place === 1 ? 'win' : '') + '">' + (r.place <= 3 && !r.out ? '<i class="medal m' + r.place + '"></i>' : '') + place(t) + '</h2><span class="grow"></span><span class="gain">' + UI.credits(o.credits || 0).replace('<b>', '<b>+') + (o.points ? '<b class="pts">+' + o.points + ' ' + tr('points') + '</b>' : '') + '</span></div>' +
+      return '<div class="page resultPage"><div class="bar"><h2 class="' + (r.place === 1 ? 'win' : '') + '">' + (r.place <= 3 && !r.out ? '<i class="medal m' + r.place + '"></i>' : '') + place(t) + '</h2>' + CarArt.html(Career.car(Save.data), 'mini resCar') + '<span class="grow"></span><span class="gain">' + UI.credits(o.credits || 0).replace('<b>', '<b>+') + (o.points ? '<b class="pts">+' + o.points + ' ' + tr('points') + '</b>' : '') + '</span></div><p class="replayTag">' + tr('The last seconds once more. Any key or a tap ends them') + '</p>' +
         '<div class="cols"><div class="col scroll">' + (line ? '<div class="quote">' + Faces.svg(Words.face(who), 52, r.won ? 'calm' : 'glad') + '<p>' + esc(tr(line.key)) + '</p></div>' : '') + field(t) + (news ? '<ul class="extra">' + news + '</ul>' : '') + '</div>' +
         '<div class="col scroll">' + (t.type === 'lap' ? Words.aim(true) : (o.place ? move(t) : '') + near()) + '</div></div>' +
         '<div class="foot">' + (t.type === 'duel' || ((t.type === 'leader' || t.type === 'lap') && r.won) ? '' : UI.btn('again', tr('Once more'), { glyph: 'rewind' }) + (r.won ? '' : UI.difficulty())) + '<span class="grow"></span>' + UI.btn('on', tr('Drive on'), door ? {} : { cls: 'go big', def: true, glyph: 'next' }) +
         (door ? '<div class="onward"><small>' + esc(Words.say(next)) + '</small>' + UI.btn('onward', door, { cls: 'go big', def: true, glyph: 'next', arg: JSON.stringify(next.go) }) + '</div>' : '') + '</div></div>';
     },
+    // behind the page of a race that was won its last seconds run once more; the page is whole again at the first key or tap
+    after(root, t) {
+      CarArt.fill(root); if (!t.looked) { t.looked = true; Replay.start(Flow.world); } const p = root.querySelector('.resultPage'); p.classList.toggle('replay', Replay.on);
+      p.addEventListener('pointerdown', (e) => { if (Replay.on && !e.target.closest('button')) { Replay.stop(); UI.def('result').seen(); } });
+    },
+    seen() { const p = document.querySelector('.resultPage'); if (p) p.classList.remove('replay'); },
+    key(e) { if (!Replay.on || e.altKey) return false; Replay.stop(); this.seen(); return true; },
+    leave() { Replay.stop(); },
     acts: { again: () => Flow.restartRace(), on: () => Flow.leaveRace(), onward: (a) => Flow.onward(JSON.parse(a)) },
     back: () => Flow.leaveRace()
   });

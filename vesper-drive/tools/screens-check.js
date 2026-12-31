@@ -5,7 +5,7 @@
 //   bash vesper-drive/tools/cpu4.sh node vesper-drive/tools/screens-check.js
 
 const fs = require('fs'), path = require('path'), vm = require('vm'), { load, ROOT } = require('./lib.js');
-const G = load(), read = (f) => fs.readFileSync(path.join(ROOT, 'data', f), 'utf8'), T = vm.runInNewContext(['lang-ru.js', 'lang-sv.js', 'texts-career.js', 'texts-story.js', 'texts-screens.js'].map(read).join('\n').replace(/'use strict';/g, '') + '\n;({ ru: TEXT_RU, sv: TEXT_SV, own: SCREEN_TEXT })');
+const G = load(), read = (f) => fs.readFileSync(path.join(ROOT, 'data', f), 'utf8'), T = vm.runInNewContext(['lang-ru.js', 'lang-sv.js', 'texts-career.js', 'texts-story.js', 'texts-screens.js', 'texts-streets.js', 'texts-look.js'].map(read).join('\n').replace(/'use strict';/g, '') + '\n;({ ru: TEXT_RU, sv: TEXT_SV, own: SCREEN_TEXT, street: STREET_TEXT, look: LOOK_TEXT })');
 let n = 0, bad = 0; const is = (ok, text) => { n++; if (!ok) { bad++; console.log('FAIL ' + text); } };
 const used = new Set(['Drive to Wallgate: your first race starts there.']), add = (...l) => l.forEach((s) => s && used.add(s));
 G.CITY.places.forEach((p) => add(p.name)); G.RACES.forEach((r) => add(r.name)); G.CAR_IDS.forEach((id) => add(G.CARS[id].kind, G.CARS[id].text));
@@ -14,11 +14,21 @@ for (const k of Object.values(G.KINDS)) for (const x of Object.values(k)) add(x.
 for (const t of Object.values(G.TUNE)) add(t.name, t.low, t.high);
 for (const l of Object.values(G.LOOK)) add(l.name, ...l.items.map((x) => x.name));
 add(...Object.values(G.PAINT_KINDS).map((p) => p.name), ...G.PAINTS.map((p) => p.name), ...G.PATTERNS.map((p) => p.name), ...Object.values(G.WHEN_NAMES), ...G.CITY.districts.map((d) => d.name));
+// the stickers, the refusals that belong to them, and every word of data/texts-look.js in use somewhere
+add(...Object.values(G.STICKERS).map((q) => q.name), ...Object.keys(G.REFUSALS).filter((k) => k.startsWith('sticker')).map((k) => G.REFUSALS[k]));
+const code = ['ui/ghosts.js', 'ui/livery.js', 'ui/photo.js', 'ui/result.js', 'ui/pause.js', 'ui/garage.js'].map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
+for (const lang of ['ru', 'sv']) for (const s in T.look[lang]) is(used.has(s) || code.includes('(\'' + s + '\''), lang + ' has an unused text: ' + s);
+for (const lang of ['ru', 'sv']) for (const s in T.look[lang]) is(T[lang][s] === T.look[lang][s], lang + ' has two different texts for: ' + s);
 for (const lang of ['ru', 'sv']) {
   for (const s of used) is(typeof T[lang][s] === 'string', lang + ' misses: ' + s);
   for (const s in T.own[lang]) is(used.has(s), lang + ' has an unused text: ' + s);
   for (const s in T[lang]) { const p = (x) => (x.match(/\{\w+\}/g) || []).sort().join(); if (p(s) !== p(T[lang][s])) is(false, lang + ' changes the params: ' + s); }
 }
+// the streets: what Dusk FM says about them, their names, the words of ui/flair.js; every surprise and every kind of dare has its lines
+const words = [...Object.values(G.Dares.KINDS).map((k) => k.name), ...(fs.readFileSync(path.join(ROOT, 'ui/flair.js'), 'utf8').match(/HERE = .*|WHAT = .*/g) || []).join(' ').match(/'[A-Z][^']+'/g).map((s) => s.slice(1, -1)), ...Object.values(G.STREET_SAY).flat(), ...new Set(G.City.compile(G.CITY).roads.map((r) => (r.name || '').split(':')[0]).filter(Boolean))];
+for (const lang of ['ru', 'sv']) { for (const s of words) is(typeof T[lang][s] === 'string', lang + ' misses: ' + s); for (const s in T.street[lang]) is(words.includes(s), lang + ' has an unused text of the streets: ' + s); }
+for (const k of [...G.Surprise.RARE, ...G.Surprise.ALWAYS]) is(G.STREET_SAY[k + ' on'] && G.STREET_SAY[k + ' won'], 'Dusk FM tells about the surprise ' + k);
+for (const k in G.Dares.KINDS) is(!!G.STREET_SAY['dare ' + k], 'Dusk FM explains the dare ' + k);
 // two names of the city never become one name in another language (Bell Bridge and Clock Bridge are both "klock-" in Swedish)
 for (const lang of ['ru', 'sv']) {
   const was = {}, name = (s) => /^([A-Z][a-z']+ )+(Bridge|Street|Road|Gate|Quay|Hill|Square|Tower|Pier|Steps|Lane|Market|Yard|Tunnel|Park)$/.test(s);

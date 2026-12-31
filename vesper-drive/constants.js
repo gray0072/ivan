@@ -8,7 +8,7 @@ const PHYS = {
   g: 9.81,
   dt: 1 / 120,            // step of the player's car
   dtSimple: 1 / 60,       // step of simple (AI) cars
-  air: { g: 1.35 },       // gravity in the air as a share of g: short, readable jumps
+  air: { g: 1.35, hop: 5, rise: 0.13, near: 0.6, down: 1 },       // gravity in the air as a share of g: short, readable jumps; hop: m/s up at most when a car leaves the land or a road, or this share of its speed: a bank or the side of a road is no ramp (a jump of the city has no limit); down: × more gravity for each m above `near` where the land falls away: a car goes down a mountain, it does not sail over it
 
   // grip: share of the tyre's grip · drag: rolling resistance, m/s² · rough: how much it shakes the body · loose: 1 = a dirt tyre bites
   surface: {
@@ -19,10 +19,11 @@ const PHYS = {
     metal: { grip: 0.86, drag: 0, rough: 0.15, loose: 0 },
     gravel: { grip: 0.72, drag: 0.5, rough: 0.6, loose: 1 },
     dirt: { grip: 0.75, drag: 0.4, rough: 0.7, loose: 1 },
-    grass: { grip: 0.62, drag: 0.9, rough: 0.6, loose: 1 },
+    grass: { grip: 0.62, drag: 0.9, rough: 0.6, loose: 1, fast: 0.2 },      // fast: 1/s, more drag above PHYS.soft: no meadow is a motorway
     sand: { grip: 0.6, drag: 1.5, rough: 0.4, loose: 1 },
     seabed: { grip: 0.68, drag: 0.6, rough: 0.6, loose: 1 },
   },
+  soft: 30,               // m/s
   wetGrip: 0.8,           // hard surfaces when env.wet is 1
 
   tyre: {
@@ -103,6 +104,7 @@ const PHYS = {
     bounce: 0.18, rub: 0.09,         // push back from a wall, and speed lost along it per m/s against it
     turn: 5,              // 1/s, turns the nose along the wall
     kick: 2.6,            // rad/s, the most a knock turns the car
+    hold: 0.5,            // s with the nose against a wall until it is turned away
     event: 1.4,           // m/s against the wall that count as a hit
     skin: 0.02,
   },
@@ -115,7 +117,7 @@ const BOT = {
   step: 6,                // m between the points of the driving line
   plan: 350,              // m before the end of its way where a bot in the free city plans the next one
   slice: 12000,           // point moves of the line worked out in one step of the world: well under a millisecond
-  sight: [1, 20],         // in a power cut: share of the reach of its lamps, and m more for skill 1
+  sight: [0.85, 20],         // in a power cut: share of the reach of its lamps, and m more for skill 1
   relax: 260,             // rounds of smoothing the line
   margin: 1.25,           // m from the middle of the car to the edge of the road
   line: [0.35, 1],        // how much of the best line skill 0 and 1 use
@@ -127,12 +129,15 @@ const BOT = {
   look: 4.5, lookT: 0.42, // m + s, the point it steers to
   nitro: [0.25, 1],       // chance to use a straight for nitro
   nitroRoom: 90,          // m of straight road that make nitro worth it
+  // see: s ahead that it reads the way of another car to the side; behind: s before a quicker one is beside it; squeeze: m/s past a wreck that leaves no room
   // s and m ahead, m between the cars, m/s sideways; near2: s that a metre to the side is worth in the choice of the side; late: s it needs besides, or it lifts
-  pass: { look: 2, near: 9, gap: 0.75, rate: 4.5, near2: 0.12, late: 0.3 },
+  pass: { look: 2, near: 9, gap: 0.75, rate: 4.5, near2: 0.12, late: 0.3, see: 0.45, behind: 0.7, squeeze: 5 },
   stuck: { v: 1.6, push: 4, after: 1.1, back: 1.5, more: 0.7, same: 9, lost: 9 },   // more: s longer for each further try within `same` m
     // push: slower than this without progress counts as standing
+  turn: { from: 0.2, v: 6, room: 4.5, edge: 2, halt: 0.45, speed: 6, slides: 1.8 },   // a car that looks this little along its way (cos) and is slower than v turns round; m of room it wants before its nose, m beside the road it may use; s of standing until it goes the other way; m/s
+  human: { every: 26, last: 1.1, late: 1.22, wide: 1.6 },    // rivals on Easy: s between two mistakes, s one lasts, × the grip it believes in, m beside its line
   early: 5.5, inBend: 0.6, // m before a bend where its speed is reached; m/s more than planned that are kept inside one
-  drift: { bend: 0.014, minV: 8, fast: 1.18, pull: 0.25, hold: 1.1, counter: 0.9 },     // style.drift: 1/m of a bend worth a slide, its slowest speed, × the speed of the bend, s of handbrake
+  drift: { corner: [0.765, 0.85], bend: 0.014, minV: 8, fast: 1.18, pull: 0.25, hold: 1.1, counter: 0.9 },     // style.drift: speed in bends (a slide is wider than a line), 1/m of a bend worth a slide, its slowest speed, × the speed of the bend, s of handbrake
 };
 
 // ===== rating =====
@@ -171,6 +176,9 @@ const CITY_RULES = {
   rampLength: 215, rampSide: 25,   // an interchange: how far along the motorway a ramp leaves, how far beside it it meets the avenue
   railDrop: 2.2,       // the land falls this much beside a road: a rail
   forest: 2600,        // trees of the hills
+  quay: { off: 1.5, sea: 11, low: 2.4, high: 9, open: [[-455, -36, 9]] },      // the railing of a quay: m behind the bank, m behind the line of the sea; only where the land is so many m above the water; open: x, z, r of ways down to the bank (a tape lies there)
+  flight: { reach: 36, fall: 0.008, high: 2 },   // … and where a car at 90 km/h would be this high above the land within `reach` m; fall: g / 2v²
+  guard: { cliff: 0.36, reach: 14, step: 1.5, more: 4, near: 26 },   // rails before edges: m of a step no car may drive over, how far beside a road it is looked for, m between two looks, m a rail goes on, m round the end of a bridge and a high crossing where it is looked for
 };
 // Houses by style: front, depth, height (from, to), gap between two, how uneven the ground under one may be, chance of a second row behind.
 const BLOCK_STYLES = {
@@ -218,6 +226,8 @@ const CAREER = {
     // the player starts last and has to pass everybody: worth about 50 points in a circuit (tools/pace.js --field). Kinds with one rival need another field
     kind: { circuit: 0, sprint: -60, drag: 110, chase: 115, duel: 15 },
     help: { easy: 40, medium: 26, hard: 26 }, most: 120,  // each race lost in a row, any race, makes the next field this much slower
+    // until the first win of a career: points easier at once, and for each race driven so far. So a child wins its second or third race
+    first: { easy: [90, 55], medium: [25, 30], hard: [0, 15] }, firstMost: 220,
     away: 25, foe: 30, luck: 40,                       // points a rival of another district is counted worse, one with a grudge better, chance
   },
   // measured by tools/pace.js on eight races, 168 drives, scatter 1.2 %: 100 points of rating take 3.79 % off the time, skill 0 → 1 takes 15.7 % (414 points),
@@ -226,7 +236,7 @@ const CAREER = {
   pace: [0.88, 1.08],
   // the marks of a trial (and of a drift event, in points): gold is what a driver of skill 0.6 makes in the player's own car; points of rating easier or harder by
   // level; the losses in a row help as in grid.help. drift: × the points asked, help: × for each loss in a row, least
-  target: { easy: 75, medium: 0, hard: -90, drift: { easy: 0.55, medium: 1, hard: 1.2, help: { easy: 0.1, medium: 0.06, hard: 0.06 }, least: 0.7 } },
+  target: { easy: 75, medium: 0, hard: -90, drift: { easy: 0.55, medium: 1, hard: 1.2, help: { easy: 0.1, medium: 0.06, hard: 0.06 }, least: 0.7, first: 0.0018 } },      // first: less for each point of grid.first
   leader: { easy: -80, medium: -45, hard: -35, help: { easy: 36, medium: 22, hard: 22 }, most: 110, champion: -70 },   // a leader's build rating is moved by this; each lost try takes `help` more
   sell: { car: 0.6, part: 0.5 },
   kindPrice: 0.2,                                      // another kind of a level 3 part, share of its price
@@ -243,8 +253,9 @@ const CAREER = {
   window: { dawn: [4, 9], dusk: [17, 22.5] },
   find: { part: 350, tape: 500 },                      // credits for a found part and a tape
   open: 2,                                             // unbeaten districts open at the same time
-  fresh: { pay: 600, run: 4, win: 2, lost: 0.8, over: 15, hard: 0.05, short: 6, time: 170, long: 0.2 },            // pay: credits for a race driven for the first time, whatever the place; the goal chip counts a race never driven, or never won, as worth this much more; × lost for each loss in a row,
+  fresh: { pay: 600, run: 4, win: 2, lost: 0.8, over: 15, hard: 0.05, short: 5, time: 170, long: 0.2 },            // pay: credits for a race driven for the first time, whatever the place; the goal chip counts a race never driven, or never won, as worth this much more; × lost for each loss in a row,
                                                        // × hard when it is made for cars more than `over` points faster; × long, when it takes more than `time` seconds, until `short` races are driven
+  carGoal: 60,                                         // points on the Board for the goal of a car (CAR_GOALS)
   lap: { pay: 25000, need: 100, move: -70, help: 30, most: 90 },     // need: build % of one own car; move, help, most: as for a leader, for the whole field
   days: 5,                                             // days worked out at most when the clock has jumped
 };
@@ -289,7 +300,7 @@ const SPEND_ARM = 3;                                       // s: a spending butt
 const HUD_NUM = {
   minimapM: 190, minimapFast: 330, fastAt: 60,             // m of the city from the middle of the minimap to its edge: slow, and at fastAt m/s
   tileM: 1500,                                             // m: side of the painted piece of the map around the player
-  message: 2.6, radio: 6, radioGap: 1.2, district: 3.4,    // s on the screen
+  message: 2.6, radio: 6, goalOpen: 12, radioRace: 5, radioGap: 1.2, district: 3.4,    // s on the screen
   slowTick: 0.2                                            // s between the refreshes of clock, tide and place
 };
 const TIDE_DISTRICTS = ['harbour'];                        // the tide chip is shown here, and while a tide road is near
@@ -318,7 +329,7 @@ const WORLD = {
 const TRAFFIC = {
   max: 24,
   // share of max by hour (0–24) and by district
-  hours: [[0, 0.3], [3, 0.16], [5, 0.24], [7, 0.8], [9, 0.95], [12, 0.85], [16, 1], [18, 1], [20, 0.7], [22, 0.45], [24, 0.3]],
+  hours: [[0, 0.95], [3, 0.8], [5, 0.8], [7, 0.9], [9, 0.95], [12, 0.9], [16, 1], [18, 1], [20, 1], [22, 1], [24, 0.95]],
   district: { glass: 1, old: 0.62, harbour: 0.55, iron: 0.6, coast: 0.85, hills: 0.42 },
   halo: 0.85,             // on the motorway, wherever it runs
   // spawning: outside of `near`, beyond `seen` inside the view; taken away behind `gone` out of view and `lost` in it
@@ -334,7 +345,7 @@ const TRAFFIC = {
   swing: 2.4,             // m/s sideways when it finds its lane
   signal: { green: 11, amber: 2.4, clear: 1.6 },               // s: green, amber, all red
   horn: { wait: 3.5, pause: 6, cut: 6.5 },                     // s behind a standing car, s between two, m/s² of braking that make it use the horn
-  loose: { from: 1.6, slide: 6, roll: 3, turn: 2.4, rest: 1.6, back: 5 },      // knocked out of its lane: m/s of push, m/s², 1/s, s, m of drive until it is straight again
+  loose: { from: 1.6, slide: 6, roll: 3, turn: 2.4, rest: 1.6, back: 5, long: 10 },      // knocked out of its lane: m/s of push, m/s², 1/s, s, m of drive until it is straight again, s after which it no longer waits for a free street
   cross: 1,               // m, two ways over a crossing nearer than the cars are wide plus this do not go together
   // share of the traffic, size, weight, pace; own shapes for the renderer
   kinds: {
@@ -350,10 +361,10 @@ const TRAFFIC = {
 
 // rivals who drive in the city at night (sim/cruise.js)
 const CRUISE = {
-  count: [1, 4],          // how many are out in one night
+  count: [3, 5],          // how many are out in one night
   luck: 160, foe: 120, home: 200, met: 90,    // points of build rating: chance, a grudge, a home in an open district, each duel already driven with him, when it is chosen who
   far: 500,               // m from the player where one appears first
-  meet: { within: 900, wait: 35, to: 1000 },   // nobody within … m for … s: one who has not raced yet turns up in the player's district, between far and … m away
+  meet: { within: 110, wait: 38, from: 285, to: 375, lead: 5, met: 45 },   // nobody within … m for … s: one of them turns up on the player's way, from … to … m ahead, and looks for where he is in `lead` s until he is met
   pace: 1.3,              // against the speed of the traffic
   call: 45,               // m, the horn is heard as a call
   answer: 2.5,            // s until the duel begins; the way is worked out meanwhile
@@ -392,10 +403,64 @@ const RACE = {
     heats: 3, need: 2,                  // heats at most, and heats won that end it
     wait: 3, pause: 3.2,                // s the slower car still has; s until both stand on the line again
   },
-  chase: { near: 75, wide: 130, lost: 6, start: 26 },   // m that count as close, m that are the limit, s beyond it until it is over, m to the leader at the start
+  // the way to the leader is measured in seconds, so a bend and a straight count the same. lag: s that are the limit (a race may have its own),
+  // near: share of it that counts as close, lost: s beyond the limit until it is over, start: m to the leader at the start
+  chase: { lag: 4.5, near: 0.6, lost: 6, start: 26 },
   // m ahead that win (on the motorway), but not before `least` s: one knock at the start decides nothing; s in front altogether, s until the one in front wins
   duel: { gap: 300, halo: 600, least: 60, time: 120, end: 300 },
   barrier: { w: 2.2, h: 1.0, clear: 1.6 },
+};
+
+// ===== free driving is fun (sim/flair.js, sim/dares.js, sim/folk.js, sim/surprise.js) =====
+// the city score: tricks fill a chain, the chain is multiplied, three calm seconds bank it, a hard knock loses it
+const FLAIR = {
+  calm: 3,                // s without a trick until the chain is banked
+  knock: 5,               // m/s of a hit that loses the chain
+  most: 5,                // the highest ×; each trick that is not the same as the last one gives one more
+  minV: 9,                // m/s: nothing counts below it
+  miss: { gap: 0.95, rel: 8, v: 13, wait: 0.35, pay: [80, 220] },    // m between the sides, m/s against the other car, own speed, s without a hit until it counts, points at the widest and at the closest
+  drift: { part: 8, point: 6.5 },          // rad·m of one paid piece, points per rad·m (as in a drift race)
+  jump: { air: 0.35, metre: 14 },          // s in the air at least, points a metre
+  clean: { v: 27.8, every: 9, pay: 130 },  // over 100 km/h for so many seconds without a knock
+  draft: { from: 0.4, every: 1.4, pay: 60 },     // how deep in the slipstream, s, points
+  // the same trick in the same place pays less and less: a cell of the city, how often it pays in full there, × each time after that, below this it counts no more, s until it is forgotten
+  again: { cell: 64, free: { miss: 3, drift: 4, jump: 1, clean: 2, draft: 3, dare: 1 }, fall: 0.5, least: 0.2, forget: 300, keep: 48 },
+  // credits: shares of what the best race of the district pays its winner. A purse fills with time and pays the chains out, so ten good minutes bring one race's prize and never more
+  prize: 600,             // s of free driving that fill one prize
+  purse: [0.12, 0.35],    // shares in it at the start, and at the most
+  point: 1 / 26000,       // share of the prize for one point (× counted)
+  nitro: { base: 0.05, point: 1 / 9000, most: 0.3 },     // of a full bottle, for a chain that is banked
+};
+// dares: a speed at a line, the length of a jump, the points of one bend, each with three marks (data/dares.js)
+const DARE = {
+  seen: 120,              // m: from here on it is on the map
+  near: 170,              // m: only these are looked at
+  jump: 26,               // m from the lip of a jump that still belong to it
+  pay: [150, 300, 500],   // points for the chain, for a mark reached (the first time ×2)
+};
+// people in the streets (sim/folk.js decides where, render/people.js draws)
+const FOLK = {
+  most: { low: 20, medium: 120, high: 210 },     // how many are drawn round the player
+  far: { low: 85, medium: 120, high: 160 },     // m
+  step: 7,                // m between two places on a pavement
+  // share of the places that are taken, by hour, by district; rain, and how long people stay under an umbrella
+  hours: [[0, 0.3], [3, 0.1], [5, 0.12], [7, 0.45], [9, 0.7], [12, 0.85], [17, 1], [20, 0.95], [22, 0.62], [24, 0.3]],
+  district: { glass: 0.8, old: 0.9, harbour: 0.42, iron: 0.36, coast: 0.9, hills: 0.3 },
+  rain: 0.55, child: 0.22, umbrella: 0.8, lateChild: 21,     // × the places in rain; share of children (none from this hour to dawn), of umbrellas in rain
+  walk: [0.9, 1.6],       // m/s
+  wave: 26, fear: 4.6, flee: 2.1,      // m to the car: turns and waves; steps back; is gone behind the house front
+  jump: 7.5,              // m/s, how quickly they jump aside
+  crowd: 26,              // spectators at the start of a race
+};
+// small things that happen by themselves in free driving
+const SURPRISE = {
+  first: 70, every: [120, 200, 45], rare: 18,   // s of free driving until the first and between two, and after one nobody met; s that only the rare kinds are tried
+  give: 95,               // s until one that nobody met is over
+  light: { from: 190, to: 350, run: 90, near: 45, wait: 50, pace: 2.1, prize: 0.09 },     // m ahead where he stands at the signals; m of road of the race at least; m at which he revs; s he waits; × the speed of the traffic; share of a race's prize
+  music: { from: 140, to: 420, lost: 700, near: 26, stop: 2, listen: 7, prize: 0.06 },
+  convoy: { hours: [4.4, 8], cars: 5, gap: 13, pace: 0.8, near: 30, time: 20, prize: 0.08 },   // hours of the clock; m between two; follow within … m for … s
+  bus: { hours: [22.2, 24], near: 34, time: 16, prize: 0.08 },
+  photo: { from: 120, to: 420, lost: 700, near: 32, points: 220, prize: 0.08 },
 };
 
 // ===== look =====
@@ -437,4 +502,40 @@ const CAMERA = {
   slipShare: 0.45,                      // how much of the drift angle the camera takes over
   shake: 0.018, shakeFrom: 45,          // metres at double this speed; from this speed, m/s
   clear: 0.7                            // metres the camera stays above the ground
+};
+
+// ===== ghosts, the livery, photos and the last look =====
+const GHOST = {
+  every: 0.25, samples: 880, text: 2750,   // s between two samples of a kept run (more when it is long), the most of them, the most signs
+  unit: 0.05, angle: 0.0125,            // metres and radians of one step in the text
+  raw: 0.1, room: 4096,                 // s between two samples while driving, how many there is room for
+  most: 24, save: 150000,               // runs in the save, signs of the whole save
+  skill: 0.8,                           // whose driving line the ghost of a mark follows
+  drive: { corner: 0.86, start: 8, gas: 0.85, brake: 8 },   // share of the grip in a bend, m/s² at the start, share of the engine, m/s² of braking
+  route: { k: 1, marks: [1, 1.045, 1.12] },                 // own routes: seconds of the line × k is gold; then silver and bronze
+  near: 2.2, far: 6, alpha: 0.95,       // metres: not seen inside the first, whole from the second; how strong it is
+  hold: 3.2                             // s the gap at a gate stays on the HUD
+};
+const LIVERY = {
+  most: 6, letters: 8,                  // stickers on one car, letters of the name plate
+  places: ['door', 'bonnet', 'roof', 'rear'],
+  sizes: [0.20, 0.30, 0.42],            // metres: small, middle, large
+  colours: ['#ffffff', '#0d1730', '#ff6b5e', '#ffb648', '#ffe14d', '#2fae66', '#3fd0b4', '#2f5fd0', '#b48cff', '#ff8fc0'],
+  number: { door: 0.37, roof: 0.60 }, gap: 0.05,   // metres: height of the digits, room between two things
+  atlas: { low: 1024, medium: 1024, high: 2048 },  // pixels: the sheet all of it is drawn on
+  facing: 0.45                         // how much a surface must look the way of its sticker (cosine)
+};
+const PHOTO = {
+  start: 5.4, dist: [2.3, 15],          // metres from the car: at first, the least and the most
+  aim: 0.62, pitch: [-0.10, 1.30],      // metres over the ground the eye looks at; radians, lowest and highest
+  fov: [16, 40, 75], roll: 0.44,        // degrees: longest lens, at first, widest; radians to each side
+  drag: 0.006,                          // radians a pixel
+  step: 0.2, room: 0.35, over: 0.28, tunnel: 4.4,   // metres: of the search outwards, to walls, to the ground, under the roof of a tunnel
+  rest: 8, layers: 24, lens: 0.09       // frames the eye must rest before the blur, pictures laid over each other, radius of the lens in metres
+};
+const REPLAY = {
+  time: 12, keep: 17, rate: 15, cars: 8,   // s shown, s kept, places a second, cars at most
+  cams: 3, frame: 3.1,                  // cameras; metres half the picture shows round the car
+  on: { low: false, medium: true, high: true },   // the streets round a camera far back must be built again: too dear for the lowest quality
+  stands: [[7, 1.1], [5, 2.2], [9, 2.6], [4, 4.2], [2, 6.5], [0, 8]]   // metres beside the way and up, the best view first
 };

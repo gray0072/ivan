@@ -51,6 +51,11 @@ const CarArt = (() => {
     if (!matt) { c.fillStyle = 'rgba(255,255,255,.17)'; c.fillRect(X(0), Y(B.hip - 0.02), width, H * 0.045); }
     c.fillStyle = 'rgba(6,10,24,.8)'; for (const t of wheels) { c.beginPath(); c.arc(X(t), ground - r, r * 1.16, 0, 7); c.fill(); }
     c.restore();
+    // the number and the stickers of the door, as on the car in 3D
+    if (Livery.has(L)) for (const { area, items } of Livery.layout(build.car, L)) {
+      if (area !== 'door') continue; const A = CAR_AREAS[build.car].door, m = width / CAR_SHAPES[build.car].L, cx = X(0.5) + (A[0] + A[1]) / 2 * m, cy = Y(0.36);
+      for (const i of items) if (i.num !== undefined) Stickers.number(c, i.num, i.c, cx + i.x * m, cy - i.y * m, i.h * m, i.w * m); else Stickers.draw(c, i.id, i.c, cx + i.x * m, cy - i.y * m, i.h * m);
+    }
     // what is bolted on
     c.fillStyle = mix(a, '#0a1024', 0.62);
     if (L.front) c.fillRect(X(0.93), Y(0.1 + L.front * 0.02), width * (0.075 + L.front * 0.008), H * 0.05 * L.front + 2);

@@ -45,26 +45,32 @@ Six districts, about 100 km of road, and no loading between them:
 | **Ironworks** | brick halls to cut through, gravel, jumps |
 | **Amber Coast** | palms, a pier and the longest straight |
 
-- **A day lasts 24 minutes.** By day there are jobs, hidden things and busy streets. At night there are races, and they pay half as much again. The garage lets you wait for dawn, noon, dusk or night.
+- **A day lasts 24 minutes.** By day there are jobs, hidden things and busy streets. At night there are races, and they pay 50 % more. The garage lets you wait for dawn, noon, dusk or night.
 - **Rain and fog** come and go. A wet road has less grip.
 - **The tide** covers the Low Road over the harbour floor and lets it dry again. The clock on the map says when.
 - **Power cuts** leave a district without a single lamp. Then your headlights matter.
+- **People** walk, sit in the cafés and come to see a race start. Now and then something small happens: a street musician, old cars at dawn, somebody who wants to race you to the next light.
+- **Driving is a game of its own.** Slides, jumps, near misses and clean speed make one chain that pays a little money and nitro. **45 dares** wait on the roads: a speed at a line, a long jump, a corner taken sideways, three marks each.
 
 ## Races
 
-Stop at the gate of a district and press the button. There are seven kinds: circuit, sprint, drift, drag race, time trial, chase (stay close to the leader) and duel (get 300 m ahead).
+Stop at the gate of a district and press the button. There are seven kinds: circuit, sprint, drift, drag race, time trial, chase (stay within a few seconds of the leader) and duel (get 300 m ahead).
 
 **The Board is alive.** The other 99 drivers race each other without you. They climb, they fall, they remember how you drove against them, and some ask for a rematch.
 
 **Your own routes:** draw a round on the map and race on it. After three wins the street carries your name.
 
+**Ghosts:** in a time trial a see-through car shows your best run, or the next medal while you have none. You can switch it off on the race card.
+
 ## The garage
 
-Ten cars, three of them to start with. Nine parts with three levels each: engine, turbo, gearbox, suspension, tyres, brakes, weight, nitro and headlights. On the third level you choose a character, such as a small turbo that wakes up early or a big one that wakes up late. No car is the best everywhere.
+Ten cars, three of them to start with. Nine parts with three levels each: engine, turbo, gearbox, suspension, tyres, brakes, weight, nitro and headlights. On the third level you choose a character, such as a small turbo that wakes up early or a big one that wakes up late. No car is the best everywhere. The shop says how many seconds a lap a part saves, and you can try it on the road before you pay. Each car has a goal of its own: some races won in it.
 
 Tuning is free, and the rollers show what it does. You can also change bumpers, bonnet, wing, skirts, wheels, exhaust, paint, patterns, underglow, lamps and windows. Looking costs nothing: the car on the turntable shows every choice before you pay. Drag it to turn it.
 
 **Viggo's car** is built from nine parts hidden in the city. His nine tapes lie there too.
+
+**My car:** a number, a name plate and 16 stickers, nine of them earned by what you do in the city. **Photo** in the pause menu stops the city and lets you walk round the car and save the picture.
 
 ## Controls
 

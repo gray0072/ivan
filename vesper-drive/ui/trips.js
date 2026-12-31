@@ -69,6 +69,7 @@ const Trips = (() => {
   Events.on('duel', (e) => {
     const w = Flow.world, s = save(), c = w && w.player.car, open = Career.open(s);
     if (!w || w.race !== e.race) return;
+    tryOff();
     now = { type: 'duel', street: true, rule: { id: e.def.id, kind: 'duel', district: open.includes(e.def.district) ? e.def.district : open[0], rating: [0, 1000] }, call: s.board.calls.some((q) => q.id === e.id) ? e.id : null, rivals: [e.rival], from: { x: c.x, y: c.y, z: c.z, a: c.a }, out: null };
     HUD.atPlace(null); Flow.clock(); Flow.eye();
   });
@@ -76,7 +77,7 @@ const Trips = (() => {
   // t: { type: 'race' | 'leader' | 'lap' | 'duel', def, rule, rivals, leader, call }
   function start(t) {
     const w = Flow.world, c = w.player.car;
-    if (job) drop();
+    if (job) drop(); tryOff();
     if (w.race) World.endRace(w); else t.from = { x: c.x, y: c.y, z: c.z, a: c.a };
     if (!t.from && now) t.from = now.from;
     now = t; t.out = null;
@@ -134,7 +135,7 @@ const Trips = (() => {
     return { from: a, to: b, length, time: j.kind === 'courier' ? Career.jobTime(j, length) : 0 };
   }
   function take(j) {
-    const I = jobInfo(j), c = Flow.world.player.car;
+    const I = jobInfo(j), c = Flow.world.player.car; tryOff();
     job = { j, to: j.kind === 'test' ? null : I.to, left: I.time, hits: 0, hitT: 0, best: 0, stop: null };
     if (j.car) Car.rebuild(c, Build.default(j.car));                     // the shop's car; the own one waits
     return job;
@@ -152,9 +153,21 @@ const Trips = (() => {
   }
   Events.on('hit', (e) => { if (job && job.j.kind === 'clean' && e.car === Flow.player() && Flow.world.t - job.hitT > 0.8) { job.hits++; job.hitT = Flow.world.t; if (job.hits <= job.j.hits) HUD.message(tr('Careful! One more knock and the pay is small'), 'bad', 3); } });
 
+  // a part tried on in the garage, on the road before it is bought: TRY_S seconds as the car is, TRY_S with the part, then the garage again
+  const TRY_S = 20;
+  let test = null;
+  function tryOn(build, what, focus) { tryOff(); test = { build, what, focus, left: TRY_S, after: false }; Flow.player().nitro = 1; HUD.message(tr('First your car as it is'), '', 3); }
+  function tryOff() { if (test && test.after) Car.rebuild(Flow.player(), Career.car(save())); test = null; }
+  function trying(dt) {
+    if (!test || Flow.world.race || (test.left -= dt) > 0) return;
+    if (!test.after) { test.after = true; test.left = TRY_S; Car.rebuild(Flow.player(), test.build); Flow.player().nitro = 1; HUD.message(tr('Now with: {part}', { part: test.what }), 'good', 3); return; }
+    const f = test.focus; tryOff(); Flow.open('garage', { focus: f });
+  }
+
   // the drive goes on: is the job done?
   function step(dt) {
-    Flow.world.calls = !job;                                           // with a load on board nobody is called: the race would end the job
+    trying(dt); if (Flow.state !== 'drive') return;
+    Flow.world.calls = !job && !test;                                           // with a load on board nobody is called: the race would end the job
     if (!job || Flow.world.race) return;
     const c = Flow.player(), v = Math.abs(c.speed), g = job.j.goal;
     if (job.to) { job.left -= dt; if (Math.hypot(c.x - job.to.x, c.z - job.to.z) < 14 && v < 3) endJob(job.j.kind === 'courier' ? job.left > 0 : job.hits <= job.j.hits); return; }
@@ -169,6 +182,7 @@ const Trips = (() => {
   }
   // the words of the chip while a job runs: { text, note }
   function jobText() {
+    if (test) return { text: test.after ? tr('After: {part}', { part: test.what }) : tr('Before: your car as it is'), note: Math.ceil(Math.max(0, test.left)) + ' ' + tr('s') };
     if (!job) return null;
     const j = job.j, c = Flow.player(), g = j.goal;
     if (job.to) return { text: Words.say(Career.jobText(j)), note: Words.dist(Math.hypot(c.x - job.to.x, c.z - job.to.z)) + (j.kind === 'courier' ? ' · ' + (job.left > 0 ? UI.time(job.left, 0) : tr('late')) : ' · ' + tr('knocks: {n}', { n: job.hits })) };
@@ -197,6 +211,7 @@ const Trips = (() => {
     { const p = gateOf('coast'); if (p) out.push({ type: 'lap', id: 'last-lap', x: p.x - 150, z: p.z + 40, glyph: 'crown', group: 'race', name: tr('The Last Lap'), big: true }); }      // the aim of the game, seen from the first hour
     for (const j of jobsNow()) { const p = jobFrom(j); out.push({ type: 'job', id: j.i, x: p.x, z: p.z, glyph: 'box', group: 'job', name: tr(JOB_KINDS[j.kind].name) }); }
     for (const f of Career.findsOpen(s)) { const h = HIDES[f.id], n = Utils.hashText(f.id) % 9973, a = Utils.hash(n, 1) * 6.28, r = 60 + Utils.hash(n, 2) * 110; out.push({ type: 'find', id: f.id, x: h.x + Math.cos(a) * r, z: h.z + Math.sin(a) * r, r: 200, glyph: 'star', group: 'find', name: tr(f.name) }); }
+    for (const d of Dares.ready(Flow.world.city)) { const q = Dares.state(s, d); if (q.seen) out.push({ type: 'dare', id: d.id, x: d.x, z: d.z, glyph: Streets.GLYPH[d.kind], group: 'dare', name: tr(Dares.KINDS[d.kind].name), crown: q.mark > 2 }); }
     s.routes.forEach((r, i) => { const L = line(own(i)); if (L) out.push({ type: 'route', id: 'route-' + i, x: L.pts[0].x, z: L.pts[0].z, glyph: 'pen', group: 'race', name: r.name }); });
     return out;
   }
@@ -211,7 +226,7 @@ const Trips = (() => {
     return null;
   }
   return {
-    rule, race, races, gateOf, known, line, hourOf, leaderDef, leaderDistrict, lapDef, LAP_WAY, field, leaderField, lapField, duel, start, again, end, finish, jobFrom, jobTo, jobInfo, jobsNow, take, drop, step, jobText, find, marks, here, GLYPH,
+    rule, race, races, gateOf, known, line, hourOf, leaderDef, leaderDistrict, lapDef, LAP_WAY, field, leaderField, lapField, duel, start, again, end, finish, jobFrom, jobTo, jobInfo, jobsNow, take, drop, tryOn, tryOff, step, jobText, find, marks, here, GLYPH,
     get now() { return now; }, get job() { return job; }, get found() { return last; }
   };
 })();

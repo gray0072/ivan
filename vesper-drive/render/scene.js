@@ -66,7 +66,7 @@ const Scene = (() => {
   }
   function player(p, mode, now, lit, alpha) {
     const g = group(p, 0), on = p.flash ? VIEW.flash : lit; g.visible = mode !== 'bonnet'; O.lights = on; O.alpha = alpha; O.brake = undefined; g.userData.update(p, O); O.near = true; O.ground = p.ground; Car3D.shine(g, F, O);
-    if (on) { V.set(0, -0.02, 1).applyQuaternion(g.quaternion); W.set(0, 0.7, g.userData.shape.zF).applyQuaternion(g.quaternion).add(g.position); Light.beam(W, V, g.userData.look.lamp, on * (1 - now.day * (p.flash ? 0.4 : 0.8))); } else Light.spot.intensity = 0;
+    if (on) { V.set(0, -0.02, 1).applyQuaternion(g.quaternion); W.set(0, 0.7, g.userData.shape.zF).applyQuaternion(g.quaternion).add(g.position); Light.beam(W, V, g.userData.look.lamp, on * (1 - now.day * (p.flash ? 0.4 : 0.8)), p.stats.lamps); } else Light.spot.intensity = Light.lamp.on = 0;
   }
   // a rival: his own car near by, one of the fleet's further off
   function rival(world, c, lit, alpha) {
@@ -85,9 +85,9 @@ const Scene = (() => {
   }
   const unseen = (g) => { g.userData.seen = false; }, leave = (g, c) => { if (!g.userData.seen) { Car3D.dispose(g); cars.delete(c); } }; let land = null; const below = (x, z, y) => City.ground(land, x, z, y).y;
   function frame(world, view = {}, dt = 0, alpha = 1) {
-    if (!R || lost) return; watch(dt, world); const w = world.weather; HOUR.hour = world.clock ? world.clock.hour : 12; HOUR.weather = w && (w.mix || w.kind); HOUR.wet = w && w.wet; HOUR.fog = w && w.fog; const now = Sky.set(HOUR, dt); Materials.U.time.value += dt;
+    if (!R || lost) return; watch(dt, world); const w = world.weather; HOUR.hour = view.hour !== null && view.hour !== undefined ? view.hour : world.clock ? world.clock.hour : 12; HOUR.weather = w && (w.mix || w.kind); HOUR.wet = w && w.wet; HOUR.fog = w && w.fog; const now = Sky.set(HOUR, dt); Materials.U.time.value += dt;
     const mode = view.mode || view.cam || 'near', p = world.player && world.player.car, lit = lightsOn(now); land = world.city; F.glows.begin(); F.pools.begin(); F.shadows.begin(); cars.forEach(unseen); for (const k in used) used[k] = 0;
-    if (p) player(p, mode, now, lit, alpha); if (world.rivals) for (const r of world.rivals) rival(world, r.car || r, lit, alpha); if (world.traffic) for (const t of world.traffic) other(world, t, lit, dt, alpha);
+    if (p) player(p, mode, now, lit, alpha); if (world.rivals) for (const r of world.rivals) rival(world, r.car || r, lit, alpha); if (world.traffic) for (const t of world.traffic) { if (t.build) rival(world, t, lit, alpha); else other(world, t, lit, dt, alpha); }
     for (const k in fleets) fleets[k].end(used[k] || 0); cars.forEach(leave);
     if (p && !view.free) Camera.update(p, mode, dt, { alpha, ground: view.ground || (land && land.terrain ? below : null) }); Light.apply(now, p && !view.free ? p : Camera.eye.position, R); if (typeof CityView !== 'undefined') { SEEN.free = view.free; SEEN.alpha = alpha; CityView.update(Camera.eye, world, dt, SEEN); }
     draw(now, p || Camera.eye.position);

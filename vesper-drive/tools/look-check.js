@@ -6,9 +6,9 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), root = path.join(__dirname, '..');
 const ctx = vm.createContext({ console, THREE: require('../lib/three.min.js'), Materials: { level: 'high', cfg: () => ({}) } });
 ctx.THREE.ColorManagement.legacyMode = false;
-const names = 'VIEW, CAMERA, CAR_SHAPES, CAR_IDS, TRAFFIC_IDS, CAR_LOOK, CarGeo, CarParts, Car3D, Sky, Camera, Studio';
-vm.runInContext(['constants.js', 'data/cars.js', 'data/car-shapes.js', 'render/car-geo.js', 'render/car-parts.js', 'render/car3d.js', 'render/sky.js', 'render/camera.js', 'render/studio.js'].map((f) => fs.readFileSync(path.join(root, f), 'utf8').replace("'use strict';", '')).join('\n') + `\nglobalThis.G = { ${names} };`, ctx);
-const { CAR_SHAPES, CAR_IDS, TRAFFIC_IDS, CAR_LOOK, Car3D, Sky, Camera, CAMERA, Studio } = ctx.G; let bad = 0; const fail = (s) => { bad++; console.log('  FAIL ' + s); };
+const names = 'VIEW, CAMERA, CAR_SHAPES, CAR_IDS, TRAFFIC_IDS, CAR_LOOK, CarGeo, CarParts, Car3D, Sky, Camera, Studio, STICKERS, STICKER_IDS, CAR_AREAS, CAR_PLATES, LIVERY, Livery, Stickers';
+vm.runInContext(['constants.js', 'data/cars.js', 'data/car-shapes.js', 'data/stickers.js', 'core/utils.js', 'sim/livery.js', 'render/stickers.js', 'render/car-geo.js', 'render/car-parts.js', 'render/car3d.js', 'render/sky.js', 'render/camera.js', 'render/studio.js'].map((f) => fs.readFileSync(path.join(root, f), 'utf8').replace("'use strict';", '')).join('\n') + `\nglobalThis.G = { ${names} };`, ctx);
+const { CAR_SHAPES, CAR_IDS, TRAFFIC_IDS, CAR_LOOK, Car3D, Sky, Camera, CAMERA, Studio, STICKERS, STICKER_IDS, CAR_AREAS, CAR_PLATES, LIVERY, Livery, Stickers } = ctx.G; let bad = 0; const fail = (s) => { bad++; console.log('  FAIL ' + s); };
 const BUDGET = [[8000, 19500], [2000, 6500], [300, 1500]];
 
 function measure(id, look, detail) {
@@ -24,6 +24,29 @@ for (const id of [...CAR_IDS, ...TRAFFIC_IDS]) {
   } catch (e) { fail(id + ': ' + e.stack.split('\n').slice(0, 3).join(' ')); }
   console.log(id.padEnd(8), out.join(' · '), most ? '· most ' + most : '');
 }
+// the stickers: every area lies on paint that looks its way, on every car, bare and with every bumper, bonnet and skirt; a full car keeps everything inside its areas
+{ const STEP = 0.02, AX = (v) => v.findIndex((q) => q !== 0), least = {}; let worstOf = '', low = 1;
+  // what lies on top under each point of the area, seen from outside: 1 paint (or the dark roof), 0 something else or a side that looks away
+  const cover = (S, bags, L, w, h, hole) => {
+    const ax = AX(L.u), ay = AX(L.v), an = AX(L.n), su = L.u[ax], sv = L.v[ay], sn = L.n[an], N = Math.round(w / STEP), M = Math.round(h / STEP), top = new Float32Array(N * M).fill(-1e9), good = new Uint8Array(N * M), ou = L.o[ax] * su, ov = L.o[ay] * sv;
+    for (const k in bags) { const b = bags[k]; for (let i = 0; i < b.i.length; i += 3) {
+      const P = [0, 1, 2].map((q) => { const o = b.i[i + q] * 3; return [(b.p[o + ax] * su - ou + w / 2) / STEP - 0.5, (b.p[o + ay] * sv - ov + h / 2) / STEP - 0.5, b.p[o + an] * sn, b.n[o + an] * sn]; }), A = (P[1][0] - P[0][0]) * (P[2][1] - P[0][1]) - (P[2][0] - P[0][0]) * (P[1][1] - P[0][1]); if (Math.abs(A) < 1e-9) continue;
+      const lim = (c, n) => [Math.max(0, Math.ceil(Math.min(P[0][c], P[1][c], P[2][c]))), Math.min(n - 1, Math.floor(Math.max(P[0][c], P[1][c], P[2][c])))], [x0, x1] = lim(0, N), [y0, y1] = lim(1, M);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const a = ((P[1][0] - x) * (P[2][1] - y) - (P[2][0] - x) * (P[1][1] - y)) / A, c = ((P[2][0] - x) * (P[0][1] - y) - (P[0][0] - x) * (P[2][1] - y)) / A, e = 1 - a - c; if (a < -1e-6 || c < -1e-6 || e < -1e-6) continue; const z = a * P[0][2] + c * P[1][2] + e * P[2][2], o = y * N + x; if (z <= top[o]) continue; top[o] = z; good[o] = (k === 'paint' || (k === 'part' && S.cabin.roofMat)) && a * P[0][3] + c * P[1][3] + e * P[2][3] > LIVERY.facing && z > L.win[0] && z < L.win[1] ? 1 : 0; }
+    } }
+    let n = 0, all = 0; for (let y = 0; y < M; y++) for (let x = 0; x < N; x++) if (Math.abs((x + 0.5) * STEP - w / 2) >= hole) { all++; n += good[y * N + x]; } return n / all; };
+  const full = { num: { n: 88, c: '#ffffff' }, plate: 'VESPERIA', stickers: [] };
+  for (const id of CAR_IDS) { const S = Car3D.shapeOf(id), lies = Stickers.lie(id, S), R = Livery.areas(id);
+    for (const kit of [0, 1, 2, 3]) { const bags = Car3D.draw(S, Object.assign(Car3D.lookOf({ car: id }), { front: kit, rear: kit, bonnet: kit, skirts: kit }), 0, false).P.bags; for (const a of LIVERY.places) for (const L of lies[a]) { const c = cover(S, bags, L, R[a].w, R[a].h, R[a].hole), key = a + (kit ? ' with parts' : ''); if (!(c >= least[key])) least[key] = c; if (c < low) { low = c; worstOf = id + ' ' + a + (kit ? ' with parts ' + kit : ''); } if (c < (kit ? 0.72 : 0.93)) fail('stickers: only ' + Math.round(c * 100) + ' % of the ' + a + ' of ' + id + ' is paint' + (kit ? ' with parts ' + kit : '')); } }
+    for (const a of LIVERY.places) for (const s of [0, 2]) for (let n = 1; n <= LIVERY.most; n++) { const look = { ...full, stickers: Array.from({ length: n }, (x, i) => ({ id: STICKER_IDS[i], at: a, c: null, s })) }, out = Livery.layout(id, look), all = out.flatMap((o) => o.items); if (all.length !== n + 2) fail('stickers: ' + n + ' on the ' + a + ' of ' + id + ', ' + (all.length - 2) + ' drawn');
+      for (const o of out) for (const [i, q] of o.items.entries()) { if (Math.abs(q.x) + q.w / 2 > R[o.area].w / 2 + 1e-6 || Math.abs(q.y) + q.h / 2 > R[o.area].h / 2 + 1e-6 || (R[o.area].hole && Math.abs(q.x) - q.w / 2 < R[o.area].hole - 1e-6)) fail('stickers: out of the ' + o.area + ' of ' + id); if (q.h < 0.075) fail('stickers: too small on the ' + o.area + ' of ' + id + ': ' + q.h.toFixed(3) + ' m'); for (const p of o.items.slice(0, i)) if (Math.abs(p.x - q.x) < (p.w + q.w) / 2 - 1e-6 && Math.abs(p.y - q.y) < (p.h + q.h) / 2 - 1e-6) fail('stickers: two on one place on the ' + o.area + ' of ' + id); } } }
+  // the name covers the whole plate of the shape, not less and not more
+  { const lin = (h) => { const c = new ctx.THREE.Color(h); return [c.r, c.g, c.b]; }, inks = [lin('#dfe3e6'), lin('#1c3a56')];
+    for (const id of CAR_IDS) { const b = Car3D.draw(Car3D.shapeOf(id), Car3D.lookOf({ car: id }), 0, false).P.bags.part, at = Stickers.plates(id, Car3D.shapeOf(id)); let seen = 0;
+      for (const L of at) { let x = 0, lo = 1e9, hi = -1e9, off = 0; for (let i = 0; i < b.p.length; i += 3) { if (b.p[i + 2] * L.n[2] < 0 || !inks.some((q) => q.every((v, k) => Math.abs(v - b.c[i + k]) < 1e-5))) continue; seen++; x = Math.max(x, Math.abs(b.p[i])); lo = Math.min(lo, b.p[i + 1]); hi = Math.max(hi, b.p[i + 1]); const w = b.p[i + 2] * L.n[2]; if (w < L.win[0] || w > L.win[1]) off++; } if (off || Math.abs(x * 2 - L.w) > 0.01 || Math.abs(hi - lo - L.h) > 0.01 || Math.abs((lo + hi) / 2 - L.o[1]) > 0.005) fail('the plate of ' + id + ' lies elsewhere: ' + [x * 2, hi - lo, (lo + hi) / 2].map((v) => v.toFixed(3))); }
+      if (!seen || (at.length < 2) !== !!Car3D.shapeOf(id).spare) fail('the plates of ' + id); } }
+  for (const id of STICKER_IDS) { const q = STICKERS[id]; if (!q.name || !/^#[0-9a-f]{6}$/.test(q.colour) || !(q.price > 0) === !q.how || q.d.some(([r, p]) => !'cdw'.includes(r) || !/^M[-\d .MLCaZ]+$/.test(p) || /NaN/.test(p))) fail('sticker ' + id); }
+  if (STICKER_IDS.length < 12 || CAR_IDS.some((id) => !CAR_AREAS[id])) fail('stickers: a list is short'); console.log('stickers: ' + STICKER_IDS.length + ', paint under them at least ' + Object.entries(least).map(([k, v]) => k + ' ' + Math.round(v * 100) + ' %').join(', ') + ' (' + worstOf + ')'); }
 // the sky: no colour may change by more than a little in 36 seconds of the game's clock
 const flat = (s) => [...s.zenith, ...s.horizon, ...s.glow, ...s.light, ...s.ambTop, ...s.fogColor, s.power / 3, s.amb, s.exposure, s.stars, s.lamps, s.fog * 50, ...s.from.map((v) => v * Math.min(1, s.power))]; let worst = 0, where = '';
 for (const w of Object.keys(Sky.WEATHER)) { let last = null; for (let h = 0; h <= 24.001; h += 0.01) { const f = flat(Sky.at(h, w)); if (f.some((v) => !Number.isFinite(v))) { fail('sky ' + w + ' ' + h); break; } if (last) f.forEach((v, i) => { const d = Math.abs(v - last[i]); if (d > worst) { worst = d; where = w + ' ' + h.toFixed(2) + ' #' + i; } }); last = f; } }

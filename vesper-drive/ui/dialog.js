@@ -44,6 +44,7 @@ const Dialog = (() => {
   }
   // called by the HUD while driving; quiet = the start of a race: the line waits
   function frame(dt, quiet) {
+    if (now && quiet) { if (t > 2) { now.shown = null; wait.unshift(now); } now = null; t = 0; show(null); return; }      // it is said again after the first bend
     if (now) { if ((t -= dt) <= 0) { now = null; t = HUD_NUM.radioGap; show(null); } return; }
     if (t > 0) { t -= dt; return; }
     if (quiet || !wait.length) return;

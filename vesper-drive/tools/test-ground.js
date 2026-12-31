@@ -80,6 +80,7 @@ const makeTestGround = function (Utils) {
       return n;
     },
   };
+  City.Q = new Float64Array(4); City.groundQ = (c) => City.ground(c, City.Q[0], City.Q[1]); City.hitsQ = (c, list) => City.hits(c, City.Q[0], City.Q[1], City.Q[2], City.Q[3], list);      // as in sim/city.js: the numbers wait in Q
   return { City, city, loop, spots: { ramp, patches, wall: { x: 1300 }, open: { x: 1100, z: -1400 } } };
 };
 if (typeof module !== 'undefined') module.exports = makeTestGround;

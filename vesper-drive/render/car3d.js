@@ -43,8 +43,8 @@ const Car3D = (() => {
 
   function make(build, { detail = 0, driver = true, shadow = detail < 2 } = {}) {
     const S = shapeOf(build.car), look = lookOf(build), s = shell(S.id, look, detail, driver && detail === 0), root = new THREE.Group(), hull = new THREE.Group(); root.add(hull); root.rotation.order = 'YXZ';
-    const part = Materials.part(false); part.userData.u.uHeadCol.value.set(look.lamp); part.userData.u.uSecond.value.set(look.patternColor || '#ffffff');
-    const paint = s.g.paint && Materials.paint(look.paint, look.pattern, look.patternColor, [S.L / 2, S.H, S.crease ? CarGeo.curve(S.crease.y)(0) : S.H * 0.5], detail === 0), own = [part];
+    const liv = detail < 2 ? Stickers.wear(look, S) : null, part = Materials.part(false, liv && liv.part); part.userData.u.uHeadCol.value.set(look.lamp); part.userData.u.uSecond.value.set(look.patternColor || '#ffffff');
+    const paint = s.g.paint && Materials.paint(look.paint, look.pattern, look.patternColor, [S.L / 2, S.H, S.crease ? CarGeo.curve(S.crease.y)(0) : S.H * 0.5], detail === 0, liv && liv.paint), own = liv ? [part, liv] : [part];
     const add = (g, m, cast) => { const mesh = new THREE.Mesh(g, m); mesh.castShadow = shadow && cast; mesh.receiveShadow = shadow; hull.add(mesh); return mesh; };
     if (paint) { own.push(paint); add(s.g.paint, paint, true); } else part.userData.u.uSecond.value.set(look.paint.a);
     add(s.g.part, part, true); if (s.g.glass) { const m = add(s.g.glass, Materials.glass(look.tint, false), false); m.renderOrder = 4; }

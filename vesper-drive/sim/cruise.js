@@ -1,6 +1,6 @@
 'use strict';
 
-// Vesper Drive — rivals of the Board who are out at night: one to four of them drive through the open districts and can be called to a duel.
+// Vesper Drive — rivals of the Board who are out at night: three to five of them drive through the open districts and can be called to a duel.
 // Used by sim/world.js (Cruise.step 60 times a second, Cruise.hail) and by the map, which may show world.cruisers.
 // They are light: far from the player one is only a place on a road that moves twice a second; near him it becomes a car of the
 // traffic (world.traffic, with `rival` = its id and `build` = its car for the renderer) and goes back to a place when he has left it behind.
@@ -20,14 +20,23 @@ const Cruise = {
     }
     return out;
   },
-  make(world, q, rnd, most = 1e9) {
-    const city = world.city, me = world.player.car, T = world.streets; let best = null;
-    const roads = city.roads.filter((r) => r.district === q.district && city.busy[r.i] && r.kind !== 'motorway' && r.length > 40); if (!roads.length) return null;
-    for (let k = 0; k < 12; k++) { const r = roads[Math.floor(rnd() * roads.length)], m = r.pts[r.pts.length >> 1], d = Math.hypot(m.x - me.x, m.z - me.z); if (d > CRUISE.far && d < most) { best = r; break; } if (most > 1e8) best = best || r; }
+  // ahead: on the way of the player, just out of his sight, coming towards him when the road lets it
+  make(world, q, rnd, ahead = false) {
+    const city = world.city, me = world.player.car, T = world.streets, M = CRUISE.meet, sin = Math.sin(me.a), cos = Math.cos(me.a), halo = me.road >= 0 && city.roads[me.road].kind === 'motorway'; let best = null, way = 0;
+    if (ahead) {
+      let top = -1; for (const r of city.roads) {
+        if (!city.busy[r.i] || (r.kind === 'motorway') !== halo || r.length < 40) continue; const m = r.pts[r.pts.length >> 1], dx = m.x - me.x, dz = m.z - me.z, d = Math.hypot(dx, dz); if (d < M.from || d > M.to) continue;
+        const f = (dx * sin + dz * cos) / d; if (f < 0.6 || world.traffic.some((o) => Math.abs(o.x - m.x) < TRAFFIC.gap && Math.abs(o.z - m.z) < TRAFFIC.gap)) continue;
+        const along = m.tx * sin + m.tz * cos; if (halo && along < 0.3) continue; const v = f + Math.abs(along) + (['avenue', 'street'].includes(r.kind) ? 0.5 : 0) + rnd() * 0.5; if (v > top) { top = v; best = r; way = r.oneway || (along > 0 ? -1 : 1); }
+      }
+    } else {
+      const roads = city.roads.filter((r) => r.district === q.district && city.busy[r.i] && r.kind !== 'motorway' && r.length > 40); if (!roads.length) return null;
+      for (let k = 0; k < 12; k++) { const r = roads[Math.floor(rnd() * roads.length)], m = r.pts[r.pts.length >> 1]; if (Math.hypot(m.x - me.x, m.z - me.z) > CRUISE.far) { best = r; break; } best = best || r; }
+    }
     if (!best) return null;
-    const build = Board.build(Board.row(world.save.board, q.id)), S = Build.stats(build), dir = best.oneway || rnd() < 0.5 ? 1 : -1, k = Traffic.lanesOf(best) - 1, u = best.length / 2, side = Traffic.laneSide(city, best.i, dir, k), p = Traffic.spot(city, best.i, dir, u, side), body = CARS[q.car].size;
-    const c = { id: T.next++, kind: 'rival', rival: q.id, build, colour: 0, x: p.x, y: p.y, z: p.z, a: p.a, px: p.x, py: p.y, pz: p.z, pa: p.a, pitch: 0, roll: 0, vx: 0, vz: 0, vy: 0, w: 0, speed: 0, mass: S.mass, hl: body.l / 2, hw: body.w / 2, h: body.h,
-      pace: CRUISE.pace, brake: false, blink: 0, hazard: false, state: 'drive', road: best.i, dir, k, u, side, turn: null, p: 0, plan: null, held: -1, way: null, stand: 0, hornT: 1, hitT: 0, rest: 0, skew: 0, simple: true, traffic: true };
+    const build = Board.build(Board.row(world.save.board, q.id)), S = Build.stats(build), dir = way || (best.oneway || rnd() < 0.5 ? 1 : -1), k = Traffic.lanesOf(best) - 1, u = best.length / 2, side = Traffic.laneSide(city, best.i, dir, k), p = Traffic.spot(city, best.i, dir, u, side), body = CARS[q.car].size;
+    const c = Object.assign(Traffic.blank(), { id: T.next++, kind: 'rival', rival: q.id, build, colour: 0, x: p.x, y: p.y, z: p.z, a: p.a, px: p.x, py: p.y, pz: p.z, pa: p.a, pitch: 0, roll: 0, vx: 0, vz: 0, vy: 0, w: 0, speed: 0, mass: S.mass, hl: body.l / 2, hw: body.w / 2, h: body.h,
+      pace: CRUISE.pace * (halo && ahead ? 0.65 : 1), brake: false, blink: 0, hazard: false, state: 'drive', road: best.i, dir, k, u, side, turn: null, p: 0, plan: null, held: -1, way: null, stand: 0, hornT: 1, hitT: 0, rest: 0, skew: 0, simple: true, traffic: true });
     c.speed = Traffic.limit(city, c) * 0.9; Traffic.velocity(c); return c;
   },
 
@@ -40,16 +49,29 @@ const Cruise = {
     if (world._cruiseDay !== day) { world._cruiseDay = day; world._cruiseNew = this.tonight(save, day).filter((q) => !L.some((o) => o.id === q.id)); world._cruiseRnd = Utils.rng((world.seed ^ Math.imul(day, 911)) >>> 0); }
     if (world._cruiseNew && world._cruiseNew.length && L.length < CRUISE.count[1]) { const q = world._cruiseNew.pop(); q.c = this.make(world, q, world._cruiseRnd); if (q.c) L.push(q); return; }      // one at a time
     const me = world.player.car, R = TRAFFIC.ring, M = CRUISE.meet;
-    // the city is large: somebody comes the player's way when nobody has been near for a while
-    world._alone = L.some((q) => !q.raced && Math.hypot(q.c.x - me.x, q.c.z - me.z) < M.within) ? 0 : (world._alone || 0) + 0.5;
-    if (world._alone > M.wait && Career.open(save).includes(world.district)) { const q = L.find((o) => !o.near && !o.raced); if (q) { const home = q.district; q.district = world.district; const c = this.make(world, q, world._cruiseRnd, M.to); if (c) { q.c = c; world._alone = 0; } else q.district = home; } }
+    // the city is large: somebody comes the player's way when nobody has been near for a while, first one who has not raced yet, then anybody for a greeting
+    let close = false; for (const q of L) if (q.near && Math.hypot(q.c.x - me.x, q.c.z - me.z) < M.within) close = true;
+    world._alone = close ? 0 : (world._alone || 0) + 0.5;
+    if (world._alone > M.wait && Math.abs(me.speed) > 4 && !world.hail) {
+      let q = null; for (const o of L) if (!o.near && o !== world._met && (!q || (q.raced && !o.raced))) q = o; if (!q) q = L.find((o) => !o.near) || null;
+      if (q) { const home = q.district, c = this.make(world, q, world._cruiseRnd, true); if (c) { q.c = c; q.district = Career.open(save).includes(world.district) ? world.district : home; world._met = q; world._alone = 0; q.seek = true; this.join(world, q); } }
+    }
+    for (const q of L) if (q.seek && q.near) { if (Math.hypot(q.c.x - me.x, q.c.z - me.z) < M.met) q.seek = false; else this.seek(world, q.c); }
     for (const q of L) {
       if (q.near) continue; const c = q.c; this.roll(world, q, 0.5);
       const d = Math.hypot(c.x - me.x, c.z - me.z); if (d > R.far || d < R.near || (d < R.seen && Traffic.inView(world, c.x, c.z, d, R.turn))) continue;
       if (world.traffic.some((o) => Math.abs(o.x - c.x) < TRAFFIC.gap && Math.abs(o.z - c.z) < TRAFFIC.gap)) continue;
-      q.near = true; c.state = 'drive'; c.goal = undefined; c.plan = null; c.turn = null; c.held = -1; c.px = c.x; c.py = c.y; c.pz = c.z; c.pa = c.a; c.speed = Traffic.limit(world.city, c) * 0.9; Traffic.velocity(c); world.traffic.push(c);
+      this.join(world, q);
     }
   },
+  // he takes the turnings that bring him to where the player will be in some seconds
+  seek(world, c) {
+    if (c.plan || c.turn || c.state !== 'drive') return; const T = world.streets, city = world.city, me = world.player.car, x = me.x + me.vx * CRUISE.meet.lead, z = me.z + me.vz * CRUISE.meet.lead; let best = null, d = 1e9;
+    for (let k = 0; k < 5; k++) { Traffic.decide(T, world, c); const p = c.plan; if (p.none) { best = null; break; } const r = city.roads[p.road], n = city.nodes[p.dir > 0 ? r.bi : r.ai], e = Math.hypot(n.x - x, n.z - z); if (e < d) { d = e; best = p; } }
+    c.plan = best;
+  },
+  // a place on a road becomes a car of the traffic
+  join(world, q) { const c = q.c; q.near = true; c.state = 'drive'; c.goal = undefined; c.plan = null; c.turn = null; c.held = -1; c.px = c.x; c.py = c.y; c.pz = c.z; c.pa = c.a; c.speed = Traffic.limit(world.city, c) * 0.9; Traffic.velocity(c); world.traffic.push(c); },
   // far away: along the lane, and at its end into another street of its district
   roll(world, q, dt) {
     const T = world.streets, city = world.city, c = q.c; T.city = city; c.u += Traffic.limit(city, c) * dt;

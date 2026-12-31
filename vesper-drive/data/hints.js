@@ -62,7 +62,7 @@ const HINTS = {
   },
   garage: 'One part is marked: it gives your car the most for its price.',   // the first time in the garage with money
   lost: 'A lost race pays too, and the next rivals are a little slower.',   // the first race that is not won
-  night: 'At night races pay half as much again. By day there are jobs and hidden things.',   // the first night in the open city
+  night: 'At night races pay 50 % more. By day there are jobs and hidden things.',   // the first night in the open city
   find: 'Something of Viggo\'s is close. Read its riddle on the map and look off the road.',   // within 150 m of a hidden thing that may be found now
   call: 'A rival wants to race you. A race they ask for pays more.',   // a rival asks for a race for the first time
   route: 'Draw your own route on the map. Win on it three times and the street gets your name.',   // the first own route is possible

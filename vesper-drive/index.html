@@ -12,7 +12,7 @@
 <link rel="icon" type="image/svg+xml" href="icon.svg?v=1">
 <link rel="manifest" href="manifest.webmanifest?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
-<link rel="stylesheet" href="styles.css?v=1">
+<link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -39,8 +39,10 @@
     <span class="rb" id="raceScoreBox" hidden><small data-i18n>Drift</small><b id="raceScore"></b></span>
     <span class="rb" id="raceParBox" hidden><b id="racePar"></b></span>
     <span class="rb" id="raceGapBox" hidden><small data-i18n>Gap</small><b id="raceGap"></b></span>
+    <span class="rb" id="raceGhostBox" hidden><small id="raceGhostWho"></small><b id="raceGhost"></b></span>
     <span class="rb" id="raceBackBox" hidden><small data-i18n>Rewinds</small><b id="raceBack"></b></span>
   </div>
+  <div id="flair" hidden></div>
   <div id="hudRight">
     <button type="button" class="hb" id="camBtn" data-act="camera" data-i18n-title="Camera"></button>
     <button type="button" class="hb" id="pauseBtn" data-act="pause" data-i18n-title="Pause"></button>
@@ -63,59 +65,71 @@
 <p id="toast" class="toast" role="status" hidden></p>
 
 <script src="lib/three.min.js?v=1"></script>
-<script src="constants.js?v=1"></script>
+<script src="constants.js?v=2"></script>
 <script src="data/icons.js?v=1"></script>
-<script src="data/lang-ru.js?v=1"></script>
-<script src="data/lang-sv.js?v=1"></script>
-<script src="data/texts-career.js?v=1"></script>
-<script src="data/texts-story.js?v=1"></script>
-<script src="data/texts-screens.js?v=1"></script>
+<script src="data/lang-ru.js?v=2"></script>
+<script src="data/lang-sv.js?v=2"></script>
+<script src="data/texts-career.js?v=2"></script>
+<script src="data/texts-story.js?v=2"></script>
+<script src="data/texts-screens.js?v=2"></script>
+<script src="data/texts-streets.js?v=1"></script>
 <script src="data/music.js?v=1"></script>
 <script src="data/city.js?v=1"></script>
 <script src="data/city-look.js?v=1"></script>
-<script src="data/races.js?v=1"></script>
+<script src="data/races.js?v=2"></script>
+<script src="data/dares.js?v=1"></script>
+<script src="data/laps.js?v=1"></script>
 <script src="data/cars.js?v=1"></script>
-<script src="data/parts.js?v=1"></script>
+<script src="data/parts.js?v=2"></script>
 <script src="data/car-shapes.js?v=1"></script>
-<script src="data/rivals.js?v=1"></script>
-<script src="data/career.js?v=1"></script>
+<script src="data/stickers.js?v=1"></script>
+<script src="data/rivals.js?v=2"></script>
+<script src="data/career.js?v=2"></script>
 <script src="data/finds.js?v=1"></script>
-<script src="data/story.js?v=1"></script>
-<script src="data/hints.js?v=1"></script>
+<script src="data/story.js?v=2"></script>
+<script src="data/hints.js?v=2"></script>
+<script src="data/texts-look.js?v=1"></script>
 <script src="core/utils.js?v=1"></script>
 <script src="core/events.js?v=1"></script>
 <script src="core/icons.js?v=1"></script>
-<script src="core/save.js?v=1"></script>
+<script src="core/save.js?v=2"></script>
 <script src="core/i18n.js?v=1"></script>
 <script src="core/engine.js?v=1"></script>
 <script src="core/music.js?v=1"></script>
-<script src="core/audio.js?v=1"></script>
+<script src="core/audio.js?v=2"></script>
 <script src="core/input.js?v=1"></script>
 <script src="core/cursor.js?v=1"></script>
 <script src="core/update.js?v=1"></script>
 <script src="core/city-load.js?v=1"></script>
-<script src="sim/city-roads.js?v=1"></script>
-<script src="sim/city-fill.js?v=1"></script>
-<script src="sim/city.js?v=1"></script>
-<script src="sim/build.js?v=1"></script>
-<script src="sim/car.js?v=1"></script>
-<script src="sim/driver.js?v=1"></script>
-<script src="sim/traffic.js?v=1"></script>
-<script src="sim/race.js?v=1"></script>
-<script src="sim/cruise.js?v=1"></script>
-<script src="sim/world.js?v=1"></script>
+<script src="sim/city-roads.js?v=2"></script>
+<script src="sim/city-fill.js?v=2"></script>
+<script src="sim/city.js?v=2"></script>
+<script src="sim/build.js?v=2"></script>
+<script src="sim/car.js?v=2"></script>
+<script src="sim/driver.js?v=2"></script>
+<script src="sim/traffic.js?v=2"></script>
+<script src="sim/race.js?v=2"></script>
+<script src="sim/ghost.js?v=1"></script>
+<script src="sim/livery.js?v=1"></script>
+<script src="sim/cruise.js?v=2"></script>
+<script src="sim/flair.js?v=1"></script>
+<script src="sim/dares.js?v=1"></script>
+<script src="sim/surprise.js?v=1"></script>
+<script src="sim/folk.js?v=1"></script>
+<script src="sim/world.js?v=2"></script>
 <script src="sim/board.js?v=1"></script>
-<script src="sim/career.js?v=1"></script>
+<script src="sim/career.js?v=2"></script>
 <script src="sim/story.js?v=1"></script>
-<script src="render/materials.js?v=1"></script>
+<script src="render/materials.js?v=2"></script>
+<script src="render/stickers.js?v=1"></script>
 <script src="render/sky.js?v=1"></script>
-<script src="render/light.js?v=1"></script>
+<script src="render/light.js?v=2"></script>
 <script src="render/car-geo.js?v=1"></script>
 <script src="render/car-parts.js?v=1"></script>
-<script src="render/car3d.js?v=1"></script>
+<script src="render/car3d.js?v=2"></script>
 <script src="render/city-tex.js?v=3"></script>
 <script src="render/city-pen.js?v=1"></script>
-<script src="render/city-mat.js?v=2"></script>
+<script src="render/city-mat.js?v=3"></script>
 <script src="render/city-ground.js?v=1"></script>
 <script src="render/city-houses.js?v=2"></script>
 <script src="render/city-props.js?v=2"></script>
@@ -123,34 +137,42 @@
 <script src="render/effects.js?v=1"></script>
 <script src="render/city-view.js?v=1"></script>
 <script src="render/camera.js?v=1"></script>
-<script src="render/scene.js?v=1"></script>
+<script src="render/scene.js?v=2"></script>
+<script src="render/ghost3d.js?v=1"></script>
 <script src="render/studio.js?v=1"></script>
 <script src="render/story3d.js?v=1"></script>
+<script src="render/people.js?v=1"></script>
+<script src="render/signs.js?v=1"></script>
 <script src="ui/glyphs.js?v=1"></script>
 <script src="ui/faces.js?v=1"></script>
-<script src="ui/ui.js?v=1"></script>
-<script src="ui/words.js?v=1"></script>
+<script src="ui/ui.js?v=2"></script>
+<script src="ui/words.js?v=2"></script>
 <script src="ui/plan.js?v=1"></script>
-<script src="ui/car-art.js?v=1"></script>
+<script src="ui/car-art.js?v=2"></script>
 <script src="ui/stage.js?v=1"></script>
-<script src="ui/dialog.js?v=1"></script>
-<script src="ui/hud.js?v=1"></script>
+<script src="ui/dialog.js?v=2"></script>
+<script src="ui/flair.js?v=1"></script>
+<script src="ui/hud.js?v=2"></script>
 <script src="ui/touch.js?v=1"></script>
 <script src="ui/title.js?v=1"></script>
-<script src="ui/pause.js?v=1"></script>
-<script src="ui/settings.js?v=1"></script>
-<script src="ui/sounds.js?v=1"></script>
-<script src="ui/trips.js?v=1"></script>
+<script src="ui/pause.js?v=2"></script>
+<script src="ui/settings.js?v=2"></script>
+<script src="ui/sounds.js?v=2"></script>
+<script src="ui/trips.js?v=2"></script>
 <script src="ui/guide.js?v=1"></script>
 <script src="ui/intro.js?v=1"></script>
-<script src="ui/film.js?v=1"></script>
+<script src="ui/film.js?v=2"></script>
+<script src="ui/ghosts.js?v=1"></script>
+<script src="ui/livery.js?v=1"></script>
+<script src="ui/photo.js?v=1"></script>
+<script src="ui/replay.js?v=1"></script>
 <script src="ui/start.js?v=1"></script>
-<script src="ui/card.js?v=1"></script>
-<script src="ui/result.js?v=1"></script>
-<script src="ui/garage.js?v=1"></script>
-<script src="ui/map.js?v=1"></script>
-<script src="ui/board.js?v=1"></script>
-<script src="ui/job.js?v=1"></script>
-<script src="game.js?v=1"></script>
+<script src="ui/card.js?v=2"></script>
+<script src="ui/result.js?v=2"></script>
+<script src="ui/garage.js?v=2"></script>
+<script src="ui/map.js?v=2"></script>
+<script src="ui/board.js?v=2"></script>
+<script src="ui/job.js?v=2"></script>
+<script src="game.js?v=2"></script>
 </body>
 </html>

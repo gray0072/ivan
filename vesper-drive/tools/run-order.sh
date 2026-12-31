@@ -16,6 +16,8 @@ syntax() { node -e "const fs=require('fs'),vm=require('vm');let n=0,bad=0;for(co
 run $V/constants.js syntax
 run $V/tools/races-check.js node $V/tools/races-check.js
 run $V/tools/city-check.js node $V/tools/city-check.js
+run $V/tools/wild.js node $V/tools/wild.js
+run $V/tools/bots-check.js node $V/tools/bots-check.js
 run $V/tools/career-check.js node $V/tools/career-check.js
 run $V/tools/story-check.js node $V/tools/story-check.js
 wait                                                            # feel.js measures the time of a step: alone, when the others are done

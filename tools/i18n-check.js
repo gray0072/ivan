@@ -14,14 +14,15 @@ const dataDir = path.join(root, 'data');
 const langFiles = fs.existsSync(dataDir) ? fs.readdirSync(dataDir).filter((f) => /^lang-\w+\.js$/.test(f)) : [];
 if (!langFiles.length) { console.log('no data/lang-*.js in ' + root); process.exit(0); }
 
-// the tables
-const tables = {};
+// the tables, with what a game adds to them in data/texts-*.js of its own
+const tables = {}, more = fs.readdirSync(dataDir).filter((f) => /^texts-[\w-]+\.js$/.test(f));
 for (const f of langFiles) {
   const lang = f.slice(5, -3), name = 'TEXT_' + lang.toUpperCase();
   const ctx = {};
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(dataDir, f), 'utf8') + `;this.__t = typeof ${name} !== 'undefined' ? ${name} : null;`, ctx);
   if (!ctx.__t) { console.error(f + ': no ' + name); process.exit(2); }
+  for (const m of more) vm.runInContext(fs.readFileSync(path.join(dataDir, m), 'utf8'), ctx);
   tables[lang] = ctx.__t;
 }
 

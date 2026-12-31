@@ -12,17 +12,17 @@ const CityMat = (() => {
   const SIDE = 2048, TEXELS = 1024, STEP = SIDE / TEXELS;      // the light map repeats every 2048 m: 8 x 8 chunks round the eye
   const v3 = (x = 0, y = 0, z = 0) => ({ value: new THREE.Vector3(x, y, z) }), num = (v = 0) => ({ value: v });
   const U = { uTex: { value: null }, uLight: { value: null }, uSun: v3(0, 1, 0), uSunC: v3(), uTop: v3(), uLow: v3(), uFogC: v3(), uFog: num(), uLamps: Materials.U.lamps, uWet: Materials.U.wet, uTime: Materials.U.time, uZen: v3(), uHor: v3(), uGlowC: v3(), uHour: num(12), uDark: num(-1), uTide: num(0), uDay: num(1), uNoise: { value: null }, uStar: { value: new THREE.Vector2(1e6, 1e6) },
-    uShadow: { value: null }, uShadowM: { value: new THREE.Matrix4() }, uShadowOn: num(0), uShadowT: num(1 / 1024), uBeamP: v3(), uBeamD: v3(0, 0, 1), uBeamC: v3(), uEye: v3(), uLand: { value: null }, uLandBox: { value: new THREE.Vector4() }, uWind: num(0) };
+    uShadow: { value: null }, uShadowM: { value: new THREE.Matrix4() }, uShadowOn: num(0), uShadowT: num(1 / 1024), uBeamP: v3(), uBeamD: v3(0, 0, 1), uBeamC: v3(), uBeamK: { value: new THREE.Vector2(80, 0.8) }, uEye: v3(), uLand: { value: null }, uLandBox: { value: new THREE.Vector4() }, uWind: num(0) };
   let map = null, tiles = null, cache = {}, version = -1;
 
   const COMMON = `precision highp float; precision highp int; precision highp sampler2DArray;
-    uniform sampler2DArray uTex; uniform sampler2D uLight, uNoise; uniform vec3 uSun, uSunC, uTop, uLow, uFogC, uZen, uHor, uGlowC, uBeamP, uBeamD, uBeamC; uniform vec2 uStar; uniform float uFog, uLamps, uWet, uTime, uHour, uDark, uTide, uDay;
+    uniform sampler2DArray uTex; uniform sampler2D uLight, uNoise; uniform vec3 uSun, uSunC, uTop, uLow, uFogC, uZen, uHor, uGlowC, uBeamP, uBeamD, uBeamC; uniform vec2 uStar, uBeamK; uniform float uFog, uLamps, uWet, uTime, uHour, uDark, uTide, uDay;
     float h11(float p) { p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }
     float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
     vec3 sky(vec3 d) { float up = max(d.y, 0.0); vec3 c = mix(uHor, uZen, pow(clamp(up * 1.15, 0.0, 1.0), 0.42)); float side = 0.5 + 0.5 * dot(normalize(d.xz + 1e-4), normalize(uSun.xz + 1e-4)); return mix(c, uGlowC, exp(-up * 7.0) * side * side * 0.6); }
     // light of the lamps at a point: colour, and in a the moment they come on
     vec3 lampAt(vec2 p, float h) { vec4 t = texture(uLight, p / ${SIDE.toFixed(1)}); float r = h / 8.0; vec2 far = abs(p - cameraPosition.xz); return t.rgb * t.rgb * 2.2 * smoothstep(t.a * 0.9, t.a * 0.9 + 0.08, uLamps) * (1.0 - smoothstep(760.0, 890.0, max(far.x, far.y))) / (1.0 + r * r * r); }
-    vec3 beamAt(vec3 p, vec3 n) { vec3 to = p - uBeamP; float d = length(to); to /= max(d, 0.01); vec3 dir = normalize(uBeamD); float flat2 = dot(normalize(to.xz), normalize(dir.xz)), cone = pow(smoothstep(0.80, 1.0, flat2), 1.6) * smoothstep(0.30, -0.02, to.y - dir.y), f = clamp(1.0 - d / 80.0, 0.0, 1.0); return uBeamC * cone * f * f * (0.22 + 0.78 * max(0.0, dot(n, -to))) * smoothstep(1.0, 5.0, d); }
+    vec3 beamAt(vec3 p, vec3 n) { vec3 to = p - uBeamP; float d = length(to); to /= max(d, 0.01); vec3 dir = normalize(uBeamD); float flat2 = dot(normalize(to.xz), normalize(dir.xz)), cone = pow(smoothstep(uBeamK.y, 1.0, flat2), 1.6) * smoothstep(0.30, -0.02, to.y - dir.y), f = clamp(1.0 - d / uBeamK.x, 0.0, 1.0); return uBeamC * cone * f * f * (0.22 + 0.78 * max(0.0, dot(n, -to))) * smoothstep(1.0, 5.0, d); }
     vec3 foggy(vec3 c, float d) { float f = 1.0 - exp(-uFog * uFog * d * d); return mix(c, uFogC, f); }
   `;
   const SHADOW_V = 'uniform mat4 uShadowM; varying vec4 vSh;';
@@ -174,7 +174,7 @@ const CityMat = (() => {
   function frame(now, world) {
     set(U.uSun, now.from); set(U.uSunC, now.light, now.power); const dusk = now.amb * (1 - 0.18 * now.lamps * (1 - now.day)); set(U.uTop, now.ambTop, dusk); set(U.uLow, now.ambLow, dusk); set(U.uFogC, now.fogColor); set(U.uZen, now.zenith); set(U.uHor, now.horizon); set(U.uGlowC, now.glow); U.uFog.value = now.fog; U.uHour.value = now.hour; U.uDay.value = now.day; U.uTex.value = CityTex.texture.value; Materials.U.townLight.value = map; U.uTide.value = world && world.city ? world.city.tide.y : 0; U.uWind.value = now.cover;
     const s = Light.sun, on = s && s.castShadow && s.shadow.map; U.uShadowOn.value = on ? 1 : 0; if (on) { U.uShadow.value = s.shadow.map.texture; U.uShadowM.value = s.shadow.matrix; U.uShadowT.value = 1 / s.shadow.mapSize.x; }
-    const b = Light.spot; if (b && b.visible && b.intensity > 0) { U.uBeamP.value.copy(b.position); U.uBeamD.value.copy(b.target.position).sub(b.position).normalize(); U.uBeamC.value.set(b.color.r, b.color.g, b.color.b).multiplyScalar(b.intensity * 1.5); } else U.uBeamC.value.set(0, 0, 0);
+    const b = Light.spot, k = Light.lamp; if (b && k.on > 0) { U.uBeamK.value.set(k.far, k.edge); U.uBeamP.value.copy(b.position); U.uBeamD.value.copy(b.target.position).sub(b.position).normalize(); U.uBeamC.value.set(b.color.r, b.color.g, b.color.b).multiplyScalar(k.on * 1.5); } else U.uBeamC.value.set(0, 0, 0);
   }
   return { U, get, frame, initLights, tile, putTile, land, SIDE, STEP, get map() { return map; }, lost() { version = -1; } };
 })();

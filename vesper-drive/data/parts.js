@@ -25,7 +25,7 @@ const PARTS = {
   suspension: {
     name: 'Suspension', text: 'Holds the body flat and the wheels on the road.',
     levels: [{ name: 'As built', price: 0 }, { name: 'Firm springs', price: 1200 }, { name: 'Street legs', price: 3100 }, { name: 'Harbour legs', price: 7000 }],
-    side: [1, 1.015, 1.03, 1.045], quick: [1, 1.06, 1.12, 1.18],
+    side: [1, 1.022, 1.045, 1.075], quick: [1, 1.06, 1.12, 1.18],
   },
   tyres: {
     name: 'Tyres', text: 'Grip for bends, braking and starts.',
@@ -35,7 +35,7 @@ const PARTS = {
   brakes: {
     name: 'Brakes', text: 'Shorter braking, later into the bend.',
     levels: [{ name: 'As built', price: 0 }, { name: 'Drilled discs', price: 900 }, { name: 'Four pistons', price: 2500 }, { name: 'Six pistons', price: 5600 }],
-    power: [1, 1.025, 1.05, 1.07],
+    power: [1, 1.1, 1.2, 1.32],
   },
   weight: {
     name: 'Weight', text: 'A lighter car starts, turns and stops better.',
@@ -103,6 +103,8 @@ const PAINT_KINDS = {
   gloss: { name: 'Gloss', price: 400, style: 2 },
   metal: { name: 'Metallic', price: 900, style: 6 },
   matt: { name: 'Matt', price: 1200, style: 8 },
+  pearl: { name: 'Pearl', price: 14000, style: 16 },      // for whoever has every part: the colour changes with the angle
+  mirror: { name: 'Mirror', price: 36000, style: 24 },
 };
 const TWO_TONE = { price: 700, style: 5 };   // a second colour
 // style: points the car needs before the colour is sold

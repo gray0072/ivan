@@ -70,8 +70,10 @@ const Sounds = (() => {
     for (const r of world.race ? world.race.cars : world.rivals || []) { const c = r.car || r; if (!c || c === car || c.x === undefined) continue; const d = Math.hypot(c.x - car.x, c.z - car.z); if (d < bd) { bd = d; best = c; } }
     Audio.rival(best ? { voice: carVoice(best), rpm: best.rpm || 0.4, ...from(best.x, best.z) } : null);
   }
+  // a sound of the streets, at a place or beside the player (ui/flair.js)
+  function at(name, x, z, k = 1, volume = 1) { if (!active) return; const p = from(x, z); if (p.volume > 0.03) Audio.play(name, { k, volume: p.volume * volume, pan: p.pan }); }
   return {
-    frame, voice: carVoice,
+    frame, at, voice: carVoice,
     get on() { return active; },
     set on(v) { active = v; if (!v) { Audio.quiet(); boost = gas = 0; } }
   };

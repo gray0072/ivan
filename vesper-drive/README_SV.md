@@ -45,26 +45,32 @@ Sex stadsdelar, omkring 100 km väg och inga laddningspauser mellan dem:
 | **Järnverket** | tegelhallar att gena genom, grus, hopp |
 | **Bärnstenskusten** | palmer, en pir och den längsta raksträckan |
 
-- **Ett dygn tar 24 minuter.** På dagen finns jobb, gömda saker och tät trafik. På natten körs tävlingarna, och de betalar en halv gång till. I garaget kan du vänta på gryning, middag, skymning eller natt.
+- **Ett dygn tar 24 minuter.** På dagen finns jobb, gömda saker och tät trafik. På natten körs tävlingarna, och de betalar 50 % mer. I garaget kan du vänta på gryning, middag, skymning eller natt.
 - **Regn och dimma** kommer och går. En våt väg ger sämre grepp.
 - **Tidvattnet** täcker Låga vägen över hamnens botten och låter den torka igen. Kartan visar när.
 - **Strömavbrott** lämnar en stadsdel utan en enda lampa. Då behövs bra strålkastare.
+- **Människor** promenerar, sitter på kaféerna och kommer för att se en start. Ibland händer något litet: en gatumusikant, gamla bilar i gryningen, någon som vill köra i kapp till nästa trafikljus.
+- **Att bara köra är också ett spel.** Sladdar, hopp, nära möten och ren fart blir en kedja som ger lite pengar och nitro. **45 utmaningar** väntar på vägarna: en fart vid en linje, ett långt hopp, en kurva på tvären, med tre märken var.
 
 ## Tävlingar
 
-Stanna vid stadsdelens grind och tryck på knappen. Det finns sju slag: bana, sprint, drift, dragrace, tidslopp, jakt (håll dig nära ledaren) och duell (kom 300 m före).
+Stanna vid stadsdelens grind och tryck på knappen. Det finns sju slag: bana, sprint, drift, dragrace, tidslopp, jakt (ligg högst några sekunder bakom ledaren) och duell (kom 300 m före).
 
 **Tavlan lever.** De andra 99 förarna tävlar även utan dig. De klättrar och faller, minns hur du körde mot dem, och några ber om revansch.
 
 **Egna rutter:** rita ett varv på kartan och tävla på det. Efter tre segrar får gatan ditt namn.
 
+**Spöken:** i ett tidslopp visar en genomskinlig bil ditt bästa lopp, eller nästa medalj så länge du inte har något. Du kan stänga av det på loppets kort.
+
 ## Garaget
 
-Tio bilar, tre av dem att börja med. Nio delar med tre nivåer var: motor, turbo, växellåda, fjädring, däck, bromsar, vikt, nitro och strålkastare. På tredje nivån väljer du karaktär, till exempel en liten turbo som vaknar tidigt eller en stor som vaknar sent. Ingen bil är bäst överallt.
+Tio bilar, tre av dem att börja med. Nio delar med tre nivåer var: motor, turbo, växellåda, fjädring, däck, bromsar, vikt, nitro och strålkastare. På tredje nivån väljer du karaktär, till exempel en liten turbo som vaknar tidigt eller en stor som vaknar sent. Ingen bil är bäst överallt. Butiken säger hur många sekunder per varv en del ger, och du kan prova den på vägen innan du betalar. Varje bil har ett eget mål: att vinna några lopp med den.
 
 Att trimma är gratis, och rullarna visar vad det ger. Du kan också byta stötfångare, huv, vinge, kjolar, fälgar, avgasrör, lack, mönster, underljus, lampfärg och rutor. Det kostar inget att titta: bilen på vändskivan visar varje val innan du betalar. Dra i den för att vrida den.
 
 **Viggos bil** byggs av nio delar som är gömda i staden. Där ligger också hans nio kassettband.
+
+**Min bil:** ett nummer, en namnskylt och 16 klistermärken, nio av dem får du förtjäna i staden. **Foto** i pausmenyn stannar staden: gå runt bilen och spara bilden.
 
 ## Styrning
 

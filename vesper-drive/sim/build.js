@@ -92,7 +92,7 @@ const Build = {
     const slide = Utils.clamp(C.slide + kTyre.slide - tune('brake') * 0.12, 0, 1.2);
     const loose = Utils.clamp(C.loose + kTyre.loose + height * 0.08, 0, 1);
     const wDrive = PHYS.share[C.drive], pull = long * PHYS.g * wDrive;
-    const brakeG = long * PHYS.g * C.brake * Math.min(1.13, up(PARTS.brakes.power[lv('brakes')])) * (1 - 0.03 * Math.abs(tune('brake'))) * PHYS.brake.all;
+    const brakeG = long * PHYS.g * C.brake * Math.min(1.36, up(PARTS.brakes.power[lv('brakes')])) * (1 - 0.03 * Math.abs(tune('brake'))) * PHYS.brake.all;
 
     const shot = 1 + tune('nitro') * TUNE.nitro.size;
     const c = {

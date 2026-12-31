@@ -34,7 +34,7 @@ function layout(minTap) {
   }
   const panel = root.querySelector('.panel, .box');
   if (panel) { const r = panel.getBoundingClientRect(); if (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1) out.push('the panel does not fit'); }
-  const things = [...root.querySelectorAll(layer === '#hud' ? '#hudMap, #hudSpeed, .chip, #hudGoal, #hudRace, #camBtn, #pauseBtn, #radio, #goalFold, #actBtn, .tb, #hudBig, #hudMsg, #hudDistrict' : 'button, h1, h2, h3, p, .set .name, .setPanel .ctl, .credits, .chip, .mapCard, .facts')].filter(seen);
+  const things = [...root.querySelectorAll(layer === '#hud' ? '#hudMap, #hudSpeed, #flair, .chip, #hudGoal, #hudRace, #camBtn, #pauseBtn, #radio, #goalFold, #actBtn, .tb, #hudBig, #hudMsg, #hudDistrict' : 'button, h1, h2, h3, p, .set .name, .setPanel .ctl, .credits, .chip, .mapCard, .facts')].filter(seen);
   const visible = (e) => { const s = e.closest('.scroll'); if (!s) return true; const r = e.getBoundingClientRect(), q = s.getBoundingClientRect(); return r.top >= q.top - 1 && r.bottom <= q.bottom + 1; };
   for (let i = 0; i < things.length; i++) for (let j = i + 1; j < things.length; j++) {
     const a = things[i], b = things[j];
@@ -63,7 +63,7 @@ module.exports = async (first) => {
   // the hands of one tab
   function hands(api, touch) {
     const { page, ev, shot, tap, click } = api, H = { touch };
-    H.open = async (keep) => { await page(url, 300); for (let i = 0; i < 100 && await ev(`typeof UI === 'object' && UI.name`) !== 'title'; i++) await sleep(100); if (!keep) await ev(`localStorage.removeItem('vesperDrive.v1'); Save.load(); Save.data.sound = 'off'; Save.data.music = 'off'; Save.write(); 1`); };
+    H.open = async (keep) => { await page(url, 300); for (let i = 0; i < 100 && await ev(`typeof UI === 'object' && UI.name`) !== 'title'; i++) await sleep(100); if (!keep) await ev(`Save.forget().then(() => 1)`), await ev(`Save.data.sound = 'off'; Save.data.music = 'off'; Save.write(); 1`); };
     H.until = async (js, s = 8) => { for (let i = 0; i < s * 20; i++) { if (await ev(js) === true) return true; await sleep(50); } return false; };
     H.press = async (sel) => { const p = await ev(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(sel)})].find((x) => x.offsetParent !== null || getComputedStyle(x).position === 'fixed'); if (!e) return null; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`); if (!Array.isArray(p)) { is(false, 'nothing to press: ' + sel); return false; } await (touch ? tap : click)(...p); await sleep(60); return true; };
     H.look = async (where, pic) => { await sleep(60); const l = await ev(`(${layout})(${touch ? 44 : 0})`); is(Array.isArray(l) && !l.length, where + ': ' + (Array.isArray(l) ? l.slice(0, 6).join('; ') : l)); if (pic || all) await shot(where.replace(/[ ×,']+/g, '-')); };
@@ -91,20 +91,23 @@ module.exports = async (first) => {
       } else await press('[data-act="go"]');
       await H.drive(on + 'the button starts the drive'); await sleep(250);
       await look(on + 'drive', pic);
-      await ev(`HUD.atPlace({ id: 'race-old', type: 'race' }); Events.emit('radio', { who: 'pelle', text: 'The city wakes up …' }); HUD.message(tr('You found something!'), 'good'); 1`); await sleep(300);
-      await look(on + 'place and radio', pic); await ev(`HUD.atPlace(null); Dialog.clear(); 1`);
-      for (const k of ['circuit', 'drift', 'drag', 'chase']) { is(await ev(`Stub.race('${k}')`) === 'run', on + 'a race runs: ' + k); await sleep(250); await look(on + 'race ' + k, pic && k !== 'chase'); }
-      await ev(`Flow.leaveRace(); Stub.quiet(); 1`);
+      await ev(`HUD.atPlace({ id: 'race-old', type: 'race' }); Events.emit('radio', { who: 'pelle', text: 'The city wakes up …' }); HUD.message(tr('You found something!'), 'good'); Save.data.career.runs['old-lamplighter'] = Save.data.career.runs['old-lamplighter'] || { n: 1, wins: 0, lost: 0, tired: 0, day: 1 }; FLAIR.calm = 1e5; Object.assign(Flow.world.flair, { open: true, points: 28480, n: 6, mult: 5, last: 'clean', share: 1, calm: 100 }); 1`); await sleep(300); is(await ev(`!document.getElementById('flair').hidden && document.getElementById('flair').textContent.includes('×5')`), on + 'the line of the city score is there');
+      await look(on + 'place and radio', pic); await ev(`Flair.empty(Flow.world.flair); Events.emit('flairBank', { points: 142400, credits: 1186, nitro: 0.3, race: false }); 1`); await sleep(160); await look(on + 'the score is banked', false);
+      await ev(`Save.data.score = false; Object.assign(Flow.world.flair, { points: 300, n: 1, mult: 1, last: 'miss', calm: 100 }); Streets.clear(); 1`); await sleep(260); is(await ev(`document.getElementById('flair').hidden`), on + 'the score is off when the player wants it'); await ev(`Save.data.score = true; Flair.empty(Flow.world.flair); HUD.atPlace(null); Dialog.clear(); 1`);
+      for (const k of ['circuit', 'drift', 'drag', 'chase']) { is(await ev(`Stub.race('${k}')`) === 'run', on + 'a race runs: ' + k); if (k === 'circuit' || k === 'chase') { await until(`Flow.world.race.t > 1.6 && document.getElementById('hudBig').hidden`); await ev(`Object.assign(Flow.world.flair, { points: 8480, n: 6, mult: 5, last: 'clean', share: 1, calm: 100 }); 1`); } await sleep(250); await look(on + 'race ' + k, pic && k !== 'chase'); }
+      await ev(`Flow.leaveRace(); Stub.quiet(); FLAIR.calm = 3; 1`);
       // a result: won and lost, with what is near and one button that leads there
       for (const won of [true, false]) {
         await ev(`(() => { const def = Trips.races('old').find((r) => r.kind === 'circuit'); Save.data.career.runs[def.id] = Save.data.career.runs[def.id] || { n: 1, wins: 0, lost: 0, tired: 0, day: 1 }; const rivals = Trips.field(def), cars = rivals.map((q, i) => ({ place: i + 2, name: q.name, id: q.id, time: 101 + i * 2 })), me = { place: 1, me: true, time: 99 }; Flow.open('result', { type: 'race', def, rule: Trips.rule(def), rivals, out: { ok: true, was: 100, place: ${won ? 96 : 100}, credits: ${won ? 980 : 240}, points: 47, first: ${won} }, result: { kind: 'circuit', place: ${won ? 1 : 6}, won: ${won}, best: 48, cars: ${won} ? [me, ...cars] : [...cars.map((c, i) => ({ ...c, place: i + 1 })), { ...me, place: 6, time: 130 }] } }); return 1; })()`);
         is(await ev(`document.querySelectorAll('.near li').length >= 2 && document.querySelectorAll('#screen .btn.go').length === 1`), on + 'the result shows what is near and one main button'); is(await ev(`(() => { const L = Career.nearest(Save.data), n = L && L.needs.find((x) => !x.ok), li = [...document.querySelectorAll('.near li')].pop(); if (!n) return true; const p = parseInt(li.querySelector('.fill i').style.getPropertyValue('--p')); return p === Math.round(Math.min(1, n.why === 'place' ? n.need / n.have : n.have / n.need) * 100); })()`), on + 'the bar of the next district says the same as its words'); await look(on + 'result ' + (won ? 'won' : 'lost'), pic || lang === 'sv');
+        if (won) { await ev(`document.querySelector('.resultPage').classList.add('replay'); 1`); await look(on + 'last look', lang === 'ru'); }
       }
       await ev(`Flow.drive(); Stub.quiet(); 1`);
       if (isPhone) await press('#pauseBtn'); else await key('Escape', 'Escape');
       is(await until(`UI.name === 'pause'`), on + 'the pause opens');
       const x0 = await ev(`Flow.player().x + Flow.player().z`); await sleep(80); is(await ev(`Flow.player().x + Flow.player().z`) === x0, on + 'the car stands in the pause');
-      await look(on + 'pause', pic); await press('#screen [data-act="settings"]'); is(await ev(`UI.name`) === 'settings', on + 'the settings open'); await look(on + 'settings', lang === 'ru');
+      await look(on + 'pause', pic); await ev(`Scene.renderer = Scene.renderer || { domElement: document.querySelector('canvas') }; 1`); await press('#screen [data-act="photo"]'); is(await ev(`UI.name === 'photo' && Photo.on`), on + 'the photo mode opens'); await look(on + 'photo', pic); await press('#screen [data-act="close"]'); is(await ev(`UI.name === 'pause' && !Photo.on`), on + 'and leads back to the pause');
+      await press('#screen [data-act="settings"]'); is(await ev(`UI.name`) === 'settings', on + 'the settings open'); await look(on + 'settings', lang === 'ru');
       await ev(`document.querySelector('.scroll').scrollTop = 9999; 1`); await look(on + 'settings, the end');
       if (isPhone) await press('#screen [data-act="close"]'); else await key('Escape', 'Escape'); is(await ev(`UI.name`) === 'pause', on + 'back to the pause');
       await press('#screen [data-act="go"]'); await H.drive(on + 'the drive goes on');
@@ -112,9 +115,11 @@ module.exports = async (first) => {
       const see = async (name, data, what, p) => { const r = await ev(`Stub.quiet(); Flow.open('${name}', ${JSON.stringify(data)}); Stub.quiet(); UI.name`); is(r === name, on + what + ' opens: ' + r); await look(on + what, p); };
       for (const [t, sel] of [['parts', 'turbo'], ['look', 'pattern'], ['tune'], ['cars'], ['time']]) { await see('garage', { focus: null }, 'garage ' + t, false); await ev(`UI.press('tab', '${t}'); 1`); if (sel) await ev(`UI.press('sel', '${sel}'); ${t === 'parts' ? "UI.press('level', 1)" : "UI.press('try', PATTERNS[2].id)"}; 1`); await look(on + 'garage ' + t, pic); await ev(`Flow.drive(); 1`); }
       await ev(`Save.data.credits += 9000; UI.press; 1`);
+      for (const [t, js] of [['number', `UI.press('livStep', 1)`], ['plate', `UI.press('liv', 'plate')`], ['sticker', `Save.data.stickers = ['gull']; UI.press('liv', '0'); UI.press('livPick', 'gull')`], ['sticker to earn', `UI.press('liv', '0'); UI.press('livPick', 'lantern')`], ['sticker to buy', `UI.press('liv', '1'); UI.press('livPick', 'crab')`]]) { await see('garage', { focus: { id: 'mine' } }, 'garage mine', false); await ev(`${js}; 1`); await look(on + 'garage mine ' + t, pic); await ev(`Flow.drive(); 1`); }
+      await see('card', { race: await ev(`Trips.races('old').find((r) => r.kind === 'trial').id`) }, 'card trial', pic); await ev(`Flow.drive(); 1`);
       for (const [d, what, p] of [[{ district: 'old' }, 'card', 1], [{ district: 'glass' }, 'card locked', 1], [{ leader: 'tomas-quill' }, 'card leader', 0], [{ race: 'old-seven-corners' }, 'card race', 0], [{ lap: true }, 'card last lap', 1]]) { await see('card', d, what, pic && p); await ev(`Flow.drive(); 1`); }
       await see('card', { duel: await ev(`Board.around(Save.data.board, YOU, 1).find((x) => x.row.id !== YOU).row.id`) }, 'card duel', pic); await ev(`Flow.drive(); 1`);
-      await see('map', { aim: null }, 'map', pic);
+      await ev(`for (const d of Dares.ready(Flow.world.city)) Flair.ready(Save.data).seen[d.id] = 1; Save.data.flair.best[DARES[0].id] = DARES[0].marks[1]; 1`); await see('map', { aim: null }, 'map', pic); { const d = await ev(`(() => { const d = Dares.ready(Flow.world.city)[0]; UI.data.seen = false; UI.data.aim = { x: d.x, z: d.z, id: d.id }; UI.refresh(true); return document.querySelectorAll('.mapCard tr.good').length; })()`); is(d === 2, on + 'the card of a dare shows its marks: ' + d); await look(on + 'map dare', pic); }
       for (const [id, what] of [['race-old', 'map race'], ['low-west', 'map tide'], ['garage', 'map garage']]) { const p = await ev(`(() => { const m = Flow.world.city.places.find((x) => x.id === '${id}'); UI.data.seen = false; UI.data.aim = { to: 'map', id: m.id, x: m.x, z: m.z }; UI.refresh(true); return true; })()`); is(p === true, on + what + ' ' + p); await sleep(60); await look(on + what, pic && id === 'low-west'); }
       await ev(`Flow.drive(); 1`);
       await see('board', {}, 'board', pic); await press('.lines .line:not(.me)'); await look(on + 'board driver', pic); await ev(`Flow.drive(); 1`);
@@ -151,6 +156,7 @@ module.exports = async (first) => {
       await key('Enter', 'Enter'); await sleep(60); is(await ev(`!UI.hasDialog && UI.name === 'title' && Save.data.credits > 100000`), 'Enter is the safe answer');
       await key(' ', 'Space'); await H.drive('Space continues');
       await ev(`Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); 1`); is(await ev(`Flow.state`) === 'pause', 'a hidden page pauses the drive'); await ev(`delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); 1`);
+      const kept = await ev(`(() => { const a = Save.clean({ v: 1, credits: 7 }), b = Save.clean({ v: 1, score: false, flair: { purse: 0.2, best: { x: 101, y: 'no' }, seen: { x: 1 }, got: { bus: 2 } } }), c = Save.clean({ flair: 5 }); return [a.score, a.flair === undefined, b.score, b.flair.purse, JSON.stringify(b.flair.best), b.flair.seen.x, b.flair.got.bus, c.flair === undefined].join(); })()`); is(kept === 'true,true,false,0.2,{"x":101},1,2,true', 'an old save opens, the dares and the city score are kept: ' + kept);
       for (const s of ['{', '[]', '{"cars":[{"car":"pip","parts":{"engine":99}},7],"now":5,"hour":"x","pos":{"x":1},"credits":-4,"story":3,"board":{"rows":5}}']) {
         const r = await ev(`(() => { localStorage.setItem('vesperDrive.v1', ${JSON.stringify(s)}); const d = Save.load(); return [d.cars.every((c) => c.car === 'pip' && c.parts.engine <= 3), d.now < d.cars.length, d.hour >= 0 && d.hour < 24, d.pos === null, d.credits >= 0, d.board === null].every(Boolean); })()`); is(r === true, 'a broken save is repaired: ' + s.slice(0, 20));
       }

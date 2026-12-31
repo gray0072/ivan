@@ -10,6 +10,7 @@
 // Signs: the body frame is (u forward, v right); r is the turning rate to the right (car.w = −r, as the heading grows to
 // the left). car.slip is the angle of the nose to the right of the way it moves. Model: rotation.set(−pitch, a, roll, 'YXZ').
 
+const MAX = (a, b) => (a > b ? a : b), MIN = (a, b) => (a < b ? a : b);      // of two numbers; Math.max leaves a number on the heap at every call until its caller is fully optimised
 const CAR_HIT = [];                 // reused result of City.hits
 const CAR_G = [0, 0, 0, 0];         // ground heights under the wheels, reused
 
@@ -21,6 +22,7 @@ const Car = {
       build, stats, mass: c.mass, hw: c.hw, hl: c.hl, help: o.help === undefined ? 0.5 : o.help, simple: !!o.simple,
       wheels: [wheel(c.tr / 2, c.lf), wheel(-c.tr / 2, c.lf), wheel(c.tr / 2, -c.lr), wheel(-c.tr / 2, -c.lr)],
       drift: { on: false, angle: 0, time: 0, score: 0 },
+      name: '', flash: false, home: null, landV: 0, flair: null,      // every field is named here or in place(): one shape for all cars, or a step makes kilobytes of garbage
       power: 1,                       // × the engine: the catch-up of a race, 0.94…1.06
     };
     return Car.place(car, at || { x: 0, y: 0, z: 0, a: 0 });
@@ -38,7 +40,7 @@ const Car = {
     car.wet = 0; car.braking = false; car.hand = false; car.water = 0; car.sunk = false; car.surface = 'asphalt'; car.road = -1;
     car.nx = 0; car.ny = 1; car.nz = 0; car.shakeP = 0; car.kick = 0; car.kickT = 0;      // kick: m/s² for kickT seconds, a good start or a good shift
     car.drift.on = false; car.drift.angle = car.drift.time = car.drift.score = 0;
-    if (v) { const c = car.stats.c; while (car.gear < c.n && v > c.up[car.gear] * 0.92) car.gear++; car.rpm = Math.min(1, v / c.vg[car.gear]); }
+    if (v) { const c = car.stats.c; while (car.gear < c.n && v > c.up[car.gear] * 0.92) car.gear++; car.rpm = MIN(1, v / c.vg[car.gear]); }
     for (const w of car.wheels) { w.steer = w.susp = w.slip = 0; w.comp = 0; w.y = car.stats.c.wheel; }
     return car;
   },
@@ -47,7 +49,7 @@ const Car = {
   rebuild(car, build) {
     car.build = build; car.stats = Build.stats(build);
     const c = car.stats.c, w = car.wheels;
-    car.mass = c.mass; car.hw = c.hw; car.hl = c.hl; car.gear = Math.min(car.gear, c.n);
+    car.mass = c.mass; car.hw = c.hw; car.hl = c.hl; car.gear = MIN(car.gear, c.n);
     w[0].x = w[2].x = c.tr / 2; w[1].x = w[3].x = -c.tr / 2; w[0].z = w[1].z = c.lf; w[2].z = w[3].z = -c.lr;
     return car;
   },
@@ -76,17 +78,17 @@ const Car = {
   // the most the front wheels turn at speed V: the ideal bend for the grip there is, and a little more
   lock(car, V) {
     const c = car.stats.c, P = PHYS.steer;
-    const ideal = Math.atan(c.lb * c.side * PHYS.g / Math.max(V * V, 1));
-    return Math.min(P.lock, ideal + P.extra + (P.extraHelp - P.extra) * car.help);
+    const ideal = Math.atan(c.lb * c.side * PHYS.g / MAX(V * V, 1));
+    return MIN(P.lock, ideal + P.extra + (P.extraHelp - P.extra) * car.help);
   },
   // the steering input that gives a bend of this curvature (1/m, + = right); for bots
   steerFor(car, curve) {
-    const c = car.stats.c, V = Math.abs(car.speed), use = Math.min(1, V * V * Math.abs(curve) / (c.side * PHYS.g));
+    const c = car.stats.c, V = Math.abs(car.speed), use = MIN(1, V * V * Math.abs(curve) / (c.side * PHYS.g));
     return Utils.clamp((Math.atan(c.lb * curve) + Math.sign(curve) * use * 0.02) / Car.lock(car, V), -1, 1);
   },
   // side grip in m/s² where the car is now
   sideGrip(car) { const c = car.stats.c; return c.side * PHYS.g * Car.surfaceGrip(c, car.surface, car.wet) * Car.down(c, Math.abs(car.speed)); },
-  down(c, V) { const q = V / 70; return 1 + c.down * Math.min(1.6, q * q); },
+  down(c, V) { const q = V / 70; return 1 + c.down * MIN(1.6, q * q); },
 
   surfaceGrip(c, name, wet) {
     const s = PHYS.surface[name] || PHYS.surface.asphalt;
@@ -103,7 +105,7 @@ const Car = {
   // side force of a tyre as a share of its best, by slip angle / peak angle: up to 1, then a soft fall
   curve(x) {
     const a = x < 0 ? -x : x;
-    const f = a < 1 ? a * (1.5 - 0.5 * a * a) : 1 - PHYS.tyre.fall * Math.min(1, (a - 1) / 3);
+    const f = a < 1 ? a * (1.5 - 0.5 * a * a) : 1 - PHYS.tyre.fall * MIN(1, (a - 1) / 3);
     return x < 0 ? -f : f;
   },
 
@@ -120,25 +122,25 @@ const Car = {
     const wh = car.wheels;
     let onF, onR, gripF, gripR, roll;
     if (car.simple) {
-      const g = City.ground(city, car.x, car.z, car.y + 0.6);
-      car.nx = g.nx; car.ny = g.ny; car.nz = g.nz; car.surface = g.surface; car.road = g.road; car.water = g.water || 0;
+      const Q = City.Q; Q[0] = car.x; Q[1] = car.z; Q[2] = car.y + 0.6; const g = City.groundQ(city, false);
+      car.nx = g.nx; car.ny = g.ny; car.nz = g.nz; car.surface = g.surface; car.road = g.road; car.water = MAX(0, (g.water || 0) - MAX(0, car.y - g.y));
       onF = onR = Car.bounceSimple(car, c, g.y, dt);
       gripF = gripR = Car.surfaceGrip(c, car.surface, wet);
-      roll = (PHYS.surface[car.surface] || PHYS.surface.asphalt).drag * (1 - 0.7 * c.loose);
+      const s = PHYS.surface[car.surface] || PHYS.surface.asphalt; roll = (s.drag + (s.fast && V > PHYS.soft ? s.fast * (V - PHYS.soft) : 0)) * (1 - 0.7 * c.loose);
       for (let i = 0; i < 4; i++) wh[i].surface = car.surface;
     } else {
       roll = 0; gripF = 0; gripR = 0;
       let water = 0;
       for (let i = 0; i < 4; i++) {
-        const w = wh[i], g = City.ground(city, car.x + w.z * sin + w.x * cos, car.z + w.z * cos - w.x * sin, car.y + 0.6);
+        const w = wh[i], Q = City.Q; Q[0] = car.x + w.z * sin + w.x * cos; Q[1] = car.z + w.z * cos - w.x * sin; Q[2] = car.y + 0.6; const g = City.groundQ(city, false);
         CAR_G[i] = g.y; w.surface = g.surface;
         if (g.water > water) water = g.water;
         if (i === 0) { car.nx = g.nx; car.ny = g.ny; car.nz = g.nz; car.road = g.road; }
         const s = PHYS.surface[g.surface] || PHYS.surface.asphalt, gr = Car.surfaceGrip(c, g.surface, wet);
-        roll += s.drag * 0.25 * (1 - 0.7 * c.loose);
+        roll += (s.drag + (s.fast && V > PHYS.soft ? s.fast * (V - PHYS.soft) : 0)) * 0.25 * (1 - 0.7 * c.loose);
         if (i < 2) gripF += gr * 0.5; else gripR += gr * 0.5;
       }
-      car.surface = wh[2].surface; car.water = water;
+      car.surface = wh[2].surface; car.water = water > 0 ? MAX(0, water - MAX(0, car.y - (CAR_G[0] + CAR_G[3]) / 2)) : 0;      // a car in the air above a canal is not in it
       // the slope from the four wheels: calmer than the normal of one point
       const f = (CAR_G[0] + CAR_G[1] - CAR_G[2] - CAR_G[3]) / (2 * c.lb), l = (CAR_G[0] + CAR_G[2] - CAR_G[1] - CAR_G[3]) / (2 * c.tr);
       if (Math.abs(f) < 1 && Math.abs(l) < 1) { car.nx = -(f * sin + l * cos); car.nz = -(f * cos - l * sin); car.ny = 1 / Math.sqrt(1 + f * f + l * l); car.nx *= car.ny; car.nz *= car.ny; }
@@ -149,11 +151,11 @@ const Car = {
     if (onRoad) {
       if (car.airT > 0.16) { car.lastAir = car.airT; Events.emit('land', { car, force: car.landV || 0 }); }
       car.airT = car.air = 0;
-    } else { car.airT += dt; car.air = car.airT; }
+    } else { if (car.airT === 0 && car.surface !== 'metal') car.vy = MIN(car.vy, MAX(PHYS.air.hop, V * PHYS.air.rise)); car.airT += dt; car.air = car.airT; }
 
     // ---- the steering: a keyboard's −1, 0, 1 becomes a hand that moves; slower at speed ----
     {
-      const S = PHYS.steer, t = Math.min(1, V / 60);
+      const S = PHYS.steer, t = MIN(1, V / 60);
       let rate = (S.rateLow + (S.rateHigh - S.rateLow) * t) * c.quick;
       if (car.steer * want < 0 || Math.abs(want) < Math.abs(car.steer)) rate *= S.back;
       car.steer = Utils.toward(car.steer, want, rate * dt);
@@ -163,7 +165,7 @@ const Car = {
     // ---- gas, brake and gears ----
     let push = 0, brake = 0;                    // N, m/s²
     if (gas < 0.3 && car.wasGas > 0.5) car.liftT = 0.45;
-    car.wasGas += (gas - car.wasGas) * Math.min(1, dt * 12);
+    car.wasGas += (gas - car.wasGas) * MIN(1, dt * 12);
     if (car.liftT > 0) car.liftT -= dt;
     const back = car.gear < 0;
     if (back) { if (gas > 0.05 && u > -0.8) car.gear = 1; } else if (foot > 0.3 && gas < 0.1 && u < 0.5 && u > -3 && V < 3 && !hand) { car.gear = -1; car.shiftT = 0; }
@@ -171,8 +173,8 @@ const Car = {
     if (car.gear < 0) {
       if (gas > 0.05) brake = gas * c.brake;
       else if (foot > 0 && u > -PHYS.brake.reverse) push = -foot * PHYS.brake.reverseG * c.mass;
-      car.rpm += (Math.min(1, 0.15 + Math.abs(u) / PHYS.brake.reverse * 0.6) - car.rpm) * Math.min(1, dt * 10);
-      car.boost = Math.max(0, car.boost - dt / PHYS.boost.off);
+      car.rpm += (MIN(1, 0.15 + Math.abs(u) / PHYS.brake.reverse * 0.6) - car.rpm) * MIN(1, dt * 10);
+      car.boost = MAX(0, car.boost - dt / PHYS.boost.off);
     } else {
       push = Car.engine(car, c, input, gas, u, V, hand, dt) * car.power;
       brake = foot * c.brake;
@@ -186,9 +188,9 @@ const Car = {
     const nOn = !!input.nitro && car.gear > 0 && car.nitro > (car.nitroOn ? 0 : N.min) && foot < 0.2 && V > 2;
     if (nOn !== car.nitroOn) { car.nitroOn = nOn; Events.emit('nitro', { car, on: nOn }); }
     if (nOn) {
-      car.nitro = Math.max(0, car.nitro - dt / c.nTime);
+      car.nitro = MAX(0, car.nitro - dt / c.nTime);
       nitro = c.nPush * Utils.clamp((c.vTop * N.over - V) / (c.vTop * N.fade), 0, 1);
-    } else if (V > 5) car.nitro = Math.min(1, car.nitro + dt * (N.idle + (car.drift.on ? N.drift : 0) + (onRoad ? 0 : N.air)));
+    } else if (V > 5) car.nitro = MIN(1, car.nitro + dt * (N.idle + (car.drift.on ? N.drift : 0) + (onRoad ? 0 : N.air)));
 
     // ---- forces in the body frame ----
     let au = 0, av = 0, ar = 0, spin = 0;
@@ -197,25 +199,25 @@ const Car = {
     if (onRoad) {
       // the weight on the axles, as far as the grip feels it
       const shift = Utils.clamp(car.ax * PHYS.body.lean / (g * c.lb), -0.2, 0.2) * T.transfer;
-      const nF = Math.max(0.1, 1 - shift / c.front), nR = Math.max(0.1, 1 + shift / (1 - c.front));
+      const nF = MAX(0.1, 1 - shift / c.front), nR = MAX(0.1, 1 + shift / (1 - c.front));
       const slack = c.slide * (car.liftT > 0 && gas < 0.3 ? T.lift : 0) * (1 - 0.6 * help);
       const capF = c.side * g * down * gripF * nF * onF, capR = c.side * g * down * gripR * nR * onR * (T.rearF - T.rearSlide * c.slide - slack);
 
       // lengthwise: what the driven wheels can take, the rest spins them
       const limit = c.long * g * down * c.pull * (gripF * c.driveF + gripR * (1 - c.driveF)) * (c.driveF === 0 ? nR : 1);
       let drive = push / c.mass;
-      if (Math.abs(drive) > limit) { spin = Math.min(1, Math.abs(drive) / limit - 1); drive = Math.sign(drive) * limit * (1 - 0.08 * Math.min(1, spin) * (1 - help)); }
-      let stop = Math.min(brake, c.long * g * down * Math.min(gripF, gripR) * c.brake / (c.long * g));
+      if (Math.abs(drive) > limit) { spin = MIN(1, Math.abs(drive) / limit - 1); drive = Math.sign(drive) * limit * (1 - 0.08 * MIN(1, spin) * (1 - help)); }
+      let stop = MIN(brake, c.long * g * down * MIN(gripF, gripR) * c.brake / (c.long * g));
       if (gas < 0.05 && car.gear > 0) stop += PHYS.brake.coast + (c.electric ? 1.6 : 1) * PHYS.brake.engine * car.rpm * (car.shiftT > 0 ? 0 : 1) * (1 - k0);
       if (hand) stop += PHYS.brake.hand * gripR * (1 - 0.72 * k0);
       stop += c.roll + roll;
       if (car.water > PHYS.water.slow) stop += PHYS.water.drag * car.water * V * 0.5;
 
       // the grip that braking and driving take from the sides; the help keeps some for the steering
-      const share = 0.8 - 0.45 * help, qb = Math.min(1, brake / (c.brake + 1e-6)), qd = Math.min(1, Math.abs(push / c.mass) / (limit + 1e-6));
+      const share = 0.8 - 0.45 * help, qb = MIN(1, brake / (c.brake + 1e-6)), qd = MIN(1, Math.abs(push / c.mass) / (limit + 1e-6));
       const over = 1 + spin * (1 - help) * 0.5;
-      const takeF = Math.min(0.9, share * (qb * qb * 0.8 + (c.driveF > 0 ? c.driveF * qd * qd * 0.55 * over : 0)));
-      const takeR = Math.min(0.9, share * (qb * qb * 0.7 + (c.driveF < 1 ? (1 - c.driveF) * qd * qd * 0.6 * over : 0)) + (hand ? 0.45 : 0));
+      const takeF = MIN(0.9, share * (qb * qb * 0.8 + (c.driveF > 0 ? c.driveF * qd * qd * 0.55 * over : 0)));
+      const takeR = MIN(0.9, share * (qb * qb * 0.7 + (c.driveF < 1 ? (1 - c.driveF) * qd * qd * 0.6 * over : 0)) + (hand ? 0.45 : 0));
 
       // --- grip: two axles ---
       const base = Math.max(Math.abs(u), T.minU, Math.abs(v) * 0.6), cd = Math.cos(delta), sd = Math.sin(delta);
@@ -224,12 +226,12 @@ const Car = {
       let gu = -fF * sd * 0.5, gv = fF * cd + fR, gr = (c.lf * fF * cd - c.lr * fR) / PHYS.body.iz;
       const moving = u > 0 ? 1 : -1;
       // the turning rate the steering asks for, within the grip
-      const most = capF / Math.max(V, 3), ask = Utils.clamp(u * Math.tan(delta) / c.lb, -most, most);
+      const most = capF / MAX(V, 3), ask = Utils.clamp(u * Math.tan(delta) / c.lb, -most, most);
       if (V > 1) gr += (ask - r) * PHYS.steer.assist * c.quick * (hand ? 0.3 : 1) * onF - r * PHYS.steer.yawDamp;
       // walking speed: the car follows its wheels
       const kin = V < T.kinematic && !(hand && V > 4) ? 1 - V / T.kinematic : 0;
       if (kin > 0) {
-        const rr = u * Math.tan(delta) / c.lb, f = Math.min(1 / dt, 22);
+        const rr = u * Math.tan(delta) / c.lb, f = MIN(1 / dt, 22);
         gr += ((rr - r) * f - gr) * kin; gv += ((c.lr * rr - v) * f + u * r - gv) * kin; gu *= 1 - kin;
       }
       gu += drive;
@@ -249,11 +251,11 @@ const Car = {
       if (car.drift.on || k > 0) {
         const d = slipNow, dir = car.dir, toward = steer * dir, ease = Utils.clamp(Math.abs(d) / 0.26, 0, 1);
         const range = D.range + (D.rangeHelp - D.range) * help;
-        let aim = dir * (D.base + D.baseSlide * c.slide) * (D.lift + (1 - D.lift) * Math.max(gas, nOn ? 1 : 0)) * (1 - 0.8 * foot) * (toward < 0 ? 1 + 0.9 * toward : 1) + steer * range + (hand ? dir * D.hand : 0);
+        let aim = dir * (D.base + D.baseSlide * c.slide) * (D.lift + (1 - D.lift) * MAX(gas, nOn ? 1 : 0)) * (1 - 0.8 * foot) * (toward < 0 ? 1 + 0.9 * toward : 1) + steer * range + (hand ? dir * D.hand : 0);
         aim = dir * Utils.clamp(aim * dir, -0.15, D.max);    // counter-steering ends the slide, it never throws it over by itself
         const pullSide = c.side * g * down * gripR * D.side * (D.lineMid + D.lineSteer * toward) * ease * Math.sign(d || dir);
-        const scrub = c.side * g * gripR * D.scrub * Math.sin(Math.min(1.57, Math.abs(d))) * (1 - 0.3 * Math.min(1, c.slide));
-        const along = drive * Math.cos(d) * D.push - scrub, iv = 1 / Math.max(V, 3);
+        const scrub = c.side * g * gripR * D.scrub * Math.sin(MIN(1.57, Math.abs(d))) * (1 - 0.3 * MIN(1, c.slide));
+        const along = drive * Math.cos(d) * D.push - scrub, iv = 1 / MAX(V, 3);
         const eu = u * iv, ev = v * iv;                    // the way it moves; to its right: (−ev, eu)
         du = eu * along - ev * pullSide; dv = ev * along + eu * pullSide;
         const rate = pullSide * iv + D.follow * c.quick * (aim - d);
@@ -267,13 +269,13 @@ const Car = {
           if (car.endT > 0.14 || (d * car.dir < 0.02 && toward < 0 && !hand && car.drift.time > 0.4) || V < D.keepV || Math.abs(d) > 1.75) Car.endDrift(car);
         }
       }
-      k = car.drift.on ? Math.min(1, k + D.in * dt) : Math.max(0, k - D.out * dt);
+      k = car.drift.on ? MIN(1, k + D.in * dt) : MAX(0, k - D.out * dt);
       car.k = k;
       au = gu + (du - gu) * k; av = gv + (dv - gv) * k; ar = gr + (dr - gr) * k;
 
       // brakes and rolling resistance work against the movement and never turn it round
-      const s = V > 1e-4 ? Math.min(stop, V / dt) / V : 0;
-      if (k > 0.5 || V < 1.5) { au -= u * s; av -= v * s; } else au -= moving * Math.min(stop, Math.abs(u) / dt);
+      const s = V > 1e-4 ? MIN(stop, V / dt) / V : 0;
+      if (k > 0.5 || V < 1.5) { au -= u * s; av -= v * s; } else au -= moving * MIN(stop, Math.abs(u) / dt);
       // slopes pull; a car that is left alone stands still
       const slope = g * car.ny, sx = car.nx * slope, sz = car.nz * slope;
       if (V < 0.5 && !push && Math.abs(car.nx) + Math.abs(car.nz) < 0.4) { au = -u / dt * 0.5; av = -v / dt * 0.5; ar = -r / dt * 0.5; }
@@ -283,7 +285,7 @@ const Car = {
     } else {
       // in the air: the nose may be turned a little, the body comes level
       if (car.drift.on) Car.endDrift(car);
-      car.k = Math.max(0, car.k - dt * 2);
+      car.k = MAX(0, car.k - dt * 2);
       ar = (steer * 0.5 - r) * 1.6;
       if (nitro) au += nitro * 0.5;
     }
@@ -313,19 +315,19 @@ const Car = {
     u = car.vx * sin + car.vz * cos; v = -car.vx * cos + car.vz * sin;
     car.speed = u;
     car.slip = Math.sqrt(u * u + v * v) > 2 ? (car.gear < 0 && u < 0 ? Math.atan2(v, -u) : -Math.atan2(v, u)) : 0;   // backing up is not a slide
-    const f = Math.min(1, dt * 9);
+    const f = MIN(1, dt * 9);
     car.ax += (Utils.clamp((u - speed0) / dt, -16, 16) - car.ax) * f; car.ay += (Utils.clamp(av, -18, 18) - car.ay) * f;
     if (!onRoad) { car.ax *= 1 - f; car.ay *= 1 - f; }
     car.spinning = spin;
     const counter = car.k > 0 ? Utils.clamp(delta * (1 - car.k) + car.k * (-car.slip * 0.75 + steer * 0.2), -0.62, 0.62) : delta;
-    const side = Math.min(1, Math.abs(car.slip) * 3.2 * (V > 4 ? 1 : 0));
+    const side = MIN(1, Math.abs(car.slip) * 3.2 * (V > 4 ? 1 : 0));
     for (let i = 0; i < 4; i++) {
       const w = wh[i], driven = i < 2 ? c.driveF > 0 : c.driveF < 1;
       w.steer = i < 2 ? -counter : 0;                  // as rotation.y of the wheel: + = left
       const lockUp = hand && i > 1, extra = driven ? spin * 14 + car.k * gas * 9 : 0;
       w.spin += (lockUp ? 0 : (u + extra) / c.wheel) * dt;
       if (w.spin > 6283) w.spin -= 6283.1853;
-      w.slip = onRoad ? Math.min(1, Math.max(i < 2 ? side * 0.6 : side, driven ? spin : 0, lockUp && V > 3 ? 0.8 : 0, foot > 0.9 && help < 0.3 && V > 6 ? 0.35 : 0)) : 0;
+      w.slip = onRoad ? MIN(1, Math.max(i < 2 ? side * 0.6 : side, driven ? spin : 0, lockUp && V > 3 ? 0.8 : 0, foot > 0.9 && help < 0.3 && V > 6 ? 0.35 : 0)) : 0;
     }
     if (car.water > 0.12 && V > 4 && car.tick % 30 === 0) Events.emit('splash', { car, x: car.x, z: car.z, force: V });
     if (car.water > PHYS.water.sunk) car.sunk = true;
@@ -343,16 +345,16 @@ const Car = {
   // which the next gear pushes more, a change down for a speed well below it, and there is a pause between two.
   engine(car, c, input, gas, u, V, hand, dt) {
     const G = PHYS.gear, still = hand && V < 2;
-    car.gasEase += (gas - car.gasEase) * Math.min(1, dt * (gas > car.gasEase ? 5 : 0.9));
+    car.gasEase += (gas - car.gasEase) * MIN(1, dt * (gas > car.gasEase ? 5 : 0.9));
     if (car.gear === 0 && !still) car.gear = 1;
     if (still) {                                       // on the line: the engine turns free, the brake holds
       car.gear = 0;
       const to = 0.14 + gas * 0.62;
-      car.rpm += (to - car.rpm) * Math.min(1, dt * 6);
+      car.rpm += (to - car.rpm) * MIN(1, dt * 6);
       car.boost = Utils.toward(car.boost, c.turbo ? gas * 0.5 : 0, dt / c.spool);
       return 0;
     }
-    const v = car.k > 0.3 ? V : Math.max(0, u);
+    const v = car.k > 0.3 ? V : MAX(0, u);
     if (car.shiftT > 0) car.shiftT -= dt;
     else if (c.n > 1) {
       let to = car.gear;
@@ -360,7 +362,7 @@ const Car = {
         if (input.shift > 0 && to < c.n) to++;
         else if (input.shift < 0 && to > 1 && v < c.vg[to - 1] * 1.02) to--;
       } else if (car.airT === 0 && car.spinning < 0.35) {
-        const want = G.calm + (1 - G.calm) * Math.min(1, car.gasEase * 1.25);     // little gas: change up early
+        const want = G.calm + (1 - G.calm) * MIN(1, car.gasEase * 1.25);     // little gas: change up early
         if (to < c.n && gas > 0.05 && car.sinceShift > G.gap && v > c.up[to] * want && (car.k < 0.3 || v > c.vg[to] * 0.97)) to++;
         else if (car.sinceShift > (car.braking ? 0.2 : G.gap)) while (to > 1 && v < c.up[to - 1] * want * G.down) to--;
       }
@@ -368,13 +370,13 @@ const Car = {
     }
     const x = v / c.vg[car.gear], cut = car.shiftT > 0;
     // the needle: from the wheels, held by the clutch at the start, flares with spinning wheels
-    let to = Math.max(x, 0.13);
-    if (car.gear === 1 && !c.electric) to = Math.max(to, 0.13 + (G.clutch - 0.13) * gas);
-    to = Math.min(1, to + (gas > 0.2 ? car.spinning * 0.12 + car.k * 0.07 : 0));
-    car.rpm += (to - car.rpm) * Math.min(1, dt * (cut ? 13 : 18));
+    let to = MAX(x, 0.13);
+    if (car.gear === 1 && !c.electric) to = MAX(to, 0.13 + (G.clutch - 0.13) * gas);
+    to = MIN(1, to + (gas > 0.2 ? car.spinning * 0.12 + car.k * 0.07 : 0));
+    car.rpm += (to - car.rpm) * MIN(1, dt * (cut ? 13 : 18));
     if (c.turbo || c.electric) car.boost = Utils.toward(car.boost, gas > 0.4 && (car.rpm > 0.2 || c.electric) ? gas : 0, dt / (gas > 0.4 ? c.spool : PHYS.boost.off));
     if (cut || gas <= 0 || x >= 1) return 0;
-    return gas * Build.torque(c, Math.max(x, c.electric ? 0 : G.clutch), car.boost) * c.red / c.vg[car.gear];
+    return gas * Build.torque(c, MAX(x, c.electric ? 0 : G.clutch), car.boost) * c.red / c.vg[car.gear];
   },
 
   // four springs: moves vy, pitch and roll. Returns the wheels on the road as bits. Ground heights are in CAR_G.
@@ -383,7 +385,7 @@ const Car = {
     const m = car.wheels, sp = car.pitch, sr = car.roll;
     let force = 0, mp = 0, mr = 0, on = 0, deep = 0;
     // rough roads shake the wheels, by the way driven, the same every time
-    const V = Math.abs(car.speed), rough = (PHYS.surface[car.surface] || PHYS.surface.asphalt).rough * B.shake * Math.min(1, V / 14) * (c.rough > 0.1 ? 1.3 : c.rough < 0.05 ? 0.6 : 1);
+    const V = Math.abs(car.speed), rough = (PHYS.surface[car.surface] || PHYS.surface.asphalt).rough * B.shake * MIN(1, V / 14) * (c.rough > 0.1 ? 1.3 : c.rough < 0.05 ? 0.6 : 1);
     for (let i = 0; i < 4; i++) {
       const w = m[i], bump = rough ? rough * Math.sin(car.dist * (1.9 + i * 0.37) + i * 1.7) : 0;
       let comp = CAR_G[i] + bump - (car.y + w.z * sp + w.x * sr);
@@ -392,33 +394,34 @@ const Car = {
       const share = (i < 2 ? c.front : 1 - c.front) * 0.5;     // the weight this wheel carries
       if (comp > -sag) {
         on |= 1 << i;
-        const f = Math.max(0, share * (g + k * comp + damp * rate * (rate < 0 ? 0.8 : 1)));
+        const f = MAX(0, share * (g + k * comp + damp * rate * (rate < 0 ? 0.8 : 1)));
         force += f; mp += w.z * f; mr += w.x * f;
       }
       if (comp > deep) deep = comp;
-      const show = Utils.clamp(comp, -Math.min(0.1, sag + 0.03), B.bump * 0.6);
-      w.susp += (show - w.susp) * Math.min(1, dt * 30);
+      const show = Utils.clamp(comp, -MIN(0.1, sag + 0.03), B.bump * 0.6);
+      w.susp += (show - w.susp) * MIN(1, dt * 30);
       w.y = c.wheel + w.susp - c.height;
     }
     const wasAir = car.airT > 0;
-    if (on && wasAir) car.landV = Math.max(0, -car.vy);
-    car.vy += (force - g * (on ? 1 : PHYS.air.g)) * dt;
+    if (on && wasAir) car.landV = MAX(0, -car.vy);
+    let pull = 1; if (!on) { pull = PHYS.air.g; if (car.ny < 0.97) pull += MAX(0, car.y - (CAR_G[0] + CAR_G[3]) / 2 - PHYS.air.near) * PHYS.air.down * MIN(1, (0.97 - car.ny) * 12); }
+    car.vy += (force - g * pull) * dt;
     if (on) {
       // the body leans back when it pushes, forward when it brakes, out of the bend
       mp += car.ax * B.lean * 0.7; mr -= car.ay * B.lean * 0.55;
       car.wp += mp / B.ip * dt; car.wr += mr / B.ir * dt;
-      car.wp *= 1 - Math.min(1, 2.5 * dt); car.wr *= 1 - Math.min(1, 3 * dt);
+      car.wp *= 1 - MIN(1, 2.5 * dt); car.wr *= 1 - MIN(1, 3 * dt);
     } else {
-      const s = Math.max(6, Math.sqrt(car.vx * car.vx + car.vz * car.vz)), to = Utils.clamp(car.vy / s * 0.55, -0.28, 0.35), l = B.airLevel;
-      car.wp += ((to - car.pitch) * l * 1.6 - car.wp) * Math.min(1, l * dt); car.wr += (-car.roll * l * 1.6 - car.wr) * Math.min(1, l * dt);
+      const s = MAX(6, Math.sqrt(car.vx * car.vx + car.vz * car.vz)), to = Utils.clamp(car.vy / s * 0.55, -0.28, 0.35), l = B.airLevel;
+      car.wp += ((to - car.pitch) * l * 1.6 - car.wp) * MIN(1, l * dt); car.wr += (-car.roll * l * 1.6 - car.wr) * MIN(1, l * dt);
     }
     if (deep > B.bump) {                                // the stop: lift the body, no bounce
       car.y += (deep - B.bump) * 0.5;
       const f = (CAR_G[0] + CAR_G[1] - CAR_G[2] - CAR_G[3]) / (2 * c.lb), rise = Utils.clamp(f, -0.6, 0.6) * car.speed;
-      if (deep > B.step || f > 0.6) car.vy = Math.min(car.vy, B.hop); else if (car.vy < rise) car.vy = rise;      // so deep in one step is an edge, not a slope: it lifts, it does not throw
+      if (deep > B.step || f > 0.6) car.vy = MIN(car.vy, B.hop); else if (car.vy < rise) car.vy = rise;      // so deep in one step is an edge, not a slope: it lifts, it does not throw
     }
-    if (car.pitch > 0.6) { car.pitch = 0.6; car.wp = Math.min(0, car.wp); } else if (car.pitch < -0.6) { car.pitch = -0.6; car.wp = Math.max(0, car.wp); }
-    if (car.roll > 0.5) { car.roll = 0.5; car.wr = Math.min(0, car.wr); } else if (car.roll < -0.5) { car.roll = -0.5; car.wr = Math.max(0, car.wr); }
+    if (car.pitch > 0.6) { car.pitch = 0.6; car.wp = MIN(0, car.wp); } else if (car.pitch < -0.6) { car.pitch = -0.6; car.wp = MAX(0, car.wp); }
+    if (car.roll > 0.5) { car.roll = 0.5; car.wr = MIN(0, car.wr); } else if (car.roll < -0.5) { car.roll = -0.5; car.wr = MAX(0, car.wr); }
     return on;
   },
 
@@ -427,12 +430,12 @@ const Car = {
     const B = PHYS.body, g = PHYS.g, o = B.hz * 6.2832, k = o * o, comp = y - car.y, w0 = car.wheels[0];
     const rate = Utils.clamp((comp - w0.comp) / dt, -B.rate, B.rate), on = comp > -g / k ? 1 : 0;
     for (let i = 0; i < 4; i++) { const w = car.wheels[i]; w.comp = comp; w.susp = Utils.clamp(comp, -0.08, 0.1); w.y = c.wheel + w.susp; }
-    if (on && car.airT > 0) car.landV = Math.max(0, -car.vy);
-    car.vy += ((on ? Math.max(0, g + k * comp + 2 * B.zeta * o * rate) : 0) - g * (on ? 1 : PHYS.air.g)) * dt;
-    const sin = Math.sin(car.a), cos = Math.cos(car.a), ny = Math.max(0.5, car.ny);
+    if (on && car.airT > 0) car.landV = MAX(0, -car.vy);
+    car.vy += ((on ? MAX(0, g + k * comp + 2 * B.zeta * o * rate) : 0) - g * (on ? 1 : PHYS.air.g)) * dt;
+    const sin = Math.sin(car.a), cos = Math.cos(car.a), ny = MAX(0.5, car.ny);
     const up = -(car.nx * sin + car.nz * cos) / ny, left = -(car.nx * cos - car.nz * sin) / ny;
-    if (comp > B.bump) { car.y += (comp - B.bump) * 0.6; const rise = Utils.clamp(up, -0.6, 0.6) * car.speed; if (comp > B.step) car.vy = Math.min(car.vy, B.hop); else if (car.vy < rise) car.vy = rise; }
-    const f = Math.min(1, dt * 10);
+    if (comp > B.bump) { car.y += (comp - B.bump) * 0.6; const rise = Utils.clamp(up, -0.6, 0.6) * car.speed; if (comp > B.step) car.vy = MIN(car.vy, B.hop); else if (car.vy < rise) car.vy = rise; }
+    const f = MIN(1, dt * 10);
     car.pitch += ((on ? Utils.clamp(up + car.ax * 0.004, -0.5, 0.5) : 0) - car.pitch) * (on ? f : f * 0.2);
     car.roll += ((on ? Utils.clamp(left - car.ay * 0.005, -0.4, 0.4) : 0) - car.roll) * (on ? f : f * 0.2);
     return on;
@@ -449,7 +452,7 @@ const Car = {
       if (f < 2 || f > D.len) continue;
       const s = Math.abs(-dx * cos + dz * sin);
       if (s > D.wide || o.vx * sin + o.vz * cos < V * 0.6) continue;
-      best = Math.max(best, (1 - f / D.len * 0.6) * (1 - s / D.wide * 0.5));
+      best = MAX(best, (1 - f / D.len * 0.6) * (1 - s / D.wide * 0.5));
     }
     return best;
   },
@@ -457,23 +460,24 @@ const Car = {
   // solid things of the city: three circles along the body, out of the wall, along it, the nose turned with it
   walls(car, c, city, V, dt) {
     const W = PHYS.wall, rad = c.hw + W.skin, reach = c.hl - c.hw;
-    if (!City.hits(city, car.x, car.z, car.y, c.hl + 0.25, CAR_HIT)) { car.wallT = Math.max(0, car.wallT - dt); return; }
+    const Q = City.Q; Q[0] = car.x; Q[1] = car.z; Q[2] = car.y; Q[3] = c.hl + 0.25;
+    if (!City.hitsQ(city, CAR_HIT)) { car.wallT = MAX(0, car.wallT - dt * 0.3); return; }
     let worst = 0, hx = 0, hz = 0, kind = null, prop = null, touch = false;
     for (let j = 1; j >= -1; j--) {
       const sin = Math.sin(car.a), cos = Math.cos(car.a), off = j * reach;
-      const x = car.x + sin * off, z = car.z + cos * off, n = City.hits(city, x, z, car.y, rad, CAR_HIT);
+      const x = car.x + sin * off, z = car.z + cos * off; Q[0] = x; Q[1] = z; Q[2] = car.y; Q[3] = rad; const n = City.hitsQ(city, CAR_HIT);
       for (let i = 0; i < n; i++) {
         const h = CAR_HIT[i];
         if (!(h.depth > 0)) continue;
         touch = true;
-        const out = Math.min(h.depth, 0.6);
+        const out = MIN(h.depth, 0.6);
         car.x += h.nx * out; car.z += h.nz * out;
         const vn = car.vx * h.nx + car.vz * h.nz;
         if (vn < 0) {
           const f = -vn;
           if (f > worst) { worst = f; hx = x - h.nx * rad; hz = z - h.nz * rad; kind = h.kind; prop = h.prop; }
           car.vx += h.nx * f * (1 + W.bounce); car.vz += h.nz * f * (1 + W.bounce);
-          const tx = -h.nz, tz = h.nx, vt = car.vx * tx + car.vz * tz, lose = Math.min(Math.abs(vt), f * W.rub);
+          const tx = -h.nz, tz = h.nx, vt = car.vx * tx + car.vz * tz, lose = MIN(Math.abs(vt), f * W.rub);
           car.vx -= tx * Math.sign(vt) * lose; car.vz -= tz * Math.sign(vt) * lose;
         }
         // the nose turns along the wall, the way the car already leans; gas against a wall can never hold it there
@@ -481,17 +485,19 @@ const Car = {
           const facing = (sin * h.nx + cos * h.nz) * j;           // −1: this end points straight at the wall
           if (facing < -0.04) {
             const side = sin * h.nz - cos * h.nx;                 // > 0: a smaller heading takes the nose away from the wall
-            const slow = facing < -0.94 ? 0.12 : 1;               // head-on: stop, and let the driver reverse
-            const turn = W.turn * slow * Math.min(1, -facing * 1.6) * Math.min(1, 0.25 + V / 12);
-            car.a += (side > 0 ? -j : j) * turn * dt;
-            car.w *= 1 - Math.min(1, 8 * dt);
+            // head-on: stop, and let the driver reverse; who stays on the gas is turned away after a moment, to the side he steers to
+            const on = MIN(1, MAX(0, car.wallT - W.hold) * 2), slow = facing < -0.94 ? 0.12 + 0.88 * on : 1;
+            const turn = W.turn * slow * MIN(1, -facing * 1.6) * MIN(1, 0.25 + V / 12 + on * 0.5), pick = facing < -0.97 && car.wallT > W.hold && Math.abs(car.steer) > 0.2 ? car.steer * j : side;
+            car.a += (pick > 0 ? -j : j) * turn * dt;
+            car.w *= 1 - MIN(1, 8 * dt);
             // a knock turns the nose at once: about to the line of the wall, less when it was head-on
-            if (vn < -0.5 && slow === 1) car.w = (side > 0 ? -j : j) * Math.min(W.kick, Math.asin(Math.min(1, -facing)) * 6);
+            if (vn < -0.5 && slow === 1) car.w = (side > 0 ? -j : j) * MIN(W.kick, Math.asin(MIN(1, -facing)) * 6);
           }
         }
       }
     }
-    if (touch) car.wallT += dt; else car.wallT = Math.max(0, car.wallT - dt);
+    if (worst > 2 && car.vy > 0) car.vy *= MAX(0, 1 - worst / MAX(V, 1));      // who climbs into a wall is stopped, not thrown up along it
+    if (touch || V < 1) car.wallT = MIN(1.6, car.wallT + dt); else car.wallT = MAX(0, car.wallT - dt * 0.3);      // pushed out for a step and still standing there is against the wall
     if (worst > W.event && car.hitT <= 0) { car.hitT = 0.18; Events.emit('hit', { car, force: worst, x: hx, z: hz, kind: kind || 'wall', prop }); }
   },
 };
@@ -523,7 +529,7 @@ const Cars = {
     const need = p.hw + q.hw;
     if (dist >= need) return false;
     if (dist < 1e-3) { const l = Math.sqrt(dx * dx + dz * dz) || 1; nx = l > 1e-3 ? dx / l : 1; nz = dz / l; dist = 0; } else { nx /= dist; nz /= dist; }
-    const C = PHYS.cars, ip = 1 / p.mass, iq = 1 / q.mass, sum = ip + iq, deep = Math.min(need - dist, 0.5);
+    const C = PHYS.cars, ip = 1 / p.mass, iq = 1 / q.mass, sum = ip + iq, deep = MIN(need - dist, 0.5);
     p.x -= nx * deep * ip / sum; p.z -= nz * deep * ip / sum; q.x += nx * deep * iq / sum; q.z += nz * deep * iq / sum;
     const rx = q.vx - p.vx, rz = q.vz - p.vz, vn = rx * nx + rz * nz;
     if (vn >= 0) return true;

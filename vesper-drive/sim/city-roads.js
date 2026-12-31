@@ -214,7 +214,7 @@ const CityRoads = {
         const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nxx = -(b[1] - a[1]) / l, nzz = (b[0] - a[0]) / l, e = p[2] / 2 + 3;
         left.push([p[0] - nxx * e, p[1] - nzz * e]); right.push([p[0] + nxx * e, p[1] + nzz * e]);
       });
-      water.push({ id: r.id, name: r.name, y: r.y, tide: false, poly: left.concat(right.reverse()) });
+      water.push({ id: r.id, name: r.name, y: r.y, tide: false, bank: r.bank, poly: left.concat(right.reverse()) });
       return { def: r, pts };
     });
     const T = { x0: S.x0, z0: S.z0, step: G, nx, nz, h, wet, water };
@@ -559,9 +559,9 @@ const CityRoads = {
       const share = o.up.kind === 'motorway' ? 0.82 : l.e.line.tunnels.length ? 0.03 : 0.6;
       cross.push([u.a.v, u.b.v, u.t, l.a.v, l.b.v, l.t, CITY_RULES.over, share]); o.u = u; o.l = l;
     }
-    // where two roads leave a crossing side by side their surfaces are one
+    // where two roads leave a crossing side by side their surfaces are one; the two ways of one line from the crossing on are not side by side
     for (const n of nodes) for (const [e, d] of n.ends) for (const [f, g] of n.ends) {
-      if (e === f || (e.line.w > f.line.w || (e.line.w === f.line.w && e.line.id > f.line.id))) continue;
+      if (e.line === f.line || (e.line.w > f.line.w || (e.line.w === f.line.w && e.line.id > f.line.id))) continue;
       const q = d > 0 ? e.pts : e.pts.slice().reverse(), o = g > 0 ? f.pts : f.pts.slice().reverse();
       for (let i = 1; i < q.length && Math.abs(q[i].s - q[0].s) < 170; i++) {
         let best = null, bd = 1e9;
@@ -572,6 +572,12 @@ const CityRoads = {
         if (bd > (e.line.w + f.line.w) / 2 + 3) break;
         if (q[i].v !== n.v) glue.push([q[i].v, best[0], best[1], best[2]]);
       }
+    }
+    // the two halves of the motorway are one deck
+    const other = pieces.filter((e) => e.line.kind === 'motorway' && e.line.dir < 0).flatMap((e) => e.pts.slice(1).map((b, i) => [e.pts[i], b]));
+    for (const e of pieces) if (e.line.kind === 'motorway' && e.line.dir > 0) for (const p of e.pts) {
+      let best = null, bd = 1e9; for (const [a, b] of other) { if (Math.abs(a.x - p.x) > 30 || Math.abs(a.z - p.z) > 30) continue; const dx = b.x - a.x, dz = b.z - a.z, t = Utils.clamp(((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1), r = Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t); if (r < bd) { bd = r; best = [a.v, b.v, t]; } }
+      if (best) glue.push([p.v, best[0], best[1], best[2]]);
     }
     this.solve(y, tgt, stiff, min, links, bends, glue, cross);
     for (const n of nodes) n.y = y[n.v];

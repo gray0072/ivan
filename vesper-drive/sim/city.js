@@ -43,6 +43,8 @@ const City = {
     CityFill.run(C, city);
     this.lotCells(city, city.lots);
     this.indexSolids(city);
+    for (let k = 0; k < 3 && CityFill.guards(k); k++) this.indexSolids(city);
+    this.drySpots(city);
     return city;
   },
   mix(f, k = 'y') { return f.a[k] + (f.b[k] - f.a[k]) * f.t; },
@@ -78,6 +80,10 @@ const City = {
     const v = m.v[j * m.nx + i]; if (v !== 255) return v - 1;
     for (let k = 0; k < m.list.length; k++) if (CityRoads.inside(m.list[k].poly, x, z)) return k;
     return -1;
+  },
+  askQ(m) {
+    const x = this.Q[0], z = this.Q[1], i = Math.floor((x - m.x0) / m.step), j = Math.floor((z - m.z0) / m.step); if (i < 0 || j < 0 || i >= m.nx || j >= m.nz) return -1;
+    const v = m.v[j * m.nx + i]; return v !== 255 ? v - 1 : this.ask(m, x, z);
   },
   areas(city) { city.districtMap = this.cellMap(city, city.districts, 25); },
   lotCells(city, lots) { city.lotMap = this.cellMap(city, lots, 10); },
@@ -115,10 +121,20 @@ const City = {
     city.nodesNear = (x, z, r) => { const out = []; for (let i = Math.floor((x - r) / 60); i <= Math.floor((x + r) / 60); i++) for (let j = Math.floor((z - r) / 60); j <= Math.floor((z + r) / 60); j++) for (const m of city.nodeCells.get(i * 4096 + j) || []) if (Math.hypot(m.x - x, m.z - z) < r) out.push(m); return out; };
   },
 
+  // beside the water that is drawn nobody sinks: where two rivers meet a corner of the bed lies outside of both
+  drySpots(city) {
+    const T = city.terrain, W = T.water;
+    for (let k = 0; k < T.wet.length; k++) {
+      const w = T.wet[k] > 1 ? W[T.wet[k] - 1] : null; if (!w) continue; const x = T.x0 + (k % T.nx) * T.step, z = T.z0 + Math.floor(k / T.nx) * T.step;
+      if (!W.some((q) => CityRoads.inside(q.poly, x, z)) && CityRoads.edgeDist(w.poly, x, z) > 2.5) T.wet[k] = 0;
+    }
+  },
   indexSolids(city) {
     const I = city.index, list = [], count = new Int32Array(I.nx * I.nz + 1), put = [];
-    const add = (o, x0, z0, x1, z1) => { const k = list.length; list.push(o); for (let j = I.cz(z0); j <= I.cz(z1); j++) for (let i = I.cx(x0); i <= I.cx(x1); i++) { put.push(j * I.nx + i, k); count[j * I.nx + i + 1]++; } };
-    city.walls.forEach((w) => add({ t: 0, w, x0: w.x0, z0: w.z0, dx: w.x1 - w.x0, dz: w.z1 - w.z0, l2: (w.x1 - w.x0) ** 2 + (w.z1 - w.z0) ** 2 || 1, y0: w.y - 1.6, y1: w.y + w.h, kind: w.kind, prop: -1 },
+    // a wall, a box and a post have one shape: hits() reads them without garbage
+    const one = (o) => ({ t: o.t, x0: o.x0 || 0, z0: o.z0 || 0, dx: o.dx || 0, dz: o.dz || 0, l2: o.l2 || 0, x: o.x || 0, z: o.z || 0, sn: o.sn || 0, cs: o.cs || 0, w: o.w || 0, d: o.d || 0, r: o.r || 0, y0: o.y0, y1: o.y1, kind: o.kind, prop: o.prop });
+    const add = (o, x0, z0, x1, z1) => { const k = list.length; list.push(one(o)); for (let j = I.cz(z0); j <= I.cz(z1); j++) for (let i = I.cx(x0); i <= I.cx(x1); i++) { put.push(j * I.nx + i, k); count[j * I.nx + i + 1]++; } };
+    city.walls.forEach((w) => add({ t: 0, x0: w.x0, z0: w.z0, dx: w.x1 - w.x0, dz: w.z1 - w.z0, l2: (w.x1 - w.x0) ** 2 + (w.z1 - w.z0) ** 2 || 1, y0: w.y - 1.6, y1: w.y + w.h, kind: w.kind, prop: -1 },
       Math.min(w.x0, w.x1) - 0.3, Math.min(w.z0, w.z1) - 0.3, Math.max(w.x0, w.x1) + 0.3, Math.max(w.z0, w.z1) + 0.3));
     const box = (b, kind) => { const r = CityFill.corners(b), xs = r.map((p) => p[0]), zs = r.map((p) => p[1]); add({ t: 1, x: b.x, z: b.z, sn: Math.sin(b.a), cs: Math.cos(b.a), w: b.w / 2, d: b.d / 2, y0: b.y - 2, y1: b.y + b.h, kind, prop: -1 }, Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)); };
     city.blocks.forEach((b) => box(b, 'block'));
@@ -146,8 +162,11 @@ const City = {
 
   _g: { y: 0, nx: 0, ny: 1, nz: 0, surface: 'grass', road: -1, lot: -1, district: 'hills', water: 0 },
   // y: the height of the asker (null = from above); the answer is reused by the next call
-  ground(city, x, z, y) {
-    const out = this._g, I = city.index, S = city.seg, f = S.f, apron = CITY_RULES.apron, T = city.terrain, any = y === null || y === undefined;
+  ground(city, x, z, y) { const Q = this.Q, any = y === null || y === undefined; Q[0] = x; Q[1] = z; Q[2] = any ? 0 : y; return this.groundQ(city, any); },
+  // the same with x, z and y in City.Q, and hitsQ with x, z, y and r: numbers handed over like this leave nothing on the heap (cars ask some fifty times a step)
+  Q: new Float64Array(4),
+  groundQ(city, any) {
+    const x = this.Q[0], z = this.Q[1], y = this.Q[2], out = this._g, I = city.index, S = city.seg, f = S.f, apron = CITY_RULES.apron, T = city.terrain;
     let ci = Math.floor((x - I.x0) / I.c), cj = Math.floor((z - I.z0) / I.c); ci = ci < 0 ? 0 : ci >= I.nx ? I.nx - 1 : ci; cj = cj < 0 ? 0 : cj >= I.nz ? I.nz - 1 : cj;
     const cell = cj * I.nx + ci;
     let W = 0, H = 0, NX = 0, NZ = 0, max = 0, bestW = 0, bestQ = -1, bestLat = 0, deck = -1e9, tun = false;
@@ -180,7 +199,7 @@ const City = {
     const land = h00 + hx * a + hz * b, mix = max >= 0.999 || (W && land < H / W - 2.5) || tun ? (W ? 1 : 0) : max;
     let yy = land, sx = -hx / T.step, sz = -hz / T.step;
     if (W) { yy = land + (H / W - land) * mix; sx += (NX / W - sx) * mix; sz += (NZ / W - sz) * mix; }
-    out.lot = this.lotAt(city, x, z); out.district = this.districtAt(city, x, z); out.road = -1;
+    this.Q[0] = x; this.Q[1] = z; out.lot = this.askQ(city.lotMap); const di = this.askQ(city.districtMap); out.district = di < 0 ? 'hills' : city.districts[di].id; out.road = -1;
     if (city.rampCells.has(cell)) for (const r of city.ramps) {
       const dx = x - r.x, dz = z - r.z, sn = Math.sin(r.a), cs = Math.cos(r.a), al = dx * sn + dz * cs, la = -dx * cs + dz * sn;
       if (Math.abs(la) < r.w / 2 && Math.abs(al) < r.l / 2) { const top = r.y + r.h * (al / r.l + 0.5); if (top > yy) { yy = top; sx = -sn * r.h / r.l; sz = -cs * r.h / r.l; out.surface = 'metal'; out.lot = -2; } }
@@ -197,8 +216,11 @@ const City = {
 
   _q: [],
   // solid things that a circle touches: fills out[0…n−1] with the way out (nx, nz) and the depth
-  hits(city, x, z, y, r, out) {
-    const I = city.index, S = city.solid, x0 = I.cx(x - r), x1 = I.cx(x + r), z0 = I.cz(z - r), z1 = I.cz(z + r), tick = ++S.tick; let n = 0;
+  hits(city, x, z, y, r, out) { const Q = this.Q; Q[0] = x; Q[1] = z; Q[2] = y; Q[3] = r; return this.hitsQ(city, out); },
+  hitsQ(city, out) {
+    const x = this.Q[0], z = this.Q[1], y = this.Q[2], r = this.Q[3], I = city.index, S = city.solid, tick = ++S.tick; let n = 0;
+    let x0 = Math.floor((x - r - I.x0) / I.c), x1 = Math.floor((x + r - I.x0) / I.c), z0 = Math.floor((z - r - I.z0) / I.c), z1 = Math.floor((z + r - I.z0) / I.c);
+    x0 = x0 < 0 ? 0 : x0 >= I.nx ? I.nx - 1 : x0; x1 = x1 < 0 ? 0 : x1 >= I.nx ? I.nx - 1 : x1; z0 = z0 < 0 ? 0 : z0 >= I.nz ? I.nz - 1 : z0; z1 = z1 < 0 ? 0 : z1 >= I.nz ? I.nz - 1 : z1;
     for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) for (let c = j * I.nx + i, k = S.start[c], e = S.start[c + 1]; k < e; k++) {
       const id = S.items[k]; if (S.stamp[id] === tick) continue; S.stamp[id] = tick;
       const o = S.list[id]; if (y < o.y0 || y > o.y1) continue;
@@ -215,13 +237,13 @@ const City = {
         const l2 = ex * ex + ez * ez; if (l2 >= rr * rr) continue;
         const l = Math.sqrt(l2); d = rr - l; if (l > 1e-6) { nx = ex / l; nz = ez / l; } else { nx = 1; nz = 0; }
       }
-      const h = out[n] || (out[n] = {}); h.nx = nx; h.nz = nz; h.depth = d; h.kind = o.kind; h.prop = o.prop; n++;
+      const h = out[n] || (out[n] = { nx: 0, nz: 0, depth: 0, kind: '', prop: -1 }); h.nx = nx; h.nz = nz; h.depth = d; h.kind = o.kind; h.prop = o.prop; n++;
     }
     const B = city.barriers; if (B) for (let k = 0; k < B.length; k++) {
       const b = B[k], px = x - b.x, pz = z - b.z; if (px > b.reach + r || px < -b.reach - r || pz > b.reach + r || pz < -b.reach - r || y < b.y - 1.6 || y > b.y + 3) continue;
       let t = ((x - b.x0) * (b.x1 - b.x0) + (z - b.z0) * (b.z1 - b.z0)) / b.l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
       const ex = x - b.x0 - (b.x1 - b.x0) * t, ez = z - b.z0 - (b.z1 - b.z0) * t, l = Math.sqrt(ex * ex + ez * ez), rr = r + 0.3; if (l >= rr || l < 1e-6) continue;
-      const h = out[n] || (out[n] = {}); h.nx = ex / l; h.nz = ez / l; h.depth = rr - l; h.kind = 'barrier'; h.prop = -1; n++;
+      const h = out[n] || (out[n] = { nx: 0, nz: 0, depth: 0, kind: '', prop: -1 }); h.nx = ex / l; h.nz = ez / l; h.depth = rr - l; h.kind = 'barrier'; h.prop = -1; n++;
     }
     return n;
   },
@@ -301,10 +323,10 @@ const City = {
   follow(city, legs) {
     const raw = [];
     for (const [ri, s0, s1] of legs) {
-      const r = city.roads[ri], dir = s1 >= s0 ? 1 : -1, w = r.width * (r.oneway || r.kind === 'ramp' ? 0.86 : 0.9), put = (s, x, y, z) => raw.push({ x, y, z, w, surface: r.surface, road: ri, turn: false, rs: s });
-      const a = this.at(city, ri, s0); put(s0, a.x, a.y, a.z);
-      const list = dir > 0 ? r.pts : r.pts.slice().reverse(); for (const p of list) if (dir > 0 ? p.s > s0 + 1 && p.s < s1 - 1 : p.s < s0 - 1 && p.s > s1 + 1) put(p.s, p.x, p.y, p.z);
-      const b = this.at(city, ri, s1); put(s1, b.x, b.y, b.z);
+      const r = city.roads[ri], dir = s1 >= s0 ? 1 : -1, w = r.width * (r.oneway || r.kind === 'ramp' ? 0.86 : 0.9), put = (x, y, z) => raw.push({ x, y, z, w, surface: r.surface, road: ri, turn: false, s: 0 });
+      const a = this.at(city, ri, s0); put(a.x, a.y, a.z);
+      const list = dir > 0 ? r.pts : r.pts.slice().reverse(); for (const p of list) if (dir > 0 ? p.s > s0 + 1 && p.s < s1 - 1 : p.s < s0 - 1 && p.s > s1 + 1) put(p.x, p.y, p.z);
+      const b = this.at(city, ri, s1); put(b.x, b.y, b.z);
     }
     // round the corners: around a sharp turn the points give way to a curve
     let pts = []; for (const p of raw) { const q = pts[pts.length - 1]; if (!q || Math.hypot(p.x - q.x, p.z - q.z) > 0.8) pts.push(p); }
@@ -319,13 +341,13 @@ const City = {
           while (q < pts.length - 1 && (f = Math.hypot(pts[q].x - p.x, pts[q].z - p.z)) < cut) q++;
           const A = out[out.length - 1] || p, B = pts[q], la = Math.hypot(A.x - p.x, A.z - p.z) || 1, lb = Math.hypot(B.x - p.x, B.z - p.z) || 1;
           const e = (P, l, k) => ({ x: p.x + (P.x - p.x) * k / l, y: p.y + (P.y - p.y) * k / l, z: p.z + (P.z - p.z) * k / l }), u = e(A, la, Math.min(la, cut)), v = e(B, lb, Math.min(lb, cut));
-          for (let k = 0; k <= 4; k++) { const m = k / 4, n = 1 - m; out.push({ x: u.x * n * n + 2 * p.x * n * m + v.x * m * m, y: u.y * n * n + 2 * p.y * n * m + v.y * m * m, z: u.z * n * n + 2 * p.z * n * m + v.z * m * m, w: Math.min(p.w, b.w), surface: p.surface, road: m < 0.5 ? p.road : b.road, turn: true }); }
+          for (let k = 0; k <= 4; k++) { const m = k / 4, n = 1 - m; out.push({ x: u.x * n * n + 2 * p.x * n * m + v.x * m * m, y: u.y * n * n + 2 * p.y * n * m + v.y * m * m, z: u.z * n * n + 2 * p.z * n * m + v.z * m * m, w: Math.min(p.w, b.w), surface: p.surface, road: m < 0.5 ? p.road : b.road, turn: true, s: 0 }); }
           i = q - 1; continue;
         }
       }
       out.push(p);
     }
-    let s = 0; const roads = []; out.forEach((p, i) => { if (i) s += Math.hypot(p.x - out[i - 1].x, p.z - out[i - 1].z); p.s = s; delete p.rs; if (roads[roads.length - 1] !== p.road) roads.push(p.road); });
+    let s = 0; const roads = []; out.forEach((p, i) => { if (i) s += Math.hypot(p.x - out[i - 1].x, p.z - out[i - 1].z); p.s = s; if (roads[roads.length - 1] !== p.road) roads.push(p.road); });
     return { pts: out, length: s, roads, legs };
   },
 };

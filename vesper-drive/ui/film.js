@@ -46,7 +46,7 @@ const Film = (() => {
     const s = Save.data, R = Object.values(s.career.runs), sum = (k) => R.reduce((a, r) => a + (r[k] || 0), 0), tried = RACES.filter((r) => !r.leader), had = tried.filter((r) => s.career.runs[r.id]);
     return [
       ['clock', tr('Days in Vesper'), UI.count(s.day)], ['flag', tr('Races driven'), UI.count(sum('n'))], ['crown', tr('Races won'), UI.count(sum('wins'))], ['map', tr('Different races of the city'), had.length + ' / ' + tried.length],
-      ['swords', tr('District leaders beaten'), Career.leaders(s) + ' / ' + LEADER_IDS.length], ['board', tr('Place on the Board'), String(Career.place(s))], ['home', tr('Cars in the garage'), String(s.cars.length)],
+      ['swords', tr('District leaders beaten'), Career.leaders(s) + ' / ' + LEADER_IDS.length], ['board', tr('Place on the Board'), String(Career.place(s))], ['home', tr('Cars in the garage'), String(s.cars.length)], ['star', tr('Goals of cars reached'), CAR_IDS.filter((id) => Career.carGoal(s, id).done).length + ' / ' + CAR_IDS.length],
       ['wrench', tr('Viggo’s parts found'), s.story.finds.length + ' / ' + FINDS.length], ['note', tr('Viggo’s tapes found'), s.story.tapes.length + ' / ' + TAPES.length], ['pen', tr('Streets with your name'), String((s.routes || []).filter((r) => r.wins >= CAREER.route.wins).length)]
     ];
   }
@@ -70,7 +70,7 @@ const Film = (() => {
       cls: 'foundCard',
       html: () => '<div class="treasure">' + Glyph.svg(f.part ? 'wrench' : 'note', 64) + '</div><div class="say"><small>' + (f.part ? tr('You have found a part of the Halcyon!') : tr('You have found one of Viggo’s tapes!')) + '</small><h3>' + esc(tr(it.name)) + '</h3>' +
         '<p class="pegs">' + Array.from({ length: f.of }, (x, i) => '<i class="' + (i < f.count ? 'on' : '') + '"></i>').join('') + '<b>' + f.count + ' / ' + f.of + '</b></p>' +
-        '<p>' + (f.left ? tr('Still hidden in {district}: {n}', { district: tr(DISTRICTS[it.district].name), n: f.left }) : all ? tr('Nothing more is hidden in {district} for now', { district: tr(DISTRICTS[it.district].name) }) : tr('That was the last one that is hidden now')) + '</p>' +
+        '<p>' + (f.left ? tr('Still hidden in {district}: {n}', { district: tr(DISTRICTS[it.district].name), n: f.left }) : all ? tr('Nothing more is hidden in {district} for now', { district: tr(DISTRICTS[it.district].name) }) : tr('That was the last one for now')) + '</p>' +
         '<div class="row end">' + (f.credits ? '<span class="gain">+' + UI.count(f.credits) + ' ' + tr('cr') + '</span>' : '') + '<span class="grow"></span>' + UI.btn('on', tr('Go on'), { cls: 'go', def: true, glyph: 'next' }) + '</div></div>',
       acts: { on }, back: on
     });

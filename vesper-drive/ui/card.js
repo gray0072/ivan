@@ -70,10 +70,10 @@
       return '<table class="tab"><tr><th>' + tr('Place') + '</th><th>' + (B.def.kind === 'trial' ? tr('Time') : tr('Drift')) + '</th></tr>' + P.map((v, i) => '<tr><td>' + medal(i + 1) + (i + 1) + '</td><td>' + f(v) + '</td></tr>').join('') + '</table>';
     }
     const row = (name, car, r, cls, tag) => '<tr class="' + cls + '"><td>' + name + (tag || '') + '</td><td>' + esc(CARS[car].name) + '</td><td class="n">' + r + '</td></tr>';
-    const mood = (id) => { const m = Board.mood(Board.row(save().board, id)); return m === 'grudge' ? ' <i class="mood bad" title="' + tr('has a score to settle') + '">' + Glyph.svg('swords', 14) + '</i>' : m === 'respect' ? ' <i class="mood good" title="' + tr('respects you') + '">' + Glyph.svg('star', 14) + '</i>' : ''; };
-    const all = B.field.map((q) => ({ name: esc(tr(q.name)), car: q.build.car, r: q.power, tag: mood(q.id) }));
+    const mood = (id) => { const m = Board.mood(Board.row(save().board, id)); return m === 'grudge' ? ' <i class="mood bad" title="' + tr('wants revenge') + '">' + Glyph.svg('swords', 14) + '</i>' : m === 'respect' ? ' <i class="mood good" title="' + tr('respects you') + '">' + Glyph.svg('star', 14) + '</i>' : ''; };
+    const all = B.field.map((q) => ({ name: esc(tr(q.name)), car: q.build.car, r: Career.rating(q.build), tag: mood(q.id) }));
     all.push({ name: tr('You'), car: Career.car(save()).car, r: mine, me: true });
-    return '<table class="tab"><tr><th>' + tr('Driver') + '</th><th>' + tr('Car') + '</th><th class="n">' + tr('Strength') + '</th></tr>' + all.sort((a, b) => b.r - a.r).map((q) => row(q.name, q.car, q.r, q.me ? 'me' : '', q.tag)).join('') + '</table>';
+    return '<table class="tab"><tr><th>' + tr('Driver') + '</th><th>' + tr('Car') + '</th><th class="n">' + tr('Strength') + '</th></tr>' + all.sort((a, b) => b.r - a.r).map((q) => row(q.name, q.car, q.r, q.me ? 'me' : '', q.tag)).join('') + '</table><p class="note">' + tr('Strength is how fast the car is. The driver counts as much.') + '</p>';
   }
   const medal = (n) => '<i class="medal m' + n + '"></i>';
   const prizes = () => (built.prizes.length ? '<div class="prizes">' + built.prizes.map((p, i) => '<span>' + medal(i + 1) + (built.prizes.length > 1 ? (i + 1) + '. ' : '') + UI.credits(p.credits) + (p.points ? ' <small>+' + p.points + ' ' + tr('points') + '</small>' : '') + '</span>').join('') + '</div>' : '');
@@ -83,9 +83,9 @@
   // one honest line about the chance
   function chance() {
     const B = built, i = B.info;
-    if (i && i.hard === 'hard') return '<p class="note bad">' + tr('Hard for this car: it is made for strength {n} and more', { n: i.range[0] }) + '</p>';
-    if (B.call) return '<p class="note good">' + tr('A race a rival asks for pays more') + '</p>';
-    if (B.wins && B.def.route === undefined) return '<p class="note">' + tr('Won {n} times. A race won often pays less for some days', { n: B.wins }) + '</p>';
+    if (i && i.hard === 'hard') return '<p class="note bad">' + tr('Hard for this car: the race needs strength {n} or more', { n: i.range[0] }) + '</p>';
+    if (B.call) return '<p class="note good">' + tr('You earn more when a rival calls you to a race') + '</p>';
+    if (B.wins && B.def.route === undefined) return '<p class="note">' + tr('Wins: {n}. If you win a race often, it pays less for some days', { n: B.wins }) + '</p>';
     if (B.best) return '<p class="note">' + tr('Your best here: place {n}', { n: B.best.place }) + '</p>';
     return '';
   }
@@ -97,13 +97,14 @@
       return '<div class="page cardPage' + (card.type === 'lap' ? ' lapCard' : '') + '"><div class="bar">' + UI.btn('close', '', { glyph: 'back', title: tr('Back') }) + '<div class="ttl"><h2>' + title() + '</h2><small>' + (card.type === 'duel' ? (B.call ? tr('asks you for a duel') : tr('a duel, from where you stand')) : card.type === 'lap' ? tr('through all six districts') : card.type === 'leader' ? (card.id === CHAMPION.id ? tr('number 1 of the Board') : tr('the leader of this district')) : tr(DISTRICTS[card.def.district].name)) + '</small></div><span class="grow"></span>' +
         (list.length > 1 ? '<span class="turner">' + UI.btn('prev', '', { glyph: 'left', title: tr('The race before') }) + '<b>' + (at + 1) + ' / ' + list.length + '</b>' + UI.btn('next', '', { glyph: 'right', title: tr('The next race') }) + '</span>' : '') + '</div>' +
         '<div class="cols"><div class="col mapCol">' + (B.line ? '<canvas class="routeMap"></canvas>' : who ? '<div class="versus">' + Faces.svg(Words.face(card.id), 150, B.call ? 'cross' : 'calm') + '</div>' : '') + facts() + '</div>' +
-        '<div class="col scroll">' + (line ? '<div class="quote">' + Faces.svg(Words.face(card.id), 52) + '<p>' + esc(tr(line.key)) + '</p></div>' : '') + '<p class="lead">' + (card.type === 'lap' ? tr('From the beach to the garage, six cars, one night. The roads are closed: only you six and the lamps.') : Words.rule(B.def)) + '</p>' + (card.type === 'lap' ? stages() : '') + (B.refusal ? needs() || '' : '') + prizes() + chance() + (B.refusal && B.needs ? '' : people()) + '</div></div>' +
+        '<div class="col scroll">' + (line ? '<div class="quote">' + Faces.svg(Words.face(card.id), 52) + '<p>' + esc(tr(line.key)) + '</p></div>' : '') + '<p class="lead">' + (card.type === 'lap' ? tr('From the beach to the garage, six cars, one night. The roads are closed: only you six and the lamps.') : Words.rule(B.def)) + '</p>' + (card.type === 'lap' ? stages() : '') + (B.refusal ? needs() || '' : '') + prizes() + chance() + (card.type === 'race' && !B.refusal ? Ghosts.card(B.def, B.info.targets || B.def.par) : '') + (B.refusal && B.needs ? '' : people()) + '</div></div>' +
         '<div class="foot">' + (B.refusal ? Words.refusal(B.refusal) : UI.difficulty() + '<span class="grow"></span>' + UI.btn('start', card.type === 'lap' ? tr('Start the Last Lap') : tr('Start'), { cls: 'go big', def: true, glyph: 'play' })) + '</div></div>';
     },
     after(root) { const cv = root.querySelector('.routeMap'); if (cv && built.line) Plan.route(cv, Flow.world.city, built.line.pts, built.line.loop); if (built.refusal) Guide.hint('locked'); },
     acts: {
       prev() { at = (at + list.length - 1) % list.length; build(); UI.refresh(true); }, next() { at = (at + 1) % list.length; build(); UI.refresh(true); },
       difficulty(d) { Save.data.difficulty = d; Save.write(); Flow.difficultyChanged(); build(); UI.refresh(true); },
+      ghost() { Ghosts.toggle(); UI.refresh(true); },
       goto(a) { Flow.go(JSON.parse(a)); },
       start() { const g = built.go; built = null; if (g) Flow.race(g); }
     },

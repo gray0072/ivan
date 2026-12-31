@@ -47,6 +47,12 @@ function shortSounds(ctx, out, rnd = Math.random) {
     buy() { noise('bandpass', 2600, 1800, 2, 0.05, 0.2); bell(622, 0.16, 0.05); bell(932, 0.16, 0.13); },
     money() { bell(831, 0.13); bell(1109, 0.12, 0.07); bell(1245, 0.1, 0.14); },
     radio() { noise('bandpass', 1800, 2600, 3, 0.12, 0.10, { hold: 0.6 }); tone('sine', 698, 698, 0.07, 0.10, { d: 0.12 }); tone('sine', 932, 932, 0.09, 0.09, { d: 0.2 }); },
+    // the streets (ui/flair.js): the accordion of the musician, somebody who revs at the lights, the bell of the last bus, a camera, a chain that is banked
+    note(k = 1) { for (const f of [220, 221.6]) tone('sawtooth', f * k, f * k, 0.42, 0.085, { hold: 0.55, a: 0.035, lp: 1500 }); tone('triangle', 110 * k, 110 * k, 0.4, 0.1, { hold: 0.5, a: 0.04 }); },
+    rev() { tone('sawtooth', 70, 190, 0.28, 0.2, { a: 0.05, hold: 0.7, lp: 900 }); tone('sawtooth', 190, 66, 0.4, 0.18, { d: 0.27, lp: 800 }); noise('lowpass', 500, 900, 0.7, 0.5, 0.12, { hold: 0.5 }); },
+    bus() { bell(1319, 0.16); bell(1319, 0.14, 0.24, 0.6); },
+    shutter() { noise('bandpass', 3200, 2400, 1.6, 0.03, 0.3); noise('bandpass', 2100, 1500, 1.6, 0.045, 0.26, { d: 0.06 }); },
+    bank() { tone('triangle', 523, 523, 0.1, 0.13); tone('triangle', 784, 784, 0.2, 0.13, { d: 0.07 }); },
     // the race
     count() { tone('triangle', 440, 440, 0.24, 0.34, { hold: 0.6 }); tone('sine', 220, 220, 0.24, 0.24, { hold: 0.6 }); },
     go() { for (const f of [659, 988]) tone('triangle', f, f, 0.6, 0.22, { hold: 0.5 }); tone('sine', 330, 330, 0.6, 0.24, { hold: 0.5 }); noise('bandpass', 700, 3000, 0.8, 0.5, 0.14); },
@@ -70,7 +76,7 @@ function shortSounds(ctx, out, rnd = Math.random) {
     ferry() { [[139, 0], [185, 1.1]].forEach(([f, d]) => { for (const k of [1, 1.5]) tone('sawtooth', f * k, f * k, 1, 0.1 / k, { d, hold: 0.8, a: 0.08, lp: 700 }); }); }      // the horn of the Little Otter: two notes
   };
   // how much louder than written: measured, so that each one is heard over the engine and the music (tools/sound-check.js)
-  const LOUD = { tick: 5.2, press: 3, back: 3, refuse: 1.7, radio: 1.7, money: 1.2, gate: 1.7, up: 3.4, down: 3.2, hit: 1.5, rail: 2.2, knock: 3, land: 1.3, shift: 3.5, blowoff: 2.2, nitro: 1.8, splash: 1.2 };
+  const LOUD = { tick: 5.2, press: 3, back: 3, refuse: 1.7, radio: 1.7, money: 1.2, gate: 1.7, up: 3.4, down: 3.2, hit: 1.5, rail: 2.2, knock: 3, land: 1.3, shift: 3.5, blowoff: 2.2, nitro: 1.8, splash: 1.2, shutter: 5.5, bank: 2.2 };
   return {
     names: Object.keys(S),
     play(name, o = {}) {

@@ -120,13 +120,13 @@ const UI = (() => {
 
   // ---------- messages ----------
   let toastTimer = 0;
-  function toast(text, cls = '') {
+  function toast(text, cls = '', seconds = 2.8) {
     const t = $('toast');
     t.textContent = text;
     t.className = 'toast ' + cls;
     t.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { t.hidden = true; }, 2800);
+    toastTimer = setTimeout(() => { t.hidden = true; }, seconds * 1000);
   }
 
   // ---------- presses ----------

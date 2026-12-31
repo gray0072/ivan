@@ -23,7 +23,7 @@ const test = (name, ok, more) => { if (!ok) failed++; console.log(`${ok ? 'ok  '
 
 // a race: build rating + (skill − 0.5) × CAREER.skillPoints + start (what the last place, passing and the bot's launch are worth by kind) + luck, in points of
 // rating: means of 8 to 32 real races a kind. A person's luck is wider than a bot's in the calm kinds. Minutes: driving there, the race, its result
-const MODEL = { start: { circuit: -54, sprint: -85, drag: 76, chase: 55, duel: -22, trial: 0, drift: 0 }, luck: { circuit: 55, sprint: 110, drag: 85, chase: 60, duel: 60, trial: 45, drift: 60 },
+const MODEL = { start: { circuit: -54, sprint: -85, drag: 76, chase: 64, duel: -22, trial: 0, drift: 0 }, luck: { circuit: 55, sprint: 110, drag: 85, chase: 50, duel: 60, trial: 45, drift: 60 },
   go: 1.8, retry: 0.4, result: 0.5, garage: 1.3, job: 3.6, find: 3.2, leader: 3.6, lap: 10, street: 0.5 };      // street: share of the nights in which one of the rivals out there is met and called
 const PLAYERS = {
   child: { difficulty: 'easy', car: 'pip', skill: 0.42, jobs: 2, finds: 1, waste: 1.25 },
@@ -35,7 +35,7 @@ const gauss = rng => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(6.283185 * r
 function play(P, seed, log) {
   const rng = Utils.rng(seed * 7919 + 13), s = { difficulty: P.difficulty, routes: [], cars: [], owned: {} };
   Career.start(s, P.car, seed);
-  const out = { t: 0, open: {}, leaders: {}, full: 0, first: 0, end: 0, races: 0, wins: 0, firstTry: [0, 0], tries: {}, gap: 0, gapAt: 0, gap1: 0, gap1At: 0, fresh: 0, money: [], earned: 0, stuck: null, save: s, jobs: 0, days: 0, lost: 0, street: 0 };
+  const out = { t: 0, open: {}, leaders: {}, full: 0, first: 0, end: 0, races: 0, wins: 0, firstTry: [0, 0], tries: {}, gap: 0, gapAt: 0, gap1: 0, gap1At: 0, fresh: 0, money: [], earned: 0, stuck: null, save: s, jobs: 0, days: 0, lost: 0, street: 0, won: 0, wonAt: 0, wishes: 0, bare: 0, after: 0 };
   let steps = 0, met = 0, jobsToday = 0, findsToday = 0, news = 0;
   const h = () => out.t / 60, say = (...a) => { if (log) console.log(`${h().toFixed(2).padStart(5)} h  day ${String(s.day).padStart(2)} ${s.hour.toFixed(1).padStart(4)}  #${String(Career.place(s)).padStart(3)}  ${String(s.credits).padStart(6)} cr  ${String(Career.rating(Career.car(s))).padStart(3)}  ${a.join(' ')}`); };
   const fresh = what => { const gap = out.t - out.fresh; if (gap > out.gap) { out.gap = gap; out.gapAt = h(); } if (out.fresh < 60 && gap > out.gap1) { out.gap1 = gap; out.gap1At = h(); } out.fresh = out.t; };
@@ -75,7 +75,7 @@ function play(P, seed, log) {
       const r = Career.finish(s, def, res);
       if (!r.ok) { out.stuck = 'race refused: ' + r.why; return; }
       got(r.credits);
-      if (r.mark || r.first) fresh('mark');
+      if (r.mark || r.first || (r.goal && r.goal.now)) fresh('mark');
       say(`race ${def.id} place ${res.place}: +${r.credits} cr, +${r.points}`);
       if (r.won || rng() > 0.6 || ['part', 'car'].includes(Career.next(s).kind)) break;      // the big button of the result leads to what can be bought now
       call = null;
@@ -159,7 +159,15 @@ function play(P, seed, log) {
       case 'race': race(RACES.find(r => r.id === go.id)); break;
       default: { const r = Career.bestRace(s); race(r); }          // a find or a job named at an hour the player does not want them
     }
+    if (!out.won && out.wins) { out.won = out.races; out.wonAt = out.t; }
     if (!out.full && Career.percent(s) >= 100) { out.full = h(); say('CAR AT 100 %'); }
+    // the car has everything: the spare money goes into a rare paint or another car with a goal of its own (the result and the garage show it)
+    const wish = out.full && !['part', 'car', 'use'].includes(Career.next(s).kind) && Career.wish(s);
+    if (wish && wish.ok) {
+      const at = s.now, r = wish.what === 'car' ? Career.buyCar(s, wish.id) : Career.fit(s, 'paint', wish.id); if (!r.ok) { out.stuck = 'wish refused: ' + r.why; break; }
+      if (wish.what === 'car') Career.use(s, at); spend(MODEL.garage); out.wishes++; say('spare money: ' + wish.what + ' ' + wish.id);
+    }
+    if (out.full && !Career.advice(s) && !Career.wish(s)) out.bare++; if (out.full) out.after++;
     if (out.t > 60 * 40) out.stuck = 'over 40 h';
   }
   if (s.career.lap === 'won') out.end = h(); else out.stuck = out.stuck || 'no end in ' + steps + ' steps';
@@ -189,6 +197,10 @@ for (const [name, P] of Object.entries(PLAYERS)) {
   const full = mean(good.map(r => r.full / r.end)), first = mean(good.map(r => r.firstTry[0] / (r.firstTry[0] + r.firstTry[1])));
   test(`${name}: a full car at about two thirds`, full > 0.52 && full < 0.86, `${f1(mean(good.map(r => r.full)))} h = ${Math.round(full * 100)} %; number 1 at ${f1(mean(good.map(r => r.first)))} h`);
   test(`${name}: races won at the first try`, name === 'average' ? first > 0.4 && first < 0.6 : name === 'child' ? first > 0.55 && first < 0.85 : first > 0.3 && first < 0.65, `${Math.round(first * 100)} %, all tries ${Math.round(mean(good.map(r => r.wins / r.races)) * 100)} %; leader races lost ${f1(mean(good.map(r => r.lost)))}`);
+  const bare = good.reduce((a, r) => a + r.bare, 0) / good.reduce((a, r) => a + r.after, 0), left = mean(good.map(r => r.save.credits - CAREER.lap.pay * CAREER.difficulty[P.difficulty].pay));
+  test(`${name}: money has a use after the car is full`, bare < 0.1 && left < 60000, `${f1(mean(good.map(r => r.wishes)))} rare paints and cars bought with spare money, ${Math.round(left / 1000)}k left before the last prize; nothing to buy in ${Math.round(bare * 100)} % of the steps`);
+  const won = good.map(r => r.won).sort((a, b) => a - b), late = { child: 3, average: 4, strong: 5 }[name];      // in which race
+  test(`${name}: nearly everybody has won by race ${late}`, won[Math.floor(won.length * 0.9) - 1] <= late, `first win in race ${f1(mean(won))} on average, after ${f1(mean(good.map(r => r.wonAt)))} min; nine of ten by race ${won[Math.floor(won.length * 0.9) - 1]}, the last in race ${won[won.length - 1]}`);
   const gap = Math.max(...good.map(r => r.gap));
   test(`${name}: something new at least every 20 min`, gap <= 20, `longest wait ${f1(gap)} min, mean of all careers ${f1(mean(good.map(r => r.gap)))}, at ${f1(good.reduce((a, b) => (b.gap > a.gap ? b : a)).gapAt)} h`);
   const g1 = good.map(r => r.gap1).sort((a, b) => a - b);
@@ -201,7 +213,7 @@ for (const [name, P] of Object.entries(PLAYERS)) {
   const rng = Utils.rng(77), P = PLAYERS.child, S = CAREER.skillPoints, list = RACES.filter(r => r.kind === 'drag'), wide = MODEL.luck.drag / Math.SQRT2, cars = ['pip', 'civet', 'regent', 'zest'].flatMap(id => [0, 1, 2, 3].map(l => Build.level(id, l))); let n = 0, wins = 0;
   for (const def of list) for (let k = 0; k < 400; k++) {
     const s = { difficulty: P.difficulty, routes: [], cars: [], owned: {} }; Career.start(s, P.car, k + 1);
-    const want = def.rating[0] + (Math.min(def.rating[1], 800) - def.rating[0]) * rng(), b = cars.slice().sort((p, q) => Math.abs(Career.rating(p) - want) - Math.abs(Career.rating(q) - want))[0]; s.cars = [b];      // a car that fits the race
+    const want = def.rating[0] + (Math.min(def.rating[1], 800) - def.rating[0]) * rng(), b = cars.slice().sort((p, q) => Math.abs(Career.rating(p) - want) - Math.abs(Career.rating(q) - want))[0]; s.cars = [b]; s.career.runs.before = { n: 1, wins: 1, lost: 0, tired: 0, day: 0 };      // a car that fits the race; not a beginner any more
     const me = Career.rating(Career.car(s)) + (P.skill - 0.5) * S + MODEL.start.drag + gauss(rng) * wide, top = Math.max(...Career.grid(s, def, RACE.field.drag - 1, k).map(d => d.power + (d.skill - 0.5) * S + gauss(rng) * wide));
     n++; if (me > top) wins++;
   }

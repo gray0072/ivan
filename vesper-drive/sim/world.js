@@ -6,7 +6,8 @@
 //   World.startRace(world, def or id, {rivals, level}) · World.endRace(world) · World.reset(world) · World.rewind(world, seconds)
 //   World.duel(world, rival) from where the player is · Cruise.hail(world) calls a rival beside him, also by input.horn (sim/cruise.js)
 //   World.skip(world, hour) the garage · World.autopilot(world, skill) a bot at the wheel (title, checks) · World.alpha(world, car, alpha)
-// The player's car moves 120 times a second, everything else 60 times. Emits hour, tide, weather, dark, district, at, leave, putBack.
+// The player's car moves 120 times a second, everything else 60 times. The city score, the dares and the small surprises: sim/flair.js, sim/dares.js, sim/surprise.js.
+// Emits hour, tide, weather, dark, district, at, leave, putBack.
 
 const World = {
   create({ city, save, seed, difficulty } = {}) {
@@ -15,7 +16,8 @@ const World = {
     const world = {
       city, save: save || null, seed: sd, difficulty: level, t: 0, tick: 0, player: { car: Car.create(build, at, { help: RACE.level[level].help }) }, rivals: [], traffic: null, race: null, auto: null, view: null,
       clock: { day: S.day || WORLD.start.day, hour: S.hour === undefined ? WORLD.start.hour : S.hour }, weather: { kind: 'clear', wet: 0, fog: 0 }, tide: { level: 0, open: false, next: 0 }, dark: null,
-      at: null, district: City.districtAt(city, at.x, at.z), stuck: 0, env: null, wetWay: false, cut: null, cruisers: [], hail: null, calls: false /* true: the horn beside a rival calls him to a duel */,
+      at: null, district: City.districtAt(city, at.x, at.z), stuck: 0, env: null, wetWay: false, cut: null, cruisers: [], hail: null, calls: false /* true: the horn beside a rival calls him to a duel */, _in: null, others: null, _horn: false, _dry: null,
+      flair: Flair.create(), dares: null, wonder: null,
     };
     world.streets = Traffic.create(city, sd); world.traffic = world.streets.cars;
     world.env = { city, wet: 0, others: [] }; world.parked = [];      // cars that only stand somewhere (a leader at the gate): the player's car knocks against them, nothing moves them
@@ -46,6 +48,7 @@ const World = {
     Cars.collide(list); Traffic.knocked(world.streets); for (const c of world.parked) this.stand(c);
     if (race) Race.step(race, world, d2);
     this.clock(world, d2); Cruise.step(world, d2);
+    Flair.step(world, d2); if (!race) { Dares.step(world, d2); Surprise.step(world, d2); }
     if (world.tick % 12 === 0) this.places(world, 0.1);
     if (world.tick % Math.round(WORLD.rewind.every * 120) === 0) this.record(world);
   },
@@ -106,7 +109,6 @@ const World = {
     const c = world.player.car, P = WORLD.place;
     if (world.at) { const p = world.at; if (world.race || Math.hypot(c.x - p.x, c.z - p.z) > P.off) { world.at = null; Events.emit('leave', { id: p.id, type: p.type }); } }
     if (!world.at && !world.race) for (const p of world.city.places) if (Math.abs(c.x - p.x) < P.near && Math.abs(c.z - p.z) < P.near && Math.hypot(c.x - p.x, c.z - p.z) < P.near && Math.abs(c.y - p.y) < 4) { world.at = p; Events.emit('at', { id: p.id, type: p.type }); break; }
-    if (c.road >= 0 && !c.sunk && c.water < 0.1 && c.surface !== 'seabed') { const q = world._dry || (world._dry = {}); q.x = c.x; q.y = c.y; q.z = c.z; q.a = c.a; }      // the last dry road
     const id = City.districtAt(world.city, c.x, c.z), d = world._d; if (id !== d.id) { d.id = id; d.t = 0; } else d.t += dt;
     if (d.id !== world.district && d.t >= WORLD.districtHold) { world.district = d.id; Events.emit('district', { id: d.id }); }
   },
@@ -115,16 +117,17 @@ const World = {
   watch(world, input, dt) {
     const c = world.player.car, R = WORLD.reset, S = world.city.size;
     if (!isFinite(c.x + c.y + c.z + c.vx + c.vz + c.a)) { const b = this.good(world); Car.place(c, b || { x: 0, y: 0, z: 0, a: 0 }); this.reset(world); return; }
-    world._sunk = c.sunk ? world._sunk + dt : 0; if (!c.sunk && c.water < PHYS.water.sunk) c.sunk = false;
+    if (c.road >= 0 && !c.sunk && c.water < 0.1 && c.surface !== 'seabed' && (world.city.roads[c.road].closed !== 'tide' || world.tide.open)) { const q = world._dry || (world._dry = {}); q.x = c.x; q.y = c.y; q.z = c.z; q.a = c.a; }      // the last dry road
+    if (c.sunk && c.water < PHYS.water.slow) c.sunk = false; world._sunk = c.sunk ? world._sunk + dt : 0;      // who is out on the other bank by his own speed drives on
     world.stuck = Math.abs(c.speed) < 0.7 && ((input.gas || 0) > 0.3 || (input.brake || 0) > 0.3) && !input.hand && !(world.race && world.race.state !== 'run') ? world.stuck + dt : 0;
     if (world._sunk > R.sunk || world.stuck > R.stuck || c.x < S.x0 + 5 || c.x > S.x1 - 5 || c.z < S.z0 + 5 || c.z > S.z1 - 5 || (world.tick % 30 === 0 && c.y < City.ground(world.city, c.x, c.z, c.y + 1).y - R.below)) this.reset(world);
   },
   good(world) { for (let k = 1; k <= world._backN; k++) { const e = world._back[(world._backAt - k + world._back.length * 2) % world._back.length]; if (e && isFinite(e.me[0])) return { x: e.me[0], y: e.me[1], z: e.me[2], a: e.me[3] }; } return null; },
-  // stands the car on the nearest road, the way it was going, free of others; out of the water on the last road it drove on; in a race on the line
+  // stands the car where it left the road last, the way it was going, free of others; on the nearest road when that is far away; in a race on the line
   reset(world) {
-    const c = world.player.car, city = world.city, race = world.race, dry = world._dry && (c.sunk || c.water > 0.1) && Math.hypot(world._dry.x - c.x, world._dry.z - c.z) < WORLD.reset.dry ? world._dry : c; world.stuck = 0; world._sunk = 0; c.sunk = false;
+    const c = world.player.car, city = world.city, race = world.race, D = world._dry; let dry = D && Math.hypot(D.x - c.x, D.z - c.z) < WORLD.reset.dry ? D : c; world.stuck = 0; world._sunk = 0; c.sunk = false;
     if (race && !race.street) { Race.putBack(race, race.me, world); return; }
-    const ok = (r) => r.kind !== 'ramp' && !r.steps && (r.closed !== 'tide' || (world.tide.open && !world.tide.warn)); let n = City.nearestRoad(city, dry.x, dry.z, dry.y, ok); if (n.road < 0) n = City.nearestRoad(city, 0, 0, null, ok);
+    const ok = (r) => r.kind !== 'ramp' && !r.steps && (r.closed !== 'tide' || (world.tide.open && !world.tide.warn)); let n = City.nearestRoad(city, dry.x, dry.z, dry.y, ok); if ((n.road < 0 || n.dist > 35) && D && dry !== D) n = City.nearestRoad(city, D.x, D.z, D.y, ok, dry = D); if (n.road < 0) n = City.nearestRoad(city, 0, 0, null, ok);
     const r = city.roads[n.road], h = City.at(city, n.road, n.s, 0).a, dir = r.oneway || Math.cos(dry.a - h) >= 0 ? 1 : -1; let p = null;
     for (let k = 0; k < 16; k++) {
       const s = Utils.clamp(n.s + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 6, Math.min(r.a0 + 2, r.length / 2), Math.max(r.length - r.b0 - 2, r.length / 2)); p = City.at(city, n.road, s, City.lane(city, n.road, dir, 0));
@@ -148,12 +151,12 @@ const World = {
     if (!found) return 0;
     const back = world.t - found.t; Car.restore(world.player.car, found.me); world.rivals.forEach((c, i) => Car.restore(c, found.rivals[i])); Traffic.load(world.streets, found.traffic); Cruise.relink(world);
     if (race) { Race.load(race, found.race); race.rewinds--; }
-    world._backAt = (world._backAt - at + 1 + n) % n; world._backN = world._backN - at + 1; world.t = found.t; world.stuck = 0; return back;
+    world._backAt = (world._backAt - at + 1 + n) % n; world._backN = world._backN - at + 1; world.t = found.t; world.stuck = 0; Flair.drop(world); Dares.drop(world); return back;
   },
 
   // ---------- races ----------
   startRace(world, def, opt) {
-    if (typeof def === 'string') def = RACES.find((r) => r.id === def); if (world.race) this.endRace(world);
+    if (typeof def === 'string') def = RACES.find((r) => r.id === def); if (world.race) this.endRace(world); Surprise.off(world); Flair.drop(world);
     const race = world.race = Race.create(world, def, opt), T = world.streets; City.setBarriers(world.city, race.barriers); Traffic.clear(T, world); world.hail = null; world._backN = 0; world.stuck = 0;
     if (def.hours) {      // the evening it belongs to: its own hour and weather, no power cut
       const c = world.clock; c.hour = def.hours[0]; const W = world.weather; W.kind = def.weather || 'clear'; W.wet = world.env.wet = 0; W.fog = WORLD.weather.fogOf[W.kind]; world.dark = world.env.dark = world.city.dark = null; Events.emit('hour', { hour: Math.floor(c.hour), day: c.day });
@@ -201,7 +204,7 @@ const World = {
       }
       const d = auto.driver; d.dt = PHYS.dtSimple; const o = Driver.input(d, car, env);      // it is asked every second step
       if (now && now.kind === 'drag') { const wait = now.state !== 'run', grade = Race.luckyStart(world, { slot: 7, skill }, now.heat.n); o.gas = wait ? [1, 0.9, 0.78][grade] : 1; o.nitro = !wait && car.speed > 20; o.manual = true; o.shift = !wait && car.shiftT <= 0 && car.rpm >= 0.95 - (1 - skill) * 0.08 && car.gear > 0 ? 1 : 0; }
-      if (now && now.state !== 'run') { d.still = d.back = d.lost = 0; }
+      if (now && now.state !== 'run') { d.still = d.back = d.lost = d.turn = 0; }
       return o;
     };
   },

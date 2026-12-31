@@ -19,8 +19,14 @@ const Light = (() => {
     rgb(sun.color, now.light); sun.intensity = now.power; rgb(hemi.color, now.ambTop); rgb(hemi.groundColor, now.ambLow); hemi.intensity = now.amb; renderer.toneMappingExposure = now.exposure;
     if (scene.fog) { rgb(scene.fog.color, now.fogColor); scene.fog.density = now.fog; } Materials.U.wet.value = now.wet; Materials.U.lamps.value = now.lamps;
   }
-  // the beam of the player's car: pos and dir in the world; power 0…1
-  function beam(pos, dir, color, power) { spot.position.copy(pos); spot.target.position.copy(pos).addScaledVector(dir, 20); spot.target.position.y = pos.y - 1.6; spot.color.set(color); spot.intensity = power * 3.2; }
+  // the beam of the player's car: pos and dir in the world; power 0…1; reach: metres of the part Headlights (stats.lamps, 45…110). Better lamps light
+  // farther, wider and stronger: [weakest, best]. The town reads lamp (render/city-mat.js), also where there is no real light (quality low)
+  const BEAM = { from: 45, to: 110, power: [1, 1.9], far: [78, 175], edge: [0.8, 0.7], angle: [0.46, 0.66] }, lamp = { on: 0, far: 78, edge: 0.8 };
+  function beam(pos, dir, color, power, reach = BEAM.from) {
+    const k = Math.max(0, Math.min(1, (reach - BEAM.from) / (BEAM.to - BEAM.from))), at = (a) => a[0] + (a[1] - a[0]) * k;
+    spot.position.copy(pos); spot.target.position.copy(pos).addScaledVector(dir, 20); spot.target.position.y = pos.y - 1.6; spot.color.set(color); spot.intensity = power * at(BEAM.power) * 3.2; spot.distance = at(BEAM.far) * 1.1; spot.angle = at(BEAM.angle);
+    lamp.on = spot.intensity; lamp.far = at(BEAM.far); lamp.edge = at(BEAM.edge);
+  }
 
   // ---------- glows and their reflections: one call each for any number of lamps ----------
   const QUAD = () => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
@@ -90,5 +96,5 @@ const Light = (() => {
     end() { this.mesh.count = this.n; this.mesh.visible = this.n > 0; this.mesh.instanceMatrix.needsUpdate = true; this.col.needsUpdate = true; this.shape.needsUpdate = true; }
     dispose() { this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh.dispose(); fields.delete(this); }
   }
-  return { now: null, G, turned, ink, init, apply, beam, frame, LampField, PoolField, get sun() { return sun; }, get spot() { return spot; }, get hemi() { return hemi; } };
+  return { now: null, lamp, G, turned, ink, init, apply, beam, frame, LampField, PoolField, get sun() { return sun; }, get spot() { return spot; }, get hemi() { return hemi; } };
 })();

@@ -22,12 +22,12 @@ const Words = (() => {
       case 'drift': return tr('Points for long, wide slides. A wall takes them away');
       case 'drag': return tr('Change the gears yourself, just before the red');
       case 'trial': return tr('Alone against the clock');
-      case 'chase': return tr('Stay within {n} m of the car in front', { n: RACE.chase.wide });
+      case 'chase': return tr('Stay less than {n} s behind the car in front', { n: I18N.num(def.lag || RACE.chase.lag, 1) });
       default: return tr('Get {n} m ahead', { n: RACE.duel.gap });
     }
   }
   // what a need of a leader or of the Last Lap is called
-  const need = (n) => ({ wins: () => tr('Wins in {district}', { district: n.district ? tr(DISTRICTS[n.district].name) : '' }), place: () => tr('Place on the Board'), build: () => tr('Strength of the car'), leaders: () => tr('District leaders beaten'), first: () => tr('Place on the Board'), percent: () => tr('One car built, %') }[n.why])();
+  const need = (n) => ({ wins: () => tr('Wins in {district}', { district: n.district ? tr(DISTRICTS[n.district].name) : '' }), place: () => tr('Place on the Board'), build: () => tr('Strength of the car'), leaders: () => tr('District leaders beaten'), first: () => tr('Place on the Board'), percent: () => tr('Your best car is ready, %') }[n.why])();
   const needs = (list) => '<table class="tab needs">' + list.map((n) => '<tr class="' + (n.ok ? 'ok' : 'no') + '"><td>' + Glyph.svg(n.ok ? 'check' : 'close', 16) + '</td><td>' + need(n) + '</td><td class="n">' + n.have + ' / ' + n.need + '</td></tr>').join('') + '</table>';
   // the aim of the whole game with its three conditions: on the map and beside the Board, from the first hour on
   function aim(bare) {
@@ -47,6 +47,14 @@ const Words = (() => {
     const P = PARTS[id], e = CARS[carId].curve === 'electric' && P.electric;
     return { name: tr(e ? e.name : P.name), text: tr(e ? e.text : P.text), level: (l) => tr(e ? e.levels[l] : P.levels[l].name) };
   }
+  // the goal of a car (Career.carGoal), in one line
+  const carGoal = (g) => tr('{kind}: races won in it {have} of {n}', { kind: kind(g.kind), have: g.have, n: g.n });
+  // seconds a lap a change of parts brings: data/laps.js, measured; null when it says nothing about it
+  function lapGain(car, a, b) {
+    const L = LAP_GAIN[car]; let s = 0; if (!L) return null;
+    for (const p in L) for (let l = Math.min(a[p], b[p]); l < Math.max(a[p], b[p]); l++) s += L[p][l] * (b[p] > a[p] ? 1 : -1);
+    return Math.abs(s) < 0.05 ? null : s;
+  }
   const dist = (m) => (m >= 1000 ? I18N.num(m / 1000, 1) + ' ' + tr('km') : Math.round(m / 10) * 10 + ' ' + tr('m'));
   const secs = (s) => I18N.num(s, 1) + ' ' + tr('s');
   const face = (id) => { const k = String(id || '').split('-')[0]; return PEOPLE[k] ? k : id; };      // 'noor-adair' of the Board is 'noor' of the portraits
@@ -54,5 +62,5 @@ const Words = (() => {
   const when = (h) => ({ dawn: tr('Dawn'), day: tr('Day'), dusk: tr('Dusk'), night: tr('Night') }[Career.time(h)]);
   // hours from now as a time of the clock
   const at = (world, h) => UI.clock(world.clock.hour + h);
-  return { need, needs, aim, say, kind, KIND_GLYPH, rule, refusal, door, part, dist, secs, face, place, when, at };
+  return { carGoal, lapGain, need, needs, aim, say, kind, KIND_GLYPH, rule, refusal, door, part, dist, secs, face, place, when, at };
 })();

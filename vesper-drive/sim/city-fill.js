@@ -48,7 +48,7 @@ const CityFill = {
   run(C, city) {
     this.city = city; this.C = C; this.cells = new Map(); city.walls = []; city.blocks = []; city.props = []; city.places = []; city.landmarks = []; city.halls = [];
     this.keep = [];         // boxes that stay free of houses
-    this.placesOf(); this.landmarksOf(); this.hallsOf(); this.wallsOf(); this.housesOf(); this.yardsOf(); this.propsOf();
+    this.placesOf(); this.landmarksOf(); this.hallsOf(); this.wallsOf(); this.quaysOf(); this.housesOf(); this.yardsOf(); this.propsOf();
   },
   // nothing solid may reach into a road: free metres to every road near a box
   clear(b, extra, own) {
@@ -138,20 +138,30 @@ const CityFill = {
     }
   },
 
+  // is there a way through here: another road, the plate of a crossing, the front of a place?
+  openAt(x, y, z, own, tight = 0) {
+    const line = own >= 0 ? this.city.roads[own].line : null, c = this.city, I = c.index, k = I.cz(z) * I.nx + I.cx(x), S = c.seg;
+    for (let q = I.start[k]; q < I.start[k + 1]; q++) {
+      const g = I.items[q], r = S.road[g]; if (r === own || c.roads[r].line === line) continue;      // the next piece of the same road goes on, it does not open
+      const o = g * 12, ax = S.f[o], az = S.f[o + 1], dx = S.f[o + 3] - ax, dz = S.f[o + 4] - az, t = Utils.clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+      if (Math.abs(S.f[o + 2] + (S.f[o + 5] - S.f[o + 2]) * t - y) < 3 && Math.hypot(x - ax - dx * t, z - az - dz * t) < c.roads[r].width / 2 + 0.9) return true;
+    }
+    for (const n of c.nodesNear(x, z, 26)) if (n.r && Math.hypot(n.x - x, n.z - z) < n.r + (own === n ? 0 : 1.5) && Math.abs(n.y - y) < 3) return true;
+    for (const p of c.plots) if (Math.abs(p.x - x) < 40 && Math.abs(p.z - z) < 40 && Math.abs((x - p.x) * Math.cos(p.a) - (z - p.z) * Math.sin(p.a)) < p.w / 2 + 1 - tight && Math.abs((x - p.x) * Math.sin(p.a) + (z - p.z) * Math.cos(p.a)) < p.d / 2 + 3) return true;
+    return false;
+  },
+  // a wall from a to b, only where nothing is open; the ends are found to a hand's breadth, or a car slips through beside them
+  fence(a, b, own, free, made, tight) {
+    const L = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(1, Math.round(L / 1.5)), at = (t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t }), open = (t) => { if (!free) return false; const p = at(t); return this.openAt(p.x, p.y, p.z, own, tight); };
+    const edge = (u, v) => { for (let k = 0; k < 4; k++) { const m = (u + v) / 2; if (open(m)) v = m; else u = m; } return u; };      // u closed, v open
+    let from = -1, was = false; const put = (f, e) => { if ((e - f) * L < 0.3) return; const p = at(f), q = at(e); this.city.walls.push({ x0: p.x, z0: p.z, x1: q.x, z1: q.z, y: (p.y + q.y) / 2, ...made }); };
+    for (let m = 0; m <= n; m++) { const t = m / n, o = open(t); if (!o && from < 0) from = m ? edge(t, t - 1 / n) : 0; if (o && from >= 0) { put(from, edge(t - 1 / n, t)); from = -1; } was = o; }
+    if (!was && from >= 0) put(from, 1);
+  },
+
   // rails on bridges and above steep land, barriers of the motorway, the sides of tunnels; open wherever another road joins
   wallsOf() {
-    const c = this.city, R = CITY_RULES;
-    const openAt = (x, y, z, own) => {
-      const I = c.index, k = I.cz(z) * I.nx + I.cx(x), S = c.seg;
-      for (let q = I.start[k]; q < I.start[k + 1]; q++) {
-        const g = I.items[q], r = S.road[g]; if (r === own) continue;
-        const o = g * 12, ax = S.f[o], az = S.f[o + 1], dx = S.f[o + 3] - ax, dz = S.f[o + 4] - az, t = Utils.clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
-        if (Math.abs(S.f[o + 2] + (S.f[o + 5] - S.f[o + 2]) * t - y) < 3 && Math.hypot(x - ax - dx * t, z - az - dz * t) < c.roads[r].width / 2 + 0.9) return true;
-      }
-      for (const n of c.nodesNear(x, z, 26)) if (n.r && Math.hypot(n.x - x, n.z - z) < n.r + 1.5 && Math.abs(n.y - y) < 3) return true;
-      for (const p of c.plots) if (Math.abs(p.x - x) < 40 && Math.abs(p.z - z) < 40 && Math.abs((x - p.x) * Math.cos(p.a) - (z - p.z) * Math.sin(p.a)) < p.w / 2 + 1 && Math.abs((x - p.x) * Math.sin(p.a) + (z - p.z) * Math.cos(p.a)) < p.d / 2 + 3) return true;
-      return false;
-    };
+    const c = this.city, R = CITY_RULES, F = R.flight;
     c.roads.forEach((r, i) => {
       const big = r.kind === 'motorway' || r.kind === 'ramp', q = r.pts, hw = r.width / 2;
       for (const side of [-1, 1]) {
@@ -161,27 +171,89 @@ const CityFill = {
         if (mid && r.level !== 'tunnel') off = R.haloGap;
         const drop = q.map((p) => {
           if (r.level !== 'ground' || big) return true;
-          if (r.kind === 'dirt' || r.kind === 'seabed') return false;
+          if (r.kind === 'seabed') return false;
           const f = (d) => City.terrain(c, p.x - p.tz * side * (hw + d), p.z + p.tx * side * (hw + d));
-          return p.y - Math.min(f(8), f(16)) > R.railDrop + (p.y - f(8) > 1.6 ? 0 : 1.2);
+          if (r.kind !== 'dirt' && p.y - Math.min(f(8), f(16)) > R.railDrop + (p.y - f(8) > 1.6 ? 0 : 1.2)) return true;
+          for (let d = 4; d <= F.reach; d += 4) if (p.y - f(d) - d * d * F.fall > F.high) return true;      // a car that leaves the road here at speed would fly
+          return false;
         });
         const kind = r.level === 'tunnel' ? 'tunnel' : big ? 'barrier' : 'rail', h = r.level === 'tunnel' ? 5.4 : big ? 0.95 : 0.85;
         const pt = (p) => ({ x: p.x - p.tz * side * off, z: p.z + p.tx * side * off, y: p.y });
         for (let k = 0; k + 1 < q.length; k++) {
           if (!(drop[k] && drop[k + 1]) && !(r.level === 'bridge')) continue;
-          const a = pt(q[k]), b = pt(q[k + 1]), L = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(1, Math.round(L / 3)); let from = -1;
-          for (let m = 0; m <= n; m++) {                          // cut to the part that is not open
-            const t = m / n, open = !mid && r.level !== 'tunnel' && openAt(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, i);
-            if (!open && from < 0) from = m;
-            if ((open || m === n) && from >= 0) {
-              const e = open ? m - 1 : m;
-              if (e > from) c.walls.push({ x0: a.x + (b.x - a.x) * from / n, z0: a.z + (b.z - a.z) * from / n, x1: a.x + (b.x - a.x) * e / n, z1: a.z + (b.z - a.z) * e / n, y: a.y + (b.y - a.y) * (from + e) / 2 / n, h, kind, road: i });
-              from = -1;
-            }
-          }
+          this.fence(pt(q[k]), pt(q[k + 1]), i, !mid && r.level !== 'tunnel', { h, kind, road: i });
         }
       }
     });
+  },
+
+  // a railing along the quays of the rivers, the canals and the harbour, where the land beside the water is flat; a bank between hills has none
+  quaysOf() {
+    const c = this.city, Q = CITY_RULES.quay, T = c.terrain, sea = this.C.sea;
+    for (const w of c.water) {
+      const P = w.poly, n = P.length, off = w.tide ? Q.sea : w.bank + Q.off - 3, y0 = w.tide ? this.C.sea.high : w.y; let area = 0; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; }
+      const out = area > 0 ? 1 : -1, at = (x, z) => ({ x, z, y: City.terrain(c, x, z) });
+      for (let i = 0; i < n; i++) {
+        const a = P[i], b = P[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / L * out, nz = -(b[0] - a[0]) / L * out, N = Math.max(1, Math.round(L / 6));
+        if (w.tide && (Math.min(a[0], b[0]) < c.size.x0 + 20 || Math.max(a[0], b[0]) > sea.quayTo)) continue;
+        for (let k = 0; k < N; k++) {
+          const p = at(a[0] + (b[0] - a[0]) * k / N + nx * off, a[1] + (b[1] - a[1]) * k / N + nz * off), q = at(a[0] + (b[0] - a[0]) * (k + 1) / N + nx * off, a[1] + (b[1] - a[1]) * (k + 1) / N + nz * off);
+          if (Math.max(p.y, q.y) > y0 + Q.high || Math.min(p.y, q.y) < y0 + Q.low || Math.abs(p.y - q.y) > 1 || Q.open.some((o) => Math.hypot((p.x + q.x) / 2 - o[0], (p.z + q.z) / 2 - o[1]) < o[2])) continue;      // hills, or the mouth of another water
+          this.fence(p, q, -1, true, { h: 0.85, kind: 'rail' });
+        }
+      }
+    }
+  },
+
+  // the edges that the rules above do not see: the ends of bridges, the mouths of tunnels, crossings high above the land. A car is sent off the road to
+  // the side and slantwise, to and fro; where it would come to a step of more than `cliff` a rail closes the road. Runs when the solid things have their
+  // grid (City.compile), and again until nothing is found. tools/city-check.js looks for what is left.
+  WAYS: [[1, 0], [0.7, 0.7], [0.7, -0.7]],
+  // metres to a step up or down on the way (dx, dz) from a place, or 0
+  cliff(x, z, y, dx, dz, reach) {
+    const c = this.city, G = CITY_RULES.guard, y0 = y; let at = 0, some = false;
+    for (let d = 0; d < reach + 1.2 && !some; d += 1.2) { const h = City.ground(c, x + dx * d, z + dz * d, y + 0.6).y; some = d > 0 && Math.abs(h - y) > G.cliff; y = h; }      // a quick look first
+    if (!some) return 0; y = y0;
+    for (let d = 0; d < reach; d += 0.4) { const g = City.ground(c, x + dx * d, z + dz * d, y + 0.6), h = g.y; if (d && Math.abs(h - y) > G.cliff) { at = d; break; } if (g.water > 1) return 0; y = h; }
+    if (!at) return 0; y = y0;                                   // is it closed already?
+    for (let d = 0; d <= at; d += 0.4) { const px = x + dx * d, pz = z + dz * d; if (City.hits(c, px, pz, y, 0.95, this._hit)) return 0; y = City.ground(c, px, pz, y + 0.6).y; }
+    return at;
+  },
+  _hit: [],
+  // does the land fall or rise beside the plate of a crossing?
+  high(n) { for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; for (const d of [2, 6]) if (Math.abs(City.terrain(this.city, n.x + Math.sin(a) * (n.r + d), n.z + Math.cos(a) * (n.r + d)) - n.y) > 1.2) return true; } return false; },
+  guards(round) {
+    const c = this.city, G = CITY_RULES.guard, had = c.walls.length;
+    if (!round) {
+      const near = c.nodes.filter((n) => new Set(n.roads.map((k) => c.roads[k].level)).size > 1 || (n.r && this.high(n))), at = new Map(), cell = (x, z) => Math.floor(x / 40) * 4096 + Math.floor(z / 40);
+      for (const n of near) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = cell(n.x + i * 40, n.z + j * 40); if (!at.has(k)) at.set(k, []); at.get(k).push(n); }
+      const by = (m) => (at.get(cell(m.x, m.z)) || []).some((n) => (n.x - m.x) ** 2 + (n.z - m.z) ** 2 < (G.near + n.r) ** 2);
+      this.stands = [];
+      for (const r of c.roads) if (r.level !== 'tunnel') for (let s = 0; s < r.length + G.step; s += G.step) { const m = City.at(c, r.i, s, 0);
+        const all = by(m); for (const side of [-1, 1]) { const d = side * (r.width / 2 + 3); if (all || (r.level === 'ground' && m.y - City.terrain(c, m.x - Math.cos(m.a) * d, m.z + Math.sin(m.a) * d) > 1.6)) this.stands.push({ r, s: Math.min(s, r.length), side, m }); }
+      }
+    }
+    const left = [];
+    for (const o of this.stands) {
+      const { r, side, m } = o, hw = r.width / 2 - 1, tx = Math.sin(m.a), tz = Math.cos(m.a), rx = -tz * side, rz = tx * side; let bad = 0;
+      for (const [a, b] of this.WAYS) if (!City.hits(c, m.x + rx * (hw + 2) + tx * b * 2 / a, m.z + rz * (hw + 2) + tz * b * 2 / a, m.y, 0.9, this._hit) && (bad = this.cliff(m.x + rx * hw, m.z + rz * hw, m.y, rx * a + tx * b, rz * a + tz * b, G.reach))) break;
+      if (bad) left.push(o);
+    }
+    const by = new Map(); for (const o of left) { const k = o.r.i * 2 + (o.side > 0 ? 1 : 0); if (!by.has(k)) by.set(k, []); by.get(k).push(o); }
+    for (const l of by.values()) for (let i = 0; i < l.length;) {
+      let j = i; while (j + 1 < l.length && l[j + 1].s - l[j].s < G.step * 2.5) j++;
+      const { r, side } = l[i], off = side * (r.width / 2 + (r.level === 'bridge' ? 0.6 : 1.1)), s0 = Math.max(0, l[i].s - G.more), s1 = Math.min(r.length, l[j].s + G.more), n = Math.max(1, Math.round((s1 - s0) / 6));
+      for (let k = 0; k < n; k++) this.fence(City.at(c, r.i, s0 + (s1 - s0) * k / n, off), City.at(c, r.i, s0 + (s1 - s0) * (k + 1) / n, off), r.i, true, { h: 0.85, kind: 'rail', road: r.i }, 4);
+      i = j + 1;
+    }
+    // round the plates of the crossings, between the roads
+    if (!round) for (const n of c.nodes) if (n.r && n.roads.some((k) => c.roads[k].level !== 'tunnel')) {
+      const N = Math.ceil(n.r * 2 * Math.PI / 1.6), bad = []; let any = false;
+      for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2, sx = Math.sin(a), sz = Math.cos(a); bad.push(this.cliff(n.x + sx * (n.r - 1), n.z + sz * (n.r - 1), n.y, sx, sz, G.reach) > 0); any = any || bad[k]; }
+      if (!any) continue; const R = n.r + 0.8, at = (k) => ({ x: n.x + Math.sin(k / N * Math.PI * 2) * R, y: n.y, z: n.z + Math.cos(k / N * Math.PI * 2) * R });
+      for (let k = 0; k < N; k++) if (bad[k] || bad[(k + 1) % N] || bad[(k + N - 1) % N] || bad[(k + 2) % N]) this.fence(at(k), at(k + 1), n, true, { h: 0.85, kind: 'rail' });
+    }
+    this.stands = left; return c.walls.length - had;
   },
 
   housesOf() {

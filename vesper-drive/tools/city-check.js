@@ -4,12 +4,13 @@
 // Two processes share the work: "lanes" samples every metre of every lane, "rest" does all other checks; both compile the same city.
 //   connected      every crossing can be reached from the garage, also while the Low Road is under water
 //   gradients      no road steeper than 14 %; no step over 0.15 m between two samples 1 m apart on any lane
+//   edges          a car that leaves any road, to the side or slantwise, meets no step over 0.4 m within 14 m that no rail closes
 //   free lanes     nothing solid within a car's width on any lane; no house on a road
 //   crossings      no motorway crossed at its own level, 5 m of air under every bridge over a road, no crossings too near to each other
 //   the river      no bank fills it
 //   places, jumps  on dry land, reachable, jumps off the lanes
 //   the same twice, the time of compile and of ground() in own processor time: ground under 3 µs, compile under 4 s on the slow cores of
-//   tools/cpu4.sh, start-up of Node and the collector included (the first compile takes 1.5–2 s there on the clock)
+//   tools/cpu4.sh, start-up of Node and the collector included, or, when the machine is busy, under 14 times a fixed piece of work done beside it (10 is usual)
 // --loops also writes good closed rounds of every district into docs/loops.txt (node ids for data/races.js). --all lists every finding.
 // Ends with "city-check: OK" or the number of failures (exit code 1).
 
@@ -28,6 +29,8 @@ const fs = require('fs'), path = require('path'), L = require('./lib.js'), G = L
 let failures = 0;
 const report = (name, list, info = '') => { if (list.length) failures++; console.log(`${list.length ? 'FAIL' : 'ok  '} ${name}${info ? ': ' + info : ''}${list.length ? ` — ${list.length} found` : ''}`); for (const l of list.slice(0, ALL ? 1e9 : 8)) console.log('       ' + l); };
 const cpu = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
+// the fixed piece of work: objects in a map, roots and sines, as in a compile
+const fixed = () => { const t0 = cpu(), m = new Map(); let sum = 0; for (let i = 0; i < 900000; i++) { const x = (i * 7919) % 50021, k = x * 31 + (i & 7), o = m.get(k); if (o) { o.n++; sum += Math.sqrt(o.x * o.x + i) * Math.sin(o.n); } else m.set(k, { x, n: 0 }); } fixed.sum = sum; return cpu() - t0; };
 let t = cpu(); const w0 = performance.now(), c = City.compile(CITY), first = cpu() - t; const wall = performance.now() - w0;
 const at = (p) => `(${p.x.toFixed(0)}, ${p.z.toFixed(0)})`, km = (v) => (v / 1000).toFixed(1);
 
@@ -79,6 +82,26 @@ if (LANES) {
   console.log(`      cuts and banks over 12 m: ${cuts.length ? cuts.join('; ') : 'none'}`);
 }
 
+// ---------- edges: rails wherever a car would drop or run into a bank ----------
+if (LANES) {
+  const list = [], out = [], WAYS = [[1, 0], [0.7, 0.7], [0.7, -0.7]]; let samples = 0, worst = 0, metres = 0; City.setTide(c, 1);
+  for (const r of c.roads) if (r.level !== 'tunnel') for (const side of [-1, 1]) {
+    let last = -99;
+    for (let s = 1.5; s < r.length; s += 3) {
+      const m = City.at(c, r.i, s, 0), rx = -Math.cos(m.a) * side, rz = Math.sin(m.a) * side, hw = r.width / 2; let hit = null;
+      for (const [u, v] of WAYS) {
+        const dx = rx * u + Math.sin(m.a) * v, dz = rz * u + Math.cos(m.a) * v; let y = m.y;
+        for (let d = 0; d < 15; d += 0.4) {
+          const x = m.x + rx * (hw - 1) + dx * d, z = m.z + rz * (hw - 1) + dz * d; samples++; if (City.hits(c, x, z, y, 0.95, out)) break;
+          const g = City.ground(c, x, z, y + 0.6), dy = g.y - y; if (d && Math.abs(dy) > 0.4) { if (!hit || Math.abs(dy) > Math.abs(hit.dy)) hit = { x, z, dy }; break; } if (g.water > 1) break; y = g.y;
+        }
+      }
+      if (!hit) continue; metres += 3; worst = Math.max(worst, Math.abs(hit.dy)); if (s - last > 7) list.push(`${r.id} ${r.level} s ${s.toFixed(0)} ${at(hit)}: ${hit.dy.toFixed(1)} m`); last = s;
+    }
+  }
+  report('no edge without a rail', list, `${samples} samples, ${metres} m open, worst step ${worst.toFixed(1)} m`);
+}
+
 // ---------- houses ----------
 if (REST) {
   const bad = [];
@@ -119,13 +142,13 @@ if (REST) {
 // ---------- repeatable, fast ----------
 if (REST) {
   const pick = (q) => JSON.stringify([q.roads.map((r) => [r.id, r.length, r.pts[1]]), q.blocks.length, q.blocks[100], q.props.length, q.walls.length]);
-  t = cpu(); const again = City.compile(CITY), second = cpu() - t; report('the same twice', pick(again) === pick(c) ? [] : ['two compiles differ']);
+  fixed(); const f0 = fixed(); t = cpu(); const again = City.compile(CITY), second = cpu() - t, share = second / ((f0 + fixed()) / 2); report('the same twice', pick(again) === pick(c) ? [] : ['two compiles differ']);
   const rnd = Utils.rng(5), N = 200000, xs = new Float64Array(N), zs = new Float64Array(N), ys = new Float64Array(N);
   for (let i = 0; i < N; i++) { const r = c.roads[Math.floor(rnd() * c.roads.length)], p = City.at(c, r.i, rnd() * r.length, (rnd() * 2 - 1) * r.width); xs[i] = p.x; zs[i] = p.z; ys[i] = p.y; }
   let sum = 0, best = 1e9; for (let k = 0; k < 4; k++) { t = cpu(); for (let i = 0; i < N; i++) sum += City.ground(c, xs[i], zs[i], ys[i]).y; best = Math.min(best, (cpu() - t) / N * 1000); }
   const out = []; t = cpu(); for (let i = 0; i < N; i++) sum += City.hits(c, xs[i], zs[i], ys[i], 1, out); const hit = (cpu() - t) / N * 1000;
   t = cpu(); let len = 0; for (let i = 0; i < 100; i++) len += City.route(c, { x: xs[i], z: zs[i] }, { x: xs[i + 100], z: zs[i + 100] }).length; const route = (cpu() - t) / 100;
-  report('speed', [first > 4000 && `compile ${first.toFixed(0)} ms`, best > 3 && `ground ${best.toFixed(2)} µs`].filter(Boolean), `compile ${first.toFixed(0)} ms cold (${wall.toFixed(0)} ms on the clock), ${second.toFixed(0)} ms warm; ground ${best.toFixed(2)} µs, hits ${hit.toFixed(2)} µs, route ${route.toFixed(2)} ms (mean ${(len / 100).toFixed(0)} m)`);
+  report('speed', [first > 4000 && share > 14 && `compile ${first.toFixed(0)} ms`, best > 3 && `ground ${best.toFixed(2)} µs`].filter(Boolean), `compile ${first.toFixed(0)} ms cold (${wall.toFixed(0)} ms on the clock), ${second.toFixed(0)} ms warm, ${share.toFixed(1)} times the fixed work; ground ${best.toFixed(2)} µs, hits ${hit.toFixed(2)} µs, route ${route.toFixed(2)} ms (mean ${(len / 100).toFixed(0)} m)`);
 }
 
 // ---------- good rounds for the races ----------

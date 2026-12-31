@@ -10,7 +10,7 @@ const HUD = (() => {
   const C = { ink: '#0d1730', dim: 'rgba(157,176,211,.30)', text: '#eaf0fb', soft: '#9db0d3', amber: '#ffb648', sea: '#3fd0b4', red: '#ff6b5e' };
   const FONT = '"Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif';
   const PLACE = { rival: 'swords', garage: 'home', shop: 'wrench', paint: 'paint', fuel: 'fuel', race: 'flag', view: 'eye', oval: 'loop', tide: 'tide', job: 'box', find: 'star' };
-  let jobs = [], quit = 0, slow = 0, wheelTurn = 0, goal = null, folded = false, at = null, msgT = 0, bigT = 0, nameT = 0, place = 0, near = '', later = null, pinTurn = 0;
+  let openT = 0, jobs = [], quit = 0, slow = 0, wheelTurn = 0, goal = null, folded = false, at = null, msgT = 0, bigT = 0, nameT = 0, place = 0, near = '', later = null, pinTurn = 0;
   const last = {};
 
   // a text is written only when it has changed
@@ -98,6 +98,7 @@ const HUD = (() => {
       Glyph.draw(ctx, PLACE[p.type] || 'star', q[0], q[1], 11, p.type === 'garage' ? C.amber : C.text);
     }
     if (!world.race) for (const p of jobs) { const q = spot(p.x, p.z, false); if (q) { ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(q[0], q[1], 8, 0, 7); ctx.fill(); Glyph.draw(ctx, 'box', q[0], q[1], 11, C.sea); } }
+    for (const p of Streets.spots(world)) { const q = spot(p.x, p.z, p.keep); if (q) { ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(q[0], q[1], 8, 0, 7); ctx.fill(); Glyph.draw(ctx, p.glyph, q[0], q[1], 11, p.color); } }
     const others = world.race ? world.race.cars.filter((x) => x.car !== car).map((x) => x.car) : (world.cruisers || []).filter((q) => q.near && !q.raced).map((q) => q.c);
     for (const o of others) { const q = o && spot(o.x, o.z, !!world.race); if (q) { ctx.fillStyle = C.red; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(q[0], q[1], 4, 0, 7); ctx.fill(); ctx.stroke(); } }
     if (goal && goal.x !== undefined && !world.race && !(goal.job && goal.job())) { const q = spot(goal.x, goal.z, true); ctx.fillStyle = C.amber; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(q[0], q[1] - 7); ctx.lineTo(q[0] + 7, q[1]); ctx.lineTo(q[0], q[1] + 7); ctx.lineTo(q[0] - 7, q[1]); ctx.closePath(); ctx.fill(); ctx.stroke(); }
@@ -154,10 +155,10 @@ const HUD = (() => {
     // the mark still in reach, alone against the clock or the points
     const par = r.def && r.def.par, kth = !par ? -1 : drift ? par.map((p, i) => i).reverse().find((i) => me.score < par[i]) : par.findIndex((p) => r.t < p);
     show('raceParBox', !!par && kth !== undefined && kth >= 0); if (par && kth >= 0) html('racePar', '<i class="medal m' + (kth + 1) + '"></i>' + (drift ? UI.count(par[kth]) : UI.time(par[kth], 0)));
-    // metres to the other car: a chase, a duel; the seconds before the race is lost
+    // the way to the other car: seconds in a chase, metres in a duel; the seconds before the race is lost
     const gap = r.gap !== undefined && r.state === 'run'; show('raceGapBox', gap);
-    if (gap) { put('raceGap', (r.kind === 'duel' && r.gap > 0 ? '+' : r.kind === 'duel' ? '−' : '') + Math.abs(Math.round(r.gap)) + ' ' + tr('m')); $('raceGapBox').classList.toggle('bad', r.kind === 'chase' ? r.gap > RACE.chase.near : r.gap < 0); }
-    const left = r.state === 'run' && r.left !== undefined && (r.kind === 'chase' ? me.lostT > 0.3 : r.over > 0); if (left && Math.ceil(r.left) !== quit) { quit = Math.ceil(r.left); if (quit > 0 && (quit <= 5 || quit % 10 === 0)) message(r.kind === 'chase' ? tr('Closer! {n}', { n: quit }) : tr('{n} s until the race closes', { n: quit }), 'bad', 1.1); }
+    if (gap) { const chase = r.kind === 'chase', max = r.def.lag || RACE.chase.lag; put('raceGap', chase ? Words.secs(r.lag || 0) + ' / ' + I18N.num(max, 1) : (r.gap > 0 ? '+' : '−') + Math.abs(Math.round(r.gap)) + ' ' + tr('m')); $('raceGapBox').classList.toggle('bad', chase ? r.lag > max * RACE.chase.near : r.gap < 0); }
+    const left = r.state === 'run' && r.left !== undefined && (r.kind === 'chase' ? me.lostT > 0.3 : r.over > 0); if (left && Math.ceil(r.left) !== quit) { quit = Math.ceil(r.left); if (quit > 0 && (quit <= 5 || quit % 10 === 0)) message(r.kind === 'chase' ? tr('Closer! {n}', { n: quit }) : tr('{n} s until the race ends', { n: quit }), 'bad', 1.1); }
     show('raceBackBox', r.rewinds > 0 && r.state === 'run' && !drift && !gap); put('raceBack', String(r.rewinds));
   }
 
@@ -169,7 +170,7 @@ const HUD = (() => {
   function district(name) { if (!name || msgT > 0 || bigT > 0 || Flow.world.race) return; put('hudDistrict', tr(name)); show('hudDistrict', true); nameT = HUD_NUM.district; }
 
   // the button of a place: what a press does is said on it
-  const ACT = { garage: () => tr('Into the garage'), shop: () => tr('Into the shop'), paint: () => tr('Into the paint shop'), race: () => (Object.keys(Save.data.career.runs).length ? tr('Races of this district') : tr('To your first race')), oval: () => tr('To the oval race'), view: () => tr('Look around'), tide: () => tr('When is it dry?'), fuel: () => tr('Fill up nitro'), job: () => tr('Look at the job'), find: () => tr('Something is hidden here'), rival: (p) => tr('Race {name}?', { name: tr(p.name) }) };
+  const ACT = { garage: () => tr('Into the garage'), shop: () => tr('Into the shop'), paint: () => tr('Into the paint shop'), race: () => (Object.keys(Save.data.career.runs).length ? tr('Races of this district') : tr('To your first race')), oval: () => tr('To the oval race'), view: () => tr('Look around'), tide: () => tr('When is the road dry?'), fuel: () => tr('Fill up nitro'), job: () => tr('Look at the job'), find: () => tr('Something is hidden here'), rival: (p) => tr('Race {name}?', { name: tr(p.name) }) };
   function atPlace(p) {
     at = p;
     show('actBtn', !!p);
@@ -185,18 +186,20 @@ const HUD = (() => {
     b.setAttribute('aria-expanded', String(!folded));
     last.goalText = undefined; put('goalText', (goal.job && goal.job() || { text: goalWords() }).text);
   }
-  function setGoal(g) { const new_ = !goal || !g || goal.text !== g.text; goal = g || null; if (goal) { if (new_) folded = false; drawGoal(); } else show('hudGoal', false); }
+  function setGoal(g) { const new_ = !goal || !g || goal.text !== g.text; goal = g || null; if (goal) { if (new_) { folded = false; openT = HUD_NUM.goalOpen; } drawGoal(); } else show('hudGoal', false); }
 
   function frame(world, dt) {
     const car = world.player.car;
     gauge(car, world.race);
     if ((wheelTurn ^= 1) || !isCoarsePointer) minimap(world);            // a phone paints the map every other frame
     raceBlock(world);
+    if (isCoarsePointer && !folded && !world.race && goal && !(goal.job && goal.job()) && (openT -= dt) <= 0) { folded = true; drawGoal(); }      // on a phone the words go after a while, the arrow and the metres stay
     if ((slow -= dt) <= 0) { slow = HUD_NUM.slowTick; chips(world); }
     if (msgT > 0 && (msgT -= dt) <= 0) show('hudMsg', false);
     if (bigT > 0 && (bigT -= dt) <= 0) { $('hudBig').hidden = true; if (later) { message(...later); later = null; } }
     if (nameT > 0 && (nameT -= dt) <= 0) show('hudDistrict', false);
-    Dialog.frame(dt, bigT > 0 || (!!world.race && (world.race.state === 'grid' || world.race.state === 'count')));      // nobody talks over the count and "Go!"
+    Streets.frame(world, dt);
+    Dialog.frame(dt, bigT > 0 || (!!world.race && (world.race.state === 'grid' || world.race.state === 'count' || (world.race.state === 'run' && world.race.t < HUD_NUM.radioRace))));      // nobody talks over the count, "Go!" and the first bend
     Touch.frame(car);
   }
   function start() {
@@ -206,7 +209,7 @@ const HUD = (() => {
     for (const id of ['hudMsg', 'hudBig', 'hudDistrict']) $(id).hidden = true;
     drawGoal(); atPlace(at);
   }
-  function stop() { $('hud').hidden = true; Dialog.clear(); }
+  function stop() { $('hud').hidden = true; Dialog.clear(); Streets.clear(); }
   // a hidden page on a phone gives the memory of the painted map back
   function sleep() { if (tile.cv) { tile.cv.width = tile.cv.height = 0; tile.city = null; } }
 
@@ -216,7 +219,7 @@ const HUD = (() => {
   on('count', (e) => big(String(e.n), 'n'));
   on('go', () => big(tr('Go!'), 'go', 1.1));
   on('lap', (e) => message(tr('Lap {n}: {time}', { n: e.n, time: UI.time(e.time) }), 'good'));
-  on('driftEnd', (e) => { if (!(Flow.world.race && Flow.world.race.kind === 'drift') && e.score >= 100 && e.car && e.car === Flow.player()) message('+' + UI.count(e.score) + ' ' + tr('drift'), 'good', 1.6); });
+  on('driftEnd', (e) => { if (!Streets.on && !(Flow.world.race && Flow.world.race.kind === 'drift') && e.score >= 100 && e.car && e.car === Flow.player()) message('+' + UI.count(e.score) + ' ' + tr('drift'), 'good', 1.6); });
   on('launch', (e) => { if (e.car === Flow.player()) message([tr('The start was late'), tr('Good start'), tr('Perfect start!')][e.grade], e.grade ? 'good' : 'bad', 1.4); });
   on('shiftGrade', (e) => { if (e.car === Flow.player() && e.grade) message(e.grade > 1 ? tr('Perfect shift!') : tr('Good shift'), 'good', 0.9); });
   on('chain', (e) => { if (e.score >= 60) message(e.lost ? tr('The wall took {n} points', { n: UI.count(e.score) }) : '+' + UI.count(e.score) + (e.mult > 1 ? ' ×' + e.mult : ''), e.lost ? 'bad' : 'good', 1.4); });
@@ -228,7 +231,7 @@ const HUD = (() => {
     const p = { district: tr(DISTRICTS[e.district].name), time: Words.at(Flow.world, e.hours) };
     if (e.state === 'warn') message(tr('Power cut at {time}: {district}', p), 'bad', 4); else if (e.state === 'on') message(tr('No light until {time}: {district}', p), 'bad', 4); else message(tr('The light is back: {district}', p), 'good', 3);
   });
-  on('heat', (e) => message((e.win ? tr('Heat {n} is yours', { n: e.n }) : tr('Heat {n} is lost', { n: e.n })) + ' · ' + e.won + ' : ' + e.lost, e.win ? 'good' : 'bad', 3));
+  on('heat', (e) => message((e.win ? tr('Heat {n}: you won', { n: e.n }) : tr('Heat {n}: you lost', { n: e.n })) + ' · ' + e.won + ' : ' + e.lost, e.win ? 'good' : 'bad', 3));
   // a rival of the street: his answer, and when he is gone before the start
   on('hail', (e) => { atPlace(null); message(tr('{name} takes the race. Stay close!', { name: tr(e.name) }), 'good', e.seconds); if (!Dialog.radioOn) Dialog.radio(e.id, e.say.key, e.say.params, { name: e.name }); });
   on('hailOff', (e) => message(tr('{name} is gone', { name: tr(RIVAL_BY_ID[e.id].name) }), '', 2));
@@ -237,9 +240,9 @@ const HUD = (() => {
 
   return {
     start, stop, frame, sleep, message, big, goal: setGoal, atPlace,
-    refresh() { for (const k in last) delete last[k]; near = ''; drawGoal(); atPlace(at); },
+    refresh() { for (const k in last) delete last[k]; near = ''; Streets.clear(); drawGoal(); atPlace(at); },
     get place() { return at; }, get goalNow() { return goal; },
     get live() { return live; }, set live(v) { live = v; },
-    acts: { skipIntro() { Intro.stop(); }, goal() { if (folded) { folded = false; drawGoal(); } else if (Trips.job) Flow.map(Trips.job.to ? { x: Trips.job.to.x, z: Trips.job.to.z } : null); else if (Guide.aim) Flow.map({ x: Guide.aim.x, z: Guide.aim.z }); else if (Guide.now) Flow.go(Guide.now.go); }, fold() { folded = true; drawGoal(); }, act() { Flow.act(); }, map() { Flow.map(); }, camera() { Flow.camera(); } }
+    acts: { skipIntro() { Intro.stop(); }, goal() { if (folded) { folded = false; openT = HUD_NUM.goalOpen; drawGoal(); } else if (Trips.job) Flow.map(Trips.job.to ? { x: Trips.job.to.x, z: Trips.job.to.z } : null); else if (Guide.aim) Flow.map({ x: Guide.aim.x, z: Guide.aim.z }); else if (Guide.now) Flow.go(Guide.now.go); }, fold() { folded = true; drawGoal(); }, act() { Flow.act(); }, map() { Flow.map(); }, camera() { Flow.camera(); } }
   };
 })();

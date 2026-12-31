@@ -349,6 +349,13 @@ const STORY = {
   },
 
   // ----- the Board: reached for the first time; of several at once only the highest is shown -----
+  'board-90': {
+    on: 'board', place: 90, title: 'Place 90',
+    lines: [
+      ['pelle', 'Place ninety! You have left ten people behind. One of them says he was only looking for a place to park.'],
+      ['mira', 'I keep a ladder at the Board. For your name I now have to climb the first step.'],
+    ],
+  },
   'board-75': {
     on: 'board', place: 75, title: 'Place 75',
     lines: [
@@ -552,7 +559,7 @@ const STORY = {
     on: 'found', id: 'tape-7', title: 'find',
     lines: [
       ['viggo', 'I am sitting on Gull Holm with wet socks. This is what happened. The lighthouse was dark, and the ferry was still out there.'],
-      ['viggo', 'At the harbour gate the race goes right. I went left, down to the Low Road. The water was already coming.'],
+      ['viggo', 'At the harbour gate the race goes straight on. I turned right, down to the Low Road. The water was already coming.'],
       ['viggo', 'Now listen: never start across when the tide turns. If the poles stand in water, go back. The sea is faster than it looks.'],
       ['viggo', 'I put the Halcyon on the highest stones, nose to the sea, both lamps on, and I blew the horn.'],
       ['viggo', 'The water came up to the doors and into my shoes. The lamps stayed on. That is a good car.'],

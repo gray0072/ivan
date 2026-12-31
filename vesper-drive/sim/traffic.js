@@ -13,6 +13,12 @@ const Traffic = {
     if (!city.busy) this.prepare(city);
     return { cars: [], rng: Utils.rng((seed ^ 0x51ed) >>> 0), next: 1, tick: 0, claims: new Map(), limit: TRAFFIC.max, only: null, ahead: null, want: 0, spare: [] };
   },
+  // a car with all its fields: one shape for all, or a step makes kilobytes of garbage
+  blank() {
+    return { id: 0, kind: '', colour: 0, x: 0, y: 0, z: 0, a: 0, px: 0, py: 0, pz: 0, pa: 0, pitch: 0, roll: 0, vx: 0, vz: 0, vy: 0, w: 0, speed: 0, mass: 0, hl: 0, hw: 0, h: 0, pace: 1, brake: false, blink: 0, hazard: false, state: 'drive', road: -1, dir: 1, k: 0,
+      u: 0, side: 0, turn: null, p: 0, plan: null, held: -1, way: null, stand: 0, hornT: 0, hitT: 0, rest: 0, skew: 0, simple: true, traffic: true, goal: undefined, sx: 0, sz: 0,
+      rival: undefined, guest: undefined, build: null };      // a rival of the Board (sim/cruise.js) or a guest of the streets (sim/surprise.js), with a car of his own to draw
+  },
   // roads a car may use, and the two groups of every crossing with signals
   prepare(city) {
     city.busy = city.roads.map((r) => !r.closed && ['motorway', 'avenue', 'street', 'lane'].includes(r.kind) && r.line !== 'oval' && r.line !== 'infield' && r.line !== 'pier' && !r.steps && r.surface !== 'gravel' && r.length > 8);
@@ -79,14 +85,15 @@ const Traffic = {
     for (const o of world.rivals) if (Math.abs(o.x - p.x) < 60 && Math.abs(o.z - p.z) < 60) return false;
     let pick = rnd(), kind = 'sedan'; for (const id of Object.keys(TRAFFIC.kinds)) { pick -= TRAFFIC.kinds[id].share; if (pick <= 0) { kind = id; break; } }
     if (r.kind === 'lane' && (kind === 'lorry' || kind === 'bus')) kind = 'town';
-    const K = TRAFFIC.kinds[kind], c = T.spare.pop() || {};
+    const K = TRAFFIC.kinds[kind], c = T.spare.pop() || this.blank();
     Object.assign(c, { id: T.next++, kind, colour: Math.floor(rnd() * TRAFFIC.colours), x: p.x, y: p.y, z: p.z, a: p.a, px: p.x, py: p.y, pz: p.z, pa: p.a, pitch: 0, roll: 0, vx: 0, vz: 0, vy: 0, w: 0, speed: 0, mass: K.mass, hl: K.l / 2, hw: K.w / 2, h: K.h,
-      pace: K.pace * (0.9 + rnd() * 0.2), brake: false, blink: 0, hazard: false, state: 'drive', road: n.road, dir, k, u, side, turn: null, p: 0, plan: null, held: -1, way: null, stand: 0, hornT: rnd() * 3, hitT: 0, rest: 0, skew: 0, simple: true, traffic: true });
+      pace: K.pace * (0.9 + rnd() * 0.2), brake: false, blink: 0, hazard: false, state: 'drive', road: n.road, dir, k, u, side, turn: null, p: 0, plan: null, held: -1, way: null, stand: 0, hornT: rnd() * 3, hitT: 0, rest: 0, skew: 0, simple: true, traffic: true, goal: undefined, rival: undefined, guest: undefined, build: null });
     c.speed = this.limit(city, c) * 0.9; this.velocity(c);
     T.cars.push(c); return true;
   },
   remove(T, i, world) { const c = T.cars[i]; this.release(T, c); T.cars[i] = T.cars[T.cars.length - 1]; T.cars.pop(); if (c.rival) { if (world) Cruise.left(world, c); } else if (T.spare.length < 40) T.spare.push(c); },
-  velocity(c) { c.vx = Math.sin(c.a) * c.speed; c.vz = Math.cos(c.a) * c.speed; },
+  // its own speed is no push: knocked() compares with sx, sz
+  velocity(c) { c.sx = c.vx = Math.sin(c.a) * c.speed; c.sz = c.vz = Math.cos(c.a) * c.speed; },
 
   // ---------- the way over a crossing ----------
   limit(city, c) {
@@ -239,15 +246,16 @@ const Traffic = {
     const g = City.ground(city, c.x, c.z, c.y + 0.8); c.y = Math.max(g.y, c.y - 9 * dt); if (g.water > 0.5) c.speed = c.vx = c.vz = 0;
     c.rest = Math.abs(u) + Math.abs(v) < 0.4 ? c.rest + dt : 0; if (c.rest > L.rest) { c.state = 'rest'; c.vx = c.vz = c.w = c.speed = 0; c.rest = 0; }
   },
-  // back into the lane when it lies about right and nobody comes
+  // back into the lane when it lies about right and nobody comes. One that has stood for long blocks the street: it turns on the spot of any
+  // angle, and those who wait behind it do not hold it
   wake(T, world, c) {
     const city = world.city, n = City.nearestRoad(city, c.x, c.z, c.y, (r) => this.open(T, city, r.i)); if (n.road < 0 || n.dist > 9) return;
     const r = city.roads[n.road], q = City.at(city, n.road, n.s, 0); let skew = Utils.angle(c.a - q.a), dir = 1; if (Math.abs(skew) > Math.PI / 2) { if (r.oneway) return; dir = -1; skew = Utils.angle(skew + Math.PI); }
-    if (Math.abs(skew) > 0.9) return;
+    c.rest += 0.5; const long = c.rest > TRAFFIC.loose.long; if (Math.abs(skew) > 0.9 && !long) return;
     const u = dir > 0 ? n.s : r.length - n.s; if (u < this.from(r, dir) || u > this.to(r, dir) - 8) return;
-    for (const o of T.cars) if (o !== c && Math.hypot(o.x - c.x, o.z - c.z) < 16) return;
+    for (const o of T.cars) if (o !== c && !(long && Math.abs(o.speed) < 0.5) && Math.hypot(o.x - c.x, o.z - c.z) < 16) return;
     const me = world.player.car; if (Math.hypot(me.x - c.x, me.z - c.z) < 7) return;
-    Object.assign(c, { state: 'drive', hazard: false, road: n.road, dir, k: 0, u, side: n.side * dir, skew, turn: null, p: 0, plan: null, goal: undefined });
+    c.rest = 0; Object.assign(c, { state: 'drive', hazard: false, road: n.road, dir, k: 0, u, side: n.side * dir, skew, turn: null, p: 0, plan: null, goal: undefined });
   },
 
   // 60 times a second: all cars, then appearing and going
@@ -276,13 +284,13 @@ const Traffic = {
   // ---------- rewind ----------
   save(T, out) {
     out.n = T.cars.length; const l = out.cars || (out.cars = []);
-    for (let i = 0; i < T.cars.length; i++) l[i] = Object.assign(l[i] || {}, T.cars[i]);
+    for (let i = 0; i < T.cars.length; i++) l[i] = Object.assign(l[i] || this.blank(), T.cars[i]);
     return out;
   },
   load(T, from) {
     T.claims.clear(); T.cars.length = 0;
     for (let i = 0; i < from.n; i++) {
-      const c = Object.assign({}, from.cars[i]); T.cars.push(c); c.px = c.x; c.py = c.y; c.pz = c.z; c.pa = c.a;
+      const c = Object.assign(this.blank(), from.cars[i]); T.cars.push(c); c.px = c.x; c.py = c.y; c.pz = c.z; c.pa = c.a;
       if (c.held >= 0) { let l = T.claims.get(c.held); if (!l) T.claims.set(c.held, l = []); l.push(c); }
     }
   },

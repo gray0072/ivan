@@ -24,7 +24,7 @@
     Plan.paint(c, city(), { tint: true, min: Math.max(7, 2.1 / view.k), box: { x0: Math.max(wx(0), city().size.x0), x1: Math.min(wx(W), city().size.x1), z0: Math.max(wz(0), city().size.z0), z1: Math.min(wz(H), city().size.z1) } }); sharpAt = key; return true;
   }
   const text = (c, s, x, y, size, color, w = 800) => { c.font = w + ' ' + size + 'px "Segoe UI", system-ui, Roboto, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 4; c.strokeStyle = 'rgba(13,23,48,.9)'; c.lineJoin = 'round'; c.strokeText(s, x, y); c.fillStyle = color; c.fillText(s, x, y); };
-  const COLOR = { race: '#ffb648', work: '#eaf0fb', job: '#3fd0b4', find: '#ff9ac0', sight: '#9db0d3' };
+  const COLOR = { race: '#ffb648', work: '#eaf0fb', job: '#3fd0b4', find: '#ff9ac0', dare: '#c9a3ff', sight: '#9db0d3' };
 
   function paint() {
     const f = fitCanvas(cv), c = f.ctx, dpr = cv.width / f.w; if (f.w !== W || f.h !== H) { W = f.w; H = f.h; }
@@ -80,7 +80,7 @@
 
   // ---------- own routes ----------
   function addGate(x, z) {
-    if (draw.gates.length >= NUM.gates[1]) { UI.toast(tr('{n} gates are the most', { n: NUM.gates[1] }), 'warn'); return; }
+    if (draw.gates.length >= NUM.gates[1]) { UI.toast(tr('At most {n} gates', { n: NUM.gates[1] }), 'warn'); return; }
     let best = null, bd = NUM.pen; for (const n of city().nodes) { if (n.kind !== 'cross' || !n.roads.some((k) => ['avenue', 'street', 'lane', 'dirt'].includes(city().roads[k].kind))) continue; const d = Math.hypot(n.x - x, n.z - z); if (d < bd) { bd = d; best = n; } }
     if (!best) { UI.toast(tr('Put the gate on a crossing of two streets'), 'warn'); return; }
     if (draw.gates.includes(best.id)) { UI.toast(tr('There is a gate already'), 'warn'); return; }
@@ -88,7 +88,7 @@
   }
   function tryRoute() {
     draw.line = null; draw.error = null; if (draw.gates.length < NUM.gates[0]) return;
-    const L = Trips.line({ id: 'draft', gates: draw.gates.slice(), laps: 1 }); if (!L) { draw.error = tr('No way joins these gates. Take the last one back'); return; }
+    const L = Trips.line({ id: 'draft', gates: draw.gates.slice(), laps: 1 }); if (!L) { draw.error = tr('No road between these gates. Remove the last one'); return; }
     draw.line = L; draw.laps = L.length < NUM.short ? 2 : 1;
   }
   function route(c) {
@@ -120,6 +120,10 @@
     if (m.type === 'route') { const i = +m.id.slice(6), r = s.routes[i], w = r.wins || 0; return head(esc(r.name), w >= CAREER.route.wins ? tr('This street carries your name') : tr('Wins: {n} of {m} until the street gets its name', { n: w, m: CAREER.route.wins })) + UI.btn('ownRace', tr('Call the rivals'), { cls: 'go', def: true, arg: m.id, glyph: 'flag' }) + UI.btn('dropRoute', tr('Take the route away'), { cls: 'plain', arg: String(i), spend: true }); }
     if (m.type === 'job') { const j = Career.jobs(s)[m.id], I = Trips.jobInfo(j); return head(m.name, esc(Words.say(Career.jobText(j)))) + '<p>' + UI.credits(j.pay) + (I.time ? ' · ' + UI.time(I.time, 0) : '') + '</p>' + at + wayBtn(true); }
     if (m.type === 'find') { const f = Career.item(m.id); return head(m.name, tr('Somewhere in the circle, off the road')) + '<p class="riddle">' + esc(tr(HIDES[m.id].riddle)) + '</p><p class="note">' + tr('Can be found {when}', { when: tr(WHEN_NAMES[f.when]) }) + '</p>' + wayBtn(true); }
+    if (m.type === 'dare') {
+      const d = Dares.get(city(), m.id), q = Dares.state(s, d), S = Dares.set(s, city(), d.district);
+      return head(m.name, esc(Streets.roadName(d)) + ' · ' + tr(DISTRICTS[d.district].name)) + '<table class="tab">' + d.marks.map((v, i) => '<tr class="' + (q.mark > i ? 'good' : '') + '"><td><i class="medal m' + (3 - i) + '"></i></td><td>' + Streets.value(d, v) + '</td><td>' + (q.mark > i ? Glyph.svg('check', 16) : '') + '</td></tr>').join('') + '</table><p>' + (q.best ? tr('Your best: {value}', { value: Streets.value(d, q.best) }) : tr('You have not tried it yet')) + '</p><p class="note">' + (S.done ? tr('The signs of this district wear your colour') : tr('Dares with a mark in this district: {n} of {m}', { n: S.n, m: S.of })) + '</p>' + at + wayBtn(true);
+    }
     if (m.type === 'tide') return head(m.name) + tide() + at + wayBtn(true);
     const WHAT = { garage: tr('Parts, look, tuning, cars. Here you can wait for another hour'), shop: tr('Parts and cars'), paint: tr('Paint, patterns, lights'), fuel: tr('Fills the nitro'), view: tr('A view over the city'), oval: tr('A closed track beside the Ironworks') };
     return head(m.name, WHAT[m.type] || '') + at + wayBtn(true);
@@ -134,7 +138,7 @@
     return '<h3>' + tr('Your own route') + '</h3><p class="' + (draw.error ? 'bad' : 'note') + '">' + (draw.error || (n < lo ? tr('Press on crossings: {n} more gates', { n: lo - n }) : tr('Gates: {n} of {m}', { n, m: hi }))) + '</p>' + (draw.line ? '<p class="lead">' + (draw.laps > 1 ? draw.laps + ' × ' : '') + Words.dist(draw.line.length) + '</p><input id="routeName" type="text" maxlength="24" autocomplete="off" placeholder="' + esc(tr('Name of the street')) + '" value="' + esc(draw.name || '') + '">' : '') +
       '<div class="stack">' + (draw.line ? UI.btn('keepRoute', tr('Keep it'), { cls: 'go', glyph: 'check' }) : '') + UI.btn('undo', tr('Take one back'), { glyph: 'rewind', off: !n }) + UI.btn('noDraw', tr('Stop drawing'), { cls: 'plain' }) + '</div>';
   }
-  const GROUPS = () => [['race', 'flag', tr('Races')], ['work', 'wrench', tr('Garage, shops')], ['job', 'box', tr('Jobs')], ['find', 'star', tr('Riddles')]];
+  const GROUPS = () => [['race', 'flag', tr('Races')], ['work', 'wrench', tr('Garage, shops')], ['job', 'box', tr('Jobs')], ['find', 'star', tr('Riddles')], ['dare', 'slide', tr('Dares')]];
   const mayDraw = () => Object.values(Save.data.career.wins).some((n) => n > 0) && Save.data.routes.length < 12;
 
   UI.define('map', {
@@ -146,7 +150,7 @@
       }
       const have = new Set(marks.map((m) => m.group)), T = world().tide;
       return '<div class="mapPage"><canvas id="bigMap"></canvas><div class="mapTop">' + UI.btn('close', '', { glyph: 'back', title: tr('Drive on'), cls: 'solid' }) + (draw ? '' : GROUPS().filter(([g]) => have.has(g)).map(([g, i, t]) => '<button type="button" class="filter" data-act="filter" data-arg="' + g + '" aria-pressed="' + !off[g] + '" title="' + t + '" aria-label="' + t + '">' + Glyph.svg(i, 18) + '<span>' + t + '</span></button>').join('')) +
-        '<span class="grow"></span><span class="chip">' + Glyph.svg('tide', 18) + '<b>' + (T.open ? tr('dry until {time}', { time: Words.at(world(), T.next) }) : tr('dry at {time}', { time: Words.at(world(), T.next) })) + '</b></span></div><aside class="mapCard scroll">' + (draw ? editor() : card()) + '</aside>' +
+        '<span class="grow"></span><span class="chip">' + Glyph.svg('tide', 18) + '<b>' + (T.open ? tr('Low Road: dry until {time}', { time: Words.at(world(), T.next) }) : tr('Low Road: dry from {time}', { time: Words.at(world(), T.next) })) + '</b></span></div><aside class="mapCard scroll">' + (draw ? editor() : card()) + '</aside>' +
         '<div class="mapTools">' + UI.btn('in', '', { glyph: 'plus', title: tr('Closer'), cls: 'solid' }) + UI.btn('out', '', { glyph: 'minus', title: tr('Further away'), cls: 'solid' }) + UI.btn('me', '', { glyph: 'here', title: tr('To my car'), cls: 'solid' }) + (draw || !mayDraw() ? '' : UI.btn('draw', tr('Draw a route'), { glyph: 'pen', cls: 'solid' })) + UI.btn('board', tr('The Board'), { glyph: 'board', cls: 'solid' }) + '</div></div>';
     },
     after(root) { cv = root.querySelector('#bigMap'); W = cv.clientWidth; H = cv.clientHeight; paintSheet(); fingers.clear(); hands(); clampView(); rest = 1; paint(); const i = root.querySelector('#routeName'); if (i) i.addEventListener('input', () => { draw.name = i.value; }); },

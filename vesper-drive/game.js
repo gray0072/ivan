@@ -1,12 +1,13 @@
 'use strict';
 
 // Vesper Drive — the main loop and the flow between the screens. Flow holds the state ('title' | 'start' | 'drive' | 'talk' | 'pause' | 'settings' |
-// 'map' | 'garage' | 'card' | 'job' | 'board' | 'result') and the world of the game in progress; the loop reads the controls, steps the world in fixed steps, draws
+// 'map' | 'garage' | 'card' | 'job' | 'board' | 'result' | 'photo') and the world of the game in progress; the loop reads the controls, steps the world in fixed steps, draws
 // it, and tells the HUD and the sounds. The rules are in sim/, the screens in ui/. Last script of the page.
 
 const Flow = (() => {
   const DT = typeof PHYS !== 'undefined' && PHYS.dt ? PHYS.dt : STEP_FALLBACK;
   let state = 'title', world = null, city = null, acc = 0, cam = 0, savedAt = 0, back = 'title', ending = 0, trail = [], loading = false;
+  const upright = matchMedia('(orientation: portrait) and (pointer: coarse)');
   const idle = { steer: 0, gas: 0, brake: 1, hand: true, nitro: false, shift: 0, manual: false, horn: false, pressed: {} };
 
   const has = { world: () => typeof World !== 'undefined' && typeof City !== 'undefined', scene: () => typeof Scene !== 'undefined' };
@@ -50,7 +51,7 @@ const Flow = (() => {
   // the car is chosen: only now the old game goes
   function begin(carId, colour) {
     const seed = (Date.now() ^ (performance.now() * 1000)) >>> 0;
-    Save.reset(); world = null;
+    if (world) Trips.tryOff(); Save.reset(); world = null;
     Career.start(Save.data, carId, seed); if (colour) Career.car(Save.data).look.paint.a = colour; Story.ready(Save.data); Story.on(Save.data, 'start'); Story.on(Save.data, 'drive');
     load();
   }
@@ -90,13 +91,16 @@ const Flow = (() => {
   }
   function resume() { if (world) drive(); }
   function toTitle() { keep(); HUD.stop(); enter('title'); UI.open('title'); }
+  // the still city as a picture (ui/photo.js): from the pause and back to it, nothing is written
+  function photo() { if (state === 'pause' && has.scene() && Scene.renderer) { enter('photo'); UI.open('photo'); } }
+  function photoDone() { enter('pause'); UI.open('pause'); }
   function settings() { back = state; state = 'settings'; UI.open('settings'); }
   function settingsDone() { state = back; UI.open(back === 'title' ? 'title' : 'pause'); }
   // a screen over the stopped city: map, garage, card, result
   function open(name, data) {
     if (!UI.has(name)) { UI.toast(tr('This door opens later'), 'warn'); return false; }
     if (['garage', 'map', 'board', 'card'].includes(state) && state !== name) trail.push([state, UI.data]);        // the way back
-    keep(); HUD.stop(); enter(name); UI.open(name, data);
+    keep(); HUD.stop(); Trips.tryOff(); enter(name); UI.open(name, data);
     if (name === 'garage') { Story.on(Save.data, 'garage'); Guide.hint('garage'); Guide.scenes(() => {}); }
     return true;
   }
@@ -161,6 +165,8 @@ const Flow = (() => {
     };
     if (Story.next(Save.data, false)) { enter('talk'); Guide.scenes(then); } else then();
   }
+  // a part that is only tried on: the same street with the own parts and then with the new one, then the garage again
+  function tryOut(build, what, focus) { drive(); Trips.tryOn(build, what, focus); }
   function leaveJob() { Trips.drop(); drive(); }
 
   // the place of the car and the hour go into the save at every stop, and once a minute
@@ -174,8 +180,11 @@ const Flow = (() => {
   }
 
   // ---------- every frame ----------
+  let lostSaid = false;
   function step(dt) {
+    if (Save.lost && !lostSaid) { lostSaid = true; UI.toast(tr('This browser does not keep your game: its memory is full or switched off. Play on, but it is gone when you close the page.'), 'warn', 9); }
     if (state !== 'drive') return;
+    if (upright.matches) { Input.halt(); pause(); return; }              // a phone held upright: the words cover the road, so the drive waits, without gas
     if (world.race) Input.go();
     const input = Input.read(dt), p = input.pressed;
     if (p.pause) { pause(); return; }
@@ -190,7 +199,7 @@ const Flow = (() => {
     while (acc >= DT) { acc -= DT; World.step(world, input, DT); input.shift = 0; }
     spent('step', t0);
     const h = world.race && world.race.heat ? world.race.heat.n : 0; if (h !== heat) { if (h > 1) eye(); heat = h; }      // the next heat of a drag begins at the line again
-    Trips.step(dt); Guide.frame(dt);
+    Trips.step(dt); Guide.frame(dt); Ghosts.step(world, dt); Replay.note(world, dt);
     if (state !== 'drive') return;
     Sounds.frame(world, input, dt);
     HUD.frame(world, dt);
@@ -201,16 +210,19 @@ const Flow = (() => {
   // ms a frame, smoothed and the worst since Flow.costs(true): the step of the world and the picture apart
   const cost = { step: 0, draw: 0, stepMax: 0, drawMax: 0, frames: 0 };
   function spent(k, t0) { const ms = performance.now() - t0; cost[k] += (ms - cost[k]) * 0.05; if (ms > cost[k + 'Max']) cost[k + 'Max'] = ms; if (k === 'draw') cost.frames++; }
-  const view = { mode: 'near', cam: 'near', state: '', free: false, ground: (x, z, y) => City.ground(city, x, z, y).y };
+  const view = { mode: 'near', cam: 'near', state: '', free: false, hour: null, ground: (x, z, y) => City.ground(city, x, z, y).y };
   let told = false;
   function draw(dt) {
     if (loading) progress();
     if (loading || !world || !has.scene() || state === 'title' || state === 'start' || (state === 'garage' && Stage.room())) return;
     const over = state !== 'drive';
-    view.mode = view.cam = CAMERAS[cam]; view.state = state; view.free = Film.look(dt) || Intro.look();
+    view.mode = view.cam = CAMERAS[cam]; view.state = state;
     const t0 = performance.now();
     try { StoryView.frame(world, Save.data, dt); } catch (e) { if (!told) console.error('the story in the city: ' + e.message); told = true; }
-    Scene.frame(world, view, over && !Film.on ? 0 : dt, over ? 1 : acc / DT);
+    try { People.frame(world, dt, !over); Signs.frame(world, Save.data, dt); } catch (e) { if (!told) console.error('the people in the streets: ' + e.message); told = true; }
+    const still = Photo.look(view); view.free = Film.look(dt) || Intro.look() || still || Replay.look(world, dt, view); Ghosts.look(world, over ? 0 : dt, view.free);
+    try { Scene.frame(world, view, over && !Film.on ? 0 : dt, over ? 1 : acc / DT); } finally { Replay.back(world); }
+    if (still) Photo.after(Scene.renderer.domElement);
     spent('draw', t0);
   }
 
@@ -233,7 +245,7 @@ const Flow = (() => {
   }
 
   return {
-    prepare, eye, play, begin, drive, pause, resume, toTitle, settings, settingsDone, open, back: goBack, go, map, act, race, wait, clock, leaveJob, camera, rewind, canRestart, restartRace, leaveRace, onward, step, draw, key, cheat, mood, keep,
+    prepare, eye, play, begin, drive, pause, resume, toTitle, settings, settingsDone, photo, photoDone, open, back: goBack, go, map, act, race, wait, clock, tryOut, leaveJob, camera, rewind, canRestart, restartRace, leaveRace, onward, step, draw, key, cheat, mood, keep,
     player: () => (world ? world.player.car : null),
     // another quality needs other houses: they are built while the settings are still open
     qualityChanged() { if (has.scene() && Scene.setQuality) { Scene.setQuality(Save.data.quality); if (world) houses(); } },
@@ -271,7 +283,7 @@ const Flow = (() => {
   Touch.labels();
   // without WebGL there is no picture of the city: say so instead of an empty page
   let blind = false;
-  if (typeof Scene !== 'undefined') { try { Scene.init(canvas, Save.data.quality); resize(); } catch (e) { blind = true; console.error(e); } }
+  if (typeof Scene !== 'undefined') { try { Scene.init(canvas, Save.data.quality); Ghost3D.warm(); resize(); } catch (e) { blind = true; console.error(e); } }
   I18N.onChange(() => { UI.refresh(true); Touch.labels(); HUD.refresh(); });
   Input.onDevice(() => { HUD.refresh(); if (UI.name === 'pause') UI.refresh(true); });
   Events.on('hour', () => { if (Flow.world && Flow.state === 'drive') Flow.clock(); Flow.mood(); });
@@ -302,6 +314,8 @@ const Flow = (() => {
   UI.open('title');
   Flow.mood();
   wake();
+  // the storage has come back empty or older than its copy: the game of the copy, as long as nobody has begun another
+  Save.rescue(() => !Flow.world && !Flow.loading && UI.name === 'title').then((found) => { if (found) { I18N.load(); Flow.qualityChanged(); UI.refresh(true); } });
   if (blind) UI.toast(tr('This browser cannot draw the city: WebGL is switched off.'), 'warn');
   // the title is painted, then the work behind it begins
   requestAnimationFrame(() => setTimeout(() => Flow.prepare().catch((e) => console.error(e)), 0));

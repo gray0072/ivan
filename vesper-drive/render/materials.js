@@ -95,7 +95,7 @@ const Materials = (() => {
   // ---------- the car's materials ----------
   // everything that is not paint or glass: colour, roughness, metalness and lamps per vertex, so a car needs one call for all of it
   const LAMP_GLSL = 'uniform vec4 uGlow; uniform vec3 uHeadCol; uniform vec3 uSecond;';
-  function part(instanced) {
+  function part(instanced, livery) {
     const m = make({ vertex: true, rough: 0.5, mirror: 1 }); m.userData.mirror = true; give(m); const lambert = m.isMeshLambertMaterial;
     const u = m.userData.u = { uGlow: { value: new THREE.Vector4() }, uHeadCol: { value: new THREE.Color('#fff2d8') }, uSecond: { value: new THREE.Color('#ffffff') } };
     m.onBeforeCompile = (s) => {
@@ -104,12 +104,12 @@ const Materials = (() => {
         .replace('#include <color_vertex>', '#include <color_vertex>\nvAux = aux;' + (instanced ? ' vGlow = iGlow; if (aux.z > 6.5 && aux.z < 8.5) vColor.rgb *= iPaint;' : ''));
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAux; ' + (instanced ? 'varying vec3 vGlow; ' : '') + LAMP_GLSL)
         .replace('#include <color_fragment>', '#include <color_fragment>\nif (vAux.z > ' + (instanced ? '8.5' : '6.5') + ') diffuseColor.rgb = uSecond;')
-        .replace('#include <emissivemap_fragment>', '{ vec4 gl = ' + (instanced ? 'vec4(vGlow, 0.0)' : 'uGlow') + '; float ch = vAux.z; vec3 red = vec3(1.0, 0.012, 0.006); if (ch > 0.5 && ch < 1.5) totalEmissiveRadiance += uHeadCol * gl.x * 3.2; else if (ch > 1.5 && ch < 2.5) totalEmissiveRadiance += red * (gl.y * 0.42 + gl.z * 1.25); else if (ch > 2.5 && ch < 3.5) totalEmissiveRadiance += red * gl.z * 1.5; else if (ch > 3.5 && ch < 4.5) totalEmissiveRadiance += vec3(1.0, 0.95, 0.85) * gl.w * 2.5; else if (ch > 4.5 && ch < 5.5) totalEmissiveRadiance += vec3(1.0, 0.35, 0.03) * gl.y * 0.35; }');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ vec4 gl = ' + (instanced ? 'vec4(vGlow, 0.0)' : 'uGlow') + '; float ch = vAux.z; vec3 red = vec3(1.0, 0.012, 0.006); if (ch > 0.5 && ch < 1.5) totalEmissiveRadiance += uHeadCol * gl.x * 3.2; else if (ch > 1.5 && ch < 2.5) totalEmissiveRadiance += red * (gl.y * 0.42 + gl.z * 1.25); else if (ch > 2.5 && ch < 3.5) totalEmissiveRadiance += red * gl.z * 1.5; else if (ch > 3.5 && ch < 4.5) totalEmissiveRadiance += vec3(1.0, 0.95, 0.85) * gl.w * 2.5; else if (ch > 4.5 && ch < 5.5) totalEmissiveRadiance += vec3(1.0, 0.35, 0.03) * gl.y * 0.35; }');
       if (lambert) s.fragmentShader = s.fragmentShader.replace('#include <specularmap_fragment>', 'float specularStrength = clamp(0.42 - vAux.x * 0.6, 0.0, 0.42) + vAux.y * 0.35;');
       else s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vAux.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vAux.y;');
-      town(s, instanced);
+      town(s, instanced); if (livery) Stickers.inject(s, livery, lambert);
     };
-    m.customProgramCacheKey = () => 'part' + !!instanced + lambert; return m;
+    if (livery) m.extensions = { derivatives: true, shaderTextureLOD: true }; m.customProgramCacheKey = () => 'part' + !!instanced + lambert + !!livery; return m;
   }
 
   // the paint: gloss, metal or matt, a second colour below and a pattern, drawn in the car's own space so that no picture is needed
@@ -128,19 +128,20 @@ const Materials = (() => {
     s.uniforms.uTown = U.town; s.uniforms.uTownLight = U.townLight; s.uniforms.uLampsNow = U.lamps; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec4 vTown;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 tw = modelMatrix * ' + (instanced ? 'instanceMatrix * ' : '') + 'vec4(transformed, 1.0); vTown = vec4(tw.xyz, normalize(mat3(modelMatrix) * ' + (instanced ? 'mat3(instanceMatrix) * ' : '') + 'normal).y); }');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vTown; uniform float uTown, uLampsNow; uniform sampler2D uTownLight;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (uTown > 0.5) { vec4 tl = texture2D(uTownLight, vTown.xz / 2048.0); totalEmissiveRadiance += diffuseColor.rgb * tl.rgb * tl.rgb * 1.5 * smoothstep(tl.a * 0.9, tl.a * 0.9 + 0.08, uLampsNow) * (0.5 + 0.5 * max(0.0, vTown.w)); }');
   }
-  function paint(p, pattern, patternColor, dims, best) {
-    const kind = p.kind || 'metal', q = { gloss: { rough: 0.26, metal: 0.0, mirror: 0.15, coat: 1 }, metal: { rough: 0.29, metal: 0.55, mirror: 0.19, coat: 1 }, matt: { rough: 0.62, metal: 0.25, mirror: 0.05, coat: 0 } }[kind];
+  function paint(p, pattern, patternColor, dims, best, livery) {
+    const kind = p.kind || 'metal', q = { gloss: { rough: 0.26, metal: 0.0, mirror: 0.15, coat: 1 }, metal: { rough: 0.29, metal: 0.55, mirror: 0.19, coat: 1 }, matt: { rough: 0.62, metal: 0.25, mirror: 0.05, coat: 0 }, pearl: { rough: 0.24, metal: 0.5, mirror: 0.24, coat: 1 }, mirror: { rough: 0.10, metal: 0.9, mirror: 0.6, coat: 0 } }[kind], flake = kind === 'metal' || kind === 'pearl';
     const m = make({ color: p.a, rough: best && cfg().coat ? q.rough + 0.06 : q.rough * 0.75, metal: q.metal, mirror: q.mirror, coat: best ? q.coat : 0, env: kind === 'matt' ? 0.8 : 1.15 }), pat = PATTERN[pattern] ? pattern : null;
     m.defines = Object.assign(m.defines || {}, {}); const u = { uB: { value: new THREE.Color(p.b || p.a) }, uPat: { value: new THREE.Color(patternColor || '#ffffff') }, uDim: { value: new THREE.Vector3(...dims) }, uTwo: { value: p.b ? 1 : 0 } }; m.userData.u = u;
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCar; varying vec3 vCarN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCar = position; vCarN = normal;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCar; varying vec3 vCarN; uniform vec3 uB; uniform vec3 uPat; uniform vec3 uDim; uniform float uTwo;\nfloat edge(float v) { float w = fwidth(v) + 1e-4; return smoothstep(-w, w, v); }\nfloat band(float v, float a, float b) { return edge(v - a) * edge(b - v); }')
         .replace('#include <map_fragment>', '{ vec3 p = vCar; vec3 d = uDim; float k = 0.0; diffuseColor.rgb = mix(diffuseColor.rgb, uB, uTwo * edge(d.z - p.y)); ' + (pat ? PATTERN[pat] + ' diffuseColor.rgb = mix(diffuseColor.rgb, uPat, clamp(k, 0.0, 1.0));' : '')
-          + (kind === 'metal' ? ' float near = clamp(1.0 - length(vViewPosition) * 0.11, 0.0, 1.0); vec3 g = floor(p * 520.0); float fl = fract(sin(dot(g, vec3(12.9898, 78.233, 37.719))) * 43758.5453); diffuseColor.rgb *= 1.0 + near * (fl - 0.5) * 0.16;' : '') + ' }');
-      if (kind === 'metal' && !m.isMeshLambertMaterial) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness; diffuseColor.rgb *= mix(0.70, 1.12, pow(clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 1.4));');
-      town(s, false);
+          + (flake ? ' float near = clamp(1.0 - length(vViewPosition) * 0.11, 0.0, 1.0); vec3 g = floor(p * 520.0); float fl = fract(sin(dot(g, vec3(12.9898, 78.233, 37.719))) * 43758.5453); diffuseColor.rgb *= 1.0 + near * (fl - 0.5) * 0.16;' : '') + ' }');
+      if (kind === 'pearl') s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ float side = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.gbr * 0.75 + 0.22, smoothstep(0.25, 0.85, side) * 0.8); }');      // seen from the side it is another colour
+      if (flake && !m.isMeshLambertMaterial) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness; diffuseColor.rgb *= mix(0.70, 1.12, pow(clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 1.4));');
+      town(s, false); if (livery) Stickers.inject(s, livery, m.isMeshLambertMaterial);
     };
-    m.extensions = { derivatives: true }; m.customProgramCacheKey = () => 'paint' + kind + pat + m.type; return m;
+    m.extensions = { derivatives: true, shaderTextureLOD: !!livery }; m.customProgramCacheKey = () => 'paint' + kind + pat + m.type + !!livery; return m;
   }
   const glass = (tint, solid) => shared('glass' + tint + !!solid, () => make({ color: ['#1b2a30', '#0f171b', '#050708'][tint] || '#1b2a30', rough: 0.04, metal: 0, transparent: !solid, opacity: solid ? 1 : [0.62, 0.80, 0.95][tint], mirror: 0.45, env: 1.35 }));
 

@@ -292,7 +292,7 @@ const RIVAL_TALK = {
     again: ['We are not finished, you and I.'],
   },
   brave: {
-    ask: ['I do not lift. Do you?', 'They say you are quick. They say it too often.'],
+    ask: ['I never let go of the gas. Do you?', 'They say you are quick. They say it too often.'],
     win: ['I closed my eyes in the last bend. It helped.', 'That was fun! For me at least.'],
     loss: ['What a run! I forgot to be angry.', 'You were braver tonight. Only tonight.'],
     again: ['Same road, more speed. Tomorrow is too late.'],

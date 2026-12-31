@@ -27,7 +27,7 @@ const Career = {
     const counts = (v, ids) => { const o = {}; v = obj(v); for (const k of ids || Object.keys(v)) if (Number.isFinite(v[k])) o[k] = Math.max(0, v[k]); return o; };
     const runs = {};
     for (const id in obj(c.runs)) { const r = obj(c.runs[id]); if (Number.isFinite(r.tired)) runs[id] = { n: r.n | 0, wins: r.wins | 0, lost: Math.max(0, r.lost | 0), tired: Math.max(0, r.tired), day: r.day | 0 }; }
-    save.career = { wins: counts(c.wins, DISTRICT_IDS), runs, tries: counts(c.tries), lap: c.lap === 'won' ? 'won' : null, mark: Number.isFinite(c.mark) ? c.mark : 100, streak: Math.max(0, c.streak | 0) };
+    save.career = { wins: counts(c.wins, DISTRICT_IDS), runs, tries: counts(c.tries), cars: counts(c.cars, CAR_IDS), lap: c.lap === 'won' ? 'won' : null, mark: Number.isFinite(c.mark) ? c.mark : 100, streak: Math.max(0, c.streak | 0) };
     const st = save.story = Object.assign({ step: 0, leaders: [], tapes: [], finds: [] }, obj(save.story));
     st.leaders = LEADER_IDS.filter(id => st.leaders.includes(id));
     st.tapes = TAPES.map(t => t.id).filter(id => st.tapes.includes(id));
@@ -200,11 +200,18 @@ const Career = {
 
   // the losses in a row make the next race easier: points of build rating
   help(of, save) { return of.help[save.difficulty] === undefined ? of.help.medium : of.help[save.difficulty]; },
-  easier(save) { return Math.min(CAREER.grid.most, Career.help(CAREER.grid, save) * ((save.career && save.career.streak) || 0)); },
+  easier(save) { return Math.min(CAREER.grid.most, Career.help(CAREER.grid, save) * ((save.career && save.career.streak) || 0)) + Career.beginner(save); },
+  // before the first win of a career every field is slower still, more with each race
+  beginner(save) {
+    const G = CAREER.grid, runs = save.career ? Object.values(save.career.runs) : [];
+    if (!save.career || save.story.leaders.length || runs.some(r => r.wins > 0)) return 0;
+    const [at, more] = G.first[save.difficulty] || G.first.medium;
+    return Math.min(G.firstMost, at + more * runs.reduce((a, r) => a + r.n, 0));
+  },
   // the three marks of a trial (s) or a drift event (points) for a car of this rating: the card and the race use the same
   targets(race, rating, save) {
-    const T = CAREER.target, level = T[save.difficulty] === undefined ? 'medium' : save.difficulty, [lo, hi] = Career.range(race), streak = (save.career && save.career.streak) || 0;
-    if (race.kind === 'drift') { const k = T.drift[level] * Math.max(T.drift.least, 1 - Career.help(T.drift, save) * streak); return race.par.map(p => Math.round(p * k / 10) * 10); }
+    const T = CAREER.target, level = T[save.difficulty] === undefined ? 'medium' : save.difficulty, [lo, hi] = Career.range(race), streak = Career.easier(save) / Career.help(CAREER.grid, save);      // in losses in a row
+    if (race.kind === 'drift') { const k = T.drift[level] * Math.max(T.drift.least, 1 - Career.help(T.drift, save) * streak) * (1 - T.drift.first * Career.beginner(save)); return race.par.map(p => Math.round(p * k / 10) * 10); }
     const mid = (lo + Math.min(hi, 880)) / 2, k = Math.exp(CAREER.timePerPoint * (mid - Utils.clamp(rating, lo, hi) + T[level] + Career.easier(save)));
     return race.par.map(p => Math.round(p * k * 2) / 2);
   },
@@ -246,8 +253,9 @@ const Career = {
         if (v < low) { low = v; best = r; }
       }
       used[best.id] = true;
-      const pace = Career.pace(target - best.power);
-      out.push({ id: best.id, name: best.name, car: best.car, power: Math.round(best.power + (pace - 1) / CAREER.pacePerPoint), pace, skill: Utils.lerp(G.skill[0], G.skill[1], n > 1 ? i / (n - 1) : 1), style: best.style });
+      // what the pace cannot carry (a beginner in the slowest car) the driver does
+      const pace = Career.pace(target - best.power), power = Math.round(best.power + (pace - 1) / CAREER.pacePerPoint), skill = Utils.lerp(G.skill[0], G.skill[1], n > 1 ? i / (n - 1) : 1);
+      out.push({ id: best.id, name: best.name, car: best.car, power, pace, skill: Utils.clamp(skill + Math.min(0, target - power) / CAREER.skillPoints, 0, 1), style: best.style });
     }
     return out;
   },
@@ -264,7 +272,7 @@ const Career = {
     k.lost = won ? 0 : k.lost + 1;
     save.career.streak = won ? 0 : save.career.streak + 1;
     if (won) { k.wins++; save.career.wins[race.district] = (save.career.wins[race.district] || 0) + 1; }
-    const best = save.done[race.id], time = result.time || 0;
+    const goal = won ? Career.carWon(save, race.kind) : null, points = p.points + (goal && goal.now ? CAREER.carGoal : 0), best = save.done[race.id], time = result.time || 0;
     save.done[race.id] = { place: best ? Math.min(best.place || 99, place) : place, time: best && best.time ? (time ? Math.min(best.time, time) : best.time) : time };
     const order = result.order || [], me = order.indexOf(YOU);
     order.forEach((id, i) => { if (i !== me && me >= 0) Board.meet(save.board, id, me < i, { hits: result.hits || 0 }); });
@@ -272,7 +280,17 @@ const Career = {
     let named = false;                                           // own routes: the street gets the player's name
     const route = race.route !== undefined ? save.routes[race.route] : null;
     if (route && won) { route.wins = (route.wins || 0) + 1; named = route.wins === CAREER.route.wins; }
-    return { ok: true, won, credits: p.credits + start, start, points: p.points, was, place: Board.gain(save.board, p.points), mark: Career.mark(save), first, named, tired: p.tired };
+    return { ok: true, won, credits: p.credits + start, start, points, goal, was, place: Board.gain(save.board, points), mark: Career.mark(save), first, named, tired: p.tired };
+  },
+
+  // the goal of a car: {car, kind, have, n, done}
+  carGoal(save, id) { const g = CAR_GOALS[id], have = Math.min(g.n, save.career.cars[id] || 0); return { car: id, kind: g.kind, have, n: g.n, done: have >= g.n }; },
+  // a race of this kind is won in the car in use: its goal when that counts for it, now = reached with this race; else null
+  carWon(save, kind) {
+    const id = Career.car(save).car, g = Career.carGoal(save, id);
+    if (g.done || g.kind !== kind) return null;
+    save.career.cars[id] = g.have + 1;
+    return Object.assign(Career.carGoal(save, id), { now: g.have + 1 >= g.n });
   },
 
   // an own route as a race for the functions above
@@ -461,6 +479,16 @@ const Career = {
     if (!k.pattern) list.push(['pattern', 'keel']);
     if (!k.glow) list.push(['glow', GLOW.colours[0]]);
     return list.map(([what, value]) => ({ what, value, price: Career.price(save, what, value) })).sort((a, c) => a.price - c.price)[0] || null;
+  },
+
+  // what money is for when the car in use has every part that is sold: the cheapest car with a goal of its own that is not in the garage, or a
+  // rare paint: {what: 'car' | 'paint', id, price, ok: the money is there}, or null
+  wish(save) {
+    if (Career.advice(save)) return null;
+    const cars = CAR_IDS.filter(c => !CARS[c].story && Career.leaders(save) >= CAR_SHOP[c] && !save.cars.some(b => b.car === c)).map(id => ({ what: 'car', id, price: CARS[id].price }));
+    const paints = ['pearl', 'mirror'].filter(id => !Career.has(save, 'paint', id)).map(id => ({ what: 'paint', id, price: Career.price(save, 'paint', id) }));
+    const w = cars.concat(paints).sort((a, b) => a.price - b.price)[0];
+    return w ? Object.assign(w, { ok: w.price <= save.credits }) : null;
   },
 
   // ----- jobs and finds -----
