@@ -101,7 +101,7 @@ html.touch .langPick button { height: 40px; border-radius: 20px; }
 #hud { position: fixed; inset: 0; pointer-events: none; font-variant-numeric: tabular-nums; }
 #hud button { pointer-events: auto; }
 #hudMap { position: absolute; left: calc(18px + var(--l)); bottom: calc(18px + var(--b)); width: 190px; height: 190px; }
-#hudSpeed { position: absolute; right: calc(20px + var(--r)); bottom: calc(18px + var(--b)); width: 270px; height: 150px; }
+#hudSpeed { position: absolute; right: calc(20px + var(--r)); bottom: calc(18px + var(--b)); width: 270px; height: 150px; background: rgba(13, 23, 48, .5); box-shadow: 0 0 0 8px rgba(13, 23, 48, .5); }      /* the plate keeps the speed readable over bright ground */
 #hudLeft { position: absolute; left: calc(18px + var(--l)); top: calc(14px + var(--t)); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: 330px; }
 .chips { display: flex; gap: 8px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; background: var(--glass); border-radius: 3px; font-size: 14px; white-space: nowrap; } .chip b { font-weight: 700; } .chip span { color: var(--dim); }
@@ -117,7 +117,7 @@ html.touch .langPick button { height: 40px; border-radius: 20px; }
 #racePlaceBox { gap: 1px; } #racePlaceBox b { font-size: 36px; line-height: 1; color: var(--amber); } #racePlaceBox small { font-size: 18px; }
 #racePlaceBox.up b { animation: up .7s; } #racePlaceBox.down b { animation: down .7s; }
 @keyframes up { 30% { color: var(--sea); transform: scale(1.35); } } @keyframes down { 30% { color: var(--red); transform: scale(.75); } }
-#hudMid { position: absolute; left: 0; right: 0; top: 22%; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; text-shadow: 0 2px 10px rgba(8, 14, 32, .9); }
+#hudMid { position: absolute; left: 0; right: 0; top: max(22%, calc(166px + var(--t)));      /* below the panel of the radio */ display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; text-shadow: 0 2px 10px rgba(8, 14, 32, .9); }
 .hudBig { font-size: clamp(70px, 24vh, 170px); font-weight: 800; line-height: 1; transform: skewX(-6deg); } html.touch .hudBig.go { font-size: clamp(52px, 17vh, 90px); } .hudBig.go { color: var(--sea); } .hudBig.pop { animation: pop .35s ease-out; }
 @keyframes pop { from { scale: 1.7; opacity: 0; } }
 #hudDistrict { font-size: clamp(22px, 6vh, 38px); font-weight: 800; animation: pop .4s ease-out; }
@@ -125,6 +125,11 @@ html.touch .langPick button { height: 40px; border-radius: 20px; }
 #radio { position: absolute; right: calc(16px + var(--r)); top: calc(66px + var(--t)); width: 340px; display: flex; gap: 10px; align-items: center; padding: 8px 12px 8px 8px; background: var(--glass); border-right: 4px solid var(--sea); }
 #radio b { font-size: 13px; color: var(--sea); } #radio p { font-size: 14px; line-height: 1.3; } #radio .face { align-self: flex-start; }
 #actBtn { position: absolute; left: 50%; bottom: calc(26px + var(--b)); translate: -50% 0; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 22px; font-size: 17px; font-weight: 800; color: #1b1405; white-space: nowrap; } #actBtn::before { background: var(--amber); border-color: var(--amber); }
+
+/* before a race: its name while the camera flies along the grid; the rest of the HUD waits */
+#intro { position: absolute; left: calc(26px + var(--l)); bottom: calc(24px + var(--b)); max-width: 70%; padding: 12px 22px 14px; background: var(--glass); border-left: 5px solid var(--amber); display: grid; gap: 6px; justify-items: start; animation: pop .35s ease-out; }
+#intro h2 { font-size: clamp(24px, 7vh, 42px); } #intro p { color: var(--dim); font-weight: 600; }
+html.intro #hudMap, html.intro #hudLeft, html.intro #hudRace, html.intro #hudSpeed, html.intro #touch, html.intro #radio, html.intro #camBtn, html.intro #hudMid, html.intro #actBtn { visibility: hidden; }
 
 /* ---------- fingers: the stick on the left, the buttons on the right ---------- */
 #touch { display: none; } html.touch #touch { display: block; }
@@ -136,8 +141,8 @@ html.touch .langPick button { height: 40px; border-radius: 20px; }
 #tBrake { right: calc(16px + var(--r)); bottom: calc(14px + var(--b)); } #tHand { right: calc(106px + var(--r)); bottom: calc(14px + var(--b)); } #tNitro { right: calc(18px + var(--r)); bottom: calc(102px + var(--b)); } #tRewind { right: calc(176px + var(--r)); bottom: calc(16px + var(--b)); width: 48px; height: 48px; }
 html.touch #hudMap { top: calc(10px + var(--t)); bottom: auto; left: calc(12px + var(--l)); width: 112px; height: 112px; }
 html.touch #hudLeft { left: calc(134px + var(--l)); top: calc(10px + var(--t)); max-width: 218px; }
-html.touch #hudSpeed { left: 50%; right: auto; translate: -50% 0; bottom: calc(8px + var(--b)); width: 168px; height: 94px; }
-html.touch #actBtn { bottom: calc(110px + var(--b)); }
+html.touch #hudSpeed { left: 50%; right: auto; translate: -50% 0; bottom: calc(10px + var(--b)); width: 168px; height: 94px; background: rgba(13, 23, 48, .5); box-shadow: 0 0 0 6px rgba(13, 23, 48, .5); }
+html.touch #actBtn { left: 56%; bottom: auto; top: calc(6px + var(--t)); min-height: 42px; padding: 0 16px; font-size: 15px; }      /* above the road: below it would cover the car */
 html.touch #hudMid { top: calc(150px + var(--t)); }
 html.touch .chips { flex-wrap: wrap; gap: 5px; }
 @media (max-height: 420px) {
@@ -150,13 +155,14 @@ html.touch .chips { flex-wrap: wrap; gap: 5px; }
 
 /* ---------- over everything ---------- */
 .toast { position: fixed; z-index: 50; left: 50%; top: calc(64px + var(--t)); transform: translateX(-50%); max-width: 80vw; padding: 9px 20px; background: var(--ink); border: 1px solid var(--line); border-bottom: 3px solid var(--sea); font-weight: 700; text-align: center; pointer-events: none; } .toast.warn { border-bottom-color: var(--red); } .toast.cheat { border-bottom-color: var(--amber); }
-#curtain { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: var(--ink); font-size: 22px; font-weight: 700; }
+#curtain { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: var(--ink); font-size: 22px; font-weight: 700; text-align: center; } #curtain small { color: var(--dim); font-size: 14px; font-variant-numeric: tabular-nums; }
+#curtainBar { width: 260px; height: 9px; margin: 14px auto 8px; background: var(--ink3); transform: skewX(var(--lean)); } #curtainBar i { display: block; height: 100%; width: var(--p, 0%); background: var(--amber); transition: width .2s; }
 #turn { display: none; position: fixed; inset: 0; z-index: 60; background: var(--ink); flex-direction: column; align-items: center; justify-content: center; gap: 16px; font-size: 19px; font-weight: 700; color: var(--amber); }
 @media (orientation: portrait) and (pointer: coarse) { #turn { display: flex; } }
 
 /* ---------- the pages: a bar on top, the content between, the act at the foot ---------- */
 .s-start, .s-card, .s-result, .s-garage, .s-map, .s-board { padding: 0; }
-.s-card, .s-result, .s-board { background: rgba(8, 14, 32, .7); } .s-start { background: var(--ink); } .s-job { align-items: center; justify-content: center; background: rgba(8, 14, 32, .62); }
+.s-card, .s-result, .s-board { background: rgba(8, 14, 32, .7); } .s-job { align-items: center; justify-content: center; background: rgba(8, 14, 32, .62); }
 .page { flex: 1; min-width: 0; display: flex; flex-direction: column; margin: auto; max-width: 1180px; width: 100%; height: 100%; max-height: 720px; background: var(--ink2); padding: var(--t) var(--r) var(--b) var(--l); }
 @media (min-width: 1000px) and (min-height: 600px) { .page { height: 92%; border: 1px solid var(--line); border-top: 4px solid var(--amber); } }
 .ttl { min-width: 0; } .ttl h2 { white-space: nowrap; } .ttl small { color: var(--dim); font-size: 13px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -174,8 +180,8 @@ html.touch .chips { flex-wrap: wrap; gap: 5px; }
 .mapCol { display: flex; flex-direction: column; gap: 9px; } .routeMap { flex: 1; min-height: 0; width: 100%; border: 1px solid var(--line); } .versus { flex: 1; display: grid; place-items: center; }
 .turner { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; } .turner b { min-width: 44px; text-align: center; font-size: 14px; }
 /* the first car */
-.three { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 12px 18px; }
-.pickCar { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 10px 14px; background: var(--ink); border: 2px solid var(--line); border-radius: 4px; min-width: 0; } .pickCar.on { border-color: var(--amber); background: #1a2a52; } .pickCar b { font-size: 17px; } .pickCar small { color: var(--dim); } .pickCar p { font-size: 13.5px; flex: 1; } .pickCar .carArt { width: 100%; flex: 1 1 60px; min-height: 40px; max-height: 210px; }
+.startPage { max-width: none; max-height: none; height: 100%; border: 0; background: var(--ink); } .startPage.room { background: none; } .startPage.room .bar, .startPage.room .foot { background: rgba(20, 33, 63, .94); } .s-start .left { width: 350px; padding: 12px; display: flex; flex-direction: column; gap: 10px; } .s-start .pickCar { flex: 1 0 auto; max-height: 190px; }
+.pickCar { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 10px 14px; background: var(--ink); border: 2px solid var(--line); border-radius: 4px; min-width: 0; } .pickCar.on { border-color: var(--amber); background: #1a2a52; } .pickCar b { font-size: 17px; } .pickCar small { color: var(--dim); } .pickCar p { font-size: 13.5px; flex: 1; }
 .nums { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13.5px; }
 .carArt { display: block; width: 100%; height: 120px; } .carArt.mini { width: 74px; height: 34px; flex: none; }
 /* the result */
@@ -210,10 +216,10 @@ html.touch .chips { flex-wrap: wrap; gap: 5px; }
 #tUp { right: calc(18px + var(--r)); bottom: calc(102px + var(--b)); width: 72px; height: 72px; } #tDown { right: calc(100px + var(--r)); bottom: calc(92px + var(--b)); } .gears #tNitro { bottom: calc(182px + var(--b)); }
 @media (max-height: 420px) {
   .bar { padding: 5px 12px; gap: 9px; } .foot { padding: 6px 14px; } .cols > .col { padding: 8px 14px; } h2 { font-size: 19px; } .resultPage h2 { font-size: 23px; } .lead { font-size: 16px; } .tab { font-size: 13.5px; } .tab td, .tab th { padding: 2.5px 6px; }
-  .three { padding: 8px 12px; gap: 8px; } .pickCar { padding: 7px 10px; } .pickCar b { font-size: 15.5px; } .pickCar p, .pickCar small { font-size: 12.5px; line-height: 1.25; } .nums { font-size: 12.5px; gap: 0 10px; }
+  .s-start .left { width: 320px; padding: 7px 9px; gap: 7px; } .pickCar { padding: 7px 10px; } .pickCar b { font-size: 15.5px; } .pickCar p, .pickCar small { font-size: 12.5px; line-height: 1.25; } .nums { font-size: 12.5px; gap: 0 10px; }
   .tabs { padding: 2px 10px; } .tabs button { padding: 0 11px; } .left { width: 208px; padding: 4px 6px; } .right { width: 318px; } .right .scroll { padding: 7px 12px; gap: 7px; } .deal { padding: 6px 12px; } .item { min-height: 40px; } .carItem { padding: 2px 6px; } .carArt.mini { width: 58px; }
   .fig { grid-template-columns: 80px 1fr 108px; gap: 7px; font-size: 12.5px; } .dyno { height: 96px; } .hour { min-height: 118px; padding: 9px; } .hours { gap: 8px; }
   .t-tune .left { width: 290px; } .mapCard { width: 270px; top: calc(58px + var(--t)); max-height: calc(100% - 68px); padding: 8px 12px 10px; } .versus .face { width: 120px; height: 120px; } .mapTop { left: calc(8px + var(--l)); right: calc(8px + var(--r)); top: calc(8px + var(--t)); }
 }
-@media (max-width: 900px) { .filter span { display: none; } .hour small { font-size: 12px; } .line { grid-template-columns: 28px 28px 1fr auto 20px; gap: 6px; padding: 0 8px; } }
+@media (max-width: 900px) { html:not(.touch) #hudSpeed { width: 190px; height: 106px; } .filter span { display: none; } .hour small { font-size: 12px; } .line { grid-template-columns: 28px 28px 1fr auto 20px; gap: 6px; padding: 0 8px; } }
 @media (max-width: 800px) { .right { width: 300px; } .left { width: 190px; } .t-tune .left { width: 260px; } .fig { grid-template-columns: 74px 1fr 100px; } .swatch { width: 41px; height: 41px; } .foot .seg button { padding: 0 9px; min-width: 44px; } }

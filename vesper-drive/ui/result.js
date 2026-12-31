@@ -32,7 +32,7 @@
       return '<div class="page resultPage"><div class="bar"><h2 class="' + (r.place === 1 ? 'win' : '') + '">' + (r.place <= 3 && !r.out ? '<i class="medal m' + r.place + '"></i>' : '') + place(t) + '</h2><span class="grow"></span><span class="gain">' + UI.credits(o.credits || 0).replace('<b>', '<b>+') + (o.points ? '<b class="pts">+' + o.points + ' ' + tr('points') + '</b>' : '') + '</span></div>' +
         '<div class="cols"><div class="col scroll">' + (line ? '<div class="quote">' + Faces.svg(Words.face(who), 52, r.won ? 'calm' : 'glad') + '<p>' + esc(tr(line.key)) + '</p></div>' : '') + field(t) + '<ul class="extra">' + extra(t) + '</ul></div>' +
         '<div class="col scroll">' + (o.place ? move(t) : '') + '<div class="nextGoal"><h3>' + Glyph.svg('flag', 20) + tr('Next') + '</h3><p>' + esc(Words.say(next)) + '</p></div></div></div>' +
-        '<div class="foot">' + (t.type === 'duel' || t.type === 'lap' || (t.type === 'leader' && r.won) ? '' : UI.btn('again', tr('Once more'), { glyph: 'rewind' })) + '<span class="grow"></span>' + UI.btn('on', tr('Go on'), { cls: 'go big', def: true, glyph: 'next' }) + '</div></div>';
+        '<div class="foot">' + (t.type === 'duel' || t.type === 'lap' || (t.type === 'leader' && r.won) ? '' : UI.btn('again', tr('Once more'), { glyph: 'rewind' }) + UI.difficulty()) + '<span class="grow"></span>' + UI.btn('on', tr('Go on'), { cls: 'go big', def: true, glyph: 'next' }) + '</div></div>';
     },
     acts: { again: () => Flow.restartRace(), on: () => Flow.leaveRace() },
     back: () => Flow.leaveRace()

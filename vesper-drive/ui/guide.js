@@ -116,11 +116,11 @@ const Guide = (() => {
     if (!w.race && w.at && still > 0.2 && told !== w.at.id) { told = w.at.id; if (w.at.type === 'race') { save().seen['gate-' + w.at.id.slice(5)] = true; } Story.on(save(), 'at', { type: w.at.type, id: w.at.id }); }
     if (!w.at) told = null;
     const h = Trips.here(), p = HUD.place;
-    if (h && (!p || p.type !== h.type || p.id !== h.id) && !w.at) HUD.atPlace(h); else if (!h && p && (p.type === 'job' || p.type === 'find')) HUD.atPlace(w.at ? { id: w.at.id, type: w.at.type } : null);
+    if (h && (!p || p.type !== h.type || p.id !== h.id) && !w.at) HUD.atPlace(h); else if (!h && p && (p.type === 'job' || p.type === 'find' || p.type === 'rival')) HUD.atPlace(w.at ? { id: w.at.id, type: w.at.type } : null);
     if (!w.race && !Trips.job && still > 0.5 && Story.next(save(), false)) { Flow.drive(); return; }      // stops the world and shows it
     if (!quiet) { strips(); hints(w, c); }
     if (!w.race) {
-      const r = Story.radio(save(), { weather: w.weather.kind, tide: w.tide.open, dark: w.dark, district: w.district });
+      const r = Story.radio(save(), Career.now(w));
       if (r) Dialog.radio(r.who, r.key, words(r.params));
     }
     if ((way -= 0.25) <= 0) { way = 1; route(); }

@@ -50,13 +50,14 @@
     <p id="hudMsg" class="hudMsg" role="status" hidden></p>
   </div>
   <div id="radio" hidden></div>
+  <div id="intro" hidden><h2 id="introName"></h2><p id="introWhat"></p><button type="button" class="btn" id="introKey" data-act="skipIntro"></button></div>
   <button type="button" id="actBtn" data-act="act" hidden></button>
   <canvas id="hudSpeed"></canvas>
 </div>
 
 <main id="screen" class="screen" hidden></main>
 <div id="dialog" class="dialog" hidden></div>
-<div id="curtain" hidden><p data-i18n>The city wakes up …</p></div>
+<div id="curtain" hidden><div><p data-i18n>The city wakes up …</p><div id="curtainBar"><i></i></div><small id="curtainN"></small></div></div>
 <div id="turn"><span id="turnPic"></span><p data-i18n>Turn the phone sideways</p></div>
 <p id="toast" class="toast" role="status" hidden></p>
 
@@ -91,6 +92,7 @@
 <script src="core/input.js?v=1"></script>
 <script src="core/cursor.js?v=1"></script>
 <script src="core/update.js?v=1"></script>
+<script src="core/city-load.js?v=1"></script>
 <script src="sim/city-roads.js?v=1"></script>
 <script src="sim/city-fill.js?v=1"></script>
 <script src="sim/city.js?v=1"></script>
@@ -119,6 +121,7 @@
 <script src="ui/words.js?v=1"></script>
 <script src="ui/plan.js?v=1"></script>
 <script src="ui/car-art.js?v=1"></script>
+<script src="ui/stage.js?v=1"></script>
 <script src="ui/dialog.js?v=1"></script>
 <script src="ui/hud.js?v=1"></script>
 <script src="ui/touch.js?v=1"></script>
@@ -128,6 +131,7 @@
 <script src="ui/sounds.js?v=1"></script>
 <script src="ui/trips.js?v=1"></script>
 <script src="ui/guide.js?v=1"></script>
+<script src="ui/intro.js?v=1"></script>
 <script src="ui/start.js?v=1"></script>
 <script src="ui/card.js?v=1"></script>
 <script src="ui/result.js?v=1"></script>

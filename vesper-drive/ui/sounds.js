@@ -63,6 +63,7 @@ const Sounds = (() => {
     });
     Audio.rain(world.weather && world.weather.kind === 'rain' ? 1 : (world.weather && world.weather.wet || 0) * 0.3);
     if (input.horn && often('horn', 0.42)) Audio.play('horn');
+    if (input.lights && often('lights', 0.42)) Audio.play('tick');
     scrape = 0;
     // the nearest rival is heard as a soft second engine
     let best = null, bd = HEAR_M;

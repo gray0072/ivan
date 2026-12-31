@@ -1,8 +1,8 @@
 'use strict';
 
 // Vesper Drive — the controls: keyboard, gamepad and touch become one object. Input.read(dt), once a frame while driving, returns
-//   { steer −1…1 (+ = right), gas, brake 0…1, hand, nitro, shift −1|0|1, manual, horn, pressed: { act, map, camera, rewind, pause } }
-// (the same object every time; `shift` and `pressed` are single presses and live for one read). Input.menu(dt) gives the gamepad in a
+//   { steer −1…1 (+ = right), gas, brake 0…1, hand, nitro, shift −1|0|1, manual, horn, lights, pressed: { act, map, camera, rewind, pause } }
+// (the same object every time; `pressed` are single presses and live for one read, `shift` lives until game.js sets it to 0 after a step). Input.menu(dt) gives the gamepad in a
 // screen. On a touch screen: a finger in the left half is a floating stick for steering (ui/touch.js draws it), a finger held in
 // the right half is nitro (gas, when the automatic gas is off), the round buttons carry data-hold or data-press.
 
@@ -22,7 +22,7 @@ function enterFullscreen() {
 const Input = (() => {
   const KEYS = {
     left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], gas: ['ArrowUp', 'KeyW'], brake: ['ArrowDown', 'KeyS'],
-    hand: ['Space'], nitro: ['ShiftLeft', 'ShiftRight'], horn: ['KeyH']
+    hand: ['Space'], nitro: ['ShiftLeft', 'ShiftRight'], horn: ['KeyH'], lights: ['KeyL']
   };
   const PRESS = { KeyE: 'up', KeyQ: 'down', KeyR: 'rewind', KeyC: 'camera', KeyM: 'map', Enter: 'act', NumpadEnter: 'act', KeyF: 'act', Escape: 'pause', KeyP: 'pause' };
   const HELD = new Set(Object.values(KEYS).flat());
@@ -30,7 +30,7 @@ const Input = (() => {
   const joy = { id: null, x0: 0, y0: 0, x: 0, y: 0 };
   const hold = { right: new Set(), brake: new Set(), hand: new Set(), nitro: new Set(), horn: new Set() };
   const once = {};                                       // presses since the last read
-  const out = { steer: 0, gas: 0, brake: 0, hand: false, nitro: false, shift: 0, manual: false, horn: false, pressed: { act: false, map: false, camera: false, rewind: false, pause: false } };
+  const out = { steer: 0, gas: 0, brake: 0, hand: false, nitro: false, shift: 0, manual: false, horn: false, lights: false, pressed: { act: false, map: false, camera: false, rewind: false, pause: false } };
   let on = false, keySteer = 0, last = isCoarsePointer ? 'touch' : 'keys';
 
   const held = (n) => KEYS[n].some((c) => keys[c]);
@@ -98,7 +98,7 @@ const Input = (() => {
   document.addEventListener('contextmenu', (e) => { if (isCoarsePointer) e.preventDefault(); });
 
   // ---------- the gamepad (standard mapping) ----------
-  const PAD = { nitro: 0, hand: 1, act: 2, camera: 3, down: 4, up: 5, brake: 6, gas: 7, map: 8, pause: 9, horn: 10, rewind: 12 };
+  const PAD = { nitro: 0, hand: 1, act: 2, camera: 3, down: 4, up: 5, brake: 6, gas: 7, map: 8, pause: 9, horn: 10, lights: 11, rewind: 12 };
   const was = [];
   function pad() {
     const all = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -119,7 +119,7 @@ const Input = (() => {
     out.gas = Math.max(out.gas, gas); out.brake = Math.max(out.brake, brake);
     out.nitro = out.nitro || val(p, PAD.nitro) > 0.5;
     out.hand = out.hand || val(p, PAD.hand) > 0.5;
-    out.horn = out.horn || val(p, PAD.horn) > 0.5;
+    out.horn = out.horn || val(p, PAD.horn) > 0.5; out.lights = out.lights || val(p, PAD.lights) > 0.5;
     for (const k of ['act', 'camera', 'down', 'up', 'map', 'pause', 'rewind']) if (fresh(p, PAD[k])) once[k] = true;
   }
 
@@ -152,9 +152,10 @@ const Input = (() => {
     out.gas = held('gas') || (!auto && hold.right.size) || (auto && last === 'touch' && !out.brake) ? 1 : 0;
     out.hand = held('hand') || hold.hand.size > 0;
     out.nitro = held('nitro') || hold.nitro.size > 0 || (auto && hold.right.size > 0);
-    out.horn = held('horn') || hold.horn.size > 0;
+    out.horn = held('horn') || hold.horn.size > 0; out.lights = held('lights');
     readPad();
-    out.shift = (once.up ? 1 : 0) - (once.down ? 1 : 0);
+    // a screen of 144 Hz has frames without a step of the world: a gear change waits for the next one
+    if (once.up || once.down) out.shift = (once.up ? 1 : 0) - (once.down ? 1 : 0);
     out.manual = Save.data.manual;
     for (const k in out.pressed) out.pressed[k] = !!once[k];
     for (const k in once) once[k] = false;
@@ -166,7 +167,7 @@ const Input = (() => {
     for (const k in once) once[k] = false;
     for (const k in hold) hold[k].clear();
     joy.id = null; keySteer = 0;
-    out.steer = out.gas = out.brake = 0; out.hand = out.nitro = out.horn = false;
+    out.steer = out.gas = out.brake = out.shift = 0; out.hand = out.nitro = out.horn = out.lights = false;
     // a pad button that is still down is not a new press
     const p = pad();
     if (p) p.buttons.forEach((b, i) => { was[i] = b.pressed; });

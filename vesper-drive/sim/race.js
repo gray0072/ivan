@@ -308,6 +308,8 @@ const Race = {
     if (race.kind === 'trial') { medal = me.retired ? 0 : (race.par || []).findIndex((t) => me.time <= t) + 1; place = medal || 4; }
     if (race.kind === 'drift') { medal = (race.par || []).findIndex((t) => me.score >= t) + 1; place = medal || 4; }
     if (won !== null) place = won ? 1 : race.kind === 'chase' || race.kind === 'duel' ? 2 : list.length;
+    // a duel, a chase and a drag are won by the lead or the heats and not by the time: the list of the cars follows the place
+    if (won !== null) list.splice(place - 1, 0, list.splice(list.indexOf(me), 1)[0]);
     race.result = { id: race.id, kind: race.kind, place, of: race.kind === 'trial' || race.kind === 'drift' ? 4 : list.length, won: place === 1, medal, time: me.time || race.t, best: me.laps.length ? Math.min(...me.laps) : null, score: Math.round(me.score), hits: me.hits, launch: me.launch, good: me.good, shifts: me.shifts, out: me.retired, dark: !!race.dark, par: race.par, heats: race.heat ? race.heat.times : null,
       cars: list.map((c, i) => ({ id: c.id, name: c.name, car: c.car.build.car, me: c === me, time: c.retired ? null : c.time, guess: !!c.guess, score: Math.round(c.score), place: i + 1 })) };
     race.state = 'done'; for (const c of race.cars) c.car.power = 1;

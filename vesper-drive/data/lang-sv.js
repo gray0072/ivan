@@ -93,6 +93,8 @@ const TEXT_SV = {
   "Go in": "Gå in",
   "This door opens later": "Den här dörren öppnas senare",
   "The city wakes up …": "Staden vaknar …",
+  "The city could not be loaded. Reload the page.": "Staden kunde inte laddas. Ladda om sidan.",
+  "This browser cannot draw the city: WebGL is switched off.": "Den här webbläsaren kan inte rita staden: WebGL är avstängt.",
   "Drive to the garage by the river": "Kör till garaget vid floden", // context: the first goal
   "Turn the phone sideways": "Vrid telefonen på sidan",
   // the frame
@@ -363,5 +365,16 @@ const TEXT_SV = {
   "Two buttons on the right change the gears": "Två knappar till höger växlar",
   "Hints": "Tips",
   "Each hint comes once, when it can help": "Varje tips kommer en gång, när det kan hjälpa",
-  "The small map opens the big one": "Den lilla kartan öppnar den stora"
+  "The small map opens the big one": "Den lilla kartan öppnar den stora",
+  // rivals in the street, power cuts, heats
+  "no light, more money": "inget ljus, mer pengar",
+  "Race {name}?": "Tävla: {name}?",
+  "Power cut at {time}: {district}": "Strömavbrott kl. {time}: {district}",
+  "No light until {time}: {district}": "Inget ljus till {time}: {district}",
+  "The light is back: {district}": "Ljuset är tillbaka: {district}",
+  "Heat {n} is yours": "Heat {n} är ditt",
+  "Heat {n} is lost": "Heat {n} är förlorat",
+  "{name} takes the race. Stay close!": "{name} antar loppet. Håll dig nära!",
+  "{name} is gone": "{name} är borta",
+  "Lamps: call a rival beside you": "Ljus: utmana en rival bredvid dig"
 };

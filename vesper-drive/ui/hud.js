@@ -9,7 +9,7 @@ const HUD = (() => {
   const $ = (id) => document.getElementById(id);
   const C = { ink: '#0d1730', dim: 'rgba(157,176,211,.30)', text: '#eaf0fb', soft: '#9db0d3', amber: '#ffb648', sea: '#3fd0b4', red: '#ff6b5e' };
   const FONT = '"Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif';
-  const PLACE = { garage: 'home', shop: 'wrench', paint: 'paint', fuel: 'fuel', race: 'flag', view: 'eye', oval: 'loop', tide: 'tide', job: 'box', find: 'star' };
+  const PLACE = { rival: 'swords', garage: 'home', shop: 'wrench', paint: 'paint', fuel: 'fuel', race: 'flag', view: 'eye', oval: 'loop', tide: 'tide', job: 'box', find: 'star' };
   let jobs = [], quit = 0, slow = 0, wheelTurn = 0, goal = null, folded = false, at = null, msgT = 0, bigT = 0, nameT = 0, place = 0, near = '', later = null;
   const last = {};
 
@@ -98,7 +98,7 @@ const HUD = (() => {
       Glyph.draw(ctx, PLACE[p.type] || 'star', q[0], q[1], 11, p.type === 'garage' ? C.amber : C.text);
     }
     if (!world.race) for (const p of jobs) { const q = spot(p.x, p.z, false); if (q) { ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(q[0], q[1], 8, 0, 7); ctx.fill(); Glyph.draw(ctx, 'box', q[0], q[1], 11, C.sea); } }
-    const others = world.race ? world.race.cars.filter((x) => x.car !== car).map((x) => x.car) : (world.rivals || []).map((r) => r.car || r);
+    const others = world.race ? world.race.cars.filter((x) => x.car !== car).map((x) => x.car) : (world.cruisers || []).filter((q) => q.near && !q.raced).map((q) => q.c);
     for (const o of others) { const q = o && spot(o.x, o.z, !!world.race); if (q) { ctx.fillStyle = C.red; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(q[0], q[1], 4, 0, 7); ctx.fill(); ctx.stroke(); } }
     if (goal && goal.x !== undefined && !world.race && !(goal.job && goal.job())) { const q = spot(goal.x, goal.z, true); ctx.fillStyle = C.amber; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(q[0], q[1] - 7); ctx.lineTo(q[0] + 7, q[1]); ctx.lineTo(q[0], q[1] + 7); ctx.lineTo(q[0] - 7, q[1]); ctx.closePath(); ctx.fill(); ctx.stroke(); }
     // the player, always looking up; north on the rim
@@ -146,7 +146,7 @@ const HUD = (() => {
     }
     show('raceLapBox', (r.laps || 1) > 1);
     if ((r.laps || 1) > 1) put('raceLap', Math.min((me.lap || 0) + (r.state === 'done' ? 0 : 1), r.laps) + '/' + r.laps);
-    put('raceTime', UI.time(r.state === 'run' || r.state === 'done' ? (me.done && me.time ? me.time : r.t) : 0));
+    put('raceTime', UI.time(r.state === 'run' || r.state === 'done' || r.state === 'heat' ? (me.done && me.time ? me.time : r.t) : 0));
     show('raceScoreBox', drift);
     if (drift) put('raceScore', UI.count((me.score || 0) + Math.round(me.chain || 0)) + (me.mult > 1 ? ' ×' + me.mult : ''));
     // the mark still in reach, alone against the clock or the points
@@ -167,13 +167,13 @@ const HUD = (() => {
   function district(name) { if (!name || msgT > 0 || bigT > 0 || Flow.world.race) return; put('hudDistrict', tr(name)); show('hudDistrict', true); nameT = HUD_NUM.district; }
 
   // the button of a place: what a press does is said on it
-  const ACT = { garage: () => tr('Into the garage'), shop: () => tr('Into the shop'), paint: () => tr('Into the paint shop'), race: () => tr('Races of this district'), oval: () => tr('To the oval race'), view: () => tr('Look around'), tide: () => tr('When is it dry?'), fuel: () => tr('Fill up nitro'), job: () => tr('Look at the job'), find: () => tr('Something is hidden here') };
+  const ACT = { garage: () => tr('Into the garage'), shop: () => tr('Into the shop'), paint: () => tr('Into the paint shop'), race: () => tr('Races of this district'), oval: () => tr('To the oval race'), view: () => tr('Look around'), tide: () => tr('When is it dry?'), fuel: () => tr('Fill up nitro'), job: () => tr('Look at the job'), find: () => tr('Something is hidden here'), rival: (p) => tr('Race {name}?', { name: tr(p.name) }) };
   function atPlace(p) {
     at = p;
     show('actBtn', !!p);
     if (!p) return;
     const key = Input.device === 'touch' ? '' : '<kbd>' + (Input.device === 'pad' ? 'X' : 'Enter') + '</kbd>';
-    html('actBtn', Glyph.svg(PLACE[p.type] || 'door', 24) + '<span>' + esc((ACT[p.type] || (() => tr('Go in')))()) + '</span>' + key);
+    html('actBtn', Glyph.svg(PLACE[p.type] || 'door', 24) + '<span>' + esc((ACT[p.type] || (() => tr('Go in')))(p)) + '</span>' + key);
   }
   const goalWords = () => (goal.said ? goal.text : tr(goal.text, goal.params));
   function drawGoal() {
@@ -221,6 +221,15 @@ const HUD = (() => {
   on('wrongWay', (e) => { if (e.on) message(tr('The other way!'), 'bad', 2.4); });
   on('putBack', (e) => { if (e.car === Flow.player()) message(tr('Back on the road'), '', 1.4); });
   on('tide', (e) => { if (near !== 'harbour' && near !== 'coast') return; if (e.state === 'warn') message(tr('The water comes back to the Low Road soon'), 'bad', 3); else if (e.state === 'open') message(tr('The Low Road is dry now'), 'good', 3); });
+  // the light of a district: every hour is said as a time of the clock
+  on('dark', (e) => {
+    const p = { district: tr(DISTRICTS[e.district].name), time: Words.at(Flow.world, e.hours) };
+    if (e.state === 'warn') message(tr('Power cut at {time}: {district}', p), 'bad', 4); else if (e.state === 'on') message(tr('No light until {time}: {district}', p), 'bad', 4); else message(tr('The light is back: {district}', p), 'good', 3);
+  });
+  on('heat', (e) => message((e.win ? tr('Heat {n} is yours', { n: e.n }) : tr('Heat {n} is lost', { n: e.n })) + ' · ' + e.won + ' : ' + e.lost, e.win ? 'good' : 'bad', 3));
+  // a rival of the street: his answer, and when he is gone before the start
+  on('hail', (e) => { atPlace(null); message(tr('{name} takes the race. Stay close!', { name: tr(e.name) }), 'good', e.seconds); if (!Dialog.radioOn) Dialog.radio(e.id, e.say.key, e.say.params, { name: e.name }); });
+  on('hailOff', (e) => message(tr('{name} is gone', { name: tr(RIVAL_BY_ID[e.id].name) }), '', 2));
   on('at', (e) => atPlace(e));
   on('leave', () => atPlace(null));
 
@@ -229,6 +238,6 @@ const HUD = (() => {
     refresh() { for (const k in last) delete last[k]; near = ''; drawGoal(); atPlace(at); },
     get place() { return at; }, get goalNow() { return goal; },
     get live() { return live; }, set live(v) { live = v; },
-    acts: { goal() { if (folded) { folded = false; drawGoal(); } else if (Trips.job) Flow.map(Trips.job.to ? { x: Trips.job.to.x, z: Trips.job.to.z } : null); else if (Guide.aim) Flow.map({ x: Guide.aim.x, z: Guide.aim.z }); else if (Guide.now) Flow.go(Guide.now.go); }, fold() { folded = true; drawGoal(); }, act() { Flow.act(); }, map() { Flow.map(); }, camera() { Flow.camera(); } }
+    acts: { skipIntro() { Intro.stop(); }, goal() { if (folded) { folded = false; drawGoal(); } else if (Trips.job) Flow.map(Trips.job.to ? { x: Trips.job.to.x, z: Trips.job.to.z } : null); else if (Guide.aim) Flow.map({ x: Guide.aim.x, z: Guide.aim.z }); else if (Guide.now) Flow.go(Guide.now.go); }, fold() { folded = true; drawGoal(); }, act() { Flow.act(); }, map() { Flow.map(); }, camera() { Flow.camera(); } }
   };
 })();

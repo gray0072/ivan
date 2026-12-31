@@ -32,9 +32,9 @@
     card = c; built = { go: null, refusal: null, field: [], prizes: [], def: null, line: null, needs: null, best: null };
     const B = built;
     if (c.type === 'race') {
-      const def = B.def = c.def, rule = Trips.rule(def), info = Career.raceInfo(s, rule), hour = Trips.hourOf(def), of = def.kind === 'trial' || def.kind === 'drift' ? 4 : (def.count || RACE.field[def.kind]);
+      const def = B.def = c.def, rule = Trips.rule(def), info = Career.raceInfo(s, rule, Career.now(Flow.world)), hour = Trips.hourOf(def), of = def.kind === 'trial' || def.kind === 'drift' ? 4 : (def.count || RACE.field[def.kind]);
       B.hour = hour; B.info = info; B.refusal = info.ok ? null : info.refusal; B.line = Trips.line(def); B.best = info.best; B.wins = info.wins;
-      B.prizes = (of === 2 ? [1, 2] : [1, 2, 3]).map((p) => Career.prize(s, rule, p, { night: night(hour), of }));
+      B.prizes = (of === 2 ? [1, 2] : [1, 2, 3]).map((p) => Career.prize(s, rule, p, { night: night(hour), of, dark: info.dark }));
       if (info.ok) { B.field = Trips.field(def); B.go = { type: 'race', def, rule, rivals: B.field }; }
     } else if (c.type === 'leader') {
       const L = Career.leader(s, c.id), def = B.def = Trips.leaderDef(c.id);
@@ -58,13 +58,14 @@
     out.push([Words.KIND_GLYPH[d.kind], Words.kind(d.kind)]);
     if (L) out.push(['map', d.laps > 1 ? d.laps + ' × ' + Words.dist(L.length) : Words.dist(L.length)]);
     out.push([Career.isNight(B.hour) ? 'moon' : 'sun', UI.clock(B.hour)]);
+    if (B.info && B.info.dark) out.push(['bulb', tr('no light, more money')]);
     if (d.tide) out.push(['tide', tr('over the sea floor')]);
     return '<div class="facts">' + out.map(([g, t]) => '<span class="chip">' + Glyph.svg(g, 18) + '<b>' + t + '</b></span>').join('') + '</div>';
   }
   function people() {
     const B = built, mine = Career.rating(Career.car(save()));
     if (B.def.kind === 'trial' || B.def.kind === 'drift') {              // alone: the three marks to reach
-      const P = B.def.par || [], f = (v) => (B.def.kind === 'trial' ? UI.time(v, 0) : UI.count(v) + ' ' + tr('points'));
+      const P = B.info.targets || B.def.par || [], f = (v) => (B.def.kind === 'trial' ? UI.time(v, 0) : UI.count(v) + ' ' + tr('points'));
       return '<table class="tab"><tr><th>' + tr('Place') + '</th><th>' + (B.def.kind === 'trial' ? tr('Time') : tr('Drift')) + '</th></tr>' + P.map((v, i) => '<tr><td>' + medal(i + 1) + (i + 1) + '</td><td>' + f(v) + '</td></tr>').join('') + '</table>';
     }
     const row = (name, car, r, cls, tag) => '<tr class="' + cls + '"><td>' + name + (tag || '') + '</td><td>' + esc(CARS[car].name) + '</td><td class="n">' + r + '</td></tr>';

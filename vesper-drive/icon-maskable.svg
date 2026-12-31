@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Vesper Drive: a green car on a bridge between two towers, driving into the low sun">
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2458"/><stop offset=".5" stop-color="#8a4a86"/><stop offset=".78" stop-color="#ff8f5c"/></linearGradient>
+  <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset="1" stop-color="#ffb648"/></linearGradient>
+  <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b3a68"/><stop offset="1" stop-color="#141d42"/></linearGradient>
+</defs>
+<path d="M0 0h512v512H0z" fill="url(#sky)"/>
+<g transform="translate(256 262) scale(.84) translate(-256 -290)">
+  <circle cx="256" cy="236" r="104" fill="url(#sun)"/>
+  <path d="M-200 312H712V712H-200z" fill="#2a2a62"/>
+  <path d="M-200 312H712" stroke="#ffc46b" stroke-width="5"/>
+  <path d="M226 312h60L520 712H-8z" fill="url(#road)"/>
+  <path d="M-200 150Q40 270 112 92Q256 330 400 92Q472 270 712 150" fill="none" stroke="#0d1533" stroke-width="11"/>
+  <path d="M94 88h36v250H94zM382 88h36v250h-36z" fill="#0d1533"/>
+  <path d="M136 392h48v58h-48zM328 392h48v58h-48z" fill="#080d22"/>
+  <path d="M186 268q4-14 20-14h100q16 0 20 14l20 62H166z" fill="#23a994"/>
+  <path d="M200 280q2-8 10-8h92q8 0 10 8l12 42H188z" fill="#0d1533"/>
+  <path d="M130 346q2-24 28-24h196q26 0 28 24l6 58q0 18-18 18H142q-18 0-18-18z" fill="#3fd0b4"/>
+  <path d="M142 346h228v26H142z" fill="#0d1533"/>
+  <path d="M148 351h70v16h-70zM294 351h70v16h-70z" fill="#ff5a4e"/>
+  <path d="M212 386h88v22h-88z" fill="#fff0b8"/>
+</g>
+</svg>

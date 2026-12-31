@@ -12,7 +12,7 @@ const Trips = (() => {
   // the race as the career wants it: prize and rep are factors there, a sum in the data is left out
   function rule(def) {
     const f = (v) => (typeof v === 'number' && v < 20 ? v : undefined);
-    return { id: def.id, kind: def.kind, district: def.district, rating: def.rating, night: def.night, prize: def.rep > 5 ? undefined : f(def.prize), rep: def.rep > 5 ? undefined : f(def.rep), route: def.route };
+    return { id: def.id, kind: def.kind, district: def.district, rating: def.rating, night: def.night, par: def.par, prize: def.rep > 5 ? undefined : f(def.prize), rep: def.rep > 5 ? undefined : f(def.rep), route: def.route };
   }
   const race = (id) => (String(id).startsWith('route-') ? own(+String(id).slice(6)) : RACES.find((r) => r.id === id) || null);
   // an own route as a race: once round, or twice when it is short
@@ -63,6 +63,14 @@ const Trips = (() => {
     return { type: 'duel', rule: { id: 'duel-' + id, kind: 'duel', district: d, rating: [0, 1000] }, call: s.board.calls.some((c) => c.id === id) ? id : null, rivals: [driver({ id, name: row.name, skill: g.skill[1], style: row.style, pace, power: Math.round(aim) })] };
   }
 
+  // a rival of the street has taken the call: World has started the race itself, here it becomes the player's trip, counted and paid like any duel
+  Events.on('duel', (e) => {
+    const w = Flow.world, s = save(), c = w && w.player.car, open = Career.open(s);
+    if (!w || w.race !== e.race) return;
+    now = { type: 'duel', street: true, rule: { id: e.def.id, kind: 'duel', district: open.includes(e.def.district) ? e.def.district : open[0], rating: [0, 1000] }, call: s.board.calls.some((q) => q.id === e.id) ? e.id : null, rivals: [e.rival], from: { x: c.x, y: c.y, z: c.z, a: c.a }, out: null };
+    HUD.atPlace(null); Flow.clock(); Flow.eye();
+  });
+
   // t: { type: 'race' | 'leader' | 'lap' | 'duel', def, rule, rivals, leader, call }
   function start(t) {
     const w = Flow.world, c = w.player.car;
@@ -71,7 +79,6 @@ const Trips = (() => {
     if (!t.from && now) t.from = now.from;
     now = t; t.out = null;
     const r = t.type === 'duel' ? World.duel(w, t.rivals[0], { name: tr('You') }) : World.startRace(w, t.def, { rivals: t.rivals, name: tr('You') });
-    for (const q of r.cars) { const who = t.rivals.find((x) => x.id === q.id); if (q.driver && who && who.pace) q.driver.pace = who.pace; }
     Flow.clock();                                                      // the hour may have been moved
     return r;
   }
@@ -93,7 +100,7 @@ const Trips = (() => {
     let out;
     if (t.type === 'leader') out = Career.leaderDone(s, t.leader, res.won, { hits: res.hits });
     else if (t.type === 'lap') out = Object.assign({ was: Career.place(s), place: Career.place(s), points: 0 }, Career.lapDone(s, res.place));
-    else out = Career.finish(s, t.rule, { place: res.place, of: res.of, time: res.time, hits: res.hits, order, call: t.call });
+    else out = Career.finish(s, t.rule, { place: res.place, of: res.of, time: res.time, hits: res.hits, order, call: t.call, dark: res.dark });
     t.out = out; t.result = res;
     if (out.credits) Events.emit('money', { sum: out.credits });
     if (t.type === 'leader') { Story.on(s, 'leaderEnd', { id: t.leader, won: res.won }); if (out.opened) Story.on(s, 'opened', { id: out.opened }); }
@@ -143,6 +150,7 @@ const Trips = (() => {
 
   // the drive goes on: is the job done?
   function step(dt) {
+    Flow.world.calls = !job;                                           // with a load on board nobody is called: the race would end the job
     if (!job || Flow.world.race) return;
     const c = Flow.player(), v = Math.abs(c.speed), g = job.j.goal;
     if (job.to) { job.left -= dt; if (Math.hypot(c.x - job.to.x, c.z - job.to.z) < 14 && v < 3) endJob(job.j.kind === 'courier' ? job.left > 0 : job.hits <= job.j.hits); return; }
@@ -164,7 +172,7 @@ const Trips = (() => {
   }
 
   // ---------- hidden things ----------
-  const where = () => ({ tide: Flow.world.tide.open, dark: Flow.world.dark });
+  const where = () => Career.now(Flow.world);
   function find(id) {
     const s = save(); Flow.clock();
     const f = Career.find(s, id, where());
@@ -185,9 +193,10 @@ const Trips = (() => {
     s.routes.forEach((r, i) => { const L = line(own(i)); if (L) out.push({ type: 'route', id: 'route-' + i, x: L.pts[0].x, z: L.pts[0].z, glyph: 'pen', group: 'race', name: r.name }); });
     return out;
   }
-  // what stands here and is no place of the city: a job to take, a thing to pick up
+  // what is here and is no place of the city: a rival who can be called, a job to take, a thing to pick up
   function here() {
-    const c = Flow.player();
+    const c = Flow.player(), w = Flow.world, q = !w.race && !w.hail && w.calls ? Cruise.beside(w) : null;
+    if (q && !q.raced) return { type: 'rival', id: q.id, name: q.name };
     if (Flow.world.race || job || Math.abs(c.speed) > 4) return null;
     const n = Story.near(save(), c.x, c.z);
     if (n && n.here) return { type: 'find', id: n.id };

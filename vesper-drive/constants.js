@@ -272,6 +272,7 @@ const START_CREDITS = 1500;
 const MAX_CARS = 12;
 const CHEAT_CREDITS = 100000, CHEAT_HOURS = 3;
 const REWIND_S = 3;                 // s: one press of the rewind
+const INTRO = { time: 3, hold: 0.35, side: 4.6 };   // s of the flight along the grid, s before it can be skipped, m beside the middle of the road
 const RESULT_WAIT = 2.2;            // s: the car rolls out behind the place before the result opens
 // controls
 const KEY_STEER_IN = 9, KEY_STEER_OUT = 12;                // 1/s: how fast a key turns the wheel and lets it go (the car filters again by speed)
@@ -412,7 +413,7 @@ const CAMERA = {
   far: { back: 7.6, up: 2.7, look: 1.0, ahead: 4.0, fov: 56 },
   bonnet: { fov: 66 },
   orbit: { back: 6.2, up: 1.3, look: 0.55, fov: 38, turn: 0.18 },   // turn: radians per second
-  wide: 17, wideAt: 75,                 // degrees added to the view at this speed, m/s
+  wide: 17, wideAt: 55,                 // degrees added to the view at this speed, m/s
   follow: 6.5, rise: 9,                 // how fast the camera turns behind the car and follows its height, 1/s
   slipShare: 0.45,                      // how much of the drift angle the camera takes over
   shake: 0.018, shakeFrom: 45,          // metres at double this speed; from this speed, m/s

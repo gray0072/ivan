@@ -2,11 +2,11 @@
 
 // Vesper Drive — the garage: parts with their effect before and after, the look, the tuning with the dyno, the cars, the time of the day. The car
 // stands between the list and the card. Nothing is bought by looking: a choice is only tried on (the car shown is a copy) until the button with
-// the price is pressed. data: { tab, focus } or a place of the city { id, type }. Rules: sim/career.js. The room: render/studio.js, else ui/car-art.js.
+// the price is pressed. data: { tab, focus } or a place of the city { id, type }. Rules: sim/career.js. The room: ui/stage.js.
 
 (() => {
-  let tab = 'parts', sel = 'engine', want = null, carSel = null, shown = '', spin = null;
-  const save = () => Save.data, mine = () => Career.car(save()), room = () => typeof Studio !== 'undefined';
+  let tab = 'parts', sel = 'engine', want = null, carSel = null;
+  const save = () => Save.data, mine = () => Career.car(save());
   const copy = (b) => JSON.parse(JSON.stringify(b));
   const TABS = () => [['parts', 'wrench', tr('Parts')], ['look', 'paint', tr('Look')], ['tune', 'gear', tr('Tuning')], ['cars', 'home', tr('Cars')], ['time', 'clock', tr('Wait')]];
   const LOOKS = () => [...LOOK_IDS.map((id) => [id, tr(LOOK[id].name)]), ['paint', tr('Paint')], ['colour', tr('Colour')], ['twotone', tr('Second colour')], ['pattern', tr('Pattern')], ['patternColor', tr('Colour of the pattern')], ['glow', tr('Underglow')], ['lamp', tr('Lamp colour')], ['tint', tr('Dark windows')]];
@@ -91,14 +91,8 @@
   }
 
   // ---------- the drawings ----------
-  function stage(root) {
-    const b = tried(), key = JSON.stringify(b) + tab + sel;
-    if (room()) { if (key !== shown) { shown = key; Studio.show(null, b, { part: tab === 'look' || tab === 'parts' ? { patternColor: 'pattern', colour: 'paint', twotone: 'paint' }[sel] || sel : 'all', hour: Flow.world.clock.hour }); } return; }
-    const cv = root.querySelector('.stage'); if (!cv || !cv.clientWidth) return;
-    const { ctx, w, h } = fitCanvas(cv), g = ctx.createRadialGradient(w / 2, h * 0.35, 10, w / 2, h * 0.5, Math.max(w, h) * 0.7); g.addColorStop(0, '#3a4672'); g.addColorStop(1, '#0d1730'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#1b2647'; ctx.fillRect(0, h * 0.72, w, h); ctx.fillStyle = 'rgba(255,182,72,.7)'; ctx.fillRect(0, h * 0.72, w, 2); const S = CARS[b.car].size;
-    CarArt.draw(ctx, b, w / 2, h * 0.82, Math.min(w * 0.9, h * 0.62 * S.l / S.h));
-  }
+  const VIEW_OF = { patternColor: 'pattern', colour: 'paint', twotone: 'paint' };
+  const stage = (root) => Stage.show(root, tried(), tab === 'look' || tab === 'parts' ? VIEW_OF[sel] || sel : 'all', Flow.world.clock.hour);
   // power in amber, torque in green over the engine's speed; the figures beside it
   function dyno(root) {
     const cv = root.querySelector('.dyno'); if (!cv) return;
@@ -126,15 +120,14 @@
     html(data) {
       if (data && !data.seen) { focus(data); data.seen = true; }
       const s = save(), b = mine(), [left, right, foot] = { parts, look, tune, cars, time }[tab](), home = !data || !data.type || data.type === 'garage';
-      return '<div class="page garagePage t-' + tab + (room() ? ' room' : '') + '"><div class="bar">' + UI.btn('close', '', { glyph: 'back', title: tr('Drive on') }) + '<div class="ttl"><h2>' + (home ? tr('Viggo\'s Garage') : tr(Flow.world.city.places.find((p) => p.id === data.id).name)) + '</h2><small>' + esc(CARS[b.car].name) + ' · ' + tr('Strength') + ' ' + Career.rating(b) + ' · ' + Build.percent(b) + ' %</small></div><span class="grow"></span>' + UI.credits(s.credits) + '</div>' +
+      return '<div class="page garagePage t-' + tab + (Stage.room() ? ' room' : '') + '"><div class="bar">' + UI.btn('close', '', { glyph: 'back', title: tr('Drive on') }) + '<div class="ttl"><h2>' + (home ? tr('Viggo\'s Garage') : tr(Flow.world.city.places.find((p) => p.id === data.id).name)) + '</h2><small>' + esc(CARS[b.car].name) + ' · ' + tr('Strength') + ' ' + Career.rating(b) + ' · ' + Build.percent(b) + ' %</small></div><span class="grow"></span>' + UI.credits(s.credits) + '</div>' +
         '<div class="tabs" role="tablist">' + TABS().map(([id, g, t]) => '<button type="button" role="tab" data-act="tab" data-arg="' + id + '" aria-selected="' + (id === tab) + '">' + Glyph.svg(g, 18) + '<span>' + t + '</span></button>').join('') + '</div>' +
-        '<div class="work">' + (left === null ? '' : '<div class="left scroll">' + left + '</div>') + (tab === 'time' ? '' : '<div class="mid">' + (room() ? '' : '<canvas class="stage"></canvas>') + '</div>') + '<div class="right"><div class="scroll">' + right + '</div>' + (foot ? '<div class="deal">' + foot + '</div>' : '') + '</div></div></div>';
+        '<div class="work">' + (left === null ? '' : '<div class="left scroll">' + left + '</div>') + (tab === 'time' ? '' : Stage.html()) + '<div class="right"><div class="scroll">' + right + '</div>' + (foot ? '<div class="deal">' + foot + '</div>' : '') + '</div></div></div>';
     },
     after(root) {
       CarArt.fill(root); stage(root); if (tab === 'tune') dyno(root);
       const on = root.querySelector('.left .on'), L = root.querySelector('.left'); if (on && L && (on.offsetTop + on.offsetHeight > L.scrollTop + L.clientHeight || on.offsetTop < L.scrollTop)) L.scrollTop = on.offsetTop - 60;
       root.querySelectorAll('[data-tune]').forEach((i) => i.addEventListener('input', () => { mine().tune[i.dataset.tune] = +i.value; Career.sync(save()); dyno(root); Car.rebuild(Flow.world.player.car, mine()); }));
-      const m = root.querySelector('.mid'); if (m && room() && Studio.drag) { m.addEventListener('pointerdown', (e) => { spin = [e.clientX, e.clientY]; m.setPointerCapture(e.pointerId); }); m.addEventListener('pointermove', (e) => { if (spin) { Studio.drag(e.clientX - spin[0], e.clientY - spin[1]); spin = [e.clientX, e.clientY]; } }); for (const n of ['pointerup', 'pointercancel']) m.addEventListener(n, () => { spin = null; }); }
     },
     acts: {
       tab(t) { tab = t; want = null; carSel = null; if (t === 'parts') { const a = Career.advice(save()); choose(a ? a.what : 'engine'); } else if (t === 'look') sel = 'colour'; UI.refresh(true); },
@@ -149,8 +142,8 @@
       reset() { const t = mine().tune; for (const k in t) t[k] = 0; Career.sync(save()); got({ ok: true }); UI.refresh(true); },
       goto(a) { Flow.go(JSON.parse(a)); }
     },
-    frame(dt) { if (room()) Studio.frame(dt); },
-    leave() { if (room()) Studio.hide(); shown = ''; Save.write(); Guide.goal(); },
+    frame(dt) { Stage.frame(dt); },
+    leave() { Stage.leave(); Save.write(); Guide.goal(); },
     back: () => Flow.back()
   });
   function trade(swap) { const id = carSel.id, r = Career.buyCar(save(), id, swap); if (!got(r)) return; carSel = null; paid('car', r.price); UI.refresh(true); told(swap ? 'carTrade' : 'carBuy', { words: { car: CARS[id].name } }); }

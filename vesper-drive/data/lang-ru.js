@@ -93,6 +93,8 @@ const TEXT_RU = {
   "Go in": "Войти",
   "This door opens later": "Эта дверь откроется позже",
   "The city wakes up …": "Город просыпается …",
+  "The city could not be loaded. Reload the page.": "Город не загрузился. Перезагрузи страницу.",
+  "This browser cannot draw the city: WebGL is switched off.": "Этот браузер не может нарисовать город: WebGL выключен.",
   "Drive to the garage by the river": "Езжай в гараж у реки", // context: the first goal
   "Turn the phone sideways": "Поверни телефон боком",
   // the frame
@@ -363,5 +365,16 @@ const TEXT_RU = {
   "Two buttons on the right change the gears": "Передачи меняют две кнопки справа",
   "Hints": "Подсказки",
   "Each hint comes once, when it can help": "Каждая подсказка приходит один раз, когда она нужна",
-  "The small map opens the big one": "Маленькая карта открывает большую"
+  "The small map opens the big one": "Маленькая карта открывает большую",
+  // rivals in the street, power cuts, heats
+  "no light, more money": "без света, денег больше",
+  "Race {name}?": "Гонка: {name}?",
+  "Power cut at {time}: {district}": "В {time} отключат свет: {district}",
+  "No light until {time}: {district}": "Света нет до {time}: {district}",
+  "The light is back: {district}": "Свет снова есть: {district}",
+  "Heat {n} is yours": "Заезд {n} за тобой",
+  "Heat {n} is lost": "Заезд {n} проигран",
+  "{name} takes the race. Stay close!": "{name}: вызов принят. Держись рядом!",
+  "{name} is gone": "{name}: слишком далеко, гонки не будет",
+  "Lamps: call a rival beside you": "Фары: вызвать соперника рядом"
 };

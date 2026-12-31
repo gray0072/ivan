@@ -6,7 +6,7 @@
 
 const Flow = (() => {
   const DT = typeof PHYS !== 'undefined' && PHYS.dt ? PHYS.dt : STEP_FALLBACK;
-  let state = 'title', world = null, city = null, acc = 0, cam = 0, savedAt = 0, back = 'title', ending = 0, trail = [];
+  let state = 'title', world = null, city = null, acc = 0, cam = 0, savedAt = 0, back = 'title', ending = 0, trail = [], loading = false;
   const idle = { steer: 0, gas: 0, brake: 1, hand: true, nitro: false, shift: 0, manual: false, horn: false, pressed: {} };
 
   const has = { world: () => typeof World !== 'undefined' && typeof City !== 'undefined', scene: () => typeof Scene !== 'undefined' };
@@ -25,10 +25,22 @@ const Flow = (() => {
   }
 
   // ---------- the ways ----------
-  function theCity() {
-    if (city) return city;
-    return (city = typeof CITY !== 'undefined' && City.compile ? City.compile(CITY) : City.compile());
+  // the city is built behind the title (core/city-load.js), its houses after it (render/city-view.js, in slices)
+  const view3d = () => has.scene() && Scene.renderer && typeof CityView !== 'undefined' && typeof CityView.build === 'function';
+  const where = () => { const d = Save.data, c = world && world.player.car, home = city.places.find((p) => p.id === city.garage); return c || d.pos || home; };
+  function prepare() {
+    return CityLoad.start().then((c) => { city = c; if (view3d()) { try { CityView.build(city, where()); } catch (e) { console.error('the houses: ' + e.message); } } return c; });
   }
+  // the houses round the place where the car stands
+  const houses = () => (view3d() ? Promise.resolve(CityView.build(city, where())).catch((e) => console.error('the houses: ' + e.message)) : Promise.resolve());
+  // 0…1, how much of the city is there: only what has really been done
+  function share() {
+    if (!view3d()) return CityLoad.share;
+    const s = CityView.stats || {}, v = CityView.ready ? 1 : typeof CityView.share === 'number' ? CityView.share : s.marks ? 0.6 : s.far ? 0.5 : s.sorted ? 0.35 : s.paint ? 0.3 : 0;
+    return CityLoad.share * 0.4 + v * 0.6;
+  }
+  function curtain(on) { loading = on; document.getElementById('curtain').hidden = !on; if (on) progress(); }
+  function progress() { const n = Math.round(share() * 100); document.getElementById('curtainBar').style.setProperty('--p', n + '%'); document.getElementById('curtainN').textContent = n + ' %'; }
   // from the title: fresh = a new game, which begins with the choice of a car
   function play(fresh) {
     if (!has.world()) { UI.toast('World is missing: open tools/stub.html', 'warn'); return; }
@@ -36,28 +48,29 @@ const Flow = (() => {
     load();
   }
   // the car is chosen: only now the old game goes
-  function begin(carId) {
+  function begin(carId, colour) {
     const seed = (Date.now() ^ (performance.now() * 1000)) >>> 0;
     Save.reset(); world = null;
-    Career.start(Save.data, carId, seed); Story.ready(Save.data); Story.on(Save.data, 'start'); Story.on(Save.data, 'drive');
+    Career.start(Save.data, carId, seed); if (colour) Career.car(Save.data).look.paint.a = colour; Story.ready(Save.data); Story.on(Save.data, 'start'); Story.on(Save.data, 'drive');
     load();
   }
   function load() {
-    // the city takes a moment: the curtain is painted first
-    document.getElementById('curtain').hidden = false;
-    setTimeout(() => {
-      try {
-        if (!world) {
-          const d = Save.data;
-          Career.ready(d, 1); Story.ready(d);
-          world = World.create({ city: theCity(), save: d, seed: d.board.seed || 1 });       // the same weather after every load
-          Guide.reset();
-          if (has.scene() && typeof CityView !== 'undefined' && CityView.build && !CityView.ready) CityView.build(world.city);
-        }
-        drive();
-      } finally { document.getElementById('curtain').hidden = true; }
-    }, 40);
+    if (loading) return;
+    curtain(true);
+    // the curtain is painted first; then the city, the world, the houses, and only then the wheel
+    setTimeout(() => prepare().then(() => {
+      if (!world) {
+        const d = Save.data;
+        Career.ready(d, 1); Story.ready(d);
+        counted = d.day;
+        world = World.create({ city, save: d, seed: d.board.seed || 1 });       // the same weather after every load
+        Guide.reset(); eye();
+      }
+      return houses();
+    }).then(() => { curtain(false); drive(); }, (e) => { curtain(false); console.error(e); UI.toast(tr('The city could not be loaded. Reload the page.'), 'warn'); toTitle(); }), 40);
   }
+  // after a jump to another place the camera does not fly there
+  function eye() { if (typeof Camera !== 'undefined') Camera.reset(); }
   // the wheel is the player's again; a scene of the story that waits comes first, over the still city
   function drive() {
     UI.close(); trail = [];
@@ -87,6 +100,7 @@ const Flow = (() => {
   function act() {
     const p = HUD.place;
     if (state !== 'drive' || !p || world.race) return;
+    if (p.type === 'rival') { const h = Cruise.hail(world); if (!h.ok) HUD.atPlace(null); return; }
     if (p.type === 'fuel') { world.player.car.nitro = 1; Audio.play('buy'); HUD.message(tr('The nitro is full'), 'good'); return; }
     if (p.type === 'find') { if (Trips.find(p.id)) { HUD.atPlace(null); Guide.goal(); } return; }
     if (p.type === 'race') { Save.data.seen['gate-' + p.id.slice(5)] = true; open('card', { district: p.id.slice(5) }); return; }
@@ -108,24 +122,26 @@ const Flow = (() => {
     }
     if (state === 'map') UI.open('map', { aim: g }); else open('map', { aim: g });
   }
-  function race(t) { Story.on(Save.data, t.type === 'leader' ? 'leader' : t.type === 'lap' ? 'lap' : 'raceStart', { id: t.leader }); const run = () => { Trips.start(t); drive(); }; if (!Story.next(Save.data, false)) { run(); return; } UI.close(); enter('talk'); Guide.scenes(run); }
+  // the first time the camera shows the grid (ui/intro.js)
+  function race(t) { Story.on(Save.data, t.type === 'leader' ? 'leader' : t.type === 'lap' ? 'lap' : 'raceStart', { id: t.leader }); const run = () => { Trips.start(t); eye(); drive(); Intro.start(world, t, CAMERAS[cam]); }; if (!Story.next(Save.data, false)) { run(); return; } UI.close(); enter('talk'); Guide.scenes(run); }
   // the garage lets the hours pass
   function wait(hour) { World.skip(world, hour); clock(); Save.write(); }
-  // the clock of the world into the save; a new day moves the Board and brings new jobs
+  // the clock of the world into the save (Career.now writes the hour and the day there too, so the day that was counted is kept here); a new day moves the Board and brings new jobs
+  let counted = 0;
   function clock() {
     const d = Save.data, c = world.clock;
-    d.hour = c.hour;
-    if (c.day !== d.day) { d.day = c.day; Career.day(d); Story.on(d, 'day'); }
+    d.hour = c.hour; d.day = c.day;
+    if (c.day !== counted) { counted = c.day; Career.day(d); Story.on(d, 'day'); }
   }
   function camera() { cam = (cam + 1) % CAMERAS.length; Audio.play('tick'); }
   function rewind() {
-    if (World.rewind(world, REWIND_S)) { acc = 0; HUD.message(tr('Rewind'), '', 1); return; }
+    if (World.rewind(world, REWIND_S)) { acc = 0; eye(); HUD.message(tr('Rewind'), '', 1); return; }
     const r = world.race;
     HUD.message(world.difficulty === 'hard' ? tr('No rewind on Hard') : r && r.state !== 'run' ? tr('Rewind works after the start') : r && !r.rewinds ? tr('No rewinds left in this race') : tr('Nothing to rewind yet'), 'bad', 1.6);
   }
   const canRestart = () => !!(world && world.race && Trips.now);
-  function restartRace() { ending = 0; Trips.again(); drive(); }
-  function leaveRace() { ending = 0; Trips.end(); mood(); drive(); }
+  function restartRace() { ending = 0; Intro.stop(); Trips.again(); eye(); drive(); }
+  function leaveRace() { ending = 0; Intro.stop(); Trips.end(); eye(); mood(); drive(); }
   function leaveJob() { Trips.drop(); drive(); }
 
   // the place of the car and the hour go into the save at every stop, and once a minute
@@ -143,12 +159,16 @@ const Flow = (() => {
     if (state !== 'drive') return;
     const input = Input.read(dt), p = input.pressed;
     if (p.pause) { pause(); return; }
+    if (Intro.step(dt, input)) { Sounds.frame(world, input, dt); HUD.frame(world, dt); return; }
     if (p.camera) camera();
     if (p.rewind) rewind();
     if (p.map) { map(); if (state !== 'drive') return; }
     if (p.act) { act(); if (state !== 'drive') return; }
     acc = Math.min(acc + dt, FRAME_MAX);
+    const t0 = performance.now();
     while (acc >= DT) { acc -= DT; World.step(world, input, DT); input.shift = 0; }
+    spent('step', t0);
+    const h = world.race && world.race.heat ? world.race.heat.n : 0; if (h !== heat) { if (h > 1) eye(); heat = h; }      // the next heat of a drag begins at the line again
     Trips.step(dt); Guide.frame(dt);
     if (state !== 'drive') return;
     Sounds.frame(world, input, dt);
@@ -156,10 +176,19 @@ const Flow = (() => {
     if (ending > 0 && (ending -= dt) <= 0) { const t = Trips.now; if (t && t.out) open('result', t); return; }
     if ((savedAt += dt) > 60) keep();
   }
+  let heat = 0;
+  // ms a frame, smoothed and the worst since Flow.costs(true): the step of the world and the picture apart
+  const cost = { step: 0, draw: 0, stepMax: 0, drawMax: 0, frames: 0 };
+  function spent(k, t0) { const ms = performance.now() - t0; cost[k] += (ms - cost[k]) * 0.05; if (ms > cost[k + 'Max']) cost[k + 'Max'] = ms; if (k === 'draw') cost.frames++; }
+  const view = { mode: 'near', cam: 'near', state: '', free: false, ground: (x, z, y) => City.ground(city, x, z, y).y };
   function draw(dt) {
-    if (!world || !has.scene() || state === 'title' || state === 'start' || (state === 'garage' && typeof Studio !== 'undefined')) return;
+    if (loading) progress();
+    if (loading || !world || !has.scene() || state === 'title' || state === 'start' || (state === 'garage' && Stage.room())) return;
     const over = state !== 'drive';
-    Scene.frame(world, { cam: CAMERAS[cam], state }, over ? 0 : dt, over ? 1 : acc / DT);
+    view.mode = view.cam = CAMERAS[cam]; view.state = state; view.free = Intro.look();
+    const t0 = performance.now();
+    Scene.frame(world, view, over ? 0 : dt, over ? 1 : acc / DT);
+    spent('draw', t0);
   }
 
   // ---------- keys and cheats ----------
@@ -181,15 +210,17 @@ const Flow = (() => {
   }
 
   return {
-    play, begin, drive, pause, resume, toTitle, settings, settingsDone, open, back: goBack, go, map, act, race, wait, clock, leaveJob, camera, rewind, canRestart, restartRace, leaveRace, step, draw, key, cheat, mood, keep,
+    prepare, eye, play, begin, drive, pause, resume, toTitle, settings, settingsDone, open, back: goBack, go, map, act, race, wait, clock, leaveJob, camera, rewind, canRestart, restartRace, leaveRace, step, draw, key, cheat, mood, keep,
     player: () => (world ? world.player.car : null),
-    qualityChanged() { if (has.scene() && Scene.setQuality) Scene.setQuality(Save.data.quality); },
+    // another quality needs other houses: they are built while the settings are still open
+    qualityChanged() { if (has.scene() && Scene.setQuality) { Scene.setQuality(Save.data.quality); if (world) houses(); } },
+    costs(fresh) { const c = { ...cost }; if (fresh) { cost.stepMax = cost.drawMax = cost.frames = 0; } return c; },
     difficultyChanged() { if (!world) return; const d = Save.data.difficulty; if (typeof World.setDifficulty === 'function') World.setDifficulty(world, d); else { world.difficulty = d; world.player.car.help = RACE.level[d].help; } },
     // the race is over: it is counted at once, the result comes when the car has rolled out
     ended(result) { const t = Trips.finish(result); if (!t) return; HUD.big(result.out ? tr('Out of time') : t.type === 'duel' || t.type === 'leader' || result.kind === 'chase' ? (result.won ? tr('Won!') : tr('Beaten')) : Words.place(result.place), result.won ? 'go' : '', RESULT_WAIT); ending = RESULT_WAIT; },
-    get state() { return state; }, get world() { return world; }, get cam() { return CAMERAS[cam]; },
+    get state() { return state; }, get world() { return world; }, get cam() { return CAMERAS[cam]; }, get loading() { return loading; },
     // only here the page may reload for an update
-    idle: () => state === 'title' && !UI.hasDialog
+    idle: () => state === 'title' && !UI.hasDialog && !loading
   };
 })();
 
@@ -201,7 +232,7 @@ const Flow = (() => {
     raf = requestAnimationFrame(loop);
     const dt = Math.min(FRAME_MAX, Math.max(0, (now - last) / 1000));
     last = now;
-    Flow.step(dt); Flow.draw(dt); UI.frame(dt);
+    Flow.step(dt); Flow.draw(dt); if (!Flow.loading) UI.frame(dt);
   }
   function wake() { cancelAnimationFrame(raf); if (document.hidden) return; last = performance.now(); raf = requestAnimationFrame(loop); }
   function resize() { if (typeof Scene !== 'undefined') Scene.resize(innerWidth, innerHeight); }
@@ -215,15 +246,23 @@ const Flow = (() => {
 
   I18N.load();
   Touch.labels();
-  if (typeof Scene !== 'undefined') { Scene.init(canvas, Save.data.quality); resize(); }
+  // without WebGL there is no picture of the city: say so instead of an empty page
+  let blind = false;
+  if (typeof Scene !== 'undefined') { try { Scene.init(canvas, Save.data.quality); resize(); } catch (e) { blind = true; console.error(e); } }
   I18N.onChange(() => { UI.refresh(true); Touch.labels(); HUD.refresh(); });
   Input.onDevice(() => { HUD.refresh(); if (UI.name === 'pause') UI.refresh(true); });
   Events.on('hour', () => { if (Flow.world && Flow.state === 'drive') Flow.clock(); Flow.mood(); });
   Events.on('go', () => Flow.mood());
+  // the camera feels what the car feels
+  const mine = (e) => e.car && e.car === Flow.player() && typeof Camera !== 'undefined';
+  Events.on('hit', (e) => { if (mine(e)) Camera.hit(Math.min(1, (e.force || 0) / 14)); });
+  Events.on('land', (e) => { if (mine(e)) Camera.hit(Math.min(0.7, (e.force || 0) / 14)); });
+  Events.on('putBack', (e) => { if (mine(e)) Camera.reset(); });
   Events.on('raceEnd', (e) => { Flow.ended(e.result); Flow.mood(); });
 
   addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && !e.altKey) return;
+    if (Flow.loading) { e.preventDefault(); return; }
     if (Flow.key(e) || (!e.altKey && UI.onKey(e))) e.preventDefault();
   });
   let resizeT = 0;
@@ -240,5 +279,8 @@ const Flow = (() => {
   UI.open('title');
   Flow.mood();
   wake();
+  if (blind) UI.toast(tr('This browser cannot draw the city: WebGL is switched off.'), 'warn');
+  // the title is painted, then the work behind it begins
+  requestAnimationFrame(() => setTimeout(() => Flow.prepare().catch((e) => console.error(e)), 0));
   AppUpdate.watch(() => Flow.idle());
 })();
