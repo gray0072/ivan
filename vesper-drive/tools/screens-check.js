@@ -27,7 +27,8 @@ for (const lang of ['ru', 'sv']) {
 // the lines ui/trips.js asks for
 const city = G.City.compile(G.CITY), src = fs.readFileSync(path.join(ROOT, 'ui/trips.js'), 'utf8'), lead = vm.runInNewContext('(' + /LEADER_RACE = (\{[^}]+\})/.exec(src)[1] + ')'), at = (id) => { const p = city.places.find((x) => x.id === id); return [p.x, p.z]; };
 for (const id of [...G.LEADER_IDS, G.CHAMPION.id]) { const r = G.RACES.find((x) => x.leader === id) || G.RACES.find((x) => x.id === lead[id]); is(!!r && G.Race.build(city, r).length > 600, 'the race against ' + id); }
-const gates = JSON.parse(/gates: (\['race-coast[^\]]+\])/.exec(src)[1].replace(/'/g, '"')).map(at), L = G.Race.build(city, { id: 'last-lap', gates, laps: 0 }), seen = new Set(L.pts.map((p) => G.City.districtAt(city, p.x, p.z)));
+const gates = JSON.parse(/gates: (\['race-coast[^\]]+\])/.exec(src)[1].replace(/'/g, '"')).map((id) => (city.places.some((p) => p.id === id) ? at(id) : id)), L = G.Race.build(city, { id: 'last-lap', gates, laps: 0 }), seen = new Set(L.pts.map((p) => G.City.districtAt(city, p.x, p.z)));
+{ let sharp = 0; for (let i = 8; i < L.pts.length - 8; i++) { const a = L.pts[i - 2], b = L.pts[i], c = L.pts[i + 2]; sharp = Math.max(sharp, Math.abs(G.Utils.angle(Math.atan2(c.x - b.x, c.z - b.z) - Math.atan2(b.x - a.x, b.z - a.z)))); } is(sharp < 2, 'nowhere on the Last Lap must a car turn round: the sharpest bend is ' + Math.round(sharp * 57.3) + ' degrees'); }
 is(seen.size === 6, 'the Last Lap passes all six districts: ' + [...seen]);
 is(L.pts.some((p) => Math.hypot(p.x - at('low-west')[0], p.z - at('low-west')[1]) < 60), 'the Last Lap passes the harbour gate');
 console.log('the Last Lap: ' + (L.length / 1000).toFixed(1) + ' km, ' + [...seen].join(' > '));

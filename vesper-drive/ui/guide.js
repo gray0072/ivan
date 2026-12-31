@@ -6,7 +6,7 @@
 
 const Guide = (() => {
   const save = () => Save.data;
-  let t = 0, tick = 0, still = 0, goal = null, spot = null, aim = null, way = 0, hits = 0, slow = 0, told = null;
+  let stuckSaid = false, t = 0, tick = 0, still = 0, goal = null, spot = null, aim = null, way = 0, hits = 0, slow = 0, told = null;
 
   // ---------- scenes ----------
   const speech = (sc) => sc.lines.map((l) => ({ who: l.who, name: l.name, role: l.role, text: l.key, params: words(l.params), title: sc.title }));
@@ -15,19 +15,34 @@ const Guide = (() => {
   function scenes(then) {
     const sc = Story.next(save(), false);
     if (!sc) return false;
-    Dialog.talk(speech(sc), () => { Story.done(save(), sc.id); Save.write(); if (!scenes(then)) then(); });
+    const on = () => { Story.done(save(), sc.id); Save.write(); if (!scenes(then)) then(); };
+    // the ending is a film on Heron Quay, then the figures of this career; where nothing can be drawn it is told like the others
+    if (sc.id === 'ending') Film.ending(speech(sc), on); else Dialog.talk(speech(sc), on);
     return true;
   }
+  // a strip counts as told when its last line is on the screen: a pause or a race that cuts it off brings it again from its first line
+  let telling = null;
   function strips() {
     const sc = Story.next(save(), true);
-    if (!sc) return;
-    for (const l of speech(sc)) Dialog.radio(l.who, l.text, l.params, l);
-    Story.done(save(), sc.id);
+    if (!sc || (telling === sc.id && Dialog.radioOn)) return;
+    const L = speech(sc); telling = sc.id;
+    L.forEach((l, i) => Dialog.radio(l.who, l.text, l.params, i < L.length - 1 ? l : Object.assign(l, { shown() { Story.done(save(), sc.id); telling = null; } })));
+  }
+  // a leader has something to say when the player passes and when he passes the player, each once in a race
+  let sides = null;
+  function passing(r) {
+    if (!sides || sides.race !== r) { sides = { race: r, is: {}, said: {} }; for (const c of r.cars) if (c !== r.me && c.id) sides.is[c.id] = c.dist > r.me.dist; return; }
+    if (r.t < 6 || Dialog.radioOn) return;
+    for (const c of r.cars) {
+      const P = c !== r.me && PASSING[c.id], d = c.dist - r.me.dist; if (!P || c.done || Math.abs(d) < 5 || sides.is[c.id] === d > 0) continue;
+      sides.is[c.id] = d > 0; const k = c.id + (d > 0); if (sides.said[k]) continue; sides.said[k] = true;
+      Dialog.radio(c.id, P[d > 0 ? 1 : 0], {}, { name: RIVAL_BY_ID[c.id].name }); return;
+    }
   }
   function hint(name) {
     if (!save().hints || Dialog.radioOn) return;
     const h = Story.hint(save(), name, { input: Input.device, t });
-    if (h) Dialog.radio('hint', h.key, words(h.params), { hint: true });
+    if (h) { if (Flow.world && Flow.world.race) first++; Dialog.radio('hint', h.key, words(h.params), { hint: true }); }
   }
 
   // ---------- the goal and the way ----------
@@ -41,7 +56,7 @@ const Guide = (() => {
       case 'leader': return Trips.gateOf(Trips.leaderDistrict(go.id));
       case 'job': { const j = Trips.jobsNow().find((x) => x.i === go.id) || Trips.jobsNow()[0]; return j ? Trips.jobFrom(j) : null; }
       case 'map': { const m = Trips.marks().find((x) => x.id === go.id); return m || (go.id && Trips.gateOf(go.id)) || null; }
-      case 'lap': return P.find((p) => p.id === w.city.garage);
+      case 'lap': return Trips.gateOf('coast');
       default: return null;
     }
   }
@@ -104,13 +119,18 @@ const Guide = (() => {
     for (let n = 0; n < 80 && i + 1 < P.length; n++, i++) { const l = Math.hypot(P[i + 1].x - P[i].x, P[i + 1].z - P[i].z), q = Math.atan2(P[i + 1].x - P[i].x, P[i + 1].z - P[i].z); if (s >= a && h !== null) k += Math.abs(Utils.angle(q - h)); h = q; s += l; if (s > b) break; }
     return k;
   }
+  // no word about the nitro where the player is about to stop: at a gate, a shop or the end of the way
+  const roomy = (w, c) => !w.at && !w.city.places.some((p) => Math.abs(p.x - c.x) < 220 && Math.abs(p.z - c.z) < 220 && Math.hypot(p.x - c.x, p.z - c.z) < 220);
+  // the first race has enough to look at: three hints at most
+  let first = 0;
   function hints(w, c) {
     const r = w.race, v = Math.abs(c.speed), run = r && r.state === 'run', surface = c.surface;
+    if (r && !begun() && first >= 3) return;
     if (r && r.state === 'grid') { for (const k of ['drag', 'drift', 'trial', 'chase', 'duel']) if (r.kind === k) hint(k); }
     if (r && !run) return;
     if (v > 16 && bendAhead(w, 40, 95) > 1) hint(surface === 'cobble' ? 'cobble' : 'corner');
     if (v > 14 && run && bendAhead(w, 10, 50) > 1.1) hint('slide');
-    if (v > 18 && c.nitro > 0.95 && bendAhead(w, 0, 160) < 0.12 && (r || w.route)) hint('nitro');
+    if (v > 18 && c.nitro > 0.95 && bendAhead(w, 0, 160) < 0.12 && (r ? r.goal - r.me.dist > 260 : w.route && roomy(w, c))) hint('nitro');
     if (c.nitro < 0.05) hint('nitroEmpty');
     if (w.env.wet > 0.6 && v > 10) hint('wet');
     if (['gravel', 'dirt', 'sand'].includes(surface) && v > 6) hint('gravel');
@@ -128,8 +148,21 @@ const Guide = (() => {
     const near = Story.near(save(), c.x, c.z); if (near && Career.canFind(save(), near.id, { tide: w.tide.open, dark: w.dark }).ok) hint('find');
     for (const p of w.city.ramps) if (v > 12 && Math.abs(p.x - c.x) < 75 && Math.abs(p.z - c.z) < 75 && ((p.x - c.x) * Math.sin(c.a) + (p.z - c.z) * Math.cos(c.a)) > 30) { hint('jump'); break; }
   }
+  // whoever drives round a hidden thing for long gets help from the radio: first its riddle, later how far it is and on which side
+  const seek = { id: null, t: 0, n: 0 };
+  function nearFind(w, c) {
+    const n = Story.near(save(), c.x, c.z, FIND_HELP.reach); if (!n || Trips.job) { if (!n) seek.t = Math.max(0, seek.t - 0.05); return; }
+    if (n.id !== seek.id) { seek.id = n.id; seek.t = seek.n = 0; }
+    if (!Career.canFind(save(), n.id, { tide: w.tide.open, dark: w.dark }).ok) return;
+    seek.t += 0.25; if (seek.t < FIND_HELP.after[Math.min(seek.n, 1)] || Dialog.radioOn) return; seek.t = 0; seek.n++;
+    const h = HIDES[n.id];
+    if (seek.n === 1) { Dialog.radio('mira', h.riddle, {}, {}); return; }
+    const a = -Utils.angle(Math.atan2(h.x - c.x, h.z - c.z) - c.a), side = Math.abs(a) < 0.6 ? 'I think it is right in front of you, about {n} m.' : Math.abs(a) > 2.5 ? 'You have passed it. It is behind you, about {n} m.' : a > 0 ? 'Look to the right, about {n} m away.' : 'Look to the left, about {n} m away.';
+    Dialog.radio('mira', side, { n: Math.max(5, Math.round(n.dist / 5) * 5) }, {});
+  }
   function frame(dt) {
     const w = Flow.world, c = w.player.car; t += dt;
+    if (w.stuck > WORLD.reset.tell && !stuckSaid) { stuckSaid = true; HUD.message(tr('Stuck? The car is put back on the road') + (Input.device === 'keys' ? ' · R' : ''), '', 2); } else if (!w.stuck) stuckSaid = false;
     still = Math.abs(c.speed) < 2 ? still + dt : 0;
     if ((tick -= dt) > 0) return;
     tick = 0.25;
@@ -140,6 +173,7 @@ const Guide = (() => {
     const h = Trips.here() || atGoal(w, c), p = HUD.place;
     if (h && (!p || p.type !== h.type || p.id !== h.id) && !w.at) HUD.atPlace(h); else if (!h && p && (!w.at || p.type === 'job' || p.type === 'find' || p.type === 'rival')) HUD.atPlace(w.at ? { id: w.at.id, type: w.at.type } : null);
     if (!w.race && !Trips.job && still > 0.5 && Story.next(save(), false)) { Flow.drive(); return; }      // stops the world and shows it
+    if (w.race && !quiet) passing(w.race); if (!w.race && begun()) nearFind(w, c);
     if (!quiet) { hint('start'); strips(); hints(w, c); }           // how to drive comes before everything else
     if (!w.race && begun()) {
       const r = Story.radio(save(), Career.now(w));
@@ -151,5 +185,5 @@ const Guide = (() => {
   Events.on('hit', (e) => { if (e.car === Flow.player() && e.force > 4) hits++; });
   Events.on('go', () => { hits = 0; });
   Events.on('district', (e) => { if (Flow.state === 'drive') Story.on(save(), Flow.world.race && Trips.now && Trips.now.type === 'lap' ? 'lapDistrict' : 'district', { id: e.id }); });
-  return { scenes, hint, frame, goal: setGoal, go, next, spotOf, words, ahead, arrive, reset() { t += 99; /* a new game does not wait for the gap after the hint of the last one */ goal = null; aim = null; told = null; there = null; }, get aim() { return aim; }, get now() { return goal; } };
+  return { scenes, hint, frame, goal: setGoal, go, next, spotOf, words, ahead, arrive, reset() { first = 0; telling = null; t += 99; /* a new game does not wait for the gap after the hint of the last one */ goal = null; aim = null; told = null; there = null; }, get aim() { return aim; }, get now() { return goal; } };
 })();

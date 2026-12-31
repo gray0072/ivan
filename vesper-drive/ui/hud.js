@@ -196,7 +196,7 @@ const HUD = (() => {
     if (msgT > 0 && (msgT -= dt) <= 0) show('hudMsg', false);
     if (bigT > 0 && (bigT -= dt) <= 0) { $('hudBig').hidden = true; if (later) { message(...later); later = null; } }
     if (nameT > 0 && (nameT -= dt) <= 0) show('hudDistrict', false);
-    Dialog.frame(dt, !!world.race && (world.race.state === 'grid' || world.race.state === 'count'));
+    Dialog.frame(dt, bigT > 0 || (!!world.race && (world.race.state === 'grid' || world.race.state === 'count')));      // nobody talks over the count and "Go!"
     Touch.frame(car);
   }
   function start() {

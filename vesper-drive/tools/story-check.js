@@ -4,6 +4,7 @@
 // Checks that every scene is reached and none comes twice, that each fits its moment, the length of the opening, the radio, the hints, all
 // texts in three languages, and that a car can get to every hidden thing. Exits 1 on a miss.
 //   bash vesper-drive/tools/cpu4.sh node vesper-drive/tools/story-check.js            all (about 30 s)
+//   … --saves <file> [child 2]   the saves of one career for tools/end-check.js: before each leader, before the Last Lap, after the end
 //   … --log average 3 [--unlucky] [--collector]   the story of one player as it is told · --radio   what Dusk FM says in it · --seeds 4   careers of each kind (default 6)
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), args = process.argv.slice(2), has = (a) => args.includes(a), SEEDS = has('--seeds') ? +args[args.indexOf('--seeds') + 1] : 6;
@@ -19,10 +20,11 @@ function bot() {
   src = src.slice(0, cut);
   swap("'data/career.js', ", "'data/career.js', 'data/story.js', 'data/hints.js', 'data/finds.js', 'data/texts-story.js', ");
   swap("['build', 'board', 'career', 'world', 'cruise'].map", "['build', 'board', 'career', 'world', 'cruise', 'story'].map");
-  swap('return { Cruise, World, WORLD, ', 'return { Cruise, World, WORLD, Story, STORY, STORY_IDS, STORY_RULES, STORY_TITLES, CAST, RADIO, HINTS, HIDES, STORY_TEXT, RIVAL_BY_ID, YOU, ');
+  swap('const fresh = what => {', 'const fresh = play.fresh = what => {');
+  swap('return { Cruise, World, WORLD, ', 'return { Cruise, World, WORLD, Story, STORY, STORY_IDS, STORY_RULES, STORY_TITLES, CAST, RADIO, PASSING, FATES, HINTS, HIDES, STORY_TEXT, RIVAL_BY_ID, YOU, ');
   return new Function('require', '__dirname', 'process', src + '\nreturn { G, play, PLAYERS };')(require, __dirname, { argv: [] });
 }
-const { G, play, PLAYERS } = bot(), { Story, STORY, STORY_IDS, STORY_RULES, RADIO, HINTS, HIDES, STORY_TEXT, Career, Board, CAREER } = G;
+const { G, play, PLAYERS } = bot(), { Story, STORY, STORY_IDS, STORY_RULES, RADIO, PASSING, FATES, HINTS, HIDES, STORY_TEXT, Career, Board, CAREER } = G;
 
 // ----- the career tells the story: the same calls as the table in spec/contracts.md -----
 const seenBy = {}, bad = [], log = has('--log'), airtime = has('--radio');
@@ -31,7 +33,7 @@ const told = (save, live) => {
   for (let s; (s = Story.next(save, live));) {
     const id = s.id, L = STORY[id];
     if (run.told.has(id)) bad.push(id + ' twice');
-    run.told.add(id); seenBy[id] = (seenBy[id] || 0) + 1;
+    run.told.add(id); seenBy[id] = (seenBy[id] || 0) + 1; if (run.playing && play.fresh) play.fresh('scene');
     // is it true at the moment it is shown?
     const c = save.story, not = (why) => bad.push(id + ': ' + why);
     if (id.startsWith('before-') && (c.leaders.includes(L.id) || (L.id === G.CHAMPION.id && save.board.crown))) not('already beaten');
@@ -54,7 +56,8 @@ wrap('finish', (save, r, [race], was) => {
   say(save, 'at', { type: 'race' }); say(save, 'raceEnd', { won: r.won }); board(save, was);
   if (r.named) say(save, 'street', { words: { street: 'x' } });
 });
-wrap('leaderDriver', (save, r, [id, more]) => { if (more === undefined) say(save, 'leader', { id }); });
+const keep = (name, save) => { if (run.saves && !run.saves[name]) run.saves[name] = JSON.parse(JSON.stringify(Object.assign({ v: 1 }, save))); };
+wrap('leaderDriver', (save, r, [id, more]) => { if (more === undefined) say(save, 'leader', { id }); }, (save, [id, more]) => { if (more === undefined) keep(id, save); });
 wrap('leaderDone', (save, r, [id, won], was) => { if (!r.ok) return; say(save, 'leaderEnd', { id, won: !!won }); if (r.opened) say(save, 'opened', { id: r.opened }); board(save, was); },
   (save, a) => { if (run.unlucky && !save.career.tries[a[0]]) a[1] = false; });       // this player loses the first try against everybody
 wrap('fit', (save, r) => { if (r.ok) { say(save, 'fit'); say(save, 'garage'); } });
@@ -64,18 +67,24 @@ wrap('find', (save, r, [id]) => { if (r.ok) say(save, 'found', { id, built: r.ca
 // the bot of career-check seldom comes at dawn or dusk; a collector takes everything as soon as it is open, the others take the rest after the end
 const collect = (save) => { const hour = save.hour, H = { dawn: 6, dusk: 19, night: 23 }; for (const f of Career.findsOpen(save)) { save.hour = H[f.when] || 12; Career.find(save, f.id, { tide: true, dark: f.district }); } save.hour = hour; };
 wrap('day', (save) => { if (save.story.seen) { say(save, 'garage'); say(save, 'day'); if (run.collector) collect(save); } });      // the bot lets the time pass in the garage
-wrap('lapGrid', (save) => { say(save, 'lap'); for (const id of G.DISTRICT_IDS) say(save, 'lapDistrict', { id }); });
+wrap('lapGrid', (save) => { say(save, 'lap'); for (const id of G.DISTRICT_IDS) say(save, 'lapDistrict', { id }); }, (save) => keep('lap', save));
 wrap('lapDone', (save, r) => { if (r.ok) say(save, 'lapEnd', { won: r.won }); }, (save, a) => { if (run.unlucky && !save.career.tries.lap) a[0] = 2; });
 
 // afterwards: a second car bought and sold, one more day
-const career = (P, seed, unlucky, collector) => {
-  run = { told: new Set(), unlucky, collector };
-  const r = play(P, seed), s = r.save, was = run;
+const career = (P, seed, unlucky, collector, saves) => {
+  run = { told: new Set(), unlucky, collector, saves };
+  run.playing = true; play.fresh = null; const r = play(P, seed), s = r.save, was = run; run.playing = false;
   if (r.stuck) bad.push('career stuck: ' + r.stuck);
+  keep('end', s); if (saves) { run = null; return { save: s }; }
   collect(s); s.credits += 1e6; const other = G.CAR_IDS.find((c) => Career.canBuyCar(s, c).ok); Career.buyCar(s, other); Career.sellCar(s, s.now); s.day++; Career.day(s);
-  run = null; return { save: s, told: was.told };
+  run = null; return { save: s, told: was.told, gap1: r.gap1 };
 };
 if (log) { const i = args.indexOf('--log'); career(PLAYERS[args[i + 1]] || PLAYERS.average, +args[i + 2] || 1, has('--unlucky'), has('--collector')); process.exit(0); }
+
+if (has('--saves')) {
+  const i = args.indexOf('--saves'), saves = {}; career(PLAYERS[args[i + 2]] || PLAYERS.child, +args[i + 3] || 2, false, false, saves);
+  fs.writeFileSync(args[i + 1], JSON.stringify(saves)); console.log('saves: ' + Object.keys(saves).join(' ')); process.exit(bad.length ? 1 : 0);
+}
 
 const all = [];
 if (!airtime) {
@@ -83,6 +92,8 @@ if (!airtime) {
   // an own route won three times: the bot never draws one
   run = { told: all[0].told }; const s = all[0].save; s.routes = [{ name: 'x', gates: [], wins: CAREER.route.wins - 1, district: 'old' }];
   Career.finish(s, Career.route(s, 0), { place: 1, of: 6, order: ['you'] }); run = null;
+  const waits = all.map((r) => r.gap1).filter((g) => g !== undefined).sort((a, b) => a - b), long = waits.reduce((a, g) => a + g, 0) / waits.length;
+  test('in the first hour something new at least every 5 min, scenes counted', long <= 5.2 && waits[waits.length >> 1] <= 5.2, `longest wait of a career: mean ${long.toFixed(1)} min, half of them under ${waits[waits.length >> 1].toFixed(1)}, the worst ${waits[waits.length - 1].toFixed(1)}`);
   const never = STORY_IDS.filter((id) => !seenBy[id]);
   test('every scene is reached', !never.length, few(never) + (never.length > 4 ? ' … ' + never.slice(4).join(' ') : '') || `${STORY_IDS.length} scenes in ${all.length} careers, ${Math.round(all.reduce((a, r) => a + r.told.size, 0) / all.length)} in one`);
   test('none twice, each true at its moment', !bad.length, few([...new Set(bad)]));
@@ -140,8 +151,8 @@ if (airtime) process.exit(0);
 {
   const keys = new Map(), add = (k, max = 140) => keys.set(k, max), shape = [];
   for (const id of STORY_IDS) {
-    const s = STORY[id], lap = s.title === 'lap';
-    if (s.lines.length < (lap ? 1 : 2) || s.lines.length > 6) shape.push(`${id} ${s.lines.length} lines`);
+    const s = STORY[id], strip = !!s.live;
+    if (s.lines.length < (strip ? 1 : 2) || s.lines.length > 5) shape.push(`${id} ${s.lines.length} lines`);
     if (!G.STORY_TITLES[s.title] && s.title !== 'find' && !G.DISTRICT_IDS.some((d) => G.DISTRICTS[d].name === s.title)) add(s.title, 40);
     for (const [who, t] of s.lines) { add(t); if (who && !G.CAST[who] && !G.RIVAL_BY_ID[who]) shape.push(id + ' who is ' + who); }
     for (const k of [].concat(s.need || [], s.not || [])) if (!STORY[k]) shape.push(id + ' needs ' + k);
@@ -151,9 +162,10 @@ if (airtime) process.exit(0);
   const names = new Set(JSON.stringify(require('./lib.js').load().CITY).match(/"(?:[^"\\]|\\.)*"/g).map((t) => JSON.parse(t)));      // names of the city, for the map
   for (const k in STORY_TEXT.ru) if (names.has(k)) add(k, 40);
   Object.values(G.STORY_TITLES).forEach((t) => add(t, 60)); Object.values(G.CAST).forEach((p) => add(p.role, 40));
+  Object.values(PASSING).forEach((l) => l.forEach((k) => add(k, 70))); FATES.forEach((f) => add(f[1])); if ([...G.LEADER_IDS, G.CHAMPION.id].some((id) => !PASSING[id] || PASSING[id].length !== 2)) shape.push('a leader without a word on the way');
   RADIO.forEach((r) => { add(r[1]); if (r[0].shown && !STORY[r[0].shown]) shape.push('radio ' + r[0].shown); });
   Object.values(HINTS).forEach((h) => (typeof h === 'string' ? add(h) : ['keys', 'pad', 'touch'].forEach((d) => add(h[d])))); Object.values(HIDES).forEach((h) => add(h.riddle));
-  test('scenes of 2–6 lines, tapes of 60–110 words, known people', !shape.length, few(shape));
+  test('scenes of 2–5 lines, tapes of 60–110 words, known people', !shape.length, few(shape));
   const long = [...keys].filter(([k, max]) => len(k) > max).map(([k]) => k), holes = (t) => (t.match(/\{\w+\}/g) || []).sort().join();
   test('no English text is too long', !long.length, few(long) || keys.size + ' texts');
   for (const lang of ['ru', 'sv']) {

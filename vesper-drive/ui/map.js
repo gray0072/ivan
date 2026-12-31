@@ -47,9 +47,9 @@
     for (const n of named) text(c, tr(n.name), X(n.x), Y(n.z), 13, '#ffe3b4', 600);
   }
   function sign(c, m, small, on) {
-    const x = X(m.x), y = Y(m.z), r = on ? 15 : small ? 10 : 13; if (x < -60 || y < -60 || x > W + 60 || y > H + 60) return;
+    const x = X(m.x), y = Y(m.z), r = (on ? 15 : small ? 10 : 13) + (m.big ? 4 : 0); if (x < -60 || y < -60 || x > W + 60 || y > H + 60) return;
     if (m.r) { c.globalAlpha = on ? 0.4 : 0.2; c.fillStyle = COLOR.find; c.beginPath(); c.arc(x, y, Math.max(r, m.r * view.k), 0, 7); c.fill(); c.globalAlpha = 1; }
-    c.globalAlpha = m.dim ? 0.5 : 1; Plan.dot(c, x, y, r, COLOR[m.group] || '#eaf0fb', m.dim ? 'lock' : m.glyph); if (on) { c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, r + 4, 0, 7); c.stroke(); } c.globalAlpha = 1;
+    c.globalAlpha = m.dim ? 0.5 : 1; Plan.dot(c, x, y, r, COLOR[m.group] || '#eaf0fb', m.dim ? 'lock' : m.glyph); if (m.crown) Plan.dot(c, x + r * 0.95, y - r * 0.95, r * 0.62, '#ffe08a', 'crown'); if (on) { c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, r + 4, 0, 7); c.stroke(); } c.globalAlpha = 1;
   }
 
   // ---------- the hand on the map ----------
@@ -108,8 +108,9 @@
     const s = Save.data, m = pick, head = (t, sub) => '<h3>' + t + '</h3>' + (sub ? '<p class="note">' + sub + '</p>' : '');
     if (!m) {
       const g = Guide.now || Guide.next(), p = Guide.spotOf(g.go), call = s.board.calls[0];
-      return '<p class="cap">' + tr('Next') + '</p><p class="lead">' + esc(Words.say(g)) + '</p>' + (p ? '<p class="note">' + far(p) + '</p>' : '') + UI.btn('goto', tr('Take me there'), { cls: 'go', def: true, arg: JSON.stringify(g.go), glyph: 'next' }) + (call && g.kind !== 'call' ? UI.btn('goto', tr('Asks for a duel: {name}', { name: esc(tr(RIVAL_BY_ID[call.id].name)) }), { arg: JSON.stringify({ to: 'call', id: call.id }), glyph: 'swords' }) : '');
+      return '<p class="cap">' + tr('Next') + '</p><p class="lead">' + esc(Words.say(g)) + '</p>' + (p ? '<p class="note">' + far(p) + '</p>' : '') + UI.btn('goto', tr('Take me there'), { cls: 'go', def: true, arg: JSON.stringify(g.go), glyph: 'next' }) + (call && g.kind !== 'call' ? UI.btn('goto', tr('Asks for a duel: {name}', { name: esc(tr(RIVAL_BY_ID[call.id].name)) }), { arg: JSON.stringify({ to: 'call', id: call.id }), glyph: 'swords' }) : '') + Words.aim();
     }
+    if (m.type === 'lap') return Words.aim();
     const at = '<p class="note">' + far(m) + '</p>';
     if (m.type === 'race') {
       const d = m.id.slice(5), ok = Career.district(s, d), n = Trips.races(d).length;
@@ -152,7 +153,7 @@
     acts: {
       filter(g) { off[g] = !off[g]; if (pick && off[pick.group]) pick = null; UI.refresh(true); }, in() { zoom(1.5); }, out() { zoom(1 / 1.5); }, me() { const c = world().player.car; view.x = c.x; view.z = c.z; clampView(); },
       way() { Guide.go({ x: pick.x, z: pick.z, name: pick.name }); Flow.drive(); }, goto(a) { const g = JSON.parse(a), p = Guide.spotOf(g); if (p && !['race', 'leader', 'call', 'lap'].includes(g.to)) { Guide.go({ x: p.x, z: p.z, name: Words.say(Guide.next()) }); Flow.drive(); } else Flow.go(g); },
-      races(d) { Flow.open('card', { district: d }); }, ownRace(id) { Flow.open('card', { race: id }); }, board() { Flow.open('board'); },
+      races(d) { Flow.open('card', { district: d }); }, ownRace(id) { Flow.open('card', { race: id }); }, board() { Flow.open('board'); }, career() { Flow.open('career'); },
       dropRoute(i) { UI.confirm(tr('Take this route away? Its wins go with it.'), tr('Take it away'), () => { Save.data.routes.splice(+i, 1); Save.write(); marks = Trips.marks(); pick = null; UI.refresh(); }); },
       draw() { draw = { gates: [], line: null, error: null, laps: 1, name: '' }; pick = null; UI.refresh(true); }, undo() { draw.gates.pop(); tryRoute(); UI.refresh(true); }, noDraw() { draw = null; UI.refresh(true); }, keepRoute() { saveRoute(); }
     },

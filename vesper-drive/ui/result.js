@@ -31,6 +31,7 @@
   }
   function extra(t) {
     const r = t.result, o = t.out, out = [];
+    if (o.start) out.push(tr('A race new to you: +{n} credits', { n: UI.count(o.start) }));
     if (o.first) out.push(tr('This race is won for the first time'));
     if (o.mark) out.push(tr('First time at place {n} or better', { n: o.mark }));
     if (o.opened) out.push(tr('{district} is open now', { district: tr(DISTRICTS[o.opened].name) }));
@@ -42,11 +43,11 @@
   }
   UI.define('result', {
     html(t) {
-      const o = t.out, r = t.result, who = t.type === 'leader' || t.type === 'duel' ? t.leader || t.rivals[0].id : null, line = who && Board.say(who, r.won ? 'loss' : 'win'), next = Guide.next(), door = Words.door(next.go), news = extra(t);
+      const o = t.out, r = t.result, who = t.type === 'leader' || t.type === 'duel' ? t.leader || t.rivals[0].id : null, line = who && Board.say(who, r.won ? 'loss' : 'win'), next = Guide.next(), door = t.type === 'lap' ? '' : Words.door(next.go), news = extra(t);
       return '<div class="page resultPage"><div class="bar"><h2 class="' + (r.place === 1 ? 'win' : '') + '">' + (r.place <= 3 && !r.out ? '<i class="medal m' + r.place + '"></i>' : '') + place(t) + '</h2><span class="grow"></span><span class="gain">' + UI.credits(o.credits || 0).replace('<b>', '<b>+') + (o.points ? '<b class="pts">+' + o.points + ' ' + tr('points') + '</b>' : '') + '</span></div>' +
         '<div class="cols"><div class="col scroll">' + (line ? '<div class="quote">' + Faces.svg(Words.face(who), 52, r.won ? 'calm' : 'glad') + '<p>' + esc(tr(line.key)) + '</p></div>' : '') + field(t) + (news ? '<ul class="extra">' + news + '</ul>' : '') + '</div>' +
-        '<div class="col scroll">' + (o.place ? move(t) : '') + near() + '</div></div>' +
-        '<div class="foot">' + (t.type === 'duel' || t.type === 'lap' || (t.type === 'leader' && r.won) ? '' : UI.btn('again', tr('Once more'), { glyph: 'rewind' }) + (r.won ? '' : UI.difficulty())) + '<span class="grow"></span>' + UI.btn('on', tr('Drive on'), door ? {} : { cls: 'go big', def: true, glyph: 'next' }) +
+        '<div class="col scroll">' + (t.type === 'lap' ? Words.aim(true) : (o.place ? move(t) : '') + near()) + '</div></div>' +
+        '<div class="foot">' + (t.type === 'duel' || ((t.type === 'leader' || t.type === 'lap') && r.won) ? '' : UI.btn('again', tr('Once more'), { glyph: 'rewind' }) + (r.won ? '' : UI.difficulty())) + '<span class="grow"></span>' + UI.btn('on', tr('Drive on'), door ? {} : { cls: 'go big', def: true, glyph: 'next' }) +
         (door ? '<div class="onward"><small>' + esc(Words.say(next)) + '</small>' + UI.btn('onward', door, { cls: 'go big', def: true, glyph: 'next', arg: JSON.stringify(next.go) }) + '</div>' : '') + '</div></div>';
     },
     acts: { again: () => Flow.restartRace(), on: () => Flow.leaveRace(), onward: (a) => Flow.onward(JSON.parse(a)) },

@@ -21,7 +21,7 @@ const RACES = [
   { id: 'glass-mirror-slide', name: 'Mirror Slide', kind: 'drift', district: 'glass', gates: ['glass:3,2', 'glass:1,1', 'glass:4,7', 'glass:5,5'], laps: 1, night: true, rating: [200, 700], time: 109, par: [2200, 1550, 1000], prize: 0.95, rep: 0.95 },
   { id: 'glass-signal-drag', name: 'Signal to Signal', kind: 'drag', district: 'glass', gates: ['glass:0,3', 'glass:7,3', 'foundry+halo-in.foundry.off'], laps: 0, night: true, rating: [300, 1000], time: 30, prize: 1, rep: 1 },
   // ---------- Old Vesper: cobbles, narrow lanes, 90° corners ----------
-  { id: 'old-lamplighter', name: 'Lamplighter Round', kind: 'circuit', district: 'old', gates: ['old:0,0', 'old:1,4', 'old:3,5'], laps: 2, night: true, rating: [150, 420], time: 201, prize: 1.05, rep: 1.05 },
+  { id: 'old-lamplighter', name: 'Lamplighter Round', kind: 'circuit', district: 'old', gates: ['old:0,0', 'old:1,4', 'old:3,5'], laps: 1, night: true, rating: [150, 420], time: 102, prize: 0.9, rep: 0.9 },
   { id: 'old-needle-thread', name: 'Needle and Thread', kind: 'circuit', district: 'old', gates: ['old:2,3', 'old:1,5', 'old:8,3', 'old:8,1'], laps: 1, night: true, rating: [280, 640], time: 143, prize: 0.95, rep: 0.95 },
   { id: 'old-bell-to-bell', name: 'Bell to Bell', kind: 'circuit', district: 'old', gates: ['old:4,8', 'old:8,4', 'old:7,1'], laps: 2, night: null, rating: [420, 900], time: 213, prize: 1.05, rep: 1.05 },
   { id: 'old-baker-run', name: 'The Baker’s Run', kind: 'sprint', district: 'old', gates: ['old:0,8', 'old:4,5', 'old:9,2', 'glass:0,1', 'glass:3,0'], laps: 0, night: false, rating: [150, 480], time: 109, prize: 1.05, rep: 1.05 },

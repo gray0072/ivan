@@ -26,6 +26,14 @@ const Words = (() => {
       default: return tr('Get {n} m ahead', { n: RACE.duel.gap });
     }
   }
+  // what a need of a leader or of the Last Lap is called
+  const need = (n) => ({ wins: () => tr('Wins in {district}', { district: n.district ? tr(DISTRICTS[n.district].name) : '' }), place: () => tr('Place on the Board'), build: () => tr('Strength of the car'), leaders: () => tr('District leaders beaten'), first: () => tr('Place on the Board'), percent: () => tr('One car built, %') }[n.why])();
+  const needs = (list) => '<table class="tab needs">' + list.map((n) => '<tr class="' + (n.ok ? 'ok' : 'no') + '"><td>' + Glyph.svg(n.ok ? 'check' : 'close', 16) + '</td><td>' + need(n) + '</td><td class="n">' + n.have + ' / ' + n.need + '</td></tr>').join('') + '</table>';
+  // the aim of the whole game with its three conditions: on the map and beside the Board, from the first hour on
+  function aim(bare) {
+    const s = Save.data, won = s.career.lap === 'won', g = Career.goals(s), all = g.every((x) => x.ok);
+    return '<div class="aim"><h3>' + Glyph.svg('crown', 20) + tr('The Last Lap') + '</h3>' + (won ? '<p class="note good">' + tr('Won. The door of the garage stays open.') + '</p>' + (bare ? '' : UI.btn('career', tr('Your career'), { glyph: 'note' })) : '<p class="note">' + (all ? tr('The list is out, and your name is at the top.') : tr('One night a year, through the whole city. It starts for you when these three are done:')) + '</p>' + needs(g) + (all && !bare ? UI.btn('goto', tr('To the Last Lap'), { cls: 'go', arg: JSON.stringify({ to: 'lap' }), glyph: 'crown' }) : '')) + '</div>';
+  }
   // the word on the button that leads to a goal
   const door = (g) => (g ? { race: tr('To a race'), job: tr('To the jobs'), leader: tr('To the leader'), garage: tr('To the garage'), map: tr('Show on the map'), board: tr('To the Board'), call: tr('To the duel'), lap: tr('To the Last Lap') }[g.to] : '') || '';
   // a refusal of the career: what is missing, and the button to the place where it is found
@@ -46,5 +54,5 @@ const Words = (() => {
   const when = (h) => ({ dawn: tr('Dawn'), day: tr('Day'), dusk: tr('Dusk'), night: tr('Night') }[Career.time(h)]);
   // hours from now as a time of the clock
   const at = (world, h) => UI.clock(world.clock.hour + h);
-  return { say, kind, KIND_GLYPH, rule, refusal, door, part, dist, secs, face, place, when, at };
+  return { need, needs, aim, say, kind, KIND_GLYPH, rule, refusal, door, part, dist, secs, face, place, when, at };
 })();

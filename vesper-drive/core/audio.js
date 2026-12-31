@@ -66,7 +66,8 @@ function shortSounds(ctx, out, rnd = Math.random) {
     blowoff(k = 0.6) { noise('bandpass', 3400, 1300, 0.9, 0.22 + 0.14 * k, 0.08 + 0.12 * k); },
     nitro() { noise('bandpass', 400, 2600, 0.8, 0.45, 0.34); tone('sine', 70, 150, 0.35, 0.24); },
     splash(k = 0.6) { noise('lowpass', 3000, 400, 0.5, 0.5 + 0.3 * k, 0.22 + 0.3 * k); noise('bandpass', 1500, 2600, 1.5, 0.3, 0.12, { d: 0.1 }); },
-    horn() { for (const f of [370, 466]) tone('sawtooth', f, f, 0.45, 0.13, { hold: 0.85, a: 0.015, lp: 1700 }); }
+    horn() { for (const f of [370, 466]) tone('sawtooth', f, f, 0.45, 0.13, { hold: 0.85, a: 0.015, lp: 1700 }); },
+    ferry() { [[139, 0], [185, 1.1]].forEach(([f, d]) => { for (const k of [1, 1.5]) tone('sawtooth', f * k, f * k, 1, 0.1 / k, { d, hold: 0.8, a: 0.08, lp: 700 }); }); }      // the horn of the Little Otter: two notes
   };
   // how much louder than written: measured, so that each one is heard over the engine and the music (tools/sound-check.js)
   const LOUD = { tick: 5.2, press: 3, back: 3, refuse: 1.7, radio: 1.7, money: 1.2, gate: 1.7, up: 3.4, down: 3.2, hit: 1.5, rail: 2.2, knock: 3, land: 1.3, shift: 3.5, blowoff: 2.2, nitro: 1.8, splash: 1.2 };

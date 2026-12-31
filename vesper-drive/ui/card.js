@@ -12,6 +12,7 @@
   function cards(district) {
     const L = Career.leader(save(), DISTRICTS[district].leader), races = Career.district(save(), district).ok ? Trips.races(district).map((r) => ({ type: 'race', def: r })) : [];
     const lead = { type: 'leader', id: DISTRICTS[district].leader }, all = L.beaten ? races : L.ok ? [lead, ...races] : [...races, lead];
+    if (district === 'coast' && save().career.lap !== 'won' && Career.canLap(save()).ok) all.unshift({ type: 'lap' });
     if (district === 'glass' && Career.leaders(save()) >= LEADER_IDS.length && !save().board.crown) all.unshift({ type: 'leader', id: CHAMPION.id });
     save().routes.forEach((r, i) => { const d = Trips.race('route-' + i); if (d && d.district === district) all.push({ type: 'race', def: d }); });
     return all;
@@ -43,7 +44,7 @@
       if (L.ok) B.go = { type: 'leader', leader: c.id, def, rule: Trips.rule(def), rivals: B.field };
     } else if (c.type === 'lap') {
       const can = Career.canLap(s), def = B.def = Trips.lapDef();
-      B.needs = Career.goals(s); B.refusal = can.ok ? null : can; B.hour = 21; B.line = Trips.line(def); B.prizes = [{ credits: Career.round(CAREER.lap.pay * CAREER.difficulty[s.difficulty].pay), points: 0 }];
+      B.needs = Career.goals(s); B.refusal = can.ok ? null : can; B.hour = def.hours[0]; B.line = Trips.line(def); B.prizes = [{ credits: Career.round(CAREER.lap.pay * CAREER.difficulty[s.difficulty].pay), points: 0 }];
       if (can.ok) { B.field = Trips.lapField(); B.go = { type: 'lap', def, rule: null, rivals: B.field }; }
     } else {
       const g = Trips.duel(c.id); B.def = { kind: 'duel', laps: 0, night: null }; B.field = g.rivals; B.hour = Flow.world.clock.hour; B.go = g; B.call = !!g.call;
@@ -76,8 +77,9 @@
   }
   const medal = (n) => '<i class="medal m' + n + '"></i>';
   const prizes = () => (built.prizes.length ? '<div class="prizes">' + built.prizes.map((p, i) => '<span>' + medal(i + 1) + (built.prizes.length > 1 ? (i + 1) + '. ' : '') + UI.credits(p.credits) + (p.points ? ' <small>+' + p.points + ' ' + tr('points') + '</small>' : '') + '</span>').join('') + '</div>' : '');
-  const NEED = (n) => ({ wins: tr('Wins in {district}', { district: n.district ? tr(DISTRICTS[n.district].name) : '' }), place: tr('Place on the Board'), build: tr('Strength of the car'), leaders: tr('District leaders beaten'), first: tr('Place on the Board'), percent: tr('One car built, %') }[n.why]);
-  const needs = () => (built.needs && !(built.leader && built.leader.beaten) ? '<table class="tab needs">' + built.needs.map((n) => '<tr class="' + (n.ok ? 'ok' : 'no') + '"><td>' + Glyph.svg(n.ok ? 'check' : 'close', 16) + '</td><td>' + NEED(n) + '</td><td class="n">' + n.have + ' / ' + n.need + '</td></tr>').join('') + '</table>' : '');
+  const needs = () => (built.needs && !(built.leader && built.leader.beaten) ? Words.needs(built.needs) : '');
+  // the Last Lap: the six districts in their order, each with the leader who stands at the road there
+  const stages = () => '<ol class="stages">' + Trips.LAP_WAY.map((d, i) => '<li>' + Faces.svg(Words.face(DISTRICTS[d].leader), 44, 'glad') + '<b>' + tr(DISTRICTS[d].name) + '</b><small>' + (i === 0 ? tr('the start, at dusk') : i === 5 ? tr('the last bend, at dawn') : esc(tr(RIVAL_BY_ID[DISTRICTS[d].leader].name))) + '</small></li>').join('') + '</ol>';
   // one honest line about the chance
   function chance() {
     const B = built, i = B.info;
@@ -92,10 +94,10 @@
     html(data) {
       if (!built || data !== UI.lastCard) { choose(data || {}); UI.lastCard = data; }
       const B = built, who = card.type === 'leader' || card.type === 'duel', line = who && Board.say(card.id, card.type === 'leader' && save().career.tries[card.id] ? 'again' : 'ask');
-      return '<div class="page cardPage"><div class="bar">' + UI.btn('close', '', { glyph: 'back', title: tr('Back') }) + '<div class="ttl"><h2>' + title() + '</h2><small>' + (card.type === 'duel' ? (B.call ? tr('asks you for a duel') : tr('a duel, from where you stand')) : card.type === 'lap' ? tr('through all six districts') : card.type === 'leader' ? (card.id === CHAMPION.id ? tr('number 1 of the Board') : tr('the leader of this district')) : tr(DISTRICTS[card.def.district].name)) + '</small></div><span class="grow"></span>' +
+      return '<div class="page cardPage' + (card.type === 'lap' ? ' lapCard' : '') + '"><div class="bar">' + UI.btn('close', '', { glyph: 'back', title: tr('Back') }) + '<div class="ttl"><h2>' + title() + '</h2><small>' + (card.type === 'duel' ? (B.call ? tr('asks you for a duel') : tr('a duel, from where you stand')) : card.type === 'lap' ? tr('through all six districts') : card.type === 'leader' ? (card.id === CHAMPION.id ? tr('number 1 of the Board') : tr('the leader of this district')) : tr(DISTRICTS[card.def.district].name)) + '</small></div><span class="grow"></span>' +
         (list.length > 1 ? '<span class="turner">' + UI.btn('prev', '', { glyph: 'left', title: tr('The race before') }) + '<b>' + (at + 1) + ' / ' + list.length + '</b>' + UI.btn('next', '', { glyph: 'right', title: tr('The next race') }) + '</span>' : '') + '</div>' +
         '<div class="cols"><div class="col mapCol">' + (B.line ? '<canvas class="routeMap"></canvas>' : who ? '<div class="versus">' + Faces.svg(Words.face(card.id), 150, B.call ? 'cross' : 'calm') + '</div>' : '') + facts() + '</div>' +
-        '<div class="col scroll">' + (line ? '<div class="quote">' + Faces.svg(Words.face(card.id), 52) + '<p>' + esc(tr(line.key)) + '</p></div>' : '') + '<p class="lead">' + Words.rule(B.def) + '</p>' + (B.refusal ? needs() || '' : '') + prizes() + chance() + (B.refusal && B.needs ? '' : people()) + '</div></div>' +
+        '<div class="col scroll">' + (line ? '<div class="quote">' + Faces.svg(Words.face(card.id), 52) + '<p>' + esc(tr(line.key)) + '</p></div>' : '') + '<p class="lead">' + (card.type === 'lap' ? tr('From the beach to the garage, six cars, one night. The roads are closed: only you six and the lamps.') : Words.rule(B.def)) + '</p>' + (card.type === 'lap' ? stages() : '') + (B.refusal ? needs() || '' : '') + prizes() + chance() + (B.refusal && B.needs ? '' : people()) + '</div></div>' +
         '<div class="foot">' + (B.refusal ? Words.refusal(B.refusal) : UI.difficulty() + '<span class="grow"></span>' + UI.btn('start', card.type === 'lap' ? tr('Start the Last Lap') : tr('Start'), { cls: 'go big', def: true, glyph: 'play' })) + '</div></div>';
     },
     after(root) { const cv = root.querySelector('.routeMap'); if (cv && built.line) Plan.route(cv, Flow.world.city, built.line.pts, built.line.loop); if (built.refusal) Guide.hint('locked'); },

@@ -15,7 +15,11 @@ An original open-city street racing game for one player, in the browser (three.j
 
 You come home to the port city of **Vesper** and inherit your grandfather Viggo's closed garage and his unfinished car, the Halcyon '71. Once a year the city closes its roads for one night: the **Last Lap**, from dusk to dawn through every district. Only the driver who is number 1 on the **Board**, the city's table of 100 racers, may start.
 
-**To win:** (1) beat the leaders of all six districts, (2) be number 1 on the Board, (3) own one car built to 100 %. All three open the Last Lap. After it the game goes on.
+**To win:** (1) beat the leaders of all six districts, (2) be number 1 on the Board, (3) own one car built to 100 %. All three open the Last Lap. The map and the Board show the three from the first hour. After it the game goes on. The hidden parts and tapes are never needed to win.
+
+**The leaders** are people: each speaks before the race, once on the way, and differently after a win and a loss. Until then the leader's car stands beside the gate of the district; after the win the gate wears a crown on the map and a string of lanterns in the colour of the player's car. A lost race can be asked for again at once.
+
+**The Last Lap** is one drive of 11.7 km (5–6 minutes), from the beach of the Amber Coast at dusk through all six districts and past the harbour gate to Heron Quay at dawn: no traffic, clear weather, people with lamps along the road, five opponents. It can be driven again after a loss. The end is a film of about a minute on Heron Quay: the ferry, what became of five people, the garage door; then the figures of this career and free driving.
 
 ## The loop
 

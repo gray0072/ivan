@@ -258,8 +258,8 @@ const Career = {
     if (!open.ok) return open;
     const place = Math.max(1, result.place | 0), call = result.call && save.board.calls.some(c => c.id === result.call);
     const p = Career.prize(save, race, place, { of: result.of || 6, call, dark: !!result.dark }), was = Career.place(save), won = place === 1;
-    save.credits += p.credits;
-    const k = save.career.runs[race.id] || (save.career.runs[race.id] = { n: 0, wins: 0, lost: 0, tired: 0, day: save.day }), first = won && !k.wins;
+    const k = save.career.runs[race.id] || (save.career.runs[race.id] = { n: 0, wins: 0, lost: 0, tired: 0, day: save.day }), first = won && !k.wins, start = !k.n && Career.races().some(r => r.id === race.id) ? CAREER.fresh.pay : 0;
+    save.credits += p.credits + start;
     k.tired = Math.min(CAREER.tired.pay.length - 1, Career.tired(save, race) + (won ? 1 : CAREER.tired.lost)); k.day = save.day; k.n++;
     k.lost = won ? 0 : k.lost + 1;
     save.career.streak = won ? 0 : save.career.streak + 1;
@@ -272,7 +272,7 @@ const Career = {
     let named = false;                                           // own routes: the street gets the player's name
     const route = race.route !== undefined ? save.routes[race.route] : null;
     if (route && won) { route.wins = (route.wins || 0) + 1; named = route.wins === CAREER.route.wins; }
-    return { ok: true, won, credits: p.credits, points: p.points, was, place: Board.gain(save.board, p.points), mark: Career.mark(save), first, named, tired: p.tired };
+    return { ok: true, won, credits: p.credits + start, start, points: p.points, was, place: Board.gain(save.board, p.points), mark: Career.mark(save), first, named, tired: p.tired };
   },
 
   // an own route as a race for the functions above
@@ -285,10 +285,11 @@ const Career = {
     const open = Career.open(save);
     const mine = Career.rating(Career.car(save));
     let best = null, top = -1;
+    const F = CAREER.fresh, short = Object.values(save.career.runs).reduce((a, k) => a + k.n, 0) < F.short;      // the first races are short ones
     for (const r of Career.races()) {
       if (r.leader || (district ? r.district !== district : !open.includes(r.district)) || !open.includes(r.district)) continue;
       const p = Career.prize(save, r, 1, { night: r.night === undefined || r.night === null ? Career.isNight(save.hour) : r.night, of: RACE.field[r.kind] });
-      const k = save.career.runs[r.id], v = p.credits * (!k ? CAREER.fresh.run : (k.wins ? 1 : CAREER.fresh.win) * Math.pow(CAREER.fresh.lost, Math.min(3, k.lost))) * (Career.range(r)[0] > mine + CAREER.fresh.over ? CAREER.fresh.hard : 1);       // something new first
+      const k = save.career.runs[r.id], v = p.credits * (!k ? CAREER.fresh.run : (k.wins ? 1 : CAREER.fresh.win) * Math.pow(CAREER.fresh.lost, Math.min(3, k.lost))) * (Career.range(r)[0] > mine + CAREER.fresh.over ? CAREER.fresh.hard : 1) * (short && r.time > F.time ? F.long : 1);       // something new first
       if (v > top) { top = v; best = r; }
     }
     return best;
@@ -559,8 +560,7 @@ const Career = {
   canLap(save) {
     const g = Career.goals(save).find(x => !x.ok);
     if (g) return Career.no(g.why, g.need, g.have, g.why === 'leaders' ? Career.toLeader(save) : g.why === 'first' ? { to: 'board' } : { to: 'garage' });
-    const t = Career.time(save.hour);
-    return t === 'dusk' || t === 'night' ? { ok: true } : Career.no('hour', 'dusk', t, { to: 'garage', id: 'dusk' });
+    return { ok: true };                                          // it waits for no hour: its start lets the time pass to dusk
   },
   // the last four leaders and Noor; each lost Last Lap makes them a little slower
   lapGrid(save) {
@@ -568,7 +568,7 @@ const Career = {
     return LEADER_IDS.slice(-4).concat(CHAMPION.id).map(id => Career.leaderDriver(save, id, more));
   },
   lapDone(save, place) {
-    if (Career.goals(save).some(g => !g.ok)) return Career.canLap(save);      // the hour is asked only at the start: the race ends at dawn
+    if (Career.goals(save).some(g => !g.ok)) return Career.canLap(save);
     const won = place === 1, credits = Career.round(CAREER.lap.pay * (CAREER.difficulty[save.difficulty] || CAREER.difficulty.medium).pay * (won ? 1 : 0.15));
     save.credits += credits;
     if (won) save.career.lap = 'won'; else save.career.tries.lap = (save.career.tries.lap || 0) + 1;

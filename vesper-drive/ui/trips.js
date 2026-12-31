@@ -39,13 +39,15 @@ const Trips = (() => {
 
   // the race against each leader is a race of the district that suits the leader, for two
   const LEADER_RACE = { 'tomas-quill': 'old-needle-thread', 'juno-kask': 'harbour-night-cargo', 'iris-vane': 'glass-cold-neon', 'berta-flint': 'iron-three-halls', 'elio-marsh': 'hills-cold-brakes', 'sunny-rask': 'coast-hotel-row', 'noor-adair': 'halo-half-moon' };
-  function leaderDef(id) { const r = RACES.find((x) => x.leader === id) || RACES.find((x) => x.id === LEADER_RACE[id]); return Object.assign({}, r, { id: 'leader-' + id, count: 2, name: RIVAL_BY_ID[id].name, title: r.name }); }
+  function leaderDef(id) { const r = RACES.find((x) => x.leader === id) || RACES.find((x) => x.id === LEADER_RACE[id]); return Object.assign({}, r, { id: 'leader-' + id, count: 2, traffic: 0 /* the leader keeps the road free: skill decides, not a van */, name: RIVAL_BY_ID[id].name, title: r.name }); }
   const leaderDistrict = (id) => (id === CHAMPION.id ? 'glass' : LEADERS[id].district);
-  // through every district; at the harbour gate the race goes right, the Low Road lies on the left
-  const LAP = { id: 'last-lap', name: 'The Last Lap', kind: 'sprint', district: 'old', gates: ['coast', 'iron', 'hills', 'glass', 'old', 'harbour'], laps: 0, night: true, count: 6, halo: false, rating: [0, 1000] };
+  // from the beach through every district home to the garage; at the harbour gate the race goes straight on, the Low Road goes down on the right. It begins at
+  // dusk and ends at dawn: the hours follow the way (World.clock), the roads are closed for traffic. The gates are crossings: a gate in the middle of a street would turn the race round there
+  const LAP = { id: 'last-lap', name: 'The Last Lap', kind: 'sprint', district: 'coast', gates: ['race-coast', 'iron:2,4', 'glass:5,1', 'cedar+millrace', 'old:8,8', 'harbour:2,1', 'garage'], laps: 0, night: true, hours: [19.6, 29.7], weather: 'clear', traffic: 0, count: 6, halo: false, rating: [0, 1000] };
+  const LAP_WAY = ['coast', 'iron', 'glass', 'hills', 'old', 'harbour'];
   function lapDef() {
-    const P = Flow.world.city.places, at = (id) => { const p = P.find((x) => x.id === id); return [p.x, p.z]; };
-    return Object.assign({}, LAP, { gates: ['race-coast', 'race-iron', 'race-glass', 'race-hills', 'race-old', 'low-west', 'garage'].map(at) });
+    const P = Flow.world.city.places;
+    return Object.assign({}, LAP, { gates: LAP.gates.map((id) => { const p = P.find((x) => x.id === id); return p ? [p.x, p.z] : id; }) });
   }
 
   // who stands on the grid: rivals for World.startRace with their row of the Board
@@ -88,7 +90,9 @@ const Trips = (() => {
     const w = Flow.world;
     if (!w.race) { now = null; return; }
     const t = now, done = !!(t && t.out); World.endRace(w); now = null;
-    if (t && t.from && !done) Car.place(w.player.car, t.from); else World.reset(w);
+    // after a leader the car stands at the gate where the two have met; after the Last Lap in front of the garage; else on the road where the race ended
+    const p = t && (!done ? t.from : t.type === 'leader' ? gateOf(leaderDistrict(t.leader)) : t.type === 'lap' ? w.city.places.find((q) => q.id === w.city.garage) : null);
+    if (p) Car.place(w.player.car, p); else World.reset(w);
   }
 
   // the race is over: the career counts it at once, so nothing is lost if the page closes on the result
@@ -177,17 +181,20 @@ const Trips = (() => {
     const s = save(); Flow.clock();
     const f = Career.find(s, id, where());
     if (!f.ok) { UI.toast(Words.say(Career.say(f)), 'warn'); return false; }
+    const left = Career.findsOpen(s).filter((x) => x.district === Career.item(id).district).length;
+    last = { id, count: f.count, of: f.of, credits: f.credits, left, part: f.part };
     Events.emit('found', { id }); if (f.credits) Events.emit('money', { sum: f.credits });
     Story.on(s, 'found', { id, built: f.car !== null });
-    HUD.message(tr(Career.item(id).name) + ' · ' + f.count + ' / ' + f.of, 'good', 4);
     Save.write(); return true;
   }
+  let last = null;                                                    // the thing just found, for its card (ui/film.js)
 
   // ---------- everything the map shows ----------
   // [{ type, id, x, z, glyph, group, name, dim }]; a hidden thing is only a circle: its riddle leads the rest of the way
   const GLYPH = { garage: 'home', shop: 'wrench', paint: 'paint', fuel: 'fuel', race: 'flag', view: 'eye', oval: 'loop', tide: 'tide' }, GROUP = { garage: 'work', shop: 'work', paint: 'work', fuel: 'work', race: 'race', oval: 'race', view: 'sight', tide: 'sight' };
   function marks() {
-    const s = save(), open = Career.open(s), out = Flow.world.city.places.map((p) => ({ type: p.type, id: p.id, x: p.x, z: p.z, glyph: GLYPH[p.type] || 'star', group: GROUP[p.type] || 'sight', name: tr(p.name), dim: p.type === 'race' && !open.includes(p.id.slice(5)) }));
+    const s = save(), open = Career.open(s), out = Flow.world.city.places.map((p) => ({ type: p.type, id: p.id, x: p.x, z: p.z, glyph: GLYPH[p.type] || 'star', group: GROUP[p.type] || 'sight', name: tr(p.name), dim: p.type === 'race' && !open.includes(p.id.slice(5)), crown: p.type === 'race' && s.story.leaders.includes(DISTRICTS[p.id.slice(5)].leader) }));
+    { const p = gateOf('coast'); if (p) out.push({ type: 'lap', id: 'last-lap', x: p.x - 150, z: p.z + 40, glyph: 'crown', group: 'race', name: tr('The Last Lap'), big: true }); }      // the aim of the game, seen from the first hour
     for (const j of jobsNow()) { const p = jobFrom(j); out.push({ type: 'job', id: j.i, x: p.x, z: p.z, glyph: 'box', group: 'job', name: tr(JOB_KINDS[j.kind].name) }); }
     for (const f of Career.findsOpen(s)) { const h = HIDES[f.id], n = Utils.hashText(f.id) % 9973, a = Utils.hash(n, 1) * 6.28, r = 60 + Utils.hash(n, 2) * 110; out.push({ type: 'find', id: f.id, x: h.x + Math.cos(a) * r, z: h.z + Math.sin(a) * r, r: 200, glyph: 'star', group: 'find', name: tr(f.name) }); }
     s.routes.forEach((r, i) => { const L = line(own(i)); if (L) out.push({ type: 'route', id: 'route-' + i, x: L.pts[0].x, z: L.pts[0].z, glyph: 'pen', group: 'race', name: r.name }); });
@@ -204,7 +211,7 @@ const Trips = (() => {
     return null;
   }
   return {
-    rule, race, races, gateOf, known, line, hourOf, leaderDef, leaderDistrict, lapDef, field, leaderField, lapField, duel, start, again, end, finish, jobFrom, jobTo, jobInfo, jobsNow, take, drop, step, jobText, find, marks, here, GLYPH,
-    get now() { return now; }, get job() { return job; }
+    rule, race, races, gateOf, known, line, hourOf, leaderDef, leaderDistrict, lapDef, LAP_WAY, field, leaderField, lapField, duel, start, again, end, finish, jobFrom, jobTo, jobInfo, jobsNow, take, drop, step, jobText, find, marks, here, GLYPH,
+    get now() { return now; }, get job() { return job; }, get found() { return last; }
   };
 })();

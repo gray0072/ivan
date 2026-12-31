@@ -18,7 +18,7 @@ const World = {
       at: null, district: City.districtAt(city, at.x, at.z), stuck: 0, env: null, wetWay: false, cut: null, cruisers: [], hail: null, calls: false /* true: the horn beside a rival calls him to a duel */,
     };
     world.streets = Traffic.create(city, sd); world.traffic = world.streets.cars;
-    world.env = { city, wet: 0, others: [] };
+    world.env = { city, wet: 0, others: [] }; world.parked = [];      // cars that only stand somewhere (a leader at the gate): the player's car knocks against them, nothing moves them
     world._d = { id: world.district, t: 0 }; world._sunk = 0; world._back = []; world._backN = 0; world._backAt = 0;
     world.weather.kind = this.weatherAt(world, world.clock.day, world.clock.hour); world.weather.wet = world.env.wet = world.weather.kind === 'rain' ? 1 : 0; world.weather.fog = WORLD.weather.fogOf[world.weather.kind];
     this.tide(world, true); this.dark(world, true);
@@ -42,19 +42,27 @@ const World = {
     if (race) for (const c of race.cars) if (c.rival) { const o = Race.steer(race, c, env); Car.step(c.car, o, PHYS.dtSimple, env); }
     Traffic.step(world.streets, world, d2);
     list.length = 0; list.push(me); for (const c of world.rivals) list.push(c); for (const c of world.traffic) list.push(c);
-    Cars.collide(list); Traffic.knocked(world.streets);
+    if (!race) for (const c of world.parked) list.push(c);
+    Cars.collide(list); Traffic.knocked(world.streets); for (const c of world.parked) this.stand(c);
     if (race) Race.step(race, world, d2);
     this.clock(world, d2); Cruise.step(world, d2);
     if (world.tick % 12 === 0) this.places(world, 0.1);
     if (world.tick % Math.round(WORLD.rewind.every * 120) === 0) this.record(world);
   },
 
+  // a car for world.parked at { x, y, z, a }
+  park(build, at) { const c = Car.create(build, at, {}); c.home = { x: at.x, y: at.y, z: at.z, a: at.a }; return c; },
+  stand(c) { const h = c.home; c.x = h.x; c.y = h.y; c.z = h.z; c.a = h.a; c.vx = c.vz = c.vy = c.w = c.speed = 0; },
+
   // ---------- time, weather, tide ----------
   clock(world, dt) {
-    const c = world.clock, was = Math.floor(c.hour); c.hour += dt / WORLD.hourSeconds; if (c.hour >= 24) { c.hour -= 24; c.day++; }
+    const c = world.clock, was = Math.floor(c.hour), r = world.race, H = r && r.def.hours;
+    if (H) {      // the Last Lap: the night passes with the way, from dusk to dawn, and never goes back
+      const k = Utils.clamp((r.me.dist - r.line) / Math.max(1, r.goal - r.line), 0, 1), at = H[0] + (H[1] - H[0]) * k, now = c.hour < H[0] - 12 ? c.hour + 24 : c.hour; if (at > now) { c.hour = Math.min(at, now + dt * WORLD.lapHours); if (c.hour >= 24) { if (now < 24) c.day++; c.hour -= 24; } }
+    } else { c.hour += dt / WORLD.hourSeconds; if (c.hour >= 24) { c.hour -= 24; c.day++; } }
     const h = Math.floor(c.hour); if (h !== was) Events.emit('hour', { hour: h, day: c.day });
     const W = world.weather, P = WORLD.weather;
-    if (world.tick % 60 === 0) { const k = this.weatherAt(world, c.day, c.hour); if (k !== W.kind) { W.kind = k; Events.emit('weather', { kind: k }); } this.tide(world, false); this.dark(world, false); }
+    if (world.tick % 60 === 0) { const k = (r && r.def.weather) || this.weatherAt(world, c.day, c.hour); if (k !== W.kind) { W.kind = k; Events.emit('weather', { kind: k }); } this.tide(world, false); this.dark(world, false); }
     W.wet = Utils.toward(W.wet, W.kind === 'rain' ? 1 : 0, dt * (W.kind === 'rain' ? P.wetUp : P.wetDown)); W.fog = Utils.toward(W.fog, P.fogOf[W.kind], dt * P.fog); world.env.wet = W.wet;
   },
   // a power cut: one district without light, by the plan of Career.cut. A race without light keeps its cut to the end, and none begins during a race
@@ -98,6 +106,7 @@ const World = {
     const c = world.player.car, P = WORLD.place;
     if (world.at) { const p = world.at; if (world.race || Math.hypot(c.x - p.x, c.z - p.z) > P.off) { world.at = null; Events.emit('leave', { id: p.id, type: p.type }); } }
     if (!world.at && !world.race) for (const p of world.city.places) if (Math.abs(c.x - p.x) < P.near && Math.abs(c.z - p.z) < P.near && Math.hypot(c.x - p.x, c.z - p.z) < P.near && Math.abs(c.y - p.y) < 4) { world.at = p; Events.emit('at', { id: p.id, type: p.type }); break; }
+    if (c.road >= 0 && !c.sunk && c.water < 0.1 && c.surface !== 'seabed') { const q = world._dry || (world._dry = {}); q.x = c.x; q.y = c.y; q.z = c.z; q.a = c.a; }      // the last dry road
     const id = City.districtAt(world.city, c.x, c.z), d = world._d; if (id !== d.id) { d.id = id; d.t = 0; } else d.t += dt;
     if (d.id !== world.district && d.t >= WORLD.districtHold) { world.district = d.id; Events.emit('district', { id: d.id }); }
   },
@@ -111,12 +120,12 @@ const World = {
     if (world._sunk > R.sunk || world.stuck > R.stuck || c.x < S.x0 + 5 || c.x > S.x1 - 5 || c.z < S.z0 + 5 || c.z > S.z1 - 5 || (world.tick % 30 === 0 && c.y < City.ground(world.city, c.x, c.z, c.y + 1).y - R.below)) this.reset(world);
   },
   good(world) { for (let k = 1; k <= world._backN; k++) { const e = world._back[(world._backAt - k + world._back.length * 2) % world._back.length]; if (e && isFinite(e.me[0])) return { x: e.me[0], y: e.me[1], z: e.me[2], a: e.me[3] }; } return null; },
-  // stands the car on the nearest road, the way it was going, free of others; in a race on the line
+  // stands the car on the nearest road, the way it was going, free of others; out of the water on the last road it drove on; in a race on the line
   reset(world) {
-    const c = world.player.car, city = world.city, race = world.race; world.stuck = 0; world._sunk = 0; c.sunk = false;
+    const c = world.player.car, city = world.city, race = world.race, dry = world._dry && (c.sunk || c.water > 0.1) && Math.hypot(world._dry.x - c.x, world._dry.z - c.z) < WORLD.reset.dry ? world._dry : c; world.stuck = 0; world._sunk = 0; c.sunk = false;
     if (race && !race.street) { Race.putBack(race, race.me, world); return; }
-    const ok = (r) => r.kind !== 'ramp' && !r.steps && (r.closed !== 'tide' || (world.tide.open && !world.tide.warn)); let n = City.nearestRoad(city, c.x, c.z, c.y, ok); if (n.road < 0) n = City.nearestRoad(city, 0, 0, null, ok);
-    const r = city.roads[n.road], h = City.at(city, n.road, n.s, 0).a, dir = r.oneway || Math.cos(c.a - h) >= 0 ? 1 : -1; let p = null;
+    const ok = (r) => r.kind !== 'ramp' && !r.steps && (r.closed !== 'tide' || (world.tide.open && !world.tide.warn)); let n = City.nearestRoad(city, dry.x, dry.z, dry.y, ok); if (n.road < 0) n = City.nearestRoad(city, 0, 0, null, ok);
+    const r = city.roads[n.road], h = City.at(city, n.road, n.s, 0).a, dir = r.oneway || Math.cos(dry.a - h) >= 0 ? 1 : -1; let p = null;
     for (let k = 0; k < 16; k++) {
       const s = Utils.clamp(n.s + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 6, Math.min(r.a0 + 2, r.length / 2), Math.max(r.length - r.b0 - 2, r.length / 2)); p = City.at(city, n.road, s, City.lane(city, n.road, dir, 0));
       if (![...world.rivals, ...world.traffic].some((o) => Math.hypot(o.x - p.x, o.z - p.z) < WORLD.reset.clear)) break;
@@ -146,10 +155,12 @@ const World = {
   startRace(world, def, opt) {
     if (typeof def === 'string') def = RACES.find((r) => r.id === def); if (world.race) this.endRace(world);
     const race = world.race = Race.create(world, def, opt), T = world.streets; City.setBarriers(world.city, race.barriers); Traffic.clear(T, world); world.hail = null; world._backN = 0; world.stuck = 0;
-    if (def.night !== undefined && def.night !== null) { const h = world.clock.hour, dark = h >= 20.5 || h < 5; const cut = world.cut; if (def.night !== dark) { world.race = null; this.skip(world, def.night ? (cut && cut.district === def.district ? Math.max(22, Math.min(23.9, cut.from + 0.1)) : 22) : 11); world.race = race; } }
+    if (def.hours) {      // the evening it belongs to: its own hour and weather, no power cut
+      const c = world.clock; c.hour = def.hours[0]; const W = world.weather; W.kind = def.weather || 'clear'; W.wet = world.env.wet = 0; W.fog = WORLD.weather.fogOf[W.kind]; world.dark = world.env.dark = world.city.dark = null; Events.emit('hour', { hour: Math.floor(c.hour), day: c.day });
+    } else if (def.night !== undefined && def.night !== null) { const h = world.clock.hour, dark = h >= 20.5 || h < 5; const cut = world.cut; if (def.night !== dark) { world.race = null; this.skip(world, def.night ? (cut && cut.district === def.district ? Math.max(22, Math.min(23.9, cut.from + 0.1)) : 22) : 11); world.race = race; } }
     race.dark = world.dark === def.district || (def.street && world.dark === world.district) ? world.dark : null;
     if (def.tide) this.tide(world, true);
-    const n = RACE.traffic[def.kind] || 0; T.limit = n;
+    const n = def.traffic === undefined ? RACE.traffic[def.kind] || 0 : def.traffic; T.limit = n;
     if (n && !def.street) {
       // a few cars on the road of the race itself, ahead of the player and well after the start, none near the line at the end
       T.only = new Set(race.roads); T.ahead = (rnd) => { const s = race.me.dist + TRAFFIC.ring.seen + rnd() * 120; return s > race.goal - 160 || s < race.line + 260 ? null : Race.at(race, s, 0); };

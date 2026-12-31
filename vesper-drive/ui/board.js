@@ -15,7 +15,7 @@
   }
   function news(b) {
     const calls = b.calls.map((c) => '<div class="quote">' + Faces.svg(Words.face(c.id), 48, c.why === 'grudge' ? 'cross' : 'calm') + '<p><b>' + esc(tr(RIVAL_BY_ID[c.id].name)) + '</b><br>' + esc(tr(Board.say(c.id, c.why === 'rematch' ? 'again' : 'ask').key)) + '</p>' + UI.btn('duel', tr('Duel'), { cls: 'go', arg: c.id, glyph: 'swords' }) + '</div>').join('');
-    return (calls ? '<h3>' + tr('They ask for you') + '</h3>' + calls : '') + '<h3>' + Glyph.svg('note', 18) + tr('This morning on Dusk FM') + '</h3><ul class="news">' + b.news.map((n) => '<li>' + esc(Words.say(n)) + '</li>').join('') + '</ul><p class="note">' + tr('Press on a name to see the driver.') + '</p>';
+    return Words.aim() + (calls ? '<h3>' + tr('They ask for you') + '</h3>' + calls : '') + '<h3>' + Glyph.svg('note', 18) + tr('This morning on Dusk FM') + '</h3><ul class="news">' + b.news.map((n) => '<li>' + esc(Words.say(n)) + '</li>').join('') + '</ul><p class="note">' + tr('Press on a name to see the driver.') + '</p>';
   }
   function person(b) {
     const r = Board.row(b, sel), place = Board.place(b, sel), m = MOOD()[Board.mood(r)], lead = Board.isLeader(sel), met = r.met;
@@ -34,7 +34,7 @@
       return '<div class="page boardPage"><div class="bar">' + UI.btn('close', '', { glyph: 'back', title: tr('Back') }) + '<div class="ttl"><h2>' + tr('The Board') + '</h2><small>' + tr('You are at place {n} of 100', { n: Board.place(b, YOU) }) + '</small></div><span class="grow"></span><span class="note">' + tr('Day {n}', { n: Save.data.day }) + '</span></div><div class="cols"><div class="col lines scroll">' + rows(b) + '</div><div class="col scroll side">' + (sel ? person(b) : news(b)) + '</div></div></div>';
     },
     after(root, data) { CarArt.fill(root); const L = root.querySelector('.lines'), me = root.querySelector('.line.on') || root.querySelector('.line.me'); if (me && !(data && data.kept)) L.scrollTop = me.offsetTop - L.clientHeight / 2; },
-    acts: { row(id) { sel = id === YOU ? null : id; UI.refresh(true); }, duel(id) { Flow.open('card', { duel: id }); }, leader(id) { Flow.open('card', { leader: id }); } },
+    acts: { row(id) { sel = id === YOU ? null : id; UI.refresh(true); }, duel(id) { Flow.open('card', { duel: id }); }, leader(id) { Flow.open('card', { leader: id }); }, goto(a) { Flow.go(JSON.parse(a)); }, career() { Flow.open('career'); } },
     leave() { sel = null; }, back: () => Flow.back()
   });
 })();

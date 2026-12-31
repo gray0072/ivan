@@ -20,13 +20,18 @@ const Intro = (() => {
       { eye: [k.x - s * C.back, k.y + C.up, k.z - c * C.back], to: [k.x + s * C.ahead, k.y + C.look, k.z + c * C.ahead], fov: C.fov }
     ];
   }
+  // the Last Lap begins with the way itself: high over the beach road, down along the people with their lamps, to the first car
+  function road(world) {
+    const race = world.race, at = (m, up, side = 0) => { const p = Race.at(race, race.line + m, side); return [p.x, p.y + up, p.z]; };
+    return [{ eye: at(560, 95, 60), to: at(230, 0), fov: 52 }, { eye: at(230, 26, 18), to: at(40, 1), fov: 48 }, { eye: at(70, 3.2, 6), to: at(0, 0.8), fov: 42 }];
+  }
   function start(world, trip, mode) {
     stop();
     if (!world.race || trip.type === 'duel' || typeof Camera === 'undefined') return;
     const def = trip.def, L = Trips.line(def), d = L ? (def.laps > 1 ? def.laps + ' × ' : '') + Words.dist(L.length) : '';
-    run = { t: 0, shots: shots(world, mode === 'bonnet' ? 'near' : mode) };
+    const big = trip.type === 'lap'; run = { t: 0, time: big ? INTRO.lap : INTRO.time, shots: shots(world, mode === 'bonnet' ? 'near' : mode) }; if (big) run.shots.unshift(...road(world));
     $('introName').textContent = def.route !== undefined ? def.name : tr(def.name);
-    $('introWhat').textContent = [Words.kind(def.kind), d].filter(Boolean).join(' · ');
+    $('introWhat').textContent = big ? tr('through all six districts') + (d ? ' · ' + d : '') : [Words.kind(def.kind), d].filter(Boolean).join(' · ');
     $('introKey').innerHTML = esc(tr('Skip')) + (Input.device === 'touch' ? '' : ' <kbd>' + (Input.device === 'pad' ? 'X' : 'Enter') + '</kbd>');
     $('intro').hidden = false;
     document.documentElement.classList.add('intro');
@@ -35,12 +40,12 @@ const Intro = (() => {
   function step(dt, input) {
     if (!run) return false;
     run.t += dt;
-    if (run.t >= INTRO.time || (run.t > INTRO.hold && (input.pressed.act || input.hand || input.nitro))) stop();
+    if (run.t >= run.time || (run.t > INTRO.hold && (input.pressed.act || input.hand || input.nitro))) stop();
     return !!run;
   }
   function look() {
     if (!run) return false;
-    const u = Math.min(1, run.t / INTRO.time) * 2, i = u < 1 ? 0 : 1, a = run.shots[i], b = run.shots[i + 1], t = Utils.smooth(u - i), e = mix(a.eye, b.eye, t), q = mix(a.to, b.to, t);
+    const u = Math.min(1, run.t / run.time) * (run.shots.length - 1), i = Math.min(run.shots.length - 2, Math.floor(u)), a = run.shots[i], b = run.shots[i + 1], t = Utils.smooth(u - i), e = mix(a.eye, b.eye, t), q = mix(a.to, b.to, t);
     Camera.look(...e, ...q, a.fov + (b.fov - a.fov) * t);
     return true;
   }

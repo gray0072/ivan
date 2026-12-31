@@ -415,7 +415,7 @@ const Car = {
     if (deep > B.bump) {                                // the stop: lift the body, no bounce
       car.y += (deep - B.bump) * 0.5;
       const f = (CAR_G[0] + CAR_G[1] - CAR_G[2] - CAR_G[3]) / (2 * c.lb), rise = Utils.clamp(f, -0.6, 0.6) * car.speed;
-      if (car.vy < rise) car.vy = rise;
+      if (deep > B.step || f > 0.6) car.vy = Math.min(car.vy, B.hop); else if (car.vy < rise) car.vy = rise;      // so deep in one step is an edge, not a slope: it lifts, it does not throw
     }
     if (car.pitch > 0.6) { car.pitch = 0.6; car.wp = Math.min(0, car.wp); } else if (car.pitch < -0.6) { car.pitch = -0.6; car.wp = Math.max(0, car.wp); }
     if (car.roll > 0.5) { car.roll = 0.5; car.wr = Math.min(0, car.wr); } else if (car.roll < -0.5) { car.roll = -0.5; car.wr = Math.max(0, car.wr); }
@@ -431,7 +431,7 @@ const Car = {
     car.vy += ((on ? Math.max(0, g + k * comp + 2 * B.zeta * o * rate) : 0) - g * (on ? 1 : PHYS.air.g)) * dt;
     const sin = Math.sin(car.a), cos = Math.cos(car.a), ny = Math.max(0.5, car.ny);
     const up = -(car.nx * sin + car.nz * cos) / ny, left = -(car.nx * cos - car.nz * sin) / ny;
-    if (comp > B.bump) { car.y += (comp - B.bump) * 0.6; const rise = Utils.clamp(up, -0.6, 0.6) * car.speed; if (car.vy < rise) car.vy = rise; }
+    if (comp > B.bump) { car.y += (comp - B.bump) * 0.6; const rise = Utils.clamp(up, -0.6, 0.6) * car.speed; if (comp > B.step) car.vy = Math.min(car.vy, B.hop); else if (car.vy < rise) car.vy = rise; }
     const f = Math.min(1, dt * 10);
     car.pitch += ((on ? Utils.clamp(up + car.ax * 0.004, -0.5, 0.5) : 0) - car.pitch) * (on ? f : f * 0.2);
     car.roll += ((on ? Utils.clamp(left - car.ay * 0.005, -0.4, 0.4) : 0) - car.roll) * (on ? f : f * 0.2);

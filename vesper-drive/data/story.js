@@ -9,8 +9,8 @@
 //   goals = the Last Lap is open · full = a car at 100 % · any = one of { place, tape } is enough
 //   live = a strip while driving, not a window · until = this event ends its time: it goes to the list unread
 //   title = a text, or 'before' 'won' 'lost' 'lap' (STORY_TITLES) or 'find' (the name of the find)
-// A line: [who, text]; who = a key of CAST, the id of a rival, or null: the story itself speaks. 2-6 lines, at most 140 characters each;
-// the lines on the way of the Last Lap stand alone. The player is "you": no name, no gender, in every language.
+// A line: [who, text]; who = a key of CAST, the id of a rival, or null: the story itself speaks. 2-5 lines, at most 140 characters each;
+// a strip may have one line. The player is "you": no name, no gender, in every language.
 
 const STORY_RULES = {
   radioGap: 1.5,          // hours of the game between two radio lines (1 h = 1 minute)
@@ -83,6 +83,15 @@ const STORY = {
     ],
   },
 
+  // the aim of the game, told after the first part is bought
+  'three-things': {
+    on: 'fit', need: ['open-won', 'open-lost'], live: 1, title: 'Three things',
+    lines: [
+      ['mira', 'The Last Lap wants three things: all six leaders beaten, place 1 on the Board, and one car built to 100 %.'],
+      ['mira', 'I put a crown on the map for it. Look at it whenever you wonder what all this driving is for.'],
+    ],
+  },
+
   // ----- a district opens; the title is the name of the district -----
   'district-old': {
     on: 'garage', need: ['open-won', 'open-lost'], title: 'Old Vesper',
@@ -138,6 +147,8 @@ const STORY = {
     lines: [
       ['tomas-quill', 'There you are. I posted you a letter about tonight. It comes tomorrow. The post is slow. I am not.'],
       ['tomas-quill', 'Your grandfather parked on my step for eleven years. I still say good morning to the place.'],
+      ['tomas-quill', 'I want to know one thing: can you find the way without a map? One lap, and the lanes are narrow.'],
+      ['mira', 'One lap, that is all. In the lanes there is no room to pass him. Do it at the start or on the wide street.'],
     ],
   },
   'won-tomas-quill': {
@@ -159,6 +170,8 @@ const STORY = {
     lines: [
       ['juno-kask', 'I wash my car by driving past the crane puddle. Twice on Sundays. Ready to get wet?'],
       ['juno-kask', 'First one to the end wins. Driving straight counts too. I just find it sad.'],
+      ['juno-kask', 'I want a rival who laughs in a slide. So far they all scream.'],
+      ['mira', 'Two laps, and all of it is wet. Brake early, turn once, then gas. She is fastest where it is slippery.'],
     ],
   },
   'won-juno-kask': {
@@ -180,6 +193,8 @@ const STORY = {
     lines: [
       ['iris-vane', 'You are two minutes early. Good. I came three minutes early to see it.'],
       ['iris-vane', 'The distance is fixed. The corners are fixed. Only you are a variable. I like that.'],
+      ['iris-vane', 'I want to see a line that is not in my book. So far nobody has brought me one.'],
+      ['mira', 'Two laps on wide roads. Go in from the outside, touch the inside, run wide. And nitro on the long straight.'],
     ],
   },
   'won-iris-vane': {
@@ -201,6 +216,8 @@ const STORY = {
     lines: [
       ['berta-flint', 'Good evening, little car! I moved the scrap to the side, so there is room to be brave.'],
       ['berta-flint', 'If you hear one bang, that is me arriving. If you hear two, that is also me.'],
+      ['berta-flint', 'I want one honest race. The last one drove away from me as soon as I said hello.'],
+      ['mira', 'Two laps through the halls, with bumps. Her car is heavy and slow out of the bends. That is where you pass her.'],
     ],
   },
   'won-berta-flint': {
@@ -222,6 +239,8 @@ const STORY = {
     lines: [
       ['elio-marsh', 'Do you smell that? Warm brakes. Not mine. Mine are like new, I hardly use them.'],
       ['elio-marsh', 'There are nine lanterns on the way down. At the seventh, think of braking. Only think.'],
+      ['elio-marsh', 'I want somebody at the bottom who is as happy as I am. It is lonely down there.'],
+      ['mira', 'Down the hill, once, no second lap. He brakes late, so he comes out slowly. You brake right and pass him there.'],
     ],
   },
   'won-elio-marsh': {
@@ -243,6 +262,8 @@ const STORY = {
     lines: [
       ['sunny-rask', 'Good morning! Or evening! I never know, I go too fast for clocks. Full tank? Good mood? Perfect!'],
       ['sunny-rask', 'My aunt sells lemonade at the finish. The winner gets it cold. The second one gets a straw.'],
+      ['sunny-rask', 'I want a race against somebody who answers. The wind is fast, but it never says anything.'],
+      ['mira', 'Two laps beside the sea. Stay close behind her on the straight, there is less wind. Then out and past.'],
     ],
   },
   'won-sunny-rask': {
@@ -264,6 +285,8 @@ const STORY = {
     lines: [
       ['noor-adair', 'I clean the lamps before every race. He taught me that. He never said why it mattered so much.'],
       ['noor-adair', 'Six years I have kept this place warm. I thought it was for me. Shall we see?'],
+      ['noor-adair', 'I will give this place to somebody who keeps the lamp on. That is all I want.'],
+      ['mira', 'Over the Halo, the big ring road, at full speed. One mistake costs the race. So does being polite.'],
     ],
   },
   'won-noor-adair': {
@@ -473,7 +496,6 @@ const STORY = {
       ['viggo', 'I learned this: on cobbles a car wants to go straight. So brake while it goes straight, let go, and only then turn.'],
       ['viggo', 'One thing after the other. Do all three at once and you meet the wall of the bakery.'],
       ['viggo', 'I have driven that lap a thousand times. Only one lap in my life I never finished. I will get to that. I talk slowly.'],
-      ['mira', 'That is him. That is exactly him. A lap he never finished? There were nine boxes on the shelf. Find the others!'],
     ],
   },
   'tape-2': {
@@ -484,7 +506,6 @@ const STORY = {
       ['viggo', 'Start on the outside, touch the inside, and let the car run wide again. The line that looks slow wins.'],
       ['viggo', 'There goes the Little Otter, the last ferry. She steers by the lighthouse on Gull Holm. I lift my cap to her.'],
       ['viggo', 'A boat has no brakes, you know. Somebody must show her a light.'],
-      ['mira', 'Why does he tell us about a ferry? He never said anything without a reason. Except about soup.'],
     ],
   },
   'tape-3': {
@@ -495,7 +516,6 @@ const STORY = {
       ['viggo', 'Look at the place you want to reach, not at the crane. You always drive where you look. I have met three cranes like that.'],
       ['viggo', 'It took me a year to get the salt out of the Halcyon. Behind the dials, in the seats, even in the horn.'],
       ['viggo', 'You do not get that from a puddle. But that belongs on another tape.'],
-      ['mira', 'Salt in the horn? Then the car was in the sea. Not near the sea. In it.'],
     ],
   },
   'tape-4': {
@@ -506,7 +526,6 @@ const STORY = {
       ['viggo', 'Here I taught her the way down. Brake early and hard, then let go. Brake all the way and the brakes get tired before you do.'],
       ['viggo', 'She asked where I learned to see in the dark. I had to go and look for a spoon.'],
       ['viggo', 'One day she will be better than me. I will not tell her. She would sweep less.'],
-      ['mira', 'A compass! That is what they call Noor on the Board. So she knew his lamps before she knew him. From where?'],
     ],
   },
   'tape-5': {
@@ -517,7 +536,6 @@ const STORY = {
       ['viggo', 'And on gravel do everything half as hard. Half the brake, half the wheel. The stones decide the rest.'],
       ['viggo', 'The plate goes on the engine. Her name on the front, nine names on the back. I owe those nine something.'],
       ['viggo', 'How do you thank nine people who do not want thanks? I have an idea. I will need a spanner.'],
-      ['mira', 'A spanner! Nine people, nine parts. He did not lose that car. He gave it away, piece by piece!'],
     ],
   },
   'tape-6': {
@@ -528,7 +546,6 @@ const STORY = {
       ['viggo', 'When you feel that it pulls you along, move out, and then press. I did that, and nobody saw me again.'],
       ['viggo', 'Half a minute ahead! Behind me was only a boy in a small car. I could nearly hear him sing.'],
       ['viggo', 'Then every lamp on the coast went out. The hotels, the pier, the fair. And across the water, the lighthouse.'],
-      ['mira', 'A boy in a small car, who sings. He was second, and then he won. Who won the Last Lap that year?'],
     ],
   },
   'tape-7': {
@@ -539,7 +556,6 @@ const STORY = {
       ['viggo', 'Now listen: never start across when the tide turns. If the poles stand in water, go back. The sea is faster than it looks.'],
       ['viggo', 'I put the Halcyon on the highest stones, nose to the sea, both lamps on, and I blew the horn.'],
       ['viggo', 'The water came up to the doors and into my shoes. The lamps stayed on. That is a good car.'],
-      ['mira', 'He was half a minute ahead in the Last Lap, and he went and became a lighthouse.'],
     ],
   },
   'tape-8': {
@@ -550,7 +566,6 @@ const STORY = {
       ['viggo', 'That night my battery was good for one hour. The ferry needed three. I did the sum again and again. It stayed bad.'],
       ['viggo', 'Then I saw lanterns. The café, the gardener, the quarry guard. Nine people, wading out with batteries and soup.'],
       ['viggo', 'Nobody had called them. They saw two lamps in the wrong place and came to look. That is this city.'],
-      ['mira', 'The menu lamps. The flowers. The swings. Every part went to somebody who carried a battery that night.'],
     ],
   },
   'tape-9': {
@@ -561,9 +576,18 @@ const STORY = {
       ['viggo', 'And the girl would think that she owes me something. Nobody owes you for a light. You just switch it on.'],
       ['viggo', 'So, the last lesson. Be fast. But know what you would stop for. Then you are never really behind.'],
       ['viggo', 'My lap breaks off at the harbour gate. If you pass that way one night, take it home for me.'],
-      ['mira', 'I am fine. It is the dust. We should finish that lap.'],
     ],
   },
+  // what Mira hears in each tape: over the radio, while the player drives on
+  'heard-1': { on: 'found', id: 'tape-1', live: 1, title: 'find', lines: [['mira', 'That is him. That is exactly him. A lap he never finished? There were nine boxes on the shelf. Find the others!']] },
+  'heard-2': { on: 'found', id: 'tape-2', live: 1, title: 'find', lines: [['mira', 'Why does he tell us about a ferry? He never said anything without a reason. Except about soup.']] },
+  'heard-3': { on: 'found', id: 'tape-3', live: 1, title: 'find', lines: [['mira', 'Salt in the horn? Then the car was in the sea. Not near the sea. In it.']] },
+  'heard-4': { on: 'found', id: 'tape-4', live: 1, title: 'find', lines: [['mira', 'A compass! That is what they call Noor on the Board. So she knew his lamps before she knew him. From where?']] },
+  'heard-5': { on: 'found', id: 'tape-5', live: 1, title: 'find', lines: [['mira', 'A spanner! Nine people, nine parts. He did not lose that car. He gave it away, piece by piece!']] },
+  'heard-6': { on: 'found', id: 'tape-6', live: 1, title: 'find', lines: [['mira', 'A boy in a small car, who sings. He was second, and then he won. Who won the Last Lap that year?']] },
+  'heard-7': { on: 'found', id: 'tape-7', live: 1, title: 'find', lines: [['mira', 'He was half a minute ahead in the Last Lap, and he went and became a lighthouse.']] },
+  'heard-8': { on: 'found', id: 'tape-8', live: 1, title: 'find', lines: [['mira', 'The menu lamps. The flowers. The swings. Every part went to somebody who carried a battery that night.']] },
+  'heard-9': { on: 'found', id: 'tape-9', live: 1, title: 'find', lines: [['mira', 'I am fine. It is the dust. We should finish that lap.']] },
   'tapes-all': {
     on: 'found', tapes: 9, title: 'The boy in the small car',
     lines: [
@@ -580,7 +604,7 @@ const STORY = {
     lines: [
       ['pelle', 'Once a year the city closes its roads for one night. The Last Lap, from dusk to dawn. The list is out.'],
       ['pelle', 'At the top: the driver from Viggo\'s garage. I read it three times. Once only because I liked it.'],
-      ['mira', 'It starts at dusk. I have cleaned the lamps. Do not ask how often.'],
+      ['mira', 'It starts at dusk, on the beach of the Amber Coast. I have cleaned the lamps. Do not ask how often.'],
     ],
   },
   'lap-before': {
@@ -600,7 +624,7 @@ const STORY = {
   'lap-harbour': {
     on: 'lapDistrict', id: 'harbour', live: 1, until: 'lapEnd', title: 'lap',
     lines: [
-      ['mira', 'The harbour gate. Here he turned left. You go right. It is all right: the light on Gull Holm is on.'],
+      ['mira', 'The harbour gate is next. There he turned right, down to the sea. You go straight on. It is all right: the light on Gull Holm is on.'],
     ],
   },
   'lap-glass': {
@@ -624,7 +648,7 @@ const STORY = {
   'lap-coast': {
     on: 'lapDistrict', id: 'coast', live: 1, until: 'lapEnd', title: 'lap',
     lines: [
-      ['sunny-rask', 'Look, the sky is getting light! No, do not look, I am overtaking! All right, look!'],
+      ['sunny-rask', 'The sun goes into the sea, and the whole beach has lamps! Wave to my aunt! No, do not wave, drive!'],
     ],
   },
   'lap-lost': {
@@ -750,7 +774,7 @@ const RADIO = [
   [{ leaders: [0, 0], place: [70, 100] }, 'There is light in Viggo\'s garage again. The neighbours have brought a plant. That is how it starts.'],
   [{ before: 'tapes-all' }, 'You ask about the year I won the Last Lap. I was second, and then I was alone. More I do not know.'],
   [{ before: 'tapes-all' }, 'My cup from that Last Lap stands here beside me. I keep pencils in it. It has always felt borrowed.'],
-  [{ before: 'tapes-all', leaders: [2, 6] }, 'Twenty-two years ago the leader of the Last Lap turned left at the harbour gate. If you know why, I have a chair.'],
+  [{ before: 'tapes-all', leaders: [2, 6] }, 'Twenty-two years ago the leader of the Last Lap turned right at the harbour gate. If you know why, I have a chair.'],
   [{ shown: 'tapes-all' }, 'There is no cup on my desk any more. The pencils roll about. I have never liked a mess so much.'],
   [{ shown: 'tape-7' }, 'Somebody has paid for new bulbs for the lighthouse on Gull Holm. In coins. They were a little salty.'],
   [{ shown: 'halcyon' }, 'The Halcyon is on the road again. A man at Bell Bridge took off his hat. He had to borrow one first.'],
@@ -765,4 +789,24 @@ const RADIO = [
   // a street with a name the player gave; {street}
   [{ street: true }, 'The city has a new sign: {street}. If you live there, your letters will be a week late.'],
   [{ street: true }, 'A question about {street}: who is it named after? Go there at night and listen.'],
+];
+
+// said over the radio in a race: [when the player passes this leader, when the leader passes the player]
+const PASSING = {
+  'tomas-quill': ['A letter has overtaken me! That is against the rules of the post!', 'Express delivery, coming through!'],
+  'juno-kask': ['Oh! Sideways! You learn fast!', 'Wet feet? Follow my splash!'],
+  'iris-vane': ['Interesting. That was not in the calculation.', 'As calculated. To the metre.'],
+  'berta-flint': ['Hey! Who left that gap open? Me!', 'Coming through! The wide one is me!'],
+  'elio-marsh': ['You did not brake! Say that you did not brake!', 'Still too early, my friend! Much too early!'],
+  'sunny-rask': ['Whoosh! That was you! Do it again!', 'Whoosh! That was me! Did you hear it?'],
+  'noor-adair': ['Good. Now do not look back.', 'Breathe. The road is still long.'],
+};
+
+// what became of everybody: captions of the ending (ui/film.js), each with the shot of render/story3d.js it is drawn with
+const FATES = [
+  ['old', 'Tomas brings the letters by car now. The letterboxes like it. Juno teaches the children of the harbour to laugh in a slide.'],
+  ['glass', 'Iris has a new line in her book: yours. Berta has put up her sign about losing. It is not small at all.'],
+  ['hills', 'Elio has found a bend where even he brakes. He goes there to look at it. Sunny has bought a clock. It is fast.'],
+  ['noor', 'Noor has a broom and two beginners of her own. Their corners are already very clean.'],
+  ['mira', 'Pelle plays the two notes of the ferry every morning at six. Mira is looking for an apprentice. You may kick the door.'],
 ];

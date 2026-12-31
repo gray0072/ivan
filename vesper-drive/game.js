@@ -80,7 +80,7 @@ const Flow = (() => {
   function eye() { if (typeof Camera !== 'undefined') Camera.reset(); }
   // the wheel is the player's again; a scene of the story that waits comes first, over the still city
   function drive() {
-    UI.close(); trail = [];
+    UI.close(); trail = []; if (!world.race) StoryView.parked(world, Save.data);
     if (!world.race && Story.next(Save.data, false)) { HUD.stop(); enter('talk'); Guide.scenes(drive); return; }
     HUD.start(world); enter('drive'); Guide.goal();
   }
@@ -110,7 +110,7 @@ const Flow = (() => {
     Story.hint(Save.data, 'place', {});                                // who has pressed the button needs no words about it
     if (p.type === 'rival') { const h = Cruise.hail(world); if (!h.ok) HUD.atPlace(null); return; }
     if (p.type === 'fuel') { world.player.car.nitro = 1; Audio.play('buy'); HUD.message(tr('The nitro is full'), 'good'); return; }
-    if (p.type === 'find') { if (Trips.find(p.id)) { HUD.atPlace(null); Guide.goal(); } return; }
+    if (p.type === 'find') { if (Trips.find(p.id)) { HUD.atPlace(null); HUD.stop(); enter('talk'); Film.found(Trips.found, drive); } return; }
     if (p.type === 'race') { Save.data.seen['gate-' + p.id.slice(5)] = true; open('card', { district: p.id.slice(5) }); return; }
     if (p.type === 'oval') { open('card', { race: 'iron-oval-hour' }); return; }
     if (p.type === 'job') { open('job', { id: p.id }); return; }
@@ -131,7 +131,7 @@ const Flow = (() => {
     if (state === 'map') UI.open('map', { aim: g }); else open('map', { aim: g });
   }
   // the first time the camera shows the grid (ui/intro.js)
-  function race(t) { Story.on(Save.data, t.type === 'leader' ? 'leader' : t.type === 'lap' ? 'lap' : 'raceStart', { id: t.leader }); const run = () => { Trips.start(t); eye(); drive(); Intro.start(world, t, CAMERAS[cam]); }; if (!Story.next(Save.data, false)) { run(); return; } UI.close(); enter('talk'); Guide.scenes(run); }
+  function race(t) { Story.on(Save.data, t.type === 'leader' ? 'leader' : t.type === 'lap' ? 'lap' : 'raceStart', { id: t.leader }); const run = () => { Trips.start(t); if (t.type === 'lap') Story.on(Save.data, 'lapDistrict', { id: Trips.LAP_WAY[0] }); eye(); drive(); Intro.start(world, t, CAMERAS[cam]); }; if (!Story.next(Save.data, false)) { run(); return; } UI.close(); enter('talk'); Guide.scenes(run); }
   // the garage lets the hours pass
   function wait(hour) { World.skip(world, hour); clock(); Save.write(); }
   // the clock of the world into the save (Career.now writes the hour and the day there too, so the day that was counted is kept here); a new day moves the Board and brings new jobs
@@ -143,6 +143,7 @@ const Flow = (() => {
   }
   function camera() { cam = (cam + 1) % CAMERAS.length; Audio.play('tick'); }
   function rewind() {
+    if (world.stuck > WORLD.reset.tell * 0.5) { World.reset(world); acc = 0; eye(); return; }      // at a wall the key helps at once, on every level
     if (World.rewind(world, REWIND_S)) { acc = 0; eye(); HUD.message(tr('Rewind'), '', 1); return; }
     const r = world.race;
     HUD.message(world.difficulty === 'hard' ? tr('No rewind on Hard') : r && r.state !== 'run' ? tr('Rewind works after the start') : r && !r.rewinds ? tr('No rewinds left in this race') : tr('Nothing to rewind yet'), 'bad', 1.6);
@@ -201,13 +202,15 @@ const Flow = (() => {
   const cost = { step: 0, draw: 0, stepMax: 0, drawMax: 0, frames: 0 };
   function spent(k, t0) { const ms = performance.now() - t0; cost[k] += (ms - cost[k]) * 0.05; if (ms > cost[k + 'Max']) cost[k + 'Max'] = ms; if (k === 'draw') cost.frames++; }
   const view = { mode: 'near', cam: 'near', state: '', free: false, ground: (x, z, y) => City.ground(city, x, z, y).y };
+  let told = false;
   function draw(dt) {
     if (loading) progress();
     if (loading || !world || !has.scene() || state === 'title' || state === 'start' || (state === 'garage' && Stage.room())) return;
     const over = state !== 'drive';
-    view.mode = view.cam = CAMERAS[cam]; view.state = state; view.free = Intro.look();
+    view.mode = view.cam = CAMERAS[cam]; view.state = state; view.free = Film.look(dt) || Intro.look();
     const t0 = performance.now();
-    Scene.frame(world, view, over ? 0 : dt, over ? 1 : acc / DT);
+    try { StoryView.frame(world, Save.data, dt); } catch (e) { if (!told) console.error('the story in the city: ' + e.message); told = true; }
+    Scene.frame(world, view, over && !Film.on ? 0 : dt, over ? 1 : acc / DT);
     spent('draw', t0);
   }
 
@@ -237,7 +240,7 @@ const Flow = (() => {
     costs(fresh) { const c = { ...cost }; if (fresh) { cost.stepMax = cost.drawMax = cost.frames = 0; } return c; },
     difficultyChanged() { if (!world) return; const d = Save.data.difficulty; if (typeof World.setDifficulty === 'function') World.setDifficulty(world, d); else { world.difficulty = d; world.player.car.help = RACE.level[d].help; } },
     // the race is over: it is counted at once, the result comes when the car has rolled out
-    ended(result) { const t = Trips.finish(result); if (!t) return; HUD.big(result.out ? tr('Out of time') : t.type === 'duel' || t.type === 'leader' || result.kind === 'chase' ? (result.won ? tr('Won!') : tr('Beaten')) : Words.place(result.place), result.won ? 'go' : '', RESULT_WAIT); ending = RESULT_WAIT; },
+    ended(result) { const t = Trips.finish(result); if (!t) return; HUD.big(t.type === 'lap' && result.won ? tr('The Last Lap is yours!') : result.out ? tr('Out of time') : t.type === 'duel' || t.type === 'leader' || result.kind === 'chase' ? (result.won ? tr('Won!') : tr('Beaten')) : Words.place(result.place), result.won ? 'go' : '', RESULT_WAIT); ending = RESULT_WAIT; },
     get state() { return state; }, get world() { return world; }, get cam() { return CAMERAS[cam]; }, get loading() { return loading; },
     // only here the page may reload for an update
     idle: () => state === 'title' && !UI.hasDialog && !loading

@@ -16,7 +16,7 @@
 // e.g. "/ivan/lift-logic/offline.<version>": every app on the shared origin keeps its own and
 // deletes only its own old ones.
 
-const VERSION = "8b06be1679a0";
+const VERSION = "12629ae11f98";
 // Paths relative to this folder; './' is the page itself, ?v=N as the page links them.
 const FILES = [
   "./",
@@ -79,6 +79,7 @@ const FILES = [
   "render/materials.js?v=1",
   "render/scene.js?v=1",
   "render/sky.js?v=1",
+  "render/story3d.js?v=1",
   "render/studio.js?v=1",
   "sim/board.js?v=1",
   "sim/build.js?v=1",
@@ -99,6 +100,7 @@ const FILES = [
   "ui/card.js?v=1",
   "ui/dialog.js?v=1",
   "ui/faces.js?v=1",
+  "ui/film.js?v=1",
   "ui/garage.js?v=1",
   "ui/glyphs.js?v=1",
   "ui/guide.js?v=1",

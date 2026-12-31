@@ -35,10 +35,10 @@ const gauss = rng => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(6.283185 * r
 function play(P, seed, log) {
   const rng = Utils.rng(seed * 7919 + 13), s = { difficulty: P.difficulty, routes: [], cars: [], owned: {} };
   Career.start(s, P.car, seed);
-  const out = { t: 0, open: {}, leaders: {}, full: 0, first: 0, end: 0, races: 0, wins: 0, firstTry: [0, 0], tries: {}, gap: 0, gapAt: 0, fresh: 0, money: [], earned: 0, stuck: null, save: s, jobs: 0, days: 0, lost: 0, street: 0 };
+  const out = { t: 0, open: {}, leaders: {}, full: 0, first: 0, end: 0, races: 0, wins: 0, firstTry: [0, 0], tries: {}, gap: 0, gapAt: 0, gap1: 0, gap1At: 0, fresh: 0, money: [], earned: 0, stuck: null, save: s, jobs: 0, days: 0, lost: 0, street: 0 };
   let steps = 0, met = 0, jobsToday = 0, findsToday = 0, news = 0;
   const h = () => out.t / 60, say = (...a) => { if (log) console.log(`${h().toFixed(2).padStart(5)} h  day ${String(s.day).padStart(2)} ${s.hour.toFixed(1).padStart(4)}  #${String(Career.place(s)).padStart(3)}  ${String(s.credits).padStart(6)} cr  ${String(Career.rating(Career.car(s))).padStart(3)}  ${a.join(' ')}`); };
-  const fresh = what => { const gap = out.t - out.fresh; if (gap > out.gap) { out.gap = gap; out.gapAt = h(); } out.fresh = out.t; };
+  const fresh = what => { const gap = out.t - out.fresh; if (gap > out.gap) { out.gap = gap; out.gapAt = h(); } if (out.fresh < 60 && gap > out.gap1) { out.gap1 = gap; out.gap1At = h(); } out.fresh = out.t; };
   const midnight = () => { s.day++; jobsToday = 0; findsToday = 0; out.days++; news += Career.day(s).news.length; };
   const spend = min => {                                          // the clock runs: 24 minutes are a day
     out.t += min * P.waste; s.hour += min * P.waste;
@@ -64,10 +64,11 @@ function play(P, seed, log) {
   };
   const race = (def, call) => {
     if (!def) { out.stuck = 'no race'; return; }
-    if (!s.career.runs[def.id]) fresh('race');
+    const never = !s.career.runs[def.id];
     for (let k = 0; k < 3; k++) {                                 // up to two more goes at once
       const others = (def.count || RACE.field[def.kind]) - 1, res = others ? run(Career.grid(s, def, others, out.races), def.kind) : alone(def);
-      spend(minutes(def) + MODEL.result + (k ? MODEL.retry : MODEL.go));
+      spend(k ? MODEL.retry : MODEL.go); if (never && !k) fresh('race');      // it is seen when the car stands on its grid
+      spend(minutes(def) + MODEL.result);
       if (call) res.call = call;
       const seen = out.tries[def.id];
       if (!seen) { out.tries[def.id] = true; out.firstTry[res.place === 1 ? 0 : 1]++; }
@@ -76,7 +77,7 @@ function play(P, seed, log) {
       got(r.credits);
       if (r.mark || r.first) fresh('mark');
       say(`race ${def.id} place ${res.place}: +${r.credits} cr, +${r.points}`);
-      if (r.won || rng() > 0.6) break;
+      if (r.won || rng() > 0.6 || ['part', 'car'].includes(Career.next(s).kind)) break;      // the big button of the result leads to what can be bought now
       call = null;
     }
   };
@@ -134,8 +135,9 @@ function play(P, seed, log) {
       case 'use': { spend(MODEL.garage); Career.use(s, go.index); fresh('car'); say('TAKES ' + Career.car(s).car); break; }
       case 'leader': {
         const before = Career.open(s), res = run([Career.leaderDriver(s, go.id)], 'duel');
-        spend(MODEL.leader + (s.career.tries[go.id] ? 0.6 : MODEL.go));
-        fresh('leader');
+        spend(s.career.tries[go.id] ? 0.6 : MODEL.go); if (!s.career.tries[go.id]) fresh('leader');      // the talk at the gate
+        spend(MODEL.leader);
+        fresh('leader');                                          // the talk after it, another one for a win and for a loss
         const r = Career.leaderDone(s, go.id, res.place === 1, { hits: res.hits });
         if (!r.ok) { out.stuck = 'leader refused: ' + r.why; break; }
         got(r.credits);
@@ -189,6 +191,9 @@ for (const [name, P] of Object.entries(PLAYERS)) {
   test(`${name}: races won at the first try`, name === 'average' ? first > 0.4 && first < 0.6 : name === 'child' ? first > 0.55 && first < 0.85 : first > 0.3 && first < 0.65, `${Math.round(first * 100)} %, all tries ${Math.round(mean(good.map(r => r.wins / r.races)) * 100)} %; leader races lost ${f1(mean(good.map(r => r.lost)))}`);
   const gap = Math.max(...good.map(r => r.gap));
   test(`${name}: something new at least every 20 min`, gap <= 20, `longest wait ${f1(gap)} min, mean of all careers ${f1(mean(good.map(r => r.gap)))}, at ${f1(good.reduce((a, b) => (b.gap > a.gap ? b : a)).gapAt)} h`);
+  const g1 = good.map(r => r.gap1).sort((a, b) => a - b);
+  test(`${name}: in the first hour something new every few minutes (with the scenes of the story: story-check)`, mean(g1) <= 7, `longest wait of a career: mean ${f1(mean(g1))} min, nine of ten under ${f1(g1[Math.floor(g1.length * 0.9)])}, the worst ${f1(g1[g1.length - 1])}`);
+  if (name === 'average') { const none = play({ ...P, finds: 0 }, 3); test('nobody needs the hidden things: a career without them reaches the end', !none.stuck && !none.save.story.finds.length && !none.save.story.tapes.length, none.stuck || f1(none.end) + ' h'); }
 }
 
 // a child on Easy wins about three drags of four, not every one (the same model; whole drags on the road: tools/pace.js --field drag)

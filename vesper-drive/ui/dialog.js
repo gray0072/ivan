@@ -48,7 +48,7 @@ const Dialog = (() => {
     if (t > 0) { t -= dt; return; }
     if (quiet || !wait.length) return;
     now = wait.shift(); t = Math.max(HUD_NUM.radio, tr(now.text, now.params).length * 0.07);
-    show(now);
+    show(now); if (now.shown) now.shown();
   }
   function clear() { wait.length = 0; now = null; t = 0; show(null); }
   Events.on('radio', (e) => { if (e.text) radio(e.who || 'pelle', e.text, e.params); });

@@ -91,6 +91,7 @@ const PHYS = {
   body: {
     hz: 1.9, hzSoft: 1.55, hzStiff: 2.7, zeta: 0.62,
     bump: 0.17,           // m, suspension travel up to the stop
+    step: 0.6, hop: 3,    // m the ground may rise under a wheel in one step before it is an edge (the side of a higher road) and no slope; m/s up at most from an edge
     rate: 2.2,            // m/s, quickest movement the dampers see: kerbs stay soft
     ip: 1.5, ir: 0.55,    // m², inertia of pitch and roll per kg
     iz: 1.25,             // m², inertia of turning per kg: light on its feet
@@ -242,8 +243,8 @@ const CAREER = {
   window: { dawn: [4, 9], dusk: [17, 22.5] },
   find: { part: 350, tape: 500 },                      // credits for a found part and a tape
   open: 2,                                             // unbeaten districts open at the same time
-  fresh: { run: 4, win: 2, lost: 0.8, over: 15, hard: 0.05 },            // the goal chip counts a race never driven, or never won, as worth this much more; × lost for each loss in a row,
-                                                       // × hard when it is made for cars more than `over` points faster
+  fresh: { pay: 600, run: 4, win: 2, lost: 0.8, over: 15, hard: 0.05, short: 6, time: 170, long: 0.2 },            // pay: credits for a race driven for the first time, whatever the place; the goal chip counts a race never driven, or never won, as worth this much more; × lost for each loss in a row,
+                                                       // × hard when it is made for cars more than `over` points faster; × long, when it takes more than `time` seconds, until `short` races are driven
   lap: { pay: 25000, need: 100, move: -70, help: 30, most: 90 },     // need: build % of one own car; move, help, most: as for a leader, for the whole field
   days: 5,                                             // days worked out at most when the clock has jumped
 };
@@ -272,9 +273,11 @@ const START_CREDITS = 1500;
 const MAX_CARS = 12;
 const CHEAT_CREDITS = 100000, CHEAT_HOURS = 3;
 const REWIND_S = 3;                 // s: one press of the rewind
-const INTRO = { time: 3, hold: 0.35, side: 4.6 };   // s of the flight along the grid, s before it can be skipped, m beside the middle of the road
+const INTRO = { time: 3, lap: 8.5, hold: 0.35, side: 4.6 };   // s of the flight along the grid, s before it can be skipped, m beside the middle of the road
 const START_TO = 'race-old', START_M = 22;   // a new game: the place of the first race, m along the way there where the car stands
 const ARRIVE = { reach: 26, from: 60, at: 9, free: 80, v: 3.5, slope: 0.3 };   // m from which the button of the goal's place is there; the automatic gas near a goal: m where the car begins to slow down, where it stands, where it may be helped again; m/s at the place and more a metre away
+const FILM = { least: 4.4, letter: 0.052 };      // the ending: s a caption stays at least, s a letter
+const FIND_HELP = { reach: 200, after: [35, 30] };      // a hidden thing: m around it, s of driving there until its riddle is said, and until the side and the metres are
 const RESULT_WAIT = 2.2;            // s: the car rolls out behind the place before the result opens
 // controls
 const KEY_STEER_IN = 9, KEY_STEER_OUT = 12;                // 1/s: how fast a key turns the wheel and lets it go (the car filters again by speed)
@@ -307,7 +310,8 @@ const WORLD = {
   place: { near: 9, off: 14 },       // m to a place: where it begins to count and where it ends
   districtHold: 0.8,      // s in a new district before it is told
   rewind: { every: 0.2, seconds: 8 },
-  reset: { sunk: 0.9, stuck: 5, below: 6, clear: 7, speed: 0, side: 0.25 },   // s in deep water; s of gas without moving; m under the land; m free of other cars
+  reset: { sunk: 0.9, stuck: 2.5, tell: 1.5, dry: 500, below: 6, clear: 7, speed: 0, side: 0.25 },   // s in deep water; s of gas without moving, and s until the player is told; m to the last dry road that still count; m under the land; m free of other cars
+  lapHours: 0.25,         // hours a second at most, when the night of the Last Lap follows the way
   far: 420,               // m, rivals farther away than this from the player do not collide with traffic
 };
 
