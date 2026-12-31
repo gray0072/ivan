@@ -4,7 +4,7 @@
 // Starglass — the whole balance table on up to 4 processes: runs tools/bot.js in parts (a style, a difficulty, a few seeds
 // each) and joins their rows into one table.
 //   node starglass/tools/t.js starglass/tools/bot-table.js [--seeds 20] [--from 1] [--style careful] [--difficulty hard]
-//        [--mission m1] [--days 90] [--satchel] [--wood keep|ignore|cut] [--set "code"] [--save rows.jsonl] [--rows] [--probe]
+//        [--mission m1] [--days 90] [--satchel] [--wood keep|ignore|cut] [--sea judge|open|hold|leave] [--set "code"] [--save rows.jsonl] [--rows] [--probe]
 //   node starglass/tools/bot-table.js --join a.jsonl b.jsonl        only joins rows saved before
 
 const { spawn } = require('child_process');
@@ -28,7 +28,7 @@ else {
   const from = +arg('from', 1), seeds = +arg('seeds', 20), t0 = Date.now(), parts = [], rows = [];
   for (let s = from; s < from + seeds; s += PART) for (const style of arg('style') ? arg('style').split(',') : STYLES) for (const difficulty of arg('difficulty') ? arg('difficulty').split(',') : LEVELS)
     parts.push(['--style', style, '--difficulty', difficulty, '--from', s, '--seeds', Math.min(PART, from + seeds - s)]);
-  const pass = ['mission', 'days', 'set', 'wood'].flatMap((n) => (arg(n) ? ['--' + n, arg(n)] : [])).concat(['probe', 'satchel'].flatMap((n) => (has(n) ? ['--' + n] : [])));
+  const pass = ['mission', 'days', 'set', 'wood', 'sea'].flatMap((n) => (arg(n) ? ['--' + n, arg(n)] : [])).concat(['probe', 'satchel'].flatMap((n) => (has(n) ? ['--' + n] : [])));
   let next = 0;
   const work = () => new Promise((done) => {
     const p = parts[next++];

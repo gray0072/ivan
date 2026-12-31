@@ -90,7 +90,7 @@ const Play = (() => {
     if (!p || !p.steps.length) {
       way = null; h.path = null;
       MapView.trail(null); MapView.ring(null); HUD.refresh();
-      if (!quiet && !(h.x === x && h.y === y && h.l === l)) UI.toast(tr(!Fog.seen('you', x, y, l) ? 'Nobody has been there yet. Walk to the edge of the known land first.' : l === h.l ? 'No way leads there.' : l ? 'That is under the ice, and no open ring you know leads down to it.' : 'That is above the ice, and no open ring you know leads up to it.'), 'no');
+      if (!quiet && !(h.x === x && h.y === y && h.l === l)) UI.toast(UiSea.noWay(h, x, y) || tr(!Fog.seen('you', x, y, l) ? 'Nobody has been there yet. Walk to the edge of the known land first.' : l === h.l ? 'No way leads there.' : l ? 'That is under the ice, and no open ring you know leads down to it.' : 'That is above the ice, and no open ring you know leads up to it.'), 'no');
       return false;
     }
     const last = p.steps[p.steps.length - 1];
@@ -243,7 +243,7 @@ const Play = (() => {
   function told(v) { if (v && (v.say || v.why)) UI.toast(UiParts.say(v), v.ok ? 'good' : 'no'); }
   async function visited(h, id, v, t) {
     if (!v) return;
-    const o = G.objects[id], kind = t || (o && o.t), name = o && UiThing.name(o);
+    const o = G.objects[id] || UiSea.gone(id), kind = t || (o && o.t), name = o && UiThing.name(o);
     if (kind === 'citygate' && v.ok) { await UI.open('gate', { gate: id }); sync(); return; }      // its window does all by itself (ui/siege.js)
     while (v && v.ok && v.ask) {
       const choice = await UI.open('visit', { hero: h.id, thing: id, ask: v.ask, kind });
@@ -251,7 +251,7 @@ const Play = (() => {
       v = Heroes.visit(h, G.objects[id], choice);
     }
     if (!v) return;
-    if (v.ok && (v.got && (v.got.artifact || v.got.spell || v.got.plan) || (TALKS.includes(kind) && v.say))) await UI.open('found', { visit: v, kind, name, thing: id });
+    if (v.ok && (v.got && (v.got.artifact || v.got.spell || v.got.plan) || (TALKS.includes(kind) && v.say) || UiSea.talks(kind, v))) await UI.open('found', { visit: v, kind, name, thing: id });
     else told(v);
     sync();
     // a deed below has changed the land above: the view goes there and comes back (render/layers.js), and all else waits

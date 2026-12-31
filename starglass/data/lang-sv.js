@@ -28,6 +28,8 @@
 //   castles     Kettle Landing Kittelbryggan, Paywater Betalvattnet, Northlight Norrskenet, Straightedge Linjalen,
 //               Ledgermain Huvudboken, Overtime Övertiden, Small Print Finstilta
 //   the siege   masons murare, watch (of a gate) vakt, storm stormning, Echofolk Ekofolket
+//   the sea     castles Highwater Högvatten, Dry Dock Torrdockan, Final Notice Sista Påminnelsen, Paperweight Brevpressen;
+//               the Stopgap Nödlösningen (a dam, damm), folding harbour vikhamn, quay kaj, sea lamp havslykta
 //   people      the Regent Regenten, the Regency Regentskapet, captain kapten; names of people stay as they are
 const TEXT_SV = {
   // ---- the title, the menu, saved games ----
@@ -1669,4 +1671,164 @@ const TEXT_SV = {
   "This ring is cold. It opens in an eclipse, next on day {day}.": "Den här ringen är kall. Den öppnar sig vid en förmörkelse, nästa gång dag {day}.",
   "Blue light, and a cold that smells of stone. The way down takes {n} oil. Tonight this ring closes, and until day {day} you must find another way back.": "Blått ljus, och en kyla som luktar sten. Vägen ner tar {n} olja. I natt stängs ringen, och till dag {day} får du hitta en annan väg tillbaka.",
   "Above it is evening, as always. The way up takes {n} oil. Tonight this ring closes until day {day}.": "Där uppe är det kväll, som alltid. Vägen upp tar {n} olja. I natt stängs ringen till dag {day}.",
+  // ---- mission 6: the archipelago (all of it stands here) ----
+  "The Archipelago": "Skärgården",
+  "Highwater": "Högvatten",   // context: your castle in mission 6
+  "Dry Dock": "Torrdockan",   // context: the Regent's castle in the north-west
+  "Final Notice": "Sista Påminnelsen",   // context: the Regent's castle in the north-east: the last letter before a penalty
+  "Paperweight": "Brevpressen",   // context: the Regent's castle on a rock in the sea
+  "Doorstep": "Tröskeln",   // context: your island in mission 6
+  "The Stair": "Trappan",   // context: an island, all terraces
+  "The Cat": "Katten",   // context: an island curled up round a warm wood
+  "The Three Chimneys": "De tre skorstenarna",   // context: an island and its village
+  "Saltcellar": "Saltkaret",   // context: a town up to its roofs in water
+  "The Stopgap": "Nödlösningen",   // context: the dam that holds the sea in: meant for one afternoon
+  "The bed of the sea": "Havsbottnen",
+  "The tide came in three winters ago and never went out: the Regent has had it stopped. There is no wind either, so the harbour folds its ships out of paper. Light the sea lamps and sail from island to island, or open his dam and walk. He has three castles, and he has not decided against wet feet yet.": "För tre vintrar sedan kom tidvattnet in och gick aldrig ut igen: Regenten har låtit stoppa det. Vind finns det inte heller, så hamnen viker sina skepp av papper. Tänd havslyktorna och segla från ö till ö, eller öppna hans damm och gå. Han har tre slott, och våta fötter har han inte förbjudit än.",
+  // -- its gear --
+  "Boathook of the Dry Fleet": "Den torra flottans båtshake",
+  "The Spoon from the Teapot": "Skeden från Tekannan",
+  "Anchor of Dried Ink": "Ankare av torkat bläck",
+  "Ring Lost in a Glove": "Ringen som försvann i en handske",
+  "Coat of the Harbour Pilot": "Hamnlotsens kappa",
+  "The Bell That Rang for Low Tide": "Klockan som ringde till ebb",
+  "Never been wet. It is a little ashamed of that.": "Har aldrig varit blöt. Den skäms lite för det.",
+  "As long as an oar. Somebody takes a great deal of sugar.": "Lång som en åra. Någon tar väldigt mycket socker.",
+  "Holds anything, as long as it is written down.": "Håller vad som helst, bara det är nedskrivet.",
+  "Everybody looked in the other one.": "Alla letade i den andra.",
+  "Knows the way, and leans a little when you are wrong.": "Kan vägen, och lutar lite när du har fel.",
+  "Three winters without a chance. It has a lot to say.": "Tre vintrar utan en enda chans. Den har mycket att säga.",
+  // -- what stands and drifts in the sea --
+  "Folding harbour": "Vikhamn",   // context: folds ships out of paper
+  "Sea lamp": "Havslykta",
+  "Something adrift": "Något som driver",   // context: a box in the water
+  "A bottle": "En flaska",
+  "A wreck": "Ett vrak",
+  "A mast": "En mast",
+  "A roof": "Ett tak",
+  "A village in the attic": "En by på vinden",   // context: the village has moved up one floor
+  "A chimney": "En skorsten",   // context: of a house
+  "Something asleep": "Något som sover",
+  "The Folding Harbour": "Vikhamnen",
+  "The Dry Quay": "Torra kajen",
+  "The Paper Quay": "Papperskajen",
+  "The Last Quay": "Sista kajen",
+  "The Doormat Light": "Dörrmattans lykta",   // context: a sea lamp
+  "The Chimney Light": "Skorstenslyktan",   // context: a sea lamp
+  "The Whisker Light": "Morrhårslyktan",   // context: a sea lamp by the island called the Cat
+  "The Left Light": "Vänstra lyktan",   // context: a sea lamp
+  "The Right Light": "Högra lyktan",   // context: a sea lamp
+  "The Cold Shoulder": "Kalla handen",   // context: a sea lamp near the Regent's castle
+  "The Roof Light": "Taklyktan",   // context: a sea lamp
+  "The Saucer Light": "Fatlyktan",   // context: a sea lamp by the island called the Teapot
+  "The Last Word": "Sista ordet",   // context: a sea lamp by the island called the Full Stop
+  "The Fingertip": "Fingertoppen",   // context: a sea lamp by the island called the Odd Glove
+  "The Reading Light": "Läslampan",   // context: a sea lamp near Paperweight
+  "The Reminder": "Påminnelsen",   // context: a sea lamp near Final Notice
+  "The town clock": "Stadsuret",
+  "The Landing on Top": "Översta avsatsen",   // context: of a stair
+  "The Ferry Stop": "Färjehållplatsen",
+  "To the harbour. Ships leave when they are folded.": "Till hamnen. Skeppen går när de är vikta.",
+  "A message: \"To whoever finds this: the lamp on the pole is not broken. Nobody has asked it.\"": "Ett meddelande: \"Till den som hittar det här: lyktan på stolpen är inte trasig. Ingen har frågat den.\"",
+  "The mast of the Second Helping. She sank with a full cargo. The cargo is still there, down where the street is.": "Masten på Andra Portionen. Hon sjönk med full last. Lasten ligger kvar, där nere där gatan är.",
+  "A message in a hurry: \"Send more bottles.\"": "Ett meddelande i all hast: \"Skicka fler flaskor.\"",
+  "In the middle of the island it is warm, and the ground goes slowly up and down. You sit down for a moment. +{n} experience": "Mitt på ön är det varmt, och marken går sakta upp och ner. Du sätter dig en stund. +{n} erfarenhet",
+  "Please walk quietly. Three winters, and still no complaints.": "Gå tyst, tack. Tre vintrar, och ännu inga klagomål.",
+  "The Comma. From here the sea goes on,": "Kommatecknet. Härifrån fortsätter havet,",
+  "A map of Dry Dock, drawn on the back of a complaint. The complaint is about the map.": "En karta över Torrdockan, ritad på baksidan av ett klagomål. Klagomålet gäller kartan.",
+  "Dry Dock. All ships are to be kept dry. Wet ships will be fined.": "Torrdockan. Alla skepp ska hållas torra. Blöta skepp får böta.",
+  "Two masts and a weather vane. The weather vane is quite sure of itself.": "Två master och en vindflöjel. Vindflöjeln är mycket säker på sin sak.",
+  "The mast of the Good Intention. She was the last to sail and the first to stop.": "Masten på Goda Avsikten. Hon seglade sist och stannade först.",
+  "A message from the dam: \"Is anybody coming to relieve us? It said temporary.\"": "Ett meddelande från dammen: \"Kommer någon och löser av oss? Det stod tillfälligt.\"",
+  "The Stair. Built for a tower. The tower has been postponed, the steps have not.": "Trappan. Byggd till ett torn. Tornet har skjutits upp, trappstegen inte.",
+  "The Teapot. It has been hot for three winters. Nobody has dared to pour.": "Tekannan. Den har varit het i tre vintrar. Ingen har vågat hälla upp.",
+  "A message: \"I am not lost. I am between two islands on purpose.\"": "Ett meddelande: \"Jag har inte gått vilse. Jag är mellan två öar med flit.\"",
+  "The Full Stop.": "Punkten.",   // context: a very small round island
+  "The Odd Glove. If you find the other one, please tell the harbour.": "Udda Handsken. Om du hittar den andra, säg till i hamnen.",
+  "Nineteen people and a bench. \"The ferry is late,\" says the first of them, and looks at your ship. \"It will do.\" {n} of the {unit} join you, and those with the lanterns too.": "Nitton personer och en bänk. \"Färjan är sen\", säger den första och tittar på ditt skepp. \"Det duger.\" {n} {unit} följer med dig, och de med lyktorna också.",
+  "Ferry stop. The next ferry leaves three winters ago.": "Färjehållplats. Nästa färja går för tre vintrar sedan.",
+  "Paperweight. Do not lift.": "Brevpressen. Får ej lyftas.",
+  "A letter to Paperweight, returned unopened: \"Is it true that you are on top of everything?\"": "Ett brev till Brevpressen, återsänt oöppnat: \"Är det sant att ni ligger överst på allt?\"",
+  "Final Notice. There have been eleven of them so far.": "Sista Påminnelsen. Hittills har det kommit elva.",
+  "Temporary dam. Do not lean on it.": "Tillfällig damm. Luta dig inte mot den.",
+  "A mast that leans towards the dam, as everything here does.": "En mast som lutar mot dammen, som allting här.",
+  "A message in a very neat hand: \"Bottles are to be thrown on working days only.\"": "Ett meddelande med mycket prydlig handstil: \"Flaskor får endast kastas på vardagar.\"",
+  "Herring Street. Somebody has written under it: again.": "Sillgatan. Någon har skrivit under: igen.",
+  // -- the harbour, the lamps, the wrecks --
+  "A quay with real steps. Here a ship opens and folds without any oil.": "En kaj med riktiga trappsteg. Här fälls ett skepp ut och ihop helt utan olja.",
+  "No wind, no tide, and still they build ships here: out of his old forms, folded and waxed. Paper is light, so it goes where the light is.": "Ingen vind, inget tidvatten, och ändå bygger de skepp här: av hans gamla blanketter, vikta och vaxade. Papper är lätt och dras till ljus.",
+  "Folded along the dotted line. {name} carries it under one arm: it opens on any shore, and folds up again on the next.": "Vikt längs den streckade linjen. {name} bär det under armen: det fälls ut vid vilken strand som helst och ihop igen vid nästa.",
+  "{name} has put out a sea lamp: \"Unnecessary. I can see the form perfectly well.\"": "{name} har släckt en havslykta: \"Onödigt. Jag ser blanketten alldeles utmärkt.\"",
+  "It burns. Round it the sea costs half the oil.": "Den brinner. Runt den kostar havet hälften så mycket olja.",
+  "The lamp is lit out of your own: {n} oil. Round it the sea costs your ships half.": "Lyktan är tänd från din egen: {n} olja. Runt den kostar havet dina skepp hälften.",
+  "Somebody has been here with a wheelbarrow.": "Någon har varit här med en skottkärra.",
+  "Three winters under water, and everything in it is dry.": "Tre vintrar under vatten, och allt därinne är torrt.",
+  "It is asleep. {name} has sat here once already and knows how warm it is.": "Den sover. {name} har redan suttit här en gång och vet hur varmt det är.",
+  "A ship: {gold} gold, {n} timber": "Ett skepp: {gold} guld, {n} timmer",
+  // -- the dam and the day the sea falls --
+  "A dam in the north holds the whole sea in. Behind it lies a dry valley, and under the sea there are streets.": "En damm i norr håller kvar hela havet. Bakom den ligger en torr dal, och under havet finns det gator.",
+  "One bolt, as thick as a tree, and a card on it: \"Temporary.\" Draw it, and the sea goes out. Nobody can put it back in.": "En regel, tjock som ett träd, och en lapp på den: ”Tillfälligt.” Dra ut den, så rinner havet bort. Ingen kan hälla tillbaka det.",
+  "Draw the bolt": "Dra ut regeln",
+  "It takes a moment to believe it. Then the whole sea goes past you, with everything it had borrowed.": "Det tar en stund att tro det. Sedan går hela havet förbi dig, med allt det hade lånat.",
+  "The Stopgap is open. The sea has gone where it always wanted to go.": "Nödlösningen är öppen. Havet har gått dit det alltid ville.",
+  "The Regent has found out what paper ships cost. In {n} day the Stopgap will be opened and his captains will go on foot. Whoever takes the dam before that decides it himself.|The Regent has found out what paper ships cost. In {n} days the Stopgap will be opened and his captains will go on foot. Whoever takes the dam before that decides it himself.": "Regenten har fått veta vad pappersskepp kostar. Om {n} dag öppnas Nödlösningen och hans kaptener går till fots. Den som tar dammen före det bestämmer själv.|Regenten har fått veta vad pappersskepp kostar. Om {n} dagar öppnas Nödlösningen och hans kaptener går till fots. Den som tar dammen före det bestämmer själv.",
+  "He has opened the Stopgap. The sea is going out, three winters late. Where it was there are streets, and his captains have asked for boots.": "Han har öppnat Nödlösningen. Havet går ut, tre vintrar för sent. Där det var finns det gator, och hans kaptener har bett om stövlar.",
+  "The dam is no longer his to open. It stands as long as you want it to.": "Dammen är inte längre hans att öppna. Den står så länge du vill.",
+  // -- the screens of the sea --
+  "The sea falls tonight": "Havet går ut i natt",
+  "The sea falls in {n} day|The sea falls in {n} days": "Havet går ut om {n} dag|Havet går ut om {n} dagar",
+  "The dam is yours": "Dammen är din",
+  "has a ship": "har ett skepp",
+  "Open water": "Öppet vatten",
+  "A quay: here a ship opens and folds without oil.": "En kaj: här fälls ett skepp ut och ihop utan olja.",
+  "Folds a ship for a hero: {gold} gold and {n} timber.": "Viker ett skepp åt en hjälte: {gold} guld och {n} timmer.",
+  "Dark. Light it for {n} oil: round it the sea costs your ships half.": "Släckt. Tänd den för {n} olja: runt den kostar havet dina skepp hälften.",
+  "It holds the whole sea in, and the guards hold it for the Regent.": "Den håller kvar hela havet, och vakterna håller den åt Regenten.",
+  "It holds the whole sea in. You decide whether it stays shut.": "Den håller kvar hela havet. Du bestämmer om den ska förbli stängd.",
+  "Empty. Somebody has been here with a wheelbarrow.": "Tomt. Någon har varit här med en skottkärra.",
+  "There is a paper in it.": "Det ligger ett papper i den.",   // context: a bottle
+  "The top of a ship. The rest of it stands on the bottom.": "Toppen av ett skepp. Resten står på botten.",
+  "It lies dry now. Look what is in it.": "Det ligger torrt nu. Titta vad som finns i det.",   // context: a wreck
+  "Something large breathes here, very slowly.": "Något stort andas här, mycket långsamt.",
+  "A roof. The house stands under it.": "Ett tak. Huset står under det.",
+  "It smokes: somebody is at home.": "Det ryker: någon är hemma.",
+  "Water. The folding harbour makes a ship for a hero.": "Vatten. Vikhamnen gör ett skepp åt en hjälte.",
+  "A step at sea takes {n} oil here: a sea lamp of yours burns near by.": "Ett steg till havs tar {n} olja här: en havslykta av dina brinner i närheten.",
+  "A step at sea takes {n} oil here. By a lit sea lamp it takes half.": "Ett steg till havs tar {n} olja här. Vid en tänd havslykta tar det hälften.",
+  "Water lies between. {name} needs a ship: the folding harbour makes one.": "Det ligger vatten emellan. {name} behöver ett skepp: vikhamnen gör ett.",
+  "{n} of {all} steps by sea": "{n} av {all} steg till havs",
+  "{n} of them by lamplight": "{n} av dem i lyktsken",
+  "{n} oil to open or fold the ship": "fälla ut, vika ihop: {n} olja",
+  "{name} can sail then: wherever there is water, the ship opens by itself.": "Då kan {name} segla: där det finns vatten fälls skeppet ut av sig självt.",
+  "Fold a ship": "Vik ett skepp",   // context: a button: buys a ship made of paper
+  "To sea": "Till havs",   // context: a button: go and sail
+  "Leave it shut": "Låt den vara stängd",   // context: the dam
+  "If the sea falls": "Om havet går ut",
+  "If it stays": "Om det stannar",   // context: the sea
+  "One can walk between: {list}.": "Man kan gå mellan: {list}.",
+  "His captains walk there too, and faster than they sail.": "Hans kaptener går där också, och fortare än de seglar.",
+  "Lost with the water: {list}.": "Förloras med vattnet: {list}.",
+  "Sunken ships lie open: {n}.": "Sjunkna skepp ligger öppna: {n}.",
+  "He has no lamps: at sea his captains are slower than you.": "Han har inga lyktor: till havs är hans kaptener långsammare än du.",
+  "You too need a ship for every island.": "Du behöver också ett skepp till varje ö.",
+  "Either way only a ship goes to: {list}.": "I vilket fall går bara skepp till: {list}.",
+  "Tap the water or another island: the way goes by sea by itself.": "Tryck på vattnet eller på en annan ö: vägen går till havs av sig själv.",
+  "Click the water or another island: the way goes by sea by itself.": "Klicka på vattnet eller på en annan ö: vägen går till havs av sig själv.",
+  "A step at sea takes {n} oil, near a lit sea lamp {lit}.": "Ett steg till havs tar {n} olja, nära en tänd havslykta {lit}.",
+  "The light strips under the water are the ground that will fall dry.": "De ljusa stråken under vattnet är marken som blir torr.",
+  "Then the Regent draws the bolt himself. Whoever beats the guards of the dam before that decides it.": "Då drar Regenten ut regeln själv. Den som slår dammens vakter före det bestämmer.",
+  "A dam in the north holds the whole sea in. Sooner or later the Regent will open it. Beat its guards, and it is yours to decide.": "En damm i norr håller kvar hela havet. Förr eller senare öppnar Regenten den. Slå dess vakter, så är det du som bestämmer.",
+  "It opens when a hero of yours draws the bolt, or never.": "Den öppnas när en hjälte av dina drar ut regeln, eller aldrig.",
+  "Show the ground": "Visa bottnen",   // context: a button: which ground will fall dry
+  "To the dam": "Till dammen",   // context: a button
+  // -- hints of mission 6 --
+  "The Regent will let the sea out. Here you see how many days are left. Tap it: what will change, and what you can do.": "Regenten kommer att släppa ut havet. Här ser du hur många dagar som är kvar. Tryck på den: vad som ändras, och vad du kan göra.",
+  "There is water on every side. The folding harbour makes a ship for your hero: {gold} gold and {n} timber.": "Det är vatten åt alla håll. Vikhamnen gör ett skepp åt din hjälte: {gold} guld och {n} timmer.",
+  "Your hero has a ship now. Tap the water or another island: the ship opens by itself.": "Din hjälte har ett skepp nu. Tryck på vattnet eller på en annan ö: skeppet fälls ut av sig självt.",
+  "Your hero has a ship now. Click the water or another island: the ship opens by itself.": "Din hjälte har ett skepp nu. Klicka på vattnet eller på en annan ö: skeppet fälls ut av sig självt.",
+  "A sea lamp. Light it for {n} oil: round it your ships need only half the oil.": "En havslykta. Tänd den för {n} olja: runt den behöver dina skepp bara hälften så mycket olja.",
+  "To open the ship on a bare shore and to fold it again takes {n} oil each time. At a harbour it takes none.": "Att fälla ut skeppet vid en vanlig strand och fälla ihop det igen tar {n} olja varje gång. Vid en hamn tar det ingen.",
+  "New creatures wait at home every week, and the islands are guarded. Sail home for them before you go far.": "Nya varelser väntar hemma varje vecka, och öarna är bevakade. Segla hem efter dem innan du ger dig av långt bort.",
+  "A dam holds the sea in: the Stopgap. Tap here to see what happens if it opens.": "En damm håller kvar havet: Nödlösningen. Tryck här för att se vad som händer om den öppnas.",
+  "To light it takes {n} oil. Choose the lamp once more tomorrow.": "Att tända den tar {n} olja. Välj lyktan en gång till i morgon.",
 };

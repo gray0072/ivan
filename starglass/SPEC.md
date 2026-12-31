@@ -6,7 +6,7 @@ their looks and abilities, the numbers, the maps, the texts, the screens and the
 spell or artifact list, a stat table, a map, an interface picture or a tune from an existing game; when a design starts to
 look like a particular one, change it (`docs/super-mode-rules.md` › Originality).
 
-Status: **release 3: missions 1 to 5 of 10 are playable from the title to the win, in three languages** (`spec/plan.md`).
+Status: **release 3: missions 1 to 6 of 10 are playable from the title to the win, in three languages** (`spec/plan.md`).
 
 | Working on… | Read |
 |---|---|
@@ -49,7 +49,7 @@ Space and Enter press the safe default of a dialog and never spend anything.
 |---|---|---|---|
 | Your start stock | ×1.5 | ×1 | ×0.7 |
 | Neutral guards | ×0.7 | ×1 | ×1.25 |
-| The Regent's income and growth | ×0.6 (mission 5: income ×0.36) | ×1 (mission 3: ×1.45, mission 4: income ×0.85, mission 5: income ×0.55) | ×1.5 (mission 1: ×1.8, mission 2: ×1.4, mission 3: ×1.85, mission 4: income ×1.2, mission 5: income ×0.9) |
+| The Regent's income and growth | ×0.6 (mission 5: income ×0.36, mission 6: ×0.5, income ×0.25) | ×1 (mission 3: ×1.45, mission 4: income ×0.85, mission 5: income ×0.55, mission 6: ×0.8, income ×0.32) | ×1.5 (mission 1: ×1.8, mission 2: ×1.4, mission 3: ×1.85, mission 4: income ×1.2, mission 5: income ×0.9, mission 6: ×0.85, income ×0.34) |
 | The storms on the city (mission 5) | ×0.6 | ×1 | ×1.35 (without a satchel ×0.95) |
 | First attack by his captains | after day 21 (an announced raid for a fee on day 12) | after day 16 | after day 8 |
 | Undo in battle | every turn | one per battle | none |

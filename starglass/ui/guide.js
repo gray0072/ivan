@@ -1,12 +1,13 @@
 'use strict';
 
 // Starglass — the first days, gently: one short hint at a time, tied to what the player can do next. A hint goes when its act is
-// done or it is closed; all can be switched off (Settings hints). Mission 1 teaches the game, missions 2 to 5 only what is new in
-// them (`in`: the river and its warden; the groves; the land under the ice; the city under siege). They come in every new game. Never over a window.
+// done or it is closed; all can be switched off (Settings hints). Mission 1 teaches the game, missions 2 to 6 only what is new in
+// them (`in`: the river and its warden; the groves; the land under the ice; the city under siege; ships and the sea). They come in every new game. Never over a window.
+// `daily`: at most one of these is new on a day, so that a day brings one new idea.
 //   Guide.start(newGame) · show() · close() · off() · stop()
 
 const Guide = (() => {
-  let did = new Set(), read = new Set(), cur = null, since = 0, running = false;
+  let did = new Set(), read = new Set(), cur = null, since = 0, running = false, idea = { day: 0, id: null };
   // when: may it be shown now · done: is it no longer needed · mark: what it speaks of (a part of the HUD)
   const HINTS = [
     { id: 'walk', text: () => tr(StartScreen.touch() ? 'Tap a place near your hero: lamps show the way. Tap it again to go.' : 'Click a place near your hero: lamps show the way. Click it again to go.'), when: () => true, done: () => did.has('moved') },
@@ -42,7 +43,15 @@ const Guide = (() => {
     { in: 'm5', id: 'sally', text: () => { const p = Siege.storms().find((k) => k.kind === 'storm'); return tr('{name} waits in the camp until the storm. When the forecast is good, go out and beat him there: then nobody storms the gate.', { name: UiParts.name(World.hero(p.hero)) }); }, find: () => { const p = Siege.storms().find((k) => k.kind === 'storm'); return p ? World.hero(p.hero) : null; }, when: () => UiSiege.now() && G.day >= 2 && !!HINTS.find((h) => h.id === 'sally').find(), done: () => did.has('fight') },
     { in: 'm5', id: 'lamp', text: () => tr('A captain has put out a lamp outside the walls. When his road is free, send a hero to light it again.'), find: () => near((o) => o.t === 'work' && o.owner !== 'you' && o.state !== 'down'), when: () => UiSiege.now() && G.day >= 4 && !!HINTS.find((h) => h.id === 'lamp').find(), done: () => did.has('relit') },
     { in: 'm5', id: 'lamps', text: () => tr('On the morning of day {n} help comes to every lamp that burns outside the walls. Look after them in the last days.', { n: Siege.data().until }), find: () => near((o) => o.t === 'work' && o.owner !== 'you' && o.state !== 'down'), when: () => UiSiege.now() && G.day >= 10, done: () => !UiSiege.now(), mark: '.treaty' },
-    { in: 'm5', id: 'friends', text: () => tr('Friends wait by your lamps. Go to them, and they come along.'), find: () => near((o) => UiSiege.waiting().includes(o)), when: () => !UiSiege.now() && UiSiege.waiting().length > 0, done: () => !UiSiege.now() && !UiSiege.waiting().length }
+    { in: 'm5', id: 'friends', text: () => tr('Friends wait by your lamps. Go to them, and they come along.'), find: () => near((o) => UiSiege.waiting().includes(o)), when: () => !UiSiege.now() && UiSiege.waiting().length > 0, done: () => !UiSiege.now() && !UiSiege.waiting().length },
+    // mission 6: a ship, the way over the water, the lamps, what a ship costs, the dam, the day the sea falls
+    { in: 'm6', id: 'tide', now: true, text: () => tr('The Regent will let the sea out. Here you see how many days are left. Tap it: what will change, and what you can do.'), when: () => !!Sea.tide() && !!UiSea.dam() && UiSea.dam().held, done: () => did.has('tide') || !HINTS.find((h) => h.id === 'tide').when(), mark: '.treaty' },
+    { in: 'm6', id: 'ship', daily: true, text: () => tr('There is water on every side. The folding harbour makes a ship for your hero: {gold} gold and {n} timber.', { gold: SEA.price.gold, n: SEA.price.timber }), find: () => near((o) => o.t === 'harbour') || G.objects.quay1, when: () => true, done: () => Play.mine().some((h) => h.ship) },
+    { in: 'm6', id: 'sail', daily: true, text: () => tr(StartScreen.touch() ? 'Your hero has a ship now. Tap the water or another island: the ship opens by itself.' : 'Your hero has a ship now. Click the water or another island: the ship opens by itself.'), when: () => Play.mine().some((h) => h.ship), done: () => did.has('sailed') },
+    { in: 'm6', id: 'lamp', daily: true, text: () => tr('A sea lamp. Light it for {n} oil: round it your ships need only half the oil.', { n: SEA.light }), find: () => near((o) => o.t === 'sealamp' && o.owner !== 'you'), when: () => did.has('sailed') && !!HINTS.find((h) => h.id === 'lamp').find(), done: () => did.has('sealamp') },
+    { in: 'm6', id: 'fold', daily: true, text: () => tr('To open the ship on a bare shore and to fold it again takes {n} oil each time. At a harbour it takes none.', { n: SEA.fold }), when: () => did.has('sailed') && G.day > 2, done: () => G.day > 12, mark: '.face.on' },
+    { in: 'm6', id: 'home', daily: true, text: () => tr('New creatures wait at home every week, and the islands are guarded. Sail home for them before you go far.'), when: () => did.has('sailed') && G.day >= 8 && Play.home().some((c) => CastleAdvice.hireAll(c).list.length), done: () => did.has('fetched'), mark: '.keep' },
+    { in: 'm6', id: 'dam', daily: true, text: () => tr('A dam holds the sea in: the Stopgap. Tap here to see what happens if it opens.'), when: () => !!UiSea.dam(), done: () => did.has('tide'), mark: '.treaty' }
   ];
   // the storm of this evening with the worst forecast for the city
   function tonight() { const L = UiSiege.now() ? Siege.storms().filter((p) => p.kind === 'storm' && p.due <= G.day) : [], bad = { hopeless: 0, hard: 1, fair: 2, easy: 3 }; return L.sort((a, b) => bad[SiegePanel.odds(a)] - bad[SiegePanel.odds(b)])[0] || null; }
@@ -71,10 +80,13 @@ const Guide = (() => {
     hear('crossed', (e) => e.side === 'you' && !e.l && 'up');
     hear('flipped', () => 'flipped');
     hear('linkDone', (e) => e.id && 'linked');
-    hear('window', (e) => e.name === 'links' && 'links');
+    hear('window', (e) => (e.name === 'links' || e.name === 'tide') && e.name);
+    hear('moved', (e) => Sea.on() && yours(e.hero) && Sea.at(e.x, e.y, e.l) && 'sailed');
+    hear('captured', (e) => e.side === 'you' && e.t === 'sealamp' && e.t);
+    hear('hired', (e) => Sea.on() && e.side === 'you' && G.day >= 8 && 'fetched');
     hear('dayEnd', () => 'day' + G.day);
   }
-  function start(fresh) { did = new Set(!fresh && G.day > 1 ? ['moved', 'built'] : []); read = new Set(); cur = null; running = HINTS.some(mine); show(); }
+  function start(fresh) { did = new Set(!fresh && G.day > 1 ? ['moved', 'built'] : []); idea = { day: 0, id: null }; read = new Set(); cur = null; running = HINTS.some(mine); show(); }
   function stop() { running = false; cur = null; }
   function hide() { if (!HUD.box) return; const n = HUD.box.querySelector('.hint'); if (n) { n.hidden = true; n.innerHTML = ''; } HUD.box.querySelectorAll('.marked').forEach((m) => m.classList.remove('marked')); }
 
@@ -83,12 +95,13 @@ const Guide = (() => {
     // its act is done: it goes, and counts as read when it was on the screen long enough
     if (cur && cur.done()) { if (performance.now() - since > HINT_READ_MS) read.add(cur.id); cur = null; }
     if (!Settings.get('hints') || UI.busy || UI.speaking || Play.busy === 'regent' || G.over) { hide(); return; }
-    const can = (h) => mine(h) && !read.has(h.id) && !h.done() && h.when();
+    const can = (h) => mine(h) && !read.has(h.id) && !h.done() && (!h.daily || idea.day !== G.day || idea.id === h.id) && h.when();
     // `now`: it does not wait for the hint on the screen
     const next = HINTS.find((h) => h.now && can(h)) || (cur && !read.has(cur.id) && cur.when() ? cur : HINTS.find(can));
     hide();
     if (!next) { cur = null; return; }
     if (next !== cur) since = performance.now();
+    if (next.daily) idea = { day: G.day, id: next.id };
     cur = next;
     const n = HUD.box.querySelector('.hint');
     n.innerHTML = '<p>' + esc(next.text()) + '</p>' + (next.find && next.find() ? '<button type="button" class="btn" data-hud="hintShow">' + esc(tr('Show')) + '</button>' : '') + '<button type="button" class="link" data-hud="hintsOff">' + esc(tr('No more hints')) + '</button><button type="button" class="round" data-hud="hintOff" aria-label="' + esc(tr('Close')) + '">' + UiParts.icon('close') + '</button>';

@@ -4,7 +4,7 @@
 // a picture. Reports overlapping buttons, cut text, targets under 40 px, text off the screen, undefined and NaN. A steps file:
 //   node starglass/tools/t.js --experimental-websocket tools/cdp.js starglass/tools/ui-tour.js <out-dir> --port 9344 --limit 240
 // Which languages: TOUR=en,ru,sv (en when it is not given); in Russian every Latin word left on a screen is a fault.
-// PART=1 the screens of mission 1 · PART=2 the campaign and the screens of missions 2 and 3 · PART=3 mission 4, above and below · PART=4 mission 5, the siege (ui-tour-siege.js) (all when it is not given).
+// PART=1 the screens of mission 1 · PART=2 the campaign and the screens of missions 2 and 3 · PART=3 mission 4, above and below · PART=4 mission 5, the siege (ui-tour-siege.js) · PART=6 mission 6, the sea (tour-sea.js) (all when it is not given).
 // The last line is "TOUR OK" or "TOUR: n faults". Only the rare windows (a meeting, a level, the end) are set up by a script.
 
 const AUDIT = `(() => {
@@ -221,9 +221,10 @@ async function tour3(...args) {
 
 module.exports = async (api) => {
   const PARTS = [tour, tour2, tour3, require('./ui-tour-siege')(begin)];
+  PARTS[5] = require('./tour-sea')(begin);
   const all = [], part = process.env.PART, langs = (process.env.TOUR || 'en').split(',');
   // the mouse first in every language: once a phone was emulated, this Chrome no longer answers a mouse click
-  for (const lang of langs) for (const t of PARTS) if (!part || +part === PARTS.indexOf(t) + 1) all.push(...await t(api, lang + '-d', 1280, 720, false, lang));
-  for (const lang of langs) for (const t of PARTS) if (!part || +part === PARTS.indexOf(t) + 1) all.push(...await t(api, lang + '-p', 873, 393, true, lang));
+  for (const lang of langs) for (const t of PARTS) if (t && (!part || +part === PARTS.indexOf(t) + 1)) all.push(...await t(api, lang + '-d', 1280, 720, false, lang));
+  for (const lang of langs) for (const t of PARTS) if (t && (!part || +part === PARTS.indexOf(t) + 1)) all.push(...await t(api, lang + '-p', 873, 393, true, lang));
   api.log(all.length ? 'TOUR: ' + all.length + ' faults' : 'TOUR OK');
 };

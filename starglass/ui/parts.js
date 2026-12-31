@@ -14,7 +14,7 @@ const UiParts = (() => {
     find: 'M10.500 4a6.500 6.500 0 1 0 .01 0zM15.500 15.500 21 21', warn: 'M12 4 2.500 20h19zM12 10v4.500M12 17v.5', tick: 'M5 12.500 10 18 19.500 6.500', hint: 'M9 18h6M10 21h4M8.500 15C6.500 13.500 6 11.500 6 10a6 6 0 0 1 12 0c0 1.500-.5 3.500-2.500 5z', full: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
     below: 'M3 8.500h4.500M16.500 8.500H21M12 3v17M7 15l5 5 5-5', above: 'M3 15.500h4.500M16.500 15.500H21M12 21V4M7 9l5-5 5 5', link: 'M12 3a2.800 2.800 0 1 0 .01 0zM12 15.400a2.800 2.800 0 1 0 .01 0zM12 8.600v6.800M3 12h5M16 12h5',
     frost: 'M12 2.500a3.400 3.400 0 1 0 .01 0zM12 9.300a6 6 0 1 0 .01 0zM6.500 13 3 9.500M17.500 13 21 9.500',
-    fold: 'M6 9.500l6 6 6-6', task: 'M7 4h10v16H7zM10 9h4M10 13h4M9 3.500h6', dawn: 'M3 18h18M6.500 18a5.500 5.500 0 0 1 11 0M12 4v4M4.500 9.500l2.500 2M19.500 9.500l-2.500 2', noon: 'M12 8a4 4 0 1 0 .01 0zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2', eclipse: 'M12 4a8 8 0 1 0 .01 0zM15.500 5.500a7 7 0 0 0 0 13',
+    fold: 'M6 9.500l6 6 6-6', ship: 'M2.500 14l6 2.500h7l6-2.500-3.500 6h-12zM12 3.500v12M12 3.500l5.500 9H12M12 6l-4.500 7H12', wave: 'M2.500 9c2-2.500 4.500-2.500 6.300 0s4.300 2.500 6.300 0 4.300-2.500 6.400 0M2.500 15.500c2-2.500 4.500-2.500 6.300 0s4.300 2.500 6.300 0 4.300-2.500 6.400 0', task: 'M7 4h10v16H7zM10 9h4M10 13h4M9 3.500h6', dawn: 'M3 18h18M6.500 18a5.500 5.500 0 0 1 11 0M12 4v4M4.500 9.500l2.500 2M19.500 9.500l-2.500 2', noon: 'M12 8a4 4 0 1 0 .01 0zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2', eclipse: 'M12 4a8 8 0 1 0 .01 0zM15.500 5.500a7 7 0 0 0 0 13',
     drill: 'M5 19 17 7V4h3v3L8 19M5 15l4 4', cover: 'M12 3l7 3v5.500c0 4.500-3 7.500-7 9.500-4-2-7-5-7-9.500V6z', focus: 'M12 7a5 5 0 1 0 .01 0zM12 2v5M12 17v5M2 12h5M17 12h5', breath: 'M12 3c1 4 5 5.500 5 10a5 5 0 0 1-10 0c0-2 1-3.500 2-4.500.5 1.500 1.500 2 2 2C11 8 11 5.500 12 3z'
   };
   const icon = (k) => '<svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d="' + SIGN[k] + '"/></svg>';
@@ -72,6 +72,8 @@ const UiParts = (() => {
     return '<div class="gain' + (up ? ' up' : '') + '">' + hero(h.who, 56, 56) + '<div><b>' + esc(tr('+{n} experience', { n: fmtNum(n) })) + '</b><div class="bar"><i style="width:' + at(h.xp + n) + '%"></i><i class="had" style="width:' + at(h.xp) + '%"></i></div><small>' +
       esc(up ? tr('{name} reaches level {n}!', { name: name(h), n: h.level + 1 }) : tr('{n} experience to the next level', { n: fmtNum(next - h.xp - n) })) + '</small></div></div>';
   }
+  // a hero in his paper ship (art/sea.js)
+  const ship = (who, w = 120, h = 110) => pic('ship', who, w, h);
 
   // ---- the pictures ----
   function canvas(cv) {
@@ -102,6 +104,7 @@ const UiParts = (() => {
     c.translate(w / 2, h * 0.93); c.scale(k, k);
     Art.object(c, o.t, { ...o, t: 0 });
   }
+  function drawShip(cv) { const [c, w, h] = canvas(cv), k = Math.min(w / 132, h / 84); c.translate(w * 0.47, h * 0.86); c.scale(k, k); SeaArt.ship(c, cv.dataset.ship, { t: 0 }); }
   // a plain lamp with a letter where there is no picture
   function letter(c, w, h, name) {
     c.fillStyle = '#ffc76b'; c.beginPath(); c.ellipse(w / 2, h / 2, w * 0.34, h * 0.38, 0, 0, 7); c.fill();
@@ -111,9 +114,10 @@ const UiParts = (() => {
     root.querySelectorAll('canvas[data-unit]').forEach(drawUnit);
     root.querySelectorAll('canvas[data-hero]').forEach(drawHero);
     root.querySelectorAll('canvas[data-thing], canvas[data-kind]').forEach(drawThing);
+    root.querySelectorAll('canvas[data-ship]').forEach(drawShip);
   }
 
-  return { name, many, icon, res, cost, btn, say, news, trParams, refusal, lamps, unit, hero, thing, kind, gain, paint, canvas };
+  return { name, many, icon, res, cost, btn, say, news, trParams, refusal, lamps, unit, hero, thing, kind, gain, ship, paint, canvas };
 })();
 
 // ---- a refusal's way out: { screen, … } of sim/ → the place of the act ----

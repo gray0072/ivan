@@ -189,6 +189,14 @@ input[type="range"] { width: 100%; height: 40px; accent-color: var(--lamp); marg
 #hud .treaty.city .row b { color: var(--lamp); } button.threat { width: calc(100% - 8px); min-height: 46px; padding: 3px 8px 3px 4px; text-align: left; background: rgba(159, 198, 220, 0.12); color: var(--cream); } button.threat.alarm { background: rgba(217, 100, 84, 0.3); } .threat .pic { border-radius: 50%; background: #2c3564; flex: none; } .threat small { display: block; } .threat small.odds { background: none; padding: 0; font-size: 12.5px; }
 .oilrow { display: flex; align-items: center; gap: 10px; padding: 6px 4px; } .treaty.city .link { display: inline-flex; } .chip .dot { width: 9px; height: 9px; border-radius: 50%; background: #a6e3b0; box-shadow: 0 0 8px #a6e3b0; } .relief .list > li > p > span { display: block; }
 
+/* ---- the sea (ui/sea.js): both sides of a choice, a paper out of a bottle, the sign of a hero who has a ship ---- */
+.win:has(.either) { width: min(820px, 100%); } .either { display: flex; gap: 14px; margin: 8px 10px 0 0; } .either section { flex: 1 1 0; min-width: 0; padding: 7px 12px 9px; border-radius: 14px; background: rgba(159, 198, 220, 0.12); } .win .either h3 { margin: 0 0 4px; color: var(--lamp); font-size: 15px; }
+.either ul, .rules { list-style: none; display: grid; gap: 5px; font-size: 14px; } .either li, .rules li { display: flex; gap: 8px; align-items: flex-start; } .either .sign, .rules .sign { flex: none; margin-top: 2px; color: var(--ice); } .either li:has(path[d^="M12 4 2.500"]) .sign, .either li:has(path[d^="M6 6l12"]) .sign { color: #ffb39a; }
+@media (max-height: 480px) { .win:has(.either) .unitcard.speak .pic { width: 97px !important; height: 44px !important; } .win .either { margin-top: 2px; } .win .either ul { gap: 3px; } }
+.rules { margin-top: 8px; padding: 8px 12px; border-radius: 12px; background: rgba(159, 198, 220, 0.12); color: #d5ecfa; }
+.scrap { padding: 14px 20px; border-radius: 3px 12px 4px 9px; background: linear-gradient(172deg, #f4ecd8, #dfd3ba); color: #2c2a44; box-shadow: 0 0 0 1px rgba(90, 80, 110, 0.35), 0 6px 18px rgba(5, 7, 22, 0.45); font: italic 16.5px/1.5 Georgia, 'Times New Roman', serif; transform: rotate(-0.6deg); } .scrap .tale { font: inherit; color: inherit; }
+.face .ship { position: absolute; left: -3px; top: -3px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #20407a; color: #e8f4ff; font-size: 14px; box-shadow: 0 0 0 1px #9fc6dc; } #hud .chip .sign { color: var(--ice); }
+
 /* ---- over the map ---- */
 #hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; --l: max(10px, env(safe-area-inset-left)); --r: max(10px, env(safe-area-inset-right)); --b: max(10px, env(safe-area-inset-bottom)); }
 #hud button, #hud .lens, #hud .way, #hud .hint, #hud .turn { pointer-events: auto; }

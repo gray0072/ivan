@@ -7,7 +7,7 @@
 //   the mission: sea: { tide: { link, keeper, tell: { easy, medium, hard }, days, text, done, late } }: `link` = the dam (sim/links.js: the player's own way to
 //     open it), `keeper` = the guards who hold it for the Regent. From the day `tell` on he opens it himself after `days` days, unless the keeper is beaten.
 //   the state: G.sea = { told, due, by } (days; by: who has opened the dam)
-// For the screens: Sea.afloat(h) · Sea.tide() → { day, days, link } | null · Sea.preview() → { link, tiles, lost: [names], joins: [names] } what the fall of the sea will change
+// For the screens: Sea.afloat(h) · Sea.tide() → { day, days, link } | null · Sea.preview() → { link, tiles, lost: [names], joins: [names], wrecks } what the fall of the sea will change
 
 const Sea = (() => {
   let of = null, wet = null, key = '', lit = null, oils = null;
@@ -86,7 +86,9 @@ const Sea = (() => {
       const k = Links.def(t.link), L = World.build.layers[0]; let tiles = 0;
       for (const v of L.t) if (v === T_SHALLOW) tiles++;
       const lost = (k.leave || []).map((id) => G.objects[id]).filter((o) => o && World.rule(o).worth).map((o) => (o.t === 'mine' ? RES[o.res].working : o.name || World.rule(o).name));
-      return { link: k.id, tiles, lost, joins: t.joins || [] };
+      // what comes up again under the same name is not lost (the town that stood in the water)
+      const back = (k.things || []).map((o) => o.name);
+      return { link: k.id, tiles, lost: lost.filter((n) => !back.includes(n)), joins: t.joins || [], wrecks: (k.things || []).filter((o) => o.t === 'wreck').length };
     }
   };
 })();
@@ -113,7 +115,7 @@ Object.assign(Visits, {
       return { ok: true, say: '', params: {} };
     }
     if (o.owner === 'you') return { ok: true, say: 'It burns. Round it the sea costs half the oil.', params: {} };
-    if (h.oil + 1e-9 < SEA.light) return { ok: false, why: 'It takes {n} oil. A new day brings more.', params: { n: SEA.light }, go: { screen: 'hero', hero: h.id } };
+    if (h.oil + 1e-9 < SEA.light) return { ok: false, why: 'To light it takes {n} oil. Choose the lamp once more tomorrow.', params: { n: SEA.light }, go: { screen: 'hero', hero: h.id } };
     h.oil -= SEA.light; o.owner = 'you'; o.lit = 1; Fog.touch();
     GameEvents.emit('captured', { id: o.id, t: o.t, side: 'you', from: 'regent' });
     return { ok: true, say: 'The lamp is lit out of your own: {n} oil. Round it the sea costs your ships half.', params: { n: SEA.light }, got: { lamp: 1 } };
@@ -135,7 +137,7 @@ Object.assign(Visits, {
     o.by = ['you', 'regent']; o.state = 'done';
     const res = o.res || 'copper', got = { gold: SEA.wreck.gold, [res]: SEA.wreck.n };
     Economy.give(h.side, got);
-    return { ok: true, say: 'Three winters under water, and dry inside: {gold} gold and {n} {res}.', params: { gold: got.gold, n: SEA.wreck.n, res: RES[res].name }, got };
+    return { ok: true, say: 'Three winters under water, and everything in it is dry.', params: {}, got };
   },
   // whoever sits down beside it for a moment is awake afterwards
   sleeper(h, o) {

@@ -29,5 +29,5 @@ ctx.run(`var LOG = [], F0 = null;
     const out = 'day ' + G.day + ' ' + Sky.phase() + '\\n  ' + side('you') + '\\n  ' + side('regent') + '\\n  ' + G.heroes.map(hero).join(' | ') + ' | garrisons ' + G.castles.map((c) => c.id + '=' + c.side + ' ' + Math.round(Army.power(c.garrison))).join(', ') + (LOG.length ? '\\n' + LOG.join('\\n') : '');
     LOG = []; return out;
   }`);
-const r = play(ctx, { mission: arg('mission', 'm1'), difficulty: arg('difficulty', 'medium'), seed: +arg('seed', 1), style: arg('style', 'careful'), satchel: process.argv.includes('--satchel'), wood: arg('wood'), days: +arg('days', 60), each() { console.log(ctx.run('dayLine()')); } });
+const r = play(ctx, { mission: arg('mission', 'm1'), difficulty: arg('difficulty', 'medium'), seed: +arg('seed', 1), style: arg('style', 'careful'), satchel: process.argv.includes('--satchel'), wood: arg('wood'), sea: arg('sea'), days: +arg('days', 60), each() { console.log(ctx.run('dayLine()')); } });
 console.log(JSON.stringify(r));

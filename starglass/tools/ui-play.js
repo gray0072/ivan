@@ -4,7 +4,7 @@
 // with the player's fog; the first two weeks go to the land, then to his castles), every act goes through the mouse or a finger. It leads the first fight by hand (three turns, then
 // Auto), the others by the quick result. A steps file, about 5 minutes:
 //   node starglass/tools/t.js --experimental-websocket tools/cdp.js starglass/tools/ui-play.js <out-dir> --port 9344 --limit 590
-// MISSION=m2|m3|m4|m5 (m1 when it is not given) begins on the campaign screen, as if the missions before were won; TIME=900 seconds of play
+// MISSION=m2|m3|m4|m5|m6 (m1 when it is not given) begins on the campaign screen, as if the missions before were won; TIME=900 seconds of play
 // at most (565; give --limit a little more). After the win it goes on to the next mission and looks at what Ilva has brought along.
 // PLAY=phone plays at 873 × 393 with taps · LEVEL=easy|medium|hard (medium) · FIGHT=quick never leads by hand
 // PLAYLANG=ru plays in Russian (the pictures of a release: map, castle, hero, plans, forecast, battle)
@@ -44,6 +44,14 @@ const BRAIN = `window.Brain = { skip: new Set(), day: 0, was: -9, stood: 0, saw:
   },
   // the known plan of a captain who comes for this castle and is stronger than its watch
   threat(c) { return Regent.plans().find((p) => p.target.castle === c.id && World.hero(p.hero) && Heroes.power(World.hero(p.hero)) > 0.8 * Army.power(c.garrison)); },
+  // mission 6: a ship first, lamps on the way, the guards before the castle she sails for (every landing is watched), the dam once its keeper is beaten
+  sea(h, o, power) {
+    if (o.t === 'harbour') return h.ship || Economy.short('you', SEA.price) ? 0 : 9000;
+    if (o.t === 'sealamp') return o.owner === 'you' || h.oil < SEA.light + 1 ? 0 : 900;
+    if (o.t === 'stopgap') return G.objects[MISSIONS[G.mission].sea.tide.keeper] || Links.done('dam') || h.oilMax < 8 ? 0 : 5000;
+    if (o.t === 'guards') { const c = G.castles.filter((k) => k.side === 'regent').sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0]; return c && G.day > 14 && power > this.need(h, c) && Math.hypot(c.x - o.x, c.y - o.y) < 12 ? 9000 : 1100; }
+    return null;
+  },
   edge: (x, y, l) => 'e' + (l ? 'b' : '') + x + ':' + y,
   // mission 4: a link that opens a castle, a ring nobody has gone through, a page
   ice(h, o) {
@@ -64,11 +72,11 @@ const BRAIN = `window.Brain = { skip: new Set(), day: 0, was: -9, stood: 0, saw:
     const near = (o) => { const l = o.l || 0; let v = reach(o.x, o.y, l); for (let d = 0; d < 9; d++) v = Math.min(v, reach(o.x + d % 3 - 1, o.y + Math.floor(d / 3) - 1, l)); return v; };
     const put = (o, value, id) => { const oil = near(o); if (oil < Infinity && !this.skip.has(id) && (G.castles.some((c) => c.id === id) || !(this.tried[id] > 4))) list.push({ x: o.x, y: o.y, l: o.l || 0, id, score: value / (1.5 + oil / h.oilMax) }); };
     for (const c of G.castles) {
-      if (c.side === 'regent') { const seen = Fog.seen('you', c.x, c.y, c.l), far = near(c) === Infinity; if (far && !seen) { const t = this.rim(h, reach, c); if (t) put(t, G.day < 15 ? 600 : 3000, this.edge(t.x, t.y, t.l)); } else if (power > this.need(h, c)) { const t = far && World.depth < 2 ? this.known(Regent.toward(h, c, reach), h, c, reach) : null; if (t) put(t, G.day < 15 ? 600 : 5000, 'to' + t.x + ':' + t.y); else put(c, Play.home().length ? 14000 : 90000, c.id); } }
+      if (c.side === 'regent') { const seen = Fog.seen('you', c.x, c.y, c.l), far = near(c) === Infinity; if (far && !seen) { const t = this.rim(h, reach, c); if (t) put(t, G.day < 15 ? 600 : 3000, this.edge(t.x, t.y, t.l)); } else if (power > this.need(h, c) || !Play.home().length) { const t = far && World.depth < 2 ? this.known(Regent.toward(h, c, reach), h, c, reach) : null; if (t) put(t, G.day < 15 ? 600 : 5000, 'to' + t.x + ':' + t.y); else put(c, Play.home().length ? 14000 : 90000, c.id); } }
       else if (c.guest === h.id) this.was = G.day; else if (!c.guest) {
-        // troops that wait at home are worth the way, the more the better; a castle he marches on needs her there in time
+        // troops that wait at home are worth the way, the more the better (over the sea it is long, and every island is guarded); a castle he marches on needs her there in time
         const wait = Army.power(c.garrison) + Castles.hirelings(c).reduce((s, r) => s + Army.unitPower(r.unit) * Castles.most(c, r.unit), 0), part = wait / power, p = this.threat(c);
-        put(c, p && p.due - G.day <= Math.ceil(near(c) / h.oilMax) + 2 ? 40000 : part > 0.35 && G.day - this.was > 5 ? 4000 + 16000 * Math.min(1, part) : 0.1, c.id);
+        put(c, p && p.due - G.day <= Math.ceil(near(c) / h.oilMax) + 2 ? 40000 : part > 0.35 && G.day - this.was > 5 ? (4000 + 16000 * Math.min(1, part)) * (Sea.on() ? 3 : 1) : 0.1, c.id);
       }
     }
     for (const f of G.heroes) if (f.side === 'regent' && Fog.inSight('you', f.x, f.y, f.l) && power > 1.4 * Heroes.power(f)) put(f, 6000, f.id);
@@ -85,12 +93,16 @@ const BRAIN = `window.Brain = { skip: new Set(), day: 0, was: -9, stood: 0, saw:
       if (special) { if (Fog.knows('you', o) && !(Fights.guarded(h, o) && power < 1.6 * Fights.guess(h, o))) put(o, special, id); continue; }
       if (['grove', 'person', 'council', 'rootway', 'find', 'captive'].includes(o.t) || Treaty.on() && Treaty.refuse(o)) continue;
       if (['link', 'portal', 'page', 'twin', 'shaft'].includes(o.t)) { const v = Fog.knows('you', o) ? this.ice(h, o) : 0; if (v && !(Fights.guarded(h, o) && power < 1.6 * Fights.guess(h, o))) put(o, v, id); continue; }
+      if (Sea.on()) { const v = this.sea(h, o, power); if (v !== null) { if (v && Fog.knows('you', o) && !(Fights.guarded(h, o) && power < 1.6 * Fights.guess(h, o))) put(o, v, id); continue; } }
       const worth = o.t === 'keeper' ? 4000 : o.t === 'guards' ? 1100 : World.rule(o).worth;
       if (!worth || o.owner === 'you' || !Fog.knows('you', o) || (o.t === 'dwelling' && !o.pool) || (o.by && o.by.includes && (o.by.includes(h.id) || o.by.includes('you')))) continue;
       if (Fights.guarded(h, o) && power < 1.6 * Fights.guess(h, o)) continue;
       if (o.t === 'shrine' && h.spells.includes(o.spell)) continue;
       put(o, worth, id);
     }
+    // mission 6: the first hint shows the way to the harbour, before anybody has seen it
+    const quay = Sea.on() && !h.ship && G.objects.quay1;
+    if (quay && !Fog.knows('you', quay) && !Economy.short('you', SEA.price)) { const t = this.known(quay, h, { x: quay.x, y: quay.y, l: 0 }, reach); if (t) put(t, 9000, 'to' + t.x + ':' + t.y); }
     const e = this.rim(h, reach); if (e) put(e, 500, this.edge(e.x, e.y, e.l));
     const best = list.sort((a, b) => b.score - a.score)[0] || null;
     if (best) this.tried[best.id] = (this.tried[best.id] || 0) + 1;
@@ -115,7 +127,7 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
   await ev(`window.__plain = new Set(); { const t0 = tr; tr = (s, p) => { const t = I18N.lang === 'en' ? null : I18N.tables()[I18N.lang], k = String(s || ''); if (t && /[A-Za-z]{2}/.test(k.replace(/\\{\\w+\\}/g, '')) && !Object.prototype.hasOwnProperty.call(t, k) && !Object.values(t).includes(k)) __plain.add(k); return t0(s, p); }; } 1`);
   if (process.env.TRACE) await ev(TRACE);
   let hand = process.env.FIGHT !== 'quick', acts = 0, stuck = 0, trouble = '', day = 0, who = 'battle';
-  const mission = process.env.MISSION || 'm1', LONG = 1000 * (process.env.TIME || 565), count = {}, once = new Set(), tag = (mission === 'm1' ? '' : mission + '-') + (touch ? 'play-p-' : 'play-'), pic = async (n) => { if (!once.has(n)) { once.add(n); await shot(tag + n); } };
+  const mission = process.env.MISSION || 'm1', LONG = 1000 * (process.env.TIME || 565), count = {}, once = new Set(), shown = new Set(), tag = (mission === 'm1' ? '' : mission + '-') + (touch ? 'play-p-' : 'play-'), pic = async (n) => { if (!once.has(n)) { once.add(n); await shot(tag + n); } };
   const hit = async (x, y) => { acts++; await (touch ? tap(x, y) : click(x, y)); await sleep(110); };
   const press = async (sel) => {
     const p = await ev(`(() => { const el = [...document.querySelectorAll(${JSON.stringify(sel)})].find((e) => e.offsetWidth && e.getAttribute('aria-disabled') !== 'true' && !e.disabled); if (!el) return null; el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, t = document.elementFromPoint(x, y); return t && el.contains(t) ? { x, y } : null; })()`);
@@ -124,7 +136,7 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
     return true;
   };
   // the words of persons, posts and groves: each kind is photographed once
-  const said = async (n) => { const k = await ev(`(UI.args && UI.args.kind) || ''`); if (['post', 'lodge', 'village', 'toll', 'grove', 'person', 'council', 'rootway', 'captive', 'find', 'portal', 'link', 'page', 'twin', 'work', 'siegecamp', 'snowmen'].includes(k)) { count[k] = (count[k] || 0) + 1; await pic(n + '-' + k); } };
+  const said = async (n) => { const k = await ev(`(UI.args && UI.args.kind) || ''`); if (['post', 'lodge', 'village', 'toll', 'grove', 'person', 'council', 'rootway', 'captive', 'find', 'portal', 'link', 'page', 'twin', 'work', 'siegecamp', 'snowmen', 'harbour', 'stopgap', 'bottle', 'mast', 'attic', 'wreck', 'sleeper'].includes(k)) { count[k] = (count[k] || 0) + 1; await pic(n + '-' + k); } };
   const steps = +process.env.STEPS || 0; let step = 0;
   const walked = async () => { if (steps) { await sleep(250); await shot(tag + 'step' + String(++step).padStart(3, '0')); } };
   const skip = (id) => ev(`Brain.skip.add(${JSON.stringify(id)}); 1`);
@@ -197,6 +209,7 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
 
   // the missions before count as won; Ilva begins fresh (the chain with her satchel is the run of the mission before)
   if (mission !== 'm1') await ev(`(() => { const d = { missions: {} }; for (const id of CAMPAIGN.slice(0, CAMPAIGN.indexOf('${mission}'))) d.missions[id] = { lamps: 3, day: 24, difficulty: '${level}', ilva: null }; Store.setJSON(STORE_KEYS.campaign, d); UI.refresh(); return 1; })()`);
+  await ev(`if (!RELEASED.includes('${mission}')) RELEASED.push('${mission}'); UI.refresh(); 1`);
   await press('.levels [data-id="' + level + '"]');
   if (mission === 'm1') await press('[data-do="fresh"]'); else { await press('[data-do="missions"]'); await sleep(300); await pic('campaign'); await press('.star[data-id="' + mission + '"]'); await press('[data-do="play"]'); await sleep(200); await pic('briefing'); }
   await press('[data-do="begin"]'); await sleep(1500);
@@ -229,6 +242,10 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
     if (mission === 'm4' && !once.has('links') && await ev('UiLinks.open().length > 1 && !UI.busy') && await press('.dock .links')) { await sleep(400); await pic('links'); await press('.win [data-safe]'); }
     // the first evening somebody storms, and the friends by the lamps
     if (mission === 'm5' && !once.has('tonight') && await ev(`UiSiege.now() && !UI.busy && Siege.storms().some((p) => p.due <= G.day)`)) { await ev(`UI.hush(); { const o = G.objects[Siege.storms()[0].target.gate || 'noon']; MapView.centre(o.x, o.y); } 1`); for (let i = 0; i < 80 && !await ev('Ground.ready'); i++) await sleep(150); await sleep(300); await pic('tonight'); }
+    // at sea for the first time by lamplight, the chip and its window, the day after the sea has fallen
+    if (mission === 'm6' && !shown.has('sea') && await ev(`!!Play.hero() && Sea.afloat(Play.hero()) && Sea.light()[Play.hero().y * World.w + Play.hero().x] === 1 && !UI.busy`)) { shown.add('sea'); await ev('UI.hush(); { const h = Play.hero(); MapView.centre(h.x, h.y); } 1'); for (let i = 0; i < 80 && !await ev('Ground.ready'); i++) await sleep(150); await pic('sea'); }
+    if (mission === 'm6' && !shown.has('tide') && await ev('!!Sea.tide() && !UI.busy') && await press('.treaty .chip')) { shown.add('tide'); await sleep(400); await pic('tide'); await press('.win [data-safe]'); }
+    if (mission === 'm6' && !shown.has('dry') && await ev(`Links.done('dam') && !UI.busy && !!Play.hero()`)) { shown.add('dry'); await ev('UI.hush(); MapView.centre(48, 31); 1'); for (let i = 0; i < 80 && !await ev('Ground.ready'); i++) await sleep(150); await sleep(4000); await pic('dry'); }
     const t = await ev('Brain.next()');
     if (t && t.choose) { await press('.dock .face[data-id="' + t.choose + '"]'); if (++stuck > 60) trouble = 'a hero cannot be chosen'; continue; }
     if (t && t.x !== undefined && await ev('Play.hero().oil >= 3')) { const e = await walk(t); if (e) { count.miss = (count.miss || 0) + 1; await skip(t.id); if (count.miss < 8) log('  ' + e); } await walked(); continue; }

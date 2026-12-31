@@ -30,6 +30,8 @@
 //   castles     Kettle Landing Чайная Пристань, Paywater Платная Вода, Northlight Северное Сияние, Straightedge Линейка,
 //               Ledgermain Гроссбух, Overtime Сверхурочные, Small Print Мелкий Шрифт
 //   the siege   masons каменщики, watch (of a gate) стража, storm штурм, Echofolk Народ Эха
+//   the sea     castles Highwater Высокая Вода, Dry Dock Сухой Док, Final Notice Последнее Уведомление, Paperweight Пресс-Папье;
+//               the Stopgap Времянка (a dam, плотина), folding harbour бумажная верфь, quay причал, sea lamp морской фонарь
 //   people      the Regent Регент, the Regency Регентство, captain капитан; names of people are transcribed
 const TEXT_RU = {
   // ---- the title, the menu, saved games ----
@@ -242,7 +244,7 @@ const TEXT_RU = {
   "Yours: {n} {res} a day.": "Горит ваша лампа. {res}: {n} в день.",
   "Light it: {n} {res} a day.": "Зажгите лампу. {res}: {n} в день.",
   "{n} to pick up.": "Можно забрать: {n}.",
-  "{n} are ready to join for gold.": "Готовы пойти с вами за золото: {n}.",
+  "{n} are ready to join for gold.": "Готовы пойти с вами: {n}. Платить надо золотом.",
   "Nobody is free this week.": "На этой неделе все заняты.",
   "Teaches the spell {name}.": "Учит заклинанию «{name}».",
   "Teaches {name}: already known.": "Учит заклинанию «{name}»: его вы уже знаете.",
@@ -1671,4 +1673,164 @@ const TEXT_RU = {
   "This ring is cold. It opens in an eclipse, next on day {day}.": "Это кольцо холодное. Оно открывается в затмение, в следующий раз — в день {day}.",
   "Blue light, and a cold that smells of stone. The way down takes {n} oil. Tonight this ring closes, and until day {day} you must find another way back.": "Синий свет и холод, который пахнет камнем. Путь вниз стоит масла: {n}. Ночью это кольцо закроется, и до дня {day} назад придётся искать другую дорогу.",
   "Above it is evening, as always. The way up takes {n} oil. Tonight this ring closes until day {day}.": "Наверху вечер, как всегда. Путь вверх стоит масла: {n}. Ночью это кольцо закроется до дня {day}.",
+  // ---- mission 6: the archipelago (all of it stands here) ----
+  "The Archipelago": "Архипелаг",
+  "Highwater": "Высокая Вода",   // context: your castle in mission 6
+  "Dry Dock": "Сухой Док",   // context: the Regent's castle in the north-west
+  "Final Notice": "Последнее Уведомление",   // context: the Regent's castle in the north-east: the last letter before a penalty
+  "Paperweight": "Пресс-Папье",   // context: the Regent's castle on a rock in the sea
+  "Doorstep": "Порог",   // context: your island in mission 6
+  "The Stair": "Лестница",   // context: an island, all terraces
+  "The Cat": "Кот",   // context: an island curled up round a warm wood
+  "The Three Chimneys": "Три Трубы",   // context: an island and its village
+  "Saltcellar": "Солонка",   // context: a town up to its roofs in water
+  "The Stopgap": "Времянка",   // context: the dam that holds the sea in: meant for one afternoon
+  "The bed of the sea": "Морское дно",
+  "The tide came in three winters ago and never went out: the Regent has had it stopped. There is no wind either, so the harbour folds its ships out of paper. Light the sea lamps and sail from island to island, or open his dam and walk. He has three castles, and he has not decided against wet feet yet.": "Три зимы назад начался прилив, и больше он не уходил: Регент велел его остановить. Ветра тоже нет, поэтому верфь складывает корабли из бумаги. Зажигайте морские фонари и плывите от острова к острову. Или откройте его плотину и идите пешком. У Регента три замка, и промочить ноги он пока не запретил.",
+  // -- its gear --
+  "Boathook of the Dry Fleet": "Багор Сухого флота",
+  "The Spoon from the Teapot": "Ложка из Чайника",
+  "Anchor of Dried Ink": "Якорь из засохших чернил",
+  "Ring Lost in a Glove": "Кольцо, забытое в перчатке",
+  "Coat of the Harbour Pilot": "Плащ портового лоцмана",
+  "The Bell That Rang for Low Tide": "Колокол, который звонил к отливу",
+  "Never been wet. It is a little ashamed of that.": "Ни разу не промок. Ему за это немного стыдно.",
+  "As long as an oar. Somebody takes a great deal of sugar.": "Длиной с весло. Кто-то кладёт очень много сахара.",
+  "Holds anything, as long as it is written down.": "Удержит что угодно, лишь бы это было записано.",
+  "Everybody looked in the other one.": "Все искали в другой.",
+  "Knows the way, and leans a little when you are wrong.": "Знает дорогу и чуть наклоняется, если вы ошиблись.",
+  "Three winters without a chance. It has a lot to say.": "Три зимы не было случая позвонить. Ему есть что сказать.",
+  // -- what stands and drifts in the sea --
+  "Folding harbour": "Бумажная верфь",   // context: folds ships out of paper
+  "Sea lamp": "Морской фонарь",
+  "Something adrift": "Что-то плывёт",   // context: a box in the water
+  "A bottle": "Бутылка",
+  "A wreck": "Затонувший корабль",
+  "A mast": "Мачта",
+  "A roof": "Крыша",
+  "A village in the attic": "Деревня на чердаке",   // context: the village has moved up one floor
+  "A chimney": "Труба",   // context: of a house
+  "Something asleep": "Кто-то спит",
+  "The Folding Harbour": "Бумажная Верфь",
+  "The Dry Quay": "Сухой причал",
+  "The Paper Quay": "Бумажный причал",
+  "The Last Quay": "Последний причал",
+  "The Doormat Light": "Фонарь у коврика",   // context: a sea lamp
+  "The Chimney Light": "Фонарь у труб",   // context: a sea lamp
+  "The Whisker Light": "Усатый фонарь",   // context: a sea lamp by the island called the Cat
+  "The Left Light": "Левый фонарь",   // context: a sea lamp
+  "The Right Light": "Правый фонарь",   // context: a sea lamp
+  "The Cold Shoulder": "Холодный приём",   // context: a sea lamp near the Regent's castle
+  "The Roof Light": "Фонарь на крыше",   // context: a sea lamp
+  "The Saucer Light": "Фонарь у блюдца",   // context: a sea lamp by the island called the Teapot
+  "The Last Word": "Последнее слово",   // context: a sea lamp by the island called the Full Stop
+  "The Fingertip": "Кончик пальца",   // context: a sea lamp by the island called the Odd Glove
+  "The Reading Light": "Настольная лампа",   // context: a sea lamp near Paperweight
+  "The Reminder": "Напоминание",   // context: a sea lamp near Final Notice
+  "The town clock": "Городские часы",
+  "The Landing on Top": "Верхняя площадка",   // context: of a stair
+  "The Ferry Stop": "Паромная остановка",
+  "To the harbour. Ships leave when they are folded.": "К верфи. Корабли отходят, как только их сложат.",
+  "A message: \"To whoever finds this: the lamp on the pole is not broken. Nobody has asked it.\"": "Письмо: «Тому, кто это найдёт: фонарь на столбе не сломан. Его просто никто не просил».",
+  "The mast of the Second Helping. She sank with a full cargo. The cargo is still there, down where the street is.": "Мачта корабля «Добавка». Он затонул с полным грузом. Груз и сейчас там, внизу, где улица.",
+  "A message in a hurry: \"Send more bottles.\"": "Письмо второпях: «Пришлите ещё бутылок».",
+  "In the middle of the island it is warm, and the ground goes slowly up and down. You sit down for a moment. +{n} experience": "Посреди острова тепло, и земля медленно поднимается и опускается. Вы присаживаетесь на минутку. Опыт +{n}",
+  "Please walk quietly. Three winters, and still no complaints.": "Просим ходить тихо. Три зимы, и ни одной жалобы.",
+  "The Comma. From here the sea goes on,": "Запятая. Дальше море продолжается,",
+  "A map of Dry Dock, drawn on the back of a complaint. The complaint is about the map.": "Карта Сухого Дока на обороте жалобы. Жалоба — на карту.",
+  "Dry Dock. All ships are to be kept dry. Wet ships will be fined.": "Сухой Док. Все корабли держать сухими. Мокрые корабли будут оштрафованы.",
+  "Two masts and a weather vane. The weather vane is quite sure of itself.": "Две мачты и флюгер. Флюгер в себе не сомневается.",
+  "The mast of the Good Intention. She was the last to sail and the first to stop.": "Мачта корабля «Доброе намерение». Он вышел последним, а остановился первым.",
+  "A message from the dam: \"Is anybody coming to relieve us? It said temporary.\"": "Письмо с плотины: «Нас кто-нибудь сменит? Было написано: временно».",
+  "The Stair. Built for a tower. The tower has been postponed, the steps have not.": "Лестница. Построена для башни. Башню отложили, ступени — нет.",
+  "The Teapot. It has been hot for three winters. Nobody has dared to pour.": "Чайник. Горячий уже три зимы. Наливать никто не решается.",
+  "A message: \"I am not lost. I am between two islands on purpose.\"": "Письмо: «Мы не заблудились. Мы нарочно между двух островов».",
+  "The Full Stop.": "Точка.",   // context: a very small round island
+  "The Odd Glove. If you find the other one, please tell the harbour.": "Непарная Перчатка. Найдёте вторую — сообщите на верфь.",
+  "Nineteen people and a bench. \"The ferry is late,\" says the first of them, and looks at your ship. \"It will do.\" {n} of the {unit} join you, and those with the lanterns too.": "Девятнадцать человек и одна скамейка. «Паром опаздывает, — говорит первый и смотрит на ваш корабль. — Сойдёт». С вами идут {unit}: {n}, и те, что с фонарями, тоже.",
+  "Ferry stop. The next ferry leaves three winters ago.": "Паромная остановка. Следующий паром отходит три зимы назад.",
+  "Paperweight. Do not lift.": "Пресс-Папье. Не поднимать.",
+  "A letter to Paperweight, returned unopened: \"Is it true that you are on top of everything?\"": "Письмо в Пресс-Папье, вернулось нераспечатанным: «Правда ли, что у вас всё под контролем?»",
+  "Final Notice. There have been eleven of them so far.": "Последнее Уведомление. Пока их было одиннадцать.",
+  "Temporary dam. Do not lean on it.": "Временная плотина. Не прислоняться.",
+  "A mast that leans towards the dam, as everything here does.": "Мачта клонится к плотине, как и всё здесь.",
+  "A message in a very neat hand: \"Bottles are to be thrown on working days only.\"": "Письмо очень аккуратным почерком: «Бутылки бросать только в рабочие дни».",
+  "Herring Street. Somebody has written under it: again.": "Селёдочная улица. Ниже кто-то приписал: снова.",
+  // -- the harbour, the lamps, the wrecks --
+  "A quay with real steps. Here a ship opens and folds without any oil.": "Причал с настоящими ступенями. Здесь корабль раскрывается и складывается без масла.",
+  "No wind, no tide, and still they build ships here: out of his old forms, folded and waxed. Paper is light, so it goes where the light is.": "Ни ветра, ни отлива, а корабли здесь всё равно строят: из его старых бланков, сложенных и навощённых. Бумага лёгкая и плывёт туда, где свет.",
+  "Folded along the dotted line. {name} carries it under one arm: it opens on any shore, and folds up again on the next.": "Сложен по пунктиру. Его можно нести под мышкой: на любом берегу он раскроется, а на другом сложится снова. Теперь он есть у героя: {name}.",
+  "{name} has put out a sea lamp: \"Unnecessary. I can see the form perfectly well.\"": "{name} гасит морской фонарь: «Лишнее. Бланк и так прекрасно видно».",
+  "It burns. Round it the sea costs half the oil.": "Горит. Вокруг него море требует вдвое меньше масла.",
+  "The lamp is lit out of your own: {n} oil. Round it the sea costs your ships half.": "Фонарь зажжён от вашей лампы, масла: {n}. Вокруг него ваши корабли тратят вдвое меньше.",
+  "Somebody has been here with a wheelbarrow.": "Здесь уже кто-то побывал с тачкой.",
+  "Three winters under water, and everything in it is dry.": "Три зимы под водой, а внутри всё сухое.",
+  "It is asleep. {name} has sat here once already and knows how warm it is.": "Он спит. {name} здесь уже не в первый раз и знает, как тут тепло.",
+  "A ship: {gold} gold, {n} timber": "Корабль: золото {gold}, дерево {n}",
+  // -- the dam and the day the sea falls --
+  "A dam in the north holds the whole sea in. Behind it lies a dry valley, and under the sea there are streets.": "Плотина на севере держит всё море. За ней — сухая долина, а под водой — улицы.",
+  "One bolt, as thick as a tree, and a card on it: \"Temporary.\" Draw it, and the sea goes out. Nobody can put it back in.": "Один засов толщиной с дерево, на нём бирка: «Временно». Отодвиньте его — и море уйдёт. Вернуть его не сможет никто.",
+  "Draw the bolt": "Отодвинуть засов",
+  "It takes a moment to believe it. Then the whole sea goes past you, with everything it had borrowed.": "В это не сразу верится. А потом мимо вас проходит всё море и уносит всё, что брало взаймы.",
+  "The Stopgap is open. The sea has gone where it always wanted to go.": "Времянка открыта. Море ушло туда, куда всегда хотело.",
+  "The Regent has found out what paper ships cost. In {n} day the Stopgap will be opened and his captains will go on foot. Whoever takes the dam before that decides it himself.|The Regent has found out what paper ships cost. In {n} days the Stopgap will be opened and his captains will go on foot. Whoever takes the dam before that decides it himself.": "Регент узнал, сколько стоят бумажные корабли. Через {n} день он откроет плотину, и его капитаны пойдут пешком. Кто займёт её раньше, тот и решит.|Регент узнал, сколько стоят бумажные корабли. Через {n} дня он откроет плотину, и его капитаны пойдут пешком. Кто займёт её раньше, тот и решит.|Регент узнал, сколько стоят бумажные корабли. Через {n} дней он откроет плотину, и его капитаны пойдут пешком. Кто займёт её раньше, тот и решит.",
+  "He has opened the Stopgap. The sea is going out, three winters late. Where it was there are streets, and his captains have asked for boots.": "Он открыл плотину. Море уходит, опоздав на три зимы. Там, где оно было, теперь улицы, и его капитаны попросили сапоги.",
+  "The dam is no longer his to open. It stands as long as you want it to.": "Плотину он уже не откроет. Она простоит столько, сколько захотите вы.",
+  // -- the screens of the sea --
+  "The sea falls tonight": "Море уйдёт этой ночью",
+  "The sea falls in {n} day|The sea falls in {n} days": "Море уйдёт через {n} день|Море уйдёт через {n} дня|Море уйдёт через {n} дней",
+  "The dam is yours": "Плотина ваша",
+  "has a ship": "есть корабль",
+  "Open water": "Открытая вода",
+  "A quay: here a ship opens and folds without oil.": "Причал: здесь корабль раскрывается и складывается без масла.",
+  "Folds a ship for a hero: {gold} gold and {n} timber.": "Складывает корабль для героя. Золото: {gold}, дерево: {n}.",
+  "Dark. Light it for {n} oil: round it the sea costs your ships half.": "Не горит. Зажгите его, масла: {n}. Вокруг него ваши корабли тратят вдвое меньше.",
+  "It holds the whole sea in, and the guards hold it for the Regent.": "Она держит всё море, а стража бережёт её для Регента.",
+  "It holds the whole sea in. You decide whether it stays shut.": "Она держит всё море. Открывать её или нет, решаете вы.",
+  "Empty. Somebody has been here with a wheelbarrow.": "Пусто. Здесь уже кто-то побывал с тачкой.",
+  "There is a paper in it.": "Внутри бумага.",   // context: a bottle
+  "The top of a ship. The rest of it stands on the bottom.": "Верхушка корабля. Остальное стоит на дне.",
+  "It lies dry now. Look what is in it.": "Теперь он на суше. Посмотрите, что внутри.",   // context: a wreck
+  "Something large breathes here, very slowly.": "Здесь дышит кто-то большой, очень медленно.",
+  "A roof. The house stands under it.": "Крыша. Дом — под ней.",
+  "It smokes: somebody is at home.": "Дымится: кто-то дома.",
+  "Water. The folding harbour makes a ship for a hero.": "Вода. На бумажной верфи герою сделают корабль.",
+  "A step at sea takes {n} oil here: a sea lamp of yours burns near by.": "Шаг по морю здесь — масла: {n}. Рядом горит ваш фонарь.",
+  "A step at sea takes {n} oil here. By a lit sea lamp it takes half.": "Шаг по морю здесь — масла: {n}. У зажжённого фонаря — вдвое меньше.",
+  "Water lies between. {name} needs a ship: the folding harbour makes one.": "Путь преграждает вода. {name}: нужен корабль, его делают на бумажной верфи.",
+  "{n} of {all} steps by sea": "по морю: {n} из {all}",
+  "{n} of them by lamplight": "при фонарях: {n}",
+  "{n} oil to open or fold the ship": "раскрыть, сложить: масла {n}",
+  "{name} can sail then: wherever there is water, the ship opens by itself.": "Тогда {name} сможет плавать: у воды корабль раскрывается сам.",
+  "Fold a ship": "Сложить корабль",   // context: a button: buys a ship made of paper
+  "To sea": "В море",   // context: a button: go and sail
+  "Leave it shut": "Оставить закрытой",   // context: the dam
+  "If the sea falls": "Если море уйдёт",
+  "If it stays": "Если останется",   // context: the sea
+  "One can walk between: {list}.": "Можно ходить пешком: {list}.",
+  "His captains walk there too, and faster than they sail.": "Его капитаны тоже пойдут пешком, и быстрее, чем плавают.",
+  "Lost with the water: {list}.": "Пропадёт вместе с водой: {list}.",
+  "Sunken ships lie open: {n}.": "Затонувшие корабли откроются: {n}.",
+  "He has no lamps: at sea his captains are slower than you.": "У него нет фонарей: по морю его капитаны плывут медленнее вас.",
+  "You too need a ship for every island.": "Вам на каждый остров тоже нужен корабль.",
+  "Either way only a ship goes to: {list}.": "В любом случае только на корабле: {list}.",
+  "Tap the water or another island: the way goes by sea by itself.": "Нажмите на воду или на другой остров: путь сам пойдёт по морю.",
+  "Click the water or another island: the way goes by sea by itself.": "Щёлкните воду или другой остров: путь сам пойдёт по морю.",
+  "A step at sea takes {n} oil, near a lit sea lamp {lit}.": "Шаг по морю — масла: {n}, а у зажжённого фонаря: {lit}.",
+  "The light strips under the water are the ground that will fall dry.": "Светлые полосы под водой — это земля, которая станет сушей.",
+  "Then the Regent draws the bolt himself. Whoever beats the guards of the dam before that decides it.": "Тогда Регент сам отодвинет засов. Кто раньше победит стражу плотины, тот и решит.",
+  "A dam in the north holds the whole sea in. Sooner or later the Regent will open it. Beat its guards, and it is yours to decide.": "Плотина на севере держит всё море. Рано или поздно Регент её откроет. Победите её стражу, и решать будете вы.",
+  "It opens when a hero of yours draws the bolt, or never.": "Она откроется, если ваш герой отодвинет засов. Или никогда.",
+  "Show the ground": "Показать дно",   // context: a button: which ground will fall dry
+  "To the dam": "К плотине",   // context: a button
+  // -- hints of mission 6 --
+  "The Regent will let the sea out. Here you see how many days are left. Tap it: what will change, and what you can do.": "Регент выпустит море. Здесь видно, сколько дней осталось. Нажмите: что изменится и что можно сделать.",
+  "There is water on every side. The folding harbour makes a ship for your hero: {gold} gold and {n} timber.": "Со всех сторон вода. На бумажной верфи герою сделают корабль. Золото: {gold}, дерево: {n}.",
+  "Your hero has a ship now. Tap the water or another island: the ship opens by itself.": "Теперь у героя есть корабль. Нажмите на воду или на другой остров: корабль раскроется сам.",
+  "Your hero has a ship now. Click the water or another island: the ship opens by itself.": "Теперь у героя есть корабль. Щёлкните воду или другой остров: корабль раскроется сам.",
+  "A sea lamp. Light it for {n} oil: round it your ships need only half the oil.": "Морской фонарь. Зажгите его, масла: {n}. Вокруг него кораблю нужно вдвое меньше масла.",
+  "To open the ship on a bare shore and to fold it again takes {n} oil each time. At a harbour it takes none.": "Раскрыть корабль на голом берегу или снова сложить его — каждый раз масла: {n}. У причала — бесплатно.",
+  "New creatures wait at home every week, and the islands are guarded. Sail home for them before you go far.": "Каждую неделю дома ждут новые существа, а острова охраняются. Зайдите за ними, прежде чем плыть далеко.",
+  "A dam holds the sea in: the Stopgap. Tap here to see what happens if it opens.": "Море держит плотина, её зовут Времянка. Нажмите здесь, чтобы узнать, что будет, если её открыть.",
+  "To light it takes {n} oil. Choose the lamp once more tomorrow.": "Чтобы зажечь фонарь, нужно масло: {n}. Завтра выберите его ещё раз.",
 };

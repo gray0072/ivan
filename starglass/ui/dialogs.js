@@ -24,6 +24,7 @@ const UiThing = {
     if (o.who) return o.side === 'you' ? tr('Your hero, level {n}.', { n: o.level }) : tr('A captain of the Regent, level {n}.', { n: o.level });
     const city = UiSiege.what(o); if (city) return city;
     if (o.guard && !Army.isEmpty(o.guard) && o.owner !== 'you' && o.t !== 'guards') return tr('Guarded by {word}: {name}.', { word: tr(Fights.look(h, o).word), name: UiParts.many(UNITS[o.guard.find(Boolean).u].name) }) + (o.t === 'portal' ? ' ' + this.ring(o) : '');
+    { const sea = UiSea.what(o, h); if (sea) return sea; }
     if (o.t === 'mine') return o.owner === 'you' ? tr('Yours: {n} {res} a day.', { n: Economy.mineGives(o), res: tr(RES[o.res].name) }) : tr('Light it: {n} {res} a day.', { n: RES[o.res].mine, res: tr(RES[o.res].name) });
     if (o.t === 'pile') return tr('{n} to pick up.', { n: fmtNum(o.n) });
     if (o.t === 'dwelling') return o.pool ? tr('{n} are ready to join for gold.', { n: o.pool }) : tr('Nobody is free this week.');
@@ -71,14 +72,14 @@ const UiThing = {
 };
 
 UI.def('what', {
-  title: (a) => { const o = a.id && (World.castle(a.id) || World.hero(a.id) || G.objects[a.id]); return o ? UiThing.name(o) : !Fog.seen('you', a.x, a.y, a.l) ? tr('Unknown land') : a.l ? tr(TERRAIN_BELOW[TERRAIN_IDS[World.terrain(a.x, a.y, a.l)]] || 'Old ice') : tr('Open land'); },
+  title: (a) => { const o = a.id && (World.castle(a.id) || World.hero(a.id) || G.objects[a.id]); return o ? UiThing.name(o) : !Fog.seen('you', a.x, a.y, a.l) ? tr('Unknown land') : UiSea.tile(a, Play.hero()) ? tr('Open water') : a.l ? tr(TERRAIN_BELOW[TERRAIN_IDS[World.terrain(a.x, a.y, a.l)]] || 'Old ice') : tr('Open land'); },
   cls: 'small',
   html(a) {
     const o = a.id && (World.castle(a.id) || World.hero(a.id) || G.objects[a.id]), h = Play.hero(), army = o && (o.t === 'guards' || (o.guard && !Army.isEmpty(o.guard) && o.owner !== 'you') ? o.guard : o.who && o.side === 'regent' ? o.army : null);
     let html = '';
     if (!o) {
       const c = World.cost(a.x, a.y, a.l);
-      html = '<p>' + esc(!Fog.seen('you', a.x, a.y, a.l) ? tr('Clouds cover it. Walk nearer to see.') : c ? tr('A step here takes {n} oil.', { n: fmtDec(h ? Heroes.ground(h)(c) : c) }) : tr('Nobody can walk here.')) + '</p>';
+      html = '<p>' + esc(UiSea.tile(a, h) || (!Fog.seen('you', a.x, a.y, a.l) ? tr('Clouds cover it. Walk nearer to see.') : c ? tr('A step here takes {n} oil.', { n: fmtDec(h ? Heroes.ground(h)(c) : c) }) : tr('Nobody can walk here.'))) + '</p>';
     } else html = '<p>' + esc(UiThing.what(o, h)) + '</p>';
     if (army && h) {
       const v = o.who ? { units: army.filter(Boolean).map((s) => s.u) } : Fights.look(h, o);
@@ -97,6 +98,7 @@ UI.def('visit', {
     // a deed at one end of a link: what it asks, what it changes on the other side, and why it cannot be done yet
     if (a.kind === 'link') return UiLinks.ask(a, text, leave);
     if (a.kind === 'work') return UiSiege.ask(a, text);
+    if (UiSea.asks(a.kind)) return UiSea.ask(a, text, leave);
     const lone = ['person', 'grove', 'council', 'portal', 'shaft'].includes(a.kind), axe = (k) => k.id === 'cut' || k.id === 'axe';
     // nothing to choose: one button, and it is the way out
     if (lone && Q.options.length === 1 && Q.options[0].id === 'go') return '<div class="unitcard speak">' + UiParts.thing(a.thing, 124, 130) + '<div>' + text + '</div></div><div class="foot">' + UiParts.btn(esc(tr(Q.options[0].name)), 'close', { safe: true, cls: 'main' }) + '</div>';
@@ -122,6 +124,7 @@ UI.def('found', {
   title: (a) => { const g = a.visit.got || {}; if (a.name && !g.artifact && !g.spell) return a.name; return g.artifact ? tr(ARTIFACTS[g.artifact].name) : g.spell ? tr(SPELLS[g.spell].name) : tr((OBJECT_RULES[a.kind] || { name: 'News' }).name); }, cls: 'small',
   html(a) {
     if (a.kind === 'page' || a.kind === 'link') return UiLinks.told(a);
+    if (UiSea.tells(a)) return UiSea.told(a);
     const g = a.visit.got || {}, unit = Object.keys(g).find((k) => UNITS[k]), spell = g.spell && SPELLS[g.spell];
     // whatever is found is seen: the place that gave it, or, when it is gone from the map, its kind
     const face = !unit && (G.objects[a.thing] ? UiParts.thing(a.thing, 124, 130) : OBJECTS[a.kind] ? UiParts.kind(a.kind, 124, 130) : '');

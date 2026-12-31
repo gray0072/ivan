@@ -48,6 +48,7 @@ const HUD = (() => {
     else if (k === 'plans') UI.open('plans');
     else if (k === 'tasks') UI.open('tasks');
     else if (k === 'treaty') UI.open('treaty');
+    else if (k === 'tide') UI.open('tide');
     else if (k === 'treatyFold') { panel().fold(); treaty(); }
     else if (k === 'city') UI.open('city');
     else if (k === 'gate') UI.open('gate', { gate: id });
@@ -108,7 +109,7 @@ const HUD = (() => {
     const plans = Regent.plans().length, tasks = UiTasks.open(), ready = tasks.some((t) => t.state === 'ready'), links = UiLinks.open().length, bare = Play.home().find((c) => CastleAdvice.lead(c));
     q('.dock').innerHTML = Play.mine().map((h) => {
       const part = clamp(h.oil / Math.max(1, h.oilMax), 0, 1);
-      return '<button type="button" class="face' + (h.id === Play.sel ? ' on' : '') + (h.offers.length ? ' news' : '') + '" data-hud="hero" data-id="' + h.id + '" style="--oil:' + Math.round(part * 100) + '%" aria-label="' + esc(tr('{name}, oil {n} of {all}', { name: UiParts.name(h), n: Math.floor(h.oil), all: h.oilMax })) + '">' + UiParts.hero(h.who, 44, 44) + '<small>' + Math.floor(h.oil) + '</small></button>';
+      return '<button type="button" class="face' + (h.id === Play.sel ? ' on' : '') + (h.offers.length ? ' news' : '') + '" data-hud="hero" data-id="' + h.id + '" style="--oil:' + Math.round(part * 100) + '%" aria-label="' + esc(tr('{name}, oil {n} of {all}', { name: UiParts.name(h), n: Math.floor(h.oil), all: h.oilMax }) + (h.ship ? ', ' + tr('has a ship') : '')) + '">' + UiParts.hero(h.who, 44, 44) + (h.ship ? '<i class="ship">' + I('ship') + '</i>' : '') + '<small>' + Math.floor(h.oil) + '</small></button>';
     }).join('') + (bare ? '<button type="button" class="keep lead" data-hud="tavern" data-id="' + bare.id + '">' + I('heroes') + '<span>' + esc(tr('Hire a hero')) + '</span></button>' : '') + Play.home().map((c) => {
       const b = !c.builtToday && (CastleAdvice.build(c) || CastleAdvice.buy(c)), more = b ? tr('can build') : CastleAdvice.hireAll(c).list.length ? tr('can hire') : '';
       return '<button type="button" class="keep' + (more ? ' can' : '') + '" data-hud="castle" data-id="' + c.id + '" aria-label="' + esc(tr(c.name) + (more ? ': ' + more : '')) + '">' + I('build') + '<span>' + esc(tr(c.name)) + (more ? '<small>' + esc(more) + '</small>' : '') + '</span></button>';
@@ -118,11 +119,11 @@ const HUD = (() => {
     UiParts.paint(q('.dock'));
   }
 
-  // the treaty of a mission with groves, or the city while it is under siege: always in sight, open or as a chip
+  // the treaty of a mission with groves, or the city while it is under siege: always in sight, open or as a chip; at sea in the same place the days until the sea falls (ui/sea.js)
   const panel = () => (SiegePanel.on() ? SiegePanel : TreatyPanel);
   function treaty() {
-    const el = q('.treaty'), P = panel(), h = P.html();
-    el.hidden = !h; el.classList.toggle('folded', P.folded); el.classList.toggle('city', P === SiegePanel);
+    const el = q('.treaty'), P = panel(), sea = UiSea.chip(), h = P.html() || sea;
+    el.hidden = !h; el.classList.toggle('folded', P.folded || !!sea); el.classList.toggle('city', P === SiegePanel);
     el.innerHTML = h; UiParts.paint(el);
   }
 
@@ -142,7 +143,7 @@ const HUD = (() => {
     // not enough oil for one step: nothing to press today, the way waits for the morning
     const spent = w.steps[0].cost > h.oil + 1e-9;
     const days = w.days + (w.steps[0].day ? 0 : 1), time = w.days ? tr('{n} oil, {days} day|{n} oil, {days} days', { count: days, n: Math.ceil(w.cost), days }) : tr('{n} of {all} oil', { n: Math.ceil(w.cost), all: Math.floor(h.oil) });
-    el.innerHTML = '<div><b>' + esc(name) + '</b><small>' + I('oil') + esc(time) + '</small>' + (foe ? '<p>' + UiThing.odds(h, foe) + '</p>' : thing ? '<p>' + esc(UiThing.what(thing, h)) + '</p>' : '') + (w.waits !== undefined ? '<p class="ice">' + esc(tr('Waits for the ice, then goes on: day {day}.', { day: G.day + w.waits })) + '</p>' : '') + (w.gate ? '<p class="ice">' + I(w.gate.l ? 'below' : 'above') + esc(UiLinks.through(w.gate)) + '</p>' : '') + '</div>' +
+    el.innerHTML = '<div><b>' + esc(name) + '</b><small>' + I('oil') + esc(time) + '</small>' + (foe ? '<p>' + UiThing.odds(h, foe) + '</p>' : thing ? '<p>' + esc(UiThing.what(thing, h)) + '</p>' : '') + (w.waits !== undefined ? '<p class="ice">' + esc(tr('Waits for the ice, then goes on: day {day}.', { day: G.day + w.waits })) + '</p>' : '') + (w.gate ? '<p class="ice">' + I(w.gate.l ? 'below' : 'above') + esc(UiLinks.through(w.gate)) + '</p>' : '') + UiSea.way(w) + '</div>' +
       (other ? '<button type="button" class="btn" data-hud="choose" data-id="' + other.id + '">' + esc(tr('Choose')) + '</button>' : c && c.side === 'you' ? '<button type="button" class="btn" data-hud="enter" data-id="' + c.id + '">' + esc(tr('Look in')) + '</button>' : '') +
       (spent ? '<span class="rest">' + esc(tr('Goes on tomorrow')) + '</span>' : '<button type="button" class="btn main" data-hud="go">' + esc(tr(foe ? 'Go up to them' : 'Go')) + '</button>') + '<button type="button" class="round" data-hud="drop" aria-label="' + esc(tr('Forget this way')) + '">' + I('close') + '</button>';
     apart(true, w);
@@ -156,7 +157,8 @@ const HUD = (() => {
     if (t) at.push([t[0] - 6, t[1] - 6, t[0] + 6, t[1] + 6]);
     const over = (e) => { const r = e.getBoundingClientRect(); return at.some((p) => p[0] < r.right && p[2] > r.left && p[1] < r.bottom && p[3] > r.top); };
     if (over(el)) el.classList.add('high');
-    if (el.classList.contains('high') || (!n.hidden && over(n))) n.classList.add('away');
+    const c = el.getBoundingClientRect(), i = n.getBoundingClientRect(), cross = c.right > i.left && c.left < i.right && c.bottom > i.top && c.top < i.bottom;
+    if (el.classList.contains('high') || (!n.hidden && (cross || over(n)))) n.classList.add('away');
     // the open panel steps aside; the chip stays, but never under the card
     const a = el.getBoundingClientRect(), b = P.getBoundingClientRect();
     if (!P.hidden && (over(P) || (a.right > b.left - 4 && a.bottom > b.top && a.top < b.bottom))) P.classList.add('away');

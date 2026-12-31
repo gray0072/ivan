@@ -4,13 +4,14 @@
 // with the player's fog. careful: saves for buildings, trades, upgrades, uses dwellings, waits for a clear edge, brings
 // troops, guards the home. careless: attacks at "fair", builds only the first homes, never upgrades or trades, spends his
 // gold as it comes and goes home only when more waits there than he leads. Loaded into the context of testworld.js
-// by bot.js and the checks: play(ctx, { mission, difficulty, seed, style, days, wood, satchel }) → a row of the table.
+// by bot.js and the checks: play(ctx, { mission, difficulty, seed, style, days, wood, satchel, sea }) → a row of the table.
 // satchel = true: Ilva comes with what a player typically brings from the mission before (SATCHEL; the rules: sim/carry.js), its level
 // choices still open so that each style makes its own. Most players have it; without it she begins fresh.
 // wood = what the careful player makes of the treaty of mission 3: 'keep' (the default: greets, takes notices down, plants, leaves
 // a watch when it pays, uses root ways, bands, homes and tasks), 'ignore' (walks past all of it; hires where a home is open),
 // 'cut' (every grove he can reach falls for its timber; no root ways, no bands, no tasks). His groves are worth to him what the keeper's
 // are: at half of that he cut nothing in 25 of 40 games on Hard, and the row told nothing about cutting. `cuts` of a row = groves felled by whom.
+// At sea (mission 6) both buy ships and the careful one has a plan for the dam, `sea` (tools/bot-sea.js).
 // Below the ice (mission 4) both go: every place has its layer, an open ring nobody has gone through is new ground, a known link is a deed
 // worth the way when it opens a castle (the part "below the ice").
 // In a city under siege (mission 5) both follow tools/bot-siege.js until the ring breaks.
@@ -26,7 +27,8 @@ const CODE = `const Bot = (() => {
   const GUARD = 150;               // power the careful player leaves in a castle in war: a lone captain does not walk in
   // what a player typically brings along: seen in a real playthrough on Easy
   const SATCHEL = { m2: { level: 3, spells: [], piece: 'thimble' }, m3: { level: 5, spells: ['kindle', 'mend', 'icicle'], piece: 'sailcloak' }, m4: { level: 7, spells: ['kindle', 'mend', 'icicle', 'windUp', 'glacierShield'], piece: 'thimble' },
-    m5: { level: 10, spells: ['kindle', 'mend', 'icicle', 'windUp', 'glacierShield', 'overwind'], piece: 'sailcloak' } };
+    m5: { level: 10, spells: ['kindle', 'mend', 'icicle', 'windUp', 'glacierShield', 'overwind'], piece: 'sailcloak' },
+    m6: { level: 10, spells: ['kindle', 'mend', 'icicle', 'windUp', 'glacierShield', 'overwind'], piece: 'sailcloak' } };
   const WOOD = 0.5;   // × the worth of the wood's things: at 1 he walked after groves and tasks while the Regent took his castles, and won Hard 53 % instead of 73 %
   let S, errors, goal, gates, wood, ends, endsAt, dread, called;
   const you = () => G.heroes.filter((h) => h.side === 'you');
@@ -40,7 +42,7 @@ const CODE = `const Bot = (() => {
   const sally = (h) => G.castles.find((c) => c.side === 'regent' && c.guest && c.l === h.l && Math.max(Math.abs(c.x - h.x), Math.abs(c.y - h.y)) < 9 && Fog.inSight('you', c.x, c.y, c.l) && Heroes.power(World.hero(c.guest)) + Army.power(c.garrison) * 0.6 > Heroes.power(h) * S.fear);
   // how much stronger than a castle he wants to be; after two months of standing face to face he takes a smaller edge
   const siegeEdge = () => S.siege * (S.second && G.day > 60 ? 0.85 : 1);
-  const war = () => G.day >= DIFFICULTY[G.difficulty].firstAttackDay - 2;
+  const war = () => G.day >= Regent.warDay() - 2;
   // the captain who may stand at the gate within three days: one in sight near it, or one whose plan is known
   const siege = (c) => foes().filter((f) => !f.passes && f.l === c.l && Math.abs(f.x - c.x) < 16 && Math.abs(f.y - c.y) < 16).concat(Regent.plans().filter((p) => p.kind === 'besiege' && p.target.castle === c.id && p.due - G.day <= 3).map((p) => World.hero(p.hero)).filter(Boolean))
     .sort((a, b) => Heroes.power(b) - Heroes.power(a))[0];
@@ -100,13 +102,13 @@ const CODE = `const Bot = (() => {
     const h = World.hero(c.guest), m = main(), b = S.second && next(c);
     let spare = gold() - (b && !threat(c) && !(h && h === m) ? BUILDINGS[b].cost.gold : 0);
     // … but for a castle of his own from two days before the Regent's war on: gold in a chest holds no wall
-    if (S.second && !h && !threat(c) && G.day > 1) spare = raid(c) && Army.power(c.garrison) < 100 ? Math.min(gold(), 900) : war() ? Math.max(0, gold() - (b && lacksGold(c, b) ? BUILDINGS[b].cost.gold : 0)) : 0;
+    if (S.second && !h && !threat(c) && G.day > 1) spare = raid(c) && Army.power(c.garrison) < 100 ? Math.min(gold(), 900) : war() || islander() ? Math.max(0, gold() - (b && lacksGold(c, b) ? BUILDINGS[b].cost.gold : 0)) : 0;
     if (S.second && spare > 0) spare -= rare(c, spare);
     for (const r of Castles.hirelings(c).reverse()) { const n = Math.min(Castles.most(c, r.unit), Math.floor(spare / UNITS[r.unit].cost.gold)); if (n > 0 && Castles.hire(c, r.unit, n, 'garrison').ok) spare -= n * UNITS[r.unit].cost.gold; }
     if (!h) return;
     // the strongest hero takes the troops; a part of the garrison stays with a careful player
     if (h === m || Heroes.power(h) < 60) {
-      const keep = h === m ? raid(c) ? Math.min(100, Army.power(c.garrison)) : (war() && S.second ? Math.max(Army.power(c.garrison) * S.watch, Math.min(GUARD, Army.power(c.garrison))) : Army.power(c.garrison) * S.home) * (G.day < 7 ? 0 : 1) : Army.power(c.garrison) * 0.8;
+      const keep = h === m ? raid(c) ? Math.min(100, Army.power(c.garrison)) : (war() && S.second ? Math.min(Army.power(c.garrison), Math.max(Army.power(c.garrison) * S.watch, GUARD, doorstep(c))) : Army.power(c.garrison) * S.home) * (G.day < 7 ? 0 : 1) : Army.power(c.garrison) * 0.8;
       if (S.second) for (let i = 0; i < ARMY_SLOTS; i++) { if (c.garrison[i]) Castles.upgrade(c, c.garrison, i); if (h.army[i]) Castles.upgrade(c, h.army, i); }
       // six places are full: the weakest stack changes places with a much stronger one of the garrison
       if (S.second && h === m) for (let k = 0; k < 3; k++) {
@@ -133,7 +135,7 @@ const CODE = `const Bot = (() => {
   // the troops that would come along from this castle now: the garrison and what the gold can hire there. (The sum over all castles
   // sent him back to the nearer one again and again for troops that stood in the other.)
   function waiting(c) {
-    let p = Math.max(0, Army.power(c.garrison) - (raid(c) ? 100 : war() && S.second ? GUARD : 0)), left = gold();
+    let p = Math.max(0, Army.power(c.garrison) - (raid(c) ? 100 : war() && S.second ? Math.max(GUARD, doorstep(c)) : 0)), left = gold();
     for (const r of Castles.hirelings(c).reverse()) { const n = Math.min(r.n, Math.floor(left / UNITS[r.unit].cost.gold)); p += n * Army.unitPower(r.unit); left -= n * UNITS[r.unit].cost.gold; }
     return p;
   }
@@ -157,6 +159,7 @@ const CODE = `const Bot = (() => {
     if (o.t === 'keeper') return 4000;
     if (G.siege) { const v = BotSiege.worth(o); if (v !== null) return v; }      // the siege (tools/bot-siege.js)
     if (World.depth > 1) { const v = below(h, o); if (v !== null) return v; }
+    if (Sea.on()) { const v = atSea(h, o); if (v !== null) return v; }
     if (S.second && Treaty.on()) { const v = woods(h, o); if (v !== null) return o.t === 'grove' && (wood === 'cut' || Treaty.castle(o)) ? v * (exposed(h, o) ? 0.3 : 1) : (exposed(h, o) ? v * 0.1 : called ? v * 0.3 : v) * WOOD; }
     if (o.t === 'guards') return 1500;
     if (o.t === 'mine') return o.res === 'gold' ? 4000 : Object.values(G.objects).some((q) => q.t === 'mine' && q.res === o.res && q.owner === 'you') ? 1200 : S.second && (o.res === 'timber' || o.res === 'stone') ? 3200 : 2000;
@@ -183,6 +186,7 @@ const CODE = `const Bot = (() => {
     if (o.t === 'page') return S.second ? 1000 : 0;
     return null;
   }
+  // ── the sea (mission 6): tools/bot-sea.js ──${require('./bot-sea').CODE}
   // ── the wood of mission 3 ──
   // what its things are worth to the careful player; null = the wood has no word on it
   function woods(h, o) {
@@ -265,7 +269,7 @@ const CODE = `const Bot = (() => {
     // a goal of yesterday is kept unless something much better has come up
     const put = (o, value, id, oil = near(o)) => { if (value && oil < Infinity && !skip.has(id)) list.push({ x: o.x, y: o.y, l: o.l === undefined ? h.l : o.l, id, score: value * (goal[h.id] === id ? 1.4 : 1) / (0.4 + oil / h.oilMax) }); };
     const bad = foes().find((f) => Heroes.power(f) > power * S.fear && f.l === h.l && Math.abs(f.x - h.x) < 9 && Math.abs(f.y - h.y) < 9) || (S.second && sally(h));
-    let march = null;
+    let march = null, aim = null;
     // the careful player keeps away from a castle of the Regent whose troops are stronger than his
     const dens = S.second ? G.castles.filter((c) => c.side === 'regent' && power < Fights.guess(h, c)) : [];
     // … and further away when he has seen those troops himself of late: in war a captain comes out with them and walks a day
@@ -276,10 +280,10 @@ const CODE = `const Bot = (() => {
         // a castle that was his is taken back at a smaller edge: without it there is no income
         const home = G.changes.some((q) => q.t === 'castle' && q.id === c.id), edge = home ? 1.1 : siegeEdge();
         if (!head) continue;
-        if (power < edge * Fights.guess(h, c)) { const t = S.second && lookout(h, c, reach); if (t) put(t, t.worth, 'look:' + c.id, t.oil); continue; }
+        if (power < edge * Fights.guess(h, c)) { const t = S.second && lookout(h, c, reach); if (t) put(t, t.worth, 'look:' + c.id, t.oil); else if (S.second || Sea.on()) aim = unseen(h, c, aim); continue; }
         // … and before all else when it is the one he began with, or he has no other
         if (home && near(c) < Infinity && (!S.second || c.id === MISSIONS[G.mission].start.castle || !G.castles.some((k) => k.side === 'you'))) { put(c, 30000, c.id); continue; }
-        march = c;
+        march = Sea.on() ? course(h, c, march) : c;
         if (S.second) {
           const r = route(h, c, power), w = down.length && under(c, Infinity);
           if (w && (!r || w.oil / h.oilMax < r.price)) { put(c, 14000, c.id, w.oil); continue; }
@@ -292,10 +296,11 @@ const CODE = `const Bot = (() => {
         if (g && power >= S.edge * Fights.guess(h, g)) put(g, 9000, g.id);
       } else if (!c.guest) {
         const wait = waiting(c);
-        if (S.fear < Infinity) put(c, bad ? 1e6 : threat(c) && head ? 20000 : head && wait > power * 0.3 ? 10000 * Math.min(2, wait / power) : 0.1, c.id);
+        if (S.fear < Infinity) put(c, bad ? 1e6 : threat(c) && head && !abroad(h, c, near(c)) ? 20000 : head && wait > power * 0.3 ? 10000 * Math.min(2, wait / power) * (Sea.on() ? homeward(wait / power) : 1) : 0.1, c.id);
         else if (power < 40 || (head && wait > power)) put(c, 3000, c.id);
       }
     }
+    if (head) heading = (march || aim || {}).id;
     if (!bad) {
       for (const f of foes()) if (power >= S.hero * Heroes.power(f)) put(f, 6000, f.id);
       for (const id in G.objects) {
@@ -304,13 +309,14 @@ const CODE = `const Bot = (() => {
         put(o, v, id);
       }
       // new ground: the nearest edge; on the march the one nearest to the castle
+      const to = (head && toDam(h)) || march || aim;      // what new ground is looked for
       let best = null;
       const rim = (x, y, l) => 'edge' + (l ? 'b' : '') + x + ':' + y;
       for (let l = 0; l < World.depth; l++) for (let y = 1; y < World.h - 1; y++) for (let x = 1; x < World.w - 1; x++) {
         const oil = reach(x, y, l);
         if (oil === Infinity || oil < 3 || !World.passable(x, y, l, h) || World.guardNear(x, y, l) || skip.has(rim(x, y, l)) || deep({ x, y, l })) continue;
         if (Fog.seen('you', x + 1, y, l) && Fog.seen('you', x - 1, y, l) && Fog.seen('you', x, y + 1, l) && Fog.seen('you', x, y - 1, l)) continue;
-        const far = oil / h.oilMax + (march ? Math.hypot(x - march.x, y - march.y) / 8 : 0);
+        const far = oil / h.oilMax + (to ? Math.hypot(x - to.x, y - to.y) / 8 : 0);
         if (!best || far < best.far) best = { x, y, l, far, oil };
       }
       // on the march a root way whose other end he has never seen is new ground too; without an aim he does not go down
@@ -319,8 +325,8 @@ const CODE = `const Bot = (() => {
         if (!best || far < best.far) best = { x: w.o.x, y: w.o.y, far, oil: w.oil, way: w.o };
       }
       // the last stretch to a castle he can take comes before chests and captains who run away
-      const close = march && S.second && best && Math.hypot((best.way ? best.way.x : best.x) - march.x, (best.way ? best.way.y : best.y) - march.y) < 16;
-      if (best) { put(best, close ? 9000 : march ? 2500 : 500, best.way ? best.way.id : rim(best.x, best.y, best.l), best.oil); if (best.way && list.length && list[list.length - 1].id === best.way.id) list[list.length - 1].way = best.way.id; }
+      const close = march && (S.second || Sea.on()) && best && Math.hypot((best.way ? best.way.x : best.x) - march.x, (best.way ? best.way.y : best.y) - march.y) < 16;
+      if (best) { put(best, close ? 9000 : to && Sea.on() && (march || to !== aim) ? 6000 : to ? 2500 : 500, best.way ? best.way.id : rim(best.x, best.y, best.l), best.oil); if (best.way && list.length && list[list.length - 1].id === best.way.id) list[list.length - 1].way = best.way.id; }
     }
     const t = list.sort((a, b) => b.score - a.score)[0], w = t && !t.way && down.length && (bold || World.castle(t.id)) && under(t, beside(reach, t));
     return w ? { ...t, x: w.way.x, y: w.way.y, way: w.way.id } : t;
@@ -329,6 +335,7 @@ const CODE = `const Bot = (() => {
     if (!r || !r.ok || !r.ask) return;
     const o = G.objects[id];
     if (o && o.t === 'rootway') return;
+    if (o && o.t === 'stopgap') { bolt(h, o); return; }
     if (o && o.t === 'grove' && S.second) {
       if (wood === 'cut') { if (o.state === 'stands') Heroes.visit(h, o, 'axe'); return; }
       if (wood !== 'keep') return;
@@ -378,13 +385,14 @@ const CODE = `const Bot = (() => {
   return {
     // what the player keeps in his head between days (not in the save): read, or set back after a load
     memory(m) { if (m) goal = { ...m }; return goal; },
-    start(o) { S = STYLE[o.style]; wood = o.wood || 'keep'; ends = {}; endsAt = ''; dread = { power: 0, day: -99 }; errors = []; goal = {}; gates = 0; Save.auto = false; const bag = o.satchel && SATCHEL[o.mission]; Turn.newGame(bag ? { ...o, carry: { ...bag, xp: Heroes.xpFor(bag.level), learned: [] } } : o); },
+    start(o) { S = STYLE[o.style]; if (o.mission === 'm6' && S.second) S = { ...S, build: SEA_BUILD }; wood = o.wood || 'keep'; ends = {}; endsAt = ''; dread = { power: 0, day: -99 }; errors = []; seaStart(o); goal = {}; gates = 0; Save.auto = false; const bag = o.satchel && SATCHEL[o.mission]; Turn.newGame(bag ? { ...o, carry: { ...bag, xp: Heroes.xpFor(bag.level), learned: [] } } : o); },
     // the first day a captain stands within 5 tiles of the player's own castle (not of one he has taken; not the announced raid)
     watch() { if (!gates && G.castles.some((c) => c.side === 'you' && !G.changes.some((q) => q.t === 'castle' && q.id === c.id) && G.heroes.some((h) => h.side === 'regent' && !h.passes && Math.max(Math.abs(h.x - c.x), Math.abs(h.y - c.y)) <= 5))) gates = G.day; },
     today() {
       if (Siege.on()) return BotSiege.today({ second: S.second, level, run: (h, F) => { const r = Fights.run(F); if (r.won && r.visit) answer(h, F.target, r.visit); return r; } });      // the siege
+      if (Sea.on()) seaDay();
       for (const c of G.castles) if (c.side === 'you') castle(c); for (const h of you()) hero(h); },
-    row(o) { const r = Turn.result(), m = you().sort((a, b) => b.level - a.level)[0]; return { style: o.style, difficulty: o.difficulty, seed: o.seed, over: G.over || 'time', day: G.day, fights: r.fights, lost: r.lost, level: m ? m.level : 0, gates, orders: Object.fromEntries(Object.entries(G.orders).map(([k, v]) => [k, v.out + ':' + v.day])), castles: G.castles.filter((c) => c.side === 'you').length, ...(G.siege ? BotSiege.row() : {}), ...(Treaty.on() ? { cuts: { ...G.treaty.cut } } : {}), errors }; }
+    row(o) { const r = Turn.result(), m = you().sort((a, b) => b.level - a.level)[0]; return { style: o.style, difficulty: o.difficulty, seed: o.seed, over: G.over || 'time', day: G.day, fights: r.fights, lost: r.lost, level: m ? m.level : 0, gates, orders: Object.fromEntries(Object.entries(G.orders).map(([k, v]) => [k, v.out + ':' + v.day])), castles: G.castles.filter((c) => c.side === 'you').length, ...(G.siege ? BotSiege.row() : {}), ...(Treaty.on() ? { cuts: { ...G.treaty.cut } } : {}), ...(Sea.on() ? { sea: seaRow() } : {}), errors }; }
   };
 })();`;
 

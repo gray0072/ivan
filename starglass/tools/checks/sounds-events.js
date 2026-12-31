@@ -29,7 +29,7 @@ module.exports = { name: 'sounds-events', async run() {
   expect('build', ['built', { side: 'you' }]); expect('', ['built', { side: 'regent' }]);
   expect('hire', ['hired', { side: 'you', unit: 'lamplighter', n: 12 }]); expect('hero', ['hired', { side: 'you', hero: me.id }]); expect('', ['hired', { side: 'regent', n: 3 }]);
   expect('level', ['levelUp', { hero: me.id }]); expect('quest', ['quest', {}]); expect('iceBreak', ['linkDone', { kind: 'thaw' }]);
-  expect('opens', ['linkDone', { id: 'dam' }]); expect('linkSeen', ['linkSeen', { id: 'dam' }]); expect('goDown', ['crossed', { side: 'you', l: 1 }]); expect('goUp', ['crossed', { side: 'you', l: 0 }]); expect('', ['crossed', { side: 'regent', l: 1 }]);
+  expect('opens', ['linkDone', { id: 'bell' }]); expect('linkSeen', ['linkSeen', { id: 'dam' }]); expect('goDown', ['crossed', { side: 'you', l: 1 }]); expect('goUp', ['crossed', { side: 'you', l: 0 }]); expect('', ['crossed', { side: 'regent', l: 1 }]);
   expect('day', ['dayEnd', { day: 3 }]); expect('week', ['dayEnd', { day: 8 }], ['weekStart', { week: 2 }]);
   expect('paper', ['planNews', { kind: 'regent' }]); expect('hisTurn', ['hisTurn', {}]); expect('refuse', ['toast', { kind: 'no' }]); expect('', ['toast', { kind: 'good' }]);
   // the wood: one sound for a change of a grove, none for the lines of news about it; news alone rustles
@@ -37,6 +37,14 @@ module.exports = { name: 'sounds-events', async run() {
   { const real = Date.now; ctx.run('Date.now = () => ' + (real() + 5000)); expect('paper', ['planNews', { kind: 'treaty' }]); ctx.run('Date.now = () => ' + (real() + 10000)); }
   expect('lampOut', ['mapSpell', { hero: me.id, spell: 'guidingLamp' }]); expect('homeward', ['mapSpell', { hero: me.id, spell: 'beacon' }]); if (foe) expect('', ['mapSpell', { hero: foe.id, spell: 'beacon' }]);
   for (const t of ['post', 'village', 'toll', 'council', 'rootway', 'page', 'twin']) expect(/^\S+$/, ['visited', { id: 'q', t, side: 'you' }]);
+  // the sea: a lamp in it is no working, the dam no lock; the first step onto the water opens the ship, the first ashore folds it
+  for (const t of ['bottle', 'mast', 'attic', 'wreck', 'sleeper']) expect(/^\S+$/, ['visited', { id: 'q', t, side: 'you' }]);
+  expect('take-gold', ['picked', { id: 'p', t: 'crate', res: 'gold' }], ['visited', { id: 'p', t: 'crate', side: 'you' }]);
+  expect('seaLamp', ['captured', { t: 'sealamp', side: 'you', from: 'regent' }]); expect('seaLampOut', ['captured', { t: 'sealamp', side: 'regent', from: 'you' }]); expect('tide', ['tide', { day: 9 }]);
+  { ctx.run("Turn.newGame({ mission: 'm6', difficulty: 'medium', seed: 5 })"); flush();
+    const h = ctx.run("G.heroes.find((k) => k.side === 'you')"), wet = ctx.run('(() => { const w = Sea.water(), i = w.indexOf(1); return { x: i % World.w, y: Math.floor(i / World.w), l: 0 }; })()'), dry = { x: h.x, y: h.y, l: 0 };
+    expect('shipOpens', ['ship', { hero: h.id }]); expect(/^step/, ['moved', { hero: h.id, ...dry }]); expect('shipOpens stepSea shipFolds', ['moved', { hero: h.id, ...wet }], ['moved', { hero: h.id, ...wet }], ['moved', { hero: h.id, ...dry }]); expect('seaFalls', ['linkDone', { id: 'dam' }]);
+    ctx.run("Turn.newGame({ mission: 'm1', difficulty: 'medium', seed: 5 })"); flush(); }
   const fight = (d, won, want) => expect(want, ['fight', { kind: 'guards', target: 'x', ...d }], ['fightDone', { won, ...d }]);
   fight({ hero: me.id }, true, 'fightWon'); fight({ hero: me.id }, false, 'fightLost');
   if (foe) { fight({ hero: foe.id }, true, ''); fight({ hero: foe.id, kind: 'castle', target: castle }, false, 'threat fightWon'); fight({ hero: foe.id, kind: 'castle', target: castle }, true, 'threat fightLost'); }

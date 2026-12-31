@@ -5,7 +5,7 @@
 // when it loads and only listens: a game without it runs the same.
 //   Sounds.play(id, opts)      an effect that has no event of its own
 //   Sounds.scene() → mood      the music for what is on the screen now: castle, battle, win, loss, or the phase of the day on the map,
-//                              `below` while the view is under the ice, `siege` while a city is besieged
+//                              `below` while the view is under the ice, `siege` while a city is besieged, `sea` while the chosen hero is afloat
 //   Sounds.listen(GameEvents)  (done on load) · UNIT_SOUND[unit] = { hit, shot } · tools/checks/sounds-events.js tests the table below
 
 // what a creature is made of: how its blow sounds; the shot is the moment it leaves
@@ -25,7 +25,8 @@ const UNIT_SOUND = {
 };
 
 const Sounds = (() => {
-  const VISIT = { shrine: 'learn', citygate: 'visit', work: 'visit', siegecamp: 'take-gold', snowmen: 'quest', well: 'well', sign: 'paper', tower: 'lookout', keeper: 'joined', workshop: 'quest', dwelling: 'visit', camp: 'take-gold', mill: 'take-gold', chest: 'chest', artifact: 'relic', post: 'lookout', village: 'take-gold', toll: 'take-gold', council: 'visit', rootway: 'visit', page: 'paper', twin: 'visit' };
+  const VISIT = { shrine: 'learn', citygate: 'visit', work: 'visit', siegecamp: 'take-gold', snowmen: 'quest', well: 'well', sign: 'paper', tower: 'lookout', keeper: 'joined', workshop: 'quest', dwelling: 'visit', camp: 'take-gold', mill: 'take-gold', chest: 'chest', artifact: 'relic', post: 'lookout', village: 'take-gold', toll: 'take-gold', council: 'visit', rootway: 'visit', page: 'paper', twin: 'visit',
+    bottle: 'bottle', mast: 'lookout', attic: 'take-gold', wreck: 'chest', sleeper: 'purr' };
   const EFFECT = { kindle: null, burn: 'hit-ember', alight: 'hit-ember', thorns: 'hit-moss', defend: 'ward', ward: 'ward', mend: 'mend', swing: 'round', forecast: 'round', windUp: null, rime: null, whisper: null, static: 'bad', blot: 'bad', seal: 'bad', tithe: 'bad',
     glacierShield: 'glacier', blackIce: 'slide', loosenBolts: 'bolts', overwind: 'overwind', grapple: 'chain', mirrorWound: 'mirror', mirrored: 'mirror', hush: 'hush', sleep: 'lull', asleep: 'snooze' };
   const GROVE = { notice: 'nailed', felled: 'treeFalls', young: 'planted', stands: 'grown' };
@@ -33,6 +34,7 @@ const Sounds = (() => {
   const hasDom = typeof document !== 'undefined';
   // the walk of a tick: the rules move a hero at once, the picture walks him tile by tile, and what he finds is heard when he is there
   let feet = [], later = 0, fight = null, last = { id: null, t: 0 }, over = null, wood = 0;
+  const deck = {};                 // who of his heroes was afloat after the last step
 
   function play(id, o) { last = { id, t: Date.now() }; return AudioEngine.play(id, o); }
   const mine = (e) => e.side === 'you';
@@ -43,6 +45,7 @@ const Sounds = (() => {
   // ── the map ──
   function walk() {
     const list = feet; feet = []; later = 0;
+    if (Sea.on()) setTimeout(scene, list.length * HERO_STEP_MS);
     list.forEach((id, i) => setTimeout(() => { if (typeof MapView === 'undefined' || MapView.walking || i === 0) play(id); }, i * HERO_STEP_MS));
   }
   const MAP = {
@@ -50,16 +53,18 @@ const Sounds = (() => {
       if (heroSide(e.hero) !== 'you') return;
       if (!feet.length) setTimeout(walk, 0);
       const L = World.layer(e.l), i = e.y * World.w + e.x;
-      feet.push(L.road && L.road[i] ? 'stepHard' : GROUND[TERRAIN_IDS[L.t[i]]] || 'step');
+      const wet = Sea.at(e.x, e.y, e.l), turned = Sea.on() && deck[e.hero] !== undefined && deck[e.hero] !== wet; deck[e.hero] = wet;
+      feet.push(turned ? (wet ? 'shipOpens' : 'shipFolds') : wet ? 'stepSea' : L.road && L.road[i] ? 'stepHard' : GROUND[TERRAIN_IDS[L.t[i]]] || 'step');
       later = feet.length * HERO_STEP_MS;
     },
     picked(e) { MAP.picks[e.id] = e.res; },
     visited(e) {
       const res = MAP.picks[e.id]; delete MAP.picks[e.id];
       if (!mine(e)) return;
-      if (e.t === 'pile') after('take-' + (res || 'gold')); else if (VISIT[e.t]) after(VISIT[e.t]);
+      if (e.t === 'pile' || e.t === 'crate') after('take-' + (res || 'gold')); else if (VISIT[e.t]) after(VISIT[e.t]);
     },
     captured(e) {
+      if (e.t === 'sealamp') { if (mine(e)) after('seaLamp'); else if (e.from === 'you') after('seaLampOut'); return; }
       if (mine(e)) after(e.t === 'castle' ? 'castleLit' : 'working');
       else if (e.from === 'you') after(e.t === 'castle' ? 'castleLost' : 'workingLost');
     },
@@ -68,7 +73,10 @@ const Sounds = (() => {
     levelUp(e) { if (heroSide(e.hero) === 'you') after('level', { at: fight ? 0.9 : 0.25 }); },
     quest() { after('quest'); },
     // a deed on one side changes the other; the river of mission 2 only thaws. Through a ring one hears which way it goes
-    linkDone(e) { after(e.id ? 'opens' : 'iceBreak'); },
+    linkDone(e) { after(!e.id ? 'iceBreak' : Sea.on() ? 'seaFalls' : 'opens'); },
+    // the harbour hands over a ship; the day the sea will fall is known
+    ship(e) { if (heroSide(e.hero) === 'you') after('shipOpens'); },
+    tide() { after('tide'); },
     linkSeen() { after('linkSeen'); },
     crossed(e) { if (mine(e)) after(e.l ? 'goDown' : 'goUp'); },
     // a grove changes: its own sound, and the lines of news about it are silent then
@@ -130,7 +138,7 @@ const Sounds = (() => {
     over = null;
     if (hasDom && document.querySelector('#screens .win[data-name="castle"]')) return 'castle';
     if (Siege.on()) return 'siege';
-    return typeof MapView !== 'undefined' && MapView.l ? 'below' : Sky.phase();
+    return typeof MapView !== 'undefined' && MapView.l ? 'below' : (typeof UiSea !== 'undefined' && UiSea.mood()) || Sky.phase();
   }
   const GAP = { battle: 0.5, castle: 1.2, win: 0.6, loss: 0.9 };
   let asked = null, wait = 0;
@@ -140,9 +148,9 @@ const Sounds = (() => {
     if (s === 'battle') play('battle');
     asked = s;
     clearTimeout(wait);
-    // a glance into the castle does not stop the piece of the map
+    // a glance into the castle does not stop the piece of the map, nor does a short hop over water
     const go = () => AudioEngine.music(s, s ? { seed: G.seed, figure: G.seed, gap: GAP[s] || 2.5 } : {});
-    if (s === 'castle' && hasDom) wait = setTimeout(go, 1500); else go();
+    if ((s === 'castle' || s === 'sea' || asked === 'sea') && hasDom) wait = setTimeout(go, 1500); else go();
     return s;
   }
 

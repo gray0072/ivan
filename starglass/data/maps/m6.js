@@ -205,8 +205,8 @@ MISSIONS.m6 = {
 
   start: { hero: 'ilva', x: 17, y: 78, l: 0, castle: 'highwater', stock: { gold: 7000, timber: 14, stone: 12, glass: 4, copper: 4, stardust: 3, frostsalt: 3 } },
   regent: {
-    max: 4, incomePart: { easy: 0.5, medium: 0.5, hard: 0.5 },
-    war: { easy: 35, medium: 24, hard: 17 },                    // no guard stands between his harbours and the player's door: he needs this long to believe that paper floats
+    max: 4, incomePart: { easy: 0.5, medium: 0.4, hard: 0.4 }, share: { easy: 0.5, medium: 0.8, hard: 0.85 }, fresh: { medium: 0.7, hard: 0.6 },   // the levers of the balance: income, troops, without a satchel, the first day of war
+    war: { easy: 35, medium: 26, hard: 23 },                    // no guard stands between his harbours and the player's door: he needs this long to believe that paper floats
     stock: { gold: 3000, timber: 10, stone: 10, glass: 4, copper: 4, stardust: 4, frostsalt: 4 },
     captains: [{ who: 'rusk', x: 19, y: 17, level: 2, army: [[1, 24], [2, 6]] }, { who: 'crane', x: 77, y: 16, level: 2, army: [[1, 24], [2, 8]] }],
     chart: [[16, 14, 11], [80, 13, 11], [74, 22, 6], [79, 46, 8], [30, 20, 5], [38, 24, 5], [47, 27, 7], [57, 26, 6], [65, 21, 5], [49, 12, 6], [73, 34, 7], [77, 28, 6]]
@@ -218,7 +218,7 @@ MISSIONS.m6 = {
     late: 'The dam is no longer his to open. It stands as long as you want it to.' } },
   links: [
     { id: 'dam', name: 'The Stopgap', from: 'stopgap', at: { x: 49, y: 20, l: 0, name: 'The bed of the sea' }, cost: { oil: 8 },
-      ask: 'One bolt, as thick as a tree, and a card on it: "Temporary." Draw it, and the sea goes out. Saltcellar comes up, and streets lead from your island to Dry Dock and to Final Notice, and back. What floats in the shallows is lost, and nobody can put the sea back in.',
+      ask: 'One bolt, as thick as a tree, and a card on it: "Temporary." Draw it, and the sea goes out. Nobody can put it back in.',
       deed: 'Draw the bolt', done: 'It takes a moment to believe it. Then the whole sea goes past you, with everything it had borrowed.', after: 'The Stopgap is open. The sea has gone where it always wanted to go.',
       hint: 'A dam in the north holds the whole sea in. Behind it lies a dry valley, and under the sea there are streets.',
       turn: [{ of: 'bed', from: 'shallow', to: 'gravel' }, { of: 'weed', from: 'shallow', to: 'heath' }, { of: 'mud', from: 'shallow', to: 'bog' }, { of: 'edge', from: 'shallow', to: 'gravel' }],

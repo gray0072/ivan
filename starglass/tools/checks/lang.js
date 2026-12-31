@@ -52,7 +52,7 @@ const DATA = `(() => {
   each(RANKS, (r) => put(r.name)); each(ARTIFACTS, (a) => put(a.name, a.text)); each(HeroText.BONUS, (s) => put(s)); each(HeroText.SLOT, (s) => put(s));
   { const kinds = new Set(RELEASED.flatMap((id) => MISSIONS[id].things.map((t) => OBJECT_ALIAS[t.t] || t.t))); each(OBJECT_RULES, (o, k) => kinds.has(k) && put(o.name)); } each(PHASES, (p) => put(p.name, p.text)); each(REGENT_LINES, (s) => put(s)); each(TERRAIN_BELOW, (s) => put(s)); each(UiThing.ODDS, (s) => put(s));
   each(TREATY.steps, (s) => put(s.name, s.gives, s.loses));
-  for (const id of RELEASED) { const M = MISSIONS[id]; if (M) { put(M.name, M.brief); for (const k of M.links || []) put(k.name, k.at.name, k.gives, k.hint, k.ask, k.deed, k.done, k.after); for (const t of M.things) put(t.name, t.text); for (const q of Object.values(M.quests || {})) put(q.who, q.title, ...Object.values(q.text)); for (const s of M.script || []) put(s.say, s.text); } }
+  for (const id of RELEASED) { const M = MISSIONS[id]; if (M) { put(M.name, M.brief); for (const k of M.links || []) put(k.name, k.at.name, k.gives, k.hint, k.ask, k.deed, k.done, k.after); if (M.sea) put(...((M.sea.tide || {}).joins || [])); for (const t of M.things) put(t.name, t.text); for (const q of Object.values(M.quests || {})) put(q.who, q.title, ...Object.values(q.text)); for (const s of M.script || []) put(s.say, s.text); } }
   return L;
 })()`;
 
@@ -64,6 +64,7 @@ module.exports = { name: 'lang', run() {
   const ctx = probe.load('var asked = new Set(); { const t0 = tr; tr = (s, p) => { if (s) asked.add(String(s)); return t0(s, p); }; trIn = (place, s, p) => { if (place === "many") asked.add(s + " [many]"); else tr(s, p); return t0(s, p); }; }');
   probe.states(ctx);
   ctxReleased = new Set(ctx.run('[...RELEASED]'));
+  for (const id of ctx.run('CAMPAIGN')) if (!ctxReleased.has(id)) for (const s of ctx.run(`(((MISSIONS['${id}'] || {}).sea || {}).tide || {}).joins || []`)) later.set(s, 'data/maps/' + id + '.js');      // names the screens put together
   for (const f in WAITS) if (f.startsWith('data/') && waits(f)) for (const m of fs.readFileSync(path.join(root, f), 'utf8').replace(/(^|\s)\/\/.*$/gm, '').matchAll(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"/g)) { const s = vm.runInNewContext(m[0]); if (/[A-Z ]/.test(s)) early.add(s); }
   // a text already put together from other texts comes back through tr nowhere: what is asked for is a key
   for (const s of ctx.run('[...asked]')) add(s, 'a window');

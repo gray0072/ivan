@@ -3,7 +3,7 @@
 
 // Starglass — the balance: the careful and the careless player (tools/botplayer.js) play whole missions on each difficulty.
 //   node starglass/tools/t.js starglass/tools/bot.js [--quick] [--mission t1] [--style careful] [--difficulty hard]
-//        [--satchel] [--wood keep|ignore|cut] [--from 1] [--seeds 20] [--days 90] [--rows] [--probe] [--set "DIFFICULTY.hard.stock = 1"]
+//        [--satchel] [--wood keep|ignore|cut] [--sea judge|open|hold|leave] [--from 1] [--seeds 20] [--days 90] [--rows] [--probe] [--set "DIFFICULTY.hard.stock = 1"]
 // Prints won %, the days of the wins (median and range), losses in gold, the level. Without --mission: m1 when it has things,
 // else the test mission. --quick: 6 seeds, stops at 55 s and says so. --set: code run before the games, to try a number.
 // --satchel: she comes with what a player typically brings from the mission before (tools/botplayer.js); without it fresh.
@@ -28,6 +28,7 @@ function table(rows) {
   const errors = rows.flatMap((r) => r.errors);
   if (rows.some((r) => r.probe)) out.push(...require('./bot-probe').text(rows.filter((r) => r.probe), STYLES, LEVELS));
   if (rows.some((r) => r.siege)) out.push(...require('./bot-siege').text(rows, STYLES, LEVELS));
+  if (rows.some((r) => r.sea)) out.push(...require('./bot-sea').text(rows.filter((r) => r.sea), STYLES, LEVELS));
   if (errors.length) out.push('ERRORS: ' + [...new Set(errors)].join('; '));
   return { text: out.join('\n'), failed: errors.length > 0 };
 }
@@ -46,7 +47,7 @@ if (require.main === module) {
   for (let seed = from; seed < from + seeds && !cut; seed++) for (const style of styles) for (const difficulty of levels) {
     if (quick && Date.now() - t0 > 55000) { cut = true; break; }
     if (probe) probe.start();
-    const r = play(ctx, { mission, difficulty, seed, style, days, wood: arg('wood'), satchel: has('satchel') });
+    const r = play(ctx, { mission, difficulty, seed, style, days, wood: arg('wood'), sea: arg('sea'), satchel: has('satchel') });
     if (probe) r.probe = probe.end();
     rows.push(r);
     if (has('rows') || only) console.log(JSON.stringify(r));
