@@ -4,7 +4,7 @@
 // HeroText: the lines about skills, gear and spells, used by other windows too.
 
 const HeroText = {
-  skill(id, step) { return tr(SKILLS[id].text, { n: SKILLS[id].by[step - 1] }); },
+  skill(id, step) { return tr(SKILLS[id].text, { n: SKILLS[id].by[step - 1], glow: step }); },
   BONUS: { drill: '+{n} Drill', cover: '+{n} Cover', focus: '+{n} Focus', breath: '+{n} Breath', sight: 'sees {n} tile further|sees {n} tiles further', oil: '+{n} oil a day', carry: '{n} more oil kept overnight', gold: '+{n} gold a day', xp: '{n} % more experience', spirit: '+{n} spirit in battle', ground: 'no step costs more than {n} oil' },
   bonus(id) { const b = ARTIFACTS[id].bonus; return UiThing.cap(Object.keys(b).map((k) => tr(this.BONUS[k], { n: b[k] })).join(', ')) + '.'; },
   trait(h) { const d = Heroes.data(h); return d.says ? tr(d.says, d.trait) : ''; },

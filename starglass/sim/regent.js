@@ -32,7 +32,7 @@ const Regent = {
   // the strength behind the walls of a castle as a side may guess it: seen now = known; seen before = that and a little a
   // day; never seen = what the first homes give in the weeks so far
   guessCastle(side, c) {
-    const walls = 1 + 0.12 * Castles.walls(c);
+    const walls = BATTLE.wallStrength[Castles.walls(c)];
     if (Fog.inSight(side, c.x, c.y, c.l)) return Army.power(Fights.castleArmy(c)) * walls * (c.guest && World.hero(c.guest) ? Heroes.power(World.hero(c.guest)) / Math.max(1, Army.power(World.hero(c.guest).army)) : 1);
     let week = 0;
     for (let t = 1; t <= Math.min(7, 2 + Math.floor(G.day / (WEEK * 2))); t++) { const u = Army.unitOf(c.side, t); if (u) week += UNITS[u].growth * Army.unitPower(u); }
@@ -55,7 +55,7 @@ const Regent = {
       besiege: soon ? '{name} marches on {place} today.' : '{name} will march on {place}: {days} day.|{name} will march on {place}: {days} days.',
       fell: soon ? '{name} hangs a felling notice in {place} today.' : '{name} is on the way to {place} with a felling notice: {days} day.|{name} is on the way to {place} with a felling notice: {days} days.',
       help: soon ? '{name} brings help to {place} today.' : '{name} is on the way to help {place}: {days} day.|{name} is on the way to help {place}: {days} days.',
-      hunt: '{name} is looking for {place}.', scout: '{name} is looking round the country.',
+      hunt: foe ? '{name} is looking for {place}.' : '{name} is looking round the country.', scout: '{name} is looking round the country.',
       raid: soon ? '{name} calls at {place} for a fee today. Troops in the castle and a wall send the captain away.' : '{name} will call at {place} for a fee: {days} day. Leave troops in the castle and build a wall.|{name} will call at {place} for a fee: {days} days. Leave troops in the castle and build a wall.',
       home: '{name} is on the way home.' }[p.kind];
     return { text, params: { name: h ? Heroes.name(h) : '', place, days }, days };
@@ -94,7 +94,7 @@ const Regent = {
     if (p.kind === 'help') { const c = World.castle(t.castle); return !!c && c.side === 'regent' && !(c.guest && c.guest !== h.id) && this.danger(c); }
     if (p.kind === 'fell') return Treaty.marked(G.objects[t.obj]);
     if (p.kind === 'scout') return !Fog.inSight('regent', t.x, t.y, h.l) && G.day - p.day < 6;
-    if (p.kind === 'besiege') { const c = World.castle(t.castle); return !!c && c.side === 'you' && this.odds(h, c) >= REGENT_EDGE.castle * 0.85; }
+    if (p.kind === 'besiege') { const c = World.castle(t.castle); return !!c && c.side === 'you' && March.odds(h, c) >= REGENT_EDGE.castle * 0.85; }
     if (p.kind === 'hunt') {
       const s = G.regent.seen[t.hero];
       if (!World.hero(t.hero) || !s || G.day - s.day > REGENT_FORGET || Heroes.power(h) < s.power * REGENT_EDGE.hero * 0.9) return false;
@@ -144,10 +144,13 @@ const Regent = {
         // the other castle is in danger: whoever is nearest goes there with his troops, one captain a castle
         if (threat && !fear && oil > 0 && !G.plans.some((p) => p.kind === 'help' && p.hero !== h.id && p.target.castle === c.id)) { put('help', at, 12000, oil); continue; }
         put('guard', at, fear ? 1e6 : threat ? 9000 : poor ? 5000 : 60, oil);
-      } else if (war && !fear && this.odds(h, c) >= REGENT_EDGE.castle) {
+      } else if (war && !fear) {
+        const go = !(skip[c.id] > G.day) && March.against(h, c);
+        if (!go || !(oil < Infinity || March.way(h, c))) continue;
+        if (go.mate) at.mate = go.mate;
         // a castle on the chart but not seen yet: he sets out for it all the same
         const t = oil === Infinity ? this.toward(h, c, reach) : null;
-        put('besiege', at, 9000, t ? t.oil + 2 * Math.hypot(t.x - c.x, t.y - c.y) : oil);
+        put('besiege', at, 9000, t ? t.oil + 2 * Math.hypot(t.x - c.x, t.y - c.y) : oil === Infinity ? 2 * Math.hypot(h.x - c.x, h.y - c.y) : oil);
       }
     }
     if (!fear) {
@@ -169,8 +172,10 @@ const Regent = {
     }
     all.sort((a, b) => b.score - a.score || (a.target.y * 1000 + a.target.x) - (b.target.y * 1000 + b.target.x));
     const best = (World.phased && all.find((p) => p.kind === 'besiege' || p.kind === 'guard' || !this.idle(h, p.target))) || all[0];
-    if (best) return this.setPlan(h, best.kind, best.target, best.oil);
-    return null;
+    if (!best) return null;
+    const { mate, ...target } = best.target, p = this.setPlan(h, best.kind, target, best.oil);
+    if (mate) March.agree(h, mate);
+    return p;
   },
   // would he stand on a bank for more than a day before the ice comes, only to fetch something
   idle(h, t) {
@@ -203,7 +208,9 @@ const Regent = {
   day() { const it = this.daySteps(); while (!it.next().done); },
   *daySteps() {
     this.look();
-    for (const c of G.castles) if (c.side === 'regent') this.castle(c);
+    // of two castles the one that sends the captains out has the first word on the gold every other day (regent.front of a map)
+    const front = (MISSIONS[G.mission].regent || {}).front, first = (c) => (c.id === front && G.day % 2 ? 0 : 1);
+    for (const c of G.castles.filter((k) => k.side === 'regent').sort((a, b) => first(a) - first(b))) this.castle(c);
     this.hireCaptain();
     yield { t: 'castles' };
     for (const h of G.heroes.filter((o) => o.side === 'regent')) {
@@ -214,6 +221,7 @@ const Regent = {
   castle(c) {
     const saved = Orders.saves();   // the pay of a captain an order needs soon
     if (!saved) this.tradeFor(c);
+    this.sell(c);
     const id = REGENT_BUILD.find((b) => Castles.canBuild(c, b).ok && Economy.stock('regent').gold - saved >= (BUILDINGS[b].cost.gold || 0));
     if (id) Castles.build(c, id);
     if (c.lens && c.lens.length) Castles.bless(c, c.lens[0]);
@@ -225,6 +233,13 @@ const Regent = {
       const price = UNITS[r.unit].cost.gold, n = Math.min(Castles.most(c, r.unit), Math.floor(spare / price));
       if (n > 0 && Castles.hire(c, r.unit, n, 'garrison').ok) spare -= n * price;
     }
+  },
+  // what no building of his needs soon goes to the market while creatures wait for their pay
+  sell(c) {
+    if (!Economy.markets('regent') || !Castles.hirelings(c).some((r) => r.n && UNITS[r.unit].cost.gold * r.n > Economy.stock('regent').gold)) return;
+    const need = {};
+    for (const k of G.castles) if (k.side === 'regent') for (const b of REGENT_BUILD) if (!k.built[b] && !(BUILDINGS[b].up && !Castles.canTeach(k, BUILDINGS[b].tier))) for (const r in BUILDINGS[b].cost) need[r] = (need[r] || 0) + BUILDINGS[b].cost[r];
+    for (const r of RESOURCES) if (r !== 'gold') { const n = Economy.stock('regent')[r] - Math.min(need[r] || 0, REGENT_STORE); if (n > 0) Economy.trade('regent', r, 'gold', n); }
   },
   // an enemy hero in sight near a castle
   danger(c) { return G.heroes.some((o) => o.side === 'you' && Fog.inSight('regent', o.x, o.y, o.l) && Math.max(Math.abs(o.x - c.x), Math.abs(o.y - c.y)) < 12); },
@@ -258,8 +273,8 @@ const Regent = {
     const M = MISSIONS[G.mission].regent || {}, R = G.regent, own = G.heroes.filter((h) => h.side === 'regent');
     if (own.length >= (M.max || REGENT_CAPTAINS)) return null;
     const free = G.castles.filter((k) => k.side === 'regent' && k.built.tavern && !World.heroAt(k.x, k.y, k.l));
-    // of two castles the one in danger, then the one with more troops to lead
-    const c = free.sort((a, b) => this.danger(b) - this.danger(a) || Army.power(b.garrison) - Army.power(a.garrison))[0];
+    // of two castles the one in danger, then the one at the front, then the one with more troops to lead
+    const c = free.sort((a, b) => this.danger(b) - this.danger(a) || (b.id === M.front) - (a.id === M.front) || Army.power(b.garrison) - Army.power(a.garrison))[0];
     if (!c || Economy.short('regent', { gold: HERO_PRICE })) return null;
     const back = R.out.find((o) => o.day <= G.day);
     const who = back ? back.who : Object.keys(CAPTAINS).find((w) => !own.some((h) => h.who === w) && !R.out.some((o) => o.who === w));
@@ -301,6 +316,7 @@ const Regent = {
       if (!p || !this.holds(h, p)) p = this.choose(h);
       if (!p) return this.drop(h);
       if (p.kind === 'guard' && ((home && home.id === p.target.castle) || (h.x === p.target.x && h.y === p.target.y))) return;
+      if (p.leave > G.day) return;                             // two go together: the day has been told (sim/regent-march.js)
       const way = this.way(h, p);
       if (!way) { this.skip(h, p); continue; }
       const r = Heroes.move(h, way.steps);
@@ -308,7 +324,9 @@ const Regent = {
       if (r.end === 'fight') {
         const F = r.fight, foe = F.kind === 'castle' ? World.castle(F.target) : F.kind === 'hero' ? World.hero(F.target) : G.objects[F.target];
         const war = G.day >= this.warDay() || F.kind === 'guards';
-        if (!war || this.odds(h, foe) < (F.kind === 'guards' ? REGENT_EDGE.guard : F.kind === 'castle' ? REGENT_EDGE.castle : REGENT_EDGE.hero) * 0.85) { this.skip(h, p); continue; }
+        const at = F.kind === 'castle' && p.with ? March.before(h, foe) : null;
+        if (at === 'wait') return;
+        if (!war || at === 'off' || (!at && this.odds(h, foe) < (F.kind === 'guards' ? REGENT_EDGE.guard : F.kind === 'castle' ? REGENT_EDGE.castle : REGENT_EDGE.hero) * 0.85)) { this.skip(h, p); continue; }
         const byHand = F.def.side === 'you' ? yield { t: 'fight', fight: F } : null;
         const done = byHand ? Fights.finish(F, byHand) : Fights.run(F);
         if (F.def.side === 'you') yield { t: 'fought', fight: F, result: done };
@@ -321,7 +339,7 @@ const Regent = {
       if (h.x === t.x && h.y === t.y) p.done = true;
     }
   },
-  // the way of a plan; a place he has not seen yet: to the nearest seen tile on the line of sight to it
+  // the way of a plan; a place he has not seen yet: to where he sees more of the ground near it
   way(h, p) {
     const t = p.target, w = Path.find(h, t.x, t.y);
     // a free way that waits for the ice, and a guard he can beat on a quicker one: he does not stand on the bank for days
@@ -332,9 +350,13 @@ const Regent = {
     if (w && (!w.stop || this.odds(h, G.objects[w.stop]) >= REGENT_EDGE.guard)) return w;
     if (w || Fog.seen(h.side, t.x, t.y, h.l)) return null;
     const near = this.toward(h, t, Path.flood(h)), to = near && Path.find(h, near.x, near.y);
-    return ((!to || to.waits) && World.phased && this.gate(h, t)) || to;
+    if ((!to || to.waits) && World.phased) return this.gate(h, t) || to;
+    // a castle behind guards: in war he goes up to the guard who stands no further from it than his own feet would bring him
+    if (p.kind !== 'besiege' || G.day < this.warDay() + REGENT_BREAK[G.difficulty]) return to;
+    const g = this.gate(h, t), o = g && G.objects[g.at], far = (q) => Math.hypot(q.x - t.x, q.y - t.y);
+    return g && (!to || far(o) <= far(near) + 2) ? g : to;
   },
-  // the way to a guard he can beat who stands nearer to the target, instead of days on a bank (only where the ground hangs on the sky)
+  // the way to a guard he can beat who stands nearer to the target; `at` = the guard
   gate(h, t) {
     let best = null, d0 = Math.hypot(h.x - t.x, h.y - t.y) + 12;
     for (const id in G.objects) {
@@ -343,21 +365,24 @@ const Regent = {
       const d = Math.hypot(h.x - o.x, h.y - o.y) + Math.hypot(o.x - t.x, o.y - t.y);
       if (d >= d0) continue;
       const w = Path.find(h, o.x, o.y);
-      if (w && !w.waits) { d0 = d; best = w; }
+      if (w && !w.waits) { d0 = d; best = w; w.at = id; }
     }
     return best;
   },
-  // a place not seen yet: the reachable tile nearest to it, { x, y, oil }; null when no tile is nearer than the hero
+  // a place not seen yet: the reachable tile near it from which something new can be seen, { x, y, oil }; null when he has seen all he can
+  // reach. (The tile nearest as the crow flies led every captain to the same bank or shut pass, and home again, week after week.)
   toward(h, t, reach) {
-    let best = null, d0 = Math.hypot(h.x - t.x, h.y - t.y) - 1;
-    for (let y = 0; y < World.h; y++) for (let x = 0; x < World.w; x++) {
-      const d = Math.hypot(x - t.x, y - t.y);
-      if (d < d0 && reach(x, y) < Infinity && World.passable(x, y, h.l, h) && !World.guardNear(x, y, h.l)) { d0 = d; best = { x, y, oil: reach(x, y) }; }
+    let best = null, far = Infinity;
+    for (let y = 1; y < World.h - 1; y++) for (let x = 1; x < World.w - 1; x++) {
+      const oil = reach(x, y);
+      if (oil === Infinity || oil < 1 || Math.hypot(x - t.x, y - t.y) + oil * 0.25 >= far || !World.passable(x, y, h.l, h) || World.guardNear(x, y, h.l)) continue;
+      if (Fog.seen(h.side, x + 1, y, h.l) && Fog.seen(h.side, x - 1, y, h.l) && Fog.seen(h.side, x, y + 1, h.l) && Fog.seen(h.side, x, y - 1, h.l)) continue;
+      far = Math.hypot(x - t.x, y - t.y) + oil * 0.25; best = { x, y, oil };
     }
     return best;
   },
   // a target that did not work is left alone for some days; the plan falls (choose() makes the next one and tells of it)
-  skip(h, p) { h.skip = h.skip || {}; h.skip[this.key(p.target)] = G.day + 4; p.failed = true; },
+  skip(h, p) { h.skip = h.skip || {}; h.skip[this.key(p.target)] = G.day + (p.kind === 'besiege' ? 7 : 4); p.failed = true; },
   key(t) { return t.obj || t.castle || t.hero || t.x + ':' + t.y; },
   answer(h, r, id) {
     if (!r || !r.ok || !r.ask || !G.objects[id]) return;

@@ -130,7 +130,8 @@ MISSIONS.m3 = {
   // both castles know the road between them; three captains hold two castles, so one is always on his way
   regent: {
     max: 3, incomePart: { easy: 1, medium: 1, hard: 0.9 },         // his part of the income of two castles: the rest goes into the road
-    share: { medium: 1.45, hard: 1.85 },  // × his income, growth and start stock: whole groves take most of the growth away again (`beside`)
+    war: { hard: 12 },                    // from day 8 on two captains stood at the gate before the first new troops
+    share: { medium: 1.15, hard: 1.42 },  // × his income, growth and start stock: whole groves take most of the growth away again (`beside`)
     fresh: { medium: 0.85, hard: 0.88 },  // × that when Ilva comes without a satchel (45 % and 10 % won before)
     stock: { gold: 3500, timber: 12, stone: 10, glass: 4, copper: 4, stardust: 4, frostsalt: 4 },
     captains: [{ who: 'rusk', x: 12, y: 40, l: 0 }, { who: 'crane', x: 58, y: 40, l: 0 }],

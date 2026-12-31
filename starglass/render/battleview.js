@@ -391,7 +391,7 @@ const BattleView = (() => {
   // ── the flow ──
   async function main(me) {
     V.fx.push(dart);
-    if (V.B.stage === 'deploy') { await deploy(); if (V !== me) return; }
+    if (V.B.stage === 'deploy') { BattleAI.place(V.B, Battle.other(mySide())); settle(); await deploy(); if (V !== me) return; }
     if (V.first) { await play(V.first); V && (V.first = null); }
     while (V === me && !V.B.result) {
       const s = Battle.active(V.B);

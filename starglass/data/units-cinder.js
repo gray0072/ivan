@@ -18,8 +18,8 @@ Object.assign(ABILITIES, {
   };
   UNITS.newt.up = 'kilnNewt';
   add('kilnNewt',   'Kiln Newt',    3, 7, 6, [5, 7], 28, 6, 6, { gold: 250 }, { abilities: ['embers'] });
-  add('bellowsman', 'Bellowsman',   4, 7, 5, [6, 10], 54, 4, 5, { gold: 340 }, { shots: 10, abilities: ['gust'], up: 'stoker' });
-  add('stoker',     'Stoker',       4, 8, 7, [8, 12], 62, 4, 5, { gold: 450, copper: 1 }, { shots: 12, abilities: ['gust', 'stoke'] });
+  add('bellowsman', 'Bellowsman',   4, 7, 5, [6, 10], 72, 4, 5, { gold: 340 }, { shots: 10, abilities: ['gust'], up: 'stoker' });
+  add('stoker',     'Stoker',       4, 8, 7, [8, 12], 78, 4, 5, { gold: 450, copper: 1 }, { shots: 12, abilities: ['gust', 'stoke'] });
   add('slagOx',     'Slag Ox',      6, 12, 12, [13, 18], 100, 5, 2, { gold: 1000, copper: 1 }, { abilities: ['crust'], up: 'crucibleOx' });
-  add('crucibleOx', 'Crucible Ox',  6, 14, 14, [15, 20], 112, 6, 2, { gold: 1320, copper: 2 }, { abilities: ['crust', 'hotShell'] });
+  add('crucibleOx', 'Crucible Ox',  6, 13, 13, [14, 18], 101, 6, 2, { gold: 1320, copper: 2 }, { abilities: ['crust', 'hotShell'] });
 })();

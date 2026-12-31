@@ -23,15 +23,19 @@ Level from experience (first at 600, each step ×1.25). Each level: +1 to one ab
 ## Battle
 - Field 13 × 9 hexes, 3–8 obstacles from the terrain. A deployment phase with Tactics.
 - Order by speed; ties by side in turns. Actions: move, strike, shoot, wait, defend, ability; the hero casts one spell a round.
-- Damage = count × roll(min…max) × clamp((10 + attack) / (10 + defence), 0.35, 3) × modifiers. Shooters: half beyond 7 hexes, half in melee.
-- One answer per round per stack. Spirit −3…+3: a chance of 5 % per point to act again or to hesitate.
+- Damage = count × roll(min…max) × clamp((10 + attack) / (10 + defence), 0.35, 3) × modifiers. Shooters: half beyond 7 hexes, 35 % by hand: whoever reaches them has won much.
+- One answer per round per stack, and an answer does 40 % of a strike. So several smaller stacks are worth as much as one huge one: for the same gold a sensible mixed army does at least as well as a mass of any one creature. Spirit −3…+3: a chance of 5 % per point to act again or to hesitate.
 - Every aimed action shows its forecast: damage range, falls, the answer.
-- Sieges: walls in 5 parts, a gate, 1–3 turrets; the forge's Rammer and Lens Cannon.
+- Tactics: the head stands as far forward as it may when it is outshot twice over, else it stays. A shooting army gains nothing by it, so the player's own choice counts there.
+- Spells: one a round, so a cast counts by what it brings, and glow is dear only when it would run out before the battle ends. A bigger book or a learned school never makes a hero weaker. Ilva knows Kindle from the first day.
+- Sieges: walls in 5 parts, a gate, 1–3 turrets (the first wall has one, and its gate holds three blows). Behind walls of level 1, 2, 3 troops count for ×1.25, 1.4, 1.7 in the forecast; defenders who are outshot walk out through their gate; the forge's Rammer and Lens Cannon.
 - Auto-battle by the same AI as the enemy; quick result with the option to replay by hand (Easy, Medium). Retreat; ransom.
 - Fair luck: seeded; reload gives the same roll.
 
 ## The Regent
 - Plays by the same rules on what he sees, with the multipliers of the difficulty. Captains have a task: guard, collect, retake, hunt, besiege.
+- **He comes out.** The guards of the map are his: they let his captains by on every map. A neutral guard on his way to a castle of the player he beats when he can, from the first attack day on (on Easy a week later). He sells the resources he has too much of and hires with the gold.
+- **Two captains** go together when one is not strong enough (not on Easy). Both plans are known to the player at once, 4 days before on Medium and 3 on Hard; they storm one after the other, and each waits before the gate until the other is there. A player who only ends his days loses his castle about day 18 to 32 on Medium and 10 to 24 on Hard.
 - **Plans:** the tavern, towers and beaten captains reveal the task of a captain ("Captain Rusk will march on the glassworks in 3 days"). The plan is real: the AI commits to it unless the situation changes, and then the news says so.
 - **Orders** of a mission (`script` in the map's file) are real plans of a captain: he is hired and armed from the Regent's own, walks, can be met and beaten on the way. A **raid** is told three days ahead with what to do about it; he wants a fee (400 gold at most) when the gate is empty or the garrison is beaten, and never the castle. Mission 1 has one on Easy, day 12, six Dusk Pages: the first defence of a new player.
 - A working or a castle he takes is told in the news; without a castle the days left are told every morning.

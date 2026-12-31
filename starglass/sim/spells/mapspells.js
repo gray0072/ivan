@@ -12,7 +12,7 @@ const MapSpells = {
     return Math.max(1, S.glow - (sc.phase === Sky.phase() ? BATTLE.phaseGlow : 0) - (h.skills[sc.skill] || 0));
   },
   power(h, id) {
-    const S = SPELLS[id], t = Heroes.trait(h, 'school'), k = 1 + BATTLE.skill.school * (h.skills[SCHOOLS[S.school].skill] || 0) + (t && t.school === S.school ? t.pct / 100 : 0);
+    const S = SPELLS[id], t = Heroes.trait(h, 'school'), k = 1 + Heroes.skill(h, SCHOOLS[S.school].skill) / 100 + (t && t.school === S.school ? t.pct / 100 : 0);
     return Math.max(1, Math.min(S.most || Infinity, Math.round((S.base + S.per * Heroes.stat(h, 'focus')) * k)));
   },
   // how far from the hero the lamp may float

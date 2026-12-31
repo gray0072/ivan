@@ -164,6 +164,7 @@ const Battle = (() => {
 
   // ── the figures of a stack ──
   const step = (B, side, id) => B.sides[side].skills[id] || 0;
+  const skill = (B, side, id) => (step(B, side, id) ? SKILLS[id].by[step(B, side, id) - 1] / 100 : 0);        // the figure of the skill's text, as a share
   // a mod counts for a stack when each thing it names (creature, people, tier) is the stack's
   const mod = (B, s, stat) => B.sides[s.side].mods.reduce((v, m) => v + (m.stat === stat && (!m.u || m.u === s.u) && (!m.people || m.people === unit(s).people) && (!m.tier || m.tier === unit(s).tier) ? m.add : 0), 0);
   const sideMod = (B, side, stat, school) => B.sides[side].mods.reduce((v, m) => v + (m.stat === stat && (!m.school || m.school === school) ? m.add : 0), 0);
@@ -190,10 +191,11 @@ const Battle = (() => {
     if (kind === 'shoot') {
       if (gap(a, t) > BATTLE.farHexes) add('Far away', BATTLE.farShot);
       if (behindWall(B, a, t)) add('Behind the wall', BATTLE.wallShot);
-      add('Archery', 1 + BATTLE.skill.archery * step(B, a.side, 'archery'));
+      add('Archery', 1 + skill(B, a.side, 'archery'));
       if (B.phase === 'noon') add('Noon', 1 + BATTLE.noonShot);
     } else {
       if (unit(a).shots) add('By hand', BATTLE.shooterMelee);
+      if (kind === 'answer') add('Answer', BATTLE.answer);
       if (kind === 'strike' && has(a, 'runup') && walked) add('Run-up', 1 + ABILITIES.runup.n * walked);
     }
     add('Hero', 1 + mod(B, a, 'hit') / 100);
@@ -212,7 +214,7 @@ const Battle = (() => {
     if (t.fx.defend) add('Defends', BATTLE.defend);
     if (t.fx.glacierShield) add('Glacier Shield', 1 - t.fx.glacierShield.n / 100);
     if (has(t, 'glint') && !t.fx.glinted) add('Glint', ABILITIES.glint.n);
-    add('Shieldwork', 1 - BATTLE.skill.shieldwork * step(B, t.side, 'shieldwork'));
+    add('Shieldwork', 1 - skill(B, t.side, 'shieldwork'));
     return { k, list };
   }
   function behindWall(B, a, t) {
@@ -230,7 +232,7 @@ const Battle = (() => {
     const U = unit(a), dice = Math.min(a.n, 10), m = modifiers(B, a, t, kind, walked);
     let sum = 0;
     for (let i = 0; i < dice; i++) sum += rint(B, U.min, U.max);
-    return Math.max(1, Math.round((a.n * sum / dice) * ratio(B, a, t) * m.k));
+    return Math.max(1, Math.round((a.n * sum / dice) * (ratio(B, a, t) * m.k)));
   }
   function fallen(s, dmg) {
     const left = totalHp(s) - Math.max(0, dmg - (s.fx.ward ? s.fx.ward.n : 0));
@@ -292,7 +294,7 @@ const Battle = (() => {
     return Math.max(1, S.glow - (sc.phase === B.phase ? BATTLE.phaseGlow : 0) - step(B, side, sc.skill));
   }
   function spellPower(B, side, id) {
-    const S = SPELLS[id], v = (S.base + S.per * B.sides[side].focus) * (1 + BATTLE.skill.school * step(B, side, SCHOOLS[S.school].skill) + sideMod(B, side, 'school', S.school) / 100) * (B.phase === 'noon' && S.school === 'light' ? 1 + BATTLE.noonLight : 1);
+    const S = SPELLS[id], v = (S.base + S.per * B.sides[side].focus) * (1 + skill(B, side, SCHOOLS[S.school].skill) + sideMod(B, side, 'school', S.school) / 100) * (B.phase === 'noon' && S.school === 'light' ? 1 + BATTLE.noonLight : 1);
     return Math.max(1, Math.min(S.most || Infinity, Math.round(v)));
   }
   const refuse = (why, params) => ({ ok: false, why, params });
@@ -394,7 +396,7 @@ const Battle = (() => {
   function heals(ev, by, t, r) { if (r.healed > 0) ev.push({ e: 'effect', id: t.id, by: by.id, what: 'mend', n: r.healed, woke: r.woke }); }
   // the machines of the attacker and the turrets of the castle, at the start of a round
   function siege(B, ev) {
-    const C = B.castle, skill = step(B, 'att', 'sieges');
+    const C = B.castle, steps = step(B, 'att', 'sieges');
     const blow = (part, n, tool) => {
       const left = Math.max(0, (part === 'gate' ? C.gate : C.walls[part]) - n);
       if (part === 'gate') C.gate = left; else C.walls[part] = left;
@@ -402,16 +404,16 @@ const Battle = (() => {
     };
     const wallsUp = () => C.walls.map((v, i) => (v > 0 ? i : -1)).filter((i) => i >= 0);
     if (B.round > 1) {
-      const force = 1 + (C.rammer ? 1 : 0) + (skill > 1 ? 1 : 0);
+      const force = 1 + (C.rammer ? 1 : 0) + (steps > 1 ? 1 : 0);
       if (C.gate > 0) blow('gate', force, 'ram');
       else { const near = wallsUp().sort((x, y) => Math.abs(x - 2.5) - Math.abs(y - 2.5)); if (near.length) blow(near[0], force, 'ram'); }
-      if (C.cannon) { const up = wallsUp(), first = up.filter((i) => i === 1 || i === 3); if (up.length) { const l = first.length ? first : up; blow(l[rint(B, 0, l.length - 1)], 1 + (skill ? 1 : 0), 'cannon'); } }
+      if (C.cannon) { const up = wallsUp(), first = up.filter((i) => i === 1 || i === 3); if (up.length) { const l = first.length ? first : up; blow(l[rint(B, 0, l.length - 1)], 1 + (steps ? 1 : 0), 'cannon'); } }
     }
     for (const r of BATTLE.turretRows[C.level]) {
       if (!stands(B, r === BATTLE.gateRow ? 'gate' : partOfRow(r))) continue;
       const foes = alive(B, 'att');
       if (!foes.length) break;
-      const base = BATTLE.turretDamage[C.level] * Math.max(0.2, 1 - 0.15 * skill - sideMod(B, 'att', 'sieges') / 100), dmgTo = (t) => base * 14 / (10 + defence(B, t)) * (has(t, 'glint') && !t.fx.glinted ? 0.5 : 1);
+      const base = BATTLE.turretDamage[C.level] * Math.max(0.2, 1 - skill(B, 'att', 'sieges') - sideMod(B, 'att', 'sieges') / 100), dmgTo = (t) => base * 14 / (10 + defence(B, t)) * (has(t, 'glint') && !t.fx.glinted ? 0.5 : 1);
       const val = (t) => Math.min(dmgTo(t), totalHp(t)) / maxHp(t) * unitWorth(t.u);
       const t = foes.reduce((b, x) => (val(x) > val(b) ? x : b)), x = hurt(t, Math.max(1, Math.round(dmgTo(t) * (0.85 + 0.3 * rnd(B)))));
       ev.push({ e: 'turret', row: r, target: t.id, dmg: x.dmg, fell: x.fell });
@@ -657,6 +659,7 @@ const Battle = (() => {
   // both sides played by BattleAI to the end
   function auto(B) {
     let guard = 0;
+    if (B.stage === 'deploy') for (const side of ['att', 'def']) BattleAI.place(B, side);
     while (!B.result && guard++ < 4000) act(B, BattleAI.choose(B));
     return B.result;
   }
@@ -665,7 +668,7 @@ const Battle = (() => {
     let v = 0;
     for (const s of army) if (s) v += s.n * unitWorth(s.u) * (s.vet ? BATTLE.veteranHp : 1);
     const h = hero || NO_HERO;
-    return v * Math.sqrt((1 + 0.05 * (h.drill || 0)) * (1 + 0.05 * (h.cover || 0))) * (castle && castle.walls ? 1 + 0.2 * castle.walls : 1);
+    return v * Math.sqrt((1 + 0.05 * (h.drill || 0)) * (1 + 0.05 * (h.cover || 0))) * BATTLE.wallStrength[(castle && castle.walls) || 0];
   }
   // before a fight, without playing it: ctx = { attHero, defHero, castle }
   function estimate(attArmy, defArmy, ctx = {}) {

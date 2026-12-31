@@ -3,13 +3,20 @@
 // Starglass — the spells of Echo in a battle: what is said quietly to the other side.
 
 Object.assign(SpellRules, {
-  whisper: { worth: (B, side, t, p) => (t.fx.whisper ? 0 : BattleAI.stackWorth(t) * 0.045 * p) },
+  whisper: {
+    // a point of spirit is a turn in twenty lost (or not won): little, and nothing below the least spirit there is
+    worth(B, side, t, p) {
+      if (t.fx.whisper) return 0;
+      const less = SpellKit.as(t, 'whisper', p, () => Battle.spirit(B, t));
+      return (Battle.spirit(B, t) - less) * BATTLE.spiritChance * SPELLS.whisper.rounds * SpellKit.best(B, t) * 0.15;
+    }
+  },
   // who hurts the stack takes a part of it back (Battle.mirror)
   mirrorWound: {
     worth(B, side, t, p) {
       if (t.fx.mirrorWound) return 0;
       let v = 0; for (const e of Battle.alive(B, Battle.other(side))) if (SpellKit.reaches(B, e, t)) v = Math.max(v, BattleAI.mid(Battle.range(B, e, t, e.shots > 0 ? 'shoot' : 'strike')) / Battle.maxHp(e) * BattleAI.worth(e));
-      return v * p / 100 * 1.2;
+      return v * p / 100;
     }
   },
   // the other hero, not a stack: B.sides[…].hush = the last round in which he is silent
@@ -39,6 +46,6 @@ Object.assign(SpellRules, {
       if (Battle.totalHp(t) > p) return SpellKit.no('Too big to fall asleep: {have} health, the spell takes {n}.', { have: Battle.totalHp(t), n: p });
     },
     cast(B, side, t, p, ev) { t.fx.sleep = { n: 1 }; ev.push({ e: 'effect', id: t.id, what: 'sleep', n: 1 }); },
-    worth(B, side, t, p, s) { return t.acted || (s && SpellKit.reaches(B, s, t)) ? 0 : SpellKit.best(B, t) * 0.75; }
+    worth(B, side, t, p, s) { return t.acted || (s && SpellKit.reaches(B, s, t)) ? 0 : SpellKit.best(B, t) * 0.5; }
   }
 });

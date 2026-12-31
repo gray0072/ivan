@@ -25,6 +25,7 @@ const CODE = `const Bot = (() => {
   const LOOK = { days: 5, part: 0.7, least: 900 };   // a guess about a castle older than so many days is looked at again, with this part of the troops last seen there (never seen: with this power)
   const DREAD = { days: 8, edge: 1.05, tiles: 14 };
   const GUARD = 150;               // power the careful player leaves in a castle in war: a lone captain does not walk in
+  const SEARCH = 45;               // from this day a careful player who knows no way to the castle he wants looks for one before all else
   // what a player typically brings along: seen in a real playthrough on Easy
   const SATCHEL = { m2: { level: 3, spells: [], piece: 'thimble' }, m3: { level: 5, spells: ['kindle', 'mend', 'icicle'], piece: 'sailcloak' }, m4: { level: 7, spells: ['kindle', 'mend', 'icicle', 'windUp', 'glacierShield'], piece: 'thimble' },
     m5: { level: 10, spells: ['kindle', 'mend', 'icicle', 'windUp', 'glacierShield', 'overwind'], piece: 'sailcloak' },
@@ -142,7 +143,7 @@ const CODE = `const Bot = (() => {
   // what he knows of a castle of the Regent is old and he may be strong enough: the careful player goes where he can see the walls,
   // and no nearer. → the tile to look from { x, y, oil, worth }, or null
   function lookout(h, c, reach) {
-    const old = (G.regent.castles.you || {})[c.id], walls = 1 + 0.12 * Castles.walls(c), power = Heroes.power(h);
+    const old = (G.regent.castles.you || {})[c.id], walls = BATTLE.wallStrength[Castles.walls(c)], power = Heroes.power(h);
     if (Fog.inSight('you', c.x, c.y, c.l) || (old && G.day - old.day < LOOK.days) || power < (old ? old.power * walls * LOOK.part : LOOK.least)) return null;
     let best = null;
     const R = Heroes.sight(h);
@@ -269,7 +270,7 @@ const CODE = `const Bot = (() => {
     // a goal of yesterday is kept unless something much better has come up
     const put = (o, value, id, oil = near(o)) => { if (value && oil < Infinity && !skip.has(id)) list.push({ x: o.x, y: o.y, l: o.l === undefined ? h.l : o.l, id, score: value * (goal[h.id] === id ? 1.4 : 1) / (0.4 + oil / h.oilMax) }); };
     const bad = foes().find((f) => Heroes.power(f) > power * S.fear && f.l === h.l && Math.abs(f.x - h.x) < 9 && Math.abs(f.y - h.y) < 9) || (S.second && sally(h));
-    let march = null, aim = null;
+    let march = null, aim = null, blind = false;
     // the careful player keeps away from a castle of the Regent whose troops are stronger than his
     const dens = S.second ? G.castles.filter((c) => c.side === 'regent' && power < Fights.guess(h, c)) : [];
     // … and further away when he has seen those troops himself of late: in war a captain comes out with them and walks a day
@@ -280,7 +281,12 @@ const CODE = `const Bot = (() => {
         // a castle that was his is taken back at a smaller edge: without it there is no income
         const home = G.changes.some((q) => q.t === 'castle' && q.id === c.id), edge = home ? 1.1 : siegeEdge();
         if (!head) continue;
-        if (power < edge * Fights.guess(h, c)) { const t = S.second && lookout(h, c, reach); if (t) put(t, t.worth, 'look:' + c.id, t.oil); else if (S.second || Sea.on()) aim = unseen(h, c, aim); continue; }
+        if (power < edge * Fights.guess(h, c)) {
+          const t = S.second && lookout(h, c, reach);
+          if (t) put(t, t.worth, 'look:' + c.id, t.oil);
+          else { if (S.second && G.day > SEARCH && !(G.regent.castles.you || {})[c.id]) { march = c; blind = true; } if (S.second || Sea.on()) aim = unseen(h, c, aim); }
+          continue;
+        }
         // … and before all else when it is the one he began with, or he has no other
         if (home && near(c) < Infinity && (!S.second || c.id === MISSIONS[G.mission].start.castle || !G.castles.some((k) => k.side === 'you'))) { put(c, 30000, c.id); continue; }
         march = Sea.on() ? course(h, c, march) : c;
@@ -293,7 +299,7 @@ const CODE = `const Bot = (() => {
         if (near(c) < Infinity) { put(c, 14000, c.id); continue; }
         // a guard in the only way: he comes first, when he can be beaten
         const w = Path.find(h, c.x, c.y, c.l), g = w && w.stop && G.objects[w.stop];
-        if (g && power >= S.edge * Fights.guess(h, g)) put(g, 9000, g.id);
+        if (g && power >= S.edge * Fights.guess(h, g)) put(g, 9000, g.id); else blind = true;
       } else if (!c.guest) {
         const wait = waiting(c);
         if (S.fear < Infinity) put(c, bad ? 1e6 : threat(c) && head && !abroad(h, c, near(c)) ? 20000 : head && wait > power * 0.3 ? 10000 * Math.min(2, wait / power) * (Sea.on() ? homeward(wait / power) : 1) : 0.1, c.id);
@@ -302,11 +308,14 @@ const CODE = `const Bot = (() => {
     }
     if (head) heading = (march || aim || {}).id;
     if (!bad) {
-      for (const f of foes()) if (power >= S.hero * Heroes.power(f)) put(f, 6000, f.id);
+      // SEARCH days have gone and he knows no way to the castle he wants: now he looks for one, and small captains and the workings they take
+      // do not turn him round (in mission 4 he ran after them for thirty days with twenty times the Regent's troops)
+      const sure = blind && S.second && G.day > SEARCH, small = (f) => Heroes.power(f) < power * 0.25;
+      for (const f of foes()) if (power >= S.hero * Heroes.power(f)) put(f, sure && small(f) ? 1200 : 6000, f.id);
       for (const id in G.objects) {
         const o = G.objects[id], v = o.owner === 'you' || !Fog.knows('you', o) || (o.by && o.by.includes && (o.by.includes(h.id) || o.by.includes('you'))) ? 0 : worth(h, o);
         if (!v || deep(o) || (Fights.guarded(h, o) && power < S.edge * Fights.guess(h, o)) || (o.t === 'shrine' && h.spells.includes(o.spell))) continue;
-        put(o, v, id);
+        put(o, sure && (o.t === 'mine' || o.t === 'pile') ? v * 0.3 : sure && ['link', 'portal'].includes(o.t) ? v * 4 : v, id);
       }
       // new ground: the nearest edge; on the march the one nearest to the castle
       const to = (head && toDam(h)) || march || aim;      // what new ground is looked for
@@ -324,9 +333,16 @@ const CODE = `const Bot = (() => {
         const far = w.oil / h.oilMax + Math.hypot(w.end.x - march.x, w.end.y - march.y) / 8;
         if (!best || far < best.far) best = { x: w.o.x, y: w.o.y, far, oil: w.oil, way: w.o };
       }
+      // looking for a way, guards he beats easily are new ground as well: behind them is what he has not tried
+      if (sure && march) for (const id in G.objects) {
+        const o = G.objects[id];
+        if (o.t !== 'guards' || !Fog.knows('you', o) || skip.has(id) || deep(o) || power < S.edge * Fights.guess(h, o)) continue;
+        const oil = near(o), far = oil / h.oilMax + Math.hypot(o.x - march.x, o.y - march.y) / 8;
+        if (oil < Infinity && (!best || far < best.far)) best = { x: o.x, y: o.y, l: o.l || 0, far, oil, guards: id };
+      }
       // the last stretch to a castle he can take comes before chests and captains who run away
       const close = march && (S.second || Sea.on()) && best && Math.hypot((best.way ? best.way.x : best.x) - march.x, (best.way ? best.way.y : best.y) - march.y) < 16;
-      if (best) { put(best, close ? 9000 : to && Sea.on() && (march || to !== aim) ? 6000 : to ? 2500 : 500, best.way ? best.way.id : rim(best.x, best.y, best.l), best.oil); if (best.way && list.length && list[list.length - 1].id === best.way.id) list[list.length - 1].way = best.way.id; }
+      if (best) { put(best, close ? 9000 : sure ? 6000 : to && Sea.on() && (march || to !== aim) ? 6000 : to ? 2500 : 500, best.way ? best.way.id : best.guards || rim(best.x, best.y, best.l), best.oil); if (best.way && list.length && list[list.length - 1].id === best.way.id) list[list.length - 1].way = best.way.id; }
     }
     const t = list.sort((a, b) => b.score - a.score)[0], w = t && !t.way && down.length && (bold || World.castle(t.id)) && under(t, beside(reach, t));
     return w ? { ...t, x: w.way.x, y: w.way.y, way: w.way.id } : t;

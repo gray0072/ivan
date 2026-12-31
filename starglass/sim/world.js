@@ -106,8 +106,8 @@ const World = (() => {
     objectAt(x, y, l = 0) { return inside(x, y, l) ? this.thing(layer(l).occ[y * W + x]) : null; },
     // the guard who watches this tile; not one who lets this hero by (hero.passes: sim/orders.js)
     guardNear(x, y, l = 0, hero = null) { const o = inside(x, y, l) ? this.thing(layer(l).zone[y * W + x]) : null; return o && hero && this.lets(o, hero) ? null : o; },
-    // the guard steps aside for him: he knows the man (hero.passes), or it is his own side's watch (owner of a 'guard')
-    lets(o, hero) { return (!!hero.passes && hero.passes.includes(o.id)) || (o.t === 'guard' && o.owner === hero.side) || (o.t === 'guards' && o.owner === hero.side && (Sea.on() || Forges.on())); },      // 'guards' is what a running game calls them: the second rule holds only at sea and between the forges so far
+    // the guard steps aside for him: he knows the man (hero.passes), or it is his own side's watch (their owner)
+    lets(o, hero) { return (!!hero.passes && hero.passes.includes(o.id)) || (o.t === 'guards' && o.owner === hero.side); },
     heroAt(x, y, l = 0) { return G.heroes.find((h) => h.x === x && h.y === y && h.l === l) || null; },
     // may this hero stand here on his way (a thing is entered, not crossed)
     passable(x, y, l = 0, hero) {

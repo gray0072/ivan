@@ -17,9 +17,9 @@ const CLASSES = {
 };
 
 // trait.k is read by the rules: sight, reroll, unitSpeed (battle), unitHit (battle), gold, school (battle), roads, sieges
-// (battle), hire. army = [tier, count] of the side's own people, so it holds whatever the creatures are called.
+// (battle), hire. spells = what a hero knows from the first day. army = [tier, count] of the side's own people, so it holds whatever the creatures are called.
 const HEROES = {
-  ilva:   { name: 'Ilva Tarn',      cls: 'lens',  skills: { lenscraft: 1, scouting: 1 }, trait: { k: 'glass', sight: 1, reroll: 1 },
+  ilva:   { name: 'Ilva Tarn',      cls: 'lens',  skills: { lenscraft: 1, scouting: 1 }, spells: ['kindle'], trait: { k: 'glass', sight: 1, reroll: 1 },
             says: 'Sees {sight} tile further and may ask once for other skills at each level.', army: [[1, 18], [2, 6]] },
   bram:   { name: 'Bram Oke',       cls: 'watch', skills: { shieldwork: 1 }, trait: { k: 'unitSpeed', tier: 3, n: 1 },
             says: 'His rams are {n} faster.', army: [[1, 10], [3, 4]] },
@@ -32,7 +32,7 @@ const HEROES = {
   tobias: { name: 'Tobias Quill',   cls: 'watch', skills: { roads: 1 }, trait: { k: 'roads', n: 4 },
             says: 'Has {n} more oil a day.', army: [[1, 12], [2, 5]] },
   maren:  { name: 'Maren Holt',     cls: 'watch', skills: { sieges: 1 }, trait: { k: 'sieges', pct: 25 },
-            says: 'Her siege tools hit {pct} % harder.', army: [[1, 10], [3, 3]] },
+            says: 'The turrets of a castle hit her army {pct} % less.', army: [[1, 10], [3, 3]] },
   junia:  { name: 'Junia Reck',     cls: 'watch', skills: { diplomacy: 1 }, trait: { k: 'hire', pct: 20 },
             says: 'Creatures of the dwellings cost {pct} % less.', army: [[1, 16]] }
 };
@@ -46,19 +46,20 @@ const CAPTAINS = {
   imber:  { name: 'Captain Ada Imber',  cls: 'lens',  skills: { frostcraft: 1 }, army: [[1, 15], [2, 5]] }
 };
 
-// by[step - 1] = the figure of a step; the text shows it as {n}. Battle skills are read by sim/battle.js.
+// by[step - 1] = the figure of a step: the text shows it as {n} ({glow} = the step itself), the rules and the battle reckon with the same
+// number (Heroes.skill, sim/battle.js). tools/checks/battle-rules.js measures that a battle does what the text says.
 const SKILLS = {
   roads:      { name: 'Roads',      by: [12, 21, 30],    text: 'Rough ground takes {n} % less oil.' },
   scouting:   { name: 'Scouting',   by: [1, 2, 4],       text: 'Sees {n} tile further and counts guards exactly.|Sees {n} tiles further and counts guards exactly.' },
   supply:     { name: 'Supply',     by: [110, 230, 380], text: 'Brings {n} gold a day.' },
   diplomacy:  { name: 'Diplomacy',  by: [1, 2, 3],       text: 'Guards are readier to talk; {n} more people marches without a quarrel.|Guards are readier to talk; {n} more peoples march without a quarrel.' },
   tactics:    { name: 'Tactics',    by: [1, 2, 3],       text: 'Before a battle: place the army up to {n} rows further.', battle: true },
-  archery:    { name: 'Archery',    by: [8, 16, 26],     text: 'Shots hit {n} % harder.', battle: true },
-  shieldwork: { name: 'Shieldwork', by: [5, 10, 16],     text: 'The army takes {n} % less damage.', battle: true },
-  sieges:     { name: 'Sieges',     by: [15, 30, 50],    text: 'Siege tools hit {n} % harder.', battle: true },
-  lenscraft:  { name: 'Lenscraft',  by: [10, 20, 35],    text: 'Light spells are {n} % stronger.', battle: true, school: 'light' },
-  frostcraft: { name: 'Frostcraft', by: [10, 20, 35],    text: 'Frost spells are {n} % stronger.', battle: true, school: 'frost' },
-  gearcraft:  { name: 'Gearcraft',  by: [10, 20, 35],    text: 'Gear spells are {n} % stronger.', battle: true, school: 'gears' },
-  echocraft:  { name: 'Echocraft',  by: [10, 20, 35],    text: 'Echo spells are {n} % stronger.', battle: true, school: 'echo' }
+  archery:    { name: 'Archery',    by: [10, 20, 30],    text: 'Shots hit {n} % harder.', battle: true },
+  shieldwork: { name: 'Shieldwork', by: [5, 10, 15],     text: 'The army takes {n} % less damage.', battle: true },
+  sieges:     { name: 'Sieges',     by: [15, 30, 45],    text: 'The turrets of a castle hit {n} % less, and siege tools break its walls sooner.', battle: true },
+  lenscraft:  { name: 'Lenscraft',  by: [15, 30, 45],    text: 'Light spells are {n} % stronger and cost {glow} glow less.', battle: true, school: 'light' },
+  frostcraft: { name: 'Frostcraft', by: [15, 30, 45],    text: 'Frost spells are {n} % stronger and cost {glow} glow less.', battle: true, school: 'frost' },
+  gearcraft:  { name: 'Gearcraft',  by: [15, 30, 45],    text: 'Gear spells are {n} % stronger and cost {glow} glow less.', battle: true, school: 'gears' },
+  echocraft:  { name: 'Echocraft',  by: [15, 30, 45],    text: 'Echo spells are {n} % stronger and cost {glow} glow less.', battle: true, school: 'echo' }
 };
 const SKILL_STEPS = ['First step', 'Second step', 'Third step'];

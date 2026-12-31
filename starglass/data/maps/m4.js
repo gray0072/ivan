@@ -166,7 +166,8 @@ MISSIONS.m4 = {
 
   start: { hero: 'ilva', x: 13, y: 60, l: 0, castle: 'underlight', stock: { gold: 9000, timber: 14, stone: 14, glass: 4, copper: 4, stardust: 4, frostsalt: 2 } },
   regent: {
-    max: 3, incomePart: { easy: 1, medium: 0.85, hard: 0.8 },
+    front: 'sealwax',      // Countersign stands on an island: its people can only wait
+    max: 3, incomePart: { easy: 1, medium: 0.85, hard: 0.8 }, share: { easy: 0.5, medium: 0.94, hard: 1.18 },
     stock: { gold: 3500, timber: 12, stone: 10, glass: 4, copper: 4, stardust: 4, frostsalt: 4 },
     captains: [{ who: 'rusk', x: 59, y: 16, l: 0 }, { who: 'vask', x: 40, y: 35, l: 0 }],
     chart: [[60, 13, 9], [50, 9, 5], [42, 9, 5], [38, 34, 8]]
@@ -214,8 +215,8 @@ MISSIONS.m4 = {
 
   things: [
     { id: 'underlight', t: 'castle', style: 'observatory', name: 'Underlight', x: 12, y: 57, owner: 'you', built: ['hall1', 'hall2', 'home1', 'home2', 'tavern', 'wall1'], garrison: [[1, 16], [2, 4]] },
-    { id: 'countersign', t: 'castle', style: 'regency', name: 'Countersign', x: 38, y: 33, owner: 'regent', built: ['hall1', 'home1', 'home2', 'home3', 'wall1', 'wall2', 'tavern'], garrison: [[1, 60], [2, 30], [3, 20], [4, 6]] },
-    { id: 'sealwax', t: 'castle', style: 'regency', name: 'Sealwax', x: 61, y: 13, owner: 'regent', built: ['hall1', 'home1', 'home2', 'wall1', 'wall2'], garrison: [[1, 52], [2, 26], [3, 14]] },
+    { id: 'countersign', t: 'castle', style: 'regency', name: 'Countersign', x: 38, y: 33, owner: 'regent', built: ['hall1', 'home1', 'home2', 'home3', 'wall1', 'wall2', 'tavern'], garrison: [[1, 48], [2, 24], [3, 16], [4, 5]] },
+    { id: 'sealwax', t: 'castle', style: 'regency', name: 'Sealwax', x: 61, y: 13, owner: 'regent', built: ['hall1', 'home1', 'home2', 'wall1', 'wall2'], garrison: [[1, 42], [2, 21], [3, 11]] },
     // ── the rings: both ends on the same place ──
     { id: 'ringHome', t: 'portal', name: 'Ring behind the Comb', x: 18, y: 55, guard: [{ u: 'moth', n: 18 }] },
     { id: 'ringHomeB', t: 'portal', name: 'Ring behind the Comb', x: 18, y: 55, l: 1 },

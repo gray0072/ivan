@@ -8,11 +8,13 @@
 
 const Carry = {
   cap(mission) { return CARRY.level[mission] || 1; },
-  of(h) { return { level: h.level, xp: h.xp, learned: deepCopy(h.learned || []), spells: h.spells.slice(), gear: [...Object.values(h.gear), ...h.bag] }; },
+  // what she knows from the first day needs no place in the satchel
+  own: (s) => (HEROES.ilva.spells || []).includes(s),
+  of(h) { return { level: h.level, xp: h.xp, learned: deepCopy(h.learned || []), spells: h.spells.filter((s) => !Carry.own(s)), gear: [...Object.values(h.gear), ...h.bag] }; },
   // the stronger spells and the rarest piece first
   first(kept) {
     const rank = (a) => RANKS[ARTIFACTS[a].rank].worth;
-    return { spells: kept.spells.filter((s) => SPELLS[s]).sort((a, b) => SPELLS[b].level - SPELLS[a].level).slice(0, CARRY.spells), piece: kept.gear.filter((a) => ARTIFACTS[a]).sort((a, b) => rank(b) - rank(a))[0] || null };
+    return { spells: kept.spells.filter((s) => SPELLS[s] && !this.own(s)).sort((a, b) => SPELLS[b].level - SPELLS[a].level).slice(0, CARRY.spells), piece: kept.gear.filter((a) => ARTIFACTS[a]).sort((a, b) => rank(b) - rank(a))[0] || null };
   },
   pack(kept, mission, take) {
     const level = Math.min(kept.level, this.cap(mission));

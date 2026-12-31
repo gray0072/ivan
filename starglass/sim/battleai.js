@@ -6,7 +6,7 @@
 
 const BattleAI = (() => {
   const W = {                       // how much the head minds each thing (shares of the gold in question)
-    answer: 0.95, threat: 0.3, block: 0.5, kill: 0.15, fresh: 0.12, cover: 0.06, approach: 0.5, mark: 0.6, later: 0.72, spell: 0.012
+    answer: 0.95, threat: 0.3, block: 0.5, kill: 0.15, fresh: 0.12, cover: 0.06, approach: 0.5, mark: 0.6, later: 0.72, spell: 0.005, leastCast: 30, rounds: 5, outshot: 2
   };
   const worth = (s) => unitWorth(s.u) * (s.vet ? BATTLE.veteranHp : 1);
   const stackWorth = (s) => worth(s) * Battle.totalHp(s) / Battle.maxHp(s);
@@ -67,6 +67,30 @@ const BattleAI = (() => {
     return x;
   }
 
+  // before a battle with Tactics: where the side wants its stacks, { id: hex }. Who is outshot by far stands as far forward as he may, the
+  // slow ones first, his few shooters behind them where the fewest hexes beside them are open. Whoever shoots as well stays: apart from
+  // each other at the edge his shooters are safest (tried and measured: a corner, a guard beside each, a line before them all lost more).
+  function lines(B, side) {
+    const foe = Battle.other(side), at = {}, used = new Set(), rock = new Set(B.obstacles.map((o) => o.h)), back = (h) => (side === 'att' ? h % FIELD_W : FIELD_W - 1 - h % FIELD_W), row = (h) => (h / FIELD_W) | 0;
+    if (shotPower(B, foe) <= shotPower(B, side) * W.outshot) return at;
+    const put = (s, f) => {
+      const list = Battle.deployHexes(B, s).concat(s.h).filter((h) => !Battle.cells(s, h).some((c) => used.has(c)));
+      if (!list.length) return;
+      at[s.id] = list.reduce((b, h) => (f(h) > f(b) ? h : b));
+      for (const c of Battle.cells(s, at[s.id])) used.add(c);
+    };
+    const all = Battle.alive(B, side).sort((a, b) => Battle.speed(B, a) - Battle.speed(B, b));
+    for (const s of all) if (!s.shots) put(s, (h) => back(h) * 10 - Math.abs(row(h) - row(s.h)));
+    for (const s of all) if (s.shots > 0) put(s, (h) => -back(h) * 100 - Hex.near(h).filter((n) => !rock.has(n) && !used.has(n)).length);
+    return at;
+  }
+  // puts the stacks of a side there (Battle.auto, the enemy of a battle by hand)
+  function place(B, side) {
+    if (B.stage !== 'deploy' || !B.sides[side].columns || (B.castle && side === 'att')) return;      // before a wall nothing is won by it: the walkers wait for the breach
+    const at = lines(B, side);
+    for (let turn = 0; turn < 3; turn++) for (const id in at) if (Battle.byId(B, id).h !== at[id]) Battle.act(B, { t: 'deploy', id, to: Hex.at(at[id]) });
+  }
+
   function choose(B) {
     if (B.stage === 'deploy') return { t: 'ready' };
     const s = Battle.active(B);
@@ -74,23 +98,40 @@ const BattleAI = (() => {
     return spell(B, s) || ability(B, s) || turn(B, s);
   }
 
-  // the best spell when it is worth its glow
+  // the spell of this round. One is cast a round at most, so what counts is what a cast brings, not what it brings for a glow:
+  // glow is dear only when it would run out before the battle does. Then a price of a glow is found at which the rest lasts for
+  // the rounds to come, and the best cast at that price is taken (of two as good the dearer: early casts are worth more).
   function spell(B, s) {
     const P = B.sides[s.side];
     if (!P.spells.length || P.cast === B.round) return null;
-    const mine = Battle.alive(B, s.side), foes = Battle.alive(B, Battle.other(s.side)), field = foes.concat(mine).reduce((v, x) => v + stackWorth(x), 0);
-    let best = null, most = 0;
+    const mine = Battle.alive(B, s.side), foes = Battle.alive(B, Battle.other(s.side)), sum = (a) => a.reduce((v, x) => v + stackWorth(x), 0), ours = sum(mine), theirs = sum(foes);
+    const least = Math.max(W.leastCast, (ours + theirs) * W.spell), all = [];
     for (const id of P.spells) {
       if (!Battle.canCast(B, s.side, id).ok) continue;
       const p = Battle.spellPower(B, s.side, id), cost = Battle.glowCost(B, s.side, id);
+      let v = 0, at = null;
       for (const t of SPELLS[id].on === 'enemy' ? foes : mine) {
         if (!Battle.canCast(B, s.side, id, t).ok) continue;
-        let v = SpellRules[id].worth(B, s.side, t, p, s);                 // the rules of a spell know it (sim/spells/)
-        v /= cost;
-        if (v > most) { most = v; best = { t: 'spell', id, target: t.id }; }
+        const w = SpellRules[id].worth(B, s.side, t, p, s);               // the rules of a spell know it (sim/spells/)
+        if (w > v) { v = w; at = t; }
       }
+      if (at && v * 5 >= least * cost) all.push({ v, cost, a: { t: 'spell', id, target: at.id } });
     }
-    return most * 5 >= Math.max(30, field * W.spell) ? best : null;
+    if (!all.length) return null;
+    // an even battle takes about six rounds more, an uneven one fewer
+    const left = 1 + W.rounds * Math.sqrt(Math.min(ours, theirs) / Math.max(ours, theirs, 1)), share = P.glow / left;
+    const best = (price) => all.reduce((b, o) => { const d = o.v - price * o.cost - (b.v - price * b.cost); return d > 1e-6 || (d > -1e-6 && o.cost > b.cost) ? o : b; });
+    let o = best(0);
+    // the next cheaper cast on the upper edge of (glow, worth), until the glow of a round pays for it
+    while (o.cost > share) {
+      let price = Infinity;
+      for (const x of all) if (x.cost < o.cost) price = Math.min(price, (o.v - x.v) / (o.cost - x.cost));
+      if (price === Infinity) break;
+      const x = all.filter((q) => q.cost < o.cost && (o.v - q.v) / (o.cost - q.cost) <= price + 1e-6).sort((a, b) => a.cost - b.cost)[0];
+      if (x.cost <= share) { if (P.glow - o.cost < x.cost * (left - 1) * 0.6) o = x; break; }      // between the two: the dear one while the rest still pays for the cheap one
+      o = x;
+    }
+    return o.a;
   }
 
   // the abilities that do not come by themselves
@@ -108,14 +149,16 @@ const BattleAI = (() => {
     return null;
   }
 
-  // the turn itself
-  function turn(B, s) {
+  // the turn itself; plan = with what it is worth, in gold: { a, v }
+  const turn = (B, s) => plan(B, s).a;
+  function plan(B, s) {
     const foes = Battle.alive(B, Battle.other(s.side)), mine = Battle.alive(B, s.side).filter((x) => x !== s), R = Battle.reach(B, s), T = threats(B, s);
     const shooters = mine.filter((x) => x.shots > 0), U = Battle.unit(s), here = Math.min(...foes.map((e) => Battle.gap(s, e)));
     const stay = T[s.h], inside = (h) => h % FIELD_W > BATTLE.wallColumn;
-    // the defenders of a standing wall do not walk out of it, except those who fly or step back
-    const holdWall = B.castle && s.side === 'def' && B.castle.gate > 0 && B.round < 15 && inside(s.h);
+    // the defenders of a standing wall do not walk out of it, except those who fly or step back, and all when the enemy has more shots: to wait would only cost troops
+    const holdWall = B.castle && s.side === 'def' && B.castle.gate > 0 && B.round < 15 && inside(s.h) && shotPower(B, 'att') <= shotPower(B, 'def') * 1.15;
     const patient = B.round < 7 && (holdWall || shotPower(B, s.side) > shotPower(B, Battle.other(s.side)) * 1.15);
+    const pressed = !holdWall && shotPower(B, Battle.other(s.side)) > shotPower(B, s.side) * 1.15;
     // whom it covers when it stands on h
     const cover = (h) => { let v = 0; if (!s.shots) for (const x of shooters) if (Battle.gap(s, x, h) === 1) v += stackWorth(x) * W.cover; return v; };
     const song = (h) => { let v = 0; if (Battle.has(s, 'song')) for (const x of mine) if (Battle.gap(s, x, h) === 1) v += stackWorth(x) * 0.02; return v; };
@@ -134,7 +177,7 @@ const BattleAI = (() => {
     }
 
     // strikes: the same target from every side
-    const bold = Math.max(0, 1 - Math.max(0, B.round - 5) * 0.12);
+    const bold = Math.max(0, 1 - Math.max(0, B.round - 5) * 0.12) * (pressed ? 0.4 : 1);
     for (const t of foes) {
       const free = Battle.has(s, 'seal') || t.answered || t.fx.seal === B.round;
       for (let h = 0; h < Hex.N; h++) {
@@ -165,19 +208,19 @@ const BattleAI = (() => {
         const c = left && !Battle.has(s, 'seal') ? taken(s, mid(Battle.range(B, t, s, 'answer', 0, left))) : 0;
         return { way: wayTo(B, s, t), v: Math.max(v * 0.1, v - c * W.answer + (t.shots ? v * 0.2 : 0)) };
       });
-      const sp = Battle.speed(B, s), haste = 1 + Math.min(2, B.round * 0.12);
+      const sp = Battle.speed(B, s), haste = pressed ? 3 : 1 + Math.min(2, B.round * 0.12);
       const hope = (h) => { let b = 0; for (const g of goals) if (g.way[h] >= 0) b = Math.max(b, g.v * Math.pow(W.later, g.way[h] / sp)); return b * Math.min(0.8, W.approach * haste); };
-      const place = (h) => (patient ? hope(h) * 0.15 : hope(h)) + cover(h) * (patient ? 2 : 1) + song(h) - T[h] * W.threat * (patient ? 1.2 : Math.max(0, 0.9 - B.round * 0.15));
+      const place = (h) => (patient ? hope(h) * 0.15 : hope(h)) + cover(h) * (patient ? 2 : 1) + song(h) - T[h] * W.threat * (patient ? 1.2 : (pressed ? 0 : Math.max(0, 0.9 - B.round * 0.15)));
       for (let h = 0; h < Hex.N; h++) if (R.d[h] > 0 && !(holdWall && !inside(h))) offer({ t: 'move', to: Hex.at(h) }, place(h));
       const calm = hits > -Infinity ? place(s.h) * bold : place(s.h);
       offer({ t: 'defend' }, calm + stay * W.threat * 0.2 + 0.01);
       // the enemy comes nearer while it waits: a wait costs nothing as long as nobody is beside it
-      if (canWait && here > 1 && best && best.t !== 'strike' && best.t !== 'shoot' && foes.some((t) => !t.acted)) return { t: 'wait' };
+      if (canWait && here > 1 && best && best.t !== 'strike' && best.t !== 'shoot' && foes.some((t) => !t.acted)) return { a: { t: 'wait' }, v: most };
     }
-    return best || { t: 'defend' };
+    return { a: best || { t: 'defend' }, v: best ? most : 0 };
   }
   // the friend a silenced shooter would most likely have hit
   function foesFriend(s, mine) { return mine.reduce((b, x) => (stackWorth(x) > stackWorth(b) ? x : b), s); }
 
-  return { choose, taken, stackWorth, worth, mid };
+  return { choose, place, plan, shotPower, taken, stackWorth, worth, mid };
 })();

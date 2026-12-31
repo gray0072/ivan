@@ -5,7 +5,7 @@
 Object.assign(SpellRules, {
   rime: {
     no(B, side, t) { if (Battle.has(t, 'halted')) return SpellKit.no('Nothing can slow it down.'); },
-    worth: (B, side, t, p) => (t.fx.rime || t.shots || SpellKit.near(B, t) < 2 ? 0 : BattleAI.stackWorth(t) * 0.02 * Math.min(p, Battle.speed(B, t) - 1))
+    worth: (B, side, t, p) => (t.fx.rime || t.shots || SpellKit.near(B, t) < 2 ? 0 : BattleAI.stackWorth(t) * 0.018 * Math.min(p, Battle.speed(B, t) - 1))
   },
   // who is slowed already freezes through
   icicle: {
@@ -19,7 +19,7 @@ Object.assign(SpellRules, {
     worth(B, side, t, p) {
       if (t.fx.glacierShield) return 0;
       let v = 0; for (const e of Battle.alive(B, Battle.other(side))) if (SpellKit.reaches(B, e, t)) v += SpellKit.hitWorth(B, e, t);
-      return Math.min(v, BattleAI.stackWorth(t)) * p / 100 * 0.8;
+      return Math.min(v, BattleAI.stackWorth(t)) * p / 100 * 0.5;
     }
   },
   blackIce: {

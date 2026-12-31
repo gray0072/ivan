@@ -67,6 +67,15 @@ const REGENT_FORGET = 4;           // days he remembers where a hero was seen
 const ORDER_CHART = 3;             // tiles on both sides of a road that is on his maps (an order of the mission: sim/orders.js)
 const ORDER_SAVE = 3;              // days before an order from which the Regent lays the pay of its captain aside
 const ORDER_LATE = 3;              // days after the day he was due on which a captain gives up an order
+const REGENT_BREAK = { easy: 7, medium: 0, hard: 0 };   // days after his first attack day from which a captain fights the guards that stand between him and a castle
+const MARCH = {                    // two captains against one castle (sim/regent-march.js)
+  notice: { easy: 0, medium: 4, hard: 3 },   // days between the news and the storm at least; 0 = never two
+  second: 0.8,                     // the part of the second one's strength that counts: they storm one after the other
+  least: 0.25,                     // the weaker one has at least this part of the other's strength
+  beside: 4,                       // tiles between them at the walls
+  wait: 2                          // days one waits there for the other
+};
+const REGENT_STORE = 16;           // goods of a kind he keeps for his buildings at most; the rest goes to the market when creatures wait for their pay
 const REGENT_ACTS = 14;            // moves and visits of one captain in a day at most (a stop for a mistake, not a rule)
 
 // ── the map picture (session 1a) ──
@@ -101,7 +110,8 @@ const FIELD_W = 13, FIELD_H = 9;   // hexes of the battlefield
 const BATTLE = {
   ratioMin: 0.35, ratioMax: 3,     // the clamp of (10 + attack) / (10 + defence)
   farHexes: 7, farShot: 0.5,       // a shot beyond this many hexes does this share
-  shooterMelee: 0.5,               // a shooter that has to strike by hand
+  answer: 0.4,                     // an answer does this share of a strike: so many small blows are worth as much as one huge one, and a mixed army as a mass of one kind
+  shooterMelee: 0.35,              // a shooter that has to strike by hand
   wallShot: 0.5,                   // a shot at somebody behind a standing wall
   defend: 0.8,                     // damage taken by a stack that defends, until its next turn
   spiritMax: 3, spiritChance: 0.05, // chance per point to act again (above 0) or to hesitate (below 0)
@@ -111,15 +121,15 @@ const BATTLE = {
   veteranHp: 1.15,                 // health of a "veteran" stack
   peoplesFree: 2,                  // peoples in an army before its spirit falls
   obstacles: [3, 8],
-  lossK: 0.62, lossPow: 2.3,       // Battle.estimate: the share of an army lost = K × (enemy strength / yours) ^ pow (battle-balance.js measures it)
+  lossK: 0.72, lossPow: 2.3,       // Battle.estimate: the share of an army lost = K × (enemy strength / yours) ^ pow (battle-balance.js measures it)
   maxRounds: 40,                   // then the attacker goes home with what he has
-  skill: { archery: 0.1, shieldwork: 0.05, school: 0.15 },   // per step: shots, damage taken, strength of a school's spells
   tacticsColumns: 1,               // extra columns to deploy in, per step of Tactics
   wallColumn: 9, gateRow: 4,
   wallParts: [[0, 1], [2], [3], [5, 6], [7, 8]],            // rows of the five parts of a wall
-  wallHits: [0, 2, 3, 4], gateHits: [0, 2, 3, 3],           // blows a part stands, by the level of the walls
+  wallHits: [0, 2, 3, 4], gateHits: [0, 3, 3, 4],           // blows a part stands, by the level of the walls
   turretRows: [[], [2], [2, 6], [2, 6, 4]],                 // where the turrets stand, by level
-  turretDamage: [0, 14, 22, 30]    // damage of one turret's shot, by level
+  turretDamage: [0, 18, 22, 30],   // damage of one turret's shot, by level
+  wallStrength: [1, 1.25, 1.4, 1.7]       // Battle.strength: how many times the troops behind a wall are worth, by level (measured: a mixed army against a mixed one)
 };
 const FORESEE = { easy: 0.45, fair: 0.85, hard: 1.25 };     // Battle.estimate: the enemy's strength over yours, up to which a fight is called that
 const BATTLE_SPEEDS = [1, 2, 4];   // the speed button of the battle screen

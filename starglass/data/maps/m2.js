@@ -89,8 +89,8 @@ MISSIONS.m2 = {
     { k: 'tone', t: 'grey', at: [52, 27], r: [12, 13] }
   ],
   start: { hero: 'ilva', x: 9, y: 31, l: 0, castle: 'kettle' },
-  // share: on Hard he gets × 1.4 here instead of × 1.5; with a working of his own from the first day 1.5 left nobody a chance
-  regent: { castles: ['paywater'], captains: [{ who: 'crane', x: 49, y: 32, l: 0 }], max: 3, share: { hard: 1.4 } },
+  // share: on Hard he gets × 1.31 here instead of × 1.5; with a working of his own from the first day 1.5 left nobody a chance
+  regent: { castles: ['paywater'], captains: [{ who: 'crane', x: 49, y: 32, l: 0 }], max: 3, war: { hard: 12 }, share: { hard: 1.31 } },
   things: [
     { id: 'kettle', t: 'castle', style: 'observatory', name: 'Kettle Landing', x: 7, y: 30, owner: 'you', built: ['hall1', 'home1', 'home2', 'tavern', 'wall1'], garrison: [[1, 20], [2, 6]] },
     { id: 'paywater', t: 'castle', style: 'regency', name: 'Paywater', x: 52, y: 28, owner: 'regent', garrison: [[1, 55], [2, 28], [3, 18], [4, 6]] },

@@ -4,7 +4,7 @@
 // forecast holds the real damage, and 300 battles of random armies and random moves never reach an impossible state.
 const assert = require('assert');
 const L = require('../battle-lib');
-const { Battle, BattleAI, Hex, UNITS, SPELLS, ABILITIES, BATTLE, deepCopy } = L;
+const { Battle, BattleAI, Hex, UNITS, SPELLS, ABILITIES, SKILLS, BATTLE, deepCopy } = L;
 
 const hero = (more) => Object.assign({ drill: 0, cover: 0, focus: 4, glow: 40, skills: {}, spells: Object.keys(SPELLS) }, more);
 // a field with the stacks where the test wants them: [side, unit, n, q, r]; the first one is on turn
@@ -211,6 +211,24 @@ const TESTS = {
     cast('lensWard', a); const w = Battle.totalHp(a); turn(B, d); d.fx = {}; strike(B, a, 6, 4); assert(Battle.totalHp(a) >= w - 60);
     turn(B, a); a.n = 5; cast('mend', a); assert(a.n > 5);
     assert(!Battle.check(B, { t: 'spell', id: 'kindle', target: d.id }).ok, 'one a round');
+  },
+  // the number in a skill's text is the number the battle reckons with, and a hero's page says the same one
+  skillTexts() {
+    for (const step of [1, 2, 3]) {
+      const of = (k) => SKILLS[k].by[step - 1], near = (a, b, what) => assert(Math.abs(a - b) < 0.012, what + ' step ' + step + ': the text says ' + b.toFixed(2) + ', the battle does ' + a.toFixed(3));
+      const pair = (skill, side) => { const m = scene([['att', 'stargazer', 900, 3, 4], ['def', 'sealbearer', 900, 8, 4]], { [side]: hero({ skills: skill ? { [skill]: step } : {} }) }); return { ...m, hit: Battle.range(m.B, m.S[0], m.S[1], 'shoot').max }; };
+      near(pair('archery', 'attHero').hit / pair(null, 'attHero').hit - 1, of('archery') / 100, 'Archery');
+      near(1 - pair('shieldwork', 'defHero').hit / pair(null, 'defHero').hit, of('shieldwork') / 100, 'Shieldwork');
+      for (const k in SKILLS) if (SKILLS[k].school) {
+        const id = Object.keys(SPELLS).find((s) => SPELLS[s].school === SKILLS[k].school && !SPELLS[s].map && SPELLS[s].base * 100 > 900 && !SPELLS[s].most), x = pair(k, 'attHero').B, y = pair(null, 'attHero').B;
+        if (id) near(Battle.spellPower(x, 'att', id) / Battle.spellPower(y, 'att', id) - 1, of(k) / 100, k);
+        const any = Object.keys(SPELLS).find((s) => SPELLS[s].school === SKILLS[k].school && !SPELLS[s].map);
+        assert.strictEqual(Battle.glowCost(y, 'att', any) - Battle.glowCost(x, 'att', any), step, k + ': the glow a spell costs less');
+      }
+      const turret = (skills) => { let v = 0; for (let seed = 1; seed <= 30; seed++) { const B = scene([['att', 'skyWhale', 90, 2, 4], ['def', 'sealbearer', 90, 12, 4]], { castle: { walls: 3 }, attHero: hero({ skills }), seed }).B; for (let n = 0; n < 12 && B.round < 2; n++) for (const e of Battle.act(B, { t: 'defend' })) if (e.e === 'turret') v += e.dmg; } return v; };
+      const less = 1 - turret({ sieges: step }) / turret({});
+      assert(Math.abs(less - of('sieges') / 100) < 0.05, 'Sieges step ' + step + ': turrets hit ' + Math.round(less * 100) + ' % less, the text says ' + of('sieges'));
+    }
   },
   // the spells of steps 1 and 2 (sim/spells/): each has a test of its own name
   icicle() {

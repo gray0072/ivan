@@ -6,7 +6,9 @@
 //     no(B, side, t)              why it may not be cast on t: { ok: false, why, params }, or nothing
 //     cast(B, side, t, p, ev, until)   does it and tells it in ev; without it the spell leaves its mark t.fx[id] = { n: p, until }
 //     tell(B, side, t, p)         the forecast; without it { effect: id, n: p }
-//     worth(B, side, t, p, s)     gold it is worth to `side` now (s = the stack on turn, may be missing)
+//     worth(B, side, t, p, s)     gold it is worth to `side` now (s = the stack on turn, may be missing): the health a bolt takes now = 1.
+//                                 The factors in the rules bring the others to that measure: battles played on from the same place
+//                                 with the cast and without it (tools/spell-truth.js; run it after a change of a rule or a spell)
 //   }
 
 const SpellRules = {};

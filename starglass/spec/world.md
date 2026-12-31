@@ -52,7 +52,7 @@ A mixed army loses 1 spirit for each people beyond two; the Diplomacy skill lift
 
 Classes: **Lensmaster** (magic) and **Watch Captain** (might). Four abilities: **Drill** (the army's attack), **Cover** (its defence), **Focus** (spell strength),
 **Breath** (8 glow each; glow is spent on spells). Eight heroes for hire, each with a trait: Ilva Tarn (starglass: +1 sight, one free re-roll of a skill
-offer), Bram Oke (rams +1 speed), Sefa Lindqvist (kites), Odo Pell (+250 gold a day), Yrsa Vane (frost spells), Tobias
+offer; knows Kindle from the first day), Bram Oke (rams +1 speed), Sefa Lindqvist (kites), Odo Pell (+250 gold a day), Yrsa Vane (frost spells), Tobias
 Quill (roads), Maren Holt (sieges), Junia Reck (mercenaries).
 
 Skills (3 steps each, up to 6 per hero, three offered at a level): Roads, Scouting, Supply, Diplomacy, Tactics, Archery,

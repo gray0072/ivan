@@ -72,7 +72,7 @@ MISSIONS.m1 = {
   ],
   start: { hero: 'ilva', x: 10, y: 41, l: 0, castle: 'vesper' },
   regent: { castles: ['stillgate'], captains: [{ who: 'rusk', x: 38, y: 15, l: 0 }],
-    share: { hard: 1.8 } },       // × his income, growth and start stock on Hard (1.5 elsewhere): a careful player who does not run to and fro won 83 % at 1.5
+    war: { hard: 14 }, share: { medium: 0.92, hard: 1.55 } },       // × his income, growth and start stock; the pass is light enough for his first captain with troops (session A1)
   things: [
     { id: 'vesper', t: 'castle', style: 'observatory', name: 'Vesper Height', x: 9, y: 40, owner: 'you' },
     { id: 'stillgate', t: 'castle', style: 'regency', name: 'Stillgate', x: 40, y: 13, owner: 'regent' },
@@ -95,7 +95,7 @@ MISSIONS.m1 = {
     { id: 'gNorth', t: 'guard', x: 11, y: 28, guard: [{ u: 'page', n: 10 }] },
     { id: 'salt', t: 'working', res: 'frostsalt', x: 12, y: 21, guard: [{ u: 'newt', n: 13 }] },
     { id: 'glass1', t: 'working', res: 'glass', x: 8, y: 9, guard: [{ u: 'crow', n: 18 }] },
-    { id: 'shrine1', t: 'shrine', spell: 'kindle', x: 5, y: 24 },
+    { id: 'shrine1', t: 'shrine', spell: 'mend', x: 5, y: 24 },
     { id: 'c2', t: 'chest', x: 4, y: 11 },
     { id: 'p5', t: 'pile', res: 'copper', n: 4, x: 14, y: 5 },
     { id: 'p6', t: 'pile', res: 'gold', n: 600, x: 9, y: 16 },
@@ -121,7 +121,7 @@ MISSIONS.m1 = {
     { id: 'a3', t: 'artifact', artifact: 'meltring', x: 29, y: 34 },
     { id: 'a4', t: 'artifact', artifact: 'spanner', x: 39, y: 40, guard: [{ u: 'page', n: 20 }] },
     // the Regent's land
-    { id: 'gPass', t: 'guard', x: 30, y: 18, guard: [{ u: 'seal', n: 13 }, { u: 'page', n: 26 }] },
+    { id: 'gPass', t: 'guard', x: 30, y: 18, guard: [{ u: 'seal', n: 10 }, { u: 'page', n: 20 }] },
     { id: 'saw2', t: 'working', res: 'timber', x: 33, y: 11, owner: 'regent' },
     { id: 'gold2', t: 'working', res: 'gold', x: 44, y: 6, owner: 'regent' },
     { id: 'barracks', t: 'dwelling', people: 'regency', unit: 'page', x: 45, y: 16, owner: 'regent' },
@@ -133,7 +133,7 @@ MISSIONS.m1 = {
   ],
   script: [
     // Easy: the first defence of a new player. An inspection, not a siege: he can win a fee, never the castle
-    { id: 'inspection', t: 'raid', levels: ['easy'], hire: true, tell: 9, notice: 3, until: 16, target: 'vesper', army: [['duskPage', 6]], fee: 400,
+    { id: 'inspection', t: 'raid', levels: ['easy'], hire: true, tell: 9, notice: 3, until: 16, target: 'vesper', army: [['duskPage', 5]], fee: 400,
       passes: ['gPass', 'gBridge'], chart: [[36, 15], [32, 17], [30, 19], [30, 24], [28, 29], [25, 31], [20, 33], [16, 37], [13, 41], [9, 41]] }
   ]
 };

@@ -17,9 +17,9 @@ Object.assign(ABILITIES, {
     UNITS[id] = { id, name, people: 'echofolk', tier, att, def, min: dmg[0], max: dmg[1], hp, speed, growth, cost, abilities: [], ...more };
   };
   UNITS.moth.up = 'choirMoth';
-  add('choirMoth',   'Choir Moth',   2, 5, 4, [3, 5], 21, 8, 8, { gold: 155 }, { fly: true, abilities: ['hollow', 'dust'] });
-  add('iceAngler',   'Ice Angler',   4, 8, 7, [7, 10], 43, 5, 5, { gold: 340 }, { abilities: ['freeze'], up: 'deepAngler' });
+  add('choirMoth',   'Choir Moth',   2, 5, 4, [3, 5], 19, 8, 8, { gold: 155 }, { fly: true, abilities: ['hollow', 'dust'] });
+  add('iceAngler',   'Ice Angler',   4, 8, 7, [7, 10], 42, 5, 5, { gold: 340 }, { abilities: ['freeze'], up: 'deepAngler' });
   add('deepAngler',  'Deep Angler',  4, 9, 9, [8, 12], 47, 5, 5, { gold: 450, frostsalt: 1 }, { abilities: ['freeze', 'brittle'] });
-  add('mirrorStag',  'Mirror Stag',  6, 12, 11, [13, 18], 86, 7, 2, { gold: 1000, glass: 1 }, { abilities: ['reflect'], up: 'secondStag' });
-  add('secondStag',  'Second Stag',  6, 14, 13, [15, 20], 98, 8, 2, { gold: 1320, glass: 2 }, { abilities: ['reflect', 'foreseen'] });
+  add('mirrorStag',  'Mirror Stag',  6, 12, 11, [13, 18], 74, 7, 2, { gold: 1000, glass: 1 }, { abilities: ['reflect'], up: 'secondStag' });
+  add('secondStag',  'Second Stag',  6, 14, 13, [14, 19], 80, 8, 2, { gold: 1320, glass: 2 }, { abilities: ['reflect', 'foreseen'] });
 })();
