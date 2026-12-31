@@ -109,7 +109,7 @@ UI.def('help', {
     const t = StartScreen.touch(), row = (a, b) => '<tr><td>' + esc(tr(a)) + '</td><td>' + esc(tr(b)) + '</td></tr>';
     return '<div class="scroll" data-scroll="help"><p>' + esc(tr('Walk with your heroes, light workings, build one thing a day in the castle, hire creatures and take the castles of the Regent. When the oil of the day is used up, end the day.')) + '</p><table class="sheet">' +
       (t ? row('Walk', 'Tap a place, tap it again to go') + row('Look around', 'Drag; two fingers zoom') + row('What is it?', 'Hold a finger on it')
-        : row('Walk', 'Click a place, click it again to go') + row('Look around', 'Drag, the arrow keys or the round lens; the wheel zooms') + row('What is it?', 'Right click') + row('Next hero, castle', 'H, C') + row('End the day', 'E') + row('Menu, close', 'Esc')) + '</table></div>' +
+        : row('Walk', 'Click a place, click it again to go') + row('Look around', 'Drag, the arrow keys or the round lens; the wheel zooms') + row('What is it?', 'Right click') + row('Next hero, castle', 'H, C') + row('End the day', 'E') + (World.depth > 1 && Play.on ? row('Above, under the ice', 'L') : '') + row('Menu, close', 'Esc')) + '</table></div>' +
       '<div class="foot">' + UiParts.btn(esc(tr('Close')), 'close', { safe: true, cls: 'main' }) + '</div>';
   }
 });

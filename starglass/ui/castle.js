@@ -7,7 +7,11 @@
 const CastleAdvice = {
   // troops first, then gold, then the rest; the first of them that can be built today
   ORDER: ['home1', 'home2', 'home3', 'hall2', 'market', 'home1b', 'home4', 'tavern', 'hall3', 'home3b', 'wall1', 'home2b', 'tower1', 'forge', 'home5', 'home4b', 'lens', 'home6', 'tower2', 'home5b', 'dial', 'hall4', 'wall2', 'home6b', 'home7', 'tower3', 'home7b', 'wall3', 'tower4', 'lamp', 'well'],
-  build(c) { return this.ORDER.find((id) => Castles.canBuild(c, id).ok) || null; },
+  // not one that eats the goods a known link of mission 4 still wants (the list of buildings offers it all the same)
+  build(c) {
+    const have = Economy.stock('you'), want = {}; for (const k of UiLinks.open()) for (const [r, n] of Object.entries(Links.def(k.id).cost || {})) if (r in have) want[r] = Math.max(want[r] || 0, n);
+    return this.ORDER.find((id) => Castles.canBuild(c, id).ok && Object.keys(want).every((r) => !(BUILDINGS[id].cost[r] > 0) || have[r] - BUILDINGS[id].cost[r] >= want[r])) || null;
+  },
   // everything the stock can pay, the strongest first: { list: [{ unit, n }], cost }
   hireAll(c) {
     const left = { ...Economy.stock('you') }, list = [], cost = {}, h = World.hero(c.guest), room = deepCopy(h ? h.army : c.garrison);
@@ -20,6 +24,16 @@ const CastleAdvice = {
       list.push({ unit: r.unit, n });
     }
     return { list, cost };
+  },
+  // the strongest stack of the visiting hero or of the garrison that can learn here and be paid: { army, i, unit, up, n, cost } or null. Taught ones join
+  // the better ones hired since, and a place in the army is free again
+  teach(c) {
+    const h = World.hero(c.guest);
+    for (const army of h ? [h.army, c.garrison] : [c.garrison]) {
+      const i = army.map((s, k) => k).filter((k) => army[k] && UNITS[army[k].u].up && Castles.mayLearn(c, army[k])).sort((a, b) => UNITS[army[b].u].tier - UNITS[army[a].u].tier)[0];
+      if (i !== undefined) return { army, i, unit: army[i].u, up: UNITS[army[i].u].up, n: army[i].n, cost: Castles.lesson(army[i]) };
+    }
+    return null;
   },
   // only goods are missing for a building, and the market sells them for gold that is there: { id, list: [{ res, n, gold }], gold } or null
   buy(c) {
@@ -45,7 +59,8 @@ const CastleAdvice = {
     const b = !c.builtToday && this.build(c), h = World.hero(c.guest);
     if (b) return { text: tr('Build today: {name}', { name: tr(BUILDINGS[b].name) }), why: CastleText.build(c, b), act: 'build', id: b, label: esc(tr('Build')) + ' ' + UiParts.cost(BUILDINGS[b].cost), spend: true };
     if (c.built.lens && c.lens && c.lens.length) return { text: tr('Choose the blessing of this week.'), act: 'tab', id: 'lens', label: esc(tr('Choose')) };
-    const all = this.hireAll(c);
+    const T = this.teach(c), all = this.hireAll(c);
+    if (T) return { text: tr('Teach: {name} ×{n} → {to}', { name: tr(UNITS[T.unit].name), n: T.n, to: tr(UNITS[T.up].name) }), act: 'teachBest', label: esc(tr('Teach')) + ' ' + UiParts.cost(T.cost), spend: true };
     if (all.list.length) return { text: tr('Hire: {list}', { list: all.list.map((k) => tr(UNITS[k.unit].name) + ' ×' + fmtNum(k.n)).join(', ') }), act: 'hireAll', label: esc(tr('Hire all')) + ' ' + UiParts.cost(all.cost), spend: true };
     const m = this.buy(c);
     if (m) return { text: tr('Buy at the market: {list}', { list: m.list.map((k) => tr(RES[k.res].name) + ' ×' + fmtNum(k.n)).join(', ') }), why: tr('Then you can build: {name}.', { name: tr(BUILDINGS[m.id].name) }), act: 'buy', label: esc(tr('Buy')) + ' ' + UiParts.cost({ gold: m.gold }), spend: true };
@@ -100,10 +115,11 @@ UI.def('castle', {
     build(d, a) { const r = Castles.build(World.castle(a.castle), d.id); if (!r.ok) { UI.toast(UiParts.say(r), 'no'); return; } a.fresh = d.id; a.show = null; a.tab = 'build'; UI.toast(tr('{name} stands. Its windows light up.', { name: tr(BUILDINGS[d.id].name) }), 'good'); },
     hire(d, a) { const r = Castles.hire(World.castle(a.castle), d.id, +d.n); if (!r.ok) UI.toast(UiParts.say(r), 'no'); },
     hireAll(d, a) { const c = World.castle(a.castle); for (const k of CastleAdvice.hireAll(c).list) { const r = Castles.hire(c, k.unit, k.n); if (!r.ok) { UI.toast(UiParts.say(r), 'no'); break; } } a.tab = 'hire'; },
+    teachBest(d, a) { const c = World.castle(a.castle), T = CastleAdvice.teach(c), r = T && Castles.upgrade(c, T.army, T.i); if (r && !r.ok) UI.toast(UiParts.say(r), 'no'); a.tab = 'troops'; },
     buy(d, a) { const m = CastleAdvice.buy(World.castle(a.castle)); for (const k of m ? m.list : []) { const r = Economy.trade('you', 'gold', k.res, k.gold); if (!r.ok) { UI.toast(UiParts.say(r), 'no'); break; } } a.tab = 'build'; },
     takeAll(d, a) { const c = World.castle(a.castle); if (!Army.merge(c.garrison, World.hero(c.guest).army)) UI.toast(tr('The army is full: {n} stacks.', { n: ARMY_SLOTS }), 'no'); a.tab = 'troops'; },
     hero(d) { UI.open('hero', { hero: d.id }); return false; },
-    find(d) { const c = World.castle(d.id); UI.clear(); MapView.centre(c.x, c.y, true); return false; },
+    find(d) { const c = World.castle(d.id); UI.clear(); Play.look(c.x, c.y, c.l, true); return false; },
     hireHero(d, a) { const r = Castles.hireHero(World.castle(a.castle), d.id); UI.toast(r.ok ? tr('{name} joins you.', { name: tr(HEROES[d.id].name) }) : UiParts.say(r), r.ok ? 'good' : 'no'); },
     from(d, a) { a.from = d.id; if (a.want === d.id) a.want = null; a.n = null; }, want(d, a) { a.want = d.id; if (a.from === d.id) a.from = null; a.n = null; },
     amount(d, a, el) { a.n = +el.value; el.closest('.trade').querySelector('.deal').innerHTML = CastleTabs.deal(a); return false; },

@@ -97,6 +97,9 @@ const Castles = {
     return { ok: true };
   },
   // a stack of the garrison or the guest learns: the difference of the prices
+  // what the lesson of a stack costs, all of it · may it be taught and paid here now
+  lesson(s) { const a = UNITS[s.u].cost, b = UNITS[UNITS[s.u].up].cost, cost = {}; for (const r in b) cost[r] = Math.max(0, Math.round((b[r] - (a[r] || 0)) * UPGRADE_FEE)) * s.n; return cost; },
+  mayLearn(c, s) { const t = UNITS[s.u].tier; return Army.unitOf(c.side, t) === s.u && !!UNITS[s.u].up && !!c.built['home' + t + 'b'] && !Economy.short(c.side, this.lesson(s)); },
   upgrade(c, army, i) {
     const s = army[i], up = s && UNITS[s.u].up, here = { screen: 'castle', castle: c.id };
     if (!up) return { ok: false, why: 'These creatures cannot learn more.', params: {}, go: here };

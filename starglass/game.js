@@ -29,6 +29,7 @@ const Game = {
     if (e.code === 'KeyH') { const ids = Play.mine().map((h) => h.id); if (ids.length) Play.select(ids[(ids.indexOf(Play.sel) + 1) % ids.length], true); }
     else if (e.code === 'KeyC') { const c = Play.home()[0]; if (c) Play.openCastle(c.id); }
     else if (e.code === 'KeyE') Play.endDay();
+    else if (e.code === 'KeyL') HUD.flip();
     else if (e.key === 'Escape') { if (Play.way || Play.aim) Play.drop(); else UI.open('pause'); }
     else return;
     e.preventDefault();

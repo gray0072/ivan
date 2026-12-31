@@ -27,7 +27,7 @@
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/starglass/"><img src="starglass/docs/showcase.gif" alt="Skärmbild från Starglass"></a>
       <h3><img src="starglass/icon.svg" alt="" width="28" height="28" align="center"> Starglass</h3>
-      <p>Någon har stannat himlen. Ta Ilvas lampa och gå genom ett snöigt land: tänd ljusen i ditt slott, samla pappersdrakar och urverksbaggar, led dem i strider på sexkantiga rutor och ta Regentens slott. Vid förmörkelse blir en flod en väg av is. Tre av kampanjens tio uppdrag går att spela.</p>
+      <p>Någon har stannat himlen. Ta Ilvas lampa och gå genom ett snöigt land: tänd ljusen i ditt slott, led pappersdrakar och urverksbaggar i strid och ta Regentens slott. Vid förmörkelse fryser en flod till is, och under isen ligger en andra karta. Fyra uppdrag av tio går att spela.</p>
       <p><code>Strategi</code> <code>Turbaserat</code></p>
       <p><a href="https://gray0072.github.io/ivan/starglass/"><b>▶ Spela</b></a> · <a href="starglass/">Källkod</a> · <sub>2026-12-30</sub></p>
     </td>

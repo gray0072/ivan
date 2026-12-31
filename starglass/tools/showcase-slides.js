@@ -1,7 +1,7 @@
 'use strict';
 
 // Starglass — the slides of docs/showcase.gif: the title, the home valley of mission 1, the castle, a battle with a spell, the frozen
-// river of mission 2, the wood and its treaty in mission 3, the campaign. Only what a player can reach today. Every slide is the real
+// river of mission 2, the wood and its treaty in mission 3, the vault under the lake in mission 4. Only what a player can reach today. Every slide is the real
 // game in English, put into its moment by a script (no cheat keys, so no banner is seen). See docs/testing.md and tools/showcase.js:
 //   node starglass/tools/t.js --experimental-websocket tools/showcase.js starglass [slide …]
 // The picture of slide 05-ice is also the game's screenshot.png. SETUP is also a recipe for the console:
@@ -53,9 +53,7 @@ module.exports = {
       return 'kindle on ' + t.u + ' at ' + last.toFixed(2);`, 0),
     slide('05-ice', `return begin('m2', 5, 24, 37, [[12, 34, 12], [22, 38, 10], [30, 38, 10], [34, 32, 9], [26, 30, 8], [38, 35, 8]], ['saw1', 'quarry1'], { look: [18, 34], way: [36, 32] });`),
     slide('06-wood', `return begin('m3', 9, 33, 37, [[34, 14, 12], [29, 23, 8], [35, 33, 10], [47, 24, 7], [40, 28, 7]], ['hobsaw'], { look: [35, 30], army: [['lamplighter', 60], ['paperKite', 30], ['clockworkRam', 16], ['astronomer', 8]], js() { Settings.set('treatyFolded', false); G.objects.birches.falls = G.day + 3; } });`),
-    slide('07-campaign', `await begin('m2', 33, 26, 38, [], []); const h = Play.hero(); Heroes.gainXp(h, 9000); while (h.offers.length && Heroes.pickLevel(h, { ability: h.offers[0].abilities[0], skill: h.offers[0].skills[0] }).ok);
-      h.spells = ['kindle', 'mend', 'icicle', 'rime', 'guidingLamp']; h.bag.push('thimble');
-      for (const [m, day, lamps] of [['m1', 19, 3], ['m2', 33, 3]]) { G.mission = m; Campaign.record({ over: 'won', day, lamps, cheated: false }); }
-      Play.leave(); await new Promise((r) => setTimeout(r, 300)); UI.open('campaign', { pick: 'm3' }); return UI.name;`, 900)
+    slide('07-below', `return begin('m4', 12, 18, 55, [[18, 55, 5]], [], { look: [42, 38], js(h) {
+      h.l = 1; Heroes.place(h, 42, 36); for (const [x, y, r] of [[40, 36, 13], [32, 38, 10], [50, 34, 10]]) Fog.reveal('you', x, y, 1, r); setTimeout(() => Layers.show(1, 41, 37), 0); } });`, 1500)
   ]
 };

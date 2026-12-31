@@ -5,7 +5,7 @@
 //   UI.def(name, { title(a), html(a), on: { act(data, a, el) }, cls, must, drawn(root, a) })   a window; must = no Esc, no tap outside
 //   UI.open(name, args) → Promise(result)   now · UI.queue(name, args) → Promise   when the screen is free
 //   UI.close(result) · UI.refresh() · UI.clear() · UI.busy → is a window open · UI.hold = true: the queue waits
-//   UI.toast(text, cls) a short line, UI.news(text) a longer one with a cross: one at a time, in one place · UI.hush() · UI.speaking
+//   UI.toast(text, cls) a short line, UI.news(text) a longer one with a cross: one at a time, in one place · UI.hush() · UI.evening() drops the short ones · UI.speaking
 // In a window: data-do = the act of `on` (after it the window is drawn again), data-safe = what Space, Enter and Esc press,
 // data-spend = never pressed by a key.
 
@@ -146,8 +146,10 @@ const UI = (() => {
     GameEvents.emit('line', { on: false });
   }
   function hush() { lines.length = 0; quiet(); }
+  // the day is over: "goes on tomorrow" has nothing to say in the morning; news stay
+  function evening() { for (let i = lines.length; i--;) if (lines[i].cls !== 'news') lines.splice(i, 1); if (line && line.cls !== 'news') { quiet(); speak(); } }
 
-  return { def, open, queue: later, close, refresh: () => draw(), clear, toast, news, hush, listen, defs,
+  return { def, open, queue: later, close, refresh: () => draw(), clear, toast, news, hush, evening, listen, defs,
     get speaking() { return !!line || lines.some((k) => k.cls !== 'news' || (!cur && !hold)); },
     get busy() { return !!cur; }, get name() { return cur ? cur.name : null; }, get args() { return cur ? cur.args : null; }, get waiting() { return queue.length; },
     get hold() { return hold; }, set hold(v) { hold = v; if (!v) setTimeout(() => { next(); speak(); }, 0); } };

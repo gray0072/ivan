@@ -1,8 +1,8 @@
 'use strict';
 
 // Starglass — the first days, gently: one short hint at a time, tied to what the player can do next. A hint goes when its act is
-// done or it is closed; all can be switched off (Settings hints). Mission 1 teaches the game, missions 2 and 3 only what is new in
-// them (`in`: the river and its warden; the groves). They come in every new game. Never over a window.
+// done or it is closed; all can be switched off (Settings hints). Mission 1 teaches the game, missions 2 to 4 only what is new in
+// them (`in`: the river and its warden; the groves; the land under the ice). They come in every new game. Never over a window.
 //   Guide.start(newGame) · show() · close() · off() · stop()
 
 const Guide = (() => {
@@ -26,7 +26,13 @@ const Guide = (() => {
     { in: 'm3', id: 'paper', now: true, text: () => tr('The Regent wants to cut a grove. Go there and take his paper down before the axes come.'), find: () => near((o) => o.t === 'grove' && o.falls), when: () => !!HINTS.find((h) => h.id === 'paper').find(), done: () => did.has('torn'), mark: '.treaty' },
     { in: 'm3', id: 'wood', text: () => tr('The Rootfolk help you as long as their groves stand. The little tree shows how many stand now.'), when: () => true, done: () => did.has('greeted'), mark: '.treaty' },
     { in: 'm3', id: 'greet', text: () => tr('Here is a grove. Greet it: you get experience, and from then on you always see what happens there.'), find: () => near((o) => o.t === 'grove' && o.state === 'stands' && o.owner !== 'you'), when: () => did.has('moved') && !!HINTS.find((h) => h.id === 'greet').find(), done: () => did.has('greeted') },
-    { in: 'm3', id: 'stumps', text: () => tr('Only stumps are left here. Plant new trees: one more grove, and the Rootfolk give you more.'), find: () => near((o) => o.t === 'grove' && o.state === 'felled'), when: () => !!HINTS.find((h) => h.id === 'stumps').find(), done: () => did.has('planted') }
+    { in: 'm3', id: 'stumps', text: () => tr('Only stumps are left here. Plant new trees: one more grove, and the Rootfolk give you more.'), find: () => near((o) => o.t === 'grove' && o.state === 'felled'), when: () => !!HINTS.find((h) => h.id === 'stumps').find(), done: () => did.has('planted') },
+    // mission 4: down, the other side of the map, what hangs together, up again
+    { in: 'm4', id: 'steps', now: true, text: () => tr('Somebody heard you under the ice, and a captain comes down after you. Here you see how many days you have.'), when: () => ((G.orders || {}).steps || {}).out === 'told', done: () => !HINTS.find((h) => h.id === 'steps').when(), mark: '.plans' },
+    { in: 'm4', id: 'down', text: () => { const o = HINTS.find((h) => h.id === 'down').find(); return tr(o && o.guard ? 'The ring in the ice is a way down. Moths sit round it: drive them off, then step into the ring.' : 'The ring in the ice is a way down. Step into it: there is a second land under this one.'); }, find: () => near((o) => o.t === 'portal' && !o.l && !o.phase), when: () => !!HINTS.find((h) => h.id === 'down').find(), done: () => !!G.below },
+    { in: 'm4', id: 'flip', text: () => tr('The two lands lie one on the other. This button turns the map over: you look, your hero stays where he is.'), when: () => !!G.below && UiLinks.known(), done: () => did.has('flipped'), mark: '.flip' },
+    { in: 'm4', id: 'link', text: () => tr('What is shut above often hangs on something below. Here is what you have heard of: what it opens, what it costs, and where it is.'), when: () => UiLinks.open().length > 0, done: () => did.has('links') || did.has('linked'), mark: '.links' },
+    { in: 'm4', id: 'back', text: () => tr(StartScreen.touch() ? 'To come up again, turn the map over and tap a place above. The way goes through the ring by itself.' : 'To come up again, turn the map over and click a place above. The way goes through the ring by itself.'), when: () => did.has('flipped') && !!Play.hero() && Play.hero().l === 1, done: () => did.has('up') }
   ];
   const mine = (h) => (h.in || CAMPAIGN[0]) === G.mission;
 
@@ -48,6 +54,10 @@ const Guide = (() => {
     hear('moved', (e) => yours(e.hero) && Play.mine().length > 1 && e.hero !== Play.mine()[0].id && 'second');
     hear('visited', (e) => e.side === 'you' && e.t === 'post' && 'post');
     hear('visited', (e) => { const o = e.side === 'you' && e.t === 'grove' && G.objects[e.id]; if (o && o.owner === 'you') did.add('greeted'); if (o && o.state === 'young') did.add('planted'); if (o && (o.calm || 0) > G.day) did.add('torn'); return o && 'grove'; });
+    hear('crossed', (e) => e.side === 'you' && !e.l && 'up');
+    hear('flipped', () => 'flipped');
+    hear('linkDone', (e) => e.id && 'linked');
+    hear('window', (e) => e.name === 'links' && 'links');
     hear('dayEnd', () => 'day' + G.day);
   }
   function start(fresh) { did = new Set(!fresh && G.day > 1 ? ['moved', 'built'] : []); read = new Set(); cur = null; running = HINTS.some(mine); show(); }

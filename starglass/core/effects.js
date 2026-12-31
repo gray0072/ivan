@@ -47,6 +47,12 @@ const EFFECTS = (() => {
     joined: { size: 'mid', gain: 1, wet: 0.15, make(a, t) { [0, 0.2, 0.4].forEach((d, i) => { drum(a, t + d, { f: 98, d: 0.16, v: 0.2 }); wood(a, t + d, { f: 380 + i * 30, d: 0.06, v: 0.12 }); }); bell(a, t + 0.52, { f: G4, d: 0.9, v: 0.18 }); return 1.5; } },
     iceBreak: { size: 'large', gain: 0.93, wet: 0.4, make(a, t) { noise(a, t, 0.09, 0.35, 'bandpass', 1800, 700, 1.5, 0.002); noise(a, t + 0.16, 0.07, 0.22, 'bandpass', 2600, 1100, 1.5, 0.002); tone(a, t, 150, 58, 0.9, 0.3, 'sine', 0.005); run(glass, a, t + 0.35, [E6, D6, A5, E5, D5], 0.11, 1, 0.12); return 1.9; } },
 
+    // above and below (mission 4): one goes down through a ring, one comes up; something is heard to hang together; the other side gives way
+    goDown: { size: 'mid', gain: 0.6, wet: 0.55, make(a, t) { [A5, E5, D5, A4].forEach((f, i) => glass(a, t + i * 0.11, { f, d: 0.8, v: 0.15 })); tone(a, t + 0.1, 330, 110, 0.7, 0.1, 'sine', 0.06); noise(a, t, 0.55, 0.05, 'bandpass', 1900, 420, 1, 0.08); return 1.3; } },
+    goUp: { size: 'mid', gain: 1, wet: 0.4, make(a, t) { [A4, D5, E5, A5].forEach((f, i) => glass(a, t + i * 0.1, { f, d: 0.7, v: 0.15 })); noise(a, t, 0.5, 0.05, 'bandpass', 500, 2300, 1, 0.12); bell(a, t + 0.42, { f: D5, d: 0.9, v: 0.13 }); return 1.4; } },
+    linkSeen: { size: 'mid', gain: 1, wet: 0.6, make(a, t) { bell(a, t, { f: D4, d: 0.9, v: 0.2 }); glass(a, t + 0.36, { f: D6, d: 0.9, v: 0.12 }); return 1.4; } },
+    opens: { size: 'large', gain: 1, wet: 0.4, make(a, t) { drum(a, t, { f: 62, d: 0.7, v: 0.42 }); tone(a, t + 0.05, 104, 58, 1.1, 0.2, 'triangle', 0.08); grains(a, t + 0.3, 8, 0.09, (x, v, i) => noise(a, x, 0.09, 0.24 * v, 'bandpass', 1500 - i * 90, 600, 1.2, 0.004)); [D4, A4, D5, G5].forEach((f, i) => bell(a, t + 1.05 + i * 0.13, { f, d: 1.3, v: 0.15 })); return 2.8; } },
+
     // ── the castle ──
     build: { size: 'mid', gain: 0.56, wet: 0.15, make(a, t) { [0, 0.19, 0.38].forEach((d, i) => { wood(a, t + d, { f: 300 + i * 34, d: 0.1, v: 0.32 }); tone(a, t + d, 1650, 1600, 0.06, 0.05, 'triangle', 0.002); }); run(comb, a, t + 0.58, [D4, G4, A4, D5], 0.09, 0.8, 0.17); return 1.7; } },
     hire: { size: 'mid', gain: 1.3, wet: 0.1, make(a, t, o) { const n = clamp(o.n || 3, 2, 5); for (let i = 0; i < n; i++) { noise(a, t + i * 0.12, 0.06, 0.1, 'bandpass', 800, 500, 1, 0.006); wood(a, t + i * 0.12, { f: 270 + (i % 2) * 45, d: 0.07, v: 0.2 }); } bell(a, t + n * 0.12 + 0.04, { f: A4, d: 0.7, v: 0.17 }); return n * 0.12 + 0.8; } },

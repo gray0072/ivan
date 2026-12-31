@@ -4,7 +4,7 @@
 // a picture. Reports overlapping buttons, cut text, targets under 40 px, text off the screen, undefined and NaN. A steps file:
 //   node starglass/tools/t.js --experimental-websocket tools/cdp.js starglass/tools/ui-tour.js <out-dir> --port 9344 --limit 240
 // Which languages: TOUR=en,ru,sv (en when it is not given); in Russian every Latin word left on a screen is a fault.
-// PART=1 the screens of mission 1 · PART=2 the campaign and the screens of missions 2 and 3 (both when it is not given).
+// PART=1 the screens of mission 1 · PART=2 the campaign and the screens of missions 2 and 3 · PART=3 mission 4, above and below (all when it is not given).
 // The last line is "TOUR OK" or "TOUR: n faults". Only the rare windows (a meeting, a level, the end) are set up by a script.
 
 const AUDIT = `(() => {
@@ -23,11 +23,11 @@ const AUDIT = `(() => {
     if (!el.closest('.foot')) seen.push([el, c]);
   }
   for (let i = 0; i < seen.length; i++) for (let j = i + 1; j < seen.length; j++) { const [a, p] = seen[i], [b, q] = seen[j]; if (a.contains(b) || b.contains(a)) continue; const w = Math.min(p.r, q.r) - Math.max(p.l, q.l), h = Math.min(p.b, q.b) - Math.max(p.t, q.t); if (w > 2 && h > 2) bad.push('overlap: ' + label(a) + ' / ' + label(b)); }
-  if (top.id === 'hud') { const parts = [...top.querySelectorAll('.stores, .sky, .hint, .treaty:not(.away), .way, .turn, .lens, .dock, .dusk, .round[data-hud=menu]')].filter((e) => e.offsetWidth && !e.hidden); for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) { const a = parts[i].getBoundingClientRect(), b = parts[j].getBoundingClientRect(); if (parts[i].contains(parts[j]) || parts[j].contains(parts[i])) continue; if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) bad.push('overlap: .' + parts[i].className + ' / .' + parts[j].className); } }
-  for (const el of top.querySelectorAll('*')) { const o = getComputedStyle(el); if (o.overflow === 'hidden' && el.scrollWidth > el.clientWidth + 2 && el.textContent.trim() && el !== top) bad.push('cut text: ' + label(el)); }
+  if (top.id === 'hud') { const parts = [...top.querySelectorAll('.stores, .sky, .hint, .treaty:not(.away), .way, .turn, .lens, .flip, .dock, .dusk, .round[data-hud=menu]')].filter((e) => e.offsetWidth && !e.hidden); for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) { const a = parts[i].getBoundingClientRect(), b = parts[j].getBoundingClientRect(); if (parts[i].contains(parts[j]) || parts[j].contains(parts[i])) continue; if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) bad.push('overlap: .' + parts[i].className + ' / .' + parts[j].className); } }
+  for (const el of top.querySelectorAll('*')) { const o = getComputedStyle(el); if (o.overflow === 'hidden' && el.tagName !== 'G-ICO' && el.scrollWidth > el.clientWidth + 2 && el.textContent.trim() && el !== top) bad.push('cut text: ' + label(el)); }
   const say = document.querySelector('#toasts .toast');
-  if (say) { const a = say.getBoundingClientRect(); if (a.left < 0 || a.right > W || a.top < 0 || a.bottom > H) bad.push('the message is off the screen'); for (const el of top.id === 'hud' ? top.querySelectorAll('.stores, .sky, .hint, .treaty:not(.away), .way, .turn, .lens, .dock, .dusk, .round[data-hud=menu]') : top.querySelectorAll('button, input')) { if (!el.offsetWidth || el.hidden) continue; const b = clip(el); if (Math.min(a.right, b.r) - Math.max(a.left, b.l) > 2 && Math.min(a.bottom, b.b) - Math.max(a.top, b.t) > 2) bad.push('the message "' + label(say) + '" covers ' + label(el)); } }
-  if (I18N.lang === 'ru') { const w = (top.innerText + ' ' + (say ? say.innerText : '')).replace(/Starglass|English|Svenska|\\b(EN|RU|SV|Esc|E|H|C)\\b/g, '').match(/[A-Za-z][A-Za-z ]+/); if (w) bad.push('not in Russian: ' + w[0]); }
+  if (say) { const a = say.getBoundingClientRect(); if (a.left < 0 || a.right > W || a.top < 0 || a.bottom > H) bad.push('the message is off the screen'); for (const el of top.id === 'hud' ? top.querySelectorAll('.stores, .sky, .hint, .treaty:not(.away), .way, .turn, .lens, .flip, .dock, .dusk, .round[data-hud=menu]') : top.querySelectorAll('button, input')) { if (!el.offsetWidth || el.hidden) continue; const b = clip(el); if (Math.min(a.right, b.r) - Math.max(a.left, b.l) > 2 && Math.min(a.bottom, b.b) - Math.max(a.top, b.t) > 2) bad.push('the message "' + label(say) + '" covers ' + label(el)); } }
+  if (I18N.lang === 'ru') { const w = (top.innerText + ' ' + (say ? say.innerText : '')).replace(/Starglass|English|Svenska|\\b(EN|RU|SV|Esc|E|H|C|L)\\b/g, '').match(/[A-Za-z][A-Za-z ]+/); if (w) bad.push('not in Russian: ' + w[0]); }
   const wide = top.querySelector('.body'); if (wide && wide.scrollWidth > wide.clientWidth + 2) bad.push('wider than its window');
   const t = top.innerText; for (const w of ['undefined', 'NaN', '[object', 'Infinity']) if (t.includes(w)) bad.push('says ' + w);
   if (/\\{\\w+\\}/.test(t)) bad.push('open parameter');
@@ -176,10 +176,54 @@ async function tour2(...args) {
   return faults;
 }
 
+// mission 4: the button that turns the map over, the ring, what hangs together, the page, the captain who follows
+async function tour3(...args) {
+  const { ev, sleep, faults, fault, hit, press, look, name, want, close } = await begin(...args);
+  const calm = async () => { for (let i = 0; i < 160 && await ev('!!Play.busy || Layers.busy || MapView.walking'); i++) await sleep(120); };
+  const set = async (what, js) => { const r = await ev(`(() => { UI.clear(); ${js}; return UI.name; })()`); if (typeof r !== 'string' || /^EXC/.test(r)) { fault(what + ' did not open: ' + r); return; } await sleep(200); await look(what); };
+  const ground = async () => { for (let i = 0; i < 80 && !await ev('Ground.ready'); i++) await sleep(150); };
+  await ev(`(() => { UI.clear(); Play.start({ mission: 'm4', difficulty: 'easy' }); return 1; })()`); await sleep(2600); while (await name()) await close();
+  await look('m4-map'); if (await ev(`!!document.querySelector('.flip').offsetWidth`)) fault('the button of the layers is there before anything below is known');
+  // the ring: a tap shows its card, the guard is gone, the hero goes down by real taps
+  await ev(`(() => { const o = G.objects.ringHome; o.guard = null; const h = Play.hero(); Fog.reveal('you', o.x, o.y, 0, 5); Heroes.place(h, o.x - 2, o.y + 1); h.oil = h.oilMax; Play.sync(); MapView.centre(o.x, o.y); return 1; })()`); await sleep(500); await ground();
+  const ring = await ev('MapView.toScreen(G.objects.ringHome.x, G.objects.ringHome.y)'); await hit(ring[0], ring[1]); await look('m4-ring-card'); await press('.way .main'); await calm(); await sleep(300);
+  await want('visit'); await look('m4-ring'); await press('.win .main'); await sleep(600); await calm(); await sleep(400);
+  if (await ev('MapView.l') !== 1 || await ev('Play.hero().l') !== 1) fault('the hero did not go down, or the view stayed above');
+  while (await name()) { await look('m4-down-window'); await close(); await sleep(150); }
+  await ground(); await look('m4-below'); await press('.flip'); await calm(); if (await ev('MapView.l') !== 0) fault('the button does not turn the map over'); await look('m4-flipped');
+  // a place above from below: the way goes through the ring and says so
+  await ev(`(() => { const o = G.objects.ringHome; MapView.centre(o.x, o.y); return 1; })()`); await sleep(300); const up = await ev('MapView.toScreen(G.objects.ringHome.x - 2, G.objects.ringHome.y + 1)'); await hit(up[0], up[1]);
+  if (!await ev('!!Play.way && Play.way.l === 0 && !!Play.way.gate')) fault('no way up through the ring'); await look('m4-way-up'); await ev('Play.drop(); 1');
+  // every link he can hear of: the dock, the window, both ends, the questions, the answers
+  await ev(`(() => { for (const id of ['doorRoot', 'dam', 'bell', 'lamp7', 'lamp8', 'boiler']) { const o = G.objects[id]; o.guard = null; Fog.reveal('you', o.x, o.y, o.l, 3); } Fog.touch('you'); Play.sync(); return 1; })()`); await sleep(300); while (await name()) await close();
+  if (await ev('UiLinks.open().length') < 6) fault('links known: ' + await ev('UiLinks.open().length')); await look('m4-dock');
+  await press('.dock .links'); await want('links'); await look('m4-links'); await press('[data-do="show"]'); await sleep(300); await calm(); if (await name()) fault('Show does not close the window'); await look('m4-links-show');
+  await press('.dock .links'); await press('[data-do="other"]'); await sleep(300); await calm(); await look('m4-links-other');
+  const ask = (id) => `const h = Play.hero(), o = G.objects['${id}'], v = Heroes.visit(h, o); UI.open('visit', { hero: h.id, thing: o.id, ask: v.ask, kind: o.t })`, tell = (id) => `const h = Play.hero(), o = G.objects['${id}'], v = Heroes.visit(h, o, 'do'); UI.open('found', { visit: v, kind: o.t, name: UiThing.name(o), thing: o.id })`;
+  await set('m4-ask-short', 'Economy.stock("you").frostsalt = 0; ' + ask('doorRoot'));
+  await ev(`Economy.give('you', { frostsalt: 9, timber: 20 }); 1`);
+  for (const id of ['doorRoot', 'dam', 'bell', 'lamp7', 'boiler']) await set('m4-ask-' + id, 'Play.hero().oil = 30; ' + ask(id));
+  await set('m4-told-dam', tell('dam')); await press('.win .main'); await sleep(900); await calm(); await look('m4-after-dam'); await sleep(3000); await calm();
+  await set('m4-twin', `const h = Play.hero(), o = G.objects.lamp7top, v = Heroes.visit(h, o); UI.open('found', { visit: v, kind: o.t, name: UiThing.name(o), thing: o.id })`);
+  await set('m4-page', `const h = Play.hero(), o = Object.values(G.objects).find((k) => k.t === 'page'), v = Heroes.visit(h, o); UI.open('found', { visit: v, kind: o.t, name: UiThing.name(o), thing: o.id })`);
+  await set('m4-links-done', `UI.open('links')`);
+  for (const id of ['ringIsleB', 'coldHomeB', 'shaft', 'lamp8', 'lamp8top']) await set('m4-what-' + id, `const o = G.objects['${id}']; Fog.reveal('you', o.x, o.y, o.l, 2); UI.open('what', { id: o.id, kind: 'thing', x: o.x, y: o.y, l: o.l })`);
+  await set('m4-what-ground', `UI.open('what', { kind: 'ground', x: 13, y: 58, l: 1 })`);
+  // the captain who follows, the fullest dock on the side below
+  await ev(`(() => { UI.clear(); G.orders = {}; G.day = 2; Orders.morning(); Play.sync(); return 1; })()`);
+  if (!await ev(`Regent.plans().some((p) => p.kind === 'follow')`)) fault('no captain follows');
+  await set('m4-plans', `UI.open('plans')`); await ev('UI.clear(); if (!MapView.l) HUD.flip(); 1'); await calm();
+  await ev(`(() => { const c = Play.home()[0]; c.guest = null; Economy.give('you', { gold: 9000 }); if (Play.mine().length < 2) Castles.hireHero(c, G.tavern.offer[0]); for (const k of G.castles) k.side = 'you'; Play.sync(); return 1; })()`); await sleep(300); if (await ev('Play.mine().length') < 2) fault('no second hero for the dock'); await look('m4-dock-full'); await press('.flip'); await calm(); await look('m4-dock-full-above');
+  await set('m4-battle', `const h = Play.hero(); h.army = Army.from([['choirMoth', 20], ['iceAngler', 9], ['deepAngler', 5], ['mirrorStag', 3], ['secondStag', 2]]); UI.open('hero', { hero: h.id })`);
+  await ev(`UI.open('briefing', { mission: 'm4' }); 1`); await look('briefing-m4');
+  return faults;
+}
+
 module.exports = async (api) => {
+  const PARTS = [tour, tour2, tour3];
   const all = [], part = process.env.PART, langs = (process.env.TOUR || 'en').split(',');
   // the mouse first in every language: once a phone was emulated, this Chrome no longer answers a mouse click
-  for (const lang of langs) for (const t of [tour, tour2]) if (!part || part === (t === tour ? '1' : '2')) all.push(...await t(api, lang + '-d', 1280, 720, false, lang));
-  for (const lang of langs) for (const t of [tour, tour2]) if (!part || part === (t === tour ? '1' : '2')) all.push(...await t(api, lang + '-p', 873, 393, true, lang));
+  for (const lang of langs) for (const t of PARTS) if (!part || +part === PARTS.indexOf(t) + 1) all.push(...await t(api, lang + '-d', 1280, 720, false, lang));
+  for (const lang of langs) for (const t of PARTS) if (!part || +part === PARTS.indexOf(t) + 1) all.push(...await t(api, lang + '-p', 873, 393, true, lang));
   api.log(all.length ? 'TOUR: ' + all.length + ' faults' : 'TOUR OK');
 };

@@ -28,14 +28,15 @@ module.exports = { name: 'sounds-events', async run() {
   }
   expect('build', ['built', { side: 'you' }]); expect('', ['built', { side: 'regent' }]);
   expect('hire', ['hired', { side: 'you', unit: 'lamplighter', n: 12 }]); expect('hero', ['hired', { side: 'you', hero: me.id }]); expect('', ['hired', { side: 'regent', n: 3 }]);
-  expect('level', ['levelUp', { hero: me.id }]); expect('quest', ['quest', {}]); expect('iceBreak', ['linkDone', {}]);
+  expect('level', ['levelUp', { hero: me.id }]); expect('quest', ['quest', {}]); expect('iceBreak', ['linkDone', { kind: 'thaw' }]);
+  expect('opens', ['linkDone', { id: 'dam' }]); expect('linkSeen', ['linkSeen', { id: 'dam' }]); expect('goDown', ['crossed', { side: 'you', l: 1 }]); expect('goUp', ['crossed', { side: 'you', l: 0 }]); expect('', ['crossed', { side: 'regent', l: 1 }]);
   expect('day', ['dayEnd', { day: 3 }]); expect('week', ['dayEnd', { day: 8 }], ['weekStart', { week: 2 }]);
   expect('paper', ['planNews', { kind: 'regent' }]); expect('hisTurn', ['hisTurn', {}]); expect('refuse', ['toast', { kind: 'no' }]); expect('', ['toast', { kind: 'good' }]);
   // the wood: one sound for a change of a grove, none for the lines of news about it; news alone rustles
   for (const [state, want] of [['notice', 'nailed'], ['felled', 'treeFalls'], ['young', 'planted'], ['stands', 'grown']]) expect(want, ['planNews', { kind: 'treaty' }], ['treaty', { id: 'g', state }], ['planNews', { kind: 'treaty' }]);
   { const real = Date.now; ctx.run('Date.now = () => ' + (real() + 5000)); expect('paper', ['planNews', { kind: 'treaty' }]); ctx.run('Date.now = () => ' + (real() + 10000)); }
   expect('lampOut', ['mapSpell', { hero: me.id, spell: 'guidingLamp' }]); expect('homeward', ['mapSpell', { hero: me.id, spell: 'beacon' }]); if (foe) expect('', ['mapSpell', { hero: foe.id, spell: 'beacon' }]);
-  for (const t of ['post', 'village', 'toll', 'council', 'rootway']) expect(/^\S+$/, ['visited', { id: 'q', t, side: 'you' }]);
+  for (const t of ['post', 'village', 'toll', 'council', 'rootway', 'page', 'twin']) expect(/^\S+$/, ['visited', { id: 'q', t, side: 'you' }]);
   const fight = (d, won, want) => expect(want, ['fight', { kind: 'guards', target: 'x', ...d }], ['fightDone', { won, ...d }]);
   fight({ hero: me.id }, true, 'fightWon'); fight({ hero: me.id }, false, 'fightLost');
   if (foe) { fight({ hero: foe.id }, true, ''); fight({ hero: foe.id, kind: 'castle', target: castle }, false, 'threat fightWon'); fight({ hero: foe.id, kind: 'castle', target: castle }, true, 'threat fightLost'); }

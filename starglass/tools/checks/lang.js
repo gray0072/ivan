@@ -13,10 +13,10 @@ const probe = require('./ui-text');
 const root = path.resolve(__dirname, '../..');
 
 // what may read the same as in English
-const SAME = { ru: ['Starglass', 'Esc', 'E', 'H, C'], sv: null };      // sv: many short words are the same, SAME_SV says how long at most
+const SAME = { ru: ['Starglass', 'Esc', 'E', 'H, C', 'L'], sv: null };      // sv: many short words are the same, SAME_SV says how long at most
 const SAME_SV = 12;
-const WAITS = { 'sim/wayside.js': 'm2', 'sim/thaw.js': 'm2', 'sim/gates.js': 'm4', 'sim/links.js': 'm4', 'sim/regent-below.js': 'm4', 'data/units-echofolk.js': 'm4', 'data/artifacts-m4.js': 'm4', 'data/below.js': 'm4', 'sim/siege.js': 'm5', 'data/siege.js': 'm5', 'data/artifacts-m5.js': 'm5' };       // files whose texts a player meets from this mission on
-const LATIN_RU = /^(Starglass|Esc|E|H, C)$/;
+const WAITS = { 'sim/wayside.js': 'm2', 'sim/thaw.js': 'm2', 'sim/siege.js': 'm5', 'data/siege.js': 'm5', 'data/artifacts-m5.js': 'm5' };       // files whose texts a player meets from this mission on
+const LATIN_RU = /^(Starglass|Esc|E|H, C|L)$/;
 
 // the first argument of every tr( and trIn( in a file: its string literals, but not those something is compared with
 function literals(src) {
@@ -50,9 +50,9 @@ const DATA = `(() => {
   each(BUILDINGS, (b) => put(b.name, b.text)); each(BLESSINGS, (b) => put(b.name, b.text));
   each(HERO_ABILITIES, (a) => put(a.name, a.text)); each(CLASSES, (c) => put(c.name)); each(HEROES, (h) => put(h.name, h.says)); each(CAPTAINS, (c) => put(c.name)); each(SKILLS, (s) => put(s.name, s.text));
   each(RANKS, (r) => put(r.name)); each(ARTIFACTS, (a) => put(a.name, a.text)); each(HeroText.BONUS, (s) => put(s)); each(HeroText.SLOT, (s) => put(s));
-  { const kinds = new Set(RELEASED.flatMap((id) => MISSIONS[id].things.map((t) => OBJECT_ALIAS[t.t] || t.t))); each(OBJECT_RULES, (o, k) => kinds.has(k) && put(o.name)); } each(PHASES, (p) => put(p.name, p.text)); each(REGENT_LINES, (s) => put(s)); each(UiThing.ODDS, (s) => put(s));
+  { const kinds = new Set(RELEASED.flatMap((id) => MISSIONS[id].things.map((t) => OBJECT_ALIAS[t.t] || t.t))); each(OBJECT_RULES, (o, k) => kinds.has(k) && put(o.name)); } each(PHASES, (p) => put(p.name, p.text)); each(REGENT_LINES, (s) => put(s)); each(TERRAIN_BELOW, (s) => put(s)); each(UiThing.ODDS, (s) => put(s));
   each(TREATY.steps, (s) => put(s.name, s.gives, s.loses));
-  for (const id of RELEASED) { const M = MISSIONS[id]; if (M) { put(M.name, M.brief); for (const t of M.things) put(t.name, t.text); for (const q of Object.values(M.quests || {})) put(q.who, q.title, ...Object.values(q.text)); for (const s of M.script || []) put(s.say, s.text); } }
+  for (const id of RELEASED) { const M = MISSIONS[id]; if (M) { put(M.name, M.brief); for (const k of M.links || []) put(k.name, k.at.name, k.gives, k.hint, k.ask, k.deed, k.done, k.after); for (const t of M.things) put(t.name, t.text); for (const q of Object.values(M.quests || {})) put(q.who, q.title, ...Object.values(q.text)); for (const s of M.script || []) put(s.say, s.text); } }
   return L;
 })()`;
 
@@ -84,7 +84,7 @@ module.exports = { name: 'lang', run() {
       // the answers a place offers: { id, name: '…' } and put(id, '…')
       if (/treaty|quests|wayside|visits/.test(f)) for (const m of src.matchAll(new RegExp('(?:\\bname: |\\bput\\(\'\\w+\', )' + str, 'g'))) add(un(m[1]), at);
       // and every sentence chosen by a condition there
-      if (/treaty|quests|wayside|visits|thaw/.test(f)) for (const m of src.matchAll(new RegExp('[?:] ' + str, 'g'))) if (/^[A-Z+].*[a-z] /.test(m[1])) add(un(m[1]), at);
+      if (/treaty|quests|wayside|visits|thaw|gates|links/.test(f)) for (const m of src.matchAll(new RegExp('[?:] ' + str, 'g'))) if (/^[A-Z+].*[a-z] /.test(m[1])) add(un(m[1]), at);
       // a siege says much through variables: everything there that reads like a sentence
       if (f === 'siege.js') for (const m of src.replace(/(^|\s)\/\/.*$/gm, '').matchAll(new RegExp(str, 'g'))) if (/^[A-Z{].* /.test(m[1])) add(un(m[1]), at);
       if (f === 'battle.js') for (const m of src.matchAll(new RegExp("\\badd\\(" + str, 'g'))) add(un(m[1]), at);
@@ -101,7 +101,7 @@ module.exports = { name: 'lang', run() {
   for (const f of files('data')) {
     if (/\/(lang-\w+|icons|terrain|objects)\.js$/.test(f)) continue;      // the kinds of ground, the pictures of things and the schools of spells are never named on a screen
     const src = fs.readFileSync(path.join(root, f), 'utf8').replace(/^\s*\/\/.*$/gm, ''), mission = /maps\/(\w+)\.js$/.exec(f), now = html.includes('"' + f) && (!mission || released.has(mission[1]));
-    for (const m of src.matchAll(/\b(?:name|text|say|says|brief|ask|title):\s*('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")/g)) { const s = vm.runInNewContext(m[1]); if (/^[a-z]\w*$/.test(s) || silent.has(s) || later.has(s)) continue; if (now) add(s, f); else if (!need.has(s)) later.set(s, f); }
+    for (const m of src.matchAll(/\b(?:name|text|say|says|brief|ask|title|hint|deed|done|after|gives):\s*('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")/g)) { const s = vm.runInNewContext(m[1]); if (/^[a-z]\w*$/.test(s) || silent.has(s) || later.has(s)) continue; if (now) add(s, f); else if (!need.has(s)) later.set(s, f); }
   }
 
   const T = ctx.run('({ ru: TEXT_RU, sv: TEXT_SV })'), bad = [], params = (s) => [...new Set(s.match(/\{\w+\}/g) || [])].sort().join(' ');

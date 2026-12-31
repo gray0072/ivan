@@ -4,35 +4,69 @@
 // with the player's fog; the first two weeks go to the land, then to his castles), every act goes through the mouse or a finger. It leads the first fight by hand (three turns, then
 // Auto), the others by the quick result. A steps file, about 5 minutes:
 //   node starglass/tools/t.js --experimental-websocket tools/cdp.js starglass/tools/ui-play.js <out-dir> --port 9344 --limit 590
-// MISSION=m2|m3 (m1 when it is not given) begins on the campaign screen, as if the missions before were won; TIME=900 seconds of play
+// MISSION=m2|m3|m4 (m1 when it is not given) begins on the campaign screen, as if the missions before were won; TIME=900 seconds of play
 // at most (565; give --limit a little more). After the win it goes on to the next mission and looks at what Ilva has brought along.
 // PLAY=phone plays at 873 × 393 with taps · LEVEL=easy|medium|hard (medium) · FIGHT=quick never leads by hand
 // PLAYLANG=ru plays in Russian (the pictures of a release: map, castle, hero, plans, forecast, battle)
+// STEPS=10 photographs every window and every step of the first ten days and stops there: what a child sees who has read nothing
 // TRACE=1 prints every fight and hiring · The last line: "PLAY OK: won on day n …" or "PLAY FAIL: …".
 
-const BRAIN = `window.Brain = { skip: new Set(), day: 0, was: -9, tried: {},
+const BRAIN = `window.Brain = { skip: new Set(), day: 0, was: -9, stood: 0, saw: {}, tried: {},
   // a player cannot tap land he has not seen: then the known place nearest to the castle, from there he sees further
   known(t, h, c, reach) {
-    if (!t || Fog.seen('you', t.x, t.y, h.l)) return t;
+    if (!t || Fog.seen('you', t.x, t.y, c.l)) return t && { ...t, l: c.l };
     let best = null;
     for (let y = 0; y < World.h; y++) for (let x = 0; x < World.w; x++) {
       const d = Math.hypot(x - c.x, y - c.y);
-      if ((best && d >= best.d) || (x === h.x && y === h.y) || !Fog.seen('you', x, y, h.l) || reach(x, y) === Infinity || this.skip.has('to' + x + ':' + y)) continue;
-      best = { x, y, d };
+      if ((best && d >= best.d) || (x === h.x && y === h.y && c.l === h.l) || !Fog.seen('you', x, y, c.l) || reach(x, y, c.l) === Infinity || this.skip.has('to' + x + ':' + y)) continue;
+      best = { x, y, l: c.l, d };
     }
     return best;
+  },
+  // the rim of the known land on both layers; with a castle c: where new land is found on the way to it, not where it is nearest
+  rim(h, reach, c) {
+    let best = null;
+    for (let l = 0; l < World.depth; l++) for (let y = 1; y < World.h - 1; y++) for (let x = 1; x < World.w - 1; x++) {
+      const oil = reach(x, y, l), v = oil + (c ? 1.6 * Math.hypot(x - c.x, y - c.y) : 0);
+      if (oil === Infinity || oil < 3 || v >= (best ? best.v : Infinity) || !Fog.seen('you', x, y, l) || !World.passable(x, y, l, h) || World.guardNear(x, y, l) || this.skip.has(this.edge(x, y, l)) || this.tried[this.edge(x, y, l)] > 1) continue;
+      if ([[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => Fog.seen('you', x + a, y + b, l))) continue;
+      best = { x, y, l, oil, v };
+    }
+    return best;
+  },
+  // the strength to go for a castle: from afar nobody knows its watch, so she goes to look; what she saw counts for ten days
+  need(h, c) {
+    const g = Fights.guess(h, c), m = this.saw[c.id];
+    if (Fog.inSight('you', c.x, c.y, c.l)) { this.saw[c.id] = { day: G.day, g }; return 1.3 * g; }
+    return m && G.day - m.day < 10 ? 1.4 * m.g : Math.min(1.5 * g, 2600);
+  },
+  // the known plan of a captain who comes for this castle and is stronger than its watch
+  threat(c) { return Regent.plans().find((p) => p.target.castle === c.id && World.hero(p.hero) && Heroes.power(World.hero(p.hero)) > 0.8 * Army.power(c.garrison)); },
+  edge: (x, y, l) => 'e' + (l ? 'b' : '') + x + ':' + y,
+  // mission 4: a link that opens a castle, a ring nobody has gone through, a page
+  ice(h, o) {
+    if (o.t === 'link') { const k = Links.def(o.link), { oil = 0, ...res } = k.cost || {}, c = World.castle({ door: 'sealwax', bell: 'sealwax', dam: 'countersign' }[k.id]); return Links.done(k.id) || !Links.list().some((q) => q.id === k.id) || Economy.short('you', res) || oil > h.oilMax || (c && c.side === 'you') ? 0 : c ? 6000 : 1500; }
+    if (o.t === 'portal') { const p = Gates.other(o); return !Gates.awake(o) ? 0 : Fights.guarded(h, o) ? 2500 : p && Gates.open(o, h).ok && !Fog.seen('you', p.x, p.y, p.l) ? 2600 : 0; }
+    return o.t === 'page' && !(o.by || []).includes('you') ? 1000 : 0;
   },
   next() {
     if (this.day !== G.day) { this.day = G.day; this.skip.clear(); if (G.day % 7 === 1) this.tried = {}; }
     const heroes = Play.mine().slice().sort((a, b) => Heroes.power(b) - Heroes.power(a)), h = heroes[0];
     if (!h) return null;
     if (h.id !== Play.sel) return { choose: h.id };
+    // she stands in the gate while he is near, four evenings at most
+    const post = G.castles.find((c) => c.side === 'you' && c.guest === h.id), foe = post && this.threat(post);
+    if (!foe) this.stood = 0; else if (foe.due - G.day <= 2 && this.stood < 4) { this.stood++; return null; }
     const reach = Path.flood(h), power = Heroes.power(h), list = [];
-    const near = (o) => { let v = reach(o.x, o.y); for (let d = 0; d < 9; d++) v = Math.min(v, reach(o.x + d % 3 - 1, o.y + Math.floor(d / 3) - 1)); return v; };
-    const put = (o, value, id) => { const oil = near(o); if (oil < Infinity && !this.skip.has(id) && (G.castles.some((c) => c.id === id) || !(this.tried[id] > 4))) list.push({ x: o.x, y: o.y, id, score: value / (1.5 + oil / h.oilMax) }); };
+    const near = (o) => { const l = o.l || 0; let v = reach(o.x, o.y, l); for (let d = 0; d < 9; d++) v = Math.min(v, reach(o.x + d % 3 - 1, o.y + Math.floor(d / 3) - 1, l)); return v; };
+    const put = (o, value, id) => { const oil = near(o); if (oil < Infinity && !this.skip.has(id) && (G.castles.some((c) => c.id === id) || !(this.tried[id] > 4))) list.push({ x: o.x, y: o.y, l: o.l || 0, id, score: value / (1.5 + oil / h.oilMax) }); };
     for (const c of G.castles) {
-      if (c.side === 'regent') { if (power > 1.5 * Fights.guess(h, c)) { const t = near(c) === Infinity ? this.known(Regent.toward(h, c, reach), h, c, reach) : null; if (t) put(t, G.day < 15 ? 600 : 5000, 'to' + t.x + ':' + t.y); else put(c, 14000, c.id); } }
-      else if (c.guest === h.id) this.was = G.day; else if (!c.guest) { const wait = Army.power(c.garrison) + Castles.hirelings(c).reduce((s, r) => s + Army.unitPower(r.unit) * Castles.most(c, r.unit), 0); put(c, wait > power * 0.35 && G.day - this.was > 5 ? 4000 : 0.1, c.id); }
+      if (c.side === 'regent') { const seen = Fog.seen('you', c.x, c.y, c.l), far = near(c) === Infinity; if (far && !seen) { const t = this.rim(h, reach, c); if (t) put(t, G.day < 15 ? 600 : 3000, this.edge(t.x, t.y, t.l)); } else if (power > this.need(h, c)) { const t = far && World.depth < 2 ? this.known(Regent.toward(h, c, reach), h, c, reach) : null; if (t) put(t, G.day < 15 ? 600 : 5000, 'to' + t.x + ':' + t.y); else put(c, Play.home().length ? 14000 : 90000, c.id); } }
+      else if (c.guest === h.id) this.was = G.day; else if (!c.guest) {
+        // troops that wait at home are worth the way, the more the better; a castle he marches on needs her there in time
+        const wait = Army.power(c.garrison) + Castles.hirelings(c).reduce((s, r) => s + Army.unitPower(r.unit) * Castles.most(c, r.unit), 0), part = wait / power, p = this.threat(c);
+        put(c, p && p.due - G.day <= Math.ceil(near(c) / h.oilMax) + 2 ? 40000 : part > 0.35 && G.day - this.was > 5 ? 4000 + 16000 * Math.min(1, part) : 0.1, c.id);
+      }
     }
     for (const f of G.heroes) if (f.side === 'regent' && Fog.inSight('you', f.x, f.y, f.l) && power > 1.4 * Heroes.power(f)) put(f, 6000, f.id);
     // the wood of mission 3: a notice comes down first, groves are greeted, persons are heard and get what they asked for
@@ -47,13 +81,14 @@ const BRAIN = `window.Brain = { skip: new Set(), day: 0, was: -9, tried: {},
       const o = G.objects[id], special = wood(o);
       if (special) { if (Fog.knows('you', o) && !(Fights.guarded(h, o) && power < 1.6 * Fights.guess(h, o))) put(o, special, id); continue; }
       if (['grove', 'person', 'council', 'rootway', 'find', 'captive'].includes(o.t) || Treaty.on() && Treaty.refuse(o)) continue;
+      if (['link', 'portal', 'page', 'twin', 'shaft'].includes(o.t)) { const v = Fog.knows('you', o) ? this.ice(h, o) : 0; if (v && !(Fights.guarded(h, o) && power < 1.6 * Fights.guess(h, o))) put(o, v, id); continue; }
       const worth = o.t === 'keeper' ? 4000 : o.t === 'guards' ? 1100 : World.rule(o).worth;
       if (!worth || o.owner === 'you' || !Fog.knows('you', o) || (o.t === 'dwelling' && !o.pool) || (o.by && o.by.includes && (o.by.includes(h.id) || o.by.includes('you')))) continue;
       if (Fights.guarded(h, o) && power < 1.6 * Fights.guess(h, o)) continue;
       if (o.t === 'shrine' && h.spells.includes(o.spell)) continue;
       put(o, worth, id);
     }
-    const e = Regent.edge(h, reach); if (e) put(e, 500, 'e' + e.x + ':' + e.y);
+    const e = this.rim(h, reach); if (e) put(e, 500, this.edge(e.x, e.y, e.l));
     const best = list.sort((a, b) => b.score - a.score)[0] || null;
     if (best) this.tried[best.id] = (this.tried[best.id] || 0) + 1;
     return best;
@@ -86,17 +121,19 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
     return true;
   };
   // the words of persons, posts and groves: each kind is photographed once
-  const said = async (n) => { const k = await ev(`(UI.args && UI.args.kind) || ''`); if (['post', 'lodge', 'village', 'toll', 'grove', 'person', 'council', 'rootway', 'captive', 'find'].includes(k)) { count[k] = (count[k] || 0) + 1; await pic(n + '-' + k); } };
+  const said = async (n) => { const k = await ev(`(UI.args && UI.args.kind) || ''`); if (['post', 'lodge', 'village', 'toll', 'grove', 'person', 'council', 'rootway', 'captive', 'find', 'portal', 'link', 'page', 'twin'].includes(k)) { count[k] = (count[k] || 0) + 1; await pic(n + '-' + k); } };
+  const steps = +process.env.STEPS || 0; let step = 0;
+  const walked = async () => { if (steps) { await sleep(250); await shot(tag + 'step' + String(++step).padStart(3, '0')); } };
   const skip = (id) => ev(`Brain.skip.add(${JSON.stringify(id)}); 1`);
 
   // answers whatever window is open; true = there was one
   async function answer() {
     const n = await ev('UI.name');
     if (!n) return false;
-    count[n] = (count[n] || 0) + 1;
+    count[n] = (count[n] || 0) + 1; await walked();
     if (n === 'visit' || n === 'found') await said(n);
     if (n === 'castle') {
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 12; i++) {
         if (!await ev(`(() => { const b = document.querySelector('.best .main'); return !!b && b.dataset.do !== 'close'; })()`) || !await press('.best .main')) break;
         if (await ev(`UI.args.tab === 'lens'`)) await press('.list .main');
       }
@@ -132,15 +169,18 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
   }
   // brings a place into the middle with the small map, then taps it: the way; then again or Go: the walk
   async function walk(t) {
+    // the place lies on the other side of the ice: the button over the small map turns the map over
+    if (await ev(`Layers.two && MapView.l !== ${t.l || 0}`)) { if (!await press('.flip')) return 'no button turns the map over to ' + t.x + ',' + t.y; count.flip = (count.flip || 0) + 1; for (let i = 0; i < 60 && await ev('Layers.busy'); i++) await sleep(60); await sleep(150); }
     const on = () => ev(`(() => { const [x, y] = MapView.toScreen(${t.x}, ${t.y}), e = document.elementFromPoint(x, y); return { x: Math.round(x), y: Math.round(y), ok: !!e && e.id === 'map', by: e && e.id !== 'map' ? ((e.closest('#hud > *, .win, #toasts, body > *') || e).className || e.tagName) + ' / ' + e.className : UI.name || '' }; })()`);
     let p = await on();
-    if (!p.ok || p.x < 60 || p.x > W - 60 || p.y < 60 || p.y > H - 60) {
-      const m = await ev(`(() => { const r = document.querySelector('.lens').getBoundingClientRect(), k = Math.min(r.width / World.w, r.height / World.h); return { x: r.left + (r.width - World.w * k) / 2 + (${t.x} + 0.5) * k, y: r.top + (r.height - World.h * k) / 2 + (${t.y} + 0.5) * k }; })()`);
-      await hit(m.x, m.y); await sleep(120); p = await on();
+    // twice, because the lens itself steps up in the corner of the land
+    for (let i = 0; i < 3 && (!p.ok || p.x < 60 || p.x > W - 60 || p.y < 60 || p.y > H - 60); i++) {
+      const m = await ev(`(() => { const r = document.querySelector('.lens').getBoundingClientRect(), k = Math.min(r.width / World.w, r.height / World.h); const in_ = (v, a) => Math.min(a * 0.92, Math.max(a * 0.08, v)); return { x: r.left + in_((r.width - World.w * k) / 2 + (${t.x} + 0.5) * k, r.width), y: r.top + in_((r.height - World.h * k) / 2 + (${t.y} + 0.5) * k, r.height) }; })()`);      // its corners are round
+      await hit(m.x, m.y); await sleep(260); p = await on();
     }
     if (!p.ok) return 'under a panel: ' + t.x + ',' + t.y + ' at ' + p.x + ':' + p.y + ' (' + p.by + ')';
     // the way of yesterday is still set: then the first tap already goes
-    const set = await ev(`!!Play.way && Play.way.x === ${t.x} && Play.way.y === ${t.y}`), where = 'Play.hero() ? JSON.stringify([Play.hero().x, Play.hero().y, Play.hero().oil]) : ""', from = await ev(where);
+    const set = await ev(`!!Play.way && Play.way.x === ${t.x} && Play.way.y === ${t.y} && (Play.way.l || 0) === ${t.l || 0}`), where = 'Play.hero() ? JSON.stringify([Play.hero().x, Play.hero().y, Play.hero().l, Play.hero().oil]) : ""', from = await ev(where);
     await hit(p.x, p.y);
     const w = set ? t.x + ':' + t.y : await ev('Play.way ? Play.way.x + ":" + Play.way.y : null');
     if (w !== t.x + ':' + t.y) return 'the tap on ' + t.x + ',' + t.y + ' made the way ' + w + ' (' + await ev(`(() => { const q = MapView.hitAt(${p.x}, ${p.y}), s = MapView.toScreen(${t.x}, ${t.y}); return 'hit ' + q.kind + ' ' + q.id + ' ' + q.x + ',' + q.y + ', the place is ' + Math.round(Math.hypot(s[0] - ${p.x}, s[1] - ${p.y})) + ' px off; ' + (document.querySelector('.toast:last-child') || {}).textContent; })()`) + ')';
@@ -161,8 +201,9 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
   while (Date.now() - t0 < LONG && !trouble) {
     if (await ev('UI.name') === 'over') break;
     if (await answer()) { if (++stuck > 60) trouble = 'stuck in the window ' + await ev('UI.name'); continue; }
-    if (await ev('!!Play.busy || !!G.over')) { await sleep(120); continue; }
+    if (await ev('!!Play.busy || !!G.over || Layers.busy')) { await sleep(120); continue; }
     const d = await ev('G.day');
+    if (steps && d > steps) { log('STEPS: ' + step + ' pictures of ' + steps + ' days'); return; }
     if (d !== day) {
       day = d; stuck = 0;
       if (d % 7 === 1 || d < 3) log('day ' + d + ': ' + await ev(`(() => { const h = Play.mine()[0]; return (h ? 'level ' + h.level + ', power ' + Math.round(Heroes.power(h)) : 'no hero') + ', gold ' + Economy.stock('you').gold + ', workings ' + Object.values(G.objects).filter((o) => o.t === 'mine' && o.owner === 'you').length; })()`));
@@ -178,9 +219,12 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
       for (const id of await ev(`Play.home().map((c) => c.id)`)) if (!await ev('UI.busy || !!Play.busy')) { await press('.dock .keep[data-id="' + id + '"]'); await answer(); }
       continue;
     }
+    // under the ice for the first time, and the links he knows of
+    if (mission === 'm4' && !once.has('below') && await ev('MapView.l === 1 && !!Play.hero() && Play.hero().l === 1 && !UI.busy')) { await ev('UI.hush(); { const h = Play.hero(); MapView.centre(h.x, h.y); } 1'); for (let i = 0; i < 80 && !await ev('Ground.ready'); i++) await sleep(150); await pic('below'); }
+    if (mission === 'm4' && !once.has('links') && await ev('UiLinks.open().length > 1 && !UI.busy') && await press('.dock .links')) { await sleep(400); await pic('links'); await press('.win [data-safe]'); }
     const t = await ev('Brain.next()');
     if (t && t.choose) { await press('.dock .face[data-id="' + t.choose + '"]'); if (++stuck > 60) trouble = 'a hero cannot be chosen'; continue; }
-    if (t && t.x !== undefined && await ev('Play.hero().oil >= 3')) { const e = await walk(t); if (e) { count.miss = (count.miss || 0) + 1; await skip(t.id); if (count.miss < 8) log('  ' + e); } continue; }
+    if (t && t.x !== undefined && await ev('Play.hero().oil >= 3')) { const e = await walk(t); if (e) { count.miss = (count.miss || 0) + 1; await skip(t.id); if (count.miss < 8) log('  ' + e); } await walked(); continue; }
     if (!await press('.dusk')) { await sleep(200); if (++stuck > 60) trouble = 'End day cannot be pressed'; }
   }
   await sleep(500); await shot(tag + 'end');

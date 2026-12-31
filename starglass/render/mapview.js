@@ -8,7 +8,7 @@
 //     seen: Uint8Array w × h, 0 unseen · 1 seen · 2 in sight; null: no fog
 //   centre(x, y, smooth) in tiles · setZoom(z, sx, sy) · trail(steps | null): Path's steps [{ x, y, day, l? }], from the hero's tile on (l: only the part
 //   on the layer shown is drawn, and a walk takes the view through a ring) ·
-//   ring({ x, y } | null) · walk(heroId, steps, done) · minimap(ctx, w, h) · fromMinimap(px, py, w, h) → tile · start() / stop()
+//   ring({ x, y, l? } | null) · walk(heroId, steps, done) · minimap(ctx, w, h) · fromMinimap(px, py, w, h) → tile · start() / stop()
 const MapView = (() => {
   let cv = null, ctx = null, build = null, l = 0, things = [], heroes = [], seen = null, on = {}, raf = 0, W = 0, H = 0, dpr = 1;
   const cam = { x: 0, y: 0, z: 1, vx: 0, vy: 0, to: null }, ptr = new Map(), keys = new Set();
@@ -95,7 +95,7 @@ const MapView = (() => {
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#20244a'; if (v.x0 < 0 || v.y0 < 0 || v.x1 > build.w * TILE || v.y1 > build.h * TILE) ctx.fillRect(0, 0, cv.width, cv.height);
     const holes = Ground.draw(ctx, v);
     ctx.setTransform(v.k, 0, 0, v.k, -v.x0 * v.k, -v.y0 * v.k);
-    drawTrail(now); if (ringAt) drawRing(ringAt, now, true); if (hover && !press) drawRing(hover, now, false);
+    drawTrail(now); if (ringAt && (ringAt.l === undefined || ringAt.l === l)) drawRing(ringAt, now, true); if (hover && !press) drawRing(hover, now, false);
     Things.draw(ctx, shown(), v, now, l);
     Layers.draw(ctx, l, v, now, seen, build);
     ctx.setTransform(1, 0, 0, 1, 0, 0); FogView.draw(ctx, v, now);

@@ -10,6 +10,8 @@
 // wood = what the careful player makes of the treaty of mission 3: 'keep' (the default: greets, takes notices down, plants, leaves
 // a watch when it pays, uses root ways, bands, homes and tasks), 'ignore' (walks past all of it; hires where a home is open),
 // 'cut' (every grove he can reach falls for its timber; no root ways, no bands, no tasks).
+// Below the ice (mission 4) both go: every place has its layer, an open ring nobody has gone through is new ground, a known link is a deed
+// worth the way when it opens a castle (the part "below the ice").
 
 const CODE = `const Bot = (() => {
   const STYLE = {
@@ -21,7 +23,7 @@ const CODE = `const Bot = (() => {
   const DREAD = { days: 8, edge: 1.05, tiles: 14 };
   const GUARD = 150;               // power the careful player leaves in a castle in war: a lone captain does not walk in
   // what a player typically brings along: seen in a real playthrough on Easy
-  const SATCHEL = { m2: { level: 3, spells: [], piece: 'thimble' }, m3: { level: 5, spells: ['kindle', 'mend', 'icicle'], piece: 'sailcloak' } };
+  const SATCHEL = { m2: { level: 3, spells: [], piece: 'thimble' }, m3: { level: 5, spells: ['kindle', 'mend', 'icicle'], piece: 'sailcloak' }, m4: { level: 7, spells: ['kindle', 'mend', 'icicle', 'windUp', 'glacierShield'], piece: 'thimble' } };
   const WOOD = 0.5;   // × the worth of the wood's things: at 1 he walked after groves and tasks while the Regent took his castles, and won Hard 53 % instead of 73 %
   let S, errors, goal, gates, wood, ends, endsAt, dread, called;
   const you = () => G.heroes.filter((h) => h.side === 'you');
@@ -37,25 +39,25 @@ const CODE = `const Bot = (() => {
   const siegeEdge = () => S.siege * (S.second && G.day > 60 ? 0.85 : 1);
   const war = () => G.day >= DIFFICULTY[G.difficulty].firstAttackDay - 2;
   // the captain who may stand at the gate within three days: one in sight near it, or one whose plan is known
-  const siege = (c) => foes().filter((f) => !f.passes && Math.abs(f.x - c.x) < 16 && Math.abs(f.y - c.y) < 16).concat(Regent.plans().filter((p) => p.kind === 'besiege' && p.target.castle === c.id && p.due - G.day <= 3).map((p) => World.hero(p.hero)).filter(Boolean))
+  const siege = (c) => foes().filter((f) => !f.passes && f.l === c.l && Math.abs(f.x - c.x) < 16 && Math.abs(f.y - c.y) < 16).concat(Regent.plans().filter((p) => p.kind === 'besiege' && p.target.castle === c.id && p.due - G.day <= 3).map((p) => World.hero(p.hero)).filter(Boolean))
     .sort((a, b) => Heroes.power(b) - Heroes.power(a))[0];
   // is his castle in danger: a stronger captain in sight near it, or a plan against it that is known. The announced raid is
   // no siege: raid() leaves troops for it, the main hero does not turn round
-  const threat = (c) => foes().some((f) => !f.passes && Math.abs(f.x - c.x) < 16 && Math.abs(f.y - c.y) < 16 && Heroes.power(f) > Army.power(c.garrison)) || Regent.plans().some((p) => p.kind === 'besiege' && p.target.castle === c.id);
+  const threat = (c) => foes().some((f) => !f.passes && f.l === c.l && Math.abs(f.x - c.x) < 16 && Math.abs(f.y - c.y) < 16 && Heroes.power(f) > Army.power(c.garrison)) || Regent.plans().some((p) => p.kind === 'besiege' && p.target.castle === c.id);
   // the careful player leaves troops for a captain who comes for a fee (sim/orders.js)
   const raid = (c) => S.second && Regent.plans().some((p) => p.kind === 'raid' && p.target.castle === c.id);
   const next = (c) => S.build.find((b) => !c.built[b] && (BUILDINGS[b].need || []).every((n) => c.built[n]));
   // what a task he has taken still wants of a thing
-  const promised = (r) => Object.entries(MISSIONS[G.mission].quests ? Quests.all() : {}).reduce((n, [id, Q]) => n + (Q.aim.k === 'bring' && (G.quests[id] || {}).s === 'taken' ? Q.aim.res[r] || 0 : 0), 0);
+  const promised = (r) => Object.entries(MISSIONS[G.mission].quests ? Quests.all() : {}).reduce((n, [id, Q]) => n + (Q.aim.k === 'bring' && (G.quests[id] || {}).s === 'taken' ? Q.aim.res[r] || 0 : 0), 0) + (S.second ? deeds().reduce((n, k) => n + ((k.cost || {})[r] || 0), 0) : 0);
   // the careful player at the market: sells what no planned building needs, buys the thing the next building lacks
   function market(c) {
     if (!S.second || !Economy.markets('you')) return;
     const need = {}, st = Economy.stock('you');
     for (const b of S.build) if (!c.built[b]) for (const r in BUILDINGS[b].cost) need[r] = (need[r] || 0) + BUILDINGS[b].cost[r];
     for (const r of ['timber', 'stone', 'glass', 'copper', 'stardust', 'frostsalt']) { const spare = st[r] - Math.min(need[r] || 0, 14) - 2 - promised(r); if (spare > 0) Economy.trade('you', r, 'gold', spare); }
-    const b = next(c), short = b && Economy.short('you', BUILDINGS[b].cost);
+    const b = next(c), short = b && Economy.short('you', BUILDINGS[b].cost), rate = MARKET_RATE[Math.min(Economy.markets('you'), MARKET_RATE.length - 1)];
+    for (const k of deeds()) { const { oil, ...res } = k.cost || {}, lack = Economy.short('you', res); if (lack && !lack.gold) for (const r in lack) { const n = Math.ceil(lack[r] * RES[r].worth / rate) + 1; if (n < st.gold * 0.5) Economy.trade('you', 'gold', r, n); } }
     if (!short || short.gold) return;
-    const rate = MARKET_RATE[Math.min(Economy.markets('you'), MARKET_RATE.length - 1)];
     let price = BUILDINGS[b].cost.gold;
     for (const r in short) price += Math.ceil(short[r] * RES[r].worth / rate) + 1;
     if (price <= st.gold) for (const r in short) Economy.trade('you', 'gold', r, Math.ceil(short[r] * RES[r].worth / rate) + 1);
@@ -140,9 +142,9 @@ const CODE = `const Bot = (() => {
     let best = null;
     const R = Heroes.sight(h);
     for (let y = c.y - R; y <= c.y + R; y++) for (let x = c.x - R; x <= c.x + R; x++) {
-      if (!World.inside(x, y, h.l) || Math.hypot(x - c.x, y - c.y) > R - 0.5) continue;
-      const oil = reach(x, y);
-      if (oil < (best ? best.oil : Infinity) && World.passable(x, y, h.l, h) && !World.guardNear(x, y, h.l)) best = { x, y, oil };
+      if (!World.inside(x, y, c.l) || Math.hypot(x - c.x, y - c.y) > R - 0.5) continue;
+      const oil = reach(x, y, c.l);
+      if (oil < (best ? best.oil : Infinity) && World.passable(x, y, c.l, h) && !World.guardNear(x, y, c.l)) best = { x, y, l: c.l, oil };
     }
     // whom he saw there last he would beat now: the look is the first step of the march
     return best && { ...best, worth: old && power >= siegeEdge() * old.power * walls ? 12000 : 5000 };
@@ -150,6 +152,7 @@ const CODE = `const Bot = (() => {
   // what a thing is worth to a player: a gold working most, the first of its kind more than the second
   function worth(h, o) {
     if (o.t === 'keeper') return 4000;
+    if (World.depth > 1) { const v = below(h, o); if (v !== null) return v; }
     if (S.second && Treaty.on()) { const v = woods(h, o); if (v !== null) return (exposed(h, o) ? v * 0.1 : called ? v * 0.3 : v) * WOOD; }
     if (o.t === 'guards') return 1500;
     if (o.t === 'mine') return o.res === 'gold' ? 4000 : Object.values(G.objects).some((q) => q.t === 'mine' && q.res === o.res && q.owner === 'you') ? 1200 : S.second && (o.res === 'timber' || o.res === 'stone') ? 3200 : 2000;
@@ -160,6 +163,21 @@ const CODE = `const Bot = (() => {
     if (o.t === 'dwelling') return S.second && o.pool >= UNITS[o.unit].growth && Army.room(h.army, o.unit) && gold() > UNITS[o.unit].cost.gold * o.pool * 1.5 ? 900 : 0;
     if (o.t === 'tower' && o.keeper) return 3000;
     return World.rule(o).worth;
+  }
+  // ── below the ice (mission 4) ──
+  // the links he knows of that are worth their price: what opens a castle he has not got, and the shut store
+  function deeds() { return World.depth > 1 && G.links ? Links.list().filter((k) => !k.done).map((k) => Links.def(k.id)) : []; }
+  const opens = { door: 'sealwax', bell: 'sealwax', dam: 'countersign' };
+  // null = nothing of the ice
+  function below(h, o) {
+    if (o.t === 'link') {
+      const k = Links.def(o.link), { oil = 0, ...res } = (k && k.cost) || {}, c = k && opens[k.id] && World.castle(opens[k.id]);
+      if (!k || Links.done(k.id) || !Links.list().some((q) => q.id === k.id) || Economy.short('you', res) || oil > h.oilMax) return 0;
+      return c ? (c.side === 'you' ? 0 : 6000) : (k.wake || []).length ? 1200 : 2000;
+    }
+    if (o.t === 'portal') { if (Fights.guarded(h, o)) return Gates.awake(o) ? 2500 : 0; const p = Gates.other(o); return p && Gates.open(o, h).ok && !Fog.seen('you', p.x, p.y, p.l) ? 2600 : 0; }
+    if (o.t === 'page') return S.second ? 1000 : 0;
+    return null;
   }
   // ── the wood of mission 3 ──
   // what its things are worth to the careful player; null = the wood has no word on it
@@ -217,10 +235,10 @@ const CODE = `const Bot = (() => {
     let best = null;
     for (const cap of [Infinity, 5, 3, S.edge]) {
       h.passes = all.filter((g) => Fights.guess(h, g) * cap <= power).map((g) => g.id);
-      const way = Path.find(h, c.x, c.y), met = [];
+      const way = Path.find(h, c.x, c.y, c.l), met = [];
       h.passes = had;
       if (!way || way.stop) continue;
-      for (const s of way.steps) { const g = World.guardNear(s.x, s.y, h.l); if (g && g.t === 'guards' && !met.includes(g)) met.push(g); }
+      for (const s of way.steps) { const g = World.guardNear(s.x, s.y, s.l === undefined ? h.l : s.l); if (g && g.t === 'guards' && !met.includes(g)) met.push(g); }
       const price = way.days + met.reduce((v, g) => v + 5 * Math.pow(Fights.guess(h, g) / power, 1.5), 0);
       if (!best || price < best.price) best = { price, stop: met[0] || null };
     }
@@ -232,7 +250,7 @@ const CODE = `const Bot = (() => {
     // half as many troops as he leads wait at home: they come before the wood
     called = Treaty.on() && head && G.castles.some((c) => c.side === 'you' && !c.guest && waiting(c) > power * 0.5);
     const reach = Path.flood(h), list = [];
-    const beside = (from, o) => { let v = Infinity; for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) v = Math.min(v, from(o.x + x, o.y + y)); return v; };
+    const beside = (from, o) => { let v = Infinity; for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) v = Math.min(v, from(o.x + x, o.y + y, o.l || 0)); return v; };
     // the best root way to a thing: { way, oil }, or null when his own feet are as quick
     const down = roots(h, reach), under = (o, foot) => { let best = null; for (const w of down) { const oil = w.oil + beside(w.from, o); if (oil + 2 < (best ? best.oil : foot)) best = { way: w.o, oil }; } return best; };
     // they lead to the Regent's side: home and on the march he takes them always, for a pile or a working only when he is stronger than
@@ -240,14 +258,14 @@ const CODE = `const Bot = (() => {
     const bold = power >= dread.power * S.hero && dread.power > 0;
     const near = (o) => { const foot = beside(reach, o), w = down.length && (bold || o.garrison) && under(o, foot); return w ? w.oil : foot; };
     // a goal of yesterday is kept unless something much better has come up
-    const put = (o, value, id, oil = near(o)) => { if (value && oil < Infinity && !skip.has(id)) list.push({ x: o.x, y: o.y, id, score: value * (goal[h.id] === id ? 1.4 : 1) / (0.4 + oil / h.oilMax) }); };
-    const bad = foes().find((f) => Heroes.power(f) > power * S.fear && Math.abs(f.x - h.x) < 9 && Math.abs(f.y - h.y) < 9) || (S.second && sally(h));
+    const put = (o, value, id, oil = near(o)) => { if (value && oil < Infinity && !skip.has(id)) list.push({ x: o.x, y: o.y, l: o.l === undefined ? h.l : o.l, id, score: value * (goal[h.id] === id ? 1.4 : 1) / (0.4 + oil / h.oilMax) }); };
+    const bad = foes().find((f) => Heroes.power(f) > power * S.fear && f.l === h.l && Math.abs(f.x - h.x) < 9 && Math.abs(f.y - h.y) < 9) || (S.second && sally(h));
     let march = null;
     // the careful player keeps away from a castle of the Regent whose troops are stronger than his
     const dens = S.second ? G.castles.filter((c) => c.side === 'regent' && power < Fights.guess(h, c)) : [];
     // … and further away when he has seen those troops himself of late: in war a captain comes out with them and walks a day
     const fresh = (c) => { const k = (G.regent.castles.you || {})[c.id]; return war() && k && G.day - k.day <= LOOK.days && k.power > power * 0.9; };
-    const deep = (o) => dens.some((c) => Math.max(Math.abs(o.x - c.x), Math.abs(o.y - c.y)) <= (fresh(c) ? 14 : 9));
+    const deep = (o) => dens.some((c) => c.l === (o.l === undefined ? h.l : o.l) && Math.max(Math.abs(o.x - c.x), Math.abs(o.y - c.y)) <= (fresh(c) ? 14 : 9));
     for (const c of G.castles) {
       if (c.side === 'regent') {
         // a castle that was his is taken back at a smaller edge: without it there is no income
@@ -265,7 +283,7 @@ const CODE = `const Bot = (() => {
         }
         if (near(c) < Infinity) { put(c, 14000, c.id); continue; }
         // a guard in the only way: he comes first, when he can be beaten
-        const w = Path.find(h, c.x, c.y), g = w && w.stop && G.objects[w.stop];
+        const w = Path.find(h, c.x, c.y, c.l), g = w && w.stop && G.objects[w.stop];
         if (g && power >= S.edge * Fights.guess(h, g)) put(g, 9000, g.id);
       } else if (!c.guest) {
         const wait = waiting(c);
@@ -282,12 +300,13 @@ const CODE = `const Bot = (() => {
       }
       // new ground: the nearest edge; on the march the one nearest to the castle
       let best = null;
-      for (let y = 1; y < World.h - 1; y++) for (let x = 1; x < World.w - 1; x++) {
-        const oil = reach(x, y);
-        if (oil === Infinity || oil < 3 || !World.passable(x, y, h.l, h) || World.guardNear(x, y, h.l) || skip.has('edge' + x + ':' + y) || deep({ x, y })) continue;
-        if (Fog.seen('you', x + 1, y, h.l) && Fog.seen('you', x - 1, y, h.l) && Fog.seen('you', x, y + 1, h.l) && Fog.seen('you', x, y - 1, h.l)) continue;
+      const rim = (x, y, l) => 'edge' + (l ? 'b' : '') + x + ':' + y;
+      for (let l = 0; l < World.depth; l++) for (let y = 1; y < World.h - 1; y++) for (let x = 1; x < World.w - 1; x++) {
+        const oil = reach(x, y, l);
+        if (oil === Infinity || oil < 3 || !World.passable(x, y, l, h) || World.guardNear(x, y, l) || skip.has(rim(x, y, l)) || deep({ x, y, l })) continue;
+        if (Fog.seen('you', x + 1, y, l) && Fog.seen('you', x - 1, y, l) && Fog.seen('you', x, y + 1, l) && Fog.seen('you', x, y - 1, l)) continue;
         const far = oil / h.oilMax + (march ? Math.hypot(x - march.x, y - march.y) / 8 : 0);
-        if (!best || far < best.far) best = { x, y, far, oil };
+        if (!best || far < best.far) best = { x, y, l, far, oil };
       }
       // on the march a root way whose other end he has never seen is new ground too; without an aim he does not go down
       if (march) for (const w of down) if (!Fog.seen('you', w.end.x, w.end.y, w.end.l) && !skip.has(w.o.id)) {
@@ -296,7 +315,7 @@ const CODE = `const Bot = (() => {
       }
       // the last stretch to a castle he can take comes before chests and captains who run away
       const close = march && S.second && best && Math.hypot((best.way ? best.way.x : best.x) - march.x, (best.way ? best.way.y : best.y) - march.y) < 16;
-      if (best) { put(best, close ? 9000 : march ? 2500 : 500, best.way ? best.way.id : 'edge' + best.x + ':' + best.y, best.oil); if (best.way && list.length && list[list.length - 1].id === best.way.id) list[list.length - 1].way = best.way.id; }
+      if (best) { put(best, close ? 9000 : march ? 2500 : 500, best.way ? best.way.id : rim(best.x, best.y, best.l), best.oil); if (best.way && list.length && list[list.length - 1].id === best.way.id) list[list.length - 1].way = best.way.id; }
     }
     const t = list.sort((a, b) => b.score - a.score)[0], w = t && !t.way && down.length && (bold || World.castle(t.id)) && under(t, beside(reach, t));
     return w ? { ...t, x: w.way.x, y: w.way.y, way: w.way.id } : t;
@@ -329,7 +348,9 @@ const CODE = `const Bot = (() => {
       if (!t) return;
       goal[h.id] = t.id;
       if (t.way && h.x === t.x && h.y === t.y) { if (!Heroes.visit(h, G.objects[t.way], 'in').ok) return; continue; }
-      const way = Path.find(h, t.x, t.y);
+      // he stands at it already: the deed that was too dear yesterday, the ring that was cold
+      if (t.x === h.x && t.y === h.y && t.l === h.l && G.objects[t.id]) { answer(h, t.id, Heroes.visit(h, G.objects[t.id])); skip.add(t.id); continue; }
+      const way = Path.find(h, t.x, t.y, t.l);
       if (!way) { skip.add(t.id); continue; }
       // the way waits for the ice: something else is done meanwhile, if there is anything
       if (S.second && way.waits && !waited && way.steps[0].wait) { waited = t; skip.add(t.id); continue; }

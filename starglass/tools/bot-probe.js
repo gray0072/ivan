@@ -3,7 +3,7 @@
 // Starglass — what a whole game of the bot does not show by its result: which way the winner took to the Regent's castle, who
 // walked on the ice, who cast which spell. Loaded into the context of testworld.js; changes nothing in the game.
 //   const probe = require('./bot-probe')(ctx); probe.start(); play(…); row.probe = probe.end();
-// row.probe = { way: 'road'|'hills'|'ice'|'', ice: { you, regent } tiles walked on ice, raids: his attacks on a castle of the
+// row.probe = { way: 'road'|'hills'|'ice'|'' (mission 4: 'dam|ring|well + door|bell|ring|…', Countersign first), ice: { you, regent } tiles walked on ice, raids: his attacks on a castle of the
 //   player [{ day, ice, won }], cast: { you, regent, neutral: { spell: n } }, fights: { you, regent } with a caster, map: { you, regent } }
 // Way of a win: ice = the last march to the castle passed neither the High Toll nor the Upper Bridge on dry ground.
 // Used by tools/bot.js --probe.
@@ -22,22 +22,32 @@ const CODE = `const Probe = (() => {
   GameEvents.on('moved', (e) => {
     const h = World.hero(e.hero); if (!P || !h) return;
     const L = World.build.layers[0], i = e.y * World.w + e.x, ice = !!(World.phased && !L.pass[i]);
-    const t = trail[h.id] = trail[h.id] || []; t.push({ x: e.x, y: e.y, ice, day: G.day }); if (t.length > 400) t.shift();
+    const t = trail[h.id] = trail[h.id] || []; t.push({ x: e.x, y: e.y, l: e.l, ice, day: G.day }); if (t.length > 400) t.shift();
     if (ice) P.ice[h.side] = (P.ice[h.side] || 0) + 1;
   });
   GameEvents.on('mapSpell', (e) => { const h = World.hero(e.hero); if (P && h) { const k = h.side + ':' + e.spell; P.map[k] = (P.map[k] || 0) + 1; } });
+  // mission 4: up through which ring, or over what the links have opened
+  function under(h, c) {
+    const t = (trail[h.id] || []).slice(-160), near = (x, y, r) => t.some((p) => !p.l && Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) <= r);
+    let up = null;
+    for (let i = t.length - 1; i > 0 && !up; i--) { if (t[i - 1].l === 1 && t[i].l === 0) up = t[i]; else if (Math.hypot(t[i].x - c.x, t[i].y - c.y) > 26 && !t[i].l) break; }
+    if (up && Math.hypot(up.x - c.x, up.y - c.y) < 12) return G.castles.some((k) => k.x === up.x && k.y === up.y) ? 'well' : 'ring';
+    if (c.id === 'countersign') return Links.done('dam') ? 'dam' : 'other';
+    return near(56, 24, 3) && Links.done('door') ? 'door' : near(46, 8, 3) ? (Links.done('bell') ? 'bell' : 'Paper Gate by force') : 'other';
+  }
   // the last stretch of a hero's trail since he was last more than 26 tiles from the castle: which way he came
   function wayOf(h, c) {
+    if (World.depth > 1) return under(h, c);
     const t = trail[h.id] || []; let from = 0;
     for (let i = t.length - 1; i >= 0; i--) if (Math.hypot(t[i].x - c.x, t[i].y - c.y) > 26) { from = i; break; }
     const near = (id, r) => { const o = MISSIONS[G.mission].things.find((q) => q.id === id); return o && t.slice(from).some((p) => !p.ice && Math.max(Math.abs(p.x - o.x), Math.abs(p.y - o.y)) <= r); };
     if (near('gUpper', 2)) return 'hills'; if (near('gHigh', 2)) return 'road';
     return t.slice(from).some((p) => p.ice) ? 'ice' : 'other';
   }
-  GameEvents.on('captured', (e) => { if (!P || e.t !== 'castle') return; const c = World.castle(e.id), h = c && G.heroes.filter((o) => o.side === e.side).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0]; if (e.side === 'you' && h) P.way = wayOf(h, c); if (e.side === 'regent') P.raids.push({ day: G.day, ice: h ? wayOf(h, c) === 'ice' : false, won: true }); });
+  GameEvents.on('captured', (e) => { if (!P || e.t !== 'castle') return; const c = World.castle(e.id), h = c && G.heroes.filter((o) => o.side === e.side).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0]; if (e.side === 'you' && h) { const v = wayOf(h, c); if (World.depth > 1) { P.both[c.id] = v; P.way = Object.keys(P.both).sort().map((k) => P.both[k]).join(' + '); } else P.way = v; } if (e.side === 'regent') P.raids.push({ day: G.day, ice: h ? wayOf(h, c) === 'ice' : false, won: true }); });
   GameEvents.on('fightDone', (e) => { if (P && e.kind === 'castle' && !e.won) { const h = World.hero(e.hero); if (h && h.side === 'regent') P.raids.push({ day: G.day, won: false }); } });
   return {
-    start() { P = { way: '', ice: {}, raids: [], cast: {}, casters: {}, map: {} }; trail = {}; },
+    start() { P = { way: '', both: {}, ice: {}, raids: [], cast: {}, casters: {}, map: {} }; trail = {}; },
     end() { const r = P; P = null; return r; }
   };
 })();`;

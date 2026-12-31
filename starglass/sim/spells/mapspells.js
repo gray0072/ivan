@@ -35,6 +35,7 @@ const MapSpells = {
     if (id === 'beacon') {
       if (G.castles.some((k) => k.guest === h.id)) return no('{name} is at home already.', { name: Heroes.name(h) });
       if (h.oil < BEACON_OIL) return no('The Beacon needs {n} oil: cast it in the morning.', { n: BEACON_OIL });
+      if (h.l) return no('The Beacon does not find a way through the ice. Go up first.', {}, { screen: 'map', hero: h.id });
       if (!this.home(h)) return no('No castle of yours has a free gate.', {}, { screen: 'map', hero: h.id });
     }
     return { ok: true };

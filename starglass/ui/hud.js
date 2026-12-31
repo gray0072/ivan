@@ -2,7 +2,8 @@
 
 // Starglass — the panels over the map: the stores in one line, the sky as a string of seven lamps, the round lens with the small map,
 // the dock with heroes (a ring = today's oil) and castles (a lit dot = something can be built), the card of a chosen way, the end
-// of the day, the news, the sign of the Regent's turn. Layout: spec/look.md › Screens. Used by ui/play.js.
+// of the day, the news, the sign of the Regent's turn. In a land with a lower layer: the button over the lens that turns the map over (`flip`)
+// and the links one knows of (ui/links.js). Layout: spec/look.md › Screens. Used by ui/play.js.
 
 const HUD = (() => {
   let box = null, miniAt = 0, listening = false;
@@ -14,7 +15,7 @@ const HUD = (() => {
     box.hidden = false;
     box.innerHTML = '<div class="top"><button type="button" class="round" data-hud="menu">' + I('menu') + '</button><button type="button" class="stores" data-hud="income"></button><button type="button" class="sky" data-hud="sky"></button></div>' +
       '<div class="turn" hidden></div><div class="tip" hidden></div><div class="hint" hidden></div><div class="treaty" hidden></div>' +
-      '<div class="lens"><canvas></canvas></div><div class="dock"></div><div class="way" hidden></div><button type="button" class="dusk" data-hud="end"></button>';
+      '<button type="button" class="flip" data-hud="flip" hidden></button><div class="lens"><canvas></canvas></div><div class="dock"></div><div class="way" hidden></div><button type="button" class="dusk" data-hud="end"></button>';
     if (!listening) {
       listening = true;
       box.addEventListener('click', click);
@@ -39,8 +40,10 @@ const HUD = (() => {
     if (k === 'hintsOff') { Guide.off(); return; }
     if (k === 'hintShow') { Guide.point(); return; }
     if (k === 'menu') { UI.open('pause'); return; }
-    if (Play.busy) return;
-    if (k === 'income') UI.open('income');
+    if (Play.busy || Layers.busy) return;
+    if (k === 'flip') flip();
+    else if (k === 'links') UI.open('links');
+    else if (k === 'income') UI.open('income');
     else if (k === 'sky') UI.open('sky');
     else if (k === 'plans') UI.open('plans');
     else if (k === 'tasks') UI.open('tasks');
@@ -67,15 +70,27 @@ const HUD = (() => {
     q('.sky').innerHTML = '<span class="day"><b>' + esc(tr('Day {n}', { n: G.day })) + '</b><small>' + esc(tr('week {n}', { n: Math.ceil(G.day / WEEK) })) + '</small></span><span class="string">' +
       strip.map((d, i) => '<i class="' + d.phase + (i ? '' : ' now') + ((d.day - 1) % WEEK === 0 && i ? ' monday' : '') + '">' + I(d.phase) + '</i>').join('') + '</span>';
     q('.sky').setAttribute('aria-label', tr('The sky today: {name}', { name: tr(PHASES[strip[0].phase].name) }));
+    turned();
     dock();
     treaty();
     card();
     const end = q('.dusk');
     end.innerHTML = I('eclipse') + '<span>' + esc(tr('End day')) + '</span>';
-    end.disabled = !!Play.busy; fit();
+    end.disabled = !!Play.busy || Layers.busy; fit();
     turn(Play.busy === 'regent');
     lens();
   }
+
+  // ---- above and below: the button stands over the small map as soon as something under the ice is known ----
+  function turned() {
+    const b = q('.flip'), l = MapView.l || 0, known = Layers.two && UiLinks.known();
+    box.classList.toggle('below', !!l); b.hidden = !known;
+    if (!known) return;
+    b.innerHTML = I(l ? 'above' : 'below') + '<span>' + esc(tr(l ? 'Look up' : 'Look down')) + '</span>';
+    b.setAttribute('aria-label', tr(l ? 'Show the land above' : 'Show the land under the ice'));
+    b.disabled = !!Play.busy || Layers.busy;
+  }
+  function flip() { if (q('.flip').hidden || Play.busy || Layers.busy) return; Layers.swap(); GameEvents.emit('flipped', { l: MapView.l }); }
 
   addEventListener('resize', () => { if (box && !box.hidden) fit(); });
   // the dock never runs under the end of the day: first the words of plans and tasks go (sign and number stay), then those of the
@@ -88,7 +103,7 @@ const HUD = (() => {
     d.style.maxWidth = Math.max(120, Math.floor(room)) + 'px';
   }
   function dock() {
-    const plans = Regent.plans().length, tasks = UiTasks.open(), ready = tasks.some((t) => t.state === 'ready'), bare = Play.home().find((c) => CastleAdvice.lead(c));
+    const plans = Regent.plans().length, tasks = UiTasks.open(), ready = tasks.some((t) => t.state === 'ready'), links = UiLinks.open().length, bare = Play.home().find((c) => CastleAdvice.lead(c));
     q('.dock').innerHTML = Play.mine().map((h) => {
       const part = clamp(h.oil / Math.max(1, h.oilMax), 0, 1);
       return '<button type="button" class="face' + (h.id === Play.sel ? ' on' : '') + (h.offers.length ? ' news' : '') + '" data-hud="hero" data-id="' + h.id + '" style="--oil:' + Math.round(part * 100) + '%" aria-label="' + esc(tr('{name}, oil {n} of {all}', { name: UiParts.name(h), n: Math.floor(h.oil), all: h.oilMax })) + '">' + UiParts.hero(h.who, 44, 44) + '<small>' + Math.floor(h.oil) + '</small></button>';
@@ -96,6 +111,7 @@ const HUD = (() => {
       const b = !c.builtToday && (CastleAdvice.build(c) || CastleAdvice.buy(c)), more = b ? tr('can build') : CastleAdvice.hireAll(c).list.length ? tr('can hire') : '';
       return '<button type="button" class="keep' + (more ? ' can' : '') + '" data-hud="castle" data-id="' + c.id + '" aria-label="' + esc(tr(c.name) + (more ? ': ' + more : '')) + '">' + I('build') + '<span>' + esc(tr(c.name)) + (more ? '<small>' + esc(more) + '</small>' : '') + '</span></button>';
     }).join('') + (plans ? '<button type="button" class="keep plans" data-hud="plans">' + I('plan') + '<span>' + esc(tr('Plans of the Regent')) + '<small>' + plans + '</small></span></button>' : '') +
+      (links ? '<button type="button" class="keep links" data-hud="links" aria-label="' + esc(tr('Links between above and below: {n}', { n: links })) + '">' + I('link') + '<span>' + esc(tr('Links')) + '<small>' + links + '</small></span></button>' : '') +
       (tasks.length ? '<button type="button" class="keep tasks' + (ready ? ' can' : '') + '" data-hud="tasks">' + I('task') + '<span>' + esc(tr('Tasks')) + '<small>' + (ready ? esc(trIn('task', 'ready')) : tasks.length) + '</small></span></button>' : '');
     UiParts.paint(q('.dock'));
   }
@@ -117,13 +133,13 @@ const HUD = (() => {
     }
     el.hidden = !w || !!Play.busy;
     if (el.hidden) { apart(false); return; }
-    const c = G.castles.find((k) => k.x === w.x && k.y === w.y), o = World.objectAt(w.x, w.y, h.l), foe = w.ends === 'fight' ? UiThing.foe(h, w) : null;
-    const other = Play.mine().find((k) => k !== h && k.x === w.x && k.y === w.y), thing = foe || c || o;
+    const c = G.castles.find((k) => k.x === w.x && k.y === w.y && k.l === w.l), o = World.objectAt(w.x, w.y, w.l), foe = w.ends === 'fight' ? UiThing.foe(h, w) : null;
+    const other = Play.mine().find((k) => k !== h && k.x === w.x && k.y === w.y && k.l === w.l), thing = foe || c || o;
     const name = foe ? UiThing.name(foe) : other ? UiParts.name(other) : thing ? UiThing.name(thing) : tr('Walk there');
     // not enough oil for one step: nothing to press today, the way waits for the morning
     const spent = w.steps[0].cost > h.oil + 1e-9;
     const days = w.days + (w.steps[0].day ? 0 : 1), time = w.days ? tr('{n} oil, {days} days', { count: days, n: Math.ceil(w.cost), days }) : tr('{n} of {all} oil', { n: Math.ceil(w.cost), all: Math.floor(h.oil) });
-    el.innerHTML = '<div><b>' + esc(name) + '</b><small>' + I('oil') + esc(time) + '</small>' + (foe ? '<p>' + UiThing.odds(h, foe) + '</p>' : thing ? '<p>' + esc(UiThing.what(thing, h)) + '</p>' : '') + (w.waits !== undefined ? '<p class="ice">' + esc(tr('Waits for the ice, then goes on: day {day}.', { day: G.day + w.waits })) + '</p>' : '') + '</div>' +
+    el.innerHTML = '<div><b>' + esc(name) + '</b><small>' + I('oil') + esc(time) + '</small>' + (foe ? '<p>' + UiThing.odds(h, foe) + '</p>' : thing ? '<p>' + esc(UiThing.what(thing, h)) + '</p>' : '') + (w.waits !== undefined ? '<p class="ice">' + esc(tr('Waits for the ice, then goes on: day {day}.', { day: G.day + w.waits })) + '</p>' : '') + (w.gate ? '<p class="ice">' + I(w.gate.l ? 'below' : 'above') + esc(UiLinks.through(w.gate)) + '</p>' : '') + '</div>' +
       (other ? '<button type="button" class="btn" data-hud="choose" data-id="' + other.id + '">' + esc(tr('Choose')) + '</button>' : c && c.side === 'you' ? '<button type="button" class="btn" data-hud="enter" data-id="' + c.id + '">' + esc(tr('Look in')) + '</button>' : '') +
       (spent ? '<span class="rest">' + esc(tr('Goes on tomorrow')) + '</span>' : '<button type="button" class="btn main" data-hud="go">' + esc(tr(foe ? 'Go up to them' : 'Go')) + '</button>') + '<button type="button" class="round" data-hud="drop" aria-label="' + esc(tr('Forget this way')) + '">' + I('close') + '</button>';
     apart(true, w);
@@ -132,7 +148,7 @@ const HUD = (() => {
   function apart(on, w) {
     const el = q('.way'), n = q('.hint'), P = q('.treaty');
     el.classList.remove('high'); n.classList.remove('away'); P.classList.remove('away');
-    if (!on) return;
+    if (!on || w.l !== MapView.l) return;
     const [x, y] = MapView.toScreen(w.x, w.y), k = TILE * MapView.zoom, at = [[x - k * 0.7, y - k * 1.6, x + k * 0.7, y + k * 0.6]], t = Play.touched;
     if (t) at.push([t[0] - 6, t[1] - 6, t[0] + 6, t[1] + 6]);
     const over = (e) => { const r = e.getBoundingClientRect(); return at.some((p) => p[0] < r.right && p[2] > r.left && p[1] < r.bottom && p[3] > r.top); };
@@ -158,7 +174,7 @@ const HUD = (() => {
   function lens() {
     // in the corner of the land the camera cannot go on: the lens steps up, so that nothing lies under it for good
     const m = MapView.cam, z = MapView.zoom, corner = m.x - innerWidth / 2 / z < 40 && m.y + innerHeight / 2 / z > World.h * TILE - 40;
-    q('.lens').classList.toggle('up', corner);
+    q('.lens').classList.toggle('up', corner); q('.flip').classList.toggle('up', corner);
     const c = q('.lens canvas'), w = c.clientWidth, k = Math.min(2, window.devicePixelRatio || 1);
     if (!w) return;
     if (c.width !== Math.round(w * k)) c.width = c.height = Math.round(w * k);
@@ -169,5 +185,5 @@ const HUD = (() => {
   // called every frame by game.js: the lens follows the camera, a few times a second
   function frame(now) { if (box && !box.hidden && Play.on && now - miniAt > 160) { miniAt = now; lens(); } }
 
-  return { open, close, refresh, hover, frame, fold() { if (box) q('.tip').hidden = true; }, get box() { return box; } };
+  return { open, close, refresh, hover, frame, flip, fold() { if (box) q('.tip').hidden = true; }, get box() { return box; } };
 })();

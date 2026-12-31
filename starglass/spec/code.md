@@ -131,7 +131,20 @@ Rendering: `MapView` (camera, input to tiles, draw), `Ground` (chunks), `Things`
 - **The order `follow`** (`Orders.follow`): `{ id, t: 'follow', notice: { easy, medium, hard }, stay, passes, chart: [[x, y, l, r] …] }`. The morning after the first descent a captain gets the plan `follow` with a day, walks through his own ring, then looks round below for `stay` days (`hero.below`).
 - **A standing guard with `owner: 'regent'`** lets his captains by (`World.lets`).
 - **Abilities:** `dust`, `freeze` (`fx.frost { until, k }`: no walking), `brittle`, `reflect` (`fx.copy` = the creature it last faced; `has(s, id)` counts its passive abilities), `foreseen`. A forecast of a blow already knows the new reflection.
+- **Texts of a map:** a link also has `gives` (what it changes, one line: the window of the links and the question at the place show it). A `page` thing has `title`, `text` (paragraphs apart by `\n`, `{figure}` = a hole cut in the paper) and `says` (a line under the sheet).
 - **More story:** `G.truth` = the numbers of the Regent's pages read in this mission (`page` things, `truth: n`).
+
+### Above and below on the screens (session 4b)
+- **Every place has its layer:** `Play.show`, the `go` of a refusal and the buttons that lead somewhere carry `l`; `Play.look(x, y, l, smooth)` is the only way to centre the view on a place, `Play.way.l` and `h.path.l` the layer of a way. `MapView.ring({ x, y, l })` is drawn on its layer only. While `Layers.busy` nothing is chosen, walked or ended.
+- **The button** `.flip` (`HUD.flip()`, key L, event `flipped { l }`) is there as soon as `UiLinks.known()`: something below is known or somebody was there. `#hud.below` = the view is under the ice.
+- **`ui/links.js`:** `UiLinks` and the window `links`: the known links, first those that wait, with `gives`, the price, "Show" (the place of the deed) and "The other end" (what will change; the way of the hero stays). The dock has a button while one waits.
+- **A cold ring** says when it closes and on which day it opens again (`Gates.next(o)`), at the question and in the refusal.
+- **Guards one can see:** `render/things.js` draws a small figure of the strongest guard beside every guarded thing that is not itself a creature, in all missions; a tap on the figure is a tap on the thing.
+- **The castle offers to teach:** `Castles.lesson(s)` = the price for the whole stack, `Castles.mayLearn(c, s)`; `CastleAdvice.teach(c)` = the best lesson he can pay, offered in the bar before hiring. `CastleAdvice.build` leaves alone the goods an open, known link needs.
+- **`UI.evening()`** drops the short lines of a day that is over; news stay.
+- **After a deed** the words are read first, then the view goes to the changed end and back (`Layers` waits for `UI.busy`).
+- **Sound:** the mood `siege` while `Siege.on()`, else `below` while the view is below, else the phase of the day; effects `goDown`, `goUp`, `linkSeen`, `opens` (a link; the thaw keeps `iceBreak`).
+- **Tools:** `ui-play` with `MISSION=m4` turns the map over as a player does; `STEPS=n` = a picture after every tap of the first n days; `ui-tour` with `PART=3`; `bot-table --probe` prints by which ways the castles fell (`dam|ring|well` for Countersign, `door|bell|Paper Gate by force|ring|well` for Sealwax).
 
 ### A city besieged as built (session 5a)
 - **Files:** numbers and things `data/siege.js` (`SIEGE`), rules `sim/siege.js` (`Siege`), artifacts `data/artifacts-m5.js`, drawings `art/city.js`, the mood `siege` in `core/music.js`. Pictures: `tools/city-demo.js`. Players who know the siege: `tools/siege-player.js`, their table `tools/siege-table.js` (`then` = the bot plays on after day 14).
@@ -146,7 +159,7 @@ Rendering: `MapView` (camera, input to tiles, draw), `Ground` (chunks), `Things`
 ## Events (`GameEvents.emit`)
 Session 5a: `siegeBroken { lit }`; a job at a gate is `built { castle: null, id: job, side }`, a lamp put out or lit is `captured { id, t: 'work', side, from }`.
 
-Session 4a: `crossed { hero, side, x, y, l }`, `linkSeen { id, ends }`, `linkDone { id, name, x, y, l, from }`.
+Session 4a: `crossed { hero, side, x, y, l }`, `linkSeen { id, ends }`, `linkDone { id, name, x, y, l, from }` (the thaw sends one without `id`). Session 4b, from the screens: `flipped { l }`.
 
 moved, seen, picked, visited, captured, fight, fightDone, levelUp, built, hired, dayEnd, weekStart, planNews, linkDone, quest, treaty, won, lost. Battle events come as the array returned by `Battle.act` (`moved, struck, shot, answered, marked, fell, cast, effect, spirit, roundStart, siege, turret, wait, done, refused`), each with its kind in `e`; `BattleView` sends every one it plays as the game event `battle` (for the sounds).
 

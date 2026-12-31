@@ -6,7 +6,7 @@
 //   button and the key of the screens) · Layers.fog(l) → what the player has seen there, for MapView · Layers.busy → a change is being shown
 // Used by render/mapview.js (draw, mini) and the screens; hears the events of sim/gates.js and sim/links.js.
 const Layers = (() => {
-  let sprite = {}, job = 0, cut = false;
+  let sprite = {}, job = 0, going = 0, cut = false;
   const on = () => typeof G !== 'undefined' && !!G && World.depth > 1 && MapView.on, wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   function fog(l) { const a = new Uint8Array(World.w * World.h); for (let y = 0, i = 0; y < World.h; y++) for (let x = 0; x < World.w; x++) a[i++] = Fog.at('you', x, y, l); return a; }
@@ -18,7 +18,7 @@ const Layers = (() => {
     dispatchEvent(new Event('layer'));
   }
   function swap() { if (on() && !busy()) show(1 - MapView.l, MapView.cam.x / TILE - 0.5, MapView.cam.y / TILE - 0.5); return MapView.l; }
-  const busy = () => job > 0;
+  const busy = () => job > 0 || going > 0;
 
   // until f() or for ms at most
   async function until(f, ms) { const t0 = performance.now(); while (!f() && performance.now() - t0 < ms && MapView.on) await wait(60); }
@@ -27,20 +27,22 @@ const Layers = (() => {
     if (!on()) return;
     const mine = ++job, back = { l: MapView.l, x: MapView.cam.x / TILE - 0.5, y: MapView.cam.y / TILE - 0.5 }, n = World.build.log.length, grown = n && (World.build.log[n - 1].of === e.id);
     cut = false;
-    await until(() => !MapView.walking, 4000); await wait(500);
-    if (mine !== job || !on()) return;
+    // first the words of the deed are read (ui/play.js opens them), then the view goes
+    await until(() => !MapView.walking, 4000); await wait(500); await until(() => typeof UI === 'undefined' || !UI.busy, 600000); cut = false;
+    if (mine !== job) return;
+    if (!on()) { job = 0; return; }
     show(e.l, e.x, e.y, grown ? n - 1 : undefined);
     // both pictures of the place are painted first, quicker than usual: nothing moves meanwhile
     MapView.draw(performance.now());
     const t0 = performance.now(); while (!Ground.ready && !Ground.fading && performance.now() - t0 < 12000 && MapView.on) { Ground.work(24); await wait(0); }
     await until(() => Ground.changes === n && !Ground.fading, LINK_MS + 1500); await wait(1500);
     if (mine === job && !cut && on()) show(back.l, back.x, back.y);
-    if (mine === job) job = 0;
+    if (mine === job) { job = 0; dispatchEvent(new Event('layer')); }
   }
   addEventListener('pointerdown', () => { cut = true; }, true);
   GameEvents.on('linkDone', change);
   // a hero of the player has gone through a ring: the view follows when his walk on the screen is over
-  GameEvents.on('crossed', async (e) => { if (e.side !== 'you' || !on()) return; await until(() => MapView.walking, 200); await until(() => !MapView.walking, 9000); const h = World.hero(e.hero); if (on() && h && h.l !== MapView.l && !busy()) show(h.l, h.x, h.y); });
+  GameEvents.on('crossed', async (e) => { if (e.side !== 'you' || !on()) return; going++; try { await until(() => MapView.walking, 200); await until(() => !MapView.walking, 9000); } finally { going--; } const h = World.hero(e.hero); if (!on() || job) return; if (h && h.l !== MapView.l) show(h.l, h.x, h.y); else dispatchEvent(new Event('layer')); });
 
   // ── drawing (ctx in ground px) ──
   function dot(col) {

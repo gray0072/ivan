@@ -22,6 +22,14 @@ const Things = (() => {
     for (const [dx, dy] of [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]]) { const i = Math.floor((x + s.ax + dx) / 4), j = Math.floor((y + s.ay + dy) / 4); if (i >= 0 && j >= 0 && i < s.mw && j < s.mh && s.mask[j * s.mw + i]) return true; }
     return false;
   }
+  const strongest = (o) => (typeof UNIT_ART === 'undefined' ? null : o.guard.filter((q) => q && q.n > 0 && UNIT_ART[q.u]).sort((a, b) => UNITS[b.u].tier - UNITS[a.u].tier || b.n - a.n)[0] || null);
+  // somebody sits by a ring, a working or a piece of gear: a small figure of the strongest beside it → { s, x, y } in ground px, or null
+  function watch(o, t) {
+    if (!o.guard || o.t === 'guard' || o.owner === 'you') return null;
+    const q = strongest(o); if (!q) return null;
+    const A = UNIT_ART[q.u], k = Math.min(1.35 * TILE / A.h, 1.6 * TILE / A.w), b = Math.floor((t / 2600 % 1) * 6), d = OBJECTS[o.t] || OBJECTS.sign, [x, y] = foot(o);
+    return { s: picture('w:' + q.u + b, 1.7, 1.7, (g) => Art.unit(g, q.u, { pose: 'idle', t: b / 2, size: k * 100, facing: 1 })), x: x + Math.min(1.45, d.size[0] / 2 + 0.25) * TILE, y: y + 9 };
+  }
   function look(o, t) {
     if (o.who) {
       const f = o.walk ? Math.floor(o.walk * 8) % 8 + 1 : 0, b = o.walk ? 0 : Math.floor((t / 2600 % 1) * 6), face = o.facing < 0 ? -1 : 1;
@@ -29,7 +37,7 @@ const Things = (() => {
     }
     // a standing guard shows its strongest creature (session 1d); without a picture of it the three hooded watchmen stay
     if (o.t === 'guard' && o.guard && typeof UNIT_ART !== 'undefined') {
-      const s = o.guard.filter((q) => q && q.n > 0 && UNIT_ART[q.u]).sort((a, b) => UNITS[b.u].tier - UNITS[a.u].tier || b.n - a.n)[0];
+      const s = strongest(o);
       if (s) {
         const A = UNIT_ART[s.u], k = Math.min(1.9 * TILE / A.h, 2.3 * TILE / A.w), b = Math.floor((t / 2600 % 1) * 6);
         return picture('g:' + s.u + b + (hash2(o.x, o.y, 5) < 0.5 ? 'l' : 'r'), 2.4, 2.4, (g) => Art.unit(g, s.u, { pose: 'idle', t: b / 2, size: k * 100, facing: hash2(o.x, o.y, 5) < 0.5 ? -1 : 1 }));
@@ -63,11 +71,12 @@ const Things = (() => {
       const f = 1 + Math.sin(t / 730 + x) * 0.012 + Math.sin(t / 311 + y) * 0.01, cy = y - (o.t === 'castle' ? 44 : 8); ctx.drawImage(pic, x - r * f, cy - r * f * 0.74, 2 * r * f, 1.48 * r * f); ctx.drawImage(pic, x - r * f * 0.7, cy - r * f * 0.52, 1.4 * r * f, 1.04 * r * f);
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-    for (const { o, s, x, y } of near) { ctx.drawImage(s.c, x - s.ax, y - s.ay, s.w, s.h); Ground.over(ctx, x - s.ax, y - s.ay, x - s.ax + s.w, y - s.ay + s.h, y); }
+    for (const { o, s, x, y } of near) { ctx.drawImage(s.c, x - s.ax, y - s.ay, s.w, s.h); Ground.over(ctx, x - s.ax, y - s.ay, x - s.ax + s.w, y - s.ay + s.h, y); const w = watch(o, t); if (w) ctx.drawImage(w.s.c, w.x - w.s.ax, w.y - w.s.ay, w.s.w, w.s.h); }
   }
   // the front thing whose painted shape is at a point (ground px)
   function at(list, x, y, t) {
     let best = null, by = -1;
+    for (const o of list) { const w = watch(o, t); if (w && w.y >= by && Math.abs(x - w.x) < w.s.w / 2 && y < w.y + 9 && y > w.y - w.s.ay && solid(w.s, x - w.x, y - w.y)) { best = o; by = w.y; continue; } }
     for (const o of list) { const [fx, fy] = foot(o), s = look(o, t); if (fy < by || Math.abs(x - fx) > s.w / 2 || y < fy - s.ay || y > fy - s.ay + s.h) continue; if (solid(s, x - fx, y - fy)) { best = o; by = fy; } }
     return best;
   }

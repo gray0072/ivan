@@ -25,6 +25,8 @@ const Gates = {
     return out;
   },
   awake(o) { return !o.phase || o.phase === Sky.phase(); },
+  // the next day after today a cold ring opens (a turned Sky Dial can still move it)
+  next(o) { let d = G.day + 1; while (d < G.day + 60 && Sky.phase(d) !== o.phase) d++; return d; },
   // may this hero go through now; nothing is said about oil
   open(o, h) {
     const to = this.other(o), go = { screen: 'map', x: o.x, y: o.y, l: o.l || 0 }, no = (why, params = {}) => ({ ok: false, why, params, go });
@@ -34,7 +36,7 @@ const Gates = {
       if (c.side !== h.side) return no('The shaft ends under {place}. The lid is down, and it has a lock.', { place: c.name });
       if (!c.built.well) return no('The shaft under {place} is still full of ice. Build the Ice Well in the castle.', { place: c.name });
     }
-    if (!this.awake(o)) return no('This ring is cold. It opens in an eclipse.');
+    if (!this.awake(o)) return no('This ring is cold. It opens in an eclipse, next on day {day}.', { day: this.next(o) });
     if (Fights.guarded(h, o)) return no('It is guarded: {word} of {name}.', { word: Fights.look(h, o).word, name: UNITS[o.guard.find(Boolean).u].name });
     if (!to.garrison && Fights.guarded(h, to)) return no('Somebody sits on the lid at the other end: {word} of {name}.', { word: Fights.look(h, to).word, name: UNITS[to.guard.find(Boolean).u].name });
     return { ok: true, to };
@@ -71,7 +73,8 @@ const Gates = {
     if (!a.ok) return a;
     if (h.side === 'regent') return { ok: true, say: '', params: {} };
     const down = !h.l;
-    if (choice !== 'in') return { ok: true, ask: { text: down ? 'Blue light, and a cold that smells of stone. The way down takes {n} oil.' : 'Above it is evening, as always. The way up takes {n} oil.', params: { n: GATE_OIL }, options: [{ id: 'in', name: down ? 'Go down' : 'Go up', params: {}, ok: true }] } };
+    if (choice !== 'in') return { ok: true, ask: { text: o.phase ? (down ? 'Blue light, and a cold that smells of stone. The way down takes {n} oil. Tonight this ring closes, and until day {day} you must find another way back.' : 'Above it is evening, as always. The way up takes {n} oil. Tonight this ring closes until day {day}.')
+      : down ? 'Blue light, and a cold that smells of stone. The way down takes {n} oil.' : 'Above it is evening, as always. The way up takes {n} oil.', params: { n: GATE_OIL, day: o.phase ? this.next(o) : 0 }, options: [{ id: 'in', name: down ? 'Go down' : 'Go up', params: {}, ok: true }] } };
     const r = this.cross(h);
     if (!r.ok) return r;
     h.path = null;

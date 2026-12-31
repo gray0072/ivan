@@ -5,16 +5,17 @@
 // ui/hud.js. Used by game.js, ui/.
 //   Play.start({ mission, difficulty }) · load(slot) · leave() · on → is a mission on the screen · busy → nobody may act now
 //   select(heroId, look) · tap(hit) · go() · endDay(sure) · sync() · todo() → what is left to do today
+//   look(x, y, l, smooth) → the map shows this place, on its layer (render/layers.js); everything that leads somewhere goes through it
 
 const Play = (() => {
   const VIEW_T = { mine: 'working', guards: 'guard', keeper: 'tower' };   // names of the rules → names of the pictures
-  const TALKS = ['sign', 'tower', 'keeper', 'person', 'council', 'captive', 'find'];   // their words stand in a window until read
+  const TALKS = ['sign', 'tower', 'keeper', 'person', 'council', 'captive', 'find', 'link', 'twin', 'page'];   // their words stand in a window until read
   let on = false, busy = null, sel = null, way = null, seen = null, view = [], skip = false, result = null;
 
   const mine = () => G.heroes.filter((h) => h.side === 'you');
   const home = () => G.castles.filter((c) => c.side === 'you');
   const hero = () => (sel ? World.hero(sel) : null);
-  const canAct = () => on && !busy && !G.over;
+  const canAct = () => on && !busy && !G.over && !Layers.busy;
 
   // ---- what MapView draws ----
   function lookOf() {
@@ -24,7 +25,11 @@ const Play = (() => {
     for (const id in G.objects) { const o = G.objects[id]; list.push({ ...o, t: VIEW_T[o.t] || o.t, owner: o.owner || (o.t === 'mine' ? null : undefined), lit: undefined }); }
     return list;
   }
-  function fogOf() { const a = new Uint8Array(World.w * World.h); for (let y = 0, i = 0; y < World.h; y++) for (let x = 0; x < World.w; x++) a[i++] = Fog.at('you', x, y, MapView.l || 0); return a; }
+  const fogOf = (l = MapView.l || 0) => Layers.fog(l);
+  // the view goes to a place, through the ice when it lies on the other layer
+  function look(x, y, l = MapView.l, smooth) { if (l !== MapView.l) Layers.show(l, x, y); else MapView.centre(x, y, smooth); }
+  // the other layer is on the screen: its fog, and the marks of the way that lie there
+  addEventListener('layer', () => { if (!on) return; seen = fogOf(); HUD.refresh(); });
   function people() {
     view = G.heroes.map((h) => { const old = view.find((v) => v.id === h.id); return Object.assign(old || { id: h.id, who: h.who, side: h.side, facing: 1 }, { x: h.x, y: h.y, l: h.l }); });
     return view;
@@ -44,11 +49,11 @@ const Play = (() => {
     on = true; busy = null; sel = null; way = null; aim = null; view = []; result = null; asked.clear();
     UI.clear(); UI.hold = false;
     document.body.classList.add('playing');
-    MapView.open({ canvas: document.getElementById('map'), build: World.build, l: 0, things: lookOf(), heroes: people(), seen: fogOf(),
+    const h = mine()[0] || home()[0], l = h ? h.l : 0;
+    MapView.open({ canvas: document.getElementById('map'), build: World.build, l, things: lookOf(), heroes: people(), seen: fogOf(l),
       on: { tap, info, hover, camera() {}, keys: () => !UI.busy && !busy } });
     HUD.open();
     fit();
-    const h = mine()[0] || home()[0];
     if (h) MapView.centre(h.x + 3, h.y - 1);
     if (mine()[0]) select(mine()[0].id); else sync();
     Guide.start(first);
@@ -66,53 +71,55 @@ const Play = (() => {
   }
 
   // ---- heroes and ways ----
-  function select(id, look) {
+  function select(id, go) {
     const h = World.hero(id);
     if (!h || h.side !== 'you') return;
     sel = id; way = null; aim = null;
     MapView.trail(null); MapView.ring(null);
-    if (look) MapView.centre(h.x, h.y, true);
-    if (h.path) plan(h.path.x, h.path.y, true);
+    if (go) look(h.x, h.y, h.l, true);
+    if (h.path) plan(h.path.x, h.path.y, true, h.path.l);
     sync();
   }
-  const stepsFrom = (h, steps) => [{ x: h.x, y: h.y, day: 1 }].concat(steps.map((s) => ({ x: s.x, y: s.y, day: s.day + 1 })));
+  const stepsFrom = (h, steps) => [{ x: h.x, y: h.y, l: h.l, day: 1 }].concat(steps.map((s) => ({ x: s.x, y: s.y, l: s.l === undefined ? h.l : s.l, day: s.day + 1 })));
   // the way to a place: the trail, the ring and the card; quiet = no word when there is none
-  function plan(x, y, quiet) {
+  function plan(x, y, quiet, l) {
     const h = hero();
     if (!h) return false;
-    const p = Path.find(h, x, y);
+    if (l === undefined) l = h.l;
+    const p = Path.find(h, x, y, l);
     if (!p || !p.steps.length) {
       way = null; h.path = null;
       MapView.trail(null); MapView.ring(null); HUD.refresh();
-      if (!quiet && !(h.x === x && h.y === y)) UI.toast(tr(Fog.seen('you', x, y, h.l) ? 'No way leads there.' : 'Nobody has been there yet. Walk to the edge of the known land first.'), 'no');
+      if (!quiet && !(h.x === x && h.y === y && h.l === l)) UI.toast(tr(!Fog.seen('you', x, y, l) ? 'Nobody has been there yet. Walk to the edge of the known land first.' : l === h.l ? 'No way leads there.' : l ? 'That is under the ice, and no open ring you know leads down to it.' : 'That is above the ice, and no open ring you know leads up to it.'), 'no');
       return false;
     }
     const last = p.steps[p.steps.length - 1];
     if (!quiet && p.shut) closed(p.shut);
-    way = { ...p, x, y, at: last };
-    h.path = { x, y };
+    way = { ...p, x, y, l, at: last };
+    h.path = { x, y, l };
     MapView.trail(stepsFrom(h, p.steps));
-    MapView.ring({ x, y, thing: lookOf().find((o) => o.x === x && o.y === y) || null });
+    MapView.ring({ x, y, l, thing: thingAt(x, y, l) });
     HUD.refresh();
     return true;
   }
+  const thingAt = (x, y, l) => lookOf().find((o) => o.x === x && o.y === y && (o.l || 0) === l) || null;
   // the way meets ground that is closed on the day he would come there (Path.find: shut)
   function closed(s) { UI.toast(tr('The ice will not hold on day {day}.', { day: s.day }), 'no'); }
   // the way to a place somebody spoke of, with the hero and the place on the screen
   function show(o) {
-    const h = hero(), p = h && Fog.seen('you', o.x, o.y, h.l) && Path.find(h, o.x, o.y), here = h && h.x === o.x && h.y === o.y;
+    const h = hero(), l = o.l || 0, p = h && Fog.seen('you', o.x, o.y, l) && Path.find(h, o.x, o.y, l), here = h && h.x === o.x && h.y === o.y && h.l === l;
     touched = null;
     if (!p || !p.steps.length) {
       // no way yet: at least the place itself, with its ring
-      drop(); MapView.centre(o.x, o.y, true);
-      MapView.ring({ x: o.x, y: o.y, thing: lookOf().find((k) => k.x === o.x && k.y === o.y) || null });
+      drop(); look(o.x, o.y, l, true);
+      MapView.ring({ x: o.x, y: o.y, l, thing: thingAt(o.x, o.y, l) });
       if (h && !here) UI.toast(tr('It is here. The way there is not known yet: walk towards it.'), 'no');
       return;
     }
     // both on the screen when they fit, else the place: the trail leads to it
-    const far = Math.abs(h.x - o.x) * TILE * MapView.zoom > innerWidth * 0.7 || Math.abs(h.y - o.y) * TILE * MapView.zoom > innerHeight * 0.55;
-    if (far) MapView.centre(o.x, o.y); else MapView.centre((h.x + o.x) / 2, (h.y + o.y) / 2);
-    plan(o.x, o.y);
+    const far = l !== h.l || Math.abs(h.x - o.x) * TILE * MapView.zoom > innerWidth * 0.7 || Math.abs(h.y - o.y) * TILE * MapView.zoom > innerHeight * 0.55;
+    if (far) look(o.x, o.y, l); else look((h.x + o.x) / 2, (h.y + o.y) / 2, l);
+    plan(o.x, o.y, false, l);
   }
   // a spell of the map (sim/spells/mapspells.js): the Beacon works at once, the lamp asks where it should float (`aim`)
   let aim = null;
@@ -126,7 +133,7 @@ const Play = (() => {
     UI.toast(UiParts.say(r), r.ok ? 'good' : 'no');
     if (!r.ok) return;
     aim = null; drop(); sync();
-    MapView.centre(r.x, r.y, true);
+    if (hero()) look(r.x, r.y, hero().l, true);
   }
   function drop() { aim = null; way = null; if (hero()) hero().path = null; MapView.trail(null); MapView.ring(null); HUD.refresh(); }
 
@@ -134,7 +141,7 @@ const Play = (() => {
   let touched = null;
   addEventListener('pointerdown', (e) => { touched = [e.clientX, e.clientY]; }, true);
   function behind(h) {
-    if (!touched) return null;
+    if (!touched || h.l !== MapView.l) return null;
     const [ox, oy] = MapView.toScreen(0, 0), k = TILE * MapView.zoom, x = Math.round((touched[0] - ox) / k), y = Math.round((touched[1] - oy) / k);
     // he stands right before a thing: a touch on its foot, behind his hat, means the thing
     return (y < h.y - 1 || x !== h.x || (y === h.y - 1 && World.objectAt(x, y, h.l))) && x >= 0 && y >= 0 && x < World.w && y < World.h ? { x, y, kind: 'ground', id: null, thing: null } : null;
@@ -142,21 +149,21 @@ const Play = (() => {
   function tap(hit) {
     if (UI.busy || !on) return;
     if (busy) { if (busy === 'regent') skipDay(); return; }
-    if (G.over) return;
+    if (G.over || Layers.busy) return;
     HUD.fold();
-    if (aim) { done(MapSpells.cast(hero(), aim, { x: hit.x, y: hit.y })); return; }
+    if (aim) { if (hit.l !== hero().l) { UI.toast(tr('{name} is on the other side of the ice.', { name: UiParts.name(hero()) }), 'no'); return; } done(MapSpells.cast(hero(), aim, { x: hit.x, y: hit.y })); return; }
     if (hit.kind === 'hero' && hit.id === sel) hit = behind(hero()) || hit;
     const h = hero(), own = hit.kind === 'hero' && World.hero(hit.id) && World.hero(hit.id).side === 'you' ? World.hero(hit.id) : null;
     if (own && (!h || own === h)) { if (!h) select(own.id); else UI.open('hero', { hero: own.id }).then(sync); return; }
     const c = hit.thing && hit.thing.t === 'castle' ? World.castle(hit.id) : null;
-    if (c && c.side === 'you' && (!h || (h.x === c.x && h.y === c.y))) { openCastle(c.id); return; }
+    if (c && c.side === 'you' && (!h || (h.x === c.x && h.y === c.y && h.l === c.l))) { openCastle(c.id); return; }
     if (!h) { UI.toast(tr('Choose a hero first, or hire one in the castle.'), 'no'); return; }
-    if (way && way.x === hit.x && way.y === hit.y) { go(); return; }
+    if (way && way.x === hit.x && way.y === hit.y && way.l === hit.l) { go(); return; }
     // the thing he stands at already: it is visited again, no step needed
-    if (hit.thing && hit.x === h.x && hit.y === h.y && G.objects[hit.id]) { visited(h, hit.id, Heroes.visit(h, G.objects[hit.id])).then(() => { sync(); levels(); ending(); }); return; }
-    plan(hit.x, hit.y);
+    if (hit.thing && hit.x === h.x && hit.y === h.y && hit.l === h.l && G.objects[hit.id]) { visited(h, hit.id, Heroes.visit(h, G.objects[hit.id])).then(() => { sync(); levels(); ending(); }); return; }
+    plan(hit.x, hit.y, false, hit.l);
   }
-  function info(hit) { if (on && !busy && !UI.busy) { const t = hit.id && (World.castle(hit.id) || World.hero(hit.id) || G.objects[hit.id]); if (t || hit.kind === 'ground') UI.open('what', { id: t ? t.id : null, x: hit.x, y: hit.y }); } }
+  function info(hit) { if (on && !busy && !UI.busy) { const t = hit.id && (World.castle(hit.id) || World.hero(hit.id) || G.objects[hit.id]); if (t || hit.kind === 'ground') UI.open('what', { id: t ? t.id : null, x: hit.x, y: hit.y, l: hit.l }); } }
   function hover(hit) { HUD.hover(on && !busy && hit && hit.kind !== 'ground' ? hit : null); }
 
   // ---- the walk ----
@@ -180,10 +187,10 @@ const Play = (() => {
         if (x + ':' + y !== last) { last = x + ':' + y; if (h.side === 'you') lift(x, y); follow(v.px / TILE, v.py / TILE); }
         requestAnimationFrame(watch);
       };
-      const end = () => { if (!going) return; going = false; clearTimeout(late); delete v.px; delete v.py; v.walk = 0; v.x = h.x; v.y = h.y; done(); };
+      const end = () => { if (!going) return; going = false; clearTimeout(late); delete v.px; delete v.py; v.walk = 0; v.x = h.x; v.y = h.y; v.l = h.l; done(); };
       // a hidden page draws nothing: the game goes on all the same
       const late = setTimeout(end, tiles.length * HERO_STEP_MS + 1500);
-      MapView.walk(h.id, [{ x: from.x, y: from.y, day: 1 }].concat(tiles.map((t) => ({ ...t, day: 1 }))), end);
+      MapView.walk(h.id, [{ x: from.x, y: from.y, l: from.l, day: 1 }].concat(tiles.map((t) => ({ ...t, day: 1 }))), end);
       requestAnimationFrame(watch);
     });
   }
@@ -194,15 +201,16 @@ const Play = (() => {
   }
   // what a call of the rules moved: { hero: [tiles in order] }
   function recorded(fn) {
-    const log = {}, f = GameEvents.on('moved', (e) => { (log[e.hero] = log[e.hero] || []).push({ x: e.x, y: e.y, seen: Fog.inSight('you', e.x, e.y, e.l) }); });
+    const log = {}, f = GameEvents.on('moved', (e) => { (log[e.hero] = log[e.hero] || []).push({ x: e.x, y: e.y, l: e.l, seen: Fog.inSight('you', e.x, e.y, e.l) }); });
     try { return { r: fn(), log }; } finally { GameEvents.off('moved', f); }
   }
 
   async function go() {
     const h = hero();
     if (!canAct() || !h || !way) return;
-    const w = way, from = { x: h.x, y: h.y };
+    const w = way, from = { x: h.x, y: h.y, l: h.l };
     if (h.oil + 1e-9 < w.steps[0].cost) { UI.toast(tr('{name} has too little oil for the next step. A new day brings more.', { name: UiParts.name(h) }), 'no'); return; }
+    if (h.l !== MapView.l) look(h.x, h.y, h.l);
     busy = 'walk'; UI.hold = true; way = null;
     HUD.refresh();
     const { r, log } = recorded(() => Heroes.move(h, w.steps));
@@ -218,7 +226,7 @@ const Play = (() => {
     if (!on) return;
     sync();
     // the rest of the way stays on the map for tomorrow
-    if (World.hero(h.id) && h.path && sel === h.id) plan(h.path.x, h.path.y, true);
+    if (World.hero(h.id) && h.path && sel === h.id) plan(h.path.x, h.path.y, true, h.path.l);
     levels();
     ending();
   }
@@ -245,6 +253,9 @@ const Play = (() => {
     if (v.ok && (v.got && (v.got.artifact || v.got.spell || v.got.plan) || (TALKS.includes(kind) && v.say))) await UI.open('found', { visit: v, kind, name, thing: id });
     else told(v);
     sync();
+    // a deed below has changed the land above: the view goes there and comes back (render/layers.js), and all else waits
+    while (on && Layers.busy) await new Promise((r) => setTimeout(r, 80));
+    if (on) HUD.refresh();
   }
   function openCastle(id, args = {}) { return UI.open('castle', { castle: id, tab: null, show: null, ...args }).then(sync); }
 
@@ -268,7 +279,7 @@ const Play = (() => {
     for (const h of mine()) { const w = Thaw.warn(h); if (w) list.push({ hero: h.id, warn: true, text: tr(w.text, UiParts.trParams(w.params)) }); }
     for (const h of mine()) {
       if (h.oil < IDLE_OIL) continue;
-      const reach = Path.flood(h, h.oil), near = (o) => { let v = reach(o.x, o.y); for (let d = 0; d < 9 && o.guard; d++) v = Math.min(v, reach(o.x + d % 3 - 1, o.y + Math.floor(d / 3) - 1)); return v; };
+      const reach = Path.flood(h, h.oil), near = (o) => { let v = reach(o.x, o.y, o.l || 0); for (let d = 0; d < 9 && o.guard; d++) v = Math.min(v, reach(o.x + d % 3 - 1, o.y + Math.floor(d / 3) - 1, o.l || 0)); return v; };
       let best = null;
       if (h.path) best = { name: null, oil: 0 };
       else for (const id in G.objects) {
@@ -276,9 +287,9 @@ const Play = (() => {
         if (!World.rule(o).worth || o.owner === 'you' || used || !Fog.knows('you', o) || (o.t === 'dwelling' && !o.pool) || (o.t === 'shrine' && h.spells.includes(o.spell))) continue;
         if (Fights.guarded(h, o) && Heroes.power(h) < Fights.guess(h, o) * 1.1) continue;
         const v = near(o);
-        if (v <= h.oil && (!best || v < best.oil)) best = { name: UiThing.name(o), oil: v, x: o.x, y: o.y };
+        if (v <= h.oil && (!best || v < best.oil)) best = { name: UiThing.name(o), oil: v, x: o.x, y: o.y, l: o.l || 0 };
       }
-      if (best) list.push({ hero: h.id, x: best.x, y: best.y, text: best.name ? tr('{hero} has {n} oil left; near by: {name}.', { hero: UiParts.name(h), n: Math.floor(h.oil), name: best.name }) : tr('{hero} has {n} oil left and is on the way.', { hero: UiParts.name(h), n: Math.floor(h.oil) }) });
+      if (best) list.push({ hero: h.id, x: best.x, y: best.y, l: best.l, text: best.name ? tr('{hero} has {n} oil left; near by: {name}.', { hero: UiParts.name(h), n: Math.floor(h.oil), name: best.name }) : tr('{hero} has {n} oil left and is on the way.', { hero: UiParts.name(h), n: Math.floor(h.oil) }) });
     }
     for (const c of home()) { const m = CastleAdvice.buy(c), b = !c.builtToday && CastleAdvice.build(c) || m && m.id; if (b) list.push({ castle: c.id, text: tr('{castle} can build today: {name}.', { castle: tr(c.name), name: tr(BUILDINGS[b].name) }) }); }
     return list;
@@ -305,15 +316,16 @@ const Play = (() => {
   async function regentTurn() {
     aim = null;
     busy = 'regent'; skip = false; UI.hold = true; heard = []; taken = [];
+    UI.evening();
     MapView.trail(null); MapView.ring(null); way = null;
     HUD.refresh();
     GameEvents.emit('hisTurn');
-    const it = Turn.endDaySteps(), was = G.day;
+    const it = Turn.endDaySteps(), was = G.day, eye = { l: MapView.l, x: MapView.cam.x / TILE - 0.5, y: MapView.cam.y / TILE - 0.5 };
     let answer, t0 = performance.now(), news = null;
     const f = GameEvents.on('dayEnd', (e) => { news = e; });
     for (;;) {
       const from = {};
-      for (const h of G.heroes) from[h.id] = { x: h.x, y: h.y };
+      for (const h of G.heroes) from[h.id] = { x: h.x, y: h.y, l: h.l };
       const { r, log } = recorded(() => it.next(answer));
       answer = undefined;
       if (r.done || !on) break;
@@ -328,11 +340,13 @@ const Play = (() => {
     GameEvents.off('dayEnd', f);
     busy = null;
     if (!on) return;
+    // a captain was shown on the other side of the ice: back to where the player was
+    if (MapView.l !== eye.l) look(eye.x, eye.y, eye.l);
     sync();
     if (G.day > was && !G.over) dawn(news);
     UI.hold = false;
     const h = hero();
-    if (h && h.path) plan(h.path.x, h.path.y, true);
+    if (h && h.path) plan(h.path.x, h.path.y, true, h.path.l);
     levels();
     ending();
   }
@@ -340,7 +354,7 @@ const Play = (() => {
     // only the part of the walk the player can see
     const i = tiles.findIndex((p) => p.seen), part = tiles.slice(i), at = i ? tiles[i - 1] : from, v = view.find((q) => q.id === h.id);
     if (!v) people();
-    MapView.centre(part[0].x, part[0].y, true);
+    look(part[0].x, part[0].y, part[0].l, true);
     MapView.update({ heroes: view });
     await Promise.race([walkPicture(h, at, part), new Promise((r) => setTimeout(r, REGENT_WALK_MS + 400))]);
     people(); MapView.update({ heroes: view });
@@ -368,10 +382,10 @@ const Play = (() => {
     const h = hero() || home()[0], list = Object.values(G.objects).filter((o) => o.t === 'mine' && o.res === res && o.owner !== 'you' && Fog.knows('you', o));
     list.sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y));
     if (!list.length) { UI.toast(tr('No free {name} is known yet. Scout the land, or trade on the Market Steps.', { name: tr(RES[res].working) }), 'no'); return; }
-    MapView.centre(list[0].x, list[0].y, true);
-    MapView.ring({ x: list[0].x, y: list[0].y, thing: lookOf().find((o) => o.id === list[0].id) });
+    look(list[0].x, list[0].y, list[0].l, true);
+    MapView.ring({ x: list[0].x, y: list[0].y, l: list[0].l, thing: lookOf().find((o) => o.id === list[0].id) });
   }
 
-  return { start, load, leave, fit, select, tap, info, plan, show, cast, drop, go, endDay, skipDay, hear, sync, todo, visited, openCastle, levels, ending, findMine, mine, home, hero, canAct,
+  return { start, load, leave, fit, look, select, tap, info, plan, show, cast, drop, go, endDay, skipDay, hear, sync, todo, visited, openCastle, levels, ending, findMine, mine, home, hero, canAct,
     get on() { return on; }, get busy() { return busy; }, get way() { return way; }, get aim() { return aim; }, get sel() { return sel; }, get touched() { return touched; } };
 })();

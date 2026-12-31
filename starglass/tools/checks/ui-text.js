@@ -16,6 +16,8 @@ const CODE = `(() => {
     if (left) errors.add(where + ', not through tr: "' + left[0] + '" in ' + s.slice(0, 90));
   }
   function html(where, h) {
+    // a page of the day book is one text over several lines, with a hole in it
+    h = h.replace(/<div class="leaf"[\\s\\S]*?<\\/div>/g, (m) => { text(where, m.replace(/<[^>]*>/g, ' ')); return ''; });
     for (const m of h.matchAll(/ (?:aria-label|title)="([^"]*)"/g)) { text(where, m[1]); if (!m[1].trim()) errors.add(where + ': empty label'); }
     for (const m of h.matchAll(/<button([^>]*)>([\\s\\S]*?)<\\/button>/g)) if (!/aria-label="[^"]/.test(m[1]) && !m[2].replace(/<[^>]*>/g, '').trim() && !/aria-label="[^"]/.test(m[2])) errors.add(where + ': a button without a name: ' + m[0].slice(0, 90));
     for (const t of h.replace(/<[^>]*>/g, '\\n').split('\\n')) if (t.trim()) text(where, t);
@@ -29,6 +31,7 @@ const CODE = `(() => {
   function all() {
     const h = Play.mine()[0], c = Play.home()[0];
     for (const n of ['title', 'help', 'pause', 'income', 'sky', 'plans', 'tasks']) win(n);
+    if (World.depth > 1) { win('links'); for (const l of [0, 1]) win('what', { x: 20, y: 20, l }); for (const k of UiLinks.open()) for (const l of [0, 1]) text('card', UiLinks.through({ x: 18, y: 55, l })); }
     if (Treaty.on()) { win('treaty'); for (const f of [true, false]) { Settings.data.treatyFolded = f; html('treaty panel', TreatyPanel.html()); } }
     campaign(h);
     for (const m of RELEASED) if (MISSIONS[m] && MISSIONS[m].things) win('briefing', { mission: m });
@@ -69,7 +72,7 @@ const CODE = `(() => {
       if (at.t === 'guards' || at.t === 'mine' || !G.objects[at.id]) continue;
       const o = G.objects[at.id], h = Play.mine()[0], v = Heroes.visit(h, o);
       if (v && v.ask) { win('visit', { hero: h.id, thing: o.id, ask: v.ask, kind: o.t }); for (const pick of v.ask.hire ? [{ n: 1 }] : v.ask.options.map((k) => k.id)) { const here = JSON.stringify(G), w = Heroes.visit(World.hero(h.id), G.objects[o.id], pick); if (w && w.ask) win('visit', { hero: h.id, thing: o.id, ask: w.ask, kind: o.t }); else if (w && (w.say || w.why)) { text('visit ' + o.t, UiParts.say(w)); if (w.ok && w.say && G.objects[o.id]) win('found', { visit: w, kind: o.t, name: UiThing.name(o), thing: o.id }); } G = JSON.parse(here); World.touch(); } }
-      else if (v && (v.say || v.why)) { text('visit ' + o.t, UiParts.say(v)); if (v.ok && G.objects[o.id]) win('found', { visit: v, kind: o.t }); }
+      else if (v && (v.say || v.why)) { text('visit ' + o.t, UiParts.say(v)); if (v.ok && G.objects[o.id]) win('found', { visit: v, kind: o.t, thing: o.id }); }
     }
     G = JSON.parse(save);
   }
@@ -80,7 +83,7 @@ const CODE = `(() => {
 function load(before) {
   const ctx = world(), root = path.resolve(__dirname, '../..');
   ctx.run('var window = { devicePixelRatio: 1, innerWidth: 1280, innerHeight: 720 }, document = { getElementById: () => null, addEventListener() {} }, matchMedia = () => ({ matches: false }), performance = { now: () => 0 }, setTimeout = () => 0, clearTimeout = () => 0, addEventListener = () => {};');
-  for (const f of ['core/settings.js', 'ui/ui.js', 'ui/parts.js', 'ui/hud.js', 'ui/start.js', 'ui/campaign.js', 'ui/treaty.js', 'ui/castlescene.js', 'ui/castle.js', 'ui/hero.js', 'ui/dialogs.js', 'ui/fights.js', 'ui/guide.js', 'ui/play.js']) ctx.run(fs.readFileSync(path.join(root, f), 'utf8'));
+  for (const f of ['core/settings.js', 'ui/ui.js', 'ui/parts.js', 'ui/hud.js', 'ui/start.js', 'ui/campaign.js', 'ui/treaty.js', 'ui/castlescene.js', 'ui/castle.js', 'ui/hero.js', 'ui/links.js', 'ui/dialogs.js', 'ui/fights.js', 'ui/guide.js', 'ui/play.js']) ctx.run(fs.readFileSync(path.join(root, f), 'utf8'));
   ctx.run('Play.hero = () => Play.mine()[0] || null;');
   ctx.run(before);
   ctx.run('var UiProbe = ' + CODE + ';');
@@ -89,9 +92,11 @@ function load(before) {
 // every window in the first days, the middle and a rich castle of a game
 function states(ctx) {
   let games = 0;
-  for (const [difficulty, seed, days, mission = 'm1'] of [['easy', 1, 1], ['medium', 2, 9], ['easy', 3, 17], ['medium', 1, 1, 'm2'], ['easy', 2, 12, 'm2'], ['medium', 1, 1, 'm3'], ['easy', 2, 14, 'm3']]) {
+  for (const [difficulty, seed, days, mission = 'm1'] of [['easy', 1, 1], ['medium', 2, 9], ['easy', 3, 17], ['medium', 1, 1, 'm2'], ['easy', 2, 12, 'm2'], ['medium', 1, 1, 'm3'], ['easy', 2, 14, 'm3'], ['medium', 1, 1, 'm4'], ['easy', 2, 12, 'm4']]) {
     if (days === 1) ctx.run('Turn.newGame({ mission: "' + mission + '", difficulty: "' + difficulty + '", seed: ' + seed + ' })'); else play(ctx, { mission, difficulty, seed, style: 'careful', days });
     if (mission === 'm3') ctx.run('Fog.lift("you"); Object.values(G.objects).filter((o) => o.t === "grove" && o.state === "stands").slice(0, 1).forEach((o) => Treaty.notice(o)); for (const id of Object.keys(Quests.all()).slice(0, 3)) G.quests[id] = { s: "taken", day: G.day, due: G.day + 5 };');
+    // mission 4: all of it seen, no guards at the links, one link done, a captain who follows below
+    if (mission === 'm4') ctx.run('Fog.lift("you"); for (const o of Object.values(G.objects)) if (o.t === "link" || o.t === "portal") o.guard = null; Economy.give("you", { frostsalt: 9, timber: 9 }); Play.mine().forEach((h) => { h.oil = 30; }); if (Play.hero()) Heroes.visit(Play.hero(), G.objects.lamp7, "do"); G.below = G.below || { day: G.day - 1, hero: G.heroes[0].id, x: 18, y: 55 }; G.orders = {}; Orders.morning();');
     ctx.run('UiProbe.all(); UiProbe.visits();');
     // everything built, a second hero, an open level
     ctx.run('(() => { const c = Play.home()[0]; if (!c) return; for (const b in BUILDINGS) c.built[b] = true; Economy.give("you", { gold: 30000 }); if (!c.guest && G.tavern.offer.length) Castles.hireHero(c, G.tavern.offer[0]); const h = Play.mine()[0]; if (h && !h.offers.length) Heroes.gainXp(h, 5000); UiProbe.all(); })()');

@@ -4,7 +4,8 @@
 // music. The only place that plays them; the sounds themselves are in core/effects.js, the music in core/music.js. It starts by itself
 // when it loads and only listens: a game without it runs the same.
 //   Sounds.play(id, opts)      an effect that has no event of its own
-//   Sounds.scene() → mood      the music for what is on the screen now: castle, battle, win, loss, or the phase of the day on the map
+//   Sounds.scene() → mood      the music for what is on the screen now: castle, battle, win, loss, or the phase of the day on the map,
+//                              `below` while the view is under the ice, `siege` while a city is besieged
 //   Sounds.listen(GameEvents)  (done on load) · UNIT_SOUND[unit] = { hit, shot } · tools/checks/sounds-events.js tests the table below
 
 // what a creature is made of: how its blow sounds; the shot is the moment it leaves
@@ -24,7 +25,7 @@ const UNIT_SOUND = {
 };
 
 const Sounds = (() => {
-  const VISIT = { shrine: 'learn', well: 'well', sign: 'paper', tower: 'lookout', keeper: 'joined', workshop: 'quest', dwelling: 'visit', camp: 'take-gold', mill: 'take-gold', chest: 'chest', artifact: 'relic', post: 'lookout', village: 'take-gold', toll: 'take-gold', council: 'visit', rootway: 'visit' };
+  const VISIT = { shrine: 'learn', well: 'well', sign: 'paper', tower: 'lookout', keeper: 'joined', workshop: 'quest', dwelling: 'visit', camp: 'take-gold', mill: 'take-gold', chest: 'chest', artifact: 'relic', post: 'lookout', village: 'take-gold', toll: 'take-gold', council: 'visit', rootway: 'visit', page: 'paper', twin: 'visit' };
   const EFFECT = { kindle: null, burn: 'hit-ember', alight: 'hit-ember', thorns: 'hit-moss', defend: 'ward', ward: 'ward', mend: 'mend', swing: 'round', forecast: 'round', windUp: null, rime: null, whisper: null, static: 'bad', blot: 'bad', seal: 'bad', tithe: 'bad',
     glacierShield: 'glacier', blackIce: 'slide', loosenBolts: 'bolts', overwind: 'overwind', grapple: 'chain', mirrorWound: 'mirror', mirrored: 'mirror', hush: 'hush', sleep: 'lull', asleep: 'snooze' };
   const GROVE = { notice: 'nailed', felled: 'treeFalls', young: 'planted', stands: 'grown' };
@@ -66,7 +67,10 @@ const Sounds = (() => {
     hired(e) { if (mine(e)) play(e.hero ? 'hero' : 'hire', { n: 2 + Math.floor((e.n || 1) / 6) }); },
     levelUp(e) { if (heroSide(e.hero) === 'you') after('level', { at: fight ? 0.9 : 0.25 }); },
     quest() { after('quest'); },
-    linkDone() { after('iceBreak'); },
+    // a deed on one side changes the other; the river of mission 2 only thaws. Through a ring one hears which way it goes
+    linkDone(e) { after(e.id ? 'opens' : 'iceBreak'); },
+    linkSeen() { after('linkSeen'); },
+    crossed(e) { if (mine(e)) after(e.l ? 'goDown' : 'goUp'); },
     // a grove changes: its own sound, and the lines of news about it are silent then
     treaty(e) { wood = Date.now(); after(GROVE[e.state]); },
     mapSpell(e) { if (heroSide(e.hero) === 'you') play(e.spell === 'beacon' ? 'homeward' : 'lampOut'); },
@@ -125,7 +129,8 @@ const Sounds = (() => {
     if (over && G.over) return over;
     over = null;
     if (hasDom && document.querySelector('#screens .win[data-name="castle"]')) return 'castle';
-    return Sky.phase();
+    if (Siege.on()) return 'siege';
+    return typeof MapView !== 'undefined' && MapView.l ? 'below' : Sky.phase();
   }
   const GAP = { battle: 0.5, castle: 1.2, win: 0.6, loss: 0.9 };
   let asked = null, wait = 0;
@@ -152,6 +157,8 @@ const Sounds = (() => {
     eye.observe(document.getElementById('screens'), { childList: true, subtree: true });
     eye.observe(document.getElementById('battle'), { attributes: true, attributeFilter: ['hidden'] });
     eye.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    // the view goes under the ice or comes up again (render/layers.js)
+    addEventListener('layer', scene);
     // a button that caused no sound of its own gives a soft knock
     document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b) { const t = Date.now(); setTimeout(() => { if (last.t < t) play(b.getAttribute('aria-disabled') === 'true' ? 'refuse' : 'tap'); }, 30); } }, true);
   }

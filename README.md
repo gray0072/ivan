@@ -27,7 +27,7 @@
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/starglass/"><img src="starglass/docs/showcase.gif" alt="Starglass screenshot"></a>
       <h3><img src="starglass/icon.svg" alt="" width="28" height="28" align="center"> Starglass</h3>
-      <p>Somebody stopped the sky. Take Ilva's lamp and walk a snowy land: light up your castle, gather paper kites and clockwork rams, lead them in battles on hexes and take the Regent's castles. In an eclipse a river becomes a road of ice. Three missions of ten can be played.</p>
+      <p>Somebody stopped the sky. Take Ilva's lamp across a snowy land: light up your castle, lead paper kites and clockwork rams into battle and take the Regent's castles. In an eclipse a river turns to ice, and under the ice lies a second map. Four missions of ten.</p>
       <p><code>Strategy</code> <code>Turn-based</code></p>
       <p><a href="https://gray0072.github.io/ivan/starglass/"><b>▶ Play</b></a> · <a href="starglass/">Source</a> · <sub>2026-12-30</sub></p>
     </td>

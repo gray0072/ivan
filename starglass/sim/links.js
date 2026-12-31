@@ -4,7 +4,7 @@
 //   { id, name, from: the thing ('link') where the deed is done, at: { x, y, l, name } the other end, cost: { oil?, a resource? }, ask, deed, done, hint,
 //     turn?: [{ l, of: strokes named by `is`, to, from? }]  ground that becomes another kind (also the roads with `after: id` appear)
 //     light?: { x, y, l, r }  the fog lifts there · wake?: [things that light up and see for you] · leave?: [guards who go home]
-//     things?: [things that come to light, as in the map format] }
+//     things?: [things that come to light, as in the map format], gives: what it changes, in a line for the screens (ui/links.js) }
 // Once one end has been seen both are known and shown (Links.look). What is done is G.links[id].day and an entry { t:'link', id, day } of G.changes:
 // from these World.load builds the ground of a saved game again. Used by sim/visits.js, sim/fog.js, render/layers.js, the screens (Links.list).
 
@@ -92,6 +92,6 @@ Object.assign(Visits, {
   page(h, o) {
     o.by = o.by || [];
     if (h.side === 'you' && !o.by.includes('you')) { o.by.push('you'); if (o.truth) { G.truth = (G.truth || []).concat(o.truth); GameEvents.emit('quest', { id: o.id, done: true }); } }
-    return { ok: true, say: h.side === 'you' ? o.text : '', params: {}, got: { plan: 'page' } };
+    return { ok: true, say: h.side === 'you' ? o.text : '', params: { figure: '…' }, got: { plan: 'page' } };
   }
 });

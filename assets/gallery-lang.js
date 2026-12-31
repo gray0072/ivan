@@ -30,7 +30,7 @@ const GALLERY_LANG = {
       'turn-based': 'Turn-based', multiplayer: 'Multiplayer'
     },
     sgAlt: 'Starglass screenshot',
-    sgDesc: 'Somebody stopped the sky. Take Ilva\'s lamp and walk a snowy land: light up your castle, gather paper kites and clockwork rams, lead them in battles on hexes and take the Regent\'s castles. In an eclipse a river becomes a road of ice. Three missions of ten can be played.',
+    sgDesc: 'Somebody stopped the sky. Take Ilva\'s lamp across a snowy land: light up your castle, lead paper kites and clockwork rams into battle and take the Regent\'s castles. In an eclipse a river turns to ice, and under the ice lies a second map. Four missions of ten.',
     hcAlt: 'Hill Courier screenshot',
     hcDesc: 'A mountain postman, an old pickup and real, loose cargo: crates, melons, a sleeping bear. Long and low, high on big wheels, on tracks or upside down on sticky ones: find the shape that suits each road. Thirty deliveries, six regions, an endless road in each, no perfect machine.',
     fsAlt: 'Flight Simulator screenshot',
@@ -82,7 +82,7 @@ const GALLERY_LANG = {
       'turn-based': 'Пошаговая', multiplayer: 'Для компании'
     },
     sgAlt: 'Скриншот Starglass',
-    sgDesc: 'Кто-то остановил небо. Возьмите лампу Ильвы и день за днём идите по снежной земле: зажигайте окна своего замка, собирайте бумажных змеев и заводных баранов, ведите их в бой на шестиугольных клетках и занимайте замки Регента. В затмение река становится ледяной дорогой. Пока готовы три миссии кампании из десяти.',
+    sgDesc: 'Кто-то остановил небо. Возьмите лампу Ильвы и идите по снежной земле: зажигайте окна своего замка, ведите в бой бумажных змеев и заводных баранов, занимайте замки Регента. В затмение река становится ледяной дорогой, а подо льдом лежит вторая карта. Готовы четыре миссии из десяти.',
     hcAlt: 'Скриншот Hill Courier',
     hcDesc: 'Горный почтальон, старый пикап и настоящий груз, который не привязан: ящики, арбузы, спящий медведь. Длинная и низкая машина, высокая на больших колёсах, на гусеницах или вверх ногами на липких: найди форму для каждой дороги. Тридцать доставок в шести краях, бесконечные дороги и ни одной идеальной машины.',
     fsAlt: 'Скриншот Flight Simulator',
@@ -134,7 +134,7 @@ const GALLERY_LANG = {
       'turn-based': 'Turbaserat', multiplayer: 'Flera spelare'
     },
     sgAlt: 'Skärmbild från Starglass',
-    sgDesc: 'Någon har stannat himlen. Ta Ilvas lampa och gå genom ett snöigt land: tänd ljusen i ditt slott, samla pappersdrakar och urverksbaggar, led dem i strider på sexkantiga rutor och ta Regentens slott. Vid förmörkelse blir en flod en väg av is. Tre av kampanjens tio uppdrag går att spela.',
+    sgDesc: 'Någon har stannat himlen. Ta Ilvas lampa och gå genom ett snöigt land: tänd ljusen i ditt slott, led pappersdrakar och urverksbaggar i strid och ta Regentens slott. Vid förmörkelse fryser en flod till is, och under isen ligger en andra karta. Fyra uppdrag av tio går att spela.',
     hcAlt: 'Skärmbild från Hill Courier',
     hcDesc: 'En brevbärare i bergen, en gammal pickup och riktig, lös last: lådor, meloner, en sovande björn. Lång och låg, hög på stora hjul, på larvband eller upp och ner på klibbiga: hitta formen för varje väg. Trettio leveranser i sex områden, en ändlös väg i varje och ingen perfekt bil.',
     fsAlt: 'Skärmbild från Flight Simulator',

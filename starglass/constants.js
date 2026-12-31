@@ -32,7 +32,7 @@ const SIGHT = { hero: 6, castle: 8, mine: 3, lamp: 20, noon: 1, eclipse: -2 };  
 const HERO_LIMIT = 6;              // heroes of one side
 const HERO_PRICE = 1700;           // gold for a hero in the tavern
 const SKILL_LIMIT = 6;             // different skills of one hero
-const CARRY = { spells: 6, level: { m2: 4, m3: 7 } };   // what Ilva takes to the next mission: spells, and her level at most (sim/carry.js)
+const CARRY = { spells: 6, level: { m2: 4, m3: 7, m4: 9 } };   // what Ilva takes to the next mission: spells, and her level at most (sim/carry.js)
 const SPELL_LIMIT = 14;            // spells a hero knows
 const LEVEL_FIRST = 600, LEVEL_STEP = 1.25;   // experience to level 2; each next step × this
 const XP_PER_HP = 0.75;            // experience for a point of health beaten

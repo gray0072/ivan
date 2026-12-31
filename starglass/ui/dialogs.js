@@ -22,13 +22,16 @@ const UiThing = {
     const used = h && o.by && (o.by.includes ? o.by.includes(h.id) || o.by.includes('you') : o.by[h.id] === G.day);
     if (o.garrison) return o.side === 'you' ? tr('Your castle: {n} gold a day.', { n: fmtNum(Castles.gold(o)) }) : tr('A castle of the Regent. Take it to win.');
     if (o.who) return o.side === 'you' ? tr('Your hero, level {n}.', { n: o.level }) : tr('A captain of the Regent, level {n}.', { n: o.level });
-    if (o.guard && !Army.isEmpty(o.guard) && o.owner !== 'you' && o.t !== 'guards') return tr('Guarded by {word}: {name}.', { word: tr(Fights.look(h, o).word), name: UiParts.many(UNITS[o.guard.find(Boolean).u].name) });
+    if (o.guard && !Army.isEmpty(o.guard) && o.owner !== 'you' && o.t !== 'guards') return tr('Guarded by {word}: {name}.', { word: tr(Fights.look(h, o).word), name: UiParts.many(UNITS[o.guard.find(Boolean).u].name) }) + (o.t === 'portal' ? ' ' + this.ring(o) : '');
     if (o.t === 'mine') return o.owner === 'you' ? tr('Yours: {n} {res} a day.', { n: Economy.mineGives(o), res: tr(RES[o.res].name) }) : tr('Light it: {n} {res} a day.', { n: RES[o.res].mine, res: tr(RES[o.res].name) });
     if (o.t === 'pile') return tr('{n} to pick up.', { n: fmtNum(o.n) });
     if (o.t === 'dwelling') return o.pool ? tr('{n} are ready to join for gold.', { n: o.pool }) : tr('Nobody is free this week.');
     if (o.t === 'shrine') { const S = typeof SPELLS === 'undefined' ? null : SPELLS[o.spell]; return S ? tr(h && h.spells.includes(o.spell) ? 'Teaches {name}: already known.' : 'Teaches the spell {name}.', { name: tr(S.name) }) : tr('Teaches a spell.'); }
     if (o.t === 'grove') return this.grove(o);
     if (o.t === 'person') { const q = UiTasks.list().find((k) => k.id === o.quest); return q ? q.title + '. ' + (q.todo || q.text) : tr('Somebody who wants to talk.'); }
+    if (o.t === 'portal' || o.t === 'shaft') return this.ring(o, h);
+    if (o.t === 'link') { const k = Links.def(o.link); if (k) return Links.done(k.id) ? tr(k.after) : tr(k.gives); }
+    if (o.t === 'twin' && o.state === 'done') return tr('It burns: you see the land round it.');
     if (o.t === 'council') return tr('The Rootfolk count their groves here.') + (Treaty.state().bands.length ? ' ' + tr('A band waits for you.') : '');
     if (o.pact && Treaty.refuse(o)) return UiParts.say(Treaty.refuse(o));
     if (o.t === 'lodge') { const q = G.quests[o.id]; return q && !q.done ? tr('The river warden wants the ice posts read: {n} of {all}.', { n: q.n, all: q.need }) : tr('Nobody is at home.'); }
@@ -38,7 +41,13 @@ const UiThing = {
     return tr({ guards: 'They bar the way.', chest: 'Gold or experience: you choose.', artifact: 'A piece of gear for a hero.', tower: 'Shows the land far round.', workshop: 'A lesson: +1 to an ability, once for each hero.', well: 'Fills the glow and adds {n} oil, once a day.', sign: 'Something is written here.',
       camp: 'Somebody left things behind.', mill: '{gold} gold once a week.', keeper: 'Somebody lives here.',
       post: 'Tells when the river freezes and when it thaws.', village: 'Spares {folk} willing hands or {pay} gold, once a week.', toll: '{toll} gold in the box, once a week, for whoever comes first.',
+      link: 'Something here holds something on the other side of the ice.', twin: 'A lamp post. Its foot goes down through the ice.', page: 'A page is frozen into the ice. Somebody has written on it.',
       rootway: 'A way under the wood to another place.', captive: 'Somebody sits behind the lock.', find: 'Somebody is looking for this.' }[o.t] || 'A place on the way.', { n: WELL_OIL, gold: MILL_GOLD, folk: VILLAGE.folk, pay: VILLAGE.gold, toll: TOLL_GOLD });
+  },
+  // a ring or a well: where it leads, or why not today
+  ring(o, h) {          // without a hero: only where it leads
+    const a = h ? Gates.open(o, h) : { ok: true };
+    return a.ok ? tr(o.l ? 'The way up, for {n} oil.' : 'The way down, under the ice, for {n} oil.', { n: GATE_OIL }) : UiParts.say(a);
   },
   grove(o) {
     if (o.state === 'felled') return tr('Only stumps are left. It can be planted again.');
@@ -48,7 +57,7 @@ const UiThing = {
   },
   // who stands at the end of a way that ends in a fight
   foe(h, w) {
-    const g = World.guardNear(w.at.x, w.at.y, h.l), t = World.objectAt(w.at.x, w.at.y, h.l), o = World.heroAt(w.at.x, w.at.y, h.l);
+    const l = w.at.l === undefined ? h.l : w.at.l, g = World.guardNear(w.at.x, w.at.y, l), t = World.objectAt(w.at.x, w.at.y, l), o = World.heroAt(w.at.x, w.at.y, l);
     return w.stop ? G.objects[w.stop] : g || (t && Fights.guarded(h, t) ? t : null) || (o && o.side !== 'you' ? o : null);
   },
   ODDS: { easy: 'An easy fight', fair: 'A fair fight', hard: 'A hard fight', hopeless: 'A hopeless fight' },
@@ -61,14 +70,14 @@ const UiThing = {
 };
 
 UI.def('what', {
-  title: (a) => { const o = a.id && (World.castle(a.id) || World.hero(a.id) || G.objects[a.id]); return o ? UiThing.name(o) : Fog.seen('you', a.x, a.y) ? tr('Open land') : tr('Unknown land'); },
+  title: (a) => { const o = a.id && (World.castle(a.id) || World.hero(a.id) || G.objects[a.id]); return o ? UiThing.name(o) : !Fog.seen('you', a.x, a.y, a.l) ? tr('Unknown land') : a.l ? tr(TERRAIN_BELOW[TERRAIN_IDS[World.terrain(a.x, a.y, a.l)]] || 'Old ice') : tr('Open land'); },
   cls: 'small',
   html(a) {
     const o = a.id && (World.castle(a.id) || World.hero(a.id) || G.objects[a.id]), h = Play.hero(), army = o && (o.t === 'guards' || (o.guard && !Army.isEmpty(o.guard) && o.owner !== 'you') ? o.guard : o.who && o.side === 'regent' ? o.army : null);
     let html = '';
     if (!o) {
-      const c = World.cost(a.x, a.y);
-      html = '<p>' + esc(!Fog.seen('you', a.x, a.y) ? tr('Clouds cover it. Walk nearer to see.') : c ? tr('A step here takes {n} oil.', { n: fmtDec(h ? Heroes.ground(h)(c) : c) }) : tr('Nobody can walk here.')) + '</p>';
+      const c = World.cost(a.x, a.y, a.l);
+      html = '<p>' + esc(!Fog.seen('you', a.x, a.y, a.l) ? tr('Clouds cover it. Walk nearer to see.') : c ? tr('A step here takes {n} oil.', { n: fmtDec(h ? Heroes.ground(h)(c) : c) }) : tr('Nobody can walk here.')) + '</p>';
     } else html = '<p>' + esc(UiThing.what(o, h)) + '</p>';
     if (army && h) {
       const v = o.who ? { units: army.filter(Boolean).map((s) => s.u) } : Fights.look(h, o);
@@ -84,7 +93,9 @@ UI.def('visit', {
   html(a) {
     const Q = a.ask, text = '<p>' + esc(tr(Q.text, UiParts.trParams(Q.params))) + '</p>', leave = UiParts.btn(esc(tr('Not now')), 'close', { safe: true });
     // somebody speaks, or the wood answers: a picture beside the words; cutting stands apart and never looks like an invitation
-    const lone = ['person', 'grove', 'council'].includes(a.kind), axe = (k) => k.id === 'cut' || k.id === 'axe';
+    // a deed at one end of a link: what it asks, what it changes on the other side, and why it cannot be done yet
+    if (a.kind === 'link') return UiLinks.ask(a, text, leave);
+    const lone = ['person', 'grove', 'council', 'portal', 'shaft'].includes(a.kind), axe = (k) => k.id === 'cut' || k.id === 'axe';
     // nothing to choose: one button, and it is the way out
     if (lone && Q.options.length === 1 && Q.options[0].id === 'go') return '<div class="unitcard speak">' + UiParts.thing(a.thing, 124, 130) + '<div>' + text + '</div></div><div class="foot">' + UiParts.btn(esc(tr(Q.options[0].name)), 'close', { safe: true, cls: 'main' }) + '</div>';
     if (lone && !Q.hire) return '<div class="unitcard speak">' + UiParts.thing(a.thing, 124, 130) + '<div>' + text + '</div></div>' +
@@ -106,6 +117,7 @@ UI.def('visit', {
 UI.def('found', {
   title: (a) => { const g = a.visit.got || {}; if (a.name && !g.artifact && !g.spell) return a.name; return g.artifact ? tr(ARTIFACTS[g.artifact].name) : g.spell ? tr(SPELLS[g.spell].name) : tr((OBJECT_RULES[a.kind] || { name: 'News' }).name); }, cls: 'small',
   html(a) {
+    if (a.kind === 'page' || a.kind === 'link') return UiLinks.told(a);
     const g = a.visit.got || {}, unit = Object.keys(g).find((k) => UNITS[k]), spell = g.spell && SPELLS[g.spell];
     const face = !unit && ['person', 'council'].includes(a.kind) && G.objects[a.thing];
     return (face ? '<div class="unitcard speak">' + UiParts.thing(a.thing, 124, 130) + '<div><p class="tale">' + esc(UiParts.say(a.visit)) + '</p></div></div>' : '') + (unit ? '<div class="faces"><span>' + UiParts.unit(unit, 96, 96) + '<small>' + esc(tr(UNITS[unit].name)) + ' ×' + g[unit] + '</small></span></div>' : '') + (face ? '' : '<p class="tale">' + esc(UiParts.say(a.visit)) + '</p>') + (g.gold && a.kind === 'person' ? '<p>' + UiParts.cost(Object.fromEntries(RESOURCES.filter((r) => g[r]).map((r) => [r, g[r]]))) + '</p>' : '') +
@@ -127,7 +139,7 @@ UI.def('income', {
 UI.def('sky', {
   title: () => tr('The sky of the next days'), cls: 'small',
   html() {
-    return '<table class="sheet">' + Sky.strip(WEEK).map((d, i) => '<tr class="' + (i ? '' : 'now') + '"><td class="phase ' + d.phase + '">' + UiParts.icon(d.phase) + '</td><td>' + esc(i ? tr('Day {n}', { n: d.day }) : tr('Today')) + '</td><td>' + esc(tr(PHASES[d.phase].name)) + '<small>' + esc(tr(PHASES[d.phase].text)) + '</small>' + (World.phased && (!i || Thaw.on(d.day) || Thaw.on(d.day - 1)) ? '<small class="ice">' + esc(tr(Thaw.on(d.day) ? 'The river is ice: one can walk on it.' : 'The river is open water.')) + '</small>' : '') + '</td></tr>').join('') + '</table>' +
+    return '<table class="sheet">' + Sky.strip(WEEK).map((d, i) => '<tr class="' + (i ? '' : 'now') + '"><td class="phase ' + d.phase + '">' + UiParts.icon(d.phase) + '</td><td>' + esc(i ? tr('Day {n}', { n: d.day }) : tr('Today')) + '</td><td>' + esc(tr(PHASES[d.phase].name)) + '<small>' + esc(tr(PHASES[d.phase].text)) + '</small>' + (World.phased && (!i || Thaw.on(d.day) || Thaw.on(d.day - 1)) ? '<small class="ice">' + esc(tr(Thaw.on(d.day) ? 'The river is ice: one can walk on it.' : 'The river is open water.')) + '</small>' : '') + (World.depth > 1 && d.phase === 'eclipse' && UiLinks.cold() ? '<small class="ice">' + esc(tr('The cold rings are open: ways down under the ice.')) + '</small>' : '') + '</td></tr>').join('') + '</table>' +
       '<div class="foot">' + UiParts.btn(esc(tr('Close')), 'close', { safe: true }) + '</div>';
   }
 });
@@ -137,7 +149,7 @@ UI.def('plans', {
     return '<ul class="list">' + Regent.plans().map((p) => '<li>' + UiParts.hero(World.hero(p.hero).who, 48, 48) + '<p>' + esc(tr(p.text, UiParts.trParams(p.params))) + '</p>' + UiParts.btn(esc(tr('Show')), 'show', { id: p.id }) + '</li>').join('') + '</ul>' +
       '<p class="muted">' + esc(tr('He keeps to a plan unless the ground for it is gone. Towers and the tavern tell more.')) + '</p><div class="foot">' + UiParts.btn(esc(tr('Close')), 'close', { safe: true }) + '</div>';
   },
-  on: { show(d) { const p = G.plans.find((k) => k.id === +d.id); UI.clear(); if (p) { MapView.centre(p.target.x, p.target.y, true); MapView.ring({ x: p.target.x, y: p.target.y }); } return false; } }
+  on: { show(d) { const p = G.plans.find((k) => k.id === +d.id); UI.clear(); if (p) { const l = p.target.l || 0; Play.look(p.target.x, p.target.y, l, true); MapView.ring({ x: p.target.x, y: p.target.y, l }); } return false; } }
 });
 
 // ---- the evening: what is left to do ----
@@ -149,7 +161,7 @@ UI.def('evening', {
   }
 });
 // ---- the morning: what happened in the night (ui/play.js › dawn) ----
-const newsList = (list) => '<ul class="list">' + list.map((n) => '<li>' + UiParts.icon({ loss: 'warn', treaty: 'warn', quest: 'task', sky: 'eclipse' }[n.kind] || 'plan') + '<p>' + esc(UiParts.news(n)) + '</p></li>').join('') + '</ul>';
+const newsList = (list) => '<ul class="list">' + list.map((n) => '<li>' + UiParts.icon({ loss: 'warn', treaty: 'warn', quest: 'task', sky: 'eclipse', link: 'link' }[n.kind] || 'plan') + '<p>' + esc(UiParts.news(n)) + '</p></li>').join('') + '</ul>';
 UI.def('news', {
   title: () => tr('What happened'), cls: 'small',
   html: (a) => newsList(a.news) + '<div class="foot">' + UiParts.btn(esc(tr('Continue')), 'close', { safe: true, cls: 'main' }) + '</div>'
