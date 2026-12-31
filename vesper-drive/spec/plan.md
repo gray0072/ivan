@@ -16,11 +16,13 @@ State: `-` not started, `run`, `done`. The coordinator keeps this table.
 | 2h | **The real page**: index.html with the real modules, the 3D garage, loading, icon, manifest, READMEs | boots and plays in Chrome without stubs | done |
 | 2i | **Speed and empty places**: frame garbage, start time, a real graphics card, side walls, the cathedral square, the white wet street | figures before and after | done |
 | 2d | **First hour**: story start, hints, race cards, results, jobs, balance of the first two districts | fresh-player review | done |
-| R1 | **Release 1**: icon, manifest, READMEs, gallery card, `sw.js`, push to `main` | run-order, pages open on the site | - |
+| R1 | **Release 1**: icon, manifest, READMEs, gallery card, `sw.js`, push to `main` | run-order, pages open on the site | done 2026-12-31 |
 | 3a | Drag, chase, duel, time trial, own routes, street names | | - |
 | 3b | Tide and Low Road, power cuts, weather | | - |
 | 2f | **Story as data and rules**: `data/story.js`, `data/hints.js`, `sim/story.js`, the hiding places of nine parts and nine tapes in the city | `tools/story-check.js` | done |
 | 3c | Story on the screen: six leaders, tapes, Viggo's car, the Last Lap, ending | | done |
 | 3d | Look 2: district landmarks, crowds, effects, replays / photo mode | | - |
-| R2 | **Release 2**: the whole game | a bot reaches the end; 6–9 h | - |
+| R2 | **Release 2**: the whole game | a bot reaches the end; 6–9 h | done 2026-12-31, together with R1 |
+| 4a | **Safe roads and better bots**: steps and gaps without a barrier, bad drivers all over the city, rivals beside the player | tables before and after | run |
+| 4b | **Review round 1**: an independent look at the whole game, findings by value | report | run |
 | 4+ | Rounds of review and improvement until the owner stops | | - |
