@@ -71,7 +71,7 @@ Tuning is free, and the rollers show what it does. You can also change bumpers, 
 | | Keyboard | Gamepad | Touch |
 |---|---|---|---|
 | Steer | A D or ← → | left stick | left half: put a thumb down and slide |
-| Gas | W or ↑ | right trigger | automatic (can be switched off) |
+| Gas | W or ↑ | right trigger | automatic from the first touch (can be switched off) |
 | Brake, reverse | S or ↓ | left trigger | the large round button |
 | Handbrake | Space | B | the hand button |
 | Nitro | Shift | A | hold the right half |

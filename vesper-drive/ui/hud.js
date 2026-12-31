@@ -10,7 +10,7 @@ const HUD = (() => {
   const C = { ink: '#0d1730', dim: 'rgba(157,176,211,.30)', text: '#eaf0fb', soft: '#9db0d3', amber: '#ffb648', sea: '#3fd0b4', red: '#ff6b5e' };
   const FONT = '"Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif';
   const PLACE = { rival: 'swords', garage: 'home', shop: 'wrench', paint: 'paint', fuel: 'fuel', race: 'flag', view: 'eye', oval: 'loop', tide: 'tide', job: 'box', find: 'star' };
-  let jobs = [], quit = 0, slow = 0, wheelTurn = 0, goal = null, folded = false, at = null, msgT = 0, bigT = 0, nameT = 0, place = 0, near = '', later = null;
+  let jobs = [], quit = 0, slow = 0, wheelTurn = 0, goal = null, folded = false, at = null, msgT = 0, bigT = 0, nameT = 0, place = 0, near = '', later = null, pinTurn = 0;
   const last = {};
 
   // a text is written only when it has changed
@@ -124,9 +124,11 @@ const HUD = (() => {
     }
     jobs = world.race || Trips.job ? [] : Trips.jobsNow().map(Trips.jobFrom);
     if (goal) {
-      const far = goal.x !== undefined ? Math.hypot(goal.x - car.x, goal.z - car.z) : 0, job = goal.job && goal.job();
+      const way = goal.x !== undefined ? Guide.ahead(28 + Math.abs(car.speed || 0) * 1.5) : null, far = way ? way.far : goal.x !== undefined ? Math.hypot(goal.x - car.x, goal.z - car.z) : 0, job = goal.job && goal.job();
       put('goalText', job ? job.text : goalWords());
       put('goalFar', job ? job.note : far ? Words.dist(far) : '');
+      // the pin is an arrow while there is a way: it points to where the street goes next
+      html('goalPin', Glyph.svg(way ? 'way' : 'flag', way ? 30 : 20)); if (way) { const d = way.turn * 57.3; pinTurn += ((d - pinTurn) % 360 + 540) % 360 - 180; $('goalPin').style.transform = 'rotate(' + Math.round(pinTurn) + 'deg)'; } else $('goalPin').style.transform = '';
     }
     show('hudGoal', !!goal && !world.race); show('goalFold', !!goal && !world.race && !folded);
   }
@@ -167,7 +169,7 @@ const HUD = (() => {
   function district(name) { if (!name || msgT > 0 || bigT > 0 || Flow.world.race) return; put('hudDistrict', tr(name)); show('hudDistrict', true); nameT = HUD_NUM.district; }
 
   // the button of a place: what a press does is said on it
-  const ACT = { garage: () => tr('Into the garage'), shop: () => tr('Into the shop'), paint: () => tr('Into the paint shop'), race: () => tr('Races of this district'), oval: () => tr('To the oval race'), view: () => tr('Look around'), tide: () => tr('When is it dry?'), fuel: () => tr('Fill up nitro'), job: () => tr('Look at the job'), find: () => tr('Something is hidden here'), rival: (p) => tr('Race {name}?', { name: tr(p.name) }) };
+  const ACT = { garage: () => tr('Into the garage'), shop: () => tr('Into the shop'), paint: () => tr('Into the paint shop'), race: () => (Object.keys(Save.data.career.runs).length ? tr('Races of this district') : tr('To your first race')), oval: () => tr('To the oval race'), view: () => tr('Look around'), tide: () => tr('When is it dry?'), fuel: () => tr('Fill up nitro'), job: () => tr('Look at the job'), find: () => tr('Something is hidden here'), rival: (p) => tr('Race {name}?', { name: tr(p.name) }) };
   function atPlace(p) {
     at = p;
     show('actBtn', !!p);

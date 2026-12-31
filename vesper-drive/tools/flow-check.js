@@ -1,15 +1,15 @@
 'use strict';
 
 // Vesper Drive — the way through the game as a player goes it, in Chrome. Four tabs at a time:
-//   three windows (1280 × 720 mouse and keys, 873 × 393 and 740 × 360 fingers): every screen in EN, RU and SV, and in each a look at the layout:
-//     texts cut off or outside the window, things that cover each other, tap targets under 40 px; then keys, two fingers, cheats, a broken save;
+//   three windows (1280 × 720 mouse and keys, 873 × 393 and 667 × 375 fingers): every screen in EN, RU and SV, and in each a look at the layout:
+//     texts cut off or outside the window, things that cover each other, tap targets under 44 px, texts under 12 px, and on a phone nothing over the car or under the left thumb; then keys, two fingers, cheats, a broken save;
 //   the career: a new game, the first race from its card, won by a bot, the result, a part bought, the map, an own route, the Board, a duel, a
 //     job, a hidden thing, reload and Continue with nothing lost.
 // A steps file for tools/cdp.js; it opens tools/stub.html, where only the 3D scene is a stand-in (tools/stubs.js):
 //
 //   bash vesper-drive/tools/cpu4.sh node --experimental-websocket tools/cdp.js vesper-drive/tools/flow-check.js <out-dir> --port 9361 --wait 1800 --limit 170
 //   SHOTS=all      a picture of every state in every language (else a few)
-//   ONLY=career    one part: career, 1280, 873 or 740
+//   ONLY=career    one part: career, 1280, 873 or 667
 //
 // The last line is "flow: N checks, 0 failed"; it ends with an error when one failed.
 
@@ -43,6 +43,12 @@ function layout(minTap) {
     const p = box(a), q = box(b), x = Math.min(p.right, q.right) - Math.max(p.left, q.left), y = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
     if (x > 3 && y > 3) out.push('overlap ' + Math.round(x) + '×' + Math.round(y) + ': ' + name(a) + ' and ' + name(b));
   }
+  // a phone: the car stands in the middle below the horizon, the left thumb lies at the lower left
+  if (minTap && layer === '#hud') {
+    const zones = [['the car', W * 0.4, H * 0.47, W * 0.6, H], ['the left thumb', 0, H * 0.58, W * 0.4, H]];
+    for (const e of things) { const q = e.getBoundingClientRect(); for (const [what, x0, y0, x1, y1] of zones) if (Math.min(q.right, x1) - Math.max(q.left, x0) > 3 && Math.min(q.bottom, y1) - Math.max(q.top, y0) > 3 && !/^(hudBig|hudMsg|hudDistrict)$/.test(e.id)) out.push('over ' + what + ': ' + name(e)); }
+  }
+  if (minTap) for (const e of root.querySelectorAll('*')) if (!e.closest('svg') && seen(e) && [...e.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12) out.push('a text of ' + getComputedStyle(e).fontSize + ': ' + name(e));
   if (minTap) for (const b of root.querySelectorAll('button, .tb')) { if (!seen(b)) continue; const r = b.getBoundingClientRect(); if (r.width < minTap || r.height < minTap) out.push('small ' + Math.round(r.width) + '×' + Math.round(r.height) + ': ' + name(b)); }
   return out;
 }
@@ -60,7 +66,7 @@ module.exports = async (first) => {
     H.open = async (keep) => { await page(url, 300); for (let i = 0; i < 100 && await ev(`typeof UI === 'object' && UI.name`) !== 'title'; i++) await sleep(100); if (!keep) await ev(`localStorage.removeItem('vesperDrive.v1'); Save.load(); Save.data.sound = 'off'; Save.data.music = 'off'; Save.write(); 1`); };
     H.until = async (js, s = 8) => { for (let i = 0; i < s * 20; i++) { if (await ev(js) === true) return true; await sleep(50); } return false; };
     H.press = async (sel) => { const p = await ev(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(sel)})].find((x) => x.offsetParent !== null || getComputedStyle(x).position === 'fixed'); if (!e) return null; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`); if (!Array.isArray(p)) { is(false, 'nothing to press: ' + sel); return false; } await (touch ? tap : click)(...p); await sleep(60); return true; };
-    H.look = async (where, pic) => { await sleep(60); const l = await ev(`(${layout})(${touch ? 40 : 0})`); is(Array.isArray(l) && !l.length, where + ': ' + (Array.isArray(l) ? l.slice(0, 6).join('; ') : l)); if (pic || all) await shot(where.replace(/[ ×,']+/g, '-')); };
+    H.look = async (where, pic) => { await sleep(60); const l = await ev(`(${layout})(${touch ? 44 : 0})`); is(Array.isArray(l) && !l.length, where + ': ' + (Array.isArray(l) ? l.slice(0, 6).join('; ') : l)); if (pic || all) await shot(where.replace(/[ ×,']+/g, '-')); };
     // the drive after a load: the talks that wait are read
     H.drive = async (what) => { is(await H.until(`(Flow.state === 'talk' || Flow.state === 'drive') && document.getElementById('curtain').hidden`, 20), what); await ev(`Stub.quiet()`); is(await H.until(`Flow.state === 'drive' && !UI.hasDialog`), what + ', the wheel is free'); };
     return H;
@@ -89,6 +95,12 @@ module.exports = async (first) => {
       await look(on + 'place and radio', pic); await ev(`HUD.atPlace(null); Dialog.clear(); 1`);
       for (const k of ['circuit', 'drift', 'drag', 'chase']) { is(await ev(`Stub.race('${k}')`) === 'run', on + 'a race runs: ' + k); await sleep(250); await look(on + 'race ' + k, pic && k !== 'chase'); }
       await ev(`Flow.leaveRace(); Stub.quiet(); 1`);
+      // a result: won and lost, with what is near and one button that leads there
+      for (const won of [true, false]) {
+        await ev(`(() => { const def = Trips.races('old').find((r) => r.kind === 'circuit'); Save.data.career.runs[def.id] = Save.data.career.runs[def.id] || { n: 1, wins: 0, lost: 0, tired: 0, day: 1 }; const rivals = Trips.field(def), cars = rivals.map((q, i) => ({ place: i + 2, name: q.name, id: q.id, time: 101 + i * 2 })), me = { place: 1, me: true, time: 99 }; Flow.open('result', { type: 'race', def, rule: Trips.rule(def), rivals, out: { ok: true, was: 100, place: ${won ? 96 : 100}, credits: ${won ? 980 : 240}, points: 47, first: ${won} }, result: { kind: 'circuit', place: ${won ? 1 : 6}, won: ${won}, best: 48, cars: ${won} ? [me, ...cars] : [...cars.map((c, i) => ({ ...c, place: i + 1 })), { ...me, place: 6, time: 130 }] } }); return 1; })()`);
+        is(await ev(`document.querySelectorAll('.near li').length >= 2 && document.querySelectorAll('#screen .btn.go').length === 1`), on + 'the result shows what is near and one main button'); is(await ev(`(() => { const L = Career.nearest(Save.data), n = L && L.needs.find((x) => !x.ok), li = [...document.querySelectorAll('.near li')].pop(); if (!n) return true; const p = parseInt(li.querySelector('.fill i').style.getPropertyValue('--p')); return p === Math.round(Math.min(1, n.why === 'place' ? n.need / n.have : n.have / n.need) * 100); })()`), on + 'the bar of the next district says the same as its words'); await look(on + 'result ' + (won ? 'won' : 'lost'), pic || lang === 'sv');
+      }
+      await ev(`Flow.drive(); Stub.quiet(); 1`);
       if (isPhone) await press('#pauseBtn'); else await key('Escape', 'Escape');
       is(await until(`UI.name === 'pause'`), on + 'the pause opens');
       const x0 = await ev(`Flow.player().x + Flow.player().z`); await sleep(80); is(await ev(`Flow.player().x + Flow.player().z`) === x0, on + 'the car stands in the pause');
@@ -107,6 +119,15 @@ module.exports = async (first) => {
       await ev(`Flow.drive(); 1`);
       await see('board', {}, 'board', pic); await press('.lines .line:not(.me)'); await look(on + 'board driver', pic); await ev(`Flow.drive(); 1`);
       await see('job', { id: 0 }, 'job', pic && lang === 'ru'); await ev(`Flow.drive(); 1`);
+    }
+    if (isPhone) {                                                      // the gas waits for the player, the car stops where the goal is
+      await ev(`I18N.set('en'); Flow.toTitle(); Save.data.pos = null; Flow.begin('pip'); 1`); await H.drive(w + ' a second new game'); await sleep(700);
+      is(await ev(`Input.waiting && Math.abs(Flow.player().speed) < 0.3 && document.getElementById('stick').classList.contains('wait')`), w + ': the car waits for the first finger and the stick shows the place of the thumb'); await look(w + ' en waiting', true);
+      is(await ev(`Story.hint(Save.data, 'start', {}) === null && document.querySelector('#radio.hint') !== null`), w + ': the first words say how to drive');
+      const at0 = await ev(`(() => { const a = Guide.ahead(40), p = Flow.world.route.pts; return [Math.round(a.far), Math.round(a.turn * 57.3)]; })()`); is(at0[0] > 200 && Math.abs(at0[1]) < 45, w + ': the way to the first race lies in front of the car: ' + at0);
+      const door = await ev(`(() => { const c = Flow.player(), g = Flow.world.city.places.find((p) => p.id === 'race-old'), P = City.route(Flow.world.city, c, g).pts, p = P.slice().reverse().find((q) => { const d = Math.hypot(q.x - g.x, q.z - g.z); return d > 15 && d < 25; }) || { x: g.x + 20, y: g.y, z: g.z }; Car.place(c, { x: p.x, y: p.y, z: p.z, a: g.a, speed: 0 }); for (let i = 0; i < 40; i++) Flow.step(1 / 60); return [!Flow.world.at, HUD.place && HUD.place.type]; })()`); is(door[0] && door[1] === 'race', w + ': the button of the first race is there before the car stands on the spot: ' + door);
+      const stop = await ev(`(() => { const c = Flow.player(), g = Flow.world.city.places.find((p) => p.id === 'race-old'), P = City.route(Flow.world.city, Flow.world.city.places.find((p) => p.id === 'garage'), g).pts; let k = P.length - 1, s = 0; while (k > 1 && s < 90) { s += Math.hypot(P[k].x - P[k - 1].x, P[k].z - P[k - 1].z); k--; } Car.place(c, { x: P[k].x, y: P[k].y, z: P[k].z, a: Math.atan2(P[k + 1].x - P[k].x, P[k + 1].z - P[k].z), speed: 15 }); Input.go(); let t = 0; for (; t < 60 && !(Input.waiting && Flow.world.at); t += 1 / 60) { let b = 0, e = 1e9; P.forEach((p, i) => { const m = Math.hypot(p.x - c.x, p.z - c.z); if (m < e) { e = m; b = i; } }); const to = P[Math.min(P.length - 1, b + 2)], end = Math.hypot(g.x - c.x, g.z - c.z) < 30 ? g : to; Input.joy.id = 9; Input.joy.x0 = 0; Input.joy.x = -Utils.clamp(Utils.angle(Math.atan2(end.x - c.x, end.z - c.z) - c.a) * 90, -60, 60); Flow.step(1 / 60); if (Flow.state !== 'drive') break; } Input.joy.id = null; return [Math.round(t), Math.round(Math.hypot(g.x - c.x, g.z - c.z)), !!Flow.world.at, +c.speed.toFixed(1), Flow.state]; })()`);
+      is(stop[2] === true && Math.abs(stop[3]) < 1.5, w + ': with one thumb the car stops at the first race by itself: ' + JSON.stringify(stop)); await ev(`Stub.quiet(); 1`);
     }
     if (w === 873) {                                                    // the stick and a button at the same time; the gas is automatic
       const t = (type, pts) => send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) }), at = await ev(`(() => { const r = document.getElementById('tHand').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
@@ -151,11 +172,11 @@ module.exports = async (first) => {
     await win('the first race'); let tries = 1; for (; tries < 4 && await ev(`UI.data.result.place`) !== 1; tries++) { await press('[data-act="again"]'); await win('the race again'); }
     is(await ev(`UI.data.result.place`) === 1, 'the bot wins the first race: place ' + await ev(`UI.data.result.place`)); log('the first race is won at try ' + tries); await look('career result', true);
     is(await ev(`Save.data.credits`) > c0, 'the prize is paid'); is(await ev(`Career.place(Save.data)`) <= p0, 'the place on the Board: ' + p0 + ' to ' + await ev(`Career.place(Save.data)`));
-    await press('[data-act="on"]'); await ev(`Stub.quiet()`); is(await until(`Flow.state === 'drive' && !Flow.world.race`), 'and the drive goes on');
+    const to = await ev(`Guide.next().go.to`); await press('[data-act="onward"]'); await ev(`Stub.quiet()`); is(await until(`Flow.state === 'garage'`) && to === 'garage', 'the main button of the result leads to the goal: ' + to + ', ' + await ev(`Flow.state`)); await look('career result to the garage', true); await ev(`Flow.drive(); Stub.quiet(); 1`); is(await until(`Flow.state === 'drive' && !Flow.world.race`), 'and the drive goes on');
     // a part
     await ev(`(() => { const p = Flow.world.city.places.find((x) => x.type === 'garage'); Car.place(Flow.player(), { x: p.x, y: p.y, z: p.z, a: p.a }); })()`); await until(`HUD.place && HUD.place.type === 'garage'`); await ev(`Stub.quiet()`); await key('Enter', 'Enter'); is(await until(`UI.name === 'garage'`), 'the garage opens'); await ev(`Stub.quiet(); Save.data.credits += 3000; UI.press('sel', 'engine'); 1`);
     const r0 = await ev(`Career.rating(Career.car(Save.data))`), l0 = await ev(`Career.car(Save.data).parts.engine`), m0 = await ev(`Save.data.credits`); await press('[data-act="level"][data-arg="1"]'); await look('career part tried'); await key('Enter', 'Enter'); is(await ev(`Save.data.credits`) === m0, 'Enter does not spend money'); await press('[data-act="buy"]');
-    is(await ev(`Career.car(Save.data).parts.engine`) === l0 + 1 && await ev(`Save.data.credits`) < m0 && await ev(`Career.rating(Career.car(Save.data))`) > r0, 'the engine is bought, the car is stronger'); is(await ev(`Flow.player().build === Career.car(Save.data) || Flow.player().build.parts.engine === 1`), 'and it is in the car on the road'); await ev(`Stub.quiet()`); await shot('career-part');
+    is(await ev(`Career.car(Save.data).parts.engine`) === l0 + 1 && await ev(`Save.data.credits`) < m0 && await ev(`Career.rating(Career.car(Save.data))`) > r0, 'the engine is bought, the car is stronger'); is(await ev(`Flow.player().build === Career.car(Save.data) || Flow.player().build.parts.engine === 1`), 'and it is in the car on the road'); is(await ev(`!!document.querySelector('.deal [data-act="buy"]') || Save.data.credits < Career.advice(Save.data).price`), 'after a part the next one that can be bought is shown, not a locked level'); await ev(`Stub.quiet()`); await shot('career-part');
     const d0 = await ev(`Flow.world.clock.day + (Flow.world.clock.hour >= 12 ? 1 : 0)`); await press('[data-act="tab"][data-arg="time"]'); await press('[data-act="wait"][data-arg="12"]'); { const r = await ev(`[Save.data.day, +Save.data.hour.toFixed(1), Trips.jobsNow().length].join()`); is(r === d0 + ',12,3', 'waiting for noon of day ' + d0 + ' brings three jobs: ' + r); } await ev(`Stub.quiet()`); await press('[data-act="close"]'); await H.drive('out of the garage');
     // the map and an own route
     await key('m', 'KeyM'); is(await until(`UI.name === 'map'`), 'M opens the map'); await ev(`Stub.quiet()`); await press('[data-act="draw"]');
@@ -174,7 +195,7 @@ module.exports = async (first) => {
     await ev(`Flow.keep(); 1`); const pic = `(() => { const d = Save.data; return JSON.stringify([d.credits, d.day, Math.floor(d.hour), d.cars, d.routes, d.career.runs, d.board.rows.map((r) => r.id), d.seen['gate-old'], d.difficulty]); })()`, was = await ev(pic); await H.open(true); is(await ev(pic) === was, 'after a reload the save is the same'); await press('[data-act="go"]'); await H.drive('Continue'); is(await ev(pic) === was, 'and Continue changes nothing');
   }
 
-  const parts = [['career', (a) => career(a)], ['1280', (a) => tour(a, 1280, 720, false)], ['873', (a) => tour(a, 873, 393, true)], ['740', (a) => tour(a, 740, 360, true)]].filter(([k]) => !only || only === k);
+  const parts = [['career', (a) => career(a)], ['1280', (a) => tour(a, 1280, 720, false)], ['873', (a) => tour(a, 873, 393, true)], ['667', (a) => tour(a, 667, 375, true)]].filter(([k]) => !only || only === k);
   await Promise.all(parts.map(async ([k, run], i) => { const t = Date.now(); try { await run(i ? await first.tab() : first); } catch (e) { is(false, k + ' stopped: ' + (e && e.stack || e)); } log(k + ': ' + ((Date.now() - t) / 1000).toFixed(0) + ' s'); }));
   log('flow: ' + n + ' checks, ' + bad + ' failed');
   if (bad) throw new Error(bad + ' failed');

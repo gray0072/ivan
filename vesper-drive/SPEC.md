@@ -38,11 +38,11 @@ Not in the game: multiplayer, real money, blood, police chases (maybe later).
 
 ## Screens
 
-Title (language, difficulty, sound, Continue / New game) · Drive (HUD: speed, gear, nitro, minimap, time of day, one goal chip) · Map (places, races, tide, route drawing) · Race card and result · Garage (parts, look, tune, dyno, cars) · Board · Pause (with controls, sound, quality). One window at a time (`docs/game-ui.md` of the repo).
+Title (language, difficulty, sound, Continue / New game) · Drive (HUD: speed, gear, nitro, minimap, time of day, one goal chip) · Map (places, races, tide, route drawing) · Race card and result (what is new, three things that are near, one button that leads to the next goal) · Garage (parts, look, tune, dyno, cars) · Board · Pause (with controls, sound, quality). One window at a time (`docs/game-ui.md` of the repo).
 
 ## Controls
 
-Keyboard: W A S D / arrows, Space handbrake, Shift nitro, E / Q gear up / down, R rewind, C camera, H horn, M map, Enter = act at a place, Esc pause. Gamepad: triggers, left stick, A nitro, B handbrake. Touch: left half floating stick for steering; gas is automatic by default (can be switched); right half: hold = nitro, buttons brake/reverse, handbrake, act, pause.
+Keyboard: W A S D / arrows, Space handbrake, Shift nitro, E / Q gear up / down, R rewind, C camera, H horn, M map, Enter = act at a place, Esc pause. Gamepad: triggers, left stick, A nitro, B handbrake. Touch: left half floating stick for steering; gas is automatic by default (can be switched): it waits for the first finger, and the car stops by itself at the place of the goal; right half: hold = nitro, buttons brake/reverse, handbrake, act, pause.
 
 **Cheats** (keyboard only, a banner, the save is marked as cheated and sets no records): Alt+1…6 = next to each district's leader; Alt+7 = 100 000 credits; Alt+8 = Board place 2; Alt+9 = all parts and cars; Alt+0 = time of day +3 h.
 

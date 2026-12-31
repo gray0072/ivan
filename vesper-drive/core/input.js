@@ -4,7 +4,8 @@
 //   { steer −1…1 (+ = right), gas, brake 0…1, hand, nitro, shift −1|0|1, manual, horn, lights, pressed: { act, map, camera, rewind, pause } }
 // (the same object every time; `pressed` are single presses and live for one read, `shift` lives until game.js sets it to 0 after a step). Input.menu(dt) gives the gamepad in a
 // screen. On a touch screen: a finger in the left half is a floating stick for steering (ui/touch.js draws it), a finger held in
-// the right half is nitro (gas, when the automatic gas is off), the round buttons carry data-hold or data-press.
+// the right half is nitro (gas, when the automatic gas is off), the round buttons carry data-hold or data-press. The automatic gas waits for the
+// first finger of every drive (Input.waiting; a race does not wait, game.js calls Input.go): the car never leaves before the player is there.
 
 const isCoarsePointer = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
@@ -31,7 +32,7 @@ const Input = (() => {
   const hold = { right: new Set(), brake: new Set(), hand: new Set(), nitro: new Set(), horn: new Set() };
   const once = {};                                       // presses since the last read
   const out = { steer: 0, gas: 0, brake: 0, hand: false, nitro: false, shift: 0, manual: false, horn: false, lights: false, pressed: { act: false, map: false, camera: false, rewind: false, pause: false } };
-  let on = false, keySteer = 0, last = isCoarsePointer ? 'touch' : 'keys';
+  let on = false, rest = true, keySteer = 0, last = isCoarsePointer ? 'touch' : 'keys';
 
   const held = (n) => KEYS[n].some((c) => keys[c]);
   const curve = (v, dead, pow) => { const a = Math.min(1, Math.abs(v)); return a <= dead ? 0 : Math.sign(v) * Math.pow((a - dead) / (1 - dead), pow); };
@@ -65,6 +66,7 @@ const Input = (() => {
     used('touch');
     if (!on || !e.target.closest || e.target.closest('#screen, #dialog, #hud [data-act]')) return;
     if (e.cancelable) e.preventDefault();
+    rest = false;
     for (const t of e.changedTouches) {
       const b = t.target.closest('[data-hold], [data-press]');
       if (b && b.dataset.press) { once[b.dataset.press] = true; b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 140); }
@@ -149,7 +151,7 @@ const Input = (() => {
     const auto = Save.data.autoGas;
     out.steer = joy.id !== null ? curve((joy.x - joy.x0) / JOY.r, JOY.dead, JOY.curve) : keySteer;
     out.brake = held('brake') || hold.brake.size ? 1 : 0;
-    out.gas = held('gas') || (!auto && hold.right.size) || (auto && last === 'touch' && !out.brake) ? 1 : 0;
+    out.gas = held('gas') || (!auto && hold.right.size) || (auto && last === 'touch' && !rest && !out.brake) ? 1 : 0;
     out.hand = held('hand') || hold.hand.size > 0;
     out.nitro = held('nitro') || hold.nitro.size > 0 || (auto && hold.right.size > 0);
     out.horn = held('horn') || hold.horn.size > 0; out.lights = held('lights');
@@ -176,10 +178,13 @@ const Input = (() => {
 
   const api = {
     key, read, menu, release, joy, listeners: [],
+    go() { rest = false; },
+    halt() { rest = true; },
+    get waiting() { return on && rest && last === 'touch' && Save.data.autoGas; },
     onDevice(fn) { this.listeners.push(fn); },
     get device() { return last; },                       // 'keys' | 'touch' | 'pad': what was used last
     get driving() { return on; },
-    set driving(v) { if (on !== !!v) { on = !!v; release(); } }
+    set driving(v) { if (on !== !!v) { on = !!v; rest = true; release(); } }
   };
   document.documentElement.classList.toggle('touch', isCoarsePointer);
   return api;

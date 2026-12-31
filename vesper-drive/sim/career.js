@@ -237,7 +237,7 @@ const Career = {
     const G = CAREER.grid[save.difficulty] || CAREER.grid.medium, level = Career.level(save, race) - Career.easier(save), used = {}, out = [];
     const rng = Utils.rng((Utils.hashText(String(race.id)) ^ Math.imul(seed | 0, 2654435761)) >>> 0);
     for (let i = 0; i < n; i++) {
-      const target = level + Utils.lerp(G.from, G.to, n > 1 ? i / (n - 1) : 1) + (CAREER.grid.kind[race.kind] || 0);
+      const target = level + Utils.lerp(G.from, G.to, n > 1 ? i / (n - 1) : 1) + (G.kind && G.kind[race.kind] !== undefined ? G.kind[race.kind] : CAREER.grid.kind[race.kind] || 0);
       let best = null, low = Infinity;
       for (const r of save.board.rows) {
         const luck = rng() * CAREER.grid.luck;

@@ -26,10 +26,12 @@ const Words = (() => {
       default: return tr('Get {n} m ahead', { n: RACE.duel.gap });
     }
   }
+  // the word on the button that leads to a goal
+  const door = (g) => (g ? { race: tr('To a race'), job: tr('To the jobs'), leader: tr('To the leader'), garage: tr('To the garage'), map: tr('Show on the map'), board: tr('To the Board'), call: tr('To the duel'), lap: tr('To the Last Lap') }[g.to] : '') || '';
   // a refusal of the career: what is missing, and the button to the place where it is found
   function refusal(r) {
     if (!r) return '';
-    const g = r.go, label = !g ? '' : { race: tr('To a race'), job: tr('To the jobs'), leader: tr('To the leader'), garage: tr('To the garage'), map: tr('Show on the map'), board: tr('To the Board') }[g.to];
+    const g = r.go, label = door(g);
     return '<div class="refuse">' + Glyph.svg('lock', 20) + '<p>' + esc(say(Career.say(r))) + '</p>' + (label ? UI.btn('goto', label, { arg: JSON.stringify(g) }) : '') + '</div>';
   }
   // the electric car has other words for two parts
@@ -44,5 +46,5 @@ const Words = (() => {
   const when = (h) => ({ dawn: tr('Dawn'), day: tr('Day'), dusk: tr('Dusk'), night: tr('Night') }[Career.time(h)]);
   // hours from now as a time of the clock
   const at = (world, h) => UI.clock(world.clock.hour + h);
-  return { say, kind, KIND_GLYPH, rule, refusal, part, dist, secs, face, place, when, at };
+  return { say, kind, KIND_GLYPH, rule, refusal, door, part, dist, secs, face, place, when, at };
 })();

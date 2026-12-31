@@ -15,7 +15,7 @@
 const STORY_RULES = {
   radioGap: 1.5,          // hours of the game between two radio lines (1 h = 1 minute)
   radioMemory: 36,        // a line may come back after so many others
-  hintGap: 8,             // seconds between two hints
+  hintGap: 14,            // seconds between two hints
   findRadius: 5,          // m, at a hidden thing
 };
 
@@ -48,8 +48,6 @@ const STORY = {
     on: 'start', title: 'The closed garage',
     lines: [
       ['mira', 'Low. On the left. There! I am Mira, Viggo\'s last apprentice. You have his way of frowning at doors.'],
-      [null, 'Dust, tools in straight rows, and under a grey sheet the long shape of a car. There is no engine in it.'],
-      ['mira', 'The Halcyon. Nine parts are missing, and he never said where they are. He only smiled. It was very annoying.'],
       ['mira', 'And he wrote on the wall: "Whoever opens this door drives the Last Lap." So that is you now. Sorry.'],
       ['mira', 'It is only for number 1 on the Board. You are number 100. Of 100. Come, there is a race at Wallgate. Now.'],
     ],
@@ -89,6 +87,8 @@ const STORY = {
   'district-old': {
     on: 'garage', need: ['open-won', 'open-lost'], title: 'Old Vesper',
     lines: [
+      [null, 'Dust, tools in straight rows, and under a grey sheet the long shape of a car. There is no engine in it.'],
+      ['mira', 'The Halcyon. Nine parts are missing, and he never said where they are. He only smiled. It was very annoying.'],
       ['mira', 'Outside is Old Vesper: lamps, arches, and corners that were measured with a donkey. Be polite to the stones.'],
       ['mira', 'Tomas Quill is the best here. By day he brings the letters, by night he beats everybody. He has never used a map.'],
       ['mira', 'Win three races here, build a better car, and he will talk to you. He talks a lot, so bring time.'],

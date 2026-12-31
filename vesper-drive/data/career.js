@@ -83,7 +83,7 @@ const REFUSALS = {
   district: '{district} opens when you beat {name}.',
   place: 'Needs place {need} on the Board. You are at {have}.',
   wins: 'Needs {need} wins in {district}. You have {have}.',
-  build: 'Needs a build rating of {need}. Your car has {have}.',
+  build: 'Your car needs strength {need}. It has {have}.',
   percent: 'Needs one car built to {need} %. Your best has {have} %.',
   first: 'Only number 1 on the Board may start. You are at {have}.',
   hour: 'Only {when}.',
@@ -117,7 +117,7 @@ const GOALS = {
   call: '{name} wants to race you.',
   wins: 'Win races in {district}: {have} of {need}.',
   place: 'Climb to place {need} on the Board. You are at {have}.',
-  build: 'Win money for parts: build rating {have} of {need}.',
+  build: 'Win money for parts: strength {have} of {need}.',
   percent: 'Build one car to 100 %: {have} % now.',
   free: 'The city is yours. Race where you like.',
 };

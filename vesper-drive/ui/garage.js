@@ -17,6 +17,9 @@
   const tried = () => (tab === 'cars' && carSel && carSel.id ? Build.default(carSel.id) : tab === 'cars' && carSel ? save().cars[carSel.i] : want ? put(copy(mine()), want.what, want.v) : mine());
   function choose(what) { sel = what; want = null; if (tab === 'parts') { const l = mine().parts[what]; if (l < 3) want = { what, v: l + 1 }; } }
 
+  // a part is bought: its next level, or, while that one is locked, the part that is worth the most now
+  function nextPart() { choose(sel); const a = Career.advice(save()); if (a && (!want || !Career.canFit(save(), want.what, want.v).ok)) choose(a.what); }
+
   // ---------- before and after ----------
   // [label, value, worst, best, digits, unit]; a bar is longer when the car is better, also where less is more
   const FIG = () => [[tr('Strength'), (s) => s.rating, 100, 1000, 0, ''], [tr('Power'), (s) => s.power, 40, 420, 0, tr('kW')], [tr('Top speed'), (s) => s.top, 150, 330, 0, tr('km/h')], ['0–100', (s) => s.t100, 13, 2.6, 1, tr('s')], ['100–0', (s) => s.brake100, 46, 26, 1, tr('m')], [tr('Grip'), (s) => s.grip, 0.9, 1.6, 2, 'g'], [tr('Nitro'), (s) => s.nitro.push * s.nitro.time, 4, 26, 1, ''], [tr('Lamps reach'), (s) => s.lamps, 30, 115, 0, tr('m')]];
@@ -133,7 +136,7 @@
       tab(t) { tab = t; want = null; carSel = null; if (t === 'parts') { const a = Career.advice(save()); choose(a ? a.what : 'engine'); } else if (t === 'look') sel = 'colour'; UI.refresh(true); },
       sel(id) { choose(id); UI.refresh(true); }, level(l) { want = { what: sel, v: +l }; UI.refresh(true); }, kind(k) { want = { what: 'kind:' + sel, v: k }; UI.refresh(true); },
       try(v) { want = { what: sel, v: LOOK[sel] || sel === 'tint' ? +v : v || null }; UI.refresh(true); },
-      buy() { const w = want; if (!w) return; const r = Career.fit(save(), w.what, w.v); if (!got(r)) return; if (r.price) paid(w.what, r.price); if (tab === 'parts') choose(sel); else want = null; UI.refresh(true); told('fit'); },
+      buy() { const w = want; if (!w) return; const r = Career.fit(save(), w.what, w.v); if (!got(r)) return; if (r.price) paid(w.what, r.price); if (tab === 'parts') nextPart(); else want = null; UI.refresh(true); told('fit'); },
       car(a) { carSel = /^\d+$/.test(a) ? { i: +a } : { id: a }; UI.refresh(true); },
       use() { if (got(Career.use(save(), carSel.i))) UI.refresh(true); },
       sell() { const i = carSel.i, name = CARS[save().cars[i].car].name, p = Career.canSell(save(), i); if (p.ok) UI.confirm(tr('Sell the {car} for {price} credits?', { car: name, price: UI.count(p.price) }), tr('Sell'), () => { const r = Career.sellCar(save(), i); carSel = null; if (got(r)) { Events.emit('money', { sum: r.price }); UI.refresh(true); told('carSell'); } }); },

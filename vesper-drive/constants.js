@@ -211,7 +211,7 @@ const CAREER = {
   route: { wins: 3, pay: 0.6 },                        // own routes: wins until the street has a name; share of the pay
   // the field of a race, in points of build rating round the player's own, for five rivals; skill: of the drivers, 0..1
   grid: {
-    easy: { from: -185, to: -102, skill: [0.2, 0.45] },
+    easy: { from: -185, to: -102, skill: [0.2, 0.45], kind: { drag: 116 } },     // kind: instead of grid.kind on this level
     medium: { from: -155, to: -71, skill: [0.4, 0.65] },
     hard: { from: -140, to: -59, skill: [0.6, 0.85] },
     // the player starts last and has to pass everybody: worth about 50 points in a circuit (tools/pace.js --field). Kinds with one rival need another field
@@ -225,7 +225,7 @@ const CAREER = {
   pace: [0.88, 1.08],
   // the marks of a trial (and of a drift event, in points): gold is what a driver of skill 0.6 makes in the player's own car; points of rating easier or harder by
   // level; the losses in a row help as in grid.help. drift: × the points asked, help: × for each loss in a row, least
-  target: { easy: 75, medium: 0, hard: -90, drift: { easy: 0.75, medium: 1, hard: 1.2, help: { easy: 0.1, medium: 0.06, hard: 0.06 }, least: 0.7 } },
+  target: { easy: 75, medium: 0, hard: -90, drift: { easy: 0.55, medium: 1, hard: 1.2, help: { easy: 0.1, medium: 0.06, hard: 0.06 }, least: 0.7 } },
   leader: { easy: -80, medium: -45, hard: -35, help: { easy: 36, medium: 22, hard: 22 }, most: 110, champion: -70 },   // a leader's build rating is moved by this; each lost try takes `help` more
   sell: { car: 0.6, part: 0.5 },
   kindPrice: 0.2,                                      // another kind of a level 3 part, share of its price
@@ -273,6 +273,8 @@ const MAX_CARS = 12;
 const CHEAT_CREDITS = 100000, CHEAT_HOURS = 3;
 const REWIND_S = 3;                 // s: one press of the rewind
 const INTRO = { time: 3, hold: 0.35, side: 4.6 };   // s of the flight along the grid, s before it can be skipped, m beside the middle of the road
+const START_TO = 'race-old', START_M = 22;   // a new game: the place of the first race, m along the way there where the car stands
+const ARRIVE = { reach: 26, from: 60, at: 9, free: 80, v: 3.5, slope: 0.3 };   // m from which the button of the goal's place is there; the automatic gas near a goal: m where the car begins to slow down, where it stands, where it may be helped again; m/s at the place and more a metre away
 const RESULT_WAIT = 2.2;            // s: the car rolls out behind the place before the result opens
 // controls
 const KEY_STEER_IN = 9, KEY_STEER_OUT = 12;                // 1/s: how fast a key turns the wheel and lets it go (the car filters again by speed)

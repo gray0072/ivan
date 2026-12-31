@@ -6,7 +6,7 @@
 
 const Guide = (() => {
   const save = () => Save.data;
-  let t = 0, tick = 0, still = 0, goal = null, aim = null, way = 0, hits = 0, slow = 0, told = null;
+  let t = 0, tick = 0, still = 0, goal = null, spot = null, aim = null, way = 0, hits = 0, slow = 0, told = null;
 
   // ---------- scenes ----------
   const speech = (sc) => sc.lines.map((l) => ({ who: l.who, name: l.name, role: l.role, text: l.key, params: words(l.params), title: sc.title }));
@@ -45,16 +45,18 @@ const Guide = (() => {
       default: return null;
     }
   }
+  // before the first race nobody but the story talks: no radio, no calls, no tips about the city
+  const begun = () => Object.keys(save().career.runs).length > 0;
   // the first evening has one goal: the race the story talks about
   function next() {
     const s = save();
-    if (!Object.keys(s.career.runs).length) { const r = Trips.races('old').find((x) => Career.range(x)[0] <= 150) || Career.bestRace(s, 'old'); return { kind: 'race', key: 'Drive to Wallgate: your first race starts there.', params: {}, go: { to: 'race', id: r.id, district: 'old' } }; }
+    if (!begun()) { const r = Trips.races('old').find((x) => Career.range(x)[0] <= 150) || Career.bestRace(s, 'old'); return { kind: 'race', key: 'Drive to Wallgate: your first race starts there.', params: {}, go: { to: 'race', id: r.id, district: 'old' } }; }
     return Career.next(s);
   }
   function setGoal() {
     if (!Flow.world) return;
     goal = next(); way = 0;
-    const p = aim || spotOf(goal.go);
+    const p = aim || spotOf(goal.go); spot = p;
     HUD.goal({ text: aim ? aim.name : Words.say(goal), said: true, x: p ? p.x : undefined, z: p ? p.z : undefined, note: () => { const j = Trips.jobText(); return j ? j.note : null; }, job: () => Trips.jobText() });
   }
   // a way the player has chosen on the map goes before the goal; null takes it away
@@ -72,6 +74,26 @@ const Guide = (() => {
     const R = City.route(w.city, c, p, { tide: w.tide.open && !w.tide.warn, avoid: (r) => r.steps });
     w.route = { pts: R.pts.slice(), x: p.x, z: p.z, length: R.length };
   }
+  // the way that is left, m along the streets, and where it goes from here: the angle to the point `m` metres ahead on it (+ = to the right); null without a way
+  const left = { far: 0, turn: 0 };
+  function ahead(m) {
+    const w = Flow.world, c = w.player.car, P = w.route && w.route.pts; if (!P || P.length < 2) return null;
+    let b = 0, e = 1e9, s = 0, q = null; for (let i = 0; i < Math.min(P.length, 60); i++) { const d = Math.hypot(P[i].x - c.x, P[i].z - c.z); if (d < e) { e = d; b = i; } }
+    for (let i = b + 1; i < P.length; i++) { s += Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z); if (!q && s >= m) q = P[i]; }
+    q = q || P[P.length - 1]; left.far = s + e; left.turn = -Utils.angle(Math.atan2(q.x - c.x, q.z - c.z) - c.a); return left;
+  }
+  // the place of the goal opens its door from further away than the others: nobody hits a circle of 9 m at the first try
+  function atGoal(w, c) { return !w.at && !w.race && !Trips.job && !aim && spot && ['race', 'garage', 'shop', 'paint'].includes(spot.type) && Math.hypot(spot.x - c.x, spot.z - c.z) < ARRIVE.reach ? spot : null; }
+  // with the automatic gas nobody can stop with one thumb: near the place of the goal the car slows down by itself and stands there until the screen is touched again
+  let there = null;
+  function arrive(input) {
+    const w = Flow.world, c = w.player.car, j = Trips.job; if (w.race || Input.device !== 'touch' || !Save.data.autoGas) return;
+    const p = j ? j.to : aim || spot; if (!p) return;
+    const d = Math.hypot(p.x - c.x, p.z - c.z), v = Math.abs(c.speed); if (d > ARRIVE.free) { there = null; return; } if (there === p || d > ARRIVE.from) return;
+    const want = d < ARRIVE.at ? 0 : ARRIVE.v + (d - ARRIVE.at) * ARRIVE.slope;
+    if (v > want) { input.gas = 0; input.nitro = false; input.brake = Math.max(input.brake, Math.min(1, (v - want) / 5)); }
+    if (want === 0 && v < 1) { there = p; Input.halt(); }
+  }
 
   // ---------- the drive ----------
   // a bend: how much the way ahead turns between a and b metres
@@ -84,7 +106,6 @@ const Guide = (() => {
   }
   function hints(w, c) {
     const r = w.race, v = Math.abs(c.speed), run = r && r.state === 'run', surface = c.surface;
-    hint('start');
     if (r && r.state === 'grid') { for (const k of ['drag', 'drift', 'trial', 'chase', 'duel']) if (r.kind === k) hint(k); }
     if (r && !run) return;
     if (v > 16 && bendAhead(w, 40, 95) > 1) hint(surface === 'cobble' ? 'cobble' : 'corner');
@@ -98,9 +119,10 @@ const Guide = (() => {
     const dark = Career.isNight(w.clock.hour);
     if (dark && v > 27 && Career.car(save()).parts.lamps < 2 && !run) hint('lamp');
     if (r) return;
-    if (w.at) hint('place');
-    if (Object.keys(save().career.runs).length) hint('map');
-    if (dark && Object.keys(save().career.runs).length) hint('night'); else if (!dark && w.clock.hour > 7 && w.clock.hour < 18 && v > 8) hint('traffic');
+    if (w.at && still > 1.5) hint('place');
+    if (!begun()) return;
+    if (v > 8) hint('map');
+    if (dark) hint('night'); else if (!dark && w.clock.hour > 7 && w.clock.hour < 18 && v > 8) hint('traffic');
     if (w.tide.warn && c.surface === 'seabed') hint('tide'); if (w.at && w.at.type === 'tide' && !w.tide.open) hint('tideShut');
     if (save().board.calls.length) hint('call'); if (Object.values(save().career.wins).some((n) => n > 1)) hint('route');
     const near = Story.near(save(), c.x, c.z); if (near && Career.canFind(save(), near.id, { tide: w.tide.open, dark: w.dark }).ok) hint('find');
@@ -115,11 +137,11 @@ const Guide = (() => {
     // a place counts when the car stops there
     if (!w.race && w.at && still > 0.2 && told !== w.at.id) { told = w.at.id; if (w.at.type === 'race') { save().seen['gate-' + w.at.id.slice(5)] = true; } Story.on(save(), 'at', { type: w.at.type, id: w.at.id }); }
     if (!w.at) told = null;
-    const h = Trips.here(), p = HUD.place;
-    if (h && (!p || p.type !== h.type || p.id !== h.id) && !w.at) HUD.atPlace(h); else if (!h && p && (p.type === 'job' || p.type === 'find' || p.type === 'rival')) HUD.atPlace(w.at ? { id: w.at.id, type: w.at.type } : null);
+    const h = Trips.here() || atGoal(w, c), p = HUD.place;
+    if (h && (!p || p.type !== h.type || p.id !== h.id) && !w.at) HUD.atPlace(h); else if (!h && p && (!w.at || p.type === 'job' || p.type === 'find' || p.type === 'rival')) HUD.atPlace(w.at ? { id: w.at.id, type: w.at.type } : null);
     if (!w.race && !Trips.job && still > 0.5 && Story.next(save(), false)) { Flow.drive(); return; }      // stops the world and shows it
-    if (!quiet) { strips(); hints(w, c); }
-    if (!w.race) {
+    if (!quiet) { hint('start'); strips(); hints(w, c); }           // how to drive comes before everything else
+    if (!w.race && begun()) {
       const r = Story.radio(save(), Career.now(w));
       if (r) Dialog.radio(r.who, r.key, words(r.params));
     }
@@ -129,5 +151,5 @@ const Guide = (() => {
   Events.on('hit', (e) => { if (e.car === Flow.player() && e.force > 4) hits++; });
   Events.on('go', () => { hits = 0; });
   Events.on('district', (e) => { if (Flow.state === 'drive') Story.on(save(), Flow.world.race && Trips.now && Trips.now.type === 'lap' ? 'lapDistrict' : 'district', { id: e.id }); });
-  return { scenes, hint, frame, goal: setGoal, go, next, spotOf, words, reset() { goal = null; aim = null; told = null; }, get aim() { return aim; }, get now() { return goal; } };
+  return { scenes, hint, frame, goal: setGoal, go, next, spotOf, words, ahead, arrive, reset() { t += 99; /* a new game does not wait for the gap after the hint of the last one */ goal = null; aim = null; told = null; there = null; }, get aim() { return aim; }, get now() { return goal; } };
 })();

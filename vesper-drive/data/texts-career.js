@@ -3,7 +3,7 @@
 // Vesper Drive — Russian and Swedish for the texts of data/rivals.js and data/career.js. Loaded after data/lang-ru.js and data/lang-sv.js,
 // it adds itself to their tables. tools/career-check.js finds missing, unused and broken entries.
 // Terms: the Board = Доска / Tavlan · the Last Lap = Последний Круг / Sista varvet · the Low Road = Нижняя дорога / Låga vägen ·
-// build rating = рейтинг сборки / byggbetyg. Russian: the player has no gender in any line; names from {params} stay in the nominative.
+// build rating, called strength for the player = сила / styrka. Russian: the player has no gender in any line; names from {params} stay in the nominative.
 const CAREER_TEXT = {
   ru: {
     'Viggo said someone would come from his garage one day. Show me what he left you.': 'Вигго говорил, что однажды кто-то выедет из его гаража. Покажи, что он тебе оставил.',
@@ -146,7 +146,7 @@ const CAREER_TEXT = {
     '{district} opens when you beat {name}.': 'Район «{district}» откроется после победы в гонке с лидером: {name}.',
     'Needs place {need} on the Board. You are at {have}.': 'Нужно место {need} на Доске. Сейчас у тебя {have}.',
     'Needs {need} wins in {district}. You have {have}.': 'Нужны победы в районе «{district}»: {need}. У тебя {have}.',
-    'Needs a build rating of {need}. Your car has {have}.': 'Нужен рейтинг сборки {need}. У твоей машины {have}.',
+    'Your car needs strength {need}. It has {have}.': 'Машине нужна сила {need}. Сейчас {have}.',
     'Needs one car built to {need} %. Your best has {have} %.': 'Нужна машина, собранная на {need} %. Лучшая у тебя: {have} %.',
     'Only number 1 on the Board may start. You are at {have}.': 'Стартует только номер 1 на Доске. Твоё место: {have}.',
     'Only {when}.': 'Только {when}.',
@@ -185,7 +185,7 @@ const CAREER_TEXT = {
     '{name} wants to race you.': '{name} хочет с тобой погоняться.',
     'Win races in {district}: {have} of {need}.': 'Побеждай в районе «{district}»: {have} из {need}.',
     'Climb to place {need} on the Board. You are at {have}.': 'Поднимись на место {need} на Доске. Сейчас {have}.',
-    'Win money for parts: build rating {have} of {need}.': 'Заработай на детали: рейтинг сборки {have} из {need}.',
+    'Win money for parts: strength {have} of {need}.': 'Заработай на детали: сила машины {have} из {need}.',
     'Build one car to 100 %: {have} % now.': 'Собери одну машину на 100 %: сейчас {have} %.',
     'The city is yours. Race where you like.': 'Город твой. Гоняй где хочешь.',
     'Old Vesper': 'Старый Веспер',
@@ -402,7 +402,7 @@ const CAREER_TEXT = {
     '{district} opens when you beat {name}.': '{district} öppnas när du slår {name}.',
     'Needs place {need} on the Board. You are at {have}.': 'Kräver plats {need} på Tavlan. Du är på {have}.',
     'Needs {need} wins in {district}. You have {have}.': 'Kräver {need} segrar i {district}. Du har {have}.',
-    'Needs a build rating of {need}. Your car has {have}.': 'Kräver byggbetyg {need}. Din bil har {have}.',
+    'Your car needs strength {need}. It has {have}.': 'Bilen behöver styrka {need}. Den har {have}.',
     'Needs one car built to {need} %. Your best has {have} %.': 'Kräver en bil byggd till {need} %. Din bästa har {have} %.',
     'Only number 1 on the Board may start. You are at {have}.': 'Bara ettan på Tavlan får starta. Du är på {have}.',
     'Only {when}.': 'Bara {when}.',
@@ -441,7 +441,7 @@ const CAREER_TEXT = {
     '{name} wants to race you.': '{name} vill köra mot dig.',
     'Win races in {district}: {have} of {need}.': 'Vinn lopp i {district}: {have} av {need}.',
     'Climb to place {need} on the Board. You are at {have}.': 'Klättra till plats {need} på Tavlan. Du är på {have}.',
-    'Win money for parts: build rating {have} of {need}.': 'Vinn pengar till delar: byggbetyg {have} av {need}.',
+    'Win money for parts: strength {have} of {need}.': 'Vinn pengar till delar: styrka {have} av {need}.',
     'Build one car to 100 %: {have} % now.': 'Bygg en bil till 100 %: {have} % nu.',
     'The city is yours. Race where you like.': 'Staden är din. Kör var du vill.',
     'Old Vesper': 'Gamla Vesper',

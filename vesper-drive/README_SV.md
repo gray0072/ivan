@@ -71,7 +71,7 @@ Att trimma är gratis, och rullarna visar vad det ger. Du kan också byta stötf
 | | Tangentbord | Handkontroll | Pekskärm |
 |---|---|---|---|
 | Styra | A D eller ← → | vänster spak | vänstra halvan: sätt ner tummen och dra |
-| Gas | W eller ↑ | höger avtryckare | automatisk (kan stängas av) |
+| Gas | W eller ↑ | höger avtryckare | automatisk från första beröringen (kan stängas av) |
 | Broms, backa | S eller ↓ | vänster avtryckare | den stora runda knappen |
 | Handbroms | Mellanslag | B | knappen med handen |
 | Nitro | Shift | A | håll på högra halvan |

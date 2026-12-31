@@ -19,6 +19,11 @@ for (const lang of ['ru', 'sv']) {
   for (const s in T.own[lang]) is(used.has(s), lang + ' has an unused text: ' + s);
   for (const s in T[lang]) { const p = (x) => (x.match(/\{\w+\}/g) || []).sort().join(); if (p(s) !== p(T[lang][s])) is(false, lang + ' changes the params: ' + s); }
 }
+// two names of the city never become one name in another language (Bell Bridge and Clock Bridge are both "klock-" in Swedish)
+for (const lang of ['ru', 'sv']) {
+  const was = {}, name = (s) => /^([A-Z][a-z']+ )+(Bridge|Street|Road|Gate|Quay|Hill|Square|Tower|Pier|Steps|Lane|Market|Yard|Tunnel|Park)$/.test(s);
+  for (const s in T[lang]) if (name(s)) { const x = T[lang][s].toLowerCase(); is(!was[x], lang + ': "' + s + '" and "' + was[x] + '" have one name: ' + T[lang][s]); was[x] = s; }
+}
 // the lines ui/trips.js asks for
 const city = G.City.compile(G.CITY), src = fs.readFileSync(path.join(ROOT, 'ui/trips.js'), 'utf8'), lead = vm.runInNewContext('(' + /LEADER_RACE = (\{[^}]+\})/.exec(src)[1] + ')'), at = (id) => { const p = city.places.find((x) => x.id === id); return [p.x, p.z]; };
 for (const id of [...G.LEADER_IDS, G.CHAMPION.id]) { const r = G.RACES.find((x) => x.leader === id) || G.RACES.find((x) => x.id === lead[id]); is(!!r && G.Race.build(city, r).length > 600, 'the race against ' + id); }

@@ -44,7 +44,7 @@ const HINTS = {
     pad: 'You change the gears yourself: RB is up. Press it just before the needle reaches the red.',
     touch: 'You change the gears yourself: tap the gear button just before the needle reaches the red.',
   },
-  drift: 'Points for long, wide slides. A wall takes the slide away, so leave some room.',   // the start of the first drift race
+  drift: 'Slide, and begin the next slide at once: the points count double, then triple. A wall takes them away.',   // the start of the first drift race
   trial: 'No rivals, only the clock. Drive one clean lap first, then a fast one.',   // the start of the first time trial
   chase: 'Stay close to the car in front. You do not have to pass it.',   // the start of the first chase
   duel: 'Get 300 metres ahead and you have won. Small streets help.',   // the start of the first duel

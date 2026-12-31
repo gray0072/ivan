@@ -64,10 +64,17 @@ const Flow = (() => {
         Career.ready(d, 1); Story.ready(d);
         counted = d.day;
         world = World.create({ city, save: d, seed: d.board.seed || 1 });       // the same weather after every load
+        if (!d.pos) atStart();
         Guide.reset(); eye();
       }
       return houses();
     }).then(() => { curtain(false); drive(); }, (e) => { curtain(false); console.error(e); UI.toast(tr('The city could not be loaded. Reload the page.'), 'warn'); toTitle(); }), 40);
+  }
+  // a new game stands in the street, clear of the garage door, and looks along the way to the first race
+  function atStart() {
+    const home = city.places.find((p) => p.id === city.garage), to = city.places.find((p) => p.id === START_TO), way = home && to ? City.route(city, home, to).pts : [];
+    let i = 0, s = 0; while (i < way.length - 2 && s < START_M) { i++; s += Math.hypot(way[i].x - way[i - 1].x, way[i].z - way[i - 1].z); }
+    if (s >= START_M) Car.place(world.player.car, { x: way[i].x, y: way[i].y, z: way[i].z, a: Math.atan2(way[i + 1].x - way[i].x, way[i + 1].z - way[i].z) });
   }
   // after a jump to another place the camera does not fly there
   function eye() { if (typeof Camera !== 'undefined') Camera.reset(); }
@@ -100,6 +107,7 @@ const Flow = (() => {
   function act() {
     const p = HUD.place;
     if (state !== 'drive' || !p || world.race) return;
+    Story.hint(Save.data, 'place', {});                                // who has pressed the button needs no words about it
     if (p.type === 'rival') { const h = Cruise.hail(world); if (!h.ok) HUD.atPlace(null); return; }
     if (p.type === 'fuel') { world.player.car.nitro = 1; Audio.play('buy'); HUD.message(tr('The nitro is full'), 'good'); return; }
     if (p.type === 'find') { if (Trips.find(p.id)) { HUD.atPlace(null); Guide.goal(); } return; }
@@ -142,6 +150,16 @@ const Flow = (() => {
   const canRestart = () => !!(world && world.race && Trips.now);
   function restartRace() { ending = 0; Intro.stop(); Trips.again(); eye(); drive(); }
   function leaveRace() { ending = 0; Intro.stop(); Trips.end(); eye(); mood(); drive(); }
+  // from the result straight to what comes next: the scenes that wait, then the garage (the car is brought there), a card, or the way on the map
+  function onward(g) {
+    ending = 0; Intro.stop(); Trips.end(); eye(); mood(); UI.close();
+    const then = () => {
+      if (g.to !== 'garage') { go(g); return; }
+      const p = Guide.spotOf(g), type = p && p.type; if (p) { Car.place(world.player.car, p); eye(); }
+      open('garage', { id: p && p.id, type: type || 'garage', focus: g });
+    };
+    if (Story.next(Save.data, false)) { enter('talk'); Guide.scenes(then); } else then();
+  }
   function leaveJob() { Trips.drop(); drive(); }
 
   // the place of the car and the hour go into the save at every stop, and once a minute
@@ -157,8 +175,10 @@ const Flow = (() => {
   // ---------- every frame ----------
   function step(dt) {
     if (state !== 'drive') return;
+    if (world.race) Input.go();
     const input = Input.read(dt), p = input.pressed;
     if (p.pause) { pause(); return; }
+    Guide.arrive(input);
     if (Intro.step(dt, input)) { Sounds.frame(world, input, dt); HUD.frame(world, dt); return; }
     if (p.camera) camera();
     if (p.rewind) rewind();
@@ -210,7 +230,7 @@ const Flow = (() => {
   }
 
   return {
-    prepare, eye, play, begin, drive, pause, resume, toTitle, settings, settingsDone, open, back: goBack, go, map, act, race, wait, clock, leaveJob, camera, rewind, canRestart, restartRace, leaveRace, step, draw, key, cheat, mood, keep,
+    prepare, eye, play, begin, drive, pause, resume, toTitle, settings, settingsDone, open, back: goBack, go, map, act, race, wait, clock, leaveJob, camera, rewind, canRestart, restartRace, leaveRace, onward, step, draw, key, cheat, mood, keep,
     player: () => (world ? world.player.car : null),
     // another quality needs other houses: they are built while the settings are still open
     qualityChanged() { if (has.scene() && Scene.setQuality) { Scene.setQuality(Save.data.quality); if (world) houses(); } },

@@ -191,6 +191,19 @@ for (const [name, P] of Object.entries(PLAYERS)) {
   test(`${name}: something new at least every 20 min`, gap <= 20, `longest wait ${f1(gap)} min, mean of all careers ${f1(mean(good.map(r => r.gap)))}, at ${f1(good.reduce((a, b) => (b.gap > a.gap ? b : a)).gapAt)} h`);
 }
 
+// a child on Easy wins about three drags of four, not every one (the same model; whole drags on the road: tools/pace.js --field drag)
+{
+  const rng = Utils.rng(77), P = PLAYERS.child, S = CAREER.skillPoints, list = RACES.filter(r => r.kind === 'drag'), wide = MODEL.luck.drag / Math.SQRT2, cars = ['pip', 'civet', 'regent', 'zest'].flatMap(id => [0, 1, 2, 3].map(l => Build.level(id, l))); let n = 0, wins = 0;
+  for (const def of list) for (let k = 0; k < 400; k++) {
+    const s = { difficulty: P.difficulty, routes: [], cars: [], owned: {} }; Career.start(s, P.car, k + 1);
+    const want = def.rating[0] + (Math.min(def.rating[1], 800) - def.rating[0]) * rng(), b = cars.slice().sort((p, q) => Math.abs(Career.rating(p) - want) - Math.abs(Career.rating(q) - want))[0]; s.cars = [b];      // a car that fits the race
+    const me = Career.rating(Career.car(s)) + (P.skill - 0.5) * S + MODEL.start.drag + gauss(rng) * wide, top = Math.max(...Career.grid(s, def, RACE.field.drag - 1, k).map(d => d.power + (d.skill - 0.5) * S + gauss(rng) * wide));
+    n++; if (me > top) wins++;
+  }
+  const w = wins / n; test('a child on Easy wins about three drags of four', w > 0.65 && w < 0.82, `${Math.round(w * 100)} % of ${n}`);
+  test('the marks of a drift: gold is within reach of a child on Easy, and asks for more on each level', CAREER.target.drift.easy <= 0.6 && CAREER.target.drift.easy < CAREER.target.drift.medium && CAREER.target.drift.medium < CAREER.target.drift.hard, ['easy', 'medium', 'hard'].map(d => d + ' × ' + CAREER.target.drift[d]).join(', '));
+}
+
 // a player who only takes the easiest race, and one who loses everything
 {
   const s = { difficulty: 'easy', routes: [], cars: [], owned: {} };
