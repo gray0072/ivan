@@ -1,10 +1,10 @@
 'use strict';
 
-// Starglass — the slides of docs/showcase.gif: the title, the home valley of mission 1, the castle, a battle with a spell, the frozen
-// river of mission 2, the wood and its treaty in mission 3, the vault under the lake in mission 4. Only what a player can reach today. Every slide is the real
+// Starglass — the slides of docs/showcase.gif: the title, the castle, a battle with a spell, the frozen
+// river of mission 2, the wood and its treaty in mission 3, the vault under the lake in mission 4, a paper ship in mission 6. Only what a player can reach today. Every slide is the real
 // game in English, put into its moment by a script (no cheat keys, so no banner is seen). See docs/testing.md and tools/showcase.js:
 //   node starglass/tools/t.js --experimental-websocket tools/showcase.js starglass [slide …]
-// The picture of slide 05-ice is also the game's screenshot.png. SETUP is also a recipe for the console:
+// The picture of slide 04-ice is also the game's screenshot.png. SETUP is also a recipe for the console:
 // begin('m2', 6, 25, 40, [[7, 30, 9]], ['saw1']) = mission 2 on day 6 with the hero on the tile 25:40, the land seen round 7:30 and
 // the working saw1 lit.
 
@@ -35,10 +35,9 @@ module.exports = {
   gif: ['--fade', '2'],            // two frames of a cross-fade: three made 5.8 MB
   slides: [
     slide('01-title', `UI.refresh(); return UI.name;`),
-    slide('02-valley', `return begin('m1', 5, 16, 36, [[10, 40, 9], [18, 35, 9], [6, 36, 7], [17, 43, 6], [25, 31, 5]], ['saw1', 'quarry1'], { look: [16.5, 37], way: [27, 30], gone: ['p1', 'p2'] });`),
-    slide('03-castle', `await begin('m1', 12, 9, 41, [[10, 40, 9]], ['saw1', 'quarry1'], { stock: { gold: 2600, glass: 4, copper: 3 }, js() { const c = Play.home()[0]; for (const b of ['hall2', 'tavern', 'market', 'home1', 'home2', 'home3', 'home4', 'tower1', 'forge', 'wall1']) c.built[b] = true; c.builtToday = false; } });
+    slide('02-castle', `await begin('m1', 12, 9, 41, [[10, 40, 9]], ['saw1', 'quarry1'], { stock: { gold: 2600, glass: 4, copper: 3 }, js() { const c = Play.home()[0]; for (const b of ['hall2', 'tavern', 'market', 'home1', 'home2', 'home3', 'home4', 'tower1', 'forge', 'wall1']) c.built[b] = true; c.builtToday = false; } });
       UI.open('castle', { castle: Play.home()[0].id, tab: 'build' }); return UI.name;`, 1500),
-    slide('04-battle', `await begin('m1', 17, 38, 16, [[38, 15, 8]], [], { army: [['lamplighter', 46], ['paperKite', 24], ['clockworkRam', 14], ['astronomer', 7]] });
+    slide('03-battle', `await begin('m1', 17, 38, 16, [[38, 15, 8]], [], { army: [['lamplighter', 46], ['paperKite', 24], ['clockworkRam', 14], ['astronomer', 7]] });
       const h = Play.hero(); h.spells = ['kindle', 'mend', 'rime', 'icicle']; h.focus = 4; h.glow = 30;
       const F = Fights.setup(h, World.castle('stillgate')); FightFlow.attack(h, F); await new Promise((r) => setTimeout(r, 400)); UI.close('hand');
       const turn = () => new Promise((ok) => { const t0 = Date.now(), f = () => { const v = BattleView.state; if ((v && v.waiting && !v.busy) || Date.now() - t0 > 20000) ok(1); else setTimeout(f, 60); }; f(); });
@@ -51,9 +50,10 @@ module.exports = {
       v.waiting.done({ t: 'spell', id: 'kindle', target: t.id });
       await new Promise((r) => { const t0 = Date.now(), f = () => (last >= 0.5 || Date.now() - t0 > 4000 ? r() : setTimeout(f, 8)); f(); });
       return 'kindle on ' + t.u + ' at ' + last.toFixed(2);`, 0),
-    slide('05-ice', `return begin('m2', 12, 24, 37, [[12, 34, 12], [22, 38, 10], [30, 38, 10], [34, 32, 9], [26, 30, 8], [38, 35, 8]], ['saw1', 'quarry1'], { look: [18, 34], way: [36, 32] });`),
-    slide('06-wood', `return begin('m3', 9, 33, 37, [[34, 14, 12], [29, 23, 8], [35, 33, 10], [47, 24, 7], [40, 28, 7]], ['hobsaw'], { look: [35, 30], army: [['lamplighter', 60], ['paperKite', 30], ['clockworkRam', 16], ['astronomer', 8]], js() { Settings.set('treatyFolded', false); G.objects.birches.falls = G.day + 3; } });`),
-    slide('07-below', `return begin('m4', 12, 18, 55, [[18, 55, 5]], [], { look: [42, 38], js(h) {
-      h.l = 1; Heroes.place(h, 42, 36); for (const [x, y, r] of [[40, 36, 13], [32, 38, 10], [50, 34, 10]]) Fog.reveal('you', x, y, 1, r); setTimeout(() => Layers.show(1, 41, 37), 0); } });`, 1500)
+    slide('04-ice', `return begin('m2', 12, 24, 37, [[12, 34, 12], [22, 38, 10], [30, 38, 10], [34, 32, 9], [26, 30, 8], [38, 35, 8]], ['saw1', 'quarry1'], { look: [18, 34], way: [36, 32] });`),
+    slide('05-wood', `return begin('m3', 9, 33, 37, [[34, 14, 12], [29, 23, 8], [35, 33, 10], [47, 24, 7], [40, 28, 7]], ['hobsaw'], { look: [35, 30], army: [['lamplighter', 60], ['paperKite', 30], ['clockworkRam', 16], ['astronomer', 8]], js() { Settings.set('treatyFolded', false); G.objects.birches.falls = G.day + 3; } });`),
+    slide('06-below', `return begin('m4', 12, 18, 55, [[18, 55, 5]], [], { look: [42, 38], js(h) {
+      h.l = 1; Heroes.place(h, 42, 36); for (const [x, y, r] of [[40, 36, 13], [32, 38, 10], [50, 34, 10]]) Fog.reveal('you', x, y, 1, r); setTimeout(() => Layers.show(1, 41, 37), 0); } });`, 1500),
+    slide('07-sea', `return begin('m6', 9, 35, 73, [[20, 76, 10], [30, 73, 10], [33, 64, 9], [41, 72, 8], [18, 60, 8]], ['lamp1'], { look: [30.5, 70], js(h) { h.ship = true; MapView.centre(30, 70); } });`, 900)
   ]
 };
