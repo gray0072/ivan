@@ -192,12 +192,44 @@ const Ground = (() => {
     return t;
   }
 
+  // While the ground is still being painted no straight edge may show: each chunk in sight has a presence that grows from 0 to 1, and a
+  // chunk is drawn through a soft ragged mask that fades towards every side and corner where a neighbour is not there yet.
+  const SOFT = 27, GROW_MS = 380, SHRINK_MS = 120; let here = new Map(), softAt = 0, soft = null, growing = false;
+  const there = (cx, cy) => { const a = here.get(key(cx, cy)); return a === undefined || cx < 0 || cy < 0 || cx >= nx || cy >= ny ? 1 : a; };   // out of sight counts as painted
+  function presence(cx0, cy0, cx1, cy1, has) {
+    const now = performance.now(), first = !softAt, dt = now - softAt, next = new Map(); softAt = now; growing = false;
+    for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
+      const k = key(cx, cy), yes = has(cx, cy), old = here.get(k), a = first || old === undefined ? (first && !yes ? 0 : 1) : clamp(old + (yes ? Math.min(dt, 50) / GROW_MS : -dt / SHRINK_MS), 0, 1);
+      next.set(k, a); if (yes && a < 1) growing = true;
+    }
+    here = next;
+  }
+  // nothing when the chunk is whole, else the chunk through its mask
+  function softly(c, cx, cy) {
+    const m = there(cx, cy), a = []; let whole = true;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const v = Math.min(m, there(cx + i, cy), there(cx, cy + j), there(cx + i, cy + j)); a.push(v); if (v < 1) whole = false; }
+    if (whole) return null;
+    if (!soft) { const p = G2(SOFT, SOFT), g = p.getContext('2d'); soft = { p, g, pic: g.createImageData(SOFT, SOFT), tmp: G2(8, 8) }; }
+    const px = soft.pic.data, ease = (v) => v * v * (3 - 2 * v);
+    for (let j = 0; j < SOFT; j++) for (let i = 0; i < SOFT; i++) {
+      const u = i / (SOFT - 1) * 2, v = j / (SOFT - 1) * 2, p = Math.min(1, Math.floor(u)), q = Math.min(1, Math.floor(v)), fu = ease(u - p), fv = ease(v - q), o = q * 3 + p;
+      const l = (a[o] * (1 - fu) + a[o + 1] * fu) * (1 - fv) + (a[o + 3] * (1 - fu) + a[o + 4] * fu) * fv;
+      const rag = 0.5 + 0.5 * Paint.noise((cx + u / 2) * CHUNK * 0.8, (cy + v / 2) * CHUNK * 0.8);
+      px[(j * SOFT + i) * 4 + 3] = ease(clamp(l * 1.7 - clamp(rag, 0, 1) * 0.7, 0, 1)) * 255;
+    }
+    soft.g.putImageData(soft.pic, 0, 0);
+    const t = soft.tmp; if (t.width !== c.c.width) t.width = t.height = c.c.width;
+    const g = t.getContext('2d'); g.globalCompositeOperation = 'copy'; g.drawImage(c.c, 0, 0); g.globalCompositeOperation = 'destination-in'; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(soft.p, 0.5, 0.5, SOFT - 1, SOFT - 1, 0, 0, t.width, t.height);
+    return t;
+  }
+
   // changes: begin with the ground as it was after so many changes; the next draws pass on to the newest
   function open(b, l, list, changes) {
     release(); build = b; layer = l || 0; things = list || []; nx = Math.ceil(b.w * TILE / CHUNK); ny = Math.ceil(b.h * TILE / CHUNK);
     Paint.init(); findVary(); touched = []; findTouched(); shown = phaseNow(); if (changes !== undefined && changes < rev()) shown = shown.replace(/~.*$/, '') + (changes ? '~' + changes : ''); plants = plantsNow(); small = overview(shown);
   }
-  function release() { for (const c of chunks.values()) c.c.width = c.c.height = 0; for (const s of sprites.values()) s.c.width = s.c.height = 0; chunks.clear(); sprites.clear(); job = null; queue = []; fade = null; kinds = {}; if (build) { shown = phaseNow(); plants = null; } }
+  function release() { for (const c of chunks.values()) c.c.width = c.c.height = 0; for (const s of sprites.values()) s.c.width = s.c.height = 0; chunks.clear(); sprites.clear(); here = new Map(); softAt = 0; job = null; queue = []; fade = null; kinds = {}; if (build) { shown = phaseNow(); plants = null; } }
 
   // the scale the chunks are painted in: a phone keeps one for every zoom
   function pickScale(dpr, zoom) { return dpr >= 1.5 ? 2 : dpr * zoom > 1.12 ? 1.5 : 1; }
@@ -225,10 +257,11 @@ const Ground = (() => {
     if (now !== shown && !fade && !late) startFade(now);
     const p = fade ? clamp((performance.now() - fade.t0) / fade.ms, 0, 1) : 0;
     if (fade) fadeMask(p * p * (3 - 2 * p));
-    if (holes) ctx.drawImage(veil(shown), sx(0), sy(0), W * v.k, H * v.k);
+    presence(cx0, cy0, cx1, cy1, (cx, cy) => chunks.has(keyIn(cx, cy, shown)) || (differs(cx, cy, now, shown) && chunks.has(keyIn(cx, cy, now))));
+    if (holes || growing) ctx.drawImage(veil(shown), sx(0), sy(0), W * v.k, H * v.k);
     for (const [cx, cy, c, n] of show) {
       const x = Math.floor(sx(cx * CHUNK - CHUNK_PAD)), y = Math.floor(sy(cy * CHUNK - CHUNK_PAD)), x2 = Math.ceil(sx((cx + 1) * CHUNK + CHUNK_PAD)), y2 = Math.ceil(sy((cy + 1) * CHUNK + CHUNK_PAD));
-      ctx.drawImage(c.c, x, y, x2 - x, y2 - y);
+      ctx.drawImage(softly(c, cx, cy) || c.c, x, y, x2 - x, y2 - y);
       if (fade && n) ctx.drawImage(through(n, cx, cy), x, y, x2 - x, y2 - y);
     }
     if (fade && p >= 1) { shown = fade.to; fade = null; small = overview(shown); plants = plantsNow(); }
@@ -265,5 +298,5 @@ const Ground = (() => {
     }
     if (on) ctx.restore();
   }
-  return { open, draw, work, over, release, stats, get small() { return small; }, get ready() { return !job && !queue.length && !fade; }, get phase() { return split(shown)[0]; }, get changes() { return split(shown)[1]; }, get fading() { return !!fade; }, get plants() { return plants; }, pickScale };
+  return { open, draw, work, over, release, stats, get small() { return small; }, get painted() { return !job && !queue.length && !fade; }, get ready() { return this.painted && !growing; }, get phase() { return split(shown)[0]; }, get changes() { return split(shown)[1]; }, get fading() { return !!fade; }, get plants() { return plants; }, pickScale };
 })();

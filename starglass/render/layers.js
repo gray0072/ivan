@@ -35,7 +35,7 @@ const Layers = (() => {
     show(e.l, e.x, e.y, grown ? n - 1 : undefined);
     // both pictures of the place are painted first, quicker than usual: nothing moves meanwhile
     MapView.draw(performance.now());
-    const t0 = performance.now(); while (!Ground.ready && !Ground.fading && performance.now() - t0 < 12000 && MapView.on) { Ground.work(24); await wait(0); }
+    const t0 = performance.now(); while (!Ground.painted && !Ground.fading && performance.now() - t0 < 12000 && MapView.on) { Ground.work(24); await wait(0); }
     await until(() => Ground.changes === n && !Ground.fading, LINK_MS + 1500); await wait(1500);
     if (mine === job && !cut && live()) show(back.l, back.x, back.y);
     if (mine === job) { job = 0; dispatchEvent(new Event('layer')); }

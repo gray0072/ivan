@@ -241,7 +241,7 @@ Added for mission 7: `forges`, the things `forge` (`look: 'hot' | 'cold'`) and `
 ## The map picture (as built, session 1a)
 - `MapBuild.build(id | mission)` → each layer `{ t, road, pass, h, fine: { w, h, mat, dist, tone }, roads, rivers, bridges }`. Strokes are painted on a fine grid of 4 cells a tile with edges bent by noise; tiles are a vote of their cells. `pass` is the ground only: footprints are `OBJECTS[t].block`.
 - `render/paint.js` (no DOM): `Paint.region(build, l, x, y, w, h)`, a generator that returns RGBA. Reads the fine ground only. Mountains are a height field drawn at a slant. Whatever bends an edge must hang on the place and the kind of ground, never on the order in a chunk (`checks/seams.js`).
-- `render/ground.js`: chunks of 256 px with small plants, bridges, trees and stones baked in; `Ground.work(ms)` paints in slices; `Ground.over` draws again the trees in front of a hero.
+- `render/ground.js`: chunks of 256 px with small plants, bridges, trees and stones baked in; `Ground.work(ms)` paints in slices; `Ground.over` draws again the trees in front of a hero. While neighbours are missing a chunk is drawn through a soft ragged mask (`softly`, `presence`), so no straight edge shows on the way; `Ground.painted` = the work is done, `Ground.ready` = it also stands still.
 - `render/mapview.js`: `MapView.open({ canvas, build, l, things, heroes, seen, on: { tap, info, hover, camera, keys } })`, `update`, `centre`, `setZoom`, `trail(steps)` (from the hero's own tile on), `ring`, `walk(heroId, steps, done)`, `minimap(ctx, w, h)`, `fromMinimap`, `hitAt`, `close`. `seen`: Uint8Array, 0 unseen, 1 seen, 2 in sight. Castles are given as things with `t: 'castle'`; `lit` 0…1 lights the windows one by one.
 
 ## Tests
