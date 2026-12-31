@@ -18,7 +18,7 @@ function png(w, h, rgba) {
 // the logic plus the painter, in one context
 // (this context, not a new one: a vm context of its own makes every global slow and the times say nothing)
 function painter() {
-  const vm = require('vm'), want = /^(constants|data\/(terrain|objects|objectrules|below|siege|sea|forges|missions|maps\/.*)|core\/utils|sim\/mapbuild)\.js$/;
+  const vm = require('vm'), want = /^(constants|data\/(terrain|objects|objectrules|below|siege|sea|forges|light|missions|maps\/.*)|core\/utils|sim\/mapbuild)\.js$/;
   for (const f of [...load.files().filter((x) => want.test(x)), 'render/paint.js', 'render/paintbelow.js']) vm.runInThisContext(fs.readFileSync(path.join(load.root, f), 'utf8'), { filename: f });
   return { run: (code) => vm.runInThisContext(code) };
 }

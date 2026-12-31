@@ -23,6 +23,7 @@ const Turn = {
     Siege.start();
     Sea.start();
     Forges.start();
+    Light.start();
     for (const c of G.castles) if (c.built.tavern) this.freshTavern(c);
     for (const h of G.heroes) Heroes.morning(h, true);
     Fog.touch();

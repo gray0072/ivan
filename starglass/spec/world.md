@@ -123,6 +123,14 @@ Between them, by the crossroads, stands the **Meeting Anvil**, large enough for 
 
 Candlemarch, the player's castle, lies in the south behind the Fender. The Long Sill shuts off the north with three holes in it: the Damper, the Buttonhole (buttons will be checked) and the Neck. Behind it Carbon Copy, Red Tape (please take a number) and Pending (the chairs are good). Below: the Cellar, the Ash Cellar under Long Noon, the Umbrella Stand, the Moon Garden, the Choir, Lost Luggage, the Waiting Room, a square of a drowned town that is serving number six, and cold rings that wait for an eclipse, or for somebody with a small hour in his pocket. The Cinderwrights grow up: Cinder Newt to Kiln Newt, Bellowsman to Stoker, Slag Ox to Crucible Ox.
 
+## The Long Eclipse (mission 8)
+
+It is eclipse on Monday, and on all the other days. The Regent has suspended noon until further notice, and seen whole the land looks as it feels: a half-asleep eye. The round lake of black ice in the middle is the **Pupil**, over it stands the ridge of the **Brow**, under it the ridge of the **Lid**. The river **Tear** runs from it to the south, the **Long Blink** comes down to it from the north, the **Sideways Glance** leaves it to the south-east. In the dark the rivers bear and the passes have drifted shut.
+
+Three great lamps still stand. **Early Bird**, the smallest, above the player's castle Nightlight, was the first to be up and had been told to wait. **Broad Day** stands in the middle of the Pupil and has seen everything. **Late Riser**, tall and thin, has a note on the door: five more minutes. Its date is three winters old. Whoever lights one has noon round it, and one long beam to send where it is wanted. Four looking-glasses pass a beam on: the **Shaving Glass** (somebody used the whole valley as a basin), the **Monocle** (the other eye has not been found), a **Hand Mirror** with the hand still to come, and a **shop window** without a shop. Noon opens the passes (the Stitch, the Yawn, the Raised Eyebrow, Second Thoughts) and shuts the rivers, for the player and for the Regent: that is the whole decision, every day anew.
+
+The Regent's castles are Curfew in the north-west, Lights Out in the north-east and Do Not Disturb in the south-east. He wants the lamps dark and says so; his captains put them out by order and hang a coat over a glass. Three hard roads are always open and always watched: the Night Gate, the two Corners of the eye, the Lashes.
+
 ## Missions
 
 | # | Name | Map | New thing | His castles | The turn in the middle |

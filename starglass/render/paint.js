@@ -132,7 +132,7 @@ const Paint = (() => {
 
   const LX = -0.58, LY = -0.46, LZ = 0.67;           // the light: from the upper left, half way up
   const MID = TERRAIN_IDS.map((id) => TERRAIN[id].mid);
-  const PUSH = [-1, 1, 0.4, 1, 0.6, 0.8, -0.8, 1.2, 0.7, -0.6];   // which way a kind's own texture bends its edge: by the kind, never by its order in a chunk
+  const PUSH = [-1, 1, 0.4, 1, 0.6, 0.8, -0.8, 1.2, 0.7, -0.6, 1.1];   // which way a kind's own texture bends its edge: by the kind, never by its order in a chunk
   const RISE = 34;                                   // px of height for a tile of depth into a mountain
 
   function* region(build, l, X, Y, W, H) {
@@ -227,6 +227,11 @@ const Paint = (() => {
             cr += tuft * 18 + b * 12 + b2 * 10; cg += tuft * 15 + b * 10 + b2 * 10; cb += tuft * 2 + b2 * 8;
             const gl = ss(0.2, 0.6, S(F, x * 0.5, y * 2.2 + 80)) * 26;
             cr += (46 + gl - cr) * pool; cg += (78 + gl - cg) * pool; cb += (104 + gl - cb) * pool; dz = (1 - pool) * (2.2 + tuft * 1.5 + b * 0.3);
+          } else if (t === T_DRIFT) {
+            // snow blown up against itself: long steep waves across the way, blue in the hollows, and here and there the top of a pole somebody once followed
+            const wave = S(R, x * 0.4 + n4 * 9, y * 0.98 - x * 0.12 + n3 * 9), comb = S(R, x * 0.95 + 300, y * 2.1 + 40), low1 = ss(0.25, -0.75, wave);
+            dz = wave * 9.5 + comb * 2.2 + n3 * 0.8; cr += wave * 13 + b * 5; cg += wave * 11 + b * 5; cb += wave * 5 + b * 3;
+            cr += (92 - cr) * low1 * 0.72; cg += (112 - cg) * low1 * 0.72; cb += (178 - cb) * low1 * 0.72;
           } else {
             const st = S(R, x * 2.1 + 17, y * 2.3 + 5), sn = ss(0.1, 0.5, n4 + n2 * 0.5 + b * 0.15);
             dz = st * 1.9 + n3 * 1.2 + b * 0.25; cr += st * 12 + b2 * 12; cg += st * 10 + b2 * 11; cb += st * 8 + b2 * 9;

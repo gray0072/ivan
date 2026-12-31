@@ -24,5 +24,10 @@ module.exports = { name: 'path-speed', run() {
   two.sort((a, b) => a - b); const all = ctx.run('(() => { const r = Path.flood(G.heroes[0]); let n = 0; for (let l = 0; l < 2; l++) for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) if (r(x, y, l) < Infinity) n++; return n; })()');
   if (!(two[0] < LIMIT)) throw new Error('a flood over two layers of 96 × 96 takes ' + two[0].toFixed(1) + ' ms (limit ' + LIMIT + ')');
   if (all < 8000) throw new Error('the flood over two layers ends early: ' + all + ' tiles');
-  return 'a flood of 128 × 128: quickest ' + ms[0].toFixed(1) + ' ms, middle ' + ms[20].toFixed(1) + ' ms; over sea and land of 96 × 96: ' + at[0].toFixed(1) + ' ms, middle ' + at[20].toFixed(1) + ' ms; over two layers of 96 × 96 (' + all + ' tiles): ' + two[0].toFixed(1) + ' ms, middle ' + two[20].toFixed(1) + ' ms (limit ' + LIMIT + ')';
+  // the long eclipse with every lamp and glass at work (sim/light.js): the ground is read from the same tables, so nothing may be dearer
+  ctx.run(`Turn.newGame({ mission: 'm8', seed: 5 }); Fog.lift('you'); Object.assign(G.light.aim, { earlybird: 'shaving', shaving: 'eyebrow', broadday: 'monocle', monocle: 'dnd', lateriser: 'lightsout' }); for (const id in G.light.aim) G.objects[id].owner = 'you'; Light.ground();`);
+  const eye = [];
+  for (let i = 0; i < 40; i++) { const t = process.hrtime.bigint(); ctx.run('Path.flood(G.heroes[0])'); eye.push(Number(process.hrtime.bigint() - t) / 1e6); }
+  eye.sort((a, b) => a - b); if (!(eye[0] < LIMIT)) throw new Error('a flood over the lit map of mission 8 takes ' + eye[0].toFixed(1) + ' ms (limit ' + LIMIT + ')');
+  return 'the long eclipse, all lamps lit: ' + eye[0].toFixed(1) + ' ms, middle ' + eye[20].toFixed(1) + ' ms; a flood of 128 × 128: quickest ' + ms[0].toFixed(1) + ' ms, middle ' + ms[20].toFixed(1) + ' ms; over sea and land of 96 × 96: ' + at[0].toFixed(1) + ' ms, middle ' + at[20].toFixed(1) + ' ms; over two layers of 96 × 96 (' + all + ' tiles): ' + two[0].toFixed(1) + ' ms, middle ' + two[20].toFixed(1) + ' ms (limit ' + LIMIT + ')';
 } };

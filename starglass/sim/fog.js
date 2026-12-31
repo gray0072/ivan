@@ -48,6 +48,7 @@ const Fog = (() => {
     for (const c of G.castles) if (c.side === side) disc(side, c.x, c.y, c.l, c.built.lamp ? SIGHT.lamp : SIGHT.castle, true);
     for (const id in G.objects) { const o = G.objects[id]; if (o.owner === side && World.rule(o).sight) disc(side, o.x, o.y, o.l, World.rule(o).sight, true); }
     for (const h of G.heroes) if (h.side === side) disc(side, h.x, h.y, h.l, Heroes.sight(h), true);
+    Light.show(bits[side], lit[side]);      // where it is noon on a map of an eternal eclipse (sim/light.js)
   }
   const need = (side) => { if (stale[side]) refresh(side); };
 

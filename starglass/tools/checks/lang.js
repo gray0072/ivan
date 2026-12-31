@@ -15,7 +15,7 @@ const root = path.resolve(__dirname, '../..');
 // what may read the same as in English
 const SAME = { ru: ['Starglass', 'Esc', 'E', 'H, C', 'L'], sv: null };      // sv: many short words are the same, SAME_SV says how long at most
 const SAME_SV = 12;
-const WAITS = { 'sim/wayside.js': 'm2', 'sim/thaw.js': 'm2', 'sim/siege.js': 'm5', 'data/siege.js': 'm5', 'data/artifacts-m5.js': 'm5', 'sim/sea.js': 'm6', 'data/sea.js': 'm6', 'data/artifacts-m6.js': 'm6', 'sim/forges.js': 'm7', 'data/forges.js': 'm7', 'data/artifacts-m7.js': 'm7', 'data/units-cinder.js': 'm7' };       // files whose texts a player meets from this mission on
+const WAITS = { 'sim/wayside.js': 'm2', 'sim/thaw.js': 'm2', 'sim/siege.js': 'm5', 'data/siege.js': 'm5', 'data/artifacts-m5.js': 'm5', 'sim/sea.js': 'm6', 'data/sea.js': 'm6', 'data/artifacts-m6.js': 'm6', 'sim/forges.js': 'm7', 'data/forges.js': 'm7', 'data/artifacts-m7.js': 'm7', 'data/units-cinder.js': 'm7', 'sim/light.js': 'm8', 'data/light.js': 'm8', 'data/artifacts-m8.js': 'm8' };       // files whose texts a player meets from this mission on
 const LATIN_RU = /^(Starglass|Esc|E|H, C|L)$/;
 
 // the first argument of every tr( and trIn( in a file: its string literals, but not those something is compared with
@@ -88,6 +88,8 @@ module.exports = { name: 'lang', run() {
       if (/treaty|quests|wayside|visits|thaw|gates|links/.test(f)) for (const m of src.matchAll(new RegExp('[?:] ' + str, 'g'))) if (/^[A-Z+].*[a-z] /.test(m[1])) add(un(m[1]), at);
       // a siege and a forge say much through variables: everything there that reads like a sentence
       if (f === 'siege.js' || f === 'forges.js') for (const m of src.replace(/(^|\s)\/\/.*$/gm, '').matchAll(new RegExp(str, 'g'))) if (/^[A-Z{].* /.test(m[1])) add(un(m[1]), at);
+      // the light of mission 8: its sentences, and the pieces a line about a turn is put together from
+      if (f === 'light.js' && dir === 'sim') for (const m of src.replace(/(^|\s)\/\/.*$/gm, '').matchAll(new RegExp(str, 'g'))) if (/^([A-Z{].* |(opens|shuts|nothing|still|as soon|noon at) )/.test(m[1])) add(un(m[1]), at);
       if (f === 'battle.js') for (const m of src.matchAll(new RegExp("\\badd\\(" + str, 'g'))) add(un(m[1]), at);
       if (f === 'regent.js') for (const m of src.slice(src.indexOf('words(p)'), src.indexOf('reveal(quiet)')).matchAll(new RegExp(str, 'g'))) if (/\{name\}/.test(m[1])) add(un(m[1]), at);
     }
@@ -105,8 +107,8 @@ module.exports = { name: 'lang', run() {
     for (const m of src.matchAll(/\b(?:name|text|say|says|brief|ask|title|hint|deed|done|after|late|gives|short|road|way|aim|news|dark):\s*('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")/g)) { const s = vm.runInNewContext(m[1]); if (/^[a-z]\w*$/.test(s) || silent.has(s) || later.has(s)) continue; if (now) add(s, f); else if (!need.has(s)) later.set(s, f); }
   }
 
-  // what the two sides of a choice say (MISSIONS[…].forges): every text there
-  for (const [id, F] of Object.entries(JSON.parse(ctx.run('JSON.stringify(Object.fromEntries(Object.values(MISSIONS).filter((m) => m.forges).map((m) => [m.id, m.forges])))')))) (function walk(o) {
+  // what the two sides of a choice say (MISSIONS[…].forges), what lamps and glasses say (MISSIONS[…].light): every text there
+  for (const [id, F] of Object.entries(JSON.parse(ctx.run('JSON.stringify(Object.fromEntries(Object.values(MISSIONS).filter((m) => m.forges || m.light).map((m) => [m.id, [m.forges, m.light]])))')))) (function walk(o) {
     if (typeof o === 'string') { if (/^[^a-z]/.test(o) && !need.has(o)) { if (released.has(id)) add(o, 'data/maps/' + id + '.js'); else later.set(o, 'data/maps/' + id + '.js'); } } else if (o && typeof o === 'object') Object.values(o).forEach(walk);
   })(F);
 

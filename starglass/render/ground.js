@@ -133,6 +133,8 @@ const Ground = (() => {
     if (!kinds[st]) { const [ph, n] = split(st); kinds[st] = { build: { ...build, layers: (n < rev() ? build.log[n].was : build.layers).map((L) => ({ ...L, fine: ph ? MapBuild.fineIn(L, ph) : L.fine })) }, small: null, plants: null }; if (ph) kind(st.slice(ph.length)); }
     return kinds[st];
   }
+  // a lamp that is turned every other day (sim/light.js) changes the ground a hundred times: what is more than one change old is built again if it is ever asked for
+  function forget() { for (const st in kinds) if (split(st)[1] < rev() - 1) { for (const c of [kinds[st].small, kinds[st].veil]) if (c && c !== small) c.width = c.height = 0; delete kinds[st]; } }
   function planted(K) { soil = K.build.layers[layer]; return plant(); }
   const plantsNow = () => { const K = kind(shown.replace(/^[^~]*/, '')); return K.plants || (K.plants = planted(K)); };
   // the chunks the changes of links have touched; below also those whose light from above has changed
@@ -244,7 +246,7 @@ const Ground = (() => {
     queue = []; let holes = false;
     const now = phaseNow(), show = [];
     if (!plants) plants = plantsNow(); if (touched.length <= rev()) findTouched(); kind(now);
-    if (fade && fade.to !== now) { shown = fade.to; fade = null; small = overview(shown); plants = plantsNow(); }      // it changed again on the way
+    if (fade && fade.to !== now) { shown = fade.to; fade = null; small = overview(shown); plants = plantsNow(); forget(); }      // it changed again on the way
     let late = false;
     for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
       const c = chunks.get(keyIn(cx, cy, shown)), two = differs(cx, cy, now, shown), n = two ? chunks.get(keyIn(cx, cy, now)) : null;
@@ -264,7 +266,7 @@ const Ground = (() => {
       ctx.drawImage(softly(c, cx, cy) || c.c, x, y, x2 - x, y2 - y);
       if (fade && n) ctx.drawImage(through(n, cx, cy), x, y, x2 - x, y2 - y);
     }
-    if (fade && p >= 1) { shown = fade.to; fade = null; small = overview(shown); plants = plantsNow(); }
+    if (fade && p >= 1) { shown = fade.to; fade = null; small = overview(shown); plants = plantsNow(); forget(); }
     // the nearest to the middle first, then a ring round the view
     const mx = (v.x0 + v.x1) / 2 / CHUNK - 0.5, my = (v.y0 + v.y1) / 2 / CHUNK - 0.5, d = (p) => (p[0] - mx) * (p[0] - mx) + (p[1] - my) * (p[1] - my);
     queue.sort((a, b) => d(a) - d(b));

@@ -202,7 +202,7 @@ const MapBuild = (() => {
       for (let i = 0; i < r.pts.length; i += 3) {
         const x = floor(r.pts[i]), y = floor(r.pts[i + 1]);
         if (x < 0 || y < 0 || x >= w || y >= h) continue;
-        const wet = L.mat[floor(r.pts[i + 1] * FINE) * L.fw + floor(r.pts[i] * FINE)] === T_WATER;
+        const m = L.mat[floor(r.pts[i + 1] * FINE) * L.fw + floor(r.pts[i] * FINE)], wet = m === T_WATER || (L.thaws && m === T_ICE);
         L.road[y * w + x] = 1; L.pass[y * w + x] = 1;
         if (wet && !from) from = [r.pts[i], r.pts[i + 1]];
         if (!wet && from) { L.bridges.push({ x0: from[0], y0: from[1], x1: r.pts[i], y1: r.pts[i + 1], w: r.w }); from = null; }
@@ -218,7 +218,7 @@ const MapBuild = (() => {
     for (let l = 0; l < count; l++) {
       const fw = w * FINE, fh = h * FINE, n = fw * fh;
       const base = TERRAIN_IDS.indexOf((l ? m.baseBelow : m.base) || 'snow');
-      const L = { fw, fh, later: [], mat: new Uint8Array(n).fill(base), soft: new Uint8Array(n).fill(BLOCKS[base] ? T_SNOW : base), dist: new Float32Array(n), tone: new Uint8Array(n), tag: new Uint8Array(n), mark: 0,
+      const L = { fw, fh, thaws: !!m.light, later: [], mat: new Uint8Array(n).fill(base), soft: new Uint8Array(n).fill(BLOCKS[base] ? T_SNOW : base), dist: new Float32Array(n), tone: new Uint8Array(n), tag: new Uint8Array(n), mark: 0,
         t: new Uint8Array(w * h), road: new Uint8Array(w * h), pass: new Uint8Array(w * h), h: new Float32Array(w * h), roads: [], rivers: [], bridges: [] };
       m.strokes.forEach((s, i) => { if ((s.l || 0) === l) { L.mark = names.indexOf(s.is) + 1; paint(L, s, seed + i * 31); } });
       for (const r of L.roads) nearCurve(L, r.pts, { k: 0, add: 1.05 }, (id) => clear(L, id, false));
@@ -235,24 +235,26 @@ const MapBuild = (() => {
     return { id: m.id, w, h, seed, layers, strokes: m.strokes, names, phase: null, log: [] };
   }
 
-  // turns: [{ l, of: name of the strokes, to: kind, from?: only cells of this kind }]; id: the roads that wait for it. In place.
+  // turns: [{ l, of: name of the strokes, to: kind, from?: only cells of this kind } or { l, mat: the whole fine ground as it is to be }]; id: the roads that wait for it. In place.
   function change(b, turns, id) {
     const { w, h } = b, log = Object.assign([], { of: id, was: b.layers.map((L) => ({ ...L })) });
     b.layers.forEach((y, l) => {
       const mine = turns.filter((t) => (t.l || 0) === l), roads = y.later.filter((r) => r.after === id);
       if (!mine.length && !roads.length) return;
       const L = { fw: y.fine.w, fh: y.fine.h, mat: y.fine.mat.slice(), dist: new Float32Array(y.fine.mat.length), t: y.t.slice(), road: y.road.slice(), pass: y.pass.slice(), roads: y.roads.concat(roads), bridges: y.bridges.slice() };
-      const cells = [], tiles = new Set();
+      const cells = [], tiles = new Set(), turned = (i, to) => { rock = rock || to === T_MOUNTAIN || L.mat[i] === T_MOUNTAIN; L.mat[i] = to; cells.push(i); const x = i % L.fw; tiles.add(floor((i - x) / L.fw / FINE) * w + floor(x / FINE)); };
+      let rock = false;
       for (const t of mine) {
+        if (t.mat) { for (let i = 0; i < L.mat.length; i++) if (L.mat[i] !== t.mat[i]) turned(i, t.mat[i]); continue; }
         const mark = b.names.indexOf(t.of) + 1, to = TERRAIN_IDS.indexOf(t.to), from = t.from ? TERRAIN_IDS.indexOf(t.from) : -1;
-        for (let i = 0; i < L.mat.length; i++) if (y.tag[i] === mark && L.mat[i] !== to && (from < 0 || L.mat[i] === from)) { L.mat[i] = to; cells.push(i); const x = i % L.fw; tiles.add(floor((i - x) / L.fw / FINE) * w + floor(x / FINE)); }
+        for (let i = 0; i < L.mat.length; i++) if (y.tag[i] === mark && L.mat[i] !== to && (from < 0 || L.mat[i] === from)) turned(i, to);
       }
       for (const r of roads) nearCurve(L, r.pts, { k: 0, add: 1 }, (i) => cells.push(i));
       const V = { fw: L.fw, mat: L.mat, t: new Uint8Array(w * h), pass: new Uint8Array(w * h) };
       vote(V, w, h);
       for (const i of tiles) { L.t[i] = V.t[i]; L.pass[i] = L.road[i] ? 1 : V.pass[i]; }
       roadTiles(L, w, h, roads);
-      distances(L);
+      if (rock || roads.length) distances(L); else L.dist = y.fine.dist;        // no mountain has moved: the slopes stay the same table
       const high = new Float32Array(w * h);
       for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) high[j * w + i] = L.dist[(j * FINE + 2) * L.fw + i * FINE + 2];
       log[l] = cells;
