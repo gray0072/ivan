@@ -50,8 +50,9 @@ const Heroes = {
   // ── levels ──
   // experience in all for a level
   xpFor(level) { let sum = 0, step = LEVEL_FIRST; for (let v = 2; v <= level; v++) { sum += Math.round(step); step *= LEVEL_STEP; } return sum; },
+  worthXp(h, n) { return Math.round(n * (1 + (this.bonus(h, 'xp') + this.week(h, 'xp')) / 100)); },
   gainXp(h, n) {
-    n = Math.round(n * (1 + (this.bonus(h, 'xp') + this.week(h, 'xp')) / 100));
+    n = this.worthXp(h, n);
     h.xp += n;
     let up = 0;
     while (h.xp >= this.xpFor(h.level + 1)) { h.level++; up++; this.addOffer(h); }

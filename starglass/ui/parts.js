@@ -63,6 +63,14 @@ const UiParts = (() => {
   const hero = (who, w = 56, h = 56) => pic('hero', who, w, h);
   // a thing of the map as it stands there: a person, a grove, the Moot
   const thing = (id, w = 96, h = 96) => pic('thing', id, w, h);
+  // a kind of thing that need not stand on the map any more: the chest just opened
+  const kind = (t, w = 96, h = 96) => pic('kind', t, w, h);
+  // the hero and what a deed brings him: + n experience, the bar before and after, what is left to the next level
+  function gain(h, n) {
+    const from = Heroes.xpFor(h.level), next = Heroes.xpFor(h.level + 1), at = (x) => clamp((x - from) / (next - from) * 100, 0, 100), up = h.xp + n >= next;
+    return '<div class="gain' + (up ? ' up' : '') + '">' + hero(h.who, 56, 56) + '<div><b>' + esc(tr('+{n} experience', { n: fmtNum(n) })) + '</b><div class="bar"><i style="width:' + at(h.xp + n) + '%"></i><i class="had" style="width:' + at(h.xp) + '%"></i></div><small>' +
+      esc(up ? tr('{name} reaches level {n}!', { name: name(h), n: h.level + 1 }) : tr('{n} experience to the next level', { n: fmtNum(next - h.xp - n) })) + '</small></div></div>';
+  }
 
   // ---- the pictures ----
   function canvas(cv) {
@@ -87,7 +95,7 @@ const UiParts = (() => {
     Art.hero(c, who, { side: CAPTAINS[who] ? 'regent' : 'you' });
   }
   function drawThing(cv) {
-    const o = G && G.objects[cv.dataset.thing];
+    const o = cv.dataset.kind ? { t: cv.dataset.kind } : G && G.objects[cv.dataset.thing];
     if (!o) return;
     const [c, w, h] = canvas(cv), S = (OBJECTS[o.t] || OBJECTS.sign).size, k = Math.min(w / (S[0] * TILE), h * 0.92 / (S[1] * TILE)) * (o.look === 'oldoak' ? 0.8 : 0.98);
     c.translate(w / 2, h * 0.93); c.scale(k, k);
@@ -101,10 +109,10 @@ const UiParts = (() => {
   function paint(root) {
     root.querySelectorAll('canvas[data-unit]').forEach(drawUnit);
     root.querySelectorAll('canvas[data-hero]').forEach(drawHero);
-    root.querySelectorAll('canvas[data-thing]').forEach(drawThing);
+    root.querySelectorAll('canvas[data-thing], canvas[data-kind]').forEach(drawThing);
   }
 
-  return { name, many, icon, res, cost, btn, say, news, trParams, refusal, lamps, unit, hero, thing, paint, canvas };
+  return { name, many, icon, res, cost, btn, say, news, trParams, refusal, lamps, unit, hero, thing, kind, gain, paint, canvas };
 })();
 
 // ---- a refusal's way out: { screen, … } of sim/ → the place of the act ----

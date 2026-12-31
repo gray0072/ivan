@@ -101,7 +101,9 @@ UI.def('visit', {
     if (lone && !Q.hire) return '<div class="unitcard speak">' + UiParts.thing(a.thing, 124, 130) + '<div>' + text + '</div></div>' +
       '<div class="choices col">' + Q.options.filter((k) => !axe(k)).map((k, i) => UiParts.btn('<b>' + esc(tr(k.name, UiParts.trParams(k.params))) + '</b>', 'pick', { id: k.id, cls: i ? '' : 'main', spend: k.id === 'plant' || k.id === 'give' })).join('') + '</div>' +
       '<div class="foot">' + Q.options.filter(axe).map((k) => UiParts.btn(esc(tr(k.name, UiParts.trParams(k.params))), 'pick', { id: k.id, cls: 'axe', spend: true })).join('') + UiParts.btn(esc(tr(Q.options.some((k) => k.id === 'axe') ? 'Leave it standing' : 'Not now')), 'close', { safe: true, cls: Q.options.every(axe) ? 'main' : '' }) + '</div>';
-    if (!Q.hire) return text + '<div class="choices">' + Q.options.map((o) => UiParts.btn('<b>' + esc(tr(o.name, UiParts.trParams(o.params))) + '</b>', 'pick', { id: o.id, cls: 'main' })).join('') + '</div><div class="foot">' + leave + '</div>';
+    // a chest, a well, a teacher: the place itself beside the words; what experience is worth stands under it
+    const h = World.hero(a.hero), left = h && Heroes.xpFor(h.level + 1) - h.xp, sub = (o) => o.id === 'xp' && h ? '<small>' + esc(Heroes.worthXp(h, o.params.n) >= left ? tr('enough for level {n}!', { n: h.level + 1 }) : tr('{n} experience to the next level', { n: fmtNum(left) })) + '</small>' : '';
+    if (!Q.hire) return '<div class="unitcard speak">' + UiParts.thing(a.thing, 124, 130) + '<div>' + text + '</div></div><div class="choices">' + Q.options.map((o) => UiParts.btn('<b>' + esc(tr(o.name, UiParts.trParams(o.params))) + '</b>' + sub(o), 'pick', { id: o.id, cls: 'main pair' })).join('') + '</div><div class="foot">' + leave + '</div>';
     const H = Q.hire, n = a.n = clamp(a.n === undefined ? H.most : a.n, 0, Math.max(1, H.most)), room = Army.room(World.hero(a.hero).army, H.unit);
     return '<div class="unitcard">' + UiParts.unit(H.unit, 96, 100) + '<div>' + text + '<p>' + esc(tr('One of them:')) + ' ' + UiParts.cost(H.cost) + '</p>' +
       (!room ? '<p class="why">' + esc(tr('The army is full: {n} stacks.', { n: ARMY_SLOTS })) + '</p>' : H.most ? '<input type="range" min="1" max="' + H.most + '" value="' + n + '" data-input="n" aria-label="' + esc(tr('How many')) + '">' : UiParts.refusal(Economy.refuse('you', Economy.short('you', H.cost) || { gold: 0 }))) + '</div></div>' +
@@ -119,8 +121,9 @@ UI.def('found', {
   html(a) {
     if (a.kind === 'page' || a.kind === 'link') return UiLinks.told(a);
     const g = a.visit.got || {}, unit = Object.keys(g).find((k) => UNITS[k]), spell = g.spell && SPELLS[g.spell];
-    const face = !unit && ['person', 'council'].includes(a.kind) && G.objects[a.thing];
-    return (face ? '<div class="unitcard speak">' + UiParts.thing(a.thing, 124, 130) + '<div><p class="tale">' + esc(UiParts.say(a.visit)) + '</p></div></div>' : '') + (unit ? '<div class="faces"><span>' + UiParts.unit(unit, 96, 96) + '<small>' + esc(tr(UNITS[unit].name)) + ' ×' + g[unit] + '</small></span></div>' : '') + (face ? '' : '<p class="tale">' + esc(UiParts.say(a.visit)) + '</p>') + (g.gold && a.kind === 'person' ? '<p>' + UiParts.cost(Object.fromEntries(RESOURCES.filter((r) => g[r]).map((r) => [r, g[r]]))) + '</p>' : '') +
+    // whatever is found is seen: the place that gave it, or, when it is gone from the map, its kind
+    const face = !unit && (G.objects[a.thing] ? UiParts.thing(a.thing, 124, 130) : OBJECTS[a.kind] ? UiParts.kind(a.kind, 124, 130) : '');
+    return (face ? '<div class="unitcard speak">' + face + '<div><p class="tale">' + esc(UiParts.say(a.visit)) + '</p></div></div>' : '') + (unit ? '<div class="faces"><span>' + UiParts.unit(unit, 96, 96) + '<small>' + esc(tr(UNITS[unit].name)) + ' ×' + g[unit] + '</small></span></div>' : '') + (face ? '' : '<p class="tale">' + esc(UiParts.say(a.visit)) + '</p>') + (g.gold && a.kind === 'person' ? '<p>' + UiParts.cost(Object.fromEntries(RESOURCES.filter((r) => g[r]).map((r) => [r, g[r]]))) + '</p>' : '') +
       (g.artifact ? '<p>' + esc(HeroText.bonus(g.artifact)) + '</p><p class="muted">' + esc(tr(ARTIFACTS[g.artifact].text)) + '</p>' : '') + (spell ? '<p>' + esc(HeroText.spell(g.spell, Play.hero())) + '</p>' : '') +
       '<div class="foot">' + UiParts.btn(esc(tr('Continue')), 'close', { safe: true, cls: 'main' }) + '</div>';
   }
@@ -198,11 +201,29 @@ UI.def('over', {
     const R = a.result, won = R.over === 'won', par = MISSIONS[G.mission].par || [28, 40], more = won && R.lamps < 3 ? par[2 - R.lamps] : 0;
     const row = (n, v) => '<tr><td>' + esc(tr(n)) + '</td><td class="num">' + esc(v) + '</td></tr>';
     const next = won && Campaign.next(G.mission), building = won && !next && G.mission !== CAMPAIGN[CAMPAIGN.length - 1];
-    return (won ? '<div class="prize">' + UiParts.lamps(R.lamps) + '</div>' : '') + '<p class="tale">' + esc(tr(won ? 'The Regent\'s flag comes down, and for the first time in three winters somebody opens the shutters.' : 'The Regent keeps the dusk for now. The lamp can be lit again.')) + '</p>' +
-      '<table class="sheet">' + row('Days', fmtNum(R.day)) + row('Fights', fmtNum(R.fights)) + row('Creatures lost, in gold', fmtNum(R.lost)) + '</table>' +
+    return (won ? '<div class="morning"><canvas></canvas><div class="prize">' + UiParts.lamps(R.lamps) + '</div></div>' : '') + '<div class="told"><p class="tale">' + esc(tr(won ? 'The Regent\'s flag comes down, and for the first time in three winters somebody opens the shutters.' : 'The Regent keeps the dusk for now. The lamp can be lit again.')) + '</p>' +
+      '<table class="sheet">' + row('Days', fmtNum(R.day)) + row('Fights', fmtNum(R.fights)) + row('Creatures lost, in gold', fmtNum(R.lost)) + '</table></div>' +
       (more ? '<p class="muted">' + esc(tr('{n} lamps: win by day {day}.', { count: R.lamps + 1, n: R.lamps + 1, day: more })) + '</p>' : '') + (R.cheated ? '<p class="muted">' + esc(tr('Help from outside: no record is kept.')) + '</p>' : '') +
       (building ? '<p>' + esc(tr('The next mission is still being built. Come back for it.')) + '</p>' : '') +
       '<div class="foot">' + UiParts.btn(esc(tr('Play again')), 'close', { data: { result: 'again' } }) + (won ? '' : UiParts.btn(esc(tr('Back to the start of the week')), 'close', { data: { result: 'week' }, cls: 'main' })) +
       UiParts.btn(esc(tr('To the title')), 'close', { data: { result: 'title' }, safe: !next, cls: won && !next ? 'main' : '' }) + (next ? UiParts.btn(esc(tr('Next: {name}', { name: tr(MISSIONS[next].name) })), 'close', { data: { result: 'next' }, safe: true, cls: 'main' }) : '') + '</div>';
+  },
+  // the morning comes over the player's castle: the windows light up one after the other, from the hall outwards
+  drawn(win) {
+    const cv = win.querySelector('.morning canvas'); if (!cv) return;
+    const box = cv.parentNode, w = box.clientWidth, h = box.clientHeight, k = Math.min(2, window.devicePixelRatio || 1), mine = Play.home()[0];
+    if (!w || !h) return;
+    cv.width = w * k; cv.height = h * k;
+    const g = cv.getContext('2d'), S = CastleScene.SITES, built = mine ? mine.built : { hall1: true, home1: true }, sites = Object.keys(S).filter((s) => CastleScene.stepOf(s, built)).sort((a, b) => Math.abs(S[a].x - S.hall.x) - Math.abs(S[b].x - S.hall.x));
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = performance.now(), each = 260;
+    const step = () => {
+      if (!cv.isConnected) return;
+      const t = still ? 1e9 : performance.now() - t0, n = Math.floor(t / each), now = {};
+      for (const s of sites.slice(0, n + 1)) for (const id of S[s].ids) if (built[id]) now[id] = true;
+      const s = sites[n], fresh = s && S[s].ids[CastleScene.stepOf(s, built) - 1];
+      g.setTransform(k, 0, 0, k, 0, 0); CastleScene.draw(g, w, h, now, { phase: 'dawn', fresh: fresh ? { id: fresh, t: (t % each) / each } : null });
+      if (s) requestAnimationFrame(step);
+    };
+    step();
   }
 });

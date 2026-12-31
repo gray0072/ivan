@@ -141,7 +141,7 @@ const TEXT_SV = {
   "can build": "kan bygga",
   "Plans of the Regent": "Regentens planer",
   "Walk there": "Gå dit",
-  "{n} oil, {days} days": "{n} olja, {days} dag|{n} olja, {days} dagar",
+  "{n} oil, {days} day|{n} oil, {days} days": "{n} olja, {days} dag|{n} olja, {days} dagar",
   "{n} of {all} oil": "{n} av {all} olja",
   "Choose": "Välj",
   "Look in": "Titta in",   // context: into the own castle
@@ -274,7 +274,7 @@ const TEXT_SV = {
   "Not now.": "Inte nu.",
   "Choose one of the three blessings.": "Välj en av de tre gåvorna.",
   "The {name} gives {n} {res} a day.": "{name} ger {n} {res} om dagen.",
-  "The {name} is lit: {n} {res} a day, more each week.": "{name} är tänd: {n} {res} om dagen, mer för varje vecka.",
+  "{name}: the lamp burns. {n} {res} a day, more each week.": "{name} är tänd: {n} {res} om dagen, mer för varje vecka.",
   "+{n} {res}": "+{n} {res}",
   "The chest holds somebody's savings. Keep them, or give them to the village and be remembered?": "Kistan rymmer någons besparingar. Behålla dem, eller ge dem till byn och bli ihågkommen?",
   "{n} gold": "{n} guld",
@@ -617,6 +617,8 @@ const TEXT_SV = {
   "Strength of spells": "Trollformlernas styrka",
   "Breath": "Andning",   // context: an ability of a hero
   "Glow for spells": "Glöd till trollformler",
+  "{name} reaches level {n}!": "{name} når nivå {n}!",
+  "enough for level {n}!": "räcker till nivå {n}!",
   "{n} experience to the next level": "{n} erfarenhet till nästa nivå",
   "A new level waits for your choice.": "En ny nivå väntar på ditt val.",
   "In the bag": "I väskan",

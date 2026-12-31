@@ -143,7 +143,7 @@ const TEXT_RU = {
   "can build": "можно строить",
   "Plans of the Regent": "Планы Регента",
   "Walk there": "Идти туда",
-  "{n} oil, {days} days": "масло: {n}, {days} день|масло: {n}, {days} дня|масло: {n}, {days} дней",
+  "{n} oil, {days} day|{n} oil, {days} days": "масло: {n}, {days} день|масло: {n}, {days} дня|масло: {n}, {days} дней",
   "{n} of {all} oil": "масло: {n} из {all}",
   "Choose": "Выбрать",
   "Look in": "Заглянуть",   // context: into the own castle
@@ -276,7 +276,7 @@ const TEXT_RU = {
   "Not now.": "Не сейчас.",
   "Choose one of the three blessings.": "Выберите один из трёх подарков.",
   "The {name} gives {n} {res} a day.": "{name} работает. {res}: {n} в день.",
-  "The {name} is lit: {n} {res} a day, more each week.": "{name}: лампа горит! {res}: {n} в день, с каждой неделей больше.",
+  "{name}: the lamp burns. {n} {res} a day, more each week.": "{name}: лампа горит! {res}: {n} в день, с каждой неделей больше.",
   "+{n} {res}": "{res}: +{n}",
   "The chest holds somebody's savings. Keep them, or give them to the village and be remembered?": "В сундуке чьи-то сбережения. Взять себе или отдать деревне, чтобы вас запомнили?",
   "{n} gold": "{n} золота",
@@ -619,6 +619,8 @@ const TEXT_RU = {
   "Strength of spells": "Сила заклинаний",
   "Breath": "Дыхание",   // context: an ability of a hero
   "Glow for spells": "Сияние для заклинаний",
+  "{name} reaches level {n}!": "{name}: новый уровень {n}!",
+  "enough for level {n}!": "хватит на уровень {n}!",
   "{n} experience to the next level": "До следующего уровня: {n} опыта",
   "A new level waits for your choice.": "Новый уровень! Выберите, чему учиться.",
   "In the bag": "В сумке",

@@ -27,6 +27,7 @@ const FightFlow = (() => {
     const R = Battle.auto(deepCopy(B)), side = F.att.side === 'you' ? 'att' : 'def';
     GameEvents.emit('battle', { e: 'done', winner: R.winner });      // the result is on the screen now: its sound too
     const a = await UI.open('fought', { F, R, side, redo: again() });
+    F.told = a !== 'hand';           // the window has said what the hero has learned
     return a === 'hand' ? battle(B) : R;
   }
 
@@ -44,7 +45,7 @@ const FightFlow = (() => {
       const done = Fights.finish(F, await play(F, a));
       Play.sync();
       if (done.won) {
-        UI.toast(tr('+{n} experience', { n: fmtNum(done.xp) }), 'good');
+        if (!F.told) UI.toast(tr('+{n} experience', { n: fmtNum(done.xp) }), 'good');
         if (done.captured) UI.toast(tr('{name} is yours. Its windows light up.', { name: tr(World.castle(done.captured).name) }), 'good');
         if (done.visit && World.hero(h.id)) await Play.visited(h, F.target, done.visit, guard && guard.t);
       } else UI.toast(tr('{name} is beaten and waits in a tavern.', { name: UiParts.name(h) }), 'no');
@@ -82,9 +83,9 @@ UI.def('fight', {
 UI.def('fought', {
   title: (a) => tr(a.R.winner === a.side ? 'The field is yours' : 'The field is lost'), must: true, cls: 'fight',
   html(a) {
-    const foe = a.side === 'att' ? 'def' : 'att';
+    const foe = a.side === 'att' ? 'def' : 'att', h = a.R.winner === a.side && World.hero(a.side === 'att' ? a.F.hero : a.F.kind === 'castle' ? World.castle(a.F.target).guest : a.F.target);
     const list = (l) => '<div class="camp">' + (l.length ? l.map((s) => '<span>' + UiParts.unit(s.u, 52, 52) + '<small>−' + fmtStack(s.n) + '</small></span>').join('') : '<p class="muted">' + esc(tr('Nobody')) + '</p>') + '</div>';
-    return '<div class="sides"><div><h3>' + esc(tr('Your losses')) + '</h3>' + list(a.R.lost[a.side]) + '</div><div><h3>' + esc(tr('Their losses')) + '</h3>' + list(a.R.lost[foe]) + '</div></div>' +
+    return (h ? UiParts.gain(h, Heroes.worthXp(h, Army.hp(a.R.lost[foe]) * XP_PER_HP)) : '') + '<div class="sides"><div><h3>' + esc(tr('Your losses')) + '</h3>' + list(a.R.lost[a.side]) + '</div><div><h3>' + esc(tr('Their losses')) + '</h3>' + list(a.R.lost[foe]) + '</div></div>' +
       (a.redo ? '<p class="muted">' + esc(tr('Nothing is settled yet: you may still lead this fight yourself.')) + '</p>' : '') +
       '<div class="foot">' + (a.redo ? UiParts.btn(esc(tr('Lead it myself')), 'close', { data: { result: 'hand' } }) : '') + UiParts.btn(esc(tr('Continue')), 'close', { data: { result: 'ok' }, safe: true, cls: 'main' }) + '</div>';
   }

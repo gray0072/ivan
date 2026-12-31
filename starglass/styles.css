@@ -34,7 +34,7 @@ small { font-size: 12.5px; color: #c9c2cf; }
 .lamps i { width: 11px; height: 14px; border-radius: 45% 45% 40% 40%; background: #3b4266; box-shadow: inset 0 0 0 1px #6c7197; }
 .lamps i.lit { background: #ffd48a; box-shadow: 0 0 9px #ffbe60; }
 input[type="range"] { width: 100%; height: 40px; accent-color: var(--lamp); margin: 0; }
-.pic { display: block; flex: none; } .pic[data-hero] { border-radius: 50%; background: #2c3564; }
+.pic { display: block; flex: none; } .pic[data-thing], .pic[data-kind] { mask-image: radial-gradient(ellipse 57% 57% at 50% 52%, #000 68%, transparent 100%); } .pic[data-hero] { border-radius: 50%; background: #2c3564; }
 .dawn { color: #ffb48f; } .noon { color: #ffe08f; } .eclipse { color: #b9a6ff; }
 .odds { font-weight: 700; }
 .odds.easy { color: #a6e3b0; } .odds.fair { color: #ffe08f; } .odds.hard { color: #ffb27d; } .odds.hopeless { color: #ff9a92; }
@@ -76,6 +76,10 @@ input[type="range"] { width: 100%; height: 40px; accent-color: var(--lamp); marg
 .figures dt { color: #c9c2cf; } .figures dd { font-weight: 600; }
 .abilities { margin-top: 8px; font-size: 14px; }
 .gain { margin-right: 8px; white-space: nowrap; }
+.btn.pair { flex-direction: column; gap: 1px; } .btn.pair small { font-weight: 400; font-size: 12.5px; }
+.gain { display: flex; gap: 12px; align-items: center; padding: 6px 14px 6px 6px; border-radius: 34px; background: rgba(255, 199, 107, 0.1); } .gain > div { flex: 1; min-width: 0; } .gain b { color: var(--lamp); } .gain small { display: block; } .gain .bar { position: relative; margin: 4px 0 3px; } .gain .bar i { position: absolute; left: 0; top: 0; animation: grow 0.9s ease-out; } .gain .bar .had { background: #a8742c; animation: none; } .gain.up { box-shadow: 0 0 0 1px var(--lamp), 0 0 22px rgba(255, 190, 96, 0.35); } @keyframes grow { from { width: 0; } }
+/* a mission won: the castle at dawn on the left, what happened on the right */
+.win.small:has(.morning) { width: min(760px, 100%); } .win:has(.morning) .body { display: grid; grid-template-columns: minmax(200px, 1.1fr) 1fr; column-gap: 18px; } .win:has(.morning) .body > :not(.morning, .told) { grid-column: 1 / -1; } .morning { position: relative; min-height: 190px; border-radius: 12px; overflow: hidden; } .morning canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .morning .prize { position: absolute; left: 0; right: 0; bottom: 10px; } .told { display: flex; flex-direction: column; gap: 8px; }
 .prize { text-align: center; } .prize .lamps { gap: 16px; } .prize .lamps i { width: 34px; height: 44px; }
 .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .tabs { display: flex; gap: 2px; overflow-x: auto; flex: none; scrollbar-width: none; }
@@ -226,4 +230,4 @@ body:has(#screens .win.castle) #toasts { left: max(28px, calc(50% - 604px)); top
   .win.small:has(.menu) { width: min(640px, 100%); } .menu { grid-template-columns: repeat(3, 1fr); }
   .aim > b { flex-basis: 130px; } .tale { font-size: 15.5px; } .front { gap: 7px; padding-block: 8px; } .motto { font-size: 15px; } .go .main { min-height: 46px; }
 }
-@media (prefers-reduced-motion: reduce) { .win.fresh, .toast, #hud .marked, .flash { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .gain .bar i, .win.fresh, .toast, #hud .marked, .flash { animation: none; } }

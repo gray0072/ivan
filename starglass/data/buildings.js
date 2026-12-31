@@ -32,8 +32,8 @@ const BUILDINGS = {
   home7b: { name: 'Aurora Mooring',     tier: 7, up: true, cost: { gold: 10500, stardust: 12 }, need: ['home7'] },
   tower1: { name: 'Reading Room',       text: 'A visiting hero learns its spells.',       cost: { gold: 1600, timber: 4, stone: 4 } },
   tower2: { name: 'Charted Gallery',    text: 'A visiting hero learns its spells.',       cost: { gold: 2200, timber: 4, glass: 3 }, need: ['tower1'] },
-  tower3: { name: 'Quiet Gallery',      text: 'A visiting hero learns its spells.',       cost: { gold: 3200, glass: 4, stardust: 4 }, need: ['tower2'] },
-  tower4: { name: 'Roof of the Night',  text: 'A visiting hero learns its spells.',       cost: { gold: 4800, glass: 6, stardust: 7 }, need: ['tower3'] },
+  tower3: { name: 'Quiet Gallery',      text: 'A visiting hero learns its spells.',       cost: { gold: 3200, glass: 4, stardust: 4 }, need: ['tower2'], mission: 7 },      // there are no spells of step 3 and 4 yet (spec/plan.md): two dear buildings that give nothing
+  tower4: { name: 'Roof of the Night',  text: 'A visiting hero learns its spells.',       cost: { gold: 4800, glass: 6, stardust: 7 }, need: ['tower3'], mission: 8 },
   forge:  { name: 'Bell Forge',         text: 'Siege tools for the attack on a castle.',  cost: { gold: 1400, timber: 3, copper: 2 } },
   dial:   { name: 'Sky Dial',           text: 'Once a week: move the sky of tomorrow by one step.', cost: { gold: 2000, glass: 3, stardust: 2 }, need: ['tower1'] },
   lens:   { name: 'Lens Hall',          text: 'Every week a choice of one of three small blessings.', cost: { gold: 2200, glass: 4 }, need: ['market'] },

@@ -20,6 +20,10 @@
 | 4a | mission 4, Under the Ice: the second layer, portals, links, the Echofolk, the captain who follows | done |
 | 4b | mission 4 on the screens, its balance, three languages; release 3 | done |
 | T1 | the treaty of the wood matters: soldiers who stay in the groves, his surveyors; on Easy the river of mission 2 waits a week | done |
+| R2 | an independent review of missions 1–4 by a veteran and a child: 14 findings; mended at once: a found thing, a chest and a win are seen, what experience is worth, two empty buildings wait for their spells | done |
+| A1 | the Regent comes out past neutral guards, the quick battle uses its spells well, mixed armies are worth it, walls; missions 1–4 balanced again | |
+| J1 | a drawing for every artifact, the hero's gear as a figure, a shelf of found things | |
+| S34 | spells of step 3 and 4, one great sight each (then the Quiet Gallery and the Roof of the Night open again) | |
 | 5a | mission 5, The City Besieged: the siege, gates and works, the ring that breaks, two castles | done |
 | 5b | mission 5 on the screens, its balance with a bot that knows gates, three languages | |
 | 6a | mission 6, The Archipelago: paper ships, sea lamps, the dam and the day the sea falls, three castles | done |
