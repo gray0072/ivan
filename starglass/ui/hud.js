@@ -48,7 +48,9 @@ const HUD = (() => {
     else if (k === 'plans') UI.open('plans');
     else if (k === 'tasks') UI.open('tasks');
     else if (k === 'treaty') UI.open('treaty');
-    else if (k === 'treatyFold') { TreatyPanel.fold(); treaty(); }
+    else if (k === 'treatyFold') { panel().fold(); treaty(); }
+    else if (k === 'city') UI.open('city');
+    else if (k === 'gate') UI.open('gate', { gate: id });
     else if (k === 'place') Play.show(G.objects[id]);
     else if (k === 'end') Play.endDay();
     else if (k === 'go') Play.go();
@@ -116,11 +118,12 @@ const HUD = (() => {
     UiParts.paint(q('.dock'));
   }
 
-  // the treaty of a mission with groves: always in sight, open or as a chip
+  // the treaty of a mission with groves, or the city while it is under siege: always in sight, open or as a chip
+  const panel = () => (SiegePanel.on() ? SiegePanel : TreatyPanel);
   function treaty() {
-    const el = q('.treaty'), h = TreatyPanel.html();
-    el.hidden = !h; el.classList.toggle('folded', TreatyPanel.folded);
-    el.innerHTML = h;
+    const el = q('.treaty'), P = panel(), h = P.html();
+    el.hidden = !h; el.classList.toggle('folded', P.folded); el.classList.toggle('city', P === SiegePanel);
+    el.innerHTML = h; UiParts.paint(el);
   }
 
   // the chosen way: where to, how long, who stands there

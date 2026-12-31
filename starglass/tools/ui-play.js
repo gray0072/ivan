@@ -4,12 +4,14 @@
 // with the player's fog; the first two weeks go to the land, then to his castles), every act goes through the mouse or a finger. It leads the first fight by hand (three turns, then
 // Auto), the others by the quick result. A steps file, about 5 minutes:
 //   node starglass/tools/t.js --experimental-websocket tools/cdp.js starglass/tools/ui-play.js <out-dir> --port 9344 --limit 590
-// MISSION=m2|m3|m4 (m1 when it is not given) begins on the campaign screen, as if the missions before were won; TIME=900 seconds of play
+// MISSION=m2|m3|m4|m5 (m1 when it is not given) begins on the campaign screen, as if the missions before were won; TIME=900 seconds of play
 // at most (565; give --limit a little more). After the win it goes on to the next mission and looks at what Ilva has brought along.
 // PLAY=phone plays at 873 × 393 with taps · LEVEL=easy|medium|hard (medium) · FIGHT=quick never leads by hand
 // PLAYLANG=ru plays in Russian (the pictures of a release: map, castle, hero, plans, forecast, battle)
 // STEPS=10 photographs every window and every step of the first ten days and stops there: what a child sees who has read nothing
 // TRACE=1 prints every fight and hiring · The last line: "PLAY OK: won on day n …" or "PLAY FAIL: …".
+
+const siege = require('./ui-siege');
 
 const BRAIN = `window.Brain = { skip: new Set(), day: 0, was: -9, stood: 0, saw: {}, tried: {},
   // a player cannot tap land he has not seen: then the known place nearest to the castle, from there he sees further
@@ -53,6 +55,7 @@ const BRAIN = `window.Brain = { skip: new Set(), day: 0, was: -9, stood: 0, saw:
     if (this.day !== G.day) { this.day = G.day; this.skip.clear(); if (G.day % 7 === 1) this.tried = {}; }
     const heroes = Play.mine().slice().sort((a, b) => Heroes.power(b) - Heroes.power(a)), h = heroes[0];
     if (!h) return null;
+    if (this.city && Siege.on()) return this.city(heroes);
     if (h.id !== Play.sel) return { choose: h.id };
     // she stands in the gate while he is near, four evenings at most
     const post = G.castles.find((c) => c.side === 'you' && c.guest === h.id), foe = post && this.threat(post);
@@ -107,7 +110,7 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
   await (touch ? phone : desktop)(W, H);
   await page('starglass', 1500);
   await ev(`localStorage.clear(); I18N.set('${process.env.PLAYLANG || 'en'}'); UI.refresh(); window.__err = []; addEventListener('error', (e) => __err.push(e.message)); addEventListener('unhandledrejection', (e) => __err.push(String(e.reason && e.reason.stack || e.reason))); 1`);
-  await ev(BRAIN);
+  await ev(BRAIN); if (process.env.MISSION === 'm5') await ev(siege.BRAIN);
   // in Russian and Swedish: every text the game asks for in this play and the table does not hold (English on the screen)
   await ev(`window.__plain = new Set(); { const t0 = tr; tr = (s, p) => { const t = I18N.lang === 'en' ? null : I18N.tables()[I18N.lang], k = String(s || ''); if (t && /[A-Za-z]{2}/.test(k.replace(/\\{\\w+\\}/g, '')) && !Object.prototype.hasOwnProperty.call(t, k) && !Object.values(t).includes(k)) __plain.add(k); return t0(s, p); }; } 1`);
   if (process.env.TRACE) await ev(TRACE);
@@ -121,7 +124,7 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
     return true;
   };
   // the words of persons, posts and groves: each kind is photographed once
-  const said = async (n) => { const k = await ev(`(UI.args && UI.args.kind) || ''`); if (['post', 'lodge', 'village', 'toll', 'grove', 'person', 'council', 'rootway', 'captive', 'find', 'portal', 'link', 'page', 'twin'].includes(k)) { count[k] = (count[k] || 0) + 1; await pic(n + '-' + k); } };
+  const said = async (n) => { const k = await ev(`(UI.args && UI.args.kind) || ''`); if (['post', 'lodge', 'village', 'toll', 'grove', 'person', 'council', 'rootway', 'captive', 'find', 'portal', 'link', 'page', 'twin', 'work', 'siegecamp', 'snowmen'].includes(k)) { count[k] = (count[k] || 0) + 1; await pic(n + '-' + k); } };
   const steps = +process.env.STEPS || 0; let step = 0;
   const walked = async () => { if (steps) { await sleep(250); await shot(tag + 'step' + String(++step).padStart(3, '0')); } };
   const skip = (id) => ev(`Brain.skip.add(${JSON.stringify(id)}); 1`);
@@ -132,6 +135,7 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
     if (!n) return false;
     count[n] = (count[n] || 0) + 1; await walked();
     if (n === 'visit' || n === 'found') await said(n);
+    if (await siege.answer(n, { press, pic, sleep })) return true;
     if (n === 'castle') {
       for (let i = 0; i < 12; i++) {
         if (!await ev(`(() => { const b = document.querySelector('.best .main'); return !!b && b.dataset.do !== 'close'; })()`) || !await press('.best .main')) break;
@@ -217,11 +221,14 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
         await press('.dock .keep'); if (await ev(`UI.name === 'castle'`)) { await sleep(500); await pic('castle' + d); }
       }
       for (const id of await ev(`Play.home().map((c) => c.id)`)) if (!await ev('UI.busy || !!Play.busy')) { await press('.dock .keep[data-id="' + id + '"]'); await answer(); }
+      if (mission === 'm5' && await ev('UiSiege.now() && !UI.busy && !Play.busy')) { if (!await press('.treaty [data-hud="city"]')) log('  day ' + d + ': the window of the city does not open'); await answer(); }
       continue;
     }
     // under the ice for the first time, and the links he knows of
     if (mission === 'm4' && !once.has('below') && await ev('MapView.l === 1 && !!Play.hero() && Play.hero().l === 1 && !UI.busy')) { await ev('UI.hush(); { const h = Play.hero(); MapView.centre(h.x, h.y); } 1'); for (let i = 0; i < 80 && !await ev('Ground.ready'); i++) await sleep(150); await pic('below'); }
     if (mission === 'm4' && !once.has('links') && await ev('UiLinks.open().length > 1 && !UI.busy') && await press('.dock .links')) { await sleep(400); await pic('links'); await press('.win [data-safe]'); }
+    // the first evening somebody storms, and the friends by the lamps
+    if (mission === 'm5' && !once.has('tonight') && await ev(`UiSiege.now() && !UI.busy && Siege.storms().some((p) => p.due <= G.day)`)) { await ev(`UI.hush(); { const o = G.objects[Siege.storms()[0].target.gate || 'noon']; MapView.centre(o.x, o.y); } 1`); for (let i = 0; i < 80 && !await ev('Ground.ready'); i++) await sleep(150); await sleep(300); await pic('tonight'); }
     const t = await ev('Brain.next()');
     if (t && t.choose) { await press('.dock .face[data-id="' + t.choose + '"]'); if (++stuck > 60) trouble = 'a hero cannot be chosen'; continue; }
     if (t && t.x !== undefined && await ev('Play.hero().oil >= 3')) { const e = await walk(t); if (e) { count.miss = (count.miss || 0) + 1; await skip(t.id); if (count.miss < 8) log('  ' + e); } await walked(); continue; }

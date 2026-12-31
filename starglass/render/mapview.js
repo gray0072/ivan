@@ -34,8 +34,11 @@ const MapView = (() => {
   const sees = (x, y) => !seen || x < 0 || y < 0 || x >= build.w || y >= build.h ? 2 : seen[y * build.w + x];
   // what the player may see: nothing moving outside sight, nothing at all in the unseen
   const shown = () => { const a = things.filter((o) => (o.l || 0) === l && sees(o.x, o.y)); for (const h of heroes) if ((h.l || 0) === l && (h.side !== 'regent' || sees(h.x, h.y) === 2)) a.push(h); return a; };
+  // a house of the town or a piece of wall: nobody goes there, so a touch means what stands behind or before it
   function hitAt(sx, sy) {
-    const [wx, wy] = toWorld(sx, sy), o = Things.at(shown(), wx, wy, 0), x = clamp(Math.floor(wx / TILE), 0, build.w - 1), y = clamp(Math.floor(wy / TILE), 0, build.h - 1);
+    const [wx, wy] = toWorld(sx, sy), x = clamp(Math.floor(wx / TILE), 0, build.w - 1), y = clamp(Math.floor(wy / TILE), 0, build.h - 1), list = shown(), wall = (k) => k.t === 'house' || k.t === 'rampart' || k.t === 'tents';
+    let o = Things.at(list, wx, wy, 0);
+    if (o && wall(o)) o = Things.at(list.filter((k) => !wall(k)), wx, wy, 0) || (World.passable(x, y, l) ? null : o);
     return o ? { x: o.x, y: o.y, l, kind: o.who ? 'hero' : 'thing', id: o.id, thing: o } : { x, y, l, kind: 'ground', id: null, thing: null };
   }
 
@@ -98,7 +101,7 @@ const MapView = (() => {
     SeaView.draw(ctx, l, v, now, seen);
     drawTrail(now); if (ringAt && (ringAt.l === undefined || ringAt.l === l)) drawRing(ringAt, now, true); if (hover && !press) drawRing(hover, now, false);
     Things.draw(ctx, shown(), v, now, l);
-    Layers.draw(ctx, l, v, now, seen, build);
+    Layers.draw(ctx, l, v, now, seen, build); SiegeMarks.draw(ctx, l, v, now);
     ctx.setTransform(1, 0, 0, 1, 0, 0); FogView.draw(ctx, v, now);
     if (!edge || edge.w !== cv.width || edge.h !== cv.height) { const g = ctx.createRadialGradient(cv.width / 2, cv.height / 2, Math.min(cv.width, cv.height) * 0.45, cv.width / 2, cv.height / 2, Math.hypot(cv.width, cv.height) * 0.56); g.addColorStop(0, 'rgba(22,20,62,0)'); g.addColorStop(1, 'rgba(22,20,62,.36)'); edge = { g, w: cv.width, h: cv.height }; }
     ctx.fillStyle = edge.g; ctx.fillRect(0, 0, cv.width, cv.height);          // dusk gathers at the edges
@@ -175,7 +178,7 @@ const MapView = (() => {
     c.imageSmoothingEnabled = true; c.drawImage(Ground.small, ox, oy, build.w * k, build.h * k); c.drawImage(mini, ox, oy, build.w * k, build.h * k);
     for (const o of shown()) if (o.t === 'grove') groveMark(c, o, ox + (o.x + 0.5) * k, oy + (o.y + 0.5) * k, Math.max(2.4, k * 1.3));
     for (const o of shown()) { const big = o.t === 'castle', me = o.who; if (!big && !me && o.t !== 'working' && o.t !== 'mine') continue; const x = ox + (o.x + 0.5) * k, y = oy + (o.y + 0.5) * k, r = Math.max(big ? 3.6 : me ? 2.8 : 1.8, k * (big ? 1.5 : 0.8)); c.beginPath(); c.arc(x, y, r + 1, 0, 7); c.fillStyle = 'rgba(20,18,50,.85)'; c.fill(); c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = me ? (o.side === 'regent' ? '#8c84b0' : '#fff4d4') : OWNER[o.owner] || '#d8dcec'; c.fill(); }
-    if (build.layers.length > 1) Layers.mini(c, l, things, ox, oy, k, sees); else SeaView.mini(c, ox, oy, k, sees);
+    if (build.layers.length > 1) Layers.mini(c, l, things, ox, oy, k, sees); else { SeaView.mini(c, ox, oy, k, sees); SiegeMarks.mini(c, ox, oy, k, sees); }
     const v = view(); c.strokeStyle = 'rgba(255,236,196,.9)'; c.lineWidth = 1.5; c.strokeRect(ox + v.x0 / TILE * k, oy + v.y0 / TILE * k, (v.x1 - v.x0) / TILE * k, (v.y1 - v.y0) / TILE * k);
   }
   function fromMinimap(px, py, w, h) { const [k, ox, oy] = miniFit(w, h); return { x: clamp((px - ox) / k - 0.5, 0, build.w - 1), y: clamp((py - oy) / k - 0.5, 0, build.h - 1) }; }

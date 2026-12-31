@@ -1,8 +1,8 @@
 'use strict';
 
 // Starglass — the first days, gently: one short hint at a time, tied to what the player can do next. A hint goes when its act is
-// done or it is closed; all can be switched off (Settings hints). Mission 1 teaches the game, missions 2 to 4 only what is new in
-// them (`in`: the river and its warden; the groves; the land under the ice). They come in every new game. Never over a window.
+// done or it is closed; all can be switched off (Settings hints). Mission 1 teaches the game, missions 2 to 5 only what is new in
+// them (`in`: the river and its warden; the groves; the land under the ice; the city under siege). They come in every new game. Never over a window.
 //   Guide.start(newGame) · show() · close() · off() · stop()
 
 const Guide = (() => {
@@ -32,8 +32,20 @@ const Guide = (() => {
     { in: 'm4', id: 'down', text: () => { const o = HINTS.find((h) => h.id === 'down').find(); return tr(o && o.guard ? 'The ring in the ice is a way down. Moths sit round it: drive them off, then step into the ring.' : 'The ring in the ice is a way down. Step into it: there is a second land under this one.'); }, find: () => near((o) => o.t === 'portal' && !o.l && !o.phase), when: () => !!HINTS.find((h) => h.id === 'down').find(), done: () => !!G.below },
     { in: 'm4', id: 'flip', text: () => tr('The two lands lie one on the other. This button turns the map over: you look, your hero stays where he is.'), when: () => !!G.below && UiLinks.known(), done: () => did.has('flipped'), mark: '.flip' },
     { in: 'm4', id: 'link', text: () => tr('What is shut above often hangs on something below. Here is what you have heard of: what it opens, what it costs, and where it is.'), when: () => UiLinks.open().length > 0, done: () => did.has('links') || did.has('linked'), mark: '.links' },
-    { in: 'm4', id: 'back', text: () => tr(StartScreen.touch() ? 'To come up again, turn the map over and tap a place above. The way goes through the ring by itself.' : 'To come up again, turn the map over and click a place above. The way goes through the ring by itself.'), when: () => did.has('flipped') && !!Play.hero() && Play.hero().l === 1, done: () => did.has('up') }
+    { in: 'm4', id: 'back', text: () => tr(StartScreen.touch() ? 'To come up again, turn the map over and tap a place above. The way goes through the ring by itself.' : 'To come up again, turn the map over and click a place above. The way goes through the ring by itself.'), when: () => did.has('flipped') && !!Play.hero() && Play.hero().l === 1, done: () => did.has('up') },
+    // mission 5: the city under siege, one new idea a day (`day`: not before it); then the friends by the lamps
+    { in: 'm5', id: 'streets', now: true, text: () => tr('He is in the streets! Tomorrow evening he goes for the castle. Attack him with your strongest hero, or stand in the castle.'), find: () => { const p = UiSiege.now() && Siege.storms().find((k) => k.kind === 'inside'); return p ? World.hero(p.hero) : null; }, when: () => !!HINTS.find((h) => h.id === 'streets').find(), done: () => !HINTS.find((h) => h.id === 'streets').find() },
+    { in: 'm5', id: 'storm', now: true, text: () => { const p = tonight(); return tr('{name} storms the {place} this evening. Send your strongest hero there: whoever ends the day in the gate leads its watch.', { name: UiParts.name(World.hero(p.hero)), place: UiSiege.gateName(p.target.gate) }); }, find: () => { const p = tonight(); return p ? G.objects[p.target.gate] : null; }, when: () => !!tonight() && !Siege.stand(tonight().target.gate), done: () => !tonight() || !!Siege.stand(tonight().target.gate), mark: '.treaty' },
+    { in: 'm5', id: 'city', text: () => tr('You cannot leave: hold the city for thirteen evenings. This paper shows who comes next, to which gate, and when. Open it.'), when: () => UiSiege.now(), done: () => did.has('city') || G.day > 2, mark: '.treaty' },
+    { in: 'm5', id: 'masons', text: () => tr('The masons do one job a day, wherever you want. The window of the city says what is best today.'), when: () => UiSiege.now() && did.has('city') && G.siege.job !== G.day, done: () => did.has('mason'), mark: '.treaty' },
+    { in: 'm5', id: 'troops', text: () => tr('Hire troops in the castle and take them along: open the castle, then walk your hero through its door.'), when: () => UiSiege.now() && Play.home().some((c) => CastleAdvice.hireAll(c).list.length), done: () => did.has('hired'), mark: '.keep' },
+    { in: 'm5', id: 'sally', text: () => { const p = Siege.storms().find((k) => k.kind === 'storm'); return tr('{name} waits in the camp until the storm. When the forecast is good, go out and beat him there: then nobody storms the gate.', { name: UiParts.name(World.hero(p.hero)) }); }, find: () => { const p = Siege.storms().find((k) => k.kind === 'storm'); return p ? World.hero(p.hero) : null; }, when: () => UiSiege.now() && G.day >= 2 && !!HINTS.find((h) => h.id === 'sally').find(), done: () => did.has('fight') },
+    { in: 'm5', id: 'lamp', text: () => tr('A captain has put out a lamp outside the walls. When his road is free, send a hero to light it again.'), find: () => near((o) => o.t === 'work' && o.owner !== 'you' && o.state !== 'down'), when: () => UiSiege.now() && G.day >= 4 && !!HINTS.find((h) => h.id === 'lamp').find(), done: () => did.has('relit') },
+    { in: 'm5', id: 'lamps', text: () => tr('On the morning of day {n} help comes to every lamp that burns outside the walls. Look after them in the last days.', { n: Siege.data().until }), find: () => near((o) => o.t === 'work' && o.owner !== 'you' && o.state !== 'down'), when: () => UiSiege.now() && G.day >= 10, done: () => !UiSiege.now(), mark: '.treaty' },
+    { in: 'm5', id: 'friends', text: () => tr('Friends wait by your lamps. Go to them, and they come along.'), find: () => near((o) => UiSiege.waiting().includes(o)), when: () => !UiSiege.now() && UiSiege.waiting().length > 0, done: () => !UiSiege.now() && !UiSiege.waiting().length }
   ];
+  // the storm of this evening with the worst forecast for the city
+  function tonight() { const L = UiSiege.now() ? Siege.storms().filter((p) => p.kind === 'storm' && p.due <= G.day) : [], bad = { hopeless: 0, hard: 1, fair: 2, easy: 3 }; return L.sort((a, b) => bad[SiegePanel.odds(a)] - bad[SiegePanel.odds(b)])[0] || null; }
   const mine = (h) => (h.in || CAMPAIGN[0]) === G.mission;
 
   // the nearest thing of the map that fits, as far as the player knows the land
@@ -46,7 +58,9 @@ const Guide = (() => {
   function listen() {
     const hear = (type, f) => GameEvents.on(type, (e) => { const k = running && f(e); if (k) { did.add(k); setTimeout(show, 0); } });
     hear('moved', (e) => yours(e.hero) && 'moved');
-    hear('built', (e) => e.side === 'you' && 'built');
+    hear('built', (e) => e.side === 'you' && (e.castle === null ? 'mason' : 'built'));
+    hear('window', (e) => (e.name === 'city' || e.name === 'gate') && 'city');
+    hear('captured', (e) => e.side === 'you' && e.t === 'work' && 'relit');
     hear('hired', (e) => e.side === 'you' && 'hired');
     hear('captured', (e) => e.side === 'you' && e.t === 'mine' && 'mine');
     hear('fight', (e) => yours(e.hero) && 'fight');

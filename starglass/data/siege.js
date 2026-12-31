@@ -6,8 +6,8 @@
 //   rampart    a tower or a piece of wall (look): nobody enters it; `block` in the map = the tiles it takes
 //   work       an outer work: gives something every morning while its lamp is lit · siegecamp: a camp of the Regent with its reserve
 //   barrier    closes a road out of the ring (barrierV: a road that runs east) · house, tents: only to look at
+// How strong his storms are and how much the turn of the tide costs him: `regent` of the mission (data/maps/m5.js), the levers of its balance.
 const SIEGE = {
-  power: { easy: 0.6, medium: 1, hard: 1.15 },       // × the troops of an attack
   help: { easy: 1.25, medium: 1, hard: 0.85 },        // × those who come on the last morning
   levelMost: 3,                                       // walls of a gate at most
   wornMost: 2,                                        // levels a gate may be battered down until somebody mends it
@@ -20,7 +20,6 @@ const SIEGE = {
   loot: { gold: 700, timber: 4 },                     // in a camp that is taken
   cheer: 300,                                         // gold the town collects after a storm that failed
   thanks: { gold: 800, timber: 4, stone: 4 },         // on the last morning, for every gate that is shut
-  homePart: { easy: 1.7, medium: 1.4, hard: 1.1 },    // afterwards he sits behind his walls: for REGENT_HOME, of a castle and all his captains, shared by two castles
   fee: 500,                                           // what a captain takes on Easy when a gate falls: there he never goes for the castle
   wellOil: 6                                          // oil of the Warm Well, every hero, every morning
 };

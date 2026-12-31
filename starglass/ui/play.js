@@ -4,12 +4,12 @@
 // fight or a meeting; the end of the day and the Regent's turn. The rules are in sim/, the picture in MapView, the panels in
 // ui/hud.js. Used by game.js, ui/.
 //   Play.start({ mission, difficulty }) · load(slot) · leave() · on → is a mission on the screen · busy → nobody may act now
-//   select(heroId, look) · tap(hit) · go() · endDay(sure) · sync() · todo() → what is left to do today
+//   select(heroId, look) · tap(hit) · go() · endDay(sure) · sync() · todo() → what is left to do today, [{ hero | castle | open (a window), text, … }]
 //   look(x, y, l, smooth) → the map shows this place, on its layer (render/layers.js); everything that leads somewhere goes through it
 
 const Play = (() => {
   const VIEW_T = { mine: 'working', guards: 'guard', keeper: 'tower' };   // names of the rules → names of the pictures
-  const TALKS = ['sign', 'tower', 'keeper', 'person', 'council', 'captive', 'find', 'link', 'twin', 'page'];   // their words stand in a window until read
+  const TALKS = ['sign', 'tower', 'keeper', 'person', 'council', 'captive', 'find', 'link', 'twin', 'page', 'siegecamp', 'snowmen'];   // their words stand in a window until read
   let on = false, busy = null, sel = null, way = null, seen = null, view = [], skip = false, result = null;
 
   const mine = () => G.heroes.filter((h) => h.side === 'you');
@@ -244,6 +244,7 @@ const Play = (() => {
   async function visited(h, id, v, t) {
     if (!v) return;
     const o = G.objects[id], kind = t || (o && o.t), name = o && UiThing.name(o);
+    if (kind === 'citygate' && v.ok) { await UI.open('gate', { gate: id }); sync(); return; }      // its window does all by itself (ui/siege.js)
     while (v && v.ok && v.ask) {
       const choice = await UI.open('visit', { hero: h.id, thing: id, ask: v.ask, kind });
       if (choice === undefined) return;
@@ -275,6 +276,7 @@ const Play = (() => {
   function todo() {
     const list = [], bare = home().find((c) => CastleAdvice.lead(c));
     if (bare) list.push({ castle: bare.id, tab: 'tavern', warn: true, text: tr('You have no hero now. {name} waits in the tavern.', { name: tr(HEROES[CastleAdvice.lead(bare)].name) }) });
+    list.push(...UiSiege.evening());
     // whoever stands on ice that breaks tomorrow is told first
     for (const h of mine()) { const w = Thaw.warn(h); if (w) list.push({ hero: h.id, warn: true, text: tr(w.text, UiParts.trParams(w.params)) }); }
     for (const h of mine()) {
@@ -300,7 +302,7 @@ const Play = (() => {
       const list = todo();
       if (list.length) {
         const a = await UI.open('evening', { list });
-        if (a !== 'end') { const it = list[+a]; if (it) { if (it.hero) { select(it.hero, true); if (it.x !== undefined) show(it); } else openCastle(it.castle, { tab: it.tab || 'build' }); } return; }
+        if (a !== 'end') { const it = list[+a]; if (it) { if (it.open) UI.open(it.open, { gate: it.gate }).then(sync); else if (it.hero) { select(it.hero, true); if (it.x !== undefined) show(it); } else openCastle(it.castle, { tab: it.tab || 'build' }); } return; }
         if (!canAct()) return;
       }
     }
@@ -363,6 +365,7 @@ const Play = (() => {
     const got = (e && e.income) || {}, gains = RESOURCES.filter((r) => got[r]).map((r) => tr('+{n} {res}', { n: fmtNum(got[r]), res: tr(RES[r].name) })).join(', ');
     // a castle taken in the night and taken back the same night is only a line of the news
     const lost = taken.filter((id) => World.castle(id).side !== 'you');
+    heard = UiSiege.dawn(heard);
     if (lost.length) UI.queue('lostCastle', { castle: lost[lost.length - 1], news: heard }).then((a) => { if (a === 'show') { const c = World.castle(lost[lost.length - 1]); show(c); } });
     else if (heard.length > 1) UI.queue('news', { news: heard });
     else if (heard.length) UI.news(UiParts.news(heard[0]));

@@ -25,7 +25,7 @@ const UNIT_SOUND = {
 };
 
 const Sounds = (() => {
-  const VISIT = { shrine: 'learn', well: 'well', sign: 'paper', tower: 'lookout', keeper: 'joined', workshop: 'quest', dwelling: 'visit', camp: 'take-gold', mill: 'take-gold', chest: 'chest', artifact: 'relic', post: 'lookout', village: 'take-gold', toll: 'take-gold', council: 'visit', rootway: 'visit', page: 'paper', twin: 'visit' };
+  const VISIT = { shrine: 'learn', citygate: 'visit', work: 'visit', siegecamp: 'take-gold', snowmen: 'quest', well: 'well', sign: 'paper', tower: 'lookout', keeper: 'joined', workshop: 'quest', dwelling: 'visit', camp: 'take-gold', mill: 'take-gold', chest: 'chest', artifact: 'relic', post: 'lookout', village: 'take-gold', toll: 'take-gold', council: 'visit', rootway: 'visit', page: 'paper', twin: 'visit' };
   const EFFECT = { kindle: null, burn: 'hit-ember', alight: 'hit-ember', thorns: 'hit-moss', defend: 'ward', ward: 'ward', mend: 'mend', swing: 'round', forecast: 'round', windUp: null, rime: null, whisper: null, static: 'bad', blot: 'bad', seal: 'bad', tithe: 'bad',
     glacierShield: 'glacier', blackIce: 'slide', loosenBolts: 'bolts', overwind: 'overwind', grapple: 'chain', mirrorWound: 'mirror', mirrored: 'mirror', hush: 'hush', sleep: 'lull', asleep: 'snooze' };
   const GROVE = { notice: 'nailed', felled: 'treeFalls', young: 'planted', stands: 'grown' };

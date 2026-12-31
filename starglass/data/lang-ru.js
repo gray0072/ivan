@@ -28,7 +28,8 @@
 //   the wood    Rootfolk Корневой народ, grove роща (its name in «»), the Moot Сход, treaty договор, felling notice объявление
 //               о рубке, watch дозор, root way корневой ход, the Ruled Road Линованная дорога; task поручение, mission миссия
 //   castles     Kettle Landing Чайная Пристань, Paywater Платная Вода, Northlight Северное Сияние, Straightedge Линейка,
-//               Ledgermain Гроссбух
+//               Ledgermain Гроссбух, Overtime Сверхурочные, Small Print Мелкий Шрифт
+//   the siege   masons каменщики, watch (of a gate) стража, storm штурм, Echofolk Народ Эха
 //   people      the Regent Регент, the Regency Регентство, captain капитан; names of people are transcribed
 const TEXT_RU = {
   // ---- the title, the menu, saved games ----
@@ -1256,6 +1257,225 @@ const TEXT_RU = {
   "Buy": "Купить",
   "Take the thanks": "Принять благодарность",
   "Nothing else changes yet.": "Больше ничего не изменится.",
+  // ---- mission 5: the city besieged ----
+  // -- names --
+  "The City Besieged": "Город в осаде",
+  "Overtime": "Сверхурочные",   // context: the Regent's castle in the north-east: his clerks work late
+  "Small Print": "Мелкий Шрифт",   // context: the Regent's castle in the south-east
+  "The Regent has put a ring round Vesper Height, and a notice on it. Help is on the way and will be here on the fourteenth morning, if it can find you: keep the lamps outside the walls burning as long as you can. Hold the city until then. After that it is our turn, and he has two castles.": "Регент взял Вечернюю Вершину в кольцо и повесил на него объявление. Помощь уже в пути и придёт на четырнадцатое утро, если найдёт дорогу: пусть лампы за стенами горят как можно дольше. Продержитесь до этого дня. А потом наш черёд: у него два замка.",
+  "Noon Gate": "Полуденные ворота",   // context: a city gate; the town is laid out like the face of a clock
+  "Four O'Clock Gate": "Ворота Четырёх Часов",   // context: a city gate
+  "Eight O'Clock Gate": "Ворота Восьми Часов",   // context: a city gate
+  "The Plank Yard": "Дощатый Двор",   // context: an outer work: a timber yard outside the walls
+  "The Crumb Mill": "Мельница «Крошка»",   // context: an outer work
+  "The Warm Well": "Тёплый Колодец",   // context: an outer work
+  "Slipper Lane": "Тапочный переулок",   // context: an outer work: a lane of small houses
+  "The Kite Mast": "Мачта воздушных змеев",   // context: an outer work: kites carry letters from it
+  "Temporary Camp One": "Временный лагерь № 1",
+  "Temporary Camp Two": "Временный лагерь № 2",
+  "Temporary Camp Three": "Временный лагерь № 3",
+  "The Snow Regiment": "Снежный полк",
+  "Carbon Copy": "Под Копирку",   // context: a village: every house looks like the next one
+  "City gate": "Городские ворота",
+  "City wall": "Городская стена",
+  "Town house": "Городской дом",
+  "Outer work": "Постройка за стеной",   // context: a mill, a yard, a well outside the city wall
+  "Siege camp": "Осадный лагерь",
+  "Tents in line": "Палатки в ряд",
+  "Road closed": "Дорога закрыта",   // context: a barrier
+  "Friends by the lamp": "Друзья у лампы",
+  // -- gear --
+  "Key to a Gate That Is Gone": "Ключ от ворот, которых нет",
+  "The gate fell. The key never heard of it.": "Ворота упали. Ключу об этом не сказали.",
+  "The Baker's Tall Hat": "Высокий колпак пекаря",
+  "From the wall it looks like one more soldier.": "На стене он сойдёт за ещё одного солдата.",
+  "Coal Button of a Snow General": "Угольная пуговица снежного генерала",
+  "He lost it in April. He lost everything in April.": "Пропала в апреле. В апреле у него пропало всё.",
+  "Belt of Red Tape": "Пояс из красной ленты",   // context: red tape: too many rules and papers
+  "Goes round twice, and then once more to be sure.": "Два оборота, и ещё один, для порядка.",
+  "Cloak of the Night Shift": "Плащ ночной смены",
+  "Nobody ever told it that the shift was over.": "Ему так и не сказали, что смена кончилась.",
+  "A Kettle Used as a Drum": "Чайник вместо барабана",
+  "Wakes the watch, and there is tea in it.": "Будит стражу, и внутри есть чай.",
+  // -- the panel and the window of the city --
+  "The city under siege": "Город в осаде",
+  "Hold the city": "Держите город",
+  "{n} day|{n} days": "{n} день|{n} дня|{n} дней",   // context: so long the city has to hold
+  "{n} day to hold|{n} days to hold": "держаться ещё {n} день|держаться ещё {n} дня|держаться ещё {n} дней",
+  "this evening": "сегодня вечером",   // context: stands after a name or a gate
+  "tomorrow evening": "завтра вечером",   // context: stands after a name or a gate
+  "in {n} days": "через {n} день|через {n} дня|через {n} дней",
+  "In the streets!": "Враг в городе!",
+  "Nobody has announced a storm. Use the day.": "Штурма пока не ждём. День свободен.",
+  "Nobody has announced a storm here.": "Здесь штурма пока не ждём.",
+  "Lamps outside: {n} of {all}": "Лампы за стенами: {n} из {all}",
+  "The masons are free today.": "Каменщики сегодня свободны.",
+  "The masons have done their job for today.": "Каменщики на сегодня всё сделали.",
+  "There is nothing they can do with what is in your stores.": "Для их работы не хватает запасов.",
+  "The masons: {job}, {place}": "Каменщики: {job}, {place}",
+  "The masons are free today: {job}, {place}.": "Каменщики сегодня свободны: {job}, {place}.",
+  "The masons: one job today, in the whole city": "Каменщики: одна работа в день на весь город",
+  "The masons do one job a day, and today they have done it.": "Каменщики делают одну работу в день, и сегодня она уже сделана.",
+  "Do it": "За дело",   // context: a button: the masons begin
+  "The city, day {n} of {all}": "Город, день {n} из {all}",
+  "Wall: {n} of {all}": "Стена: {n} из {all}",
+  "Watch: {n}": "Стража: {n}",
+  "The watch": "Стража",   // context: the troops at a gate
+  "{name} comes {when}.": "{name}: штурм {when}.",   // context: {when} = this evening, tomorrow evening, in 3 days
+  "{name} is in the streets and goes for the castle {when}.": "{name} уже в городе, замок в опасности {when}.",
+  "{name} stands here": "здесь {name}",
+  "Lamps outside the walls: {n} of {all}": "Лампы за стенами: {n} из {all}",
+  "Each lamp that burns on the morning of day {n} brings friends, and they clear a road for you.": "Каждая лампа, которая горит утром дня {n}, приведёт друзей, а они расчистят вам дорогу.",
+  "Pulled down across the road.": "Разобрана и лежит поперёк дороги.",
+  "Out. A hero can light it again for {n} timber.": "Не горит. Герой может зажечь её снова: дерево, {n}.",
+  // -- a gate --
+  "Mend the gate": "Починить ворота",
+  "The gate shuts again, and the wall is as high as before.": "Ворота снова закрываются, стена опять прежней высоты.",
+  "Raise the wall": "Поднять стену",
+  "Level {n}. He has to break it before he comes in.": "Уровень {n}. Её придётся ломать, прежде чем войти.",
+  "Call neighbours": "Позвать соседей",
+  "{a} lamplighters and {b} clockwork rams for the watch.": "В стражу: фонарщики, {a}, и заводные бараны, {b}.",
+  "Put up snowmen": "Слепить снеговиков",
+  "He counts them twice and comes a day later.": "Враг пересчитает их дважды и придёт на день позже.",
+  "All gates": "Все ворота",
+  "Wall of level {n}.": "Стена уровня {n}.",
+  "The gate hangs open.": "Ворота сломаны.",
+  "The wall is battered: level {wall} instead of {level}.": "Стена разбита: уровень {wall} вместо {level}.",
+  "A hero who ends the day in the gate leads the watch.": "Герой, который остался в воротах на ночь, командует стражей.",
+  "{name} stands in the gate and leads the watch.": "{name} стоит в воротах и командует стражей.",
+  "Take the watch along": "Взять стражу с собой",
+  "Leave half of my troops here": "Оставить здесь половину войска",
+  "Wall {wall}, watch {n}.": "Стена {wall}, стража {n}.",
+  "The gate is open to friends again.": "Ворота снова открыты для друзей.",
+  "The ring is broken.": "Кольцо прорвано.",
+  // -- the door of a gate, in the words of the place itself --
+  "The wall here has level {level}. The watch: {n}. The masons do one job a day in the whole city.": "Стена здесь уровня {level}. Стража: {n}. Каменщики делают одну работу в день на весь город.",
+  "The wall here has level {level}. The watch: {n}. The masons have done their job for today.": "Стена здесь уровня {level}. Стража: {n}. Каменщики на сегодня всё сделали.",
+  "The wall here is battered: level {wall} instead of {level}. The watch: {n}. The masons do one job a day in the whole city.": "Стена здесь разбита: уровень {wall} вместо {level}. Стража: {n}. Каменщики делают одну работу в день на весь город.",
+  "The gate hangs open. The watch: {n}. The masons do one job a day in the whole city.": "Ворота сломаны. Стража: {n}. Каменщики делают одну работу в день на весь город.",
+  "Mend the gate: {timber} timber, {stone} stone": "Починить ворота: дерево {timber}, камень {stone}",
+  "Raise the wall to level {n}: {gold} gold, {stone} stone": "Поднять стену до уровня {n}: золото {gold}, камень {stone}",
+  "Call neighbours to the watch: {gold} gold": "Позвать соседей в стражу: золото {gold}",
+  "Put up snowmen: he comes a day later": "Слепить снеговиков: враг придёт на день позже",
+  "There is nothing of that kind to do here.": "Здесь такой работы нет.",
+  "No captain waits beyond day {n}, not even for snowmen.": "После дня {n} капитаны не ждут, даже ради снеговиков.",
+  "The {place} is mended. It squeaks, but it squeaks shut.": "{place}: починены. Скрипят, но скрипят закрытыми.",
+  "The wall by the {place} is a head higher: level {n}.": "{place}: стена стала выше на голову, уровень {n}.",
+  "Neighbours with lamps and three rams from the brewery join the watch of the {place}.": "{place}: в стражу пришли соседи с фонарями и три барана из пивоварни.",
+  "A row of snowmen looks down from the {place}. He will count them twice, and come a day later.": "{place}: со стены смотрит ряд снеговиков. Враг пересчитает их дважды и придёт на день позже.",
+  "{n} of the watch come along.": "Из стражи с вами идут: {n}.",
+  "{n} stay with the watch of the {place}.": "{place}: в страже остаются {n}.",
+  "Nobody can be spared here.": "Отсюда никого нельзя отпустить.",
+  // -- the outer works --
+  "Two timber and two stone every morning.": "Каждое утро: дерево 2, камень 2.",
+  "450 gold every morning.": "Каждое утро: золото 450.",
+  "Glow and some oil for every hero, every morning.": "Каждое утро: сияние и немного масла всем героям.",
+  "Four neighbours for the weakest watch, every morning.": "Каждое утро: четыре соседа в самую слабую стражу.",
+  "You hear of every captain a day sooner.": "О каждом капитане вы узнаёте на день раньше.",
+  "The yard gives two timber and two stone every morning. On the last night the river wardens will look for its lamp.": "Двор каждое утро даёт два дерева и два камня. В последнюю ночь его лампу будут искать смотрители реки.",
+  "The mill gives 450 gold every morning. On the last night the Rootfolk will look for its lamp.": "Мельница каждое утро даёт 450 золота. В последнюю ночь её лампу будет искать Корневой народ.",
+  "Every morning the well gives all heroes their glow back, and some oil. On the last night the Echofolk will look for its lamp.": "Каждое утро колодец возвращает всем героям сияние и даёт немного масла. В последнюю ночь его лампу будет искать Народ Эха.",
+  "Every morning four neighbours from Slipper Lane go to the gate with the smallest watch. On the last night the whole lane will come.": "Каждое утро четыре соседа из Тапочного переулка идут к воротам, где стражи меньше всего. В последнюю ночь придёт весь переулок.",
+  "The kites carry letters out and news in: you hear of every captain a day sooner. On the last night they will look for this lamp.": "Змеи уносят письма и приносят новости: о каждом капитане вы узнаёте на день раньше. В последнюю ночь они будут искать эту лампу.",
+  "Pull it down across the road: he comes {n} days later": "Разобрать и перегородить дорогу: враг придёт на {n} день позже|Разобрать и перегородить дорогу: враг придёт на {n} дня позже|Разобрать и перегородить дорогу: враг придёт на {n} дней позже",
+  "Leave the lamp burning": "Пусть лампа горит",
+  "On this road: {what}": "На этой дороге: {what}",
+  "{place} lies across the road now. The captain of the {gate} comes {n} day later.|{place} lies across the road now. The captain of the {gate} comes {n} days later.": "{place}: теперь это завал поперёк дороги. {gate}: штурм на {n} день позже.|{place}: теперь это завал поперёк дороги. {gate}: штурм на {n} дня позже.|{place}: теперь это завал поперёк дороги. {gate}: штурм на {n} дней позже.",
+  "It would win no time: he will not wait beyond day {n}.": "Времени это не даст: после дня {n} он ждать не станет.",
+  "It is a barricade now, and a good one. Nobody will grind, saw or pump here before spring.": "Теперь это завал, и хороший. До весны здесь не будут ни молоть, ни пилить, ни качать.",
+  "A barricade now. It stays one.": "Теперь это завал. Им он и останется.",
+  "Its lamp is out. Light it again.": "Лампа погасла. Зажгите её снова.",
+  "He has put out the lamp and gone through the drawers. With {timber} timber it can work again.": "Лампу погасили, ящики перерыли. Нужно дерево, {timber}, и всё заработает снова.",
+  "Light it again: {timber} timber": "Зажечь снова: дерево {timber}",
+  "The lamp of {place} burns again.": "{place}: лампа снова горит.",
+  "{name} has put out the lamp of {place}.": "{name} гасит лампу: {place}.",
+  // -- camps, the snow regiment, what stands about --
+  "Cold ashes.": "Холодная зола.",
+  "Cold ashes, and a list of things that are missing.": "Холодная зола и список того, чего не хватает.",
+  "The camp is yours: {gold} gold and {timber} timber. The road it barred is open.": "Лагерь ваш: золото {gold}, дерево {timber}. Дорога, которую он закрывал, свободна.",
+  "His stores burn, and it is warm for the first time: {gold} gold and {timber} timber. The next captain at the {gate} comes a day later, and those after him bring a third less.": "Склады горят, и здесь впервые тепло: золото {gold}, дерево {timber}. {gate}: следующий капитан придёт на день позже, а у остальных будет на треть меньше войска.",
+  "They stand at attention. One of them has your hat.": "Стоят смирно. На одном ваша шапка.",
+  "You inspect the regiment. Its general wants a coal button; his men want nothing at all. It is the best run army of this winter: +{n} experience.": "Вы проводите смотр полка. Генералу нужна угольная пуговица, его солдатам не нужно ничего. Это самая образцовая армия зимы: опыт +{n}.",
+  "A regiment made of snow. It wants to be inspected.": "Полк из снега. Он ждёт смотра.",
+  "He has closed the road. It opens when the ring breaks.": "Дорога закрыта. Она откроется, когда кольцо прорвут.",
+  "Tents of the Regent, all in line.": "Палатки Регента, строго по линейке.",
+  "The wall of the city.": "Стена города.",
+  "People of the town live here.": "Здесь живут горожане.",
+  // -- signs --
+  "Bakery. Open. It takes more than a siege.": "Пекарня. Открыто. Осады для закрытия мало.",
+  "Notice. This city is closed for reasons of order. It will open again when it is in order. Complaints: at the city, which is closed.": "Объявление. Город закрыт ради порядка. Откроется, когда будет порядок. Жалобы принимаются в городе, а он закрыт.",
+  "East: Overtime. Visitors are asked to stay late.": "На восток: Сверхурочные. Гостей просят задержаться допоздна.",
+  "The Snow Regiment, first company. His scouts have reported it as eleven hundred men.": "Снежный полк, первая рота. Разведка Регента доложила о ней как о тысяче ста солдатах.",
+  "Overtime. Working hours: yes.": "Сверхурочные. Часы работы: да.",
+  "North: Overtime. South: Small Print. Both: closed to you, as from yesterday.": "На север: Сверхурочные. На юг: Мелкий Шрифт. Оба для вас закрыты со вчерашнего дня.",
+  "A blotter as big as a lake. Whatever he has ever signed can be read on it, backwards.": "Промокашка размером с озеро. На ней видно всё, что Регент когда-либо подписал, только задом наперёд.",
+  "East: Small Print. Please read this sign to the end. Thank you. That was the end.": "На восток: Мелкий Шрифт. Просьба дочитать до конца. Спасибо. Это был конец.",
+  "Small Print. By reading this you have agreed.": "Мелкий Шрифт. Прочитав это, вы согласились.",
+  // -- the evening and the storm --
+  "{name} will storm the {place} in {days} day with {word}.|{name} will storm the {place} in {days} days with {word}.": "{place}: штурм через {days} день. Ведёт {name}, с войском идёт {word}.|{place}: штурм через {days} дня. Ведёт {name}, с войском идёт {word}.|{place}: штурм через {days} дней. Ведёт {name}, с войском идёт {word}.",
+  "{name} storms the {place} this evening with {word}.": "{place}: штурм сегодня вечером. Ведёт {name}, с войском идёт {word}.",
+  "{name} is in the streets and goes for {place} this evening.": "{name} уже в городе. Сегодня вечером в опасности {place}.",
+  "{name} storms the {place}": "{place}: штурм! Ведёт {name}",   // context: the title of a window
+  "{name} storms the {place} this evening, and the watch is too weak alone. Send a hero into the gate.": "{place}: штурм сегодня вечером, ведёт {name}. Одной страже не справиться. Пошлите в ворота героя.",
+  "{name} storms the {place} this evening, and it looks bad for you. Can the masons help?": "{place}: штурм сегодня вечером, ведёт {name}. Дело плохо. Может быть, помогут каменщики?",
+  "{name} goes for the castle this evening, and it would not hold. Bring a hero home.": "{name} сегодня вечером нападёт на замок, и замок не устоит. Верните героя домой.",
+  "Nobody stands in the gate.": "В воротах никого нет.",
+  "No hero is here. The watch stands alone: {n}.": "Героя здесь нет. Стража стоит одна: {n}.",
+  "{name} stands in the gate, and the watch beside: {n}.": "{name} стоит в воротах, и рядом стража: {n}.",
+  "{name} stands in the gate alone. There is no watch left.": "{name} стоит в воротах без стражи. Её больше нет.",
+  "The gate has held": "Ворота выстояли",
+  "The gate has fallen": "Ворота пали",
+  "The wall is battered: let the masons mend it. The town passes a hat round for you.": "Стена разбита: пусть каменщики её починят. А город пускает для вас шапку по кругу.",
+  "{name} takes a fee and goes home. A broken gate is not a lost city: mend it.": "{name} берёт сбор и уходит домой. Сломанные ворота ещё не потерянный город: почините их.",
+  "{name} is in the streets. Tomorrow evening the castle is next. Whoever stops the captain saves the city.": "{name} уже в городе. Завтра вечером очередь замка. Кто остановит капитана, тот спасёт город.",
+  "{name} has broken the {place}, taken {n} gold as a fee and gone home. A broken gate is not a lost city: mend it.": "{place}: сломаны. {name} берёт сбор, золото {n}, и уходит домой. Сломанные ворота ещё не потерянный город: почините их.",
+  "The {place} has fallen. {name} is in the streets and goes for the castle tomorrow evening. Whoever stops him saves the city.": "{place}: пали. {name} уже в городе и завтра вечером нападёт на замок. Кто остановит врага, тот спасёт город.",
+  "The {place} has held. The town passes a hat round: {n} gold.": "{place}: выстояли. Город пускает шапку по кругу: золото {n}.",
+  // -- the last morning --
+  "The ring is open": "Кольцо прорвано!",
+  "The fourteenth night. One lamp answers from the hills, then ten, then more than his clerks can count. They had a form for one city. They have none for all of this. The ring is open.": "Четырнадцатая ночь. С холмов отвечает одна лампа, потом десять, потом столько, что писарям Регента не сосчитать. Бланк у них был на один город. На всё это бланка нет. Кольцо прорвано.",
+  "The fourteenth night. No lamp burns outside the walls, and nobody finds the way. But his clerks have run out of forms, and the ring has a hole in it.": "Четырнадцатая ночь. За стенами не горит ни одна лампа, и дорогу к вам не находит никто. Но у писарей Регента кончились бланки, и в кольце дыра.",
+  "They have seen your lamps, and wait for you there": "Они увидели ваши лампы и ждут вас у них",
+  "No lamp, no friends: {list}.": "Нет лампы, нет и друзей: {list}.",
+  "The roads": "Дороги",
+  "The noon road, to Overtime": "Полуденная дорога, к замку Сверхурочные",
+  "The middle road, between his castles": "Средняя дорога, между его замками",
+  "The south road, to Small Print": "Южная дорога, к замку Мелкий Шрифт",
+  "Open.": "Свободна.",   // context: a road
+  "{place} still bars it. Beat its guard, and the road is free.": "{place} ещё стоит на пути. Победите его охрану, и дорога свободна.",
+  "{place} has lost {n} of a hundred: beaten captains go home and take their friends along.": "{place}: ушли {n} из ста. Побеждённые капитаны уходят домой и уводят друзей.",
+  "He has no form for this. Until day {n} his castles neither build nor hire. Be quick.": "Бланка для такого случая у Регента нет. До дня {n} его замки не строят и не нанимают. Поспешите.",
+  "He has no form for this. Until day {n} his castles neither build nor hire.": "Бланка для такого случая у Регента нет. До дня {n} его замки не строят и не нанимают.",
+  "Two castles are his: Overtime in the north-east, Small Print in the south-east. Take both.": "У Регента два замка: Сверхурочные на северо-востоке и Мелкий Шрифт на юго-востоке. Возьмите оба.",
+  "Now it is our turn": "Теперь наш черёд",   // context: a button
+  "Gates still shut: {shut}. The town empties its cellars for you: {gold} gold, {timber} timber, {stone} stone.": "Ворота выстояли: {shut}. Город опустошает для вас погреба: золото {gold}, дерево {timber}, камень {stone}.",
+  "Somebody has seen the lamp of {place} and waits there for you.": "{place}: лампу заметили, и вас там ждут.",
+  "{place} has not packed up. It bars its road until somebody beats it.": "{place} не свернулся. Он стоит на дороге, пока его не победят.",
+  "Whoever was beaten before the gates has gone home, and friends with him: {place} has lost {n} of a hundred.": "Кого победили у ворот, те ушли домой и увели друзей. {place}: ушли {n} из ста.",
+  "{castle} is yours, and your friends are faster than his post coach with the news: {n} of a hundred have left {place}.": "{castle}: замок ваш, и друзья разносят новость быстрее почты Регента. {place}: ушли {n} из ста.",
+  "The river wardens have followed the lamp at the yard. They have brought their own lanterns, in case yours was out.": "Смотрители реки пришли на лампу двора. Фонари они взяли свои, на случай если ваша погасла.",
+  "The Rootfolk have come out of the wood by the light of the mill. They have never signed anything so quickly.": "Корневой народ вышел из леса на свет мельницы. Так быстро он ещё ничего не подписывал.",
+  "The Echofolk have come up through the Warm Well. They ask who has been calling all these nights. It was the lamp.": "Народ Эха поднялся через Тёплый Колодец. Он спрашивает, кто звал его все эти ночи. Это была лампа.",
+  "Slipper Lane has not slept. It has wound up everything in the cellar that has a key.": "Тапочный переулок не спал. Он завёл в подвалах всё, у чего есть ключ.",
+  "Every kite that took a letter out has brought a friend back.": "Каждый змей, который унёс письмо, привёл с собой друга.",
+  "The river wardens have hung a lantern on every tree of the noon road. The guard on the shelf could not sleep with so much light and has moved away.": "Смотрители реки повесили по фонарю на каждое дерево полуденной дороги. Охрана на уступе не смогла спать при таком свете и переехала.",
+  "The Rootfolk have asked the guard at the Margin for a dance. The guard is still running.": "Корневой народ пригласил охрану у Полей на танец. Охрана всё ещё бежит.",   // context: the Margin is a ridge: the margin of a page
+  "All night a voice from the wells has read his own rules to the guard on the south road. At rule ninety they gave up.": "Всю ночь голос из колодцев читал охране южной дороги её собственные правила. На девяностом она сдалась.",
+  "Slipper Lane has let its wound-up mice loose under the Filing Ridge. The guard is standing on its tables and has sent for the post coach.": "Тапочный переулок выпустил под Архивным хребтом заводных мышей. Охрана стоит на столах и просит прислать почтовую карету.",
+  "The kites have told the crows on the ridge what a kite string is for. The crows have remembered something at home.": "Змеи объяснили воронам на хребте, зачем нужна бечёвка. Вороны вспомнили про дела дома.",
+  // -- hints of mission 5 --
+  "You cannot leave: hold the city for thirteen evenings. This paper shows who comes next, to which gate, and when. Open it.": "Город в кольце: продержитесь тринадцать вечеров. Здесь видно, кто придёт, к каким воротам и когда. Откройте.",
+  "The masons do one job a day, wherever you want. The window of the city says what is best today.": "Каменщики делают одну работу в день, где скажете. Окно города подскажет, что сегодня важнее.",
+  "Hire troops in the castle and take them along: open the castle, then walk your hero through its door.": "Наймите в замке войско и возьмите его с собой: откройте замок, а потом приведите героя к его двери.",
+  "{name} waits in the camp until the storm. When the forecast is good, go out and beat him there: then nobody storms the gate.": "{name} ждёт штурма в лагере. Если прогноз хороший, выходите и победите врага там: тогда и штурма не будет.",
+  "{name} storms the {place} this evening. Send your strongest hero there: whoever ends the day in the gate leads its watch.": "{place}: штурм сегодня вечером, ведёт {name}. Пошлите туда самого сильного героя: кто остался в воротах на ночь, командует стражей.",
+  "He is in the streets! Tomorrow evening he goes for the castle. Attack him with your strongest hero, or stand in the castle.": "Враг в городе! Скоро он нападёт на замок. Атакуйте его самым сильным героем или встаньте в замке.",
+  "A captain has put out a lamp outside the walls. When his road is free, send a hero to light it again.": "За стеной погасла лампа. Когда на той дороге никого нет, пошлите героя зажечь её снова.",
+  "On the morning of day {n} help comes to every lamp that burns outside the walls. Look after them in the last days.": "Утром дня {n} к каждой лампе, которая горит за стенами, придёт помощь. Берегите лампы в последние дни.",
+  "They have seen your lamp and want to come along.": "Они увидели вашу лампу и хотят пойти с вами.",
+  "Your army is full, so {n} of them go to {place} and wait there for you.": "В вашей армии нет места, поэтому {n} из них ждут вас в замке. Замок: {place}.",
+  "Friends wait by your lamps. Go to them, and they come along.": "У ваших ламп ждут друзья. Дойдите до них, и они пойдут с вами.",
+  // ---- end of mission 5 ----
   // ---- mission 4: under the ice ----
   "Under the Ice": "Подо льдом",
   "Countersign": "Вторая Подпись",   // context: the Regent's castle on the island

@@ -20,19 +20,20 @@ Du kan spela på svenska, engelska eller ryska: välj språk högst upp på star
 
 ## Det här finns nu
 
-Det här är en tidig version. **Av tio planerade uppdrag går fyra att spela**, från startsidan till segern. Varje uppdrag räcker en kväll eller två.
+Det här är en tidig version. **Av tio planerade uppdrag går fem att spela**, från startsidan till segern. Varje uppdrag räcker en kväll eller två.
 
 1. *Den första lampan:* tänd Aftonhöjdens lampa och ta Regentens närmaste slott.
 2. *Den frusna vägen:* en flod som blir till is under förmörkelsen. Då är den en väg, för dig och för Regenten.
 3. *Skogsfördraget:* en gammal skog, sju lundar och två av Regentens slott. Ju fler lundar som står, desto mer hjälper Rotfolket dig.
 4. *Under isen:* under kartan ligger en karta till. Det som är stängt där uppe hänger ofta på något där nere: gå ner genom en ring i isen, hitta det och ta två slott.
+5. *Den belägrade staden:* Regenten har lagt en ring runt din egen stad. Håll tre portar i tretton kvällar, låt lamporna utanför murarna brinna, och slå tillbaka när dina vänner kommer.
 
 - **Kampanjen:** en seger tänder en lampa på den stannade himlen och öppnar nästa uppdrag. Din hjältinna Ilva tar med sig det hon har lärt sig, upp till sex trollformler och en sak ur utrustningen.
 - Ditt slott, där byggnaderna tänds en efter en. Sju sorters varelser, och en bättre form av varje.
 - Regentens eget folk, skogens Rotfolk, Ekofolket under isen och varelser som bor i landet.
 - Folk som ber dig om något, byar, tullstugor och vägar under rötterna.
 - Sjutton trollformler (två av dem för kartan), saker att hitta och bära, åtta hjältar att hyra.
-- Finns inte än: de andra sex uppdragen och de starkare trollformlerna. Slottet nämner några byggnader som öppnas i senare uppdrag.
+- Finns inte än: de andra fem uppdragen och de starkare trollformlerna. Slottet nämner några byggnader som öppnas i senare uppdrag.
 
 ## Så startar du
 
@@ -49,6 +50,7 @@ Det här är en tidig version. **Av tio planerade uppdrag går fyra att spela**,
 - **Floden i uppdrag 2** kan korsas till fots bara medan den är is. Ispålarna berättar vilken dag; den som sover på is som brister bärs i land.
 - **Fördraget i uppdrag 3** syns i en liten panel: hur många lundar som står, vad de ger och var Regenten har satt upp ett huggningsanslag. Gå dit och ta ner det i tid.
 - **Uppe och nere i uppdrag 4:** två länder ligger på varandra. Knappen ovanför den lilla kartan vänder på kartan, och i listan **Samband** står vad som öppnar vad, vad det kostar och var det finns.
+- **Belägringen i uppdrag 5:** varje stormning meddelas flera dagar i förväg: vilken port, vilken kväll och hur det skulle gå. Stadens murare gör ett arbete om dagen, var du vill, och en hjälte i en port leder dess vakt. Du kan också gå ut och slå en kapten i hans läger. Varje lampa som brinner den fjortonde morgonen för med sig vänner, och de öppnar en väg åt dig.
 - **Uppdrag** som folk ger dig samlas i en egen lista, och **Visa** leder till platsen.
 - **Var sjunde dag** kommer nya varelser till slottet.
 - **En strid** kan du leda själv eller låta avgöras på en gång. Varelser av samma sort står tillsammans i en trupp. Varje sort har sitt eget knep; håll fingret på en varelse för att läsa om det.

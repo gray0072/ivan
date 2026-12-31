@@ -124,7 +124,15 @@ MISSIONS.m5 = {
   start: { hero: 'ilva', x: 30, y: 43, l: 0, castle: 'vesper', stock: { gold: 6500, timber: 14, stone: 14, glass: 4, copper: 4, stardust: 3, frostsalt: 3 },
     heroes: [{ hero: 'ilva', x: 30, y: 43 }, { hero: 'maren', x: 34, y: 42 }] },
   regent: {
-    max: 3, incomePart: { easy: 0.7, medium: 0.4, hard: 0.35 },
+    // ── the levers of the balance, all in one place ──
+    max: 3, incomePart: { easy: 0.6, medium: 0.55, hard: 0.6 },
+    fresh: { hard: 0.7 },                               // × all of his, storms too, for who comes without a satchel
+    storms: { easy: 0.6, medium: 1, hard: 1.35 },       // × the troops of every storm
+    garrison: { easy: 1, medium: 1, hard: 1 },          // × the garrisons of Overtime and Small Print on the first day (over the guards of the difficulty)
+    homePart: { easy: 1.7, medium: 1.4, hard: 1.1 },    // after the ring he sits behind his walls: for REGENT_HOME, of a castle and all his captains, shared by two castles
+    // the turn of the tide on the last morning: % of the garrison of a castle that goes home with each captain beaten in the open, and with a camp that
+    // burns; at most so many in all; days without building and hiring for every lit lamp; and when his first castle falls: % that leaves the other, for every lamp
+    tide: { met: 12, burnt: 20, most: 60, calm: 1, shaken: 9 },
     stock: { gold: 2000, timber: 10, stone: 10, glass: 4, copper: 4, stardust: 4, frostsalt: 4 },
     captains: []                                      // nobody but the captains of the calendar before the ring breaks; then `siege.after`
   },
@@ -137,23 +145,29 @@ MISSIONS.m5 = {
       four:  { road: [37, 49], front: [37, 50], inside: [37, 47], level: 1, watch: [['lamplighter', 14]] },
       eight: { road: [22, 50], front: [22, 51], inside: [22, 48], level: 1, watch: [['lamplighter', 14]] }
     },
-    camps: {                                         // spot: where its captain waits
-      camp1: { gate: 'noon', spot: [32, 22], barrier: 'bar1' },
-      camp2: { gate: 'four', spot: [48, 52], barrier: 'bar2' },
-      camp3: { gate: 'eight', spot: [21, 60], barrier: 'bar3' }
+    camps: {                                         // spot: where its captain waits · from: the castles its people come from, and go home from · road: the way it bars
+      camp1: { gate: 'noon', spot: [32, 22], barrier: 'bar1', from: ['overtime'], road: 'The noon road, to Overtime' },
+      camp2: { gate: 'four', spot: [48, 52], barrier: 'bar2', from: ['overtime', 'smallprint'], road: 'The middle road, between his castles' },
+      camp3: { gate: 'eight', spot: [21, 60], barrier: 'bar3', from: ['smallprint'], road: 'The south road, to Small Print' }
     },
-    // day: { gold … } every morning; road: the gate whose captains it can hold up; army and guest: who sees its lamp on the last night, and where they wait
+    // day: { gold … } every morning; road: the gate whose captains it can hold up; army and guest: who sees its lamp on the last night, and where they wait;
+    // short: what it gives, in a line; opens, way: the guards on the roads outside that they see off the same night, and how
     works: {
-      yard: { gate: 'noon', says: 'The yard gives two timber and two stone every morning. On the last night the river wardens will look for its lamp.', day: { timber: 2, stone: 2 }, guest: [27, 25], army: [['lanternWarden', 22]],
-        text: 'The river wardens have followed the lamp at the yard. They have brought their own lanterns, in case yours was out.' },
-      mill: { gate: 'four', says: 'The mill gives 450 gold every morning. On the last night the Rootfolk will look for its lamp.', day: { gold: 450 }, guest: [39, 57], army: [['briarHedgehog', 14], ['antlerRunner', 6]],
-        text: 'The Rootfolk have come out of the wood by the light of the mill. They have never signed anything so quickly.' },
-      well: { gate: 'eight', says: 'Every morning the well gives all heroes their glow back, and some oil. On the last night the Echofolk will look for its lamp.', oil: true, guest: [15, 60], army: [['choirMoth', 16], ['iceAngler', 6]],
-        text: 'The Echofolk have come up through the Warm Well. They ask who has been calling all these nights. It was the lamp.' },
-      lane: { gate: 'four', says: 'Every morning four neighbours from Slipper Lane go to the gate with the smallest watch. On the last night the whole lane will come.', watch: [['lamplighter', 4]], guest: [35, 58], army: [['brassRam', 11]],
-        text: 'Slipper Lane has not slept. It has wound up everything in the cellar that has a key.' },
-      mast: { gate: 'eight', says: 'The kites carry letters out and news in: you hear of every captain a day sooner. On the last night they will look for this lamp.', letters: true, guest: [12, 40], army: [['stormKite', 14], ['glassHeron', 3]],
-        text: 'Every kite that took a letter out has brought a friend back.' }
+      yard: { gate: 'noon', short: 'Two timber and two stone every morning.', says: 'The yard gives two timber and two stone every morning. On the last night the river wardens will look for its lamp.', day: { timber: 2, stone: 2 }, guest: [27, 25], army: [['lanternWarden', 22]],
+        text: 'The river wardens have followed the lamp at the yard. They have brought their own lanterns, in case yours was out.',
+        opens: 'gShelf', way: 'The river wardens have hung a lantern on every tree of the noon road. The guard on the shelf could not sleep with so much light and has moved away.' },
+      mill: { gate: 'four', short: '450 gold every morning.', says: 'The mill gives 450 gold every morning. On the last night the Rootfolk will look for its lamp.', day: { gold: 450 }, guest: [39, 57], army: [['briarHedgehog', 14], ['antlerRunner', 6]],
+        text: 'The Rootfolk have come out of the wood by the light of the mill. They have never signed anything so quickly.',
+        opens: 'gMargin', way: 'The Rootfolk have asked the guard at the Margin for a dance. The guard is still running.' },
+      well: { gate: 'eight', short: 'Glow and some oil for every hero, every morning.', says: 'Every morning the well gives all heroes their glow back, and some oil. On the last night the Echofolk will look for its lamp.', oil: true, guest: [15, 60], army: [['choirMoth', 16], ['iceAngler', 6]],
+        text: 'The Echofolk have come up through the Warm Well. They ask who has been calling all these nights. It was the lamp.',
+        opens: 'gSouth', way: 'All night a voice from the wells has read his own rules to the guard on the south road. At rule ninety they gave up.' },
+      lane: { gate: 'four', short: 'Four neighbours for the weakest watch, every morning.', says: 'Every morning four neighbours from Slipper Lane go to the gate with the smallest watch. On the last night the whole lane will come.', watch: [['lamplighter', 4]], guest: [35, 58], army: [['brassRam', 11]],
+        text: 'Slipper Lane has not slept. It has wound up everything in the cellar that has a key.',
+        opens: 'gFile', way: 'Slipper Lane has let its wound-up mice loose under the Filing Ridge. The guard is standing on its tables and has sent for the post coach.' },
+      mast: { gate: 'eight', short: 'You hear of every captain a day sooner.', says: 'The kites carry letters out and news in: you hear of every captain a day sooner. On the last night they will look for this lamp.', letters: true, guest: [12, 40], army: [['stormKite', 14], ['glassHeron', 3]],
+        text: 'Every kite that took a letter out has brought a friend back.',
+        opens: 'gStairs', way: 'The kites have told the crows on the ridge what a kite string is for. The crows have remembered something at home.' }
     },
     // tell: the morning it is known (a day sooner while the Kite Mast is lit) · day: the evening of the storm · way: the works he passes · engines: ram and cannon
     attacks: [
@@ -162,10 +176,12 @@ MISSIONS.m5 = {
       { id: 'a3', camp: 'camp3', who: 'crane',  level: 3, tell: 6,  day: 8,  way: ['well'], army: [['sealbearer', 16], ['inkCrow', 16], ['shadowFencer', 5]] },
       { id: 'a4', camp: 'camp1', who: 'vask',   level: 3, tell: 8,  day: 10, way: ['yard'], army: [['duskPage', 40], ['shadowFencer', 9], ['inkCrow', 14]], engines: true },
       { id: 'a5', camp: 'camp3', who: 'quarry', level: 4, tell: 9,  day: 12, way: ['mast'], early: 1, levels: ['medium', 'hard'], army: [['duskPage', 34], ['sealbearer', 18], ['shadowFencer', 7]] },
-      { id: 'a6', camp: 'camp2', who: 'imber',  level: 5, tell: 11, day: 13, way: ['mill', 'lane'], early: 1, army: [['duskPage', 30], ['sealbearer', 17], ['shadowFencer', 8], ['greyAuditor', 2]], engines: true }
+      { id: 'a6', camp: 'camp2', who: 'imber',  level: 5, tell: 11, day: 13, way: ['mill', 'lane'], early: 1, army: [['duskPage', 30], ['sealbearer', 17], ['shadowFencer', 8], ['greyAuditor', 2]], engines: true },
+      { id: 'a7', camp: 'camp1', who: 'rusk',   level: 5, tell: 11, day: 13, way: ['yard'], levels: ['hard'], army: [['duskPage', 34], ['inkCrow', 20], ['shadowFencer', 8]] }
     ],
     // on the fourteenth morning: what he has left in the country, and what lies on his chart
-    after: { stock: { gold: 2000, timber: 10, stone: 10, glass: 5, copper: 5, stardust: 5, frostsalt: 5 },
+    after: { aim: 'Two castles are his: Overtime in the north-east, Small Print in the south-east. Take both.',
+      stock: { gold: 2000, timber: 10, stone: 10, glass: 5, copper: 5, stardust: 5, frostsalt: 5 },
       captains: [{ who: 'rusk', x: 66, y: 13, level: 3, army: [['duskPage', 28], ['sealbearer', 8], ['shadowFencer', 4]] }, { who: 'crane', x: 66, y: 70, level: 3, army: [['duskPage', 22], ['inkCrow', 16], ['shadowFencer', 4]] }],
       chart: [[66, 10, 10], [66, 67, 10], [64, 36, 9], [50, 9, 6], [40, 9, 6], [31, 14, 5], [58, 50, 6], [50, 73, 6], [36, 73, 6], [22, 69, 5]] },
     news: 'The fourteenth night. One lamp answers from the hills, then ten, then more than his clerks can count. They had a form for one city. They have none for all of this. The ring is open.',
@@ -174,8 +190,8 @@ MISSIONS.m5 = {
 
   things: [
     { id: 'vesper', t: 'castle', style: 'observatory', name: 'Vesper Height', x: 30, y: 41, owner: 'you', built: ['hall1', 'hall2', 'home1', 'home2', 'home3', 'tavern', 'wall1'], garrison: [[1, 14], [2, 5]] },
-    { id: 'overtime', t: 'castle', style: 'regency', name: 'Overtime', x: 66, y: 11, owner: 'regent', built: ['hall1', 'home1', 'home2', 'home3', 'home4', 'wall1', 'wall2', 'wall3', 'tavern'], garrison: [[1, 50], [2, 26], [3, 20], [4, 8], [5, 3]] },
-    { id: 'smallprint', t: 'castle', style: 'regency', name: 'Small Print', x: 66, y: 67, owner: 'regent', built: ['hall1', 'home1', 'home2', 'home3', 'home4', 'wall1', 'tavern'], garrison: [[1, 90], [2, 42], [3, 30], [4, 12], [5, 4]] },
+    { id: 'overtime', t: 'castle', style: 'regency', name: 'Overtime', x: 66, y: 11, owner: 'regent', built: ['hall1', 'home1', 'home2', 'home3', 'home4', 'wall1', 'wall2', 'wall3', 'tavern'], garrison: [[1, 66], [2, 34], [3, 26], [4, 11], [5, 4]] },
+    { id: 'smallprint', t: 'castle', style: 'regency', name: 'Small Print', x: 66, y: 67, owner: 'regent', built: ['hall1', 'home1', 'home2', 'home3', 'home4', 'wall1', 'tavern'], garrison: [[1, 115], [2, 55], [3, 40], [4, 15], [5, 5]] },
     // ── the gates, the works, the camps, the barriers ──
     { id: 'noon',  t: 'citygate', look: 'back', name: 'Noon Gate', x: 31, y: 30, owner: 'you' },
     { id: 'four',  t: 'citygate', look: 'four', name: 'Four O\'Clock Gate', x: 38, y: 49, owner: 'you' },

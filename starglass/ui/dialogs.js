@@ -22,6 +22,7 @@ const UiThing = {
     const used = h && o.by && (o.by.includes ? o.by.includes(h.id) || o.by.includes('you') : o.by[h.id] === G.day);
     if (o.garrison) return o.side === 'you' ? tr('Your castle: {n} gold a day.', { n: fmtNum(Castles.gold(o)) }) : tr('A castle of the Regent. Take it to win.');
     if (o.who) return o.side === 'you' ? tr('Your hero, level {n}.', { n: o.level }) : tr('A captain of the Regent, level {n}.', { n: o.level });
+    const city = UiSiege.what(o); if (city) return city;
     if (o.guard && !Army.isEmpty(o.guard) && o.owner !== 'you' && o.t !== 'guards') return tr('Guarded by {word}: {name}.', { word: tr(Fights.look(h, o).word), name: UiParts.many(UNITS[o.guard.find(Boolean).u].name) }) + (o.t === 'portal' ? ' ' + this.ring(o) : '');
     if (o.t === 'mine') return o.owner === 'you' ? tr('Yours: {n} {res} a day.', { n: Economy.mineGives(o), res: tr(RES[o.res].name) }) : tr('Light it: {n} {res} a day.', { n: RES[o.res].mine, res: tr(RES[o.res].name) });
     if (o.t === 'pile') return tr('{n} to pick up.', { n: fmtNum(o.n) });
@@ -95,6 +96,7 @@ UI.def('visit', {
     // somebody speaks, or the wood answers: a picture beside the words; cutting stands apart and never looks like an invitation
     // a deed at one end of a link: what it asks, what it changes on the other side, and why it cannot be done yet
     if (a.kind === 'link') return UiLinks.ask(a, text, leave);
+    if (a.kind === 'work') return UiSiege.ask(a, text);
     const lone = ['person', 'grove', 'council', 'portal', 'shaft'].includes(a.kind), axe = (k) => k.id === 'cut' || k.id === 'axe';
     // nothing to choose: one button, and it is the way out
     if (lone && Q.options.length === 1 && Q.options[0].id === 'go') return '<div class="unitcard speak">' + UiParts.thing(a.thing, 124, 130) + '<div>' + text + '</div></div><div class="foot">' + UiParts.btn(esc(tr(Q.options[0].name)), 'close', { safe: true, cls: 'main' }) + '</div>';
@@ -133,7 +135,7 @@ UI.def('found', {
 UI.def('income', {
   title: () => tr('Income of a day'), cls: 'small',
   html() {
-    const I = Economy.income('you'), name = (f) => f.kind === 'castle' ? tr(World.castle(f.id).name) : f.kind === 'hero' ? UiParts.name(World.hero(f.id)) : tr(RES[f.res].working);
+    const I = Economy.income('you'), name = (f) => f.kind === 'castle' ? tr(World.castle(f.id).name) : f.kind === 'hero' ? UiParts.name(World.hero(f.id)) : f.kind === 'work' ? tr(G.objects[f.id].name) : tr(RES[f.res].working);
     const none = RESOURCES.filter((r) => !I.total[r]);
     return '<table class="sheet">' + RESOURCES.filter((r) => I.total[r]).map((r) => '<tr><td>' + UiParts.res(r) + '</td><td>' + esc(tr(RES[r].name)) + '<small>' + esc(I.from.filter((f) => f.res === r).map((f) => name(f) + ' ' + fmtNum(f.n)).join(' · ')) + '</small></td><td class="num">+' + fmtNum(I.total[r]) + '</td></tr>').join('') + '</table>' +
       (none.length ? '<p class="muted">' + esc(tr('Nothing yet of: {list}. Light a working on the map.', { list: none.map((r) => tr(RES[r].name)).join(', ') })) + '</p>' : '') + '<div class="foot">' + UiParts.btn(esc(tr('Close')), 'close', { safe: true }) + '</div>';
@@ -159,12 +161,12 @@ UI.def('plans', {
 UI.def('evening', {
   title: () => tr('The day is not over yet'), cls: 'small',
   html(a) {
-    return '<ul class="list">' + a.list.map((t, i) => '<li>' + (t.hero ? UiParts.hero(World.hero(t.hero).who, 44, 44) : UiParts.icon(t.tab === 'tavern' ? 'heroes' : 'build')) + '<p' + (t.warn ? ' class="warned"' : '') + '>' + esc(t.text) + '</p>' + UiParts.btn(esc(tr('Show')), 'close', { data: { result: i } }) + '</li>').join('') + '</ul>' +
+    return '<ul class="list">' + a.list.map((t, i) => '<li>' + (t.hero || t.face ? UiParts.hero(t.face || World.hero(t.hero).who, 44, 44) : UiParts.icon(t.tab === 'tavern' ? 'heroes' : 'build')) + '<p' + (t.warn ? ' class="warned"' : '') + '>' + esc(t.text) + '</p>' + UiParts.btn(esc(tr('Show')), 'close', { data: { result: i } }) + '</li>').join('') + '</ul>' +
       '<div class="foot">' + UiParts.btn(esc(tr('End the day')), 'close', { data: { result: 'end' } }) + UiParts.btn(esc(tr('Not yet')), 'close', { safe: true, cls: 'main' }) + '</div>';
   }
 });
 // ---- the morning: what happened in the night (ui/play.js › dawn) ----
-const newsList = (list) => '<ul class="list">' + list.map((n) => '<li>' + UiParts.icon({ loss: 'warn', treaty: 'warn', quest: 'task', sky: 'eclipse', link: 'link' }[n.kind] || 'plan') + '<p>' + esc(UiParts.news(n)) + '</p></li>').join('') + '</ul>';
+const newsList = (list) => '<ul class="list">' + list.map((n) => '<li>' + UiParts.icon({ loss: 'warn', treaty: 'warn', quest: 'task', sky: 'eclipse', link: 'link', siege: 'cover' }[n.kind] || 'plan') + '<p>' + esc(UiParts.news(n)) + '</p></li>').join('') + '</ul>';
 UI.def('news', {
   title: () => tr('What happened'), cls: 'small',
   html: (a) => newsList(a.news) + '<div class="foot">' + UiParts.btn(esc(tr('Continue')), 'close', { safe: true, cls: 'main' }) + '</div>'

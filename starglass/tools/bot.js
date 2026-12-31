@@ -27,6 +27,7 @@ function table(rows) {
   }
   const errors = rows.flatMap((r) => r.errors);
   if (rows.some((r) => r.probe)) out.push(...require('./bot-probe').text(rows.filter((r) => r.probe), STYLES, LEVELS));
+  if (rows.some((r) => r.siege)) out.push(...require('./bot-siege').text(rows, STYLES, LEVELS));
   if (errors.length) out.push('ERRORS: ' + [...new Set(errors)].join('; '));
   return { text: out.join('\n'), failed: errors.length > 0 };
 }

@@ -26,7 +26,8 @@
 //   the wood    Rootfolk Rotfolket, grove lund, the Moot Tinget, treaty fördrag, felling notice huggningsanslag, watch vakt,
 //               root way rotväg, the Ruled Road Linjalvägen; task and mission uppdrag
 //   castles     Kettle Landing Kittelbryggan, Paywater Betalvattnet, Northlight Norrskenet, Straightedge Linjalen,
-//               Ledgermain Huvudboken
+//               Ledgermain Huvudboken, Overtime Övertiden, Small Print Finstilta
+//   the siege   masons murare, watch (of a gate) vakt, storm stormning, Echofolk Ekofolket
 //   people      the Regent Regenten, the Regency Regentskapet, captain kapten; names of people stay as they are
 const TEXT_SV = {
   // ---- the title, the menu, saved games ----
@@ -1254,6 +1255,225 @@ const TEXT_SV = {
   "Buy": "Köp",
   "Take the thanks": "Ta emot tacket",
   "Nothing else changes yet.": "Inget annat ändras än.",
+  // ---- mission 5: the city besieged ----
+  // -- names --
+  "The City Besieged": "Den belägrade staden",
+  "Overtime": "Övertiden",   // context: the Regent's castle in the north-east: his clerks work late
+  "Small Print": "Finstilta",   // context: the Regent's castle in the south-east
+  "The Regent has put a ring round Vesper Height, and a notice on it. Help is on the way and will be here on the fourteenth morning, if it can find you: keep the lamps outside the walls burning as long as you can. Hold the city until then. After that it is our turn, and he has two castles.": "Regenten har lagt en ring kring Aftonhöjden och satt upp en skylt på den. Hjälpen är på väg och kommer den fjortonde morgonen, om den hittar hit: håll lamporna utanför murarna brinnande så länge du kan. Håll staden tills dess. Sedan är det vår tur, och han har två slott.",
+  "Noon Gate": "Middagsporten",   // context: a city gate; the town is laid out like the face of a clock
+  "Four O'Clock Gate": "Klockan fyra-porten",   // context: a city gate
+  "Eight O'Clock Gate": "Klockan åtta-porten",   // context: a city gate
+  "The Plank Yard": "Brädgården",   // context: an outer work: a timber yard outside the walls
+  "The Crumb Mill": "Smulkvarnen",   // context: an outer work
+  "The Warm Well": "Varma brunnen",   // context: an outer work
+  "Slipper Lane": "Toffelgränd",   // context: an outer work: a lane of small houses
+  "The Kite Mast": "Drakmasten",   // context: an outer work: kites carry letters from it
+  "Temporary Camp One": "Tillfälligt läger ett",
+  "Temporary Camp Two": "Tillfälligt läger två",
+  "Temporary Camp Three": "Tillfälligt läger tre",
+  "The Snow Regiment": "Snöregementet",
+  "Carbon Copy": "Karbonkopian",   // context: a village: every house looks like the next one
+  "City gate": "Stadsport",
+  "City wall": "Stadsmur",
+  "Town house": "Hus i staden",
+  "Outer work": "Utanverk",   // context: a mill, a yard, a well outside the city wall
+  "Siege camp": "Belägringsläger",
+  "Tents in line": "Tält på rad",
+  "Road closed": "Vägen stängd",   // context: a barrier
+  "Friends by the lamp": "Vänner vid lampan",
+  // -- gear --
+  "Key to a Gate That Is Gone": "Nyckel till en port som är borta",
+  "The gate fell. The key never heard of it.": "Porten föll. Nyckeln fick aldrig veta det.",
+  "The Baker's Tall Hat": "Bagarens höga hatt",
+  "From the wall it looks like one more soldier.": "På muren ser den ut som en soldat till.",
+  "Coal Button of a Snow General": "En snögenerals kolknapp",
+  "He lost it in April. He lost everything in April.": "Han förlorade den i april. Han förlorade allt i april.",
+  "Belt of Red Tape": "Bälte av rött band",   // context: red tape: too many rules and papers
+  "Goes round twice, and then once more to be sure.": "Går två varv, och sedan ett till för säkerhets skull.",
+  "Cloak of the Night Shift": "Nattskiftets kappa",
+  "Nobody ever told it that the shift was over.": "Ingen har sagt till den att skiftet är slut.",
+  "A Kettle Used as a Drum": "En kittel som blev trumma",
+  "Wakes the watch, and there is tea in it.": "Väcker vakten, och det finns te i den.",
+  // -- the panel and the window of the city --
+  "The city under siege": "Staden är belägrad",
+  "Hold the city": "Håll staden",
+  "{n} day|{n} days": "{n} dag|{n} dagar",   // context: so long the city has to hold
+  "{n} day to hold|{n} days to hold": "{n} dag kvar att hålla|{n} dagar kvar att hålla",
+  "this evening": "i kväll",   // context: stands after a name or a gate
+  "tomorrow evening": "i morgon kväll",   // context: stands after a name or a gate
+  "in {n} days": "om {n} dag|om {n} dagar",
+  "In the streets!": "Inne i staden!",
+  "Nobody has announced a storm. Use the day.": "Ingen har anmält någon stormning. Använd dagen.",
+  "Nobody has announced a storm here.": "Ingen har anmält någon stormning här.",
+  "Lamps outside: {n} of {all}": "Lampor utanför: {n} av {all}",
+  "The masons are free today.": "Murarna är lediga i dag.",
+  "The masons have done their job for today.": "Murarna har gjort sitt för i dag.",
+  "There is nothing they can do with what is in your stores.": "Med det som finns i förråden kan de inget göra.",
+  "The masons: {job}, {place}": "Murarna: {job}, {place}",
+  "The masons are free today: {job}, {place}.": "Murarna är lediga i dag: {job}, {place}.",
+  "The masons: one job today, in the whole city": "Murarna: ett arbete i dag, i hela staden",
+  "The masons do one job a day, and today they have done it.": "Murarna gör ett arbete om dagen, och i dag är det gjort.",
+  "Do it": "Gör det",   // context: a button: the masons begin
+  "The city, day {n} of {all}": "Staden, dag {n} av {all}",
+  "Wall: {n} of {all}": "Mur: {n} av {all}",
+  "Watch: {n}": "Vakt: {n}",
+  "The watch": "Vakten",   // context: the troops at a gate
+  "{name} comes {when}.": "{name} kommer {when}.",   // context: {when} = this evening, tomorrow evening, in 3 days
+  "{name} is in the streets and goes for the castle {when}.": "{name} är inne i staden och går mot slottet {when}.",
+  "{name} stands here": "{name} står här",
+  "Lamps outside the walls: {n} of {all}": "Lampor utanför murarna: {n} av {all}",
+  "Each lamp that burns on the morning of day {n} brings friends, and they clear a road for you.": "Varje lampa som brinner på morgonen dag {n} för hit vänner, och de röjer en väg åt dig.",
+  "Pulled down across the road.": "Riven tvärs över vägen.",
+  "Out. A hero can light it again for {n} timber.": "Släckt. En hjälte kan tända den igen för {n} timmer.",
+  // -- a gate --
+  "Mend the gate": "Laga porten",
+  "The gate shuts again, and the wall is as high as before.": "Porten går att stänga igen, och muren är lika hög som förut.",
+  "Raise the wall": "Bygg på muren",
+  "Level {n}. He has to break it before he comes in.": "Nivå {n}. Den måste brytas innan någon kommer in.",
+  "Call neighbours": "Kalla på grannarna",
+  "{a} lamplighters and {b} clockwork rams for the watch.": "{a} lykttändare och {b} urverksbaggar till vakten.",
+  "Put up snowmen": "Bygg snögubbar",
+  "He counts them twice and comes a day later.": "Han räknar dem två gånger och kommer en dag senare.",
+  "All gates": "Alla portar",
+  "Wall of level {n}.": "Mur av nivå {n}.",
+  "The gate hangs open.": "Porten hänger öppen.",
+  "The wall is battered: level {wall} instead of {level}.": "Muren är skadad: nivå {wall} i stället för {level}.",
+  "A hero who ends the day in the gate leads the watch.": "En hjälte som slutar dagen i porten leder vakten.",
+  "{name} stands in the gate and leads the watch.": "{name} står i porten och leder vakten.",
+  "Take the watch along": "Ta med vakten",
+  "Leave half of my troops here": "Lämna hälften av mina trupper här",
+  "Wall {wall}, watch {n}.": "Mur {wall}, vakt {n}.",
+  "The gate is open to friends again.": "Porten är öppen för vänner igen.",
+  "The ring is broken.": "Ringen är bruten.",
+  // -- the door of a gate, in the words of the place itself --
+  "The wall here has level {level}. The watch: {n}. The masons do one job a day in the whole city.": "Muren här har nivå {level}. Vakten: {n}. Murarna gör ett arbete om dagen i hela staden.",
+  "The wall here has level {level}. The watch: {n}. The masons have done their job for today.": "Muren här har nivå {level}. Vakten: {n}. Murarna har gjort sitt för i dag.",
+  "The wall here is battered: level {wall} instead of {level}. The watch: {n}. The masons do one job a day in the whole city.": "Muren här är skadad: nivå {wall} i stället för {level}. Vakten: {n}. Murarna gör ett arbete om dagen i hela staden.",
+  "The gate hangs open. The watch: {n}. The masons do one job a day in the whole city.": "Porten hänger öppen. Vakten: {n}. Murarna gör ett arbete om dagen i hela staden.",
+  "Mend the gate: {timber} timber, {stone} stone": "Laga porten: {timber} timmer, {stone} sten",
+  "Raise the wall to level {n}: {gold} gold, {stone} stone": "Bygg muren till nivå {n}: {gold} guld, {stone} sten",
+  "Call neighbours to the watch: {gold} gold": "Kalla grannar till vakten: {gold} guld",
+  "Put up snowmen: he comes a day later": "Bygg snögubbar: han kommer en dag senare",
+  "There is nothing of that kind to do here.": "Det finns inget sådant att göra här.",
+  "No captain waits beyond day {n}, not even for snowmen.": "Ingen kapten väntar längre än till dag {n}, inte ens för snögubbar.",
+  "The {place} is mended. It squeaks, but it squeaks shut.": "{place} är lagad. Den gnisslar, men den gnisslar stängd.",
+  "The wall by the {place} is a head higher: level {n}.": "Muren vid {place} är ett huvud högre: nivå {n}.",
+  "Neighbours with lamps and three rams from the brewery join the watch of the {place}.": "Grannar med lyktor och tre baggar från bryggeriet går med i vakten vid {place}.",
+  "A row of snowmen looks down from the {place}. He will count them twice, and come a day later.": "En rad snögubbar tittar ner från {place}. Han räknar dem två gånger och kommer en dag senare.",
+  "{n} of the watch come along.": "{n} ur vakten följer med.",
+  "{n} stay with the watch of the {place}.": "{n} stannar i vakten vid {place}.",
+  "Nobody can be spared here.": "Här kan ingen undvaras.",
+  // -- the outer works --
+  "Two timber and two stone every morning.": "Två timmer och två sten varje morgon.",
+  "450 gold every morning.": "450 guld varje morgon.",
+  "Glow and some oil for every hero, every morning.": "Glöd och lite olja till alla hjältar, varje morgon.",
+  "Four neighbours for the weakest watch, every morning.": "Fyra grannar till den svagaste vakten, varje morgon.",
+  "You hear of every captain a day sooner.": "Du får höra om varje kapten en dag tidigare.",
+  "The yard gives two timber and two stone every morning. On the last night the river wardens will look for its lamp.": "Brädgården ger två timmer och två sten varje morgon. Den sista natten letar flodvaktarna efter dess lampa.",
+  "The mill gives 450 gold every morning. On the last night the Rootfolk will look for its lamp.": "Kvarnen ger 450 guld varje morgon. Den sista natten letar Rotfolket efter dess lampa.",
+  "Every morning the well gives all heroes their glow back, and some oil. On the last night the Echofolk will look for its lamp.": "Varje morgon ger brunnen alla hjältar deras glöd tillbaka och lite olja. Den sista natten letar Ekofolket efter dess lampa.",
+  "Every morning four neighbours from Slipper Lane go to the gate with the smallest watch. On the last night the whole lane will come.": "Varje morgon går fyra grannar från Toffelgränd till porten med minst vakt. Den sista natten kommer hela gränden.",
+  "The kites carry letters out and news in: you hear of every captain a day sooner. On the last night they will look for this lamp.": "Drakarna bär ut brev och hem nyheter: du får höra om varje kapten en dag tidigare. Den sista natten letar de efter den här lampan.",
+  "Pull it down across the road: he comes {n} days later": "Riv den tvärs över vägen: han kommer {n} dag senare|Riv den tvärs över vägen: han kommer {n} dagar senare",
+  "Leave the lamp burning": "Låt lampan brinna",
+  "On this road: {what}": "På den här vägen: {what}",
+  "{place} lies across the road now. The captain of the {gate} comes {n} day later.|{place} lies across the road now. The captain of the {gate} comes {n} days later.": "{place} ligger tvärs över vägen nu. Kaptenen vid {gate} kommer {n} dag senare.|{place} ligger tvärs över vägen nu. Kaptenen vid {gate} kommer {n} dagar senare.",
+  "It would win no time: he will not wait beyond day {n}.": "Det vinner ingen tid: han väntar inte längre än till dag {n}.",
+  "It is a barricade now, and a good one. Nobody will grind, saw or pump here before spring.": "Nu är det en barrikad, och en bra sådan. Ingen maler, sågar eller pumpar här före våren.",
+  "A barricade now. It stays one.": "En barrikad nu. Det förblir den.",
+  "Its lamp is out. Light it again.": "Lampan är släckt. Tänd den igen.",
+  "He has put out the lamp and gone through the drawers. With {timber} timber it can work again.": "Han har släckt lampan och rotat i lådorna. Med {timber} timmer kan allt fungera igen.",
+  "Light it again: {timber} timber": "Tänd igen: {timber} timmer",
+  "The lamp of {place} burns again.": "Lampan brinner igen: {place}.",
+  "{name} has put out the lamp of {place}.": "{name} har släckt lampan: {place}.",
+  // -- camps, the snow regiment, what stands about --
+  "Cold ashes.": "Kall aska.",
+  "Cold ashes, and a list of things that are missing.": "Kall aska, och en lista på vad som saknas.",
+  "The camp is yours: {gold} gold and {timber} timber. The road it barred is open.": "Lägret är ditt: {gold} guld och {timber} timmer. Vägen det spärrade är öppen.",
+  "His stores burn, and it is warm for the first time: {gold} gold and {timber} timber. The next captain at the {gate} comes a day later, and those after him bring a third less.": "Hans förråd brinner, och det är varmt för första gången: {gold} guld och {timber} timmer. Nästa kapten vid {gate} kommer en dag senare, och de efter honom har en tredjedel färre med sig.",
+  "They stand at attention. One of them has your hat.": "De står i givakt. En av dem har din mössa.",
+  "You inspect the regiment. Its general wants a coal button; his men want nothing at all. It is the best run army of this winter: +{n} experience.": "Du inspekterar regementet. Generalen vill ha en kolknapp, hans mannar vill inte ha något alls. Det är vinterns bäst skötta armé: +{n} erfarenhet.",
+  "A regiment made of snow. It wants to be inspected.": "Ett regemente av snö. Det vill bli inspekterat.",
+  "He has closed the road. It opens when the ring breaks.": "Han har stängt vägen. Den öppnas när ringen bryts.",
+  "Tents of the Regent, all in line.": "Regentens tält, alla på rad.",
+  "The wall of the city.": "Stadens mur.",
+  "People of the town live here.": "Här bor stadsfolk.",
+  // -- signs --
+  "Bakery. Open. It takes more than a siege.": "Bageri. Öppet. Det krävs mer än en belägring.",
+  "Notice. This city is closed for reasons of order. It will open again when it is in order. Complaints: at the city, which is closed.": "Anslag. Staden är stängd av ordningsskäl. Den öppnar igen när den är i ordning. Klagomål lämnas i staden, som är stängd.",
+  "East: Overtime. Visitors are asked to stay late.": "Österut: Övertiden. Besökare ombeds stanna sent.",
+  "The Snow Regiment, first company. His scouts have reported it as eleven hundred men.": "Snöregementet, första kompaniet. Hans spejare har rapporterat det som elvahundra man.",
+  "Overtime. Working hours: yes.": "Övertiden. Arbetstid: ja.",
+  "North: Overtime. South: Small Print. Both: closed to you, as from yesterday.": "Norrut: Övertiden. Söderut: Finstilta. Båda: stängda för dig sedan i går.",
+  "A blotter as big as a lake. Whatever he has ever signed can be read on it, backwards.": "Ett läskpapper stort som en sjö. Allt han någonsin skrivit under går att läsa där, baklänges.",
+  "East: Small Print. Please read this sign to the end. Thank you. That was the end.": "Österut: Finstilta. Var god läs skylten till slut. Tack. Det var slutet.",
+  "Small Print. By reading this you have agreed.": "Finstilta. Genom att läsa detta har du godkänt.",
+  // -- the evening and the storm --
+  "{name} will storm the {place} in {days} day with {word}.|{name} will storm the {place} in {days} days with {word}.": "{name} stormar {place} om {days} dag med {word}.|{name} stormar {place} om {days} dagar med {word}.",
+  "{name} storms the {place} this evening with {word}.": "{name} stormar {place} i kväll med {word}.",
+  "{name} is in the streets and goes for {place} this evening.": "{name} är inne i staden och går mot {place} i kväll.",
+  "{name} storms the {place}": "{name} stormar {place}",   // context: the title of a window
+  "{name} storms the {place} this evening, and the watch is too weak alone. Send a hero into the gate.": "{name} stormar {place} i kväll, och vakten är för svag ensam. Skicka en hjälte till porten.",
+  "{name} storms the {place} this evening, and it looks bad for you. Can the masons help?": "{name} stormar {place} i kväll, och det ser illa ut. Kan murarna hjälpa till?",
+  "{name} goes for the castle this evening, and it would not hold. Bring a hero home.": "{name} går mot slottet i kväll, och det skulle inte hålla. Ta hem en hjälte.",
+  "Nobody stands in the gate.": "Ingen står i porten.",
+  "No hero is here. The watch stands alone: {n}.": "Ingen hjälte är här. Vakten står ensam: {n}.",
+  "{name} stands in the gate, and the watch beside: {n}.": "{name} står i porten med vakten bredvid: {n}.",
+  "{name} stands in the gate alone. There is no watch left.": "{name} står ensam i porten. Det finns ingen vakt kvar.",
+  "The gate has held": "Porten höll",
+  "The gate has fallen": "Porten har fallit",
+  "The wall is battered: let the masons mend it. The town passes a hat round for you.": "Muren är skadad: låt murarna laga den. Staden låter hatten gå runt för dig.",
+  "{name} takes a fee and goes home. A broken gate is not a lost city: mend it.": "{name} tar en avgift och går hem. En trasig port är ingen förlorad stad: laga den.",
+  "{name} is in the streets. Tomorrow evening the castle is next. Whoever stops the captain saves the city.": "{name} är inne i staden. I morgon kväll är det slottets tur. Den som stoppar kaptenen räddar staden.",
+  "{name} has broken the {place}, taken {n} gold as a fee and gone home. A broken gate is not a lost city: mend it.": "{name} har slagit in {place}, tagit {n} guld i avgift och gått hem. En trasig port är ingen förlorad stad: laga den.",
+  "The {place} has fallen. {name} is in the streets and goes for the castle tomorrow evening. Whoever stops him saves the city.": "{place} har fallit. {name} är inne i staden och går mot slottet i morgon kväll. Den som stoppar honom räddar staden.",
+  "The {place} has held. The town passes a hat round: {n} gold.": "{place} har hållit. Staden låter hatten gå runt: {n} guld.",
+  // -- the last morning --
+  "The ring is open": "Ringen är öppen",
+  "The fourteenth night. One lamp answers from the hills, then ten, then more than his clerks can count. They had a form for one city. They have none for all of this. The ring is open.": "Den fjortonde natten. En lampa svarar från höjderna, sedan tio, sedan fler än hans skrivare kan räkna. De hade en blankett för en stad. De har ingen för allt det här. Ringen är öppen.",
+  "The fourteenth night. No lamp burns outside the walls, and nobody finds the way. But his clerks have run out of forms, and the ring has a hole in it.": "Den fjortonde natten. Ingen lampa brinner utanför murarna, och ingen hittar hit. Men hans skrivare har slut på blanketter, och ringen har ett hål.",
+  "They have seen your lamps, and wait for you there": "De har sett dina lampor och väntar på dig där",
+  "No lamp, no friends: {list}.": "Ingen lampa, inga vänner: {list}.",
+  "The roads": "Vägarna",
+  "The noon road, to Overtime": "Middagsvägen, till Övertiden",
+  "The middle road, between his castles": "Mittvägen, mellan hans slott",
+  "The south road, to Small Print": "Södra vägen, till Finstilta",
+  "Open.": "Öppen.",   // context: a road
+  "{place} still bars it. Beat its guard, and the road is free.": "{place} spärrar den än. Slå dess vakt, så är vägen fri.",
+  "{place} has lost {n} of a hundred: beaten captains go home and take their friends along.": "{place} har förlorat {n} av hundra: slagna kaptener går hem och tar vännerna med sig.",
+  "He has no form for this. Until day {n} his castles neither build nor hire. Be quick.": "Han har ingen blankett för det här. Till dag {n} varken bygger eller värvar hans slott. Skynda dig.",
+  "He has no form for this. Until day {n} his castles neither build nor hire.": "Han har ingen blankett för det här. Till dag {n} varken bygger eller värvar hans slott.",
+  "Two castles are his: Overtime in the north-east, Small Print in the south-east. Take both.": "Två slott är hans: Övertiden i nordost och Finstilta i sydost. Ta båda.",
+  "Now it is our turn": "Nu är det vår tur",   // context: a button
+  "Gates still shut: {shut}. The town empties its cellars for you: {gold} gold, {timber} timber, {stone} stone.": "Portar som ännu är stängda: {shut}. Staden tömmer sina källare åt dig: {gold} guld, {timber} timmer, {stone} sten.",
+  "Somebody has seen the lamp of {place} and waits there for you.": "Någon har sett lampan och väntar på dig där: {place}.",
+  "{place} has not packed up. It bars its road until somebody beats it.": "{place} har inte packat ihop. Det spärrar sin väg tills någon slår det.",
+  "Whoever was beaten before the gates has gone home, and friends with him: {place} has lost {n} of a hundred.": "De som blev slagna framför portarna har gått hem, och vännerna med dem: {place} har förlorat {n} av hundra.",
+  "{castle} is yours, and your friends are faster than his post coach with the news: {n} of a hundred have left {place}.": "{castle} är din, och dina vänner är snabbare än hans postvagn med nyheten: {n} av hundra har lämnat {place}.",
+  "The river wardens have followed the lamp at the yard. They have brought their own lanterns, in case yours was out.": "Flodvaktarna har följt lampan vid brädgården. De har med sig egna lyktor, om din skulle ha slocknat.",
+  "The Rootfolk have come out of the wood by the light of the mill. They have never signed anything so quickly.": "Rotfolket har kommit ut ur skogen i ljuset från kvarnen. De har aldrig skrivit under något så fort.",
+  "The Echofolk have come up through the Warm Well. They ask who has been calling all these nights. It was the lamp.": "Ekofolket har kommit upp genom Varma brunnen. De undrar vem som har ropat alla dessa nätter. Det var lampan.",
+  "Slipper Lane has not slept. It has wound up everything in the cellar that has a key.": "Toffelgränd har inte sovit. Den har dragit upp allt i källaren som har en nyckel.",
+  "Every kite that took a letter out has brought a friend back.": "Varje drake som tog med sig ett brev har kommit tillbaka med en vän.",
+  "The river wardens have hung a lantern on every tree of the noon road. The guard on the shelf could not sleep with so much light and has moved away.": "Flodvaktarna har hängt en lykta i varje träd längs middagsvägen. Vakten på hyllan kunde inte sova i så mycket ljus och har flyttat.",
+  "The Rootfolk have asked the guard at the Margin for a dance. The guard is still running.": "Rotfolket har bjudit upp vakten vid Marginalen till dans. Vakten springer fortfarande.",   // context: the Margin is a ridge: the margin of a page
+  "All night a voice from the wells has read his own rules to the guard on the south road. At rule ninety they gave up.": "Hela natten har en röst ur brunnarna läst upp hans egna regler för vakten på södra vägen. Vid regel nittio gav de upp.",
+  "Slipper Lane has let its wound-up mice loose under the Filing Ridge. The guard is standing on its tables and has sent for the post coach.": "Toffelgränd har släppt sina uppdragna möss under Arkivåsen. Vakten står på borden och har skickat efter postvagnen.",
+  "The kites have told the crows on the ridge what a kite string is for. The crows have remembered something at home.": "Drakarna har berättat för kråkorna på åsen vad ett draksnöre är till för. Kråkorna kom på att de hade något där hemma.",
+  // -- hints of mission 5 --
+  "You cannot leave: hold the city for thirteen evenings. This paper shows who comes next, to which gate, and when. Open it.": "Du kan inte lämna staden: håll den i tretton kvällar. Här står vem som kommer, till vilken port och när. Öppna.",
+  "The masons do one job a day, wherever you want. The window of the city says what is best today.": "Murarna gör ett arbete om dagen, var du vill. Stadens fönster säger vad som är bäst i dag.",
+  "Hire troops in the castle and take them along: open the castle, then walk your hero through its door.": "Värva trupper i slottet och ta dem med: öppna slottet och gå sedan in genom dess dörr med hjälten.",
+  "{name} waits in the camp until the storm. When the forecast is good, go out and beat him there: then nobody storms the gate.": "{name} väntar i lägret tills stormningen. När utsikterna är goda, gå ut och slå honom där: då stormar ingen porten.",
+  "{name} storms the {place} this evening. Send your strongest hero there: whoever ends the day in the gate leads its watch.": "{name} stormar {place} i kväll. Skicka din starkaste hjälte dit: den som slutar dagen i porten leder vakten.",
+  "He is in the streets! Tomorrow evening he goes for the castle. Attack him with your strongest hero, or stand in the castle.": "Han är inne i staden! I morgon kväll går han mot slottet. Anfall honom med din starkaste hjälte, eller stå i slottet.",
+  "A captain has put out a lamp outside the walls. When his road is free, send a hero to light it again.": "En kapten har släckt en lampa utanför murarna. När vägen är fri, skicka en hjälte att tända den igen.",
+  "On the morning of day {n} help comes to every lamp that burns outside the walls. Look after them in the last days.": "På morgonen dag {n} kommer hjälp till varje lampa som brinner utanför murarna. Se efter dem de sista dagarna.",
+  "They have seen your lamp and want to come along.": "De har sett din lampa och vill följa med.",
+  "Your army is full, so {n} of them go to {place} and wait there for you.": "Din armé är full, så {n} av dem går till {place} och väntar på dig där.",
+  "Friends wait by your lamps. Go to them, and they come along.": "Vänner väntar vid dina lampor. Gå till dem, så följer de med.",
+  // ---- end of mission 5 ----
   // ---- mission 4: under the ice ----
   "Under the Ice": "Under isen",
   "Countersign": "Kontrasignaturen",   // context: the Regent's castle on the island

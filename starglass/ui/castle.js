@@ -10,11 +10,14 @@ const CastleAdvice = {
   // not one that eats the goods a known link of mission 4 still wants (the list of buildings offers it all the same)
   build(c) {
     const have = Economy.stock('you'), want = {}; for (const k of UiLinks.open()) for (const [r, n] of Object.entries(Links.def(k.id).cost || {})) if (r in have) want[r] = Math.max(want[r] || 0, n);
-    return this.ORDER.find((id) => Castles.canBuild(c, id).ok && Object.keys(want).every((r) => !(BUILDINGS[id].cost[r] > 0) || have[r] - BUILDINGS[id].cost[r] >= want[r])) || null;
+    // in a city under siege the masons come first, and nobody needs a forge while the ring stands
+    const masons = UiSiege.reserve(); for (const r in masons) want[r] = Math.max(want[r] || 0, masons[r]);
+    return this.ORDER.find((id) => (id !== 'forge' || !UiSiege.now()) && Castles.canBuild(c, id).ok && Object.keys(want).every((r) => !(BUILDINGS[id].cost[r] > 0) || have[r] - BUILDINGS[id].cost[r] >= want[r])) || null;
   },
   // everything the stock can pay, the strongest first: { list: [{ unit, n }], cost }
   hireAll(c) {
     const left = { ...Economy.stock('you') }, list = [], cost = {}, h = World.hero(c.guest), room = deepCopy(h ? h.army : c.garrison);
+    const masons = UiSiege.reserve(); for (const r in masons) left[r] -= masons[r];
     for (const r of Castles.hirelings(c).reverse()) {
       const p = UNITS[r.unit].cost;
       let n = r.n;

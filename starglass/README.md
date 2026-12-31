@@ -20,19 +20,20 @@ You can play in English, Russian or Swedish: choose the language at the top of t
 
 ## What there is now
 
-This is an early version. **Four missions of the ten that are planned can be played**, from the title to the win. Each takes an evening or two.
+This is an early version. **Five missions of the ten that are planned can be played**, from the title to the win. Each takes an evening or two.
 
 1. *The First Lamp:* light the lamp of Vesper Height and take the Regent's nearest castle.
 2. *The Frozen Road:* a river that turns to ice in the eclipse. Then it is a road, for you and for the Regent.
 3. *The Forest Treaty:* an old wood, seven groves and two castles of the Regent. The more groves stand, the more the Rootfolk help you.
 4. *Under the Ice:* a second map under the first one. What is shut above often hangs on something below: go down through a ring in the ice, find it, and take two castles.
+5. *The City Besieged:* the Regent has put a ring round your own city. Hold three gates for thirteen evenings, keep the lamps outside the walls burning, and when your friends come, strike back.
 
 - **The campaign:** a win lights a lamp on the stopped sky and opens the next mission. Your heroine Ilva takes along what she has learned, up to six spells and one piece of gear.
 - Your castle, with buildings that light up one by one; seven kinds of its creatures, and a better form of each.
 - The Regent's own people, the Rootfolk of the wood, the Echofolk under the ice, and creatures that live in the land.
 - People who ask you for something, villages, toll houses, and ways under the roots.
 - Seventeen spells (two of them for the map), pieces of gear to find, eight heroes to hire.
-- Not there yet: the other six missions, the stronger spells. The castle names some buildings that open in later missions.
+- Not there yet: the other five missions, the stronger spells. The castle names some buildings that open in later missions.
 
 ## How to run
 
@@ -49,6 +50,7 @@ Open [index.html](index.html) in a browser. There is nothing to build and no ser
 - **The river of mission 2** can be crossed on foot only while it is ice. The ice posts tell the day; whoever sleeps on ice that breaks is carried ashore.
 - **The treaty of mission 3** stands in a small panel: how many groves are left, what they give, and where the Regent has hung a felling notice. Go there and take it down in time.
 - **Above and below in mission 4:** two lands lie one on the other. The button over the small map turns the map over, and the list of **links** says what opens what, what it costs and where it is.
+- **The siege of mission 5:** every storm is announced days before: which gate, which evening, how it would go. The masons do one job a day for the whole city; a hero in a gate leads its watch. You may also go out and beat a captain in his camp. Each lamp that burns on the fourteenth morning brings friends, and they clear a road for you.
 - **Tasks** wait in a list of their own, and **Show** leads to the place.
 - **Every seventh day** new creatures come to the castle.
 - **A battle** can be led by hand or counted at once. Creatures of one kind stand together as a stack. Each kind has its own trick; press on a creature for a moment to read it.

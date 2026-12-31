@@ -11,7 +11,9 @@
 //     castle. On Easy he takes a fee and goes home.
 //   Sallies: the captain in his camp (beaten = that attack is off) or the camp (burnt = he comes a day later, those after him bring a third less).
 //   The last morning: who saw a lamp comes to it; a camp on a road with a lamp packs up, another stays and has to be beaten; the land opens.
-// G.siege = { on, gates: { id: { level, worn, open, watch, snow } }, wait: { gate: days }, burnt: [camp], pulled: [work], calls, job, held, fallen, broke?, helped }
+//   The turn of the tide (tide): each lamp has also seen off a guard on the roads outside and given his castles a day without building and hiring; each
+//     captain beaten and each camp burnt has cost the castle he came from a part of its garrison.
+// G.siege = { on, gates: { id: { level, worn, open, watch, snow } }, wait: { gate: days }, burnt: [camp], pulled: [work], calls, job, held, fallen, broke?, helped, weak?: { castle: % }, calm?: day, shaken?: day }
 // G.orders[attack] = { day, out: 'told' | 'held' | 'met' | 'inside' | 'fee' | 'taken' | 'off' }. It wraps Orders, Regent, Fights and Economy; Turn calls start() and morning().
 
 const Siege = {
@@ -52,7 +54,7 @@ const Siege = {
     for (const a of Z.attacks) if (!G.orders[a.id] && G.day >= a.tell - soon && (!a.levels || a.levels.includes(G.difficulty))) this.enter(a);
   },
   enter(a) {
-    const S = G.siege, K = this.data().camps[a.camp], k = SIEGE.power[G.difficulty] * (S.burnt.includes(a.camp) ? SIEGE.burnt : 1);
+    const S = G.siege, K = this.data().camps[a.camp], R = this.levers(), easier = G.fresh && R.fresh, k = ((R.storms || {})[G.difficulty] || 1) * (S.burnt.includes(a.camp) ? SIEGE.burnt : 1) * ((easier && easier[G.difficulty]) || 1);
     const who = !World.hero(a.who) ? a.who : Object.keys(CAPTAINS).find((w) => !World.hero(w)), at = this.room(K.spot);
     if (!who || !at) { G.orders[a.id] = { day: G.day, out: 'off' }; return; }
     G.regent.out = G.regent.out.filter((o) => o.who !== who);
@@ -191,6 +193,9 @@ const Siege = {
     if (World.hero(h.id) && c.side === 'regent') { G.orders[p.order].out = 'taken'; Regent.drop(h); }
   },
 
+  // what turns the balance of the siege stands in `regent` of the mission: storms, fresh, homePart, tide
+  levers() { return MISSIONS[G.mission].regent || {}; },
+
   // ── the last morning ──
   breaks() {
     const Z = this.data(), S = G.siege, A = Z.after, lit = Object.keys(Z.works).filter((id) => this.lit(id));
@@ -206,7 +211,9 @@ const Siege = {
       G.objects['guest-' + id] = { id: 'guest-' + id, t: 'keeper', look: 'u:' + army[army.length - 1][0], name: 'Friends by the lamp', x: at[0], y: at[1], l: 0, army, text: w.text };
       World.touch(); Fog.reveal('you', at[0], at[1], 0, 2);
       this.news('Somebody has seen the lamp of {place} and waits there for you.', { place: G.objects[id].name }, 'quest');
+      if (w.opens && G.objects[w.opens]) { delete G.objects[w.opens]; this.news(w.way, {}, 'quest'); }
     }
+    this.tide(lit.length);
     for (const id in Z.camps) if (G.objects[id]) {
       // a lamp on the road, or nobody left by the fire: the camp packs up and the road is free
       if (S.burnt.includes(id) || lit.some((w) => Z.works[w].gate === Z.camps[id].gate)) { const o = G.objects[id]; this.leave(id); G.objects[id + '-left'] = { id: id + '-left', t: 'camp', x: o.x, y: o.y, l: 0 }; }
@@ -224,6 +231,35 @@ const Siege = {
     }
     this.look(); World.touch(); Fog.touch();
     GameEvents.emit('siegeBroken', { lit: lit.length });
+  },
+  // the turn of the tide: what the captains who were beaten and the camps that burnt cost his castles, and the days his clerks look for a form
+  tide(lamps) {
+    const S = G.siege, D = this.leaving();
+    S.weak = {};
+    for (const c of G.castles) if (c.side === 'regent' && D[c.id]) {
+      S.weak[c.id] = D[c.id];
+      for (const s of c.garrison) if (s) s.n = Math.max(1, Math.round(s.n * (1 - D[c.id] / 100)));
+      this.news('Whoever was beaten before the gates has gone home, and friends with him: {place} has lost {n} of a hundred.', { place: c.name, n: D[c.id] }, 'quest');
+    }
+    S.calm = G.day + this.levers().tide.calm * lamps;
+    if (lamps) this.news('He has no form for this. Until day {n} his castles neither build nor hire.', { n: S.calm }, 'quest');
+  },
+  // the first of his castles has fallen: the friends who came to the lamps carry the news to the other one, and some there do not wait for the end
+  shaken(c) {
+    const part = this.levers().tide.shaken * G.siege.helped.length;
+    if (part) for (const k of G.castles) if (k.side === 'regent' && k !== c) {
+      for (const s of k.garrison) if (s) s.n = Math.max(1, Math.round(s.n * (1 - part / 100)));
+      this.news('{castle} is yours, and your friends are faster than his post coach with the news: {n} of a hundred have left {place}.', { castle: c.name, n: part, place: k.name }, 'quest');
+    }
+  },
+  // { castle: % of its garrison that goes home when the ring breaks }, as things stand now
+  leaving() {
+    const Z = this.data(), T = this.levers().tide, out = {};
+    for (const id in Z.camps) {
+      const beaten = Z.attacks.filter((a) => a.camp === id && G.orders[a.id] && G.orders[a.id].out === 'met').length;
+      for (const c of Z.camps[id].from || []) out[c] = Math.min(T.most, (out[c] || 0) + beaten * T.met + (G.siege.burnt.includes(id) ? T.burnt : 0));
+    }
+    return out;
   },
   // a camp goes, with its tents and its barrier
   leave(id) {
@@ -260,6 +296,30 @@ const Siege = {
     this.look();
     GameEvents.emit('built', { castle: null, id: job, side: 'you' });
     return { ok: true, say, params, got: { job } };
+  },
+  // ── what the screens and the players of the measurements ask ──
+  // what he has announced, the nearest first; whoever is in the streets before all others
+  storms() { return G.plans.filter((p) => (p.kind === 'storm' || p.kind === 'inside') && World.hero(p.hero)).sort((a, b) => (a.kind === 'inside' ? 0 : 1) - (b.kind === 'inside' ? 0 : 1) || a.due - b.due || a.id - b.id); },
+  // how his storm would end if he came now, seen from the wall: 'easy' | 'fair' | 'hard' | 'hopeless'
+  odds(p) {
+    const h = World.hero(p.hero), c = p.kind === 'inside' && World.castle(p.target.castle), F = p.kind === 'inside' ? c && c.side === 'you' && Fights.setup(h, c) : this.fight(h, p);
+    if (!F || !F.def || Army.isEmpty(F.def.army)) return 'hopeless';
+    return { easy: 'hopeless', fair: 'hard', hard: 'fair', hopeless: 'easy' }[(F.say || { word: 'fair' }).word];
+  },
+  // the best thing for the masons today: { gate, job }, or null. First the gates he has announced a storm of, then whatever is broken, then the lowest wall
+  advice() {
+    if (!this.on() || G.siege.job === G.day) return null;
+    const can = (gate, job) => { const k = this.price(gate, job); return k && !Economy.short('you', k) && (job !== 'call' || SIEGE.callArmy.every(([u]) => Army.room(this.gate(gate).watch, u))) && (job !== 'snow' || (this.storm(gate) && this.storm(gate).due < this.last())); };
+    for (const p of this.storms()) {
+      const gate = p.target.gate; if (!gate) continue;
+      if (can(gate, 'mend')) return { gate, job: 'mend' };
+      if (['hard', 'hopeless'].includes(this.odds(p))) for (const job of p.due <= G.day ? ['call', 'raise', 'snow'] : ['raise', 'call', 'snow']) if (can(gate, job)) return { gate, job };
+    }
+    const all = Object.keys(G.siege.gates).sort((a, b) => this.wall(a) - this.wall(b));
+    for (const job of ['mend', 'raise']) for (const gate of all) if (can(gate, job)) return { gate, job };
+    // no stone, no timber: neighbours when there is gold to spare, and snow is free
+    for (const p of this.storms()) for (const job of ['call', 'snow']) if (p.target.gate && can(p.target.gate, job) && (job !== 'call' || Economy.stock('you').gold > SIEGE.call.gold * 3)) return { gate: p.target.gate, job };
+    return null;
   },
   // troops between a hero and the watch
   move(h, id, how) {
@@ -333,7 +393,16 @@ Object.assign(Visits, {
 
 // ── the hooks ──
 (() => {
-  const { captain, lost } = Orders, { words, daySteps, homePart } = Regent, { finish } = Fights, { income } = Economy, mine = (p) => p && (p.kind === 'storm' || p.kind === 'inside');
+  // friends by a lamp never turn round because the army is full: whoever finds no place in it goes to the castle and waits there
+  const { keeper } = Visits;
+  Visits.keeper = function (h, o) {
+    const r = keeper.call(this, h, o); if (r.ok || h.side !== 'you' || !String(o.id).startsWith('guest-')) return r;
+    const army = deepCopy(h.army), rest = o.army.filter(([u, n]) => !Army.add(army, u, n)), home = (k) => { const g = deepCopy(k.garrison); return rest.every(([u, n]) => Army.add(g, u, n)) ? g : null; }, c = G.castles.find((k) => k.side === 'you' && home(k));
+    if (!c) return r;
+    h.army = army; c.garrison = home(c); Fights.removeThing(o); GameEvents.emit('quest', { id: o.id, done: true });
+    return { ok: true, say: 'Your army is full, so {n} of them go to {place} and wait there for you.', params: { n: rest.reduce((m, [, n]) => m + n, 0), place: c.name }, got: Object.fromEntries(o.army) };
+  };
+  const { captain, lost } = Orders, { words, daySteps, homePart, castle } = Regent, { finish } = Fights, { income } = Economy, { capture } = Castles, mine = (p) => p && (p.kind === 'storm' || p.kind === 'inside');
 
   Orders.captain = function* (h, p) { if (mine(p)) return yield* Siege.evening(h, p); return yield* captain.call(Orders, h, p); };
   Orders.lost = function (h) { const p = Regent.plan(h); if (mine(p)) { G.orders[p.order].out = p.near && p.kind === 'storm' ? 'held' : 'met'; return; } return lost.call(Orders, h); };
@@ -344,7 +413,7 @@ Object.assign(Visits, {
       params: { name: h ? Heroes.name(h) : '', place: c ? c.name : G.objects[p.target.gate].name, word, days }, days };
   };
   // after the ring is broken he sits behind his walls: most of his people stay in his castles
-  Regent.homePart = function () { return G.siege && Siege.data() ? SIEGE.homePart[G.difficulty] : homePart.call(this); };
+  Regent.homePart = function () { return G.siege && Siege.data() ? Siege.levers().homePart[G.difficulty] : homePart.call(this); };
   // while the ring stands nobody else of his moves: everything he has is here
   Regent.daySteps = function* () {
     if (!Siege.on()) return yield* daySteps.call(Regent);
@@ -352,6 +421,9 @@ Object.assign(Visits, {
     yield { t: 'castles' };
     for (const h of G.heroes.filter((o) => o.side === 'regent' && mine(this.plan(o))).sort((a, b) => this.plan(a).due - this.plan(b).due || this.plan(a).id - this.plan(b).id)) { if (World.hero(h.id)) yield* this.captain(h); if (G.over) return; }
   };
+  Castles.capture = function (c, side, ...rest) { const first = side === 'you' && G.siege && G.siege.broke && !G.siege.shaken, r = capture.call(this, c, side, ...rest); if (first) { G.siege.shaken = G.day; Siege.shaken(c); } return r; };
+  // for some days after it his clerks look for the right form, and his castles do nothing
+  Regent.castle = function (c) { if (!(G.siege && G.day < G.siege.calm)) castle.call(this, c); };
   Fights.finish = function (F, R) { return F.kind === 'gate' ? Siege.finish(F, R) : finish.call(Fights, F, R); };
   Economy.income = function (side) {
     const r = income.call(Economy, side), Z = side === 'you' && G.siege && Siege.data();

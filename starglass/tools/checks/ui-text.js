@@ -33,6 +33,7 @@ const CODE = `(() => {
     for (const n of ['title', 'help', 'pause', 'income', 'sky', 'plans', 'tasks']) win(n);
     if (World.depth > 1) { win('links'); for (const l of [0, 1]) win('what', { x: 20, y: 20, l }); for (const k of UiLinks.open()) for (const l of [0, 1]) text('card', UiLinks.through({ x: 18, y: 55, l })); }
     if (Treaty.on()) { win('treaty'); for (const f of [true, false]) { Settings.data.treatyFolded = f; html('treaty panel', TreatyPanel.html()); } }
+    if (G.siege) siege();
     campaign(h);
     for (const m of RELEASED) if (MISSIONS[m] && MISSIONS[m].things) win('briefing', { mission: m });
     win('sure', { text: 'The mission begins again on day 1. The automatic saves of this game are written over.', yes: 'Begin again' });
@@ -55,6 +56,24 @@ const CODE = `(() => {
     if (his && town) win('fight', { F: Fights.setup(his, town), defend: true, hand: true });
     const other = Play.mine()[1]; if (other) win('meet', { a: h.id, b: other.id });
     if (h.offers.length) win('level', { hero: h.id });
+  }
+  // a city under siege: the panel, the city, each gate, the evening of a storm; then the same city in a bad way: a gate broken, one on its hinges, a
+  // hero in it, a lamp out, a work pulled down, a captain in the streets, the masons done
+  function siege() {
+    if (G.siege.broke) { win('relief'); return; }
+    if (!Siege.on()) return;
+    const save = JSON.stringify(G), h = Play.mine()[0], look = () => {
+      for (const f of [true, false]) { Settings.data.siegeFolded = f; html('siege panel', SiegePanel.html()); }
+      win('city'); for (const id in G.siege.gates) { win('gate', { gate: id }); win('what', { id }); } win('evening', { list: UiSiege.evening() }); html('income', UI.defs.income.html());
+      for (const p of Siege.storms()) { if (p.kind !== 'storm') continue; const F = Siege.fight(World.hero(p.hero), p); for (const hand of [true, false]) win('fight', { F, defend: true, hand }); for (const winner of ['att', 'def']) win('fought', { F, R: { winner, lost: { att: [], def: [] } }, side: 'def', redo: true }); }
+    };
+    look();
+    const S = G.siege, W = Siege.data().works; S.gates.noon.worn = 1; S.gates.four.open = true; S.gates.four.watch = Army.empty(); G.objects.yard.owner = 'regent'; G.objects.lane.state = 'down'; delete G.objects.lane.owner;
+    if (h) { const o = G.objects.four; h.x = o.x; h.y = o.y; World.touch(); } look();
+    for (const p of Siege.storms()) p.due = G.day; look();
+    S.job = G.day; if (h) { h.x = G.objects.noon.x; h.y = G.objects.noon.y; } const p = Siege.storms()[0], c = Play.home()[0]; if (p && c) Object.assign(p, { kind: 'inside', target: { castle: c.id, x: c.x, y: c.y } }); look();
+    Economy.stock('you').gold = 0; Economy.stock('you').timber = 0; S.job = 0; look();
+    G = JSON.parse(save); World.touch();
   }
   // the campaign: nothing won, mission by mission, a full satchel
   function campaign(h) {
@@ -83,7 +102,7 @@ const CODE = `(() => {
 function load(before) {
   const ctx = world(), root = path.resolve(__dirname, '../..');
   ctx.run('var window = { devicePixelRatio: 1, innerWidth: 1280, innerHeight: 720 }, document = { getElementById: () => null, addEventListener() {} }, matchMedia = () => ({ matches: false }), performance = { now: () => 0 }, setTimeout = () => 0, clearTimeout = () => 0, addEventListener = () => {};');
-  for (const f of ['core/settings.js', 'ui/ui.js', 'ui/parts.js', 'ui/hud.js', 'ui/start.js', 'ui/campaign.js', 'ui/treaty.js', 'ui/castlescene.js', 'ui/castle.js', 'ui/hero.js', 'ui/links.js', 'ui/dialogs.js', 'ui/fights.js', 'ui/guide.js', 'ui/play.js']) ctx.run(fs.readFileSync(path.join(root, f), 'utf8'));
+  for (const f of ['core/settings.js', 'ui/ui.js', 'ui/parts.js', 'ui/hud.js', 'ui/start.js', 'ui/campaign.js', 'ui/treaty.js', 'ui/castlescene.js', 'ui/castle.js', 'ui/hero.js', 'ui/links.js', 'ui/siege.js', 'ui/dialogs.js', 'ui/fights.js', 'ui/guide.js', 'ui/play.js']) ctx.run(fs.readFileSync(path.join(root, f), 'utf8'));
   ctx.run('Play.hero = () => Play.mine()[0] || null;');
   ctx.run(before);
   ctx.run('var UiProbe = ' + CODE + ';');
@@ -92,11 +111,12 @@ function load(before) {
 // every window in the first days, the middle and a rich castle of a game
 function states(ctx) {
   let games = 0;
-  for (const [difficulty, seed, days, mission = 'm1'] of [['easy', 1, 1], ['medium', 2, 9], ['easy', 3, 17], ['medium', 1, 1, 'm2'], ['easy', 2, 12, 'm2'], ['medium', 1, 1, 'm3'], ['easy', 2, 14, 'm3'], ['medium', 1, 1, 'm4'], ['easy', 2, 12, 'm4']]) {
+  for (const [difficulty, seed, days, mission = 'm1'] of [['easy', 1, 1], ['medium', 2, 9], ['easy', 3, 17], ['medium', 1, 1, 'm2'], ['easy', 2, 12, 'm2'], ['medium', 1, 1, 'm3'], ['easy', 2, 14, 'm3'], ['medium', 1, 1, 'm4'], ['easy', 2, 12, 'm4'], ['medium', 1, 1, 'm5'], ['easy', 2, 7, 'm5'], ['medium', 3, 12, 'm5'], ['easy', 1, 14, 'm5']]) {
     if (days === 1) ctx.run('Turn.newGame({ mission: "' + mission + '", difficulty: "' + difficulty + '", seed: ' + seed + ' })'); else play(ctx, { mission, difficulty, seed, style: 'careful', days });
     if (mission === 'm3') ctx.run('Fog.lift("you"); Object.values(G.objects).filter((o) => o.t === "grove" && o.state === "stands").slice(0, 1).forEach((o) => Treaty.notice(o)); for (const id of Object.keys(Quests.all()).slice(0, 3)) G.quests[id] = { s: "taken", day: G.day, due: G.day + 5 };');
     // mission 4: all of it seen, no guards at the links, one link done, a captain who follows below
     if (mission === 'm4') ctx.run('Fog.lift("you"); for (const o of Object.values(G.objects)) if (o.t === "link" || o.t === "portal") o.guard = null; Economy.give("you", { frostsalt: 9, timber: 9 }); Play.mine().forEach((h) => { h.oil = 30; }); if (Play.hero()) Heroes.visit(Play.hero(), G.objects.lamp7, "do"); G.below = G.below || { day: G.day - 1, hero: G.heroes[0].id, x: 18, y: 55 }; G.orders = {}; Orders.morning();');
+    if (mission === 'm5') ctx.run('if (!Siege.on()) Fog.lift("you");');
     ctx.run('UiProbe.all(); UiProbe.visits();');
     // everything built, a second hero, an open level
     ctx.run('(() => { const c = Play.home()[0]; if (!c) return; for (const b in BUILDINGS) c.built[b] = true; Economy.give("you", { gold: 30000 }); if (!c.guest && G.tavern.offer.length) Castles.hireHero(c, G.tavern.offer[0]); const h = Play.mine()[0]; if (h && !h.offers.length) Heroes.gainXp(h, 5000); UiProbe.all(); })()');

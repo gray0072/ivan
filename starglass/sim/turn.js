@@ -38,7 +38,7 @@ const Turn = {
       if (t === 'castle') {
         const side = d.side || d.owner || 'regent', start = CASTLE_START[side], built = Object.fromEntries((d.built || start.built).map((b) => [b, true]));
         const c = { id, name: d.name || id, side, x, y, l, built, builtToday: false, pool: {}, garrison: Army.empty(), guest: null, spells: [] };
-        c.garrison = Army.from((d.garrison || start.garrison).map(([u, n]) => [typeof u === 'number' ? Army.unitOf(side, u) : u, Math.max(1, Math.round(n * (side === 'regent' ? D.guards : 1)))]));
+        c.garrison = Army.from((d.garrison || start.garrison).map(([u, n]) => [typeof u === 'number' ? Army.unitOf(side, u) : u, Math.max(1, Math.round(n * (side === 'regent' ? D.guards * (((M.regent || {}).garrison || {})[G.difficulty] || 1) : 1)))]));
         G.castles.push(c);
         for (let tier = 1; tier <= 7; tier++) if (built['home' + tier]) c.pool[Army.unitOf(side, tier)] = Castles.growth(c, tier);
         for (let n = 1; n <= 4; n++) if (built['tower' + n]) Castles.addSpells(c, n);

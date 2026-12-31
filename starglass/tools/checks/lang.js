@@ -101,7 +101,7 @@ module.exports = { name: 'lang', run() {
   for (const f of files('data')) {
     if (/\/(lang-\w+|icons|terrain|objects)\.js$/.test(f)) continue;      // the kinds of ground, the pictures of things and the schools of spells are never named on a screen
     const src = fs.readFileSync(path.join(root, f), 'utf8').replace(/^\s*\/\/.*$/gm, ''), mission = /maps\/(\w+)\.js$/.exec(f), now = html.includes('"' + f) && (!mission || released.has(mission[1]));
-    for (const m of src.matchAll(/\b(?:name|text|say|says|brief|ask|title|hint|deed|done|after|late|gives):\s*('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")/g)) { const s = vm.runInNewContext(m[1]); if (/^[a-z]\w*$/.test(s) || silent.has(s) || later.has(s)) continue; if (now) add(s, f); else if (!need.has(s)) later.set(s, f); }
+    for (const m of src.matchAll(/\b(?:name|text|say|says|brief|ask|title|hint|deed|done|after|late|gives|short|road|way|aim|news|dark):\s*('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")/g)) { const s = vm.runInNewContext(m[1]); if (/^[a-z]\w*$/.test(s) || silent.has(s) || later.has(s)) continue; if (now) add(s, f); else if (!need.has(s)) later.set(s, f); }
   }
 
   const T = ctx.run('({ ru: TEXT_RU, sv: TEXT_SV })'), bad = [], params = (s) => [...new Set(s.match(/\{\w+\}/g) || [])].sort().join(' ');

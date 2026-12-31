@@ -1,7 +1,7 @@
 'use strict';
 
 // Starglass — the siege of mission 5 (sim/siege.js, MISSIONS.m5.siege): the calendar of the attacks is kept to the day, the works give what they say,
-// one job a day for the whole city, a sally on a captain and on a camp, a hero by a lamp, a gate that falls, the last morning with and without lamps,
+// one job a day for the whole city, a sally on a captain and on a camp, a hero by a lamp, a gate that falls, the last morning with and without lamps, the turn of the tide,
 // saves on every day of all this; on Easy nobody loses the castle, on Medium somebody who takes care holds the city. SHOW=1 prints the players.
 module.exports = { name: 'siege', run() {
   const ctx = require('../testworld')(), play = require('../siege-player');
@@ -86,6 +86,28 @@ module.exports = { name: 'siege', run() {
   same([last[1].guests, last[1].camps.length, last[1].bars.length, last[1].news], [0, 3, 3, true], 'the last morning in the dark');
   same([last[2].guests, last[2].camps, last[2].bars], [1, ['camp1', 'camp3'], ['bar1', 'bar3']], 'the last morning with the mill alone');
   same(js(`const o = G.objects.camp1, h = you(); strong(h); put(h, o.x, o.y + 1); const f = Fights.run(Fights.setup(h, o)).won; return [f, Visits.siegecamp(h, o).ok, !!G.objects.camp1, !!G.objects.bar1, !Path.find(h, 30, 14) || !Path.find(h, 30, 14).steps.length];`), [true, true, false, false, false], 'a camp that has stayed is beaten');
+
+  // ── the turn of the tide: a lamp has opened a road and won a day without building and hiring; beaten captains and burnt camps thin his castles ──
+  const tide = js(`const row = (lit, met, burnt) => { fresh('medium', 3); G.plans = []; G.heroes = G.heroes.filter((h) => h.side === 'you'); for (const a of Siege.data().attacks) G.orders[a.id] = { day: 1, out: met.includes(a.id) ? 'met' : 'held' }; G.siege.burnt = burnt; for (const id in Siege.data().works) if (!lit.includes(id)) G.objects[id].owner = 'regent';
+      const count = () => Object.fromEntries(G.castles.filter((c) => c.side === 'regent').map((c) => [c.id, Army.count(c.garrison)])), was = count(); days(13); const now = count(), W = Siege.data().works;
+      const built = () => JSON.stringify(G.castles.filter((c) => c.side === 'regent').map((c) => c.built)), b0 = built(); if (lit.length > 1) { days(1); }
+      return { weak: G.siege.weak, calm: G.siege.calm, less: Object.fromEntries(Object.keys(was).map((k) => [k, now[k] < was[k]])), quiet: b0 === built(), shut: Object.keys(W).filter((id) => W[id].opens && G.objects[W[id].opens]).sort() }; };
+    return [row([], [], []), row(['yard', 'mill', 'well'], ['a1'], ['camp1'])];`);
+  same([tide[0].weak, tide[0].calm, tide[0].shut.length], [{}, 14, 5], 'the tide without lamps and without a sally');
+  need(Object.values(tide[1].weak).length && Object.values(tide[1].weak).every((n) => n >= js('return MISSIONS.m5.regent.tide.burnt;') && n <= js('return MISSIONS.m5.regent.tide.most;')), 'nobody left his castles: ' + JSON.stringify(tide[1].weak));
+  need(Object.keys(tide[1].weak).every((k) => tide[1].less[k]), 'a castle that lost people has as many as before');
+  same([tide[1].calm, tide[1].quiet, tide[1].shut], [14 + 3 * js('return MISSIONS.m5.regent.tide.calm;'), true, ['lane', 'mast']], 'the tide with three lamps');
+  // his first castle falls: the other one loses a part for every lamp, once
+  same(js(`fresh(); days(1); Object.assign(G.siege, { on: false, broke: 2, helped: ['mill', 'well'] }); const [a, b] = G.castles.filter((c) => c.side === 'regent'), n = () => b.garrison[0].n; b.garrison = Army.from([['duskPage', 1000]]); Castles.capture(a, 'you'); const one = n(); a.side = 'regent'; Castles.capture(a, 'you'); return [one, n(), G.siege.shaken];`), [1000 - 2 * 10 * js('return MISSIONS.m5.regent.tide.shaken;'), 1000 - 2 * 10 * js('return MISSIONS.m5.regent.tide.shaken;'), 2], 'the other castle when the first one falls');
+
+  // friends by a lamp and a full army: whoever finds no place goes to the castle, and nobody gets lost
+  same(js(`fresh(); days(1); Object.assign(G.siege, { on: false, broke: 2, helped: ['mill'] }); const h = you(), kinds = ['lamplighter', 'paperKite', 'clockworkRam', 'stargazer', 'stormKite', 'lanternWarden'], c = G.castles.find((k) => k.side === 'you'); h.army = Army.from(kinds.map((u) => [u, 5])); c.garrison = Army.empty();
+    G.objects['guest-mill'] = { id: 'guest-mill', t: 'keeper', x: h.x + 1, y: h.y, l: 0, army: [['stormKite', 3], ['briarHedgehog', 9], ['antlerRunner', 4]], text: '' }; const r = Visits.keeper(h, G.objects['guest-mill']);
+    return [r.ok, r.params.n, Army.count(h.army), Army.count(c.garrison), !G.objects['guest-mill']];`), [true, 13, 33, 13, true], 'friends and a full army');
+
+  // ── what the screens ask: the forecast, the masons' best job, who wants to be asked ──
+  same(js(`fresh(); const S = Siege.storms(), A = Siege.advice(), p = S[0], weak = Siege.odds(p); G.siege.gates[p.target.gate].watch = Army.from([['lanternWarden', 500], ['stormKite', 200]]); const strong = Siege.odds(p); G.siege.gates.noon.worn = 1; const M = Siege.advice(); const r = Siege.job(M.gate, M.job);
+    return [S.length > 0, ['raise', 'call', 'snow', 'mend'].includes(A.job), weak !== 'easy', strong, M.job, r.ok, Siege.advice()];`), [true, true, true, 'easy', 'mend', true, null], 'the forecast and the advice');
 
   // ── a game saved and loaded on every day goes on in the same way, evenings, streets, last morning and all ──
   for (const level of ['hard']) {

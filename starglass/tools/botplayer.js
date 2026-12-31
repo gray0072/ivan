@@ -13,6 +13,7 @@
 // are: at half of that he cut nothing in 25 of 40 games on Hard, and the row told nothing about cutting. `cuts` of a row = groves felled by whom.
 // Below the ice (mission 4) both go: every place has its layer, an open ring nobody has gone through is new ground, a known link is a deed
 // worth the way when it opens a castle (the part "below the ice").
+// In a city under siege (mission 5) both follow tools/bot-siege.js until the ring breaks.
 
 const CODE = `const Bot = (() => {
   const STYLE = {
@@ -24,7 +25,8 @@ const CODE = `const Bot = (() => {
   const DREAD = { days: 8, edge: 1.05, tiles: 14 };
   const GUARD = 150;               // power the careful player leaves in a castle in war: a lone captain does not walk in
   // what a player typically brings along: seen in a real playthrough on Easy
-  const SATCHEL = { m2: { level: 3, spells: [], piece: 'thimble' }, m3: { level: 5, spells: ['kindle', 'mend', 'icicle'], piece: 'sailcloak' }, m4: { level: 7, spells: ['kindle', 'mend', 'icicle', 'windUp', 'glacierShield'], piece: 'thimble' } };
+  const SATCHEL = { m2: { level: 3, spells: [], piece: 'thimble' }, m3: { level: 5, spells: ['kindle', 'mend', 'icicle'], piece: 'sailcloak' }, m4: { level: 7, spells: ['kindle', 'mend', 'icicle', 'windUp', 'glacierShield'], piece: 'thimble' },
+    m5: { level: 10, spells: ['kindle', 'mend', 'icicle', 'windUp', 'glacierShield', 'overwind'], piece: 'sailcloak' } };
   const WOOD = 0.5;   // × the worth of the wood's things: at 1 he walked after groves and tasks while the Regent took his castles, and won Hard 53 % instead of 73 %
   let S, errors, goal, gates, wood, ends, endsAt, dread, called;
   const you = () => G.heroes.filter((h) => h.side === 'you');
@@ -153,6 +155,7 @@ const CODE = `const Bot = (() => {
   // what a thing is worth to a player: a gold working most, the first of its kind more than the second
   function worth(h, o) {
     if (o.t === 'keeper') return 4000;
+    if (G.siege) { const v = BotSiege.worth(o); if (v !== null) return v; }      // the siege (tools/bot-siege.js)
     if (World.depth > 1) { const v = below(h, o); if (v !== null) return v; }
     if (S.second && Treaty.on()) { const v = woods(h, o); if (v !== null) return o.t === 'grove' && (wood === 'cut' || Treaty.castle(o)) ? v * (exposed(h, o) ? 0.3 : 1) : (exposed(h, o) ? v * 0.1 : called ? v * 0.3 : v) * WOOD; }
     if (o.t === 'guards') return 1500;
@@ -338,11 +341,12 @@ const CODE = `const Bot = (() => {
     if (o && r.ask.hire) { const n = o.pact && S.second ? Math.min(r.ask.hire.most, Math.floor(purse() / r.ask.hire.cost.gold)) : r.ask.hire.most; if (n > 0) Heroes.visit(h, o, { n }); }
     else if (o && r.ask.options.length) Heroes.visit(h, o, o.t === 'chest' ? (S.second && Economy.stock('you').gold > 2500 ? 'xp' : 'gold') : r.ask.options[0].id);
   }
+  function level(h) { while (h.offers.length) { const o = h.offers[0]; const r = Heroes.pickLevel(h, { ability: o.abilities[0], skill: o.skills.find((s) => ['shieldwork', 'archery', 'tactics', 'supply'].includes(s)) || o.skills[0] }); if (!r.ok) { errors.push(r.why); break; } } }
   function hero(h) {
     const skip = new Set();
     let waited = null;
     for (let act = 0; act < 16 && World.hero(h.id) && !G.over; act++) {
-      while (h.offers.length) { const o = h.offers[0]; const r = Heroes.pickLevel(h, { ability: o.abilities[0], skill: o.skills.find((s) => ['shieldwork', 'archery', 'tactics', 'supply'].includes(s)) || o.skills[0] }); if (!r.ok) { errors.push(r.why); break; } }
+      level(h);
       // the careful player comes home before a siege and stays: with his army behind the wall the captain turns round or loses
       const mine = S.second && main() === h && G.castles.find((c) => c.guest === h.id), foe = mine && siege(mine);
       if (foe && Heroes.power(h) < S.hero * Heroes.power(foe) && Heroes.power(h) + Army.power(mine.garrison) > Heroes.power(foe) * 0.8) return;
@@ -377,13 +381,15 @@ const CODE = `const Bot = (() => {
     start(o) { S = STYLE[o.style]; wood = o.wood || 'keep'; ends = {}; endsAt = ''; dread = { power: 0, day: -99 }; errors = []; goal = {}; gates = 0; Save.auto = false; const bag = o.satchel && SATCHEL[o.mission]; Turn.newGame(bag ? { ...o, carry: { ...bag, xp: Heroes.xpFor(bag.level), learned: [] } } : o); },
     // the first day a captain stands within 5 tiles of the player's own castle (not of one he has taken; not the announced raid)
     watch() { if (!gates && G.castles.some((c) => c.side === 'you' && !G.changes.some((q) => q.t === 'castle' && q.id === c.id) && G.heroes.some((h) => h.side === 'regent' && !h.passes && Math.max(Math.abs(h.x - c.x), Math.abs(h.y - c.y)) <= 5))) gates = G.day; },
-    today() { for (const c of G.castles) if (c.side === 'you') castle(c); for (const h of you()) hero(h); },
-    row(o) { const r = Turn.result(), m = you().sort((a, b) => b.level - a.level)[0]; return { style: o.style, difficulty: o.difficulty, seed: o.seed, over: G.over || 'time', day: G.day, fights: r.fights, lost: r.lost, level: m ? m.level : 0, gates, orders: Object.fromEntries(Object.entries(G.orders).map(([k, v]) => [k, v.out + ':' + v.day])), castles: G.castles.filter((c) => c.side === 'you').length, ...(Treaty.on() ? { cuts: { ...G.treaty.cut } } : {}), errors }; }
+    today() {
+      if (Siege.on()) return BotSiege.today({ second: S.second, level, run: (h, F) => { const r = Fights.run(F); if (r.won && r.visit) answer(h, F.target, r.visit); return r; } });      // the siege
+      for (const c of G.castles) if (c.side === 'you') castle(c); for (const h of you()) hero(h); },
+    row(o) { const r = Turn.result(), m = you().sort((a, b) => b.level - a.level)[0]; return { style: o.style, difficulty: o.difficulty, seed: o.seed, over: G.over || 'time', day: G.day, fights: r.fights, lost: r.lost, level: m ? m.level : 0, gates, orders: Object.fromEntries(Object.entries(G.orders).map(([k, v]) => [k, v.out + ':' + v.day])), castles: G.castles.filter((c) => c.side === 'you').length, ...(G.siege ? BotSiege.row() : {}), ...(Treaty.on() ? { cuts: { ...G.treaty.cut } } : {}), errors }; }
   };
 })();`;
 
 module.exports = function play(ctx, o) {
-  if (ctx.run('typeof Bot') === 'undefined') ctx.run(CODE);
+  if (ctx.run('typeof Bot') === 'undefined') { ctx.run(require('./bot-siege').CODE); ctx.run(CODE); }
   const arg = JSON.stringify(o), days = o.days || 90;
   ctx.run('Bot.start(' + arg + ')');
   for (let d = 0; d < days && !ctx.run('G.over'); d++) { ctx.run('Bot.today()'); if (!ctx.run('G.over')) ctx.run('Turn.endDay()'); ctx.run('Bot.watch()'); if (o.each) o.each(d); }

@@ -61,6 +61,7 @@ const FightFlow = (() => {
 
 UI.def('fight', {
   title(a) {
+    if (a.F.kind === 'gate') return UiSiege.title(a.F, a.defend);
     const F = a.F, o = F.kind === 'guards' ? G.objects[F.target] : F.kind === 'castle' ? World.castle(F.target) : World.hero(F.target);
     return a.defend ? tr('{name} attacks', { name: UiParts.name(World.hero(F.hero)) }) : UiThing.name(o);
   },
@@ -74,6 +75,7 @@ UI.def('fight', {
     const word = a.defend ? { easy: 'hopeless', fair: 'hard', hard: 'fair', hopeless: 'easy' }[say.word] : say.word;
     return '<div class="forecast"><span class="odds ' + word + '">' + esc(tr(UiThing.ODDS[word])) + '</span>' + (!a.defend && word !== 'hopeless' ? '<p>' + esc(Math.round(say.lossShare * 100) ? tr('You would lose about {n} % of the army.', { n: Math.round(say.lossShare * 100) }) : tr('You would lose hardly anybody.')) + '</p>' : a.defend ? '' : '<p>' + esc(tr('Come back stronger: this army would be lost.')) + '</p>') + '</div>' +
       '<div class="sides"><div><h3>' + esc(tr('Yours')) + '</h3>' + camp(own, true) + '</div><div><h3>' + esc(v ? tr('Theirs: {word}', { word: tr(v.word) }) : tr('Theirs')) + '</h3>' + camp(foeSide, !v || v.exact) + '</div></div>' +
+      (F.kind === 'gate' ? UiSiege.at(F) : '') +
       '<p class="muted">' + esc(tr(PHASES[F.phase].name) + '. ' + tr(PHASES[F.phase].text)) + (F.def.castle && F.def.castle.walls ? ' · ' + esc(tr('Walls of level {n}', { n: F.def.castle.walls })) : '') + '</p>' +
       (T ? '<div class="talk"><p>' + esc(T.t === 'join' ? tr('They have seen your army and would rather join it.') : tr('They have seen your army and would rather go home.')) + '</p>' + UiParts.btn(esc(tr(T.t === 'join' ? 'Take them along' : 'Let them go')) + (T.t === 'join' ? ' ' + UiParts.cost({ gold: T.price }) : ''), 'close', { data: { result: 'talk' }, spend: true, why: short ? UiParts.say(Economy.refuse('you', short)) : T.t === 'join' && !T.room ? tr('The army is full: {n} stacks.', { n: ARMY_SLOTS }) : '' }) + '</div>' : '') +
       '<div class="foot">' + (a.defend ? '' : UiParts.btn(esc(tr('Turn back')), 'close', { data: { result: 'leave' }, safe: true })) + UiParts.btn(esc(tr('Quick result')), 'close', { data: { result: 'quick' }, spend: true, cls: a.hand ? '' : 'main' }) + (a.hand ? UiParts.btn(esc(tr('Lead the fight')), 'close', { data: { result: 'hand' }, spend: true, cls: 'main' }) : '') + '</div>';
@@ -81,11 +83,12 @@ UI.def('fight', {
 });
 
 UI.def('fought', {
-  title: (a) => tr(a.R.winner === a.side ? 'The field is yours' : 'The field is lost'), must: true, cls: 'fight',
+  title: (a) => (a.F.kind === 'gate' ? UiSiege.after(a.F, a.R, a.side).title : tr(a.R.winner === a.side ? 'The field is yours' : 'The field is lost')), must: true, cls: 'fight',
   html(a) {
     const foe = a.side === 'att' ? 'def' : 'att', h = a.R.winner === a.side && World.hero(a.side === 'att' ? a.F.hero : a.F.kind === 'castle' ? World.castle(a.F.target).guest : a.F.target);
     const list = (l) => '<div class="camp">' + (l.length ? l.map((s) => '<span>' + UiParts.unit(s.u, 52, 52) + '<small>−' + fmtStack(s.n) + '</small></span>').join('') : '<p class="muted">' + esc(tr('Nobody')) + '</p>') + '</div>';
     return (h ? UiParts.gain(h, Heroes.worthXp(h, Army.hp(a.R.lost[foe]) * XP_PER_HP)) : '') + '<div class="sides"><div><h3>' + esc(tr('Your losses')) + '</h3>' + list(a.R.lost[a.side]) + '</div><div><h3>' + esc(tr('Their losses')) + '</h3>' + list(a.R.lost[foe]) + '</div></div>' +
+      (a.F.kind === 'gate' ? '<p>' + esc(UiSiege.after(a.F, a.R, a.side).text) + '</p>' : '') +
       (a.redo ? '<p class="muted">' + esc(tr('Nothing is settled yet: you may still lead this fight yourself.')) + '</p>' : '') +
       '<div class="foot">' + (a.redo ? UiParts.btn(esc(tr('Lead it myself')), 'close', { data: { result: 'hand' } }) : '') + UiParts.btn(esc(tr('Continue')), 'close', { data: { result: 'ok' }, safe: true, cls: 'main' }) + '</div>';
   }

@@ -82,7 +82,7 @@ UI.def('campaign', {
     if (!k) return '';
     const c = Campaign.carry(id), cap = Carry.cap(id);
     return '<div class="along">' + UiParts.hero('ilva', 56, 56) + '<div><p><b>' + esc(tr('Ilva takes along')) + '</b></p><p>' + esc(tr('level {n}', { n: c.level })) + (k.level > cap ? ' <small>' + esc(tr('she had {n}, this mission begins with {cap} at most', { n: k.level, cap })) + '</small>' : '') + '</p>' +
-      '<p>' + (c.spells.length ? c.spells.map((s) => '<span class="tag">' + esc(tr(SPELLS[s].name)) + '</span>').join('') : '') + (c.piece ? '<span class="tag gear">' + esc(tr(ARTIFACTS[c.piece].name)) + '</span>' : '') + '</p></div>' +
+      (c.spells.length || c.piece ? '<p>' + c.spells.map((s) => '<span class="tag">' + esc(tr(SPELLS[s].name)) + '</span>').join('') + (c.piece ? '<span class="tag gear">' + esc(tr(ARTIFACTS[c.piece].name)) + '</span>' : '') + '</p>' : '') + '</div>' +
       (k.spells.length > CARRY.spells || k.gear.length > 1 ? UiParts.btn(esc(tr('Choose')), 'pack') : '') + '</div>';
   },
   drawn(win, a) {
