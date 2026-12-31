@@ -51,7 +51,7 @@ module.exports = {
       v.waiting.done({ t: 'spell', id: 'kindle', target: t.id });
       await new Promise((r) => { const t0 = Date.now(), f = () => (last >= 0.5 || Date.now() - t0 > 4000 ? r() : setTimeout(f, 8)); f(); });
       return 'kindle on ' + t.u + ' at ' + last.toFixed(2);`, 0),
-    slide('05-ice', `return begin('m2', 5, 24, 37, [[12, 34, 12], [22, 38, 10], [30, 38, 10], [34, 32, 9], [26, 30, 8], [38, 35, 8]], ['saw1', 'quarry1'], { look: [18, 34], way: [36, 32] });`),
+    slide('05-ice', `return begin('m2', 12, 24, 37, [[12, 34, 12], [22, 38, 10], [30, 38, 10], [34, 32, 9], [26, 30, 8], [38, 35, 8]], ['saw1', 'quarry1'], { look: [18, 34], way: [36, 32] });`),
     slide('06-wood', `return begin('m3', 9, 33, 37, [[34, 14, 12], [29, 23, 8], [35, 33, 10], [47, 24, 7], [40, 28, 7]], ['hobsaw'], { look: [35, 30], army: [['lamplighter', 60], ['paperKite', 30], ['clockworkRam', 16], ['astronomer', 8]], js() { Settings.set('treatyFolded', false); G.objects.birches.falls = G.day + 3; } });`),
     slide('07-below', `return begin('m4', 12, 18, 55, [[18, 55, 5]], [], { look: [42, 38], js(h) {
       h.l = 1; Heroes.place(h, 42, 36); for (const [x, y, r] of [[40, 36, 13], [32, 38, 10], [50, 34, 10]]) Fog.reveal('you', x, y, 1, r); setTimeout(() => Layers.show(1, 41, 37), 0); } });`, 1500)
