@@ -6,7 +6,7 @@ their looks and abilities, the numbers, the maps, the texts, the screens and the
 spell or artifact list, a stat table, a map, an interface picture or a tune from an existing game; when a design starts to
 look like a particular one, change it (`docs/super-mode-rules.md` › Originality).
 
-Status: **release 3: missions 1 to 6 of 10 are playable from the title to the win, in three languages** (`spec/plan.md`).
+Status: **release 4: missions 1 to 6 of 10 are playable from the title to the win, in three languages** (`spec/plan.md`).
 
 | Working on… | Read |
 |---|---|

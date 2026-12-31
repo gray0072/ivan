@@ -21,24 +21,25 @@
 | 4b | mission 4 on the screens, its balance, three languages; release 3 | done |
 | T1 | the treaty of the wood matters: soldiers who stay in the groves, his surveyors; on Easy the river of mission 2 waits a week | done |
 | R2 | an independent review of missions 1–4 by a veteran and a child: 14 findings; mended at once: a found thing, a chest and a win are seen, what experience is worth, two empty buildings wait for their spells | done |
-| A1 | the Regent comes out past neutral guards, the quick battle uses its spells well, mixed armies are worth it, walls; missions 1–4 balanced again | |
 | J1 | a drawing for every artifact, the hero's gear as a figure, a shelf of found things | done |
 | S34 | spells of step 3 and 4, one great sight each (then the Quiet Gallery and the Roof of the Night open again) | |
 | 5a | mission 5, The City Besieged: the siege, gates and works, the ring that breaks, two castles | done |
-| 5b | mission 5 on the screens, a bot that knows gates and its first balance, three languages | done; the final balance after A1 |
+| 5b | mission 5 on the screens, a bot that knows gates and its first balance, three languages | done; release 4 |
 | 6a | mission 6, The Archipelago: paper ships, sea lamps, the dam and the day the sea falls, three castles | done |
-| 6b | mission 6 on the screens, its balance with a bot that knows the sea, three languages | done; the final balance after A1 |
+| 6b | mission 6 on the screens, its balance with a bot that knows the sea, three languages | done; release 4 |
 | 7a | mission 7, Two Forges: an ally to choose, hours made at a forge, two roads, the Cinderwrights, three castles | done |
-| 7b | mission 7 on the screens, its balance with a bot that knows the choice and the hours, three languages | |
+| 7b | mission 7 on the screens, its balance with a bot that knows the choice and the hours, three languages | begun: the local branch `starglass-wip-7b` (windows, bot, texts; not won on the phone yet) |
 | 8a | mission 8, The Long Eclipse: eclipse every day, three great lamps whose light can be turned, looking-glasses, three castles | done |
-| A1 | the Regent comes out and two captains march together, the battle thinks better, armies are worth mixing, missions 1 to 4 balanced again | done; missions 5 to 8 must be measured again |
-| 8b | mission 8 on the screens, its balance with a bot that turns the light, three languages | |
-| 9–10 | missions 9 and 10, one session each, two at a time | |
+| A1 | the Regent comes out and two captains march together, the battle thinks better, armies are worth mixing, missions 1 to 4 balanced again | done; missions 5 and 6 measured again with it, 7 and 8 not |
+| 8b | mission 8 on the screens, its balance with a bot that turns the light, three languages | begun: the local branch `starglass-wip-8b` |
+| 9a | mission 9, The Mirror March: two fronts, what one takes below falls above, four castles | begun: the local branch `starglass-wip-9a` (rules and map) |
+| 10 | mission 10, The Stopped Sky: five castles, the choice of the end | |
 | 11+ | rounds of independent review and improvement (super mode) until the owner stops it | |
 
 ## Decisions of the owner
 - 2026-12-30: publish to `main` only when the owner says so; push checked playable versions to `starglass-super`, each with 3–5 screenshots.
 - 2026-12-30, later: finish the running work and the balance, then publish to `main` with a linear history (no merge commits), then go on in super mode on `main`. Only what can be played to the win is in `RELEASED`.
+- 2026-12-31: finish the balance and the critical errors, publish, bring it to a logical end, tidy branches and history. So release 4 with six missions closes this stretch; the unfinished sessions wait in their local branches.
 - At most 4 agents at once; at most 8 CPUs in all, at most 4 for tests; every test without sound.
 - The map must not show squares. One screen of the map is shown to the owner before other maps are made.
 - 2026-12-30: the owner approved the look of the map (mission 1) and asked for the maps of missions 2 and 3.
