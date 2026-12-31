@@ -5,13 +5,19 @@
 // along it: steers to a point in front, brakes for the bends from the grip the car has, passes other cars, uses nitro on
 // straights, and gets itself out when it is stuck or turned round.
 //   driver.s   metres driven along the path (grows over laps) · driver.lap · driver.done at the end of an open path
-//   driver.pace  1 = as skilled; the race may set 0.9…1.08 to keep the field together · driver.lost: s without progress
+//   driver.pace  1 = as skilled; the race may set 0.88…1.08 to keep the field together · driver.lost: s without progress
+//   driver.sight  m it sees: all, or in a power cut (env.dark = the district) what its lamps show
 const Driver = {
-  create(opt) {
-    const path = opt.path, a = path[0], b = path[path.length - 1], n0 = path.length;
-    const loop = opt.loop !== undefined ? opt.loop : Math.hypot(a.x - b.x, a.z - b.z) < 12;
-    const style = Object.assign({ brave: 0.5, clean: 0.5, dirty: 0 }, opt.style), rng = Utils.rng((opt.seed || 1) >>> 0);
-    const skill = Utils.clamp(opt.skill === undefined ? 0.5 : opt.skill, 0, 1), mix = k => BOT[k][0] + (BOT[k][1] - BOT[k][0]) * skill;
+  // the driving line along a path: {points, count, step, length}. It is kept on the path (path.lines), so a second driver of the same skill
+  // gets it at once. plan() is the same work in slices of about a millisecond: call .next() once a step until done, then create() costs nothing
+  line(path, loop, use) {
+    const key = (loop ? 'o' : '-') + use.toFixed(3), had = path.lines && path.lines.get(key); if (had) return had;
+    const work = this.plan(path, loop, use); let r; do r = work.next(); while (!r.done); return r.value;
+  },
+  loops(path) { const a = path[0], b = path[path.length - 1]; return Math.hypot(a.x - b.x, a.z - b.z) < 12; },
+  use(skill) { return BOT.line[0] + (BOT.line[1] - BOT.line[0]) * skill; },
+  *plan(path, loop, use) {
+    const n0 = path.length;
     // even points along the path
     const len = []; let L = 0;
     for (let i = 0; i < n0; i++) { len.push(L); const q = path[i + 1]; if (q) L += Math.hypot(q.x - path[i].x, q.z - path[i].z); }
@@ -22,27 +28,40 @@ const Driver = {
       const p = path[k], q = path[k + 1], t = Utils.clamp((s - len[k]) / Math.max(1e-6, len[k + 1] - len[k]), 0, 1), l = (x, y) => x + (y - x) * t;
       P.push({ x: l(p.x, q.x), z: l(p.z, q.z), y: l(p.y || 0, q.y || 0), w: l(p.w || 8, q.w || 8), surface: p.surface || 'asphalt', tx: 0, tz: 1, side: 0, X: 0, Z: 0, curve: 0, v: 99 });
     }
+    yield;
     const at = i => P[loop ? (i % count + count) % count : i < 0 ? 0 : i >= count ? count - 1 : i];
     for (let i = 0; i < count; i++) { const p = at(i - 1), q = at(i + 1), l = Math.hypot(q.x - p.x, q.z - p.z) || 1; P[i].tx = (q.x - p.x) / l; P[i].tz = (q.z - p.z) / l; }
     // the line: a rubber band inside the road, smoothed at three scales
-    const X = P.map(p => p.x), Z = P.map(p => p.z), use = mix('line');
+    const X = P.map(p => p.x), Z = P.map(p => p.z); let work = 0;
+    for (const hop of [6, 3, 1]) for (let round = 0; round < BOT.relax / hop; round++) { this.relax(P, X, Z, hop, use, loop); work += count; if (work > BOT.slice) { work = 0; yield; } }
     const idx = i => loop ? (i % count + count) % count : Utils.clamp(i, 0, count - 1);
-    for (const hop of [6, 3, 1]) for (let round = 0; round < BOT.relax / hop; round++) for (let i = loop ? 0 : 1; i < (loop ? count : count - 1); i++) {
-      const p = P[i], e = idx(i - hop), f = idx(i + hop), room = Math.max(0, p.w / 2 - BOT.margin) * use;
-      const mx = (X[e] + X[f]) / 2 - X[i], mz = (Z[e] + Z[f]) / 2 - Z[i], rx = -p.tz, rz = p.tx;
-      p.side = Utils.clamp(p.side + (mx * rx + mz * rz) * 0.6, -room, room);
-      X[i] = p.x + rx * p.side; Z[i] = p.z + rz * p.side;
-    }
     for (let i = 0; i < count; i++) {
       const p = idx(i - 2), q = idx(i + 2), ax = X[i] - X[p], az = Z[i] - Z[p], bx = X[q] - X[i], bz = Z[q] - Z[i], la = Math.hypot(ax, az), lb = Math.hypot(bx, bz), lc = Math.hypot(ax + bx, az + bz);
       const w = P[i];
       w.X = X[i]; w.Z = Z[i]; w.curve = la * lb * lc > 1e-6 ? 2 * (az * bx - ax * bz) / (la * lb * lc) : 0;   // + = to the left
     }
     for (let i = 0; i < count; i++) P[i].bend = Math.max(Math.abs(at(i - 1).curve), Math.abs(P[i].curve), Math.abs(at(i + 1).curve));
+    const out = { points: P, count, step, length: L }; (path.lines || (path.lines = new Map())).set((loop ? 'o' : '-') + use.toFixed(3), out); return out;
+  },
+  relax(P, X, Z, hop, use, loop) {
+    const count = P.length;
+    for (let i = loop ? 0 : 1; i < (loop ? count : count - 1); i++) {
+      let e = i - hop, f = i + hop; if (loop) { if (e < 0) e += count; if (e < 0) e = (e % count + count) % count; if (f >= count) f %= count; } else { if (e < 0) e = 0; if (f >= count) f = count - 1; }
+      const p = P[i], room = Math.max(0, p.w / 2 - BOT.margin) * use, mx = (X[e] + X[f]) / 2 - X[i], mz = (Z[e] + Z[f]) / 2 - Z[i], rx = -p.tz, rz = p.tx;
+      p.side = Utils.clamp(p.side + (mx * rx + mz * rz) * 0.6, -room, room);
+      X[i] = p.x + rx * p.side; Z[i] = p.z + rz * p.side;
+    }
+  },
+
+  create(opt) {
+    const path = opt.path, loop = opt.loop !== undefined ? opt.loop : this.loops(path);
+    const style = Object.assign({ brave: 0.5, clean: 0.5, dirty: 0 }, opt.style), rng = Utils.rng((opt.seed || 1) >>> 0);
+    const skill = Utils.clamp(opt.skill === undefined ? 0.5 : opt.skill, 0, 1), mix = k => BOT[k][0] + (BOT[k][1] - BOT[k][0]) * skill;
+    const { points: P, count, step, length: L } = this.line(path, loop, this.use(skill));
     return {
       points: P, count, step, loop, length: L, skill, style, rng, pace: opt.pace || 1,
       corner: mix('corner') + (style.brave - 0.5) * 2 * BOT.brave, brake: mix('brake'), gas: mix('gas'), nitroUse: mix('nitro'),
-      i: -1, s: 0, lap: 0, done: false, off: 0, offWant: 0, limit: 99, lo: -99, hi: 99, still: 0, back: 0, backSteer: 0, lost: 0, far: -1e9, slide: 0, phase: rng() * 6.28, t: 0, nitroOk: true, wasStraight: false, tick: 0,
+      i: -1, s: 0, lap: 0, done: false, off: 0, offWant: 0, limit: 99, lo: -99, hi: 99, still: 0, back: 0, backSteer: 0, lost: 0, far: -1e9, slide: 0, phase: rng() * 6.28, t: 0, sight: 999, nitroOk: true, wasStraight: false, tick: 0, seen: [],
       input: { steer: 0, gas: 0, brake: 0, hand: false, nitro: false, shift: 0, manual: false },
     };
   },
@@ -54,7 +73,7 @@ const Driver = {
     if (d.i < 0) for (let i = 0; i < n; i++) { const q = (P[i].x - car.x) ** 2 + (P[i].z - car.z) ** 2 + (P[i].y - car.y) ** 2 * 4; if (q < dist) { dist = q; best = i; } }
     else for (let k = -6; k <= 14; k++) {
       let i = d.i + k;
-      if (d.loop) i = (i + n) % n; else if (i < 0 || i >= n) continue;
+      if (d.loop) i = ((i % n) + n) % n; else if (i < 0 || i >= n) continue;
       const q = (P[i].x - car.x) ** 2 + (P[i].z - car.z) ** 2;
       if (q < dist) { dist = q; best = i; }
     }
@@ -68,10 +87,10 @@ const Driver = {
   },
 
   input(d, car, env) {
-    const out = d.input, dt = car.simple ? PHYS.dtSimple : PHYS.dt, P = d.points, n = d.count, c = car.stats.c;
+    const out = d.input, dt = d.dt || (car.simple ? PHYS.dtSimple : PHYS.dt), P = d.points, n = d.count, c = car.stats.c;
     d.t += dt; d.tick++; d.lost += dt;
     const here = Driver.locate(d, car), V = Math.sqrt(car.vx * car.vx + car.vz * car.vz);
-    const get = i => P[d.loop ? i % n : i < n ? i : n - 1];
+    const get = i => P[d.loop ? ((i % n) + n) % n : i < 0 ? 0 : i < n ? i : n - 1];
     const sin = Math.sin(car.a), cos = Math.cos(car.a), along = sin * here.tx + cos * here.tz;
     const mine = (car.x - here.x) * -here.tz + (car.z - here.z) * here.tx;       // m to the right of the middle
     out.shift = 0; out.manual = false; out.hand = false; out.nitro = false;
@@ -81,22 +100,23 @@ const Driver = {
     if (d.back > 0) {
       d.back -= dt;
       out.gas = 0; out.brake = 1; out.steer = d.backSteer;
-      if (d.back <= 0 || (along > 0.8 && Math.abs(mine) < here.w * 0.3)) { d.back = 0; d.still = -0.8; }
+      if (d.back <= 0 || (!d.tries && along > 0.8 && Math.abs(mine) < here.w * 0.3)) { d.back = 0; d.still = -0.8; }
       return out;
     }
     d.still = V < BOT.stuck.v || (V < BOT.stuck.push && d.lost > BOT.stuck.after) ? d.still + dt : Math.min(d.still, 0) + (d.still < 0 ? dt : 0);
     if (d.still > BOT.stuck.after) {
-      d.back = BOT.stuck.back; d.still = 0;
+      d.tries = d.stuckAt && Math.hypot(car.x - d.stuckAt.x, car.z - d.stuckAt.z) < BOT.stuck.same ? Math.min(3, d.tries + 1) : 0; d.stuckAt = { x: car.x, z: car.z };
+      d.back = BOT.stuck.back + d.tries * BOT.stuck.more; d.still = 0;
       // backwards the nose swings against the wheel: steer away from the way we want to look
       const toX = get(d.i + 3).x - car.x, toZ = get(d.i + 3).z - car.z, left = toX * cos - toZ * sin;
-      d.backSteer = left > 0 ? 1 : -1;
+      d.backSteer = (left > 0 ? 1 : -1) * [1, 0, -1, 1][d.tries];                   // the same post again: straight back, then the other side
       return out;
     }
 
     // ---- other cars ----
     if (env.others && d.tick % 3 === 0) {
-      const B = BOT.pass, look = B.near + V * B.look;
-      let near = look, who = null, whoSide = 0, whoV = 0, lo = -99, hi = 99;
+      const B = BOT.pass, look = B.near + (V + 16) * B.look;
+      let soon = B.look, near = look, who = null, whoSide = 0, whoV = 0, whoW = 0, lo = -99, hi = 99, m = 0; const seen = d.seen;
       for (let i = 0; i < env.others.length; i++) {
         const o = env.others[i];
         if (o === car) continue;
@@ -109,18 +129,26 @@ const Driver = {
         }
         if (f < -1) continue;
         const q = get(d.i + Math.max(0, Math.round(f / d.step))), side = (o.x - q.x) * -q.tz + (o.z - q.z) * q.tx, ov = o.vx * q.tx + o.vz * q.tz;
-        if (Math.abs(side) > q.w / 2 + 2 || ov > V + 1 || f - car.hl - o.hl > Math.max(3, (V - ov) * 2.6)) continue;
-        if (f < near) { near = f; who = o; whoSide = side; whoV = ov; }
+        if (Math.abs(side) > q.w / 2 + 2 || ov > V + 1) continue;
+        // the first one it would reach, by time: somebody who comes towards it is seen from farther away; a car that lies across the road is as wide as it is long
+        const t = (f - car.hl - o.hl - 3) / Math.max(1, V - ov); if (t >= B.look) continue;
+        const turn = Math.abs(Math.sin(o.a) * q.tx + Math.cos(o.a) * q.tz), w = o.hw * turn + o.hl * Math.sqrt(Math.max(0, 1 - turn * turn));
+        const e = seen[m] || (seen[m] = { o: null, t: 0, side: 0, w: 0 }); m++; e.o = o; e.t = t; e.side = side; e.w = Math.min(o.hl, w);
+        if (t < soon) { soon = t; near = f; who = o; whoSide = side; whoV = ov; whoW = e.w; }
       }
       d.offWant = 0; d.limit = 99; d.lo = lo; d.hi = hi;
       if (who) {
-        const q = get(d.i + Math.round(near / d.step)), gap = car.hw + who.hw + B.gap * (1.5 - d.style.dirty + 0.4 * d.style.clean), edge = q.w / 2 - car.hw - 0.25, line = q.side;
+        const q = get(d.i + Math.round(near / d.step)), gap = car.hw + whoW + B.gap * (1.5 - d.style.dirty + 0.4 * d.style.clean), edge = q.w / 2 - car.hw - 0.25, line = q.side;
         const right = whoSide + gap, left = whoSide - gap, okR = right < edge, okL = left > -edge;
         if (Math.abs(line - whoSide) < gap) {
           let go;
-          if (okR && okL) go = Math.abs(right - mine) < Math.abs(left - mine) ? right : left; else if (okR) go = right; else if (okL) go = left;
+          if (okR && okL) {
+            // the side on which nobody else comes soon; else the nearer one
+            const free = (x) => { let t = B.look; for (let i = 0; i < m; i++) { const e = seen[i]; if (e.o !== who && Math.abs(e.side - x) < car.hw + e.w + B.gap * 0.6 && e.t < t) t = e.t; } return t - Math.abs(x - mine) * B.near2; };
+            go = free(right) > free(left) ? right : left;
+          } else if (okR) go = right; else if (okL) go = left;
           if (go === undefined) d.limit = Math.max(0, whoV) + Math.max(0, near - car.hl - who.hl - 2) * 0.7;      // no room: stay behind
-          else { d.offWant = go - line; if (near < car.hl + who.hl + 4 && Math.abs(mine - whoSide) < gap - 0.5 && V > whoV) d.limit = whoV + 2 + near * 0.3; }
+          else { d.offWant = go - line; const lack = gap - Math.abs(mine - whoSide); if (lack > 0.4 && V > whoV && (near < car.hl + who.hl + 4 || soon < lack / B.rate + B.late)) d.limit = Math.max(0, whoV) + 2 + Math.max(0, near - car.hl - who.hl) * 0.6; }
         }
       }
     }
@@ -140,12 +168,15 @@ const Driver = {
     if (car.drift.on) steer = Utils.clamp(steer - car.slip * 1.6, -1, 1);
     out.steer = steer;
 
+    // ---- in a power cut it sees only as far as its lamps reach: it can stop inside its own light, and bends beyond it come as a surprise ----
+    if (env.dark !== undefined && d.tick % 30 === 1) d.sight = env.dark && City.districtAt(env.city, car.x, car.z) === env.dark ? car.stats.lamps * BOT.sight[0] + BOT.sight[1] * d.skill : 999;
+
     // ---- the speed the road ahead allows ----
     const side = Car.sideGrip(car) * d.corner * d.corner * d.pace * d.pace, stop = c.brake * d.brake * Car.surfaceGrip(c, car.surface, car.wet) * 0.92;
-    const far = V * V / (2 * stop) + 12, m = Math.min(Math.ceil(far / d.step), d.loop ? n - 1 : n - 1 - d.i), wetG = car.wet, near = car.surface;
+    const far = Math.min(d.sight, V * V / (2 * stop) + 12), m = Math.min(Math.ceil(far / d.step), d.loop ? n - 1 : n - 1 - d.i), wetG = car.wet, near = car.surface;
     // the bend it is in counts as well as those ahead: no gas before the way out
     const inBend = Math.max(here.bend, get(d.i + 1).bend);
-    let vNow = Math.min(d.limit, Math.sqrt(side / Math.max(inBend, 1e-4)) + BOT.inBend), straight = 0, open = true, lastName = near, lastG = 1;
+    let vNow = Math.min(d.limit, Math.sqrt(side / Math.max(inBend, 1e-4)) + BOT.inBend, d.sight > 900 ? 99 : Math.sqrt(2 * stop * d.sight)), straight = 0, open = true, lastName = near, lastG = 1;
     for (let j = 1; j <= m; j++) {
       const w = get(d.i + j);
       if (w.surface !== lastName) { lastName = w.surface; lastG = Car.surfaceGrip(c, lastName, wetG) / Math.max(0.2, Car.surfaceGrip(c, near, wetG)); }
@@ -155,6 +186,7 @@ const Driver = {
     for (let j = 1, e = Math.ceil(BOT.nitroRoom / d.step); j <= e && open; j++) { if (get(d.i + j).bend > 0.0045) open = false; else straight += d.step; }
     // off the road or looking away: slowly back
     if (Math.abs(mine) > here.w / 2 + 1.5) vNow = Math.min(vNow, 16);
+    if (d.sight < BOT.nitroRoom) open = false;
     if (along < 0.5) vNow = Math.min(vNow, along < 0 ? 6 : 11);
     const over = V - vNow;
     out.gas = over > 0.4 ? 0 : over > -1.5 ? Utils.clamp(0.25 - over * 0.45, 0, 1) * d.gas : d.gas;

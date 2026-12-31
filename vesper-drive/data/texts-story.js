@@ -328,6 +328,10 @@ const STORY_TEXT = {
     '{district}: no light. If you hear me there, you have batteries or very good ears.': '{district}: света нет. Если вы меня там слышите, у вас батарейки или очень хорошие уши.',
     '{district}: power cut. Say hello out loud, nobody can see you nod.': '{district}: отключение света. Здоровайтесь вслух, кивков никто не видит.',
     '{district}: they are working on it. I know, because I can hear somebody say "try it now".': '{district}: уже чинят. Я знаю, потому что слышу, как кто-то говорит: «Попробуй теперь».',
+    // radio: the warning before a power cut; {district} will be without light
+    'Tonight the light goes out: {district}. If your lamps are weak, today is a good day for the garage.': 'Сегодня ночью погаснет свет: {district}. Если фары слабые, сегодня хороший день для гаража.',
+    '{district}: the power company needs the dark tonight. So do some racers. Charge what you can charge.': '{district}: ночью энергетикам нужна темнота. Некоторым гонщикам тоже. Зарядите всё, что заряжается.',
+    'A note from the power company: {district}, no light from late evening. They say sorry in very small letters.': 'Записка от энергетиков: {district}, с позднего вечера без света. Извинились очень мелкими буквами.',
     // radio: the place of the player on the Board
     'At the foot of the Board there is a new name, from Viggo\'s old garage. Everybody starts somewhere. Often there.': 'Внизу Доски новое имя, из старого гаража Вигго. Все с чего-то начинают. Часто именно оттуда.',
     'Place {place} for the driver from Viggo\'s garage. Somebody asked me for an autograph. Not mine.': 'Место {place} у водителя из гаража Вигго. У меня попросили автограф. Не мой.',
@@ -777,6 +781,10 @@ const STORY_TEXT = {
     '{district}: no light. If you hear me there, you have batteries or very good ears.': '{district}: inget ljus. Om ni hör mig där har ni batterier eller väldigt bra öron.',
     '{district}: power cut. Say hello out loud, nobody can see you nod.': '{district}: strömavbrott. Säg hej högt, ingen ser när du nickar.',
     '{district}: they are working on it. I know, because I can hear somebody say "try it now".': '{district}: de jobbar på det. Jag vet, för jag hör någon säga "prova nu".',
+    // radio: the warning before a power cut; {district} will be without light
+    'Tonight the light goes out: {district}. If your lamps are weak, today is a good day for the garage.': 'I natt slocknar ljuset: {district}. Är era strålkastare svaga är det en bra dag för garaget.',
+    '{district}: the power company needs the dark tonight. So do some racers. Charge what you can charge.': '{district}: elbolaget behöver mörkret i natt. Det gör några förare också. Ladda det som går att ladda.',
+    'A note from the power company: {district}, no light from late evening. They say sorry in very small letters.': 'En lapp från elbolaget: {district}, inget ljus från sen kväll. De ber om ursäkt med mycket små bokstäver.',
     // radio: the place of the player on the Board
     'At the foot of the Board there is a new name, from Viggo\'s old garage. Everybody starts somewhere. Often there.': 'Längst ner på Tavlan finns ett nytt namn, från Viggos gamla garage. Alla börjar någonstans. Ofta där.',
     'Place {place} for the driver from Viggo\'s garage. Somebody asked me for an autograph. Not mine.': 'Plats {place} för föraren från Viggos garage. Någon bad mig om en autograf. Inte min.',

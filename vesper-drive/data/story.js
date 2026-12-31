@@ -669,7 +669,7 @@ const STORY = {
 };
 const STORY_IDS = Object.keys(STORY);
 
-// Dusk FM, the host is Pelle: [when, text]. when: hour [from, to] · weather · tide (true: the Low Road is dry) · dark (a power cut; {district})
+// Dusk FM, the host is Pelle: [when, text]. when: hour [from, to] · weather · tide (true: the Low Road is dry) · dark (a power cut; {district}) · cut (one is planned for this evening; {district})
 // place [from, to] on the Board; {place} · crown · leaders [from, to] beaten · district the player is in · street (named by the player; {street})
 // shown / before = the scene has been seen / has not. The news of the Board (data/career.js, NEWS) come between them.
 const RADIO = [
@@ -727,6 +727,9 @@ const RADIO = [
   [{ dark: true }, '{district}: no light. If you hear me there, you have batteries or very good ears.'],
   [{ dark: true }, '{district}: power cut. Say hello out loud, nobody can see you nod.'],
   [{ dark: true }, '{district}: they are working on it. I know, because I can hear somebody say "try it now".'],
+  [{ cut: true }, 'Tonight the light goes out: {district}. If your lamps are weak, today is a good day for the garage.'],
+  [{ cut: true }, '{district}: the power company needs the dark tonight. So do some racers. Charge what you can charge.'],
+  [{ cut: true }, 'A note from the power company: {district}, no light from late evening. They say sorry in very small letters.'],
   // the place of the player on the Board
   [{ place: [91, 100] }, 'At the foot of the Board there is a new name, from Viggo\'s old garage. Everybody starts somewhere. Often there.'],
   [{ place: [61, 90] }, 'Place {place} for the driver from Viggo\'s garage. Somebody asked me for an autograph. Not mine.'],

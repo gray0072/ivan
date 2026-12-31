@@ -4,8 +4,8 @@
 // cars with drivers, and the rules of its kind. Used by sim/world.js: World.startRace calls Race.create, World.step calls Race.hold
 // (the input before "go") and Race.step 60 times a second. Emits count, go, gate, lap, place, chain, launch, shiftGrade, wrongWay,
 // putBack and raceEnd.
-//   circuit, sprint  the first over the line · drift  points for angle × speed × time · trial  against the clock · drag  manual gears,
-//   a good start and good shifts push · chase  stay near the leader · duel  300 m ahead, or 120 s in front altogether
+//   circuit, sprint  the first over the line · drift  points for angle × speed × time · trial  against the clock · drag  the best of three heats with
+//   manual gears, a good start and good shifts push (state 'heat' between two of them, race.heat) · chase  stay near the leader · duel  300 m ahead, or 120 s in front altogether
 // c.dist: metres driven along the line since its start (negative on the grid of a round); places follow from it.
 
 const Race = {
@@ -20,20 +20,33 @@ const Race = {
   },
   loops(def) { return def.laps > 0; },
   // the way from gate to gate as legs [road, from s, to s]; no road twice, so that every crossing is driven one way only
-  legs(city, def) {
+  legs(city, def) { const w = this.legWork(city, def); let r; do r = w.next(); while (!r.done); return r.value; },
+  *legWork(city, def) {
     const G = def.gates.map((g) => this.node(city, g)), loop = this.loops(def), used = new Set(), legs = [], n = loop ? G.length : G.length - 1;
     const big = (r) => (r.kind === 'motorway' || r.kind === 'ramp') && !def.halo, shut = (r) => big(r) || (r.closed === 'tide' && !def.tide);
     for (let i = 0; i < n; i++) {
       const A = G[i], B = G[(i + 1) % G.length], l = legs[legs.length - 1], last = l ? l[0] : -1;
       if (l && l[2] > 1 && l[2] < city.roads[last].length - 1) used.delete(last);          // the gate lies in the middle of a road: it goes on along it
+      const f = legs[0]; if (loop && i === n - 1 && f && f[1] > 1 && f[1] < city.roads[f[0]].length - 1) used.delete(f[0]);      // the round began in the middle of a road: it ends there too
       let R = City.route(city, A, B, { avoid: (r) => used.has(r.i) || shut(r), strict: true, tide: !!def.tide });
       if (!R.legs || !R.length) R = City.route(city, A, B, { avoid: (r) => r.i === last || shut(r), tide: !!def.tide });
       if (!R.legs || !R.length) throw new Error(`race ${def.id}: no way from gate ${i} to the next`);
       for (const l of R.legs) if (Math.abs(l[2] - l[1]) > 1) { legs.push(l); used.add(l[0]); }
+      yield;
     }
     return legs;
   },
+  // the line of a race of data/races.js is worked out once; a duel brings its own as def.line
+  // a race drawn while the player drives (a call in the street): the line and the driving lines of these skills in slices of one step; then create() is quick
+  *prepare(world, def, skills) {
+    def.line = City.follow(world.city, yield* this.legWork(world.city, def)); yield;
+    for (const k of skills) if (k !== null && k !== undefined) yield* Driver.plan(def.line.pts, false, Driver.use(k));
+  },
   build(city, def) {
+    if (def.line) return def.line; const kept = city.lines || (city.lines = new Map()), key = RACES.includes(def) ? def.id : null;
+    if (key && kept.has(key)) return kept.get(key); const F = this.trace(city, def); if (key) kept.set(key, F); return F;
+  },
+  trace(city, def) {
     let legs = this.legs(city, def), F = City.follow(city, legs);
     if (this.loops(def)) {
       // the line of a round lies on its longest straight
@@ -89,12 +102,16 @@ const Race = {
 
   create(world, def, opt = {}) {
     const city = world.city, level = opt.level || world.difficulty, L = RACE.level[level], F = this.build(city, def), loop = this.loops(def);
-    const race = { def, id: def.id, kind: def.kind, level, state: 'grid', t: 0, wait: RACE.grid, loop, laps: loop ? def.laps : 1, path: F.pts, length: F.length, roads: F.roads, cars: [], result: null, wrong: false, rewinds: L.rewinds, resets: 0, over: 0 };
-    race.line = loop ? 0 : 6 + RACE.first + (def.kind === 'drag' ? 0 : RACE.slot * (RACE.field[def.kind] - 1));      // where the time starts
+    const race = { def, id: def.id, kind: def.kind, level, state: 'grid', t: 0, wait: RACE.grid, loop, laps: loop ? def.laps : 1, path: F.pts, length: F.length, roads: F.roads, cars: [], result: null, wrong: false, rewinds: L.rewinds, resets: 0, over: 0, street: !!def.street /* a duel in the open city: no barriers, nobody is put back */, dark: null, par: null, heat: null };
+    if (def.par) race.par = Career.targets(def, world.player.car.stats.rating, world.save && world.save.career ? world.save : { difficulty: level });      // the marks for this car, as on the race card …
+    if (race.par) race.def = Object.assign({}, def, { par: race.par });                  // … and for everybody who reads race.def.par
+    if (def.kind === 'drag') race.heat = { n: 1, of: RACE.drag.heats, won: 0, lost: 0, times: [] };
+    race.line = loop ? 0 : (def.start || 0) + 6 + RACE.first + (def.kind === 'drag' ? 0 : RACE.slot * (RACE.field[def.kind] - 1));      // where the time starts
     race.goal = def.kind === 'duel' ? 1e9 : loop ? F.length * race.laps : F.length - Math.min(90, F.length * 0.1);     // and where it ends
+    if (def.kind === 'duel') race.far = def.gap || (def.halo ? RACE.duel.halo : RACE.duel.gap);      // m ahead that win it
     const n = Math.max(2, Math.ceil(F.length / RACE.gate)); race.gates = [];
     for (let i = 0; i < n; i++) { const s = loop ? (i + 1) * F.length / n : race.line + (race.goal - race.line) * (i + 1) / n, p = this.at(race, loop && i === n - 1 ? 0 : s); race.gates.push({ s, x: p.x, y: p.y, z: p.z, a: p.a, w: p.w }); }
-    race.barriers = def.kind === 'duel' ? [] : this.barriers(city, race);
+    race.barriers = race.street ? [] : this.barriers(city, race);
     const count = def.count || RACE.field[def.kind], list = (opt.rivals || this.field(world, def, count - 1, level)).slice(0, count - 1);
     // the grid: the strongest rival in front, the player last
     const add = (car, who, slot) => {
@@ -102,8 +119,10 @@ const Race = {
       const dist = race.line - RACE.first - (drag ? 0 : chase ? (who.rival ? -RACE.chase.start : 0) : def.kind === 'duel' ? 0 : slot * RACE.slot), p = this.at(race, dist, side); Car.place(car, p); car.nitro = 1; car.power = 1;
       const c = { car, name: who.name, id: who.id || null, rival: !!who.rival, driver: null, slot, lap: 0, s: 0, i: p.i, dist, best: dist, along: ((dist % F.length) + F.length) % F.length, gate: 0, place: slot + 1, done: false, time: 0, laps: [], score: 0, chain: 0, chainT: 0, mult: 1, hits: 0, hitT: 0, offT: 0, off: 0, missed: false, still: 0, last: dist, lostT: 0, front: 0, gear: 1, rpm: 0, launch: 0, shifts: 0, good: 0, retired: false };
       if (who.rival) {
-        c.skill = who.skill; c.driver = Driver.create({ path: F.pts, loop, skill: who.skill, style: who.style, seed: (world.seed + slot * 77 + Utils.hashText(def.id)) >>> 0 });
-        c.aim = RACE.drag.shift[0] + 0.02 + (Utils.hash(slot, world.seed) - 0.5) * 0.2 * (1 - who.skill); c.start = Utils.hash(slot + 9, world.seed) < 0.25 + who.skill * 0.6 ? (who.skill > 0.6 ? 2 : 1) : 0;
+        c.skill = who.skill; c.driver = Driver.create({ path: F.pts, loop, skill: who.skill, style: who.style, pace: who.pace, seed: (world.seed + slot * 77 + Utils.hashText(def.id)) >>> 0 });
+        c.aim = RACE.drag.shift[0] + 0.02 + (Utils.hash(slot, world.seed) - 0.5) * 0.2 * (1 - who.skill); c.pace = c.driver.pace; c.push = 1;
+        // on a straight Driver.pace does nothing: in a drag race the engine carries the difference
+        if (drag) { c.push = 1 + (c.pace - 1) / CAREER.pacePerPoint * RACE.drag.power; c.pace = c.driver.pace = 1; car.power = c.push; } c.start = this.luckyStart(world, c, 1);
       }
       race.cars.push(c); return c;
     };
@@ -115,17 +134,22 @@ const Race = {
     return race;
   },
 
+  // how well a rival leaves the line of a drag race: 2 perfect, 1 good, 0
+  luckyStart(world, c, heat) { return Utils.hash(c.slot + heat * 9, world.seed) < 0.25 + c.skill * 0.6 ? (Utils.hash(c.slot + heat * 9, world.seed + 1) < c.skill ? 2 : 1) : 0; },
+
   // before "go" the handbrake holds everybody; the gas turns the engine. A drag race has manual gears
   _in: { steer: 0, gas: 0, brake: 0, hand: true, nitro: false, shift: 0, manual: false },
   hold(race, input) {
     const o = this._in, wait = race.state === 'grid' || race.state === 'count';
     o.steer = wait ? 0 : input.steer; o.gas = input.gas; o.brake = wait ? 0 : input.brake; o.hand = wait || !!input.hand; o.nitro = !wait && !!input.nitro; o.shift = input.shift || 0; o.manual = race.kind === 'drag' || !!input.manual;
+    if (race.state === 'heat') { o.gas = 0; o.nitro = false; o.shift = 0; }
     if (race.me.done && race.kind !== 'duel') { o.gas = 0; o.nitro = false; o.hand = false; o.brake = race.me.car.speed > 1 ? 0.6 : 0; }
     return o;
   },
   // the input of a rival
   steer(race, c, env) {
     const car = c.car, wait = race.state === 'grid' || race.state === 'count', o = Driver.input(c.driver, car, env);
+    if (race.kind === 'drag') c.driver.pace = 1;                                         // the engine carries it there (c.push)
     if (wait) { o.steer = 0; o.brake = 0; o.hand = true; o.nitro = false; o.gas = race.kind === 'drag' ? 0.78 : 0.5; c.driver.still = 0; c.driver.back = 0; c.driver.lost = 0; return o; }
     if (race.kind === 'drag' && car.stats.c.n > 1 && !c.done) { o.manual = true; o.shift = car.shiftT <= 0 && car.rpm >= c.aim && car.gear > 0 ? 1 : 0; }
     // over the line of an open road: roll out and stop one behind the other
@@ -178,6 +202,7 @@ const Race = {
       return;
     }
     if (race.state === 'done') return;
+    if (race.state === 'heat') { race.wait -= dt; if (race.wait <= 0) this.heat(race, world); return; }
     race.t += dt; const me = race.me;
     for (const c of race.cars) { if (c.retired) continue; this.track(race, c); this.gates(race, c, world); if (race.kind === 'drag') this.shifts(race, c); this.care(race, c, world, dt); }
     if (race.kind === 'drift') this.drift(race, me, dt);
@@ -191,7 +216,7 @@ const Race = {
     const car = c.car;
     if (car.hitT > c.hitT + 0.05) { c.hits++; if (race.kind === 'drift' && c.chain > 0) this.bank(c, true); } c.hitT = car.hitT;
     if (c.dist > c.best + 1) { c.best = c.dist; c.still = 0; } else c.still += dt;
-    c.offT = c.off > (race.kind === 'duel' && !c.rival ? 1e9 : RACE.off.m) || c.missed ? c.offT + dt : 0;
+    c.offT = c.off > (race.street && !c.rival ? 1e9 : RACE.off.m) || c.missed ? c.offT + dt : 0;
     if (c.rival) {
       if (!c.done && (c.still > RACE.stuck || c.offT > 1.5 || car.sunk || (c.off > 6 && c.still > 2))) this.putBack(race, c, world);
       return;
@@ -249,22 +274,41 @@ const Race = {
       return;
     }
     if (race.kind === 'duel') {
-      const D = RACE.duel, gap = race.gap = me.dist - lead.dist; if (gap > 0) me.front += dt; else lead.front += dt;
-      const win = gap > D.gap || me.front > D.time, lose = -gap > D.gap || lead.front > D.time;
+      const D = RACE.duel, far = race.far, gap = race.gap = me.dist - lead.dist; if (gap > 0) me.front += dt; else lead.front += dt;
+      const free = race.t > D.least, win = (free && gap > far) || me.front > D.time, lose = (free && -gap > far) || lead.front > D.time;
       if (win || lose || race.t > D.end) { me.done = lead.done = true; me.time = lead.time = race.t; return this.close(race, world, win || (!lose && gap > 0)); }
       return;
     }
+    if (race.kind === 'drag') {
+      const D = RACE.drag, H = race.heat, o = race.cars.filter((c) => c !== me), ready = race.cars.filter((c) => c.done).length; if (!ready) return; race.over += dt; if (ready < race.cars.length && race.over < D.wait) return;
+      const won = me.done && o.every((c) => !c.done || c.time > me.time), other = Math.min(...o.map((c) => (c.done ? c.time : 1e9)));
+      H.times.push([me.done ? me.time : null, other < 1e9 ? other : null]); if (won) H.won++; else H.lost++; if (me.done && (!H.best || me.time < H.best)) H.best = me.time;
+      if (H.won >= D.need || H.lost >= D.need || H.n >= H.of) { if (H.best) me.time = H.best; return this.close(race, world, H.won > H.lost); }
+      race.state = 'heat'; race.wait = D.pause; Events.emit('heat', { n: H.n, of: H.of, win: won, won: H.won, lost: H.lost, time: me.done ? me.time : null, rival: other < 1e9 ? other : null }); return;
+    }
     if (me.done) { race.over += dt; return this.close(race, world, null); }
     const ready = race.cars.filter((c) => c.done).length; if (ready >= Math.min(3, race.cars.length - 1) && ready > 0) { race.over += dt; race.left = RACE.after - race.over; if (race.over > RACE.after) { me.retired = true; this.close(race, world, false); } }
+  },
+  // both cars back on the line for the next heat
+  heat(race, world) {
+    race.heat.n++; race.state = 'grid'; race.wait = RACE.grid; race.t = 0; race.over = 0; race.left = undefined; world._backN = 0;
+    for (const c of race.cars) {
+      const p = this.at(race, race.line - RACE.first, (c.slot - (race.cars.length - 1) / 2) * Math.min(4.2, (this.at(race, race.line).w - 2) / race.cars.length)), d = race.line - RACE.first;
+      Car.place(c.car, p); c.car.nitro = 1; c.car.power = c.push || 1; c.car.kick = c.car.kickT = 0;
+      Object.assign(c, { i: p.i, dist: d, best: d, last: d, along: d, gate: 0, done: false, time: 0, offT: 0, off: 0, missed: false, still: 0, gear: 1, rpm: 0, hitT: 0 });
+      if (c.driver) { Object.assign(c.driver, { i: -1, far: -1e9, done: false, lost: 0, still: 0, back: 0, off: 0, pace: c.pace }); c.start = this.luckyStart(world, c, race.heat.n); }
+    }
+    if (world.auto) World.autopilot(world, world.auto.skill, world.auto.opt);
+    this.places(race, true);
   },
   close(race, world, won) {
     // the others are still on the way: their time by the pace they had
     for (const c of race.cars) if (!c.done && !c.retired) { const left = race.goal - c.dist, v = Math.max(8, (c.dist - race.line) / Math.max(5, race.t)); c.time = race.t + left / v; c.guess = true; }
     const me = race.me, list = race.cars.slice().sort((a, b) => a.retired - b.retired || a.time - b.time), def = race.def; let place = list.indexOf(me) + 1, medal = 0;
-    if (race.kind === 'trial') { medal = me.retired ? 0 : (def.par || []).findIndex((t) => me.time <= t) + 1; place = medal || 4; }
-    if (race.kind === 'drift') { medal = (def.par || []).findIndex((t) => me.score >= t) + 1; place = medal || 4; }
+    if (race.kind === 'trial') { medal = me.retired ? 0 : (race.par || []).findIndex((t) => me.time <= t) + 1; place = medal || 4; }
+    if (race.kind === 'drift') { medal = (race.par || []).findIndex((t) => me.score >= t) + 1; place = medal || 4; }
     if (won !== null) place = won ? 1 : race.kind === 'chase' || race.kind === 'duel' ? 2 : list.length;
-    race.result = { id: race.id, kind: race.kind, place, of: race.kind === 'trial' || race.kind === 'drift' ? 4 : list.length, won: place === 1, medal, time: me.time || race.t, best: me.laps.length ? Math.min(...me.laps) : null, score: Math.round(me.score), hits: me.hits, launch: me.launch, good: me.good, shifts: me.shifts, out: me.retired,
+    race.result = { id: race.id, kind: race.kind, place, of: race.kind === 'trial' || race.kind === 'drift' ? 4 : list.length, won: place === 1, medal, time: me.time || race.t, best: me.laps.length ? Math.min(...me.laps) : null, score: Math.round(me.score), hits: me.hits, launch: me.launch, good: me.good, shifts: me.shifts, out: me.retired, dark: !!race.dark, par: race.par, heats: race.heat ? race.heat.times : null,
       cars: list.map((c, i) => ({ id: c.id, name: c.name, car: c.car.build.car, me: c === me, time: c.retired ? null : c.time, guess: !!c.guess, score: Math.round(c.score), place: i + 1 })) };
     race.state = 'done'; for (const c of race.cars) c.car.power = 1;
     Events.emit('raceEnd', { result: race.result });

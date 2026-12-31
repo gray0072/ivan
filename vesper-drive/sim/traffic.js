@@ -4,7 +4,7 @@
 // city: they keep right, follow each other, stop at signals, turn at crossings, brake for the player and use the horn.
 // Used by sim/world.js (Traffic.create, Traffic.step 60 times a second). They are not full cars: on its lane a car is a
 // distance along a road (cheap); only after a knock it slides freely for a while and then finds its lane again.
-//   Traffic.signal(city, node, road, t) → 2 green, 1 amber, 0 red: the renderer shows the same light
+//   Traffic.signal(city, node, road, t) → 2 green, 1 amber, 0 red, −1 out (a power cut): the renderer shows the same light
 // A car: { id, kind, colour, x, y, z, a, pitch, roll, vx, vz, w, speed, mass, hl, hw, h, px, py, pz, pa,
 //          brake, blink −1 left | 0 | 1 right, hazard, state: 'drive' | 'loose' | 'rest', road, dir }
 
@@ -23,6 +23,7 @@ const Traffic = {
       for (const k of n.roads) { const h = this.leaving(city, k, i); if (first === null) first = h; const d = Math.abs(Math.cos(h - first)); n.group[k] = d > 0.7 ? 0 : 1; }
     });
   },
+  // -1: the lights are out in a power cut, everybody goes when the crossing is free
   // the heading of a road where it leaves a node
   leaving(city, road, node) {
     const r = city.roads[road], p = r.pts, start = r.ai === node, a = start ? p[0] : p[p.length - 1], b = start ? p[Math.min(2, p.length - 1)] : p[Math.max(0, p.length - 3)];
@@ -30,6 +31,7 @@ const Traffic = {
   },
   signal(city, node, road, t) {
     const n = city.nodes[node]; if (!n.signal || !n.group) return 2;
+    if (city.dark) { if (n.district === undefined) n.district = City.districtAt(city, n.x, n.z); if (n.district === city.dark) return -1; }
     const S = TRAFFIC.signal, half = S.green + S.amber + S.clear, x = (t + n.phase) % (half * 2) - (n.group[road] ? half : 0);
     return x < 0 || x >= S.green + S.amber ? 0 : x < S.green ? 2 : 1;
   },
@@ -56,9 +58,10 @@ const Traffic = {
 
   // ---------- appearing ----------
   view(world) { return world.view || world.player.car; },
-  inView(world, x, z, dist) {
+  // more: radians beyond the edge of the picture that count too, for a player who turns the next moment
+  inView(world, x, z, dist, more = 0) {
     const v = this.view(world), dx = x - v.x, dz = z - v.z; if (dist < 1) return true;
-    return (dx * Math.sin(v.a) + dz * Math.cos(v.a)) / dist > Math.cos(TRAFFIC.ring.cone);
+    return (dx * Math.sin(v.a) + dz * Math.cos(v.a)) / dist > Math.cos(TRAFFIC.ring.cone + more);
   },
   spawn(T, world) {
     const city = world.city, R = TRAFFIC.ring, me = world.player.car, rnd = T.rng;
@@ -71,7 +74,7 @@ const Traffic = {
     const n = City.nearestRoad(city, x, z, me.y, (r) => this.open(T, city, r.i)); if (n.road < 0 || n.dist > 70) return false;
     const r = city.roads[n.road], dir = r.oneway || rnd() < 0.5 ? 1 : -1, k = Math.floor(rnd() * this.lanesOf(r)), u0 = this.from(r, dir), u1 = this.to(r, dir) - 14; if (u1 - u0 < 6) return false;
     const u = Utils.clamp(dir > 0 ? n.s : r.length - n.s, u0 + 5, u1), side = this.laneSide(city, n.road, dir, k), p = this.spot(city, n.road, dir, u, side), dist = Math.hypot(p.x - me.x, p.z - me.z);
-    if (dist < R.near || dist > R.far + 60 || (dist < R.seen && this.inView(world, p.x, p.z, dist))) return false;
+    if (dist < R.near || dist > R.far + 60 || (dist < R.seen && this.inView(world, p.x, p.z, dist, R.turn))) return false;
     for (const o of T.cars) if (Math.abs(o.x - p.x) < TRAFFIC.gap && Math.abs(o.z - p.z) < TRAFFIC.gap && Math.abs(o.y - p.y) < 4) return false;
     for (const o of world.rivals) if (Math.abs(o.x - p.x) < 60 && Math.abs(o.z - p.z) < 60) return false;
     let pick = rnd(), kind = 'sedan'; for (const id of Object.keys(TRAFFIC.kinds)) { pick -= TRAFFIC.kinds[id].share; if (pick <= 0) { kind = id; break; } }
@@ -82,7 +85,7 @@ const Traffic = {
     c.speed = this.limit(city, c) * 0.9; this.velocity(c);
     T.cars.push(c); return true;
   },
-  remove(T, i) { const c = T.cars[i]; this.release(T, c); T.cars[i] = T.cars[T.cars.length - 1]; T.cars.pop(); if (T.spare.length < 40) T.spare.push(c); },
+  remove(T, i, world) { const c = T.cars[i]; this.release(T, c); T.cars[i] = T.cars[T.cars.length - 1]; T.cars.pop(); if (c.rival) { if (world) Cruise.left(world, c); } else if (T.spare.length < 40) T.spare.push(c); },
   velocity(c) { c.vx = Math.sin(c.a) * c.speed; c.vz = Math.cos(c.a) * c.speed; },
 
   // ---------- the way over a crossing ----------
@@ -258,17 +261,17 @@ const Traffic = {
     if (T.tick % 4) return;
     for (let i = cars.length - 1; i >= 0; i--) {
       const c = cars[i], d = Math.hypot(c.x - me.x, c.z - me.z);
-      if (d > R.lost || (d > R.gone && !this.inView(world, c.x, c.z, d)) || (d > R.near && c.plan && c.plan.none && !this.inView(world, c.x, c.z, d))) this.remove(T, i);
+      if (d > R.lost || (d > R.gone && !this.inView(world, c.x, c.z, d, R.turn)) || (d > R.near && c.plan && c.plan.none && !this.inView(world, c.x, c.z, d, R.turn))) this.remove(T, i, world);
     }
-    T.want = this.wanted(T, world);
+    T.want = this.wanted(T, world); let rivals = 0; for (const c of cars) if (c.rival) rivals++; T.want += rivals;
     for (let i = 0; i < TRAFFIC.tries && cars.length < T.want; i++) this.spawn(T, world);
-    if (cars.length > T.want) for (let i = cars.length - 1; i >= 0; i--) { const c = cars[i], d = Math.hypot(c.x - me.x, c.z - me.z); if (d > R.near && !this.inView(world, c.x, c.z, d)) { this.remove(T, i); break; } }
+    if (cars.length > T.want) for (let i = cars.length - 1; i >= 0; i--) { const c = cars[i], d = Math.hypot(c.x - me.x, c.z - me.z); if (!c.rival && d > R.near && !this.inView(world, c.x, c.z, d, R.turn)) { this.remove(T, i, world); break; } }
   },
   // after Cars.collide: who was pushed hard enough leaves its lane
   knocked(T) {
     for (const c of T.cars) { const dx = c.vx - c.sx, dz = c.vz - c.sz; if (dx * dx + dz * dz > TRAFFIC.loose.from * TRAFFIC.loose.from) { if (c.state !== 'loose') { this.release(T, c); c.state = 'loose'; c.turn = null; c.plan = null; } c.rest = 0; } }
   },
-  clear(T, world, keep) { for (let i = T.cars.length - 1; i >= 0; i--) if (!keep || !keep(T.cars[i])) this.remove(T, i); },
+  clear(T, world, keep) { for (let i = T.cars.length - 1; i >= 0; i--) if (!keep || !keep(T.cars[i])) this.remove(T, i, world); },
 
   // ---------- rewind ----------
   save(T, out) {

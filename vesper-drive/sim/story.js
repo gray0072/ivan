@@ -16,7 +16,7 @@ const Story = {
     const hints = obj(st.hints); st.hints = {};
     for (const id of HINT_IDS) if (hints[id]) st.hints[id] = true;
     const r = obj(st.radio), num = (v) => (Number.isFinite(v) && v >= 0 ? v : 0);
-    st.radio = { n: num(r.n) | 0, at: num(r.at), day: num(r.day) | 0, news: num(r.news) | 0, last: list(r.last).filter((i) => Number.isInteger(i) && RADIO[i]).slice(-STORY_RULES.radioMemory) };
+    st.radio = { n: num(r.n) | 0, at: num(r.at), day: num(r.day) | 0, news: num(r.news) | 0, cut: num(r.cut) | 0, last: list(r.last).filter((i) => Number.isInteger(i) && RADIO[i]).slice(-STORY_RULES.radioMemory) };
     return save;
   },
 
@@ -91,6 +91,9 @@ const Story = {
   // a street that carries the player's name, the newest one
   street(save) { const r = (save.routes || []).filter((x) => x.name && x.wins >= CAREER.route.wins).pop(); return r ? r.name : null; },
 
+  // the power cut of this evening while it is still to come (now.cut, from Career.now)
+  cutSoon(save, now) { const c = now.cut; return !now.dark && !!c && save.hour < c.from && c.from - save.hour <= CAREER.cut.warn; },
+
   // how well a line fits now: 0 = not at all; the closer it is tied to the moment, the more often it is chosen
   radioWeight(save, w, now) {
     const within = (v, [a, b]) => (a <= b ? v >= a && v <= b : v >= a || v <= b), seen = save.story.seen;
@@ -99,6 +102,7 @@ const Story = {
     if (w.weather) { if (now.weather !== w.weather) return 0; k += 2; }
     if (w.tide !== undefined) { if (now.tide !== w.tide) return 0; k += 0.5; }
     if (w.dark) { if (!now.dark) return 0; k += 8; }
+    if (w.cut) { if (!Story.cutSoon(save, now)) return 0; k += 8; }
     if (w.place) { if (save.board.crown || !within(Career.place(save), w.place)) return 0; k += 2; }
     if (w.crown !== undefined) { if (save.board.crown !== w.crown) return 0; k += 1; }
     if (w.leaders && !within(Career.leaders(save), w.leaders)) return 0;
@@ -110,22 +114,25 @@ const Story = {
   },
 
   // the next words of Dusk FM, or null: too soon, or nothing that is not still in everybody's ears.
-  // now = {weather:'clear'|'overcast'|'rain'|'fog', tide: the Low Road is dry, dark: district without light|null, district: where the player is}
+  // now = {weather:'clear'|'overcast'|'rain'|'fog', tide: the Low Road is dry, dark: district without light|null, cut: {district, from}|null, district: where the player is},
+  // which is Career.now(world). The warning of a power cut comes before everything else, once a day
   radio(save, now = {}) {
     const r = save.story.radio, h = save.day * 24 + save.hour, b = save.board;
     if (h >= r.at && h < r.at + STORY_RULES.radioGap) return null;
     const say = (id, key, params) => { r.at = h; r.n++; return { id, who: 'pelle', key, params }; };
     if (r.day !== b.day) { r.day = b.day; r.news = 0; }
-    if (r.n % 2 === 0 && r.news < b.news.length) { const n = b.news[r.news++]; return say('news', n.key, Object.assign({}, n.params)); }
+    const warn = Story.cutSoon(save, now) && r.cut !== save.day;
+    if (!warn && r.n % 2 === 0 && r.news < b.news.length) { const n = b.news[r.news++]; return say('news', n.key, Object.assign({}, n.params)); }
     const all = [];
     let sum = 0;
-    RADIO.forEach(([w], i) => { const k = r.last.includes(i) ? 0 : Story.radioWeight(save, w, now); if (k) { sum += k; all.push([i, k]); } });
+    RADIO.forEach(([w], i) => { const k = warn ? (w.cut && r.last[r.last.length - 1] !== i ? 1 : 0) : w.cut || r.last.includes(i) ? 0 : Story.radioWeight(save, w, now); if (k) { sum += k; all.push([i, k]); } });
     if (!all.length) return null;
     let x = Utils.hash(r.n, b.seed % 1e6) * sum, i = 0;
     while (i < all.length - 1 && (x -= all[i][1]) >= 0) i++;
     const k = all[i][0];
     r.last.push(k); if (r.last.length > STORY_RULES.radioMemory) r.last.shift();
     const params = {};
+    if (warn) { r.cut = save.day; params.district = DISTRICTS[now.cut.district].name; }
     if (RADIO[k][0].dark) params.district = DISTRICTS[now.dark].name;
     if (RADIO[k][0].street) params.street = Story.street(save);
     if (RADIO[k][0].place) params.place = Career.place(save);

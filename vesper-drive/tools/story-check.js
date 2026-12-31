@@ -18,8 +18,8 @@ function bot() {
   if (cut < 0) throw new Error('story-check: career-check.js has changed: no "the career" part');
   src = src.slice(0, cut);
   swap("'data/career.js', ", "'data/career.js', 'data/story.js', 'data/hints.js', 'data/finds.js', 'data/texts-story.js', ");
-  swap("['build', 'board', 'career'].map", "['build', 'board', 'career', 'story'].map");
-  swap('return { CAREER, ', 'return { Story, STORY, STORY_IDS, STORY_RULES, STORY_TITLES, CAST, RADIO, HINTS, HIDES, STORY_TEXT, RIVAL_BY_ID, YOU, CAREER, ');
+  swap("['build', 'board', 'career', 'world', 'cruise'].map", "['build', 'board', 'career', 'world', 'cruise', 'story'].map");
+  swap('return { Cruise, World, WORLD, ', 'return { Cruise, World, WORLD, Story, STORY, STORY_IDS, STORY_RULES, STORY_TITLES, CAST, RADIO, HINTS, HIDES, STORY_TEXT, RIVAL_BY_ID, YOU, ');
   return new Function('require', '__dirname', 'process', src + '\nreturn { G, play, PLAYERS };')(require, __dirname, { argv: [] });
 }
 const { G, play, PLAYERS } = bot(), { Story, STORY, STORY_IDS, STORY_RULES, RADIO, HINTS, HIDES, STORY_TEXT, Career, Board, CAREER } = G;
@@ -118,11 +118,12 @@ if (!airtime) {
     for (let h = (d % 3) / 2; h < 24; h += STORY_RULES.radioGap) {
       s.hour = h; if (rng() < 0.2) weather = ['clear', 'overcast', 'rain', 'fog'][Math.floor(rng() * 4)]; if (rng() < 0.3) district = G.DISTRICT_IDS[Math.floor(rng() * 6)];
       dark = rng() < 0.12 ? G.DISTRICT_IDS[Math.floor(rng() * 6)] : null;
-      const now = { weather, tide: Math.cos(h / 12.4 * 6.283 + d) > 0.5, dark, district }, l = Story.radio(s, now); calls++;
+      const now = { weather, tide: Math.cos(h / 12.4 * 6.283 + d) > 0.5, dark, cut: Career.cut(s, s.day), district }, soon = Story.cutSoon(s, now), first = soon && s.story.radio.cut !== s.day, l = Story.radio(s, now); calls++;
+      if (first && (!l || l.id === 'news' || !RADIO[l.id][0].cut)) wrong.push('no warning of the cut'); if (l && l.id !== 'news' && RADIO[l.id][0].cut && !first) wrong.push('a warning out of time');
       if (Story.radio(s, now)) wrong.push('two at once');
       if (!l) { silent++; continue; }
       n++; if (l.id === 'news') { news++; continue; }
-      if (at[l.id] !== undefined) near = Math.min(near, n - at[l.id]); at[l.id] = n; used[l.id] = (used[l.id] || 0) + 1;
+      if (at[l.id] !== undefined && !RADIO[l.id][0].cut) near = Math.min(near, n - at[l.id]); at[l.id] = n; used[l.id] = (used[l.id] || 0) + 1;
       const w = RADIO[l.id][0], text = l.key.replace(/\{(\w+)\}/g, (m, k) => (l.params[k] === undefined ? m : l.params[k]));
       if (/[{}]/.test(text) || (w.weather && w.weather !== weather) || (w.dark && !dark) || (w.district && w.district !== district) || (w.crown && !s.board.crown) || (w.before && s.story.seen.includes(w.before))) wrong.push(text);
       if (airtime) console.log(`day ${d + 1} ${String(h).padStart(4)}  ${text}`);

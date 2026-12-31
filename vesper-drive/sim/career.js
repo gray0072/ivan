@@ -33,7 +33,7 @@ const Career = {
     st.tapes = TAPES.map(t => t.id).filter(id => st.tapes.includes(id));
     st.finds = FINDS.map(t => t.id).filter(id => st.finds.includes(id));
     const j = obj(save.jobs);
-    save.jobs = { day: j.day | 0, done: Array.isArray(j.done) ? j.done.filter(k => Number.isInteger(k)) : [] };
+    save.jobs = { day: j.day | 0, done: Array.isArray(j.done) ? j.done.filter(k => Number.isInteger(k)) : [], had: Array.isArray(j.had) ? j.had.filter(k => typeof k === 'string').slice(0, 60) : [] };
     if (!save.owned) save.owned = {};
     save.cars.forEach((b, i) => { save.owned[i] = Career.fitted(b, save.owned[i]); });
     Career.sync(save);
@@ -45,7 +45,7 @@ const Career = {
     const b = save.board, days = Utils.clamp((save.day | 0) - b.day, 0, CAREER.days);
     if ((save.day | 0) - b.day > days) b.day = (save.day | 0) - days;
     for (let i = 0; i < days; i++) Board.day(b);
-    if (save.jobs.day !== save.day) save.jobs = { day: save.day, done: [] };
+    if (save.jobs.day !== save.day) save.jobs = { day: save.day, done: [], had: save.jobs.had || [] };
     return { news: b.news, calls: b.calls, days };
   },
 
@@ -71,6 +71,8 @@ const Career = {
   percent(save) { return Math.max(...save.cars.map(b => Build.percent(b))); },
   classOf(rating) { let i = 0; CAREER.classes.forEach((c, k) => { if (rating >= c.from) i = k; }); return i; },
   time(hour) { const h = CAREER.hours; return hour >= h.night || hour < h.dawn ? 'night' : hour < h.day ? 'dawn' : hour < h.dusk ? 'day' : 'dusk'; },
+  // is it the hour for something hidden at `when`? dawn and dusk are longer here than in the sky (CAREER.window)
+  isTime(when, hour) { const w = CAREER.window[when]; return when === 'any' || (w ? hour >= w[0] && hour < w[1] : when === Career.time(hour)); },
   isNight(hour) { return Career.time(hour) === 'night'; },
   no(why, need, have, go, more) { return Object.assign({ ok: false, why, need, have, go: go || null }, more); },
   // the words of a refusal: {key, params}; params that are names of districts, cars or times go through tr() too
@@ -80,8 +82,34 @@ const Career = {
     if (r.district) p.district = DISTRICTS[r.district].name;
     if (r.name) p.name = r.name;
     if (r.why === 'hour') p.when = WHEN_NAMES[r.need];
-    return { key: REFUSALS[r.why] || REFUSALS.unknown, params: p };
+    return { key: (r.need === 1 && REFUSALS[r.why + '1']) || REFUSALS[r.why] || REFUSALS.unknown, params: p };
   },
+  // the conditions of the moment, the one source for all rules, cards and the radio; it also brings save.hour and save.day up to the clock
+  now(world) {
+    const s = world.save, c = world.clock;
+    if (s) { s.hour = c.hour; s.day = c.day; }
+    return { hour: c.hour, day: c.day, night: Career.isNight(c.hour), time: Career.time(c.hour), tide: world.tide.open, tideNext: world.tide.next, dark: world.dark, cut: world.cut || null, weather: world.weather.kind, district: world.district };
+  },
+
+  // ----- power cuts -----
+  // the plan of the night that begins on this day: {district, from, to} in hours (over 24 = after midnight), or null. The same for the same save.
+  // Only open districts; one that hides something which needs the dark has its turn every second time
+  cut(save, day) {
+    const C = CAREER.cut, seed = save.board ? save.board.seed : 1, h = (d, k) => Utils.hash(d, (seed % 1e6) + k);
+    const on = (d) => d > 1 && (h(d, 31) < C.chance || (d > 2 && !on(d - 1)));
+    if (!on(day)) return null;
+    const open = save.story ? Career.open(save) : DISTRICT_IDS;
+    const hide = save.story ? FINDS.concat(TAPES).filter(f => f.when === 'dark' && f.leaders <= Career.leaders(save) && !save.story.finds.includes(f.id) && !save.story.tapes.includes(f.id)) : [];
+    let n = 0; for (let d = 2; d < day; d++) if (on(d)) n++;
+    const pick = hide.length && n % 2 === 0 ? hide.map(f => f.district) : open, from = C.from[0] + h(day, 33) * (C.from[1] - C.from[0]);
+    return { district: pick[Math.floor(h(day, 32) * pick.length)], from, to: from + C.hours[0] + h(day, 34) * (C.hours[1] - C.hours[0]) };
+  },
+  // what is planned for this night: {cut, races: ids that can be driven without light}
+  tonight(save) {
+    const cut = Career.cut(save, Career.time(save.hour) === 'night' && save.hour < 12 ? save.day - 1 : save.day);
+    return { cut, races: cut ? Career.races().filter(r => r.district === cut.district && r.night !== false).map(r => r.id) : [] };
+  },
+
   // where money comes from now
   earn(save) { const r = Career.bestRace(save); return r ? { to: 'race', id: r.id } : { to: 'job' }; },
 
@@ -118,7 +146,7 @@ const Career = {
   },
 
   // who drives against the player in a leader's race: one entry like those of Career.grid
-  leaderDriver(save, id, more = -Math.min(CAREER.leader.most, CAREER.leader.help * (save.career.tries[id] || 0))) {
+  leaderDriver(save, id, more = -Math.min(CAREER.leader.most, Career.help(CAREER.leader, save) * (save.career.tries[id] || 0))) {
     const row = Board.row(save.board, id), H = CAREER.leader, g = CAREER.grid[save.difficulty] || CAREER.grid.medium;
     const move = (H[save.difficulty] || 0) + (id === CHAMPION.id ? H.champion : 0) + more;
     return { id, name: row.name, car: row.car, power: row.power + move, skill: g.skill[1], style: row.style, pace: Career.pace(move) };
@@ -157,12 +185,12 @@ const Career = {
   },
 
   // money and points for a place. race: {id, kind, district, rating?, prize?, rep?}; prize and rep are factors, 1 when missing
-  prize(save, race, place, { night = Career.isNight(save.hour), of = 6, call = false } = {}) {
+  prize(save, race, place, { night = Career.isNight(save.hour), of = 6, call = false, dark = false } = {}) {
     const C = CAREER.classes[Career.classOf(Career.level(save, race))], K = CAREER.kinds[race.kind] || CAREER.kinds.circuit;
     const D = CAREER.difficulty[save.difficulty] || CAREER.difficulty.medium, t = Career.tired(save, race), n = CAREER.placePay.length - 1;
     const at = (list, x) => Utils.curve(list.map((v, i) => [i, v]), x);
     const p = place <= 1 ? 0 : place >= of ? n : Math.min(n, place - 1);      // the last of a small field gets the last one's share
-    const more = (night ? CAREER.night : 1) * (call ? CAREER.call : 1);
+    const more = (night ? CAREER.night : 1) * (call ? CAREER.call : 1) * (dark ? CAREER.cut.pay : 1);
     return {
       credits: Career.round(C.pay * K.pay * CAREER.placePay[p] * D.pay * more * at(CAREER.tired.pay, t) * (race.prize || 1)),
       points: Math.max(1, Math.round(C.points * K.points * CAREER.placePoints[p] * D.points * more * at(CAREER.tired.points, t) * (race.rep || 1))),
@@ -170,24 +198,46 @@ const Career = {
     };
   },
 
-  // all a race card needs
-  raceInfo(save, race) {
+  // the losses in a row make the next race easier: points of build rating
+  help(of, save) { return of.help[save.difficulty] === undefined ? of.help.medium : of.help[save.difficulty]; },
+  easier(save) { return Math.min(CAREER.grid.most, Career.help(CAREER.grid, save) * ((save.career && save.career.streak) || 0)); },
+  // the three marks of a trial (s) or a drift event (points) for a car of this rating: the card and the race use the same
+  targets(race, rating, save) {
+    const T = CAREER.target, level = T[save.difficulty] === undefined ? 'medium' : save.difficulty, [lo, hi] = Career.range(race), streak = (save.career && save.career.streak) || 0;
+    if (race.kind === 'drift') { const k = T.drift[level] * Math.max(T.drift.least, 1 - Career.help(T.drift, save) * streak); return race.par.map(p => Math.round(p * k / 10) * 10); }
+    const mid = (lo + Math.min(hi, 880)) / 2, k = Math.exp(CAREER.timePerPoint * (mid - Utils.clamp(rating, lo, hi) + T[level] + Career.easier(save)));
+    return race.par.map(p => Math.round(p * k * 2) / 2);
+  },
+  // the field of a race with its cars, ready for World.startRace(world, race, {rivals}): as many as its kind has
+  rivals(save, race, seed = 1) {
+    const n = (race.count || RACE.field[race.kind] || 6) - 1;
+    return n > 0 ? Career.grid(save, race, n, seed).map(r => Career.dress(save, r)) : [];
+  },
+  // a rival met in the street: his own car, moved to the player's level like the field of a duel
+  street(save, id) {
+    const G = CAREER.grid[save.difficulty] || CAREER.grid.medium, r = Board.row(save.board, id), mine = Career.rating(Career.car(save)), pace = Career.pace(mine + G.to + CAREER.grid.kind.duel - Career.easier(save) - r.power);
+    return Career.dress(save, { id, name: r.name, car: r.car, power: Math.round(r.power + (pace - 1) / CAREER.pacePerPoint), pace, skill: G.skill[1], style: r.style });
+  },
+  dress(save, r) { return Object.assign(r, { build: Board.build(Board.row(save.board, r.id)) }); },
+
+  // all a race card needs. now: Career.now(world), for the power cut
+  raceInfo(save, race, now) {
+    const dark = !!now && now.dark === race.district && race.night !== false;
     const open = Career.district(save, race.district), [lo, hi] = Career.range(race), mine = Career.rating(Career.car(save));
     return {
       ok: open.ok, refusal: open.ok ? null : open, level: Career.level(save, race), mine, range: [lo, hi],
       cls: CAREER.classes[Career.classOf(Career.level(save, race))].name, hard: mine < lo - 15 ? 'hard' : mine > hi + 15 ? 'easy' : 'even',
-      prizes: [1, 2, 3].map(p => Career.prize(save, race, p)), best: save.done[race.id] || null, wins: (save.career.runs[race.id] || { wins: 0 }).wins,
+      prizes: [1, 2, 3].map(p => Career.prize(save, race, p, { dark })), dark, targets: race.par ? Career.targets(race, mine, save) : null, best: save.done[race.id] || null, wins: (save.career.runs[race.id] || { wins: 0 }).wins,
     };
   },
 
   // the rivals of a race, picked from the Board near the player's build rating: [{id, name, car, power, pace, skill, style}]
   // power is what they drive like: the car's rating moved by pace (Driver.pace) to where the field should be
   grid(save, race, n = 5, seed = 1) {
-    const G = CAREER.grid[save.difficulty] || CAREER.grid.medium, lost = save.career.streak;
-    const level = Career.level(save, race) - Math.min(CAREER.grid.most, CAREER.grid.help * lost), used = {}, out = [];
+    const G = CAREER.grid[save.difficulty] || CAREER.grid.medium, level = Career.level(save, race) - Career.easier(save), used = {}, out = [];
     const rng = Utils.rng((Utils.hashText(String(race.id)) ^ Math.imul(seed | 0, 2654435761)) >>> 0);
     for (let i = 0; i < n; i++) {
-      const target = level + Utils.lerp(G.from, G.to, n > 1 ? i / (n - 1) : 0.7);
+      const target = level + Utils.lerp(G.from, G.to, n > 1 ? i / (n - 1) : 1) + (CAREER.grid.kind[race.kind] || 0);
       let best = null, low = Infinity;
       for (const r of save.board.rows) {
         const luck = rng() * CAREER.grid.luck;
@@ -207,7 +257,7 @@ const Career = {
     const open = Career.district(save, race.district);
     if (!open.ok) return open;
     const place = Math.max(1, result.place | 0), call = result.call && save.board.calls.some(c => c.id === result.call);
-    const p = Career.prize(save, race, place, { of: result.of || 6, call }), was = Career.place(save), won = place === 1;
+    const p = Career.prize(save, race, place, { of: result.of || 6, call, dark: !!result.dark }), was = Career.place(save), won = place === 1;
     save.credits += p.credits;
     const k = save.career.runs[race.id] || (save.career.runs[race.id] = { n: 0, wins: 0, lost: 0, tired: 0, day: save.day }), first = won && !k.wins;
     k.tired = Math.min(CAREER.tired.pay.length - 1, Career.tired(save, race) + (won ? 1 : CAREER.tired.lost)); k.day = save.day; k.n++;
@@ -230,17 +280,24 @@ const Career = {
 
   // races known to the game: data/races.js, when it is there
   races() { return typeof RACES !== 'undefined' ? RACES : []; },
-  // the race that brings most now; district: only there
+  // the race that brings most now among those the car is good enough for (a race made for faster cars counts little); district: only there
   bestRace(save, district) {
     const open = Career.open(save);
+    const mine = Career.rating(Career.car(save));
     let best = null, top = -1;
     for (const r of Career.races()) {
       if (r.leader || (district ? r.district !== district : !open.includes(r.district)) || !open.includes(r.district)) continue;
-      const p = Career.prize(save, r, 1, { night: r.night === undefined || r.night === null ? Career.isNight(save.hour) : r.night });
-      const k = save.career.runs[r.id], v = p.credits * (!k ? CAREER.fresh.run : (k.wins ? 1 : CAREER.fresh.win) * Math.pow(CAREER.fresh.lost, Math.min(3, k.lost)));       // something new first
+      const p = Career.prize(save, r, 1, { night: r.night === undefined || r.night === null ? Career.isNight(save.hour) : r.night, of: RACE.field[r.kind] });
+      const k = save.career.runs[r.id], v = p.credits * (!k ? CAREER.fresh.run : (k.wins ? 1 : CAREER.fresh.win) * Math.pow(CAREER.fresh.lost, Math.min(3, k.lost))) * (Career.range(r)[0] > mine + CAREER.fresh.over ? CAREER.fresh.hard : 1);       // something new first
       if (v > top) { top = v; best = r; }
     }
     return best;
+  },
+
+  // a race by daylight that was never driven and is not made for faster cars; the best paid, or null
+  dayRace(save) {
+    const open = Career.open(save), mine = Career.rating(Career.car(save)) + CAREER.fresh.over, pay = r => Career.prize(save, r, 1, { night: false, of: RACE.field[r.kind] }).credits;
+    return Career.races().filter(r => !r.leader && r.night !== true && open.includes(r.district) && !save.career.runs[r.id] && Career.range(r)[0] <= mine).sort((a, b) => pay(b) - pay(a))[0] || null;
   },
 
   // ----- garage -----
@@ -428,6 +485,13 @@ const Career = {
     }
     return out;
   },
+  // what makes a job a new one: its kind with its load or its car
+  jobKey(job) { return job.kind + ':' + (job.item || job.car); },
+  // the job to take now: one with a load or a car never had before, then the best paid; null when all of today are done
+  jobNext(save) {
+    const had = save.jobs.had || [], old = j => (had.includes(Career.jobKey(j)) ? 1 : 0);
+    return Career.jobs(save).filter(j => !j.done).sort((a, b) => old(a) - old(b) || b.pay - a.pay)[0] || null;
+  },
   // seconds for a delivery along a route of so many metres
   jobTime(job, metres) { return Math.ceil(metres / (job.pace / 3.6)) + 10; },
   // the words of a job: {key, params}; for a test drive params.goal is itself {key, params}
@@ -445,6 +509,8 @@ const Career = {
     if (job.done) return Career.no('done');
     const credits = Career.round(job.pay * (well ? 1 : CAREER.jobs.late)), points = well ? job.points : 0, was = Career.place(save);
     save.jobs.done.push(i);
+    if (!save.jobs.had) save.jobs.had = [];
+    if (!save.jobs.had.includes(Career.jobKey(job))) save.jobs.had.push(Career.jobKey(job));
     save.credits += credits;
     return { ok: true, well: !!well, credits, points, was, place: Board.gain(save.board, points), mark: Career.mark(save) };
   },
@@ -459,7 +525,7 @@ const Career = {
     if (f.when === 'tide') return where.tide ? { ok: true } : Career.no('tide', 'tide', null, { to: 'map' });
     if (f.when === 'dark') return where.dark === f.district ? { ok: true } : Career.no('dark', 'dark', null, { to: 'map' }, { district: f.district });
     const now = Career.time(save.hour);
-    return f.when === 'any' || f.when === now ? { ok: true } : Career.no('hour', f.when, now, { to: 'garage', id: f.when });
+    return Career.isTime(f.when, save.hour) ? { ok: true } : Career.no('hour', f.when, now, { to: 'garage', id: f.when });
   },
   find(save, id, where) {
     const can = Career.canFind(save, id, where);
@@ -478,7 +544,7 @@ const Career = {
   },
   // what is hidden, open and not found: for hints; now: only what the hour allows
   findsOpen(save, now) {
-    return FINDS.concat(TAPES).filter(f => !save.story.finds.includes(f.id) && !save.story.tapes.includes(f.id) && f.leaders <= Career.leaders(save) && (!now || f.when === 'any' || f.when === Career.time(save.hour)));
+    return FINDS.concat(TAPES).filter(f => !save.story.finds.includes(f.id) && !save.story.tapes.includes(f.id) && f.leaders <= Career.leaders(save) && (!now || Career.isTime(f.when, save.hour)));
   },
 
   // ----- the Last Lap -----
@@ -537,16 +603,18 @@ const Career = {
     return shop.filter(x => x.price <= save.credits).sort((a, b) => reach(b.id) - reach(a.id))[0] || shop.sort((a, b) => a.price - b.price)[0] || null;
   },
 
-  // a second car once the first is at 100 %: the cheapest that the money at hand makes clearly faster than it, price and parts together
+  // a second car once the first is at 100 %: the cheapest that the money at hand makes faster than it, price and parts together
+  // (between two levels of parts the rating grows evenly with the money)
   second(save) {
-    const mine = Career.rating(Career.car(save)) + 30, out = [];
+    const mine = Career.rating(Career.car(save)) + CAREER.second, out = [];
     for (const c of CAR_IDS) {
       if (CARS[c].story || save.cars.some(b => b.car === c) || Career.leaders(save) < CAR_SHOP[c]) continue;
-      let sum = CARS[c].price;
-      for (let l = 0; l <= 3 && sum <= save.credits; l++) {
-        if (l) for (const p of PART_IDS) sum += Build.price(p, l, c);
-        if (sum <= save.credits && Career.rating(Build.level(c, l)) >= mine) { out.push({ id: c, price: CARS[c].price, sum }); break; }
+      let sum = CARS[c].price, was = Career.rating(Build.default(c)), need = was >= mine ? sum : 0;
+      for (let l = 1; l <= 3 && !need; l++) {
+        let more = 0; for (const p of PART_IDS) more += Build.price(p, l, c); const r = Career.rating(Build.level(c, l));
+        if (r >= mine) need = sum + more * (mine - was) / (r - was); sum += more; was = r;
       }
+      if (need && need <= save.credits) out.push({ id: c, price: CARS[c].price, sum: need });
     }
     return out.sort((a, b) => a.sum - b.sum)[0] || null;
   },
@@ -558,6 +626,15 @@ const Career = {
     if (save.career.lap === 'won') return goal('free', 'free', {}, race());
     if (g.every(x => x.ok)) return goal('lap', 'lap', {}, { to: 'lap' });
     const L = Career.nearest(save), name = L && RIVAL_BY_ID[L.id].name, where = L && L.district ? DISTRICTS[L.district].name : null;
+    // every part that is sold is fitted and the next car is far: something small for the look, it counts for the 100 % too. Also before another try at a leader
+    const treat = () => {
+      const l = Career.leaders(save) < CAREER.shop[3] && !Career.advice(save) && Career.lookAdvice(save);
+      return l && l.price <= save.credits * CAREER.treat ? goal('look', 'look', { part: LOOK[l.what] ? LOOK[l.what].name : LOOK_WORDS[l.what], price: l.price }, { to: 'garage', id: l.what, what: l.what, value: l.value }) : null;
+    };
+    // lost to this leader and rich enough for a faster car: that first
+    const other = L && L.ok && save.career.tries[L.id] && g[2].ok && Career.second(save);
+    if (other) return goal('car', 'second', { car: CARS[other.id].name, price: other.price }, { to: 'garage', id: 'cars', car: other.id, trade: false });
+    if (L && L.ok && save.career.tries[L.id] && treat()) return treat();
     if (L && L.ok) return L.champion ? goal('leader', 'champion', { name }, { to: 'leader', id: L.id }) : goal('leader', 'leader', { name, district: where }, { to: 'leader', id: L.id });
 
     // the car: when everything sold for it is fitted, or it can never meet the champion, a stronger one; else the best part; at last the look
@@ -571,6 +648,8 @@ const Career = {
       if (l && l.price <= save.credits) return goal('look', 'look', { part: LOOK[l.what] ? LOOK[l.what].name : LOOK_WORDS[l.what], price: l.price }, { to: 'garage', id: l.what, what: l.what, value: l.value });
     }
 
+    if (treat()) return treat();
+
     const more = g[2].ok && Career.second(save);
     if (more) return goal('car', 'second', { car: CARS[more.id].name, price: more.price }, { to: 'garage', id: 'cars', car: more.id, trade: false });
 
@@ -578,7 +657,8 @@ const Career = {
     if (!Career.isNight(save.hour)) {
       const f = Career.findsOpen(save, true)[0];
       if (f) return goal('find', 'find', { hint: f.hint }, { to: 'map', id: f.id, district: f.district });
-      const j = Career.jobs(save).filter(x => !x.done).sort((x, y) => y.pay - x.pay)[0];
+      const j = Career.jobNext(save), day = (!j || (save.jobs.had || []).includes(Career.jobKey(j))) && Career.dayRace(save);      // only jobs known by heart: a new race by daylight
+      if (day) return goal('race', 'dayRace', { name: day.name, district: DISTRICTS[day.district].name }, { to: 'race', id: day.id, district: day.district });
       if (j) return goal('job', 'job', { job: JOB_KINDS[j.kind].name, pay: j.pay }, { to: 'job', id: j.i });
     }
     const call = save.board.calls[0];
@@ -589,5 +669,30 @@ const Career = {
     if (miss && miss.why === 'place') return goal('race', 'place', { have: miss.have, need: miss.need }, race(), miss.have, miss.need);
     if (miss && miss.why === 'build') return goal('race', 'build', { have: miss.have, need: miss.need }, race(), miss.have, miss.need);
     return goal('race', 'percent', { have: g[2].have }, race(), g[2].have, 100);
+  },
+
+  // ----- cheats (Alt + digit, for tests) -----
+  // 1…6 beside the leader of that district, who can be challenged at once · 8 place 2 on the Board · 9 every part and car. Gives the English text of the banner, or null
+  cheat(n, world, save) {
+    const full = b => { for (const p of PART_IDS) b.parts[p] = 3; };
+    if (n >= 1 && n <= DISTRICT_IDS.length) {
+      const id = DISTRICT_IDS[n - 1], L = LEADERS[DISTRICTS[id].leader], p = world.city.places.find(q => q.type === 'race' && City.districtAt(world.city, q.x, q.z) === id);
+      if (!p || world.race) return null;
+      for (const d of DISTRICT_IDS.slice(0, Math.max(0, n - CAREER.open))) if (!save.story.leaders.includes(DISTRICTS[d].leader)) save.story.leaders.push(DISTRICTS[d].leader);
+      save.career.wins[id] = Math.max(L.wins, save.career.wins[id] || 0);
+      for (let i = 0; i < 400 && Career.place(save) > L.place; i++) Board.gain(save.board, 25);
+      if (Career.rating(Career.car(save)) < L.build) { full(Career.car(save)); if (Career.rating(Career.car(save)) < L.build) { const b = Build.level('gt', 3), i = save.cars.findIndex(c => c.car === 'gt'); if (i < 0) Career.addCar(save, b); else { save.cars[i].parts = b.parts; Career.use(save, i); } } }
+      save.owned[save.now] = Career.fitted(Career.car(save), save.owned[save.now]); Career.sync(save);
+      Car.rebuild(world.player.car, Career.car(save)); Car.place(world.player.car, p); world._backN = 0;
+      return 'beside the leader of ' + DISTRICTS[id].name;
+    }
+    if (n === 8) { for (let i = 0; i < 400 && Career.place(save) > CHAMPION.place; i++) Board.gain(save.board, 60); return 'place 2 on the Board'; }
+    if (n === 9) {
+      for (const id of CAR_IDS) if (!save.cars.some(b => b.car === id)) { save.cars.push(Build.default(id)); }
+      save.cars.forEach((b, i) => { full(b); save.owned[i] = Career.fitted(b, save.owned[i]); });
+      Career.sync(save); if (!world.race) Car.rebuild(world.player.car, Career.car(save));
+      return 'all cars and all parts';
+    }
+    return null;
   },
 };

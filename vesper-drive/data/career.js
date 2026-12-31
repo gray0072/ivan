@@ -79,6 +79,7 @@ const WHEN_NAMES = { any: 'any time', dawn: 'at dawn', day: 'by day', dusk: 'at 
 const REFUSALS = {
   money: '{short} credits short: you have {have} of {need}.',
   leaders: 'Opens after {need} district leaders. Beaten so far: {have}.',
+  leaders1: 'Opens after one district leader. Beaten so far: {have}.',        // <why>1: the words when need is 1
   district: '{district} opens when you beat {name}.',
   place: 'Needs place {need} on the Board. You are at {have}.',
   wins: 'Needs {need} wins in {district}. You have {have}.',
@@ -112,6 +113,7 @@ const GOALS = {
   saveTrade: 'Win races to swap your {old} for the {car}: {have} of {need} credits.',
   find: '{hint}',
   job: 'A job for the day: {job}, {pay} credits.',
+  dayRace: 'A new race by daylight: {name}, {district}.',
   call: '{name} wants to race you.',
   wins: 'Win races in {district}: {have} of {need}.',
   place: 'Climb to place {need} on the Board. You are at {have}.',

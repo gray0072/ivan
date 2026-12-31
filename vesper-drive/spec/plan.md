@@ -12,7 +12,7 @@ State: `-` not started, `run`, `done`. The coordinator keeps this table.
 | 2b | **Races and streets**: `sim/world.js`, `traffic.js`, `race.js` (circuit, sprint, drift, then the others), `data/races.js` | bot drives every race; no stuck cars | done |
 | 2e | **Board and career, the rules only**: `sim/board.js`, `sim/career.js`, `data/rivals.js`, `data/career.js`, a bot career | `tools/career-check.js`: length, money, no dead end | done |
 | 2c | **Screens**: race card, result, garage (parts, look, tune, dyno, cars), map, Board, story and hints on the screen | flow check with taps, three languages | done |
-| 2g | **Balance on the real races**: career and story checks green again, chases, duels, drags, rivals on the streets at night, power cuts, cheats | all Node checks | run |
+| 2g | **Balance on the real races**: career and story checks green again, chases, duels, drags, rivals on the streets at night, power cuts, cheats | all Node checks | done |
 | 2h | **The real page**: index.html with the real modules, the 3D garage, loading, icon, manifest, READMEs | boots and plays in Chrome without stubs | run |
 | 2d | **First hour**: story start, hints, race cards, results, jobs, balance of the first two districts | fresh-player review | - |
 | R1 | **Release 1**: icon, manifest, READMEs, gallery card, `sw.js`, push to `main` | run-order, pages open on the site | - |

@@ -112,6 +112,9 @@ const PHYS = {
 // ===== bot drivers =====
 const BOT = {
   step: 6,                // m between the points of the driving line
+  plan: 350,              // m before the end of its way where a bot in the free city plans the next one
+  slice: 12000,           // point moves of the line worked out in one step of the world: well under a millisecond
+  sight: [1, 20],         // in a power cut: share of the reach of its lamps, and m more for skill 1
   relax: 260,             // rounds of smoothing the line
   margin: 1.25,           // m from the middle of the car to the edge of the road
   line: [0.35, 1],        // how much of the best line skill 0 and 1 use
@@ -123,8 +126,10 @@ const BOT = {
   look: 4.5, lookT: 0.42, // m + s, the point it steers to
   nitro: [0.25, 1],       // chance to use a straight for nitro
   nitroRoom: 90,          // m of straight road that make nitro worth it
-  pass: { look: 1.1, near: 9, gap: 0.75, rate: 3.2 },   // s and m ahead, m between the cars, m/s sideways
-  stuck: { v: 1.6, push: 4, after: 1.1, back: 1.5, lost: 9 },   // push: slower than this without progress counts as standing
+  // s and m ahead, m between the cars, m/s sideways; near2: s that a metre to the side is worth in the choice of the side; late: s it needs besides, or it lifts
+  pass: { look: 2, near: 9, gap: 0.75, rate: 4.5, near2: 0.12, late: 0.3 },
+  stuck: { v: 1.6, push: 4, after: 1.1, back: 1.5, more: 0.7, same: 9, lost: 9 },   // more: s longer for each further try within `same` m
+    // push: slower than this without progress counts as standing
   early: 5.5, inBend: 0.6, // m before a bend where its speed is reached; m/s more than planned that are kept inside one
   drift: { bend: 0.014, minV: 8, fast: 1.18, pull: 0.25, hold: 1.1, counter: 0.9 },     // style.drift: 1/m of a bend worth a slide, its slowest speed, × the speed of the bend, s of handbrake
 };
@@ -206,24 +211,39 @@ const CAREER = {
   route: { wins: 3, pay: 0.6 },                        // own routes: wins until the street has a name; share of the pay
   // the field of a race, in points of build rating round the player's own, for five rivals; skill: of the drivers, 0..1
   grid: {
-    easy: { from: -120, to: -50, skill: [0.2, 0.45] },
-    medium: { from: -95, to: -6, skill: [0.4, 0.65] },
-    hard: { from: -82, to: 2, skill: [0.6, 0.85] },
-    help: 26, most: 104,                               // each race lost in a row, any race, makes the next field this much slower
+    easy: { from: -185, to: -102, skill: [0.2, 0.45] },
+    medium: { from: -155, to: -71, skill: [0.4, 0.65] },
+    hard: { from: -140, to: -59, skill: [0.6, 0.85] },
+    // the player starts last and has to pass everybody: worth about 50 points in a circuit (tools/pace.js --field). Kinds with one rival need another field
+    kind: { circuit: 0, sprint: -60, drag: 110, chase: 115, duel: 15 },
+    help: { easy: 40, medium: 26, hard: 26 }, most: 120,  // each race lost in a row, any race, makes the next field this much slower
     away: 25, foe: 30, luck: 40,                       // points a rival of another district is counted worse, one with a grudge better, chance
   },
-  pacePerPoint: 0.0004,                                // Driver.pace against build rating: 100 points are worth 4 % of speed (to be measured by the races)
-  pace: [0.9, 1.06],
-  leader: { easy: -80, medium: -45, hard: -35, help: 22, most: 110, champion: -70 },   // a leader's build rating is moved by this; each lost try takes `help` more
+  // measured by tools/pace.js on eight races, 168 drives, scatter 1.2 %: 100 points of rating take 3.79 % off the time, skill 0 → 1 takes 15.7 % (414 points),
+  // Driver.pace + 1 % takes only 0.37 %, because it works in the bends alone
+  timePerPoint: 0.000379, skillPoints: 414, pacePerPoint: 0.00103,
+  pace: [0.88, 1.08],
+  // the marks of a trial (and of a drift event, in points): gold is what a driver of skill 0.6 makes in the player's own car; points of rating easier or harder by
+  // level; the losses in a row help as in grid.help. drift: × the points asked, help: × for each loss in a row, least
+  target: { easy: 75, medium: 0, hard: -90, drift: { easy: 0.75, medium: 1, hard: 1.2, help: { easy: 0.1, medium: 0.06, hard: 0.06 }, least: 0.7 } },
+  leader: { easy: -80, medium: -45, hard: -35, help: { easy: 36, medium: 22, hard: 22 }, most: 110, champion: -70 },   // a leader's build rating is moved by this; each lost try takes `help` more
   sell: { car: 0.6, part: 0.5 },
   kindPrice: 0.2,                                      // another kind of a level 3 part, share of its price
   shop: [0, 0, 1, 3],                                  // leaders beaten before parts of level 0..3 are sold
   step: 60,                                            // points of build rating a new car must bring to be advised
+  treat: 0.12,                                         // a look part is advised while saving for a car when it costs at most this share of the money
+  second: 15,                                          // points faster a second car must be with the money at hand
   spend: 0.95,                                         // the goal chip advises a part that costs at most this share of the money
   jobs: { perDay: 3, pay: [620, 950, 1400, 1950, 2550, 3100, 3500], points: 6, late: 0.35 },   // pay by leaders beaten; late or scratched: this share
+  // power cuts: one district, at night; chance of a night (after a night with light it always comes), from … hour and how many hours; warned so many hours
+  // before; a race without light pays this much more; hours the garage skips to when such a race is started by day
+  cut: { chance: 0.25, from: [21.5, 22.5], hours: [4.5, 6], warn: 4, pay: 1.25 },
+  // hours in which a thing of dawn or dusk can be found: the slowest car needs 145 s from the garage to the dawn ones, 184 s to the dusk ones (1 h = 60 s)
+  window: { dawn: [4, 9], dusk: [17, 22.5] },
   find: { part: 350, tape: 500 },                      // credits for a found part and a tape
   open: 2,                                             // unbeaten districts open at the same time
-  fresh: { run: 2.5, win: 1.6, lost: 0.8 },            // the goal chip counts a race never driven, or never won, as worth this much more; × lost for each loss in a row
+  fresh: { run: 4, win: 2, lost: 0.8, over: 15, hard: 0.05 },            // the goal chip counts a race never driven, or never won, as worth this much more; × lost for each loss in a row,
+                                                       // × hard when it is made for cars more than `over` points faster
   lap: { pay: 25000, need: 100, move: -70, help: 30, most: 90 },     // need: build % of one own car; move, help, most: as for a leader, for the whole field
   days: 5,                                             // days worked out at most when the clock has jumped
 };
@@ -295,7 +315,7 @@ const TRAFFIC = {
   district: { glass: 1, old: 0.62, harbour: 0.55, iron: 0.6, coast: 0.85, hills: 0.42 },
   halo: 0.85,             // on the motorway, wherever it runs
   // spawning: outside of `near`, beyond `seen` inside the view; taken away behind `gone` out of view and `lost` in it
-  ring: { near: 95, seen: 270, far: 330, gone: 175, lost: 380, cone: 0.95 },   // m, cone: half the angle of the view
+  ring: { near: 95, seen: 270, far: 330, gone: 175, lost: 380, cone: 0.95, turn: 0.35 },   // m, cone: half the angle of the view, turn: so much beyond it counts as seen when a car comes or goes
   tries: 3,               // places tried 15 times a second
   gap: 26,                // m to the next car on the lane when one appears
   speed: { motorway: 26, avenue: 14.5, street: 12, lane: 7.5, ramp: 14 },      // m/s
@@ -321,6 +341,18 @@ const TRAFFIC = {
   colours: 12,            // how many paints the renderer has for them
 };
 
+// rivals who drive in the city at night (sim/cruise.js)
+const CRUISE = {
+  count: [1, 4],          // how many are out in one night
+  luck: 160, foe: 120, home: 200, met: 90,    // points of build rating: chance, a grudge, a home in an open district, each duel already driven with him, when it is chosen who
+  far: 500,               // m from the player where one appears first
+  meet: { within: 900, wait: 35, to: 1000 },   // nobody within … m for … s: one who has not raced yet turns up in the player's district, between far and … m away
+  pace: 1.3,              // against the speed of the traffic
+  call: 45,               // m, the horn is heard as a call
+  answer: 2.5,            // s until the duel begins; the way is worked out meanwhile
+  lost: 160,              // m, too far away: the call is off
+};
+
 const RACE = {
   count: 3,               // s of the count-down after the grid is shown
   grid: 1.2,              // s on the grid before the count starts
@@ -332,8 +364,10 @@ const RACE = {
   stuck: 2.8,             // s without progress until a rival is put back
   back: 11,               // m/s a car has when it is put back
   after: 45,              // s the others have after the player's finish is worked out; and the player after the first three
-  field: { circuit: 6, sprint: 6, drift: 1, drag: 4, trial: 1, chase: 2, duel: 2 },   // cars at the start, the player with them
-  traffic: { sprint: 7, duel: 14 },    // cars on the road during a race; the other kinds have none
+  field: { circuit: 6, sprint: 6, drift: 1, drag: 2, trial: 1, chase: 2, duel: 2 },   // cars at the start, the player with them
+  // cars on the road during a race; the other kinds have none. They are kept in the 390 m ahead of the player, so 3 are one car every 130 m
+  // (measured with six bots: 7 cars gave 21 hard knocks a race and 14 % of time lost, 3 give 9 and 9 %)
+  traffic: { sprint: 3, duel: 4 },
   // the rivals by difficulty: skill of the last and of the first one, rating against the player's car, rewinds of the player
   level: {
     easy: { skill: [0.16, 0.42], rating: 0.92, rewinds: 5, help: 0.9 },
@@ -347,9 +381,13 @@ const RACE = {
     kick: [2.6, 1.3], kickTime: 1.5,    // m/s² for a perfect and a good start, s
     shift: [0.93, 0.995, 0.86], push: [1.8, 0.8], pushTime: 0.45,   // the needle at a change up: perfect from … to, good from
     lost: 0.35,                         // s without push after a start with spinning wheels
+    power: 0.00114,                     // engine for one point of build rating: 100 points are 3.8 % of time, a third of the power's change
+    heats: 3, need: 2,                  // heats at most, and heats won that end it
+    wait: 3, pause: 3.2,                // s the slower car still has; s until both stand on the line again
   },
   chase: { near: 75, wide: 130, lost: 6, start: 26 },   // m that count as close, m that are the limit, s beyond it until it is over, m to the leader at the start
-  duel: { gap: 300, time: 120, end: 300 },              // m ahead, s in front altogether, s until the one in front wins
+  // m ahead that win (on the motorway), but not before `least` s: one knock at the start decides nothing; s in front altogether, s until the one in front wins
+  duel: { gap: 300, halo: 600, least: 60, time: 120, end: 300 },
   barrier: { w: 2.2, h: 1.0, clear: 1.6 },
 };
 
