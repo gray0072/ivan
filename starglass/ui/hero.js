@@ -25,19 +25,14 @@ UI.def('hero', {
     const army = '<section><div class="four">' + Object.keys(HERO_ABILITIES).map((k) => '<div title="' + esc(tr(HERO_ABILITIES[k].text)) + '">' + UiParts.icon(k) + '<b>' + Heroes.stat(h, k) + '</b><small>' + esc(tr(HERO_ABILITIES[k].name)) + '</small></div>').join('') + '</div>' +
       UiTroops.row('hero:' + h.id) + UiTroops.line(c) + '<ul class="skills">' + (HeroText.trait(h) ? '<li class="own">' + UiParts.icon('hint') + '<p>' + esc(HeroText.trait(h)) + '</p></li>' : '') +
       Object.keys(h.skills).map((s) => '<li>' + UiParts.lamps(h.skills[s]) + '<p><b>' + esc(tr(SKILLS[s].name)) + '</b> ' + esc(HeroText.skill(s, h.skills[s])) + '</p></li>').join('') + '</ul></section>';
-    const worn = Object.keys(GEAR_SLOTS).filter((s) => h.gear[s]), empty = Object.keys(GEAR_SLOTS).filter((s) => !h.gear[s]);
-    const piece = (id, what, data, label) => '<li><p><b>' + esc(tr(ARTIFACTS[id].name)) + '</b> <small>' + esc(tr(RANKS[ARTIFACTS[id].rank].name)) + '</small>' + esc(HeroText.bonus(id)) + '</p>' + UiParts.btn(esc(tr(label)), what, { data }) + '</li>';
-    const gear = '<section>' + (h.bag.length ? '<h3>' + esc(tr('In the bag')) + '</h3><ul class="list">' + h.bag.map((id) => piece(id, 'wear', { id }, 'Put on')).join('') + '</ul>' : '') + (worn.length ? '<h3>' + esc(tr('Worn')) + '</h3><ul class="list">' + worn.map((s) => piece(h.gear[s], 'off', { slot: s }, 'Take off')).join('') + '</ul>' : '<p>' + esc(tr('No gear yet. Look for it on the map: guarded pieces are the best.')) + '</p>') +
-      '<p class="muted">' + esc(tr('Free places: {list}', { list: empty.map((s) => tr(HeroText.SLOT[s])).join(', ') })) + '</p></section>';
+    if (tab === 'gear') { const g = UiGear.tab(h, a); return '<div class="cols gearing">' + g.doll + '<div class="scroll" data-scroll="gear">' + level + g.side + '</div></div>'; }      // ui/gear.js
     const spells = '<section>' + (h.spells.length ? '<ul class="list">' + h.spells.map((s) => '<li><p><b>' + esc(tr(SPELLS[s].name)) + '</b> <small>' + esc(tr('{n} glow', { n: SPELLS[s].map ? MapSpells.cost(h, s) : SPELLS[s].glow })) + '</small>' + esc(HeroText.spell(s, h)) + '</p>' + (SPELLS[s].map ? HeroText.mapSpell(s, h) : '') + '</li>').join('') + '</ul>' : '<p>' + esc(tr('No spells yet. A shrine on the map or a Reading Room in the castle teaches them.')) + '</p>') + '</section>';
-    return '<div class="cols">' + side + '<div class="scroll" data-scroll="' + tab + '">' + level + { army, gear, spells }[tab] + '</div></div>';
+    return '<div class="cols">' + side + '<div class="scroll" data-scroll="' + tab + '">' + level + { army, spells }[tab] + '</div></div>';
   },
-  on: { ...UiTroops.on,
+  on: { ...UiTroops.on, ...UiGear.on,
     tab(d, a) { a.tab = d.id; },
     level(d, a) { UI.open('level', { hero: a.hero }); return false; },
-    cast(d, a) { UI.close(); setTimeout(() => Play.cast(a.hero, d.id), 0); return false; },
-    wear(d, a) { const r = Heroes.wear(World.hero(a.hero), d.id); if (!r.ok) UI.toast(UiParts.say(r), 'no'); },
-    off(d, a) { const r = Heroes.takeOff(World.hero(a.hero), d.slot); if (!r.ok) UI.toast(UiParts.say(r), 'no'); }
+    cast(d, a) { UI.close(); setTimeout(() => Play.cast(a.hero, d.id), 0); return false; }
   },
   closed() { UiTroops.pick = null; }
 });
@@ -48,7 +43,7 @@ UI.def('meet', {
     const one = (id, to) => {
       const h = World.hero(id), all = [...Object.keys(h.gear).map((s) => ({ id: h.gear[s], slot: s })), ...h.bag.map((k) => ({ id: k }))];
       return '<section class="meeting"><div class="who">' + UiParts.hero(h.who, 52, 52) + '<b>' + esc(UiParts.name(h)) + '</b></div>' + UiTroops.row('hero:' + id) +
-        (all.length ? '<ul class="gearline">' + all.map((g) => '<li>' + UiParts.btn(esc(tr(ARTIFACTS[g.id].name)) + UiParts.icon('go'), 'give', { id: g.id, data: { from: id, to, slot: g.slot }, title: HeroText.bonus(g.id) }) + '</li>').join('') + '</ul>' : '') + '</section>';
+        (all.length ? '<ul class="gearline">' + all.map((g) => '<li>' + UiParts.btn(UiGear.pic(g.id, 30) + esc(tr(ARTIFACTS[g.id].name)) + UiParts.icon('go'), 'give', { id: g.id, data: { from: id, to, slot: g.slot }, title: HeroText.bonus(g.id) }) + '</li>').join('') + '</ul>' : '') + '</section>';
     };
     return '<div class="scroll" data-scroll="meet"><div class="two">' + one(a.a, a.b) + one(a.b, a.a) + '</div>' + UiTroops.line(null) + '</div><div class="foot">' + UiParts.btn(esc(tr('Part')), 'close', { safe: true, cls: 'main' }) + '</div>';
   },

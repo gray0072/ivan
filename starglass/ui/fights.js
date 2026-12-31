@@ -42,9 +42,10 @@ const FightFlow = (() => {
         return;
       }
       if (a !== 'quick' && a !== 'hand') return;
-      const done = Fights.finish(F, await play(F, a));
+      const had = UiGear.all(h), done = Fights.finish(F, await play(F, a));
       Play.sync();
       if (done.won) {
+        { const list = UiGear.all(h).filter((id) => !had.includes(id) && !(done.visit && done.visit.got && done.visit.got.artifact === id)); if (list.length) await UI.open('spoils', { list, hero: h.id }); }      // his gear is the winner's now
         if (!F.told) UI.toast(tr('+{n} experience', { n: fmtNum(done.xp) }), 'good');
         if (done.captured) UI.toast(tr('{name} is yours. Its windows light up.', { name: tr(World.castle(done.captured).name) }), 'good');
         if (done.visit && World.hero(h.id)) await Play.visited(h, F.target, done.visit, guard && guard.t);

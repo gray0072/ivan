@@ -24,7 +24,7 @@ Read at a glance: who stands where, how many, what my blow would do.
 6. Creatures: soft thin lines, brush marks and one light like the map, idle movement, a strike, a hit, a fall. On stones, trunks and walls lies what lies on the ground there: snow, moss, rime or nothing.
 
 ## Drawing
-All art is code (Canvas 2D, SVG): `art/`. Creatures are built from parts with a pose (`art/units/*.js`), drawn to a cache per zoom.
+All art is code (Canvas 2D, SVG): `art/`. Creatures are built from parts with a pose (`art/units/*.js`), drawn to a cache per zoom. Found things: `art/artifacts.js`, each told by its name and its one line, readable at 40 px; the rank is the light behind it (a grey breath, a warm lamp, cold stars, a sky that turns), never a frame, and no light may reach the edge of its box.
 
 ## Screens
 Phone landscape first. Map: resources on top (one line), the sky strip, mini-map, hero and castle buttons, End day. The castle is a picture of the plateau where buildings appear; the best next act is on top. `docs/game-ui.md` of the repo is binding.

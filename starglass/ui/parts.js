@@ -115,6 +115,7 @@ const UiParts = (() => {
     root.querySelectorAll('canvas[data-hero]').forEach(drawHero);
     root.querySelectorAll('canvas[data-thing], canvas[data-kind]').forEach(drawThing);
     root.querySelectorAll('canvas[data-ship]').forEach(drawShip);
+    root.querySelectorAll('canvas[data-gear]').forEach(UiGear.paint);      // artifacts and what stands on the shelf (ui/gear.js)
   }
 
   return { name, many, icon, res, cost, btn, say, news, trParams, refusal, lamps, unit, hero, thing, kind, gain, ship, paint, canvas };

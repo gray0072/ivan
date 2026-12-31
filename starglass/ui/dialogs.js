@@ -125,13 +125,15 @@ UI.def('found', {
   html(a) {
     if (a.kind === 'page' || a.kind === 'link') return UiLinks.told(a);
     if (UiSea.tells(a)) return UiSea.told(a);
+    if (a.visit.got && a.visit.got.artifact) return UiGear.found(a);
     const g = a.visit.got || {}, unit = Object.keys(g).find((k) => UNITS[k]), spell = g.spell && SPELLS[g.spell];
     // whatever is found is seen: the place that gave it, or, when it is gone from the map, its kind
     const face = !unit && (G.objects[a.thing] ? UiParts.thing(a.thing, 124, 130) : OBJECTS[a.kind] ? UiParts.kind(a.kind, 124, 130) : '');
     return (face ? '<div class="unitcard speak">' + face + '<div><p class="tale">' + esc(UiParts.say(a.visit)) + '</p></div></div>' : '') + (unit ? '<div class="faces"><span>' + UiParts.unit(unit, 96, 96) + '<small>' + esc(tr(UNITS[unit].name)) + ' ×' + g[unit] + '</small></span></div>' : '') + (face ? '' : '<p class="tale">' + esc(UiParts.say(a.visit)) + '</p>') + (g.gold && a.kind === 'person' ? '<p>' + UiParts.cost(Object.fromEntries(RESOURCES.filter((r) => g[r]).map((r) => [r, g[r]]))) + '</p>' : '') +
-      (g.artifact ? '<p>' + esc(HeroText.bonus(g.artifact)) + '</p><p class="muted">' + esc(tr(ARTIFACTS[g.artifact].text)) + '</p>' : '') + (spell ? '<p>' + esc(HeroText.spell(g.spell, Play.hero())) + '</p>' : '') +
+      (spell ? '<p>' + esc(HeroText.spell(g.spell, Play.hero())) + '</p>' : '') +
       '<div class="foot">' + UiParts.btn(esc(tr('Continue')), 'close', { safe: true, cls: 'main' }) + '</div>';
-  }
+  },
+  drawn: (win) => UiGear.shine(win), on: UiGear.foundOn
 });
 
 // ---- where the income comes from ----

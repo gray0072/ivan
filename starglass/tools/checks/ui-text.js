@@ -91,7 +91,18 @@ const CODE = `(() => {
     if (!h) return;
     const was = G.mission, spells = h.spells, bag = h.bag; h.spells = Object.keys(SPELLS).slice(0, 9); h.bag = Object.keys(ARTIFACTS).slice(0, 5);
     for (const id of RELEASED) { G.mission = id; Campaign.record({ over: 'won', day: 30, lamps: 2 }); for (const m of RELEASED) win('campaign', { pick: m }); const n = Campaign.next(id); if (n && Campaign.kept(n)) win('pack', { mission: n, take: Campaign.take(n) }); win('title'); }
-    G.mission = was; h.spells = spells; h.bag = bag;
+    G.mission = was; h.spells = spells; h.bag = bag; shelf(h);
+  }
+  // the gear of a hero with every place full, empty and picked, a find worn and in the bag, the shelf with everything dark and everything lit
+  const shelves = new Set();      // once a mission: these windows hang on the mission, not on the day
+  function shelf(h) {
+    if (shelves.has(G.mission)) return; shelves.add(G.mission);
+    const gear = h.gear, bag = h.bag, rec = Store.getJSON(STORE_KEYS.campaign, null), ids = Object.keys(ARTIFACTS), at = () => { for (const slot in GEAR_SLOTS) win('hero', { hero: h.id, tab: 'gear', piece: { slot } }); };
+    h.gear = {}; h.bag = []; at(); for (const id of ids) Heroes.takeArtifact(h, id); at(); for (const id of h.bag) win('hero', { hero: h.id, tab: 'gear', piece: { id } });
+    for (const id of ids) win('found', { visit: { ok: true, say: 'Found: {name}.', params: { name: ARTIFACTS[id].name }, got: { artifact: id, antlerRunner: 4 } }, kind: 'artifact' }); win('spoils', { list: ids.slice(0, 3), hero: h.id });
+    const whole = { things: Object.fromEntries(ids.map((id) => [id, 1])), people: Object.fromEntries(SHELF_PEOPLE.map((p) => [p.id, 1])) }, ilva = null;
+    for (const s of [undefined, whole]) for (const won of [false, true]) { Store.setJSON(STORE_KEYS.campaign, { missions: Object.fromEntries((won ? CAMPAIGN : []).map((m) => [m, { lamps: 1, day: 9, ilva }])), shelf: s }); win('shelf', { now: G.mission }); for (const m of Shelf.boards()) for (const key of ['l:' + m, ...Shelf.finds(m).map((id) => 'a:' + id), ...Shelf.people(m).map((p) => 'p:' + p.id)]) win('shelf', { now: m, land: m, pick: key }); }
+    Store.setJSON(STORE_KEYS.campaign, rec); h.gear = gear; h.bag = bag;
   }
   // the visits that ask, on a copy of the game: every answer, and what is asked after it
   function visits() {
@@ -112,7 +123,7 @@ const CODE = `(() => {
 function load(before) {
   const ctx = world(), root = path.resolve(__dirname, '../..');
   ctx.run('var window = { devicePixelRatio: 1, innerWidth: 1280, innerHeight: 720 }, document = { getElementById: () => null, addEventListener() {} }, matchMedia = () => ({ matches: false }), performance = { now: () => 0 }, setTimeout = () => 0, clearTimeout = () => 0, addEventListener = () => {};');
-  for (const f of ['core/settings.js', 'ui/ui.js', 'ui/parts.js', 'ui/hud.js', 'ui/start.js', 'ui/campaign.js', 'ui/treaty.js', 'ui/castlescene.js', 'ui/castle.js', 'ui/hero.js', 'ui/links.js', 'ui/siege.js', 'ui/dialogs.js', 'ui/sea.js', 'ui/fights.js', 'ui/guide.js', 'ui/play.js']) ctx.run(fs.readFileSync(path.join(root, f), 'utf8'));
+  for (const f of ['core/settings.js', 'ui/ui.js', 'ui/parts.js', 'ui/hud.js', 'ui/start.js', 'ui/campaign.js', 'ui/gear.js', 'ui/shelf.js', 'ui/treaty.js', 'ui/castlescene.js', 'ui/castle.js', 'ui/hero.js', 'ui/links.js', 'ui/siege.js', 'ui/dialogs.js', 'ui/sea.js', 'ui/fights.js', 'ui/guide.js', 'ui/play.js']) ctx.run(fs.readFileSync(path.join(root, f), 'utf8'));
   ctx.run('Play.hero = () => Play.mine()[0] || null;');
   ctx.run(before);
   ctx.run('var UiProbe = ' + CODE + ';');

@@ -138,7 +138,9 @@ const ObjectArt = (() => {
       shadow(c, 0, 0, 20, 6.4, 0.45); glow(c, 0, -13, 26, 0.5); poly(c, [[-15, 0], [-15, -12], [14, -13], [15, 0]], [142, 88, 76], { dir: 0, marks: 20 }); c.beginPath(); c.moveTo(-16, -12); c.bezierCurveTo(-15, -25, 14, -26, 15.6, -13); c.closePath(); body(c, [160, 100, 80], [-16, -24, 16, -12], { round: true, dir: 0 });
       c.fillStyle = '#ffdc8e'; c.fillRect(-14, -13.6, 28, 2); for (const x of [-10, 9]) { line(c, [[x, 0], [x, -20]], BRASS, 2.2); } poly(c, [[-3, -6], [-3, -14], [3, -14], [3, -6]], BRASS, { marks: 1, wob: 0.2 }); snow(c, [[-12, -20], [0, -23.4]], 2);
     },
-    artifact(c) { shadow(c, 0, 0, 16, 5, 0.4); oval(c, 0, -3, 13, 5, STONE, { marks: 10 }); poly(c, [[-8, -4], [-6, -13], [6, -13], [8, -4]], STONE, { marks: 10 }); glow(c, 0, -23, 28, 0.7, [255, 214, 150]); shard(c, 0, -13, 6, 21, [206, 190, 250]); star(c, 5, -31, 4); },
+    // the thing itself on a bank of snow, with the light of its rank (art/artifacts.js); without a name a splinter on a stone
+    artifact(c, o) { if (o && o.artifact && Art.artifact) { shadow(c, 0, 0, 18, 6, 0.45); snow(c, [[-17, 1], [-8, -2], [8, -2], [17, 1]], 3.4); c.save(); c.translate(0, -19); Art.artifact(c, o.artifact, { size: 44 }); c.restore(); return; }
+      shadow(c, 0, 0, 16, 5, 0.4); oval(c, 0, -3, 13, 5, STONE, { marks: 10 }); poly(c, [[-8, -4], [-6, -13], [6, -13], [8, -4]], STONE, { marks: 10 }); glow(c, 0, -23, 28, 0.7, [255, 214, 150]); shard(c, 0, -13, 6, 21, [206, 190, 250]); star(c, 5, -31, 4); },
     pile(c, o) {
       const col = RES[o.res] || RES.gold; shadow(c, 0, 0, 21, 6.6, 0.42);
       if (o.res === 'timber') { for (const [x, y] of [[-11, -5], [0, -5], [11, -5], [-5.6, -13], [5.6, -13], [0, -21]]) log(c, x, y, 5.6); snow(c, [[-8, -18], [0, -26.6], [6, -20]], 2); }

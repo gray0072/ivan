@@ -72,7 +72,7 @@ UI.def('campaign', {
     // a lamp of the dial is a button; the picture lies under them
     const lamps = RELEASED.filter((m) => Campaign.open(m)).map((m) => { const [x, y] = SkyDial.place(CAMPAIGN.indexOf(m), 100); return '<button type="button" class="star" data-do="pick" data-id="' + m + '" data-x="' + x.toFixed(2) + '" data-y="' + y.toFixed(2) + '" aria-pressed="' + (m === id) + '" aria-label="' + esc(tr(MISSIONS[m].name)) + '"></button>'; }).join('');
     return '<div class="dial"><canvas></canvas>' + lamps + '</div><div class="scroll" data-scroll="campaign"><small>' + esc(tr('Mission {n} of {all}', { n: i + 1, all: CAMPAIGN.length })) + '</small><h3 class="big">' + esc(tr(M.name)) + '</h3>' +
-      '<div class="go">' + UiParts.btn(esc(tr(best ? 'Play again' : 'To the mission')), 'play', { cls: 'main', safe: true }) + '</div>' +
+      '<div class="go">' + UiParts.btn(esc(tr(best ? 'Play again' : 'To the mission')), 'play', { cls: 'main', safe: true }) + (Campaign.started() ? Shelf.button(null) : '') + '</div>' +
       (best ? '<p>' + UiParts.lamps(best.lamps) + ' ' + esc(tr('Best: day {n}', { n: best.day })) + '</p>' : '') + this.pack(id) +
       '<ul class="later">' + (shut ? '<li>' + esc(tr('{name}: after {need}', { name: tr(MISSIONS[shut].name), need: tr(MISSIONS[Campaign.before(shut)].name) })) + '</li>' : '') + (left ? '<li>' + esc(tr('{n} more mission is being built.|{n} more missions are being built.', { n: left })) + '</li>' : '') + '</ul></div>';
   },
@@ -82,7 +82,7 @@ UI.def('campaign', {
     if (!k) return '';
     const c = Campaign.carry(id), cap = Carry.cap(id);
     return '<div class="along">' + UiParts.hero('ilva', 56, 56) + '<div><p><b>' + esc(tr('Ilva takes along')) + '</b></p><p>' + esc(tr('level {n}', { n: c.level })) + (k.level > cap ? ' <small>' + esc(tr('she had {n}, this mission begins with {cap} at most', { n: k.level, cap })) + '</small>' : '') + '</p>' +
-      (c.spells.length || c.piece ? '<p>' + c.spells.map((s) => '<span class="tag">' + esc(tr(SPELLS[s].name)) + '</span>').join('') + (c.piece ? '<span class="tag gear">' + esc(tr(ARTIFACTS[c.piece].name)) + '</span>' : '') + '</p>' : '') + '</div>' +
+      (c.spells.length || c.piece ? '<p>' + c.spells.map((s) => '<span class="tag">' + esc(tr(SPELLS[s].name)) + '</span>').join('') + (c.piece ? '<span class="tag gear">' + UiGear.pic(c.piece, 34) + esc(tr(ARTIFACTS[c.piece].name)) + '</span>' : '') + '</p>' : '') + '</div>' +
       (k.spells.length > CARRY.spells || k.gear.length > 1 ? UiParts.btn(esc(tr('Choose')), 'pack') : '') + '</div>';
   },
   drawn(win, a) {
@@ -94,7 +94,7 @@ UI.def('campaign', {
     SkyDial.draw(g, s, CAMPAIGN.map((m) => (Campaign.won(m) ? 'lit' : Campaign.open(m) ? 'open' : RELEASED.includes(m) ? 'shut' : 'dark')), CAMPAIGN.indexOf(a.pick), CAMPAIGN.indexOf(Campaign.current()));
   },
   on: {
-    pick(d, a) { a.pick = d.id; },
+    pick(d, a) { a.pick = d.id; }, shelf(d, a) { UI.open('shelf', { now: a.pick }); return false; },
     pack(d, a) { UI.open('pack', { mission: a.pick, take: deepCopy(Campaign.take(a.pick)) }); return false; },
     play(d, a) { StartScreen.fullscreen(); UI.open('briefing', { mission: a.pick }); return false; }
   }
@@ -105,7 +105,7 @@ UI.def('pack', {
   title: () => tr('What goes into the satchel?'), cls: 'wide',
   html(a) {
     const k = Campaign.kept(a.mission), n = a.take.spells.length;
-    const card = (what, id, on, name, text) => '<button type="button" class="pick" data-do="' + what + '" data-id="' + id + '" aria-pressed="' + on + '"><b>' + esc(name) + '</b><small>' + esc(text) + '</small></button>';
+    const card = (what, id, on, name, text) => '<button type="button" class="pick' + (what === 'piece' ? ' with' : '') + '" data-do="' + what + '" data-id="' + id + '" aria-pressed="' + on + '">' + (what === 'piece' ? UiGear.pic(id, 56) : '') + '<b>' + esc(name) + '</b><small>' + esc(text) + '</small></button>';
     return '<div class="scroll" data-scroll="pack">' + (k.spells.length ? '<h3>' + esc(tr('Spells: {n} of {all}', { n, all: Math.min(CARRY.spells, k.spells.length) })) + '</h3><div class="picks three">' + k.spells.map((s) => card('spell', s, a.take.spells.includes(s), tr(SPELLS[s].name), HeroText.spell(s, null))).join('') + '</div>' : '') +
       (k.gear.length ? '<h3>' + esc(tr('One piece of gear')) + '</h3><div class="picks three">' + k.gear.map((g) => card('piece', g, a.take.piece === g, tr(ARTIFACTS[g].name), HeroText.bonus(g))).join('') + '</div>' : '') + '</div>' +
       '<div class="foot">' + UiParts.btn(esc(tr('Close')), 'close', { safe: true, cls: 'main' }) + '</div>';

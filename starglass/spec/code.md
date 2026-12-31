@@ -194,6 +194,12 @@ Rendering: `MapView` (camera, input to tiles, draw), `Ground` (chunks), `Things`
 - `World.lets` lets the Regent's captains past his own guards on maps with a sea **and with forges**. `Forges.start` and `Forges.morning` are called by `Turn`.
 
 
+### Found things are seen (session J1)
+- **Drawings:** `Art.artifact(c, id, { size, t, bare })` (`art/artifacts.js`) paints round (0, 0) in a box of `size` px (made in a box of 64); one function a piece in `ArtifactArt`, no two alike. The rank is told by the light behind it (`Art.artifactLight`): plain a grey breath, fine a warm lamp, rare rays, relic a slow turning sky; `t` moves it, `bare` leaves it out. `art/shelf.js`: `Art.greatLamp(c, i, { size, lit })` (ten lamps, i = 1…10) and the drawings of the shelf only (`Art.freed`). On the map `ObjectArt` shows the thing itself on a small snow bank (`o.artifact`); the old stone is the fallback.
+- **`ui/gear.js`, `UiGear`:** `pic(key, size)` / `canvas(key, …)` → a `<canvas data-gear>` that `UiParts.paint` fills; keys `a:<artifact>`, `l:<mission>` (its great lamp), `p:<person>`, `d:<place>` (an empty place). The tab "Gear" of the hero (twelve places round the figure, one card with Put on, Take off and what changes against the piece worn), the window `found` of a piece (one passing of light of 1.9 s, then still; none with less motion), the window `spoils` (what a beaten captain wore, opened by `FightFlow.attack`).
+- **`ui/shelf.js`, `Shelf`:** the window `shelf` (opened from the campaign and from the window of a find), a board for each mission open to the player. What lies on a mission is read from its own data (`Shelf.finds(mission)`), so a new artifact on a map needs no entry. It hears `visited`, `quest` and `fightDone` and writes `shelf: { things, people }` into the store `campaign` at once, never in a game with a cheat; the gear of older records counts. The rules know nothing of it.
+- **A new mission adds:** its drawings in `ArtifactArt`, its great lamp in `SHELF_LAMPS` and its people in `SHELF_PEOPLE` (`data/shelf.js`: `{ id, in, by: <id of the thing or task on the map>, name, text, unit | hero | thing }`), both languages. The check `artifacts` fails if an artifact has no drawing or shares one, if a person hangs on an id that is not on the map, or if a mission of the campaign has no lamp.
+
 ## Events (`GameEvents.emit`)
 Session 7a: `forge { id, what, … }`: `word`, `hour { n }` (a new one is ready), `open { hero, phase }`, `road` (the enemy's), `shut`. News of the kind `forge`.
 
@@ -254,6 +260,7 @@ Added for mission 7: `forges`, the things `forge` (`look: 'hot' | 'cold'`) and `
 - `render/mapview.js`: `MapView.open({ canvas, build, l, things, heroes, seen, on: { tap, info, hover, camera, keys } })`, `update`, `centre`, `setZoom`, `trail(steps)` (from the hero's own tile on), `ring`, `walk(heroId, steps, done)`, `minimap(ctx, w, h)`, `fromMinimap`, `hitAt`, `close`. `seen`: Uint8Array, 0 unseen, 1 seen, 2 in sight. Castles are given as things with `t: 'castle'`; `lit` 0…1 lights the windows one by one.
 
 ## Tests
+- `artifacts` (every piece has a drawing of its own; every person of the shelf is on the map). `tools/artifact-sheet.js`: a steps file, all drawings large, at 40 px, as shapes and on the snow, the lamps, ms for one, the pairs that look most alike. `ui-tour` with `PART=gear` (`tools/ui-tour-gear.js`): map, find, gear, spoils, satchel, shelf, and the time of a frame of the map with the drawings and without.
 - `ships` (buying, oil, lamps, ways against a slow search, battles, captains at sea, the tide three ways, saves, no sea elsewhere, about 45 s), `map-m6` (before and after the sea falls), the second half of `path-speed` (a flood over sea and land), `seams` also after the links of a map of one layer.
 - **Everything heavy goes through `node starglass/tools/t.js <script> [args]`**: it ties itself and its children to 4 logical CPUs (mask F0) at low priority and starts Chrome muted. No other way to run a test, a bot or a browser.
 - `node starglass/tools/t.js tools/cdp.js <steps.js> <outdir> --port <yours>`: one browser at a time (it has a lock).
