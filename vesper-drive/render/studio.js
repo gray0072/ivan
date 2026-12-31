@@ -3,14 +3,14 @@
 // Studio.frame(dt) draws it, Studio.part(name) sends the camera to the part in question, Studio.drag(dx, dy) turns by hand, Studio.hide() ends it.
 
 const Studio = (() => {
-  let room = null, car = null, table = null, version = -1, from = null, F = null, t = 0, spin = 0, env = null, lampMesh = null, hand = 0, build = null; const eye = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 60), cur = { a: 0.7, h: 1.25, d: 6.4, x: 0, y: 0.6, z: 0 }, goal = { ...cur }, state = { hour: 21 };
+  let room = null, car = null, table = null, version = -1, from = null, F = null, t = 0, spin = 0, env = null, lampMesh = null, hand = 0, build = null, own = []; const eye = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 60), cur = { a: 0.7, h: 1.25, d: 6.4, x: 0, y: 0.6, z: 0 }, goal = { ...cur }, state = { hour: 21 };
   // where to look from: angle from the nose, height of the eye, distance, the point looked at as shares of the car
   const VIEW = { all: [0.68, 1.25, 6.3, 0, 0.42, 0], front: [0.42, 0.75, 3.7, 0.12, 0.36, 0.82], rear: [2.72, 0.95, 3.8, 0.1, 0.45, -0.82], bonnet: [0.42, 1.95, 3.9, 0, 0.62, 0.5], wing: [2.45, 1.7, 3.9, 0, 0.75, -0.75], skirts: [1.35, 0.6, 4.2, 0.4, 0.25, 0], wheels: [1.02, 0.62, 2.7, 0.8, 0.26, 0.58], exhaust: [2.85, 0.5, 2.7, 0.3, 0.25, -0.95], paint: [0.85, 1.35, 5.4, 0, 0.45, 0], pattern: [1.15, 1.7, 5.7, 0, 0.45, 0], glow: [1.0, 0.75, 6.1, 0, 0.15, 0], lamp: [0.25, 0.8, 3.6, 0, 0.42, 0.9], tint: [1.15, 1.2, 4.2, 0, 0.7, 0], engine: [0.2, 1.7, 3.8, 0, 0.6, 0.6], suspension: [1.3, 0.45, 3.6, 0.6, 0.25, 0.5], tyres: [0.95, 0.5, 2.6, 0.8, 0.24, 0.6], brakes: [1.2, 0.5, 2.3, 0.8, 0.26, 0.6] };
   const alias = { turbo: 'engine', gearbox: 'engine', nitro: 'rear', weight: 'all', lamps: 'lamp', style: 'all' };
 
   function hall() {
     room = new THREE.Scene(); room.background = new THREE.Color('#0b0a0c'); room.fog = null; const M = (n, o) => Materials.wall(n, o), box = (w, h, d, m, x, y, z, ry = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.y = ry; room.add(b); return b; };
-    const tiled = (name, u, v, o = {}) => { const m = Materials.make({ map: Materials.map(name).clone(), rough: o.rough || 0.85, color: o.color || '#ffffff' }); m.map.needsUpdate = true; m.map.repeat.set(u, v); return m; }, brick = tiled('brick', 7, 2.4, { color: '#c9b2a4' }), side = tiled('brick', 6, 2.4, { color: '#b6a196' });
+    const tiled = (name, u, v, o = {}) => { const m = Materials.make({ map: Materials.map(name).clone(), rough: o.rough || 0.85, color: o.color || '#ffffff' }); m.map.needsUpdate = true; m.map.repeat.set(u, v); own.push(m); return m; }, brick = tiled('brick', 7, 2.4, { color: '#c9b2a4' }), side = tiled('brick', 6, 2.4, { color: '#b6a196' });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(16, 14), tiled('concrete', 5, 4.4, { rough: 0.34, color: '#8b8884' })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; room.add(floor);
     box(16, 5, 0.3, brick, 0, 2.5, -7); box(0.3, 5, 14, side, -8, 2.5, 0); box(0.3, 5, 14, side, 8, 2.5, 0); box(16, 0.2, 14, M('wood', { color: '#5a4a40' }), 0, 5.05, 0); box(16, 5, 0.3, side, 0, 2.5, 7);
     const beam = M('wood', { color: '#7a5f4c' }); for (const z of [-4.6, -1.5, 1.6, 4.7]) { box(16, 0.3, 0.26, beam, 0, 4.6, z); for (const s of [-1, 1]) { const b = box(1.7, 0.2, 0.2, beam, s * 7.2, 4.0, z); b.rotation.z = s * -0.75; } }
@@ -37,20 +37,26 @@ const Studio = (() => {
     let out; if (Materials.cfg().standard) { const p = new THREE.PMREMGenerator(R); out = p.fromScene(s, 0.012, 0.1, 40); p.dispose(); } else { const rt = new THREE.WebGLCubeRenderTarget(64, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, type: THREE.HalfFloatType }), c = new THREE.CubeCamera(0.1, 40, rt), tm = R.toneMapping, oe = R.outputEncoding; R.toneMapping = THREE.NoToneMapping; R.outputEncoding = THREE.LinearEncoding; c.position.y = 0.8; c.update(R, s); R.toneMapping = tm; R.outputEncoding = oe; out = rt; }
     s.traverse((m) => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose(); } }); return out;
   }
+  // the hall belongs to one quality: at another one it is given back and built again
+  function clear() {
+    if (car) { table.remove(car); Car3D.dispose(car); } if (env) env.dispose(); if (F) for (const k in F) F[k].dispose(); if (room) { room.traverse((m) => { if (m.isLight) m.dispose(); else if (m.geometry) m.geometry.dispose(); }); own.forEach((m) => { m.map.dispose(); m.dispose(); }); } own = []; room = car = env = F = null;
+  }
   function show(_, b, { part: p = 'all', hour = 21, at = null } = {}) {
-    if (!room || version !== Materials.version) { room = null; car = null; if (env) env.dispose(); env = null; hall(); } state.hour = hour; from = { ...Materials.env };
+    if (!car) Scene.calm(); if (!room || version !== Materials.version) { clear(); hall(); } state.hour = hour; from = { ...Materials.env };
     if (!env) env = surroundings(Scene.renderer); Materials.setEnv(Materials.cfg().standard ? env.texture : null, Materials.cfg().standard ? null : env.texture); build = b; if (car) { table.remove(car); Car3D.dispose(car); } car = Car3D.make(b, { detail: 0, driver: false }); car.position.y = 0.09; table.add(car); part(p); if (at) Object.assign(cur, goal, at);
     const s = Sky.at(hour); state.door.color.setRGB(s.horizon[0] * 1.1, s.horizon[1] * 1.1, s.horizon[2] * 1.1);
   }
   function part(name) { const v = VIEW[name] || VIEW[alias[name]] || VIEW.all, S = Car3D.shapeOf(build.car), size = S.L / 4.5; hand = 0; const turnTo = -table.rotation.y; let a = v[0]; a += Math.round((cur.a - turnTo * 0 - a) / (Math.PI * 2)) * Math.PI * 2; Object.assign(goal, { a, h: v[1] * (0.6 + 0.4 * S.H / 1.35), d: v[2] * (0.35 + 0.65 * size), x: v[3] * S.W / 2, y: v[4] * S.H + 0.09, z: v[5] * S.L / 2 }); state.still = name !== 'all'; state.lights = ['lamp', 'lamps', 'glow', 'front', 'rear'].includes(name) ? 0.45 : 0; }
   function drag(dx, dy) { goal.a -= dx * 0.008; goal.h = Math.max(0.3, Math.min(3.2, goal.h + dy * 0.008)); hand = 4; }
+  // the car keeps its share of the width: a narrow box looks through a wider angle
+  const LENS = Math.tan(17 * Math.PI / 180), lens = (q) => { if (Math.abs(eye.aspect - q) < 0.001) return; eye.aspect = q; eye.fov = Math.min(78, Math.atan(LENS * Math.max(1, 1.6 / q)) * 360 / Math.PI); eye.updateProjectionMatrix(); };
   function frame(dt, { w, h } = {}) {
     if (!car) return; const R = Scene.renderer, k = 1 - Math.exp(-3.4 * dt); t += dt; hand = Math.max(0, hand - dt); if (!state.still && !hand) goal.a += dt * 0.14; for (const q in cur) cur[q] += (goal[q] - cur[q]) * k;
-    if (w && h && Math.abs(eye.aspect - w / h) > 0.001) { eye.aspect = w / h; eye.fov = w / h < 1.2 ? 50 : 34; eye.updateProjectionMatrix(); } else if (!w) { const c = R.domElement, q = c.width / c.height; if (Math.abs(eye.aspect - q) > 0.001) { eye.aspect = q; eye.fov = q < 1.2 ? 50 : 34; eye.updateProjectionMatrix(); } }
+    lens(w && h ? w / h : R.domElement.width / R.domElement.height);
     eye.position.set(cur.x + Math.sin(cur.a) * cur.d, cur.h, cur.z * 0.75 + Math.cos(cur.a) * cur.d); eye.position.x = Math.max(-7.4, Math.min(7.0, eye.position.x)); eye.position.z = Math.max(-6.2, Math.min(6.5, eye.position.z)); eye.lookAt(cur.x, cur.y, cur.z);
     car.userData.update(null, { lights: state.lights, brake: 0 }); F.glows.begin(); F.pools.begin(); F.shadows.begin(); car.updateMatrixWorld(); const old = Light.now; Light.now = { ...(old || {}), day: 0.35, lamps: 1 }; const keep = car.userData.look.glow; Car3D.shine(car, F, { ground: 0.09, near: false }); car.userData.look.glow = keep; Light.now = old;
     for (const f of [F.glows, F.pools, F.shadows]) f.end(); for (const f of [F.glows, F.pools, F.shadows]) f.u.uFog.value = 0; const wet = Materials.U.wet.value; Materials.U.wet.value = 0; R.toneMappingExposure = 0.92; R.info.reset(); R.render(room, eye); Materials.U.wet.value = wet; return { calls: R.info.render.calls, triangles: R.info.render.triangles };
   }
-  function hide() { if (car) { table.remove(car); Car3D.dispose(car); car = null; } if (from) Materials.setEnv(from.soft, from.cube); Sky.lost(); }
+  function hide() { if (car) { table.remove(car); Car3D.dispose(car); car = null; } if (from) Materials.setEnv(from.soft, from.cube); Sky.again(); }
   return { show, frame, part, drag, hide, get car() { return car; }, VIEWS: Object.keys(VIEW) };
 })();

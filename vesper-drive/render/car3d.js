@@ -48,7 +48,7 @@ const Car3D = (() => {
     const add = (g, m, cast) => { const mesh = new THREE.Mesh(g, m); mesh.castShadow = shadow && cast; mesh.receiveShadow = shadow; hull.add(mesh); return mesh; };
     if (paint) { own.push(paint); add(s.g.paint, paint, true); } else part.userData.u.uSecond.value.set(look.paint.a);
     add(s.g.part, part, true); if (s.g.glass) { const m = add(s.g.glass, Materials.glass(look.tint, false), false); m.renderOrder = 4; }
-    const W = []; if (detail < 2) { const wg = wheelGeo(look.wheels, S, detail), wm = detail ? Materials.shared('wheel', () => Materials.part(false)) : Materials.shared('wheel', () => Materials.part(false)); for (let i = 0; i < 4; i++) { const left = i % 2 === 0, hub = new THREE.Group(), turn = new THREE.Mesh(wg, wm); hub.position.set((left ? 1 : -1) * (S.track / 2 + (look.skirts === 3 ? 0.035 : 0)), S.wheelR, (i < 2 ? 1 : -1) * S.wheelbase / 2); if (!left) turn.rotation.y = Math.PI; turn.castShadow = shadow; hub.add(turn); const spin = new THREE.Group(); spin.add(turn); hub.add(spin); hub.rotation.order = 'YXZ'; root.add(hub); W.push({ hub, spin }); } }
+    const W = []; if (detail < 2) { const wg = wheelGeo(look.wheels, S, detail), wm = detail ? Materials.shared('wheel', () => Materials.part(false)) : Materials.shared('wheel', () => Materials.part(false)); for (let i = 0; i < 4; i++) { const left = i % 2 === 0, hub = new THREE.Group(), turn = new THREE.Mesh(wg, wm); hub.position.set((left ? 1 : -1) * (S.track / 2 + (look.skirts === 3 ? 0.035 : 0)), S.wheelR, (i < 2 ? 1 : -1) * S.wheelbase / 2); if (!left) turn.rotation.y = Math.PI; turn.castShadow = shadow; hub.add(turn); const spin = new THREE.Group(); spin.add(turn); hub.add(spin); hub.rotation.order = 'YXZ'; root.add(hub); W.push({ hub, spin, turn }); } }
     const glow = part.userData.u.uGlow.value, st = { head: 0, tail: 0, brake: 0, rev: 0 };
     const ud = root.userData; Object.assign(ud, { build, look, shape: S, detail, shell: s, hull, wheels: W, own, state: st, version: Materials.version, triangles: s.triangles + (detail < 2 ? 4 * wheelGeo(look.wheels, S, detail).index.count / 3 : 0) });
     // car: what the sim knows (or null for a car that stands); alpha: where between two steps of the sim we are
@@ -61,6 +61,8 @@ const Car3D = (() => {
       }
       st.head = lights; st.tail = lights > 0 ? 1 : 0; st.brake = brake === undefined ? (car && car.braking ? 1 : 0) : +brake; st.rev = rev === undefined ? (car && car.gear === -1 ? 1 : 0) : +rev; st.under = under; glow.set(st.head, st.tail, st.brake, st.rev);
     };
+    // a rival right before the eye gets the wheels of the player's car
+    ud.close = (on) => { if (detail !== 1 || ud.isClose === on) return; ud.isClose = on; const g = wheelGeo(look.wheels, S, on ? 0 : 1); for (const w of W) w.turn.geometry = g; };
     ud.update(null, {}); return root;
   }
   function dispose(root) { const u = root.userData; if (!u.own) return; u.own.forEach((m) => m.dispose()); u.shell.users--; if (root.parent) root.parent.remove(root); u.own = null; }
@@ -76,22 +78,22 @@ const Car3D = (() => {
     if (st.tail > 0 || st.brake > 0) put(u.shell.lamps.rear, -1, '#ff1a10', st.brake ? 0.80 : 0.46, (0.55 * st.tail + 0.8 * st.brake) * (0.35 + 0.65 * dark));
     const f = m4.set(0, 0, S.zF + 7.3).applyQuaternion(root.quaternion).add(p); if (st.head > 0 && dark > 0.3 && near) F.pools.add(f.x, f.y + 0.012, f.z, 4.4, 7.6, a, u.look.lamp, { shape: 2, power: st.head * dark * (Materials.cfg().spot && u.detail === 0 ? 0.16 : 0.26), ...o });
     if (u.look.glow && st.under > 0) F.pools.add(p.x, ground + 0.012, p.z, S.W * 0.5 * 1.75, S.L * 0.5 * 1.24, a, u.look.glow, { shape: 1, power: st.under * dark * dark * 0.9, ...o });
-    if (st.tail > 0 && dark > 0.4 && near) { m4.set(0, 0, S.zR - 0.7).applyQuaternion(root.quaternion).add(p); F.pools.add(m4.x, ground + 0.012, m4.z, 1.25, 1.1, a, '#ff1c10', { shape: 0, power: (0.10 + 0.34 * st.brake) * dark }); }
+    if (st.tail > 0 && dark > 0.4 && near) { m4.set(0, 0, S.zR - 0.7).applyQuaternion(root.quaternion).add(p); F.pools.add(m4.x, ground + 0.012, m4.z, 1.25, 1.1, a, '#ff1c10', { shape: 0, power: (0.05 + 0.17 * st.brake) * dark }); }
   }
 
   // traffic: one call for all cars of a kind; set(i, x, y, z, a, colour, {brake, lights, pitch})
   function fleet(id, max) {
     const S = shapeOf(id), look = lookOf({ car: id }), d = draw(S, look, 2, false), g = d.P.bags.part.geometry(), mat = Materials.part(true); mat.userData.u.uHeadCol.value.set(S.lamp);
     const pa = new THREE.InstancedBufferAttribute(new Float32Array(max * 3).fill(1), 3), gl = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); g.setAttribute('iPaint', pa); g.setAttribute('iGlow', gl);
-    const mesh = new THREE.InstancedMesh(g, mat, max); mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = true; const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), c = new THREE.Color();
+    const mesh = new THREE.InstancedMesh(g, mat, max); mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = true; const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), c = new THREE.Color(), way = [0, 0, 0];
     return { mesh, shape: S, lamps: d.lamps, triangles: d.P.bags.part.triangles, version: Materials.version,
-      set(i, x, y, z, a, color, { brake = 0, lights = 0, pitch = 0, roll = 0 } = {}) { M.compose(p.set(x, y, z), q.setFromEuler(e.set(-pitch, a, roll)), one); mesh.setMatrixAt(i, M); c.set(color); pa.setXYZ(i, c.r, c.g, c.b); gl.setXYZ(i, lights, lights > 0 ? 1 : 0, brake); },
+      set(i, x, y, z, a, color, { brake = 0, lights = 0, pitch = 0, roll = 0 } = {}) { M.compose(p.set(x, y, z), q.setFromEuler(e.set(-pitch, a, roll)), one); mesh.setMatrixAt(i, M); c.copy(Light.ink(color)); pa.setXYZ(i, c.r, c.g, c.b); gl.setXYZ(i, lights, lights > 0 ? 1 : 0, brake); },
       // the same lights as Car3D.shine, for a car of the fleet
-      shine(F, x, y, z, a, { brake = 0, lights = 0 } = {}) { F.shadows.add(x, y + 0.02, z, S.W * 0.66, S.L * 0.58, a, 0.8, { shape: 1 }); const s = Math.sin(a), k = Math.cos(a), dark = 1 - (Light.now ? Light.now.day : 0) * 0.75; for (const [list, zz, col, size, pw] of [[d.lamps.front, 1, S.lamp, 0.8, lights], [d.lamps.rear, -1, '#ff1a10', brake ? 0.7 : 0.42, lights * 0.5 + brake * 0.8]]) if (pw > 0) for (const l of list) for (const e2 of [1, -1]) F.glows.add(x + l[0] * e2 * k + l[2] * s, y + l[1], z - l[0] * e2 * s + l[2] * k, col, size, { dir: [s * zz, 0, k * zz], ground: y, power: pw * dark }); if (lights > 0 && dark > 0.3) F.pools.add(x + s * (S.zF + 5.5), y + 0.03, z + k * (S.zF + 5.5), 3.8, 5.8, a, S.lamp, { shape: 2, power: lights * dark * 0.16 }); },
+      shine(F, x, y, z, a, { brake = 0, lights = 0 } = {}) { F.shadows.add(x, y + 0.02, z, S.W * 0.66, S.L * 0.58, a, 0.8, { shape: 1 }); const s = Math.sin(a), k = Math.cos(a), dark = 1 - (Light.now ? Light.now.day : 0) * 0.75; for (let q = 0; q < 2; q++) { const list = q ? d.lamps.rear : d.lamps.front, zz = q ? -1 : 1, col = q ? '#ff1a10' : S.lamp, size = q ? (brake ? 0.7 : 0.42) : 0.8, pw = q ? lights * 0.5 + brake * 0.8 : lights; way[0] = s * zz; way[2] = k * zz; if (pw > 0) for (const l of list) for (const e2 of [1, -1]) F.glows.add(x + l[0] * e2 * k + l[2] * s, y + l[1], z - l[0] * e2 * s + l[2] * k, col, size, { dir: way, ground: y, power: pw * dark }); } if (lights > 0 && dark > 0.3) F.pools.add(x + s * (S.zF + 5.5), y + 0.03, z + k * (S.zF + 5.5), 3.8, 5.8, a, S.lamp, { shape: 2, power: lights * dark * 0.16 }); },
       end(n) { mesh.count = n; mesh.instanceMatrix.needsUpdate = pa.needsUpdate = gl.needsUpdate = true; }, dispose() { g.dispose(); mat.dispose(); mesh.dispose(); if (mesh.parent) mesh.parent.remove(mesh); } };
   }
   // drops surfaces nobody uses, e.g. after an hour in the garage
-  function tidy() { for (const k in shells) if (shells[k].users <= 0) { Object.values(shells[k].g).forEach((g) => g.dispose()); delete shells[k]; } }
+  function tidy() { for (const k in shells) if (shells[k].users <= 0 && !shells[k].keep) { Object.values(shells[k].g).forEach((g) => g.dispose()); delete shells[k]; } }
 
   return { make, dispose, shine, fleet, tidy, draw, lookOf, shapeOf, wheelGeo };
 })();

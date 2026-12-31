@@ -396,17 +396,29 @@ const RACE = {
 const VIEW = {
   // what each quality level may cost; 'auto' picks one of them by the device and then only moves the resolution
   quality: {
-    low:    { dpr: 1.0, aa: false, standard: false, env: 32,  shadow: 0,    clouds: 1, coat: false, spot: false, far: 1400 },
-    medium: { dpr: 1.5, aa: true,  standard: true,  env: 64,  shadow: 1024, clouds: 2, coat: false, spot: true,  far: 2600 },
-    high:   { dpr: 2.0, aa: true,  standard: true,  env: 128, shadow: 2048, clouds: 3, coat: true,  spot: true,  far: 4000 }
+    low:    { dpr: 1.0, tile: 256, aniso: 2, aa: false, standard: false, env: 32,  shadow: 0,    clouds: 1, coat: false, spot: false, far: 1400 },
+    medium: { dpr: 1.5, tile: 512, aniso: 4, aa: true,  standard: true,  env: 64,  shadow: 1024, clouds: 2, coat: false, spot: true,  far: 2600 },
+    high:   { dpr: 2.0, tile: 512, aniso: 8, aa: true,  standard: true,  env: 128, shadow: 2048, clouds: 3, coat: true,  spot: true,  far: 4000 }
   },
+  auto: { wait: 12, trial: 10, lift: 45, most: 240 },   // s: a fair pace before a step up is tried; a trial that fails sooner doubles the wait; a quick pace before a level up; the longest wait
+  flash: 1.7,                           // the strength of the head lamps while the driver flashes them
   autoSlow: 1 / 34, autoFast: 1 / 56,   // seconds per frame: above the first the resolution goes down, below the second up
   autoStep: 0.12, autoMin: 0.6,         // share of the resolution per step, the least share
   envEvery: 0.2,                        // hours of the game between two pictures of the surroundings for reflections
-  shadowReach: 55,                      // metres round the player with real shadows
+  shadowReach: 64,                      // metres round the player with real shadows
   sunrise: 5.6, sunset: 19.6,           // hours
   lampsOn: 18.2, lampsAll: 20.6, lampsOff: 5.0, lampsNone: 6.6,   // street lamps and windows come on and go off one by one
-  maxGlows: 420, maxPools: 160          // lights of the cars in one frame
+  maxGlows: 520, maxPools: 200,         // lights of the cars in one frame
+  rivalFull: { low: 26, medium: 70, high: 140 },   // metres to the eye: rivals farther away are drawn as simple as the traffic
+  closeUp: 14,                          // metres to the eye: nearer cars of the traffic get a full body, rivals full wheels
+  trafficTo: { low: 190, medium: 340, high: 480 },   // metres to the last car of the traffic that is drawn
+  city: {                               // metres by quality: full streets up to near, their small things up to detail
+    near: { low: 270, medium: 480, high: 700 }, detail: { low: 50, medium: 130, high: 210 }, first: 60, bushes: 17,
+    treesFull: { low: 28, medium: 60, high: 95 }, treesTo: { low: 300, medium: 560, high: 950 }, treesNear: { low: 60, medium: 140, high: 300 }, treesFar: { low: 260, medium: 700, high: 1600 },   // metres, metres, how many of a kind
+    signals: { low: 170, medium: 260, high: 380 }, neon: 5000,
+    slice: 24, budget: 4, hurry: 14     // ms of work per slice behind the title, per frame on the road, and per frame when the street under the eye is not there yet
+  },
+  effects: { particles: { low: 260, medium: 520, high: 900 }, marks: { low: 500, medium: 1000, high: 1800 }, rain: { low: 420, medium: 1000, high: 1800 }, smoke: 58, trailFrom: 44 }   // smoke: puffs a second of a full slide; trailFrom: m/s
 };
 const CAMERA = {
   near: { back: 5.1, up: 1.75, look: 0.95, ahead: 3.2, fov: 58 },

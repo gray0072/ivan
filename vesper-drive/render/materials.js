@@ -6,7 +6,7 @@ THREE.ColorManagement.legacyMode = false;   // hex colours are what the eye sees
 
 const Materials = (() => {
   let level = 'high', version = 0;
-  const cfg = () => VIEW.quality[level], cache = {}, tex = {}, U = { wet: { value: 0 }, lamps: { value: 0 }, time: { value: 0 }, noise: { value: null } };
+  const cfg = () => VIEW.quality[level], cache = {}, tex = {}, U = { wet: { value: 0 }, lamps: { value: 0 }, time: { value: 0 }, noise: { value: null }, town: { value: 0 }, townLight: { value: null } };
   const env = { soft: null, cube: null }, users = new Set();
   function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -68,7 +68,7 @@ const Materials = (() => {
         s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vGround; uniform float uWet; uniform sampler2D uNoise;')
           .replace('#include <map_fragment>', '#include <map_fragment>\nfloat pud = smoothstep(0.52, 0.72, texture2D(uNoise, vGround * 0.045).r * 0.7 + texture2D(uNoise, vGround * 0.21).r * 0.3) * ' + puddles.toFixed(1) + '; float big = texture2D(uNoise, vGround * 0.013).r; diffuseColor.rgb *= (0.93 + 0.14 * big) * mix(1.0, 0.42 - 0.12 * pud, uWet);');
         if (lambert) s.fragmentShader = s.fragmentShader.replace('#include <specularmap_fragment>', 'float specularStrength = uWet * (0.05 + 0.13 * pud);');
-        else s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, mix(0.30, 0.05, pud), uWet);');
+        else s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, mix(0.62, 0.12, pud), uWet);');
       };
       m.customProgramCacheKey = () => 'ground' + puddles + lambert; return m;
     });
@@ -107,23 +107,27 @@ const Materials = (() => {
         .replace('#include <emissivemap_fragment>', '{ vec4 gl = ' + (instanced ? 'vec4(vGlow, 0.0)' : 'uGlow') + '; float ch = vAux.z; vec3 red = vec3(1.0, 0.012, 0.006); if (ch > 0.5 && ch < 1.5) totalEmissiveRadiance += uHeadCol * gl.x * 3.2; else if (ch > 1.5 && ch < 2.5) totalEmissiveRadiance += red * (gl.y * 0.42 + gl.z * 1.25); else if (ch > 2.5 && ch < 3.5) totalEmissiveRadiance += red * gl.z * 1.5; else if (ch > 3.5 && ch < 4.5) totalEmissiveRadiance += vec3(1.0, 0.95, 0.85) * gl.w * 2.5; else if (ch > 4.5 && ch < 5.5) totalEmissiveRadiance += vec3(1.0, 0.35, 0.03) * gl.y * 0.35; }');
       if (lambert) s.fragmentShader = s.fragmentShader.replace('#include <specularmap_fragment>', 'float specularStrength = clamp(0.42 - vAux.x * 0.6, 0.0, 0.42) + vAux.y * 0.35;');
       else s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vAux.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vAux.y;');
+      town(s, instanced);
     };
     m.customProgramCacheKey = () => 'part' + !!instanced + lambert; return m;
   }
 
   // the paint: gloss, metal or matt, a second colour below and a pattern, drawn in the car's own space so that no picture is needed
+  // the seven patterns of the shop (data/parts.js › PATTERNS), p = metres in the car's space (z forward), d = half length, height, side line
   const PATTERN = {
-    twin: 'float a = abs(p.x); k = band(a, 0.09, 0.25);',
-    lane: 'k = max(band(p.x, 0.14, 0.46), band(p.x, 0.50, 0.53));',
-    sash: 'float a = p.z + p.y * 0.9; k = max(band(a, 0.05, 0.62), band(a, 0.70, 0.78)) * step(0.02, abs(p.x));',
-    dusk: 'k = smoothstep(0.55, -0.75, p.z / d.x + (p.y - 0.6) * 0.25);',
-    tide: 'float y = p.y - d.y * 0.36 - 0.07 * sin(p.z * 3.1) - 0.025 * sin(p.z * 7.3 + 1.0); k = max(edge(-y), band(y, 0.045, 0.07));',
-    shards: 'vec2 q = vec2(p.z * 2.3 + p.x, p.y * 2.6 - p.x * 0.8); vec2 c = floor(q); vec2 f = fract(q); float t = step(f.x, f.y); float h = fract(sin(dot(c + t * 0.37, vec2(12.99, 78.23))) * 43758.5); k = step(h, smoothstep(0.55, -0.95, p.z / d.x) * 0.95);',
-    dots: 'vec2 q = vec2(p.z, p.y + abs(p.x) * 0.8) * 11.0; q.x += step(1.0, mod(q.y, 2.0)) * 0.5; float r = length(fract(q) - 0.5); k = edge(0.52 * smoothstep(0.35, -1.0, p.z / d.x) - r);',
-    skyline: 'float c = floor(p.z * 5.0); float h = fract(sin(c * 91.7) * 4375.5); float top = d.y * (0.27 + 0.20 * h * h); k = edge(top - p.y); vec2 w = fract(vec2(p.z * 20.0, p.y * 18.0)); k *= 1.0 - step(0.55, w.x) * step(0.6, w.y) * step(p.y, top - 0.03) * step(0.45, fract(sin(floor(p.z * 20.0) * 7.1 + floor(p.y * 18.0) * 3.3) * 917.0));',
-    kite: 'float a = p.z + abs(p.y - d.y * 0.42) * 1.4; float s = abs(fract(a * 1.7 + 0.23) - 0.5); k = edge(0.15 - s) * smoothstep(d.x * 0.75, d.x * 0.1, abs(p.z));',
-    split: 'k = edge(p.x);'
+    keel: 'k = max(band(p.x, 0.10, 0.44), band(p.x, 0.49, 0.525));',
+    signal: 'float a = p.z * 1.35 - (p.y - d.y * 0.42) * 0.9, c = floor(a), f = fract(a), h = (p.y - d.y * 0.30) / (d.y * 0.24); float r = mod(c, 3.0); k = step(0.0, h) * step(h, 1.0) * band(f, 0.05, 0.95) * (r < 0.5 ? edge(0.5 - h) : r < 1.5 ? edge(f - h * 0.9 - 0.05) : max(band(f, 0.05, 0.35), band(f, 0.65, 0.95)));',
+    wave: 'float y = p.y - d.y * 0.37 - 0.065 * sin(p.z * 2.9) - 0.022 * sin(p.z * 6.7 + 1.0); k = max(edge(-y), band(y, 0.045, 0.068)); k = max(k * (y < -0.1 ? 1.0 : 0.82), 0.0);',
+    rain: 'float a = p.z * 6.0 + p.y * 4.4 + abs(p.x) * 2.0, c = floor(a), h = fract(sin(c * 12.99) * 43758.5), dash = fract(p.y * (2.2 + h) + h * 7.0); k = band(fract(a), 0.34, 0.56) * step(h, smoothstep(0.8, -0.9, p.z / d.x)) * step(dash, 0.72);',
+    map: 'vec2 q = vec2(p.z + p.x * 0.35, p.y * 1.1 + abs(p.x) * 0.9); q += 0.10 * sin(q.yx * vec2(2.3, 1.9)); vec2 a = abs(fract(q * vec2(1.6, 2.7)) - 0.5), b = abs(fract(q * vec2(4.8, 8.1) + 0.2) - 0.5); vec2 c = floor(q * vec2(1.6, 2.7)); float on = step(0.45, fract(sin(dot(c, vec2(41.3, 17.9))) * 9173.1)); k = max(edge(0.045 - min(a.x, a.y)), on * edge(0.05 - min(b.x, b.y)) * 0.75);',
+    gulls: 'vec2 q = vec2(p.z * 3.0 + p.y * 1.2, p.y * 4.2 + abs(p.x) * 1.6); vec2 c = floor(q); float h = fract(sin(dot(c, vec2(27.1, 61.7))) * 4375.5); vec2 f = fract(q) - 0.5 + (h - 0.5) * 0.24; float s = 0.30 + 0.16 * h, x = abs(f.x) / s, y = f.y - 0.17 * sin(min(x, 1.0) * 2.7) + 0.05; k = edge(0.052 * (1.15 - x) - abs(y)) * step(x, 1.0) * step(0.42, h) * smoothstep(d.x, d.x * 0.35, p.z);',
+    split: 'k = edge(p.x - 0.02 * sin(p.z * 4.0));'
   };
+  // the light of the town on a car: read from the light map of the city (render/city-mat.js); off in the garage and on the drawing board
+  function town(s, instanced) {
+    s.uniforms.uTown = U.town; s.uniforms.uTownLight = U.townLight; s.uniforms.uLampsNow = U.lamps; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec4 vTown;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 tw = modelMatrix * ' + (instanced ? 'instanceMatrix * ' : '') + 'vec4(transformed, 1.0); vTown = vec4(tw.xyz, normalize(mat3(modelMatrix) * ' + (instanced ? 'mat3(instanceMatrix) * ' : '') + 'normal).y); }');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vTown; uniform float uTown, uLampsNow; uniform sampler2D uTownLight;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (uTown > 0.5) { vec4 tl = texture2D(uTownLight, vTown.xz / 2048.0); totalEmissiveRadiance += diffuseColor.rgb * tl.rgb * tl.rgb * 1.5 * smoothstep(tl.a * 0.9, tl.a * 0.9 + 0.08, uLampsNow) * (0.5 + 0.5 * max(0.0, vTown.w)); }');
+  }
   function paint(p, pattern, patternColor, dims, best) {
     const kind = p.kind || 'metal', q = { gloss: { rough: 0.26, metal: 0.0, mirror: 0.15, coat: 1 }, metal: { rough: 0.29, metal: 0.55, mirror: 0.19, coat: 1 }, matt: { rough: 0.62, metal: 0.25, mirror: 0.05, coat: 0 } }[kind];
     const m = make({ color: p.a, rough: best && cfg().coat ? q.rough + 0.06 : q.rough * 0.75, metal: q.metal, mirror: q.mirror, coat: best ? q.coat : 0, env: kind === 'matt' ? 0.8 : 1.15 }), pat = PATTERN[pattern] ? pattern : null;
@@ -134,6 +138,7 @@ const Materials = (() => {
         .replace('#include <map_fragment>', '{ vec3 p = vCar; vec3 d = uDim; float k = 0.0; diffuseColor.rgb = mix(diffuseColor.rgb, uB, uTwo * edge(d.z - p.y)); ' + (pat ? PATTERN[pat] + ' diffuseColor.rgb = mix(diffuseColor.rgb, uPat, clamp(k, 0.0, 1.0));' : '')
           + (kind === 'metal' ? ' float near = clamp(1.0 - length(vViewPosition) * 0.11, 0.0, 1.0); vec3 g = floor(p * 520.0); float fl = fract(sin(dot(g, vec3(12.9898, 78.233, 37.719))) * 43758.5453); diffuseColor.rgb *= 1.0 + near * (fl - 0.5) * 0.16;' : '') + ' }');
       if (kind === 'metal' && !m.isMeshLambertMaterial) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness; diffuseColor.rgb *= mix(0.70, 1.12, pow(clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 1.4));');
+      town(s, false);
     };
     m.extensions = { derivatives: true }; m.customProgramCacheKey = () => 'paint' + kind + pat + m.type; return m;
   }

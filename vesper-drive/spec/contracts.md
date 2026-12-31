@@ -149,7 +149,7 @@ Check: `bash vesper-drive/tools/cpu4.sh node vesper-drive/tools/races-check.js` 
 
 ## Render, sessions 1c, 2a
 
-Order of the files: `materials · sky · light · car-geo · car-parts · car3d · (city view) · camera · scene · studio`. All shapes and textures are made in code (canvas textures, shared materials, `InstancedMesh`, merged geometry per 250 m chunk). `render/` reads the sim and never changes it.
+Order of the files: `materials · sky · light · car-geo · car-parts · car3d · (city view) · camera · scene · studio`. All shapes and textures are made in code (canvas textures, shared materials, `InstancedMesh`, merged geometry per 256 m chunk). `render/` reads the sim and never changes it.
 
 ```js
 Scene.init(canvas, 'auto'|'low'|'medium'|'high')   Scene.setQuality(level)   Scene.resize(w, h)   Scene.info() → {calls, triangles, geometries, textures, quality, share}
@@ -167,7 +167,29 @@ Studio.show(null, build, {part, hour}), Studio.frame(dt), Studio.part(name), Stu
 - **Signs:** `pitch` > 0 nose up, `roll` > 0 right side down, `wheels[i].steer` > 0 to the right (radians), `spin` grows driving forward, `wheels[i].y` the height of the hub; `car.lean = [pitch, roll, heave]` (optional) moves the body on its springs only. `car.ground` (optional): height of the road under a car in the air, for its shadow.
 - **Sizes:** `data/car-shapes.js` › `CAR_SHAPES[id]`: `L, W, H, wheelbase, track, wheelR, wheelW, zF, zR` (nose and tail from the middle between the axles). `CAR_IDS` (ten cars), `TRAFFIC_IDS` (`mini, van, bus`), `CAR_LOOK` (how many variants, names of wheels, patterns, paints). `look.wheels` 0–4, all other look parts 0–3; `paint.b` colours the body below its side line.
 - **For the city (2a):** `Materials.ground('asphalt'|'cobble'|'concrete'|'grass'|'sand'|'dirt'|'gravel', {color, puddles})` gets wet by itself; `Materials.wall(name)` (also `brick, plaster, tiles, metal, wood`); `Materials.facade('tower'|'office'|'old'|'brick'|'hotel')` lights its windows one by one; one repeat of a facade is about 15 m (tower 26 m). `new Light.LampField(max)` → `add(x,y,z,colour,size,{when, dir, ground, power})`, `end()`, `group`: glows and wet reflections of any number of lamps in two calls (`when` 0–1: the moment it comes on at dusk). `new Light.PoolField(max, {always:false})` → `add(x,y,z,halfWidth,halfLength,a,colour,{shape:3, power, when})`: light on the road in one call.
-- **Quality** changes the kind of materials: what was made before has an old `Materials.version` and must be made again (Scene does it for cars; CityView must do it for the city).
+- **Quality** changes the kind of materials: what was made before has an old `Materials.version` and must be made again (Scene does it for cars, CityView for the city).
+
+### As built (2a): the city on the screen
+
+Files, in this order after `car3d`: `city-tex` (all pictures in one texture array, painted in code) · `city-pen` (collects quads) · `city-mat` (the materials and the light map) · `city-ground` · `city-houses` · `city-props` · `city-marks` · `effects` · `city-view`; colours, shop names and bills in `data/city-look.js`. All names, signs and buildings are our own.
+
+```js
+CityView.build(city, focus?) → Promise(stats)   // slices of VIEW.city.slice ms; may be called without waiting: update() goes on with the work
+CityView.update(camera, world, dt, {free, alpha})   // called by Scene.frame; CityView.ready, .stats, .settle(eye) (tools: all at once), .lost(), .dispose()
+Scene.frame(world, {mode or cam, state, free, ground}, dt, alpha)   // ground is City.ground of the world when it is left out
+Effects.clear()   // after a jump to another place; Effects listens to hit, land, splash
+```
+
+- **Chunks are 256 m**, not 250: the light map repeats every 2048 m = 8 × 8 chunks of whole texels (2 m). They come and go four at a time (cells of 512 m): within `VIEW.city.near` full streets and houses, small things within `detail`, all others one simple mesh of ground and one of houses. Work per frame on the road: `budget` ms, more (`hurry`) only when the street under the eye is missing, e.g. after a jump.
+- **Light at night** of street lamps, shop windows and neon lies in the light map; houses, ground, water, trees and cars read it. There are no three lights for lamps. `world.dark` = id of a district without power: its windows, lamps, signs and signals go out.
+- **Traffic** is drawn by `kind` and `colour` (12 colours in `CITY_LOOK.traffic`), `brake`, `blink`, `hazard`. Nearer than `VIEW.closeUp` m to the eye a car gets a full body with turning wheels, a rival the wheels of a player's car.
+- **Patterns** of the paint are the seven of `PATTERNS` in `data/parts.js`; `TRAFFIC_IDS` has six bodies.
+- **Pictures and figures:** `tools/city-shots.js` (`SHOTS`, `Q`, `SIZE`, `EXTRA`); `SHOTS=budget` the densest places with 7 cars, `SHOTS=drive` the work per frame, `SHOTS=lost` a lost graphics context.
+- **The texture array** is painted one layer a step, and the smaller sizes of a layer are made right after it (`shrink` in `city-tex`), never `generateMipmap` for the whole array: that is one long step. `CityView.stats.slow` names each step of the building over 20 ms.
+- **Under the horizon** the sky takes the colour of the fog, so the edge of the far sea is not seen.
+- **Auto quality** (`Scene.Pace`, numbers in `VIEW.auto`): slow → the resolution goes down, then a level; a fair pace → one step up as a trial, a failed trial doubles the wait. A level changes only while the car stands (down) or when the garage opens (`Scene.calm()`, down and up); the city is then built again (`CityView.again(eye)`).
+- `CityView.share` 0…1 for the loading bar · `Sky.again()` a new picture for reflections, `Sky.drop()` gives the old ones back, `Sky.lost()` only after a lost context · `car.flash` (set by `World.step` from `input.lights`) makes the head lamps of the player flash.
+- Rivals farther than `VIEW.rivalFull` are drawn by the simple bodies of the traffic. Bushes on the hills (`VIEW.city.bushes`) are only a picture: they hold no car.
 
 ## Events (`Events.on`, `Events.emit`)
 

@@ -49,7 +49,7 @@ const Sky = (() => {
 
   // ---------- the dome ----------
   const NOISE = 'float n2(vec2 p) { return texture2D(uNoise, p).r; }\n';
-  const FRAG = (soft) => 'precision highp float; varying vec3 vDir; uniform vec3 uZen, uHor, uGlow, uSunC, uGround, uSun, uMoon; uniform float uCover, uStars, uDay, uTime, uLamps, uPower; uniform sampler2D uNoise;\n' + NOISE + `
+  const FRAG = (soft) => 'precision highp float; varying vec3 vDir; uniform vec3 uZen, uHor, uGlow, uSunC, uGround, uHaze, uSun, uMoon; uniform float uCover, uStars, uDay, uTime, uLamps, uPower; uniform sampler2D uNoise;\n' + NOISE + `
     float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     void main() {
       vec3 d = normalize(vDir); float y = d.y, up = max(y, 0.0);
@@ -73,21 +73,21 @@ const Sky = (() => {
       if (y > 0.015) { vec2 q = d.xz / (y + 0.13) * 0.055 + uTime * 0.00035; float a = n2(q) * 0.62` + ' + n2(q * 2.7 + 0.31) * 0.26 + n2(q * 6.1 - uTime * 0.0002) * 0.12;' + `
         float k = smoothstep(mix(0.60, 0.18, uCover), mix(0.90, 0.52, uCover), a) * smoothstep(0.015, 0.16, y); float thick = smoothstep(0.5, 1.0, a);
         vec3 lightC = mix(uHor * 1.1 + uSunC * uPower * 0.16, uGlow * 1.25, side * exp(-up * 3.0) * 0.8), darkC = mix(uHor, uZen, 0.45) * 0.72; vec3 cl = mix(lightC, darkC, thick * 0.75 + uCover * 0.2); cl += uSunC * uPower * pow(toSun, 14.0) * 0.18 * (1.0 - thick); c = mix(c, cl, k * 0.88); }
-      if (y < 0.0) c = mix(uHor, uGround, smoothstep(0.0, -0.3, y));
+      if (y < 0.0) c = mix(c, uHaze, smoothstep(0.0, -0.035, y));      // under the horizon: the colour in which the far sea ends
 `) + '      gl_FragColor = vec4(c, 1.0);\n' + (soft ? '' : '#include <tonemapping_fragment>\n#include <encodings_fragment>\n') + '    }';
   const VERT = 'varying vec3 vDir; void main() { vDir = position; vec4 p = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.0); gl_Position = p.xyww; }';
   let dome = null, envDome = null, envScene = null, uni = null, state = null, pmrem = null, target = null, cubeCam = null, cubeRT = null, envKey = '', time = 0;
 
   function init(scene) {
     const v3 = () => ({ value: new THREE.Vector3() }), num = (v = 0) => ({ value: v });
-    uni = { uZen: v3(), uHor: v3(), uGlow: v3(), uSunC: v3(), uGround: v3(), uSun: v3(), uMoon: v3(), uCover: num(), uStars: num(), uDay: num(), uTime: num(), uLamps: num(), uPower: num(), uNoise: { value: Materials.map('noise') } };
+    uni = { uZen: v3(), uHor: v3(), uGlow: v3(), uSunC: v3(), uGround: v3(), uHaze: v3(), uSun: v3(), uMoon: v3(), uCover: num(), uStars: num(), uDay: num(), uTime: num(), uLamps: num(), uPower: num(), uNoise: { value: Materials.map('noise') } };
     const geo = new THREE.SphereGeometry(1, 48, 32), mat = (soft) => new THREE.ShaderMaterial({ uniforms: uni, vertexShader: VERT, fragmentShader: FRAG(soft), side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: !soft });
     dome = new THREE.Mesh(geo, mat(false)); dome.frustumCulled = false; dome.renderOrder = -10; dome.scale.setScalar(10); scene.add(dome);
     envDome = new THREE.Mesh(geo, mat(true)); envDome.frustumCulled = false; envDome.scale.setScalar(10); envScene = new THREE.Scene(); envScene.add(envDome);
   }
   function set(o, dt = 0) {
     state = at(o.hour, o.weather || 'clear', o.fog || 0); if (o.wet !== undefined) state.wet = o.wet; time += dt; Light.now = state;
-    if (uni) { const s = state; uni.uZen.value.set(...s.zenith); uni.uHor.value.set(...s.horizon); uni.uGlow.value.set(...s.glow); uni.uSunC.value.set(...s.light); uni.uGround.value.set(s.ambLow[0] * s.amb, s.ambLow[1] * s.amb, s.ambLow[2] * s.amb); uni.uSun.value.set(...s.sun); uni.uMoon.value.set(...s.moon); uni.uCover.value = s.cover; uni.uStars.value = s.stars; uni.uDay.value = s.day; uni.uTime.value = time; uni.uLamps.value = s.lamps; uni.uPower.value = Math.min(1.5, s.power); }
+    if (uni) { const s = state; uni.uZen.value.set(...s.zenith); uni.uHor.value.set(...s.horizon); uni.uGlow.value.set(...s.glow); uni.uSunC.value.set(...s.light); uni.uGround.value.set(s.ambLow[0] * s.amb, s.ambLow[1] * s.amb, s.ambLow[2] * s.amb); uni.uHaze.value.set(...s.fogColor); uni.uSun.value.set(...s.sun); uni.uMoon.value.set(...s.moon); uni.uCover.value = s.cover; uni.uStars.value = s.stars; uni.uDay.value = s.day; uni.uTime.value = time; uni.uLamps.value = s.lamps; uni.uPower.value = Math.min(1.5, s.power); }
     return state;
   }
   // a new picture of the surroundings for reflections, only when the light has changed enough
@@ -96,6 +96,9 @@ const Sky = (() => {
     if (c.standard) { if (!pmrem) pmrem = new THREE.PMREMGenerator(renderer); const old = target; target = pmrem.fromScene(envScene, 0, 0.1, 100); Materials.setEnv(target.texture, null); if (old) old.dispose(); }
     else { if (!cubeCam) { cubeRT = new THREE.WebGLCubeRenderTarget(c.env * 2, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, type: THREE.HalfFloatType }); cubeCam = new THREE.CubeCamera(0.1, 100, cubeRT); } const tm = renderer.toneMapping, oe = renderer.outputEncoding; renderer.toneMapping = THREE.NoToneMapping; renderer.outputEncoding = THREE.LinearEncoding; cubeCam.update(renderer, envScene); renderer.toneMapping = tm; renderer.outputEncoding = oe; Materials.setEnv(null, cubeRT.texture); }
   }
-  function lost() { pmrem = null; target = null; cubeCam = null; envKey = ''; }
-  return { at, set, init, environment, lost, lamps, get state() { return state; }, get dome() { return dome; }, WEATHER };
+  // again: a new picture for the next frame, the same targets; drop: another quality; lost: the graphics context is gone, nothing to give back
+  function again() { envKey = ''; }
+  function lost() { pmrem = target = cubeCam = cubeRT = null; envKey = ''; }
+  function drop() { for (const q of [pmrem, target, cubeRT]) if (q) q.dispose(); lost(); }
+  return { at, set, init, environment, again, drop, lost, lamps, get state() { return state; }, get dome() { return dome; }, WEATHER };
 })();

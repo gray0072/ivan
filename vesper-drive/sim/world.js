@@ -35,6 +35,7 @@ const World = {
     env.others = world.others || (world.others = []); Car.step(me, input, dt, env);
     this.watch(world, input, dt);
     if (world.tick & 1) return;
+    if (world.player && world.player.car) world.player.car.flash = !!input.lights;      // drawn by render/scene.js
     const calling = !!(input.horn || input.lights); if (calling && !world._horn && world.calls && world.save && !race) Cruise.hail(world); world._horn = calling;      // the horn or a flash of the lamps
 
     const d2 = dt * 2, list = world.others; list.length = 0; list.push(me); for (const c of world.rivals) list.push(c); for (const c of world.traffic) list.push(c);
