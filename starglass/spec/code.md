@@ -176,7 +176,18 @@ Rendering: `MapView` (camera, input to tiles, draw), `Ground` (chunks), `Things`
 - **For the screens:** `Sea.tide()` → `{ day, days, link }` or null; `Sea.preview()` → `{ link, tiles, lost, joins }`, what the fall will change; `SeaView.show(true)` shows it on the map (by itself while a hero stands at the dam). `Layers.show` and the change of a link now work on a map of one layer too.
 - `World.lets`: on a map with a sea the guards of the Regent let his captains by. On the other maps the same rule has never worked (it asks for `t: 'guard'`, a running game says `guards`); it is left so because their balance was made with it.
 
+### Two forges and an ally as built (session 7a)
+- **Files:** numbers and things `data/forges.js` (`FORGES`), rules `sim/forges.js` (`Forges`, visits of forge and anvil), the Cinderwrights `data/units-cinder.js`, artifacts `data/artifacts-m7.js`, their sounds `data/sounds-m7.js` (more lines for `UNIT_SOUND`, loaded after `ui/sounds.js`), drawings `art/forges.js` and `art/units/cinder.js`, the mood `forge`. Pictures: `tools/forges-demo.js`; tables with an ally of one's choice: `tools/forges-table.js cinder|echo [--hours]`.
+- **A map has forges** when its mission has `forges` (the shape stands at the top of `sim/forges.js`). Without it `Forges.on()` is false, nothing is saved and nothing changes. State `G.forges = { ally, foe, day, until, seen, hours, ready, company, due, shut }`; a hero has `hour` (the day whose hour he has opened), `slips` and `passes` during a small hour.
+- **The word** (`Forges.choose`, by a visit with the choice `word`) is given once. The friend: his road (a link) opens at once with his watch on it (`owner: 'you'`), his company marches (100, 70, 40, 0 % in the first, second, third week and after the last day; who finds no place in the army waits at the forge), an hour is in the pocket, half a mainspring, his people's guards let the player by (those that sit on something leave it), homes 15 % cheaper, tier 5 and more only for friends, lessons at the forge, no loss of spirit for his people. The other one: a guard before the forge, his homes shut, his people's guards let the captains by, his road for the Regent `notice` days later with a troop of `reserve`, `weekly` every Monday. Whoever beats that guard shuts the forge: no more Mondays, and the second half.
+- **Nobody chosen** on the day `until`: the Regent takes the forge the player has not visited (else by the seed); the other one may still be had, without a company.
+- **An hour** (`Forges.can(h)`, `Forges.open(h)`): one every 3 days, at most 3 kept, one a hero a day. The lamp is full and until the morning the hero has a sky of his own (`Forges.phase(h)`): sight, battles, and noon = troops hit 15 % harder; the small hour = past every watch, through the cold rings, unseen by the captains.
+- **For the screens:** `Forges.offers()` (both sides beside each other, before and after the word), `Forges.state()` (`left`: days to the last one, `next`: days to the next hour), `Forges.can`, `Forges.open`. A visit answers with `ask` (`word`, `wait`; later `teach0…`, `leave`). The anvil is read like a `page`: its text stands in the mission.
+- `World.lets` lets the Regent's captains past his own guards on maps with a sea **and with forges**. `Forges.start` and `Forges.morning` are called by `Turn`.
+
 ## Events (`GameEvents.emit`)
+Session 7a: `forge { id, what, … }`: `word`, `hour { n }` (a new one is ready), `open { hero, phase }`, `road` (the enemy's), `shut`. News of the kind `forge`.
+
 Session 6a: `ship { hero }` (folded and paid), `tide { day }` (the Regent has announced it); a sea lamp lit or put out is `captured { id, t: 'sealamp', side, from }`, the sea falling is `linkDone`.
 
 Session 5a: `siegeBroken { lit }`; a job at a gate is `built { castle: null, id: job, side }`, a lamp put out or lit is `captured { id, t: 'work', side, from }`.
@@ -205,6 +216,7 @@ moved, seen, picked, visited, captured, fight, fightDone, levelUp, built, hired,
 - **What it gets back:** `left` keeps the slots of the army (null = empty), `lost` = `[{ u, n }]`, `glow` = what the heroes have left, `fled` = the side that retreated (its `left` is empty).
 - **Skill ids a battle reads:** `archery, shieldwork, tactics, sieges, diplomacy, lenscraft, frostcraft, gearcraft, echocraft`.
 - With Tactics a battle starts in `B.stage === 'deploy'`: `deploy` moves a stack within the first 1 + step columns, `ready` begins.
+- **The Cinderwrights** (session 7a): `embers` (the fire of the newt, longer), `gust` (`Battle.gustTarget(B, shooter, target)` = the enemy on the hex behind; the forecast of a shot then has `also`, the blow is one more `struck` with `through`), `stoke` (more against `fx.burn`), `crust` (`fx.crust` counts up, part of `Battle.defence`), `hotShell` (whoever strikes it by hand burns).
 - A battle ends after 40 rounds at the latest: the attacker goes home with what he has (`why: 'long'`).
 - **Sieges:** a beam hits the gate (then the wall) from round 2 on even without a forge; the rammer and the cannon add blows. A turret falls with its part of the wall. Flyers cross walls, walkers wait for a breach.
 - **Numbers:** creatures in `data/units.js`, spells in `data/spells.js`, the rest in `constants.js` › battle. After a change run `battle-balance.js` (with `--tune` it proposes the health that makes fights even at the present prices).
@@ -223,6 +235,8 @@ Added for mission 3: `grove` (`look`, `name`, `state?`), `council`, `rootway` (`
 Added for mission 4: `layers: 2`, `baseBelow`, `links`, a stroke's `is` and a road's `after`, the things `link` (`look: 'root' | 'dam' | 'bell' | 'lamp' | 'boiler'`), `twin`, `shaft`, `page` (`truth`), a `phase` on a `portal`, `people: 'echofolk'`. `map-m4` tries each of the five ways alone.
 
 Added for mission 6: `base: 'water'`, the ground `shallow`, `sea` (see Ships and the sea), `sea: true` on a thing that stands in the water, the things of `data/sea.js`; a bottle's `text` and `to: { x, y, r }` (the place it shows). Put new strokes at the end of the list: the bends hang on the place in it, and the guarded doors of this map are three tiles wide.
+
+Added for mission 7: `forges`, the things `forge` (`look: 'hot' | 'cold'`) and `anvil` (`truth`, `title`, `text`, `says`), `people: 'cinderwrights'` with `newt`, `bellowsman`, `slagOx`. **The order of his castles in `things` matters on every map:** the Regent spends his gold castle by castle in that order, so the first one grows two or three times as strong as the last. Here the middle one comes first.
 
 ## The map picture (as built, session 1a)
 - `MapBuild.build(id | mission)` → each layer `{ t, road, pass, h, fine: { w, h, mat, dist, tone }, roads, rivers, bridges }`. Strokes are painted on a fine grid of 4 cells a tile with edges bent by noise; tiles are a vote of their cells. `pass` is the ground only: footprints are `OBJECTS[t].block`.

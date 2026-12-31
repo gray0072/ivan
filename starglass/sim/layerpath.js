@@ -37,31 +37,36 @@ const LayerPath = (() => {
   // Dijkstra. Node = l · A + tile; behind them one node an end of a ring: the hero has just come out there and may walk on, while whoever comes to
   // a ring on foot may only go through it (a thing is entered, not crossed)
   function search(hero, goal, through, limit = Infinity) {
-    const W = World.w, H = World.h, A = W * H, N = A * World.depth, slant = DIAGONAL, seen = Fog.bits(hero.side), k = Heroes.ground(hero), start = hero.l * A + hero.y * W + hero.x;
-    const L = []; for (let l = 0; l < World.depth; l++) { const y = World.layer(l); L.push({ cost: y.cost, occ: y.occ, zone: Path.watched(hero, y) }); }
+    const W = World.w, H = World.h, A = W * H, N = A * World.depth, RING = GATE_OIL, X = DX, Y = DY, slant = DIAGONAL, seen = Fog.bits(hero.side), k = Heroes.ground(hero), start = hero.l * A + hero.y * W + hero.x;
+    const L = []; for (let l = 0; l < World.depth; l++) {
+      // what a step onto each tile costs this hero, worked out once: a tile is looked at from eight sides
+      const y = World.layer(l), kinds = new Map(), cost = new Float64Array(A); for (let i = 0; i < A; i++) { const c = y.cost[i]; if (!c) continue; let v = kinds.get(c); if (v === undefined) { v = k(c); kinds.set(c, v); } cost[i] = v; }
+      L.push({ cost, occ: y.occ, zone: Path.watched(hero, y) });
+    }
     ends = gates(hero, through);
     const at = new Map(ends.map((e, i) => [e.a, i])), body = new Set();
     for (const h of G.heroes) if (h !== hero && Fog.inSight(hero.side, h.x, h.y, h.l)) body.add(h.l * A + h.y * W + h.x);
     room(N + ends.length);
+    const mark = new Uint8Array(N), G0 = g, F = from, D = done; for (const i of at.keys()) mark[i] |= 1; for (const i of body) mark[i] |= 2;      // 1 = a ring he may use, 2 = somebody stands here
     g[start] = 0; from[start] = -1; push(start, 0);
     while (len) {
       const i = pop();
-      if (done[i]) continue;
-      done[i] = 1;
+      if (D[i]) continue;
+      D[i] = 1;
       const out = i >= N, id = out ? ends[i - N].b : i;
       if (id === goal) return i;
-      if (g[i] > limit) continue;
-      const l = Math.floor(id / A), t = id - l * A, { cost, occ, zone } = L[l];
-      if (!out && at.has(id)) { const e = at.get(id), v = g[i] + GATE_OIL; if (v < g[N + e]) { g[N + e] = v; from[N + e] = i; push(N + e, v); } }
-      if (!out && i !== start && ((occ[t] && !(through && World.rule(World.thing(occ[t])).zone)) || body.has(id) || (zone[t] && !through))) continue;
-      const x = t % W, y = (t - x) / W;
+      if (G0[i] > limit) continue;
+      const l = (id / A) | 0, t = id - l * A, { cost, occ, zone } = L[l];
+      if (!out && mark[id] & 1) { const e = at.get(id), v = g[i] + RING; if (v < g[N + e]) { g[N + e] = v; from[N + e] = i; push(N + e, v); } }
+      if (!out && i !== start && ((occ[t] && !(through && World.rule(World.thing(occ[t])).zone)) || mark[id] & 2 || (zone[t] && !through))) continue;
+      const x = t % W, y = (t - x) / W, here = G0[i], base = l * A;
       for (let d = 0; d < 8; d++) {
-        const nx = x + DX[d], ny = y + DY[d];
+        const nx = x + X[d], ny = y + Y[d];
         if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-        const j = ny * W + nx, J = l * A + j, c = cost[j];
-        if (!c || done[J] || occ[j] < 0 || !seen[J]) continue;
-        const v = g[i] + k(c) * (d > 3 ? slant : 1);
-        if (v < g[J]) { g[J] = v; from[J] = i; push(J, v); }
+        const j = ny * W + nx, J = base + j, c = cost[j];
+        if (!c || D[J] || occ[j] < 0 || !seen[J]) continue;
+        const v = here + c * (d > 3 ? slant : 1);
+        if (v < G0[J]) { G0[J] = v; F[J] = i; push(J, v); }
       }
     }
     return -1;

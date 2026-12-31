@@ -15,7 +15,7 @@ const root = path.resolve(__dirname, '../..');
 // what may read the same as in English
 const SAME = { ru: ['Starglass', 'Esc', 'E', 'H, C', 'L'], sv: null };      // sv: many short words are the same, SAME_SV says how long at most
 const SAME_SV = 12;
-const WAITS = { 'sim/wayside.js': 'm2', 'sim/thaw.js': 'm2', 'sim/siege.js': 'm5', 'data/siege.js': 'm5', 'data/artifacts-m5.js': 'm5', 'sim/sea.js': 'm6', 'data/sea.js': 'm6', 'data/artifacts-m6.js': 'm6' };       // files whose texts a player meets from this mission on
+const WAITS = { 'sim/wayside.js': 'm2', 'sim/thaw.js': 'm2', 'sim/siege.js': 'm5', 'data/siege.js': 'm5', 'data/artifacts-m5.js': 'm5', 'sim/sea.js': 'm6', 'data/sea.js': 'm6', 'data/artifacts-m6.js': 'm6', 'sim/forges.js': 'm7', 'data/forges.js': 'm7', 'data/artifacts-m7.js': 'm7', 'data/units-cinder.js': 'm7' };       // files whose texts a player meets from this mission on
 const LATIN_RU = /^(Starglass|Esc|E|H, C|L)$/;
 
 // the first argument of every tr( and trIn( in a file: its string literals, but not those something is compared with
@@ -85,8 +85,8 @@ module.exports = { name: 'lang', run() {
       if (/treaty|quests|wayside|visits|^sea\.js/.test(f)) for (const m of src.matchAll(new RegExp('(?:\\bname: |\\bput\\(\'\\w+\', )' + str, 'g'))) add(un(m[1]), at);
       // and every sentence chosen by a condition there
       if (/treaty|quests|wayside|visits|thaw|gates|links/.test(f)) for (const m of src.matchAll(new RegExp('[?:] ' + str, 'g'))) if (/^[A-Z+].*[a-z] /.test(m[1])) add(un(m[1]), at);
-      // a siege says much through variables: everything there that reads like a sentence
-      if (f === 'siege.js') for (const m of src.replace(/(^|\s)\/\/.*$/gm, '').matchAll(new RegExp(str, 'g'))) if (/^[A-Z{].* /.test(m[1])) add(un(m[1]), at);
+      // a siege and a forge say much through variables: everything there that reads like a sentence
+      if (f === 'siege.js' || f === 'forges.js') for (const m of src.replace(/(^|\s)\/\/.*$/gm, '').matchAll(new RegExp(str, 'g'))) if (/^[A-Z{].* /.test(m[1])) add(un(m[1]), at);
       if (f === 'battle.js') for (const m of src.matchAll(new RegExp("\\badd\\(" + str, 'g'))) add(un(m[1]), at);
       if (f === 'regent.js') for (const m of src.slice(src.indexOf('words(p)'), src.indexOf('reveal(quiet)')).matchAll(new RegExp(str, 'g'))) if (/\{name\}/.test(m[1])) add(un(m[1]), at);
     }
@@ -103,6 +103,11 @@ module.exports = { name: 'lang', run() {
     const src = fs.readFileSync(path.join(root, f), 'utf8').replace(/^\s*\/\/.*$/gm, ''), mission = /maps\/(\w+)\.js$/.exec(f), now = html.includes('"' + f) && (!mission || released.has(mission[1]));
     for (const m of src.matchAll(/\b(?:name|text|say|says|brief|ask|title|hint|deed|done|after|late|gives|short|road|way|aim|news|dark):\s*('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")/g)) { const s = vm.runInNewContext(m[1]); if (/^[a-z]\w*$/.test(s) || silent.has(s) || later.has(s)) continue; if (now) add(s, f); else if (!need.has(s)) later.set(s, f); }
   }
+
+  // what the two sides of a choice say (MISSIONS[…].forges): every text there
+  for (const [id, F] of Object.entries(JSON.parse(ctx.run('JSON.stringify(Object.fromEntries(Object.values(MISSIONS).filter((m) => m.forges).map((m) => [m.id, m.forges])))')))) (function walk(o) {
+    if (typeof o === 'string') { if (/^[^a-z]/.test(o) && !need.has(o)) { if (released.has(id)) add(o, 'data/maps/' + id + '.js'); else later.set(o, 'data/maps/' + id + '.js'); } } else if (o && typeof o === 'object') Object.values(o).forEach(walk);
+  })(F);
 
   const T = ctx.run('({ ru: TEXT_RU, sv: TEXT_SV })'), bad = [], params = (s) => [...new Set(s.match(/\{\w+\}/g) || [])].sort().join(' ');
   if (process.env.SHOW) for (const [s, where] of need) if (words(s) && !(s in T.ru && s in T.sv)) console.log(JSON.stringify(s) + '   // ' + where);

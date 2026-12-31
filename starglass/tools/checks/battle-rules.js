@@ -150,6 +150,26 @@ const TESTS = {
     for (let k = 0; B.round === r && k < 9; k++) Battle.act(B, { t: 'defend' });
     assert.strictEqual(b.hp, Math.min(Battle.maxHp(b), 3 + 4 * ABILITIES.shade.n)); assert(b.n === 6 && c.hp === 3, 'nobody is woken, nobody far off is mended');
   },
+  // the Cinderwrights (session 7a)
+  embers() {
+    const { B, S: [a, d] } = scene([['att', 'kilnNewt', 20, 5, 4], ['def', 'haltedColossus', 9, 6, 4]]), ev = strike(B, d), dmg = did(ev, 'struck').dmg; assert(d.fx.burn, 'it burns'); assert.strictEqual(d.fx.burn.n, Math.round(dmg * ABILITIES.embers.n)); assert(d.fx.burn.until === B.round + ABILITIES.embers.rounds && a.n);
+  },
+  gust() {
+    const line = [['att', 'bellowsman', 20, 2, 4], ['def', 'sealbearer', 60, 7, 4], ['def', 'inkCrow', 60, 8, 4], ['def', 'inkCrow', 60, 10, 4]], { B, S: [a, d, e, far] } = scene(line), f = Battle.forecast(B, { t: 'shoot', target: d.id }), ev = Battle.act(B, { t: 'shoot', target: d.id }), y = ev.find((x) => x.through);
+    assert(f.also && f.also.id === e.id, 'the forecast names who stands behind'); assert(y && y.target === e.id && y.dmg >= f.also.min && y.dmg <= f.also.max && e.n < 60, 'and it is so'); assert(far.n === 60 && a.shots === UNITS.bellowsman.shots - 1, 'one breath, one stack behind');
+    const own = scene([['att', 'bellowsman', 20, 2, 4], ['def', 'sealbearer', 60, 7, 4], ['att', 'clockworkRam', 9, 8, 4]]); assert(!Battle.forecast(own.B, { t: 'shoot', target: own.S[1].id }).also, 'never a friend');
+  },
+  stoke() {
+    const { B, S: [a, d] } = scene([['att', 'stoker', 9, 2, 4], ['def', 'sealbearer', 90, 8, 4]]), plain = Battle.range(B, a, d, 'shoot').max; d.fx.burn = { n: 1, until: 9 }; assert.strictEqual(Battle.range(B, a, d, 'shoot').max, Math.round(plain * (1 + ABILITIES.stoke.n)));
+  },
+  crust() {
+    const { B, S: [a, d] } = scene([['att', 'sealbearer', 90, 5, 4], ['def', 'slagOx', 40, 6, 4]]), v = Battle.defence(B, d);
+    for (let k = 1; k <= ABILITIES.crust.max + 2; k++) { strike(B, d); assert.strictEqual(Battle.defence(B, d) - v, Math.min(k, ABILITIES.crust.max), 'harder with each blow, up to a point'); a.n = 90; a.hp = Battle.maxHp(a); turn(B, a); d.answered = false; }
+  },
+  hotShell() {
+    const { B, S: [a, d] } = scene([['att', 'sealbearer', 60, 5, 4], ['def', 'crucibleOx', 5, 6, 4]]); strike(B, d); assert(a.fx.burn && a.fx.burn.n > 0, 'whoever strikes it by hand burns');
+    const c = scene([['att', 'lamplighter', 60, 2, 4], ['def', 'crucibleOx', 5, 8, 4]]); Battle.act(c.B, { t: 'shoot', target: c.S[1].id }); assert(!c.S[0].fx.burn, 'not who shoots');
+  },
   // the Echofolk (session 4a)
   dust() {
     const { B, S: [a, d] } = scene([['att', 'choirMoth', 20, 5, 4], ['def', 'sealbearer', 60, 6, 4]]), plain = Battle.range(B, d, a, 'strike').max;

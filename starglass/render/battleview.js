@@ -325,7 +325,7 @@ const BattleView = (() => {
     blot: ['−1 attack', '#c3c7dc'], seal: ['No answer', '#f0888c'], alight: ['Burns', '#ffb07a'], tithe: ['−{n} glow', '#c3c7dc'], forecast: ['Acts last', '#ffffff'], mend: ['+{n}', '#a9e0aa'],
     glacierShield: ['−{n} % damage taken', '#9fdcff'], blackIce: ['Slides {n}', '#9fdcff'], loosenBolts: ['−{n} defence', '#ffc08a'], overwind: ['+{n} attack', '#ffb07a'], grapple: ['Pulled {n}', '#ffc08a'],
     mirrorWound: ['Mirrors {n} %', '#d0b8ff'], hush: ['Hushed', '#d0b8ff'], sleep: ['Falls asleep', '#d0b8ff'], asleep: ['Sleeps through its turn', '#d0b8ff'],
-    dust: ['−{n} % next blow', '#c9bdf4'], frost: ['Frozen to the ground', '#9fdcff'], copy: ['A new reflection', '#e6f4ff']
+    dust: ['−{n} % next blow', '#c9bdf4'], frost: ['Frozen to the ground', '#9fdcff'], copy: ['A new reflection', '#e6f4ff'], crust: [ABILITIES.crust.over, '#ffc08a']
   };
   async function play(events) {
     const me = V;

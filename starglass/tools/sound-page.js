@@ -7,6 +7,7 @@
 module.exports = async ({ desktop, page, ev, key, sleep, log }) => {
   await desktop(1280, 720);
   await page('starglass', 700);
+  for (let i = 0; i < 60 && (await ev(`typeof AudioEngine + typeof EFFECTS + typeof MOODS`)) !== 'objectobjectobject'; i++) await sleep(500);      // a busy computer loads slowly
   await ev(`(() => {
     // loudness after ITU-R BS.1770 (K-weighting at 44.1 kHz): the loudest 0.4 s, or the whole; both channels
     const biquad = (d, [b0, b1, b2, a1, a2]) => { const o = new Float32Array(d.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < d.length; i++) { const x = d[i], y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; o[i] = y; } return o; };

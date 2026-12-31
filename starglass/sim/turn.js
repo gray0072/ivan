@@ -22,6 +22,7 @@ const Turn = {
     Links.start(); Gates.morning();
     Siege.start();
     Sea.start();
+    Forges.start();
     for (const c of G.castles) if (c.built.tavern) this.freshTavern(c);
     for (const h of G.heroes) Heroes.morning(h, true);
     Fog.touch();
@@ -114,6 +115,7 @@ const Turn = {
     Orders.morning();
     Siege.morning();
     Sea.morning();
+    Forges.morning();
     if ((G.day - 1) % 3 === 0 && G.castles.some((c) => c.side === 'you' && c.built.tavern)) Regent.reveal(true);
     G.homeless = G.castles.some((c) => c.side === 'you') ? 0 : G.homeless + 1;
     this.check();

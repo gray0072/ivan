@@ -172,7 +172,7 @@ const Battle = (() => {
     return Math.max(1, unit(s).speed + mod(B, s, 'speed') + (f.windUp ? f.windUp.n : 0) - slow);
   }
   const attack = (B, s) => Math.max(0, unit(s).att + B.sides[s.side].drill + mod(B, s, 'att') + (s.fx.overwind ? s.fx.overwind.n : 0) - (s.fx.blot || 0));
-  const defence = (B, s) => Math.max(0, unit(s).def + B.sides[s.side].cover + mod(B, s, 'def') - (s.fx.loosenBolts ? s.fx.loosenBolts.n : 0) - (s.fx.overwind ? Math.round(s.fx.overwind.n / 2) : 0));
+  const defence = (B, s) => Math.max(0, unit(s).def + B.sides[s.side].cover + mod(B, s, 'def') + (s.fx.crust || 0) - (s.fx.loosenBolts ? s.fx.loosenBolts.n : 0) - (s.fx.overwind ? Math.round(s.fx.overwind.n / 2) : 0));
   function spirit(B, s) {
     let v = -B.sides[s.side].mixed + mod(B, s, 'spirit') + (B.phase === 'dawn' && B.sides[s.side].side === 'you' ? BATTLE.dawnSpirit : 0) - (s.fx.whisper ? s.fx.whisper.n : 0);
     if (alive(B, s.side).some((o) => o.id !== s.id && has(o, 'song') && gap(s, o) === 1)) v += ABILITIES.song.n;
@@ -202,6 +202,7 @@ const Battle = (() => {
     if (kind === 'shoot' && has(t, 'hollow')) add('Hollow', 1 - ABILITIES.hollow.n);
     if (swing(B, a) === 'strike') add('Swing', 1 + ABILITIES.swing.n);
     if (t.fx.mark && kind !== 'answer') add('Mark', 1 + t.fx.mark);
+    if (t.fx.burn && has(a, 'stoke')) add('Stoke', 1 + ABILITIES.stoke.n);
     if (B.phase === 'eclipse') {
       if (unit(a).people === 'regency') add('Eclipse', 1 + BATTLE.eclipseRegency);
       if (has(a, 'eclipse')) add('Dark hour', 1 + ABILITIES.eclipse.n);
@@ -274,6 +275,14 @@ const Battle = (() => {
     let x = Hex.step(c.c, c.d);
     if (x >= 0 && cells(t).includes(x)) x = Hex.step(x, c.d);
     return x < 0 ? null : alive(B, other(a.side)).find((e) => e.id !== t.id && cells(e).includes(x)) || null;
+  }
+  // Long breath: who stands on the hex behind the target, seen from the shooter
+  function gustTarget(B, a, t) {
+    if (!has(a, 'gust')) return null;
+    const xy = (h) => { const p = Hex.at(h); return [p.q + (p.r & 1) / 2, p.r * 0.866]; }, far = cells(t).sort((x, y) => Hex.dist(a.h, y) - Hex.dist(a.h, x))[0], [ax, ay] = xy(a.h), [tx, ty] = xy(far);
+    let best = -1, most = -Infinity;
+    for (let d = 0; d < 6; d++) { const h = Hex.step(far, d); if (h < 0 || cells(t).includes(h)) continue; const [x, y] = xy(h), v = (x - tx) * (tx - ax) + (y - ty) * (ty - ay); if (v > most) { most = v; best = h; } }
+    return best < 0 ? null : alive(B, other(a.side)).find((e) => e.id !== t.id && cells(e).includes(best)) || null;
   }
   const answers = (B, t, a, h) => !t.answered && !t.fx.sleep && t.fx.seal !== B.round && !has(a, 'seal') && !(has(a, 'unasked') && !a.fx.met) && pushTo(B, a, h, t) < 0;
 
@@ -512,7 +521,7 @@ const Battle = (() => {
     if (a.t === 'strike') { s = Object.assign({}, s, { fx: Object.assign({}, s.fx) }); t = Object.assign({}, t, { fx: Object.assign({}, t.fx) }); face(s, t); }      // what Reflection will have made of them
     const hit = (x, y, kind, walked, n) => { const r = range(B, x, y, kind, walked, n); return { min: r.min, max: r.max, fallMin: fallen(y, r.min), fallMax: fallen(y, r.max), mods: r.mods }; };
     const mirrored = (out) => { if (t.fx.mirrorWound) { const r = [out.min, out.max].map((v) => reflect(t, Math.min(totalHp(t), Math.max(0, v - (t.fx.ward ? t.fx.ward.n : 0))))); out.mirror = { min: r[0], max: r[1], fallMin: fallen(s, r[0]), fallMax: fallen(s, r[1]) }; } return out; };
-    if (a.t === 'shoot') return mirrored(Object.assign(hit(s, t, 'shoot'), { answer: null }));
+    if (a.t === 'shoot') { const out = Object.assign(hit(s, t, 'shoot'), { answer: null }), g = gustTarget(B, s, t); if (g) out.also = Object.assign(hit(s, g, 'shoot'), { id: g.id }); return mirrored(out); }
     if (a.t === 'strike') {
       const h = a.from ? Hex.i(a.from.q, a.from.r) : s.h, walked = reach(B, active(B)).d[h], out = hit(s, t, 'strike', walked);
       out.answer = null;
@@ -557,10 +566,11 @@ const Battle = (() => {
     if (a.t === 'defend') { s.fx.defend = true; ev.push({ e: 'effect', id: s.id, what: 'defend' }); endTurn(B, s, ev, false); return ev; }
     if (a.t === 'move') { walk(Hex.i(a.to.q, a.to.r)); endTurn(B, s, ev, true); return ev; }
     if (a.t === 'shoot') {
-      const x = hurt2(B, s, t, 'shoot', 0);
+      const also = gustTarget(B, s, t), x = hurt2(B, s, t, 'shoot', 0), y = also && hurt2(B, s, also, 'shoot', 0);
       s.shots--;
       ev.push({ e: 'shot', id: s.id, target: t.id, dmg: x.dmg, fell: x.fell, ward: x.ward });
-      onHit(B, s, t, ev, x.dmg); fell(t); mirror(s, t, x, ev);
+      if (y) ev.push({ e: 'struck', id: s.id, target: also.id, dmg: y.dmg, fell: y.fell, ward: y.ward, through: true });
+      onHit(B, s, t, ev, x.dmg); fell(t); if (also) { crust(also, ev); fell(also); } mirror(s, t, x, ev);
       endTurn(B, s, ev, true);
       return ev;
     }
@@ -571,7 +581,7 @@ const Battle = (() => {
       ev.push({ e: 'struck', id: s.id, target: t.id, dmg: x.dmg, fell: x.fell, ward: x.ward });
       if (has(s, 'unasked')) s.fx.met = true;
       if (y) ev.push({ e: 'struck', id: s.id, target: also.id, dmg: y.dmg, fell: y.fell, ward: y.ward, through: true });
-      onHit(B, s, t, ev, x.dmg); fell(t); if (also) fell(also);
+      onHit(B, s, t, ev, x.dmg); fell(t); if (also) { crust(also, ev); fell(also); }
       if (t.n && to >= 0) { ev.push({ e: 'moved', id: t.id, path: [Hex.at(t.h), Hex.at(to)], pushed: true }); t.h = to; }
       if (t.n && answer) {
         t.answered = true;
@@ -581,6 +591,7 @@ const Battle = (() => {
       }
       mirror(s, t, x, ev);                                   // after the answer, as the forecast counts it
       if (s.n && has(t, 'thorns')) { const z = hurt(s, prick(x.dmg)); ev.push({ e: 'effect', id: s.id, by: t.id, what: 'thorns', dmg: z.dmg, fell: z.fell, ward: z.ward }); fell(s); }
+      if (s.n && has(t, 'hotShell')) { const A = ABILITIES.hotShell; alight(s, Math.max(1, Math.round(x.dmg * A.n)), B.round + A.rounds, ev); }
       if (s.n && has(t, 'snag') && !has(s, 'halted')) { s.fx.static = { n: ABILITIES.snag.n, until: B.round + 1 }; ev.push({ e: 'effect', id: s.id, by: t.id, what: 'static', n: ABILITIES.snag.n }); }
       if (s.n && has(s, 'stepBack') && w.d > 0 && !(t.n && t.shots > 0)) { s.h = w.p[0]; ev.push({ e: 'moved', id: s.id, path: w.p.slice().reverse().map(Hex.at), back: true }); }
       endTurn(B, s, ev, true);
@@ -619,9 +630,13 @@ const Battle = (() => {
   }
   const reflect = (t, lost) => Math.max(1, Math.round(lost * t.fx.mirrorWound.n / 100));
   const prick = (dmg) => Math.max(1, Math.round(dmg * ABILITIES.thorns.n));
+  const alight = (t, n, until, ev) => { if (!t.fx.burn || t.fx.burn.n <= n) t.fx.burn = { n, until }; ev.push({ e: 'effect', id: t.id, what: 'alight', n }); };
+  // Slag crust: the hit it has taken sets hard
+  function crust(t, ev) { const A = ABILITIES.crust; if (t.n && has(t, 'crust') && (t.fx.crust || 0) < A.max) { t.fx.crust = (t.fx.crust || 0) + A.n; ev.push({ e: 'effect', id: t.id, what: 'crust', n: t.fx.crust }); } }
   // what a hit of `dmg` leaves behind
   function onHit(B, a, t, ev, dmg) {
     if (!t.n) return;
+    crust(t, ev);
     for (const id of abilities(a)) {
       const A = ABILITIES[id];
       if (id === 'dust') { t.fx.dust = A.n; ev.push({ e: 'effect', id: t.id, by: a.id, what: 'dust', n: Math.round(A.n * 100) }); }
@@ -629,7 +644,7 @@ const Battle = (() => {
       else if (id === 'mark' || id === 'brightMark') { t.fx.mark = A.n; ev.push({ e: 'marked', id: t.id, n: A.n }); }
       else if (id === 'static' && !has(t, 'halted')) { t.fx.static = { n: A.n, until: B.round + 1 }; ev.push({ e: 'effect', id: t.id, what: 'static', n: A.n }); }
       else if (id === 'blot' && (t.fx.blot || 0) < A.max) { t.fx.blot = (t.fx.blot || 0) + A.n; ev.push({ e: 'effect', id: t.id, what: 'blot', n: t.fx.blot }); }
-      else if (id === 'burn') { const n = Math.max(1, Math.round(dmg * A.n)); if (!t.fx.burn || t.fx.burn.n <= n) t.fx.burn = { n, until: B.round + A.rounds }; ev.push({ e: 'effect', id: t.id, what: 'alight', n }); }
+      else if (id === 'burn' || id === 'embers') alight(t, Math.max(1, Math.round(dmg * A.n)), B.round + A.rounds, ev);
       else if (id === 'seal') { t.fx.seal = B.round; ev.push({ e: 'effect', id: t.id, what: 'seal' }); }
       else if (id === 'tithe') {
         const P = B.sides[t.side], n = Math.min(P.glow, A.n + Math.floor(a.n / A.per));
@@ -663,6 +678,6 @@ const Battle = (() => {
     create, active, actions, check, forecast, act, auto, estimate, strength, queue, done: (B) => B.result,
     // for the AI and the screen
     byId, alive, cells, reach, blocked, pathTo, gap, crowded, canShoot, canUse, canCast, glowCost, spellPower, speed, attack, defence, spirit, swing, range, maxHp, totalHp, fallen, has, unit,
-    hurt, mend, healing, fits, deployHexes, wallAt, stands, behindWall, answers, prismTarget, other
+    hurt, mend, healing, fits, deployHexes, wallAt, stands, behindWall, answers, prismTarget, gustTarget, other
   };
 })();

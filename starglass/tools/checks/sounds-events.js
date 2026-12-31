@@ -9,7 +9,7 @@ module.exports = { name: 'sounds-events', async run() {
   const late = []; ctx.setTimeout = (fn) => late.push(fn); ctx.clearTimeout = () => {};
   ctx.sink = (id) => { asked.push(id); return true; };
   ctx.run('var AudioEngine = { play: (id) => sink(id), music() {} };');
-  ctx.run(src('core/instruments.js') + src('core/effects.js') + src('ui/sounds.js'));
+  ctx.run(src('core/instruments.js') + src('core/effects.js') + src('ui/sounds.js') + src('data/sounds-m7.js'));
   const { EFFECTS, UNITS, UNIT_SOUND, RESOURCES, SPELLS, SCHOOLS, GameEvents } = ctx.run('({ EFFECTS, UNITS, UNIT_SOUND, RESOURCES, SPELLS, SCHOOLS, GameEvents })');
   ctx.run("Turn.newGame({ mission: 'm1', difficulty: 'medium', seed: 5 })");
   const me = ctx.run("G.heroes.find((h) => h.side === 'you')"), foe = ctx.run("G.heroes.find((h) => h.side === 'regent')"), castle = ctx.run("G.castles.find((c) => c.side === 'you').id");

@@ -62,6 +62,7 @@ const BattleAI = (() => {
     if (Battle.has(s, 'blot') && (t.fx.blot || 0) < ABILITIES.blot.max) x += T * 0.02;
     if (Battle.has(s, 'seal') && !t.answered) x += T * 0.03;
     if (Battle.has(s, 'burn')) x += v * ABILITIES.burn.n * (t.fx.burn ? 0.6 : 1.6);
+    if (Battle.has(s, 'embers')) x += v * ABILITIES.embers.n * (t.fx.burn ? 1 : 2.3);
     if (Battle.has(s, 'tithe') && B.sides[t.side].glow > 0) x += 20;
     return x;
   }
@@ -122,7 +123,7 @@ const BattleAI = (() => {
     const offer = (a, v) => { if (v > most) { most = v; best = a; } };
 
     if (Battle.canShoot(B, s)) for (const t of foes) {
-      const v = taken(t, mid(Battle.range(B, s, t, 'shoot')));
+      const g = Battle.gustTarget(B, s, t), v = taken(t, mid(Battle.range(B, s, t, 'shoot'))) + (g ? taken(g, mid(Battle.range(B, s, g, 'shoot'))) : 0);
       offer({ t: 'shoot', target: t.id }, v + extra(B, s, t, v) + (shooters.some((x) => Battle.gap(t, x) === 1) ? v * 0.2 : 0) + (t.shots ? v * 0.08 : 0));
     }
 
@@ -145,6 +146,7 @@ const BattleAI = (() => {
           const left = t.n - Battle.fallen(t, dealt);
           if (left > 0) cost = taken(s, mid(Battle.range(B, t, s, 'answer', 0, left)));
         }
+        if (Battle.has(t, 'hotShell')) cost += taken(s, dealt * ABILITIES.hotShell.n * 1.5);
         if (Battle.has(t, 'thorns')) cost += taken(s, dealt * ABILITIES.thorns.n);
         if (t.fx.mirrorWound) cost += taken(s, Math.min(dealt, Battle.totalHp(t)) * t.fx.mirrorWound.n / 100);
         const end = Battle.has(s, 'stepBack') && R.d[h] > 0 && !(t.shots > 0) ? s.h : h, risk = Math.max(0, T[end] - stay) * (U.shots ? 1 : W.threat);

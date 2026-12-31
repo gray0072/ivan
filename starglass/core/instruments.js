@@ -13,6 +13,7 @@ const Instruments = (() => {
   // a gain that rises in `att` to `peak`, stays for `hold` and dies away by `dur`
   function env(a, t, att, peak, dur, hold = 0) {
     const g = a.c.createGain(), top = t + att, end = Math.max(t + dur, top + hold + 0.02);
+    g.gain.value = 0;      // a new gain stands at 1: without this a note that starts between two samples may let one through at full height, a click
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(peak, top);
     if (hold) g.gain.setValueAtTime(peak, top + hold);
@@ -23,6 +24,7 @@ const Instruments = (() => {
   // a rise and a fall, both slow (pads, wind)
   function swell(a, t, peak, dur, rise, fall) {
     const g = a.c.createGain();
+    g.gain.value = 0;
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(peak, t + rise);
     g.gain.setValueAtTime(peak, t + Math.max(rise, dur - fall));

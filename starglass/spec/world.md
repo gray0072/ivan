@@ -42,11 +42,11 @@ Ranks: a captain's stacks may be "veteran" (+15 % health) instead of upgraded.
 | People | Where | Creatures |
 |---|---|---|
 | Rootfolk | woods | Moss Hedgehog (thorns: hurts who strikes it) · Antler Runner (fast) · Old Oakback (heals each round) |
-| Cinderwrights | hills, forges | Cinder Newt (burns for 2 rounds) · Bellowsman (shooter in a line of 2) · Slag Ox (armoured) |
+| Cinderwrights | hills, forges | Cinder Newt (burns for 2 rounds) · Bellowsman (shooter in a line of 2) · Slag Ox (armoured, harder with every hit) |
 | Reedmarsh | bogs | Reed Piper (lowers spirit) · Lamp Toad (pulls a target closer) · Fen Serpent (large, never answered) |
 | Echofolk | the Underside | Hollow Moth (passes through walls) · Ice Angler (freezes) · Mirror Stag (copies the ability of what it faces) |
 
-A mixed army loses 1 spirit for each people beyond two; the Diplomacy skill lifts that. Mission 7 makes one people an ally.
+A mixed army loses 1 spirit for each people beyond two; the Diplomacy skill lifts that. Mission 7 makes one people an ally: its creatures cost no spirit there.
 
 ## Heroes
 
@@ -114,6 +114,14 @@ The sky stopped while the tide was in, and Regent Mor liked it: high water keeps
 In the south-west lies the Doorstep with the castle Highwater and the harbour. North of it the Three Chimneys stand on their island and smoke, though nobody lights them, and beside them lies the Cat: an island that has curled up round a warm wood, and nobody has dared to find out. In the middle the Stair, all terraces, its shrine on the last step. North of it Saltcellar, a town up to its roofs in the lagoon; its people have moved up one floor and hang their washing between the chimneys. In the south the Teapot, with a spout and a spring that is warm, and the Odd Glove with five long fingers of land. The Regent's castles: Dry Dock in the north-west, a yard that has never seen a ship; Final Notice in the north-east; and Paperweight on a rock in the deepest water, so that nothing blows away. In a dry valley in the far north stands the Stopgap. Out in the lagoon the lamps on their poles are dark: the Doormat Light, the Whisker Light, the Last Word and the others.
 
 When the sea goes out, Herring Street comes up, with its lamps and doors: it leads from the Doorstep over the Stair to Saltcellar, and from there to Dry Dock and to Final Notice, and it leads back just as well. The beds of weed are heath, the mud is mud, four wrecks lie on their sides, and in the middle of the lagoon hangs the bell that used to ring for low tide. The deep water round Paperweight, the Teapot and the Glove stays.
+
+## Two forges (mission 7)
+
+The sky has stopped, so there is no time but what somebody makes. A forge of this world beats hours, and one can carry them home in a tin. There are two. **Long Noon** stands on a warm bare hill in the west of the Common: Tamsin Clamp and the Cinderwrights beat noons, bright round the lid. **Small Hours** lies right under the Common in the ice: the smith Ollo, who says the end of everything twice, and the Echofolk let small hours cool in the dark, and when one is opened every watch falls asleep. The two forges have not spoken for three winters. Each opens a road for whoever shakes its hand: Long Noon blows the plug out of the Flue, a warm valley behind the west wall that ends at Carbon Copy; Small Hours freezes the Long Water, which has never frozen, up to the windows of Pending. Each has one condition: not the other one. The one left standing finds work with the Regent.
+
+Between them, by the crossroads, stands the **Meeting Anvil**, large enough for two. On it lie two halves of a mainspring that do not meet, and the second page of Regent Mor's day book. He went to both forges in his good boots to have the spring of the sky made anew. Both halves were perfect. Then each of them asked whose name would come first on the lid. He offered to leave out his own, and they have not spoken since. If two good smiths cannot share a lid, he wrote, he would not ask a whole country to share the crank: he stopped the sky himself, and they might all be angry with him; that at least they would do together. Under it, in pencil and much later: "I should have asked them a fourth time." So the man in the grey coat did not break the clock. He was the last one who tried to mend it.
+
+Candlemarch, the player's castle, lies in the south behind the Fender. The Long Sill shuts off the north with three holes in it: the Damper, the Buttonhole (buttons will be checked) and the Neck. Behind it Carbon Copy, Red Tape (please take a number) and Pending (the chairs are good). Below: the Cellar, the Ash Cellar under Long Noon, the Umbrella Stand, the Moon Garden, the Choir, Lost Luggage, the Waiting Room, a square of a drowned town that is serving number six, and cold rings that wait for an eclipse, or for somebody with a small hour in his pocket. The Cinderwrights grow up: Cinder Newt to Kiln Newt, Bellowsman to Stoker, Slag Ox to Crucible Ox.
 
 ## Missions
 
