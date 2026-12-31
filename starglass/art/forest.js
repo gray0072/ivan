@@ -81,9 +81,19 @@
   function notice(c, x, y) {                      // his paper: grey, sealed, perfectly straight
     line(c, [[x, y], [x, y - 40]], [74, 68, 92], 3); poly(c, [[x - 12, y - 24], [x - 12, y - 48], [x + 12, y - 48], [x + 12, y - 24]], PAPER, { wob: 0, marks: 3, shade: 0.4 }); for (let i = 0; i < 4; i++) line(c, [[x - 8.4, y - 43 + i * 4], [x + (i === 3 ? 0 : 8.4), y - 43 + i * 4]], [96, 90, 122], 1.3); c.beginPath(); c.arc(x + 6, y - 28, 3.6, 0, 7); c.fillStyle = css([164, 58, 70]); c.fill();
   }
+  // the new soldiers of the Regent who stay in a grove beside his castle (sim/treaty.js): two sit by a lantern, their grey caps hang on a cord
+  function stayed(c) {
+    const cap = (x, y, k) => { poly(c, [[x - 6 * k, y], [x - 5 * k, y - 7 * k], [x + 5 * k, y - 8 * k], [x + 6 * k, y]], [96, 94, 126], { marks: 4 }); line(c, [[x - 6 * k, y], [x + 9 * k, y + 1]], [58, 54, 84], 2 * k); c.beginPath(); c.arc(x + 1, y - 4 * k, 1.5 * k, 0, 7); c.fillStyle = css([226, 214, 196]); c.fill(); };
+    for (const x of [-34, 36]) { line(c, [[x, 16], [x + 1, -34]], mix(BARK, NIGHT, 0.55), 4.4); line(c, [[x, 16], [x + 1, -34]], BARK, 2.8); }
+    line(c, [[-33, -31], [-12, -25], [14, -25], [37, -31]], [226, 214, 196], 1.3);
+    for (const [x, y] of [[-18, -19], [2, -17], [22, -19]]) cap(x, y, 1.05);
+    glow(c, 2, 12, 30, 0.7);
+    body(c, -17, 21, 0.72, [104, 102, 134], { hand: [18, -14] }); c.save(); c.scale(-1, 1); body(c, -22, 22, 0.72, [92, 90, 124], { hand: [18, -14] }); c.restore(); lantern(c, 2, 10, 0.9);
+  }
   KIND.grove = (c, o) => {
     start(hashString('grove' + o.look) % 9973); const st = o.state || 'stands'; shadow(c, 0, -20, 66, 26, 0.16);
     if (st === 'felled') felled(c, o.look); else if (st === 'young') young(c); else (GROVE[o.look] || GROVE.birch)(c);
+    if (o.stayed && st === 'stands') stayed(c);
     tuft(c, 52, 16); if (o.falls && st === 'stands') notice(c, 58, 4); if (o.owner === 'you') flag(c, -60, 4, 36, 'you');
   };
 

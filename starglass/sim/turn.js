@@ -9,9 +9,9 @@ const Turn = {
   newGame({ mission = CAMPAIGN[0], difficulty = DEFAULT_DIFFICULTY, seed = 1, carry = null } = {}) {
     const M = MISSIONS[mission], D = DIFFICULTY[difficulty], stock = (o, k = 1) => Object.fromEntries(RESOURCES.map((r) => [r, Math.round(((o && o[r]) || 0) * k)]));
     G = { v: SAVE_VERSION, mission, difficulty, seed, rng: Rng.seed(seed), day: 1, map: { w: 0, h: 0, layers: 1 }, changes: [],
-      sides: { you: { stock: stock(M.start.stock || START_STOCK.you, D.stock), seen: '' }, regent: { stock: stock((M.regent && M.regent.stock) || START_STOCK.regent, Economy.share(mission, difficulty)), seen: '' } },
+      sides: { you: { stock: stock(M.start.stock || START_STOCK.you, D.stock), seen: '' }, regent: { stock: stock((M.regent && M.regent.stock) || START_STOCK.regent, Economy.share(mission, difficulty, !carry)), seen: '' } },
       heroes: [], castles: [], objects: {}, quests: {}, plans: [], news: [], stats: {}, bless: {}, dial: {}, tavern: { offer: [], out: [] },
-      regent: { memory: {}, seen: {}, castles: {}, out: [], next: 1 }, orders: {}, homeless: 0, cheated: false, over: null };
+      regent: { memory: {}, seen: {}, castles: {}, out: [], next: 1 }, orders: {}, homeless: 0, cheated: false, fresh: !carry, over: null };
     World.load(mission);
     G.map = { w: World.w, h: World.h, layers: World.depth };
     this.things(M, D);

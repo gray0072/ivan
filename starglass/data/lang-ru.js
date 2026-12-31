@@ -962,7 +962,15 @@ const TEXT_RU = {
   "The river Slow has two banks, three bridges and one opinion: it freezes only in the eclipse. Then it is a road, for you and for the Regent. Read the sky, find the river warden, and take Paywater before he takes Kettle Landing.": "У реки Неспешной два берега, три моста и одно мнение: замерзать только в затмение. Тогда по льду может пройти каждый: и вы, и Регент. Читайте небо, найдите смотрительницу реки и займите Платную Воду раньше, чем он займёт Чайную Пристань.",
   "Straightedge": "Линейка",   // context: a castle of the Regent; he rules lines there
   "Ledgermain": "Гроссбух",   // context: a castle of the Regent, called after a book of accounts
-  "The Regent is ruling a road through the oldest wood of the plateau, with a ruler. The Rootfolk keep a list of who cut what. Leave their groves standing, and take Straightedge and Ledgermain.": "Регент чертит дорогу через самый старый лес плато, по линейке. Корневой народ ведёт список, кто что срубил. Сберегите его рощи и займите замки Линейка и Гроссбух.",
+  "The Regent is ruling a road through the oldest wood of the plateau, with a ruler. A standing grove keeps the new soldiers of the castle beside it. Leave the groves standing, and take Straightedge and Ledgermain.": "Регент чертит дорогу через самый старый лес плато, по линейке. Пока роща стоит, новые солдаты соседнего замка остаются в ней. Сберегите рощи и займите замки Линейка и Гроссбух.",
+  "It keeps a third of the new soldiers of Straightedge.": "Она удерживает треть новых солдат замка Линейка.",
+  "It keeps a third of the new soldiers of Ledgermain.": "Она удерживает треть новых солдат замка Гроссбух.",
+  "Straightedge gets more new soldiers each week.": "Замок Линейка будет получать больше новых солдат каждую неделю.",
+  "Ledgermain gets more new soldiers each week.": "Замок Гроссбух будет получать больше новых солдат каждую неделю.",
+  "{place} is a grove of the Rootfolk. {holds} Greet it: you get experience, and from then on you always see what happens round it.": "«{place}» — роща Корневого народа. {holds} Поздоровайтесь с ней: герой получит опыт, а вы всегда будете видеть, что происходит вокруг.",
+  "{place} is your friend. {holds} Leave a watch, and the Regent cannot hang a paper here.": "Роща «{place}» дружит с вами. {holds} Оставьте дозор, и Регент не повесит здесь объявление.",
+  "{n} new soldier of {castle} has stayed in the groves this week, and took off the cap.|{n} new soldiers of {castle} have stayed in the groves this week, and took off their caps.": "{n} новый солдат замка {castle} остался на этой неделе в рощах и снял фуражку.|{n} новых солдата замка {castle} остались на этой неделе в рощах и сняли фуражки.|{n} новых солдат замка {castle} остались на этой неделе в рощах и сняли фуражки.",
+  "The Regent's surveyors came to {place} with a paper. Your watch sent them home.": "Землемеры Регента пришли к роще «{place}» с объявлением. Ваш дозор отправил их домой.",
   "Take every castle of the Regent: {name}. Do not lose your own.": "Займите все замки Регента: {name}. И не потеряйте свой.",
   "Briar Hedgehog": "Терновый ёж",
   "Snag": "Колючки",   // context: an ability: who strikes it gets stuck

@@ -960,7 +960,15 @@ const TEXT_SV = {
   "The river Slow has two banks, three bridges and one opinion: it freezes only in the eclipse. Then it is a road, for you and for the Regent. Read the sky, find the river warden, and take Paywater before he takes Kettle Landing.": "Floden Sakta har två stränder, tre broar och en åsikt: den fryser bara under förmörkelsen. Då är den en väg, för dig och för Regenten. Läs himlen, hitta flodvakten och ta Betalvattnet innan han tar Kittelbryggan.",
   "Straightedge": "Linjalen",   // context: a castle of the Regent; he rules lines there
   "Ledgermain": "Huvudboken",   // context: a castle of the Regent, called after a book of accounts
-  "The Regent is ruling a road through the oldest wood of the plateau, with a ruler. The Rootfolk keep a list of who cut what. Leave their groves standing, and take Straightedge and Ledgermain.": "Regenten drar en väg genom platåns äldsta skog, med linjal. Rotfolket för lista över vem som har huggit vad. Låt deras lundar stå och ta Linjalen och Huvudboken.",
+  "The Regent is ruling a road through the oldest wood of the plateau, with a ruler. A standing grove keeps the new soldiers of the castle beside it. Leave the groves standing, and take Straightedge and Ledgermain.": "Regenten drar en väg genom platåns äldsta skog, med linjal. En lund som står behåller de nya soldaterna från slottet bredvid. Låt lundarna stå och ta Linjalen och Huvudboken.",
+  "It keeps a third of the new soldiers of Straightedge.": "Den behåller en tredjedel av de nya soldaterna från Linjalen.",
+  "It keeps a third of the new soldiers of Ledgermain.": "Den behåller en tredjedel av de nya soldaterna från Huvudboken.",
+  "Straightedge gets more new soldiers each week.": "Linjalen får fler nya soldater varje vecka.",
+  "Ledgermain gets more new soldiers each week.": "Huvudboken får fler nya soldater varje vecka.",
+  "{place} is a grove of the Rootfolk. {holds} Greet it: you get experience, and from then on you always see what happens round it.": "{place} är en av Rotfolkets lundar. {holds} Hälsa på den: du får erfarenhet, och sedan ser du alltid vad som händer runt den.",
+  "{place} is your friend. {holds} Leave a watch, and the Regent cannot hang a paper here.": "{place} är din vän. {holds} Lämna en vakt, så kan Regenten inte sätta upp något anslag här.",
+  "{n} new soldier of {castle} has stayed in the groves this week, and took off the cap.|{n} new soldiers of {castle} have stayed in the groves this week, and took off their caps.": "{n} ny soldat från {castle} stannade i lundarna den här veckan och tog av sig mössan.|{n} nya soldater från {castle} stannade i lundarna den här veckan och tog av sig mössorna.",
+  "The Regent's surveyors came to {place} with a paper. Your watch sent them home.": "Regentens lantmätare kom till {place} med ett anslag. Din vakt skickade hem dem.",
   "Take every castle of the Regent: {name}. Do not lose your own.": "Ta alla Regentens slott: {name}. Och förlora inte ditt eget.",
   "Briar Hedgehog": "Törnigelkott",
   "Snag": "Törnen",   // context: an ability: who strikes it gets stuck

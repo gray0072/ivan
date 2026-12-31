@@ -1,7 +1,8 @@
 'use strict';
 
 // Starglass — the treaty, the tasks and the two castles of mission 3: every step opens and closes at its number and is told before; a
-// notice hangs for the days it says and can be taken down, watched or answered with saplings; bands, root ways, prices; every refusal
+// notice hangs for the days it says and can be taken down, watched or answered with saplings; the groves beside a castle of the Regent keep
+// its new soldiers; his surveyors go round and turn back at a watch; bands, root ways, prices; every refusal
 // has why and go; tasks with and without a deadline; the Regent hangs his papers one at a time, never near the player's castle too
 // early, and sends help from one castle to the other; all of it survives a save.
 module.exports = { name: 'treaty', run() {
@@ -46,6 +47,22 @@ module.exports = { name: 'treaty', run() {
     const t0 = Economy.stock('you').timber, k = Treaty.count(), a = visit(h, 'larches', 'cut'); is(a.ask && a.ask.params.from === k && a.ask.params.to === k - 1 && o.state === 'stands', 'cutting is not asked twice'); visit(h, 'larches', 'axe'); is(o.state === 'felled' && Economy.stock('you').timber === t0 + TREATY.timber.you, 'timber'); 
     const g0 = Economy.stock('you').gold; Economy.pay('you', { gold: g0 }); refused(visit(h, 'larches', 'plant'), 'saplings without gold'); Economy.give('you', { gold: g0 }); visit(h, 'larches', 'plant'); is(o.state === 'young' && Treaty.count() === k - 1, 'planted'); quiet(); for (let i = 0; i < TREATY.grow; i++) { Turn.endDay(); quiet(); } is(o.state === 'stands' && Treaty.count() === k, 'the saplings do not grow'); return 0;`);
 
+  // the soldiers who stay: a third for each standing grove beside a castle, nobody new with three; told on Monday and when it changes
+  run(`const h = game(); quiet(); const c = World.castle('straightedge'), B = MISSIONS.m3.beside, all = Castles.growth(c, 1, true), at = () => Castles.growth(c, 1);
+    for (const id in B) { is(World.castle(id).side === 'regent' && B[id].groves.length * TREATY.keeps === 1, id + ': three groves do not keep everybody'); is(B[id].groves.every((g) => G.objects[g].t === 'grove') && B[id].groves.filter((g) => G.objects[g].state === 'stands').length === 2, id + ' does not begin with two of three'); }
+    is(!Treaty.castle(G.objects.rowan), 'Mother Rowan keeps soldiers'); is(at() === all - Math.round(all * 2 / 3), 'with two groves come ' + at() + ' of ' + all);
+    G.objects.ring.state = 'stands'; is(at() === 0, 'with three come ' + at()); for (const g of B.straightedge.groves) G.objects[g].state = 'felled'; is(at() === all, 'with none come ' + at() + ' of ' + all);
+    for (const g of B.straightedge.groves) G.objects[g].state = 'stands'; const p0 = c.pool[Army.unitOf('regent', 1)] || 0; c.garrison = Army.from([['duskPage', 5]]); do { Turn.endDay(); quiet(); } while ((G.day - 1) % WEEK);
+    is(G.news.some((n) => n.day === G.day && n.params.castle === c.name && n.params.n > 0), 'Monday does not tell who stayed'); is((c.pool[Army.unitOf('regent', 1)] || 0) <= p0, 'new soldiers came past three groves');
+    is(visit(h, 'choir').ask.params.holds === B.straightedge.holds && visit(h, 'choir', 'cut').ask.params.line === B.straightedge.frees, 'the grove does not say what it does'); visit(h, 'choir', 'axe'); is(G.news.some((n) => n.text === B.straightedge.frees), 'nobody tells what the fall means'); is(visit(h, 'choir').ask.params.line === B.straightedge.holds, 'the stumps do not say what saplings are for');
+    Castles.capture(c, 'you'); is(!Treaty.castle(G.objects.birches) && Treaty.kept(c) === 0 && Castles.growth(c, 1) > 0, 'a castle of the player loses soldiers to the wood'); return 0;`);
+
+  // his surveyors: no captain, and the papers come all the same, round the groves; a watch sends them home
+  run(`for (const d of ['easy', 'medium', 'hard']) { const h = game(d); const lone = () => { quiet(); if (G.treaty.next === 999) G.treaty.next = G.day; }; lone(); const o = Treaty.groves()[0]; o.owner = 'you'; o.guard = [{ u: 'lamplighter', n: 3 }]; let papers = [];
+      for (let i = 0; i < 60; i++) { const next = G.treaty.next; Turn.endDay(); quiet(); G.treaty.next = Math.max(next, Treaty.groves().some((q) => q.falls) ? G.day + TREATY.pace[d] : 0); for (const q of Treaty.groves()) if (q.falls && !papers.includes(q.id)) papers.push(q.id); }
+      is(!papers.includes(o.id) && o.state === 'stands', d + ': a paper past the watch'); is(papers.length >= 3, d + ': the surveyors hung only ' + papers.length); }
+    const h = game(); quiet(); const o = G.objects.birches; o.owner = 'you'; o.guard = [{ u: 'lamplighter', n: 3 }]; G.day = 20; G.treaty.next = 1; Treaty.survey(); is(G.news.some((n) => /sent them home/.test(n.text)) && !Treaty.groves().some((q) => q.falls) && G.treaty.next === G.day + TREATY.pace.medium, 'the watch is not told'); G.treaty.next = 1; Treaty.survey(); is(G.objects.larches.falls, 'the next grove has no turn'); return 0;`);
+
   // the bands, once each
   run(`const h = game(); quiet(); only(7); h.army = Army.from([['lamplighter', 5]]); const r = visit(h, 'moot', 'march'); is(r.ok && h.army.some((s) => s && s.u === 'antlerRunner'), 'the band'); is(visit(h, 'moot').ask.options.map((o) => o.id).join() === 'whole', 'the band waits twice'); h.army = Army.from(['lamplighter', 'paperKite', 'clockworkRam', 'stargazer', 'glassHeron', 'pendulumGuard'].slice(0, ARMY_SLOTS).map((u) => [u, 1])); refused(visit(h, 'moot', 'whole'), 'a full army'); return 0;`);
 
@@ -77,5 +94,5 @@ module.exports = { name: 'treaty', run() {
   run(`const h = game(); G.treaty.next = 0; Treaty.notice(G.objects.larches); visit(h, 'bolete', 'yes'); const text = JSON.stringify(G); for (let i = 0; i < 6; i++) Turn.endDay(); const a = JSON.stringify([G.treaty, G.quests, Treaty.groves(), G.day]); G = JSON.parse(text); World.load(G.mission); World.touch(); Fog.load(); for (let i = 0; i < 6; i++) Turn.endDay(); is(a === JSON.stringify([G.treaty, G.quests, Treaty.groves(), G.day]), 'another game after loading'); return 0;`);
   const out = run('return { no, fail: [...new Set(fail)] };'); bad.push(...out.fail);
   if (bad.length) throw new Error(bad.slice(0, 25).join('\n      '));
-  return 'five steps, notices, watch, saplings, bands, root ways, five tasks; ' + out.no + ' refusals with why and go; help between his castles; papers/groves left after 30 days alone: ' + Object.entries(his).map(([d, v]) => d + ' ' + v.join(' ')).join(', ');
+  return 'five steps, notices, watch, soldiers who stay, surveyors, saplings, bands, root ways, five tasks; ' + out.no + ' refusals with why and go; help between his castles; papers/groves left after 30 days alone: ' + Object.entries(his).map(([d, v]) => d + ' ' + v.join(' ')).join(', ');
 } };

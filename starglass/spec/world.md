@@ -93,7 +93,7 @@ has been seen. Way in: portals (blue rings) and the castle's Ice Well.
 
 ## The river Slow (mission 2)
 
-Two banks, three bridges and one opinion: it freezes only in the eclipse. South of it the trade road with the villages Upper Sock and Lower Sock and three toll houses nobody remembers building; north of it three bowls of wild hills with the workings. Kettle Landing lies in the western bend, Paywater, where the Regent counts, in the eastern one. Striped ice posts tell when the river turns; Yrsa Vane, the river warden, joins whoever reads two of them for her. In the corner by Lower Sock hangs a bell that waits to be asked politely.
+Two banks, three bridges and one opinion: it freezes only in the eclipse (on Easy not before the second week). South of it the trade road with the villages Upper Sock and Lower Sock and three toll houses nobody remembers building; north of it three bowls of wild hills with the workings. Kettle Landing lies in the western bend, Paywater, where the Regent counts, in the eastern one. Striped ice posts tell when the river turns; Yrsa Vane, the river warden, joins whoever reads two of them for her. In the corner by Lower Sock hangs a bell that waits to be asked politely.
 
 ## The two sides of the ice (mission 4)
 
@@ -113,7 +113,7 @@ The lamps outside the walls are the point: on the last night the river wardens l
 |---|---|---|---|---|---|
 | 1 | The First Lamp | 48×48 | map, battle, castle | 1 | the watchtower's keeper joins with rams |
 | 2 | The Frozen Road | 64×64 | mines, a second hero, magic | 1 | the river ices over in eclipse and becomes a road for both sides |
-| 3 | The Forest Treaty | 72×72 | Rootfolk | 2 | the forest helps only if you leave its groves standing |
+| 3 | The Forest Treaty | 72×72 | Rootfolk | 2 | the forest helps only if you leave its groves standing: each keeps the new soldiers of the castle beside it |
 | 4 | Under the Ice | 72×72 ×2 | the Underside, links | 2 | a captain follows you below |
 | 5 | The City Besieged | 80×80 | defence, walls | 2 | hold out 14 days, then counter-attack |
 | 6 | The Archipelago | 96×96 | ships | 3 | when the dam breaks, the sea falls and joins islands |

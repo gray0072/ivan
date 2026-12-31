@@ -44,7 +44,9 @@ const Things = (() => {
       }
     }
     const d = OBJECTS[o.t] || OBJECTS.sign, lit = o.lit === undefined ? (o.owner === 'you' ? 1 : o.owner === 'regent' ? 0 : o.t === 'castle' ? 0 : 1) : o.lit;
-    return picture([o.t, o.style, o.res, o.people, o.owner, Math.round(lit * 26), o.look, o.state, o.falls ? 'notice' : '', o.people === 'rootfolk' || o.people === 'echofolk' ? o.unit : ''].join(':'), d.size[0], d.size[1], (g) => Art.object(g, o.t, { ...o, lit, size: 32 }));      // a chest has a size of its own (0–2): that is not a scale
+    // a grove that keeps new soldiers of the Regent shows them (sim/treaty.js)
+    const stayed = o.stayed !== undefined ? o.stayed : o.t === 'grove' && typeof Treaty !== 'undefined' && Treaty.on() && !!Treaty.castle(o);
+    return picture([o.t, o.style, o.res, o.people, o.owner, Math.round(lit * 26), stayed, o.look, o.state, o.falls ? 'notice' : '', o.people === 'rootfolk' || o.people === 'echofolk' ? o.unit : ''].join(':'), d.size[0], d.size[1], (g) => Art.object(g, o.t, { ...o, lit, stayed, size: 32 }));      // a chest has a size of its own (0–2): that is not a scale
   }
   function setScale(s) { if (s !== scale) { scale = s; release(); } }
   function release() { for (const s of cache.values()) s.c.width = s.c.height = 0; cache.clear(); }

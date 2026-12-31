@@ -9,7 +9,8 @@
 // choices still open so that each style makes its own. Most players have it; without it she begins fresh.
 // wood = what the careful player makes of the treaty of mission 3: 'keep' (the default: greets, takes notices down, plants, leaves
 // a watch when it pays, uses root ways, bands, homes and tasks), 'ignore' (walks past all of it; hires where a home is open),
-// 'cut' (every grove he can reach falls for its timber; no root ways, no bands, no tasks).
+// 'cut' (every grove he can reach falls for its timber; no root ways, no bands, no tasks). His groves are worth to him what the keeper's
+// are: at half of that he cut nothing in 25 of 40 games on Hard, and the row told nothing about cutting. `cuts` of a row = groves felled by whom.
 // Below the ice (mission 4) both go: every place has its layer, an open ring nobody has gone through is new ground, a known link is a deed
 // worth the way when it opens a castle (the part "below the ice").
 
@@ -153,7 +154,7 @@ const CODE = `const Bot = (() => {
   function worth(h, o) {
     if (o.t === 'keeper') return 4000;
     if (World.depth > 1) { const v = below(h, o); if (v !== null) return v; }
-    if (S.second && Treaty.on()) { const v = woods(h, o); if (v !== null) return (exposed(h, o) ? v * 0.1 : called ? v * 0.3 : v) * WOOD; }
+    if (S.second && Treaty.on()) { const v = woods(h, o); if (v !== null) return o.t === 'grove' && (wood === 'cut' || Treaty.castle(o)) ? v * (exposed(h, o) ? 0.3 : 1) : (exposed(h, o) ? v * 0.1 : called ? v * 0.3 : v) * WOOD; }
     if (o.t === 'guards') return 1500;
     if (o.t === 'mine') return o.res === 'gold' ? 4000 : Object.values(G.objects).some((q) => q.t === 'mine' && q.res === o.res && q.owner === 'you') ? 1200 : S.second && (o.res === 'timber' || o.res === 'stone') ? 3200 : 2000;
     // the lodge is worth the way when its posts are read: then a second hero joins for nothing
@@ -182,7 +183,7 @@ const CODE = `const Bot = (() => {
   // ── the wood of mission 3 ──
   // what its things are worth to the careful player; null = the wood has no word on it
   function woods(h, o) {
-    if (o.t === 'grove') return wood === 'keep' ? grove(h, o) : wood === 'cut' && o.state === 'stands' ? 1600 : 0;
+    if (o.t === 'grove') return wood === 'keep' ? grove(h, o) : wood === 'cut' && o.state === 'stands' ? 3000 : 0;
     if (o.t === 'dwelling' && o.pact) {
       const n = Treaty.refuse(o) || !Army.room(h.army, o.unit) ? 0 : Math.min(o.pool, Math.floor(purse() / Visits.price(h, o).gold)), p = n * Army.unitPower(o.unit);
       return p < Heroes.power(h) * 0.04 ? 0 : 900 + 10 * p;
@@ -203,18 +204,19 @@ const CODE = `const Bot = (() => {
     return Math.max(0, left);
   }
   const fits = (h, b) => { const army = deepCopy(h.army); return TREATY.bands[b].every(([u, n]) => Army.add(army, u, n)); };
-  // the stack that can best be spared for a watch, when the grove holds up a step and the watch costs a small part of the army
+  // the stack that can best be spared for a watch, when the grove holds up a step or keeps soldiers and the watch costs a small part of the army
   function sentry(h, o) {
-    if (Treaty.watched(o) || !Treaty.forecast(-1).loses.length) return -1;
-    let best = -1, least = Heroes.power(h) * 0.1;
+    if (Treaty.watched(o) || !(Treaty.forecast(-1).loses.length || Treaty.castle(o))) return -1;
+    let best = -1, least = Heroes.power(h) * 0.06;
     h.army.forEach((q, i) => { const p = Treaty.part(h, i) * (q ? Army.unitPower(q.u) : 0); if (p && p < least) { least = p; best = i; } });
     return best;
   }
   function grove(h, o) {
-    if (o.state === 'felled') return gold() < TREATY.plant.gold * 2 ? 0 : Treaty.forecast(1).gives.length ? 3500 : 1800;
+    if (o.state === 'felled') return gold() < TREATY.plant.gold * 1.4 ? 0 : Treaty.forecast(1).gives.length || Treaty.castle(o) ? 3500 : 1800;
     if (o.state !== 'stands') return 0;
-    if (o.falls) return Treaty.forecast(-1).loses.length ? 5000 : 2000;
-    return o.owner !== 'you' ? 1400 : sentry(h, o) >= 0 ? 900 : 0;
+    if (o.falls) return Treaty.forecast(-1).loses.length || Treaty.castle(o) ? 6000 : 2000;
+    const guard = sentry(h, o) >= 0;
+    return o.owner !== 'you' ? (guard && Treaty.castle(o) ? 3000 : 1400) : guard ? (Treaty.castle(o) ? 2500 : 900) : 0;
   }
   // the root ways he may use now: where each comes out and how far everything is from there (once a day for a hero)
   function roots(h, reach) {
@@ -376,7 +378,7 @@ const CODE = `const Bot = (() => {
     // the first day a captain stands within 5 tiles of the player's own castle (not of one he has taken; not the announced raid)
     watch() { if (!gates && G.castles.some((c) => c.side === 'you' && !G.changes.some((q) => q.t === 'castle' && q.id === c.id) && G.heroes.some((h) => h.side === 'regent' && !h.passes && Math.max(Math.abs(h.x - c.x), Math.abs(h.y - c.y)) <= 5))) gates = G.day; },
     today() { for (const c of G.castles) if (c.side === 'you') castle(c); for (const h of you()) hero(h); },
-    row(o) { const r = Turn.result(), m = you().sort((a, b) => b.level - a.level)[0]; return { style: o.style, difficulty: o.difficulty, seed: o.seed, over: G.over || 'time', day: G.day, fights: r.fights, lost: r.lost, level: m ? m.level : 0, gates, orders: Object.fromEntries(Object.entries(G.orders).map(([k, v]) => [k, v.out + ':' + v.day])), castles: G.castles.filter((c) => c.side === 'you').length, errors }; }
+    row(o) { const r = Turn.result(), m = you().sort((a, b) => b.level - a.level)[0]; return { style: o.style, difficulty: o.difficulty, seed: o.seed, over: G.over || 'time', day: G.day, fights: r.fights, lost: r.lost, level: m ? m.level : 0, gates, orders: Object.fromEntries(Object.entries(G.orders).map(([k, v]) => [k, v.out + ':' + v.day])), castles: G.castles.filter((c) => c.side === 'you').length, ...(Treaty.on() ? { cuts: { ...G.treaty.cut } } : {}), errors }; }
   };
 })();`;
 

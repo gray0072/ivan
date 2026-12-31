@@ -36,6 +36,7 @@ const Regent = {
     if (Fog.inSight(side, c.x, c.y, c.l)) return Army.power(Fights.castleArmy(c)) * walls * (c.guest && World.hero(c.guest) ? Heroes.power(World.hero(c.guest)) / Math.max(1, Army.power(World.hero(c.guest).army)) : 1);
     let week = 0;
     for (let t = 1; t <= Math.min(7, 2 + Math.floor(G.day / (WEEK * 2))); t++) { const u = Army.unitOf(c.side, t); if (u) week += UNITS[u].growth * Army.unitPower(u); }
+    if (c.side === 'regent') week *= 1 - Treaty.kept(c);      // the groves are counted in public
     const old = (G.regent.castles[side] || {})[c.id];
     return (old ? old.power + week * 0.5 * (G.day - old.day) / WEEK : week * 0.55 * Math.ceil(G.day / WEEK)) * walls;
   },

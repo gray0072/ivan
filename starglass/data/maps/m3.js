@@ -10,7 +10,7 @@ MISSIONS.m3 = {
   id: 'm3', name: 'The Forest Treaty', w: 72, h: 72, seed: 9203,
   sky: ['dawn', 'noon', 'dawn', 'eclipse', 'dawn', 'noon', 'dawn'],
   par: [42, 60], heroes: 3,
-  brief: 'The Regent is ruling a road through the oldest wood of the plateau, with a ruler. The Rootfolk keep a list of who cut what. Leave their groves standing, and take Straightedge and Ledgermain.',
+  brief: 'The Regent is ruling a road through the oldest wood of the plateau, with a ruler. A standing grove keeps the new soldiers of the castle beside it. Leave the groves standing, and take Straightedge and Ledgermain.',
   base: 'snow',
   strokes: [
     // open ground round the wood
@@ -121,18 +121,25 @@ MISSIONS.m3 = {
     { k: 'tone', t: 'grey', at: [47, 40], r: [12, 3.2] }
   ],
   start: { hero: 'ilva', x: 35, y: 13, l: 0, castle: 'northlight', stock: { gold: 9000, timber: 14, stone: 14, glass: 4, copper: 4, stardust: 4, frostsalt: 3 } },
+  // which groves keep the new soldiers of which castle (sim/treaty.js): on each side two stand on the first day, the third he has cut.
+  // Mother Rowan in the middle keeps nobody. `holds` and `frees` are put into other lines as they are: no parameter in them
+  beside: {
+    straightedge: { groves: ['birches', 'choir', 'ring'], holds: 'It keeps a third of the new soldiers of Straightedge.', frees: 'Straightedge gets more new soldiers each week.' },
+    ledgermain: { groves: ['larches', 'sisters', 'short'], holds: 'It keeps a third of the new soldiers of Ledgermain.', frees: 'Ledgermain gets more new soldiers each week.' }
+  },
   // both castles know the road between them; three captains hold two castles, so one is always on his way
   regent: {
-    max: 3, incomePart: { easy: 1, medium: 0.9, hard: 0.66 },      // his part of the income of two castles: the rest goes into the road
-    share: { medium: 1.17 },       // × his income, growth and start stock on Medium: a player comes with level 5 and spells by now
+    max: 3, incomePart: { easy: 1, medium: 1, hard: 0.9 },         // his part of the income of two castles: the rest goes into the road
+    share: { medium: 1.45, hard: 1.85 },  // × his income, growth and start stock: whole groves take most of the growth away again (`beside`)
+    fresh: { medium: 0.85, hard: 0.88 },  // × that when Ilva comes without a satchel (45 % and 10 % won before)
     stock: { gold: 3500, timber: 12, stone: 10, glass: 4, copper: 4, stardust: 4, frostsalt: 4 },
     captains: [{ who: 'rusk', x: 12, y: 40, l: 0 }, { who: 'crane', x: 58, y: 40, l: 0 }],
     chart: [[9, 38, 8], [17, 39, 4], [23, 39, 4], [29, 39, 4], [35, 39, 4], [41, 40, 4], [47, 40, 5], [53, 40, 4], [62, 41, 9]]
   },
   things: [
     { id: 'northlight', t: 'castle', style: 'observatory', name: 'Northlight', x: 34, y: 12, owner: 'you', built: ['hall1', 'hall2', 'home1', 'home2', 'tavern', 'wall1'], garrison: [[1, 16], [2, 4]] },
-    { id: 'straightedge', t: 'castle', style: 'regency', name: 'Straightedge', x: 9, y: 38, owner: 'regent', built: ['hall1', 'home1', 'home2', 'wall1', 'wall2'], garrison: [[1, 56], [2, 24], [3, 14]] },
-    { id: 'ledgermain', t: 'castle', style: 'regency', name: 'Ledgermain', x: 62, y: 41, owner: 'regent', built: ['hall1', 'home1', 'home2', 'wall1', 'wall2'], garrison: [[1, 50], [2, 28], [3, 14]] },
+    { id: 'straightedge', t: 'castle', style: 'regency', name: 'Straightedge', x: 9, y: 38, owner: 'regent', built: ['hall1', 'home1', 'home2', 'wall1', 'wall2'], garrison: [[1, 60], [2, 26], [3, 17]] },
+    { id: 'ledgermain', t: 'castle', style: 'regency', name: 'Ledgermain', x: 62, y: 41, owner: 'regent', built: ['hall1', 'home1', 'home2', 'wall1', 'wall2'], garrison: [[1, 54], [2, 30], [3, 17]] },
     // ── the seven groves: five stand, two he has cut already, one on each side of the road ──
     { id: 'birches', t: 'grove', look: 'birch', name: 'Nodding Birches', x: 29, y: 22 },
     { id: 'larches', t: 'grove', look: 'larch', name: 'Lantern Larches', x: 48, y: 24 },

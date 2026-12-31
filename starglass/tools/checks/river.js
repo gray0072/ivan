@@ -17,6 +17,8 @@ module.exports = { name: 'river', run() {
   const river = [36, 36]; let n = 0;
   for (let d = 1; d <= 7; d++) { const ice = Sky.phase(d) === 'eclipse'; assert.strictEqual(!!World.costOn(river[0], river[1], 0, d), ice, 'day ' + d); n += ice; }
   ok(n === 3, 'three days of ice a week'); ok(Thaw.until(G().day) === 5, 'the ice comes on day 5');
+  // on Easy the first week has none (`skyFirst`), and then the weeks are the same
+  G().difficulty = 'easy'; ok([1, 2, 3, 4, 5, 6, 7].every((d) => !Thaw.on(d)) && Thaw.until(1) === 12 && [12, 13, 14, 19].every((d) => Thaw.on(d)), 'on Easy the ice waits a week'); G().difficulty = 'medium';
   // to the islet: only with the ice, so the way waits
   const h = me(), way = Path.find(h, 36, 32); ok(way, 'a way to the islet');
   ok(way.steps.every((s, i) => World.costOn(s.x, s.y, 0, G().day + s.day) > 0), 'every step on ground of its day'); ok(way.days >= 4, 'not before the ice: ' + way.days);

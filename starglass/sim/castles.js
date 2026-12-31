@@ -9,9 +9,10 @@ const Castles = {
   gold(c) { let g = 0; for (const id in c.built) if (BUILDINGS[id].gold) g = Math.max(g, BUILDINGS[id].gold); return g; },
   walls(c) { return c.built.wall3 ? 3 : c.built.wall2 ? 2 : c.built.wall1 ? 1 : 0; },
   growthRate(c) { return 1 + this.walls(c) * WALL_GROWTH + (c.built.lamp ? LAMP_GROWTH : 0); },
-  growth(c, tier) {
-    const u = Army.unitOf(c.side, tier);
-    return u ? Math.max(1, Math.round(UNITS[u].growth * this.growthRate(c) * (c.side === 'regent' ? Economy.share() : 1))) : 0;
+  // … of the Regent's castles less those who stay in the groves beside them (sim/treaty.js); all = as if nobody stayed
+  growth(c, tier, all) {
+    const u = Army.unitOf(c.side, tier), n = u ? Math.max(1, Math.round(UNITS[u].growth * this.growthRate(c) * (c.side === 'regent' ? Economy.share() : 1))) : 0;
+    return all ? n : n - Math.round(n * Treaty.kept(c));
   },
   // what can be hired here: [{ tier, unit, base, n, up }], the best creature of each home
   hirelings(c) {

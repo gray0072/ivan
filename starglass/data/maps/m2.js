@@ -5,12 +5,16 @@
 // each. North bank: wild hills in three bowls with most of the workings. Three bridges, all watched.
 // In eclipse (`phases`) the river is ice, twice as dear as a road: a way for both sides, open at the back of every guard. At the price
 // of a road the first ice carried a hero from castle to castle in two days and the mission ended on day 6; now a run starts half-way.
+// On Easy the army of the first day was enough for Paywater when the first ice came on day 5, and a mission of three weeks was over on day 6:
+// there the river waits a week (`skyFirst`). Not on Medium: a careless player who gets the ice later comes over it with twice the army
+// and wins 93 % of his games instead of 10 % (session T1).
 // Plans: the road through both narrows · over the Near Bridge, the hills and down on the Upper Bridge · two or three days on the ice from the
 // Elbow to his back gate. What only the ice reaches: the islet in the Pool.
 // Rules of the river: sim/phasepath.js, sim/thaw.js; posts, lodge, villages, toll houses: sim/wayside.js. Tiles as in m1.js.
 MISSIONS.m2 = {
   id: 'm2', name: 'The Frozen Road', w: 64, h: 64, seed: 7302,
   sky: ['dawn', 'noon', 'dawn', 'noon', 'eclipse', 'eclipse', 'eclipse'],   // three days of ice in a row; at ×1.5 oil the Regent stood in Kettle Landing on day 10 and Hard was lost at once
+  skyFirst: { easy: ['dawn', 'noon', 'dawn', 'noon', 'dawn', 'noon', 'dawn'] },   // … and on Easy the first ice comes on day 12
   phases: { eclipse: { of: 'river', from: 'water', to: 'ice', oil: 2 } },
   par: [35, 50],
   brief: 'The river Slow has two banks, three bridges and one opinion: it freezes only in the eclipse. Then it is a road, for you and for the Regent. Read the sky, find the river warden, and take Paywater before he takes Kettle Landing.',

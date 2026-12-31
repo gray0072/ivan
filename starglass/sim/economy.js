@@ -4,7 +4,8 @@
 
 const Economy = {
   // × the Regent's income, growth, start stock and piles: the difficulty's, or the mission's own for a level (regent.share in its map)
-  share(mission = G.mission, difficulty = G.difficulty) { const own = (MISSIONS[mission].regent || {}).share; return (own && own[difficulty]) || DIFFICULTY[difficulty].regent; },
+  // a heroine who comes without a satchel (G.fresh) may meet a weaker one: regent.fresh of the map, a part of that
+  share(mission = G.mission, difficulty = G.difficulty, fresh = G.fresh) { const { share: own, fresh: part } = MISSIONS[mission].regent || {}; return ((own && own[difficulty]) || DIFFICULTY[difficulty].regent) * ((fresh && part && part[difficulty]) || 1); },
   stock(side) { return G.sides[side].stock; },
   give(side, what, times = 1) { const s = this.stock(side); for (const r in what) s[r] = Math.max(0, Math.round((s[r] || 0) + what[r] * times)); },
   // what is missing for a price: { gold: 300 } or null

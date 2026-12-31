@@ -17,10 +17,12 @@ const TREATY = {
   ],
   bands: { march: [['hedgehog', 12], ['antlerRunner', 6]], whole: [['oakback', 3]] },   // each once in a mission
   wholePrice: 0.7,                 // × the price of the Rootfolk with every grove standing
-  timber: { you: 9, regent: 10 },  // what a cut grove yields to who cut it (14 for the player made cutting as good as keeping on Hard)
+  keeps: 1 / 3,                    // the part of a castle's new soldiers that each standing grove beside it keeps (which groves: `beside` in the map)
+  timber: { you: 14, regent: 10 }, // what a cut grove yields to who cut it: for the player a hall's worth at once, and that is the temptation
   notice: { easy: 6, medium: 4, hard: 3 },   // days from the Regent's notice on a grove to the axes
   first: { easy: 9, medium: 6, hard: 4 },    // the day from which his captains hang up papers …
-  pace: { easy: 8, medium: 6, hard: 4 },     // … and the days from one paper to the next: never two at a time
+  pace: { easy: 8, medium: 5, hard: 4 },     // … and the days from one paper to the next: never two at a time
+  late: { easy: 6, medium: 2, hard: 3 },     // … and the days he waits for a captain to do it; then his surveyors come by themselves
   calm: 5,                         // days a grove is left in peace after a notice was taken down
   plant: { gold: 500 }, grow: 7,   // new saplings: the price, and the days until they count as a grove
   passing: 2,                      // a captain who camps so many tiles from a grove hangs up a notice too
