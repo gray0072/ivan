@@ -31,9 +31,15 @@ const CityLoad = (() => {
   }
   // three small functions of the city cannot travel between threads: here they are made again (as in City.indexRoads)
   function revive(c) {
-    const S = c.size, I = c.index;
-    I.cx = (x) => Utils.clamp(Math.floor((x - S.x0) / I.c), 0, I.nx - 1);
-    I.cz = (z) => Utils.clamp(Math.floor((z - S.z0) / I.c), 0, I.nz - 1);
+    const S = c.size, { nx, nz, x0, z0, c: m, start, items } = c.index;
+    // the index is written anew, with its fields in the order of City.indexRoads: a copy that only gets two fields more can end on a map of its own
+    // that V8 gives up, and then nearestRoad, ground and hits lose their fast code (seen in Node: up to 5 times the garbage of a step)
+    c.index = {
+      nx, nz, x0, z0, c: m,
+      cx: (x) => Utils.clamp(Math.floor((x - S.x0) / m), 0, nx - 1),
+      cz: (z) => Utils.clamp(Math.floor((z - S.z0) / m), 0, nz - 1),
+      start, items
+    };
     c.nodesNear = (x, z, r) => {
       const out = [];
       for (let i = Math.floor((x - r) / 60); i <= Math.floor((x + r) / 60); i++) for (let j = Math.floor((z - r) / 60); j <= Math.floor((z + r) / 60); j++) for (const m of c.nodeCells.get(i * 4096 + j) || []) if (Math.hypot(m.x - x, m.z - z) < r) out.push(m);
@@ -62,5 +68,5 @@ const CityLoad = (() => {
     job = first.then(ready('worker'), (e) => { state.why = String((e && e.message) || e); return byPage().then(ready('page')); });
     return job;
   }
-  return { start, get city() { return state.city; }, get share() { return state.share; }, get by() { return state.by; }, get ms() { return state.ms; }, get why() { return state.why; } };
+  return { start, revive, get city() { return state.city; }, get share() { return state.share; }, get by() { return state.by; }, get ms() { return state.ms; }, get why() { return state.why; } };
 })();

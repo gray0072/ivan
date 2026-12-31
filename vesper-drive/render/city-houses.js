@@ -1,5 +1,5 @@
 'use strict';
-// The houses of Vesper: CityHouses.draw(block, S, D, lamps) draws one block of the city. S = what is seen from the middle distance (walls, roofs),
+// The houses of Vesper: CityHouses.draw(block, S, D, lamps, city) draws one block of the city. S = what is seen from the middle distance (walls, roofs),
 // D = what is only seen near (balconies, doors, awnings, chimneys, signs), lamps = its light on the street and its glows:
 //   lamps.pool(x, z, radius, colour, power, when) into the light map, lamps.glow(x, y, z, colour, size, {when, power, dir}).
 // CityHouses.box(block, F) is the same house far away. All shapes and names are our own.
@@ -38,6 +38,40 @@ const CityHouses = (() => {
   function roofStuff(o, w, d, h, n) { for (let i = 0; i < n; i++) { const x = (o.r(90 + i) - 0.5) * (w - 5), z = (o.r(100 + i) - 0.5) * (d - 5), k = o.r(110 + i); if (k < 0.55) { plain(o, 'metal', '#b9bfc3', o.D); o.D.box(x, h, z, 2 + k * 2, 1.4, 1.8); } else if (k < 0.8) { plain(o, 'concrete', '#c2c0ba', o.D); o.D.box(x, h, z, 3, 2.6, 3); } else { plain(o, 'wood', '#a07a55', o.D); o.D.tube(x, h + 1.6, z, 1.3, 1.3, 2.4, 8); o.D.tube(x, h + 4, z, 1.5, 0.05, 0.9, 8, { cap: false }); plain(o, 'metal', '#666b70', o.D); for (const s of [-0.9, 0.9]) o.D.box(x + s, h, z, 0.15, 1.7, 1.8, { skip: 'tu' }); } } }
   function parapet(o, w, d, h, colour, up = 0.8) { plain(o, 'plain', colour); o.S.box(0, h, d / 2 - 0.15, w, up, 0.3, { skip: 'lru' }); o.S.box(0, h, -d / 2 + 0.15, w, up, 0.3, { skip: 'lru' }); o.S.box(w / 2 - 0.15, h, 0, 0.3, up, d, { skip: 'fbu' }); o.S.box(-w / 2 + 0.15, h, 0, 0.3, up, d, { skip: 'fbu' }); }
 
+  // ---------- the side of a house at a crossing ----------
+  // Rows hide the sides of their houses; what a driver can see from a road or a yard gets a face of its own: a corner shop with windows above,
+  // shuttered windows, an old painted advertisement, or ivy. bare: bit 1 the right side, 2 the left; asked once for each house.
+  const seenSides = new WeakMap(), HIT = [];
+  function bare(b, city) {
+    let k = seenSides.get(b); if (k !== undefined) return k; k = 0; const cs = Math.cos(b.a), sn = Math.sin(b.a);
+    for (const s of [1, -1]) { let free = 0; for (const q of [-0.3, 0, 0.3]) { const p = s * (b.w / 2 + 4), z = q * b.d, n = City.hits(city, b.x + cs * p + sn * z, b.z - sn * p + cs * z, b.y + b.h * 0.6, 0.4, HIT); let house = false; for (let i = 0; i < n; i++) if (HIT[i].kind === 'block') house = true; if (!house) free++; } if (free > 1) k |= s > 0 ? 1 : 2; }
+    seenSides.set(b, k); return k;
+  }
+  const PANE = { oldA: [0.19, 0.08, 0.82, 0.86, 1.65, 2.4], oldB: [0.08, 0.09, 0.92, 0.85, 2.3, 2.35], oldC: [0.20, 0.10, 0.80, 0.90, 1.75, 2.7] };      // one window without its wall: its part of a cell, metres
+  function gable(o, s, layer, wall, g, rise) {
+    const { w, d, h, S, D, seed } = o, X = (e) => s * (w / 2 + e), face = (P, y0, y1, z0, z1, uv, e = 0) => { if (s > 0) P.right(X(e), y0, y1, z0, z1, uv); else P.left(X(e), y0, y1, z0, z1, uv); }, r = (k) => o.r(k + (s > 0 ? 0 : 40));
+    if (!(o.sides & (s > 0 ? 1 : 2))) { plain(o, 'plaster', wall); face(S, 0, h, -d / 2, d / 2, [0, 0, d / 5, h / 5]); return; }
+    const kind = r(200), pane = (z, y, k, P = S) => { const q = PANE[layer], a = (seed + k * 5) % 4, b = (seed * 3 + k * 7) % 4; P.ink(Lr[layer], wall, { kind: 1, seed: (seed + k * 11) % 240, power: o.Q.awake, district: o.district }); face(P, y, y + q[5], z - q[4] / 2, z + q[4] / 2, [(a + q[0]) / 4, (b + q[1]) / 4, (a + q[2]) / 4, (b + q[3]) / 4], 0.03); };
+    const stone = '#efe6d4', ch = CELL[layer][1], floors = Math.max(1, Math.floor((h - g - 0.4) / ch)), slot = (h - g) / floors; plain(o, 'metal', '#5d5a52', D); D.box(X(0.1), 0, d / 2 - 0.35, 0.13, h, 0.13, { skip: 'tu' });
+    if (kind < 0.36) {      // the corner: windows all along, a shop or doors below
+      const shops = r(201) < 0.6, n = Math.max(1, Math.round(d / 5)), q = d / n, nd = Math.max(1, Math.round(d / CELL[layer][0])) / 4, nh = Math.max(1, Math.round((h - g) / ch)) / 4, u = (seed % 3) / 4; S.ink(Lr[layer], wall, { kind: 1, seed, power: o.Q.awake, district: o.district }); face(S, g, h, -d / 2, d / 2, [u, 0, u + nd, nh]);
+      for (let i = 0; i < n; i++) { const m = (seed + i * 3) % 4, a = (m % 2) / 2, v = 0.5 - (m >> 1) / 2; S.ink(Lr[shops ? 'shopOld' : 'doors'], shops ? '#ffffff' : wall, { kind: 5, seed: (seed + i * 23) % 240, power: 0.6, district: o.district }); face(S, 0, g, -d / 2 + i * q, -d / 2 + (i + 1) * q, [a, v, a + 0.5, v + 0.5]); }
+      if (shops) for (let i = 0; i < n; i++) { const [x, z] = o.world(X(2), -d / 2 + (i + 0.5) * q); o.lamps.pool(x, z, 6.5, '#ffb46a', 0.55, 0.05 + 0.45 * r(210 + i)); }
+      plain(o, 'plain', stone); S.box(X(0.08), g - 0.12, 0, 0.2, 0.24, d, { skip: s > 0 ? 'lfb' : 'rfb' });
+    } else {
+      plain(o, 'plaster', wall); face(S, 0, h, -d / 2, d / 2, [0, 0, d / 5, h / 5]); const cols = d > 12.5 ? 3 : 2, z = (i) => (i - (cols - 1) / 2) * (d / cols) * 0.94;
+      if (kind < 0.66) { for (let i = 0; i < cols; i++) for (let j = 0; j < floors; j++) if (r(220 + i * 5 + j) < 0.86) pane(z(i), g + j * slot + 0.35, i * 5 + j); if (r(202) < 0.5) pane(z(0), 0.75, 40); if (r(203) < 0.5) { const e = z(cols - 1); plain(o, 'wood', '#5d4030', S); face(S, 0, 2.2, e - 0.55, e + 0.55, [0, 0, 0.4, 0.8], 0.04); plain(o, 'plain', stone, D); D.box(X(0.08), 2.2, e, 0.2, 0.16, 1.5, { skip: '' }); } }
+      else if (kind < 0.84) {      // paint that has seen many summers; a lamp is over it at night
+        const q = o.pick(CityTex.signs.bills, 204 + (s > 0 ? 0 : 1)), k = Math.min(d * 0.66, h - g + 0.6, 7.4), y = h - k - 0.7; plain(o, 'plain', '#d8cbb2'); face(S, y - 0.25, y + k + 0.25, -k / 2 - 0.25, k / 2 + 0.25, [0, 0, 1, 1], 0.03); S.ink(q[0], '#d9ccb4', { kind: 2, seed, power: 0.16, district: o.district }); face(S, y, y + k, -k / 2, k / 2, [q[1], q[2], q[3], q[4]], 0.06);
+        plain(o, 'metal', '#2f3336', D); D.box(X(0.45), y + k + 0.42, 0, 0.9, 0.07, 0.07, { skip: '' }); D.box(X(0.85), y + k + 0.2, 0, 0.3, 0.22, 1.1, { skip: 'u' }); const [a, c] = o.world(X(1), 0); o.lamps.glow(a, o.b.y + y + k + 0.15, c, '#ffd08a', 1.1, { when: 0.2, power: 0.4 }); const [e, l] = o.world(X(2.4), 0); o.lamps.pool(e, l, 7, '#ffbe78', 0.6, 0.2); if (y > 3.6) for (const i of [0, cols - 1]) pane(z(i), 0.8, i);
+      } else {      // ivy: tall and short tongues that grow from one corner
+        const side = r(205) < 0.5 ? 1 : -1, n = 6; for (let i = 0; i < n; i++) { const z0 = side * (d / 2 - i * d * 0.13), z1 = side * (d / 2 - (i + 1.25) * d * 0.13), top = Math.max(1.6, h * (0.96 - i * 0.13) * (0.75 + 0.35 * r(230 + i))), lo = Math.min(z0, z1), hi = Math.max(z0, z1), t = (hi - lo) * 0.28, e = 0.05 + (i % 2) * 0.05; S.ink(Lr.leafB, '#dfeec4', { district: o.district }); const a = [X(e), 0, hi], b = [X(e), 0, lo], c = [X(e), top, lo + t], f = [X(e), top * 0.94, hi - t], uv = [0, 0, (hi - lo) / 2.2, top / 2.2]; if (s > 0) S.quad(a, b, c, f, uv); else S.quad(b, a, f, c, uv); }
+        for (let j = 0; j < floors; j++) pane(-side * d * 0.26, g + j * slot + 0.35, j); pane(-side * d * 0.26, 0.8, 9);
+      }
+    }
+    plain(o, 'concrete', '#b3a795'); face(S, -1.2, 0.62, -d / 2, d / 2, [0, 0, d / 4, 0.4], 0.05); if (rise > 3.1) { const q = PANE.oldA; D.ink(Lr.oldA, wall, { kind: 1, seed: (seed + 31) % 240, power: 0.7, district: o.district }); face(D, h + 0.25, h + 1.75, -0.55, 0.55, [q[0] / 4, q[1] / 4, q[2] / 4, q[3] / 4], 0.03); }
+  }
+
   const STYLE = {
     // 60–200 m of glass: a lobby, a shaft in one of five shapes, a crown that shines
     tower(o) {
@@ -67,7 +101,7 @@ const CityHouses = (() => {
     // three to five floors, warm plaster, a tiled roof, a shop or a door with steps
     townhouse(o) {
       const { w, d, h, S, D } = o, wall = o.pick(o.Q.walls, 2), layer = o.pick(['oldA', 'oldB', 'oldC', 'oldA', 'oldB'], 3), roof = o.pick(o.Q.roofs, 4), shop = o.r(5) < 0.55, g = shop ? 3.7 : 3.4, rise = Math.min(d * 0.42, 4.6) * (0.75 + 0.4 * o.r(6)), front = o.r(7) < 0.24, seed = o.seed;
-      const n = floor0(o, shop ? 'shopOld' : 'doors', shop ? '#ffffff' : wall, w, d / 2, g, shop ? 4.6 : 5.4); windows(o, layer, wall, w, d, 0, h, { faces: 'b' }); plain(o, 'plaster', wall); S.right(w / 2, 0, h, -d / 2, d / 2, [0, 0, d / 5, h / 5]); S.left(-w / 2, 0, h, -d / 2, d / 2, [0, 0, d / 5, h / 5]); windows(o, layer, wall, w, d, g, h, { faces: 'f' });
+      const n = floor0(o, shop ? 'shopOld' : 'doors', shop ? '#ffffff' : wall, w, d / 2, g, shop ? 4.6 : 5.4); windows(o, layer, wall, w, d, 0, h, { faces: 'b' }); for (const s of [1, -1]) gable(o, s, layer, wall, g, front ? 0 : rise); windows(o, layer, wall, w, d, g, h, { faces: 'f' });
       plain(o, 'plain', '#efe6d4'); S.box(0, g - 0.12, d / 2 + 0.08, w, 0.24, 0.2, { skip: 'blr' }); S.box(0, h - 0.3, d / 2 + 0.16, w, 0.34, 0.34, { skip: 'blr' }); S.ink(Lr.tiles, roof, { seed });
       if (front) { const hh = Math.min(rise * 1.25, w * 0.62); S.quad([w / 2 + 0.1, h - 0.1, d / 2 + 0.2], [w / 2 + 0.1, h - 0.1, -d / 2], [0, h + hh, -d / 2], [0, h + hh, d / 2 + 0.2], [0, 0, d / 5, w / 9]); S.quad([-w / 2 - 0.1, h - 0.1, -d / 2], [-w / 2 - 0.1, h - 0.1, d / 2 + 0.2], [0, h + hh, d / 2 + 0.2], [0, h + hh, -d / 2], [0, 0, d / 5, w / 9]); plain(o, 'plaster', wall); S.tri3([-w / 2, h, d / 2], [w / 2, h, d / 2], [0, h + hh, d / 2], [0, 0, w / 5, 0, w / 10, hh / 5]); S.tri3([w / 2, h, -d / 2], [-w / 2, h, -d / 2], [0, h + hh, -d / 2], [0, 0, w / 5, 0, w / 10, hh / 5]); if (hh > 2.6) { D.ink(Lr[layer], wall, { kind: 1, seed, power: 0.8, district: o.district }); D.front(-1.1, 1.1, h + 0.1, h + 2.5, d / 2 + 0.04, [0, 0, 0.25, 0.25]); } }
       else { S.gable(0, h, 0, w, d, rise, { over: 0.4, ends: false }); plain(o, 'plaster', wall); for (const s of [-1, 1]) { const a = [s * w / 2, h, d / 2], b = [s * w / 2, h, -d / 2], c = [s * w / 2, h + rise, 0]; S.tri3(...(s > 0 ? [a, b, c] : [b, a, c]), [0, 0, d / 5, 0, d / 10, rise / 5]); }
@@ -123,7 +157,7 @@ const CityHouses = (() => {
   };
   // the forms of the race of styles that the city may still ask for
   const alias = { office: 'podium' };
-  function draw(b, S, D, lamps) { const f = STYLE[b.style] || STYLE[alias[b.style]] || STYLE.cottage; f(start(b, S, D, lamps)); }
+  function draw(b, S, D, lamps, city) { const f = STYLE[b.style] || STYLE[alias[b.style]] || STYLE.cottage, o = start(b, S, D, lamps); o.sides = city && b.style === 'townhouse' ? bare(b, city) : 0; f(o); }
 
   // far away: walls and a lid; towers keep their windows and their crown
   function box(b, F) {
@@ -131,5 +165,5 @@ const CityHouses = (() => {
     if (tower) { const form = o.r(1) * 5 | 0, layer = o.pick(['glassA', 'glassB', 'glassC', 'glassA'], 2), tint = o.pick(o.Q.walls, 3), neon = o.pick(o.Q.neon, 4); if (form === 1) { let ww = w, dd = d, a = 0; for (const f of [0.52, 0.8, 1]) { windows(o, layer, tint, ww, dd, a, h * f); plain(o, 'plain', '#7a838b'); F.top(-ww / 2, ww / 2, h * f, -dd / 2, dd / 2, 6); a = h * f; ww *= 0.78; dd *= 0.78; } } else { windows(o, layer, tint, w, d, 0, h); plain(o, 'plain', '#7a838b'); F.top(-w / 2, w / 2, h, -d / 2, d / 2, 6); } F.ink(Lr.plain, neon, { kind: 3, seed: o.seed, power: 0.6, district: o.district }); const k = form === 1 ? 0.62 : 1; F.box(0, h - 1, 0, w * k + 0.6, 1.8, d * k + 0.6, { skip: 'tu' }); return; }
     if (lay === 'sheet' || !lay) { plain(o, 'sheet', o.pick(o.Q.walls, 2)); F.box(0, -1, 0, w, h + 1, d, { skip: 'tu', k: 6 }); } else windows(o, lay, o.pick(o.Q.walls, 2), w, d, -0.5, h); const roof = b.style === 'podium' || b.style === 'hotel'; if (roof) { plain(o, 'flatroof', '#a5a8aa'); F.top(-w / 2, w / 2, h, -d / 2, d / 2, 6); } else { F.ink(b.style === 'townhouse' || b.style === 'cottage' || b.style === 'villa' ? Lr.tiles : Lr.sheet, o.pick(o.Q.roofs, b.style === 'townhouse' ? 4 : 3), {}); F.gable(0, h, 0, w, d, Math.min(d * 0.36, 4), { over: 0.2 }); }
   }
-  return { draw, box, hash, start, windows, plain, board, IDS };
+  return { draw, box, bare, hash, start, windows, plain, board, IDS };
 })();

@@ -46,17 +46,19 @@ const Studio = (() => {
     if (!env) env = surroundings(Scene.renderer); Materials.setEnv(Materials.cfg().standard ? env.texture : null, Materials.cfg().standard ? null : env.texture); build = b; if (car) { table.remove(car); Car3D.dispose(car); } car = Car3D.make(b, { detail: 0, driver: false }); car.position.y = 0.09; table.add(car); part(p); if (at) Object.assign(cur, goal, at);
     const s = Sky.at(hour); state.door.color.setRGB(s.horizon[0] * 1.1, s.horizon[1] * 1.1, s.horizon[2] * 1.1);
   }
-  function part(name) { const v = VIEW[name] || VIEW[alias[name]] || VIEW.all, S = Car3D.shapeOf(build.car), size = S.L / 4.5; hand = 0; const turnTo = -table.rotation.y; let a = v[0]; a += Math.round((cur.a - turnTo * 0 - a) / (Math.PI * 2)) * Math.PI * 2; Object.assign(goal, { a, h: v[1] * (0.6 + 0.4 * S.H / 1.35), d: v[2] * (0.35 + 0.65 * size), x: v[3] * S.W / 2, y: v[4] * S.H + 0.09, z: v[5] * S.L / 2 }); state.still = name !== 'all'; state.lights = ['lamp', 'lamps', 'glow', 'front', 'rear'].includes(name) ? 0.45 : 0; }
+  // where the camera rests for a part of a car, and how the lens stands in a box of this shape (width : height)
+  function seat(name, S) { const v = VIEW[name] || VIEW[alias[name]] || VIEW.all, size = S.L / 4.5; return { a: v[0], h: v[1] * (0.6 + 0.4 * S.H / 1.35), d: v[2] * (0.35 + 0.65 * size), x: v[3] * S.W / 2, y: v[4] * S.H + 0.09, z: v[5] * S.L / 2 }; }
+  function place(q, aspect) { eye.position.set(Math.max(-7.4, Math.min(7.0, q.x + Math.sin(q.a) * q.d)), q.h, Math.max(-6.2, Math.min(6.5, q.z * 0.75 + Math.cos(q.a) * q.d))); lens(aspect); eye.lookAt(q.x, q.y, q.z); return eye; }
+  function part(name) { const v = seat(name, Car3D.shapeOf(build.car)); hand = 0; const turnTo = -table.rotation.y; let a = v.a; a += Math.round((cur.a - turnTo * 0 - a) / (Math.PI * 2)) * Math.PI * 2; Object.assign(goal, v, { a }); state.still = name !== 'all'; state.lights = ['lamp', 'lamps', 'glow', 'front', 'rear'].includes(name) ? 0.45 : 0; }
   function drag(dx, dy) { goal.a -= dx * 0.008; goal.h = Math.max(0.3, Math.min(3.2, goal.h + dy * 0.008)); hand = 4; }
   // the car keeps its share of the width: a narrow box looks through a wider angle
   const LENS = Math.tan(17 * Math.PI / 180), lens = (q) => { if (Math.abs(eye.aspect - q) < 0.001) return; eye.aspect = q; eye.fov = Math.min(78, Math.atan(LENS * Math.max(1, 1.6 / q)) * 360 / Math.PI); eye.updateProjectionMatrix(); };
   function frame(dt, { w, h } = {}) {
     if (!car) return; const R = Scene.renderer, k = 1 - Math.exp(-3.4 * dt); t += dt; hand = Math.max(0, hand - dt); if (!state.still && !hand) goal.a += dt * 0.14; for (const q in cur) cur[q] += (goal[q] - cur[q]) * k;
-    lens(w && h ? w / h : R.domElement.width / R.domElement.height);
-    eye.position.set(cur.x + Math.sin(cur.a) * cur.d, cur.h, cur.z * 0.75 + Math.cos(cur.a) * cur.d); eye.position.x = Math.max(-7.4, Math.min(7.0, eye.position.x)); eye.position.z = Math.max(-6.2, Math.min(6.5, eye.position.z)); eye.lookAt(cur.x, cur.y, cur.z);
+    place(cur, w && h ? w / h : R.domElement.width / R.domElement.height);
     car.userData.update(null, { lights: state.lights, brake: 0 }); F.glows.begin(); F.pools.begin(); F.shadows.begin(); car.updateMatrixWorld(); const old = Light.now; Light.now = { ...(old || {}), day: 0.35, lamps: 1 }; const keep = car.userData.look.glow; Car3D.shine(car, F, { ground: 0.09, near: false }); car.userData.look.glow = keep; Light.now = old;
     for (const f of [F.glows, F.pools, F.shadows]) f.end(); for (const f of [F.glows, F.pools, F.shadows]) f.u.uFog.value = 0; const wet = Materials.U.wet.value; Materials.U.wet.value = 0; R.toneMappingExposure = 0.92; R.info.reset(); R.render(room, eye); Materials.U.wet.value = wet; return { calls: R.info.render.calls, triangles: R.info.render.triangles };
   }
   function hide() { if (car) { table.remove(car); Car3D.dispose(car); car = null; } if (from) Materials.setEnv(from.soft, from.cube); Sky.again(); }
-  return { show, frame, part, drag, hide, get car() { return car; }, VIEWS: Object.keys(VIEW) };
+  return { show, frame, part, drag, hide, seat, place, get car() { return car; }, VIEWS: Object.keys(VIEW) };
 })();

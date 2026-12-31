@@ -149,13 +149,14 @@ const CityMat = (() => {
     if (map) map.dispose(); tiles = new Map(); map = new THREE.DataTexture(new Uint8Array(TEXELS * TEXELS * 4), TEXELS, TEXELS, THREE.RGBAFormat); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.magFilter = map.minFilter = THREE.LinearFilter; map.generateMipmaps = false; map.needsUpdate = true; U.uLight.value = map; U.uNoise.value = Materials.map('noise');
   }
   // lamps of one chunk → its tile: [{x, z, r, c: [r, g, b] linear, p, when, long?, a?}], light beyond the edge of the tile is given by the neighbours' lists
+  let work = null, bytes = null;      // the memory of the last tile: the answer holds until the next one
   function tile(cx, cz, size, lamps) {
-    const n = size / STEP, d = new Float32Array(n * n * 4), x0 = cx * size, z0 = cz * size;
+    const n = size / STEP, d = work && work.length === n * n * 4 ? work.fill(0) : (work = new Float32Array(n * n * 4)), x0 = cx * size, z0 = cz * size;
     for (const l of lamps) {
       const i0 = Math.max(0, Math.floor((l.x - l.r - x0) / STEP)), i1 = Math.min(n - 1, Math.ceil((l.x + l.r - x0) / STEP)), j0 = Math.max(0, Math.floor((l.z - l.r - z0) / STEP)), j1 = Math.min(n - 1, Math.ceil((l.z + l.r - z0) / STEP));
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const dx = x0 + (i + 0.5) * STEP - l.x, dz = z0 + (j + 0.5) * STEP - l.z, q = 1 - Math.sqrt(dx * dx + dz * dz) / l.r; if (q <= 0) continue; const f = l.p * q * q * (1.6 - 0.6 * q), k = (j * n + i) * 4; d[k] += l.c[0] * f; d[k + 1] += l.c[1] * f; d[k + 2] += l.c[2] * f; if (f > 0.02) d[k + 3] = d[k + 3] ? Math.min(d[k + 3], l.when + 0.001) : l.when + 0.001; }
     }
-    const out = new Uint8Array(n * n * 4); for (let k = 0; k < d.length; k += 4) { const m = Math.max(d[k], d[k + 1], d[k + 2]), s = m > 0 ? (m / (1 + m * 0.42)) / m : 0; for (let e = 0; e < 3; e++) out[k + e] = Math.min(255, 255 * Math.sqrt(d[k + e] * s / 2.2)); out[k + 3] = 255 * d[k + 3]; } return out;     // many lamps in one place never add up to white
+    const out = bytes && bytes.length === d.length ? bytes : (bytes = new Uint8Array(d.length)); for (let k = 0; k < d.length; k += 4) { const m = Math.max(d[k], d[k + 1], d[k + 2]), s = m > 0 ? (m / (1 + m * 0.42)) / m : 0; for (let e = 0; e < 3; e++) out[k + e] = Math.min(255, 255 * Math.sqrt(d[k + e] * s / 2.2)); out[k + 3] = 255 * d[k + 3]; } return out;     // many lamps in one place never add up to white
   }
   function putTile(renderer, cx, cz, size, data) {
     const n = size / STEP, k = SIDE / size, i = ((cx % k) + k) % k, j = ((cz % k) + k) % k, gl = renderer.getContext(); renderer.initTexture(map); const id = renderer.properties.get(map).__webglTexture; renderer.state.activeTexture(gl.TEXTURE0); renderer.state.bindTexture(gl.TEXTURE_2D, id); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texSubImage2D(gl.TEXTURE_2D, 0, i * n, j * n, n, n, gl.RGBA, gl.UNSIGNED_BYTE, data);
@@ -163,8 +164,9 @@ const CityMat = (() => {
   // heights of the land for the shore: 1 texel = one point of the terrain
   function land(T) { const d = new Uint8Array(T.nx * T.nz * 4); for (let i = 0; i < T.nx * T.nz; i++) { d[i * 4] = Math.max(0, Math.min(255, (T.h[i] + 12) / 24 * 255)); d[i * 4 + 3] = 255; } const t = new THREE.DataTexture(d, T.nx, T.nz, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; if (U.uLand.value) U.uLand.value.dispose(); U.uLand.value = t; U.uLandBox.value.set(T.x0 - T.step / 2, T.z0 - T.step / 2, T.nx * T.step, T.nz * T.step); }
 
+  const set = (u, c, k = 1) => { const v = u.value; v.x = c[0] * k; v.y = c[1] * k; v.z = c[2] * k; };
   function frame(now, world) {
-    const set = (u, c, k = 1) => u.value.set(c[0] * k, c[1] * k, c[2] * k); set(U.uSun, now.from); set(U.uSunC, now.light, now.power); const dusk = now.amb * (1 - 0.18 * now.lamps * (1 - now.day)); set(U.uTop, now.ambTop, dusk); set(U.uLow, now.ambLow, dusk); set(U.uFogC, now.fogColor); set(U.uZen, now.zenith); set(U.uHor, now.horizon); set(U.uGlowC, now.glow); U.uFog.value = now.fog; U.uHour.value = now.hour; U.uDay.value = now.day; U.uTex.value = CityTex.texture.value; Materials.U.townLight.value = map; U.uTide.value = world && world.city ? world.city.tide.y : 0; U.uWind.value = now.cover;
+    set(U.uSun, now.from); set(U.uSunC, now.light, now.power); const dusk = now.amb * (1 - 0.18 * now.lamps * (1 - now.day)); set(U.uTop, now.ambTop, dusk); set(U.uLow, now.ambLow, dusk); set(U.uFogC, now.fogColor); set(U.uZen, now.zenith); set(U.uHor, now.horizon); set(U.uGlowC, now.glow); U.uFog.value = now.fog; U.uHour.value = now.hour; U.uDay.value = now.day; U.uTex.value = CityTex.texture.value; Materials.U.townLight.value = map; U.uTide.value = world && world.city ? world.city.tide.y : 0; U.uWind.value = now.cover;
     const s = Light.sun, on = s && s.castShadow && s.shadow.map; U.uShadowOn.value = on ? 1 : 0; if (on) { U.uShadow.value = s.shadow.map.texture; U.uShadowM.value = s.shadow.matrix; U.uShadowT.value = 1 / s.shadow.mapSize.x; }
     const b = Light.spot; if (b && b.visible && b.intensity > 0) { U.uBeamP.value.copy(b.position); U.uBeamD.value.copy(b.target.position).sub(b.position).normalize(); U.uBeamC.value.set(b.color.r, b.color.g, b.color.b).multiplyScalar(b.intensity * 1.5); } else U.uBeamC.value.set(0, 0, 0);
   }

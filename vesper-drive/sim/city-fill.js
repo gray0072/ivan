@@ -291,5 +291,41 @@ const CityFill = {
       const box = l.box;
       for (let i = 0; i < (l.kind === 'park' ? 90 : 26); i++) { const x = box[0] + rnd() * (box[2] - box[0]), z = box[1] + rnd() * (box[3] - box[1]); if (CityRoads.inside(l.poly, x, z)) add(l.kind === 'park' || rnd() < 0.4 ? tree[l.district] : 'bench', x, z, rnd() * 6, true, 0.35, 5); }
     }
+    this.squareOf(add); this.meadowOf(add);
+  },
+
+  // the wide open slopes of the hills: hay bales in loose rows and clumps of birches and lindens where little stands; 9 m and more from every road
+  meadowOf(add) {
+    const c = this.city, S = c.size, M = 60, rnd = Utils.rng(this.C.seed * 17), near = new Map(), key = (x, z) => Math.floor(x / M) * 4096 + Math.floor(z / M), tell = (x, z, n) => near.set(key(x, z), (near.get(key(x, z)) || 0) + n);
+    const seen = new Set(); for (const r of c.roads) if (r.level === 'ground') for (const p of r.pts) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) seen.add(key(p.x + i * M, p.z + j * M));      // what a driver can see
+    for (const b of c.blocks) tell(b.x, b.z, 2); for (const p of c.props) if (p.type === 'pine' || p.type === 'birch' || p.type === 'linden') tell(p.x, p.z, 1);
+    for (let z = S.z0; z < S.z1; z += 52) for (let x = S.x0; x < S.x1; x += 52) {
+      const mx = x + rnd() * 52, mz = z + rnd() * 52, turn = rnd() * 6.28, dice = rnd(); let n = 0; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) n += near.get(key(mx + i * M, mz + j * M)) || 0;
+      if (n > 13 || !seen.has(key(mx, mz)) || City.districtAt(c, mx, mz) !== 'hills') continue; const cs = Math.cos(turn), sn = Math.sin(turn), field = CityRoads.noise(mx / 150, mz / 150, 9) > 0.55;
+      const at = (type, u, v, a, r) => { const px = mx + cs * u + sn * v, pz = mz - sn * u + cs * v; if (City.lotAt(c, px, pz) < 0) add(type, px, pz, a, true, r, 9); };
+      if (field) { for (let k = 0; k < 6; k++) at('bale', (k % 3 - 1) * 13 + rnd() * 4, (k > 2 ? 9 : 0) + rnd() * 3, turn + rnd() * 0.5, 0.8); }
+      else if (dice < 0.75) { const type = dice < 0.4 ? 'birch' : 'linden'; for (let k = 0; k < 4; k++) at(type, Math.cos(k * 2.1) * k * 2.6, Math.sin(k * 2.1) * k * 2.6, rnd() * 6, 0.35); }
+    }
+  },
+
+  // Cathedral Square as a place to drive through: a market in the west, a fountain before the portal, the café in the south, trees in rows round
+  // the church, a garden behind it. Metres from the cathedral, +z = before its portal. Lanes of 9 m and more stay free everywhere, and so do
+  // 9 m round the lonely café table of data/finds.js at (0, 80). It comes last, so the numbers of all other things stay as they were.
+  squareOf(add) {
+    const c = this.city, m = c.landmarks.find((q) => q.type === 'cathedral'); if (!m) return;
+    const lot = City.lotAt(c, m.x, m.z), old = c.props.filter((p) => Math.abs(p.x - m.x) < 140 && Math.abs(p.z - m.z) < 170), N = Math.PI;
+    const put = (type, x, z, a, r) => { const X = m.x + x, Z = m.z + z; if (City.lotAt(c, X, Z) !== lot || old.some((p) => Math.hypot(p.x - X, p.z - Z) < p.r + r + 0.8)) return; add(type, X, Z, a, true, r, 2.4); };
+    put('fountain', 0, 56, 0, 4.6);
+    for (const z of [46, 64, 82]) for (let x = -86; x <= -50; x += 6) { put('stall', x, z, N, 1.7); put('stall', x, z + 3.8, 0, 1.7); }
+    for (const x of [50, 62, 74, 86]) for (const z of [44, 57, 70, 83]) put('linden', x, z, x + z, 0.35);
+    for (const x of [56, 80]) for (const z of [50, 76]) put('flowers', x, z, 0, 1.6);
+    for (const [x, z] of [[-17, 93], [-10, 97], [10, 97], [17, 93], [22, 86], [-22, 86]]) put('cafe', x, z, x * 0.3, 1.3);
+    for (const x of [-30, 30, -66, 66]) for (let z = -108; z <= 30; z += 12.5) put('linden', x, z, x + z, 0.35);
+    for (const x of [-48, 48]) for (let z = -102; z <= 24; z += 21) put(z % 2 ? 'flowers' : 'bench', x, z, x > 0 ? -N / 2 : N / 2, z % 2 ? 1.6 : 0.9);
+    put('statue', 0, -76, N, 2.4);
+    for (let k = 0; k < 8; k++) if (k % 2) put('flowers', Math.sin(k * N / 4) * 17, -76 + Math.cos(k * N / 4) * 17, k * N / 4, 1.6);
+    for (const x of [-88, 88]) for (let z = -96; z <= 24; z += 10) put(x > 0 || z > -40 ? 'cafe' : 'stall', x, z, x > 0 ? -N / 2 : N / 2, 1.7);
+    for (const [x, z] of [[-24, 40], [24, 40], [-46, 57], [-46, 75], [-46, 93], [44, 64], [44, 90], [-14, -56], [14, -56], [-14, -96], [14, -96]]) put('lamp', x, z, Math.atan2(-x, 40 - z), 0.18);
+    for (const x of [-34, 34, -78, 78]) for (let z = -95; z <= 20; z += 25) put('lamp', x, z + (Math.abs(x) > 50 ? 12 : 0), x > 0 ? -N / 2 : N / 2, 0.18);
   },
 };

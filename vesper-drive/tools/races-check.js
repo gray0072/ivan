@@ -114,6 +114,17 @@ function clock(G) {
   }
   // the same seed, the same run
   const same = [0, 1].map(() => { const q = World.create({ city: G.city, seed: 77, save: { cars: [G.Build.level('civet', 1)] } }); World.autopilot(q, 0.7); for (let i = 0; i < 120 * 40; i++) World.step(q, null, PHYS.dt); return [q.player.car, ...q.traffic].map((o) => o.x.toFixed(9) + o.z.toFixed(9)).join(); }); ok('the same seed, the same run', same[0] === same[1]);
+  // the city as the page has it, from a worker (core/city-load.js): the same drive to the bit, and little garbage.
+  // A step leaves about 19 kB here, where the code has seen many worlds and is not all optimised; 8 kB in a process of its own, 3 after some minutes
+  {
+    const src = require('fs').readFileSync(path.join(L.ROOT, 'core/city-load.js'), 'utf8'), loader = new Function('Utils', 'City', 'CITY', src + '\nreturn CityLoad;')(G.Utils, City, G.CITY), v8 = require('v8');
+    const plain = City.compile(G.CITY); delete plain.nodesNear; delete plain.index.cx; delete plain.index.cz; const copy = loader.revive(v8.deserialize(v8.serialize(plain)));
+    const go = (city) => { const w4 = World.create({ city, seed: 11, save: { cars: [G.Build.level('zest', 1)], hour: 20 } }); World.startRace(w4, 'old-lamplighter'); World.autopilot(w4, 0.8); return w4; }, all = (w4) => [w4.player.car, ...w4.rivals, ...w4.traffic].map((o) => [o.x, o.y, o.z, o.a, o.speed].join()).join();
+    const p4 = go(G.city), q4 = go(copy); for (let i = 0; i < 120 * 60; i++) World.step(q4, null, PHYS.dt); for (let i = 0; i < 120 * 60; i++) World.step(p4, null, PHYS.dt); ok('the city from the worker drives the same to the bit', all(p4) === all(q4));
+    // the heap grows until it is swept: a span with a sweep in it is left out
+    let sum = 0, steps = 0; for (let i = 0; i < 60; i++) { const h0 = process.memoryUsage().heapUsed; for (let k = 0; k < 60; k++) World.step(q4, null, PHYS.dt); const d = process.memoryUsage().heapUsed - h0; if (d >= 0) { sum += d; steps += 60; } } const kB = sum / steps / 1024;
+    ok('a step of a race leaves less than 32 kB of garbage', kB < 32, `${kB.toFixed(1)} kB, after a minute of driving`);
+  }
   return res;
 }
 

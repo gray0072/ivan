@@ -407,6 +407,7 @@ const VIEW = {
   autoSlow: 1 / 34, autoFast: 1 / 56,   // seconds per frame: above the first the resolution goes down, below the second up
   autoStep: 0.12, autoMin: 0.6,         // share of the resolution per step, the least share
   envEvery: 0.2,                        // hours of the game between two pictures of the surroundings for reflections
+  skyEvery: 0.002,                      // hours of the game between two reckonings of the light, about 7 s of its clock
   shadowReach: 64,                      // metres round the player with real shadows
   sunrise: 5.6, sunset: 19.6,           // hours
   lampsOn: 18.2, lampsAll: 20.6, lampsOff: 5.0, lampsNone: 6.6,   // street lamps and windows come on and go off one by one

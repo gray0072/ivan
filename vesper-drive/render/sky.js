@@ -85,9 +85,11 @@ const Sky = (() => {
     dome = new THREE.Mesh(geo, mat(false)); dome.frustumCulled = false; dome.renderOrder = -10; dome.scale.setScalar(10); scene.add(dome);
     envDome = new THREE.Mesh(geo, mat(true)); envDome.frustumCulled = false; envDome.scale.setScalar(10); envScene = new THREE.Scene(); envScene.add(envDome);
   }
+  // the light is reckoned again when the clock has moved by some seconds of its day, which is every few frames
+  const last = { hour: -99, weather: null, fog: 0 }, put = (u, a) => { u.value.x = a[0]; u.value.y = a[1]; u.value.z = a[2]; };
   function set(o, dt = 0) {
-    state = at(o.hour, o.weather || 'clear', o.fog || 0); if (o.wet !== undefined) state.wet = o.wet; time += dt; Light.now = state;
-    if (uni) { const s = state; uni.uZen.value.set(...s.zenith); uni.uHor.value.set(...s.horizon); uni.uGlow.value.set(...s.glow); uni.uSunC.value.set(...s.light); uni.uGround.value.set(s.ambLow[0] * s.amb, s.ambLow[1] * s.amb, s.ambLow[2] * s.amb); uni.uHaze.value.set(...s.fogColor); uni.uSun.value.set(...s.sun); uni.uMoon.value.set(...s.moon); uni.uCover.value = s.cover; uni.uStars.value = s.stars; uni.uDay.value = s.day; uni.uTime.value = time; uni.uLamps.value = s.lamps; uni.uPower.value = Math.min(1.5, s.power); }
+    const weather = o.weather || 'clear', fog = o.fog || 0; if (!state || typeof weather !== 'string' || weather !== last.weather || fog !== last.fog || Math.abs(o.hour - last.hour) > VIEW.skyEvery) { state = at(o.hour, weather, fog); last.hour = o.hour; last.weather = weather; last.fog = fog; } if (o.wet !== undefined) state.wet = o.wet; time += dt; Light.now = state;
+    if (uni) { const s = state; put(uni.uZen, s.zenith); put(uni.uHor, s.horizon); put(uni.uGlow, s.glow); put(uni.uSunC, s.light); uni.uGround.value.set(s.ambLow[0] * s.amb, s.ambLow[1] * s.amb, s.ambLow[2] * s.amb); put(uni.uHaze, s.fogColor); put(uni.uSun, s.sun); put(uni.uMoon, s.moon); uni.uCover.value = s.cover; uni.uStars.value = s.stars; uni.uDay.value = s.day; uni.uTime.value = time; uni.uLamps.value = s.lamps; uni.uPower.value = Math.min(1.5, s.power); }
     return state;
   }
   // a new picture of the surroundings for reflections, only when the light has changed enough

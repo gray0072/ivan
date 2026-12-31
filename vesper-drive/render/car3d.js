@@ -68,28 +68,36 @@ const Car3D = (() => {
   function dispose(root) { const u = root.userData; if (!u.own) return; u.own.forEach((m) => m.dispose()); u.shell.users--; if (root.parent) root.parent.remove(root); u.own = null; }
 
   // writes what shines from this car into the fields of the frame: glows, light on the road, light and shadow under it
-  const m4 = new THREE.Vector3(), d3 = new THREE.Vector3();
-  function shine(root, F, { ground = root.position.y, near = true } = {}) {
-    const u = root.userData, S = u.shape, st = u.state, p = root.position, a = root.rotation.y, o = { pitch: -root.rotation.x, roll: root.rotation.z }, now = Light.now || { lamps: 1, day: 0 }, lift = Math.max(0, p.y - ground);
-    F.shadows.add(p.x, ground + 0.008, p.z, S.W * 0.5 * 1.32, S.L * 0.5 * 1.16, a, 0.86 / (1 + lift * 1.2), { shape: 1, ...(lift < 0.3 ? o : {}) });
-    const dir = (z) => { d3.set(0, z > 0 ? -0.04 : 0.03, z).applyQuaternion(root.quaternion); return [d3.x, d3.y, d3.z]; }, dark = 1 - now.day * 0.75;
-    const put = (list, z, c, size, power) => { const dd = dir(z); for (const q of list) for (const s of [1, -1]) { m4.set(q[0] * s, q[1], q[2] + z * 0.03).applyQuaternion(root.quaternion).add(p); F.glows.add(m4.x, m4.y, m4.z, c, size, { dir: dd, ground, power }); } };
-    if (st.head > 0) put(u.shell.lamps.front, 1, u.look.lamp, 0.95, st.head * (0.35 + 0.75 * dark));
-    if (st.tail > 0 || st.brake > 0) put(u.shell.lamps.rear, -1, '#ff1a10', st.brake ? 0.80 : 0.46, (0.55 * st.tail + 0.8 * st.brake) * (0.35 + 0.65 * dark));
-    const f = m4.set(0, 0, S.zF + 7.3).applyQuaternion(root.quaternion).add(p); if (st.head > 0 && dark > 0.3 && near) F.pools.add(f.x, f.y + 0.012, f.z, 4.4, 7.6, a, u.look.lamp, { shape: 2, power: st.head * dark * (Materials.cfg().spot && u.detail === 0 ? 0.16 : 0.26), ...o });
-    if (u.look.glow && st.under > 0) F.pools.add(p.x, ground + 0.012, p.z, S.W * 0.5 * 1.75, S.L * 0.5 * 1.24, a, u.look.glow, { shape: 1, power: st.under * dark * dark * 0.9, ...o });
-    if (st.tail > 0 && dark > 0.4 && near) { m4.set(0, 0, S.zR - 0.7).applyQuaternion(root.quaternion).add(p); F.pools.add(m4.x, ground + 0.012, m4.z, 1.25, 1.1, a, '#ff1c10', { shape: 0, power: (0.05 + 0.17 * st.brake) * dark }); }
+  const m4 = new THREE.Vector3(), d3 = new THREE.Vector3(), G = typeof Light === 'undefined' ? null : Light.G /* tools/look-check.js has no light */, WHOLE = {};
+  // two lamps for each place of the list, looking to z: the glow of a car's head or tail
+  function pair(F, root, list, z, colour, size, power, ground) {
+    const p = root.position; d3.set(0, z > 0 ? -0.04 : 0.03, z).applyQuaternion(root.quaternion);
+    for (let i = 0; i < list.length; i++) for (let s = 1; s > -2; s -= 2) { const q = list[i]; m4.set(q[0] * s, q[1], q[2] + z * 0.03).applyQuaternion(root.quaternion).add(p); G[0] = m4.x; G[1] = m4.y; G[2] = m4.z; G[3] = size; G[4] = 0; G[5] = power; G[6] = d3.x; G[7] = d3.y; G[8] = d3.z; G[9] = ground; F.glows.put(colour); }
+  }
+  const pool = (field, colour, x, y, z, sx, sz, a, shape, power, pitch, roll) => { G[0] = x; G[1] = y; G[2] = z; G[3] = sx; G[4] = sz; G[5] = a; G[6] = shape; G[7] = power; G[8] = pitch; G[9] = roll; G[10] = 0; field.put(colour); };
+  function shine(root, F, o = WHOLE) {
+    const u = root.userData, S = u.shape, st = u.state, p = root.position, ground = o.ground === undefined ? p.y : o.ground, near = o.near !== false, a = root.rotation.y, pitch = -root.rotation.x, roll = root.rotation.z, lift = Math.max(0, p.y - ground), low = lift < 0.3 ? 1 : 0, dark = 1 - (Light.now ? Light.now.day : 0) * 0.75;
+    pool(F.shadows, null, p.x, ground + 0.008, p.z, S.W * 0.5 * 1.32, S.L * 0.5 * 1.16, a, 1, 0.86 / (1 + lift * 1.2), pitch * low, roll * low);
+    if (st.head > 0) pair(F, root, u.shell.lamps.front, 1, u.look.lamp, 0.95, st.head * (0.35 + 0.75 * dark), ground);
+    if (st.tail > 0 || st.brake > 0) pair(F, root, u.shell.lamps.rear, -1, '#ff1a10', st.brake ? 0.80 : 0.46, (0.55 * st.tail + 0.8 * st.brake) * (0.35 + 0.65 * dark), ground);
+    if (st.head > 0 && dark > 0.3 && near) { m4.set(0, 0, S.zF + 7.3).applyQuaternion(root.quaternion).add(p); pool(F.pools, u.look.lamp, m4.x, m4.y + 0.012, m4.z, 4.4, 7.6, a, 2, st.head * dark * (Materials.cfg().spot && u.detail === 0 ? 0.16 : 0.26), pitch, roll); }
+    if (u.look.glow && st.under > 0) pool(F.pools, u.look.glow, p.x, ground + 0.012, p.z, S.W * 0.5 * 1.75, S.L * 0.5 * 1.24, a, 1, st.under * dark * dark * 0.9, pitch, roll);
+    if (st.tail > 0 && dark > 0.4 && near) { m4.set(0, 0, S.zR - 0.7).applyQuaternion(root.quaternion).add(p); pool(F.pools, '#ff1c10', m4.x, ground + 0.012, m4.z, 1.25, 1.1, a, 0, (0.05 + 0.17 * st.brake) * dark, 0, 0); }
   }
 
   // traffic: one call for all cars of a kind; set(i, x, y, z, a, colour, {brake, lights, pitch})
   function fleet(id, max) {
     const S = shapeOf(id), look = lookOf({ car: id }), d = draw(S, look, 2, false), g = d.P.bags.part.geometry(), mat = Materials.part(true); mat.userData.u.uHeadCol.value.set(S.lamp);
     const pa = new THREE.InstancedBufferAttribute(new Float32Array(max * 3).fill(1), 3), gl = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); g.setAttribute('iPaint', pa); g.setAttribute('iGlow', gl);
-    const mesh = new THREE.InstancedMesh(g, mat, max); mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = true; const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), c = new THREE.Color(), way = [0, 0, 0];
+    const mesh = new THREE.InstancedMesh(g, mat, max); mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = true; mesh.customDepthMaterial = Materials.shared('depth.many', () => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));      // its own: one shared with single things is looked up again at each change
     return { mesh, shape: S, lamps: d.lamps, triangles: d.P.bags.part.triangles, version: Materials.version,
-      set(i, x, y, z, a, color, { brake = 0, lights = 0, pitch = 0, roll = 0 } = {}) { M.compose(p.set(x, y, z), q.setFromEuler(e.set(-pitch, a, roll)), one); mesh.setMatrixAt(i, M); c.copy(Light.ink(color)); pa.setXYZ(i, c.r, c.g, c.b); gl.setXYZ(i, lights, lights > 0 ? 1 : 0, brake); },
+      set(i, x, y, z, a, color, { brake = 0, lights = 0, pitch = 0, roll = 0 } = {}) { Light.turned(mesh.instanceMatrix.array, i * 16, x, y, z, 1, 1, 1, -pitch, a, roll); const c = Light.ink(color); pa.setXYZ(i, c.r, c.g, c.b); gl.setXYZ(i, lights, lights > 0 ? 1 : 0, brake); },
       // the same lights as Car3D.shine, for a car of the fleet
-      shine(F, x, y, z, a, { brake = 0, lights = 0 } = {}) { F.shadows.add(x, y + 0.02, z, S.W * 0.66, S.L * 0.58, a, 0.8, { shape: 1 }); const s = Math.sin(a), k = Math.cos(a), dark = 1 - (Light.now ? Light.now.day : 0) * 0.75; for (let q = 0; q < 2; q++) { const list = q ? d.lamps.rear : d.lamps.front, zz = q ? -1 : 1, col = q ? '#ff1a10' : S.lamp, size = q ? (brake ? 0.7 : 0.42) : 0.8, pw = q ? lights * 0.5 + brake * 0.8 : lights; way[0] = s * zz; way[2] = k * zz; if (pw > 0) for (const l of list) for (const e2 of [1, -1]) F.glows.add(x + l[0] * e2 * k + l[2] * s, y + l[1], z - l[0] * e2 * s + l[2] * k, col, size, { dir: way, ground: y, power: pw * dark }); } if (lights > 0 && dark > 0.3) F.pools.add(x + s * (S.zF + 5.5), y + 0.03, z + k * (S.zF + 5.5), 3.8, 5.8, a, S.lamp, { shape: 2, power: lights * dark * 0.16 }); },
+      shine(F, x, y, z, a, { brake = 0, lights = 0 } = {}) {
+        pool(F.shadows, null, x, y + 0.02, z, S.W * 0.66, S.L * 0.58, a, 1, 0.8, 0, 0); const s = Math.sin(a), k = Math.cos(a), dark = 1 - (Light.now ? Light.now.day : 0) * 0.75;
+        for (let q = 0; q < 2; q++) { const list = q ? d.lamps.rear : d.lamps.front, zz = q ? -1 : 1, power = (q ? lights * 0.5 + brake * 0.8 : lights) * dark; if (power > 0) for (let i = 0; i < list.length; i++) for (let e = 1; e > -2; e -= 2) { const l = list[i]; G[0] = x + l[0] * e * k + l[2] * s; G[1] = y + l[1]; G[2] = z - l[0] * e * s + l[2] * k; G[3] = q ? (brake ? 0.7 : 0.42) : 0.8; G[4] = 0; G[5] = power; G[6] = s * zz; G[7] = 0; G[8] = k * zz; G[9] = y; F.glows.put(q ? '#ff1a10' : S.lamp); } }
+        if (lights > 0 && dark > 0.3) pool(F.pools, S.lamp, x + s * (S.zF + 5.5), y + 0.03, z + k * (S.zF + 5.5), 3.8, 5.8, a, 2, lights * dark * 0.16, 0, 0);
+      },
       end(n) { mesh.count = n; mesh.instanceMatrix.needsUpdate = pa.needsUpdate = gl.needsUpdate = true; }, dispose() { g.dispose(); mat.dispose(); mesh.dispose(); if (mesh.parent) mesh.parent.remove(mesh); } };
   }
   // drops surfaces nobody uses, e.g. after an hour in the garage

@@ -2,13 +2,13 @@
 'use strict';
 // Checks the look without a browser: every car in every variant builds, has no broken numbers, keeps its size and its triangle budget;
 // the sky has no jump at any hour and in any weather;
-// the camera stays above the ground, never jumps and keeps the car in view on a winding, hilly drive. Prints one line per car. Run: node vesper-drive/tools/look-check.js
+// the camera stays above the ground, never jumps and keeps the car in view on a winding, hilly drive; in the garage the whole car and every part fit the picture. Prints one line per car. Run: node vesper-drive/tools/look-check.js
 const fs = require('fs'), path = require('path'), vm = require('vm'), root = path.join(__dirname, '..');
 const ctx = vm.createContext({ console, THREE: require('../lib/three.min.js'), Materials: { level: 'high', cfg: () => ({}) } });
 ctx.THREE.ColorManagement.legacyMode = false;
-const names = 'VIEW, CAMERA, CAR_SHAPES, CAR_IDS, TRAFFIC_IDS, CAR_LOOK, CarGeo, CarParts, Car3D, Sky, Camera';
-vm.runInContext(['constants.js', 'data/cars.js', 'data/car-shapes.js', 'render/car-geo.js', 'render/car-parts.js', 'render/car3d.js', 'render/sky.js', 'render/camera.js'].map((f) => fs.readFileSync(path.join(root, f), 'utf8').replace("'use strict';", '')).join('\n') + `\nglobalThis.G = { ${names} };`, ctx);
-const { CAR_SHAPES, CAR_IDS, TRAFFIC_IDS, CAR_LOOK, Car3D, Sky, Camera, CAMERA } = ctx.G; let bad = 0; const fail = (s) => { bad++; console.log('  FAIL ' + s); };
+const names = 'VIEW, CAMERA, CAR_SHAPES, CAR_IDS, TRAFFIC_IDS, CAR_LOOK, CarGeo, CarParts, Car3D, Sky, Camera, Studio';
+vm.runInContext(['constants.js', 'data/cars.js', 'data/car-shapes.js', 'render/car-geo.js', 'render/car-parts.js', 'render/car3d.js', 'render/sky.js', 'render/camera.js', 'render/studio.js'].map((f) => fs.readFileSync(path.join(root, f), 'utf8').replace("'use strict';", '')).join('\n') + `\nglobalThis.G = { ${names} };`, ctx);
+const { CAR_SHAPES, CAR_IDS, TRAFFIC_IDS, CAR_LOOK, Car3D, Sky, Camera, CAMERA, Studio } = ctx.G; let bad = 0; const fail = (s) => { bad++; console.log('  FAIL ' + s); };
 const BUDGET = [[8000, 19500], [2000, 6500], [300, 1500]];
 
 function measure(id, look, detail) {
@@ -33,4 +33,11 @@ if (worst > 0.05) fail('the sky jumps by ' + worst.toFixed(3) + ' at ' + where);
   for (let i = 0; i < 3000; i++) { const t = i / 60; c.speed = Math.min(80, t * 9); c.a = Math.sin(t * 0.7) * 1.6; c.slip = Math.sin(t * 1.9) * 0.5; c.x += Math.sin(c.a) * c.speed / 60; c.z += Math.cos(c.a) * c.speed / 60; c.y = hill(c.x, c.z); const e = Camera.update(c, mode, 1 / 60, { ground: hill }); e.updateMatrixWorld(); const p = e.position; if (![p.x, p.y, p.z, e.fov].every(Number.isFinite)) { fail('camera ' + mode + ': broken number'); break; } low = Math.min(low, p.y - hill(p.x, p.z)); if (mode !== 'bonnet') { const q = new THREE.Vector3(c.x, c.y + 0.6, c.z).project(e); off = Math.max(off, Math.abs(q.x), Math.abs(q.y)); } const rel = [p.x - c.x, p.y - c.y, p.z - c.z]; if (last) jump = Math.max(jump, Math.hypot(...rel.map((v, k) => v - last[k]))); last = rel; }
   out.push(mode + ' ' + low.toFixed(2) + ' m up, ' + off.toFixed(2) + ' off centre, step ' + jump.toFixed(2)); if (low < 0.5) fail('camera ' + mode + ' is ' + low.toFixed(2) + ' m over the ground'); if (off > 0.85) fail('camera ' + mode + ' loses the car'); if (jump > 0.45) fail('camera ' + mode + ' jumps ' + jump.toFixed(2) + ' m'); }
   console.log('camera: ' + out.join(' · ')); }
+// the garage: the whole car stands in the picture from every side when no part is chosen, and the part in question when one is; boxes from a phone on its side to a wide screen
+{ const THREE = ctx.THREE, v = new THREE.Vector3(), spots = { tyres: 'wheel', wheels: 'wheel', brakes: 'wheel', suspension: 'wheel', engine: 'front', turbo: 'front', gearbox: 'front', bonnet: 'front', front: 'front', lamps: 'front', rear: 'rear', nitro: 'rear', wing: 'rear', exhaust: 'rear' }; let most = 0, who = '';
+  const at = (e, x, y, z) => { v.set(x, y + 0.09, z).project(e); return Math.max(Math.abs(v.x), Math.abs(v.y)); };
+  for (const id of CAR_IDS) { const S = Car3D.shapeOf(id), W = S.W / 2; for (const q of [0.55, 0.65, 0.9, 1.3, 1.78, 2.4]) {
+    for (let k = 0; k < 24; k++) { const g = Studio.seat('all', S); g.a = k * Math.PI / 12; const e = Studio.place(g, q); e.updateMatrixWorld(); let m = 0; for (const x of [-W, W]) for (const y of [0, S.H]) for (const z of [S.zR, S.zF]) m = Math.max(m, at(e, x * (y ? 0.8 : 1), y, z * (y ? 0.6 : 1))); if (m > most) { most = m; who = id + ' in a box ' + q; } }
+    for (const p in spots) { const e = Studio.place(Studio.seat(p, S), q); e.updateMatrixWorld(); const m = spots[p] === 'wheel' ? Math.max(...[-1, 1].map((d) => at(e, S.track / 2, S.wheelR, S.wheelbase / 2 + d * S.wheelR))) : at(e, W * 0.5, S.H * 0.45, spots[p] === 'front' ? S.zF : S.zR); if (m > 1) fail('garage: ' + p + ' of ' + id + ' is out of the picture in a box ' + q + ' (' + m.toFixed(2) + ')'); } } }
+  if (most > 1) fail('garage: the whole car does not fit, ' + who + ' (' + most.toFixed(2) + ')'); console.log('garage: the car takes at most ' + Math.round(most * 100) + ' % of the picture (' + who + ')'); }
 console.log(bad ? bad + ' FAILED' : 'look-check: all good'); process.exit(bad ? 1 : 0);
