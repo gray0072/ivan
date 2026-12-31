@@ -106,6 +106,10 @@ Choose it on the title screen, with your first car, on a race card, after a race
 
 **Sound** and **Music** have a switch each, on the title screen and in the settings. The picture quality is chosen by the game and follows the speed of your device; you can also set it yourself in the settings.
 
+**The car radio** has three stations: **Vesper FM** is the game's own music and needs no internet; **Night Drive** plays drum and bass and **Red Line** fast techno. Choose one on the title screen or in the settings; at the wheel B turns to the next station and N to the next song. Those songs are free music by other people. They are not part of the game: they come from archive.org and opengameart.org, and only after you have chosen such a station.
+
+Night Drive: [Another Step Back](https://archive.org/details/another-step-back) and [1 Minute DnB](https://opengameart.org/content/1-minute-dnb), Of Far Different Nature, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Red Line: [Hyper Ultra Racing](https://opengameart.org/content/hyper-ultra-racing) (cynicmusic), [City on Speed](https://opengameart.org/content/city-on-speed) (section31), [Darkness Road](https://opengameart.org/content/darkness-roadremeke) (MintoDog), [Donuordame](https://opengameart.org/content/donuordame) (Sudocolon), CC0.
+
 ## Your progress
 
 The game saves by itself, in the browser on this device. **New game** starts from the beginning, after asking.

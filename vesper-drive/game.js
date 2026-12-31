@@ -192,6 +192,8 @@ const Flow = (() => {
     if (Intro.step(dt, input)) { Sounds.frame(world, input, dt); HUD.frame(world, dt); return; }
     if (p.camera) camera();
     if (p.rewind) rewind();
+    if (p.station) RadioUI.turn();
+    if (p.song) RadioUI.next();
     if (p.map) { map(); if (state !== 'drive') return; }
     if (p.act) { act(); if (state !== 'drive') return; }
     acc = Math.min(acc + dt, FRAME_MAX);

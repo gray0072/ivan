@@ -4,7 +4,7 @@
 // (core/engine.js) and the music (core/music.js). No files: everything is synthesised. Audio.play(name, { k, volume, pan }) is a short
 // sound (k = strength 0…1); Audio.engine(state), Audio.rival, Audio.rain and Audio.quiet are the held ones; Audio.music('day' | 'night' |
 // 'race' | 'garage' | null). Which event makes which sound is decided in ui/sounds.js. Loudness is measured by tools/sound-check.js.
-// (The name takes the place of the browser's own Audio element, which this game does not use.)
+// While the car radio plays (core/tuner.js) the music of the game is silent. (The name takes the place of the browser's own Audio element, which this game does not use.)
 
 // ---------- the short sounds, on any audio context ----------
 function shortSounds(ctx, out, rnd = Math.random) {
@@ -107,6 +107,7 @@ function soundDesk(ctx) {
 const Audio = (() => {
   let ctx = null, desk = null, fx = null, held = null, songs = null, mood = null, timer = 0;
   const on = () => Save.data.sound === 'on';
+  const loud = () => (Save.data.music === 'on' && !(typeof Tuner !== 'undefined' && Tuner.playing) ? MIX.music : 0), radio = () => { if (typeof Tuner !== 'undefined') Tuner.sync(); };
 
   function ensure() {
     if (!on()) return false;
@@ -115,17 +116,18 @@ const Audio = (() => {
       if (!AC) return false;
       ctx = new AC();
       desk = soundDesk(ctx); fx = shortSounds(ctx, desk.fx); held = heldSounds(ctx, desk.held); songs = musicPlayer(ctx, desk.music);
-      desk.music.gain.value = Save.data.music === 'on' ? MIX.music : 0;
+      desk.music.gain.value = loud();
       songs.play(mood);
       timer = setInterval(() => { if (ready() && Save.data.music === 'on') songs.fill(ctx.currentTime + 1.2); }, 250);
     }
     if (ctx.state === 'suspended' && !document.hidden) ctx.resume();
+    radio();
     return true;
   }
   const ready = () => !!ctx && ctx.state === 'running' && on();
 
   // a hidden page is silent and gives the sound card back
-  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) { held.quiet(); ctx.suspend(); } else if (on()) ctx.resume(); });
+  document.addEventListener('visibilitychange', () => { radio(); if (!ctx) return; if (document.hidden) { held.quiet(); ctx.suspend(); } else if (on()) ctx.resume(); });
   // a browser lets the sound start only after a press
   for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, ensure, { passive: true });
 
@@ -139,13 +141,16 @@ const Audio = (() => {
     music(name) { if (mood === name) return; mood = name; if (songs) songs.play(name); },
     set(v) {
       Save.data.sound = v ? 'on' : 'off'; Save.write();
-      if (v) ensure();
+      if (v) ensure(); else radio();
       if (ctx) { desk.master.gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, 0.02); if (!v) { held.quiet(); setTimeout(() => { if (!on()) ctx.suspend(); }, 250); } }
     },
     setMusic(v) {
       Save.data.music = v ? 'on' : 'off'; Save.write();
-      if (ctx) desk.music.gain.setTargetAtTime(v ? MIX.music : 0, ctx.currentTime, 0.05);
+      if (ctx) desk.music.gain.setTargetAtTime(loud(), ctx.currentTime, 0.05);
+      radio();
     },
-    get mood() { return mood; }, get running() { return ready(); }
+    // the radio has begun or stopped: the music of the game goes or comes back
+    tuned() { if (ctx) desk.music.gain.setTargetAtTime(loud(), ctx.currentTime, 0.4); },
+    get mood() { return mood; }, get level() { return desk ? desk.music.gain.value : 0; }, get running() { return ready(); }
   };
 })();

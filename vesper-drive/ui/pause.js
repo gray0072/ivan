@@ -8,7 +8,7 @@
   const TABLES = {
     keys: () => [
       [k('W A S D') + ' ' + k('← ↑ ↓ →'), tr('Drive')], [k(tr('Space')), tr('Handbrake')], [k('Shift'), tr('Nitro')], [k('E') + ' ' + k('Q'), tr('Gear up, down')],
-      [k('Enter'), tr('Go in, take part')], [k('R'), tr('Rewind')], [k('C'), tr('Camera')], [k('M'), tr('Map')], [k('H'), tr('Horn')], [k('L'), tr('Lamps: call a rival beside you')]
+      [k('Enter'), tr('Go in, take part')], [k('R'), tr('Rewind')], [k('C'), tr('Camera')], [k('M'), tr('Map')], [k('H'), tr('Horn')], [k('B') + ' ' + k('N'), tr('Radio: station, song')], [k('L'), tr('Lamps: call a rival beside you')]
     ],
     pad: () => [
       [k('RT') + ' ' + k('LT'), tr('Gas, brake')], [k(tr('Left stick')), tr('Steering')], [k('A'), tr('Nitro')], [k('B'), tr('Handbrake')], [k('X'), tr('Go in, take part')],

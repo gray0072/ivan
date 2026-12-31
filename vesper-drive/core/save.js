@@ -12,7 +12,7 @@ const Save = (() => {
   const PARTS9 = ['engine', 'turbo', 'gearbox', 'suspension', 'tyres', 'brakes', 'weight', 'nitro', 'lamps'];
   const KINDS = { turbo: ['small', 'big'], gearbox: ['short', 'long'], suspension: ['soft', 'stiff'], tyres: ['road', 'slick', 'slide', 'dirt'] };
   const LOOKS = ['front', 'rear', 'bonnet', 'wing', 'skirts', 'wheels', 'exhaust'];
-  const SETTINGS = ['lang', 'difficulty', 'sound', 'music', 'quality', 'autoGas', 'manual', 'hints', 'score', 'ghost'];
+  const SETTINGS = ['lang', 'difficulty', 'sound', 'music', 'quality', 'autoGas', 'manual', 'hints', 'score', 'ghost', 'radio'];
 
   const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
   const num = (v, def, lo = 0, hi = 1e9) => (typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def);
@@ -41,7 +41,7 @@ const Save = (() => {
   }
 
   const fresh = () => ({
-    v: 1, lang: null, difficulty: 'easy', sound: 'on', music: 'on', quality: 'auto', autoGas: true, manual: false, hints: true, score: true, ghost: true,
+    v: 1, lang: null, difficulty: 'easy', sound: 'on', music: 'on', quality: 'auto', autoGas: true, manual: false, hints: true, score: true, ghost: true, radio: 'own',
     credits: START_CREDITS, cars: [cleanBuild({ car: 'pip' })], now: 0, owned: {}, hour: 18.5, day: 1, pos: null, board: null, done: {},
     story: { step: 0, leaders: [], tapes: [], finds: [] }, routes: [], stickers: [], ghosts: {}, jobs: 0, seen: {}, cheated: false, at: 0        // at: when the game was last written, ms; 0 = no game yet
   });
@@ -60,6 +60,7 @@ const Save = (() => {
     s.hints = raw.hints !== false;
     s.score = raw.score !== false;                                       // the line of the city score (ui/flair.js)
     s.ghost = raw.ghost !== false;
+    s.radio = pick(raw.radio, ['own', 'night', 'race'], 'own');         // the station (data/radio.js)
     s.credits = Math.floor(num(raw.credits, s.credits));
     if (Array.isArray(raw.cars)) {
       const cars = raw.cars.map(cleanBuild);

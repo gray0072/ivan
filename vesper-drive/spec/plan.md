@@ -29,6 +29,7 @@ State: `-` not started, `run`, `done`. The coordinator keeps this table.
 | 5b | **A city that is fun by itself**: a score for driving, boards, people, night traffic, small surprises | five minutes of free driving before and after | done |
 | 5c | **Ghosts and "my car"**: a ghost in every trial, stickers, a number, a name plate, a photo mode, a last look | runs on the bots' tracks, stickers on every car, the world and the save the same after a photo | done |
 | R3 | **Release 3**: 4a, 5a, 5b, 5c, the second copy of the save, repairs of the traffic; the end of the super mode | all Node checks and all browser checks on one state | done 2026-12-31 |
+| R4 | **The car radio**: two stations of free music straight from the internet beside the game's own | `tools/radio-check.js`, all sizes and languages | done 2026-12-31 |
 
 ## What is open
 

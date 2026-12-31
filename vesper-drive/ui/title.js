@@ -49,7 +49,7 @@
 
   function html() {
     const has = Save.hasGame(), d = Save.data;
-    return picture + '<div class="shade"></div><div class="titleTop">' + I18N.picker() + '<span class="grow"></span>' + UI.sounds() + '</div>' +
+    return picture + '<div class="shade"></div><div class="titleTop">' + I18N.picker() + '<span class="grow"></span>' + UI.sounds() + RadioUI.button() + '</div>' +
       '<div class="titleMain"><div class="logo"><h1><span>Vesper</span> <span>Drive</span></h1>' + Glyph.pennants(20) + '</div><p class="tag">' + tr('One city. A hundred drivers. One night a year.') + '</p>' +
       '<div class="menu">' + (has ? UI.btn('go', tr('Continue') + ' <small>' + esc(tr('Day {n}', { n: d.day })) + ' · ' + UI.clock(d.hour) + '</small>', { cls: 'go huge', def: true, glyph: 'play' }) + UI.btn('fresh', tr('New game'), { cls: 'big', spend: true })
         : UI.btn('fresh', tr('New game'), { cls: 'go huge', def: true, glyph: 'play' })) + UI.btn('settings', tr('Settings'), { cls: 'big', glyph: 'gear' }) + '</div>' +
@@ -63,6 +63,7 @@
         const go = () => { enterFullscreen(); Flow.play(true); };
         if (Save.hasGame()) UI.confirm(tr('Start again? The game of day {n} will be lost.', { n: Save.data.day }), tr('Start again'), go); else go();
       },
+      radio() { RadioUI.turn(); UI.refresh(true); },
       settings() { Flow.settings(); }
     }
   });

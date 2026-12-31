@@ -11,7 +11,7 @@
 <meta name="description" content="An open-city street racing game: come home to the port of Vesper, build your grandfather's car and become number one of a hundred drivers.">
 <title>Vesper Drive</title>
 <meta name="theme-color" content="#0d1730">
-<link rel="stylesheet" href="styles.css?v=2">
+<link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -52,6 +52,7 @@
     <p id="hudMsg" class="hudMsg" role="status" hidden></p>
   </div>
   <div id="radio" hidden></div>
+  <p id="tune" hidden></p>
   <div id="intro" hidden><h2 id="introName"></h2><p id="introWhat"></p><button type="button" class="btn" id="introKey" data-act="skipIntro"></button></div>
   <button type="button" id="actBtn" data-act="act" hidden></button>
   <canvas id="hudSpeed"></canvas>
@@ -74,6 +75,7 @@
 <script src="data/texts-screens.js?v=2"></script>
 <script src="data/texts-streets.js?v=1"></script>
 <script src="data/music.js?v=1"></script>
+<script src="data/radio.js?v=1"></script>
 <script src="data/city.js?v=1"></script>
 <script src="data/city-look.js?v=1"></script>
 <script src="data/races.js?v=2"></script>
@@ -89,15 +91,17 @@
 <script src="data/story.js?v=2"></script>
 <script src="data/hints.js?v=2"></script>
 <script src="data/texts-look.js?v=1"></script>
+<script src="data/texts-radio.js?v=1"></script>
 <script src="core/utils.js?v=1"></script>
 <script src="core/events.js?v=1"></script>
 <script src="core/icons.js?v=1"></script>
-<script src="core/save.js?v=2"></script>
+<script src="core/save.js?v=3"></script>
 <script src="core/i18n.js?v=1"></script>
 <script src="core/engine.js?v=1"></script>
 <script src="core/music.js?v=1"></script>
-<script src="core/audio.js?v=2"></script>
-<script src="core/input.js?v=1"></script>
+<script src="core/audio.js?v=3"></script>
+<script src="core/tuner.js?v=1"></script>
+<script src="core/input.js?v=2"></script>
 <script src="core/cursor.js?v=1"></script>
 <script src="core/update.js?v=1"></script>
 <script src="core/city-load.js?v=1"></script>
@@ -154,9 +158,10 @@
 <script src="ui/flair.js?v=1"></script>
 <script src="ui/hud.js?v=2"></script>
 <script src="ui/touch.js?v=1"></script>
-<script src="ui/title.js?v=1"></script>
-<script src="ui/pause.js?v=2"></script>
-<script src="ui/settings.js?v=2"></script>
+<script src="ui/title.js?v=2"></script>
+<script src="ui/pause.js?v=3"></script>
+<script src="ui/settings.js?v=3"></script>
+<script src="ui/radio.js?v=1"></script>
 <script src="ui/sounds.js?v=2"></script>
 <script src="ui/trips.js?v=2"></script>
 <script src="ui/guide.js?v=1"></script>
@@ -173,6 +178,6 @@
 <script src="ui/map.js?v=2"></script>
 <script src="ui/board.js?v=2"></script>
 <script src="ui/job.js?v=2"></script>
-<script src="game.js?v=2"></script>
+<script src="game.js?v=3"></script>
 </body>
 </html>

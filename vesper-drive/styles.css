@@ -272,3 +272,13 @@ html.touch #hudRace:not([hidden]) ~ #flair { left: calc(134px + var(--l)); right
 .photoSet { display: flex; gap: 16px; flex: 1 1 380px; max-width: 640px; } .photoSet label { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; } .photoSet input { width: 100%; height: 30px; accent-color: var(--amber); display: block; margin: 0; } .photoHour { color: var(--amber); font-variant-numeric: tabular-nums; } .photoKeys { display: flex; gap: 8px; }
 .photoHelp { position: absolute; top: calc(10px + var(--t)); left: 0; right: 0; text-align: center; font-size: 13px; text-shadow: 0 1px 3px #000; pointer-events: none; } .bare .photoBar, .bare .photoHelp { display: none; }
 .replayTag { display: none; } .resultPage.replay { background: none; border-color: transparent; max-width: none; max-height: none; height: 100%; margin: 0; } .replay .bar, .replay .foot { background: rgba(20, 33, 63, .9); } .replay .cols { visibility: hidden; } .replay .replayTag { display: block; padding: 8px 16px; font-size: 14px; text-shadow: 0 1px 3px #000; } .screen.s-result:has(.replay) { padding: 0; background: none; }
+
+/* ---------- the car radio: the name of a new song, beside the small map; at the bottom edge of a phone ---------- */
+#tune { position: absolute; left: calc(224px + var(--l)); bottom: calc(18px + var(--b)); max-width: 320px; display: flex; align-items: center; gap: 7px; padding: 5px 12px 5px 9px; background: var(--glass); border-left: 3px solid var(--amber); font-size: 14px; white-space: nowrap; overflow: hidden; pointer-events: none; }
+#tune[hidden] { display: none; } #tune .gl { flex: none; color: var(--amber); } #tune span { color: var(--dim); overflow: hidden; text-overflow: ellipsis; }
+html.touch #tune { left: calc(12px + var(--l)); bottom: calc(8px + var(--b)); max-width: 250px; padding: 3px 9px 3px 7px; font-size: 12px; } html.intro #tune { visibility: hidden; }
+.set .name small a { color: var(--sea); }
+.set .ctl:has([data-act="songNext"]) { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 14px; }
+.set .ctl:has([data-act="songNext"]) { flex: 0 1 auto; }
+.btn .word { font-style: normal; } @media (max-width: 739px) { .titleTop .btn .word { display: none; } }
+@media (max-width: 739px) { .titleTop .btn[data-act="radio"] { padding: 0 10px; } .titleTop .btn[data-act="radio"] .gl { display: none; } .titleTop { gap: 5px; } }

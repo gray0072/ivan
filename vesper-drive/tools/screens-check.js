@@ -5,7 +5,7 @@
 //   bash vesper-drive/tools/cpu4.sh node vesper-drive/tools/screens-check.js
 
 const fs = require('fs'), path = require('path'), vm = require('vm'), { load, ROOT } = require('./lib.js');
-const G = load(), read = (f) => fs.readFileSync(path.join(ROOT, 'data', f), 'utf8'), T = vm.runInNewContext(['lang-ru.js', 'lang-sv.js', 'texts-career.js', 'texts-story.js', 'texts-screens.js', 'texts-streets.js', 'texts-look.js'].map(read).join('\n').replace(/'use strict';/g, '') + '\n;({ ru: TEXT_RU, sv: TEXT_SV, own: SCREEN_TEXT, street: STREET_TEXT, look: LOOK_TEXT })');
+const G = load(), read = (f) => fs.readFileSync(path.join(ROOT, 'data', f), 'utf8'), T = vm.runInNewContext(['lang-ru.js', 'lang-sv.js', 'texts-career.js', 'texts-story.js', 'texts-screens.js', 'texts-streets.js', 'texts-look.js', 'texts-radio.js'].map(read).join('\n').replace(/'use strict';/g, '') + '\n;({ ru: TEXT_RU, sv: TEXT_SV, own: SCREEN_TEXT, street: STREET_TEXT, look: LOOK_TEXT })');
 let n = 0, bad = 0; const is = (ok, text) => { n++; if (!ok) { bad++; console.log('FAIL ' + text); } };
 const used = new Set(['Drive to Wallgate: your first race starts there.']), add = (...l) => l.forEach((s) => s && used.add(s));
 G.CITY.places.forEach((p) => add(p.name)); G.RACES.forEach((r) => add(r.name)); G.CAR_IDS.forEach((id) => add(G.CARS[id].kind, G.CARS[id].text));

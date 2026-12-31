@@ -52,6 +52,10 @@ Driving about is fun without a menu. It starts after the first race; before it t
 
 Not in the game: multiplayer, real money, blood, police chases (maybe later).
 
+## Radio
+
+Three stations: the game's own music (always there, also without the internet) and two of free music by other people, drum and bass and techno. Those songs are links, not files of the game; the player chooses such a station himself. The name of a song is shown when it begins, its maker and licence stand in the settings. No signal: the game's own music plays on.
+
 ## Screens
 
 Title (language, difficulty, sound, Continue / New game) · Drive (HUD: speed, gear, nitro, minimap, time of day, one goal chip) · Map (places, races, tide, route drawing) · Race card and result (what is new, three things that are near, one button that leads to the next goal) · Garage (parts, look, tune, dyno, cars) · Board · Pause (with controls, sound, quality, city score) · Photo (from the pause: the city stands still, the eye goes round the car; zoom, tilt, the hour of the picture, a blurred background, the buttons away; a PNG as a plain download). Behind the result of a race that was won its last 12 seconds run once more, seen from three places at the road; any key or tap ends it; not on low quality. One window at a time (`docs/game-ui.md` of the repo).

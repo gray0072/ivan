@@ -294,3 +294,7 @@ More of Flow: `begin(carId, colour)` starts a new game (the old save goes only h
 **The real page** is played by `tools/play-check.js` (keys, touch, feel; how to run it is at its top). `tools/save-check.js` loses, breaks and fills the storage and looks whether the game is still there.
 
 **Stubs**: `tools/stub.html` is `index.html` with `tools/stubs.js`: only `Scene` is a stand-in on `window`, a real one declared with `const` hides it. Keep both lists of scripts equal. `Stub.race(kind, after)` puts a real race on the road, `Stub.run(skill, ms)` lets a bot drive it faster than the clock, `Stub.quiet()` ends the talks that wait. `UI.def(name)` gives a check the helpers of a screen.
+
+## The car radio (`data/radio.js`, `core/tuner.js`, `ui/radio.js`)
+
+`STATIONS`: `{ id: 'own' | 'night' | 'race', name, text, songs: [{ title, by, url, page, licence, terms, loud }] }`; `save.radio` is the id, `own` at first. The songs are links only: no file of them lies in the repository, and nothing is asked of the internet before a station is chosen. `Tuner.set(id)`, `turn()`, `next()`, `sync()` (called by `Audio` after every switch and press), `playing`, `song`, `station`, `lost`. Events `song` { song, station } and `noSignal`. `Audio.tuned()` lets the music of the game go or come back: it plays whenever no song does. The `<audio>` element does not go through the sound desk (opengameart.org sends no CORS header), so its volume is set from `loud`; an iPhone ignores that and plays at full strength. `Dialog.radio` is something else: the people who call the player.

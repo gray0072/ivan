@@ -106,6 +106,10 @@ Välj på startskärmen, tillsammans med din första bil, på ett tävlingskort,
 
 **Ljud** och **musik** har varsin knapp, på startskärmen och i inställningarna. Spelet väljer bildkvalitet efter hur snabb enheten är; du kan också ställa in den själv.
 
+**Bilradion** har tre stationer: **Vesper FM** är spelets egen musik och behöver inget internet, **Nattkörning** spelar drum and bass och **Röda linjen** snabb techno. Välj på startskärmen eller i inställningarna; vid ratten byter B station och N låt. Låtarna är fri musik av andra. De finns inte i spelet: de kommer från archive.org och opengameart.org, och bara när du har valt en sådan station.
+
+Nattkörning: [Another Step Back](https://archive.org/details/another-step-back) och [1 Minute DnB](https://opengameart.org/content/1-minute-dnb), Of Far Different Nature, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Röda linjen: [Hyper Ultra Racing](https://opengameart.org/content/hyper-ultra-racing) (cynicmusic), [City on Speed](https://opengameart.org/content/city-on-speed) (section31), [Darkness Road](https://opengameart.org/content/darkness-roadremeke) (MintoDog), [Donuordame](https://opengameart.org/content/donuordame) (Sudocolon), CC0.
+
 ## Dina framsteg
 
 Spelet sparar själv, i webbläsaren på den här enheten. **Nytt spel** börjar om från början, men frågar först.

@@ -106,6 +106,10 @@
 
 У **звука** и **музыки** свои выключатели, на первом экране и в настройках. Качество картинки игра выбирает сама по скорости устройства; в настройках его можно задать вручную.
 
+**Радио в машине** ловит три станции: **Веспер FM** — своя музыка игры, интернет ей не нужен, **Ночная езда** — драм-н-бейс, **Красная зона** — быстрое техно. Станция выбирается на первом экране или в настройках, за рулём B включает следующую станцию, а N — другую песню. Эти песни — свободная музыка других авторов. В самой игре их нет: они идут с archive.org и opengameart.org, и только когда ты выбрал такую станцию.
+
+Ночная езда: [Another Step Back](https://archive.org/details/another-step-back) и [1 Minute DnB](https://opengameart.org/content/1-minute-dnb), Of Far Different Nature, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Красная зона: [Hyper Ultra Racing](https://opengameart.org/content/hyper-ultra-racing) (cynicmusic), [City on Speed](https://opengameart.org/content/city-on-speed) (section31), [Darkness Road](https://opengameart.org/content/darkness-roadremeke) (MintoDog), [Donuordame](https://opengameart.org/content/donuordame) (Sudocolon), CC0.
+
 ## Прогресс
 
 Игра сохраняется сама, в браузере на этом устройстве. **Новая игра** начинает всё сначала, но сперва спросит.

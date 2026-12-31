@@ -108,6 +108,7 @@ module.exports = async (first) => {
       const x0 = await ev(`Flow.player().x + Flow.player().z`); await sleep(80); is(await ev(`Flow.player().x + Flow.player().z`) === x0, on + 'the car stands in the pause');
       await look(on + 'pause', pic); await ev(`Scene.renderer = Scene.renderer || { domElement: document.querySelector('canvas') }; 1`); await press('#screen [data-act="photo"]'); is(await ev(`UI.name === 'photo' && Photo.on`), on + 'the photo mode opens'); await look(on + 'photo', pic); await press('#screen [data-act="close"]'); is(await ev(`UI.name === 'pause' && !Photo.on`), on + 'and leads back to the pause');
       await press('#screen [data-act="settings"]'); is(await ev(`UI.name`) === 'settings', on + 'the settings open'); await look(on + 'settings', lang === 'ru');
+      await ev(`Save.data.radio = 'night'; UI.refresh(true); document.querySelector('[data-act="songNext"]').scrollIntoView({ block: 'center' }); 1`); await look(on + 'settings with a station', pic); await ev(`Save.data.radio = 'own'; UI.refresh(true); 1`);      // the music is off here: nothing is loaded
       await ev(`document.querySelector('.scroll').scrollTop = 9999; 1`); await look(on + 'settings, the end');
       if (isPhone) await press('#screen [data-act="close"]'); else await key('Escape', 'Escape'); is(await ev(`UI.name`) === 'pause', on + 'back to the pause');
       await press('#screen [data-act="go"]'); await H.drive(on + 'the drive goes on');

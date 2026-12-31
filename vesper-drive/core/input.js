@@ -1,7 +1,7 @@
 'use strict';
 
 // Vesper Drive — the controls: keyboard, gamepad and touch become one object. Input.read(dt), once a frame while driving, returns
-//   { steer −1…1 (+ = right), gas, brake 0…1, hand, nitro, shift −1|0|1, manual, horn, lights, pressed: { act, map, camera, rewind, pause } }
+//   { steer −1…1 (+ = right), gas, brake 0…1, hand, nitro, shift −1|0|1, manual, horn, lights, pressed: { act, map, camera, rewind, pause, station, song } }
 // (the same object every time; `pressed` are single presses and live for one read, `shift` lives until game.js sets it to 0 after a step). Input.menu(dt) gives the gamepad in a
 // screen. On a touch screen: a finger in the left half is a floating stick for steering (ui/touch.js draws it), a finger held in
 // the right half is nitro (gas, when the automatic gas is off), the round buttons carry data-hold or data-press. The automatic gas waits for the
@@ -25,13 +25,13 @@ const Input = (() => {
     left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], gas: ['ArrowUp', 'KeyW'], brake: ['ArrowDown', 'KeyS'],
     hand: ['Space'], nitro: ['ShiftLeft', 'ShiftRight'], horn: ['KeyH'], lights: ['KeyL']
   };
-  const PRESS = { KeyE: 'up', KeyQ: 'down', KeyR: 'rewind', KeyC: 'camera', KeyM: 'map', Enter: 'act', NumpadEnter: 'act', KeyF: 'act', Escape: 'pause', KeyP: 'pause' };
+  const PRESS = { KeyE: 'up', KeyQ: 'down', KeyR: 'rewind', KeyC: 'camera', KeyM: 'map', KeyB: 'station', KeyN: 'song', Enter: 'act', NumpadEnter: 'act', KeyF: 'act', Escape: 'pause', KeyP: 'pause' };
   const HELD = new Set(Object.values(KEYS).flat());
   const keys = {};
   const joy = { id: null, x0: 0, y0: 0, x: 0, y: 0 };
   const hold = { right: new Set(), brake: new Set(), hand: new Set(), nitro: new Set(), horn: new Set() };
   const once = {};                                       // presses since the last read
-  const out = { steer: 0, gas: 0, brake: 0, hand: false, nitro: false, shift: 0, manual: false, horn: false, lights: false, pressed: { act: false, map: false, camera: false, rewind: false, pause: false } };
+  const out = { steer: 0, gas: 0, brake: 0, hand: false, nitro: false, shift: 0, manual: false, horn: false, lights: false, pressed: { act: false, map: false, camera: false, rewind: false, station: false, song: false, pause: false } };
   let on = false, rest = true, keySteer = 0, last = isCoarsePointer ? 'touch' : 'keys';
 
   const held = (n) => KEYS[n].some((c) => keys[c]);
