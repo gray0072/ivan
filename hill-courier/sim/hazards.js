@@ -12,6 +12,8 @@ const Hazards = {
     for (const q of run.things) if (!q.gone) Hazards.body(run, q);
     Hazards.sync(run);
     run.gates = []; run.gateN = 0; Hazards.gates(run);
+    for (const q of run.things) if (q.type === 'gate' || q.type === 'fence') Barriers.reset(q);      // after a return every barrier is shut again
+    Barriers.create(run);
     run.rocks = [];
     if (T.event && (!run.event || run.event.state !== 'won')) {
       run.event = Object.assign({ state: 'wait', x: 0, y: 0, t: 0, warn: 0 }, T.event);
@@ -37,7 +39,7 @@ const Hazards = {
       const q = Object.assign({ a: 0, taken: false, gone: false, body: null, t: 0 }, list[run.thingN]);
       run.things.push(q); Hazards.body(run, q);
     }
-    if (run.gates) Hazards.gates(run);
+    if (run.gates) { Hazards.gates(run); Barriers.create(run); }
   },
   body(run, q) {
     if (q.type === 'boulder' || q.type === 'log') {
@@ -85,7 +87,7 @@ const Hazards = {
 
   before(run) {
     const body = run.car.body, x = body.x, dt = PHYS.dt;
-    run.dark = false; run.hot = run.scorch > 0 ? RULES.hotGround : 0; run.cold = 0; run.inWater = 0;
+    run.dark = false; run.hot = run.scorch > 0 ? RULES.hotGround : 0; run.cold = 0; run.inWater = 0; let gas = false;
     for (const z of run.track.zones) {
       if (x < z.x0 - 6 || x > z.x1 + 6) continue;
       const inside = x >= z.x0 && x <= z.x1 && body.y >= z.y0 && body.y <= z.y1;
@@ -98,9 +100,13 @@ const Hazards = {
       } else if (z.type === 'dark') run.dark = true;
       else if (z.type === 'hot') run.hot = Math.max(run.hot, z.value);
       else if (z.type === 'cold') run.cold = z.value;
+      else if (z.type === 'gas') gas = true;
       else if (z.type === 'lava') { run.burn = (run.burn || 0) + dt; if (run.burn > 0.7) Sim.fail(run, 'burn'); }
       else if (z.type === 'pit') Sim.fail(run, run.bridges.some((b) => b.def.x0 < z.x1 && b.def.x1 > z.x0) ? 'bridge' : 'fell');
     }
+    if (gas || run.gas > 0) Barriers.breathe(run, gas);
+    run.smother = gas;                                    // no flame burns in it, the booster's neither
+    if (run.bars.length) Barriers.before(run); else if (run.gas > 0) Barriers.cough(run);
     for (const q of run.things) if (q.type === 'cow' && !q.gone && !(q.angry && q.t > 0.35) && Math.abs(q.x - x) < 6) Hazards.cushion(run, q);
     // loose things and bridges far away stand still
     const D = PHYS.freezeDist;

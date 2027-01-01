@@ -24,6 +24,7 @@ const Surfaces = {
     let mu;
     if (m.soft) mu = Math.min(1.25, (m.soft.tan + m.soft.c * 1000 * area / Math.max(load, 300)) * gear.tread);
     else if (name === 'ice') mu = Math.min(0.85, m.mu * (gear.ice || 1));
+    else if (name === 'glaze') mu = m.mu;
     else mu = m.mu * gear.grip;
     return mu * up;
   },
@@ -40,7 +41,7 @@ const Surfaces = {
   drag(gear, m, name, load, sink, r) {
     let k = m.roll * gear.roll;
     if (gear.rockAdd && (name === 'rock' || name === 'metal')) k += gear.rockAdd;
-    if (m.soft) k += m.soft.plow * Math.sqrt(sink / (2 * Math.max(r, 0.3)));
+    if (m.soft) k += m.soft.plow * (m.soft.flat ? sink / Math.max(r, 0.3) : Math.sqrt(sink / (2 * Math.max(r, 0.3))));
     return k * load;
   },
 

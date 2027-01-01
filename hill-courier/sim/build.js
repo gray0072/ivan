@@ -174,6 +174,7 @@ const Build = {
     let height = Math.max(head.y + head.r, bed.y + wall);
     for (const poly of chassis) for (const p of poly) height = Math.max(height, p[1]);
     return {
+      size: Math.max(x1, W / 2 + rF) - Math.min(x0, -W / 2 - rR),      // the whole length, from wheel to wheel or from end to end
       wheelbase: W, clearance: clear, rF, rR, axleF, axleR, chassis, bed, cab, head,
       hood: { x: x1 - hoodL, y: top, w: hoodL - 0.04, h: S.hoodH },
       engineBox: boxes.engine, energyBox: boxes.energy,

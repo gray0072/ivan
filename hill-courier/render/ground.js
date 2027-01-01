@@ -77,7 +77,7 @@ const Ground = (() => {
         line(band, 0, j, e); for (let q = e; q >= j; q--) { const o = th(q); band.lineTo(pts[q][0] + nor[q][0] * o, pts[q][1] + nor[q][1] * o); low[q === e ? 'moveTo' : 'lineTo'](pts[q][0] + nor[q][0] * o, pts[q][1] + nor[q][1] * o); } band.closePath();
         line(edge, 0.05, j, e);
         for (let q = j; q < e; q++) decorate(look.kind, pts[q], pts[q + 1], nor[q], look, det, lit, hair, Math.round(pts[q][0] * 7 + pts[q][1] * 13), wet);
-        ch.coats.push({ look, name, band, low, edge, det, lit, hair, wet, goo: null, x0: Math.min(pts[j][0], pts[e][0]), x1: Math.max(pts[j][0], pts[e][0]) }); if (/mud|snow|sand|dust/.test(name)) ch.soft = true; if (name === 'rock' && !platform) prints(ch.coats[ch.coats.length - 1], pts, nor, j, e);
+        ch.coats.push({ look, name, band, low, edge, det, lit, hair, wet, goo: null, x0: Math.min(pts[j][0], pts[e][0]), x1: Math.max(pts[j][0], pts[e][0]) }); if (/mud|bog|snow|sand|dust/.test(name)) ch.soft = true; if (name === 'rock' && !platform) prints(ch.coats[ch.coats.length - 1], pts, nor, j, e);
       }
       j = e;
     }
@@ -243,8 +243,8 @@ const Ground = (() => {
   }
   // what covers the wheels: soft ground they sink into (its picture once more over them), water, bubbles in the mud
   function drawFront(ctx, v, o, carX) {
-    for (const c of v.chunks) if (c.soft && c.x1 > carX - 3 && c.x0 < carX + 3) for (let i = 0; i < c.tiles.length; i++) { const t = c.tiles[i]; if (t[2] > carX - 2.4 && t[0] < carX + 2.4 && t[1] < v.y1 && t[3] > v.y0 && c.coats.some((m) => m.x1 > t[0] && m.x0 < t[2] && /mud|snow|sand|dust/.test(m.name))) tile(ctx, c, i, o.quality); }
-    if (o.quality) for (let i = Math.floor(v.x0 / 2.7); i < v.x1 / 2.7; i++) { const x = (i + Ink.hash(i) * 0.8) * 2.7; if (Track.matAt(track, x) !== 'mud') continue; const q = (o.t * 0.5 + Ink.hash(i * 7)) % 1; if (q > 0.7) continue; const y = Track.heightAt(track, x) - 0.02, r = 0.04 + q * 0.12; Ink.circle(ctx, x, y, r); Ink.ink(ctx, SURFACE_LOOK.mud.top, 0.03, SURFACE_LOOK.mud.deep); ctx.beginPath(); ctx.arc(x, y, r * 0.62, 1.8, 2.9); Ink.stroke(ctx, '#e6cba6', 0.025); }
+    for (const c of v.chunks) if (c.soft && c.x1 > carX - 3 && c.x0 < carX + 3) for (let i = 0; i < c.tiles.length; i++) { const t = c.tiles[i]; if (t[2] > carX - 2.4 && t[0] < carX + 2.4 && t[1] < v.y1 && t[3] > v.y0 && c.coats.some((m) => m.x1 > t[0] && m.x0 < t[2] && /mud|bog|snow|sand|dust/.test(m.name))) tile(ctx, c, i, o.quality); }
+    if (o.quality) for (let i = Math.floor(v.x0 / 2.7); i < v.x1 / 2.7; i++) { const x = (i + Ink.hash(i) * 0.8) * 2.7; const M = Track.matAt(track, x); if (M !== 'mud' && M !== 'bog') continue; const q = (o.t * 0.5 + Ink.hash(i * 7)) % 1; if (q > 0.7) continue; const y = Track.heightAt(track, x) - 0.02, r = 0.04 + q * 0.12; Ink.circle(ctx, x, y, r); Ink.ink(ctx, SURFACE_LOOK[M].top, 0.03, SURFACE_LOOK[M].deep); ctx.beginPath(); ctx.arc(x, y, r * 0.62, 1.8, 2.9); Ink.stroke(ctx, '#e6cba6', 0.025); }
     for (const w of waters) {
       const z = w.z; if (z.x1 < v.x0 || z.x0 > v.x1) continue;
       if (!w.path) { const p = w.path = new Path2D(); p.moveTo(z.x1, z.y1 + 0.02); p.lineTo(z.x0, z.y1 + 0.02); for (let x = z.x0; x <= z.x1 + 0.01; x += 0.5) p.lineTo(x, Math.min(z.y1, Track.heightAt(track, x))); p.closePath(); }

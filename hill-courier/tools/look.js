@@ -14,6 +14,7 @@ module.exports = async ({ page: load, phone, desktop, ev, shot, log }) => {
   await sheet('cargo', `Look.sheet('cargo')`);
   await sheet('faces', `Look.sheet('faces')`);
   await sheet('plants', `Look.sheet('plants')`);
+  await sheet('b-tags', `Look.sheet('bars')`);
   await sheet('profiles', `Look.sheet('profiles')`);
   await sheet('folk', `Look.sheet('folk2')`); await sheet('far', `Look.sheet('far')`);
   for (const r of ['forest', 'canyon', 'snow', 'volcano', 'summit', 'moon']) await sheet('grow-' + r, `Look.sheet('plants', '${r}')`);
@@ -39,6 +40,19 @@ module.exports = async ({ page: load, phone, desktop, ev, shot, log }) => {
   await scene('f-sulk', 'look-race', `{ at: 60, t: 4, build: { gear: 'fast' } }`);
   await scene('f-end', 'look-forest', '{ at: 168, t: 0.6 }');
   await scene('f-alive', 'look-forest', '{ at: 168, t: 99, after: 2.6 }');
+  for (const w of ['', 'night']) {                                    // what bars the road
+    const n = w && '-night', bar = (name, at, t, build = {}, o = {}) => scene('b-' + name + n, 'look-bars', JSON.stringify({ at, t, build, weather: w || null, ...o }));
+    await bar('gate', 8, 2.6);
+    await bar('heavy', 25, 3.6, { engine: 'diesel', energy: 'tankL', length: 4 });
+    await bar('long', 40, 4, { length: 4 });
+    await bar('short', 40, 3.8);
+    await bar('fence', 56.5, 1.9, { gear: 'fast' });
+    await bar('hop', 56.5, 2.6, { gadget: 'spring' });
+    await bar('bog', 74, 2.2);
+    await bar('gas', 106, 2.4);
+    await bar('glaze', 146, 7.5, { gadget: 'winch', length: 3 });
+    await bar('hook', 146, 12, { gadget: 'winch', length: 3 });
+  }
   await scene('c-sand', 'look-canyon', '{ at: 18, t: 1.5, input: () => ({ gas: 1, brake: 0 }) }');
   await scene('c-rocks', 'look-canyon', '{ at: 48, t: 0.7 }');
   await scene('c-fall', 'look-canyon', '{ at: 88, t: 2.6 }');

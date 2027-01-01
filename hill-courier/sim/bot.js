@@ -25,6 +25,8 @@ const Bot = {
     }
     for (const q of run.things) if (q.type === 'cow' && !q.gone && !q.angry && q.x > x && q.x - x < 9 && !run.kinds.includes('bear')) inp.horn = true;
 
+    if ((run.bars.length || run.build.gadget === 'winch' && T.things.some((q) => q.type === 'hook')) && Bot.bars(run, b, x, v, inp)) return inp;
+
     // in a loop: all it has (sticky wheels: slowly), no levelling against the road below
     for (const q of T.loops) if (Math.hypot(x - q.x, body.y - q.y) < q.r && (body.y > q.y - q.r * 0.45 || Math.abs(body.a - car.turned) > 0.5)) { const slow = run.gearPart.stick && v > 5; inp.gas = slow ? 0 : 1; b.slow = Math.abs(v) < 0.5 ? b.slow + 0.1 : 0; if (b.slow > 1.5) { inp.gas = 0; } return inp; }
     if (fork && fork.over && run.gearPart.stick && (x > fork.foot0 - 1 || body.y > fork.over.top - fork.over.h) && x > fork.over.edge - 3) return Bot.overhang(run, b, fork, v, inp);
@@ -75,6 +77,35 @@ const Bot = {
     if (run.build.gadget === 'booster' && v > 3 && inp.gas && (target > 90 || e && e.state === 'on' && e.type !== 'race' && x - e.x < 13 && v < target - 1)) inp.gadget = true;
     return inp;
   },
+  // what bars the road (sim/barriers.js): it stops at a gate and waits for the bell, hops over a fence with the spring, and takes the winch at a post with a hook.
+  // true: the pedals are set
+  bars(run, b, x, v, inp) {
+    const front = Barriers.front(run);
+    for (const q of run.bars) {
+      const d = q.x - front;
+      if (q.type === 'gate') {
+        if (q.state === 'past' || q.up > 0.6 || x > q.x || d > 7) continue;
+        b.slow = 0; b.mode = 'go';
+        const lim = d < 0.5 ? 0 : Math.sqrt(2 * 3 * (d - 0.4));
+        if (v > lim + 0.3 && v > 0.7) inp.brake = v > lim + 2 ? 1 : 0.5;                      // no brake when it stands: that is the reverse
+        else if (v < lim - 0.3 && (d > 1.4 || q.lamp === 'come')) inp.gas = 0.5;
+        return true;
+      }
+      if (run.build.gadget !== 'spring' || q.over || q.side < 0 || d > 7 || x > q.x) continue;
+      b.slow = 0; b.mode = 'go';
+      const lim = d < 1.3 ? 0.9 : Math.sqrt(2 * 3 * (d - 1.1) + 1);
+      if (d < 1.6 && v < 2.5 && run.gadget.ready >= 1) inp.gadget = true;
+      if (v > lim + 0.4 && v > 0.7) inp.brake = v > lim + 2 ? 1 : 0.5; else if (v < lim - 0.3) inp.gas = 0.6;
+      return true;
+    }
+    if (run.build.gadget !== 'winch' || run.energy <= 0) return false;
+    if (run.gadget.rope) { b.slow = 0; b.mode = 'go'; inp.gas = 1; return true; }
+    const hook = run.track.things.find((t) => t.type === 'hook' && t.x > front + 2.5 && Math.hypot(t.x - front, t.y - run.car.body.y) < GADGET.winch.range * 1.3);
+    if (!hook || Track.heightAt(run.track, hook.x) - Track.heightAt(run.track, front) < 1.5) return false;
+    inp.gas = 1; inp.gadget = true;
+    return true;
+  },
+
   // up a wall, along the ceiling and round its edge: slowly, and the foot off when the nose lets go
   overhang(run, b, fork, v, inp) {
     const car = run.car, F = car.wheels[0], R = car.wheels[1], loose = !F.contact && R.contact;
@@ -91,7 +122,7 @@ const Bot = {
     const T = run.track, g = PARTS.gear[gear]; let bad = 0;
     for (let q = from; q < to; q += 1) {
       const m = Track.matAt(T, q), up = Math.max(0, Track.slopeAt(T, q));
-      if (m === 'ice') bad += up > 0.05 ? 4 / (g.ice || 1) : 1.5 / (g.ice || 1);
+      if (m === 'ice' || m === 'glaze') bad += up > 0.05 ? 4 / (g.ice || 1) : 1.5 / (g.ice || 1);
       else if (MATS[m].soft) bad += 1.2 / (g.width * g.tread);
       else bad += 0.6 / g.omega + (g.rockAdd && m === 'rock' ? 0.3 : 0);
     }
@@ -165,6 +196,7 @@ const Bot = {
     for (const q of T.loops) if (x > q.x - 30 && x < q.x + 1 && !T.ways.some((w) => w.loop === q)) return run.gearPart.stick ? 6 : 99;
     // a canyon that this machine can fly over: all it has
     for (const lip of T.lips) if (x > lip[0] - Bot.RUNUP * 0.85 && x < lip[0] + 0.5 && Bot.leaps(run, lip)) return 99;
+    for (const q of run.bars) if (q.x > x && (q.type === 'gate' ? q.state !== 'past' && q.up < 0.6 : run.build.gadget === 'spring')) best = Math.min(best, Math.sqrt(4 + 2 * 3.5 * Math.max(0, q.x - 2 - x - W / 2)));      // it will stop there
     for (let s = 0; s < look; s += 0.8) {
       const q = x + s, h0 = Bot.height(run, q - d), h1 = Bot.height(run, q), h2 = Bot.height(run, q + d), bend = (h0 + h2 - 2 * h1) / (d * d);
       let lim = 40;
@@ -173,7 +205,7 @@ const Bot = {
       for (const [x0, x1] of T.trenches) if (q > x0 - 1.6 && q < x1 + 1.6) lim = Math.max(lim, 8 - 3 * frail);     // a trench is taken with a swing
       for (const x0 of T.drops) if (Math.abs(q - x0) < d + 1) lim = Math.max(lim, 8.5 - 2 * frail);      // off an edge with speed, or the nose goes down first
       const mat = Track.matAt(T, q);
-      lim = Math.max(lim, mat === 'sand' ? 8 : mat === 'mud' || mat === 'snow' ? 5 : mat === 'lava' ? 6 : 2.6);                          // in soft ground speed is the only help
+      lim = Math.max(lim, mat === 'sand' ? 8 : mat === 'mud' || mat === 'snow' || mat === 'bog' ? 5 : mat === 'lava' ? 6 : 2.6);                          // in soft ground speed is the only help
       if (mat === 'wood' && lim > 8 - 4 * frail && !T.bridges.some((r) => r.type === 'falling' && q > r.x0 && q < r.x1)) lim = 8 - 4 * frail;                             // boards swing
       const now = Math.sqrt(lim * lim + 2 * 4.5 * s);
       if (now < best) best = now;

@@ -196,3 +196,80 @@ STORY.hints.fell.unshift({ when: (b, q) => q.region === 'canyon' && (b.gear === 
 STORY.fails.cooked = { title: 'The party began too early', text: 'The fireworks got too hot. Look who heated them!' };
 // the ceiling: no bed is deep enough there
 STORY.hints.cargo.unshift({ when: (b, q) => q.region === 'volcano' && q.cargo.includes('sheep') && b.gear === 'sticky' && b.gadget !== 'magnet', text: 'On the ceiling every bed is upside down, the deepest one too. What could hold the load there?' });
+
+// ---- what bars the road (sim/barriers.js). {own} and {max}: what the gate has read and what is written on it (Barriers.words) ----
+Object.assign(STORY.fails, {
+  bog: { title: 'Good evening, frog!', text: 'The machine sank in the bog.' },
+  noAir: { title: 'Cough, cough!', text: 'The engine cannot breathe in this air.' },
+  fence: { title: 'Cluck!', text: 'The fence is too high to drive over.' },
+  tooHeavy: { title: 'Somebody had a big breakfast', text: 'Too heavy: {own} kg. The limit is {max} kg.' },
+  tooLight: { title: 'Light as a feather', text: 'Too light: {own} kg. The scale wants {max} kg.' },
+  tooLong: { title: 'The tail stays outside', text: 'Too long: {own} m. The lock has room for {max} m.' }
+});
+Object.assign(STORY.hints, {
+  bog: [
+    { when: (b) => b.gear !== 'tracks', text: 'You can hurry through mud. A bog has more patience than you have hurry.' },
+    { when: (b) => b.gear !== 'tracks', text: 'Four small feet sink. One long foot does not. Who walks on such feet?' },
+    { when: () => true, text: 'What is the heaviest thing on board? Does it have to come along?' }
+  ],
+  noAir: [
+    { when: () => true, text: 'The canary wears a mask. Who on board still needs to breathe?' },
+    { when: () => true, text: 'A candle goes out in there. An engine with a fire inside does the same.' },
+    { when: () => true, text: 'What turns the wheels without any fire at all?' }
+  ],
+  fence: [
+    { when: (b) => b.gadget === 'spring', text: 'You have the spring on board! Stop close to the fence, and then up you go.' },
+    { when: (b) => b.gadget !== 'spring', text: 'The hen sleeps on. A run-up does not impress her at all.' },
+    { when: (b) => b.gadget !== 'spring', text: 'How does a frog get over a fence? It takes no run-up.' }
+  ],
+  tooHeavy: [
+    { when: () => true, text: 'The scale counts everything: the engine, the wheels, even the lunch in the tank. What could stay at home?' },
+    { when: () => true, text: 'Small wheels, a short frame, little iron: a mosquito would get through.' }
+  ],
+  tooLight: [
+    { when: () => true, text: 'The scale has not even noticed you. What in the garage is really heavy?' },
+    { when: () => true, text: 'For once, take all the heavy things along!' }
+  ],
+  tooLong: [
+    { when: () => true, text: 'The second arm opens only when the first one is shut. And your tail still stands under it.' },
+    { when: () => true, text: 'The dachshund has to wait outside. Who fits into a small room?' },
+    { when: (b) => Math.max(b.wheelF, b.wheelR) >= 2, text: 'Wheels stick out too, and big ones stick out more.' }
+  ]
+});
+
+// ---- what a road asks for, said plainly. A delivery may have `needs` (data/tracks/, checked by tools/gate-check.js): { gear: ['tracks'], clearance: [0, 1], maxMass: 400 }.
+// Who has failed often enough and still drives without it is told in one plain sentence instead of a riddle; never on Hard ----
+STORY.needs = {
+  after: { easy: 4, medium: 6, hard: null },                       // from this failure on
+  part: {
+    tracks: 'This road asks for tracks.', studs: 'This road asks for studs.', sticky: 'This road asks for sticky wheels.', fast: 'This road asks for fast wheels.', plain: 'This road asks for plain wheels.',
+    electric: 'Only an electric engine gets through here.', diesel: 'This road asks for a diesel engine.', turbo: 'This road asks for a turbo engine.', petrol: 'This road asks for a petrol engine.',
+    tankL: 'It is a long way: take the large tank.', batHeavy: 'It is a long way: take the heavy battery.', batSolar: 'The sun helps here: take the solar battery.', batQuick: 'The downhill parts pay here: take the quick battery.',
+    spring: 'Only the jump spring helps here.', winch: 'Only the winch gets you up here.', booster: 'Only the booster is strong enough here.', floats: 'Only floats get you over the water here.', magnet: 'Only the cargo magnet holds the load here.', wing: 'Only a wing carries you far enough here.'
+  },
+  several: 'One of these helps here: {list}.',
+  // below the middle, above it, the middle itself
+  length: ['Only a short machine gets through here.', 'Only a long machine gets through here.', 'Not too short and not too long: the middle is right here.'],
+  clearance: ['Only a low machine gets through here.', 'Only a high machine gets through here.', 'Not too low and not too high: the middle is right here.'],
+  wheels: ['This road asks for small wheels.', 'This road asks for big wheels.', 'This road asks for middle-sized wheels.'],
+  bed: 'This road asks for a deep bed.', maxMass: 'Only a light machine gets through here.', minMass: 'Only a heavy machine gets through here.'
+};
+const Needs = {
+  // does the machine have what `needs` asks for under the key k? The same rules as in tools/gate-check.js
+  holds(b, k, l) {
+    return k === 'maxMass' ? Build.geometry(b).mass <= l : k === 'minMass' ? Build.geometry(b).mass >= l : k === 'maxSize' ? Build.geometry(b).size <= l : k === 'wheels' ? l.includes(Math.max(b.wheelF, b.wheelR)) : l.includes(b[k]) || (k === 'gear' && l.includes(b.spare));
+  },
+  say(k, l) {
+    const T = STORY.needs;
+    if (T.part[l[0]]) return l.length === 1 ? tr(T.part[l[0]]) : tr(T.several, { list: l.map((p) => tr(PART_TEXT[p].name)).join(', ') });
+    if (k === 'maxSize') return tr(T.length[0]);
+    if (T[k] && Array.isArray(l) && Array.isArray(T[k])) { const mid = l.reduce((a, v) => a + v, 0) / l.length; return tr(T[k][mid < 2 ? 0 : mid > 2 ? 1 : 2]); }
+    return typeof T[k] === 'string' ? tr(T[k]) : '';
+  },
+  // the sentence after so many failures, one need after another; null: not yet, or the machine has it all
+  hint(needs, build, difficulty, tries) {
+    const from = STORY.needs.after[difficulty]; if (!needs || !from || tries < from) return null;
+    const open = Object.keys(needs).filter((k) => !Needs.holds(build, k, needs[k])).map((k) => Needs.say(k, needs[k])).filter(Boolean);
+    return open.length ? open[(tries - from) % open.length] : null;
+  }
+};

@@ -31,6 +31,7 @@ for (const [id, p] of Object.entries(S.people)) { add(p.name, 'story ' + id); ad
 Object.values(S.before).forEach((b) => add(b.text, 'story before'));
 for (const [id, f] of Object.entries(S.fails)) { add(f.title, 'story fail ' + id); add(f.text, 'story fail ' + id); }
 for (const [id, l] of Object.entries(S.hints)) l.forEach((h) => add(h.text, 'story hint ' + id));
+for (const v of Object.values(S.needs)) for (const t of typeof v === 'string' ? [v] : Object.values(v)) add(t, 'story needs');
 Object.values(S.tips).forEach((t) => add(t, 'story tip'));
 S.ending.forEach((t) => add(t, 'story ending'));
 for (const r in D.TRACKS) D.TRACKS[r].deliveries.forEach((d) => add(d.name, d.id));

@@ -109,7 +109,7 @@ const Look = (() => {
     const sum = {}, undo = []; let inner = 0, now = {}; const read = settle;
     const wrap = (o, n, k) => { const f = o[n]; undo.push(() => { o[n] = f; }); o[n] = function (...a) { if (inner) return f.apply(o, a); inner = 1; read(); const t = performance.now(), r = f.apply(o, a); read(); now[k] = (now[k] || 0) + performance.now() - t; inner = 0; return r; }; };
     wrap(Sky, 'draw', 'sky'); wrap(Ground, 'drawBack', 'plants'); wrap(Things, 'back', 'things'); wrap(Ground, 'drawLife', 'life'); wrap(Dangers, 'draw', 'danger'); wrap(Ground, 'drawRoad', 'road'); wrap(Ground, 'drawFront', 'front'); wrap(CarArt, 'back', 'car back'); wrap(CarArt, 'front', 'car front'); wrap(CargoArt, 'draw', 'cargo'); wrap(Effects, 'draw', 'effects'); wrap(Effects, 'air', 'air');
-    wrap(CarArt, 'beam', 'beam'); Render.layers.forEach((l, i) => { for (const n of ['far', 'back', 'road', 'front', 'shine', 'over']) if (l[n]) wrap(l, n, ['caves', 'lava', 'weather', 'finale'][i] + ' ' + n); });
+    wrap(CarArt, 'beam', 'beam'); Render.layers.forEach((l, i) => { for (const n of ['far', 'back', 'road', 'front', 'shine', 'over']) if (l[n]) wrap(l, n, ['caves', 'lava', 'weather', 'barriers', 'finale', 'telescope'][i] + ' ' + n); });
     wrap(Effects, 'speedLines', 'nothing (the cost of reading back)');
     for (let i = 0; i < frames && !run.over; i++) { Sim.step(run, Bot.drive(run)); Sim.step(run, Bot.drive(run)); now = {}; if (i % 2) { inner = 1; read(); const a = performance.now(); Render.frame(run, 1, { dt: 1 / 60, time: run.t }); read(); now['whole frame'] = performance.now() - a; inner = 0; } else Render.frame(run, 1, { dt: 1 / 60, time: run.t }); for (const k in now) (sum[k] = sum[k] || []).push(now[k]); }
     undo.forEach((f) => f()); for (const k in sum) { const l = sum[k].sort((a, b) => a - b), q = (p) => +l[Math.floor(l.length * p)].toFixed(2); sum[k] = [q(0.1), q(0.5)]; } return sum;      // [the best tenth, the middle]: the first is the cost on a quiet computer
@@ -118,7 +118,8 @@ const Look = (() => {
   function play(id = 'valley-1', o = {}) { scene(id, { ...o, t: 0 }); const K = {}; onkeydown = (e) => { K[e.key] = 1; }; onkeyup = (e) => { K[e.key] = 0; }; let last = performance.now(), acc = 0; const loop = (now) => { raf = requestAnimationFrame(loop); acc = Math.min(0.1, acc + (now - last) / 1000); last = now; while (acc >= Sim.DT) { Sim.step(run, { gas: K.ArrowRight || 0, brake: K.ArrowLeft || 0, horn: !!K[' '], gadget: !!K.ArrowUp }); acc -= Sim.DT; } Render.frame(run, acc / Sim.DT); }; raf = requestAnimationFrame(loop); }
 
   const far = () => folk2(1.3, ['volcano', 'summit', 'moon'], 5);
-  const SHEETS = { cars, loads, parts, cargo, faces, plants, folk2, far, profiles };
+  function bars() { back(); const t = Track.compile(Track.find('look-bars'), 1); Render.profile(ctx, t, { x: 0, y: 0, w: W, h: 210 }, { load: { kg: 800, size: 4 } }); Render.profile(ctx, t, { x: 0, y: 220, w: W, h: 200 }, { from: 0, to: 90 }); ctx.fillStyle = '#8fc7d8'; ctx.fillRect(0, 430, W, 300); [['gate', { max: 480 }], ['gate', { min: 900 }], ['gate', { len: 2.8 }], ['gate', {}], ['fence', {}], ['hook', {}], ['gas', {}]].forEach(([type, o], i) => { BarrierArt.tag(ctx, 60 + i * 130, 520, { type, ...o }, 1); BarrierArt.tag(ctx, 60 + i * 130, 580, { type, ...o }, 0.72, 0, i < 3); }); }
+  const SHEETS = { cars, loads, parts, cargo, faces, plants, folk2, far, profiles, bars };
   function sheet(name, ...a) { stop(); Sprites.stamp++; SHEETS[name](...a); }
   let raf = 0; function stop() { cancelAnimationFrame(raf); raf = 0; }
   const nav = document.getElementById('nav');

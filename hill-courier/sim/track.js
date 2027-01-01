@@ -26,6 +26,14 @@
 //                                   edge and to the right again on top of it (h: the height of the ceiling): sticky wheels, slowly
 //   ['pool', len, depth, level]     a dip filled with water up to level below the banks
 //   ['zone', type, len, value]      wind (N/m², minus: head wind, 500 breeze, 1500 storm), dark, cold (0..1), hot: over the next len metres
+//   ['zone', 'gas', len, high]      bad air (up to `high` metres over the road here, left out: without end): an engine that burns is out after 2 s in it. It asks for a
+//                                   battery when it is at least 25 m long behind a gate, 65 m long where one can come with a run-up
+//   ['on', 'bog']                   like mud, but only tracks stay on top: every other wheel is stuck after 4 to 12 m, from a standing start and at full speed
+//   ['gate', {max, min, len}]       the post barrier, with its own flat place before it: 6 m, a lock `len` + 4 m. Everybody has to stop at it; max, min: a scale (kg with the load);
+//                                   len: a lock between two arms, the machine may be that long (m, Build.geometry().size). It falls again behind the machine, so what comes next is
+//                                   met from a standing start: give it 2 to 4 m of road, not more
+//   ['fence', h]                    a wooden fence, h up to 1.2 m: only the jump spring gets over it. 3 m of flat road before it and 7 m behind it
+//   ['hook', high]                  a post for the winch's hook (`high`, left out 1.1 m over the road), 3 to 4 m behind the edge of a slope; the winch sees it from 22 m
 //   ['ditch', len, depth]           a sharp trench: a short machine drives through, a long one hangs on its edges
 //   ['fork', {depth, clear, in, out, sign}, [low pieces], [high pieces]]   two ways, see below
 //   ['air', len, dy]                only in a high way: nothing, the far side is dy higher (minus: lower)
@@ -325,7 +333,17 @@ const Track = {
         t.zones.push({ type: 'water', x0: x, x1: c.x, y0: y - b - 1, y1: y - (d || 0.2), value: 1 });
         break;
       }
-      case 'zone': t.zones.push({ type: a, x0: c.x, x1: c.x + b, y0: c.y - 40, y1: c.y + 60, value: d === undefined ? 1 : d }); break;
+      case 'zone': t.zones.push({ type: a, x0: c.x, x1: c.x + b, y0: c.y - 40, y1: c.y + (a === 'gas' && d ? d : 60), value: d === undefined ? 1 : d }); break;
+      case 'gate': {
+        const o = a || {}, mat = c.mat, room = o.len ? o.len + BARRIER.room : 0;
+        if (MATS[mat].soft || mat === 'ice' || mat === 'glaze') c.mat = 'dirt';                     // nobody is to stand in the mud there
+        Track._piece(t, ['flat', o.len ? room + 3.75 : 6]);
+        Track._place(t, 'gate', 0, 0, { max: o.max || null, min: o.min || null, len: o.len || null, room });
+        c.mat = mat;
+        break;
+      }
+      case 'fence': Track._place(t, 'fence', 0, 0, { h: a }); break;
+      case 'hook': Track._place(t, 'hook', 0, a || 1.1); break;
       case 'coins': for (let i = 0; i < a; i++) { const q = a > 1 ? i / (a - 1) : 0; c.later.push({ type: 'coin', second: !!c.second, x: c.x + b * q, dy: (d === undefined ? 0.7 : d) + (e || 0) * 4 * q * (1 - q) }); } break;
       case 'mailbox': Track._place(t, 'mailbox', 0, 0); break;
       case 'can': Track._place(t, 'can', 0, 0.75); break;

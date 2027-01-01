@@ -51,6 +51,7 @@ const Vehicle = {
     let k = Utils.curve(e.curve, omega / run.omegaMax);
     if (e.low) k *= e.low + (1 - e.low) * car.spool;
     if (run.overheated) k *= DRIVE.hotPull;
+    if (run.gas > 0) k *= Barriers.air(run);
     return k;
   },
 
@@ -139,12 +140,18 @@ const Vehicle = {
       if (lean < 0) body.tq += DRIVE.tiltAcc * run.lite * body.I * Utils.clamp(-lean * DRIVE.levelBy - body.w * DRIVE.levelCalm, 0, 1);
     }
 
+    // a bog stops a fast machine within a few metres: it is stuck, not on its nose
+    for (const w of wheels) if (w.contact && MATS[w.contact].soft && MATS[w.contact].soft.flat && w.sink > w.r * 0.1) {
+      const lean = Utils.angle(body.a - Track.slopeAt(run.track, body.x, 0.8, body.y));
+      body.tq -= body.I * (DRIVE.bogHold * Utils.clamp(lean, -0.5, 0.5) + DRIVE.bogCalm * body.w); break;
+    }
+
     // the tilt in the air
     if (car.grounded) car.fresh = false;      // fresh: the gas was off since the wheels left the ground
     if (!car.grounded && car.air > DRIVE.airDelay) {
       let dir = gas - brake;
       if (gas === 0) car.fresh = true;
-      if (thrown) {      // off the wall: the pedals do not turn it, the hand that held the nose sets it down on its wheels
+      if (thrown || Barriers.hopping(run)) {      // off the wall, or over a fence with the spring: the pedals do not turn it, the hand that held the nose sets it down on its wheels
         dir = -Utils.clamp(Utils.angle(body.a - Track.slopeAt(run.track, body.x, 0.6, body.y)) * DRIVE.levelBy + body.w * DRIVE.levelCalm, -1, 1);
       } else if (run.airless && dir !== 0 && (dir < 0 || !car.fresh)) {      // a jump takes seconds here: who only wants to stop, or only holds the gas, is not thrown over. The brake, and the gas held since the ground, turn the machine level with the road below and hold it there; the gas pressed again in the air turns it over
         const lean = Utils.angle(body.a - Track.slopeAt(run.track, body.x + body.vx * DRIVE.levelAhead, 0.6, body.y)) - (dir > 0 ? DRIVE.levelGas : 0);
@@ -181,10 +188,10 @@ const Vehicle = {
         const v = G.speed * Math.sqrt(better), p = body.m * v; body.impulse(-body.s * p, body.c * p, body.x, body.y);      // the root: so much higher, not faster
         for (const w of car.wheels) { w.vx -= body.s * v; w.vy += body.c * v; }
         for (const c of run.cargo) if (!c.lost) { c.vx -= body.s * v; c.vy += body.c * v; }
-        q.ready = 0; run.emit('gadget', { type: q.type });
+        q.ready = 0; q.hopT = run.t; run.emit('gadget', { type: q.type });
       }
     } else if (q.type === 'booster') {
-      if (input.gadget && q.fuel > 0 && !run.over) { q.fuel -= dt; q.active = true; body.pull(fwd[0] * G.force, fwd[1] * G.force, body.x, body.y); if (press) run.emit('gadget', { type: q.type }); }
+      if (input.gadget && q.fuel > 0 && !run.over && !run.smother) { q.fuel -= dt; q.active = true; body.pull(fwd[0] * G.force, fwd[1] * G.force, body.x, body.y); if (press) run.emit('gadget', { type: q.type }); }
       q.ready = Math.max(0, q.fuel / (G.time * better));
     } else if (q.type === 'wing') {
       if (!run.airless) {
@@ -206,7 +213,7 @@ const Vehicle = {
         if (press || r.dist < 1.9 || run.over || run.energy <= 0) { run.world.unjoint(r); q.rope = null; }
       } else if (press && run.energy > 0) {
         const hook = Vehicle.winchPoint(run, body.x + body.c * nose[0] - body.s * nose[1], body.y + body.s * nose[0] + body.c * nose[1]);
-        if (hook) { q.rope = run.world.joint(new RopeJoint(body, nose[0], nose[1], hook[0], hook[1], hook[2], G.force * better)); q.active = true; run.emit('gadget', { type: q.type }); }
+        if (hook) { q.rope = run.world.joint(new RopeJoint(body, nose[0], nose[1], hook[0], hook[1], hook[2], G.force * better * (hook[3] || 1))); q.active = true; run.emit('gadget', { type: q.type }); }
       }
       q.ready = 1;
     }
@@ -214,7 +221,7 @@ const Vehicle = {
   // where the winch's hook lands: the farthest point of the road ahead that is in sight, or a hook post
   winchPoint(run, x, y) {
     const R = GADGET.winch.range, T = run.terrain; let best = null;
-    for (const t of run.track.things) if (t.type === 'hook' && t.x > x + 1 && Math.hypot(t.x - x, t.y - y) < R * 1.4) best = [t.x, t.y, Math.hypot(t.x - x, t.y - y)];
+    for (const t of run.track.things) if (t.type === 'hook' && t.x > x + 1 && Math.hypot(t.x - x, t.y - y) < R * 1.4) best = [t.x, t.y, Math.hypot(t.x - x, t.y - y), BARRIER.hookHolds];
     if (best) return best;
     for (let d = R; d > 2.5; d -= 0.5) {
       const hx = x + d, hy = Track.heightAt(run.track, hx, run.car.body.y) + 0.12, l = Math.hypot(hx - x, hy - y);
@@ -249,18 +256,19 @@ const Vehicle = {
       }
     }
     if (gear.stick) Vehicle.stick(run);
+    let even = 0; if (gear.roadR) for (const w of car.wheels) even += w.load / car.wheels.length;      // a belt spreads the weight: in a bog no single wheel of it sinks
     for (const w of car.wheels) {
       const rim = -w.w * w.r, name = w.contact, m = name && MATS[name];
       let target = 0;
       if (m) {
         const tx = w.ny, ty = -w.nx, v = w.vx * tx + w.vy * ty;             // along the road, forward
         w.slip = Utils.clamp((rim - v) / (Math.abs(rim) + Math.abs(v) + 1), -1, 1);
-        const speed = Math.abs(v), force = w.load;
+        const speed = Math.abs(v), force = m.soft && m.soft.flat ? even || w.load * m.soft.cut : w.load;
         target = Surfaces.depth(gear, m, force, w.area, w.len, speed, Math.abs(w.slip), w.r);
-        w.drag.tx = tx; w.drag.ty = ty; w.drag.max = Surfaces.drag(gear, m, name, force, w.sink, w.r);
+        w.drag.tx = tx; w.drag.ty = ty; w.drag.max = Surfaces.drag(gear, m, name, m.soft && m.soft.flat ? Math.max(w.load, w.share * run.geometry.mass * PHYS.g * run.gravity) : w.load, w.sink, w.r);      // a bog holds a wheel also when the belly carries the machine
         if (gear.stick && m.clog) { const was = w.clog; w.clog = Math.min(1, w.clog + m.clog * dt * Math.min(1, Math.abs(rim) / 3)); if (was < 0.5 && w.clog >= 0.5) run.emit('clog', {}); }
       } else w.slip = 0;
-      w.sink = Utils.toward(w.sink, target, (target > w.sink ? GROUND.rise : GROUND.fall) * dt);
+      w.sink = Utils.toward(w.sink, target, (target > w.sink ? m && m.soft && m.soft.rise || GROUND.rise : GROUND.fall) * dt);
     }
   },
 

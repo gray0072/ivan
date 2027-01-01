@@ -50,7 +50,7 @@ const FailDialog = {
         : cook ? '<p class="heatTip"><span>' + Glyph.svg('lava', 26) + '<i data-w="' + (1 - cook) + '"></i></span><span>' + Pic.part(Flow.run.build.engine, 30) + '<i data-w="' + cook + '"></i></span></p>' : '<canvas id="fStrip"></canvas>';
     // what makes one try again stands beside the title: under the text it took a line of its own
     const near = a.short ? '<span class="new">' + esc(tr('Only {n} cm more, and you are over!', { n: a.short })) + '</span>' : a.left ? '<span class="new">' + esc(tr('Only {n} m were left!', { n: a.left })) + '</span>' : a.farther ? '<span class="new good">' + esc(tr('{n} m farther than before!', { n: a.farther })) + '</span>' : '';
-    return '<div class="failTop"><h2>' + esc(tr(f.title)) + '</h2>' + near + '</div><p class="why">' + esc(tr(f.text)) + (a.kind === 'delivery' ? ' <small>' + esc(tr('{n} m of {all} m', { n: far, all: Math.round(a.track.finishX - a.track.startX) })) + '</small>' : '') + '</p>' + place +
+    return '<div class="failTop"><h2>' + esc(tr(f.title)) + '</h2>' + near + '</div><p class="why">' + esc(tr(f.text, a.own)) + (a.kind === 'delivery' ? ' <small>' + esc(tr('{n} m of {all} m', { n: far, all: Math.round(a.track.finishX - a.track.startX) })) + '</small>' : '') + '</p>' + place +
       (a.hint ? UI.say('greta', a.hint, 'mini') : '') +
       '<div class="row">' + UI.btn('again', a.mailbox ? tr('Try again from the mailbox') : tr('Try again'), { cls: 'go big', def: true }) + UI.btn('garage', tr('Garage'), { glyph: 'wrench', cls: 'big' }) + '</div>' +
       '<div class="row low">' + (a.mailbox ? UI.btn('restart', tr('From the start'), { cls: 'plain' }) : '') + UI.btn('map', tr('Map'), { cls: 'plain' }) + '<span class="grow"></span>' + UI.difficulty() + '</div>';

@@ -6,7 +6,7 @@
 // same place on the endless road: the stretch between two flags with the machine, the ghost and the record.
 
 const Strip = (() => {
-  const COLORS = { grass: '#74c14b', dirt: '#c08a4e', rock: '#a49fb8', mud: '#7a5535', sand: '#ffd27a', dust: '#eadfc9', snow: '#ffffff', ice: '#9fe0ff', water: '#3fa7e0', metal: '#c5c1d6', wood: '#b98550', lava: '#ff6a2b' };
+  const COLORS = { grass: '#74c14b', dirt: '#c08a4e', rock: '#a49fb8', mud: '#7a5535', bog: '#4d6b3a', sand: '#ffd27a', dust: '#eadfc9', snow: '#ffffff', ice: '#9fe0ff', glaze: '#e6fbff', water: '#3fa7e0', metal: '#c5c1d6', wood: '#b98550', lava: '#ff6a2b' };
   const cache = new WeakMap();
   // the profile's limits, once per track
   function limits(track) {
@@ -69,7 +69,7 @@ const Strip = (() => {
     ctx.font = '900 ' + 12.5 * s + 'px "Trebuchet MS", "Segoe UI", system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(deg + '°', a + 19 * s, b + h / 2 + 0.5);
     ctx.restore();
   }
-  // marks: { fail: x, steep: { deg, x } (Gauges.steepest), car: x, ghost: x, chase: { type, x } of the run's event, ground: false }
+  // marks: { load: { kg, size } of the machine, to paint a gate red that will not open for it, fail: x, steep: { deg, x } (Gauges.steepest), car: x, ghost: x, chase: { type, x } of the run's event, ground: false }
   function draw(ctx, box, track, marks = {}) {
     road(ctx, box, track, marks.ground);
     over(ctx, box, track, marks);
@@ -79,6 +79,7 @@ const Strip = (() => {
     const finite = isFinite(track.finishX);
     for (const t of track.things || []) if (t.type === 'mailbox') { const [x, y] = at(t.x); ctx.fillStyle = '#e2503f'; ctx.strokeStyle = '#2b2740'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y - 6, 3.6, 0, 7); ctx.fill(); ctx.stroke(); }
     if (finite) flag(ctx, ...at(track.finishX), '#ffcf3d', Math.min(16, box.h * 0.5));
+    BarrierArt.tags(ctx, track, at, { size: box.h < 46 ? 0.72 : 0.86, top: box.y, load: marks.load, small: box.h < 46 });      // what bars the road
     if (marks.steep && marks.steep.deg >= Gauges.SIGN) {              // beside its place and not on the words of the garage: the hill itself stays free
       const [x, y] = at(marks.steep.x); steepSign(ctx, x, y, marks.steep.deg, 1, -36, box.y);
     }

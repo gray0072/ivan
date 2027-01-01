@@ -1,0 +1,179 @@
+// What bars the road, as one sees it (sim/barriers.js): the post barrier with its hut, its bell and the big board (a scale, or a lock with two arms), the fence with the sleeping hen, the reeds of a bog,
+// the cloud of bad air with its canary, the post with the winch's hook. A layer of render/render.js; World metres, y up. BarrierArt.tag draws the small sign of each of them on a strip or a profile.
+
+const BarrierArt = (() => {
+  const { LINE, W } = Ink, H = Ink.hash, TAU = Math.PI * 2, tr = (s, p) => (globalThis.tr ? globalThis.tr(s, p) : s.replace(/\{(\w+)\}/g, (a, k) => (p && p[k] !== undefined ? p[k] : a)));
+  const num = (v, d) => (typeof I18N !== 'undefined' ? I18N.num(v, d) : Number(v).toFixed(d));
+  const RED = '#e8463a', CREAM = '#fff6e2', FONT = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
+  const LAMP = { wait: '#ffb53d', come: '#ffe45a', no: '#ff4a3d', go: '#7df25a' };
+  // the far end of an arm lies behind the road, the near one in front of it: one metre across the road is this much on the picture
+  const ACROSS = [0.44, -0.1], ARM = 2.9;
+
+  // text in metres, h high, its middle at x, y
+  function word(c, s, x, y, h, fill = LINE, edge = null, most = 0) {
+    c.save(); c.translate(x, y); c.scale(h / 100, -h / 100); c.font = '900 125px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
+    if (most) { const w = c.measureText(s).width * h / 100; if (w > most) c.scale(most / w, most / w); }
+    if (edge) { c.strokeStyle = edge; c.lineWidth = 22; c.lineJoin = 'round'; c.strokeText(s, 0, 6); } c.fillStyle = fill; c.fillText(s, 0, 6); c.restore();
+  }
+  // the words on the board: what it asks for, in one line
+  const limit = (q) => (q.max ? tr('up to {n} kg', { n: q.max }) : q.min ? tr('from {n} kg', { n: q.min }) : q.len ? tr('up to {n} m', { n: num(q.len, 1) }) : 'STOP');
+
+  const PIC = {
+    hut(c) {                                   // the post's hut: a box with a bell on its roof
+      Ink.shape(c, () => Ink.box(c, -0.62, 0, 0.62, 1.5, 0.03), '#ffd23f', () => { c.fillStyle = '#f2ae2c'; c.fillRect(-0.7, 0, 0.5, 1.6); c.fillStyle = RED; c.fillRect(-0.7, 0, 1.4, 0.34); c.fillStyle = '#c23240'; c.fillRect(-0.7, 0, 0.5, 0.34); });
+      Ink.box(c, -0.36, 0.66, 0.36, 1.22, 0.04); Ink.ink(c, '#8fe0f2', W); c.beginPath(); c.moveTo(-0.3, 0.8); c.lineTo(-0.05, 1.16); Ink.stroke(c, '#e2faff', 0.06); Ink.box(c, -0.44, 0.56, 0.44, 0.68, 0.02); Ink.ink(c, '#a86a3c', 0.045);
+      Ink.box(c, 0.1, 0.68, 0.25, 0.84, 0.02); Ink.ink(c, '#ffffff', 0.035); c.beginPath(); c.arc(0.27, 0.76, 0.05, -1.3, 1.3); Ink.stroke(c, LINE, 0.03);      // a mug of tea
+      Ink.shape(c, () => Ink.poly(c, [[-0.84, 1.42], [0.84, 1.42], [0.6, 1.82], [-0.6, 1.82]], 0.05), RED, () => { c.fillStyle = '#ff7f68'; c.fillRect(-1, 1.7, 2, 0.14); });
+      for (const x of [-0.2, 0.2]) { c.beginPath(); c.moveTo(x, 1.8); c.lineTo(x * 0.8, 2.36); Ink.stroke(c, LINE, 0.09); Ink.stroke(c, '#a86a3c', 0.04); } Ink.box(c, -0.27, 2.32, 0.27, 2.41, 0.02); Ink.ink(c, '#a86a3c', 0.04);
+    },
+    board(c, lock) {                           // the sign: two legs, a wide board; the words are written on it live
+      for (const x of [-1.15, 1.15]) { Ink.box(c, x - 0.07, 0, x + 0.07, 2.5, 0.02); Ink.ink(c, '#a86a3c', 0.045); }
+      Ink.shape(c, () => Ink.box(c, -1.55, 2.25, 1.55, 3.5, 0.12), CREAM, () => { c.fillStyle = RED; c.fillRect(-1.6, 3.36, 3.2, 0.2); c.fillRect(-1.6, 2.2, 3.2, 0.13); c.fillStyle = 'rgba(120,60,120,.1)'; c.fillRect(-1.6, 2.3, 3.2, 0.12); });
+      c.save(); c.translate(-1.08, 2.98); c.scale(0.95, 0.95);
+      if (lock === 'len') { for (const x of [-0.34, 0.34]) { c.beginPath(); c.moveTo(x, -0.2); c.lineTo(x, 0.2); Ink.stroke(c, RED, 0.08); } c.beginPath(); c.moveTo(-0.24, 0); c.lineTo(0.24, 0); for (const s of [-1, 1]) { c.moveTo(s * 0.13, 0.1); c.lineTo(s * 0.25, 0); c.lineTo(s * 0.13, -0.1); } Ink.stroke(c, LINE, 0.055); } else {
+        Ink.poly(c, [[-0.3, -0.26], [0.3, -0.26], [0.2, 0.12], [-0.2, 0.12]], 0.03); c.fillStyle = LINE; c.fill(); c.beginPath(); c.arc(0, 0.19, 0.1, 0, TAU); Ink.stroke(c, LINE, 0.06); word(c, 'kg', 0, -0.07, 0.17, CREAM);
+      }
+      c.restore();
+    },
+    stop(c) { Ink.box(c, -0.05, 0, 0.05, 2.1, 0.01); Ink.ink(c, '#a86a3c', 0.045); const p = []; for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4; p.push([Math.cos(a) * 0.66, 2.6 + Math.sin(a) * 0.66]); } Ink.poly(c, p, 0.04); Ink.ink(c, RED, 0.06); Ink.poly(c, p.map((q) => [q[0] * 0.88, 2.6 + (q[1] - 2.6) * 0.88]), 0.04); Ink.stroke(c, '#ffffff', 0.05); word(c, 'STOP', 0, 2.6, 0.36, '#ffffff'); },
+    plate(c, w) { Ink.box(c, -w / 2, -0.12, w / 2, 0.06, 0.03); Ink.ink(c, '#aab4c6', 0.045); c.beginPath(); for (let x = -w / 2 + 0.25; x < w / 2; x += 0.3) { c.moveTo(x, -0.05); c.lineTo(x + 0.12, 0.02); } Ink.stroke(c, '#7c879c', 0.035); },
+    fence(c, h, a = 0) {                       // a low fence across the road, a: rad it leans, every board round its own foot
+      const n = 4, sx = Math.sin(a) * h, sy = Math.max(0.12, Math.cos(a)) * h, at = (i, y) => [(-1.45 + i * 2.9 / n) * ACROSS[0] + sx * y, (-1.45 + i * 2.9 / n) * ACROSS[1] + sy * y], l = Math.hypot(sx, sy), wx = 0.085 * sy / l, wy = -0.085 * sx / l;
+      for (const y of [0.34, 0.74]) { c.beginPath(); const p = at(0, y), q = at(n, y); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); Ink.stroke(c, LINE, 0.17); Ink.stroke(c, '#d79a5a', 0.09); }
+      for (let i = 0; i <= n; i++) { const f = at(i, 0), t = at(i, 1), s = at(i, 0.88); Ink.poly(c, [[f[0] - wx, f[1] - wy], [f[0] + wx, f[1] + wy], [s[0] + wx, s[1] + wy], t, [s[0] - wx, s[1] - wy]]); Ink.ink(c, i % 2 ? '#e8b070' : '#f2c284', 0.045); }
+    },
+    hook(c, h) { c.beginPath(); c.moveTo(-0.55, 0); c.lineTo(0, h * 0.72); Ink.stroke(c, LINE, 0.16); Ink.stroke(c, '#8a5a3c', 0.08); Ink.box(c, -0.11, -0.25, 0.11, h + 0.22, 0.03); Ink.ink(c, '#b8794a', W); Ink.box(c, -0.14, h - 0.16, 0.14, h + 0.06, 0.02); Ink.ink(c, '#aab4c6', 0.04); c.beginPath(); c.arc(-0.2, h - 0.08, 0.15, 0.5, TAU * 0.93); Ink.stroke(c, LINE, 0.13); Ink.stroke(c, '#ffd23f', 0.065);
+      Ink.poly(c, [[0.02, h + 0.24], [0.02, h + 0.86], [0.66, h + 0.64]], 0.04); Ink.ink(c, '#ff8d3c', 0.045); c.beginPath(); c.moveTo(0, h + 0.1); c.lineTo(0, h + 0.9); Ink.stroke(c, LINE, 0.055); },
+    reeds(c, v) { const r = Ink.rng(v * 31 + 7); for (let i = 0; i < 7; i++) { const x = -0.5 + i * 0.16 + r() * 0.08, h = 0.55 + r() * 0.7, b = (r() - 0.5) * 0.4; c.beginPath(); c.moveTo(x, -0.1); c.quadraticCurveTo(x + b * 0.2, h * 0.6, x + b, h); Ink.stroke(c, LINE, 0.085); Ink.stroke(c, i % 2 ? '#8fb347' : '#6f9a3e', 0.045); if (i % 3 === v % 3) { Ink.box(c, x + b - 0.055, h - 0.06, x + b + 0.055, h + 0.26, 0.05); Ink.ink(c, '#8a5430', 0.035); } } },
+    moss(c, v) { Ink.oval(c, 0, 0, 0.5 + v * 0.12, 0.12); Ink.ink(c, '#a5c04e', 0.035, '#3f5a30'); Ink.oval(c, -0.1, 0.03, 0.25, 0.04); c.fillStyle = '#cfe07a'; c.fill(); for (const x of [0.05, 0.18]) { c.beginPath(); c.moveTo(x, 0.05); c.lineTo(x + 0.03, 0.22); Ink.stroke(c, LINE, 0.025); Ink.circle(c, x + 0.03, 0.24, 0.045); Ink.ink(c, RED, 0.02); } },
+    puff(c, v) { for (const p of [[-0.6, 0, 0.62], [0.1, 0.18, 0.78], [0.72, -0.02, 0.56]]) { const g = c.createRadialGradient(p[0], p[1], 0, p[0], p[1], p[2]); const k = v % 2 ? '#9db84f' : '#7d9460'; g.addColorStop(0, Ink.alpha(k, 0.78)); g.addColorStop(0.6, Ink.alpha(k, 0.5)); g.addColorStop(1, Ink.alpha(k, 0)); c.fillStyle = g; c.fillRect(-1.5, -1, 3, 2); } },
+    cage(c) {                                  // the miners' bird, with a mask of its own, and a candle that has gone out
+      Ink.box(c, -0.05, 0, 0.05, 2.5, 0.01); Ink.ink(c, '#a86a3c', 0.045); c.beginPath(); c.moveTo(0, 2.42); c.lineTo(0.62, 2.42); c.lineTo(0.62, 2.24); c.moveTo(0, 2.3); c.lineTo(-0.5, 2.3); c.lineTo(-0.5, 2.1); Ink.stroke(c, LINE, 0.075);
+      c.save(); c.translate(0.62, 1.68); Ink.box(c, -0.36, -0.36, 0.36, 0.52, [0.03, 0.03, 0.34, 0.34]); Ink.ink(c, 'rgba(255,246,214,.5)', 0.05); c.beginPath(); for (const x of [-0.2, 0, 0.2]) { c.moveTo(x, -0.34); c.lineTo(x, 0.48); } Ink.stroke(c, '#8a7a52', 0.022);
+      Ink.oval(c, 0, -0.06, 0.2, 0.23); Ink.ink(c, '#ffe14a', 0.045); Ink.circle(c, 0.02, 0.18, 0.15); Ink.ink(c, '#ffe14a', 0.045); Ink.oval(c, 0.14, 0.1, 0.12, 0.1); Ink.ink(c, '#6f7f8c', 0.035); Ink.circle(c, 0.19, 0.09, 0.045); Ink.ink(c, '#3c4650', 0.02); c.beginPath(); c.moveTo(-0.12, 0.2); c.lineTo(0.06, 0.13); Ink.stroke(c, '#4a5560', 0.03);
+      for (const x of [0.02, 0.12]) { Ink.circle(c, x, 0.24, 0.05); Ink.ink(c, '#fff', 0.02); Ink.circle(c, x + 0.01, 0.235, 0.024); c.fillStyle = LINE; c.fill(); } c.restore();
+      Ink.box(c, -0.66, 1.52, -0.34, 2.06, 0.03); Ink.ink(c, 'rgba(226,240,220,.75)', 0.045); Ink.box(c, -0.7, 2.02, -0.3, 2.1, 0.01); Ink.ink(c, '#5f6a80', 0.03); Ink.box(c, -0.55, 1.54, -0.45, 1.74, 0.01); Ink.ink(c, '#fff3dc', 0.025); c.beginPath(); c.moveTo(-0.5, 1.75); c.lineTo(-0.49, 1.8); Ink.stroke(c, LINE, 0.025);
+    }
+  };
+  const BOX = { hut: [-0.9, -0.05, 0.9, 2.5], board: [-1.62, -0.05, 1.62, 3.58], stop: [-0.72, -0.05, 0.72, 3.32], reeds: [-0.95, -0.15, 0.95, 1.6], moss: [-0.8, -0.18, 0.8, 0.34], puff: [-1.5, -1, 1.5, 1], cage: [-0.78, -0.05, 1.06, 2.56], hook: [-0.7, -0.3, 0.75, 2.5] };
+  function pic(ctx, kind, arg = '') { const b = BOX[kind] || (kind === 'plate' ? [-arg / 2 - 0.05, -0.16, arg / 2 + 0.05, 0.1] : [-0.85, -0.25, 0.85, arg + 0.3]); Sprites.put(ctx, Sprites.get('bar|' + kind + arg, b, (c) => PIC[kind](c, arg), kind === 'puff' ? 0.5 : 1)); }
+
+  // an arm: pivot on a post behind the road, up: 0..1, bend: m it is pushed out
+  function arm(ctx, x, y, up, bend, t, hit) {
+    const a = Utils.smooth(up) * Math.PI * 0.47, c = Math.cos(a), s = Math.sin(a), wob = hit ? Math.sin(t * 30) * 0.03 : 0, X0 = x - 0.5, Y0 = y + 1.02, at = (k) => [X0 + k * (c * ACROSS[0] * ARM + s * 0.18) + bend * 0.85 * Math.sin(k * Math.PI * 0.5), Y0 + k * (c * ACROSS[1] * ARM + s * ARM) + wob * k];
+    Ink.box(ctx, X0 - 0.12, y - 0.1, X0 + 0.12, y + 1.16, 0.03); Ink.ink(ctx, '#5f6a80', W); Ink.box(ctx, X0 - 0.07, y, X0 - 0.01, y + 1.1); ctx.fillStyle = '#8f9bb0'; ctx.fill();
+    const N = 8, path = (from, to) => { ctx.beginPath(); for (let i = from; i <= to; i++) { const p = at(i / N); ctx[i === from ? 'moveTo' : 'lineTo'](p[0], p[1]); } };
+    path(0, N); Ink.stroke(ctx, LINE, 0.28); path(0, N); Ink.stroke(ctx, '#ffffff', 0.18); ctx.lineCap = 'butt'; for (let i = 0; i < N; i += 2) { path(i, i + 1); ctx.strokeStyle = RED; ctx.lineWidth = 0.18; ctx.lineCap = 'butt'; ctx.stroke(); } ctx.lineCap = 'round';
+    Ink.circle(ctx, X0, Y0, 0.13); Ink.ink(ctx, '#ffd23f', 0.045);
+    const e = at(1); Ink.circle(ctx, e[0], e[1], 0.15); Ink.ink(ctx, RED, 0.05); Ink.circle(ctx, e[0] - 0.03, e[1] + 0.04, 0.05); ctx.fillStyle = '#ffd0c4'; ctx.fill();
+  }
+
+  // the hen on the fence: asleep, or quite awake
+  function hen(ctx, x, y, t, scared, dir) {
+    const wild = scared < 1.6, f = wild ? Math.sin(t * 34) : 0, up = wild ? Math.min(1, scared * 5) * (0.55 + 0.12 * Math.sin(t * 9)) * Math.min(1, (1.6 - scared) * 3) : 0;
+    ctx.save(); ctx.translate(x, y + up); ctx.scale(dir, 1); if (!wild) ctx.scale(1, 1 + Math.sin(t * 2) * 0.025);
+    Ink.blob(ctx, [[-0.42, 0.34], [-0.2, 0.06], [0.14, 0.02], [0.3, 0.22], [0.1, 0.36], [-0.2, 0.34]]); Ink.ink(ctx, '#fffaf0', 0.05); Ink.blob(ctx, [[-0.5, 0.5], [-0.36, 0.2], [-0.24, 0.34]]); Ink.ink(ctx, '#f0dcc4', 0.045);
+    if (wild) for (const s of [-1, 1]) { Ink.blob(ctx, [[-0.02, 0.24], [s * 0.14 - 0.1, 0.5 + f * 0.24], [s * 0.34 - 0.06, 0.46 + f * 0.34], [0.1, 0.18]]); Ink.ink(ctx, '#f7e6cf', 0.04); } else { Ink.oval(ctx, -0.06, 0.2, 0.17, 0.1, 0.2); Ink.ink(ctx, '#f0dcc4', 0.035); }
+    const hx = wild ? 0.27 : 0.2, hy = wild ? 0.46 : 0.3; for (const k of [-0.06, 0.01, 0.08]) { Ink.circle(ctx, hx + k, hy + 0.14, 0.05); Ink.ink(ctx, RED, 0.025); } Ink.circle(ctx, hx, hy, 0.13); Ink.ink(ctx, '#fffaf0', 0.045); Ink.poly(ctx, [[hx + 0.1, hy + 0.04], [hx + 0.25, hy - 0.01], [hx + 0.1, hy - 0.05]]); Ink.ink(ctx, '#ffae2e', 0.03);
+    if (wild) { Ink.circle(ctx, hx + 0.03, hy + 0.03, 0.055); Ink.ink(ctx, '#ffffff', 0.02); Ink.circle(ctx, hx + 0.04, hy + 0.03, 0.022); ctx.fillStyle = LINE; ctx.fill(); } else { ctx.beginPath(); ctx.arc(hx + 0.03, hy + 0.03, 0.04, Math.PI, 0); Ink.stroke(ctx, LINE, 0.028); }
+    ctx.restore();
+    if (!wild) for (let i = 0; i < 2; i++) { const k = (t * 0.4 + i * 0.5) % 1; ctx.globalAlpha = Math.sin(k * Math.PI); word(ctx, 'z', x + dir * (0.34 + k * 0.3), y + 0.5 + k * 0.5, 0.16 + k * 0.1, '#ffffff', LINE); ctx.globalAlpha = 1; }
+  }
+
+  // ---------- the small signs for the strip and the profile: CSS pixels, y down, the foot at x, y ----------
+  // q: a thing (gate, fence, hook) or a zone of bad air; s: size, top: not higher than this, alarm: the machine does not fit
+  function tag(ctx, x, y, q, s = 1, top = 0, alarm = false) {
+    const text = q.type === 'gate' ? (q.max ? '≤ ' + tr('{n} kg', { n: q.max }) : q.min ? '≥ ' + tr('{n} kg', { n: q.min }) : q.len ? '≤ ' + tr('{n} m', { n: num(q.len, 1) }) : '') : '';
+    ctx.save(); ctx.lineJoin = ctx.lineCap = 'round'; ctx.font = '900 ' + 12 * s + 'px ' + FONT; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    const w = text ? ctx.measureText(text).width + 27 * s : 21 * s, h = 18 * s, b = Math.max(top, y - 12 * s - h), a = x - (text ? 10 * s : w / 2), P = (pts) => { ctx.beginPath(); pts.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](a + p[0] * s, b + p[1] * s)); };
+    ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - 2); ctx.lineTo(x, b + h); ctx.stroke(); ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(a, b, w, h, 4.5 * s); else ctx.rect(a, b, w, h); ctx.fillStyle = alarm ? '#ffc3b8' : '#fff6e2'; ctx.fill(); ctx.strokeStyle = alarm ? '#d8352a' : LINE; ctx.stroke(); ctx.strokeStyle = LINE;
+    if (q.type === 'gate') { P([[4, 15], [4, 5]]); ctx.lineWidth = 3 * s; ctx.stroke(); P([[4, 7], [18, 7]]); ctx.lineWidth = 5 * s; ctx.stroke(); ctx.strokeStyle = RED; ctx.lineWidth = 2.8 * s; ctx.stroke(); ctx.strokeStyle = '#fff'; P([[8.5, 7], [11, 7]]); ctx.stroke(); P([[14.5, 7], [17, 7]]); ctx.stroke(); } else if (q.type === 'fence') { ctx.lineWidth = 2.2 * s; for (const k of [5, 10.5, 16]) { P([[k, 15], [k, 5]]); ctx.stroke(); } P([[3, 8], [18, 8]]); ctx.stroke(); P([[3, 12], [18, 12]]); ctx.stroke(); } else if (q.type === 'hook') { ctx.lineWidth = 2.4 * s; ctx.beginPath(); ctx.arc(a + 10 * s, b + 11 * s, 3.6 * s, -0.4, Math.PI); ctx.moveTo(a + 13.4 * s, b + 9.5 * s); ctx.lineTo(a + 13.4 * s, b + 3.6 * s); ctx.stroke(); } else { ctx.fillStyle = '#8fae58'; ctx.lineWidth = 1.4; ctx.beginPath(); for (const p of [[6.5, 11, 3.6], [11, 8, 4.4], [15, 11, 3.4]]) { ctx.moveTo(a + (p[0] + p[2]) * s, b + p[1] * s); ctx.arc(a + p[0] * s, b + p[1] * s, p[2] * s, 0, TAU); } ctx.stroke(); ctx.fill(); }
+    if (text) { ctx.fillStyle = alarm ? '#b81f1a' : LINE; ctx.fillText(text, a + 22 * s, b + h / 2 + 0.5); }
+    ctx.restore();
+  }
+  // all the signs of a road: at(x) -> [px, py]
+  function tags(ctx, track, at, o = {}) {
+    const list = track.things.filter((q) => q.type === 'gate' || q.type === 'fence' || (q.type === 'hook' && !o.small)).concat(track.zones.filter((z) => z.type === 'gas').map((z) => ({ type: 'gas', x: (z.x0 + z.x1) / 2 })));
+    for (const q of list) { if (o.from !== undefined && q.x < o.from || o.to !== undefined && q.x > o.to) continue; const p = at(q.x); tag(ctx, p[0], p[1], q, o.size || 1, o.top || 0, !!(o.load && q.type === 'gate' && Barriers.verdict(q, o.load.kg, o.load.size))); }
+  }
+  return { tr, num, PIC, pic, arm, hen, word, limit, tag, tags, LAMP, ACROSS, ARM };
+})();
+
+(() => {
+  const { LINE } = Ink, H = Ink.hash, A = BarrierArt, { pic, word, tr } = A;
+  let track = null, bogs = [], glass = [], gases = [], seen = -1, puffs = [];
+  function reset(t) { track = t; bogs = []; gases = []; seen = -1; puffs = []; }
+  function sync() {
+    const v = track.version || 0; if (seen === v) return; seen = v; bogs = []; glass = []; const r = track.road;
+    for (let i = 0; i < r.length - 1; i++) if (r[i][2] === 'bog' || r[i][2] === 'glaze') { const to = r[i][2] === 'bog' ? bogs : glass, l = to[to.length - 1]; if (l && Math.abs(l[1] - r[i][0]) < 0.01) l[1] = r[i + 1][0]; else to.push([r[i][0], r[i + 1][0]]); }
+    gases = track.zones.filter((z) => z.type === 'gas');
+  }
+  const ground = (x) => Track.heightAt(track, x), at = (ctx, x, y, fn) => { ctx.save(); ctx.translate(x, y); fn(); ctx.restore(); };
+  // the hut stands right of the arm, the board left of it: the machine waits in front of the board
+  const places = (q) => ({ hut: q.x + 1.15, board: q.len ? q.x - q.room / 2 : q.x - 2.6 });
+
+  function gate(ctx, q, t, o) {
+    const P = places(q), y = q.y, full = q.max || q.min || q.len;
+    if (q.max || q.min) at(ctx, q.x - 2.2, y, () => pic(ctx, 'plate', 4.2));
+    if (q.len) { ctx.beginPath(); for (let i = 0; i <= Math.floor(q.room * 2); i++) { const x = q.x - i * 0.5; ctx.moveTo(x, y + 0.02); ctx.lineTo(x, y - (i % 2 ? 0.16 : 0.3)); } Ink.stroke(ctx, LINE, 0.1); Ink.stroke(ctx, '#ffe45a', 0.045); }
+    at(ctx, P.hut, y, () => pic(ctx, 'hut'));
+    bell(ctx, P.hut, y, q, t);
+    at(ctx, P.board, y, () => pic(ctx, full ? 'board' : 'stop', full ? (q.len ? 'len' : 'kg') : ''));
+    lights(ctx, q, t);
+  }
+  function bell(ctx, x, y, q, t) {
+    const ring = q.state === 'ring' || (q.state === 'open' && q.up < 1), a = ring ? Math.sin(t * 26) * 0.6 : 0;
+    at(ctx, x, y + 2.32, () => { ctx.rotate(a); Ink.blob(ctx, [[-0.2, -0.36], [-0.12, -0.06], [0, 0.03], [0.12, -0.06], [0.2, -0.36], [0, -0.33]]); Ink.ink(ctx, '#ffd23f', 0.045); Ink.circle(ctx, a * 0.1, -0.36, 0.055); Ink.ink(ctx, '#b9822a', 0.03); });
+  }
+  // what has to be read by day and by night: the lamp, the words on the board
+  function lights(ctx, q, t) {
+    const P = places(q), y = q.y, on = q.lamp === 'wait' || Math.sin(t * (q.lamp === 'go' ? 30 : 12)) > -0.3, col = on ? A.LAMP[q.lamp] : q.lamp === 'no' ? '#8a2a30' : '#5d7a4e';
+    Ink.circle(ctx, q.x - 0.5, y + 1.42, 0.2); Ink.ink(ctx, col, 0.05); Ink.circle(ctx, q.x - 0.56, y + 1.48, 0.06); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fill();
+    if (!(q.max || q.min || q.len)) return;
+    const own = q.on && (q.max || q.min), now = own ? q.kg : q.on && q.size ? q.size : 0;
+    word(ctx, A.limit(q), P.board + 0.38, y + (now ? 3.1 : 2.86), now ? 0.34 : 0.46, LINE, null, 2);
+    if (now) word(ctx, own ? tr('{n} kg', { n: now }) : tr('{n} m', { n: A.num(now, 1) }), P.board + 0.38, y + 2.61, 0.42, q.bad ? '#d8281f' : '#2f9a3a', null, 2);
+  }
+
+  function back(ctx, V, o) {
+    sync(); const run = o.run;
+    for (const q of run.bars) {
+      if (q.x < V.x0 - 8 || q.x > V.x1 + 8) continue;
+      if (q.type === 'gate') { q.size = run.geometry.size; gate(ctx, q, o.t, o); } else if (q.over) fence(ctx, q, o.t);
+    }
+    for (const q of run.things) if (q.type === 'hook' && q.x > V.x0 - 2 && q.x < V.x1 + 2) { const g = ground(q.x); at(ctx, q.x + 0.2, g, () => pic(ctx, 'hook', +(q.y - g).toFixed(1))); }
+    for (const b of bogs) { if (b[1] < V.x0 - 1 || b[0] > V.x1 + 1) continue; for (let i = Math.ceil(Math.max(b[0], V.x0 - 1) / 1.5); i * 1.5 < Math.min(b[1], V.x1 + 1); i++) { const h = H(i * 17), x = i * 1.5 + h * 0.7; if (x > b[1] - 0.3) break; at(ctx, x, ground(x) + 0.16, () => pic(ctx, h < 0.5 ? 'reeds' : 'moss', Math.floor(h * 97) % 3)); } }
+    for (const z of gases) if (z.x0 > V.x0 - 4 && z.x0 < V.x1 + 4) { const x = z.x0 - 1.6; at(ctx, x, ground(x), () => pic(ctx, 'cage')); }
+  }
+  function fence(ctx, q, t) {
+    const a = q.lean * 1.42, h = q.h;
+    at(ctx, q.x, q.y, () => { if (Math.abs(a) < 0.01) pic(ctx, 'fence', h); else A.PIC.fence(ctx, h, a); }); const s = q.scared < 1.6, c = Math.cos(a), n = Math.sin(a), k = s ? 0.3 : 1;      // the hen leaves the boards at once
+    A.hen(ctx, q.x + n * h * k, q.y + (s ? h * Math.max(c, 0.9) + (q.over ? 1.9 : 0.1) : h * c) - 0.02, t, q.scared, -1);
+  }
+  function front(ctx, V, o) {
+    const run = o.run, t = o.t;
+    for (const q of run.bars) { if (q.x < V.x0 - 8 || q.x > V.x1 + 5) continue; if (q.type === 'fence') { if (!q.over) fence(ctx, q, t); continue; } A.arm(ctx, q.x + 0.1, q.y, q.up, q.bend, t, q.hit); if (q.len) A.arm(ctx, q.x - q.room + 0.1, q.y, q.rear, 0, t, q.bad === 'tooLong'); }
+    // mirror ice: stars of light run over it, one cannot take it for the other ice
+    for (const b of glass) for (let i = Math.ceil(Math.max(b[0] + 0.3, V.x0) / 0.8); i * 0.8 < Math.min(b[1] - 0.2, V.x1); i++) {
+      const k = Math.sin(t * 1.6 + H(i * 7) * 30), x = i * 0.8 + H(i * 3) * 0.4; if (k < 0.1 || x > b[1]) continue; const s = k * (0.16 + H(i * 5) * 0.14);
+      at(ctx, x, ground(x) - 0.06 - H(i * 13) * 0.14, () => { ctx.beginPath(); ctx.moveTo(0, s * 1.5); ctx.quadraticCurveTo(0, 0, s, 0); ctx.quadraticCurveTo(0, 0, 0, -s * 1.5); ctx.quadraticCurveTo(0, 0, -s, 0); ctx.quadraticCurveTo(0, 0, 0, s * 1.5); ctx.fillStyle = '#ffffff'; ctx.fill(); });
+    }
+    for (const z of gases) { if (z.x1 < V.x0 - 2 || z.x0 > V.x1 + 2) continue; for (let i = Math.ceil(Math.max(z.x0 + 0.4, V.x0 - 2) / 0.85); i * 0.85 < Math.min(z.x1 - 0.4, V.x1 + 2); i++) { const h = H(i * 11), x = i * 0.85 + Math.sin(t * 0.5 + i * 1.7) * 0.45; at(ctx, x, ground(x) + 0.35 + (i % 3) * 0.62 + Math.sin(t * 0.8 + i) * 0.12, () => { ctx.globalAlpha = 0.85 * Math.min(1, (x - z.x0) / 2 + 0.25, (z.x1 - x) / 2 + 0.25); ctx.scale(1.1 + h * 0.5, 1 + h * 0.4); pic(ctx, 'puff', i & 1); ctx.globalAlpha = 1; }); } }
+    // the engine coughs: black rings, and a word of its own
+    for (const p of puffs) { const k = (t - p.t) / 0.9; if (k < 0 || k > 1) continue; ctx.globalAlpha = 1 - k; Ink.circle(ctx, p.x - k * 0.5, p.y + 0.5 + k * 1.3, 0.14 + k * 0.3); Ink.ink(ctx, '#4b4450', 0.05); Ink.circle(ctx, p.x - 0.4 - k * 0.8, p.y + 0.35 + k * 0.9, 0.1 + k * 0.2); Ink.ink(ctx, '#6a6170', 0.045); ctx.globalAlpha = 1; }
+  }
+  // after the darkness: what a driver must read at night
+  function shine(ctx, V, o) {
+    if (o.night < 0.05) return; ctx.globalAlpha = Math.min(1, o.night / 0.5);
+    for (const q of o.run.bars) if (q.type === 'gate' && q.x > V.x0 - 8 && q.x < V.x1 + 5) { const P = places(q), full = q.max || q.min || q.len; at(ctx, P.board, q.y, () => { ctx.beginPath(); ctx.rect(-2, full ? 2.2 : 1.9, 4, 2); ctx.clip(); pic(ctx, full ? 'board' : 'stop', full ? (q.len ? 'len' : 'kg') : ''); });      // without its legs: they stand behind the machine
+      A.arm(ctx, q.x + 0.1, q.y, q.up, q.bend, o.t, q.hit); if (q.len) A.arm(ctx, q.x - q.room + 0.1, q.y, q.rear, 0, o.t, q.bad === 'tooLong'); lights(ctx, q, o.t); }
+    ctx.globalAlpha = 1;
+  }
+  let coughs = 0;
+  function update(run, m, dt, t) { const n = run.gas > 0 ? BARRIER.coughs.filter((c) => run.gas >= c).length : 0; if (n > coughs) puffs.push({ t, x: m.x, y: m.y + 0.5 }); coughs = n; if (puffs.length > 8) puffs.shift(); }
+  function plan(c, run) {
+    sync(); const l = [], add = (k, a) => l.push(() => pic(c, k, a)); for (const q of run.bars) if (q.type === 'gate') { add('hut'); add(q.max || q.min || q.len ? 'board' : 'stop', q.max || q.min || q.len ? (q.len ? 'len' : 'kg') : ''); if (q.max || q.min) add('plate', 4.2); } else add('fence', q.h);
+    if (bogs.length) for (const v of [0, 1, 2]) { add('reeds', v); add('moss', v); } if (gases.length) { add('cage'); add('puff', 0); add('puff', 1); } return l;
+  }
+  Render.add({ reset, update, back, front, shine, plan });
+})();

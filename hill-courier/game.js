@@ -171,7 +171,7 @@ const Flow = (() => {
   function failed() {
     const x = run.causeX, id = ctx.id;
     ctx.canRespawn = !DIFF[ctx.difficulty].noMailbox && run.mailbox >= 0;
-    const a = { id, kind: ctx.kind, track: ctx.track, cause: run.cause, about: about(ctx), x, distance: run.distance, mailbox: ctx.canRespawn, best: ctx.best, hint: null };
+    const a = { id, kind: ctx.kind, track: ctx.track, cause: run.cause, own: Barriers.words(run), about: about(ctx), x, distance: run.distance, mailbox: ctx.canRespawn, best: ctx.best, hint: null };
     if (ctx.kind === 'test') { restart(); return; }                     // on the test hill a failure is only a new start
     const load = Sim.result(run);
     if (run.cause === 'cargo' && load.broke) a.cause = 'cargoBroken';              // the last piece did not fall out, it broke in the bed
@@ -183,7 +183,7 @@ const Flow = (() => {
       a.distance = reach;
       if (left < 45) a.left = Math.max(1, Math.round(left)); else if (was && reach > was + 4) a.farther = Math.round(reach - was);
       const said = fails[id] ? fails[id].said : {};
-      fails[id] = { x, cause: a.cause, far: Math.max(was, reach), said };
+      fails[id] = { x, cause: a.cause, own: a.own, far: Math.max(was, reach), said };
       ctx.failX = x;
       if (!ctx.cheated) { Save.data.fails[id] = (Save.data.fails[id] || 0) + 1; Save.write(); }
       const after = DIFF[ctx.difficulty].hintAfter, tries = Save.data.fails[id] || 0;
@@ -191,6 +191,7 @@ const Flow = (() => {
       // level and with pictures, the first time; later it takes turns with the hint about the shape
       const roll = ctx.rolled && run.t - ctx.rolled.t < 3 && /^(tip|cargo)/.test(a.cause) ? (ctx.rolled.back ? 'air' : 'airFront') : null;
       if (after && tries >= after) { const what = roll && tries % 2 ? roll : a.cause; a.hint = hintFor(what, ctx.build, a.about, said[what] || 0); said[what] = (said[what] || 0) + 1; }
+      a.hint = Needs.hint(ctx.d && ctx.d.needs, ctx.build, ctx.difficulty, tries) || a.hint;                                              // who still drives without what the road asks for hears it plainly
       if (roll && !Save.data.seen['tip.air']) { Save.data.seen['tip.air'] = true; Save.write(); a.hint = hintFor(roll, ctx.build, a.about); a.air = true; }
     } else {
       const coins = Progress.purse('endless', run.coins, ctx.coinValue);

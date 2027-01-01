@@ -57,6 +57,7 @@ const DRIVE = {
   bodyMu: 0.32,                     // friction of the sides and the roof
   bellyMu: 1.0,                     // of the frame: a belly on a sharp top digs in
   headMu: 0.5,
+  bogHold: 90, bogCalm: 14,         // 1/s² and 1/s: the hand that keeps a machine level that a bog has stopped
   liteNose: 1.6, liteSpin: 0.55, liteLeast: 0.12,   // where little gravity holds the nose down: how much the pull eases off by the angle and the spin of a nose that has left the ground, and the least share of it that is left
   airDrag: 0.55,                    // N per (m/s)² and m² of side height
   brakeMu: 0.62,                    // brake torque as a share of what the load can hold
@@ -99,7 +100,11 @@ const MATS = {
   metal:  { mu: 0.85, roll: 0.008, stick: 1,    clog: 0,    solid: 0.35 },
   wood:   { mu: 1.1,  roll: 0.018, stick: 0.8,  clog: 0,    solid: 0.5 },
   ice:    { mu: 0.11, roll: 0.006, stick: 0.04, clog: 0,    solid: 0.06 },
+  glaze:  { mu: 0.02, roll: 0.004, stick: 0,    clog: 0,    solid: 0.04 },      // mirror ice: no wheel holds on it, the studded ones neither (Surfaces.grip): up a hill of it only the winch helps
   mud:    { mu: 0.6,  roll: 0.03,  stick: 0.1,  clog: 0.5,  solid: 0.4, soft: { depth: 0.2, n: 1.4, tan: 0.24, c: 2.2, tau: 0.03, plow: 0.72 } },
+  // a bog: who presses less than about pRef stays on top (tracks), all others are in it to the axles within a second, at any speed
+  // (rise: m/s a wheel sinks there, flat: the resistance grows with the depth itself, so it is nothing for who stays on top and a wall for who does not; cut: a round wheel cuts the moss and presses so much harder than a belt)
+  bog:    { mu: 0.5,  roll: 0.05,  stick: 0,    clog: 0.5,  solid: 1.8, soft: { depth: 0.3, n: 6, tan: 0.3, c: 2.6, tau: 0.004, plow: 3.8, pRef: 9, rise: 3.2, flat: true, cut: 1.45 } },
   sand:   { mu: 0.7,  roll: 0.02,  stick: 0,    clog: 0.9,  solid: 0.6, soft: { depth: 0.24, n: 1.2,  tan: 0.42, c: 0.3, tau: 0.075, plow: 0.95 } },
   // the dust of the Moon: as deep as sand, although everything weighs so little there (pRef: the pressure of the usual machine on the Moon)
   dust:   { mu: 0.7,  roll: 0.02,  stick: 0.1,  clog: 0.6,  solid: 0.6, soft: { depth: 0.24, n: 1.4,  tan: 0.42, c: 0.25, tau: 0.075, plow: 0.95, pRef: 6.6 } },
@@ -203,6 +208,21 @@ const GADGET = {
 
 // a cow on the road: half its length, its height (m), how it stops a machine (m/s² per m and per m/s, at most), s until it leaves by itself
 const COW = { half: 0.75, high: 1.4, stiff: 60, damp: 7, most: 90, patience: 1.4 };
+
+// what bars the road (sim/barriers.js): the post barrier, the fence, the bad air
+const BARRIER = {
+  hookHolds: 1.7,       // a post with a hook lets the winch pull so much harder than a stone or a bush: up 60°, where no stud holds
+  near: 2.5, slow: 0.8, standS: 0.5,   // m from the front to the arm, m/s, s: how a machine has to stand at a gate
+  ringS: 0.35, riseS: 0.45, fallS: 0.35, // s: the bell before the arm, the arm up, the arm down
+  noS: 2.5, knockS: 0.5,               // s a machine that does not pass stands there until the run is over; s between two knocks of the rear arm
+  room: 0.25,                          // m a lock is longer than its sign says
+  pad: 0.1, give: 1.6,                 // m before the post where the arm (the fence) begins to push, m within which it stops everything
+  spring: 20, most: 220, back: 1.2,    // 1/s², m/s², m/s: how it pushes back, the hardest stop, the speed at which it puts the machine back
+  hopShare: 0.75, hopFrom: 3.2,        // share of a fence's height the wheels must have to go over (the rest folds), m before it from which the spring carries over it
+  hopS: 1.3, hopV: 4.4, hopAcc: 32,    // s after the jump, m/s and m/s²: how the spring carries the machine on
+  airS: 2, airPull: 1, airBack: 1.5,   // bad air: s until a burning engine is out, s until its pull is gone, how fast it breathes again
+  coughs: [0.12, 0.5, 0.85, 1.15, 1.5],
+};
 
 const BRIDGE = {
   plank: 0.55, thick: 0.13, massPerM: 62,

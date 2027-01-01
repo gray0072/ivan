@@ -327,13 +327,21 @@ const Garage = (() => {
     const f = figures(), x = f.balance, road = f.road, up = Math.max(5, Math.round(f.climb * DEG / 5) * 5), range = Math.max(50, Math.round(f.range / 50) * 50);
     const why = { tip: tr('then it tips'), pull: tr('then no pull'), slip: tr('then it slips'), belly: tr('then it hangs') }[f.why];
     const top = Math.max(road * 3, 750), steep = steepest().deg;
-    const row = (glyph, name, text, bar, title, sure = true) => '<div class="gauge' + (sure ? '' : ' rough') + '" title="' + esc(title || '') + '">' + Glyph.svg(glyph, 24) + '<div><p><span>' + esc(name) + '</span><b>' + esc(text) + '</b></p>' + bar + '</div></div>';
+    // the gates of this road: their limits stand on the bars of the weight and of the length
+    const kg = kilos(), size = Build.geometry(G.build).size, ask = gates(), by = (k) => ask.map((q) => q[k]).filter(Boolean), least = (l) => (l.length ? Math.min(...l) : undefined), max = least(by('max')), min = by('min').length ? Math.max(...by('min')) : undefined, len = least(by('len'));
+    const said = tr('The flag is what the gate on this road asks for.'), at = (m) => (m - 250) / 1100;
+    const row = (glyph, name, text, bar, title, sure = true, cls = '') => '<div class="gauge ' + cls + (sure ? '' : ' rough') + '" title="' + esc(title || '') + '">' + Glyph.svg(glyph, 24) + '<div><p><span>' + esc(name) + '</span><b>' + esc(text) + '</b></p>' + bar + '</div></div>';
     const fill = (k, mark, cls = '') => '<div class="gbar ' + cls + '"><i style="transform:scaleX(' + Math.max(0.02, Math.min(1, k)).toFixed(3) + ')"></i>' + (mark !== undefined ? '<u style="left:' + (Math.min(1, mark) * 100).toFixed(1) + '%"></u>' : '') + '</div>';
-    return row('weight', tr('Weight'), tr('{n} kg', { n: Math.round(f.mass / 5) * 5 }) + (f.cargo ? ' + ' + f.cargo : ''), fill((f.mass + f.cargo - 250) / 1100), tr('The machine and its cargo')) +
+    return row('weight', tr('Weight'), tr('{n} kg', { n: Math.round(f.mass / 5) * 5 }) + (f.cargo ? ' + ' + f.cargo : ''), fill(at(f.mass + f.cargo), max || min ? at(max || min) : undefined, max && kg > max || min && kg < min ? 'warn' : ''), max || min ? said : tr('The machine and its cargo')) +
+      // the length has its row where there is room, and on every screen when a gate measures it
+      row('length', tr('Length'), tr('{n} m', { n: I18N.num(size, 1) }), fill((size - 1.8) / 3, len ? (len - 1.8) / 3 : undefined, len && size > len + 0.005 ? 'warn' : ''), len ? said : '', true, len ? 'long asked' : 'long') +
       row('balance', tr('Balance'), Math.abs(x) < 0.12 ? tr('in the middle') : x > 0 ? tr('to the nose') : tr('to the back'), '<div class="gbar two"><s style="left:' + (50 + x * 48).toFixed(1) + '%"></s></div>') +
       row('pull', tr('Climbs'), tr('up to {n}°', { n: up }) + ', ' + why, fill(up / 60, steep ? steep / 60 : undefined, f.why === 'tip' || up < steep ? 'warn' : ''), steep ? tr('The flag is the steepest place of this road: {n}°.', { n: steep }) : '', f.sureClimb) +
       row('range', tr('Goes'), f.range >= road * Gauges.FAR * 0.99 && road ? tr('over {n} m', { n: range }) : tr('about {n} m', { n: range }), fill(range / top, road ? road / top : undefined, road && range < road ? 'warn' : ''), road ? tr('The flag is the length of this road.') : '', f.sureRange);
   }
+  // the post barriers of this road that ask for something: [{ max | min | len }], and what the machine weighs there with its cargo
+  function gates() { const t = Flow.track(G.id); return t && t.things ? t.things.filter((q) => q.type === 'gate' && (q.max || q.min || q.len)) : []; }
+  const kilos = () => Math.round(Build.geometry(G.build).mass + load().reduce((m, k) => m + CARGO[k].mass, 0));
   // of the road of this delivery, found once
   function steepest() { if (!G.steep) G.steep = Gauges.steepest(Flow.track(G.id)); return G.steep; }
   function stepper() {
@@ -348,7 +356,7 @@ const Garage = (() => {
     const { ctx, w, h } = fitCanvas(cv), last = Flow.lastFail(G.id);
     ctx.clearRect(0, 0, w, h);
     if (!t) { const m = Progress.record(G.id.slice(8)); Strip.flags(ctx, { x: 6, y: 0, w: w - 12, h: h - 9 }, { m, best: m, car: false }); return; }        // the endless road: the record and the next flag
-    Strip.draw(ctx, { x: 6, y: 3, w: w - 12, h: h - 4 }, t, { fail: last ? last.x : null, steep: steepest() });
+    Strip.draw(ctx, { x: 6, y: 3, w: w - 12, h: h - 4 }, t, { fail: last ? last.x : null, steep: steepest(), load: gates().length ? { kg: kilos(), size: Build.geometry(G.build).size } : null });
   }
 
   function update() {
@@ -359,6 +367,7 @@ const Garage = (() => {
     root.querySelector('.stepper').innerHTML = stepper();
     root.querySelector('.slots').innerHTML = slots();
     root.querySelector('.gauges').innerHTML = gauges();
+    if (gates().length) strip();                                       // a gate of this road turns red or not with every step
     root.querySelector('.side').classList.toggle('open', !!G.open);
     root.querySelector('.drawerBox').innerHTML = G.open ? drawer() : '';
     root.querySelector('[data-act="undo"]').disabled = !G.undo.length;
@@ -433,7 +442,7 @@ const Garage = (() => {
         ORDER.map((k) => '<button type="button" class="handle' + (ITEMS[k].place ? ' place' : '') + '" tabindex="-1" data-item="' + k + '" title="' + esc(ITEMS[k].name()) + '" aria-label="' + esc(ITEMS[k].name()) + '"><span></span></button>').join('') +
         '</div><span id="hand">' + Glyph.svg('hand', 54) + '</span>' + tip() + '<div class="stepper"></div></div>' +
         '<aside class="side"><div class="slots"></div><div class="gauges"></div><div class="drawerBox"></div></aside></div>' +
-        (d || G.id && G.id.startsWith('endless:') ? '<footer class="road' + (d ? '' : ' flags') + '"><canvas id="gStrip"></canvas>' + (last ? '<p' + (atLeft(last) ? ' class="right"' : '') + '>' + Glyph.svg('none', 16) + esc(tr('Last time')) + ': ' + esc(tr(failText(last.cause, d && Flow.about(d)).text)) + '</p>' : '') + '</footer>' : '');
+        (d || G.id && G.id.startsWith('endless:') ? '<footer class="road' + (d ? '' : ' flags') + '"><canvas id="gStrip"></canvas>' + (last ? '<p' + (atLeft(last) ? ' class="right"' : '') + '>' + Glyph.svg('none', 16) + esc(tr('Last time')) + ': ' + esc(tr(failText(last.cause, d && Flow.about(d)).text, last.own)) + '</p>' : '') + '</footer>' : '');
     },
     after(root) { bind(root.querySelector('.stage')); update(); strip(); },
     leave() { if (G) { G.drag = null; G.show = null; } },

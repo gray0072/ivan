@@ -19,7 +19,7 @@ const Sim = {
       torque: enginePart.torque * gearPart.torque * (1 + up.engine), omegaMax: enginePart.omega * gearPart.omega,
       store: energyPart.store * (1 + up.energy) * diff.energy, overheated: false,
       kinds: (o.cargo || []).concat(build.spare ? ['spare'] : []), cargoMass: 0, best: { air: 0 }, saved: null, quiet: !!o.quiet,
-      dark: false, hot: 0, cold: 0, burn: 0, scorch: 0, inWater: 0, wetNow: false, splashed: 0, horn: false, lastLost: null, lastBroke: null, broke: false, low: false,
+      dark: false, hot: 0, cold: 0, burn: 0, scorch: 0, inWater: 0, wetNow: false, splashed: 0, horn: false, bars: [], gas: 0, smother: false, lastLost: null, lastBroke: null, broke: false, low: false,
       world: null, terrain: null, rng: null, bot: null, stuck: null, gained: null, tip: 0, empty: 0, roofT: 0, flew: -99, short: -99,
       emit(name, data) { if (!run.quiet && run.t > 0) Events.emit(name, data); },
     };
@@ -113,12 +113,14 @@ const Sim = {
     if (run.t - run.flew < 0.3) for (let i = 0; i < run.world.count; i++) { const c = run.world.contacts[i]; if (c.b.cat & (CAT.car | CAT.wheel) && c.sum > 0 && !c.a && c.nx < -0.5 && run.terrain.chains[run.terrain.chain[c.seg]].way !== undefined && run.track.ways[run.terrain.chains[run.terrain.chain[c.seg]].way].air) { run.short = run.t; break; } }
     if (Math.hypot(body.x - st.x, body.y - st.y) > RULES.stuckDist || (run.gadget && run.gadget.active && run.gadget.type === 'winch')) { st.x = body.x; st.y = body.y; st.t = 0; }
     else if (press) st.t += dt; else st.t = Math.max(0, st.t - dt * 0.5);
+    const bar = Barriers.at(run);
+    if (bar && bar.type === 'gate' && !run.over) { st.t = 0; run.gained.t = 0; }      // a gate decides for itself
     // at a wall there is another way: time to go back, and a word about it
     const wall = (st.t > 0.6 || car.rolls > 0) && Sim.atWall(run);
     if (wall) { run.told = run.told || {}; if (!run.told[wall.x0]) { run.told[wall.x0] = true; run.emit('wall', { x: wall.foot0 }); } }
     // tried again and again and not a step farther: an icy hill, a hill too steep
     const far = run.gained; if (body.x > far.x + 0.5) { far.x = body.x; far.t = 0; } else if ((input.gas || 0) > 0.5) far.t += dt;
-    if (far.t > RULES.nowhereS) return Sim.fail(run, car.wheels.some((w) => w.contact === 'ice') || Track.matAt(run.track, far.x) === 'ice' ? 'grip' : run.track.ways.some((w) => w.air && far.x > w.x0 - 8 && far.x < w.x1 + 1) ? 'jump' : Sim.why(run), far.x);
+    if (far.t > RULES.nowhereS) return Sim.fail(run, car.wheels.some((w) => w.contact === 'ice' || w.contact === 'glaze') || /^(ice|glaze)$/.test(Track.matAt(run.track, far.x)) ? 'grip' : run.track.ways.some((w) => w.air && far.x > w.x0 - 8 && far.x < w.x1 + 1) ? 'jump' : Sim.why(run), far.x);
     if (st.t > RULES.stuckS * (wall ? 2.5 : 1)) Sim.fail(run, up < RULES.tipUp && hangs ? (body.a - car.turned > 0 ? 'tipBack' : 'tipFront') : Sim.why(run));
   },
 
@@ -138,6 +140,7 @@ const Sim = {
       if (!w.contact) off++; else if (MATS[w.contact].soft && w.sink > w.r * 0.15) soft = w.contact;
     }
     if (car.stalled) return 'drown';
+    { const q = Barriers.at(run); if (q && q.type === 'fence') return 'fence'; }
     if (Sim.atWall(run)) return 'wall';
     if (run.roofT > 0) return 'roof';
     const hung = car.touching && (off > 0 || load < run.geometry.mass * PHYS.g * run.gravity * 0.92);

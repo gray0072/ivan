@@ -13,6 +13,7 @@ class FakeContext {
     return new Proxy(this, {
       get(t, k) {
         if (k === 'getTransform') return () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }); if (k === 'isContextLost') return () => false; if (k in t || typeof k === 'symbol') return t[k]; if (k in state) return state[k];
+        if (k === 'measureText') return (s) => ({ width: String(s).length * 60 });
         if (k === 'getImageData') return (x, y, w, h) => { const d = new Uint8ClampedArray(w * h * 4), a = Math.floor(h * 0.08), b = Math.floor(w * 0.08); for (let q = a; q < h - a; q++) d.fill(255, (q * w + b) * 4, (q * w + w - b) * 4); return { data: d }; };      // a drawing fills its box but for a twelfth on every side (the canvas of this check knows no pixels)
         return (...a) => {
           me.calls++; for (const v of a) if (typeof v === 'number' && !Number.isFinite(v)) report(k + '(' + a.map((q) => (typeof q === 'number' ? Math.round(q * 100) / 100 : typeof q)).join(', ') + ')');

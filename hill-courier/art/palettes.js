@@ -13,6 +13,8 @@ const SURFACE_LOOK = {
   dirt:   { top: '#c08a52', edge: '#e6b981', deep: '#94613a', thick: 0.22, kind: 'pebbles' },
   rock:   { top: '#a9a3ad', edge: '#d6d0d2', deep: '#7d7489', thick: 0.42, kind: 'cracks' },
   mud:    { top: '#6b442f', edge: '#dcc4a6', deep: '#432819', thick: 0.86, kind: 'wet' },
+  glaze:  { top: '#c3f1ff', edge: '#ffffff', deep: '#5f86e6', thick: 0.5, kind: 'shine' },      // mirror ice: paler and bluer below than the ice, with stars of light on it (render/barriers.js)
+  bog:    { top: '#4d6b3a', edge: '#a9c65a', deep: '#2c4030', thick: 0.86, kind: 'wet' },      // dark green with reeds: not the brown of the mud, not the grass
   sand:   { top: '#f0cb7c', edge: '#fdebb0', deep: '#d3a354', thick: 0.40, kind: 'ripples' },
   dust:   { top: '#eadfc9', edge: '#fffaf0', deep: '#c0ac96', thick: 0.46, kind: 'ripples' },      // of the Moon: warm and pale, so that nobody takes it for its rock
   snow:   { top: '#f3f8ff', edge: '#ffffff', deep: '#a9c4ea', thick: 0.56, kind: 'soft' },

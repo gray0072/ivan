@@ -304,6 +304,53 @@ section('mailbox and result', () => {
   const w = make(road([['flat', 20], ['mailbox'], ['flat', 30]]), { spare: 'studs' }, ['crate']); go(w, (z) => ({ gas: z.car.speed < 2 ? 1 : 0, brake: z.car.speed > Math.max(1, (21 - z.car.body.x) * 2) ? 1 : 0 }), 12, (z) => z.car.body.x < 20.2); go(w, (z) => ({ gas: 0, brake: z.car.speed > 0.6 ? 1 : 0 }), 2); ok(G.Sim.swapGear(w) && w.gear === 'studs' && w.build.spare === 'plain', `the spare gear is changed at the mailbox (x ${n2(w.car.body.x)})`);
 });
 
+// what bars the road: the same questions as in the tables of spec/sim.md. All upgrades on board: nothing here may be bought off
+const ALL = { engine: 3.43, grip: 3, suspension: 3.75, energy: 3.17 };
+const pass = (pieces, build, o = {}) => { const r = make(road(pieces), build, o.cargo || ['crate'], { upgrades: ALL }); go(r, o.input || ((q) => G.Bot.drive(q)), o.s || 60, (q) => !q.over); return r; };
+const FAST = { length: 4, wheelF: 3, wheelR: 3, engine: 'turbo', energy: 'tankL', gear: 'fast' };
+
+section('the post barrier', () => {
+  for (const [what, b, run] of [['the usual machine', {}, 8], ['the usual machine', {}, 90], ['a fast one', FAST, 40], ['a small one', { length: 1, wheelF: 1, wheelR: 1 }, 30]]) {
+    let deep = -9, vmax = 0; const r = pass([['flat', run], ['gate', {}], ['flat', 3], ['climb', 3, 20], ['flat', 12]], b, { input: GAS, s: 40 }), q = r.bars[0];
+    const r2 = make(road([['flat', run], ['gate', {}], ['flat', 12]]), b, ['eggs'], { upgrades: ALL }); go(r2, GAS, 30, (k) => { const g = k.bars[0]; if (g.up < 0.3 && g.state !== 'past') deep = Math.max(deep, G.Barriers.front(k) - g.x); vmax = Math.max(vmax, k.car.speed); return !k.over; });
+    ok(r.over === 'delivered' && q.state === 'past' && deep < 1.6, `${what} after ${run} m (${n2(vmax)} m/s) with full gas: it stops (${n2(deep)} m into the arm), the arm opens, it drives on`);
+  }
+  { const s = make(road([['flat', 12], ['gate', {}], ['flat', 30]]), {}), x0 = s.bars[0].x; go(s, GAS, 20, (q) => q.car.body.x < x0 + 9); go(s, { gas: 0, brake: 1 }, 8); ok(s.bars[0].state === 'past' && G.Barriers.tail(s) > x0 - 1.2, `no way back for a run-up: backwards it stops at the arm (tail at ${n2(G.Barriers.tail(s) - x0)} m)`); }
+  const end = (o, b, cargo) => { const r = pass([['flat', 12], ['gate', o], ['flat', 12]], b, { cargo, s: 30 }); return r.cause || r.over; }, kg = (b, n) => Math.round(G.Build.geometry(B(b)).mass) + n * G.CARGO.crate.mass, size = (b) => G.Build.geometry(B(b)).size;
+  ok(end({ max: kg({}, 2) }, {}, ['crate', 'crate']) === 'delivered' && end({ max: kg({}, 2) - 1 }, {}, ['crate', 'crate']) === 'tooHeavy', `a scale: ${kg({}, 2)} kg pass a limit of ${kg({}, 2)}, not one of ${kg({}, 2) - 1}`);
+  ok(end({ min: kg({}, 2) }, {}, ['crate', 'crate']) === 'delivered' && end({ min: kg({}, 2) + 1 }, {}, ['crate', 'crate']) === 'tooLight', 'and the same the other way round');
+  const shapes = [0, 1, 2, 3, 4].flatMap((length) => [0, 2, 4].map((w) => ({ length, wheelF: w, wheelR: w }))).filter((b) => !G.Build.check(B(b)).length), wrong = shapes.filter((b) => (end({ len: 3.2 }, b) === 'delivered') !== size(b) <= 3.2);
+  ok(!wrong.length, `a lock of 3.2 m: ${shapes.filter((b) => size(b) <= 3.2).length} of ${shapes.length} shapes fit, and only these pass ${JSON.stringify(wrong)}`);
+});
+
+section('the bog', () => {
+  const bog = (b, run, cargo) => { const r = pass([['flat', 20 + run], ['on', 'bog'], ['flat', 46], ['on', 'dirt'], ['flat', 20]], b, { cargo, input: (q) => ({ gas: q.car.body.x < 18 && !run ? (q.car.speed < 1.5 ? 0.5 : 0) : q.car.speed > 18 ? 0.3 : 1, brake: 0 }), s: 60 }); return { in: r.car.body.x - 20 - run, r }; };
+  let far = 0, quick = 0, n = 0; const over = [];
+  for (const gear of ['plain', 'fast', 'sticky', 'studs']) for (const w of [2, 3, 4]) for (const length of [1, 4]) { const b = { gear, wheelF: w, wheelR: w, length, engine: 'turbo', energy: 'tankL' }; if (G.Build.check(B(b)).length) continue; n++; const a = bog(b, 0), c = bog(b, 70); far = Math.max(far, a.in); quick = Math.max(quick, c.in); if (a.in > 10 || c.in > 15) over.push(name(B(b)) + ' ' + a.r.cause + ' ' + c.r.cause); }
+  ok(!over.length, `${n} machines on wheels sink: ${n2(far)} m from a walk, ${n2(quick)} m at 18 m/s at the most ${over.join(', ')}`);
+  for (const [b, cargo] of [[{ gear: 'tracks' }, ['crate', 'crate']], [{ gear: 'tracks', length: 4, engine: 'diesel', energy: 'tankL' }, ['anvil', 'crate']], [{ gear: 'tracks', engine: 'electric', energy: 'batLight' }, ['crate']]]) { const q = bog(b, 0, cargo); ok(q.in > 46, `${name(B(b))} with ${cargo.join('+')} crosses 46 m`); }
+});
+
+section('bad air', () => {
+  const air = (b) => pass([['flat', 10], ['gate', {}], ['flat', 3], ['zone', 'gas', 25], ['flat', 45]], b);
+  for (const b of [{}, { engine: 'diesel', energy: 'tankL' }, FAST, { ...FAST, gear: 'plain', gadget: 'booster' }]) { const r = air(b); ok(r.cause === 'noAir', `${name(B(b))}: ${r.cause || r.over} ${n2(r.car.body.x - r.track.zones.find((z) => z.type === 'gas').x0)} m inside`); }
+  ok(air({ engine: 'electric', energy: 'batLight' }).over === 'delivered', 'an electric engine does not breathe');
+});
+
+section('the fence', () => {
+  const at = (h, run) => [['flat', run], ['fence', h], ['flat', 14]];
+  for (const h of [0.6, 1.2]) { const l = []; for (const length of [1, 2, 4]) for (const w of [1, 2, 4]) for (const clearance of [1, 3]) { const b = { length, wheelF: w, wheelR: w, clearance, gadget: 'spring' }; if (!G.Build.check(B(b)).length) l.push(pass(at(h, 20), b, { cargo: ['crate', 'crate'] }).over === 'delivered'); } ok(l.filter(Boolean).length / l.length >= 0.75, `${h} m: the spring carries ${l.filter(Boolean).length} of ${l.length} shapes over it (at least 75 %)`); }
+  const over = []; let n = 0; for (const length of [0, 2, 4]) for (const w of [0, 4]) for (const gear of ['plain', 'sticky']) for (const gadget of ['booster', 'wing']) { const b = { length, wheelF: w, wheelR: w, gear, gadget, engine: 'turbo', energy: 'tankL', clearance: w ? 4 : 1 }; if (G.Build.check(B(b)).length) continue; n++; const r = pass(at(0.6, 60), b, { input: (q) => ({ gas: q.car.body.a > 0.3 ? 0 : 1, brake: 0, gadget: q.car.body.x > 45 }), s: 25 }); if (r.over === 'delivered' || r.car.body.x > 60) over.push(name(B(b))); }
+  ok(!over.length, `0.6 m at full speed without the spring: nobody of ${n} gets over ${over.join(', ')}`);
+});
+
+section('slick slopes', () => {
+  const hill = (mat, h, a) => [['flat', 10], ['gate', {}], ['on', mat], ['flat', 1.5], ['climb', h, a], ['on', 'snow'], ['flat', 3.5], ['hook'], ['flat', 14]], who = (pieces, list) => list.map((b) => [b, pass(pieces, b, { s: 90 })]).filter(([, r]) => r.over === 'delivered').map(([b]) => name(B(b)));
+  const all = (o) => [1, 2, 4].flatMap((length) => [[2, 'turbo', 'tankL'], [4, 'electric', 'batHeavy'], [1, 'diesel', 'tankL']].map(([w, engine, energy]) => ({ length, wheelF: w, wheelR: w, engine, energy, ...o }))).filter((b) => !G.Build.check(B(b)).length);
+  { const l = ['plain', 'fast', 'tracks', 'sticky'].flatMap((gear) => all({ gear, gadget: 'booster' })), w = who(hill('ice', 9, 33), l), s = all({ gear: 'studs' }), up = who(hill('ice', 9, 33), s); ok(!w.length && up.length >= s.length * 0.8, `ice, 9 m at 33° from a gate: ${up.length} of ${s.length} with studs get up, of ${l.length} others with a booster nobody ${w.join(', ')}`); }
+  { const l = ['plain', 'tracks', 'sticky', 'studs'].flatMap((gear) => all({ gear, gadget: 'booster' })), w = who(hill('glaze', 8, 48), l), s = all({ gear: 'plain', gadget: 'winch' }).concat(all({ gear: 'studs', gadget: 'winch' })), up = who(hill('glaze', 8, 48), s); ok(!w.length && up.length >= s.length * 0.9, `mirror ice, 8 m at 48° from a gate: ${up.length} of ${s.length} with a winch get up to the hook, of ${l.length} others nobody ${w.join(', ')}`); }
+});
+
 section('builds', () => {
   let legal = 0, wrong = 0, small = 9; const reasons = {};
   for (let l = 0; l < 5; l++) for (let c = 0; c < 5; c++) for (let f = 0; f < 5; f++) for (let r = 0; r < 5; r++) for (const p of ['front', 'mid', 'rear']) for (const eh of [false, true]) for (const q of ['front', 'mid', 'rear']) for (const nh of [false, true]) {

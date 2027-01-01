@@ -41,6 +41,14 @@ const Sounds = (() => {
   Events.on('overheat', () => say('hiss', 1, 2));
   Events.on('energyLow', () => say('low', 1, 5));
   Events.on('gadget', (e) => say(e.type === 'spring' ? 'twang' : e.type === 'winch' ? 'metal' : 'whoosh', 0.6, 0.4));
+  Events.on('gateBell', () => say('bell', 1, 1));
+  Events.on('gateKnock', () => say('knock2', 1, 0.3));
+  Events.on('gateNo', () => say('no', 1, 1));
+  Events.on('gateHit', (e) => say('boing', Math.min(1, (e.speed || 0) / 14), 0.4));
+  Events.on('gateShut', () => say('wood', 0.8, 0.5));
+  Events.on('fenceHit', (e) => { say('boing', Math.min(1, (e.speed || 0) / 14), 0.4); say('cluck', 1, 1.5); });
+  Events.on('fenceHop', () => say('cluck', 1, 1.5));
+  Events.on('cough', (e) => say('cough', Math.min(1, 0.4 + (e.n || 0) * 0.2), 0.25));
   Events.on('delivered', () => say('win', 1, 1));
   Events.on('failed', () => say('fail', 1, 1));
 

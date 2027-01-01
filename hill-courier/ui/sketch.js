@@ -23,7 +23,7 @@ const Machine = {
 
 const Sketch = (() => {
   const INK = '#2b2740';
-  const MAT = { grass: '#74c14b', dirt: '#c08a4e', rock: '#a49fb8', mud: '#7a5535', sand: '#ffd27a', dust: '#eadfc9', snow: '#fff', ice: '#9fe0ff', metal: '#c5c1d6', wood: '#b98550' };
+  const MAT = { grass: '#74c14b', dirt: '#c08a4e', rock: '#a49fb8', mud: '#7a5535', bog: '#4d6b3a', sand: '#ffd27a', dust: '#eadfc9', snow: '#fff', ice: '#9fe0ff', glaze: '#e6fbff', metal: '#c5c1d6', wood: '#b98550' };
   let cv = null, cam = null;
   function poly(ctx, pts, fill) { ctx.beginPath(); pts.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p[0], p[1])); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.stroke(); }
   function wheel(ctx, x, y, r, a) {

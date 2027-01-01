@@ -34,6 +34,7 @@ const Profile = (() => {
       for (const q of track.things) { if (q.x < x0 || q.x > x1) continue; const x = X(q.x), y = Y(at(q.x)) - wide / 2; if (q.type === 'cow') small('cow', x, y, 15 * s); else if (q.type === 'boulder' || q.type === 'log') small(q.type, x, y - 7 * s, 15 * s); else if (q.type === 'can') small('can', x, y - 12 * s, 24 * s); }
     }
     for (const q of track.things) if (q.type === 'mailbox' && q.x >= x0 && q.x <= x1) { const x = X(q.x), y = Y(at(q.x)); if (strip) { pin(x, y, 9, '#e8463a', (a, c, f) => { ctx.beginPath(); ctx.rect(a - 3.5, c - 3, 7, 6); ctx.fillStyle = f; ctx.fill(); ctx.lineWidth = 1.5; ctx.stroke(); }); } else small('postbox', x, y - 2, 21 * s); }
+    if (!strip) BarrierArt.tags(ctx, track, (x) => [X(x), Y(at(x)) - wide / 2 - 2], { size: Math.min(1.25, 1.05 * s), from: x0, to: x1, top: b.y + 3, load: marks.load });      // what bars the road
     // the start and the finish
     if (track.finishX <= x1 + 2) { const fx = X(Math.min(x1, track.finishX)), fy = Y(at(Math.min(x1, track.finishX))), h = (strip ? 15 : 34) * (strip ? 1 : s), c = h * 0.2; pin(fx, fy, h, '', () => { for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) { ctx.fillStyle = (i + k) % 2 ? '#2b1b2f' : '#ffffff'; ctx.fillRect(fx - (i + 1) * c, fy - h + k * c, c + 0.3, c + 0.3); } ctx.lineWidth = 1.5; ctx.strokeRect(fx - 4 * c, fy - h, 4 * c, 3 * c); }); }
     if (!strip) small('house', X(x0) + 4, Y(P[0][1]) - 2, 11 * s);
