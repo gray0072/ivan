@@ -11,8 +11,8 @@ const Effects = (() => {
   }
   const burst = (n, fn) => { for (let i = 0; i < (quality ? n : Math.ceil(n / 2)); i++) fn(i); };
 
-  const S = { run: null, g: 1, airless: false, x: 0, y: 0, vx: 0, vy: 0, front: 0, mat: 'grass', ouch: 0, glee: 0, mud: 0, wear: 0, dirt: '#7a5136', boost: false, cold: false, breath: 0, goo: [] };
-  const dustOf = (m) => ({ grass: '#b9cf8a', dirt: '#dcb68a', sand: '#f3d999', dust: '#f1e8d6', rock: '#c9c2cc', snow: '#ffffff', mud: '#7a5136', ice: '#e2f8ff', wood: '#dcb68a', metal: '#c5cbd8' }[m] || '#d8cbb2');
+  const S = { run: null, g: 1, airless: false, x: 0, y: 0, vx: 0, vy: 0, front: 0, mat: 'grass', ouch: 0, glee: 0, mud: 0, wear: 0, dirt: '#7a5136', boost: false, cold: false, breath: 0, snort: 0, goo: [] };
+  const dustOf = (m) => S.airless && m !== 'metal' ? '#dedaea' : ({ grass: '#b9cf8a', dirt: '#dcb68a', sand: '#f3d999', dust: '#f1e8d6', rock: '#c9c2cc', snow: '#ffffff', mud: '#7a5136', ice: '#e2f8ff', wood: '#dcb68a', metal: '#c5cbd8' }[m] || '#d8cbb2');
   const ON = {
     land(d) { const v = d.speed || 0; if (v < 2.2) return; Camera.kick(v); const c = dustOf(S.mat); burst(Math.min(10, 2 + v), (i) => add('puff', S.x + r(-1.2, 1.2), S.y - S.low + 0.1, r(-1.6, 1.6) + S.vx * 0.15, r(0.2, 1.1), r(0.16, 0.3) * Math.min(1.5, v / 4), r(0.35, 0.6), c)); if (v > 6) { S.ouch = 0.7; S.wear += 0.05; } },
     knock(d) { S.ouch = Math.max(S.ouch, 0.5); const x = d.x === undefined ? S.x : d.x, y = (d.y === undefined ? S.y : d.y) + 0.2, k = CargoArt.kindOf(d.kind); if (k === 'sheep') feathers(x, y, 3, '#fffaf0'); else if (k === 'melon') burst(3, () => add('blob', x, y, r(-1.5, 1.5), r(1, 2.6), 0.05, 0.6, '#ff5d60')); else burst(3, () => add('spark', x, y, r(-2.4, 2.4) + S.vx, r(0.8, 2.8), 0.05, 0.28, '#fff1a8')); },
@@ -63,6 +63,8 @@ const Effects = (() => {
     // the exhaust: petrol small and grey, diesel dark clouds, turbo none; the engine only when it pulls
     puffAt -= dt; const e = CarArt.pipeEnd(run.build, g, run.gear), gas = c.gas;
     if (e && puffAt <= 0 && !S.airless && !run.over && run.energy > 0 && run.build.engine !== 'turbo') { const d = run.build.engine === 'diesel', p = c.toWorld(e.x, e.y); puffAt = d ? 0.2 - gas * 0.1 : 0.32 - gas * 0.17; add('puff', p[0], p[1], S.vx * 0.35 - (e.up ? 0 : 0.7), e.up ? 1.4 : 0.35, d ? 0.09 + gas * 0.06 : 0.055 + gas * 0.03, 0.55, d ? (gas > 0.5 ? '#6e6478' : '#a399ab') : '#d9d2da'); }
+    // without air an engine breathes from its bottle: what it lets out freezes at once and falls like a little snow, as fast forward as the machine goes
+    if (e && S.airless && !run.over && run.energy > 0) { S.snort += dt * (0.8 + gas * 1.1); if (S.snort >= 1) { S.snort -= 1; const p = c.toWorld(e.x, e.y), up = e.up ? 1.5 : 0.7; add('puff', p[0], p[1], S.vx * 0.9 - 0.5, up * 0.8, 0.07, 0.5, '#ffffff'); for (let i = 0; i < 6; i++) add('blob', p[0] + r(-0.05, 0.05), p[1] + r(-0.04, 0.06), S.vx * 0.9 - r(0.1, 1.1), up * r(0.5, 1.3), r(0.022, 0.042), r(0.9, 1.5), i % 2 ? '#ffffff' : '#bfe6ff'); } }
     // breath in the cold
     if ((S.cold || run.cold) && !run.over) { S.breath -= dt; if (S.breath <= 0) { S.breath = 1.5 - Math.min(0.7, Math.abs(run.speed) / 14); const p = c.toWorld(g.head.x + 0.24, g.head.y - 0.06); for (let i = 0; i < 2; i++) add('puff', p[0] + i * 0.1, p[1], S.vx * 0.86 + 0.5, 0.35 + i * 0.12, 0.05 + i * 0.025, 0.8, '#ffffff'); } }
     if (run.heat > 0.7 && tick && rnd() < run.heat - 0.4) { const p = c.toWorld(g.engineBox.x, g.engineBox.y + 0.2); add('puff', p[0], p[1], S.vx * 0.5, 1.3, 0.12, 0.6, '#ffffff'); }
@@ -109,8 +111,9 @@ const Effects = (() => {
   function air(ctx, art, W, H, t, camX, px, gale = 0) {
     const A = AIR[art.air]; if (!A || !quality) return; const n = quality > 1 ? A[1] : A[1] >> 1; ctx.fillStyle = ctx.strokeStyle = A[0]; ctx.lineWidth = 1.2;
     const rain = art.air === 'rain', slant = rain ? (A[4] + gale * 330) * 13 / A[5] : 0, snow = art.air === 'snow', G = rain ? 1 : 3;
+    const blown = Ink.phase('air', gale * 330, t);               // the way the wind has made so far
     for (let g = 0; g < G; g++) { ctx.beginPath(); ctx.globalAlpha = rain ? A[2] : snow ? 0.6 + g * 0.2 : A[2] * (0.55 + 0.45 * Math.sin(t * 1.3 + g * 2.1)); for (let i = g; i < n; i += G) {
-      const d = (0.5 + Ink.hash(i * 3) * 0.8) * (snow && i % 9 === 0 ? 2 : 1), x = (((Ink.hash(i * 7) * W * 1.2 + t * (A[4] + gale * 330) * d - camX * px * 0.5 * d) % (W * 1.2)) + W * 1.2) % (W * 1.2) - W * 0.1, y = (((Ink.hash(i * 11) * H + t * A[5] * d + Math.sin(t * 0.8 + i) * 9) % H) + H) % H;
+      const d = (0.5 + Ink.hash(i * 3) * 0.8) * (snow && i % 9 === 0 ? 2 : 1), x = (((Ink.hash(i * 7) * W * 1.2 + (t * A[4] + blown) * d - camX * px * 0.5 * d) % (W * 1.2)) + W * 1.2) % (W * 1.2) - W * 0.1, y = (((Ink.hash(i * 11) * H + t * A[5] * d + Math.sin(t * 0.8 + i) * 9) % H) + H) % H;
       ctx.moveTo(rain ? x : x + A[3] * d, y); if (rain) ctx.lineTo(x - slant * d, y - 13 * d); else ctx.arc(x, y, A[3] * d, 0, 7);
     } if (rain) ctx.stroke(); else ctx.fill(); }
     ctx.globalAlpha = 1;

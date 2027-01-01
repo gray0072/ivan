@@ -66,6 +66,9 @@ const SCREENS = {
   garageEndless: ['shotSave(4); Flow.endless("valley")', 350],
   spare: ['shotSave(5); shotParts(); Save.data.build = Build.fix(Object.assign(Build.default(), { length: 3, spare: "tracks" }), Save.data.parts); Flow.start("valley-5"); { const r = Flow.run, b = r.things.find((q) => q.type === "mailbox"); r.t = 9; Sim._place(r, b.x + 1, null); r.mailbox = b.i || 0; r.saved = { x: b.x, energy: 1, cargo: null }; }', 700],
   curtain: ['shotSave(3); { const f = requestAnimationFrame; window.requestAnimationFrame = () => 0; Flow.start("valley-4"); window.requestAnimationFrame = f; }', 300],
+  region7: ['shotSave(30); Flow.scout("moon-31")', 300], scout31: ['shotSave(30); Save.data.seen["region.moon"] = true; Flow.scout("moon-31")', 300],
+  garageMoon: ['shotSave(30); Flow.garage("moon-31")', 350], garageMoonBat: ['shotSave(30); shotParts(); Save.data.build = Build.fix(Object.assign(Build.default(), { engine: "electric", energy: "batHeavy" }), Save.data.parts); Flow.garage("moon-31")', 350],
+  driveMoon: ['shotSave(30); Flow.start("moon-31"); Input.press({ code: "ArrowRight" })', 2600],
   moon1: ['shotSave(33); UI.show("telescope")', 4500], moon2: ['shotSave(33); UI.show("telescope")', 8600], moonLetter: ['shotSave(33); Flow.scout("moon-33"); UI.press("letter")', 500],
   end1: ['shotSave(15); UI.show("ending")', 5200], end2: ['shotSave(15); UI.show("ending"); for (let i = 0; i < 1; i++) UI.press("next")', 1200], end3: ['shotSave(15); UI.show("ending"); for (let i = 0; i < 2; i++) UI.press("next")', 1200], end4: ['shotSave(15); UI.show("ending"); for (let i = 0; i < 3; i++) UI.press("next")', 1900],
   result3: ['shotSave(2); shotDone("valley-3", 2)', 3600], result10: ['shotSave(9); shotDone("forest-10", 2)', 3600], result1: ['shotSave(3); shotDone("valley-4", 0)', 3600]

@@ -125,7 +125,7 @@ const Render = (() => {
   // Painting a picture takes some milliseconds: what a drive will need is painted at its start or a little in every frame, never when it comes into the picture.
   let queue = [], queued = {}, scrap = null, turn = 0; const AHEAD = 32;      // m of road right of the picture
   function plan(run, m) {
-    const c = scrap || (scrap = Sprites.make(4, 4).getContext('2d', { willReadFrequently: true })), g = run.geometry, b = run.build, art = Ground.art, list = [], base = { t: 1, energy: 1, wheels: m.wheels, gear: run.gear };
+    const c = scrap || (scrap = Sprites.make(4, 4).getContext('2d', { willReadFrequently: true })), g = run.geometry, b = run.build, art = Ground.art, list = [], base = { t: 1, energy: 1, wheels: m.wheels, gear: run.gear, bowl: run.airless };
     const on = (fn) => list.push(() => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(0, 0, 4, 4); c.clip(); fn(); c.restore(); });
     for (const mood of People.MOODS) on(() => CarArt.back(c, b, g, { ...base, mood }));
     on(() => { const w = m.wheels.map((q) => ({ ...q, w: 60 })); CarArt.back(c, b, g, { ...base, wheels: w }); CarArt.front(c, b, g, { ...base, wheels: w }); });
@@ -171,7 +171,7 @@ const Render = (() => {
     for (const c of run.cargo) if (!c.lost && !layers.some((l) => l.hides && l.hides(c))) CargoArt.draw(ctx, cargoOf(c, alpha), { t, fear });
     local(); CarArt.front(ctx, run.build, m.g, pose); ctx.restore();
   }
-  function ghost(gh, t) { const g = Build.geometry(gh.build); ctx.save(); ctx.globalAlpha = 0.34; ctx.translate(gh.x, gh.y); ctx.rotate(gh.a || 0); ctx.translate(-g.com.x, -g.com.y); CarArt.draw(ctx, gh.build, g, { t, still: true, mood: 'happy' }); ctx.restore(); ctx.globalAlpha = 1; }
+  function ghost(gh, t) { const g = Build.geometry(gh.build); ctx.save(); ctx.globalAlpha = 0.34; ctx.translate(gh.x, gh.y); ctx.rotate(gh.a || 0); ctx.translate(-g.com.x, -g.com.y); CarArt.draw(ctx, gh.build, g, { t, still: true, mood: 'happy', bowl: !!(track && track.airless) }); ctx.restore(); ctx.globalAlpha = 1; }
 
   // Night and caves: the dark lies round the machine in soft steps, a round light and the beam of the lamp together, one outline in the other. Painted on a small canvas, a quarter of the screen each way,
   // and laid over the picture with the nearest pixel: 1.5 ms for the processor; the same steps as paths on the screen cost 6 ms, a smooth scale 10 ms.
@@ -199,7 +199,7 @@ const Render = (() => {
   // ---------- single drawings for the screens: any 2D context whose units are CSS pixels ----------
   function fitted(c, scale) { const q = c.getTransform(), p = Math.hypot(q.a, q.b) * scale; Sprites.stamp++; const was = Sprites.ppm; Sprites.ppm = Math.min(320, Math.max(20, Math.ceil(p / 12) * 12)); return was; }
   // pose: { x, y (px: the road under the middle of the wheelbase), scale (px per metre), a, t (s), mood, cheer, energy 0..1, cargo: [kinds], roll (m the wheels have rolled), xray (the parts shown over the wheels),
-  //         com: true (the centre of mass as a mark), mud, wear, driver: false, still: true }
+  //         com: true (the centre of mass as a mark), mud, wear, driver: false, still: true, bowl: true (on the Moon: the glass bowl, and the bottle of an engine that burns) }
   function car(c, build, pose = {}) {
     const g = Build.geometry(build), k = pose.scale || 60, was = fitted(c, k);
     c.save(); c.translate(pose.x || 0, pose.y || 0); c.scale(k, -k); if (pose.a) c.rotate(pose.a); c.translate(0, -g.road);

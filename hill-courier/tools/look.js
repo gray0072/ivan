@@ -9,6 +9,7 @@ module.exports = async ({ page: load, phone, desktop, ev, shot, log }) => {
   await desktop(1500, 900); await page(url, 900); await ev(`document.documentElement.classList.add('shot')`);
   await sheet('cars', `Look.sheet('cars')`);
   await sheet('cars-close', `Look.sheet('cars', 0, 3, 2)`);
+  await sheet('air', `Look.sheet('cars', 0, 7, 4, { bowl: true })`); await sheet('air-close', `Look.sheet('cars', 0, 3, 2, { bowl: true, energy: 0.35 })`); await sheet('air-loads', `Look.sheet('loads', 0, ['melon', 'melon', 'melon'], { bowl: true })`);          // on the Moon
   await sheet('loads', `Look.sheet('loads')`); await sheet('loads-mixed', `Look.sheet('loads', 0, ['crate', 'cake', 'eggs'])`); await sheet('loads-small', `Look.sheet('loads', 19)`);
   await sheet('parts', `Look.sheet('parts')`);
   await sheet('cargo', `Look.sheet('cargo')`);

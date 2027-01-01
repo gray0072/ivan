@@ -53,7 +53,7 @@ The five **layers** load after `render/render.js` and join the frame with `Rende
 
 All work on any 2D context whose units are CSS pixels, at any pixel ratio.
 
-- `Render.car(ctx, build, pose)`: `pose` = `{ x, y` (px: the road under the middle of the wheelbase)`, scale` (px per metre)`, a, t, mood, cheer, energy, cargo: [kinds], roll, xray, com, mud, wear, driver, still, shadow }`. `xray` shows the parts over the wheels (garage), `com` marks the centre of mass, `roll` turns the wheels by metres rolled. Returns the geometry: a handle is at `x + gx * scale`, `y - (gy - g.road) * scale`.
+- `Render.car(ctx, build, pose)`: `pose` = `{ x, y` (px: the road under the middle of the wheelbase)`, scale` (px per metre)`, a, t, mood, cheer, energy, cargo: [kinds], roll, xray, com, mud, wear, driver, still, shadow, bowl }`. `bowl`: no air here (the Moon): a glass bowl over the head, and an engine that burns has its bottle of air. `xray` shows the parts over the wheels (garage), `com` marks the centre of mass, `roll` turns the wheels by metres rolled. Returns the geometry: a handle is at `x + gx * scale`, `y - (gy - g.road) * scale`.
 - `Render.part(ctx, id, x, y, size, paint)`: any engine, energy, gear or gadget as a picture round x, y.
 - `Render.cargo(ctx, kind, x, y, size, { hp, t, fear, a })`, `Render.driver(ctx, x, y, size, { mood, t, cheer })` or `{ who: 'otto' | 'granny' | 'farmer' | 'girl' | 'baker' | 'boy', wave }`.
 - `Render.profile(ctx, track, { x, y, w, h }, { car, fail, best, strip, from, to })`: returns `{ X(x), Y(x) }` for labels.
@@ -76,6 +76,10 @@ Calm view: 16.6 m wide in landscape (51 px per metre on 873 × 393), 10.2 m in p
 **The dangers:** the front is drawn exactly where `run.event.x` kills. While it is left of the picture its first clouds lean in at the edge; stones hop ahead of the rock fall. When lost it rolls over the machine, when won it comes to rest.
 
 **SkyDrop:** proud at the start, boasts when ahead, panics when passed, loses its parcel after 55 % of the way, sulks on the ground when beaten, cheers when it wins. It speaks in pictures: cup, snail, clock, heart.
+
+**The bottle of air** (`PartsArt.bottle`, `bottle` and `hose` in `art/car.js`): on the Moon every engine that burns carries one, in the drive, in the garage and on the small pictures (pose `bowl`). It stands behind the cab, over the bed and behind the load, so no wheel, part or piece of cargo is hidden. The blue air goes down with the tank; the needle, a bulge in the hose and a puff that freezes and falls (`render/effects.js`, no air, so it flies as far as it was thrown) come at the same beat, faster with the gas. An electric machine has nothing.
+
+**A speed that changes is never multiplied by the time.** `sin(t * speed)` or `x + wind * t` races as soon as the speed changes, and worse the longer the page is open. Add up what every frame adds: `Ink.phase(key, rate, t)`, or a place kept as a share of the width (the clouds in `render/weather.js`; the width changes with the zoom). `tools/render-check.js wind` checks it after half an hour with gusts and a zooming camera.
 
 **Thin ice** is a bridge of type `weak` in region 4 (or with `ice: true`).
 

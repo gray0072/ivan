@@ -1,4 +1,4 @@
-// The parts in the machine: four engines, six energies, six gadgets. Every one has its own silhouette and colour, so that it is
+// The parts in the machine: four engines, six energies, six gadgets, and the bottle of air that a burning engine carries on the Moon. Every one has its own silhouette and colour, so that it is
 // known at a glance at phone size. Drawn into a box (metres, y up, x0,y0 = lower left corner). Used by art/car.js and the garage's drawer.
 
 const PartsArt = (() => {
@@ -134,6 +134,21 @@ const PartsArt = (() => {
     ctx.save(); ctx.translate(x, y); if (a) ctx.rotate(a); Sprites.put(ctx, s); ctx.restore();
   }
 
+  // The bottle of air of an engine on the Moon, upright on 0,0, BOTTLE wide and high: a clear cylinder, the blue air in it as high as `level` (it goes with the tank), a dial whose needle trembles with every breath
+  const BOTTLE = [0.3, 0.74];
+  function bottle(ctx, x, y, a, level, breath) {
+    const [w, h] = BOTTLE, r = w / 2, y0 = 0.05, y1 = h - 0.17, l = Math.max(0, Math.min(1, level)); ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+    Ink.box(ctx, -r, y0, r, y1, [0.07, 0.07, 0.13, 0.13]); ctx.fillStyle = 'rgba(214,240,255,.42)'; ctx.fill();
+    if (l > 0.02) { const t = y0 + 0.04 + (y1 - y0 - 0.07) * l; Ink.box(ctx, -r + 0.03, y0 + 0.03, r - 0.03, t, [0.05, 0.05, l > 0.9 ? 0.1 : 0.02, l > 0.9 ? 0.1 : 0.02]); ctx.fillStyle = '#62c4ff'; ctx.fill(); ctx.fillStyle = '#c9eeff'; ctx.fillRect(-r + 0.06, t - 0.045, w - 0.12, 0.03); }
+    Sprites.put(ctx, Sprites.get('bottle', [-r - 0.06, -0.05, r + 0.06, h + 0.05], (c) => {
+      Ink.box(c, -r, y0, r, y1, [0.07, 0.07, 0.13, 0.13]); Ink.stroke(c, LINE, 0.045); Ink.box(c, -0.045, y1 - 0.01, 0.045, h - 0.06, 0.01); Ink.ink(c, '#c9d3e2', W); Ink.box(c, -0.1, h - 0.09, 0.1, h, 0.03); Ink.ink(c, '#e8463a', W);
+      for (const q of [y0 + 0.07, y1 - 0.11]) { Ink.box(c, -r - 0.015, q - 0.022, r + 0.015, q + 0.022, 0.01); Ink.ink(c, '#e6e2ee', W * 0.7); }
+      c.beginPath(); c.moveTo(-r + 0.065, y0 + 0.13); c.lineTo(-r + 0.065, y1 - 0.17); Ink.stroke(c, 'rgba(255,255,255,.95)', 0.032); Ink.circle(c, 0.03, y0 + 0.25, 0.088); Ink.ink(c, '#ffffff', W);
+      c.beginPath(); c.arc(0.03, y0 + 0.25, 0.058, 2.5, 3.5); Ink.stroke(c, '#e8463a', 0.024);
+    }));
+    const q = 2.9 - 2.6 * l + breath * 0.35; ctx.beginPath(); ctx.moveTo(0.03, y0 + 0.25); ctx.lineTo(0.03 + Math.cos(q) * 0.062, y0 + 0.25 + Math.sin(q) * 0.062); Ink.stroke(ctx, LINE, 0.026); ctx.restore();
+  }
+
   // a part as an icon that fits a box w × h (metres) round 0,0; the kind is any engine, energy, gear or gadget
   function icon(ctx, kind, w, h, paint = '#e8463a') {
     if (ENGINE[kind]) return engine(ctx, kind, { x: -w * 0.46, y: -h * 0.4, w: w * 0.92, h: h * 0.8 });
@@ -143,5 +158,5 @@ const PartsArt = (() => {
     GearArt.wheel(ctx, kind, { x: 0, y: 0, r: Math.min(w, h) * 0.44, a: 0 }, paint);
   }
 
-  return { engine, energy, gadget, icon, engines: Object.keys(ENGINE), energies: Object.keys(ENERGY), gadgets: Object.keys(GADGET) };
+  return { engine, energy, gadget, bottle, BOTTLE, icon, engines: Object.keys(ENGINE), energies: Object.keys(ENERGY), gadgets: Object.keys(GADGET) };
 })();

@@ -67,9 +67,10 @@ const People = (() => {
     Ink.poly(ctx, [[at.x - r * 0.85, by], [at.x + r * 0.65, by], [nx + r * 0.62, ny - r * 0.05], [nx - r * 0.7, ny - r * 0.05]], r * 0.3); Ink.ink(ctx, '#3a78cf', r * 0.13);
     // scarf tails in the wind
     const wind = Math.max(0.12, Math.min(1, Math.abs(o.wind || 0) / 11)), from = o.wind < 0 ? -1 : 1, l = r * (1.1 + wind * 1.1);
+    const flap = Ink.phase('scarf', 6 + wind * 9, t);
     for (let k = 0; k < 2; k++) {
       const p = [[nx - r * 0.4, ny + r * 0.12]];
-      for (let i = 1; i < 5; i++) { const s = i / 4, f = Math.sin(t * (6 + wind * 9) - i * 1.25 + k * 0.9) * r * 0.24 * s * (0.5 + wind); p.push([p[0][0] - from * l * s * (0.32 + wind * 0.68) - k * r * 0.1, p[0][1] - l * s * (1 - wind) * 0.85 + f - k * r * 0.26 * s]); }
+      for (let i = 1; i < 5; i++) { const s = i / 4, f = Math.sin(flap - i * 1.25 + k * 0.9) * r * 0.24 * s * (0.5 + wind); p.push([p[0][0] - from * l * s * (0.32 + wind * 0.68) - k * r * 0.1, p[0][1] - l * s * (1 - wind) * 0.85 + f - k * r * 0.26 * s]); }
       Ink.tube(ctx, p, r * 0.34, k ? '#ffd968' : SCARF, LINE, r * 0.13);
     }
     // arms: to the steering wheel, or up

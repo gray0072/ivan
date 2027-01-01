@@ -105,7 +105,7 @@ const CarArt = (() => {
 
   // ---------- the machine alive ----------
   // p: { wheels: [{x, y, a, w, clog}] in chassis coordinates (default: at rest), t, a (tilt, for the driver), gear,
-  //      xray (parts shown over the wheels), energy 0..1, heat 0..1, gas 0..1, speed m/s, mood, lean, up, cheer, mud 0..1, wear 0..1, night 0..1, dirt, ghost, driver:false, cap:false }
+  //      bowl (no air here: a glass bowl over the head, and for an engine that burns its bottle of air), xray (parts shown over the wheels), energy 0..1, heat 0..1, gas 0..1, speed m/s, mood, lean, up, cheer, mud 0..1, wear 0..1, night 0..1, dirt, ghost, driver:false, cap:false }
   // Does the rear wheel, or the belt of the tracks, stand so high before the bed that the load is not seen? (a mudguard at the low edge may stay)
   const covers = (g, gear) => { const up = g.axleR.y + g.rR - g.top; return gear === 'tracks' ? up > 0.09 : up > 0.17 || (g.rR > 0.45 && up > 0.1); };
   function wheelsOf(g, p) { return g.wheels.map((w, i) => { const q = p.wheels && p.wheels[i]; return q ? { x: q.x, y: q.y, r: q.r || w.r, a: q.a || 0, w: q.w || 0, clog: q.clog || 0 } : { x: w.x, y: w.y, r: w.r, a: (p.roll || 0) / w.r * -1, w: 0, clog: 0 }; }); }
@@ -116,6 +116,7 @@ const CarArt = (() => {
     if (gear === 'tracks') GearArt.tracks(ctx, far, { far: true, paint: P });
     else for (const w of far.slice(0, 2)) GearArt.wheel(ctx, gear, w, P);
     Sprites.put(ctx, Sprites.get('back|' + over + shapeKey(b, g), bounds(g), (c) => backPicture(c, b, g, over), 1, true));
+    const air = p.bowl && PARTS.engine[b.engine].fuel; if (air) bottle(ctx, b, g, p);
     if (p.driver !== false) People.courier(ctx, { x: g.head.x, y: g.head.y - 0.02, r: g.head.r * 1.08 }, { mood: p.mood, t: p.t, wind: p.gale ? (p.speed || 0) - p.gale * 17 : Math.abs(p.speed || 0), lean: p.lean, up: p.up, cheer: p.cheer, wheel: [g.cab.x + g.cab.w - 0.2, g.top + g.cab.h * 0.98] });
     if (p.bowl) { const r = g.head.r * 1.95, x = g.head.x + 0.02, y = g.head.y + 0.03 + (p.up || 0) * 0.05; Ink.circle(ctx, x, y, r); ctx.fillStyle = 'rgba(205,235,255,.2)'; ctx.fill(); Ink.stroke(ctx, LINE, 0.06); Ink.circle(ctx, x, y, r); Ink.stroke(ctx, '#e4f4ff', 0.03); ctx.beginPath(); ctx.arc(x, y, r * 0.76, 2.0, 2.9); Ink.stroke(ctx, 'rgba(255,255,255,.9)', 0.045); }      // no air: a glass bowl over the head
     const sx = g.cab.x + g.cab.w - 0.17, sy = g.top + g.cab.h * 0.96; ctx.beginPath(); ctx.moveTo(sx - 0.07, sy + 0.11); ctx.lineTo(sx + 0.03, sy - 0.1); Ink.stroke(ctx, LINE, 0.075); Ink.stroke(ctx, '#7c6f8c', 0.028);
@@ -149,7 +150,7 @@ const CarArt = (() => {
       PartsArt.energy(ctx, b.energy, n, p.energy === undefined ? 1 : p.energy);
       PartsArt.engine(ctx, b.engine, { ...e, x: e.x + Math.sin(t * 61) * amp, y: e.y + Math.sin(t * 47 + 1) * amp * 1.4 });
     };
-    parts();
+    parts(); if (p.bowl && PARTS.engine[b.engine].fuel) hose(ctx, g, p, e);
     if (p.heat > 0.35) { ctx.globalAlpha = Math.min(0.75, (p.heat - 0.35) * 1.2) * (0.8 + Math.sin(t * 14) * 0.2); Ink.oval(ctx, e.x + e.w / 2, e.y + e.h / 2, e.w * 0.62, e.h * 0.7); ctx.fillStyle = '#ff5a22'; ctx.globalCompositeOperation = 'lighter'; ctx.fill(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
     exhaust(ctx, b, g, p, true);
     near(ctx, gear, ws, p, P, over ? [0, 1] : [0]);
@@ -175,6 +176,24 @@ const CarArt = (() => {
     Sprites.put(ctx, Sprites.get('wall|' + shapeKey(b, g) + '|' + wear + mud, bounds(g), (c) => wallPicture(c, b, g, wear, mud), 1, true));
     if (!covers(g, gear)) near(ctx, gear, wheelsOf(g, p), p, paintOf(b), [1]);
     gadgets(ctx, b, g, p);
+  }
+
+  // On the Moon an engine that burns breathes from a bottle: it stands behind the cab, over the bed and behind the load, so that no wheel, belt or piece of cargo is hidden by it and it is seen on every machine.
+  // Its hose goes over the tub to the engine, and every breath runs along it as a bulge. breathOf: how far the breaths have come, faster with the gas; render/effects.js lets the puffs out at the same beat.
+  const breathOf = (p) => (p.still ? 0.35 : Ink.phase('breath', 0.8 + (p.gas || 0) * 1.1, p.t || 0));
+  const LEAN = 0.13, standOf = (g) => [g.cab.x - 0.17, g.top + Math.max(0.36, Math.min(0.46, g.bed.wall + 0.02))];
+  function bottle(ctx, b, g, p) {
+    const [x, y] = standOf(g), q = breathOf(p) % 1; Ink.tube(ctx, [[g.cab.x + 0.08, y - 0.06], [x - 0.13, y + 0.01]], 0.05, '#a79dba', LINE, 0.03); Ink.tube(ctx, [[g.cab.x + 0.08, y + 0.36], [x - 0.02, y + 0.4]], 0.035, '#a79dba', LINE, 0.03);
+    PartsArt.bottle(ctx, x, y, LEAN, p.energy === undefined ? 1 : p.energy, p.still ? 0 : Math.sin(q * 6.283));
+  }
+  function hose(ctx, g, p, e) {
+    const [x, y] = standOf(g), cx = g.cab.x, ex = e.x + e.w / 2, top = e.y + e.h * 0.9, s = [x + 0.06, y + 0.05], low = g.top - 0.03;
+    const way = e.y > g.top && ex < cx ? [s, [cx - 0.02, y - 0.06], [ex + 0.05, top + 0.1], [ex, top]]                                                // high in the middle or at the back: straight down to it
+      : ex > cx + 0.3 ? [s, [cx + 0.02, g.top + 0.3], [cx + 0.03, low], [cx + 0.34, low - 0.02], [Math.max(cx + 0.5, e.x - 0.08), low + 0.03], [e.x + 0.02, e.y + e.h * 0.45]]      // in front: under the door
+        : [s, [cx + 0.02, g.top + 0.3], [cx + 0.03, low], [(cx + ex) / 2, low - 0.03], [ex + e.w * 0.2, Math.max(low - 0.03, e.y + e.h * 0.6)], [ex + e.w * 0.12, e.y + e.h * 0.6]];
+    Ink.curve(ctx, way); Ink.stroke(ctx, LINE, 0.115); Ink.curve(ctx, way); Ink.stroke(ctx, '#d8f1ff', 0.062); ctx.setLineDash([0.02, 0.05]); ctx.lineCap = 'butt'; ctx.strokeStyle = '#6fb6e0'; ctx.lineWidth = 0.062; ctx.stroke(); ctx.setLineDash([]);
+    const q = breathOf(p) % 1 * (way.length - 1), i = Math.min(way.length - 2, Math.floor(q)), f = q - i, m = (j) => way[i][j] + (way[i + 1][j] - way[i][j]) * f; if (p.still) return;
+    Ink.circle(ctx, m(0), m(1), 0.062); Ink.ink(ctx, '#ffffff', 0.03);
   }
 
   // a hose or a wire along the frame joins the energy to the engine

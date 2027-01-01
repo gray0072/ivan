@@ -373,7 +373,8 @@ const TEXT_SV = {
   "The lamp is ready. It is as big as a bucket and stands on my kitchen table. I look at it through sunglasses.": "Lampan är klar. Den är stor som en hink och står på mitt köksbord. Jag tittar på den med solglasögon.",
   "SkyDrop offered to bring it up in four minutes. I looked at him, then at your pickup, and said: thank you, we have somebody. Only the storm is still in the way.": "SkyDrop erbjöd sig att flyga upp den på fyra minuter. Jag tittade på honom, sedan på din pickup, och sa: tack, vi har redan någon. Det är bara stormen som är i vägen.",
   "Look up tonight! Since the lamp has been burning, somebody on the Moon blinks back: three short, one long. In the language of the post that means: \"And what about us?\"": "Titta upp i kväll! Sedan lampan tändes blinkar någon på månen tillbaka: tre korta, en lång. På postens språk betyder det: ”Och vi då?”",
-  "Greta has screwed something on to the pickup. She says that it is quite safe. She said it twice.": "Greta har skruvat fast något på pickupen. Hon säger att det är helt säkert. Hon sa det två gånger.",
+  "There is no air up there, and an engine has to breathe. So Greta has tied a bottle of air to it. Now it carries its air along, and the tank is empty sooner. A battery needs no air.": "Där uppe finns ingen luft, och en motor måste andas. Så Greta har bundit fast en flaska luft vid den. Nu bär den sin luft med sig, och tanken blir tom fortare. Ett batteri behöver ingen luft.",
+  "She says that it is quite safe. She said it twice.": "Greta säger att det är helt säkert. Hon sa det två gånger.",
 
   // the ending
   "The lamp went on, and the light ran down the mountain, from village to village.": "Lampan tändes, och ljuset sprang nerför berget, från by till by.",
@@ -648,6 +649,7 @@ const TEXT_SV = {
   "then it hangs": "sen hänger den",
   "The machine and its cargo": "Bilen och dess last",
   "Goes": "Räcker", // context: a gauge: how far the machine goes on its energy
+  "Goes with its air": "Räcker med luft", // context: in place of "Goes" in the garage on the Moon: the engine has to carry its air, so the tank is empty sooner. Short: it stands beside "over 1500 m" on a phone
   "about {n} m": "ungefär {n} m",
   "over {n} m": "över {n} m",
   "The flag is the length of this road.": "Det röda strecket är vägens längd.",
@@ -728,7 +730,6 @@ const TEXT_SV = {
   "Weather": "Väder",
   "Time for the star": "Tid för stjärnan",
   "The letter": "Brevet",
-  "Start as it is": "Kör som den är",
   "To the garage": "Till garaget",
 
   // the workshop, the saved machines, the album

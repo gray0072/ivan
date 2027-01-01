@@ -46,6 +46,8 @@ const Garage = (() => {
     j.run(5);
     if (had[0] !== j.climb || had[1] !== j.range) document.querySelector('.gauges').innerHTML = gauges();
   }
+  // no air where this road lies (the Moon): the machine is shown with what it carries there, and the range says why it is short
+  const airless = () => !!(Progress.get(G.id) || TRACKS[(G.id || '').replace('endless:', '')] || {}).airless;
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const placeIndex = (b, what) => PLACES.findIndex(([at, high]) => b[what + 'At'] === at && b[what + 'High'] === high);
   const value = (item) => (ITEMS[item].place ? placeIndex(G.build, item) : G.build[item]);
@@ -266,7 +268,7 @@ const Garage = (() => {
     const k = G.pulse * G.pulse * 0.035;
     ctx.save();
     ctx.translate(L.cx, L.roadY); ctx.scale(1 + k, 1 - k); ctx.translate(-L.cx, -L.roadY);
-    Machine.draw(ctx, shown(), L.cx, L.roadY, L.S, { t: 1, cargo: (Progress.get(G.id) || {}).cargo || [], shadow: false });
+    Machine.draw(ctx, shown(), L.cx, L.roadY, L.S, { t: 1, cargo: (Progress.get(G.id) || {}).cargo || [], shadow: false, bowl: airless() });
     ctx.restore();
     measures(ctx, L);
     if (G.drag && ITEMS[G.drag.item].place) slotsPicture(ctx, L, G.drag.item);
@@ -337,7 +339,7 @@ const Garage = (() => {
       row('length', tr('Length'), tr('{n} m', { n: I18N.num(size, 1) }), fill((size - 1.8) / 3, len ? (len - 1.8) / 3 : undefined, len && size > len + 0.005 ? 'warn' : ''), len ? said : '', true, len ? 'long asked' : 'long') +
       row('balance', tr('Balance'), Math.abs(x) < 0.12 ? tr('in the middle') : x > 0 ? tr('to the nose') : tr('to the back'), '<div class="gbar two"><s style="left:' + (50 + x * 48).toFixed(1) + '%"></s></div>') +
       row('pull', tr('Climbs'), tr('up to {n}°', { n: up }) + ', ' + why, fill(up / 60, steep ? steep / 60 : undefined, f.why === 'tip' || up < steep ? 'warn' : ''), steep ? tr('The flag is the steepest place of this road: {n}°.', { n: steep }) : '', f.sureClimb) +
-      row('range', tr('Goes'), f.range >= road * Gauges.FAR * 0.99 && road ? tr('over {n} m', { n: range }) : tr('about {n} m', { n: range }), fill(range / top, road ? road / top : undefined, road && range < road ? 'warn' : ''), road ? tr('The flag is the length of this road.') : '', f.sureRange);
+      row('range', airless() && PARTS.engine[G.build.engine].fuel ? tr('Goes with its air') : tr('Goes'), f.range >= road * Gauges.FAR * 0.99 && road ? tr('over {n} m', { n: range }) : tr('about {n} m', { n: range }), fill(range / top, road ? road / top : undefined, road && range < road ? 'warn' : ''), road ? tr('The flag is the length of this road.') : '', f.sureRange);
   }
   // the post barriers of this road that ask for something: [{ max | min | len }], and what the machine weighs there with its cargo
   function gates() { const t = Flow.track(G.id); return t && t.things ? t.things.filter((q) => q.type === 'gate' && (q.max || q.min || q.len)) : []; }

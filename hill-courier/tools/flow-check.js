@@ -177,6 +177,16 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, send,
   await shot('flow-result');
   await key('Enter', 'Enter'); await sleep(150); is(await ev(`UI.name === 'scout' && UI.arg === 'valley-2'`), 'Enter leads to delivery 2');
 
+  // the scouting: Start is the main button, the last one, and Enter; the garage stands plain before it, with a dot while there is something to see
+  is(await ev(`[...document.querySelectorAll('.screen footer [data-act], #screen footer [data-act]')].map((b) => b.dataset.act).filter((a, i, l) => l.indexOf(a) === i).slice(-2).join() === 'garage,go' && document.querySelector('[data-act="go"]').classList.contains('go') && !document.querySelector('[data-act="garage"]').classList.contains('go')`), 'on the scouting the garage is plain, Start green and last');
+  is(await ev(`(() => { const d = Save.data, was = d.seen; const dot = (seen) => { d.seen = { intro: true, ...seen }; Flow.scout('valley-2'); return document.querySelector('[data-act="garage"]').classList.contains('has'); }; const r = [dot({}), dot({ pull: true }), dot({ pull: true, 'new.petrol': true })].join(); d.seen = was; Flow.scout('valley-2'); return r; })()`) === 'true,false,true', 'the garage has a dot until a machine was shaped, and when a new part waits');
+  await key('Enter', 'Enter'); await sleep(120); await ready(); s = await state(); is(s.mode === 'drive' && await ev(`Flow.run.track.id === 'valley-2'`), 'Enter on the scouting starts the drive');
+  await ev(`Flow.scout('valley-2'); 1`); await sleep(150); await click(...await at('[data-act="garage"]')); await sleep(150); is(await ev(`UI.name === 'garage' && Garage.id === 'valley-2'`), 'its garage button leads to the garage');
+
+  // the Moon: an engine that burns says why it goes less far, a battery does not
+  const air = await ev(`(() => { const d = Save.data, was = JSON.stringify(d.build), parts = d.parts.slice(), out = []; d.parts.push('electric', 'batHeavy'); const look = (id, b) => { d.build = Build.fix(Object.assign(Build.default(), b), d.parts); Flow.garage(id); out.push(Garage.build.engine + ':' + document.querySelector('.gauges').textContent.includes(tr('Goes with its air'))); }; look('moon-31', {}); look('moon-31', { engine: 'electric', energy: 'batHeavy' }); look('valley-2', {}); d.parts = parts; d.build = JSON.parse(was); Flow.garage('valley-2'); return out.join(' '); })()`);
+  is(air === 'petrol:true electric:false petrol:false', 'the garage on the Moon names the air of an engine that burns, and only there: ' + air);
+
   // the story: a region begins with Grandpa's letter, once; its last delivery leads to the map, where the villages wake up once
   await ev(`Progress.list().slice(0, 5).forEach((d) => { Save.data.done[d.id] = { easy: { stars: [true, true, true], time: 40 } }; }); Progress.sync(); Flow.scout('forest-6'); 1`); await sleep(150);
   is(await ev(`UI.hasDialog && !!document.querySelector('.letter')`), 'a new region begins with a letter');

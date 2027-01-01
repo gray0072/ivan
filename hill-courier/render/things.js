@@ -72,7 +72,7 @@ const Things = (() => {
     const y0 = Track.heightAt(run.track, x0) + h, y1 = Track.heightAt(run.track, x1) + h, p = (k) => [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * 0.45];
     ctx.beginPath(); for (let i = 0; i <= 10; i++) { const a = p(i / 10); ctx[i ? 'lineTo' : 'moveTo'](a[0], a[1]); } Ink.stroke(ctx, LINE, 0.045);
     const cols = ['#e8463a', '#ffd23f', '#4fb3f0', '#8df26a', '#ff8fb0', '#ffffff', '#c78bea'];
-    for (let i = 0; i < 7; i++) { const a = p((i + 0.5) / 7), s = Math.sin(t * (3 + fly * 3) + i) * 0.05 * (1 + fly), w = 0.07 + 0.1 * fly; Ink.poly(ctx, [[a[0] - w, a[1]], [a[0] + w, a[1]], [a[0] + s, a[1] - 0.42]]); Ink.ink(ctx, Ink.mix('#8d88b0', cols[i], Math.round(fly * 10) / 10), 0.035); }
+    for (let i = 0; i < 7; i++) { const a = p((i + 0.5) / 7), s = Math.sin(Ink.phase('arch', 3 + fly * 3, t) + i) * 0.05 * (1 + fly), w = 0.07 + 0.1 * fly; Ink.poly(ctx, [[a[0] - w, a[1]], [a[0] + w, a[1]], [a[0] + s, a[1] - 0.42]]); Ink.ink(ctx, Ink.mix('#8d88b0', cols[i], Math.round(fly * 10) / 10), 0.035); }
     // the people: they wait; whoever hears the machine waves, and all jump when the post is here
     const near = Math.abs(run.car.body.x - q.x) < 26; (art.folk || FOLK).forEach((f, i) => People.folk(ctx, f, q.x + [2.95, 3.7, 6.85, 7.6][i], y + 0.05, t * (joy ? 1.4 : 1) + i, joy || !!o.alive || (near && i === 1)));
   }

@@ -3,9 +3,9 @@
 
 (() => {
   const { LINE } = Ink, H = Ink.hash, TAU = Math.PI * 2, STEP = 21;                // m between two pylons
-  let track = null, art = null, zones = [], version = -1, now = 0, stormy = false, bolt = { at: 6, x: 0.3, seed: 1 };
+  let track = null, art = null, zones = [], version = -1, now = 0, stormy = false, wind = 0, streaks = [], bolt = { at: 6, x: 0.3, seed: 1 };
 
-  function reset(t, a) { track = t; art = a; zones = []; version = -1; stormy = a.air === 'rain'; bolt = { at: 5, x: 0.3, seed: 1 }; }
+  function reset(t, a) { track = t; art = a; zones = []; version = -1; stormy = a.air === 'rain'; wind = 0; streaks = []; bolt = { at: 5, x: 0.3, seed: 1 }; }
   function sync() { if (version === (track.version || 0)) return; version = track.version || 0; zones = track.zones.filter((z) => z.type === 'wind'); }
   function update(run) { sync(); now = run.t; }
   const gust = () => 0.75 + 0.25 * Math.sin(now * 1.7) + 0.2 * Math.sin(now * 4.1);
@@ -16,10 +16,14 @@
   const scrap = (v) => Sprites.get('scrap' + art.n + v, [-3.2, -0.8, 3.2, 0.9], (c) => { const r = Ink.rng(v * 5 + 4);                                               // torn: a round head in the wind, long thin tails behind it, two tones
     const rag = (x0, x1, y, h, col) => { const n = 7, up = [], low = []; for (let i = 0; i <= n; i++) { const q = i / n, x = x0 + (x1 - x0) * q, b = Math.pow(q, 0.8) * Math.sqrt(Math.max(0, 1 - Math.pow(q, 6))); up.push([x, y + h * b * (0.75 + r() * 0.5)]); low.push([x + r() * 0.2, y - h * b * (i % 2 ? 0.62 : 0.2)]); } Ink.blob(c, [...up, ...low.reverse().slice(1, -1)]); c.fillStyle = col; c.fill(); };
     rag(-3.1, 2.6, -0.1, 0.62, 'rgba(206,214,234,.5)'); rag(-2.2, 2.9, 0.06, 0.42, 'rgba(238,242,251,.6)'); rag(-3.0, -0.4, 0.34, 0.16, 'rgba(238,242,251,.42)'); rag(-1.6, 1.2, -0.5, 0.14, 'rgba(206,214,234,.5)'); });
+  const way = [0, 1, 2, 3, 4].map((i) => H(i * 7));
   function far(ctx, V, o) {
     if (!stormy) return; const cx = (V.x0 + V.x1) / 2, w = V.x1 - V.x0, h = V.y1 - V.y0;
     if (!o.calm && o.quality) flash(ctx, V, o, w, h);
-    for (let i = 0; i < 5; i++) { const z = 0.35 + H(i) * 0.4, sp = w + 8, x = V.x0 - 4 + (((H(i * 7) * sp + o.t * (1.6 + H(i * 3) * 2.2) - cx * z * 0.4) % sp) + sp) % sp, y = V.y0 + h * (0.3 + 0.5 * H(i * 11)); Sprites.at(ctx, scrap(i % 3), x, y); }
+    // Each scrap has its place as a share of the way across, kept from frame to frame: the width of the picture changes with the speed of the machine, and the wind with every gust.
+    // At a stand one needs at least 6 s from edge to edge, also in the strongest gust (tools/render-check.js)
+    wind += (gale(cx) - wind) * Math.min(1, o.dt / 1.5);
+    for (let i = 0; i < 5; i++) { way[i] += Math.max(-0.095, Math.min(0.095, 0.014 + H(i * 3) * 0.012 + 0.075 * wind)) * o.dt; const q = way[i] - cx * (0.35 + H(i) * 0.4) * 0.007; Sprites.at(ctx, scrap(i % 3), V.x0 + ((q - Math.floor(q)) * 1.7 - 0.35) * w, V.y0 + h * (0.3 + 0.5 * H(i * 11))); }
     cable(ctx, V, o);
   }
   // one stroke every 9 to 16 s, far behind the mountains: the sky grows a little lighter and dark again within a second, nothing blinks
@@ -54,7 +58,9 @@
   function front(ctx, V, o) {
     if (!o.quality) return; const n = o.quality > 1 ? 11 : 6, w = V.x1 - V.x0 + 8; ctx.lineCap = 'round'; ctx.strokeStyle = '#ffffff';
     for (let i = 0; i < n; i++) {
-      const s = 1.2 + H(i * 3) * 0.8, life = 1.1 + H(i * 5) * 0.7, u = o.t / life + H(i * 9), k = Math.floor(u), q = u - k, x0 = V.x0 - 4 + H(i * 17 + k * 5) * w, g = gale(x0), G = Math.abs(g); if (G < 0.3 || H(i * 23 + k) > G * 1.1) continue; const d = Math.sign(g), y = Track.heightAt(track, x0) + 0.7 + H(i * 29 + k * 3) * 4.2, l = (1.6 + 2.6 * G) * s, x = x0 + d * q * 9 * s * G;
+      const s = 1.2 + H(i * 3) * 0.8, life = 1.1 + H(i * 5) * 0.7, u = o.t / life + H(i * 9), k = Math.floor(u), q = u - k; let b = streaks[i];
+      if (!b || b.k !== k) { const x0 = V.x0 - 4 + H(i * 17 + k * 5) * w + o.m.vx * life * 0.4; b = streaks[i] = { k, x0, g: gale(x0), y: Track.heightAt(track, x0) + 0.7 + H(i * 29 + k * 3) * 4.2 }; }      // its place and its wind stay as they were when it began
+      const G = Math.abs(b.g); if (G < 0.3 || H(i * 23 + k) > G * 1.1) continue; const d = Math.sign(b.g), y = b.y, l = (1.6 + 2.6 * G) * s, x = b.x0 + d * q * 9 * s * G;
       ctx.globalAlpha = 0.6 * Math.min(1, G) * Math.sin(q * Math.PI); ctx.lineWidth = 0.05 + 0.03 * H(i); ctx.beginPath(); ctx.moveTo(x - d * l, y - 0.12); ctx.bezierCurveTo(x - d * l * 0.6, y + 0.22, x - d * l * 0.3, y - 0.18, x, y + 0.02); if (i % 3 === 0) ctx.arc(x, y + 0.26, 0.24, -Math.PI / 2, d > 0 ? Math.PI * 0.7 : -Math.PI * 1.7, d < 0); ctx.stroke();
     }
     ctx.globalAlpha = 1;

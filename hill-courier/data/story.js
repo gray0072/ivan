@@ -74,7 +74,8 @@ const STORY = {
       'SkyDrop offered to bring it up in four minutes. I looked at him, then at your pickup, and said: thank you, we have somebody. Only the storm is still in the way.'] },
     moon: { who: 'otto', lines: ['My dear courier!',
       'Look up tonight! Since the lamp has been burning, somebody on the Moon blinks back: three short, one long. In the language of the post that means: "And what about us?"',
-      'Greta has screwed something on to the pickup. She says that it is quite safe. She said it twice.'] }
+      'There is no air up there, and an engine has to breathe. So Greta has tied a bottle of air to it. Now it carries its air along, and the tank is empty sooner. A battery needs no air.',
+      'She says that it is quite safe. She said it twice.'] }
   },
 
   // the line on the scouting screen, by the delivery's number

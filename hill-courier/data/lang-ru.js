@@ -373,7 +373,8 @@ const TEXT_RU = {
   "The lamp is ready. It is as big as a bucket and stands on my kitchen table. I look at it through sunglasses.": "Лампа готова. Большая, как ведро, стоит у меня на кухонном столе. Смотрю на неё в тёмных очках.",
   "SkyDrop offered to bring it up in four minutes. I looked at him, then at your pickup, and said: thank you, we have somebody. Only the storm is still in the way.": "СкайДроп предложил доставить её за четыре минуты. Я посмотрел на него, потом на твой пикап и сказал: спасибо, у нас уже есть кому. Осталось пробиться через бурю.",
   "Look up tonight! Since the lamp has been burning, somebody on the Moon blinks back: three short, one long. In the language of the post that means: \"And what about us?\"": "Посмотри вечером на небо! С тех пор как горит лампа, с Луны кто-то мигает в ответ: три коротких, один длинный. На языке почты это значит: «А нам?»",
-  "Greta has screwed something on to the pickup. She says that it is quite safe. She said it twice.": "Грета что-то прикрутила к пикапу. Говорит, это совершенно безопасно. Два раза сказала.",
+  "There is no air up there, and an engine has to breathe. So Greta has tied a bottle of air to it. Now it carries its air along, and the tank is empty sooner. A battery needs no air.": "Воздуха там нет, а мотору надо дышать. Вот Грета и привязала к нему баллон с воздухом. Теперь мотор возит воздух с собой, и бак пустеет быстрее. А батарее воздух не нужен.",
+  "She says that it is quite safe. She said it twice.": "Грета говорит, что это совершенно безопасно. Два раза сказала.",
 
   // the ending
   "The lamp went on, and the light ran down the mountain, from village to village.": "Лампа зажглась, и свет побежал с горы вниз, от деревни к деревне.",
@@ -648,6 +649,7 @@ const TEXT_RU = {
   "then it hangs": "виснет",
   "The machine and its cargo": "Машина и её груз",
   "Goes": "Запас", // context: a gauge: how far the machine goes on its energy
+  "Goes with its air": "Запас с воздухом", // context: in place of "Goes" in the garage on the Moon: the engine has to carry its air, so the tank is empty sooner. Short: it stands beside "over 1500 m" on a phone
   "about {n} m": "около {n} м",
   "over {n} m": "больше {n} м",
   "The flag is the length of this road.": "Красная черта — длина этой дороги.",
@@ -728,7 +730,6 @@ const TEXT_RU = {
   "Weather": "Погода",
   "Time for the star": "Время на звезду",
   "The letter": "Письмо",
-  "Start as it is": "Ехать как есть",
   "To the garage": "В гараж",
 
   // the workshop, the saved machines, the album

@@ -41,6 +41,14 @@ const Ink = (() => {
   function hash(n) { let t = Math.imul((n | 0) ^ 0x9E3779B9, 0x85EBCA6B); t ^= t >>> 13; t = Math.imul(t, 0xC2B2AE35); return ((t ^ (t >>> 16)) >>> 0) / 4294967296; }
   function noise(x, seed = 0) { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash(i + seed * 7919) * (1 - u) + hash(i + 1 + seed * 7919) * u; }
 
+  // How far something has come that runs at a changing speed (the wind, a wheel that starts): `key` names it, `rate` is its speed now, t the time of the picture. Never rate * t: at half an hour a speed
+  // that changes by a hundredth would throw it 18 units to and fro (tools/render-check.js looks for that).
+  const clocks = new Map();
+  function phase(key, rate, t) {
+    const c = clocks.get(key); if (!c) { if (clocks.size > 200) clocks.clear(); clocks.set(key, { t, a: 0 }); return 0; }
+    if (t > c.t) c.a += rate * Math.min(0.1, t - c.t); c.t = t; return c.a;
+  }
+
   // ---------- paths ----------
   // a closed polygon with rounded corners; r one radius or one per corner
   function poly(ctx, pts, r = 0) {
@@ -102,7 +110,7 @@ const Ink = (() => {
     poly(ctx, p.map((q) => [x + q[0] * h, y + q[1] * h]));
   }
 
-  return { LINE, W, rgb, mix, dark, light, alpha, rng, hash, noise, poly, box, circle, oval, curve, blob, ink, stroke, shape, tube, star, bolt };
+  return { phase, LINE, W, rgb, mix, dark, light, alpha, rng, hash, noise, poly, box, circle, oval, curve, blob, ink, stroke, shape, tube, star, bolt };
 })();
 
 // Drawings kept as pictures. A sprite is drawn once (metres, y up) at Sprites.ppm device pixels per metre and then blitted.

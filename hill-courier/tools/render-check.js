@@ -2,7 +2,9 @@
 
 // Hill Courier — draws the game in Node on a canvas that only listens: finds exceptions, numbers that are not finite, save() without restore(), negative radii,
 // and pictures painted in the middle of a drive (a hitch on a phone). Every delivery and the roads of tools/look-roads.js, with several machines, in every region's colours.
-// Run: bash hill-courier/tools/cpu4.sh node hill-courier/tools/render-check.js [part of a delivery's id]
+// Also: does anything race? Half an hour after the page was opened the storm is looked at with a zooming camera and gusts, and every small thing that moves with the wind, the nearness of the machine or the
+// waking of a village: a changing speed times the time, or a place modulo a changing width, throws a picture about more and more the longer one plays.
+// Run: bash hill-courier/tools/cpu4.sh node hill-courier/tools/render-check.js [part of a delivery's id | wind]
 
 const fs = require('fs'), path = require('path'), vm = require('vm'), L = require('./lib.js');
 const problems = new Map(); let where = '';
@@ -34,7 +36,7 @@ Object.assign(globalThis, { innerWidth: 873, innerHeight: 393, devicePixelRatio:
 // the files in the order of the drawing board's page
 const html = fs.readFileSync(path.join(L.ROOT, 'tools/look.html'), 'utf8'), files = [...html.matchAll(/src="\.\.\/([^"]+)"/g)].map((m) => m[1]).concat('tools/look-roads.js');
 for (const f of files) if (fs.existsSync(path.join(L.ROOT, f))) vm.runInThisContext(fs.readFileSync(path.join(L.ROOT, f), 'utf8'), { filename: f });
-const G = vm.runInThisContext('({ Render, Sprites, Track, Sim, Bot, Build, REGION_ART, VillageArt, PlantsArt, SkyDropArt, ThingsArt, Dangers, Ground, Finale, Telescope, Camera })');
+const G = vm.runInThisContext('({ Effects, People, Render, Sprites, Track, Sim, Bot, Build, REGION_ART, VillageArt, PlantsArt, SkyDropArt, ThingsArt, Dangers, Ground, Finale, Telescope, Camera })');
 
 // which pictures were painted by a frame itself, not ahead of time (those come from Render's plan and Ground.warm)
 let fresh = [], ahead = 0; const get = G.Sprites.get, warm = G.Ground.warm; G.Sprites.get = function (key, ...a) { const n = G.Sprites.made, s = get.call(G.Sprites, key, ...a); if (G.Sprites.made > n && !ahead) fresh.push(key); return s; }; G.Ground.warm = (...a) => { ahead++; try { return warm(...a); } finally { ahead--; } };
@@ -73,6 +75,35 @@ if (!only) {
   }
   where = 'the single drawings'; G.Sprites.stamp++; for (const r in G.REGION_ART) { const art = G.REGION_ART[r]; for (const on of [0, 0.5, 1]) { G.VillageArt.house(ctx, art, 1, on, 1); G.VillageArt.mark(ctx, art, on, 1); } for (const p of G.PlantsArt.PLANTS) G.PlantsArt.plant(p, art, 2); G.Render.backdrop(r, 1, 5); } for (const on of [0, 0.5, 1]) G.VillageArt.lighthouse(ctx, on, 1);
   for (const k of G.PlantsArt.CRITTERS) for (const n of [0, 0.5, 1]) for (const w of [-1, 0, 1]) G.PlantsArt.critter(ctx, k, 0, 0, 1, n, 1, w);
+}
+if (!only || only === 'wind') {
+  const DT = 1 / 60, HALF_HOUR = 1800, near = (d, p) => ((d % p) + p * 1.5) % p - p / 2;
+  // the storm: a machine that stands in a wind zone, a camera that opens and closes
+  const at = G.Sprites.at, air = G.Effects.air, update = G.Camera.update; let scraps = [], drops = [], pics = new Set(), n = 0;
+  const get2 = G.Sprites.get; G.Sprites.get = function (key, ...a) { const s = get2.call(G.Sprites, key, ...a); if (key.startsWith('scrap')) pics.add(s); return s; };
+  G.Sprites.at = function (c, s, x, ...a) { if (pics.has(s)) scraps.push(x); return at.call(G.Sprites, c, s, x, ...a); };
+  const pen = { beginPath() {}, stroke() {}, fill() {}, lineTo() {}, arc() {}, moveTo(x, y) { drops.push([x, y]); } }; G.Effects.air = (c, ...a) => air(pen, ...a);
+  G.Camera.update = (...a) => { const c = update(...a); c.zoom = 0.7 + 0.3 * Math.sin(n * DT * 1.3); c.k = c.base * c.zoom; return c; };
+  for (const [W, H] of [[873, 393], [393, 873]]) {
+    where = 'the storm after half an hour, ' + W + ' x ' + H; const def = G.Track.find('summit-26'), track = G.Track.compile(def, 1), run = G.Sim.create({ track, build: G.Build.default(), cargo: def.cargo, difficulty: 'medium', seed: 1 }), z = track.zones.find((q) => q.type === 'wind'); G.Sim._place(run, (z.x0 + z.x1) / 2, null);
+    let cloud = 0, drop = 0, was = null; for (n = 0; n < 60 * 20; n++) {
+      run.t = n * DT; scraps = []; drops = []; G.Render.frame(run, 1, { w: W, h: H, dt: DT, time: HALF_HOUR + n * DT }); const c = G.Camera.state, sc = scraps.map((x) => (x - c.x) * c.k + W / 2), dr = drops;
+      if (was && n > 60) { sc.forEach((x, i) => { const d = Math.abs(x - was.sc[i]); if (d < W) cloud = Math.max(cloud, d / DT); }); dr.forEach((p, i) => { drop = Math.max(drop, Math.hypot(near(p[0] - was.dr[i][0], W * 1.2), near(p[1] - was.dr[i][1], H)) / DT); }); } was = { sc, dr };
+    }
+    lines.push(where.padEnd(44) + ' a cloud needs at least ' + (W / cloud).toFixed(1) + ' s from edge to edge, the fastest drop ' + Math.round(drop) + ' px/s'); if (!was.sc.length || !was.dr.length) report('no clouds or no rain'); if (W / cloud < 6) report('a cloud races'); if (drop > 1100) report('the rain races');
+  }
+  G.Sprites.at = at; G.Effects.air = air; G.Camera.update = update; G.Sprites.get = get2;
+  // the small things: every number that one frame draws against the same number of the frame before
+  const pad = (() => { const c = { list: [] }; return new Proxy(c, { get: (t, k) => (k === 'list' ? t.list : k === 'getTransform' ? () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) : k === 'createRadialGradient' || k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : k === 'rotate' ? (a) => { t.list.push(['r', a]); } : /^(moveTo|lineTo|translate|arc|quadraticCurveTo|bezierCurveTo|ellipse)$/.test(k) ? (...a) => { t.list.push(['p', a[0], a[1]]); } : () => {}), set: (t, k, v) => { if (k === 'list') t.list = v; return true; } }); })();
+  const body = { x: 0, y: 1, r: 0.19 }, MOVES = [['the scarf', (t, u) => G.People.courier(pad, body, { mood: 'happy', t, wind: 11 * u })], ['a wind sock', (t, u) => G.PlantsArt.cloth(pad, 4, 2, 1.25, 0.42, u, t, '#ff7a3c', true)],
+    ...G.PlantsArt.CRITTERS.map((k) => ['critter ' + k, (t, u) => G.PlantsArt.critter(pad, k, 0, 0, t, k === 'kettle' ? u : 0.2, 1, u)]), ...['valley', 'canyon', 'forest', 'snow', 'volcano', 'summit', 'moon'].map((r) => ['the landmark of ' + r, (t, u) => G.VillageArt.mark(pad, G.REGION_ART[r], 0.05 + 0.84 * u, t)])];
+  for (const [name, draw] of MOVES) {
+    where = name + ' after half an hour'; let fast = 0, all = 0, last = null; for (let i = 0; i < 600; i++) {
+      const t = HALF_HOUR + i * DT, u = 0.5 + 0.45 * Math.sin(i * DT * 2); pad.list = []; draw(t, u); const now = pad.list;
+      if (last && last.length === now.length) { all++; if (now.some((q, j) => q[0] === 'r' ? Math.abs(near(q[1] - last[j][1], Math.PI * 2)) > 0.3 : Math.hypot(q[1] - last[j][1], q[2] - last[j][2]) > 0.09)) fast++; } last = now;
+    }
+    if (process.argv[3]) lines.push(where + ': ' + fast + ' of ' + all + ' frames jump'); if (fast > all * 0.1) report('it races: ' + fast + ' of ' + all + ' frames jump');
+  }
 }
 console.log(lines.join('\n')); console.log('painted by a frame itself: ' + ([...late].sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + n).join(', ') || 'nothing')); for (const [k, v] of problems) console.log('PROBLEM ' + k + '   ' + v);
 console.log(problems.size ? problems.size + ' problems' : 'render: ' + lines.length + ' drives, no problems'); process.exit(problems.size ? 1 : 0);

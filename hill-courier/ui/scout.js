@@ -1,8 +1,8 @@
 'use strict';
 
 // Hill Courier — scouting: before a delivery the player sees the whole road from the side with its surfaces, the place of the last
-// failure, how steep the steepest hill is, the cargo, the weather, the time for the star, and what somebody has to say about it. Never the answer. From here
-// to the garage, or straight to the start with the machine as it is. Used by game.js (Flow.scout).
+// failure, how steep the steepest hill is, the cargo, the weather, the time for the star, and what somebody has to say about it. Never the answer. The main
+// button starts with the machine as it is; the one before it leads to the garage, with a dot while something new waits there. Used by game.js (Flow.scout).
 
 UI.define('scout', {
   html(id) {
@@ -19,7 +19,7 @@ UI.define('scout', {
       '<div class="fact"><small>' + esc(tr('Time for the star')) + '</small><div>' + Glyph.svg('clock', 32) + '</div><b>' + UI.time(star) + '</b></div>' +
       '</div>' + (b ? UI.say(b.who, tr(b.text)) : '') + '</div>' +
       '<footer class="acts">' + (done && STORY.letters[d.n] ? UI.btn('letter', tr('The letter'), { glyph: 'mail' }) : '') + '<span class="grow"></span>' +
-      UI.btn('go', tr('Start as it is'), { glyph: 'go' }) + UI.btn('garage', tr('To the garage'), { cls: 'go', def: true, glyph: 'wrench' }) + '</footer>';
+      UI.btn('garage', tr('To the garage'), { cls: garageNews() ? 'has' : '', glyph: 'wrench' }) + UI.btn('go', tr('Start'), { cls: 'go', def: true, glyph: 'go' }) + '</footer>';
   },
   after(root, id) { this.paint(id); },
   paint(id) {
@@ -57,6 +57,9 @@ UI.define('telescope', (() => {
     key(e) { if (e.code === 'Escape') { Flow.map(); return true; } return false; }
   };
 })());
+
+// something in the garage that the player has not seen yet: the garage itself (nothing was ever shaped), or a new part
+const garageNews = () => !Save.data.seen.pull || Save.data.parts.some((p) => Save.data.seen['new.' + p]);
 
 // the surfaces and special places of a road, the most common first
 function surfaces(t, d) {
