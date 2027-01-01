@@ -836,4 +836,6 @@ const TEXT_SV = {
   "Only a heavy machine gets through here.": "Bara en tung bil tar sig fram här.",
   "The flag is what the gate on this road asks for.": "Flaggan visar vad bommen på den här vägen kräver.",
   "Mirror ice": "Spegelis",
+  "Church bell": "Kyrkklocka",
+  "Take both with you: {list}.": "Ta med båda: {list}.",
 };

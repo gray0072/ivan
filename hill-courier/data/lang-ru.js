@@ -836,4 +836,6 @@ const TEXT_RU = {
   "Only a heavy machine gets through here.": "Здесь пройдёт только тяжёлая машина.",
   "The flag is what the gate on this road asks for.": "Флажок — чего требует шлагбаум на этой дороге.",
   "Mirror ice": "Зеркальный лёд",
+  "Church bell": "Церковный колокол",
+  "Take both with you: {list}.": "Возьми с собой и то и другое: {list}.",
 };

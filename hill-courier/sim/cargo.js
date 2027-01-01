@@ -98,6 +98,12 @@ const Cargo = {
         d.tiltV += ((want - d.tilt) * 42 - d.tiltV * 2.4) * dt; d.tilt += d.tiltV * dt;
         if (Math.abs(d.tilt) > def.spill && run.t > 0) { Cargo.harm(run, b, (Math.abs(d.tilt) - def.spill) * 0.4 * dt); d.spill = 1; } else d.spill = Math.max(0, d.spill - dt * 3);
       }
+      if (def.ring) {
+        // the bell hangs in its frame: it swings with every push, and the clapper strikes at each turn of a wide swing
+        const want = Utils.clamp(Math.atan2(-dvx / dt, Math.max(2, dvy / dt + 0.01)) - b.a, -0.8, 0.8), was = d.tilt;
+        d.tiltV += ((want - d.tilt) * 30 - d.tiltV * 1.1) * dt; d.tilt = Utils.clamp(d.tilt + d.tiltV * dt, -0.7, 0.7);
+        if (Math.abs(d.tilt) > def.ring && Math.abs(was) <= def.ring && run.t > 0) run.emit('bellRing', { x: b.x, y: b.y, k: Math.min(1, Math.abs(d.tiltV) / 4) });
+      }
       if (def.heat && (run.hot || run.heat > 0.6)) {
         const q = def.heat * (run.hot * (run.enginePart.fuel ? RULES.heatFuel : RULES.heatElectric) + Math.max(0, run.heat - 0.6)) * dt;
         d.cooked = (d.cooked || 0) + q / run.diff.tough; Cargo.harm(run, b, q);              // cooked: the share of the harm that the heat did (the failure card)

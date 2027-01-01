@@ -97,6 +97,7 @@ const Sound = (() => {
     baa() { for (let i = 0; i < 6; i++) tone(rnd(420, 450), 400, 0.07, 'sawtooth', 0.04, i * 0.07, fx, 0.6); },
     // the post barrier, the fence with the hen, the bad air (sim/barriers.js)
     bell() { for (const d of [0, 0.17, 0.34]) { tone(1568, 1560, 0.5, 'sine', 0.09, d); tone(3140, 3120, 0.22, 'sine', 0.035, d); tone(2100, 2090, 0.12, 'triangle', 0.03, d); } },
+    dong(k = 0.5) { const v = 0.04 + k * 0.09; tone(196, 195, 1.5, 'sine', v); tone(392, 391, 1.1, 'sine', v * 0.6); tone(470, 468, 0.8, 'triangle', v * 0.35); tone(1046, 1040, 0.25, 'sine', v * 0.4); },
     knock2() { for (const d of [0, 0.16]) { tone(240, 150, 0.08, 'square', 0.05, d); noise(0.05, 0.12, 'bandpass', 1100, 500, 2, d); } },
     no() { tone(196, 190, 0.16, 'square', 0.05, 0, fx, 0.7); tone(156, 148, 0.3, 'square', 0.05, 0.2, fx, 0.7); },
     boing(k = 0.5) { tone(130, 250, 0.13, 'triangle', 0.1 + k * 0.1); tone(240, 150, 0.16, 'triangle', 0.08 + k * 0.08, 0.12); noise(0.08, 0.06 + k * 0.1, 'lowpass', 900, 300); },

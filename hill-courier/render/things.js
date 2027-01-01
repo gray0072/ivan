@@ -116,7 +116,10 @@ const Things = (() => {
   // the rope of the winch
   function winch(ctx, run, c) {
     const r = run.gadget && run.gadget.rope; if (!r) return; const a = c.toWorld(c.g.x1 + 0.3, c.g.belly + 0.1), x = r.x, y = r.y;
-    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(x, y); Ink.stroke(ctx, LINE, 0.085); Ink.stroke(ctx, '#e8dcc0', 0.035); Ink.circle(ctx, x, y, 0.09); Ink.ink(ctx, '#d8dfe8', 0.04);
+    // the rope lies over the edge of a hill, it does not go through it: the upper hull of its two ends and the road between them
+    const way = [a]; const add = (p) => { while (way.length > 1) { const q = way[way.length - 1], o = way[way.length - 2]; if ((q[0] - o[0]) * (p[1] - o[1]) - (q[1] - o[1]) * (p[0] - o[0]) < 0) break; way.pop(); } way.push(p); };
+    for (let q = Math.ceil(a[0] + 0.8); q < x - 0.4; q += 0.5) add([q, Track.heightAt(run.track, q, c.y) + 0.07]); add([x, y]);
+    ctx.beginPath(); way.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p[0], p[1])); Ink.stroke(ctx, LINE, 0.085); Ink.stroke(ctx, '#e8dcc0', 0.035); Ink.circle(ctx, x, y, 0.09); Ink.ink(ctx, '#d8dfe8', 0.04);
   }
   // the pictures this road will need, as single steps (render/render.js paints them ahead of time)
   function prepare(ctx, run, art) {

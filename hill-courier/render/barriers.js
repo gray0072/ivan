@@ -82,11 +82,12 @@ const BarrierArt = (() => {
 
   // ---------- the small signs for the strip and the profile: CSS pixels, y down, the foot at x, y ----------
   // q: a thing (gate, fence, hook) or a zone of bad air; s: size, top: not higher than this, alarm: the machine does not fit
-  function tag(ctx, x, y, q, s = 1, top = 0, alarm = false) {
+  // foot: where its post ends when the sign hangs higher
+  function tag(ctx, x, y, q, s = 1, top = 0, alarm = false, foot = y) {
     const text = q.type === 'gate' ? (q.max ? '≤ ' + tr('{n} kg', { n: q.max }) : q.min ? '≥ ' + tr('{n} kg', { n: q.min }) : q.len ? '≤ ' + tr('{n} m', { n: num(q.len, 1) }) : '') : '';
     ctx.save(); ctx.lineJoin = ctx.lineCap = 'round'; ctx.font = '900 ' + 12 * s + 'px ' + FONT; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
     const w = text ? ctx.measureText(text).width + 27 * s : 21 * s, h = 18 * s, b = Math.max(top, y - 12 * s - h), a = x - (text ? 10 * s : w / 2), P = (pts) => { ctx.beginPath(); pts.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](a + p[0] * s, b + p[1] * s)); };
-    ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - 2); ctx.lineTo(x, b + h); ctx.stroke(); ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(a, b, w, h, 4.5 * s); else ctx.rect(a, b, w, h); ctx.fillStyle = alarm ? '#ffc3b8' : '#fff6e2'; ctx.fill(); ctx.strokeStyle = alarm ? '#d8352a' : LINE; ctx.stroke(); ctx.strokeStyle = LINE;
+    ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, foot - 2); ctx.lineTo(x, b + h); ctx.stroke(); ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(a, b, w, h, 4.5 * s); else ctx.rect(a, b, w, h); ctx.fillStyle = alarm ? '#ffc3b8' : '#fff6e2'; ctx.fill(); ctx.strokeStyle = alarm ? '#d8352a' : LINE; ctx.stroke(); ctx.strokeStyle = LINE;
     if (q.type === 'gate') { P([[4, 15], [4, 5]]); ctx.lineWidth = 3 * s; ctx.stroke(); P([[4, 7], [18, 7]]); ctx.lineWidth = 5 * s; ctx.stroke(); ctx.strokeStyle = RED; ctx.lineWidth = 2.8 * s; ctx.stroke(); ctx.strokeStyle = '#fff'; P([[8.5, 7], [11, 7]]); ctx.stroke(); P([[14.5, 7], [17, 7]]); ctx.stroke(); } else if (q.type === 'fence') { ctx.lineWidth = 2.2 * s; for (const k of [5, 10.5, 16]) { P([[k, 15], [k, 5]]); ctx.stroke(); } P([[3, 8], [18, 8]]); ctx.stroke(); P([[3, 12], [18, 12]]); ctx.stroke(); } else if (q.type === 'hook') { ctx.lineWidth = 2.4 * s; ctx.beginPath(); ctx.arc(a + 10 * s, b + 11 * s, 3.6 * s, -0.4, Math.PI); ctx.moveTo(a + 13.4 * s, b + 9.5 * s); ctx.lineTo(a + 13.4 * s, b + 3.6 * s); ctx.stroke(); } else { ctx.fillStyle = '#8fae58'; ctx.lineWidth = 1.4; ctx.beginPath(); for (const p of [[6.5, 11, 3.6], [11, 8, 4.4], [15, 11, 3.4]]) { ctx.moveTo(a + (p[0] + p[2]) * s, b + p[1] * s); ctx.arc(a + p[0] * s, b + p[1] * s, p[2] * s, 0, TAU); } ctx.stroke(); ctx.fill(); }
     if (text) { ctx.fillStyle = alarm ? '#b81f1a' : LINE; ctx.fillText(text, a + 22 * s, b + h / 2 + 0.5); }
     ctx.restore();
@@ -94,7 +95,13 @@ const BarrierArt = (() => {
   // all the signs of a road: at(x) -> [px, py]
   function tags(ctx, track, at, o = {}) {
     const list = track.things.filter((q) => q.type === 'gate' || q.type === 'fence' || (q.type === 'hook' && !o.small)).concat(track.zones.filter((z) => z.type === 'gas').map((z) => ({ type: 'gas', x: (z.x0 + z.x1) / 2 })));
-    for (const q of list) { if (o.from !== undefined && q.x < o.from || o.to !== undefined && q.x > o.to) continue; const p = at(q.x); tag(ctx, p[0], p[1], q, o.size || 1, o.top || 0, !!(o.load && q.type === 'gate' && Barriers.verdict(q, o.load.kg, o.load.size))); }
+    const taken = []; list.sort((a, b) => a.x - b.x);
+    for (const q of list) {
+      if (o.from !== undefined && q.x < o.from || o.to !== undefined && q.x > o.to) continue; const p = at(q.x), s = o.size || 1, wide = q.type === 'gate' && (q.max || q.min || q.len), a = p[0] - (wide ? 10 : 10.5) * s, e = a + (wide ? 92 : 21) * s;
+      while (taken.some((k) => a < k[1] + 2 && e > k[0] - 2 && Math.abs(k[2] - p[1]) < 19 * s)) p[1] -= 20 * s; taken.push([a, e, p[1]]);      // two signs close together: one over the other
+      if (o.top && p[1] - 30 * s < o.top) p[1] = Math.min(at(q.x)[1], o.top + 30 * s);
+      tag(ctx, p[0], p[1], q, o.size || 1, o.top || 0, !!(o.load && q.type === 'gate' && Barriers.verdict(q, o.load.kg, o.load.size)), at(q.x)[1]);
+    }
   }
   return { tr, num, PIC, pic, arm, hen, word, limit, tag, tags, LAMP, ACROSS, ARM };
 })();

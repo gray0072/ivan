@@ -15,7 +15,7 @@ const Sounds = (() => {
     return true;
   }
   const say = (name, k, gap = 0.05) => { if (active && often(name, gap)) Sound.play(name, k); };
-  const KNOCK = { crate: 'wood', melon: 'soft', cake: 'soft', anvil: 'metal', pipes: 'metal', eggs: 'egg', sheep: 'soft', aquarium: 'glass', balloons: 'egg', bear: 'soft', fireworks: 'wood', lamp: 'glass', drone: 'metal', spare: 'soft' };
+  const KNOCK = { crate: 'wood', melon: 'soft', cake: 'soft', anvil: 'metal', pipes: 'metal', eggs: 'egg', sheep: 'soft', aquarium: 'glass', balloons: 'egg', bear: 'soft', fireworks: 'wood', lamp: 'glass', drone: 'metal', bell: 'metal', spare: 'soft' };
 
   Events.on('land', (e) => { const k = Math.min(1, (e.speed || 0) / 8); if (k > 0.12) say('land', k, 0.12); });
   Events.on('knock', (e) => {
@@ -41,6 +41,7 @@ const Sounds = (() => {
   Events.on('overheat', () => say('hiss', 1, 2));
   Events.on('energyLow', () => say('low', 1, 5));
   Events.on('gadget', (e) => say(e.type === 'spring' ? 'twang' : e.type === 'winch' ? 'metal' : 'whoosh', 0.6, 0.4));
+  Events.on('bellRing', (e) => say('dong', e.k === undefined ? 0.6 : e.k, 0.35));
   Events.on('gateBell', () => say('bell', 1, 1));
   Events.on('gateKnock', () => say('knock2', 1, 0.3));
   Events.on('gateNo', () => say('no', 1, 1));

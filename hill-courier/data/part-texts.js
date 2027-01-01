@@ -33,7 +33,7 @@ const PART_TEXT = {
 
 const CARGO_TEXT = {
   crate: 'Crate', melon: 'Watermelon', cake: 'Cake', aquarium: 'Aquarium', sheep: 'Sheep', balloons: 'Balloons', eggs: 'Eggs',
-  pipes: 'Pipes', anvil: 'Anvil', bear: 'Sleeping bear', fireworks: 'Fireworks', lamp: 'The lamp', drone: 'SkyDrop'
+  pipes: 'Pipes', anvil: 'Anvil', bear: 'Sleeping bear', fireworks: 'Fireworks', bell: 'Church bell', lamp: 'The lamp', drone: 'SkyDrop'
 };
 
 const SURFACE_TEXT = {

@@ -133,6 +133,21 @@ const CargoArt = (() => {
     }
   }
   const LIVE = {
+    // a church bell hung in a frame of beams: the bell and its clapper swing by themselves (data.tilt)
+    bell(ctx, w, h, stage, it, o) {
+      const a = (it.data && it.data.tilt) || 0, beam = (x0, y0, x1, y1) => { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); Ink.stroke(ctx, LINE, 0.13); Ink.stroke(ctx, '#b8794a', 0.07); };
+      beam(-w * 0.9, -h * 0.9, -w * 0.62, h * 0.86); beam(w * 0.9, -h * 0.9, w * 0.62, h * 0.86);
+      ctx.save(); ctx.translate(0, h * 0.8); ctx.rotate(a);
+      ctx.save(); ctx.translate(0, -h * 0.5); ctx.rotate(-a * 1.7); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -h * 0.98); Ink.stroke(ctx, LINE, 0.06); Ink.circle(ctx, 0, -h * 1.0, 0.065); Ink.ink(ctx, '#8d6a3a', W); ctx.restore();
+      Sprites.put(ctx, Sprites.get('bell|' + Math.round(w * 100) + stage, [-w, -h * 1.75, w, h * 0.3], (c) => {
+        const P = [[-w * 0.24, -h * 0.06], [w * 0.24, -h * 0.06], [w * 0.36, -h * 0.34], [w * 0.42, -h * 0.9], [w * 0.68, -h * 1.34], [w * 0.68, -h * 1.5], [-w * 0.68, -h * 1.5], [-w * 0.68, -h * 1.34], [-w * 0.42, -h * 0.9], [-w * 0.36, -h * 0.34]];
+        shape(c, () => Ink.poly(c, P, 0.05), '#f0b93a', () => { c.fillStyle = '#c98a24'; c.fillRect(-w, -h * 2, w * 0.68, h * 2); c.fillStyle = '#ffe08a'; c.fillRect(w * 0.06, -h * 1.3, w * 0.1, h * 1.1); c.fillStyle = '#a86a1e'; c.fillRect(-w, -h * 1.34, w * 2, 0.03); c.fillRect(-w, -h * 0.62, w * 2, 0.025); if (stage) { c.fillStyle = 'rgba(90,50,20,.3)'; c.fillRect(-w, -h * 2, 2 * w, h * 2); } }, W * 1.3);
+        Ink.box(c, -w * 0.15, -h * 0.1, w * 0.15, h * 0.1, 0.03); Ink.ink(c, '#7f8699', W);
+        if (stage) crack(c, [[w * 0.3, -h * 1.5], [w * 0.16, -h * 1.1], [w * 0.28, -h * 0.85], [w * 0.14, -h * 0.5]], 0.03); if (stage > 1) crack(c, [[-w * 0.4, -h * 1.5], [-w * 0.2, -h * 1.2], [-w * 0.34, -h * 0.9]], 0.03);
+      }));
+      ctx.restore();
+      beam(-w * 0.86, h * 0.86, w * 0.86, h * 0.86); beam(-w * 0.94, -h * 0.88, w * 0.94, -h * 0.88);
+    },
     sheep(ctx, w, h, stage, it, o) {
       const t = o.t || 0, fear = o.fear || 0, look = stage > 1 ? 'hurt' : fear > 0.4 || stage ? 'scared' : 'calm', kick = Math.sin(t * (fear > 0.4 ? 26 : 0)) * 0.05;
       for (let i = 0; i < 4; i++) { const x = w * (-0.62 + i * 0.36), k = (i % 2 ? kick : -kick); ctx.beginPath(); ctx.moveTo(x, -h * 0.4); ctx.lineTo(x + k, -h * 0.94); Ink.stroke(ctx, LINE, 0.1); }

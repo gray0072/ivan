@@ -4,7 +4,8 @@
 // ['poly', [[x, y], …]] (counter-clockwise, metres). knock: m/s of a sudden change of speed it takes without harm;
 // frail: condition lost per m/s above it. mu: friction, bounce: restitution.
 // Special behaviour: roll (damping of rolling), hop (a sheep jumps: m/s, every s), lift (N upwards), slosh (kg of water that
-// swings, spill: tilt in radians from which it is lost), shake (harmed by long shaking), heat (harmed by heat), sleep (the horn wakes it).
+// swings, spill: tilt in radians from which it is lost), shake (harmed by long shaking), heat (harmed by heat), sleep (the horn wakes it),
+// ring (a bell in its frame: it swings, and rings when the clapper is so far off, rad).
 
 const CARGO = {
   crate:     { mass: 24,  shape: ['box', 0.36, 0.36], knock: 4, frail: 0.08, mu: 0.6,  bounce: 0.05 },
@@ -20,6 +21,7 @@ const CARGO = {
   fireworks: { mass: 16,  shape: ['box', 0.4, 0.44],  knock: 3.5, frail: 0.1,  mu: 0.6,  bounce: 0,    heat: 0.12 },
   lamp:      { mass: 22,  shape: ['box', 0.32, 0.56], knock: 2.7, frail: 0.15, mu: 0.7,  bounce: 0 },
   drone:     { mass: 30,  shape: ['box', 0.7, 0.26],  knock: 3.5,   frail: 0.09,  mu: 0.6,  bounce: 0 },
+  bell:      { mass: 400, shape: ['box', 0.8, 0.74],  knock: 6,   frail: 0.04, mu: 0.7,  bounce: 0,    ring: 0.3 },
   // the second running gear carried in the bed: takes the room of a piece, is not part of the delivery
   spare:     { mass: 38,  shape: ['ball', 0.24],      knock: 99,  frail: 0,    mu: 0.8,  bounce: 0.1, roll: 6, extra: true },
 };

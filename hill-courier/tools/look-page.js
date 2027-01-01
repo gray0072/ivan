@@ -29,7 +29,7 @@ const Look = (() => {
     ['big and low', { wheelF: 4, wheelR: 4, clearance: 0, length: 4, paint: 'black', bed: 2 }], ['all front', { engine: 'diesel', energy: 'tankL', engineAt: 'front', energyAt: 'front', paint: 'orange', length: 3 }],
     ['all rear', { engine: 'electric', energy: 'batHeavy', engineAt: 'rear', energyAt: 'rear', length: 3, paint: 'teal' }], ['short deep', { length: 1, wheelF: 2, wheelR: 2, bed: 2, paint: 'gold' }]
   ];
-  const LOADS = [['crate', 'crate'], ['melon', 'melon', 'melon'], ['cake'], ['sheep', 'sheep'], ['anvil'], ['crate', 'crate', 'crate']];
+  const LOADS = [['crate', 'crate'], ['melon', 'melon', 'melon'], ['cake'], ['sheep', 'sheep'], ['anvil'], ['bell'], ['crate', 'crate', 'crate']];
   function cars(from = 0, cols = 7, rows = 4, pose = {}) {
     back(); const w = W / cols, h = H / rows, k = Math.min(w / 4.6, h / 2.9); Sprites.stamp++; Sprites.ppm = k * dpr;
     CARS.slice(from, from + cols * rows).forEach(([name, o], i) => {

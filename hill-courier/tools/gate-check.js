@@ -8,7 +8,8 @@
 //   owner      the machine the owner of the game passed most roads with (the longest base, low or middle, turbo, plain wheels; no gadget,
 //              a wing, a magnet): how many of the deliveries 4 to 30 does one and the same machine pass? And the best one of a wider set?
 //   needs      a delivery may say what it cannot be passed without: `needs: { gear: ['tracks'], clearance: [0, 1] }` in data/tracks/
-//              (every key must hold, one value of each list). Machines that break one need must never pass, those that hold all pass often.
+//              (every key must hold, one value of each list; also wheels: the larger wheel, minMass, maxMass: kg of the empty machine, maxSize: its whole length in m for
+//              a lock, any: [{…}, {…}] one of several answers, as "studs or the winch"). Machines that break one need must never pass, those that hold all pass often.
 // Usage: node hill-courier/tools/gate-check.js [owner|needs|all] [--only canyon-12,snow] [--diff medium] [--tries 9] [--up full|at|none] [--n 24] [--jobs 2] [--fresh] [--list]
 // The results are kept in the temp folder by a hash of the sim's code and of the delivery. Exit code 1 when a goal is missed.
 
@@ -120,13 +121,15 @@ async function owner() {
 }
 
 const KEYS = { gear: 'gear', engine: 'engine', energy: 'energy', gadget: 'gadget' };
-const holds = (b, k, l) => (k === 'wheels' ? l.includes(Math.max(b.wheelF, b.wheelR)) : k === 'minMass' || k === 'maxMass' ? (k === 'minMass' ? G.Build.geometry(b).mass >= l : G.Build.geometry(b).mass <= l) : l.includes(b[k]) || (k === 'gear' && l.includes(b.spare)));
+const holds = (b, k, l) => (k === 'any' ? l.some((n) => Object.keys(n).every((q) => holds(b, q, n[q]))) : k === 'maxSize' ? G.Build.geometry(b).size <= l : k === 'wheels' ? l.includes(Math.max(b.wheelF, b.wheelR)) : k === 'minMass' || k === 'maxMass' ? (k === 'minMass' ? G.Build.geometry(b).mass >= l : G.Build.geometry(b).mass <= l) : l.includes(b[k]) || (k === 'gear' && l.includes(b.spare)));
 async function needs() {
   for (const d of list.filter((q) => q.needs)) {
     const open = G.Track.partsAt(d.n), rnd = G.Utils.rng(7000 + d.n), keys = Object.keys(d.needs), all = (b, not) => keys.every((k) => (k === not) !== holds(b, k, d.needs[k]));
+    // a random machine is given what the road asks for, most of the time; `all` sorts out the rest
+    const give = (b, needs, not) => { for (const k of Object.keys(needs)) { if (k === not || !Array.isArray(needs[k]) || rnd() > 0.9) continue; const v = needs[k][Math.floor(rnd() * needs[k].length)]; if (k === 'any') give(b, v, null); else if (k === 'wheels') b.wheelF = b.wheelR = v; else if (KEYS[k] || k in b) b[KEYS[k] || k] = v; } };
     const fixed = (not) => {                     // N machines that hold every need but `not`; sensible ones: no tiny tank on a long road
       const out = []; let guard = 0;
-      while (out.length < N && guard++ < 40000) { const b = L.randomBuild(G, rnd, open); for (const k of keys) if (KEYS[k] && k !== not && rnd() < 0.9) b[KEYS[k]] = d.needs[k][Math.floor(rnd() * d.needs[k].length)]; else if (!KEYS[k] && k in b && k !== not && rnd() < 0.9) b[k] = d.needs[k][Math.floor(rnd() * d.needs[k].length)]; if (all(b, not) && !G.Build.check(b, open).length) out.push(b); }
+      while (out.length < N && guard++ < 40000) { const b = L.randomBuild(G, rnd, open); give(b, d.needs, not); if (all(b, not) && !G.Build.check(b, open).length) out.push(b); }
       return out;
     };
     const good = fixed(null), r = await runAll(good.map((b) => [d, b])), p = r.filter((q) => q.pass);

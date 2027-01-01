@@ -237,7 +237,8 @@ Object.assign(STORY.hints, {
   ]
 });
 
-// ---- what a road asks for, said plainly. A delivery may have `needs` (data/tracks/, checked by tools/gate-check.js): { gear: ['tracks'], clearance: [0, 1], maxMass: 400 }.
+// ---- what a road asks for, said plainly. A delivery may have `needs` (data/tracks/, checked by tools/gate-check.js): { gear: ['tracks'], clearance: [0, 1], maxMass: 400,
+// any: [{ gear: ['studs'] }, { gadget: ['winch'] }] }; two gears: any: [{ gear: ['studs'], spare: ['tracks'] }, { gear: ['tracks'], spare: ['studs'] }].
 // Who has failed often enough and still drives without it is told in one plain sentence instead of a riddle; never on Hard ----
 STORY.needs = {
   after: { easy: 4, medium: 6, hard: null },                       // from this failure on
@@ -247,7 +248,7 @@ STORY.needs = {
     tankL: 'It is a long way: take the large tank.', batHeavy: 'It is a long way: take the heavy battery.', batSolar: 'The sun helps here: take the solar battery.', batQuick: 'The downhill parts pay here: take the quick battery.',
     spring: 'Only the jump spring helps here.', winch: 'Only the winch gets you up here.', booster: 'Only the booster is strong enough here.', floats: 'Only floats get you over the water here.', magnet: 'Only the cargo magnet holds the load here.', wing: 'Only a wing carries you far enough here.'
   },
-  several: 'One of these helps here: {list}.',
+  several: 'One of these helps here: {list}.', both: 'Take both with you: {list}.',
   // below the middle, above it, the middle itself
   length: ['Only a short machine gets through here.', 'Only a long machine gets through here.', 'Not too short and not too long: the middle is right here.'],
   clearance: ['Only a low machine gets through here.', 'Only a high machine gets through here.', 'Not too low and not too high: the middle is right here.'],
@@ -257,11 +258,13 @@ STORY.needs = {
 const Needs = {
   // does the machine have what `needs` asks for under the key k? The same rules as in tools/gate-check.js
   holds(b, k, l) {
-    return k === 'maxMass' ? Build.geometry(b).mass <= l : k === 'minMass' ? Build.geometry(b).mass >= l : k === 'maxSize' ? Build.geometry(b).size <= l : k === 'wheels' ? l.includes(Math.max(b.wheelF, b.wheelR)) : l.includes(b[k]) || (k === 'gear' && l.includes(b.spare));
+    return k === 'any' ? l.some((n) => Object.keys(n).every((q) => Needs.holds(b, q, n[q]))) : k === 'maxMass' ? Build.geometry(b).mass <= l : k === 'minMass' ? Build.geometry(b).mass >= l : k === 'maxSize' ? Build.geometry(b).size <= l : k === 'wheels' ? l.includes(Math.max(b.wheelF, b.wheelR)) : l.includes(b[k]) || (k === 'gear' && l.includes(b.spare));
   },
   say(k, l) {
     const T = STORY.needs;
     if (T.part[l[0]]) return l.length === 1 ? tr(T.part[l[0]]) : tr(T.several, { list: l.map((p) => tr(PART_TEXT[p].name)).join(', ') });
+    if (k === 'any' && l[0].spare) return tr(T.both, { list: [l[0].gear[0], l[0].spare[0]].map((p) => tr(PART_TEXT[p].name)).join(' + ') });
+    if (k === 'any') { const one = l.map((n) => Object.values(n)[0][0]); return one.every((p) => PART_TEXT[p]) ? Needs.say('', one) : Needs.say(Object.keys(l[0])[0], Object.values(l[0])[0]); }
     if (k === 'maxSize') return tr(T.length[0]);
     if (T[k] && Array.isArray(l) && Array.isArray(T[k])) { const mid = l.reduce((a, v) => a + v, 0) / l.length; return tr(T[k][mid < 2 ? 0 : mid > 2 ? 1 : 2]); }
     return typeof T[k] === 'string' ? tr(T[k]) : '';
