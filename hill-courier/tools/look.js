@@ -53,6 +53,15 @@ module.exports = async ({ page: load, phone, desktop, ev, shot, log }) => {
     await bar('gas', 106, 2.4);
     await bar('glaze', 146, 7.5, { gadget: 'winch', length: 3 });
     await bar('hook', 146, 12, { gadget: 'winch', length: 3 });
+    const shape = (name, at, t, build) => scene('b-' + name + n, 'look-shapes', JSON.stringify({ at, t, build, weather: w || null }));
+    await shape('beam', 9, 3, { clearance: 3 });
+    await shape('under', 9, 1.9, { clearance: 1 });
+    await shape('stumps', 22, 3, { clearance: 1 });
+    await shape('over', 22, 3.4, { clearance: 3 });
+    await shape('grid', 45, 3, {});
+    await shape('rolls', 45, 2.9, { wheelF: 4, wheelR: 4, clearance: 2 });
+    await shape('buttons', 65, 4.2, { length: 1 });
+    await shape('reach', 65, 3.9, { length: 4 });
   }
   await scene('c-sand', 'look-canyon', '{ at: 18, t: 1.5, input: () => ({ gas: 1, brake: 0 }) }');
   await scene('c-rocks', 'look-canyon', '{ at: 48, t: 0.7 }');

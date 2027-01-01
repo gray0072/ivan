@@ -204,7 +204,11 @@ Object.assign(STORY.fails, {
   fence: { title: 'Cluck!', text: 'The fence is too high to drive over.' },
   tooHeavy: { title: 'Somebody had a big breakfast', text: 'Too heavy: {own} kg. The limit is {max} kg.' },
   tooLight: { title: 'Light as a feather', text: 'Too light: {own} kg. The scale wants {max} kg.' },
-  tooLong: { title: 'The tail stays outside', text: 'Too long: {own} m. The lock has room for {max} m.' }
+  tooLong: { title: 'The tail stays outside', text: 'Too long: {own} m. The lock has room for {max} m.' },
+  tooShort: { title: 'One button too far', text: 'Too short: {own} m. The buttons are {max} m apart.' },
+  tooTall: { title: 'Donk!', text: 'Too high: {own} m. The beam hangs at {max} m.' },
+  tooLow: { title: 'Belly on a stump', text: 'Too low: {own} cm of air under the belly. The stumps are {max} cm high.' },
+  smallWheels: { title: 'Plop!', text: 'Wheels of {own} cm fall between the bars. From {max} cm on they roll over.' }
 });
 Object.assign(STORY.hints, {
   bog: [
@@ -229,6 +233,25 @@ Object.assign(STORY.hints, {
   tooLight: [
     { when: () => true, text: 'The scale has not even noticed you. What in the garage is really heavy?' },
     { when: () => true, text: 'For once, take all the heavy things along!' }
+  ],
+  tooShort: [
+    { when: () => true, text: 'Front wheels on one button, back wheels on the other, both at once. Who has such long legs?' },
+    { when: (b) => b.length < 4, text: 'A dachshund would do it lying down.' },
+    { when: (b) => Math.max(b.wheelF, b.wheelR) < 4, text: 'Big wheels reach a little farther too.' }
+  ],
+  tooTall: [
+    { when: () => true, text: 'The beam does not move up for anybody. Who can duck?' },
+    { when: () => true, text: 'How does a cat get under a sofa? It does not jump.' }
+  ],
+  tooLow: [
+    { when: () => true, text: 'The wheels have room on both sides. It is the belly that bumps.' },
+    { when: () => true, text: 'Walk over the stumps like a stork, not like a crocodile!' },
+    { when: (b) => b.clearance < 3 && Math.max(b.wheelF, b.wheelR) > 2, text: 'Big wheels do not lift the belly. What does?' }
+  ],
+  smallWheels: [
+    { when: () => true, text: 'A cow does not dare to walk here, and a small wheel should not either.' },
+    { when: (b) => b.wheelF !== b.wheelR, text: 'One pair of wheels rolls over, the other one falls in. Look at both!' },
+    { when: () => true, text: 'A coin falls through a grating. A plate does not.' }
   ],
   tooLong: [
     { when: () => true, text: 'The second arm opens only when the first one is shut. And your tail still stands under it.' },
@@ -258,14 +281,14 @@ STORY.needs = {
 const Needs = {
   // does the machine have what `needs` asks for under the key k? The same rules as in tools/gate-check.js
   holds(b, k, l) {
-    return k === 'any' ? l.some((n) => Object.keys(n).every((q) => Needs.holds(b, q, n[q]))) : k === 'maxMass' ? Build.geometry(b).mass <= l : k === 'minMass' ? Build.geometry(b).mass >= l : k === 'maxSize' ? Build.geometry(b).size <= l : k === 'wheels' ? l.includes(Math.max(b.wheelF, b.wheelR)) : l.includes(b[k]) || (k === 'gear' && l.includes(b.spare));
+    return k === 'any' ? l.some((n) => Object.keys(n).every((q) => Needs.holds(b, q, n[q]))) : k === 'maxMass' ? Build.geometry(b).mass <= l : k === 'minMass' ? Build.geometry(b).mass >= l : k === 'maxSize' ? Build.geometry(b).size <= l : k === 'minSize' ? Build.geometry(b).size >= l : k === 'wheels' ? l.includes(Math.max(b.wheelF, b.wheelR)) : l.includes(b[k]) || (k === 'gear' && l.includes(b.spare));
   },
   say(k, l) {
     const T = STORY.needs;
     if (T.part[l[0]]) return l.length === 1 ? tr(T.part[l[0]]) : tr(T.several, { list: l.map((p) => tr(PART_TEXT[p].name)).join(', ') });
     if (k === 'any' && l[0].spare) return tr(T.both, { list: [l[0].gear[0], l[0].spare[0]].map((p) => tr(PART_TEXT[p].name)).join(' + ') });
     if (k === 'any') { const one = l.map((n) => Object.values(n)[0][0]); return one.every((p) => PART_TEXT[p]) ? Needs.say('', one) : Needs.say(Object.keys(l[0])[0], Object.values(l[0])[0]); }
-    if (k === 'maxSize') return tr(T.length[0]);
+    if (k === 'maxSize' || k === 'minSize') return tr(T.length[k === 'maxSize' ? 0 : 1]);
     if (T[k] && Array.isArray(l) && Array.isArray(T[k])) { const mid = l.reduce((a, v) => a + v, 0) / l.length; return tr(T[k][mid < 2 ? 0 : mid > 2 ? 1 : 2]); }
     return typeof T[k] === 'string' ? tr(T[k]) : '';
   },

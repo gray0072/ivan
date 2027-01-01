@@ -330,19 +330,29 @@ const Garage = (() => {
     const why = { tip: tr('then it tips'), pull: tr('then no pull'), slip: tr('then it slips'), belly: tr('then it hangs') }[f.why];
     const top = Math.max(road * 3, 750), steep = steepest().deg;
     // the gates of this road: their limits stand on the bars of the weight and of the length
-    const kg = kilos(), size = Build.geometry(G.build).size, ask = gates(), by = (k) => ask.map((q) => q[k]).filter(Boolean), least = (l) => (l.length ? Math.min(...l) : undefined), max = least(by('max')), min = by('min').length ? Math.max(...by('min')) : undefined, len = least(by('len'));
-    const said = tr('The flag is what the gate on this road asks for.'), at = (m) => (m - 250) / 1100;
+    const kg = kilos(), size = Build.geometry(G.build).size, ask = gates(), by = (k) => ask.map((q) => q[k]).filter(Boolean), least = (l) => (l.length ? Math.min(...l) : undefined), most = (l) => (l.length ? Math.max(...l) : undefined), max = least(by('max')), min = most(by('min')), len = least(by('len')), reach = most(by('reach'));
+    const g = Build.geometry(G.build), of = (type, k) => ask.filter((q) => q.type === type).map((q) => q[k]), low = least(of('beam', 'h')), high = most(of('stumps', 'h')), big = most(of('grid', 'r')), small = Math.min(g.rF, g.rR);
+    const said = tr('The flag is what this road asks for.'), at = (m) => (m - 250) / 1100;
     const row = (glyph, name, text, bar, title, sure = true, cls = '') => '<div class="gauge ' + cls + (sure ? '' : ' rough') + '" title="' + esc(title || '') + '">' + Glyph.svg(glyph, 24) + '<div><p><span>' + esc(name) + '</span><b>' + esc(text) + '</b></p>' + bar + '</div></div>';
     const fill = (k, mark, cls = '') => '<div class="gbar ' + cls + '"><i style="transform:scaleX(' + Math.max(0.02, Math.min(1, k)).toFixed(3) + ')"></i>' + (mark !== undefined ? '<u style="left:' + (Math.min(1, mark) * 100).toFixed(1) + '%"></u>' : '') + '</div>';
-    return row('weight', tr('Weight'), tr('{n} kg', { n: Math.round(f.mass / 5) * 5 }) + (f.cargo ? ' + ' + f.cargo : ''), fill(at(f.mass + f.cargo), max || min ? at(max || min) : undefined, max && kg > max || min && kg < min ? 'warn' : ''), max || min ? said : tr('The machine and its cargo')) +
+    // [how much it matters here, the row]: a small screen has room for the first four
+    const rows = [
+      [max || min ? 0 : 4, row('weight', tr('Weight'), tr('{n} kg', { n: Math.round(f.mass / 5) * 5 }) + (f.cargo ? ' + ' + f.cargo : ''), fill(at(f.mass + f.cargo), max || min ? at(max || min) : undefined, max && kg > max || min && kg < min ? 'warn' : ''), max || min ? said : tr('The machine and its cargo'))],
       // the length has its row where there is room, and on every screen when a gate measures it
-      row('length', tr('Length'), tr('{n} m', { n: I18N.num(size, 1) }), fill((size - 1.8) / 3, len ? (len - 1.8) / 3 : undefined, len && size > len + 0.005 ? 'warn' : ''), len ? said : '', true, len ? 'long asked' : 'long') +
-      row('balance', tr('Balance'), Math.abs(x) < 0.12 ? tr('in the middle') : x > 0 ? tr('to the nose') : tr('to the back'), '<div class="gbar two"><s style="left:' + (50 + x * 48).toFixed(1) + '%"></s></div>') +
-      row('pull', tr('Climbs'), tr('up to {n}°', { n: up }) + ', ' + why, fill(up / 60, steep ? steep / 60 : undefined, f.why === 'tip' || up < steep ? 'warn' : ''), steep ? tr('The flag is the steepest place of this road: {n}°.', { n: steep }) : '', f.sureClimb) +
-      row('range', airless() && PARTS.engine[G.build.engine].fuel ? tr('Goes with its air') : tr('Goes'), f.range >= road * Gauges.FAR * 0.99 && road ? tr('over {n} m', { n: range }) : tr('about {n} m', { n: range }), fill(range / top, road ? road / top : undefined, road && range < road ? 'warn' : ''), road ? tr('The flag is the length of this road.') : '', f.sureRange);
+      [len || reach ? 0 : 9, row('length', tr('Length'), tr('{n} m', { n: I18N.num(size, 1) }), fill((size - 1.8) / 3, len || reach ? ((len || reach) - 1.8) / 3 : undefined, len && size > len + 0.005 || reach && size < reach - 0.005 ? 'warn' : ''), len || reach ? said : '', true, len || reach ? 'long asked' : 'long')],
+      // what a beam, stumps or a cattle grid measure
+      low && [0, row('height', tr('Height'), tr('{n} m', { n: I18N.num(g.height, 1) }), fill((g.height - 0.9) / 1.3, (low - 0.9) / 1.3, g.height > low + 0.005 ? 'warn' : ''), said)],
+      high && [0, row('belly', tr('Under the belly'), tr('{n} cm', { n: Math.round(g.clearance * 100) }), fill(g.clearance / 1.1, high / 1.1, g.clearance < high - 0.005 ? 'warn' : ''), said)],
+      big && [0, row('wheel', tr('Wheels'), tr('{n} cm', { n: Math.round(small * 200) }), fill(small / 0.72, big / 0.72, Barriers.verdict({ type: 'grid', r: big }, 0, g) ? 'warn' : ''), said)],
+      [5, row('balance', tr('Balance'), Math.abs(x) < 0.12 ? tr('in the middle') : x > 0 ? tr('to the nose') : tr('to the back'), '<div class="gbar two"><s style="left:' + (50 + x * 48).toFixed(1) + '%"></s></div>')],
+      [f.why === 'tip' || up < steep ? 1 : 2, row('pull', tr('Climbs'), tr('up to {n}°', { n: up }) + ', ' + why, fill(up / 60, steep ? steep / 60 : undefined, f.why === 'tip' || up < steep ? 'warn' : ''), steep ? tr('The flag is the steepest place of this road: {n}°.', { n: steep }) : '', f.sureClimb)],
+      [road && range < road ? 1 : 3, row('range', airless() && PARTS.engine[G.build.engine].fuel ? tr('Goes with its air') : tr('Goes'), f.range >= road * Gauges.FAR * 0.99 && road ? tr('over {n} m', { n: range }) : tr('about {n} m', { n: range }), fill(range / top, road ? road / top : undefined, road && range < road ? 'warn' : ''), road ? tr('The flag is the length of this road.') : '', f.sureRange)]
+    ].filter(Boolean);
+    let left = 4; for (const r of rows.slice().sort((a, b) => a[0] - b[0])) r[2] = left-- > 0;
+    return rows.map((r) => (r[2] ? r[1] : r[1].replace('class="gauge ', 'class="gauge extra '))).join('');
   }
-  // the post barriers of this road that ask for something: [{ max | min | len }], and what the machine weighs there with its cargo
-  function gates() { const t = Flow.track(G.id); return t && t.things ? t.things.filter((q) => q.type === 'gate' && (q.max || q.min || q.len)) : []; }
+  // the post barriers of this road that ask for something: [{ max | min | len | reach }], the beams, stumps and cattle grids, and what the machine weighs there with its cargo
+  function gates() { const t = Flow.track(G.id); return t && t.things ? t.things.filter((q) => q.type === 'gate' ? q.max || q.min || q.len || q.reach : /^(beam|stumps|grid)$/.test(q.type)) : []; }
   const kilos = () => Math.round(Build.geometry(G.build).mass + load().reduce((m, k) => m + CARGO[k].mass, 0));
   // of the road of this delivery, found once
   function steepest() { if (!G.steep) G.steep = Gauges.steepest(Flow.track(G.id)); return G.steep; }
@@ -358,7 +368,7 @@ const Garage = (() => {
     const { ctx, w, h } = fitCanvas(cv), last = Flow.lastFail(G.id);
     ctx.clearRect(0, 0, w, h);
     if (!t) { const m = Progress.record(G.id.slice(8)); Strip.flags(ctx, { x: 6, y: 0, w: w - 12, h: h - 9 }, { m, best: m, car: false }); return; }        // the endless road: the record and the next flag
-    Strip.draw(ctx, { x: 6, y: 3, w: w - 12, h: h - 4 }, t, { fail: last ? last.x : null, steep: steepest(), load: gates().length ? { kg: kilos(), size: Build.geometry(G.build).size } : null });
+    Strip.draw(ctx, { x: 6, y: 3, w: w - 12, h: h - 4 }, t, { fail: last ? last.x : null, steep: steepest(), load: gates().length ? { ...Build.geometry(G.build), kg: kilos() } : null });
   }
 
   function update() {

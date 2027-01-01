@@ -24,7 +24,7 @@ const Barriers = {
   },
   reset(q) {
     if (q.type === 'gate') Object.assign(q, { state: 'shut', up: 0, rear: q.len ? 1 : 0, bend: 0, lamp: 'wait', on: false, kg: 0, bad: null, no: 0, stand: 0, t: 0, knock: 0, hit: false, touch: -9 });
-    else Object.assign(q, { state: 'up', lean: 0, over: false, scared: 9, side: 1, touch: -9, bad: null, stuck: 0, sat: null });
+    else Object.assign(q, { state: 'up', lean: 0, over: false, scared: 9, side: 1, touch: -9, bad: null, stuck: 0, wheel: 0, sat: null });
   },
 
   // the ends of the machine in the world
@@ -42,6 +42,9 @@ const Barriers = {
 
   // the barrier the machine stands or pushes at, or null
   at(run) { for (const q of run.bars) if (q.touch > run.t - 0.5) return q; return null; },
+  // the fence, beam, stumps or grid that holds it: it may swing back for a moment before it pushes again
+  // x: the farthest point it came to, when it has gone back for another run-up since
+  holds(run, x) { for (const q of run.bars) if (q.type !== 'gate' && q.touch > (x === undefined ? run.t - 3 : 0) && Math.abs(q.x - (x === undefined ? run.car.body.x : x)) < 6 + (q.len || 0)) return q; return null; },
 
   before(run) {
     const b = run.car.body;
@@ -66,6 +69,8 @@ const Barriers = {
     if (v > 0) acc += Math.min(BARRIER.most, v * v / (2 * Math.max(0.06, give - deep))); else acc *= Math.max(0, 1 + v / BARRIER.back);
     acc *= dir;
     b.fx += acc * b.m; for (const w of car.wheels) w.fx += acc * w.m; for (const c of run.cargo) if (c.aboard && !c.lost) c.fx += acc * c.m;
+    // and it holds the machine level: who keeps a pedal pressed against it would climb up on its own pull, and over its nose when it backs into an arm
+    b.tq += b.I * Utils.clamp(-BARRIER.level * Utils.angle(b.a - Track.slopeAt(run.track, b.x, run.geometry.wheelbase / 2)) - BARRIER.levelCalm * b.w, -45, 45);
   },
 
   gate(run, q) {
@@ -139,16 +144,18 @@ const Barriers = {
     push(b, up); for (const w of car.wheels) push(w, 0); for (const k of run.cargo) if (k.aboard && !k.lost) push(k, up * 0.6);
   },
 
+  // how many slots a grid has: about one and a half radii wide
+  bars(q) { return Math.max(2, Math.round(q.len / (q.r * 1.5))); },
   // a cattle grid: the wheel that is too small drops between the bars and is held there; the others roll over it
   grid(run, q) {
-    const car = run.car, G = BARRIER, end = q.x + q.len; let stuck = 0; q.scared += PHYS.dt;
+    const car = run.car, G = BARRIER, end = q.x + q.len, slot = 1.5 * q.len / Barriers.bars(q) - 0.45; let stuck = 0;      // under full gas it comes to rest in the middle of the second slot q.scared += PHYS.dt;
     if (Barriers.verdict(q, 0, run.geometry)) {
       if (Barriers.front(run) < q.x) q.side = 1; else if (Barriers.tail(run) > end) q.side = -1;
       for (const w of car.wheels) {
         if (w.r >= q.r - 0.005 || w.y - w.r > q.y + 0.5) continue;
-        const deep = q.side > 0 ? w.x - q.x - G.slot : end - G.slot - w.x; if (deep < 0 || w.x < q.x - 0.3 || w.x > end + 0.3) continue;
+        const deep = q.side > 0 ? w.x - q.x - slot : end - slot - w.x; if (deep < 0 || w.x < q.x - 0.3 || w.x > end + 0.3) continue;
         if (q.scared > 1) run.emit('gridHit', { x: w.x, y: q.y, speed: Math.abs(car.body.vx) });
-        q.scared = 0; q.touch = run.t; q.bad = 'smallWheels'; stuck = 1; Barriers.stop(run, deep, -q.side, G.give); break;
+        q.scared = 0; q.touch = run.t; q.bad = 'smallWheels'; q.wheel = w.x; stuck = 1; Barriers.stop(run, deep, -q.side, G.give); break;
       }
     }
     q.stuck += Utils.clamp(stuck - (q.stuck || 0), -PHYS.dt * 4, PHYS.dt * 8);

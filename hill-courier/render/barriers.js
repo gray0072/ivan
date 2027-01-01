@@ -16,7 +16,9 @@ const BarrierArt = (() => {
     if (edge) { c.strokeStyle = edge; c.lineWidth = 22; c.lineJoin = 'round'; c.strokeText(s, 0, 6); } c.fillStyle = fill; c.fillText(s, 0, 6); c.restore();
   }
   // the words on the board: what it asks for, in one line
-  const limit = (q) => (q.max ? tr('up to {n} kg', { n: q.max }) : q.min ? tr('from {n} kg', { n: q.min }) : q.len ? tr('up to {n} m', { n: num(q.len, 1) }) : 'STOP');
+  const limit = (q) => (q.max ? tr('up to {n} kg', { n: q.max }) : q.min ? tr('from {n} kg', { n: q.min }) : q.len ? tr('up to {n} m', { n: num(q.len, 1) }) : q.reach ? tr('from {n} m', { n: num(q.reach, 1) }) : 'STOP');
+  // the same for the pieces that look at the shape: a short word with its unit
+  const size = (q) => (q.type === 'beam' ? tr('{n} m', { n: num(q.h, 1) }) : tr('{n} cm', { n: Math.round((q.type === 'grid' ? q.r * 2 : q.h) * 100) }));
 
   const PIC = {
     hut(c) {                                   // the post's hut: a box with a bell on its roof
@@ -37,6 +39,25 @@ const BarrierArt = (() => {
     },
     stop(c) { Ink.box(c, -0.05, 0, 0.05, 2.1, 0.01); Ink.ink(c, '#a86a3c', 0.045); const p = []; for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4; p.push([Math.cos(a) * 0.66, 2.6 + Math.sin(a) * 0.66]); } Ink.poly(c, p, 0.04); Ink.ink(c, RED, 0.06); Ink.poly(c, p.map((q) => [q[0] * 0.88, 2.6 + (q[1] - 2.6) * 0.88]), 0.04); Ink.stroke(c, '#ffffff', 0.05); word(c, 'STOP', 0, 2.6, 0.36, '#ffffff'); },
     plate(c, w) { Ink.box(c, -w / 2, -0.12, w / 2, 0.06, 0.03); Ink.ink(c, '#aab4c6', 0.045); c.beginPath(); for (let x = -w / 2 + 0.25; x < w / 2; x += 0.3) { c.moveTo(x, -0.05); c.lineTo(x + 0.12, 0.02); } Ink.stroke(c, '#7c879c', 0.035); },
+    button(c, w, on) {                         // a button for a wheel, up or pressed
+      Ink.box(c, -w / 2 - 0.08, -0.12, w / 2 + 0.08, 0.03, 0.03); Ink.ink(c, '#5f6a80', 0.045); Ink.box(c, -w / 2, -0.02, w / 2, on ? 0.05 : 0.13, 0.05); Ink.ink(c, on ? '#5fce4a' : RED, 0.045); Ink.box(c, -w / 2 + 0.07, on ? 0.01 : 0.08, w / 2 - 0.07, on ? 0.035 : 0.11, 0.01); c.fillStyle = on ? '#c4ff9e' : '#ff9a82'; c.fill();
+    },
+    post(c, h) { Ink.box(c, -0.11, -0.3, 0.11, h, 0.03); Ink.ink(c, '#b8794a', W); Ink.box(c, -0.07, -0.25, -0.01, h - 0.05); c.fillStyle = '#dba06a'; c.fill(); Ink.box(c, -0.2, h - 0.06, 0.2, h + 0.1, 0.03); Ink.ink(c, '#8a5a3c', 0.045); },
+    // a low sign with a picture of what it means: under the beam, over the stumps, a wheel on bars
+    sign(c, kind) {
+      Ink.box(c, -0.05, -0.1, 0.05, 1.5, 0.01); Ink.ink(c, '#a86a3c', 0.045); Ink.box(c, -0.92, 1.3, 0.92, 2.02, 0.1); Ink.ink(c, CREAM, W); Ink.box(c, -0.86, 1.36, 0.86, 1.96, 0.07); Ink.stroke(c, RED, 0.05);
+      c.save(); c.translate(-0.54, 1.66);
+      const ends = (y0, y1) => { c.beginPath(); c.moveTo(0, y0); c.lineTo(0, y1); c.moveTo(-0.07, y0 + 0.08); c.lineTo(0, y0); c.lineTo(0.07, y0 + 0.08); c.moveTo(-0.07, y1 - 0.08); c.lineTo(0, y1); c.lineTo(0.07, y1 - 0.08); Ink.stroke(c, LINE, 0.05); };
+      if (kind === 'beam') { c.beginPath(); c.moveTo(-0.2, 0.2); c.lineTo(0.2, 0.2); Ink.stroke(c, RED, 0.08); ends(-0.22, 0.12); } else if (kind === 'stumps') { Ink.box(c, -0.2, -0.24, 0.02, 0.08, 0.02); Ink.ink(c, '#b8794a', 0.035); c.beginPath(); c.moveTo(-0.24, 0.19); c.lineTo(0.24, 0.19); Ink.stroke(c, RED, 0.07); c.translate(0.14, 0); ends(-0.24, 0.13); } else { Ink.circle(c, 0, 0.03, 0.19); Ink.stroke(c, LINE, 0.075); Ink.circle(c, 0, 0.03, 0.045); c.fillStyle = LINE; c.fill(); c.beginPath(); for (const x of [-0.2, 0, 0.2]) { c.moveTo(x, -0.25); c.lineTo(x, -0.22); } Ink.stroke(c, RED, 0.08); }
+      c.restore();
+    },
+    stump(c, v) {                              // v: kind + its height in cm * 10
+      const h = Math.floor(v / 10) / 100, k = v % 10, w = 0.23;
+      Ink.blob(c, [[-w - 0.13, -0.06], [-w - 0.02, 0.07], [0, 0.03], [w + 0.03, 0.08], [w + 0.15, -0.06], [0, -0.1]]); Ink.ink(c, '#7a4a30', 0.045);
+      Ink.shape(c, () => Ink.poly(c, [[-w - 0.03, -0.04], [w + 0.03, -0.04], [w, h - 0.05], [-w, h - 0.05]], 0.02), '#a5683f', () => { c.fillStyle = '#87502f'; c.fillRect(-w - 0.05, -0.1, 0.13, h); c.beginPath(); for (const x of [-0.05, 0.1]) { c.moveTo(x, 0.04); c.lineTo(x + 0.02, h * 0.62); } Ink.stroke(c, '#7a4a30', 0.025); });
+      Ink.oval(c, 0, h - 0.055, w, 0.075); Ink.ink(c, '#f0cf96', 0.045); Ink.oval(c, 0.01, h - 0.055, w * 0.55, 0.036); Ink.stroke(c, '#c99a5c', 0.022);
+      if (k === 1) { c.beginPath(); c.moveTo(0.12, h - 0.03); c.quadraticCurveTo(0.13, h + 0.08, 0.2, h + 0.12); Ink.stroke(c, LINE, 0.045); Ink.oval(c, 0.23, h + 0.13, 0.085, 0.045, 0.4); Ink.ink(c, '#8fd648', 0.03); } else if (k === 2) { Ink.box(c, w + 0.06, -0.06, w + 0.13, 0.1, 0.01); Ink.ink(c, CREAM, 0.03); c.beginPath(); c.arc(w + 0.095, 0.09, 0.12, 0, Math.PI); c.closePath(); Ink.ink(c, RED, 0.035); Ink.circle(c, w + 0.07, 0.15, 0.022); c.fillStyle = '#fff'; c.fill(); }
+    },
     fence(c, h, a = 0) {                       // a low fence across the road, a: rad it leans, every board round its own foot
       const n = 4, sx = Math.sin(a) * h, sy = Math.max(0.12, Math.cos(a)) * h, at = (i, y) => [(-1.45 + i * 2.9 / n) * ACROSS[0] + sx * y, (-1.45 + i * 2.9 / n) * ACROSS[1] + sy * y], l = Math.hypot(sx, sy), wx = 0.085 * sy / l, wy = -0.085 * sx / l;
       for (const y of [0.34, 0.74]) { c.beginPath(); const p = at(0, y), q = at(n, y); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); Ink.stroke(c, LINE, 0.17); Ink.stroke(c, '#d79a5a', 0.09); }
@@ -55,8 +76,8 @@ const BarrierArt = (() => {
       Ink.box(c, -0.66, 1.52, -0.34, 2.06, 0.03); Ink.ink(c, 'rgba(226,240,220,.75)', 0.045); Ink.box(c, -0.7, 2.02, -0.3, 2.1, 0.01); Ink.ink(c, '#5f6a80', 0.03); Ink.box(c, -0.55, 1.54, -0.45, 1.74, 0.01); Ink.ink(c, '#fff3dc', 0.025); c.beginPath(); c.moveTo(-0.5, 1.75); c.lineTo(-0.49, 1.8); Ink.stroke(c, LINE, 0.025);
     }
   };
-  const BOX = { hut: [-0.9, -0.05, 0.9, 2.5], board: [-1.62, -0.05, 1.62, 3.58], stop: [-0.72, -0.05, 0.72, 3.32], reeds: [-0.95, -0.15, 0.95, 1.6], moss: [-0.8, -0.18, 0.8, 0.34], puff: [-1.5, -1, 1.5, 1], cage: [-0.78, -0.05, 1.06, 2.56], hook: [-0.7, -0.3, 0.75, 2.5] };
-  function pic(ctx, kind, arg = '') { const b = BOX[kind] || (kind === 'plate' ? [-arg / 2 - 0.05, -0.16, arg / 2 + 0.05, 0.1] : [-0.85, -0.25, 0.85, arg + 0.3]); Sprites.put(ctx, Sprites.get('bar|' + kind + arg, b, (c) => PIC[kind](c, arg), kind === 'puff' ? 0.5 : 1)); }
+  const BOX = { hut: [-0.9, -0.05, 0.9, 2.5], board: [-1.62, -0.05, 1.62, 3.58], stop: [-0.72, -0.05, 0.72, 3.32], reeds: [-0.95, -0.15, 0.95, 1.6], moss: [-0.8, -0.18, 0.8, 0.34], puff: [-1.5, -1, 1.5, 1], cage: [-0.78, -0.05, 1.06, 2.56], hook: [-0.7, -0.3, 0.75, 2.5], sign: [-1, -0.15, 1, 2.1], stump: [-0.45, -0.16, 0.48, 1.1] };
+  function pic(ctx, kind, arg = '', more = '') { const b = BOX[kind] || (kind === 'post' ? [-0.28, -0.35, 0.28, arg + 0.16] : kind === 'plate' ? [-arg / 2 - 0.05, -0.16, arg / 2 + 0.05, 0.1] : [-0.85, -0.25, 0.85, arg + 0.3]); Sprites.put(ctx, Sprites.get('bar|' + kind + arg + more, b, (c) => PIC[kind](c, arg, more), kind === 'puff' ? 0.5 : 1)); }
 
   // an arm: pivot on a post behind the road, up: 0..1, bend: m it is pushed out
   function arm(ctx, x, y, up, bend, t, hit) {
@@ -84,30 +105,30 @@ const BarrierArt = (() => {
   // q: a thing (gate, fence, hook) or a zone of bad air; s: size, top: not higher than this, alarm: the machine does not fit
   // foot: where its post ends when the sign hangs higher
   function tag(ctx, x, y, q, s = 1, top = 0, alarm = false, foot = y) {
-    const text = q.type === 'gate' ? (q.max ? '≤ ' + tr('{n} kg', { n: q.max }) : q.min ? '≥ ' + tr('{n} kg', { n: q.min }) : q.len ? '≤ ' + tr('{n} m', { n: num(q.len, 1) }) : '') : '';
+    const text = q.type === 'gate' ? (q.max ? '≤ ' + tr('{n} kg', { n: q.max }) : q.min ? '≥ ' + tr('{n} kg', { n: q.min }) : q.len ? '≤ ' + tr('{n} m', { n: num(q.len, 1) }) : q.reach ? '≥ ' + tr('{n} m', { n: num(q.reach, 1) }) : '') : q.type === 'beam' ? '≤ ' + size(q) : q.type === 'stumps' || q.type === 'grid' ? '≥ ' + size(q) : '';
     ctx.save(); ctx.lineJoin = ctx.lineCap = 'round'; ctx.font = '900 ' + 12 * s + 'px ' + FONT; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
     const w = text ? ctx.measureText(text).width + 27 * s : 21 * s, h = 18 * s, b = Math.max(top, y - 12 * s - h), a = x - (text ? 10 * s : w / 2), P = (pts) => { ctx.beginPath(); pts.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](a + p[0] * s, b + p[1] * s)); };
     ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, foot - 2); ctx.lineTo(x, b + h); ctx.stroke(); ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(a, b, w, h, 4.5 * s); else ctx.rect(a, b, w, h); ctx.fillStyle = alarm ? '#ffc3b8' : '#fff6e2'; ctx.fill(); ctx.strokeStyle = alarm ? '#d8352a' : LINE; ctx.stroke(); ctx.strokeStyle = LINE;
-    if (q.type === 'gate') { P([[4, 15], [4, 5]]); ctx.lineWidth = 3 * s; ctx.stroke(); P([[4, 7], [18, 7]]); ctx.lineWidth = 5 * s; ctx.stroke(); ctx.strokeStyle = RED; ctx.lineWidth = 2.8 * s; ctx.stroke(); ctx.strokeStyle = '#fff'; P([[8.5, 7], [11, 7]]); ctx.stroke(); P([[14.5, 7], [17, 7]]); ctx.stroke(); } else if (q.type === 'fence') { ctx.lineWidth = 2.2 * s; for (const k of [5, 10.5, 16]) { P([[k, 15], [k, 5]]); ctx.stroke(); } P([[3, 8], [18, 8]]); ctx.stroke(); P([[3, 12], [18, 12]]); ctx.stroke(); } else if (q.type === 'hook') { ctx.lineWidth = 2.4 * s; ctx.beginPath(); ctx.arc(a + 10 * s, b + 11 * s, 3.6 * s, -0.4, Math.PI); ctx.moveTo(a + 13.4 * s, b + 9.5 * s); ctx.lineTo(a + 13.4 * s, b + 3.6 * s); ctx.stroke(); } else { ctx.fillStyle = '#8fae58'; ctx.lineWidth = 1.4; ctx.beginPath(); for (const p of [[6.5, 11, 3.6], [11, 8, 4.4], [15, 11, 3.4]]) { ctx.moveTo(a + (p[0] + p[2]) * s, b + p[1] * s); ctx.arc(a + p[0] * s, b + p[1] * s, p[2] * s, 0, TAU); } ctx.stroke(); ctx.fill(); }
+    if (q.type === 'gate') { P([[4, 15], [4, 5]]); ctx.lineWidth = 3 * s; ctx.stroke(); P([[4, 7], [18, 7]]); ctx.lineWidth = 5 * s; ctx.stroke(); ctx.strokeStyle = RED; ctx.lineWidth = 2.8 * s; ctx.stroke(); ctx.strokeStyle = '#fff'; P([[8.5, 7], [11, 7]]); ctx.stroke(); P([[14.5, 7], [17, 7]]); ctx.stroke(); } else if (q.type === 'fence') { ctx.lineWidth = 2.2 * s; for (const k of [5, 10.5, 16]) { P([[k, 15], [k, 5]]); ctx.stroke(); } P([[3, 8], [18, 8]]); ctx.stroke(); P([[3, 12], [18, 12]]); ctx.stroke(); } else if (q.type === 'beam') { ctx.lineWidth = 2 * s; P([[4, 16], [4, 3]]); ctx.stroke(); P([[18, 16], [18, 3]]); ctx.stroke(); P([[4, 6], [18, 6]]); ctx.lineWidth = 5 * s; ctx.stroke(); ctx.strokeStyle = RED; ctx.lineWidth = 2.8 * s; ctx.stroke(); } else if (q.type === 'stumps') { for (const k of [4, 12]) { P([[k, 15.5], [k, 7.5], [k + 6, 7.5], [k + 6, 15.5]]); ctx.closePath(); ctx.fillStyle = '#a5683f'; ctx.lineWidth = 1.5 * s; ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.ellipse(a + (k + 3) * s, b + 7.5 * s, 3 * s, 1.5 * s, 0, 0, TAU); ctx.fillStyle = '#f0cf96'; ctx.fill(); ctx.stroke(); } } else if (q.type === 'grid') { ctx.lineWidth = 2.4 * s; ctx.beginPath(); ctx.arc(a + 11 * s, b + 7.5 * s, 4.4 * s, 0, TAU); ctx.stroke(); ctx.strokeStyle = RED; ctx.lineWidth = 2.6 * s; for (const k of [5, 11, 17]) { P([[k, 14.6], [k, 15]]); ctx.stroke(); } } else if (q.type === 'hook') { ctx.lineWidth = 2.4 * s; ctx.beginPath(); ctx.arc(a + 10 * s, b + 11 * s, 3.6 * s, -0.4, Math.PI); ctx.moveTo(a + 13.4 * s, b + 9.5 * s); ctx.lineTo(a + 13.4 * s, b + 3.6 * s); ctx.stroke(); } else { ctx.fillStyle = '#8fae58'; ctx.lineWidth = 1.4; ctx.beginPath(); for (const p of [[6.5, 11, 3.6], [11, 8, 4.4], [15, 11, 3.4]]) { ctx.moveTo(a + (p[0] + p[2]) * s, b + p[1] * s); ctx.arc(a + p[0] * s, b + p[1] * s, p[2] * s, 0, TAU); } ctx.stroke(); ctx.fill(); }
     if (text) { ctx.fillStyle = alarm ? '#b81f1a' : LINE; ctx.fillText(text, a + 22 * s, b + h / 2 + 0.5); }
     ctx.restore();
   }
   // all the signs of a road: at(x) -> [px, py]
   function tags(ctx, track, at, o = {}) {
-    const list = track.things.filter((q) => q.type === 'gate' || q.type === 'fence' || (q.type === 'hook' && !o.small)).concat(track.zones.filter((z) => z.type === 'gas').map((z) => ({ type: 'gas', x: (z.x0 + z.x1) / 2 })));
+    const list = track.things.filter((q) => Barriers.TYPES.includes(q.type) || (q.type === 'hook' && !o.small)).concat(track.zones.filter((z) => z.type === 'gas').map((z) => ({ type: 'gas', x: (z.x0 + z.x1) / 2 })));
     const taken = []; list.sort((a, b) => a.x - b.x);
     for (const q of list) {
-      if (o.from !== undefined && q.x < o.from || o.to !== undefined && q.x > o.to) continue; const p = at(q.x), s = o.size || 1, wide = q.type === 'gate' && (q.max || q.min || q.len), a = p[0] - (wide ? 10 : 10.5) * s, e = a + (wide ? 92 : 21) * s;
+      if (o.from !== undefined && q.x < o.from || o.to !== undefined && q.x > o.to) continue; const p = at(q.x), s = o.size || 1, wide = q.type === 'gate' ? q.max || q.min || q.len || q.reach : /beam|stumps|grid/.test(q.type), a = p[0] - (wide ? 10 : 10.5) * s, e = a + (wide ? 92 : 21) * s;
       while (taken.some((k) => a < k[1] + 2 && e > k[0] - 2 && Math.abs(k[2] - p[1]) < 19 * s)) p[1] -= 20 * s; taken.push([a, e, p[1]]);      // two signs close together: one over the other
       if (o.top && p[1] - 30 * s < o.top) p[1] = Math.min(at(q.x)[1], o.top + 30 * s);
-      tag(ctx, p[0], p[1], q, o.size || 1, o.top || 0, !!(o.load && q.type === 'gate' && Barriers.verdict(q, o.load.kg, o.load.size)), at(q.x)[1]);
+      tag(ctx, p[0], p[1], q, o.size || 1, o.top || 0, !!(o.load && Barriers.verdict(q, o.load.kg, o.load)), at(q.x)[1]);
     }
   }
-  return { tr, num, PIC, pic, arm, hen, word, limit, tag, tags, LAMP, ACROSS, ARM };
+  return { RED, tr, num, PIC, pic, arm, hen, word, limit, size, tag, tags, LAMP, ACROSS, ARM };
 })();
 
 (() => {
-  const { LINE } = Ink, H = Ink.hash, A = BarrierArt, { pic, word, tr } = A;
+  const { LINE } = Ink, H = Ink.hash, A = BarrierArt, { pic, word, tr, RED } = A;
   let track = null, bogs = [], glass = [], gases = [], seen = -1, puffs = [];
   function reset(t) { track = t; bogs = []; gases = []; seen = -1; puffs = []; }
   function sync() {
@@ -117,15 +138,19 @@ const BarrierArt = (() => {
   }
   const ground = (x) => Track.heightAt(track, x), at = (ctx, x, y, fn) => { ctx.save(); ctx.translate(x, y); fn(); ctx.restore(); };
   // the hut stands right of the arm, the board left of it: the machine waits in front of the board
-  const places = (q) => ({ hut: q.x + 1.15, board: q.len ? q.x - q.room / 2 : q.x - 2.6 });
+  const places = (q) => ({ hut: q.x + 1.15, board: q.len || q.reach ? q.x - q.room / 2 : q.x - 2.6 });
+  const asks = (q) => q.max || q.min || q.len || q.reach, kind = (q) => (q.len || q.reach ? 'len' : 'kg');
+  // the two buttons: is a wheel on the front one, on the rear one
+  const pressed = (run, q) => { if (q.state === 'past' || !run.car) return [false, false]; const f = Barriers.front(run), b = Barriers.tail(run); return [f > q.x - BARRIER.button && f < q.x + 1.6, b < q.x - q.reach + 0.05 && f > q.x - q.reach - 1.2]; };
 
   function gate(ctx, q, t, o) {
-    const P = places(q), y = q.y, full = q.max || q.min || q.len;
+    const P = places(q), y = q.y, full = asks(q);
+    if (q.reach) { const on = pressed(o.run, q); at(ctx, q.x - 0.45, y, () => pic(ctx, 'button', 0.9, on[0])); at(ctx, q.x - q.reach - 0.55, y, () => pic(ctx, 'button', 1.1, on[1])); }
     if (q.max || q.min) at(ctx, q.x - 2.2, y, () => pic(ctx, 'plate', 4.2));
     if (q.len) { ctx.beginPath(); for (let i = 0; i <= Math.floor(q.room * 2); i++) { const x = q.x - i * 0.5; ctx.moveTo(x, y + 0.02); ctx.lineTo(x, y - (i % 2 ? 0.16 : 0.3)); } Ink.stroke(ctx, LINE, 0.1); Ink.stroke(ctx, '#ffe45a', 0.045); }
     at(ctx, P.hut, y, () => pic(ctx, 'hut'));
     bell(ctx, P.hut, y, q, t);
-    at(ctx, P.board, y, () => pic(ctx, full ? 'board' : 'stop', full ? (q.len ? 'len' : 'kg') : ''));
+    at(ctx, P.board, y, () => pic(ctx, full ? 'board' : 'stop', full ? kind(q) : ''));
     lights(ctx, q, t);
   }
   function bell(ctx, x, y, q, t) {
@@ -136,7 +161,7 @@ const BarrierArt = (() => {
   function lights(ctx, q, t) {
     const P = places(q), y = q.y, on = q.lamp === 'wait' || Math.sin(t * (q.lamp === 'go' ? 30 : 12)) > -0.3, col = on ? A.LAMP[q.lamp] : q.lamp === 'no' ? '#8a2a30' : '#5d7a4e';
     Ink.circle(ctx, q.x - 0.5, y + 1.42, 0.2); Ink.ink(ctx, col, 0.05); Ink.circle(ctx, q.x - 0.56, y + 1.48, 0.06); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fill();
-    if (!(q.max || q.min || q.len)) return;
+    if (!asks(q)) return;
     const own = q.on && (q.max || q.min), now = own ? q.kg : q.on && q.size ? q.size : 0;
     word(ctx, A.limit(q), P.board + 0.38, y + (now ? 3.1 : 2.86), now ? 0.34 : 0.46, LINE, null, 2);
     if (now) word(ctx, own ? tr('{n} kg', { n: now }) : tr('{n} m', { n: A.num(now, 1) }), P.board + 0.38, y + 2.61, 0.42, q.bad ? '#d8281f' : '#2f9a3a', null, 2);
@@ -146,11 +171,34 @@ const BarrierArt = (() => {
     sync(); const run = o.run;
     for (const q of run.bars) {
       if (q.x < V.x0 - 8 || q.x > V.x1 + 8) continue;
-      if (q.type === 'gate') { q.size = run.geometry.size; gate(ctx, q, o.t, o); } else if (q.type === 'fence' && q.over) fence(ctx, q, o.t);
+      if (q.type === 'gate') { q.size = run.geometry.size; gate(ctx, q, o.t, o); } else if (q.type === 'fence' && q.over) fence(ctx, q, o.t); else if (q.type === 'beam') { at(ctx, q.x - 0.62, q.y + 0.08, () => pic(ctx, 'post', +(q.h + 1).toFixed(2))); sign(ctx, q); } else if (q.type === 'stumps') { sign(ctx, q); stumps(ctx, q, o.t); }
     }
+    for (const q of run.bars) if (q.type === 'grid' && q.x > V.x0 - 8 && q.x < V.x1 + 8) sign(ctx, q);
     for (const q of run.things) if (q.type === 'hook' && q.x > V.x0 - 2 && q.x < V.x1 + 2) { const g = ground(q.x); at(ctx, q.x + 0.2, g, () => pic(ctx, 'hook', +(q.y - g).toFixed(1))); }
     for (const b of bogs) { if (b[1] < V.x0 - 1 || b[0] > V.x1 + 1) continue; for (let i = Math.ceil(Math.max(b[0], V.x0 - 1) / 1.5); i * 1.5 < Math.min(b[1], V.x1 + 1); i++) { const h = H(i * 17), x = i * 1.5 + h * 0.7; if (x > b[1] - 0.3) break; at(ctx, x, ground(x) + 0.16, () => pic(ctx, h < 0.5 ? 'reeds' : 'moss', Math.floor(h * 97) % 3)); } }
     for (const z of gases) if (z.x0 > V.x0 - 4 && z.x0 < V.x1 + 4) { const x = z.x0 - 1.6; at(ctx, x, ground(x), () => pic(ctx, 'cage')); }
+  }
+  // its sign stands before it; the words on it are live
+  const signAt = (q) => q.x - (q.type === 'beam' ? 2.2 : 1.7);
+  function sign(ctx, q) { const x = signAt(q), y = ground(x); at(ctx, x, y, () => pic(ctx, 'sign', q.type)); word(ctx, (q.type === 'beam' ? '≤ ' : '≥ ') + A.size(q), x + 0.28, y + 1.65, 0.3, q.scared < 2.5 ? '#d8281f' : LINE, null, 1.02); }
+  function stumps(ctx, q, t) { const n = Math.max(1, Math.round(q.len / 1.1)), s = q.len / n; for (let i = 0; i < n; i++) { const wob = q.scared < 0.4 && i === 0 ? Math.sin(t * 40) * 0.03 : 0; at(ctx, q.x + (i + 0.5) * s + wob, q.y, () => pic(ctx, 'stump', Math.round(q.h * 100) * 10 + Math.floor(H(i * 7 + Math.round(q.x)) * 4))); } }
+  // the beam hangs on two ropes from a bar between two posts, and swings with who pushes it
+  function beam(ctx, q, t) {
+    const x = q.x, y = q.y, top = y + q.h + 0.85, a = q.lean * 0.9 + (q.scared < 2 ? Math.sin(t * 7) * 0.12 * (1 - q.scared / 2) : Math.sin(t * 1.3 + q.x) * 0.02), l = 0.72, dx = Math.sin(a) * l, dy = l - Math.cos(a) * l, A0 = [x - 0.62, top + 0.05], B0 = [x + 0.62, top - 0.23];
+    ctx.beginPath(); ctx.moveTo(A0[0], A0[1]); ctx.lineTo(B0[0], B0[1]); Ink.stroke(ctx, LINE, 0.24); Ink.stroke(ctx, '#b8794a', 0.14);
+    const at2 = (k) => [A0[0] + (B0[0] - A0[0]) * k, A0[1] + (B0[1] - A0[1]) * k], lo = (k) => { const p = at2(k); return [p[0] + dx, p[1] - l + dy]; };
+    for (const k of [0.22, 0.78]) { const p = at2(k), q2 = lo(k); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q2[0], q2[1]); Ink.stroke(ctx, LINE, 0.085); Ink.stroke(ctx, '#e8d2a0', 0.04); }
+    const seg = (from, to) => { const p = lo(from), r = lo(to); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(r[0], r[1]); }; seg(0.02, 0.98); Ink.stroke(ctx, LINE, 0.3); seg(0.02, 0.98); Ink.stroke(ctx, '#ffffff', 0.2); ctx.lineCap = 'butt'; for (const k of [0, 0.4, 0.8]) { seg(k, k + 0.2); ctx.strokeStyle = RED; ctx.lineWidth = 0.2; ctx.stroke(); } ctx.lineCap = 'round';
+    for (const k of [0.02, 0.98]) { const p = lo(k); Ink.circle(ctx, p[0], p[1], 0.11); Ink.ink(ctx, '#ffd23f', 0.04); }
+    at(ctx, x + 0.62, y - 0.2, () => pic(ctx, 'post', +(q.h + 1).toFixed(2)));
+  }
+  // a cattle grid: a dark pit with round bars over it, the slots as wide as the wheels they catch
+  function grid(ctx, q, t) {
+    const n = Barriers.bars(q), s = q.len / n, hit = q.stuck > 0.02 ? Math.sin(t * 34) * 0.02 * q.stuck : 0;
+    Ink.box(ctx, q.x, q.y - 0.5, q.x + q.len, q.y - 0.02, 0.05); Ink.ink(ctx, '#2b2038', 0.05); ctx.fillStyle = '#4a3a58'; ctx.fillRect(q.x + 0.05, q.y - 0.46, q.len - 0.1, 0.1);
+    Ink.box(ctx, q.x + 0.02, q.y - 0.3, q.x + q.len - 0.02, q.y - 0.2, 0.02); Ink.ink(ctx, '#7c879c', 0.035);
+    // a wheel that has dropped between two bars stands lower than they do
+    for (let i = 0; i <= n; i++) { const x = q.x + i * s, y = q.y - 0.06 + hit + 0.34 * q.stuck * Math.max(0, 1 - Math.abs(x - q.wheel) / (s * 1.2)); Ink.circle(ctx, x, y, 0.13); Ink.ink(ctx, '#aab4c6', 0.045); Ink.circle(ctx, x - 0.03, y + 0.035, 0.045); ctx.fillStyle = '#eef4ff'; ctx.fill(); }
   }
   function fence(ctx, q, t) {
     const a = q.lean * 1.42, h = q.h;
@@ -159,7 +207,8 @@ const BarrierArt = (() => {
   }
   function front(ctx, V, o) {
     const run = o.run, t = o.t;
-    for (const q of run.bars) { if (q.x < V.x0 - 8 || q.x > V.x1 + 5) continue; if (q.type === 'fence') { if (!q.over) fence(ctx, q, t); continue; } if (q.type !== 'gate') continue; A.arm(ctx, q.x + 0.1, q.y, q.up, q.bend, t, q.hit); if (q.len) A.arm(ctx, q.x - q.room + 0.1, q.y, q.rear, 0, t, q.bad === 'tooLong'); }
+    for (const q of run.bars) { if (q.x < V.x0 - 8 || q.x > V.x1 + 5) continue; if (q.type === 'fence') { if (!q.over) fence(ctx, q, t); continue; } if (q.reach) { const on = pressed(run, q), x0 = q.x - q.reach - 0.55, l = q.reach + 0.1; ctx.beginPath(); ctx.moveTo(x0, q.y - 0.12); ctx.lineTo(x0, q.y - 0.3); ctx.lineTo(x0 + l, q.y - 0.3); ctx.lineTo(x0 + l, q.y - 0.12); Ink.stroke(ctx, LINE, 0.12); Ink.stroke(ctx, on[0] && on[1] ? '#9dff72' : '#ffd23f', 0.055); }      // the cable from one button to the other
+      if (q.type === 'beam') beam(ctx, q, t); else if (q.type === 'grid') grid(ctx, q, t); if (q.type !== 'gate') continue; A.arm(ctx, q.x + 0.1, q.y, q.up, q.bend, t, q.hit); if (q.len) A.arm(ctx, q.x - q.room + 0.1, q.y, q.rear, 0, t, q.bad === 'tooLong'); }
     // mirror ice: stars of light run over it, one cannot take it for the other ice
     for (const b of glass) for (let i = Math.ceil(Math.max(b[0] + 0.3, V.x0) / 0.8); i * 0.8 < Math.min(b[1] - 0.2, V.x1); i++) {
       const k = Math.sin(t * 1.6 + H(i * 7) * 30), x = i * 0.8 + H(i * 3) * 0.4; if (k < 0.1 || x > b[1]) continue; const s = k * (0.16 + H(i * 5) * 0.14);
@@ -172,14 +221,15 @@ const BarrierArt = (() => {
   // after the darkness: what a driver must read at night
   function shine(ctx, V, o) {
     if (o.night < 0.05) return; ctx.globalAlpha = Math.min(1, o.night / 0.5);
-    for (const q of o.run.bars) if (q.type === 'gate' && q.x > V.x0 - 8 && q.x < V.x1 + 5) { const P = places(q), full = q.max || q.min || q.len; at(ctx, P.board, q.y, () => { ctx.beginPath(); ctx.rect(-2, full ? 2.2 : 1.9, 4, 2); ctx.clip(); pic(ctx, full ? 'board' : 'stop', full ? (q.len ? 'len' : 'kg') : ''); });      // without its legs: they stand behind the machine
+    for (const q of o.run.bars) if (q.x > V.x0 - 4 && q.x < V.x1 + 4) { if (/beam|stumps|grid/.test(q.type)) { const x = signAt(q), y = ground(x); ctx.save(); ctx.beginPath(); ctx.rect(x - 1, y + 1.26, 2, 0.8); ctx.clip(); sign(ctx, q); ctx.restore(); } if (q.type === 'beam') beam(ctx, q, o.t); }
+    for (const q of o.run.bars) if (q.type === 'gate' && q.x > V.x0 - 8 && q.x < V.x1 + 5) { const P = places(q), full = asks(q); at(ctx, P.board, q.y, () => { ctx.beginPath(); ctx.rect(-2, full ? 2.2 : 1.9, 4, 2); ctx.clip(); pic(ctx, full ? 'board' : 'stop', full ? kind(q) : ''); });      // without its legs: they stand behind the machine
       A.arm(ctx, q.x + 0.1, q.y, q.up, q.bend, o.t, q.hit); if (q.len) A.arm(ctx, q.x - q.room + 0.1, q.y, q.rear, 0, o.t, q.bad === 'tooLong'); lights(ctx, q, o.t); }
     ctx.globalAlpha = 1;
   }
   let coughs = 0;
   function update(run, m, dt, t) { const n = run.gas > 0 ? BARRIER.coughs.filter((c) => run.gas >= c).length : 0; if (n > coughs) puffs.push({ t, x: m.x, y: m.y + 0.5 }); coughs = n; if (puffs.length > 8) puffs.shift(); }
   function plan(c, run) {
-    sync(); const l = [], add = (k, a) => l.push(() => pic(c, k, a)); for (const q of run.bars) if (q.type === 'gate') { add('hut'); add(q.max || q.min || q.len ? 'board' : 'stop', q.max || q.min || q.len ? (q.len ? 'len' : 'kg') : ''); if (q.max || q.min) add('plate', 4.2); } else if (q.type === 'fence') add('fence', q.h);
+    sync(); const l = [], add = (k, a) => l.push(() => pic(c, k, a)); for (const q of run.bars) if (q.type === 'gate') { add('hut'); add(asks(q) ? 'board' : 'stop', asks(q) ? kind(q) : ''); if (q.max || q.min) add('plate', 4.2); } else if (q.type === 'fence') add('fence', q.h); else { add('sign', q.type); if (q.type === 'beam') add('post', +(q.h + 1).toFixed(2)); if (q.type === 'stumps') for (const v of [0, 1, 2, 3]) add('stump', Math.round(q.h * 100) * 10 + v); }
     if (bogs.length) for (const v of [0, 1, 2]) { add('reeds', v); add('moss', v); } if (gases.length) { add('cage'); add('puff', 0); add('puff', 1); } return l;
   }
   Render.add({ reset, update, back, front, shine, plan });

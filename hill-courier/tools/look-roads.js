@@ -28,6 +28,8 @@ TRACKS.look = { id: 'look', endless: () => [['flat', 20]], deliveries: [
   // what bars the road (sim/barriers.js): a plain gate, a scale, a lock, a fence, a bog, bad air, an icy hill with a hook
   { id: 'look-bars', n: 213, region: 'forest', name: 'Look: barriers', cargo: ['crate', 'crate'], par: 60, event: null, opens: [], mat: 'dirt',
     pieces: [['flat', 14], ['gate', {}], ['flat', 10], ['gate', { max: 700 }], ['flat', 10], ['gate', { len: 3.2 }], ['flat', 10], ['fence', 1.1], ['flat', 14], ['on', 'bog'], ['flat', 22], ['on', 'dirt'], ['flat', 12], ['zone', 'gas', 26], ['flat', 36], ['gate', {}], ['flat', 1.5], ['on', 'glaze'], ['climb', 8, 48], ['on', 'grass'], ['flat', 3.5], ['hook'], ['flat', 16]] },
+  { id: 'look-shapes', n: 214, region: 'valley', name: 'Look: what asks for a shape', cargo: ['crate', 'crate'], par: 60, event: null, opens: [], mat: 'dirt',
+    pieces: [['flat', 16], ['beam', 1.4], ['flat', 14], ['stumps', 0.4, 8], ['flat', 14], ['grid', 0.5], ['flat', 14], ['gate', { reach: 3.2 }], ['flat', 16]] },
   // a wide stretch, a high way over a wooden deck
   { id: 'look-fork', n: 211, region: 'volcano', name: 'Look: a fork', cargo: ['crate'], par: 60, event: null, opens: [], mat: 'rock',
     pieces: [['flat', 24], ['fork', { clear: 2 }, [['flat', 18]], [['air', 5, 0], ['flat', 13]]], ['flat', 24]] }

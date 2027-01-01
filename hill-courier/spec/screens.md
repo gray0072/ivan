@@ -86,6 +86,7 @@ The yellow dot on its button in the garage is lit when something can be bought t
 ## Adding things
 
 - A delivery: its track in `data/tracks/`, its place comes from `data/regions.js`; its line and its letter by number in `data/story.js`.
+- Something a road asks for: `needs` in its definition and the piece that asks ([contracts.md](contracts.md), "What a road asks for"). Nothing else: the scouting and the strip get a small sign at the place (red when the machine of now will not pass), the garage shows the row of the figure with a flag at the limit (the weight always; length, height, air under the belly and wheels only on a road that asks, the length also where there is room), the failure card says both figures, and after the 4th (Easy) or 6th failure (Medium) the hint names the part.
 - A cause of failure: `STORY.fails` and `STORY.hints` in `data/hints.js`. The game makes five of its own from what the sim says (`Flow.failed`): `wrongWay` (behind the start), `wall` (it tipped over within 4 s of standing up against a wall), `cargoBroken` (a `cargo` failure where the last piece broke in the bed and did not fall out), `cooked` (most of the harm was heat; `ui/result.js` decides) and the hints `air` / `airFront` (it turned over in a flight). A part: `PART_TEXT` and a small drawing in `ui/glyphs.js`.
 - Every text in both tables; `tools/texts-check.js` finds missing and spare keys, also those of the data.
 

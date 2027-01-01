@@ -69,7 +69,7 @@ const Strip = (() => {
     ctx.font = '900 ' + 12.5 * s + 'px "Trebuchet MS", "Segoe UI", system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(deg + '°', a + 19 * s, b + h / 2 + 0.5);
     ctx.restore();
   }
-  // marks: { load: { kg, size } of the machine, to paint a gate red that will not open for it, fail: x, steep: { deg, x } (Gauges.steepest), car: x, ghost: x, chase: { type, x } of the run's event, ground: false }
+  // marks: { load: { kg, …Build.geometry() } of the machine, to paint what will stop it red, fail: x, steep: { deg, x } (Gauges.steepest), car: x, ghost: x, chase: { type, x } of the run's event, ground: false }
   function draw(ctx, box, track, marks = {}) {
     road(ctx, box, track, marks.ground);
     over(ctx, box, track, marks);

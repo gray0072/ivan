@@ -121,7 +121,7 @@ async function owner() {
 }
 
 const KEYS = { gear: 'gear', engine: 'engine', energy: 'energy', gadget: 'gadget' };
-const holds = (b, k, l) => (k === 'any' ? l.some((n) => Object.keys(n).every((q) => holds(b, q, n[q]))) : k === 'maxSize' ? G.Build.geometry(b).size <= l : k === 'wheels' ? l.includes(Math.max(b.wheelF, b.wheelR)) : k === 'minMass' || k === 'maxMass' ? (k === 'minMass' ? G.Build.geometry(b).mass >= l : G.Build.geometry(b).mass <= l) : l.includes(b[k]) || (k === 'gear' && l.includes(b.spare)));
+const holds = (b, k, l) => (k === 'any' ? l.some((n) => Object.keys(n).every((q) => holds(b, q, n[q]))) : k === 'maxSize' ? G.Build.geometry(b).size <= l : k === 'minSize' ? G.Build.geometry(b).size >= l : k === 'wheels' ? l.includes(Math.max(b.wheelF, b.wheelR)) : k === 'minMass' || k === 'maxMass' ? (k === 'minMass' ? G.Build.geometry(b).mass >= l : G.Build.geometry(b).mass <= l) : l.includes(b[k]) || (k === 'gear' && l.includes(b.spare)));
 async function needs() {
   for (const d of list.filter((q) => q.needs)) {
     const open = G.Track.partsAt(d.n), rnd = G.Utils.rng(7000 + d.n), keys = Object.keys(d.needs), all = (b, not) => keys.every((k) => (k === not) !== holds(b, k, d.needs[k]));

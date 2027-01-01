@@ -120,7 +120,7 @@ const Sim = {
     if (wall) { run.told = run.told || {}; if (!run.told[wall.x0]) { run.told[wall.x0] = true; run.emit('wall', { x: wall.foot0 }); } }
     // tried again and again and not a step farther: an icy hill, a hill too steep
     const far = run.gained; if (body.x > far.x + 0.5) { far.x = body.x; far.t = 0; } else if ((input.gas || 0) > 0.5) far.t += dt;
-    if (far.t > RULES.nowhereS) return Sim.fail(run, car.wheels.some((w) => w.contact === 'ice' || w.contact === 'glaze') || /^(ice|glaze)$/.test(Track.matAt(run.track, far.x)) ? 'grip' : run.track.ways.some((w) => w.air && far.x > w.x0 - 8 && far.x < w.x1 + 1) ? 'jump' : Sim.why(run), far.x);
+    if (far.t > RULES.nowhereS) return Sim.fail(run, car.wheels.some((w) => w.contact === 'ice' || w.contact === 'glaze') || /^(ice|glaze)$/.test(Track.matAt(run.track, far.x)) ? 'grip' : run.track.ways.some((w) => w.air && far.x > w.x0 - 8 && far.x < w.x1 + 1) ? 'jump' : Sim.why(run, far.x), far.x);
     if (st.t > RULES.stuckS * (wall ? 2.5 : 1)) Sim.fail(run, up < RULES.tipUp && hangs ? (body.a - car.turned > 0 ? 'tipBack' : 'tipFront') : Sim.why(run));
   },
 
@@ -133,14 +133,14 @@ const Sim = {
   },
 
   // why a machine does not move although the pedal is pressed
-  why(run) {
+  why(run, x) {
     const car = run.car; let load = 0, slip = 0, soft = null, off = 0;
     for (const w of car.wheels) {
       load += w.load; slip = Math.max(slip, Math.abs(w.slip));
       if (!w.contact) off++; else if (MATS[w.contact].soft && w.sink > w.r * 0.15) soft = w.contact;
     }
     if (car.stalled) return 'drown';
-    { const q = Barriers.at(run); if (q && q.type === 'fence') return 'fence'; if (q && q.bad && q.type !== 'gate') return q.bad; }
+    { const q = Barriers.holds(run, x); if (q) return q.type === 'fence' ? 'fence' : q.bad; }
     if (Sim.atWall(run)) return 'wall';
     if (run.roofT > 0) return 'roof';
     const hung = car.touching && (off > 0 || load < run.geometry.mass * PHYS.g * run.gravity * 0.92);

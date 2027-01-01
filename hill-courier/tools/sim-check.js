@@ -323,6 +323,16 @@ section('the post barrier', () => {
   ok(!wrong.length, `a lock of 3.2 m: ${shapes.filter((b) => size(b) <= 3.2).length} of ${shapes.length} shapes fit, and only these pass ${JSON.stringify(wrong)}`);
 });
 
+section('what asks for a shape', () => {
+  const shapes = []; for (const length of [0, 2, 4]) for (let clearance = 0; clearance < 5; clearance++) for (const w of [0, 1, 3, 4]) { const b = { length, clearance, wheelF: w, wheelR: w, engine: 'turbo', energy: 'tankL' }; if (!G.Build.check(B(b)).length) shapes.push(b); }
+  // on a run-up of 30 m and from a gate: exactly those pass that the rule lets through (a tall short one may fall over, that is no wrong answer)
+  const exact = (text, piece, type) => { for (const [how, before] of [['after 30 m', [['flat', 30]]], ['from a gate', [['flat', 8], ['gate', {}], ['flat', 5]]]]) {
+    const wrong = [], cause = {}; let n = 0; for (const b of shapes) { const r = pass([...before, piece, ['flat', 12]], b, { s: 60 }), bad = G.Barriers.verdict(r.bars.find((q) => q.type === type && (type !== 'gate' || q.reach)), 0, r.geometry), got = r.over === 'delivered'; if (got) n++; else cause[r.cause] = (cause[r.cause] || 0) + 1; if (got && bad || !got && !bad && !/^tip/.test(r.cause) || bad && r.cause !== bad && !/^tip/.test(r.cause)) wrong.push(name(B(b)) + ' ' + r.cause); }
+    ok(!wrong.length && n, `${text} ${how}: ${n} of ${shapes.length} shapes pass, the others end ${Object.entries(cause).map(([c, k]) => c + ' ' + k).join(', ')} ${wrong.join(', ')}`); } };
+  exact('a beam of 1.4 m', ['beam', 1.4], 'beam'); exact('stumps of 0.4 m', ['stumps', 0.4, 8], 'stumps'); exact('a grid for wheels of 1 m', ['grid', 0.5], 'grid'); exact('two buttons 3 m apart', ['gate', { reach: 3 }], 'gate');
+  const r = pass([['flat', 8], ['gate', {}], ['flat', 5], ['grid', 0.5], ['flat', 12]], { gear: 'tracks', wheelF: 1, wheelR: 1 }, { s: 45 }); ok(r.over === 'delivered', 'tracks roll over the grid on any wheels');
+});
+
 section('the bog', () => {
   const bog = (b, run, cargo) => { const r = pass([['flat', 20 + run], ['on', 'bog'], ['flat', 46], ['on', 'dirt'], ['flat', 20]], b, { cargo, input: (q) => ({ gas: q.car.body.x < 18 && !run ? (q.car.speed < 1.5 ? 0.5 : 0) : q.car.speed > 18 ? 0.3 : 1, brake: 0 }), s: 60 }); return { in: r.car.body.x - 20 - run, r }; };
   let far = 0, quick = 0, n = 0; const over = [];

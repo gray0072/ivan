@@ -23,6 +23,8 @@ const SAVES = `window.shotSave = (n) => {                      // n deliveries d
 };
 window.shotParts = () => { for (const k in PARTS) for (const p in PARTS[k]) Progress.givePart(p); Save.data.seen['new.turbo'] = true; return 1; };
 window.shotFail = (id, cause, x) => { Flow.start(id); Flow.run.t = 20; Flow.run.mailbox = 0; Flow.run.saved = { x: 60, energy: 1, cargo: null }; Flow.run.distance = x; Save.data.fails[id] = 5; Sim.fail(Flow.run, cause, x); return 1; };
+// a delivery that no other picture uses becomes a road that asks for a weight and a shape: 9 a scale and a beam, 7 stumps, a grid and two buttons, 6 a lock and a fence
+window.shotAsks = (n) => { const p = { 9: [['flat', 20], ['gate', { max: 480 }], ['flat', 24], ['beam', 1.4], ['flat', 8], ['tunnel', 14, 1.5], ['mailbox'], ['flat', 20]], 7: [['flat', 20], ['stumps', 0.4, 8], ['flat', 24], ['grid', 0.5], ['flat', 24], ['gate', { reach: 3.2 }], ['flat', 24]], 6: [['flat', 20], ['gate', { len: 2.4 }], ['flat', 24], ['fence', 0.9], ['flat', 20], ['on', 'bog'], ['flat', 18], ['on', 'dirt'], ['flat', 20]] }[n], d = Progress.get('forest-' + n); if (d.pieces !== window['asks' + n]) { d.pieces = window['asks' + n] = p; d.event = null; d.parcels = []; } Save.data.seen['region.forest'] = true; return 'forest-' + n; };
 window.shotDone = (id, over) => { Flow.start(id); const r = Flow.run; r.t = 55; r.coins = 12; r.over = 'delivered'; r.stars = [true, over > 0, over > 1]; if (over < 1) r.cargo[0].hp = 0.4; return 1; };`;
 
 // name: [what to do in the page, how long to wait, only in these languages]
@@ -52,6 +54,16 @@ const SCREENS = {
   workshopEarly: ['shotSave(3); Flow.garage("valley-4"); document.querySelector("[data-act=shop]").click()', 300],
   workshopLate: ['shotSave(20); Object.assign(Save.data, { coins: 1240, upgrades: { engine: 10, grip: 7, suspension: 9, energy: 6, air: 4, straps: 5, catcher: 8, gadgets: 3 } }); Flow.garage("snow-20"); document.querySelector("[data-act=shop]").click(); UI.press("up", "air")', 90],
   workshopPaint: ['shotSave(4); Flow.garage("valley-5"); document.querySelector("[data-act=shop]").click(); UI.press("tab", "paint")', 300],
+  // a road that asks for a weight, a shape, a part
+  asksScout9: ['shotSave(8); Flow.scout(shotAsks(9))', 300], asksScout7: ['shotSave(6); Flow.scout(shotAsks(7))', 300],
+  asksGarage9: ['shotSave(8); Save.data.build = Build.fix(Object.assign(Build.default(), { clearance: 3 })); Flow.garage(shotAsks(9))', 350], asksGarage7: ['shotSave(6); Flow.garage(shotAsks(7))', 350], asksGarage6: ['shotSave(5); Flow.garage(shotAsks(6))', 350],
+  asksHeavy: ['shotSave(8); { const id = shotAsks(9); Flow.start(id); Flow.run.t = 20; const g = Flow.run.bars[0]; g.bad = "tooHeavy"; g.kg = 563; Flow.run.distance = 60; Save.data.fails[id] = 5; Sim.fail(Flow.run, "tooHeavy", 46); }', 1800],
+  asksTall: ['shotSave(8); { const id = shotAsks(9); Save.data.build.clearance = 3; Flow.start(id); Flow.run.t = 20; Flow.run.bars[1].bad = "tooTall"; Flow.run.distance = 90; Save.data.fails[id] = 5; Sim.fail(Flow.run, "tooTall", 76); }', 1800],
+  asksLow: ['shotSave(6); { const id = shotAsks(7); Flow.start(id); Flow.run.t = 20; Flow.run.bars[0].bad = "tooLow"; Flow.run.distance = 40; Save.data.fails[id] = 5; Sim.fail(Flow.run, "tooLow", 36); }', 1800],
+  asksSmall: ['shotSave(6); { const id = shotAsks(7); Flow.start(id); Flow.run.t = 20; Flow.run.bars[1].bad = "smallWheels"; Flow.run.distance = 70; Save.data.fails[id] = 5; Sim.fail(Flow.run, "smallWheels", 66); }', 1800],
+  asksShort: ['shotSave(6); { const id = shotAsks(7); Flow.start(id); Flow.run.t = 20; Flow.run.bars[2].bad = "tooShort"; Flow.run.distance = 100; Save.data.fails[id] = 5; Sim.fail(Flow.run, "tooShort", 96); }', 1800],
+  asksLong: ['shotSave(5); { const id = shotAsks(6); Progress.get(id).needs = { maxSize: 2.4, gear: ["tracks"] }; Flow.start(id); Flow.run.t = 20; Flow.run.bars[0].bad = "tooLong"; Flow.run.distance = 50; Save.data.fails[id] = 6; Sim.fail(Flow.run, "tooLong", 46); }', 1800],
+  asksDrive: ['shotSave(8); Flow.start(shotAsks(9)); Flow.run.t = 0; Input.press({ code: "ArrowRight" })', 4200],
   builds: ['shotSave(4); Flow.garage("valley-4"); document.querySelector("[data-act=builds]").click()', 300],
   album: ['shotSave(4); Flow.map(); document.querySelector("[data-act=album]").click()', 300],
   // the story: Grandpa's letter of a region, the villages of three regions, the end

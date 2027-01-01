@@ -101,6 +101,8 @@ const Sound = (() => {
     knock2() { for (const d of [0, 0.16]) { tone(240, 150, 0.08, 'square', 0.05, d); noise(0.05, 0.12, 'bandpass', 1100, 500, 2, d); } },
     no() { tone(196, 190, 0.16, 'square', 0.05, 0, fx, 0.7); tone(156, 148, 0.3, 'square', 0.05, 0.2, fx, 0.7); },
     boing(k = 0.5) { tone(130, 250, 0.13, 'triangle', 0.1 + k * 0.1); tone(240, 150, 0.16, 'triangle', 0.08 + k * 0.08, 0.12); noise(0.08, 0.06 + k * 0.1, 'lowpass', 900, 300); },
+    donk(k = 0.5) { tone(310, 190, 0.14, 'triangle', 0.1 + k * 0.12); tone(155, 95, 0.2, 'sine', 0.1 + k * 0.12); noise(0.04, 0.08 + k * 0.1, 'bandpass', 1300, 700, 2); },
+    clank(k = 0.5) { for (const d of [0, 0.09]) { tone(620, 600, 0.3, 'triangle', 0.05 + k * 0.05, d); tone(1490, 1470, 0.2, 'sine', 0.03 + k * 0.03, d); noise(0.04, 0.06 + k * 0.08, 'bandpass', 2600, 1500, 3, d); } },
     cluck() { [[520, 760, 0.06, 0], [540, 780, 0.06, 0.1], [560, 820, 0.06, 0.2], [640, 1180, 0.2, 0.32], [1000, 620, 0.16, 0.5]].forEach(([a, b, d, t]) => { tone(a, b, d, 'sawtooth', 0.045, t, fx, 0.6); tone(a * 2, b * 2, d, 'triangle', 0.02, t); }); },
     cough(k = 0.5) { for (const d of [0, 0.15]) { noise(0.12, 0.16 + k * 0.1, 'bandpass', 900, 380, 1.6, d); tone(180, 95, 0.12, 'sawtooth', 0.06, d, fx, 0.4); } noise(0.3, 0.06, 'bandpass', 1500, 500, 2, 0.32); },
     splash(k = 0.5) { noise(0.5 + k * 0.4, 0.1 + k * 0.2, 'lowpass', 2600, 300); for (let i = 0; i < 4; i++) tone(500 + i * 120, 800 + i * 150, 0.06, 'sine', 0.03, 0.15 + i * 0.08); },
