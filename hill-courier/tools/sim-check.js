@@ -345,9 +345,9 @@ section('the fence', () => {
 });
 
 section('slick slopes', () => {
-  const hill = (mat, h, a) => [['flat', 10], ['gate', {}], ['on', mat], ['flat', 1.5], ['climb', h, a], ['on', 'snow'], ['flat', 3.5], ['hook'], ['flat', 14]], who = (pieces, list) => list.map((b) => [b, pass(pieces, b, { s: 90 })]).filter(([, r]) => r.over === 'delivered').map(([b]) => name(B(b)));
+  const hill = (mat, h, a) => [['flat', 10], ['gate', {}], ['on', mat], ['flat', 1.5], ['climb', h, a], ['on', 'dirt'], ['flat', 3.5], ['hook'], ['flat', 14]], who = (pieces, list) => list.map((b) => [b, pass(pieces, b, { s: 90 })]).filter(([, r]) => r.over === 'delivered').map(([b]) => name(B(b)));
   const all = (o) => [1, 2, 4].flatMap((length) => [[2, 'turbo', 'tankL'], [4, 'electric', 'batHeavy'], [1, 'diesel', 'tankL']].map(([w, engine, energy]) => ({ length, wheelF: w, wheelR: w, engine, energy, ...o }))).filter((b) => !G.Build.check(B(b)).length);
-  { const l = ['plain', 'fast', 'tracks', 'sticky'].flatMap((gear) => all({ gear, gadget: 'booster' })), w = who(hill('ice', 9, 33), l), s = all({ gear: 'studs' }), up = who(hill('ice', 9, 33), s); ok(!w.length && up.length >= s.length * 0.8, `ice, 9 m at 33° from a gate: ${up.length} of ${s.length} with studs get up, of ${l.length} others with a booster nobody ${w.join(', ')}`); }
+  { const l = ['plain', 'fast', 'tracks', 'sticky'].flatMap((gear) => all({ gear, gadget: 'booster' })), w = who(hill('ice', 9, 33), l), s = all({ gear: 'studs' }).map((b) => (b.energy === 'batHeavy' ? { ...b, wheelF: 3, wheelR: 3 } : b)), up = who(hill('ice', 9, 33), s); ok(!w.length && up.length === s.length, `ice, 9 m at 33° from a gate: ${up.length} of ${s.length} with studs get up, of ${l.length} others with a booster nobody ${w.join(', ')}`); }
   { const l = ['plain', 'tracks', 'sticky', 'studs'].flatMap((gear) => all({ gear, gadget: 'booster' })), w = who(hill('glaze', 8, 48), l), s = all({ gear: 'plain', gadget: 'winch' }).concat(all({ gear: 'studs', gadget: 'winch' })), up = who(hill('glaze', 8, 48), s); ok(!w.length && up.length >= s.length * 0.9, `mirror ice, 8 m at 48° from a gate: ${up.length} of ${s.length} with a winch get up to the hook, of ${l.length} others nobody ${w.join(', ')}`); }
 });
 

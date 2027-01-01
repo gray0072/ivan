@@ -146,7 +146,7 @@ const BarrierArt = (() => {
     sync(); const run = o.run;
     for (const q of run.bars) {
       if (q.x < V.x0 - 8 || q.x > V.x1 + 8) continue;
-      if (q.type === 'gate') { q.size = run.geometry.size; gate(ctx, q, o.t, o); } else if (q.over) fence(ctx, q, o.t);
+      if (q.type === 'gate') { q.size = run.geometry.size; gate(ctx, q, o.t, o); } else if (q.type === 'fence' && q.over) fence(ctx, q, o.t);
     }
     for (const q of run.things) if (q.type === 'hook' && q.x > V.x0 - 2 && q.x < V.x1 + 2) { const g = ground(q.x); at(ctx, q.x + 0.2, g, () => pic(ctx, 'hook', +(q.y - g).toFixed(1))); }
     for (const b of bogs) { if (b[1] < V.x0 - 1 || b[0] > V.x1 + 1) continue; for (let i = Math.ceil(Math.max(b[0], V.x0 - 1) / 1.5); i * 1.5 < Math.min(b[1], V.x1 + 1); i++) { const h = H(i * 17), x = i * 1.5 + h * 0.7; if (x > b[1] - 0.3) break; at(ctx, x, ground(x) + 0.16, () => pic(ctx, h < 0.5 ? 'reeds' : 'moss', Math.floor(h * 97) % 3)); } }
@@ -159,7 +159,7 @@ const BarrierArt = (() => {
   }
   function front(ctx, V, o) {
     const run = o.run, t = o.t;
-    for (const q of run.bars) { if (q.x < V.x0 - 8 || q.x > V.x1 + 5) continue; if (q.type === 'fence') { if (!q.over) fence(ctx, q, t); continue; } A.arm(ctx, q.x + 0.1, q.y, q.up, q.bend, t, q.hit); if (q.len) A.arm(ctx, q.x - q.room + 0.1, q.y, q.rear, 0, t, q.bad === 'tooLong'); }
+    for (const q of run.bars) { if (q.x < V.x0 - 8 || q.x > V.x1 + 5) continue; if (q.type === 'fence') { if (!q.over) fence(ctx, q, t); continue; } if (q.type !== 'gate') continue; A.arm(ctx, q.x + 0.1, q.y, q.up, q.bend, t, q.hit); if (q.len) A.arm(ctx, q.x - q.room + 0.1, q.y, q.rear, 0, t, q.bad === 'tooLong'); }
     // mirror ice: stars of light run over it, one cannot take it for the other ice
     for (const b of glass) for (let i = Math.ceil(Math.max(b[0] + 0.3, V.x0) / 0.8); i * 0.8 < Math.min(b[1] - 0.2, V.x1); i++) {
       const k = Math.sin(t * 1.6 + H(i * 7) * 30), x = i * 0.8 + H(i * 3) * 0.4; if (k < 0.1 || x > b[1]) continue; const s = k * (0.16 + H(i * 5) * 0.14);
@@ -179,7 +179,7 @@ const BarrierArt = (() => {
   let coughs = 0;
   function update(run, m, dt, t) { const n = run.gas > 0 ? BARRIER.coughs.filter((c) => run.gas >= c).length : 0; if (n > coughs) puffs.push({ t, x: m.x, y: m.y + 0.5 }); coughs = n; if (puffs.length > 8) puffs.shift(); }
   function plan(c, run) {
-    sync(); const l = [], add = (k, a) => l.push(() => pic(c, k, a)); for (const q of run.bars) if (q.type === 'gate') { add('hut'); add(q.max || q.min || q.len ? 'board' : 'stop', q.max || q.min || q.len ? (q.len ? 'len' : 'kg') : ''); if (q.max || q.min) add('plate', 4.2); } else add('fence', q.h);
+    sync(); const l = [], add = (k, a) => l.push(() => pic(c, k, a)); for (const q of run.bars) if (q.type === 'gate') { add('hut'); add(q.max || q.min || q.len ? 'board' : 'stop', q.max || q.min || q.len ? (q.len ? 'len' : 'kg') : ''); if (q.max || q.min) add('plate', 4.2); } else if (q.type === 'fence') add('fence', q.h);
     if (bogs.length) for (const v of [0, 1, 2]) { add('reeds', v); add('moss', v); } if (gases.length) { add('cage'); add('puff', 0); add('puff', 1); } return l;
   }
   Render.add({ reset, update, back, front, shine, plan });

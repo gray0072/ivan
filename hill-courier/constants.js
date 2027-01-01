@@ -216,6 +216,10 @@ const BARRIER = {
   ringS: 0.35, riseS: 0.45, fallS: 0.35, // s: the bell before the arm, the arm up, the arm down
   noS: 2.5, knockS: 0.5,               // s a machine that does not pass stands there until the run is over; s between two knocks of the rear arm
   room: 0.25,                          // m a lock is longer than its sign says
+  button: 0.9,                         // m before the arm: the front one of the two buttons of a gate for the long
+  leap: 0.25,                          // m the wheels must be up before a low machine counts as flying over the stumps
+  slot: 0.45,                          // m from the edge of a cattle grid to the slot a small wheel falls into
+  sit: 160, sitCalm: 14,               // 1/s², 1/s: how a belly that came down on the stumps is held
   pad: 0.1, give: 1.6,                 // m before the post where the arm (the fence) begins to push, m within which it stops everything
   spring: 20, most: 220, back: 1.2,    // 1/s², m/s², m/s: how it pushes back, the hardest stop, the speed at which it puts the machine back
   hopShare: 0.75, hopFrom: 3.2,        // share of a fence's height the wheels must have to go over (the rest folds), m before it from which the spring carries over it

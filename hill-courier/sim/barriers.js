@@ -9,40 +9,54 @@
 //   up: 0..1 the front arm, rear: 0..1 the rear arm of a lock (1: up), bend: m the arm is pushed out, lamp 'wait' | 'come' | 'no' | 'go',
 //   on: the machine stands at it, kg: what the scale shows, bad: the cause it will fail with, no: s it has stood there without passing }
 // A fence thing: { type: 'fence', x, y, h, lean: -1..1 how far it is pressed over, over: a machine is hopping over it, scared: s since it was touched }
+// A beam thing: { type: 'beam', x, y, h, lean: -1..1, scared } it hangs h over the road; only the height of the machine as it stands counts (geometry.height)
+// A grid thing: { type: 'grid', x, y, r, len, scared, stuck: 0..1 how deep the wheel sits } a cattle grid from x to x + len: a wheel smaller than r falls between its bars,
+// a track does not
+// A stumps thing: { type: 'stumps', x, y, h, len, over, scared } from x to x + len, between the wheels; what counts is the air under the belly (geometry.clearance)
 
 const Barriers = {
+  TYPES: ['gate', 'fence', 'beam', 'stumps', 'grid'],
   // called for a new run, after a return to a mailbox, and when the endless road has grown
   create(run) {
-    run.bars = run.things.filter((q) => q.type === 'gate' || q.type === 'fence');
+    run.bars = run.things.filter((q) => Barriers.TYPES.includes(q.type));
     for (const q of run.bars) if (q.state === undefined || !run.car) Barriers.reset(q);
     run.gas = 0;
   },
   reset(q) {
     if (q.type === 'gate') Object.assign(q, { state: 'shut', up: 0, rear: q.len ? 1 : 0, bend: 0, lamp: 'wait', on: false, kg: 0, bad: null, no: 0, stand: 0, t: 0, knock: 0, hit: false, touch: -9 });
-    else Object.assign(q, { state: 'up', lean: 0, over: false, scared: 9, side: 1, touch: -9 });
+    else Object.assign(q, { state: 'up', lean: 0, over: false, scared: 9, side: 1, touch: -9, bad: null, stuck: 0, sat: null });
   },
 
   // the ends of the machine in the world
   front(run) { const c = run.car; return Math.max(c.body.x1, c.wheels[0].x + c.wheels[0].r); },
   tail(run) { const c = run.car; return Math.min(c.body.x0, c.wheels[1].x - c.wheels[1].r); },
   weight(run) { let m = run.geometry.mass; for (const c of run.cargo) if (!c.lost) m += CARGO[c.kind].mass; return Math.round(m); },
-  // what a gate has against a machine: null or the cause
-  refuses(run, q) { return Barriers.verdict(q, Barriers.weight(run), run.geometry.size); },
-  verdict(q, kg, size) { return q.max && kg > q.max ? 'tooHeavy' : q.min && kg < q.min ? 'tooLight' : q.len && size > q.len + 0.005 ? 'tooLong' : null; },
+  // what a barrier has against a machine: null or the cause. g: Build.geometry() or { size, height, clearance }
+  refuses(run, q) { return Barriers.verdict(q, Barriers.weight(run), run.geometry); },
+  verdict(q, kg, g) {
+    if (q.type === 'beam') return g.height > q.h + 0.005 ? 'tooTall' : null;
+    if (q.type === 'stumps') return g.clearance < q.h - 0.005 ? 'tooLow' : null;
+    if (q.type === 'grid') return !(g.wheels && g.wheels.length > 2) && Math.min(g.rF, g.rR) < q.r - 0.005 ? 'smallWheels' : null;
+    return q.max && kg > q.max ? 'tooHeavy' : q.min && kg < q.min ? 'tooLight' : q.len && g.size > q.len + 0.005 ? 'tooLong' : q.reach && g.size < q.reach - 0.005 ? 'tooShort' : null;
+  },
 
   // the barrier the machine stands or pushes at, or null
   at(run) { for (const q of run.bars) if (q.touch > run.t - 0.5) return q; return null; },
 
   before(run) {
     const b = run.car.body;
-    for (const q of run.bars) { if (Math.abs(q.x - b.x) > 16) continue; if (q.type === 'gate') Barriers.gate(run, q); else Barriers.fence(run, q); }
+    for (const q of run.bars) { if (q.x - b.x > 16 || b.x - q.x > 16 + (q.len && q.type !== 'gate' ? q.len : 0)) continue; Barriers[q.type](run, q); }
     if (run.gas > 0) Barriers.cough(run);
   },
 
   // the two figures of a failure at a gate, as the card says them: { own, max }; null when it was no gate
   words(run) {
     const q = run.bars.find((g) => g.bad && g.bad === run.cause); if (!q) return null;
-    const num = (v) => (typeof I18N === 'undefined' ? v.toFixed(1) : I18N.num(v, 1));
+    const num = (v) => (typeof I18N === 'undefined' ? v.toFixed(1) : I18N.num(v, 1)), ten = (v) => Math.round(v * 10) / 10, g = run.geometry;
+    if (q.type === 'beam') return { own: num(Math.max(q.h + 0.1, ten(g.height))), max: num(q.h) };
+    if (q.type === 'stumps') return { own: Math.round(g.clearance * 100), max: Math.round(q.h * 100) };
+    if (q.type === 'grid') return { own: Math.round(Math.min(g.rF, g.rR) * 200), max: Math.round(q.r * 200) };
+    if (q.reach) return { own: num(Math.min(q.reach - 0.1, ten(g.size))), max: num(q.reach) };
     return q.len ? { own: num(Math.max(q.len + 0.1, Math.round(run.geometry.size * 10) / 10)), max: num(q.len) } : { own: q.kg, max: q.max || q.min };
   },
   // A soft stop: `deep` metres into it, dir: the way it pushes (-1: back to the left). Whatever the speed, it ends within `give` metres, and then the
@@ -65,7 +79,8 @@ const Barriers = {
       else if (near && Math.abs(b.vx) < G.slow && !run.over) {
         const bad = Barriers.refuses(run, q), inside = tail > back;
         q.bad = bad;
-        if (bad) {
+        if (q.reach && front < q.x - G.button) { q.lamp = 'come'; q.stand = q.no = 0; q.bad = null; }      // not on the front button yet
+        else if (bad) {
           q.lamp = 'no'; q.stand = 0; if (!q.no) say('gateNo', { why: bad });
           q.no += dt;
           if (bad === 'tooLong') {                       // the rear arm knocks politely on its tail
@@ -91,6 +106,52 @@ const Barriers = {
     if (bend <= 0) q.hit = false;
     if (q.len && q.rear < 0.4 && q.state !== 'past' && tail > back - 0.5 && b.x > back) { const deep = back - tail; if (deep > 0) Barriers.stop(run, deep, 1, G.give); }
     q.bend += (bend - q.bend) * Math.min(1, dt * 30);
+  },
+
+  // a beam over the road: who is taller bumps against it with the part that is, softly; who is not never notices it
+  beam(run, q) {
+    const g = run.geometry, b = run.car.body, G = BARRIER; let lean = 0; q.scared += PHYS.dt;
+    if (Barriers.verdict(q, 0, g)) {
+      const over = (y) => y - g.road > q.h, X = (x) => b.x + (x - g.com.x) * b.c, x1 = X(over(g.hood.y + g.hood.h) ? g.x1 : g.head.x + g.head.r), x0 = X(over(g.bed.y + g.bed.wall) ? g.x0 : g.head.x - g.head.r);
+      if (x1 < q.x - G.pad) q.side = 1; else if (Barriers.tail(run) > q.x + G.give) q.side = -1;      // it swings with who pushes it, and nobody gets under it
+      const deep = q.side > 0 ? x1 - (q.x - G.pad) : q.x + G.pad - x0;
+      if (deep > 0 && deep < g.size + 3) {
+        if (q.scared > 1) run.emit('beamHit', { x: q.x, y: q.y + q.h, speed: Math.abs(b.vx) });
+        q.scared = 0; q.touch = run.t; q.bad = 'tooTall'; Barriers.stop(run, deep, -q.side, G.give); lean = q.side * Math.min(1, deep / G.give);
+      }
+    }
+    q.lean += Utils.clamp(lean - q.lean, -PHYS.dt * 9, PHYS.dt * 9);
+  },
+
+  // tree stumps between the wheels: a belly that is lower is stopped softly before the first one; who comes down on them from above sits on them
+  stumps(run, q) {
+    const car = run.car, b = car.body, G = BARRIER, c = run.geometry.clearance, end = q.x + q.len, touch = b.x1 > q.x - G.pad && b.x0 < end + G.pad; q.scared += PHYS.dt;
+    if (!touch) { q.side = b.x < (q.x + end) / 2 ? 1 : -1; q.over = false; q.sat = null; }
+    if (!touch || !Barriers.verdict(q, 0, run.geometry)) return;
+    const room = Barriers.lift(run) + c - q.h, deep = q.side > 0 ? b.x1 - (q.x - G.pad) : end + G.pad - b.x0;
+    if (!q.over && !car.grounded && room > 0 && Barriers.lift(run) > G.leap && q.scared > 0.6) q.over = true;      // a real jump, not a hop from the knock
+    if (q.over && q.sat === null && room < -0.02 && (q.side > 0 ? end - b.x0 : b.x1 - q.x) > 0.6) q.sat = b.x;      // it came down in the middle of the row: there it sits
+    if (q.over ? q.sat === null : deep <= 0) return;
+    if (q.scared > 1) run.emit('stumpHit', { x: q.over ? b.x : q.side > 0 ? q.x : end, y: q.y + q.h, speed: Math.hypot(b.vx, b.vy) });
+    q.scared = 0; q.touch = run.t; q.bad = 'tooLow';
+    if (!q.over) { Barriers.stop(run, deep, -q.side, G.give); return; }
+    const hold = Utils.clamp((q.sat - b.x) * G.sit * 0.5 - b.vx * G.sitCalm, -60, 60), push = (o, up) => { o.fy += up * o.m; o.fx += hold * o.m; }, up = room > 0 ? 0 : Math.min(G.most, Math.max(0, PHYS.g * run.gravity * 1.1 + G.sit * -room - G.sitCalm * b.vy));
+    push(b, up); for (const w of car.wheels) push(w, 0); for (const k of run.cargo) if (k.aboard && !k.lost) push(k, up * 0.6);
+  },
+
+  // a cattle grid: the wheel that is too small drops between the bars and is held there; the others roll over it
+  grid(run, q) {
+    const car = run.car, G = BARRIER, end = q.x + q.len; let stuck = 0; q.scared += PHYS.dt;
+    if (Barriers.verdict(q, 0, run.geometry)) {
+      if (Barriers.front(run) < q.x) q.side = 1; else if (Barriers.tail(run) > end) q.side = -1;
+      for (const w of car.wheels) {
+        if (w.r >= q.r - 0.005 || w.y - w.r > q.y + 0.5) continue;
+        const deep = q.side > 0 ? w.x - q.x - G.slot : end - G.slot - w.x; if (deep < 0 || w.x < q.x - 0.3 || w.x > end + 0.3) continue;
+        if (q.scared > 1) run.emit('gridHit', { x: w.x, y: q.y, speed: Math.abs(car.body.vx) });
+        q.scared = 0; q.touch = run.t; q.bad = 'smallWheels'; stuck = 1; Barriers.stop(run, deep, -q.side, G.give); break;
+      }
+    }
+    q.stuck += Utils.clamp(stuck - (q.stuck || 0), -PHYS.dt * 4, PHYS.dt * 8);
   },
 
   // the lowest point of the wheels over the road

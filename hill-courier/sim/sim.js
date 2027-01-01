@@ -140,7 +140,7 @@ const Sim = {
       if (!w.contact) off++; else if (MATS[w.contact].soft && w.sink > w.r * 0.15) soft = w.contact;
     }
     if (car.stalled) return 'drown';
-    { const q = Barriers.at(run); if (q && q.type === 'fence') return 'fence'; }
+    { const q = Barriers.at(run); if (q && q.type === 'fence') return 'fence'; if (q && q.bad && q.type !== 'gate') return q.bad; }
     if (Sim.atWall(run)) return 'wall';
     if (run.roofT > 0) return 'roof';
     const hung = car.touching && (off > 0 || load < run.geometry.mass * PHYS.g * run.gravity * 0.92);

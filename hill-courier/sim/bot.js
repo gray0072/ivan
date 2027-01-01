@@ -91,7 +91,7 @@ const Bot = {
         else if (v < lim - 0.3 && (d > 1.4 || q.lamp === 'come')) inp.gas = 0.5;
         return true;
       }
-      if (run.build.gadget !== 'spring' || q.over || q.side < 0 || d > 7 || x > q.x) continue;
+      if (q.type !== 'fence' || run.build.gadget !== 'spring' || q.over || q.side < 0 || d > 7 || x > q.x) continue;
       b.slow = 0; b.mode = 'go';
       const lim = d < 1.3 ? 0.9 : Math.sqrt(2 * 3 * (d - 1.1) + 1);
       if (d < 1.6 && v < 2.5 && run.gadget.ready >= 1) inp.gadget = true;
@@ -196,7 +196,7 @@ const Bot = {
     for (const q of T.loops) if (x > q.x - 30 && x < q.x + 1 && !T.ways.some((w) => w.loop === q)) return run.gearPart.stick ? 6 : 99;
     // a canyon that this machine can fly over: all it has
     for (const lip of T.lips) if (x > lip[0] - Bot.RUNUP * 0.85 && x < lip[0] + 0.5 && Bot.leaps(run, lip)) return 99;
-    for (const q of run.bars) if (q.x > x && (q.type === 'gate' ? q.state !== 'past' && q.up < 0.6 : run.build.gadget === 'spring')) best = Math.min(best, Math.sqrt(4 + 2 * 3.5 * Math.max(0, q.x - 2 - x - W / 2)));      // it will stop there
+    for (const q of run.bars) if (q.x > x && (q.type === 'gate' ? q.state !== 'past' && q.up < 0.6 : q.type === 'fence' && run.build.gadget === 'spring')) best = Math.min(best, Math.sqrt(4 + 2 * 3.5 * Math.max(0, q.x - 2 - x - W / 2)));      // it will stop there
     for (let s = 0; s < look; s += 0.8) {
       const q = x + s, h0 = Bot.height(run, q - d), h1 = Bot.height(run, q), h2 = Bot.height(run, q + d), bend = (h0 + h2 - 2 * h1) / (d * d);
       let lim = 40;

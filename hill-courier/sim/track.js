@@ -33,6 +33,14 @@
 //                                   len: a lock between two arms, the machine may be that long (m, Build.geometry().size). It falls again behind the machine, so what comes next is
 //                                   met from a standing start: give it 2 to 4 m of road, not more
 //   ['fence', h]                    a wooden fence, h up to 1.2 m: only the jump spring gets over it. 3 m of flat road before it and 7 m behind it
+//   ['gate', {reach: m}]            the same barrier with two buttons, as far apart as the sign says: it opens only for a machine that stands on both, so it must be at least that
+//                                   long (Build.geometry().size: also big wheels make it longer)
+//   ['beam', h]                     a beam hangs over the road, h metres high: who is taller bumps against it softly and stays there, at any speed (Build.geometry().height:
+//                                   1.3 lets the lowest step of the clearance under it, 1.4 the two lowest, 1.6 three, 1.8 four). Good right before a tunnel. 5 m of flat road before it
+//   ['stumps', h, len]              tree stumps between the wheels on the next len metres (flat): a belly lower than h stays before them. 0.4 lets the steps 2 to 4 of the clearance
+//                                   over them, 0.6 the steps 3 and 4, 0.8 only the highest. Who jumps flies over a short row: 8 m and more only high ones pass
+//   ['grid', r, len]                a cattle grid (flat, left out: 2.4 m): a wheel smaller than r falls between the bars and stays there; big ones and tracks roll over it. 0.4 lets
+//                                   the wheel steps 2 to 4 over it, 0.5 the steps 3 and 4, 0.6 only the biggest; both axles count
 //   ['hook', high]                  a post for the winch's hook (`high`, left out 1.1 m over the road), 3 to 4 m behind the edge of a slope; the winch sees it from 22 m
 //   ['ditch', len, depth]           a sharp trench: a short machine drives through, a long one hangs on its edges
 //   ['fork', {depth, clear, in, out, sign}, [low pieces], [high pieces]]   two ways, see below
@@ -335,14 +343,17 @@ const Track = {
       }
       case 'zone': t.zones.push({ type: a, x0: c.x, x1: c.x + b, y0: c.y - 40, y1: c.y + (a === 'gas' && d ? d : 60), value: d === undefined ? 1 : d }); break;
       case 'gate': {
-        const o = a || {}, mat = c.mat, room = o.len ? o.len + BARRIER.room : 0;
+        const o = a || {}, mat = c.mat, room = o.len ? o.len + BARRIER.room : o.reach || 0;
         if (MATS[mat].soft || mat === 'ice' || mat === 'glaze') c.mat = 'dirt';                     // nobody is to stand in the mud there
-        Track._piece(t, ['flat', o.len ? room + 3.75 : 6]);
-        Track._place(t, 'gate', 0, 0, { max: o.max || null, min: o.min || null, len: o.len || null, room });
+        Track._piece(t, ['flat', o.len || o.reach ? room + 3.75 : 6]);
+        Track._place(t, 'gate', 0, 0, { max: o.max || null, min: o.min || null, len: o.len || null, reach: o.reach || null, room });
         c.mat = mat;
         break;
       }
       case 'fence': Track._place(t, 'fence', 0, 0, { h: a }); break;
+      case 'beam': Track._place(t, 'beam', 0, 0, { h: a }); break;
+      case 'grid': Track._place(t, 'grid', 0, 0, { r: a, len: b || 2.4 }); Track._piece(t, ['flat', b || 2.4]); break;
+      case 'stumps': Track._place(t, 'stumps', 0, 0, { h: a, len: b }); Track._piece(t, ['flat', b]); break;
       case 'hook': Track._place(t, 'hook', 0, a || 1.1); break;
       case 'coins': for (let i = 0; i < a; i++) { const q = a > 1 ? i / (a - 1) : 0; c.later.push({ type: 'coin', second: !!c.second, x: c.x + b * q, dy: (d === undefined ? 0.7 : d) + (e || 0) * 4 * q * (1 - q) }); } break;
       case 'mailbox': Track._place(t, 'mailbox', 0, 0); break;

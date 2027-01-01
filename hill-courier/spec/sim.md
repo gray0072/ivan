@@ -11,6 +11,7 @@ Read this before changing `sim/`, `constants.js`, `data/parts.js`, `data/cargo.j
 | `sim/surfaces.js` | grip, sinking, resistance, hold of a sticky tread |
 | `sim/vehicle.js` | pedals → pull, brakes, reverse, tilt in the air; energy, heat, gadgets |
 | `sim/cargo.js`, `sim/hazards.js` | the load; bridges, things, zones, events |
+| `sim/barriers.js` | the post barrier (scale, lock, two buttons), beam, stumps, cattle grid, fence, bad air |
 | `sim/sim.js`, `sim/bot.js` | one run and its judge; the driver of the checks |
 
 ## The feel
@@ -46,6 +47,78 @@ Levels become figures in one place (`upgradeValue` in `constants.js`), the sim r
 - **gadgets:** winch, magnet +25 %, the booster lasts 25 % longer, the spring jumps 25 % higher, the wing carries over 14.5 m instead of 13.5. The floats get nothing. Without a wing and with all upgrades a machine still flies 9.5 m.
 
 `sim-check.js upgrades` measures each of them. The tools drive without upgrades unless they say so; `upgradesAt(n)` (what an average child owns before delivery n) and `upgradesFull()` are in `tools/lib.js`.
+
+## Pieces that ask for a part or a shape
+
+Momentum beats every natural obstacle: with a run-up a long turbo takes 7 m of ice at 40°, 80 m of mud and a gap of 16 m. So a road that *needs* something uses a piece of this table, or a hill right behind a **barrier** (`['gate', {}]`), which stops everybody. All measured with every upgrade bought, `tools/limits.js`; the pieces are described in the header of `sim/track.js`, the rules are in `sim/barriers.js`. Every barrier is soft: nothing breaks, nobody tips over, a run-up does not help.
+
+| Piece | Who passes | Who never does | Words of the failure |
+|---|---|---|---|
+| `['gate', {max: kg}]` | the machine and its load weigh at most that | heavier | `tooHeavy` |
+| `['gate', {min: kg}]` | … at least that | lighter | `tooLight` |
+| `['gate', {len: m}]` a lock | **short**: `geometry.size` up to `len`. 2.4: length step 0, step 1 on the two smallest wheels; 2.8: steps 0 and 1, step 2 on the two smallest; 3.2: steps 0 to 2 on all but the biggest wheels, step 3 on the smallest. Big wheels make a machine longer | longer | `tooLong` |
+| `['gate', {reach: m}]` two buttons | **long**: `geometry.size` from `reach`. 3: steps 3 and 4, step 2 on the biggest wheels; 3.5: step 4, step 3 on big wheels | shorter | `tooShort` |
+| `['beam', h]` | **low**: 1.3 clearance 0; 1.4 steps 0 and 1; 1.6 steps 0 to 2; 1.8 steps 0 to 3 | taller, at any speed, also in a jump | `tooTall` |
+| `['stumps', h, len]` | **high**: 0.4 steps 2 to 4; 0.6 steps 3 and 4; 0.8 step 4 | lower ones from a standing start; the jump spring hops over a row of up to 3 m, and over 12 m with a run-up of 50 m: put a gate before it, 8 m of stumps | `tooLow` |
+| `['grid', r, len]` a cattle grid | **big wheels** (both axles): 0.4 steps 2 to 4; 0.5 steps 3 and 4; 0.6 step 4; and tracks with any wheels | smaller ones; the spring jumps over it with a run-up, not from a gate | `smallWheels` |
+| `['fence', h]` up to 1.2 | the jump spring | all others | `fence` |
+| `['on', 'bog']` | tracks (46 m and more) | every wheel is stuck after 5 m from a walk, 12 m at full speed: make it 15 m or longer | `bog` |
+| `['zone', 'gas', len]` | the electric engine | who burns is out after 20 m (petrol), 16 m (diesel), 22 m (turbo, also with a booster) from a gate: 25 m and more; 65 m where one comes with a run-up | `noAir` |
+| ice behind a gate, `['on','ice'],['flat',1.5],['climb',9,33]` | studs (18 of 18 ordinary machines) | everybody else, also with a booster | `grip` |
+| mirror ice behind a gate, `['on','glaze'],['flat',1.5],['climb',8,48]`, a `['hook']` 3.5 m behind its edge | the winch | everybody else, studs and sticky wheels too | `grip` |
+
+Not certain, whatever the size: a tunnel (1.28 m lets 20 of 24 of the steps 0 and 1 through and also 4 of 24 of step 2; put a `beam` before it and it is certain), fields of stones, sharp tops, dips, trenches, pools, gaps from a standing start (1.2 to 2.1 m: 98 % pass), mud and sand on the flat.
+
+### Icy hills from a gate
+
+Machines that get up, of 18 shapes (turbo and electric, three lengths, three wheel sizes), all upgrades; each of the others with a booster. Without upgrades studs are 18 of 18 too.
+
+| Height, angle | studs | tracks | sticky | plain |
+|---|---|---|---|---|
+| 5 m, 25° / 30° / 36° / 40° | 18 / 18 / 18 / 18 | 15 / 6 / 2 / 1 | 7 / 6 / 4 / 4 | 0 |
+| 7 m, 25° / 30° / 36° / 40° | 18 / 18 / 18 / 18 | 10 / 0 / 0 / 0 | 4 / 2 / 1 / 0 | 0 |
+| 9 m, 25° / 30° / 33° / 40° | 18 / 18 / 18 / 18 | 8 / 0 / 0 / 0 | 2 / 1 / 0 / 0 | 0 |
+
+**Use 9 m at 33 to 36°.** A 7 m hill is enough before sticky wheels are open. Studs fail only in two cases: the electric engine with the heavy battery on the biggest wheels has too little pull, and **deep snow behind the edge** stops small wheels with a heavy diesel: let the road go on as dirt, rock or stone, not as snow.
+
+### Pull: the steepest hill from a gate
+
+Torque makes the pull at the road, and small wheels double it: on the two smallest wheels every engine climbs nearly everything, and a heavy load alone never separates the engines. So a road for the **diesel** first asks for big wheels (`['grid', 0.5]`), then for the pull. Machines that get up with 600 kg (`bell, anvil, crate, crate`), four lengths, no upgrades > all upgrades; wheels of step 3 | step 4:
+
+| Hill | petrol | turbo | electric | diesel |
+|---|---|---|---|---|
+| 7 m, 15° | 1 > 4 \| 0 > 1 | 4 > 4 \| 0 > 1 | 4 > 4 \| 0 > 4 | 4 > 4 \| 4 > 4 |
+| 7 m, 20° | 0 > 1 \| 0 > 0 | 0 > 4 \| 0 > 0 | 1 > 4 \| 0 > 0 | 4 > 4 \| 4 > 4 |
+| 7 m, 24° | 0 > 0 \| 0 > 0 | 0 > 4 \| 0 > 0 | 0 > 4 \| 0 > 0 | 4 > 4 \| 0 > 4 |
+| 14 m, 18° | 0 > 0 \| 0 > 0 | 0 > 4 \| 0 > 0 | 0 > 4 \| 0 > 0 | 4 > 4 \| 4 > 4 |
+| 14 m, 22° | 0 > 0 \| 0 > 0 | 0 > 0 \| 0 > 0 | 0 > 2 \| 0 > 0 | 4 > 4 \| 0 > 4 |
+| **14 m, 24°** | 0 > 0 \| 0 > 0 | 0 > 0 \| 0 > 0 | 0 > 0 \| 0 > 0 | 4 > 4 \| 0 > 4 |
+| 20 m, 20° | 0 > 0 \| 0 > 0 | 0 > 0 \| 0 > 0 | 0 > 4 \| 0 > 0 | 4 > 4 \| 0 > 4 |
+
+- **Only the diesel, for ever:** `['grid', 0.5], ['gate', {}], ['flat', 2], ['climb', 14, 24]` with 600 kg. While only petrol is the rival (delivery 4): `climb 14, 20` is enough and kinder.
+- With `['grid', 0.6]` (only the biggest wheels) 7 m at 22° does the same.
+- The turbo gets too hot on a long climb and loses half of its pull after about 4 s: 14 m and higher is where it stays behind.
+- On tracks (pull × 1.12, they cross the grid on small wheels too) and sticky wheels (× 2.6) these limits do not hold: from delivery 6 on say in `needs` what is meant and let `gate-check.js needs` try it.
+- On any wheels, ten shapes, all upgrades: 300 kg on 14 m at 45° petrol 3, turbo 6, electric 4, diesel 7; 600 kg on 14 m at 45° petrol 1, turbo 3, electric 1, diesel 3. 900 kg does not fit on most beds (the load falls out).
+
+### Energy
+
+Metres on a road of hills (5.6 m up per 100 m) until nothing is left, Medium, no upgrades > all upgrades. Easy × 1.3, Hard × 0.9.
+
+| Engine, store | usual machine, 3 crates | longest, wheels 3, 300 kg |
+|---|---|---|
+| petrol, small tank | 1400 > 1870 | 800 > 1010 |
+| petrol, large tank | 3070 > 4150 | 1690 > 2210 |
+| diesel, small tank | 1660 > 2300 | 1140 > 1570 |
+| diesel, large tank | 3770 > more than 5180 | 2640 > 3590 |
+| turbo, small tank | 890 > 1060 | 660 > 830 |
+| turbo, large tank | 1870 > 2380 | 1320 > 1700 |
+| electric, light battery | 1310 > 1780 | 750 > 1000 |
+| electric, quick battery | 1440 > 1950 | 850 > 1100 |
+| electric, solar battery | never empty by day | never empty by day |
+| electric, heavy battery | 3850 > more than 5180 | 2300 > 3030 |
+
+So a road that needs the large tank by its length alone would be 2.4 km long: shorten it with soft ground, a heavy load, head wind and climbs, and measure it with `gate-check.js needs`. At night or in the dark (`zone dark`) the solar battery is a light one; in the cold a battery holds 55 to 70 %.
 
 ## Two ways on one road
 
@@ -167,6 +240,8 @@ All start with `bash hill-courier/tools/cpu4.sh node hill-courier/tools/…`.
 - `sim-check.js [section]`: determinism, calm rest, no tunnelling, energy, every engine and gear, each surface, bridge, gadget, the forks, trenches, loose rocks, the race, the rockfall, the snow pass, the volcano, the summit, the Moon, the endless roads, the hidden parcels, legal builds, the time of a frame. After every change of `sim/` or `constants.js`.
 - `feel.js [--all]`: the figures above with the ranges that count as right.
 - `balance.js [--quick] [--only valley-3] [--diff hard] [--builds] [--tol 0] [--fresh]`: the table and the goals of the difficulty curve. The results are kept in the temp folder by a hash of the sim's code and of the delivery, so only what has changed is driven again.
+- `limits.js [energy|pull|big|slick|shape]`: the tables of "Pieces that ask for a part or a shape"; about 10 minutes for all. After a change of `UPGRADES`, `data/parts.js` or the grip.
+- `gate-check.js needs --only <id>`: does a road really ask for what its `needs` say.
 - `film.js <delivery | '[["flat",20],["crest",4,1]]'> <out.png>`: a run as a strip of pictures without a browser; `--end` shows how it failed, `--sheet` a sheet of random machines. The quickest way to see why something fails.
 - `run-order.sh`: everything.
 

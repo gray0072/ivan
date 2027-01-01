@@ -12,7 +12,7 @@ const Hazards = {
     for (const q of run.things) if (!q.gone) Hazards.body(run, q);
     Hazards.sync(run);
     run.gates = []; run.gateN = 0; Hazards.gates(run);
-    for (const q of run.things) if (q.type === 'gate' || q.type === 'fence') Barriers.reset(q);      // after a return every barrier is shut again
+    for (const q of run.things) if (Barriers.TYPES.includes(q.type)) Barriers.reset(q);      // after a return every barrier is shut again
     Barriers.create(run);
     run.rocks = [];
     if (T.event && (!run.event || run.event.state !== 'won')) {
