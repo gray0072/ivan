@@ -66,6 +66,9 @@ const UNITS = {};
   add('newt',           'Cinder Newt',     'cinderwrights', 3, 6, 4, [4, 6], 27, 5, 6, 190,  { abilities: ['burn'] });
   add('moth',           'Hollow Moth',     'echofolk', 2, 4, 3, [3, 4], 17, 8, 8, 120,       { fly: true, abilities: ['hollow'] });
 })();
+// ten of the better ones fight like so many of the old ones: measured by tools/checks/battle-balance.js, which fails when it is no longer true.
+// The castle tells it (UiUnit in ui/parts.js)
+const UP_WORTH = { lamplighter: 14, paperKite: 15, clockworkRam: 13, stargazer: 13, glassHeron: 14, pendulumGuard: 13, skyWhale: 15, hedgehog: 13, newt: 14, moth: 14, antlerRunner: 13, oakback: 14, iceAngler: 14, mirrorStag: 15, bellowsman: 13, slagOx: 15 };
 const RES_WORTH = { gold: 1, timber: 40, stone: 40, glass: 90, copper: 90, stardust: 120, frostsalt: 90 };   // gold a resource counts for in the worth of a creature
 
 // how a creature is worth in gold (the AI's targets, the estimate, experience)

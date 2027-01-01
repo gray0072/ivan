@@ -63,10 +63,11 @@ const BattleView = (() => {
   // ── the picture ──
   function size() {
     const W = window.innerWidth, H = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1), small = H <= 480;
-    const L = small ? 64 : 84, R = small ? 98 : 112;
+    // the field lies between the chain of turns and the actions, wherever the cut-out of a phone pushes them (battle.css)
+    const L = V.turns.offsetLeft + V.turns.offsetWidth + (small ? 4 : 10), R = W - V.acts.offsetLeft + (small ? 6 : 12);
     const w = Math.min((W - L - R) / (FIELD_W + 0.7), (H - (small ? 4 : 30)) / (SQUASH[0] * (FIELD_H - 1) + 2.35));
     const over = w * (small ? 1.2 : 1.6), below = w * (small ? 0.5 : 0.62), sq = clamp((H - over - below) / (w * (FIELD_H - 1)), SQUASH[0], SQUASH[1]), tall = sq * w * (FIELD_H - 1);
-    V.W = W; V.H = H; V.dpr = dpr; V.w = w; V.sq = sq; V.small = small;
+    V.W = W; V.H = H; V.L = L; V.R = R; V.dpr = dpr; V.w = w; V.sq = sq; V.small = small;
     V.x0 = L + (W - L - R - w * (FIELD_W + 0.5)) / 2; V.y0 = H - below - tall - Math.max(0, (H - tall - over - below) * 0.35);
     V.cv.width = Math.round(W * dpr); V.cv.height = Math.round(H * dpr);
     if (V.scene) V.scene.free();
@@ -460,7 +461,7 @@ const BattleView = (() => {
     return live.find((s) => h >= 0 && Battle.cells(s).includes(h)) || by(live.filter((s) => [[-8, 0], [8, 0], [0, -8], [0, 8]].some(([i, j]) => touches(s, x + i, y + j)))) || null;
   }
   // what a tap at the point would mean: { a: the action, s, target?, from?, sides? } or null
-  function meaning(x, y) {
+  function meaning(x, y, round) {
     const w = V.waiting; if (!w) return null;
     const h = hexAt(x, y), t = stackAt(x, y, h), s = w.s;
     if (V.mode) return t && w.targets().includes(t.id) ? { s, target: t.id, a: { t: V.mode.t, id: V.mode.id, target: t.id } } : null;
@@ -469,6 +470,8 @@ const BattleView = (() => {
     if (t && t.side !== s.side) {
       if (w.shoot) return { s, target: t.id, a: { t: 'shoot', target: t.id } };
       const sides = w.places[t.id]; if (!sides) return { s, far: t.id };
+      // whoever already stands beside the target strikes from there; another side only when asked for (Shift, or a tap on the ground beside it)
+      if (sides.includes(s.h) && !round) return strikeFrom(s, t.id, s.h, sides);
       const c = V.actors[t.id], ang = Math.atan2((y + V.w * 0.25 - Y(c.y)) / V.sq, x - X(c.x));
       let best = sides[0], most = -9;
       for (const q of sides) { const p = spot(s, q), g = Math.atan2(p.y - c.y, p.x - c.x), v = Math.cos(g - ang) - 0.002 * w.R.d[q]; if (v > most) { most = v; best = q; } }
@@ -489,10 +492,10 @@ const BattleView = (() => {
     if (V.pick === p || (same(V.pick, p) && !touch)) return;
     V.pick = p && p.a ? p : null; card();
   }
-  function tap(x, y, touch) {
+  function tap(x, y, touch, round) {
     if (V.deploying) { const h = hexAt(x, y); V.deploying.tap(h, stackAt(x, y, h)); return; }
     if (!V.waiting) return;
-    const p = meaning(x, y);
+    const p = meaning(x, y, round);
     if (p && p.far) { say(esc(tr('Too far: this stack goes {n} hexes.', { n: Battle.speed(V.B, p.s) }))); show(null); return; }
     if (!p) { show(null); return; }
     // on touch a second tap on the same target or place does it; another side of the target is chosen on the ground beside it
@@ -520,11 +523,12 @@ const BattleView = (() => {
     } else if (f.heal !== undefined) html += '<div class="hit">' + esc(tr('Mends {n}', { n: fmtNum(f.heal) })) + '</div><div>' + esc(f.wake ? tr('{n} will wake', { n: f.wake }) : '') + '</div>';
     else html += '<div>' + esc(spellText(p.a.id, p.s.side)) + '</div>';
     if (p.touch) html += '<div class="go">' + esc(tr('Tap again to do it')) + '</div>';
+    else if (p.sides && p.sides.length > 1 && p.sides.includes(p.s.h)) html += '<div class="mods">' + esc(tr('Shift: from another side')) + '</div>';
     el.innerHTML = html; el.hidden = false;
     const a = V.actors[t.id], w = el.offsetWidth, h = el.offsetHeight, right = X(a.x) < V.W * 0.55;
     if (V.small) {                 // a phone: the corner of the field where it hides the fewest stacks, never the two who fight
       let best = null;
-      for (const x of [68, V.W - w - 102]) for (const y of [34, V.H - h - 6]) {
+      for (const x of [V.L + 4, V.W - V.R - w - 4]) for (const y of [34, V.H - h - 6]) {
         let n = 0;
         for (const s of B.stacks) { const q = V.actors[s.id]; if (!q || q.gone) continue; const sx = X(q.x), sy = Y(q.y), r = V.w * 0.45; if (sx + r > x && sx - r < x + w && sy + r > y && sy - V.w * 1.2 < y + h) n += s === t ? 20 : s === p.s ? 10 : 1; }
         if (!best || n < best.n) best = { n, x, y };
@@ -536,7 +540,7 @@ const BattleView = (() => {
     const stay = p.from !== undefined && p.from !== p.s.h ? spot(p.s, p.from) : null, bodies = B.stacks.filter((s) => !V.actors[s.id].gone).map((s) => { const q = V.actors[s.id], U = UNIT_ART[s.u], z = bodySize(s.u) / 100; return { x: q.x, y: q.y, half: U.w * z * 0.45, top: (U.h + (U.fly || 0)) * z * 0.9, k: s === t ? 9 : s === p.s ? 5 : 1 }; });
     if (stay) bodies.push({ ...bodies[0], x: stay.x, y: stay.y, half: V.w * 0.4, top: V.w * 1.2, k: 2 });
     let best = null; for (const [d, side] of [[0.85, right], [0.85, !right], [1.7, right], [1.7, !right], [2.8, right], [2.8, !right]]) for (const up of [1.5, 2.6, 0.5, -0.4, 3.6]) {
-      const x = clamp(side ? X(a.x) + V.w * d : X(a.x) - V.w * d - w, 80, V.W - w - 112), y = clamp(Y(a.y) - V.w * up, 60, V.H - h - 8); let cost = Math.hypot(x + w / 2 - X(a.x), (y + h / 2 - Y(a.y) + V.w * 0.6) * 1.2) / V.w * 0.16;
+      const x = clamp(side ? X(a.x) + V.w * d : X(a.x) - V.w * d - w, V.L - 4, V.W - w - V.R), y = clamp(Y(a.y) - V.w * up, 60, V.H - h - 8); let cost = Math.hypot(x + w / 2 - X(a.x), (y + h / 2 - Y(a.y) + V.w * 0.6) * 1.2) / V.w * 0.16;
       for (const q of bodies) { const ox = Math.min(x + w, X(q.x) + q.half) - Math.max(x, X(q.x) - q.half), oy = Math.min(y + h, Y(q.y) + V.w * 0.42) - Math.max(y, Y(q.y) - q.top); if (ox > 0 && oy > 0) cost += q.k * (0.35 + ox * oy / (2 * q.half * q.top)); }
       if (!best || cost < best.cost) best = { cost, x, y };
     }
@@ -645,9 +649,9 @@ const BattleView = (() => {
     on(V.cv, 'pointermove', (e) => {
       if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 14) clearTimeout(timer);
       if (e.pointerType === 'mouse') { const s = V.busy ? null : stackAt(e.clientX, e.clientY, hexAt(e.clientX, e.clientY)); V.under = s ? s.id : null; }
-      if (e.pointerType === 'mouse' && V.waiting) { const p = meaning(e.clientX, e.clientY); show(p && p.a ? p : null, false); V.cv.style.cursor = p && p.a ? 'pointer' : 'default'; }
+      if (e.pointerType === 'mouse' && V.waiting) { const p = meaning(e.clientX, e.clientY, e.shiftKey); show(p && p.a ? p : null, false); V.cv.style.cursor = p && p.a ? 'pointer' : 'default'; }
     });
-    on(V.cv, 'pointerup', (e) => { clearTimeout(timer); const d = down; down = null; if (d && !d.long && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 14) tap(e.clientX, e.clientY, d.touch); });
+    on(V.cv, 'pointerup', (e) => { clearTimeout(timer); const d = down; down = null; if (d && !d.long && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 14) tap(e.clientX, e.clientY, d.touch, e.shiftKey); });
     on(V.cv, 'pointercancel', () => { clearTimeout(timer); down = null; });
     on(V.cv, 'pointerleave', (e) => { if (e.pointerType === 'mouse') { V.under = null; show(null, false); } });
     on(V.cv, 'contextmenu', (e) => { e.preventDefault(); const s = stackAt(e.clientX, e.clientY, hexAt(e.clientX, e.clientY)); if (s) about(s); });

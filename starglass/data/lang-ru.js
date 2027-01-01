@@ -354,6 +354,9 @@ const TEXT_RU = {
   "Everything is done here for today.": "На сегодня здесь всё сделано.",
   "Back to the map": "Обратно на карту",
   "{name}: the better ones are hired here, the others may learn.": "{name}: здесь нанимают лучших, а остальных учат.",
+  "{name}: 10 of them fight like {n} of the old ones.": "{name}: 10 таких сильны, как {n} прежних.",   // context: how much stronger a creature is after its upgrade, {name} = the better one
+  "Better: {name}": "Лучше: {name}",   // context: a button on the card of a creature, opens the card of its upgrade
+  "Shift: from another side": "Shift: ударить с другой стороны",   // context: the forecast of a strike, with a mouse; Shift = the key
   "{name}: {n} a week.": "{name}: {n} в неделю.",
   "{name} stands. Its windows light up.": "Построено: {name}. В окнах загорается свет.",
   "Everything is built. The lamps of {name} are seen from far away.": "Всё построено. {name}: эти лампы видно издалека.",

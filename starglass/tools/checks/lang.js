@@ -123,7 +123,7 @@ module.exports = { name: 'lang', run() {
       for (const f of forms) { const a = params(key), b = params(f); if (a !== b) bad.push(lang + ', parameters ' + (a || 'none') + ' became ' + (b || 'none') + ': ' + f); }
       if (v.includes('|') && forms.length !== (lang === 'ru' ? 3 : 2)) bad.push(lang + ', ' + forms.length + ' plural forms: ' + v);
       if (lang === 'ru' ? v === k && words(k) && !SAME.ru.includes(k) : v === k && k.length > SAME_SV && /[a-z] [a-z]/.test(k)) bad.push(lang + ', still English: ' + k);
-      if (lang === 'ru' && /[A-Za-z]/.test(v.replace(/\{\w+\}/g, '')) && !LATIN_RU.test(v)) bad.push('ru, Latin letters: ' + v);
+      if (lang === 'ru' && /[A-Za-z]/.test(v.replace(/\{\w+\}|^Shift(?=:)/g, '')) && !LATIN_RU.test(v)) bad.push('ru, Latin letters: ' + v);
       if (/ {2}|^\s|\s$/.test(v)) bad.push(lang + ', spaces: "' + v + '"');
     }
   }

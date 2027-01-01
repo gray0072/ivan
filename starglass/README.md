@@ -55,7 +55,7 @@ Open [index.html](index.html) in a browser. There is nothing to build and no ser
 - **The sea of mission 6:** a folding harbour makes a ship for a hero, 800 gold and 4 timber, once. The card of a way says what the voyage costs in oil: in the light of a lamp you have lit, a step costs half. A chip under the sky counts the days until the Regent lets the sea out; tap it to see what will change. If you beat the watch of the dam, you choose yourself. When the sea has fallen, two of his castles can be reached on foot, and so can yours.
 - **Tasks** wait in a list of their own, and **Show** leads to the place.
 - **Every seventh day** new creatures come to the castle.
-- **A battle** can be led by hand or counted at once. Creatures of one kind stand together as a stack. Each kind has its own trick; press on a creature for a moment to read it.
+- **A battle** can be led by hand or counted at once. Creatures of one kind stand together as a stack. Each kind has its own trick; press on a creature for a moment to read it. In the castle a line of signs shows its attack, defence, damage, health and speed, and a better home says beforehand how much stronger its creatures fight.
 - **Hints** help in the first days. They can be switched off, and the menu brings them back.
 - **Saving:** the game saves every day by itself, and there are places for your own saves in the menu.
 

@@ -352,6 +352,9 @@ const TEXT_SV = {
   "Everything is done here for today.": "Allt är klart här för i dag.",
   "Back to the map": "Till kartan",
   "{name}: the better ones are hired here, the others may learn.": "{name}: här hyr du de bättre, och de andra kan lära sig.",
+  "{name}: 10 of them fight like {n} of the old ones.": "{name}: 10 sådana slåss som {n} av de gamla.",   // context: how much stronger a creature is after its upgrade, {name} = the better one
+  "Better: {name}": "Bättre: {name}",   // context: a button on the card of a creature, opens the card of its upgrade
+  "Shift: from another side": "Shift: slå från ett annat håll",   // context: the forecast of a strike, with a mouse; Shift = the key
   "{name}: {n} a week.": "{name}: {n} i veckan.",
   "{name} stands. Its windows light up.": "{name} står klar. Ljuset tänds i fönstren.",
   "Everything is built. The lamps of {name} are seen from far away.": "Allt är byggt. Lamporna syns långt bort: {name}.",

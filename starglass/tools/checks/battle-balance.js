@@ -67,6 +67,7 @@ function run() {
   if (module.exports.loud) print(t, u, f);
   for (const id in t) { if (Math.abs(t[id].mean) > 0.25) bad.push(id + ' ' + pct(t[id].mean)); for (const [x, v] of t[id].row) if (Math.abs(v) > 0.8) bad.push(id + ' against ' + x + ' ' + pct(v)); }
   for (const id in u) if (u[id].worth < 1.2 || u[id].worth > 1.5) bad.push(u[id].up + ' is worth ×' + u[id].worth.toFixed(2));
+  for (const id in u) if (!(Math.abs(u[id].worth * 10 - L.UP_WORTH[id]) <= 1.2)) bad.push('UP_WORTH.' + id + ' says ' + L.UP_WORTH[id] + ', measured ' + (u[id].worth * 10).toFixed(1));
   const wonShare = (w) => (f[w] ? f[w].won / f[w].n : w === 'easy' ? 1 : 0);
   if (wonShare('easy') < 0.97) bad.push('an "easy" fight is lost'); if (wonShare('hopeless') > 0.25) bad.push('a "hopeless" fight is won');
   if (bad.length) throw new Error(bad.join('; '));

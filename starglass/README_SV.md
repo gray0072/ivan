@@ -55,7 +55,7 @@ Det här är en tidig version. **Av tio planerade uppdrag går sex att spela**, 
 - **Havet i uppdrag 6:** en vikhamn viker ett skepp åt en hjälte, en gång, för 800 guld och 4 timmer. Vägens kort säger hur mycket olja resan kostar: i skenet av en lykta som du har tänt kostar ett steg hälften. En bricka under himlen räknar dagarna tills Regenten släpper ut havet; tryck på den och se vad som ändras. Slår du dammens vakt får du välja själv. När havet har sjunkit kan man gå till fots till två av hans slott, och till ditt.
 - **Uppdrag** som folk ger dig samlas i en egen lista, och **Visa** leder till platsen.
 - **Var sjunde dag** kommer nya varelser till slottet.
-- **En strid** kan du leda själv eller låta avgöras på en gång. Varelser av samma sort står tillsammans i en trupp. Varje sort har sitt eget knep; håll fingret på en varelse för att läsa om det.
+- **En strid** kan du leda själv eller låta avgöras på en gång. Varelser av samma sort står tillsammans i en trupp. Varje sort har sitt eget knep; håll fingret på en varelse för att läsa om det. I slottet visar en rad tecken anfall, försvar, skada, hälsa och fart, och innan du bygger ut ett hus ser du hur mycket starkare varelserna blir.
 - **Tips** hjälper de första dagarna. De går att stänga av, och menyn tar tillbaka dem.
 - **Sparande:** spelet sparar varje dag av sig självt, och i menyn finns platser för dina egna sparningar.
 

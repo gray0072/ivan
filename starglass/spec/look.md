@@ -19,15 +19,17 @@ Read at a glance: who stands where, how many, what my blow would do.
 1. **The ground is painted by the painter of the map:** the terrain of the place, patches of its neighbour, a road, the light of the phase, soot on the Regent's side, small lamps on the player's. Nothing shows a hex while nothing is chosen; then the places in reach are one soft pool of light with a spark in the middle of each, targets get a ring.
 2. **Nobody hides anybody:** the rows stand as far apart as the screen allows, tall creatures are drawn smaller than their numbers say (a giant is still the tallest), every stack stands in a pool of light of its side (warm: the player's, dim red: the others'). Whoever is pointed at, asked about or on turn is drawn over the others.
 3. **The count** lies at the feet of its own stack and moves aside from other counts and bodies.
-4. **A tap hits what the eye sees:** the count, then the body by its outline, then the hex.
+4. **A tap hits what the eye sees:** the count, then the body by its outline, then the hex. A stack that already stands beside its target strikes from there; another side only when asked for: a tap on the ground beside the target, with a mouse Shift.
 5. **Before the blow:** a card with damage, losses and the answer, and the same losses as a short number beside the counts of both.
 6. Creatures: soft thin lines, brush marks and one light like the map, idle movement, a strike, a hit, a fall. On stones, trunks and walls lies what lies on the ground there: snow, moss, rime or nothing.
+
+7. **Nothing lies over the field:** it is laid out between the chain of turns and the actions as they really stand (`size` in `render/battleview.js`), so the cut-out of a phone pushes the field too. On a phone the chain stands a little into the side of the cut-out and begins lower than the corner.
 
 ## Drawing
 All art is code (Canvas 2D, SVG): `art/`. Creatures are built from parts with a pose (`art/units/*.js`), drawn to a cache per zoom. Found things: `art/artifacts.js`, each told by its name and its one line, readable at 40 px; the rank is the light behind it (a grey breath, a warm lamp, cold stars, a sky that turns), never a frame, and no light may reach the edge of its box.
 
 ## Screens
-Phone landscape first. Map: resources on top (one line), the sky strip, mini-map, hero and castle buttons, End day. The castle is a picture of the plateau where buildings appear; the best next act is on top. `docs/game-ui.md` of the repo is binding.
+Phone landscape first. Map: resources on top (one line), the sky strip, mini-map, hero and castle buttons, End day. The castle is a picture of the plateau where buildings appear; the best next act is on top. **The figures of a creature** are one line of signs (attack, defence, damage, health, speed, shots: `UiUnit.line`) where it is hired, where its home is built and under a picked stack; its card (a tap on the picture) has the words beside the same signs. An upgrade shows only what changes, old → new, its new ability by name, and one sentence: ten of them fight like so many of the old ones (`UP_WORTH`). `docs/game-ui.md` of the repo is binding.
 
 ## Sound
 Synthesized: soft bells, wood, wind, glass; blows by what a creature is made of (paper, brass, glass, bell, wax, blade, moss, ember). Music: generative, our own, by phase and place (map, castle, battle). Sound On / Off by one master gain. **Every test runs muted.**

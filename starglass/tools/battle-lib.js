@@ -7,7 +7,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), load = req
 const run = (code) => vm.runInThisContext(code);
 run('var localStorage;');
 for (const f of load.files()) { run(fs.readFileSync(path.join(load.root, f), 'utf8')); if (f === 'core/storage.js') run('localStorage = Store.memory();'); }
-const pick = run('({ Battle, BattleAI, Hex, UNITS, ABILITIES, SPELLS, SKILLS, BATTLE, unitWorth, deepCopy, FIELD_W, FIELD_H, ARMY_SLOTS, FORESEE })');
+const pick = run('({ Battle, BattleAI, Hex, UNITS, UP_WORTH, ABILITIES, SPELLS, SKILLS, BATTLE, unitWorth, deepCopy, FIELD_W, FIELD_H, ARMY_SLOTS, FORESEE })');
 const { Battle, UNITS, unitWorth } = pick;
 
 // a plain seeded generator for the tests' own choices

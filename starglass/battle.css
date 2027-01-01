@@ -49,7 +49,8 @@ body:has(#battle:not([hidden])) #toasts { visibility: hidden; }   /* the battle 
 @media (max-height: 480px) {
   #battle { --side: 84px; --row: 40px; }
   #battle .acts { gap: 4px; } #battle .acts svg { width: 18px; height: 18px; } #battle .acts button { font-size: 11px; padding: 2px 4px; }
-  #battle .turns { width: 56px; } #battle .news { font-size: 12.5px; padding: 2px 12px; }
+  /* a little into the side of the cut-out and lower than the corner: the field keeps its first column */
+  #battle .turns { width: 48px; left: max(4px, calc(env(safe-area-inset-left) - 14px)); top: 30px; height: calc(100% - 34px); } #battle .acts { right: max(6px, calc(env(safe-area-inset-right) - 14px)); } #battle .news { font-size: 12.5px; padding: 2px 12px; }
   #battle .cast { min-width: 160px; max-width: 262px; font-size: 13px; line-height: 1.25; padding: 5px 10px; } #battle .cast .hit { font-size: 17px; }
   #battle .panel { padding: 10px 14px; } #battle .panel h2 { font-size: 17px; margin-bottom: 4px; } #battle .spells { gap: 6px; } #battle .spells button { padding: 5px 10px; font-size: 13px; }
 }

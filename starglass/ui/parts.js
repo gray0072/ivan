@@ -15,6 +15,7 @@ const UiParts = (() => {
     below: 'M3 8.500h4.500M16.500 8.500H21M12 3v17M7 15l5 5 5-5', above: 'M3 15.500h4.500M16.500 15.500H21M12 21V4M7 9l5-5 5 5', link: 'M12 3a2.800 2.800 0 1 0 .01 0zM12 15.400a2.800 2.800 0 1 0 .01 0zM12 8.600v6.800M3 12h5M16 12h5',
     frost: 'M12 2.500a3.400 3.400 0 1 0 .01 0zM12 9.300a6 6 0 1 0 .01 0zM6.500 13 3 9.500M17.500 13 21 9.500',
     fold: 'M6 9.500l6 6 6-6', ship: 'M2.500 14l6 2.500h7l6-2.500-3.500 6h-12zM12 3.500v12M12 3.500l5.500 9H12M12 6l-4.500 7H12', wave: 'M2.500 9c2-2.500 4.500-2.500 6.300 0s4.300 2.500 6.300 0 4.300-2.500 6.400 0M2.500 15.500c2-2.500 4.500-2.500 6.300 0s4.300 2.500 6.300 0 4.300-2.500 6.400 0', task: 'M7 4h10v16H7zM10 9h4M10 13h4M9 3.500h6', dawn: 'M3 18h18M6.500 18a5.500 5.500 0 0 1 11 0M12 4v4M4.500 9.500l2.500 2M19.500 9.500l-2.500 2', noon: 'M12 8a4 4 0 1 0 .01 0zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2', eclipse: 'M12 4a8 8 0 1 0 .01 0zM15.500 5.500a7 7 0 0 0 0 13',
+    attack: 'M20 4l-1.500 5-7.500 7.500-3.500-3.500L15 5.500zM5.500 11.500l7 7M8.500 15.500 4 20', defence: 'M12 3l7 3v5.500c0 4.500-3 7.500-7 9.500-4-2-7-5-7-9.500V6z', damage: 'M12 2.500l2 5.100 5-2.200-2.200 5 5.100 2-5.100 2 2.200 5-5-2.200-2 5.100-2-5.100-5 2.200 2.200-5-5.100-2 5.100-2-2.200-5 5 2.200z', health: 'M12 20C5.500 15.500 3 12 3 8.500a4.500 4.500 0 0 1 9-1.200 4.500 4.500 0 0 1 9 1.200c0 3.500-2.500 7-9 11.500z', speed: 'M5 6l6 6-6 6M12.500 6l6 6-6 6', shots: 'M4 20 19 5M12.500 5H19v6.500M4 15v5h5',
     drill: 'M5 19 17 7V4h3v3L8 19M5 15l4 4', cover: 'M12 3l7 3v5.500c0 4.500-3 7.500-7 9.500-4-2-7-5-7-9.500V6z', focus: 'M12 7a5 5 0 1 0 .01 0zM12 2v5M12 17v5M2 12h5M17 12h5', breath: 'M12 3c1 4 5 5.500 5 10a5 5 0 0 1-10 0c0-2 1-3.500 2-4.500.5 1.500 1.500 2 2 2C11 8 11 5.500 12 3z'
   };
   const icon = (k) => '<svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d="' + SIGN[k] + '"/></svg>';
@@ -121,6 +122,24 @@ const UiParts = (() => {
   return { name, many, icon, res, cost, btn, say, news, trParams, refusal, lamps, unit, hero, thing, kind, gain, ship, paint, canvas };
 })();
 
+// ---- the figures of a creature in one line of signs, and what an upgrade changes ----
+const UiUnit = {
+  rows(u) { const U = UNITS[u]; return [['attack', 'Attack', U.att], ['defence', 'Defence', U.def], ['damage', 'Damage', U.min === U.max ? U.min : U.min + '–' + U.max], ['health', 'Health', U.hp], ['speed', 'Speed', U.speed]].concat(U.shots ? [['shots', 'Shots', U.shots]] : []); },
+  base: (u) => Object.keys(UNITS).find((k) => UNITS[k].up === u) || null,
+  // 1 better, −1 worse, 0 the same
+  turn(k, a, b) { const v = (u) => (k === 'damage' ? UNITS[u].min + UNITS[u].max : { attack: UNITS[u].att, defence: UNITS[u].def, health: UNITS[u].hp, speed: UNITS[u].speed, shots: UNITS[u].shots || 0 }[k]); return Math.sign(v(b) - v(a)); },
+  figure: (k, n, v, cls, was) => '<span role="img" class="' + (cls || '') + '" title="' + esc(tr(n)) + '" aria-label="' + esc(tr(n) + ': ' + (was === undefined ? '' : was + ' → ') + v) + '">' + UiParts.icon(k) + (was === undefined ? '' : '<i>' + was + '</i>' + UiParts.icon('go')) + v + '</span>',
+  line(u) { return '<span class="stats">' + this.rows(u).map(([k, n, v]) => this.figure(k, n, v)).join('') + '</span>'; },
+  // only what the better one `UNITS[u].up` has otherwise: old → new, then its new abilities by name
+  gain(u) {
+    const up = UNITS[u].up, was = Object.fromEntries(this.rows(u).map((r) => [r[0], r[2]]));
+    return '<span class="stats">' + this.rows(up).filter(([k, , v]) => was[k] !== v).map(([k, n, v]) => this.figure(k, n, v, this.turn(k, u, up) < 0 ? 'down' : 'up', was[k])).join('') +
+      this.news(u).map((k) => '<span class="up">+ ' + esc(tr(ABILITIES[k].name)) + '</span>').join('') + '</span>';
+  },
+  news(u) { const up = UNITS[u].up; return UNITS[up].abilities.filter((k) => !UNITS[u].abilities.includes(k)); },
+  worth(u) { return tr('{name}: 10 of them fight like {n} of the old ones.', { name: tr(UNITS[UNITS[u].up].name), n: UP_WORTH[u] }); }
+};
+
 // ---- a refusal's way out: { screen, … } of sim/ → the place of the act ----
 const UiGo = {
   label(go) {
@@ -164,13 +183,14 @@ const UiTroops = {
     const p = this.pick, s = p && (p.ref.startsWith('castle') ? World.castle(p.ref.slice(7)) : World.hero(p.ref.slice(5))) && this.army(p.ref)[p.i];
     if (!s) { this.pick = null; return '<p class="muted">' + esc(tr('Tap a stack, then the place where it should go.')) + '</p>'; }
     const part = (label, n) => UiParts.btn(esc(tr(label)), 'part', { data: { n } });
-    return '<div class="moving"><p>' + this.head(s, p.n) + '</p>' +
+    return '<div class="moving"><p>' + this.head(s, p.n) + '</p>' + UiUnit.line(s.u) +
       (s.n > 1 ? '<input type="range" min="1" max="' + s.n + '" value="' + p.n + '" data-input="many" aria-label="' + esc(tr('How many')) + '">' : '') +
-      '<div class="acts">' + (s.n > 1 ? part('One', 1) + part('Half', Math.floor(s.n / 2)) + part('All', s.n) : '') + UiParts.btn(esc(tr('About')), 'about', { id: s.u }) + (castle ? this.lesson(castle, s) : '') + '</div></div>';
+      '<div class="acts">' + (s.n > 1 ? part('One', 1) + part('Half', Math.floor(s.n / 2)) + part('All', s.n) : '') + UiParts.btn(esc(tr('About')), 'about', { id: s.u }) + (castle ? this.lesson(castle, s) : '') + '</div>' + (castle && this.learns(castle, s) ? '<p class="better"><small>' + esc(UiUnit.worth(s.u)) + '</small>' + UiUnit.gain(s.u) + '</p>' : '') + '</div>';
   },
+  learns: (c, s) => !!UNITS[s.u].up && !!c.built['home' + UNITS[s.u].tier + 'b'],
   lesson(c, s) {
     const up = UNITS[s.u].up, price = {};
-    if (!up || !c.built['home' + UNITS[s.u].tier + 'b']) return '';
+    if (!this.learns(c, s)) return '';
     for (const r in UNITS[up].cost) price[r] = Math.max(0, Math.round((UNITS[up].cost[r] - (UNITS[s.u].cost[r] || 0)) * UPGRADE_FEE));
     const short = Economy.short('you', price, s.n);
     return UiParts.btn(esc(tr('Teach: {name}', { name: tr(UNITS[up].name) })) + ' ' + UiParts.cost(price, s.n), 'teach', { spend: true, why: short ? UiParts.say(Economy.refuse('you', short)) : '' });
@@ -196,11 +216,14 @@ const UiTroops = {
 UI.def('unit', {
   title: (a) => tr(UNITS[a.unit].name),
   html(a) {
-    const U = UNITS[a.unit], cell = (n, v) => '<dt>' + esc(tr(n)) + '</dt><dd>' + esc(v) + '</dd>';
-    return '<div class="unitcard">' + UiParts.unit(a.unit, 130, 140) + '<div><dl class="figures">' + cell('Attack', U.att) + cell('Defence', U.def) + cell('Damage', U.min + '–' + U.max) + cell('Health', U.hp) + cell('Speed', U.speed) + (U.shots ? cell('Shots', U.shots) : '') + '</dl>' +
+    // a better one stands beside the one it was: what it had before is grey
+    const U = UNITS[a.unit], base = UiUnit.base(a.unit), was = base ? UiUnit.rows(base) : [];
+    const cell = ([k, n, v]) => { const o = (was.find((r) => r[0] === k) || [])[2]; return '<dt>' + UiParts.icon(k) + esc(tr(n)) + '</dt><dd>' + (o !== undefined && o !== v ? '<i>' + esc(o) + '</i>' + UiParts.icon('go') + '<span class="' + (UiUnit.turn(k, base, a.unit) < 0 ? 'down' : 'up') + '">' + esc(v) + '</span>' : esc(v)) + '</dd>'; };
+    return '<div class="unitcard">' + UiParts.unit(a.unit, 130, 140) + '<div>' + (base ? '<p class="better">' + esc(UiUnit.worth(base)) + '</p>' : '') + '<dl class="figures">' + UiUnit.rows(a.unit).map(cell).join('') + '</dl>' +
       '<ul class="abilities">' + (U.fly ? '<li><b>' + esc(tr('Flies')) + '</b></li>' : '') + (U.abilities || []).map((k) => {
         const A = typeof ABILITIES === 'undefined' ? null : ABILITIES[k];
         return A ? '<li><b>' + esc(tr(A.name)) + '</b> ' + esc(tr(A.text, { n: A.pct ? fmtNum(A.n * 100) + ' %' : A.n, max: A.max, per: A.per, rounds: A.rounds })) + '</li>' : '';
-      }).join('') + '</ul></div></div><div class="foot">' + UiParts.btn(esc(tr('Close')), 'close', { safe: true }) + '</div>';
-  }
+      }).join('') + '</ul></div></div><div class="foot">' + (U.up ? UiParts.btn(esc(tr('Better: {name}', { name: tr(UNITS[U.up].name) })), 'better', { id: U.up }) : base && a.back ? UiParts.btn(esc(tr(UNITS[base].name)), 'better', { id: base }) : '') + UiParts.btn(esc(tr('Close')), 'close', { safe: true }) + '</div>';
+  },
+  on: { better(d, a) { a.back = a.unit; a.unit = d.id; } }
 });
