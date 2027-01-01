@@ -87,6 +87,20 @@ function envNeeded() {
   return out;
 }
 
+// notes 2 · evolution: a variant that takes a home away — after it the tier's Nests raise only the developed form, and
+// this variant cannot live where the base form does and the child needs it now: the capital's tile (its conditions now),
+// or the biome of the next settlers this Nest raises (sim/habitat.js settlerFor) → true. The town's advice does not
+// push the mutation of the week for such a variant (ui/colony.js); the Evolution window still opens it, and its table
+// and trade line say what is lost
+function evoLosesHome(tier, kind) {
+  const base = baseUnitOf(G.kingdom, tier), dev = devOf(tier), cap = capital();
+  if (!base || !dev) return false;
+  const lost = (cond) => cond !== null && canLive(base, null, cond) && !canLive(dev, kind, cond);
+  if (cap && lost(condAt(cap.x, cap.y))) return true;
+  const st = settlerFor();
+  return !!(st && st.tier === tier && lost(BIOMES[st.biome].cond));
+}
+
 // opens the variant: pays the DNA; from now on the tier's Nests raise the developed form
 function evolve(tier, kind) {
   const r = canEvolve(tier, kind);

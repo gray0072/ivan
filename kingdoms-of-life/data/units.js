@@ -324,7 +324,7 @@ const UNITS = {
     fact: 'A spider-like hunter with spikes on its back. It made no silk.' },
   pulmonoscorpius: { chapter: 3, kingdom: 'arthropods', tier: 3, form: 'dev', base: 'eophrynus', rel: 'group', name: 'Pulmonoscorpius', era: [340, 330], link: 3, body: 'neutral', tol: ['land', 'drought'], o2: 0,
     att: 10, def: 9, dmg: [5, 9], hp: 31, speed: 6, growth: 5, cost: { protein: 5.2, sugar: 3.9 }, shots: 0, traits: ['venom'], shape: 'scorpion',
-    variants: { env: 'coldTolerance', combat: 'venom' },
+    variants: { env: 'coldTolerance', combat: 'camouflage' },
     fact: 'A scorpion about 70 cm long, from Scotland. It breathed with book lungs.' },
   euphoberia: { chapter: 3, kingdom: 'arthropods', tier: 4, form: 'base', dev: 'arthropleura', name: 'Euphoberia', era: [315, 299], link: 1, body: 'neutral', tol: ['land'], o2: 23,
     att: 9, def: 13, dmg: [6, 11], hp: 70, speed: 4, growth: 3, cost: { protein: 10, sugar: 6 }, shots: 0, traits: ['rollUp', 'spines'], shape: 'millipede',
@@ -380,11 +380,11 @@ const UNITS = {
 
   // ───────────── Microworld and fungi, chapter 3 (new ones only) ─────────────
   greenSulfur: { chapter: 3, kingdom: 'micro', tier: 1, form: 'dev', base: 'bacterium', rel: 'group', name: 'Green sulfur bacterium', era: [3000, 0], link: 1, body: 'neutral', tol: ['water', 'stagnant'], o2: 0,
-    att: 2, def: 2, dmg: [1, 3], hp: 4, speed: 5, growth: 20, cost: { protein: 0.8, sugar: 0.8 }, shots: 0, traits: ['cheap'], shape: 'rod',
+    att: 3, def: 2, dmg: [1, 3], hp: 4, speed: 5, growth: 20, cost: { protein: 0.8, sugar: 0.8 }, shots: 0, traits: ['cheap'], shape: 'rod',
     variants: { env: 'deepDwelling', combat: 'camouflage' },
     fact: 'It makes sugar from light and hydrogen sulfide, where there is no oxygen. Its traces fill the rocks of the Great Dying.' },
   whiteRot: { chapter: 3, kingdom: 'micro', tier: 3, form: 'dev', base: 'rootFungus', rel: 'group', name: 'White-rot fungus', era: [300, 0], link: 'D', body: 'neutral', tol: ['land'], o2: 0,
-    att: 9, def: 9, dmg: [5, 9], hp: 30, speed: 4, growth: 6, cost: { protein: 5.1, sugar: 4.3 }, shots: 0, traits: ['decomposer', 'rotWood'], shape: 'bracket',
+    att: 11, def: 11, dmg: [6, 11], hp: 37, speed: 4, growth: 6, cost: { protein: 5.1, sugar: 4.3 }, shots: 0, traits: ['decomposer', 'rotWood'], shape: 'bracket',
     variants: { env: 'waterSaving', combat: 'venom' },
     fact: 'One of the few living things that can break down wood. Without fungi like it, dead trees would pile up.' },
 
@@ -401,7 +401,7 @@ const UNITS = {
     fact: 'A small horsetail with leaves in rings. Horsetails still grow in Swedish ditches.' },
   calamites: { chapter: 3, kingdom: 'flora', tier: 2, form: 'dev', base: 'sphenophyllum', rel: 'relative', name: 'Calamites', era: [350, 260], link: 1, body: 'neutral', tol: ['land', 'stagnant'], o2: 0,
     att: 6, def: 9, dmg: [3, 5], hp: 18, speed: 2, growth: 8, cost: { protein: 2.6, sugar: 2.6 }, shots: 0, traits: ['spines', 'regrow'], shape: 'calamites',
-    variants: { env: 'waterSaving', combat: 'spines' },
+    variants: { env: 'waterSaving', combat: 'thickBark' },
     fact: 'A horsetail as tall as a house. It grew back from stems under the ground.' },
   psaronius: { chapter: 3, kingdom: 'flora', tier: 3, form: 'base', dev: 'medullosa', name: 'Tree fern', era: [310, 250], link: 1, body: 'neutral', tol: ['land', 'stagnant'], o2: 0,
     att: 7, def: 7, dmg: [3, 6], hp: 22, speed: 2, growth: 5, cost: { protein: 3.5, sugar: 3 }, shots: 6, shotWord: 'spores', traits: ['shooter'], shape: 'treefern',
@@ -790,7 +790,7 @@ const UNITS = {
     fact: 'The first ants lived about 100 million years ago. A colony keeps its stores in a nest under the ground.' },
 
   // ───────────── Microworld and fungi, chapter 5: the developed forms (the bases reused) ─────────────
-  nostoc: { chapter: 5, kingdom: 'micro', tier: 1, form: 'dev', base: 'bacterium', rel: 'group', name: 'Nostoc', era: [2000, 0], kinEra: true, link: 1, body: 'neutral', tol: ['water', 'land', 'drought', 'dark'], darkWhy: 'cyst', o2: 0,
+  nostoc: { chapter: 5, kingdom: 'micro', tier: 1, form: 'dev', base: 'bacterium', rel: 'group', name: 'Nostoc', era: [2000, 0], kinEra: true, link: 1, body: 'neutral', tol: ['water', 'stagnant', 'land', 'drought', 'dark'], darkWhy: 'cyst', o2: 0,
     att: 3, def: 3, dmg: [1, 3], hp: 5, speed: 5, growth: 20, cost: { protein: 0.78, sugar: 0.78 }, shots: 0, traits: ['fixNitrogen'], shape: 'nostoc',
     variants: { env: 'coldTolerance', combat: 'camouflage' },
     fact: 'A cyanobacterium in chains of cells. Some of its cells take nitrogen from the air, and its resting cells wait through bad times.' },
@@ -803,7 +803,7 @@ const UNITS = {
     variants: { env: 'waterSaving', combat: 'acidSecretion' },
     fact: 'A fungus that eats dead plants. After the asteroid, fungi grew everywhere on the dead forests.' },
   dinoflagellate: { chapter: 5, kingdom: 'micro', tier: 4, form: 'dev', base: 'paramecium', rel: 'group', name: 'Dinoflagellate', era: [240, 0], kinEra: true, link: 2, body: 'neutral', tol: ['water', 'dark'], darkWhy: 'cyst', o2: 0,
-    att: 13, def: 11, dmg: [9, 15], hp: 56, speed: 6, growth: 4, cost: { protein: 10.4, sugar: 6.5 }, shots: 6, shotWord: 'flashes', traits: ['shooter'], shape: 'dinoflagellate',
+    att: 13, def: 11, dmg: [9, 15], hp: 56, speed: 6, growth: 4, cost: { protein: 10.4, sugar: 6.5 }, shots: 8, shotWord: 'flashes', traits: ['shooter'], shape: 'dinoflagellate',
     variants: { env: 'coldTolerance', combat: 'camouflage' },
     fact: 'A single cell with two whips. It glows blue when the sea moves: the Swedes call it mareld. Its cysts sleep in the mud.' },
   coccolithBloom: { chapter: 5, kingdom: 'micro', tier: 5, form: 'dev', base: 'cyanoMat', rel: 'group', name: 'Coccolith bloom', era: [100, 0], kinEra: true, link: 1, body: 'limestone', tol: ['water', 'stagnant'], o2: 0,
@@ -1079,7 +1079,7 @@ const UNITS = {
 
   // ───────────── Microworld, chapter 6: life in the frost (the bacterium, Chlamydomonas, the root fungus and the
   // Paramecium reused as bases) ─────────────
-  permafrost: { chapter: 6, kingdom: 'micro', tier: 1, form: 'dev', base: 'bacterium', rel: 'group', name: 'Permafrost bacterium', era: [3500, 0], kinEra: true, link: 'D', body: 'neutral', tol: ['water', 'land', 'severeCold'], iceWhy: 'dormant', o2: 0,
+  permafrost: { chapter: 6, kingdom: 'micro', tier: 1, form: 'dev', base: 'bacterium', rel: 'group', name: 'Permafrost bacterium', era: [3500, 0], kinEra: true, link: 'D', body: 'neutral', tol: ['water', 'stagnant', 'land', 'severeCold'], iceWhy: 'dormant', o2: 0,
     att: 3, def: 3, dmg: [1, 3], hp: 5, speed: 5, growth: 20, cost: { protein: 0.78, sugar: 0.78 }, shots: 0, traits: ['decomposer'], shape: 'rod',
     variants: { env: 'deepDwelling', combat: 'acidSecretion' },
     fact: 'Bacteria frozen in the ground for thousands of years can wake up when it thaws.' },
@@ -1092,7 +1092,7 @@ const UNITS = {
     variants: { env: 'waterSaving', combat: 'acidSecretion' },
     fact: 'A fungus and an alga living together. It dries out and waits through the winter; reindeer dig it up from under the snow.' },
   planktonForam: { chapter: 6, kingdom: 'micro', tier: 4, form: 'dev', base: 'paramecium', rel: 'group', name: 'Planktonic foraminifer', era: [170, 0], kinEra: true, link: 2, body: 'limestone', tol: ['water', 'cold', 'depth'], o2: 0,
-    att: 12, def: 12, dmg: [8, 14], hp: 56, speed: 5, growth: 4, cost: { protein: 10.4, sugar: 6.5 }, shots: 6, traits: ['shooter'], shape: 'foram',
+    att: 12, def: 12, dmg: [8, 14], hp: 56, speed: 5, growth: 4, cost: { protein: 10.4, sugar: 6.5 }, shots: 8, traits: ['shooter'], shape: 'foram',
     variants: { env: 'thriftyBreathing', combat: 'limestoneShell' },
     fact: 'A single cell in a tiny shell of chalk. Its old shells tell scientists how warm the sea was.' },
   nummulites: { chapter: 6, kingdom: 'micro', tier: 5, form: 'base', dev: 'seaIceAlgae', name: 'Nummulites', era: [56, 30], link: 1, body: 'limestone', tol: ['water'], o2: 0,
@@ -1252,4 +1252,59 @@ const ABILITY_TEXT = {
   sugarDaily: { text: '+{n} Sugar a day for each one in a Leader\'s army.', params: () => ({ n: SUGAR_DAILY }) },
   rotWood: { text: 'In a colony\'s garrison: Peat, litter, Humus and Charcoal near it give × {x} atoms.', params: () => ({ x: ROT_WOOD_MULT }) },
   waterRoots: { chapter: 4, text: '{k} of them in the garrison of a land colony bring +{n} Water a day.', params: () => ({ k: WATER_ROOTS_MIN, n: WATER_ROOTS }) }
+};
+
+// Notes 2 · evolution (docs/evolution-audit.md): the trade of a developed form that loses something against its base form
+// in a kingdom's line — a number of the table lower (Speed), a condition or a realm it no longer tolerates, an ability it
+// no longer has. One short line the evolution window shows under "Both lose" (ui/evolution.js), so a child sees what the
+// loss buys: adaptation is a trade, not a ladder. tools/data-check.js asks for one wherever a line shows a loss.
+const EVO_TRADE = {
+  lunataspis: 'A heavier shell: slower, but much harder to hurt.',
+  aegirocassis: 'A gentle giant: it filters food from the water, so it strikes once, not twice.',
+  mixopterus: 'A bigger body with long claws: it strikes twice, but moves slower.',
+  stenodictya: 'It flies and drinks plant juice, so it no longer breaks down the dead.',
+  pulmonoscorpius: 'A venom sting instead of a firm grip: the enemy strikes back, but loses Attack.',
+  arthropleura: 'A giant with thick armour instead of spines.',
+  triassaraneus: 'A spider with a web: it slows the enemies next to it instead of holding its prey.',
+  callichimaera: 'A swimming crab with paddle legs: it lives in open water, not on the shore.',
+  antColony: 'Ants hunt with venom: they do not eat dead wood as termites do.',
+  armyAnts: 'Army ants march on foot: no wings, but they raid in huge columns.',
+  starfish: 'No spines, but a starfish grows back what it loses.',
+  hylonomus: 'The egg with a shell: it breeds on dry land, far from water, but no longer lives in it.',
+  dimetrodon: 'A land hunter with a sail: it lives on dry land, no longer in the swamp.',
+  ceratodus: 'A lungfish: it breathes air in stagnant water, but swims slower.',
+  mastodonsaurus: 'A giant amphibian that walks on land too: tough, but the enemy can strike back.',
+  tanystropheus: 'A very long neck catches fish from afar, but it moves slower.',
+  sturgeon: 'A big armoured fish of the river bottom: slower, but tough.',
+  elasmosaurus: 'A neck longer than its body: slower, but its bite reaches further.',
+  basilosaurus: 'A whale of the open sea: its legs are tiny, so it no longer walks on land.',
+  blueWhale: 'It filters krill instead of crushing prey: the biggest animal ever.',
+  sulfurBacterium: 'It makes food from sulfur, so it no longer breaks down the dead.',
+  volvox: 'Cells in a ball: twice the Health, but the ball rolls slower.',
+  stromatolite: 'A reef of layers: it never moves, but it is huge and sends out bacteria.',
+  lichen: 'A fungus and an alga together leave the water for bare rock: slow, but they make their own Sugar.',
+  rootFungus: 'Threads in the soil: it leaves the water for land, beside the plant roots.',
+  prototaxites: 'A fungus tower as tall as a tree: it never moves, but its Humus gives more.',
+  greenSulfur: 'It makes food from light and sulfur, so it no longer breaks down the dead.',
+  whiteRot: 'It breaks down wood instead of spinning threads that slow the enemy.',
+  desertCrust: 'A crust on desert sand: it leaves the water for dry land and no longer eats the dead.',
+  coccolith: 'Chalk plates as armour: tougher, but it swims slower.',
+  rootWeb: 'Its threads bring water to roots instead of eating the dead and slowing enemies.',
+  nostoc: 'It takes nitrogen from the air instead of breaking down the dead.',
+  coccolithBloom: 'A bloom that covers the sea: it never moves, but it sends out bacteria.',
+  snowAlga: 'An alga that lives in snow and on land: a little slower.',
+  reindeerLichen: 'A lichen of the tundra: slow and tough, it makes Sugar instead of eating the dead.',
+  planktonForam: 'A shell of chalk: tougher, but heavier and slower.',
+  moss: 'It grows on land too, but spreads slower there.',
+  petrifiedTree: 'A giant trunk that falls on its enemies instead of healing with resin.',
+  archaefructus: 'An early flower of the lakes: it lives in water, so it no longer stands drought.',
+  wollemia: 'Resin that heals its neighbours instead of spines.',
+  peatMoss: 'A moss of the cold bogs: it leaves the water and regrows instead of taking nitrogen.',
+  dryas: 'It takes nitrogen from the air instead of growing spines.',
+  plateosaurus: 'A big plant eater: slower and strikes once, but much tougher.',
+  oryctodromeus: 'A digger that hides in a burrow: slower, but tougher.',
+  ankylosaurus: 'Thick armour and a crushing blow instead of spines.',
+  commonLizard: 'A lizard of the cold north: it lives in frost, but moves a little slower.',
+  aldabraTortoise: 'A land tortoise: it no longer swims in rivers and walks slowly, but its shell is thicker.',
+  megalania: 'A giant land lizard with a venom bite: it left the rivers and does not squeeze.'
 };

@@ -225,7 +225,9 @@ const ColonyUI = (() => {
     if (sh0) return { text: tr('Hire settlers: {unit} × {n} can live in the {biome}.', { n: sh0.n, unit: Txt.stack({ u: sh0.u, v: sh0.v }), biome: Txt.biome(st.biome) }), btn: hireLabel(col, st.tier, sh0.n), act: 'hire', tier: st.tier, n: sh0.n, v: sh0.v };
     // the mutation of the week, when the DNA is there (a combat one only once the settlers' environment variant is open)
     const m = G.mutation;
-    if (m && isMutation(m.tier, m.kind) && canEvolve(m.tier, m.kind).ok && !(m.kind === 'combat' && need)) {
+    // (notes 2 · evolution: not a variant that cannot live in the capital or the next settlers' biome while the base
+    // form can: the offer pushed a step that reads as a loss — sim/evolution.js evoLosesHome)
+    if (m && isMutation(m.tier, m.kind) && canEvolve(m.tier, m.kind).ok && !(m.kind === 'combat' && need) && !evoLosesHome(m.tier, m.kind)) {
       const u = devOf(m.tier), c = evoCost(m.tier, m.kind);
       return { text: tr('Mutation of the week: {unit} opens for {n} instead of {full}.', { unit: Txt.stack({ u, v: m.kind }), n: Txt.atoms({ dna: c.dna }), full: c.full }), btn: '🧬 ' + tr('Evolution'), act: 'evolve', tier: m.tier };
     }

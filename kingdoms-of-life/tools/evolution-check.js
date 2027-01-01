@@ -877,7 +877,8 @@ function TIDE() { return run('TIDE_BONUS'); }
     newGame({ kingdom: 'reptiles', difficulty: 'medium', chapter: 6, seed: 5, fixedMap: true });
     G.map.seen.fill(1);
     const bg = G.objects.find((o) => o.t === 'blueprint' && o.mol === 'glycerol'), bf = G.objects.find((o) => o.t === 'blueprint' && o.mol === 'fat');
-    t('the glycerol blueprint at 9,6 behind amber ants, fat at 24,5 behind cave bears', [bg && [bg.x, bg.y, biomeAt(bg.x, bg.y), guardOf(bg).army[0].u], bf && [bf.x, bf.y, biomeAt(bf.x, bf.y), guardOf(bf).army[0].u]], [[9, 6, 'scandia', 'amberAnt'], [24, 5, 'steppe', 'caveBear']]);
+    // (notes 2 · evolution: fat moved from the far 24,5 behind five bears to the middle of the Steppe behind two)
+    t('the glycerol blueprint at 9,6 behind amber ants, fat at 19,13 behind two cave bears', [bg && [bg.x, bg.y, biomeAt(bg.x, bg.y), guardOf(bg).army[0].u], bf && [bf.x, bf.y, biomeAt(bf.x, bf.y), guardOf(bf).army[0].u, guardOf(bf).army[0].n]], [[9, 6, 'scandia', 'amberAnt'], [19, 13, 'steppe', 'caveBear', 2]]);
     // glycerol: a butterfly without 🧊 fights in 🧊 and in ❄ with no harm while its Leader carries it
     const l = selLeader();
     l.army = [makeStack('prodryas', 10)];

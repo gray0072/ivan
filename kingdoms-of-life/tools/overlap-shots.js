@@ -114,6 +114,8 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // card on the eve of the Great Cooling)
 // balance 4-5b screens: bal2-sea-win, bal2-sea-win-bottom (the High Sea's window with the crocodiles' line)
 // session 11g2 screens: g2-air-home, g2-no-land, g2-threat, g2-threat-bottom, g2-survival (chapter 2's two late warnings)
+// notes 2 · evolution screens: n2evo-lunataspis, n2evo-lunataspis-bottom, n2evo-lichen, n2evo-lichen-bottom (the Evolution
+// window's before → after lines, the trade and the table)
 // the measures, in the page → a list of problems
 const MEASURE = `(() => {
   const W = innerWidth, H = innerHeight, out = [];
@@ -1668,6 +1670,16 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
         await waitFor(`UI.name === 'pulse' && !ResultsUI.catShowing`, 10000);
         await snap('bal2-sea-win');
         await scroll(4000); await snap('bal2-sea-win-bottom');
+        await ev(`(() => { UI.closeAll(); UI.clearToasts(); Play.toStart(); return true; })()`);
+      }
+      // notes 2 · evolution: the Evolution window of a level 2 step (chapter 1's Lunataspis: Speed for a heavier shell) and of
+      // a step with a trade of realm (chapter 2's Lichen leaves the water): the before → after lines, the trade, the table
+      // (tools/shots.js n2evo opens them by real taps)
+      for (const [k, ch, t, nm] of [['arthropods', 1, 2, 'lunataspis'], ['micro', 2, 2, 'lichen']]) {
+        if (![`n2evo-${nm}`, `n2evo-${nm}-bottom`].some(want)) continue;
+        await ev(`(() => { UI.closeAll(); Settings.set('hints', false); Play.newGame('${k}', 'medium', ${ch}); UI.closeAll(); UI.clearToasts(); capital().b.nest${t} = 1; G.stock.dna = 20; HUD.update(); UI.open('evolve', { tier: ${t} }); return true; })()`);
+        await snap(`n2evo-${nm}`);
+        await scroll(4000); await snap(`n2evo-${nm}-bottom`);
         await ev(`(() => { UI.closeAll(); UI.clearToasts(); Play.toStart(); return true; })()`);
       }
     }

@@ -46,6 +46,10 @@
 //     own), or none and a `soon` line that says they come (the Mammals until 16d); at least two Leader names, all
 //     different; a style, a trait name and text; a flag colour and an emblem no other playable kingdom has; a kingdom
 //     whose trait is 🧊 (Warm blood) has only warm creatures (`warm: true`: they eat at night);
+//   - notes 2 · evolution: in every kingdom's line a developed form has at least its base form's Attack, Defence and
+//     Health; one that shows a loss (Speed, a condition the chapter shows, an ability with a line, its shots) has its
+//     trade in EVO_TRADE (the evolution window's "The trade:"), and EVO_TRADE holds no line for a form without a loss;
+//     a combat variant never gives what the form has already (Spines on a spiny form, Venom on a venomous one);
 //   - every text of the data tables shown through tr(), and every refusal and way out written in sim/ (refuse('…'),
 //     why: '…', the directions), has an entry in data/lang-ru.js (--list prints the missing ones as lines to paste).
 // Usage: node kingdoms-of-life/tools/data-check.js [--list]   — exits 1 on any failure.
@@ -384,6 +388,33 @@ for (const k of ch1.kingdoms) {
   }
 }
 
+// ── notes 2 · evolution (docs/evolution-audit.md): a developed form that shows a loss against its base form in a
+// kingdom's line — a number of the evolution table lower (Attack, Defence, Health, Speed), a condition the chapter shows
+// that it no longer tolerates, an ability with a line (TRAIT_TEXT, ABILITY_TEXT) it no longer has, its shots — names its
+// trade (EVO_TRADE, the evolution window's line "The trade:"); its Attack, Defence and Health are never lower than the
+// base form's; a combat variant adds what the form has not got already (a Venom variant on a venomous scorpion gave
+// nothing) ──
+{
+  const TRADE = ctx.run('EVO_TRADE'), TT = ctx.run('Object.assign({}, TRAIT_TEXT, ABILITY_TEXT)'), tolOf = ctx.run('tolOf');
+  const shown = (t, chN) => t.filter((c) => (!D.CONDITIONS[c] || !D.CONDITIONS[c].realm || chN >= 2) && (c !== 'dark' || darkChapter(chN)));
+  const needs = new Set();
+  for (const K of Object.values(D.KINGDOMS)) for (const c in K.lines || {}) for (const [id, dev] of K.lines[c]) {
+    const u = D.UNITS[id], d = D.UNITS[dev], chN = +c;
+    if (!u || !d) continue;
+    const loss = ['att', 'def', 'hp', 'speed'].some((f) => d[f] < u[f]) || (u.shots && !d.shots) ||
+      shown(tolOf(id), chN).some((x) => !shown(tolOf(dev), chN).includes(x)) ||
+      u.traits.some((t) => !d.traits.includes(t) && t !== 'immobile' && TT[t] && !(TT[t].chapter && TT[t].chapter !== chN));
+    // (the owner: "Attack and Defence do not grow" — a developed form is never weaker in Attack, Defence or Health)
+    for (const f of ['att', 'def', 'hp']) if (d[f] < u[f]) err('chapter ' + chN + ': ' + dev + ' has less ' + f + ' (' + d[f] + ') than ' + id + ' (' + u[f] + ')');
+    if (loss) { needs.add(dev); if (!TRADE[dev]) err('chapter ' + chN + ': ' + dev + ' loses something against ' + id + ' but has no EVO_TRADE line (its trade)'); }
+    const cv = d.variants && D.ADAPTATIONS[d.variants.combat];
+    if (cv && ((cv.reflect && d.traits.includes('spines')) || (cv.attDown && d.traits.includes('venom')) || (cv.hidden && d.traits.includes('camouflage'))))
+      err(dev + ': its combat variant ' + d.variants.combat + ' gives what it has already');
+  }
+  for (const id of Object.keys(TRADE)) if (!needs.has(id)) err('EVO_TRADE.' + id + ': no line shows a loss for it (a trade line left over)');
+  Object.values(TRADE).forEach((t) => { if (typeof t !== 'string' || !t) err('EVO_TRADE: an empty line'); });
+}
+
 // ── buildings, sources, chapters ──
 for (const [id, b] of Object.entries(D.BUILDINGS)) if (b.opens.mol && !D.MOLECULES[b.opens.mol]) err('building ' + id + ': opens with unknown molecule ' + b.opens.mol);
 for (const [id, s] of Object.entries(D.SOURCE_KINDS)) { if (!D.ATOMS[s.atom]) err('source ' + id + ': atom ' + s.atom); for (const k in s.extra) if (!D.ATOMS[k]) err('source ' + id + ': extra ' + k); }
@@ -448,6 +479,7 @@ for (const t of [D.INSTINCTS, D.ADAPTATIONS, D.SKILLS, D.BUILDINGS, D.OBJECT_TYP
 for (const p of Object.values(D.PROCESSES)) { add(p.name); add(p.words); }
 for (const m of Object.values(D.MOLECULES)) { add(m.name); add(m.does); add(m.bonusText); (m.blocks || []).forEach((b) => add(b.name)); }
 for (const u of Object.values(D.UNITS)) { add(u.name); add(u.fact); }
+Object.values(ctx.run('EVO_TRADE')).forEach(add);
 Object.values(D.STAT_NAMES).forEach(add);
 for (const c of Object.values(D.CHAPTERS)) { add(c.name); add(c.eraName); add(c.cat.name); add(c.cat.why); add(c.cat.fact); (c.cat.pulses || []).forEach((p) => { add(p.name); add(p.banner); }); (c.cat.chain || []).forEach((x) => add(x.text)); add(c.cat.chainNote); }
 for (const d of Object.values(D.DWELLING_KINDS)) { add(d.name); add(d.fact); }

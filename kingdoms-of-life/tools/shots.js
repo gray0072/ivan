@@ -79,6 +79,7 @@
 //   fight with Together and Huddle, the warning before the Great Cooling, the result of a game that held only the north).
 //   Balance 4-5b (bal2-*, see bal2 below; SHOTS_PART=bal2): the High Sea's window with the crocodiles' line.
 //   Notes 2 · battle (n2bat-*, see n2bat below; SHOTS_PART=n2bat): the fight card's green Back on an expected defeat, the attack hex by the shortest way.
+//   Notes 2 · evolution (n2evo-*, see n2evo below; SHOTS_PART=n2evo): the Evolution window's before → after and its trade.
 //   Session 16h playtest (p16-*, see p16 below; SHOTS_PART=p16): the tap model and the look of 15a–15d in chapter 6 (the
 //   meeting, the colonies' names, the fight card's strength bars, the land bridge after the sea falls, the Lookout).
 
@@ -131,6 +132,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'p16') { await p16({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'bal2') { await bal2({ phone, ev0, sleep, log, tap, shot, want }); return; }
   if (process.env.SHOTS_PART === 'n2bat') { await n2bat({ phone, ev, ev0, sleep, log, tap, snap, send }); return; }
+  if (process.env.SHOTS_PART === 'n2evo') { await n2evo({ phone, ev, ev0, sleep, log, tap, snap }); return; }
 
   for (const lang of ['en', 'ru']) {
     await ev(`I18N.set('${lang}'); Play.toStart && G && Play.toStart(); Start.show(); true`);
@@ -4368,4 +4370,38 @@ async function n2bat({ phone, ev, ev0, sleep, log, tap, snap, send }) {
       await ev(`(() => { BattleUI.leave(); G.battle = null; UI.closeAll(); return true; })()`);
     }
   }
+}
+
+// notes 2 · evolution (n2evo-*, EN RU SV, 873 × 393 and 740 × 360, by real taps): the owner read evolution as a loss. In
+// the town the Nest of level 2 is tapped, then its Evolution button: the window of chapter 1's Chasmataspis → Lunataspis
+// (a level 2 step: "Both gain: Attack 5 → 6, Defence 5 → 8, Health 12 → 17", "Both lose: Speed 7 → 5" with its trade's
+// line), its table scrolled into view (each variant's number with its difference, a loss red); then chapter 2's
+// Chlamydomonas → Lichen (a trade of realm: 💧 lost, struck out in red in the table) the same way. Logs ERROR when a tap
+// target is missing or under 40 px, or the window lacks its before → after line, its trade or its table's differences.
+// SHOTS_PART=n2evo runs only this part.
+async function n2evo({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]')) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (r) { if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high'); await tap(r[0], r[1]); await sleep(400); } else log('ERROR no ' + sel);
+  };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      for (const [k, ch, nm] of [['arthropods', 1, 'lunataspis'], ['micro', 2, 'lichen']]) {
+        await ev(`(() => { I18N.set('${lang}'); Settings.set('hints', false); UI.closeAll(); UI.clearToasts(); Play.newGame('${k}', 'medium', ${ch}); UI.closeAll(); UI.clearToasts();
+          capital().b.nest2 = 1; G.stock.dna = 20; HUD.update(); UI.open('colony', { col: capital(), card: 'nest2' }); return true; })()`);
+        await tapAt('#win [data-act="evolve"][data-tier="2"]');
+        if (!(await ev0(`UI.name === 'evolve'`))) { log('ERROR the Evolution button did not open the window (' + nm + ')'); continue; }
+        const chk = await ev0(`(() => { const w = document.querySelector('#win'); return { arrow: /→/.test((w.querySelector('.evoChg') || {}).textContent || ''), trade: !!w.querySelector('.evoChg .trade'), diff: w.querySelectorAll('.evoTbl td small').length, lose: w.querySelectorAll('.evoTbl td.lose, .evoTbl s.lose').length }; })()`);
+        if (!chk.arrow) log('ERROR ' + nm + ': no before → after line');
+        if (!chk.trade) log('ERROR ' + nm + ': no trade line');
+        if (!chk.diff || !chk.lose) log('ERROR ' + nm + ': the table shows no difference or no loss ' + JSON.stringify(chk));
+        await snap('n2evo-' + nm + '-' + t);
+        await ev(`(() => { const e = document.querySelector('#win .evoTbl'); if (e) e.scrollIntoView({ block: 'end' }); return true; })()`);
+        await snap('n2evo-' + nm + '-table-' + t);
+      }
+    }
+  }
+  await ev(`(() => { UI.closeAll(); UI.clearToasts(); I18N.set('en'); Play.toStart(); return true; })()`);
 }

@@ -7,7 +7,10 @@
 //     catastrophe, or its combat change), its DNA and its Open button (a refusal names the figure and the way out);
 //     above them what both variants lose (red) and gain (green) against the base form: the conditions it tolerated, the
 //     biomes it lived in, its shots, its abilities (`changes`); what only one of them loses is in its own card;
-//     the mutation of the week marked. Below: a table of the base form against both variants (rule 9), one fact line
+//     the mutation of the week marked; notes 2 · evolution: the developed form's Attack, Defence, Health and Speed first
+//     in those lines, before → after ("Defence 4 → 8"), and under the losses the trade in one line ("The trade: …",
+//     data/units.js EVO_TRADE). Below: a table of the base form against both variants (rule 9; a variant's number with
+//     its difference, a loss red, its signs gained green and lost struck out in red), one fact line
 //     about the real animal, and the lesson "living creatures do not change, new generations do". A developed form
 //     of a later era shows its grey line instead;
 //   - `survival` ({}): the HUD's counter "Will survive: X of K" opened — each settlement, whether its garrison lives
@@ -36,6 +39,13 @@ const EvoUI = (() => {
   // gains are on the variant's own card, all of them together (changeText), as its name shows all its signs
   function changes(base, dev, v) {
     const B = UNITS[base], D = UNITS[dev], bt = tolOf(base), dt = tolOf(dev, v), out = { lose: [], gain: [] };
+    // (notes 2 · evolution: the owner read the step as a loss — "Attack and Defence do not grow" — so the numbers of the
+    // developed form come first, before → after: a gain green, a loss red. Its own numbers, without the combat
+    // adaptation, whose change its card says by name: so both variants have the same lines and "Both" holds them)
+    const nb = numbers(base, null), nd = numbers(dev, null);
+    for (const [k, name] of [['att', 'Attack'], ['def', 'Defence'], ['hp', 'Health'], ['speed', 'Speed']]) {
+      if (nd[k] !== nb[k]) out[nd[k] > nb[k] ? 'gain' : 'lose'].push(tr(name) + ' ' + nb[k] + ' → ' + nd[k]);
+    }
     const lost = shownConds(bt.filter((c) => !dt.includes(c)));
     if (lost.length) out.lose.push(tr('No longer tolerates: {list}.', { list: condList(lost) }));
     const now = [], after = [];
@@ -119,20 +129,34 @@ const EvoUI = (() => {
     html += '<p class="lead">' + (opened.length ? tr('The Nest raises {unit} now. The second variant costs more.', { unit: Txt.unit(dev) })
       : tr('Choose a variant: the Nest will then raise: {dev} (before: {base}).', { base: Txt.unit(base), dev: Txt.unit(dev) })) + '</p>';
     // what both variants lose and gain, said before the choice
-    const ce = changes(base, dev, 'env'), cc = changes(base, dev, 'combat');
-    html += changeRow('lose', tr('Both lose:'), ce.lose.filter((t) => cc.lose.includes(t))) + changeRow('gain', tr('Both gain:'), ce.gain);
+    const ce = changes(base, dev, 'env'), cc = changes(base, dev, 'combat'), both = ce.lose.filter((t) => cc.lose.includes(t));
+    // (notes 2 · evolution: a loss says what it buys — the trade of the developed form, data/units.js EVO_TRADE — in
+    // one short line under the losses: adaptation is a trade, not a ladder)
+    const trade = EVO_TRADE[dev] && (ce.lose.length || cc.lose.length) ? '<span class="trade"><b>' + tr('The trade:') + '</b> ' + esc(tr(EVO_TRADE[dev])) + '</span>' : '';
+    // (the gains first: the owner read the window's red line first and took the step for a loss)
+    html += changeRow('gain', tr('Both gain:'), ce.gain.filter((t) => cc.gain.includes(t))) +
+      (both.length ? changeRow('lose', tr('Both lose:'), both).replace(/<\/p>$/, trade + '</p>') : trade ? '<p class="evoChg lose">' + trade + '</p>' : '');
     html += '<div class="evoPick">' + variantCard(tier, 'env') + variantCard(tier, 'combat') + '</div>';
     html += Mentor.inline('firstEvolve');
     // the base form against both variants (docs/game-ui.md rule 9)
     const cols = [{ u: base, v: null, t: Txt.unit(base) }, { u: dev, v: 'env', t: Txt.stack({ u: dev, v: 'env' }) }, { u: dev, v: 'combat', t: Txt.stack({ u: dev, v: 'combat' }) }];
     const nums = cols.map((c) => numbers(c.u, c.v));
-    // a cell is green when better than the base form, orange when worse (`d`: the difference; the price is worse when higher)
-    const row = (name, f, d) => '<tr><td>' + name + '</td>' + nums.map((n, i) => { const x = i ? d(n, nums[0]) : 0; return '<td class="num' + (x > 0 ? ' ok' : x < 0 ? ' warn' : '') + '">' + f(n) + '</td>'; }).join('') + '</tr>';
+    // a cell is green when better than the base form, red when worse (`d`: the difference; the price is worse when
+    // higher, and stays orange: a dearer form is not a weaker one); notes 2 · evolution: a number of a variant carries its
+    // difference (before → after: "8 +4", "3 −4")
+    const row = (name, f, d, diff) => '<tr><td>' + name + '</td>' + nums.map((n, i) => { const x = i ? d(n, nums[0]) : 0; return '<td class="num' + (x > 0 ? ' ok' : x < 0 ? (diff === 'price' ? ' warn' : ' lose') : '') + '">' + f(n, i) + (i && diff === true && x ? ' <small>' + (x > 0 ? '+' : '−') + Math.abs(x) + '</small>' : '') + '</td>'; }).join('') + '</tr>';
     const by = (k) => (n, b) => n[k] - b[k];
     const tolD = (n, b) => shownConds(b.tol).some((c) => !n.tol.includes(c)) ? -1 : shownConds(n.tol).length - shownConds(b.tol).length;
+    // (a variant's signs: those it keeps, those it gains in green, those it loses struck out in red)
+    const bt = shownConds(nums[0].tol);
+    const tolCell = (n, i) => {
+      if (!i) return Txt.cond(n.tol);
+      const keep = shownConds(n.tol).filter((c) => bt.includes(c)), got = shownConds(n.tol).filter((c) => !bt.includes(c)), lost = bt.filter((c) => !n.tol.includes(c));
+      return [keep.length ? Txt.cond(keep) : '', got.length ? '<span class="ok">+' + Txt.cond(got) + '</span>' : '', lost.length ? '<s class="lose">−<span>' + Txt.cond(lost) + '</span></s>' : ''].filter(Boolean).join(' ') || '—';
+    };
     html += '<table class="tbl evoTbl"><thead><tr><th></th>' + cols.map((c, i) => '<th>' + c.t + (i ? '' : ' <small class="grey">' + tr('now') + '</small>') + '</th>').join('') + '</tr></thead><tbody>' +
-      row(tr('Attack'), (n) => n.att, by('att')) + row(tr('Defence'), (n) => n.def, by('def')) + row(tr('Health'), (n) => n.hp, by('hp')) + row(tr('Speed'), (n) => n.speed, by('speed')) +
-      row(tr('Tolerates'), (n) => Txt.cond(n.tol), tolD) + row(tr('Price'), (n) => Txt.atoms(n.cost), (n, b) => Object.values(b.cost).reduce((a, x) => a + x, 0) - Object.values(n.cost).reduce((a, x) => a + x, 0)) + '</tbody></table>';
+      row(tr('Attack'), (n) => n.att, by('att'), true) + row(tr('Defence'), (n) => n.def, by('def'), true) + row(tr('Health'), (n) => n.hp, by('hp'), true) + row(tr('Speed'), (n) => n.speed, by('speed'), true) +
+      row(tr('Tolerates'), tolCell, tolD) + row(tr('Price'), (n) => Txt.atoms(n.cost), (n, b) => Object.values(b.cost).reduce((a, x) => a + x, 0) - Object.values(n.cost).reduce((a, x) => a + x, 0), 'price') + '</tbody></table>';
     html += '<p class="fact">' + tr(D.fact) + '</p>';
     html += '<p class="grey">' + tr('Creatures already alive stay as they are: only the new ones that hatch change. Evolution works in populations, generation after generation.') + '</p>';
     const actions = {

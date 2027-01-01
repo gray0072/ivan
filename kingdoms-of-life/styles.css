@@ -438,6 +438,15 @@ sub { font-size: 0.72em; line-height: 0; }
 .evoCard .evoChg { margin: 0; padding: 3px 8px; }
 .evoChg b { font-size: inherit; }
 .cardHead .farrow { margin: 0 -6px; }
+/* notes 2 · evolution: the table's numbers before → after (a variant's difference beside it, a loss red), its signs gained
+   (green) and lost (red, struck out), and the trade's line under "Both lose" */
+.evoTbl td.lose, .evoTbl s.lose { color: #ff8a80; }
+.evoTbl td.lose { font-weight: 700; }
+.evoTbl td small { font-size: 11.5px; font-weight: 600; opacity: 0.9; }
+.evoTbl s.lose { text-decoration: none; font-weight: 700; white-space: nowrap; }
+.evoTbl s.lose span { opacity: 0.5; filter: grayscale(0.6); text-decoration: line-through; text-decoration-color: #ff8a80; text-decoration-thickness: 2px; }
+.evoChg .trade { display: block; margin-top: 2px; font-size: 13.5px; color: #ffe9e2; font-style: italic; }
+.evoChg .trade b { font-style: normal; }
 .btn.small.evo { background: rgba(255,255,255,0.06); white-space: nowrap; }
 .btn.small.evo.mut { border-color: #ffd54a; background: rgba(255,213,74,0.16); }
 .settlePick { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }

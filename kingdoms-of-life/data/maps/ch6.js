@@ -72,7 +72,9 @@ const MAP_CH6 = {
     { id: 'srcPhos', t: 'source', kind: 'phosphorite', x: 25, y: 22 },
     // blueprints (spec/chapter6.md › 7.6; their molecules come in session 16d, until then off the map, the guards stand)
     { id: 'bpGlycerol', t: 'blueprint', mol: 'glycerol', x: 9, y: 6 },
-    { id: 'bpFat', t: 'blueprint', mol: 'fat', x: 24, y: 5 },
+    // (notes 2 · evolution: the fat blueprint stood far east behind 5 cave bears and was never assembled — 16g's bot;
+    // now in the middle of the Steppe, south of the Gene Spring by the ridge, behind a middle guard)
+    { id: 'bpFat', t: 'blueprint', mol: 'fat', x: 19, y: 13 },
     // settlement sites: one more in the Lake Forest, two in most biomes; the Shelf's are water sites until the sea falls,
     // then land; Antarctica's are lost at pulse 1, the Amber Forest's at the end
     { id: 'siteF', t: 'site', x: 10, y: 12 },
@@ -151,6 +153,9 @@ const MAP_CH6 = {
     { id: 'gV1', x: 9, y: 16, army: [{ u: 'hipparion', n: 20, nFor: { flora: 15, micro: 22, warm: 16 }, nEasy: 10 }], guards: 'siteV1' },
     { id: 'gV2', x: 18, y: 17, army: [{ u: 'gastornis', n: 10, nFor: { flora: 8, micro: 13 }, nEasy: 5 }], guards: 'siteV2' },
     { id: 'gM1', x: 21, y: 8, army: [{ u: 'muskOx', n: 6, nFor: { warm: 4 }, nEasy: 3 }], guards: 'siteM1' },
+    // (notes 2 · evolution: the fat blueprint's cave bears, moved from the far east to the middle — two bears, about the
+    // musk oxen of the Steppe's first site; one on Easy. A bear stores fat for its winter sleep)
+    { id: 'gFat', x: 20, y: 13, army: [{ u: 'caveBear', n: 2, nEasy: 1 }], guards: 'bpFat' },
     { id: 'gA1', x: 10, y: 25, army: [{ u: 'muskOx', n: 3 }], guards: 'siteA1' },
     { id: 'gD1', x: 2, y: 19, army: [{ u: 'orca', n: 2 }], guards: 'siteD1' },
     { id: 'gReindeerDw', x: 18, y: 6, army: [{ u: 'reindeer', n: 8 }], guards: 'dwReindeer' },
@@ -161,7 +166,6 @@ const MAP_CH6 = {
     // far: strong
     { id: 'gUp', x: 21, y: 2, army: [{ u: 'walrus', n: 4 }, { u: 'orca', n: 1 }], alt: [{ u: 'walrus', n: 2, nEasy: 1 }], guards: 'srcUp' },
     { id: 'gPhos', x: 25, y: 21, army: [{ u: 'megalodon', n: 1 }], guards: 'srcPhos' },
-    { id: 'gFat', x: 25, y: 5, army: [{ u: 'caveBear', n: 5 }], guards: 'bpFat' },
     { id: 'gM2', x: 26, y: 10, army: [{ u: 'woollyRhino', n: 3 }], guards: 'siteM2' },
     { id: 'gJ1', x: 10, y: 20, army: [{ u: 'megatherium', n: 4, nFor: { warm: 2 }, nEasy: 2 }], guards: 'siteJ1' },
     { id: 'gJ2', x: 15, y: 21, army: [{ u: 'darwinius', n: 15, nEasy: 10 }, { u: 'megatherium', n: 2, nEasy: 1 }], guards: 'siteJ2' },
