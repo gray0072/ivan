@@ -35,6 +35,18 @@ No rule says "this shape is good here". What decides:
 - **Walls:** sticky wheels climb with every shape that is not very tall (at delivery 13 the clearance steps 0 to 2 pass, 3 and 4 fall over backwards where the wall begins). The way over it takes half the time of the mine.
 - **The turbo** has the highest top speed and the weakest start. It heats by the work it does (`heat` × share of the pull) and cools by the air: a long steep climb overheats it (then half the pull, `DRIVE.hotPull`, until the heat is down to 60 %), a fast road keeps it cool. It drinks the small tank empty on a long road. So its places are the roads where something chases (15) and the long jumps.
 
+## The upgrades
+
+Levels become figures in one place (`upgradeValue` in `constants.js`), the sim reads `run.up`. Without upgrades a run is the same to the last digit as before they came.
+
+- **engine** pull, **grip** friction of every tread on every ground, **suspension** travel and damping, **energy** the store: as before, more levels, hardly more in all.
+- **air:** a pedal pressed in the air turns the machine faster (68° instead of 49° in half a second), and with no pedal a spin calms down in half the time. The gas that is held since the ground gets nothing of it: a child that only holds it over a hill is not turned over sooner.
+- **straps:** the net holds better and knocks and shaking do less harm. Not heat and not spilt water: there the road asks for the right machine.
+- **catcher:** every coin is worth more, and coins fly to the machine from up to 4 m (`Sim.attract`), also out of the other way of a fork. Only the flying was tried first and was worth nothing: who drives along the road takes every coin on it anyway, all that is left lying is on the other way. Cans and parcels come from 0.7 m at most and not through rock: a parcel that hangs high stays the reward of the spring.
+- **gadgets:** winch, magnet +25 %, the booster lasts 25 % longer, the spring jumps 25 % higher, the wing carries over 14.5 m instead of 13.5. The floats get nothing. Without a wing and with all upgrades a machine still flies 9.5 m.
+
+`sim-check.js upgrades` measures each of them. The tools drive without upgrades unless they say so; `upgradesAt(n)` (what an average child owns before delivery n) and `upgradesFull()` are in `tools/lib.js`.
+
 ## Two ways on one road
 
 `['fork', …]` in `sim/track.js`. There is no switch and no sign that asks: the driving chooses. Slow machines roll down into the tunnel, fast ones fly over its opening onto the block; boards carry the light and let the heavy down into the mud; at a wall sticky wheels go up, the others go back, and the old boards, which carry one crossing only, break and let them down into the mine. Every low way comes up again through a deck that is solid only from above. A new fork must have: a sign and at least 14 m of flat road before it, a kicker of 7 m before an opening, and an opening long enough for the slope (the compiler says so). Boards lie rigid until they break: as ropes they sagged, and sticky wheels tore at them.

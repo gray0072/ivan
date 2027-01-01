@@ -7,7 +7,7 @@
 const Vehicle = {
   // puts a new machine on the road at x (its middle), wheels touching
   create(run, x) {
-    const g = run.geometry, W = run.world, b = run.build, gear = run.gearPart, up = run.upgrades;
+    const g = run.geometry, W = run.world, b = run.build, gear = run.gearPart, up = run.up;
     const slope = Track.slopeAt(run.track, x, g.wheelbase / 2), h = Track.heightAt(run.track, x);
     const c = Math.cos(slope), s = Math.sin(slope), oy = -g.road + 0.01;
     const at = (px, py) => [x + c * px - s * (py + oy), h + s * px + c * (py + oy)];
@@ -18,7 +18,7 @@ const Vehicle = {
     body.circle(g.head.x - g.com.x, g.head.y - g.com.y, g.head.r, DRIVE.headMu, 0.1).tag = 'head';
     W.add(body);
 
-    const suspK = 1 + UPGRADES.suspension * (up.suspension || 0), travel = g.travel * (0.6 + 0.4 * suspK), om = 2 * Math.PI * DRIVE.suspHz;
+    const suspK = 1 + up.suspension, travel = g.travel * (0.6 + 0.4 * suspK), om = 2 * Math.PI * DRIVE.suspHz;
     const n = g.wheels.length; let mean = 0, sq = 0;
     for (const w of g.wheels) mean += w.x / n;
     for (const w of g.wheels) sq += (w.x - mean) ** 2;
@@ -42,7 +42,7 @@ const Vehicle = {
     }
     run.car = { body, wheels, joints, grounded: true, airTime: 0, air: 0, reverse: false, spool: 0, turned: 0, turns: 0, slosh: 0, sloshV: 0,
       wet: 0, stalled: false, touching: false, headHit: 0, speed: 0, pull: 0, throttle: 0, belt: 0, rolls: -9 };
-    run.gadget = { type: b.gadget, ready: 1, active: false, rope: null, fuel: b.gadget === 'booster' ? GADGET.booster.time : 0, held: false };
+    run.gadget = { type: b.gadget, ready: 1, active: false, rope: null, fuel: b.gadget === 'booster' ? GADGET.booster.time * (1 + up.gadgets) : 0, held: false };
   },
 
   // share of the full pull the engine gives at a wheel speed (rad/s forward)
@@ -150,9 +150,10 @@ const Vehicle = {
         const lean = Utils.angle(body.a - Track.slopeAt(run.track, body.x + body.vx * DRIVE.levelAhead, 0.6, body.y)) - (dir > 0 ? DRIVE.levelGas : 0);
         dir = -Math.abs(dir) * Utils.clamp(lean * DRIVE.levelBy + body.w * DRIVE.levelCalm, -1, 1);
       }
+      const quick = 1 + (dir > 0 && !car.fresh ? 0 : run.up.air);      // the upgrade helps a pedal that is pressed on purpose: who only holds the gas over a hill is not turned over sooner
       if (dir !== 0) {
-        if (body.w * dir < DRIVE.tiltMaxW * run.lite) body.tq += dir * DRIVE.tiltAcc * run.lite * body.I * Math.min(1.15, Math.sqrt(DRIVE.tiltIref / body.I)) * (car.touching ? DRIVE.tiltOnBack : 1) * (body.w * dir < 0 ? 1.5 : 1);
-      } else body.tq -= body.w * DRIVE.tiltDamp * body.I;
+        if (body.w * dir < DRIVE.tiltMaxW * run.lite * Math.sqrt(quick)) body.tq += dir * DRIVE.tiltAcc * quick * run.lite * body.I * Math.min(1.15, Math.sqrt(DRIVE.tiltIref / body.I)) * (car.touching ? DRIVE.tiltOnBack : 1) * (body.w * dir < 0 ? 1.5 : 1);
+      } else body.tq -= body.w * DRIVE.tiltDamp * (1 + 2 * run.up.air) * body.I;
     }
 
     const air = run.airless ? 0 : DRIVE.airDrag * run.geometry.height * Math.hypot(body.vx, body.vy);
@@ -169,7 +170,7 @@ const Vehicle = {
   },
 
   gadget(run, input) {
-    const q = run.gadget, car = run.car, body = car.body, dt = PHYS.dt, G = GADGET[q.type];
+    const q = run.gadget, car = run.car, body = car.body, dt = PHYS.dt, G = GADGET[q.type], better = 1 + run.up.gadgets;      // better: the upgrade of the gadgets
     if (!q.type) return;
     const press = !!input.gadget && !q.held && !run.over; q.held = !!input.gadget;
     const g = run.geometry, fwd = [body.c, body.s];
@@ -177,35 +178,35 @@ const Vehicle = {
     if (q.type === 'spring') {
       q.ready = Math.min(1, q.ready + dt / G.reload);
       if (press && q.ready >= 1 && car.grounded) {
-        const p = body.m * G.speed; body.impulse(-body.s * p, body.c * p, body.x, body.y);
-        for (const w of car.wheels) { w.vx -= body.s * G.speed; w.vy += body.c * G.speed; }
-        for (const c of run.cargo) if (!c.lost) { c.vx -= body.s * G.speed; c.vy += body.c * G.speed; }
+        const v = G.speed * Math.sqrt(better), p = body.m * v; body.impulse(-body.s * p, body.c * p, body.x, body.y);      // the root: so much higher, not faster
+        for (const w of car.wheels) { w.vx -= body.s * v; w.vy += body.c * v; }
+        for (const c of run.cargo) if (!c.lost) { c.vx -= body.s * v; c.vy += body.c * v; }
         q.ready = 0; run.emit('gadget', { type: q.type });
       }
     } else if (q.type === 'booster') {
       if (input.gadget && q.fuel > 0 && !run.over) { q.fuel -= dt; q.active = true; body.pull(fwd[0] * G.force, fwd[1] * G.force, body.x, body.y); if (press) run.emit('gadget', { type: q.type }); }
-      q.ready = Math.max(0, q.fuel / G.time);
+      q.ready = Math.max(0, q.fuel / (G.time * better));
     } else if (q.type === 'wing') {
       if (!run.airless) {
         // carries in a jump, and calms the spin
         const v = Math.max(0, car.speed); q.active = !car.grounded;
-        if (q.active) { body.fy += Math.min(G.lift * v * v, body.m * PHYS.g * 0.55) * Math.max(0, body.c); body.tq -= body.w * G.damp * body.I * Math.min(1, v / 12) * 0.5; }
+        if (q.active) { body.fy += Math.min(G.lift * better * v * v, body.m * PHYS.g * G.most * (1 + run.up.gadgets / 2)) * Math.max(0, body.c); body.tq -= body.w * G.damp * body.I * Math.min(1, v / 12) * 0.5; }
       }
     } else if (q.type === 'magnet') {
       q.active = true;
       for (const c of run.cargo) if (!c.lost && c.aboard) {
-        const p = c.m * G.force * 0.5; c.fx += body.s * p; c.fy -= body.c * p; body.pull(-body.s * p, body.c * p, c.x, c.y);
+        const p = c.m * G.force * better * 0.5; c.fx += body.s * p; c.fy -= body.c * p; body.pull(-body.s * p, body.c * p, c.x, c.y);
       }
     } else if (q.type === 'winch') {
       const nose = [g.x1 - g.com.x - 0.05, g.belly + 0.15 - g.com.y];
       if (q.rope) {
         const r = q.rope; q.active = true;
-        r.len = Math.max(1.2, Math.min(r.len, r.dist + 0.1) - G.speed * dt);
+        r.len = Math.max(1.2, Math.min(r.len, r.dist + 0.1) - G.speed * better * dt);
         if (r.p > 0) run.energy = Math.max(0, run.energy - G.drain * dt / run.store);
         if (press || r.dist < 1.9 || run.over || run.energy <= 0) { run.world.unjoint(r); q.rope = null; }
       } else if (press && run.energy > 0) {
         const hook = Vehicle.winchPoint(run, body.x + body.c * nose[0] - body.s * nose[1], body.y + body.s * nose[0] + body.c * nose[1]);
-        if (hook) { q.rope = run.world.joint(new RopeJoint(body, nose[0], nose[1], hook[0], hook[1], hook[2], G.force)); q.active = true; run.emit('gadget', { type: q.type }); }
+        if (hook) { q.rope = run.world.joint(new RopeJoint(body, nose[0], nose[1], hook[0], hook[1], hook[2], G.force * better)); q.active = true; run.emit('gadget', { type: q.type }); }
       }
       q.ready = 1;
     }
@@ -226,7 +227,7 @@ const Vehicle = {
 
   // between finding the contacts and solving them: grip, sinking, resistance, hold
   grip(run, world) {
-    const car = run.car, gear = run.gearPart, up = 1 + UPGRADES.grip * (run.upgrades.grip || 0), cs = world.contacts, dt = PHYS.dt;
+    const car = run.car, gear = run.gearPart, up = 1 + run.up.grip, cs = world.contacts, dt = PHYS.dt;
     for (const w of car.wheels) { w.contact = null; w.deep = 9; w.drag.max = 0; }
     car.touching = false;
     for (let i = 0; i < world.count; i++) {

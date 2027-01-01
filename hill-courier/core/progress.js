@@ -1,7 +1,7 @@
 'use strict';
 
 // Hill Courier — how far the player is: which deliveries exist (data/tracks/), which are open, the next one, which delivery opens
-// which part, and what a finished run brings. Reads and changes the save (core/save.js); no drawing, no rules of the driving.
+// which part, what a finished run brings, and what the workshop sells. Reads and changes the save (core/save.js); no drawing, no rules of the driving.
 
 const Progress = (() => {
   // the deliveries that can be played, in order
@@ -52,13 +52,40 @@ const Progress = (() => {
     return out;
   }
 
-  // coins: what one coin of the road is worth on this drive, and what a delivered run pays. Ask pay() before the parcels are
-  // written down; gain is what finish() returned.
-  const coinValue = (kind, id) => (kind === 'delivery' && !Save.isDone(id) ? RULES.coinValue : PAY.again);
-  function pay(run, value, gain) {
+  // ---------- coins: the farther the region, the more it pays (PAY in constants.js) ----------
+  const worth = (value, region) => Math.round(value * (PAY.region[REGIONS.findIndex((r) => r.id === region)] || 1));
+  // what one coin of the road is worth on this drive; with the coin catcher it need not be a whole number, purse() rounds the sum
+  function coinValue(kind, id, region) {
+    const full = worth(RULES.coinValue, region);
+    return (kind === 'delivery' && !Save.isDone(id) ? full : Math.round(full * PAY.again)) * (1 + upgradeValue('catcher', Save.data.upgrades.catcher));
+  }
+  // what the coins of a drive come to: on the endless road every coin counts a little less than the one before
+  const purse = (kind, n, value) => Math.round(value * (kind === 'endless' ? PAY.endless * (1 - Math.exp(-n / PAY.endless)) : n));
+  // what a delivered run pays. Ask before the parcels are written down; gain is what finish() returned
+  function pay(d, run, value, gain) {
     const parcels = (run.parcels || []).filter((p) => !Save.data.parcels.includes(p)).length;
-    return run.coins * value + parcels * RULES.parcelValue + gain.newStars.filter(Boolean).length * RULES.starValue;
+    return purse('delivery', run.coins, value) + parcels * worth(RULES.parcelValue, d.region) + gain.newStars.filter(Boolean).length * worth(RULES.starValue, d.region);
   }
 
-  return { coinValue, pay, list, get, inRegion, isOpen, next, after, regionOpen, endlessOpen, isLast, record, nextFlag, lastFlag, opener, has, givePart, sync, finish };
+  // ---------- the workshop ----------
+  // the price of the next level, or null: it is at its last one, or it has nothing to improve yet (gadgets before the first gadget)
+  const closed = (k) => k === 'gadgets' && !Object.keys(PARTS.gadget).some(has);
+  const price = (k) => (closed(k) || Save.data.upgrades[k] >= UPGRADE_LEVELS ? null : UPGRADE_PRICES[Save.data.upgrades[k]]);
+  const canBuy = (k) => price(k) !== null && Save.data.coins >= price(k);
+  function buy(k) {
+    if (!canBuy(k)) return false;
+    Save.data.coins -= price(k); Save.data.upgrades[k]++;
+    Save.write();
+    return true;
+  }
+  // the dot on the workshop's button: something can be bought that could not be bought when the workshop was last looked at.
+  // Save.data.shop = { upgrade: the level that could be bought then }
+  const shopNews = () => Object.keys(UPGRADES).some((k) => canBuy(k) && Save.data.shop[k] !== Save.data.upgrades[k] + 1);
+  function shopSeen() {
+    Save.data.shop = {};
+    for (const k in UPGRADES) if (canBuy(k)) Save.data.shop[k] = Save.data.upgrades[k] + 1;
+    Save.write();
+  }
+
+  return { coinValue, purse, pay, closed, price, canBuy, buy, shopNews, shopSeen, list, get, inRegion, isOpen, next, after, regionOpen, endlessOpen, isLast, record, nextFlag, lastFlag, opener, has, givePart, sync, finish };
 })();

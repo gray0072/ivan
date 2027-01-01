@@ -31,7 +31,7 @@ const LIMITS = {
   drive: [-34, -20]           // LUFS of a whole drive
 };
 // sounds that only answer a press or go with something seen: they may be quieter than the engine
-const QUIET = /^(press|tick|notch|refuse|spring|paper|soft|glass|egg|wood|starNo|star|gift|hiss|low)$/;
+const QUIET = /^(press|tick|notch|refuse|spring|paper|soft|glass|egg|wood|starNo|star|gift|upgrade|hiss|low)$/;
 const STRONG = ['land', 'spring', 'wood', 'metal', 'soft', 'glass', 'egg', 'splash'];             // these have a strength 0..1
 
 // ---------- in the page ----------

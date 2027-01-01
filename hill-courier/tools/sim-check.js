@@ -8,7 +8,7 @@
 // "time of a frame" is a measurement: it is right only when no other check runs beside it (run-order.sh runs it last, alone).
 // When only it fails, look at what else the computer does and repeat it three times before you search in the code.
 
-const { load, drive, randomBuild, name } = require('./lib.js');
+const { load, drive, randomBuild, name, upgradesFull } = require('./lib.js');
 const G = load(), arg = process.argv[2], skip = arg && arg[0] === '-' ? arg.slice(1) : null, only = skip ? null : arg;
 let bad = 0, count = 0;
 const ok = (cond, text) => { count++; if (!cond) { bad++; console.log('FAIL: ' + text); } else console.log('  ok  ' + text); };
@@ -314,6 +314,33 @@ section('builds', () => {
   const junk = [{}, null, { length: 99, engine: 'x', energy: null, gear: 'constructor', bed: 'a' }, { engine: 'electric', energy: 'tankS' }, { engine: 'electric', energy: 'batLight', gear: 'tracks', spare: 'fast' }];
   ok(junk.every((b) => !G.Build.check(G.Build.fix(b, G.START_PARTS), G.START_PARTS).length), 'broken and locked builds become legal ones');
   ok(G.Build.check(B({ gear: 'tracks' }), G.START_PARTS)[0].reason === 'locked' && G.Build.check(B({ engine: 'electric' })).some((e) => e.reason === 'fuel'), 'check() names the reason');
+});
+
+section('upgrades', () => {
+  const V = G.upgradeValue, keys = Object.keys(G.UPGRADES), all = upgradesFull(), up = (k) => ({ upgrades: { [k]: 10 } });
+  ok(keys.length === 8 && keys.every((k) => all[k] === G.UPGRADE_LEVELS && V(k, 0) === 0 && Math.abs(V(k, 10) - G.UPGRADES[k]) < 1e-12 && V(k, 99) === V(k, 10)), 'level 0 gives nothing, level 10 what constants.js says, and not more');
+  const steps = keys.map((k) => Array.from({ length: 10 }, (_, i) => V(k, i + 1) - V(k, i))), said = keys.every((k) => new Set(Array.from({ length: 11 }, (_, i) => Math.round(V(k, i) * 100))).size === 11);
+  ok(steps.every((l) => l.every((v, i) => !i || v < l[i - 1])) && said, 'every level adds less than the one before, and still a whole per cent that can be read: grip ' + Array.from({ length: 10 }, (_, i) => Math.round(V('grip', i + 1) * 100)).join(' '));
+  // in the air: how far a pedal turns it in half a second, and what is left of a spin after a second without one
+  const sky = (o) => { const r = make(road([['flat', 60]]), {}, [], o); for (const b of [r.car.body, ...r.car.wheels]) b.y += 30; go(r, NONE, 0.2); return r; };
+  const turn = (o, held) => { const r = sky(o); if (held) { r.car.grounded = true; G.Sim.step(r, GAS); } const a = r.car.body.a; go(r, held ? GAS : { gas: 0, brake: 1 }, 0.5); return Math.abs(r.car.body.a - a) * 57.3; }, calm = (o) => { const r = sky(o); for (const b of [r.car.body]) b.w = 2; go(r, NONE, 1); return Math.abs(r.car.body.w); };
+  const t0 = turn(), t1 = turn(up('air')), c0 = calm(), c1 = calm(up('air')); ok(t1 > t0 * 1.15 && t1 < t0 * 1.6 && c1 < c0 * 0.8, `air: a pedal turns it by ${t1.toFixed(0)}° in half a second instead of ${t0.toFixed(0)}°, a spin of 2 rad/s is ${n2(c1)} after a second instead of ${n2(c0)}`);
+  // straps: the same bumps
+  const bumps = (o) => { let hp = 0; for (const c of ['melon', 'eggs', 'crate']) { const r = make(road([['flat', 20], ['on', 'dirt'], ['waves', 4, 8, 0.9], ['flat', 10]]), {}, [c, c], o); go(r, GAS, 14, (q) => { q.kinds = []; return !q.over; }); hp += G.Cargo.state(r).hp / 3; } return hp; }, s0 = bumps(), s1 = bumps(up('straps')); ok(s1 > s0, `straps: ${n2(s1)} of the load after the bumps instead of ${n2(s0)}`);
+  { const r = make(road([['flat', 30]]), {}, ['fireworks'], up('straps')); G.Cargo.harm(r, r.cargo[0], 0.2); const heat = r.cargo[0].hp; G.Cargo.harm(r, r.cargo[0], 0.2, true); ok(Math.abs(heat - 0.8) < 1e-9 && r.cargo[0].hp > 0.6, 'straps help against knocks and not against heat'); }
+  // the coin catcher
+  const high = (o, type) => { const t = road([['flat', 60]]); t.things.push({ type, x: 30, y: 4.6, id: 'x' }); const r = make(t, {}, [], o); go(r, GAS, 7); return type === 'coin' ? r.coins : r.parcels.length; };
+  ok(!high({}, 'coin') && high(up('catcher'), 'coin') === 1 && !high(up('catcher'), 'parcel'), 'a coin 4.6 m over the road jumps to the catcher, a parcel does not');
+  { const t = G.Track.compile(G.Track.find('forest-7'), 1), low = (o) => { const r = make(t, { clearance: 0 }, [], o); go(r, G.Bot.drive, 90, (q) => !q.over); return r.coins; }, a = low({}), b = low(up('catcher')); ok(b > a, `and those of the other way of a fork: ${b} instead of ${a}`); }
+  // the gadgets, each against itself
+  const hop = (o) => { const r = make(road([['flat', 40]]), { gadget: 'spring' }, [], o), y = r.car.body.y; let top = 0; go(r, { gas: 0, brake: 0, gadget: true }, 1.5, (q) => { top = Math.max(top, q.car.body.y - y); }); return top; }, h0 = hop(), h1 = hop(up('gadgets'));
+  const push = (o) => { const r = make(road([['flat', 400]]), { gadget: 'booster' }, [], o); go(r, { gas: 1, brake: 0, gadget: true }, 3.2); return r.car.body.x; }, p0 = push(), p1 = push(up('gadgets'));
+  const gap = (gadget, o) => { let g = 4; const over = () => { const r = make(road([['flat', 60], ['ramp', 8, 1.7, 0], ['gap', g, 9], ['flat', 40]]), { gadget }, [], o); go(r, G.Bot.drive, 30, (q) => !q.over); return r.over === 'delivered'; }; while (g < 24 && over()) g += 0.5; return g - 0.5; }, w0 = gap('wing'), w1 = gap('wing', up('gadgets')), bare = gap(null, { upgrades: all });
+  ok(h1 > h0 * 1.1 && h1 < h0 * 1.45 && p1 > p0 + 0.3 && w1 > w0, `gadgets: the spring jumps ${n2(h1)} m instead of ${n2(h0)}, the booster is ${n2(p1 - p0)} m ahead, the wing carries over ${w1} m instead of ${w0}`);
+  ok(bare < w0, `no upgrade takes the place of a part: without a wing and with all of them ${bare} m, with a plain wing ${w0} m`);
+  // what hangs high stays the reward of the spring
+  const hat = (id, parcel) => { const t = G.Track.compile(G.Track.find(id), 1), r = make(t, { wheelF: 3, wheelR: 3 }, [], { upgrades: all, difficulty: 'easy' }); go(r, G.Bot.drive, 90, (q) => !q.over && q.car.body.x < t.things.find((p) => p.id === parcel).x + 30); return r.parcels.includes(parcel); };
+  ok(!hat('forest-6', 'forest-6-hat') && !hat('moon-32', 'moon-32-high') && !hat('summit-26', 'summit-26-kite'), 'the parcels that hang high over the road are not reached without a spring, with all upgrades');
 });
 
 section('time of a frame', () => {

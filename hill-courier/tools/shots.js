@@ -16,7 +16,7 @@ const pick = (name, all) => (process.env[name] ? process.env[name].split(',') : 
 // the states of the save, set in the page
 const SAVES = `window.shotSave = (n) => {                      // n deliveries done
   const d = Save.data, all = Progress.list();
-  Object.assign(d, { coins: n ? 145 : 0, done: {}, fails: {}, parts: START_PARTS.slice(), album: n > 2 ? ['dachshund', 'kangaroo'] : [], saved: [], builds: {}, seen: n ? { intro: true, pull: true } : {}, build: Build.default(), endless: n > 1 ? { valley: { easy: 1240 } } : {}, difficulty: 'easy', openTo: 0, upgrades: { engine: n > 2 ? 2 : 0, grip: 0, suspension: n > 2 ? 3 : 0, energy: 0 }, paints: ['red', 'yellow'] });
+  Object.assign(d, { coins: n ? 145 : 0, done: {}, fails: {}, parts: START_PARTS.slice(), album: n > 2 ? ['dachshund', 'kangaroo'] : [], saved: [], builds: {}, seen: n ? { intro: true, pull: true } : {}, build: Build.default(), endless: n > 1 ? { valley: { easy: 1240 } } : {}, difficulty: 'easy', openTo: 0, upgrades: Object.assign(Object.fromEntries(Object.keys(UPGRADES).map((k) => [k, 0])), n > 2 ? { engine: 2, suspension: 3 } : {}), shop: {}, paints: ['red', 'yellow'] });
   all.slice(0, n).forEach((x, i) => { d.done[x.id] = { easy: { stars: [true, i % 2 === 0, i % 3 === 0], time: 41.5 } }; d.builds[x.id] = Build.default(); });
   if (n > 2) d.saved = [{ name: tr('Machine {n}', { n: 1 }), build: Object.assign(Build.default(), { length: 4, clearance: 1 }) }, { name: tr('Machine {n}', { n: 2 }), build: Object.assign(Build.default(), { clearance: 4, wheelF: 3, wheelR: 3 }) }];
   Progress.sync(); Save.write(); return 1;
@@ -49,6 +49,9 @@ const SCREENS = {
   energies: ['shotSave(2); Flow.garage("valley-3"); document.querySelector("[data-arg=energy]").click()', 350],
   gears: ['shotSave(5); shotParts(); Flow.garage("valley-5"); document.querySelector("[data-arg=gear]").click()', 350],
   workshop: ['shotSave(4); Flow.garage("valley-5"); document.querySelector("[data-act=shop]").click()', 300],
+  workshopEarly: ['shotSave(3); Flow.garage("valley-4"); document.querySelector("[data-act=shop]").click()', 300],
+  workshopLate: ['shotSave(20); Object.assign(Save.data, { coins: 1240, upgrades: { engine: 10, grip: 7, suspension: 9, energy: 6, air: 4, straps: 5, catcher: 8, gadgets: 3 } }); Flow.garage("snow-20"); document.querySelector("[data-act=shop]").click(); UI.press("up", "air")', 90],
+  workshopPaint: ['shotSave(4); Flow.garage("valley-5"); document.querySelector("[data-act=shop]").click(); UI.press("tab", "paint")', 300],
   builds: ['shotSave(4); Flow.garage("valley-4"); document.querySelector("[data-act=builds]").click()', 300],
   album: ['shotSave(4); Flow.map(); document.querySelector("[data-act=album]").click()', 300],
   // the story: Grandpa's letter of a region, the villages of three regions, the end
@@ -67,7 +70,7 @@ const SCREENS = {
   end1: ['shotSave(15); UI.show("ending")', 5200], end2: ['shotSave(15); UI.show("ending"); for (let i = 0; i < 1; i++) UI.press("next")', 1200], end3: ['shotSave(15); UI.show("ending"); for (let i = 0; i < 2; i++) UI.press("next")', 1200], end4: ['shotSave(15); UI.show("ending"); for (let i = 0; i < 3; i++) UI.press("next")', 1900],
   result3: ['shotSave(2); shotDone("valley-3", 2)', 3600], result10: ['shotSave(9); shotDone("forest-10", 2)', 3600], result1: ['shotSave(3); shotDone("valley-4", 0)', 3600]
 };
-const LONGEST_SV = ['region3', 'albumFound', 'endlessNew', 'endlessDrive', 'curtain', 'spare', 'end2', 'end3', 'map15', 'title', 'intro', 'garage0', 'garage', 'garageLong', 'gears', 'fail', 'failAir', 'failLeft', 'result1', 'scout4', 'workshop', 'pause'];
+const LONGEST_SV = ['region3', 'albumFound', 'endlessNew', 'endlessDrive', 'curtain', 'spare', 'end2', 'end3', 'map15', 'title', 'intro', 'garage0', 'garage', 'garageLong', 'gears', 'fail', 'failAir', 'failLeft', 'result1', 'scout4', 'workshop', 'workshopEarly', 'workshopLate', 'workshopPaint', 'pause'];
 
 // runs in the page: [problem, …]
 const AUDIT = `(() => {

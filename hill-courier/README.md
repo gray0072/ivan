@@ -55,7 +55,7 @@ With a third kind of wheels in the garage you may take **spare wheels** along an
 | **Wheels** | Plain · Fast: speed and rock · Tracks: mud, sand and deep snow · Sticky: walls and even ceilings, until sand clogs them · Studs: ice |
 | **Gadget** | Winch, Wing, Booster, Floats, Cargo magnet or Jump spring |
 
-For **coins** the workshop makes the engine, the grip, the springs and the energy a little better and paints the machine. That helps, but the shape matters more.
+For **coins** the workshop improves eight things in ten steps each: the engine, the grip, the springs, the energy, the turning in the air, the straps of the cargo, the coin catcher and the gadgets. It paints the machine too. Every step costs more and adds a little less; the farther from home, the more the roads pay. That helps, but the shape matters more.
 
 **The album** keeps the famous shapes you discover: the Dachshund, the Grasshopper, the Mosquito … Those you have not found yet are riddles.
 

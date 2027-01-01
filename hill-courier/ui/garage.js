@@ -413,8 +413,6 @@ const Garage = (() => {
     stage.addEventListener('pointercancel', up);
   }
 
-  // enough coins for an upgrade: a dot on the workshop
-  const canBuy = () => Object.values(Save.data.upgrades).some((l) => l < UPGRADE_PRICES.length && Save.data.coins >= UPGRADE_PRICES[l]);
   function tip() {
     const news = parts().some((p) => Save.data.seen['new.' + p]);
     const text = news ? STORY.tips.parts : Save.data.seen.pull ? null : STORY.tips.shape;
@@ -429,7 +427,7 @@ const Garage = (() => {
       const d = Progress.get(G.id), last = Flow.lastFail(G.id);
       return '<header class="bar">' + UI.btn('back', '', { glyph: 'map', title: tr('To the map') }) +
         '<h1>' + (d ? '<small>' + d.n + '</small> ' + esc(tr(d.name)) : esc(G.id && G.id.startsWith('endless:') ? tr('Endless road') : tr('Garage'))) + '</h1><span class="cargoRow">' + (d ? UI.cargoIcons(d.cargo, 24) : '') + '</span><span class="grow"></span>' +
-        UI.btn('undo', '', { glyph: 'undo', title: tr('Undo') }) + UI.btn('builds', '', { glyph: 'save', title: tr('My machines') }) + UI.btn('shop', '', { glyph: 'wrench', title: tr('Workshop'), cls: canBuy() ? 'has' : '' }) +
+        UI.btn('undo', '', { glyph: 'undo', title: tr('Undo') }) + UI.btn('builds', '', { glyph: 'save', title: tr('My machines') }) + UI.btn('shop', '', { glyph: 'wrench', title: tr('Workshop'), cls: Progress.shopNews() ? 'has' : '' }) +
         UI.btn('test', tr('Test hill'), { glyph: 'hill' }) + UI.btn('go', tr('Start'), { cls: 'go', def: true, glyph: 'go' }) + '</header>' +
         '<div class="shop"><div class="stage"><canvas id="gCanvas"></canvas><div id="handles">' +
         ORDER.map((k) => '<button type="button" class="handle' + (ITEMS[k].place ? ' place' : '') + '" tabindex="-1" data-item="' + k + '" title="' + esc(ITEMS[k].name()) + '" aria-label="' + esc(ITEMS[k].name()) + '"><span></span></button>').join('') +

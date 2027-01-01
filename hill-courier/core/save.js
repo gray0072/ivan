@@ -19,9 +19,16 @@ const Save = (() => {
 
   const fresh = () => ({
     v: 1, coins: 0, difficulty: 'easy', sound: true, music: true, lang: null, build: null, builds: {}, saved: [], done: {}, fails: {},
-    parts: START_PARTS.slice(), upgrades: { engine: 0, grip: 0, suspension: 0, energy: 0 }, paints: ['red'], album: [], parcels: [],
+    parts: START_PARTS.slice(), upgrades: Object.fromEntries(Object.keys(UPGRADES).map((k) => [k, 0])), tenLevels: true, shop: {}, paints: ['red'], album: [], parcels: [],
     endless: {}, seen: {}, cheated: false, openTo: 0
   });
+
+  // a level of the time when there were three: the new level that gives about as much (OLD_UPGRADES in constants.js)
+  function fromOldLevel(k, old) {
+    const gave = (OLD_UPGRADES.each[k] || 0) * old; let n = 0;
+    while (n < UPGRADE_LEVELS && upgradeValue(k, n) < gave * OLD_UPGRADES.keep) n++;
+    return n;
+  }
 
   // any value from the storage -> a whole, legal save
   function clean(raw) {
@@ -48,7 +55,9 @@ const Save = (() => {
     }
     if (isObj(raw.fails)) for (const k in raw.fails) s.fails[k] = Math.floor(num(raw.fails[k], 0));
     s.parts = [...new Set(START_PARTS.concat(strings(raw.parts)))];
-    if (isObj(raw.upgrades)) for (const k in s.upgrades) s.upgrades[k] = Math.floor(num(raw.upgrades[k], 0, 0, 3));
+    // tenLevels: the levels of this save are already those of the ten; a save without it is older and is changed once
+    if (isObj(raw.upgrades)) for (const k in s.upgrades) s.upgrades[k] = raw.tenLevels ? Math.floor(num(raw.upgrades[k], 0, 0, UPGRADE_LEVELS)) : fromOldLevel(k, Math.floor(num(raw.upgrades[k], 0, 0, OLD_UPGRADES.levels)));
+    if (isObj(raw.shop)) for (const k in s.upgrades) if (num(raw.shop[k], 0) > 0) s.shop[k] = Math.floor(num(raw.shop[k], 0, 0, UPGRADE_LEVELS));
     s.paints = [...new Set(['red'].concat(strings(raw.paints)))];
     s.album = strings(raw.album);
     s.parcels = strings(raw.parcels);

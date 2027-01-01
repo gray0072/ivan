@@ -108,6 +108,7 @@ const Sound = (() => {
     win() { notes([523, 659, 784, 1047, 0, 784, 1047], 'triangle', 0.13, 0.11, 0.3); notes([262, 0, 330, 0, 392, 0, 523], 'sine', 0.12, 0.11, 0.3); },
     // short and funny: a tuba that shrugs
     fail() { [[233, 0], [220, 0.16], [208, 0.32], [175, 0.5]].forEach(([f, d], i) => tone(f, i === 3 ? f * 0.86 : f, i === 3 ? 0.5 : 0.16, 'sawtooth', 0.055, d, fx, 0.6)); },
+    upgrade(k = 0.5) { const f = 330 * 2 ** k; tone(300, 220, 0.05, 'triangle', 0.1); notes([f, f * 1.5], 'triangle', 0.11, 0.07, 0.24, 0.03); },      // a level bought in the workshop, higher with the level
     gift() { notes([392, 494, 587, 784, 988], 'triangle', 0.1, 0.07, 0.35); },
     paper() { noise(0.18, 0.08, 'highpass', 2500, 5000); },
     rumble() { noise(1.6, 0.3, 'lowpass', 320, 120, 1, 0, 0.4); }

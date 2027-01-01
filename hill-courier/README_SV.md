@@ -55,7 +55,7 @@ När garaget har en tredje sorts hjul kan du ta med **reservhjul** och byta till
 | **Hjul** | Vanliga · Snabba: fart och sten · Larvband: lera, sand och djup snö · Klibbiga: väggar och till och med tak, tills sanden täpper till dem · Dubbar: is |
 | **Pryl** | Vinsch, Vinge, Raket, Pontoner, Lastmagnet eller Hoppfjäder |
 
-För **mynt** gör verkstaden motorn, greppet, fjädringen och energin lite bättre och målar bilen. Det hjälper, men formen betyder mer.
+För **mynt** förbättrar verkstaden åtta saker i tio steg var: motorn, greppet, fjädringen, energin, att vrida i luften, lastens spännband, myntfångaren och prylarna. Den målar bilen också. Varje steg kostar mer och ger lite mindre; ju längre hemifrån, desto mer betalar vägarna. Det hjälper, men formen betyder mer.
 
 **Albumet** sparar de berömda former du upptäcker: Taxen, Gräshoppan, Myggan … De du inte har hittat än är gåtor.
 

@@ -12,7 +12,7 @@ const FILES = ['constants.js', 'data/parts.js', 'data/cargo.js', 'data/blueprint
   ...fs.readdirSync(path.join(ROOT, 'data/tracks')).filter((f) => f.endsWith('.js')).sort().map((f) => 'data/tracks/' + f),
   'core/utils.js', 'core/events.js', 'sim/physics.js', 'sim/collide.js', 'sim/build.js', 'sim/track.js', 'sim/surfaces.js',
   'sim/vehicle.js', 'sim/cargo.js', 'sim/hazards.js', 'sim/sim.js', 'sim/bot.js'];
-const NAMES = ['SHAPE', 'MASS', 'PHYS', 'DRIVE', 'GROUND', 'MATS', 'STICKY', 'RULES', 'DIFF', 'UPGRADES', 'GADGET', 'BRIDGE', 'WATER', 'EVENT', 'PARTS', 'START_PARTS', 'CARGO', 'BLUEPRINTS',
+const NAMES = ['SHAPE', 'MASS', 'PHYS', 'DRIVE', 'GROUND', 'MATS', 'STICKY', 'RULES', 'DIFF', 'UPGRADES', 'UPGRADE_LEVELS', 'UPGRADE_Q', 'UPGRADE_PRICES', 'upgradeValue', 'upgradeValues', 'PAY', 'OLD_UPGRADES', 'CATCHER', 'GADGET', 'BRIDGE', 'WATER', 'EVENT', 'PARTS', 'START_PARTS', 'CARGO', 'BLUEPRINTS',
   'TRACKS', 'Utils', 'Events', 'CAT', 'Body', 'World', 'Terrain', 'Collide', 'PinJoint', 'Build', 'Track', 'Surfaces', 'Vehicle', 'Cargo', 'Hazards', 'Sim', 'Bot'];
 
 function load() {
@@ -32,6 +32,14 @@ function drive(G, o) {
   return run;
 }
 
+// the upgrades a player has, for the checks that want them (Sim.create's `upgrades`). AT: what the average child of tools/coins-check.js owns
+// before delivery n, one digit an upgrade in the order of UPGRADES; after a change of the prices or the pay measure it again with
+// node hill-courier/tools/coins-check.js --table
+const AT = {1: '00000000', 2: '10000000', 3: '11000000', 4: '11110000', 5: '11111000', 6: '11111110', 7: '11111111', 8: '21111111', 9: '22111111', 10: '22221111', 11: '22222111', 12: '22222221', 13: '22222222', 14: '32222222', 15: '33222222', 16: '33332222', 17: '33333222', 18: '33333322', 19: '33333333', 20: '33333333', 21: '44333333', 22: '44433333', 23: '44444333', 24: '44444433', 25: '44444443', 26: '44444444', 27: '54444444', 28: '55444444', 29: '55544444', 30: '55554444', 31: '55555544', 32: '55555555', 33: '55555555'};
+const upgradeKeys = ['engine', 'grip', 'suspension', 'energy', 'air', 'straps', 'catcher', 'gadgets'];
+const upgradesAt = (n) => Object.fromEntries(upgradeKeys.map((k, i) => [k, +AT[Math.min(33, Math.max(1, n))][i]]));
+const upgradesFull = () => Object.fromEntries(upgradeKeys.map((k) => [k, 10]));
+
 // a random legal build from the open parts
 function randomBuild(G, rnd, open) {
   const pick = (l) => l[Math.floor(rnd() * l.length)], of = (t) => Object.keys(G.PARTS[t]).filter((k) => open.includes(k));
@@ -44,4 +52,4 @@ function randomBuild(G, rnd, open) {
 }
 function name(b) { return `L${b.length} H${b.clearance} F${b.wheelF} R${b.wheelR} bed${b.bed} ${b.engine}@${b.engineAt}${b.engineHigh ? '+' : ''} ${b.energy}@${b.energyAt}${b.energyHigh ? '+' : ''} ${b.gear}${b.gadget ? ' ' + b.gadget : ''}`; }
 
-module.exports = { load, drive, randomBuild, name, FILES, ROOT };
+module.exports = { load, drive, randomBuild, name, upgradesAt, upgradesFull, FILES, ROOT };

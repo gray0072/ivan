@@ -2,7 +2,8 @@
 
 // Hill Courier — does the way through the game work with real touches, clicks and keys? The first start to the first drive, the
 // pedals with two fingers, a failure and the next try (one press, under a second), a failure → the garage → the start (two
-// presses), a handle pulled with a finger and with the mouse, − / + and the keyboard, undo, a part, a paint that no key buys, the
+// presses), a handle pulled with a finger and with the mouse, − / + and the keyboard, undo, a part, a paint that no key buys, two
+// levels bought with two presses at the same place, a price that is too high, the dot of the workshop, the
 // test hill and back, delivery 1 driven to its end by the bot with the result, the letter and the save, every language and level,
 // a broken save, the sound switch, the pause of a hidden page. A steps file for tools/cdp.js:
 //
@@ -138,6 +139,17 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, send,
   // the test hill and back
   await press('[data-act="test"]'); await ready(); s = await state(); is(s.kind === 'test' && s.mode === 'drive', 'the test hill');
   await sleep(200); await press('#testBack'); is((await state()).screen === 'garage', 'and back to the garage');
+
+  // the workshop: a dot that calls once, a green price buys with one press and the next press buys the next level, a grey one says what is missing
+  await ev(`Save.data.coins = UPGRADE_PRICES[0] + UPGRADE_PRICES[1]; Save.data.shop = {}; for (const k in UPGRADES) Save.data.upgrades[k] = 0; Flow.garage('valley-1'); 1`); await sleep(150);
+  const dot = () => ev(`document.querySelector('[data-act="shop"]').classList.contains('has')`), level = () => ev(`[Save.data.upgrades.engine, Save.data.coins, JSON.parse(localStorage.getItem('hillCourier.v1')).upgrades.engine].join()`);
+  is(await dot(), 'the workshop calls with a dot when something can be bought');
+  await press('[data-act="shop"]'); await press('[data-arg="engine"][data-act="up"]'); const one = await level(); await press('[data-arg="engine"][data-act="up"]'); const two = await level();
+  is(one === '1,' + await ev(`UPGRADE_PRICES[1]`) + ',1' && two === '2,0,2', 'two presses at the same place buy two levels: ' + one + ' and ' + two);
+  await press('[data-arg="grip"][data-act="up"]'); is(await level() === '2,0,2' && await ev(`!document.getElementById('toast').hidden && /90/.test(document.getElementById('toast').textContent) && Save.data.upgrades.grip === 0`), 'a grey price buys nothing and says how much is missing');
+  await press('[data-act="tab"][data-arg="paint"]'); is(await ev(`document.querySelectorAll('.paint').length > 5`), 'the second tab has the paints'); await press('[data-act="close"]');
+  await ev(`Save.data.coins = 1000; Flow.garage('valley-1'); 1`); await sleep(100); const lit = await dot(); await press('[data-act="shop"]'); await press('[data-act="close"]'); const out = await dot(); await ev(`Flow.garage('valley-1'); 1`); await sleep(100);
+  is(lit && !out && !await dot(), 'the dot is out after a look, also with coins left');
 
   // the mouse and the keyboard on a desktop
   await desktop(1366, 768);

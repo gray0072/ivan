@@ -38,7 +38,7 @@ const Cargo = {
   inertia(def) { const [w, h] = Cargo.size(def.shape); return def.shape[0] === 'ball' ? 0.45 * def.mass * w * w / 4 : def.mass * (w * w + h * h) / 12; },
 
   before(run) {
-    const car = run.car.body, net = run.diff.net, g = run.geometry;
+    const car = run.car.body, net = run.diff.net * (1 + run.up.straps), g = run.geometry;
     for (const b of run.cargo) {
       b.nx = b.vx; b.ny = b.vy;                                  // the speed before the step
       if (b.lost) continue;
@@ -75,7 +75,7 @@ const Cargo = {
       if (b.peak < def.knock) b.peak = def.knock;
       if (b.shock > b.peak && run.t > 0) {
         if (b.shock > def.knock + 0.4 && b.peak === def.knock) { run.emit('knock', { kind: b.kind, force: b.shock, x: b.x, y: b.y }); if (def.sleep) Cargo.wake(run); }      // a hard knock wakes the bear too
-        Cargo.harm(run, b, (b.shock - b.peak) * def.frail); b.peak = b.shock;
+        Cargo.harm(run, b, (b.shock - b.peak) * def.frail, true); b.peak = b.shock;
       }
       // in the bed?
       const rx = b.x - body.x, ry = b.y - body.y, lx = body.c * rx + body.s * ry + g.com.x, ly = -body.s * rx + body.c * ry + g.com.y;
@@ -91,7 +91,7 @@ const Cargo = {
         d.awake -= dt; d.t -= dt;
         if (d.t <= 0) { d.t = 0.5 + run.rng() * 0.4; const v = 2.4 + run.rng() * 1.4; b.vy += v; b.vx += (run.rng() - 0.5) * 2.4; b.w += (run.rng() - 0.5) * 2; body.vy -= v * b.m / body.m * 0.5; }
       }
-      if (def.shake) { d.shake = (d.shake || 0) * Math.exp(-dt / 0.5) + Math.max(0, hit / dt - 14) * dt * 2; if (d.shake > 6) Cargo.harm(run, b, def.shake * (d.shake - 6) * dt); }
+      if (def.shake) { d.shake = (d.shake || 0) * Math.exp(-dt / 0.5) + Math.max(0, hit / dt - 14) * dt * 2; if (d.shake > 6) Cargo.harm(run, b, def.shake * (d.shake - 6) * dt, true); }
       if (def.slosh) {
         // the water's surface follows the felt gravity, with a swing; over the edge it is lost
         const ax = dvx / dt, ay = dvy / dt + 0.01, want = Utils.clamp(Math.atan2(-ax, Math.max(2, ay)) - b.a, -1.2, 1.2);
@@ -105,9 +105,10 @@ const Cargo = {
     }
   },
 
-  harm(run, b, part) {
+  // knock: harm by shaking and hitting, which the straps soften; not heat, not spilt water
+  harm(run, b, part, knock) {
     if (run.over || b.data.extra) return;
-    const was = b.hp; b.hp = Math.max(0, was - Math.min(part, RULES.worstKnock) / run.diff.tough);
+    const was = b.hp; b.hp = Math.max(0, was - Math.min(part, RULES.worstKnock) / (run.diff.tough * (knock ? 1 + run.up.straps : 1)));
     if (was > 0 && b.hp === 0) run.lastBroke = { x: b.x, t: run.t };
   },
   lose(run, b) {

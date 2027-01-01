@@ -25,7 +25,7 @@ title → post office (map) → scouting → garage → drive → result → sco
 | Post office | `ui/map.js`, `ui/map-art.js`, `data/regions.js` | scrolls sideways; the next delivery pulses; one closed region in fog says what opens it, later ones are not shown. A village sleeps (blue walls, dark windows) until its delivery; then it has light, smoke and the picture of its stamp: a bakery, a bridge, a workshop. The endless road shows the record and the next flag |
 | Scouting | `ui/scout.js` | the profile (`Render.profile`), cargo, surfaces, weather, the time for the star, one line of a person. Never the answer |
 | Garage | `ui/garage.js` | below |
-| Workshop, my machines, album | `ui/workshop.js` | upgrades and paint for coins (a yellow dot on its button in the garage when an upgrade can be bought); 12 saved machines; the named shapes: found ones with a name and a joke (a press builds the shape), the others as a riddle, four with their shadow, four secret ones with a question mark. When the machine in the garage takes a shape that is still a riddle, one line says so, once |
+| Workshop, my machines, album | `ui/workshop.js` | below, "The workshop"; 12 saved machines; the named shapes: found ones with a name and a joke (a press builds the shape), the others as a riddle, four with their shadow, four secret ones with a question mark. When the machine in the garage takes a shape that is still a riddle, one line says so, once |
 | Drive | `ui/hud.js`, `core/input.js` | below |
 | Failure, result, pause | `ui/result.js` | a joke, the cause, the place, a hint; beside the title "Only N m were left!" under 45 m, else "N m farther than before!". Every card fits a phone of 873 x 393 without a scroll bar, also with the longest hint (`ONLY=cards tools/shots.js`). After the first somersault out of a flight two pictures of the pedals in the air stand in place of the road (`seen['tip.air']`). When heat broke the load, two bars stand there: how much of it came from the ground and how much from the engine of this machine. Three stars one by one with the reason of each missing one |
 
@@ -42,12 +42,18 @@ title → post office (map) → scouting → garage → drive → result → sco
 - **Parts:** good and bad in few words (`data/part-texts.js`); the next closed part of a kind is one grey line with its delivery; new parts carry a red dot until their drawer was open.
 - The strip below is the road with a cross at the last failure and the sign of the steepest place.
 
+## The workshop
+
+Two tabs, upgrades and paint. Each of the eight upgrades is one card: what it does in a few words, a bar of ten, what it gives now and with the next level ("+14 % → +16 %"), the price. A price that can be paid is green; a grey one answers a press with how many coins are short. Two columns on a phone in landscape, one upright, without scrolling. A press buys at once: a short sound that rises with the level, the new piece of the bar grows, the button under the finger is the next level. The list is written anew, the window is not, so one can press again and again. The gadgets' card is closed until the first gadget is there (after No. 4).
+
+The yellow dot on its button in the garage is lit when something can be bought that could not be bought when the workshop was last looked at (`Progress.shopNews`), not as long as there are coins.
+
 ## The drive
 
 - The HUD is one row of 44 px at the top. At the first start the gas pedal calls with a hand; near a cow the horn does, with one line the first time (`seen['tip.cow']`). Heat shows from 40 %. The clock stops with the delivery (`run.endT`). The strip in the middle is the road with a mark for SkyDrop in the race and for the front that chases (rocks, snow, lava), the machine, the mailboxes, the ghost and the last failure.
 - **Touch:** the left half of the screen below the row is the brake, the right half the gas; the pictures of the pedals only show it. Horn and gadget are round buttons above the brake: the road ahead comes from the right, and the right thumb stays on the gas while the left one honks at a cow. After the first delivery the pedals are paler, so that the dangers are seen through them. Each finger is followed by its id and may slide from one pedal to the other.
 - **Spare wheels:** near a mailbox that was reached, a green button (E on the keyboard) changes to the wheels in the bed. The machine has to stand; a line says so, the first time as a tip (`seen['tip.swap']`). The rule is `Sim.swapGear`.
-- The coins on the road fly to the counter as they are worth: 5 at the first drive, 2 on a road that is delivered already and on the endless one.
+- The coins on the road fly to the counter as they are worth on this drive (see Coins). On an endless road the counter grows slower the more coins there are.
 - In portrait a line asks to turn the phone; the game goes on without it.
 
 ## Sound
@@ -69,7 +75,13 @@ title → post office (map) → scouting → garage → drive → result → sco
 
 ## Coins
 
-`Progress.coinValue` and `Progress.pay` count them, `PAY` and the prices are in `data/part-texts.js`. A star or a hidden parcel pays once. The twelve upgrades cost 3560 coins, a child earns about 3800 on thirty deliveries: a new upgrade about every second delivery, the last one in region 6. After a change of the prices, the coins or the number of deliveries run `tools/coins-check.js`.
+`core/progress.js` counts them (`coinValue`, `purse`, `pay`) and sells the upgrades (`price`, `buy`); the numbers are `PAY`, `UPGRADES` and `UPGRADE_PRICES` in `constants.js`.
+
+- **The farther, the more:** a coin of the valley is worth 5, of the summit 15, of the Moon 18; a star is always worth five coins, a hidden parcel ten, both once. A road that is delivered already pays 40 % a coin.
+- **The endless road** pays like a known one, and every coin counts a little less than the one before: 100 coins as 79, 300 as 155, never more than 200 (`PAY.endless`). So a far drive pays more than a short one, but nobody has to drive for ever.
+- **Eight upgrades with ten levels**, 90 to 2200 coins a level, 59 120 in all. A level adds 0.85 of what the one before added. At the last level: engine +24 %, grip +18 %, springs +45 %, energy +38 %, turning in the air +40 %, straps +40 %, coins +30 %, gadgets +25 %: modest, so that none replaces the right part or shape.
+
+`tools/coins-check.js` lets three players go through the game on paper. An average child (70 % of the coins, two stars) buys one or two levels after 29 of 30 deliveries and owns 48 % after No. 30; a good one (every road twice, all stars, far endless drives) 41 % after No. 15 and 74 % after No. 33, no upgrade over level 8; then about 32 rounds of an endless drive and two known roads buy the rest. Run it after a change of the prices, the coins on the roads or the number of deliveries, and with `--table` for `upgradesAt` in `tools/lib.js`.
 
 ## Adding things
 
@@ -83,7 +95,7 @@ title → post office (map) → scouting → garage → drive → result → sco
 |---|---|
 | `node hill-courier/tools/texts-check.js` | every text of the code and the data in RU and SV, no spare keys, no lost placeholder |
 | `node hill-courier/tools/gauges-check.js` | the climb and the range of the garage against drives of random machines in the sim, measured and estimated |
-| `node hill-courier/tools/coins-check.js` | after which delivery each upgrade can be bought |
+| `node hill-courier/tools/coins-check.js` | three players on paper: what they buy after which delivery, what is left for after the end; an old save becomes a new one |
 | `node hill-courier/tools/child-check.js` | no pass or fail: how many tries a late and learning hand needs at each delivery, where and why it fails, which stars it gets (`--diff --build --only --max`). `balance.js` says what a shape can do, this one what a first meeting is like |
 | `tools/shots.js` (steps for `tools/cdp.js`) | every screen on 873 × 393, 393 × 873, 1366 × 768: cut texts, overlaps, buttons under 40 px; every letter beside a new part and in its dialog |
 | `node hill-courier/tools/endless-check.js` | the endless road of each region driven by the bot with several shapes: nobody ends at once, another shape comes farther; `--find 30` looks for good seeds |

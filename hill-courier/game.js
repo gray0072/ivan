@@ -88,7 +88,7 @@ const Flow = (() => {
 
   function begin(c) {
     const build = Build.fix(Save.data.build || Build.default(), Save.data.parts), diff = Save.data.difficulty;
-    ctx = Object.assign({ build, difficulty: diff, trace: [], cheated: false, started: false, flew: false, rolled: null, coinValue: Progress.coinValue(c.kind, c.id) }, c);
+    ctx = Object.assign({ build, difficulty: diff, trace: [], cheated: false, started: false, flew: false, rolled: null, coinValue: Progress.coinValue(c.kind, c.id, c.region) }, c);
     if (ctx.kind === 'delivery') { ctx.star = starTime(ctx.d); ctx.ghost = Save.ghost(ctx.id, diff); ctx.ghostBuild = Build.fix(Save.data.builds[ctx.id] || build); }
     ctx.failX = ctx.kind === 'delivery' && fails[ctx.id] ? fails[ctx.id].x : null;
     run = Sim.create({ track: ctx.track, build, cargo: ctx.cargo, difficulty: diff, upgrades: Save.data.upgrades, seed: Utils.hashText(ctx.id) });
@@ -193,7 +193,7 @@ const Flow = (() => {
       if (after && tries >= after) { const what = roll && tries % 2 ? roll : a.cause; a.hint = hintFor(what, ctx.build, a.about, said[what] || 0); said[what] = (said[what] || 0) + 1; }
       if (roll && !Save.data.seen['tip.air']) { Save.data.seen['tip.air'] = true; Save.write(); a.hint = hintFor(roll, ctx.build, a.about); a.air = true; }
     } else {
-      const coins = run.coins * ctx.coinValue;
+      const coins = Progress.purse('endless', run.coins, ctx.coinValue);
       if (!ctx.cheated) {
         const e = Save.data.endless[ctx.region] = Save.data.endless[ctx.region] || {};
         if (Math.round(run.distance) > (e[ctx.difficulty] || 0)) { a.record = true; e[ctx.difficulty] = Math.round(run.distance); Save.setRoadGhost(ctx.region, ctx.difficulty, ctx.track.road600, ctx.build, ctx.trace); }
@@ -205,7 +205,7 @@ const Flow = (() => {
   function delivered() {
     const result = Sim.result(run), id = ctx.id;
     const had = Save.data.done[id] && Save.data.done[id][ctx.difficulty], oldTime = had ? had.time : 0;
-    const gain = Progress.finish(ctx.d, ctx.difficulty, result, ctx.cheated), coins = Progress.pay(run, ctx.coinValue, gain);
+    const gain = Progress.finish(ctx.d, ctx.difficulty, result, ctx.cheated), coins = Progress.pay(ctx.d, run, ctx.coinValue, gain);
     if (!ctx.cheated) {
       Save.data.coins += coins;
       Save.data.builds[id] = Object.assign({}, ctx.build);
@@ -217,7 +217,7 @@ const Flow = (() => {
     }
     HUD.stop();
     const next = Progress.after(id);
-    UI.show('result', { d: ctx.d, result, gain, coins, again: ctx.coinValue < RULES.coinValue, star: ctx.star, cargoStar: RULES.cargoStar, next: next && Progress.isOpen(next) ? next : null, cheated: ctx.cheated });
+    UI.show('result', { d: ctx.d, result, gain, coins, again: !gain.first, star: ctx.star, cargoStar: RULES.cargoStar, next: next && Progress.isOpen(next) ? next : null, cheated: ctx.cheated });
   }
 
   // ---------- the drive behind the title screen ----------

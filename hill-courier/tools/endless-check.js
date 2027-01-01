@@ -5,10 +5,12 @@
 // one: nobody ends in the first metres, the machine of the last delivery passes a flag or two, another shape comes clearly farther (a
 // reason to go back to the garage). It also notes a machine that drives (almost) for ever: then the road gets no harder, which is a matter of
 // the pieces and the cans in data/tracks/. The bot drives every road with a handful of shapes that are open there.
-// It is a good driver: a child comes about half as far. Exit code 1 when a road breaks a rule.
+// It is a good driver: a child comes about half as far. Exit code 1 when a road breaks a rule. A second line for each road: the same machines
+// with every upgrade at its last level. It only tells how far they come and which find no end; no rule.
 //
 // Usage: node hill-courier/tools/endless-check.js            the seeds of the game
 //        node hill-courier/tools/endless-check.js --find 30  tries the seeds 1 … 30 and names the best ones of each region
+//        --bare           without the line with all upgrades (half the time)
 //        --only forest   --diff easy|medium|hard (medium)
 
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -23,12 +25,12 @@ const SHAPES = {
   bigFeet: { length: 3, wheelF: 3, wheelR: 3 }, grown: { length: 4, clearance: 2, wheelF: 3, wheelR: 3, engine: 'diesel', energy: 'tankL' }, electric: { length: 3, engine: 'electric', energy: 'batHeavy' }, sand: { length: 3, gear: 'sand', wheelF: 3, wheelR: 3 },
 };
 const lastN = (r) => Math.max(...G.TRACKS[r].deliveries.map((d) => d.n));
-function drives(region, seed) {
+function drives(region, seed, upgrades) {
   const open = G.Track.partsAt(lastN(region)), out = {};
   for (const id in SHAPES) {
     const b = Object.assign(G.Build.default(), SHAPES[id]);
     if (G.Build.check(b, open).length) continue;
-    const r = L.drive(G, { track: G.Track.endless(region, seed), build: b, cargo: ['crate', 'crate'], difficulty: diff, limit: 900 });
+    const r = L.drive(G, { track: G.Track.endless(region, seed), build: b, cargo: ['crate', 'crate'], difficulty: diff, limit: 900, upgrades });
     out[id] = [Math.round(r.distance), r.cause || 'on'];
   }
   return out;
@@ -56,6 +58,7 @@ for (const reg of REGIONS) {
   const out = drives(reg.id, reg.seed), j = judge(out); n++;
   console.log((j.bad.length ? 'FAIL ' : 'ok   ') + reg.id + ' (seed ' + reg.seed + '): ' + line(out) + (j.bad.length ? ' — ' + j.bad.join('; ') : '') + (j.note.length ? ' — note: no end in sight for ' + j.note.join(', ') : ''));
   if (j.bad.length) failed++;
+  if (!args.includes('--bare')) { const up = drives(reg.id, reg.seed, L.upgradesFull()); console.log('     with all upgrades: ' + line(up) + ((no) => (no.length ? ' — note: no end within 900 s for ' + no.join(', ') : ' — all of them end'))(Object.keys(up).filter((id) => up[id][1] === 'slow'))); }
 }
 if (!find) console.log('endless: ' + n + ' roads, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

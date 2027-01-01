@@ -155,17 +155,46 @@ const DIFF = {
   hard:   { energy: 0.9, net: 0.7, tough: 0.8, time: 0.9, event: 1.08, hintAfter: null, onePiece: false, noMailbox: true },
 };
 
-// per level (0..3)
+// ---- the workshop: eight upgrades with ten levels, each level adds less than the one before and costs more ----
+const UPGRADE_LEVELS = 10;
+const UPGRADE_Q = 0.85;     // what a level adds, as a share of what the level before it added
+// what the last level gives, as a share of the part's own figure. Kept modest: no upgrade may take the place of the right part or shape
 const UPGRADES = {
-  engine: 0.07,       // more pull and power
-  grip: 0.06,         // more friction
-  suspension: 0.12,   // more travel and damping
-  energy: 0.12,       // a bigger store
+  engine: 0.24,       // more pull and power
+  grip: 0.18,         // more friction
+  suspension: 0.45,   // more travel and damping
+  energy: 0.38,       // a bigger store
+  air: 0.4,           // a pedal pressed in the air turns the machine faster, and with no pedal the spin calms down sooner
+  straps: 0.4,        // the net holds the load better, and knocks hurt it less
+  catcher: 0.3,       // every coin of the road is worth more (Progress.coinValue), and the coins jump to the machine from farther away (CATCHER)
+  gadgets: 0.25,      // a stronger winch, wing and magnet, a longer booster, a higher jump (Vehicle.gadget)
 };
+// the one place where a level becomes a figure: level n gives max · (1 - q^n), so that the last level gives exactly UPGRADES[key]
+function upgradeValue(key, level) {
+  const n = Math.min(UPGRADE_LEVELS, Math.max(0, level || 0));
+  return UPGRADES[key] * (1 - UPGRADE_Q ** n) / (1 - UPGRADE_Q ** UPGRADE_LEVELS);
+}
+// { engine: level, … } (the save, or nothing) -> { engine: figure, … } for every upgrade
+function upgradeValues(levels) {
+  const out = {};
+  for (const k in UPGRADES) out[k] = upgradeValue(k, levels && levels[k]);
+  return out;
+}
+// coins for level 1 … 10 of every upgrade (tools/coins-check.js says who can buy what and when)
+const UPGRADE_PRICES = [90, 135, 195, 280, 400, 570, 810, 1130, 1580, 2200];
+// the coins that jump: m of reach for a figure of 1 (4 m at the last level), the share of it for cans and parcels, m/s on top of the machine's own speed, m from
+// which a coin is given up
+const CATCHER = { reach: 13, heavy: 0.17, speed: 11, lost: 9 };
+// What a run pays (Progress.pay). The farther the region, the more a coin of its roads is worth, and with it a star and a parcel
+// (RULES has the values of the first region). A road that is delivered already and the endless one pay only the share `again`; on
+// the endless road coin after coin counts a little less, at most `endless` of them in one drive, so that nobody has to drive for ever.
+const PAY = { region: [1, 1.4, 1.8, 2.2, 2.6, 3, 3.6], again: 0.4, endless: 200 };
+// saves from before the ten levels: what one of the three old levels gave; core/save.js finds the new level that gives at least `keep` of it
+const OLD_UPGRADES = { levels: 3, keep: 0.95, each: { engine: 0.07, grip: 0.06, suspension: 0.12, energy: 0.12 } };
 
 const GADGET = {
   winch:   { range: 16, force: 6500, speed: 1.7, drain: 2500, mass: 28 },
-  wing:    { lift: 24, damp: 3.5, mass: 16 },           // N per (m/s)²
+  wing:    { lift: 24, most: 0.55, damp: 3.5, mass: 16 },           // N per (m/s)², at most this share of the weight
   booster: { force: 5200, time: 2.6, mass: 26 },
   floats:  { volume: 1.4, mass: 24 },                    // m³ of water pushed away
   magnet:  { force: 26, mass: 34 },                       // m/s² towards the bed's floor

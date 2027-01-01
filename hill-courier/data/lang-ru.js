@@ -87,13 +87,21 @@ const TEXT_RU = {
 
   // upgrades
   "Engine": "Двигатель",
-  "pulls a little stronger": "тянет чуть сильнее",
+  "pulls stronger": "тянет сильнее",
   "Grip": "Сцепление", // context: how well the wheels hold the road
   "the wheels slip less": "колёса меньше буксуют",
   "Springs": "Рессоры", // context: the suspension
   "softer landings": "мягче приземление",
   "Energy": "Энергия",
-  "goes a little farther": "хватает чуть дальше",
+  "goes farther": "хватает дальше",
+  "Turning in the air": "Вращение в прыжке", // context: an upgrade: in a jump the pedals turn the machine faster
+  "the pedals turn it faster": "педали крутят быстрее",
+  "Straps": "Ремни", // context: an upgrade: the straps and the net that hold the cargo in the bed
+  "knocks hurt the cargo less": "груз меньше бьётся",
+  "Coin catcher": "Ловец монет", // context: an upgrade: a butterfly net for coins
+  "more coins, drawn to you": "монет больше, летят сами",
+  "Gadgets": "Штуковины", // context: an upgrade for all the special devices: the winch, the wing …
+  "all of them are stronger": "все они сильнее", // context: the winch, the wing, the booster, the magnet, the spring
 
   // named shapes of the album
   "Dachshund": "Такса",
@@ -725,6 +733,9 @@ const TEXT_RU = {
 
   // the workshop, the saved machines, the album
   "full": "предел", // context: an upgrade that is at its last level
+  "Upgrades": "Улучшения",
+  "with the first gadget, after No. {n}": "с первой штуковиной, после № {n}",
+  "The farther from home, the more they are worth.": "Чем дальше от дома, тем они дороже.", // context: the coins on the road
   "{n} coins short": "не хватает монет: {n}",
   "Paint": "Краска",
   "Coins lie on the road and come with every star.": "Монеты лежат на дороге и приходят с каждой звездой.",

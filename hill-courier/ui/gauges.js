@@ -49,8 +49,8 @@ const Gauges = {
     return { g, mass: m, cargo, x: mx / m, y: my / m };
   },
   of(b, kinds, o = {}) {
-    const up = o.upgrades || {}, s = Build.stats(b, up), c = Gauges.loaded(b, kinds), g = c.g, half = g.wheelbase / 2, light = o.track && o.track.gravity || 1, air = !(o.track && o.track.airless), kg = c.mass * PHYS.g * light;
-    const mu = MATS.grass.mu * PARTS.gear[b.gear].grip * (1 + UPGRADES.grip * (up.grip || 0));
+    const up = upgradeValues(o.upgrades), s = Build.stats(b, o.upgrades), c = Gauges.loaded(b, kinds), g = c.g, half = g.wheelbase / 2, light = o.track && o.track.gravity || 1, air = !(o.track && o.track.airless), kg = c.mass * PHYS.g * light;
+    const mu = MATS.grass.mu * PARTS.gear[b.gear].grip * (1 + up.grip);
     const pull = Math.asin(Math.min(0.99, s.pull / kg)), slip = Math.atan(mu);
     // it goes over backwards where the wheels push it so hard that the front lifts: at full gas well before the slope of rest
     const rest = Math.atan2(c.x + half, c.y - g.road), push = light < 1 ? 0.5 : Math.min(s.pull / kg, mu * Gauges.SLIDE) / Math.tan(Math.max(0.05, rest));      // where everything is light the pull eases off by itself (sim/vehicle.js)
@@ -61,7 +61,7 @@ const Gauges = {
     let soft = 0;
     for (const k in h ? h.soft : {}) soft += h.soft[k] * MATS[k].soft.plow * Math.sqrt(MATS[k].soft.depth * Gauges.SINK / PARTS.gear[b.gear].width / (g.rF + g.rR));
     const work = kg * (h ? h.up : Gauges.UP) + kg * (MATS.grass.roll * PARTS.gear[b.gear].roll + soft) + DRIVE.airDrag * (air ? 1 : 0) * g.height * v * v + (DRIVE.idlePower - (PARTS.energy[b.energy].solar || 0) * 0.5) / v;
-    const store = PARTS.energy[b.energy].store * (1 + UPGRADES.energy * (up.energy || 0)) * DIFF[o.difficulty || 'medium'].energy * e.eff / (!air && e.fuel ? RULES.bottle : 1);
+    const store = PARTS.energy[b.energy].store * (1 + up.energy) * DIFF[o.difficulty || 'medium'].energy * e.eff / (!air && e.fuel ? RULES.bottle : 1);
     return {
       mass: g.mass, cargo: c.cargo, x: c.x, y: c.y, balance: Math.max(-1, Math.min(1, c.x / half)),
       climb, why: climb === tip ? 'tip' : climb === pull ? 'pull' : 'slip',

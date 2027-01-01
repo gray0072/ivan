@@ -4,35 +4,63 @@
 // machines, and the album of blueprints with the named shapes. A press on a price is always made on purpose: no key buys.
 
 const WorkshopDialog = {
-  cls: 'wide',
-  html() {
-    const u = Save.data.upgrades, coins = Save.data.coins;
-    const up = Object.keys(UPGRADE_TEXT).map((k) => {
-      const t = UPGRADE_TEXT[k], lvl = u[k], price = UPGRADE_PRICES[lvl], can = price !== undefined && coins >= price;
-      return '<div class="up">' + Glyph.svg(t.glyph, 34) + '<div><b>' + esc(tr(t.name)) + '</b><small>' + esc(tr(t.good)) + '</small><span class="dots">' + UPGRADE_PRICES.map((_, i) => '<i class="' + (i < lvl ? 'on' : '') + '"></i>').join('') + '</span></div>' +
-        (price === undefined ? '<em>' + esc(tr('full')) + '</em>' : UI.btn('up', String(price), { arg: k, glyph: 'coin', size: 20, spend: true, off: !can, cls: can ? 'go' : '', title: can ? tr(t.name) : tr('{n} coins short', { n: price - coins }) })) + '</div>';
+  cls: 'wide workshop',
+  // the figure of a level as the player reads it
+  figure(k, level) { return '+' + Math.round(upgradeValue(k, level) * 100) + ' %'; },
+  // fresh: the upgrade that was bought just now, its bar grows
+  upgrades(fresh) {
+    return Object.keys(UPGRADE_TEXT).map((k) => {
+      const t = UPGRADE_TEXT[k], lvl = Save.data.upgrades[k], price = Progress.price(k), can = Progress.canBuy(k), head = Glyph.svg(t.glyph, 34) + '<div><b>' + esc(tr(t.name)) + '</b>';
+      if (Progress.closed(k)) { const d = Progress.list().find((q) => (q.opens || []).some((p) => p in PARTS.gadget)); return '<div class="up closed">' + head + '<small>' + esc(tr('with the first gadget, after No. {n}', { n: d.n })) + '</small></div></div>'; }
+      return '<div class="up">' + head + '<small>' + esc(tr(t.good)) + '</small><span class="ubar" role="img" aria-label="' + lvl + ' / ' + UPGRADE_LEVELS + '">' + UPGRADE_PRICES.map((_, i) => '<i class="' + (i < lvl ? 'on' : '') + (fresh === k && i === lvl - 1 ? ' new' : '') + '"></i>').join('') + '</span></div>' +
+        '<div class="deal"><span>' + (price === null ? esc(this.figure(k, lvl)) : esc(this.figure(k, lvl)) + ' → <b>' + esc(this.figure(k, lvl + 1)) + '</b>') + '</span>' +
+        (price === null ? '<em>' + esc(tr('full')) + '</em>' : UI.btn('up', String(price), { arg: k, glyph: 'coin', size: 20, spend: true, cls: can ? 'go' : 'short', title: can ? tr(t.name) : tr('{n} coins short', { n: price - Save.data.coins }) })) + '</div></div>';
     }).join('');
-    const paint = PAINT_SHOP.map((p) => {
-      const own = Save.data.paints.includes(p.id), on = Garage.build.paint === p.id, can = own || coins >= p.price;
+  },
+  paints() {
+    return PAINT_SHOP.map((p) => {
+      const own = Save.data.paints.includes(p.id), on = Garage.build.paint === p.id, can = own || Save.data.coins >= p.price;
       return '<button type="button" class="paint' + (on ? ' on' : '') + '" data-act="paint" data-arg="' + p.id + '" data-spend' + (can ? '' : ' disabled') + ' aria-pressed="' + on + '" title="' + esc(tr(p.name)) + '" aria-label="' + esc(tr(p.name)) + '"><i data-paint="' + p.id + '"></i><small>' + (own ? '✓' : p.price) + '</small></button>';
     }).join('');
-    return '<div class="dlgTop"><h2>' + esc(tr('Workshop')) + '</h2>' + UI.coins(coins) + UI.btn('close', tr('Close'), { def: true }) + '</div>' +
-      '<div class="cols"><div>' + up + '</div><div><h3>' + esc(tr('Paint')) + '</h3><div class="paints">' + paint + '</div><p class="grey">' + esc(tr('Coins lie on the road and come with every star.')) + '</p></div></div>';
   },
-  after(root) { root.querySelectorAll('[data-paint]').forEach((i) => { i.style.background = PAINT_SHOP.find((p) => p.id === i.dataset.paint).color; }); },
+  // tab: 'paint', or left out for the upgrades
+  html(tab) {
+    const paint = tab === 'paint', pick = (id, text) => '<button type="button" data-act="tab" data-arg="' + id + '" aria-pressed="' + ((id === 'paint') === paint) + '">' + esc(text) + '</button>';
+    return '<div class="dlgTop"><h2>' + esc(tr('Workshop')) + '</h2><div class="seg">' + pick('up', tr('Upgrades')) + pick('paint', tr('Paint')) + '</div>' + UI.coins(Save.data.coins) + UI.btn('close', tr('Close'), { def: true }) + '</div>' +
+      (paint ? '<div class="paints">' + this.paints() + '</div><p class="grey">' + esc(tr('Coins lie on the road and come with every star.')) + ' ' + esc(tr('The farther from home, the more they are worth.')) + '</p>' : '<div class="ups">' + this.upgrades() + '</div>');
+  },
+  after(root, tab) {
+    root.querySelectorAll('[data-paint]').forEach((i) => { i.style.background = PAINT_SHOP.find((p) => p.id === i.dataset.paint).color; });
+    if (tab !== 'paint') this.seen();
+  },
+  // what can be bought now was looked at: the dot on the garage's button goes out
+  seen() {
+    Progress.shopSeen();
+    const b = document.querySelector('#screen [data-act="shop"]');
+    if (b) b.classList.remove('has');
+  },
   acts: {
+    tab(t) { UI.dialog(WorkshopDialog, t); },
+    // the list is written anew, the window stays as it is: the next press can follow at once
     up(k) {
-      const price = UPGRADE_PRICES[Save.data.upgrades[k]];
-      if (price === undefined || Save.data.coins < price) return;
-      Save.data.coins -= price; Save.data.upgrades[k]++; Save.write();
-      Sound.play('gift');
-      UI.dialog(WorkshopDialog); Garage.update();
+      const box = document.querySelector('.workshop .ups'), held = document.activeElement && document.activeElement.dataset.arg === k;
+      if (!Progress.buy(k)) {
+        Sound.play('refuse');
+        if (Progress.price(k) !== null) UI.toast(tr('{n} coins short', { n: Progress.price(k) - Save.data.coins }));
+        return;
+      }
+      Sound.play('upgrade', Save.data.upgrades[k] / UPGRADE_LEVELS);
+      box.innerHTML = WorkshopDialog.upgrades(k);
+      document.querySelector('.workshop .coins b').textContent = Save.data.coins;
+      const b = box.querySelector('[data-arg="' + k + '"]'); if (held && b) b.focus();
+      WorkshopDialog.seen();
+      Garage.update();
     },
     paint(id) {
       const p = PAINT_SHOP.find((x) => x.id === id);
       if (!Save.data.paints.includes(id)) { if (Save.data.coins < p.price) return; Save.data.coins -= p.price; Save.data.paints.push(id); Sound.play('gift'); }
       Garage.load(Object.assign({}, Garage.build, { paint: id }));
-      UI.dialog(WorkshopDialog);
+      UI.dialog(WorkshopDialog, 'paint');
     }
   }
 };

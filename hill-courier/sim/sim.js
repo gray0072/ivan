@@ -9,15 +9,15 @@ const Sim = {
 
   // { track, build, cargo: [kinds], difficulty: 'easy' | 'medium' | 'hard', upgrades, seed, quiet: no events }
   create(o) {
-    const build = Object.assign(Build.default(), o.build), geometry = Build.geometry(build), track = o.track, up = o.upgrades || {};
+    const build = Object.assign(Build.default(), o.build), geometry = Build.geometry(build), track = o.track, up = upgradeValues(o.upgrades);
     const enginePart = PARTS.engine[build.engine], energyPart = PARTS.energy[build.energy], gearPart = PARTS.gear[build.gear], diff = DIFF[o.difficulty || 'medium'];
     const run = {
       t: 0, over: null, cause: null, causeX: 0, energy: 1, heat: 0, distance: 0, speed: 0, coins: 0, stars: [false, false, false], mailbox: -1,
       car: null, cargo: [], bridges: [], things: null, event: null, geometry, gear: build.gear, gadget: null, parcels: [], turns: 0,
-      track, build, difficulty: o.difficulty || 'medium', diff, upgrades: up, seed: o.seed || track.seed || 1,
+      track, build, difficulty: o.difficulty || 'medium', diff, upgrades: o.upgrades || {}, up /* what the levels give: upgradeValues() */, seed: o.seed || track.seed || 1,
       enginePart, energyPart, gearPart, gravity: track.gravity || 1, airless: !!track.airless, lite: Math.sqrt(track.gravity || 1),      // lite: a jump takes 1 / lite² as long there, the spin in it is slower by lite
-      torque: enginePart.torque * gearPart.torque * (1 + UPGRADES.engine * (up.engine || 0)), omegaMax: enginePart.omega * gearPart.omega,
-      store: energyPart.store * (1 + UPGRADES.energy * (up.energy || 0)) * diff.energy, overheated: false,
+      torque: enginePart.torque * gearPart.torque * (1 + up.engine), omegaMax: enginePart.omega * gearPart.omega,
+      store: energyPart.store * (1 + up.energy) * diff.energy, overheated: false,
       kinds: (o.cargo || []).concat(build.spare ? ['spare'] : []), cargoMass: 0, best: { air: 0 }, saved: null, quiet: !!o.quiet,
       dark: false, hot: 0, cold: 0, burn: 0, scorch: 0, inWater: 0, wetNow: false, splashed: 0, horn: false, lastLost: null, lastBroke: null, broke: false, low: false,
       world: null, terrain: null, rng: null, bot: null, stuck: null, gained: null, tip: 0, empty: 0, roofT: 0, flew: -99, short: -99,
@@ -50,6 +50,7 @@ const Sim = {
     if (run.track.endless && Track.extend(run.track, car.body.x + 120)) { run.track.chains.forEach((c, i) => { if (i < run.terrain.chains.length) run.terrain.extend(i); else run.terrain.addChain(c); }); Hazards.sync(run); }
     if (!run.settling && !run.over) run.t += PHYS.dt;           // the clock of a finished run stands: a card is read without haste
     Hazards.before(run);
+    if (run.up.catcher > 0 && !run.settling) Sim.attract(run);
     if (run.settling) { Vehicle.control(run, NO_INPUT); for (const j of car.joints) { j.motorTarget = 0; j.motorMax = 400; } } else Vehicle.control(run, input);
     Cargo.before(run);
     world.step(run._grip || (run._grip = (w) => Vehicle.grip(run, w)));
@@ -58,6 +59,26 @@ const Sim = {
     Hazards.after(run, world, run.settling ? NO_INPUT : input);
     run.speed = Math.hypot(car.body.vx, car.body.vy) * (car.speed < 0 ? -1 : 1);
     if (!run.settling && !run.over) Sim._judge(run, input);
+  },
+
+  // the coin catcher: coins near the machine jump to it, also out of the other way of a fork (nearly all the coins that are left lying
+  // are there), and Hazards takes them when they arrive. Cans and parcels only from a little farther than without it, never through rock:
+  // they may be the reward of a part. What was left behind (a return to a mailbox) goes back to its place
+  attract(run) {
+    const body = run.car.body, x = body.x, T = run.track;
+    for (const q of run.things) {
+      if (q.taken || q.type !== 'coin' && q.type !== 'can' && q.type !== 'parcel' || q.x < x - 30) continue;
+      if (q.x > x + 30) break;
+      const dx = Utils.clamp(q.x, body.x0, body.x1) - q.x, dy = Utils.clamp(q.y, body.y0, body.y1) - q.y, d = Math.hypot(dx, dy);
+      if (q.home) { if (d > CATCHER.lost) { q.x = q.home[0]; q.y = q.home[1]; q.home = null; continue; } } else {
+        if (d > RULES.grabCoin + CATCHER.reach * run.up.catcher * (q.type === 'coin' ? 1 : CATCHER.heavy)) continue;
+        if (q.type !== 'coin' && (q.way !== undefined ? body.y < Track.heightOn(T.ways[q.way].road, q.x) : Track.wayAt(T, q.x, body.y))) continue;
+        q.home = [q.x, q.y];
+      }
+      if (d < 0.01) continue;
+      const k = CATCHER.speed * PHYS.dt / d;
+      q.x += body.vx * PHYS.dt + dx * Math.min(1, k); q.y += body.vy * PHYS.dt + dy * Math.min(1, k);
+    }
   },
 
   _judge(run, input) {
@@ -155,7 +176,7 @@ const Sim = {
     if (!b.spare || run.mailbox < 0 || Math.abs(run.car.body.x - run.saved.x) > 6 || Math.abs(run.speed) > 1) return false;
     run.build = Object.assign({}, b, { gear: b.spare, spare: b.gear });
     run.geometry = Build.geometry(run.build); run.gear = run.build.gear; run.gearPart = PARTS.gear[run.gear];
-    run.torque = run.enginePart.torque * run.gearPart.torque * (1 + UPGRADES.engine * (run.upgrades.engine || 0)); run.omegaMax = run.enginePart.omega * run.gearPart.omega;
+    run.torque = run.enginePart.torque * run.gearPart.torque * (1 + run.up.engine); run.omegaMax = run.enginePart.omega * run.gearPart.omega;
     const e = run.energy; Sim._place(run, run.car.body.x, run.cargo.map((c) => ({ hp: c.hp, lost: c.lost }))); run.energy = e;
     return true;
   },

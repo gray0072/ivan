@@ -87,13 +87,21 @@ const TEXT_SV = {
 
   // upgrades
   "Engine": "Motor",
-  "pulls a little stronger": "drar lite starkare",
+  "pulls stronger": "drar starkare",
   "Grip": "Grepp", // context: how well the wheels hold the road
   "the wheels slip less": "hjulen slirar mindre",
   "Springs": "Fjädring", // context: the suspension
   "softer landings": "mjukare landningar",
   "Energy": "Energi",
-  "goes a little farther": "räcker lite längre",
+  "goes farther": "räcker längre",
+  "Turning in the air": "Vrida i luften", // context: an upgrade: in a jump the pedals turn the machine faster
+  "the pedals turn it faster": "pedalerna vrider snabbare",
+  "Straps": "Spännband", // context: an upgrade: the straps and the net that hold the cargo in the bed
+  "knocks hurt the cargo less": "stötar skadar lasten mindre",
+  "Coin catcher": "Myntfångare", // context: an upgrade: a butterfly net for coins
+  "more coins, drawn to you": "fler mynt som flyger hit",
+  "Gadgets": "Prylar", // context: an upgrade for all the special devices: the winch, the wing …
+  "all of them are stronger": "alla blir starkare", // context: the winch, the wing, the booster, the magnet, the spring
 
   // named shapes of the album
   "Dachshund": "Taxen",
@@ -725,6 +733,9 @@ const TEXT_SV = {
 
   // the workshop, the saved machines, the album
   "full": "max", // context: an upgrade that is at its last level
+  "Upgrades": "Förbättringar",
+  "with the first gadget, after No. {n}": "med den första prylen, efter nr {n}",
+  "The farther from home, the more they are worth.": "Ju längre hemifrån, desto mer är de värda.", // context: the coins on the road
   "{n} coins short": "{n} mynt saknas",
   "Paint": "Färg",
   "Coins lie on the road and come with every star.": "Mynt ligger på vägen och kommer med varje stjärna.",

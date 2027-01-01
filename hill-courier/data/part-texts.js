@@ -67,16 +67,14 @@ const PAINT_SHOP = [
   { id: 'gold', name: 'Pure gold', color: '#e5b13a', price: 500 }
 ];
 
+// the upgrades of the workshop in its order. Their figures: upgradeValue(), their prices: UPGRADE_PRICES, both in constants.js
 const UPGRADE_TEXT = {
-  engine: { name: 'Engine', glyph: 'petrol', good: 'pulls a little stronger' },
+  engine: { name: 'Engine', glyph: 'petrol', good: 'pulls stronger' },
   grip: { name: 'Grip', glyph: 'plain', good: 'the wheels slip less' },
-  suspension: { name: 'Springs', glyph: 'spring', good: 'softer landings' },
-  energy: { name: 'Energy', glyph: 'energy', good: 'goes a little farther' }
+  suspension: { name: 'Springs', glyph: 'suspension', good: 'softer landings' },
+  energy: { name: 'Energy', glyph: 'energy', good: 'goes farther' },
+  air: { name: 'Turning in the air', glyph: 'noseUp', good: 'the pedals turn it faster' },
+  straps: { name: 'Straps', glyph: 'straps', good: 'knocks hurt the cargo less' },
+  catcher: { name: 'Coin catcher', glyph: 'catcher', good: 'more coins, drawn to you' },
+  gadgets: { name: 'Gadgets', glyph: 'winch', good: 'all of them are stronger' }
 };
-// What a run pays (Progress.pay): the coins of the road, every star and every hidden parcel in full (RULES) the first time; a road
-// that is delivered already and the endless one pay `again` a coin, so that nobody has to drive No. 1 forty times to be rich.
-// A new delivery brings about 125 coins, so the prices give a new upgrade about every second delivery and last until region 6
-// (tools/coins-check.js).
-const PAY = { again: 2 };
-// coins for level 1, 2, 3 of an upgrade
-const UPGRADE_PRICES = [140, 290, 460];

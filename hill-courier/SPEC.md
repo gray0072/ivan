@@ -66,7 +66,7 @@ Cold weakens every battery.
 
 The physics does the judging: no hidden bonus for "the right" shape. A long low machine climbs because its centre of mass is low and between the axles, and hangs on a sharp crest because its belly touches it.
 
-**Upgrades** (coins): engine, grip, suspension, energy, three levels each, and paint. They help, they never replace the shape.
+**Upgrades** (coins): engine, grip, springs, energy, turning in the air, straps, coin catcher, gadgets, ten levels each with growing prices and shrinking gains, and paint. They help, they never replace the shape or the right part. The farther the region, the more its roads pay.
 
 ## The cargo
 

@@ -189,10 +189,10 @@ const Build = {
 
   // honest figures for the garage's gauges
   stats(b, upgrades) {
-    const g = Build.geometry(b), up = upgrades || {}, e = PARTS.engine[b.engine], en = PARTS.energy[b.energy], gear = PARTS.gear[b.gear];
-    const k = 1 + UPGRADES.engine * (up.engine || 0), rMean = (g.rF + g.rR) / 2;
+    const g = Build.geometry(b), up = upgradeValues(upgrades), e = PARTS.engine[b.engine], en = PARTS.energy[b.energy], gear = PARTS.gear[b.gear];
+    const k = 1 + up.engine, rMean = (g.rF + g.rR) / 2;
     const pull = e.torque * gear.torque * k / rMean, topSpeed = e.omega * gear.omega * rMean * 0.95;
-    const store = en.store * (1 + UPGRADES.energy * (up.energy || 0)) * e.eff;
+    const store = en.store * (1 + up.energy) * e.eff;
     const v = topSpeed * 0.6, perM = g.mass * PHYS.g * (MATS.grass.roll * gear.roll + 0.035) + DRIVE.airDrag * g.height * v * v + DRIVE.idlePower / v;
     const hy = g.balance.y - g.road, back = g.balance.x + g.wheelbase / 2, front = g.wheelbase / 2 - g.balance.x;
     return {

@@ -96,7 +96,7 @@ const HUD = (() => {
       el.lastElementChild.style.transform = 'scaleX(' + Math.max(0, q.lost ? 0 : q.hp) + ')';
       if (worse) setTimeout(() => el.classList.remove('hit'), 250);
     });
-    put('hudCoins', 'coins', String(run.coins * C.coinValue));
+    put('hudCoins', 'coins', String(Progress.purse(C.kind, run.coins, C.coinValue)));
     if (C.kind === 'delivery') {
       const t = run.endT || run.t, late = t > C.star;              // after the finish the machine rolls on, the clock does not
       put('hudTime', 'time', UI.time(t) + ' / ' + UI.time(C.star));
