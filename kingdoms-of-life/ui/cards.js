@@ -91,7 +91,7 @@ const Cards = (() => {
       body += line(tr(T.what), 'fact');
     } else if (obj.t === 'fossil') {
       const used = obj.used.includes(selLeader().id);
-      body += line(used ? tr('Your Leader has already studied it.') : tr('Study it: +{n} experience.', { n: obj.exp }), used ? 'grey' : '');
+      body += line(used ? tr('Your Leader has already studied it.') : tr('Study it: +{n} experience.', { n: obj.exp || 0 }), used ? 'grey' : '');
       body += line(tr(T.what), 'fact');
       if (used) decision = '';
     } else if (obj.t === 'spring') {
@@ -189,8 +189,8 @@ const Cards = (() => {
       if (l.x === obj.x && l.y === obj.y) {
         decision = '<p>' + tr('Choose one: then the carcass is gone.') + '</p><div class="decide choice">' +
           '<button class="btn primary" data-act="carcass" data-pick="atoms">' + tr('Atoms for the colony: {atoms}', { atoms }) + '</button>' +
-          '<button class="btn primary" data-act="carcass" data-pick="exp">' + tr('Study it: +{n} experience', { n: obj.exp }) + '</button></div>';
-      } else body += line(tr('Stand your Leader on it and choose: {atoms} for the colony or +{n} experience for the Leader.', { atoms, n: obj.exp }));
+          '<button class="btn primary" data-act="carcass" data-pick="exp">' + tr('Study it: +{n} experience', { n: obj.exp || 0 }) + '</button></div>';
+      } else body += line(tr('Stand your Leader on it and choose: {atoms} for the colony or +{n} experience for the Leader.', { atoms, n: obj.exp || 0 }));
       body += line(tr(T.what), 'fact');
     } else if (obj.t === 'tidepool') {
       // session 8a, the Arena of HMM3: +Attack or +Defence, once per Leader
@@ -223,6 +223,10 @@ const Cards = (() => {
       decision = line(tr('Guarded by {name}: about {n}, {word}.', { name: guard.army.map((x) => x.u).filter((u, i, a) => a.indexOf(u) === i).map((u) => Txt.unit(u)).join(', '), n: aboutCount(armyCount(guard.army)), word: tr(st.full) }), 'warn') +
         (near(guard) ? '<div class="decide"><button class="btn primary" data-act="fight">' + tr('Fight the guard') + '</button></div>' : goBlock(guard.x, guard.y, tr('Go next to the guard')));
     }
+    // notes 2 · map: a pick-up object in another wild group's zone is taken in peace (sim/map.js pickupObject); the card
+    // says so, so the group beside it does not read as its guard (a hunter's zone still fights: not named here)
+    const calm = !guard && pickupObject(obj) && !objectZone(obj) && G.neutrals.find((n) => !n.hunter && Math.abs(n.x - obj.x) <= 1 && Math.abs(n.y - obj.y) <= 1);
+    if (calm && !(selLeader().x === obj.x && selLeader().y === obj.y)) body += line(tr('Beside it: {name}, not its guard. Your Leader steps onto it without a battle.', { name: Txt.unit(calm.army[0].u) }), 'ok');
     const data = { obj };
     const acts = Object.assign({}, goActions, {
       fight: () => UI.open('fight', { n: guard }),

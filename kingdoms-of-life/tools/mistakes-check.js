@@ -376,7 +376,7 @@ function kidKit() {
       if (l.x === x && l.y === y) return 'there';
       const r = moveStep(l);
       if (!r.ok) return r.tired ? 'tired' : 'noway';
-      if (zoneAt(l.x, l.y)) return 'blocked';
+      if (fightZone(l)) return 'blocked';   // (notes 2 · map: a pick-up object beside a group is taken in peace)
       if (!l.plan) return l.x === x && l.y === y ? 'there' : 'stop';
       if (r.stop && !planPath(l, l.plan.x, l.plan.y)) return 'stop';
     }

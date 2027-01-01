@@ -209,6 +209,7 @@ const TEXT_SV = {
   "Nobody in the army can live here yet.": "Ingen i armén kan leva här än.",
   "Guarded by {name}: about {n}, {word}.": "Bevakas av {name}: cirka {n}, {word}.",
   "Go next to the guard": "Simma fram till vakten",
+  "Beside it: {name}, not its guard. Your Leader steps onto it without a battle.": "Bredvid: {name}, men ingen vakt. Din Ledare kliver dit utan strid.",
   "Battles come in a later version.": "Strider kommer i en senare version.",
   "About {n}": "Cirka {n}",
   "The Master of the Era. Beat it for the ATP blueprint and a star.": "Tidsålderns härskare. Besegra den så får du ritningen för ATP och en stjärna.",

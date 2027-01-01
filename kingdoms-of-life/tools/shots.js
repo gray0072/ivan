@@ -58,6 +58,7 @@
 //   Session 15d (s15d-*, see s15d below; SHOTS_PART=s15d): the look of the Leaders and of my things (notes 5, 6, 8, 9, 12, 17).
 //   Session 16a (a16-*, see a16 below; SHOTS_PART=a16): chapter 6's frame (the Earth screen, the start card, the map).
 //   Session 15a (s15a-*, see s15a below; SHOTS_PART=s15a): the map's one tap model and the meeting of Leaders (the owner's notes 1, 13).
+//   Notes 2 · map (n2map-*, see n2map below; SHOTS_PART=n2map): the move dialog at the most, Marine Snow beside a wild group taken in peace, the Russian fossil toast.
 //   Session 16c (c16-*, see c16 below; SHOTS_PART=c16): chapter 6's climate and warm blood (the Temperature chip and card,
 //   the stock card's Warm blood, the hint, a hungry stack on its slot, its card and in battle, the pulse's temperature).
 //   Session 16b (b16-*, see b16 below; SHOTS_PART=b16): the Mammals (six kingdom cards, both Leaders, the Leader card).
@@ -122,6 +123,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'f16') { await f16({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 's15d') { await s15d({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 's15a') { await s15a({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'n2map') { await n2map({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'g14') { await g14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'h14') { await h14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'g16') { await g16({ phone, ev, ev0, sleep, log, tap, snap }); return; }
@@ -3448,6 +3450,93 @@ async function s15a({ phone, ev, ev0, sleep, log, tap, snap }) {
       await tapTile(c[0], c[1]);
       if (!(await chip()) || !(await ev0(`!!selLeader().plan`))) log('ERROR ' + t + ': the capital from afar: no path or no chip');
       await snap('s15a-town-' + t);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); MapTap.clear(); Play.toStart(); return true; })()`);
+    }
+  }
+}
+// notes 2 · map (n2map-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; docs/owner-notes-2.md notes 1–3): (1) the
+// meeting of two Leaders: a tap on a stack of 8, a tap on the other Leader's free slot → the move dialog opens at 8 (the
+// most), not half; (2) Marine Snow diagonal from a wild group (not its guard): the first tap draws the path and the chip,
+// the chip's Info opens its card (no fight, "not its guard"), the second tap walks onto it and gathers it — no battle
+// card; (3) a fossil beside the Leader: two taps, the toast "Fossil studied: +60 experience" (Russian: "+60 опыта").
+// Logs ERROR when a tap target is missing or under 40 px, or a step does not do what it should. SHOTS_PART=n2map.
+async function n2map({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]') || !e.getClientRects().length) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (r) { if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high'); await tap(r[0], r[1]); await sleep(400); return true; }
+    log('ERROR no ' + sel); return false;
+  };
+  const tapTile = async (x, y) => {
+    for (let k = 0; k < 20 && (await ev0(`!!Camera.glide`)); k++) await sleep(150);
+    const p = await ev0(`(() => { const p = Camera.toScreen(${x} + 0.5, ${y} + 0.5); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(450);
+  };
+  const chip = () => ev0(`(() => { const e = document.getElementById('tapChip'); return e && !e.hidden ? e.textContent : null; })()`);
+  const waitFor = async (js, ms) => { for (let t = 0; t < ms; t += 200) { if (await ev0(js) === true) return true; await sleep(200); } return false; };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      // (1) the meeting: the move dialog at the most
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', false); I18N.set('${lang}');
+        Play.newGame('arthropods', 'medium', 1); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1; Cheats.revealMap();
+        const c = capital(); c.b.incubator = 1; G.stock.sugar = 300; G.stock.protein = 300; hireLeader(c); const m = G.leaders[1], l = selLeader();
+        l.army = [makeStack('trilobite', 8), makeStack('asaphus', 3)]; m.army = [makeStack('trilobite', 4)];
+        const t = []; for (let y = c.y - 3; y <= c.y + 3; y++) for (let x = c.x - 3; x <= c.x + 3; x++) if (inMap(x, y) && walkable(l, x, y) && !objectTile(x, y) && !zoneAt(x, y) && Math.max(Math.abs(x - c.x), Math.abs(y - c.y)) === 2) t.push([x, y]);
+        l.x = t[0][0]; l.y = t[0][1]; m.x = l.x + (walkable(l, l.x + 1, l.y) && !objectTile(l.x + 1, l.y) ? 1 : -1); m.y = l.y; l.plan = null;
+        Camera.zoom = 1.3; Camera.clamp(); Camera.centerOn(l.x, l.y); Render.reset(); Render.dirty(); HUD.update(); UI.open('meet', { l, m }); return true; })()`);
+      await sleep(500);
+      await tapAt('#win .slot[data-side=army][data-j="0"]');
+      await tapAt('#win .slot[data-side=other][data-j="1"]');
+      const dl = await ev0(`(() => { const r = document.querySelector('#win .splitRange'); return r ? [+r.value, +r.max] : null; })()`);
+      if (!dl || dl[0] !== 8 || dl[1] !== 8) log('ERROR ' + t + ': the move dialog did not open at 8 of 8: ' + JSON.stringify(dl));
+      await snap('n2map-move-' + t);
+      await tapAt('#win [data-act=sOk]');
+      if (!(await ev0(`G.leaders[1].army.length === 2 && G.leaders[1].army[1].n === 8 && G.leaders[0].army.length === 1`))) log('ERROR ' + t + ': Move did not move the whole stack of 8');
+      // (2) Marine Snow diagonal from a wild group: two taps, no battle card
+      const sp = await ev0(`(() => { UI.closeAll(); UI.clearToasts(); MapTap.clear(); G.leaders.splice(1, 1); G.sel = 0; const l = selLeader(); l.army = [makeStack('trilobite', 20)]; l.mp = leaderMaxMp(l); l.plan = null;
+        const free = (x, y) => inMap(x, y) && walkable(l, x, y) && !objectTile(x, y) && !neutralAt(x, y);
+        // (the game's seed is random: the first place where the snow, the group diagonal from it and a way in from the
+        // other side fit — the groups near it step aside — and the path ends on the snow without crossing the zone)
+        const proto = G.neutrals.find((q) => !q.hunter && !q.boss), keep = G.neutrals.slice();
+        let best = null;
+        for (let y = 2; y < G.map.h - 3 && !best; y++) for (let x = 2; x < G.map.w - 3 && !best; x++) {
+          if (![[0, 0], [-1, -1], [1, 1], [2, 2]].every(([dx, dy]) => free(x + dx, y + dy) && !colonyAt(x + dx, y + dy)) || Math.max(Math.abs(x - capital().x), Math.abs(y - capital().y)) <= 3) continue;
+          G.neutrals = keep.filter((q) => Math.max(Math.abs(q.x - x), Math.abs(q.y - y)) > 4 || q.boss);
+          G.neutrals.push(Object.assign(JSON.parse(JSON.stringify(proto)), { id: 'n2N', x: x - 1, y: y - 1, guards: null, hunter: false }));
+          l.x = x + 2; l.y = y + 2;
+          const p = findPath(l, x, y);
+          if (p && p.steps.slice(0, -1).every((s) => !zoneAt(s.x, s.y))) best = { x, y }; else G.neutrals = keep.slice();
+        }
+        const { x, y } = best;
+        G.objects.push({ id: 'n2Snow', t: 'snow', C: 12, N: 4, x, y });
+        l.x = x + 2; l.y = y + 2; l.calm = null;
+        Camera.zoom = 1.3; Camera.clamp(); Camera.centerOn(x, y); Render.reset(); Render.dirty(); HUD.update(); return [x, y]; })()`);
+      await sleep(500);
+      if (!Array.isArray(sp)) { log('ERROR ' + t + ': the snow scene: ' + sp); continue; }
+      await tapTile(sp[0], sp[1]);
+      if (!(await chip()) || !(await ev0(`!!selLeader().plan && !UI.name`))) log('ERROR ' + t + ': the first tap on the snow drew no path or no chip');
+      await snap('n2map-snow-path-' + t);
+      await tapAt('#tapChip .btn');
+      if (await ev0('UI.name') !== 'object' || (await ev0(`!!document.querySelector('#win [data-act=fight]')`))) log('ERROR ' + t + ': the chip did not open the card, or the card offers a fight');
+      await snap('n2map-snow-card-' + t);
+      await ev(`(() => { UI.closeAll(); return true; })()`);
+      await tapTile(sp[0], sp[1]);
+      if (!(await waitFor(`!objectById('n2Snow') && selLeader().x === ${sp[0]} && selLeader().y === ${sp[1]}`, 6000))) log('ERROR ' + t + ': the second tap did not walk onto the snow and gather it');
+      await sleep(700);
+      if (await ev0('UI.name') === 'fight' || (await ev0('!!G.battle'))) log('ERROR ' + t + ': a battle card opened after the snow beside the wild group');
+      await snap('n2map-snow-taken-' + t);
+      // (3) a fossil beside the Leader: the toast of its experience
+      const fp = await ev0(`(() => { UI.closeAll(); UI.clearToasts(); MapTap.clear(); const l = selLeader(); l.x = ${sp[0]} + 2; l.y = ${sp[1]} + 2; l.mp = leaderMaxMp(l); l.plan = null; l.calm = null;
+        const f = { id: 'n2Fos', t: 'fossil', exp: 60, card: 'fossilTrilobite', x: l.x + 1, y: l.y, used: [] }; G.objects.push(f);
+        Camera.centerOn(l.x, l.y); Render.reset(); Render.dirty(); return [f.x, f.y]; })()`);
+      await sleep(400);
+      await tapTile(fp[0], fp[1]);
+      await tapTile(fp[0], fp[1]);
+      if (!(await waitFor(`objectById('n2Fos').used.length === 1`, 5000))) log('ERROR ' + t + ': the fossil was not studied');
+      await sleep(300);
+      const toast = await ev0(`[...document.querySelectorAll('.toast')].map((e) => e.textContent).join(' | ')`);
+      if (!/\+60/.test(toast || '') || /\{n\}/.test(toast || '') || ('${lang}' === 'ru' && !/\+60 опыта/.test(toast || ''))) log('ERROR ' + t + ': the fossil toast reads wrong: ' + toast);
+      await snap('n2map-fossil-' + t);
       await ev(`(() => { UI.closeAll(); UI.clearToasts(); MapTap.clear(); Play.toStart(); return true; })()`);
     }
   }

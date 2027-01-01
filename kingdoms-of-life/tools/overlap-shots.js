@@ -65,6 +65,7 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // session 15d screens: s15d-map, s15d-atlas, s15d-bp, s15d-quest, s15d-lair (the look of the Leaders and of my things)
 // session 15a screens: s15a-chip, s15a-beside, s15a-select, s15a-leader-meet, s15a-meet, s15a-meet-picked, s15a-meet-mols
 // (the map's tap model and the meeting of Leaders)
+// notes 2 · map screens: n2-move, n2-snow-card, n2-fossil (the move dialog at the most, Marine Snow beside a wild group, the fossil toast)
 // session 14c screens: l14-hud, l14-light, l14-light-bottom, l14-threat, l14-pulse, l14-pulse-bottom, l14-hud-dark, l14-light-dark,
 // l14-light-dark-bottom, l14-starve, l14-surv, l14-surv-bottom, l14-nest, l14-refuse, l14-join, l14-asm-sucrose, l14-asm-melanin,
 // l14-asm-collagen (chapter 5's light and the dark)
@@ -868,6 +869,39 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('s15a-meet-picked');
       await ev(`(() => { document.querySelector('#win .slot[data-side=army][data-j="0"]').click(); return true; })()`);
       await scroll(4000); await snap('s15a-meet-mols');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); MapTap.clear(); return true; })()`);
+      // notes 2 · map (docs/owner-notes-2.md notes 1, 2, 4): the meeting's move dialog at the most (8 of 8), the card of
+      // Marine Snow beside a wild group that is not its guard (no fight, "not its guard"), the fossil's experience toast
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); MapTap.clear(); Play.newGame('arthropods', 'medium', 1); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1; Cheats.revealMap();
+        const c = capital(); c.b.incubator = 1; G.stock.sugar = 300; G.stock.protein = 300; hireLeader(c); const m = G.leaders[1], l = selLeader();
+        l.army = [makeStack('trilobite', 8), makeStack('asaphus', 3)]; m.army = [makeStack('trilobite', 4)];
+        const t = []; for (let y = c.y - 3; y <= c.y + 3; y++) for (let x = c.x - 3; x <= c.x + 3; x++) if (inMap(x, y) && walkable(l, x, y) && !objectTile(x, y) && !zoneAt(x, y) && Math.max(Math.abs(x - c.x), Math.abs(y - c.y)) === 2) t.push([x, y]);
+        l.x = t[0][0]; l.y = t[0][1]; m.x = l.x + (walkable(l, l.x + 1, l.y) && !objectTile(l.x + 1, l.y) ? 1 : -1); m.y = l.y; l.plan = null;
+        Camera.centerOn(l.x, l.y); Render.reset(); UI.open('meet', { l, m });
+        document.querySelector('#win .slot[data-side=army][data-j="0"]').click(); document.querySelector('#win .slot[data-side=other][data-j="1"]').click(); return true; })()`);
+      await snap('n2-move');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); MapTap.clear(); G.leaders.splice(1, 1); G.sel = 0; const l = selLeader(); l.army = [makeStack('trilobite', 20)]; l.mp = leaderMaxMp(l); l.plan = null;
+        const free = (x, y) => inMap(x, y) && walkable(l, x, y) && !objectTile(x, y) && !neutralAt(x, y);
+        // (the game's seed is random: the first place where the snow, the group diagonal from it and a way in from the
+        // other side fit — the groups near it step aside — and the path ends on the snow without crossing the zone)
+        const proto = G.neutrals.find((q) => !q.hunter && !q.boss), keep = G.neutrals.slice();
+        let best = null;
+        for (let y = 2; y < G.map.h - 3 && !best; y++) for (let x = 2; x < G.map.w - 3 && !best; x++) {
+          if (![[0, 0], [-1, -1], [1, 1], [2, 2]].every(([dx, dy]) => free(x + dx, y + dy) && !colonyAt(x + dx, y + dy)) || Math.max(Math.abs(x - capital().x), Math.abs(y - capital().y)) <= 3) continue;
+          G.neutrals = keep.filter((q) => Math.max(Math.abs(q.x - x), Math.abs(q.y - y)) > 4 || q.boss);
+          G.neutrals.push(Object.assign(JSON.parse(JSON.stringify(proto)), { id: 'n2N', x: x - 1, y: y - 1, guards: null, hunter: false }));
+          l.x = x + 2; l.y = y + 2;
+          const p = findPath(l, x, y);
+          if (p && p.steps.slice(0, -1).every((s) => !zoneAt(s.x, s.y))) best = { x, y }; else G.neutrals = keep.slice();
+        }
+        const { x, y } = best;
+        const o = { id: 'n2Snow', t: 'snow', C: 12, N: 4, x, y }; G.objects.push(o);
+        l.x = x + 2; l.y = y + 2; Camera.centerOn(x, y, true); Render.reset(); UI.open('object', { obj: o }); return true; })()`);
+      await snap('n2-snow-card');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); const l = selLeader(); const f = { id: 'n2Fos', t: 'fossil', exp: 60, card: 'fossilTrilobite', x: l.x + 1, y: l.y, used: [] }; G.objects.push(f);
+        l.mp = leaderMaxMp(l); planPath(l, f.x, f.y); Play.goTo(f.x, f.y); return true; })()`);
+      await sleep(1200);
+      await snap('n2-fossil');
       await ev(`(() => { UI.closeAll(); UI.clearToasts(); MapTap.clear(); return true; })()`);
       // session 13c: the monsoon — the HUD chip on a wet week with the wadi a river, the calendar (and its bottom), a
       // waterhole's card, the Leader card after a drink, the week's pop-up of the first dry week, the wadi dry, a desert

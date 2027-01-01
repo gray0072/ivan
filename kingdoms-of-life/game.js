@@ -131,7 +131,8 @@ const Play = (() => {
     if (!sentTo || sentTo.l !== l.id || sentTo.n !== id || neutralAt(sentTo.x, sentTo.y) || G.battle || G.result) return;
     const { x, y } = sentTo, o = objectAt(x, y);
     sentTo = null;
-    if (!beside(l, { x, y }) || (o && o.t !== 'snow' && o.t !== 'humus') || colonyAt(x, y) || zoneAt(x, y)) return;
+    // (notes 2 · map: Marine Snow in another group's zone is taken in peace, sim/map.js objectZone)
+    if (!beside(l, { x, y }) || (o && o.t !== 'snow' && o.t !== 'humus') || colonyAt(x, y) || (o ? objectZone(o) : zoneAt(x, y))) return;
     const p = findPath(l, x, y);
     if (p && p.steps.length === 1 && p.steps[0].today) goTo(x, y);
   }
@@ -171,7 +172,8 @@ const Play = (() => {
   // a walk ended next to a neutral: it offers to join or swims away from a much stronger army, or the battle's confirm
   // card opens
   function arrive(l) {
-    const n = zoneAt(l.x, l.y);
+    // (notes 2 · map: not the group beside a pick-up object the Leader just took: sim/map.js fightZone)
+    const n = fightZone(l);
     const site = siteAt(l.x, l.y), col = colonyAt(l.x, l.y);
     // session 15a: the walk went to meet another Leader and ended beside it: the meeting (no move points)
     const m = meetWith && G.leaders.find((o) => o.id === meetWith);
@@ -505,8 +507,8 @@ GameEvents.on('visited', ({ res }) => {
   if (res.kind === 'snow') UI.toast((res.charcoal ? tr('Charcoal gathered: {atoms}', { atoms: Txt.atoms(res.gain) }) : res.humus ? tr('Humus gathered: {atoms}', { atoms: Txt.atoms(res.gain) }) : tr('Marine Snow gathered: {atoms}', { atoms: Txt.atoms(res.gain) })) +
     (res.mult > 1 ? ' · ' + (res.rot ? tr('the white-rot fungus of a colony nearby: × {x}', { x: res.mult }) : tr('the Prototaxites of a land colony nearby: × {x}', { x: res.mult })) : ''), 'good');   // session 11c: Humus; 11d: humusDouble
   // session 10d: a fossil new to the kingdom adds a piece of the fossil map (its toast opens the map)
-  else if (res.kind === 'fossil' && res.piece) UI.toast(tr('Fossil studied: +{n} experience and a piece of the fossil map ({k} of {m})', { n: res.exp, k: res.piece.n, m: res.piece.total }), 'good', () => UI.open('fossilMap'));
-  else if (res.kind === 'fossil') UI.toast(tr('Fossil studied: +{n} experience', { n: res.exp }), 'good');
+  else if (res.kind === 'fossil' && res.piece) UI.toast(tr('Fossil studied: +{n} experience and a piece of the fossil map ({k} of {m})', { n: res.exp || 0, k: res.piece.n, m: res.piece.total }), 'good', () => UI.open('fossilMap'));
+  else if (res.kind === 'fossil') UI.toast(tr('Fossil studied: +{n} experience', { n: res.exp || 0 }), 'good');
   else if (res.kind === 'spring') UI.toast(tr('Gene Spring: +{n} {stat}', { n: res.n, stat: tr(STAT_NAMES[res.stat]) }), 'good');
   else if (res.kind === 'current') UI.toast(tr('The current carried your Leader far away.'));
   else if (res.kind === 'whirlpool') UI.toast(tr('The whirlpool threw your Leader out at its pair.'));

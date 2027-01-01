@@ -40,8 +40,8 @@ function takeCarcass(leader, obj, pick) {
     out.gain = carcassAtoms(obj);
     for (const k in out.gain) G.stock[k] += out.gain[k];
   } else {
-    out.exp = obj.exp;
-    gainExp(leader, obj.exp);
+    out.exp = obj.exp || 0;   // (notes 2 · map: never undefined: the toast would show a raw {n})
+    gainExp(leader, out.exp);
   }
   G.objects.splice(G.objects.indexOf(obj), 1);
   GameEvents.emit('carcass', { leader, obj, pick, gain: out.gain || null, exp: out.exp || 0 });

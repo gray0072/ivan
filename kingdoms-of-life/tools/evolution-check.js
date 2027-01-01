@@ -1069,7 +1069,7 @@ const CAREFUL = `(() => {
       }
       const r = moveStep(l);
       if (!r.ok) return r.tired ? 'tired' : 'noway';
-      const z = zoneAt(l.x, l.y);
+      const z = fightZone(l);   // (notes 2 · map)
       if (z) { if (z.x === x && z.y === y) return 'there'; if (sure(z)) fight(z); else return 'blocked'; }
     }
     return 'tired';

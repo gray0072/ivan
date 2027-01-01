@@ -282,7 +282,7 @@ function newbie(opt) {
     for (let i = 0; i < 60; i++) {
       const r = moveStep(l);
       if (!r.ok) return r.tired ? 'tired' : 'noway';
-      const n = zoneAt(l.x, l.y);
+      const n = fightZone(l);   // (notes 2 · map: a pick-up object beside a group is taken in peace)
       if (n) {
         if (fleesFrom(n, l)) { letFlee(n); say('the ' + n.id + ' swam away'); }
         else if (sureWin(n) && canFight(l, n).ok) { defaults('fight', { n }); startBattle(l, n); const res = quickResolve(); say((res.won ? 'beat ' : 'LOST to ') + n.id); defaults('battleResult', { res, quick: true }); }
@@ -743,6 +743,119 @@ if (!ONLY) {
   for (const f of r.out) check(false, 'session 15b: ' + f);
   oks += r.n - r.out.length;
   console.log('  session 15b: the Instinct lines, the creature cards and their signs, Info and Dismiss — ' + r.n + ' checks');
+}
+// ── notes 2 · map (docs/owner-notes-2.md, notes 1–3): the move dialog opens at the most that may go (Split inside a row
+// at half); Marine Snow, a fossil or a blueprint in the zone of a wild group that is not its guard is taken without a
+// battle (the walk ends on it, fightZone says no battle, its card offers no fight and says so); a step onto a plain
+// zone tile still fights, a path still goes round a zone (never on from a zone tile), a guard's own object still needs
+// the guard beaten, a hunter's zone still fights; the Russian experience lines read "+{n} опыта" ──
+if (!ONLY) {
+  const ctx = withUi();
+  let r;
+  try {
+    r = vm.runInContext(`(() => { const out = []; let n = 0;
+      const t = (c, what) => { n++; if (!c) out.push(what); };
+      I18N.set('en');
+      // note 1: the move dialog
+      newGame({ kingdom: 'sea', difficulty: 'medium', seed: 1 });
+      const l = selLeader(), gar = [];
+      l.army = [makeStack('pikaia', 6), makeStack('urchin', 4)];
+      const armyOf = (side) => (side === 'army' ? l.army : gar);
+      const acts = Troops.actions('n2', armyOf, () => ({ ok: true }), () => {}, (side) => side === 'army');
+      acts.slot({ dataset: { side: 'army', j: '0' } }); acts.slot({ dataset: { side: 'garrison', j: '0' } });
+      let d = Troops.dialog('n2');
+      t(d && d.n === 6 && d.max === 6, 'the move of 6 to the garrison does not open at 6: ' + JSON.stringify(d && { n: d.n, max: d.max }));
+      acts.sHalf(); d = Troops.dialog('n2');
+      t(d && d.n === 3, 'Half does not set 3 of 6');
+      acts.sCancel();
+      l.army = [makeStack('pikaia', 6)];
+      acts.slot({ dataset: { side: 'army', j: '0' } }); acts.slot({ dataset: { side: 'garrison', j: '0' } });
+      d = Troops.dialog('n2');
+      t(d && d.n === 5 && d.max === 5, 'the only stack of a Leader does not open at all but one: ' + JSON.stringify(d && { n: d.n, max: d.max }));
+      acts.sCancel();
+      acts.slot({ dataset: { side: 'army', j: '0' } }); acts.split();
+      d = Troops.dialog('n2');
+      t(d && d.n === 3, 'Split inside the row does not open at half: ' + JSON.stringify(d && { n: d.n, max: d.max }));
+      acts.sCancel();
+      // note 2: a 5 × 5 free patch near the Leader: the group N above its middle, Marine Snow diagonal from it
+      let at = null, L = null;
+      for (let seed = 1; seed <= 12 && !at; seed++) {
+      newGame({ kingdom: 'sea', difficulty: 'medium', seed });
+      L = selLeader();
+      L.army = [makeStack('pikaia', 30)];
+      for (let y = 3; y < G.map.h - 3 && !at; y++) for (let x = 3; x < G.map.w - 3 && !at; x++) {
+        let good = true;
+        for (let dy = -3; dy <= 3 && good; dy++) for (let dx = -3; dx <= 3 && good; dx++) {
+          const X = x + dx, Y = y + dy;
+          if (!passable(X, Y) || objectAt(X, Y) || colonyAt(X, Y) || leaderAt(X, Y) || notBreathing(L.army, X, Y).length) good = false;
+        }
+        if (good) at = { x, y };
+      }
+      }
+      t(!!at, 'no 7 × 7 patch of open water on the map');
+      if (!at) return { out, n };
+      const { x, y } = at;
+      const proto = G.neutrals.find((q) => !q.hunter && !q.boss);
+      // (the wild groups near the patch step aside: only N stands there)
+      G.neutrals = G.neutrals.filter((q) => Math.max(Math.abs(q.x - x), Math.abs(q.y - y)) > 4);
+      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) G.map.seen[idx(x + dx, y + dy)] = 1;
+      const N = Object.assign(JSON.parse(JSON.stringify(proto)), { id: 'n2N', x, y: y - 1, guards: null, hunter: false });
+      G.neutrals.push(N);
+      const S = { id: 'n2Snow', t: 'snow', C: 10, N: 3, x: x + 1, y };
+      G.objects.push(S);
+      const place = (px, py) => { L.x = px; L.y = py; L.plan = null; L.calm = null; L.mp = leaderMaxMp(L); };
+      const walkAll = () => { for (let i = 0; i < 20 && L.plan; i++) { const r = moveStep(L); if (!r.ok || r.stop) break; } };
+      t(pickupObject(S) && !objectZone(S) && !siteZone(S) && zoneAt(S.x, S.y) === N, 'Marine Snow beside a group is not a pick-up in peace');
+      place(x + 2, y + 2);
+      const p = planPath(L, S.x, S.y);
+      t(!!p && p.steps[p.steps.length - 1].x === S.x && p.steps.slice(0, -1).every((s) => !zoneAt(s.x, s.y)), 'the path to the snow does not end on it, or crosses the zone before it');
+      const C0 = G.stock.C; walkAll();
+      t(L.x === S.x && L.y === S.y && !objectById('n2Snow') && G.stock.C === C0 + 10, 'the walk did not gather the snow in the zone');
+      t(zoneAt(L.x, L.y) === N && !fightZone(L), 'the Leader on the gathered snow would fight the group beside it');
+      // from there only out of the zone: no path deeper into it (a walk through a zone fights, as before)
+      const out1 = findPath(L, x - 2, y - 2);
+      t(!!out1 && out1.steps.every((s) => !zoneAt(s.x, s.y)), 'from the snow a path goes on inside the zone (it must step out first)');
+      // a plain zone tile: the battle as before
+      place(x + 2, y + 2); planPath(L, x, y); walkAll();
+      t(L.x === x && L.y === y && fightZone(L) === N, 'a step onto a plain zone tile does not fight the group');
+      // a path past the zone never goes through it
+      place(x - 3, y - 1); const q = findPath(L, x + 3, y - 1);
+      t(!!q && q.steps.slice(0, -1).every((s) => !zoneAt(s.x, s.y)), 'a path past the group goes through its zone');
+      // a fossil and a blueprint in the zone: the same; their cards offer no fight and say so
+      const F = { id: 'n2Fos', t: 'fossil', exp: 60, card: 'fossilTrilobite', x: x - 1, y, used: [] };
+      G.objects.push(F);
+      place(x - 3, y + 2);
+      const card = UI.views.object({ obj: F }).html;
+      t(!/data-act="fight"/.test(card) && card.includes(tr('Beside it: {name}, not its guard. Your Leader steps onto it without a battle.', { name: Txt.unit(N.army[0].u) })) && /data-act="go"/.test(card), 'the fossil card offers a fight, or does not say the group is not its guard: ' + card.replace(/<[^>]*>/g, ' ').slice(0, 300));
+      planPath(L, F.x, F.y); const e0 = L.exp; walkAll();
+      t(L.x === F.x && L.y === F.y && L.exp === e0 + 60 && !fightZone(L), 'the fossil in the zone was not studied in peace');
+      place(x - 3, y + 2);
+      // the guard's own object: the guard first
+      N.guards = 'n2Fos';
+      t(objectZone(F) === N && !pickupObject(F), 'a guarded fossil is a pick-up');
+      const g = findPath(L, F.x, F.y);
+      t(!g || !(g.steps[g.steps.length - 1].x === F.x && g.steps[g.steps.length - 1].y === F.y), 'a path steps onto the guarded fossil');
+      t(/data-act="fight"|Go next to the guard/.test(UI.views.object({ obj: F }).html) || UI.views.object({ obj: F }).html.includes(tr('Go next to the guard')), 'the card of the guarded fossil offers no way to its guard');
+      N.guards = null;
+      // a hunter's zone still fights
+      N.hunter = true;
+      const S2 = { id: 'n2Snow2', t: 'snow', C: 10, N: 3, x: x + 1, y };
+      G.objects.push(S2);
+      t(objectZone(S2) === N, 'Marine Snow beside a hunter is taken in peace');
+      place(x + 2, y + 2); planPath(L, S2.x, S2.y); walkAll();
+      t(L.x === S2.x && L.y === S2.y && fightZone(L) === N, 'a step onto the snow beside a hunter does not fight it');
+      N.hunter = false;
+      // note 3: the Russian experience lines
+      I18N.set('ru');
+      const ru = [tr('Fossil studied: +{n} experience', { n: 60 }), tr('Study it: +{n} experience.', { n: 60 }), tr('Carcass studied: +{n} experience', { n: 70 }), tr('Study it: +{n} experience', { n: 70 }), tr('{n} experience', { n: 40 })];
+      t(ru[0] === 'Окаменелость изучена: +60 опыта' && ru.every((s) => /\\+?\\d+ опыта/.test(s) && !/опыт \\+/.test(s)), 'a Russian experience line does not read "+N опыта": ' + ru.join(' | '));
+      t(!Object.values(TEXT_RU).some((s) => /опыт \\+/.test(s)), 'a Russian line still says "опыт +"');
+      I18N.set('en');
+      return { out, n }; })()`, ctx, { filename: 'newbie-n2map' });
+  } catch (e) { r = { out: ['notes 2 · map threw: ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' | ')], n: 0 }; }
+  for (const f of r.out) check(false, 'notes 2 · map: ' + f);
+  oks += r.n - r.out.length;
+  console.log('  notes 2 · map: the move dialog at the most, a pick-up beside a wild group taken in peace, the Russian experience lines — ' + r.n + ' checks');
 }
 // ── session 15d (owner's notes 6, 12, 17; docs/owner-notes-1.md): the Atlas button's dot goes out once the Atlas has
 // shown the new cards, and a card of another chapter that is new (chapter 3's River) is among them (it was never listed,

@@ -98,7 +98,10 @@ const Troops = (() => {
     let max = maxOf(from, armyOf, keepOne);
     if (to.side === from.side) max = Math.min(max, s.n - 1);
     if (max < 1) return refusal(tr('{unit} × {n}: nothing to split off.', { unit: Txt.stack(s), n: s.n }));
-    dlg = { at, from, to, n: Math.max(1, Math.min(max, Math.floor(s.n / 2))), max, sn: s.n, g: G };
+    // notes 2 · map (the owner's note): a move to the other row opens at the most that may go (a Leader's last creature
+    // stays: maxOf); Split inside one row keeps half, as before — Half is there for the other way
+    const n0 = to.side === from.side ? Math.floor(s.n / 2) : max;
+    dlg = { at, from, to, n: Math.max(1, Math.min(max, n0)), max, sn: s.n, g: G };
     return null;
   }
   const refusal = (text) => ({ ok: false, text });

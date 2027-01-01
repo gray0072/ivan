@@ -436,7 +436,8 @@ function botGame(opt) {
   // it waits; on the bed it digs
   const FOS_DETOUR = 6, ERRAND_DAYS = 1;
   const bedToDig = () => (GOOD && G.bed && G.bed.shown && !G.bed.dug ? bedObject() : null);
-  const zoneOk = (o) => { const z = zoneAt(o.x, o.y); return !z || (z.hunter ? safe(z) : cheap(z)); };
+  // (notes 2 · map: a pick-up object in another group's zone is taken in peace: sim/map.js stepZone)
+  const zoneOk = (o) => { const z = stepZone(o.x, o.y, pickupObject(o)); return !z || (z.hunter ? safe(z) : cheap(z)); };
   // (session 10e, the good bot reads the map: a seen Sunken Carcass whose experience gives the Leader a new level is a
   // find too — a child sees the treasure near its way and goes for it — so the level no longer depends on the carcass
   // lying on the bot's straight way)
@@ -464,7 +465,7 @@ function botGame(opt) {
     if (!p || !p.steps.some((st) => (condAt(st.x, st.y) || []).includes('drought'))) return null;
     let best = null, bc = p.total + DRINK_DETOUR;
     for (const o of G.objects) {
-      if (o.t !== 'waterhole' || !isSeen(o.x, o.y) || zoneAt(o.x, o.y) || o.x === x && o.y === y) continue;
+      if (o.t !== 'waterhole' || !isSeen(o.x, o.y) || stepZone(o.x, o.y, pickupObject(o)) || o.x === x && o.y === y) continue;
       const q = findPath(l, o.x, o.y);
       if (!q) continue;
       const c = q.total + wayCost(o.x, o.y, x, y);
@@ -578,7 +579,8 @@ function botGame(opt) {
         takeCarcass(l, here, lvlUp ? 'exp' : 'atoms'); S.carcass++; log.push('d' + G.day + ' carcass ' + (lvlUp ? 'exp' : 'atoms'));
       }
       if (r.res && r.res.kind === 'tidepool' && here) train(l, here, 'att');
-      const z = zoneAt(l.x, l.y);
+      // (notes 2 · map: not the group beside a pick-up object just taken: sim/map.js fightZone)
+      const z = fightZone(l);
       // (good: a neutral met on the way is fought only when cheap, a hunter only when safe)
       // (chapter 2: the guard that closes the way is fought when sure)
       // (chapter 3, 13.2: a guard that dies at pulse 1 by itself is fought on the way only when cheap)

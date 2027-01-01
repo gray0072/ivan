@@ -33,6 +33,9 @@ function moveStep(leader) {
   let stop = path.steps.length === 1;
   let res = null;
   const obj = objectAt(s.x, s.y);
+  // notes 2 · map: a pick-up object in another wild group's zone is taken in peace (sim/map.js pickupObject, fightZone);
+  // marked before the visit, which takes Marine Snow off the tile
+  leader.calm = pickupObject(obj) ? { x: s.x, y: s.y } : null;
   if (obj) { res = visit(leader, obj); if (res.stop) stop = true; }
   // session 13c: salt's `seaDrink` — a step next to the water is a drink (sim/water.js)
   if (!res && typeof trySeaDrink === 'function') { const d = trySeaDrink(leader); if (d) res = { stop: false, kind: 'seaDrink', days: d.days }; }
@@ -123,8 +126,8 @@ function visit(leader, obj) {
   } else if (obj.t === 'fossil') {
     if (!obj.used.includes(leader.id)) {
       obj.used.push(leader.id);
-      res = { stop: true, kind: 'fossil', exp: obj.exp, card: obj.card };
-      gainExp(leader, obj.exp);
+      res = { stop: true, kind: 'fossil', exp: obj.exp || 0, card: obj.card };   // (notes 2 · map: never undefined)
+      gainExp(leader, res.exp);
       // session 10d: a fossil new to the kingdom uncovers its piece of the fossil map (sim/fossils.js)
       const piece = fossilStudied(obj);
       if (piece) res.piece = piece;

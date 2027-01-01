@@ -57,7 +57,29 @@ function zoneAt(x, y) {
 }
 // session 13h: the wild group (not a hunter) whose zone covers an object's tile, when the object's own guard is gone —
 // stepping on it starts that battle (a settlement site beside a dwelling's guard)
+// (notes 2 · map: not for a pick-up object, which a Leader takes from another group's zone in peace — pickupObject)
 function siteZone(o) {
-  if (guardOf(o)) return null;
+  if (guardOf(o) || pickupObject(o)) return null;
   return G.neutrals.find((n) => !n.hunter && Math.abs(n.x - o.x) <= 1 && Math.abs(n.y - o.y) <= 1) || null;
 }
+
+// ── notes 2 · map (the owner's note: Marine Snow beside a wild group opened a battle card) ──
+// A pick-up object — a one-tap thing the Leader takes, studies or uses by stepping on it — that lies in the zone of a
+// wild group that is not its own guard is taken without a battle: the step onto it ends the walk (as every object does)
+// but that group does not attack. Walking through a zone is unchanged (a path never goes on from a zone tile, so a
+// path only ends on one), a guard's own object still needs the guard beaten (it is not walkable, sim/path.js), and a
+// hunter's zone still fights (it hunts). Not pick-ups: a settlement site and a dwelling (their door, sim/leader.js
+// doorStep), a current, whirlpool or drift raft (they carry the Leader away), the Lair, the crater, a fissure.
+const PICKUP_OBJECTS = ['source', 'blueprint', 'snow', 'humus', 'charcoal', 'fossil', 'spring', 'carcass', 'tidepool', 'bed', 'waterhole', 'lookout'];
+function pickupObject(o) { return !!o && PICKUP_OBJECTS.includes(o.t) && !guardOf(o) && !colonyAt(o.x, o.y); }
+// the wild group a step onto (x, y) fights: the first whose zone covers it; calm (a pick-up object there): only a hunter
+function stepZone(x, y, calm) {
+  for (const n of G.neutrals) if (Math.abs(n.x - x) <= 1 && Math.abs(n.y - y) <= 1 && (!calm || n.hunter)) return n;
+  return null;
+}
+// the wild group a Leader standing where it is fights (the map's arrive, the bot's walks): zoneAt, but none but a hunter
+// on the tile where it just took a pick-up object (leader.calm, set by sim/leader.js moveStep: Marine Snow is gone
+// from the tile once gathered, so the tile alone cannot say it)
+function fightZone(l) { return stepZone(l.x, l.y, !!l.calm && l.calm.x === l.x && l.calm.y === l.y); }
+// the wild group a step onto an object fights (the cards, the goal line, the bot): none on a pick-up object but a hunter
+function objectZone(o) { return guardOf(o) || stepZone(o.x, o.y, pickupObject(o)); }

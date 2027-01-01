@@ -371,7 +371,7 @@ function ch2Player(opt) {
       for (let i = 0; i < 60 && l.plan; i++) {
         const r = moveStep(l);
         if (!r.ok) break;
-        const n = zoneAt(l.x, l.y);
+        const n = fightZone(l);   // (notes 2 · map)
         if (n) { if (fleesFrom(n, l)) letFlee(n); else if (sure(l, n) && canFight(l, n).ok) { startBattle(l, n); quickResolve(); } break; }
       }
     }
