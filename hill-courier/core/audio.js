@@ -98,10 +98,10 @@ const Sound = (() => {
     // the post barrier, the fence with the hen, the bad air (sim/barriers.js)
     bell() { for (const d of [0, 0.17, 0.34]) { tone(1568, 1560, 0.5, 'sine', 0.09, d); tone(3140, 3120, 0.22, 'sine', 0.035, d); tone(2100, 2090, 0.12, 'triangle', 0.03, d); } },
     dong(k = 0.5) { const v = 0.04 + k * 0.09; tone(196, 195, 1.5, 'sine', v); tone(392, 391, 1.1, 'sine', v * 0.6); tone(470, 468, 0.8, 'triangle', v * 0.35); tone(1046, 1040, 0.25, 'sine', v * 0.4); },
-    knock2() { for (const d of [0, 0.16]) { tone(240, 150, 0.08, 'square', 0.05, d); noise(0.05, 0.12, 'bandpass', 1100, 500, 2, d); } },
+    knock2() { for (const d of [0, 0.16]) { tone(720, 480, 0.06, 'triangle', 0.1, d); tone(240, 150, 0.08, 'square', 0.05, d); noise(0.05, 0.12, 'bandpass', 1100, 500, 2, d); } },
     no() { tone(196, 190, 0.16, 'square', 0.05, 0, fx, 0.7); tone(156, 148, 0.3, 'square', 0.05, 0.2, fx, 0.7); },
-    boing(k = 0.5) { tone(130, 250, 0.13, 'triangle', 0.1 + k * 0.1); tone(240, 150, 0.16, 'triangle', 0.08 + k * 0.08, 0.12); noise(0.08, 0.06 + k * 0.1, 'lowpass', 900, 300); },
-    donk(k = 0.5) { tone(310, 190, 0.14, 'triangle', 0.1 + k * 0.12); tone(155, 95, 0.2, 'sine', 0.1 + k * 0.12); noise(0.04, 0.08 + k * 0.1, 'bandpass', 1300, 700, 2); },
+    boing(k = 0.5) { tone(480, 820, 0.12, 'triangle', 0.04 + k * 0.05); tone(780, 500, 0.14, 'triangle', 0.03 + k * 0.04, 0.12); tone(130, 250, 0.13, 'triangle', 0.1 + k * 0.1); tone(240, 150, 0.16, 'triangle', 0.08 + k * 0.08, 0.12); noise(0.08, 0.06 + k * 0.1, 'lowpass', 900, 300); },
+    donk(k = 0.5) { tone(660, 430, 0.12, 'triangle', 0.06 + k * 0.08); tone(310, 190, 0.14, 'triangle', 0.1 + k * 0.12); tone(155, 95, 0.2, 'sine', 0.1 + k * 0.12); noise(0.04, 0.08 + k * 0.1, 'bandpass', 1300, 700, 2); },
     clank(k = 0.5) { for (const d of [0, 0.09]) { tone(620, 600, 0.3, 'triangle', 0.05 + k * 0.05, d); tone(1490, 1470, 0.2, 'sine', 0.03 + k * 0.03, d); noise(0.04, 0.06 + k * 0.08, 'bandpass', 2600, 1500, 3, d); } },
     cluck() { [[520, 760, 0.06, 0], [540, 780, 0.06, 0.1], [560, 820, 0.06, 0.2], [640, 1180, 0.2, 0.32], [1000, 620, 0.16, 0.5]].forEach(([a, b, d, t]) => { tone(a, b, d, 'sawtooth', 0.045, t, fx, 0.6); tone(a * 2, b * 2, d, 'triangle', 0.02, t); }); },
     cough(k = 0.5) { for (const d of [0, 0.15]) { noise(0.12, 0.16 + k * 0.1, 'bandpass', 900, 380, 1.6, d); tone(180, 95, 0.12, 'sawtooth', 0.06, d, fx, 0.4); } noise(0.3, 0.06, 'bandpass', 1500, 500, 2, 0.32); },
