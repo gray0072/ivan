@@ -78,6 +78,7 @@
 //   Session 16g (g16-*, see g16 below; SHOTS_PART=g16): the key moments of a chapter 6 Medium game of the Mammals (a guard
 //   fight with Together and Huddle, the warning before the Great Cooling, the result of a game that held only the north).
 //   Balance 4-5b (bal2-*, see bal2 below; SHOTS_PART=bal2): the High Sea's window with the crocodiles' line.
+//   Notes 2 · battle (n2bat-*, see n2bat below; SHOTS_PART=n2bat): the fight card's green Back on an expected defeat, the attack hex by the shortest way.
 //   Session 16h playtest (p16-*, see p16 below; SHOTS_PART=p16): the tap model and the look of 15a–15d in chapter 6 (the
 //   meeting, the colonies' names, the fight card's strength bars, the land bridge after the sea falls, the Lookout).
 
@@ -129,6 +130,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'g16') { await g16({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'p16') { await p16({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'bal2') { await bal2({ phone, ev0, sleep, log, tap, shot, want }); return; }
+  if (process.env.SHOTS_PART === 'n2bat') { await n2bat({ phone, ev, ev0, sleep, log, tap, snap, send }); return; }
 
   for (const lang of ['en', 'ru']) {
     await ev(`I18N.set('${lang}'); Play.toStart && G && Play.toStart(); Start.show(); true`);
@@ -4260,6 +4262,110 @@ async function bal2({ phone, ev0, sleep, log, tap, shot, want }) {
       await tapBtn('#win [data-act=close]');
       await ev(`(() => { UI.clearToasts(); const n = G.neutrals.find((x) => x.id === 'gLowSea'); Camera.zoom = 1; if (n) Camera.centerOn(n.x, n.y, true); Render.dirty(); HUD.update(); return true; })()`);
       await snap('bal2-sea-map-' + t);
+    }
+  }
+}
+
+// ── notes 2 · battle (n2bat-*, SHOTS_PART=n2bat; EN RU SV at 873 × 393 and 740 × 360, by real taps): the fight card with an
+// expected defeat (Back green and the Space / Enter default, Fight plain; Space closes it, a tap on Fight by its data-act
+// starts the battle), the card of a sure win (Fight green); in the battle a stack next to the target tapped on its far
+// half strikes from where it stands (no move), a stack two hexes away attacks from the nearest free hex (the preview's
+// dotted way before the tap, the strike after), and with an obstacle in the way it takes the shortest way around ──
+async function n2bat({ phone, ev, ev0, sleep, log, tap, snap, send }) {
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]') || !e.getClientRects().length) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (r) { if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high'); await tap(r[0], r[1]); await sleep(400); return true; }
+    log('ERROR no ' + sel); return false;
+  };
+  const tapTile = async (x, y) => {
+    for (let k = 0; k < 20 && (await ev0(`!!Camera.glide`)); k++) await sleep(150);
+    const p = await ev0(`(() => { const p = Camera.toScreen(${x} + 0.5, ${y} + 0.5); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(450);
+  };
+  const waitFor = async (js, ms) => { for (let t = 0; t < ms; t += 200) { if (await ev0(js) === true) return true; await sleep(200); } log('ERROR timeout: ' + js); return false; };
+  const space = async () => { await send('Input.dispatchKeyEvent', { type: 'keyDown', key: ' ', code: 'Space', text: ' ' }); await send('Input.dispatchKeyEvent', { type: 'keyUp', key: ' ', code: 'Space' }); await sleep(400); };
+  // the fight card by real taps: the first tap on the wild group shows its chip, the second opens the card
+  const openCard = async (g) => {
+    await tapTile(g[0], g[1]);
+    for (let k = 0; k < 15 && !(await ev0(`UI.name === 'fight' || (() => { const c = document.getElementById('tapChip'); return !!c && !c.hidden; })()`)); k++) await sleep(150);
+    if (!(await ev0(`UI.name === 'fight'`))) await tapTile(g[0], g[1]);
+  };
+  const myTurn = `!!G.battle && !G.battle.over && stackById(G.battle, G.battle.active).side === 'p' && !BattleRender.busy()`;
+  // the player's active stack at (c, r), the target at (tc, tr), the obstacles given, everybody else out of the way
+  const place = (c, r, tc, tr, obs) => `(() => { const B = G.battle, s = stackById(B, B.active), t = B.stacks.find((x) => x.side === 'n' && x.n > 0);
+    B.obstacles = ${JSON.stringify(obs)}; let pr = 0, nr = 0;
+    for (const x of B.stacks) { if (x === s || x === t || x.n <= 0) continue; if (x.side === 'p') { x.c = 0; x.r = [0, 6, 2][pr++ % 3]; } else { x.c = 8; x.r = [0, 6, 2][nr++ % 3]; } }
+    s.c = ${c}; s.r = ${r}; t.c = ${tc}; t.r = ${tr}; BattleUI.refresh(); Render.dirty(); return t.id; })()`;
+  // a real tap on the target's far half (right of its centre): the old rule took the side nearest the tap
+  const tapFar = async () => { const p = await ev0(`(() => { const t = stackById(G.battle, G.battle.stacks.find((x) => x.side === 'n' && x.n > 0 && x.c < 8).id), c = BattleRender.centre(t.c, t.r); return [Math.round(c.x + BattleRender.L.R * 0.55), Math.round(c.y + BattleRender.L.R * 0.2)]; })()`); await tap(p[0], p[1]);
+    for (let k = 0; k < 20 && !(await ev0(`!!BattleUI.preview && BattleUI.preview.kind === 'attack'`)); k++) await sleep(150); await sleep(250); };
+  // a tap on the target again strikes: wait until the stack's turn is over (the swim and the strike drawn)
+  const tapTarget = async () => { const p = await ev0(`(() => { if (!BattleUI.preview) return null; const t = stackById(G.battle, BattleUI.preview.target), c = BattleRender.centre(t.c, t.r); return [Math.round(c.x), Math.round(c.y)]; })()`); if (!p) return; await tap(p[0], p[1]);
+    for (let k = 0; k < 25 && (await ev0(`!!BattleUI.preview`)); k++) await sleep(150);
+    for (let k = 0; k < 20 && (await ev0(`BattleRender.busy()`)); k++) await sleep(150); };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      // (1) the fight card with an expected defeat: 3 trilobites beside 60 jellyfish
+      const g = await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', false); I18N.set('${lang}');
+        Play.newGame('arthropods', 'medium', 1, { fixedMap: true }); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1; G.neutrals = G.neutrals.filter((n) => !n.hunter);
+        const n = G.neutrals.find((x) => x.id === 'gUp'), l = selLeader(); n.army = [{ u: 'jellyfish', n: 60 }];
+        const p = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]].map(([dx, dy]) => ({ x: n.x + dx, y: n.y + dy })).find((q) => inMap(q.x, q.y) && passable(q.x, q.y) && !neutralAt(q.x, q.y) && !objectTile(q.x, q.y));
+        l.army = [makeStack('trilobite', 3)]; l.x = p.x; l.y = p.y; l.mp = 20; l.plan = null; reveal(l.x, l.y, 3);
+        G.neutrals = G.neutrals.filter((x) => x === n || Math.max(Math.abs(x.x - l.x), Math.abs(x.y - l.y)) > 2);
+        Camera.zoom = 1; Camera.centerOn(n.x, n.y, true); Render.reset(); Render.dirty(); HUD.update(); return [n.x, n.y]; })()`);
+      await sleep(500);
+      await openCard(g);
+      if (!(await waitFor(`UI.name === 'fight'`, 3000))) continue;
+      const lose = await ev0(`(() => { const f = document.querySelector('#win .decide [data-act=fight]'), b = document.querySelector('#win .decide [data-act=close]'); return [!!f && f.classList.contains('primary'), !!b && b.classList.contains('primary'), !!b && b.hasAttribute('data-default'), document.querySelector('#win p b') ? document.querySelector('#win p b').textContent : '']; })()`);
+      if (lose[0] || !lose[1] || !lose[2]) log('ERROR ' + t + ': the expected defeat does not make Back green and the default, Fight plain: ' + JSON.stringify(lose));
+      await snap('n2bat-defeat-' + t);
+      await space();
+      if (await ev0(`UI.name === 'fight' || !!G.battle`)) log('ERROR ' + t + ': Space on the defeat card did not go back (or started a battle)');
+      // (2) a sure win: Fight green again; a real tap on Fight (found by its data-act) starts the battle
+      await ev(`(() => { selLeader().army = [makeStack('trilobite', 60), makeStack('trilobite', 60)]; G.neutrals.find((x) => x.id === 'gUp').army = [{ u: 'jellyfish', n: 12 }]; Render.dirty(); return true; })()`);
+      await openCard(g);
+      if (!(await waitFor(`UI.name === 'fight'`, 3000))) continue;
+      if (!(await ev0(`document.querySelector('#win .decide [data-act=fight]').classList.contains('primary') && !document.querySelector('#win .decide [data-act=close]').classList.contains('primary')`))) log('ERROR ' + t + ': a sure win does not keep Fight green');
+      await snap('n2bat-win-' + t);
+      await tapAt('#win .decide [data-act=fight]');
+      if (!(await waitFor(myTurn, 10000))) continue;
+      // more jellyfish on the field, so the battle lasts through the three cases
+      await ev(`(() => { for (const x of G.battle.stacks) if (x.side === 'n') { x.n = x.n0 = 40; } BattleUI.refresh(); Render.dirty(); return true; })()`);
+      // (3) the stack next to the target, tapped on its far half: it strikes from where it stands
+      await ev(place(3, 3, 4, 3, []));
+      await sleep(300);
+      await tapFar();
+      const adj = await ev0(`(() => { const pv = BattleUI.preview, s = stackById(G.battle, G.battle.active); return pv && pv.kind === 'attack' ? [pv.from, hexIdx(s.c, s.r)] : null; })()`);
+      if (!adj || adj[0] !== adj[1]) log('ERROR ' + t + ': the stack next to the target does not strike from where it stands: ' + JSON.stringify(adj));
+      await snap('n2bat-adj-' + t);
+      const sid = await ev0(`G.battle.active`), n0 = await ev0(`stackById(G.battle, BattleUI.preview.target).n`);
+      await tapTarget();
+      await sleep(300);
+      if (!(await ev0(`(() => { const s = stackById(G.battle, '${sid}'), t = G.battle.stacks.find((x) => x.side === 'n' && x.c === 4 && x.r === 3); return s.c === 3 && s.r === 3 && (!t || t.n < ${n0}); })()`))) log('ERROR ' + t + ': the stack next to the target moved: ' + await ev0(`JSON.stringify((({ c, r }) => [c, r])(stackById(G.battle, '${sid}')))`));
+      await snap('n2bat-adj-hit-' + t);
+      // (4) two hexes away, tapped on the target's far half: the nearest free hex next to it (the way drawn), then the strike
+      if (!(await waitFor(myTurn, 12000))) continue;
+      await ev(place(2, 3, 4, 3, []));
+      await sleep(300);
+      await tapFar();
+      const two = await ev0(`(() => { const pv = BattleUI.preview; return pv && pv.kind === 'attack' ? pv.from : null; })()`);
+      if (two !== 3 * 9 + 3) log('ERROR ' + t + ': two hexes away it does not attack from the nearest free hex (3, 3): ' + two);
+      await snap('n2bat-two-' + t);
+      const sid2 = await ev0(`G.battle.active`);
+      await tapTarget();
+      await sleep(300);
+      if (!(await ev0(`(() => { const s = stackById(G.battle, '${sid2}'); return s.c === 3 && s.r === 3; })()`))) log('ERROR ' + t + ': the stack did not strike from (3, 3)');
+      await snap('n2bat-two-hit-' + t);
+      // (5) an obstacle between them: the shortest way around (2 steps), never round to the far side
+      if (!(await waitFor(myTurn, 12000))) continue;
+      await ev(place(2, 3, 4, 3, [3 * 9 + 3]));
+      await sleep(300);
+      await tapFar();
+      const ar = await ev0(`(() => { const pv = BattleUI.preview, B = G.battle, s = stackById(B, B.active); if (!pv || pv.kind !== 'attack') return null; const h = hexOf(pv.from); return [h.c, h.r, reachOf(B, s).dist[pv.from]]; })()`);
+      if (!ar || ar[0] !== 4 || ar[2] !== 2) log('ERROR ' + t + ': with an obstacle it does not take the shortest way around: ' + JSON.stringify(ar));
+      await snap('n2bat-around-' + t);
+      await ev(`(() => { BattleUI.leave(); G.battle = null; UI.closeAll(); return true; })()`);
     }
   }
 }

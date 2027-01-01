@@ -186,6 +186,7 @@ const BattleRender = (() => {
       ctx.fillStyle = 'rgba(255,255,255,0.85)';
       ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.14, 0, Math.PI * 2); ctx.fill();
     }
+    if (act && !busy()) drawWay(ctx, st, act);
     for (const i of B.obstacles) { const h = hexOf(i), p = centre(h.c, h.r); drawObstacle(ctx, B.biome, p.x, p.y, R, hash2(h.c, h.r, B.seed & 0xffff)); }
     if (B.wall) drawWall(ctx);
   }
@@ -981,6 +982,27 @@ const BattleRender = (() => {
       ctx.beginPath(); ctx.moveTo(x + c * r * 0.78, y + s * r * 0.78); ctx.lineTo(x + c * r * 1.2, y + s * r * 1.2); ctx.stroke();
       ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffb300';
       ctx.beginPath(); ctx.moveTo(x + c * r * 0.78, y + s * r * 0.78); ctx.lineTo(x + c * r * 1.2, y + s * r * 1.2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // notes 2 · battle: the way of the chosen move or melee attack — white dots on the hexes the stack swims through
+  // (sim/battle.js pathTo, the shortest way around obstacles), so the player sees it will not walk around the target;
+  // none for a flyer's jump, a strike from where it stands or a shot
+  function drawWay(ctx, st, act) {
+    const pv = st.preview, reach = st.reach;
+    if (!pv || !reach || reach.fly) return;
+    const to = pv.kind === 'move' ? pv.hex : pv.kind === 'attack' ? pv.from : -1;
+    if (!(to >= 0) || to === hexIdx(act.c, act.r) || !(reach.dist[to] > 0)) return;
+    const way = pathTo(reach, act, to);
+    const R = L.R, o = centre(act.c, act.r), pts = [o].concat(way.map((i) => { const h = hexOf(i); return centre(h.c, h.r); }));
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.strokeStyle = 'rgba(10,15,25,0.8)'; ctx.lineWidth = 1.2;
+    // a dot at each step's middle and on every hex passed (not on the last one: it has its own marker)
+    for (let k = 1; k < pts.length; k++) {
+      const a = pts[k - 1], b = pts[k], dots = [{ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r: 0.09 }];
+      if (k < pts.length - 1) dots.push({ x: b.x, y: b.y, r: 0.13 });
+      for (const d of dots) { ctx.beginPath(); ctx.arc(d.x, d.y, R * d.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
     }
     ctx.restore();
   }

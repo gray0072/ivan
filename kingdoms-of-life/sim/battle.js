@@ -147,6 +147,23 @@ function attackHexes(B, s, t, reach) {
   if (s.speed === 0) return hexDist(s, t) === 1 ? [hexIdx(s.c, s.r)] : [];
   return hexAround(t.c, t.r).map((h) => hexIdx(h.c, h.r)).filter((i) => canStand(B, s, reach, i));
 }
+// notes 2 · battle (the owner's note: "it stands next to the target and walks around it"): the hex the player's melee
+// stack strikes target t from when t is tapped — where it stands when it is already next to t; else the hex next to t
+// it reaches in the fewest steps (reach.dist: around obstacles and stacks for a walker, over them for a flyer), ties:
+// the one nearest the stack in a straight line, then the one `near(i)` scores lowest (ui/battle.js: the tap's point).
+// The arrows of the other sides stay for an explicit choice. The AI keeps its own choice (sim/battleai.js). → index or −1
+function meleeFrom(B, s, t, reach, near) {
+  const hexes = attackHexes(B, s, t, reach), own = hexIdx(s.c, s.r);
+  if (!hexes.length) return -1;
+  if (hexes.includes(own)) return own;
+  const o = hexCentre(s.c, s.r);
+  let best = -1, k0 = 0, k1 = 0, k2 = 0;
+  for (const i of hexes) {
+    const h = hexOf(i), p = hexCentre(h.c, h.r), a = reach.dist[i], b = Math.round(((p.x - o.x) ** 2 + (p.y - o.y) ** 2) * 1e6), c = near ? near(i) : 0;
+    if (best < 0 || a < k0 || (a === k0 && (b < k1 || (b === k1 && c < k2)))) { best = i; k0 = a; k1 = b; k2 = c; }
+  }
+  return best;
+}
 // can stack s shoot now (a shooter with shots left; a camouflaged target cannot be shot in the first round)
 // (session 16d: `echo`, the bats, hears a camouflaged enemy)
 function canShoot(B, s, t) { return s.shots > 0 && t && t.n > 0 && t.side !== s.side && !(hasTrait(t, 'camouflage') && B.round === 1 && !hasTrait(s, 'echo')); }

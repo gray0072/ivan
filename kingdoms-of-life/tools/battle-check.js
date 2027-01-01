@@ -1810,6 +1810,62 @@ say(`chapter 6 random battles: ${N} ended (${fuzz8.warm} of the Mammals, Togethe
   say(`session 16h: chapter 6's ${shapes6.length} shapes all drawn (SHAPE_LIKE empty); TALL Paraceratherium ${tall6[0]}, the mammoth ${tall6[1]}`);
 }
 
+// ── 5m. notes 2 · battle: the hex a tapped enemy is struck from (sim/battle.js meleeFrom, spec/battle.md › Attack hex)
+// — a stack next to the target strikes from where it stands (no move, even when the tap favours another side); two
+// hexes away it attacks from the nearest free hex next to the target; an obstacle in the way makes it take the shortest
+// way around (2 steps, never the far side); a flyer the same within its jump; a rooted stack only where it stands. And
+// the fight card: an expected defeat makes Back the green button, Fight stays found by its data-act ──
+{
+  const mh = run(`(() => {
+    const out = [];
+    const t = (name, a, b) => out.push([name, JSON.stringify(a), JSON.stringify(b)]);
+    newGame({ kingdom: 'arthropods', difficulty: 'medium', chapter: 3, seed: 8 });
+    const mk = (u, n, side, c, r) => { const s = battleStack({ u, v: null, n }, side, side + u + c + r, null, [], 0); s.c = c; s.r = r; return s; };
+    const field = (list, obs) => ({ rng: 99, round: 2, food: false, lead: null, silt: 0, stacks: list, obstacles: obs || [], learned: {}, silent: true, queue: [], waitQ: [], insUsed: [], insRound: 0, active: list[0].id });
+    const far = (tc, tr) => (i) => { const h = hexOf(i); return -hexDist(h, { c: tc, r: tr }); };   // a "tap" that favours the hex farthest from (tc, tr)
+    const at = (s) => [s.c, s.r];
+    // 1. next to the target: strike from where it stands, even when the tap favours the far side; the strike moves nothing
+    let a = mk('trilobite', 50, 'p', 3, 3), e = mk('jellyfish', 50, 'n', 4, 3), B = field([a, e, mk('jellyfish', 5, 'n', 8, 0)]);
+    let from = meleeFrom(B, a, e, reachOf(B, a), far(3, 3));
+    t('next to the target: strikes from where it stands', hexOf(from), { c: 3, r: 3 });
+    const r1 = bAct(B, { t: 'attack', target: e.id, from });
+    t('… and the strike does not move it', [r1.ok, at(a), a.moved || false], [true, [3, 3], false]);
+    // 2. two hexes away on an open field: the free hex next to the target on its side, one step
+    a = mk('trilobite', 50, 'p', 2, 3); e = mk('jellyfish', 50, 'n', 4, 3); B = field([a, e, mk('jellyfish', 5, 'n', 8, 0)]);
+    let re = reachOf(B, a); from = meleeFrom(B, a, e, re, far(2, 3));
+    t('two hexes away: the nearest free hex next to the target', [hexOf(from), re.dist[from]], [{ c: 3, r: 3 }, 1]);
+    const r2 = bAct(B, { t: 'attack', target: e.id, from });
+    t('… it steps there and strikes', [r2.ok, at(a)], [true, [3, 3]]);
+    // 3. an obstacle between them: the shortest way around (2 steps, beside the obstacle), never round to the far side;
+    //    the tap only picks between the two equal hexes
+    const obs = [hexIdx(3, 3)];
+    a = mk('trilobite', 50, 'p', 2, 3); e = mk('jellyfish', 50, 'n', 4, 3); B = field([a, e, mk('jellyfish', 5, 'n', 8, 0)], obs);
+    re = reachOf(B, a);
+    const up = meleeFrom(B, a, e, re, (i) => hexOf(i).r), down = meleeFrom(B, a, e, re, (i) => -hexOf(i).r), farS = meleeFrom(B, a, e, re, far(2, 3));
+    t('an obstacle in the way: the shortest way around', [re.dist[up], hexOf(up), hexOf(down)], [2, { c: 4, r: 2 }, { c: 4, r: 4 }]);
+    t('… never the far side, whatever the tap', [re.dist[farS], hexOf(farS).c], [2, 4]);
+    t('… the way goes beside the obstacle', pathTo(re, a, up).length, 2);
+    // 4. a flyer: the same rule within its jump (over the obstacle it still lands on the nearest side)
+    const fl = mk('meganeura', 20, 'p', 2, 3); e = mk('jellyfish', 50, 'n', 4, 3); B = field([fl, e, mk('jellyfish', 5, 'n', 8, 0)], obs);
+    re = reachOf(B, fl); from = meleeFrom(B, fl, e, re, far(2, 3));
+    t('a flyer: the nearest hex next to the target', [re.fly, re.dist[from], hexOf(from).c], [true, 2, 4]);
+    const fl2 = mk('meganeura', 20, 'p', 3, 3); B = field([fl2, mk('jellyfish', 50, 'n', 4, 3), mk('jellyfish', 5, 'n', 8, 0)]);
+    t('a flyer next to the target strikes from where it stands', hexOf(meleeFrom(B, fl2, B.stacks[1], reachOf(B, fl2), far(3, 3))), { c: 3, r: 3 });
+    // 5. a rooted stack (Speed 0): only where it stands, nothing when the target is not next to it
+    const tree = mk('trilobite', 5, 'p', 3, 3); tree.speed = 0; e = mk('jellyfish', 5, 'n', 4, 3); B = field([tree, e]);
+    t('a rooted stack next to the target', meleeFrom(B, tree, e, reachOf(B, tree)), hexIdx(3, 3));
+    e.c = 5; t('a rooted stack away from the target', meleeFrom(B, tree, e, reachOf(B, tree)), -1);
+    return out;
+  })()`);
+  for (const [name, got, want] of mh) ok(got === want, `attack hex "${name}": got ${got}, want ${want}`);
+  // the input uses it, and the fight card's buttons follow the forecast
+  const UB = fs.readFileSync(path.join(load.root, 'ui', 'battle.js'), 'utf8');
+  ok(/const best = meleeFrom\(B, s, t, reach,/.test(UB), 'ui/battle.js: a tap on an enemy does not pick the hex with meleeFrom');
+  ok(/class="btn' \+ \(lose \? '' : ' primary'\) \+ '" data-act="fight"/.test(UB) && /class="btn' \+ \(lose \? ' primary' : ''\) \+ '" data-act="close" data-default/.test(UB) && /defeat: e\.wins === 0/.test(UB),
+    'ui/battle.js: the fight card does not make Back green on an expected defeat (and keep Back the Space / Enter default)');
+  say(`notes 2 · battle (the attack hex: next to it, the nearest free hex, around an obstacle, a flyer, a rooted stack; the fight card's buttons): ${mh.length + 2} checks`);
+}
+
 // ── 6. chapter 1: the starting army against every neutral ──
 const RUNS = 60;
 const table = run(`(() => {

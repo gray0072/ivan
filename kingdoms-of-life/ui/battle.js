@@ -2,7 +2,7 @@
 
 // Kingdoms of Life — the battle screens (spec/battle.md, docs/game-ui.md), phone first (873 × 393 in landscape):
 //   - the confirm card `fight` ({ n }): the neutral, the estimate of a few quick battles ("Expected: victory, you lose
-//     about 4 of 28"; "Victory, but costly" in orange when the loss is over COSTLY_LOSS of the army), then Fight / Quick battle / Back (Back is the keyboard default: rule 10); without an army or
+//     about 4 of 28"; "Victory, but costly" in orange when the loss is over COSTLY_LOSS of the army), then Fight / Quick battle / Back (Back is the keyboard default: rule 10; notes 2 · battle: an expected defeat makes Back the green one); without an army or
 //     too far away, the refusal and its way out; `forced: true` — a hunter attacks (sim/hunters.js): no Back, and
 //     closing the card starts the battle;
 // Toasts wait while a battle is on screen (UI.hold: a new level reached in it, the week's window) and show after its result.
@@ -12,7 +12,8 @@
 //     instinct buttons with their Sugar (a refusal names the figure and the way out), Wait, Defend, Auto, Retreat;
 //     a tap on a green hex marks it and a second tap swims there (a flyer's lines say "fly", session 12d), a tap on an
 //     enemy shows the forecast and a second tap (or Attack / Shoot) strikes; a melee attack draws an arrow on every hex
-//     it can strike from (the one nearest the tap chosen), a tap on another arrow switches the side (HMM3's attack
+//     it can strike from (notes 2 · battle: where it stands when next to the target, else the one reached in the
+//     fewest steps, sim/battle.js meleeFrom; a dotted path shows the way), a tap on another arrow switches the side (HMM3's attack
 //     direction, made for touch); who shoots and who fights in melee is said by the badges on the field
 //     (render/battle.js), the order bar, the line under who acts and the marks on the enemies (an aim with the shot's
 //     penalty, or a sword); neutrals and the auto battle act by themselves after a short pause (sim/battleai.js);
@@ -190,10 +191,10 @@ const BattleUI = (() => {
         refresh();
         return;
       }
-      // the side of the enemy that was tapped picks the first hex to strike from; the others are drawn as arrows to tap
-      const own = hexIdx(s.c, s.r);
-      let best = hexes[0], bd = Infinity;
-      for (const i of hexes) { const h = hexOf(i), p = BattleRender.centre(h.c, h.r), d = (p.x - x) ** 2 + (p.y - y) ** 2 - (i === own ? BattleRender.L.R ** 2 * 0.3 : 0); if (d < bd) { bd = d; best = i; } }
+      // notes 2 · battle: the shortest way (sim/battle.js meleeFrom) — a stack next to the target strikes from where it
+      // stands, else from the hex it reaches in the fewest steps; the tap's point only breaks a last tie (it used to pick
+      // the side, so a tap on the far half of the target sent the stack around it). The other sides are arrows to tap.
+      const best = meleeFrom(B, s, t, reach, (i) => { const h = hexOf(i), p = BattleRender.centre(h.c, h.r); return (p.x - x) ** 2 + (p.y - y) ** 2; });
       action = { t: 'attack', target: t.id, from: best };
       f = strikeForecast(B, s, t);
       from = best; sides = hexes;
@@ -506,9 +507,13 @@ UI.views.fight = ({ n, forced }) => {
   } else {
     const st = strengthOf(n, l), x = expectLine(st);
     html += '<p class="tone-' + x.tone + '"><b>' + x.text + '</b></p>';
-    html += '<div class="decide"><button class="btn primary" data-act="fight">' + tr('Fight') + '</button>' +
+    // notes 2 · battle (the owner: "Fight is green even when it says Expected: defeat, and a child pressed it"): an
+    // expected defeat makes Back the green one; a win, a costly win or a "hard to say" keeps Fight green. Back stays the
+    // Space / Enter default either way, and the scripted players find Fight by its data-act
+    const lose = x.defeat;
+    html += '<div class="decide"><button class="btn' + (lose ? '' : ' primary') + '" data-act="fight">' + tr('Fight') + '</button>' +
       '<button class="btn" data-act="quick">' + tr('Quick battle') + '</button>' +
-      '<button class="btn" data-act="close" data-default>' + tr('Back') + '</button></div>';
+      '<button class="btn' + (lose ? ' primary' : '') + '" data-act="close" data-default>' + tr('Back') + '</button></div>';
     // (session 12f: Flora's first battle says how plants fight instead: slow and rooted stacks)
     // (session 13f: the Reptiles' first fight card in chapter 4 says what Bask does)
     html += (G.kingdom === 'flora' ? Mentor.inline('floraBattle') : G.kingdom === 'reptiles' ? Mentor.inline('bask1', { att: INSTINCTS.bask.att, speed: INSTINCTS.bask.speed }) :
@@ -549,7 +554,7 @@ function expectLine(st) {
     return { text: tr(costly ? 'Victory, but costly: you lose about {n} of {m}.' : 'Expected: victory. You lose about {n} of {m}.', { n: e.lossN, m: e.count }),
       tone: costly ? 'costly' : st.tone };
   }
-  return { text: e.wins === 0 ? tr('Expected: defeat. They are stronger than your army.') : tr('Hard to say: you win {w} of {r} tries.', { w: e.wins, r: e.runs }), tone: st.tone };
+  return { text: e.wins === 0 ? tr('Expected: defeat. They are stronger than your army.') : tr('Hard to say: you win {w} of {r} tries.', { w: e.wins, r: e.runs }), tone: st.tone, defeat: e.wins === 0 };
 }
 
 // ── the result: decision first (Continue), then who died, experience, Marine Snow, one fact ──

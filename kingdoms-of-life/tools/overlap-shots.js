@@ -38,6 +38,7 @@ const LANGS = (process.env.LANGS || 'ru,en').split(',');
 const EXTRA_LANGS = (process.env.EXTRA_LANGS || 'ru').split(',');
 const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 
+// notes 2 · battle screens: fight-defeat (Back green on an expected defeat), battle-way (the shortest way drawn as dots)
 // session 11b screens: realm-refuse, realm-mixed, realm-leader, realm-meet, realm-nest, realm-lookout (chapter 2)
 // session 11d screens: ch2-fight, ch2-forest, ch2-crush, ch2-web, ch2-shore, ch2-boss, ch2-nitrogen, ch2-atlas-card
 // session 11e screens: pulse-threat1, pulse-threat1-bottom, pulse-threat2, pulse-danger, pulse-win, pulse-win-bottom,
@@ -323,6 +324,11 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
         a.forEach((s, i) => { s.n = keep[i]; }); return true; })()`);
       log('fight-costly: ' + await ev0(`(document.querySelector('#win .tone-costly') || {}).textContent || 'not costly'`));
       await snap('fight-costly');
+      // notes 2 · battle: an expected defeat — Back green, Fight plain (the counts put back after)
+      await ev(`(() => { const a = selLeader().army, keep = a.map((s) => s.n); a.forEach((s) => { s.n = 1; }); UI.open('fight', { n: G.neutrals.find((n) => n.id === 'gReef') });
+        a.forEach((s, i) => { s.n = keep[i]; }); return true; })()`);
+      log('fight-defeat: ' + await ev0(`(() => { const b = document.querySelector('#win .decide [data-act=close]'); return b && b.classList.contains('primary') ? 'Back green' : 'Back NOT green'; })()`));
+      await snap('fight-defeat');
       await ev(`UI.closeAll(); true`);
       await ev(`(() => { selLeader().army.push(makeStack('paramecium', 6, null)); BattleUI.begin(G.neutrals.find((n) => n.id === 'gReef')); return true; })()`);
       await waitFor(`!!G.battle && stackById(G.battle, G.battle.active).side === 'p' && !BattleRender.busy()`, 8000);
@@ -337,6 +343,11 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('battle-sides', 500);
       await ev(`(() => { const pv = BattleUI.preview; return BattleUI.pickSide(pv.sides.find((x) => x !== pv.from)); })()`);
       await snap('battle-switched', 500);
+      // notes 2 · battle: a stack two hexes away behind an obstacle — the shortest way drawn as dots to the chosen hex
+      await ev(`(() => { const B = G.battle, s = stackById(B, B.active), t = B.stacks.find((x) => x.side === 'n' && x.n > 0); BattleUI.preview && document.querySelector('#battle [data-act=cancel]') && document.querySelector('#battle [data-act=cancel]').click();
+        B.obstacles = [hexIdx(3, 3)]; for (const x of B.stacks) if (x !== s && x !== t && x.n > 0 && hexDist(x, { c: 3, r: 3 }) < 3) { x.c = x.side === 'p' ? 0 : 8; }
+        s.c = 2; s.r = 3; t.c = 4; t.r = 3; BattleUI.refresh(); BattleUI.previewAttack(t.id); return true; })()`);
+      await snap('battle-way', 500);
       await ev(`(() => { BattleUI.leave(); G.battle = null; return true; })()`);
       // session 9b: a split group with the neutral shooter (the Vitamin A guard), the comfort info of a stack; the Shell Wall
       await ev(nextTo('gVitA'));
