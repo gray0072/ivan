@@ -11,7 +11,7 @@ UI.define('scout', {
     const mats = surfaces(t, d);
     return '<header class="bar">' + UI.btn('back', '', { glyph: 'map', title: tr('To the map') }) + '<h1><small>' + d.n + '</small> ' + esc(tr(d.name)) + '</h1><span class="grow"></span>' +
       UI.stars(Save.stars(id), 24) + '</header>' +
-      '<div class="scoutBody"><div class="view"><canvas id="sCanvas"></canvas>' + (last ? '<p class="lastFail">' + Glyph.svg('none', 16) + esc(tr('Last time')) + ': ' + esc(tr(failText(last.cause, Flow.about(d)).text)) + '</p>' : '') + '</div>' +
+      '<div class="scoutBody"><div class="view"><canvas id="sCanvas"></canvas>' + (last ? '<p class="lastFail">' + Glyph.svg('none', 16) + esc(tr('Last time')) + ': ' + esc(tr(failText(last.cause, Flow.about(d)).text, last.own)) + '</p>' : '') + '</div>' +
       '<div class="facts">' +
       '<div class="fact"><small>' + esc(tr('Cargo')) + '</small><div>' + UI.cargoIcons([...new Set(d.cargo)], 32) + '</div><b>' + esc(cargoText(d.cargo)) + '</b></div>' +
       '<div class="fact wayFact"><small>' + esc(tr('Road')) + '</small><div>' + mats.map((m) => '<span class="cg" title="' + esc(tr(SURFACE_TEXT[m] || m)) + '">' + Glyph.svg(m, 32) + '</span>').join('') + '</div><b>' + esc(tr('{n} m', { n: Math.round((t.finishX - t.startX) / 10) * 10 })) + '</b></div>' +
@@ -27,7 +27,8 @@ UI.define('scout', {
     if (!cv) return;
     const { ctx, w, h } = fitCanvas(cv);
     ctx.clearRect(0, 0, w, h);
-    const at = Draw.profile(ctx, t, { x: 0, y: 0, w, h }, { fail: last ? last.x : null }), steep = Gauges.steepest(t);
+    const g = Build.geometry(Build.fix(Save.data.build, Save.data.parts)), kg = Math.round(g.mass + Progress.get(id).cargo.reduce((m, k) => m + CARGO[k].mass, 0));      // what the signs of the road say about the machine as it is
+    const at = Draw.profile(ctx, t, { x: 0, y: 0, w, h }, { fail: last ? last.x : null, load: { ...g, kg } }), steep = Gauges.steepest(t);
     if (at && steep.deg >= Gauges.SIGN) Strip.steepSign(ctx, at.X(steep.x), at.Y(steep.x) - 4, steep.deg, 1.25, -34);
   },
   acts: {

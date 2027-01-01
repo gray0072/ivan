@@ -330,7 +330,7 @@ const Garage = (() => {
     const why = { tip: tr('then it tips'), pull: tr('then no pull'), slip: tr('then it slips'), belly: tr('then it hangs') }[f.why];
     const top = Math.max(road * 3, 750), steep = steepest().deg;
     // the gates of this road: their limits stand on the bars of the weight and of the length
-    const kg = kilos(), size = Build.geometry(G.build).size, ask = gates(), by = (k) => ask.map((q) => q[k]).filter(Boolean), least = (l) => (l.length ? Math.min(...l) : undefined), most = (l) => (l.length ? Math.max(...l) : undefined), max = least(by('max')), min = most(by('min')), len = least(by('len')), reach = most(by('reach'));
+    const kg = kilos(), size = Build.geometry(G.build).size, ask = gates(), by = (k) => ask.filter((q) => q.type === 'gate').map((q) => q[k]).filter(Boolean), least = (l) => (l.length ? Math.min(...l) : undefined), most = (l) => (l.length ? Math.max(...l) : undefined), max = least(by('max')), min = most(by('min')), len = least(by('len')), reach = most(by('reach'));
     const g = Build.geometry(G.build), of = (type, k) => ask.filter((q) => q.type === type).map((q) => q[k]), low = least(of('beam', 'h')), high = most(of('stumps', 'h')), big = most(of('grid', 'r')), small = Math.min(g.rF, g.rR);
     const said = tr('The flag is what this road asks for.'), at = (m) => (m - 250) / 1100;
     const row = (glyph, name, text, bar, title, sure = true, cls = '') => '<div class="gauge ' + cls + (sure ? '' : ' rough') + '" title="' + esc(title || '') + '">' + Glyph.svg(glyph, 24) + '<div><p><span>' + esc(name) + '</span><b>' + esc(text) + '</b></p>' + bar + '</div></div>';
