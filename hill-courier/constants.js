@@ -218,6 +218,7 @@ const BARRIER = {
   hookHolds: 1.7,       // a post with a hook lets the winch pull so much harder than a stone or a bush: up 60°, where no stud holds
   near: 2.5, slow: 0.8, standS: 0.5,   // m from the front to the arm, m/s, s: how a machine has to stand at a gate
   cool: 0.45,                          // heat a turbo loses per s while the arm is down, also when the foot stays on the gas: the wait is a rest
+  hard: 8,                             // m: a bog, slime, thin ice or a river at least so long is a place to be proud of (Barriers.solved)
   ringS: 0.35, riseS: 0.45, fallS: 0.35, // s: the bell before the arm, the arm up, the arm down
   noS: 2.5, knockS: 0.5,               // s a machine that does not pass stands there until the run is over; s between two knocks of the rear arm
   level: 90, levelCalm: 14,            // 1/s², 1/s: how a machine that leans on it is held level
@@ -226,6 +227,8 @@ const BARRIER = {
   leap: 0.25,                          // m the wheels must be up before a low machine counts as flying over the stumps
   sit: 160, sitCalm: 14,               // 1/s², 1/s: how a belly that came down on the stumps is held
   pad: 0.1, give: 1.6,                 // m before the post where the arm (the fence) begins to push, m within which it stops everything
+  giveBack: 0.8,                       // m: the same for the arm behind a machine that has passed and rolls back down the hill
+  lowRoof: 1.94,                       // m: a tunnel lower than this stops the tallest machine and has a sign
   spring: 20, most: 220, back: 1.2,    // 1/s², m/s², m/s: how it pushes back, the hardest stop, the speed at which it puts the machine back
   hopShare: 0.75, hopFrom: 3.2,        // share of a fence's height the wheels must have to go over (the rest folds), m before it from which the spring carries over it
   hopS: 1.3, hopV: 4.4, hopAcc: 32,    // s after the jump, m/s and m/s²: how the spring carries the machine on

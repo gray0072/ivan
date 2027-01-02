@@ -835,6 +835,9 @@ const TEXT_SV = {
   "Only a heavy machine gets through here.": "Bara en tung bil tar sig fram här.",
   "The flag is what this road asks for.": "Flaggan visar vad den här vägen kräver.",
   "Mirror ice": "Spegelis",
+  "Snail slime": "Snigelslem",
+  "Salt water": "Saltvatten",
+  "PASSED": "GODKÄNT",                          // context: a stamp on the load after a barrier
   "Church bell": "Kyrkklocka",
   "Take both with you: {list}.": "Ta med båda: {list}.",
   // round 5, the hints of 4 and 8

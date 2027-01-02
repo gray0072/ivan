@@ -98,13 +98,13 @@ const Sound = (() => {
     // the post barrier, the fence with the hen, the bad air (sim/barriers.js)
     bell() { for (const d of [0, 0.17, 0.34]) { tone(1568, 1560, 0.5, 'sine', 0.09, d); tone(3140, 3120, 0.22, 'sine', 0.035, d); tone(2100, 2090, 0.12, 'triangle', 0.03, d); } },
     dong(k = 0.5) { const v = 0.04 + k * 0.09; tone(196, 195, 1.5, 'sine', v); tone(392, 391, 1.1, 'sine', v * 0.6); tone(470, 468, 0.8, 'triangle', v * 0.35); tone(1046, 1040, 0.25, 'sine', v * 0.4); },
-    knock2() { for (const d of [0, 0.16]) { tone(720, 480, 0.06, 'triangle', 0.1, d); tone(240, 150, 0.08, 'square', 0.05, d); noise(0.05, 0.12, 'bandpass', 1100, 500, 2, d); } },
-    no() { tone(196, 190, 0.16, 'square', 0.05, 0, fx, 0.7); tone(156, 148, 0.3, 'square', 0.05, 0.2, fx, 0.7); },
-    boing(k = 0.5) { tone(480, 820, 0.12, 'triangle', 0.04 + k * 0.05); tone(780, 500, 0.14, 'triangle', 0.03 + k * 0.04, 0.12); tone(130, 250, 0.13, 'triangle', 0.1 + k * 0.1); tone(240, 150, 0.16, 'triangle', 0.08 + k * 0.08, 0.12); noise(0.08, 0.06 + k * 0.1, 'lowpass', 900, 300); },
-    donk(k = 0.5) { tone(660, 430, 0.12, 'triangle', 0.06 + k * 0.08); tone(310, 190, 0.14, 'triangle', 0.1 + k * 0.12); tone(155, 95, 0.2, 'sine', 0.1 + k * 0.12); noise(0.04, 0.08 + k * 0.1, 'bandpass', 1300, 700, 2); },
-    clank(k = 0.5) { for (const d of [0, 0.09]) { tone(620, 600, 0.3, 'triangle', 0.05 + k * 0.05, d); tone(1490, 1470, 0.2, 'sine', 0.03 + k * 0.03, d); noise(0.04, 0.06 + k * 0.08, 'bandpass', 2600, 1500, 3, d); } },
-    cluck() { [[520, 760, 0.06, 0], [540, 780, 0.06, 0.1], [560, 820, 0.06, 0.2], [640, 1180, 0.2, 0.32], [1000, 620, 0.16, 0.5]].forEach(([a, b, d, t]) => { tone(a, b, d, 'sawtooth', 0.045, t, fx, 0.6); tone(a * 2, b * 2, d, 'triangle', 0.02, t); }); },
-    cough(k = 0.5) { for (const d of [0, 0.15]) { noise(0.12, 0.16 + k * 0.1, 'bandpass', 900, 380, 1.6, d); tone(180, 95, 0.12, 'sawtooth', 0.06, d, fx, 0.4); } noise(0.3, 0.06, 'bandpass', 1500, 500, 2, 0.32); },
+    knock2() { for (const d of [0, 0.16]) { tone(720, 480, 0.06, 'triangle', 0.363, d); tone(240, 150, 0.08, 'square', 0.182, d); noise(0.05, 0.436, 'bandpass', 1100, 500, 2, d); } },
+    no() { tone(196, 190, 0.16, 'square', 0.053, 0, fx, 0.7); tone(156, 148, 0.3, 'square', 0.053, 0.2, fx, 0.7); },
+    boing(k = 0.5) { tone(480, 820, 0.12, 'triangle', 0.081 + k * 0.102); tone(780, 500, 0.14, 'triangle', 0.061 + k * 0.081, 0.12); tone(130, 250, 0.13, 'triangle', 0.203 + k * 0.203); tone(240, 150, 0.16, 'triangle', 0.163 + k * 0.163, 0.12); noise(0.08, 0.122 + k * 0.203, 'lowpass', 900, 300); },
+    donk(k = 0.5) { tone(660, 430, 0.12, 'triangle', 0.168 + k * 0.224); tone(310, 190, 0.14, 'triangle', 0.28 + k * 0.336); tone(155, 95, 0.2, 'sine', 0.28 + k * 0.336); noise(0.04, 0.224 + k * 0.28, 'bandpass', 1300, 700, 2); },
+    clank(k = 0.5) { for (const d of [0, 0.09]) { tone(620, 600, 0.3, 'triangle', 0.098 + k * 0.098, d); tone(1490, 1470, 0.2, 'sine', 0.058 + k * 0.058, d); noise(0.04, 0.117 + k * 0.156, 'bandpass', 2600, 1500, 3, d); } },
+    cluck() { [[520, 760, 0.06, 0], [540, 780, 0.06, 0.1], [560, 820, 0.06, 0.2], [640, 1180, 0.2, 0.32], [1000, 620, 0.16, 0.5]].forEach(([a, b, d, t]) => { tone(a, b, d, 'sawtooth', 0.081, t, fx, 0.6); tone(a * 2, b * 2, d, 'triangle', 0.036, t); }); },
+    cough(k = 0.5) { for (const d of [0, 0.15]) { noise(0.12, 0.448 + k * 0.28, 'bandpass', 900, 380, 1.6, d); tone(180, 95, 0.12, 'sawtooth', 0.168, d, fx, 0.4); } noise(0.3, 0.168, 'bandpass', 1500, 500, 2, 0.32); },
     splash(k = 0.5) { noise(0.5 + k * 0.4, 0.1 + k * 0.2, 'lowpass', 2600, 300); for (let i = 0; i < 4; i++) tone(500 + i * 120, 800 + i * 150, 0.06, 'sine', 0.03, 0.15 + i * 0.08); },
     crack() { noise(0.16, 0.3, 'bandpass', 2400, 500, 1.5); tone(190, 60, 0.18, 'square', 0.08); },
     crash() { noise(0.35, 0.34, 'lowpass', 1600, 120); tone(130, 40, 0.3, 'sine', 0.3); [0.06, 0.14, 0.25].forEach((d) => tone(rnd(400, 800), 300, 0.12, 'triangle', 0.06, d)); },
@@ -119,6 +119,7 @@ const Sound = (() => {
     // short and funny: a tuba that shrugs
     fail() { [[233, 0], [220, 0.16], [208, 0.32], [175, 0.5]].forEach(([f, d], i) => tone(f, i === 3 ? f * 0.86 : f, i === 3 ? 0.5 : 0.16, 'sawtooth', 0.055, d, fx, 0.6)); },
     upgrade(k = 0.5) { const f = 330 * 2 ** k; tone(300, 220, 0.05, 'triangle', 0.1); notes([f, f * 1.5], 'triangle', 0.11, 0.07, 0.24, 0.03); },      // a level bought in the workshop, higher with the level
+    stamp() { tone(210, 90, 0.07, 'square', 0.107); noise(0.05, 0.343, 'lowpass', 1400, 400); notes([784, 1175], 'triangle', 0.19, 0.08, 0.2, 0.09); },      // got past a barrier: the stamp falls, two notes
     gift() { notes([392, 494, 587, 784, 988], 'triangle', 0.1, 0.07, 0.35); },
     paper() { noise(0.18, 0.08, 'highpass', 2500, 5000); },
     rumble() { noise(1.6, 0.3, 'lowpass', 320, 120, 1, 0, 0.4); }

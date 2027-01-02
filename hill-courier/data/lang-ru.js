@@ -835,6 +835,9 @@ const TEXT_RU = {
   "Only a heavy machine gets through here.": "Здесь пройдёт только тяжёлая машина.",
   "The flag is what this road asks for.": "Флажок — чего требует эта дорога.",
   "Mirror ice": "Зеркальный лёд",
+  "Snail slime": "Улиточная слизь",
+  "Salt water": "Солёная вода",
+  "PASSED": "ПРОЙДЕНО",                          // context: a stamp on the load after a barrier
   "Church bell": "Церковный колокол",
   "Take both with you: {list}.": "Возьми с собой и то и другое: {list}.",
   // round 5, the hints of 4 and 8

@@ -43,16 +43,28 @@ const Strip = (() => {
     ctx.fill();
     }
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const pits = (track.zones || []).filter((z) => z.type === 'pit'), gap = (x) => pits.some((z) => x >= z.x0 - 0.1 && x < z.x1 - 0.1);
+    for (const z of track.zones || []) if (z.type === 'water') {
+      const bed = p.filter((q) => q[0] > z.x0 && q[0] < z.x1), y = Math.min(Y(z.y1), Math.max(...bed.map((q) => Y(q[1]))) - 6);
+      ctx.beginPath(); ctx.moveTo(X(z.x0), y); ctx.lineTo(X(z.x1), y); for (const q of bed.reverse()) ctx.lineTo(X(q[0]), Math.max(y, Y(q[1]))); ctx.closePath();
+      ctx.fillStyle = track.region === 'canyon' ? '#e2566a' : COLORS.water; ctx.fill();
+    }
+    for (const z of pits) {                             // a gap in the road: two walls that go down into the dark
+      const a = X(z.x0), b = X(z.x1), y0 = Y(heightAt(track, z.x0 - 0.5)), y1 = Y(heightAt(track, z.x1 + 0.5)), deep = Math.min(bottom + 2, Math.max(y0, y1) + 15);
+      ctx.beginPath(); ctx.moveTo(a, y0); ctx.lineTo(a + 1.5, deep); ctx.lineTo(b - 1.5, deep); ctx.lineTo(b, y1); ctx.closePath(); ctx.fillStyle = '#3a2b4c'; ctx.fill();
+      ctx.strokeStyle = '#2b2740'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a, y0); ctx.lineTo(a + 1.5, deep); ctx.moveTo(b, y1); ctx.lineTo(b - 1.5, deep); ctx.stroke();
+    }
     for (const [w, col] of [[5.5, '#2b2740'], [3, null]]) {
       ctx.lineWidth = w;
       let i = 0;
       while (i < p.length - 1) {                        // one line per run of the same surface
-        const m = p[i][2];
+        const m = p[i][2]; if (gap(p[i][0])) { i++; continue; }
         ctx.beginPath(); ctx.moveTo(X(p[i][0]), Y(p[i][1]));
-        while (i < p.length - 1 && p[i][2] === m) { i++; ctx.lineTo(X(p[i][0]), Y(p[i][1])); }
-        ctx.strokeStyle = col || (m === 'dirt' && track.region === 'moon' ? '#d3cee6' : COLORS[m]) || COLORS.dirt;
+        while (i < p.length - 1 && p[i][2] === m && !gap(p[i][0])) { i++; ctx.lineTo(X(p[i][0]), Y(p[i][1])); }
+        ctx.strokeStyle = col || (m === 'dirt' && track.region === 'moon' ? '#d3cee6' : m === 'glaze' && track.region === 'forest' ? '#bfe6bd' : COLORS[m]) || COLORS.dirt;
         ctx.stroke();
       }
+      for (const b of track.bridges || []) { ctx.beginPath(); ctx.moveTo(X(b.x0), Y(b.y0)); ctx.lineTo(X(b.x1), Y(b.y1)); ctx.strokeStyle = col || (b.ice ? '#d9f6ff' : COLORS.wood); ctx.stroke(); }
     }
   }
   function flag(ctx, x, y, color, h) {
@@ -70,19 +82,40 @@ const Strip = (() => {
     ctx.restore();
   }
   // marks: { load: { kg, …Build.geometry() } of the machine, to paint what will stop it red, fail: x, steep: { deg, x } (Gauges.steepest), car: x, ghost: x, chase: { type, x } of the run's event, ground: false }
+  // returns what its signs cover from side to side, [x0, x1, weight] each, so that words can keep off them (Strip.room)
   function draw(ctx, box, track, marks = {}) {
     road(ctx, box, track, marks.ground);
-    over(ctx, box, track, marks);
+    return over(ctx, box, track, marks);
   }
+  // the place for words `w` px wide between `from` and `to` that covers the least of the signs, as near as possible to `want`
+  function room(signs, w, from, to, want) {
+    let best = want, least = Infinity;
+    for (let x = from; x <= Math.max(from, to - w); x += 2) { let c = Math.abs(x - want) * 0.001; for (const s of signs) c += Math.max(0, Math.min(x + w, s[1]) - Math.max(x, s[0])) * (s[2] || 1); if (c < least) { least = c; best = x; } }
+    return best;
+  }
+  const posts = new WeakMap();
+  // while driving: small marks on the line itself, each in a place of its own; the machine runs over them
+  function marksOnly(ctx, box, track, marks, at) {
+    const gone = [], put = (x, r, fn) => { for (const d of [0, -2, 2, -4, 4, -6, 6]) { const a = at(x)[0] + d; if (gone.some((g) => Math.abs(g[0] - a) < g[1] + r + 1)) continue; gone.push([a, r]); fn(a, at(x)[1]); return; } };
+    let l = posts.get(track); if (!l || l.v !== track.version) { l = { v: track.version, at: BarrierArt.posts(track), mail: track.things.filter((t) => t.type === 'mailbox').map((t) => t.x) }; posts.set(track, l); }
+    if (isFinite(track.finishX)) { const [x, y] = at(track.finishX); gone.push([x + 4, 6]); flag(ctx, x, y, '#ffcf3d', Math.min(16, box.h * 0.5)); }
+    if (marks.fail !== undefined && marks.fail !== null) put(marks.fail, 4.5, (x, y) => cross(ctx, x, y, 3.6));
+    for (const q of l.mail) put(q, 3.6, (x, y) => { ctx.fillStyle = '#e2503f'; ctx.strokeStyle = '#2b2740'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, 3.4, 0, 7); ctx.fill(); ctx.stroke(); });
+    for (const q of l.at) put(q, 3, (x, y) => BarrierArt.post(ctx, x, y));
+  }
+  function cross(ctx, x, y, r) { for (const [w, col] of [[6, '#fff'], [3, '#e2503f']]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r); ctx.stroke(); } }
   function over(ctx, box, track, marks) {
     const { X, Y } = scale(track, box), at = (x) => [X(x), Y(heightAt(track, x))];
-    const finite = isFinite(track.finishX);
-    for (const t of track.things || []) if (t.type === 'mailbox') { const [x, y] = at(t.x); ctx.fillStyle = '#e2503f'; ctx.strokeStyle = '#2b2740'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y - 6, 3.6, 0, 7); ctx.fill(); ctx.stroke(); }
-    if (finite) flag(ctx, ...at(track.finishX), '#ffcf3d', Math.min(16, box.h * 0.5));
-    BarrierArt.tags(ctx, track, at, { size: box.h < 46 ? 0.72 : 0.86, top: box.y, load: marks.load, small: box.h < 46 });      // what bars the road
+    const finite = isFinite(track.finishX), signs = [], driving = marks.car !== undefined && marks.car !== null, keep = [];
+    if (driving) marksOnly(ctx, box, track, marks, at);
+    else for (const t of track.things || []) if (t.type === 'mailbox') { const [x, y] = at(t.x); ctx.fillStyle = '#e2503f'; ctx.strokeStyle = '#2b2740'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y - 6, 3.6, 0, 7); ctx.fill(); ctx.stroke(); }
+    if (finite && !driving) { flag(ctx, ...at(track.finishX), '#ffcf3d', Math.min(16, box.h * 0.5)); signs.push([at(track.finishX)[0] - 2, at(track.finishX)[0] + 12]); }
     if (marks.steep && marks.steep.deg >= Gauges.SIGN) {              // beside its place and not on the words of the garage: the hill itself stays free
-      const [x, y] = at(marks.steep.x); steepSign(ctx, x, y, marks.steep.deg, 1, -36, box.y);
+      const [x, y] = at(marks.steep.x), b = Math.max(box.y, y - 32); steepSign(ctx, x, y, marks.steep.deg, 1, -36, box.y); signs.push([x - 60, x]); keep.push([x - 59, x - 13, b, b + 19]);
     }
+    if (finite) { const [x, y] = at(track.finishX); keep.push([x - 1, x + 12, y - 16, y]); }
+    if (marks.fail !== undefined && marks.fail !== null) { const [x, y] = at(marks.fail), cy = Math.max(box.y + 8, y - 9); keep.push([x - 7, x + 7, cy - 7, cy + 7]); }
+    if (!driving) for (const q of BarrierArt.tags(ctx, track, at, { size: box.h < 46 ? 0.72 : 0.86, top: box.y, left: box.x - 4, right: box.x + box.w + 4, load: marks.load, keep })) signs.push([q[0], q[1]]);      // what bars the road
     if (marks.ghost !== undefined && marks.ghost !== null) { const [x, y] = at(marks.ghost); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.strokeStyle = '#2b2740'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y - 5, 3.5, 0, 7); ctx.fill(); ctx.stroke(); }
     if (marks.chase) {                                              // the drone of the race, or the front of what comes from behind
       const [x, y] = at(Math.max(track.startX, marks.chase.x));
@@ -95,15 +128,16 @@ const Strip = (() => {
         for (const [dx, dy, r] of [[-9, 4, 4], [-3, 9, 4.5], [2, 4, 4.5]]) { ctx.beginPath(); ctx.arc(x + dx, y - dy, r, 0, 7); ctx.fill(); ctx.stroke(); }
       }
     }
-    if (marks.fail !== undefined && marks.fail !== null) {
-      const [x, y] = at(marks.fail), cy = Math.max(box.y + 8, y - 9);
-      for (const [w, col] of [[6, '#fff'], [3, '#e2503f']]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x - 5, cy - 5); ctx.lineTo(x + 5, cy + 5); ctx.moveTo(x + 5, cy - 5); ctx.lineTo(x - 5, cy + 5); ctx.stroke(); }
+    if (marks.fail !== undefined && marks.fail !== null && !driving) {
+      const [x, y] = at(marks.fail), cy = Math.max(box.y + 8, y - 9); signs.push([x - 9, x + 9, 0.3]);      // if anything must be covered, then the cross: the words tell of it
+      cross(ctx, x, cy, 5);
     }
-    if (marks.car !== undefined && marks.car !== null) {
-      const [x, y] = at(marks.car);
+    if (driving) {
+      const [x, y0] = at(marks.car), y = y0 - 2.5;
       ctx.fillStyle = '#ffcf3d'; ctx.strokeStyle = '#2b2740'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(x, y - 2); ctx.lineTo(x - 6, y - 13); ctx.lineTo(x + 6, y - 13); ctx.closePath(); ctx.fill(); ctx.stroke();
     }
+    return signs;
   }
   // o: { m: where the machine is (m), best: the record or 0, ghost: m or null, car: false: nobody drives }
   function flags(ctx, box, o) {
@@ -120,5 +154,5 @@ const Strip = (() => {
     if (o.car === false) return;
     const x = X(o.m); ctx.fillStyle = '#ffcf3d'; ctx.strokeStyle = '#2b2740'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - 3); ctx.lineTo(x - 6, y - 14); ctx.lineTo(x + 6, y - 14); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
-  return { draw, road, flags, steepSign, over, heightAt, scale, COLORS };
+  return { draw, room, road, flags, steepSign, over, heightAt, scale, COLORS };
 })();

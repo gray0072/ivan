@@ -100,7 +100,7 @@ const Render = (() => {
     ctx.setTransform(D, 0, 0, D, 0, 0); sky(V, cam, t, k); if (!level) ctx.imageSmoothingEnabled = false;      // a slow phone: the pictures are copied without a filter, a third to a half cheaper
     const kk = k * D, px = (v) => (cam.zoom === 1 ? Math.round(v) : v); ctx.setTransform(kk, 0, 0, -kk, px((W / 2 - cam.x * k) * D), px((H / 2 + (cam.y + (view.calm ? 0 : cam.nod)) * k) * D));
     const still = (on) => { Sprites.copy = on; ctx.imageSmoothingEnabled = !on || (level > 0 && cam.zoom < 0.66); }; still(true); each('far', ctx, V, o);      // between the calm view and a wide one the pictures are copied without a filter: at two device pixels nobody sees it, and it costs a seventh
-    Ground.drawBack(ctx, V, o); if (art.mist && level) mist(V, t, kk); Things.back(ctx, run, V, o); each('back', ctx, V, o); Ground.drawLife(ctx, V, o, m.x); Ground.drawRoad(ctx, V, o); each('road', ctx, V, o); Things.solid(ctx, run, V, o); Dangers.draw(ctx, run, V, o);
+    Ground.drawBack(ctx, V, o); if (art.mist && level) mist(V, t, kk); Things.back(ctx, run, V, o); each('back', ctx, V, o); Ground.drawLife(ctx, V, o, m.x); Ground.drawWater(ctx, V); Ground.drawRoad(ctx, V, o); each('road', ctx, V, o); Things.solid(ctx, run, V, o); Dangers.draw(ctx, run, V, o);
     still(false); if (view.ghost) ghost(view.ghost, t);
     lost(run, alpha, t, V); Effects.draw(ctx, true);
     drawMachine(run, m, alpha, t, dt);
@@ -129,7 +129,7 @@ const Render = (() => {
     const on = (fn) => list.push(() => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(0, 0, 4, 4); c.clip(); fn(); c.restore(); });
     for (const mood of People.MOODS) on(() => CarArt.back(c, b, g, { ...base, mood }));
     on(() => { const w = m.wheels.map((q) => ({ ...q, w: 60 })); CarArt.back(c, b, g, { ...base, wheels: w }); CarArt.front(c, b, g, { ...base, wheels: w }); });
-    const dirt = art.n === 3 ? '#d9b264' : '#7a5136', both = (p) => { CarArt.back(c, b, g, p); CarArt.front(c, b, g, p); }; for (const mud of [0.3, 0.6, 1]) for (const w of [0, 60]) on(() => both({ ...base, wheels: m.wheels.map((q) => ({ ...q, w })), mud, dirt })); if (art.n > 1) for (const clog of [0.3, 0.6, 1]) on(() => both({ ...base, wheels: m.wheels.map((q) => ({ ...q, clog })), mud: 0.6, dirt })); on(() => both({ ...base, wear: 0.3 }));
+    const dirt = art.n === 3 ? '#d9b264' : '#7a5136', both = (p) => { CarArt.back(c, b, g, p); CarArt.front(c, b, g, p); }; for (const mud of [0.3, 0.6, 1]) for (const w of [0, 60]) on(() => both({ ...base, wheels: m.wheels.map((q) => ({ ...q, w })), mud, dirt })); if (art.n > 1) for (const clog of [0.3, 0.6, 1]) on(() => both({ ...base, wheels: m.wheels.map((q) => ({ ...q, clog })), mud: 0.6, dirt })); on(() => both({ ...base, wear: 0.3 })); if (mirrors() && track.road.some((r) => r[2] === 'glaze')) on(() => mirrored(b, g, run.gear));
     for (const k of run.cargo) for (const hp of [0.7, 0.2]) on(() => CargoArt.draw(c, { kind: k.kind, x: 0, y: 0, a: 0, shape: k.shape, hp, data: k.data || {} }, { t: 1, fear: 0 }));
     on(() => Effects.prepare()); if (art.mist) on(bank); on(() => Blocks.behind(c, { x0: -1e9, x1: 1e9 }, track, art, 0)); on(() => { for (const k of ['coin', 'can', 'parcel']) ThingsArt.floating(c, k, 0, 0, 0); });
     for (const k of art.life || []) for (const n of [0, 1]) for (const v of [0, 1, 2]) on(() => PlantsArt.critter(c, k, 0, 0, 0, n, v));
@@ -137,7 +137,7 @@ const Render = (() => {
     return list;
   }
   function ahead(run, m, x1) {
-    if (queued.build !== run.build || queued.track !== track || queued.ppm !== Sprites.ppm) { queued = { build: run.build, track, ppm: Sprites.ppm }; Sprites.road = Sprites.stamp; queue = plan(run, m); Ground.cold(); Ground.warm(x1, AHEAD, true); return; }
+    if (queued.build !== run.build || queued.track !== track || queued.ppm !== Sprites.ppm) { queued = { build: run.build, track, ppm: Sprites.ppm }; Sprites.road = Sprites.stamp; turn = 0; queue = plan(run, m); Ground.cold(); Ground.warm(x1, AHEAD, true); return; }
     if (Ground.warm(x1, AHEAD)) return; const f = queue.shift(); if (f) f();
     else if (++turn % 40 === 0 && Sprites.pixels > Sprites.room * 0.72) for (const l of layers) if (l.plan) for (const g of l.plan(scrap, run, Ground.art)) { scrap.save(); scrap.setTransform(1, 0, 0, 1, 0, 0); g(); scrap.restore(); }      // little room: what the layers will need is still wanted
   }
@@ -165,12 +165,24 @@ const Render = (() => {
     if (sh > 0.02 && !run.track.zones.some((z) => (z.type === 'pit' || z.type === 'lava') && m.x > z.x0 && m.x < z.x1) && !run.bridges.some((b) => b.type !== 'falling' && m.x > b.def.x0 && m.x < b.def.x1)) { ctx.save(); ctx.translate(m.x, gy - 0.05); ctx.rotate(Track.slopeAt(run.track, m.x)); Ink.oval(ctx, 0, 0, (m.g.x1 - m.g.x0) * 0.52, 0.1); ctx.fillStyle = 'rgba(35,15,50,' + sh + ')'; ctx.fill(); ctx.restore(); }
     // ice shows the machine once more, upside down and pale
     if (sh > 0.05 && Track.matAt(run.track, m.x) === 'ice' && level) { ctx.save(); ctx.translate(m.x, gy); ctx.rotate(Track.slopeAt(run.track, m.x)); ctx.beginPath(); ctx.rect(-4, -0.37, 8, 0.34); ctx.clip(); ctx.globalAlpha = 0.42; Ink.oval(ctx, 0, -0.34 - up * 0.1, (m.g.x1 - m.g.x0) * 0.42, 0.24); ctx.fillStyle = CarArt.paintOf(run.build); ctx.fill(); for (const w of m.wheels.slice(0, 2)) { Ink.oval(ctx, w.x, -0.1, w.r * 0.8, 0.2); ctx.fillStyle = '#41679a'; ctx.fill(); } ctx.restore(); }
+    // mirror ice shows all of it, upside down and pressed flat, so that it is in the strip of ice; it ends with the ice, at the edge of a gap
+    const air = Math.max(0, up - (m.g.com.y - m.g.road)); if (air < 1.2 && mirrors() && Track.matAt(run.track, m.x) === 'glaze') {
+      let l = -9, r = 9; for (const z of run.track.zones) if (z.type === 'pit') { if (z.x0 > m.x) r = Math.min(r, z.x0 - m.x); else if (z.x1 < m.x) l = Math.max(l, z.x1 - m.x); else l = r = 0; }
+      const q = Track.slopeAt(run.track, m.x, m.g.wheelbase / 2); ctx.save(); ctx.translate(m.x, gy); ctx.rotate(q); if (l > m.g.x0 || r < m.g.x1) { ctx.beginPath(); ctx.rect(l, -0.5, r - l, 0.5); ctx.clip(); }
+      ctx.translate(Math.cos(q) * (m.ox - m.x) + Math.sin(q) * (m.oy - gy), -air * 0.1); ctx.globalAlpha = 1 - air / 1.2; Sprites.put(ctx, mirrored(run.build, m.g, run.gear)); ctx.restore();
+    }
     const local = () => { ctx.save(); ctx.translate(m.ox, m.oy); ctx.rotate(m.a); };
     local(); CarArt.back(ctx, run.build, m.g, pose); ctx.restore();
     const fear = run.over ? 0 : Math.min(1, (m.airTime > 0.25 ? 0.6 : 0) + Math.abs(m.vx) / 26 + (E.ouch > 0 ? 0.4 : 0));
     for (const c of run.cargo) if (!c.lost && !layers.some((l) => l.hides && l.hides(c))) CargoArt.draw(ctx, cargoOf(c, alpha), { t, fear });
     local(); CarArt.front(ctx, run.build, m.g, pose); ctx.restore();
   }
+  const mirrors = () => level > 0 && !(art.names && art.names.glaze);
+  // one still picture of the machine for all of the drive: painted anew in every frame it would cost as much as the machine
+  const mirrored = (build, g, gear) => Sprites.get('mirror|' + JSON.stringify(build) + gear, [g.x0 - 0.3, -0.46, g.x1 + 0.3, 0], (c) => {
+    const p = { t: 1, energy: 1, gear, bowl: !!(track && track.airless) }; c.save(); c.scale(1, -0.32); c.translate(0, 0.08 - g.road); CarArt.back(c, build, g, p); CarArt.front(c, build, g, p); c.restore();
+    const f = c.createLinearGradient(0, 0, 0, -0.46); f.addColorStop(0, 'rgba(0,0,0,.25)'); f.addColorStop(0.6, 'rgba(0,0,0,.4)'); f.addColorStop(1, '#000'); c.globalCompositeOperation = 'destination-out'; c.fillStyle = f; c.fillRect(g.x0 - 1, -0.5, g.x1 - g.x0 + 2, 0.6); c.globalCompositeOperation = 'source-over';
+  }, 1, true);
   function ghost(gh, t) { const g = Build.geometry(gh.build); ctx.save(); ctx.globalAlpha = 0.34; ctx.translate(gh.x, gh.y); ctx.rotate(gh.a || 0); ctx.translate(-g.com.x, -g.com.y); CarArt.draw(ctx, gh.build, g, { t, still: true, mood: 'happy', bowl: !!(track && track.airless) }); ctx.restore(); ctx.globalAlpha = 1; }
 
   // Night and caves: the dark lies round the machine in soft steps, a round light and the beam of the lamp together, one outline in the other. Painted on a small canvas, a quarter of the screen each way,

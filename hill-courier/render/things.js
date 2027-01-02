@@ -64,7 +64,8 @@ const Things = (() => {
       return;
     }
     const since = wake(run, o), n = run.track.n || 1, put = (dx, fn) => { ctx.save(); ctx.translate(q.x + dx, y + 0.05); fn(); ctx.restore(); };
-    if (!(globalThis.Finale && Finale.on(run))) { put(8.9, () => VillageArt.mark(ctx, art, up(since, 0.55), t)); put(12.8, () => { ctx.scale(0.92, 0.92); VillageArt.house(ctx, art, n + 1, up(since, 0.95), t); }); }      // the last road ends at the lighthouse (render/finale.js) put(4.9, () => VillageArt.house(ctx, art, n, up(since, 0.2), t));
+    if (!(globalThis.Finale && Finale.on(run))) { put(8.9, () => VillageArt.mark(ctx, art, up(since, 0.55), t)); put(12.8, () => { ctx.scale(0.92, 0.92); VillageArt.house(ctx, art, n + 1, up(since, 0.95), t); }); }      // the last road ends at the lighthouse (render/finale.js)
+    put(4.9, () => VillageArt.house(ctx, art, n, up(since, 0.2), t));
     if (joy && !o.alive && since > 1 + V.shots * 0.55 && V.shots < 7) { V.shots++; Effects.burst('rocket', { x: q.x + 3 + (V.shots * 37 % 11), y: y + 5 + (V.shots * 53 % 7) * 0.3 }); }
     // the arch over the finish: two poles, flags between them that hang down until the post is here
     const x0 = q.x - 1.4, x1 = q.x + 2.2, h = 3.1, fly = up(since, 0);
@@ -109,6 +110,8 @@ const Things = (() => {
       ctx.beginPath(); top.forEach((p, j) => ctx[j ? 'lineTo' : 'moveTo'](p[0], p[1] - 0.045)); Ink.stroke(ctx, '#f4feff', 0.055); i = e + 1;
     }
     ctx.beginPath(); for (let i = 1; i < n; i += 3) { const p = P[i], s = 0.25 + Ink.hash(i) * 0.25; ctx.moveTo(p[0] - s, p[1] + 0.02); ctx.lineTo(p[0] - s * 0.2, p[1] - 0.1); } Ink.stroke(ctx, '#e6faff', 0.03);
+    // thin ice shows what it is before anybody stands on it: dark cracks go right through it
+    ctx.beginPath(); for (let i = 2; i < n - 2; i += 4) { const p = P[i], u = Ink.hash(i * 17), s = u > 0.5 ? 1 : -1; ctx.moveTo(p[0] - s * 0.5, p[1] + 0.07); ctx.lineTo(p[0] - s * 0.16, p[1]); ctx.lineTo(p[0] - s * 0.04, p[1] + 0.05); ctx.lineTo(p[0] + s * 0.14, p[1] - 0.09); ctx.lineTo(p[0] + s * 0.24, p[1] - 0.18); ctx.moveTo(p[0] - s * 0.16, p[1]); ctx.lineTo(p[0] - s * 0.26, p[1] - 0.15); ctx.moveTo(p[0] + s * 0.14, p[1] - 0.09); ctx.lineTo(p[0] + s * 0.52, p[1] - 0.03); } Ink.stroke(ctx, '#2f659f', 0.035);
     // the cracks run out from the heaviest place
     if (k > 0.35 || br.broken) { let w = 0; br.planks.forEach((p, i) => { if ((p.load || 0) > (br.planks[w].load || 0)) w = i; }); ctx.beginPath(); const N = Math.ceil((k - 0.3) * 9); for (let i = Math.max(0, w - N); i <= Math.min(n - 1, w + N); i++) { const p = P[i], u = Ink.hash(i * 13); ctx.moveTo(p[0] - 0.2, p[1] + 0.07); ctx.lineTo(p[0] - 0.05 + u * 0.1, p[1] - 0.02); ctx.lineTo(p[0] - 0.12 + u * 0.2, p[1] - 0.12); ctx.moveTo(p[0] - 0.05 + u * 0.1, p[1] - 0.02); ctx.lineTo(p[0] + 0.2, p[1] + 0.05); } Ink.stroke(ctx, k > 0.8 ? '#1f3f78' : '#3f73ad', 0.03 + 0.02 * Math.min(1, k)); }
   }

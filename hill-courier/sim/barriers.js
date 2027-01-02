@@ -7,6 +7,7 @@
 //
 // A gate thing: { type: 'gate', x, y, max | min: kg, len: m, room: m between the arms of a lock, and live: state 'shut' | 'ring' | 'open' | 'past',
 //   up: 0..1 the front arm, rear: 0..1 the rear arm of a lock (1: up), bend: m the arm is pushed out, lamp 'wait' | 'come' | 'no' | 'go',
+//   side: 1 | -1 the arm comes down to the right or, behind a machine that has passed, to the left: nobody stands across it,
 //   on: the machine stands at it, kg: what the scale shows, bad: the cause it will fail with, no: s it has stood there without passing }
 // A fence thing: { type: 'fence', x, y, h, lean: -1..1 how far it is pressed over, over: a machine is hopping over it, scared: s since it was touched }
 // A beam thing: { type: 'beam', x, y, h, lean: -1..1, scared } it hangs h over the road; only the height of the machine as it stands counts (geometry.height)
@@ -21,9 +22,29 @@ const Barriers = {
     run.bars = run.things.filter((q) => Barriers.TYPES.includes(q.type));
     for (const q of run.bars) if (q.state === undefined || !run.car) Barriers.reset(q);
     run.gas = 0;
+    if (!run.hard) run.hard = run.track.endless ? [] : Barriers.stretches(run.track);
+  },
+  // the long places that ask for a part: a bog, slime or mirror ice, a sheet of thin ice, a deep river: [{ type, x, end }]
+  stretches(track) {
+    const out = [], r = track.road, D = BARRIER.hard;
+    for (let i = 0; i < r.length - 1; i++) { const m = r[i][2], l = out[out.length - 1]; if (m !== 'bog' && m !== 'glaze') continue; if (l && l.type === m && r[i][0] - l.end < 0.01) l.end = r[i + 1][0]; else out.push({ type: m, x: r[i][0], end: r[i + 1][0] }); }
+    for (const b of track.bridges) if (b.ice && b.limitKg) out.push({ type: 'ice', x: b.x0, end: b.x1 });
+    for (const z of track.zones) if (z.type === 'water' && !out.some((q) => q.x < z.x1 && q.end > z.x0)) out.push({ type: 'water', x: z.x0, end: z.x1 });
+    return out.filter((q) => q.end - q.x >= D).sort((a, b) => a.x - b.x);
+  },
+  // who got past one of them on its own wheels: said once in a run, for the small reward (render/onlookers.js). A return to a mailbox does not make it new
+  solved(run) {
+    if (run.over) return; const tail = Barriers.tail(run), far = (q) => tail > (q.end || q.x + (q.type === 'gate' ? 0 : q.len || 0)) + 0.35;
+    for (const l of [run.bars, run.hard]) for (const q of l) if (!q.done && far(q) && (q.type !== 'gate' || q.state === 'past')) { q.done = true; if (tail < (q.end || q.x + (q.len || 0)) + 4) run.emit('barPassed', { kind: q.type, x: q.x, y: q.y }); }
+  },
+  // the tunnels that are too low for the tallest machine: [{ type: 'roof', x, x1, h }], for the signs (render/barriers.js, ui/garage.js). One with a beam before it that is no higher has its sign there
+  roofs(track) {
+    const out = []; if (track.endless) return out;
+    for (const c of track.chains) { if (c.kind !== 'platform' || c.open || c.pts.length !== 7) continue; const x = c.pts[0][0], h = Math.round((c.pts[4][1] - Track.heightAt(track, (x + c.pts[2][0]) / 2)) * 100) / 100; if (h < BARRIER.lowRoof && !track.things.some((q) => q.type === 'beam' && q.h <= h && q.x < x)) out.push({ type: 'roof', x, x1: c.pts[2][0], h }); }
+    return out;
   },
   reset(q) {
-    if (q.type === 'gate') Object.assign(q, { state: 'shut', up: 0, rear: q.len ? 1 : 0, bend: 0, lamp: 'wait', on: false, kg: 0, bad: null, no: 0, stand: 0, t: 0, knock: 0, hit: false, touch: -9 });
+    if (q.type === 'gate') Object.assign(q, { state: 'shut', side: 1, up: 0, rear: q.len ? 1 : 0, bend: 0, lamp: 'wait', on: false, kg: 0, bad: null, no: 0, stand: 0, t: 0, knock: 0, hit: false, touch: -9 });
     else Object.assign(q, { state: 'up', lean: 0, over: false, scared: 9, side: 1, touch: -9, bad: null, stuck: 0, wheel: 0, sat: null });
   },
 
@@ -34,6 +55,7 @@ const Barriers = {
   // what a barrier has against a machine: null or the cause. g: Build.geometry() or { size, height, clearance }
   refuses(run, q) { return Barriers.verdict(q, Barriers.weight(run), run.geometry); },
   verdict(q, kg, g) {
+    if (q.type === 'roof') return g.height > q.h + Barriers.ROOF_GIVES ? 'tooTall' : null;      // it stands a little lower on its springs than on paper
     if (q.type === 'beam') return g.height > q.h + 0.005 ? 'tooTall' : null;
     if (q.type === 'stumps') return g.clearance < q.h - 0.005 ? 'tooLow' : null;
     if (q.type === 'grid') return !(g.wheels && g.wheels.length > 2) && Math.min(g.rF, g.rR) < q.r - 0.005 ? 'smallWheels' : null;
@@ -95,7 +117,7 @@ const Barriers = {
     q.on = near; q.kg = near ? Barriers.weight(run) : 0;
     if (near) q.touch = run.t;
     if (q.state === 'shut') {
-      if (tail > q.x) q.state = 'past';                  // it came back to a mailbox behind this gate
+      if (tail > q.x) { q.state = 'past'; q.side = -1; }                  // it came back to a mailbox behind this gate
       else if (near && Math.abs(b.vx) < G.slow && !run.over) {
         const bad = Barriers.refuses(run, q), inside = tail > back;
         q.bad = bad;
@@ -116,12 +138,12 @@ const Barriers = {
     } else if (q.state === 'ring') { q.t += dt; if (q.t > G.ringS) q.state = 'open'; }
     else if (q.state === 'open') {
       q.up = Math.min(1, q.up + dt / G.riseS);
-      if (tail > q.x + 0.35) { q.state = 'past'; q.lamp = 'wait'; say('gateShut'); } else if (front < q.x - G.near - 0.8) { q.state = 'shut'; q.stand = 0; }
+      if (tail > q.x + 0.35) { q.state = 'past'; q.side = -1; q.lamp = 'wait'; say('gateShut'); } else if (front < q.x - G.near - 0.8) { q.state = 'shut'; q.stand = 0; }
     }
     if (q.state !== 'open') q.up = Math.max(0, q.up - dt / G.fallS);
     // the arms: who comes from the left leans on the front one, who has passed leans on it from the right, who is in the lock has the rear one behind
     let bend = 0;
-    if (q.state === 'past') { const deep = q.x + G.pad - tail; if (deep > 0) { Barriers.stop(run, deep, 1, G.give); bend = -deep; } }
+    if (q.state === 'past') { const deep = q.x + G.pad - tail; if (deep > 0) { Barriers.stop(run, deep, 1, G.giveBack); bend = -deep; } }
     else if (q.up < 0.6 && b.x < q.x + G.give) { const deep = front - (q.x - G.pad); if (deep > 0) { Barriers.stop(run, deep, -1, G.give); bend = deep; if (!q.hit) { q.hit = true; say('gateHit', { speed: Math.abs(b.vx) }); } } }
     if (bend <= 0) q.hit = false;
     if (q.len && q.rear < 0.4 && q.state !== 'past' && tail > back - 0.5 && b.x > back) { const deep = back - tail; if (deep > 0) Barriers.stop(run, deep, 1, G.give); }
@@ -163,7 +185,8 @@ const Barriers = {
   bars(q) { return Math.max(2, Math.round(q.len / (q.r * 1.5))); },
   // a cattle grid: the wheel that is too small drops between the bars and is held there; the others roll over it
   grid(run, q) {
-    const car = run.car, G = BARRIER, end = q.x + q.len, slot = 1.5 * q.len / Barriers.bars(q) - 0.45; let stuck = 0;      // under full gas it comes to rest in the middle of the second slot q.scared += PHYS.dt;
+    const car = run.car, G = BARRIER, end = q.x + q.len, slot = 1.5 * q.len / Barriers.bars(q) - 0.45; let stuck = 0;      // under full gas it comes to rest in the middle of the second slot
+    q.scared += PHYS.dt;
     if (Barriers.verdict(q, 0, run.geometry)) {
       if (Barriers.front(run) < q.x) q.side = 1; else if (Barriers.tail(run) > end) q.side = -1;
       for (const w of car.wheels) {

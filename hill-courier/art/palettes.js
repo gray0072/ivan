@@ -25,11 +25,15 @@ const SURFACE_LOOK = {
   lava:   { top: '#6b3340', edge: '#ff9a3c', deep: '#b8351f', thick: 0.36, kind: 'cracks' }      // cooled, still hot inside: render/lava.js lets its cracks glow
 };
 
+// The water of a river, where a region says nothing else: behind the machine from the top to the bottom, in front of it, the line of its surface, what splashes.
+const WATER_LOOK = { back: ['#5db4e4', '#2a6fae'], front: 'rgba(58,150,214,.5)', edge: '#d9f6ff', drop: ['#7fd0f2', '#dff6ff'] };
+
 // shape of a far layer: 'peaks' | 'hills' | 'mesas' | 'cones' | 'craters' | 'woods' | 'shrooms' | 'sea' (the tops of clouds below the road; drift = px a second)
 //   at = where its base line stands (share of the view's height), h = how high it rises, par = its speed against the road,
 //   wave = px between two tops at a view 400 px high, c = colour, lit = its sunny side, snow = caps, deco = small things on it.
 //   fog = how white the foot of every far layer is (0.55), mist = the colour of the fog that drifts over the road, block = what a tunnel is made of (Blocks in render/ground.js),
 //   strata = colour of the level layers in the soil, life = kinds of small inhabitants (CRITTER in art/plants.js), folk = who waits in the village (People.FOLK),
+//   names = surfaces that are something else here (their name and sign in the scouting), water = the colours of its rivers { back, front, edge, drop, salt },
 //   coat = surfaces with colours of their own here, bare = no blades of grass, dark = it is night already in these colours (nightArt changes nothing),
 //   cave = what grows and lives where a zone is dark, and the tones of the cave's wall (render/caves.js).
 const REGION_ART = {
@@ -53,6 +57,7 @@ const REGION_ART = {
     ],
     soil: ['#7f5a45', '#664639', '#4e3531'], soilLine: '#3e2828', stone: ['#a79a86', '#76695f'], bury: ['roots', 'shell', 'bone'],
     lip: '#4f7f42', leaf: ['#4f9a55', '#7bb85c', '#39794d'], trunk: '#7d5644', trees: ['giant', 'fir', 'mushroom', 'slender', 'mushroom', 'rootArch'], small: ['mushrooms', 'fern', 'stump', 'fern', 'lantern', 'bush'],
+    names: { glaze: 'slime' }, coat: { glaze: { top: '#b4e2a4', edge: '#ffffff', deep: '#5f9f86', thick: 0.55, kind: 'slime' } },      // here it is what the giant snail left behind: green silver, with bubbles and threads
     haze: '#cfe6d6', air: 'mist', light: 0.92, block: 'roots', life: ['shroom', 'snail', 'shroom'], mist: '#eef8ea'
   },
   canyon: {
@@ -64,6 +69,7 @@ const REGION_ART = {
     ],
     soil: ['#c9693f', '#a94f36', '#883c33'], soilLine: '#6e2c2a', stone: ['#e79a68', '#a35a48'], bury: ['bone', 'shell', 'pot'],
     lip: '#cf8a48', leaf: ['#6fa84f', '#93c25a', '#4d8748'], trunk: '#8d5a42', trees: ['cactus', 'arch', 'cactus', 'hoodoo', 'dry'], small: ['stone', 'tumble', 'skull', 'cactusS', 'cactusS', 'mineCart'],
+    names: { water: 'salt' }, water: { back: ['#e0606a', '#a82a48'], front: 'rgba(222,72,88,.6)', edge: '#ffe9e2', drop: ['#ee6a74', '#ffd9d2'], salt: true },      // the rivers are red and salty, with a white crust
     haze: '#f6cd9c', air: 'dust', light: 1, block: 'rock', strata: 'rgba(246,176,116,.38)', life: ['meerkat', 'lizard', 'meerkat']
   },
   snow: {

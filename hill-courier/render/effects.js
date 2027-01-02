@@ -25,7 +25,7 @@ const Effects = (() => {
     flip() { S.glee = 1.6; confetti(S.x, S.y + 1, 10); }, airtime(d) { if (d.s > 1.1) S.glee = 1; },
     crack(d) { const y = roadY(d.x); burst(5, () => add('chip', d.x + r(-0.3, 0.3), y, r(-1.2, 1.2), r(0.6, 2.2), r(0.05, 0.1), 0.8, '#c68a4e')); add('puff', d.x, y - 0.1, 0, -0.4, 0.2, 0.5, '#e8d2b0'); },
     bridgeBreaks(d) { const x = d.x === undefined ? S.x : d.x, y = roadY(x); Camera.kick(8); burst(14, () => add('chip', x + r(-1, 1), y, r(-2.5, 2.5), r(0.5, 3.6), r(0.07, 0.16), 1.1, rnd() > 0.5 ? '#c68a4e' : '#a86a38')); },
-    splash(d) { const v = Math.min(1.6, 0.6 + (d.speed || 3) / 9); burst(12, () => add('drop', S.x + r(-0.4, 1.2), S.y - S.low + 0.1, r(-2, 3.4) * v, r(1.4, 4) * v, r(0.05, 0.1), 0.8, rnd() > 0.4 ? '#7fd0f2' : '#dff6ff')); S.mud = Math.max(0, S.mud - 0.35); },
+    splash(d) { const v = Math.min(1.6, 0.6 + (d.speed || 3) / 9); burst(12, () => add('drop', S.x + r(-0.4, 1.2), S.y - S.low + 0.1, r(-2, 3.4) * v, r(1.4, 4) * v, r(0.05, 0.1), 0.8, (Ground.art && Ground.art.water || WATER_LOOK).drop[rnd() > 0.4 ? 0 : 1])); S.mud = Math.max(0, S.mud - 0.35); },
     clog() { burst(6, () => add('blob', S.x + r(-1, 1), S.y - S.low + 0.3, r(-1.4, 1.4), r(0.6, 2), 0.07, 0.6, dustOf(S.mat))); }, wash() { S.glee = 0.8; burst(8, () => add('star', S.x + r(-1, 1), S.y - 0.3, r(-0.6, 0.6), r(0.5, 1.6), 0.08, 0.7, '#e8fbff')); },
     gadget(d) { if (d.type === 'spring') { add('ring', S.x, S.y - S.low + 0.1, 0, 0, 0.7, 0.35, '#c9ffb0'); burst(6, () => add('puff', S.x + r(-0.7, 0.7), S.y - S.low, r(-1.4, 1.4), r(0, 0.5), 0.22, 0.45, '#f2ead8')); } },
     overheat() { S.ouch = 1; burst(8, () => add('puff', S.x + 0.8 + r(-0.2, 0.2), S.y + 0.5, r(-0.6, 0.3), r(0.8, 1.8), r(0.2, 0.34), 0.9, '#fdfdfd')); },

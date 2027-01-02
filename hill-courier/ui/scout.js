@@ -28,9 +28,7 @@ UI.define('scout', {
     const { ctx, w, h } = fitCanvas(cv);
     ctx.clearRect(0, 0, w, h);
     const g = Build.geometry(Build.fix(Save.data.build, Save.data.parts)), kg = Math.round(g.mass + Progress.get(id).cargo.reduce((m, k) => m + CARGO[k].mass, 0));      // what the signs of the road say about the machine as it is
-    const at = Draw.profile(ctx, t, { x: 0, y: 0, w, h }, { fail: last ? last.x : null, load: { ...g, kg } }), steep = Gauges.steepest(t);
-    lowRoof(ctx, t, at, g);
-    if (at && steep.deg >= Gauges.SIGN) Strip.steepSign(ctx, at.X(steep.x), at.Y(steep.x) - 4, steep.deg, 1.25, -34);
+    Draw.profile(ctx, t, { x: 0, y: 0, w, h }, { fail: last ? last.x : null, load: { ...g, kg }, steep: Gauges.steepest(t) });
   },
   acts: {
     back() { Flow.map(); },
@@ -60,12 +58,6 @@ UI.define('telescope', (() => {
   };
 })());
 
-// the sign of a low way without a beam before it: how high it is, red when this machine is higher. at: { X, Y } of the picture; also on the garage's road (ui/garage.js)
-function lowRoof(ctx, t, at, g, s = 1) {
-  const l = Barriers.limits(t); if (!at || !l.roof) return;
-  BarrierArt.tag(ctx, at.X(l.roofX), at.Y(l.roofX), { type: 'beam', h: l.roof }, s, 0, g.height > l.roof + Barriers.ROOF_GIVES, at.Y(l.roofX));
-}
-
 // something in the garage that the player has not seen yet: the garage itself (nothing was ever shaped), or a new part
 const garageNews = () => !Save.data.seen.pull || Save.data.parts.some((p) => Save.data.seen['new.' + p]);
 
@@ -76,7 +68,8 @@ function surfaces(t, d) {
   const list = Object.keys(len).filter((m) => len[m] > 4 && Glyph.has(m)).sort((a, b) => len[b] - len[a]);
   if ((t.bridges || []).length) list.push('bridge');
   if ((t.zones || []).some((z) => z.type === 'water')) list.push('water');
-  return [...new Set(list)].slice(0, 5);
+  const own = regionArt(d.region).names || {};      // here it is not mirror ice but what the giant snail left
+  return [...new Set(list)].slice(0, 5).map((m) => own[m] || m);
 }
 // "2 × crate, anvil"
 function cargoText(kinds) {

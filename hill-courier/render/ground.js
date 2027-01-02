@@ -33,7 +33,7 @@ const Ground = (() => {
       k.chunks = cut.slice(0, -1).map((from, j) => (old && old[j] === from && old[j + 1] === cut[j + 1] ? k.chunks[j] : null));
       k.x0 = cut.slice(0, -1).map((from) => c.pts[from][0]);
     });
-    waters = track.zones.filter((z) => z.type === 'water').map((z) => ({ z, path: null })); pits = track.zones.filter((z) => z.type === 'pit' || (z.type === 'lava' && Track.heightAt(track, (z.x0 + z.x1) / 2) > z.y1 + 0.3)).map((z) => (z.type === 'pit' ? z : { x0: z.x0, x1: z.x1, y0: z.y0, y1: Math.min(Track.heightAt(track, z.x0), Track.heightAt(track, z.x1)) - 2.2 }));      // a pit may have lava at its bottom
+    waters = track.zones.filter((z) => z.type === 'water').map((z) => ({ z, path: null, ice: track.bridges.some((b) => b.type === 'weak' && b.x0 < z.x1 && b.x1 > z.x0) })); pits = track.zones.filter((z) => z.type === 'pit' || (z.type === 'lava' && Track.heightAt(track, (z.x0 + z.x1) / 2) > z.y1 + 0.3)).map((z) => (z.type === 'pit' ? z : { x0: z.x0, x1: z.x1, y0: z.y0, y1: Math.min(Track.heightAt(track, z.x0), Track.heightAt(track, z.x1)) - 2.2 }));      // a pit may have lava at its bottom
     hot = track.zones.filter((z) => z.type === 'lava' || z.type === 'hot');
   }
 
@@ -110,6 +110,11 @@ const Ground = (() => {
     else if (kind === 'wet') { if (h(11) > 0.5) { const d = 0.1 + h(12) * 0.12, l = 0.8 + h(13) * 1.5, a = at(0, d), b = at(l * 0.5, d - 0.05), c = at(l, d), e = at(l * 0.5, d + 0.06); wet.moveTo(a[0], a[1]); wet.quadraticCurveTo(b[0], b[1], c[0], c[1]); wet.quadraticCurveTo(e[0], e[1], a[0], a[1]); } if (h(1) > 0.62) { const d = 0.17 + h(2) * 0.16, a = at(0.05, d), b = at(0.5, d + 0.05), c = at(1, d); lit.moveTo(a[0], a[1]); lit.quadraticCurveTo(b[0], b[1], c[0], c[1]); } if (h(5) > 0.55) { const d = 0.42 + h(4) * 0.2, a = at(-0.2, d), b = at(0.5, d + 0.07), c = at(1.1, d); det.moveTo(a[0], a[1]); det.quadraticCurveTo(b[0], b[1], c[0], c[1]); } if (h(6) > 0.78) { const a = at(h(7), 0.03); hair.moveTo(a[0] + 0.09, a[1]); hair.arc(a[0], a[1], 0.05 + h(8) * 0.05, 0, 7); } }
     else if (kind === 'soft') { if (h(1) > 0.6) seg(det, at(0.1, 0.2 + h(2) * 0.14), at(0.6, 0.2 + h(2) * 0.14)); if (h(4) > 0.7) seg(lit, at(h(5), 0.13), at(h(5) + 0.04, 0.13)); }
     else if (kind === 'shine') { seg(lit, at(0, 0.09), at(0.7 + h(2) * 0.3, 0.09)); if (h(1) > 0.45) { const t = h(3) * 0.6; seg(lit, at(t, 0.13), at(t + 0.1, 0.3)); seg(lit, at(t + 0.14, 0.13), at(t + 0.2, 0.24)); } if (h(5) > 0.7) { const a = at(h(6), 0.02), b = at(h(6) + 0.2, 0.2); seg(det, a, b); seg(det, b, at(h(6) + 0.05, 0.31)); } }
+    else if (kind === 'slime') {           // det: drops that hang from it, hair: bubbles, wet: long gleams
+      if (h(1) > 0.4) { const a = at(h(2), 0.26), l = 0.16 + h(4) * 0.24; det.moveTo(a[0], a[1]); det.lineTo(a[0], a[1] - l - 0.1); }
+      for (let i = 0; i < 2; i++) if (h(i + 5) > 0.45) { const a = at(h(i + 7), 0.16 + h(i + 9) * 0.2), r = 0.03 + h(i + 11) * 0.055; hair.moveTo(a[0] + r, a[1]); hair.arc(a[0], a[1], r, 0, 7); }
+      if (h(13) > 0.35) { const d = 0.08 + h(14) * 0.05, l = 0.9 + h(15) * 1.2, a = at(0, d), b = at(l * 0.5, d - 0.05), c = at(l, d), e = at(l * 0.5, d + 0.07); wet.moveTo(a[0], a[1]); wet.quadraticCurveTo(b[0], b[1], c[0], c[1]); wet.quadraticCurveTo(e[0], e[1], a[0], a[1]); }
+    }
     else if (kind === 'rivets') { seg(lit, at(0.5, 0.12), at(0.52, 0.12)); }
     else if (kind === 'planks') { seg(det, at(0, 0), at(0, look.thick * 0.8)); }
   }
@@ -138,13 +143,13 @@ const Ground = (() => {
   const smallOf = (cell, A) => { const h = Ink.hash(cell * 3 + 11); return h < 0.42 ? 'grass' : A.small[Math.floor(Ink.hash(cell * 17) * A.small.length)]; };
   function grow(ch, pts, mats, r0, r1) {
     let last = r0 === 40 ? -1e9 : Math.floor(pts[r0][0] / 1.55);                                 // that cell belongs to the piece before: else its plant would stand twice
-    const busy = track.things.filter((t) => (/house|mailbox|sign|cow|boulder|skydrop/.test(t.type) || PlantsArt.PLANTS.includes(t.type)) && t.x > ch.x0 - 5 && t.x < ch.x1 + 5), plat = track.chains.filter((c) => c.kind !== 'ground').map((c) => [Math.min(...c.pts.map((p) => p[0])), Math.max(...c.pts.map((p) => p[0]))]);
+    const busy = track.things.filter((t) => (/house|mailbox|sign|cow|boulder|skydrop|gate|fence|beam|grid|stumps|hook/.test(t.type) || PlantsArt.PLANTS.includes(t.type)) && t.x > ch.x0 - 5 && t.x < ch.x1 + 5).concat(Onlookers.places(track)), plat = track.chains.filter((c) => c.kind !== 'ground').map((c) => [Math.min(...c.pts.map((p) => p[0])), Math.max(...c.pts.map((p) => p[0]))]);
     const tree = (n, A) => { const k = A.trees[Math.floor(Ink.hash(n * 11) * A.trees.length)]; return k === 'den' && n % 5 ? A.trees[0] : k; }, caves = art.cave ? track.zones.filter((z) => z.type === 'dark') : [];      // a den is a rare sight
     for (let j = r0 === 40 ? 1 : r0 + 1; j < (r1 >= pts.length - 2 ? r1 + 1 : pts.length); j++) {
       const p = pts[j], q = pts[j - 1], cell = Math.floor(p[0] / 1.55); if (cell === last || ch.over) continue; last = cell;
       const slope = (p[1] - q[1]) / Math.max(0.01, p[0] - q[0]); if (mats[j] === 'bare' || mats[j] === 'wood' || Math.abs(slope) > 0.75) continue;
       if (pits.some((z) => p[0] > z.x0 - 1.2 && p[0] < z.x1 + 1.2) || waters.some((w) => p[0] > w.z.x0 && p[0] < w.z.x1) || plat.some((z) => p[0] > z[0] - 0.8 && p[0] < z[1] + 0.8) || hot.some((z) => p[0] > z.x0 - 1 && p[0] < z.x1 + 1)) continue;
-      const h = Ink.hash(cell * 3 + 11), wood = N(cell * 0.21, 33), near = (d) => busy.some((t) => Math.abs(t.x - p[0]) < (t.type === 'house' || t.type === 'den' || t.type === 'skydrop' ? d + 2.2 : d)), x = p[0] + (Ink.hash(cell + 77) - 0.5) * 0.9, y = p[1] + 0.08, v = Math.floor(Ink.hash(cell * 7) * 3), A = caves.some((z) => p[0] > z.x0 && p[0] < z.x1) ? art.cave : art, same = smallOf(cell, A) === smallOf(cell - 1, A);
+      const h = Ink.hash(cell * 3 + 11), wood = N(cell * 0.21, 33), near = (d) => busy.some((t) => Math.abs(t.x - p[0]) < (t.room ? t.room + d * 0.6 : t.type === 'house' || t.type === 'den' || t.type === 'skydrop' ? d + 2.2 : d)), x = p[0] + (Ink.hash(cell + 77) - 0.5) * 0.9, y = p[1] + 0.08, v = Math.floor(Ink.hash(cell * 7) * 3), A = caves.some((z) => p[0] > z.x0 && p[0] < z.x1) ? art.cave : art, same = smallOf(cell, A) === smallOf(cell - 1, A);
       if (cell % 3 === 0 && h < 0.2 + wood * 0.6 && !near(1.6)) ch.plants.push({ tall: true, kind: tree(cell, A), x, y: y + 0.06, v, k: [0.72, 0.86, 1][v] });
       else if (h > 0.8 && A.life && cell % 4 === 1 && !near(2.4) && Math.abs(slope) < 0.25) ch.life.push({ kind: A.life[Math.floor(Ink.hash(cell * 23) * A.life.length)], x, y: y + 0.02, v: Math.floor(Ink.hash(cell * 29) * 6) });
       else if (h < 0.8 && !near(0.8) && Math.abs(slope) < 0.5 && !((art.bare || A !== art) && (h < 0.42 || same))) ch.plants.push({ kind: same ? 'grass' : smallOf(cell, A), x, y: y + 0.03, v, k: [0.86, 1, 1.14][v], a: Math.abs(slope) < 0.06 || PlantsArt.LIGHT[same ? 'grass' : smallOf(cell, A)] ? 0 : Math.atan(slope) * 0.8 });      // a lamp stands upright, also on a hill
@@ -169,6 +174,7 @@ const Ground = (() => {
   function warm(x1, more, all) {
     sync(); let did = false; const full = Sprites.pixels > Sprites.room * 0.72;
     if (full) for (const k of chains) for (const c of k.chunks) if (c && c.warm && c.x1 < x1 - 48) { c.warm = 0; Sprites.forget('road|' + c.id + '|'); }
+    if (all && art.water && art.water.salt) { saltPic(); for (let i = 0; i < 3; i++) floe(i); }
     if (full && all && more > 100) return false;
     if (full && !all) more = Math.min(more, NEAR);                // little room (a road on two floors): look less far ahead, else the pictures push each other out in turns
     if (full && !all && ++turn % 24 === 0) for (const k of chains) for (const c of k.chunks) if (c && c.grown && c.x1 > x1 && c.x0 < x1 + more) { for (const p of c.plants) if (p.x > x1 - 2 && p.x < x1 + more) PlantsArt.plant(p.kind, art, p.v, p.k); for (let j = 0; j < (c.warm || 0); j++) if (c.tiles[j][2] > x1 && c.tiles[j][0] < x1 + (c.closed ? Math.min(more, 14) : more)) picture(c, j, quality); }      // what is painted ahead is still wanted: not the first to go
@@ -180,7 +186,7 @@ const Ground = (() => {
     }
     return did;
   }
-  const cold = () => { for (const k of chains) for (const c of k.chunks) if (c) { c.warm = 0; c.grown = false; } };      // the pictures were given back
+  const cold = () => { turn = 0; for (const k of chains) for (const c of k.chunks) if (c) { c.warm = 0; c.grown = false; } };      // the pictures were given back
   // the lowest point of the road in the picture: below it nothing far away is seen
   function floor(v) { let y = 1e9; for (const c of v.chunks) if (!c.platform) y = Math.min(y, c.y0); return y - 0.4; }
 
@@ -203,9 +209,11 @@ const Ground = (() => {
     ctx.lineCap = 'butt'; ctx.lineJoin = 'round'; if (c.closed) Blocks.body(ctx, c, art); if (c.deck) Blocks.boards(ctx, c);
     for (const m of c.coats) {
       if (c.closed && m.name === 'rock' && (art.block === 'roots' || art.block === 'ice')) continue;
+      const slime = m.look.kind === 'slime'; if (slime) { ctx.lineCap = 'round'; ctx.strokeStyle = m.look.deep; ctx.lineWidth = 0.17; ctx.stroke(m.det); ctx.strokeStyle = m.look.top; ctx.lineWidth = 0.09; ctx.stroke(m.det); ctx.lineCap = 'butt'; }
       ctx.fillStyle = m.look.top; ctx.fill(m.band); ctx.strokeStyle = m.look.deep; ctx.lineWidth = 0.05; ctx.stroke(m.low);
       if (m.look.kind === 'wet') { ctx.save(); ctx.clip(m.band); ctx.lineCap = 'square'; ctx.strokeStyle = Ink.dark(m.look.deep, 0.1); ctx.lineWidth = 0.62; ctx.globalAlpha = 0.55; ctx.stroke(m.low); ctx.globalAlpha = 0.45; ctx.strokeStyle = Ink.mix('#c9a58c', art.haze, 0.55); ctx.lineWidth = 0.34; ctx.stroke(m.edge); ctx.globalAlpha = 0.75; ctx.fillStyle = Ink.mix('#ffffff', art.haze, 0.4); ctx.fill(m.wet); ctx.restore(); }
-      if (q) { ctx.lineWidth = 0.04; ctx.lineCap = 'round'; ctx.strokeStyle = m.look.deep; ctx.stroke(m.det); ctx.strokeStyle = m.look.edge; ctx.stroke(m.lit); ctx.lineCap = 'butt'; }
+      if (slime) { ctx.save(); ctx.clip(m.band); ctx.globalAlpha = 0.5; ctx.strokeStyle = m.look.deep; ctx.lineWidth = 0.34; ctx.stroke(m.low); ctx.globalAlpha = 0.5; ctx.strokeStyle = '#e9dcf4'; ctx.lineWidth = 0.3; ctx.stroke(m.edge); ctx.globalAlpha = 1; ctx.fillStyle = '#ffffff'; ctx.fill(m.wet); ctx.fillStyle = '#e9ffe2'; ctx.fill(m.hair); ctx.strokeStyle = m.look.deep; ctx.lineWidth = 0.028; ctx.stroke(m.hair); ctx.restore(); }
+      else if (q) { ctx.lineWidth = 0.04; ctx.lineCap = 'round'; ctx.strokeStyle = m.look.deep; ctx.stroke(m.det); ctx.strokeStyle = m.look.edge; ctx.stroke(m.lit); ctx.lineCap = 'butt'; }
       ctx.strokeStyle = m.look.edge; ctx.lineWidth = 0.075; ctx.stroke(m.edge);
     }
     if (c.closed && art.block === 'ice') { ctx.strokeStyle = '#e9fbff'; ctx.lineWidth = 0.2; ctx.stroke(c.top); }
@@ -247,13 +255,28 @@ const Ground = (() => {
     if (o.quality) for (let i = Math.floor(v.x0 / 2.7); i < v.x1 / 2.7; i++) { const x = (i + Ink.hash(i) * 0.8) * 2.7; const M = Track.matAt(track, x); if (M !== 'mud' && M !== 'bog') continue; const q = (o.t * 0.5 + Ink.hash(i * 7)) % 1; if (q > 0.7) continue; const y = Track.heightAt(track, x) - 0.02, r = 0.04 + q * 0.12; Ink.circle(ctx, x, y, r); Ink.ink(ctx, SURFACE_LOOK[M].top, 0.03, SURFACE_LOOK[M].deep); ctx.beginPath(); ctx.arc(x, y, r * 0.62, 1.8, 2.9); Ink.stroke(ctx, '#e6cba6', 0.025); }
     for (const w of waters) {
       const z = w.z; if (z.x1 < v.x0 || z.x0 > v.x1) continue;
-      if (!w.path) { const p = w.path = new Path2D(); p.moveTo(z.x1, z.y1 + 0.02); p.lineTo(z.x0, z.y1 + 0.02); for (let x = z.x0; x <= z.x1 + 0.01; x += 0.5) p.lineTo(x, Math.min(z.y1, Track.heightAt(track, x))); p.closePath(); }
-      ctx.fillStyle = 'rgba(58,150,214,.55)'; ctx.fill(w.path); ctx.beginPath(); let on = false;
+      const Q = art.water || WATER_LOOK; ctx.fillStyle = Q.front; ctx.fill(body(w)); ctx.beginPath(); let on = false;
       for (let x = Math.max(z.x0, v.x0 - 1); x <= Math.min(z.x1, v.x1 + 1); x += 0.4) { if (Track.heightAt(track, x) > z.y1) { on = false; continue; } const y = z.y1 + Math.sin(x * 2.1 + o.t * 2.4) * 0.03; ctx[on ? 'lineTo' : 'moveTo'](x, y); on = true; }
-      Ink.stroke(ctx, '#d9f6ff', 0.06);
+      Ink.stroke(ctx, Q.edge, 0.06); if (Q.salt) crust(ctx, v, o, w);
     }
   }
-  return { reset, warm, cold, floor, see(v) { sync(); v.chunks = [...visible(v.x0 - 2, v.x1 + 2, v.y0, v.y1)]; }, drawBack, drawLife, drawRoad, drawFront, get art() { return art; } };
+  const body = (w) => { if (!w.path) { const z = w.z, p = w.path = new Path2D(); p.moveTo(z.x1, z.y1 + 0.02); p.lineTo(z.x0, z.y1 + 0.02); for (let x = z.x0; x <= z.x1 + 0.01; x += 0.5) p.lineTo(x, Math.min(z.y1, Track.heightAt(track, x))); p.closePath(); } return w.path; };
+  // the water behind the machine: no hills of the distance are seen through a river
+  function drawWater(ctx, v) {
+    for (const w of waters) { const z = w.z; if (w.ice || z.x1 < v.x0 || z.x0 > v.x1) continue; const Q = art.water || WATER_LOOK; if (!w.deep) { w.deep = 0.4; for (let x = z.x0; x < z.x1; x += 1) w.deep = Math.max(w.deep, z.y1 - Track.heightAt(track, x)); } const g = ctx.createLinearGradient(0, z.y1, 0, z.y1 - w.deep); g.addColorStop(0, Q.back[0]); g.addColorStop(1, Q.back[1]); ctx.fillStyle = g; ctx.fill(body(w)); }
+  }
+  // salt: a white crust with crystals on both banks, small floes of it on the water
+  function crust(ctx, v, o, w) {
+    const z = w.z, shore = (dir) => { let x = dir > 0 ? z.x0 : z.x1; while (x > z.x0 - 1 && x < z.x1 + 1 && Track.heightAt(track, x) > z.y1) x += dir * 0.1; return x; }; if (w.a === undefined) { w.a = shore(1); w.b = shore(-1); }
+    for (const [x0, s] of [[w.a, -1], [w.b, 1]]) { if (x0 < v.x0 - 3 || x0 > v.x1 + 3) continue; const k = Track.slopeAt(track, x0); ctx.save(); ctx.translate(x0, Track.heightAt(track, x0)); ctx.rotate(k); ctx.scale(s, 1); Sprites.put(ctx, saltPic()); ctx.restore(); }
+    for (let i = Math.ceil((Math.max(w.a + 1.4, v.x0 - 1)) / 2.3); i * 2.3 < Math.min(w.b - 1.2, v.x1 + 1); i++) { const x = i * 2.3 + Math.sin(o.t * 0.5 + i) * 0.16, y = z.y1 + Math.sin(x * 2.1 + o.t * 2.4) * 0.03, l = Math.floor(Ink.hash(i * 7) * 3); ctx.save(); ctx.translate(x, y + 0.01); Sprites.put(ctx, floe(l)); ctx.restore(); }
+  }
+  const floe = (n) => Sprites.get('floe' + n, [-0.5, -0.1, 0.5, 0.1], (c) => { Ink.oval(c, 0, 0, 0.18 + n * 0.1, 0.055); Ink.ink(c, '#fff4ef', 0.025, '#c98a92'); });
+  const saltPic = () => Sprites.get('salt', [-0.8, -0.2, 2.1, 0.7], (c) => {
+    Ink.blob(c, [[-0.7, -0.05], [-0.3, 0.1], [0.5, 0.13], [1.3, 0.09], [1.95, 0], [1.3, -0.12], [0.2, -0.13]]); Ink.ink(c, '#fff8f4', 0.04, '#c9a0a4');
+    for (const [x, h, a] of [[0.05, 0.42, -0.25], [0.28, 0.56, 0.08], [0.5, 0.34, 0.35], [1.1, 0.26, 0.1]]) { c.save(); c.translate(x, 0.04); c.rotate(-a); Ink.poly(c, [[-0.09, 0], [-0.1, h * 0.7], [0, h], [0.1, h * 0.66], [0.08, 0]]); Ink.ink(c, '#ffffff', 0.04, '#a86a74'); Ink.poly(c, [[0.01, 0.03], [0.01, h * 0.86], [0.075, h * 0.62], [0.06, 0.03]]); c.fillStyle = '#ffd6d2'; c.fill(); c.restore(); }
+  });
+  return { reset, warm, cold, floor, see(v) { sync(); v.chunks = [...visible(v.x0 - 2, v.x1 + 2, v.y0, v.y1)]; }, drawBack, drawWater, drawLife, drawRoad, drawFront, get art() { return art; } };
 })();
 
 // The solid blocks one drives under and over. art.block: 'roots' | 'rock' | 'ice' | 'basalt'. Drawn into the pictures of Ground, except what is behind.

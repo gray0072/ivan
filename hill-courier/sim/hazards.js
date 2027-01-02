@@ -107,6 +107,7 @@ const Hazards = {
     if (gas || run.gas > 0) Barriers.breathe(run, gas);
     run.smother = gas;                                    // no flame burns in it, the booster's neither
     if (run.bars.length) Barriers.before(run); else if (run.gas > 0) Barriers.cough(run);
+    if (run.bars.length || run.hard.length) Barriers.solved(run);
     for (const q of run.things) if (q.type === 'cow' && !q.gone && !(q.angry && q.t > 0.35) && Math.abs(q.x - x) < 6) Hazards.cushion(run, q);
     // loose things and bridges far away stand still
     const D = PHYS.freezeDist;

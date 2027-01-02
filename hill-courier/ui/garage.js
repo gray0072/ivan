@@ -354,6 +354,7 @@ const Garage = (() => {
     return rows.map((r) => (r[2] ? r[1] : r[1].replace('class="gauge ', 'class="gauge extra '))).join('');
   }
   // the post barriers of this road that ask for something: [{ max | min | len | reach }], the beams, stumps and cattle grids, and what the machine weighs there with its cargo
+  const weighed = () => { const t = Flow.track(G.id); return gates().length > 0 || !!t && Barriers.roofs(t).length > 0 || !!t && (t.bridges || []).some((b) => b.ice && b.limitKg); };      // something on this road looks at the machine: its sign turns red
   function gates() { const t = Flow.track(G.id); return t && t.things ? t.things.filter((q) => q.type === 'gate' ? q.max || q.min || q.len || q.reach : /^(beam|stumps|grid)$/.test(q.type)) : []; }
   const kilos = () => Math.round(Build.geometry(G.build).mass + load().reduce((m, k) => m + CARGO[k].mass, 0));
   // of the road of this delivery, found once
@@ -370,9 +371,11 @@ const Garage = (() => {
     const { ctx, w, h } = fitCanvas(cv), last = Flow.lastFail(G.id);
     ctx.clearRect(0, 0, w, h);
     if (!t) { const m = Progress.record(G.id.slice(8)); Strip.flags(ctx, { x: 6, y: 0, w: w - 12, h: h - 9 }, { m, best: m, car: false }); return; }        // the endless road: the record and the next flag
-    Strip.draw(ctx, { x: 6, y: 3, w: w - 12, h: h - 4 }, t, { fail: last ? last.x : null, steep: steepest(), load: gates().length ? { ...Build.geometry(G.build), kg: kilos() } : null });
-    const box = Strip.scale(t, { x: 6, y: 3, w: w - 12, h: h - 4 });
-    lowRoof(ctx, t, { X: box.X, Y: (x) => box.Y(Strip.heightAt(t, x)) }, Build.geometry(G.build), h < 46 ? 0.72 : 0.86);
+    const p = cv.parentElement.querySelector('p'), up = p && h > 70 ? 27 : 0;      // upright there is room for a line of words over the road
+    const signs = Strip.draw(ctx, { x: 6, y: 3 + up, w: w - 12, h: h - 4 - up }, t, { fail: last ? last.x : null, steep: steepest(), load: weighed() ? { ...Build.geometry(G.build), kg: kilos() } : null });
+    if (!p) return; p.classList.remove('tight'); p.style.right = 'auto';      // the words keep off the signs; when there is no such place the first two words go, the cross says them; then the title of the failure is enough
+    const words = p.querySelector('bdi'); words.textContent = words.dataset.long = words.dataset.long || words.textContent;
+    for (let i = 0; i < 3; i++) { const l = p.offsetWidth, x = Strip.room(up ? [] : signs, l, 6, w - 6, p.classList.contains('right') ? w - 30 - l : 8); p.style.left = x + 'px'; if (up ? p.offsetHeight < 30 : !signs.some((s) => s[0] < x + l && s[1] > x)) break; if (i) words.textContent = words.dataset.short; p.classList.add('tight'); }
   }
 
   function update() {
@@ -383,8 +386,7 @@ const Garage = (() => {
     root.querySelector('.stepper').innerHTML = stepper();
     root.querySelector('.slots').innerHTML = slots();
     root.querySelector('.gauges').innerHTML = gauges();
-    if (Barriers.limits(Flow.track(G.id) || { endless: true }).roof) strip();
-    if (gates().length) strip();                                       // a gate of this road turns red or not with every step
+    if (weighed()) strip();                                            // a gate of this road turns red or not with every step
     root.querySelector('.side').classList.toggle('open', !!G.open);
     root.querySelector('.drawerBox').innerHTML = G.open ? drawer() : '';
     root.querySelector('[data-act="undo"]').disabled = !G.undo.length;
@@ -459,7 +461,7 @@ const Garage = (() => {
         ORDER.map((k) => '<button type="button" class="handle' + (ITEMS[k].place ? ' place' : '') + '" tabindex="-1" data-item="' + k + '" title="' + esc(ITEMS[k].name()) + '" aria-label="' + esc(ITEMS[k].name()) + '"><span></span></button>').join('') +
         '</div><span id="hand">' + Glyph.svg('hand', 54) + '</span>' + tip() + '<div class="stepper"></div></div>' +
         '<aside class="side"><div class="slots"></div><div class="gauges"></div><div class="drawerBox"></div></aside></div>' +
-        (d || G.id && G.id.startsWith('endless:') ? '<footer class="road' + (d ? '' : ' flags') + '"><canvas id="gStrip"></canvas>' + (last ? '<p' + (atLeft(last) ? ' class="right"' : '') + '>' + Glyph.svg('none', 16) + esc(tr('Last time')) + ': ' + esc(tr(failText(last.cause, d && Flow.about(d), last.own).text, last.own)) + '</p>' : '') + '</footer>' : '');
+        (d || G.id && G.id.startsWith('endless:') ? '<footer class="road' + (d ? '' : ' flags') + (d && last ? ' told' : '') + '"><canvas id="gStrip"></canvas>' + (last ? '<p' + (atLeft(last) ? ' class="right"' : '') + '>' + Glyph.svg('none', 16) + '<span>' + esc(tr('Last time')) + ':</span> <bdi data-short="' + esc(tr(failText(last.cause, d && Flow.about(d), last.own).title)) + '">' + esc(tr(failText(last.cause, d && Flow.about(d), last.own).text, last.own)) + '</bdi></p>' : '') + '</footer>' : '');
     },
     after(root) { bind(root.querySelector('.stage')); update(); strip(); },
     leave() { if (G) { G.drag = null; G.show = null; } },
@@ -514,6 +516,7 @@ const Garage = (() => {
     load(build) { change(legal(build)); },
     get build() { return G ? G.build : legal(Save.data.build || Build.default()); },
     get id() { return G ? G.id : null; },
+    airless: () => !!G && airless(),
     redraw() { if (UI.name === 'garage') draw(); }
   };
 })();

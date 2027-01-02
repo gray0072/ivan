@@ -49,6 +49,7 @@ const Sounds = (() => {
   Events.on('beamHit', (e) => say('donk', Math.min(1, 0.3 + (e.speed || 0) / 14), 0.4));
   Events.on('stumpHit', (e) => say('donk', Math.min(1, 0.2 + (e.speed || 0) / 14), 0.4));
   Events.on('gridHit', (e) => say('clank', Math.min(1, 0.3 + (e.speed || 0) / 14), 0.4));
+  Events.on('barPassed', () => say('stamp', 1, 0.3));
   Events.on('gateShut', () => say('wood', 0.8, 0.5));
   Events.on('fenceHit', (e) => { say('boing', Math.min(1, (e.speed || 0) / 14), 0.4); say('cluck', 1, 1.5); });
   Events.on('fenceHop', () => say('cluck', 1, 1.5));

@@ -41,7 +41,7 @@ title → post office (map) → scouting → garage → drive → result → sco
   - `Gauges.of` is a quick estimate while a handle is pulled; its figures are half faded. After 0.25 s of rest `Gauges.probe` drives the machine in the sim, up straight hills with full gas (at the angle of this road's hardest hill also with a careful foot, when full gas throws it over) and once along this road with the bot, 5 ms a frame, and the true figures appear. It is right by itself when 2a changes engines, masses or friction; `SLIDE` and `WORK` only improve the estimate.
 - **Showing instead of telling:** until the first change (`seen.pull`) a hand pulls the length and then the height, and the picture of the machine follows. The machine itself does not change.
 - **Parts:** good and bad in few words (`data/part-texts.js`); the next closed part of a kind is one grey line with its delivery; new parts carry a red dot until their drawer was open.
-- The strip below is the road with a cross at the last failure and the sign of the steepest place.
+- The strip below is the road with its gaps, bridges and water, a cross at the last failure, the sign of the steepest place and the signs of what bars the road. The words about the last try stand where they cover none of them; when there is no such place "Last time:" goes, upright they have a line of their own.
 
 ## The workshop
 
@@ -51,7 +51,7 @@ The yellow dot on its button in the garage is lit when something can be bought t
 
 ## The drive
 
-- The HUD is one row of 44 px at the top. At the first start the gas pedal calls with a hand; near a cow the horn does, with one line the first time (`seen['tip.cow']`). Heat shows from 40 %. The clock stops with the delivery (`run.endT`). The strip in the middle is the road with a mark for SkyDrop in the race and for the front that chases (rocks, snow, lava), the machine, the mailboxes, the ghost and the last failure.
+- The HUD is one row of 44 px at the top. At the first start the gas pedal calls with a hand; near a cow the horn does, with one line the first time (`seen['tip.cow']`). Heat shows from 40 %. The clock stops with the delivery (`run.endT`). The strip in the middle is the road with a mark for SkyDrop in the race and for the front that chases (rocks, snow, lava), the machine, the mailboxes, what bars the road (a striped post, no words), the ghost and the last failure. When energy or cooling runs short only the frame of its bar flashes: a bar that is red all over looks full.
 - **Touch:** the left half of the screen below the row is the brake, the right half the gas; the pictures of the pedals only show it. Horn and gadget are round buttons above the brake: the road ahead comes from the right, and the right thumb stays on the gas while the left one honks at a cow. After the first delivery the pedals are paler, so that the dangers are seen through them. Each finger is followed by its id and may slide from one pedal to the other.
 - **Spare wheels:** near a mailbox that was reached, a green button (E on the keyboard) changes to the wheels in the bed. The machine has to stand; a line says so, the first time as a tip (`seen['tip.swap']`). The rule is `Sim.swapGear`.
 - The coins on the road fly to the counter as they are worth on this drive (see Coins). On an endless road the counter grows slower the more coins there are.

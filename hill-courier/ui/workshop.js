@@ -66,13 +66,14 @@ const WorkshopDialog = {
 };
 
 // a small picture of a machine on every canvas with data-pic, from the list `builds`
-function paintPics(root, builds) {
+// air: on the Moon, where an engine that burns has its bottle
+function paintPics(root, builds, air) {
   root.querySelectorAll('canvas[data-pic]').forEach((cv) => {
     const b = builds[+cv.dataset.pic];
     if (!b) return;
     const { ctx, w, h } = fitCanvas(cv);
     ctx.clearRect(0, 0, w, h);
-    Machine.fit(ctx, Build.fix(b), 4, 4, w - 8, h - 8, {});
+    Machine.fit(ctx, Build.fix(b), 4, 4, w - 8, h - 8, { bowl: !!air });
   });
 }
 const shapeTitle = (b) => { const s = Build.shapeName(Build.fix(b)); return s && Save.data.album.includes(s) ? tr(BLUEPRINT_TEXT[s].name) : ''; };
@@ -92,7 +93,7 @@ const BuildsDialog = {
       '<div class="cards">' + list.map((b, i) => '<div class="card"><button type="button" class="pic" data-act="load" data-arg="' + i + '"><canvas data-pic="' + i + '"></canvas><b>' + esc(b.name) + '</b></button>' +
         (b.fixed ? '' : '<button type="button" class="del" data-act="del" data-arg="' + b.i + '" title="' + esc(tr('Throw away')) + '" aria-label="' + esc(tr('Throw away')) + '">' + Glyph.svg('none', 24) + '</button>') + '</div>').join('') + '</div>';
   },
-  after(root) { paintPics(root, this.list().map((b) => b.build)); },
+  after(root) { paintPics(root, this.list().map((b) => b.build), UI.name === 'garage' && Garage.airless()); },
   acts: {
     load(i) { const b = BuildsDialog.list()[+i]; UI.close(); Garage.load(Object.assign({}, b.build)); Sound.play('notch'); },
     save() {
@@ -130,7 +131,7 @@ const AlbumDialog = {
     return '<div class="dlgTop"><h2>' + esc(tr('Album of shapes')) + ' <small>' + have.length + ' / ' + BLUEPRINTS.length + '</small></h2>' + UI.btn('close', tr('Close'), { def: true }) + '</div>' +
       '<p class="grey">' + esc(tr('Deliver with a machine of a special shape, and its drawing lands here. Who can guess the riddles?')) + '</p><div class="cards album">' + cards + '</div>';
   },
-  after(root) { paintPics(root, this.builds()); },
+  after(root) { paintPics(root, this.builds(), UI.name === 'garage' && Garage.airless()); },
   acts: {
     // the shape goes to the garage: of the delivery in work there, else of the next one
     take(id) {

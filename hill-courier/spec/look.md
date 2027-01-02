@@ -44,10 +44,12 @@ Metres, **y up**, angles counter-clockwise, as in the sim. The caller sets the t
 | `render/caves.js` | layer: dark zones as caves (wall, face of the mountain, stalactites), lights after the darkness, the edges of low roofs |
 | `render/lava.js` | layer: pools of lava and pits with lava, hot ground, the rising lava of an event `lava` |
 | `render/weather.js` | layer: the storm (`gale`), wind socks, streaks, scraps of cloud, the cable road, lightning |
+| `render/barriers.js` | `BarrierArt` and its layer: what bars the road (post barrier, beam, stumps, grid, fence with the hen), bogs, slime, bad air, the boards before thin ice and low tunnels; the small signs (`tags`) for the scouting and the garage, the posts for the strip of the drive |
+| `render/onlookers.js` | `Onlookers`, layer: who looks on at the hard places (the giant snail, the judge at the ski jump, the keepers in the huts) and the stamp for who got past |
 | `render/finale.js` | layer: the last delivery, the lighthouse and the view over all villages |
 | `render/telescope.js` | layer: the last picture of the Moon (after delivery 33), drawn in CSS pixels over the road |
 
-The five **layers** load after `render/render.js` and join the frame with `Render.add({ … })` (its hooks are described there). Without a layer's file the game runs, only that picture is missing.
+The **layers** load after `render/render.js` and join the frame with `Render.add({ … })` (its hooks are described there). Without a layer's file the game runs, only that picture is missing.
 
 ## Render for the screens
 
@@ -56,7 +58,7 @@ All work on any 2D context whose units are CSS pixels, at any pixel ratio.
 - `Render.car(ctx, build, pose)`: `pose` = `{ x, y` (px: the road under the middle of the wheelbase)`, scale` (px per metre)`, a, t, mood, cheer, energy, cargo: [kinds], roll, xray, com, mud, wear, driver, still, shadow, bowl }`. `bowl`: no air here (the Moon): a glass bowl over the head, and an engine that burns has its bottle of air. `xray` shows the parts over the wheels (garage), `com` marks the centre of mass, `roll` turns the wheels by metres rolled. Returns the geometry: a handle is at `x + gx * scale`, `y - (gy - g.road) * scale`.
 - `Render.part(ctx, id, x, y, size, paint)`: any engine, energy, gear or gadget as a picture round x, y.
 - `Render.cargo(ctx, kind, x, y, size, { hp, t, fear, a })`, `Render.driver(ctx, x, y, size, { mood, t, cheer })` or `{ who: 'otto' | 'granny' | 'farmer' | 'girl' | 'baker' | 'boy', wave }`.
-- `Render.profile(ctx, track, { x, y, w, h }, { car, fail, best, strip, from, to })`: returns `{ X(x), Y(x) }` for labels.
+- `Render.profile(ctx, track, { x, y, w, h }, { car, fail, best, strip, from, to, load, steep })`: `load` paints the signs red that stop this machine, `steep` is `Gauges.steepest`; returns `{ X(x), Y(x) }` for labels.
 - `Render.backdrop(region, t, x)`: the far scenery alone on the main canvas (title, map).
 - `Render.frame(run, alpha, view)`: `view` = `{ w, h, top, bottom` (px under the HUD)`, ghost: { x, y, a, build }, calm, dt, time, alive }`. `alive: true`: this delivery was done before, so its village is awake from the start.
 - `Render.prepare(run)`: paints everything this drive will need. Call it while a screen still covers the road. Without it the frames do the same work in small steps, so it is not a duty.
@@ -81,7 +83,24 @@ Calm view: 16.6 m wide in landscape (51 px per metre on 873 × 393), 10.2 m in p
 
 **A speed that changes is never multiplied by the time.** `sin(t * speed)` or `x + wind * t` races as soon as the speed changes, and worse the longer the page is open. Add up what every frame adds: `Ink.phase(key, rate, t)`, or a place kept as a share of the width (the clouds in `render/weather.js`; the width changes with the zoom). `tools/render-check.js wind` checks it after half an hour with gusts and a zooming camera.
 
-**Thin ice** is a bridge of type `weak` in region 4 (or with `ice: true`).
+**Thin ice** is a bridge of type `weak` in region 4 (or with `ice: true`). Dark cracks from the first look, a board with its limit before it; on the scouting and the strip a pale sheet with cracks, never planks.
+
+**The hard places are told from afar, each by its own colour and its own things:**
+
+| Place | How one knows it |
+|---|---|
+| Bog | dark green, reeds with brown heads, moss, bubbles, a sunken wagon wheel, a boot, a frog |
+| Snail slime (the surface `glaze` in a region with `names: { glaze: 'slime' }`) | green silver, bubbles that burst, threads from the wheels; the giant snail sleeps at the top, wakes when one hangs on the rope and bows when one is up. All words say slime, never ice |
+| Mirror ice (`glaze` elsewhere) | nearly white, stars of light, the whole machine upside down in it |
+| Salt river (a region with `names: { water: 'salt' }`) | red water, white crust on both banks and floes of salt |
+| Ski jump (a slope of `glaze` up to a gap) | small flags up to the edge; behind the landing a penguin on a high chair, who shows marks from 5 to 10 (soft and level is good) |
+| Low tunnel (lower than `BARRIER.lowRoof`) | a board "≤ x m" before it, unless a beam before it is no higher; on the scouting the glacier has icicles, the big root stands on its feet |
+
+**A barrier that only stops** has a keeper with a habit: he pours tea, stamps letters, looks at the load through a big glass, or reads the paper (`KEEP` in `render/onlookers.js`, chosen by the number of the road). He salutes who may pass. The arm comes down to the right; behind a machine that has passed it comes down to the left, so it never lies across one that rolls back.
+
+**Who gets past a hard place** (event `barPassed`) has a stamp "PASSED" on the load for 0.46 s with one short sound, once per place and run; the hen claps, the snail bows.
+
+**Signs never lie on each other.** `BarrierArt.tags` looks for a free place for each: over its barrier, higher, or a little aside with its post aslant; the house, the mailboxes, the tunnels, the finish and the sign of the steepest hill keep theirs. In the garage the words about the last try go where no sign is. The strip of the drive has no words: a striped post for what bars the road, a dot for a mailbox, a cross, all on the line and none over another; the machine points at the line from above.
 
 ## Regions 5 to 7
 

@@ -184,7 +184,7 @@ html.titled #game { left: 27%; }
 em.good { color: var(--greenD); font-style: normal; } em.bad { color: var(--redD); font-style: normal; }
 .road { flex: none; position: relative; height: 46px; background: #bfe6f7; border-top: var(--line); }
 .road.flags { background: #8ccbe6; } .road canvas { width: 100%; height: 100%; display: block; }
-.road p.right { left: auto; right: 30px; }
+.road p.right { left: auto; right: 30px; } .road p.tight span { display: none; }
 .road p { position: absolute; left: 8px; top: 3px; display: flex; align-items: center; gap: 4px; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 8px; padding: 0 8px 1px 4px; font-size: 12.5px; }
 
 /* ---------- the driving ---------- */
@@ -217,9 +217,9 @@ html.touch .pad:not([hidden]) { display: grid; }
 .mbar { flex: 1; height: 17px; border: var(--line); border-radius: 9px; background: rgba(43, 39, 64, .6); overflow: hidden; }
 .mbar i { display: block; height: 100%; background: linear-gradient(#a5e58d, #58b04a); transform-origin: 0 50%; }
 .heat .mbar i { background: linear-gradient(#ffc266, #e2503f); }
-.meter.low .mbar { animation: alarm .6s infinite; } .meter.low .mbar i { background: var(--red); }
+.meter.low .mbar { animation: alarm .6s infinite; } .meter.low .mbar i { background: var(--red); }      /* only the frame: a bar that is red all over looks full */
 .meter.heat { width: 96px; }
-@keyframes alarm { 50% { background: var(--red); } }
+@keyframes alarm { 50% { border-color: var(--red); box-shadow: 0 0 0 3px #ffb4a8; } }
 #hudCargo { display: flex; gap: 4px; }
 .hc { position: relative; width: 27px; height: 33px; }
 .hc i { position: absolute; left: 2px; right: 2px; bottom: 0; height: 6px; border-radius: 3px; background: #6fcf6a; border: 1.5px solid var(--ink); transform-origin: 0 50%; }
@@ -336,6 +336,7 @@ li.ok { color: var(--greenD); } li.miss { color: var(--redD); }
 }
 /* ---------- a phone held upright ---------- */
 @media (max-aspect-ratio: 1/1) {
+  .road.told { height: 74px; } .road.told p { top: 5px; }                      /* the words about the last try have a line of their own */
   html.titled #game { left: 0; top: 24%; }
   .s-title { background: linear-gradient(var(--navy) 25%, rgba(44, 62, 102, .5) 40%, transparent 60%); }
   .titleBox { top: 76px; transform: none; left: 20px; }
