@@ -9,7 +9,8 @@
 //              a wing, a magnet): how many of the deliveries 4 to 30 does one and the same machine pass? And the best one of a wider set?
 //   needs      a delivery may say what it cannot be passed without: `needs: { gear: ['tracks'], clearance: [0, 1] }` in data/tracks/
 //              (every key must hold, one value of each list; also wheels: the larger wheel, minMass, maxMass: kg of the empty machine, maxSize: its whole length in m for
-//              a lock, minSize: for the two buttons, any: [{…}, {…}] one of several answers, as "studs or the winch"). Machines that break one need must never pass, those that hold all pass often.
+//              a lock, minSize: for the two buttons, any: [{…}, {…}] one of several answers, as "studs or the winch"). Machines that break one need must never pass (random ones,
+//              well-built ones and the owner's), those that hold all pass often.
 // Usage: node hill-courier/tools/gate-check.js [owner|needs|all] [--only canyon-12,snow] [--diff medium] [--tries 9] [--up full|at|none] [--n 24] [--jobs 2] [--fresh] [--list]
 // The results are kept in the temp folder by a hash of the sim's code and of the delivery. Exit code 1 when a goal is missed.
 
@@ -120,23 +121,15 @@ async function owner() {
   if (!only) { goal(best[0][0] / roads.length <= 0.3, `one machine passes at most 30 % of the deliveries 4 to 30: ${pc(best[0][0] / roads.length)}`); goal(any / roads.length <= 0.4, `the owner's kind of machine passes at most 40 %: ${pc(any / roads.length)}`); }
 }
 
-const KEYS = { gear: 'gear', engine: 'engine', energy: 'energy', gadget: 'gadget' };
-const holds = (b, k, l) => (k === 'any' ? l.some((n) => Object.keys(n).every((q) => holds(b, q, n[q]))) : k === 'maxSize' ? G.Build.geometry(b).size <= l : k === 'minSize' ? G.Build.geometry(b).size >= l : k === 'wheels' ? l.includes(Math.max(b.wheelF, b.wheelR)) : k === 'minMass' || k === 'maxMass' ? (k === 'minMass' ? G.Build.geometry(b).mass >= l : G.Build.geometry(b).mass <= l) : l.includes(b[k]) || (k === 'gear' && l.includes(b.spare)));
 async function needs() {
   for (const d of list.filter((q) => q.needs)) {
-    const open = G.Track.partsAt(d.n), rnd = G.Utils.rng(7000 + d.n), keys = Object.keys(d.needs), all = (b, not) => keys.every((k) => (k === not) !== holds(b, k, d.needs[k]));
-    // a random machine is given what the road asks for, most of the time; `all` sorts out the rest
-    const give = (b, needs, not) => { for (const k of Object.keys(needs)) { if (k === not || !Array.isArray(needs[k]) || rnd() > 0.9) continue; const v = needs[k][Math.floor(rnd() * needs[k].length)]; if (k === 'any') give(b, v, null); else if (k === 'wheels') b.wheelF = b.wheelR = v; else if (KEYS[k] || k in b) b[KEYS[k] || k] = v; } };
-    const fixed = (not) => {                     // N machines that hold every need but `not`; sensible ones: no tiny tank on a long road
-      const out = []; let guard = 0;
-      while (out.length < N && guard++ < 40000) { const b = L.randomBuild(G, rnd, open); give(b, d.needs, not); if (all(b, not) && !G.Build.check(b, open).length) out.push(b); }
-      return out;
-    };
-    const good = fixed(null), r = await runAll(good.map((b) => [d, b])), p = r.filter((q) => q.pass);
+    // without a need: as many random machines, as many well-built ones and the owner's
+    const keys = Object.keys(d.needs), rnd = G.Utils.rng(7000 + d.n);
+    const good = L.buildsFor(G, d, N, rnd), r = await runAll(good.map((b) => [d, b])), p = r.filter((q) => q.pass);
     console.log(`${String(d.n).padStart(2)} ${d.name}: needs ${JSON.stringify(d.needs)}`);
     goal(p.length / r.length >= 0.4, `   with all of it ${pc(p.length / r.length)} of ${r.length} random machines arrive (at least 40 %), tries ${p.map((q) => q.tries).sort((a, b) => a - b)[p.length >> 1] || '-'}`);
     for (const k of keys) {
-      const l = fixed(k).concat(OWNER.map((b) => atTime(b, d.n)).filter((b) => b && !holds(b, k, d.needs[k]))), q = await runAll(l.map((b) => [d, b])), pass = l.filter((b, i) => q[i].pass), why = {};
+      const l = L.buildsFor(G, d, N, rnd, k).concat(L.rivals(G, d, N, G.Utils.rng(8000 + d.n), k), OWNER.map((b) => atTime(b, d.n)).filter((b) => b && !L.holds(G, b, k, d.needs[k]))), q = await runAll(l.map((b) => [d, b])), pass = l.filter((b, i) => q[i].pass), why = {};
       q.filter((x) => !x.pass).forEach((x) => { why[x.cause + '@' + Math.round(x.x / 5) * 5] = (why[x.cause + '@' + Math.round(x.x / 5) * 5] || 0) + 1; });
       goal(!pass.length, `   without ${k} ${JSON.stringify(d.needs[k])}: ${pass.length} of ${l.length} arrive; they end ${Object.entries(why).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([a, b]) => a + ' ' + b).join(', ')}`);
       if (has('--list')) pass.forEach((b) => console.log('          ' + L.name(b)));

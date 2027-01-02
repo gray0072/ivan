@@ -132,13 +132,13 @@ const Barriers = {
           if (q.no > G.noS) Sim.fail(run, bad);
         } else if (inside) {
           q.lamp = 'wait'; q.stand += dt; if (q.len) q.rear = Math.max(0, q.rear - dt / G.fallS);
-          if (q.stand > G.standS && (!q.len || q.rear <= 0)) { q.state = 'ring'; q.t = 0; q.lamp = 'go'; say('gateBell'); }
+          if (q.stand > G.standS && (!q.len || q.rear <= 0)) { q.state = 'ring'; q.t = 0; q.from = front; q.lamp = 'go'; say('gateBell'); }
         } else q.lamp = 'come';                          // it would fit, but its tail is still out
       } else if (!near) { q.stand = 0; q.no = 0; q.bad = null; q.lamp = 'wait'; if (q.len) q.rear = Math.min(1, q.rear + dt / G.riseS); }
     } else if (q.state === 'ring') { q.t += dt; if (q.t > G.ringS) q.state = 'open'; }
     else if (q.state === 'open') {
       q.up = Math.min(1, q.up + dt / G.riseS);
-      if (tail > q.x + 0.35) { q.state = 'past'; q.side = -1; q.lamp = 'wait'; say('gateShut'); } else if (front < q.x - G.near - 0.8) { q.state = 'shut'; q.stand = 0; }
+      if (tail > q.x + 0.35) { q.state = 'past'; q.side = -1; q.lamp = 'wait'; say('gateShut'); } else if (front < q.from - G.roll) { q.state = 'shut'; q.stand = 0; }      // no run-up through an open barrier: a hop back with the spring, or a start from farther away
     }
     if (q.state !== 'open') q.up = Math.max(0, q.up - dt / G.fallS);
     // the arms: who comes from the left leans on the front one, who has passed leans on it from the right, who is in the lock has the rear one behind

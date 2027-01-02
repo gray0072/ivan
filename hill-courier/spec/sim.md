@@ -64,8 +64,8 @@ Momentum beats every natural obstacle: with a run-up a long turbo takes 7 m of i
 | `['fence', h]` up to 1.2 | the jump spring | all others | `fence` |
 | `['on', 'bog']` | tracks (46 m and more) | every wheel is stuck after 5 m from a walk, 12 m at full speed: make it 15 m or longer | `bog` |
 | `['zone', 'gas', len]` | the electric engine | who burns is out after 20 m (petrol), 16 m (diesel), 22 m (turbo, also with a booster) from a gate: 25 m and more; 65 m where one comes with a run-up | `noAir` |
-| ice behind a gate, `['on','ice'],['flat',1.5],['climb',9,33]` | studs (18 of 18 ordinary machines) | everybody else, also with a booster | `grip` |
-| mirror ice behind a gate, `['on','glaze'],['flat',1.5],['climb',8,48]`, a `['hook']` 3.5 m behind its edge | the winch | everybody else, studs and sticky wheels too | `grip` |
+| ice behind a gate, `['on','ice'],['flat',1.5],['climb',9,33]` | studs (18 of 18 ordinary machines); or a booster, on one slope: it burns out on the third one | everybody else | `grip` |
+| mirror ice behind a gate, `['on','glaze'],['flat',1.5],['climb',8,48]`, a `['hook']` 3.5 m behind its edge | the winch; or a booster | everybody else, studs and sticky wheels too | `grip` |
 
 Not certain, whatever the size: a tunnel (1.28 m lets 20 of 24 of the steps 0 and 1 through and also 4 of 24 of step 2; put a `beam` before it and it is certain), fields of stones, sharp tops, dips, trenches, pools, gaps from a standing start (1.2 to 2.1 m: 98 % pass), mud and sand on the flat.
 
@@ -85,7 +85,7 @@ Thirty random legal machines with the part and thirty without it, all upgrades, 
 
 ### Icy hills from a gate
 
-Machines that get up, of 18 shapes (turbo and electric, three lengths, three wheel sizes), all upgrades; each of the others with a booster. Without upgrades studs are 18 of 18 too.
+Machines that get up, of 18 shapes (turbo and electric, three lengths, three wheel sizes), all upgrades; each of the others with a booster that was pressed only with a run-up. Without upgrades studs are 18 of 18 too. Since round 7 the bot knows better and presses it from a stand on the ice: then a booster gets most machines up one slope of any angle here, and three terraces still stop it (27, 30).
 
 | Height, angle | studs | tracks | sticky | plain |
 |---|---|---|---|---|
@@ -194,26 +194,13 @@ Mean 44 %. The **avalanche** pushes a wind before it (`EVENT.windFar`, `windPush
 
 ## Deliveries 11 to 20 since round 5
 
-The rows 11 to 14 and 16 to 20 of the two tables above describe the roads before round 5. Now each road asks hard ([round5.md](round5.md)). "With" and "without" are `gate-check.js needs` (a stubborn driver, every upgrade, nine tries), "child" is the median of tries with a sensible machine on Medium, with the upgrades of that time.
-
-| Delivery | Needs | With | Without | Child | Of all random machines (`balance.js`, no upgrades) |
-|---|---|---|---|---|---|
-| 11 | the two highest steps | 75 % | 0 | 1 | 13 % |
-| 12 | large tank; big wheels, tracks or winch | 58 % | 0, 0 | 1 | 8 % |
-| 13 | sticky wheels | 79 % | 0 | 1 | 8 % |
-| 14 | turbo; fast or big wheels | 92 % | 0, 0 | 1 | 8 % |
-| 15 | nothing (the front decides) | - | - | 2 | 47 % |
-| 16 | studs | 83 % | 0 | 1 | 15 % |
-| 17 | the two lowest steps; tracks | 100 % | 0, 0 | 1 | 7 % |
-| 18 | at most 590 kg | 75 % | 0 | 2 | 5 % |
-| 19 | floats | 54 % | 0 | 2 | 2 % |
-| 20 | booster | 92 % | 0 | 1 | 5 % |
+The rows 11 to 14 and 16 to 20 of the two tables above describe the roads before round 5. Now each road asks hard ([round5.md](round5.md)); the figures are in "All deliveries since round 7".
 
 The long turbo with the large tank passes 3 of these 10 (12, 14, 15). What the work showed:
 
 - **Height** is asked by water, not by stones: speed takes boulders and humps. Water 78 cm deep comes over the bed of the three lower steps; only a load with `wet` in `data/cargo.js` minds.
 - **Fast wheels** cannot be asked for alone: from a barrier with 34 m of run-up a turbo flies 24 m on fast wheels and 24 to 26 m on plain wheels of the largest size, 14 m on usual ones. Every other engine ends at 16 m.
-- **One icy slope** is no question for a booster, two with a barrier between them are. The winch finds no hold on ice, glaze and boards.
+- **One icy slope** is no question for a booster, three terraces are. So 16 has one, and two answers: studs or the booster. The winch finds no hold on ice, glaze and boards.
 - **A turbo at a shut barrier** rests (`BARRIER.cool`), also with the gas pressed. Before, it went into the run-up overheated and a child fell short every time.
 - **Nobody stops on the water:** a child lets go of the gas as in a jump, so the game says once that the wheels are the paddles.
 - A sagging rope bridge at 17 m/s throws the nose up at its far end: none on a road where something chases.
@@ -267,29 +254,55 @@ Mean 36 % (the summit: 21 %; the goal of `balance.js` is 25 to 45 % for each of 
 
 Its endless road gets hard sooner than others (`Track.hardness(x, 340)`): 570 to 920 m, with all upgrades 3.3 km, with the electric engine and the heavy battery the check finds no end.
 
+## All deliveries since round 7
+
+"With" and "without" are `gate-check.js needs` (a stubborn driver, every upgrade, nine tries; without each need in turn: random and well-built machines). "Easy" and "Medium" are `child-check.js`: tries in the median (the mean) of 12 children with sensible machines that hold the needs. "Pass" and "shapes" are `balance.js --n 16`: 16 random machines that hold the needs, the upgrades of that time, one careful drive. "Par" is the time that about 60 % of the clean drives of sensible machines keep.
+
+| Delivery | Needs | With | Without | Easy | Medium | Pass | Shapes | Par |
+|---|---|---|---|---|---|---|---|---|
+| 1 The first letter | nothing | - | - | 1 (1.0) | 1 (1.0) | 100 % | 11 of 11 | 29 s |
+| 2 Melons for the fair | nothing | - | - | 1 (1.5) | 2 (1.7) | 94 % | 12 of 13 | 31 s |
+| 3 The hump road | nothing | - | - | 1 (1.6) | 1 (1.6) | 81 % | 11 of 12 | 34 s |
+| 4 Granny's hill | diesel; or small wheels and the small tank | 83 % | 0 | 1 (2.3) | 1 (2.3) | 69 % | 11 of 14 | 43 s |
+| 5 The old bridge | at most 568 kg | 67 % | 0 | 1 (1.0) | 1 (1.0) | 81 % | 9 of 12 | 38 s |
+| 6 Boots for everybody | tracks; or at most 510 kg | 100 % | 0 | 1 (1.0) | 1 (1.0) | 81 % | 10 of 11 | 57 s |
+| 7 Under the roots | the two lowest steps | 96 % | 0 | 1 (1.0) | 1 (1.0) | 94 % | 6 of 7 | 37 s |
+| 8 Swinging bridges | winch | 100 % | 0 | 2 (2.0) | 2 (2.5) | 88 % | 9 of 11 | 51 s |
+| 9 The flock moves house | at most 2.5 m | 63 % | 0 | 2 (2.5) | 2 (2.6) | 44 % | 5 of 7 | 44 s |
+| 10 Race with SkyDrop | jump spring | 46 % | 0 | 2 (1.8) | 2 (1.6) | 50 % | 5 of 12 | 45 s |
+| 11 Water for the miners | the two highest steps | 71 % | 0 | 1 (1.0) | 1 (1.2) | 63 % | 6 of 8 | 54 s |
+| 12 The long sand | large tank; big wheels, tracks or winch | 79 % | 0, 0 | 1 (3.0) | 1 (2.8) | 50 % | 8 of 12 | 88 s |
+| 13 Up the wall | sticky wheels or winch | 67 % | 0 | 1 (1.8) | 1 (1.6) | 63 % | 5 of 8 | 41 s |
+| 14 Canyon jump | turbo; fast or big wheels | 83 % | 0, 0 | 2 (2.1) | 2 (2.5) | 50 % | 7 of 12 | 24 s |
+| 15 Rockfall | nothing (the event decides) | - | - | 1 (1.3) | 2 (2.1) | 69 % | 8 of 12 | 41 s |
+| 16 Hot soup | studs or booster | 96 % | 0 | 1 (1.8) | 1 (1.6) | 75 % | 9 of 13 | 45 s |
+| 17 Deep snow | the two lowest steps; tracks | 100 % | 0, 0 | 1 (1.0) | 1 (1.0) | 88 % | 6 of 8 | 53 s |
+| 18 The frozen lake | at most 460 kg | 63 % | 0 | 2 (1.8) | 2 (2.2) | 50 % | 5 of 7 | 42 s |
+| 19 The bear sleeps | floats | 54 % | 0 | 1 (1.2) | 1 (1.2) | 44 % | 7 of 14 | 74 s |
+| 20 Avalanche | booster | 96 % | 0 | 1 (2.3) | 2 (2.3) | 63 % | 8 of 11 | 36 s |
+| 21 Lanterns for the cave | electric; the three lowest steps | 88 % | 0, 0 | 1 (1.3) | 1 (1.3) | 75 % | 10 of 11 | 38 s |
+| 22 The ceiling road | sticky wheels; magnet | 54 % | 0, 0 | 1 (2.4) | 1 (2.3) | 44 % | 6 of 11 | 57 s |
+| 23 Lava steps | the two highest steps; big wheels or tracks | 67 % | 0, 0 | 2 (1.7) | 2 (1.6) | 50 % | 5 of 7 | 42 s |
+| 24 Fireworks | electric; at most 2.5 m | 79 % | 0, 0 | 2 (2.2) | 2 (2.8) | 69 % | 4 of 5 | 49 s |
+| 25 The kettle boils | nothing (the event decides) | - | - | 1 (1.3) | 1 (1.7) | 31 % | 4 of 10 | 41 s |
+| 26 Kites | at least 759 kg | 58 % | 0 | 1 (1.0) | 1 (1.3) | 44 % | 4 of 9 | 76 s |
+| 27 The two-gear road | studs and tracks, one of them spare | 79 % | 0 | 1 (1.0) | 1 (1.0) | 81 % | 8 of 9 | 65 s |
+| 28 The broken cable road | wing or booster | 71 % | 0 | 1 (1.3) | 1 (1.3) | 56 % | 8 of 13 | 46 s |
+| 29 SkyDrop falls | at least 3.1 m; spring | 67 % | 0, 0 | 1 (1.6) | 2 (1.8) | 38 % | 5 of 7 | 57 s |
+| 30 The lamp | electric; heavy or solar battery; studs and tracks | 75 % | 0, 0, 0 | 1 (1.6) | 1 (1.2) | 69 % | 9 of 12 | 129 s |
+| 31 Three short, one long | at least 3.1 m; the two lowest steps | 100 % | 0, 0 | 1 (1.3) | 1 (2.0) | 100 % | 3 of 3 | 66 s |
+| 32 The sea of dust | big wheels or tracks | 75 % | 0 | 1 (1.0) | 1 (1.0) | 38 % | 4 of 11 | 52 s |
+| 33 1204 parcels | the two highest steps, or the spring | 63 % | 0 | 2 (3.3) | 1 (3.0) | 38 % | 4 of 8 | 54 s |
+
+Chance: with 16 machines the pass share is right to 12 points, with 60 (`--full`) to 6. The gate figures of 5, 8 to 11, 13, 19, 21, 22, 24, 26, 27, 29 to 31 and 33 come from before the last changes of the wing and of the open arm (`BARRIER.roll`, `DRIVE.wingNose`).
+
 ## Deliveries 21 to 33 since round 5
 
-The rows 21 to 24 and 26 to 33 of the three tables above describe the roads before round 5. Now each road asks hard ([round5.md](round5.md)). "With" and "without" are `gate-check.js needs` (a stubborn driver, every upgrade, nine tries), "child" is the median of tries on Easy with a sensible machine, the upgrades of that time, and a hand that lets go of the gas in a jump.
-
-| Delivery | Needs | With | Without | Child | Of all random machines (`balance.js`, no upgrades; before) |
-|---|---|---|---|---|---|
-| 21 | electric; the three lowest steps | 87 % | 0, 0 | 1 | 8 % (46) |
-| 22 | sticky wheels; magnet | 54 % | 0, 0 | 1 | 1 % (34) |
-| 23 | the two highest steps; big wheels or tracks | 50 % | 0, 0 | 1 | 6 % (37) |
-| 24 | electric; at most 2.5 m | 79 % | 0, 0 | 1 | 6 % (32) |
-| 25 | nothing (the lava decides) | - | - | 1 | 23 % (23) |
-| 26 | at least 759 kg | 58 % | 0 | 1 | 3 % (28) |
-| 27 | studs and tracks, one of them spare | 79 % | 0 | 1 | 2 % (23) |
-| 28 | wing or booster | 71 % | 0 | 2 | 3 % (19) |
-| 29 | at least 3.1 m; spring | 67 % | 0, 0 | 1 | 0 % (24) |
-| 30 | electric; heavy or solar battery; studs and tracks | 75 % | 0, 0, 0 | 1 | 0 % (14) |
-| 31 | at least 3.1 m; the two lowest steps | 100 % | 0, 0 | 1 | 18 % (44) |
-| 32 | big wheels or tracks | 67 % | 0 | 1 | 17 % (32) |
-| 33 | the two highest steps, or the spring | 63 % | 0 | 1 | 17 % (31) |
+The rows 21 to 24 and 26 to 33 of the three tables above describe the roads before round 5.
 
 What the work showed:
 
-- **The wing** cannot be asked for alone: whatever it flies, a booster flies too. A slide of mirror ice gives every engine the same speed at the edge (13 to 14 m/s, a booster 22), and 16 m are then too far for everybody else by half a metre to a metre and a half. Who holds the gas in the jump turns the nose up and falls short also with a wing.
+- **The wing** cannot be asked for alone: whatever it flies, a booster flies too. A slide of mirror ice gives every engine the same speed at the edge (13 to 14 m/s, a booster 22), and 16 m are then too far for everybody else by half a metre to a metre and a half. Who holds the gas in the jump turned the nose up and fell short also with a wing; since round 7 a wing holds its nose by itself as long as the gas is only held (`DRIVE.wingNose`).
 - **Ice and tracks:** one or two terraces of 8 m do not stop tracks with a booster and the solar battery, three do. A bog needs 30 m or more against a light machine with a booster.
 - **A bog is a barrier too:** everybody leaves it at a walk. A mailbox and three terraces right behind it ask for studs without a gate (30). Leave 7 m between the bog and the mailbox: who changes the tracks with the tail still in the bog is stuck.
 - **A grating or stumps of 14 m** need no gate under normal weight, 18 m on the Moon. The spring does not get over them, with one exception: 7 m of stumps are one hop on the Moon (14 of 14; `sim/bot.js` knows it).
@@ -311,9 +324,10 @@ All start with `bash hill-courier/tools/cpu4.sh node hill-courier/tools/…`.
 
 - `sim-check.js [section]`: determinism, calm rest, no tunnelling, energy, every engine and gear, each surface, bridge, gadget, the forks, trenches, loose rocks, the race, the rockfall, the snow pass, the volcano, the summit, the Moon, the endless roads, the hidden parcels, legal builds, the time of a frame. After every change of `sim/` or `constants.js`.
 - `feel.js [--all]`: the figures above with the ranges that count as right.
-- `balance.js [--quick] [--only valley-3] [--diff hard] [--builds] [--tol 0] [--fresh]`: the table and the goals of the difficulty curve. The results are kept in the temp folder by a hash of the sim's code and of the delivery, so only what has changed is driven again.
+- `balance.js [--n 16 | --full] [--only valley-3] [--diff hard] [--builds] [--par] [--fresh]`: machines that hold the needs, with the upgrades of that time: the table and the goals of the difficulty curve (what they mean since round 5 is in its header). `--par`: the time 60 % of sensible machines keep. The results are kept in the temp folder by a hash of the sim's code and of the delivery, so only what has changed is driven again.
 - `limits.js [energy|pull|big|slick|shape]`: the tables of "Pieces that ask for a part or a shape"; about 10 minutes for all. After a change of `UPGRADES`, `data/parts.js` or the grip.
-- `gate-check.js needs --only <id>`: does a road really ask for what its `needs` say.
+- `gate-check.js needs --only <id>`: does a road really ask for what its `needs` say. Besides random machines it takes `L.rivals`: well-built ones that break one need; random ones are mostly crooked and hide a leak.
+- `child-check.js [--diff all] [--only <id>]`: the tries of a child's hand with three sensible machines (`L.sensible`); after four failures at one place it comes with the next machine.
 - `film.js <delivery | '[["flat",20],["crest",4,1]]'> <out.png>`: a run as a strip of pictures without a browser; `--end` shows how it failed, `--sheet` a sheet of random machines. The quickest way to see why something fails.
 - `run-order.sh`: everything.
 

@@ -24,7 +24,7 @@ TRACKS.moon = {
     { id: 'moon-32', n: 32, region: 'moon', name: 'The sea of dust', cargo: ['drone'], par: 52, event: null, opens: [], weather: 'space', gravity: 0.3, airless: true, letter: 'moon-32', mat: 'rock', needs: { any: [{ wheels: [3, 4] }, { gear: ['tracks'] }] },
       pieces: [
         ['flat', 16], ['coins', 5, 12, 0.8], ['hill', 24, 1.6], ['flat', 9], ['on', 'dust'], ['flat', 20], ['on', 'rock'], ['flat', 9], ['mailbox'], ['flat', 9], ['grid', 0.5, 18], ['flat', 12],
-        ['crests', 5, 3.4, 1.3, 0.8], ['flat', 9], ['parcel', 'moon-32-high', 0, 6], ['flat', 5], ['mailbox'], ['flat', 9],
+        ['crests', 5, 3.4, 1.1, 0.8], ['flat', 9], ['parcel', 'moon-32-high', 0, 6], ['flat', 5], ['mailbox'], ['flat', 9],
         ['on', 'dust'], ['coins', 5, 18, 0.8], ['flat', 30], ['climb', 4, 22], ['flat', 10], ['on', 'rock'], ['flat', 9], ['boulder', 0.28], ['coins', 5, 14, 0.8], ['flat', 9], ['crests', 4, 3.4, 1.25, 0.8], ['flat', 14],
       ] },
     // moon plants between the wheels, 7 m: who has the legs walks over them, the jump spring flies over them. Then 1204 parcels want to go home at once: downhill before them, over pits that only a quick machine on big wheels clears, or under the roof for the flat ones

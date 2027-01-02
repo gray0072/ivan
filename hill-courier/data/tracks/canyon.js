@@ -17,44 +17,43 @@ TRACKS.canyon = {
       pieces: [
         ['flat', 16], ['coins', 5, 12, 0.8], ['hill', 26, 1.5], ['flat', 9], ['on', 'rock'], ['boulder', 0.16], ['flat', 10], ['boulder', 0.19], ['flat', 7], ['sign', 'water'], ['flat', 12],
         ['fall', 1.1, 20], ['pool', 18, 0.05, -0.78], ['climb', 1.1, 20], ['on', 'dirt'], ['flat', 9], ['mailbox'], ['flat', 7],
-        ['up', 16, 2.4], ['flat', 8], ['on', 'rock'], ['boulder', 0.2], ['flat', 7], ['boulder', 0.32], ['flat', 9], ['on', 'dirt'], ['coins', 5, 20, 0.8], ['hill', 24, 2], ['flat', 12],
+        ['up', 16, 2.4], ['flat', 8], ['on', 'rock'], ['boulder', 0.2], ['flat', 7], ['boulder', 0.27], ['flat', 9], ['on', 'dirt'], ['coins', 5, 20, 0.8], ['hill', 24, 2], ['flat', 12],
         ['ramp', 7, 1, 0], ['fork', { clear: 2.1 }, [['flat', 18]], [['air', 6.4, -0.5], ['on', 'rock'], ['coins', 5, 14, 0.8], ['flat', 12], ['boulder', 0.2], ['flat', 13]]], ['flat', 9],
         ['on', 'dirt'], ['coins', 5, 14, 0.8], ['fall', 3, 17], ['flat', 9], ['mailbox'], ['flat', 9], ['on', 'rock'], ['sign', 'rocks'], ['flat', 9], ['boulder', 0.34, true], ['flat', 9], ['fall', 1.1, 20], ['pool', 15, 0.05, -0.74], ['thing', 'boulder', -9, 0.12, { r: 0.22 }], ['climb', 1.1, 20],
         ['on', 'dirt'], ['flat', 9], ['up', 18, 2.4], ['flat', 14],
       ] },
 
-    // the long sand asks two things. At once: bigger wheels or tracks (or the winch, step by step), the others dig themselves in, with any run-up. And for the whole way: the large tank, there is no can (the small tank and every battery are
+    // the long sand asks two things. At once: bigger wheels (the thin fast ones only in the largest size) or tracks (or the winch, step by step), the others dig themselves in, with any run-up. And for the whole way: the large tank, there is no can (the small tank and every battery are
     // empty before the end, also from the last mailbox)
-    { id: 'canyon-12', n: 12, region: 'canyon', name: 'The long sand', cargo: ['melon', 'melon', 'melon'], par: 60, event: null, opens: ['turbo'], weather: 'hot', letter: 'canyon-12', mat: 'dirt', needs: { energy: ['tankL'], any: [{ wheels: [3, 4] }, { gear: ['tracks'] }, { gadget: ['winch'] }] },
+    { id: 'canyon-12', n: 12, region: 'canyon', name: 'The long sand', cargo: ['melon', 'melon', 'melon'], par: 88, event: null, opens: ['turbo'], weather: 'hot', letter: 'canyon-12', mat: 'dirt', late: 1, needs: { energy: ['tankL'], any: [{ wheels: [3, 4], gear: ['plain', 'studs'] }, { gear: ['tracks'] }, { gadget: ['winch'] }, { wheels: [4] }] },
       pieces: [
         ['flat', 18], ['coins', 5, 12, 0.8], ['hill', 24, 2], ['sign', 'sand'], ['flat', 9], ['on', 'sand'], ['flat', 30], ['up', 30, 4], ['flat', 14], ['on', 'dirt'], ['flat', 9], ['mailbox'], ['flat', 7],
-        ['coins', 5, 16, 0.8], ['climb', 7, 24], ['flat', 8], ['on', 'sand'], ['waves', 3, 14, 1.6], ['flat', 9], ['on', 'rock'], ['flat', 9], ['crests', 3, 5, 0.85, 0], ['on', 'dirt'], ['climb', 8, 25], ['flat', 9],
+        ['coins', 5, 16, 0.8], ['climb', 7, 24], ['flat', 8], ['on', 'sand'], ['waves', 3, 14, 1.1], ['flat', 9], ['on', 'rock'], ['flat', 9], ['crests', 3, 5, 0.85, 0], ['on', 'dirt'], ['climb', 8, 25], ['flat', 9],
         ['mailbox'], ['flat', 7], ['on', 'sand'], ['flat', 36], ['up', 30, 5], ['on', 'dirt'], ['flat', 9], ['climb', 8, 26], ['flat', 9], ['on', 'sand'], ['flat', 12], ['waves', 3, 14, 1.8], ['on', 'dirt'], ['flat', 9], ['coins', 6, 24, 0.8], ['down', 30, 6], ['flat', 14],
       ] },
 
-    // two walls and no other way: only sticky wheels go up (the mine has fallen in). Low ones climb best, tall ones fall off backwards. Before the second wall the sand clogs
+    // two walls and no other way: sticky wheels drive up, and who has the winch hangs on the hook over the edge and goes up like a lift (the mine has fallen in). Low ones climb best, tall ones fall off backwards. Before the second wall the sand clogs
     // the wheels and a puddle washes them: who waits in it a moment gets up
-    { id: 'canyon-13', n: 13, region: 'canyon', name: 'Up the wall', cargo: ['crate', 'crate'], par: 46, event: null, gives: ['sticky'], opens: [], weather: 'hot', letter: 'canyon-13', mat: 'dirt', needs: { gear: ['sticky'] },
+    { id: 'canyon-13', n: 13, region: 'canyon', name: 'Up the wall', cargo: ['crate', 'crate'], par: 41, event: null, gives: ['sticky'], opens: [], weather: 'hot', letter: 'canyon-13', mat: 'dirt', needs: { any: [{ gear: ['sticky'] }, { gadget: ['winch'] }] },
       pieces: [
         ['flat', 16], ['coins', 5, 12, 0.8], ['hill', 24, 2], ['flat', 9], ['on', 'rock'], ['flat', 6], ['sign', 'wall'], ['flat', 12],
-        ['wall', 6], ['coins', 4, 8, 0.8], ['flat', 9], ['mailbox'], ['flat', 7], ['on', 'dirt'], ['fall', 4, 20], ['flat', 9], ['coins', 5, 14, 0.8], ['hill', 24, 2.2], ['flat', 7], ['can'], ['flat', 3],
+        ['wall', 6], ['flat', 2.5], ['hook'], ['coins', 4, 8, 0.8], ['flat', 9], ['mailbox'], ['flat', 7], ['on', 'dirt'], ['fall', 4, 20], ['flat', 9], ['coins', 5, 14, 0.8], ['hill', 24, 2.2], ['flat', 7], ['can'], ['flat', 3],
         ['bridge', 14, 'rope', { sag: 0.5, depth: 11 }], ['flat', 9], ['on', 'sand'], ['flat', 9], ['on', 'rock'], ['flat', 5], ['puddle', 6], ['flat', 9], ['sign', 'wall'], ['flat', 9],
-        ['wall', 7.5], ['coins', 5, 10, 0.8], ['flat', 11], ['mailbox'], ['flat', 7], ['on', 'dirt'], ['down', 26, 5], ['flat', 9], ['on', 'rock'], ['crests', 3, 5, 0.9, 0], ['on', 'dirt'], ['flat', 9], ['down', 20, 3], ['flat', 14],
+        ['wall', 7.5], ['flat', 2.5], ['hook'], ['coins', 5, 10, 0.8], ['flat', 11], ['mailbox'], ['flat', 7], ['on', 'dirt'], ['down', 26, 5], ['flat', 9], ['on', 'rock'], ['crests', 3, 5, 0.9, 0], ['on', 'dirt'], ['flat', 9], ['down', 20, 3], ['flat', 14],
       ] },
 
-    // three canyons. The first has no ground, a barrier takes the long run-up away and leaves 34 m: 17 m wide, so the turbo has to do it, on fast or on big wheels (every other engine falls short: 16 m at the
-    // most, the turbo on usual wheels 14 m). Into the last one a slow one can creep down and climb out. The road falls away behind each jump and catches the cake softly
-    { id: 'canyon-14', n: 14, region: 'canyon', name: 'Canyon jump', cargo: ['cake'], par: 40, event: null, opens: ['wing'], weather: 'hot', letter: 'canyon-14', mat: 'dirt', needs: { engine: ['turbo'], any: [{ gear: ['fast'] }, { gear: ['plain'], wheels: [3, 4] }] },
+    // three canyons. The first has no ground, and it comes at once: the start is the standing start (back: nobody rolls back for a longer one), 45 m, most of it uphill: 16 m wide, so the turbo has to do it, on fast or on big wheels. (On the flat a light petrol engine on fast
+    // wheels flew 19 m; uphill the strong one wins: 19 to 22 m without many upgrades, the others 14 to 16 m with all of them.) Into the last one a slow one can creep down and climb out. The road falls away behind each jump and catches the cake softly
+    { id: 'canyon-14', n: 14, region: 'canyon', name: 'Canyon jump', cargo: ['cake'], par: 24, event: null, opens: ['wing'], weather: 'hot', letter: 'canyon-14', mat: 'dirt', back: 6, late: 1, needs: { engine: ['turbo'], any: [{ gear: ['fast'] }, { wheels: [3, 4], gear: ['plain'] }, { wheels: [4], gear: ['sticky'] }] },
       pieces: [
-        ['flat', 18], ['coins', 5, 12, 0.8], ['on', 'rock'], ['ramp', 7, 0.8, 0.9], ['flat', 14], ['on', 'dirt'], ['hill', 26, 1.3], ['flat', 8], ['sign', 'gap'], ['flat', 9], ['on', 'rock'],
-        ['gate', {}], ['coins', 6, 26, 0.8], ['flat', 34], ['ramp', 8, 1.3, 0], ['gap', 17, 12], ['flat', 3], ['down', 16, 2], ['on', 'dirt'], ['flat', 9], ['mailbox'], ['flat', 9],
+        ['flat', 4], ['sign', 'gap'], ['on', 'rock'], ['coins', 6, 26, 0.8], ['climb', 6.4, 10], ['flat', 2], ['ramp', 8, 1.3, 0], ['gap', 15.8, 12], ['flat', 3], ['down', 16, 2], ['on', 'dirt'], ['flat', 9], ['mailbox'], ['flat', 9],
         ['coins', 5, 18, 0.8], ['waves', 2, 13, 1.1], ['flat', 7], ['sign', 'gap'], ['flat', 24], ['on', 'rock'], ['coins', 5, 14, 1.4, 1],
         ['ramp', 8, 1.2, 0], ['fall', 3, 45], ['flat', 2], ['climb', 2.4, 31], ['flat', 3], ['down', 16, 2], ['on', 'dirt'], ['flat', 9], ['mailbox'], ['flat', 6], ['up', 16, 3], ['flat', 26],
         ['zone', 'wind', 40, -500], ['on', 'rock'], ['ramp', 8, 1.5, 0], ['fall', 3.2, 45], ['flat', 2], ['climb', 2, 36], ['flat', 3], ['down', 16, 2], ['flat', 18],
       ] },
 
     // the rockfall: it comes with a rumble and a warning, and it gets faster
-    { id: 'canyon-15', n: 15, region: 'canyon', name: 'Rockfall', cargo: ['anvil', 'crate', 'crate'], par: 46, opens: ['booster'], weather: 'hot', letter: 'canyon-15', mat: 'dirt',
+    { id: 'canyon-15', n: 15, region: 'canyon', name: 'Rockfall', cargo: ['anvil', 'crate', 'crate'], par: 41, opens: ['booster'], weather: 'hot', letter: 'canyon-15', mat: 'dirt',
       event: { type: 'rockfall', from: 62, gap: 40, warn: 1.2, speed: 6.7, grow: 0.045, keep: 20 },
       pieces: [
         ['flat', 18], ['coins', 5, 12, 0.8], ['hill', 26, 2], ['flat', 10], ['sign', 'rocks'], ['flat', 14], ['down', 26, 4], ['flat', 10], ['on', 'rock'], ['thing', 'rockdrop', 0, 0, { r: 0.3, lead: 26, high: 8 }], ['flat', 12],

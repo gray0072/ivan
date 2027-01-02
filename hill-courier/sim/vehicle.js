@@ -154,6 +154,8 @@ const Vehicle = {
       if (gas === 0) car.fresh = true;
       if (thrown || Barriers.hopping(run)) {      // off the wall, or over a fence with the spring: the pedals do not turn it, the hand that held the nose sets it down on its wheels
         dir = -Utils.clamp(Utils.angle(body.a - Track.slopeAt(run.track, body.x, 0.6, body.y)) * DRIVE.levelBy + body.w * DRIVE.levelCalm, -1, 1);
+      } else if (run.build.gadget === 'wing' && !run.airless && dir > 0 && !car.fresh) {      // a wing holds its nose a little up for who only goes on holding the gas; the gas pressed again in the air turns the machine as always
+        dir = -Utils.clamp((body.a - DRIVE.wingNose) * DRIVE.levelBy + body.w * DRIVE.levelCalm, -1, 1);
       } else if (run.airless && dir !== 0 && (dir < 0 || !car.fresh)) {      // a jump takes seconds here: who only wants to stop, or only holds the gas, is not thrown over. The brake, and the gas held since the ground, turn the machine level with the road below and hold it there; the gas pressed again in the air turns it over
         const lean = Utils.angle(body.a - Track.slopeAt(run.track, body.x + body.vx * DRIVE.levelAhead, 0.6, body.y)) - (dir > 0 ? DRIVE.levelGas : 0);
         dir = -Math.abs(dir) * Utils.clamp(lean * DRIVE.levelBy + body.w * DRIVE.levelCalm, -1, 1);

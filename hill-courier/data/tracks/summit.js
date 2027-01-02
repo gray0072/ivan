@@ -11,7 +11,7 @@ TRACKS.summit = {
   id: 'summit',
   deliveries: [
     // the scale of the wind guard: who weighs too little stays at home, the others meet the storm behind it. The balloons pull at the light ones
-    { id: 'summit-26', n: 26, region: 'summit', name: 'Kites', cargo: ['balloons', 'balloons', 'balloons'], par: 66, event: null, opens: [], weather: 'storm', letter: 'summit-26', mat: 'grass',
+    { id: 'summit-26', n: 26, region: 'summit', name: 'Kites', cargo: ['balloons', 'balloons', 'balloons'], par: 76, event: null, opens: [], weather: 'storm', letter: 'summit-26', mat: 'grass',
       needs: { minMass: 759 },
       pieces: [
         ['flat', 16], ['coins', 5, 12, 0.8], ['zone', 'wind', 24, -500], ['hill', 26, 2], ['flat', 9], ['on', 'rock'], ['sign', 'wind'], ['flat', 9], ['gate', { min: 780 }], ['flat', 3], ['zone', 'wind', 64, -1400], ['climb', 5, 23], ['flat', 9], ['crests', 2, 5, 0.9, 0.5], ['flat', 9],
@@ -21,7 +21,7 @@ TRACKS.summit = {
 
     // two halves that do not get on: three icy terraces behind a barrier (studs; the booster burns out on the second one), then a bog (tracks). One pair of wheels is never enough, the mailboxes
     // between them are the place to change; at the end the ice once more, with a run-up
-    { id: 'summit-27', n: 27, region: 'summit', name: 'The two-gear road', cargo: ['crate', 'crate'], par: 68, event: null, opens: [], weather: 'storm', cold: 0.4, letter: 'summit-27', mat: 'rock',
+    { id: 'summit-27', n: 27, region: 'summit', name: 'The two-gear road', cargo: ['crate', 'crate'], par: 65, event: null, opens: [], weather: 'storm', cold: 0.4, letter: 'summit-27', mat: 'rock',
       needs: { any: [{ gear: ['studs'], spare: ['tracks'] }, { gear: ['tracks'], spare: ['studs'] }] },
       pieces: [
         ['flat', 16], ['coins', 5, 12, 0.8], ['hill', 24, 2], ['flat', 9], ['sign', 'gears'], ['flat', 9], ['mailbox'], ['flat', 8], ['gate', {}], ['on', 'ice'], ['flat', 1.5], ['climb', 9, 36], ['flat', 3], ['climb', 8, 36], ['flat', 3], ['climb', 8, 36], ['on', 'rock'], ['flat', 11], ['mailbox'], ['flat', 10],
@@ -30,8 +30,8 @@ TRACKS.summit = {
       ] },
 
     // the ski jump of the cable road: a barrier on top, then mirror ice down to the edge. All slide equally fast there, whatever engine and wheels they have, and the gap is too wide for
-    // who only falls: a wing carries over it, or the booster pushes. Then rope bridges and two gaps with a run-up
-    { id: 'summit-28', n: 28, region: 'summit', name: 'The broken cable road', cargo: ['pipes', 'eggs'], par: 54, event: null, opens: [], weather: 'storm', letter: 'summit-28', mat: 'rock',
+    // who only falls: a wing carries over it (also with the gas held in the air: it holds its nose by itself), or the booster pushes. Then rope bridges and two gaps with a run-up
+    { id: 'summit-28', n: 28, region: 'summit', name: 'The broken cable road', cargo: ['pipes', 'eggs'], par: 46, event: null, opens: [], weather: 'storm', letter: 'summit-28', mat: 'rock',
       needs: { gadget: ['wing', 'booster'] },
       pieces: [
         ['flat', 16], ['coins', 5, 12, 0.8], ['on', 'dirt'], ['climb', 6, 22], ['flat', 9], ['on', 'rock'], ['climb', 5, 22], ['flat', 7], ['sign', 'gap'], ['flat', 7], ['gate', {}], ['on', 'glaze'], ['flat', 1], ['fall', 10, 38], ['flat', 2], ['ramp', 8, 1.7, 0], ['on', 'rock'], ['coins', 6, 15, 1, 0.8], ['gap', 16, 9], ['down', 14, 2], ['flat', 9], ['mailbox'], ['flat', 9],
@@ -42,7 +42,7 @@ TRACKS.summit = {
 
     // the rival is the load: long, not to be shaken, and far to go. First the barrier of the mountain rescue with its two buttons (long), then the fence, which only the spring hops over;
     // stone steps, and on the way down the avalanche
-    { id: 'summit-29', n: 29, region: 'summit', name: 'SkyDrop falls', cargo: ['drone'], par: 62, opens: [], weather: 'storm', cold: 0.4, letter: 'summit-29', mat: 'rock',
+    { id: 'summit-29', n: 29, region: 'summit', name: 'SkyDrop falls', cargo: ['drone'], par: 57, opens: [], weather: 'storm', cold: 0.4, letter: 'summit-29', mat: 'rock',
       needs: { minSize: 3.1, gadget: ['spring'] },
       ledge: { h: 8, parcel: 'summit-29-nest' },
       event: { type: 'avalanche', from: 300, gap: 32, warn: 1.4, speed: 9.4, grow: 0.05, keep: 20 },
@@ -55,7 +55,7 @@ TRACKS.summit = {
     // the exam of the whole game, all regions in small, a mailbox after every danger. The breath of the Kettle in a cave (only a battery), the canyon, Puddle End as a bog (tracks) and right behind it,
     // from a walk, the ice of the pass (studs: the change is at the mailbox between them), the storm, and then the lighthouse hill: 46 m and after a mailbox 54 m more without a can or a socket. A return gives 40 % of the energy back, and with
     // that only the heavy battery or the sun gets up the last half
-    { id: 'summit-30', n: 30, region: 'summit', name: 'The lamp', cargo: ['lamp'], par: 145, event: null, opens: [], weather: 'storm', letter: 'summit-30', mat: 'grass',
+    { id: 'summit-30', n: 30, region: 'summit', name: 'The lamp', cargo: ['lamp'], par: 129, event: null, opens: [], weather: 'storm', letter: 'summit-30', mat: 'grass',
       needs: { engine: ['electric'], energy: ['batHeavy', 'batSolar'], any: [{ gear: ['tracks'], spare: ['studs'] }, { gear: ['studs'], spare: ['tracks'] }] },
       pieces: [
         ['flat', 16], ['coins', 5, 12, 0.8], ['hill', 26, 2.4], ['flat', 9], ['on', 'rock'], ['sign', 'tunnel'], ['flat', 9], ['zone', 'dark', 88], ['flat', 4], ['zone', 'gas', 74], ['tunnel', 20, 1.95, 5], ['flat', 2], ['coins', 5, 14, 0.8], ['hill', 18, 1.1], ['flat', 2], ['tunnel', 22, 1.95, 5], ['flat', 16], ['mailbox'], ['flat', 9],

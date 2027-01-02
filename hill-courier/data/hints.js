@@ -47,7 +47,7 @@ STORY.fails = {
 // Greta's hints: words, never the answer. All whose test fits are said in turn, the best first (hintFor): b is the build, q what the
 // player met: { region, event: its type or null, cargo: [kinds], has(part): is it open, n, lacks: what the road asks for and the machine has not }.
 // A list ends with one that always fits, or the clue of the road (STORY.clues) is said instead.
-const misses = (q, k) => (q.lacks || []).includes(k);
+const misses = (q, k) => (q.lacks || []).includes(k) || ((q.lacks || []).includes('any') && ((((STORY.clues || {})[q.n] || {}).any || {}).like || '').includes(k));
 STORY.hints = {
   // the machine turned over in the air: that is the pedals, not the shape. Said once at any level (Flow.failed)
   air: [{ when: (b, q) => q.region === 'moon', text: 'A jump takes seconds here. Let go of the gas and press the brake: it makes the machine level again.' }, { when: (b, q) => q.region !== 'moon', text: 'The pedals work in the air too: the gas lifts the nose, the brake drops it. Let go of the gas when you fly!' }],
@@ -301,7 +301,7 @@ const Needs = {
   // the sentence after so many failures: first what the last one was about, and after three more anything that is missing; null: not yet, or the machine has it all
   hint(needs, build, difficulty, tries, n, cause) {
     const from = STORY.needs.after[difficulty]; if (!needs || !from || tries < from) return null;
-    const lacks = Needs.lacks(needs, build), now = lacks.filter((k) => Needs.shown(n, cause).includes(k)), open = (now.length || tries < from + 3 ? now : lacks).map((k) => Needs.say(k, needs[k])).filter(Boolean);
+    const lacks = Needs.lacks(needs, build), now = lacks.filter((k) => Needs.shown(n, cause).includes(k)), open = (now.length || tries < from + 3 ? now : lacks).map((k) => { const c = (STORY.clues[n] || {})[k]; return c && c.plain ? tr(c.plain) : Needs.say(k, needs[k]); }).filter(Boolean);
     return open.length ? open[(tries - from) % open.length] : null;
   }
 };
@@ -338,13 +338,12 @@ STORY.hints.grip.unshift(
 }
 
 // ---- round 5, session 8a: the player finds the machine. Road by road (spec/clues.md): what the road asks for (a key of its `needs`), on: the failures that show it, say:
-// the riddles that come before the general ones while the machine lacks it. The plain sentence (STORY.needs) names first what the last failure was about ----
+// the riddles that come before the general ones while the machine lacks it. With two answers (`any`) the riddle hints at both; plain: the plain sentence, where the one made from
+// `needs` would name only the first answer; like: the general riddles about these keys are held back as well. The plain sentence (STORY.needs) names first what the last failure was about ----
 STORY.clues = {
-  4: { engine: { on: 'weak grip energy tipBack', say: ['Listen on the hill: puff, puff, puff, silence. The one who got up here years ago said: tok, tok, tok.'] },
-    wheelF: { on: 'smallWheels', say: [] },
-    wheelR: { on: 'smallWheels', say: [] } },
+  4: { any: { on: 'weak grip energy tipBack', say: ['Listen on the hill: puff, puff, puff, silence. One who got up here said: tok, tok, tok. Another one took very small steps.'], plain: 'A diesel engine gets up here. Or a petrol engine with small wheels and the small tank.' } },
   5: { maxMass: { on: 'tooHeavy bridge', say: [] } },
-  6: { gear: { on: 'bog mud', say: ['Pola says: wheels roll in there, but never out. So what else could roll?'] } },
+  6: { any: { on: 'bog mud bridge', say: ['Pola says: wheels roll in there, but never out. What else could roll? Or who is so light that the boards hold?'], plain: 'Tracks do not sink here. And the boards hold a light machine.' } },
   7: { clearance: { on: 'tooTall roof', say: ['Ugo\'s roots have never moved for anybody. So it is somebody else\'s turn.'] } },
   8: { gadget: { on: 'grip weak tipBack', say: ['Do not look at the slime. Look at the top of the hill! Who put that there, and what for?'] } },
   9: { maxSize: { on: 'tooLong', say: ['Sheep go into the lock one after another. Your machine wants to bring its tail along at once.'] } },
@@ -352,10 +351,10 @@ STORY.clues = {
   11: { clearance: { on: 'soaked drown', say: [] } },
   12: { energy: { on: 'energy', say: ['Everybody on this road runs dry, always at the same place. What did they all forget to pack?'] },
     any: { on: 'sand', say: ['Omar says: the sand eats small wheels for breakfast.'] } },
-  13: { gear: { on: 'wall', say: [] } },
+  13: { any: { on: 'wall', say: ['A fly walks up this wall every morning. Ella\'s piano went up too, and a piano does not walk. Look at the top of the wall!'] } },
   14: { engine: { on: 'fell jump', say: ['SkyDrop says: "For this canyon I take my loudest motor." For once he is right.'] },
     any: { on: 'fell jump', say: [] } },
-  16: { gear: { on: 'grip weak', say: ['Only the cat of Lars gets up there, every day. Do not look at her whiskers. Look at her paws!'] } },
+  16: { any: { on: 'grip weak', like: 'gear', say: ['The cat of Lars walks up there every day. Look at her paws! And at New Year a rocket went up. It did not walk at all.'] } },
   17: { clearance: { on: 'roof tooTall', say: ['The glacier will not pull in its belly, not even for the post. Who else could make room?'] },
     gear: { on: 'bog snow', say: ['The snow there is only a blanket. Under it sleeps a bog, and it likes round feet.'] } },
   18: { maxMass: { on: 'bridge drown', say: ['The fish can count. They count you, the pipes and every spoon on board.'] } },

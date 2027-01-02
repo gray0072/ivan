@@ -101,15 +101,15 @@ Three stars: delivered; the cargo in good condition (at least 90 %); in time. Th
 
 ## Difficulty curve
 
-Measured by the bot (`tools/balance.js`), not guessed. **Pass share** = the share of a fixed sample of shapes, with the parts open at that moment, with which the bot delivers on Medium.
+Measured, not guessed. From delivery 4 on a road asks for a part or a shape and says so (`needs` in `data/tracks/`); without it nobody arrives (`tools/gate-check.js`). So there are two questions: does the player find the answer (the sign, the letter, the hints; only people can tell), and how hard is the road with the answer. The tools measure the second one:
 
-- Delivery 1: at least 90 %. It falls through the game to 10–25 % at the end; inside a region it goes up and down (a rest after an event), region averages only fall.
+- **Pass share** (`tools/balance.js`) = the share of random machines that hold the needs, with the upgrades of that time, with which a careful driver delivers on Medium. 40 to 95 % for each delivery: the rest of the machine matters, but the answer is an answer. The mean of a region falls slowly or stays. Deliveries 1 to 3 ask for nothing: 90, 85 and 65 % at least, of all machines. The two events that end a region (15, 25) keep 35 % and more.
+- At least three clearly different shapes pass, or as many as the needs allow; a passing machine still passes with one setting moved by one step in at least half of the cases (no pixel hunting).
+- **Tries** (`tools/child-check.js`) = a late and learning hand with a sensible machine that holds the needs. Easy: at most 3 in the median, 90 % arrive within 12; Medium: 4 and 80 %; Hard: 40 % arrive. No road is more than twice as hard as both its neighbours, except the events.
+- The third star: about 60 % of the clean drives of sensible machines are in time (`balance.js --par`).
 - A new thing comes alone first, in a safe place, before it is mixed with others.
-- Every delivery: at least two clearly different shapes pass; a passing shape still passes with one setting moved by one step (no pixel hunting), at least for most settings.
-- The default "all in the middle" machine passes deliveries 1 and 2 easily. From delivery 3 on each delivery asks for a shape, clearly but kindly: the default one may get stuck at one place, and one or two clear steps (longer, higher, bigger wheels) solve it. Delivery 1 about 99 %, delivery 2 about 90 %, then slowly down, none of region 1 under about 65 %. What a beginner needs with the default machine and with the right one is measured by `tools/child-check.js`.
-- Region averages: forest about 65 %, canyon 50 %, snow 40 %, volcano 30 %, summit 20 %; each region begins easier than the one before it ended; the last delivery 10–15 %, none under 10 %.
-- A hard road is hard because of the machine, not because of luck: its best machines pass with other hands too (at least 80 % of the repeats).
-- No shape passes more than 70 % of all 30 deliveries; every engine, gear, energy and gadget is the best somewhere.
+- A hard road is hard because of the machine, not because of luck: its best machines pass with other hands too (at least 75 %).
+- No machine passes more than 40 % of the deliveries 4 to 30 (`gate-check.js owner`); every engine, gear and gadget is needed somewhere or is one of two answers.
 
 ## Controls
 

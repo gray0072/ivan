@@ -71,7 +71,7 @@ const DRIVE = {
   tiltAcc: 7.0,                     // rad/s² from a full pedal in the air
   tiltMaxW: 4.2,                    // rad/s, the tilt does not spin the machine faster than this
   tiltDamp: 1.1,                    // 1/s, calms the spin in the air when no pedal is pressed
-  levelBy: 2.4, levelCalm: 1.4, levelAhead: 0.4, levelGas: 0.1,      // without air the brake, and the gas held since the ground (levelGas, rad: the nose a little up), turn the machine level with the road (so many s ahead): how hard by the lean (1/rad) and by the spin (s)
+  levelBy: 2.4, levelCalm: 1.4, levelAhead: 0.4, levelGas: 0.1, wingNose: 0.1,      // wingNose, rad: how high a wing holds its nose for who only goes on holding the gas; without air the brake, and the gas held since the ground (levelGas, rad: the nose a little up), turn the machine level with the road (so many s ahead): how hard by the lean (1/rad) and by the spin (s)
   tiltIref: 420,                    // kg·m²: a machine with more inertia tilts slower
   tiltOnBack: 0.55,                 // share of the tilt that still works when the body lies on the ground
   hotPull: 0.5, hotUntil: 0.6,      // an overheated engine: share of its pull, and the heat below which it is well again
@@ -216,7 +216,7 @@ const COW = { half: 0.75, high: 1.4, stiff: 60, damp: 7, most: 90, patience: 1.4
 const BARRIER = {
   tallest: 2, heaviest: 1100,   // m, kg with the load: no machine is more; a roof or a bridge beyond that limits nobody
   hookHolds: 1.7,       // a post with a hook lets the winch pull so much harder than a stone or a bush: up 60°, where no stud holds
-  near: 2.5, slow: 0.8, standS: 0.5,   // m from the front to the arm, m/s, s: how a machine has to stand at a gate
+  near: 2.5, slow: 0.8, standS: 0.5, roll: 0.6,   // m from the front to the arm, m/s, s: how a machine has to stand at a gate; m it may roll back before the open arm falls again
   cool: 0.45,                          // heat a turbo loses per s while the arm is down, also when the foot stays on the gas: the wait is a rest
   hard: 8,                             // m: a bog, slime, thin ice or a river at least so long is a place to be proud of (Barriers.solved)
   ringS: 0.35, riseS: 0.45, fallS: 0.35, // s: the bell before the arm, the arm up, the arm down

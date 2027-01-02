@@ -10,13 +10,13 @@ Starts with: petrol, small tank, plain wheels.
 | 1 | The first letter | 2 crates | gas and brake, soft hills; hard to fail | |
 | 2 | Melons for the fair | 4 watermelons | cargo rolls; bed depth, gentle driving | large tank |
 | 3 | The hump road | 3 crates | sharp crests: height or a short machine | diesel |
-| 4 | Granny's hill | a church bell, an anvil | the first road that asks for a part: a long hill from a standing start, only the diesel pulls that up; a cattle grid | winch |
+| 4 | Granny's hill | a church bell, an anvil | the first road that asks for a part: a long hill from a standing start, for the diesel, or for petrol on small wheels | winch |
 | 5 | The old bridge (event) | a cake | a scale: only a light machine may go on the bridge; the long one falls behind you | tracks |
 
 ## 2. Mushroom Forest (morning fog, mud)
 | # | Delivery | Cargo | New | Opens |
 |---|---|---|---|---|
-| 6 | Boots for everybody | 2 crates | mud, then a bog that only tracks cross | |
+| 6 | Boots for everybody | 2 crates | mud, then a bog that only tracks cross, and boards over it for the light ones | |
 | 7 | Under the roots | pipes | a low front door: only a low machine gets in; at the back door once more, or a jump over it | electric, light battery |
 | 8 | Swinging bridges | eggs | a hill of snail slime with a hook on top: the winch; rope bridges, calm speed | jump spring |
 | 9 | The flock moves house | 2 sheep | a lock for short machines, logs and trenches, cargo that hops | quick battery |
@@ -27,18 +27,18 @@ Starts with: petrol, small tank, plain wheels.
 |---|---|---|---|---|
 | 11 | Water for the miners | an aquarium | a salt river: only a high machine keeps it out of the bed | |
 | 12 | The long sand | watermelons | a long sand without a can: the large tank and big wheels, tracks or the winch | turbo |
-| 13 | Up the wall | 2 crates | two walls and no other way: sticky wheels | sticky wheels (given before it) |
-| 14 | Canyon jump | a cake | a canyon 34 m behind a barrier: turbo on fast or big wheels; landing | wing |
+| 13 | Up the wall | 2 crates | two walls and no other way: sticky wheels, or the winch and the hook above the wall | sticky wheels (given before it) |
+| 14 | Canyon jump | a cake | a canyon 40 m after the start: turbo on fast or big wheels; landing | wing |
 | 15 | Rockfall (event) | an anvil, crates | outrun falling rocks | booster |
 
 ## 4. Snow Pass (cold, short days)
 | # | Delivery | Cargo | New | Opens |
 |---|---|---|---|---|
-| 16 | Hot soup | eggs | a wall of ice in two steps from a standing start; cold batteries | studs (given before it) |
+| 16 | Hot soup | eggs | a wall of ice from a standing start: studs or the booster; cold batteries | studs (given before it) |
 | 17 | Deep snow | crates | a low way under the glacier, a bog under the snow: low, on tracks | heavy battery |
-| 18 | The frozen lake | pipes | thin ice and no shore road: a light machine | floats |
+| 18 | The frozen lake | pipes | thin ice for about 500 kg and no shore road: save weight in two or three places | floats |
 | 19 | The bear sleeps | a sleeping bear | an open river: floats; do not use the horn; cows on the road | cargo magnet |
-| 20 | Avalanche (event) | crates | a ski jump of mirror ice: the booster; then flee downhill | |
+| 20 | Avalanche (event) | crates | a ski jump of mirror ice right at the start: the booster; then flee downhill | |
 
 ## 5. Kettle Volcano (caves, night, heat)
 | # | Delivery | Cargo | New | Opens |

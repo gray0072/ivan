@@ -32,7 +32,7 @@ Object.values(S.before).forEach((b) => add(b.text, 'story before'));
 for (const [id, f] of Object.entries(S.fails)) { add(f.title, 'story fail ' + id); add(f.text, 'story fail ' + id); }
 for (const [id, l] of Object.entries(S.hints)) l.forEach((h) => add(h.text, 'story hint ' + id));
 for (const v of Object.values(S.needs)) for (const t of typeof v === 'string' ? [v] : Object.values(v)) add(t, 'story needs');
-for (const [n, o] of Object.entries(S.clues)) for (const k in o) o[k].say.forEach((t) => add(t, 'story clue ' + n));
+for (const [n, o] of Object.entries(S.clues)) for (const k in o) o[k].say.concat(o[k].plain || []).forEach((t) => add(t, 'story clue ' + n));
 for (const l of Object.values(S.calls)) l.forEach((c) => add(c.text, 'story call'));
 Object.values(S.tips).forEach((t) => add(t, 'story tip'));
 S.ending.forEach((t) => add(t, 'story ending'));

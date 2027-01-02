@@ -11,7 +11,7 @@ TRACKS.valley = {
   id: 'valley',
   deliveries: [
     // gas and brake, soft hills: won by holding the gas
-    { id: 'valley-1', n: 1, region: 'valley', name: 'The first letter', cargo: ['crate', 'crate'], par: 31, event: null, opens: [], weather: 'day', letter: 'valley-1',
+    { id: 'valley-1', n: 1, region: 'valley', name: 'The first letter', cargo: ['crate', 'crate'], par: 29, event: null, opens: [], weather: 'day', letter: 'valley-1',
       ledge: { h: 6, parcel: 'valley-1-cliff' },
       pieces: [
         ['coins', 5, 10, 0.7], ['flat', 16],
@@ -22,7 +22,7 @@ TRACKS.valley = {
       ] },
 
     // the cargo rolls: gentle driving, a deeper bed; the first cow
-    { id: 'valley-2', n: 2, region: 'valley', name: 'Melons for the fair', cargo: ['melon', 'melon', 'melon', 'melon'], par: 35, event: null, opens: ['tankL'], weather: 'day', letter: 'valley-2',
+    { id: 'valley-2', n: 2, region: 'valley', name: 'Melons for the fair', cargo: ['melon', 'melon', 'melon', 'melon'], par: 31, event: null, opens: ['tankL'], weather: 'day', letter: 'valley-2',
       pieces: [
         ['flat', 14], ['coins', 5, 12, 0.7], ['hill', 26, 2], ['flat', 6], ['on', 'dirt'], ['waves', 3, 10, 0.55], ['flat', 10],
         ['on', 'grass'], ['climb', 4, 17], ['flat', 7], ['fall', 4.5, 18], ['sign', 'horn'], ['flat', 16], ['cow'], ['flat', 14],
@@ -32,7 +32,7 @@ TRACKS.valley = {
       ] },
 
     // sharp tops in a row: a low belly lies on two of them and its wheels hang; a tall short machine tips over
-    { id: 'valley-3', n: 3, region: 'valley', name: 'The hump road', cargo: ['crate', 'crate', 'crate'], par: 39, event: null, opens: ['diesel'], weather: 'day', letter: 'valley-3',
+    { id: 'valley-3', n: 3, region: 'valley', name: 'The hump road', cargo: ['crate', 'crate', 'crate'], par: 34, event: null, opens: ['diesel'], weather: 'day', letter: 'valley-3',
       pieces: [
         ['flat', 14], ['on', 'dirt'], ['crest', 5, 0.6], ['flat', 12], ['coins', 3, 5, 0.9, 0.3], ['hill', 10, 0.8], ['flat', 12], ['crests', 3, 2.6, 0.5, 0.2], ['flat', 12],
         ['on', 'grass'], ['hill', 22, 2.2], ['flat', 6], ['mailbox'], ['flat', 8],
@@ -42,19 +42,19 @@ TRACKS.valley = {
         ['on', 'dirt'], ['cow'], ['flat', 3], ['crest', 2.8, 1.15], ['flat', 10], ['on', 'grass'], ['coins', 5, 14, 0.8], ['down', 22, 3], ['flat', 14],
       ] },
 
-    // the first road that asks for a part. A church bell and an anvil, a barrier that takes the run-up away, and 30 m of 27.5°: every petrol engine stands still there, also
-    // with all upgrades, and the diesel walks up, also without any. Small wheels would make the petrol engine strong enough: they stay in the cows' grid before it
-    { id: 'valley-4', n: 4, region: 'valley', name: 'Granny\'s hill', cargo: ['bell', 'anvil'], par: 46, event: null, opens: ['winch'], weather: 'day', letter: 'valley-4',
-      needs: { engine: ['diesel'], wheelF: [2, 3, 4], wheelR: [2, 3, 4] },
+    // the first road that asks for a part. A church bell and an anvil, a barrier that takes the run-up away, and 31 m of 26.8°: a petrol engine on the usual wheels stands still there, also
+    // with all upgrades, and the diesel walks up, also without any. The second answer is the lever: small wheels and the small tank make the petrol engine strong enough (with all upgrades one small pair is enough, or a very light machine), but slow
+    { id: 'valley-4', n: 4, region: 'valley', name: 'Granny\'s hill', cargo: ['bell', 'anvil'], par: 43, event: null, opens: ['winch'], weather: 'day', letter: 'valley-4',
+      late: 3, needs: { any: [{ engine: ['diesel'] }, { wheels: [0, 1], energy: ['tankS'] }, { wheelR: [0, 1] }, { wheelF: [0, 1] }, { maxMass: 510 }] },
       pieces: [
-        ['flat', 14], ['hill', 26, 2.2], ['flat', 7], ['climb', 3, 18], ['flat', 8], ['coins', 4, 9, 0.7], ['on', 'dirt'], ['flat', 7], ['grid', 0.4], ['flat', 9], ['on', 'grass'], ['sign', 'up'], ['flat', 8],
-        ['mailbox'], ['flat', 4], ['on', 'dirt'], ['gate', {}], ['flat', 2], ['climb', 14, 27.5], ['on', 'grass'], ['flat', 9], ['coins', 5, 16, 0.8], ['down', 24, 4.5], ['flat', 7],
+        ['flat', 14], ['hill', 26, 2.2], ['flat', 7], ['climb', 3, 18], ['flat', 8], ['coins', 4, 9, 0.7], ['sign', 'up'], ['flat', 8],
+        ['mailbox'], ['flat', 4], ['on', 'dirt'], ['gate', {}], ['flat', 2], ['climb', 14, 26.8], ['on', 'grass'], ['flat', 9], ['coins', 5, 16, 0.8], ['down', 24, 4.5], ['flat', 7],
         ['mailbox'], ['flat', 10], ['cow'], ['flat', 8], ['waves', 2, 15, 1], ['flat', 6], ['on', 'dirt'], ['climb', 5, 24], ['on', 'grass'], ['flat', 9], ['coins', 6, 28, 0.8], ['down', 40, 9], ['flat', 9],
         ['hill', 22, 2], ['flat', 12],
       ] },
 
     // the bridge falls behind the machine: quick, light, and the cake must stay whole
-    { id: 'valley-5', n: 5, region: 'valley', name: 'The old bridge', cargo: ['cake'], par: 39, event: { type: 'collapse' }, opens: ['tracks'], weather: 'day', letter: 'valley-5',
+    { id: 'valley-5', n: 5, region: 'valley', name: 'The old bridge', cargo: ['cake'], par: 38, event: { type: 'collapse' }, opens: ['tracks'], weather: 'day', letter: 'valley-5',
       needs: { maxMass: 568 },
       pieces: [
         ['flat', 14], ['hill', 24, 2], ['flat', 6], ['sign', 'weight'], ['flat', 9], ['on', 'dirt'], ['gate', { max: 580 }], ['flat', 4], ['coins', 4, 9, 0.9, 0.3], ['bridge', 11, 'rope', { sag: 0.5, depth: 7 }], ['flat', 10],

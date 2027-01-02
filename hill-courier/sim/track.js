@@ -52,6 +52,9 @@
 // The things of the last line stand on the road at the cursor (dx metres after it) and do not move it. A boulder sits in the
 // ground unless loose.
 //
+// Every road starts with 13 m behind the mailbox of the start, closed by a wall; `back: m` in the delivery makes that shorter, for a road whose first piece is its question: nobody rolls
+// back there for a longer run-up (14, 20). That is a natural standing start, no barrier is needed.
+//
 // A fork needs no switch, the driving chooses: the low way goes down by `depth` (left out: what `clear` needs; a slope of `in` degrees, left out: 26 or as steep as the opening asks) and runs under a block
 // of rock with `clear` metres of room; the high way goes on over an opening ('air': who is fast flies over it, who is slow
 // rolls down) or over boards. At the end the low way comes up again (a slope of `out` degrees) under a wooden deck that carries
@@ -153,9 +156,9 @@ const Track = {
       Track._arc(t, back - 1.8, h - 1.8, 1.8, Math.PI / 2, 0, 7, true);
       Track._arc(t, back + 2.4, 2.4, 2.4, Math.PI, Math.PI * 1.5, 9, true);
       t.things.push({ type: 'parcel', id: def.ledge.parcel, x: back - 8, y: h + 0.7 });
-    } else { Track._point(t, -13, 30, true); Track._point(t, -13, 0, true); }
+    } else { const back = -(def.back || 13); Track._point(t, back, 30, true); Track._point(t, back, 0, true); }      // back: m of road behind the start, where the question comes at once and nobody should roll back for a run-up
     c.x = 0; c.y = 0;
-    t.road.push([-13, 0, c.mat]);
+    t.road.push([def.ledge ? -13 : -(def.back || 13), 0, c.mat]);
     Track._point(t, 0, 0);
     Track._place(t, 'house', -5, 0, { kind: 'start' });
     return t;

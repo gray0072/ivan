@@ -19,19 +19,19 @@ The gauges of the garage judge the machine that stands there on the ground of th
 
 | No. | What the line says | What the first failure teaches | Greta's riddle, in short | The plain sentence names |
 |---|---|---|---|---|
-| 4 | the hill is steep, the bell is heavy, halfway everybody puffs | the engine fades on the hill, the wheels hold | the one who got up said tok, tok, tok; then the ox | diesel; not the smallest wheels |
+| 4 | the hill is steep, the bell is heavy, halfway everybody puffs | the engine fades on the hill, the wheels hold | one who got up said tok, tok, tok, another one took very small steps; then the ox | a diesel, or petrol with small wheels and the small tank |
 | 5 | the bridge carries 580 kg, cake and all (the sign) | the scale: own weight and limit | the scale counts everything | a light machine |
-| 6 | the street lies under the bog, the last visitor is still in there | sinks to the axles at any speed | wheels never come out; one long foot does not sink | tracks |
+| 6 | the street lies under the bog, the last visitor is still in there | sinks to the axles at any speed; the boards break | wheels never come out; who is so light that the boards hold? | tracks, or a light machine |
 | 7 | the door is 1.4 m high (the sign), the roots think about moving | the beam: own height and limit | it is somebody else's turn to move | a low machine |
 | 8 | the hill is as slippery as soap, three times down without the milk | the wheels spin, no run-up is enough | look at the top of the hill; what does one hang on a hook? | winch |
 | 9 | the lock is a room of 2.5 m (the sign), sheep hop | the rear arm knocks on the tail: own length and limit | the tail wants to come along at once | a short machine |
 | 10 | three fences, a hen asleep on each: will you knock? | the fence swings and holds, with and without a run-up | "Will you hop?" was meant as a joke; the frog | jump spring |
 | 11 | not one drop of the salt river into the tank | the river comes over the edge of the bed | could the bed sit higher? the heron | a high machine |
 | 12 | sun, sand, nothing to drink, the last customer waves | empty at the same place, or stuck in the sand | what did they all forget to pack? small wheels for breakfast | large tank; big wheels, tracks or winch |
-| 13 | the door is halfway up the wall, the other way fell in | it does not go up a wall, a run-up does not help | spiders and flies, what is on their feet? | sticky wheels |
-| 14 | 17 m of canyon, a short run-up, the parcels live there | too slow at the edge; the card says how much was missing | SkyDrop takes his loudest motor; which engine howls? | turbo, with fast or big wheels |
+| 13 | the door is halfway up the wall, the other way fell in | it does not go up a wall, a run-up does not help | a fly walks up, Ella's piano went up too: look at the top of the wall | sticky wheels or the winch |
+| 14 | 16 m of canyon, a short run-up, the parcels live there | too slow at the edge; the card says how much was missing | SkyDrop takes his loudest motor; which engine howls? | turbo, with fast or big wheels |
 | 15 | sometimes a stone comes down, sometimes all | the rocks catch up | what on board slows you down? | nothing: every machine can do it |
-| 16 | pure ice before the door, a guest was nearly here four times | the wheels spin at the foot of the ice | look at the paws of Lars's cat | studs |
+| 16 | pure ice before the door, a guest was nearly here four times | the wheels spin at the foot of the ice | the paws of Lars's cat; the rocket at New Year | studs or the booster |
 | 17 | the glacier has grown down almost to the road, something says "blub" under the snow | the roof: own height and the height of the way; then the bog | the glacier does not pull in its belly; the bog likes round feet | a low machine, tracks |
 | 18 | the ice counts everything, one herring too many | the ice breaks: own weight and what it carries | the fish count every spoon | a light machine |
 | 19 | the bridge is gone, the river is deeper than a hat | goes under | the ducks never asked about the bridge | floats |
@@ -49,5 +49,7 @@ The gauges of the garage judge the machine that stands there on the ground of th
 | 31 | two buttons far apart, and a very short builder | the gate, then the beam: both figures | the builder liked sausages: long and low | a long, low machine |
 | 32 | the whole office fell through the grid, the cupboard did not | a wheel falls in: own wheels and the limit | everything that fell was small | big wheels or tracks |
 | 33 | something grows on the road, nobody mows it | the belly sits on the stumps: own air and their height | step over it or hop | a high machine, or the jump spring |
+
+**Two answers** (`any`: 4, 6, 12, 13, 14, 16, 23, 27, 32, 33): the riddle hints at both and calls none the only one. Where the sentence made from `needs` would name only the first one, `plain` in `STORY.clues[n].any` says both; `like` holds back the general riddles about these keys.
 
 A new road with `needs` gets its line by rule 1, an entry in `STORY.clues` (also an empty `say`, for the order of the plain sentences) and a row here. `tools/texts-check.js` asks for the translations.

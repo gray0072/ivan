@@ -94,7 +94,7 @@ const STORY = {
     11: { who: 'rosa', text: 'The stream before our mine is red and salty. Not one drop of it may get into the fish tank!' },
     12: { who: 'omar', text: 'On my road there is only sun and sand, and nobody has anything to drink. My last customer set out in spring. I can see him already. He is waving.' },
     13: { who: 'ella', text: 'My door is halfway up the wall. There was another way, through the old mine. It fell in on Tuesday.' },
-    14: { who: 'skydrop', text: 'BEEP! Seventeen metres of canyon and a short run-up. I know the place well. Most of my parcels live there.' },
+    14: { who: 'skydrop', text: 'BEEP! Sixteen metres of canyon and a short run-up. I know the place well. Most of my parcels live there.' },
     15: { who: 'hanna', text: 'Sometimes a stone comes down here. Sometimes they all come.' },
     16: { who: 'lars', text: 'The soup is hot, and the hill before my door is pure ice. Yesterday a guest was nearly here. Four times. I waved every time.' },
     17: { who: 'greta', text: 'A hammer? Oh, that hammer. Lars must send it to Hanna, by SkyDrop! And you: the glacier has grown down almost to the road. And behind it something under the snow says "blub".' },

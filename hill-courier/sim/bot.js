@@ -75,6 +75,8 @@ const Bot = {
     if (v < target - 0.4) inp.gas = b.slosh && b.mode === 'go' && target < 90 && lift < 0.12 && Track.slopeAt(T, x, 1, body.y) < 0.12 ? 0.55 : 1;      // water aboard: a soft foot
     else if (v > target + 1.2) inp.brake = v > target + 3 ? 1 : 0.6;
     const e = run.event;
+    // up a slope where no wheel holds the booster is the engine, also from a stand
+    if (run.build.gadget === 'booster' && run.gear !== 'studs' && inp.gas && /ice|glaze/.test(Track.matAt(T, x + 1, body.y)) && Math.max(Track.slopeAt(T, x + 1), Track.slopeAt(T, x + 3)) > 0.12) { inp.gas = 1; inp.gadget = true; }
     if (run.build.gadget === 'booster' && v > 3 && inp.gas && (target > 90 || e && e.state === 'on' && e.type !== 'race' && x - e.x < 13 && v < target - 1)) inp.gadget = true;
     return inp;
   },
