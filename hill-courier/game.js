@@ -43,10 +43,12 @@ const Flow = (() => {
     last = id; leaveRun(); UI.show('scout', id);
     // a new region begins with Grandpa's letter, once
     const d = Progress.get(id), l = d && STORY.regions[d.region], key = d && 'region.' + d.region;
-    if (l && !Save.data.seen[key] && !Save.isDone(id)) { Save.data.seen[key] = true; Save.write(); showLetter(l, tr('To the pickup!')); }
+    if (l && !d.special && !Save.data.seen[key] && !Save.isDone(id)) { Save.data.seen[key] = true; Save.write(); showLetter(l, tr('To the pickup!')); }
   }
   // after a result: the next delivery; at the end of a region the map, where the villages wake up; after the lamp the lighthouse
-  function onward(d, next) { if (d.n === LAMP) { leaveRun(); UI.show('ending'); } else if (next && !Progress.isLast(d)) scout(next.id); else map(); }
+  function onward(d, next) { if (d.n === LAMP) { leaveRun(); UI.show('ending'); } else if (!d.special && next && !Progress.isLast(d)) scout(next.id); else map(); }
+  // another road like the special delivery, for who does not want to wait for tomorrow
+  function more() { const id = Daily.more(); if (id) scout(id); else map(); }
   function garage(id) { last = id; leaveRun(); Garage.start(id); UI.show('garage'); }
   function toGarage() { const id = ctx.kind === 'test' ? ctx.from : ctx.id; garage(id); }
 
@@ -93,13 +95,14 @@ const Flow = (() => {
     const build = Build.fix(Save.data.build || Build.default(), Save.data.parts), diff = Save.data.difficulty;
     ctx = Object.assign({ build, difficulty: diff, trace: [], cheated: false, started: false, flew: false, rolled: null, coinValue: Progress.coinValue(c.kind, c.id, c.region) }, c);
     if (ctx.kind === 'delivery') { ctx.star = starTime(ctx.d); ctx.ghost = Save.ghost(ctx.id, diff); ctx.ghostBuild = Build.fix(Save.data.builds[ctx.id] || build); }
+    if (ctx.d && ctx.d.special) { const g = Save.roadGhost('special', diff, ctx.id); ctx.ghost = g && g.points; ctx.ghostBuild = g && Build.fix(g.build); }        // one ghost for the road of the day
     ctx.failX = ctx.kind === 'delivery' && fails[ctx.id] ? fails[ctx.id].x : null;
     run = Sim.create({ track: ctx.track, build, cargo: ctx.cargo, difficulty: diff, upgrades: Save.data.upgrades, seed: Utils.hashText(ctx.id) });
     if (typeof Render === 'undefined' || painted === ctx.track) { enter(); return; }
     // the first start of a road paints its pictures, which takes a phone seconds: the curtain comes first, its wheels turn meanwhile
     const mine = ctx;
     mode = 'load'; Input.clear();
-    curtain(ctx.d ? ctx.d.n + '. ' + tr(ctx.d.name) : ctx.kind === 'endless' ? tr('Endless road') : tr('Test hill'));
+    curtain(ctx.d ? roadName(ctx.d) : ctx.kind === 'endless' ? tr('Endless road') : tr('Test hill'));
     requestAnimationFrame(() => setTimeout(() => {
       if (ctx !== mine || mode !== 'load') return;
       Render.prepare(run); painted = ctx.track;
@@ -216,15 +219,15 @@ const Flow = (() => {
     if (!quiet) UI.dialog(FailDialog, a);
   }
   function delivered() {
-    const result = Sim.result(run), id = ctx.id;
-    const had = Save.data.done[id] && Save.data.done[id][ctx.difficulty], oldTime = had ? had.time : 0;
-    const gain = Progress.finish(ctx.d, ctx.difficulty, result, ctx.cheated), coins = Progress.pay(ctx.d, run, ctx.coinValue, gain);
+    const result = Sim.result(run), id = ctx.id, special = ctx.d.special;
+    const had = Save.doneOf(id)[ctx.difficulty], oldTime = had ? had.time : 0;
+    const gain = (special ? Daily : Progress).finish(ctx.d, ctx.difficulty, result, ctx.cheated), coins = Progress.pay(ctx.d, run, ctx.coinValue, gain);
     if (!ctx.cheated) {
       Save.data.coins += coins;
-      Save.data.builds[id] = Object.assign({}, ctx.build);
+      if (!special) Save.data.builds[id] = Object.assign({}, ctx.build);
       for (const p of result.parcels || []) if (!Save.data.parcels.includes(p)) Save.data.parcels.push(p);
       gain.parts.forEach((p) => { Save.data.seen['new.' + p] = true; });
-      if (!oldTime || result.time < oldTime) Save.setGhost(id, ctx.difficulty, ctx.trace);
+      if (!oldTime || result.time < oldTime) { if (!special) Save.setGhost(id, ctx.difficulty, ctx.trace); else if (!special.practice) Save.setRoadGhost('special', ctx.difficulty, id, ctx.build, ctx.trace); }
       delete fails[id];
       Save.write();
     }
@@ -327,7 +330,7 @@ const Flow = (() => {
   }
 
   return {
-    play, map, scout, onward, garage, toGarage, start, test, tryPart, restart, swap, giveUp, retry, pause, resume, demo, step, draw, key, changed, difficultyChanged, track, starTime,
+    play, map, scout, more, onward, garage, toGarage, start, test, tryPart, restart, swap, giveUp, retry, pause, resume, demo, step, draw, key, changed, difficultyChanged, track, starTime,
     endless(r) { garage('endless:' + r); },
     get last() { return last; },
     // is `next` the delivery right after the last one, which is delivered?

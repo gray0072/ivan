@@ -196,7 +196,7 @@ const CATCHER = { reach: 13, heavy: 0.17, speed: 11, lost: 9 };
 // What a run pays (Progress.pay). The farther the region, the more a coin of its roads is worth, and with it a star and a parcel
 // (RULES has the values of the first region). A road that is delivered already and the endless one pay only the share `again`; on
 // the endless road coin after coin counts a little less, at most `endless` of them in one drive, so that nobody has to drive for ever.
-const PAY = { region: [1, 1.4, 1.8, 2.2, 2.6, 3, 3.6], again: 0.4, endless: 200 };
+const PAY = { region: [1, 1.2, 1.4, 1.7, 1.9, 2.2, 2.6], again: 0.4, endless: 200 };
 // saves from before the ten levels: what one of the three old levels gave; core/save.js finds the new level that gives at least `keep` of it
 const OLD_UPGRADES = { levels: 3, keep: 0.95, each: { engine: 0.07, grip: 0.06, suspension: 0.12, energy: 0.12 } };
 

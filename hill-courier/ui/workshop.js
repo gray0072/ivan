@@ -128,11 +128,12 @@ const AlbumDialog = {
       if (!got) return '<div class="card print unknown"><div class="pic">' + pic + '<small>' + esc(tr(t.riddle)) + '</small></div></div>';
       return '<div class="card print' + (a === b.id ? ' fresh' : '') + '"><button type="button" class="pic" data-act="take" data-arg="' + b.id + '" title="' + esc(tr('Build this one')) + '">' + pic + '<b>' + esc(tr(t.name)) + '</b><small>' + esc(tr(t.line)) + '</small></button></div>';
     }).join('');
-    return '<div class="dlgTop"><h2>' + esc(tr('Album of shapes')) + ' <small>' + have.length + ' / ' + BLUEPRINTS.length + '</small></h2>' + UI.btn('close', tr('Close'), { def: true }) + '</div>' +
+    return '<div class="dlgTop"><h2>' + esc(tr('Album of shapes')) + ' <small>' + have.length + ' / ' + BLUEPRINTS.length + '</small></h2>' + (Daily.isOpen() ? UI.btn('stamps', tr('Stamps'), { glyph: 'mail' }) : '') + UI.btn('close', tr('Close'), { def: true }) + '</div>' +
       '<p class="grey">' + esc(tr('Deliver with a machine of a special shape, and its drawing lands here. Who can guess the riddles?')) + '</p><div class="cards album">' + cards + '</div>';
   },
   after(root) { paintPics(root, this.builds(), UI.name === 'garage' && Garage.airless()); },
   acts: {
+    stamps() { UI.dialog(StampsDialog); },
     // the shape goes to the garage: of the delivery in work there, else of the next one
     take(id) {
       const s = ALBUM_BUILDS[id], d = Progress.next() || Progress.list()[0], at = UI.name === 'garage' ? Garage.id : d.id;

@@ -14,10 +14,10 @@ const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 
 const box = { console };
 vm.createContext(box);
-const files = ['constants.js', 'data/parts.js', 'data/blueprints.js', 'data/cargo.js', 'data/regions.js', 'data/part-texts.js', 'data/story.js', 'data/hints.js', 'data/lang-ru.js', 'data/lang-sv.js',
+const files = ['constants.js', 'data/parts.js', 'data/blueprints.js', 'data/cargo.js', 'data/regions.js', 'data/part-texts.js', 'data/story.js', 'data/hints.js', 'data/special.js', 'data/lang-ru.js', 'data/lang-sv.js',
   ...fs.readdirSync(path.join(root, 'data/tracks')).map((f) => 'data/tracks/' + f)];
 vm.runInContext(files.map(read).join('\n;\n') + `
-;this.D = { REGIONS, PART_TEXT, CARGO_TEXT, SURFACE_TEXT, BLUEPRINT_TEXT, PAINT_SHOP, UPGRADE_TEXT, STORY, TRACKS, PARTS, CARGO, BLUEPRINTS, TEXT_RU, TEXT_SV };`, box);
+;this.D = { REGIONS, PART_TEXT, CARGO_TEXT, SURFACE_TEXT, BLUEPRINT_TEXT, PAINT_SHOP, UPGRADE_TEXT, STORY, SPECIAL, TRACKS, PARTS, CARGO, BLUEPRINTS, TEXT_RU, TEXT_SV };`, box);
 const D = box.D, keys = new Map();
 const add = (s, where) => { if (typeof s === 'string' && s && !keys.has(s)) keys.set(s, where); };
 
@@ -39,9 +39,15 @@ Object.values(S.tips).forEach((t) => add(t, 'story tip'));
 S.ending.forEach((t) => add(t, 'story ending'));
 for (const r in D.TRACKS) D.TRACKS[r].deliveries.forEach((d) => add(d.name, d.id));
 
+// the special delivery: the letter that opens it, the customers, the questions, the two names of such a road (core/daily.js)
+D.SPECIAL.letter.lines.concat('Special delivery', 'Practice road').forEach((t) => add(t, 'special'));
+for (const [id, c] of Object.entries(D.SPECIAL.customers)) { add(c.order, 'special ' + id); add(c.thanks, 'special ' + id); }
+for (const [id, a] of Object.entries(D.SPECIAL.asks)) a.say.concat(a.clue || []).forEach((t) => add(t, 'special ask ' + id));
+
 // every part, cargo and shape of the sim has its words
 let bad = 0;
 const fail = (t) => { bad++; console.log(t); };
+for (const id in D.SPECIAL.customers) if (!S.people[id]) fail('nobody is called ' + id);
 for (const kind in D.PARTS) for (const id in D.PARTS[kind]) if (!D.PART_TEXT[id]) fail('no PART_TEXT for ' + id);
 for (const id in D.CARGO) if (!D.CARGO[id].extra && !D.CARGO_TEXT[id]) fail('no CARGO_TEXT for ' + id);
 for (const b of D.BLUEPRINTS) if (!D.BLUEPRINT_TEXT[b.id]) fail('no BLUEPRINT_TEXT for ' + b.id);

@@ -5,7 +5,7 @@
 // presses), a handle pulled with a finger and with the mouse, − / + and the keyboard, undo, a part, a paint that no key buys, two
 // levels bought with two presses at the same place, a price that is too high, the dot of the workshop, the
 // test hill and back, delivery 1 driven to its end by the bot with the result, the letter and the save, every language and level,
-// a broken save, the sound switch, the pause of a hidden page. A steps file for tools/cdp.js:
+// the special delivery over some days, a broken save, the sound switch, the pause of a hidden page. A steps file for tools/cdp.js:
 //
 //   bash hill-courier/tools/cpu4.sh node --experimental-websocket tools/cdp.js hill-courier/tools/flow-check.js <out-dir> --port 9413 --limit 300
 //   GAME=<url of another copy of index.html>
@@ -221,8 +221,41 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, send,
   is(await ev(`UI.name === 'telescope'`), 'the letter of No. 33 shows the signed Moon again');
   await key('Enter', 'Enter'); await sleep(250); is(await ev(`UI.name === 'map'`), 'and then the map');
 
+  // the special delivery: an old save without a word of it, the envelope, the letter, the road, the stamp, one more, the next day, a wrong clock
+  await ev(`(() => { const done = {}; Progress.list().slice(0, 10).forEach((d) => { done[d.id] = { easy: { stars: [true, true, false], time: 50 } }; }); localStorage.setItem('hillCourier.v1', JSON.stringify({ v: 1, coins: 70, difficulty: 'easy', sound: true, done, parts: ['petrol'], seen: { intro: true, pull: true }, upgrades: {} })); Save.load(); Progress.sync(); I18N.set('en');
+    const R = Date; window.shift = 0; window.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + window.shift * 864e5); } static now() { return R.now() + window.shift * 864e5; } }; Flow.map(); return 1; })()`); await sleep(200);
+  const day = () => ev(`(() => { const s = Save.data.special; return { id: s.id, count: s.count, coins: Save.data.coins, stamps: Object.values(s.stamps).join(), state: SpecialUI.state(), pair: s.id.split(' ')[1].replace(/\\d+/g, '').split('+').sort().join(), open: !!document.querySelector('.special.' + SpecialUI.state()) }; })()`);
+  const bring = async () => { await ev(`{ const r = Flow.run; r.t = 30; r.coins = 20; r.over = 'delivered'; r.stars = [true, true, true]; } 1`); await sleep(4300); };
+  let a = await day();
+  is(a.state === 'new' && a.open && a.count === 0 && a.coins === 70, 'an old save with ten deliveries: the red envelope is on the map, nothing else has changed');
+  await press('.special'); is(await ev(`/red envelope/.test((document.querySelector('.letter') || {}).textContent)`), 'the first time Greta tells what it is');
+  await press('[data-act="ok"]'); is(await ev(`UI.name === 'scout' && UI.arg === Save.data.special.id && !!document.querySelector('.say')`), 'then the road of today: ' + a.id);
+  await press('[data-act="garage"]'); is(await ev(`UI.name === 'garage' && !!document.querySelector('#gStrip')`), 'its garage with the road');
+  await press('[data-act="go"]'); await ready(); is(await ev(`Flow.mode === 'drive' && Flow.ctx.id === Save.data.special.id`), 'and off it goes');
+  await ev(`Sim.fail(Flow.run, Object.values(STORY.clues[Flow.ctx.id])[0].on.split(' ')[0], 40); 1`); await sleep(1900); is(await ev(`!!document.querySelector('.fail')`), 'a failure has its card here too'); await press('[data-act="again"]'); await ready();
+  await bring(); let c = await day();
+  const first = c.coins - a.coins;
+  is(await ev(`UI.name === 'result' && !!document.querySelector('.letter .mark') && !!document.querySelector('.tomorrow [data-act="stamps"]')`) && c.count === 1 && c.stamps === '1', 'delivered: the letter of the customer and the first stamp, ' + first + ' coins');
+  is(await ev(`!Save.data.builds[Save.data.special.id] && !Save.data.done[Save.data.special.id] && Save.totalStars() === 20 && Progress.next().n === 11`), 'the story does not notice: the same stars, the same next delivery');
+  await press('.tomorrow [data-act="stamps"]'); is(await ev(`document.querySelectorAll('.stampPage .got').length === 1`), 'the stamp lies on its page'); await press('[data-act="close"]');
+  await press('[data-act="again"]'); await ready(); await bring(); let e2 = await day();
+  is(e2.count === 1 && e2.coins - c.coins < first * 0.75 && e2.coins > c.coins, 'the same road once more pays less: ' + (e2.coins - c.coins) + ' coins, no second stamp');
+  await press('[data-act="more"]'); const one1 = await ev(`UI.arg`); is(/^practice:/.test(one1) && await ev(`UI.name`) === 'scout', '"One more" gives another road: ' + one1);
+  await press('[data-act="go"]'); await ready(); await bring(); c = await day();
+  is(c.count === 1 && c.id === a.id && c.coins - e2.coins < first * 0.75 && c.coins > e2.coins, 'it pays like a known road: ' + (c.coins - e2.coins) + ' coins, and today\'s stays what it was');
+  await press('[data-act="next"]'); await sleep(200); c = await day(); is(c.state === 'sent' && c.open, 'on the map the envelope is ticked');
+  await press('.special'); is(await ev(`/Tomorrow there is a new one/.test(document.getElementById('dialog').textContent)`), 'a press says that tomorrow there is a new one'); await press('[data-act="close"]');
+  let fine = true, prev = c.pair; const seenRoads = new Set([c.id]);
+  for (let k = 1; k <= 12; k++) { await ev(`window.shift = ${k}; Flow.map(); 1`); const q = await day(); fine = fine && q.state === 'new' && q.pair !== prev; prev = q.pair; seenRoads.add(q.id); }
+  is(fine && seenRoads.size > 11, 'twelve days later: a new road every morning, never the same two questions on two days, ' + seenRoads.size + ' roads');
+  c = await day(); is(c.count === 1 && c.stamps === '1', 'the days without a drive have cost nothing');
+  await ev(`window.shift = 0; Flow.map(); 1`); c = await day(); await ev(`Flow.start(Save.data.special.id); 1`); await ready(); await bring(); e2 = await day();
+  is(c.state === 'sent' && e2.count === 1 && e2.coins - c.coins < first * 0.75, 'the clock goes back to a day that was paid: it is not paid twice');
+  for (const k of [-30000, 400000]) await ev(`window.shift = ${k}; Flow.map(); 1`).then(async () => { const q = await day(); is(q.state === 'new' && await ev(`UI.name === 'map' && !!Flow.track(Save.data.special.id)`), 'a clock that is wrong by ' + k + ' days: there is a road, nothing breaks'); });
+  const was = await ev(`window.shift = 0; Object.assign(Save.data.special, { id: 'special:nobody bog+x - 1 5.60' }); Flow.map(); Save.data.special.id`); is(/^special:/.test(was) && !/nobody/.test(was), 'a road that does not exist any more is replaced');
+
   // broken saves
-  for (const bad of ['{', '[]', '{"coins":"x","build":{"length":99,"engine":"rocket"},"done":{"valley-1":5},"parts":[7],"saved":[{"build":null}]}', '{"done":null,"seen":3,"upgrades":[9],"endless":{"valley":2}}']) {
+  for (const bad of ['{', '[]', '{"coins":"x","build":{"length":99,"engine":"rocket"},"done":{"valley-1":5},"parts":[7],"saved":[{"build":null}]}', '{"done":null,"seen":3,"upgrades":[9],"endless":{"valley":2}}', '{"special":{"day":"x","id":7,"days":{"a":1},"stamps":[2],"count":-3}}']) {
     const r = await ev(`localStorage.setItem('hillCourier.v1', ${JSON.stringify(bad)}); Save.load(); Progress.sync(); Flow.map(); Flow.garage('valley-1'); JSON.stringify([Build.check(Garage.build, Save.data.parts), Save.data.coins, Save.data.parts])`);
     is(typeof r === 'string' && r.startsWith('[[],0,["petrol"'), 'a broken save is repaired: ' + bad.slice(0, 24));
   }

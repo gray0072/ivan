@@ -21,6 +21,7 @@ run $H/data/lang-ru.js node tools/i18n-check.js $H
 run $H/tools/texts-check.js node $H/tools/texts-check.js
 run $H/tools/gauges-check.js node $H/tools/gauges-check.js 32
 run $H/tools/coins-check.js node $H/tools/coins-check.js
+run $H/tools/special-check.js node $H/tools/special-check.js --n 60
 run $H/data/icons.js node tools/icons-build.js $H --check
 run $H/sw.js node tools/sw-build.js $H --check
 if grep -q 'href="hill-courier/' index.html; then run tools/readme-games.js node tools/readme-games.js --check; else run "the gallery card"; fi

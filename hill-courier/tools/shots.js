@@ -17,6 +17,7 @@ const pick = (name, all) => (process.env[name] ? process.env[name].split(',') : 
 
 // the states of the save, set in the page
 const SAVES = `window.shotSave = (n) => {                      // n deliveries done
+  Object.assign(Save.data.special, { day: null, id: '', done: {}, sent: false, days: [], count: 0, stamps: {}, more: 0 });
   const d = Save.data, all = Progress.list();
   Object.assign(d, { coins: n ? 145 : 0, done: {}, fails: {}, parts: START_PARTS.slice(), album: n > 2 ? ['dachshund', 'kangaroo'] : [], saved: [], builds: {}, seen: n ? { intro: true, pull: true } : {}, build: Build.default(), endless: n > 1 ? { valley: { easy: 1240 } } : {}, difficulty: 'easy', openTo: 0, upgrades: Object.assign(Object.fromEntries(Object.keys(UPGRADES).map((k) => [k, 0])), n > 2 ? { engine: 2, suspension: 3 } : {}), shop: {}, paints: ['red', 'yellow'] });
   all.slice(0, n).forEach((x, i) => { d.done[x.id] = { easy: { stars: [true, i % 2 === 0, i % 3 === 0], time: 41.5 } }; d.builds[x.id] = Build.default(); });
@@ -27,6 +28,9 @@ window.shotParts = () => { for (const k in PARTS) for (const p in PARTS[k]) Prog
 window.shotFail = (id, cause, x) => { Flow.start(id); Flow.run.t = 20; Flow.run.mailbox = 0; Flow.run.saved = { x: 60, energy: 1, cargo: null }; Flow.run.distance = x; Save.data.fails[id] = 5; Sim.fail(Flow.run, cause, x); return 1; };
 // a delivery that no other picture uses becomes a road that asks for a weight and a shape: 9 a scale and a beam, 7 stumps, a grid and two buttons, 6 a lock and a fence
 window.shotAsks = (n) => { const p = { 9: [['flat', 20], ['gate', { max: 480 }], ['flat', 24], ['beam', 1.4], ['flat', 8], ['tunnel', 14, 1.5], ['mailbox'], ['flat', 20]], 7: [['flat', 20], ['stumps', 0.4, 8], ['flat', 24], ['grid', 0.5], ['flat', 24], ['gate', { reach: 3.2 }], ['flat', 24]], 6: [['flat', 20], ['gate', { len: 2.4 }], ['flat', 24], ['fence', 0.9], ['flat', 20], ['on', 'bog'], ['flat', 18], ['on', 'dirt'], ['flat', 20]] }[n], d = Progress.get('forest-' + n); if (d.pieces !== window['asks' + n]) { d.pieces = window['asks' + n] = p; d.event = null; d.parcels = []; } Save.data.seen['region.forest'] = true; return 'forest-' + n; };
+// n deliveries done and today's special one is from who, on a level 1, 2 or 3; sent: it is delivered already. The id of its road
+window.shotSpecial = (n, who, level, sent) => { shotSave(n); const q = Daily.list.find((x) => x.who === who) || Daily.list[0]; REGIONS.forEach((r) => { Save.data.seen['region.' + r.id] = true; }); Progress.list().forEach((x) => { Save.data.seen['map.' + x.n] = true; }); Save.data.seen.special = true;
+  Object.assign(Save.data.special, { day: Daily.today(), id: Daily.idOf(q, level, Daily.TODAY), done: sent ? { easy: { stars: [true, true, false], time: 50 } } : {}, count: 6, stamps: { berta: 2, pip: 1, twins: 1, ugo: 12 } }); return Save.data.special.id; };
 window.shotDone = (id, over) => { Flow.start(id); const r = Flow.run; r.t = 55; r.coins = 12; r.over = 'delivered'; r.stars = [true, over > 0, over > 1]; if (over < 1) r.cargo[0].hp = 0.4; return 1; };`;
 
 // name: [what to do in the page, how long to wait, only in these languages]
@@ -92,16 +96,23 @@ const SCREENS = {
   driveMoon: ['shotSave(30); Flow.start("moon-31"); Input.press({ code: "ArrowRight" })', 2600],
   moon1: ['shotSave(33); UI.show("telescope")', 4500], moon2: ['shotSave(33); UI.show("telescope")', 8600], moonLetter: ['shotSave(33); Flow.scout("moon-33"); UI.press("letter")', 500],
   end1: ['shotSave(15); UI.show("ending")', 5200], end2: ['shotSave(15); UI.show("ending"); for (let i = 0; i < 1; i++) UI.press("next")', 1200], end3: ['shotSave(15); UI.show("ending"); for (let i = 0; i < 2; i++) UI.press("next")', 1200], end4: ['shotSave(15); UI.show("ending"); for (let i = 0; i < 3; i++) UI.press("next")', 1900],
+  // the special delivery: its envelope on the map before its time, new and delivered; what it says; the road, the garage, the end; the stamps
+  mapNear: ['shotSave(6); Flow.map()', 1900], mapSpecial: ['shotSpecial(12, "ugo", 1); Flow.map()', 300], mapSent: ['shotSpecial(12, "ugo", 1, true); Flow.map()', 300],
+  specialNear: ['shotSave(6); Flow.map(); UI.press("special")', 300], specialLetter: ['shotSpecial(12, "ugo", 1); Save.data.seen.special = false; Flow.map(); UI.press("special")', 300], specialSent: ['shotSpecial(12, "ugo", 1, true); Flow.map(); UI.press("special")', 300],
+  scoutSpecial: ['Flow.scout(shotSpecial(12, "ugo", 1))', 300], scoutSpecial3: ['Flow.scout(shotSpecial(24, "hanna", 3))', 300], garageSpecial: ['Flow.garage(shotSpecial(24, "dora", 2))', 400],
+  resultSpecial: ['shotDone(shotSpecial(12, "berta", 1), 2)', 3600], resultPractice: ['shotDone(shotSpecial(12, "agatha", 2).replace("special", "practice"), 1)', 3600],
+  stamps: ['shotSpecial(24, "ugo", 1, true); ["pola", "hilda", "ole", "agatha", "rosa", "omar"].forEach((k) => { Save.data.special.stamps[k] = 1; }); Flow.map(); UI.dialog(StampsDialog, "rosa")', 300], stampsFull: ['shotSpecial(33, "ugo", 1, true); Object.keys(SPECIAL.customers).forEach((k) => { Save.data.special.stamps[k] = 1; }); Flow.map(); UI.dialog(StampsDialog)', 300],
+  curtainSpecial: ['{ const id = shotSpecial(12, "pip", 1), f = requestAnimationFrame; window.requestAnimationFrame = () => 0; Flow.start(id); window.requestAnimationFrame = f; }', 300],
   result3: ['shotSave(2); shotDone("valley-3", 2)', 3600], result10: ['shotSave(9); shotDone("forest-10", 2)', 3600], result1: ['shotSave(3); shotDone("valley-4", 0)', 3600]
 };
-const LONGEST_SV = ['region3', 'albumFound', 'endlessNew', 'endlessDrive', 'curtain', 'spare', 'end2', 'end3', 'map15', 'title', 'intro', 'garage0', 'garage', 'garageLong', 'gears', 'fail', 'failAir', 'failLeft', 'result1', 'scout4', 'workshop', 'workshopEarly', 'workshopLate', 'workshopPaint', 'pause'];
+const LONGEST_SV = ['mapNear', 'mapSpecial', 'specialNear', 'specialLetter', 'specialSent', 'scoutSpecial3', 'resultSpecial', 'stamps', 'region3', 'albumFound', 'endlessNew', 'endlessDrive', 'curtain', 'spare', 'end2', 'end3', 'map15', 'title', 'intro', 'garage0', 'garage', 'garageLong', 'gears', 'fail', 'failAir', 'failLeft', 'result1', 'scout4', 'workshop', 'workshopEarly', 'workshopLate', 'workshopPaint', 'pause'];
 
 // runs in the page: [problem, …]
 const AUDIT = `(() => {
   const out = [], W = innerWidth, H = innerHeight, name = (e) => (e.id ? '#' + e.id : e.tagName.toLowerCase() + (e.className && e.className.baseVal === undefined ? '.' + String(e.className).trim().split(/\\s+/).join('.') : '')) + ' "' + (e.textContent || '').trim().slice(0, 34) + '"';
   const dlg = document.getElementById('dialog'), roots = !dlg.hidden ? [dlg] : [document.getElementById('screen'), document.getElementById('hud'), document.getElementById('turn'), document.getElementById('curtain')].filter((r) => !r.hidden);
   const seen = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05; };
-  const scrollers = '.mapScroll, .parts, .album';
+  const scrollers = '.mapScroll, .parts, .album, .stampPage';
   for (const root of roots) {
     const all = [...root.querySelectorAll('*')].filter((e) => !e.closest('svg') && seen(e));
     // the texts: elements with their own words
@@ -123,7 +134,7 @@ const AUDIT = `(() => {
       if (a.contains(b) || b.contains(a)) continue;
       if (a.closest('.logo') && b.closest('.logo')) continue;                                          // the two turned words of the name
       if ([a, b].some((e) => e.matches('.del')) && a.closest('.card') && a.closest('.card') === b.closest('.card')) continue;   // it lies in the corner of its card
-      if ([a, b].some((e) => e.closest('.parts, .album')) && [a, b].some((e) => !e.closest('.parts, .album'))) continue;     // scrolled away
+      if ([a, b].some((e) => e.closest('.parts, .album, .stampPage')) && [a, b].some((e) => !e.closest('.parts, .album, .stampPage'))) continue;     // scrolled away
       if (a.closest('.side.open .drawerBox') || b.closest('.side.open .drawerBox')) continue;
       if (a.matches('.handle') && b.matches('.handle') && Math.hypot(p.left - q.left, p.top - q.top) > 43) continue;                  // round, the nearest one answers
       const w = Math.min(p.right, q.right) - Math.max(p.left, q.left), h = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
@@ -143,6 +154,9 @@ const LETTERS = `(() => {
   for (const r in STORY.regions) { showLetter(STORY.regions[r], tr('To the pickup!')); look('region ' + r); }
   // what people say before every delivery, also of the regions whose roads do not exist yet: each on the scouting screen of the first
   const own = STORY.before[1]; for (const n in STORY.before) { STORY.before[1] = STORY.before[n]; UI.show('scout', 'valley-1'); look('before ' + n); } STORY.before[1] = own;
+  // the special deliveries: every customer with three questions before the drive, and the letter with the stamp and a shape
+  shotSave(33); for (const who in SPECIAL.customers) { const q = Daily.list.filter((x) => x.who === who).sort((a, b) => (b.third !== '-') - (a.third !== '-'))[0]; if (!q) { out.push('no road for ' + who); continue; } const id = Daily.idOf(q, 3, Daily.TODAY), d = Progress.get(id); if (!SpecialStamps.has(who)) out.push('no stamp of ' + who);
+    UI.show('scout', id); look('scout ' + who); UI.show('result', { d, result, gain: { newStars: [true, true, true], first: true, parts: [], shape: 'grasshopper', stamp: { who, n: 12, fresh: false } }, coins: 99, star: 60, cargoStar: 0.8, next: null, shown: true }); look('result ' + who); }
   for (const id in STORY.people) if (Faces.svg(id).length < 700) out.push('no face: ' + id);
   UI.closeAll(); return out;
 })()`;
@@ -194,7 +208,7 @@ module.exports = async ({ page, phone, desktop, ev, shot, sleep, log }) => {
         const [js, wait] = SCREENS[id];
         const e = await ev(`Flow.map(); I18N.set('${lang}'); ${js}; 1`);
         if (typeof e === 'string') { log(size + ' ' + lang + ' ' + id + ': ' + e); bad++; continue; }
-        for (let i = 0; i < 80 && id !== 'curtain' && await ev(`Flow.mode === 'load'`); i++) await sleep(150);        // the pictures of a road are being painted
+        for (let i = 0; i < 80 && !id.startsWith('curtain') && await ev(`Flow.mode === 'load'`); i++) await sleep(150);        // the pictures of a road are being painted
         await sleep(wait);
         const list = await ev(AUDIT);
         n++;

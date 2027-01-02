@@ -3,7 +3,8 @@
 // Hill Courier — the post office: a map that scrolls sideways, region after region, with a round button for every delivery (its
 // number, its best stars), the next one marked, and the endless road of a region with its record and the next flag. The villages wake
 // up with their deliveries (ui/map-art.js); one that was woken since the last look does it before one's eyes. The region after the last
-// open one is shown in fog with what opens it; later ones are not shown at all (docs/game-ui.md, rule 3).
+// open one is shown in fog with what opens it; later ones are not shown at all (docs/game-ui.md, rule 3). The red envelope of the special
+// delivery hangs over the map and does not scroll (ui/special.js).
 
 UI.define('map', (() => {
   let goOn = 0;
@@ -68,7 +69,7 @@ UI.define('map', (() => {
       return '<header class="bar">' + UI.btn('home', '', { glyph: 'undo', title: tr('Title screen') }) + '<h1>' + esc(tr('Post office')) + '</h1><span class="grow"></span>' +
         '<span class="coins">' + Glyph.svg('star', 20) + '<b>' + Save.totalStars() + ' / ' + total + '</b></span>' + UI.coins(Save.data.coins) +
         UI.btn('album', tr('Album'), { glyph: 'book' }) + '</header>' +
-        '<div class="mapScroll" tabindex="-1">' + parts.join('') + '</div>';
+        '<div class="mapScroll" tabindex="-1">' + parts.join('') + '</div>' + SpecialUI.html();
     },
     after(root) {
       place(root);
@@ -88,7 +89,8 @@ UI.define('map', (() => {
       home() { UI.show('title'); },
       album() { UI.dialog(AlbumDialog); },
       pick(id) { Flow.scout(id); },
-      endless(r) { Flow.endless(r); }
+      endless(r) { Flow.endless(r); },
+      special() { SpecialUI.press(); }
     },
     key(e) {
       const box = document.querySelector('.mapScroll');

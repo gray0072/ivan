@@ -65,6 +65,8 @@ Den börjar mycket lätt och blir svårare: Gröna dalen, Svampskogen med sin le
 
 Varje område har också en **ändlös väg**: hur långt kommer du? Det är samma väg varje gång, så du kan lära dig den, och spöket av din bästa körning kör bredvid.
 
+Efter leverans nr 10 kommer ett rött kuvert varje dag: **ilpaketet**, en ny väg med två eller tre bekymmer på en gång. Den som kommer fram får ett frimärke till albumet. En missad dag kostar ingenting.
+
 ## Kontroller
 
 | | Tangentbord | Pekskärm |

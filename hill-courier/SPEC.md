@@ -82,6 +82,7 @@ Loose bodies in the bed. Each piece has a condition; a hard knock lowers it, a p
 - **Mailboxes** are checkpoints; the spare gear is changed there.
 - **Coming back:** the first region already shows walls and tunnels with hidden parcels that only a later machine reaches.
 - **The road starts easy and grows harder:** see "Difficulty curve".
+- **The special delivery** ([spec/special.md](spec/special.md)): after No. 10 a new road every day, made from proven pieces with two or three questions for one machine, and a stamp for who brings it. No timer, nothing lost on a missed day.
 
 ## Failure
 

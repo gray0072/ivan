@@ -43,11 +43,11 @@ const LetterDialog = {
 // n: the number of its delivery, for the stamp
 function letterHtml(l, n) {
   const p = STORY.people[l.who];
-  return '<div class="letter"><div class="stamp">' + (n ? Stamps.svg(n, 62) : '') + Faces.svg(l.who, n ? 52 : 64) + '</div>' + l.lines.map((t, i) => '<p' + (i ? '' : ' class="hello"') + '>' + esc(tr(t)) + '</p>').join('') +
+  return '<div class="letter"><div class="stamp">' + (n ? (typeof n === 'string' ? SpecialStamps.svg(n, 62) : Stamps.svg(n, 62)) : '') + Faces.svg(l.who, n ? 52 : 64) + '</div>' + l.lines.map((t, i) => '<p' + (i ? '' : ' class="hello"') + '>' + esc(tr(t)) + '</p>').join('') +
     '<p class="sign">' + esc(tr(p.name)) + ', ' + esc(tr(p.role)) + '</p></div>';
 }
 function showLetter(letter, label, then) {
   const n = Object.keys(STORY.letters).find((k) => STORY.letters[k] === letter);
-  UI.letterArg = { letter, label, then, n: n && +n };
+  UI.letterArg = { letter, label, then, n: letter.stamp || (n && +n) };
   UI.dialog(LetterDialog, UI.letterArg);
 }

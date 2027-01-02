@@ -12,9 +12,9 @@ const ROOT = path.resolve(__dirname, '..');
 const FILES = ['constants.js', 'data/parts.js', 'data/cargo.js', 'data/blueprints.js',
   ...fs.readdirSync(path.join(ROOT, 'data/tracks')).filter((f) => f.endsWith('.js')).sort().map((f) => 'data/tracks/' + f),
   'core/utils.js', 'core/events.js', 'sim/physics.js', 'sim/collide.js', 'sim/build.js', 'sim/track.js', 'sim/surfaces.js',
-  'sim/vehicle.js', 'sim/cargo.js', 'sim/hazards.js', 'sim/barriers.js', 'sim/sim.js', 'sim/bot.js'];
+  'sim/vehicle.js', 'sim/cargo.js', 'sim/hazards.js', 'sim/barriers.js', 'sim/sim.js', 'sim/bot.js', 'sim/special.js'];
 const NAMES = ['SHAPE', 'MASS', 'PHYS', 'DRIVE', 'GROUND', 'MATS', 'STICKY', 'RULES', 'DIFF', 'UPGRADES', 'UPGRADE_LEVELS', 'UPGRADE_Q', 'UPGRADE_PRICES', 'upgradeValue', 'upgradeValues', 'PAY', 'OLD_UPGRADES', 'CATCHER', 'GADGET', 'BRIDGE', 'BARRIER', 'WATER', 'EVENT', 'PARTS', 'START_PARTS', 'CARGO', 'BLUEPRINTS',
-  'TRACKS', 'Utils', 'Events', 'CAT', 'Body', 'World', 'Terrain', 'Collide', 'PinJoint', 'Build', 'Track', 'Surfaces', 'Vehicle', 'Cargo', 'Hazards', 'Barriers', 'Sim', 'Bot'];
+  'TRACKS', 'Utils', 'Events', 'CAT', 'Body', 'World', 'Terrain', 'Collide', 'PinJoint', 'Build', 'Track', 'Surfaces', 'Vehicle', 'Cargo', 'Hazards', 'Barriers', 'Sim', 'Bot', 'Special'];
 
 function load() {
   // the same realm (no vm context): the numbers of the speed test are then those of a normal page

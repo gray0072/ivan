@@ -15,6 +15,8 @@ Rule (the owner, round 5): the screen never says which machine to take. The play
 
 **The driving has the same two steps** (`STORY.drive`): a riddle beside those about the machine, then from the failure of step 6 on plain words ("Let go of the gas before the humps, or lower the belly one step"), when no plain sentence about the machine is due. On the Moon it has lines of its own. A machine that has all that its road asks for hears of the driving first, and no hint about a thing the road asks for and the machine has: each hint says what it is about (`of`), `Needs.met` what is fulfilled. The belly is only called to go lower when the road allows it (`Needs.lower`).
 
+On a special delivery ([special.md](special.md)) the ladder is the same: step 1 is the order of the customer and one line for each question (`SPECIAL.asks[question].say`), step 5 the riddle of the question (`clue`) before the general ones; `core/daily.js` puts them into `STORY.clues` under the id of the road.
+
 The gauges of the garage judge the machine that stands there on the ground of this road and name no part ([screens.md](screens.md), "The garage").
 
 ## Road by road

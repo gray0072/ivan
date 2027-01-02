@@ -6,7 +6,7 @@
 const Progress = (() => {
   // the deliveries that can be played, in order
   const list = () => Track.all();
-  const get = (id) => Track.find(id);
+  const get = (id) => Track.find(id) || (/^(special|practice):/.test(id) ? Daily.road(id) : null);      // also a special delivery (core/daily.js)
   const inRegion = (r) => list().filter((d) => d.region === r);
 
   // a delivery opens when the one before it is delivered, on any difficulty
@@ -54,10 +54,12 @@ const Progress = (() => {
 
   // ---------- coins: the farther the region, the more it pays (PAY in constants.js) ----------
   const worth = (value, region) => Math.round(value * (PAY.region[REGIONS.findIndex((r) => r.id === region)] || 1));
+  // the coins of a special delivery count like those of a known road: what makes it worth more are its stars, which are new every day
+  const known = (id) => Save.isDone(id) || /^(special|practice):/.test(id);
   // what one coin of the road is worth on this drive; with the coin catcher it need not be a whole number, purse() rounds the sum
   function coinValue(kind, id, region) {
     const full = worth(RULES.coinValue, region);
-    return (kind === 'delivery' && !Save.isDone(id) ? full : Math.round(full * PAY.again)) * (1 + upgradeValue('catcher', Save.data.upgrades.catcher));
+    return (kind === 'delivery' && !known(id) ? full : Math.round(full * PAY.again)) * (1 + upgradeValue('catcher', Save.data.upgrades.catcher));
   }
   // what the coins of a drive come to: on the endless road every coin counts a little less than the one before
   const purse = (kind, n, value) => Math.round(value * (kind === 'endless' ? PAY.endless * (1 - Math.exp(-n / PAY.endless)) : n));

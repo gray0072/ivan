@@ -464,7 +464,7 @@ const Garage = (() => {
     html() {
       const d = Progress.get(G.id), last = Flow.lastFail(G.id);
       return '<header class="bar">' + UI.btn('back', '', { glyph: 'map', title: tr('To the map') }) +
-        '<h1>' + (d ? '<small>' + d.n + '</small> ' + esc(tr(d.name)) : esc(G.id && G.id.startsWith('endless:') ? tr('Endless road') : tr('Garage'))) + '</h1><span class="cargoRow">' + (d ? UI.cargoIcons(d.cargo, 24) : '') + '</span><span class="grow"></span>' +
+        '<h1>' + (d ? roadHead(d) : esc(G.id && G.id.startsWith('endless:') ? tr('Endless road') : tr('Garage'))) + '</h1><span class="cargoRow">' + (d ? UI.cargoIcons(d.cargo, 24) : '') + '</span><span class="grow"></span>' +
         UI.btn('undo', '', { glyph: 'undo', title: tr('Undo') }) + UI.btn('builds', '', { glyph: 'save', title: tr('My machines') }) + UI.btn('shop', '', { glyph: 'wrench', title: tr('Workshop'), cls: Progress.shopNews() ? 'has' : '' }) +
         UI.btn('test', tr('Test hill'), { glyph: 'hill', title: tr('Test hill') }) + UI.btn('go', tr('Start'), { cls: 'go', def: true, glyph: 'go' }) + '</header>' +
         '<div class="shop"><div class="stage"><canvas id="gCanvas"></canvas><div id="handles">' +

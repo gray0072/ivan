@@ -104,17 +104,19 @@ UI.define('result', (() => {
   return {
     // a: { d, result, gain: Progress.finish(), star, cargoStar, coins, next, cheated }
     html(a) {
-      const letter = STORY.letters[a.d.n], g = a.gain, part = g.parts[0];
+      const sp = a.d.special, letter = sp ? Daily.letter(a.d) : STORY.letters[a.d.n], g = a.gain, part = g.parts[0];
       const list = reasons(a);
       return '<div class="resBody"><section class="resLeft"><h1>' + esc(tr('The post has arrived!')) + '</h1>' +
         '<div class="bigStars">' + list.map(([ok]) => '<span class="' + (ok ? 'got' : 'no') + '">' + Glyph.svg('starOff', 64) + (ok ? '<i>' + Glyph.svg('star', 64) + '</i>' : '') + '</span>').join('') + '</div>' +
         '<ul class="why">' + list.map(([ok, t]) => '<li class="' + (ok ? 'ok' : 'miss') + '">' + esc(t) + '</li>').join('') + '</ul>' +
-        '<p class="gain">' + UI.coins('+' + a.coins) + (a.again && !a.cheated ? '<small class="grey">' + esc(tr('a known road pays less')) + '</small>' : '') + (g.record && !g.first ? '<span class="new">' + esc(tr('your best time')) + '</span>' : '') + (g.shape ? '<button type="button" class="found" data-act="album">' + Glyph.svg('book', 24) + esc(tr('A shape for the album: {name}', { name: tr(BLUEPRINT_TEXT[g.shape].name) })) + '</button>' : '') + (a.cheated ? '<span class="new">' + esc(tr('a cheated run: nothing is written down')) + '</span>' : '') + '</p>' +
-        '</section><section class="resRight">' + (letter ? letterHtml(letter, a.d.n) : '') +
+        '<p class="gain">' + UI.coins('+' + a.coins) + (a.again && !a.cheated ? '<small class="grey">' + esc(sp && sp.practice ? tr('a practice road pays less') : tr('a known road pays less')) + '</small>' : '') + (g.record && !g.first ? '<span class="new">' + esc(tr('your best time')) + '</span>' : '') + (g.shape ? '<button type="button" class="found" data-act="album">' + Glyph.svg('book', 24) + esc(tr('A shape for the album: {name}', { name: tr(BLUEPRINT_TEXT[g.shape].name) })) + '</button>' : '') + (a.cheated ? '<span class="new">' + esc(tr('a cheated run: nothing is written down')) + '</span>' : '') + '</p>' +
+        '</section><section class="resRight">' + (letter ? letterHtml(letter, sp ? letter.stamp : a.d.n) : '') +
+        // the stamp goes to its page, and a word about tomorrow
+        (sp ? '<div class="gift tomorrow"><span class="env sent">' + SpecialUI.envelope('sent') + '</span><div>' + (g.stamp ? '<small>' + esc(g.stamp.fresh ? tr('A new stamp for the album!') : tr('This stamp: {n} times now', { n: g.stamp.n })) + '</small>' : '') + '<b>' + esc(tr('Tomorrow there is a new one.')) + '</b></div>' + (g.stamp ? UI.btn('stamps', tr('Stamps'), { cls: 'blue' }) : '') + '</div>' : '') +
         (part ? '<div class="gift">' + Pic.part(part, 48) + '<div><small>' + esc(tr('New part')) + '</small><b>' + esc(tr(PART_TEXT[part].name)) + '</b><em class="good">+ ' + esc(tr(PART_TEXT[part].good)) + '</em></div>' + UI.btn('try', tr('Try it'), { arg: part, cls: 'blue' }) + '</div>' : '') +
         '</section></div>' +
-        '<footer class="acts">' + UI.btn('again', tr('Again'), { glyph: 'go' }) + UI.btn('garage', tr('Garage'), { glyph: 'wrench' }) + UI.difficulty() + '<span class="grow"></span>' +
-        UI.btn('next', a.d.n === LAMP ? tr('To the lighthouse') : a.next && !Progress.isLast(a.d) ? tr('Next delivery') : tr('To the map'), { cls: 'go', def: true, glyph: 'mail' }) + '</footer>';
+        '<footer class="acts">' + UI.btn('again', tr('Again'), { glyph: 'go' }) + UI.btn('garage', tr('Garage'), { glyph: 'wrench' }) + UI.difficulty() + '<span class="grow"></span>' + (sp ? UI.btn('more', tr('One more'), { glyph: 'go' }) : '') +
+        UI.btn('next', a.d.n === LAMP ? tr('To the lighthouse') : !sp && a.next && !Progress.isLast(a.d) ? tr('Next delivery') : tr('To the map'), { cls: 'go', def: true, glyph: 'mail' }) + '</footer>';
     },
     after(root, a) {
       timers.forEach(clearTimeout); timers = [];
@@ -124,7 +126,7 @@ UI.define('result', (() => {
         if (again) { s.classList.add('in'); li[i].classList.add('in'); return; }
         later(250 + i * 420, () => { s.classList.add('in'); li[i].classList.add('in'); Sound.play(a.result.stars[i] ? 'star' : 'starNo', i); });
       });
-      if (!again && a.gain.parts.length) later(1700, () => Sound.play('gift'));
+      if (!again && (a.gain.parts.length || a.gain.stamp)) later(1700, () => Sound.play('gift'));
     },
     leave() { timers.forEach(clearTimeout); timers = []; },
     acts: {
@@ -132,7 +134,9 @@ UI.define('result', (() => {
       album() { UI.dialog(AlbumDialog, UI.arg.gain.shape); },
       again() { Flow.restart(); },
       garage() { Flow.toGarage(); },
-      try(p) { Flow.tryPart(p); }
+      try(p) { Flow.tryPart(p); },
+      stamps() { UI.dialog(StampsDialog, UI.arg.d.special.who); },
+      more() { Flow.more(); }
     },
     key(e) { if (e.code === 'KeyR') { Flow.restart(); return true; } if (e.code === 'Escape') { Flow.map(); return true; } return false; }
   };

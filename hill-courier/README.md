@@ -65,6 +65,8 @@ It starts very easy and grows harder: the Green Valley, the Mushroom Forest with
 
 Every region also has an **endless road**: how far do you get? It is the same road every time, so you can learn it, and the ghost of your best run drives along.
 
+After delivery No. 10 a red envelope comes every day: the **special delivery**, a new road with two or three troubles at once. Who brings it gets a stamp for the album. A missed day costs nothing.
+
 ## Controls
 
 | | Keyboard | Touch |

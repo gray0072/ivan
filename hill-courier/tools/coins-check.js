@@ -5,6 +5,7 @@
 // roads are the real ones (their coins are counted, the endless ones too), the pay and the prices are the game's own (core/progress.js).
 //   child     an average child: 70 % of the coins, two stars, no parcels, one endless drive of 600 m a region
 //   good      95 % of the coins, all stars and parcels, every road twice, two endless drives of 1500 m a region
+//   daily     the child and the good player once more, each with a special delivery after every delivery from No. 10 on (a day for each: three weeks and more)
 //   patient   the good one plays on after No. 33: round after round an endless drive of 1500 m and two known roads
 // All of them buy the cheapest next level as soon as they can; the gadgets wait for the first gadget. The coin catcher makes
 // coins dearer and brings a part of those that were left lying: CAUGHT at its last level, measured with --catch.
@@ -40,6 +41,12 @@ const roads = new Map(all.map((d) => { const t = G.Track.compile(d, 1); return [
 const endless = {};
 for (const r of REGIONS) { const t = G.Track.endless(r.id, r.seed); G.Track.extend(t, 1600); endless[r.id] = (m) => things(t, 'coin', m).length; }
 
+// the roads of the special delivery (data/special-roads.js, made by sim/special.js): { from, region, coins on level 1, 2, 3 }, in the order of the list
+const SPECIAL = new Function(read('data/special.js') + '\nreturn SPECIAL;')(), daily = new Function(read('data/special-roads.js') + '\nreturn SPECIAL_ROADS;')().map((s) => {
+  const [who, asks, third, from, ...seeds] = s.split(' '), c = SPECIAL.customers[who];
+  return { from: +from, region: c.region, coins: seeds.map((q, i) => things(G.Track.compile(Object.assign({ id: 'special' }, G.Special.make({ region: c.region, cargo: c.cargo, asks: asks.split('+'), third: third === '-' ? null : third, level: i + 1, seed: +q.split(':')[0] })), 1), 'coin').length) };
+});
+
 // o: { share of the coins, stars, parcels, twice, endless: [m, …] at the end of each region }
 function journey(o) {
   const p = player(), { Progress, data } = p, out = { bought: [], owned: [], earned: 0, before: [], p };
@@ -48,6 +55,9 @@ function journey(o) {
   const spend = () => { let n = 0; for (;;) { const k = KEYS.filter((q) => Progress.canBuy(q)).sort((a, b) => Progress.price(a) - Progress.price(b))[0]; if (!k) return n; Progress.buy(k); n++; } };
   const levels = () => KEYS.reduce((a, k) => a + data.upgrades[k], 0);
   const again = (d) => earn(Progress.pay(d, { coins: Math.round(roads.get(d.id).coins * share()), parcels: [] }, Progress.coinValue('delivery', d.id, d.region), { newStars: [] }));
+  // the special delivery of a day: the next road of the list that can be done by now
+  let days = 0; out.special = [];
+  const special = (n) => { const l = daily.filter((q) => q.from <= n + 1); if (!l.length) return; const q = l[days % l.length], level = SPECIAL.levels.filter((k) => days >= k).length, c = Progress.pay({ region: q.region }, { coins: Math.round(q.coins[level] * share()), parcels: [] }, Progress.coinValue('delivery', 'special:x', q.region), { newStars: [0, 1, 2].map((i) => i < o.stars) }); days++; earn(c); out.special.push(c); };
   const ride = (r, m) => earn(Progress.purse('endless', Math.round(endless[r](m) * share()), Progress.coinValue('endless', null, r)));
   for (const d of all) {
     out.before[d.n] = Object.assign({}, data.upgrades);
@@ -55,6 +65,7 @@ function journey(o) {
     earn(Progress.pay(d, { coins: Math.round(q.coins * share()), parcels: o.parcels ? q.parcels : [] }, Progress.coinValue('delivery', d.id, d.region), { newStars: [0, 1, 2].map((i) => i < o.stars) }));
     data.done[d.id] = true; (d.opens || []).forEach((x) => data.parts.push(x));
     if (o.twice) again(d);
+    if (o.daily && d.n >= SPECIAL.after) special(d.n);
     if (last) for (const m of o.endless) ride(d.region, m);
     out.bought[d.n] = spend(); out.owned[d.n] = levels();
   }
@@ -79,6 +90,15 @@ show('the good player', good);
 goal(good.owned[15] <= TOTAL * 0.45, `the good player owns at most 45 % after No. 15: ${pc(good.owned[15])}`);
 goal(good.owned[33] <= TOTAL * 0.75, `and at most 75 % after No. 33: ${pc(good.owned[33])}`);
 goal(dry(good.bought, 33) < 4, `never four deliveries without a new level: at most ${dry(good.bought, 33)}`);
+// a special delivery every day: it pays clearly more than an old road, and the goals of the money hold all the same
+const childD = journey({ share: 0.7, stars: 2, parcels: false, twice: false, endless: [600], daily: true }), goodD = journey({ share: 0.95, stars: 3, parcels: true, twice: true, endless: [1500, 1500], daily: true });
+show('the child with a special delivery a day', childD); show('the good player with one', goodD);
+goal(childD.owned[30] <= TOTAL * 0.5 && goodD.owned[15] <= TOTAL * 0.45 && goodD.owned[33] <= TOTAL * 0.75, `with a special delivery a day the child owns ${pc(childD.owned[30])} after No. 30 (at most 50 %), the good player ${pc(goodD.owned[15])} after No. 15 and ${pc(goodD.owned[33])} after No. 33 (45 and 75 %)`);
+goal(dry(childD.bought, 33) < 4 && dry(goodD.bought, 33) < 4, `and never four deliveries without a new level: at most ${dry(childD.bought, 33)} and ${dry(goodD.bought, 33)}`);
+{
+  const mean = (l) => l.reduce((a, b) => a + b, 0) / l.length, two = childD.special.length, old = mean(daily.map((q) => Math.round(Math.round(q.coins[0] * 0.7) * G.RULES.coinValue * PAY.again * PAY.region[REGIONS.findIndex((r) => r.id === q.region)]))), now = mean(daily.map((q) => { const w = PAY.region[REGIONS.findIndex((r) => r.id === q.region)]; return Math.round(q.coins[0] * 0.7) * G.RULES.coinValue * PAY.again * w + 2 * G.RULES.starValue * w; }));
+  goal(now > old * 2, `a special delivery pays the child ${Math.round(now)} coins on the average, the same road as a practice ${Math.round(old)} (more than twice as much); ${two} of them bring ${childD.special.reduce((a, b) => a + b, 0)} of ${childD.earned} coins`);
+}
 const top = Math.max(...Object.values(good.p.data.upgrades));
 goal(top <= 8, `levels 9 and 10 are left for after the end: its best upgrade is at ${top}`);
 // after the end

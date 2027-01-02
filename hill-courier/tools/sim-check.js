@@ -389,6 +389,29 @@ section('slick slopes', () => {
   { const l = ['plain', 'tracks', 'sticky', 'studs'].flatMap((gear) => all({ gear, gadget: null })), w = who(hill('glaze', 8, 48), l), s = all({ gear: 'plain', gadget: 'winch' }).concat(all({ gear: 'studs', gadget: 'winch' })), up = who(hill('glaze', 8, 48), s); ok(!w.length && up.length >= s.length * 0.9, `mirror ice, 8 m at 48° from a gate: ${up.length} of ${s.length} with a winch get up to the hook, of ${l.length} others nobody ${w.join(', ')}`); }
 });
 
+section('the special delivery', () => {
+  const src = (f, name) => new Function(require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8') + '\nreturn ' + name + ';')(), list = src('data/special-roads.js', 'SPECIAL_ROADS'), people = src('data/special.js', 'SPECIAL'), other = load();
+  const S = G.Special, recipe = (text, level) => { const [who, asks, third, from, ...s] = text.split(' '), c = people.customers[who], [seed, par] = s[level - 1].split(':').map(Number); return { region: c.region, cargo: c.cargo, who, asks: asks.split('+'), third: third === '-' ? null : third, level, seed, par, from: +from }; };
+  const look = (g, o) => { const t = g.Track.compile(Object.assign({ id: 'special' }, g.Special.make(o)), 1); return JSON.stringify([t.profile, t.things.map((q) => [q.type, q.x, q.y]), t.zones, t.bridges]); };
+  ok([0, 7, 19].every((i) => [1, 2, 3].every((l) => { const o = recipe(list[i % list.length], l); return look(G, o) === look(other, o); })), 'the same recipe makes the same road, to the last digit');
+  // two questions in one machine
+  const n = (...asks) => S.needs(asks, []), spare = n('bog', 'ice');
+  ok(spare.any.length === 2 && spare.any[0].spare[0] === 'studs' && !spare.gear, 'a bog and an ice wall: two pairs of wheels, either of them in the bed');
+  ok(!n('bog', 'ice', 'wall') && !n('hook', 'fence') && !n('gas', 'canyon') && !n('light500', 'heavy700') && !n('lock', 'buttons'), 'what no machine can have at once is no road: three pairs of wheels, two gadgets, two engines, light and heavy, short and long');
+  ok(n('bog', 'grid').any.every((x) => !x.gear || x.gear[0] === 'tracks') && n('light500', 'light450').maxMass === 450, 'the stricter of two limits counts');
+  // every road of the list
+  let odd = [], short = 1e9, long = 0, coins = 1e9;
+  for (const text of list) for (const level of [1, 2, 3]) {
+    const o = recipe(text, level), d = S.make(o), t = G.Track.compile(Object.assign({ id: 'special' }, d), 1), len = t.length, kinds = d.pieces.map((p) => p[0]), open = G.Track.partsAt(o.from), c = people.customers[o.who];
+    short = Math.min(short, len); long = Math.max(long, len); coins = Math.min(coins, t.things.filter((q) => q.type === 'coin').length);
+    if (!c || !d.needs || kinds.filter((k) => k === 'mailbox').length < d.asks.length - 1 || !o.asks.concat(level > 2 && o.third || []).every((a) => S.open(a, o.region, open)) || o.from <= c.met || !(o.par > 20)) odd.push(text + ' ' + level);
+  }
+  ok(!odd.length, `${list.length} recipes, three levels each: what they ask for is open by then, the customer is known, a mailbox between the questions ${odd.slice(0, 3)}`);
+  ok(short >= 200 && long <= 326 && coins >= 12, `${Math.round(short)} to ${Math.round(long)} m long, at least ${coins} coins`);
+  const words = [...new Set(list.flatMap((t) => { const q = t.split(' '); return q[1].split('+').concat(q[2]).map((a) => a.replace(/\d+/, '')); }))].filter((a) => a !== '-');
+  ok(words.every((a) => people.asks[a] && people.asks[a].say.length === 2) && Object.keys(S.ASKS).every((a) => words.includes(a)), 'every question has its words, and every one of them comes in the list: ' + Object.keys(S.ASKS).filter((a) => !words.includes(a)));
+});
+
 section('builds', () => {
   let legal = 0, wrong = 0, small = 9; const reasons = {};
   for (let l = 0; l < 5; l++) for (let c = 0; c < 5; c++) for (let f = 0; f < 5; f++) for (let r = 0; r < 5; r++) for (const p of ['front', 'mid', 'rear']) for (const eh of [false, true]) for (const q of ['front', 'mid', 'rear']) for (const nh of [false, true]) {

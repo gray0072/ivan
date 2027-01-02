@@ -66,10 +66,12 @@ const Stamps = (() => {
   // the paper of the stamp has teeth all round
   const teeth = (() => { let d = 'M0 0'; for (let i = 0; i < 8; i++) d += 'q4 4 8 0'; for (let i = 0; i < 8; i++) d += 'q-4 4 0 8'; for (let i = 0; i < 8; i++) d += 'q-4-4-8 0'; for (let i = 0; i < 8; i++) d += 'q4-4 0-8'; return d + 'z'; })();
   const LAND = { valley: ['#bfe6f7', '#a6d978'], forest: ['#dcebe2', '#8fbf8a'], canyon: ['#ffe6bd', '#f0a463'], snow: ['#cfe6f7', '#f3f9ff'], volcano: ['#8b6f9a', '#54415c'], summit: ['#b9c8df', '#93a4bd'], moon: ['#3a3563', '#b9b5cd'] };
-  function svg(n, size = 60) {
-    const r = (REGIONS[Math.floor((n - 1) / 5)] || REGIONS[0]).id, k = LAND[r] || LAND.valley;
+  // a stamp with any picture on the land of a region; without a region the empty place for one. Also for ui/stamps-special.js
+  function paper(region, pic, size = 60) {
+    const k = region === null ? ['#eceaf3', '#dcd8e8'] : LAND[region] || LAND.valley;
     return '<svg class="mark" viewBox="-1 -1 66 66" width="' + size + '" height="' + size + '" aria-hidden="true"><path d="' + teeth + '" fill="#fff" stroke="#b9b2c9" stroke-width="1"/>' +
-      '<rect x="5" y="5" width="54" height="54" fill="' + k[0] + '"/><path d="M5 47c14-6 38-6 54 0v12H5z" fill="' + k[1] + '"/><g transform="translate(32 55) scale(.92)">' + art(n) + '</g><rect x="5" y="5" width="54" height="54" fill="none" stroke="' + O + '" stroke-width="1.6"/></svg>';
+      '<rect x="5" y="5" width="54" height="54" fill="' + k[0] + '"/><path d="M5 47c14-6 38-6 54 0v12H5z" fill="' + k[1] + '"/><g transform="translate(32 55) scale(.92)">' + pic + '</g><rect x="5" y="5" width="54" height="54" fill="none" stroke="' + O + '" stroke-width="1.6"/></svg>';
   }
-  return { art, svg, has: (n) => !!ART[n] };
+  const svg = (n, size) => paper((REGIONS[Math.floor((n - 1) / 5)] || REGIONS[0]).id, art(n), size);
+  return { art, svg, paper, has: (n) => !!ART[n], kit: { O, p, c, e, flat, at, dot, smoke, move, melon, sheep, chick, fish, crate } };
 })();

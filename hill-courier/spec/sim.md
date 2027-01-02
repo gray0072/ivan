@@ -331,6 +331,7 @@ All start with `bash hill-courier/tools/cpu4.sh node hill-courier/tools/…`.
 - `limits.js [energy|pull|big|slick|shape]`: the tables of "Pieces that ask for a part or a shape"; about 10 minutes for all. After a change of `UPGRADES`, `data/parts.js` or the grip.
 - `gate-check.js needs --only <id>`: does a road really ask for what its `needs` say. Besides random machines it takes `L.rivals`: well-built ones that break one need; random ones are mostly crooked and hide a leak.
 - `child-check.js [--diff all] [--only <id>]`: the tries of a child's hand with three sensible machines (`L.sensible`); after four failures at one place it comes with the next machine.
+- `special-check.js`: the made roads of the special delivery ([special.md](special.md)): `--make` finds them, without it they are driven anew. After every change of the sim or of a piece.
 - `film.js <delivery | '[["flat",20],["crest",4,1]]'> <out.png>`: a run as a strip of pictures without a browser; `--end` shows how it failed, `--sheet` a sheet of random machines. The quickest way to see why something fails.
 - `run-order.sh`: everything.
 

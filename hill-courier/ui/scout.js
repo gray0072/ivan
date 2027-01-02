@@ -6,10 +6,10 @@
 
 UI.define('scout', {
   html(id) {
-    const d = Progress.get(id), t = Flow.track(id), r = REGIONS.find((x) => x.id === d.region) || REGIONS[0], b = STORY.before[d.n], last = Flow.lastFail(id);
+    const d = Progress.get(id), t = Flow.track(id), r = REGIONS.find((x) => x.id === d.region) || REGIONS[0], b = d.special ? Daily.before(d) : STORY.before[d.n], last = Flow.lastFail(id);
     const done = Save.isDone(id), star = Flow.starTime(d);
     const mats = surfaces(t, d);
-    return '<header class="bar">' + UI.btn('back', '', { glyph: 'map', title: tr('To the map') }) + '<h1><small>' + d.n + '</small> ' + esc(tr(d.name)) + '</h1><span class="grow"></span>' +
+    return '<header class="bar">' + UI.btn('back', '', { glyph: 'map', title: tr('To the map') }) + '<h1>' + roadHead(d) + '</h1><span class="grow"></span>' +
       UI.stars(Save.stars(id), 24) + '</header>' +
       '<div class="scoutBody"><div class="view"><canvas id="sCanvas"></canvas>' + (last ? '<p class="lastFail">' + Glyph.svg('none', 16) + esc(tr('Last time')) + ': ' + esc(tr(failText(last.cause, Flow.about(d), last.own).text, last.own)) + '</p>' : '') + '</div>' +
       '<div class="facts">' +
@@ -17,8 +17,8 @@ UI.define('scout', {
       '<div class="fact wayFact"><small>' + esc(tr('Road')) + '</small><div>' + mats.map((m) => '<span class="cg" title="' + esc(tr(SURFACE_TEXT[m] || m)) + '">' + Glyph.svg(m, 32) + '</span>').join('') + '</div><b>' + esc(tr('{n} m', { n: Math.round((t.finishX - t.startX) / 10) * 10 })) + '</b></div>' +
       '<div class="fact"><small>' + esc(tr('Weather')) + '</small><div>' + Glyph.svg(d.weather && Glyph.has(d.weather) ? d.weather : r.weather, 32) + '</div><b>' + esc(tr(r.weatherText)) + '</b></div>' +
       '<div class="fact"><small>' + esc(tr('Time for the star')) + '</small><div>' + Glyph.svg('clock', 32) + '</div><b>' + UI.time(star) + '</b></div>' +
-      '</div>' + (b ? UI.say(b.who, tr(b.text)) : '') + '</div>' +
-      '<footer class="acts">' + (done && STORY.letters[d.n] ? UI.btn('letter', tr('The letter'), { glyph: 'mail' }) : '') + '<span class="grow"></span>' +
+      '</div>' + (b ? UI.say(b.who, d.special ? b.order + ' ' + b.text : tr(b.text)) : '') + '</div>' +
+      '<footer class="acts">' + (done && (d.special || STORY.letters[d.n]) ? UI.btn('letter', tr('The letter'), { glyph: 'mail' }) : '') + '<span class="grow"></span>' +
       UI.btn('garage', tr('To the garage'), { cls: garageNews() ? 'has' : '', glyph: 'wrench' }) + UI.btn('go', tr('Start'), { cls: 'go', def: true, glyph: 'go' }) + '</footer>';
   },
   after(root, id) { this.paint(id); },
@@ -34,7 +34,7 @@ UI.define('scout', {
     back() { Flow.map(); },
     garage() { Flow.garage(UI.arg); },
     go() { Flow.start(UI.arg); },
-    letter() { const n = Progress.get(UI.arg).n; if (n === LAMP) showLetter(STORY.letters[n], tr('To the lighthouse'), () => UI.show('ending', 'again')); else if (n === SIGNED) showLetter(STORY.letters[n], tr('To the telescope'), () => UI.show('telescope')); else showLetter(STORY.letters[n]); }
+    letter() { const d = Progress.get(UI.arg), n = d.n; if (d.special) showLetter(Daily.letter(d)); else if (n === LAMP) showLetter(STORY.letters[n], tr('To the lighthouse'), () => UI.show('ending', 'again')); else if (n === SIGNED) showLetter(STORY.letters[n], tr('To the telescope'), () => UI.show('telescope')); else showLetter(STORY.letters[n]); }
   },
   key(e) { if (e.code === 'Escape') { Flow.map(); return true; } return false; },
   resize() { this.paint(UI.arg); }

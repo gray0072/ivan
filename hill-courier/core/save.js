@@ -2,7 +2,7 @@
 
 // Hill Courier — what the browser remembers, one object under `hillCourier.v1` (spec/contracts.md "Save"): coins, the
 // difficulty, the sound, the language, the last machine, the machine of every delivery, stars and times, the parts, the
-// upgrades, the paints, the album. Broken or old data never stops the game: every field is checked on its own and a bad one
+// upgrades, the paints, the album, the special deliveries. Broken or old data never stops the game: every field is checked on its own and a bad one
 // gets its default. The ghosts have keys of their own. Used by game.js, core/i18n.js, core/audio.js and every screen.
 
 const SAVE_KEY = 'hillCourier.v1';
@@ -20,8 +20,28 @@ const Save = (() => {
   const fresh = () => ({
     v: 1, coins: 0, difficulty: 'easy', sound: true, music: true, lang: null, build: null, builds: {}, saved: [], done: {}, fails: {},
     parts: START_PARTS.slice(), upgrades: Object.fromEntries(Object.keys(UPGRADES).map((k) => [k, 0])), tenLevels: true, shop: {}, paints: ['red'], album: [], parcels: [],
-    endless: {}, seen: {}, cheated: false, openTo: 0
+    endless: {}, seen: {}, cheated: false, openTo: 0, special: freshSpecial()
   });
+  // the special delivery (core/daily.js). day: the number of the day of `id` (the road), done: its stars like those of a delivery, sent: that day was paid
+  // before, days: the last days that were paid, count: how many in all, stamps: { customer: how many }, more: how many practice roads
+  const freshSpecial = () => ({ day: null, id: '', done: {}, sent: false, days: [], count: 0, stamps: {}, more: 0 });
+  const isSpecial = (id) => data.special.id === id && !!id;
+  const whole = (v, hi) => Math.floor(num(v, 0, 0, hi));
+  // { easy: { stars, time }, … } of one road, only what is right in it
+  function cleanDone(raw) {
+    const out = {};
+    if (isObj(raw)) for (const d of DIFFICULTIES) { const r = raw[d]; if (isObj(r) && Array.isArray(r.stars)) out[d] = { stars: [0, 1, 2].map((i) => !!r.stars[i]), time: num(r.time, 0) }; }
+    return out;
+  }
+  function cleanSpecial(raw) {
+    const s = freshSpecial();
+    if (!isObj(raw)) return s;
+    if (Number.isInteger(raw.day) && typeof raw.id === 'string' && raw.id.length < 200) { s.day = raw.day; s.id = raw.id; s.done = cleanDone(raw.done); s.sent = !!raw.sent; }
+    if (Array.isArray(raw.days)) s.days = raw.days.filter(Number.isInteger).slice(-60);
+    s.count = whole(raw.count, 1e6); s.more = whole(raw.more, 1e6);
+    if (isObj(raw.stamps)) for (const k in raw.stamps) if (k.length < 30 && whole(raw.stamps[k], 1e6)) s.stamps[k] = whole(raw.stamps[k], 1e6);
+    return s;
+  }
 
   // a level of the time when there were three: the new level that gives about as much (OLD_UPGRADES in constants.js)
   function fromOldLevel(k, old) {
@@ -44,12 +64,7 @@ const Save = (() => {
     if (Array.isArray(raw.saved)) s.saved = raw.saved.filter((b) => isObj(b) && isObj(b.build)).slice(0, MAX_SAVED).map((b) => ({ name: String(b.name || '').slice(0, 24), build: b.build }));
     if (isObj(raw.done)) {
       for (const id in raw.done) {
-        if (!isObj(raw.done[id])) continue;
-        const out = {};
-        for (const d of DIFFICULTIES) {
-          const r = raw.done[id][d];
-          if (isObj(r) && Array.isArray(r.stars)) out[d] = { stars: [0, 1, 2].map((i) => !!r.stars[i]), time: num(r.time, 0) };
-        }
+        const out = cleanDone(raw.done[id]);
         if (Object.keys(out).length) s.done[id] = out;
       }
     }
@@ -64,6 +79,7 @@ const Save = (() => {
     if (isObj(raw.endless)) for (const r in raw.endless) if (isObj(raw.endless[r])) { s.endless[r] = {}; for (const d of DIFFICULTIES) s.endless[r][d] = num(raw.endless[r][d], 0); }
     if (isObj(raw.seen)) for (const k in raw.seen) if (raw.seen[k]) s.seen[k] = true;
     s.cheated = !!raw.cheated;
+    s.special = cleanSpecial(raw.special);
     s.openTo = Math.floor(num(raw.openTo, 0, 0, 7));       // the cheat Alt+1…7: regions open without playing
     return s;
   }
@@ -91,9 +107,11 @@ const Save = (() => {
     },
 
     // ---------- the deliveries ----------
+    // what is written down about a road: a delivery, or the special one of today
+    doneOf(id) { return isSpecial(id) ? data.special.done : data.done[id] || {}; },
     // delivered on any difficulty
-    isDone(id) { return !!data.done[id]; },
-    stars(id, d = data.difficulty) { const r = data.done[id] && data.done[id][d]; return r ? r.stars : [false, false, false]; },
+    isDone(id) { return isSpecial(id) ? Object.keys(data.special.done).length > 0 : !!data.done[id]; },
+    stars(id, d = data.difficulty) { const r = api.doneOf(id)[d]; return r ? r.stars : [false, false, false]; },
     // the most stars of a delivery on any difficulty, for the map
     bestStars(id) {
       let best = [false, false, false];
@@ -103,10 +121,10 @@ const Save = (() => {
     totalStars() { return Object.keys(data.done).reduce((n, id) => n + api.bestStars(id).filter(Boolean).length, 0); },
     // a finished run: the stars add up over the tries, the best time stays; returns { newStars:[b,b,b], record }
     record(id, d, stars, time) {
-      const was = (data.done[id] && data.done[id][d]) || { stars: [false, false, false], time: 0 };
+      const was = api.doneOf(id)[d] || { stars: [false, false, false], time: 0 };
       const out = { newStars: stars.map((s, i) => s && !was.stars[i]), record: !was.time || time < was.time };
-      data.done[id] = data.done[id] || {};
-      data.done[id][d] = { stars: stars.map((s, i) => s || was.stars[i]), time: out.record ? Math.round(time * 10) / 10 : was.time };
+      const to = isSpecial(id) ? data.special.done : data.done[id] = data.done[id] || {};
+      to[d] = { stars: stars.map((s, i) => s || was.stars[i]), time: out.record ? Math.round(time * 10) / 10 : was.time };
       return out;
     },
 
