@@ -43,29 +43,29 @@ Starts with: petrol, small tank, plain wheels.
 ## 5. Kettle Volcano (caves, night, heat)
 | # | Delivery | Cargo | New | Opens |
 |---|---|---|---|---|
-| 21 | Lanterns for the cave | crates | dark caves, low roofs | |
-| 22 | The ceiling road | sheep | driving on the ceiling, a loop | |
-| 23 | Lava steps | an aquarium | hot ground: do not stop | |
-| 24 | Fireworks | fireworks | heat harms the cargo; turbo overheats | solar battery |
+| 21 | Lanterns for the cave | crates | bad air in a dark low cave: electric and not high | |
+| 22 | The ceiling road | sheep | the ceiling is the only way: sticky wheels and the magnet; a loop | |
+| 23 | Lava steps | an aquarium | a grating and burned stumps: high on big wheels or tracks; hot ground: do not stop | |
+| 24 | Fireworks | fireworks | a lock, then an oven: short and electric; heat harms the cargo | solar battery |
 | 25 | The kettle boils (event) | an anvil, a cake | rising lava | |
 
 ## 6. Storm Summit (wind, everything together)
 | # | Delivery | Cargo | New | Opens |
 |---|---|---|---|---|
-| 26 | Kites | balloons | wind: low and heavy | |
-| 27 | The two-gear road | crates | a road that asks for the spare gear | |
-| 28 | The broken cable road | pipes, eggs | jumps and rope bridges in the wind | |
-| 29 | SkyDrop falls (event) | SkyDrop itself | the rival crashed: carry it home | |
-| 30 | The lamp | the lamp | the long last climb, all regions in small | the Moon |
+| 26 | Kites | balloons | a scale for the heavy, then head wind | |
+| 27 | The two-gear road | crates | three terraces of ice, then a bog: studs and tracks, one of them as the spare gear | |
+| 28 | The broken cable road | pipes, eggs | an ice slide into a wide gap: wing or booster; rope bridges in the wind | |
+| 29 | SkyDrop falls (event) | SkyDrop itself | two buttons and two fences: long, with the jump spring; the rival crashed: carry it home | |
+| 30 | The lamp | the lamp | all regions in small, then the long last climb: electric with the big or the solar battery, studs and tracks | the Moon |
 
 ## 7. The Moon (secret)
 Low gravity, no air: a reward, easier than the summit and new to play. No parts to win. The Moon stays a secret (also in the star count of the map) until the lamp burns.
 
 | # | Delivery | Cargo | New | Shape it asks for |
 |---|---|---|---|---|
-| 31 | Three short, one long | crates | jumps of three seconds, climbs of 48° and 53° | long and low |
-| 32 | The sea of dust | SkyDrop himself | moon dust, rows of craters | fat wheels, not long and low |
-| 33 | 1204 parcels (event) | crates | all lost parcels want to go home at once and roll after the machine | quick big wheels under a high, long machine; the flat one takes the low door |
+| 31 | Three short, one long | crates | jumps of three seconds, two buttons and a beam, climbs of 48° and 53° | long and low |
+| 32 | The sea of dust | SkyDrop himself | a landing grid, moon dust, rows of craters | big wheels or tracks |
+| 33 | 1204 parcels (event) | crates | moon plants in the way; all lost parcels want to go home at once and roll after the machine | high, or the jump spring; then quick |
 
 The last picture (`render/telescope.js`): at home people sit on the roofs, Otto and Selma stand at the telescope, and the pickup signs the Moon with an envelope and a heart. SkyDrop flies past with the parcels on one string. Then the Moon blinks three short, one long. Otto's letter 33 tells the same.
 

@@ -322,3 +322,11 @@ STORY.hints.weak.unshift({ when: (b, q) => q.region === 'valley' && b.engine !==
 STORY.hints.grip.unshift(
   { when: (b, q) => q.region === 'forest' && b.gadget !== 'winch' && q.has('winch'), text: 'No wheel holds on snail slime. But there is a hook at the top. What does one hang on a hook?' },
   { when: (b, q) => q.region === 'forest' && b.gadget === 'winch', text: 'You have the winch on board! Drive up to the slime and press its button.' });
+// ---- added in session 6c: the roads 21 to 33 ask for a part or a shape. put: before the older ones ----
+{
+  const put = (cause, ...list) => STORY.hints[cause].unshift(...list), ceiling = { when: (b, q) => q.region === 'volcano' && q.cargo.includes('sheep') && b.gear !== 'sticky', text: 'No way round here, and the roof is the road. Which wheels hold on even upside down?' };
+  put('burn', ceiling); put('wall', ceiling);
+  put('fell', { when: (b, q) => q.region === 'summit' && b.gadget !== 'wing' && b.gadget !== 'booster', text: 'Here the jump does not ask for speed. What carries you in the air, or pushes you there?' });
+  put('energy', { when: (b, q) => q.region === 'summit' && q.cargo.includes('lamp') && b.energy !== 'batHeavy' && b.energy !== 'batSolar', text: 'A hundred metres up, and no can. Who carries the biggest lunch? Or who eats sunshine?' });
+  put('tooLow', { when: (b, q) => q.region === 'moon' && b.gadget !== 'spring', text: 'On the Moon a frog hops over a whole garden.' });
+}

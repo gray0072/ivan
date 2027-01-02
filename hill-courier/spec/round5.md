@@ -45,17 +45,19 @@ Momentum. With a run-up a long turbo on plain wheels takes 7 m of ice at 40°, 8
 | 18 The frozen lake | light (at most 590 kg without the load) | two sheets of thin ice for 600 kg over deep water, no other way | light battery, short |
 | 19 The bear | floats | an open river of 30 m, later one of 16 m | soft foot |
 | 20 Avalanche | booster | a ski jump of mirror ice behind a barrier, no wheel pulls there; the avalanche starts behind the landing | long, turbo |
-| 21 Lanterns | electric, not high | bad air in a low cave | |
-| 22 The ceiling road | sticky wheels and the magnet | the ceiling is the only way | light |
-| 23 Lava steps | high, big wheels | steps and stones on hot ground | |
-| 24 Fireworks | electric, short | heat, a lock | quick battery |
+| 21 Lanterns | electric, not high (the three lowest steps) | a beam of 1.6 m, behind it 74 m of bad air in a dark cave | quick battery |
+| 22 The ceiling road | sticky wheels and the magnet | the old road below ends in 15 m of lava, the ceiling is the only way | light |
+| 23 Lava steps | high, and big wheels or tracks | the hotel garden: 14 m of grating, 14 m of burned stumps. (Steps and stones are no question: speed takes them, or nobody gets over) | quick over the hot ground |
+| 24 Fireworks | electric, short (at most 2.5 m) | a lock, then an oven of 112 m from a standing start: a burning engine cooks the load | quick battery |
 | 25 The kettle boils | open | the lava rises | turbo, booster |
-| 26 Kites | heavy | a storm that pushes light ones back, a scale "from … kg" | magnet, heavy battery, diesel |
-| 27 The two-gear road | studs and tracks (spare) | ice, then bog | |
-| 28 The broken cable road | wing | gaps that nobody else flies | fast |
-| 29 SkyDrop falls | long, jump spring or winch | stone steps, a fallen mast | |
-| 30 The lamp | the solar or the heavy battery and the spare wheels | the longest road without a can, ice and bog | wise choice |
-| 31 to 33 the Moon | long and low; big wheels; high, or the spring | as today, harder edges | |
+| 26 Kites | heavy (759 kg, the load makes 780) | a scale "from 780 kg", then the storm | magnet, heavy battery, diesel |
+| 27 The two-gear road | studs and tracks (spare) | three terraces of ice behind a barrier, a mailbox, 36 m of bog. (Two terraces are no question for tracks with a booster) | |
+| 28 The broken cable road | wing or booster | an ice slide of 10 m and a gap of 16 m: the slide gives everybody the same speed. (Nothing asks for the wing alone: whatever the wing flies, a booster flies too) | fast |
+| 29 SkyDrop falls | long (3.1 m), jump spring | a barrier with two buttons, two fences. (No winch: it does not get over a fence, and 8 asks for it) | large tank |
+| 30 The lamp | electric, the solar or the heavy battery, studs and tracks (spare) | 790 m without a can: bad air, then a bog and right behind it three terraces of ice, then the lighthouse hill of 100 m | wise choice |
+| 31 Three short, one long | long (3.1 m), low (the two lowest steps) | a barrier with two buttons, a beam of 1.4 m | light nose |
+| 32 The sea of dust | big wheels or tracks | an old landing grid of 18 m, then dust | winch, middle length |
+| 33 1204 parcels | high, or the jump spring | moon plants, 7 m: step over them or hop (under so little weight the spring flies over) | quick |
 
 ## Sessions
 
@@ -70,3 +72,4 @@ Momentum. With a run-up a long turbo on plain wheels takes 7 m of ice at 40°, 8
 ## Decisions, tried and rejected
 
 - The barrier, not stronger parts: making ice more slippery or mud deeper hurts the feel of every road and the run-up still wins.
+- At most half of the roads 21 to 33 use the barrier, one each (24, 26, 27, 28, 29, 31). Roads that stop a machine by themselves need none: a grating or stumps of 14 m (23), a bog right before the ice (30), a beam (31), a grid of 18 m (32).

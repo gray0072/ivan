@@ -116,13 +116,14 @@ const BarrierArt = (() => {
   // all the signs of a road: at(x) -> [px, py]
   function tags(ctx, track, at, o = {}) {
     const list = track.things.filter((q) => Barriers.TYPES.includes(q.type) || (q.type === 'hook' && !o.small)).concat(track.zones.filter((z) => z.type === 'gas').map((z) => ({ type: 'gas', x: (z.x0 + z.x1) / 2 })));
-    const taken = []; list.sort((a, b) => a.x - b.x);
+    const taken = [], put = []; list.sort((a, b) => a.x - b.x);
     for (const q of list) {
       if (o.from !== undefined && q.x < o.from || o.to !== undefined && q.x > o.to) continue; const p = at(q.x), s = o.size || 1, wide = q.type === 'gate' ? q.max || q.min || q.len || q.reach : /beam|stumps|grid/.test(q.type), a = p[0] - (wide ? 10 : 10.5) * s, e = a + (wide ? 92 : 21) * s;
       while (taken.some((k) => a < k[1] + 2 && e > k[0] - 2 && Math.abs(k[2] - p[1]) < 19 * s)) p[1] -= 20 * s; taken.push([a, e, p[1]]);      // two signs close together: one over the other
       if (o.top && p[1] - 30 * s < o.top) p[1] = Math.min(at(q.x)[1], o.top + 30 * s);
-      tag(ctx, p[0], p[1], q, o.size || 1, o.top || 0, !!(o.load && Barriers.verdict(q, o.load.kg, o.load)), at(q.x)[1]);
+      put.push([p[1], () => tag(ctx, p[0], p[1], q, o.size || 1, o.top || 0, !!(o.load && Barriers.verdict(q, o.load.kg, o.load)), at(q.x)[1])]);
     }
+    put.sort((a, b) => a[0] - b[0]).forEach((q) => q[1]());      // the highest sign first: its post stands behind the lower ones, not across their words
   }
   return { RED, tr, num, PIC, pic, arm, hen, word, limit, size, tag, tags, LAMP, ACROSS, ARM };
 })();

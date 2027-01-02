@@ -3,7 +3,7 @@
 // Hill Courier — region 7, the Moon (secret, after the lamp): its deliveries and its endless road, in the piece language of sim/track.js.
 // The design is in spec/world.md, what decides where in spec/sim.md. New here: little gravity (jumps of four seconds, a nose that nothing holds
 // down), no air (no wing, no wind, burning engines breathe from a bottle), dust, craters, and 1204 parcels that all want to go home at once.
-// A reward: easier than the summit. Each of the three roads asks for another shape.
+// A reward: easier than the summit. Each of the three roads asks for another shape, once and early; the rest forgives.
 
 // eslint-disable-next-line no-var
 var TRACKS = typeof TRACKS === 'undefined' ? {} : TRACKS;
@@ -11,25 +11,27 @@ var TRACKS = typeof TRACKS === 'undefined' ? {} : TRACKS;
 TRACKS.moon = {
   id: 'moon', gravity: 0.3, airless: true,
   deliveries: [
-    // three short hops and one long flight, twice; before each flight a climb so steep that short and high machines lie down on their backs: long and low
-    { id: 'moon-31', n: 31, region: 'moon', name: 'Three short, one long', cargo: ['crate', 'crate'], par: 60, event: null, opens: [], weather: 'space', gravity: 0.3, airless: true, letter: 'moon-31', mat: 'dirt',
+    // three short hops, then the gate of the Moon: two buttons, so three short machines may knock in vain and one long one opens it. Behind it the flight, and a beam
+    // for flat machines; before each flight a climb so steep that short and high ones lie down on their backs: long and low
+    { id: 'moon-31', n: 31, region: 'moon', name: 'Three short, one long', cargo: ['crate', 'crate'], par: 66, event: null, opens: [], weather: 'space', gravity: 0.3, airless: true, letter: 'moon-31', mat: 'dirt', needs: { minSize: 3.1, clearance: [0, 1] },
       pieces: [
         ['flat', 16], ['coins', 5, 12, 0.8], ['ramp', 8, 1, 0], ['coins', 5, 14, 1, 0.7], ['fall', 1, 20], ['flat', 12], ['ramp', 8, 1.1, 0], ['coins', 5, 14, 1, 0.7], ['fall', 1.1, 20], ['flat', 12], ['ramp', 8, 1.2, 0], ['coins', 5, 14, 1, 0.7], ['fall', 1.2, 20], ['flat', 12], ['mailbox'], ['flat', 9],
-        ['on', 'rock'], ['climb', 2, 20], ['flat', 9], ['climb', 24, 48], ['flat', 30], ['on', 'dirt'], ['ramp', 12, 2.4, 0], ['parcel', 'moon-31-arc', 17, 11], ['coins', 7, 22, 1, 0.7], ['fall', 14, 34], ['flat', 12], ['mailbox'], ['flat', 14],
+        ['gate', { reach: 3.1 }], ['flat', 14], ['beam', 1.4], ['flat', 12], ['on', 'rock'], ['climb', 2, 20], ['flat', 9], ['climb', 24, 48], ['flat', 30], ['on', 'dirt'], ['ramp', 12, 2.4, 0], ['parcel', 'moon-31-arc', 17, 11], ['coins', 7, 22, 1, 0.7], ['fall', 14, 34], ['flat', 12], ['mailbox'], ['flat', 14],
         ['on', 'rock'], ['climb', 2, 20], ['flat', 9], ['climb', 24, 53], ['flat', 28], ['on', 'dirt'], ['ramp', 12, 2.6, 0], ['coins', 9, 26, 1, 0.8], ['fall', 14, 34], ['flat', 14],
       ] },
-    // deep dust that swallows narrow wheels, rows of craters that catch long machines and trip short ones: the middle, on big wheels
-    { id: 'moon-32', n: 32, region: 'moon', name: 'The sea of dust', cargo: ['drone'], par: 60, event: null, opens: [], weather: 'space', gravity: 0.3, airless: true, letter: 'moon-32', mat: 'rock',
+    // the grid of an old landing place, 18 m with holes for small wheels; then deep dust that swallows narrow ones, and rows of craters that catch long
+    // machines and trip short ones: the middle, on big wheels (or on tracks)
+    { id: 'moon-32', n: 32, region: 'moon', name: 'The sea of dust', cargo: ['drone'], par: 52, event: null, opens: [], weather: 'space', gravity: 0.3, airless: true, letter: 'moon-32', mat: 'rock', needs: { any: [{ wheels: [3, 4] }, { gear: ['tracks'] }] },
       pieces: [
-        ['flat', 16], ['coins', 5, 12, 0.8], ['hill', 24, 1.6], ['flat', 9], ['on', 'dust'], ['flat', 26], ['on', 'rock'], ['flat', 9], ['mailbox'], ['flat', 9],
+        ['flat', 16], ['coins', 5, 12, 0.8], ['hill', 24, 1.6], ['flat', 9], ['on', 'dust'], ['flat', 20], ['on', 'rock'], ['flat', 9], ['mailbox'], ['flat', 9], ['grid', 0.5, 18], ['flat', 12],
         ['crests', 5, 3.4, 1.3, 0.8], ['flat', 9], ['parcel', 'moon-32-high', 0, 6], ['flat', 5], ['mailbox'], ['flat', 9],
         ['on', 'dust'], ['coins', 5, 18, 0.8], ['flat', 30], ['climb', 4, 22], ['flat', 10], ['on', 'rock'], ['flat', 9], ['boulder', 0.28], ['coins', 5, 14, 0.8], ['flat', 9], ['crests', 4, 3.4, 1.25, 0.8], ['flat', 14],
       ] },
-    // 1204 parcels want to go home at once: downhill before them, over pits that only a quick machine on big wheels clears, or under the roof for the flat ones
-    { id: 'moon-33', n: 33, region: 'moon', name: '1204 parcels', cargo: ['crate', 'crate', 'crate'], par: 44, opens: [], weather: 'space', gravity: 0.3, airless: true, letter: 'moon-33', mat: 'dirt',
-      event: { type: 'parcels', from: 60, gap: 16, warn: 1.6, speed: 7.2, grow: 0.03, keep: 12 },
+    // moon plants between the wheels, 7 m: who has the legs walks over them, the jump spring flies over them. Then 1204 parcels want to go home at once: downhill before them, over pits that only a quick machine on big wheels clears, or under the roof for the flat ones
+    { id: 'moon-33', n: 33, region: 'moon', name: '1204 parcels', cargo: ['crate', 'crate', 'crate'], par: 54, opens: [], weather: 'space', gravity: 0.3, airless: true, letter: 'moon-33', mat: 'dirt', needs: { any: [{ clearance: [3, 4] }, { gadget: ['spring'] }] },
+      event: { type: 'parcels', from: 90, gap: 16, warn: 1.6, speed: 7.2, grow: 0.03, keep: 12 },
       pieces: [
-        ['flat', 16], ['coins', 5, 12, 0.8], ['up', 26, 5], ['flat', 24], ['down', 40, 8], ['flat', 9], ['sign', 'low'], ['flat', 22], ['ramp', 7, 1, 0], ['fork', { clear: 1.55 }, [['coins', 5, 14, 0.7], ['flat', 20]], [['coins', 6, 20, 1, 0.7], ['air', 12, -0.5], ['flat', 24]]], ['flat', 14], ['mailbox'], ['flat', 9],
+        ['flat', 16], ['coins', 5, 12, 0.8], ['flat', 9], ['sign', 'bumps'], ['flat', 14], ['stumps', 0.6, 7], ['flat', 12], ['up', 26, 5], ['flat', 20], ['down', 40, 8], ['flat', 9], ['sign', 'low'], ['flat', 22], ['ramp', 7, 1, 0], ['fork', { clear: 1.55 }, [['coins', 5, 14, 0.7], ['flat', 20]], [['coins', 6, 20, 1, 0.7], ['air', 12, -0.5], ['flat', 24]]], ['flat', 14], ['mailbox'], ['flat', 9],
         ['down', 40, 8], ['waves', 3, 16, 1.4], ['flat', 9], ['sign', 'gap'], ['flat', 22], ['ramp', 9, 1.6, 0], ['coins', 7, 22, 1, 0.8], ['gap', 14, 9], ['flat', 14], ['mailbox'], ['flat', 9],
         ['down', 30, 6], ['flat', 9], ['boulder', 0.22], ['flat', 24], ['ramp', 9, 1.6, 0], ['coins', 7, 24, 1, 0.8], ['gap', 16, 9], ['flat', 16], ['climb', 3, 20], ['flat', 14],
       ] },
@@ -51,6 +53,8 @@ TRACKS.moon = {
     else if (pick === 6) out.push(['on', 'rock'], ['boulder', r(0.18, 0.22) + hard * 0.04], ['flat', 9], ['crests', 2, 2.6, r(0.55, 0.7) + hard * 0.05, 0.2]);
     else if (pick === 7) out.push(['on', 'dust'], ['flat', r(6, 9) + hard * 4], ['climb', r(1.6, 2.4) + hard * 0.4, 17 + hard * 2], ['flat', 7]);
     else out.push(['sign', 'low'], ['flat', 24], ['ramp', 7, 1, 0], ['fork', { clear: hard > 1.2 ? 1.5 : 1.62 }, [['flat', 18]], [['air', 9 + h1 * 2, -0.5], ['coins', 5, 14, 0.8], ['flat', 22]]]);
+    // the barrier of the deliveries, rare and soft: every machine gets on, only the run-up is gone. No chance in it, so the rest of the road stays as its seed made it
+    if (n % 11 === 6) out.push(['on', 'rock'], ['flat', 9], ['gate', {}], ['flat', 2], ['climb', 4 + h1, 20 + h1 * 6]);
     out.push(['on', 'dirt'], ['flat', r(8, 11)]);
     if (rng() < 0.6) out.push(['coins', 4 + Math.floor(rng() * 4), 10, 0.8]);
     out.push(rng() < 0.4 ? ['waves', 2, r(11, 14), r(0.7, 1)] : ['flat', r(4, 8)]);

@@ -56,7 +56,7 @@
 // of rock with `clear` metres of room; the high way goes on over an opening ('air': who is fast flies over it, who is slow
 // rolls down) or over boards. At the end the low way comes up again (a slope of `out` degrees) under a wooden deck that carries
 // only from above. The compiler makes the two ways equally long and high at their end: it stretches the shorter one. Without
-// `clear` there is no block (boards over a hollow). The low way is the main road (`track.road`), the high one is in `track.ways`.
+// `clear` there is no block (boards over a hollow). `only: true`: the low way is no way out, who cannot climb the wall of the high one is told so at once. The low way is the main road (`track.road`), the high one is in `track.ways`.
 
 const Track = {
   DS: 0.5,
@@ -224,7 +224,7 @@ const Track = {
     if (c.x - u.cur.x > 0.05) Track._shape(u, c.x - u.cur.x, () => 0, 2);
     const hi = top_ || u.road;
     if (top_) t.ways.push({ x0: over.foot, x1: c.x, from: top_[0][0], road: top_, clear: null, foot, depth, kind: 'top', limitKg: null, wall: null });
-    const way = { x0, x1: top_ ? over.x : c.x, from: u.cur.first === null ? x0 : u.cur.first, road: top_ ? u.road.slice(0, over.at) : u.road, over: over || null, loop: null, clear: o.clear || null, foot, depth, kind: o.kind || (o.clear ? 'tunnel' : 'deck'), limitKg: null, wall: null };
+    const way = { x0, x1: top_ ? over.x : c.x, from: u.cur.first === null ? x0 : u.cur.first, road: top_ ? u.road.slice(0, over.at) : u.road, over: over || null, loop: null, main: !!o.only, clear: o.clear || null, foot, depth, kind: o.kind || (o.clear ? 'tunnel' : 'deck'), limitKg: null, wall: null };
     for (const p of high) { if (p[0] === 'planks' && p[2] && p[2].limit) way.limitKg = p[2].limit; if (p[0] === 'wall') { way.wall = p[1]; way.kind = 'wall'; way.foot0 = u.cur.wallX; } if (p[0] === 'overhang') { way.wall = p[1]; way.kind = 'overhang'; way.foot0 = over.foot; } if (p[0] === 'loop') { way.kind = 'loop'; way.loop = u.loops[0]; } if (p[0] === 'air') way.air = p[1]; }
     t.ways.push(way);
     for (const q of u.cur.later) { const { dy, data, second, ...rest } = q; t.things.push(Object.assign(rest, { y: Track.heightOn(second ? hi : way.road, q.x) + dy, way: t.ways.length - (second ? 2 : 1) }, data || {})); }

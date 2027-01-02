@@ -267,6 +267,36 @@ Mean 36 % (the summit: 21 %; the goal of `balance.js` is 25 to 45 % for each of 
 
 Its endless road gets hard sooner than others (`Track.hardness(x, 340)`): 570 to 920 m, with all upgrades 3.3 km, with the electric engine and the heavy battery the check finds no end.
 
+## Deliveries 21 to 33 since round 5
+
+The rows 21 to 24 and 26 to 33 of the three tables above describe the roads before round 5. Now each road asks hard ([round5.md](round5.md)). "With" and "without" are `gate-check.js needs` (a stubborn driver, every upgrade, nine tries), "child" is the median of tries on Easy with a sensible machine, the upgrades of that time, and a hand that lets go of the gas in a jump.
+
+| Delivery | Needs | With | Without | Child | Of all random machines (`balance.js`, no upgrades; before) |
+|---|---|---|---|---|---|
+| 21 | electric; the three lowest steps | 87 % | 0, 0 | 1 | 8 % (46) |
+| 22 | sticky wheels; magnet | 54 % | 0, 0 | 1 | 1 % (34) |
+| 23 | the two highest steps; big wheels or tracks | 50 % | 0, 0 | 1 | 6 % (37) |
+| 24 | electric; at most 2.5 m | 79 % | 0, 0 | 1 | 6 % (32) |
+| 25 | nothing (the lava decides) | - | - | 1 | 23 % (23) |
+| 26 | at least 759 kg | 58 % | 0 | 1 | 3 % (28) |
+| 27 | studs and tracks, one of them spare | 79 % | 0 | 1 | 2 % (23) |
+| 28 | wing or booster | 71 % | 0 | 2 | 3 % (19) |
+| 29 | at least 3.1 m; spring | 67 % | 0, 0 | 1 | 0 % (24) |
+| 30 | electric; heavy or solar battery; studs and tracks | 75 % | 0, 0, 0 | 1 | 0 % (14) |
+| 31 | at least 3.1 m; the two lowest steps | 100 % | 0, 0 | 1 | 18 % (44) |
+| 32 | big wheels or tracks | 67 % | 0 | 1 | 17 % (32) |
+| 33 | the two highest steps, or the spring | 63 % | 0 | 1 | 17 % (31) |
+
+What the work showed:
+
+- **The wing** cannot be asked for alone: whatever it flies, a booster flies too. A slide of mirror ice gives every engine the same speed at the edge (13 to 14 m/s, a booster 22), and 16 m are then too far for everybody else by half a metre to a metre and a half. Who holds the gas in the jump turns the nose up and falls short also with a wing.
+- **Ice and tracks:** one or two terraces of 8 m do not stop tracks with a booster and the solar battery, three do. A bog needs 30 m or more against a light machine with a booster.
+- **A bog is a barrier too:** everybody leaves it at a walk. A mailbox and three terraces right behind it ask for studs without a gate (30). Leave 7 m between the bog and the mailbox: who changes the tracks with the tail still in the bog is stuck.
+- **A grating or stumps of 14 m** need no gate under normal weight, 18 m on the Moon. The spring does not get over them, with one exception: 7 m of stumps are one hop on the Moon (14 of 14; `sim/bot.js` knows it).
+- **A tunnel of 1.6 m** lets one high machine in six through. With a beam before it none.
+- **The lighthouse hill:** 54 m from a mailbox with 40 % of the energy. The light and the quick battery never get up, the heavy one and the sun do.
+- **Endless roads:** a barrier on a windy road stands 20 m behind the wind, else tall machines do not get going again; bad air in a head wind is a trap, so there is none on the summit.
+
 ## Events
 
 The race and the rockfall have `keep`: a rival or a front that is farther behind than this many metres closes up. So a fast machine still sees it in the mirror, and a slow one meets the plain speed. SkyDrop flies at 11.3 m/s, faster than most, and stands three times for six seconds to pick up what he lost: the lead changes up to seven times. The rockfall rumbles 1.2 s, then a few bodies fall along its front again and again (`run.rocks`). Before that single rocks fall 26 m ahead of the machine (`rockdrop`); a loose rock is slippery and falls to pieces after 1.2 s of pushing (`EVENT.crumble`), else three of them pile up before the wheels on every hill.

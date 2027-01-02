@@ -11,41 +11,50 @@ var TRACKS = typeof TRACKS === 'undefined' ? {} : TRACKS;
 TRACKS.volcano = {
   id: 'volcano',
   deliveries: [
-    // caves: low roofs, and humps on the floor for those who are too low
+    // a beam before a cave with bad air: 74 m, more than any run-up carries a burning engine, so only a battery gets through, and only a machine that is not high. Then the old caves with a jump over the low way
     { id: 'volcano-21', n: 21, region: 'volcano', name: 'Lanterns for the cave', cargo: ['crate', 'crate', 'crate'], par: 44, event: null, opens: [], weather: 'night', letter: 'volcano-21', mat: 'rock',
+      needs: { engine: ['electric'], clearance: [0, 1, 2] },
       pieces: [
-        ['flat', 16], ['coins', 5, 12, 0.8], ['on', 'dirt'], ['hill', 24, 2], ['flat', 9], ['sign', 'low'], ['flat', 7], ['on', 'rock'], ['zone', 'dark', 34], ['flat', 5], ['tunnel', 22, 2.1, 5], ['flat', 9], ['mailbox'], ['flat', 9],
+        ['flat', 16], ['coins', 5, 12, 0.8], ['on', 'dirt'], ['hill', 24, 2], ['flat', 9], ['sign', 'low'], ['flat', 7], ['beam', 1.6], ['flat', 5], ['on', 'rock'], ['zone', 'dark', 92], ['flat', 4], ['zone', 'gas', 74],
+        ['tunnel', 20, 1.7, 5], ['flat', 2], ['coins', 5, 14, 0.8], ['hill', 18, 1], ['flat', 2], ['tunnel', 24, 1.7, 5], ['flat', 16], ['mailbox'], ['flat', 9],
         ['on', 'dirt'], ['coins', 5, 16, 0.8], ['climb', 4, 22], ['flat', 10], ['on', 'rock'], ['sign', 'low'], ['flat', 18], ['ramp', 7, 1, 0], ['zone', 'dark', 46],
         ['fork', { clear: 1.5 }, [['flat', 10], ['crests', 2, 2.6, 0.35, 0.2], ['flat', 12]], [['air', 7, -0.5], ['flat', 30]]], ['flat', 9], ['mailbox'], ['flat', 9],
-        ['on', 'dirt'], ['coins', 5, 20, 0.8], ['fall', 4, 19], ['on', 'rock'], ['flat', 9], ['boulder', 0.24], ['flat', 9], ['crests', 3, 2.6, 0.78, 0.15], ['flat', 9], ['on', 'dirt'], ['climb', 5, 25], ['flat', 14],
+        ['on', 'dirt'], ['coins', 5, 20, 0.8], ['fall', 4, 19], ['on', 'rock'], ['flat', 9], ['boulder', 0.24], ['flat', 9], ['crests', 3, 2.6, 0.5, 0.15], ['flat', 9], ['on', 'dirt'], ['climb', 5, 25], ['flat', 14],
       ] },
 
-    // a loop: speed, or sticky wheels; and a ceiling: sticky wheels, slowly, with something that holds the load
-    { id: 'volcano-22', n: 22, region: 'volcano', name: 'The ceiling road', cargo: ['sheep', 'sheep'], par: 66, event: null, opens: [], weather: 'night', letter: 'volcano-22', mat: 'rock',
+    // the ceiling is the only way: the old mine under it is full of lava. Sticky wheels for the wall and the ceiling, and up there only the magnet keeps the load. Then a loop
+    // for who dares, the way below it for the others
+    { id: 'volcano-22', n: 22, region: 'volcano', name: 'The ceiling road', cargo: ['sheep', 'sheep'], par: 62, event: null, opens: [], weather: 'night', letter: 'volcano-22', mat: 'rock',
+      needs: { gear: ['sticky'], gadget: ['magnet'] },
       pieces: [
-        ['flat', 16], ['coins', 5, 12, 0.8], ['on', 'dirt'], ['hill', 26, 2.4], ['flat', 9], ['on', 'rock'], ['coins', 5, 18, 0.8], ['up', 20, 4], ['flat', 5], ['mailbox'], ['flat', 9], ['sign', 'loop'], ['flat', 7],
-        ['fork', { clear: 2.1, out: 24 }, [['down', 18, 2.6], ['flat', 14], ['boulder', 0.2], ['flat', 9], ['waves', 2, 9, 0.6], ['flat', 9]], [['planks', 9, { once: true }], ['flat', 5], ['down', 18, 2.2], ['flat', 3], ['loop', 2.7], ['coins', 8, 16, 0.8], ['flat', 13], ['up', 13, 1]]], ['flat', 9], ['mailbox'], ['flat', 5], ['can'], ['flat', 5],
-        ['on', 'dirt'], ['fall', 3, 18], ['flat', 9], ['on', 'rock'], ['sign', 'ceiling'], ['flat', 9], ['zone', 'dark', 60],
-        ['fork', { clear: 1.74, out: 29 }, [['flat', 12], ['boulder', 0.26], ['flat', 10], ['crests', 3, 5, 1.3, 0], ['flat', 10]], [['planks', 9, { once: true }], ['up', 7, 1.4], ['overhang', 6, 3.5], ['coins', 8, 20, 0.8], ['flat', 22], ['parcel', 'volcano-22-ceiling', 0, 1.1], ['flat', 4]]], ['flat', 9], ['on', 'dirt'], ['coins', 5, 22, 0.8], ['down', 24, 4], ['flat', 14],
+        ['flat', 16], ['coins', 5, 12, 0.8], ['on', 'dirt'], ['hill', 26, 2.4], ['flat', 9], ['on', 'rock'], ['coins', 5, 14, 0.8], ['up', 20, 4], ['flat', 5], ['mailbox'], ['flat', 7], ['sign', 'ceiling'], ['flat', 9], ['zone', 'dark', 60],
+        ['fork', { clear: 1.74, out: 29, only: true }, [['flat', 7], ['gap', 15, 5, 'lava'], ['flat', 7]], [['planks', 9, { once: true }], ['up', 7, 1.4], ['overhang', 6, 3.5], ['coins', 8, 20, 0.8], ['flat', 22], ['parcel', 'volcano-22-ceiling', 0, 1.1], ['flat', 4]]], ['flat', 9], ['mailbox'], ['flat', 9],
+        ['on', 'dirt'], ['fall', 3, 18], ['flat', 9], ['on', 'rock'], ['sign', 'loop'], ['flat', 9],
+        ['fork', { clear: 2.1, out: 24 }, [['down', 18, 2.6], ['flat', 14], ['boulder', 0.2], ['flat', 9], ['waves', 2, 9, 0.6], ['flat', 9]], [['planks', 9, { once: true }], ['flat', 5], ['down', 18, 2.2], ['flat', 3], ['loop', 2.7], ['coins', 8, 16, 0.8], ['flat', 13], ['up', 13, 1]]], ['flat', 9], ['mailbox'], ['flat', 5], ['can'], ['flat', 9],
+        ['crests', 3, 5, 1.1, 0], ['flat', 9], ['on', 'dirt'], ['coins', 5, 22, 0.8], ['down', 24, 4], ['flat', 14],
       ] },
 
-    // hot ground: do not stand on it; steps for big wheels
-    { id: 'volcano-23', n: 23, region: 'volcano', name: 'Lava steps', cargo: ['aquarium'], par: 54, event: null, opens: [], weather: 'night', letter: 'volcano-23', mat: 'rock',
+    // the garden of the hotel: a long grating where the steam comes out (small wheels fall in, tracks do not), hot ground: do not stand on it, and a field of charred stumps (a low belly stays
+    // before them). Then steps and stones that go by with the same big wheels
+    { id: 'volcano-23', n: 23, region: 'volcano', name: 'Lava steps', cargo: ['aquarium'], par: 52, event: null, opens: [], weather: 'night', letter: 'volcano-23', mat: 'rock',
+      needs: { clearance: [3, 4], any: [{ wheels: [3, 4] }, { gear: ['tracks'] }] },
       ledge: { h: 6, angle: 27, mat: 'lava', parcel: 'volcano-23-oven' },
       pieces: [
-        ['flat', 16], ['coins', 5, 12, 0.8], ['on', 'lava'], ['flat', 7], ['on', 'rock'], ['flat', 9], ['coins', 5, 20, 0.8], ['hill', 24, 2], ['flat', 9], ['sign', 'hot'], ['flat', 7], ['on', 'lava'], ['flat', 16], ['on', 'rock'], ['flat', 9],
-        ['step', 0.17], ['flat', 7], ['step', 0.2], ['flat', 7], ['step', 0.24], ['flat', 9], ['mailbox'], ['flat', 9], ['on', 'lava'], ['climb', 3, 17], ['on', 'rock'], ['flat', 9], ['crests', 3, 2.6, 0.78, 0.2], ['flat', 7], ['boulder', 0.24], ['flat', 9],
-        ['on', 'lava'], ['crests', 2, 3, 0.7, 0.2], ['on', 'rock'], ['flat', 9], ['coins', 5, 18, 0.8], ['fall', 4, 20], ['flat', 9], ['boulder', 0.26], ['flat', 9],
-        ['on', 'lava'], ['waves', 2, 9, 0.7], ['on', 'rock'], ['flat', 9], ['mailbox'], ['flat', 7], ['climb', 4.5, 24], ['flat', 9], ['on', 'lava'], ['flat', 10], ['on', 'rock'], ['flat', 14],
+        ['flat', 16], ['coins', 5, 12, 0.8], ['on', 'lava'], ['flat', 7], ['on', 'rock'], ['flat', 9], ['coins', 5, 20, 0.8], ['hill', 24, 2], ['flat', 9], ['sign', 'bumps'], ['flat', 9], ['grid', 0.5, 14], ['flat', 7], ['mailbox'], ['flat', 7],
+        ['sign', 'hot'], ['flat', 7], ['on', 'lava'], ['flat', 14], ['on', 'rock'], ['flat', 24], ['stumps', 0.6, 14], ['flat', 9], ['mailbox'], ['flat', 9], ['step', 0.18], ['flat', 7], ['step', 0.22], ['flat', 7], ['step', 0.26], ['flat', 9],
+        ['on', 'lava'], ['climb', 3, 17], ['on', 'rock'], ['flat', 9], ['crests', 3, 2.6, 0.64, 0.2], ['flat', 7], ['boulder', 0.3], ['flat', 9],
+        ['on', 'lava'], ['crests', 2, 3, 0.6, 0.2], ['on', 'rock'], ['flat', 9], ['mailbox'], ['coins', 5, 18, 0.8], ['fall', 4, 20], ['flat', 9], ['boulder', 0.3], ['flat', 9],
+        ['on', 'lava'], ['waves', 2, 9, 0.7], ['on', 'rock'], ['flat', 9], ['climb', 4.5, 24], ['flat', 9], ['on', 'lava'], ['flat', 10], ['on', 'rock'], ['flat', 14],
       ] },
 
-    // the load hates heat: do not stay in it. The engine heats it most (render/lava.js shows it, the failure card counts it), so the humps before the last hot hill are
-    // low: who has a cool engine arrives at the first try, and nothing else is to blame when it burns. A turbo overheats here
-    { id: 'volcano-24', n: 24, region: 'volcano', name: 'Fireworks', cargo: ['fireworks', 'fireworks'], par: 50, event: null, opens: ['batSolar'], weather: 'night', letter: 'volcano-24', mat: 'rock',
+    // the load hates heat, and the engine heats it most (render/lava.js shows it, the failure card counts it). A lock for short machines, and behind it from a standing start the
+    // oven: 112 m so hot that a burning engine cooks the load on the way, with two steps where a short machine stands up on its hind legs. Later a second, milder oven
+    { id: 'volcano-24', n: 24, region: 'volcano', name: 'Fireworks', cargo: ['fireworks', 'fireworks'], par: 54, event: null, opens: ['batSolar'], weather: 'night', letter: 'volcano-24', mat: 'rock',
+      needs: { engine: ['electric'], maxSize: 2.5 },
       pieces: [
-        ['flat', 16], ['coins', 5, 12, 0.8], ['zone', 'hot', 22, 0.8], ['flat', 6], ['hill', 18, 1.4], ['on', 'dirt'], ['flat', 10], ['coins', 5, 22, 0.8], ['waves', 2, 12, 1], ['flat', 9], ['sign', 'hot'], ['flat', 7], ['on', 'rock'],
-        ['zone', 'hot', 62, 1], ['flat', 7], ['climb', 3.5, 36], ['flat', 3], ['climb', 3.5, 36], ['flat', 8], ['on', 'lava'], ['flat', 9], ['on', 'rock'], ['coins', 5, 18, 0.8], ['down', 20, 3], ['flat', 9], ['mailbox'], ['flat', 9], ['on', 'dirt'], ['fall', 3, 18], ['flat', 22], ['on', 'rock'],
-        ['ramp', 7, 1, 0], ['fork', { clear: 1.46 }, [['flat', 20]], [['air', 6.4, -0.5], ['flat', 24]]], ['flat', 9], ['crests', 3, 2.6, 0.55, 0.15], ['flat', 9], ['mailbox'], ['flat', 8],
+        ['flat', 16], ['coins', 5, 12, 0.8], ['hill', 18, 1.4], ['on', 'dirt'], ['flat', 10], ['coins', 5, 22, 0.8], ['waves', 2, 12, 1], ['flat', 9], ['sign', 'hot'], ['flat', 9], ['on', 'rock'], ['gate', { len: 2.5 }], ['flat', 3], ['mailbox'], ['flat', 3],
+        ['zone', 'hot', 112, 2], ['climb', 3, 28], ['flat', 7], ['climb', 3, 28], ['flat', 8], ['on', 'lava'], ['flat', 9], ['on', 'rock'], ['crests', 3, 2.6, 0.6, 0.2], ['flat', 7], ['coins', 5, 18, 0.8], ['down', 20, 3], ['flat', 5], ['on', 'lava'], ['waves', 2, 9, 0.7], ['on', 'rock'], ['flat', 12], ['mailbox'], ['flat', 9], ['on', 'dirt'], ['fall', 3, 18], ['flat', 22], ['on', 'rock'],
+        ['ramp', 7, 1, 0], ['coins', 5, 12, 1, 0.7], ['fall', 1, 20], ['flat', 14], ['crests', 3, 2.6, 0.55, 0.15], ['flat', 9], ['mailbox'], ['flat', 8],
         ['zone', 'hot', 74, 1], ['climb', 8, 25], ['flat', 9], ['on', 'lava'], ['hill', 12, 1], ['on', 'rock'], ['flat', 9], ['climb', 3, 20], ['flat', 14],
       ] },
 
@@ -76,6 +85,9 @@ TRACKS.volcano = {
     else if (pick === 7) out.push(['sign', 'loop'], ['flat', 7], ['fork', { clear: 2.1, out: 24 }, [['down', 16, 1.9], ['flat', 14]], [['planks', 9, { once: true }], ['flat', 5], ['down', 14, 1.6], ['flat', 7], ['loop', 2.7], ['coins', 8, 16, 0.8], ['flat', 22]]]);
     else if (pick === 8) out.push(['on', 'lava'], ['climb', r(2, 3) + hard, r(14, 18) + hard * 2], ['on', 'rock']);
     else out.push(['down', 20, 3], ['on', 'lava'], ['waves', 2, 9, 0.6 + hard * 0.1], ['on', 'rock']);
+    // the barrier and the bad air of the deliveries, rare and soft: every machine gets on, only the run-up is gone, or it must not stand about for seven metres. No chance in it, so the rest of the road stays as its seed made it
+    if (n % 11 === 6) out.push(['flat', 9], ['gate', {}], ['flat', 2], ['climb', 2.4 + h1 * 0.8, 15 + h1 * 3]);
+    if (n % 13 === 9) out.push(['flat', 9], ['zone', 'gas', 7], ['flat', 12]);
     out.push(['flat', r(8, 11)]);
     if (rng() < 0.6) out.push(['coins', 4 + Math.floor(rng() * 4), 10, 0.8]);
     out.push(rng() < 0.4 ? ['waves', 2, r(10, 13), r(0.6, 0.9)] : ['flat', r(4, 8)]);

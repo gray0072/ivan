@@ -92,6 +92,7 @@ const Bot = {
         else if (v < lim - 0.3 && (d > 1.4 || q.lamp === 'come')) inp.gas = 0.5;
         return true;
       }
+      if (q.type === 'stumps' && run.build.gadget === 'spring' && run.geometry.clearance < q.h && q.len * (run.track.gravity || 1) <= 3 && d > 0 && d < 4 && v > 2 && run.gadget.ready >= 1) { inp.gas = 1; inp.gadget = true; return true; }      // over a short row it jumps, on the Moon over a long one
       if (q.type !== 'fence' || run.build.gadget !== 'spring' || q.over || q.side < 0 || d > 7 || x > q.x) continue;
       b.slow = 0; b.mode = 'go';
       const lim = d < 1.3 ? 0.9 : Math.sqrt(2 * 3 * (d - 1.1) + 1);
@@ -124,6 +125,7 @@ const Bot = {
     for (let q = from; q < to; q += 1) {
       const m = Track.matAt(T, q), up = Math.max(0, Track.slopeAt(T, q));
       if (m === 'ice' || m === 'glaze') bad += up > 0.05 ? 4 / (g.ice || 1) : 1.5 / (g.ice || 1);
+      else if (m === 'bog') bad += gear === 'tracks' ? 0.5 : 8;                       // nothing else gets through
       else if (MATS[m].soft) bad += 1.2 / (g.width * g.tread);
       else bad += 0.6 / g.omega + (g.rockAdd && m === 'rock' ? 0.3 : 0);
     }

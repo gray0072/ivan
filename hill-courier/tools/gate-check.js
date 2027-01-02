@@ -9,7 +9,7 @@
 //              a wing, a magnet): how many of the deliveries 4 to 30 does one and the same machine pass? And the best one of a wider set?
 //   needs      a delivery may say what it cannot be passed without: `needs: { gear: ['tracks'], clearance: [0, 1] }` in data/tracks/
 //              (every key must hold, one value of each list; also wheels: the larger wheel, minMass, maxMass: kg of the empty machine, maxSize: its whole length in m for
-//              a lock, any: [{…}, {…}] one of several answers, as "studs or the winch"). Machines that break one need must never pass, those that hold all pass often.
+//              a lock, minSize: for the two buttons, any: [{…}, {…}] one of several answers, as "studs or the winch"). Machines that break one need must never pass, those that hold all pass often.
 // Usage: node hill-courier/tools/gate-check.js [owner|needs|all] [--only canyon-12,snow] [--diff medium] [--tries 9] [--up full|at|none] [--n 24] [--jobs 2] [--fresh] [--list]
 // The results are kept in the temp folder by a hash of the sim's code and of the delivery. Exit code 1 when a goal is missed.
 
