@@ -69,6 +69,20 @@ Momentum beats every natural obstacle: with a run-up a long turbo takes 7 m of i
 
 Not certain, whatever the size: a tunnel (1.28 m lets 20 of 24 of the steps 0 and 1 through and also 4 of 24 of step 2; put a `beam` before it and it is certain), fields of stones, sharp tops, dips, trenches, pools, gaps from a standing start (1.2 to 2.1 m: 98 % pass), mud and sand on the flat.
 
+### Tried with random machines
+
+Thirty random legal machines with the part and thirty without it, all upgrades, three drivers each; the piece stands on a short flat road.
+
+| Road | With it | Without it |
+|---|---|---|
+| diesel, early (petrol and diesel open): `grid 0.5`, gate, `climb 14, 20`, 600 kg | 26 of 30 | 0 |
+| diesel, later: the same with `climb 14, 24`, no tracks, sticky wheels or winch | 25 of 30 | 0 |
+| the same with every part open | 24 of 30 | 6: on tracks or sticky wheels. `any: [{engine: ['diesel']}, {gear: ['tracks', 'sticky']}]` is honest there |
+| studs: gate, 9 m of ice at 34°, dirt behind it | 26 of 30 | 0 |
+| winch: gate, 8 m of mirror ice at 48°, a hook | 30 of 30 | 0 |
+| high: gate, `stumps 0.6, 8` | 30 of 30 | 0 |
+| low: gate, `beam 1.4`, a tunnel of 1.5 m | 30 of 30 | 0 |
+
 ### Icy hills from a gate
 
 Machines that get up, of 18 shapes (turbo and electric, three lengths, three wheel sizes), all upgrades; each of the others with a booster. Without upgrades studs are 18 of 18 too.
