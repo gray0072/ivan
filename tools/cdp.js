@@ -108,7 +108,7 @@ function stop(code) {
   if (!chrome) process.exit(code);
   if (process.platform === 'win32') spawn('taskkill', ['/PID', String(chrome.pid), '/T', '/F'], { stdio: 'ignore' });
   else chrome.kill('SIGKILL');
-  setTimeout(() => { try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) { /* still locked */ } process.exit(code); }, 1500);
+  setTimeout(() => { try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 12, retryDelay: 150 }); } catch (e) { /* still locked after about 12 s */ } process.exit(code); }, 1500);
 }
 process.on('SIGINT', () => stop(130));
 process.on('SIGTERM', () => stop(143));
