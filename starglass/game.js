@@ -57,6 +57,7 @@ for (const type of ['wheel', 'pointermove', 'resize']) addEventListener(type, (e
 addEventListener('resize', () => { if (UI.busy) UI.refresh(); });
 document.addEventListener('visibilitychange', Game.back);
 addEventListener('pageshow', (e) => { if (e.persisted) Game.back(); });
-AppUpdate.watch(() => !Play.on);
+// a new version reloads the page only on the title itself: between two missions the campaign and the briefing stay
+AppUpdate.watch(() => !Play.on && UI.name === 'title');
 StartScreen.open();
 requestAnimationFrame(Game.frame);

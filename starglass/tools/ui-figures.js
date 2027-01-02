@@ -1,7 +1,7 @@
 'use strict';
 
 // Starglass — the figures of creatures and the field beside the chain of turns, quickly, on a phone with a cut-out: the castle (build,
-// hire, a picked stack), the cards of creatures, one strike by two real taps from beside the target. The same audit as ui-tour.js
+// hire, a picked stack), the cards of creatures, the four abilities of a hero opened by a tap, one strike by two real taps from beside the target. The same audit as ui-tour.js
 // (cut text, overlaps, targets under 40 px), in every language; the map stands still meanwhile, so it runs on a busy computer too
 // (LANGS=en only this one):
 //   node starglass/tools/t.js --experimental-websocket tools/cdp.js starglass/tools/ui-figures.js <out-dir> --port 9347 --limit 300
@@ -22,6 +22,7 @@ module.exports = async ({ phone, page, ev, shot, sleep, log, send, tap }) => {
     const look = async (name, js) => { const r = await ev(`UI.clear(); ${js}; 1`); if (r !== 1) fault(lang + ' ' + name + ' ' + r); await sleep(60); const bad = await ev(AUDIT); for (const b of Array.isArray(bad) ? bad : [String(bad)]) fault(lang + ' ' + name + ': ' + b); await shot(lang + '-' + name); };
     for (const t of ['build', 'hire']) await look(t, `UI.open('castle', { castle: Play.home()[0].id, tab: '${t}' })`);
     await look('troops', `UiTroops.pick = null; Army.add(Play.home()[0].garrison, 'lamplighter', 20); UI.open('castle', { castle: Play.home()[0].id, tab: 'troops' }); document.querySelector('.slot:not(.empty)').click(); document.querySelector('.moving').scrollIntoView({ block: 'end' })`);
+    for (const k of ['drill', 'cover', 'focus', 'breath']) await look('hero-' + k, `{ const h = Play.mine()[0]; Object.assign(h, { drill: 3, cover: 1, focus: 3, gear: { main: 'ladle' }, spells: ['kindle', 'beacon'] }); UI.open('hero', { hero: h.id }); } document.querySelector('.four [data-id="${k}"]').click()`);
     for (const u of ['lanternWarden', 'prismHeron']) await look(u, `UI.open('unit', { unit: '${u}' })`);
   }
   // the battle: the first column is free of the chain, and a stack beside its target strikes from where it stands

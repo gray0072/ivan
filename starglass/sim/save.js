@@ -10,7 +10,7 @@ const Save = {
     const go = { screen: 'saves' };
     if (!G) return { ok: false, why: 'No game is running.', params: {}, go: { screen: 'start' } };
     Fog.pack();
-    const meta = { slot, v: SAVE_VERSION, mission: G.mission, difficulty: G.difficulty, day: G.day, at: Date.now(), cheated: G.cheated };
+    const meta = { slot, v: SAVE_VERSION, mission: G.mission, difficulty: G.difficulty, day: G.day, at: Date.now(), cheated: G.cheated, seed: G.seed };
     if (!Store.set(STORE_KEYS.gameAt + slot, JSON.stringify({ meta, game: G }))) return { ok: false, why: 'The browser has no room for this save. Delete an old one.', params: {}, go };
     const index = Store.getJSON(STORE_KEYS.games, {});
     index[slot] = meta;
@@ -28,6 +28,12 @@ const Save = {
   // makes a loaded object the running game
   use(game) { G = game; World.load(G.mission); Fog.load(); },
   list() { return Object.values(Store.getJSON(STORE_KEYS.games, {})).sort((a, b) => b.at - a.at); },
+  // the running game is won: its saves can still be loaded, but the title no longer offers to go on with them
+  finish() {
+    const index = Store.getJSON(STORE_KEYS.games, {});
+    for (const m of Object.values(index)) if (m.mission === G.mission && m.seed === G.seed && m.difficulty === G.difficulty) m.won = true;
+    Store.setJSON(STORE_KEYS.games, index);
+  },
   remove(slot) {
     const index = Store.getJSON(STORE_KEYS.games, {});
     delete index[slot];

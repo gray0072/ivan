@@ -3,6 +3,7 @@
 // Starglass — the campaign: what is remembered of the missions won (Campaign) and its screen, the stopped sky as a dial: ten lamps on the
 // rim, one for each mission, a hand that stands at the first one not won yet. Beside it the chosen mission, the best result, and what Ilva
 // takes along (sim/carry.js; the window `pack` changes it). Used by ui/start.js, ui/play.js, ui/dialogs.js.
+//   Campaign.running() → the save to go on with, or null · brief(id) opens the card of a mission
 //   Campaign.open(id) → is a mission open to the player · next(id) → the released mission after it, or null · carry(id) → for Turn.newGame
 
 const Campaign = {
@@ -22,6 +23,10 @@ const Campaign = {
   open(id) { return RELEASED.includes(id) && (id === CAMPAIGN[0] || !!this.won(this.before(id)) || !!this.won(id)); },
   // the first mission that is open and not won, else the last one
   current() { return RELEASED.find((id) => this.open(id) && !this.won(id)) || RELEASED[RELEASED.length - 1]; },
+  // the game to go on with: the newest save, unless its mission is won. A save older than the mark `won` has no seed: the record tells
+  running() { const m = Save.list()[0]; return m && !m.won && (m.seed !== undefined || !this.won(m.mission)) ? m : null; },
+  // the card of a mission, over the campaign: Back leads there
+  brief(id) { UI.open('campaign', { pick: id }); UI.open('briefing', { mission: id }); },
   started() { return Object.keys(this.data().missions).length > 0; },
   // Ilva at the end of the mission before; null = nothing to take along
   kept(id) { const b = this.before(id), w = b && this.won(b); return (w && w.ilva) || null; },
@@ -64,6 +69,27 @@ const SkyDial = (() => {
   return { draw, place };
 })();
 
+// what Ilva takes along: whole on the campaign, one line on the card of the mission
+const CampaignPack = {
+  line(id) {
+    const c = Campaign.carry(id), k = Campaign.kept(id);
+    if (!c) return '';
+    return '<div class="aim"><b>' + esc(tr('Ilva takes along')) + '</b><p>' + esc([tr('level {n}', { n: c.level })].concat(c.spells.length ? tr('{n} spell|{n} spells', { n: c.spells.length }) : [], c.piece ? tr(ARTIFACTS[c.piece].name) : []).join(' · ')) + '</p>' +
+      (this.more(k) ? UiParts.btn(esc(tr('Choose')), 'pack') : '') + '</div>';
+  },
+  // is there more than she can carry
+  more: (k) => k.spells.length > CARRY.spells || k.gear.length > 1,
+  choose(id) { UI.open('pack', { mission: id, take: deepCopy(Campaign.take(id)) }); return false; },
+  html(id) {
+    const k = Campaign.kept(id);
+    if (!k) return '';
+    const c = Campaign.carry(id), cap = Carry.cap(id);
+    return '<div class="along">' + UiParts.hero('ilva', 56, 56) + '<div><p><b>' + esc(tr('Ilva takes along')) + '</b></p><p>' + esc(tr('level {n}', { n: c.level })) + (k.level > cap ? ' <small>' + esc(tr('she had {n}, this mission begins with {cap} at most', { n: k.level, cap })) + '</small>' : '') + '</p>' +
+      (c.spells.length || c.piece ? '<p>' + c.spells.map((s) => '<span class="tag">' + esc(tr(SPELLS[s].name)) + '</span>').join('') + (c.piece ? '<span class="tag gear">' + UiGear.pic(c.piece, 34) + esc(tr(ARTIFACTS[c.piece].name)) + '</span>' : '') + '</p>' : '') + '</div>' +
+      (this.more(k) ? UiParts.btn(esc(tr('Choose')), 'pack') : '') + '</div>';
+  }
+};
+
 UI.def('campaign', {
   title: () => tr('The stopped sky'), cls: 'campaign',
   html(a) {
@@ -73,17 +99,8 @@ UI.def('campaign', {
     const lamps = RELEASED.filter((m) => Campaign.open(m)).map((m) => { const [x, y] = SkyDial.place(CAMPAIGN.indexOf(m), 100); return '<button type="button" class="star" data-do="pick" data-id="' + m + '" data-x="' + x.toFixed(2) + '" data-y="' + y.toFixed(2) + '" aria-pressed="' + (m === id) + '" aria-label="' + esc(tr(MISSIONS[m].name)) + '"></button>'; }).join('');
     return '<div class="dial"><canvas></canvas>' + lamps + '</div><div class="scroll" data-scroll="campaign"><small>' + esc(tr('Mission {n} of {all}', { n: i + 1, all: CAMPAIGN.length })) + '</small><h3 class="big">' + esc(tr(M.name)) + '</h3>' +
       '<div class="go">' + UiParts.btn(esc(tr(best ? 'Play again' : 'To the mission')), 'play', { cls: 'main', safe: true }) + (Campaign.started() ? Shelf.button(null) : '') + '</div>' +
-      (best ? '<p>' + UiParts.lamps(best.lamps) + ' ' + esc(tr('Best: day {n}', { n: best.day })) + '</p>' : '') + this.pack(id) +
+      (best ? '<p>' + UiParts.lamps(best.lamps) + ' ' + esc(tr('Best: day {n}', { n: best.day })) + '</p>' : '') + CampaignPack.html(id) +
       '<ul class="later">' + (shut ? '<li>' + esc(tr('{name}: after {need}', { name: tr(MISSIONS[shut].name), need: tr(MISSIONS[Campaign.before(shut)].name) })) + '</li>' : '') + (left ? '<li>' + esc(tr('{n} more mission is being built.|{n} more missions are being built.', { n: left })) + '</li>' : '') + '</ul></div>';
-  },
-  // what Ilva takes along
-  pack(id) {
-    const k = Campaign.kept(id);
-    if (!k) return '';
-    const c = Campaign.carry(id), cap = Carry.cap(id);
-    return '<div class="along">' + UiParts.hero('ilva', 56, 56) + '<div><p><b>' + esc(tr('Ilva takes along')) + '</b></p><p>' + esc(tr('level {n}', { n: c.level })) + (k.level > cap ? ' <small>' + esc(tr('she had {n}, this mission begins with {cap} at most', { n: k.level, cap })) + '</small>' : '') + '</p>' +
-      (c.spells.length || c.piece ? '<p>' + c.spells.map((s) => '<span class="tag">' + esc(tr(SPELLS[s].name)) + '</span>').join('') + (c.piece ? '<span class="tag gear">' + UiGear.pic(c.piece, 34) + esc(tr(ARTIFACTS[c.piece].name)) + '</span>' : '') + '</p>' : '') + '</div>' +
-      (k.spells.length > CARRY.spells || k.gear.length > 1 ? UiParts.btn(esc(tr('Choose')), 'pack') : '') + '</div>';
   },
   drawn(win, a) {
     const box = win.querySelector('.dial'), cv = box.querySelector('canvas'), s = box.clientWidth, k = Math.min(2, window.devicePixelRatio || 1);
@@ -95,7 +112,7 @@ UI.def('campaign', {
   },
   on: {
     pick(d, a) { a.pick = d.id; }, shelf(d, a) { UI.open('shelf', { now: a.pick }); return false; },
-    pack(d, a) { UI.open('pack', { mission: a.pick, take: deepCopy(Campaign.take(a.pick)) }); return false; },
+    pack(d, a) { return CampaignPack.choose(a.pick); },
     play(d, a) { StartScreen.fullscreen(); UI.open('briefing', { mission: a.pick }); return false; }
   }
 });

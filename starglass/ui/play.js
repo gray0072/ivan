@@ -377,7 +377,8 @@ const Play = (() => {
     if (!on || !G.over || result) return;
     result = Turn.result();
     Campaign.record(result);
-    UI.queue('over', { result }).then((a) => { if (a === 'week') load('week'); else if (a === 'again') start({ mission: G.mission, difficulty: G.difficulty, carry: Campaign.carry(G.mission) }); else { const next = a === 'next' && Campaign.next(G.mission); leave(); if (next) UI.open('campaign', { pick: next }); } });
+    if (result.over === 'won') Save.finish();
+    UI.queue('over', { result }).then((a) => { if (a === 'week') load('week'); else if (a === 'again') start({ mission: G.mission, difficulty: G.difficulty, carry: Campaign.carry(G.mission) }); else { const next = a === 'next' && Campaign.next(G.mission); leave(); if (next) Campaign.brief(next); } });
   }
 
   // the nearest working of a kind that is not the player's yet

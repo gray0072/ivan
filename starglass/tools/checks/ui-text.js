@@ -49,7 +49,7 @@ const CODE = `(() => {
     win('news', { news }); for (const g of G.castles) win('lostCastle', { castle: g.id, news });
     if (c) { for (const b in BUILDINGS) text('castle.text', CastleText.build(c, b)); for (const tab of Object.keys(CastleTabs)) if (tab !== 'deal') win('castle', { castle: c.id, tab, want: 'glass', from: 'gold' }); }
     if (!h) return;
-    for (const tab of ['army', 'gear', 'spells']) win('hero', { hero: h.id, tab });
+    for (const tab of ['army', 'gear', 'spells']) win('hero', { hero: h.id, tab }); for (const ability in HERO_ABILITIES) win('hero', { hero: h.id, ability });
     for (const k in ARTIFACTS) win('found', { visit: { ok: true, say: 'A Clear Window', got: { artifact: k } }, kind: 'chest' });
     for (const k in SPELLS) win('found', { visit: { ok: true, say: 'A Clear Window', got: { spell: k } }, kind: 'shrine' });
     for (const o of Object.values(G.objects)) if (o.t === 'guards') { const F = Fights.setup(h, o); for (const hand of [true, false]) win('fight', { F, hero: h.id, hand }); if (!Army.isEmpty(h.army)) { const B = Fights.begin(F); win('fought', { F, R: Battle.auto(deepCopy(B)), side: 'att', redo: true }); } }

@@ -36,7 +36,7 @@ module.exports = (begin) => async function tour5(...args) {
   if (!await ev(`['tapebelt', 'snowbutton'].every((id) => UiGear.all(Play.hero()).includes(id))`)) fault('his gear is not the winner\'s'); await press('[data-do="gear"]'); await want('hero'); await close(); await sleep(300);
   await set('meet-gear', `const c = Play.home()[0]; Economy.give('you', { gold: 9000 }); if (!Play.mine()[1]) { c.guest = null; Castles.hireHero(c, G.tavern.offer[0]); } const b = Play.mine()[1]; b.gear = { neck: 'bluebell', main: 'ladle' }; UI.open('meet', { a: Play.mine()[0].id, b: b.id })`);
   // what is taken along
-  await run(`UI.clear(); const h = Play.mine()[0]; h.spells = Object.keys(SPELLS).slice(0, 8); G.cheated = false; G.day = 26; G.over = 'won'; Play.ending()`); await sleep(500); await press('[data-result="next"]'); await sleep(400); await want('campaign'); await look('campaign-gear');
+  await run(`UI.clear(); const h = Play.mine()[0]; h.spells = Object.keys(SPELLS).slice(0, 8); G.cheated = false; G.day = 26; G.over = 'won'; Play.ending()`); await sleep(500); await press('[data-result="next"]'); await sleep(400); await want('briefing'); await close(); await want('campaign'); await look('campaign-gear');
   if (await press('[data-do="pack"]')) { await ev(`document.querySelector('.scroll').scrollTop = 9999; 1`); await sleep(100); await look('pack-gear'); await close(); }
   await press('[data-do="shelf"]'); await want('shelf'); await rest(); await look('shelf-one'); await close();
   // half way, and everything

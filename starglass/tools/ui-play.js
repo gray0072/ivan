@@ -262,8 +262,8 @@ module.exports = async ({ page, desktop, phone, ev, shot, tap, click, sleep, log
     const next = await ev(`Campaign.next('${mission}')`);
     if (typeof next === 'string') {
       const had = await ev(`Campaign.kept('${next}')`);
-      await press('[data-result="next"]'); await sleep(500); if (await ev('UI.name') !== 'campaign') trouble = 'Next does not lead to the campaign'; await pic('next-campaign');
-      await press('[data-do="play"]'); await sleep(200); await press('[data-do="begin"]'); await sleep(2000); await pic('next-begins');
+      await press('[data-result="next"]'); await sleep(500); if (await ev('UI.name') !== 'briefing') trouble = 'Next does not lead to the card of the mission'; await pic('next-briefing');
+      await press('[data-do="begin"]'); await sleep(2000); await pic('next-begins');
       const b = await ev(`({ m: G.mission, day: G.day, level: Play.hero() && Play.hero().level, cap: Carry.cap(G.mission), spells: Play.hero() && Play.hero().spells.length, gear: Play.hero() && Object.values(Play.hero().gear).filter(Boolean).length + Play.hero().bag.length })`);
       log('  had ' + JSON.stringify(had && { level: had.level, spells: had.spells.length, gear: had.gear.length }) + ', begins ' + JSON.stringify(b));
       if (b.m !== next || b.day !== 1 || (had && b.level !== Math.min(had.level, b.cap) && b.level < 1) || (had && b.spells < Math.min(6, had.spells.length))) trouble = trouble || 'the next mission begins wrong';

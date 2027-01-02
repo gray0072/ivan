@@ -140,7 +140,7 @@ async function tour2(...args) {
   // mission 1 is won: Ilva knows eight spells and has two pieces of gear; Next leads to the campaign
   await ev(`(() => { Play.start({ mission: 'm1', difficulty: 'easy' }); const h = Play.hero(); Heroes.gainXp(h, 9000); while (h.offers.length && Heroes.pickLevel(h, { ability: h.offers[0].abilities[0], skill: h.offers[0].skills[0] }).ok); h.spells = Object.keys(SPELLS).slice(0, 8); h.bag.push(...Object.keys(ARTIFACTS).slice(0, 3)); G.day = 26; G.over = 'won'; Play.ending(); return 1; })()`);
   await sleep(400); await sleep(300);
-  await want('over'); await look('over-next'); await press('[data-result="next"]'); await sleep(400); await want('campaign'); await look('campaign');
+  await want('over'); await look('over-next'); await press('[data-result="next"]'); await sleep(400); await want('briefing'); await look('briefing-next'); await close(); await want('campaign'); await look('campaign');
   if (await press('[data-do="pack"]')) { await want('pack'); await look('pack'); await press('.picks [data-do="spell"][aria-pressed="false"]'); await look('pack-full'); await press('.picks [data-do="piece"][aria-pressed="false"]'); await close(); }
   await want('campaign'); await press('.star[data-id="m1"]'); await look('campaign-m1'); await press('.star[data-id="m2"]'); await press('[data-do="play"]'); await want('briefing'); await look('briefing-m2');
   await press('[data-do="begin"]'); await sleep(2600);

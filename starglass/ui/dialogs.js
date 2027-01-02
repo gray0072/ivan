@@ -207,7 +207,7 @@ UI.def('over', {
   html(a) {
     const R = a.result, won = R.over === 'won', par = MISSIONS[G.mission].par || [28, 40], more = won && R.lamps < 3 ? par[2 - R.lamps] : 0;
     const row = (n, v) => '<tr><td>' + esc(tr(n)) + '</td><td class="num">' + esc(v) + '</td></tr>';
-    const next = won && Campaign.next(G.mission), building = won && !next && G.mission !== CAMPAIGN[CAMPAIGN.length - 1];
+    const after = Campaign.next(G.mission), next = won && after && Campaign.open(after) ? after : null, building = won && !after && G.mission !== CAMPAIGN[CAMPAIGN.length - 1];
     return (won ? '<div class="morning"><canvas></canvas><div class="prize">' + UiParts.lamps(R.lamps) + '</div></div>' : '') + '<div class="told"><p class="tale">' + esc(tr(won ? 'The Regent\'s flag comes down, and for the first time in three winters somebody opens the shutters.' : 'The Regent keeps the dusk for now. The lamp can be lit again.')) + '</p>' +
       '<table class="sheet">' + row('Days', fmtNum(R.day)) + row('Fights', fmtNum(R.fights)) + row('Creatures lost, in gold', fmtNum(R.lost)) + '</table></div>' +
       (more ? '<p class="muted">' + esc(tr('{n} lamps: win by day {day}.', { count: R.lamps + 1, n: R.lamps + 1, day: more })) + '</p>' : '') + (R.cheated ? '<p class="muted">' + esc(tr('Help from outside: no record is kept.')) + '</p>' : '') +

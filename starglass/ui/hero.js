@@ -7,6 +7,25 @@ const HeroText = {
   skill(id, step) { return tr(SKILLS[id].text, { n: SKILLS[id].by[step - 1], glow: step }); },
   BONUS: { drill: '+{n} Drill', cover: '+{n} Cover', focus: '+{n} Focus', breath: '+{n} Breath', sight: 'sees {n} tile further|sees {n} tiles further', oil: '+{n} oil a day', carry: '{n} more oil kept overnight', gold: '+{n} gold a day', xp: '{n} % more experience', spirit: '+{n} spirit in battle', ground: 'no step costs more than {n} oil' },
   bonus(id) { const b = ARTIFACTS[id].bonus; return UiThing.cap(Object.keys(b).map((k) => tr(this.BONUS[k], { n: b[k] })).join(', ')) + '.'; },
+  // what an ability does, with this hero's own creatures and spells: the rule, an example, where the points come from
+  ability(h, k) {
+    const v = Heroes.stat(h, k), gear = Heroes.bonus(h, k), s = h.army.find((q) => q && q.n), u = s && UNITS[s.u], out = [];
+    if (k === 'drill' || k === 'cover') {
+      out.push(tr(k === 'drill' ? 'Each point: +1 attack for every creature in the army.' : 'Each point: +1 defence for every creature in the army.'));
+      // the ratio of sim/battle.js: (10 + attack) / (10 + defence), with the points and without them
+      const was = u && u[k === 'drill' ? 'att' : 'def'], by = { name: u && tr(u.name), a: was, b: was + v };
+      if (u && v) out.push(k === 'drill' ? tr('{name}: attack {a} → {b}, hits {n} % harder.', { ...by, n: Math.round(100 * v / (10 + was)) }) : tr('{name}: defence {a} → {b}, takes {n} % less damage.', { ...by, n: Math.round(100 * v / (10 + was + v)) }));
+    } else if (k === 'focus') {
+      const more = { ...h, focus: h.focus + 1 }, grow = h.spells.map((id) => ({ id, a: MapSpells.power(h, id), b: MapSpells.power(more, id) })).filter((q) => q.b > q.a).slice(0, 2);
+      out.push(tr('Each point makes spells stronger.'));
+      for (const q of grow) out.push(tr('{name}: strength {a}, with one more point {b}.', { name: tr(SPELLS[q.id].name), a: fmtNum(q.a), b: fmtNum(q.b) }));
+      if (!h.spells.length) out.push(tr('No spells yet. A shrine on the map or a Reading Room in the castle teaches them.'));
+    } else {
+      out.push(tr('Each point: {n} glow. Spells are paid with it; now there is room for {all}.', { n: BREATH_GLOW, all: Heroes.glowMax(h) }));
+      out.push(tr('A night brings back {n} glow, a night in your castle all of it.', { n: Math.ceil(Heroes.glowMax(h) * GLOW_DAY) }));
+    }
+    return { text: out, from: (gear ? tr('Own: {n}, from gear: {m}.', { n: h[k], m: gear }) + ' ' : '') + tr('It grows with a new level, with gear and at some places on the map.') };
+  },
   trait(h) { const d = Heroes.data(h); return d.says ? tr(d.says, d.trait) : ''; },
   spell(id, h) { const S = SPELLS[id]; return tr(S.text, { n: fmtNum(h ? MapSpells.power(h, id) : Math.round(S.base + S.per)), rounds: S.rounds }); },
   // a spell of the map has its button here, grey with the reason when it cannot be cast now
@@ -22,14 +41,16 @@ UI.def('hero', {
     const side = '<aside>' + UiParts.hero(h.who, 104, 104) + '<p><b>' + esc(tr(CLASSES[Heroes.data(h).cls].name)) + '</b><br>' + esc(tr('level {n}', { n: h.level })) + '</p><div class="bar" title="' + esc(tr('{n} experience to the next level', { n: fmtNum(next - h.xp) })) + '"><i style="width:' + Math.round(clamp((h.xp - from) / (next - from), 0, 1) * 100) + '%"></i></div>' +
       '<small>' + esc(tr('{n} experience to the next level', { n: fmtNum(next - h.xp) })) + '</small><dl class="figures"><dt>' + esc(tr('Oil')) + '</dt><dd>' + Math.floor(h.oil) + '/' + h.oilMax + '</dd><dt>' + esc(tr('Glow')) + '</dt><dd>' + h.glow + '/' + Heroes.glowMax(h) + '</dd></dl></aside>';
     const level = h.offers.length ? '<div class="best"><p>' + esc(tr('A new level waits for your choice.')) + '</p>' + UiParts.btn(esc(tr('Choose')), 'level', { cls: 'main' }) + '</div>' : '';
-    const army = '<section><div class="four">' + Object.keys(HERO_ABILITIES).map((k) => '<div title="' + esc(tr(HERO_ABILITIES[k].text)) + '">' + UiParts.icon(k) + '<b>' + Heroes.stat(h, k) + '</b><small>' + esc(tr(HERO_ABILITIES[k].name)) + '</small></div>').join('') + '</div>' +
+    const army = '<section><div class="four">' + Object.keys(HERO_ABILITIES).map((k) => '<button type="button" data-do="ability" data-id="' + k + '" aria-expanded="' + (a.ability === k) + '" title="' + esc(tr(HERO_ABILITIES[k].text)) + '">' + UiParts.icon(k) + '<b>' + Heroes.stat(h, k) + '</b><small>' + esc(tr(HERO_ABILITIES[k].name)) + '</small></button>').join('') + '</div>' + (a.ability ? this.ability(h, a.ability) : '') +
       UiTroops.row('hero:' + h.id) + UiTroops.line(c) + '<ul class="skills">' + (HeroText.trait(h) ? '<li class="own">' + UiParts.icon('hint') + '<p>' + esc(HeroText.trait(h)) + '</p></li>' : '') +
       Object.keys(h.skills).map((s) => '<li>' + UiParts.lamps(h.skills[s]) + '<p><b>' + esc(tr(SKILLS[s].name)) + '</b> ' + esc(HeroText.skill(s, h.skills[s])) + '</p></li>').join('') + '</ul></section>';
     if (tab === 'gear') { const g = UiGear.tab(h, a); return '<div class="cols gearing">' + g.doll + '<div class="scroll" data-scroll="gear">' + level + g.side + '</div></div>'; }      // ui/gear.js
     const spells = '<section>' + (h.spells.length ? '<ul class="list">' + h.spells.map((s) => '<li><p><b>' + esc(tr(SPELLS[s].name)) + '</b> <small>' + esc(tr('{n} glow', { n: SPELLS[s].map ? MapSpells.cost(h, s) : SPELLS[s].glow })) + '</small>' + esc(HeroText.spell(s, h)) + '</p>' + (SPELLS[s].map ? HeroText.mapSpell(s, h) : '') + '</li>').join('') + '</ul>' : '<p>' + esc(tr('No spells yet. A shrine on the map or a Reading Room in the castle teaches them.')) + '</p>') + '</section>';
     return '<div class="cols">' + side + '<div class="scroll" data-scroll="' + tab + '">' + level + { army, spells }[tab] + '</div></div>';
   },
+  ability(h, k) { const w = HeroText.ability(h, k); return '<div class="does"><p><b>' + esc(tr(HERO_ABILITIES[k].text)) + '.</b> ' + esc(w.text[0]) + '</p>' + w.text.slice(1).map((t) => '<p>' + esc(t) + '</p>').join('') + '<small>' + esc(w.from) + '</small></div>'; },
   on: { ...UiTroops.on, ...UiGear.on,
+    ability(d, a) { a.ability = a.ability === d.id ? null : d.id; },
     tab(d, a) { a.tab = d.id; },
     level(d, a) { UI.open('level', { hero: a.hero }); return false; },
     cast(d, a) { UI.close(); setTimeout(() => Play.cast(a.hero, d.id), 0); return false; }

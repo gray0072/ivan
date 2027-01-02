@@ -38,18 +38,19 @@ const StartScreen = {
 UI.def('title', {
   cls: 'title', must: true,
   html() {
-    const last = Save.list()[0], d = Settings.difficulty(), won = Campaign.data().missions, lit = Object.keys(won).length;
+    const last = Campaign.running(), saved = Save.list().length, d = Settings.difficulty(), won = Campaign.data().missions, lit = Object.keys(won).length, next = !last && lit && !Campaign.won(Campaign.current()) ? Campaign.current() : null, first = last || next;
     return '<div class="front"><h1>' + esc(tr('Starglass')) + '</h1><p class="motto">' + esc(tr('Somebody stopped the sky. Light the first lamp.')) + '</p>' +
       StartScreen.levels() +
       '<p class="muted">' + esc(tr({ easy: 'More to begin with, weaker guards, a slow Regent.', medium: 'An even match.', hard: 'Little to begin with, and he comes early.' }[d])) + '</p>' +
-      '<div class="go">' + (last ? UiParts.btn('<b>' + esc(tr('Continue')) + '</b><small>' + esc(StartScreen.about(last)) + '</small>', 'last', { cls: 'main', safe: true }) : '') + (lit ? UiParts.btn('<b>' + esc(tr('Missions')) + '</b><small>' + esc(tr('{n} lamp lit|{n} lamps lit', { n: lit })) + '</small>', 'missions', { cls: last ? '' : 'main', safe: !last }) : UiParts.btn('<b>' + esc(tr('New game')) + '</b>', 'fresh', { cls: last ? '' : 'main', safe: !last })) + '</div>' +
-      '<div class="go">' + (last ? UiParts.btn(esc(tr('Saved games')), 'saves') : '') + UiParts.btn(esc(tr('How to play')), 'help') + StartScreen.sound() + '<span class="langPick"></span></div></div>';
+      '<div class="go">' + (last ? UiParts.btn('<b>' + esc(tr('Continue')) + '</b><small>' + esc(StartScreen.about(last)) + '</small>', 'last', { cls: 'main', safe: true }) : '') + (next ? UiParts.btn('<b>' + esc(tr('Next mission')) + '</b><small>' + esc(tr(MISSIONS[next].name)) + '</small>', 'next', { id: next, cls: 'main', safe: true }) : '') + (lit ? UiParts.btn('<b>' + esc(tr('Missions')) + '</b><small>' + esc(tr('{n} lamp lit|{n} lamps lit', { n: lit })) + '</small>', 'missions', { cls: first ? '' : 'main', safe: !first }) : UiParts.btn('<b>' + esc(tr('New game')) + '</b>', 'fresh', { cls: last ? '' : 'main', safe: !last })) + '</div>' +
+      '<div class="go">' + (saved ? UiParts.btn(esc(tr('Saved games')), 'saves') : '') + UiParts.btn(esc(tr('How to play')), 'help') + StartScreen.sound() + '<span class="langPick"></span></div></div>';
   },
   drawn() { I18N.buildPickers(); },
   on: { ...StartScreen.on,
     level(d) { Settings.setDifficulty(d.id); },
-    last() { StartScreen.fullscreen(); const r = Play.load(Save.list()[0].slot); if (!r.ok) UI.toast(UiParts.say(r), 'no'); return false; },
+    last() { StartScreen.fullscreen(); const r = Play.load(Campaign.running().slot); if (!r.ok) UI.toast(UiParts.say(r), 'no'); return false; },
     fresh() { StartScreen.fullscreen(); UI.open('briefing', { mission: CAMPAIGN[0] }); return false; },
+    next(d) { StartScreen.fullscreen(); Campaign.brief(d.id); return false; },
     missions() { StartScreen.fullscreen(); UI.open('campaign', { pick: Campaign.current() }); return false; },
     saves() { UI.open('saves', { load: true }); return false; },
     help() { UI.open('help'); return false; }
@@ -62,10 +63,10 @@ UI.def('briefing', {
     const M = MISSIONS[a.mission], his = M.things.filter((t) => t.t === 'castle' && (t.owner || t.side) === 'regent').map((t) => tr(t.name)), par = M.par || [28, 40];
     return '<p class="tale">' + esc(tr(M.brief || '')) + '</p><div class="aim"><b>' + esc(tr('Your aim')) + '</b><p>' + esc(his.length > 1 ? tr('Take every castle of the Regent: {name}. Do not lose your own.', { name: his.join(', ') }) : tr('Take {name}, the castle of the Regent. Do not lose your own.', { name: his[0] })) + '</p></div>' +
       '<div class="aim"><b>' + esc((M.skyFirst || {})[Settings.difficulty()] ? tr('The sky of each week after the first') : tr('The sky of each week')) + '</b><p class="string">' + M.sky.map((p) => '<i class="' + p + '" title="' + esc(tr(PHASES[p].name)) + '">' + UiParts.icon(p) + '</i>').join('') + '</p></div>' +
-      '<div class="aim"><b>' + UiParts.lamps(3) + '</b><p>' + esc(tr('Win by day {n}.', { n: par[0] })) + '</p></div>' +
+      '<div class="aim"><b>' + UiParts.lamps(3) + '</b><p>' + esc(tr('Win by day {n}.', { n: par[0] })) + '</p></div>' + CampaignPack.line(a.mission) +
       '<div class="foot">' + StartScreen.levels() + UiParts.btn(esc(tr('Back')), 'close') + UiParts.btn(esc(tr('Begin')), 'begin', { cls: 'main', safe: true }) + '</div>';
   },
-  on: { level(d) { Settings.setDifficulty(d.id); }, begin(d, a) { Play.start({ mission: a.mission, difficulty: Settings.difficulty(), carry: Campaign.carry(a.mission) }); return false; } }
+  on: { level(d) { Settings.setDifficulty(d.id); }, pack(d, a) { return CampaignPack.choose(a.mission); }, begin(d, a) { Play.start({ mission: a.mission, difficulty: Settings.difficulty(), carry: Campaign.carry(a.mission) }); return false; } }
 });
 
 UI.def('pause', {
