@@ -317,3 +317,8 @@ STORY.hints.soaked = [
   put('wall', { when: (b, q) => q.region === 'canyon', text: 'Spiders and flies climb here for breakfast. What do they have on their feet?' });
   put('drown', { when: (b, q) => q.region === 'snow' && b.gadget !== 'floats' && q.has('floats'), text: 'A duck does not drive through the water. What does a duck do?' });
 }
+// ---- round 5, the valley and the forest: the hill that asks for the pull of a diesel (4) and the one that the giant snail went up (8) ----
+STORY.hints.weak.unshift({ when: (b, q) => q.region === 'valley' && b.engine !== 'diesel' && q.has('diesel'), text: 'An ox is not fast, but it pulls everything. Which engine is the ox?' });
+STORY.hints.grip.unshift(
+  { when: (b, q) => q.region === 'forest' && b.gadget !== 'winch' && q.has('winch'), text: 'No wheel holds on snail slime. But there is a hook at the top. What does one hang on a hook?' },
+  { when: (b, q) => q.region === 'forest' && b.gadget === 'winch', text: 'You have the winch on board! Drive up to the slime and press its button.' });

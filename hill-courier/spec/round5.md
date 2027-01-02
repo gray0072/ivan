@@ -28,13 +28,13 @@ Momentum. With a run-up a long turbo on plain wheels takes 7 m of ice at 40°, 8
 
 | # | Needs | How the road says it | Pays |
 |---|---|---|---|
-| 4 Granny's hill | diesel | a heavy load, a barrier at the foot of the long steep hill: other engines stand still | long, weight in front |
-| 5 The old bridge | light (no diesel) | a scale before the bridge | big wheels, speed |
-| 6 Boots | tracks | bog | |
-| 7 Under the roots | low | tunnels of 1.3 m, no way over | |
-| 8 Swinging bridges | winch | a slick slope of roots behind a barrier | light |
-| 9 The flock | short | a lock, a sharp trench | a deep bed |
-| 10 Race with SkyDrop | jump spring | fences across the road | quick |
+| 4 Granny's hill | diesel, no small wheels | the customer names the diesel; 550 kg of bell and anvil, a barrier at the foot of 30 m at 27.5°; the cows' grid before it keeps small wheels out, they would make the petrol engine strong enough | middle-sized wheels |
+| 5 The old bridge | light: 568 kg (petrol, no large tank on a long machine) | a scale of 580 kg before the bridge; the diesel that won No. 4 is too heavy | speed on the falling bridge |
+| 6 Boots | tracks | 26 m of bog in the village street | light for the boards |
+| 7 Under the roots | low: clearance step 0 or 1 | a beam at 1.4 m and a long root behind it, no way over | |
+| 8 Swinging bridges | winch | 10 m of snail slime at 48°, no barrier: too high for any run-up; a post with a hook on top | light |
+| 9 The flock | short: 2.5 m | a sheep lock, then sharp trenches and logs | a deep bed |
+| 10 Race with SkyDrop | jump spring | three fences, 0.8 to 1.1 m; SkyDrop waits a little at each of them | quick, longer than the shortest |
 | 11 Water for the miners | high (the two highest steps) | a salt river, 78 cm deep and 18 m wide: it comes over every lower bed, and salt water is the end of a fish. (Stones and humps do not ask for height: speed takes them) | big wheels, soft foot |
 | 12 The long sand | large tank, and big wheels, tracks or the winch | 490 m, half of it sand, without a can: the small tank and the batteries of that time are empty before the end, usual wheels dig themselves in at once | light otherwise |
 | 13 Up the wall | sticky wheels | two walls of 6 and 7.5 m on the only road, no mine any more | low |

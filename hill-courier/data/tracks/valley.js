@@ -42,21 +42,24 @@ TRACKS.valley = {
         ['on', 'dirt'], ['cow'], ['flat', 3], ['crest', 2.8, 1.15], ['flat', 10], ['on', 'grass'], ['coins', 5, 14, 0.8], ['down', 22, 3], ['flat', 14],
       ] },
 
-    // steep: weight in front, a longer machine, enough pull; the cow at the foot takes the run-up away
-    { id: 'valley-4', n: 4, region: 'valley', name: 'Granny\'s hill', cargo: ['anvil', 'crate'], par: 42, event: null, opens: ['winch'], weather: 'day', letter: 'valley-4',
+    // the first road that asks for a part. A church bell and an anvil, a barrier that takes the run-up away, and 30 m of 27.5°: every petrol engine stands still there, also
+    // with all upgrades, and the diesel walks up, also without any. Small wheels would make the petrol engine strong enough: they stay in the cows' grid before it
+    { id: 'valley-4', n: 4, region: 'valley', name: 'Granny\'s hill', cargo: ['bell', 'anvil'], par: 46, event: null, opens: ['winch'], weather: 'day', letter: 'valley-4',
+      needs: { engine: ['diesel'], wheelF: [2, 3, 4], wheelR: [2, 3, 4] },
       pieces: [
-        ['flat', 14], ['hill', 26, 2.4], ['flat', 7], ['climb', 6, 23], ['flat', 8], ['fall', 3, 16], ['flat', 8], ['coins', 4, 9, 0.7], ['dip', 18, 1.4], ['flat', 6],
-        ['on', 'dirt'], ['climb', 7, 27], ['flat', 10], ['on', 'grass'], ['down', 26, 4.5], ['flat', 8],
-        ['mailbox'], ['flat', 14], ['cow'], ['flat', 5], ['on', 'dirt'], ['coins', 6, 30, 0.8], ['climb', 8, 30], ['flat', 6], ['climb', 7, 34], ['flat', 12],
-        ['on', 'grass'], ['fall', 7, 20], ['flat', 9], ['waves', 2, 12, 0.8], ['flat', 5], ['mailbox'], ['flat', 7], ['climb', 3, 42], ['flat', 2.2], ['climb', 3, 42], ['flat', 14],
+        ['flat', 14], ['hill', 26, 2.2], ['flat', 7], ['climb', 3, 18], ['flat', 8], ['coins', 4, 9, 0.7], ['on', 'dirt'], ['flat', 7], ['grid', 0.4], ['flat', 9], ['on', 'grass'], ['sign', 'up'], ['flat', 8],
+        ['mailbox'], ['flat', 4], ['on', 'dirt'], ['gate', {}], ['flat', 2], ['climb', 14, 27.5], ['on', 'grass'], ['flat', 9], ['coins', 5, 16, 0.8], ['down', 24, 4.5], ['flat', 7],
+        ['mailbox'], ['flat', 10], ['cow'], ['flat', 8], ['waves', 2, 15, 1], ['flat', 6], ['on', 'dirt'], ['climb', 5, 24], ['on', 'grass'], ['flat', 9], ['coins', 6, 28, 0.8], ['down', 40, 9], ['flat', 9],
+        ['hill', 22, 2], ['flat', 12],
       ] },
 
     // the bridge falls behind the machine: quick, light, and the cake must stay whole
     { id: 'valley-5', n: 5, region: 'valley', name: 'The old bridge', cargo: ['cake'], par: 39, event: { type: 'collapse' }, opens: ['tracks'], weather: 'day', letter: 'valley-5',
+      needs: { maxMass: 568 },
       pieces: [
-        ['flat', 14], ['hill', 24, 2], ['on', 'dirt'], ['waves', 2, 12, 0.6], ['flat', 7], ['coins', 4, 9, 0.9, 0.3], ['bridge', 11, 'rope', { sag: 0.5, depth: 7 }], ['flat', 10],
+        ['flat', 14], ['hill', 24, 2], ['flat', 6], ['sign', 'weight'], ['flat', 9], ['on', 'dirt'], ['gate', { max: 580 }], ['flat', 4], ['coins', 4, 9, 0.9, 0.3], ['bridge', 11, 'rope', { sag: 0.5, depth: 7 }], ['flat', 10],
         ['on', 'grass'], ['up', 18, 3.5], ['flat', 6], ['fall', 3.5, 16], ['flat', 9], ['on', 'dirt'], ['crest', 6.4, 0.65], ['flat', 9], ['climb', 5, 24], ['flat', 9], ['on', 'grass'], ['down', 24, 4],
-        ['flat', 7], ['mailbox'], ['flat', 7], ['sign', 'bridge'], ['flat', 9], ['coins', 8, 42, 0.8], ['bridge', 46, 'falling', { speed: 9.8, depth: 12 }], ['flat', 14],
+        ['flat', 7], ['mailbox'], ['flat', 7], ['sign', 'bridge'], ['flat', 9], ['coins', 8, 42, 0.8], ['bridge', 46, 'falling', { speed: 11.5, depth: 12 }], ['flat', 14],
         ['hill', 24, 2.6], ['dip', 18, 1.3], ['coins', 5, 14, 0.8], ['up', 18, 3], ['flat', 14],
       ] },
   ],
@@ -79,6 +82,7 @@ TRACKS.valley = {
     else out.push(['ramp', 6, r(1, 1.3) + hard * 0.2], ['flat', 9], ['waves', 2, 8.5, r(0.7, 0.9)]);
     if (rng() < 0.6) out.push(['coins', 4 + Math.floor(rng() * 4), 10, 0.8]);
     out.push(['flat', r(6, 10)]);
+    if (x > 200 && rng() < 0.07) out.push(['on', 'dirt'], ['gate', {}], ['flat', 4], ['coins', 5, 13, 0.8], ['up', 14, r(1.4, 2.4)], ['flat', 6]);      // the post barrier, only a stop: every machine gets on from there
     if (n % Math.round(5 + x / 800 * 3) === 0) out.push(['can'], ['flat', 5]);
     return out;
   },

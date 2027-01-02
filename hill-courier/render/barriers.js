@@ -164,7 +164,7 @@ const BarrierArt = (() => {
     if (!asks(q)) return;
     const own = q.on && (q.max || q.min), now = own ? q.kg : q.on && q.size ? q.size : 0;
     word(ctx, A.limit(q), P.board + 0.38, y + (now ? 3.1 : 2.86), now ? 0.34 : 0.46, LINE, null, 2);
-    if (now) word(ctx, own ? tr('{n} kg', { n: now }) : tr('{n} m', { n: A.num(now, 1) }), P.board + 0.38, y + 2.61, 0.42, q.bad ? '#d8281f' : '#2f9a3a', null, 2);
+    if (now) word(ctx, own ? tr('{n} kg', { n: now }) : tr('{n} m', { n: A.num(now, 1) }), P.board + 0.38, y + 2.61, 0.42, q.bad || (q.max && q.kg > q.max) || (q.min && q.kg < q.min) ? '#d8281f' : '#2f9a3a', null, 2);
   }
 
   function back(ctx, V, o) {

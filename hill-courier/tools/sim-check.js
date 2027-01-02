@@ -212,9 +212,9 @@ section('trenches and loose rocks', () => {
 });
 
 section('the race and the rockfall', () => {
-  const race = make(G.Track.compile(G.Track.find('forest-10'), 1), {}, ['crate', 'crate']); let picks = 0, was = '', high = 0; const e = race.event; go(race, G.Bot.drive, 90, (q) => { if (e.doing !== was) { if (e.doing === 'pick') picks++; was = e.doing; } high = Math.max(high, e.y - G.Track.heightAt(q.track, e.x)); return !q.over; });
-  ok(race.over === 'delivered' && e.state === 'won' && picks >= 2 && high > 2, `SkyDrop flies ${n2(high)} m over the road, stops ${picks} times, the usual machine wins by ${n2(race.car.body.x - e.x)} m`);
-  const lazy = make(race.track, {}, ['crate', 'crate']); go(lazy, (r) => { const i = G.Bot.drive(r); return r.car.speed > 5 ? Object.assign({}, i, { gas: 0 }) : i; }, 120, (q) => !q.over); ok(lazy.cause === 'event', `at 5 m/s he wins -> ${lazy.cause}`);
+  const hop = { gadget: 'spring' }, race = make(G.Track.compile(G.Track.find('forest-10'), 1), hop, ['crate', 'crate']); let picks = 0, was = '', high = 0; const e = race.event; go(race, G.Bot.drive, 90, (q) => { if (e.doing !== was) { if (e.doing === 'pick') picks++; was = e.doing; } high = Math.max(high, e.y - G.Track.heightAt(q.track, e.x)); return !q.over; });
+  ok(race.over === 'delivered' && e.state === 'won' && picks >= 2 && high > 2, `SkyDrop flies ${n2(high)} m over the road, stops ${picks} times, the usual machine with the spring wins by ${n2(race.car.body.x - e.x)} m`);
+  const lazy = make(race.track, hop, ['crate', 'crate']); go(lazy, (r) => { const i = G.Bot.drive(r); return r.car.speed > 5 ? Object.assign({}, i, { gas: 0 }) : i; }, 120, (q) => !q.over); ok(lazy.cause === 'event', `at 5 m/s he wins -> ${lazy.cause}`);
   const tr = G.Track.compile(G.Track.find('canyon-15'), 1), good = { energy: 'tankL' }, r = make(tr, good, ['anvil', 'crate', 'crate']), f = r.event; let live = 0, near = 99, warned = 0, hits = 0; go(r, G.Bot.drive, 90, (q) => { if (f.state === 'on') { if (f.warn > 0) warned += G.Sim.DT; else near = Math.min(near, q.car.body.x - f.x); } live = Math.max(live, q.rocks.filter((b) => b.live).length); return !q.over; });
   ok(r.over === 'delivered' && warned > 1 && live >= 5 && near > 5 && near < 30, `the rockfall: ${n2(warned)} s of warning, ${live} rocks at once, ${n2(near)} m behind at the closest`);
   const s = make(tr, good, ['anvil']); go(s, (q) => q.event.state === 'on' ? NONE : G.Bot.drive(q), 60, (q) => { for (const b of q.rocks) if (b.live && b.y < G.Track.heightAt(q.track, b.x) - 0.6) hits++; return !q.over; }); ok(s.cause === 'event' && s.event.t > 3 && !hits, `who stops has ${n2(s.event.t)} s, then -> ${s.cause}; no rock falls through the road`);
@@ -282,11 +282,11 @@ section('hidden parcels', () => {
   const cave = (r) => { const lip = 30 + r.track.things.find((t) => t.type === 'parcel').x - 25.3; r.back = r.back || (r.car.body.x > lip + 4.5); return r.back ? { gas: 0, brake: r.car.speed > 1 ? 0.5 : 1 } : G.Bot.drive(r); };
   const c = find('valley-3', { clearance: 0, length: 1, wheelF: 2, wheelR: 2 }, cave, 60), e = find('valley-3', {}, cave, 60);
   ok(c.parcels[0] === 'valley-3-cave', `the low cave: a low machine ${c.parcels[0] ? 'gets it' : 'does not: ' + c.cause + ' at ' + n2(c.car.body.x)}`); ok(!e.parcels.length, 'the usual one is too tall');
-  const hat = (gadget) => { const at = G.Track.compile(G.Track.find('forest-6'), 1).things.find((t) => t.type === 'parcel').x; return find('forest-6', { gadget }, (r) => Object.assign({}, G.Bot.drive(r), { gadget: r.car.body.x > at - 5 && r.car.body.x < at }), 40).parcels[0]; };
+  const hat = (gadget) => { const at = G.Track.compile(G.Track.find('forest-6'), 1).things.find((t) => t.type === 'parcel').x; return find('forest-6', { gadget, gear: 'tracks' }, (r) => Object.assign({}, G.Bot.drive(r), { gadget: r.car.body.x > at - 5 && r.car.body.x < at }), 40).parcels[0]; };
   ok(hat('spring') === 'forest-6-hat' && !hat(null), 'the hat in the tree: only with the jump spring');
   const top4 = (gear) => find('snow-17', { gear }, { gas: 0, brake: 1 }, 20).parcels[0]; ok(top4('studs') === 'snow-17-glacier' && !top4('plain') && !top4('tracks') && !top4('sticky'), 'the glacier behind the start: only studs');
-  const den = find('forest-9', { clearance: 0 }, cave, 60), top = find('canyon-11', cliff, { gas: 0, brake: 1 }, 25), no = find('canyon-11', {}, { gas: 0, brake: 1 }, 15);
-  ok(den.parcels[0] === 'forest-9-den', `the den under the roots: a low machine ${den.parcels[0] ? 'gets it' : 'does not: ' + den.cause + ' at ' + n2(den.car.body.x)}`); ok(top.parcels[0] === 'canyon-11-cliff' && !no.parcels.length, `the cliff in the canyon: sticky wheels ${top.parcels[0] ? 'get it' : 'do not: ' + top.cause}, plain ones do not`);
+  const den = find('forest-9', { clearance: 0, length: 1, wheelF: 1, wheelR: 1 }, cave, 60), top = find('canyon-11', cliff, { gas: 0, brake: 1 }, 25), no = find('canyon-11', {}, { gas: 0, brake: 1 }, 15);
+  ok(den.parcels[0] === 'forest-9-den', `the den under the roots: a low machine that fits into the lock ${den.parcels[0] ? 'gets it' : 'does not: ' + den.cause + ' at ' + n2(den.car.body.x)}`); ok(top.parcels[0] === 'canyon-11-cliff' && !no.parcels.length, `the cliff in the canyon: sticky wheels ${top.parcels[0] ? 'get it' : 'do not: ' + top.cause}, plain ones do not`);
 });
 
 section('the brake', () => {
@@ -410,7 +410,7 @@ section('upgrades', () => {
   ok(h1 > h0 * 1.1 && h1 < h0 * 1.45 && p1 > p0 + 0.3 && w1 > w0, `gadgets: the spring jumps ${n2(h1)} m instead of ${n2(h0)}, the booster is ${n2(p1 - p0)} m ahead, the wing carries over ${w1} m instead of ${w0}`);
   ok(bare < w0, `no upgrade takes the place of a part: without a wing and with all of them ${bare} m, with a plain wing ${w0} m`);
   // what hangs high stays the reward of the spring
-  const hat = (id, parcel) => { const t = G.Track.compile(G.Track.find(id), 1), r = make(t, { wheelF: 3, wheelR: 3 }, [], { upgrades: all, difficulty: 'easy' }); go(r, G.Bot.drive, 90, (q) => !q.over && q.car.body.x < t.things.find((p) => p.id === parcel).x + 30); return r.parcels.includes(parcel); };
+  const hat = (id, parcel) => { const t = G.Track.compile(G.Track.find(id), 1), r = make(t, { wheelF: 3, wheelR: 3, gear: id === 'forest-6' ? 'tracks' : 'plain' }, [], { upgrades: all, difficulty: 'easy' }); go(r, G.Bot.drive, 90, (q) => !q.over && q.car.body.x < t.things.find((p) => p.id === parcel).x + 30); return r.parcels.includes(parcel); };
   ok(!hat('forest-6', 'forest-6-hat') && !hat('moon-32', 'moon-32-high') && !hat('summit-26', 'summit-26-kite'), 'the parcels that hang high over the road are not reached without a spring, with all upgrades');
 });
 

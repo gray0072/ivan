@@ -10,17 +10,17 @@ Starts with: petrol, small tank, plain wheels.
 | 1 | The first letter | 2 crates | gas and brake, soft hills; hard to fail | |
 | 2 | Melons for the fair | 4 watermelons | cargo rolls; bed depth, gentle driving | large tank |
 | 3 | The hump road | 3 crates | sharp crests: height or a short machine | diesel |
-| 4 | Granny's hill | an anvil, a crate | a steep hill: weight forward, length | winch |
-| 5 | The old bridge (event) | a cake | the bridge falls behind you; weight matters | tracks |
+| 4 | Granny's hill | a church bell, an anvil | the first road that asks for a part: a long hill from a standing start, only the diesel pulls that up; a cattle grid | winch |
+| 5 | The old bridge (event) | a cake | a scale: only a light machine may go on the bridge; the long one falls behind you | tracks |
 
 ## 2. Mushroom Forest (morning fog, mud)
 | # | Delivery | Cargo | New | Opens |
 |---|---|---|---|---|
-| 6 | Boots for everybody | 2 crates | mud: tracks, light machines, big wheels | |
-| 7 | Under the roots | pipes | a low tunnel, with a way over it for the brave | electric, light battery |
-| 8 | Swinging bridges | eggs | rope bridges, calm speed | jump spring |
-| 9 | The flock moves house | 3 sheep | logs, cargo that hops | quick battery |
-| 10 | Race with SkyDrop (event) | 2 crates | time matters | fast wheels |
+| 6 | Boots for everybody | 2 crates | mud, then a bog that only tracks cross | |
+| 7 | Under the roots | pipes | a low front door: only a low machine gets in; at the back door once more, or a jump over it | electric, light battery |
+| 8 | Swinging bridges | eggs | a hill of snail slime with a hook on top: the winch; rope bridges, calm speed | jump spring |
+| 9 | The flock moves house | 2 sheep | a lock for short machines, logs and trenches, cargo that hops | quick battery |
+| 10 | Race with SkyDrop (event) | 2 crates | three fences for the jump spring; time matters | fast wheels |
 
 ## 3. Red Canyon (hot day, rock and sand)
 | # | Delivery | Cargo | New | Opens |

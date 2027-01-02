@@ -10,57 +10,62 @@ var TRACKS = typeof TRACKS === 'undefined' ? {} : TRACKS;
 TRACKS.forest = {
   id: 'forest',
   deliveries: [
-    // mud: wide or big wheels, a light machine; boards over the worst of it carry only the light ones. The last mud goes uphill: there the usual machine stays,
-    // and one step helps (tracks, one bigger wheel, lower)
-    { id: 'forest-6', n: 6, region: 'forest', name: 'Boots for everybody', cargo: ['crate', 'crate'], par: 46, event: null, opens: [], weather: 'fog', letter: 'forest-6',
+    // mud, then the village street itself: a bog, where every wheel sinks and only tracks stay on top. Boards over the next hollow carry only the light ones;
+    // the last mud goes uphill
+    { id: 'forest-6', n: 6, region: 'forest', name: 'Boots for everybody', cargo: ['crate', 'crate'], par: 57, event: null, opens: [], weather: 'fog', letter: 'forest-6',
+      needs: { gear: ['tracks'] },
       pieces: [
-        ['flat', 14], ['coins', 5, 14, 0.8], ['hill', 24, 1.4], ['flat', 8], ['on', 'mud'], ['flat', 5], ['on', 'grass'], ['flat', 10],
-        ['waves', 2, 11, 0.7], ['flat', 8], ['on', 'mud'], ['flat', 11], ['on', 'grass'], ['flat', 9], ['coins', 5, 14, 0.8], ['up', 16, 1.8], ['flat', 8],
+        ['flat', 14], ['coins', 5, 14, 0.8], ['hill', 24, 1.4], ['flat', 8], ['on', 'mud'], ['flat', 5], ['on', 'grass'], ['flat', 9], ['waves', 2, 11, 0.7], ['flat', 7], ['mailbox'], ['flat', 7], ['sign', 'mark'], ['flat', 8],
+        ['coins', 7, 24, 0.8], ['on', 'bog'], ['flat', 26], ['on', 'grass'], ['flat', 10], ['up', 16, 1.8], ['flat', 8],
         ['sign', 'boards'], ['flat', 8], ['coins', 6, 20, 0.8], ['fork', { depth: 1.5, in: 18, out: 17 }, [['on', 'mud'], ['flat', 14], ['on', 'grass']], [['planks', 24, { limit: 690 }]]],
         ['flat', 8], ['mailbox'], ['flat', 7], ['parcel', 'forest-6-hat', 0, 3.35], ['flat', 6], ['on', 'mud'], ['climb', 1.5, 6], ['on', 'grass'], ['flat', 9], ['down', 18, 2.6], ['flat', 6],
-        ['on', 'mud'], ['waves', 2, 8, 0.5], ['on', 'grass'], ['flat', 9], ['coins', 5, 14, 0.8], ['hill', 24, 1.8], ['flat', 7], ['on', 'mud'], ['flat', 10], ['climb', 2, 10], ['flat', 9], ['on', 'grass'], ['up', 14, 1.5], ['flat', 14],
+        ['on', 'dirt'], ['crest', 5, 0.7], ['flat', 9], ['on', 'grass'], ['coins', 5, 14, 0.8], ['hill', 24, 1.8], ['flat', 7], ['on', 'mud'], ['flat', 10], ['climb', 2, 10], ['flat', 9], ['on', 'grass'], ['up', 14, 1.5], ['flat', 14],
       ] },
 
-    // a low tunnel, or with a run-up over it
-    { id: 'forest-7', n: 7, region: 'forest', name: 'Under the roots', cargo: ['pipes'], par: 48, event: null, opens: ['electric', 'batLight'], weather: 'fog', letter: 'forest-7',
+    // Uncle Ugo's front door: a beam at 1.4 m before a long root, and no way over it. Who is low enough may choose at the back door: once more under it, or a jump
+    { id: 'forest-7', n: 7, region: 'forest', name: 'Under the roots', cargo: ['pipes'], par: 46, event: null, opens: ['electric', 'batLight'], weather: 'fog', letter: 'forest-7',
+      needs: { clearance: [0, 1] },
       pieces: [
-        ['flat', 16], ['coins', 5, 12, 0.8], ['waves', 2, 13, 0.9], ['flat', 9], ['sign', 'low'], ['flat', 6], ['tunnel', 9, 2.1, 0.8], ['flat', 9], ['hill', 24, 2.4], ['flat', 12],
-        ['sign', 'low'], ['flat', 14], ['ramp', 7, 1, 0], ['fork', { clear: 1.88 }, [['coins', 5, 14, 0.7], ['flat', 16]], [['air', 6.6, -0.5], ['coins', 5, 14, 0.8], ['flat', 20]]],
-        ['flat', 9], ['mailbox'], ['flat', 8], ['on', 'mud'], ['flat', 7], ['on', 'grass'], ['flat', 6], ['on', 'dirt'], ['crest', 5, 0.8], ['flat', 9], ['on', 'grass'], ['up', 16, 2.4], ['flat', 8], ['fall', 3, 17],
-        ['sign', 'low'], ['flat', 20], ['ramp', 7, 1, 0], ['fork', { clear: 1.4 }, [['flat', 8], ['on', 'mud'], ['flat', 5], ['on', 'grass'], ['flat', 9]], [['air', 13.5, -0.5], ['flat', 12], ['crest', 4, 0.5], ['flat', 9]]],
+        ['flat', 16], ['coins', 5, 12, 0.8], ['waves', 2, 13, 0.9], ['flat', 9], ['tunnel', 9, 2.1, 0.8], ['flat', 9], ['hill', 24, 2.4], ['flat', 10],
+        ['sign', 'low'], ['flat', 11], ['beam', 1.4], ['flat', 3], ['coins', 6, 13, 0.6], ['tunnel', 14, 1.5, 5.5], ['flat', 10], ['mailbox'], ['flat', 8], ['on', 'mud'], ['flat', 7], ['on', 'grass'], ['flat', 6],
+        ['on', 'dirt'], ['crest', 5, 0.8], ['flat', 9], ['on', 'grass'], ['up', 16, 2.4], ['flat', 8], ['fall', 3, 17],
+        ['sign', 'low'], ['flat', 20], ['ramp', 7, 1, 0], ['fork', { clear: 1.4 }, [['flat', 8], ['on', 'mud'], ['flat', 5], ['on', 'grass'], ['flat', 9]], [['air', 6.6, -0.5], ['coins', 5, 14, 0.8], ['flat', 12], ['crest', 4, 0.5], ['flat', 9]]],
         ['flat', 8], ['hill', 22, 2.4], ['flat', 14],
       ] },
 
-    // rope bridges: slowly, and not too heavy
-    { id: 'forest-8', n: 8, region: 'forest', name: 'Swinging bridges', cargo: ['eggs'], par: 48, event: null, opens: ['spring'], weather: 'fog', letter: 'forest-8',
+    // the giant snail went up the hill: 10 m of 48° that no wheel holds on, too high for any run-up, and a post with a hook on top. Then the rope bridges: slowly, and not too heavy
+    { id: 'forest-8', n: 8, region: 'forest', name: 'Swinging bridges', cargo: ['eggs'], par: 57, event: null, opens: ['spring'], weather: 'fog', letter: 'forest-8',
+      needs: { gadget: ['winch'] },
       pieces: [
-        ['flat', 16], ['coins', 4, 8, 0.9, 0.3], ['bridge', 10, 'rope', { sag: 0.5, depth: 7 }], ['flat', 9], ['coins', 5, 24, 0.8], ['hill', 24, 1.8], ['flat', 9], ['bridge', 14, 'rope', { sag: 1, depth: 9 }], ['flat', 6],
-        ['on', 'dirt'], ['crest', 5, 0.7], ['flat', 9], ['on', 'grass'], ['down', 18, 2.4], ['flat', 6], ['mailbox'], ['flat', 7],
-        ['sign', 'weight'], ['flat', 7], ['bridge', 12, 'rope', { sag: 0.7, depth: 9, limit: 1250 }], ['flat', 5], ['bridge', 12, 'rope', { sag: 0.9, depth: 9, limit: 1250 }], ['flat', 8],
-        ['on', 'dirt'], ['waves', 3, 7.5, 0.7], ['on', 'grass'], ['coins', 5, 8, 0.8], ['flat', 8], ['climb', 4, 21], ['flat', 7],
-        ['sign', 'boards'], ['flat', 6], ['fork', { depth: 1.7, in: 20, out: 18 }, [['on', 'mud'], ['flat', 9], ['on', 'grass']], [['planks', 20, { limit: 560 }]]], ['flat', 7], ['mailbox'], ['flat', 6],
-        ['bridge', 20, 'rope', { sag: 1.4, depth: 12, limit: 1200 }], ['flat', 8], ['fall', 3, 16], ['flat', 14],
+        ['flat', 9], ['coins', 4, 8, 0.9, 0.3], ['bridge', 10, 'rope', { sag: 0.3, depth: 7 }], ['flat', 9], ['coins', 5, 24, 0.8], ['hill', 24, 1.8], ['flat', 8], ['sign', 'up'], ['flat', 7],
+        ['mailbox'], ['flat', 5], ['on', 'glaze'], ['flat', 1.5], ['climb', 10, 48], ['on', 'grass'], ['flat', 3.5], ['hook'], ['flat', 9],
+        ['coins', 5, 14, 0.9, 0.3], ['bridge', 14, 'rope', { sag: 0.7, depth: 9 }], ['flat', 6], ['on', 'dirt'], ['crest', 5, 0.7], ['flat', 9], ['on', 'grass'], ['down', 28, 3.4], ['flat', 7], ['mailbox'], ['flat', 7],
+        ['flat', 6], ['bridge', 12, 'rope', { sag: 0.35, depth: 9 }], ['flat', 7], ['bridge', 12, 'rope', { sag: 0.7, depth: 9 }], ['flat', 8],
+        ['on', 'dirt'], ['waves', 3, 7.5, 0.7], ['on', 'grass'], ['coins', 5, 8, 0.8], ['flat', 8],
+        ['sign', 'boards'], ['flat', 6], ['fork', { depth: 1.7, in: 20, out: 18 }, [['on', 'mud'], ['flat', 9], ['on', 'grass']], [['planks', 20, { limit: 590 }]]], ['flat', 7], ['mailbox'], ['flat', 6], ['sign', 'weight'], ['flat', 7],
+        ['bridge', 20, 'rope', { sag: 1.2, depth: 12, limit: 1300 }], ['flat', 8], ['fall', 5, 17], ['flat', 14],
       ] },
 
-    // logs and trenches; the sheep hop out of a shallow bed
-    { id: 'forest-9', n: 9, region: 'forest', name: 'The flock moves house', cargo: ['sheep', 'sheep', 'sheep'], par: 48, event: null, opens: ['batQuick'], weather: 'fog', letter: 'forest-9',
+    // Ole's sheep lock: two arms and 2.5 m between them. Behind it logs and sharp trenches, which a short machine likes; two sheep are all that fits into a short bed, and they hop out of a shallow one
+    { id: 'forest-9', n: 9, region: 'forest', name: 'The flock moves house', cargo: ['sheep', 'sheep'], par: 50, event: null, opens: ['batQuick'], weather: 'fog', letter: 'forest-9',
+      needs: { maxSize: 2.5 },
       pieces: [
-        ['flat', 16], ['coins', 5, 12, 0.8], ['log', 0.12], ['flat', 9], ['waves', 2, 12, 0.8], ['flat', 9], ['log', 0.16], ['flat', 8], ['log', 0.18], ['flat', 10],
-        ['on', 'dirt'], ['ditch', 1.6, 0.45], ['flat', 10], ['on', 'grass'], ['coins', 5, 16, 0.8], ['up', 16, 2.6], ['flat', 6], ['mailbox'], ['flat', 8],
-        ['log', 0.19], ['flat', 8], ['on', 'dirt'], ['ditch', 1.8, 0.45], ['flat', 9], ['crest', 2.8, 1.15], ['flat', 9], ['on', 'grass'],
-        ['cave', 5, 1.3, 'forest-9-den'], ['coins', 5, 13, 0.8], ['flat', 14], ['on', 'dirt'], ['climb', 3, 40], ['flat', 2.4], ['climb', 3, 40], ['flat', 8], ['on', 'grass'], ['mailbox'], ['flat', 8],
-        ['on', 'mud'], ['flat', 9], ['on', 'dirt'], ['flat', 5], ['ditch', 2.2, 0.6], ['flat', 9], ['log', 0.22], ['flat', 9], ['log', 0.28], ['flat', 9], ['on', 'grass'], ['fall', 4, 18], ['flat', 14],
+        ['flat', 16], ['coins', 5, 12, 0.8], ['log', 0.12], ['flat', 9], ['waves', 2, 12, 0.8], ['flat', 9], ['log', 0.16], ['flat', 10], ['mailbox'], ['flat', 6], ['on', 'dirt'], ['gate', { len: 2.5 }], ['flat', 8],
+        ['ditch', 1.6, 0.45], ['flat', 10], ['on', 'grass'], ['coins', 5, 16, 0.8], ['up', 16, 2.6], ['flat', 8],
+        ['log', 0.19], ['flat', 8], ['on', 'dirt'], ['crest', 2.8, 1.15], ['flat', 9], ['on', 'grass'],
+        ['cave', 5, 1.3, 'forest-9-den'], ['coins', 5, 13, 0.8], ['flat', 14], ['on', 'dirt'], ['climb', 4, 24], ['on', 'grass'], ['flat', 8], ['mailbox'], ['flat', 8],
+        ['on', 'mud'], ['flat', 9], ['on', 'dirt'], ['flat', 5], ['ditch', 2, 0.55], ['flat', 9], ['log', 0.22], ['flat', 9], ['on', 'grass'], ['coins', 5, 14, 0.8], ['waves', 2, 12, 1], ['flat', 7], ['fall', 4, 18], ['flat', 14],
       ] },
 
-    // the race: SkyDrop is faster, but drops his parcel all the time
-    { id: 'forest-10', n: 10, region: 'forest', name: 'Race with SkyDrop', cargo: ['crate', 'crate'], par: 42, opens: ['fast'], weather: 'fog', letter: 'forest-10',
-      event: { type: 'race', from: 6, gap: -4, warn: 0.6, speed: 11.5, must: true, keep: 18, stops: [[110, 6], [215, 6], [312, 6.5]] },
+    // the race: SkyDrop flies over the hen fences, the pickup has to hop. He is faster, but drops his parcel all the time
+    { id: 'forest-10', n: 10, region: 'forest', name: 'Race with SkyDrop', cargo: ['crate', 'crate'], par: 50, opens: ['fast'], weather: 'fog', letter: 'forest-10',
+      needs: { gadget: ['spring'] },
+      event: { type: 'race', from: 6, gap: -4, warn: 0.6, speed: 11.5, must: true, keep: 18, stops: [[104, 8.5], [180, 8.5], [272, 9]] },
       pieces: [
-        ['coins', 5, 14, 0.8], ['flat', 22], ['hill', 26, 2.2], ['flat', 9], ['on', 'mud'], ['flat', 8], ['on', 'grass'], ['flat', 9], ['waves', 2, 13, 1], ['flat', 16],
-        ['sign', 'low'], ['flat', 12], ['ramp', 7, 1, 0], ['fork', { clear: 1.76 }, [['flat', 14]], [['air', 6.4, -0.5], ['coins', 5, 14, 0.8], ['flat', 18]]], ['flat', 10],
-        ['on', 'dirt'], ['crests', 2, 2.6, 0.8, 0.1], ['flat', 9], ['on', 'grass'], ['up', 16, 3], ['flat', 7], ['bridge', 12, 'rope', { sag: 0.5, depth: 9 }], ['flat', 9],
-        ['fork', { depth: 1.5, in: 18, out: 17 }, [['on', 'mud'], ['flat', 10], ['on', 'grass']], [['planks', 20, { limit: 640 }]]], ['flat', 9],
-        ['coins', 5, 12, 0.8], ['climb', 5, 22], ['flat', 8], ['fall', 4, 18], ['flat', 9], ['log', 0.16], ['flat', 9], ['coins', 5, 20, 0.8], ['waves', 3, 10, 0.9], ['flat', 24],
+        ['coins', 5, 14, 0.8], ['flat', 22], ['hill', 26, 2.2], ['flat', 9], ['on', 'mud'], ['flat', 8], ['on', 'grass'], ['flat', 9], ['waves', 2, 13, 1], ['flat', 14],
+        ['fence', 0.8], ['flat', 14], ['on', 'dirt'], ['crests', 2, 2.6, 0.8, 0.1], ['flat', 9], ['on', 'grass'], ['up', 16, 3], ['flat', 7], ['bridge', 12, 'rope', { sag: 0.5, depth: 9 }], ['flat', 12],
+        ['fence', 1], ['flat', 14], ['fork', { depth: 1.5, in: 18, out: 17 }, [['on', 'mud'], ['flat', 10], ['on', 'grass']], [['planks', 20, { limit: 640 }]]], ['flat', 9],
+        ['coins', 5, 12, 0.8], ['climb', 5, 22], ['flat', 8], ['fall', 4, 18], ['flat', 12], ['fence', 1.1], ['flat', 14], ['coins', 5, 20, 0.8], ['waves', 3, 10, 0.9], ['flat', 24],
       ] },
   ],
 
@@ -85,6 +90,7 @@ TRACKS.forest = {
     out.push(['flat', r(7, 10)]);
     if (rng() < 0.6) out.push(['coins', 4 + Math.floor(rng() * 4), 10, 0.8]);
     out.push(rng() < 0.5 ? ['waves', 2, r(9, 12), r(0.5, 0.8)] : ['flat', r(4, 8)]);
+    if (x > 200 && rng() < 0.07) out.push(['on', 'dirt'], ['gate', {}], ['flat', 4], ['bridge', 11, 'rope', { sag: 0.6, depth: 9 }], ['flat', 7]);      // the post barrier, only a stop: then slowly over a bridge
     if (n % Math.round(4 + x / 800 * 2) === 0) out.push(['can'], ['flat', 5]);
     return out;
   },
