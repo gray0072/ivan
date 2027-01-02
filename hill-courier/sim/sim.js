@@ -19,7 +19,7 @@ const Sim = {
       torque: enginePart.torque * gearPart.torque * (1 + up.engine), omegaMax: enginePart.omega * gearPart.omega,
       store: energyPart.store * (1 + up.energy) * diff.energy, overheated: false,
       kinds: (o.cargo || []).concat(build.spare ? ['spare'] : []), cargoMass: 0, best: { air: 0 }, saved: null, quiet: !!o.quiet,
-      dark: false, hot: 0, cold: 0, burn: 0, scorch: 0, inWater: 0, wetNow: false, splashed: 0, horn: false, bars: [], gas: 0, smother: false, lastLost: null, lastBroke: null, broke: false, low: false,
+      dark: false, hot: 0, cold: 0, burn: 0, scorch: 0, inWater: 0, wetNow: false, splashed: 0, horn: false, bars: [], gas: 0, smother: false, lastLost: null, lastBroke: null, broke: false, bedWet: false, soaked: false, swam: false, low: false,
       world: null, terrain: null, rng: null, bot: null, stuck: null, gained: null, tip: 0, empty: 0, roofT: 0, flew: -99, short: -99,
       emit(name, data) { if (!run.quiet && run.t > 0) Events.emit(name, data); },
     };
@@ -33,7 +33,7 @@ const Sim = {
   _place(run, x, saved) {
     run.rng = Utils.rng(run.seed * 7919 + 13 + (run.mailbox + 1) * 104729);
     run.world = new World(run.terrain); run.world.gy = -PHYS.g * run.gravity;
-    run.bot = null; run.over = null; run.cause = null; run.tip = 0; run.empty = 0; run.roofT = 0; run.flew = -99; run.short = -99; run.burn = 0; run.scorch = 0; run.drown = 0; run.heat = 0; run.overheated = false; run.lastLost = null; run.lastBroke = null; run.broke = false;
+    run.bot = null; run.over = null; run.cause = null; run.tip = 0; run.empty = 0; run.roofT = 0; run.flew = -99; run.short = -99; run.burn = 0; run.scorch = 0; run.drown = 0; run.heat = 0; run.overheated = false; run.lastLost = null; run.lastBroke = null; run.broke = false; run.bedWet = false; run.soaked = false;
     Hazards.create(run);
     Vehicle.create(run, x);
     Cargo.create(run, run.kinds, saved);
@@ -100,7 +100,7 @@ const Sim = {
 
     // the cargo (while the machine lies on its back that is the cause, not the load that fell out)
     if (up > 0.35 && run.kinds.length) {
-      if (!Cargo.enough(run)) { const out = run.lastLost, bad = run.lastBroke; run.broke = !!bad && (!out || bad.t >= out.t); return Sim.fail(run, 'cargo', run.broke ? bad.x : out ? out.x : body.x); }      // what ended it: a piece that fell out, or one that broke in the bed
+      if (!Cargo.enough(run)) { const out = run.lastLost, bad = run.lastBroke; run.broke = !!bad && (!out || bad.t >= out.t); return Sim.fail(run, run.soaked ? 'soaked' : 'cargo', run.broke ? bad.x : out ? out.x : body.x); }      // what ended it: a piece that fell out, or one that broke in the bed
     }
     // no energy and standing
     if (run.energy <= 0 && Math.abs(run.speed) < RULES.emptySpeed) { run.empty += dt; if (run.empty > RULES.emptyS) return Sim.fail(run, 'energy'); } else run.empty = 0;
@@ -117,18 +117,20 @@ const Sim = {
     if (bar && bar.type === 'gate' && !run.over) { st.t = 0; run.gained.t = 0; }      // a gate decides for itself
     // at a wall there is another way: time to go back, and a word about it
     const wall = (st.t > 0.6 || car.rolls > 0) && Sim.atWall(run);
-    if (wall) { run.told = run.told || {}; if (!run.told[wall.x0]) { run.told[wall.x0] = true; run.emit('wall', { x: wall.foot0 }); } }
+    if (wall) { run.told = run.told || {}; if (!run.told[wall.x0]) { run.told[wall.x0] = true; run.emit('wall', { x: wall.foot0, only: !!wall.main }); } }
     // tried again and again and not a step farther: an icy hill, a hill too steep
     const far = run.gained; if (body.x > far.x + 0.5) { far.x = body.x; far.t = 0; } else if ((input.gas || 0) > 0.5) far.t += dt;
+    // at a wall without another way two tries are enough, and the wall is the reason, whatever the wheels do at that moment
+    if (far.t > RULES.nowhereS * 0.4 && !run.gearPart.stick && run.track.walls.some((w) => far.x > w.foot0 - 6 && far.x < w.foot0 + 5)) return Sim.fail(run, 'wall', far.x);
     if (far.t > RULES.nowhereS) return Sim.fail(run, car.wheels.some((w) => w.contact === 'ice' || w.contact === 'glaze') || /^(ice|glaze)$/.test(Track.matAt(run.track, far.x)) ? 'grip' : run.track.ways.some((w) => w.air && far.x > w.x0 - 8 && far.x < w.x1 + 1) ? 'jump' : Sim.why(run, far.x), far.x);
-    if (st.t > RULES.stuckS * (wall ? 2.5 : 1)) Sim.fail(run, up < RULES.tipUp && hangs ? (body.a - car.turned > 0 ? 'tipBack' : 'tipFront') : Sim.why(run));
+    if (st.t > RULES.stuckS * (wall && !wall.main ? 2.5 : 1)) Sim.fail(run, up < RULES.tipUp && hangs ? (body.a - car.turned > 0 ? 'tipBack' : 'tipFront') : Sim.why(run));
   },
 
   // the way whose wall the machine stands at without wheels that climb it, or null
   atWall(run) {
     if (run.gearPart.stick) return null;
     const b = run.car.body;
-    for (const w of run.track.ways) if (w.wall && b.x > w.foot0 - 2.5 && b.x < w.foot0 + 3 && b.y > Track.heightOn(w.road, w.x0) - 0.2) return w;
+    for (const w of Track.wallsOf(run.track)) if (b.x > w.foot0 - 2.5 && b.x < w.foot0 + 3 && b.y > Track.heightOn(w.road, w.x0) - 0.2) return w;
     return null;
   },
 

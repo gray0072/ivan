@@ -133,8 +133,13 @@ const Hazards = {
       const k = swim(w, 0.03);
       if (k > 0) { w.clog = Math.max(0, w.clog - STICKY.washPerS * dt); if (floats && !w.contact) car.body.fx += Utils.clamp(-w.w * w.r * 160, -1200, 1200) * k; }
     }
-    for (const c of run.cargo) if (!c.lost) swim(c, c.volume * 0.5);
+    for (const c of run.cargo) if (!c.lost) {
+      swim(c, c.volume * 0.5);
+      const wet = CARGO[c.kind].wet;                       // the river comes over the bed: the load that must not get wet is spoilt
+      if (wet && c.aboard && c.x > z.x0 && c.x < z.x1 && c.y0 < z.y1 - 0.03) { if (!run.bedWet) { run.bedWet = true; run.emit('bedWet', { x: c.x, y: c.y0 }); } Cargo.harm(run, c, wet * dt); if (c.hp <= 0) run.soaked = true; }
+    }
     if (f > 0) {
+      if (floats && !run.swam && !car.wheels.some((w) => w.contact)) { run.swam = true; run.emit('swim', { x: car.body.x }); }
       if (!run.splashed) { run.splashed = 0.6; if (Math.abs(car.speed) > 2) run.emit('splash', { speed: Math.abs(car.speed) }); }
       const b = car.body, g = run.geometry, high = (lx, ly) => b.y + b.s * (lx - g.com.x) + b.c * (ly - g.com.y);
       if (run.enginePart.fuel && high(g.engineBox.x, g.engineBox.y) < z.y1) run.wetNow = true;
@@ -149,7 +154,7 @@ const Hazards = {
     car.stalled = car.stalled ? car.wet > 0.4 : car.wet > WATER.engineDryS;
     car.wet = Math.min(car.wet, WATER.engineDryS + 1); run.wetNow = false;
     run.drown = run.inWater ? (run.drown || 0) + dt : 0;
-    if (run.drown > WATER.drownS) Sim.fail(run, 'drown');
+    if (run.drown > WATER.drownS) Sim.fail(run, run.bridges.some((b) => b.def.ice && b.broken && x > b.def.x0 - 2 && x < b.def.x1 + 2) ? 'bridge' : 'drown');      // who broke the ice first was too heavy, not too low
     if (run.splashed) run.splashed = Math.max(0, run.splashed - dt);
 
     // hot ground burns wheels that stand on it: run.scorch 0..1

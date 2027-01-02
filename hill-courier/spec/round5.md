@@ -35,16 +35,16 @@ Momentum. With a run-up a long turbo on plain wheels takes 7 m of ice at 40°, 8
 | 8 Swinging bridges | winch | a slick slope of roots behind a barrier | light |
 | 9 The flock | short | a lock, a sharp trench | a deep bed |
 | 10 Race with SkyDrop | jump spring | fences across the road | quick |
-| 11 Water for the miners | high | fields of stones | big wheels, soft foot |
-| 12 The long sand | large tank, and big wheels or tracks | a very long road without a can, soft sand | light otherwise |
-| 13 Up the wall | sticky wheels | a wall, no mine any more | low |
-| 14 Canyon jump | fast wheels or wing, long | wide canyons | turbo |
+| 11 Water for the miners | high (the two highest steps) | a salt river, 78 cm deep and 18 m wide: it comes over every lower bed, and salt water is the end of a fish. (Stones and humps do not ask for height: speed takes them) | big wheels, soft foot |
+| 12 The long sand | large tank, and big wheels, tracks or the winch | 490 m, half of it sand, without a can: the small tank and the batteries of that time are empty before the end, usual wheels dig themselves in at once | light otherwise |
+| 13 Up the wall | sticky wheels | two walls of 6 and 7.5 m on the only road, no mine any more | low |
+| 14 Canyon jump | turbo, and fast wheels or big ones | a barrier, 34 m of road, a canyon of 17 m. (Fast wheels alone cannot be asked for: big wheels on a turbo are as quick. The wing opens only after this road. Length made no difference) | a soft landing for the cake |
 | 15 Rockfall | open | the front is fast | booster, turbo |
-| 16 Hot soup | studs | icy slopes from a standing start | |
-| 17 Deep snow | tracks, low | snow like bog, a way under the glacier | |
-| 18 The frozen lake | light | thin ice without another way | light battery, short |
-| 19 The bear | floats | an open river | soft foot |
-| 20 Avalanche | booster | a gap soon after a barrier while it comes | long |
+| 16 Hot soup | studs | an ice wall in two steps of 10 m at 31°, a barrier before each (one step alone is no question for a booster; the winch finds no hold on ice) | |
+| 17 Deep snow | tracks, low (the two lowest steps) | a way of 1.33 m under the glacier, the only one; a bog of 26 m under the snow | |
+| 18 The frozen lake | light (at most 590 kg without the load) | two sheets of thin ice for 600 kg over deep water, no other way | light battery, short |
+| 19 The bear | floats | an open river of 30 m, later one of 16 m | soft foot |
+| 20 Avalanche | booster | a ski jump of mirror ice behind a barrier, no wheel pulls there; the avalanche starts behind the landing | long, turbo |
 | 21 Lanterns | electric, not high | bad air in a low cave | |
 | 22 The ceiling road | sticky wheels and the magnet | the ceiling is the only way | light |
 | 23 Lava steps | high, big wheels | steps and stones on hot ground | |

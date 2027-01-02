@@ -192,6 +192,32 @@ Everything is cold there (`cold: 0.7` over the whole road): batteries give 55 to
 
 Mean 44 %. The **avalanche** pushes a wind before it (`EVENT.windFar`, `windPush`) and throws lumps of snow (bodies of kind `lump`), so one feels it before it bites. **Thin ice** is a bridge of planks with `ice: true`: it cracks and breaks like boards. With **floats** the wheels are the paddles and the engine stays over the water. Behind the start of 17 lies a glacier (`ledge` with `angle` and `mat`): only studs reach the parcel. Whoever tries the same hill again and again for 20 s without getting farther fails with the reason (`RULES.nowhereS`), on ice with `grip`.
 
+## Deliveries 11 to 20 since round 5
+
+The rows 11 to 14 and 16 to 20 of the two tables above describe the roads before round 5. Now each road asks hard ([round5.md](round5.md)). "With" and "without" are `gate-check.js needs` (a stubborn driver, every upgrade, nine tries), "child" is the median of tries with a sensible machine on Medium, with the upgrades of that time.
+
+| Delivery | Needs | With | Without | Child | Of all random machines (`balance.js`, no upgrades) |
+|---|---|---|---|---|---|
+| 11 | the two highest steps | 75 % | 0 | 1 | 13 % |
+| 12 | large tank; big wheels, tracks or winch | 58 % | 0, 0 | 1 | 8 % |
+| 13 | sticky wheels | 79 % | 0 | 1 | 8 % |
+| 14 | turbo; fast or big wheels | 92 % | 0, 0 | 1 | 8 % |
+| 15 | nothing (the front decides) | - | - | 2 | 47 % |
+| 16 | studs | 83 % | 0 | 1 | 15 % |
+| 17 | the two lowest steps; tracks | 100 % | 0, 0 | 1 | 7 % |
+| 18 | at most 590 kg | 75 % | 0 | 2 | 5 % |
+| 19 | floats | 54 % | 0 | 2 | 2 % |
+| 20 | booster | 92 % | 0 | 1 | 5 % |
+
+The long turbo with the large tank passes 3 of these 10 (12, 14, 15). What the work showed:
+
+- **Height** is asked by water, not by stones: speed takes boulders and humps. Water 78 cm deep comes over the bed of the three lower steps; only a load with `wet` in `data/cargo.js` minds.
+- **Fast wheels** cannot be asked for alone: from a barrier with 34 m of run-up a turbo flies 24 m on fast wheels and 24 to 26 m on plain wheels of the largest size, 14 m on usual ones. Every other engine ends at 16 m.
+- **One icy slope** is no question for a booster, two with a barrier between them are. The winch finds no hold on ice, glaze and boards.
+- **A turbo at a shut barrier** rests (`BARRIER.cool`), also with the gas pressed. Before, it went into the run-up overheated and a child fell short every time.
+- **Nobody stops on the water:** a child lets go of the gas as in a jump, so the game says once that the wheels are the paddles.
+- A sagging rope bridge at 17 m/s throws the nose up at its far end: none on a road where something chases.
+
 ## Region 5, Kettle Volcano
 
 Night, so a solar battery gives nothing there. Rock is the road, orange is hot ground (`lava`): wheels that stand on it burn (`run.scorch`).

@@ -25,20 +25,20 @@ Starts with: petrol, small tank, plain wheels.
 ## 3. Red Canyon (hot day, rock and sand)
 | # | Delivery | Cargo | New | Opens |
 |---|---|---|---|---|
-| 11 | Water for the miners | an aquarium | boulders: big wheels, height | |
-| 12 | The long sand | watermelons | sand: speed or wide gear | turbo |
-| 13 | Up the wall | 2 crates | a wall: sticky wheels, or the long way round | sticky wheels (given before it) |
-| 14 | Canyon jump | a cake | long jumps, landing | wing |
+| 11 | Water for the miners | an aquarium | a salt river: only a high machine keeps it out of the bed | |
+| 12 | The long sand | watermelons | a long sand without a can: the large tank and big wheels, tracks or the winch | turbo |
+| 13 | Up the wall | 2 crates | two walls and no other way: sticky wheels | sticky wheels (given before it) |
+| 14 | Canyon jump | a cake | a canyon 34 m behind a barrier: turbo on fast or big wheels; landing | wing |
 | 15 | Rockfall (event) | an anvil, crates | outrun falling rocks | booster |
 
 ## 4. Snow Pass (cold, short days)
 | # | Delivery | Cargo | New | Opens |
 |---|---|---|---|---|
-| 16 | Hot soup | eggs | ice; cold batteries | studs (given before it) |
-| 17 | Deep snow | crates | deep snow and drifts | heavy battery |
-| 18 | The frozen lake | pipes | thin ice: a light machine or the shore road | floats |
-| 19 | The bear sleeps | a sleeping bear | do not use the horn; cows on the road | cargo magnet |
-| 20 | Avalanche (event) | crates | flee downhill | |
+| 16 | Hot soup | eggs | a wall of ice in two steps from a standing start; cold batteries | studs (given before it) |
+| 17 | Deep snow | crates | a low way under the glacier, a bog under the snow: low, on tracks | heavy battery |
+| 18 | The frozen lake | pipes | thin ice and no shore road: a light machine | floats |
+| 19 | The bear sleeps | a sleeping bear | an open river: floats; do not use the horn; cows on the road | cargo magnet |
+| 20 | Avalanche (event) | crates | a ski jump of mirror ice: the booster; then flee downhill | |
 
 ## 5. Kettle Volcano (caves, night, heat)
 | # | Delivery | Cargo | New | Opens |

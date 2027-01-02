@@ -46,6 +46,9 @@ const Barriers = {
   // x: the farthest point it came to, when it has gone back for another run-up since
   holds(run, x) { for (const q of run.bars) if (q.type !== 'gate' && q.touch > (x === undefined ? run.t - 3 : 0) && Math.abs(q.x - (x === undefined ? run.car.body.x : x)) < 6 + (q.len || 0)) return q; return null; },
 
+  // an arm that is still down holds the machine: the engine only leans on it
+  rests(run) { return run.bars.some((q) => q.on && (q.state === 'shut' || q.state === 'ring')); },
+
   before(run) {
     const b = run.car.body;
     for (const q of run.bars) { if (q.x - b.x > 16 || b.x - q.x > 16 + (q.len && q.type !== 'gate' ? q.len : 0)) continue; Barriers[q.type](run, q); }

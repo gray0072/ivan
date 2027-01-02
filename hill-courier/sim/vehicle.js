@@ -127,6 +127,7 @@ const Vehicle = {
       let heat = -(e.cool || 0.08) * (0.5 + (run.airless ? 0 : Math.min(1, Math.abs(v) / 12)));      // the wind of the road cools it, where there is one
       if (e.heat && car.throttle > 0) heat += e.heat * car.pull;                // by the work it does: a long climb heats it, a fast flat road cools it
       if (run.hot) heat += 0.05 * run.hot * (e.heat ? 1.6 : 1);
+      if (run.bars.length && Barriers.rests(run)) heat = -BARRIER.cool;
       run.heat = Utils.clamp(run.heat + heat * dt, 0, 1);
       if (run.heat >= 1 && !run.overheated) { run.overheated = true; run.emit('overheat', {}); }
       if (run.overheated && run.heat < DRIVE.hotUntil) run.overheated = false;
@@ -225,7 +226,7 @@ const Vehicle = {
     if (best) return best;
     for (let d = R; d > 2.5; d -= 0.5) {
       const hx = x + d, hy = Track.heightAt(run.track, hx, run.car.body.y) + 0.12, l = Math.hypot(hx - x, hy - y);
-      if (l > R || Track.matAt(run.track, hx, run.car.body.y) === 'wood') continue;
+      if (l > R || /wood|ice|glaze/.test(Track.matAt(run.track, hx, run.car.body.y))) continue;      // it slides off boards and off ice
       const hit = T.ray(x, y, hx, hy);
       if (!hit || hit.t > 0.97) return [hx, hy, l];
     }

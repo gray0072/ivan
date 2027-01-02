@@ -14,7 +14,7 @@ const Bot = {
     if (b.n++ % (run.driver && run.driver.every || Bot.EVERY)) return b.input;
     const car = run.car, body = car.body, T = run.track, x = body.x, v = car.speed, inp = b.input;
     inp.gas = 0; inp.brake = 0; inp.horn = false; inp.gadget = false;
-    const fork = Bot.fork(run, b, x);
+    const fork = Bot.fork(run, b, x), wall = T.walls.find((w) => x > w.foot0 - 7 && x < w.foot0 + w.wall);
 
     if (!car.grounded && run.gadget && run.gadget.type === 'floats' && T.zones.some((z) => z.type === 'water' && x > z.x0 && x < z.x1 && body.y0 < z.y1)) { inp.gas = 1; return inp; }      // it swims: the wheels are the paddles
     if (!car.grounded) {
@@ -58,8 +58,9 @@ const Bot = {
     }
 
     const lift0 = Utils.angle(body.a - Math.atan2(-car.wheels[1].nx, car.wheels[1].ny));
-    if (fork && fork.wall && run.gearPart.stick && b.way[T.ways.indexOf(fork)] === 'high' && x > fork.foot0 - 7 && x < fork.foot0 + fork.wall && b.mode === 'go') {
-      const over = car.wheels[0].y > Track.heightOn(fork.road, fork.foot0) + fork.wall - 0.1;      // the front wheel is over the edge
+    const up0 = fork && fork.wall && b.way[T.ways.indexOf(fork)] === 'high' && x > fork.foot0 - 7 && x < fork.foot0 + fork.wall ? fork : wall;
+    if (up0 && run.gearPart.stick && b.mode === 'go') {
+      const over = car.wheels[0].y > Track.heightOn(up0.road, up0.foot0) + up0.wall - 0.1;      // the front wheel is over the edge
       const up = !car.wheels[0].contact && (body.w > 0.15 || lift0 > 0.5 && !over);          // the nose comes off the wall: foot off, or it goes over backwards
       if (!up && v < 5) inp.gas = 1; else if (up && v > 2) inp.brake = 0.3;                  // and not too fast, or it flies over the edge
       return inp;

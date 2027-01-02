@@ -119,7 +119,7 @@ const Flow = (() => {
   // wheels that do not climb turn over at a wall they meet at speed: a word in time, two seconds before it, once for each wall
   function wallAhead() {
     if (run.gearPart.stick) return;
-    const x = run.car.body.x, w = run.track.ways.find((a) => a.wall && x > a.foot0 - 20 && x < a.foot0 - 6);
+    const x = run.car.body.x, w = Track.wallsOf(run.track).find((a) => x > a.foot0 - 20 && x < a.foot0 - 6);
     ctx.walls = ctx.walls || {};
     if (!w || ctx.walls[w.x0]) return;
     ctx.walls[w.x0] = true;
@@ -368,7 +368,9 @@ const Flow = (() => {
   Events.on('cargoLost', (e) => { if (Sounds.on) HUD.message(tr('{what} is lost!', { what: tr(CARGO_TEXT[e.kind] || e.kind) }), 'bad'); });
   Events.on('flip', (e) => { if (Sounds.on) HUD.message(e.turns > 1 ? tr('A double somersault!') : tr('A somersault!'), 'good'); });
   Events.on('parcel', () => { if (Sounds.on) HUD.message(tr('A hidden parcel!'), 'good'); });
-  Events.on('wall', () => { if (Sounds.on) HUD.message(tr('It does not go up here. There is another way!'), 'bad', 3.2); });
+  Events.on('wall', (e) => { if (Sounds.on) HUD.message(e && e.only ? tr('It does not go up here. These wheels do not hold on a wall.') : tr('It does not go up here. There is another way!'), 'bad', 3.2); });
+  Events.on('swim', () => { if (Sounds.on) HUD.message(tr('It swims! Keep the gas: the wheels are the paddles'), 'good'); });
+  Events.on('bedWet', () => { if (Sounds.on) HUD.message(tr('The water comes into the bed!'), 'bad'); });
   Events.on('clog', () => { if (Sounds.on) HUD.message(tr('Sand on the sticky wheels'), 'bad'); });
 
   UI.show('title');

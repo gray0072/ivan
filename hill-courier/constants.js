@@ -213,6 +213,7 @@ const COW = { half: 0.75, high: 1.4, stiff: 60, damp: 7, most: 90, patience: 1.4
 const BARRIER = {
   hookHolds: 1.7,       // a post with a hook lets the winch pull so much harder than a stone or a bush: up 60°, where no stud holds
   near: 2.5, slow: 0.8, standS: 0.5,   // m from the front to the arm, m/s, s: how a machine has to stand at a gate
+  cool: 0.45,                          // heat a turbo loses per s while the arm is down, also when the foot stays on the gas: the wait is a rest
   ringS: 0.35, riseS: 0.45, fallS: 0.35, // s: the bell before the arm, the arm up, the arm down
   noS: 2.5, knockS: 0.5,               // s a machine that does not pass stands there until the run is over; s between two knocks of the rear arm
   level: 90, levelCalm: 14,            // 1/s², 1/s: how a machine that leans on it is held level

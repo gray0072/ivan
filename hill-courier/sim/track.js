@@ -20,11 +20,11 @@
 //   ['tunnel', len, height, thick]  a flat stretch under a block of rock; one can drive on top of it too
 //   ['cave', depth, height, id]     a ramp's back side: after a drop of `height` + 0.5 a low cave leads back under the road,
 //                                   with the hidden parcel id at its end
-//   ['wall', h]                     a vertical wall with a ledge on top (sticky wheels)
+//   ['wall', h]                     a vertical wall with a ledge on top (sticky wheels); on the main road there is no other way
 //   ['loop', r]                     on the main road only where every machine gets round it; in the high way of a fork who is too slow rolls back
 //   ['overhang', h, back]           only in a high way, after boards that break: a wall, then a ceiling that leads `back` metres to the left, round its
 //                                   edge and to the right again on top of it (h: the height of the ceiling): sticky wheels, slowly
-//   ['pool', len, depth, level]     a dip filled with water up to level below the banks
+//   ['pool', len, depth, level]     a dip filled with water up to level below the banks (minus: above them, for a place between two slopes; it reaches up the slopes)
 //   ['zone', type, len, value]      wind (N/m², minus: head wind, 500 breeze, 1500 storm), dark, cold (0..1), hot: over the next len metres
 //   ['zone', 'gas', len, high]      bad air (up to `high` metres over the road here, left out: without end): an engine that burns is out after 2 s in it. It asks for a
 //                                   battery when it is at least 25 m long behind a gate, 65 m long where one can come with a run-up
@@ -123,6 +123,8 @@ const Track = {
     for (const w of t.ways) if (x >= w.from && x <= w.x1 && y > Track.heightOn(w.road, x) + 0.35) return w;      // the second floor stands first in the list
     return null;
   },
+  // every wall of the road: in the high way of a fork, or on the only way (main)
+  wallsOf(t) { return t.walls.length ? t.ways.filter((w) => w.wall).concat(t.walls) : t.ways.filter((w) => w.wall); },
   matAt(t, x, y) {
     const w = y === undefined ? null : Track.wayAt(t, x, y);
     if (!w) return t.road[Track._index(t, x)][2];
@@ -134,7 +136,7 @@ const Track = {
   // ---- building ----
   _begin(id, region, def, seed) {
     const ground = { pts: [], mat: [], kind: 'ground', open: true };
-    const t = { id, region, seed: seed || 1, version: 1, length: 0, startX: 0, finishX: 0, chains: [ground], bridges: [], zones: [], things: [], ways: [], trenches: [], drops: [], lips: [],
+    const t = { id, region, seed: seed || 1, version: 1, length: 0, startX: 0, finishX: 0, chains: [ground], bridges: [], zones: [], things: [], ways: [], walls: [], trenches: [], drops: [], lips: [],
       event: def.event || null, weather: def.weather || 'day', par: def.par || 60, gravity: def.gravity || 1, airless: !!def.airless, road: [], profile: [], loops: [], endless: false,
       cur: { x: 0, y: 0, mat: def.mat || 'grass', later: [], profX: 0 } };
     const c = t.cur;
@@ -313,6 +315,7 @@ const Track = {
       case 'wall': {
         const R = Math.min(3, a * 0.46), r = Math.min(3.6, a * 0.52), x = c.x, y = c.y;
         c.mat = 'rock'; c.wallX = x; c.behind = x + R - 1;
+        if (t.walls) t.walls.push({ x0: x - 12, x1: x + R + r, foot0: x, wall: a, road: t.road, main: true });      // no other way here
         Track._arc(t, x, y + R, R, -Math.PI / 2, 0, 9); Track._arc(t, x + R + r, y + a - r, r, Math.PI, Math.PI / 2, 7);
         break;
       }
@@ -371,6 +374,12 @@ const Track = {
 
   // puts the waiting things on the finished road and samples the profile
   _settle(t) {
+    // water above its own banks (a river between two slopes, a lake under a sheet of ice) reaches up the slopes on both sides
+    for (const z of t.zones) if (z.type === 'water' && !z.shore) {
+      z.shore = true;
+      for (let i = 0; i < 48 && Track.heightAt(t, z.x0 - 0.25) < z.y1; i++) z.x0 -= 0.25;
+      for (let i = 0; i < 48 && Track.heightAt(t, z.x1 + 0.25) < z.y1; i++) z.x1 += 0.25;
+    }
     const c = t.cur, keep = [];
     for (const q of c.later) {
       if (t.endless && q.x > c.x) { keep.push(q); continue; }

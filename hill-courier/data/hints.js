@@ -118,7 +118,7 @@ STORY.hints = {
     { when: (b) => b.wheelF >= 3 || b.wheelR >= 3, text: 'Whoever wears high shoes must bow lower.' }
   ],
   bridge: [
-    { when: (b, q) => q.region === 'snow', text: 'Thin ice counts kilograms too. Maybe lighter? Or along the shore?' },
+    { when: (b, q) => q.region === 'snow', text: 'Thin ice counts kilograms too, all of them. Maybe lighter?' },
     { when: (b, q) => q.region !== 'snow', text: 'The bridge has counted your kilograms. Maybe lighter? Or faster?' },
     { when: () => true, text: 'What is the heaviest thing on board? Does it have to come along?' }
   ],
@@ -140,8 +140,8 @@ STORY.hints = {
     { when: () => true, text: 'A long dog steps over the ditch. A short one takes a bath.' }
   ],
   wall: [
-    { when: () => true, text: 'A fly can do it. What does a fly have on its feet? Or go back and take the other way.' },
-    { when: () => true, text: 'Come to the wall slowly, then brake: you roll back. The old planks crack, and there is a road below.' }
+    { when: (b, q) => q.region !== 'canyon', text: 'A fly can do it. What does a fly have on its feet? Or go back and take the other way.' },
+    { when: (b, q) => q.region !== 'canyon', text: 'Come to the wall slowly, then brake: you roll back. The old planks crack, and there is a road below.' }
   ],
   jump: [
     { when: (b) => b.clearance <= 1, text: 'A run-up is half of the jump. And low machines find a door under it.' },
@@ -157,7 +157,7 @@ STORY.hints = {
     { when: () => true, text: 'Do not look back! Every kilogram less is a step faster.' }
   ],
   drown: [
-    { when: () => true, text: 'High feet stay dry.' },
+    { when: (b, q) => q.region !== 'snow', text: 'High feet stay dry.' },
     { when: (b, q) => b.gadget !== 'floats' && q.has('floats'), text: 'A duck does not drive through the water. What does a duck do?' }
   ],
   burn: [
@@ -299,3 +299,21 @@ const Needs = {
     return open.length ? open[(tries - from) % open.length] : null;
   }
 };
+
+// ---- added in session 6b: the roads 11 to 20 ask for one thing each. put: before the older ones ----
+STORY.fails.soaked = { title: 'Fish overboard!', text: 'The salt water came into the bed and spoilt the load.' };
+STORY.hints.soaked = [
+  { when: () => true, text: 'The water looked over the edge of your bed. Could the bed sit higher?' },
+  { when: () => true, text: 'A heron walks through the river and stays dry. What is so long on a heron?' }
+];
+{
+  const put = (cause, ...list) => STORY.hints[cause].unshift(...list);
+  put('grip', { when: (b, q) => q.event === 'avalanche' && b.gadget !== 'booster', text: 'No wheel holds on a mirror, not even a cat\'s paw. What pushes without touching the ground?' });
+  put('fell', { when: (b, q) => q.region === 'canyon' && b.engine !== 'turbo', text: 'At the edge your engine hums. It should howl. Which one howls?' },
+    { when: (b, q) => q.region === 'canyon' && b.gear !== 'fast' && b.wheelF <= 2 && b.wheelR <= 2, text: 'Little wheels turn and turn and get nowhere. Bigger ones, or ones made for speed?' },
+    { when: (b, q) => q.event === 'avalanche' && b.gadget !== 'booster', text: 'No wheel holds on a mirror, not even a cat\'s paw. What pushes without touching the ground?' });
+  put('energy', { when: (b, q) => q.region === 'canyon' && b.energy !== 'tankL', text: 'No can, no shade, no socket. Who packs the biggest lunch?' });
+  put('wall', { when: (b, q) => q.region === 'canyon', text: 'A wall is no hill: a run-up does not help. Who walks up a wall every day?' });      // in the canyon there is no way round it
+  put('wall', { when: (b, q) => q.region === 'canyon', text: 'Spiders and flies climb here for breakfast. What do they have on their feet?' });
+  put('drown', { when: (b, q) => q.region === 'snow' && b.gadget !== 'floats' && q.has('floats'), text: 'A duck does not drive through the water. What does a duck do?' });
+}

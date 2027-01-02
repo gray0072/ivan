@@ -5,6 +5,7 @@
 // frail: condition lost per m/s above it. mu: friction, bounce: restitution.
 // Special behaviour: roll (damping of rolling), hop (a sheep jumps: m/s, every s), lift (N upwards), slosh (kg of water that
 // swings, spill: tilt in radians from which it is lost), shake (harmed by long shaking), heat (harmed by heat), sleep (the horn wakes it),
+// wet (spoilt while its bottom is under water: share lost per s),
 // ring (a bell in its frame: it swings, and rings when the clapper is so far off, rad).
 
 const CARGO = {
@@ -15,7 +16,7 @@ const CARGO = {
   pipes:     { mass: 42,  shape: ['box', 1.1, 0.2],   knock: 4.2,   frail: 0.07, mu: 0.45, bounce: 0.05 },
   eggs:      { mass: 10,  shape: ['box', 0.44, 0.2],  knock: 2.3, frail: 0.2, mu: 0.65, bounce: 0 },
   sheep:     { mass: 34,  shape: ['poly', [[-0.18, -0.19], [0.18, -0.19], [0.25, -0.05], [0.23, 0.13], [0.13, 0.19], [-0.14, 0.19], [-0.24, 0.11], [-0.25, -0.05]]], knock: 4, frail: 0.07, mu: 0.7, bounce: 0.15, hop: [1.7, 1.6] },
-  aquarium:  { mass: 26,  shape: ['box', 0.56, 0.4],  knock: 3.2, frail: 0.085, mu: 0.7,  bounce: 0,    slosh: 26, spill: 0.75 },
+  aquarium:  { mass: 26,  shape: ['box', 0.56, 0.4],  knock: 3.2, frail: 0.085, mu: 0.7,  bounce: 0,    slosh: 26, spill: 0.75, wet: 1.3 },
   balloons:  { mass: 7,   shape: ['box', 0.34, 0.3],  knock: 3, frail: 0.12, mu: 0.6,  bounce: 0.1,  lift: 52 },
   bear:      { mass: 150, shape: ['poly', [[-0.44, -0.24], [0.44, -0.24], [0.5, -0.05], [0.3, 0.2], [-0.1, 0.27], [-0.42, 0.12]]], knock: 5, frail: 0.05, mu: 0.75, bounce: 0, sleep: true },
   fireworks: { mass: 16,  shape: ['box', 0.4, 0.44],  knock: 3.5, frail: 0.1,  mu: 0.6,  bounce: 0,    heat: 0.12 },
