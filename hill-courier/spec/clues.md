@@ -13,6 +13,8 @@ Rule (the owner, round 5): the screen never says which machine to take. The play
 | 5. The riddle of the road | `STORY.clues[n][need]`, then `STORY.hints[cause]` | from the 1st failure on Easy, the 3rd on Medium, never on Hard. Said while the machine lacks the need, after a failure that shows it (`on`) |
 | 6. The plain sentence | `STORY.needs`, `Needs.hint` | **from the 3rd failure on Easy, the 6th on Medium, never on Hard.** First the need that the last failure was about; a need that no failure has shown yet waits three more failures |
 
+**The driving has the same two steps** (`STORY.drive`): a riddle beside those about the machine, then from the failure of step 6 on plain words ("Let go of the gas before the humps, or lower the belly one step"), when no plain sentence about the machine is due. On the Moon it has lines of its own. A machine that has all that its road asks for hears of the driving first, and no hint about a thing the road asks for and the machine has: each hint says what it is about (`of`), `Needs.met` what is fulfilled. The belly is only called to go lower when the road allows it (`Needs.lower`).
+
 The gauges of the garage judge the machine that stands there on the ground of this road and name no part ([screens.md](screens.md), "The garage").
 
 ## Road by road

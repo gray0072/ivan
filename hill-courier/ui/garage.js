@@ -338,7 +338,7 @@ const Garage = (() => {
     const fill = (k, mark, cls = '') => '<div class="gbar ' + cls + '"><i style="transform:scaleX(' + Math.max(0.02, Math.min(1, k)).toFixed(3) + ')"></i>' + (mark !== undefined ? '<u style="left:' + (Math.min(1, mark) * 100).toFixed(1) + '%"></u>' : '') + '</div>';
     // [how much it matters here, the row]: a small screen has room for the first four
     const rows = [
-      [max || min ? 0 : 4, row('weight', tr('Weight'), tr('{n} kg', { n: Math.round(f.mass / 5) * 5 }) + (f.cargo ? ' + ' + f.cargo : ''), fill(at(f.mass + f.cargo), max || min ? at(max || min) : undefined, max && kg > max || min && kg < min ? 'warn' : ''), max || min ? said : tr('The machine and its cargo'))],
+      [max || min ? 0 : 4, row('weight', tr('Weight'), tr('{n} kg', { n: kg - f.cargo }) + (f.cargo ? ' + ' + f.cargo : ''), fill(at(f.mass + f.cargo), max || min ? at(max || min) : undefined, max && kg > max || min && kg < min ? 'warn' : ''), max || min ? said : tr('The machine and its cargo'))],
       // the length has its row where there is room, and on every screen when a gate measures it
       [len || reach ? 0 : 9, row('length', tr('Length'), tr('{n} m', { n: I18N.num(size, 1) }), fill((size - 1.8) / 3, len || reach ? ((len || reach) - 1.8) / 3 : undefined, len && size > len + 0.005 || reach && size < reach - 0.005 ? 'warn' : ''), len || reach ? said : '', true, len || reach ? 'long asked' : 'long')],
       // what a beam, stumps or a cattle grid measure
@@ -375,7 +375,7 @@ const Garage = (() => {
     const signs = Strip.draw(ctx, { x: 6, y: 3 + up, w: w - 12, h: h - 4 - up }, t, { fail: last ? last.x : null, steep: steepest(), load: weighed() ? { ...Build.geometry(G.build), kg: kilos() } : null });
     if (!p) return; p.classList.remove('tight'); p.style.right = 'auto';      // the words keep off the signs; when there is no such place the first two words go, the cross says them; then the title of the failure is enough
     const words = p.querySelector('bdi'); words.textContent = words.dataset.long = words.dataset.long || words.textContent;
-    for (let i = 0; i < 3; i++) { const l = p.offsetWidth, x = Strip.room(up ? [] : signs, l, 6, w - 6, p.classList.contains('right') ? w - 30 - l : 8); p.style.left = x + 'px'; if (up ? p.offsetHeight < 30 : !signs.some((s) => s[0] < x + l && s[1] > x)) break; if (i) words.textContent = words.dataset.short; p.classList.add('tight'); }
+    for (let i = 0; i < 3; i++) { p.style.left = '0'; const l = p.offsetWidth, x = Strip.room(up ? [] : signs, l, 6, w - 6, p.classList.contains('right') ? w - 30 - l : 8); p.style.left = x + 'px'; if (up ? p.offsetHeight < 30 : !signs.some((s) => s[0] < x + l && s[1] > x)) break; if (i) words.textContent = words.dataset.short; p.classList.add('tight'); }
   }
 
   function update() {
@@ -390,6 +390,7 @@ const Garage = (() => {
     root.querySelector('.side').classList.toggle('open', !!G.open);
     root.querySelector('.drawerBox').innerHTML = G.open ? drawer() : '';
     root.querySelector('[data-act="undo"]').disabled = !G.undo.length;
+    pile();
     draw();
   }
 
@@ -447,6 +448,15 @@ const Garage = (() => {
     return text ? '<p class="tip" data-tip="' + (news ? 'parts' : 'shape') + '">' + esc(tr(text)) + '</p>' : '';
   }
 
+  // A piece that stands on top of the others, above the walls of the bed, falls at the first bump. What holds it is said in the place of the note, while nothing else is said there.
+  function pile() {
+    const t = document.querySelector('.tip'), stands = (o) => { const b = Object.assign({}, G.build, o); return !Build.check(b, parts()).length && !Gauges.stands(b, load()); };
+    if (G.drag || t && t.dataset.tip !== 'pile') return;
+    const text = !Gauges.stands(G.build, load()) ? '' : [1, 2].some((n) => stands({ bed: G.build.bed + n })) ? tr('The upper piece only stands on the lower one. A deeper bed holds it.') : [1, 2, 3, 4].some((n) => stands({ length: G.build.length + n })) ? tr('The upper piece only stands on the lower one. A longer machine has room for both.') : '';
+    if (!text) { if (t) t.remove(); return; }
+    if (t) t.textContent = text; else document.querySelector('.stepper').insertAdjacentHTML('beforebegin', '<p class="tip" data-tip="pile">' + esc(text) + '</p>');
+  }
+
   // the words about the last failure lie on the other half of the strip than its cross
   const atLeft = (last) => { const t = Flow.track(G.id); return !!t && last.x < t.startX + (t.finishX - t.startX) * 0.5; };
 
@@ -456,7 +466,7 @@ const Garage = (() => {
       return '<header class="bar">' + UI.btn('back', '', { glyph: 'map', title: tr('To the map') }) +
         '<h1>' + (d ? '<small>' + d.n + '</small> ' + esc(tr(d.name)) : esc(G.id && G.id.startsWith('endless:') ? tr('Endless road') : tr('Garage'))) + '</h1><span class="cargoRow">' + (d ? UI.cargoIcons(d.cargo, 24) : '') + '</span><span class="grow"></span>' +
         UI.btn('undo', '', { glyph: 'undo', title: tr('Undo') }) + UI.btn('builds', '', { glyph: 'save', title: tr('My machines') }) + UI.btn('shop', '', { glyph: 'wrench', title: tr('Workshop'), cls: Progress.shopNews() ? 'has' : '' }) +
-        UI.btn('test', tr('Test hill'), { glyph: 'hill' }) + UI.btn('go', tr('Start'), { cls: 'go', def: true, glyph: 'go' }) + '</header>' +
+        UI.btn('test', tr('Test hill'), { glyph: 'hill', title: tr('Test hill') }) + UI.btn('go', tr('Start'), { cls: 'go', def: true, glyph: 'go' }) + '</header>' +
         '<div class="shop"><div class="stage"><canvas id="gCanvas"></canvas><div id="handles">' +
         ORDER.map((k) => '<button type="button" class="handle' + (ITEMS[k].place ? ' place' : '') + '" tabindex="-1" data-item="' + k + '" title="' + esc(ITEMS[k].name()) + '" aria-label="' + esc(ITEMS[k].name()) + '"><span></span></button>').join('') +
         '</div><span id="hand">' + Glyph.svg('hand', 54) + '</span>' + tip() + '<div class="stepper"></div></div>' +
@@ -481,7 +491,7 @@ const Garage = (() => {
         const card = document.querySelector('.drawer .part .new') || document.querySelector('.drawer .part.on');
         if (card) { const p = card.closest('.part'), box = p.parentNode; box.scrollTop = Math.max(0, p.offsetTop - box.offsetTop - (box.clientHeight - p.offsetHeight) / 2); }
         if (G.open) options(s).forEach((p) => { delete Save.data.seen['new.' + p]; });
-        const t = document.querySelector('.tip'); if (t && !Save.data.seen.pull) t.textContent = tr(STORY.tips.shape); else if (t) t.remove();
+        const t = document.querySelector('.tip:not([data-tip="pile"])'); if (t && !Save.data.seen.pull) t.textContent = tr(STORY.tips.shape); else if (t) t.remove();
         Save.write();
       },
       shut() { G.open = null; update(); },

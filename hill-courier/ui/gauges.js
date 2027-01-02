@@ -69,6 +69,18 @@ const Gauges = {
     }
     return { g, mass: m, cargo, x: mx / m, y: my / m };
   },
+  // does a piece of the load stand on another one, with its foot above the walls of the bed? Packed as in Cargo.create
+  stands(b, kinds) {
+    const bed = Build.geometry(b).bed; let right = bed.x1 - 0.02, floor = bed.y + 0.01, top = floor, second = false;
+    for (const k of kinds) {
+      const [w, h] = Cargo.size(CARGO[k].shape), long = w > bed.x1 - bed.x0 - 0.04;
+      if (right - w < bed.x0 + 0.01 && !long) { right = bed.x1 - 0.02; floor = top + 0.01; second = true; }
+      if (long) floor = Math.max(floor, bed.y + bed.wall + 0.01);
+      if (second && !long && floor > bed.y + bed.wall - 0.03) return true;
+      right -= w + 0.015; top = Math.max(top, floor + h);
+    }
+    return false;
+  },
   // the machine as it drives up the hill `h`: with the spare wheels when these hold better there
   shod(b, h) { const mu = (g) => Surfaces.grip(PARTS.gear[g], MATS[h.mat], h.mat, 2500, 0.06, 1); return b.spare && (h.wall ? PARTS.gear[b.spare].stick && !PARTS.gear[b.gear].stick : mu(b.spare) > mu(b.gear)) ? Object.assign({}, b, { gear: b.spare, spare: b.gear }) : b; },
   of(b, kinds, o = {}) {

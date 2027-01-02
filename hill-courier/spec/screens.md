@@ -8,7 +8,7 @@ The page is one canvas `#game` (the drive, painted by `render/`), the driving ro
 
 ## The flow (`game.js`, `Flow`)
 
-title → post office (map) → scouting → garage → drive → result → scouting of the next delivery. After the last delivery of a region the map comes in between: its villages wake up there, then the map goes on to the next delivery by itself. After No. 30 the ending comes (`LAMP` in `game.js`).
+title → post office (map) → scouting → garage → drive → result → scouting of the next delivery. After the last delivery of a region the map comes in between: its villages wake up there, then the map goes on to the next delivery by itself. After No. 30 the ending comes (`LAMP` in `game.js`). The map opens at the road one comes from, or at the next delivery when that one was just delivered (`Flow.last`); only the villages of that region wake up before one's eyes.
 
 - **The first start is shorter:** Play → Grandpa's letter → delivery 1 drives at once. The pedals explain themselves on an easy road; scouting and the garage come with delivery 2, when there is a reason to shape the machine.
 - **Behind the start** ends with the card "The post is over there!" (`wrongWay`): it explains the two pedals and is no failure of the machine.
@@ -33,6 +33,10 @@ title → post office (map) → scouting → garage → drive → result → sco
 | Ending | `ui/ending.js` | four pictures with one line each, from `STORY.ending`: the view over all villages in which the drive has just ended (`Render.vista`; it is not told twice), buns in the valley, tea on the bench, the Moon that blinks. The letter of No. 30 opens it again with `UI.show('ending', 'again')`: then the villages light up once more. The letter of No. 33 opens the last picture of the Moon in the same way (`telescope` in `ui/scout.js`, painted by `Telescope.scene`) |
 
 ## The garage
+
+- **The note over the machine** says one thing: that a new part waits, how to pull, or that a piece of the load only stands on another one with its foot above the walls of the bed, and what would hold it (`Gauges.stands`). It goes as soon as it is no longer true.
+- **The weight is exact to the kilogram**, so that the sum is the one the scales and the bridges use.
+- **On a low phone** the squares of the parts shrink to what the four gauges leave; on a narrow one the test hill is only its picture and the load is seen in the bed only.
 
 - **Seven handles:** length, height, front wheels, rear wheels, bed, the place of the engine, the place of the energy (6 places each). They are pulled with a finger or the mouse; the nearest handle within 40 px answers. The handles push each other apart to at least 46 px, a thread leads to what each one holds.
 - The same with − / + (42 px high), ← → for the value, ↑ ↓ for the next handle, Z undo, T test hill, Enter start.
@@ -99,7 +103,7 @@ The yellow dot on its button in the garage is lit when something can be bought t
 | `node hill-courier/tools/gauges-check.js` | the climb and the range of the garage against drives of random machines in the sim, measured and estimated |
 | `node hill-courier/tools/coins-check.js` | three players on paper: what they buy after which delivery, what is left for after the end; an old save becomes a new one |
 | `node hill-courier/tools/child-check.js` | how many tries a late and learning hand needs at each delivery with a sensible machine that holds what the road asks for, where and why it fails, which stars it gets (`--diff --build --only --max --kind`). Goals on all three levels are in its header. `balance.js` says what a machine can do, this one what a first meeting is like |
-| `tools/shots.js` (steps for `tools/cdp.js`) | every screen on 873 × 393, 393 × 873, 1366 × 768: cut texts, overlaps, buttons under 40 px; every letter beside a new part and in its dialog |
+| `tools/shots.js` (steps for `tools/cdp.js`) | every screen on 873 × 393, 393 × 873, 1366 × 768, the garage also on 667 × 375 and 740 × 360; every part in its square with every gauge whole and every name of a delivery over the garage (`ONLY=gauges`); cut texts, overlaps, buttons under 40 px; every letter beside a new part and in its dialog |
 | `node hill-courier/tools/endless-check.js` | the endless road of each region driven by the bot with several shapes: nobody ends at once, another shape comes farther; `--find 30` looks for good seeds |
 | `tools/play.js` (steps for `tools/cdp.js`) | no pass or fail: a delivery played on the page with real touches by a hand like a child's; a picture 1.2 s before every danger and of every failure card, and a diary of the tries |
 | `tools/sound-check.js` (steps for `tools/cdp.js`) | every sound, engine, tune and three drives rendered and measured: loudness, peaks, clicks, holes, what lies above 3 kHz. `WAV=1` writes them as files for a person who can listen |

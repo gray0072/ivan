@@ -109,17 +109,18 @@ const Render = (() => {
     const world = ctx.getTransform(); ctx.setTransform(D, 0, 0, D, 0, 0);
     if (M.night > 0.03) darkness(run, m, cam, k, V, o);
     if (layers.length) { ctx.setTransform(world); still(true); each('shine', ctx, V, o); still(false); ctx.setTransform(D, 0, 0, D, 0, 0); each('over', ctx, W, H, o, cam); }
-    if (!layers.some((l) => l.dry && l.dry(run))) Effects.air(ctx, art, W, H, t, cam.x, cam.base, gale(cam.x)); Effects.speedLines(ctx, W, H, t, Math.hypot(m.vx, m.vy), dt);
+    if (!layers.some((l) => l.dry && l.dry(run))) { const air = () => Effects.air(ctx, art, W, H, t, cam.x, cam.base, gale(cam.x)); if (art.air === 'rain' || art.air === 'snow') outside(V, k, air); else air(); } Effects.speedLines(ctx, W, H, t, Math.hypot(m.vx, m.vy), dt);
     stats.frames++; stats.work += (performance.now() - now - stats.work) * 0.05;
     return cam;
   }
 
-  // the sky, only where no cave's wall hides it
-  function sky(V, cam, t, k) {
+  // only where no cave's wall hides the sky: for the sky itself, and for rain and snow
+  function outside(V, k, fn) {
     let x0 = V.x0, x1 = V.x1; for (const l of layers) { const c = l.covers && l.covers(V); if (!c) continue; if (c[0] <= x0) x0 = Math.max(x0, c[1]); if (c[1] >= x1) x1 = Math.min(x1, c[0]); } if (x1 - x0 < 0.01) return;
-    const part = x0 > V.x0 || x1 < V.x1, low = H / 2 + (cam.y - Ground.floor(V)) * k; if (part) { const a = Math.floor((x0 - V.x0) * k * D) / D, b = Math.ceil((x1 - V.x0) * k * D) / D; ctx.save(); ctx.beginPath(); ctx.rect(a, 0, b - a, H); ctx.clip(); }
-    Sky.draw(ctx, cam.x, cam.y, cam.base, t, low); if (part) ctx.restore();
+    const part = x0 > V.x0 || x1 < V.x1; if (part) { const a = Math.floor((x0 - V.x0) * k * D) / D, b = Math.ceil((x1 - V.x0) * k * D) / D; ctx.save(); ctx.beginPath(); ctx.rect(a, 0, b - a, H); ctx.clip(); }
+    fn(); if (part) ctx.restore();
   }
+  function sky(V, cam, t, k) { const low = H / 2 + (cam.y - Ground.floor(V)) * k; outside(V, k, () => Sky.draw(ctx, cam.x, cam.y, cam.base, t, low)); }
 
   // ---------- pictures made before they are needed ----------
   // Painting a picture takes some milliseconds: what a drive will need is painted at its start or a little in every frame, never when it comes into the picture.

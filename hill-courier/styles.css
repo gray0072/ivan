@@ -329,11 +329,22 @@ li.ok { color: var(--greenD); } li.miss { color: var(--redD); }
 /* ---------- a phone in landscape: every pixel of the height counts ---------- */
 @media (max-height: 430px) {
   .workshop .box { padding: 9px 17px 10px; gap: 8px; } .ups { gap: 5px 10px; } .up { min-height: 62px; padding: 1px 8px 4px; } .up .deal { gap: 1px; }
-  .slot { min-height: 70px; }
   .bar { min-height: 48px; padding: 3px 9px 5px; }
   .logo { font-size: 50px; } .titleBox { gap: 9px; }
   .fail .box { width: min(660px, 100%); padding: 9px 16px 11px; gap: 7px; } #fStrip { height: 38px; }
 }
+/* the garage on it: the parts take what the four gauges leave, also when a name needs two lines (checked by tools/shots.js, "gauges") */
+@media (max-height: 430px) and (min-aspect-ratio: 1/1) {
+  .side { padding: 7px 8px; gap: 5px; } .slots { gap: 5px 6px; } .slot { min-height: 70px; padding: 1px 2px; line-height: 1.06; } .slot > .pc, .slot > .gl { width: 29px; height: 29px; } .slot small { font-size: 10.5px; } .slot b { font-size: 11px; }
+  .gauges { gap: 2px; } .gauge p { line-height: 1.15; } .gauge svg { max-height: 23px; } .gbar { height: 8px; }
+}
+@media (max-height: 385px) and (min-aspect-ratio: 1/1) {
+  .fail .box { padding: 7px 16px 8px; gap: 5px; } #fStrip { height: 29px; }
+  .resBody { padding-top: 7px; } .resLeft { padding: 6px 12px; gap: 5px; } .resLeft h1 { font-size: 20px; } .bigStars svg { width: 48px; height: 48px; } .resRight { gap: 6px; } .resRight .letter { padding: 6px 13px 7px; font-size: 14px; line-height: 1.18; } .resRight .letter p + p { margin-top: 3px; } .resRight .letter .hello { font-size: 15px; } .resRight > .gift { padding: 2px 10px; } .s-result .acts { padding: 8px 14px 9px; }
+  .side { padding: 6px 8px 5px; } .slot { min-height: 62px; } .slot > .pc, .slot > .gl { width: 23px; height: 23px; } .gbar { margin-top: 1px; }
+}
+/* a narrow one: the name of the delivery needs the room, the hill is known by its picture */
+@media (max-width: 760px) and (min-aspect-ratio: 1/1) { .s-result .acts { gap: 6px; } .s-result .acts .btn { padding-left: 9px; padding-right: 9px; } .s-result .acts .btn .gl { display: none; } .s-garage .bar [data-act="test"] span { display: none; } .s-garage .bar [data-act="test"] { padding: 0 8px; } .s-garage .bar { gap: 6px; } .s-garage .bar h1 { font-size: 17.5px; } .s-garage .cargoRow { display: none; } }      /* the load is seen in the bed */
 /* ---------- a phone held upright ---------- */
 @media (max-aspect-ratio: 1/1) {
   .road.told { height: 74px; } .road.told p { top: 5px; }                      /* the words about the last try have a line of their own */

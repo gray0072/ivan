@@ -15,6 +15,8 @@ const Flow = (() => {
   let acc = 0, overT = 0, slow = 0;
   let painted = null;          // the road whose pictures are painted: once per road, so that the next try starts at once
 
+  let last = '';               // the delivery, or 'endless:<region>', the player was at last: the map opens there
+
   const isEndless = (id) => typeof id === 'string' && id.startsWith('endless:');
   function track(id) {
     const d = Progress.get(id);
@@ -38,18 +40,19 @@ const Flow = (() => {
   function leaveRun() { if (mode === 'load') curtain(null); mode = 'menu'; HUD.stop(); Sounds.on = false; Input.clear(); }
   function map() { leaveRun(); UI.show('map'); }
   function scout(id) {
-    leaveRun(); UI.show('scout', id);
+    last = id; leaveRun(); UI.show('scout', id);
     // a new region begins with Grandpa's letter, once
     const d = Progress.get(id), l = d && STORY.regions[d.region], key = d && 'region.' + d.region;
     if (l && !Save.data.seen[key] && !Save.isDone(id)) { Save.data.seen[key] = true; Save.write(); showLetter(l, tr('To the pickup!')); }
   }
   // after a result: the next delivery; at the end of a region the map, where the villages wake up; after the lamp the lighthouse
   function onward(d, next) { if (d.n === LAMP) { leaveRun(); UI.show('ending'); } else if (next && !Progress.isLast(d)) scout(next.id); else map(); }
-  function garage(id) { leaveRun(); Garage.start(id); UI.show('garage'); }
+  function garage(id) { last = id; leaveRun(); Garage.start(id); UI.show('garage'); }
   function toGarage() { const id = ctx.kind === 'test' ? ctx.from : ctx.id; garage(id); }
 
   // a delivery, or 'endless:<region>'
   function start(id) {
+    last = id;
     if (isEndless(id)) return begin(endlessCtx(id.slice(8)));
     const d = Progress.get(id);
     if (!d) return map();
@@ -84,7 +87,7 @@ const Flow = (() => {
   }
 
   // what the player met, for the words about a failure
-  const about = (c) => ({ n: c.d ? c.d.n : 0, lacks: c.d && c.build ? Needs.lacks(c.d.needs, c.build) : [], region: c.region, event: c.d && c.d.event ? c.d.event.type : null, cargo: c.cargo || [], has: Progress.has });
+  const about = (c) => ({ n: c.d ? c.d.n : 0, lacks: c.d && c.build ? Needs.lacks(c.d.needs, c.build) : [], met: c.d && c.build ? Needs.met(c.d.needs, c.build) : [], low: !!c.build && Needs.lower(c.d && c.d.needs, c.build), region: c.region, event: c.d && c.d.event ? c.d.event.type : null, cargo: c.cargo || [], has: Progress.has });
 
   function begin(c) {
     const build = Build.fix(Save.data.build || Build.default(), Save.data.parts), diff = Save.data.difficulty;
@@ -180,6 +183,7 @@ const Flow = (() => {
     const x = run.causeX, id = ctx.id;
     ctx.canRespawn = !DIFF[ctx.difficulty].noMailbox && run.mailbox >= 0;
     const a = { id, kind: ctx.kind, track: ctx.track, cause: run.cause, own: Barriers.words(run), about: about(ctx), x, distance: run.distance, mailbox: ctx.canRespawn, best: ctx.best, hint: null };
+    a.about.pool = (run.burn || 0) > 0.7;                               // it lies in a lake of lava, not on a hot floor
     if (ctx.kind === 'test') { restart(); return; }                     // on the test hill a failure is only a new start
     const load = Sim.result(run);
     if (run.cause === 'cargo' && load.broke) a.cause = 'cargoBroken';              // the last piece did not fall out, it broke in the bed
@@ -198,7 +202,7 @@ const Flow = (() => {
       // turned over in a flight (or the cargo fell out of that somersault): how the pedals work in the air is told at once, at every
       // level and with pictures, the first time; later it takes turns with the hint about the shape
       const roll = ctx.rolled && run.t - ctx.rolled.t < 3 && /^(tip|cargo)/.test(a.cause) ? (ctx.rolled.back ? 'air' : 'airFront') : null;
-      if (after && tries >= after && !quiet) { const what = roll && tries % 2 ? roll : a.cause; a.hint = hintFor(what, ctx.build, a.about, said[what] || 0); said[what] = (said[what] || 0) + 1; }
+      if (after && tries >= after && !quiet) { const what = roll && tries % 2 ? roll : a.cause; a.hint = hintFor(what, ctx.build, a.about, said[what] || 0); said[what] = (said[what] || 0) + 1; if (what !== roll) a.hint = driveFor(what, ctx.build, a.about, ctx.difficulty, tries) || a.hint; }
       a.hint = Needs.hint(ctx.d && ctx.d.needs, ctx.build, ctx.difficulty, tries, ctx.d && ctx.d.n, a.cause) || a.hint;                                              // who still drives without what the road asks for hears it plainly
       if (roll && !quiet && !Save.data.seen['tip.air']) { Save.data.seen['tip.air'] = true; Save.write(); a.hint = hintFor(roll, ctx.build, a.about); a.air = true; }
     } else {
@@ -325,6 +329,9 @@ const Flow = (() => {
   return {
     play, map, scout, onward, garage, toGarage, start, test, tryPart, restart, swap, giveUp, retry, pause, resume, demo, step, draw, key, changed, difficultyChanged, track, starTime,
     endless(r) { garage('endless:' + r); },
+    get last() { return last; },
+    // is `next` the delivery right after the last one, which is delivered?
+    onTo: (next) => { const d = Save.isDone(last) && Progress.after(last); return !!d && d.id === next; },
     lastFail: (id) => fails[id] || null,
     about: (d) => about({ region: d.region, d, cargo: d.cargo }),
     get run() { return run; }, get ctx() { return ctx; }, get mode() { return mode; },

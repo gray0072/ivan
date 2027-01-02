@@ -5,12 +5,14 @@
 // something outside the window, a button smaller than 40 px, a dialog that has to be scrolled. A steps file for tools/cdp.js:
 //
 //   bash hill-courier/tools/cpu4.sh node --experimental-websocket tools/cdp.js hill-courier/tools/shots.js <out-dir> --port 9413 --limit 280
-//   SIZES=land,port,desk   LANGS=en,ru,sv   ONLY=garage,fail …   only some of them;   PNG=0   the check without the pictures
+//   SIZES=land,port,desk,low,flat   LANGS=en,ru,sv   ONLY=garage,fail …   only some of them;   PNG=0   the check without the pictures
 //   GAME=<url of another copy of index.html>
 //
 // The last line is "shots: N screens, 0 problems"; it ends with an error when there are problems.
 
-const SIZES = { land: ['phone', 873, 393], port: ['phone', 393, 873], desk: ['desktop', 1366, 768] };
+const SIZES = { land: ['phone', 873, 393], port: ['phone', 393, 873], desk: ['desktop', 1366, 768], low: ['phone', 667, 375], flat: ['phone', 740, 360] };
+// the two smallest screens only show what has little room there; ONLY=… shows the rest too
+const SMALL = { low: 1, flat: 1 }, TIGHT = ['garage0', 'garage', 'garageLong', 'garageShort', 'garagePile', 'asksGarage9', 'asksGarage7', 'asksGarage6', 'garage17', 'garage18', 'garageMoonBat', 'map5', 'fail'];
 const pick = (name, all) => (process.env[name] ? process.env[name].split(',') : all);
 
 // the states of the save, set in the page
@@ -47,6 +49,7 @@ const SCREENS = {
   garage: ['shotSave(3); shotFail("valley-4","belly",60); Flow.garage("valley-4")', 350],
   garageLong: ['shotSave(5); shotParts(); Save.data.build = Build.fix(Object.assign(Build.default(), { length: 4, clearance: 4, wheelF: 4, wheelR: 4, bed: 2, engine: "electric", energy: "batHeavy", gear: "sticky", gadget: "wing", spare: "tracks" })); Flow.garage("valley-5"); document.querySelector("[data-item=engine]"); 1', 350],
   garageShort: ['shotSave(5); Save.data.build = Build.fix(Object.assign(Build.default(), { length: 0, clearance: 0, wheelF: 0, wheelR: 0, bed: 0 })); Flow.garage("valley-5")', 350],
+  garagePile: ['shotSave(23); shotParts(); delete Save.data.seen["new.turbo"]; Save.data.build = Build.fix(Object.assign(Build.default(), { length: 0, engine: "electric", energy: "batLight" }), Save.data.parts); Flow.garage("volcano-24")', 350],
   engines: ['shotSave(5); shotParts(); Flow.garage("valley-5"); document.querySelector("[data-arg=engine]").click()', 350],
   energies: ['shotSave(2); Flow.garage("valley-3"); document.querySelector("[data-arg=energy]").click()', 350],
   gears: ['shotSave(5); shotParts(); Flow.garage("valley-5"); document.querySelector("[data-arg=gear]").click()', 350],
@@ -148,12 +151,30 @@ const LETTERS = `(() => {
 const CARDS = `(() => {
   const out = [], track = Track.compile(Track.find('valley-4'), 1), about = { region: 'valley', cargo: ['crate'], event: null }, words = failText;
   for (const k in STORY.fails) {
-    const c = k.split('.')[0], list = STORY.hints[c] || STORY.hints.weak, clues = Object.values(STORY.clues).flatMap((o) => Object.values(o)).filter((o) => o.on.split(' ').includes(c)).flatMap((o) => o.say), hint = list.map((h) => h.text).concat(clues).map((t) => tr(t)).sort((a, b) => b.length - a.length)[0];
+    const c = k.split('.')[0], list = STORY.hints[c] || STORY.hints.weak, clues = Object.values(STORY.clues).flatMap((o) => Object.values(o)).filter((o) => o.on.split(' ').includes(c)).flatMap((o) => o.say), how = STORY.drive[c] || { say: [], plain: [] }, hint = list.concat(how.say, how.plain).map((h) => h.text).concat(clues).map((t) => tr(t)).sort((a, b) => b.length - a.length)[0];
     window.failText = () => STORY.fails[k];
     UI.closeAll(); UI.dialog(FailDialog, { id: 'valley-4', own: /Heavy|Light|Bridge|thinIce/.test(k) ? { own: 627, max: 580 } : { own: '3.4', max: '2.5' }, kind: 'delivery', track, cause: 'weak', about, x: 200, distance: 200, mailbox: true, hint, farther: k.length % 3 ? 128 : 0, short: k.length % 3 ? 0 : { cm: k.length % 2 ? 880 : 420, of: 1700 } });
     const l = ${AUDIT}; if (l.length) out.push('card ' + k + ': ' + l.slice(0, 2).join(' | '));
   }
   window.failText = words; UI.closeAll(); return out;
+})()`;
+
+// every name of a delivery over the garage, and every part in its square, on roads that ask for three things: is every line of the gauges whole inside the panel, and every name inside its square?
+const GAUGE_LINES = `(() => {
+  const out = [], look = (what) => {
+    const s = document.querySelector('.side').getBoundingClientRect(), top = Math.max(...[...document.querySelectorAll('.slot')].map((e) => e.getBoundingClientRect().bottom)), rows = [...document.querySelectorAll('.gauge')].filter((e) => e.offsetHeight);
+    if (rows.length < 4) out.push(what + ': only ' + rows.length + ' gauges');
+    for (const e of rows) for (const k of [e.querySelector('p'), e.querySelector('.gbar')]) { const r = k.getBoundingClientRect(); if (r.bottom > s.bottom - 1 || r.top < top || k.scrollWidth > k.clientWidth + 1) out.push(what + ': gauge "' + e.textContent + '" ' + [r.top, r.bottom].map(Math.round) + ', the panel ' + [top, s.bottom].map(Math.round)); }
+    for (const e of document.querySelectorAll('.slot')) { const r = e.getBoundingClientRect(); for (const k of e.querySelectorAll('small, b')) { const q = document.createRange(); q.selectNodeContents(k); const t = q.getBoundingClientRect(); if (t.bottom > r.bottom - 1 || t.top < r.top || t.left < r.left + 1 || t.right > r.right - 1) out.push(what + ': name "' + k.textContent + '" ' + [t.left - r.left, t.top - r.top, r.right - t.right, r.bottom - t.bottom].map(Math.round)); } if (r.width < 44 || r.height < 44) out.push(what + ': a square of ' + Math.round(r.width) + ' x ' + Math.round(r.height)); }
+  };
+  shotSave(32); shotParts(); Save.data.seen = { intro: true, pull: true };
+  for (const id of ['volcano-23', 'moon-31', 'snow-18']) for (const slot of ['engine', 'energy', 'gear', 'gadget', 'spare']) for (const p of Object.keys(PARTS[slot === 'spare' ? 'gear' : slot])) {
+    const b = Object.assign(Build.default(), { length: 3, gear: 'sticky', gadget: 'magnet', spare: 'tracks', engine: 'electric', energy: 'batLight' });
+    if (slot === 'energy') b.engine = PARTS.energy[p].fuel ? 'petrol' : 'electric'; if (slot === 'engine') b.energy = PARTS.engine[p].fuel ? 'tankL' : 'batHeavy'; if (slot === 'spare' && p === 'sticky') b.gear = 'plain';
+    b[slot] = p; Save.data.build = Build.fix(b, Save.data.parts); Flow.garage(id); look(id + ' ' + p);
+  }
+  for (const d of Progress.list()) { Flow.garage(d.id); const h = document.querySelector('.bar h1'); if (h.scrollWidth > h.clientWidth) out.push('the name is cut: ' + h.textContent + ' ' + h.scrollWidth + ' > ' + h.clientWidth); }
+  return out;
 })()`;
 
 module.exports = async ({ page, phone, desktop, ev, shot, sleep, log }) => {
@@ -168,7 +189,7 @@ module.exports = async ({ page, phone, desktop, ev, shot, sleep, log }) => {
     if (ok !== 'object') throw new Error('the game did not start: ' + ok);
     for (const lang of pick('LANGS', ['en', 'ru', 'sv'])) {
       for (const id of only) {
-        if (id === 'letters' || id === 'cards') continue;
+        if (id === 'letters' || id === 'cards' || id === 'gauges' || SMALL[size] && !process.env.ONLY && !TIGHT.includes(id)) continue;
         if (lang === 'sv' && !process.env.LANGS && !LONGEST_SV.includes(id)) continue;
         const [js, wait] = SCREENS[id];
         const e = await ev(`Flow.map(); I18N.set('${lang}'); ${js}; 1`);
@@ -180,6 +201,12 @@ module.exports = async ({ page, phone, desktop, ev, shot, sleep, log }) => {
         if (!Array.isArray(list) || list.length) { bad += Array.isArray(list) ? list.length : 1; log(size + ' ' + lang + ' ' + id + ':\n   ' + [].concat(list).slice(0, 9).join('\n   ')); }
         if (process.env.PNG !== '0') await shot([id, size, lang].join('-'));
         await ev('Input.clear(); 1');
+      }
+      if (!process.env.ONLY || only.includes('gauges')) {
+        const list = await ev(`Flow.map(); I18N.set('${lang}'); ` + GAUGE_LINES);
+        n++;
+        if (!Array.isArray(list) || list.length) { bad += Array.isArray(list) ? list.length : 1; log(size + ' ' + lang + ' gauges:\n   ' + [].concat(list).slice(0, 14).join('\n   ')); }
+        await ev('UI.show("map"); 1');
       }
       if (!process.env.ONLY || only.includes('cards')) {
         const list = await ev(`I18N.set('${lang}'); ` + CARDS);

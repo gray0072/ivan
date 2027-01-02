@@ -4,7 +4,8 @@
 (() => {
   const { LINE } = Ink, N = Ink.noise, H = Ink.hash, SIDE = 13;                 // m the mountain's face reaches out of the mouth
   let track = null, art = null, caves = [], lips = [], version = -1;
-  const toneOf = (a) => a.cave || { wall: Ink.mix(a.soil[1], '#2b1c4c', 0.45), near: Ink.mix(a.soil[1], '#2b1c4c', 0.62), deep: Ink.mix(a.soil[2], '#1c1238', 0.65), plain: true };
+  // what grows and lives in the dark, the tones of the wall: a region without caves of its own (the cave of No. 30) lends them from the Kettle
+  const of = (a) => a.cave || REGION_ART.volcano.cave, toneOf = of;
 
   function reset(t, a) { track = t; art = a; caves = []; lips = []; version = -1; }
   function sync() {
@@ -42,7 +43,7 @@
   const lamps = (p) => (p.kind === 'niche' ? veiled('niche' + p.v, NICHE, (c) => paintNiche(c, p.v), 0.165) : veiled('smithy', SMITHY, paintSmithy, 0.03));
   const near = (p, y, o) => Math.max(0, Math.min(1, (Math.hypot(p.x - o.m.x, y - o.m.y) - 1.9) / 1.4)) * Math.min(1, o.night / 0.6);      // 1: it shines by itself, 0: beside the machine
   // what stands at which place of the wall: every 5.5 m one thing, high enough that the machine never hides it for long
-  const at = (i) => { const h = H(i * 13 + 5), x = i * 5.5 + (h - 0.5) * 1.6; return { x, y: 2.75 + H(i * 7) * 0.8, kind: art.cave && !lips.some((l) => x > l.x0 - 2.6 && x < l.x1 + 2.6) ? (h < 0.24 ? 'smithy' : h < 0.8 ? 'niche' : 'none') : 'none', v: Math.floor(H(i * 3) * 3) }; };
+  const at = (i) => { const h = H(i * 13 + 5), x = i * 5.5 + (h - 0.5) * 1.6; return { x, y: 2.75 + H(i * 7) * 0.8, kind: !lips.some((l) => x > l.x0 - 2.6 && x < l.x1 + 2.6) ? (h < 0.24 ? 'smithy' : h < 0.8 ? 'niche' : 'none') : 'none', v: Math.floor(H(i * 3) * 3) }; };
 
   // ---------- behind the road ----------
   const roofY = (x) => ground(x) + 4.7 + N(x * 0.16, 4) * 1.3;                   // the cave's own ceiling: scenery, far above the machine
@@ -87,7 +88,7 @@
         const L = PlantsArt.LIGHT[p.kind]; if (!L || p.x < V.x0 - 2 || p.x > V.x1 + 2) continue; const a = o.lit(p); if (a < 0.03) continue;      // near the machine its own lamp does it, and nothing is painted over it
         ctx.globalAlpha = a; Sprites.at(ctx, PlantsArt.plant(p.kind, art, p.v, p.k), p.x, p.y, p.a || 0, p.k); ctx.globalAlpha = 1;
       }
-      if (art.cave) for (const q of caves) for (let i = Math.ceil((Math.max(q.x0, V.x0 - 2)) / 5.5); i * 5.5 < Math.min(q.x1, V.x1 + 2); i++) { const p = at(i); if (p.kind === 'none' || p.x < q.x0 + 2.4 || p.x > q.x1 - 2.4) continue; const y = ground(p.x) + p.y, a = near(p, y, o); if (a < 0.03) continue; ctx.globalAlpha = a; Sprites.at(ctx, lamps(p), p.x, y); ctx.globalAlpha = 1; }
+      for (const q of caves) for (let i = Math.ceil((Math.max(q.x0, V.x0 - 2)) / 5.5); i * 5.5 < Math.min(q.x1, V.x1 + 2); i++) { const p = at(i); if (p.kind === 'none' || p.x < q.x0 + 2.4 || p.x > q.x1 - 2.4) continue; const y = ground(p.x) + p.y, a = near(p, y, o); if (a < 0.03) continue; ctx.globalAlpha = a; Sprites.at(ctx, lamps(p), p.x, y); ctx.globalAlpha = 1; }
     }
     // the edges of low roofs: a warm line on the underside, a striped board with two lamps on the nose: seen as soon as it comes into the picture
     if (art.cave || k > 0.05) for (const l of lips) {
@@ -100,6 +101,6 @@
   function under(P, x) { for (let i = 1; i < P.length; i++) if (P[i][0] <= x) { const a = P[i], b = P[i - 1]; return a[1] + (b[1] - a[1]) * (x - a[0]) / Math.max(0.01, b[0] - a[0]); } return P[P.length - 1][1]; }
   const board = () => Sprites.get('cave|board', [-0.3, -0.1, 0.5, 0.95], (c) => { Ink.shape(c, () => Ink.box(c, -0.12, 0, 0.18, 0.72, 0.05), '#ffd23f', () => { for (let i = -1; i < 5; i++) { Ink.poly(c, [[-0.3, i * 0.26], [0.4, i * 0.26 + 0.3], [0.4, i * 0.26 + 0.43], [-0.3, i * 0.26 + 0.13]]); c.fillStyle = LINE; c.fill(); } }, 0.05); Ink.circle(c, 0.03, 0.8, 0.1); Ink.ink(c, '#fff0b0', 0.045); });
 
-  Render.add({ reset, far, shine, glow: glows, covers, plan: (c) => { sync(); const l = []; if (caves.length) { for (const v of [0, 1, 2]) { l.push(() => drip(v)); if (art.cave) l.push(() => lamps({ kind: 'niche', v })); } if (art.cave) l.push(() => lamps({ kind: 'smithy' })); for (const k of Object.values(PlantsArt.LIGHT)) l.push(() => glow(k[0], k[1])); } if (lips.length) { l.push(board); l.push(() => glow('#ffb45a', 1.5)); } return l; } });
-  globalThis.Caves = { inside, lit, glow, tone: () => toneOf(art) };
+  Render.add({ reset, far, shine, glow: glows, covers, plan: (c) => { sync(); const l = []; if (caves.length) { for (const v of [0, 1, 2]) { l.push(() => drip(v)); l.push(() => lamps({ kind: 'niche', v })); } l.push(() => lamps({ kind: 'smithy' })); for (const k of Object.values(PlantsArt.LIGHT)) l.push(() => glow(k[0], k[1])); } if (lips.length) { l.push(board); l.push(() => glow('#ffb45a', 1.5)); } return l; } });
+  globalThis.Caves = { of, inside, lit, glow, tone: () => toneOf(art) };
 })();

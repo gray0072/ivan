@@ -12,11 +12,19 @@ function failText(cause, q, own) {
   if (own && f[own.say]) return f[own.say];
   return (q && (cause === 'event' ? f['event.' + q.event] : f[cause + '.' + one] || f[cause + '.' + q.region])) || f[cause] || f.weak;
 }
-// the hint number k (0, 1, 2 …) for a cause: first what this road says about it (STORY.clues), then all that fit the machine in turn, so that Greta does not repeat herself
+// the hint number k (0, 1, 2 …) for a cause: first what this road says about it (STORY.clues), then all that fit the machine in turn and how one drives there (STORY.drive), so that Greta does
+// not repeat herself. Who has all that the road asks for hears of the driving first, and never of the parts for it
 function hintFor(cause, build, q, k = 0) {
   const all = STORY.hints[cause] || STORY.hints.weak, clues = Needs.shown(q.n, cause).filter((n) => (q.lacks || []).includes(n)).flatMap((n) => STORY.clues[q.n][n].say);
-  const list = clues.concat(all.filter((h) => h.when(build, q)).map((h) => h.text));
+  const met = q.met || [], fit = all.filter((h) => h.when(build, q) && !(h.of && h.of.split(' ').some((w) => met.includes(w)))).map((h) => h.text), drive = driving(cause, 'say', build, q);
+  const list = [...new Set(met.length && !q.lacks.length ? drive.concat(fit) : clues.concat(fit, drive))];
   return tr(list.length ? list[k % list.length] : all[all.length - 1].text);
+}
+
+// the same in plain words, from the same failure on as the plain sentence about the machine; null: not yet, or there is nothing to say
+function driveFor(cause, build, q, difficulty, tries) {
+  const from = STORY.needs.after[difficulty], list = from && tries >= from ? driving(cause, 'plain', build, q) : [];
+  return list.length ? tr(list[(tries - from) % list.length]) : null;
 }
 
 // how far it fell short at a gap, { cm, of: the gap }: from its far edge back to the front axle at the moment when the wheels came lower than that edge.

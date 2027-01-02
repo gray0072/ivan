@@ -41,8 +41,10 @@ UI.define('map', (() => {
       sec.style.setProperty('--sky0', r.sky[0]); sec.style.setProperty('--sky1', r.sky[1]); sec.style.setProperty('--top', top + 'px');
       sec.querySelectorAll('.node').forEach((n) => { n.style.left = n.dataset.x * s + 'px'; n.style.top = top + n.dataset.y * s + 'px'; });
     });
-    const fresh = box.querySelector('.village.fresh');
-    const mark = box.querySelector('.node.next') || [...box.querySelectorAll('.node.done')].pop(), to = mark ? mark.parentNode.offsetLeft + mark.offsetLeft - box.clientWidth / 2 : 0;
+    // it opens at the delivery one comes from, or at the next one when that was just delivered; of the woken villages only those of the region one comes from are shown first
+    const button = (id) => { const b = id && box.querySelector('.node [data-arg="' + id + '"]'); return b ? b.parentNode : null; }, next = box.querySelector('.node.next'), came = button(Flow.last.replace('endless:', ''));
+    const mark = (came && !came.matches('.next') && Flow.onTo(next && next.querySelector('button').dataset.arg) ? next : came) || next || [...box.querySelectorAll('.node.done')].pop();
+    const fresh = (came || mark) && (came || mark).parentNode.querySelector('.village.fresh'), to = mark ? mark.parentNode.offsetLeft + mark.offsetLeft - box.clientWidth / 2 : 0;
     clearTimeout(goOn);
     if (fresh) {                                                      // first the woken villages, then on to the next delivery, unless a finger is quicker
       const q = fresh.closest('.region'), r = REGIONS.find((x) => x.id === q.dataset.region), i = Progress.inRegion(r.id).findIndex((d) => d.n === +fresh.dataset.n);
