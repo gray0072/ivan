@@ -64,6 +64,12 @@ const SCREENS = {
   asksShort: ['shotSave(6); { const id = shotAsks(7); Flow.start(id); Flow.run.t = 20; Flow.run.bars[2].bad = "tooShort"; Flow.run.distance = 100; Save.data.fails[id] = 5; Sim.fail(Flow.run, "tooShort", 96); }', 1800],
   asksLong: ['shotSave(5); { const id = shotAsks(6); Progress.get(id).needs = { maxSize: 2.4, gear: ["tracks"] }; Flow.start(id); Flow.run.t = 20; Flow.run.bars[0].bad = "tooLong"; Flow.run.distance = 50; Save.data.fails[id] = 6; Sim.fail(Flow.run, "tooLong", 46); }', 1800],
   asksDrive: ['shotSave(8); Flow.start(shotAsks(9)); Flow.run.t = 0; Input.press({ code: "ArrowRight" })', 4200],
+  // it does not get on: the word over the road with the button; limits without a gate; a gap by far too wide
+  nudge: ['shotSave(3); Flow.start("valley-4"); Flow.run.t = 20; Object.assign(Flow.run.gained, { x: 1e9, told: 20 }); HUD.nudge("any")', 300], nudgeLong: ['shotSave(3); Flow.start("valley-4"); Flow.run.t = 20; Object.assign(Flow.run.gained, { x: 1e9, told: 20 }); HUD.nudge("any"); HUD.nudge("wall"); HUD.nudge("wall"); HUD.nudge("fence")', 300],
+  scout17: ['shotSave(16); shotParts(); Save.data.seen["region.snow"] = true; Save.data.build = Build.fix(Object.assign(Build.default(), { clearance: 3 }), Save.data.parts); Flow.scout("snow-17")', 300], garage17: ['shotSave(16); shotParts(); Save.data.build = Build.fix(Object.assign(Build.default(), { clearance: 3 }), Save.data.parts); Flow.garage("snow-17")', 1500],
+  garage18: ['shotSave(17); shotParts(); Save.data.build = Build.fix(Object.assign(Build.default(), { length: 3, engine: "diesel" }), Save.data.parts); Flow.garage("snow-18")', 1500], garage16: ['shotSave(15); shotParts(); Flow.garage("snow-16")', 2500],
+  failRoof: ['shotSave(16); shotParts(); Save.data.build = Build.fix(Object.assign(Build.default(), { clearance: 3 }), Save.data.parts); shotFail("snow-17", "roof", 50)', 1800],
+  failIce: ['shotSave(17); shotParts(); Save.data.build = Build.fix(Object.assign(Build.default(), { length: 3, engine: "diesel" }), Save.data.parts); Flow.start("snow-18"); Flow.run.bridges[0].broken = true; Flow.run.t = 20; Flow.run.distance = 80; Save.data.fails["snow-18"] = 5; Sim.fail(Flow.run, "bridge", 80)', 1800],
   builds: ['shotSave(4); Flow.garage("valley-4"); document.querySelector("[data-act=builds]").click()', 300],
   album: ['shotSave(4); Flow.map(); document.querySelector("[data-act=album]").click()', 300],
   // the story: Grandpa's letter of a region, the villages of three regions, the end
@@ -142,9 +148,9 @@ const LETTERS = `(() => {
 const CARDS = `(() => {
   const out = [], track = Track.compile(Track.find('valley-4'), 1), about = { region: 'valley', cargo: ['crate'], event: null }, words = failText;
   for (const k in STORY.fails) {
-    const list = STORY.hints[k.split('.')[0]] || STORY.hints.weak, hint = list.map((h) => tr(h.text)).sort((a, b) => b.length - a.length)[0];
+    const c = k.split('.')[0], list = STORY.hints[c] || STORY.hints.weak, clues = Object.values(STORY.clues).flatMap((o) => Object.values(o)).filter((o) => o.on.split(' ').includes(c)).flatMap((o) => o.say), hint = list.map((h) => h.text).concat(clues).map((t) => tr(t)).sort((a, b) => b.length - a.length)[0];
     window.failText = () => STORY.fails[k];
-    UI.closeAll(); UI.dialog(FailDialog, { id: 'valley-4', kind: 'delivery', track, cause: 'weak', about, x: 200, distance: 200, mailbox: true, hint, farther: k.length % 3 ? 128 : 0, short: k.length % 3 ? 0 : 120 });
+    UI.closeAll(); UI.dialog(FailDialog, { id: 'valley-4', own: /Heavy|Light|Bridge|thinIce/.test(k) ? { own: 627, max: 580 } : { own: '3.4', max: '2.5' }, kind: 'delivery', track, cause: 'weak', about, x: 200, distance: 200, mailbox: true, hint, farther: k.length % 3 ? 128 : 0, short: k.length % 3 ? 0 : { cm: k.length % 2 ? 880 : 420, of: 1700 } });
     const l = ${AUDIT}; if (l.length) out.push('card ' + k + ': ' + l.slice(0, 2).join(' | '));
   }
   window.failText = words; UI.closeAll(); return out;

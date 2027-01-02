@@ -37,7 +37,7 @@ const Sim = {
     Hazards.create(run);
     Vehicle.create(run, x);
     Cargo.create(run, run.kinds, saved);
-    run.stuck = { x, y: 0, t: 0 }; run.gained = { x, t: 0 };
+    run.stuck = { x, y: 0, t: 0 }; run.gained = Sim.fresh(x);
     const t = run.t, e = run.energy, quiet = run.quiet, none = { gas: 0, brake: 0.5 };
     run.quiet = true; run.settling = true;
     for (let i = Math.round(RULES.countdownSettle / PHYS.dt); i > 0; i--) Sim.step(run, none);
@@ -114,16 +114,41 @@ const Sim = {
     if (Math.hypot(body.x - st.x, body.y - st.y) > RULES.stuckDist || (run.gadget && run.gadget.active && run.gadget.type === 'winch')) { st.x = body.x; st.y = body.y; st.t = 0; }
     else if (press) st.t += dt; else st.t = Math.max(0, st.t - dt * 0.5);
     const bar = Barriers.at(run);
-    if (bar && bar.type === 'gate' && !run.over) { st.t = 0; run.gained.t = 0; }      // a gate decides for itself
+    if (bar && bar.type === 'gate' && !run.over) { st.t = 0; run.gained = Sim.fresh(run.gained.x); }      // a gate decides for itself
     // at a wall there is another way: time to go back, and a word about it
     const wall = (st.t > 0.6 || car.rolls > 0) && Sim.atWall(run);
     if (wall) { run.told = run.told || {}; if (!run.told[wall.x0]) { run.told[wall.x0] = true; run.emit('wall', { x: wall.foot0, only: !!wall.main }); } }
     // tried again and again and not a step farther: an icy hill, a hill too steep
-    const far = run.gained; if (body.x > far.x + 0.5) { far.x = body.x; far.t = 0; } else if ((input.gas || 0) > 0.5) far.t += dt;
-    // at a wall without another way two tries are enough, and the wall is the reason, whatever the wheels do at that moment
-    if (far.t > RULES.nowhereS * 0.4 && !run.gearPart.stick && run.track.walls.some((w) => far.x > w.foot0 - 6 && far.x < w.foot0 + 5)) return Sim.fail(run, 'wall', far.x);
-    if (far.t > RULES.nowhereS) return Sim.fail(run, car.wheels.some((w) => w.contact === 'ice' || w.contact === 'glaze') || /^(ice|glaze)$/.test(Track.matAt(run.track, far.x)) ? 'grip' : run.track.ways.some((w) => w.air && far.x > w.x0 - 8 && far.x < w.x1 + 1) ? 'jump' : Sim.why(run, far.x), far.x);
+    if (Sim._nowhere(run, input)) return;
     if (st.t > RULES.stuckS * (wall && !wall.main ? 2.5 : 1)) Sim.fail(run, up < RULES.tipUp && hangs ? (body.a - car.turned > 0 ? 'tipBack' : 'tipFront') : Sim.why(run));
+  },
+
+  // The farthest point since the last mailbox, and what was tried there since. t: s with a pedal pressed, work: s a gadget pulled or pushed, from: the point a run-up began, or null,
+  // vain: run-ups that came no farther, told: run.t of the word about it, or 0, y: as high as sticky wheels came up a wall there
+  fresh: (x, y = -Infinity) => ({ x, y, t: 0, work: 0, from: null, vain: 0, told: 0 }),
+  // no way on: first a word about it, then the run is over. Never while it still gains ground, and not while a gadget is at work. true: it is over
+  _nowhere(run, input) {
+    const car = run.car, body = car.body, dt = PHYS.dt, gas = (input.gas || 0) > 0.5, brake = (input.brake || 0) > 0.5, g = run.gadget, R = RULES; let far = run.gained;
+    if (body.x > far.x + 0.5) { run.gained = Sim.fresh(body.x, body.y); return false; }
+    if (run.gearPart.stick && body.y > far.y + 0.5 && car.wheels.some((w) => w.contact && w.ny < 0.7)) { run.gained = Sim.fresh(far.x, body.y); return false; }
+    const works = g && (g.active && (g.type === 'winch' || g.type === 'booster') || g.type === 'spring' && g.hopT !== undefined && run.t - g.hopT < 1.6);
+    const other = run.track.ways.some((w) => w.wall && !w.main && far.x > w.x0 && far.x < w.foot0 + 5);      // there the boards break under who rolls back
+    if (works) far.work += dt; else if (gas || brake && !other) far.t += dt;
+    // a run-up: some metres back (not a slide with the gas pressed), then forward again until it stops
+    if (!gas && body.x < far.x - R.runUp && (far.from === null || body.x < far.from)) far.from = body.x;
+    if (far.from !== null && body.x > far.from + R.runUp / 2 && body.vx < 0.3 && gas) { far.from = null; far.vain++; }
+    // at a wall without another way two tries are enough, and the wall is the reason, whatever the wheels do at that moment
+    if (far.t > R.wallS && Sim.reason(run) === 'wall') { Sim.fail(run, 'wall', far.x); return true; }
+    const tries = far.from !== null;                                                                          // in the middle of a run-up
+    if (!works && !other && !far.told && (!tries && far.t > R.noWayS || far.vain > 1 || far.t > R.giveUpS)) { far.told = run.t; run.emit('noWay', { x: far.x, cause: Sim.reason(run) }); }
+    if (far.t + far.work > R.nowhereS || !works && !other && !tries && far.told && run.t - far.told > R.wordS && (far.t > R.giveUpS || far.vain > 1)) { Sim.fail(run, Sim.reason(run), far.x); return true; }
+    return false;
+  },
+  // why it did not get farther than run.gained
+  reason(run) {
+    const x = run.gained.x;
+    if (!run.gearPart.stick && run.track.walls.some((w) => x > w.foot0 - 6 && x < w.foot0 + 5)) return 'wall';
+    return run.car.wheels.some((w) => w.contact === 'ice' || w.contact === 'glaze') || /^(ice|glaze)$/.test(Track.matAt(run.track, x)) ? 'grip' : run.track.ways.some((w) => w.air && x > w.x0 - 8 && x < w.x1 + 1) ? 'jump' : Sim.why(run, x);
   },
 
   // the way whose wall the machine stands at without wheels that climb it, or null

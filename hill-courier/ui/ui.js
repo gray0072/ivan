@@ -120,6 +120,7 @@ const UI = (() => {
     pause() { Flow.pause(); },
     leaveTest() { Flow.toGarage(); },
     swap() { Flow.swap(); },
+    giveUp() { Flow.giveUp(); },
     close() { close(); }
   };
   function refreshToggles() {

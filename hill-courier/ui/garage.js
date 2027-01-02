@@ -326,12 +326,13 @@ const Garage = (() => {
   }
   const DEG = 180 / Math.PI;
   function gauges() {
-    const f = figures(), x = f.balance, road = f.road, up = Math.max(5, Math.round(f.climb * DEG / 5) * 5), range = Math.max(50, Math.round(f.range / 50) * 50);
-    const why = { tip: tr('then it tips'), pull: tr('then no pull'), slip: tr('then it slips'), belly: tr('then it hangs') }[f.why];
-    const top = Math.max(road * 3, 750), steep = steepest().deg;
+    const f = figures(), x = f.balance, road = f.road, up = Math.max(5, f.sureClimb ? Math.round(f.climb * DEG) : Math.round(f.climb * DEG / 5) * 5), range = Math.max(50, Math.round(f.range / 50) * 50);
+    const why = { tip: tr('then it tips'), pull: tr('then no pull'), slip: tr('then it slips'), belly: tr('then it hangs'), load: tr('then the load falls') }[f.why];
+    const top = Math.max(road * 3, 750), hill = steepest(), steep = hill.deg, full = hill.wall ? 95 : 60, fails = up < steep, short = road > 0 && range < road * (G.job && G.job.skips ? Gauges.SURE : 1);      // where the drive had to be helped over a place the range is a guess: no alarm for a little
+    const ground = hill.wall ? 'wall' : hill.mat, slick = hill.wall || MATS[hill.mat].mu < 0.2;
     // the gates of this road: their limits stand on the bars of the weight and of the length
-    const kg = kilos(), size = Build.geometry(G.build).size, ask = gates(), by = (k) => ask.filter((q) => q.type === 'gate').map((q) => q[k]).filter(Boolean), least = (l) => (l.length ? Math.min(...l) : undefined), most = (l) => (l.length ? Math.max(...l) : undefined), max = least(by('max')), min = most(by('min')), len = least(by('len')), reach = most(by('reach'));
-    const g = Build.geometry(G.build), of = (type, k) => ask.filter((q) => q.type === type).map((q) => q[k]), low = least(of('beam', 'h')), high = most(of('stumps', 'h')), big = most(of('grid', 'r')), small = Math.min(g.rF, g.rR);
+    const kg = kilos(), size = Build.geometry(G.build).size, ask = gates(), by = (k) => ask.filter((q) => q.type === 'gate').map((q) => q[k]).filter(Boolean), least = (l) => (l.length ? Math.min(...l) : undefined), most = (l) => (l.length ? Math.max(...l) : undefined), limit = Barriers.limits(Flow.track(G.id) || { endless: true }), max = least(by('max').concat(limit.kg || [])), min = most(by('min')), len = least(by('len')), reach = most(by('reach'));
+    const g = Build.geometry(G.build), of = (type, k) => ask.filter((q) => q.type === type).map((q) => q[k]), low = least(of('beam', 'h').concat(limit.roof || [])), gives = low === limit.roof ? Barriers.ROOF_GIVES : 0.005, high = most(of('stumps', 'h')), big = most(of('grid', 'r')), small = Math.min(g.rF, g.rR);
     const said = tr('The flag is what this road asks for.'), at = (m) => (m - 250) / 1100;
     const row = (glyph, name, text, bar, title, sure = true, cls = '') => '<div class="gauge ' + cls + (sure ? '' : ' rough') + '" title="' + esc(title || '') + '">' + Glyph.svg(glyph, 24) + '<div><p><span>' + esc(name) + '</span><b>' + esc(text) + '</b></p>' + bar + '</div></div>';
     const fill = (k, mark, cls = '') => '<div class="gbar ' + cls + '"><i style="transform:scaleX(' + Math.max(0.02, Math.min(1, k)).toFixed(3) + ')"></i>' + (mark !== undefined ? '<u style="left:' + (Math.min(1, mark) * 100).toFixed(1) + '%"></u>' : '') + '</div>';
@@ -341,12 +342,13 @@ const Garage = (() => {
       // the length has its row where there is room, and on every screen when a gate measures it
       [len || reach ? 0 : 9, row('length', tr('Length'), tr('{n} m', { n: I18N.num(size, 1) }), fill((size - 1.8) / 3, len || reach ? ((len || reach) - 1.8) / 3 : undefined, len && size > len + 0.005 || reach && size < reach - 0.005 ? 'warn' : ''), len || reach ? said : '', true, len || reach ? 'long asked' : 'long')],
       // what a beam, stumps or a cattle grid measure
-      low && [0, row('height', tr('Height'), tr('{n} m', { n: I18N.num(g.height, 1) }), fill((g.height - 0.9) / 1.3, (low - 0.9) / 1.3, g.height > low + 0.005 ? 'warn' : ''), said)],
+      low && [0, row('height', tr('Height'), tr('{n} m', { n: I18N.num(g.height, 1) }), fill((g.height - 0.9) / 1.3, (low - 0.9) / 1.3, g.height > low + gives ? 'warn' : ''), said)],
       high && [0, row('belly', tr('Under the belly'), tr('{n} cm', { n: Math.round(g.clearance * 100) }), fill(g.clearance / 1.1, high / 1.1, g.clearance < high - 0.005 ? 'warn' : ''), said)],
       big && [0, row('wheel', tr('Wheels'), tr('{n} cm', { n: Math.round(small * 200) }), fill(small / 0.72, big / 0.72, Barriers.verdict({ type: 'grid', r: big }, 0, g) ? 'warn' : ''), said)],
       [5, row('balance', tr('Balance'), Math.abs(x) < 0.12 ? tr('in the middle') : x > 0 ? tr('to the nose') : tr('to the back'), '<div class="gbar two"><s style="left:' + (50 + x * 48).toFixed(1) + '%"></s></div>')],
-      [f.why === 'tip' || up < steep ? 1 : 2, row('pull', tr('Climbs'), tr('up to {n}°', { n: up }) + ', ' + why, fill(up / 60, steep ? steep / 60 : undefined, f.why === 'tip' || up < steep ? 'warn' : ''), steep ? tr('The flag is the steepest place of this road: {n}°.', { n: steep }) : '', f.sureClimb)],
-      [road && range < road ? 1 : 3, row('range', airless() && PARTS.engine[G.build.engine].fuel ? tr('Goes with its air') : tr('Goes'), f.range >= road * Gauges.FAR * 0.99 && road ? tr('over {n} m', { n: range }) : tr('about {n} m', { n: range }), fill(range / top, road ? road / top : undefined, road && range < road ? 'warn' : ''), road ? tr('The flag is the length of this road.') : '', f.sureRange)]
+      // measured on the ground of the hardest hill of this road: ice and walls have their own picture before the name
+      [fails || f.why === 'tip' ? 1 : 2, row(slick ? ground : 'pull', tr('Climbs'), tr('up to {n}°', { n: up }) + (hill.wall && !fails ? '' : ', ' + why), fill(up / full, steep ? steep / full : undefined, fails || !steep && f.why === 'tip' ? 'warn' : ''), steep ? tr('The flag is the hardest hill of this road: {what}, {n}°.', { what: tr(SURFACE_TEXT[ground]), n: steep }) : '', f.sureClimb)],
+      [short ? 1 : 3, row('range', airless() && PARTS.engine[G.build.engine].fuel ? tr('Goes with its air') : tr('Goes'), f.range >= road * Gauges.FAR * 0.99 && road ? tr('over {n} m', { n: range }) : tr('about {n} m', { n: range }), fill(range / top, road ? road / top : undefined, short ? 'warn' : ''), road ? tr('The flag is the length of this road.') : '', f.sureRange)]
     ].filter(Boolean);
     let left = 4; for (const r of rows.slice().sort((a, b) => a[0] - b[0])) r[2] = left-- > 0;
     return rows.map((r) => (r[2] ? r[1] : r[1].replace('class="gauge ', 'class="gauge extra '))).join('');
@@ -369,6 +371,8 @@ const Garage = (() => {
     ctx.clearRect(0, 0, w, h);
     if (!t) { const m = Progress.record(G.id.slice(8)); Strip.flags(ctx, { x: 6, y: 0, w: w - 12, h: h - 9 }, { m, best: m, car: false }); return; }        // the endless road: the record and the next flag
     Strip.draw(ctx, { x: 6, y: 3, w: w - 12, h: h - 4 }, t, { fail: last ? last.x : null, steep: steepest(), load: gates().length ? { ...Build.geometry(G.build), kg: kilos() } : null });
+    const box = Strip.scale(t, { x: 6, y: 3, w: w - 12, h: h - 4 });
+    lowRoof(ctx, t, { X: box.X, Y: (x) => box.Y(Strip.heightAt(t, x)) }, Build.geometry(G.build), h < 46 ? 0.72 : 0.86);
   }
 
   function update() {
@@ -379,6 +383,7 @@ const Garage = (() => {
     root.querySelector('.stepper').innerHTML = stepper();
     root.querySelector('.slots').innerHTML = slots();
     root.querySelector('.gauges').innerHTML = gauges();
+    if (Barriers.limits(Flow.track(G.id) || { endless: true }).roof) strip();
     if (gates().length) strip();                                       // a gate of this road turns red or not with every step
     root.querySelector('.side').classList.toggle('open', !!G.open);
     root.querySelector('.drawerBox').innerHTML = G.open ? drawer() : '';
@@ -454,7 +459,7 @@ const Garage = (() => {
         ORDER.map((k) => '<button type="button" class="handle' + (ITEMS[k].place ? ' place' : '') + '" tabindex="-1" data-item="' + k + '" title="' + esc(ITEMS[k].name()) + '" aria-label="' + esc(ITEMS[k].name()) + '"><span></span></button>').join('') +
         '</div><span id="hand">' + Glyph.svg('hand', 54) + '</span>' + tip() + '<div class="stepper"></div></div>' +
         '<aside class="side"><div class="slots"></div><div class="gauges"></div><div class="drawerBox"></div></aside></div>' +
-        (d || G.id && G.id.startsWith('endless:') ? '<footer class="road' + (d ? '' : ' flags') + '"><canvas id="gStrip"></canvas>' + (last ? '<p' + (atLeft(last) ? ' class="right"' : '') + '>' + Glyph.svg('none', 16) + esc(tr('Last time')) + ': ' + esc(tr(failText(last.cause, d && Flow.about(d)).text, last.own)) + '</p>' : '') + '</footer>' : '');
+        (d || G.id && G.id.startsWith('endless:') ? '<footer class="road' + (d ? '' : ' flags') + '"><canvas id="gStrip"></canvas>' + (last ? '<p' + (atLeft(last) ? ' class="right"' : '') + '>' + Glyph.svg('none', 16) + esc(tr('Last time')) + ': ' + esc(tr(failText(last.cause, d && Flow.about(d), last.own).text, last.own)) + '</p>' : '') + '</footer>' : '');
     },
     after(root) { bind(root.querySelector('.stage')); update(); strip(); },
     leave() { if (G) { G.drag = null; G.show = null; } },

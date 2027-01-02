@@ -128,10 +128,10 @@ html.titled #game { left: 27%; }
 .view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .lastFail { position: absolute; left: 8px; top: 8px; display: flex; align-items: center; gap: 4px; background: var(--paper); border: 2px solid var(--ink); border-radius: 9px; padding: 1px 8px 2px 4px; font-size: 13px; }
 .facts { grid-row: 1 / 3; grid-column: 2; display: flex; flex-direction: column; justify-content: space-between; gap: 7px; }
-.fact { flex: 1; display: grid; grid-template-columns: auto 1fr; align-content: center; column-gap: 8px; background: #fff; border: var(--line); border-radius: 12px; padding: 4px 10px; min-height: 0; }
+.fact { flex: 1 1 auto; display: grid; grid-template-columns: auto 1fr; align-content: center; column-gap: 8px; background: #fff; border: var(--line); border-radius: 12px; padding: 4px 10px; min-height: 0; }
 .fact small { grid-column: 1 / 3; color: var(--grey); font-size: 12px; font-weight: 700; }
 .fact > div { display: flex; }
-.fact > b { align-self: center; font-size: 14px; }
+.fact > b { align-self: center; font-size: 14px; line-height: 1.15; }
 .fact.wayFact { grid-template-columns: minmax(0, auto) auto; justify-content: start; } .wayFact > b { white-space: nowrap; } .wayFact .cg { flex: 0 1 auto; min-width: 0; } .wayFact .cg svg { max-width: 100%; }
 .say { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .say > div { position: relative; flex: 1; background: #fff; border: var(--line); border-radius: 13px; padding: 5px 12px 7px; }
@@ -240,6 +240,8 @@ html.touch .pad:not([hidden]) { display: grid; }
 #testBack { position: absolute; left: 50%; transform: translateX(-50%); top: calc(50px + var(--t)); }
 #swapBtn { position: absolute; left: 50%; transform: translateX(-50%); top: calc(88px + var(--t)); } #swapBtn:active { transform: translate(-50%, 3px); }
 #testBack:active { transform: translate(-50%, 3px); }
+#hudNudge { position: absolute; left: 50%; transform: translateX(-50%); top: calc(50px + var(--t)); display: flex; align-items: center; gap: 9px; width: max-content; max-width: min(620px, calc(100vw - 24px)); padding: 4px 6px 6px 7px; border: var(--line); border-radius: 15px; background: var(--paper); pointer-events: none; animation: pop .18s; }
+#hudNudge[hidden] { display: none; } #hudNudge > .face, #hudNudge > .gl { flex: none; } #hudNudge p { font-weight: 900; font-size: 15.5px; line-height: 1.2; } #hudNudge .btn { pointer-events: auto; flex: none; } .nudged ~ #turn { display: none; } .nudged .hudMsg { display: none; }
 #turn { position: fixed; left: 12px; right: 12px; top: 110px; display: flex; align-items: center; gap: 10px; background: var(--yellow); border: var(--line); border-radius: 14px; padding: 9px 12px; font-weight: 800; }
 
 /* ---------- dialogs ---------- */
@@ -346,7 +348,7 @@ li.ok { color: var(--greenD); } li.miss { color: var(--redD); }
   .side { min-height: 285px; }
   .acts { flex-wrap: wrap; } .acts .btn { flex: 1 1 auto; } .acts .grow { display: none; } .acts .btn.go { flex: 1 1 100%; order: 9; } .row:not(.low) .btn { flex: 1 1 auto; } .builds .dlgTop { flex-wrap: wrap; } .builds .dlgTop h2 { flex: 1 1 100%; }
   #turn { top: 186px; }
-  .hudTop { flex-wrap: wrap; } #hudStrip { order: 3; width: 100%; max-width: none; } .hudMsg, #testBack { top: 134px; } .hudMsg { white-space: normal; width: max-content; max-width: calc(100vw - 24px); text-align: center; line-height: 1.2; } #swapBtn { top: 268px; }
+  .hudTop { flex-wrap: wrap; } #hudStrip { order: 3; width: 100%; max-width: none; } .hudMsg, #testBack { top: 134px; } .hudMsg { white-space: normal; width: max-content; max-width: calc(100vw - 24px); text-align: center; line-height: 1.2; } #hudNudge { top: 134px; } #swapBtn { top: 268px; }
   .hudTip { white-space: normal; width: 80%; bottom: 210px; text-align: center; }
   .endWords { flex-wrap: wrap; } .endWords p { flex: 1 1 60%; font-size: 17px; } .endWords .btn { flex: 1 1 100%; } .far { flex-wrap: wrap; }
   .workshop .dlgTop .seg { order: 2; flex: 1 1 100%; } .workshop .dlgTop .seg button { flex: 1; }

@@ -132,7 +132,10 @@ const RULES = {
   tipS: 0.75,                 // s on the back before the run is over
   tipUp: 0.3,                 // cosine between the machine's up and the ground's: below it the machine lies
   stuckS: 3.0, stuckDist: 0.45,   // pressing the gas this long without moving this far
-  nowhereS: 20,                   // trying this long (a pedal pressed) without getting farther than before
+  // no way on: s of gas without getting farther than before until somebody says a word about it (the event noWay), and until the run is over; the second run-up in vain
+  // ends it too, `wordS` after the word at the earliest. wallS: at a wall without another way; nowhereS: while a gadget is at work, in a run-up, and where another way is open
+  noWayS: 5, giveUpS: 11, wordS: 3, wallS: 8, nowhereS: 20,
+  runUp: 3,                       // m back from the farthest point that count as the beginning of a run-up
   emptyS: 1.2, emptySpeed: 0.35,
   loseS: 0.25,                // s a piece of cargo may touch the ground before it counts as lost
   minCargoShare: 0.5,         // fewer pieces than this share: the delivery has failed (Easy: one piece is enough)
@@ -211,6 +214,7 @@ const COW = { half: 0.75, high: 1.4, stiff: 60, damp: 7, most: 90, patience: 1.4
 
 // what bars the road (sim/barriers.js): the post barrier, the fence, the bad air
 const BARRIER = {
+  tallest: 2, heaviest: 1100,   // m, kg with the load: no machine is more; a roof or a bridge beyond that limits nobody
   hookHolds: 1.7,       // a post with a hook lets the winch pull so much harder than a stone or a bush: up 60°, where no stud holds
   near: 2.5, slow: 0.8, standS: 0.5,   // m from the front to the arm, m/s, s: how a machine has to stand at a gate
   cool: 0.45,                          // heat a turbo loses per s while the arm is down, also when the foot stays on the gas: the wait is a rest

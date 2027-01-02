@@ -3,7 +3,7 @@
 // Hill Courier — what lies over the driving: energy, heat (only when it matters), the road with the machine and the ghost, the
 // condition of every piece of cargo, coins, the time against the star, the pause button, the pedals of a touch screen, one line of
 // messages and the first tips. All in one low row at the top, so that the road stays free on a phone in landscape. The numbers are
-// written only when they change. Used by game.js: HUD.start(ctx), HUD.frame(run, dt), HUD.stop().
+// written only when they change. Used by game.js: HUD.start(ctx), HUD.frame(run, dt), HUD.stop(), HUD.nudge(cause).
 
 const HUD = (() => {
   const $ = (id) => document.getElementById(id);
@@ -28,7 +28,7 @@ const HUD = (() => {
     $('testBack').hidden = c.kind !== 'test';
     $('testBack').innerHTML = Glyph.svg('wrench', 22) + '<span>' + esc(tr('Back to the garage')) + '</span>';
     $('hudTimeBox').classList.remove('late');
-    message(null); tip(null);
+    message(null); tip(null); nudge(null);
     // the very first start: the gas pedal calls until it is pressed
     $('hud').classList.toggle('known', Object.keys(Save.data.done).length > 0);
     $('hud').classList.toggle('teach', c.kind === 'delivery' && !Save.data.seen['tip.pedals']);
@@ -110,6 +110,7 @@ const HUD = (() => {
     if (run.build.spare && !box && !tipName && !run.over && run.things.some((q) => q.type === 'mailbox' && !q.taken && q.x > run.car.body.x && q.x - run.car.body.x < 26)) tip('swap', esc(tr('Stop at the mailbox to change the wheels.')), 5);
     // a load that hates heat, beside an engine that burns: said when the first damage is done, once a drive
     if (!warned && run.hot > 0 && run.enginePart.fuel && !run.over) { const q = run.cargo.find((c) => CARGO[c.kind].heat && !c.lost && c.hp < 0.97); if (q) { warned = true; message(tr('It is hot here, and the engine burns too. {what} will not like that!', { what: tr(CARGO_TEXT[q.kind]) }), 'bad', 3.4); } }
+    if (!$('hudNudge').hidden && (run.over || !run.gained.told)) nudge(null);
     if (msgT > 0 && (msgT -= dt) <= 0) message(null);
     if (tipT > 0 && (tipT -= dt) <= 0) tip(null);
   }
@@ -149,6 +150,13 @@ const HUD = (() => {
     Save.data.seen['tip.' + name] = true;
     if (tipName === name) tip(null);
   }
+  // it does not get on here: somebody says a word about it, and a way to the garage lies beside it, until it gets farther after all. who: null is the driver
+  let nudges = 0;
+  function nudge(cause) {
+    const el = $('hudNudge'); $('hud').classList.toggle('nudged', !!cause); el.hidden = !cause; if (!cause) return;
+    const own = STORY.calls[cause] || STORY.calls.any, any = STORY.calls.any, k = nudges++, c = k % 2 ? any[(k >> 1) % any.length] : own[(k >> 1) % own.length];
+    el.innerHTML = (c.who ? Faces.svg(c.who, 40) : Glyph.svg('mail', 34)) + '<p>' + esc(tr(c.text)) + '</p>' + UI.btn('giveUp', tr('Garage') + (Input.touch ? '' : ' (G)'), { glyph: 'wrench' });
+  }
   // a phone held upright: a friendly line, the game goes on
   let turnSeen = false;
   function askTurn() {
@@ -156,5 +164,5 @@ const HUD = (() => {
     $('turn').hidden = !ask;
     if (ask) { $('turn').innerHTML = '<span>' + esc(tr('Turn the phone: you will see more of the road.')) + '</span><button type="button" class="btn" id="turnOk">' + esc(tr('All right')) + '</button>'; $('turnOk').onclick = () => { turnSeen = true; $('turn').hidden = true; }; }
   }
-  return { start, stop, frame, atMailbox, swapped, message, tip, tipDone, resize() { back = null; stripT = 0; if (on) askTurn(); }, get on() { return on; } };
+  return { start, stop, frame, atMailbox, swapped, message, nudge, tip, tipDone, resize() { back = null; stripT = 0; if (on) askTurn(); }, get on() { return on; } };
 })();

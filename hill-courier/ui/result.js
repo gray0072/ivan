@@ -6,17 +6,20 @@
 
 // what a failure is called: with the words of its event, its cargo or its region when there are any; an unknown cause gets the general
 // one. q: Flow.about(delivery)
-function failText(cause, q) {
+// own: the figures of its limit, { own, max, say } (Barriers.words): a roof or ice with a limit has words of its own for them
+function failText(cause, q, own) {
   const f = STORY.fails, one = q && q.cargo.every((k) => k === q.cargo[0]) ? q.cargo[0] : '';
+  if (own && f[own.say]) return f[own.say];
   return (q && (cause === 'event' ? f['event.' + q.event] : f[cause + '.' + one] || f[cause + '.' + q.region])) || f[cause] || f.weak;
 }
-// the hint number k (0, 1, 2 …) for a cause: all that fit the machine in turn, so that Greta does not repeat herself
+// the hint number k (0, 1, 2 …) for a cause: first what this road says about it (STORY.clues), then all that fit the machine in turn, so that Greta does not repeat herself
 function hintFor(cause, build, q, k = 0) {
-  const list = (STORY.hints[cause] || STORY.hints.weak).filter((h) => h.when(build, q));
-  return tr(list[k % list.length].text);
+  const all = STORY.hints[cause] || STORY.hints.weak, clues = Needs.shown(q.n, cause).filter((n) => (q.lacks || []).includes(n)).flatMap((n) => STORY.clues[q.n][n].say);
+  const list = clues.concat(all.filter((h) => h.when(build, q)).map((h) => h.text));
+  return tr(list.length ? list[k % list.length] : all[all.length - 1].text);
 }
 
-// how many cm were missing at a gap: from its far edge back to the front axle at the moment when the wheels came lower than that edge.
+// how far it fell short at a gap, { cm, of: the gap }: from its far edge back to the front axle at the moment when the wheels came lower than that edge.
 // trace: [x, y, …] of the body, 10 a second; null when it did not come near. So a better machine shows, even when it still falls.
 function missedBy(run, trace) {
   const x = run.causeX, z = run.track.zones.find((q) => q.type === 'pit' && x > q.x0 - 1 && x < q.x1 + 1), g = run.geometry;
@@ -27,7 +30,7 @@ function missedBy(run, trace) {
     if (x0 > x1 + 3 || x1 < z.x0 - 6) return null;               // a small step back is the bump against the far wall, a long one the mailbox
     if (y0 < edge || y1 >= edge) continue;
     const m = z.x1 - (x0 + (x1 - x0) * (y0 - edge) / (y0 - y1)) - g.axleF.x + g.com.x;
-    return m < z.x1 - z.x0 ? Math.max(10, Math.round(m * 10) * 10) : null;
+    return { cm: Math.max(10, Math.round(Math.min(m, z.x1 - z.x0) * 10) * 10), of: (z.x1 - z.x0) * 100 };      // it only rolled over the edge: the whole gap
   }
   return null;
 }
@@ -40,16 +43,16 @@ function cookedBy(run) {
 
 const FailDialog = {
   cls: 'fail', sudden: true,           // it comes while the fingers are on the pedals: UI ignores them for a moment
-  // a: { id, track, cause, x, hint: text | null, air: the pedals in a flight, left | farther (m), short (cm, missedBy): what makes one try again, mailbox, distance, kind, best, record }
+  // a: { id, track, cause, x, hint: text | null, air: the pedals in a flight, left | farther (m), short: { cm, of: cm of the gap } (missedBy): what makes one try again, mailbox, distance, kind, best, record }
   html(a) {
-    const cook = a.kind === 'delivery' && Flow.run && /^cargo/.test(a.cause) ? cookedBy(Flow.run) : null, f = cook ? STORY.fails.cooked : failText(a.cause, a.about), far = Math.max(0, Math.round(a.distance));
+    const cook = a.kind === 'delivery' && Flow.run && /^cargo/.test(a.cause) ? cookedBy(Flow.run) : null, f = cook ? STORY.fails.cooked : failText(a.cause, a.about, a.own), far = Math.max(0, Math.round(a.distance));
     const place = a.kind === 'endless' ? '<p class="far"><b>' + tr('{n} m', { n: far }) + '</b> ' + (a.record ? '<span class="new">' + esc(tr('a new record!')) + '</span>' : a.best ? esc(tr('The record: {n} m', { n: Math.round(a.best) })) : '') + '<span class="goal">' + esc(this.goal(a, far)) + '</span></p><canvas id="fFlags"></canvas>'
       // the pictures of the pedals in the air take the place of the road: the card has to fit a phone
       : a.air ? '<p class="airTip"><span>' + Glyph.svg('gas', 38) + Glyph.svg('noseUp', 46) + '</span><span>' + Glyph.svg('brake', 38) + Glyph.svg('noseDown', 46) + '</span></p>'
         // who heated the load: the ground and the engine, each with its bar
         : cook ? '<p class="heatTip"><span>' + Glyph.svg('lava', 26) + '<i data-w="' + (1 - cook) + '"></i></span><span>' + Pic.part(Flow.run.build.engine, 30) + '<i data-w="' + cook + '"></i></span></p>' : '<canvas id="fStrip"></canvas>';
     // what makes one try again stands beside the title: under the text it took a line of its own
-    const near = a.short ? '<span class="new">' + esc(tr('Only {n} cm more, and you are over!', { n: a.short })) + '</span>' : a.left ? '<span class="new">' + esc(tr('Only {n} m were left!', { n: a.left })) + '</span>' : a.farther ? '<span class="new good">' + esc(tr('{n} m farther than before!', { n: a.farther })) + '</span>' : '';
+    const s = a.short, near = s ? (s.cm > 150 && s.cm > s.of * 0.45 ? '<span class="new hopeless">' + esc(tr('{n} m were missing. That was a very short flight.', { n: I18N.num(s.cm / 100, 0) })) + '</span>' : '<span class="new">' + esc(s.cm < 300 ? tr('Only {n} cm more, and you are over!', { n: s.cm }) : tr('Another {n} m, and you are over!', { n: I18N.num(s.cm / 100, 1) })) + '</span>') : a.left ? '<span class="new">' + esc(tr('Only {n} m were left!', { n: a.left })) + '</span>' : a.farther ? '<span class="new good">' + esc(tr('{n} m farther than before!', { n: a.farther })) + '</span>' : '';
     return '<div class="failTop"><h2>' + esc(tr(f.title)) + '</h2>' + near + '</div><p class="why">' + esc(tr(f.text, a.own)) + (a.kind === 'delivery' ? ' <small>' + esc(tr('{n} m of {all} m', { n: far, all: Math.round(a.track.finishX - a.track.startX) })) + '</small>' : '') + '</p>' + place +
       (a.hint ? UI.say('greta', a.hint, 'mini') : '') +
       '<div class="row">' + UI.btn('again', a.mailbox ? tr('Try again from the mailbox') : tr('Try again'), { cls: 'go big', def: true }) + UI.btn('garage', tr('Garage'), { glyph: 'wrench', cls: 'big' }) + '</div>' +

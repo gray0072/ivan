@@ -55,10 +55,22 @@ const Barriers = {
     if (run.gas > 0) Barriers.cough(run);
   },
 
-  // the two figures of a failure at a gate, as the card says them: { own, max }; null when it was no gate
+  // what a road allows where no gate stands: { kg: of the thin ice or the weak bridge that every machine has to cross, roof: m of the lowest tunnel, roofX: where }, both
+  // undefined where nothing limits. A fork over mud, a tunnel behind a lower beam and a roof no machine reaches do not count
+  ROOF_GIVES: 0.05,                       // m: springs and round corners let a machine through that is so much higher
+  limits(track) {
+    const out = {}; if (track.endless) return out;
+    for (const b of track.bridges) if (b.limitKg && b.limitKg < BARRIER.heaviest && (!b.soft || b.ice)) { const deep = !b.soft || track.zones.some((z) => z.type === 'water' && z.x1 > b.x0 && z.x0 < b.x1); if (deep && !(b.limitKg > out.kg)) { out.kg = b.limitKg; out.ice = !!b.ice; out.kgX = (b.x0 + b.x1) / 2; } }
+    const beams = track.things.filter((q) => q.type === 'beam').map((q) => q.h), low = Math.min(BARRIER.tallest, ...beams);
+    for (const c of track.chains) { if (c.kind !== 'platform' || c.way !== undefined) continue; const x0 = Math.min(...c.pts.map((p) => p[0])), x1 = Math.max(...c.pts.map((p) => p[0])), x = (x0 + x1) / 2, h = Math.min(...c.pts.map((p) => p[1])) - Track.heightAt(track, x); if (h > 0.5 && h + Barriers.ROOF_GIVES < low && !(h > out.roof)) { out.roof = Math.round(h * 100) / 100; out.roofX = x; } }
+    return out;
+  },
+  // the two figures of a failure, as the card says them: { own, max, say: the words it gets in STORY.fails }; null when it had no limit
   words(run) {
-    const q = run.bars.find((g) => g.bad && g.bad === run.cause); if (!q) return null;
     const num = (v) => (typeof I18N === 'undefined' ? v.toFixed(1) : I18N.num(v, 1)), ten = (v) => Math.round(v * 10) / 10, g = run.geometry;
+    if (run.cause === 'bridge') { const b = run.bridges.find((q) => q.broken && q.limitKg && Math.abs(run.causeX - (q.def.x0 + q.def.x1) / 2) < (q.def.x1 - q.def.x0) / 2 + 6), kg = Barriers.weight(run); return b && kg > b.limitKg ? { own: kg, max: b.limitKg, say: b.ice ? 'thinIce' : 'weakBridge' } : null; }
+    if (run.cause === 'roof') { const l = Barriers.limits(run.track); return l.roof && Math.abs(run.causeX - l.roofX) < 20 && g.height > l.roof ? { own: num(Math.max(l.roof + 0.1, ten(g.height))), max: num(l.roof), say: 'lowRoof' } : null; }
+    const q = run.bars.find((k) => k.bad && k.bad === run.cause); if (!q) return null;
     if (q.type === 'beam') return { own: num(Math.max(q.h + 0.1, ten(g.height))), max: num(q.h) };
     if (q.type === 'stumps') return { own: Math.round(g.clearance * 100), max: Math.round(q.h * 100) };
     if (q.type === 'grid') return { own: Math.round(Math.min(g.rF, g.rR) * 200), max: Math.round(q.r * 200) };

@@ -84,7 +84,7 @@ const Flow = (() => {
   }
 
   // what the player met, for the words about a failure
-  const about = (c) => ({ region: c.region, event: c.d && c.d.event ? c.d.event.type : null, cargo: c.cargo || [], has: Progress.has });
+  const about = (c) => ({ n: c.d ? c.d.n : 0, lacks: c.d && c.build ? Needs.lacks(c.d.needs, c.build) : [], region: c.region, event: c.d && c.d.event ? c.d.event.type : null, cargo: c.cargo || [], has: Progress.has });
 
   function begin(c) {
     const build = Build.fix(Save.data.build || Build.default(), Save.data.parts), diff = Save.data.difficulty;
@@ -123,7 +123,7 @@ const Flow = (() => {
     ctx.walls = ctx.walls || {};
     if (!w || ctx.walls[w.x0]) return;
     ctx.walls[w.x0] = true;
-    if (Sounds.on) HUD.message(tr('A wall! These wheels do not climb it. Slow down!'), 'bad', 2.6);
+    if (Sounds.on) HUD.message(tr('A wall ahead! Slow down!'), 'bad', 2.6);
   }
   // where there is no air some parts work differently: that is said, once in a drive, as soon as it rolls
   function noAir() {
@@ -168,7 +168,15 @@ const Flow = (() => {
   function resume() { UI.closeAll(); if (mode === 'paused') { mode = 'drive'; acc = 0; Input.clear(); } }
 
   // ---------- the ends ----------
-  function failed() {
+  // the driver has seen enough (the button beside the word about a place where it does not get on): this try has failed there, and the garage is open
+  function giveUp() {
+    if (mode !== 'drive' || ctx.kind === 'test' || !run.gained.told) return;
+    Sim.fail(run, Sim.reason(run), run.gained.x);
+    if (run.over !== 'failed') return;
+    mode = 'over'; overT = 0; failed(true); toGarage();
+  }
+  // quiet: no card, and no hint is used up
+  function failed(quiet) {
     const x = run.causeX, id = ctx.id;
     ctx.canRespawn = !DIFF[ctx.difficulty].noMailbox && run.mailbox >= 0;
     const a = { id, kind: ctx.kind, track: ctx.track, cause: run.cause, own: Barriers.words(run), about: about(ctx), x, distance: run.distance, mailbox: ctx.canRespawn, best: ctx.best, hint: null };
@@ -190,9 +198,9 @@ const Flow = (() => {
       // turned over in a flight (or the cargo fell out of that somersault): how the pedals work in the air is told at once, at every
       // level and with pictures, the first time; later it takes turns with the hint about the shape
       const roll = ctx.rolled && run.t - ctx.rolled.t < 3 && /^(tip|cargo)/.test(a.cause) ? (ctx.rolled.back ? 'air' : 'airFront') : null;
-      if (after && tries >= after) { const what = roll && tries % 2 ? roll : a.cause; a.hint = hintFor(what, ctx.build, a.about, said[what] || 0); said[what] = (said[what] || 0) + 1; }
-      a.hint = Needs.hint(ctx.d && ctx.d.needs, ctx.build, ctx.difficulty, tries) || a.hint;                                              // who still drives without what the road asks for hears it plainly
-      if (roll && !Save.data.seen['tip.air']) { Save.data.seen['tip.air'] = true; Save.write(); a.hint = hintFor(roll, ctx.build, a.about); a.air = true; }
+      if (after && tries >= after && !quiet) { const what = roll && tries % 2 ? roll : a.cause; a.hint = hintFor(what, ctx.build, a.about, said[what] || 0); said[what] = (said[what] || 0) + 1; }
+      a.hint = Needs.hint(ctx.d && ctx.d.needs, ctx.build, ctx.difficulty, tries, ctx.d && ctx.d.n, a.cause) || a.hint;                                              // who still drives without what the road asks for hears it plainly
+      if (roll && !quiet && !Save.data.seen['tip.air']) { Save.data.seen['tip.air'] = true; Save.write(); a.hint = hintFor(roll, ctx.build, a.about); a.air = true; }
     } else {
       const coins = Progress.purse('endless', run.coins, ctx.coinValue);
       if (!ctx.cheated) {
@@ -201,7 +209,7 @@ const Flow = (() => {
         Save.data.coins += coins; Save.write();
       }
     }
-    UI.dialog(FailDialog, a);
+    if (!quiet) UI.dialog(FailDialog, a);
   }
   function delivered() {
     const result = Sim.result(run), id = ctx.id;
@@ -274,7 +282,7 @@ const Flow = (() => {
     if (mode !== 'drive') return false;
     if (e.code === 'Escape' || e.code === 'KeyP') { pause(); return true; }
     if (e.code === 'KeyR') { restart(); return true; }
-    if (e.code === 'KeyG' && ctx.kind === 'test') { toGarage(); return true; }
+    if (e.code === 'KeyG') { if (ctx.kind === 'test') toGarage(); else giveUp(); return true; }
     if (e.code === 'KeyE') { swap(); return true; }
     return Input.press(e);
   }
@@ -315,7 +323,7 @@ const Flow = (() => {
   }
 
   return {
-    play, map, scout, onward, garage, toGarage, start, test, tryPart, restart, swap, retry, pause, resume, demo, step, draw, key, changed, difficultyChanged, track, starTime,
+    play, map, scout, onward, garage, toGarage, start, test, tryPart, restart, swap, giveUp, retry, pause, resume, demo, step, draw, key, changed, difficultyChanged, track, starTime,
     endless(r) { garage('endless:' + r); },
     lastFail: (id) => fails[id] || null,
     about: (d) => about({ region: d.region, d, cargo: d.cargo }),
@@ -368,7 +376,8 @@ const Flow = (() => {
   Events.on('cargoLost', (e) => { if (Sounds.on) HUD.message(tr('{what} is lost!', { what: tr(CARGO_TEXT[e.kind] || e.kind) }), 'bad'); });
   Events.on('flip', (e) => { if (Sounds.on) HUD.message(e.turns > 1 ? tr('A double somersault!') : tr('A somersault!'), 'good'); });
   Events.on('parcel', () => { if (Sounds.on) HUD.message(tr('A hidden parcel!'), 'good'); });
-  Events.on('wall', (e) => { if (Sounds.on) HUD.message(e && e.only ? tr('It does not go up here. These wheels do not hold on a wall.') : tr('It does not go up here. There is another way!'), 'bad', 3.2); });
+  Events.on('wall', (e) => { if (Sounds.on) HUD.message(e && e.only ? tr('It does not go up here. Hm!') : tr('It does not go up here. There is another way!'), 'bad', 3.2); });
+  Events.on('noWay', (e) => { if (Sounds.on && Flow.mode === 'drive' && Flow.ctx.kind !== 'test') HUD.nudge(e.cause); });
   Events.on('swim', () => { if (Sounds.on) HUD.message(tr('It swims! Keep the gas: the wheels are the paddles'), 'good'); });
   Events.on('bedWet', () => { if (Sounds.on) HUD.message(tr('The water comes into the bed!'), 'bad'); });
   Events.on('clog', () => { if (Sounds.on) HUD.message(tr('Sand on the sticky wheels'), 'bad'); });

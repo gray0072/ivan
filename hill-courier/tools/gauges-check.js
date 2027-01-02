@@ -5,6 +5,8 @@
 // (against "climbs up to N°") and along the deliveries with the bot (the energy used against "goes about N m").
 // Both are checked: the measured figures (Gauges.probe, what the player reads after a moment) and the quick estimate (Gauges.of).
 // The machines have no upgrades, every second one has all of them at the last level.
+// Then the hardest hill of a road (Gauges.steepest): on the roads that ask for a part to get up there, a machine that gets past it must not be shown as too weak,
+// and one that fails there must be. ROADS: those roads; at least nine of ten machines have to be judged right.
 // Usage: node hill-courier/tools/gauges-check.js [machines, default 40]. Exit code 1 when the figures are off: the mean error of
 // the climb over 5° or of the range over 15 % when measured; over 8° or a half when estimated.
 
@@ -51,6 +53,26 @@ for (const d of Track.all()) {
   }
 }
 console.log('  the estimate of the range by part and road, 1 is right: ' + Object.keys(sides).map((k) => k + ' ' + Math.exp(sides[k].reduce((a, q) => a + q, 0) / sides[k].length).toFixed(2)).join(', '));
-const pct = (f) => Math.exp(f / Math.max(1, runs)) - 1, climbT = sumT / N, ok = climbT < 5 && pct(farT) < 0.15 && climb < 8 && pct(far) < 0.5 && runs > 0;
+const ROADS = [4, 8, 13, 16, 20, 27, 30]; let right = 0, judged = 0; const wrong = {};
+const every = Object.values(PARTS).flatMap((p) => Object.keys(p)).filter((p) => PARTS.engine[p] || PARTS.energy[p] || PARTS.gear[p] || PARTS.gadget[p]);
+for (const d of Track.all().filter((q) => ROADS.includes(q.n))) {
+  const track = Track.compile(d, 1), hill = Gauges.steepest(track), from = hill.x - hill.len / 2 - 8, past = hill.x + hill.len / 2 + 3;
+  for (let i = 0, got = { true: 0, false: 0 }; i < 60 && Math.min(got.true, got.false) < N / 8; i++) {
+    const needs = d.needs || {}; let build = randomBuild(G, rnd, every);
+    for (const k of Object.keys(needs)) if (rnd() < 0.7 && Array.isArray(needs[k])) { if (k !== 'any') build[k] = needs[k][0]; else if (needs[k][0].spare) { build.gear = needs[k][0].gear[0]; build.spare = needs[k][0].spare[0]; } }
+    if (Build.check(build, every).length) continue;
+    build = Gauges.shod(build, hill);                                                                                                     // the gauge tells of the better pair of wheels; when to change them is another question
+    const r = Sim.create({ track, build, cargo: d.cargo, quiet: true, difficulty: 'medium', upgrades: {} });
+    while (!r.over && r.t < 150) { Sim.step(r, Bot.drive(r)); r.wantSwap = false; }
+    const up = r.over === 'delivered' || r.causeX > past;
+    if (!up && (r.causeX < from || !/^(weak|grip|wall|tipBack)$/.test(r.cause)) || got[up] >= N / 8) continue;      // it failed before, or for another reason
+    got[up]++; judged++;
+    const j = truth(build, d.cargo, { track, id: d.id, upgrades: {} }), says = Math.round(j.climb * DEG) >= hill.deg;
+    if (says === up) right++; else { wrong[d.n] = (wrong[d.n] || 0) + 1; if (process.argv[3]) console.log(`  ${d.n} ${name(build)}: the gauge says ${Math.round(j.climb * DEG)}° (${j.why}) of ${hill.deg}°, on the road ${up ? 'it gets up' : r.cause + '@' + r.causeX.toFixed(0)}`); }
+  }
+}
+const fair = right / Math.max(1, judged);
+console.log(`  the hardest hill of ${ROADS.join(', ')}: ${right} of ${judged} machines are judged as the road judges them; wrong ones by road: ${JSON.stringify(wrong)}`);
+const pct = (f) => Math.exp(f / Math.max(1, runs)) - 1, climbT = sumT / N, ok = climbT < 5 && pct(farT) < 0.15 && climb < 8 && pct(far) < 0.5 && runs > 0 && fair >= 0.9;
 console.log(`gauges-check: ${ok ? 'OK' : 'FAILED'} (measured: climb off by ${climbT.toFixed(1)}° on ${N} machines, range by ${(pct(farT) * 100).toFixed(0)} % on ${runs} drives, ${(msT / jobs).toFixed(0)} ms each; estimated: ${climb.toFixed(1)}°, ${(pct(far) * 100).toFixed(0)} %)`);
 process.exit(ok ? 0 : 1);

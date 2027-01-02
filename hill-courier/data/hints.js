@@ -45,7 +45,9 @@ STORY.fails = {
 };
 
 // Greta's hints: words, never the answer. All whose test fits are said in turn, the best first (hintFor): b is the build, q what the
-// player met: { region, event: its type or null, cargo: [kinds], has(part): is it open }. A list ends with one that always fits.
+// player met: { region, event: its type or null, cargo: [kinds], has(part): is it open, n, lacks: what the road asks for and the machine has not }.
+// A list ends with one that always fits, or the clue of the road (STORY.clues) is said instead.
+const misses = (q, k) => (q.lacks || []).includes(k);
 STORY.hints = {
   // the machine turned over in the air: that is the pedals, not the shape. Said once at any level (Flow.failed)
   air: [{ when: (b, q) => q.region === 'moon', text: 'A jump takes seconds here. Let go of the gas and press the brake: it makes the machine level again.' }, { when: (b, q) => q.region !== 'moon', text: 'The pedals work in the air too: the gas lifts the nose, the brake drops it. Let go of the gas when you fly!' }],
@@ -100,18 +102,18 @@ STORY.hints = {
     { when: () => true, text: 'What is the heaviest thing on board? Does it have to come along?' }
   ],
   grip: [
-    { when: (b, q) => q.region === 'snow' && b.gear !== 'studs', text: 'Ice laughs at smooth soles. A cat would put out its claws.' },
+    { when: (b, q) => q.region === 'snow' && b.gear !== 'studs' && !misses(q, 'gadget'), text: 'Ice laughs at smooth soles. A cat would put out its claws.' },
     { when: (b, q) => b.gear === 'sticky' && q.region === 'canyon', text: 'Sticky wheels full of sand stick to nothing. They would love a puddle.' },
-    { when: (b) => b.engineAt === 'front' && b.energyAt === 'front', text: 'All the weight is on one end. The other wheels only tickle the road.' },
-    { when: () => true, text: 'Less gas, more grip. Strange, but true.' }
+    { when: (b, q) => !misses(q, 'gear') && !misses(q, 'gadget') && b.engineAt === 'front' && b.energyAt === 'front', text: 'All the weight is on one end. The other wheels only tickle the road.' },
+    { when: (b, q) => !misses(q, 'gear') && !misses(q, 'gadget'), text: 'Less gas, more grip. Strange, but true.' }
   ],
   weak: [
     { when: (b, q) => q.region === 'moon' && b.length <= 2, text: 'A short dog likes to stand on its hind legs. A long dog does not.' },
     { when: (b, q) => q.region === 'moon' && b.clearance >= 2, text: 'High up there is a fine view. But on a steep hill? Maybe lower?' },
     { when: (b) => b.engine === 'turbo', text: 'The turbo is a late riser. Wake it up before the hill, not on it.' },
-    { when: (b) => b.wheelF >= 3 || b.wheelR >= 3, text: 'Big wheels are fast, but hard to turn. Maybe smaller?' },
+    { when: (b, q) => !misses(q, 'engine') && (b.wheelF >= 3 || b.wheelR >= 3), text: 'Big wheels are fast, but hard to turn. Maybe smaller?' },
     { when: (b, q) => b.engine !== 'diesel' && q.has('diesel') && q.has('electric') && q.has('turbo'), text: 'One engine runs, one hurries, one hums, and one pulls. Which one is it?' },
-    { when: () => true, text: 'Too much luggage for this engine. Maybe lighter?' }
+    { when: (b, q) => !misses(q, 'engine'), text: 'Too much luggage for this engine. Maybe lighter?' }
   ],
   roof: [
     { when: () => true, text: 'You can duck. Can your machine? Maybe lower?' },
@@ -122,7 +124,7 @@ STORY.hints = {
     { when: (b, q) => q.region !== 'snow', text: 'The bridge has counted your kilograms. Maybe lighter? Or faster?' },
     { when: () => true, text: 'What is the heaviest thing on board? Does it have to come along?' }
   ],
-  fell: [{ when: () => true, text: 'A run-up is half of the jump.' }],
+  fell: [{ when: (b, q) => !misses(q, 'gadget'), text: 'A run-up is half of the jump.' }],
   cargo: [
     { when: (b, q) => q.cargo.includes('sheep') && b.bed < 2, text: 'A sheep looks for the lowest fence. How high is yours?' },
     { when: (b, q) => q.cargo.includes('balloons'), text: 'Balloons want to go up, and the wind helps them. What could hold them?' },
@@ -140,8 +142,8 @@ STORY.hints = {
     { when: () => true, text: 'A long dog steps over the ditch. A short one takes a bath.' }
   ],
   wall: [
-    { when: (b, q) => q.region !== 'canyon', text: 'A fly can do it. What does a fly have on its feet? Or go back and take the other way.' },
-    { when: (b, q) => q.region !== 'canyon', text: 'Come to the wall slowly, then brake: you roll back. The old planks crack, and there is a road below.' }
+    { when: (b, q) => q.region !== 'canyon' && !misses(q, 'gear'), text: 'A fly can do it. What does a fly have on its feet? Or go back and take the other way.' },
+    { when: (b, q) => q.region !== 'canyon' && !misses(q, 'gear'), text: 'Come to the wall slowly, then brake: you roll back. The old planks crack, and there is a road below.' }
   ],
   jump: [
     { when: (b) => b.clearance <= 1, text: 'A run-up is half of the jump. And low machines find a door under it.' },
@@ -264,7 +266,7 @@ Object.assign(STORY.hints, {
 // any: [{ gear: ['studs'] }, { gadget: ['winch'] }] }; two gears: any: [{ gear: ['studs'], spare: ['tracks'] }, { gear: ['tracks'], spare: ['studs'] }].
 // Who has failed often enough and still drives without it is told in one plain sentence instead of a riddle; never on Hard ----
 STORY.needs = {
-  after: { easy: 4, medium: 6, hard: null },                       // from this failure on
+  after: { easy: 3, medium: 6, hard: null },                       // from this failure on
   part: {
     tracks: 'This road asks for tracks.', studs: 'This road asks for studs.', sticky: 'This road asks for sticky wheels.', fast: 'This road asks for fast wheels.', plain: 'This road asks for plain wheels.',
     electric: 'Only an electric engine gets through here.', diesel: 'This road asks for a diesel engine.', turbo: 'This road asks for a turbo engine.', petrol: 'This road asks for a petrol engine.',
@@ -292,10 +294,14 @@ const Needs = {
     if (T[k] && Array.isArray(l) && Array.isArray(T[k])) { const mid = l.reduce((a, v) => a + v, 0) / l.length; return tr(T[k][mid < 2 ? 0 : mid > 2 ? 1 : 2]); }
     return typeof T[k] === 'string' ? tr(T[k]) : '';
   },
-  // the sentence after so many failures, one need after another; null: not yet, or the machine has it all
-  hint(needs, build, difficulty, tries) {
+  // the keys of `needs` that the machine does not hold
+  lacks: (needs, build) => Object.keys(needs || {}).filter((k) => !Needs.holds(build, k, needs[k])),
+  // what the failure was about: the needs of road n that this cause shows
+  shown: (n, cause) => Object.keys(STORY.clues[n] || {}).filter((k) => STORY.clues[n][k].on.split(' ').includes(cause)),
+  // the sentence after so many failures: first what the last one was about, and after three more anything that is missing; null: not yet, or the machine has it all
+  hint(needs, build, difficulty, tries, n, cause) {
     const from = STORY.needs.after[difficulty]; if (!needs || !from || tries < from) return null;
-    const open = Object.keys(needs).filter((k) => !Needs.holds(build, k, needs[k])).map((k) => Needs.say(k, needs[k])).filter(Boolean);
+    const lacks = Needs.lacks(needs, build), now = lacks.filter((k) => Needs.shown(n, cause).includes(k)), open = (now.length || tries < from + 3 ? now : lacks).map((k) => Needs.say(k, needs[k])).filter(Boolean);
     return open.length ? open[(tries - from) % open.length] : null;
   }
 };
@@ -330,3 +336,71 @@ STORY.hints.grip.unshift(
   put('energy', { when: (b, q) => q.region === 'summit' && q.cargo.includes('lamp') && b.energy !== 'batHeavy' && b.energy !== 'batSolar', text: 'A hundred metres up, and no can. Who carries the biggest lunch? Or who eats sunshine?' });
   put('tooLow', { when: (b, q) => q.region === 'moon' && b.gadget !== 'spring', text: 'On the Moon a frog hops over a whole garden.' });
 }
+
+// ---- round 5, session 8a: the player finds the machine. Road by road (spec/clues.md): what the road asks for (a key of its `needs`), on: the failures that show it, say:
+// the riddles that come before the general ones while the machine lacks it. The plain sentence (STORY.needs) names first what the last failure was about ----
+STORY.clues = {
+  4: { engine: { on: 'weak grip energy tipBack', say: ['Listen on the hill: puff, puff, puff, silence. The one who got up here years ago said: tok, tok, tok.'] },
+    wheelF: { on: 'smallWheels', say: [] },
+    wheelR: { on: 'smallWheels', say: [] } },
+  5: { maxMass: { on: 'tooHeavy bridge', say: [] } },
+  6: { gear: { on: 'bog mud', say: ['Pola says: wheels roll in there, but never out. So what else could roll?'] } },
+  7: { clearance: { on: 'tooTall roof', say: ['Ugo\'s roots have never moved for anybody. So it is somebody else\'s turn.'] } },
+  8: { gadget: { on: 'grip weak tipBack', say: ['Do not look at the slime. Look at the top of the hill! Who put that there, and what for?'] } },
+  9: { maxSize: { on: 'tooLong', say: ['Sheep go into the lock one after another. Your machine wants to bring its tail along at once.'] } },
+  10: { gadget: { on: 'fence', say: ['SkyDrop asked: "Will you hop?" He thought that it was a joke.'] } },
+  11: { clearance: { on: 'soaked drown', say: [] } },
+  12: { energy: { on: 'energy', say: ['Everybody on this road runs dry, always at the same place. What did they all forget to pack?'] },
+    any: { on: 'sand', say: ['Omar says: the sand eats small wheels for breakfast.'] } },
+  13: { gear: { on: 'wall', say: [] } },
+  14: { engine: { on: 'fell jump', say: ['SkyDrop says: "For this canyon I take my loudest motor." For once he is right.'] },
+    any: { on: 'fell jump', say: [] } },
+  16: { gear: { on: 'grip weak', say: ['Only the cat of Lars gets up there, every day. Do not look at her whiskers. Look at her paws!'] } },
+  17: { clearance: { on: 'roof tooTall', say: ['The glacier will not pull in its belly, not even for the post. Who else could make room?'] },
+    gear: { on: 'bog snow', say: ['The snow there is only a blanket. Under it sleeps a bog, and it likes round feet.'] } },
+  18: { maxMass: { on: 'bridge drown', say: ['The fish can count. They count you, the pipes and every spoon on board.'] } },
+  19: { gadget: { on: 'drown', say: ['The ducks cross this river every morning. Not one of them has asked about the bridge.'] } },
+  20: { gadget: { on: 'grip fell weak jump', say: ['Karla says: no wheel holds on her jump. So let the wheels rest for a moment.'] } },
+  21: { engine: { on: 'noAir', say: ['Professor Zita\'s candle goes out after two steps. What on board is a candle too?'] },
+    clearance: { on: 'tooTall roof', say: [] } },
+  22: { gear: { on: 'wall burn', say: ['Spiders and flies climb here for breakfast. What do they have on their feet?'] },
+    gadget: { on: 'cargo', say: ['Ole asks who will hold the sheep up there. He has only two hands, and both are asleep.'] } },
+  23: { any: { on: 'smallWheels', say: ['The guest who lost his shoes had very small feet.'] },
+    clearance: { on: 'tooLow belly', say: ['The stumps are still warm. Who would like to lie down on them?'] } },
+  24: { maxSize: { on: 'tooLong', say: [] },
+    engine: { on: 'cargoBroken cargo burn', say: ['SkyDrop says: "I do not burn, I only hum." He means his motor.'] } },
+  26: { minMass: { on: 'tooLight cargo tipBack', say: ['The goat flew, and its owner flew. The church tower stayed where it was. Why?'] } },
+  27: { any: { on: 'grip bog mud snow', say: ['Igor says: no wheel gets on with both halves. He did not say that you may bring only one pair.'] } },
+  28: { gadget: { on: 'fell jump', say: ['On the slide all wheels are equally fast, and then they all fall equally deep. Who does not fall?'] } },
+  29: { minSize: { on: 'tooShort', say: [] },
+    gadget: { on: 'fence', say: ['These hens live high up. They have seen many run-ups and are not afraid of any.'] } },
+  30: { engine: { on: 'noAir', say: [] },
+    energy: { on: 'energy', say: [] },
+    any: { on: 'grip bog mud snow', say: ['First the bog, then the ice. Whoever wears the same shoes for both needs a lot of time.'] } },
+  31: { minSize: { on: 'tooShort', say: [] },
+    clearance: { on: 'tooTall roof', say: ['Whoever built this road was very short. And he liked sausages: long and low.'] } },
+  32: { any: { on: 'smallWheels', say: ['Everything that fell through the grid was small. The cupboard was not.'] } },
+  33: { any: { on: 'tooLow belly', say: ['You can step over a garden, or hop over it. Only do not lie down in it.'] } }
+};
+// what is said over the road when a machine does not get on (HUD.nudge), by the cause; any: for every cause. who: null is the driver
+STORY.calls = {
+  grip: [{ who: 'greta', text: 'You are polishing the hill. It already shines!' },
+    { who: null, text: 'The wheels are dancing. I am only watching.' }],
+  weak: [{ who: 'greta', text: 'The engine says please. The hill says no.' },
+    { who: null, text: 'Uff. Uff. Is there a lift here?' }],
+  fence: [{ who: null, text: 'Hello? Would the hen open the door, please?' },
+    { who: 'greta', text: 'The hen has opened one eye. Now it is asleep again.' }],
+  wall: [{ who: null, text: 'Hm. The road goes on up there. And I am down here.' },
+    { who: 'greta', text: 'Push as long as you like. That wall was here first.' }],
+  any: [{ who: null, text: 'I know this stone by now. We say hello to each other.' },
+    { who: 'greta', text: 'A snail has just overtaken you. It waved.' },
+    { who: null, text: 'If I wait here, will the road come to me?' },
+    { who: 'greta', text: 'I have put the kettle on. Shall we look at the machine?' },
+    { who: 'greta', text: 'That is enough for today, says the road. What do you say?' }]
+};
+// a limit without a gate: the figures come from Barriers.words
+Object.assign(STORY.fails, {
+  thinIce: { title: 'Knock, knock, fish!', text: 'Too heavy: {own} kg. The ice carries {max} kg.' },
+  weakBridge: { title: 'Crack!', text: 'Too heavy: {own} kg. The bridge carries {max} kg.' },
+  lowRoof: { title: 'Bonk!', text: 'Too high: {own} m. The way is {max} m high.' }
+});
