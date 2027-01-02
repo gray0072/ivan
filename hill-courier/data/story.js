@@ -105,15 +105,15 @@ const STORY = {
     22: { who: 'ole', text: 'The old road lies under lava. There is one more way, over the ceiling. I have not told the sheep yet.' },
     23: { who: 'bubble', text: 'Before our hotel there is a grating with steam for your feet. One guest lost both shoes in it. And behind it is our garden. It burned down last night, only the stumps are left.' },
     24: { who: 'skydrop', text: 'BEEP! First a short lock, then an oven as long as a street. Once I flew through it with a cake. It arrived as toast.' },
-    25: { who: 'tessa', text: 'The Kettle is humming a little. It always does that before it … oh.' },
+    25: { who: 'tessa', text: 'The Kettle is humming a little. It always does that before it … oh. You carry an anvil and a cake? The anvil is heavy, the cake is soft, and the lava has never waited for anybody.' },
     26: { who: 'lotta', text: 'On Monday the wind brought us a goat, on Tuesday its owner. Since then there is a scale at the gate.' },
     27: { who: 'igor', text: 'My road has two halves, ice and bog. They have not spoken to each other for years.' },
     28: { who: 'skydrop', text: 'Beep. An ice slide, and then nothing for sixteen metres. At the edge everybody is equally fast. I will go first. My battery is at four per cent. It is enough. It says so on my box.' },
     29: { who: 'otto', text: 'SkyDrop has crashed up there. The gate on the way has two buttons, far apart, like two who have quarrelled. Behind it the fences begin. But the post leaves nobody behind. Not even him.' },
     30: { who: 'otto', text: 'The last hill, and the longest. Bad air, bog, ice, and no can anywhere: they have all come. Do you still have Nino\'s wish? Keep it, you will not need it.' },
     31: { who: 'greta', text: 'Up there everything is six times lighter: you jump six times farther and brake six times later. The gate has two buttons, far apart. And whoever built the road behind it was very short.' },
-    32: { who: 'stella', text: 'Mind the old landing grid! Our whole lost and found office fell through it, one thing after another. Only the cupboard stayed on top. Now we live in the cupboard.' },
-    33: { who: 'otto', text: 'From here you are a little light that moves. Something grows on your road up there. Nobody planted it, and nobody mows it. The whole valley sits on the roofs and waves.' }
+    32: { who: 'stella', text: 'Between us and you lies a crater, 74 metres wide. You weigh almost nothing here, and so your wheels hold on to almost nothing. Our last visitor flapped with both arms. There is no air to flap in.' },
+    33: { who: 'otto', text: 'From here you are a little light that moves. Something grows on your road up there. Nobody planted it, and nobody mows it. Only a cow lives there. She jumped over the Moon once, and not quite far enough. The whole valley sits on the roofs and waves.' }
   },
 
   letters: {

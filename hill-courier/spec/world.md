@@ -47,7 +47,7 @@ Starts with: petrol, small tank, plain wheels.
 | 22 | The ceiling road | sheep | the ceiling is the only way: sticky wheels and the magnet; a loop | |
 | 23 | Lava steps | an aquarium | a grating and burned stumps: high on big wheels or tracks; hot ground: do not stop | |
 | 24 | Fireworks | fireworks | a lock, then an oven: short and electric; heat harms the cargo | solar battery |
-| 25 | The kettle boils (event) | an anvil, a cake | rising lava | |
+| 25 | The kettle boils (event) | an anvil, a cake | rising lava, always in sight | |
 
 ## 6. Storm Summit (wind, everything together)
 | # | Delivery | Cargo | New | Opens |
@@ -64,8 +64,8 @@ Low gravity, no air: a reward, easier than the summit and new to play. No parts 
 | # | Delivery | Cargo | New | Shape it asks for |
 |---|---|---|---|---|
 | 31 | Three short, one long | crates | jumps of three seconds, two buttons and a beam, climbs of 48° and 53° | long and low |
-| 32 | The sea of dust | SkyDrop himself | a landing grid, moon dust, rows of craters | big wheels or tracks |
-| 33 | 1204 parcels (event) | crates | moon plants in the way; all lost parcels want to go home at once and roll after the machine | high, or the jump spring; then quick |
+| 32 | The sea of dust | SkyDrop himself | a crater of 74 m at the start: a flight of seconds with the Earth behind it; then moon dust, rows of small craters | booster |
+| 33 | 1204 parcels (event) | crates | moon plants in the way; the cow that jumped over the Moon, and not quite far enough; all lost parcels want to go home at once and roll after the machine | high, or the jump spring; then quick |
 
 The last picture (`render/telescope.js`): at home people sit on the roofs, Otto and Selma stand at the telescope, and the pickup signs the Moon with an envelope and a heart. SkyDrop flies past with the parcels on one string. Then the Moon blinks three short, one long. Otto's letter 33 tells the same.
 

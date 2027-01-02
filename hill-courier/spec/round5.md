@@ -49,14 +49,14 @@ Momentum. With a run-up a long turbo on plain wheels takes 7 m of ice at 40°, 8
 | 22 The ceiling road | sticky wheels and the magnet | the old road below ends in 15 m of lava, the ceiling is the only way | light |
 | 23 Lava steps | high, and big wheels or tracks | the hotel garden: 14 m of grating, 14 m of burned stumps. (Steps and stones are no question: speed takes them, or nobody gets over) | quick over the hot ground |
 | 24 Fireworks | electric, short (at most 2.5 m) | a lock, then an oven of 112 m from a standing start: a burning engine cooks the load | quick battery |
-| 25 The kettle boils | open | the lava rises | turbo, booster |
+| 25 The kettle boils | open | the lava rises and stays close: a quick machine keeps 1 m, the usual one a hand's breadth, a slow strong one burns on the long flat before the climb | turbo, booster; a soft foot for the cake |
 | 26 Kites | heavy (759 kg, the load makes 780) | a scale "from 780 kg", then the storm | magnet, heavy battery, diesel |
 | 27 The two-gear road | studs and tracks (spare) | three terraces of ice behind a barrier, a mailbox, 36 m of bog. (Two terraces are no question for tracks with a booster) | |
 | 28 The broken cable road | wing or booster | an ice slide of 10 m and a gap of 16 m: the slide gives everybody the same speed. (Nothing asks for the wing alone: whatever the wing flies, a booster flies too) | fast |
 | 29 SkyDrop falls | long (3.1 m), jump spring | a barrier with two buttons, two fences. (No winch: it does not get over a fence, and 8 asks for it) | large tank |
 | 30 The lamp | electric, the solar or the heavy battery, studs and tracks (spare) | 790 m without a can: bad air, then a bog and right behind it three terraces of ice, then the lighthouse hill of 100 m | wise choice |
 | 31 Three short, one long | long (3.1 m), low (the two lowest steps) | a barrier with two buttons, a beam of 1.4 m | light nose |
-| 32 The sea of dust | big wheels or tracks | an old landing grid of 18 m, then dust | winch, middle length |
+| 32 The sea of dust | booster | the road begins with a crater of 74 m, `back: 4`. With a third of the weight the wheels hold a third: every machine leaves the edge at 8 to 14 m/s and falls after 20 to 60 m; there is no air for a wing; the spring comes 73 m far at best. The booster pushes three times the weight and flies 100 m and more | light, wide wheels for the dust behind it |
 | 33 1204 parcels | high, or the jump spring | moon plants, 7 m: step over them or hop (under so little weight the spring flies over) | quick |
 
 ## Sessions
@@ -71,8 +71,9 @@ Momentum. With a run-up a long turbo on plain wheels takes 7 m of ice at 40°, 8
 
 ## Decisions, tried and rejected
 
+- **32 asks what only the Moon can ask** (session 9c). Before, a grid of 18 m asked for the big wheels of 23 once more. Measured on the Moon with full upgrades: a flat edge lets only the spring over (29 asks for it), a ramp of dust stops most boosters too, mirror ice stops everybody. A ramp of 6 m, 2 m high, from a standing start and a crater of 74 m is the clear cut.
 - The barrier, not stronger parts: making ice more slippery or mud deeper hurts the feel of every road and the run-up still wins.
-- At most half of the roads 21 to 33 use the barrier, one each (24, 26, 27, 28, 29, 31). Roads that stop a machine by themselves need none: a grating or stumps of 14 m (23), a bog right before the ice (30), a beam (31), a grid of 18 m (32).
+- At most half of the roads 21 to 33 use the barrier, one each (24, 26, 27, 28, 29, 31). Roads that stop a machine by themselves need none: a grating or stumps of 14 m (23), a bog right before the ice (30), a beam (31), a crater at the start (32).
 - **A barrier that only stops people feels like an office** (a fresh player, round 7); one that weighs or measures is a joke. Plain ones are left only on 4, 16, 27 and 28. The natural standing start is the start of the road itself: `back: 6` in the delivery leaves 6 m behind the first mailbox, so nobody rolls back for a run-up (14, 20).
 - **A second answer with another idea** on 4, 6, 13 and 16 (and 12, 27, 33 before). The usual machine still never arrives. Every part stays necessary or one of two somewhere: studs 27 and 30 (16 takes the booster too), sticky wheels 22, the winch 8, tracks 17, the diesel 4.
 - **An open barrier falls shut** for who goes back from it (`BARRIER.roll`). Before, a light turbo on sticky wheels hopped back 3 m with the spring and came through the open arm at 12.7 m/s: that was the one machine that got over the ice of 16 without studs, whatever the slope.

@@ -32,7 +32,7 @@ function hand(G, k, rnd) {
     const t = r.build.gadget, x = r.car.body.x, front = G.Barriers.front(r), mat = G.Track.matAt(r.track, x, r.car.body.y);
     if (t === 'winch') return !r.gadget.rope && (still > 0.7 || r.track.things.some((h) => h.type === 'hook' && h.x > front + 2.5 && h.x < front + 14 && G.Track.heightAt(r.track, h.x) > G.Track.heightAt(r.track, front) + 1.5));
     if (t === 'spring') return r.gadget.ready >= 1 && (still > 0.7 || r.bars.some((f) => (f.type === 'fence' || f.type === 'stumps') && f.x > x && f.x - front < 1.6 && r.speed < 3));
-    if (t === 'booster') return r.gadget.fuel > 0 && (/ice|glaze/.test(mat) && r.car.grounded || still > 0.7 || r.event && r.event.state === 'on' && x - r.event.x < 9);
+    if (t === 'booster') return r.gadget.fuel > 0 && (/ice|glaze/.test(mat) && r.car.grounded || still > 0.7 || r.event && r.event.state === 'on' && x - r.event.x < 9 || r.track.zones.some((z) => z.type === 'pit' && z.x1 - z.x0 > 30 && x > z.x0 - 14 && x < z.x1 - 20));      // and at a hole as wide as a football field
     return false;
   };
   const press = (r) => {

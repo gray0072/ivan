@@ -19,21 +19,22 @@ TRACKS.moon = {
         ['gate', { reach: 3.1 }], ['flat', 14], ['beam', 1.4], ['flat', 12], ['on', 'rock'], ['climb', 2, 20], ['flat', 9], ['climb', 24, 48], ['flat', 30], ['on', 'dirt'], ['ramp', 12, 2.4, 0], ['parcel', 'moon-31-arc', 17, 11], ['coins', 7, 22, 1, 0.7], ['fall', 14, 34], ['flat', 12], ['mailbox'], ['flat', 14],
         ['on', 'rock'], ['climb', 2, 20], ['flat', 9], ['climb', 24, 53], ['flat', 28], ['on', 'dirt'], ['ramp', 12, 2.6, 0], ['coins', 9, 26, 1, 0.8], ['fall', 14, 34], ['flat', 14],
       ] },
-    // the grid of an old landing place, 18 m with holes for small wheels; then deep dust that swallows narrow ones, and rows of craters that catch long
-    // machines and trip short ones: the middle, on big wheels (or on tracks)
-    { id: 'moon-32', n: 32, region: 'moon', name: 'The sea of dust', cargo: ['drone'], par: 52, event: null, opens: [], weather: 'space', gravity: 0.3, airless: true, letter: 'moon-32', mat: 'rock', needs: { any: [{ wheels: [3, 4] }, { gear: ['tracks'] }] },
+    // a crater of 74 m right behind the start (`back`: nobody rolls back for a run-up). With so little weight the wheels hold little: whatever the engine, a machine leaves the edge at 8 to
+    // 12 m/s, and there is no air for a wing. Only the booster pushes without a road: here it is three times as strong as the weight, and the machine flies like a rocket (the parcel hangs above its way: who lifts the nose gets it). Then deep dust that
+    // swallows narrow wheels, and rows of small craters that catch long machines and trip short ones
+    { id: 'moon-32', n: 32, region: 'moon', name: 'The sea of dust', cargo: ['drone'], par: 34, event: null, opens: [], weather: 'space', gravity: 0.3, airless: true, back: 4, letter: 'moon-32', mat: 'dirt', needs: { gadget: ['booster'] },
       pieces: [
-        ['flat', 16], ['coins', 5, 12, 0.8], ['hill', 24, 1.6], ['flat', 9], ['on', 'dust'], ['flat', 20], ['on', 'rock'], ['flat', 9], ['mailbox'], ['flat', 9], ['grid', 0.5, 18], ['flat', 12],
-        ['crests', 5, 3.4, 1.1, 0.8], ['flat', 9], ['parcel', 'moon-32-high', 0, 6], ['flat', 5], ['mailbox'], ['flat', 9],
-        ['on', 'dust'], ['coins', 5, 18, 0.8], ['flat', 30], ['climb', 4, 22], ['flat', 10], ['on', 'rock'], ['flat', 9], ['boulder', 0.28], ['coins', 5, 14, 0.8], ['flat', 9], ['crests', 4, 3.4, 1.25, 0.8], ['flat', 14],
+        ['sign', 'gap'], ['flat', 2], ['ramp', 6, 2, 0], ['coins', 7, 92, 2, 8], ['parcel', 'moon-32-high', 70, 16.6], ['gap', 74, 12], ['flat', 24], ['mailbox'], ['flat', 14], ['coins', 3, 7, 0.8], ['dip', 28, 1.2], ['flat', 9], ['on', 'dust'], ['flat', 20], ['on', 'rock'], ['flat', 14],
+        ['crests', 5, 3.4, 1.1, 0.8], ['flat', 14], ['mailbox'], ['flat', 9],
+        ['on', 'dust'], ['coins', 3, 12, 0.8], ['flat', 30], ['climb', 4, 22], ['flat', 10], ['on', 'rock'], ['flat', 9], ['boulder', 0.28], ['coins', 2, 6, 0.8], ['flat', 9], ['crests', 4, 3.4, 1.25, 0.8], ['flat', 14],
       ] },
     // moon plants between the wheels, 7 m: who has the legs walks over them, the jump spring flies over them. Then 1204 parcels want to go home at once: downhill before them, over pits that only a quick machine on big wheels clears, or under the roof for the flat ones
     { id: 'moon-33', n: 33, region: 'moon', name: '1204 parcels', cargo: ['crate', 'crate', 'crate'], par: 54, opens: [], weather: 'space', gravity: 0.3, airless: true, letter: 'moon-33', mat: 'dirt', needs: { any: [{ clearance: [3, 4] }, { gadget: ['spring'] }] },
-      event: { type: 'parcels', from: 90, gap: 16, warn: 1.6, speed: 7.2, grow: 0.03, keep: 12 },
+      event: { type: 'parcels', from: 96, gap: 18, warn: 1.6, speed: 6.9, grow: 0.03, keep: 12 },
       pieces: [
-        ['flat', 16], ['coins', 5, 12, 0.8], ['flat', 9], ['sign', 'bumps'], ['flat', 14], ['stumps', 0.6, 7], ['flat', 12], ['up', 26, 5], ['flat', 20], ['down', 40, 8], ['flat', 9], ['sign', 'low'], ['flat', 22], ['ramp', 7, 1, 0], ['fork', { clear: 1.55 }, [['coins', 5, 14, 0.7], ['flat', 20]], [['coins', 6, 20, 1, 0.7], ['air', 12, -0.5], ['flat', 24]]], ['flat', 14], ['mailbox'], ['flat', 9],
-        ['down', 40, 8], ['waves', 3, 16, 1.4], ['flat', 9], ['sign', 'gap'], ['flat', 22], ['ramp', 9, 1.6, 0], ['coins', 7, 22, 1, 0.8], ['gap', 14, 9], ['flat', 14], ['mailbox'], ['flat', 9],
-        ['down', 30, 6], ['flat', 9], ['boulder', 0.22], ['flat', 24], ['ramp', 9, 1.6, 0], ['coins', 7, 24, 1, 0.8], ['gap', 16, 9], ['flat', 16], ['climb', 3, 20], ['flat', 14],
+        ['flat', 16], ['coins', 3, 8, 0.8], ['flat', 9], ['sign', 'bumps'], ['flat', 14], ['stumps', 0.6, 7], ['coins', 4, 9, 0.8], ['flat', 12], ['cow'], ['flat', 7], ['up', 26, 5], ['coins', 3, 8, 0.8], ['flat', 20], ['down', 40, 8], ['flat', 9], ['sign', 'low'], ['flat', 22], ['ramp', 7, 1, 0], ['fork', { clear: 1.55 }, [['coins', 4, 12, 0.7], ['flat', 20]], [['coins', 4, 18, 1, 0.7], ['air', 12, -0.5], ['flat', 24]]], ['flat', 14], ['mailbox'], ['flat', 9],
+        ['down', 40, 8], ['waves', 3, 16, 1.4], ['coins', 3, 8, 0.8], ['flat', 9], ['sign', 'gap'], ['flat', 22], ['ramp', 9, 1.6, 0], ['coins', 5, 20, 1, 0.8], ['gap', 14, 9], ['flat', 14], ['mailbox'], ['flat', 9],
+        ['down', 30, 6], ['flat', 9], ['boulder', 0.22], ['flat', 24], ['ramp', 9, 1.6, 0], ['coins', 4, 20, 1, 0.8], ['gap', 16, 9], ['flat', 16], ['climb', 3, 20], ['flat', 14],
       ] },
   ],
 

@@ -47,9 +47,9 @@ TRACKS.summit = {
       ledge: { h: 8, parcel: 'summit-29-nest' },
       event: { type: 'avalanche', from: 300, gap: 32, warn: 1.4, speed: 9.4, grow: 0.05, keep: 20 },
       pieces: [
-        ['flat', 16], ['coins', 5, 12, 0.8], ['hill', 26, 2.4], ['flat', 9], ['gate', { reach: 3.1 }], ['flat', 3], ['climb', 3, 28], ['flat', 3.4], ['climb', 3, 28], ['flat', 9], ['mailbox'], ['flat', 16], ['fence', 1.2], ['flat', 9], ['boulder', 0.26], ['flat', 9], ['on', 'snow'], ['flat', 12], ['on', 'rock'], ['flat', 5], ['sign', 'bumps'], ['flat', 9], ['crests', 3, 5, 1.2, 0], ['flat', 9], ['mailbox'], ['flat', 9],
-        ['zone', 'wind', 40, -1300], ['climb', 6, 28], ['flat', 9], ['sign', 'low'], ['flat', 18], ['ramp', 7, 1, 0], ['fork', { clear: 1.5 }, [['flat', 20]], [['air', 7, -0.5], ['flat', 24]]], ['flat', 12], ['fence', 1.1], ['flat', 9], ['mailbox'], ['flat', 10],
-        ['coins', 5, 26, 0.8], ['down', 30, 7], ['flat', 9], ['on', 'ice'], ['down', 20, 4], ['on', 'rock'], ['flat', 9], ['waves', 2, 11, 1], ['flat', 9], ['on', 'snow'], ['flat', 9], ['on', 'rock'], ['climb', 4, 22], ['flat', 9], ['coins', 5, 22, 0.8], ['down', 26, 6], ['flat', 14],
+        ['flat', 16], ['hill', 26, 2.4], ['flat', 9], ['gate', { reach: 3.1 }], ['flat', 3], ['climb', 3, 28], ['coins', 3, 3, 0.8], ['flat', 3.4], ['climb', 3, 28], ['flat', 9], ['mailbox'], ['flat', 16], ['fence', 1.2], ['coins', 3, 8, 1], ['flat', 9], ['boulder', 0.26], ['flat', 9], ['on', 'snow'], ['flat', 12], ['on', 'rock'], ['flat', 5], ['sign', 'bumps'], ['flat', 9], ['crests', 3, 5, 1.2, 0], ['flat', 9], ['mailbox'], ['flat', 9],
+        ['zone', 'wind', 40, -1300], ['climb', 6, 28], ['coins', 3, 8, 0.8], ['flat', 9], ['sign', 'low'], ['flat', 18], ['ramp', 7, 1, 0], ['fork', { clear: 1.5 }, [['flat', 20]], [['air', 7, -0.5], ['flat', 24]]], ['flat', 12], ['fence', 1.1], ['coins', 3, 8, 1], ['flat', 9], ['mailbox'], ['flat', 10],
+        ['down', 30, 7], ['flat', 9], ['on', 'ice'], ['down', 20, 4], ['on', 'rock'], ['flat', 9], ['waves', 2, 11, 1], ['flat', 9], ['on', 'snow'], ['flat', 9], ['on', 'rock'], ['coins', 3, 12, 0.8], ['climb', 4, 22], ['flat', 9], ['down', 26, 6], ['flat', 14],
       ] },
 
     // the exam of the whole game, all regions in small, a mailbox after every danger. The breath of the Kettle in a cave (only a battery), the canyon, Puddle End as a bog (tracks) and right behind it,

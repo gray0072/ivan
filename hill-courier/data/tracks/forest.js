@@ -63,10 +63,10 @@ TRACKS.forest = {
       needs: { gadget: ['spring'] },
       event: { type: 'race', from: 6, gap: -4, warn: 0.6, speed: 11.5, must: true, keep: 18, stops: [[104, 8.5], [180, 8.5], [272, 9]] },
       pieces: [
-        ['coins', 5, 14, 0.8], ['flat', 22], ['hill', 26, 2.2], ['flat', 9], ['on', 'mud'], ['flat', 8], ['on', 'grass'], ['flat', 9], ['waves', 2, 13, 1], ['flat', 14],
-        ['fence', 0.8], ['flat', 14], ['on', 'dirt'], ['crests', 2, 2.6, 0.65, 0.1], ['flat', 9], ['on', 'grass'], ['up', 16, 3], ['flat', 7], ['bridge', 12, 'rope', { sag: 0.5, depth: 9 }], ['flat', 12],
-        ['fence', 1], ['flat', 14], ['fork', { depth: 1.5, in: 18, out: 17 }, [['on', 'mud'], ['flat', 10], ['on', 'grass']], [['planks', 20, { limit: 640 }]]], ['flat', 9],
-        ['coins', 5, 12, 0.8], ['climb', 5, 22], ['flat', 8], ['fall', 4, 18], ['flat', 12], ['fence', 1.1], ['flat', 14], ['coins', 5, 20, 0.8], ['waves', 3, 10, 0.9], ['flat', 24],
+        ['coins', 3, 14, 0.8], ['flat', 22], ['hill', 26, 2.2], ['flat', 9], ['on', 'mud'], ['flat', 8], ['on', 'grass'], ['flat', 9], ['waves', 2, 13, 1], ['flat', 14],
+        ['fence', 0.8], ['coins', 4, 9, 1], ['flat', 14], ['on', 'dirt'], ['crests', 2, 2.6, 0.65, 0.1], ['flat', 9], ['on', 'grass'], ['up', 16, 3], ['flat', 7], ['bridge', 12, 'rope', { sag: 0.5, depth: 9 }], ['flat', 12],
+        ['fence', 1], ['coins', 4, 9, 1], ['flat', 14], ['fork', { depth: 1.5, in: 18, out: 17 }, [['on', 'mud'], ['flat', 10], ['on', 'grass']], [['planks', 20, { limit: 640 }]]], ['flat', 9],
+        ['climb', 5, 22], ['flat', 8], ['fall', 4, 18], ['flat', 12], ['fence', 1.1], ['coins', 4, 9, 1], ['flat', 14], ['waves', 3, 10, 0.9], ['flat', 24],
       ] },
   ],
 

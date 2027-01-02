@@ -40,10 +40,10 @@ TRACKS.volcano = {
       needs: { clearance: [3, 4], any: [{ wheels: [3, 4] }, { gear: ['tracks'] }] },
       ledge: { h: 6, angle: 27, mat: 'lava', parcel: 'volcano-23-oven' },
       pieces: [
-        ['flat', 16], ['coins', 5, 12, 0.8], ['on', 'lava'], ['flat', 7], ['on', 'rock'], ['flat', 9], ['coins', 5, 20, 0.8], ['hill', 24, 2], ['flat', 9], ['sign', 'bumps'], ['flat', 9], ['grid', 0.5, 14], ['flat', 7], ['mailbox'], ['flat', 7],
-        ['sign', 'hot'], ['flat', 7], ['on', 'lava'], ['flat', 14], ['on', 'rock'], ['flat', 24], ['stumps', 0.6, 14], ['flat', 9], ['mailbox'], ['flat', 9], ['step', 0.18], ['flat', 7], ['step', 0.22], ['flat', 7], ['step', 0.26], ['flat', 9],
+        ['flat', 16], ['coins', 3, 8, 0.8], ['on', 'lava'], ['flat', 7], ['on', 'rock'], ['flat', 9], ['hill', 24, 2], ['flat', 9], ['sign', 'bumps'], ['flat', 9], ['grid', 0.5, 14], ['coins', 4, 6, 0.8], ['flat', 7], ['mailbox'], ['flat', 7],
+        ['sign', 'hot'], ['flat', 7], ['on', 'lava'], ['flat', 14], ['on', 'rock'], ['flat', 24], ['stumps', 0.6, 14], ['coins', 4, 8, 0.8], ['flat', 9], ['mailbox'], ['flat', 9], ['step', 0.18], ['flat', 7], ['step', 0.22], ['flat', 7], ['step', 0.26], ['flat', 9],
         ['on', 'lava'], ['climb', 3, 17], ['on', 'rock'], ['flat', 9], ['crests', 3, 2.6, 0.55, 0.2], ['flat', 7], ['boulder', 0.26], ['flat', 9],
-        ['on', 'lava'], ['crests', 2, 3, 0.5, 0.2], ['on', 'rock'], ['flat', 9], ['mailbox'], ['coins', 5, 18, 0.8], ['fall', 4, 15], ['flat', 9], ['boulder', 0.2], ['flat', 9],
+        ['on', 'lava'], ['crests', 2, 3, 0.5, 0.2], ['on', 'rock'], ['flat', 9], ['mailbox'], ['coins', 4, 14, 0.8], ['fall', 4, 15], ['flat', 9], ['boulder', 0.2], ['flat', 9],
         ['on', 'lava'], ['waves', 2, 9, 0.7], ['on', 'rock'], ['flat', 9], ['climb', 4.5, 24], ['flat', 9], ['on', 'lava'], ['flat', 10], ['on', 'rock'], ['flat', 14],
       ] },
 
@@ -60,11 +60,11 @@ TRACKS.volcano = {
 
     // the lava rises: up and out. A great jump for who is fast, a low way for who fits
     { id: 'volcano-25', n: 25, region: 'volcano', name: 'The kettle boils', cargo: ['anvil', 'cake'], par: 41, opens: [], weather: 'night', letter: 'volcano-25', mat: 'rock',
-      event: { type: 'lava', from: 58, deep: 9, warn: 1.5, speed: 0.78, grow: 0.004, keep: 7.8 },
+      event: { type: 'lava', from: 58, deep: 7, warn: 1.5, speed: 0.78, grow: 0.004, keep: 6 },
       pieces: [
-        ['flat', 18], ['coins', 5, 12, 0.8], ['hill', 24, 1.8], ['flat', 9], ['sign', 'lava'], ['flat', 12], ['climb', 5, 20], ['flat', 9], ['on', 'dirt'], ['coins', 5, 20, 0.8], ['waves', 2, 11, 0.9], ['on', 'rock'], ['flat', 9], ['climb', 6, 24], ['flat', 9], ['boulder', 0.24], ['flat', 26],
-        ['ramp', 8, 1.2, 0], ['fork', { clear: 1.62, out: 26 }, [['flat', 18]], [['air', 7.8, -0.4], ['flat', 24]]], ['flat', 9], ['climb', 8, 26], ['flat', 9], ['crests', 2, 2.6, 0.7, 0.2], ['flat', 9],
-        ['on', 'lava'], ['flat', 8], ['on', 'rock'], ['flat', 7], ['can'], ['flat', 5], ['climb', 6, 23], ['flat', 9], ['on', 'dirt'], ['coins', 5, 28, 0.8], ['up', 30, 9], ['flat', 9], ['climb', 5, 27], ['flat', 14],
+        ['flat', 18], ['coins', 3, 8, 0.8], ['hill', 24, 1.8], ['flat', 9], ['sign', 'lava'], ['flat', 12], ['climb', 5, 20], ['flat', 9], ['on', 'dirt'], ['coins', 4, 16, 0.8], ['waves', 2, 11, 0.9], ['on', 'rock'], ['flat', 9], ['climb', 6, 24], ['flat', 9], ['boulder', 0.24], ['flat', 7], ['up', 14, 3], ['flat', 9],
+        ['ramp', 8, 1.2, 0], ['fork', { clear: 1.62, out: 26 }, [['flat', 18]], [['air', 7.8, -0.4], ['flat', 24]]], ['coins', 4, 9, 0.8], ['flat', 9], ['climb', 8, 26], ['flat', 9], ['crests', 2, 2.6, 0.7, 0.2], ['flat', 9],
+        ['on', 'lava'], ['flat', 8], ['on', 'rock'], ['flat', 7], ['can'], ['flat', 5], ['climb', 6, 23], ['flat', 9], ['on', 'dirt'], ['coins', 4, 24, 0.8], ['up', 30, 9], ['flat', 9], ['climb', 5, 27], ['flat', 14],
       ] },
   ],
 

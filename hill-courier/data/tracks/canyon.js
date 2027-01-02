@@ -27,9 +27,9 @@ TRACKS.canyon = {
     // empty before the end, also from the last mailbox)
     { id: 'canyon-12', n: 12, region: 'canyon', name: 'The long sand', cargo: ['melon', 'melon', 'melon'], par: 88, event: null, opens: ['turbo'], weather: 'hot', letter: 'canyon-12', mat: 'dirt', late: 1, needs: { energy: ['tankL'], any: [{ wheels: [3, 4], gear: ['plain', 'studs'] }, { gear: ['tracks'] }, { gadget: ['winch'] }, { wheels: [4] }] },
       pieces: [
-        ['flat', 18], ['coins', 5, 12, 0.8], ['hill', 24, 2], ['sign', 'sand'], ['flat', 9], ['on', 'sand'], ['flat', 30], ['up', 30, 4], ['flat', 14], ['on', 'dirt'], ['flat', 9], ['mailbox'], ['flat', 7],
-        ['coins', 5, 16, 0.8], ['climb', 7, 24], ['flat', 8], ['on', 'sand'], ['waves', 3, 14, 1.1], ['flat', 9], ['on', 'rock'], ['flat', 9], ['crests', 3, 5, 0.85, 0], ['on', 'dirt'], ['climb', 8, 25], ['flat', 9],
-        ['mailbox'], ['flat', 7], ['on', 'sand'], ['flat', 36], ['up', 30, 5], ['on', 'dirt'], ['flat', 9], ['climb', 8, 26], ['flat', 9], ['on', 'sand'], ['flat', 12], ['waves', 3, 14, 1.8], ['on', 'dirt'], ['flat', 9], ['coins', 6, 24, 0.8], ['down', 30, 6], ['flat', 14],
+        ['flat', 18], ['coins', 3, 8, 0.8], ['hill', 24, 2], ['sign', 'sand'], ['flat', 9], ['on', 'sand'], ['flat', 30], ['up', 30, 4], ['flat', 14], ['on', 'dirt'], ['flat', 9], ['mailbox'], ['flat', 7],
+        ['coins', 3, 8, 0.8], ['climb', 7, 24], ['flat', 8], ['on', 'sand'], ['waves', 3, 14, 1.1], ['flat', 9], ['on', 'rock'], ['flat', 9], ['crests', 3, 5, 0.85, 0], ['on', 'dirt'], ['climb', 8, 25], ['coins', 3, 8, 0.8], ['flat', 9],
+        ['mailbox'], ['flat', 7], ['on', 'sand'], ['flat', 36], ['up', 30, 5], ['on', 'dirt'], ['coins', 4, 9, 0.8], ['flat', 9], ['climb', 8, 26], ['flat', 9], ['on', 'sand'], ['flat', 12], ['waves', 3, 14, 1.8], ['on', 'dirt'], ['flat', 9], ['coins', 3, 12, 0.8], ['down', 30, 6], ['flat', 14],
       ] },
 
     // two walls and no other way: sticky wheels drive up, and who has the winch hangs on the hook over the edge and goes up like a lift (the mine has fallen in). Low ones climb best, tall ones fall off backwards. Before the second wall the sand clogs

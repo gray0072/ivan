@@ -42,16 +42,16 @@ The gauges of the garage judge the machine that stands there on the ground of th
 | 22 | one more way, over the ceiling; the sheep do not know yet | falls into the lava, or the sheep fall out | which wheels hold upside down? who holds the sheep? | sticky wheels, magnet |
 | 23 | a grating where a guest lost both shoes, a garden of stumps | a wheel falls in, or the belly sits on a stump: both figures | the guest had small feet; who wants to lie on the stumps? | big wheels or tracks, a high machine |
 | 24 | a short lock, then an oven: a cake arrived as toast | the lock: own length; the fireworks go off, two bars show who heated them | "I do not burn, I only hum" | electric engine, a short machine |
-| 25 | the Kettle is humming, oh | the lava catches up | better take no breaks | nothing: every machine can do it |
+| 25 | the Kettle is humming, oh; the anvil is heavy, the cake is soft, the lava waits for nobody | the lava catches up | better take no breaks | nothing: every machine can do it |
 | 26 | the wind brought a goat and its owner, so there is a scale | the scale: own weight and what it wants | the church tower stayed: why? | a heavy machine |
 | 27 | ice and bog have not spoken for years | wheels that pass the one half stop in the other | you may bring more than one pair | studs and tracks |
 | 28 | an ice slide, 16 m of nothing, at the edge all are equally fast | falls short, however fast; the card says how much was missing | who does not fall? what carries or pushes in the air? | wing or booster |
 | 29 | two buttons far apart, then fences | the gate: own length and the distance | the long legs; hens that fear no run-up | a long machine, jump spring |
 | 30 | the last hill, bad air, bog, ice and no can: all have come | one after another, each at its place | each asks what its road asked before | electric engine, a big battery, studs and tracks |
 | 31 | two buttons far apart, and a very short builder | the gate, then the beam: both figures | the builder liked sausages: long and low | a long, low machine |
-| 32 | the whole office fell through the grid, the cupboard did not | a wheel falls in: own wheels and the limit | everything that fell was small | big wheels or tracks |
-| 33 | something grows on the road, nobody mows it | the belly sits on the stumps: own air and their height | step over it or hop | a high machine, or the jump spring |
+| 32 | a crater of 74 m; who weighs nothing holds on to nothing, and there is no air to flap in | falls short, however strong; the card says how much was missing | SkyDrop's rotors have no air to stir; what flies up at New Year without wheels and wings? | booster |
+| 33 | something grows on the road, nobody mows it, only a cow lives there | the belly sits on the stumps: own air and their height | step over it or hop | a high machine, or the jump spring |
 
-**Two answers** (`any`: 4, 6, 12, 13, 14, 16, 23, 27, 32, 33): the riddle hints at both and calls none the only one. Where the sentence made from `needs` would name only the first one, `plain` in `STORY.clues[n].any` says both; `like` holds back the general riddles about these keys.
+**Two answers** (`any`: 4, 6, 12, 13, 14, 16, 23, 27, 33): the riddle hints at both and calls none the only one. Where the sentence made from `needs` would name only the first one, `plain` in `STORY.clues[n].any` says both; `like` holds back the general riddles about these keys.
 
 A new road with `needs` gets its line by rule 1, an entry in `STORY.clues` (also an empty `say`, for the order of the plain sentences) and a row here. `tools/texts-check.js` asks for the translations.

@@ -86,7 +86,7 @@ const Sim = {
     if (body.x > run.distance) run.distance = body.x;
     if (body.x > run.track.finishX) {
       run.over = 'delivered'; run.endT = run.t; const c = Cargo.state(run);
-      run.stars = [true, c.hp >= RULES.cargoStar, run.t <= Sim.par(run)];
+      run.stars = [true, c.hp >= RULES.cargoStar, Math.floor(run.t) <= Math.floor(Sim.par(run))];      // whole seconds, as the clock shows them
       run.emit('delivered', { stars: run.stars }); return;
     }
     if (run.energy < 0.2 && !run.low) { run.low = true; run.emit('energyLow', {}); } else if (run.energy > 0.3) run.low = false;

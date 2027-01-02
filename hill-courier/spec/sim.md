@@ -240,6 +240,7 @@ Mean 22 %. Over all 30 deliveries (the goals over the whole journey leave the Mo
 - **The brake is the way out.** A jump of three seconds with the brake held was a somersault over the nose (17 of 18 places on No. 32): who only wants to stop must not lose for it. Without air the brake turns the machine level with the road below and holds it there (`DRIVE.levelBy`, `levelCalm`, `levelAhead`), and off the gas a hand holds the tail while only the front wheels touch. The gas **held since the ground** does the same (`car.fresh` is false): a child that holds it turned over at the first hill of No. 32 again and again, 5 tries, now 2. The gas **pressed again in the air** turns the machine backwards as everywhere, for somersaults. `sim-check.js` presses the brake at every 40 m.
 - No air: no drag, no wind, a wing does nothing, balloons do not pull, the turbo is not cooled by the speed. An engine that burns takes `RULES.bottle` (1.5) times as much from the tank.
 - **Dust** (`MATS.dust`): as deep as sand under so little weight, because its depth is measured against its own pressure (`soft.pRef`). Thin wheels get 49 m into it, tracks on big wheels 102 m in the same time.
+- **The booster flies.** It pushes with 5200 N, and here that is two to three times the weight of a machine; the grip of the wheels shrinks with the weight, so after a run-up of 12 m every engine is at 8 to 14 m/s. From a ramp of 6 m, 2 m high, with all upgrades and a perfect hand, machines without a gadget fly 20 to 40 m (sticky wheels on a turbo 59), with the spring 25 to 50 (73), with the booster 110 to 160. So No. 32 begins with a crater of 74 m. From a flat edge only the spring gets over anything; from a ramp of dust most boosters stay behind too. The bot holds the booster over a crater (`sim/bot.js`).
 - **1204 parcels**: event `parcels`, an avalanche without the wind before it; the bodies are boxes.
 
 `balance.js --only moon` (90 machines) and `--choice --m 20`:
@@ -250,7 +251,9 @@ Mean 22 %. Over all 30 deliveries (the goals over the whole journey leave the Mo
 | 32 The sea of dust | 32 % | yes | 26 and 30 m of dust, a climb in it, craters of 3.4 m | **big wheels 60, small 5**; **middle low 90**, short low 30, middle high 10; winch 75, tracks 40 | the pressure, once more, and the belly |
 | 33 1204 parcels | 31 % | yes | a front that starts 16 m behind, a roof of 1.55 m or a jump over it, a stone, gaps of 14 and 16 m | plain 60, fast 50, **tracks 10, sticky 0**; turbo 55, booster 55; big wheels 45, **small 0**; long high 80, the other shapes 60 to 70 | quick, and high over the stone |
 
-Mean 36 % (the summit: 21 %; the goal of `balance.js` is 25 to 45 % for each of the three). A child's hand (`child-check.js`, Easy, 9 children) needs 1 to 2 tries with the right shape and 4, 3 and 1 with the usual one. The second climb of 31 was 28 m: a longer climb costs children more than a steeper one (10 to 16 tries, now 4), the balance table does not see it. **Tried and thrown away:** a loop on the main road (children fell out of it 33 times in 10 deliveries: slow and weightless at the top), roofs over waves (nobody fits), jumps alone (every shape passes: 85 to 99 %). Hidden parcels: 11 m over the first long flight, only for those who leave the ramp fast (31), and 6 m over the road, only with a jump spring (32).
+(No. 32 was rebuilt in session 9c: its row is the road before that.)
+
+Mean 36 % (the summit: 21 %; the goal of `balance.js` is 25 to 45 % for each of the three). A child's hand (`child-check.js`, Easy, 9 children) needs 1 to 2 tries with the right shape and 4, 3 and 1 with the usual one. The second climb of 31 was 28 m: a longer climb costs children more than a steeper one (10 to 16 tries, now 4), the balance table does not see it. **Tried and thrown away:** a loop on the main road (children fell out of it 33 times in 10 deliveries: slow and weightless at the top), roofs over waves (nobody fits), jumps alone (every shape passes: 85 to 99 %). Hidden parcels: 11 m over the first long flight, only for those who leave the ramp fast (31), and high over the crater, only for those who lift the nose in the flight (32).
 
 Its endless road gets hard sooner than others (`Track.hardness(x, 340)`): 570 to 920 m, with all upgrades 3.3 km, with the electric engine and the heavy battery the check finds no end.
 
@@ -291,7 +294,7 @@ Its endless road gets hard sooner than others (`Track.hardness(x, 340)`): 570 to
 | 29 SkyDrop falls | at least 3.1 m; spring | 67 % | 0, 0 | 1 (1.6) | 2 (1.8) | 38 % | 5 of 7 | 57 s |
 | 30 The lamp | electric; heavy or solar battery; studs and tracks | 75 % | 0, 0, 0 | 1 (1.6) | 1 (1.2) | 69 % | 9 of 12 | 129 s |
 | 31 Three short, one long | at least 3.1 m; the two lowest steps | 100 % | 0, 0 | 1 (1.3) | 1 (2.0) | 100 % | 3 of 3 | 66 s |
-| 32 The sea of dust | big wheels or tracks | 75 % | 0 | 1 (1.0) | 1 (1.0) | 38 % | 4 of 11 | 52 s |
+| 32 The sea of dust (a new road) | the booster | 67 % | 0 | 1 | 1 | not measured | not measured | 34 s |
 | 33 1204 parcels | the two highest steps, or the spring | 63 % | 0 | 2 (3.3) | 1 (3.0) | 38 % | 4 of 8 | 54 s |
 
 Chance: with 16 machines the pass share is right to 12 points, with 60 (`--full`) to 6. The gate figures of 5, 8 to 11, 13, 19, 21, 22, 24, 26, 27, 29 to 31 and 33 come from before the last changes of the wing and of the open arm (`BARRIER.roll`, `DRIVE.wingNose`).

@@ -21,6 +21,7 @@ const Bot = {
       // level it to the road where it will come down
       const want = Bot.landing(run), err = Utils.angle(body.a - want) + body.w * 0.32;
       if (err > 0.14) inp.brake = 1; else if (err < -0.14) inp.gas = 1;
+      if (T.airless && run.build.gadget === 'booster' && body.a > -0.1 && body.a < 1 && T.zones.some((z) => z.type === 'pit' && x > z.x0 - 1 && x < z.x1 - 12)) inp.gadget = true;      // over a crater it holds the button: nothing else pushes there
       return inp;
     }
     for (const q of run.things) if (q.type === 'cow' && !q.gone && !q.angry && q.x > x && q.x - x < 9 && !run.kinds.includes('bear')) inp.horn = true;

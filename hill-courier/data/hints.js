@@ -388,7 +388,7 @@ STORY.clues = {
     any: { on: 'grip bog mud snow', say: ['First the bog, then the ice. Whoever wears the same shoes for both needs a lot of time.'] } },
   31: { minSize: { on: 'tooShort', say: [] },
     clearance: { on: 'tooTall roof', say: ['Whoever built this road was very short. And he liked sausages: long and low.'] } },
-  32: { any: { on: 'smallWheels', say: ['Everything that fell through the grid was small. The cupboard was not.'] } },
+  32: { gadget: { on: 'fell jump grip weak', say: ['SkyDrop has four rotors, but up there they have no air to stir. What pushes where there is no air and no road?', 'At New Year something flies up over the village, and it has neither wheels nor wings. On the Moon you would weigh less than it pushes.'] } },
   33: { any: { on: 'tooLow belly', say: ['You can step over a garden, or hop over it. Only do not lie down in it.'] } }
 };
 // what is said over the road when a machine does not get on (HUD.nudge), by the cause; any: for every cause. who: null is the driver
