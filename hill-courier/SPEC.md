@@ -12,7 +12,7 @@ Status: complete: 30 deliveries in six regions, three on the secret Moon, an end
 | a screen, the garage, the controls, the sound, the texts, the save | [spec/screens.md](spec/screens.md) |
 | the driving feel, the physics, parts, cargo, roads, the balance and its tools | [spec/sim.md](spec/sim.md) |
 | what to build next, the checks | [spec/plan.md](spec/plan.md) |
-| round 5, running now: every road asks for a part or a shape | [spec/round5.md](spec/round5.md) |
+| round 5, done: every road asks for a part or a shape | [spec/round5.md](spec/round5.md) |
 | what a road says before the drive, after a failure and when it gets plain | [spec/clues.md](spec/clues.md) |
 | rules for the session agents | [docs/super-mode-rules.md](docs/super-mode-rules.md) |
 

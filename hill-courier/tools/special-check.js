@@ -13,6 +13,7 @@
 //        --mend                  after --make: gives families with the same three questions another third one; --n 0 --mix looks for the best SPECIAL.mix
 //        --make [--per 5]        drives new candidates until every customer and pair has enough, and writes data/special-roads.js (an hour or two)
 //        --add [--ask salt]      with --make: keeps every row of the list and looks for --per more of each customer (only pairs with this question); --mend and --mix after it
+//        --strict                with --make: every candidate takes the long trial of the check, so that what is found also stays; slower
 //        --only canyon,berta     some regions or customers, the others keep their rows   --jobs 2   --list (every road a line)
 // Exit code 1 when a goal is missed.
 
@@ -225,7 +226,7 @@ async function make() {
   // a pair that three customers have already comes last
   const often = {}, later = [];
   const fresh = () => { while (state.i < order.length || later.length) { const f = state.i < order.length ? order[state.i++] : later.shift(), p = f.pair.slice().sort().join(); if (f.j.got >= want(f.j)) continue; if (often[p] >= 3 && state.i < order.length) { later.push(f); continue; } if (setup(f)) { f.j.got++; often[p] = (often[p] || 0) + 1; return f; } } return null; };
-  const next = () => { const f = live.shift() || fresh(); if (!f) return null; if (f.level === 3 && f.third === null) { const three = (a) => f.asks.concat(a).map((q) => Special.split(q)[0]).sort().join('+'); while (f.thirds.length && triples.has(three(f.thirds[0]))) f.thirds.shift(); f.third = f.thirds.shift() || ''; if (f.third) triples.add(three(f.third)); } return { f, rec: { who: f.j.who, asks: f.asks, third: f.third || null, level: f.level, seed: ++f.n, from: f.from }, full: false }; };
+  const next = () => { const f = live.shift() || fresh(); if (!f) return null; if (f.level === 3 && f.third === null) { const three = (a) => f.asks.concat(a).map((q) => Special.split(q)[0]).sort().join('+'); while (f.thirds.length && triples.has(three(f.thirds[0]))) f.thirds.shift(); f.third = f.thirds.shift() || ''; if (f.third) triples.add(three(f.third)); } return { f, rec: { who: f.j.who, asks: f.asks, third: f.third || null, level: f.level, seed: ++f.n, from: f.from }, full: has('--strict') }; };
   const done = ({ f, rec }, r) => {
     const name = `${f.j.who} ${f.asks.join('+')}${f.level === 3 && f.third ? '+' + f.third : ''} ${f.level}:${rec.seed}`;
     if (r.ok) { f.seeds[f.level - 1] = rec.seed + ':' + r.par; f.miss = 0; if (has('--list')) console.log(`ok ${name} ${r.len} m, par ${r.par}, child ${r.child}, ${r.name}`); f.level++; if (f.level > 3) { rows.push(f); if (rows.length % 10 === 0) { console.log(`${rows.length} families, ${Math.round((Date.now() - t0) / 1000)} s`); write(rows); } return; } live.unshift(f); return; }

@@ -1,6 +1,6 @@
 # Round 5: every road asks for something
 
-Super mode, started 2027-01-01 20:40, about 10 hours. The state of the work; read it first after a break.
+Super mode, 2027-01-01 20:40 to 2027-01-02, done. What was decided and measured.
 
 Goal: a good player with all upgrades cannot pass the game with one machine any more. Each road asks for a part or a shape and says so clearly; there is always something worth buying.
 The owner's words: "Most roads on Medium with plain wheels and the turbo, sometimes the wing, mostly middle or low clearance and the longest base. Roads should be impossible without some special part: not enough fuel, or pull, or something else. Sometimes longer pays, sometimes shorter, sometimes only low, sometimes only high. The winch and the jumps were not needed. Half way I had all upgrades and a pile of money: more levels, growing prices, diminishing returns."
@@ -10,11 +10,11 @@ Limits: at most 4 agents and 4 processors (`tools/cpu4.sh`), tests without sound
 
 | # | Criterion | How it is checked | Good enough | Baseline | Now |
 |---|---|---|---|---|---|
-| 1 | One machine is not enough | `gate-check.js owner`: a stubborn driver, full upgrades, 9 tries | the best machine at most 30 % of the deliveries 4 to 30, the owner's kind at most 40 % | **100 %, 100 %** (27 of 27, nearly always at the first try) | |
-| 2 | What a road needs is certain | `gate-check.js needs` | without it 0 machines arrive, with it at least 40 % of random ones | no road needs anything | |
-| 3 | Every part and every direction of the shape is needed somewhere | the table below against `needs` | each part at least once, most twice; long, short, low, high, light, heavy at least twice each | 0 | |
-| 4 | It stays fair and clear | `child-check.js` with the right machine; a fresh player who reads only the screen | with the right machine at most 4 tries in the median; the reason of a failure is named and the right idea comes within 3 failures on Easy | | |
-| 5 | Something to buy until the end | `coins-check.js` | average player 35 to 50 % of all levels after No. 30, good one at most 75 % after No. 33 | everything bought half way | |
+| 1 | One machine is not enough | `gate-check.js owner`: a stubborn driver, full upgrades, 9 tries | the best machine at most 30 % of the deliveries 4 to 30, the owner's kind at most 40 % | **100 %, 100 %** (27 of 27, nearly always at the first try) | **22 %, 22 %** (6 of 27: 7, 12, 14, 15, 25, 28) |
+| 2 | What a road needs is certain | `gate-check.js needs` | without it 0 machines arrive, with it at least 40 % of random ones | no road needs anything | without it 0 of about 54 on every road, with it 42 to 100 % |
+| 3 | Every part and every direction of the shape is needed somewhere | the table below against `needs` | each part at least once, most twice; long, short, low, high, light, heavy at least twice each | 0 | every gear, every engine but petrol, every gadget; long 29, 31; short 9, 24; low 7, 17, 21, 31; high 11, 23, 33; light 5, 6, 18; heavy only 26 (the special deliveries ask for it too) |
+| 4 | It stays fair and clear | `child-check.js` with the right machine; a fresh player who reads only the screen | with the right machine at most 4 tries in the median; the reason of a failure is named and the right idea comes within 3 failures on Easy | | child-check on Easy and Medium: no median above 2; a first-time player got through 17 of 18 roads in at most 2 tries, 32 was rebuilt after that |
+| 5 | Something to buy until the end | `coins-check.js` | average player 35 to 50 % of all levels after No. 30, good one at most 75 % after No. 33 | everything bought half way | average 43 % (50 % with a special delivery every day), good 68 % (73 %) |
 
 Guards: `run-order.sh`, flow-check, shots in three sizes, sound-check, endless-check; old saves keep working; the feel of the driving (`feel.js`) does not change.
 
@@ -63,11 +63,15 @@ Momentum. With a run-up a long turbo on plain wheels takes 7 m of ice at 40°, 8
 
 | Session | What | State |
 |---|---|---|
-| 5a | Scouting: start is the main button; clouds and rain of the storm; the engine's bottle of air on the Moon | running |
-| 5b | The pieces: barrier, scale, lock, bog, bad air, fence, slick slope; energy and pull measured; hints that get direct | running |
-| 5c | Eight upgrades of ten levels, growing prices, income, the workshop screen, old saves | running |
-| 6a, 6b, 6c | The roads 4 to 10, 11 to 20, 21 to 33 rebuilt by the table | after 5b |
-| 7… | Rounds: fresh players, the weakest place, fixed and measured | |
+| 5a, 5b, 5c | The main button, the storm, the bottle of air; the pieces that ask for a part or a shape; eight upgrades of ten levels | done |
+| 6a, 6b, 6c | The roads 4 to 10, 11 to 20, 21 to 33 rebuilt by the table | done |
+| 7a | A first-time player on 1 to 20: the screen told the answer, too many barriers | done |
+| 7b | The checks drive machines that hold the needs; second answers, fewer barriers, leaks closed, par times | done |
+| 7c | The pictures of the new places, keepers, signs | done |
+| 8a | Riddles before plain words, honest gauges, both figures at every limit | done |
+| 8b | The special delivery of the day ([special.md](special.md)) | done |
+| 9a | A first-time player on 21 to 33: the Moon repeated old questions, a gauge cut off on small phones, hints about driving that never moved on | done |
+| 9b, 9c | Those points: the garage on small phones, advice about driving; the crater of 32, the lava of 25, coins after barriers | done |
 
 ## Decisions, tried and rejected
 
